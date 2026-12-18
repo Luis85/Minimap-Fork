@@ -33,6 +33,7 @@ import { nativePlan } from './native-plan'
 import { nativeOptions } from './native-options'
 import { nativeChanges } from './native-changes'
 import { nativeTeam } from './native-team'
+import { nativeMail } from './native-mail'
 import { nativeGit } from './native-git'
 import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
@@ -65,6 +66,7 @@ const inboxMessages = {
 export const de = {
   nativeChanges,
   nativeTeam,
+  nativeMail,
   nativeGit,
   nativeReferences,
   providerSettings,

@@ -11,11 +11,9 @@
 // Ausnahmen stehen in `allowed` mit Begründung: Logs und Diagnose bleiben
 // deutsch, Text für oder von `claude` wird nie übersetzt (.scratch/app-rahmen/specs/i18n.md,
 // Abschnitt 3).
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, matchesGlob, relative, sep } from 'node:path'
+import { matchesGlob } from 'node:path'
 import { describe, expect, it } from 'vitest'
-
-const root = process.cwd()
+import { sources as allSources } from './quellen'
 
 /** Muster der Datei (nur ihr Name, damit ein Umzug nichts bricht) und ein Stück der Zeile, das die Ausnahme trifft. */
 const allowed: { file: string; text: string; why: string }[] = [
@@ -197,17 +195,13 @@ const allowed: { file: string; text: string; why: string }[] = [
   }
 ]
 
-function files(directory: string): string[] {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name)
-    if (entry.isDirectory()) return entry.name === 'i18n' && directory.endsWith(`shared`) ? [] : files(path)
-    return /\.(ts|vue)$/.test(entry.name) && !/\.test\.ts$/.test(entry.name) ? [path] : []
-  })
-}
-
-const sources = ['src/main', 'src/preload', 'src/renderer/src', 'src/shared']
-  .flatMap((directory) => files(join(root, directory)))
-  .map((path) => ({ file: relative(root, path).split(sep).join('/'), text: readFileSync(path, 'utf8') }))
+const sources = allSources.filter(
+  ({ file }) =>
+    /^src\/(main|preload|renderer\/src|shared)\//.test(file) &&
+    !file.startsWith('src/shared/i18n/') &&
+    /\.(ts|vue)$/.test(file) &&
+    !file.endsWith('.test.ts')
+)
 
 /** Ohne Kommentare, Zeile für Zeile mit Nummer. Grob, aber für diesen Zweck genug. */
 function codeLines(text: string): { line: number; code: string }[] {

@@ -4,6 +4,7 @@
 // Das Profil muss vor app.whenReady() gesetzt sein.
 import './profile'
 import { observableBrowserHost } from './browser-host'
+import { mailProvider } from './mail-provider'
 import { resolve } from 'node:path'
 import { claudeTurns } from '../../../src/main/adapters/claude-provider/turns'
 import { claudeTurnSettings } from '../../../src/main/adapters/claude-provider/turn-settings'
@@ -17,6 +18,7 @@ import { withEarlyAttachFailures } from '../../fakes/pty'
 import { replaceableSystemHost } from '../../fakes/system-host'
 
 const parts = hostParts(platform)
+const mail = process.env['MINIMAP_E2E_MAIL'] === '1'
 const files = { ...parts.files }
 // Die Fake-CLI liest den Startauftrag im Prozess. Nur der Pfad des im Paket
 // enthaltenen Servers ist ersetzt. Alle anderen Prüfungen bleiben aktiv.
@@ -28,6 +30,15 @@ const turns = claudeTurns(platform.printClaude.bind(platform), {
 compose(
   {
     ...parts,
+    native: mail ? { codex: mailProvider } : parts.native,
+    appData: (file, log) =>
+      parts.appData(
+        (...path) =>
+          mail && ['native-sessions.json', 'layouts.json'].includes(path[0] ?? '')
+            ? file('mail-' + path[0])
+            : file(...path),
+        log
+      ),
     browserHost: observableBrowserHost(parts.browserHost),
     files,
     directTerminal(settings) {
