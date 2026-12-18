@@ -65,6 +65,7 @@ describe('Store der Custom-Fragen', () => {
     store.follow()
     await flush()
     expect(store.items).toEqual([item])
+    expect(errors).toHaveBeenCalledWith('Entscheidungen lesen:', expect.any(Error))
     errors.mockRestore()
   })
 

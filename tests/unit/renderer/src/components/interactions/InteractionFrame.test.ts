@@ -169,6 +169,16 @@ describe('App-Rahmen einer Custom-Seite', () => {
     expect(store.open).toBe(1)
   })
 
+  it('zeigt bei einer gescheiterten Anfrage zum Öffnen den Satz des Fehlers statt eines erfundenen Grunds', async () => {
+    const api = createFakeApi()
+    api.answer(interactions.open, () => Promise.reject(new Error('weg')))
+    const { wrapper } = mountWithApp(InteractionFrame, { props: { item: base }, attach: true, api })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Das hat nicht geklappt. Genaueres steht im Protokoll.')
+    expect(wrapper.text()).not.toContain('Seite nicht verfügbar')
+    expect(wrapper.get('[data-test="reopen"]').text()).toBe('Hier öffnen')
+  })
+
   it('klappt mit „Später“ ein, ohne zu antworten', async () => {
     const { wrapper, api } = mountFrame({ ...base, draft: 'top' })
     await flushPromises()
