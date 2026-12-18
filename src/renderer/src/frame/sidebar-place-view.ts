@@ -40,6 +40,8 @@ interface PlaceGroupView {
   heading: { text: string; id: string; class: string | undefined } | undefined
   action: { label: string } | undefined
   empty: string | undefined
+  /** Feste Höhe in Zeilen mit eigenem Rollen; ohne wächst der Abschnitt mit. */
+  fixedRows: number | undefined
   list: { 'aria-label': string | undefined; 'aria-labelledby': string | undefined }
   rows: PlaceRowView[]
 }
@@ -83,6 +85,7 @@ function groupView(group: SideListGroup, active: string | undefined, frame: Plac
     heading: group.heading ? { text: group.heading, id: headingId, class: toneClass(group.tone) } : undefined,
     action: group.action,
     empty: group.rows.length ? undefined : group.empty,
+    fixedRows: group.fixedRows,
     list: group.heading
       ? { 'aria-label': undefined, 'aria-labelledby': headingId }
       : { 'aria-label': frame.label, 'aria-labelledby': undefined },

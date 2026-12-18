@@ -52,6 +52,11 @@ export interface SideListGroup {
   action?: { label: string }
   /** Das Wort unter der Überschrift, solange der Abschnitt keine Zeile hat, etwa „Keine angeheftet“ (whiteboards/05). */
   empty?: string
+  /**
+   * Fest so viele Zeilen hoch, ob leer oder voll; weitere rollen im Abschnitt selbst. So rückt
+   * nichts darunter, etwa die Gruppen unter „Angeheftet“ (whiteboards/08, Spec Entscheidung 13).
+   */
+  fixedRows?: number
 }
 
 /** Was die Liste der Felder über Sessions, Shells und Worktrees wissen muss. */

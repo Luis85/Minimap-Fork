@@ -17,7 +17,8 @@
  * Eine Zeile mit `expanded` ist ein Zweig (whiteboards/04, Spec Entscheidung 13): Nur ihr Pfeil
  * und →/← an der Zeile melden `toggle`; Klick und Enter auf die Zeile öffnen sie wie sonst. Der
  * Pfeil ist kein eigener Tabstopp. Ein Abschnitt mit `action` hat neben der Überschrift einen
- * Knopf, der `action` meldet, etwa „Neue Gruppe“.
+ * Knopf, der `action` meldet, etwa „Neue Gruppe“. Ein Abschnitt mit `fixedRows` ist fest so
+ * hoch und rollt für sich (whiteboards/08); auch das Wort für leer steht in dieser Höhe.
  */
 import { computed, ref, useId, useTemplateRef } from 'vue'
 import type { SideListGroup, SideListRow } from '../../frame/sidebar-lists'
@@ -113,33 +114,39 @@ defineExpose({ focusList })
       <h3 v-else-if="group.heading" :id="group.heading.id" class="side-section" :class="group.heading.class">
         {{ group.heading.text }}
       </h3>
-      <ul class="side-items" v-bind="group.list">
-        <li
-          v-for="row in group.rows"
-          :key="row.key"
-          class="row side-row"
-          v-bind="row.attrs"
-          :data-expanded="row.toggle?.expanded"
-          @click="emit('open', row.key)"
-          @contextmenu.prevent="emit('menu', row.key, $event.currentTarget as HTMLElement)"
-        >
-          <button
-            v-if="row.toggle"
-            type="button"
-            class="branch"
-            tabindex="-1"
-            :aria-expanded="row.toggle.expanded"
-            :aria-label="row.toggle.label"
-            @click.stop="emit('toggle', row.key)"
+      <div
+        :class="{ 'fixed-rows': group.fixedRows }"
+        :style="group.fixedRows ? { '--rows': group.fixedRows } : undefined"
+        :data-group="group.key"
+      >
+        <ul class="side-items" v-bind="group.list">
+          <li
+            v-for="row in group.rows"
+            :key="row.key"
+            class="row side-row"
+            v-bind="row.attrs"
+            :data-expanded="row.toggle?.expanded"
+            @click="emit('open', row.key)"
+            @contextmenu.prevent="emit('menu', row.key, $event.currentTarget as HTMLElement)"
           >
-            <AppIcon :name="row.toggle.expanded ? 'down' : 'right'" class="small" />
-          </button>
-          <AppIcon v-if="row.icon" :name="row.icon" class="small" />
-          <span class="title">{{ row.title }}</span>
-          <span v-if="row.meta" class="meta" :class="row.metaClass">{{ row.meta }}</span>
-        </li>
-      </ul>
-      <p v-if="group.empty" class="side-group-empty">{{ group.empty }}</p>
+            <button
+              v-if="row.toggle"
+              type="button"
+              class="branch"
+              tabindex="-1"
+              :aria-expanded="row.toggle.expanded"
+              :aria-label="row.toggle.label"
+              @click.stop="emit('toggle', row.key)"
+            >
+              <AppIcon :name="row.toggle.expanded ? 'down' : 'right'" class="small" />
+            </button>
+            <AppIcon v-if="row.icon" :name="row.icon" class="small" />
+            <span class="title">{{ row.title }}</span>
+            <span v-if="row.meta" class="meta" :class="row.metaClass">{{ row.meta }}</span>
+          </li>
+        </ul>
+        <p v-if="group.empty" class="side-group-empty">{{ group.empty }}</p>
+      </div>
     </template>
   </div>
 </template>
@@ -157,6 +164,17 @@ defineExpose({ focusList })
   padding: 4px 16px 8px;
   color: var(--muted);
   font-size: var(--text-s);
+}
+
+/*
+ * Ein Abschnitt fester Höhe (whiteboards/08): so viele Zeilen hoch wie `--rows`, auch leer;
+ * weitere Zeilen rollen hier, ohne dass sich darunter etwas verschiebt.
+ */
+.fixed-rows {
+  height: calc(var(--rows) * 32px + 10px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 /* Wie die anderen leeren Listen der Seitenleiste: ein Wort auf der Linie bei 16 px. */
