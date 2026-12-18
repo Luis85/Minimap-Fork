@@ -9,18 +9,17 @@ enableAutoUnmount(afterEach)
 
 function begin() {
   let restore!: () => void
-  const kept = new Promise<[]>((resolve) => {
-    restore = () => resolve([])
+  const kept = new Promise<boolean>((resolve) => {
+    restore = () => resolve(true)
   })
   const component = defineComponent({
     setup() {
-      const { background } = useProjectStart()
+      const { background } = useProjectStart(() => kept)
       return () => h('button', { onClick: background })
     }
   })
   const { wrapper, api, pinia } = mountWithApp(component, {
     api: {
-      shell: { kept: () => kept },
       sessions: { list: async () => ({ revision: 1, sessions: [] }) },
       app: { workspaceLibrary: async () => ({ ok: false, reason: 'io' }) }
     }

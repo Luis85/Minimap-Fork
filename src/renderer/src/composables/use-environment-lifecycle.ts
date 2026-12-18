@@ -35,7 +35,7 @@ export function useEnvironmentLifecycle(path: () => string) {
     dragEnded: () => drag.fileDragEnded()
   })
 
-  const startup = useProjectStart()
+  const startup = useProjectStart(async () => !!(await shells.restore()))
   // Menü und Kürzel „Neue Session“ starten wie die Karte: in der gezeigten Ansicht, im Raster nach dem Schalter.
   useNewSessionStore().onQuickStart(useQuickStartHere())
   return startup

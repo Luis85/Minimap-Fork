@@ -1,6 +1,5 @@
 import { effectScope, onMounted, onScopeDispose, watch } from 'vue'
 import { useProjectStartStore } from '../stores/project-start'
-import { useShellsStore } from '../stores/shells'
 import { useSessionsStore } from '../stores/sessions'
 import { useExplorerStore } from '../stores/explorer'
 import { useWorkspaceLibraryStore } from '../stores/workspace-library'
@@ -10,9 +9,8 @@ import type { Follower } from './use-followers'
 type ProjectTask = 'shells' | 'sessions' | 'workspace' | 'files'
 
 /** Die Anmeldung gehört auch nach einem await zum Scope des Projektfensters. */
-export function useProjectStart() {
+export function useProjectStart(restoreShells: () => Promise<boolean>) {
   const project = useProjectStartStore()
-  const shells = useShellsStore()
   const sessions = useSessionsStore()
   const workspace = useWorkspaceLibraryStore()
   const explorer = useExplorerStore()
@@ -53,7 +51,7 @@ export function useProjectStart() {
   }
   onMounted(async () => {
     project.end('view')
-    await run('shells', async () => !!(await shells.restore()))
+    await run('shells', restoreShells)
     await run('sessions', () =>
       follow(
         sessions,
