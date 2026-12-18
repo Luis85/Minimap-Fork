@@ -168,6 +168,26 @@ export function reserveContext(db: DatabaseSync, { projectId, id, reservation, a
   })
 }
 
+const hasTable = (db: DatabaseSync, name: string) =>
+  !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(name)
+
+/**
+ * Rechnet beim Öffnen jeden noch vorgemerkten Grundkontext als ungewiss ab (wie 70): Ein Versand aus
+ * einem früheren Lauf hat sein Ergebnis nicht mehr gemeldet. Der Anhang ist verbraucht wie nach einer
+ * ungewissen Antwort, nichts wird wiederholt (D22). Ebenso die vorgemerkten Wissensquellen (63);
+ * deren Auswahl ist schon bei der Vormerkung verbraucht.
+ */
+export function settleOrphanedUses(db: DatabaseSync) {
+  if (hasTable(db, 'context_uses')) {
+    db.prepare(
+      'UPDATE session_links SET attachedRevision=NULL,attachedDigest=NULL WHERE EXISTS(SELECT 1 FROM context_uses u ' +
+        "WHERE u.outcome='pending' AND u.session=session_links.session AND u.contextId=session_links.contextId)"
+    ).run()
+    db.prepare("UPDATE context_uses SET outcome='unclear' WHERE outcome='pending'").run()
+  }
+  if (hasTable(db, 'source_uses')) db.prepare("UPDATE source_uses SET outcome='unclear' WHERE outcome='pending'").run()
+}
+
 const useRow = v.object({ grantId: v.optional(v.string()) })
 export function settleContext(
   db: DatabaseSync,
