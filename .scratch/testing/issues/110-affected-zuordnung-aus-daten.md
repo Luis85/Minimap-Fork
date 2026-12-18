@@ -18,3 +18,6 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
   - Prüfung: standard · Unit-Test von `affectedSpecs` · manual
 
 ## Comments
+
+- 2026-12-18, Messung und Vorschlag (Welle 3, PR #108): Messmodus `MINIMAP_E2E_IMPACT=1` (`tests/e2e/build/impact.ts`, `tests/e2e/support/impact.mjs`, `scripts/measure/e2e-impact.mjs` mit `--isolated`, `--merge`, `--compare`; seit dem Gesamtreview immer Stufe `fake`). Kosten etwa 3,5 s je Spec; Stabilität: 88 von 89 Einträgen gleich in zwei Läufen; die Größe von `impact.json` ist nicht gemessen. Vorschlag (`docs/electron-testing.md`, „Gemessene Zuordnung“): nächtlich messen, als Datei im Repository; `affectedSpecs`/`ciSelection` lesen sie optional und fallen sonst auf die Tabelle zurück. Noch kein `impact.json` committet. Die Tabelle nennt Studio, Browser, Git-Leiste, Autopilot und Auslastung (`e2e-affected.test.ts`).
+  - Befund: Der Trace (testing/112) scheint zu ändern, welcher Code läuft (769 statt 792 Dateien bei `session-suchen`); das Messskript schaltet ihn ab.

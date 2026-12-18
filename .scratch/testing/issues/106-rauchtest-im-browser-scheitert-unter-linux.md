@@ -32,3 +32,6 @@ Der Flake-Lauf ist grün, oder er fährt den Rauchtest nur auf dem System, für 
 ## Comments
 
 - 2026-12-18: aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.md). dateien/47 und dateien/67 nennen die Fälle am 13. Dezember als bestanden.
+
+- 2026-12-18, Klärung (Welle 1, PR #108): Zwei Ursachen. (1) Oberfläche: Nach einer Überarbeitung verschwand „Zu Zeile“, weil die Stellen der Rückmeldungen auch bei unverändertem Text neu gesetzt wurden; behoben in `use-document-reviews.ts`, Test in `DocumentComparison.feedback.test.ts`. (2) Kein Fehler der App: Unter Linux ist die Schrift breiter (Verdana-ähnlich), `.split-tools` misst 68 statt 40 px, und WebKit verliert nach Esc in der großen Tabellenansicht den Fokus; die Maße des Rauchtests gelten für macOS und Windows. Darum fährt der Flake-Lauf unter Linux nur noch `fake` (`flakes.yml`, Matrix `groups`; Test `flakes-workflow.test.ts`). Die offene Fokus-Ursache unter WebKit/Linux ist testing/117.
+  - Offen: Kriterium 3 zeigt erst der nächste Flake-Lauf.

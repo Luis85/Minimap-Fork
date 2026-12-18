@@ -20,3 +20,6 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
   - Prüfung: standard · Tests decken fehlend, übersprungen, gescheitert · manual
 
 ## Comments
+
+- 2026-12-18, Umsetzung (Welle 1, PR #108): `run.mjs` listet vor dem Lauf die Fälle der Auswahl mit Playwright `--list` (`tests/e2e/listed-cases.mjs`, `-list.json`) und urteilt danach (`scripts/lib/e2e-expected.mjs`, `-verdict.json`): fehlend, nicht gelaufen, übersprungen oder gescheitert lässt den Lauf scheitern, `fixme` zählt als Quarantäne. `minimumPassed` ist entfernt; `docs/e2e-teststrategie.md` beschreibt die Fallliste. Echte Windows-Fälle der Stufe `real` tragen `@nur-windows` (`grepInvert`). `parallel.mjs` wiederholt nur, was das Urteil wiederholbar nennt.
+  - Nach dem Gesamtreview: Das Urteil enthält auch Fehler außerhalb der Fälle und Vertragsabweichungen (dann keine Wiederholung, der Teil bleibt rot); den Bericht liest Valibot. Tests: `tests/unit/scripts/e2e-expected.test.ts`. CI-Ausgabe: „66 Fälle gelistet, 65 bestanden, 0 fehlen, …“ (Lauf 50276793787).

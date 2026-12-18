@@ -22,3 +22,7 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
 ## Comments
 
 - 2026-12-18, Entscheidung des Nutzers: Weg über ein GitHub-Issue (nur issues: write), das ein lokaler Befehl als Ticket nach .scratch/testing/ übernimmt; kein Bot-Pull-Request.
+
+- 2026-12-18, Umsetzung (Welle 3, PR #108): Workflow `nachtlauf-melden.yml` (`workflow_run` auf Prüfungen, Electron E2E, Flake-Lauf; nur Zeitplan auf `main` und rot; Rechte `issues: write`, `actions: read`, `contents: read`) legt je Fall höchstens ein Issue mit Label `nachtlauf` an und kommentiert ein vorhandenes; `npm run nachtlauf:tickets` übernimmt Issues als Bug-Tickets (`needs-triage`) nach `.scratch/testing/issues/` und ergänzt Kommentare. Die Flake-Liste trennt `failing` von `flaky` (`::error`/`::warning`).
+  - Nach dem Gesamtreview: Teilnummer `(Linux, 2/3)` zählt nicht zum Schlüssel; `cancelled`/`timed_out` zählen als rot; ein abgebrochener Teil meldet sich auch, wenn ein anderer Teil Fälle nennt; gh-JSON, Urteil und Flake-Liste über Valibot (kein Abbruch bei unlesbarem Eintrag); Issues und Kommentare nur von OWNER/MEMBER/COLLABORATOR/Bot (Schutz vor fremdem Text in Tickets).
+  - Trockenlauf gegen den echten Lauf 50242597957: ein Issue „Electron E2E › macOS / Electron“ für die Teile 2/3 und 3/3. Der erste echte Nachtlauf steht aus; er wird für in 106/107 schon behandelte Fälle Issues anlegen.

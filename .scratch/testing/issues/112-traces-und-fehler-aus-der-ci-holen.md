@@ -20,3 +20,6 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
   - Prüfung: review · manual
 
 ## Comments
+
+- 2026-12-18, Umsetzung (Welle 2, PR #108): Trace je Fall in Abschnitten (`tests/e2e/support/trace.mjs`), nur bei rotem Fall behalten, liegt mit `error-context.md` im Diagnose-Artefakt; ohne Film (`MINIMAP_E2E_TRACE=film|0`). `npm run ci:fehler -- <pr|lauf>` (`scripts/dev/ci-fehler.mjs`, `scripts/lib/ci-failures.mjs`) lädt die Artefakte roter Jobs und nennt je Fall Datei, Titel, erste Meldung und Pfade; seit dem Gesamtreview auch fehlende und nicht gelaufene Fälle aus dem Urteil. Doku `docs/electron-testing.md` und Skill `testing`. Seit dem Gesamtreview hat jede Stufe und jeder Teil einen eigenen `outputDir`, damit kein Teil die Traces eines anderen löscht.
+  - Mehrzeit nicht sauber gemessen. Beobachtet: Der Trace machte `fremde-inhalte-ansehen` „Endlosschleife“ zum Zeitüberschreiter (Bilder jedes Frames; der Fall beendet die Aufzeichnung jetzt vor der Schleife mit `endCaseTraceBeforeHang`) und unter Last unter Windows zwei Absturzfälle langsam; die CSP sperrt das Abholen von `blob:`-Adressen für die Bilder (die Fehlerregel übergeht diese Meldung). Entscheidung zu Kosten oder Abschalten in der CI steht aus.

@@ -20,3 +20,6 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
   - Prüfung: standard · ein roter Teil macht das Tor rot · manual
 
 ## Comments
+
+- 2026-12-18, Umsetzung (Welle 2, PR #108): Linux in drei Teilen (`npm run test:shard -- i/3`, Blob nach `.vitest/blob`), Sammeljob „Coverage und fallow (Linux)“ (`npm run test:merge` erzeugt `coverage/coverage-final.json` mit Schwellen, dann `quality:health`); Build, Clickdummy und PTY als eigener Job. Windows „Plattform-Tests“ in zwei Teilen; macOS bleibt ein Job (jeder weitere Teil belegte einen der fünf macOS-Runner). „CI grün“ hängt an allen Teilen und dem Sammeljob.
+  - Messung (Jobzeiten aus GitHub): vorher `main`-Lauf 50268255467: „Unit-Tests, Build und fallow“ 8:13 min in einem Job. Nachher PR-Lauf 50276793787: Teile 2:48 / 3:32 / 3:00, danach Sammeljob 0:53, Build und PTY 1:17 nebenher; der Weg zum Tor über die Unit-Tests 4:29 statt 8:13 min. Runner-Minuten der Unit-Strecke etwa 11,5 statt 8,2. Wandzeit bis „CI grün“: vorher 10:21 (ohne E2E), nachher 9:03 mit Linux-E2E; den längsten Weg bestimmt jetzt Node 26 (7:07, läuft im PR nur bei geänderten Abhängigkeiten).

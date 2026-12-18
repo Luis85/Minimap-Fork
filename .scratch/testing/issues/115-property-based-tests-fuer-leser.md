@@ -24,3 +24,6 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
 ## Comments
 
 - 2026-12-18, Entscheidung des Nutzers: fast-check darf als Entwicklungsabhängigkeit dazukommen.
+
+- 2026-12-18, Ergebnis (Welle 2, PR #108): Eigenschaften für `src/shared/workflow/markdown.ts` (Tickets lesen und schreiben, 300 Läufe) und `src/shared/terminal/shell-quote.ts` (fish, PowerShell, cmd, 400 Läufe) unter `tests/unit/shared/…/*.property.test.ts`. Gefunden und behoben, je mit Beispieltest: U+2028/2029 in JSON-Zeilen (`jsonLine`), Überschrift außerhalb des Ticketteils, cmd verdoppelt den Backslash vor `%` nicht (Fall in `fixtures/shell-quote/cases.json`). Gefunden, mit Ticket: doppelte Frontmatter-Schlüssel und leere Statuszeile (workflow-board/58).
+  - Empfehlung: Eigenschaften lohnen für Leser und Schreiber fremder oder gespeicherter Formate mit Umkehrung (Lesen nach Schreiben) und für Quoting; nicht für UI. Kosten: `fast-check` als Entwicklungsabhängigkeit, je Datei unter 2 s mit fester Saat. Die Zeile im Skill `testing` steht.
