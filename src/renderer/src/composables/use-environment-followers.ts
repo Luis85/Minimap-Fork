@@ -110,7 +110,6 @@ function laterFollowers() {
     useWorkContextEventsStore(),
     // Eine offene Vorschau der Austauschfassung verfällt mit jeder Änderung des Stands (M15, Ticket 67).
     useWorkContextExchangeStore(),
-  ],
     // Endgültig gelöschte Stände aus allen Ansichten räumen (M15, Ticket 72).
     useWorkContextDeletionStore(),
     // Die Schritte von „Vorbereiten“ (worktree-management/20).
