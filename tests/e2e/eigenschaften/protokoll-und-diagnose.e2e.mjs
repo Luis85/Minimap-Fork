@@ -174,6 +174,17 @@ nordlicht(({ openProject, start }) => {
           })
           expect(shown).toBe('bereit')
         })
+
+        // Die Session wieder weg, bevor der Rahmen weitermacht: Er wartet sonst in einem Fenster der Umgebung, bis der
+        // Hauptprozess sie vergessen hat, doch dieses bleibt für Playwright abgestürzt. Das nächste Fenster läse sie
+        // aus seiner letzten Abfrage, hängte sie an, und er protokollierte „Keine kurze ID“ (testing/114).
+        await writeFile(agentsFile, agents)
+        const listed = `(async () => (await window.minimap.sessions.list()).sessions.some((session) =>
+          session.id === '${echo.sessionId}' && session.status !== 'ended') ? 'da' : 'weg')()`
+        await waitUntil(async () => (await host.window.evaluateCrashed(listed).catch(() => '')) === 'weg', {
+          timeout: 10_000,
+          timeoutMsg: 'Der Hauptprozess kennt die Session der Kachel noch.'
+        })
       })
     })
   })

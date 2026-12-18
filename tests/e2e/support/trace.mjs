@@ -12,7 +12,7 @@ import { rm } from 'node:fs/promises'
  * MINIMAP_E2E_INBOX_BENCH) zeichnen nur auf Verlangen auf: Der Trace verfälscht die Zeiten.
  */
 const setting = process.env.MINIMAP_E2E_TRACE ?? ''
-const traceEnabled =
+export const traceEnabled =
   setting === ''
     ? process.env.MINIMAP_E2E_STAGE !== 'latenz' && process.env.MINIMAP_E2E_INBOX_BENCH !== '1'
     : setting !== '0'
@@ -88,13 +88,29 @@ export async function beginCaseTrace(app, testInfo) {
  * Endet die App ohne laufenden Fall (Abbau des Workers), verfällt der Abschnitt.
  * @param {import('@playwright/test').ElectronApplication} app
  */
-export async function suspendCaseTrace(app) {
+export function suspendCaseTrace(app) {
+  return saveCasePart(app.context())
+}
+
+/**
+ * Für einen Fall, der absichtlich einen Rahmen der Seite hängen lässt (Endlosschleife in der HTML-Vorschau): Vor jeder
+ * Aktion hält der Trace das DOM jedes Rahmens fest und wartet dabei auf den hängenden, bis die Aktion ihre Frist
+ * verliert (gemessen mit „Fremde Inhalte ansehen“, testing/114). Sichert den bisherigen Abschnitt als Teil des Falls;
+ * den Rest des Falls zeichnet er nicht auf, der nächste Fall wieder.
+ * @param {import('@playwright/test').Page} page
+ */
+export function endCaseTraceBeforeHang(page) {
+  return saveCasePart(page.context())
+}
+
+/** @param {import('@playwright/test').BrowserContext} context */
+async function saveCasePart(context) {
   if (!state.open) return
   state.open = false
   const testInfo = state.testInfo
   if (!testInfo) return
   const path = testInfo.outputPath(`trace-${state.parts.length + 1}.zip`)
-  if (await attempt('Teil sichern', () => app.context().tracing.stopChunk({ path }))) state.parts.push(path)
+  if (await attempt('Teil sichern', () => context.tracing.stopChunk({ path }))) state.parts.push(path)
 }
 
 /**
