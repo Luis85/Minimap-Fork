@@ -2,7 +2,7 @@
 /**
  * Die Vorlagen eines Speicherbereichs in der Übersicht (whiteboard-vorlagen/01, Entscheidungen 1
  * und 2; Clickdummy „Vorlagen“): Kacheln mit Vorschau, das Kachelmenü öffnet eine Vorlage im
- * Editor, benennt sie um oder entfernt sie nach Rückfrage. Eine Vorlage ist eine eigene Datei:
+ * Editor, benennt sie um oder entfernt sie nach Rückfrage (`dialogs.confirm`). Eine Vorlage ist eine eigene Datei:
  * Bearbeiten im Editor ändert weder ihre Quelle noch Boards, die aus ihr entstanden sind.
  * Projektvorlagen teilt Git, persönliche bleiben im Profil.
  */
@@ -63,7 +63,7 @@ const menuItems = computed(() => {
   return toMenuItems(menuEntries(whiteboardTemplateCommands, t.value, undefined, api.host.id), {
     'whiteboard-template-open': () => open(template),
     'whiteboard-template-rename': () => manage.askRename(template),
-    'whiteboard-template-remove': () => manage.askRemove(template)
+    'whiteboard-template-remove': () => void manage.remove(template)
   })
 })
 </script>
@@ -77,6 +77,9 @@ const menuItems = computed(() => {
       </div>
     </header>
     <div class="body">
+      <p v-if="!manage.request.value && manage.error.value" class="notice failure" role="alert">
+        {{ manage.error.value }}
+      </p>
       <div
         v-if="manage.templates.value.length > 0"
         class="template-grid"

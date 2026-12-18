@@ -256,6 +256,28 @@ describe('Vorlagen bearbeiten, umbenennen, entfernen', () => {
   })
 })
 
+describe('Vorlage ohne Datei', () => {
+  it('steht weiter in der Liste; Entfernen gibt den Namen frei', async () => {
+    const { library } = profile('p1')
+    await library.saveTemplate(projectPlace(), {
+      source: entryPath('docs/plan.canvas'),
+      name: 'Retro',
+      environment: project
+    })
+    await rm(templateFile('Retro'))
+
+    expect((await library.library(projectPlace())).templates.map((one) => one.id)).toEqual(['p1-t1'])
+    expect(await library.removeTemplate(projectPlace(), 'p1-t1')).toEqual({ ok: true, id: 'p1-t1' })
+    expect(
+      await library.saveTemplate(projectPlace(), {
+        source: entryPath('docs/plan.canvas'),
+        name: 'Retro',
+        environment: project
+      })
+    ).toEqual({ ok: true, id: 'p1-t2' })
+  })
+})
+
 describe('Persönliche Vorlagen', () => {
   it('bleiben im Profil und gelangen nicht ins Projekt', async () => {
     const { library, folder } = profile('p1')

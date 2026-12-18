@@ -18,7 +18,6 @@ export const whiteboardTemplates = {
   actions: (name: string) => `Aktionen für „${name}“`,
   removeTitle: (name: string) => `Vorlage „${name}“ entfernen?`,
   remove: 'Entfernen',
-  removing: 'Wird entfernt …',
   problem: {
     empty: 'Name fehlt',
     invalid: 'Kein gültiger Dateiname',

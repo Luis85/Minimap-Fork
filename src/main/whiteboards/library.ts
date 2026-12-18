@@ -81,7 +81,6 @@ export function createWhiteboardLibrary({ files, appData, profile, newId = () =>
     // Vorlagen sind keine Boards (whiteboard-vorlagen/01): weder im Ordner der Vorlagen noch als Vorlage eingetragen.
     const templatePaths = new Set(index.templates.map((template) => template.path))
     const isTemplate = (path: string) => templatePaths.has(path) || inTemplateFolder(place.scope, path)
-    const existing = new Set<string>(found.paths)
     return {
       scope: place.scope,
       boards: found.paths
@@ -98,7 +97,8 @@ export function createWhiteboardLibrary({ files, appData, profile, newId = () =>
           }
         }),
       groups: index.groups,
-      templates: index.templates.filter((template) => existing.has(template.path)),
+      // Auch eine Vorlage ohne Datei steht da: Ihre Kachel nennt den Grund, Entfernen gibt den Namen frei.
+      templates: index.templates,
       views: viewsOf(appData, place.scope, place.scope === 'project' ? place.environment : undefined),
       truncated: found.truncated
     }

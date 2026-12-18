@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
  * Die Dialoge der Vorlagen (whiteboard-vorlagen/01; Clickdummy „Als Vorlage sichern“, „Vorlage
- * umbenennen“, „Vorlage … entfernen?“): Sichern und Umbenennen fragen nur den Namen, im Bereich,
- * der gewählt ist; ein leerer, ungültiger oder vergebener Name sperrt den Knopf. Entfernen fragt
- * nach und lässt sich abbrechen. Abbruch schickt nichts; ein Grund des Hauptprozesses steht im Dialog.
+ * umbenennen“): Sichern und Umbenennen fragen nur den Namen, im Bereich,
+ * der gewählt ist; ein leerer, ungültiger oder vergebener Name sperrt den Knopf. Abbruch schickt
+ * nichts; ein Grund des Hauptprozesses steht im Dialog. Entfernen fragt über `dialogs.confirm`.
  */
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import type { WhiteboardScope } from '../../../../shared/contract/whiteboards'
@@ -23,19 +23,11 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; submit: [name: string] }>()
 const t = useMessages()
 
-const removing = computed(() => props.request.kind === 'remove')
-const name = ref(
-  props.request.kind === 'save'
-    ? props.request.board.name
-    : props.request.kind === 'rename'
-      ? props.request.template.name
-      : ''
-)
+const name = ref(props.request.kind === 'save' ? props.request.board.name : props.request.template.name)
 const edited = ref(false)
 
 /** Der Grund im Feld, bevor etwas geschickt wird; leer sperrt nur. */
 const problem = computed<'empty' | 'invalid' | 'taken' | undefined>(() => {
-  if (removing.value) return undefined
   if (!name.value.trim()) return 'empty'
   if (props.request.kind === 'save' && newTemplatePath(props.scope, name.value) === undefined) return 'invalid'
   const own = props.request.kind === 'rename' ? props.request.template.id : undefined
@@ -46,21 +38,17 @@ const message = computed(() => {
   return problem.value && problem.value !== 'empty' ? t.value.whiteboardTemplates.problem[problem.value] : ''
 })
 
-const title = computed(() => {
-  const words = t.value.whiteboardTemplates
-  if (props.request.kind === 'remove') return words.removeTitle(props.request.template.name)
-  return props.request.kind === 'save' ? words.saveTitle : words.renameTitle
-})
+const title = computed(() =>
+  props.request.kind === 'save' ? t.value.whiteboardTemplates.saveTitle : t.value.whiteboardTemplates.renameTitle
+)
 const confirm = computed(() => {
   const words = t.value.whiteboardTemplates
-  if (props.request.kind === 'remove') return props.busy ? words.removing : words.remove
   if (props.request.kind === 'save') return props.busy ? words.saving : words.save
   return props.busy ? words.renaming : words.rename
 })
 
 const field = useTemplateRef('field')
-const confirmButton = useTemplateRef('confirmButton')
-onMounted(() => (removing.value ? confirmButton.value?.focus() : field.value?.select()))
+onMounted(() => field.value?.select())
 
 function edit(next: string): void {
   name.value = next
@@ -99,8 +87,8 @@ function cancel(): void {
     </header>
     <form @submit.prevent="submit">
       <div class="fields">
-        <p v-if="!removing" class="scope">{{ t.whiteboards.scope[scope] }}</p>
-        <label v-if="!removing" class="field">
+        <p class="scope">{{ t.whiteboards.scope[scope] }}</p>
+        <label class="field">
           <span class="caption">{{ t.whiteboardTemplates.name }}</span>
           <input
             ref="field"
@@ -120,13 +108,7 @@ function cancel(): void {
         <button type="button" class="button quiet" :disabled="busy" @click="cancel">
           {{ t.whiteboardTemplates.cancel }} <kbd>Esc</kbd>
         </button>
-        <button
-          ref="confirmButton"
-          type="submit"
-          class="button confirm"
-          :class="removing ? 'danger' : 'primary'"
-          :disabled="busy || !!problem"
-        >
+        <button type="submit" class="button primary confirm" :disabled="busy || !!problem">
           {{ confirm }}
           <kbd v-if="!busy">Enter</kbd>
         </button>
@@ -146,10 +128,6 @@ function cancel(): void {
   display: grid;
   gap: 11px;
   padding: 14px 16px;
-}
-
-.fields:empty {
-  display: none;
 }
 
 input {

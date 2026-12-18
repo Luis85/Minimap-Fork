@@ -75,6 +75,31 @@ describe('Bezüge behalten oder neutralisieren', () => {
     expect(carried.doc.metadata).toEqual({ version: '1.0-1.0', minimap: { theme: 'grid' } })
   })
 
+  it('behält einen Bezug nur als Ticket an einem bleibenden Dateiknoten', () => {
+    const doc = board([
+      node('f', { type: 'file', file: 'docs/plan.md', minimap: { ref: { kind: 'session', id: 'sess-9' } } }),
+      node('t', { text: 'x', minimap: { ref: { kind: 'job', id: 'job-7' }, style: 'y' } })
+    ])
+    const carried = carryReferences(doc, policy)
+    expect(carried.neutral).toEqual([])
+    expect(carried.doc.nodes[0]).not.toHaveProperty('minimap')
+    expect(carried.doc.nodes[1]?.['minimap']).toEqual({ style: 'y' })
+    expect(JSON.stringify(carried.doc)).not.toMatch(/sess-9|job-7/)
+  })
+
+  it('prüft das Hintergrundbild einer Gruppe wie einen Dateibezug', () => {
+    const doc = board([
+      node('g1', { type: 'group', background: 'C:/Users/luis/bild.png', backgroundStyle: 'cover' }),
+      node('g2', { type: 'group', background: 'docs/plan.md', backgroundStyle: 'cover' })
+    ])
+    expect(fileReferences(doc)).toEqual(['C:/Users/luis/bild.png', 'docs/plan.md'])
+    const carried = carryReferences(doc, policy)
+    expect(carried.neutral).toEqual([])
+    expect(carried.doc.nodes[0]).not.toHaveProperty('background')
+    expect(carried.doc.nodes[0]).not.toHaveProperty('backgroundStyle')
+    expect(carried.doc.nodes[1]).toMatchObject({ background: 'docs/plan.md', backgroundStyle: 'cover' })
+  })
+
   it('verändert das Board der Quelle nicht', () => {
     const doc = board([node('s', { text: 'x', minimap: { ref: { kind: 'session', id: 'id' } } })])
     const before = structuredClone(doc)

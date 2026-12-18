@@ -4,6 +4,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { contract } from '@src/shared/contract'
 import type { WhiteboardGroupResult, WhiteboardLibrary } from '@src/shared/contract/whiteboards'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
 import { useWhiteboardTemplatesStore } from '@src/renderer/src/stores/whiteboard-templates'
 import WhiteboardsOverview from '@src/renderer/src/components/whiteboards/WhiteboardsOverview.vue'
@@ -147,21 +148,19 @@ describe('Vorlagen in der Übersicht', () => {
     const { wrapper, removed } = mount(WhiteboardsOverview)
     await flushPromises()
     await showTemplates(wrapper)
+    const confirm = vi.spyOn(useDialogsStore(), 'confirm').mockResolvedValueOnce(false)
 
     await wrapper.get('.template-tile[data-id="t-start"]').trigger('contextmenu')
     await menuEntry('Vorlage entfernen …')
-    expect(dialog()!.querySelector('h1')?.textContent).toBe('Vorlage „Start“ entfernen?')
-    const cancel = [...dialog()!.querySelectorAll('button')].find((button) => button.textContent?.includes('Abbrechen'))
-    cancel!.click()
-    await flushPromises()
-    expect(dialog()).toBeNull()
+    expect(confirm).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Vorlage „Start“ entfernen?', action: 'Entfernen', destructive: true })
+    )
     expect(removed).not.toHaveBeenCalled()
 
+    confirm.mockResolvedValueOnce(true)
     await wrapper.get('.template-tile[data-id="t-start"]').trigger('contextmenu')
     await menuEntry('Vorlage entfernen …')
-    await submit()
     expect(removed).toHaveBeenCalledWith({ scope: 'project', id: 't-start' })
-    expect(dialog()).toBeNull()
   })
 })
 

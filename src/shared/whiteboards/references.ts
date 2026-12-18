@@ -66,9 +66,15 @@ export function isSharablePath(path: string): boolean {
   return parts.length > 0 && !parts.includes('..') && !parts.some(privatePart)
 }
 
-/** Die Pfade aller Dateiknoten, damit der Aufrufer prüft, welche das Ziel erreicht. */
+/** Der Pfad, den ein Knoten auf eine Datei hält: Dateiknoten `file`, Gruppe ihr Hintergrundbild. */
+function pathOf(node: CanvasNode): string | undefined {
+  if (node.type === 'file') return typeof node.file === 'string' ? node.file : undefined
+  return node.type === 'group' && typeof node.background === 'string' ? node.background : undefined
+}
+
+/** Die Pfade aller Dateiknoten und Gruppenhintergründe, damit der Aufrufer prüft, welche das Ziel erreicht. */
 export const fileReferences = (doc: CanvasDoc): string[] => [
-  ...new Set(doc.nodes.flatMap((node) => (node.type === 'file' && typeof node.file === 'string' ? [node.file] : [])))
+  ...new Set(doc.nodes.flatMap((node) => pathOf(node) ?? []))
 ]
 
 /** `minimap` ohne die Schlüssel, die nicht mitgehen, und ohne `ref`, wenn `ref` fällt; leer fällt es ganz weg. */
@@ -106,17 +112,31 @@ function placeholder(node: CanvasNode): CanvasNode {
   }
 }
 
-/** Der Knoten im Ziel, oder `undefined`, wenn er ein Platzhalter wird. */
+/** Eine Gruppe ohne Hintergrundbild, das das Ziel nicht erreicht; sonst mit umgerechnetem Pfad. */
+function carriedGroup(node: CanvasNode, policy: ReferencePolicy): CanvasNode {
+  const background = typeof node.background === 'string' ? policy.file(node.background) : undefined
+  if (background !== undefined) return { ...node, background }
+  const next: CanvasNode = { ...node }
+  delete next.background
+  delete next.backgroundStyle
+  return next
+}
+
+/**
+ * Der Knoten im Ziel, oder `undefined`, wenn er ein Platzhalter wird. `minimap.ref` bleibt nur als
+ * erkanntes Ticket an einem Dateiknoten, der bleibt; jeder andere Bezug fällt weg.
+ */
 function carriedNode(node: CanvasNode, policy: ReferencePolicy): CanvasNode | undefined {
   const ref = sourceRefOf(node)
   if (ref?.kind === 'session') return undefined
   if (node.type === 'file') {
     const file = typeof node.file === 'string' ? policy.file(node.file) : undefined
-    return file === undefined ? undefined : withExtension({ ...node, file })
+    return file === undefined ? undefined : withExtension({ ...node, file }, ref?.kind !== 'ticket')
   }
   if (node.type === 'link')
-    return typeof node.url === 'string' && policy.link(node.url) ? withExtension(node) : undefined
-  return withExtension(node)
+    return typeof node.url === 'string' && policy.link(node.url) ? withExtension(node, true) : undefined
+  if (node.type === 'group') return withExtension(carriedGroup(node, policy), true)
+  return withExtension(node, true)
 }
 
 /** Das Board für das Ziel: zulässige Bezüge bleiben (umgerechnet), die anderen werden neutrale Platzhalter. */

@@ -20,7 +20,6 @@ export const whiteboardTemplates: WhiteboardTemplatesMessages = {
   actions: (name: string) => `Actions for “${name}”`,
   removeTitle: (name: string) => `Remove template “${name}”?`,
   remove: 'Remove',
-  removing: 'Removing …',
   problem: {
     empty: 'Name missing',
     invalid: 'Not a valid file name',

@@ -10,6 +10,7 @@ import { computed, ref, shallowRef } from 'vue'
 import type { WhiteboardGroupResult } from '../../../shared/contract/whiteboards'
 import { fileProblemText } from '../../../shared/file-problem'
 import { api } from '../app/api'
+import { useDialogsStore } from '../stores/dialogs'
 import { useWhiteboardLibraryStore } from '../stores/whiteboard-library'
 import { useWhiteboardScopeStore } from '../stores/whiteboard-scope'
 import { useWhiteboardTemplatesStore } from '../stores/whiteboard-templates'
@@ -20,17 +21,17 @@ interface Named {
   name: string
 }
 
-/** Was gerade offen ist: ein Board sichern, eine Vorlage umbenennen oder entfernen. */
+/** Was gerade offen ist: ein Board sichern oder eine Vorlage umbenennen. */
 export type TemplateRequest =
   | { kind: 'save'; board: { path: string; name: string } }
   | { kind: 'rename'; template: Named }
-  | { kind: 'remove'; template: Named }
 
 export function useWhiteboardTemplates() {
   const t = useMessages()
   const scope = useWhiteboardScopeStore()
   const library = useWhiteboardLibraryStore()
   const view = useWhiteboardTemplatesStore()
+  const dialogs = useDialogsStore()
 
   const request = shallowRef<TemplateRequest>()
   const busy = ref(false)
@@ -69,8 +70,8 @@ export function useWhiteboardTemplates() {
     request.value = next
   }
 
-  /** Sichert, benennt um oder entfernt, je nach offenem Dialog; `name` gilt nicht beim Entfernen. */
-  async function submit(name = ''): Promise<void> {
+  /** Sichert oder benennt um, je nach offenem Dialog. */
+  async function submit(name: string): Promise<void> {
     const open = request.value
     if (!open || busy.value) return
     const where = { scope: scope.scope }
@@ -78,16 +79,27 @@ export function useWhiteboardTemplates() {
       // Nach dem Sichern zeigt die Übersicht die Vorlagen, wie im Clickdummy.
       return send(() => api.whiteboards.saveTemplate({ ...where, path: open.board.path, name }), view.show)
     }
-    if (open.kind === 'rename') {
-      return send(
-        () => api.whiteboards.renameTemplate({ ...where, id: open.template.id, name }),
-        () => {}
-      )
-    }
     return send(
-      () => api.whiteboards.removeTemplate({ ...where, id: open.template.id }),
+      () => api.whiteboards.renameTemplate({ ...where, id: open.template.id, name }),
       () => {}
     )
+  }
+
+  /** Entfernt nach Rückfrage; Abbrechen schickt nichts. Ein Grund steht danach in `error`. */
+  async function remove(template: Named): Promise<void> {
+    if (busy.value) return
+    const words = t.value.whiteboardTemplates
+    const confirmed = await dialogs.confirm({
+      title: words.removeTitle(template.name),
+      action: words.remove,
+      destructive: true,
+      name: 'template-remove'
+    })
+    if (confirmed)
+      await send(
+        () => api.whiteboards.removeTemplate({ scope: scope.scope, id: template.id }),
+        () => {}
+      )
   }
 
   function cancel(): void {
@@ -103,7 +115,7 @@ export function useWhiteboardTemplates() {
     templates,
     askSave: (board: { path: string; name: string }) => ask({ kind: 'save', board }),
     askRename: (template: Named) => ask({ kind: 'rename', template }),
-    askRemove: (template: Named) => ask({ kind: 'remove', template }),
+    remove,
     submit,
     cancel
   }

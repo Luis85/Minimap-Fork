@@ -376,10 +376,8 @@ describe('Geteilte Metadaten mit zwei Profilen', () => {
 
     expect(own.views).toEqual({ all: { pinned: ['b-alt'], order: ['b-alt'] } })
     expect(shared).toMatchObject({
-      boards: [
-        { id: '.minimap/whiteboards/retro.canvas', name: 'retro', archived: false },
-        { id: 'b-alt', path: 'docs/alt.canvas', archived: true, group: 'g-dev' }
-      ],
+      // Die Vorlage ist kein Board (whiteboard-vorlagen/01).
+      boards: [{ id: 'b-alt', path: 'docs/alt.canvas', archived: true, group: 'g-dev' }],
       groups: [
         { id: 'g-dev', name: 'Entwicklung', parent: 'g-produkt' },
         { id: 'g-produkt', name: 'Produkt' }
