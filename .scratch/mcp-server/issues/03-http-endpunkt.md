@@ -12,25 +12,36 @@ Plan: [spec.md](../spec.md), Q1, Q3, Q9, Q10, Q16, Q20. ADR 0024 (kein Dienst ü
 
 ## Abnahmekriterien
 
-- [ ] Ein Port im Hauptprozess (`src/main/ports/`) mit Adapter für den Endpunkt; Zustand als geschlossene Menge `off`, `starting`, `running` (mit Port), `port-in-use`, `stopped`, im Katalog als *aus*, *startet*, *läuft auf Port n*, *Port belegt*, *gestoppt* (de und en).
+- [x] Ein Port im Hauptprozess (`src/main/ports/`) mit Adapter für den Endpunkt; Zustand als geschlossene Menge `off`, `starting`, `running` (mit Port), `port-in-use`, `stopped`, im Katalog als *aus*, *startet*, *läuft auf Port n*, *Port belegt*, *gestoppt* (de und en).
   - Prüfung: standard · Unit-Test je Übergang gegen einen Fake des Ports · manual
-- [ ] Der Endpunkt bindet nur an `127.0.0.1`, nie an `0.0.0.0` oder `::`.
+  - Beleg: test · tests/unit/main/mcp-endpoint/endpoint.test.ts (je Übergang gegen fakeMcpHttpHost) grün · 5d600ff
+  - Beleg: commit · Zustand hat zusätzlich `bind-failed` (*fehlgeschlagen*) für andere Bindefehler, Spec „Gründe“ und Q27 · 5d600ff
+- [x] Der Endpunkt bindet nur an `127.0.0.1`, nie an `0.0.0.0` oder `::`.
   - Prüfung: critical · Test liest die gebundene Adresse; Review der Bind-Stelle · manual
-- [ ] Anfragen mit `Host` außer `127.0.0.1:<port>` oder `localhost:<port>` werden mit 403 abgewiesen (`forbidden-host`); Anfragen mit `Origin`-Header werden mit 403 abgewiesen (`forbidden-origin`). Keine CORS-Header, auch nicht auf `OPTIONS`.
+  - Beleg: test · tests/unit/main/adapters/mcp-http/http-host.test.ts „bindet nur an 127.0.0.1“ grün (liest server.address()) · 5d600ff
+- [x] Anfragen mit `Host` außer `127.0.0.1:<port>` oder `localhost:<port>` werden mit 403 abgewiesen (`forbidden-host`); Anfragen mit `Origin`-Header werden mit 403 abgewiesen (`forbidden-origin`). Keine CORS-Header, auch nicht auf `OPTIONS`.
   - Prüfung: critical · Unit-Tests für DNS-Rebinding (fremder Host), Browser-Origin und Preflight · manual
-- [ ] Ohne oder mit falschem `Authorization: Bearer <token>` antwortet der Endpunkt 401 ohne Körper mit Einzelheiten (`unauthorized`). Der Vergleich läuft in konstanter Zeit (`crypto.timingSafeEqual` über gleich lange Hashes).
+  - Beleg: test · guard.test.ts (Rebinding, Origin, Preflight) und http-host.test.ts (Status, kein access-control-*, auch OPTIONS) grün · 5d600ff
+- [x] Ohne oder mit falschem `Authorization: Bearer <token>` antwortet der Endpunkt 401 ohne Körper mit Einzelheiten (`unauthorized`). Der Vergleich läuft in konstanter Zeit (`crypto.timingSafeEqual` über gleich lange Hashes).
   - Prüfung: critical · Unit-Tests: fehlender, falscher, abgeschnittener Token; Review des Vergleichs · manual
-- [ ] Token: 32 Zufallsbytes, beim ersten Start erzeugt, als Datei in den Nutzerdaten mit Rechten 0600 (macOS, Linux), nie unter dem Ordner einer Umgebung. „Token erneuern“ schreibt einen neuen und trennt alle offenen Verbindungen.
+  - Beleg: test · guard.test.ts fehlend/falsch/abgeschnitten, Vergleich sha256 + timingSafeEqual in src/main/mcp-endpoint/guard.ts; Körper nur {"reason":"unauthorized"} · 5d600ff
+- [x] Token: 32 Zufallsbytes, beim ersten Start erzeugt, als Datei in den Nutzerdaten mit Rechten 0600 (macOS, Linux), nie unter dem Ordner einer Umgebung. „Token erneuern“ schreibt einen neuen und trennt alle offenen Verbindungen.
   - Prüfung: critical · Test prüft Dateirechte und dass nach dem Erneuern der alte Token 401 bekommt · manual
-- [ ] Port: Vorgabe 47615, in den Einstellungen änderbar (1024–65535). Belegter Port ergibt *Port belegt* (`port-in-use`), kein Ausweichen auf einen anderen Port.
+  - Beleg: test · token-file.test.ts (0600, Ordner 0700) und endpoint.test.ts („Token erneuern“: disconnect, alter Token 401) grün · 5d600ff
+- [x] Port: Vorgabe 47615, in den Einstellungen änderbar (1024–65535). Belegter Port ergibt *Port belegt* (`port-in-use`), kein Ausweichen auf einen anderen Port.
   - Prüfung: standard · Test belegt den Port vorher und erwartet `port-in-use` ohne zweiten Bind-Versuch · manual
+  - Beleg: test · settings.test.ts (Grenzen), endpoint.test.ts und http-host.test.ts (port-in-use, genau ein listen) grün · 5d600ff
 - [ ] Ab Werk aus; Start und Stopp über den Vertrag; „Mit der App starten“ (Vorgabe aus) in den Einstellungen der App gespeichert. Mit der App endet der Endpunkt immer.
   - Prüfung: standard · Unit-Test für Vorgabe und Start beim App-Start; E2E-Eigenschaft: nach dem Beenden ist der Port frei · manual
-- [ ] Ist „Mit der App starten“ an und der Port belegt, erscheint einmal beim Start ein ruhiger Hinweis in der App (keine Systemmeldung, kein Ton); sonst kein Zeichen außerhalb der Einstellungen (Q20).
+- [x] Ist „Mit der App starten“ an und der Port belegt, erscheint einmal beim Start ein ruhiger Hinweis in der App (keine Systemmeldung, kein Ton); sonst kein Zeichen außerhalb der Einstellungen (Q20).
   - Prüfung: review · Test: genau ein Hinweis je Start, keiner ohne die Einstellung · manual
-- [ ] Minimap setzt `MINIMAP_MCP_TOKEN` und `MINIMAP_MCP_PORT` in der Umgebung der Terminals und Sessions, die es startet. Eigene Sessions behalten `--mcp-config` und `--strict-mcp-config` über stdio (Q6).
+  - Beleg: test · endpoint.test.ts (genau ein Hinweis je Start, keiner ohne Einstellung) und stores/startup.test.ts (ruhiger Hinweis, calm) grün · 5d600ff
+- [x] Minimap setzt `MINIMAP_MCP_TOKEN` und `MINIMAP_MCP_PORT` in der Umgebung der Terminals und Sessions, die es startet. Eigene Sessions behalten `--mcp-config` und `--strict-mcp-config` über stdio (Q6).
   - Prüfung: standard · Unit-Test der Umgebungsvariablen; bestehende Tests der Startargumente bleiben grün · manual
-- [ ] Unbekannter Pfad: 404 (`unknown-server`); Pfade `/mcp/extensions` und `/mcp/inbox` sind reserviert und liefern 404 (`server-disabled`), solange kein Server dahinter hängt.
+  - Beleg: test · mcp-endpoint/environment.test.ts und app/mcp-endpoint-parts.test.ts grün; claude-provider- und terminal-Tests (199) grün · 5d600ff
+- [x] Unbekannter Pfad: 404 (`unknown-server`); Pfade `/mcp/extensions` und `/mcp/inbox` sind reserviert und liefern 404 (`server-disabled`), solange kein Server dahinter hängt.
   - Prüfung: standard · Unit-Tests der Pfade · manual
+  - Beleg: test · guard.test.ts und endpoint.test.ts (mount/unmount → server-disabled) grün · 5d600ff
 
 ## Comments
+- 2026-12-18: Gebaut im Lauf mcp-server, Prüfung am Ende. Commits a74f4b9bf, aaeb0ff31, 5b55f1afb, 5d600ff40. Geprüft: Unit-Tests der Änderung (node, renderer-node/dom), `tsc -p tsconfig.node.json`, `vue-tsc -p tsconfig.web.json`, oxlint und ESLint auf den berührten Dateien, Lint-Tests feste-texte, grenzen, kein-zustand-auf-modulebene, komponenten-ohne-schreiben, ergebnisformen, marken-an-raendern, umgebungsvariablen, ordner-des-hauptprozesses, ereignisse-des-kerns, luecken-der-regeln; Vertrag, Manifest, Abdeckung der Routen; `npm run quality:change` ohne neuen Befund. `npm run check` und E2E nicht gelaufen (Speicher). Offen: Kriterium „Ab Werk aus …“ ist im Verhalten erfüllt und unit-getestet (Vorgabe, Start mit der App, Schritt beim Beenden), die E2E-Eigenschaft „nach dem Beenden ist der Port frei“ fehlt noch, darum nicht abgehakt. Abweichung: Zustand `bind-failed` zusätzlich. „Mit der App starten“ bindet direkt nach dem Zusammenbau, nicht erst nach „bereit“.
