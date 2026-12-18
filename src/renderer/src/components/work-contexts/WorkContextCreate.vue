@@ -1,29 +1,48 @@
 <script setup lang="ts">
 /**
- * Einen Arbeitsstand anlegen (M15, Tickets 53 und 54): Name, Vorlage und optional Ziel. Die
- * Vorlage bestimmt Abschnitte, Reihenfolge und Anfangsrechte; das Ziel wird der erste Eintrag im
- * Abschnitt „Ziel und Beschreibung“. Eingabe im Namensfeld bestätigt, Escape bricht ab. Nach dem Anlegen öffnet sich der Stand im Editor.
- * Scheitert das Anlegen, bleibt der Name stehen, und der Grund steht als Wort darunter.
+ * Einen Arbeitsstand anlegen (M15, Tickets 53, 54, 57; Clickdummy `create`) als Dialog: Name,
+ * Vorlage, optional Ziel und ein Ticket, Feature oder Branch. Die Vorlage bestimmt Abschnitte,
+ * Reihenfolge und Anfangsrechte; das Ziel wird der erste Eintrag im Abschnitt „Ziel und
+ * Beschreibung“; das Feld darunter wird die erste Verknüpfung (`refFromInput`). Enter legt an, Esc
+ * bricht ab. Nach dem Anlegen öffnet sich der Stand im Editor. Scheitert das Anlegen, bleibt alles
+ * stehen, und der Grund steht als Wort darunter.
  */
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import { useWorkContextLifecycleStore } from '../../stores/work-context-lifecycle'
 import { useWorkContextsStore } from '../../stores/work-contexts'
+import { useWorkflowStateStore } from '../../stores/workflow-state'
+import { linkLabel, refFromInput } from '../../work-contexts/links'
 import { ENTRY_LIMITS } from '../../../../shared/work-contexts/entries'
+import { LINK_LIMITS } from '../../../../shared/work-contexts/links'
 import { WORK_CONTEXT_LIMITS } from '../../../../shared/work-contexts/model'
 import { TEMPLATES, type TemplateId } from '../../../../shared/work-contexts/templates'
+import AppIcon from '../ui/AppIcon.vue'
+import ModalDialog from '../ui/ModalDialog.vue'
 
 const emit = defineEmits<{ created: [id: string]; cancel: [] }>()
 
 const t = useMessages()
 const contexts = useWorkContextsStore()
+const lifecycle = useWorkContextLifecycleStore()
+const board = useWorkflowStateStore()
+const titleId = useId()
+const listId = useId()
 const name = ref('')
 const template = ref<TemplateId>('feature')
 const goal = ref('')
+const reference = ref('')
 const words = computed(() => t.value.workContextStructure)
 const busy = ref(false)
 const failed = ref<string>()
-const input = useTemplateRef('input')
-const ready = computed(() => !!name.value.trim() && !busy.value)
+const link = computed(() => refFromInput(reference.value, board))
+const badRef = computed(() => !!reference.value.trim() && !link.value)
+const ready = computed(() => !!name.value.trim() && !badRef.value && !busy.value)
+/** Tickets und Features des Boards zur Wahl, mit dem Namen, den auch die Zeile im Editor zeigt. */
+const suggestions = computed(() => [
+  ...board.tickets.map((item) => linkLabel({ kind: 'ticket', ref: item.path }, board)),
+  ...board.features.map((item) => item.title)
+])
 
 async function submit(): Promise<void> {
   if (!ready.value) return
@@ -32,78 +51,104 @@ async function submit(): Promise<void> {
   const text = goal.value.trim()
   const entries = text ? [{ id: crypto.randomUUID(), section: 'goal', text }] : []
   const created = await contexts.create(name.value.trim(), entries, template.value)
+  if (created && link.value) await lifecycle.link(created.id, link.value)
   busy.value = false
   if (created) emit('created', created.id)
   else failed.value = contexts.problem ? t.value.workContexts.problems[contexts.problem.reason] : undefined
 }
-
-onMounted(() => input.value?.focus())
 </script>
 
 <template>
-  <form class="work-context-create" @submit.prevent="submit" @keydown.esc.stop.prevent="emit('cancel')">
-    <input
-      ref="input"
-      v-model="name"
-      type="text"
-      :aria-label="t.workContexts.name"
-      :placeholder="t.workContexts.newContext"
-      :maxlength="WORK_CONTEXT_LIMITS.title"
-      :aria-invalid="failed ? 'true' : undefined"
-    />
-    <label class="field">
-      <span class="caption">{{ words.template }}</span>
-      <select v-model="template">
-        <option v-for="id in TEMPLATES" :key="id" :value="id">{{ words.templates[id] }}</option>
-      </select>
-    </label>
-    <label class="field">
-      <span class="caption">{{ words.goal }}</span>
-      <textarea v-model="goal" rows="3" :maxlength="ENTRY_LIMITS.text" />
-    </label>
-    <div class="row-actions">
-      <button type="submit" class="button primary small" :disabled="!ready">{{ t.workContexts.add }}</button>
-      <button type="button" class="button quiet small" @click="emit('cancel')">{{ t.workContexts.cancel }}</button>
-    </div>
-    <p v-if="failed" class="failed" role="status">{{ failed }}</p>
-  </form>
+  <ModalDialog
+    class="modal-dialog form-dialog work-context-create"
+    :aria-labelledby="titleId"
+    :busy="busy"
+    return-focus
+    @close="emit('cancel')"
+  >
+    <header class="dialog-heading">
+      <h1 :id="titleId">{{ t.workContexts.create }}</h1>
+      <button
+        type="button"
+        class="button quiet close"
+        :aria-label="t.sessionDialogs.closeDialog"
+        :disabled="busy"
+        @click="emit('cancel')"
+      >
+        <AppIcon name="close" />
+      </button>
+    </header>
+    <form @submit.prevent="submit">
+      <div class="fields">
+        <label class="field">
+          <span class="caption">{{ t.workContexts.name }}</span>
+          <input
+            v-model="name"
+            type="text"
+            autofocus
+            :maxlength="WORK_CONTEXT_LIMITS.title"
+            :aria-invalid="failed ? 'true' : undefined"
+          />
+        </label>
+        <label class="field">
+          <span class="caption">{{ words.template }}</span>
+          <select v-model="template">
+            <option v-for="id in TEMPLATES" :key="id" :value="id">{{ words.templates[id] }}</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="caption">{{ words.goal }}</span>
+          <textarea v-model="goal" rows="3" :maxlength="ENTRY_LIMITS.text" />
+        </label>
+        <label class="field">
+          <span class="caption">{{ t.workContexts.ref }}</span>
+          <input
+            v-model="reference"
+            type="text"
+            :list="listId"
+            :maxlength="LINK_LIMITS.ref"
+            :aria-invalid="badRef ? 'true' : undefined"
+          />
+          <datalist :id="listId">
+            <option v-for="item in suggestions" :key="item" :value="item" />
+          </datalist>
+        </label>
+        <p v-if="failed" class="failed" role="status">{{ failed }}</p>
+      </div>
+      <div class="actions">
+        <button type="button" class="button quiet" :disabled="busy" @click="emit('cancel')">
+          {{ t.workContexts.cancel }}
+        </button>
+        <button type="submit" class="button primary" :disabled="!ready">{{ t.workContexts.add }}</button>
+      </div>
+    </form>
+  </ModalDialog>
 </template>
 
 <style scoped>
+/* Rahmen, Kopf und Knopfleiste: `modal-dialog` in styles/dialogs.css; die Felder: `form-dialog` in styles/forms.css. */
 .work-context-create {
-  display: grid;
-  gap: 6px;
-  padding: 4px 16px 10px;
+  width: min(470px, calc(100vw - 24px));
+  overflow: auto;
 }
 
-.work-context-create input,
-.work-context-create select,
-.work-context-create textarea {
+.fields {
+  display: grid;
+  gap: 11px;
+  padding: 14px 16px;
+}
+
+.fields :is(input, select, textarea) {
   width: 100%;
 }
 
-.field {
-  display: grid;
-  gap: 4px;
-}
-
-.caption {
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
-.work-context-create textarea {
+.fields textarea {
   resize: vertical;
-}
-
-.row-actions {
-  display: flex;
-  gap: 6px;
 }
 
 .failed {
   margin: 0;
   color: var(--red);
-  font-size: var(--text-s);
+  overflow-wrap: anywhere;
 }
 </style>

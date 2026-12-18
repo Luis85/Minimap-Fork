@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { LinkView } from '@src/shared/work-contexts/links'
-import { adoptable, emphasized, linkLabel } from '@src/renderer/src/work-contexts/links'
+import { adoptable, emphasized, linkLabel, refFromInput } from '@src/renderer/src/work-contexts/links'
 
 const link = (status: LinkView['status'], here: boolean): LinkView =>
   ({ id: 'l', kind: 'file', ref: 'a.md', status, here }) as LinkView
@@ -28,4 +28,17 @@ it('zeigt Tickets mit Nummer und Titel, Features mit Titel, sonst den Verweis', 
   expect(linkLabel({ kind: 'feature', ref: '.scratch/a' }, board)).toBe('App-Rahmen')
   expect(linkLabel({ kind: 'branch', ref: 'feature/git' }, board)).toBe('feature/git')
   expect(linkLabel({ kind: 'ticket', ref: 'unbekannt.md' }, board)).toBe('unbekannt.md')
+})
+
+it('liest das Feld beim Anlegen als Ticket, Feature oder Branch, sonst als keine Verknüpfung', () => {
+  const board = {
+    tickets: [{ path: '.scratch/a/issues/84-x.md', number: '84', title: 'Git-Leiste' }],
+    features: [{ path: '.scratch/a', title: 'App-Rahmen' }]
+  }
+  expect(refFromInput('84 · Git-Leiste', board)).toEqual({ kind: 'ticket', ref: '.scratch/a/issues/84-x.md' })
+  expect(refFromInput('.scratch/a/issues/84-x.md', board)).toEqual({ kind: 'ticket', ref: '.scratch/a/issues/84-x.md' })
+  expect(refFromInput('App-Rahmen', board)).toEqual({ kind: 'feature', ref: '.scratch/a' })
+  expect(refFromInput(' feature/git-panel ', board)).toEqual({ kind: 'branch', ref: 'feature/git-panel' })
+  expect(refFromInput('', board)).toBeUndefined()
+  expect(refFromInput('kein branch', board)).toBeUndefined()
 })

@@ -18,6 +18,7 @@ export const workContexts = {
   create: 'Create work context',
   newContext: 'New work context',
   name: 'Work context name',
+  ref: 'Ticket, feature or branch · optional',
   add: 'Create',
   cancel: 'Cancel',
   states: { active: 'Active', paused: 'Paused', completed: 'Completed', archived: 'Archived' },

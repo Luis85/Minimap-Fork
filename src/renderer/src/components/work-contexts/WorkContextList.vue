@@ -112,20 +112,22 @@ function focusList(): void {
   min-height: 0;
 }
 
+/* Das Suchfeld über die ganze Breite, darunter Zustand und Archiv: In der schmalen Leiste bleibt so jedes Wort lesbar. */
 .filters {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 0 16px 8px;
 }
 
 .filters input {
-  flex: 1;
+  flex: 1 1 100%;
   min-width: 0;
 }
 
 .filters select {
-  flex: none;
-  max-width: 45%;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .scroller {

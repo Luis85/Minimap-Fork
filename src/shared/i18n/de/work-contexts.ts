@@ -19,6 +19,7 @@ export const workContexts = {
   create: 'Arbeitsstand anlegen',
   newContext: 'Neuer Arbeitsstand',
   name: 'Name des Arbeitsstands',
+  ref: 'Ticket, Feature oder Branch · optional',
   add: 'Anlegen',
   cancel: 'Abbrechen',
   /** Der Zustand als Wort (Lebenszyklus, Ticket 57). */
