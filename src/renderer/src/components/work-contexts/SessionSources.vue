@@ -9,12 +9,11 @@ import { computed, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useSessionsStore } from '../../stores/sessions'
 import { useWorkContextSourcesStore } from '../../stores/work-context-sources'
-import { earlierRows, sourceGroups } from '../../work-contexts/sources'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import SessionSourceLoad from './SessionSourceLoad.vue'
 import SessionSourcePick from './SessionSourcePick.vue'
-import SessionSourceRow from './SessionSourceRow.vue'
+import SessionSourceList from './SessionSourceList.vue'
 
 const props = defineProps<{ session?: string }>()
 const emit = defineEmits<{ close: [] }>()
@@ -28,8 +27,6 @@ const natives = computed(() => (sessions.sessions ?? []).filter((item) => item.k
 const targetName = computed(
   () => natives.value.find((item) => item.id === sources.session)?.title ?? sources.session ?? ''
 )
-const groups = computed(() => sourceGroups(sources.view))
-const earlier = computed(() => (sources.session ? earlierRows(sources.view, sources.session, words.value) : []))
 const problem = computed(() => sources.problem && t.value.workContexts.problems[sources.problem.reason])
 
 watch(
@@ -60,17 +57,7 @@ watch(
     </header>
     <div class="body">
       <SessionSourcePick v-if="!sources.session" :sessions="natives" />
-      <template v-else>
-        <p class="target"><b>{{ words.target(targetName) }}</b> · {{ words.readOnly }}</p>
-        <section v-for="group in groups" :key="group.projectId" class="group">
-          <h2>{{ group.project }}<template v-if="group.foreign"> · {{ words.foreign }}</template></h2>
-          <SessionSourceRow v-for="row in group.rows" :key="row.id" :row="row" />
-        </section>
-        <section v-if="earlier.length" class="group">
-          <h2>{{ words.earlier }}</h2>
-          <p v-for="item in earlier" :key="item.id" class="meta">{{ item.label }}</p>
-        </section>
-      </template>
+      <SessionSourceList v-else :session="sources.session" :target="targetName" />
       <p v-if="problem" role="alert">{{ problem }}</p>
     </div>
     <div class="actions">
@@ -92,23 +79,6 @@ watch(
   max-height: min(70vh, 640px);
   padding: 12px 16px;
   overflow: auto;
-}
-
-.body h2 {
-  margin: 0;
-  font-size: var(--text-base);
-}
-
-.target,
-.meta {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
-.group {
-  display: grid;
-  gap: 6px;
 }
 
 .actions {
