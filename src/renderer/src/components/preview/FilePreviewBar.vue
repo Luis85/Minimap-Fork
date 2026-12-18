@@ -227,10 +227,18 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
+/*
+ * Bricht die Zeile hier um, halten die Knöpfe 4 px Abstand zum Rand. In einer Zeile passt das noch in die
+ * 40 px der Kopfzeile, weil „Zurück“ so niedrig wird wie die übrigen Knöpfe (29 px).
+ */
 @container (max-width: 280px) {
   .bar {
-    gap: 8px;
-    padding-inline: 8px;
+    gap: 4px 8px;
+    padding: 4px 8px;
+  }
+
+  .back {
+    min-height: 29px;
   }
 
   .bar:not(.document-bar) .preview-actions {
