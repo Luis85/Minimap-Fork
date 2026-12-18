@@ -146,7 +146,7 @@ export const packageFiles: Pick<InteractionPackages, 'read'> = { read: readCheck
 /** Die Stände unter `folder` (in den App-Daten). */
 export function interactionPackages(folder: string): InteractionPackages {
   return {
-    async snapshot({ interactionId, version, workdir, packagePath }) {
+    async snapshot({ interactionId, version, workdir, packagePath, entry }) {
       const target = join(folder, interactionId, `v${version}`)
       const known = await existing(target)
       if (known) return known
@@ -155,6 +155,8 @@ export function interactionPackages(folder: string): InteractionPackages {
       try {
         const files = new Map<EntryPath, Uint8Array>()
         if ((await collect(root, [], files, { bytes: 0 })) === 'too-large') return refused('too-large')
+        // Ohne Einstieg kein Stand: Er bliebe für diese Fassung für immer leer.
+        if (!files.has(entry)) return refused('missing')
         await mkdir(dirname(target), { recursive: true, mode: 0o700 })
         await store(target, files, digestOf(files))
         return (await existing(target)) ?? refused('failed')

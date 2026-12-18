@@ -201,7 +201,13 @@ export function createInteractionFrame(parts: FrameParts) {
     // Der Gast lädt den unveränderlichen Stand dieser Fassung, nie den Arbeitsordner (sicherheit.md).
     const { workdir = interaction.owner.environmentId } = interaction.owner
     const { version } = interaction
-    const snapshot = await packages.snapshot({ interactionId: id, version, workdir, packagePath: page.package })
+    const snapshot = await packages.snapshot({
+      interactionId: id,
+      version,
+      workdir,
+      packagePath: page.package,
+      entry: page.entry
+    })
     if ('reason' in snapshot) return packageRefusal(snapshot.reason)
     if (interactionOf(id)?.version !== version || shown.get(id)?.owner.id !== owner.id) return refuse('conflict')
     const instance = parts.newInstance()

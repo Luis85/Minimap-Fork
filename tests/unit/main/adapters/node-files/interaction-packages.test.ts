@@ -33,6 +33,7 @@ const request = (version = 1, extra: Partial<{ workdir: string; packagePath: str
   version,
   workdir,
   packagePath: 'fragen',
+  entry: index,
   ...extra
 })
 
@@ -83,6 +84,15 @@ describe('Stand eines Pakets', () => {
     const taken = await snapshot()
     expect(await text(taken.root, childEntry(ROOT_ENTRY, 'hart.html')!)).toEqual({ reason: 'missing' })
     if (symlinked) expect(await text(taken.root, childEntry(ROOT_ENTRY, 'weich.html')!)).toEqual({ reason: 'missing' })
+  })
+})
+
+describe('Unvollständiges Paket', () => {
+  it('legt keinen Stand an, solange der Einstieg fehlt; danach dieselbe Fassung vollständig', async () => {
+    await rm(join(workdir, 'fragen', 'index.html'))
+    expect(await packages().snapshot(request())).toEqual({ reason: 'missing' })
+    await writeFile(join(workdir, 'fragen', 'index.html'), '<h1>später</h1>')
+    expect(await text((await snapshot()).root, index)).toBe('<h1>später</h1>')
   })
 })
 

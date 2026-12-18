@@ -203,7 +203,9 @@ describe('Stand des Pakets', () => {
   it('öffnet den Stand der gezeigten Fassung aus dem Arbeitsordner der Frage', async () => {
     const { frame, packages, id } = await setup()
     await openIn(frame, 1, id)
-    expect(packages.calls).toEqual([{ interactionId: 'i1', version: 1, workdir: ENV, packagePath: 'fragen' }])
+    expect(packages.calls).toEqual([
+      { interactionId: 'i1', version: 1, workdir: ENV, packagePath: 'fragen', entry: 'index.html' }
+    ])
   })
 
   it.each([

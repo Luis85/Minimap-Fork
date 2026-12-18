@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import type { InteractionPackages, PackageReason } from '../../src/main/ports/interaction-packages'
 
 export function fakeInteractionPackages() {
-  const calls: { interactionId: string; version: number; workdir: string; packagePath: string }[] = []
+  const calls: Parameters<InteractionPackages['snapshot']>[0][] = []
   let refusal: PackageReason | undefined
   const packages: Pick<InteractionPackages, 'snapshot'> = {
     snapshot: async (request) => {

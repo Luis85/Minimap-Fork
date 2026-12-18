@@ -31,13 +31,16 @@ export interface InteractionPackages {
    * Der Stand des Pakets `packagePath` (relativ, mit `/`) unter `workdir` für
    * diese Frage und Fassung: der vorhandene oder ein neu kopierter. Kopiert
    * werden nur normale Dateien mit einem Namen, den das Schema ausliefert;
-   * Verweise und Dateien mit mehreren harten Links bleiben draußen.
+   * Verweise und Dateien mit mehreren harten Links bleiben draußen. Ist der
+   * Einstieg `entry` nicht darunter (das Paket entsteht noch, eine Datei ist
+   * gesperrt), entsteht kein Stand: `missing`, und das nächste Öffnen versucht es neu.
    */
   snapshot(request: {
     interactionId: string
     version: number
     workdir: string
     packagePath: string
+    entry: EntryPath
   }): Promise<PackageSnapshot | Refused<PackageReason>>
   /**
    * Die Bytes der Datei `entry` unter dem Stand `root`, höchstens `limit`.
