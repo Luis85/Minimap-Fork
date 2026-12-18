@@ -20,6 +20,7 @@ import {
   createInBook,
   EMPTY_BOOK,
   ownInteraction,
+  replaceEnvironment,
   restoreInBook,
   reviseInBook,
   storeInteraction,
@@ -36,7 +37,14 @@ import {
 import type { InteractionEvent } from '../../shared/interactions/events'
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
 import type { EventId, InteractionId } from '../../shared/interactions/ids'
-import { expireIfDue, isDue, isFinal, type Interaction, type Owner } from '../../shared/interactions/interaction'
+import {
+  expireIfDue,
+  isDue,
+  isFinal,
+  isOpen,
+  type Interaction,
+  type Owner
+} from '../../shared/interactions/interaction'
 import type { InteractionInput, InteractionRequest } from '../../shared/interactions/mcp'
 import {
   interactionCapabilities,
@@ -49,6 +57,7 @@ import {
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import { submitResponse, type Submitted } from '../../shared/interactions/responses'
 import type { InteractionAnswer, InteractionCaller, InteractionController } from '../ports/interaction-controller'
+import { createExpiryTimer } from './expiry-timer'
 
 interface BookControllerParts {
   now(): number
@@ -65,7 +74,7 @@ export interface BookKeeping {
   scope?: CapabilityScope
   /** Ein Grund, warum ein Inhalt (Anlage oder neue Fassung) nicht umgesetzt ist. */
   refuses(interaction: Interaction): Refusal | undefined
-  /** Die gespeicherten Interaktionen einer Umgebung; `undefined`, wenn der Speicher gerade nicht lesbar ist. */
+  /** Die gespeicherten Interaktionen einer Umgebung; `undefined`, wenn der Speicher gerade nicht lesbar ist (dann `unavailable`). */
   restore(environmentId: string): readonly Interaction[] | undefined
   /** Ein neuer Stand ohne Antwort; `before` fehlt bei einer Anlage. */
   save(before: Interaction | undefined, after: Interaction): Refusal | undefined
@@ -137,54 +146,90 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     for (const watcher of [...watchers]) watcher()
     for (const listener of [...listeners]) listener(interaction)
   }
-  let timer: ReturnType<typeof setTimeout> | undefined
+  /** Wie oft der Speicher eine veraltete Basis meldete; `synced` liest dann neu. */
+  let conflicts = 0
+  const kept = <R extends Refusal | undefined>(refused: R): R => {
+    if (refused?.reason === 'conflict') conflicts++
+    return refused
+  }
 
   /**
    * Lässt eine fällige Interaktion ablaufen: erst gespeichert, dann im Buch.
-   * Scheitert der Speicher, bleibt sie, wie sie war, und das nächste Lesen versucht es wieder.
+   * Scheitert der Speicher, bleibt sie, wie sie war, und das nächste Lesen versucht es wieder;
+   * eine veraltete Basis liest die Umgebung vorher neu.
    */
   function expire(interaction: Interaction): Interaction {
     if (isFinal(interaction.state) || !isDue(interaction, parts.now())) return interaction
     const due = expireIfDue(interaction, parts.now(), parts.newEventId())
-    if (!due || keeping.commit(interaction, { ...due, repeated: false })) return interaction
+    if (!due) return interaction
+    const refused = kept(keeping.commit(interaction, { ...due, repeated: false }))
+    if (refused?.reason === 'conflict') resync(interaction.owner.environmentId)
+    if (refused) return interaction
     book = storeInteraction(book, due.interaction)
     changed(due.interaction)
     return due.interaction
   }
 
-  /** Der Zeitgeber zum frühesten Ablaufdatum einer offenen Interaktion im Buch. */
-  function schedule(): void {
-    clearTimeout(timer)
-    timer = undefined
-    const next = Math.min(
-      ...Object.values(book.interactions).flatMap((item) =>
-        item.expiresAt !== undefined && !isFinal(item.state) ? [item.expiresAt] : []
+  /** Der Zeitgeber zum frühesten Ablaufdatum einer offenen Interaktion im Buch, mit Rückzug, wenn der Speicher scheitert. */
+  const expiry = createExpiryTimer({
+    now: parts.now,
+    nextExpiry() {
+      const next = Math.min(
+        ...Object.values(book.interactions).flatMap((item) =>
+          item.expiresAt !== undefined && isOpen(item.state) ? [item.expiresAt] : []
+        )
       )
-    )
-    if (!Number.isFinite(next)) return
-    timer = setTimeout(
-      () => {
-        timer = undefined
-        for (const item of Object.values(book.interactions)) expire(item)
-        schedule()
-      },
-      Math.max(next - parts.now(), 0)
-    )
-    timer.unref?.()
-  }
+      return Number.isFinite(next) ? next : undefined
+    },
+    expireDue: () =>
+      Object.values(book.interactions)
+        .map(expire)
+        .every((item) => !isOpen(item.state) || !isDue(item, parts.now()))
+  })
+  const schedule = expiry.schedule
 
-  /** Holt die gespeicherten Interaktionen einer Umgebung einmal ins Buch; ein unlesbarer Speicher wird später neu gefragt. */
-  function restore(environmentId: string): void {
-    if (restored.has(environmentId)) return
+  /**
+   * Holt die gespeicherten Interaktionen einer Umgebung einmal ins Buch; ein
+   * unlesbarer Speicher wird später neu gefragt (`false`).
+   */
+  function restore(environmentId: string): boolean {
+    if (restored.has(environmentId)) return true
     const stored = keeping.restore(environmentId)
-    if (!stored) return
+    if (!stored) return false
     restored.add(environmentId)
     for (const interaction of stored) if (!book.interactions[interaction.id]) book = restoreInBook(book, interaction)
     for (const interaction of stored) expire(book.interactions[interaction.id] ?? interaction)
     schedule()
+    return true
   }
-  const own = (caller: InteractionCaller, id: InteractionId) => {
-    restore(caller.environmentId)
+
+  /** Liest die Umgebung neu aus dem Speicher: Was die Datei nicht mehr hat, verlässt das Buch. */
+  function resync(environmentId: string): void {
+    const stored = keeping.restore(environmentId)
+    if (!stored) return
+    restored.add(environmentId)
+    const before = book
+    book = replaceEnvironment(book, environmentId, stored)
+    const gone = Object.values(before.interactions).filter(
+      (item) => item.owner.environmentId === environmentId && !book.interactions[item.id]
+    )
+    for (const interaction of [...gone, ...stored]) changed(interaction)
+  }
+
+  /**
+   * Ein Schritt am Buch. Meldet der Speicher dabei eine veraltete Basis, liest
+   * er die Umgebung neu und versucht den Schritt einmal am frischen Stand.
+   */
+  function synced<T>(environmentId: string, step: () => T): T {
+    const before = conflicts
+    const first = step()
+    if (conflicts === before) return first
+    resync(environmentId)
+    return step()
+  }
+
+  const own = (caller: InteractionCaller, id: InteractionId): Interaction | Refusal => {
+    if (!restore(caller.environmentId)) return refuse('unavailable')
     const interaction = ownInteraction(book, ownerOf(caller), id)
     return 'reason' in interaction ? interaction : expire(interaction)
   }
@@ -222,7 +267,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
   function keep(written: Written): Refusal | undefined {
     if (written.repeated) return undefined
     const before = book.interactions[written.interaction.id]
-    const refused = keeping.refuses(written.interaction) ?? keeping.save(before, written.interaction)
+    const refused = keeping.refuses(written.interaction) ?? kept(keeping.save(before, written.interaction))
     if (refused) return refused
     book = written.book
     changed(written.interaction)
@@ -235,11 +280,13 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
   }
 
   async function create(caller: InteractionCaller, input: InteractionInput<'create_interaction'>, signal: AbortSignal) {
-    restore(caller.environmentId)
-    const created = createInBook(book, ownerOf(caller), input, { now: parts.now(), newId: parts.newId })
+    const created = synced(caller.environmentId, () => {
+      if (!restore(caller.environmentId)) return refuse('unavailable')
+      const made = createInBook(book, ownerOf(caller), input, { now: parts.now(), newId: parts.newId })
+      if ('reason' in made) return made
+      return keep(made) ?? made
+    })
     if ('reason' in created) return created
-    const refused = keep(created)
-    if (refused) return refused
     if (created.waitMs > 0) return waitFor(caller, created.interaction.id, 0, created.waitMs, signal)
     return answer(nextView(created.interaction, 0))
   }
@@ -251,7 +298,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     if ('reason' in page) return page
     if (page.interaction !== interaction) {
       const acked = keeping.acknowledge(interaction, page.acknowledged)
-      if ('reason' in acked) return acked
+      if ('reason' in acked) return kept(acked)
       book = storeInteraction(book, acked)
       changed(acked)
     }
@@ -272,7 +319,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
   }
 
   function list(caller: InteractionCaller, input: InteractionInput<'list_interactions'>): InteractionAnswer {
-    restore(caller.environmentId)
+    if (!restore(caller.environmentId)) return refuse('unavailable')
     const owner = ownerOf(caller)
     const mine = Object.values(book.interactions)
       .filter((interaction) => !('reason' in ownInteraction(book, owner, interaction.id)))
@@ -305,21 +352,27 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
       case 'create_interaction':
         return create(caller, request.input, signal)
       case 'update_interaction':
-        restore(caller.environmentId)
-        return write(reviseInBook(book, ownerOf(caller), request.input, parts.now()))
+        return synced(caller.environmentId, () =>
+          restore(caller.environmentId)
+            ? write(reviseInBook(book, ownerOf(caller), request.input, parts.now()))
+            : refuse('unavailable')
+        )
       case 'wait_for_response': {
         const { interactionId, afterSequence, waitMs = 0 } = request.input
         return waitFor(caller, interactionId, afterSequence, waitMs, signal)
       }
       case 'get_response':
-        return responses(caller, request.input)
+        return synced(caller.environmentId, () => responses(caller, request.input))
       case 'get_state':
         return state(caller, request.input)
       case 'list_interactions':
         return list(caller, request.input)
       case 'close_interaction':
-        restore(caller.environmentId)
-        return write(closeInBook(book, ownerOf(caller), request.input, parts.newEventId()))
+        return synced(caller.environmentId, () =>
+          restore(caller.environmentId)
+            ? write(closeInBook(book, ownerOf(caller), request.input, parts.newEventId()))
+            : refuse('unavailable')
+        )
     }
   }
 
@@ -328,13 +381,20 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
    * Stand, Zustellauftrag), dann im Buch; weckt wartende Aufrufe.
    */
   function submit(id: InteractionId, raw: unknown): InteractionAnswer {
+    const environmentId = book.interactions[id]?.owner.environmentId
+    return environmentId === undefined
+      ? refuse('unauthorized', '/interactionId')
+      : synced(environmentId, () => submitOnce(id, raw))
+  }
+
+  function submitOnce(id: InteractionId, raw: unknown): InteractionAnswer {
     const known = book.interactions[id]
     if (!known) return refuse('unauthorized', '/interactionId')
     const interaction = expire(known)
     const submitted = submitResponse(interaction, raw, parts.now())
     if ('reason' in submitted) return submitted
     if (submitted.repeated) return { value: submitted.event }
-    const refused = keeping.commit(interaction, submitted)
+    const refused = kept(keeping.commit(interaction, submitted))
     if (refused) return refused
     book = storeInteraction(book, submitted.interaction)
     changed(submitted.interaction)
@@ -364,14 +424,15 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
         .filter((item) => item.owner.environmentId === environmentId)
         .map(expire)
     },
-    dispose() {
-      clearTimeout(timer)
-      timer = undefined
-    },
+    dispose: expiry.dispose,
     viewOf: (id) => keeping.viewOf(id),
     keepView(id, view) {
-      const interaction = book.interactions[id]
-      return interaction ? keeping.keepView(interaction, view) : refuse('unauthorized', '/interactionId')
+      const environmentId = book.interactions[id]?.owner.environmentId
+      if (environmentId === undefined) return refuse('unauthorized', '/interactionId')
+      return synced(environmentId, () => {
+        const interaction = book.interactions[id]
+        return interaction ? kept(keeping.keepView(interaction, view)) : refuse('unauthorized', '/interactionId')
+      })
     },
     onChange(listener) {
       listeners.add(listener)

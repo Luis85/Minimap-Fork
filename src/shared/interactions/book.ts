@@ -74,6 +74,19 @@ export const restoreInBook = (book: InteractionBook, interaction: Interaction): 
   requests: restoreRequests(book.requests, interaction.id, interaction.requestKeys ?? [])
 })
 
+/**
+ * Die Interaktionen einer Umgebung neu aus dem Speicher: Was er nicht mehr
+ * hat, fällt mit seinen gemerkten Schlüsseln weg; die anderen Umgebungen bleiben.
+ */
+export function replaceEnvironment(
+  book: InteractionBook,
+  environmentId: string,
+  stored: readonly Interaction[]
+): InteractionBook {
+  const others = Object.values(book.interactions).filter((item) => item.owner.environmentId !== environmentId)
+  return [...others, ...stored].reduce((rebuilt, interaction) => restoreInBook(rebuilt, interaction), EMPTY_BOOK)
+}
+
 /** Eine Wiederholung: der aktuelle Stand der gemerkten Interaktion. */
 function repeatOf(book: InteractionBook, id: InteractionId): Written | Refusal<'conflict'> {
   const interaction = book.interactions[id]
