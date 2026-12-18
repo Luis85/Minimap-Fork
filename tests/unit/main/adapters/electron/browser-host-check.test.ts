@@ -75,7 +75,7 @@ describe('View-Adapter: Vorbereitung und Freigabe einer Partition', () => {
     const { host, policy, view } = setupWith(electronBrowserHost)
     policy.prepareSession.mockResolvedValue({ reason: 'capability-unavailable' })
     let clearing = () => {}
-    const cleared = vi.fn(async () => undefined)
+    const cleared = vi.fn(async (): Promise<void> => undefined)
     cleared.mockImplementationOnce(() => new Promise<void>((done) => (clearing = done)))
     electron.sessions.set('studio:1:http://localhost:5173', {
       name: 'studio:1:http://localhost:5173',
