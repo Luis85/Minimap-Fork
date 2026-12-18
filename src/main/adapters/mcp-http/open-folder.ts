@@ -30,7 +30,7 @@ const FOLDER_LIMIT = 4096
 const UNEXPANDED = /^\$\{[A-Z_][A-Z0-9_]*(:-[^}]*)?\}$/
 
 /** Was der Ordner meint: die offene Umgebung und der Checkout (Umgebung oder Worktree), in dem er liegt. */
-export interface OpenFolder {
+interface OpenFolder {
   environment: AbsolutePath
   checkout: AbsolutePath
 }
