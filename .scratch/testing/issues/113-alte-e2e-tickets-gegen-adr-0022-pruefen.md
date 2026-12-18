@@ -10,9 +10,9 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
 
 ## Abnahmekriterien
 
-- [ ] Für jedes Ticket von 84 bis 99 steht unter `## Comments`, was davon durch testing/41 bis 55 erledigt ist und was bleibt.
+- [x] Für jedes Ticket von 84 bis 99 steht unter `## Comments`, was davon durch testing/41 bis 55 erledigt ist und was bleibt.
   - Prüfung: review · Stichprobe dreier Tickets gegen die Zuordnungstabellen der Job-Tickets · manual
-- [ ] Erledigte Tickets sind dem Nutzer zum Schließen vorgelegt; offene nennen Dateien unter `tests/e2e/jobs/` statt alter Zeilen.
+- [x] Erledigte Tickets sind dem Nutzer zum Schließen vorgelegt; offene nennen Dateien unter `tests/e2e/jobs/` statt alter Zeilen.
   - Prüfung: critical · Nutzer bestätigt · manual
 - [ ] Ob testing/99 (Smoke-Satz von etwa 46 Fällen) noch gilt oder ADR 0022 widerspricht, entscheidet der Nutzer; die Entscheidung steht in testing/99.
   - Prüfung: critical · Nutzer bestätigt · manual
@@ -43,3 +43,4 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
   | 99 | – (Entscheidungsvorlage im Ticket) | Zielgröße etwa 46 gegen 172 Fälle; Plattform, Last, `englisch`, Jobs 13 bis 17 | Entscheidung Nutzer |
 
   Zum Schließen vorgelegt (Kriterium 2): 84, 85, 86, 87, 89, 90, 92, 94, 95, 96, 97, 98. Umzuschreiben: 88, 91, 93. Offen beim Nutzer: 99 sowie `sessions/39`, `sessions/41`, `dateien/22`, `workflow-board/45` (alle needs-triage, nicht angefasst).
+- 2026-12-18, abgehakt: Kriterien 1, 2 von 3. CI grün: Lauf 50280265155 auf 28b79e4b6 (Linux-Prüfungen und Linux-E2E im Entwurf). Die übrigen bleiben offen (siehe oben).

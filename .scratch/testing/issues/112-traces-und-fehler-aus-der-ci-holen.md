@@ -10,16 +10,17 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
 
 ## Abnahmekriterien
 
-- [ ] Das Gerüst zeichnet je Fall einen Trace auf und behält ihn nur, wenn der Fall scheitert; der Trace liegt im Diagnose-Artefakt.
+- [x] Das Gerüst zeichnet je Fall einen Trace auf und behält ihn nur, wenn der Fall scheitert; der Trace liegt im Diagnose-Artefakt.
   - Prüfung: standard · ein absichtlich roter Fall erzeugt einen Trace, `npx playwright show-trace` öffnet ihn · manual
 - [ ] Gemessen: Mehrzeit eines grünen Laufs der Stufe `fake` mit Aufzeichnung; mehr als 5 % braucht eine Entscheidung unter `## Comments`.
   - Prüfung: review · Zeiten zweier Läufe · manual
-- [ ] Ein Befehl (etwa `npm run ci:fehler -- <pr|lauf>`) lädt die Artefakte der roten Jobs und gibt je Fall Datei, Titel, erste Meldung und die Pfade zu Kontext und Trace aus.
+- [x] Ein Befehl (etwa `npm run ci:fehler -- <pr|lauf>`) lädt die Artefakte der roten Jobs und gibt je Fall Datei, Titel, erste Meldung und die Pfade zu Kontext und Trace aus.
   - Prüfung: standard · gegen einen roten Lauf ausgeführt · manual
-- [ ] `docs/electron-testing.md` („Fehlersuche“) und der Skill `testing` nennen den Befehl.
+- [x] `docs/electron-testing.md` („Fehlersuche“) und der Skill `testing` nennen den Befehl.
   - Prüfung: review · manual
 
 ## Comments
 
 - 2026-12-18, Umsetzung (Welle 2, PR #108): Trace je Fall in Abschnitten (`tests/e2e/support/trace.mjs`), nur bei rotem Fall behalten, liegt mit `error-context.md` im Diagnose-Artefakt; ohne Film (`MINIMAP_E2E_TRACE=film|0`). `npm run ci:fehler -- <pr|lauf>` (`scripts/dev/ci-fehler.mjs`, `scripts/lib/ci-failures.mjs`) lädt die Artefakte roter Jobs und nennt je Fall Datei, Titel, erste Meldung und Pfade; seit dem Gesamtreview auch fehlende und nicht gelaufene Fälle aus dem Urteil. Doku `docs/electron-testing.md` und Skill `testing`. Seit dem Gesamtreview hat jede Stufe und jeder Teil einen eigenen `outputDir`, damit kein Teil die Traces eines anderen löscht.
   - Mehrzeit nicht sauber gemessen. Beobachtet: Der Trace machte `fremde-inhalte-ansehen` „Endlosschleife“ zum Zeitüberschreiter (Bilder jedes Frames; der Fall beendet die Aufzeichnung jetzt vor der Schleife mit `endCaseTraceBeforeHang`) und unter Last unter Windows zwei Absturzfälle langsam; die CSP sperrt das Abholen von `blob:`-Adressen für die Bilder (die Fehlerregel übergeht diese Meldung). Entscheidung zu Kosten oder Abschalten in der CI steht aus.
+- 2026-12-18, abgehakt: Kriterien 1, 3, 4 von 4. CI grün: Lauf 50280265155 auf 28b79e4b6 (Linux-Prüfungen und Linux-E2E im Entwurf). Die übrigen bleiben offen (siehe oben).
