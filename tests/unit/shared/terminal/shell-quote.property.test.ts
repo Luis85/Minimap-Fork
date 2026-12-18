@@ -54,18 +54,26 @@ const readFish: Reader = (input) => {
     const char = input[at]!
     if (char === ' ') words.end()
     else if (char === "'") {
-      words.add('')
-      for (at++; input[at] !== "'"; at++) {
-        if (at >= input.length) return undefined
-        const next = input[at + 1]
-        if (input[at] === '\\' && (next === "'" || next === '\\')) words.add(input[++at]!)
-        else words.add(input[at]!)
-      }
+      const close = readFishQuoted(input, at, words)
+      if (close === undefined) return undefined
+      at = close
     } else if (/[\w./:-]/.test(char)) words.add(char)
     else return undefined
   }
   words.end()
   return words.done
+}
+
+/** fish, `'…'` ab dem öffnenden Zeichen bei `at`: die Stelle des schließenden, oder `undefined`. */
+function readFishQuoted(input: string, at: number, words: Words): number | undefined {
+  words.add('')
+  for (at++; input[at] !== "'"; at++) {
+    if (at >= input.length) return undefined
+    const next = input[at + 1]
+    if (input[at] === '\\' && (next === "'" || next === '\\')) words.add(input[++at]!)
+    else words.add(input[at]!)
+  }
+  return at
 }
 
 const POWERSHELL_QUOTES = '"“”„'
@@ -76,21 +84,27 @@ const readPowerShell: Reader = (input) => {
     const char = input[at]!
     if (char === ' ') words.end()
     else if (POWERSHELL_QUOTES.includes(char)) {
-      words.add('')
-      for (at++; !POWERSHELL_QUOTES.includes(input[at] ?? '"'); at++) {
-        const inner = input[at]!
-        // `0 `a `b `e `f `n `r `t `u{…} `v sind Sonderzeichen, kein wörtliches Zeichen.
-        if (inner === '`' && /^[0abefnrtuv]$/.test(input[at + 1] ?? '0')) return undefined
-        if (inner === '`') words.add(input[++at]!)
-        else if (inner === '$') return undefined
-        else words.add(inner)
-      }
-      if (at >= input.length) return undefined
-      if (input[at + 1] !== undefined && input[at + 1] !== ' ') return undefined
+      const close = readPowerShellQuoted(input, at, words)
+      if (close === undefined) return undefined
+      at = close
     } else return undefined
   }
   words.end()
   return words.done
+}
+
+/** PowerShell, `"…"` ab dem öffnenden Zeichen bei `at`: die Stelle des schließenden, oder `undefined`. */
+function readPowerShellQuoted(input: string, at: number, words: Words): number | undefined {
+  words.add('')
+  for (at++; !POWERSHELL_QUOTES.includes(input[at] ?? '"'); at++) {
+    const inner = input[at]!
+    // `0 `a `b `e `f `n `r `t `u{…} `v sind Sonderzeichen, kein wörtliches Zeichen.
+    if (inner === '$' || (inner === '`' && /^[0abefnrtuv]$/.test(input[at + 1] ?? '0'))) return undefined
+    words.add(inner === '`' ? input[++at]! : inner)
+  }
+  if (at >= input.length) return undefined
+  const after = input[at + 1]
+  return after === undefined || after === ' ' ? at : undefined
 }
 
 /**
@@ -103,17 +117,20 @@ const readCmd: Reader = (input) => {
   let quoted = false
   for (let at = 0; at < input.length; at++) {
     const char = input[at]!
-    if (char === '"') quoted = !quoted
-    else if (quoted && char === '%') return undefined
-    else if (!quoted && char === '^') {
+    if (!quoted && char === '^') {
       if (at + 1 >= input.length) return undefined
       line += input[++at]
       continue
-    } else if (!quoted && /[%&|<>()!]/.test(char)) return undefined
+    }
+    if (char === '"') quoted = !quoted
+    else if (cmdTriggers(char, quoted)) return undefined
     line += char
   }
   return quoted ? undefined : argvOf(line)
 }
+
+/** Ob `cmd` an diesem Zeichen etwas auslöst: innen nur `%`, außen auch `&|<>()!`. */
+const cmdTriggers = (char: string, quoted: boolean) => (quoted ? char === '%' : /[%&|<>()!]/.test(char))
 
 /** `CommandLineToArgvW`: `2n` Backslashes vor `"` werden `n` und wechseln, `2n+1` werden `n` und ein `"`. */
 function argvOf(line: string): string[] {
@@ -122,15 +139,9 @@ function argvOf(line: string): string[] {
   for (let at = 0; at < line.length; at++) {
     const char = line[at]!
     if (char === '\\') {
-      const run = /^\\+/.exec(line.slice(at))![0].length
-      at += run - 1
-      if (line[at + 1] !== '"') words.add('\\'.repeat(run))
-      else {
-        words.add('\\'.repeat(Math.floor(run / 2)))
-        at++
-        if (run % 2) words.add('"')
-        else quoted = !quoted
-      }
+      const after = readBackslashes(line, at, words)
+      at = after.at
+      if (after.toggles) quoted = !quoted
     } else if (char === '"') {
       words.add('')
       quoted = !quoted
@@ -139,6 +150,19 @@ function argvOf(line: string): string[] {
   }
   words.end()
   return words.done
+}
+
+/** Backslashes ab `at`: die Stelle des letzten gelesenen Zeichens und ob ein `"` danach die Anführung wechselt. */
+function readBackslashes(line: string, at: number, words: Words): { at: number; toggles: boolean } {
+  const run = /^\\+/.exec(line.slice(at))![0].length
+  const last = at + run - 1
+  if (line[last + 1] !== '"') {
+    words.add('\\'.repeat(run))
+    return { at: last, toggles: false }
+  }
+  words.add('\\'.repeat(Math.floor(run / 2)))
+  if (run % 2) words.add('"')
+  return { at: last + 1, toggles: run % 2 === 0 }
 }
 
 const readers: Record<QuoteStyle, Reader> = {
