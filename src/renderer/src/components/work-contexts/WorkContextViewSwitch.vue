@@ -23,12 +23,11 @@ const labels = computed<Record<WorkContextView, string>>(() => ({
 </script>
 
 <template>
-  <div class="views" role="group" :aria-label="words.views.label">
+  <div class="views segmented" role="group" :aria-label="words.views.label">
     <button
       v-for="item in WORK_CONTEXT_VIEWS"
       :key="item"
       type="button"
-      class="button small"
       :aria-pressed="view === item"
       @click="view = item"
     >
@@ -39,10 +38,11 @@ const labels = computed<Record<WorkContextView, string>>(() => ({
 </template>
 
 <style scoped>
+/* Die Reiter als Segmente (styles/buttons.css): Der gewählte liegt getönt mit Rahmen in der Rille. */
 .views {
-  display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  justify-self: start;
+  max-width: 100%;
 }
 
 .count {
