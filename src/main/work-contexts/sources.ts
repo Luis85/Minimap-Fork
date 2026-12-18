@@ -6,6 +6,7 @@
  * Bestand jede bestätigte Auswahl neu und legt nur bei, was dieser Agent heute lesen darf. Erst die
  * Antwort des Anbieters belegt die Fassung als verwendet.
  */
+import { randomUUID } from 'node:crypto'
 import type { NativeDraft } from '../../shared/contract/native'
 import { messages } from '../../shared/i18n/current'
 import type { AgentRecipient } from '../../shared/work-contexts/access'
@@ -132,19 +133,16 @@ export function knowledgeSourceMethods(store: WorkContextStore, projectOf: Proje
     prepareSource: (environment, contextId, session, selection) =>
       inProject(environment, (projectId) => store.prepareSource(projectId, contextId, recipientOf(session), selection)),
     sourceGate: gate(store, projectOf),
+    // Maßgeblich ist die bestätigte Fassung, auch bei dynamischer Wahl; der Bestand belegt die Verwendung.
     loadSource: (environment, recipient, contextId, revision) =>
       inProject(environment, async (projectId) => {
-        const view = await store.sources(projectId, recipient.session)
-        if (!('value' in view)) return view
-        const link = view.value.sources.find((source) => source.contextId === contextId)
-        if (!link) return { reason: 'not-found' }
-        // Eine feste Wahl bleibt maßgeblich; eine andere Fassung gibt es über diese Quelle nicht.
-        if (link.mode === 'fixed' && revision !== undefined && revision !== link.fixed) return { reason: 'invalid' }
-        const at = link.fixed ?? revision ?? link.current
-        const read = await store.revision(link.projectId, contextId, at, { recipient, at: Date.now() })
+        const used = await store.useSource(projectId, contextId, recipient, randomUUID(), revision)
+        if (!('value' in used)) return used
+        const { projectId: owner, revision: at, sections } = used.value
+        const read = await store.revision(owner, contextId, at, { recipient, at: Date.now() })
         if (!('value' in read)) return read
-        const confirmed = link.prepared?.sections ?? []
-        return { value: { ...read.value, entries: read.value.entries.filter((e) => confirmed.includes(e.section)) } }
+        const keys = new Set(sections.map((section) => section.section))
+        return { value: { ...read.value, entries: read.value.entries.filter((e) => keys.has(e.section)) } }
       })
   }
 }

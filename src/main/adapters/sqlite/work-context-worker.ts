@@ -47,7 +47,7 @@ import {
   sources,
   unlinkSource
 } from './work-context-sources'
-import { reserveSources, settleSources } from './work-context-source-uses'
+import { reserveSources, settleSources, useSource } from './work-context-source-uses'
 import {
   derivationMaterial,
   derivations,
@@ -153,6 +153,7 @@ const handlers: Handlers = {
   'revoke-source': revokeSource,
   'prepare-source': prepareSource,
   'reserve-sources': reserveSources,
+  'use-source': useSource,
   'settle-sources': settleSources,
   derivations,
   'derivation-material': derivationMaterial,
