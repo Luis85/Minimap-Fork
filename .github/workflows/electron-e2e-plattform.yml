@@ -48,6 +48,10 @@ on:
         description: Ref, gegen den die Auswahl affected vergleicht, etwa origin/main
         type: string
         default: ''
+      trace:
+        description: an (Vorgabe) oder aus; aus setzt MINIMAP_E2E_TRACE=0 in den Teilen der Fake-Stufe (testing/112)
+        type: string
+        default: an
 
 permissions:
   contents: read
@@ -108,6 +112,8 @@ jobs:
     timeout-minutes: ${{ inputs.timeout }}
     env:
       TZ: Etc/UTC
+      # Leer heißt an (tests/e2e/support/trace.mjs); nur `aus` schaltet den Trace ab, zum Messen seiner Mehrzeit.
+      MINIMAP_E2E_TRACE: ${{ inputs.trace == 'aus' && '0' || '' }}
     steps:
       - uses: actions/checkout@v7
         with:
