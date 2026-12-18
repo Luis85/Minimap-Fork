@@ -29,8 +29,13 @@ export function legacyStore(
     const projectId = randomUUID()
     const id = randomUUID()
     db.prepare('INSERT INTO projects VALUES(?,?,?,?,1)').run(projectId, facts.kind, facts.anchor, facts.anchorPath)
-    db.prepare('INSERT INTO checkouts VALUES(?,?,?,?,1)').run(randomUUID(), projectId, facts.path, facts.folder)
-    db.prepare('INSERT INTO contexts VALUES(?,?,1,1000)').run(id, projectId)
+    db.prepare('INSERT INTO checkouts(checkoutId,projectId,path,folder,confirmed) VALUES(?,?,?,?,1)').run(
+      randomUUID(),
+      projectId,
+      facts.path,
+      facts.folder
+    )
+    db.prepare('INSERT INTO contexts(contextId,projectId,revision,created) VALUES(?,?,1,1000)').run(id, projectId)
     db.prepare(
       "INSERT INTO revisions(contextId,revision,generation,origin,title,created,operationId) VALUES(?,1,1,'user','Stand',1000,?)"
     ).run(id, randomUUID())

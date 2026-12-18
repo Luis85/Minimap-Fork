@@ -81,6 +81,12 @@ export function routeWorkContexts(
       for (const { page } of registry.environmentPages()) publish(page, entries.lifecycleChanged, { id })
     return reply
   }
+  /** Nach einer Zuordnung lesen Editor und Worktree-Ansicht neu (Ticket 75). */
+  function assignmentsChanged<T>(reply: WorkContextAccess<T>) {
+    if ('value' in reply)
+      for (const { page } of registry.environmentPages()) publish(page, entries.assignmentsChanged, {})
+    return reply
+  }
   return router.area(entries, {
     list: (_input, sender) => inWindow(sender, (environment) => own().list(environment)),
     create: (input, sender) =>
@@ -145,6 +151,11 @@ export function routeWorkContexts(
         if ('value' in reply) for (const { page } of registry.environmentPages()) publish(page, entries.relinked, {})
         return reply
       }),
+    assignments: (_input, sender) => inWindow(sender, (environment) => contexts.assignments(environment)),
+    assign: ({ id, path }, sender) =>
+      inWindow(sender, async (environment) => assignmentsChanged(await contexts.assign(environment, id, path))),
+    unassign: ({ id, checkoutId }, sender) =>
+      inWindow(sender, async (environment) => assignmentsChanged(await contexts.unassign(environment, id, checkoutId))),
     milestones: ({ id }, sender) => inWindow(sender, (environment) => own().milestones(environment, id)),
     mark: ({ id, revision, name }, sender) =>
       inWindow(sender, async (environment) => {

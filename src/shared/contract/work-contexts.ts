@@ -48,6 +48,7 @@ import { templateSchema } from '../work-contexts/templates'
 import { lifecycleActionSchema } from '../work-contexts/lifecycle'
 import { linkViewSchema, newLinkSchema, type LinkView } from '../work-contexts/links'
 import { relinkChoicesSchema, relinkTargetSchema, type RelinkChoices } from '../work-contexts/relink'
+import { assignmentPathSchema, assignmentSchema, type Assignment } from '../work-contexts/assignments'
 import {
   comparisonSchema,
   milestoneNameSchema,
@@ -263,6 +264,26 @@ export const workContexts = {
   milestonesChanged: event('work-contexts.milestones-changed', v.object({ id: idSchema })),
   /** Erst nach der bestätigten Transaktion: Rechte oder Freigaben eines Stands haben sich geändert. */
   accessChanged: event('work-contexts.access-changed', v.object({ id: idSchema })),
+  /**
+   * Alle Zuordnungen von Ständen und Arbeitskopien des Projekts (Ticket 75), mit dem heutigen Zustand
+   * der Arbeitskopie; Editor und Worktree-Ansicht lesen daraus ihre Richtung.
+   */
+  assignments: request('work-contexts.assignments', {
+    in: none,
+    out: access<Assignment[]>(v.array(assignmentSchema)),
+    reads: true
+  }),
+  /** Ordnet einen Stand der Arbeitskopie unter `path` zu; der Hauptprozess bestimmt und prüft sie. */
+  assign: request('work-contexts.assign', {
+    in: v.object({ id: idSchema, path: assignmentPathSchema }),
+    out: access<true>(v.literal(true))
+  }),
+  unassign: request('work-contexts.unassign', {
+    in: v.object({ id: idSchema, checkoutId: idSchema }),
+    out: access<true>(v.literal(true))
+  }),
+  /** Erst nach der bestätigten Transaktion: Zuordnungen des Projekts haben sich geändert. */
+  assignmentsChanged: event('work-contexts.assignments-changed', v.object({})),
   /** Erst nach der bestätigten Transaktion: Ein Stand hat eine neue Revision. */
   changed: event('work-contexts.changed', v.object({ id: idSchema, revision: revisionSchema }))
 }
