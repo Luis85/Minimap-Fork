@@ -256,6 +256,17 @@ describe('Variablen für Terminals und Sessions', () => {
     expect(endpoint.environment()).toEqual({ MINIMAP_MCP_TOKEN: VALID, MINIMAP_MCP_PORT: '50000' })
   })
 
+  it('nennt, solange der Endpunkt läuft, den gebundenen Port, nicht einen später eingestellten', async () => {
+    const tokenFile = memoryTokenFile(VALID)
+    const { endpoint, settings } = setup({ tokenFile })
+    settings.port = 50123
+    await endpoint.start()
+    settings.port = 50000
+    expect(endpoint.environment()).toEqual({ MINIMAP_MCP_TOKEN: VALID, MINIMAP_MCP_PORT: '50123' })
+    await endpoint.stop()
+    expect(endpoint.environment()).toEqual({ MINIMAP_MCP_TOKEN: VALID, MINIMAP_MCP_PORT: '50000' })
+  })
+
   it('setzt nichts, solange der Token nicht gelesen ist', () => {
     const { endpoint } = setup()
     expect(endpoint.environment()).toEqual({})

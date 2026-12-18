@@ -61,7 +61,10 @@ export interface McpEndpoint {
   startWithApp(): Promise<void>
   /** Einmal je Start der App der Hinweis „Port belegt“, sonst `null`; wartet auf `startWithApp`. */
   takeStartupHint(): Promise<McpStartupHint | null>
-  /** `MINIMAP_MCP_TOKEN` und `MINIMAP_MCP_PORT` für Terminals und Sessions, sobald der Token gelesen ist. */
+  /**
+   * `MINIMAP_MCP_TOKEN` und `MINIMAP_MCP_PORT` für Terminals und Sessions, sobald der Token gelesen ist; der Port ist,
+   * solange der Endpunkt läuft, der gebundene.
+   */
   environment(): Record<string, string>
   /** Hängt einen Server an seinen Pfad (Tickets 04, 05); das Aushängen trennt seine Clients. */
   mount(name: McpServerName, server: McpToolServer): Disposable
@@ -205,8 +208,11 @@ export function createMcpEndpoint(parts: McpEndpointParts): McpEndpoint {
       hint = undefined
       return taken
     },
+    // Läuft er, zählt der gebundene Port; sonst der eingestellte, auf dem er starten wird.
     environment: () =>
-      token === undefined ? {} : { [MCP_TOKEN_VARIABLE]: token, [MCP_PORT_VARIABLE]: String(parts.port()) },
+      token === undefined
+        ? {}
+        : { [MCP_TOKEN_VARIABLE]: token, [MCP_PORT_VARIABLE]: String(listening?.port ?? parts.port()) },
     mount(name, server) {
       const observed = monitor.observe(name, server)
       servers.set(name, observed)
