@@ -25,3 +25,15 @@ export { createDesignSystemsWatch } from './design-systems-watch'
 export { setDefaultDesignSystem } from './design-systems-default'
 export { chosenLinkFor, createDesignSystemWorktrees, defaultLinkFor } from './design-system-links'
 export { createTokenBlocks } from './token-blocks'
+export {
+  createDesignSystemFolder,
+  duplicateDesignSystem,
+  importDesignSystem,
+  linkDesignSystem,
+  readProjectDesign,
+  type NewDesignSystem
+} from './design-systems-create'
+export { deleteDesignSystem } from './design-systems-delete'
+export { MAX_DESIGN_BYTES } from './design-systems-read'
+export { applyFor, chooseDesignSystem, ignoreDesignSystemChange, restoreGuidanceHash } from './design-system-prototype'
+export { readDesignText } from './design-system-text'

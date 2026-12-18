@@ -15,24 +15,24 @@ import { studioDesignSystems, type LinkWriteResult } from '../../../shared/contr
 import type { Refused } from '../../../shared/file-problem'
 import type { StudioWriteReason } from '../../../shared/studio/model'
 import {
+  chooseDesignSystem,
   createDesignSystemFolder,
-  duplicateDesignSystem,
-  importDesignSystem,
-  linkDesignSystem,
-  readProjectDesign,
-  type NewDesignSystem
-} from '../../studio/design-systems-create'
-import { deleteDesignSystem } from '../../studio/design-systems-delete'
-import { MAX_DESIGN_BYTES } from '../../studio/design-systems-read'
-import { chooseDesignSystem, ignoreDesignSystemChange, restoreGuidanceHash } from '../../studio/design-system-prototype'
-import { readDesignText } from '../../studio/design-system-text'
-import {
   createDesignSystemWorktrees,
   createDesignSystemsWatch,
   createStudioAssignments,
   createStudioSources,
   createTokenBlocks,
-  setDefaultDesignSystem
+  deleteDesignSystem,
+  duplicateDesignSystem,
+  ignoreDesignSystemChange,
+  importDesignSystem,
+  linkDesignSystem,
+  MAX_DESIGN_BYTES,
+  readDesignText,
+  readProjectDesign,
+  restoreGuidanceHash,
+  setDefaultDesignSystem,
+  type NewDesignSystem
 } from '../../studio'
 import type { Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
