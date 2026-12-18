@@ -14,7 +14,7 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
   - Prüfung: review · Stichprobe dreier Tickets gegen die Zuordnungstabellen der Job-Tickets · manual
 - [x] Erledigte Tickets sind dem Nutzer zum Schließen vorgelegt; offene nennen Dateien unter `tests/e2e/jobs/` statt alter Zeilen.
   - Prüfung: critical · Nutzer bestätigt · manual
-- [ ] Ob testing/99 (Smoke-Satz von etwa 46 Fällen) noch gilt oder ADR 0022 widerspricht, entscheidet der Nutzer; die Entscheidung steht in testing/99.
+- [x] Ob testing/99 (Smoke-Satz von etwa 46 Fällen) noch gilt oder ADR 0022 widerspricht, entscheidet der Nutzer; die Entscheidung steht in testing/99.
   - Prüfung: critical · Nutzer bestätigt · manual
 
 ## Comments
@@ -44,3 +44,4 @@ Aus dem [Review der Testsuite](../../../docs/review/testsuite-review-2026-12-18.
 
   Zum Schließen vorgelegt (Kriterium 2): 84, 85, 86, 87, 89, 90, 92, 94, 95, 96, 97, 98. Umzuschreiben: 88, 91, 93. Offen beim Nutzer: 99 sowie `sessions/39`, `sessions/41`, `dateien/22`, `workflow-board/45` (alle needs-triage, nicht angefasst).
 - 2026-12-18, abgehakt: Kriterien 1, 2 von 3. CI grün: Lauf 50280265155 auf 28b79e4b6 (Linux-Prüfungen und Linux-E2E im Entwurf). Die übrigen bleiben offen (siehe oben).
+- 2026-12-18, Nutzer: Empfehlungen umsetzen (schließen, 42/44/46 auf ihren Rest umschreiben, 40 mit den Verlusten schließen, 45 bis sessions/41 offen); testarchitektur/50 (früher 99) wird nicht umgesetzt, ADR 0022 gilt.
