@@ -4,6 +4,7 @@ import { lastReply, projectName, sessionTitles } from '../../fixtures/fixtures.m
 import { Key, byRole, expect, innerText, keys, page, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { expectWindows } from '../../support/shared.mjs'
+import { allowMainError } from '../../support/logged-errors.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, mainSeesRunning } from './ausgangslage.mjs'
 
@@ -23,6 +24,13 @@ nordlicht(({ openProject }) => {
     const { runInBackground } = useStartState()
 
     test('Esc schließt nur die Rückfrage; App, Leseansicht und Session bleiben', async () => {
+      // Auch mit eigener Session hängt sich das Fenster unter Linux gelegentlich beim Abbau noch an die eben beendete
+      // Session an (CI-Lauf auf 159876d2f, …0034); die App lehnt das ab und protokolliert es als Fehler (sessions/64).
+      allowMainError({
+        operation: 'Session anhängen',
+        message: 'Keine kurze ID',
+        reason: 'Anhängen an eine eben beendete Session'
+      })
       await test.step('Umgebung Nordlicht öffnen: eine Session arbeitet im Hintergrund', async () => {
         await runInBackground({ sessionId: workingId, attachId: 'demo0034', status: 'busy', title: 'Abschluss prüfen' })
         await openProject()
