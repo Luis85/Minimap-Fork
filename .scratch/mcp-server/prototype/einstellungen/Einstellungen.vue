@@ -2,47 +2,38 @@
 /**
  * Der Clickdummy mcp-server/02: das echte Fenster der App (`App.vue`) mit der echten Seite Einstellungen. Seit 07
  * steht die Gruppe „MCP-Server“ mit *Endpunkt* und *Server* in der App (`SettingsMcpServerGroup.vue`), seit 08 auch
- * *Im Projekt*; sie liest Endpunkt und Projektdatei über den falschen Transport (endpunkt.ts, projekt.ts). Der Rahmen
- * hängt nur noch den Entwurf *Ohne laufende App (stdio)* (Ticket 09) per Teleport an das Ende der echten Gruppe. Was
- * die App schreiben würde, steht im Protokoll des Panels. Der ruhige Hinweis „Port belegt“ geht über den echten Weg der
+ * *Im Projekt*, seit 09 zuletzt *Ohne laufende App (stdio)* mit der MCP-Konfiguration der Inbox (`InboxConnections.vue`
+ * aus ihrem Renderer-Teil); sie liest Endpunkt und Projektdatei über den falschen Transport (endpunkt.ts, projekt.ts).
+ * Der Rahmen klickt nach einem Wechsel des Zustands nur noch auf, was der Zustand offen zeigt. Was die App schreiben
+ * würde, steht im Protokoll des Panels. Der ruhige Hinweis „Port belegt“ geht über den echten Weg der
  * Hinweise des Hauptprozesses (`receiveNotice`) in den Stapel unten rechts.
  */
-import { nextTick, onBeforeUnmount, ref, shallowRef, useId, watch } from 'vue'
+import { nextTick, watch } from 'vue'
 import App from '@src/renderer/src/App.vue'
-import InboxConnections from '@src/renderer/src/components/agent-inbox/InboxConnections.vue'
 import { m } from '@src/renderer/src/composables/use-i18n'
+import { useInboxSidebar } from '@src/renderer/src/composables/use-inbox-sidebar'
+import { usePluginStates } from '@src/renderer/src/composables/use-plugin-states'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
 import { receiveNotice } from '@src/renderer/src/frame/window-notices'
 import { settingsGroupId } from '@src/renderer/src/settings/settings-groups'
+import { useInboxViewStore } from '@src/renderer/src/stores/inbox-view'
 import { useMcpProjectStore } from '@src/renderer/src/stores/mcp-project'
 import { useClickdummy } from '@clickdummy/kit'
 import { allAs, DEFAULT_PORT } from './daten'
 import { clickdummyEndpoint } from './endpunkt'
 import { clickdummyProject } from './projekt'
-import { useMcpTexts } from './texte'
 import { scenarioOf, sectionOf, type Scenario } from './zustaende'
 
 const GROUP_ID = settingsGroupId('mcp-server')
 
 const { state, isOn } = useClickdummy()
-const t = useMcpTexts()
 const actions = useSidebarActions()
 const endpoint = clickdummyEndpoint()
 const project = clickdummyProject()
 const projectStore = useMcpProjectStore()
-const headingId = useId()
-const stdioId = useId()
-
-const stdio = ref(false)
-const target = shallowRef<HTMLElement | null>(null)
-
-// Die Seite hängt aus, sobald man sie verlässt: Die Entwürfe kommen mit der Gruppe wieder.
-const observer = new MutationObserver(() => {
-  const group = document.getElementById(GROUP_ID)
-  if (group !== target.value) target.value = group
-})
-observer.observe(document.body, { childList: true, subtree: true })
-onBeforeUnmount(() => observer.disconnect())
+const inbox = useInboxSidebar()
+const inboxView = useInboxViewStore()
+const plugins = usePluginStates()
 
 /** Wartet, bis ein Element da ist; davor geht kein Sprung. */
 async function until(selector: string): Promise<HTMLElement | null> {
@@ -60,8 +51,9 @@ async function showGroup(section?: string): Promise<void> {
   document.getElementById(`${GROUP_ID}-heading`)?.focus({ preventScroll: true })
 }
 
-/** Klappt den Server des Zustands auf und öffnet Rückfrage oder Diff, mit Klicks wie ein Nutzer. */
+/** Klappt Server oder *stdio* des Zustands auf und öffnet Rückfrage oder Diff, mit Klicks wie ein Nutzer. */
 async function openDetails(next: Scenario): Promise<void> {
+  if (next.stdio) (await until(`#${GROUP_ID} [data-section="stdio"] button[aria-expanded="false"]`))?.click()
   if (next.expanded) (await until(`#${GROUP_ID} [data-server="${next.expanded}"] .actions button`))?.click()
   if (next.dialog === 'renew') (await until(`#${GROUP_ID} [aria-haspopup="dialog"]`))?.click()
   if (next.dialog === 'setup' || next.dialog === 'remove') {
@@ -71,12 +63,30 @@ async function openDetails(next: Scenario): Promise<void> {
   }
 }
 
+/** Zeigt den Ort des Zustands: das Raster mit dem Hinweis, die Inbox-Einstellungen mit dem Verweis oder die Gruppe. */
+async function show(name: string, next: Scenario): Promise<void> {
+  if (next.notice) {
+    await actions.leaveSettings()
+    await nextTick()
+    receiveNotice({ message: m().mcpServer.startupPortInUse(DEFAULT_PORT), calm: true })
+  } else if (next.inboxLink) {
+    inboxView.configure({ section: 'mcp' })
+    await inbox.openInboxSettings()
+  } else {
+    await actions.settings()
+    await nextTick()
+    await showGroup(sectionOf[name])
+    await openDetails(next)
+  }
+}
+
 watch(
   state,
   async (name) => {
     const next = scenarioOf(name)
     endpoint.apply({ endpoint: next.endpoint, disabled: next.disabled ?? [] })
-    stdio.value = next.stdio ?? false
+    // Randfall: Die Inbox ist in der Liste der Erweiterungen aus, ihr Teil unter *stdio* fehlt mit ihr.
+    if (isOn('inbox-aus')) plugins.setEnabled('inbox', false)
     await until('.environment')
     project.apply(
       next.project && {
@@ -86,14 +96,7 @@ watch(
     )
     // Wie nach einem Wechsel der Umgebung: Der Abschnitt liest die Datei neu.
     await projectStore.load()
-    if (next.notice) await actions.leaveSettings()
-    else await actions.settings()
-    await nextTick()
-    if (next.notice) receiveNotice({ message: m().mcpServer.startupPortInUse(DEFAULT_PORT), calm: true })
-    else {
-      await showGroup(sectionOf[name])
-      await openDetails(next)
-    }
+    await show(name, next)
   },
   { immediate: true }
 )
@@ -101,47 +104,4 @@ watch(
 
 <template>
   <App />
-  <Teleport v-if="target" :to="target">
-    <section class="draft" :aria-labelledby="`${headingId}-stdio`" data-section="stdio">
-      <div class="section-head">
-        <h3 :id="`${headingId}-stdio`">{{ t.sections.stdio }}</h3>
-        <button
-          type="button"
-          class="button quiet"
-          :aria-expanded="stdio"
-          :aria-controls="stdioId"
-          @click="stdio = !stdio"
-        >
-          {{ stdio ? t.stdio.hide : t.stdio.show }}
-        </button>
-      </div>
-      <div v-if="stdio" :id="stdioId" class="stdio">
-        <InboxConnections />
-      </div>
-    </section>
-  </Teleport>
 </template>
-
-<style scoped>
-.draft {
-  margin-top: 8px;
-}
-
-.section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 34px;
-  margin: 20px 0 4px;
-}
-
-.section-head h3 {
-  margin: 0;
-}
-
-/* Die Fläche der Inbox bringt ihre eigene erste Überschrift mit; sie steht hier unter dem Kopf des Abschnitts. */
-.stdio :deep(h3:first-of-type) {
-  margin-top: 8px;
-}
-</style>

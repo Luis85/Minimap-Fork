@@ -1,7 +1,7 @@
 /**
  * Zustände und Randfälle des Clickdummys mcp-server/02. Ein Zustand setzt Endpunkt, aufgeklappten Server, Projektdatei
  * und offenen Dialog; danach ändern Klicks sie, bis zum nächsten Wechsel des Zustands. Endpunkt und Server zeigt seit
- * 07 die echte Gruppe (endpunkt.ts), *Im Projekt* seit 08 (projekt.ts), *stdio* der Entwurf für 09.
+ * 07 die echte Gruppe (endpunkt.ts), *Im Projekt* seit 08 (projekt.ts), *stdio* seit 09 mit dem Teil der Inbox.
  */
 import type { EdgeCase } from '@clickdummy/kit'
 import type { McpEndpointState } from '@src/shared/mcp/endpoint'
@@ -24,6 +24,7 @@ export const states: Record<string, string> = {
   'abweichend-dialog': 'Diff-Dialog für den abweichenden Eintrag',
   'ohne-ordner': 'Kein Ordner offen',
   stdio: 'Ohne laufende App (stdio) aufgeklappt',
+  'inbox-verweis': 'Inbox-Einstellungen: Verweis auf „MCP-Server“, Zugriffe',
   hinweis: 'Ruhiger Hinweis „Port belegt“ beim Start der App'
 }
 
@@ -38,7 +39,10 @@ export interface Scenario {
   /** Die Einträge in `.mcp.json`; fehlt er, ist kein Ordner offen. */
   project?: Record<SharedServer, EntryState>
   dialog?: Dialog
+  /** *Ohne laufende App (stdio)* aufgeklappt. */
   stdio?: boolean
+  /** Die Seite Inbox, Einstellungen › MCP und Verbindungen, statt der Gruppe. */
+  inboxLink?: boolean
   /** Raster statt Einstellungen, mit dem Hinweis beim Start. */
   notice?: boolean
 }
@@ -63,6 +67,7 @@ const scenarios: Record<string, Scenario> = {
   'abweichend-dialog': { endpoint: running, project: { extensions: 'modified', inbox: 'configured' }, dialog: 'setup' },
   'ohne-ordner': { endpoint: running },
   stdio: { endpoint: { state: 'off' }, project: missing, stdio: true },
+  'inbox-verweis': { endpoint: { state: 'off' }, project: missing, inboxLink: true },
   hinweis: { endpoint: { state: 'port-in-use', port: DEFAULT_PORT }, project: missing, notice: true }
 }
 
@@ -80,7 +85,8 @@ export const scenarioOf = (state: string): Scenario => scenarios[state] ?? scena
 
 export const edgeCases: Record<string, EdgeCase> = {
   'keine-datei': { label: '.mcp.json fehlt im Ordner' },
-  'lange-namen': { label: 'Sehr langer Client-Name' }
+  'lange-namen': { label: 'Sehr langer Client-Name' },
+  'inbox-aus': { label: 'Inbox in der Liste der Erweiterungen aus: ohne Abschnitt stdio' }
 }
 
 export const hint =

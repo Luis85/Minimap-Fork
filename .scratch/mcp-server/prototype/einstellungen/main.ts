@@ -9,7 +9,8 @@ import { edgeCases, hint, states } from './zustaende'
 
 await mountClickdummy({
   root: () => import('./Einstellungen.vue'),
-  // Die echte Fläche der Inbox (InboxConnections.vue) liest ihre Konfiguration und die Zugriffe über den Transport.
+  // Die MCP-Konfiguration der Inbox (InboxConnections.vue, unter *stdio*) und die Zugriffe ihrer Einstellungen
+  // (Zustand inbox-verweis) lesen über den Transport.
   // Endpunkt und Einrichtung im Projekt antworten wie der Hauptprozess (endpunkt.ts, projekt.ts); die echte Gruppe
   // zeigt sie mit den echten Stores.
   data: (sample) => {
@@ -36,6 +37,8 @@ await mountClickdummy({
       }
     }))
     sample.answer(contract.inboxAccess.list, () => ({ value: { grants: [], trust: 'approval' } }))
+    // Der Zustand inbox-verweis wählt den Abschnitt der Inbox-Einstellungen; die Inbox merkt ihn sich.
+    sample.answer(contract.inbox.updateView, () => true)
   },
   // Die Lastdaten (zwölf Clients, 200 Aufrufe je Server) wählt der Endpunkt selbst über `load` (endpunkt.ts). Die
   // leere Funktion schaltet den Schalter im Panel frei.
