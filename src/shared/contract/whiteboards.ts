@@ -76,6 +76,18 @@ export interface WhiteboardLibrary {
 /** Nach dem Anlegen: das neue Board, oder warum nicht (`exists` bei gleichem Namen im selben Bereich). */
 export type WhiteboardCreateResult = { board: WhiteboardSummary } | FileProblem
 
+/** Die Vorlage gibt es nicht mehr: kein Eintrag im Index oder keine Datei (whiteboard-vorlagen/02). */
+type TemplateGone = { refused: 'gone' }
+
+/** Nach dem Anlegen aus einer Vorlage: wie `WhiteboardCreateResult`, oder die Vorlage fehlt. */
+export type WhiteboardFromTemplateResult = WhiteboardCreateResult | TemplateGone
+
+/**
+ * Was ein Board aus der Vorlage enthielte, mit den Bezügen am Ziel geprüft: der Text der Kopie und
+ * die IDs der Knoten, die neutrale Platzhalter werden. Oder warum nicht.
+ */
+export type WhiteboardTemplatePreview = { text: string; neutral: string[] } | FileProblem | TemplateGone
+
 /** Der Stand eines im Editor offenen Boards, vom Wächter des Fensters (whiteboard-canvas/01). */
 export interface WhiteboardUpdate {
   scope: WhiteboardScope
@@ -114,6 +126,13 @@ const library = schemaOf<WhiteboardLibrary>()(
 )
 const problem = v.object(fileProblemFields)
 const createResult = schemaOf<WhiteboardCreateResult>()(v.union([v.object({ board: summary }), problem]))
+const gone = v.object({ refused: v.literal('gone') })
+const fromTemplateResult = schemaOf<WhiteboardFromTemplateResult>()(
+  v.union([v.object({ board: summary }), problem, gone])
+)
+const templatePreview = schemaOf<WhiteboardTemplatePreview>()(
+  v.union([v.object({ text: v.string(), neutral: v.array(v.string()) }), problem, gone])
+)
 const metaResult = schemaOf<WhiteboardMetaResult>()(v.union([v.object({ ok: v.literal(true) }), problem]))
 const groupResult = schemaOf<WhiteboardGroupResult>()(
   v.union([v.object({ ok: v.literal(true), id }), problem, v.object({ refused: v.picklist(WHITEBOARD_GROUP_REASONS) })])
@@ -146,6 +165,23 @@ export const whiteboards = {
   create: request('whiteboards.create', {
     in: v.object({ scope: whiteboardScope, name: v.pipe(name, v.nonEmpty()) }),
     out: createResult
+  }),
+  /**
+   * Was ein Board aus der Vorlage `id` enthielte (whiteboard-vorlagen/02): die Kopie mit den Bezügen
+   * am Ort neuer Boards geprüft. Schreibt nichts.
+   */
+  previewFromTemplate: request('whiteboards.preview-from-template', {
+    in: v.object({ scope: whiteboardScope, id: v.pipe(id, v.nonEmpty()) }),
+    out: templatePreview,
+    reads: true
+  }),
+  /**
+   * Legt ein Board als unabhängige Kopie der Vorlage `id` an, am selben Ort wie `create`. Die Bezüge
+   * prüft der Hauptprozess dabei erneut; der Arbeitsablauf einer Arbeitsvorlage bleibt aus.
+   */
+  createFromTemplate: request('whiteboards.create-from-template', {
+    in: v.object({ scope: whiteboardScope, name: v.pipe(name, v.nonEmpty()), id: v.pipe(id, v.nonEmpty()) }),
+    out: fromTemplateResult
   }),
   /** Setzt das Archiv-Kennzeichen eines Boards im Index seines Bereichs. */
   setArchived: request('whiteboards.set-archived', {

@@ -14,6 +14,7 @@ export const whiteboardTemplates: WhiteboardTemplatesMessages = {
   renaming: 'Saving …',
   cancel: 'Cancel',
   close: 'Close dialog',
+  useMenu: 'Use …',
   openMenu: 'Open template',
   renameMenu: 'Rename …',
   removeMenu: 'Remove template …',

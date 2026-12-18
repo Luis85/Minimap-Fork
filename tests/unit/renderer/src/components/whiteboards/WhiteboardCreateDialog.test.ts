@@ -7,7 +7,7 @@ import type { WhiteboardCreateResult, WhiteboardLibrary, WhiteboardScope } from 
 import { useWhiteboardLibraryStore } from '@src/renderer/src/stores/whiteboard-library'
 import WhiteboardCreateDialog from '@src/renderer/src/components/whiteboards/WhiteboardCreateDialog.vue'
 
-/** „Neues Whiteboard“: Name und Ziel prüfen, nichts überschreiben, danach öffnen (whiteboard-canvas/02). */
+/** „Neues Whiteboard“: Name und Ziel prüfen, nichts überschreiben, danach öffnen (whiteboard-canvas/02), auch aus einer Vorlage (whiteboard-vorlagen/02). */
 
 let mounted: { unmount(): void } | undefined
 afterEach(() => {
@@ -123,5 +123,136 @@ describe('Dialog „Neues Whiteboard“', () => {
     expect(library.library?.boards.map((board) => board.name)).toEqual(['Plan', 'Skizze'])
     expect(library.opened).toEqual({ scope: 'project', path: '.minimap/whiteboards/Skizze.canvas', name: 'Skizze' })
     expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+})
+
+/** Eine Bibliothek mit Gruppe und zwei Vorlagen; `Alt` hat keine Datei mehr. */
+function templateLibrary(options: { createGone?: boolean } = {}) {
+  const templates = [
+    { id: 't1', name: 'Retro', path: '.minimap/whiteboards/templates/Retro.canvas' },
+    { id: 't2', name: 'Alt', path: '.minimap/whiteboards/templates/Alt.canvas' }
+  ]
+  const api = createFakeApi()
+  api.answer(contract.whiteboards.library, ({ scope }) => ({
+    scope,
+    boards: [],
+    groups: [{ id: 'g1', name: 'Produkt' }],
+    templates: [...templates],
+    views: {},
+    truncated: false
+  }))
+  const copy = {
+    nodes: [
+      { id: 'n1', type: 'text', text: 'Ziele', x: 0, y: 0, width: 200, height: 80 },
+      { id: 'n2', type: 'text', text: '', x: 240, y: 0, width: 200, height: 80 }
+    ],
+    edges: []
+  }
+  api.answer(contract.whiteboards.previewFromTemplate, ({ id }) => {
+    if (id !== 't1') {
+      templates.splice(1)
+      return { refused: 'gone' as const }
+    }
+    return { text: JSON.stringify(copy), neutral: ['n2'] }
+  })
+  api.answer(contract.whiteboards.createFromTemplate, ({ name }) => {
+    if (options.createGone) {
+      templates.splice(0)
+      return { refused: 'gone' as const }
+    }
+    const path = `.minimap/whiteboards/${name}.canvas`
+    return { board: { id: path, path, name, archived: false } }
+  })
+  api.answer(contract.whiteboards.setBoardGroup, ({ id }) => ({ ok: true as const, id }))
+  return api
+}
+
+async function templateDialog(api: FakeApi, template?: string) {
+  const { wrapper } = mountWithApp(WhiteboardCreateDialog, { api, props: { scope: 'project', template }, attach: true })
+  mounted = wrapper
+  await useWhiteboardLibraryStore().load('project')
+  await flushPromises()
+  const body = new DOMWrapper(document.body)
+  const selects = () => body.findAll<HTMLSelectElement>('.whiteboard-create select')
+  return {
+    wrapper,
+    body,
+    input: body.get<HTMLInputElement>('.whiteboard-create input'),
+    group: () => selects()[0]!,
+    template: () => selects().at(-1)!
+  }
+}
+
+const options = (select: Omit<DOMWrapper<HTMLSelectElement>, 'exists'>) =>
+  select.findAll('option').map((option) => option.text())
+
+describe('Mit einer Vorlage beginnen (whiteboard-vorlagen/02)', () => {
+  it('ohne Vorlagen bleibt nur die leere Canvas, ohne Vorschau', async () => {
+    const { body } = await dialog('project')
+    const select = body.get<HTMLSelectElement>('.whiteboard-create select')
+    expect(options(select)).toEqual(['Leeres Whiteboard'])
+    expect(body.find('.whiteboard-create .sample').exists()).toBe(false)
+  })
+
+  it('zeigt nur Name, Gruppe, Vorlage und die Vorschau der Kopie mit ihren Platzhaltern', async () => {
+    const { body, group, template } = await templateDialog(templateLibrary())
+    expect(options(group())).toEqual(['Ohne Gruppe', 'Produkt'])
+    expect(options(template())).toEqual(['Leeres Whiteboard', 'Retro', 'Alt'])
+    await template().setValue('t1')
+    await flushPromises()
+    expect(body.get('.whiteboard-create .sample').text()).toContain('Ziele')
+    expect(body.get('.whiteboard-create .neutral').text()).toBe('1 Platzhalter')
+    expect(body.find('.whiteboard-create input[type="checkbox"]').exists()).toBe(false)
+  })
+
+  it('erstellt die Kopie in der Gruppe und öffnet sie unmittelbar', async () => {
+    const api = templateLibrary()
+    const { wrapper, body, input, group } = await templateDialog(api, 't1')
+    await input.setValue('Sprint')
+    await group().setValue('g1')
+    await body.get('.whiteboard-create form').trigger('submit')
+    await flushPromises()
+    expect(api.whiteboards.createFromTemplate).toHaveBeenCalledWith({ scope: 'project', name: 'Sprint', id: 't1' })
+    expect(api.whiteboards.create).not.toHaveBeenCalled()
+    expect(api.whiteboards.setBoardGroup).toHaveBeenCalledWith({
+      scope: 'project',
+      id: '.minimap/whiteboards/Sprint.canvas',
+      path: '.minimap/whiteboards/Sprint.canvas',
+      group: 'g1'
+    })
+    expect(useWhiteboardLibraryStore().opened).toEqual({
+      scope: 'project',
+      path: '.minimap/whiteboards/Sprint.canvas',
+      name: 'Sprint'
+    })
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  it('eine fehlende Vorlage führt zurück zur Auswahl, Name und Gruppe bleiben', async () => {
+    const { body, input, group, template } = await templateDialog(templateLibrary())
+    await input.setValue('Sprint')
+    await group().setValue('g1')
+    await template().setValue('t2')
+    await flushPromises()
+    expect(template().element.value).toBe('')
+    expect(options(template())).toEqual(['Leeres Whiteboard', 'Retro'])
+    expect(body.get('[role="alert"]').text()).toBe('Vorlage nicht mehr vorhanden')
+    expect(input.element.value).toBe('Sprint')
+    expect(group().element.value).toBe('g1')
+  })
+
+  it('verschwindet die Vorlage vor dem Erstellen, legt es nichts an und bietet neu an', async () => {
+    const api = templateLibrary({ createGone: true })
+    const { wrapper, body, input, template } = await templateDialog(api, 't1')
+    await input.setValue('Sprint')
+    await body.get('.whiteboard-create form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.emitted('close')).toBeUndefined()
+    expect(useWhiteboardLibraryStore().opened).toBeUndefined()
+    expect(api.whiteboards.setBoardGroup).not.toHaveBeenCalled()
+    expect(template().element.value).toBe('')
+    expect(options(template())).toEqual(['Leeres Whiteboard'])
+    expect(input.element.value).toBe('Sprint')
+    expect(body.get('[role="alert"]').text()).toBe('Vorlage nicht mehr vorhanden')
   })
 })

@@ -31,6 +31,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import { parseIndexText, PROJECT_FOLDER, PROJECT_INDEX, readIndex, withBoard } from './index-file'
 import { createIndexStore } from './index-store'
 import { whiteboardGroups } from './library-groups'
+import { whiteboardTemplateUse } from './library-template-use'
 import { whiteboardTemplates } from './library-templates'
 import { boardName, findBoards, isCanvasEntry } from './scan'
 import { forgetInViews, setView, viewsOf } from './views'
@@ -185,6 +186,12 @@ export function createWhiteboardLibrary({ files, appData, profile, newId = () =>
     setArchived,
     setView: setBoardView,
     ...groups,
-    ...whiteboardTemplates({ files, store: indexStore, rootOf, folderOf: templateFolder, newId })
+    ...whiteboardTemplates({ files, store: indexStore, rootOf, folderOf: templateFolder, newId }),
+    ...whiteboardTemplateUse({
+      files,
+      rootOf,
+      boardFolder,
+      templatesOf: async (place) => readIndex(await rawIndex(place)).templates
+    })
   }
 }

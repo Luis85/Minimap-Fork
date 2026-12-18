@@ -12,6 +12,7 @@ export const whiteboardTemplates = {
   renaming: 'Wird gespeichert …',
   cancel: 'Abbrechen',
   close: 'Dialog schließen',
+  useMenu: 'Verwenden …',
   openMenu: 'Vorlage öffnen',
   renameMenu: 'Umbenennen …',
   removeMenu: 'Vorlage entfernen …',

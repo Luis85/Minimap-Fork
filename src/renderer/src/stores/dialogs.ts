@@ -55,8 +55,11 @@ type OpenDialog =
   | { kind: 'autopilot'; tab?: AutopilotTab | undefined }
   /** Die Übersicht der Tastenkürzel (hotkeys-anzeigen/03), in jedem Fenster, auch auf der Startseite. */
   | { kind: 'key-overview' }
-  /** „Neues Whiteboard“ (whiteboard-canvas/02) im Bereich `scope`, der beim Öffnen gewählt war. */
-  | { kind: 'new-whiteboard'; scope: WhiteboardScope }
+  /**
+   * „Neues Whiteboard“ (whiteboard-canvas/02) im Bereich `scope`, der beim Öffnen gewählt war; mit
+   * `template` ist diese Vorlage vorgewählt („Verwenden“, whiteboard-vorlagen/02).
+   */
+  | { kind: 'new-whiteboard'; scope: WhiteboardScope; template?: string | undefined }
 
 /**
  * Das leere Feld, aus dem „Datei wählen“ die Suche öffnete; `owner`: die

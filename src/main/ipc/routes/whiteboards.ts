@@ -41,6 +41,13 @@ export function routeWhiteboards(router: AppRouter, parts: WhiteboardParts): Dis
     save: ({ scope, path, baseHash, text, create }, sender) =>
       library.save(placeOf(scope, sender), { path, baseHash, text, create: create ?? false }),
     create: ({ scope, name }, sender) => library.create(placeOf(scope, sender), name),
+    previewFromTemplate: ({ scope, id }, sender) =>
+      library.previewFromTemplate(placeOf(scope, sender), { id, environment: registry.environmentOf(sender)?.path }),
+    createFromTemplate: ({ scope, name, id }, sender) =>
+      library.createFromTemplate(placeOf(scope, sender), name, {
+        id,
+        environment: registry.environmentOf(sender)?.path
+      }),
     setArchived: ({ scope, id, path, archived }, sender) =>
       library.setArchived(placeOf(scope, sender), { id, path }, archived),
     createGroup: ({ scope, name, parent }, sender) => library.createGroup(placeOf(scope, sender), { name, parent }),
