@@ -22,7 +22,7 @@ export function sampleProjectStatus(): ProjectSetupStatus {
         file: '.mcp.json',
         state: 'ready',
         exists: false,
-        version: null,
+        version: 'v0',
         entries: { extensions: 'missing', inbox: 'missing' },
         setUp: lineDiff('', sampleMcpJson()),
         remove: null
