@@ -9,10 +9,11 @@ import { computed, ref, watch } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
-import { awaitsUser, byUrgency, statusWordOf } from '../../interactions/frame-words'
+import { byUrgency } from '../../interactions/frame-words'
 import { useInteractionsStore } from '../../stores/interactions'
 import AppIcon from '../ui/AppIcon.vue'
 import InteractionFrame from './InteractionFrame.vue'
+import InteractionStatus from './InteractionStatus.vue'
 
 /** `hidden`: Die Seite steht unter einem Vollbild; die native Ansicht des Gastes muss dann weg. */
 const props = defineProps<{ hidden?: boolean }>()
@@ -30,7 +31,6 @@ watch(current, (item) => (chosen.value = item?.interactionId), { immediate: true
 
 /** Der Name einer Frage in der Liste: Titel, sonst Fragetext, sonst „Frage“. */
 const titleOf = (item: FrameItem): string => t.value.interactions.questionName(item.title, item.question.text)
-const stateOf = (item: FrameItem): string => statusWordOf(item, t.value.interactions)
 </script>
 
 <template>
@@ -59,9 +59,7 @@ const stateOf = (item: FrameItem): string => statusWordOf(item, t.value.interact
             @click="chosen = item.interactionId"
           >
             <span class="question-title">{{ titleOf(item) }}</span>
-            <span class="question-state status-label" :class="{ 'status-needs-you': awaitsUser(item) }">
-              <span v-if="awaitsUser(item)" class="status-dot" aria-hidden="true" />{{ stateOf(item) }}
-            </span>
+            <InteractionStatus :item="item" class="question-state" />
           </button>
         </nav>
         <InteractionFrame

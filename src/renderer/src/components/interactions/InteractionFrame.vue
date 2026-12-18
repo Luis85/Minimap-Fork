@@ -15,12 +15,12 @@ import { useMessages } from '../../composables/use-i18n'
 import { useGuestBounds } from '../../composables/use-guest-bounds'
 import { useInteractionGuest } from '../../composables/use-interaction-guest'
 import { appShortcut } from '../../app/shortcut'
-import { awaitsUser, previewOf, problemWordOf, statusWordOf, technicalOf } from '../../interactions/frame-words'
+import { previewOf, problemWordOf, technicalOf } from '../../interactions/frame-words'
 import { titleOf } from '../../sessions/status'
 import { useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
-import AppIcon from '../ui/AppIcon.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
+import InteractionFrameHead from './InteractionFrameHead.vue'
 
 const props = defineProps<{ item: FrameItem; hidden?: boolean }>()
 /** `later`: „Später“ klappt den Rahmen ein; die Frage bleibt offen und zählt weiter (bedienung.md). */
@@ -30,7 +30,7 @@ const t = useMessages()
 const store = useInteractionsStore()
 const sessions = useSessionsStore()
 const frame = useTemplateRef<HTMLElement>('frame')
-const title = useTemplateRef<HTMLElement>('title')
+const head = useTemplateRef<InstanceType<typeof InteractionFrameHead>>('head')
 const surface = useTemplateRef<HTMLElement>('surface')
 const ownField = useTemplateRef<HTMLTextAreaElement>('ownField')
 const ownButton = useTemplateRef<HTMLButtonElement>('ownButton')
@@ -52,15 +52,10 @@ const showTechnical = ref(false)
 let generation = 0
 
 const session = computed(() => sessions.sessions?.find((row) => row.id === props.item.sessionId))
-const sessionName = computed(() => (session.value ? titleOf(session.value) : t.value.interactions.unknownSession))
-const sessionIcon = computed(() => session.value && (session.value.kind === 'native' ? 'chat' : 'terminal'))
 /** Der Adressat der Antwort: die Session mit ihrem Namen, ohne bekannte Session Claude (bedienung.md). */
 const recipient = computed(() => t.value.interactions.recipient(session.value && titleOf(session.value)))
 const busy = computed(() => store.sending === props.item.interactionId)
 const open = computed(() => props.item.state === 'pending')
-const statusWord = computed(() => statusWordOf(props.item, t.value.interactions))
-/** Bernstein nur, solange die Frage auf den Nutzer wartet (Farbe ist Zustand, DESIGN.md). */
-const waiting = computed(() => awaitsUser(props.item))
 const problem = computed(() => store.problems[props.item.interactionId])
 /** Der Gast liegt in einem anderen Fenster: Dort öffnete jemand dieselbe Frage. */
 const elsewhere = computed(() => problem.value === 'unauthorized' || props.item.shownHere === false)
@@ -75,9 +70,6 @@ const request = computed(() => {
   const { field, listed } = t.value.interactions
   return listed([proposal.action, ...Object.entries(proposal.data).map(([name, value]) => field(name, String(value)))])
 })
-const heading = computed(() => t.value.interactions.questionName(props.item.title, props.item.question.text))
-/** Der Fragetext unter dem Titel; ohne Titel steht er schon als Überschrift da. */
-const subline = computed(() => (props.item.title ? props.item.question.text : undefined))
 /** Der eigene Text, solange er geschrieben wird; er ersetzt in der Vorschau die Auswahl. */
 const own = computed(() => (writing.value && open.value ? ownText.value : undefined))
 const preview = computed(() => previewOf(props.item, t.value.interactions, own.value))
@@ -127,7 +119,8 @@ async function settleFocus(preferred?: HTMLButtonElement | null): Promise<void> 
   const active = document.activeElement
   if (active && active !== document.body && !frame.value?.contains(active)) return
   const button = [preferred, ownButton.value].find((each) => each?.isConnected && !each.disabled)
-  ;(button ?? title.value)?.focus()
+  if (button) button.focus()
+  else head.value?.focus()
 }
 
 async function act(action: 'send' | 'decline' | 'confirm', event: Event): Promise<void> {
@@ -166,26 +159,7 @@ function mainShortcut(event: KeyboardEvent): void {
 
 <template>
   <section ref="frame" class="frame" :aria-labelledby="`frame-${item.interactionId}`" @keydown.enter="mainShortcut">
-    <header class="frame-head">
-      <div class="head-main">
-        <h2 :id="`frame-${item.interactionId}`" ref="title" class="frame-title" tabindex="-1">{{ heading }}</h2>
-        <p class="frame-meta">
-          <span class="visually-hidden">{{ t.interactions.labelled(t.interactions.origin) }}</span>
-          <span class="origin" data-test="origin"
-            ><AppIcon v-if="sessionIcon" :name="sessionIcon" class="small" />{{ sessionName }}</span
-          >
-          <span
-            class="status-badge status-label status-word"
-            :class="{ 'status-needs-you': waiting }"
-            role="status"
-            data-test="status-word"
-            ><span v-if="waiting" class="status-dot" aria-hidden="true" />{{ statusWord }}</span
-          >
-        </p>
-      </div>
-      <span class="frame-version">{{ t.interactions.version(item.version) }}</span>
-    </header>
-    <p v-if="subline" class="frame-question">{{ subline }}</p>
+    <InteractionFrameHead ref="head" :item="item" :session="session" />
 
     <div ref="surface" class="frame-surface" role="region" :aria-label="t.interactions.page">
       <div v-if="loading" class="surface-notice">
@@ -290,68 +264,6 @@ function mainShortcut(event: KeyboardEvent): void {
   gap: 12px;
   min-height: 0;
   height: 100%;
-}
-
-.frame-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.head-main {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.frame-title {
-  margin: 0;
-  font-size: var(--text-l);
-  overflow-wrap: anywhere;
-}
-
-.frame-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
-.origin {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-/* Das Statuswort als Plakette; Bernstein nur, solange die Frage auf den Nutzer wartet. */
-.status-badge {
-  padding: 1px 8px;
-  color: var(--status-color, var(--text));
-  border: 1px solid var(--line);
-  border-radius: var(--radius-round);
-}
-
-.status-badge.status-needs-you {
-  background: var(--amber-bg);
-  border-color: var(--amber-line-strong);
-}
-
-.frame-version {
-  flex: none;
-  color: var(--muted);
-}
-
-.frame-question {
-  margin: 0;
-  color: var(--muted);
-  overflow-wrap: anywhere;
 }
 
 /* Die Fläche des Gastes: Die native Ansicht liegt genau darüber. */

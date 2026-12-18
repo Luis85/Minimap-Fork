@@ -41,7 +41,7 @@ function sentLabelOf(item: FrameItem, words: InteractionMessages): string {
 }
 
 /** Eine Zeile der Antwortvorschau mit dem Merkmal für Tests. */
-export interface PreviewLine {
+interface PreviewLine {
   test: 'draft' | 'sent-answer' | 'own'
   text: string
 }
