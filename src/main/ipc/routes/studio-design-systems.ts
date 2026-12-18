@@ -5,7 +5,9 @@
  * Token-Blöcke der verknüpften Prototypen (design-systems/08) leben so lange
  * wie die Routen. Anlegen, Importieren, Duplizieren und Verknüpfen
  * (design-systems/06): Eine Datei außerhalb des Projekts liest der Import nur,
- * wenn die Dateiwahl dieses Fensters sie eben geliefert hat.
+ * wenn die Dateiwahl dieses Fensters sie eben geliefert hat. Löschen
+ * (design-systems/12) hängt um, ersetzt die Token-Blöcke und vergisst nur die
+ * Zuordnung der Session, nie die Session selbst.
  */
 import type { AbsolutePath } from '../../../shared/brands'
 import { DESIGN_FILE } from '../../../shared/studio/design-system'
@@ -20,6 +22,7 @@ import {
   readProjectDesign,
   type NewDesignSystem
 } from '../../studio/design-systems-create'
+import { deleteDesignSystem } from '../../studio/design-systems-delete'
 import { MAX_DESIGN_BYTES } from '../../studio/design-systems-read'
 import { chooseDesignSystem, ignoreDesignSystemChange, restoreGuidanceHash } from '../../studio/design-system-prototype'
 import { readDesignText } from '../../studio/design-system-text'
@@ -138,6 +141,14 @@ export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignS
     return result
   }
 
+  function forgetAssignment(environment: AbsolutePath, record: string): void {
+    try {
+      assignments.assign(environment, record, undefined)
+    } catch (error) {
+      parts.log.error('Designsystem: Zuordnung vergessen', error)
+    }
+  }
+
   const area = router.area(studioDesignSystems, {
     show: (_input, sender) => {
       const environment = registry.environmentOf(sender)
@@ -181,6 +192,17 @@ export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignS
       linkWrite(sender, (environment) =>
         restoreGuidanceHash(files, environment, prototype, version, designSystem, guidanceHash)
       ),
+    // D34: Die Session des Designsystems bleibt; nur ihre lokale Zuordnung fällt weg.
+    delete: async (request, sender) => {
+      const environment = registry.environmentOf(sender)?.path
+      if (!environment) return { reason: 'no-environment' }
+      const result = await deleteDesignSystem(files, environment, request, {
+        relinked: async (prototype) => void (await tokenBlocks.syncPrototype(environment, prototype)),
+        forget: (record) => forgetAssignment(environment, record)
+      })
+      await watch.refresh(sender)
+      return result
+    },
     chooseFile: async (_input, sender) => {
       if (!registry.environmentOf(sender)) return { reason: 'no-environment' }
       const path = await parts.dialog.chooseFile(sender, { name: DESIGN_FILE, extensions: ['md'] })
