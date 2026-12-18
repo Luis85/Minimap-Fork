@@ -179,24 +179,33 @@ export function failedCases(report, root) {
  * @returns {string}
  */
 export function formatRun({ run, jobs }) {
-  const lines = [`Lauf ${run.databaseId} · ${run.workflowName ?? ''} · ${run.url ?? ''}`]
-  for (const { job, artifacts, cases } of jobs) {
-    lines.push('', `Job: ${job.name}${artifacts.length ? ` (${artifacts.join(', ')})` : ''}`)
-    if (!cases.length) {
-      const why = artifacts.length ? 'Kein gescheiterter Fall im Bericht.' : 'Kein Diagnose-Artefakt.'
-      lines.push(`  ${why} Protokoll: gh run view ${run.databaseId} --job ${job.databaseId} --log-failed`)
-    }
-    for (const entry of cases) {
-      lines.push(
-        `  ${entry.file}${entry.line === undefined ? '' : `:${entry.line}`}`,
-        `    ${entry.title}`,
-        `    Meldung: ${entry.message || '(keine)'}`,
-        `    Kontext: ${entry.contexts.join(', ') || 'keiner'}`,
-        `    Trace: ${entry.traces.length ? `${entry.traces.join(', ')} (npx playwright show-trace <pfad>)` : 'keiner'}`
-      )
-    }
-  }
-  return lines.join('\n')
+  const head = `Lauf ${run.databaseId} · ${run.workflowName ?? ''} · ${run.url ?? ''}`
+  return [head, ...jobs.flatMap((section) => formatJob(run, section))].join('\n')
+}
+
+/**
+ * Ein roter Job: seine Fälle, ohne Fall der Weg zum Protokoll.
+ * @param {RunEntry} run
+ * @param {{ job: JobEntry, artifacts: string[], cases: FailedCase[] }} section
+ * @returns {string[]}
+ */
+function formatJob(run, { job, artifacts, cases }) {
+  const lines = ['', `Job: ${job.name}${artifacts.length ? ` (${artifacts.join(', ')})` : ''}`]
+  if (cases.length) return [...lines, ...cases.flatMap(formatCase)]
+  const why = artifacts.length ? 'Kein gescheiterter Fall im Bericht.' : 'Kein Diagnose-Artefakt.'
+  return [...lines, `  ${why} Protokoll: gh run view ${run.databaseId} --job ${job.databaseId} --log-failed`]
+}
+
+/** @param {FailedCase} entry @returns {string[]} */
+function formatCase(entry) {
+  const traces = entry.traces.length ? `${entry.traces.join(', ')} (npx playwright show-trace <pfad>)` : 'keiner'
+  return [
+    `  ${entry.file}${entry.line === undefined ? '' : `:${entry.line}`}`,
+    `    ${entry.title}`,
+    `    Meldung: ${entry.message || '(keine)'}`,
+    `    Kontext: ${entry.contexts.join(', ') || 'keiner'}`,
+    `    Trace: ${traces}`
+  ]
 }
 
 /**

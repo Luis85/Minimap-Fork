@@ -12,7 +12,7 @@ import { rm } from 'node:fs/promises'
  * MINIMAP_E2E_INBOX_BENCH) zeichnen nur auf Verlangen auf: Der Trace verfälscht die Zeiten.
  */
 const setting = process.env.MINIMAP_E2E_TRACE ?? ''
-export const traceEnabled =
+const traceEnabled =
   setting === ''
     ? process.env.MINIMAP_E2E_STAGE !== 'latenz' && process.env.MINIMAP_E2E_INBOX_BENCH !== '1'
     : setting !== '0'

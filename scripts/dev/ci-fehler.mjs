@@ -36,12 +36,15 @@ function refuse(reason, detail) {
  */
 function gh(command) {
   const outcome = spawnSync('gh', command, { cwd: root, env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-  if (outcome.error || outcome.status !== 0) {
-    const code = /** @type {NodeJS.ErrnoException | undefined} */ (outcome.error)?.code
-    const stderr = outcome.stderr ?? ''
-    refuse(ghFailure({ code, status: outcome.status, stderr }), stderr)
-  }
+  if (outcome.error || outcome.status !== 0) refuseCall(outcome)
   return outcome.stdout
+}
+
+/** Beendet mit dem Grund eines gescheiterten Aufrufs. @param {import('node:child_process').SpawnSyncReturns<string>} outcome */
+function refuseCall(outcome) {
+  const code = /** @type {NodeJS.ErrnoException | undefined} */ (outcome.error)?.code
+  const stderr = outcome.stderr ?? ''
+  refuse(ghFailure({ code, status: outcome.status, stderr }), stderr)
 }
 
 /** @param {string[]} command */
