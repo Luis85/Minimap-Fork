@@ -51,6 +51,9 @@ const openTasks = computed(() =>
 )
 
 const adding = ref(false)
+/** Der Entwurf einer neuen Aufgabe; er bleibt nach Abbrechen und geht erst mit dem Anlegen. */
+const description = ref('')
+const priority = ref('')
 const busy = ref(false)
 const refused = ref<string>()
 watch(editable, (now) => {
@@ -65,12 +68,15 @@ async function change(changes: Parameters<typeof structure.apply>[1]): Promise<b
   return done
 }
 
-async function add(text: string, priority: Parameters<typeof addTask>[0]['priority']): Promise<void> {
+async function add(text: string, chosen: Parameters<typeof addTask>[0]['priority']): Promise<void> {
   if (busy.value) return
   busy.value = true
-  const done = await change([addTask({ text, priority })])
+  const done = await change([addTask({ text, priority: chosen })])
   busy.value = false
-  if (done) adding.value = false
+  if (!done) return
+  description.value = ''
+  priority.value = ''
+  adding.value = false
 }
 function complete(entry: WorkContextEntry): void {
   void change(toggleTask(entry))
@@ -83,7 +89,14 @@ function complete(entry: WorkContextEntry): void {
     <small v-if="locked" class="locked" role="status">{{ t.workContextLifecycle.notices[locked] }}</small>
     <WorkContextBriefProgress :done="progress.done" :open="progress.open" />
     <WorkContextTaskList v-if="openTasks.length" :tasks="openTasks" :editable="editable" @complete="complete" />
-    <WorkContextTaskForm v-if="adding" :busy="busy" @add="add" @cancel="adding = false" />
+    <WorkContextTaskForm
+      v-if="adding"
+      v-model:description="description"
+      v-model:priority="priority"
+      :busy="busy"
+      @add="add"
+      @cancel="adding = false"
+    />
     <button v-else-if="editable" type="button" class="button small add-task" @click="adding = true">
       {{ words.add }}
     </button>

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
  * Eine Aufgabe in der Kurzansicht anlegen (M15, Ticket 54): Beschreibung und optionale Priorität.
- * Anlegen und Schließen entscheidet `WorkContextBrief.vue`; Esc und Abbrechen schließen.
+ * Anlegen und Schließen entscheidet `WorkContextBrief.vue`; Esc und Abbrechen schließen. Der Entwurf
+ * gehört der Kurzansicht und bleibt darum nach Abbrechen für das nächste Öffnen stehen.
  */
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { ENTRY_LIMITS } from '../../../../shared/work-contexts/entries'
 import { PRIORITIES, type addTask } from '../../../../shared/work-contexts/tasks'
@@ -15,8 +16,8 @@ const emit = defineEmits<{ add: [text: string, priority: Priority]; cancel: [] }
 
 const t = useMessages()
 const words = computed(() => t.value.workContextStructure.tasks)
-const description = ref('')
-const priority = ref('')
+const description = defineModel<string>('description', { required: true })
+const priority = defineModel<string>('priority', { required: true })
 
 function submit(): void {
   const text = description.value.trim()
