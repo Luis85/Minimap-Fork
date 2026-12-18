@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
+import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
 import { claudeProvider } from '@src/main/adapters/claude-provider'
 import type { AppParts } from '@src/main/app/compose'
 import type { ScopeOf } from '@src/main/page/window-scope'
@@ -248,6 +249,7 @@ export function parts(id: PlatformId = 'linux') {
     setupShell: fakeSetupShell(),
     captureStore: () => fakeCaptureStore(),
     appData: createAppData,
+    interactionStore: (appData) => createInteractionStore(appData),
     browserHost: () => fakeBrowserHost(),
     native: { codex: () => ({ ...fakeNativeProvider(), dispose: vi.fn() }) },
     windows: fakeWindows,
