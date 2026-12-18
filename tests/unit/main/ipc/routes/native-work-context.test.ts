@@ -148,4 +148,13 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
     if (!('value' in links)) throw new Error('nicht lesbar')
     expect(links.value.links[0]?.attached).toBeUndefined()
   })
+
+  it('meldet eine Sperre des Arbeitsstands vor der Übergabe als neu zu prüfen, nicht als Frage des Profils (P1-5)', async () => {
+    const { a, call, provider, store, projectId, draft } = await setup()
+    const start = vi.spyOn(provider, 'start')
+    vi.spyOn(store, 'check').mockResolvedValue({ reason: 'denied', cause: 'revoked' })
+    expect(await call(native.start, draft, a)).toEqual({ reason: 'wrong-request' })
+    expect(start).not.toHaveBeenCalled()
+    expect(await store.sessionLinks(projectId)).toMatchObject({ value: { uses: [] } })
+  })
 })

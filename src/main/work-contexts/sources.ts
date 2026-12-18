@@ -26,7 +26,7 @@ import {
   inProjectOf,
   nothing,
   recipientOf,
-  refusal,
+  gateRefusal,
   settledAs,
   MAX_ATTACHMENTS,
   type ContextGate,
@@ -89,7 +89,7 @@ function gate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
       const { projectId } = project
       const recipient = recipientOf(item.snapshot)
       const reserved = await store.reserveSources(projectId, recipient, draft.commandId)
-      if (!('value' in reserved)) return { reason: refusal(reserved) }
+      if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
       if (reserved.value.kind !== 'reserved') return { draft, allowed: always, settle: nothing }
       const { items } = reserved.value
       const settle: Settle = async (reply) => {

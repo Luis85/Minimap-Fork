@@ -106,8 +106,19 @@ export function settledAs(reply: { value: unknown } | { reason: NativeReason }):
   return reply.reason === 'unclear' || reply.reason === 'storage' ? 'unclear' : 'refused'
 }
 
+/**
+ * Eine Sperre des Arbeitsstands beim Versand (Widerruf, andere Identität): Der Auftrag gilt als neu zu
+ * prüfen, nicht als Frage des Berechtigungsprofils, das der Chat sonst auf „nur lesen“ zurücksetzte.
+ */
+export function gateRefusal(reply: Refusal): NativeReason {
+  const reason = refusal(reply)
+  return reason === 'permission-required' ? 'wrong-request' : reason
+}
+
 export const nothing: Settle = async () => undefined
 export const always = async () => true
+/** Die Abschnitte, deren Einträge der kurze Fortschritt zählt (`shortProgress` in `tasks.ts`). */
+const PROGRESS_SECTIONS = { done: 'done-tasks', open: 'open-tasks', blockers: 'blockers', tests: 'tests' } as const
 /** Wie viele Anhänge ein Auftrag tragen darf (`attachments` in `native-context.ts`). */
 export const MAX_ATTACHMENTS = 8
 
@@ -169,7 +180,7 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf): Cont
         digest: workContext.digest,
         commandId: draft.commandId
       })
-      if (!('value' in reserved)) return { reason: refusal(reserved) }
+      if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
       // Derselbe Auftrag noch einmal: Die Sitzung meldet ihr früheres Ergebnis, nichts geht neu hinaus.
       if (reserved.value.kind === 'repeat') return { draft, allowed: always, settle: nothing }
       const { title, revision, base } = reserved.value
@@ -182,11 +193,22 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf): Cont
       const attachments = [...(draft.attachments ?? []), { name: BASE_ATTACHMENT, text }]
       const references = [...draft.references, { kind: 'attachment' as const, name: BASE_ATTACHMENT }]
       const recipient = recipientOf(item.snapshot)
+      // Was der Anhang trägt: die Abschnitte des Grundkontexts und die gezählten des Fortschritts.
+      const counted = Object.entries(PROGRESS_SECTIONS).flatMap(([key, section]) =>
+        base.progress[key as keyof typeof base.progress] ? [section] : []
+      )
+      const sections = [...new Set([...base.sections.map((section) => section.section), ...counted])]
       return {
         draft: { ...draft, attachments, references },
+        // Unmittelbar vor der Übergabe: Freigabe und jeder getragene Abschnitt mit den heutigen Rechten.
+        // Ein inzwischen privater Abschnitt sperrt den Anhang, statt still zu fehlen (S-12).
         allowed: async () => {
-          const reply = await store.check(projectId, workContext.id, { recipient, at: Date.now() }, 'read')
-          return 'value' in reply
+          const scope = { recipient, at: Date.now() }
+          const replies = await Promise.all([
+            store.check(projectId, workContext.id, scope, 'read'),
+            ...sections.map((section) => store.check(projectId, workContext.id, scope, 'read', section))
+          ])
+          return replies.every((reply) => 'value' in reply)
         },
         settle: async (reply) => {
           await store.settleContext(projectId, workContext.id, sessionId, draft.commandId, settledAs(reply))

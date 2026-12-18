@@ -53,6 +53,11 @@ async function confirmable(store: WorkContextStore, projectId: string, id: strin
   }
 }
 
+const valueOf = <T>(reply: { value: T } | object): T => {
+  if (!('value' in reply)) throw new Error(JSON.stringify(reply))
+  return reply.value
+}
+
 const draft = (workContext?: NativeDraft['workContext'], commandId = 'c1'): NativeDraft => ({
   sessionId: sessionId as NativeDraft['sessionId'],
   commandId,
@@ -112,14 +117,26 @@ describe('Grundkontext beim Versand (Ticket 58)', () => {
     await store.revoke(projectId, id, grant.id)
     expect(await prepared.allowed()).toBe(false)
     await prepared.settle({ reason: 'permission-required' })
-    // Ein neuer Versuch überdeckt den Widerruf nicht.
-    expect(await gate.prepare(item, draft({ id, ...attached }, 'c2'))).toEqual({ reason: 'permission-required' })
+    // Ein neuer Versuch überdeckt den Widerruf nicht. Die Sperre gehört zum Arbeitsstand, nicht zum
+    // Rechteprofil des Chats: `wrong-request` wie bei 70, sonst fiele das Profil auf „nur lesen“ (P1-5).
+    expect(await gate.prepare(item, draft({ id, ...attached }, 'c2'))).toEqual({ reason: 'wrong-request' })
   })
 
   it('verlangt bei anderer Identität neue Bestätigung', async () => {
     const { id, attached, gate } = await seeded()
     const other = { ...item, snapshot: { ...item.snapshot, accountId: 'konto-b' } }
-    expect(await gate.prepare(other, draft({ id, ...attached }))).toEqual({ reason: 'permission-required' })
+    expect(await gate.prepare(other, draft({ id, ...attached }))).toEqual({ reason: 'wrong-request' })
+  })
+
+  it('sperrt den Versand, wenn ein Abschnitt nach dem Vorbereiten privat wird, statt ihn still wegzulassen (S-12)', async () => {
+    const { store, projectId, id, attached, gate } = await seeded()
+    const prepared = await gate.prepare(item, draft({ id, ...attached }))
+    if ('reason' in prepared) throw new Error(prepared.reason)
+    expect(await prepared.allowed()).toBe(true)
+    valueOf(
+      await store.setSectionRight(projectId, id, { section: 'goal', role: 'private', confirm: false, export: false })
+    )
+    expect(await prepared.allowed()).toBe(false)
   })
 
   it('bestimmt den Empfänger aus der Bindung', () => {

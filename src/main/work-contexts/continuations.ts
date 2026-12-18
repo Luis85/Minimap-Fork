@@ -21,7 +21,7 @@ import {
   inProjectOf,
   nothing,
   recipientOf,
-  refusal,
+  gateRefusal,
   settledAs,
   MAX_ATTACHMENTS,
   type ContextGate,
@@ -65,10 +65,7 @@ function gate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
       const reserved = await store.reserveContinuation(projectId, { session: recipient.session, recipient, commandId })
       // Eine Sperre zeigt die Übergabe selbst; der Auftrag gilt als neu zu prüfen, nicht als Frage
       // des Berechtigungsprofils, das der Chat sonst auf „nur lesen“ zurücksetzen würde.
-      if (!('value' in reserved)) {
-        const reason = refusal(reserved)
-        return { reason: reason === 'permission-required' ? 'wrong-request' : reason }
-      }
+      if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
       if (reserved.value.kind !== 'ready') return { draft, allowed: always, settle: nothing }
       const { text, contextId, derivationId } = reserved.value
       const settle: Settle = async (reply) => {
