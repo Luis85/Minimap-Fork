@@ -18,9 +18,8 @@ import { timeOperation } from '../../shared/util/timing'
 import type { ClaudeData } from '../ports/claude-data'
 import type { Logger } from '../ports/logger'
 import { createDeviationLog } from './deviation-log'
-import { sessionChanges } from '../../shared/sessions/session-changes'
-import type { SessionEventSource } from './session-events'
-import type { SessionId } from '../../shared/brands'
+import { sessionChanges, type SessionChange } from '../../shared/sessions/session-changes'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { pendingBackground } from './background-writer'
 
 /** Nach so vielen Fehlern am Stück ist der alte Stand zu alt, um ihn zu zeigen. */
@@ -126,7 +125,7 @@ export function watchActivity(
     data: Pick<ClaudeData, 'readHostApp'>
     log: Pick<Logger, 'error' | 'info'>
     /** Bekommt jede Änderung an Status und Liste; `session.*` entstehen dort (session-ereignisse/01). */
-    events?: Pick<SessionEventSource, 'cliChanged'> | undefined
+    events?: { cliChanged(change: SessionChange, cwd: AbsolutePath | undefined): void } | undefined
   },
   wanted: () => boolean,
   changed: () => void,
@@ -143,10 +142,9 @@ export function watchActivity(
   /** Gibt der Quelle der Ereignisse, was sich seit dem letzten Vergleich an Status und Liste geändert hat. */
   function report(): void {
     const changes = sessionChanges(reported, sessions)
-    const current = sessions
-    reported = current
+    reported = sessions
     if (disposed) return
-    for (const change of changes) sources.events?.cliChanged(change, current?.get(change.sessionId)?.cwd)
+    for (const change of changes) sources.events?.cliChanged(change, sessions?.get(change.sessionId)?.cwd)
   }
   /** Nach der ID der Session ihr frühester bekannter Start. */
   const firstStarts = new Map<SessionId, number>()
