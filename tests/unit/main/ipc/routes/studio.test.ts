@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -92,6 +92,44 @@ describe('Route des Studios', () => {
     expect(await route.call(studio.create, input, page)).toEqual({ reason: 'exists' })
     expect(await readdir(join(env, '.minimap/studio/prototypes'))).toEqual([`${id}.json`])
     expect(snapshots().at(-1)).toMatchObject({ unset: [], prototypes: [{ id, name: 'liste', kind: 'editable' }] })
+  })
+
+  it('verknüpft neue Prototypen mit dem Standard, ohne Hash; eine Dev-URL bleibt ohne (D11, D28)', async () => {
+    const standard = 'ds-01m9ka00000000000a'
+    await mkdir(join(env, '.minimap/studio/design-systems', standard), { recursive: true })
+    await writeFile(
+      join(env, '.minimap/studio/design-systems.json'),
+      JSON.stringify({ schema_version: 1, default: standard })
+    )
+    const route = setUp()
+    await route.call(studio.show, undefined, page)
+    const ids = ['pr-01m9k00000000000ab', 'pr-01m9k00000000000ac', 'pr-01m9k00000000000ad'] as const
+    await route.call(studio.create, { id: ids[0], name: 'Datei', source: { kind: 'file', path: clickdummy } }, page)
+    await route.call(studio.create, { id: ids[1], name: 'Mit Session', source: null }, page)
+    const dev = { kind: 'url' as const, origin: 'http://localhost:5173', route: '/' }
+    await route.call(studio.create, { id: ids[2], name: 'Dev', source: dev }, page)
+    const fileOf = async (one: string) =>
+      JSON.parse(await readFile(join(env, '.minimap/studio/prototypes', `${one}.json`), 'utf8')) as object
+    const link = { id: standard, guidance_hash: null }
+    expect(await fileOf(ids[0])).toMatchObject({ schema_version: 2, kind: 'prototype', design_system: link })
+    expect(await fileOf(ids[1])).toMatchObject({ schema_version: 2, design_system: link })
+    expect(await fileOf(ids[2])).toEqual(expect.not.objectContaining({ design_system: expect.anything() }))
+    expect(await fileOf(ids[2])).toMatchObject({ schema_version: 1 })
+    const shown = (one: string) =>
+      snapshots()
+        .at(-1)
+        ?.prototypes.find((entry) => entry.id === one)
+    await vi.waitFor(() => expect(snapshots().at(-1)?.prototypes).toHaveLength(3), settled)
+    expect(shown(ids[0])).toMatchObject({ designSystem: { id: standard, guidanceHash: null } })
+    expect(shown(ids[2])).not.toHaveProperty('designSystem')
+  })
+
+  it('ohne Standard bleibt ein neuer Prototyp ohne Designsystem', async () => {
+    const route = setUp()
+    await route.call(studio.create, { id, name: 'Liste', source: { kind: 'file', path: clickdummy } }, page)
+    const text = await readFile(join(env, '.minimap/studio/prototypes', `${id}.json`), 'utf8')
+    expect(JSON.parse(text)).toMatchObject({ schema_version: 1 })
+    expect(text).not.toContain('design_system')
   })
 
   it('weist eine Dev-URL mit Query oder fremdem Host schon an der Eingabe ab', async () => {

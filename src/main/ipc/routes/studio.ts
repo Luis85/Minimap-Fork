@@ -17,6 +17,7 @@ import {
   createStudioAssignments,
   createStudioSources,
   createStudioWatch,
+  defaultLinkFor,
   prototypeEntry,
   removePrototype
 } from '../../studio'
@@ -93,10 +94,19 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
       const environment = registry.environmentOf(sender)
       if (environment) watch.show(environment.path, sender)
     },
+    // Ein neuer Prototyp bekommt den Standard, eine Dev-URL nicht (D11); das entscheidet nur der Hauptprozess.
     create: ({ id, name, source }, sender) =>
-      write(sender, (environment) =>
-        createPrototype(files, environment, { id, name, createdAt: now().toISOString(), source })
-      ),
+      write(sender, async (environment) => {
+        const designSystem = await defaultLinkFor(files, environment, source)
+        const createdAt = now().toISOString()
+        return createPrototype(files, environment, {
+          id,
+          name,
+          createdAt,
+          source,
+          ...(designSystem && { designSystem })
+        })
+      }),
     rename: ({ id, version, name }, sender) =>
       write(sender, (environment) => changePrototype(files, environment, id, version, { name })),
     // Mit der Datei geht ihre Zuordnung: Sonst sammeln sich Einträge in `studio.json`.

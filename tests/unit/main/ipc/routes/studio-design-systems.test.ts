@@ -1,19 +1,24 @@
-import { cp, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { routeStudioDesignSystems } from '@src/main/ipc/routes/studio-design-systems'
 import { DESIGN_SYSTEMS_RULE } from '@src/main/studio/design-systems-watch'
-import type { WorktreeOf } from '@src/main/studio/design-systems-read'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
+import { APP_FILES } from '@src/main/ports/app-data'
 import { ruleKeeps } from '@src/main/ports/file-watcher'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { studioDesignSystems } from '@src/shared/contract/studio-design-systems'
+import { designSystemPrototype } from '@src/shared/studio/design-system-link'
 import type { DesignSystemsSnapshot } from '@src/shared/studio/design-systems-model'
+import { prototypeText } from '@src/shared/studio/prototype-file'
+import type { Session } from '@src/shared/session'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeFileWatcher, type FakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakePage } from '@tests/fakes/connection'
+import { sid } from '@tests/fakes/session-id'
 import { routeHarness } from '@tests/support/route-harness'
 
 const fixtures = join(__dirname, '../../../../../fixtures/design-systems')
@@ -28,18 +33,29 @@ describe('Route der Designsysteme (design-systems/03)', () => {
   let watcher: FakeFileWatcher
   const page = fakePage(1)
 
-  function setUp(worktreeOf?: WorktreeOf) {
+  /** Die Zuordnung Prototyp → Session in den App-Daten und die Sessions der Umgebung. */
+  function setUp(assigned: Record<string, string> = {}, sessions: Session[] = []) {
     const scopes = createConnectionScopes(vi.fn())
+    const { appData } = memoryAppData({ [APP_FILES.studio]: { [env]: assigned } })
     return routeHarness<Page>((router) =>
       routeStudioDesignSystems(router, {
         files: environmentFiles,
         watcher,
+        appData,
         registry: { environmentOf: () => ({ path: env }) as never },
         scopeOf: scopes.scopeOf,
         log: { error: vi.fn() },
-        ...(worktreeOf && { worktreeOf })
+        sessionsOf: async () => sessions
       })
     )
+  }
+
+  /** Legt die Datei des Designsystems unter `prototypes/` an (D9). */
+  async function putRecord(prototype: string, designSystem: string): Promise<void> {
+    const fields = { id: prototype, name: 'Marke', createdAt: '2026-12-18T09:00:00Z' }
+    const text = prototypeText(designSystemPrototype(fields, designSystem))!
+    await mkdir(join(env, '.minimap', 'studio', 'prototypes'), { recursive: true })
+    await writeFile(join(env, '.minimap', 'studio', 'prototypes', `${prototype}.json`), text)
   }
 
   const snapshots = (): DesignSystemsSnapshot[] =>
@@ -123,12 +139,15 @@ describe('Route der Designsysteme (design-systems/03)', () => {
     expect(last()?.default).toBe(second)
   })
 
-  it('beobachtet die verknüpfte DESIGN.md an ihrem Ort und die im Worktree der Session', async () => {
+  it('beobachtet die verknüpfte DESIGN.md an ihrem Ort und die im Worktree der Session (Session aus der Datei des Designsystems, D9)', async () => {
     await rm(env, { recursive: true })
     await cp(join(fixtures, 'linked'), env, { recursive: true })
     const worktree = absolutePath(join(directory, 'wt', 'marke-neu'))
     await cp(join(fixtures, 'linked'), worktree, { recursive: true })
-    const route = setUp(async (_environment, id) => (id === 'ds-01m9kc00000000000a' ? worktree : undefined))
+    const record = 'pr-01m9kc0000000000aa'
+    await putRecord(record, 'ds-01m9kc00000000000a')
+    const session: Session = { id: sid('s-marke'), cwd: worktree, worktree, lastActivity: 0, archived: false }
+    const route = setUp({ [record]: 's-marke' }, [session])
     await route.call(studioDesignSystems.show, undefined, page)
     await vi.waitFor(() => expect(last()?.systems).toHaveLength(3), settled)
     expect(last()?.systems[0]).not.toHaveProperty('worktree')
