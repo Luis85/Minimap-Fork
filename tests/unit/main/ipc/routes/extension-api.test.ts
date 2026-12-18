@@ -157,7 +157,7 @@ describe('Routen der API v1 (erweiterungen/09, Q21)', () => {
     expect(await route.call(extensionApi.setSetting, app, host)).toEqual({ saved: true })
     const folder = { scope: 'folder' as const, extension: 'probe', key: 'nurOffen', value: true, environment: root }
     expect(await route.call(extensionApi.setSetting, folder, host)).toEqual({ saved: true })
-    expect(stored.get('extension-data/probe/settings.json')).toEqual({ grenze: 3 })
+    expect(stored.get('extension-data/probe/settings.json')).toEqual({ settings: { grenze: 3 } })
     expect(
       JSON.parse(new TextDecoder().decode(files.contents().get('.minimap/extension-settings/probe.json')))
     ).toEqual({ nurOffen: true })
@@ -177,7 +177,7 @@ describe('Routen der API v1 (erweiterungen/09, Q21)', () => {
     expect(await route.call(extensionApi.saveData, { extension: 'probe', data: { zahl: 1 } }, host)).toEqual({
       saved: true
     })
-    expect(stored.get('extension-data/probe/data.json')).toEqual({ zahl: 1 })
+    expect(stored.get('extension-data/probe/data.json')).toEqual({ data: { zahl: 1 } })
     expect(await route.call(extensionApi.loadData, { extension: 'probe' }, host)).toEqual({ data: { zahl: 1 } })
   })
 

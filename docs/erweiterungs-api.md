@@ -152,6 +152,8 @@ own(api.events.on('ext.zaehler.gezaehlt', ({ id, payload }) => api.logger.info(`
 | Einstellungen `scope: 'folder'` | `.minimap/extension-settings/<id>.json` im Ordner | Kern |
 | Daten (`loadData`/`saveData`) | `userData/extension-data/<id>/data.json` | Kern |
 
+In den Nutzerdaten stehen die Werte unter einem eigenen Schlüssel: `{ "version": 1, "settings": { … } }` bzw. `{ "version": 1, "data": { … } }`. `version` ist die Fassung der Datei, die der Adapter der App-Daten setzt; so darf eine Erweiterung auch selbst einen Schlüssel `version` haben. Die ältere Form mit den Werten oben in der Datei liest der Kern weiter und schreibt sie beim nächsten Speichern in die neue. Eine Datei einer neueren Fassung (von einer neueren App) bleibt unverändert, und `set`/`saveData` melden `failed`.
+
 ## Über den Vertrag
 
 Die Fläche entsteht aus den Einträgen `extension-api.*` (`src/shared/contract/extension-api.ts`), freigeschaltet für `window` und `extension-host` (ADR 0024); dazu `events.subscribe`, `events.ack` und `events.since` und für eigene Ereignisse `extension-events.publish` (Route `src/main/ipc/routes/extension-events.ts`, Katalog `src/main/ipc/plugins/extension-events.ts`). Die Routen stehen in `src/main/ipc/routes/extension-api.ts` und prüfen die Gurte noch einmal. `createExtensionApi(client, { id, settings })` (`src/shared/extension-api/client.ts`) baut die Fläche aus `createApi(transport)`; im Fenster aus `window.minimap`, im Erweiterungs-Host aus der Verbindung von `connectToCore`.
