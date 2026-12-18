@@ -141,7 +141,7 @@ it('hängt nach der Bestätigung genau die geprüfte Fassung an den neuen Chat, 
   expect(api.native.start).not.toHaveBeenCalled()
 })
 
-it('übergibt nach einer Änderung des Stands nichts und verlangt neue Prüfung', async () => {
+it('übergibt nach einer Änderung des Stands nichts, verlangt neue Prüfung und hängt dann die neue Fassung an', async () => {
   const { wrapper, api, prepare, bump } = await setup()
   await prepare()
   bump()
@@ -151,6 +151,16 @@ it('übergibt nach einer Änderung des Stands nichts und verlangt neue Prüfung'
   expect(api.native.transfer).not.toHaveBeenCalled()
   expect(api.workContexts.attachSession).not.toHaveBeenCalled()
   expect(wrapper.find('.confirm').exists()).toBe(false)
+  // Erneut prüfen zeigt die heutige Fassung; erst sie wird angehängt.
+  await wrapper.get('.prepare').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('.carried summary').text()).toContain('Git-Leiste · V4')
+  await wrapper.get('.confirm').trigger('click')
+  await flushPromises()
+  expect(api.native.transfer).toHaveBeenCalledOnce()
+  expect(api.workContexts.attachSession).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ attached: { revision: 4, digest } })
+  )
 })
 
 it('ohne Ziel mit Anhang nur als sichtbarer Text, ohne Anhang', async () => {

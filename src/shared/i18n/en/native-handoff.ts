@@ -51,7 +51,6 @@ export const nativeHandoff = {
   contextModes: { attach: 'Attachment · Not sent yet', text: 'No attachment at destination · Text only' },
   contextText: 'Insert as text',
   contextEmpty: 'No base context',
-  contextView: 'View base context',
   version: (title: string, revision: number) => `${title} · V${revision}`,
   ownAccount: 'Own account',
   contextChanged: 'Work context changed. Review the handoff again.',

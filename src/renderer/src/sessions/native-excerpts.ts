@@ -5,7 +5,7 @@
  */
 import type { NativeRow } from './native-timeline'
 
-export interface Excerpt {
+interface Excerpt {
   id: string
   kind: 'user' | 'assistant'
   text: string

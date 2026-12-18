@@ -52,7 +52,6 @@ export const nativeHandoff = {
   contextModes: { attach: 'Anhang · Noch nicht gesendet', text: 'Kein Anhang beim Ziel · Nur als Text' },
   contextText: 'Als Text einfügen',
   contextEmpty: 'Kein Grundkontext',
-  contextView: 'Grundkontext ansehen',
   version: (title: string, revision: number) => `${title} · V${revision}`,
   ownAccount: 'Eigenes Konto',
   contextChanged: 'Arbeitsstand geändert. Prüfe die Übergabe erneut.',

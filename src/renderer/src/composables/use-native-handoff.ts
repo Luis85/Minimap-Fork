@@ -71,7 +71,14 @@ export function useNativeHandoff(props: HandoffProps, close: () => void) {
   const blocked = computed(() => props.disabled || props.snapshot.phase === 'active' || stale.value)
   const context = useHandoffContext(sessionId, target, props.contextId)
   const ready = computed(
-    () => !blocked.value && !busy.value && !!target.value && !!place.value && !!text.value.trim() && !long.value
+    () =>
+      !blocked.value &&
+      !busy.value &&
+      !context.waiting.value &&
+      !!target.value &&
+      !!place.value &&
+      !!text.value.trim() &&
+      !long.value
   )
   function latest(kind: 'assistant' | 'user') {
     const row = props.rows.findLast((item) => item.kind === kind)
@@ -131,6 +138,7 @@ export function useNativeHandoff(props: HandoffProps, close: () => void) {
     busy.value = true
     failure.value = ''
     try {
+      await context.refresh()
       const result = safeParse(handoffDraft, {
         id: crypto.randomUUID(),
         sessionId,

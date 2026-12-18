@@ -6,7 +6,7 @@
  */
 import type { LifecycleState } from '../../../shared/work-contexts/lifecycle'
 
-export type ContextMode = 'attach' | 'text'
+type ContextMode = 'attach' | 'text'
 
 /** Anhang nur für einen nativen Chat mit bestätigten Anhängen. */
 export function contextMode(kind: 'native' | 'terminal', attachments: string | undefined): ContextMode {
