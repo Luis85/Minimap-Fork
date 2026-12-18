@@ -11,7 +11,7 @@ import { useStartupStore } from '../stores/startup'
 import { useNewSessionStore } from '../stores/new-session'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 import { useWorktreesStore } from '../stores/worktrees'
-import { useNativeQuickStart } from './use-native-quick-start'
+import { useNativeQuickStartStore } from '../stores/native-quick-start'
 
 /** Wo „Neue Session“ startet: im gezeigten Worktree, `NO_WORKTREE` im Hauptordner (Q29), leer im ganzen Raster. */
 export const newSessionWorktreeOf = (shown: { path: string | null } | undefined): string | undefined =>
@@ -25,7 +25,7 @@ export function useQuickStartHere(): () => boolean {
   const settings = useSettingsStore()
   const startup = useStartupStore()
   const sessions = useNewSessionStore()
-  const native = useNativeQuickStart()
+  const native = useNativeQuickStartStore()
   return () => {
     const worktree = newSessionWorktreeOf(mainView.worktree)
     // Bei nativem Standard ohne Dialog rechts (M15, Ticket 58, D47); scheitert das Öffnen, kommt der Dialog.

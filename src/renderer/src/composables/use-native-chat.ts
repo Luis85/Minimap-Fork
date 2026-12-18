@@ -242,6 +242,8 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     if (queue.sending && !messages.queueReady(message, draft.options, !!after))
       return { reason: 'permission-required' } as const
     if (attachments.length) input.attachments = contents.value
+    // Offene Wahl, geänderter oder widerrufener Anhang: auch kein Folgeauftrag ohne Prüfung (Ticket 58).
+    if (contexts.blocks(sessionId)) return { reason: 'permission-required' } as const
     if (!pending) return store.start(input)
     return handoff.send(
       input,

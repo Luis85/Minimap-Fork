@@ -9,7 +9,7 @@ import { computed } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useCheckoutNames } from '../../composables/use-checkout-names'
 import { useMessages } from '../../composables/use-i18n'
-import { useNativeQuickStart } from '../../composables/use-native-quick-start'
+import { useNativeQuickStartStore } from '../../stores/native-quick-start'
 import { providerName, providerOf } from '../../sessions/session-identity'
 import { titleOf } from '../../sessions/status'
 import { useNewSessionStore } from '../../stores/new-session'
@@ -28,7 +28,7 @@ const sessions = useSessionsStore()
 const sidebar = useRightSidebarStore()
 const terminals = useTerminalsStore()
 const newSessions = useNewSessionStore()
-const native = useNativeQuickStart()
+const native = useNativeQuickStartStore()
 const { nameOf } = useCheckoutNames()
 
 /** Die Beziehung als Wort; mit Fassung, wo sie belegt ist (D54). */
@@ -44,7 +44,7 @@ const rows = computed(() =>
       const session = sessions.sessions?.find((item) => item.id === link.session)
       if (!session || session.archived) return []
       const provider = providerName(providerOf(session), t.value.providerSettings)
-      const title = titleOf(session) || words.value.newChat
+      const title = session.title || session.lastMessage ? titleOf(session) : words.value.newChat
       const draft = session.hasNativeDraft && !session.lastMessage
       return [{ session, title, provider, draft, relation: relationWord(store.relation(link)) }]
     })
