@@ -15,9 +15,17 @@ describe('Ergebniszeile aus Zahlen (countLine)', () => {
     expect(countLine([[0, 'a']])).toBe('')
   })
 
+  it('nimmt für 1 die Einzahl, sonst die Mehrzahl, wenn ein Wort beide hat', () => {
+    const word = ['wartet', 'warten'] as const
+    expect(countLine([[1, word]])).toBe('1 wartet')
+    expect(countLine([[2, word]])).toBe('2 warten')
+  })
+
   it('„Auf alle übernehmen“ meldet das Ergebnis deutsch und englisch (design-systems/10)', () => {
     expect(de.result(2, 1, 0, 1)).toBe('2 gesendet · 1 wartet · 1 nicht gesendet')
+    expect(de.result(0, 2, 1, 0)).toBe('2 warten · 1 ohne Session')
     expect(en.result(2, 1, 0, 1)).toBe('2 sent · 1 waiting · 1 not sent')
-    expect(en.result(0, 0, 3, 0)).toBe('3 without session')
+    expect(en.result(0, 2, 3, 0)).toBe('2 waiting · 3 no session')
+    expect(en.result(0, 0, 3, 0)).toContain(en.preview.plan.skip)
   })
 })

@@ -15,7 +15,7 @@ export const designSystemApply: typeof de = {
     countLine([
       [sent, 'sent'],
       [waiting, 'waiting'],
-      [skipped, 'without session'],
+      [skipped, 'no session'],
       [failed, 'not sent']
     ]),
   preview: {

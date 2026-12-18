@@ -15,11 +15,11 @@ export const designSystemApply = {
   ignored: 'Ignoriert',
   undo: 'Rückgängig',
   applyAll: (n: number) => `Auf alle übernehmen (${n})`,
-  /** „2 gesendet · 1 wartet · 1 ohne Session“; was nicht angelegt wurde, steht am Ende. */
+  /** „2 gesendet · 2 warten · 1 ohne Session“; was nicht angelegt wurde, steht am Ende. */
   result: (sent: number, waiting: number, skipped: number, failed: number) =>
     countLine([
       [sent, 'gesendet'],
-      [waiting, 'wartet'],
+      [waiting, ['wartet', 'warten']],
       [skipped, 'ohne Session'],
       [failed, 'nicht gesendet']
     ]),
