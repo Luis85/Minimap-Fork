@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { AbsolutePath, EntryPath } from '@src/shared/brands'
-import { createWorkContexts, type ExchangeFiles, type WorkContexts } from '@src/main/work-contexts'
+import { createWorkContexts, type WorkContexts } from '@src/main/work-contexts'
 import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
 import type { ExchangePreview, ExchangeSelection } from '@src/shared/work-contexts/exchange'
 import { memoryWorkContextStore } from '@tests/fakes/work-context-store'

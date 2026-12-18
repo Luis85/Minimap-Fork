@@ -89,14 +89,14 @@ describe('Abgleich der Austauschfassung in beide Richtungen (Ticket 68)', () => 
     const first = `<!-- minimap:entry=${ids.first} -->\n- Erste Anforderung`
     const second = `<!-- minimap:entry=${ids.second} -->\n- Zweite Anforderung`
     const swapped = file().replace(first, '@@').replace(second, first).replace('@@', second)
-    setFile(swapped.replace(/^## .*$/m, '## Umbenannt'))
+    await setFile(swapped.replace(/^## .*$/m, '## Umbenannt'))
     expect(file()).toContain('## Umbenannt')
     expect((await preview()).state).toBe('same')
   })
 
   it('übernimmt eine Änderung der Datei über den normalen Weg und merkt die neue Basis', async () => {
     await exportNow()
-    setFile(file().replace('Erste Anforderung', 'Erste Anforderung, außen ergänzt'))
+    await setFile(file().replace('Erste Anforderung', 'Erste Anforderung, außen ergänzt'))
     const shown = await preview()
     expect(shown.state).toBe('changes')
     expect(shown.items).toEqual([
@@ -116,7 +116,7 @@ describe('Abgleich der Austauschfassung in beide Richtungen (Ticket 68)', () => 
     await exportNow()
     await edit(ids.first, 'Lokal eins')
     await edit(ids.second, 'Lokal zwei')
-    setFile(file().replace('Erste Anforderung', 'Datei eins').replace('Zweite Anforderung', 'Datei zwei'))
+    await setFile(file().replace('Erste Anforderung', 'Datei eins').replace('Zweite Anforderung', 'Datei zwei'))
     const shown = await preview()
     expect(shown.items.map((item) => item.change)).toEqual(['conflict', 'conflict'])
     expect(shown.items[0]).toMatchObject({ base: 'Erste Anforderung', local: 'Lokal eins', file: 'Datei eins' })
@@ -138,7 +138,7 @@ describe('Abgleich der Austauschfassung in beide Richtungen (Ticket 68)', () => 
 
   it('erhält bei veralteter Vorschau beide Fassungen und offene Entwürfe', async () => {
     await exportNow()
-    setFile(file().replace('Erste Anforderung', 'Datei eins'))
+    await setFile(file().replace('Erste Anforderung', 'Datei eins'))
     const shown = await preview()
     const draft = {
       id: crypto.randomUUID(),
@@ -151,7 +151,7 @@ describe('Abgleich der Austauschfassung in beide Richtungen (Ticket 68)', () => 
     expect(await apply(shown)).toEqual({ kind: 'stopped', cause: 'content' })
     expect(await textOf(ids.first)).toBe('Lokal eins')
     const again = await preview()
-    setFile(file().replace('Datei eins', 'Datei drei'))
+    await setFile(file().replace('Datei eins', 'Datei drei'))
     expect(await apply(again, [{ key: ids.first, choice: 'file' }])).toEqual({ kind: 'stopped', cause: 'file' })
     expect(file()).toContain('Datei drei')
     expect(await textOf(ids.first)).toBe('Lokal eins')
@@ -172,7 +172,7 @@ describe('Abgleich der Austauschfassung in beide Richtungen (Ticket 68)', () => 
       [written.replace('format=1', 'format=9'), 'format']
     ]
     for (const [text, cause] of cases) {
-      setFile(text)
+      await setFile(text)
       const shown = await preview()
       expect(shown).toMatchObject({ state: 'manual', manual: cause, items: [] })
       expect(await apply(shown)).toEqual({ kind: 'stopped', cause: 'manual' })
@@ -196,7 +196,7 @@ describe('Abgleich der Austauschfassung in beide Richtungen (Ticket 68)', () => 
     )
     const { sectionExchangeId } = await import('@src/shared/work-contexts/exchange-format')
     const privateBlock = `\n<!-- minimap:section=${sectionExchangeId(id, 'notes')} -->\n## Notizen\n\n<!-- minimap:entry=${ids.secret} -->\n- außen überschrieben\n`
-    setFile(hostile + privateBlock)
+    await setFile(hostile + privateBlock)
     const shown = await preview()
     expect(shown.ignored).toBe(1)
     expect(JSON.stringify(shown)).not.toMatch(/Privates Geheimnis|außen überschrieben/)
@@ -237,7 +237,7 @@ describe('Abgleich der Austauschfassung in beide Richtungen (Ticket 68)', () => 
 
   it('verlangt beim Export je Änderung der Datei eine Entscheidung und schreibt nur die Datei', async () => {
     await exportNow()
-    setFile(file().replace('Zweite Anforderung', 'Zweite, außen'))
+    await setFile(file().replace('Zweite Anforderung', 'Zweite, außen'))
     const shown = valueOf(await contexts.exportPreview(here, id, checkout, all))
     expect(shown).toMatchObject({ state: 'reconcile', cause: 'changed' })
     expect(shown.reconcile?.map((item) => [item.key, item.change])).toEqual([[ids.second, 'changed']])
