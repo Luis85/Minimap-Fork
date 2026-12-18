@@ -1,5 +1,6 @@
 import { personaMessages } from './studio-personas'
 import { insight } from './studio-insight'
+import { designSystems } from './studio-design-systems'
 import { interviewMessages } from './studio-interview'
 /** Der Reiter „Studio“ der Seitenleiste und seine Dialoge (design-studio/08, Q7, Q8, Q17). */
 import type { StudioWriteReason } from '../../studio/model'
@@ -13,6 +14,7 @@ import type { ApprovalEnd, ApproveReason, CHECK_OFF_REASONS, CheckScope } from '
 export const studio = {
   ...interviewMessages,
   insight,
+  designSystems,
   ideaConsent: {
     generate: 'Clickdummy erstellen?',
     both: 'Clickdummy und Recherche starten?',

@@ -1,11 +1,13 @@
 import { personaMessages } from './studio-personas'
 import { insight } from './studio-insight'
+import { designSystems } from './studio-design-systems'
 import { interviewMessages } from './studio-interview'
 import type { StudioMessages } from '../de/studio'
 
 export const studio: StudioMessages = {
   ...interviewMessages,
   insight,
+  designSystems,
   ideaConsent: {
     generate: 'Create a prototype?',
     both: 'Start prototyping and research?',

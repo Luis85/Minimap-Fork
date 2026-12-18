@@ -2,7 +2,8 @@
 /**
  * Der Bereich „Studio“ der Seitenleiste (design-studio/08, Q7, Q8, Q17, wie im
  * Clickdummy): erst Ideation und Interviews, dann Prototypen, darunter
- * „Nicht eingerichtet“ mit den Clickdummies ohne Prototyp. Fehlerhafte Dateien
+ * „Nicht eingerichtet“ mit den Clickdummies ohne Prototyp. Über den Prototypen
+ * der Abschnitt „Designsysteme“ (design-systems/05). Fehlerhafte Dateien
  * stehen mit ihrem Grund am Ende; sie halten die anderen nicht auf.
  * Ein Klick wählt (`studio.open`), ein Clickdummy wird dabei erst zum Prototyp.
  * Das Plus steht in der Kopfzeile des Bereichs (app-rahmen/66) und öffnet hier sein Menü.
@@ -26,6 +27,7 @@ import { useStudioStore } from '../../stores/studio'
 import { prototypeRows } from '../../studio/studio-rows'
 import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
+import StudioDesignSystems from './StudioDesignSystems.vue'
 import StudioPrototypeRow from './StudioPrototypeRow.vue'
 
 const interviews = useInterviewsStore()
@@ -103,10 +105,14 @@ function focusList(): void {
   target?.focus()
 }
 
-/** Pfeiltasten wandern durch Prototypen und nicht eingerichtete Clickdummies. */
+/** Was die Pfeiltasten erreichen: Designsysteme und ihre DESIGN.md, Prototypen und nicht eingerichtete Clickdummies. */
+const NAVIGABLE =
+  '[data-studio-design-system], [data-studio-design-unset], [data-studio-prototype], [data-studio-unset]'
+
+/** Pfeiltasten wandern durch alle Einträge der Liste, in ihrer Folge. */
 function onKeydown(event: KeyboardEvent): void {
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-  const items = [...(list.value?.querySelectorAll<HTMLElement>('[data-studio-prototype], [data-studio-unset]') ?? [])]
+  const items = [...(list.value?.querySelectorAll<HTMLElement>(NAVIGABLE) ?? [])]
   const at = items.indexOf(document.activeElement as HTMLElement)
   if (at < 0) return
   event.preventDefault()
@@ -138,8 +144,9 @@ defineExpose({ focusList, showAddMenu, addMenu })
         {{ t.studio.pool.entry }}
       </button>
     </div>
-    <h3 class="heading">{{ t.studio.heading }}</h3>
     <div ref="list" class="scroller" @keydown="onKeydown">
+      <StudioDesignSystems />
+      <h3 class="heading">{{ t.studio.heading }}</h3>
       <div v-for="[key, job] in studio.repairs" :key="key" class="problem" role="status">
         <p>{{ t.studio.start.pending }} {{ job.session }}</p>
         <button

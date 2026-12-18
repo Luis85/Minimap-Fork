@@ -60,9 +60,12 @@ export function studioRow(entry: StudioEntry, sessions: readonly Session[]): Stu
  * Abschnitt (D14).
  */
 export function prototypeRows(entries: readonly StudioEntry[], sessions: readonly Session[]): StudioRow[] {
-  return entries
-    .filter((entry) => entry.kind !== 'editable' || !isDesignSystemRecord(entry))
-    .map((entry) => studioRow(entry, sessions))
+  return listedPrototypes(entries).map((entry) => studioRow(entry, sessions))
+}
+
+/** Die Prototypen ohne die Dateien der Designsysteme (D9); so zählt sie auch das Ribbon. */
+export function listedPrototypes(entries: readonly StudioEntry[]): StudioEntry[] {
+  return entries.filter((entry) => entry.kind !== 'editable' || !isDesignSystemRecord(entry))
 }
 
 /** Name und Startauftrag einer neuen Session für einen Prototyp. */

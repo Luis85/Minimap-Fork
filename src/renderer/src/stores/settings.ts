@@ -13,7 +13,7 @@ import { followOnce } from '../composables/use-followers'
 import { reportError } from '../errors/report-error'
 
 /** Einstellungen, die je Ordner einen Wert merken und von hier eintragsweise gesetzt werden. */
-type FolderKey = 'sidebarTabs' | 'sessionTreeGrouping'
+type FolderKey = 'sidebarTabs' | 'sessionTreeGrouping' | 'studioDesignSystemsCollapsed'
 type FolderEntry<K extends FolderKey> = SettingValues[K][string]
 
 /**

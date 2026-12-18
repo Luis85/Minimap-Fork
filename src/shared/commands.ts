@@ -18,7 +18,12 @@ import type { Command, Group } from './command-types'
 import { paneMenuCommands } from './pane-menu-commands'
 import type { GitCommitMenuCommandId } from './git-commit-commands'
 import type { RibbonMenuCommandId } from './ribbon-menu-commands'
-import type { StudioAddCommandId, StudioMenuCommandId } from './studio-menu-commands'
+import type {
+  DesignSystemAddCommandId,
+  DesignSystemMenuCommandId,
+  StudioAddCommandId,
+  StudioMenuCommandId
+} from './studio-menu-commands'
 import { corePlugins, type CorePlugins } from './plugins'
 import { uiCommandsOf, withPlugins } from './plugins/registry'
 
@@ -348,6 +353,8 @@ export type CommandId =
   | RibbonMenuCommandId
   | StudioMenuCommandId
   | StudioAddCommandId
+  | DesignSystemMenuCommandId
+  | DesignSystemAddCommandId
   | ShellMenuCommandId
   | FolderMenuCommandId
   | BoardNewMenuCommandId
