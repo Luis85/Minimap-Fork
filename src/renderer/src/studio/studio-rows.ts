@@ -7,7 +7,8 @@
 import type { SessionId } from '../../../shared/brands'
 import { sessionByAnyId, type Session, type SessionStatus } from '../../../shared/session'
 import { areaOfSource } from '../../../shared/studio/clickdummy'
-import { isDesignSystemRecord } from '../../../shared/studio/design-system-link'
+import type { DesignSystemsSnapshot } from '../../../shared/studio/design-systems-model'
+import { designSystemRelation, isDesignSystemRecord } from '../../../shared/studio/design-system-link'
 import type { StudioEntry } from '../../../shared/studio/model'
 import { sourceUrl, type PrototypeSource } from '../../../shared/studio/source'
 import type { Feature, Ticket } from '../../../shared/workflow/model'
@@ -25,6 +26,8 @@ export interface StudioRow {
   statusWord?: string | undefined
   /** „2 offen“, leer ohne offene Rückmeldungen. */
   openNotes: string
+  /** „Designsystem geändert“ oder „Tokens warten“ statt „n offen“ (D32); leer ohne Designsystem oder bei „Aktuell“. */
+  designWord: string
   /** Mit neuerer Version gespeichert: nur lesen. */
   readOnly: boolean
   hasSession: boolean
@@ -36,7 +39,27 @@ function sourceText(source: PrototypeSource | null): string {
   return source.kind === 'file' ? source.path : sourceUrl(source)
 }
 
-export function studioRow(entry: StudioEntry, sessions: readonly Session[]): StudioRow {
+/** Der Stand der Designsysteme, soweit die Zeilen ihn brauchen. */
+type DesignSystemsState = Pick<DesignSystemsSnapshot, 'systems'> & Partial<Pick<DesignSystemsSnapshot, 'tokensWaiting'>>
+
+/**
+ * Das Wort für den Zustand eines verknüpften Prototyps (D32): „Designsystem
+ * geändert“ vor „Tokens warten“ (wie in der Liste des Reiters), sonst leer.
+ */
+function designWord(entry: StudioEntry, designSystems: DesignSystemsState | undefined): string {
+  if (!designSystems || entry.kind !== 'editable' || !entry.designSystem) return ''
+  const link = entry.designSystem
+  const words = m().studio.designSystems.linkedState
+  const system = designSystems.systems.find(({ id }) => id === link.id)
+  if (designSystemRelation(link, system) === 'changed') return words.changed
+  return designSystems.tokensWaiting?.includes(entry.id) ? words['tokens-waiting'] : ''
+}
+
+export function studioRow(
+  entry: StudioEntry,
+  sessions: readonly Session[],
+  designSystems?: DesignSystemsState
+): StudioRow {
   const words = m().studio
   // Nach `/bg` läuft dieselbe Session unter einer neuen ID weiter.
   const session = entry.session && sessionByAnyId([...sessions], entry.session)
@@ -49,6 +72,7 @@ export function studioRow(entry: StudioEntry, sessions: readonly Session[]): Stu
     status: session ? session.status : undefined,
     statusWord: session ? sessionStatusWord(session.status) : undefined,
     openNotes: entry.openNotes ? words.openNotes(entry.openNotes) : '',
+    designWord: designWord(entry, designSystems),
     readOnly,
     hasSession: !!session
   }
@@ -59,8 +83,12 @@ export function studioRow(entry: StudioEntry, sessions: readonly Session[]): Stu
  * der Designsysteme (D9) stehen nicht darunter; sie zeigt ihr eigener
  * Abschnitt (D14).
  */
-export function prototypeRows(entries: readonly StudioEntry[], sessions: readonly Session[]): StudioRow[] {
-  return listedPrototypes(entries).map((entry) => studioRow(entry, sessions))
+export function prototypeRows(
+  entries: readonly StudioEntry[],
+  sessions: readonly Session[],
+  designSystems?: DesignSystemsState
+): StudioRow[] {
+  return listedPrototypes(entries).map((entry) => studioRow(entry, sessions, designSystems))
 }
 
 /** Die Prototypen ohne die Dateien der Designsysteme (D9); so zählt sie auch das Ribbon. */
