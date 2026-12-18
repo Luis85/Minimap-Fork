@@ -7,7 +7,7 @@
  * liegen in beiden Bereichen nur im Profil.
  */
 import * as v from 'valibot'
-import type { FileProblem } from '../file-problem'
+import { FILE_REASONS, type FileProblem, type FileReason, type Refused } from '../file-problem'
 import type { CanvasState } from '../canvas/model'
 import { canvas, canvasFilePreview, canvasSaveResult, canvasState, MAX_CANVAS_FILES } from './canvas'
 import { event, message, request, schemaOf } from './define'
@@ -110,6 +110,39 @@ export type WhiteboardGroupReason = (typeof WHITEBOARD_GROUP_REASONS)[number]
 /** Nach einer Änderung am Gruppenbaum oder einer Zuordnung: die ID der Gruppe bzw. des Boards, oder warum nicht. */
 export type WhiteboardGroupResult = { ok: true; id: string } | FileProblem | { refused: WhiteboardGroupReason }
 
+/** Die Arten ersetzter Bezüge in der Vorschau einer Übertragung (whiteboards/07). */
+const REPLACED_KINDS = ['file', 'link', 'session'] as const
+
+/** Ein Bezug, der im Ziel ein neutraler Platzhalter wird: Knoten, Art und ein kurzer Name aus der Quelle. */
+export interface ReplacedReference {
+  id: string
+  kind: (typeof REPLACED_KINDS)[number]
+  label: string
+}
+
+/**
+ * Warum eine Übertragung nicht ging: ein Grund des Datei-Ports (`changed` die Quelle hat sich seit
+ * der Vorschau geändert, `exists` der Name ist im Ziel vergeben) oder `gone` die Gruppe des Ziels
+ * gibt es nicht mehr.
+ */
+export type WhiteboardTransferReason = FileReason | 'gone'
+
+/** Die Vorschau einer Übertragung: das Board, wie es im Ziel stünde, der gelesene Stand der Quelle und was ersetzt wird. */
+export type WhiteboardTransferPreviewResult =
+  | { ok: true; text: string; hash: string; replaced: ReplacedReference[] }
+  | Refused<FileReason>
+
+/**
+ * Was mit der Quelle geschah: `kept` beim Kopieren, `removed` nach dem Verschieben, `remove-failed`
+ * wenn sie sich nicht entfernen ließ; dann stehen beide Stände in ihrem Bereich.
+ */
+export type WhiteboardTransferSource = 'kept' | 'removed' | 'remove-failed'
+
+/** Nach einer Übertragung: das neue Board im Ziel und was mit der Quelle geschah, oder warum nicht. */
+export type WhiteboardTransferResult =
+  | { ok: true; board: WhiteboardSummary; source: WhiteboardTransferSource }
+  | Refused<WhiteboardTransferReason>
+
 const summary = schemaOf<WhiteboardSummary>()(
   v.object({ id, path: v.string(), name, archived: v.boolean(), group: v.optional(id) })
 )
@@ -141,6 +174,30 @@ const groupResult = schemaOf<WhiteboardGroupResult>()(
 const MAX_VIEW_IDS = 5_000
 const viewIds = v.pipe(v.array(v.pipe(id, v.nonEmpty())), v.maxLength(MAX_VIEW_IDS))
 const groupFields = { scope: whiteboardScope, name: v.pipe(name, v.nonEmpty()), parent: v.optional(id) }
+/** So viele ersetzte Bezüge nennt die Vorschau höchstens. */
+const MAX_REPLACED = 200
+const transferPreviewResult = schemaOf<WhiteboardTransferPreviewResult>()(
+  v.union([
+    v.object({
+      ok: v.literal(true),
+      text: v.string(),
+      hash: v.string(),
+      replaced: v.pipe(
+        v.array(v.object({ id: v.string(), kind: v.picklist(REPLACED_KINDS), label: v.string() })),
+        v.maxLength(MAX_REPLACED)
+      )
+    }),
+    v.object({ reason: v.picklist(FILE_REASONS) })
+  ])
+)
+const transferResult = schemaOf<WhiteboardTransferResult>()(
+  v.union([
+    v.object({ ok: v.literal(true), board: summary, source: v.picklist(['kept', 'removed', 'remove-failed']) }),
+    v.object({ reason: v.picklist([...FILE_REASONS, 'gone']) })
+  ])
+)
+/** Quelle und Ziel einer Übertragung: Bereich und Pfad der Quelle, Bereich des Ziels. */
+const transferFields = { from: whiteboardScope, path: filledEntry, to: whiteboardScope }
 const update = schemaOf<WhiteboardUpdate>()(v.object({ scope: whiteboardScope, path: v.string(), state: canvasState }))
 
 export const whiteboards = {
@@ -201,6 +258,31 @@ export const whiteboards = {
   setBoardGroup: request('whiteboards.set-board-group', {
     in: v.object({ scope: whiteboardScope, id, path: filledEntry, group: v.optional(id) }),
     out: groupResult
+  }),
+  /**
+   * Die Vorschau einer Übertragung in den anderen Bereich (whiteboards/07): liest die Quelle und
+   * rechnet ihre Bezüge auf den Ordner neuer Boards im Ziel um, ohne etwas zu schreiben.
+   */
+  transferPreview: request('whiteboards.transfer-preview', {
+    in: v.object(transferFields),
+    out: transferPreviewResult,
+    reads: true
+  }),
+  /**
+   * Kopiert oder verschiebt ein Board in den anderen Bereich, wenn die Quelle noch den Stand `hash`
+   * der Vorschau hat. Ein vergebener Name überschreibt nichts. Verschieben entfernt die Quelle erst,
+   * wenn das Ziel geschrieben und gelesen ist; ihre Anheftungen fallen mit ihr weg.
+   */
+  transfer: request('whiteboards.transfer', {
+    in: v.object({
+      ...transferFields,
+      name: v.pipe(name, v.nonEmpty()),
+      id,
+      hash: v.pipe(v.string(), v.maxLength(MAX_PATH)),
+      group: v.optional(id),
+      move: v.boolean()
+    }),
+    out: transferResult
   }),
   /**
    * Sichert ein Board als Vorlage im selben Bereich (whiteboard-vorlagen/01): eine eigene Datei mit dem

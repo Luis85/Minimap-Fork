@@ -12,6 +12,10 @@ import type { WhiteboardLibrary } from '../../../../shared/contract/whiteboards'
 import { menuEntries } from '../../../../shared/commands'
 import { whiteboardTileCommands } from '../../../../shared/whiteboard-group-commands'
 import { whiteboardSaveTemplateCommands } from '../../../../shared/whiteboard-template-commands'
+import { whiteboardTransferCommands } from '../../../../shared/whiteboard-transfer-commands'
+import { otherScope } from '../../../../shared/whiteboards/transfer'
+import { useWhiteboardTransfer } from '../../composables/use-whiteboard-transfer'
+import WhiteboardTransferDialog from './WhiteboardTransferDialog.vue'
 import { useWhiteboardTemplates } from '../../composables/use-whiteboard-templates'
 import WhiteboardTemplateDialog from './WhiteboardTemplateDialog.vue'
 import { api } from '../../app/api'
@@ -32,6 +36,8 @@ const priority = useWhiteboardPriority()
 /** „Als Vorlage sichern …“ (whiteboard-vorlagen/01). */
 const templates = useWhiteboardTemplates()
 const scope = useWhiteboardScopeStore()
+/** „Nach … kopieren“ und „Nach … verschieben“ (whiteboards/07). */
+const transfer = useWhiteboardTransfer()
 
 interface Menu {
   board: Board
@@ -72,7 +78,14 @@ const menuItems = computed(() => {
     'whiteboard-tile-forward': () => priority.step(board.id, -1),
     'whiteboard-tile-backward': () => priority.step(board.id, 1)
   })
-  return [...tile, ...saving]
+  const transferring = toMenuItems(
+    menuEntries(whiteboardTransferCommands, t.value, { target: otherScope(scope.scope) }, api.host.id),
+    {
+      'whiteboard-tile-copy-to': () => transfer.askCopy(board),
+      'whiteboard-tile-move-to': () => transfer.askMove(board)
+    }
+  ).map((item, index) => (index === 0 ? { ...item, separated: true } : item))
+  return [...tile, ...saving, ...transferring]
 })
 
 defineExpose({ showMenu })
@@ -105,5 +118,17 @@ defineExpose({ showMenu })
     :error="templates.error.value"
     @close="templates.cancel"
     @submit="(name) => void templates.submit(name)"
+  />
+  <WhiteboardTransferDialog
+    v-if="transfer.request.value"
+    :request="transfer.request.value"
+    :preview="transfer.preview.value"
+    :choices="transfer.choices.value"
+    :target-paths="transfer.targetPaths.value"
+    :checking="transfer.checking.value"
+    :busy="transfer.busy.value"
+    :error="transfer.error.value"
+    @close="transfer.cancel"
+    @submit="(name, group) => void transfer.submit(name, group)"
   />
 </template>

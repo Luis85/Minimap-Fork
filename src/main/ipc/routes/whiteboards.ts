@@ -56,6 +56,13 @@ export function routeWhiteboards(router: AppRouter, parts: WhiteboardParts): Dis
     dissolveGroup: ({ scope, id }, sender) => library.dissolveGroup(placeOf(scope, sender), id),
     setBoardGroup: ({ scope, id, path, group }, sender) =>
       library.setBoardGroup(placeOf(scope, sender), { id, path }, group),
+    transferPreview: ({ from, path, to }, sender) =>
+      library.transferPreview({ from: placeOf(from, sender), to: placeOf(to, sender), source: { id: path, path } }),
+    transfer: ({ from, path, to, name, id, hash, group, move }, sender) =>
+      library.transfer(
+        { from: placeOf(from, sender), to: placeOf(to, sender), source: { id, path } },
+        { name, hash, group, move }
+      ),
     saveTemplate: ({ scope, path, name }, sender) =>
       library.saveTemplate(placeOf(scope, sender), {
         source: path,

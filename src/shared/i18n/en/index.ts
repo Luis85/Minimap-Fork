@@ -48,6 +48,7 @@ import { whiteboardEditor } from './whiteboard-editor'
 import { whiteboardCreate } from './whiteboard-create'
 import { whiteboardTemplates } from './whiteboard-templates'
 import { whiteboardInk } from './whiteboard-ink'
+import { whiteboardTransfer } from './whiteboard-transfer'
 import { status } from './status'
 import { canvasSources } from './canvas-sources'
 import { workflow } from './workflow'
@@ -122,6 +123,7 @@ export const en: Messages = {
   whiteboardCreate,
   whiteboardTemplates,
   whiteboardInk,
+  whiteboardTransfer,
   search,
   canvasSources,
   keyOverview,

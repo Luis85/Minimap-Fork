@@ -22,6 +22,7 @@ import type { RibbonMenuCommandId } from './ribbon-menu-commands'
 import type { StudioAddCommandId, StudioMenuCommandId } from './studio-menu-commands'
 import type { WhiteboardGroupCommandId } from './whiteboard-group-commands'
 import type { WhiteboardTemplateCommandId } from './whiteboard-template-commands'
+import type { WhiteboardTransferCommandId } from './whiteboard-transfer-commands'
 import type { WhiteboardMenuCommandId } from './whiteboard-menu-commands'
 
 export type { Command, Group } from './command-types'
@@ -356,6 +357,7 @@ export type CommandId =
   | WhiteboardMenuCommandId
   | WhiteboardGroupCommandId
   | WhiteboardTemplateCommandId
+  | WhiteboardTransferCommandId
   | ShellMenuCommandId
   | FolderMenuCommandId
   | BoardNewMenuCommandId

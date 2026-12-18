@@ -10,7 +10,7 @@ function setup() {
       made.push(document)
       return document
     })
-  return { registry: { acquire }, made }
+  return { registry: { acquire, peek: registry.peek }, made }
 }
 
 describe('documentKey: dieselbe Datei, derselbe Schlüssel (whiteboard-canvas/01)', () => {
@@ -91,5 +91,21 @@ describe('createDocumentRegistry: ein Dokument je Datei für Explorer und Biblio
     old.release({ unsaved: false })
     expect(next.document).toBe(made[0])
     expect(made[0]!.dispose).not.toHaveBeenCalled()
+  })
+})
+
+describe('peek: ein offener Entwurf vor dem Übertragen (whiteboards/07)', () => {
+  it('findet ein gehaltenes und ein ungeschriebenes Dokument ohne Ansicht, baut aber keines', () => {
+    const { registry, made } = setup()
+    expect(registry.peek('k')).toBeUndefined()
+    expect(made).toEqual([])
+
+    const held = registry.acquire('k')
+    expect(registry.peek('k')).toBe(made[0])
+    held.release({ unsaved: true })
+    expect(registry.peek('k')).toBe(made[0])
+
+    registry.acquire('k').release({ unsaved: false })
+    expect(registry.peek('k')).toBeUndefined()
   })
 })

@@ -73,5 +73,10 @@ export function createDocumentRegistry<D extends { dispose(): void }>() {
     }
   }
 
-  return { acquire }
+  /** Das Dokument zu `key`, wenn es eines gibt, auch ein ungeschriebenes ohne Ansicht; baut keines. */
+  function peek(key: string): D | undefined {
+    return entries.get(key)?.document
+  }
+
+  return { acquire, peek }
 }
