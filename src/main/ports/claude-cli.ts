@@ -24,6 +24,8 @@ export interface ClaudePrintOptions {
    * Nur das Ende des Kindes bestätigt die Freigabe, nicht der Verlust des Workers. */
   beforeInput?: (pid: number | undefined, exited: Promise<void>) => Promise<boolean>
   inboxTurn?: string | undefined
+  /** Kommt nach dem Filter zu den Variablen, mit denen die Plattform `claude -p` startet (mcp-server/03, Q9). */
+  env?: Readonly<Record<string, string>> | undefined
   cwd?: string | undefined
   stdin: string
   /** Hält stdin nach der ersten Eingabe offen. Eine Zeile enthält ihr Zeilenende, null schließt.

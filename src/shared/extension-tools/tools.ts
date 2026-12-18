@@ -34,7 +34,7 @@ export type ExtensionToolName = (typeof EXTENSION_TOOL_NAMES)[number]
  * Entwicklungsordner, die Liste der App kennt die Erweiterung nicht, die Eingabe passt nicht, das Werkzeug gibt es
  * nicht, oder sonst ein Fehler.
  */
-const EXTENSION_TOOL_REASONS = [
+export const EXTENSION_TOOL_REASONS = [
   'no-folder',
   'blocked',
   'outside',

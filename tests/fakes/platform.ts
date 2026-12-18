@@ -3,6 +3,7 @@ import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { isAbsolute, join, resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
 import { fakeAutopilotPrint, visibleFakeAgents } from './autopilot-questions'
+import { parsedJson } from '../../src/shared/workflow/repo-config'
 import { studioDecision } from './studio-idea'
 import type { ClaudePrintResult, ShellResult } from '../../src/main/ports/claude-cli'
 import type { HostPlatform } from '../../src/main/ports/host-platform'
@@ -119,6 +120,19 @@ function waitForPrintStop(signal: AbortSignal) {
 
 const agentsFile = join(fixtureRoot, 'agents.json')
 
+/**
+ * Der Text von agents.json, ganz gelesen. Die Ersatz-CLI, das Terminal (`fake-claude-bg.cjs`) und die Tests schreiben
+ * die Datei ohne Umbenennen; ein Lesen mittendrin sähe sie leer oder halb, und die App meldete beim Abfragen
+ * „Unexpected end of JSON input“. Darum liest die Ersatz-CLI nach, bis die Datei wieder JSON ist.
+ */
+async function agentsText(): Promise<string> {
+  for (let attempt = 1; ; attempt++) {
+    const text = await readFile(agentsFile, 'utf8')
+    if (parsedJson(text) !== undefined || attempt === 50) return text
+    await pause(10)
+  }
+}
+
 const claudeMissing = () =>
   readFile(join(fixtureRoot, 'claude-fehlt'), 'utf8').then(
     () => true,
@@ -133,7 +147,7 @@ async function appendBackground(
   name?: string
 ): Promise<ShellResult> {
   await pause(delay)
-  const agents: unknown[] = JSON.parse(await readFile(agentsFile, 'utf8'))
+  const agents: unknown[] = JSON.parse(await agentsText())
   const agent = { sessionId, id, ...(name && { name }), kind: 'background', status: 'idle', cwd, startedAt: Date.now() }
   await writeFile(agentsFile, JSON.stringify([...agents, agent]))
   return { stdout: 'backgrounded · ' + id, stderr: '', exitCode: 0 }
@@ -164,7 +178,7 @@ async function stopFakeBackground(attachId: string | undefined): Promise<ShellRe
     return { stdout: '', stderr: 'Error: could not reach the session', exitCode: 1 }
   }
   await pause(1500)
-  const agents: { id: string }[] = JSON.parse(await readFile(agentsFile, 'utf8'))
+  const agents: { id: string }[] = JSON.parse(await agentsText())
   await writeFile(agentsFile, JSON.stringify(agents.filter(({ id }) => id !== attachId)))
   return { stdout: '', stderr: '', exitCode: 0 }
 }
@@ -174,7 +188,7 @@ async function queryFakeClaude(args: readonly string[]): Promise<ShellResult> {
     case '["agents","--json"]':
     case '["agents","--json","--all"]':
       return {
-        stdout: visibleFakeAgents(await readFile(agentsFile, 'utf8'), args.includes('--all')),
+        stdout: visibleFakeAgents(await agentsText(), args.includes('--all')),
         stderr: '',
         exitCode: 0
       }

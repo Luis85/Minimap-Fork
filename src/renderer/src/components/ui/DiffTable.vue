@@ -2,7 +2,8 @@
 /**
  * Tabelle der Diff-Hunks in einem Diff-Feld (git/06, I20), der Git-Leiste wie der
  * Ansicht eines Worktrees (worktree-management/30): alte/neue Zeilennummern,
- * ＋/− als Zeichen und unsichtbare Beschreibung für Screenreader.
+ * ＋/− als Zeichen und unsichtbare Beschreibung für Screenreader. Mit `wrap` brechen lange Zeilen um, statt seitlich
+ * zu rollen (der Diff vor dem Schreiben einer Projektdatei, mcp-server/08).
  */
 import type { DiffView } from '../../../../shared/git/diff-lines'
 import { useMessages } from '../../composables/use-i18n'
@@ -10,7 +11,7 @@ import { useMessages } from '../../composables/use-i18n'
 import GitDiffNumbers from './GitDiffNumbers.vue'
 import { computed, ref } from 'vue'
 import type { ReviewLine } from '../../git-bar/review-files'
-const props = defineProps<{ view: DiffView; gaps?: ReviewLine[][] }>()
+const props = defineProps<{ view: DiffView; gaps?: ReviewLine[][]; wrap?: boolean }>()
 const expanded = ref(new Set<number>())
 const groups = computed(() => {
   const items = props.view.hunks.map((hunk, i) => ({ header: hunk.header, lines: hunk.lines, gap: props.gaps?.[i] }))
@@ -33,7 +34,7 @@ function markOf(kind: 'added' | 'removed' | 'context'): { symbol: string; label:
 </script>
 
 <template>
-  <table>
+  <table :class="{ wrap }">
     <tbody v-for="(hunk, at) in groups" :key="at">
       <tr v-if="hunk.gap?.length" class="gap">
         <td colspan="4">
@@ -90,6 +91,15 @@ function markOf(kind: 'added' | 'removed' | 'context'): { symbol: string; label:
 table {
   min-width: 100%;
   border-collapse: collapse;
+}
+
+table.wrap {
+  width: 100%;
+}
+
+.wrap .text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 table :deep(td) {

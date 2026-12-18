@@ -87,7 +87,9 @@ export function localServer(
   platform: string,
   root: string,
   tools: 'approval' | 'workspace' = 'approval',
-  owners?: CheckoutOwners
+  owners?: CheckoutOwners,
+  /** Die Variablen des MCP-Endpunkts, bei jedem Start des Servers neu gefragt (mcp-server/03, Q9). */
+  environment: () => Readonly<Record<string, string>> = () => ({})
 ) {
   let cached: { key: string; evidence: Evidence } | undefined
   return async () => {
@@ -124,7 +126,7 @@ export function localServer(
           const home = join(root, 'threads', account)
           await mkdir(home, { recursive: true })
           if ((await fileIdentity(file, version)) !== key) return
-          return connect(file, home, token, approval, account, owners)
+          return connect(file, { home, token, extra: environment() }, approval, account, owners)
         }
       }
     } catch {
@@ -139,15 +141,14 @@ async function fileIdentity(file: string, version: string) {
 
 function connect(
   file: string,
-  home: string,
-  token: string,
+  { home, token, extra }: { home: string; token: string; extra: Readonly<Record<string, string>> },
   approval: boolean,
   account: string,
   owners?: CheckoutOwners
 ): Pipe {
   const child = spawn(file, serverArgs(approval), {
     cwd: home,
-    env: planEnvironment(home, token),
+    env: { ...extra, ...planEnvironment(home, token) },
     windowsHide: true,
     stdio: ['pipe', 'pipe', 'ignore']
   })

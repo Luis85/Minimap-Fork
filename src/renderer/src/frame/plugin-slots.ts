@@ -35,6 +35,8 @@ export interface PluginSlots {
   readonly searchSources: readonly (() => readonly SearchSource[])[]
   readonly statusItems: readonly object[]
   readonly folderSettings: readonly object[]
+  /** Teile des Abschnitts *Ohne laufende App (stdio)* der Gruppe „MCP-Server“ der Einstellungen. */
+  readonly stdioSettings: readonly object[]
   /** Je Ribbon-Bereich seine Liste in der Seitenleiste. */
   readonly sidebarLists: readonly (readonly [area: string, list: object])[]
   /** Je Ribbon-Bereich sein Zähler. */
@@ -59,6 +61,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     searchSources: list.flatMap((one) => one.searchSources),
     statusItems: list.flatMap((one) => one.statusItems),
     folderSettings: list.flatMap((one) => one.folderSettings),
+    stdioSettings: list.flatMap((one) => one.stdioSettings),
     sidebarLists: list.flatMap((one) => one.sidebarLists),
     ribbonCounts: Object.fromEntries(list.flatMap((one) => Object.entries(one.ribbonCounts))),
     sessionOverviewItems: list.flatMap((one) => one.sessionOverviewItems),
