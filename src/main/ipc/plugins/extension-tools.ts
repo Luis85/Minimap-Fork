@@ -65,7 +65,7 @@ interface Options {
 }
 
 /** Die eine Erweiterung am MCP-Endpunkt: ihr Ordner und wie die Werkzeuge den Kern fragen. */
-export interface EndpointTarget {
+interface EndpointTarget {
   readonly folder: string
   ask(op: GatewayRequest['op']): Promise<ExtensionToolAnswer>
 }

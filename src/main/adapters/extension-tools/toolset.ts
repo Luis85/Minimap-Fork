@@ -43,7 +43,7 @@ const isTool = (name: string): name is ExtensionToolName => (EXTENSION_TOOL_NAME
 export type AskApp = (op: GatewayRequest['op']) => Promise<ExtensionToolAnswer>
 
 /** Was ein Aufruf vom Weg bekommt: den aufgelösten Ordner der einen Erweiterung (oder den Grund), Vorlage, Kern. */
-export interface ExtensionToolsContext {
+interface ExtensionToolsContext {
   /** Erst gefragt, wenn Werkzeug und Eingabe passen. */
   place(): Promise<{ folder: string } | Extract<ExtensionToolAnswer, { reason: string }>>
   template: string | undefined
