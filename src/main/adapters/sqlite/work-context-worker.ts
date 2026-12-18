@@ -57,6 +57,7 @@ import {
   redact,
   releaseDerivation
 } from './work-context-derivations'
+import { answerClosing, facts, noteRun, recordFact, settleHeld } from './work-context-events'
 
 const text = v.string()
 const idRow = v.object({ id: text })
@@ -149,7 +150,12 @@ const handlers: Handlers = {
   redact,
   'release-derivation': releaseDerivation,
   'use-derivation': derivationUse,
-  'discard-derivation': discardDerivation
+  'discard-derivation': discardDerivation,
+  'note-run': noteRun,
+  'record-fact': recordFact,
+  facts,
+  'settle-held': settleHeld,
+  'answer-closing': answerClosing
 }
 function execute(db: DatabaseSync, request: Ops) {
   return (handlers[request.op] as (db: DatabaseSync, request: Ops) => unknown)(db, request)

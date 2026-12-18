@@ -78,6 +78,7 @@ import { routeRecent } from './recent'
 import { routeWorkContexts } from './work-contexts'
 import { routeWorkContextSources } from './work-context-sources'
 import { routeWorkContextDerivations } from './work-context-derivations'
+import { boardFeed, routeWorkContextEvents } from './work-context-events'
 import type { WorkContexts } from '../../work-contexts'
 import { routeMonitor } from './monitor'
 import type { SystemMonitor } from '../../system-monitor'
@@ -383,6 +384,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeWorkContexts(router, parts.workContexts, registry, parts.nativeSessions),
       routeWorkContextSources(router, parts.workContexts, registry, parts.nativeSessions),
       routeWorkContextDerivations(router, parts.workContexts, registry),
+      routeWorkContextEvents(router, parts.workContexts, registry, parts.nativeSessions, boardFeed(parts)),
       routeAutopilot(router, parts.autopilot, registry),
       routeMonitor(router, parts.systemMonitor),
       routeTerminal(router, {

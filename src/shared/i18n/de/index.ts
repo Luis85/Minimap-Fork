@@ -57,6 +57,7 @@ import { workContextLifecycle } from './work-context-lifecycle'
 import { workContextAssignments } from './work-context-assignments'
 import { workContextSessions } from './work-context-sessions'
 import { workContextReviews } from './work-context-reviews'
+import { workContextEvents } from './work-context-events'
 import { workContextVersions } from './work-context-versions'
 import { workContextSources } from './work-context-sources'
 import { workContextDerivations } from './work-context-derivations'
@@ -140,6 +141,7 @@ export const de = {
   workContextSources,
   workContextDerivations,
   contextTransmitted,
+  workContextEvents,
   systemMonitor
 }
 

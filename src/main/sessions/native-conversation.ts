@@ -18,6 +18,7 @@ import { nativeWriter, claimConversationFolder } from './native-writer'
 import { nativeEvents } from './native-events'
 import { startAllowed, bounded, recoverActive, reattached, sameThread } from './native-recovery'
 import { nativeAnswers } from './native-answers'
+import { observeCommits, type NativeObserver } from './native-observer'
 
 type Conversation = NativeEntry['conversation']
 type Save = (later?: boolean, entry?: NativeEntry) => NativeReply<true>
@@ -35,7 +36,8 @@ export function createNativeConversation(
   ownership: SessionOwnership,
   contextFiles?: ContextFiles,
   index?: NativeIndex,
-  allowed?: (root: string, cwd: string, options?: NativeDraft['options']) => boolean
+  allowed?: (root: string, cwd: string, options?: NativeDraft['options']) => boolean,
+  observe?: NativeObserver
 ) {
   const events = nativeEvents(entry)
   const { subscribe, replay, refresh } = events
@@ -81,6 +83,7 @@ export function createNativeConversation(
     save(transient, entry)
     if (!transient) changed(entry.environment)
     events.publish(event)
+    observe?.(entry, event)
   }
 
   function end(kind: 'closed' | 'connection-lost') {
@@ -391,7 +394,7 @@ export function createNativeConversation(
     changes: changes.changes,
     changeFile: changes.changeFile,
     gitStatus: changes.gitStatus,
-    gitAction: changes.gitAction,
+    gitAction: observeCommits(changes.gitAction, entry, observe),
     review,
     skills,
     files: () => readBound(() => workspaceFiles(entry.cwd, contextFiles)),

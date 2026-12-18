@@ -20,6 +20,7 @@ import { editorView } from '../../work-contexts/editor'
 import { WORK_CONTEXT_LIMITS } from '../../../../shared/work-contexts/model'
 import WorkContextConflicts from './WorkContextConflicts.vue'
 import WorkContextSuggestions from './WorkContextSuggestions.vue'
+import WorkContextEvents from './WorkContextEvents.vue'
 import WorkContextEntries from './WorkContextEntries.vue'
 import WorkContextRights from './WorkContextRights.vue'
 import WorkContextStructure from './WorkContextStructure.vue'
@@ -136,6 +137,7 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
         <WorkContextConflicts :context="context" />
       </fieldset>
       <WorkContextSuggestions :context="context" />
+      <WorkContextEvents :context="context" />
       <WorkContextLinks :id="id" />
       <WorkContextCheckouts :id="id" />
       <div class="views" role="group" :aria-label="words.views.label">
