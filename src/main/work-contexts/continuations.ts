@@ -24,6 +24,7 @@ import {
   gateRefusal,
   settledAs,
   MAX_ATTACHMENTS,
+  type Announce,
   type ContextGate,
   type Identity,
   type Settle
@@ -54,7 +55,7 @@ export interface WorkContextContinuations {
 
 const user = { kind: 'user' } as const
 
-function gate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
+function gate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce): ContextGate {
   return {
     async prepare(item, draft) {
       const project = await projectOf(item.entry.environment)
@@ -70,6 +71,7 @@ function gate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
       const { text, contextId, derivationId } = reserved.value
       const settle: Settle = async (reply) => {
         await store.settleContinuation(projectId, recipient.session, commandId, settledAs(reply))
+        announce({ area: 'continuation', session: recipient.session, contexts: [contextId] })
       }
       const attachments = [...(draft.attachments ?? []), { name: CONTINUATION_ATTACHMENT, text }]
       if (attachments.length > MAX_ATTACHMENTS) {
@@ -94,7 +96,8 @@ function gate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
 export function continuationMethods(
   store: WorkContextStore,
   projectOf: ProjectOf,
-  now: () => number
+  now: () => number,
+  announce: Announce = () => undefined
 ): WorkContextContinuations {
   const inProject = inProjectOf(projectOf)
   async function material(projectId: string, id: string): Promise<WorkContextAccess<ContinuationMaterial>> {
@@ -142,6 +145,6 @@ export function continuationMethods(
     continuations: (environment) => inProject(environment, (projectId) => store.continuations(projectId)),
     dropContinuation: (environment, session) =>
       inProject(environment, (projectId) => store.dropContinuation(projectId, session)),
-    continuationGate: gate(store, projectOf)
+    continuationGate: gate(store, projectOf, announce)
   }
 }

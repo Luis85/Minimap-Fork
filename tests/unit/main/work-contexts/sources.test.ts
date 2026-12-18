@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createWorkContexts, type WorkContexts } from '@src/main/work-contexts'
 import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
 import type { WorkContextStore } from '@src/main/ports/work-context-store'
@@ -98,8 +98,12 @@ describe('Wissensquellen beim Versand eines Auftrags (Ticket 63)', () => {
     ])
     expect(await prepared.allowed()).toBe(true)
     expect(await status()).toEqual({ kind: 'released', newer: false })
+    const announced = vi.fn()
+    contexts.onSettled(announced)
     await prepared.settle({ value: true })
     expect(await status()).toEqual({ kind: 'used', used: 1, newer: false })
+    // Offene Fenster erfahren die Abrechnung (ein Popover zeigt sonst weiter „Noch nicht gesendet“).
+    expect(announced).toHaveBeenCalledWith({ area: 'sources', session: 's1', contexts: [sourceId] })
     // Der nächste Auftrag nimmt nichts erneut mit.
     const next = await contexts.sourceGate.prepare(sending, draftOf('c2'))
     if ('reason' in next) throw new Error(next.reason)
@@ -173,4 +177,3 @@ describe('Wissensquellen beim Versand eines Auftrags (Ticket 63)', () => {
     expect(await contexts.loadSource('/projekt/a', agent, sourceId)).toEqual({ reason: 'stale' })
   })
 })
-

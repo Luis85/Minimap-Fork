@@ -77,6 +77,18 @@ interface Sending {
   snapshot: Identity
 }
 
+/**
+ * Eine Abrechnung nach dem Versand (58, 63, 70): Die Fenster laden Sessions, Quellen oder Übergabe
+ * und die Rechteansicht der genannten Stände neu (`work-context-settled.ts`).
+ */
+export interface SettledChange {
+  area: 'context' | 'sources' | 'continuation'
+  session: string
+  contexts: readonly string[]
+}
+export type Announce = (change: SettledChange) => void
+const silent: Announce = () => undefined
+
 /** Nach der Antwort des Anbieters; ohne Grundkontext tut es nichts. */
 export type Settle = (reply: { value: unknown } | { reason: NativeReason }) => Promise<void>
 /** `allowed`: die Freigabe gilt unmittelbar vor der Übergabe an den Anbieter noch (Widerruf wirkt sofort). */
@@ -164,7 +176,7 @@ export function withoutContext(input: NativeDraft): Prepared {
 }
 
 /** Der Grundkontext als Anhang des ersten ausdrücklich gesendeten Auftrags (D22). */
-export function contextGate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
+export function contextGate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce = silent): ContextGate {
   return {
     async prepare(item, input) {
       const { workContext, ...draft } = input
@@ -212,6 +224,7 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf): Cont
         },
         settle: async (reply) => {
           await store.settleContext(projectId, workContext.id, sessionId, draft.commandId, settledAs(reply))
+          announce({ area: 'context', session: sessionId, contexts: [workContext.id] })
         }
       }
     }

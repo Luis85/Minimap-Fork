@@ -29,6 +29,7 @@ import {
   gateRefusal,
   settledAs,
   MAX_ATTACHMENTS,
+  type Announce,
   type ContextGate,
   type Identity,
   type Settle
@@ -81,7 +82,7 @@ function attach(
   return { ...draft, attachments, references }
 }
 
-function gate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
+function gate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce): ContextGate {
   return {
     async prepare(item, draft) {
       const project = await projectOf(item.entry.environment)
@@ -94,6 +95,7 @@ function gate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
       const { items } = reserved.value
       const settle: Settle = async (reply) => {
         await store.settleSources(projectId, recipient.session, draft.commandId, settledAs(reply))
+        announce({ area: 'sources', session: recipient.session, contexts: items.map((source) => source.contextId) })
       }
       const next = attach(draft, items)
       if (!next) {
@@ -116,7 +118,11 @@ function gate(store: WorkContextStore, projectOf: ProjectOf): ContextGate {
   }
 }
 
-export function knowledgeSourceMethods(store: WorkContextStore, projectOf: ProjectOf): WorkContextSources {
+export function knowledgeSourceMethods(
+  store: WorkContextStore,
+  projectOf: ProjectOf,
+  announce: Announce = () => undefined
+): WorkContextSources {
   const inProject = inProjectOf(projectOf)
   return {
     sources: (environment, session) => inProject(environment, (projectId) => store.sources(projectId, session)),
@@ -132,7 +138,7 @@ export function knowledgeSourceMethods(store: WorkContextStore, projectOf: Proje
       inProject(environment, (projectId) => store.revokeSource(projectId, session, contextId)),
     prepareSource: (environment, contextId, session, selection) =>
       inProject(environment, (projectId) => store.prepareSource(projectId, contextId, recipientOf(session), selection)),
-    sourceGate: gate(store, projectOf),
+    sourceGate: gate(store, projectOf, announce),
     // Maßgeblich ist die bestätigte Fassung, auch bei dynamischer Wahl; der Bestand belegt die Verwendung.
     loadSource: (environment, recipient, contextId, revision) =>
       inProject(environment, async (projectId) => {
