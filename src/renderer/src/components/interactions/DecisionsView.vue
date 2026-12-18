@@ -92,8 +92,7 @@ const stateOf = (item: FrameItem): string => statusWordOf(item, t.value.interact
 }
 
 .question[aria-current='true'] {
-  border-color: var(--line-strong);
-  background: var(--accent-bg);
+  background: var(--selected);
 }
 
 .question-title {

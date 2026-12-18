@@ -332,9 +332,9 @@ async function sendOwn(): Promise<void> {
   resize: vertical;
 }
 
+/* Farbe und Umbruch aus `.page .notice` (styles/pages.css); in den Zeilen des Rahmens ohne Abstand darunter. */
 .notice {
   margin: 0;
-  color: var(--muted);
 }
 
 /* Solange kein Gast über der Fläche liegt: Laden oder der Weg zurück, mittig. */
