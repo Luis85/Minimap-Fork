@@ -50,6 +50,7 @@ import { search } from './search'
 import { keyOverview } from './key-overview'
 import { workContexts } from './work-contexts'
 import { workContextConflicts } from './work-context-conflicts'
+import { workContextStructure } from './work-context-structure'
 import { workContextVersions } from './work-context-versions'
 
 const inboxMessages = {
@@ -118,6 +119,7 @@ export const de = {
   autopilot,
   workContexts,
   workContextConflicts,
+  workContextStructure,
   workContextVersions
 }
 

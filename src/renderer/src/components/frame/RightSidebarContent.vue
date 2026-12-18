@@ -22,6 +22,8 @@ import StudioSidebarCard from '../studio/StudioSidebarCard.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import RightSidebarEmpty from './RightSidebarEmpty.vue'
 import RightSidebarReading from './RightSidebarReading.vue'
+import WorkContextBrief from '../work-contexts/WorkContextBrief.vue'
+import { useViewStore } from '../../stores/view'
 
 const props = defineProps<{ sessions: Session[] }>()
 const sidebar = useRightSidebarStore()
@@ -37,6 +39,9 @@ const { focus } = useItemDetail()
 const t = useMessages()
 // Auch geschlossen eingehängt: Die Titelzeile zeigt dann einen Entwurf hier am Schalter (M15, D53).
 useRightDraft()
+// Der offene Arbeitsstand im Hauptbereich: Seine Kurzansicht steht im freien rechten Bereich (M15, Ticket 54).
+const mainView = useViewStore()
+const briefId = computed(() => (mainView.view.kind === 'workContext' ? mainView.view.id : undefined))
 const stage = useTemplateRef<HTMLElement>('stage')
 const returnButton = useTemplateRef('returnButton')
 const empty = useTemplateRef('empty')
@@ -141,7 +146,10 @@ defineExpose({ stage })
     </div>
     <!-- Im Studio: die Session des Tabs als Feld oder ohne Session (design-studio/16). -->
     <StudioSidebarCard v-else-if="showStandard && studioSidebar.card" />
-    <RightSidebarEmpty v-else-if="showStandard && drawer.rightExpanded" ref="empty" :sessions="sessions" />
+    <template v-else-if="showStandard && drawer.rightExpanded">
+      <WorkContextBrief v-if="briefId" :id="briefId" />
+      <RightSidebarEmpty ref="empty" :sessions="sessions" />
+    </template>
   </div>
 </template>
 

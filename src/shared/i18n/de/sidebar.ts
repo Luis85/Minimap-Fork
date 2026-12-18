@@ -54,7 +54,6 @@ export const sidebar = {
       workflows: 'Workflows',
       explorer: 'Dateien',
       workContexts: 'Arbeitsstände',
-      worktrees: 'Worktrees',
       studio: 'Studio'
     },
     settings: 'Einstellungen',

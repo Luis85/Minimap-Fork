@@ -7,7 +7,7 @@
  * und ein anderes Fenster desselben Projekts findet den Entwurf unter „Weitere Entwürfe“.
  * Bestätigen führt je Eintrag zusammen; offene Konflikte stehen darüber (`WorkContextConflicts.vue`, Ticket 55).
  */
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useDomEvent } from '../../composables/use-dom-event'
 import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
@@ -17,6 +17,10 @@ import { editorView } from '../../work-contexts/editor'
 import { WORK_CONTEXT_LIMITS } from '../../../../shared/work-contexts/model'
 import WorkContextConflicts from './WorkContextConflicts.vue'
 import WorkContextEntries from './WorkContextEntries.vue'
+import WorkContextRights from './WorkContextRights.vue'
+import WorkContextStructure from './WorkContextStructure.vue'
+import { useWorkContextStructureStore } from '../../stores/work-context-structure'
+import { arrangeSections, sectionName } from '../../work-contexts/sections'
 import WorkContextVersions from './WorkContextVersions.vue'
 
 const props = defineProps<{ id: string }>()
@@ -25,12 +29,26 @@ const t = useMessages()
 const contexts = useWorkContextsStore()
 const drafts = useWorkContextDraftsStore()
 const actions = useSidebarActions()
+const structure = useWorkContextStructureStore()
+/** Inhalt, Struktur oder Freigaben (Ticket 54); Struktur und Rechte ändern nie den Inhalt. */
+const VIEWS = ['content', 'structure', 'rights'] as const
+const view = ref<(typeof VIEWS)[number]>('content')
 
 /** Der Stand, sobald er für diese ID gelesen ist. */
 const context = computed(() => (contexts.current?.id === props.id ? contexts.current : undefined))
 const draft = computed(() => drafts.drafts[props.id])
 const shown = computed(() => context.value && editorView(context.value, draft.value))
 const text = computed(() => t.value.workContexts.editor)
+const words = computed(() => t.value.workContextStructure)
+/** Die sichtbaren Abschnitte in der Folge der Struktur, mit Einträgen aus Stand und Entwurf. */
+const sections = computed(
+  () =>
+    shown.value &&
+    arrangeSections(shown.value.sections, structure.layouts[props.id] ?? [], (item) =>
+      sectionName(item, words.value.kinds)
+    )
+)
+const keys = computed(() => shown.value?.sections.map(({ key }) => key) ?? [])
 const problem = computed(() => contexts.problem && t.value.workContexts.problems[contexts.problem.reason])
 
 /** Der Zustand des Inhalts als Wort: bestätigt, Entwurf gesichert oder nicht gesichert. */
@@ -41,6 +59,7 @@ const status = computed(() => {
 })
 
 async function load(id: string): Promise<void> {
+  void structure.load(id)
   await contexts.open(id)
   if (id !== props.id) return
   await drafts.restore(id)
@@ -94,7 +113,21 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
         />
       </label>
       <WorkContextConflicts :context="context" />
-      <WorkContextEntries :id="id" :revision="context.revision" :sections="shown.sections" />
+      <div class="views" role="group" :aria-label="words.views.label">
+        <button
+          v-for="item in VIEWS"
+          :key="item"
+          type="button"
+          class="button small"
+          :aria-pressed="view === item"
+          @click="view = item"
+        >
+          {{ words.views[item] }}
+        </button>
+      </div>
+      <WorkContextStructure v-if="view === 'structure'" :id="id" :keys="keys" />
+      <WorkContextRights v-else-if="view === 'rights'" :id="id" :keys="keys" />
+      <WorkContextEntries v-else :id="id" :revision="context.revision" :sections="sections || shown.sections" />
       <WorkContextVersions :context="context" />
     </div>
     <div v-else class="body">
@@ -128,6 +161,11 @@ const valueOf = (event: Event): string => (event.target as HTMLInputElement).val
 .field {
   display: grid;
   gap: 4px;
+}
+
+.views {
+  display: flex;
+  gap: 6px;
 }
 
 .caption {

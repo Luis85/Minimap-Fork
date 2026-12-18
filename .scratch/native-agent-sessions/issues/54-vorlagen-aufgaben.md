@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 54: M15 · Vorlagen, Aufgaben und Freigabeoberfläche gestalten
 
 **What to build:** Sechs Vorlagen mit elf fachlichen Abschnittsarten und anpassbarer Struktur anbieten.
@@ -23,3 +27,5 @@ Welle 2 · [Plan und Prüfumfang](../specs/m15-plan.md) · [Produktregel](../spe
 Für die Prüfung betroffene Regressionstests und Ergebnisse im Ticket festhalten. Es gelten die gemeinsamen Prüfschritte im Plan.
 
 17.12.2026 · Vom Nutzer zur Umsetzung freigegeben (implement-feature, Branch `feature/m15-arbeitsstaende`). Ablauf und Wellen: [Lauf](../specs/m15-lauf.md).
+
+17.12.2026 · Gebaut in Welle 5 (c6ce9d3c6 bis af5230ab1), Prüfung am Ende. Aufgaben aus dem rechten Bereich werden sofort bestätigt. Dauerrechte sind nur über den Bestand belegt, weil die Route keine erteilt. Journeys „arbeitsstand-aufgaben“ und „arbeitsstand-ueber-neustart“ laufen erst in der Gesamtprüfung.

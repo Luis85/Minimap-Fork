@@ -33,6 +33,7 @@ import {
   setSectionRight,
   visibleContent
 } from './work-context-access'
+import { addSection, moveSection, setSection, structure } from './work-context-structure'
 import { compare, mark, milestones, restore } from './work-context-history'
 
 const text = v.string()
@@ -108,6 +109,10 @@ const handlers: Handlers = {
   grant,
   revoke,
   check,
+  structure,
+  'set-section': setSection,
+  'move-section': moveSection,
+  'add-section': addSection,
   milestones,
   mark,
   compare,

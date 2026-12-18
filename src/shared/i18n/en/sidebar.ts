@@ -50,7 +50,6 @@ export const sidebar: SidebarMessages = {
       workflows: 'Workflows',
       explorer: 'Files',
       workContexts: 'Work Contexts',
-      worktrees: 'Worktrees',
       studio: 'Studio'
     },
     settings: 'Settings',

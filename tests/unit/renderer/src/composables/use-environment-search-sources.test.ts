@@ -5,7 +5,14 @@ import { describe, expect, it } from 'vitest'
 import { contract } from '@src/shared/contract'
 import { useEnvironmentSearchSources } from '@src/renderer/src/composables/use-environment-search-sources'
 import type { SearchHit } from '@src/renderer/src/search/app-search'
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
+import { useSidebarStore } from '@src/renderer/src/stores/sidebar'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { useWorktreeGroupStore } from '@src/renderer/src/stores/worktree-group'
+import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
+import type { Environment } from '@src/shared/environment'
+import type { WorktreeView } from '@src/shared/git/worktrees'
 import type { InboxSnapshot } from '@src/shared/agent-inbox/model'
 import { message, snapshot } from '@tests/fakes/inbox-snapshot'
 import { fakeApi } from '../../../api-module'
@@ -64,5 +71,28 @@ describe('useEnvironmentSearchSources: Chats (suche/03, suche/08)', () => {
     await flushPromises()
     expect(await failed).toEqual([])
     scope.stop()
+  })
+})
+
+describe('useEnvironmentSearchSources: Worktrees (suche/03, M15 Ticket 74)', () => {
+  it('ein Treffer öffnet die Ansicht und die aufgeklappte Gruppe unter Arbeitsstände', async () => {
+    setActivePinia(createPinia())
+    const api = fakeApi()
+    api.app.environment.mockResolvedValue({ path: '/projekte/demo', name: 'demo' } as Environment)
+    await useEnvironmentStore().load()
+    const worktrees = useWorktreesStore()
+    worktrees.support = 'git'
+    worktrees.worktrees = [{ path: '/projekte/demo.worktrees/karte', branch: 'karte' } as WorktreeView]
+    useWorktreeGroupStore().open = false
+    const source = useEnvironmentSearchSources().find(({ id }) => id === 'worktrees')!
+    const hits = await source.search('karte', new AbortController().signal)
+    source.open(
+      hits.find(({ id }) => id !== '\0main')!,
+      'here'
+    )
+    await flushPromises()
+    expect(useSidebarStore().areaOf('/projekte/demo')).toBe('workContexts')
+    expect(useWorktreeGroupStore().open).toBe(true)
+    expect(useViewStore().worktree).toEqual({ path: '/projekte/demo.worktrees/karte' })
   })
 })

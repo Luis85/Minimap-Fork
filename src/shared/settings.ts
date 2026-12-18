@@ -16,7 +16,7 @@
 import * as v from 'valibot'
 import { agentProviderIdSchema, DEFAULT_PROVIDER_ID } from './agent-provider'
 import { historyPolicy } from './markdown-history'
-import { RIBBON_AREAS, STORED_RIBBON_AREAS, type RibbonArea } from './ribbon-areas'
+import { LISTED_RIBBON_AREAS, STORED_RIBBON_AREAS, type ListedRibbonArea } from './ribbon-areas'
 import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
 import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
@@ -38,8 +38,11 @@ export type SessionTreeGrouping = (typeof SESSION_TREE_GROUPINGS)[number]
 const listOf = <S extends v.GenericSchema>(entry: S) => v.pipe(v.array(entry), v.maxLength(MAX_ENTRIES))
 const perFolder = <S extends v.GenericSchema>(entry: S) => v.pipe(v.record(folder, entry), v.maxEntries(MAX_ENTRIES))
 
-/** Ein gemerktes `sessions` aus der Zeit vor dem Workspace mit Session-Baum fällt beim Lesen weg (`salvage`). */
-const ribbonAreaList = v.pipe(v.array(v.picklist(RIBBON_AREAS)), v.maxLength(RIBBON_AREAS.length))
+/**
+ * Ein gemerktes `sessions` aus der Zeit vor dem Workspace mit Session-Baum fällt beim Lesen weg (`salvage`).
+ * Ein gemerktes `worktrees` bleibt und gilt als Arbeitsstände (`ribbonAreasOf`, M15 Ticket 74).
+ */
+const ribbonAreaList = v.pipe(v.array(v.picklist(LISTED_RIBBON_AREAS)), v.maxLength(LISTED_RIBBON_AREAS.length))
 
 const sidebarWidth = v.optional(
   v.nullable(v.pipe(v.number(), v.integer(), v.minValue(SIDEBAR_MIN_WIDTH), v.maxValue(SIDEBAR_MAX_WIDTH))),
@@ -145,8 +148,8 @@ export const SETTINGS = {
    * Die Reihenfolge der Ribbon-Bereiche und die ausgeblendeten, für alle Ordner
    * (app-rahmen/77). Leer: die Vorgabe; fehlt ein Bereich in der Reihenfolge, steht er am Ende.
    */
-  ribbonOrder: v.optional(ribbonAreaList, (): RibbonArea[] => []),
-  ribbonHidden: v.optional(ribbonAreaList, (): RibbonArea[] => []),
+  ribbonOrder: v.optional(ribbonAreaList, (): ListedRibbonArea[] => []),
+  ribbonHidden: v.optional(ribbonAreaList, (): ListedRibbonArea[] => []),
   /**
    * Der zuletzt gewählte Ribbon-Bereich je Ordner (user-interface/07, app-rahmen/64). Der
    * Schlüssel bleibt aus der Zeit der Reiter; deren Werte gelten weiter (Entscheidung 14),

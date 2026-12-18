@@ -31,6 +31,7 @@ import { useTerminalsStore } from '../stores/terminals'
 import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
 import { useWorkContextsStore } from '../stores/work-contexts'
+import { useWorkContextStructureStore } from '../stores/work-context-structure'
 import { useWorkContextVersionsStore } from '../stores/work-context-versions'
 import { useWorktreePreparationStore } from '../stores/worktree-preparation'
 import { followOnce, useFollowers } from './use-followers'
@@ -84,6 +85,8 @@ function laterFollowers() {
     useWorktreesStore(),
     // Arbeitsstände: Änderungen aus anderen Fenstern und von Agenten (M15, Ticket 53).
     useWorkContextsStore(),
+    // Struktur, Rechte und Freigaben der Arbeitsstände (M15, Ticket 54).
+    useWorkContextStructureStore(),
     useWorkContextVersionsStore(),
     // Die Schritte von „Vorbereiten“ (worktree-management/20).
     useWorktreePreparationStore(),

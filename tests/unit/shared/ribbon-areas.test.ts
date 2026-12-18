@@ -3,14 +3,16 @@ import { appMenuCommands } from '@src/shared/app-menu-commands'
 import {
   DEFAULT_RIBBON_AREA,
   isRibbonArea,
+  LISTED_RIBBON_AREAS,
   ribbonAreaOf,
   ribbonAreas,
+  ribbonAreasOf,
   RIBBON_AREAS,
   STORED_RIBBON_AREAS
 } from '@src/shared/ribbon-areas'
 
 describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
-  it('nennt die acht Bereiche in der Reihenfolge des Ribbons; Sessions steht im Workspace (Entscheidung 2)', () => {
+  it('nennt die sieben Bereiche in der Reihenfolge des Ribbons; Sessions steht im Workspace, Worktrees unter Arbeitsstände', () => {
     expect(ribbonAreas.map(({ id }) => id)).toEqual([
       'workspace',
       'features',
@@ -18,13 +20,12 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'workflows',
       'explorer',
       'workContexts',
-      'worktrees',
       'studio'
     ])
     expect(RIBBON_AREAS).toEqual(ribbonAreas.map(({ id }) => id))
   })
 
-  it('eine Übersichtsseite haben alle außer Dateien und Worktrees', () => {
+  it('eine Übersichtsseite haben alle außer Dateien', () => {
     expect(ribbonAreas.filter(({ overview }) => overview).map(({ id }) => id)).toEqual([
       'workspace',
       'features',
@@ -43,25 +44,24 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       workflows: 'go-workflows',
       explorer: 'go-explorer',
       workContexts: 'go-workContexts',
-      worktrees: 'go-worktrees',
       studio: 'go-studio'
     })
     for (const { command } of ribbonAreas) expect(appMenuCommands[command].menu).toBe('go')
-    // „Gehe zu › Sessions“ bleibt als Befehl, ist aber kein eigener Bereich mehr.
+    // „Gehe zu › Sessions“ und „Gehe zu › Worktrees“ bleiben als Befehle, sind aber keine eigenen Bereiche mehr.
     expect(appMenuCommands['go-sessions'].menu).toBe('go')
+    expect(appMenuCommands['go-worktrees'].menu).toBe('go')
   })
 
   it('die alten Reiter sind Ribbon-Bereiche mit derselben ID; ohne gemerkten gilt Workspace (app-rahmen/65)', () => {
-    expect(['explorer', 'worktrees', 'studio'].every(isRibbonArea)).toBe(true)
+    expect(['explorer', 'studio'].every(isRibbonArea)).toBe(true)
     expect(isRibbonArea('sessions')).toBe(false)
+    expect(isRibbonArea('worktrees')).toBe(false)
     expect(isRibbonArea('nextNeedsYou')).toBe(false)
     expect(DEFAULT_RIBBON_AREA).toBe('workspace')
   })
 
-  it('Arbeitsstände stehen vor Worktrees: Löst der gemeinsame Einstieg Worktrees ab, bleiben alle anderen an ihrem Platz (M15, 53, 74)', () => {
-    const at = RIBBON_AREAS.indexOf('workContexts')
-    expect(RIBBON_AREAS[at + 1]).toBe('worktrees')
-    expect(RIBBON_AREAS.filter((area) => area !== 'workContexts' && area !== 'worktrees')).toEqual([
+  it('Arbeitsstände stehen, wo Worktrees standen: Alle anderen Bereiche behalten Platz und Kürzel (M15, 74)', () => {
+    expect(RIBBON_AREAS.filter((area) => area !== 'workContexts')).toEqual([
       'workspace',
       'features',
       'inbox',
@@ -69,12 +69,22 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'explorer',
       'studio'
     ])
-    expect(STORED_RIBBON_AREAS).toContain('worktrees')
+    expect(RIBBON_AREAS.indexOf('workContexts')).toBe(RIBBON_AREAS.indexOf('explorer') + 1)
+    for (const id of ['go-features', 'go-explorer', 'go-sessions'] as const)
+      expect(appMenuCommands[id].keys).toBeDefined()
   })
 
-  it('ein gemerktes „sessions“ wird weiter angenommen und gilt als Workspace', () => {
-    expect(STORED_RIBBON_AREAS).toEqual([...RIBBON_AREAS, 'sessions'])
+  it('ein gemerktes „sessions“ gilt als Workspace, ein gemerktes „worktrees“ als Arbeitsstände', () => {
+    expect(STORED_RIBBON_AREAS).toEqual([...RIBBON_AREAS, 'worktrees', 'sessions'])
     expect(ribbonAreaOf('sessions')).toBe('workspace')
+    expect(ribbonAreaOf('worktrees')).toBe('workContexts')
     for (const area of RIBBON_AREAS) expect(ribbonAreaOf(area)).toBe(area)
+  })
+
+  it('gemerkte Listen des Ribbons: „worktrees“ steht als Arbeitsstände an seiner Stelle, jeder Bereich einmal', () => {
+    expect(LISTED_RIBBON_AREAS).toEqual([...RIBBON_AREAS, 'worktrees'])
+    expect(ribbonAreasOf(['studio', 'worktrees', 'inbox'])).toEqual(['studio', 'workContexts', 'inbox'])
+    expect(ribbonAreasOf(['worktrees', 'studio', 'workContexts'])).toEqual(['workContexts', 'studio'])
+    expect(ribbonAreasOf([])).toEqual([])
   })
 })

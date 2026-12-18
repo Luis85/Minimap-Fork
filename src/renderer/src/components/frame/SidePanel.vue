@@ -4,8 +4,8 @@
  * den das Ribbon (AppRibbon.vue) gewählt hat. Workspace zeigt oben seine Workspaces
  * (`SidebarWorkspaceList.vue`) und darunter den Abschnitt Sessions mit dem Session-Baum,
  * seit die beiden Bereiche zusammengelegt sind; der Name „Sessions“ führt zum Raster „Alle
- * Sessions“. Dateien zeigt den Explorer, Worktrees und Studio ihre Listen (WorktreeList.vue,
- * StudioPanel.vue). Feature Backlog, Inbox und Workflows zeigen ihre Seite im Hauptbereich und
+ * Sessions“. Dateien zeigt den Explorer, Studio seine Liste (StudioPanel.vue), Arbeitsstände
+ * ihre Liste und darunter die Gruppe Worktrees (`WorkContextsPanel.vue`, M15, Ticket 74). Feature Backlog, Inbox und Workflows zeigen ihre Seite im Hauptbereich und
  * hier ihre Einträge (`SidebarFeatureList.vue`, app-rahmen/70;
  * `SidebarInboxList.vue`, `SidebarWorkflowList.vue`, app-rahmen/71). Jeder Bereich beginnt mit seiner
  * Kopfzeile (`SidebarHeading.vue`, app-rahmen/66): Name und Aktionen; die Region heißt
@@ -30,7 +30,6 @@ import { useSidebarStore } from '../../stores/sidebar'
 import { useViewStore } from '../../stores/view'
 import FileExplorer from '../explorer/FileExplorer.vue'
 import SessionTree from '../sessions/SessionTree.vue'
-import WorktreeList from '../sessions/WorktreeList.vue'
 import SettingsOutline from '../settings/SettingsOutline.vue'
 import StudioPanel from '../studio/StudioPanel.vue'
 import WorkContextsPanel from '../work-contexts/WorkContextsPanel.vue'
@@ -41,6 +40,7 @@ import SidebarResizer from './SidebarResizer.vue'
 import SidebarWorkflowList from './SidebarWorkflowList.vue'
 import SidebarWorkspaceList from './SidebarWorkspaceList.vue'
 import type { SessionId } from '../../../../shared/brands'
+import type { AreaSection } from '../../frame/go-commands'
 
 const props = defineProps<{
   environmentName: string
@@ -68,7 +68,6 @@ function slashSearch(event: KeyboardEvent, filter: 'sessions' | 'files'): void {
   dialogs.openAppSearch(filter)
 }
 const sessionTree = useTemplateRef('sessionTree')
-const worktreeList = useTemplateRef('worktreeList')
 const workContexts = useTemplateRef('workContexts')
 const studioPanel = useTemplateRef('studioPanel')
 const fileExplorer = useTemplateRef('fileExplorer')
@@ -101,7 +100,6 @@ watch(sessionsVisible, (visible) => {
 /** Je Bereich, wie der Fokus in seinen Baum oder seine Liste kommt. */
 const focusers: Record<RibbonArea, () => void> = {
   workContexts: () => workContexts.value?.focusList(),
-  worktrees: () => worktreeList.value?.focusList(),
   studio: () => studioPanel.value?.focusList(),
   workspace: () => workspaceList.value?.focusList(),
   features: () => featureList.value?.focusList(),
@@ -127,12 +125,14 @@ function reveal(sessionId: SessionId): void {
 
 /**
  * Der Fokus in den Baum des gewählten Bereichs, etwa beim Öffnen der Schublade; mit
- * `sessions` (Strg+Umschalt+S) in den Session-Baum des Workspace.
+ * `sessions` (Strg+Umschalt+S) in den Session-Baum des Workspace, mit `worktrees` („Gehe zu ›
+ * Worktrees“) in die aufgeklappte Gruppe unter Arbeitsstände.
  */
-async function focusCurrent(section?: 'sessions'): Promise<void> {
+async function focusCurrent(section?: AreaSection): Promise<void> {
   await nextTick()
   if (shown.value === 'settings') settingsOutline.value?.focusList()
   else if (section === 'sessions' && area.value === 'workspace') sessionTree.value?.focusTree()
+  else if (section === 'worktrees' && area.value === 'workContexts') await workContexts.value?.focusWorktrees()
   else focusers[area.value]()
 }
 
@@ -195,16 +195,6 @@ defineExpose({ reveal, focusCurrent })
     </div>
     <div v-show="shown === 'workContexts'" id="sidebar-panel-workContexts" class="area-panel">
       <WorkContextsPanel ref="workContexts" :shown="shown === 'workContexts'" />
-    </div>
-    <div
-      v-show="shown === 'worktrees'"
-      id="sidebar-panel-worktrees"
-      class="area-panel"
-      role="region"
-      aria-labelledby="sidebar-heading-name-worktrees"
-    >
-      <SidebarHeading area="worktrees" />
-      <WorktreeList ref="worktreeList" @open-worktree="actions.openWorktree" @open-session="actions.open" />
     </div>
     <div
       v-show="shown === 'studio'"

@@ -12,8 +12,8 @@ import type { WorkContextReason } from '../../../shared/work-contexts/model'
  * Die Schritte der Fassungen: Schritt n hebt Fassung n auf n + 1, Schritt 0 legt Fassung 1 an.
  * Jede Datei, auch eine neue, durchläuft dieselben Schritte ab ihrer Fassung, alle in einer
  * Transaktion mit dem Hochzählen von `user_version`. Revisionen bleiben unverändert; der Stand
- * nennt seine aktuelle. Historie und Konflikte (50), Abschnittsrechte und Freigaben (51), Vorlagen und
- * Aufgaben (54), Lebenszyklus und Verknüpfungen (57) hängen weitere Schritte an.
+ * nennt seine aktuelle. Historie und Konflikte (50), Abschnittsrechte und Freigaben (51), Struktur und
+ * Vorlagen (54), Lebenszyklus und Verknüpfungen (57) hängen weitere Schritte an.
  */
 export type SchemaSteps = readonly (readonly string[])[]
 export const SCHEMA_STEPS: SchemaSteps = [
@@ -53,8 +53,11 @@ export const SCHEMA_STEPS: SchemaSteps = [
     'CREATE TABLE grants(grantId TEXT PRIMARY KEY,contextId TEXT NOT NULL REFERENCES contexts,scope TEXT NOT NULL,use TEXT NOT NULL,session TEXT,instance TEXT,agent TEXT NOT NULL,account TEXT NOT NULL,created INTEGER NOT NULL,revoked INTEGER) STRICT',
     'CREATE INDEX grants_by_context ON grants(contextId)'
   ],
-  // Schritt 3 gehört Ticket 54 (Struktur der Abschnitte); bis zum Zusammenführen leer.
-  [],
+  // Ticket 54: Struktur je Stand, außerhalb der Revisionen. `section` ist der stabile Schlüssel von
+  // Einträgen und Rechten; `name` NULL heißt der Name der Art. Stände ohne Zeilen bleiben, wie sie sind.
+  [
+    'CREATE TABLE sections(contextId TEXT NOT NULL REFERENCES contexts,section TEXT NOT NULL,kind TEXT NOT NULL,name TEXT,position INTEGER NOT NULL,hidden INTEGER NOT NULL,base INTEGER NOT NULL,changed INTEGER NOT NULL,PRIMARY KEY(contextId,section)) STRICT'
+  ],
   // Ticket 56: Meilensteine nennen eine feste Revision, außerhalb der Revisionen. Je Revision ein
   // Name; neu benennen ersetzt ihn. Normale Bearbeitung und Neustart lassen sie unberührt.
   [

@@ -37,7 +37,7 @@ const workflowItem = (view: HeadingView): boolean => !!(view.run || view.definit
 /**
  * Je Bereich mit Übersicht, wann sie steht und wann ein Eintrag offen ist; Sessions ist der
  * Abschnitt im Workspace mit dem Raster „Alle Sessions“. Workspace (die
- * Felder sind schon die Seite), Dateien und Worktrees fehlen: Ihr Name bleibt Text. Die
+ * Felder sind schon die Seite), Dateien fehlt: Sein Name bleibt Text. Die
  * Inbox zeigt Liste und Nachricht auf einer Seite, Studio bekommt den Pfeil erst mit einer
  * Übersicht ohne gewählten Prototyp (Spec, Offen).
  */

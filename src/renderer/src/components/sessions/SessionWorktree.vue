@@ -6,7 +6,8 @@ import WorktreeName from './WorktreeName.vue'
  * Der Worktree in der Kopfzeile einer Session: Name, Zustand als Wort und Branch (worktree-management/08, Q11).
  * Vorgelesen nennt WorktreeName.vue das Wort „Worktree“; Zustand und Branch sprechen für sich.
  * Mit `path`, einem bekannten Worktree, ist der Name ein Weg zu seiner Ansicht,
- * gestaltet wie der Ticket-Chip daneben (worktree-management/22).
+ * gestaltet wie der Ticket-Chip daneben (worktree-management/22). Er öffnet links Arbeitsstände mit
+ * aufgeklappter Gruppe Worktrees und der Zeile im Fokus (M15, Ticket 74).
  */
 defineProps<{ worktree: { name: string; state: string; branch: string }; path?: string | undefined }>()
 
@@ -17,7 +18,7 @@ const actions = useSidebarActions()
   <span class="session-worktree" :class="{ stateless: !worktree.state }">
     <!-- `.stop`: Die Kopfzeile ist der Griff des Feldes. -->
     <span class="worktree-main">
-      <button v-if="path" type="button" class="chip-button worktree-link" @click.stop="actions.openWorktree(path)">
+      <button v-if="path" type="button" class="chip-button worktree-link" @click.stop="actions.showWorktree(path)">
         <WorktreeName :name="worktree.name" />
       </button>
       <WorktreeName v-else :name="worktree.name" />

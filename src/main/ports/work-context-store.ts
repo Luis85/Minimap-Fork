@@ -54,6 +54,8 @@ import {
   type AccessScope,
   type WorkContextAccessStore
 } from './work-context-access'
+import { structureMethods, type StructureRequest, type WorkContextStructureStore } from './work-context-structure'
+import { templateSchema, type TemplateId } from '../../shared/work-contexts/templates'
 import { historyMethods, type HistoryRequest, type WorkContextHistoryStore } from './work-context-history'
 
 /** Ein Ergebnis, eine Ablehnung des Bestands oder der zentralen Zugriffsprüfung (Ticket 51). */
@@ -70,6 +72,8 @@ export interface NewWorkContext {
   title: string
   entries: WorkContextEntry[]
   provenance: Provenance
+  /** Die Vorlage; ihre Struktur und Rechte werden beim Anlegen in den Stand kopiert (Ticket 54). */
+  template?: TemplateId | undefined
 }
 
 export interface WorkContextChange {
@@ -104,7 +108,7 @@ export type DraftInput = Omit<WorkContextDraftState, 'saved'>
  * darf, auch für frühere Revisionen; Änderungen nur mit `apply` für jeden berührten Abschnitt.
  * Ohne `as` liest und schreibt der Eigentümer (Tests und Wartung); der Dienst setzt es immer.
  */
-export interface WorkContextStore extends WorkContextAccessStore, WorkContextHistoryStore {
+export interface WorkContextStore extends WorkContextAccessStore, WorkContextStructureStore, WorkContextHistoryStore {
   /** Ordnet die Arbeitskopie zu; legt Projekt und Bindung nur bei eindeutigem Befund an. */
   bind(facts: CheckoutFacts): Promise<StoreReply<ProjectBinding>>
   list(projectId: string, as?: AccessScope): Promise<StoreReply<WorkContextSummary[]>>
@@ -141,6 +145,7 @@ export type WorkContextRequest =
   | ContextOp<'save-draft', { draft: DraftInput; at: number }>
   | ContextOp<'discard-draft', { draftId: string }>
   | AccessRequest
+  | StructureRequest
   | HistoryRequest
   | { op: 'close' }
 
@@ -176,7 +181,8 @@ const newContext = v.object({
   operationId: idSchema,
   title: workContextTitle,
   entries: entryList,
-  provenance: provenanceSchema
+  provenance: provenanceSchema,
+  template: v.optional(templateSchema)
 })
 const change = v.object({
   operationId: idSchema,
@@ -291,6 +297,7 @@ export function workContextClient(
         workContextSchema
       ),
     ...accessMethods(inContext, now),
+    ...structureMethods(inContext, now),
     ...historyMethods(inContext, now),
     drafts: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'drafts', projectId, id }), v.array(draftSchema)),
