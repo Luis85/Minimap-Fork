@@ -9,6 +9,7 @@
  * neu (Store `user-extensions`); was startet, folgt daraus.
  */
 import { defineStore } from 'pinia'
+import type { Language } from '../../../shared/i18n'
 import { ref } from 'vue'
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
@@ -17,8 +18,6 @@ import { awaitingTrust, type ExtensionEntry } from '../extensions/extension-view
 import type { LoadedExtension } from '../extensions/user-entries'
 import { receiveNotice } from '../frame/window-notices'
 import { useUserExtensionsStore } from './user-extensions'
-
-type Language = 'de' | 'en'
 
 const signature = ({ id, hash }: LoadedExtension): string => `${id} ${hash ?? ''}`
 

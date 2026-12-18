@@ -69,14 +69,10 @@ const go = (
   readonly keys: KeySpec
 } => ({ ...goArea(command, section), keys, scope: 'app' })
 
-/**
- * Ein Eintrag unter „Gehe zu“ ohne Kürzel: die Ribbon-Bereiche außer Sessions, Feature Backlog
- * und Dateien (app-rahmen/64, Entscheidung 16).
- */
-const goArea = (
-  command: CoreGoCommand,
+/** Ein Eintrag unter „Gehe zu“ mit eigenem Titel, etwa aus dem Katalog einer Kern-Erweiterung. */
+const goWith = (
   section: string,
-  title: (m: Messages) => string = (m) => m.menu.go[command]
+  title: (m: Messages) => string
 ): Omit<AppMenuCommand, 'title'> & { title(m: Messages): string; readonly window: true } => ({
   title,
   enabled: inEnvironment,
@@ -84,6 +80,16 @@ const goArea = (
   section,
   window: true
 })
+
+/**
+ * Ein Eintrag unter „Gehe zu“ ohne Kürzel: die Ribbon-Bereiche außer Sessions, Feature Backlog
+ * und Dateien (app-rahmen/64, Entscheidung 16).
+ */
+const goArea = (
+  command: CoreGoCommand,
+  section: string
+): Omit<AppMenuCommand, 'title'> & { title(m: Messages): string; readonly window: true } =>
+  goWith(section, (m) => m.menu.go[command])
 
 const coreAppMenuCommands = {
   'new-session': {
@@ -246,12 +252,9 @@ function goPlace(area: string): string {
 
 /** „Gehe zu“ je Ribbon-Bereich der Kern-Erweiterungen: ohne Kürzel, Titel aus ihrem Katalog. */
 const pluginGoCommands = Object.fromEntries(
-  pluginRibbonAreas.map(({ id, title }) => [
-    `go-${id}`,
-    { ...goArea('settings', 'areas', (m) => title(m)), before: goPlace(id) }
-  ])
+  pluginRibbonAreas.map(({ id, title }) => [`go-${id}`, { ...goWith('areas', (m) => title(m)), before: goPlace(id) }])
 ) as {
-  readonly [K in PluginRibbonArea as `go-${K}`]: ReturnType<typeof goArea> & { before: string }
+  readonly [K in PluginRibbonArea as `go-${K}`]: ReturnType<typeof goWith> & { before: string }
 }
 
 /**

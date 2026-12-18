@@ -22,6 +22,7 @@ import * as pinia from 'pinia'
 import { defineStore } from 'pinia'
 import * as vue from 'vue'
 import { computed, shallowRef, watch } from 'vue'
+import type { Language } from '../../../shared/i18n'
 import type { Refused } from '../../../shared/file-problem'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import type { SettingValue } from '../../../shared/extension-api/api'
@@ -48,7 +49,6 @@ import { useEnvironmentStore } from './environment'
 import { useNoticesStore } from './notices'
 import { useSettingsStore } from './settings'
 
-type Language = 'de' | 'en'
 type Started = ReturnType<typeof lazyExtension>
 type RunResult = Awaited<ReturnType<Started['run']>> | Refused<'not-running'>
 type PageResult = Awaited<ReturnType<Started['page']>> | Refused<'not-running'>
@@ -200,22 +200,25 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
       }
   })
 
-  async function run(id: string, command: string): Promise<RunResult> {
+  /** Ruft die laufende Erweiterung `id`; scheitert ihr Laden, steht sie danach als fehlgeschlagen. */
+  async function withStarted<R extends object>(
+    id: string,
+    call: (extension: Started) => Promise<R>
+  ): Promise<R | Refused<'not-running'>> {
     const extension = startedOf(id)
     if (!extension) return { reason: 'not-running' }
-    const result = await extension.run(command)
+    const result = await call(extension)
     if ('reason' in result && result.reason === 'load-failed') markFailed(id)
     return result
   }
 
+  const run = (id: string, command: string): Promise<RunResult> =>
+    withStarted(id, (extension) => extension.run(command))
+
   /** Die Seite `<id>.<seite>`: ihre Komponente mit Kontextobjekt, beim ersten Öffnen geladen. */
-  async function page(name: string): Promise<PageResult> {
+  function page(name: string): Promise<PageResult> {
     const [id = '', own = ''] = name.split('.')
-    const extension = startedOf(id)
-    if (!extension) return { reason: 'not-running' }
-    const result = await extension.page(own)
-    if ('reason' in result && result.reason === 'load-failed') markFailed(id)
-    return result
+    return withStarted(id, (extension) => extension.page(own))
   }
 
   /** Der Titel einer Seite `<id>.<seite>` in der Sprache des Fensters, mit der Sprache, in der er steht. */

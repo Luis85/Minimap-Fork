@@ -4,7 +4,9 @@
  * der Nutzer-Erweiterungen `./user-entries.ts` (Lader, erweiterungen/10); die Vertrauensfrage stellt der Store
  * `extension-trust` (erweiterungen/11).
  */
+import type { Language } from '../../../shared/i18n'
 import type { FailureReason } from '../../../shared/plugins/failure'
+import type { PluginState } from '../../../shared/plugins/order'
 import { m } from '../composables/use-i18n'
 
 /** Woher eine Erweiterung kommt (Q16): eingebaut, aus den Nutzerdaten (für alle Ordner) oder aus `.minimap/extensions/`. */
@@ -53,7 +55,7 @@ export interface ExtensionEntry {
 }
 
 /** Der Text in der Sprache des Fensters und die Sprache, in der er wirklich steht (für `lang`). */
-export function localized(text: Localized, language: 'de' | 'en'): { text: string; lang: 'de' | 'en' } {
+export function localized(text: Localized, language: Language): { text: string; lang: Language } {
   return language === 'de' && text.de !== undefined ? { text: text.de, lang: 'de' } : { text: text.en, lang: 'en' }
 }
 
@@ -97,3 +99,21 @@ export const failedCount = (entries: readonly ExtensionEntry[]): number =>
 /** Die Erweiterungen, nach denen die Vertrauensfrage fragt. */
 export const awaitingTrust = (entries: readonly ExtensionEntry[]): ExtensionEntry[] =>
   entries.filter((entry) => entry.origin === 'folder' && entry.state.kind === 'untrusted')
+
+/**
+ * Der Zustand nach dem Schalter: an, wartet auf eine Abhängigkeit oder aus. Im Kreis nennt er den nächsten im Kreis
+ * (bei Kern-Erweiterungen scheitert ein Kreis schon beim Übersetzen).
+ */
+export function switchedState(switched: PluginState | undefined, name: (id: string) => string): ExtensionState {
+  switch (switched?.state) {
+    case 'ready':
+      return { kind: 'on' }
+    case 'needs':
+      return { kind: 'needs', dependency: name(switched.missing[0] ?? '') }
+    case 'cycle':
+      return { kind: 'needs', dependency: name(switched.cycle[1] ?? '') }
+    case 'off':
+    case undefined:
+      return { kind: 'off' }
+  }
+}

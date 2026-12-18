@@ -7,6 +7,7 @@
  * Kern-Erweiterung oder eine andere bereite. Sonst „aus“ bzw. „braucht X“, wie bei den Kern-Erweiterungen.
  */
 import * as v from 'valibot'
+import type { Language } from '../../../shared/i18n'
 import type { LoadState, ExtensionPlace } from '../../../shared/extension-api/discover'
 import {
   readManifest,
@@ -14,9 +15,10 @@ import {
   type ExtensionManifest,
   type SettingSpec
 } from '../../../shared/extension-api/manifest'
-import { switchedOrder, type PluginState } from '../../../shared/plugins/order'
+import { switchedOrder } from '../../../shared/plugins/order'
 import {
   localized,
+  switchedState,
   type ExtensionEntry,
   type ExtensionState,
   type Localized,
@@ -47,7 +49,6 @@ interface Listed {
   readonly development?: true | undefined
 }
 
-type Language = 'de' | 'en'
 type SettingValue = boolean | string | number
 
 /** Liest die Manifeste noch einmal mit dem Schema (fremde Daten); passt eins nicht, ist die Erweiterung ungültig. */
@@ -130,21 +131,6 @@ const limitsOf = ({ min, max }: { min?: number | undefined; max?: number | undef
   ...(min !== undefined && { min }),
   ...(max !== undefined && { max })
 })
-
-/** Der Zustand nach dem Schalter: an, wartet auf eine Abhängigkeit (auch im Kreis: die nächste) oder aus. */
-function switchedState(switched: PluginState | undefined, name: (id: string) => string): ExtensionState {
-  switch (switched?.state) {
-    case 'ready':
-      return { kind: 'on' }
-    case 'needs':
-      return { kind: 'needs', dependency: name(switched.missing[0] ?? '') }
-    case 'cycle':
-      return { kind: 'needs', dependency: name(switched.cycle[1] ?? '') }
-    case 'off':
-    case undefined:
-      return { kind: 'off' }
-  }
-}
 
 function stateOf(
   extension: LoadedExtension,

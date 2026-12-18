@@ -5,18 +5,18 @@
  * Zahl, kein Text und kein Häkchen ist, steht nicht in der Liste.
  */
 import * as v from 'valibot'
+import type { Language } from '../../../shared/i18n'
 import { nameIn, type CatalogPart, type Plugin, type SettingLabel } from '../../../shared/plugins/define'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import type { PluginState } from '../../../shared/plugins/order'
 import {
   localized,
+  switchedState,
   type ExtensionEntry,
   type ExtensionState,
   type Localized,
   type SettingField
 } from './extension-view'
-
-type Language = 'de' | 'en'
 
 /** Was eine Beschriftung je Sprache liefert; ohne Text in beiden Sprachen `undefined`. */
 function inBoth(plugin: Plugin, read: (m: CatalogPart) => string | undefined): Localized | undefined {
@@ -115,21 +115,6 @@ function fieldOf(plugin: Plugin, key: string, schema: v.GenericSchema, stored: u
   })
 }
 
-function stateOf(state: PluginState | undefined, name: (id: string) => string): ExtensionState {
-  switch (state?.state) {
-    case 'ready':
-      return { kind: 'on' }
-    case 'needs':
-      return { kind: 'needs', dependency: name(state.missing[0] ?? '') }
-    // Ein Kreis scheitert bei Kern-Erweiterungen schon beim Übersetzen; hier nennt er den nächsten im Kreis.
-    case 'cycle':
-      return { kind: 'needs', dependency: name(state.cycle[1] ?? '') }
-    case 'off':
-    case undefined:
-      return { kind: 'off' }
-  }
-}
-
 const failedState = (reason: FailureReason | undefined): ExtensionState | undefined =>
   reason ? { kind: 'failed', reason } : undefined
 
@@ -154,7 +139,7 @@ export function coreEntries(
       id: plugin.id,
       name: nameOf(plugin),
       origin: 'core',
-      state: failedState(failures.get(plugin.id)) ?? stateOf(states.get(plugin.id), name),
+      state: failedState(failures.get(plugin.id)) ?? switchedState(states.get(plugin.id), name),
       parts: 'main',
       ...(settings.length > 0 && { settings })
     }
