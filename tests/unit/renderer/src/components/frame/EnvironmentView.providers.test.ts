@@ -53,18 +53,17 @@ describe('EnvironmentView: Wege zu Anbieter › Vorgaben (app-rahmen/76, Entsche
     expect(document.activeElement).toBe(heading(wrapper))
   })
 
-  it('verlässt man die Seite, fällt ein ungespeicherter Entwurf ohne Rückfrage weg', async () => {
+  it('verlässt man die Seite, schreibt eine wartende Änderung sofort, ohne Rückfrage (app-rahmen/86)', async () => {
     const { wrapper, api } = await view()
     await click(wrapper, 'button.preferences')
-    const remember = () => wrapper.get<HTMLInputElement>(`${providers} input[type=checkbox]`)
+    const remember = () => wrapper.get<HTMLInputElement>(`${providers} [data-setting="remember"] input`)
     await remember().setValue(true)
     await useViewStore().navigate([{ type: 'grid' }])
     await flushPromises()
     expect(wrapper.find(providers).exists()).toBe(false)
     expect(wrapper.find('dialog').exists()).toBe(false)
-    expect(api.providers.savePreferences).not.toHaveBeenCalled()
+    expect(api.providers.savePreferences).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ remember: true }))
     await click(wrapper, 'button.preferences')
     expect(useSettingsPageStore().section).toBe('providers')
-    expect(remember().element.checked).toBe(false)
   })
 })

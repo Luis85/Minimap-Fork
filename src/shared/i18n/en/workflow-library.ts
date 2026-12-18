@@ -43,7 +43,6 @@ export const workflowLibrary = {
   archived: 'Archived',
   draft: 'Draft',
   dirty: 'Unsaved',
-  saved: 'Saved',
   layout: 'View',
   gallery: 'Gallery',
   list: 'List',
