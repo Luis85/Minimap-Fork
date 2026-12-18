@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/einstellungen-neu.md
   - .scratch/app-rahmen/prototype/einstellungen-neu/README.md
@@ -42,3 +43,5 @@ Plan: Entscheidungen 2, 3, 4, 7, 8, 16, 17. Entwürfe zum Umzug nach `src/` (wie
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
 
 ## Comments
+
+- 2026-12-18: Gebaut in Welle 1, Prüfung am Ende. Commits 007ab2eaf, e8b3eb2e6, 1a299d7bd, a04054b6b, 364866d7e, d17174695. `check:fast` grün bis auf `extension-trust.test.ts` (EPERM symlink, Windows-Konto, nicht 84). Neue Support-Funktion `pressSettingsKey` in `tests/e2e/support/system.mjs`. Abweichungen: Inbox-Abschnitte heißen `inbox-execution`, `inbox-communication`, `inbox-connections`; Seite unter `components/settings/`; Zeilenhöhe und Stapeln nur über Klassen geprüft.
