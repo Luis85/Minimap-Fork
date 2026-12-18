@@ -42,7 +42,6 @@ import { broadcaster } from '../page/publish'
 import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
 import { nothingToAsk, quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
-import { disposeAll } from '../lifecycle'
 import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
 import { logUncaught, createStartReport, outsideRequests, processLog, processStartClock } from '../diagnostics'
 import { failStart, type StartFailure } from './start-failure'
@@ -197,7 +196,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     scopeOf,
     leave,
     mayCloseShells: (page) => mayCloseShells(page, true),
-    onEnvironmentOpen: (root) => disposeAll([environmentOpened(root), sources.opened(root)], log),
+    onEnvironmentOpen: (root) => sources.opened(root, environmentOpened(root)),
     events,
     log,
     workAreas: () => shell.workAreas(),
@@ -307,20 +306,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, failedNotice, requests.run)
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
-  const needs = {
-    router,
-    scopes,
-    userExtensions,
-    settings,
-    liveEvents,
-    events,
-    broadcast,
-    log,
-    appFiles,
-    appData,
-    platform
-  }
-  const hostProcess = own(extensionHostParts({ ...needs, language, parts: parts.extensionHost, quit: () => quitting }))
+  const needs = { router, scopes, userExtensions, settings, liveEvents, events, broadcast, log, appFiles, appData }
+  const hostOptions = { platform, language, parts: parts.extensionHost, quit: () => quitting }
+  const hostProcess = own(extensionHostParts({ ...needs, ...hostOptions }))
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
   let appMenu: AppCommands | undefined

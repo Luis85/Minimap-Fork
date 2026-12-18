@@ -6,6 +6,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { createEnvironmentWatch } from '../environment/environment-watch'
+import { disposeAll } from '../lifecycle'
 import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -38,16 +39,11 @@ export function environmentEventSources(parts: EventSourceParts, sessions: () =>
     (environment, _page, snapshot) => void tickets.observe(environment, snapshot)
   )
   return {
-    /** Ein Fenster zeigt jetzt die Umgebung `root`. */
-    opened(root: AbsolutePath): Disposable {
+    /** Ein Fenster zeigt jetzt die Umgebung `root`; `alongside` endet mit ihm (die Beiträge der Erweiterungen). */
+    opened(root: AbsolutePath, alongside: Disposable): Disposable {
       const watch = environments.open(root)
       sessions().watchStatus()
-      return {
-        dispose() {
-          watch.dispose()
-          tickets.forget(root)
-        }
-      }
+      return disposeAll([alongside, watch, { dispose: () => tickets.forget(root) }], log)
     },
     dispose(): void {
       snapshots.dispose()

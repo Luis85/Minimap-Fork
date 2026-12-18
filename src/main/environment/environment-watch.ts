@@ -9,7 +9,7 @@
  * mit `folder: ''`: alles neu lesen. Zwei Fenster derselben Umgebung teilen sich den Wächter; er endet mit dem letzten.
  */
 import { dirname, relative, sep } from 'node:path'
-import { entryPath, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { collect } from '../../shared/util/collect'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
@@ -44,7 +44,8 @@ function folderOf(root: string, path: string): EntryPath {
   const rel = relative(root, path)
   if (rel === '' || rel.startsWith('..')) return EVERYTHING
   const folder = dirname(rel)
-  return folder === '.' ? EVERYTHING : entryPath(...folder.split(sep))
+  // Ein Name, der kein Eintrag sein kann, meldet die ganze Umgebung.
+  return folder === '.' ? EVERYTHING : (childEntry(EVERYTHING, ...folder.split(sep)) ?? EVERYTHING)
 }
 
 /** Ein Wächter für eine Umgebung, solange mindestens ein Fenster sie zeigt. */
