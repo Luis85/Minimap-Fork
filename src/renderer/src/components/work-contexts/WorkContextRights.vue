@@ -53,33 +53,35 @@ function base(item: SectionLayout, event: Event): void {
       >
         <option v-for="value in ROLES" :key="value" :value="value">{{ words.rights.roles[value] }}</option>
       </select>
-      <label>
-        <input
-          type="checkbox"
-          :checked="row.controls.confirm.checked"
-          :disabled="row.controls.confirm.disabled"
-          @change="structure.setTick(id, row.item.section, 'confirm', checked($event))"
-        />
-        {{ words.rights.confirm }}
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          :checked="row.controls.base.checked"
-          :disabled="row.controls.base.disabled"
-          @change="base(row.item, $event)"
-        />
-        {{ words.rights.base }}
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          :checked="row.controls.export.checked"
-          :disabled="row.controls.export.disabled"
-          @change="structure.setTick(id, row.item.section, 'export', checked($event))"
-        />
-        {{ words.rights.export }}
-      </label>
+      <div class="ticks">
+        <label>
+          <input
+            type="checkbox"
+            :checked="row.controls.confirm.checked"
+            :disabled="row.controls.confirm.disabled"
+            @change="structure.setTick(id, row.item.section, 'confirm', checked($event))"
+          />
+          {{ words.rights.confirm }}
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            :checked="row.controls.base.checked"
+            :disabled="row.controls.base.disabled"
+            @change="base(row.item, $event)"
+          />
+          {{ words.rights.base }}
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            :checked="row.controls.export.checked"
+            :disabled="row.controls.export.disabled"
+            @change="structure.setTick(id, row.item.section, 'export', checked($event))"
+          />
+          {{ words.rights.export }}
+        </label>
+      </div>
     </div>
   </section>
   <WorkContextGrants v-if="loaded" :id="id" />
@@ -97,9 +99,10 @@ function base(item: SectionLayout, event: Event): void {
   font-size: var(--text-l);
 }
 
+/* Je Abschnitt Name und Rolle in einer Zeile, darunter die drei Häkchen beisammen (Clickdummy `rights`). */
 .right {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px 14px;
   align-items: center;
   padding-block: 6px;
@@ -107,8 +110,15 @@ function base(item: SectionLayout, event: Event): void {
 }
 
 .right b {
-  flex: 1 1 220px;
   min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ticks {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 6px 14px;
 }
 
 .right label {

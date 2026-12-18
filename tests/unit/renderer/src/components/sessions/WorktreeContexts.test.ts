@@ -59,6 +59,7 @@ async function top(rows: Assignment[], path: string | null = TREE, view = worktr
         assignments: () => Promise.resolve({ value: rows }),
         list: () => Promise.resolve({ value: [summary(a, 'A'), summary(b, 'B'), summary(c, 'C')] }),
         assign: () => Promise.resolve({ value: true as const }),
+        create: ({ title }) => Promise.resolve({ value: { ...summary(c, title), entries: [], conflicts: [] } }),
         unassign: () => Promise.resolve({ value: true as const })
       }
     }
@@ -93,6 +94,19 @@ describe('Worktree-Ansicht: zugeordnete Arbeitsstände (Ticket 75)', () => {
     await flushPromises()
     expect(api.workContexts.assign).toHaveBeenCalledWith({ id: c, path: TREE })
     expect(api.workContexts.assignments).toHaveBeenCalledTimes(2)
+  })
+
+  it('legt ohne freie Wahl einen neuen Stand an und ordnet ihn dieser Kopie zu', async () => {
+    const { wrapper, api } = await top([pair(a, 'A'), pair(b, 'B'), pair(c, 'C')])
+    expect(wrapper.find('.worktree-contexts form').exists()).toBe(false)
+    const button = wrapper.findAll('.worktree-contexts button').find((one) => one.text() === 'Neuer Arbeitsstand')
+    await button!.trigger('click')
+    await wrapper.get('.worktree-contexts dialog input[type="text"]').setValue('D')
+    await wrapper.get('.worktree-contexts dialog form').trigger('submit')
+    await flushPromises()
+    expect(api.workContexts.create).toHaveBeenCalledWith(expect.objectContaining({ title: 'D' }))
+    expect(api.workContexts.assign).toHaveBeenCalledWith({ id: c, path: TREE })
+    expect(wrapper.find('.worktree-contexts dialog').exists()).toBe(false)
   })
 
   it('hebt nur die Zuordnung auf; Worktree, Branch und Werkzeuge bleiben', async () => {
