@@ -41,7 +41,7 @@ export function terminalWindowFocus({ scopes, sessions, registry, terminals }: F
     if (owner) return { page: owner, showSession: true }
     if (!includeResuming) return undefined
     const resuming = terminals.resumingWindow(sessionId)
-    const page = registry.pages().find(({ pageId }) => pageId === resuming)
+    const page = registry.pages().find(({ id }) => id === resuming)
     return page && { page, showSession: false }
   }
 

@@ -411,7 +411,7 @@ export function shellOpeningEvent(
   const { agent, connection } = opening
   return {
     type: 'shell-open',
-    owner: owner.pageId,
+    owner: owner.id,
     shellId,
     size,
     ...(agent && { awaitView: true as const }),

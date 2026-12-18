@@ -74,32 +74,32 @@ export function terminalControl(
       const target = resolve(ref)
       if (!target) return
       if (target.kind === 'session')
-        dispatchTerminal({ type: 'write', sessionId: target.sessionId, owner: owner.pageId, data })
+        dispatchTerminal({ type: 'write', sessionId: target.sessionId, owner: owner.id, data })
       else if (target.kind === 'shell')
         dispatchTerminal({
           type: 'shell-write',
-          owner: owner.pageId,
+          owner: owner.id,
           shellId: target.shellId,
           data,
           ...viaConnection(target.connection)
         })
-      else dispatchTerminal({ type: 'start-write', owner: owner.pageId, requestId: target.requestId, data })
+      else dispatchTerminal({ type: 'start-write', owner: owner.id, requestId: target.requestId, data })
     },
     /** Die Größe, die das Fenster `owner` meldet; ein fremdes Fenster ändert nichts. */
     resize(ref: TerminalRef, size: TerminalSize, owner: WindowConnection): void {
       const target = resolve(ref)
       if (!target) return
       if (target.kind === 'session')
-        dispatchTerminal({ type: 'resize', sessionId: target.sessionId, owner: owner.pageId, size })
+        dispatchTerminal({ type: 'resize', sessionId: target.sessionId, owner: owner.id, size })
       else if (target.kind === 'shell')
         dispatchTerminal({
           type: 'shell-resize',
-          owner: owner.pageId,
+          owner: owner.id,
           shellId: target.shellId,
           size,
           ...viaConnection(target.connection)
         })
-      else dispatchTerminal({ type: 'start-resize', owner: owner.pageId, requestId: target.requestId, size })
+      else dispatchTerminal({ type: 'start-resize', owner: owner.id, requestId: target.requestId, size })
     },
     /**
      * Das Fenster hat so viele Zeichen der Ausgabe verarbeitet (Flusskontrolle,
@@ -112,19 +112,19 @@ export function terminalControl(
         dispatchTerminal({
           type: 'ack',
           sessionId: target.sessionId,
-          owner: owner.pageId,
+          owner: owner.id,
           chars,
           ...viaConnection(target.connection)
         })
       else if (target.kind === 'shell')
         dispatchTerminal({
           type: 'shell-ack',
-          owner: owner.pageId,
+          owner: owner.id,
           shellId: target.shellId,
           chars,
           ...viaConnection(target.connection)
         })
-      else dispatchTerminal({ type: 'start-ack', owner: owner.pageId, requestId: target.requestId, chars })
+      else dispatchTerminal({ type: 'start-ack', owner: owner.id, requestId: target.requestId, chars })
     },
     /**
      * Das Fenster schließt das Terminal. Bei einer Session baut es die Kachel ab,
@@ -135,15 +135,15 @@ export function terminalControl(
       const target = 'terminalId' in ref ? targetOf(lifecycle(), ref.terminalId, ref.connection) : ref
       if (!target) return
       if (target.kind === 'shell')
-        return void dispatchTerminal({ type: 'shell-close', owner: owner.pageId, shellId: target.shellId })
+        return void dispatchTerminal({ type: 'shell-close', owner: owner.id, shellId: target.shellId })
       if (target.kind === 'start')
-        return void dispatchTerminal({ type: 'start-close', owner: owner.pageId, requestId: target.requestId })
+        return void dispatchTerminal({ type: 'start-close', owner: owner.id, requestId: target.requestId })
       const { sessionId, connection } = target
       if (connection !== undefined) {
-        dispatch({ type: 'attach-cancel', sessionId, owner: owner.pageId, connection })
+        dispatch({ type: 'attach-cancel', sessionId, owner: owner.id, connection })
         if (attachedConnection(sessionId) !== connection) return
       }
-      dispatchTerminal({ type: 'detach', sessionId, owner: owner.pageId, ...(movedTo !== undefined && { movedTo }) })
+      dispatchTerminal({ type: 'detach', sessionId, owner: owner.id, ...(movedTo !== undefined && { movedTo }) })
     }
   }
 }

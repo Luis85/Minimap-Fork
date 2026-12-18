@@ -7,13 +7,18 @@
  */
 import * as v from 'valibot'
 import { vi, type Mock } from 'vitest'
-import { connectionIdSchema } from '@src/shared/brands'
+import { connectionIdSchema, type ConnectionId } from '@src/shared/brands'
 import {
   windowConnectionId,
   type Connection,
   type ConnectionKind,
   type WindowConnection
 } from '@src/main/ports/connection'
+
+/** Die Kennung der Verbindung des Fensters mit der Seite `pageId`: der Besitzer seiner Terminals (architecture/112). */
+export function wid(pageId: number): ConnectionId {
+  return windowConnectionId(pageId)
+}
 
 export type FakePage = WindowConnection & { send: Mock<WindowConnection['send']>; close(): void }
 

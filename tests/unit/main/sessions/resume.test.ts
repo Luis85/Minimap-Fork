@@ -174,7 +174,7 @@ describe('Fortsetzen: was vor dem Start geprüft wird', () => {
     })
     expect(deps.cli.resumeInBackground).not.toHaveBeenCalled()
     // Bis ihr Fenster sie anhängt, bleibt sie ihm reserviert.
-    expect(resumingWindow(sid('im-hintergrund'))).toBe(owner.pageId)
+    expect(resumingWindow(sid('im-hintergrund'))).toBe(owner.id)
     scopes.endScopeOf(owner)
     expect(isResuming(sid('im-hintergrund'))).toBe(false)
   })
@@ -227,7 +227,7 @@ describe('Fortsetzen: was vor dem Start geprüft wird', () => {
     })
     expect(deps.cli.resumeInBackground).not.toHaveBeenCalled()
     // Die kurze ID nimmt das Anhängen dieses Fensters (Fall im Routentest `terminal.test.ts`).
-    expect(resumingWindow(sid('gestoppte'))).toBe(owner.pageId)
+    expect(resumingWindow(sid('gestoppte'))).toBe(owner.id)
     // Das Wecken startet ihren Prozess erst; seine vorläufige ID zählt nicht als eigene Session.
     expect(deps.holdStarting).toHaveBeenCalledExactlyOnceWith('gestoppt', sid('gestoppte'))
     scopes.endScopeOf(owner)
@@ -365,7 +365,7 @@ describe('Je Session ein Fortsetzen', () => {
     const other = window()
     const first = resumeSession(deps, absolutePath('/umgebung'), sid('doppelt'), owner)
     expect(isResuming(sid('doppelt'))).toBe(true)
-    expect(resumingWindow(sid('doppelt'))).toBe(owner.pageId)
+    expect(resumingWindow(sid('doppelt'))).toBe(owner.id)
     expect(await resumeSession(deps, absolutePath('/umgebung'), sid('doppelt'), other)).toEqual({
       outcome: 'elsewhere'
     })
@@ -394,7 +394,7 @@ describe('Je Session ein Fortsetzen', () => {
     expect(await resumeSession(deps, absolutePath('/umgebung'), sid('gleiche-id'), same)).not.toEqual({
       outcome: 'elsewhere'
     })
-    expect(resumingWindow(sid('gleiche-id'))).toBe(owner.pageId)
+    expect(resumingWindow(sid('gleiche-id'))).toBe(owner.id)
     scopes.endScopeOf(same)
     expect(isResuming(sid('gleiche-id'))).toBe(false)
   })

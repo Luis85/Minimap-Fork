@@ -6,14 +6,14 @@ import { terminalControl, type TerminalTarget } from '@src/main/terminal/termina
 import { terminalIdOf } from '@src/main/terminal/terminal-ids'
 import type { AccessEvent } from '@src/shared/sessions/session-access'
 import { noTerminals, type Lifecycle, type LifecycleEvent } from '@src/shared/terminal/terminal-lifecycle'
-import { fakePage } from '@tests/fakes/connection'
+import { fakePage, wid } from '@tests/fakes/connection'
 
 /** Ein Lebenszyklus mit einer Session auf PTY 1, einem Start auf PTY 2, einer Shell auf 3 und einem Agenten auf 4. */
 const known: Lifecycle = {
   ...noTerminals,
-  attached: { s: { sessionId: sid('s'), pty: 1, owner: 4, started: true } },
-  starts: { 2: { requestId: 7, owner: 4, started: true } },
-  shells: { 3: { shellId: 'a', owner: 4, started: true }, 4: { shellId: 'agent-1', owner: 4, started: true } }
+  attached: { s: { sessionId: sid('s'), pty: 1, owner: wid(4), started: true } },
+  starts: { 2: { requestId: 7, owner: wid(4), started: true } },
+  shells: { 3: { shellId: 'a', owner: wid(4), started: true }, 4: { shellId: 'agent-1', owner: wid(4), started: true } }
 }
 
 function control(attached?: string) {
@@ -44,12 +44,12 @@ describe('terminalControl', () => {
       way.resize(target, size, owner)
     }
     expect(lifecycle).toEqual([
-      { type: 'write', sessionId: sid('s'), owner: owner.pageId, data: 'x' },
-      { type: 'resize', sessionId: sid('s'), owner: owner.pageId, size },
-      { type: 'shell-write', owner: owner.pageId, shellId: 'a', data: 'x', connection: 'c1' },
-      { type: 'shell-resize', owner: owner.pageId, shellId: 'a', size, connection: 'c1' },
-      { type: 'start-write', owner: owner.pageId, requestId: 7, data: 'x' },
-      { type: 'start-resize', owner: owner.pageId, requestId: 7, size }
+      { type: 'write', sessionId: sid('s'), owner: owner.id, data: 'x' },
+      { type: 'resize', sessionId: sid('s'), owner: owner.id, size },
+      { type: 'shell-write', owner: owner.id, shellId: 'a', data: 'x', connection: 'c1' },
+      { type: 'shell-resize', owner: owner.id, shellId: 'a', size, connection: 'c1' },
+      { type: 'start-write', owner: owner.id, requestId: 7, data: 'x' },
+      { type: 'start-resize', owner: owner.id, requestId: 7, size }
     ])
   })
 
@@ -59,10 +59,10 @@ describe('terminalControl', () => {
     for (const pty of [1, 2, 3]) way.write({ terminalId: terminalIdOf(pty), connection: 'c1' }, 'x', owner)
     way.resize({ terminalId: terminalIdOf(3), connection: 'c1' }, size, owner)
     expect(lifecycle).toEqual([
-      { type: 'write', sessionId: sid('s'), owner: owner.pageId, data: 'x' },
-      { type: 'start-write', owner: owner.pageId, requestId: 7, data: 'x' },
-      { type: 'shell-write', owner: owner.pageId, shellId: 'a', data: 'x', connection: 'c1' },
-      { type: 'shell-resize', owner: owner.pageId, shellId: 'a', size, connection: 'c1' }
+      { type: 'write', sessionId: sid('s'), owner: owner.id, data: 'x' },
+      { type: 'start-write', owner: owner.id, requestId: 7, data: 'x' },
+      { type: 'shell-write', owner: owner.id, shellId: 'a', data: 'x', connection: 'c1' },
+      { type: 'shell-resize', owner: owner.id, shellId: 'a', size, connection: 'c1' }
     ])
   })
 
@@ -85,10 +85,10 @@ describe('terminalControl', () => {
     way.write({ terminalId: terminalIdOf(4) }, 'x', owner)
     way.write({ terminalId: terminalIdOf(4), connection: 'c2' }, 'y', owner)
     expect(lifecycle).toEqual([
-      { type: 'ack', sessionId: sid('s'), owner: owner.pageId, chars: 5, connection: 'c0' },
-      { type: 'start-ack', owner: owner.pageId, requestId: 7, chars: 5 },
-      { type: 'shell-ack', owner: owner.pageId, shellId: 'a', chars: 5, connection: 'c1' },
-      { type: 'shell-write', owner: owner.pageId, shellId: 'agent-1', data: 'y', connection: 'c2' }
+      { type: 'ack', sessionId: sid('s'), owner: owner.id, chars: 5, connection: 'c0' },
+      { type: 'start-ack', owner: owner.id, requestId: 7, chars: 5 },
+      { type: 'shell-ack', owner: owner.id, shellId: 'a', chars: 5, connection: 'c1' },
+      { type: 'shell-write', owner: owner.id, shellId: 'agent-1', data: 'y', connection: 'c2' }
     ])
   })
 
@@ -97,11 +97,11 @@ describe('terminalControl', () => {
     way.close({ terminalId: terminalIdOf(3) }, owner)
     way.close({ terminalId: terminalIdOf(2) }, owner)
     way.close({ terminalId: terminalIdOf(1), connection: 'c1' }, owner)
-    expect(access).toEqual([{ type: 'attach-cancel', sessionId: sid('s'), owner: owner.pageId, connection: 'c1' }])
+    expect(access).toEqual([{ type: 'attach-cancel', sessionId: sid('s'), owner: owner.id, connection: 'c1' }])
     expect(lifecycle).toEqual([
-      { type: 'shell-close', owner: owner.pageId, shellId: 'a' },
-      { type: 'start-close', owner: owner.pageId, requestId: 7 },
-      { type: 'detach', sessionId: sid('s'), owner: owner.pageId }
+      { type: 'shell-close', owner: owner.id, shellId: 'a' },
+      { type: 'start-close', owner: owner.id, requestId: 7 },
+      { type: 'detach', sessionId: sid('s'), owner: owner.id }
     ])
   })
 
@@ -112,22 +112,20 @@ describe('terminalControl', () => {
     way.close({ kind: 'session', sessionId: sid('alt') }, owner, sid('neu'))
     expect(access).toEqual([])
     expect(lifecycle).toEqual([
-      { type: 'shell-close', owner: owner.pageId, shellId: 'a' },
-      { type: 'start-close', owner: owner.pageId, requestId: 7 },
-      { type: 'detach', sessionId: sid('alt'), owner: owner.pageId, movedTo: sid('neu') }
+      { type: 'shell-close', owner: owner.id, shellId: 'a' },
+      { type: 'start-close', owner: owner.id, requestId: 7 },
+      { type: 'detach', sessionId: sid('alt'), owner: owner.id, movedTo: sid('neu') }
     ])
   })
 
   it('bricht mit Verbindung das Anhängen ab und baut nur die eigene Verbindung ab', () => {
     const other = control('andere')
     other.way.close({ kind: 'session', sessionId: sid('s'), connection: 'c1' }, owner)
-    expect(other.access).toEqual([
-      { type: 'attach-cancel', sessionId: sid('s'), owner: owner.pageId, connection: 'c1' }
-    ])
+    expect(other.access).toEqual([{ type: 'attach-cancel', sessionId: sid('s'), owner: owner.id, connection: 'c1' }])
     expect(other.lifecycle).toEqual([])
 
     const own = control('c1')
     own.way.close({ kind: 'session', sessionId: sid('s'), connection: 'c1' }, owner)
-    expect(own.lifecycle).toEqual([{ type: 'detach', sessionId: sid('s'), owner: owner.pageId }])
+    expect(own.lifecycle).toEqual([{ type: 'detach', sessionId: sid('s'), owner: owner.id }])
   })
 })

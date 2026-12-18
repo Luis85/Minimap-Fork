@@ -48,7 +48,7 @@ import {
   type ShellOpening,
   type Spawn
 } from './terminal-runtime'
-import type { SessionId, TerminalId } from '../../shared/brands'
+import type { ConnectionId, SessionId, TerminalId } from '../../shared/brands'
 import type { StartedJob } from '../../shared/sessions/session-access-model'
 import type { SessionOwnership } from '../providers'
 import { createDirectCommands, type DirectCommand } from './direct-commands'
@@ -141,14 +141,15 @@ export function createTerminals({
    * Was das Fenster hält (Terminals, Starts, Reservierungen, Fortsetzen,
    * Anhängen), endet mit seinem Bereich (Schließen, Absturz, Neuladen). Lädt es
    * neu, bleiben seine Shells (terminal/48) und direkten Terminals (terminal/73) und gehören sofort dem neuen
-   * Bereich: Schließt das Fenster danach, enden sie mit ihm, ohne auf die Frist zu warten.
+   * Bereich: Schließt das Fenster danach, enden sie mit ihm, ohne auf die Frist zu warten. Besitzer ist die
+   * Kennung der Verbindung (architecture/112), die beim Neuladen bleibt und nach dem Schließen nie wiederkommt.
    */
   function endWithWindow(owner: WindowConnection, scope = scopeOf(owner)): void {
     windows.of(scope, () => ({
       dispose() {
-        directCommands.clearForOwner(owner.pageId)
-        if (!scope.reloading) return void dispatch({ type: 'window-gone', owner: owner.pageId })
-        dispatch({ type: 'window-gone', owner: owner.pageId, reload: true })
+        directCommands.clearForOwner(owner.id)
+        if (!scope.reloading) return void dispatch({ type: 'window-gone', owner: owner.id })
+        dispatch({ type: 'window-gone', owner: owner.id, reload: true })
         if (!owner.isClosed()) endWithWindow(owner)
       }
     }))
@@ -214,9 +215,7 @@ export function createTerminals({
             )
         )
         const otherConnection =
-          existing?.owner.pageId === asking.pageId &&
-          steps.connection !== undefined &&
-          existing.connection !== steps.connection
+          existing?.owner.id === asking.id && steps.connection !== undefined && existing.connection !== steps.connection
         return attachAdmission(effects, otherConnection, detachIncomplete)
       }
     })
@@ -225,7 +224,7 @@ export function createTerminals({
       type: 'attach-begin',
       attempt,
       sessionId,
-      owner: asking.pageId,
+      owner: asking.id,
       ...(steps.connection !== undefined && { connection: steps.connection }),
       ...(steps.environment !== undefined && {
         environment: steps.environment,
@@ -258,7 +257,7 @@ export function createTerminals({
     dispatch({
       type: 'start-begin',
       start,
-      owner: owner.pageId,
+      owner: owner.id,
       environment,
       folders: [...worktreeRootsOf(environment), ...also],
       platform: pathPlatform
@@ -266,7 +265,7 @@ export function createTerminals({
     const end = (session?: StartedJob & { directCommand?: DirectCommand }): void => {
       openStarts.end(start)
       const keep = session && !owner.isClosed() && mayEnter(session.id)
-      if (keep && session.directCommand) directCommands.set(session.id, owner.pageId, session.directCommand)
+      if (keep && session.directCommand) directCommands.set(session.id, owner.id, session.directCommand)
       dispatch({ type: 'start-done', start, ...(keep && { session }) })
       if (keep) endWithWindow(owner)
     }
@@ -291,7 +290,7 @@ export function createTerminals({
     const finish = (outcome: ResumeSessionResult, attachId?: AttachId, directCommand?: DirectCommand): void => {
       resumes.delete(id)
       const keep = outcome.outcome === 'resumed' && !owner.isClosed()
-      if (keep && directCommand) directCommands.set(sessionId, owner.pageId, directCommand)
+      if (keep && directCommand) directCommands.set(sessionId, owner.id, directCommand)
       dispatch({
         type: 'resume-done',
         resume: id,
@@ -314,7 +313,7 @@ export function createTerminals({
         ),
       cancel: () => finish(failBusy())
     })
-    const effects = dispatch({ type: 'resume-begin', resume: id, sessionId, owner: owner.pageId })
+    const effects = dispatch({ type: 'resume-begin', resume: id, sessionId, owner: owner.id })
     const refused = effects.find((effect) => effect.kind === 'resume-refused' || effect.kind === 'resume-joined')
     if (refused) {
       resumes.delete(id)
@@ -393,10 +392,10 @@ export function createTerminals({
      */
     heldDirect(sessionId: SessionId, asking: WindowConnection): AttachTarget | undefined {
       const open = state.terminals.attached[sessionId]
-      return open?.away && open.owner === asking.pageId ? runtimes.get(open.pty)?.direct : undefined
+      return open?.away && open.owner === asking.id ? runtimes.get(open.pty)?.direct : undefined
     },
     takeDirectCommand: (sessionId: SessionId, owner: WindowConnection): DirectCommand | undefined =>
-      directCommands.take(sessionId, owner.pageId),
+      directCommands.take(sessionId, owner.id),
     /** Auch ein schon getrenntes `attach` kann noch im Anlaufen sein. */
     hasTerminalWork,
     /** Das Fenster, in dem die Session offen ist. */
@@ -409,7 +408,7 @@ export function createTerminals({
     /** Die Session wird gerade fortgesetzt, oder ihr Fenster hängt sie gleich an. */
     isResuming: (sessionId: SessionId): boolean => isResuming(state, sessionId),
     /** Das Fenster (seine `id`), das die Session fortsetzt und noch nicht angehängt hat. */
-    resumingWindow: (sessionId: SessionId): number | undefined => resumingOwner(state, sessionId),
+    resumingWindow: (sessionId: SessionId): ConnectionId | undefined => resumingOwner(state, sessionId),
     /** Die App setzt die Session gerade fort oder beendet sie. */
     isChanging: (sessionId: SessionId): boolean => isChanging(state, sessionId),
     isStopping: (sessionId: SessionId): boolean => sessionId in state.stopping,
@@ -454,7 +453,7 @@ export function createTerminals({
         // Derselbe Weg wie `write` (terminal/76): Ein gehaltenes Terminal (`away`) nimmt nichts an.
         write(data) {
           if (!isCurrent()) return false
-          const event = { type: 'write', sessionId, owner: attachment.owner.pageId, data, automated: true } as const
+          const event = { type: 'write', sessionId, owner: attachment.owner.id, data, automated: true } as const
           return dispatchTerminal(event).some((effect) => effect.kind === 'write')
         }
       }
@@ -489,7 +488,7 @@ export function createTerminals({
       size: TerminalSize,
       open: (size: TerminalSize, show: (data: string) => void) => RuntimeParts
     ) {
-      const effects = dispatchTerminal({ type: 'start', owner: owner.pageId, requestId, size }, (effect) => {
+      const effects = dispatchTerminal({ type: 'start', owner: owner.id, requestId, size }, (effect) => {
         const tracked: Runtime = trackPty(
           effect.pty,
           open(effect.size, (data) => publishTerminalData(tracked, 'live', data)),

@@ -51,7 +51,7 @@ export function keptShellsOf(shells: Shells, runtimes: Runtimes, owner: WindowCo
       const entry = shells[pty]!
       const runtime = runtimes.get(pty)
       const info = runtime?.shellInfo
-      if (entry.owner !== owner.pageId || entry.ending || !info) return []
+      if (entry.owner !== owner.id || entry.ending || !info) return []
       const title = runtime?.replay?.title()
       return [
         {
@@ -87,7 +87,7 @@ export function openShellInfo(
 ): Runtime['shellInfo'] {
   const pty = Object.keys(shells)
     .map(Number)
-    .find((key) => shells[key]!.owner === owner.pageId && shells[key]!.shellId === shellId && !shells[key]!.ending)
+    .find((key) => shells[key]!.owner === owner.id && shells[key]!.shellId === shellId && !shells[key]!.ending)
   return pty === undefined ? undefined : runtimes.get(pty)?.shellInfo
 }
 
@@ -102,7 +102,7 @@ export function shellProgramsOf(shells: Shells, runtimes: Runtimes, which: Shell
     ([, { owner, shellId, ending, exited }]) =>
       !ending &&
       !exited &&
-      (which.owner === undefined || owner === which.owner.pageId) &&
+      (which.owner === undefined || owner === which.owner.id) &&
       (which.shellId === undefined || shellId === which.shellId)
   )
   return Promise.all(

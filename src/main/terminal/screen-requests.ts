@@ -42,7 +42,7 @@ export function createScreenRequests() {
     /** Nur das Fenster, das gefragt wurde, darf antworten. */
     received(requestId: number, screen: TerminalScreen, from: WindowConnection): void {
       const request = requests.get(requestId)
-      if (request?.owner.pageId === from.pageId) request.answer(screen)
+      if (request?.owner.id === from.id) request.answer(screen)
     }
   }
 }
