@@ -5,7 +5,8 @@
  * Antwort die gewählte Option trägt; Auswahl im Checkpoint, Vorschau und gesendete Antwort lesen es so.
  */
 import { pageOf } from './custom-page'
-import type { Interaction } from './interaction'
+import { finalReason, type Interaction } from './interaction'
+import { refuse, type Refusal } from './reasons'
 import { QUICK_TYPE_NAMES, type QuickTypeName } from './quick/index'
 import type { QuickFrame } from './quick/quick-type'
 import { quickFrameOf } from './quick/read'
@@ -26,4 +27,24 @@ export function frameQuestionOf(interaction: Interaction): FrameQuestion | undef
   const block = blockOf(interaction)
   const quick = block && quickFrameOf(interaction.content, interaction.schema)
   return quick && { ...quick, block }
+}
+
+/**
+ * Ob der Rahmen eine Auswahl im Baustein setzen darf (Ticket 11): nur bei einem Kurztyp, für die aktuelle Fassung
+ * einer offenen Frage und mit einer angebotenen Option. Sonst der Grund; eine Custom-Seite wählt nur ihr Gast.
+ */
+export function selectable(
+  interaction: Interaction,
+  choice: { version: number; optionId: string },
+  now: number
+): FrameQuestion | Refusal<'unauthorized' | 'unsupported' | 'expired' | 'closed' | 'conflict' | 'invalid_input'> {
+  const shown = frameQuestionOf(interaction)
+  if (!shown) return refuse('unauthorized')
+  if (!shown.block) return refuse('unsupported', '/interactionId')
+  const final = finalReason(interaction, now)
+  if (final) return final
+  if (interaction.version !== choice.version) return refuse('conflict', '/version')
+  if (interaction.state !== 'pending') return refuse('closed')
+  const offered = shown.question.options.some((option) => option.id === choice.optionId)
+  return offered ? shown : refuse('invalid_input', '/optionId')
 }

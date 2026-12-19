@@ -27,7 +27,7 @@
 import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
 import { optionOfProposal, pageOf } from '../../shared/interactions/custom-page'
-import { frameQuestionOf } from '../../shared/interactions/frame-question'
+import { frameQuestionOf, selectable } from '../../shared/interactions/frame-question'
 import { quickFrameSubmission } from '../../shared/interactions/quick/submission'
 import {
   draftOfView,
@@ -304,17 +304,10 @@ export function createInteractionFrame(parts: FrameParts) {
     choice: { version: number; optionId: string }
   ): FrameItem | FrameRefusal {
     const interaction = interactionOf(id)
-    const question = interaction && frameQuestionOf(interaction)
-    if (!interaction || !question) return refuse('unauthorized')
-    if (!question.block) return refuse('unsupported', '/interactionId')
     const holder = shown.get(id)
-    if (holder && holder.owner.id !== owner.id) return refuse('unauthorized')
-    const final = finalReason(interaction, now())
-    if (final) return final
-    if (interaction.version !== choice.version) return refuse('conflict', '/version')
-    if (interaction.state !== 'pending') return refuse('closed')
-    if (!question.question.options.some((option) => option.id === choice.optionId))
-      return refuse('invalid_input', '/optionId')
+    if (!interaction || (holder && holder.owner.id !== owner.id)) return refuse('unauthorized')
+    const question = selectable(interaction, choice, now())
+    if ('reason' in question) return question
     if (holder?.version !== interaction.version) show(owner, interaction)
     const before = storedDraft(id, question.question.id)
     if (before?.version !== choice.version || before.optionId !== choice.optionId) {
