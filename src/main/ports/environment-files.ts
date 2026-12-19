@@ -242,9 +242,9 @@ export interface EnvironmentFiles {
   /**
    * Die Zeilen `from` (ab 1) bis `from + count - 1` der Textdatei `entry`, ohne sie ganz zu laden: Das Lesen hört
    * nach der ersten Zeile hinter dem Ausschnitt auf (ollama-integration/05, G14). Zeilen enden an `\n` oder `\r\n`; ein
-   * Zeilenende am Schluss ist keine weitere Zeile. Eine Zeile über 65 536 Zeichen kommt gekürzt. `maxBytes` (Vorgabe
-   * 256 MiB): größer gilt als `too-large`. `not-text` für ein Nullbyte oder kein UTF-8 im gelesenen Teil. Verweisen
-   * folgt es wie `readText`.
+   * Zeilenende am Schluss ist keine weitere Zeile. Eine Zeile kommt auf ein Zeichen über `OWN_TOOL_LIMITS.lineLength`
+   * gekürzt. `maxBytes` (Vorgabe 256 MiB): größer gilt als `too-large`. `not-text` für ein Nullbyte oder kein UTF-8 im
+   * gelesenen Teil. Verweisen folgt es wie `readText`.
    */
   readLines(
     environment: AbsolutePath,

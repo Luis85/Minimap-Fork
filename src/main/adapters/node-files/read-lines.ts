@@ -5,6 +5,7 @@
  */
 import { constants } from 'node:fs'
 import type { FileHandle } from 'node:fs/promises'
+import { OWN_TOOL_LIMITS } from '../../../shared/local-agent/tools'
 import type { ReadLinesResult } from '../../ports/environment-files'
 import { openNoFollow } from './no-follow'
 
@@ -12,8 +13,11 @@ import { openNoFollow } from './no-follow'
 export const LINES_BYTES = 256 * 1024 * 1024
 /** Bis zu dieser Größe liest es bis zum Ende und nennt die Zahl aller Zeilen: Das kostet wenig. */
 const COUNT_BYTES = 1_000_000
-/** Längere Zeilen kommen gekürzt; so wächst der Speicher nicht mit einer Datei ohne Zeilenende. */
-const LINE_CHARS = 65_536
+/**
+ * Längere Zeilen kommen gekürzt; so wächst der Speicher nicht mit einer Datei ohne Zeilenende. Ein Zeichen über der
+ * Grenze von `read_file`, dem einzigen Leser: So sieht das Werkzeug noch, dass es kürzen und `…` setzen muss.
+ */
+const LINE_CHARS = OWN_TOOL_LIMITS.lineLength + 1
 const CHUNK_BYTES = 64 * 1024
 
 const codeOf = (error: unknown): string | undefined => (error as NodeJS.ErrnoException | undefined)?.code

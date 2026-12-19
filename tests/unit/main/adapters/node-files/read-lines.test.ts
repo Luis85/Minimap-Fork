@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { absolutePath, entryPath, type AbsolutePath } from '@src/shared/brands'
+import { OWN_TOOL_LIMITS } from '@src/shared/local-agent/tools'
 
 let folder: AbsolutePath
 const read = (name: string, from: number, count: number, maxBytes?: number) =>
@@ -12,6 +13,19 @@ const read = (name: string, from: number, count: number, maxBytes?: number) =>
 
 // Über 1 MB und über mehrere Stücke von 64 KiB: rund 2,4 MB in 100 000 Zeilen.
 const big = Array.from({ length: 100_000 }, (_, index) => `zeile ${index + 1} ${'x'.repeat(14)}`).join('\n') + '\n'
+
+// Die Stücke des Adapters sind 64 KiB groß: 655 Zeilen zu 100 Bytes füllen die ersten 65 500, die Zeile 656 trifft
+// mit ihrem letzten Byte (oder Zeichen) die Grenze bei 65 536.
+const CHUNK = 64 * 1024
+const before = ('z'.repeat(98) + '\r\n').repeat(655)
+const atBoundary = {
+  // `\r` ist das letzte Byte des ersten Stücks, `\n` das erste des zweiten.
+  crlf: before + 'w'.repeat(35) + '\r\ndanach\n',
+  // `ä` (zwei Bytes) liegt halb im ersten, halb im zweiten Stück.
+  utf8: before + 'w'.repeat(35) + 'ä\ndanach\n',
+  // Zeile 656 endet genau am Ende des ersten Stücks; danach über 1 MB, damit das Lesen dort aufhören darf.
+  exact: before + 'w'.repeat(35) + '\n' + big
+}
 
 beforeAll(async () => {
   folder = absolutePath(await realpath(await mkdtemp(join(tmpdir(), 'minimap-read-lines-'))))
@@ -21,6 +35,7 @@ beforeAll(async () => {
   await writeFile(join(folder, 'binär.bin'), Buffer.from([0x61, 0x00, 0x62]))
   await writeFile(join(folder, 'latin1.txt'), Buffer.from([0x61, 0xe4, 0x0a]))
   await writeFile(join(folder, 'lang.txt'), 'y'.repeat(200_000) + '\nzwei\n')
+  for (const [name, text] of Object.entries(atBoundary)) await writeFile(join(folder, `${name}.txt`), text)
   await mkdir(join(folder, 'ordner'))
 })
 
@@ -48,9 +63,24 @@ describe('readLines (Datei-Port)', () => {
     expect(await read('leer.txt', 1, 10)).toEqual({ lines: [], more: false, total: 0 })
   })
 
-  it('kürzt eine sehr lange Zeile, statt sie ganz zu halten', async () => {
+  it('liest über die Grenze zweier Stücke: `\\r\\n` geteilt, ein Zeichen geteilt, eine Zeile genau am Ende', async () => {
+    expect(Buffer.byteLength(before + 'w'.repeat(35))).toBe(CHUNK - 1)
+    expect(await read('crlf.txt', 655, 3)).toEqual({
+      lines: ['z'.repeat(98), 'w'.repeat(35), 'danach'],
+      more: false,
+      total: 657
+    })
+    expect(await read('utf8.txt', 656, 2)).toEqual({ lines: [`${'w'.repeat(35)}ä`, 'danach'], more: false, total: 657 })
+    expect(Buffer.byteLength(atBoundary.exact.slice(0, before.length + 36))).toBe(CHUNK)
+    const exact = await read('exact.txt', 656, 1)
+    expect(exact).toEqual({ lines: ['w'.repeat(35)], more: true })
+    expect(await read('exact.txt', 657, 1)).toEqual({ lines: [`zeile 1 ${'x'.repeat(14)}`], more: true })
+  })
+
+  // Ein Zeichen über der Grenze von `read_file`: So sieht das Werkzeug noch, dass es kürzen und `…` setzen muss.
+  it('kürzt eine sehr lange Zeile auf ein Zeichen über der Zeilengrenze der Werkzeuge, statt sie ganz zu halten', async () => {
     const range = await read('lang.txt', 1, 2)
-    expect(range).toMatchObject({ lines: ['y'.repeat(65_536), 'zwei'], more: false, total: 2 })
+    expect(range).toMatchObject({ lines: ['y'.repeat(OWN_TOOL_LIMITS.lineLength + 1), 'zwei'], more: false, total: 2 })
   })
 
   it('gibt die Gründe des Ports: kein Text, Ordner, fehlt, zu groß, draußen', async () => {
