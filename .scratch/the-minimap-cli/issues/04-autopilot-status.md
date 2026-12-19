@@ -6,7 +6,7 @@
 
 **Blocked by:** 02
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/specs/rechneruebergreifend.md), Q92.
 
@@ -18,3 +18,5 @@ Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/sp
   - Prüfung: standard · Unit-Test · manual
 
 ## Comments
+
+2026-12-19: Übergabe an den Autopilot.

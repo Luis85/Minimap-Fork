@@ -24,3 +24,5 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q89, Q9
   - Prüfung: review · keine Erklärtexte · studio
 
 ## Comments
+
+2026-12-19: Bei der Person: Clickdummy-Runden mit dem Nutzer.

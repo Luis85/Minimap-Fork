@@ -20,3 +20,5 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q99.
 ## Comments
 
 2026-12-19: Doku-Stand (remote-control.md, agent-view.md): Remote Control per `--remote-control` oder `remoteControlAtStartup`, nur mit claude.ai-Anmeldung, bei Team/Enterprise vom Admin freizuschalten; ob `--bg`-Sessions erreichbar sind, sagt die Doku nicht.
+
+2026-12-19: Bei der Person: Versuch auf einem echten Rechner mit claude.ai-Anmeldung.

@@ -6,7 +6,7 @@
 
 **Blocked by:** 59, 60
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/specs/rechneruebergreifend.md), Q104.
 
@@ -22,3 +22,5 @@ Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/sp
   - Prüfung: standard · Komponententest · studio
 
 ## Comments
+
+2026-12-19: Übergabe an den Autopilot.

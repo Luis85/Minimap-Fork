@@ -6,7 +6,7 @@
 
 **Blocked by:** 22
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q94, Q98, Q108, Q114; ADR 0029.
 
@@ -24,3 +24,5 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q94, Q9
   - Prüfung: standard · Komponententest · studio
 
 ## Comments
+
+2026-12-19: Übergabe an den Autopilot.

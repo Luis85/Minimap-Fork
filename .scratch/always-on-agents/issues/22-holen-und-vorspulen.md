@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q88, Q89, Q94, Q97, Q107, Q113; ADR 0029.
 
@@ -24,3 +24,5 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q88, Q8
   - Prüfung: standard · Kataloge vollständig · manual
 
 ## Comments
+
+2026-12-19: Übergabe an den Autopilot.

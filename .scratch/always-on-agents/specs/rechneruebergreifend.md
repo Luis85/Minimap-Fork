@@ -73,4 +73,4 @@ Auf einem Rechner entstehen Features und Tickets bis zur Übergabe an den Autopi
 
 - `always-on-agents`: 18 bis 28
 - `workflow-board`: 59 bis 62
-- `the-minimap-cli`: 01 bis 05
+- `the-minimap-cli`: 01 bis 06

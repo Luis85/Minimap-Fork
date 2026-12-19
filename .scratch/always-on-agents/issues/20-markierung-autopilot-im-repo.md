@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q85, Q86, Q93, Q105, Q109.
 
@@ -20,3 +20,5 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q85, Q8
   - Prüfung: review · Unit-Tests, Wiederherstellung bei gescheitertem Schreiben · manual
 
 ## Comments
+
+2026-12-19: Übergabe an den Autopilot.

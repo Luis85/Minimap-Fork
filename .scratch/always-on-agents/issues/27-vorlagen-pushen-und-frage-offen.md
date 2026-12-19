@@ -6,7 +6,7 @@
 
 **Blocked by:** the-minimap-cli/01
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q90, Q99.
 
@@ -20,3 +20,5 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q90, Q9
   - Prüfung: standard · Unit-Tests von `runs.ts` · manual
 
 ## Comments
+
+2026-12-19: Übergabe an den Autopilot.

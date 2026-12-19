@@ -6,7 +6,7 @@
 
 **Blocked by:** 22
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q96.
 
@@ -18,3 +18,5 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q96.
   - Prüfung: standard · Unit-Tests der Zählung und des Wächters · manual
 
 ## Comments
+
+2026-12-19: Übergabe an den Autopilot.

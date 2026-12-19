@@ -17,7 +17,7 @@ Aus der Produktrecherche vom 2026-12-10 (lokal unter `docs/research/`, nicht ver
 
 ## Entschieden: Autopilot ohne Fenster (Grilling 2026-12-19)
 
-Ein erster, enger Schnitt dieses Bereichs; alles andere bleibt ungegrillt. `minimap autopilot <Ordner>` startet denselben Hauptprozess ohne Fenster mit Sperre je Ordner, läuft im Vordergrund, nimmt Einstellungen als Schalter, prüft beim Start Git, Claude, Vertrauen und Upstream; `minimap autopilot status` liest den Verlauf ohne Verbindung zur App. Kein Dienst-Installer. Plan in [always-on-agents/specs/rechneruebergreifend.md](../always-on-agents/specs/rechneruebergreifend.md) (Q91, Q92, Q95, Q102, Q103), [ADR 0030](../../docs/adr/0030-minimap-ohne-fenster.md), Tickets 01–05.
+Ein erster, enger Schnitt dieses Bereichs; alles andere bleibt ungegrillt. `minimap autopilot <Ordner>` startet denselben Hauptprozess ohne Fenster mit Sperre je Ordner, läuft im Vordergrund, nimmt Einstellungen als Schalter, prüft beim Start Git, Claude, Vertrauen und Upstream; `minimap autopilot status` liest den Verlauf ohne Verbindung zur App. Kein Dienst-Installer. Plan in [always-on-agents/specs/rechneruebergreifend.md](../always-on-agents/specs/rechneruebergreifend.md) (Q91, Q92, Q95, Q102, Q103), [ADR 0030](../../docs/adr/0030-minimap-ohne-fenster.md), Tickets 01–06.
 
 ## Tickets
 

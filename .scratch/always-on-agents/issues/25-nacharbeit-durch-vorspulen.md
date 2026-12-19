@@ -6,7 +6,7 @@
 
 **Blocked by:** 22
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q100, erweitert Q24.
 
@@ -20,3 +20,5 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q100, e
   - Prüfung: standard · Unit-Test des Wächters · manual
 
 ## Comments
+
+2026-12-19: Übergabe an den Autopilot.

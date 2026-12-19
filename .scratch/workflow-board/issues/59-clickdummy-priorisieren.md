@@ -22,3 +22,5 @@ Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/sp
   - Prüfung: review · keine Erklärtexte · studio
 
 ## Comments
+
+2026-12-19: Bei der Person: Clickdummy-Runden mit dem Nutzer.

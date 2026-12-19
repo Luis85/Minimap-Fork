@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/specs/rechneruebergreifend.md), Q87, Q93; ändert 48 Entscheidung 6.
 
@@ -20,3 +20,5 @@ Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/sp
   - Prüfung: standard · Doku nennt beide Listen · manual
 
 ## Comments
+
+2026-12-19: Übergabe an den Autopilot.

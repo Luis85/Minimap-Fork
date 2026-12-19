@@ -6,7 +6,7 @@
 
 **Blocked by:** 59, always-on-agents/20
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/specs/rechneruebergreifend.md), Q105.
 
@@ -18,3 +18,5 @@ Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/sp
   - Prüfung: standard · E2E-Journey · studio
 
 ## Comments
+
+2026-12-19: Übergabe an den Autopilot.

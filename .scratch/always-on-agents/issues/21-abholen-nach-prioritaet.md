@@ -6,7 +6,7 @@
 
 **Blocked by:** workflow-board/60
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q87, ändert Q9.
 
@@ -18,3 +18,5 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q87, ä
   - Prüfung: standard · Spec nennt Q87 · manual
 
 ## Comments
+
+2026-12-19: Übergabe an den Autopilot.

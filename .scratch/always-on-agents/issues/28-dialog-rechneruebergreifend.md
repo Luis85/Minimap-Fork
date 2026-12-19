@@ -6,7 +6,7 @@
 
 **Blocked by:** 18, 20, 22, 23, 24, 25, 26, 27
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q89, Q96, Q98, Q105, Q107, Q109.
 
@@ -22,3 +22,5 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q89, Q9
   - Prüfung: review · Bildschirmfotos · studio
 
 ## Comments
+
+2026-12-19: Übergabe an den Autopilot.

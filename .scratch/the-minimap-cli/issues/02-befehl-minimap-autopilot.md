@@ -6,7 +6,7 @@
 
 **Blocked by:** 01, always-on-agents/22, always-on-agents/24, always-on-agents/26
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/specs/rechneruebergreifend.md), Q92, Q95; ADR 0030.
 
@@ -18,7 +18,11 @@ Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/sp
   - Prüfung: standard · Unit-Tests der Formatierung · manual
 - [ ] Strg+C: nichts Neues, laufende Sessions laufen weiter, Sperre frei, Exitcode 0.
   - Prüfung: review · Integrationstest mit Signal · manual
-- [ ] Der Befehl `minimap` ist nach der Installation je System erreichbar oder die Anleitung nennt den Pfad.
-  - Prüfung: critical · Versuch je Paket · manual
+- [ ] Die Paketkonfiguration legt den Befehl `minimap` je System in den Pfad, oder die Anleitung nennt ihn.
+  - Prüfung: review · Paketkonfiguration und Anleitung · manual
 
 ## Comments
+
+**Manuelle Prüfung nach dem Bau (Person, Q115):** je Paket (Windows, macOS, Linux) installieren und `minimap autopilot --check` aufrufen.
+
+2026-12-19: Übergabe an den Autopilot.
