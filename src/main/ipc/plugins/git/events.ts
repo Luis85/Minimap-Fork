@@ -17,7 +17,7 @@ import * as v from 'valibot'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { CHECKOUT_STATES, UPSTREAM_STATES, type CheckoutFacts } from '../../../../shared/git/checkout-facts'
 import type { gitPlugin } from '../../../../shared/plugins/git'
-import { branchName, checkoutId, commitHash } from '../../../../shared/plugins/git/events'
+import { branchName, checkoutId, commitHash } from '../../../../shared/git/checkout-ids'
 import { collect, type Collector } from '../../../../shared/util/collect'
 import type { PluginScope } from '../define'
 
