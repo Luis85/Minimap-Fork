@@ -222,6 +222,22 @@ function changeLayout(layout: Layout, event: LayoutEvent, id: PaneId): Layout {
   }
 }
 
+/** Ereignisse, deren Ansicht nicht von der bisherigen abhängt: eine Seite statt des Rasters oder das Raster selbst. */
+type PageEvent = Extract<ViewEvent, { type: 'grid' | 'page' | 'review' | 'costs' | 'workflows' | 'worktree' }>
+
+const PAGE_VIEWS: { [K in PageEvent['type']]: (event: Extract<PageEvent, { type: K }>) => View } = {
+  grid: () => ({ kind: 'grid' }),
+  page: (event) => ({ kind: event.kind }),
+  review: (event) => ({ kind: 'review', path: event.path }),
+  costs: (event) => (event.scope ? { kind: 'costs', scope: event.scope } : { kind: 'costs' }),
+  workflows: ({ type, ...target }) => ({ kind: type, ...target }),
+  worktree: (event) => ({ kind: 'worktree', path: event.path })
+}
+
+const isPageEvent = (event: ViewEvent): event is PageEvent => Object.hasOwn(PAGE_VIEWS, event.type)
+
+const pageView = (event: PageEvent): View => (PAGE_VIEWS[event.type] as (event: PageEvent) => View)(event)
+
 /**
  * Die nächste Ansicht. Ein Ereignis, das nicht passt, etwa „teilen“ ohne
  * Vollbild, lässt die Ansicht, wie sie ist (dasselbe Objekt). `id`: die ID,
@@ -233,6 +249,7 @@ export function next(view: View, event: ViewEvent, id: PaneId): View {
       return view.layout.active === event.pane ? viewOfVia(view.via) : view
     return inLayout(view, (layout) => changeLayout(layout, event, id))
   }
+  if (isPageEvent(event)) return pageView(event)
   switch (event.type) {
     case 'show':
       return show(view, event.content, false, id)
@@ -244,20 +261,6 @@ export function next(view: View, event: ViewEvent, id: PaneId): View {
       return withVia({ kind: 'starting' }, viaOf(view))
     case 'arrange':
       return withVia({ kind: 'open', layout: event.layout }, viaOf(view))
-    case 'grid':
-      return { kind: 'grid' }
-    case 'page':
-      return { kind: event.kind }
-    case 'review':
-      return { kind: 'review', path: event.path }
-    case 'costs':
-      return event.scope ? { kind: 'costs', scope: event.scope } : { kind: 'costs' }
-    case 'workflows': {
-      const { type, ...target } = event
-      return { kind: type, ...target }
-    }
-    case 'worktree':
-      return { kind: 'worktree', path: event.path }
     case 'features':
       return workflow(view, withEpic({ kind: 'features' as const }, event.epic))
     case 'board':
