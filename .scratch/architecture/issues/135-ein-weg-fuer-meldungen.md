@@ -62,6 +62,6 @@ Der Nutzer hat am 19. Dezember 2026 entschieden: Für Ereignisse gilt dasselbe w
 - Polling gibt es über `poll()` aus `src/shared/util/follow.ts`: Git-Branch, Checkout und Worktrees, Vorschau, Canvas, Inbox und den Tick der Workflow-Läufe.
 - Mehrere Datei-Watcher laufen am Katalog-Watcher vorbei: Explorer, Workflow-Konfiguration, Studio, Canvas und Inbox. Der Katalog-Watcher (`environment-watch.ts`) überspringt `.git`, `.minimap` und `.claude`.
 
-Das Zusammenlegen der Datei-Watcher gehört nicht hierher. Es wäre ein eigenes Ticket, wenn gewünscht.
+Das Zusammenlegen der Datei-Watcher macht [137](137-ein-dateiwaechter-je-umgebung.md).
 
 Ist der Umfang für einen Schreiber zu groß, teilt der Orchestrator das Ticket in „Klassen und Signale“ und „Listener und Polling“.
