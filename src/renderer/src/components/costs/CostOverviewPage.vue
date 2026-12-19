@@ -34,7 +34,7 @@ const t = useMessages()
 /** Der gewählte Tag im Verlauf. */
 const selectedDay = ref<string | null>(null)
 
-const overview = computed(() => store.data && costsOverview(store.data, store.range))
+const overview = computed(() => store.context && costsOverview(store.context))
 const breakdowns = computed(() => (overview.value ? breakdownsOf(overview.value.context, overview.value.total) : []))
 const typesOverlap = computed(() => {
   const types = breakdowns.value.find((breakdown) => breakdown.kind === 'ticketType')

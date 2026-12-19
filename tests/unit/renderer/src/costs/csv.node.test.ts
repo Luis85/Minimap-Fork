@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import { CSV_COLUMNS, costsCsv, exportNoticeText, isoInZone } from '@src/renderer/src/costs/csv'
+import { costContext } from '@src/renderer/src/costs/cost-totals'
 import { costsOverview } from '@src/renderer/src/costs/overview'
 import { costDataWith, costSession, dayBuckets } from '@tests/fakes/cost-data'
 import { folderData, OPUS } from '@tests/fakes/cost-folder'
@@ -15,7 +16,7 @@ function table(text: string): Record<string, string>[] {
 }
 
 function csvOf(range: 7 | 30 | 'all', data = folderData()): string {
-  const { context, total } = costsOverview(data, range)
+  const { context, total } = costsOverview(costContext(data, range))
   return costsCsv(context, total.ids)
 }
 
@@ -85,7 +86,7 @@ describe('CSV der Kosten (kosten/06)', () => {
       }),
       costSession('c', { own: dayBuckets('claude-neu-1', ['2026-12-18', 10, 0]) })
     ])
-    const rows = table(costsCsv(costsOverview(data, 7).context, sids('a', 'c')))
+    const rows = table(costsCsv(costsOverview(costContext(data, 7)).context, sids('a', 'c')))
     expect(
       rows.map((row) => [row['session_id'], row['day'], row['reported_usd'], row['estimated_usd'] === ''])
     ).toEqual([
@@ -109,7 +110,7 @@ describe('CSV der Kosten (kosten/06)', () => {
         }
       })
     ])
-    const rows = table(costsCsv(costsOverview(data, 7).context, sids('a')))
+    const rows = table(costsCsv(costsOverview(costContext(data, 7)).context, sids('a')))
     expect(
       rows.map((row) => [row['model'], row['day'], row['input_tokens'], row['reported_usd'], row['estimated_usd']])
     ).toEqual([
@@ -134,7 +135,7 @@ describe('CSV der Kosten (kosten/06)', () => {
       costSession('c', { own: dayBuckets(OPUS, ['2026-12-18', 10, 0]), reported: { kind: 'own', cost } })
     ])
     expect(CSV_COLUMNS.at(-1)).toBe('reported_origin')
-    const rows = table(costsCsv(costsOverview(data, 7).context, sids('a', 'b', 'c')))
+    const rows = table(costsCsv(costsOverview(costContext(data, 7)).context, sids('a', 'b', 'c')))
     expect(rows.map((row) => [row['session_id'], row['reported_origin']])).toEqual([
       ['a', 'included'],
       ['b', 'subtracted'],

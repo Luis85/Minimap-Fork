@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import { breakdownsOf, overlaps } from '@src/renderer/src/costs/breakdowns'
+import { costContext } from '@src/renderer/src/costs/cost-totals'
 import { costsOverview } from '@src/renderer/src/costs/overview'
 import { folderData } from '@tests/fakes/cost-folder'
 
 afterEach(() => setLanguage('de'))
 
 function breakdowns(range: 7 | 30 | 'all' = 30) {
-  const { context, total } = costsOverview(folderData(), range)
+  const { context, total } = costsOverview(costContext(folderData(), range))
   return { list: breakdownsOf(context, total), total }
 }
 
@@ -44,7 +45,7 @@ describe('Aufschlüsselungen (kosten/06)', () => {
   it('nennt einen fehlenden Provider „unbekannt“ und nimmt nur Tage des Zeitraums', () => {
     const data = folderData()
     data.sessions[0]!.route = { provider: 'unknown', credential: 'unknown' }
-    const { context, total } = costsOverview(data, 7)
+    const { context, total } = costsOverview(costContext(data, 7))
     const provider = breakdownsOf(context, total).find((one) => one.kind === 'provider')
     expect(provider?.rows.map(({ label, money }) => [label, money.tokens])).toEqual([
       ['unbekannt', 5_100_000],

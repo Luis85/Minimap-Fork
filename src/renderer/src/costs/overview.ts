@@ -9,7 +9,7 @@
 import type { SessionId } from '../../../shared/brands'
 import type { SessionStatus } from '../../../shared/session'
 import { m } from '../composables/use-i18n'
-import { activeDays, costContext, moneyByBucket, totalOf, type CostContext, type CostTotal } from './cost-totals'
+import { activeDays, moneyByBucket, totalOf, type CostContext, type CostTotal } from './cost-totals'
 import { DAY_MS, fillDays, lastDays, type CostDay } from './day-history'
 import { byMoney, moneyAmount, moneyShare } from './money'
 import type { CostRange } from './range'
@@ -161,9 +161,9 @@ function topSessions(context: CostContext, folder: CostTotal): SessionRow[] {
     .slice(0, TOP_SESSIONS)
 }
 
-/** Die Übersicht des Ordners im Zeitraum. */
-export function costsOverview(data: CostContext['data'], range: CostRange): CostsOverview {
-  const context = costContext(data, range)
+/** Die Übersicht des Ordners im Zeitraum (`store.context`). */
+export function costsOverview(context: CostContext): CostsOverview {
+  const { data, range } = context
   const total = totalOf(context, data.assignment.folder)
   const active = activeDays(data)
   const overview: CostsOverview = {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
 import { costsBackLink } from '@src/renderer/src/costs/back-link'
+import { costContext } from '@src/renderer/src/costs/cost-totals'
 import { costsOverview } from '@src/renderer/src/costs/overview'
 import { basisFlags, costNotices, metricsText, sumFigures } from '@src/renderer/src/costs/summary'
 import { folderData } from '@tests/fakes/cost-folder'
@@ -12,7 +13,7 @@ const plain = (text: string) => text.replace(/\u00a0/g, ' ')
 
 describe('Summenzeile des Ordners (kosten/06)', () => {
   it('zeigt geschätzten und gemeldeten Betrag, Tokens getrennt, Dauern, Sessions und Kennzahlen', () => {
-    const { total } = costsOverview(folderData(), 30)
+    const { total } = costsOverview(costContext(folderData(), 30))
     const figures = sumFigures(total).map(({ value, label, note }) =>
       plain([value, label, note].filter(Boolean).join(' '))
     )
@@ -35,10 +36,10 @@ describe('Summenzeile des Ordners (kosten/06)', () => {
   })
 
   it('setzt einen Strich, wenn keine Session einen Betrag meldet', () => {
-    const { total } = costsOverview(folderData(), 7)
+    const { total } = costsOverview(costContext(folderData(), 7))
     const data = folderData()
     data.sessions[0]!.reported = { kind: 'missing' }
-    const { total: without } = costsOverview(data, 7)
+    const { total: without } = costsOverview(costContext(data, 7))
     expect(plain(sumFigures(total)[1]?.value ?? '')).toBe('12,00 $')
     expect(sumFigures(without)[1]).toEqual({ value: '–', label: 'gemeldet' })
   })
@@ -46,7 +47,7 @@ describe('Summenzeile des Ordners (kosten/06)', () => {
   it('nennt die Grundlage, Tokens ohne Preis mit Modell und laufende Sessions', () => {
     const data = folderData({ running: [sid('a')] })
     data.names.sessions['a'] = { title: 'Kosten bauen' }
-    const { total } = costsOverview(data, 30)
+    const { total } = costsOverview(costContext(data, 30))
     expect(basisFlags(total, data)).toEqual({
       prices: { custom: false, asOf: data.prices.builtInAsOf },
       reportedSessions: 1,
@@ -60,7 +61,7 @@ describe('Summenzeile des Ordners (kosten/06)', () => {
     const data = folderData()
     const a = data.sessions.find((one) => one.sessionId === sid('a'))!
     if (a.reported.kind === 'own') a.reported.cost.hasUnknownModelCost = true
-    const flags = basisFlags(costsOverview(data, 'all').total, data)
+    const flags = basisFlags(costsOverview(costContext(data, 'all')).total, data)
     expect(flags).toMatchObject({ reportedSessions: 1, unknownModelCost: true })
     expect(flags).not.toHaveProperty('reportedWhole')
   })
@@ -73,12 +74,12 @@ describe('Summenzeile des Ordners (kosten/06)', () => {
       own: true as const
     }
     const data = folderData({ prices: { own: [own], invalid: false, builtInAsOf: '2026-12-19' } })
-    const { total } = costsOverview(data, 30)
+    const { total } = costsOverview(costContext(data, 30))
     expect(basisFlags(total, data).prices).toEqual({ custom: true, asOf: '2026-12-02' })
   })
 
   it('fasst die Kennzahlen einer Zeile leise in einen Satz', () => {
-    const { features } = costsOverview(folderData(), 30)
+    const { features } = costsOverview(costContext(folderData(), 30))
     expect(metricsText(features[0]!.total.sum.metrics)).toBe(
       '14 Werkzeugaufrufe (davon 1 fehlgeschlagen) · 0 Subagenten · 1 geänderte Dateien · +40 Zeilen hinzugefügt · −2 Zeilen entfernt · 3 Prompts'
     )

@@ -12,7 +12,7 @@ const near = (value: number) => Number(value.toFixed(6))
 
 describe('Summe des Ordners im Zeitraum (kosten/06)', () => {
   it('zählt nur Sessions mit Tokens im Zeitraum, jede einmal', () => {
-    const { total } = costsOverview(folderData(), 30)
+    const { total } = costsOverview(costContext(folderData(), 30))
     expect(total.ids).toEqual(sids('a', 'b', 'c'))
     expect(total.sum.sessions).toBe(3)
     // a: 5 + 2,50 + 2 (Cache) = 9,50 $; b: 1 + 0,40 = 1,40 $; c hat keinen Preis.
@@ -22,8 +22,8 @@ describe('Summe des Ordners im Zeitraum (kosten/06)', () => {
   })
 
   it('nimmt in 7 Tagen nur die Tage dieser Woche, in „Alles“ jede Session', () => {
-    expect(costsOverview(folderData(), 7).total.ids).toEqual(sids('a', 'c'))
-    expect(costsOverview(folderData(), 'all').total.ids).toEqual(sids('a', 'b', 'c', 'd'))
+    expect(costsOverview(costContext(folderData(), 7)).total.ids).toEqual(sids('a', 'c'))
+    expect(costsOverview(costContext(folderData(), 'all')).total.ids).toEqual(sids('a', 'b', 'c', 'd'))
   })
 
   it('zeigt einen Betrag nie als 0, wenn kein Token einen Preis hat', () => {
@@ -33,16 +33,16 @@ describe('Summe des Ordners im Zeitraum (kosten/06)', () => {
 
   it('kennt den leeren Zeitraum und den letzten aktiven Tag', () => {
     const data = costDataWith([costSession('d', { own: dayBuckets(OPUS, ['2026-10-01', 100, 0]) })])
-    const overview = costsOverview(data, 7)
+    const overview = costsOverview(costContext(data, 7))
     expect(overview.empty).toBe(true)
     expect(overview.lastActiveDay).toBe('2026-10-01')
-    expect(costsOverview(data, 'all').empty).toBe(false)
+    expect(costsOverview(costContext(data, 'all')).empty).toBe(false)
   })
 })
 
 describe('Features, Epics und „Ohne Ticket“ (kosten/06)', () => {
   it('zeigt die Features nach Betrag mit Anteil am Ordner und Tickets mit Sessions', () => {
-    const { features } = costsOverview(folderData(), 30)
+    const { features } = costsOverview(costContext(folderData(), 30))
     expect(features.map(({ id, title, path, tickets }) => ({ id, title, path, tickets }))).toEqual([
       { id: 'kosten', title: 'Kosten und Analytics', path: '.scratch/kosten/', tickets: 2 },
       { id: 'board', title: 'Workflow-Board', path: '.scratch/board/', tickets: 1 }
@@ -55,7 +55,7 @@ describe('Features, Epics und „Ohne Ticket“ (kosten/06)', () => {
   })
 
   it('lässt Features ohne Session im Zeitraum weg und zählt Tickets im Zeitraum', () => {
-    const { features } = costsOverview(folderData(), 7)
+    const { features } = costsOverview(costContext(folderData(), 7))
     expect(features.map(({ id, tickets }) => [id, tickets])).toEqual([
       ['kosten', 2],
       ['board', 1]
@@ -64,7 +64,7 @@ describe('Features, Epics und „Ohne Ticket“ (kosten/06)', () => {
   })
 
   it('gruppiert nach Epic mit eigener Summe und „Ohne Epic“ zuletzt', () => {
-    const { epics } = costsOverview(folderData(), 30)
+    const { epics } = costsOverview(costContext(folderData(), 30))
     expect(epics.map(({ id, title, features }) => [id, title, features.map((one) => one.id)])).toEqual([
       ['analytics', 'Analytics', ['kosten']],
       [undefined, 'Ohne Epic', ['board']]
@@ -73,8 +73,8 @@ describe('Features, Epics und „Ohne Ticket“ (kosten/06)', () => {
   })
 
   it('setzt „Ohne Ticket“ ab, nur wenn es dort Sessions im Zeitraum gibt', () => {
-    expect(costsOverview(folderData(), 30).withoutTicket).toBeUndefined()
-    const all = costsOverview(folderData(), 'all').withoutTicket
+    expect(costsOverview(costContext(folderData(), 30)).withoutTicket).toBeUndefined()
+    const all = costsOverview(costContext(folderData(), 'all')).withoutTicket
     expect(all?.title).toBe('Ohne Ticket')
     expect(all?.total.ids).toEqual(sids('d'))
   })
@@ -84,7 +84,7 @@ describe('Teuerste Sessions und Verlauf (kosten/06)', () => {
   it('nennt höchstens fünf Sessions nach Betrag mit dem Ort, an dem sie zählen', () => {
     const data = folderData()
     data.names.sessions['a'] = { title: 'Kosten bauen', status: 'running' }
-    const { topSessions } = costsOverview(data, 'all')
+    const { topSessions } = costsOverview(costContext(data, 'all'))
     expect(topSessions.map(({ id, title, status, place }) => ({ id, title, status, place }))).toEqual([
       { id: 'a', title: 'Kosten bauen', status: 'running', place: '#06, #07 · Kosten und Analytics' },
       { id: 'b', title: 'b', status: undefined, place: '#06 · Kosten und Analytics' },
@@ -100,11 +100,11 @@ describe('Teuerste Sessions und Verlauf (kosten/06)', () => {
       costSession('leer'),
       costSession('gemeldet', { reported: { kind: 'own', cost: reported } })
     ])
-    expect(costsOverview(data, 'all').topSessions.map(({ id }) => id)).toEqual(sids('a', 'gemeldet'))
+    expect(costsOverview(costContext(data, 'all')).topSessions.map(({ id }) => id)).toEqual(sids('a', 'gemeldet'))
   })
 
   it('füllt jeden Tag des Zeitraums, mit Tokens ohne Preis je Tag', () => {
-    const { days } = costsOverview(folderData(), 30)
+    const { days } = costsOverview(costContext(folderData(), 30))
     expect(days).toHaveLength(30)
     expect(days.at(-1)).toEqual({ day: '2026-12-19', amount: { kind: 'known', usd: 0 }, tokens: 0 })
     const yesterday = days.at(-2)
