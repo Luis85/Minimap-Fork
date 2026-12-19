@@ -1,21 +1,40 @@
 <script setup lang="ts">
 /**
- * Das Blatt „Text“ (agent-driven-interactions/43): ein mehrzeiliges Feld. Jede Eingabe ist nur lokale Auswahl des
- * Blatts (`pick`); gesendet wird über die Aktionen des Rahmens. Der Text liegt im Hauptprozess, nicht in der
- * Komponente: Ein Wechsel zwischen Session und Übersicht verliert ihn nicht.
+ * Das Blatt „Text“ (agent-driven-interactions/43, 45): ein mehrzeiliges Feld, mit `singleLine` ein einzeiliges.
+ * Jede Eingabe ist nur lokale Auswahl des Blatts (`pick`); gesendet wird über die Aktionen des Rahmens. Der Text
+ * liegt im Hauptprozess, nicht in der Komponente: Ein Wechsel zwischen Session und Übersicht verliert ihn nicht.
+ * Er wird nur als Text gezeigt. Solange das Feld den Fokus hat, überschreibt ein neu gelesener Stand den getippten
+ * Text nicht (jede Auswahl meldet `interactions.changed`, das Lesen kann einen älteren Stand liefern).
  */
-import { useId } from 'vue'
-import { TEXT_MAX } from '../../../../shared/interactions/quick/compose-text'
+import { ref, useId, watch } from 'vue'
+import { LINE_MAX, TEXT_MAX } from '../../../../shared/interactions/quick/compose-text'
 import { useMessages } from '../../composables/use-i18n'
 
-defineProps<{ label: string; value?: string | undefined; optional?: boolean | undefined; disabled?: boolean }>()
+const props = defineProps<{
+  label: string
+  value?: string | undefined
+  optional?: boolean | undefined
+  singleLine?: boolean | undefined
+  disabled?: boolean
+}>()
 const emit = defineEmits<{ pick: [value: string] }>()
 
 const t = useMessages()
 const id = useId()
+const text = ref(props.value ?? '')
+const focused = ref(false)
+watch(
+  () => props.value,
+  (next) => {
+    if (!focused.value) text.value = next ?? ''
+  }
+)
 
 function typed(event: Event): void {
-  if (event.target instanceof HTMLTextAreaElement) emit('pick', event.target.value)
+  const field = event.target
+  if (!(field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement)) return
+  text.value = field.value
+  if (!props.disabled) emit('pick', field.value)
 }
 </script>
 
@@ -24,15 +43,31 @@ function typed(event: Event): void {
     <label :for="id" dir="auto">
       {{ label }}<span v-if="optional" class="quiet"> · {{ t.interactions.compose.optional }}</span>
     </label>
+    <input
+      v-if="singleLine"
+      :id="id"
+      type="text"
+      dir="auto"
+      :maxlength="LINE_MAX"
+      :value="text"
+      :required="!optional"
+      :disabled="disabled"
+      @input="typed"
+      @focus="focused = true"
+      @blur="focused = false"
+    />
     <textarea
+      v-else
       :id="id"
       rows="2"
       dir="auto"
       :maxlength="TEXT_MAX"
-      :value="value ?? ''"
+      :value="text"
       :required="!optional"
       :disabled="disabled"
       @input="typed"
+      @focus="focused = true"
+      @blur="focused = false"
     />
   </div>
 </template>
@@ -44,8 +79,13 @@ function typed(event: Event): void {
   min-width: 0;
 }
 
-textarea {
+textarea,
+input {
   width: 100%;
+  box-sizing: border-box;
+}
+
+textarea {
   resize: vertical;
 }
 

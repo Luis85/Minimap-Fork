@@ -21,11 +21,14 @@
  * Nichts sonst ändern: Werkzeugliste, Fähigkeiten und der Rahmen lesen dieses Verzeichnis.
  */
 import { budgetType } from './budget'
+import { bugType } from './bug'
 import { choiceType } from './choice'
 import { composeType } from './compose'
+import { handoffType } from './handoff'
 import { scopeType } from './scope'
 import { styleType } from './style'
 import type { AnyQuickType } from './quick-type'
+import { sourcesType } from './sources'
 
 const QUICK_TYPES = {
   choice: choiceType,
@@ -34,6 +37,10 @@ const QUICK_TYPES = {
   // Tagesplanung und Auftragsrahmen (Ticket 43): im Rahmen ein Compose-Baum aus Plan, Slider und Text.
   budget: budgetType,
   scope: scopeType,
+  // Quellen, Fehler und Übergabe (Ticket 45): im Rahmen ein flacher Baum der Antwortfelder (`field-type.ts`).
+  sources: sourcesType,
+  bug: bugType,
+  handoff: handoffType,
   // Stilauswahl (Ticket 47): Richtungen an denselben Beispieldaten, Entwurf als Ganzes in `values`.
   style: styleType
 } as const satisfies Readonly<Record<string, AnyQuickType>>

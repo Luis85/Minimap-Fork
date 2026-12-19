@@ -49,7 +49,8 @@ export const SERVER_INSTRUCTIONS =
  * 1.3: Blatt `compare` im Compose-Baum (agent-driven-interactions/36);
  * 1.6: budget, scope und die Blätter text und plan (agent-driven-interactions/43);
  * 1.7: Datenknoten im Compose-Baum (agent-driven-interactions/37);
- * 1.8: Ticket 45; 1.9: Kurztyp `style` (agent-driven-interactions/47).
+ * 1.8: sources, bug und handoff mit den Blättern many und single, Text einzeilig (agent-driven-interactions/45).
+ * 1.9: Kurztyp `style` (agent-driven-interactions/47).
  */
 const SERVER_VERSION = '1.9.0'
 
