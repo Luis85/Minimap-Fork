@@ -133,7 +133,7 @@ function created(path: string) {
 article {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
   overflow-wrap: anywhere;
   max-width: 72ch;
@@ -201,8 +201,8 @@ textarea {
 }
 .tools .icon-button,
 .tools :slotted(.icon-button) {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   color: var(--muted);
 }
 .tools .icon-button :deep(svg),
