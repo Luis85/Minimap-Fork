@@ -26,6 +26,7 @@ import { budgetType } from './budget'
 import { bugType } from './bug'
 import { choiceType } from './choice'
 import { composeType } from './compose'
+import { grillingType } from './grilling'
 import { handoffType } from './handoff'
 import { matrixType } from './matrix'
 import { scopeType } from './scope'
@@ -50,7 +51,9 @@ const QUICK_TYPES = {
   // Stilauswahl (Ticket 47): Richtungen an denselben Beispieldaten, Entwurf als Ganzes in `values`.
   style: styleType,
   // C4-Architektur betrachten (Ticket 50): informativ, ohne Antwort; das Modell aus Ticket 49.
-  architecture: architectureType
+  architecture: architectureType,
+  // Fragerunde mit Empfehlungen (Ticket 15): geführte Ansicht und Übersicht auf demselben Entwurf (`grilling-round.ts`).
+  grilling: grillingType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
 /** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */

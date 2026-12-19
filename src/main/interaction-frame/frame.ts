@@ -31,6 +31,7 @@ import { frameQuestionOf, selectable, type FrameSelection } from '../../shared/i
 import { createLocalDrafts } from './local-drafts'
 import { quickFrameSubmission } from '../../shared/interactions/quick/submission'
 import { commentSubmission, type FrameComment } from '../../shared/interactions/quick/compose-comment'
+import { researchSubmission, type FrameResearch } from '../../shared/interactions/quick/grilling-research'
 import {
   draftView,
   frameItemOf,
@@ -172,6 +173,7 @@ export function createInteractionFrame(parts: FrameParts) {
     const draft = drafts.current(interaction)
     return frameItemOf(interaction, draft?.optionId, {
       ...(draft?.values && { values: draft.values }),
+      ...(draft?.round && { round: draft.round }),
       ...(changedAt !== undefined && { changedAt }),
       ...(pendingDelivery && { pendingDelivery }),
       ...(proposal && { proposal }),
@@ -303,7 +305,7 @@ export function createInteractionFrame(parts: FrameParts) {
     const question = selectable(interaction, choice, now())
     if ('reason' in question) return question
     if (holder?.version !== interaction.version) show(owner, interaction)
-    if (drafts.choose(id, question.question.id, choice)) {
+    if (drafts.choose(id, question.question.id, choice, question)) {
       views.changed(id)
       changed(interaction.owner.environmentId)
     }
@@ -425,6 +427,15 @@ export function createInteractionFrame(parts: FrameParts) {
     return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
   }
 
+  /** Eine Rückfrage zu einem Schritt der Fragerunde (Ticket 15): wie ein Kommentar nur aus Fenster und Fassung. */
+  function research(owner: BrowserOwner, id: InteractionId, input: FrameResearch): FrameItem | FrameRefusal {
+    claimBlock(owner, id)
+    const interaction = shownTo(owner, id, input.version)
+    if ('reason' in interaction) return interaction
+    const raw = researchSubmission(interaction, input)
+    return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
+  }
+
   /**
    * Der Nutzer bestätigt die vorgeschlagene Folgeaktion: nur genau die, die der
    * Gast für diese Fassung vorschlug, mit den Daten, die der Rahmen zeigte.
@@ -532,6 +543,7 @@ export function createInteractionFrame(parts: FrameParts) {
     send,
     select,
     comment,
+    research,
     confirmRequest,
     place,
     stop,

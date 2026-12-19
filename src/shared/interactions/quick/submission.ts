@@ -14,6 +14,8 @@ import { submissionOf, type FrameSend, type LocalDraft } from '../frame'
 import type { InteractionEventId } from '../ids'
 import { isFinal, type Interaction } from '../interaction'
 import { refuse } from '../reasons'
+import { EMPTY_ROUND, roundOf } from './grilling-round'
+import type { GrillingFrame } from './grilling-steps'
 import { answersInValues } from './quick-type'
 import { quickAnswerOf, quickFrameOf } from './read'
 
@@ -58,6 +60,7 @@ export function quickFrameSubmission(interaction: Interaction, send: FrameSend, 
   if (send.action === 'decline') return quickSubmissionOf(interaction, { ...shown, action: 'decline' })
   if (send.action === 'own') return quickSubmissionOf(interaction, { ...shown, action: 'own', text: send.text ?? '' })
   const frame = quickFrameOf(interaction.content, interaction.schema)
+  if (frame?.grilling) return grillingSubmission(interaction, send, frame.grilling, draft)
   const compose = frame !== undefined && answersInValues(frame)
   const known = interaction.events.some((event) => event.eventId === send.eventId)
   const field = compose ? 'values' : 'optionId'
@@ -67,4 +70,25 @@ export function quickFrameSubmission(interaction: Interaction, send: FrameSend, 
   }
   const selection = compose ? { values: send.values } : { optionId: send.optionId }
   return quickSubmissionOf(interaction, { ...shown, action: 'send', selection })
+}
+
+/**
+ * Senden einer Fragerunde (Ticket 15): Gesendet wird nur, was die Vorschau zeigte (`answers`, nur aktive und
+ * bestätigte Antworten); weicht der Entwurf inzwischen ab, ist das `conflict`. Eine unvollständige Runde ergibt
+ * keine Nutzlast (`invalid_input` an `/selection`).
+ */
+function grillingSubmission(
+  interaction: Interaction,
+  send: FrameSend,
+  frame: GrillingFrame,
+  draft: LocalDraft | undefined
+) {
+  const shown = { version: send.version, eventId: send.eventId }
+  const round = draft?.round ?? EMPTY_ROUND
+  const known = interaction.events.some((event) => event.eventId === send.eventId)
+  if (!known && !isFinal(interaction.state)) {
+    if (send.answers === undefined) return refuse('invalid_input', '/answers')
+    if (!sameJson(send.answers, roundOf(frame, round).answers)) return refuse('conflict', '/answers')
+  }
+  return quickSubmissionOf(interaction, { ...shown, action: 'send', selection: { round } })
 }

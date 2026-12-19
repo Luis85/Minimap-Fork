@@ -8,6 +8,7 @@ import { interactionArchitecture } from './interaction-architecture'
 import { interactionCompare } from './interaction-compare'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
+import { interactionGrilling } from './interaction-grilling'
 import { interactionTemplates } from './interaction-templates'
 
 export const interactions = {
@@ -105,6 +106,7 @@ export const interactions = {
   /** Entscheidungsmatrix und Sammelreview (Ticket 44). */
   review: interactionReview,
   style: interactionStyle,
+  grilling: interactionGrilling,
   /** Die Standardvorlagen unter „Komponenten“ (Ticket 13). */
   templates: interactionTemplates,
   /** Der Baustein `architecture` (Ticket 50): C4-Sichten mit Navigation und Textalternative. */
@@ -130,7 +132,8 @@ export const interactions = {
     bug: 'Fehlerprotokoll',
     handoff: 'Übergabe',
     style: 'Stilauswahl',
-    architecture: 'Architektur'
+    architecture: 'Architektur',
+    grilling: 'Fragerunde'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */

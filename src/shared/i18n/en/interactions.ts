@@ -4,6 +4,7 @@ import { interactionArchitecture } from './interaction-architecture'
 import { interactionCompare } from './interaction-compare'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
+import { interactionGrilling } from './interaction-grilling'
 import { interactionTemplates } from './interaction-templates'
 
 export const interactions: InteractionMessages = {
@@ -83,6 +84,7 @@ export const interactions: InteractionMessages = {
   compare: interactionCompare,
   review: interactionReview,
   style: interactionStyle,
+  grilling: interactionGrilling,
   templates: interactionTemplates,
   architecture: interactionArchitecture,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
@@ -103,7 +105,8 @@ export const interactions: InteractionMessages = {
     bug: 'Bug report',
     handoff: 'Handoff',
     style: 'Style choice',
-    architecture: 'Architecture'
+    architecture: 'Architecture',
+    grilling: 'Question round'
   },
   recommended: 'Recommended',
   /** Datenknoten im Compose-Baum (agent-driven-interactions/37): Stelle öffnen und Kommentar mit Anker. */

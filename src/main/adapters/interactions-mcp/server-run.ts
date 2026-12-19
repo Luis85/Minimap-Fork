@@ -69,7 +69,7 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.12: Kurztyp architecture, Zweck report und Modus informational (agent-driven-interactions/50);
  * 1.13: get_docs und der Skill minimap-interactions (agent-driven-interactions/14).
  */
-const SERVER_VERSION = '1.13.0'
+const SERVER_VERSION = '1.17.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')

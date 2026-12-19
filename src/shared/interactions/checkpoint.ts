@@ -48,6 +48,22 @@ const branchSchema = v.strictObject({
   basis: v.optional(basisSchema)
 })
 
+/** Aktive und inaktive Zweige je Frage-ID; eine ID steht nie in beiden (auch für die Fragerunde, Ticket 15). */
+export const branchesSchema = v.pipe(
+  v.strictObject({ active: entries(branchSchema), inactive: entries(branchSchema) }),
+  v.check(({ active, inactive }) => !Object.keys(active).some((id) => Object.hasOwn(inactive, id)))
+)
+
+/**
+ * Was eine Fragerunde (Ticket 15) neben Schritt und Zweigen merkt: die Fassung des Entwurfs, die übersprungenen
+ * Fragen und ob die Übersicht offen ist.
+ */
+const roundSchema = v.strictObject({
+  version: counterSchema,
+  skipped: ids,
+  overview: v.optional(v.literal(true))
+})
+
 /**
  * Ein Quizversuch mit eigener ID, gebundener Fragenfassung und dem
  * Fingerabdruck ihres Schlüssels (`quizKeyFingerprint`), Aufgabenfolge und Hinweisen.
@@ -71,13 +87,14 @@ const reportSchema = v.strictObject({
 const checkpointViewSchema = v.pipe(
   v.strictObject({
     step: v.optional(localIdSchema),
-    branches: v.strictObject({ active: entries(branchSchema), inactive: entries(branchSchema) }),
+    branches: branchesSchema,
     attempt: v.optional(attemptSchema),
     report: v.optional(reportSchema),
     /** Der Checkpoint des Gastes einer Custom-Seite (Ticket 09): Schritt, Formularwerte, Fokusanker je Fassung. */
-    guest: v.optional(guestCheckpointSchema)
+    guest: v.optional(guestCheckpointSchema),
+    /** Der Stand einer Fragerunde (Ticket 15); Schritt und Zweige stehen in `step` und `branches`. */
+    round: v.optional(roundSchema)
   }),
-  v.check(({ branches }) => !Object.keys(branches.active).some((id) => Object.hasOwn(branches.inactive, id))),
   v.check((view) => jsonLength(view) <= MAX_VIEW_LENGTH)
 )
 
