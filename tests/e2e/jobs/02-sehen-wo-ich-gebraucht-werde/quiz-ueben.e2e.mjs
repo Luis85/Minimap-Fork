@@ -15,7 +15,7 @@ const button = (name) => byRole('button', name, quiz())
 const radio = (name) => byRole('radio', name, quiz())
 const answerField = () => byRole('textbox', 'Antwort', quiz())
 const position = () => quiz().getByText(/^(Lernen|Selbsttest)( · Wiederholung)? · \d+ von \d+$/)
-const alert = () => byRole('alert', undefined, quiz())
+const alert = () => quiz().getByRole('alert')
 // ohne Namen: Die Liste der Versuche ist ein aufklappbarer Block ohne eigene Rolle.
 const history = () => quiz().locator('[data-test="quiz-history"]')
 

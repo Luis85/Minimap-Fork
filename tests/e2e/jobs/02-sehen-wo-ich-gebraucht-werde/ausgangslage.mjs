@@ -125,9 +125,7 @@ export async function seedQuiz() {
     purpose: 'quiz',
     state: 'published'
   })
-  const [revision] = record.revisions
-  revision.interaction.level = 'quick'
-  revision.interaction.content = {
+  const content = {
     type: 'quiz',
     title: 'Fragen im Rahmen',
     quizId: 'rahmen',
@@ -155,7 +153,11 @@ export async function seedQuiz() {
       }
     ]
   }
-  await writeDecisions({ 'quiz-28': record })
+  const revisions = record.revisions.map((revision) => ({
+    ...revision,
+    interaction: { ...revision.interaction, level: 'quick', content }
+  }))
+  await writeDecisions({ 'quiz-28': { ...record, revisions } })
 }
 
 export { removeDecisions }
