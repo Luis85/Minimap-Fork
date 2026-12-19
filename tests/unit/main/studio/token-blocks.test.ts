@@ -7,6 +7,7 @@ import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { createTokenBlocks, type TokenBlockParts, type TokenBlocks } from '@src/main/studio/token-blocks'
 import { absolutePath, type AbsolutePath, type SessionId } from '@src/shared/brands'
 import type { SessionStatus } from '@src/shared/session'
+import { designSystemPrototype } from '@src/shared/studio/design-system-link'
 import { designSystemPreviewPath, prototypeText, type Prototype } from '@src/shared/studio/prototype-file'
 import { tokenBlock } from '@src/shared/studio/token-block'
 import { sid } from '@tests/fakes/session-id'
@@ -280,6 +281,58 @@ describe('Token-Blöcke verknüpfter Prototypen (design-systems/08, D16, D20, D2
     expect(await sourceOf()).toBe(two)
     await putPrototype({ source: { kind: 'file', path: 'fehlt.html' } })
     expect(await blocks!.sync(env, tokens())).toEqual([])
+  })
+
+  describe('tokens.css neben der Musterseite im Worktree der Session des Designsystems (S12, D22)', () => {
+    const record = 'pr-01m9fh5nt0garhjtds'
+    const preview = designSystemPreviewPath(ds)
+    const tokensAt = (root: string) => join(root, dirname(preview), 'tokens.css')
+    let tree: string
+
+    beforeEach(async () => {
+      tree = join(directory, 'baum')
+      const fields = { id: record, name: 'Marke', createdAt: '2026-12-18T09:00:00Z' }
+      await writeFile(
+        join(env, '.minimap', 'studio', 'prototypes', `${record}.json`),
+        prototypeText(designSystemPrototype(fields, ds))!
+      )
+      await mkdir(dirname(join(tree, preview)), { recursive: true })
+      await writeFile(join(tree, preview), '<link rel="stylesheet" href="tokens.css">')
+      worktree = tree
+      assigned = { [record]: session }
+    })
+
+    it('Session frei: legt sie im Worktree an und ersetzt sie gegen den gelesenen Stand; der Ordner des Fensters bleibt', async () => {
+      status = 'free'
+      expect(await create().sync(env, tokens(), new Map([[ds, css]]))).toEqual([])
+      expect(await readFile(tokensAt(tree), 'utf8')).toBe(css)
+      await expect(readFile(tokensAt(env))).rejects.toThrow()
+      expect(await blocks!.sync(env, tokens(), new Map([[ds, newer]]))).toEqual([])
+      expect(await readFile(tokensAt(tree), 'utf8')).toBe(newer)
+    })
+
+    it('Session läuft oder ein Auftrag steht aus: nichts geschrieben; beim nächsten *frei* geschrieben', async () => {
+      status = 'running'
+      const own = create()
+      expect(await own.sync(env, tokens(), new Map([[ds, css]]))).toEqual([])
+      await expect(readFile(tokensAt(tree))).rejects.toThrow()
+      status = 'free'
+      handoff = true
+      await new Promise((resolve) => setTimeout(resolve, 40))
+      await expect(readFile(tokensAt(tree))).rejects.toThrow()
+      handoff = false
+      await vi.waitFor(async () => expect(await readFile(tokensAt(tree), 'utf8')).toBe(css), settled)
+    })
+
+    it('ohne Musterseite im Worktree oder ohne Worktree: keine tokens.css', async () => {
+      status = 'free'
+      await rm(join(tree, preview))
+      expect(await create().sync(env, tokens(), new Map([[ds, css]]))).toEqual([])
+      await expect(readFile(tokensAt(tree))).rejects.toThrow()
+      worktree = undefined
+      expect(await blocks!.sync(env, tokens(), new Map([[ds, css]]))).toEqual([])
+      await expect(readFile(tokensAt(env))).rejects.toThrow()
+    })
   })
 
   it('syncPrototype liest die Tokens selbst und meldet danach (für „Wählen“, D28)', async () => {

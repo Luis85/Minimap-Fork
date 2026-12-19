@@ -176,6 +176,31 @@ describe('Ablage der Designsysteme (design-systems/03)', () => {
     expect({ ...differs.systems[0], worktree: undefined }).toEqual({ ...windowRead.systems[0], worktree: undefined })
   })
 
+  it('die tokens.css für die Musterseite im Worktree kommt aus dessen DESIGN.md, sonst aus dem Fenster (F12, D22)', async () => {
+    await useCase('valid')
+    const worktree = absolutePath(join(directory, 'worktrees', 'hell-und-ruhig'))
+    const worktreeOf: WorktreeOf = async (_environment, id) => (id === valid ? worktree : undefined)
+    const windowRead = await readDesignSystems({ files, worktreeOf: noWorktree }, env)
+    expect(windowRead.worktreeTokens).toEqual([])
+    const windowCss = windowRead.tokens.find(({ id }) => id === valid)!.text
+    // Ohne DESIGN.md im Worktree: die Tokens des Fensters; die Musterseite dort wird beobachtet.
+    const without = await readDesignSystems({ files, worktreeOf }, env)
+    expect(without.worktreeTokens).toEqual([{ id: valid, text: windowCss }])
+    expect(without.watched).toContain(join(worktree, folder, valid, 'preview.html'))
+    await cp(join(fixtures, 'valid'), worktree, { recursive: true })
+    const design = await text(`${folder}/${valid}/DESIGN.md`)
+    await writeFile(join(worktree, folder, valid, 'DESIGN.md'), design.replace('#ffffff', '#000000'))
+    const differs = await readDesignSystems({ files, worktreeOf }, env)
+    const css = differs.worktreeTokens.find(({ id }) => id === valid)!.text
+    expect(css).not.toBe(windowCss)
+    expect(css).toContain('#000000')
+    expect(differs.tokens).toEqual(windowRead.tokens)
+    // Ungültige Tokens im Worktree: keine (D20), die letzte gute Datei bleibt.
+    await writeFile(join(worktree, folder, valid, 'DESIGN.md'), 'kein Frontmatter')
+    const invalid = await readDesignSystems({ files, worktreeOf }, env)
+    expect(invalid.worktreeTokens.find(({ id }) => id === valid)).toBeUndefined()
+  })
+
   it('ein Designsystem, das bisher nur im Worktree eine DESIGN.md hat, meldet den Worktree und bleibt „fehlt“ (D22)', async () => {
     await put(`${folder}/${valid}/preview.html`, '<html></html>')
     const worktree = absolutePath(join(directory, 'worktrees', 'neu-angelegt'))
@@ -183,7 +208,10 @@ describe('Ablage der Designsysteme (design-systems/03)', () => {
     const before = await readDesignSystems({ files, worktreeOf }, env)
     expect(before.systems[0]).toMatchObject({ id: valid, invalid: 'missing-design' })
     expect(before.systems[0]).not.toHaveProperty('worktree')
-    expect(before.watched).toEqual([join(worktree, folder, valid, 'DESIGN.md')])
+    expect(before.watched).toEqual([
+      join(worktree, folder, valid, 'DESIGN.md'),
+      join(worktree, folder, valid, 'preview.html')
+    ])
 
     await mkdir(join(worktree, folder, valid), { recursive: true })
     await writeFile(join(worktree, folder, valid, 'DESIGN.md'), '---\nname: Neu\n---\n')

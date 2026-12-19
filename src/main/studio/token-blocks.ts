@@ -13,14 +13,20 @@
  * auf „Tokens warten“; die App sieht nach, solange etwas wartet, und schreibt
  * beim nächsten *frei*. Je Prototyp läuft nur ein Versuch zugleich.
  *
+ * Nach derselben Regel schreibt es die `tokens.css` neben der Musterseite im
+ * Worktree der Session eines Designsystems (S12, D22): Die Musterseite dort
+ * verweist auf sie, und den Ordner des Fensters bedient `writeTokens`. Sie
+ * entsteht nur, wenn dort eine Musterseite liegt, und meldet kein „Tokens warten“.
+ *
  * „Tokens warten“ braucht keinen gespeicherten Stand: Wartend ist, wessen
  * Block nicht dem Block der heutigen, gültigen Tokens gleicht. Ungültige Tokens
  * schreiben nichts und lassen niemanden warten (D20); der letzte gute Block bleibt.
  */
 import * as v from 'valibot'
-import { childEntry, ROOT_ENTRY, type AbsolutePath, type SessionId } from '../../shared/brands'
+import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath, type SessionId } from '../../shared/brands'
 import { sessionByAnyId, type Session } from '../../shared/session'
 import type { ListedNow } from '../../shared/sessions/listed-activity'
+import { TOKENS_FILE, PREVIEW_FILE } from '../../shared/studio/design-system'
 import { isDesignSystemRecord } from '../../shared/studio/design-system-link'
 import type { Prototype } from '../../shared/studio/prototype-file'
 import { fileSourceRoot } from '../../shared/studio/source-root'
@@ -29,7 +35,7 @@ import { poll } from '../../shared/util/follow'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import type { StudioAssignments } from './assignments'
-import { readDesignSystems } from './design-systems-read'
+import { DESIGN_SYSTEMS_FOLDER, readDesignSystems } from './design-systems-read'
 import { readPrototypes } from './read'
 
 /** So groß darf die Quelle eines Prototyps sein, damit Minimap ihren Block schreibt. */
@@ -81,14 +87,22 @@ export interface TokenBlockParts {
   pollMs?: number
 }
 
-/** Ein verknüpfter Prototyp mit Dateiquelle und dem Block, den er tragen soll. */
+/**
+ * Ein verknüpfter Prototyp mit Dateiquelle und dem Block, den er tragen soll
+ * (`block`), oder die Datei eines Designsystems mit der `tokens.css` für seinen
+ * Worktree (`file`).
+ */
 interface Target {
+  kind: 'block' | 'file'
   environment: AbsolutePath
   prototypeId: string
   path: string
   designSystem: string
   css: string
 }
+
+/** Was geschrieben würde, gegen welchen Stand. */
+type Planned = { text: string; expect: { version: string } | 'absent' }
 
 const keyOf = (environment: AbsolutePath, prototypeId: string): string => `${environment}\u0000${prototypeId}`
 
@@ -98,7 +112,27 @@ function targetsOf(environment: AbsolutePath, prototypes: readonly Prototype[], 
     const { designSystem, source } = prototype
     const css = designSystem && tokens.get(designSystem.id)
     if (isDesignSystemRecord(prototype) || source?.kind !== 'file' || !designSystem || css === undefined) return []
-    return [{ environment, prototypeId: prototype.id, path: source.path, designSystem: designSystem.id, css }]
+    return [
+      {
+        kind: 'block' as const,
+        environment,
+        prototypeId: prototype.id,
+        path: source.path,
+        designSystem: designSystem.id,
+        css
+      }
+    ]
+  })
+}
+
+/** Die Dateien der Designsysteme, deren Session in einem Worktree arbeitet, mit dessen Tokens. */
+function worktreeTargetsOf(environment: AbsolutePath, prototypes: readonly Prototype[], tokens: TokensById): Target[] {
+  return prototypes.flatMap((prototype) => {
+    const id = prototype.designSystem?.id
+    const css = id === undefined ? undefined : tokens.get(id)
+    const path = id === undefined ? undefined : childEntry(DESIGN_SYSTEMS_FOLDER, id, TOKENS_FILE)
+    if (!isDesignSystemRecord(prototype) || css === undefined || !path || !id) return []
+    return [{ kind: 'file' as const, environment, prototypeId: prototype.id, path, designSystem: id, css }]
   })
 }
 
@@ -131,21 +165,38 @@ export function createTokenBlocks(parts: TokenBlockParts) {
     return listed?.status === 'free' && !parts.isChanging(sessionId)
   }
 
-  async function attemptNow(target: Target): Promise<Attempted> {
-    const session = await sessionOf(target.environment, target.prototypeId)
-    const root = v.safeParse(rootSchema, fileSourceRoot(target.environment, session).root)
-    const entry = childEntry(ROOT_ENTRY, ...target.path.split('/'))
-    if (!root.success || !entry) return 'skipped'
-    const read = await files.readText(root.output, entry, { maxBytes: MAX_PROTOTYPE_BYTES })
+  /** Der Block in der Quelle des Prototyps. */
+  async function planBlock(root: AbsolutePath, entry: EntryPath, target: Target): Promise<Planned | Attempted> {
+    const read = await files.readText(root, entry, { maxBytes: MAX_PROTOTYPE_BYTES })
     if ('reason' in read) return 'skipped'
     const placed = placeTokenBlock(read.text, target.designSystem, target.css)
     if ('reason' in placed) return 'skipped'
-    if (!placed.changed) return 'current'
+    return placed.changed ? { text: placed.text, expect: { version: read.version } } : 'current'
+  }
+
+  /** Die `tokens.css` im Worktree; fehlt sie, nur neben einer Musterseite. */
+  async function planFile(root: AbsolutePath, entry: EntryPath, target: Target): Promise<Planned | Attempted> {
+    const read = await files.readText(root, entry)
+    if (!('reason' in read))
+      return read.text === target.css ? 'current' : { text: target.css, expect: { version: read.version } }
+    const preview = childEntry(DESIGN_SYSTEMS_FOLDER, target.designSystem, PREVIEW_FILE)
+    if (read.reason !== 'missing' || !preview || (await files.kind(root, preview)) !== 'file') return 'skipped'
+    return { text: target.css, expect: 'absent' }
+  }
+
+  async function attemptNow(target: Target): Promise<Attempted> {
+    const session = await sessionOf(target.environment, target.prototypeId)
+    const place = fileSourceRoot(target.environment, session)
+    const root = v.safeParse(rootSchema, place.root)
+    const entry = childEntry(ROOT_ENTRY, ...target.path.split('/'))
+    if (!root.success || !entry || (target.kind === 'file' && place.where !== 'session')) return 'skipped'
+    const planned = await (target.kind === 'block' ? planBlock : planFile)(root.output, entry, target)
+    if (typeof planned === 'string') return planned
     const pending = () => parts.handoffPending(target.environment, target.prototypeId, session?.id)
     if (pending() || (session && !(await isFree(session.id)))) return 'waiting'
     // Unmittelbar vor dem Schreiben, unter der Sperre der Datei, noch einmal: Kam ein Auftrag hinzu, nichts.
-    const written = await files.update(root.output, entry, () => (pending() ? undefined : placed.text), {
-      expect: { version: read.version },
+    const written = await files.update(root.output, entry, () => (pending() ? undefined : planned.text), {
+      expect: planned.expect,
       maxBytes: MAX_PROTOTYPE_BYTES
     })
     // Eine Ablehnung (`changed`, `locked`, …) lässt „Tokens warten“ stehen; der nächste Versuch liest neu.
@@ -244,14 +295,24 @@ export function createTokenBlocks(parts: TokenBlockParts) {
   return {
     /**
      * Bringt die Blöcke aller verknüpften Prototypen der Umgebung auf die
-     * gültigen Tokens `tokens` (nach jedem Lesen der Designsysteme). Gibt die
-     * IDs der Prototypen zurück, die auf „Tokens warten“ stehen.
+     * gültigen Tokens `tokens` (nach jedem Lesen der Designsysteme), dazu die
+     * `tokens.css` in den Worktrees mit `worktreeTokens`. Gibt die IDs der
+     * Prototypen zurück, die auf „Tokens warten“ stehen.
      */
-    async sync(environment: AbsolutePath, tokens: TokensById): Promise<string[]> {
-      const targets = targetsOf(environment, await readPrototypes(files, environment), tokens)
+    async sync(
+      environment: AbsolutePath,
+      tokens: TokensById,
+      worktreeTokens: TokensById = new Map()
+    ): Promise<string[]> {
+      const prototypes = await readPrototypes(files, environment)
+      const targets = [
+        ...targetsOf(environment, prototypes, tokens),
+        ...worktreeTargetsOf(environment, prototypes, worktreeTokens)
+      ]
       forgetOthers(environment, new Set(targets.map(({ prototypeId }) => prototypeId)))
       const waits: string[] = []
-      for (const target of targets) if ((await attempt(target)) === 'waiting') waits.push(target.prototypeId)
+      for (const target of targets)
+        if ((await attempt(target)) === 'waiting' && target.kind === 'block') waits.push(target.prototypeId)
       return waits
     },
 

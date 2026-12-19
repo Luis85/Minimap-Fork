@@ -9,7 +9,8 @@
  * nur im Wurzelordner von selbst, tiefere beim nächsten Lesen.
  *
  * Nach jedem Lesen bringt es die Token-Blöcke der verknüpften Prototypen auf
- * die gültigen Tokens (design-systems/08, D16, D23) und meldet, wer auf
+ * die gültigen Tokens (design-systems/08, D16, D23), ebenso die `tokens.css`
+ * neben der Musterseite im Worktree der Session (F12, S12), und meldet, wer auf
  * „Tokens warten“ steht. Darum beobachtet es auch `prototypes/`: Ein neu
  * verknüpfter Prototyp bekommt seinen Block gleich (D28).
  */
@@ -157,7 +158,8 @@ class DesignSystemsOfWindow implements Disposable {
     if (!this.shows(environment)) return emptyDesignSystems()
     await writeTokens(files, environment, read.tokens)
     if (!this.shows(environment)) return emptyDesignSystems()
-    const tokensWaiting = await this.parts.tokenBlocks.sync(environment, tokensById(read.tokens))
+    const worktreeTokens = tokensById(read.worktreeTokens)
+    const tokensWaiting = await this.parts.tokenBlocks.sync(environment, tokensById(read.tokens), worktreeTokens)
     if (!this.shows(environment)) {
       this.left(environment)
       return emptyDesignSystems()
