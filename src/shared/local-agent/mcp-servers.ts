@@ -43,6 +43,18 @@ export type McpTransport = v.InferOutput<typeof mcpTransport>
 export const mcpServer = v.object({ name: mcpServerName, transport: mcpTransport })
 export type McpServer = v.InferOutput<typeof mcpServer>
 
+/**
+ * Warum ein fremder MCP-Server nichts lieferte (ollama-integration/11), Teil von `ToolReason`:
+ * - `server-unavailable`: Start oder Verbindung scheiterte, auch der Handschlag (`initialize`).
+ * - `server-exited`: Der Prozess endete oder die Verbindung schloss, auch mitten im Aufruf.
+ * - `aborted`: Der Aufruf wurde abgebrochen.
+ * - `timeout`: keine Antwort in der Frist.
+ * - `invalid-reply`: Die Antwort passt nicht zum Protokoll. Ein JSON-RPC-Fehler des Servers geht wie `isError` als
+ *   gemeldeter Fehler ans Modell.
+ */
+export const MCP_REASONS = ['server-unavailable', 'server-exited', 'aborted', 'timeout', 'invalid-reply'] as const
+export type McpReason = (typeof MCP_REASONS)[number]
+
 export const mcpServerList = v.pipe(v.array(mcpServer), v.maxLength(MCP_SERVERS_MAX))
 
 interface StoredServers {
