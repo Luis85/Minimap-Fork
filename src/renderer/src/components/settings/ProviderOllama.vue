@@ -1,22 +1,18 @@
 <script setup lang="ts">
 /**
  * Der Eintrag „Ollama“ der Gruppe Anbieter (ollama-integration/09, G23): Zustand als Wort mit Version, Port,
- * Standardmodell und Kontext je Modell. Port und Kontext gelten für alle Ordner, das Standardmodell auch für diesen
+ * Standardmodell und Kontext je Modell (`ProviderOllamaContexts.vue`). Port und Kontext gelten für alle Ordner, das Standardmodell auch für diesen
  * Ordner. Anders als der Entwurf darüber schreibt jedes Feld sofort in die Einstellungen (`settings.set`), wie die
  * Gruppe MCP-Server; ein neuer Port prüft gleich neu. Den Zustand fragt der Eintrag beim Erscheinen und auf Knopfdruck.
  */
 import { computed, onMounted, ref, shallowRef, useId, watch } from 'vue'
-import {
-  OLLAMA_MAX_CONTEXT,
-  OLLAMA_MIN_CONTEXT,
-  ollamaContextOf,
-  type OllamaStatus
-} from '../../../../shared/sessions/ollama'
+import type { OllamaStatus } from '../../../../shared/sessions/ollama'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { modelChoices, contextInput, portInput, withContext, withFolderModel } from '../../settings/ollama-settings'
+import { modelChoices, portInput, withFolderModel } from '../../settings/ollama-settings'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useSettingsStore } from '../../stores/settings'
+import ProviderOllamaContexts from './ProviderOllamaContexts.vue'
 
 const t = useMessages()
 const words = computed(() => t.value.providerSettings)
@@ -87,21 +83,12 @@ function chooseFolder(model: string | null): void {
   if (folder.value)
     settings.set('ollamaFolderModels', withFolderModel(settings.values.ollamaFolderModels, folder.value, model))
 }
-
-const contextOf = (model: string) => ollamaContextOf(settings.values.ollamaContexts, model)
-function commitContext(model: string, event: Event): void {
-  const input = event.target as HTMLInputElement
-  const value = contextInput(input.value)
-  // Ein Wert außerhalb der Grenzen gilt nicht; das Feld zeigt wieder den gespeicherten.
-  if (value === undefined) input.value = String(contextOf(model))
-  else settings.set('ollamaContexts', withContext(settings.values.ollamaContexts, model, value))
-}
 </script>
 
 <template>
   <section class="ollama">
     <h3>{{ words.ollama }}</h3>
-    <div class="state">
+    <div class="state control-row">
       <span role="status">{{ stateWord }}<template v-if="version"> · {{ words.version }} {{ version }}</template></span>
       <button type="button" class="button recheck" :disabled="checking" @click="check">{{ own.recheck }}</button>
     </div>
@@ -142,55 +129,16 @@ function commitContext(model: string, event: Event): void {
       </label>
     </div>
     <small v-if="!portValid" :id="hintId" class="hint" role="status">{{ own.portRange }}</small>
-    <div v-if="models.length" class="contexts">
-      <span class="caption">{{ own.contexts }}</span>
-      <label v-for="model in models" :key="model.name" class="context">
-        <span class="name">{{ model.name }}</span>
-        <span class="ability">{{ model.tools ? own.tools : own.chatOnly }}</span>
-        <input
-          type="number"
-          inputmode="numeric"
-          :min="OLLAMA_MIN_CONTEXT"
-          :max="OLLAMA_MAX_CONTEXT"
-          step="1024"
-          :value="contextOf(model.name)"
-          :aria-label="own.context(model.name)"
-          @change="commitContext(model.name, $event)"
-        />
-      </label>
-    </div>
+    <ProviderOllamaContexts v-if="models.length" :models="models" />
   </section>
 </template>
 
 <style scoped src="./settings-providers.css"></style>
 <style scoped>
-.state {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
 .port {
   width: 100%;
 }
 .hint {
   color: var(--red);
-}
-.contexts {
-  display: grid;
-  gap: 6px;
-}
-.context {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 112px;
-  gap: 12px;
-}
-.name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ability {
-  color: var(--muted);
 }
 </style>

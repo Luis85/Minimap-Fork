@@ -36,7 +36,7 @@ export function withFolderModel(models: Readonly<Record<string, string>>, folder
 }
 
 /** Ein Eintrag der Auswahl; `tools: null`: gewählt, aber gerade nicht installiert oder nicht gemeldet. */
-export interface ModelChoice {
+interface ModelChoice {
   name: string
   tools: boolean | null
 }
