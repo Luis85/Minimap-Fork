@@ -8,11 +8,7 @@
 
 **Status:** needs-triage
 
-Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q94, Q98, Q108; ADR 0029.
-
-## Offene Entscheidung
-
-Nach dem Aufgeben eines Tickets (Q37, Worktree entfernt) bleibt sein Remote-Branch; ohne Regel steht das Ticket danach auf jedem Rechner dauerhaft *auf anderem Rechner*.
+Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q94, Q98, Q108, Q114; ADR 0029.
 
 ## Abnahmekriterien
 
@@ -22,6 +18,8 @@ Nach dem Aufgeben eines Tickets (Q37, Worktree entfernt) bleibt sein Remote-Bran
   - Prüfung: standard · Unit-Tests · manual
 - [ ] Der PR-Link kommt, wenn GitHub verbunden ist, aus der vorhandenen GitHub-Anbindung; ohne sie nur der Branch.
   - Prüfung: standard · Unit-Test mit und ohne Anbindung · manual
+- [ ] Ein Remote-Branch, dessen letzter Commit älter als 7 Tage ist, beansprucht nicht mehr: Das Ticket gilt auf jedem Rechner als *hängengeblieben* (Q114); aufgeräumt wird durch Löschen des Remote-Branches.
+  - Prüfung: standard · Unit-Test mit falscher Uhr · manual
 - [ ] Die Board-Karte des Tickets zeigt das Wort *auf anderem Rechner*.
   - Prüfung: standard · Komponententest · studio
 

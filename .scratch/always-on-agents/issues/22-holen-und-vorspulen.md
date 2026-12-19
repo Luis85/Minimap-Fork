@@ -6,11 +6,7 @@
 
 **Status:** needs-triage
 
-Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q88, Q89, Q94, Q97, Q107; ADR 0029.
-
-## Offene Entscheidung
-
-Ordner ohne Remote oder ohne Upstream: Nach Q107 holte der Wächter dort nie etwas ab, anders als heute.
+Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q88, Q89, Q94, Q97, Q107, Q113; ADR 0029.
 
 ## Abnahmekriterien
 
@@ -22,6 +18,8 @@ Ordner ohne Remote oder ohne Upstream: Nach Q107 holte der Wächter dort nie etw
   - Prüfung: review · Integrationstest mit echtem Git: sauber, geändert, auseinandergelaufen · manual
 - [ ] Vor jedem Abholen ein Holen; scheitert es, kein Start und Zustand *offline*; laufende Sessions unberührt.
   - Prüfung: standard · Unit-Test des Wächters mit scheiterndem Fake · manual
+- [ ] Ohne Upstream (kein Remote oder kein verknüpfter Branch): kein Holen, kein Remote-Anspruch, Abholen wie bisher (Q113); ein eingetragener, aber unerreichbarer Remote bleibt *offline*.
+  - Prüfung: standard · Unit-Test des Wächters · manual
 - [ ] Wörter in beiden Katalogen; Verweis auf ADR 0029 in ADR 0017, 0022 und 0025; `PRODUCT.md` („no fetch in the background“) nennt die Ausnahme; Glossar *Autopilot* (Auswahl jetzt im Repo) und *Wächter* (auch ohne Fenster) nachgezogen.
   - Prüfung: standard · Kataloge vollständig · manual
 

@@ -1,6 +1,6 @@
 # Autopilot über Rechner hinweg
 
-Stand: Grilling vom 2026-12-19, Entscheidungen Q85–Q112. Setzt die Entscheidungen Q1–Q84 aus [spec.md](../spec.md) fort und ändert einige davon (jeweils genannt).
+Stand: Grilling vom 2026-12-19, Entscheidungen Q85–Q115. Setzt die Entscheidungen Q1–Q84 aus [spec.md](../spec.md) fort und ändert einige davon (jeweils genannt).
 
 ## Ziel
 
@@ -33,6 +33,7 @@ Auf einem Rechner entstehen Features und Tickets bis zur Übergabe an den Autopi
 - **Ausgecheckter Branch** (Q88): Der Wächter arbeitet auf dem Branch, der im Ordner ausgecheckt ist; kein Wechsel. Zwei PR-Branches brauchen zwei Ordner.
 - **Holen und Vorspulen** (Q89, Ausnahme zu ADR 0017, 0022, 0025; [ADR 0029](../../../docs/adr/0029-der-autopilot-holt-und-spult-vor.md)): Nur wenn der Autopilot an ist und lokal ein Intervall eingestellt ist (ab Werk aus, eingeschaltet 5 Minuten), holt Minimap (`fetch`) und spult den Hauptordner vor (`merge --ff-only` auf den Upstream). Nie Merge, Rebase oder Stash. Ist der Hauptordner geändert oder auseinandergelaufen, hält das Vorspulen an mit dem Grund als Wort (*auseinandergelaufen*, *ungespeicherte Änderungen*); der Autopilot arbeitet auf dem letzten Stand weiter.
 - **Holen vor dem Abholen** (Q94, Q107): Vor jedem Abholen holt der Wächter, auch ohne eingestelltes Intervall. Scheitert das, holt er nichts und zeigt „Autopilot · offline“; beim nächsten Versuch neu. Laufendes bleibt unberührt.
+- **Ohne Upstream wie bisher** (Q113, schränkt Q89 und Q107 ein): Hat der ausgecheckte Branch keinen Upstream (kein Remote oder kein verknüpfter Branch), entfallen Holen und Remote-Anspruch; der Wächter holt ab wie bisher. Ein eingetragener, aber unerreichbarer Remote bleibt *offline*.
 - **Blocker erst nach dem Merge** (Q97, bestätigt Q50): Ein abhängiges Ticket startet erst, wenn der PR seines Blockers in den Feature-Branch gemergt und vorgespult ist. Kein Stapeln von Branches.
 
 ### Anspruch über Rechner hinweg
@@ -40,6 +41,8 @@ Auf einem Rechner entstehen Features und Tickets bis zur Übergabe an den Autopi
 - **Remote-Branch als Anspruch** (Q94, erweitert Q12): Der erste Schritt des Orchestrators pusht `minimap/<feature>/<nn-slug>`. Ein Ticket, dessen Branch auf dem Remote liegt, gilt als von einem anderen Rechner beansprucht. Ein Rennen von Sekunden bleibt möglich.
 - **Wann ein Remote-Branch fremd ist** (Q108): nur wenn dieser Rechner keinen Worktree auf dem Branch hat und der Branch nicht in den ausgecheckten Branch gemergt ist.
 - **Auf anderem Rechner** (Q98): Ein so beanspruchtes Ticket steht im Dialog „Autopilot“ und auf der Board-Karte als *auf anderem Rechner*, mit Branch und, wenn es ihn gibt, dem Link zum PR. Nur lesend, aus dem letzten Holen, ohne „Erneut starten“, nie *hängengeblieben*.
+
+- **Aufgegebene Tickets** (Q114): Ein Remote-Branch beansprucht nur, solange sein letzter Commit höchstens 7 Tage alt ist; danach gilt das Ticket auf jedem Rechner als *hängengeblieben*. Aufgeräumt wird durch Löschen des Remote-Branches.
 
 ### Ergebnisse, Fragen, Nacharbeit
 
@@ -63,6 +66,8 @@ Auf einem Rechner entstehen Features und Tickets bis zur Übergabe an den Autopi
 - **Bereiche** (Q110): `always-on-agents` (Markierung, Holen, Anspruch, Bremse, Nacharbeit, Aufräumen, *Frage offen*, Umzug, Remote Control), `workflow-board` (Priorität, Wort „Autopilot“), `the-minimap-cli` (Befehl ohne Fenster). ADR 0029 und 0030. Glossar: *Priorität*, *Prüfbremse*, *Auf anderem Rechner*, *Frage offen*.
 - **Clickdummies zuerst für die Oberfläche** (Q111): `workflow-board/priorisieren` (Ziehen, Tastatur, Wort, Kontextmenü) und `always-on-agents/rechneruebergreifend` (Holen, Bremse, „Auf anderem Rechner“, *Frage offen*, Umzug). Die CLI braucht keinen.
 - **Reihenfolge** (Q112): ADRs und Recherche Remote Control; parallel Markierung mit Umzug, Priorität mit Abholreihenfolge, Holen mit Vorspulen; dann Anspruch, Bremse, Nacharbeit, Aufräumen; dann ohne Fenster mit Sperre, dann CLI; dann Vorlagen mit *Frage offen*; zuletzt die Anleitung. Die Clickdummies laufen neben den ersten beiden Schritten.
+
+- **Prüftiefe** (Q115): Die vorgeschlagenen Prüfungen der Tickets gelten; `critical` (Bestätigung durch den Nutzer) für die Remote-Control-Probe (19), Aufräumen mit Squash-Merge und Junction (26), Linux ohne Display (the-minimap-cli/01) und den Befehl `minimap` je Paket (the-minimap-cli/02).
 
 ## Tickets
 
