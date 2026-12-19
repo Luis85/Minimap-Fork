@@ -13,8 +13,6 @@ import { toolRows } from '../../costs/figures'
 import { costsOverview } from '../../costs/overview'
 import { useCostsStore } from '../../stores/costs'
 import { useDialogsStore } from '../../stores/dialogs'
-import { useSessionsStore } from '../../stores/sessions'
-import { useTerminalsStore } from '../../stores/terminals'
 import CostBreakdowns from './CostBreakdowns.vue'
 import CostDayHistory from './CostDayHistory.vue'
 import CostFeatureList from './CostFeatureList.vue'
@@ -26,8 +24,6 @@ import AppIcon from '../ui/AppIcon.vue'
 const emit = defineEmits<{ back: [] }>()
 
 const store = useCostsStore()
-const sessions = useSessionsStore()
-const terminals = useTerminalsStore()
 const dialogs = useDialogsStore()
 const t = useMessages()
 
@@ -41,12 +37,6 @@ const typesOverlap = computed(() => {
   return !!(types && overview.value && overlaps(types, overview.value.total.money))
 })
 const tools = computed(() => (overview.value ? toolRows(overview.value.total.sum.metrics) : []))
-const openable = computed(() => new Set<string>((sessions.sessions ?? []).map(({ id }) => id)))
-
-function openSession(id: string): void {
-  const session = sessions.sessions?.find((one) => one.id === id)
-  if (session) void terminals.openSession(session)
-}
 </script>
 
 <template>
@@ -94,7 +84,7 @@ function openSession(id: string): void {
         :epics="overview.epics"
         :without-ticket="overview.withoutTicket"
       />
-      <CostTopSessions :rows="overview.topSessions" :range="store.range" :openable="openable" @open="openSession" />
+      <CostTopSessions :rows="overview.topSessions" :range="store.range" />
       <CostBreakdowns :breakdowns="breakdowns" :tools="tools" :types-overlap="typesOverlap" />
     </template>
   </CostPageFrame>

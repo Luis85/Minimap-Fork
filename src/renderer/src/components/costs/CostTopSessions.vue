@@ -2,13 +2,14 @@
 /**
  * Die fünf teuersten Sessions der Übersicht (kosten/06): Session, wo sie zählt, Status als
  * Punkt und Wort, Tokens und geschätzter Betrag. Der Titel führt zur Kostenseite der Session
- * (kosten/07); „Session öffnen“ öffnet die Session selbst, wenn die Session-Liste sie kennt.
+ * (kosten/07); „Session öffnen“ öffnet die Session selbst, wenn die Session-Liste sie kennt (`CostOpenSession`).
  */
 import { useMessages } from '../../composables/use-i18n'
 import { formatTokens } from '../../costs/format'
 import type { SessionRow } from '../../costs/overview'
 import { rangeSpan, type CostRange } from '../../costs/range'
 import CostAmount from './CostAmount.vue'
+import CostOpenSession from './CostOpenSession.vue'
 import CostScopeLink from './CostScopeLink.vue'
 import CostSessionStatus from './CostSessionStatus.vue'
 import './cost-page.css'
@@ -16,10 +17,7 @@ import './cost-page.css'
 defineProps<{
   rows: readonly SessionRow[]
   range: CostRange
-  /** Die Sessions, die die Session-Liste kennt: Nur sie lassen sich öffnen. */
-  openable: ReadonlySet<string>
 }>()
-const emit = defineEmits<{ open: [id: string] }>()
 const t = useMessages()
 </script>
 
@@ -53,15 +51,7 @@ const t = useMessages()
             <td class="end">{{ formatTokens(row.total.money.tokens) }}</td>
             <td class="end"><CostAmount :amount="row.total.amount" /></td>
             <td class="narrow">
-              <button
-                v-if="openable.has(row.id)"
-                type="button"
-                class="button quiet small"
-                data-cost-open-session
-                @click="emit('open', row.id)"
-              >
-                {{ t.costs.actions.openSession }}
-              </button>
+              <CostOpenSession :id="row.id" small />
             </td>
           </tr>
         </tbody>
