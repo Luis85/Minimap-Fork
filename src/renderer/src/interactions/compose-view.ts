@@ -49,6 +49,7 @@ export const stepKey = (item: FrameItem, stepsId: string): string => `${item.int
 /** Ein Wert als Wort: Option, Reihenfolge der Beschriftungen oder Zahl mit Einheit. */
 function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMessages): string {
   if (leaf.kind === 'choice') return leaf.options.find((option) => option.id === value)?.label ?? ''
+  if (leaf.kind === 'compare') return leaf.versions.find((entry) => entry.id === value)?.label ?? ''
   if (leaf.kind === 'slider') return words.compose.amount(Number(value), leaf.unit)
   const order = Array.isArray(value) ? value : []
   return words.listed(order.map((id) => leaf.items.find((entry) => entry.id === id)?.label ?? id))

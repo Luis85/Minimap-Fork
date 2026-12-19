@@ -17,4 +17,10 @@ describe('Werkzeuge des MCP-Servers', () => {
     expect(describe('wait_for_response')).toMatch(/ackThrough/)
     expect(describe('get_response')).toMatch(/ackThrough/)
   })
+
+  it('nennt das Blatt compare mit zwei Fassungen und der gewählten ID als Wert (Ticket 36)', () => {
+    const create = interactionToolDescriptors.find((tool) => tool.name === 'create_interaction')?.description
+    expect(create).toMatch(/kind:"compare",id,label,versions:\[\{id,label,text\},\{id,label,text\}\]/)
+    expect(create).toMatch(/chosen version id/)
+  })
 })
