@@ -1,6 +1,7 @@
 import { poll } from '../../../shared/util/follow'
+import { asObject } from '../../../shared/util/as-object'
 import type { GitCli } from '../../ports/git-cli'
-import type { AbsolutePath } from '../../../shared/brands'
+import type { AbsolutePath, EventId } from '../../../shared/brands'
 import { workflowRuns } from '../../../shared/contract/workflow-runs'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { Connection, WindowConnection } from '../../ports/connection'
@@ -25,7 +26,8 @@ import { planIndexes, matchesRepeat, type RepeatInput } from '../../../shared/wo
 import type { Ticket } from '../../../shared/workflow/model'
 import { columnOf, isReviewColumn } from '../../../shared/workflow/board'
 import { reviewHead } from '../../git'
-import { runningInJournal } from '../../workflows'
+import { runningInJournal, type JournalPage } from '../../workflows'
+import type { CoreEvent } from '../../../shared/contract/events'
 
 export interface RunActors {
   prepareWorkspace?: PrepareWorkspace | undefined
@@ -43,6 +45,14 @@ interface Options {
   workflowActors?: RunActors | undefined
   /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */
   events?: Pick<EventSink, 'publish'> | undefined
+  /** Der Strom im Hauptprozess und das Journal: Auslöser und Warteknoten hören darauf (architecture/129). */
+  feed?: TriggerFeed | undefined
+}
+
+/** Was die Auslöser vom Strom brauchen: jedes Ereignis und das Nachlesen, wie eine Verbindung es sieht. */
+export interface TriggerFeed {
+  every(handler: (event: CoreEvent) => void): () => void
+  since(cursor: EventId): Promise<JournalPage>
 }
 
 function validRequest(item: Ticket, input: RepeatInput) {
@@ -64,6 +74,20 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
   let closed = false
   const polls = new Set<ReturnType<typeof poll>>()
   const monitors = new Map<AbsolutePath, ReturnType<typeof createRunMonitor>>()
+  const pageOf = (environment: AbsolutePath) =>
+    parts.registry.environmentPages().find((item) => item.environment.path === environment)?.page
+  /** Das neueste Ereignis, das der Hauptprozess sah: Cursor neuer Aktivierungen und Warteknoten. */
+  let latest: EventId | undefined
+  // Ein Ereignis weckt die Auslöser jeder Umgebung mit Fenster; ein Fenster, das eine Umgebung zeigt, holt nach.
+  const listening = parts.feed?.every((event) => {
+    latest = event.id
+    for (const [environment, local] of monitors) {
+      const page = pageOf(environment)
+      if (!page) continue
+      const opened = event.name === 'environment.opened' && asObject(event.payload)['environment'] === environment
+      void (opened ? local.open(page) : local.wake(event, page)).catch(() => undefined)
+    }
+  })
   function monitor(sender: WindowConnection) {
     const environment = path(sender)
     const existing = monitors.get(environment)
@@ -72,7 +96,11 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       manualRepeat: (ticket) => parts.board?.state.reviewHistory?.record(environment, ticket, 'repeat'),
       environment,
       events: parts.events,
-      triggers: projectEvents(environment, parts.files, parts.gitCli),
+      triggers: {
+        ...projectEvents(environment, parts.files, parts.gitCli),
+        latest: () => latest,
+        since: parts.feed?.since
+      },
       owns: (page) => !closed && !!page && !page.isClosed() && parts.registry.environmentOf(page)?.path === environment,
       data: parts.appData,
       library: createWorkflowLibrary(parts.files, environment),
@@ -87,6 +115,8 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       }
     })
     monitors.set(environment, local)
+    // Das erste Fenster seit dem Start der App: nachlesen und einmal vergleichen.
+    void local.open(sender).catch(() => undefined)
     polls.add(
       poll({
         ms: 5000,
@@ -179,6 +209,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     },
     dispose() {
       closed = true
+      listening?.()
       watch?.dispose()
       trees?.dispose()
       for (const timer of polls) timer.close()

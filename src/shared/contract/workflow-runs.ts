@@ -56,11 +56,17 @@ const start = v.pipe(
 )
 const serviceTest = v.strictObject({ run: start, nodeId: key, confirmed: v.literal(true) })
 export type ServiceTest = v.InferOutput<typeof serviceTest>
+/**
+ * Warum eine Aktivierung ausgesetzt ist, als Wort (architecture/129): `unwatched-path`, ihr Pfad liegt außerhalb des
+ * Wächters der Umgebung und bekäme nie ein Ereignis. Ohne Grund: Fassung oder Rechte prüfen.
+ */
+export const PAUSE_REASONS = ['unwatched-path'] as const
 const activation = v.object({
   id: key,
   version: key,
   file: key,
   status: v.picklist(['waiting', 'active', 'paused']),
+  reason: v.optional(v.picklist(PAUSE_REASONS)),
   next: v.number(),
   missed: v.number()
 })

@@ -13,6 +13,7 @@ import { inputs } from './inputs'
 import { ruleBasis } from './rule-basis'
 import { createChildCalls } from './children'
 import type { EngineEvent } from '../../../shared/workflows/engine'
+import type { CoreEvent } from '../../../shared/contract/events'
 import type { WindowConnection } from '../../ports/connection'
 import type { AppData } from '../../ports/app-data'
 import type { EventSink } from '../../ports/event-sink'
@@ -276,6 +277,16 @@ export function createRunMonitor(parts: Parts) {
     tick: async (page?: WindowConnection) => {
       await ready
       if (secrets.available()) await triggers.tick(page)
+    },
+    /** Ein Ereignis des Katalogs weckt Auslöser und Warteknoten (architecture/129). */
+    wake: async (event: CoreEvent, page?: WindowConnection) => {
+      await ready
+      if (secrets.available()) await triggers.wake(event, page)
+    },
+    /** Ein Fenster zeigt die Umgebung (wieder): einmal nachlesen und vergleichen. */
+    open: async (page?: WindowConnection) => {
+      await ready
+      if (secrets.available()) await triggers.open(page)
     },
     list,
     preview,

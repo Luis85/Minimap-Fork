@@ -1,13 +1,25 @@
-import type { AbsolutePath } from '../../../shared/brands'
+import type { AbsolutePath, EventId } from '../../../shared/brands'
+import type { CoreEvent } from '../../../shared/contract/events'
 import { readTicket } from '../../../shared/workflow/markdown'
 import { relativePath } from '../../../shared/workflow/paths'
 import type { WatchedEvent } from '../../../shared/workflows/triggers'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { GitCli } from '../../ports/git-cli'
 
+/** Die Antwort von `events.since`: die Ereignisse nach dem Cursor, oder `expired`. */
+export type JournalPage = { events: CoreEvent[]; more: boolean } | { reason: 'expired' }
+
+/**
+ * Was Auslöser und Warteknoten von der Welt lesen (architecture/129): die Uhr für Zeitpläne und Zeitgeber, den Zustand
+ * einer Kurzform (`read`) nur nach einem Ereignis oder einmal beim Öffnen, und das Journal der Ereignisse.
+ */
 export interface TriggerSources {
   now: () => number
   read: (event: WatchedEvent) => Promise<string | undefined>
+  /** Die `id` des neuesten Ereignisses, das der Hauptprozess sah: der Cursor einer neuen Aktivierung. */
+  latest?: (() => EventId | undefined) | undefined
+  /** Nachlesen aus dem Journal (`events.since`), wie eine Verbindung es sieht. */
+  since?: ((cursor: EventId) => Promise<JournalPage>) | undefined
 }
 
 export function projectEvents(

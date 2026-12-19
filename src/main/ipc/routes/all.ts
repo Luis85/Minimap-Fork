@@ -94,6 +94,7 @@ import type { UserExtensions } from '../plugins/user-extensions'
 import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
 import type { EventSink } from '../../ports/event-sink'
 import type { LocalEvents } from '../../page/local-events'
+import type { EventId } from '../../../shared/brands'
 import type { EventJournal } from '../../ports/event-journal'
 
 /** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
@@ -107,7 +108,7 @@ export interface RouteDependencies {
   /** Der Sink für Ereignisse des Kerns, die eine Route selbst feststellt (Workflow-Läufe, architecture/128). */
   events: Pick<EventSink, 'publish'>
   /** Abonnenten im Hauptprozess: die Haupt-Teile der Kern-Erweiterungen (architecture/124). */
-  localEvents?: Pick<LocalEvents, 'on'>
+  localEvents?: Pick<LocalEvents, 'on' | 'every'>
   /** Der Lader der Nutzer-Erweiterungen (erweiterungen/10), mit dem Entwicklermodus (erweiterungen/13). */
   userExtensions: Pick<
     UserExtensions,
@@ -294,7 +295,15 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const pluginEvents = pluginEventCatalog(plugins.running)
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
   const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
-  const runRoutes = routeWorkflowRuns(router, parts)
+  // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
+  const feed = parts.localEvents && {
+    every: parts.localEvents.every,
+    since: (cursor: EventId) =>
+      Promise.resolve().then(() =>
+        parts.eventJournal.since(cursor, (event) => extensionEvents.accepts(event) && pluginEvents.accepts(event))
+      )
+  }
+  const runRoutes = routeWorkflowRuns(router, { ...parts, feed })
   return disposeAll(
     [
       plugins,

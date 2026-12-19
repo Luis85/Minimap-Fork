@@ -1,5 +1,6 @@
 import * as v from 'valibot'
-import type { AbsolutePath } from '../../../shared/brands'
+import { eventIdSchema, type AbsolutePath } from '../../../shared/brands'
+import { PAUSE_REASONS } from '../../../shared/contract/workflow-runs'
 import { triggerSchema } from '../../../shared/workflows/triggers'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { EventSink } from '../../ports/event-sink'
@@ -20,7 +21,14 @@ const activation = v.strictObject({
   completed: v.array(text),
   next: count,
   missed: count,
-  status: v.picklist(['active', 'paused', 'waiting'])
+  status: v.picklist(['active', 'paused', 'waiting']),
+  /**
+   * Bis wohin die Aktivierung das Journal der Ereignisse kennt (architecture/129): Beim Öffnen der Umgebung liest sie
+   * ab hier nach (`events.since`). Fehlt er (ältere Ablage, noch kein Ereignis), gilt nur der Vergleich mit `stamp`.
+   */
+  cursor: v.optional(eventIdSchema),
+  /** Warum eine Aktivierung ausgesetzt ist, wenn nicht wegen Fassung oder Rechten. */
+  reason: v.optional(v.picklist(PAUSE_REASONS))
 })
 const schema = v.strictObject({ actor: v.pipe(text, v.regex(/^human:[a-f0-9-]{36}$/)), entries: v.array(activation) })
 export type Activation = v.InferOutput<typeof activation>

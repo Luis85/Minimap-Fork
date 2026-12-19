@@ -1,6 +1,10 @@
 import * as v from 'valibot'
 import { relativePath } from '../workflow/paths'
 import { ticketLocation } from '../workflow/markdown'
+import { coreEventNames } from '../contract/events'
+import { extEventNameSchema } from '../contract/events/extension'
+import { fitsWhere } from '../contract/events/subscribe'
+import { whereSchema } from '../contract/events/where'
 import type { WorkflowDefinition } from './model'
 
 const owner = v.optional(v.pipe(v.string(), v.regex(/^human:[a-z0-9-]+$/)))
@@ -39,13 +43,32 @@ const events = [
   v.strictObject({ kind: v.literal('git'), owner })
 ]
 export type WatchedEvent = v.InferOutput<(typeof events)[number]>
+/**
+ * Ein Ereignis des Katalogs (architecture/129): des Kerns, einer Kern-Erweiterung oder `ext.<id>.*`, mit dem Filter
+ * `where` als Daten (`shared/contract/events/where.ts`). Der Filter muss zur Nutzlast passen (`fitsWhere`).
+ */
+const catalogEvent = v.pipe(
+  v.strictObject({
+    kind: v.literal('event'),
+    owner,
+    event: v.union([v.picklist(coreEventNames), extEventNameSchema]),
+    where: v.optional(whereSchema)
+  }),
+  v.check((value) => fitsWhere(value.event, value.where))
+)
+export type CatalogEvent = v.InferOutput<typeof catalogEvent>
 export const triggerSchema = v.variant('kind', [
   ...events,
+  catalogEvent,
   v.strictObject({ kind: v.literal('manual'), owner }),
   schedule,
   v.strictObject({ kind: v.literal('completion'), owner, workflowId: v.pipe(v.string(), v.regex(/^\S+$/)) })
 ])
-export const waitSchema = v.variant('kind', [...events, v.strictObject({ kind: v.literal('timer'), minutes })])
+export const waitSchema = v.variant('kind', [
+  ...events,
+  catalogEvent,
+  v.strictObject({ kind: v.literal('timer'), minutes })
+])
 export type Trigger = v.InferOutput<typeof triggerSchema>
 
 /** Die Frage eines Warteknotens an die Uhr oder an ein Ereignis, nicht an einen Menschen (`main/workflows/triggers/wait.ts`). */

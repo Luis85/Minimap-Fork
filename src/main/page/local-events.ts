@@ -12,7 +12,14 @@ import { matchesWhere, type WhereData } from '../../shared/contract/events/where
 import type { EventOutlet } from '../ports/event-sink'
 
 /** Abonnieren im Hauptprozess, getippt wie `events.on` und `events.once` jeder Verbindung. */
-export type LocalEvents = EventOutlet & Pick<EventsApi, 'on' | 'once'>
+export type LocalEvents = EventOutlet &
+  Pick<EventsApi, 'on' | 'once'> & {
+    /**
+     * Jedes Ereignis, gleich welcher Name, auch `ext.<id>.*`, nach den Handlern von `on`: für die Workflow-Auslöser
+     * (architecture/129), deren Namen aus gespeicherten Daten kommen und die den Cursor des neuesten brauchen.
+     */
+    every(handler: (event: CoreEvent) => void): () => void
+  }
 
 interface Listener {
   readonly name: string
@@ -22,18 +29,22 @@ interface Listener {
 
 export function localEvents(log: (operation: string, error: unknown) => void): LocalEvents {
   const listeners = new Set<Listener>()
+  const everyone = new Set<(event: CoreEvent) => void>()
   /** Was ankam, während ein Handler lief: der Reihe nach danach. */
   const queue: CoreEvent[] = []
   let draining = false
+  function call(handler: (event: CoreEvent) => void, event: CoreEvent): void {
+    try {
+      handler(event)
+    } catch (error) {
+      log(`Ereignis ${event.name} im Hauptprozess`, error)
+    }
+  }
   function dispatch(event: CoreEvent): void {
     for (const listener of [...listeners]) {
-      if (listener.name !== event.name || !matchesWhere(event.payload, listener.where)) continue
-      try {
-        listener.handler(event)
-      } catch (error) {
-        log(`Ereignis ${event.name} im Hauptprozess`, error)
-      }
+      if (listener.name === event.name && matchesWhere(event.payload, listener.where)) call(listener.handler, event)
     }
+    for (const handler of [...everyone]) call(handler, event)
   }
   function on(name: string, handler: (event: CoreEvent) => void, options?: OnOptions<unknown>): () => void {
     const listener: Listener = { name, handler, where: options?.where as WhereData | undefined }
@@ -43,6 +54,10 @@ export function localEvents(log: (operation: string, error: unknown) => void): L
   return {
     on: on as EventsApi['on'],
     once: onceVia(on as EventsApi['on']),
+    every(handler) {
+      everyone.add(handler)
+      return () => void everyone.delete(handler)
+    },
     deliver(event) {
       queue.push(event)
       if (draining) return

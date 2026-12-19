@@ -162,11 +162,18 @@ async function commitRace() {
     before,
     stage,
     allowed,
-    submit: async () => (await executor.execute({ ...resume, stillAllowed: allowed })).value.kind
+    submit: async () => (await executor.execute({ ...resume, stillAllowed: allowed })).value.kind,
+    outcome: async () => (await executor.execute({ ...resume, stillAllowed: allowed })).value
   }
 }
 
 describe('Git-Aktionen im Workflow', () => {
+  it('schreibt den neuen HEAD als Ausgabe head ins Laufjournal (architecture/129)', { timeout: 60000 }, async () => {
+    const { git, outcome } = await commitRace()
+    const value = await outcome()
+    // Der Auslöser auf Git erkennt daran seinen eigenen Commit (triggers/cycles.ts).
+    expect(value).toEqual({ kind: 'complete', outputs: { head: await git('rev-parse', 'HEAD') } })
+  })
   it(
     'übernimmt beim letzten Indexwechsel nur den bestätigten Baum und lässt B vorgemerkt',
     { timeout: 60000 },

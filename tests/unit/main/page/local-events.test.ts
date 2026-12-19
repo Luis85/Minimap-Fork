@@ -28,6 +28,19 @@ describe('localEvents', () => {
     expect(order).toEqual(['first:opened', 'second:opened', 'first:closed'])
   })
 
+  it('every bekommt jedes Ereignis nach den Handlern von on, bis zum Abmelden (architecture/129)', () => {
+    const local = localEvents(vi.fn())
+    const sink = createEventSink({ boot: 'l', now: () => 1, outlets: [local] })
+    const order: string[] = []
+    local.on('environment.closed', () => order.push('on:closed'))
+    const off = local.every((event) => order.push('every:' + event.name + ':' + event.id))
+    sink.publish('environment.opened', { environment: absolutePath('/repo') })
+    sink.publish('environment.closed', { environment: absolutePath('/repo') })
+    off()
+    sink.publish('environment.opened', { environment: absolutePath('/repo') })
+    expect(order).toEqual(['every:environment.opened:l:1', 'on:closed', 'every:environment.closed:l:2'])
+  })
+
   it('wirft ein Handler, bekommen die übrigen es trotzdem; der Fehler steht im Protokoll', () => {
     const log = vi.fn()
     const local = localEvents(log)

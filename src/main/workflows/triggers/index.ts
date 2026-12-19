@@ -2,7 +2,10 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { RunReason, RunStart, CatchUp } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
+import type { WorkflowRun } from '../../../shared/workflows/journal'
 import { triggerOf } from '../../../shared/workflows/triggers'
+import { unwatchedPath } from '../../../shared/workflows/trigger-events'
+import type { CoreEvent } from '../../../shared/contract/events'
 import type { AppData } from '../../ports/app-data'
 import type { EventSink } from '../../ports/event-sink'
 import type { WindowConnection } from '../../ports/connection'
@@ -15,7 +18,7 @@ import type { TriggerSources } from './sources'
 import { createActivations, type Activation } from './storage'
 import { resumeWaits } from './wait'
 import { circular } from './cycles'
-import { baseline, collectEvents } from './events'
+import { baseline, catchUp as caughtUp, observe, ownRun, scheduled, type Update } from './events'
 
 type Failure = { reason: RunReason }
 type Outcome = { ok: true } | Failure
@@ -48,11 +51,12 @@ export function createTriggers(parts: Parts) {
   function status() {
     const state = storage.identify()
     if (!state) return { reason: 'unavailable' } as const
-    const entries = state.entries.map(({ file, id, version, status, next, missed }) => ({
+    const entries = state.entries.map(({ file, id, version, status, reason, next, missed }) => ({
       file,
       id,
       version,
       status,
+      ...(reason ? { reason } : {}),
       next,
       missed
     }))
@@ -89,7 +93,12 @@ export function createTriggers(parts: Parts) {
     const doc = await parts.library.version({ id, version })
     if ('reason' in doc || doc.file !== file) return { reason: 'changed' }
     const trigger = triggerOf(doc.definition)
-    if (!trigger || trigger.kind === 'manual' || !(await safeGraph(doc.definition, state.entries)))
+    if (
+      !trigger ||
+      trigger.kind === 'manual' ||
+      unwatchedPath(trigger) ||
+      !(await safeGraph(doc.definition, state.entries))
+    )
       return { reason: 'invalidDefinition' }
     if (!assigned(doc.definition, state.actor)) return { reason: 'denied' }
     if (!inputs(doc.definition, {}) || Object.keys(input.values).length) return { reason: 'inputs' }
@@ -137,13 +146,20 @@ export function createTriggers(parts: Parts) {
     return fields ? { fields, definition: doc.definition, plan } : undefined
   }
 
-  async function check(row: Activation, page?: WindowConnection, decision?: CatchUp['decision']): Promise<Outcome> {
+  /**
+   * Was `collect` für die Aktivierung fand, übernehmen und starten. Nur ein Start braucht die Prüfung von Fassung,
+   * Rechten und Zuständigkeit; ein vorgerückter Cursor oder Stempel allein nicht.
+   */
+  async function settle(
+    row: Activation,
+    page: WindowConnection | undefined,
+    collect: (all: WorkflowRun[]) => Promise<Update | undefined> | Update | undefined
+  ): Promise<Outcome> {
     const all = runs.list()
     if ('reason' in all) return all
-    const update = await collectEvents(row, source, all.runs, decision)
-    const checked = await verify(row)
-    if (!checked) return pause(row)
+    const update = await collect(all.runs)
     if (!update) return { ok: true }
+    if (update.events.length && !(await verify(row))) return pause(row)
     if (parts.owns && !parts.owns(page)) return { reason: 'denied' }
     // Reserviere die Ereignisse vor der ersten Übergabe. Nach einem Absturz
     // oder unklarem Start darf kein zweiter Auftrag für dasselbe Ereignis entstehen.
@@ -166,31 +182,88 @@ export function createTriggers(parts: Parts) {
     return { ok: true }
   }
 
+  /** Aktive Aktivierungen; eine mit einem Pfad außerhalb des Wächters setzt aus, mit diesem Grund als Wort. */
+  function active(page?: WindowConnection) {
+    const state = storage.read()
+    if (!state || (parts.owns && !parts.owns(page))) return []
+    return state.entries.filter((entry) => {
+      if (entry.status !== 'active' || !unwatchedPath(entry.trigger)) return entry.status === 'active'
+      if (storage.replace(entry, { status: 'paused', reason: 'unwatched-path' })) parts.changed('')
+      return false
+    })
+  }
+
+  /** Ein Ereignis aus dem Strom des Hauptprozesses: weckt passende Aktivierungen und Warteknoten. */
+  async function wake(event: CoreEvent, page?: WindowConnection) {
+    for (const entry of active(page)) await settle(entry, page, (all) => observe(entry, event, source, all))
+    await waits(page, { kind: 'event', event })
+  }
+
+  /**
+   * Einmal je Öffnen der Umgebung (auch beim ersten Monitor nach dem Start der App): Verpasstes über den Cursor
+   * nachlesen und den Zustand mit dem Stempel vergleichen; Warteknoten ebenso.
+   */
+  async function open(page?: WindowConnection) {
+    for (const entry of active(page)) await settle(entry, page, (all) => caughtUp(entry, source, all))
+    await waits(page, { kind: 'open' })
+  }
+
+  async function waits(page: WindowConnection | undefined, mode: Parameters<typeof resumeWaits>[5]) {
+    const all = runs.list()
+    if ('reason' in all || (mode.kind === 'event' && !ownRun(mode.event, all.runs))) return
+    for (const run of all.runs) {
+      if (parts.owns && !parts.owns(page)) return
+      await resumeWaits({ ...source, environment }, run, runs, accept, page, mode)
+    }
+  }
+
+  /** Nur Zeitpläne und Zeitgeber bleiben an der Uhr; kein Zustand wird abgefragt. */
   async function tick(page?: WindowConnection) {
     const state = storage.read()
     if (!state || (parts.owns && !parts.owns(page))) return
+    active(page)
     for (const entry of state.entries) {
-      if (entry.status === 'paused') continue
-      if (entry.status === 'active') await check(entry, page)
+      if (entry.trigger.kind !== 'schedule' || entry.status === 'paused') continue
+      if (entry.status === 'active') await settle(entry, page, () => scheduled(entry, source))
       else if (!(await verify(entry))) pause(entry)
     }
-    const all = runs.list()
-    if ('reason' in all) return
-    for (const run of all.runs) {
-      if (parts.owns && !parts.owns(page)) return
-      await resumeWaits(source, run, runs, accept, page)
-    }
+    await waits(page, { kind: 'tick' })
   }
 
   async function catchUp(input: CatchUp, page?: WindowConnection): Promise<Outcome> {
     const row = storage.read()?.entries.find((r) => r.file === input.file)
     if (!row || row.status !== 'waiting' || row.next !== input.next) return { reason: 'conflict' }
-    return check(row, page, input.decision)
+    const checked = await verify(row)
+    if (!checked) return pause(row)
+    return settle(row, page, () => scheduled(row, source, input.decision))
   }
   function deactivate(file: string): Outcome {
     if (!storage.remove(file)) return { reason: 'unavailable' }
     parts.changed('')
     return { ok: true }
   }
-  return { activate, status, deactivate, tick, catchUp }
+  /**
+   * Wecken, Öffnen, Uhr und Nachholen laufen nacheinander: Zwei Durchgänge über dieselbe Aktivierung verlören sonst
+   * einen am Wechsel ihrer `nonce`, und ein Ereignis kommt nicht wie ein Poll noch einmal.
+   */
+  let queue: Promise<unknown> = Promise.resolve()
+  function serially<A extends unknown[], R>(work: (...args: A) => Promise<R>) {
+    return (...args: A): Promise<R> => {
+      const next = queue.then(
+        () => work(...args),
+        () => work(...args)
+      )
+      queue = next.catch(() => undefined)
+      return next
+    }
+  }
+  return {
+    activate,
+    status,
+    deactivate,
+    tick: serially(tick),
+    catchUp: serially(catchUp),
+    wake: serially(wake),
+    open: serially(open)
+  }
 }

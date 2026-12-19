@@ -53,12 +53,20 @@ function complete(q: GitQuestion): Extract<WorkflowOutcome, { kind: 'complete' }
   }
 }
 
+/**
+ * Der neue HEAD nach Commit, Merge oder Rebase steht im Laufjournal (`<Knoten>.head`): Der Auslöser auf Git erkennt
+ * daran seinen eigenen Commit (`triggers/cycles.ts`, architecture/129). Ohne lesbaren Hash bleibt es beim Abschluss.
+ */
+function moved(head: string | undefined): WorkflowOutcome {
+  return head && commitHash.test(head) ? { kind: 'complete', outputs: { head } } : { kind: 'complete' }
+}
+
 async function integrate(parts: Parts, folder: AbsolutePath, q: GitQuestion): Promise<WorkflowOutcome> {
   const { cli } = parts
   const result =
     q.operation === 'merge' ? await cli.workflowMerge(folder, q.tip) : await cli.workflowRebase(folder, q.tip)
   if ('reason' in result) return uncertain
-  if (result.exitCode === 0) return { kind: 'complete' }
+  if (result.exitCode === 0) return moved(text(await cli.head(folder)))
   const now = await parts.status(folder)
   if (!now?.conflicts) return uncertain
   // Die Integration lief bereits. Nach der manuellen Klärung wird nur ihr Ergebnis geprüft.
@@ -95,7 +103,8 @@ async function change(
         allowed
       )
       if ('reason' in result && result.reason === 'refused') return refused
-      return text(result) !== undefined ? { kind: 'complete' } : uncertain
+      const hash = text(result)
+      return hash !== undefined ? moved(hash) : uncertain
     }
 
     case 'merge':
