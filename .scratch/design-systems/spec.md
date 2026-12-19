@@ -71,6 +71,7 @@ Aus dem Impeccable-Review der Runde 2 (22/40); alle Empfehlungen angenommen.
 ## Entscheidungen Nacharbeit (2026-12-19)
 
 - **D37 Geöffnete Dateien ohne Standard** (F11, schärft D11): Den Standard bekommt nur ein Prototyp, den Minimap oder ein Agent anlegt: „Prototyp erstellen …“ (ohne Quelle, die Session schreibt die Datei), eine Fassung der Ideation (ihre Wahl, Standard vorbelegt) und die Abläufe der Designsysteme. Eine vorhandene HTML-Datei, die der Nutzer als Prototyp öffnet (Explorer „Im Studio öffnen“, ein erkannter Clickdummy), steht auf „Kein Designsystem“; erst „Designsystem wählen …“ verknüpft sie und schreibt den Token-Block. Grund: Minimap schreibt nie ungefragt in eine Datei des Nutzers.
+- **D38 Fassung der Ideation steht auf aktuell** (ergänzt D17, D28): Eine Fassung, die mit einem Designsystem erzeugt ist, entstand nach dessen Leitlinien. Der Hauptprozess merkt beim Erzeugen den `guidance_hash` der `DESIGN.md`, die in den Prompt ging (in `version.json` der Fassung, nicht aus dem Ergebnis gerechnet), und setzt ihn beim Anlegen ihres Prototyps. Sie zeigt darum nicht gleich „Designsystem geändert“; ändert sich das Designsystem danach, schon. Das Verknüpfen eines bestehenden Prototyps setzt weiter keinen Hash (D28); ältere Fassungen ohne gemerkten Hash bleiben bei `null`.
 
 ## Clickdummy
 

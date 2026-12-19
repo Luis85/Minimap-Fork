@@ -22,6 +22,11 @@ export interface IdeaDesignSystem {
   design: string
   /** Der Text seiner `tokens.css` aus den gültigen Tokens (D10). */
   css: string
+  /**
+   * Der Hash der Leitlinien in `design`, wie ihn die Liste rechnet (D17): Die
+   * Fassung entsteht nach genau ihnen und steht darum auf aktuell (D38).
+   */
+  guidanceHash: string
 }
 
 const invalid = { reason: 'design-system-invalid' } as const
@@ -46,7 +51,12 @@ export async function ideaDesignSystem(
   if (Buffer.byteLength(read.text, 'utf8') > IDEA_DESIGN_LIMIT_BYTES) return { reason: 'design-system-too-large' }
   const design = readDesignText(read.text)
   if ('reason' in design) return invalid
-  return { id, design: read.text, css: tokensCss(design.tokens) }
+  return {
+    id,
+    design: read.text,
+    css: tokensCss(design.tokens),
+    guidanceHash: files.hash.sha256OfText(design.guidance)
+  }
 }
 
 /** Die Zeilen des Prompts zum Designsystem, vor der letzten JSON-Zeile; ohne Designsystem die Absage an jeden Block. */

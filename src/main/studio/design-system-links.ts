@@ -13,6 +13,7 @@ import type { PrototypeSource } from '../../shared/studio/source'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { readDesignSettings } from './design-systems-default'
 import { DESIGN_SYSTEMS_FOLDER, type WorktreeOf } from './design-systems-read'
+import { ideaGuidanceHash } from './idea-files'
 import { readPrototypes } from './read'
 import type { StudioSources } from './sources'
 
@@ -41,12 +42,13 @@ export async function defaultLinkFor(
 
 /**
  * Die Verknüpfung einer Fassung der Ideation (design-systems/11, D19): mit dem
- * gewählten Designsystem, ohne Hash (D28); `null` („Keins“) mit keinem, nie
- * still mit dem Standard. Gibt es das gewählte nicht, `missing`. Eine Dev-URL
- * bleibt ohne (D11).
+ * gewählten Designsystem und dem Hash der Leitlinien, nach denen sie entstand
+ * (D38), sonst ohne Hash (D28); `null` („Keins“) mit keinem, nie still mit
+ * dem Standard. Gibt es das gewählte nicht, `missing`. Eine Dev-URL bleibt
+ * ohne (D11).
  */
 export async function chosenLinkFor(
-  files: Pick<EnvironmentFiles, 'kind'>,
+  files: Pick<EnvironmentFiles, 'kind' | 'readText'>,
   environment: AbsolutePath,
   source: PrototypeSource | null,
   chosen: string | null
@@ -54,7 +56,8 @@ export async function chosenLinkFor(
   if (chosen === null || source?.kind === 'url') return {}
   const folder = childEntry(DESIGN_SYSTEMS_FOLDER, chosen)
   if (!folder || (await files.kind(environment, folder)) !== 'folder') return { reason: 'missing' }
-  return { link: { id: chosen, guidanceHash: null } }
+  const guidanceHash = source ? await ideaGuidanceHash(files, environment, source.path, chosen) : null
+  return { link: { id: chosen, guidanceHash } }
 }
 
 /** Die Datei des Designsystems `designSystem` unter `prototypes/`, wenn es eine gibt. */
