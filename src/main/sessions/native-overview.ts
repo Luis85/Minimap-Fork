@@ -32,7 +32,8 @@ function summary(entry: NativeEntry, accountNumber: number): Session {
     hasNativeDraft: hasDraft(entry),
     cwd: entry.cwd,
     worktree: entry.cwd === entry.environment ? undefined : entry.cwd,
-    archived: false,
+    // Eine fortgesetzte Session steht nie unsichtbar im Archiv.
+    archived: !!entry.archived && snapshot.phase === 'ended',
     status: uncertain ? undefined : nativeStatus(snapshot),
     location: uncertain ? undefined : snapshot.phase === 'ended' ? 'nowhere' : 'app',
     origin: 'app',
