@@ -11,7 +11,7 @@ import { lineDiff } from '../../../shared/util/line-diff'
 /** Was gezeigt wird: beide Seiten, nur eine oder der Diff. */
 export type CompareShown = 'both' | 'first' | 'second' | 'diff'
 export type CompareSide = 'first' | 'second'
-export type CompareOrientation = 'columns' | 'rows'
+type CompareOrientation = 'columns' | 'rows'
 
 /** Der Zustand der Bedienung, lokal je Vergleich; nichts davon geht an den Agenten. */
 export interface CompareState {
@@ -54,7 +54,7 @@ export function compareLayout(state: CompareState, narrow: boolean): CompareLayo
 }
 
 /** Eine Zeile einer Seite; `changed`, wenn sie in der anderen Fassung so nicht vorkommt. */
-export interface CompareLine {
+interface CompareLine {
   number: number
   text: string
   changed: boolean

@@ -3,6 +3,7 @@
 import compare from '@fixtures/agent-driven-interactions/quick/compare.json'
 import { describe, expect, it } from 'vitest'
 import { openInteraction, readCreateRequest } from '@src/shared/interactions/interaction'
+import { COMPARE_TEXT_LIMIT } from '@src/shared/interactions/quick/compare-leaf'
 import { composePayloadOf, leavesOf, valueFits } from '@src/shared/interactions/quick/compose-tree'
 import { quickFrameOf } from '@src/shared/interactions/quick/read'
 import { submitResponse } from '@src/shared/interactions/responses'
@@ -28,7 +29,7 @@ describe('Vergleich: Form und Fachregeln', () => {
   })
 
   it('weist einen Text über der Grenze ab', () => {
-    const long = { id: 'b', label: 'B', text: 'x'.repeat(20_001) }
+    const long = { id: 'b', label: 'B', text: 'x'.repeat(COMPARE_TEXT_LIMIT + 1) }
     const content = {
       type: 'compose',
       children: [{ kind: 'compare', id: 'c', label: 'C', versions: [{ id: 'a', label: 'A', text: 'a' }, long] }]

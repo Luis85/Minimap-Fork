@@ -4,7 +4,8 @@
  * darunter ihre Fläche. Die Wahl ist eine Auswahl wie jede andere (`ChoiceField`) und hängt an keiner Ansicht: Sie
  * bleibt, wenn eine Seite ausgeblendet, die Ausrichtung gewechselt oder das Vollbild geöffnet wird. Das Vollbild ist
  * ein eigener modaler Dialog mit derselben Bedienung und demselben Zustand; Esc oder „Vollbild“ schließt ihn, und der
- * Fokus kehrt zum Knopf zurück, der ihn geöffnet hat.
+ * Fokus kehrt zum Knopf zurück, der ihn geöffnet hat. Esc endet am Dialog: Es schließt nur das Vollbild, nicht
+ * auch noch die Fokusansicht der Entscheidungen darunter.
  */
 import { computed, ref, useId } from 'vue'
 import type { ComposeLeaf } from '../../../../shared/interactions/quick/compose-tree'
@@ -41,6 +42,7 @@ const options = computed(() => props.leaf.versions.map(({ id, label }) => ({ id,
       return-focus
       data-test="compare-fullscreen-dialog"
       @close="fullscreen = false"
+      @keydown.esc.stop
     >
       <h1 :id="title" class="visually-hidden" dir="auto">{{ leaf.label }}</h1>
       <ChoiceField

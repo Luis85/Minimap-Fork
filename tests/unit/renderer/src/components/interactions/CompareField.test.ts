@@ -199,9 +199,11 @@ describe('Vergleich im App-Rahmen', () => {
   })
 
   it('öffnet das Vollbild mit demselben Zustand und schließt es mit Esc', async () => {
-    const { wrapper } = mountFrame()
+    const { wrapper } = mountFrame({ ...base, values: { navigation: 'topbar' } })
     await flushPromises()
     await chooseView(wrapper, 'diff')
+    const opener = tool(wrapper, 'fullscreen').element as HTMLButtonElement
+    opener.focus()
     await tool(wrapper, 'fullscreen').trigger('click')
     await flushPromises()
     const dialog = wrapper.get('[data-test="compare-fullscreen-dialog"]')
@@ -209,10 +211,18 @@ describe('Vergleich im App-Rahmen', () => {
     const inner = dialog.get('[data-test="compare-stage"]')
     expect(inner.get('[data-test="compare-fullscreen"]').attributes('aria-pressed')).toBe('true')
     expect(inner.get<HTMLInputElement>('input[data-view="diff"]').element.checked).toBe(true)
+    expect(dialog.get<HTMLInputElement>('input[type="radio"][value="topbar"]').element.checked).toBe(true)
+    // Esc endet am Dialog und erreicht die Fokusansicht der Entscheidungen darunter nicht.
+    const outside = vi.fn()
+    document.addEventListener('keydown', outside)
+    await inner.get('[data-test="compare-tools"]').trigger('keydown', { key: 'Escape' })
+    document.removeEventListener('keydown', outside)
+    expect(outside).not.toHaveBeenCalled()
     const cancel = new Event('cancel', { cancelable: true })
     dialog.element.dispatchEvent(cancel)
     await flushPromises()
     expect(wrapper.find('[data-test="compare-fullscreen-dialog"]').exists()).toBe(false)
+    expect(document.activeElement).toBe(opener)
   })
 
   it('schließt das Vollbild auch über seinen Knopf', async () => {
