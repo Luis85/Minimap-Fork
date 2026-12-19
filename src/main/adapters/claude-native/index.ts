@@ -214,7 +214,9 @@ export function nativeClaudeProvider(
       acknowledge = resolve
     })
     let accepted = false
-    const timer = setTimeout(() => stop.abort(), 30000)
+    // Mit dem Server startet `claude` erst den MCP-Prozess (das Programm der App), bevor es das init meldet; mit
+    // Claude Code 2.1.353 gemessen bis etwa 27 s beim Fortsetzen (Ticket 05). Darum dann mehr Zeit bis zum init.
+    const timer = setTimeout(() => stop.abort(), prepared ? 90000 : 30000)
     timer.unref()
     const accept = () => {
       clearTimeout(timer)

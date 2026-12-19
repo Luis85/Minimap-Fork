@@ -207,7 +207,12 @@ describe('Laufzeit und Start', () => {
     expect(await probeClaude(undefined, async () => true, signal)).toMatchObject({ interactions: false })
   })
 
-  function provider(text: string, launch: InteractionLaunch | undefined, initMessage: object, hang = false) {
+  function provider(
+    text: string,
+    launch: InteractionLaunch | undefined,
+    initMessage: object,
+    hang: boolean | number = false
+  ) {
     const turns: string[][] = []
     const inputs: string[] = []
     const events: string[] = []
@@ -228,11 +233,13 @@ describe('Laufzeit und Start', () => {
       }
       turns.push([...args])
       inputs.push(stdin)
-      if (!hang) {
+      if (hang === false) {
         stdout(line(initMessage) + line(result))
         return exit
       }
-      stdout(line(initMessage))
+      // Eine Zahl: Das init kommt erst nach so vielen ms, wie beim langsamen Start des MCP-Prozesses.
+      if (hang === true) stdout(line(initMessage))
+      else setTimeout(() => stdout(line(initMessage)), hang)
       return new Promise((done) => signal.addEventListener('abort', () => done({ reason: 'canceled' })))
     })
     const host = {
@@ -296,6 +303,25 @@ describe('Laufzeit und Start', () => {
     await vi.waitFor(() => expect(release).toHaveBeenCalledOnce())
     expect(turns).toHaveLength(1)
     native.dispose()
+  })
+
+  it.each([
+    ['mit Server wartet der Start bis zu 90 s auf das init', true, { value: true }],
+    ['ohne Server bricht er wie bisher nach 30 s ab', false, { reason: 'unclear' }]
+  ])('%s (Ticket 05: der MCP-Prozess verzögert das init)', async (_name, withServerRun, expected) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      const prepare = vi.fn<InteractionLaunch['prepare']>(async () =>
+        withServerRun ? { ...prepared, release: async () => {} } : undefined
+      )
+      const { run, native } = provider(helpWithAllowed, { prepare }, withServerRun ? withServer : init, 60_000)
+      const started = run()
+      await vi.advanceTimersByTimeAsync(61_000)
+      expect(await started).toEqual(expected)
+      native.dispose()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('ein Abbruch des Laufs entzieht das Token einmal und startet keine zweite Instanz', async () => {
