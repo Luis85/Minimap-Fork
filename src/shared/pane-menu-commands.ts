@@ -149,3 +149,12 @@ export const paneMenuCommands = {
     danger: true
   }
 } as const satisfies Group<string, PaneMenuState>
+
+/** Die Einträge des Menüs, die das Feld einer Agenten-Session ausführt, ohne `pane-native-`. */
+export type NativePaneCommand = keyof typeof paneMenuCommands extends infer Id
+  ? Id extends `pane-native-${infer Name}`
+    ? Name
+    : never
+  : never
+/** Die Aktionen der Agenten-Session im Menü: alles außer Beenden und Löschen. */
+export type NativeSessionAction = Exclude<NativePaneCommand, 'close' | 'delete-history'>

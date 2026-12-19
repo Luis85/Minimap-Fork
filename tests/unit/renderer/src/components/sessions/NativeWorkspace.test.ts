@@ -8,8 +8,9 @@ import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
 import { newDraft } from '@src/renderer/src/sessions/native-queue'
 import NativeWorkspace from '@src/renderer/src/components/sessions/NativeWorkspace.vue'
 import NativeVerification from '@src/renderer/src/components/sessions/NativeVerification.vue'
-import NativeActions from '@src/renderer/src/components/sessions/NativeActions.vue'
-import { h } from 'vue'
+import NativeActionDialog from '@src/renderer/src/components/sessions/NativeActionDialog.vue'
+import type { NativeSessionAction } from '@src/shared/pane-menu-commands'
+import { h, ref } from 'vue'
 const snapshot = parse(nativeSnapshot, {
   sessionId: '027b2e9a-bffc-4d8c-89e2-10665685212b',
   providerId: 'claude',
@@ -29,18 +30,19 @@ function desk() {
   const draft = newDraft()
   draft.text = 'Behalten'
   const props = { draft, snapshot, cwd: '/local', title: 'Chat', capabilities: undefined, disabled: false }
+  const host = ref<InstanceType<typeof NativeActionDialog>>()
   const { wrapper } = mountWithApp(NativeWorkspace, {
     props: { ...props, busy: false, sessionId, planPanel: undefined },
-    slots: { default: () => h(NativeActions, { ...props, rows: [], texts: new Map() }) },
+    slots: { default: () => h(NativeActionDialog, { ...props, rows: [], texts: new Map(), ref: host }) },
     stubs: { NativeChangesDialog: true, NativeTeam: true, NativePreview: true },
     attach: true
   })
   mounted.push(wrapper)
   const settings = useSettingsStore()
   const sidebar = useRightSidebarStore()
-  async function show(name: string) {
-    await wrapper.get('.session-actions').trigger('click')
-    await wrapper.get('[data-action=' + name + ']').trigger('click')
+  // Was das ⋯ des Feldes wählt (NativeChatHeader.test.ts), öffnet die Aktion hier.
+  async function show(name: NativeSessionAction) {
+    host.value?.open(name, null)
     await flushPromises()
   }
   return { settings, wrapper, sidebar, show, draft }

@@ -1,11 +1,27 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue'
+/**
+ * Die Kopfzeile einer Agenten-Session: Identität, Status, Kontext, ■ Beenden und
+ * ein ⋯, das Menü des Feldes mit Umbenennen, den Aktionen der Session und Beenden
+ * (native-agent-sessions/55). Rechtsklick öffnet dasselbe Menü. Die gewählte Aktion
+ * öffnet `NativeActionDialog`; Beenden und Löschen fragen wie auf der Kachel zurück.
+ */
+import { computed, inject, useTemplateRef } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
 import type { PaneId } from '../../../../shared/pane'
+import type { NativePaneCommand, NativePaneMenu } from '../../../../shared/pane-menu-commands'
 import { useViewStore } from '../../stores/view'
-import PaneActions from '../frame/PaneActions.vue'
+import { useSessionsStore } from '../../stores/sessions'
+import { useTerminalsStore } from '../../stores/terminals'
+import { deskKey } from '../../composables/use-native-desk'
+import { useNativeEnd } from '../../composables/use-native-end'
+import { nativeEnd } from '../../sessions/native-end'
+import MaximizeButton from '../frame/MaximizeButton.vue'
+import PaneCloseButton from '../frame/PaneCloseButton.vue'
+import PaneMenu from '../frame/PaneMenu.vue'
 import SplitSessionButton from './SplitSessionButton.vue'
 import NativeContext from './NativeContext.vue'
+import NativeManagement from './NativeManagement.vue'
+import NativeActionDialog from './NativeActionDialog.vue'
 import { usePaneHandle } from '../../composables/use-pane-handle'
 import NativeChatIdentity from './NativeChatIdentity.vue'
 
@@ -13,6 +29,7 @@ import type { SessionStatus } from '../../../../shared/session'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { Draft } from '../../stores/native-chat'
+import type { NativeRow } from '../../sessions/native-timeline'
 const props = defineProps<{
   sessionId: SessionId
   title: string
@@ -23,16 +40,41 @@ const props = defineProps<{
   viewOnly?: boolean
   draft: Draft
   cwd?: string | undefined
+  rows: NativeRow[]
+  texts: Map<string, string>
 }>()
+const emit = defineEmits<{ focus: [] }>()
 const view = useViewStore()
-const actions = useTemplateRef('actions')
+const sessions = useSessionsStore()
+const terminals = useTerminalsStore()
+const desk = inject(deskKey, null)
+const menu = useTemplateRef('menu')
+const dialog = useTemplateRef('dialog')
 const context = useTemplateRef('context')
 defineExpose({ showContext: (button: HTMLElement) => context.value?.show(button) })
 const handle = usePaneHandle(() => props.pane)
 const highlighted = computed(() => view.isSplit && view.activePane === props.pane)
+const session = computed(() => sessions.sessions?.find(({ id }) => id === props.sessionId))
+const own = computed(() => ({ id: props.sessionId, title: props.title, status: props.status }))
+const native = computed<NativePaneMenu>(() => {
+  const end = nativeEnd(props.status)
+  return {
+    actions: !!props.snapshot,
+    desk: !!desk,
+    plan: !!props.draft.plan,
+    viewOnly: !!props.viewOnly,
+    ended: end.action === 'deleteHistory',
+    free: !end.blocked
+  }
+})
+const { submit } = useNativeEnd()
+function choose(command: NativePaneCommand, trigger: HTMLElement | null) {
+  if (command === 'close' || command === 'delete-history') return void submit(own.value)
+  dialog.value?.open(command, trigger)
+}
 </script>
 <template>
-  <header v-bind="handle" :class="{ active: highlighted }" @contextmenu="actions?.openMenuAt($event)">
+  <header v-bind="handle" :class="{ active: highlighted }" @contextmenu="menu?.openAt($event)">
     <NativeChatIdentity :session-id="sessionId" :title="title" :status="status" :provider-id="snapshot?.providerId" />
     <slot />
     <NativeContext
@@ -44,8 +86,31 @@ const highlighted = computed(() => view.isSplit && view.activePane === props.pan
       :capabilities="capabilities"
       :view-only="viewOnly"
     />
-    <PaneActions v-if="pane" ref="actions" :pane="pane" beside />
-    <SplitSessionButton v-else />
+    <NativeManagement v-if="status && !native.ended" :session="own" />
+    <div class="pane-actions">
+      <SplitSessionButton :pane="pane" />
+      <MaximizeButton v-if="pane" :pane="pane" />
+      <PaneMenu ref="menu" :pane="pane" :session="session" :native="native" @native="choose" />
+      <PaneCloseButton
+        v-if="pane"
+        :pane="pane"
+        :show-close="view.canClosePane(pane)"
+        @close="terminals.closePane(pane)"
+      />
+    </div>
+    <NativeActionDialog
+      v-if="snapshot"
+      ref="dialog"
+      :snapshot="snapshot"
+      :draft="draft"
+      :title="title"
+      :rows="rows"
+      :texts="texts"
+      :cwd="cwd"
+      :disabled="!!viewOnly"
+      :capabilities="capabilities"
+      @focus="emit('focus')"
+    />
   </header>
 </template>
 <style scoped>
@@ -60,6 +125,12 @@ header {
   height: var(--header-height, 40px);
   border-bottom: 1px solid var(--line);
   background: var(--sidebar);
+}
+.pane-actions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
 }
 header.active {
   background: var(--accent-bg);
