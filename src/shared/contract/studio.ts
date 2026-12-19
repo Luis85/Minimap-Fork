@@ -115,7 +115,8 @@ export const studio = {
    * Verknüpfung mit dem Standard setzt der Hauptprozess (D11), nie die Oberfläche.
    * Nur eine Fassung der Ideation nennt ihr Designsystem (design-systems/11,
    * D19): `designSystem` verknüpft mit ihm, wenn es es gibt (sonst `missing`),
-   * `null` („Keins“) mit keinem; ohne das Feld gilt der Standard.
+   * `null` („Keins“) mit keinem; ohne das Feld gilt der Standard, aber nur
+   * für einen Prototyp ohne Quelle: Eine geöffnete Datei bleibt ohne (D37).
    */
   create: request('studio.create', {
     in: v.object({

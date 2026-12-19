@@ -21,15 +21,18 @@ const rootSchema = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
 
 /**
  * Die Verknüpfung eines neuen Prototyps (D11): der Standard aus
- * `design-systems.json`, ohne Hash (D28), wenn sein Ordner da ist. Eine
- * Dev-URL bleibt ohne, ebenso jeder Prototyp, wenn kein Standard gilt.
+ * `design-systems.json`, ohne Hash (D28), wenn sein Ordner da ist. Nur ein
+ * Prototyp ohne Quelle ist neu (seine Session schreibt die Datei erst); eine
+ * vorhandene Datei, die der Nutzer als Prototyp öffnet (Explorer,
+ * Clickdummy), und eine Dev-URL bleiben ohne (D37): Minimap schreibt keinen
+ * Token-Block ungefragt in sie. Ohne Standard bleibt jeder Prototyp ohne.
  */
 export async function defaultLinkFor(
   files: Pick<EnvironmentFiles, 'readText' | 'kind'>,
   environment: AbsolutePath,
   source: PrototypeSource | null
 ): Promise<DesignSystemLink | undefined> {
-  if (source?.kind === 'url') return undefined
+  if (source !== null) return undefined
   const { default: id } = await readDesignSettings(files, environment)
   const folder = id === null ? undefined : childEntry(DESIGN_SYSTEMS_FOLDER, id)
   if (!id || !folder || (await files.kind(environment, folder)) !== 'folder') return undefined

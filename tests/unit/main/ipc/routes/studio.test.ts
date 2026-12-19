@@ -96,7 +96,7 @@ describe('Route des Studios', () => {
     expect(snapshots().at(-1)).toMatchObject({ unset: [], prototypes: [{ id, name: 'liste', kind: 'editable' }] })
   })
 
-  it('verknüpft neue Prototypen mit dem Standard, ohne Hash; eine Dev-URL bleibt ohne (D11, D28)', async () => {
+  it('verknüpft nur einen neuen Prototyp ohne Quelle mit dem Standard, ohne Hash; eine geöffnete Datei und eine Dev-URL bleiben ohne (D11, D28, D37)', async () => {
     const standard = 'ds-01m9ka00000000000a'
     await mkdir(join(env, '.minimap/studio/design-systems', standard), { recursive: true })
     await writeFile(
@@ -113,8 +113,9 @@ describe('Route des Studios', () => {
     const fileOf = async (one: string) =>
       JSON.parse(await readFile(join(env, '.minimap/studio/prototypes', `${one}.json`), 'utf8')) as object
     const link = { id: standard, guidance_hash: null }
-    expect(await fileOf(ids[0])).toMatchObject({ schema_version: 2, kind: 'prototype', design_system: link })
-    expect(await fileOf(ids[1])).toMatchObject({ schema_version: 2, design_system: link })
+    expect(await fileOf(ids[0])).toEqual(expect.not.objectContaining({ design_system: expect.anything() }))
+    expect(await fileOf(ids[0])).toMatchObject({ schema_version: 1 })
+    expect(await fileOf(ids[1])).toMatchObject({ schema_version: 2, kind: 'prototype', design_system: link })
     expect(await fileOf(ids[2])).toEqual(expect.not.objectContaining({ design_system: expect.anything() }))
     expect(await fileOf(ids[2])).toMatchObject({ schema_version: 1 })
     const shown = (one: string) =>
@@ -122,7 +123,8 @@ describe('Route des Studios', () => {
         .at(-1)
         ?.prototypes.find((entry) => entry.id === one)
     await vi.waitFor(() => expect(snapshots().at(-1)?.prototypes).toHaveLength(3), settled)
-    expect(shown(ids[0])).toMatchObject({ designSystem: { id: standard, guidanceHash: null } })
+    expect(shown(ids[1])).toMatchObject({ designSystem: { id: standard, guidanceHash: null } })
+    expect(shown(ids[0])).not.toHaveProperty('designSystem')
     expect(shown(ids[2])).not.toHaveProperty('designSystem')
   })
 
@@ -157,7 +159,7 @@ describe('Route des Studios', () => {
 
   it('ohne Standard bleibt ein neuer Prototyp ohne Designsystem', async () => {
     const route = setUp()
-    await route.call(studio.create, { id, name: 'Liste', source: { kind: 'file', path: clickdummy } }, page)
+    await route.call(studio.create, { id, name: 'Liste', source: null }, page)
     const text = await readFile(join(env, '.minimap/studio/prototypes', `${id}.json`), 'utf8')
     expect(JSON.parse(text)).toMatchObject({ schema_version: 1 })
     expect(text).not.toContain('design_system')

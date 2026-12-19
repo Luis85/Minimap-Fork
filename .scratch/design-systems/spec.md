@@ -68,6 +68,10 @@ Aus dem Impeccable-Review der Runde 2 (22/40); alle Empfehlungen angenommen.
 - **D35 Ableiten bleibt** (R9): „Aus dem Projekt ableiten …“ bleibt auch bei vorhandener, nicht eingerichteter `DESIGN.md`, ohne zusätzlichen Hinweis.
 - **D36 Zwei Zeilen je Designsystem** (R10): Name mit „Standard“; darunter Session mit Statuswort und die Zustände („n geändert“, „Tokens ungültig“, „Im Worktree geändert“, „→ Datei“). Die Zahl der Prototypen steht im Tooltip und in der Spalte „Prototypen (n)“.
 
+## Entscheidungen Nacharbeit (2026-12-19)
+
+- **D37 Geöffnete Dateien ohne Standard** (F11, schärft D11): Den Standard bekommt nur ein Prototyp, den Minimap oder ein Agent anlegt: „Prototyp erstellen …“ (ohne Quelle, die Session schreibt die Datei), eine Fassung der Ideation (ihre Wahl, Standard vorbelegt) und die Abläufe der Designsysteme. Eine vorhandene HTML-Datei, die der Nutzer als Prototyp öffnet (Explorer „Im Studio öffnen“, ein erkannter Clickdummy), steht auf „Kein Designsystem“; erst „Designsystem wählen …“ verknüpft sie und schreibt den Token-Block. Grund: Minimap schreibt nie ungefragt in eine Datei des Nutzers.
+
 ## Clickdummy
 
 [prototype/design-systems/](prototype/design-systems/README.md), Runde 1 und Runde 2 (Review und Politur) vom 2026-12-18.

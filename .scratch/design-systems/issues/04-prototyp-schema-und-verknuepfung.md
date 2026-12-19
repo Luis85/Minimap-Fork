@@ -19,7 +19,7 @@ Bezug: [Spec](../spec.md), [Clickdummy](../prototype/design-systems/README.md).
 - [x] Schema 2 mit `kind` (`prototype` oder `design-system`) und `design_system`; Fassung 1 liest sich weiter, eine ältere App liest Fassung 2 nur (S7).
   - Beleg: test · Unit-, Komponenten- und Routentests des Bereichs (Spezifikationsreview mit Datei:Zeile); npm test 1870 Dateien, 18222 bestanden · 1b68713d6
   - Prüfung: test · Fixtures beider Fassungen, ältere App lehnt Schreiben ab · manual
-- [x] Neue Prototypen (auch aus Ideation und Clickdummy-Erkennung) bekommen den Standard; bestehende und Dev-URLs bleiben ohne Verknüpfung, nie still der Standard (D11).
+- [x] Neue Prototypen (ohne Quelle angelegt, aus der Ideation mit vorbelegter Wahl) bekommen den Standard; bestehende, als Prototyp geöffnete Dateien (Explorer, Clickdummy-Erkennung) und Dev-URLs bleiben ohne Verknüpfung, nie still der Standard (D11, D37).
   - Beleg: test · Unit-, Komponenten- und Routentests des Bereichs (Spezifikationsreview mit Datei:Zeile); npm test 1870 Dateien, 18222 bestanden · 1b68713d6
   - Prüfung: test · erfüllt wie beschrieben · manual
 - [x] Ein Designsystem ist ein Prototyp der Art `design-system` mit `preview.html` als Quelle und genau einer lokal zugeordneten Session (D9, N14).

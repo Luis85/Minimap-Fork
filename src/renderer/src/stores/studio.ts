@@ -177,7 +177,7 @@ export const useStudioStore = defineStore('studio', () => {
   }
 
   /** Legt an; `exists` heißt: Die Datei mit dieser ID gibt es schon, auch das ist gut. */
-  /** `designSystem`: die Wahl einer Fassung der Ideation (D19), `null` für „Keins“; ohne sie der Standard. */
+  /** `designSystem`: die Wahl einer Fassung der Ideation (D19), `null` für „Keins“; ohne sie entscheidet der Hauptprozess (D11, D37). */
   function create(
     id: string,
     name: string,

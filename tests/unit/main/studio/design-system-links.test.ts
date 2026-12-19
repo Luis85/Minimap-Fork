@@ -27,10 +27,13 @@ describe('Standard für neue Prototypen (design-systems/04, D11, D28)', () => {
     ...system(kunden)
   })
 
-  it('eine Datei oder ein Prototyp ohne Quelle bekommt den Standard, ohne Hash', async () => {
-    const link = { id: kunden, guidanceHash: null }
-    expect(await defaultLinkFor(withDefault, env, { kind: 'file', path: 'a/clickdummy.html' })).toEqual(link)
-    expect(await defaultLinkFor(withDefault, env, null)).toEqual(link)
+  it('ein neuer Prototyp ohne Quelle bekommt den Standard, ohne Hash', async () => {
+    expect(await defaultLinkFor(withDefault, env, null)).toEqual({ id: kunden, guidanceHash: null })
+  })
+
+  it('eine vorhandene Datei, als Prototyp geöffnet, bleibt ohne Designsystem (D37)', async () => {
+    expect(await defaultLinkFor(withDefault, env, { kind: 'file', path: 'a/clickdummy.html' })).toBeUndefined()
+    expect(await defaultLinkFor(withDefault, env, { kind: 'file', path: 'docs/entwurf.html' })).toBeUndefined()
   })
 
   it('eine Dev-URL bleibt ohne Designsystem, nie still der Standard', async () => {
@@ -39,7 +42,7 @@ describe('Standard für neue Prototypen (design-systems/04, D11, D28)', () => {
   })
 
   it('ohne Standard, ohne Datei oder mit fehlendem Ordner keine Verknüpfung', async () => {
-    const source = { kind: 'file' as const, path: 'a.html' }
+    const source = null
     expect(await defaultLinkFor(memoryFiles({}), env, source)).toBeUndefined()
     const unset = memoryFiles({ '.minimap/studio/design-systems.json': settings({ default: null }), ...system(kunden) })
     expect(await defaultLinkFor(unset, env, source)).toBeUndefined()
