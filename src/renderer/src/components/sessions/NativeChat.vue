@@ -82,11 +82,14 @@ const history = useTemplateRef('history')
 const NativePlanPanel = defineAsyncComponent(() => import('./NativePlanPanel.vue'))
 const NativeFork = defineAsyncComponent(() => import('./NativeFork.vue'))
 const branch = ref<string>()
-const { reviewing, reviewOpen, referenceFull, inspect, leaveReview } = useNativeReview(() => draft.references, {
-  stopSearch: () => (searching.value = false),
-  focusField,
-  focusHistory: () => history.value?.focus()
-})
+const { reviewing, reviewLine, reviewOpen, referenceFull, inspect, leaveReview } = useNativeReview(
+  () => draft.references,
+  {
+    stopSearch: () => (searching.value = false),
+    focusField,
+    focusHistory: () => history.value?.focus()
+  }
+)
 const unavailable = computed(() => observing.value || disconnected.value)
 const viewOnly = computed(() => unavailable.value || busy.value)
 const ended = computed(() => status.value === 'ended')
@@ -312,9 +315,10 @@ function quote(text: string) {
       />
       <NativeReview
         v-if="reviewOpen"
-        :key="reviewing!"
+        :key="JSON.stringify([reviewing, reviewLine])"
         :session-id="sessionId"
         :sequence="reviewing!"
+        :line="reviewLine"
         :reference-full="referenceFull"
         @close="leaveReview()"
         @reference="leaveReview"

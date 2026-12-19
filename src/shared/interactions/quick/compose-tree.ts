@@ -14,6 +14,7 @@
  */
 import * as v from 'valibot'
 import { filledText, localIdSchema } from '../ids'
+import { compareFits, compareLeafOf } from './compare-leaf'
 import { blankFieldRule, fieldValueFits, manyLeafSchema, textLeafSchema } from './compose-fields'
 
 /**
@@ -63,10 +64,14 @@ const sliderLeaf = v.strictObject({
   optional
 })
 
+/** Zwei Fassungen im Vergleich (Ticket 36, `compare-leaf.ts`). */
+const compareLeaf = compareLeafOf(nodeId, label, optional)
+
 const leafSchema = v.variant('kind', [
   choiceLeaf,
   rankingLeaf,
   sliderLeaf,
+  compareLeaf,
   // Ticket 45: Textfeld und Mehrfachauswahl (`compose-fields.ts`).
   textLeafSchema,
   manyLeafSchema
@@ -109,6 +114,7 @@ const isPermutation = (order: readonly string[], ids: readonly string[]): boolea
 export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'text' || leaf.kind === 'many') return fieldValueFits(leaf, value)
   if (leaf.kind === 'choice') return leaf.options.some((option) => option.id === value)
+  if (leaf.kind === 'compare') return compareFits(leaf, value)
   if (leaf.kind === 'ranking')
     return (
       Array.isArray(value) &&

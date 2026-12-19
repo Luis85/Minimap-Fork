@@ -11,6 +11,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { fieldLabelOf } from '../../interactions/field-labels'
 import { useInteractionsStore } from '../../stores/interactions'
 import ChoiceField from './ChoiceField.vue'
+import CompareField from './CompareField.vue'
 import ManyField from './ManyField.vue'
 import RankingField from './RankingField.vue'
 import SliderField from './SliderField.vue'
@@ -46,6 +47,13 @@ const label = computed(() => fieldLabelOf(props.item, props.leaf, t.value.intera
     v-else-if="leaf.kind === 'ranking'"
     :leaf="leaf"
     :values="item.values"
+    :disabled="disabled"
+    @pick="pick"
+  />
+  <CompareField
+    v-else-if="leaf.kind === 'compare'"
+    :leaf="leaf"
+    :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
     :disabled="disabled"
     @pick="pick"
   />

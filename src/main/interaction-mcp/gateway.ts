@@ -80,7 +80,8 @@ const reply = (id: number | null, answer: InteractionAnswer): InteractionPipeRep
         id,
         reason: answer.reason,
         ...(answer.path !== undefined && { path: answer.path }),
-        ...(answer.rule !== undefined && { rule: answer.rule })
+        ...(answer.rule !== undefined && { rule: answer.rule }),
+        ...(answer.check !== undefined && { check: answer.check })
       }
     : { id, value: { ...answer.value } }
 

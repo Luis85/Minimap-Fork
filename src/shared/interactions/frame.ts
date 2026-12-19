@@ -57,7 +57,16 @@ export interface FrameItem {
   pendingDelivery?: DeliveryStatus
   /** Warum der Gast dieses Fensters endete, ohne dass der Rahmen schloss (Ticket 09); fehlt, solange er lebt. */
   guestEnded?: GuestEnd
+  /**
+   * Eine neue Fassung dieser Seite in der Veröffentlichungsprüfung (Ticket 12, Q63): wird geprüft oder wurde
+   * gesperrt. Die gezeigte Fassung bleibt bis zum Wechsel bedienbar; fehlt ohne neue Fassung.
+   */
+  nextVersion?: NextVersion
 }
+
+/** Der Stand einer neuen Fassung in der Veröffentlichungsprüfung (Ticket 12). */
+export const NEXT_VERSION_STEPS = ['checking', 'blocked'] as const
+export type NextVersion = (typeof NEXT_VERSION_STEPS)[number]
 
 /**
  * Wie ein Gast endete, während sein Rahmen offen blieb (Ticket 09): abgestürzt, vom Nutzer beendet (hängende
@@ -75,7 +84,7 @@ export interface GuestRequest {
 /** Was nur der Rahmen weiß: Vorschlag des Gastes, ob dieses Fenster den Gast hat, und wann der Stand gespeichert wurde. */
 type LocalParts = Pick<
   FrameItem,
-  'proposal' | 'shownHere' | 'guestReady' | 'changedAt' | 'pendingDelivery' | 'guestEnded' | 'values'
+  'proposal' | 'shownHere' | 'guestReady' | 'changedAt' | 'pendingDelivery' | 'guestEnded' | 'values' | 'nextVersion'
 >
 
 /** Die Frage im Rahmen oder `undefined`, wenn die Interaktion weder Custom-Seite noch Kurztyp mit Baustein ist. */

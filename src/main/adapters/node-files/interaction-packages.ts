@@ -10,6 +10,14 @@
  * Verweis auskommt (der kanonische Pfad ist der erwartete), sie eine normale
  * Datei mit genau einem harten Link ist und die geöffnete Datei dieselbe ist
  * wie die geprüfte (Gerät und Inode wie bei `lstat`).
+ *
+ * Ticket 12: Inline-HTML wird als einzige Datei des Einstiegs zum Stand, auf
+ * demselben Weg wie ein Paket. Die Veröffentlichung friert das Paket als Entwurf
+ * unter `.drafts/<id>/` ein (mit den ausgelassenen Dateien und ihrem Grund),
+ * prüft genau diese Bytes und benennt den Entwurf nach dem Wechsel der Fassung
+ * in `<Frage>/v<Fassung>/` um. Ein `snapshot` derselben Fassung wartet auf ein
+ * laufendes Binden. `sweep` räumt beim Start Reste früherer Läufe weg:
+ * Entwürfe, halbe Stände (`.part`) und die Dateikopien je Gast (`.copies/`).
  */
 import { createHash, randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
@@ -18,7 +26,14 @@ import { dirname, join, sep } from 'node:path'
 import type { EntryPath } from '../../../shared/brands'
 import type { Refused } from '../../../shared/file-problem'
 import { PACKAGE_FILE_BYTES, packageEntryOf } from '../../../shared/interactions/guest-package'
-import type { InteractionPackages, PackageReason, PackageSnapshot } from '../../ports/interaction-packages'
+import type {
+  InteractionPackages,
+  PackageDrafts,
+  PackageReason,
+  PackageSnapshot,
+  PackageSource,
+  SkipCause
+} from '../../ports/interaction-packages'
 import { sha256OfBytes } from '../node-hash'
 import { openNoFollow } from './no-follow'
 import { codeOf } from './write'
@@ -65,12 +80,26 @@ async function readChecked(
   }
 }
 
+/** Höchstens so viele ausgelassene Dateien nennt ein Entwurf. */
+const MAX_SKIPPED = 50
+
+/** Was das Sammeln mitzählt: Bytes und die ausgelassenen Dateien mit Grund. */
+interface Budget {
+  bytes: number
+  skipped: { path: string; cause: SkipCause }[]
+}
+
+const skip = (budget: Budget, path: string[], cause: SkipCause): undefined => {
+  if (budget.skipped.length < MAX_SKIPPED) budget.skipped.push({ path: path.join('/').slice(0, 1_024), cause })
+  return undefined
+}
+
 /** Die Dateien des Pakets mit ihrem Pfad; Ordner mit Namen, die das Schema nicht ausliefert, und Verweise bleiben draußen. */
 async function collect(
   root: string,
   prefix: string[],
   found: Map<EntryPath, Uint8Array>,
-  budget: { bytes: number }
+  budget: Budget
 ): Promise<'too-large' | undefined> {
   const folder = join(root, ...prefix)
   for (const dirent of await readdir(folder, { withFileTypes: true })) {
@@ -78,7 +107,7 @@ async function collect(
     const step =
       dirent.isDirectory() && path.length < MAX_DEPTH
         ? await collect(root, path, found, budget)
-        : await collectFile(root, dirent.isFile() ? path : undefined, found, budget)
+        : await collectFile(root, path, dirent.isFile() || dirent.isDirectory() ? undefined : 'link', found, budget)
     if (step === 'too-large') return step
   }
   return undefined
@@ -87,14 +116,16 @@ async function collect(
 /** Eine Datei des Pakets in den Stand; überschreitet sie die Grenzen, 'too-large'. */
 async function collectFile(
   root: string,
-  path: string[] | undefined,
+  path: string[],
+  linked: 'link' | undefined,
   found: Map<EntryPath, Uint8Array>,
-  budget: { bytes: number }
+  budget: Budget
 ): Promise<'too-large' | undefined> {
-  const entry = path ? packageEntryOf(path.join('/')) : undefined
-  if (!entry) return undefined
+  if (linked) return skip(budget, path, linked)
+  const entry = packageEntryOf(path.join('/'))
+  if (!entry) return skip(budget, path, 'name')
   const read = await readChecked(root, entry, PACKAGE_FILE_BYTES)
-  if ('reason' in read) return undefined
+  if ('reason' in read) return skip(budget, path, read.reason === 'too-large' ? 'too-large' : 'link')
   budget.bytes += read.length
   found.set(entry, read)
   return found.size > MAX_FILES || budget.bytes > MAX_BYTES ? 'too-large' : undefined
@@ -108,6 +139,27 @@ function digestOf(files: ReadonlyMap<EntryPath, Uint8Array>): string {
     hash.update(`${entry}\n${content}\n`)
   }
   return hash.digest('hex')
+}
+
+/** Die Dateien eines Stands aus seiner Quelle: Inline-HTML als einzige Datei `entry`, sonst das Paket. */
+async function filesOf(
+  request: { workdir: string; entry: EntryPath } & PackageSource
+): Promise<{ files: Map<EntryPath, Uint8Array>; skipped: Budget['skipped'] } | Refused<PackageReason>> {
+  if ('inline' in request) {
+    const page = new TextEncoder().encode(request.inline)
+    if (page.length > PACKAGE_FILE_BYTES) return refused('too-large')
+    return { files: new Map([[request.entry, page]]), skipped: [] }
+  }
+  const root = await packageRootOf(request.workdir, request.packagePath)
+  if (typeof root !== 'string') return root
+  try {
+    const files = new Map<EntryPath, Uint8Array>()
+    const budget: Budget = { bytes: 0, skipped: [] }
+    if ((await collect(root, [], files, budget)) === 'too-large') return refused('too-large')
+    return { files, skipped: budget.skipped }
+  } catch {
+    return refused('failed')
+  }
 }
 
 /** Das Paket kanonisch, im kanonischen Arbeitsordner; sonst der Grund. */
@@ -154,27 +206,108 @@ async function store(target: string, files: ReadonlyMap<EntryPath, Uint8Array>, 
 /** Nur das Lesen aus einem Stand: für das Schema der Gäste (`createInteractionPolicy`). */
 export const packageFiles: Pick<InteractionPackages, 'read'> = { read: readChecked }
 
-/** Die Stände unter `folder` (in den App-Daten). */
-export function interactionPackages(folder: string): InteractionPackages {
+/** Ein Entwurf heißt wie `randomUUID`; alles andere ist keiner. */
+const DRAFT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+/** Was beim Aufräumen unter `folder` liegt und von der App stammt: Entwürfe und Dateikopien je Gast. */
+const SCRATCH = ['.drafts', '.copies']
+
+/** Entfernt `path`, wenn es vor `before` entstand (Änderungszeit); einem Verweis wird nicht gefolgt. */
+async function removeOlder(path: string, before: number): Promise<void> {
+  const info = await lstat(path).catch(() => undefined)
+  if (info && info.mtimeMs < before) await rm(path, { recursive: true, force: true }).catch(() => undefined)
+}
+
+/** Die Einträge eines Ordners; fehlt er, keine. */
+const entriesOf = (path: string) => readdir(path, { withFileTypes: true }).catch(() => [])
+
+/** Die Entwürfe unter `folder/.drafts/<id>/` mit demselben Aufbau wie ein Stand (`files/`, `digest`). */
+function packageDrafts(folder: string, binding: Map<string, Promise<unknown>>): PackageDrafts {
+  const draftPath = (id: string) => join(folder, '.drafts', id)
+  async function discard(id: string): Promise<void> {
+    if (DRAFT_ID.test(id)) await rm(draftPath(id), { recursive: true, force: true }).catch(() => undefined)
+  }
+  async function bindNow(id: string, target: string): Promise<PackageSnapshot | Refused<'failed'>> {
+    const known = await existing(target)
+    if (known || !DRAFT_ID.test(id)) {
+      await discard(id)
+      return known ?? refused('failed')
+    }
+    try {
+      await mkdir(dirname(target), { recursive: true, mode: 0o700 })
+      await rename(draftPath(id), target).catch(async (error: unknown) => {
+        if (!(await existing(target))) throw error
+      })
+    } catch {
+      return refused('failed')
+    } finally {
+      await discard(id)
+    }
+    return (await existing(target)) ?? refused('failed')
+  }
   return {
-    async snapshot({ interactionId, version, workdir, packagePath, entry }) {
+    async stage(request) {
+      const read = await filesOf(request)
+      if ('reason' in read) return read
+      const id = randomUUID()
+      const digest = digestOf(read.files)
+      try {
+        await mkdir(join(folder, '.drafts'), { recursive: true, mode: 0o700 })
+        await store(draftPath(id), read.files, digest)
+      } catch {
+        await discard(id)
+        return refused('failed')
+      }
+      const root = await realpath(join(draftPath(id), 'files')).catch(() => undefined)
+      return root ? { id, root, digest, files: read.files, skipped: read.skipped } : refused('failed')
+    },
+    bind(id, { interactionId, version }) {
       const target = join(folder, interactionId, `v${version}`)
+      const run = (binding.get(target) ?? Promise.resolve()).then(() => bindNow(id, target))
+      binding.set(target, run)
+      void run.finally(() => {
+        if (binding.get(target) === run) binding.delete(target)
+      })
+      return run
+    },
+    discard,
+    async sweep(before) {
+      for (const scratch of SCRATCH)
+        for (const dirent of await entriesOf(join(folder, scratch)))
+          await removeOlder(join(folder, scratch, dirent.name), before)
+      // Halbe Stände (`.<uuid>.part`) neben den Fassungen einer Frage.
+      for (const question of await entriesOf(folder)) {
+        if (!question.isDirectory() || question.name.startsWith('.')) continue
+        for (const dirent of await entriesOf(join(folder, question.name)))
+          if (dirent.name.endsWith('.part')) await removeOlder(join(folder, question.name, dirent.name), before)
+      }
+    }
+  }
+}
+
+/** Die Stände unter `folder` (in den App-Daten), mit den Entwürfen der Veröffentlichung (Ticket 12). */
+export function interactionPackages(folder: string): InteractionPackages & PackageDrafts {
+  /** Laufendes Binden je Ziel: Ein `snapshot` derselben Fassung wartet darauf, statt neu zu kopieren. */
+  const binding = new Map<string, Promise<unknown>>()
+  return {
+    async snapshot(request) {
+      const target = join(folder, request.interactionId, `v${request.version}`)
+      await binding.get(target)
       const known = await existing(target)
       if (known) return known
-      const root = await packageRootOf(workdir, packagePath)
-      if (typeof root !== 'string') return root
+      const read = await filesOf(request)
+      if ('reason' in read) return read
+      // Ohne Einstieg kein Stand: Er bliebe für diese Fassung für immer leer.
+      if (!read.files.has(request.entry)) return refused('missing')
       try {
-        const files = new Map<EntryPath, Uint8Array>()
-        if ((await collect(root, [], files, { bytes: 0 })) === 'too-large') return refused('too-large')
-        // Ohne Einstieg kein Stand: Er bliebe für diese Fassung für immer leer.
-        if (!files.has(entry)) return refused('missing')
         await mkdir(dirname(target), { recursive: true, mode: 0o700 })
-        await store(target, files, digestOf(files))
+        await store(target, read.files, digestOf(read.files))
         return (await existing(target)) ?? refused('failed')
       } catch {
         return refused('failed')
       }
     },
-    read: readChecked
+    read: readChecked,
+    ...packageDrafts(folder, binding)
   }
 }

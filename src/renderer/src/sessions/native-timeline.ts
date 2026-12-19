@@ -115,19 +115,43 @@ export function createTimeline(rows: NativeRow[]) {
   return { activity, reset }
 }
 
-type Group = { id: string; kind: 'exploration'; items: EventRow[] }
+/** Gleichartige Aktionen in Folge: Abfragen im Projekt oder Dateiänderungen (native-agent-sessions/48). */
+type Group<Kind extends string> = { id: string; kind: Kind; items: EventRow[] }
+export type ActionGroup = Group<'exploration'> | Group<'changes'>
+
+function groupKind(row: NativeRow): ActionGroup['kind'] | undefined {
+  if (row.kind !== 'event' || row.event.kind !== 'tool') return undefined
+  const tool = row.event.tool
+  if (tool.action === 'read' || tool.exploration) return 'exploration'
+  return tool.action === 'file' ? 'changes' : undefined
+}
+
+/** Befehle bleiben einzeln: Ihr Befund mit Ordner, Exit-Code und Ausgabe ist der Reproduktionsweg. */
 export function grouped(rows: NativeRow[]) {
-  const result: (NativeRow | Group)[] = []
+  const result: (NativeRow | ActionGroup)[] = []
   for (const row of rows) {
-    if (
-      row.kind === 'event' &&
-      row.event.kind === 'tool' &&
-      (row.event.tool.action === 'read' || row.event.tool.exploration)
-    ) {
-      const previous = result.at(-1)
-      if (previous?.kind === 'exploration') previous.items.push(row)
-      else result.push({ id: 'group-' + row.id, kind: 'exploration', items: [row] })
-    } else result.push(row)
+    const kind = groupKind(row)
+    if (!kind || row.kind !== 'event') {
+      result.push(row)
+      continue
+    }
+    const previous = result.at(-1)
+    if (previous?.kind === kind) previous.items.push(row)
+    else result.push({ id: 'group-' + row.id, kind, items: [row] })
   }
   return result
+}
+
+type GroupState = Tool['status']
+/**
+ * Der Stand einer Gruppe: Ein Fehler oder ein unbekannter Ausgang bestimmt ihn vor allem anderen; ein Fehler nennt
+ * sein Ziel, damit er auch eingeklappt erreichbar bleibt. Erledigt heißt nur, dass alles abgeschlossen ist.
+ */
+export function groupSummary(items: readonly EventRow[]) {
+  const tools = items.flatMap((item) => (item.event.kind === 'tool' ? [item.event.tool] : []))
+  const done = tools.filter((tool) => tool.status !== 'running').length
+  const troubled = tools.filter((tool) => tool.status !== 'running' && tool.status !== 'completed')
+  const state: GroupState = troubled[0]?.status ?? (done < items.length ? 'running' : 'completed')
+  const failed = troubled.filter((tool) => tool.status === 'failed' || !!tool.exitCode)
+  return { total: items.length, done, state, issues: failed.flatMap((tool) => (tool.target ? [tool.target] : [])) }
 }
