@@ -143,3 +143,16 @@ Die Präzisierung zu Q7, Q12 und Q56 legt den Chat als primären Arbeitsort der 
 - **E13** Ein Agent kann für einen zugeordneten Clickdummy einen Dev-Browser öffnen und nach Freigabe interaktiv am Entwurf arbeiten. Nutzeransicht und isolierter Prüftab bleiben getrennt. [Ablauf und Grenzen](dev-browser.md).
 - **Q86** Die Dev-Browser-Aufträge 61–63 werden für den Orchestrator vorbereitet. Die Status aller Tickets bleiben unverändert. Veröffentlichung nur über Draft-PR #75 ohne Freigabe zum Start.
 - **Q87** Die Entscheidungen sind eine Kern-Erweiterung (`interactions`) wie die Inbox und in den Einstellungen unter „Erweiterungen“ abschaltbar. Abgeschaltet bekommt kein Lauf den MCP-Server `minimap-interactions`, Seite „Entscheidungen“, Knopf über dem Raster und Gäste sind weg. Gespeicherte Fragen bleiben unberührt und sind nach dem Einschalten wieder da.
+- **Q88** (19. Dezember 2026) Der Zähler offener Entscheidungen bleibt der Knopf über dem Raster (Q87). Wo 07, 23 und Q51 vom Ribbon-Eintrag sprechen, ist dieser Knopf gemeint; einen eigenen Ribbon-Eintrag gibt es nicht.
+- **Q89** (19. Dezember 2026) Kurzformate (Quick und Compose, Ticket 11 und die Typen aus 42) rendern als typisierte Vue-Bausteine im App-Rahmen. Nur Custom-Seiten laufen im isolierten Gast.
+- **Q90** (19. Dezember 2026) Die Werkzeuge aus 13, 14 und 59 kommen in denselben Server `minimap-interactions`. Liste und `--allowedTools` wachsen, die Serverversion steigt; Q22 gilt mit dieser Erweiterung.
+- **Q91** (19. Dezember 2026) Für 17 hält der Speicher Revisionen je Interaktion und Version (begrenzte Anzahl) und migriert die alte Datei aus 06. `update_interaction` nimmt zusätzlich Teilersetzungen über Abschnitts-IDs an.
+- **Q92** (19. Dezember 2026, vom Orchestrator für den Lauf festgelegt, vom Nutzer nicht einzeln geprüft):
+  - Anheften und Favoriten baut 23; 07 zeigt nur die Liste.
+  - `quick.grilling`, `quick.quiz` und `quick.report` registriert 46; die Abbildung von `quiz.items` legt 28 fest.
+  - 54–58 laufen nach 14 und tragen ihre Fehlerfälle direkt in `get_docs` ein.
+  - `open_dev_browser`, `dev_status` und `dev_close` gehören zum Studio-MCP (61).
+  - Übergaben (45, N52) verwenden die bestehenden `NativeHandoff*`-Bausteine und das `HandoverPanel`; 21 stellt über die Agent Inbox zu.
+  - 48 schreibt über den Weg aus 38.
+  - Rangfolge der Schalter: Erweiterung aus (Q87) vor Einstellung der Umgebung vor globaler Vorgabe.
+  - Innerhalb dieses Laufs zählt ein auf dem Feature-Branch gebautes Ticket als erledigter Blocker.
