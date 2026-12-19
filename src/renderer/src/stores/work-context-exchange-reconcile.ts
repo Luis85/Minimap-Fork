@@ -108,6 +108,13 @@ export const useWorkContextExchangeReconcileStore = defineStore('work-context-ex
     preview.value = null
   }
 
+  /** Ein gelöschter Stand nimmt Vorschau, Ergebnis, Entscheidungen und Kombinationstexte mit (Ticket 72.2). */
+  function forget(context: string): void {
+    if (id.value !== context) return
+    open(context, undefined)
+    id.value = undefined
+  }
+
   /** Nach einem erfolgreichen Export gelten die Entscheidungen des Exports als erledigt. */
   function exported(): void {
     decisions.value = { ...decisions.value, export: emptyDecisions() }
@@ -132,6 +139,7 @@ export const useWorkContextExchangeReconcileStore = defineStore('work-context-ex
     apply,
     cancel,
     exported,
+    forget,
     follow
   }
 })
