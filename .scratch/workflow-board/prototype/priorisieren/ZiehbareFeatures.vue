@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Entwurf (workflow-board/61, 62): die Liste der Feature-Zeilen wie `FeatureRows.vue`, dazu ordnen per Ziehen, mit
- * Alt+↑/↓ an der fokussierten Zeile und mit „Nach oben“/„Nach unten“ im Kontextmenü (Q104), und „Autopilot an/aus“
- * (Q105). Eine Bewegung meldet die ganze neue Reihenfolge dieser einen Liste (`move`); geschrieben wird beim Aufrufer.
+ * Alt+↑/↓ an der fokussierten Zeile und mit „Nach oben“/„Nach unten“ im Kontextmenü (Q104), und „Autopilot“
+ * als Schalter neben jeder Zeile (Q116). Eine Bewegung meldet die ganze neue Reihenfolge dieser einen Liste (`move`); geschrieben wird beim Aufrufer.
  */
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import type { Feature } from '@src/shared/workflow/model'
@@ -20,6 +20,7 @@ import { NO_STATS, type FeatureStats } from '@src/renderer/src/workflow/feature-
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 import ContextMenu from '@src/renderer/src/components/ui/ContextMenu.vue'
 import '@src/renderer/src/components/workflow/row-more.css'
+import AutopilotSwitch from './AutopilotSwitch.vue'
 import FeatureRow from './FeatureRow.vue'
 import { shifted } from './reihenfolge'
 import { textsFor } from './texte'
@@ -79,7 +80,6 @@ const menuItems = computed<MenuItem[]>(() => {
     inOpenEpic: false
   }
   const at = ids().indexOf(feature.id)
-  const on = props.autopilot.has(feature.id)
   return toMenuItems(menuEntries(featureMenuCommands, t.value, state, api.host.id), {
     'feature-open': () => navigation.showBoard(feature.id),
     'feature-start-session': () => void workflow.startBoardSession(feature.id),
@@ -101,13 +101,6 @@ const menuItems = computed<MenuItem[]>(() => {
       key: 'Alt+↓',
       disabled: !props.draggable || at === props.features.length - 1,
       run: () => void shift(feature.id, 1)
-    },
-    {
-      id: 'feature-autopilot',
-      label: on ? words.autopilotOff : words.autopilotOn,
-      disabled: feature.sunset,
-      separated: true,
-      run: () => emit('autopilot', feature.id, !on)
     }
   ])
 })
@@ -170,13 +163,20 @@ defineExpose({ freeze: reorder.freeze, reset: reorder.reset, openMenu: (id: stri
       <FeatureRow
         :feature="feature"
         :stats="statsOf(feature.id)"
-        :autopilot="autopilot.has(feature.id)"
         :draggable="draggable"
         :data-feature="feature.id"
         :class="{ 'menu-open': menu?.feature.id === feature.id }"
         @click="navigation.showBoard(feature.id)"
         @contextmenu.prevent="showMenu(feature, $event.clientX, $event.clientY, $event.currentTarget)"
         @keydown="keydown($event, feature)"
+      />
+      <AutopilotSwitch
+        class="row-switch"
+        :on="autopilot.has(feature.id)"
+        :label="words.autopilot"
+        :name="feature.title"
+        :disabled="feature.sunset"
+        @toggle="emit('autopilot', feature.id, $event)"
       />
       <button
         type="button"
@@ -218,7 +218,8 @@ defineExpose({ freeze: reorder.freeze, reset: reorder.reset, openMenu: (id: stri
   position: relative;
 }
 
-.row-more {
+.row-more,
+.row-switch {
   top: 50%;
   transform: translateY(-50%);
 }
@@ -249,7 +250,8 @@ defineExpose({ freeze: reorder.freeze, reset: reorder.reset, openMenu: (id: stri
 }
 
 @container workflow (max-width: 720px) {
-  .row-more {
+  .row-more,
+  .row-switch {
     top: 8px;
     transform: none;
   }

@@ -122,7 +122,7 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 
 ### Über Rechner hinweg (Grilling 2026-12-19)
 
-Plan in [specs/rechneruebergreifend.md](specs/rechneruebergreifend.md), Entscheidungen Q85–Q115, Tickets 18–28, dazu `workflow-board/59–62` und `the-minimap-cli/01–05`. Kurz: Markierung „Autopilot“ und Priorität stehen im Repo (Q85, Q86, Q93; ändert Q3, Q4 und Q51), der Wächter holt in der Reihenfolge des Feature Backlogs (Q87; ändert Q9), holt und spult vor (Q89, [ADR 0029](../../docs/adr/0029-der-autopilot-holt-und-spult-vor.md)), erkennt Ansprüche anderer Rechner am Remote-Branch (Q94, Q108), bremst bei zu viel Ungeprüftem (Q96), und läuft auch ohne Fenster (Q91, [ADR 0030](../../docs/adr/0030-minimap-ohne-fenster.md)).
+Plan in [specs/rechneruebergreifend.md](specs/rechneruebergreifend.md), Entscheidungen Q85–Q116, Tickets 18–28, dazu `workflow-board/59–62` und `the-minimap-cli/01–05`. Kurz: Markierung „Autopilot“ und Priorität stehen im Repo (Q85, Q86, Q93; ändert Q3, Q4 und Q51), der Wächter holt in der Reihenfolge des Feature Backlogs (Q87; ändert Q9), holt und spult vor (Q89, [ADR 0029](../../docs/adr/0029-der-autopilot-holt-und-spult-vor.md)), erkennt Ansprüche anderer Rechner am Remote-Branch (Q94, Q108), bremst bei zu viel Ungeprüftem (Q96), und läuft auch ohne Fenster (Q91, [ADR 0030](../../docs/adr/0030-minimap-ohne-fenster.md)).
 
 ## Dialog „Autopilot“
 

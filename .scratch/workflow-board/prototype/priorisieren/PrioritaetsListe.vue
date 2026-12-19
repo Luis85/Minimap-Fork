@@ -71,8 +71,8 @@ function shiftEpic(id: string, delta: -1 | 1): void {
   requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-epic="${CSS.escape(id)}"]`)?.focus())
 }
 
-const allOn = (card: EpicCard): boolean =>
-  card.featureCount > 0 && board.features.filter((one) => one.epic === card.id).every((one) => autopilot.has(one.id))
+const autopilotCount = (card: EpicCard): number =>
+  board.features.filter((one) => one.epic === card.id && autopilot.has(one.id)).length
 function epicAutopilot(card: EpicCard, on: boolean): void {
   setAutopilot(
     board.features.filter((one) => one.epic === card.id).map(({ id }) => id),
@@ -158,7 +158,7 @@ defineExpose({
             :card="card"
             :first="index === 0"
             :last="index === shownCards.length - 1"
-            :all-autopilot="allOn(card)"
+            :autopilot-count="autopilotCount(card)"
             :draggable="!searching"
             @shift="shiftEpic(card.id, $event)"
             @autopilot="epicAutopilot(card, $event)"

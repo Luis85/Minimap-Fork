@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Entwurf (workflow-board/61, 62): die echte `EpicRow.vue` mit „Nach oben“, „Nach unten“ (Q104) und „Autopilot für
- * alle Features an/aus“ (Q105) im Kontextmenü und ziehbarer Karte. Sonst unverändert; beim Bau ersetzt sie das Original.
+ * Entwurf (workflow-board/61, 62): die echte `EpicRow.vue` mit „Nach oben“, „Nach unten“ (Q104) und dem Schalter
+ * „Autopilot“ für alle seine Features neben der Karte (Q116) und ziehbarer Karte. Sonst unverändert; beim Bau ersetzt sie das Original.
  *
  * Eine Epic-Karte der Übersicht mit ⋯-Knopf und Menü (workflow-board/50, Entscheidung 18):
  * Öffnen, Neue Session in diesem Epic (workflow-board/57), Neues Feature darin, Features zuordnen, Epic bearbeiten, Epic löschen;
@@ -27,6 +27,7 @@ import EpicCard from '@src/renderer/src/components/workflow/EpicCard.vue'
 import { focusMenuOpener } from '@src/renderer/src/composables/use-menu-focus'
 import { currentLanguage } from '@src/renderer/src/composables/use-i18n'
 import { textsFor } from './texte'
+import AutopilotSwitch from './AutopilotSwitch.vue'
 
 const props = defineProps<{
   card: Card
@@ -34,12 +35,17 @@ const props = defineProps<{
   /** Wo die Karte steht, für „Nach oben“ und „Nach unten“. */
   first?: boolean | undefined
   last?: boolean | undefined
-  /** Ob alle bzw. einige seiner Features den Autopilot an haben. */
-  allAutopilot?: boolean | undefined
+  /** Wie viele seiner Features den Autopilot an haben. */
+  autopilotCount?: number | undefined
   draggable?: boolean | undefined
 }>()
 const emit = defineEmits<{ shift: [delta: -1 | 1]; autopilot: [on: boolean] }>()
 const words = textsFor(currentLanguage())
+/** An, wenn alle Features des Epics ihn an haben; bei einigen steht „n/m“ daneben und ein Klick schaltet alle an. */
+const allOn = computed(() => props.card.featureCount > 0 && props.autopilotCount === props.card.featureCount)
+const partly = computed(() =>
+  !allOn.value && (props.autopilotCount ?? 0) > 0 ? `${props.autopilotCount}/${props.card.featureCount}` : undefined
+)
 
 const board = useWorkflowStateStore()
 const navigation = useWorkflowNavigationStore()
@@ -70,14 +76,7 @@ const items = computed<MenuItem[]>(() => {
     'epic-delete': () => workflowDialogs.openEpic({ kind: 'delete', id })
   }).concat([
     { id: 'epic-move-up', label: words.up, key: 'Alt+↑', disabled: !!props.first, separated: true, run: () => emit('shift', -1) },
-    { id: 'epic-move-down', label: words.down, key: 'Alt+↓', disabled: !!props.last, run: () => emit('shift', 1) },
-    {
-      id: 'epic-autopilot',
-      label: props.allAutopilot ? words.allOff : words.allOn,
-      disabled: !props.card.featureCount,
-      separated: true,
-      run: () => emit('autopilot', !props.allAutopilot)
-    }
+    { id: 'epic-move-down', label: words.down, key: 'Alt+↓', disabled: !!props.last, run: () => emit('shift', 1) }
   ])
 })
 
@@ -123,6 +122,15 @@ function close(restoreFocus: boolean): void {
       @contextmenu.prevent="show($event.clientX, $event.clientY, $event.currentTarget)"
       @keydown="fromKeyboard"
     />
+    <AutopilotSwitch
+      class="row-switch"
+      :on="allOn"
+      :label="words.autopilot"
+      :name="card.title"
+      :detail="partly"
+      :disabled="!card.featureCount"
+      @toggle="emit('autopilot', $event)"
+    />
     <button
       type="button"
       class="row-more"
@@ -145,8 +153,20 @@ function close(restoreFocus: boolean): void {
   position: relative;
 }
 
-.row-more {
+.row-more,
+.row-switch {
   top: 12px;
+}
+
+/* Platz rechts für Schalter (mit „n/m“) und ⋯-Knopf. */
+.epic-row :deep(.epic-card) {
+  padding-right: 172px;
+}
+
+@container workflow (max-width: 720px) {
+  .epic-row :deep(.epic-card) {
+    padding-right: 168px;
+  }
 }
 
 /* Auf dem ⋯-Knopf gehört die Karte dazu, wie beim Zeigen auf die Karte selbst. */

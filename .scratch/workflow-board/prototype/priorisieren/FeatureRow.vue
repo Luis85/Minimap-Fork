@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Entwurf (workflow-board/62): die echte `FeatureRow.vue` mit dem leisen Wort „Autopilot“ hinter dem Namen, wenn das
- * Feature `autopilot: true` in seiner `spec.md` hat (Q105). Sonst unverändert; beim Bau ersetzt sie das Original.
+ * Entwurf (workflow-board/62): die echte `FeatureRow.vue`, rechts mit Platz für den Schalter „Autopilot“ neben dem
+ * ⋯-Knopf (Q116, `AutopilotSwitch.vue`). Sonst unverändert; beim Bau ersetzt sie das Original.
  *
  * Eine Zeile der Feature-Übersicht: Name, Beschreibung und Ordner, rechts wer
  * dich braucht und der Fortschritt der Tickets. Ein Klick öffnet das Board
@@ -15,17 +15,13 @@ import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 import EpicChips from '@src/renderer/src/components/workflow/EpicChips.vue'
 import EpicStand from '@src/renderer/src/components/workflow/EpicStand.vue'
 import type { FeatureStats } from '@src/renderer/src/workflow/feature-list'
-import { currentLanguage } from '@src/renderer/src/composables/use-i18n'
-import { textsFor } from './texte'
 
 /** `epic`: der Titel seines Epics für die Zeile „in <Epic>“ (flache Suche, workflow-board/49). */
 const props = defineProps<{
   feature: Feature
   stats: FeatureStats
   epic?: string | undefined
-  autopilot?: boolean | undefined
 }>()
-const words = textsFor(currentLanguage())
 
 const boardSessions = useWorkflowSessionsStore()
 const t = useMessages()
@@ -39,7 +35,6 @@ const attention = computed(() => boardSessions.attentionOf(props.feature.id))
       <span class="name">
         <strong>{{ feature.title }}</strong>
         <span v-if="feature.sunset" class="badge">{{ t.workflow.features.sunsetBadge }}</span>
-        <span v-if="autopilot" class="badge" data-autopilot>{{ words.autopilot }}</span>
       </span>
       <span v-if="feature.description" class="description">{{ feature.description }}</span>
       <span v-if="epic" class="in-epic">{{ t.workflow.features.epics.inEpic }} <b>{{ epic }}</b></span>
@@ -64,7 +59,7 @@ const attention = computed(() => boardSessions.attentionOf(props.feature.id))
   gap: 12px 16px;
   box-sizing: border-box;
   width: 100%;
-  padding: 12px 48px 12px 16px;
+  padding: 12px 142px 12px 16px;
   font: inherit;
   color: inherit;
   text-align: left;
@@ -197,7 +192,7 @@ const attention = computed(() => boardSessions.attentionOf(props.feature.id))
 @container workflow (max-width: 720px) {
   .feature-row {
     grid-template-columns: minmax(0, 1fr) 16px;
-    padding: 12px 44px 12px 12px;
+    padding: 12px 138px 12px 12px;
   }
 
   .go {

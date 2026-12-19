@@ -5,10 +5,6 @@ const de = {
   up: 'Nach oben',
   down: 'Nach unten',
   autopilot: 'Autopilot',
-  autopilotOn: 'Autopilot an',
-  autopilotOff: 'Autopilot aus',
-  allOn: 'Autopilot für alle Features an',
-  allOff: 'Autopilot für alle Features aus',
   local: 'lokal gespeichert',
   position: (title: string, at: number, of: number) => `${title}: Position ${at} von ${of}`
 }
@@ -17,10 +13,6 @@ const en: typeof de = {
   up: 'Move up',
   down: 'Move down',
   autopilot: 'Autopilot',
-  autopilotOn: 'Autopilot on',
-  autopilotOff: 'Autopilot off',
-  allOn: 'Autopilot on for all features',
-  allOff: 'Autopilot off for all features',
   local: 'saved locally',
   position: (title: string, at: number, of: number) => `${title}: position ${at} of ${of}`
 }

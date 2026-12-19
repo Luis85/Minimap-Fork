@@ -1,6 +1,6 @@
-# 62: Wort „Autopilot“ am Feature
+# 62: Schalter „Autopilot“ an Feature und Epic
 
-**What to build:** Ein markiertes Feature zeigt leise „Autopilot“ an Karte und Board-Kopf; „Autopilot an/aus“ im Kontextmenü und in „Feature bearbeiten“, „Alle Features des Epics“ am Epic.
+**What to build:** Jede Feature- und Epic-Karte im Feature Backlog trägt einen Schalter „Autopilot“; dazu das Wort im Kopf des Boards und der Schalter in „Feature bearbeiten“, wie im Clickdummy aus Ticket 59.
 
 **Type:** task
 
@@ -8,15 +8,23 @@
 
 **Status:** ready-for-agent
 
-Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/specs/rechneruebergreifend.md), Q105.
+Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/specs/rechneruebergreifend.md), Q105, Q116.
 
 ## Abnahmekriterien
 
-- [ ] Wort an Feature-Karte und im Kopf des Boards, nur bei `autopilot: true`.
-  - Prüfung: standard · Komponententests · studio
-- [ ] Umschalten im Kontextmenü der Karte und in „Feature bearbeiten“; „Alle Features des Epics“ im Kontextmenü der Epic-Karte.
+- [ ] Eine Grundkomponente Schalter (`role="switch"`, Wort daneben, Leertaste und Klick) unter `components/ui/`, nach `AutopilotSwitch.vue` des Clickdummys.
+  - Prüfung: standard · Komponententests inkl. Tastatur und `aria-checked` · studio
+- [ ] Neben jeder Feature-Zeile und Epic-Karte (wie der ⋯-Knopf, nicht in der Karte) ein Schalter „Autopilot“: am Feature setzt er `autopilot` in dessen `spec.md`, am Epic für alle seine Features; an, wenn alle an sind, bei einigen „n/m“ daneben, ein Klick schaltet dann alle an. Bei eingestellten Features und leeren Epics gesperrt.
   - Prüfung: standard · E2E-Journey · studio
+- [ ] Wort „Autopilot“ im Kopf des Boards hinter den Zählern (`BoardSummary.vue`), nur bei `autopilot: true`.
+  - Prüfung: standard · Komponententest · studio
+- [ ] Schalter „Autopilot“ in „Feature bearbeiten“ vor „Ordner“; zählt zu den Änderungen des Dialogs und gilt mit „Speichern“.
+  - Prüfung: standard · Komponententest · studio
+- [ ] Live geprüft bei 1280, 1030 und 700 px: Schalter überdecken weder Pfeil noch Zähler.
+  - Prüfung: review · Bildschirmfotos · studio
 
 ## Comments
 
 2026-12-19: Übergabe an den Autopilot.
+
+2026-12-19: Nach Runde 3 des Clickdummys (Q116) umformuliert: Schalter an den Karten statt Wort und Kontextmenü.

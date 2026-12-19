@@ -1,6 +1,6 @@
 # Autopilot über Rechner hinweg
 
-Stand: Grilling vom 2026-12-19, Entscheidungen Q85–Q115. Setzt die Entscheidungen Q1–Q84 aus [spec.md](../spec.md) fort und ändert einige davon (jeweils genannt).
+Stand: Grilling vom 2026-12-19, Entscheidungen Q85–Q116. Setzt die Entscheidungen Q1–Q84 aus [spec.md](../spec.md) fort und ändert einige davon (jeweils genannt).
 
 ## Ziel
 
@@ -26,6 +26,7 @@ Auf einem Rechner entstehen Features und Tickets bis zur Übergabe an den Autopi
 
 - **Reihenfolge von Hand** (Q87, ändert Q9 und workflow-board/48 Entscheidung 6 und 11): Epics und Features in einem Epic ordnet der Nutzer per Ziehen. Diese Reihenfolge gilt im Feature Backlog und beim Abholen. Tickets eines Features: weiter kleinste Nummer zuerst. Features ohne Epic: eigene Liste, nach allen Epics. Die Zeile „brauchen dich“ (workflow-board/48 Entscheidung 20) bleibt.
 - **Wo gezogen wird** (Q104): im Feature Backlog an Epic-Karten, an Features im geöffneten Epic und unter „Weitere Features“. Die Liste der Seitenleiste folgt, zieht aber nicht. Tastatur: „Nach oben“ und „Nach unten“ im Kontextmenü, Alt+↑/↓ an der fokussierten Karte. Bei aktiver Suche ist Ziehen aus.
+- **Schalter an den Karten** (Q116, Clickdummy workflow-board/59 Runde 3, ändert Q105): Jede Feature-Zeile und jede Epic-Karte im Feature Backlog trägt neben dem ⋯-Knopf einen Schalter „Autopilot“ mit Wort. Am Epic schaltet er alle seine Features; an, wenn alle an sind, bei einigen steht „n/m“ daneben. Das Wort an der Karte und „Autopilot an/aus“ im Kontextmenü entfallen; Wort im Kopf des Boards (hinter den Zählern) und Schalter in „Feature bearbeiten“ bleiben.
 - **Markierung zeigen und setzen** (Q105): leises Wort „Autopilot“ an der Feature-Karte und im Kopf seines Boards; „Autopilot an/aus“ im Kontextmenü der Karte und in „Feature bearbeiten“. Die Auswahl im Dialog „Autopilot“ wird diese Markierung (schreibt `spec.md`), mit dem Wort „im Repo gespeichert“.
 
 ### Holen und Vorspulen
