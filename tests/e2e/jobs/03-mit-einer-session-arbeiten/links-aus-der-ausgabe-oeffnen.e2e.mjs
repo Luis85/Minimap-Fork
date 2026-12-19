@@ -180,20 +180,22 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
 
       await test.step('„Zur Session“: zurück im Terminal derselben Session', async () => {
         await byRole('button', 'Zur Session', main()).click()
-        await expect(terminalInput()).toBeAttached()
+        await expect(decisionsHeading()).toHaveCount(0)
+        await expect(sessionPane()).toBeVisible()
       })
 
       await test.step('Den sichtbaren Verweis auf das Quiz klicken: die Seite zeigt das Quiz', async () => {
         await clickAt(await hover('minimap://interaction/quiz-1', () => exists(handPointer())))
         await expect(shownDecision()).toHaveAttribute('data-interaction', 'quiz-1')
         await byRole('button', 'Zur Session', main()).click()
-        await expect(terminalInput()).toBeAttached()
+        await expect(decisionsHeading()).toHaveCount(0)
+        await expect(sessionPane()).toBeVisible()
       })
 
       await test.step('„Fremde Frage“ klicken: nichts öffnet, nichts geht an den Browser', async () => {
         await clickAt(await hover('Fremde Frage', () => exists(handPointer())))
         await expect(decisionsHeading()).toHaveCount(0)
-        await expect(terminalInput()).toBeAttached()
+        await expect(sessionPane()).toBeVisible()
         expect(await external.calls()).toEqual([])
       })
 
