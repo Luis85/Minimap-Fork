@@ -13,7 +13,8 @@
  */
 import * as v from 'valibot'
 import type { InteractionEvent } from './events'
-import { cursorSchema, type InteractionId } from './ids'
+import type { SessionId } from '../brands'
+import { cursorSchema, type InteractionEventId, type InteractionId } from './ids'
 import { isFinal, type Interaction, type InteractionState } from './interaction'
 import { refuse, type Refusal } from './reasons'
 
@@ -107,4 +108,41 @@ export function waitStep(
   if ('reason' in view) return view
   if (view.event) return { kind: 'ready', view }
   return isFinal(interaction.state) || now >= deadline ? { kind: 'pending', view } : { kind: 'waiting' }
+}
+
+/**
+ * Wie weit ein ausstehender Zustellauftrag ist (Q28): `waiting`, solange ein
+ * Lauf an dieser Seite wartet (er erhält jedes neue Ereignis sofort; ein neuer
+ * Lauf wäre ein zweiter Schreiber), `offered`, wenn ein Lauf es schon bekam,
+ * aber nicht bestätigte, sonst `outstanding`: Kein Lauf hat es abgeholt, die
+ * App zeigt es als ausstehend.
+ */
+export type DeliveryStatus = 'waiting' | 'offered' | 'outstanding'
+
+/** Ein Auftrag, der noch nicht bestätigt ist, für die Session, der die Seite jetzt gehört. */
+export interface OutstandingDelivery {
+  interactionId: InteractionId
+  eventId: InteractionEventId
+  sequence: number
+  kind: InteractionEvent['kind']
+  sessionId: SessionId
+  attempts: number
+  status: DeliveryStatus
+}
+
+export const deliveryStatus = (attempts: number, waiting: boolean): DeliveryStatus =>
+  waiting ? 'waiting' : attempts > 0 ? 'offered' : 'outstanding'
+
+/**
+ * Der nächste Schritt für einen Auftrag: Ein offenes Warten erledigt ihn
+ * (`none`); sonst aktiv in die Session geben, wo der Provider das kann
+ * (`push`); sonst einen neuen Lauf starten, aber nur mit gültiger Erlaubnis
+ * (`start-run`); sonst bleibt er sichtbar ausstehend (`outstanding`).
+ */
+export type DeliveryStep = 'none' | 'push' | 'start-run' | 'outstanding'
+
+export function deliveryStep(status: DeliveryStatus, reach: { canPush: boolean; permitsRun: boolean }): DeliveryStep {
+  if (status === 'waiting') return 'none'
+  if (reach.canPush) return 'push'
+  return reach.permitsRun ? 'start-run' : 'outstanding'
 }

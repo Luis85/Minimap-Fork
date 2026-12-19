@@ -33,7 +33,15 @@ import {
   storeInteraction,
   type Written
 } from '../../shared/interactions/book'
-import { nextView, readEvents, waitDeadline, waitStep, type InteractionView } from '../../shared/interactions/delivery'
+import {
+  deliveryStatus,
+  nextView,
+  readEvents,
+  waitDeadline,
+  waitStep,
+  type InteractionView,
+  type OutstandingDelivery
+} from '../../shared/interactions/delivery'
 import type { SessionId } from '../../shared/brands'
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
 import { handOver } from '../../shared/interactions/handover'
@@ -80,6 +88,8 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
   let book = EMPTY_BOOK
   const restored = new Set<string>()
   const watchers = new Set<() => void>()
+  /** Offene wait_for_response je Interaktion: Sie erhalten ein neues Ereignis sofort. */
+  const waiting = new Map<InteractionId, number>()
   const listeners = new Set<(interaction: Interaction) => void>()
   const changed = (interaction: Interaction) => {
     if (interaction.expiresAt !== undefined) queueMicrotask(schedule)
@@ -198,7 +208,12 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
       const step = waitStep(interaction, afterSequence, { now, deadline })
       if ('reason' in step) return step
       if (step.kind !== 'waiting') return offer(interaction, step.view)
-      await nextChange(watchers, deadline - now, signal)
+      waiting.set(id, (waiting.get(id) ?? 0) + 1)
+      await nextChange(watchers, deadline - now, signal).finally(() => {
+        const left = (waiting.get(id) ?? 1) - 1
+        if (left > 0) waiting.set(id, left)
+        else waiting.delete(id)
+      })
     }
   }
 
@@ -368,9 +383,25 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     })
   }
 
+  /** Die unbestätigten Aufträge der Umgebung für die Session, der die Seite jetzt gehört (Q28). */
+  function deliveries(environmentId: string): OutstandingDelivery[] {
+    if (!restore(environmentId)) return []
+    return (keeping.pending(environmentId) ?? []).flatMap((job) => {
+      const interaction = book.interactions[job.interactionId]
+      const event = interaction?.events[job.sequence - 1]
+      if (!interaction || !event || job.sequence <= interaction.acknowledged) return []
+      const { interactionId, eventId, sequence, attempts } = job
+      const status = deliveryStatus(attempts, waiting.has(interactionId))
+      return [
+        { interactionId, eventId, sequence, kind: event.kind, sessionId: interaction.owner.sessionId, attempts, status }
+      ]
+    })
+  }
+
   const controller: InteractionController & {
     submit: typeof submit
     reassign: typeof reassign
+    deliveries: typeof deliveries
     book(): typeof book
     /** Die Interaktionen einer Umgebung, mit den gespeicherten. */
     interactionsOf(environmentId: string): Interaction[]
@@ -386,6 +417,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     call,
     submit,
     reassign,
+    deliveries,
     book: () => book,
     interactionsOf(environmentId) {
       restore(environmentId)

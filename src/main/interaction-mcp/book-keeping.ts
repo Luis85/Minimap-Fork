@@ -6,7 +6,7 @@
 import { acknowledge } from '../../shared/interactions/delivery'
 import type { InteractionEvent } from '../../shared/interactions/events'
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
-import type { InteractionId } from '../../shared/interactions/ids'
+import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
 import type { Interaction } from '../../shared/interactions/interaction'
 import type { CapabilityScope } from '../../shared/interactions/mcp-results'
 import type { Refusal } from '../../shared/interactions/reasons'
@@ -16,6 +16,14 @@ import type { Submitted } from '../../shared/interactions/responses'
  * Wo das Buch dauerhaft liegt. Jeder Schreibschritt gibt `undefined`, wenn
  * der Stand gespeichert ist, sonst den Grund; dann bleibt das Buch, wie es war.
  */
+/** Ein Zustellauftrag, wie der Controller ihn braucht. */
+export interface PendingJob {
+  interactionId: InteractionId
+  eventId: InteractionEventId
+  sequence: number
+  attempts: number
+}
+
 export interface BookKeeping {
   /** Was der Controller umsetzt; get_capabilities nennt nur das. Ohne: alles aus dem Vertrag. */
   scope?: CapabilityScope
@@ -29,6 +37,8 @@ export interface BookKeeping {
   commit(before: Interaction, submitted: Submitted): Refusal | undefined
   /** Die Empfangsbestätigung bis `through`; zurück kommt der neue Stand. */
   acknowledge(interaction: Interaction, through: number): Interaction | Refusal
+  /** Die unbestätigten Zustellaufträge der Umgebung; `undefined`, wenn der Speicher gerade nicht lesbar ist. */
+  pending(environmentId: string): readonly PendingJob[] | undefined
   /** Ein Ereignis ging an den Agenten (Zustellversuch, noch keine Bestätigung). */
   offered(interaction: Interaction, event: InteractionEvent): void
   /** Die gespeicherte Ansicht (lokale Auswahl, Q33); nach einem Neustart aus dem Speicher. */
@@ -46,6 +56,7 @@ export function memoryKeeping(): BookKeeping {
     save: () => undefined,
     commit: () => undefined,
     acknowledge: (interaction, through) => acknowledge(interaction, through),
+    pending: () => [],
     offered: () => undefined,
     viewOf: (id) => views.get(id),
     keepView(interaction, view) {

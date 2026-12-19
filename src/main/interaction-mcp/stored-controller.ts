@@ -83,6 +83,10 @@ function storeKeeping(store: InteractionStore, scope: CapabilityScope): BookKeep
       const acked = store.acknowledge(interaction.owner.environmentId, interaction.id, through)
       return 'reason' in acked ? reasonOf(acked) : acked.interaction
     },
+    pending(environmentId) {
+      const pending = store.pending(environmentId)
+      return 'reason' in pending ? undefined : pending.map(({ job }) => job)
+    },
     offered(interaction, event) {
       // Nur Antworten und der Ablauf haben einen Auftrag; `closed` meldet der Speicher als `missing`.
       store.markAttempt(interaction.owner.environmentId, interaction.id, event.eventId)

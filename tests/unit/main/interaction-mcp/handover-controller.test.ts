@@ -76,6 +76,9 @@ describe('Neuzuordnung', () => {
     app.controller.submit(I1, answer)
     expect(app.controller.reassign(I1, sessionB, true)).toMatchObject({ value: { interactionId: 'i1' } })
     expect(await app.a(wait())).toEqual({ reason: 'unauthorized', path: '/interactionId' })
+    // Der mitgenommene Auftrag gehört jetzt Session B; der gespeicherte Empfänger bleibt der alte (Lücke im Speicher).
+    expect(app.controller.deliveries(ENV)).toMatchObject([{ eventId: 'klick-1', sessionId: sessionB }])
+    expect(memory.store.pending(ENV)).toMatchObject([{ job: { recipient: `claude:${sessionA}` } }])
 
     const restarted = appRun(memory)
     expect(await restarted.a(state)).toEqual({ reason: 'unauthorized', path: '/interactionId' })

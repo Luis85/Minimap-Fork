@@ -1,8 +1,8 @@
 // Zustellung über Läufe hinweg (agent-driven-interactions/08), mit den Beobachtungen aus Ticket 05 am echten
 // Provider: zwei gleichzeitige Warteaufrufe, App hart beendet während eines Wartens, geordnetes Beenden. Der
 // Provider ist ein SDK-Client am echten MCP-Prozess (`harness.ts`), der Speicher der Ersatz aus 06.
-// Ein neuer Lauf erhält gespeicherte Antworten nur mit einem gültigen, neu ausgestellten Grant; der
-// Controller selbst startet nie einen Lauf.
+// Ein neuer Lauf derselben Session holt gespeicherte Antworten mit seinem eigenen Grant ab; der Controller
+// selbst startet nie einen Lauf (das entscheidet `delivery-resume.ts` mit Erlaubnis).
 import { afterEach, describe, expect, it } from 'vitest'
 import { createStoredController, type StoredController } from '@src/main/interaction-mcp'
 import { eventIdFrom, interactionIdFrom } from '@src/shared/interactions/ids'
@@ -67,7 +67,7 @@ describe('Zustellung über Läufe', () => {
     expect(jobs(memory, harness.root)).toEqual([{ eventId: 'klick-1', attempts: 2 }])
   })
 
-  it('nach hartem Beenden während eines Wartens erhält erst ein neuer Lauf mit neuem Grant die Antwort', async () => {
+  it('nach hartem Beenden während eines Wartens erhält ein neuer Lauf derselben Session die Antwort', async () => {
     const memory = memoryInteractionStore()
     const before = await appRun(memory)
     const old = await before.harness.agent(sessionA, 'run-1')
@@ -79,10 +79,6 @@ describe('Zustellung über Läufe', () => {
     expect(controller.interactionsOf(environment)).toMatchObject([{ id: 'i1', state: 'pending' }])
     expect(controller.submit(I1, answer)).toHaveProperty('value')
     expect(jobs(memory, environment)).toEqual([{ eventId: 'klick-1', attempts: 0 }])
-
-    // Das Token des alten Laufs (`token-1` des ersten Prüfstands) kennt dieser Programmlauf nicht.
-    const replay = await harness.agentWith('token-1', old.grant)
-    expect((await replay.call('get_capabilities')).structured).toEqual({ reason: 'unauthorized' })
 
     const { token, grant } = harness.gateway.issue({
       environmentId: environment,

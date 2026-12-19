@@ -87,6 +87,17 @@ describe.each(WAIT_MODES)('Modus %s', (mode) => {
     expect(second.controller.submit(interactionIdFrom('i1')!, answer)).toHaveProperty('value')
     // Kein Lauf wartet: Der Auftrag steht ohne Versuch aus.
     expect(pending(memory)).toEqual([{ eventId: 'klick-1', attempts: 0 }])
+    expect(second.controller.deliveries(ENV)).toEqual([
+      {
+        interactionId: 'i1',
+        eventId: 'klick-1',
+        sequence: 1,
+        kind: 'answer',
+        sessionId: sessionA,
+        attempts: 0,
+        status: 'outstanding'
+      }
+    ])
     second.controller.dispose()
     // Der Rahmen zeigt die Antwort als gespeichert, nicht als zugestellt, auch nach dem Neustart.
     const delivery = (run: ReturnType<typeof appRun>) =>
@@ -97,8 +108,15 @@ describe.each(WAIT_MODES)('Modus %s', (mode) => {
     expect(await third.wait()).toMatchObject({ value: { cursor: 1, event: { eventId: 'klick-1', kind: 'answer' } } })
     expect(await third.wait()).toMatchObject({ value: { event: { eventId: 'klick-1' } } })
     expect(pending(memory)).toEqual([{ eventId: 'klick-1', attempts: 2 }])
+    expect(third.controller.deliveries(ENV)).toMatchObject([{ eventId: 'klick-1', status: 'offered' }])
+    // Ein Lauf wartet an der Seite auf das Nächste: Er bekommt jedes neue Ereignis selbst.
+    const next = third.wait(1, 30_000)
+    expect(third.controller.deliveries(ENV)).toMatchObject([{ eventId: 'klick-1', status: 'waiting' }])
+    await vi.advanceTimersByTimeAsync(30_000)
+    await next
     await third.tool({ tool: 'get_response', input: { interactionId: 'i1', afterSequence: 0, ackThrough: 1 } })
     expect(pending(memory)).toEqual([])
+    expect(third.controller.deliveries(ENV)).toEqual([])
     expect(delivery(third)).toBe('delivered')
     third.controller.dispose()
   })
@@ -180,6 +198,10 @@ describe('Korrekturen', () => {
       value: { kind: 'correction', supersedes: 'klick-1', sequence: 2 }
     })
     expect(pending(memory)).toEqual([{ eventId: 'klick-2', attempts: 0 }])
+    // Der Rahmen zeigt nur Antworten (07); die ausstehende Korrektur nennt der Controller.
+    expect(app.controller.deliveries(ENV)).toMatchObject([
+      { eventId: 'klick-2', kind: 'correction', status: 'outstanding' }
+    ])
     expect(await app.wait(1)).toMatchObject({ value: { event: { eventId: 'klick-2', supersedes: 'klick-1' } } })
     const all = await app.tool({ tool: 'get_response', input: { interactionId: 'i1', afterSequence: 0 } })
     expect(all).toMatchObject({
