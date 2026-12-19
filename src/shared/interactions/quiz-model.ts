@@ -2,7 +2,8 @@
  * Versionierte Quizaufgaben (fuehrung.md, Quiz; E2). Ein Quiz trägt seine ID,
  * eine Fassung ab 1 und Aufgaben mit stabilen IDs: Einzelwahl, Wahr/Falsch,
  * Mehrfachwahl, Kurztext, Zahl mit Einheit und Toleranz sowie manuell
- * bewerteter Freitext. Texte (Frage, Beschriftung, Erklärung) fallen beim Lesen
+ * bewerteter Freitext; dazu (Ticket 39) Zuordnung, Reihenfolge, Lückentext und
+ * Bildmarkierung. Texte (Frage, Beschriftung, Erklärung) fallen beim Lesen
  * weg; für die Bewertung zählen nur IDs, Lösung, Punkte und Regeln.
  *
  * Alles, was eine Bewertung verändert, steht vorab in der Aufgabe: ganze
@@ -24,6 +25,7 @@ const MAX_OPTIONS = 50
 const MAX_POINTS = 1_000
 const MAX_ACCEPTED = 20
 const MAX_WEIGHT = 100
+const MAX_GAPS = 20
 
 const unique = (ids: readonly string[]): boolean => new Set(ids).size === ids.length
 const integer = (min: number, max: number) => v.pipe(v.number(), v.safeInteger(), v.minValue(min), v.maxValue(max))
@@ -126,13 +128,89 @@ const numberSchema = v.object({
 
 const freeTextSchema = v.object({ ...base, kind: v.literal('free_text') })
 
+const isPermutation = (order: readonly string[], ids: readonly string[]): boolean =>
+  order.length === ids.length && unique(order) && order.every((id) => ids.includes(id))
+
+/** Zuordnung (39): jede Vorgabe zu genau einer Option; eine Option darf mehreren Vorgaben dienen. */
+const matchingSchema = v.pipe(
+  v.object({
+    ...base,
+    kind: v.literal('matching'),
+    prompts: v.pipe(
+      v.array(v.object({ id: localIdSchema, match: localIdSchema })),
+      v.minLength(2),
+      v.maxLength(MAX_OPTIONS),
+      v.check((prompts) => unique(prompts.map((prompt) => prompt.id)))
+    ),
+    options: optionsSchema,
+    partial: v.optional(partialSchema)
+  }),
+  v.check(({ prompts, options }) => prompts.every((prompt) => hasOption(options, prompt.match)))
+)
+
+/** Reihenfolge (39): `correct` ordnet alle Einträge; Teilpunkte zählen Einträge an ihrem Platz. */
+const orderingSchema = v.pipe(
+  v.object({
+    ...base,
+    kind: v.literal('ordering'),
+    items: optionsSchema,
+    correct: v.array(localIdSchema),
+    partial: v.optional(partialSchema)
+  }),
+  v.check(({ items, correct }) =>
+    isPermutation(
+      correct,
+      items.map((item) => item.id)
+    )
+  )
+)
+
+/** Lückentext (39): je Lücke akzeptierte Texte, angeglichen wie Kurztext; Teilpunkte zählen Lücken. */
+const clozeSchema = v.object({
+  ...base,
+  kind: v.literal('cloze'),
+  gaps: v.pipe(
+    v.array(
+      v.object({
+        id: localIdSchema,
+        accepted: v.pipe(v.array(filledText(200)), v.minLength(1), v.maxLength(MAX_ACCEPTED))
+      })
+    ),
+    v.minLength(1),
+    v.maxLength(MAX_GAPS),
+    v.check((gaps) => unique(gaps.map((gap) => gap.id)))
+  ),
+  normalize: normalizeSchema,
+  partial: v.optional(partialSchema)
+})
+
+/** Bildmarkierung (39): die richtigen Bereiche, bewertet wie eine Mehrfachwahl; Lage und Bild trägt der Inhalt. */
+const hotspotSchema = v.pipe(
+  v.object({
+    ...base,
+    kind: v.literal('hotspot'),
+    regions: optionsSchema,
+    correct: v.pipe(
+      v.array(localIdSchema),
+      v.minLength(1),
+      v.check((ids) => unique(ids))
+    ),
+    partial: v.optional(partialSchema)
+  }),
+  v.check(({ regions, correct }) => correct.every((id) => hasOption(regions, id)))
+)
+
 const taskSchema = v.variant('kind', [
   singleSchema,
   trueFalseSchema,
   multipleSchema,
   shortTextSchema,
   numberSchema,
-  freeTextSchema
+  freeTextSchema,
+  matchingSchema,
+  orderingSchema,
+  clozeSchema,
+  hotspotSchema
 ])
 
 const quizSchema = v.object({
