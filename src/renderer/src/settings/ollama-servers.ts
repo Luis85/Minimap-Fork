@@ -54,19 +54,31 @@ function envOf(text: string): Record<string, string> | undefined {
   return pairs.every((pair) => pair !== undefined) ? Object.fromEntries(pairs) : undefined
 }
 
-/** Der Server aus dem Entwurf, oder `invalid`, wenn er nicht zum Schema der Einstellung passt. */
-export function serverOf(draft: ServerDraft): { value: McpServer } | { reason: 'invalid' } {
+/** Das Feld des Formulars, das nicht zum Schema passt; eine Variable ohne `=` ist `env`. */
+const DRAFT_FIELDS = ['name', 'command', 'args', 'env', 'url'] as const
+export type DraftField = (typeof DRAFT_FIELDS)[number]
+export type ServerFailure = { reason: 'invalid'; field: DraftField } | { reason: 'duplicate' }
+
+/** Das Feld des ersten Fehlers: `name` oder das Feld unter `transport` (`transport.args.2` ist `args`). */
+function fieldOf(issues: readonly v.BaseIssue<unknown>[]): DraftField {
+  const [head, key] = (v.getDotPath(issues[0]!) ?? '').split('.')
+  const field = head === 'transport' ? key : head
+  return DRAFT_FIELDS.find((item) => item === field) ?? 'name'
+}
+
+/** Der Server aus dem Entwurf, oder `invalid` mit dem Feld, das nicht zum Schema der Einstellung passt. */
+export function serverOf(draft: ServerDraft): { value: McpServer } | Extract<ServerFailure, { reason: 'invalid' }> {
   const name = draft.name.trim()
   let candidate: unknown
   if (draft.type === 'http') candidate = { name, transport: { type: 'http', url: draft.url.trim() } }
   else {
     const env = envOf(draft.env)
-    if (!env) return { reason: 'invalid' }
+    if (!env) return { reason: 'invalid', field: 'env' }
     const transport = { type: 'stdio', command: draft.command.trim(), args: lines(draft.args) }
     candidate = { name, transport: Object.keys(env).length ? { ...transport, env } : transport }
   }
   const read = v.safeParse(mcpServer, candidate)
-  return read.success ? { value: read.output } : { reason: 'invalid' }
+  return read.success ? { value: read.output } : { reason: 'invalid', field: fieldOf(read.issues) }
 }
 
 /** Die Liste mit `server`, an der Stelle von `replacing`, sonst am Ende; ein anderer mit gleichem Namen: `duplicate`. */

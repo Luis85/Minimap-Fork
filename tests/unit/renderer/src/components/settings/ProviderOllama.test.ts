@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
+import { clipboard } from '@src/shared/contract/clipboard'
 import { ollama } from '@src/shared/contract/ollama'
 import { settings as settingsContract } from '@src/shared/contract/settings'
 import { settingDefaults } from '@src/shared/settings'
@@ -51,12 +52,29 @@ describe('Einstellungen › Anbieter › Ollama in Zeilen (ollama-integration/09
   })
 
   it.each([
-    ['not-running', 'Ollama läuft nicht. Starte das Programm Ollama und prüfe erneut.'],
-    ['not-installed', 'Ollama ist nicht installiert.']
-  ] as const)('ohne Server (%s) ein Wort ohne Version und ohne Kontextliste', async (state, word) => {
+    ['not-running', 'Läuft nicht', 'ollama serve'],
+    ['not-installed', 'Nicht installiert', undefined]
+  ] as const)('ohne Server (%s) ein Wort ohne Version und ohne Kontextliste', async (state, word, command) => {
     const { wrapper, status } = await entry({ availability: { state }, models: [] })
     expect(status()).toBe(word)
     expect(wrapper.find('[data-setting="ollama-contexts"]').exists()).toBe(false)
+    const code = wrapper.find('[data-setting="ollama-state"] .ollama-command code')
+    expect(code.exists() ? code.text() : undefined).toBe(command)
+  })
+
+  it('sagt „Modelle nicht lesbar“ statt „Bereit“, wenn nur die Liste scheitert', async () => {
+    const unreadable: OllamaStatus = { ...ready, models: [], modelsReason: 'unreadable' }
+    expect((await entry(unreadable)).status()).toBe('Modelle nicht lesbar · Version 0.13.0')
+    expect((await entry(unreadable, { language: 'en' })).status()).toBe('Models unreadable · Version 0.13.0')
+  })
+
+  it('kopiert den Befehl zum Starten, wenn Ollama nicht läuft', async () => {
+    const { wrapper, api } = await entry({ availability: { state: 'not-running' }, models: [] })
+    api.answer(clipboard.writeText, () => ({ ok: true }))
+    await wrapper.get('.ollama-command .copy').trigger('click')
+    await flushPromises()
+    expect(api.clipboard.writeText).toHaveBeenCalledWith('ollama serve')
+    expect(wrapper.get('.ollama-command .copy').text()).toBe('Kopiert')
   })
 
   it('Englisch aus dem Katalog', async () => {

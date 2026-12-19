@@ -11,6 +11,7 @@ import NativeActivityNotice from './NativeActivityNotice.vue'
 import type { NativeEvent } from '../../../../shared/sessions/native-session'
 import { activityNotice } from '../../sessions/native-activity'
 import { useMessages } from '../../composables/use-i18n'
+import { targets } from '../../../../shared/provider-settings'
 const props = defineProps<{
   event: NativeEvent
   provider?: string | undefined
@@ -52,7 +53,9 @@ const origin = computed(() => {
   const sources = {
     proposal: labels.proposal,
     observed: labels.observed,
-    provider: labels.review.patch,
+    // Nur Codex meldet einen Patch; Claude meldet die fertige Änderung ohne Patch, bei Ollama führt Minimap sie
+    // selbst aus. Beide heißen schlicht „Geändert“.
+    provider: props.provider === targets.chat.instanceId ? labels.review.patch : labels.changed,
     unknown: labels.activity.unknown
   }
   return sources[tool.value?.provenance ?? 'unknown']

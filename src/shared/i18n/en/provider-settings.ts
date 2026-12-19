@@ -86,10 +86,11 @@ export const providerSettings = {
   codex: 'Codex',
   ollama: 'Ollama',
   // Die Zustände der Probe ohne Modellanfrage, je `OllamaAvailability['state']` (ollama-integration/04).
+  ollamaModelsUnreadable: 'Models unreadable',
   ollamaStates: {
     ready: 'Ready',
-    'not-running': 'Ollama is not running. Start the Ollama app and check again.',
-    'not-installed': 'Ollama is not installed.'
+    'not-running': 'Not running',
+    'not-installed': 'Not installed'
   },
   ollamaSettings: {
     state: 'Status',
@@ -118,7 +119,16 @@ export const providerSettings = {
     args: 'Arguments, one per line',
     env: 'Variables, one per line (NAME=value)',
     url: 'URL',
-    failures: { invalid: 'Invalid entry', duplicate: 'Name already in use' }
+    failures: {
+      invalid: {
+        name: 'Invalid name',
+        command: 'Invalid command',
+        args: 'Invalid arguments',
+        env: 'Invalid variable',
+        url: 'Invalid address'
+      },
+      duplicate: 'Name already in use'
+    }
   },
   active: 'Enabled',
   inactive: 'Disabled',

@@ -39,6 +39,17 @@ describe('read_file (G14)', () => {
     })
   })
 
+  it('liest einen Ausschnitt einer Datei über 1 MB und sagt, dass mehr folgt', async () => {
+    const big = Array.from({ length: 80_000 }, (_, index) => `z${index + 1} ${'x'.repeat(20)}`).join('\n')
+    const { call } = setup({ 'gross.txt': big })
+    const shown = result(await call('read_file', { path: 'gross.txt', offset: 70_000, limit: 2 })) as { text: string }
+    expect(shown.text.split('\n')).toEqual([
+      `70000\tz70000 ${'x'.repeat(20)}`,
+      `70001\tz70001 ${'x'.repeat(20)}`,
+      '(lines 70000-70001 of 80000; read on with offset=70002)'
+    ])
+  })
+
   it('weist Pfade außerhalb ab, ohne den Port zu fragen', async () => {
     const { call } = setup({ 'a.txt': 'x' })
     for (const path of ['../a.txt', 'src/../../a.txt', '/etc/passwd', 'C:\\Windows\\win.ini']) {
@@ -176,6 +187,18 @@ describe('edit_file (G14, G16)', () => {
     await files.writeText(folder, 'a.txt' as never, 'fremd', 'any')
     expect(await step.apply()).toEqual({ reason: 'changed' })
     expect(content('a.txt')).toBe('fremd')
+  })
+
+  it('bearbeitet Dateien bis 10 MiB; darüber `too-large`', async () => {
+    const mib = 1024 * 1024
+    const { call, content } = setup({
+      'gross.txt': 'x'.repeat(2 * mib) + '\nalt\n',
+      'riesig.txt': 'x'.repeat(10 * mib + 1)
+    })
+    const step = approval(await call('edit_file', { path: 'gross.txt', old: 'alt', new: 'neu' }))
+    expect(await step.apply()).toEqual({ text: 'Edited gross.txt.' })
+    expect(content('gross.txt')?.endsWith('\nneu\n')).toBe(true)
+    expect(result(await call('edit_file', { path: 'riesig.txt', old: 'x', new: 'y' }))).toEqual({ reason: 'too-large' })
   })
 })
 

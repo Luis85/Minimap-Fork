@@ -30,12 +30,16 @@ it('fragt ohne laufenden Server keine Modelle ab', async () => {
   expect(models).not.toHaveBeenCalled()
 })
 
-it('zeigt keine Modelle, wenn die Liste scheitert, und ohne Ollama im Zusammenbau „nicht installiert“', async () => {
+it('nennt den Grund, wenn nur die Liste scheitert, und ohne Ollama im Zusammenbau „nicht installiert“', async () => {
   const failing: OllamaProbe = {
     availability: async () => ({ state: 'ready', version: '0.13.0' }),
     models: async () => ({ reason: 'server-gone' })
   }
-  expect(await status(failing)).toEqual({ availability: { state: 'ready', version: '0.13.0' }, models: [] })
+  expect(await status(failing)).toEqual({
+    availability: { state: 'ready', version: '0.13.0' },
+    models: [],
+    modelsReason: 'unreadable'
+  })
   expect(await status(undefined)).toEqual({ availability: { state: 'not-installed' }, models: [] })
 })
 

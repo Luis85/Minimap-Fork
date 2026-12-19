@@ -60,6 +60,18 @@ describe('Wörter der Session unter dem Eingabefeld (ollama-integration/08)', ()
     expect(text()).toEqual(['Chat only', '1,234 in · 5 out', 'local'])
   })
 
+  it('liest „Nur Chat“ aus der Laufkonfiguration, ohne Ollama zu fragen (G37)', async () => {
+    const { text, api } = await words({ providerId: 'ollama', model: 'phi4-mini:3.8b', tools: false })
+    expect(text()).toEqual(['Nur Chat', 'lokal'])
+    expect(api.ollama.status).not.toHaveBeenCalled()
+  })
+
+  it('die Laufkonfiguration geht dem Wissen des Fensters vor (G37)', async () => {
+    await words({ providerId: 'ollama', model: 'gemma3:1b' })
+    const { text } = await words({ providerId: 'ollama', model: 'gemma3:1b', tools: true })
+    expect(text()).toEqual(['lokal'])
+  })
+
   it('behält „Nur Chat“, wenn Ollama danach keine Modelle mehr nennt, und fragt ein bekanntes Modell nicht erneut', async () => {
     await words({ providerId: 'ollama', model: 'gemma3:1b' })
     const stopped: OllamaStatus = { availability: { state: 'not-running' }, models: [] }

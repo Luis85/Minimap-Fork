@@ -89,10 +89,11 @@ export const providerSettings = {
   codex: 'Codex',
   ollama: 'Ollama',
   // Die Zustände der Probe ohne Modellanfrage, je `OllamaAvailability['state']` (ollama-integration/04).
+  ollamaModelsUnreadable: 'Modelle nicht lesbar',
   ollamaStates: {
     ready: 'Bereit',
-    'not-running': 'Ollama läuft nicht. Starte das Programm Ollama und prüfe erneut.',
-    'not-installed': 'Ollama ist nicht installiert.'
+    'not-running': 'Läuft nicht',
+    'not-installed': 'Nicht installiert'
   },
   // Der Eintrag „Ollama“ unter Anbieter (ollama-integration/09, G23).
   ollamaSettings: {
@@ -122,7 +123,16 @@ export const providerSettings = {
     args: 'Argumente je Zeile',
     env: 'Variablen je Zeile (NAME=Wert)',
     url: 'URL',
-    failures: { invalid: 'Eintrag ungültig', duplicate: 'Name schon vergeben' }
+    failures: {
+      invalid: {
+        name: 'Name ungültig',
+        command: 'Befehl ungültig',
+        args: 'Argumente ungültig',
+        env: 'Variable ungültig',
+        url: 'Adresse ungültig'
+      },
+      duplicate: 'Name schon vergeben'
+    }
   },
   active: 'Aktiv',
   inactive: 'Deaktiviert',

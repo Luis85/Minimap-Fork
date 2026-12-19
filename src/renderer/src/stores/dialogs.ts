@@ -55,6 +55,8 @@ type OpenDialog =
   | { kind: 'autopilot' }
   /** Die Übersicht der Tastenkürzel (hotkeys-anzeigen/03), in jedem Fenster, auch auf der Startseite. */
   | { kind: 'key-overview' }
+  | { kind: 'cost-prices'; model?: string }
+  | { kind: 'cost-machine' }
 
 /**
  * Das leere Feld, aus dem „Datei wählen“ die Suche öffnete; `owner`: die

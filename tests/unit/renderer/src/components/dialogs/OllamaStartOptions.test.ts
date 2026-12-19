@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, ref } from 'vue'
 import { clipboard } from '@src/shared/contract/clipboard'
-import type { OllamaModel, OllamaStatus } from '@src/shared/sessions/ollama'
+import { OLLAMA_DOWNLOAD_URL, type OllamaModel, type OllamaStatus } from '@src/shared/sessions/ollama'
 import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import OllamaStartOptions from '@src/renderer/src/components/dialogs/OllamaStartOptions.vue'
@@ -55,6 +55,15 @@ describe('Ollama im Dialog „Neue Session“ (ollama-integration/08)', () => {
       command ?? false
     )
     expect(wrapper.find('.download').exists()).toBe(status.availability.state === 'not-installed')
+  })
+
+  it('öffnet den Download unter fester Adresse, das Wort kommt aus dem Katalog', async () => {
+    const { wrapper, api } = options({ availability: { state: 'not-installed' }, models: [] }, null, 'en')
+    await flushPromises()
+    expect(wrapper.get('.download').text()).toBe('ollama.com/download')
+    await wrapper.get('.download').trigger('click')
+    expect(api.app.openExternal).toHaveBeenCalledExactlyOnceWith({ url: OLLAMA_DOWNLOAD_URL })
+    expect(OLLAMA_DOWNLOAD_URL).toBe('https://ollama.com/download')
   })
 
   it('kopiert den Befehl und sagt es als Wort', async () => {

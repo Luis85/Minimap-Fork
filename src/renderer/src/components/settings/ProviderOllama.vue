@@ -4,15 +4,18 @@
  * Version, Port, Standardmodell, Kontext je Modell (`ProviderOllamaContexts.vue`) und eigene MCP-Server
  * (`ProviderOllamaServers.vue`, ollama-integration/11). Port und Kontext gelten für alle Ordner, das Standardmodell
  * auch für diesen Ordner. Jedes Feld schreibt sofort in die Einstellungen (`settings.set`); ein neuer Port prüft gleich
- * neu. Den Zustand fragt der Abschnitt beim Erscheinen und auf Knopfdruck.
+ * neu. Den Zustand fragt der Abschnitt beim Erscheinen und auf Knopfdruck; läuft Ollama nicht, steht der Befehl zum
+ * Starten zum Kopieren daneben wie im Dialog „Neue Session“ (ollama-integration/08).
  */
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import { OLLAMA_MAX_PORT, type OllamaStatus } from '../../../../shared/sessions/ollama'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { modelChoices, withFolderModel } from '../../settings/ollama-settings'
+import { ollamaCommand, ollamaStartState } from '../../sessions/ollama-start'
+import { modelChoices } from '../../settings/ollama-settings'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useSettingsStore } from '../../stores/settings'
+import OllamaCommand from '../sessions/OllamaCommand.vue'
 import ProviderOllamaContexts from './ProviderOllamaContexts.vue'
 import ProviderOllamaServers from './ProviderOllamaServers.vue'
 import SettingsNumber from './SettingsNumber.vue'
@@ -49,11 +52,18 @@ onMounted(check)
 const stateWord = computed(() => {
   if (checking.value) return words.value.waiting
   if (failed.value) return words.value.failed
-  return status.value ? words.value.ollamaStates[status.value.availability.state] : words.value.idle
+  if (!status.value) return words.value.idle
+  return status.value.modelsReason === 'unreadable'
+    ? words.value.ollamaModelsUnreadable
+    : words.value.ollamaStates[status.value.availability.state]
 })
 const version = computed(() => {
   const availability = status.value?.availability
   return !checking.value && availability?.state === 'ready' ? availability.version : undefined
+})
+const command = computed(() => {
+  const state = !checking.value && status.value ? ollamaStartState(status.value) : undefined
+  return state === 'stopped' ? ollamaCommand(state) : undefined
 })
 
 function commitPort(value: number): void {
@@ -75,9 +85,9 @@ const picked = (event: Event): string | null => (event.target as HTMLSelectEleme
 function chooseGlobal(event: Event): void {
   settings.set('ollamaModel', picked(event))
 }
+/** Nur der Eintrag dieses Ordners: Vor der ersten Antwort bleiben die anderen Ordner erhalten (`setEntry`). */
 function chooseFolder(event: Event): void {
-  if (folder.value)
-    settings.set('ollamaFolderModels', withFolderModel(settings.values.ollamaFolderModels, folder.value, picked(event)))
+  if (folder.value) settings.setEntry('ollamaFolderModels', folder.value, picked(event) ?? undefined)
 }
 </script>
 
@@ -86,6 +96,7 @@ function chooseFolder(event: Event): void {
     <span class="state" role="status"
       >{{ stateWord }}<template v-if="version"> · {{ words.version }} {{ version }}</template></span
     >
+    <OllamaCommand v-if="command" :command="command" />
     <button type="button" class="button recheck" :disabled="checking" @click="check">{{ own.recheck }}</button>
   </SettingsRow>
   <SettingsNumber

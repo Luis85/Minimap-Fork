@@ -175,5 +175,7 @@ export const nativeChat = {
   closed: 'Session beendet',
   lost: 'Verbindung verloren · Ausgang unbekannt',
   proposal: 'Vorschlag',
-  observed: 'Beobachtete Änderung'
+  observed: 'Beobachtete Änderung',
+  /** Eine abgeschlossene Dateiänderung ohne Patch des Anbieters: von Claude gemeldet oder von Minimap für Ollama ausgeführt. */
+  changed: 'Geändert'
 }

@@ -15,6 +15,8 @@ import { api } from '../app/api'
 import { useMessages } from './use-i18n'
 import { templateProfile, type TemplateAgent } from '../../../shared/workflow/template-agent'
 import { targets } from '../../../shared/provider-settings'
+import type { GitInstallation } from '../../../shared/git/git-requirement'
+import { startReasonWord } from '../sessions/native-start-reason'
 
 type Folder = { key: string; path: string; busy: boolean }
 
@@ -66,26 +68,16 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
   type Opened = { folder: string; id: Session['id']; commandId?: string }
   let opened: Opened | undefined
   const reason = ref<NativeReason>()
-  function claudeReason(reason: NativeReason | undefined) {
-    const labels = words.value.claude
-    if (reason === 'rate-limited') return labels.quota
-    if (reason === 'unsupported') return labels.incompatible
-    if (reason && ['expired', 'revoked', 'signed-out', 'wrong-account', 'not-entitled'].includes(reason))
-      return labels.login
+  /** Der Zustand von Git, gefragt erst, wenn die Freigabe verweigert: Git fehlt oder ist zu alt (ollama-integration/08). */
+  const git = ref<GitInstallation['state']>()
+  async function askGit() {
+    try {
+      git.value = (await api.gitActions.requirement({ refresh: false })).installation.state
+    } catch {
+      git.value = undefined
+    }
   }
-  function explanation(reason: NativeReason | undefined) {
-    const labels = words.value
-    if (reason === 'missing-folder') return labels.folderUnavailable
-    if (reason === 'permission-required') return labels.notPermitted
-    if (reason === 'unclear') return t.value.nativeChat.lost
-    if (reason === 'incompatible' || reason === 'unsupported-version' || reason === 'invalid-result')
-      return t.value.providerSettings.protocol
-    if (claude) return claudeReason(reason)
-    if (reason === 'not-entitled') return labels.noAccess
-    if (reason === 'rate-limited') return labels.quota
-    if (reason === 'expired') return labels.expired
-    if (reason === 'revoked') return labels.revoked
-  }
+  const explanation = (failure: NativeReason | undefined) => startReasonWord(failure, t.value, claude, git.value)
   const ownsLogin = ref(false)
   const authenticated = ref(false)
   const permitted = computed(() => {
@@ -213,6 +205,7 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
     }
   }
   function report(failure: NativeReason) {
+    if (failure === 'permission-required') void askGit()
     if (['revoked', 'expired', 'not-entitled', 'signed-out', 'wrong-account'].includes(failure)) {
       opened = undefined
       authenticated.value = false

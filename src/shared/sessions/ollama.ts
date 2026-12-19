@@ -7,6 +7,9 @@
 export const OLLAMA_DEFAULT_PORT = 11434
 export const OLLAMA_MAX_PORT = 65535
 
+/** Wo es Ollama gibt (ollama-integration/08); der Katalog nennt nur das Wort des Knopfs. */
+export const OLLAMA_DOWNLOAD_URL = 'https://ollama.com/download'
+
 /** `num_ctx` ohne eigene Einstellung (G7); je Modell änderbar in `ollamaContexts` (ollama-integration/09). */
 export const OLLAMA_DEFAULT_CONTEXT = 8192
 export const OLLAMA_MIN_CONTEXT = 512
@@ -30,10 +33,17 @@ export interface OllamaModel {
 /** Die drei Zustände der Probe ohne Modellanfrage (Befund §1 und §6). */
 export type OllamaAvailability = { state: 'ready'; version: string } | { state: 'not-running' | 'not-installed' }
 
-/** Was die Einstellungen unter Anbieter von Ollama zeigen (ollama-integration/09): Zustand und, wenn bereit, die Modelle. */
+/** Warum ein bereiter Server keine Modelliste gab (ollama-integration/09): `unreadable`, die Liste scheiterte. */
+export const OLLAMA_MODELS_REASONS = ['unreadable'] as const
+
+/**
+ * Was die Einstellungen unter Anbieter von Ollama zeigen (ollama-integration/09): Zustand und, wenn bereit, die
+ * Modelle; scheiterte nur die Liste, dazu `modelsReason`.
+ */
 export interface OllamaStatus {
   availability: OllamaAvailability
   models: OllamaModel[]
+  modelsReason?: (typeof OLLAMA_MODELS_REASONS)[number] | undefined
 }
 
 /** `num_ctx` für ein Modell: die eigene Einstellung, sonst 8192 (G7). */

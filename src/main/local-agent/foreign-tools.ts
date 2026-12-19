@@ -10,8 +10,11 @@
  *
  * Namen: `<server>__<werkzeug>`, Zeichen außer Buchstaben, Ziffern, `_` und `-` als `_`, höchstens 64 Zeichen. Der
  * Servername enthält kein `__` (`mcpServerName`), so stoßen zwei Server nie zusammen, und ein eigenes Werkzeug (ohne
- * `__`) wird nie verdeckt.
+ * `__`) wird nie verdeckt. Ändert das Bereinigen oder Kürzen den Namen, endet er auf `_` und einen kurzen Hash des
+ * Originals: So bekommen `a.b` und `a_b` eines Servers verschiedene Namen, unabhängig von der Folge in `tools/list`.
+ * Der Fingerabdruck einer Freigabe nennt Eintrag und Original (G35): Sie deckt nie ein anderes Werkzeug.
  */
+import { createHash } from 'node:crypto'
 import * as v from 'valibot'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { McpServer } from '../../shared/local-agent/mcp-servers'
@@ -22,16 +25,30 @@ import { approvalStep, defineTool, type LocalTool } from './registry'
 /** Längster Werkzeugname für das Modell (übliche Grenze für Funktionsnamen). */
 const TOOL_NAME_MAX = 64
 const SEPARATOR = '__'
+/** So viele Hex-Zeichen hat der Fingerabdruck aus Servereintrag und Werkzeug (G35); er verrät den Eintrag nicht. */
+const FINGERPRINT_LENGTH = 12
 
-/** Der Name eines fremden Werkzeugs im Register. */
-const foreignToolName = (server: string, tool: string): string =>
-  `${server}${SEPARATOR}${tool.replace(/[^A-Za-z0-9_-]/g, '_')}`.slice(0, TOOL_NAME_MAX)
+/** So viele Hex-Zeichen hat der Hash eines geänderten Werkzeugnamens. */
+const NAME_HASH_LENGTH = 8
+
+const hex = (text: string, length: number) => createHash('sha256').update(text).digest('hex').slice(0, length)
+
+/** Der Name eines fremden Werkzeugs im Register; ein geänderter mit dem Hash des Originals. */
+function foreignToolName(server: string, tool: string): string {
+  const clean = tool.replace(/[^A-Za-z0-9_-]/g, '_')
+  const name = `${server}${SEPARATOR}${clean}`
+  if (clean === tool && name.length <= TOOL_NAME_MAX) return name
+  const suffix = `_${hex(tool, NAME_HASH_LENGTH)}`
+  return name.slice(0, TOOL_NAME_MAX - suffix.length) + suffix
+}
 
 /** MCP verlangt ein Objekt als Eingabe; ohne Eingabe ein leeres. */
 const foreignInput = v.optional(v.record(v.string(), v.unknown()), () => ({}))
 
-function foreignTool(server: string, connection: McpConnection, tool: McpToolInfo): LocalTool {
+function foreignTool(item: Running, connection: McpConnection, tool: McpToolInfo): LocalTool {
+  const server = item.name
   const description = tool.description ? `[${server}] ${tool.description}` : `[${server}]`
+  const serverEntry = hex(JSON.stringify([item.key, tool.name]), FINGERPRINT_LENGTH)
   return defineTool({
     name: foreignToolName(server, tool.name),
     description,
@@ -39,7 +56,10 @@ function foreignTool(server: string, connection: McpConnection, tool: McpToolInf
     schema: tool.inputSchema,
     source: 'foreign-mcp',
     approval: 'required',
-    run: async (input, context) => approvalStep(() => connection.call(tool.name, input, context.signal))
+    run: async (input, context) => ({
+      ...approvalStep(() => connection.call(tool.name, input, context.signal)),
+      serverEntry
+    })
   })
 }
 
@@ -108,7 +128,7 @@ export function foreignServers(
     const connection = await item.connection
     const listed = connection ? await connection.tools() : undefined
     if (!connection || !listed || 'reason' in listed) return []
-    return listed.value.map((tool) => foreignTool(item.name, connection, tool))
+    return listed.value.map((tool) => foreignTool(item, connection, tool))
   }
 
   return {

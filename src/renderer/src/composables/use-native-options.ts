@@ -25,9 +25,8 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
   const active = computed(() => (props.snapshot.phase === 'active' ? props.snapshot.config : undefined))
   const model = computed(() => props.capabilities.models.find((item) => item.id === options.value.model))
   // Bei Ollama ist das Modell je Session fest (G22): nach dem ersten Lauf keine Wahl mehr, ein anderes heißt neue Session.
-  const fixedModel = computed(
-    () => String(props.snapshot.providerId) === targets.ollama.instanceId && sessionModel(props.snapshot) !== undefined
-  )
+  const ollama = computed(() => String(props.snapshot.providerId) === targets.ollama.instanceId)
+  const fixedModel = computed(() => ollama.value && sessionModel(props.snapshot) !== undefined)
   const profiles = computed(() => permittedNativeProfiles(props.capabilities))
   const approval = computed(() => profiles.value.includes('approval'))
   const commands = computed(() => approval.value && props.capabilities.features['command-approval'] === 'confirmed')
@@ -46,15 +45,20 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
   const profileLabel = computed(
     () => permissions.value.find((item) => item.key === access.value)?.label ?? t.value.unknown
   )
+  // Bei Ollama heißt der Aufwand „Denken“ mit „aus“ und „an“ wie im Startdialog (G20): `high` ist an, sonst aus.
   function level(key: string) {
+    if (ollama.value) return key === 'high' ? t.value.thinking.on : t.value.thinking.off
     return Object.entries(t.value.efforts).find(([id]) => id === key)?.[1] ?? key
   }
-  const effortLabel = computed(() =>
-    model.value?.efforts.length ? level(options.value.effort ?? 'default') : undefined
-  )
+  const effortLabel = computed(() => {
+    if (!model.value?.efforts.length) return undefined
+    const label = level(options.value.effort ?? 'default')
+    return ollama.value ? t.value.thinking.chip(label) : label
+  })
   const effortOptions = computed(() => {
     const rows: OptionItem[] = (model.value?.efforts ?? []).map((key) => ({ key, label: level(key) }))
-    if (!model.value?.defaultEffort) rows.unshift({ key: '', label: t.value.providerDefault })
+    if (!model.value?.defaultEffort)
+      rows.unshift({ key: '', label: ollama.value ? level('') : t.value.providerDefault })
     return rows
   })
   function menu(kind: OptionKind) {
@@ -72,7 +76,8 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
   function effortMenu() {
     const selected = options.value.effort ?? ''
     const items = effortOptions.value
-    return { kind: 'effort' as const, title: t.value.effort, items, selected, locked: false, hint: undefined }
+    const title = ollama.value ? t.value.thinking.title : t.value.effort
+    return { kind: 'effort' as const, title, items, selected, locked: false, hint: undefined }
   }
   function modelMenu() {
     return {

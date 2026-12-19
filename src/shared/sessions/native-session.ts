@@ -18,12 +18,15 @@ import {
 const binding = { sessionId, providerId, accountId, threadId }
 // `tool`: ein Werkzeug ohne Diff, etwa Minimaps eigene MCP-Werkzeuge in der Schleife von Ollama
 // (ollama-integration/10); `subject` nennt Werkzeug und Eingabe, `tool` den Namen für eine Erlaubnis je Werkzeug (11).
+// `serverEntry`: bei einem fremden MCP-Werkzeug der Fingerabdruck seines Servereintrags, an dem die Erlaubnis hängt
+// (G35).
 const request = v.strictObject({
   requestId,
   actionId,
   kind: v.picklist(['question', 'command', 'file', 'tool']),
   subject,
   tool: v.optional(identifier),
+  serverEntry: v.optional(identifier),
   change: v.optional(
     v.strictObject({
       operation: v.picklist(['write', 'edit', 'replaceAll']),

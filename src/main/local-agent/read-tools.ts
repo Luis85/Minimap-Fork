@@ -2,23 +2,27 @@
  * Die lesenden eigenen Werkzeuge (G14): `read_file`, `list_dir` und `search`, ohne Freigabe. Alles geht über die
  * Ports; der Datei-Port löst jeden Pfad bei jedem Aufruf auf und weist draußen, auch über Verweise, ab (G4).
  */
-import { childEntry, type EntryPath } from '../../shared/brands'
+import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { FileReason } from '../../shared/file-problem'
 import { OWN_TOOL_LIMITS, type ToolReason } from '../../shared/local-agent/tools'
 import type { TextLineMatch } from '../../shared/text-search'
 import type { EnvironmentFiles, FolderEntry } from '../ports/environment-files'
 import type { TextSearch } from '../ports/text-search'
 import { isIgnored, rulesFor } from './gitignore'
-import { ownTool, readEntry } from './own-tool'
-import { entryOf } from './paths'
+import { ownTool } from './own-tool'
+import { entryOf, targetEntry } from './paths'
 import { refusedStep, resultStep, type LocalTool, type ToolContext } from './registry'
 import { numberedLines } from './text'
 
+/** Liest nur den Ausschnitt (`readLines`): Auch eine große Datei gibt ihre Zeilen her (G14). */
 export const readFileTool = (files: EnvironmentFiles): LocalTool =>
-  ownTool('read_file', 'none', async ({ path, offset, limit }, { folder }) => {
-    const read = await readEntry(files, folder, path)
-    if ('reason' in read) return refusedStep(read.reason)
-    const lines = numberedLines(read.text, offset, limit)
+  ownTool('read_file', 'none', async ({ path, offset = 1, limit = OWN_TOOL_LIMITS.readLines }, { folder }) => {
+    const entry = entryOf(folder, path, false)
+    if (typeof entry !== 'string') return refusedStep(entry.reason)
+    const count = Math.min(limit, OWN_TOOL_LIMITS.readLines)
+    const range = await files.readLines(folder, entry, { from: offset, count })
+    if ('reason' in range) return refusedStep(range.reason)
+    const lines = numberedLines(range, offset)
     return typeof lines === 'string' ? resultStep({ text: lines }) : refusedStep(lines.reason)
   })
 
@@ -57,12 +61,33 @@ export const listDirTool = (files: EnvironmentFiles): LocalTool =>
     return resultStep({ text: shown.length ? shown.join('\n') : '(empty folder)' })
   })
 
-const within = (scope: EntryPath, path: string): boolean => !scope || path === scope || path.startsWith(`${scope}/`)
+const within = (scope: string, path: string): boolean => !scope || path === scope || path.startsWith(`${scope}/`)
+
+/** Ein Treffer unter `real` als Pfad unter `scope`, dem Pfad des Modells; `real` ist `''` beim Arbeitsordner selbst. */
+function renamed(scope: string, real: string, path: string): string {
+  if (real === scope) return path
+  const rest = real ? path.slice(real.length + 1) : path
+  return rest ? `${scope}/${rest}` : scope
+}
 
 const matchLine = (match: TextLineMatch): string => `${match.path}:${match.line}: ${match.text.trim()}`
 
-/** Sucht im Arbeitsordner und behält, was unter `scope` liegt; bricht nach `searchMatches` Treffern ab. */
-async function collect(search: TextSearch, context: ToolContext, pattern: string, scope: EntryPath) {
+/**
+ * Wo `scope` nach dem Auflösen aller Verweise liegt, als Eintrag im Arbeitsordner (G4): ripgrep folgt beim Gehen
+ * keinem Verweis. Draußen: `outside`, nie eine Suche dort.
+ */
+async function realScope(files: EnvironmentFiles, folder: AbsolutePath, scope: EntryPath) {
+  const resolved = await files.resolve(folder, scope)
+  if (resolved.kind !== 'entry') return { reason: 'outside' as const }
+  const real = targetEntry(folder, resolved.target)
+  return real === undefined ? { reason: 'outside' as const } : { value: real }
+}
+
+/**
+ * Sucht unter `real` (ganz bei `''`), behält, was darunter liegt, und nennt es unter `scope`, dem Pfad des Modells;
+ * bricht nach `searchMatches` Treffern ab.
+ */
+async function collect(search: TextSearch, context: ToolContext, pattern: string, scope: EntryPath, real: string) {
   const stop = new AbortController()
   const abort = (): void => stop.abort()
   context.signal?.addEventListener('abort', abort, { once: true })
@@ -75,12 +100,14 @@ async function collect(search: TextSearch, context: ToolContext, pattern: string
         query: pattern,
         signal: stop.signal,
         perFile: OWN_TOOL_LIMITS.searchPerFile,
-        lineLength: OWN_TOOL_LIMITS.searchLineLength
+        lineLength: OWN_TOOL_LIMITS.searchLineLength,
+        ...(real && { scope: real })
       },
       (matches) => {
         for (const match of matches) {
-          if (!within(scope, match.path)) continue
-          if (kept.length < OWN_TOOL_LIMITS.searchMatches) kept.push(match)
+          if (!within(real, match.path)) continue
+          if (kept.length < OWN_TOOL_LIMITS.searchMatches)
+            kept.push({ ...match, path: renamed(scope, real, match.path) })
           else more = true
         }
         if (more) stop.abort()
@@ -96,11 +123,15 @@ export const searchTool = (files: EnvironmentFiles, search: TextSearch): LocalTo
   ownTool('search', 'none', async ({ pattern, path = '' }, context) => {
     const scope = entryOf(context.folder, path, true)
     if (typeof scope !== 'string') return refusedStep(scope.reason)
+    let real = ''
     if (scope) {
       const kind = await files.kind(context.folder, scope)
       if (typeof kind !== 'string') return refusedStep(kind.reason)
+      const resolved = await realScope(files, context.folder, scope)
+      if ('reason' in resolved) return refusedStep(resolved.reason)
+      real = resolved.value
     }
-    const { end, kept, more } = await collect(search, context, pattern, scope)
+    const { end, kept, more } = await collect(search, context, pattern, scope, real)
     if ('reason' in end) return refusedStep(end.reason === 'rg-missing' ? 'search-unavailable' : 'failed')
     if (kept.length === 0) return resultStep({ text: 'No matches.' })
     const lines = kept.map(matchLine)

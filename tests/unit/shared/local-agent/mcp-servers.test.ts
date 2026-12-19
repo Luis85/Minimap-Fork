@@ -42,6 +42,22 @@ describe('MCP-Server aus Minimaps Einstellungen (ollama-integration/11, G12)', (
     )
   })
 
+  it('gilt für einen Worktree am Ort ab Werk neben dem Ordner (`<Ordner>.worktrees/<Name>`) wie für den Ordner', () => {
+    const values = { ollamaMcpServers: [], ollamaFolderMcpServers: { '/repo': [http('repo')] } }
+    expect(mcpServersFor(values, '/repo.worktrees/feature')).toEqual([http('repo')])
+    expect(mcpServersFor(values, '/repo.worktrees/feature/sub')).toEqual([http('repo')])
+    expect(mcpServersFor(values, '/repo.worktrees')).toEqual([])
+    expect(mcpServersFor(values, '/repo.other/feature')).toEqual([])
+    const win = { ollamaMcpServers: [], ollamaFolderMcpServers: { 'C:\\repo\\': [http('win')] } }
+    expect(mcpServersFor(win, 'C:\\repo.worktrees\\feature')).toEqual([http('win')])
+    // Ein eigener Eintrag des Worktrees geht vor.
+    const both = {
+      ...values,
+      ollamaFolderMcpServers: { ...values.ollamaFolderMcpServers, '/repo.worktrees/a': [http('a')] }
+    }
+    expect(mcpServersFor(both, '/repo.worktrees/a')).toEqual([http('a')])
+  })
+
   it('nennt einen Namen doppelt nur einmal, der erste gilt', () => {
     expect(mcpServersFor({ ollamaMcpServers: [http('a'), stdio('a')], ollamaFolderMcpServers: {} }, '/x')).toEqual([
       http('a')

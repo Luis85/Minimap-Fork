@@ -2,44 +2,40 @@ import { describe, expect, it } from 'vitest'
 import { approvalDiff, numberedLines, replaceOnce } from '@src/main/local-agent/text'
 import { OWN_TOOL_LIMITS } from '@src/shared/local-agent/tools'
 
-const lines = (count: number): string => Array.from({ length: count }, (_, index) => `zeile ${index + 1}`).join('\n')
+const lines = (from: number, count: number): string[] =>
+  Array.from({ length: count }, (_, index) => `zeile ${from + index}`)
 
-describe('read_file schneidet Zeilen mit Nummern aus (G14)', () => {
-  it('nummeriert ab 1 und zählt ein Zeilenende am Schluss nicht als Zeile', () => {
-    expect(numberedLines('a\nb\n')).toBe('1\ta\n2\tb')
-    expect(numberedLines('a\r\nb')).toBe('1\ta\n2\tb')
+describe('read_file nummeriert einen Ausschnitt (G14)', () => {
+  it('nummeriert ab offset', () => {
+    expect(numberedLines({ lines: ['a', 'b'], more: false, total: 2 })).toBe('1\ta\n2\tb')
+    expect(numberedLines({ lines: lines(9, 2), more: false, total: 10 }, 9)).toBe('9\tzeile 9\n10\tzeile 10')
   })
 
-  it('liest ohne limit höchstens 200 Zeilen und sagt, wie es weitergeht', () => {
-    const shown = numberedLines(lines(450))
-    expect(typeof shown).toBe('string')
-    const rows = (shown as string).split('\n')
-    expect(rows).toHaveLength(OWN_TOOL_LIMITS.readLines + 1)
-    expect(rows[199]).toBe('200\tzeile 200')
-    expect(rows.at(-1)).toBe('(lines 1-200 of 450; read on with offset=201)')
-  })
-
-  it('kappt auch ein größeres limit auf 200 Zeilen', () => {
-    const rows = (numberedLines(lines(450), 1, 1000) as string).split('\n')
-    expect(rows).toHaveLength(201)
-  })
-
-  it('beginnt bei offset und nimmt limit Zeilen', () => {
-    expect(numberedLines(lines(10), 4, 2)).toBe('4\tzeile 4\n5\tzeile 5\n(lines 4-5 of 10; read on with offset=6)')
-    expect(numberedLines(lines(10), 9, 5)).toBe('9\tzeile 9\n10\tzeile 10')
+  it('sagt, wie es weitergeht, mit der Zahl aller Zeilen, wenn sie bekannt ist', () => {
+    const known = (numberedLines({ lines: lines(1, 200), more: true, total: 450 }) as string).split('\n')
+    expect(known).toHaveLength(OWN_TOOL_LIMITS.readLines + 1)
+    expect(known[199]).toBe('200\tzeile 200')
+    expect(known.at(-1)).toBe('(lines 1-200 of 450; read on with offset=201)')
+    expect(numberedLines({ lines: lines(4, 2), more: true, total: 10 }, 4)).toBe(
+      '4\tzeile 4\n5\tzeile 5\n(lines 4-5 of 10; read on with offset=6)'
+    )
+    expect(numberedLines({ lines: lines(4, 2), more: true }, 4)).toBe(
+      '4\tzeile 4\n5\tzeile 5\n(lines 4-5; more follow; read on with offset=6)'
+    )
   })
 
   it('weist ein offset hinter der letzten Zeile ab', () => {
-    expect(numberedLines(lines(3), 4)).toEqual({ reason: 'offset-out-of-range' })
-    expect(numberedLines('', 2)).toEqual({ reason: 'offset-out-of-range' })
+    expect(numberedLines({ lines: [], more: false, total: 3 }, 4)).toEqual({ reason: 'offset-out-of-range' })
+    expect(numberedLines({ lines: [], more: false, total: 0 }, 2)).toEqual({ reason: 'offset-out-of-range' })
+    expect(numberedLines({ lines: [], more: false }, 4)).toEqual({ reason: 'offset-out-of-range' })
   })
 
   it('meldet eine leere Datei als Hinweis', () => {
-    expect(numberedLines('')).toBe('(empty file)')
+    expect(numberedLines({ lines: [], more: false, total: 0 })).toBe('(empty file)')
   })
 
   it('kürzt sehr lange Zeilen', () => {
-    const shown = numberedLines('x'.repeat(5000)) as string
+    const shown = numberedLines({ lines: ['x'.repeat(5000)], more: false, total: 1 }) as string
     expect(shown).toBe(`1\t${'x'.repeat(OWN_TOOL_LIMITS.lineLength)}…`)
   })
 })
@@ -73,7 +69,7 @@ describe('edit_file ersetzt old genau einmal (G14)', () => {
 
 describe('Diff für die Freigabe', () => {
   it('zeigt eine Änderung mit drei Zeilen Umgebung und Kopf', () => {
-    const before = lines(20)
+    const before = lines(1, 20).join('\n')
     const after = before.replace('zeile 10', 'zehn')
     expect(approvalDiff('a.txt', before, after).split('\n')).toEqual([
       '--- a/a.txt',

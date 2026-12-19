@@ -92,7 +92,8 @@ export function ollamaConversation(
   let active: Active | undefined
   let starting = false
   let closed: Promise<void> | undefined
-  let prompt: string | undefined
+  // Nach einem Neustart der gespeicherte des letzten Laufs (G36).
+  let prompt = context.system
 
   function send(body: RunBody | { kind: 'closed' }, runId?: NativeStart['runId']) {
     const event = v.safeParse(nativeEvent, { ...body, sessionId, sequence: sequence + 1, ...(runId && { runId }) })
@@ -137,6 +138,7 @@ export function ollamaConversation(
     })
     if (closed) return false
     prompt = system
+    context.system = system
     const run: Active = {
       runId: input.runId,
       controller: new AbortController(),
@@ -145,7 +147,9 @@ export function ollamaConversation(
     }
     context.model = model.name
     active = run
-    send({ kind: 'started', config: input.config }, run.runId)
+    // Was das Modell kann, steht im Lauf der Session (G37).
+    const abilities = { tools: model.tools, thinking: model.thinking }
+    send({ kind: 'started', config: { ...input.config, abilities } }, run.runId)
     run.done = runLoop(
       {
         api: deps.api,

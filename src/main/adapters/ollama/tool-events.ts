@@ -87,21 +87,38 @@ function changeOf(call: OllamaToolCall): RequestBody['change'] {
 }
 
 /** Eine Anfrage `tool` ohne Diff: Werkzeug und Eingabe als Betreff; zu lang keine (die Schleife lehnt dann ab). */
-function toolRequest(call: OllamaToolCall, requestId: RequestBody['requestId']): RequestBody | undefined {
+function toolRequest(
+  call: OllamaToolCall,
+  requestId: RequestBody['requestId'],
+  serverEntry: string | undefined
+): RequestBody | undefined {
   const name = v.safeParse(identifier, call.name)
   const subject = v.safeParse(shortText, `${call.name}\n${JSON.stringify(call.arguments, null, 2)}`)
-  if (!name.success || !subject.success) return undefined
-  return { requestId, actionId: actionIdOf(call), kind: 'tool', tool: name.output, subject: subject.output }
+  const entry = v.safeParse(v.optional(identifier), serverEntry)
+  if (!name.success || !subject.success || !entry.success) return undefined
+  const request: RequestBody = {
+    requestId,
+    actionId: actionIdOf(call),
+    kind: 'tool',
+    tool: name.output,
+    subject: subject.output
+  }
+  return entry.output === undefined ? request : { ...request, serverEntry: entry.output }
 }
 
 /**
  * Die Anfrage zur Freigabe: mit Vorschau eine Dateiänderung `file`, ohne (Minimaps eigene MCP-Werkzeuge,
  * ollama-integration/10) eine Anfrage `tool`. Zu groß oder ungültig keine (die Schleife lehnt dann ab).
  */
-export function approvalRequest(call: OllamaToolCall, preview: ChangePreview | undefined, requestId: string) {
+export function approvalRequest(
+  call: OllamaToolCall,
+  preview: ChangePreview | undefined,
+  requestId: string,
+  serverEntry?: string
+) {
   const parsed = v.safeParse(nativeRequestId, requestId)
   if (!parsed.success) return undefined
-  if (!preview) return toolRequest(call, parsed.output)
+  if (!preview) return toolRequest(call, parsed.output, serverEntry)
   const change = changeOf(call)
   if (!change || change.preview.length > PREVIEW_LIMIT) return undefined
   const subject = v.safeParse(shortText, preview.entry)

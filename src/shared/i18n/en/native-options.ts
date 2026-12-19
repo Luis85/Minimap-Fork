@@ -12,6 +12,7 @@ export const nativeOptions = {
   model: 'Model',
   effort: 'Effort',
   efforts: { default: 'Default', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Very high', max: 'Maximum' },
+  thinking: { title: 'Thinking', off: 'off', on: 'on', chip: (state: string) => `Thinking ${state}` },
   access: 'Permissions',
   fileApproval: 'File approval',
   askFirst: 'Ask first',

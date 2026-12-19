@@ -12,12 +12,26 @@ import type { OllamaModel } from '../../../shared/sessions/ollama'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import type { ToolRegistry, ToolResult } from '../../ports/local-tools'
-import type { OllamaApi, OllamaChatDone, OllamaReason, OllamaTool, OllamaToolCall } from '../../ports/ollama-api'
+import type {
+  OllamaApi,
+  OllamaChatDone,
+  OllamaMessage,
+  OllamaReason,
+  OllamaTool,
+  OllamaToolCall
+} from '../../ports/ollama-api'
 import type { OllamaContext } from './context-store'
 import { approvalRequest, finishedTool, offeredTools, runningTool } from './tool-events'
 
 /** So viele Werkzeugaufrufe hat ein Lauf (G27); danach endet er mit „Schrittgrenze erreicht“. */
 export const STEP_LIMIT = 25
+
+/**
+ * Untergrenze der Prompt-Tokens (G33): höchstens so viele Zeichen der gesendeten Nachrichten je Token. Echte
+ * Tokenizer geben etwa ein Token je 3 bis 4 Zeichen, Werkzeugschemata kommen nur hinzu; 8 ist darum sicher.
+ * Zählt Ollama weniger, hat es den Prompt still gekürzt (gemessen mit 0.40.24: 3020 Zeichen, 259 Tokens).
+ */
+const MIN_CHARS_PER_TOKEN = 8
 
 type RunEvent = Extract<NativeEvent, { runId: unknown }>
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
@@ -46,6 +60,9 @@ interface RunSetup {
 const DECLINED = 'The user declined this change. Do not retry it unless asked.'
 const NOT_RUN = 'Not run: the step limit of this run was reached.'
 const INTERRUPTED = 'Not run: the user interrupted the run.'
+const BROKEN_OFF = 'Not run: the reply broke off before the run could call this tool.'
+const CONTEXT_FULL = 'Not run: the context is full.'
+const APPROVAL_INTERRUPTED = 'Not applied: the user interrupted the run before deciding. Ask before retrying it.'
 const NOT_APPROVABLE = 'Error: this call cannot be approved in this session.'
 
 // Der Server brach weg (G18): kein Wiederholen, das eigene Wort statt „Verbindung verloren“.
@@ -73,10 +90,13 @@ async function round(setup: RunSetup, tools: readonly OllamaTool[]) {
   let text = ''
   let thinking = ''
   const calls: OllamaToolCall[] = []
+  const messages: OllamaMessage[] = [{ role: 'system', content: setup.system }, ...context.messages]
+  // Denkschritte gehen nicht mit (`chatBody`): Gezählt wird nur, was gesendet wird.
+  const chars = messages.reduce((sum, message) => sum + message.content.length, 0)
   const reply = await setup.api.chat(
     {
       model: setup.model.name,
-      messages: [{ role: 'system', content: setup.system }, ...context.messages],
+      messages,
       ...(tools.length && { tools: [...tools] }),
       // Nur an Modelle mit `thinking`: Sonst lehnt Ollama mit 400 ab (Befund §4). Aus ist die Vorgabe (G20).
       ...(setup.model.thinking && { think: setup.think }),
@@ -101,7 +121,7 @@ async function round(setup: RunSetup, tools: readonly OllamaTool[]) {
       ...(thinking && { thinking }),
       ...(calls.length && { toolCalls: calls })
     })
-  return { reply, calls }
+  return { reply, calls, chars }
 }
 
 /** Ein Grund oder ein gemeldeter Fehler des Werkzeugs (`failed`, wie `isError` bei MCP) gilt als gescheitert. */
@@ -123,15 +143,17 @@ async function callTool(setup: RunSetup, registry: ToolRegistry, offered: Readon
     setup.emit({ kind: 'tool', tool: finishedTool(running, statusOf(step.result), text) })
     return text
   }
-  const request = approvalRequest(call, step.preview, randomUUID())
+  const request = approvalRequest(call, step.preview, randomUUID(), step.serverEntry)
   if (!request || setup.readOnly) {
     setup.emit({ kind: 'tool', tool: finishedTool(running, 'failed', NOT_APPROVABLE) })
     return NOT_APPROVABLE
   }
   setup.emit({ kind: 'requested', request })
   if ((await setup.ask(request)) === 'deny') {
-    setup.emit({ kind: 'tool', tool: finishedTool(running, 'declined', DECLINED) })
-    return DECLINED
+    // Beim Unterbrechen gilt die Freigabe als abgelehnt (G16), das Modell erfährt aber die Unterbrechung.
+    const text = setup.signal.aborted ? APPROVAL_INTERRUPTED : DECLINED
+    setup.emit({ kind: 'tool', tool: finishedTool(running, 'declined', text) })
+    return text
   }
   const result = await step.apply()
   const text = toolResultText(result)
@@ -167,28 +189,59 @@ async function callTools(setup: RunSetup, progress: Progress, calls: readonly Ol
   return skipped
 }
 
-/** Verbrauch und Füllung einer Antwort (G21); ob der Kontext voll ist (G7). */
-function account(setup: RunSetup, progress: Progress, done: OllamaChatDone): boolean {
+/**
+ * Ob Ollama den Prompt still gekürzt hat (G33): Er zählt weniger Tokens, als die gesendeten Zeichen mindestens ergeben
+ * (`MIN_CHARS_PER_TOKEN`). Kein Vergleich mit der vorigen Runde: Vorlagen wie die von llama3.2 setzen die Werkzeuge
+ * nur an die letzte Nachricht des Nutzers, der Prompt schrumpft darum nach jedem Werkzeugaufruf. Ohne Zahl (0) kein
+ * Vergleich.
+ */
+export function silentlyTruncated(promptTokens: number, chars: number): boolean {
+  return promptTokens > 0 && promptTokens < chars / MIN_CHARS_PER_TOKEN
+}
+
+/** Verbrauch und Füllung einer Antwort (G21); ob der Kontext voll ist (G7), auch still gekürzt (G33). */
+function account(setup: RunSetup, progress: Progress, done: OllamaChatDone, chars: number): boolean {
   const { promptTokens, outputTokens, doneReason } = done
   progress.usage.input += promptTokens
   progress.usage.output += outputTokens
   const used = promptTokens + outputTokens
   const limit = setup.contextLength
   setup.emit({ kind: 'context-usage', usage: { used: Math.min(used, limit), limit } })
-  return doneReason === 'length' || used >= limit
+  return silentlyTruncated(promptTokens, chars) || doneReason === 'length' || used >= limit
+}
+
+/**
+ * Brach die Antwort ab oder füllte sie den Kontext, nachdem schon Werkzeugaufrufe kamen, bekommt jeder eine Antwort
+ * „nicht ausgeführt“: Sonst schickte die nächste Nachricht Aufrufe ohne Ergebnis.
+ */
+function unanswered(setup: RunSetup, calls: readonly OllamaToolCall[], content: string) {
+  for (const call of calls)
+    setup.context.messages.push({ role: 'tool', content, toolCallId: call.id, toolName: call.name })
+}
+
+/** Das Ende einer Runde ohne Antwort: unterbrochen oder gescheitert, offene Aufrufe beantwortet (`unanswered`). */
+function brokenOff(
+  setup: RunSetup,
+  progress: Progress,
+  reason: OllamaReason,
+  calls: readonly OllamaToolCall[]
+): RunEnd {
+  const canceled = reason === 'canceled'
+  unanswered(setup, calls, canceled ? INTERRUPTED : BROKEN_OFF)
+  return canceled ? { kind: 'interrupted' } : { kind: 'failed', reason: failureOf(reason, setup, progress) }
 }
 
 /** Eine Runde: Antwort des Modells, Verbrauch, Werkzeuge. Ein Ende, oder `undefined` für die nächste Runde. */
 async function nextRound(setup: RunSetup, progress: Progress): Promise<RunEnd | undefined> {
   if (setup.signal.aborted) return { kind: 'interrupted' }
-  const { reply, calls } = await round(setup, progress.tools)
-  if ('reason' in reply)
-    return reply.reason === 'canceled'
-      ? { kind: 'interrupted' }
-      : { kind: 'failed', reason: failureOf(reply.reason, setup, progress) }
+  const { reply, calls, chars } = await round(setup, progress.tools)
+  if ('reason' in reply) return brokenOff(setup, progress, reply.reason, calls)
   progress.answered = true
-  // Ohne Verdichtung (G7): Voll ist voll, auch wenn die Antwort noch fertig wurde.
-  if (account(setup, progress, reply.value)) return { kind: 'failed', reason: 'context-full' }
+  // Ohne Verdichtung (G7): Voll ist voll, auch wenn die Antwort noch fertig wurde; ihre Aufrufe laufen nicht mehr.
+  if (account(setup, progress, reply.value, chars)) {
+    unanswered(setup, calls, CONTEXT_FULL)
+    return { kind: 'failed', reason: 'context-full' }
+  }
   if (!calls.length) return { kind: 'completed' }
   const skipped = await callTools(setup, progress, calls)
   if (!(await setup.save())) return { kind: 'failed', reason: 'storage' }

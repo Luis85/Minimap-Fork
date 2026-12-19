@@ -10,17 +10,25 @@ import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useOllamaTools } from '../../composables/use-ollama-tools'
 import type { RunTokens } from '../../composables/use-native-stream'
 
-const props = defineProps<{
-  grants: readonly NativeGrant[]
-  tokens?: RunTokens | undefined
-  providerId?: string | undefined
-  /** Das Modell der Session (G22), vor dem ersten Lauf das des Entwurfs. */
-  model?: string | undefined
-}>()
+// `tools` ohne Vorgabe wäre als Boolean `false` statt „unbekannt“.
+const props = withDefaults(
+  defineProps<{
+    grants: readonly NativeGrant[]
+    tokens?: RunTokens | undefined
+    providerId?: string | undefined
+    /** Das Modell der Session (G22), vor dem ersten Lauf das des Entwurfs. */
+    model?: string | undefined
+    /** Ob das Modell Werkzeuge kann, aus der Laufkonfiguration (G37); vor dem ersten Lauf fehlt es. */
+    tools?: boolean | undefined
+  }>(),
+  { tools: undefined }
+)
 const messages = useMessages()
 const ollama = computed(() => props.providerId === targets.ollama.instanceId)
-const tools = useOllamaTools(ollama, toRef(props, 'model'))
-const chatOnly = computed(() => tools.value === false)
+// Das Wissen des Fensters nur, solange die Session keinen Lauf mit Angabe hat (G37).
+const ask = computed(() => ollama.value && props.tools === undefined)
+const known = useOllamaTools(ask, toRef(props, 'model'))
+const chatOnly = computed(() => ollama.value && (props.tools ?? known.value) === false)
 // Ein erlaubtes Werkzeug mit seinem Namen (ollama-integration/11).
 function grantWord(grant: NativeGrant): string {
   const granted = messages.value.nativeDecision.granted

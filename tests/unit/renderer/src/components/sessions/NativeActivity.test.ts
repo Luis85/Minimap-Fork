@@ -19,7 +19,7 @@ it('zeigt bei abgelaufener Anmeldung den Rat zum Anbieter', () => {
   wrapper.unmount()
 })
 
-function activity(tool: object) {
+function activity(tool: object, provider?: string) {
   const event = parse(nativeEvent, {
     sessionId: '75cc9116-cc41-48df-a12e-8daf5cd164a1',
     runId: 'run',
@@ -27,7 +27,7 @@ function activity(tool: object) {
     kind: 'tool',
     tool: { actionId: 'a', status: 'completed', provenance: 'provider', ...tool }
   })
-  return mountWithApp(NativeActivity, { props: { event } }).wrapper
+  return mountWithApp(NativeActivity, { props: { event, provider } }).wrapper
 }
 
 it.each([0, 1])('zeigt den bestätigten Exit-Code %i auch bei eingeklapptem Befehl', (exitCode) => {
@@ -76,4 +76,14 @@ it('bietet nach „Kontext voll“ eine neue Session an (ollama-integration/08, 
   expect(full.get('.new-session').text()).toBe('Neue Session')
   const limit = mountWithApp(NativeActivity, { props: { event: failed('step-limit'), provider: 'ollama' } }).wrapper
   expect(limit.find('.new-session').exists()).toBe(false)
+})
+
+it.each([
+  ['ollama', 'Datei · notiz.md · Geändert · abgeschlossen'],
+  ['claude', 'Datei · notiz.md · Geändert · abgeschlossen'],
+  ['codex', 'Datei · notiz.md · Anbieterpatch · abgeschlossen']
+])('nennt die abgeschlossene Dateiänderung bei %s passend zur Herkunft', (provider, line) => {
+  const wrapper = activity({ action: 'file', target: 'notiz.md' }, provider)
+  expect(wrapper.get('summary').text()).toBe(line)
+  wrapper.unmount()
 })

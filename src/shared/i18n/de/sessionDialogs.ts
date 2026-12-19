@@ -40,6 +40,8 @@ export const sessionDialogs = {
       model: 'Modell',
       /** Die Regeln des Ordners erlauben den Anbieter hier nicht (`permission-required`, ollama-integration/08). */
       notPermitted: 'Für diesen Ordner nicht freigegeben',
+      /** Die Freigabe verweigert den Start, weil Git fehlt oder zu alt ist: Zustand und nötige Version. */
+      gitRequired: (state: string, minimum: string) => `${state} · erforderlich ab ${minimum}`,
       ready: 'Angemeldet',
       checking: 'Verbindung wird geprüft …',
       signIn: 'Im Browser anmelden',
@@ -71,6 +73,7 @@ export const sessionDialogs = {
         missing: 'Nicht installiert',
         stopped: 'Läuft nicht',
         empty: 'Keine Modelle',
+        unreadable: 'Modelle nicht lesbar',
         'no-tools': 'Kein Modell mit Werkzeugen',
         ready: 'Bereit'
       },

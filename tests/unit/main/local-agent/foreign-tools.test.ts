@@ -1,5 +1,6 @@
 // Werkzeuge selbst eingetragener MCP-Server im Register (ollama-integration/11, G12, G13, G28): Start erst beim
 // ersten Bedarf einer Session, jeder Aufruf fragt, nie mehr Rechte als die Session.
+import { createHash } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
 import { createToolRegistry, foreignServers, type ToolStep } from '@src/main/local-agent'
 import { absolutePath } from '@src/shared/brands'
@@ -24,6 +25,8 @@ function setup(list: McpServer[] = [http('docs'), http('web')]) {
   return { fake, foreign, servers }
 }
 
+const hashOf = (name: string) => createHash('sha256').update(name).digest('hex').slice(0, 8)
+
 async function applied(step: ToolStep) {
   if (step.kind !== 'approval') throw new Error('keine Freigabe')
   expect(step.preview).toBeUndefined()
@@ -44,13 +47,15 @@ describe('Fremde MCP-Werkzeuge im Register', () => {
   it('nennt jedes Werkzeug <server>__<name>, mit Quelle foreign-mcp, Schema des Servers und immer mit Freigabe', async () => {
     const { foreign } = setup()
     const registry = createToolRegistry(await foreign.tools({ folder, sessionId: one }))
+    // Ein geänderter Name trägt die ersten 8 Zeichen von SHA-256 des Originals.
+    const suffix = hashOf('mit.punkt und leer')
     expect(registry.list().map(({ name, source, approval }) => [name, source, approval])).toEqual([
       ['docs__search', 'foreign-mcp', 'required'],
       ['docs__fail', 'foreign-mcp', 'required'],
-      ['docs__mit_punkt_und_leer', 'foreign-mcp', 'required'],
+      [`docs__mit_punkt_und_leer_${suffix}`, 'foreign-mcp', 'required'],
       ['web__search', 'foreign-mcp', 'required'],
       ['web__fail', 'foreign-mcp', 'required'],
-      ['web__mit_punkt_und_leer', 'foreign-mcp', 'required']
+      [`web__mit_punkt_und_leer_${suffix}`, 'foreign-mcp', 'required']
     ])
     expect(registry.list()[0]).toMatchObject({ description: '[docs] Suche in docs', inputSchema: schema })
   })
@@ -63,7 +68,11 @@ describe('Fremde MCP-Werkzeuge im Register', () => {
     expect(await applied(step)).toEqual({ text: 'web:search' })
     expect(fake.calls).toEqual([{ server: 'web', name: 'search', input: { q: 'x' }, cwd: folder }])
     expect(await applied(await registry.call('docs__fail', {}, { folder }))).toEqual({ text: 'kaputt', failed: true })
-    expect(await applied(await registry.call('docs__mit_punkt_und_leer', undefined, { folder }))).toEqual({
+    expect(
+      await applied(
+        await registry.call(`docs__mit_punkt_und_leer_${hashOf('mit.punkt und leer')}`, undefined, { folder })
+      )
+    ).toEqual({
       text: 'docs:mit.punkt und leer'
     })
     expect(await registry.call('docs__search', 'kein Objekt', { folder })).toEqual({
@@ -96,7 +105,11 @@ describe('Fremde MCP-Werkzeuge im Register', () => {
     const { fake, foreign } = setup()
     fake.failing.add('web')
     const first = await foreign.tools({ folder, sessionId: one })
-    expect(first.map((tool) => tool.name)).toEqual(['docs__search', 'docs__fail', 'docs__mit_punkt_und_leer'])
+    expect(first.map((tool) => tool.name)).toEqual([
+      'docs__search',
+      'docs__fail',
+      `docs__mit_punkt_und_leer_${hashOf('mit.punkt und leer')}`
+    ])
     fake.failing.delete('web')
     fake.exit('docs')
     const second = await foreign.tools({ folder, sessionId: one })
@@ -115,6 +128,63 @@ describe('Fremde MCP-Werkzeuge im Register', () => {
     expect(await again).toEqual([])
     expect(fake.started).toEqual(['docs', 'web'])
     expect(fake.openCount()).toBe(0)
+  })
+
+  it('gibt jeder Freigabe den Fingerabdruck des Servereintrags mit; er ändert sich mit dem Eintrag (G35)', async () => {
+    const stdio = (args: string[], env?: Record<string, string>): McpServer => ({
+      name: 'docs',
+      transport: { type: 'stdio', command: 'docs-mcp', args, ...(env && { env }) }
+    })
+    const entryOf = async (list: McpServer[]) => {
+      const { foreign } = setup(list)
+      const step = await createToolRegistry(await foreign.tools({ folder, sessionId: one })).call(
+        'docs__search',
+        {},
+        { folder }
+      )
+      return step.kind === 'approval' ? step.serverEntry : undefined
+    }
+    const base = await entryOf([stdio(['--a'])])
+    expect(base).toMatch(/^[0-9a-f]{12}$/)
+    expect(await entryOf([stdio(['--a'])])).toBe(base)
+    const changed = [
+      await entryOf([stdio(['--b'])]),
+      await entryOf([stdio(['--a'], { TOKEN: 'x' })]),
+      await entryOf([{ name: 'docs', transport: { type: 'stdio', command: 'other', args: ['--a'] } }]),
+      await entryOf([http('docs')])
+    ]
+    expect(new Set([base, ...changed]).size).toBe(5)
+  })
+
+  it('gibt zwei Werkzeugen, die gleich bereinigt würden, je Reihenfolge feste, verschiedene Namen', async () => {
+    const names = async (tools: string[]) => {
+      const fake = fakeMcpClients(() => tools.map((name) => ({ name, description: '', inputSchema: schema })))
+      const listed = await foreignServers(fake.clients, () => [http('docs')]).tools({ folder, sessionId: one })
+      return Object.fromEntries(listed.map((tool, index) => [tools[index], tool.name]))
+    }
+    const long = 'x'.repeat(80)
+    const forward = await names(['a.b', 'a_b', long])
+    expect(forward['a_b']).toBe('docs__a_b')
+    expect(forward['a.b']).toBe(`docs__a_b_${hashOf('a.b')}`)
+    expect(forward[long]).toHaveLength(64)
+    expect(forward[long]!.endsWith(`_${hashOf(long)}`)).toBe(true)
+    expect(await names([long, 'a_b', 'a.b'])).toEqual(forward)
+  })
+
+  it('bindet den Fingerabdruck an das Werkzeug: Eine Freigabe des einen deckt nie ein anderes (G35)', async () => {
+    const fake = fakeMcpClients(() => ['a.b', 'a_b'].map((name) => ({ name, description: '', inputSchema: schema })))
+    const registry = createToolRegistry(
+      await foreignServers(fake.clients, () => [http('docs')]).tools({ folder, sessionId: one })
+    )
+    const entryOf = async (name: string) => {
+      const step = await registry.call(name, {}, { folder })
+      return step.kind === 'approval' ? step.serverEntry : undefined
+    }
+    const plain = await entryOf('docs__a_b')
+    const dotted = await entryOf(`docs__a_b_${hashOf('a.b')}`)
+    expect(plain).toMatch(/^[0-9a-f]{12}$/)
+    expect(dotted).toMatch(/^[0-9a-f]{12}$/)
+    expect(plain).not.toBe(dotted)
   })
 
   it('schließt einen Server, der nicht mehr eingetragen ist oder sich geändert hat', async () => {

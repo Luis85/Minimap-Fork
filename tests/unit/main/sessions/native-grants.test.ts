@@ -61,7 +61,7 @@ async function approvalRun(allows?: () => boolean) {
     })
     return { value: true }
   })
-  function request(id: string, kind: 'file' | 'command' | 'tool' = 'file', tool?: string) {
+  function request(id: string, kind: 'file' | 'command' | 'tool' = 'file', tool?: string, serverEntry?: string) {
     const target = {
       requestId: parse(requestId, id),
       actionId: parse(actionId, 'act-' + id),
@@ -77,7 +77,11 @@ async function approvalRun(allows?: () => boolean) {
       } as const
       emit({ ...next(), kind: 'tool', tool })
     }
-    emit({ ...next(), kind: 'requested', request: { ...target, kind, ...(tool && { tool }) } })
+    emit({
+      ...next(),
+      kind: 'requested',
+      request: { ...target, kind, ...(tool && { tool }), ...(serverEntry && { serverEntry }) }
+    })
     return { ...run, ...target }
   }
   const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -179,6 +183,26 @@ it('erlaubt ein Werkzeug für die Session und gibt nur weitere Aufrufe desselben
   expect(answer).toHaveBeenCalledTimes(3)
   expect(item.snapshot).toMatchObject({ pending: [{ kind: 'tool', tool: 'docs__fetch' }] })
   expect(decisions()).toEqual(['approve', 'approve-session', 'approve-session'])
+})
+
+it('gibt ein Werkzeug nach geändertem Servereintrag nicht mehr ohne Klick frei (G35)', async () => {
+  const { item, answer, request, settled } = await approvalRun()
+  const first = request('a', 'tool', 'docs__search', 'a1b2c3d4e5f6')
+  expect(await item.answer({ ...first, decision: 'approve-session' })).toEqual({ value: true })
+  expect(item.grants()).toEqual([{ kind: 'tool', name: 'docs__search', serverEntry: 'a1b2c3d4e5f6' }])
+  request('b', 'tool', 'docs__search', 'a1b2c3d4e5f6')
+  await settled()
+  expect(answer).toHaveBeenCalledTimes(2)
+  request('c', 'tool', 'docs__search', '0f0f0f0f0f0f')
+  await settled()
+  expect(answer).toHaveBeenCalledTimes(2)
+  expect(item.snapshot).toMatchObject({
+    pending: [{ kind: 'tool', tool: 'docs__search', serverEntry: '0f0f0f0f0f0f' }]
+  })
+  // Die neue Erlaubnis ersetzt die erloschene desselben Werkzeugs.
+  const fourth = request('d', 'tool', 'docs__search', '0f0f0f0f0f0f')
+  expect(await item.answer({ ...fourth, decision: 'approve-session' })).toEqual({ value: true })
+  expect(item.grants()).toEqual([{ kind: 'tool', name: 'docs__search', serverEntry: '0f0f0f0f0f0f' }])
 })
 
 it('verweigert „Für diese Session erlauben“ für ein Werkzeug ohne Namen', async () => {

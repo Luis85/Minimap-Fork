@@ -16,6 +16,7 @@ describe('Ollama im Startdialog (ollama-integration/08, G19)', () => {
     [{ availability: { state: 'not-installed' }, models: [] } as OllamaStatus, 'missing', undefined],
     [{ availability: { state: 'not-running' }, models: [] } as OllamaStatus, 'stopped', 'ollama serve'],
     [ready([]), 'empty', 'ollama pull qwen3:1.7b'],
+    [{ ...ready([]), modelsReason: 'unreadable' } as OllamaStatus, 'unreadable', undefined],
     [ready([model('gemma3:1b', false)]), 'no-tools', 'ollama pull qwen3:1.7b'],
     [ready([model('gemma3:1b', false), model('qwen3:1.7b', true)]), 'ready', undefined]
   ] as const)('Zustand und Befehl zum Kopieren', (status, state, command) => {
@@ -24,13 +25,9 @@ describe('Ollama im Startdialog (ollama-integration/08, G19)', () => {
   })
 
   it('startet nur mit einem Modell; ohne Werkzeuge als „Nur Chat“ (G6)', () => {
-    expect(['missing', 'stopped', 'empty', 'no-tools', 'ready'].map((s) => ollamaStartable(s as never))).toEqual([
-      false,
-      false,
-      false,
-      true,
-      true
-    ])
+    expect(
+      ['missing', 'stopped', 'empty', 'unreadable', 'no-tools', 'ready'].map((s) => ollamaStartable(s as never))
+    ).toEqual([false, false, false, false, true, true])
   })
 
   it('wählt die bisherige Wahl, sonst die Vorgabe des Ordners, sonst das erste Modell', () => {
