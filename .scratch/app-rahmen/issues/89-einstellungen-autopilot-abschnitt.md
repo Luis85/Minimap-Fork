@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/einstellungen-neu.md
   - .scratch/app-rahmen/prototype/einstellungen-neu/README.md
@@ -29,3 +30,5 @@ Plan: Entscheidungen 4, 5, 16. Entwurf: `AbschnittAutopilot.vue` (bettet `Autopi
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
 
 ## Comments
+
+- 2026-12-19: Gebaut in Welle 2, Prüfung am Ende. Commits 649fddeb6, e18c67319, c6fe24d4d, b30639db5 (Merge 5c11858d0). Abweichungen: Autopilot-Komponenten nach `components/autopilot/`; der Dialog führt über ein Zahnrad im Kopf zum Abschnitt; ohne Workflow-Konfiguration schreibt der Abschnitt nicht; 1030 px über die Struktur belegt, nicht gemessen.

@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/einstellungen-neu.md
   - .scratch/app-rahmen/prototype/einstellungen-neu/README.md
@@ -31,3 +32,5 @@ Plan: Entscheidungen 1, 6, 8, 13, 15. Entwurf: `AbschnittInbox.vue`. Pausieren, 
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
 
 ## Comments
+
+- 2026-12-19: Gebaut in Welle 2, Prüfung am Ende. Commits c8b40fd0e, 8cdc3f80f, ca22cb3b2, 2be4bd8fd (Merge 23f8b6c6c). Abweichung: Verbindungen und Diagnose zeigt statt `InboxConnections` (steht seit mcp-server/09 unter MCP-Server) einen Verweis dorthin und die Diagnose. Der Dialog der Grenzen samt Anbieterzeile (`probeProvider`) entfiel.
