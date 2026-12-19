@@ -118,7 +118,7 @@ function inspectFiles() {
         <h1 class="title truncate" :class="{ gone: answer?.change === 'deleted' }">
           <WorktreeFilePath :path="target.path" :from="answer?.from" />
         </h1>
-        <p class="facts truncate">
+        <p class="facts inline-facts">
           <span v-if="answer" class="fact">{{ words.changes[answer.change] }}</span>
           <span v-if="lines" class="fact mono" role="img" :aria-label="words.lines(lines.added, lines.deleted)"
             >+{{ lines.added }} −{{ lines.deleted }}</span
@@ -166,6 +166,11 @@ function inspectFiles() {
 
 .identity {
   flex: 1;
+}
+
+/* Das Wort der Änderung ist ein Status: Es kürzt nie, die übrigen Angaben schon. */
+.fact:first-child {
+  flex: none;
 }
 
 .gone {
