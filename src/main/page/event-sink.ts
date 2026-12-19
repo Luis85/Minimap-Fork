@@ -14,10 +14,12 @@ import { outgoingProblem } from '../../shared/contract/define'
 import { coreEventEntry, eventOwner, type CoreEvent, type CoreEventName } from '../../shared/contract/events'
 import { isExtEventName, type ExtEventName, type ExtPayload } from '../../shared/contract/events/extension'
 import { events as eventsArea, type EventName } from '../../shared/contract/events/subscribe'
+import { matchesWhere, whereKey, type WhereData } from '../../shared/contract/events/where'
 import type { EventEntry } from '../../shared/contract/define'
 import type { Connection } from '../ports/connection'
 import type { EventOutlet, EventSink } from '../ports/event-sink'
 import type { ScopeOf } from './connection-scope'
+import { localEvents, type LocalEvents } from './local-events'
 import { checkOutgoing } from './outgoing'
 import { publish } from './publish'
 
@@ -97,8 +99,12 @@ export function createEventSink({ boot, now, outlets, log }: EventSinkParts): Ev
 
 /** Die Abos der Verbindungen: welche Verbindung welche Namen bekommt. */
 export interface LiveEvents extends EventOutlet {
-  /** Ab jetzt bekommt `connection` diese Namen, bis ihr Bereich endet; auch eigene `ext.<id>.*` (erweiterungen/16). */
-  subscribe(connection: Connection, names: readonly EventName[]): void
+  /**
+   * Ab jetzt bekommt `connection` diese Namen, bis ihr Bereich endet; auch eigene `ext.<id>.*` (erweiterungen/16).
+   * Mit `where` nur, was dazu passt (architecture/124); mehrere Abos eines Namens gelten zusammen, eines ohne Filter
+   * nimmt alles.
+   */
+  subscribe(connection: Connection, names: readonly EventName[], where?: WhereData): void
   /** `connection` hat alles bis zum Ereignis `id` verarbeitet: Ihre Plätze bis dahin werden frei. */
   ack(connection: Pick<Connection, 'id'>, id: EventId): void
   /** Wie viele Verbindungen gerade etwas abonniert haben. */
@@ -117,13 +123,36 @@ export interface LiveEvents extends EventOutlet {
  */
 const EVENT_QUEUE_LIMIT = 1_000
 
+/**
+ * So viele verschiedene Filter hält der Kern je Verbindung und Name. Abmelden erreicht ihn nicht (Ereignisse sind
+ * selten, Q34), Filter sammeln sich also; darüber gilt das Abo ohne Filter, die Verbindung filtert dann selbst.
+ */
+const WHERE_PER_NAME = 50
+
+/** Je Name: alles (`'all'`) oder die Filter, von denen einer passen muss, nach Schlüssel. */
+type Wanted = 'all' | Map<string, WhereData>
+
 interface Subscriber {
   readonly connection: Connection
-  readonly names: Set<string>
+  readonly names: Map<string, Wanted>
   /** Was die Verbindung bekam und noch nicht quittiert hat, in der Reihenfolge. */
   readonly unacked: EventId[]
   /** Bis hierher hat sie alles: ihre letzte Quittung, vorher das letzte Ereignis vor dem Abo. */
   acked: EventId | undefined
+}
+
+/** Was eine Verbindung von einem Namen will, nach einem weiteren Abo mit `where` (ohne: alles). */
+function widened(known: Wanted | undefined, where: WhereData | undefined): Wanted {
+  if (known === 'all' || !where || Object.keys(where).length === 0) return 'all'
+  const filters = known ?? new Map<string, WhereData>()
+  filters.set(whereKey(where), where)
+  return filters.size > WHERE_PER_NAME ? 'all' : filters
+}
+
+/** Ob eine Verbindung, die so viel von einem Namen will, `event` bekommt. */
+function wants(wanted: Wanted | undefined, event: CoreEvent): boolean {
+  if (wanted === undefined || wanted === 'all') return wanted === 'all'
+  return [...wanted.values()].some((where) => matchesWhere(event.payload, where))
 }
 
 /**
@@ -159,12 +188,12 @@ export function liveEvents(scopeOf: ScopeOf, limit = EVENT_QUEUE_LIMIT): LiveEve
   }
 
   return {
-    subscribe(connection, names) {
+    subscribe(connection, names, where) {
       const scope = scopeOf(connection)
       if (!scope.alive) return
       let known = subscribers.get(connection.id)
       if (!known) {
-        const created: Subscriber = { connection, names: new Set<string>(), unacked: [], acked: last }
+        const created: Subscriber = { connection, names: new Map<string, Wanted>(), unacked: [], acked: last }
         known = created
         subscribers.set(connection.id, created)
         scope.own({
@@ -173,7 +202,7 @@ export function liveEvents(scopeOf: ScopeOf, limit = EVENT_QUEUE_LIMIT): LiveEve
           }
         })
       }
-      for (const name of names) known.names.add(name)
+      for (const name of names) known.names.set(name, widened(known.names.get(name), where))
     },
     ack(connection, id) {
       const subscriber = subscribers.get(connection.id)
@@ -192,7 +221,7 @@ export function liveEvents(scopeOf: ScopeOf, limit = EVENT_QUEUE_LIMIT): LiveEve
       last = event.id
       const entry = entryOf(name)
       for (const subscriber of [...subscribers.values()]) {
-        if (subscriber.names.has(name) && entry.clients.includes(subscriber.connection.kind)) {
+        if (wants(subscriber.names.get(name), event) && entry.clients.includes(subscriber.connection.kind)) {
           offer(subscriber, entry, event)
         }
       }
@@ -204,14 +233,16 @@ export function liveEvents(scopeOf: ScopeOf, limit = EVENT_QUEUE_LIMIT): LiveEve
  * Sink und Abos eines Starts, wie der Zusammenbau sie baut: Startkennung aus der
  * Zeit des Starts, die Uhr des Systems, erster Ausgang das Journal
  * (erweiterungen/15), dann die Abos der Verbindungen. So steht ein Ereignis im
- * Journal, bevor eine Verbindung es sieht: Wer danach mit seiner `id` nachliest, findet es.
+ * Journal, bevor eine Verbindung es sieht: Wer danach mit seiner `id` nachliest, findet es. Zuletzt
+ * die Abonnenten im Hauptprozess (`localEvents`, architecture/124), nach den Verbindungen.
  */
 export function createEvents(
   scopeOf: ScopeOf,
   log: (operation: string, error: unknown) => void,
   journal: EventOutlet
-): { events: EventSink; ownEvents: OwnEventSink; liveEvents: LiveEvents } {
+): { events: EventSink; ownEvents: OwnEventSink; liveEvents: LiveEvents; localEvents: LocalEvents } {
   const live = liveEvents(scopeOf)
-  const sink = createEventSink({ boot: bootId(Date.now()), now: Date.now, outlets: [journal, live], log })
-  return { events: sink, ownEvents: sink, liveEvents: live }
+  const local = localEvents(log)
+  const sink = createEventSink({ boot: bootId(Date.now()), now: Date.now, outlets: [journal, live, local], log })
+  return { events: sink, ownEvents: sink, liveEvents: live, localEvents: local }
 }

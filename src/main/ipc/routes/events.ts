@@ -5,21 +5,24 @@
  * wird aus dem Journal (erweiterungen/15, Port `EventJournal`). Eigene Ereignisse
  * `ext.<id>.*` (erweiterungen/16) liefert `since` nur, solange der Katalog sie
  * kennt (`accepts`); ohne Katalog nur die des Kerns. Ein Ereignis einer
- * Kern-Erweiterung, die nicht läuft, abonniert `subscribe` nicht, sondern nennt
- * es mit Grund (`refusal`, architecture/123).
+ * Kern-Erweiterung, die nicht läuft, nennt `subscribe` mit Grund (`refusal`,
+ * architecture/123); das Abo gilt trotzdem, damit ihre Ereignisse nach dem
+ * Einschalten ohne neue Anmeldung kommen (architecture/124). Ein Filter `where`,
+ * der nicht zur Nutzlast eines Ereignisses des Katalogs passt, gilt nicht
+ * (`invalid-where`); für `ext.<id>.*` kennt der Kern hier nur die Form.
  */
 import type { CoreEvent } from '../../../shared/contract/events'
 import { isExtEventName } from '../../../shared/contract/events/extension'
-import { events, type SubscribeReason } from '../../../shared/contract/events/subscribe'
+import { events, fitsWhere, type SubscribeReason } from '../../../shared/contract/events/subscribe'
 import type { LiveEvents } from '../../page/event-sink'
 import type { Disposable } from '../../ports/disposable'
 import type { EventJournal } from '../../ports/event-journal'
 import type { AppRouter } from '../sender'
 
-/** Der Katalog zur Laufzeit: was zum Nachlesen gehört und was nicht abonniert wird. */
+/** Der Katalog zur Laufzeit: was zum Nachlesen gehört und welcher Name gerade nichts bringt. */
 export interface RuntimeCatalog {
   accepts(event: CoreEvent): boolean
-  /** Ohne Angabe wird jeder Name abonniert. */
+  /** Der Grund, den die Antwort nennt; abonniert wird der Name trotzdem. Ohne Angabe kein Grund. */
   refusal?(name: string): SubscribeReason | undefined
 }
 
@@ -32,18 +35,16 @@ export function routeEvents(
   catalog: RuntimeCatalog = kernelOnly
 ): Disposable {
   return router.area(events, {
-    subscribe({ names }, sender) {
+    subscribe({ names, where }, sender) {
+      const invalid = names.filter((name) => !fitsWhere(name, where))
       // Eigene Ereignisse der Nutzer-Erweiterungen abonniert der Kern wie bisher (erweiterungen/16).
-      const refused = names.flatMap((name) => {
-        if (isExtEventName(name)) return []
-        const reason = catalog.refusal?.(name)
+      const off = names.flatMap((name) => {
+        const reason = isExtEventName(name) || invalid.includes(name) ? undefined : catalog.refusal?.(name)
         return reason ? [{ name, reason }] : []
       })
-      live.subscribe(
-        sender,
-        names.filter((name) => !refused.some((one) => one.name === name))
-      )
-      return { refused }
+      const valid = names.filter((name) => !invalid.includes(name))
+      if (valid.length > 0) live.subscribe(sender, valid, where)
+      return { refused: [...invalid.map((name) => ({ name, reason: 'invalid-where' as const })), ...off] }
     },
     ack: ({ id }, sender) => live.ack(sender, id),
     since: ({ cursor }) => journal.since(cursor, catalog.accepts)

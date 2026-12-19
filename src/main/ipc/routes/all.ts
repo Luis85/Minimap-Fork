@@ -93,6 +93,7 @@ import { routeExtensionHost } from './extension-host'
 import type { UserExtensions } from '../plugins/user-extensions'
 import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
 import type { EventSink } from '../../ports/event-sink'
+import type { LocalEvents } from '../../page/local-events'
 import type { EventJournal } from '../../ports/event-journal'
 
 /** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
@@ -105,6 +106,8 @@ export interface RouteDependencies {
   ownEvents: OwnEventSink
   /** Der Sink für Ereignisse des Kerns, die eine Route selbst feststellt (Workflow-Läufe, architecture/128). */
   events: Pick<EventSink, 'publish'>
+  /** Abonnenten im Hauptprozess: die Haupt-Teile der Kern-Erweiterungen (architecture/124). */
+  localEvents?: Pick<LocalEvents, 'on'>
   /** Der Lader der Nutzer-Erweiterungen (erweiterungen/10), mit dem Entwicklermodus (erweiterungen/13). */
   userExtensions: Pick<
     UserExtensions,
@@ -273,7 +276,17 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const plugins = switchMainPlugins(mainPlugins, router, pluginParts, log, {
     contributions: parts.contributions,
     settings: parts.settings,
-    events: parts.ownEvents
+    events: parts.ownEvents,
+    // Lesen wie eine Verbindung (architecture/124); nachgelesen nach dem Zusammenbau, wenn der Katalog steht.
+    ...(parts.localEvents && {
+      feed: {
+        on: parts.localEvents.on,
+        since: (cursor) =>
+          Promise.resolve().then(() =>
+            parts.eventJournal.since(cursor, (event) => extensionEvents.accepts(event) && pluginEvents.accepts(event))
+          )
+      }
+    })
   })
   // Ereignisse der Kern-Erweiterungen gehören zum Katalog, solange sie laufen (architecture/123).
   const pluginEvents = pluginEventCatalog(plugins.running)

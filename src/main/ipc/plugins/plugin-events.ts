@@ -7,8 +7,9 @@
  *   dort an die `id` gebunden), nur unter `<eigene id>.*`, nie eines des Kerns oder einer anderen Erweiterung
  *   (`not-own`), nur, was ihre `events` erklären (`unknown-event`), mit passender Nutzlast (`invalid-payload`).
  *   Endet ihr Bereich (abgeschaltet, fehlgeschlagen), meldet sie nichts mehr (`not-running`).
- * - **Abo** (`refusal`): Ein Ereignis einer Erweiterung, die nicht läuft, abonniert der Kern nicht still; die Antwort
- *   von `events.subscribe` nennt `not-running`.
+ * - **Abo** (`refusal`): Ein Ereignis einer Erweiterung, die nicht läuft, verschweigt der Kern nicht; die Antwort
+ *   von `events.subscribe` nennt `not-running`. Abonniert ist es trotzdem (architecture/124): Läuft sie wieder,
+ *   kommen ihre Ereignisse ohne neue Anmeldung.
  * - **Nachlesen** (`accepts`): Ihre alten Zeilen im Journal überspringt `events.since` ohne `expired`, solange sie
  *   nicht läuft; ein Cursor darauf gilt weiter.
  */
@@ -38,7 +39,7 @@ export function publishPluginEvent(
 export interface PluginEventCatalog {
   /** Ob ein Ereignis aus dem Journal zum Katalog gehört: jedes, außer dem einer Kern-Erweiterung, die nicht läuft. */
   accepts(event: Pick<CoreEvent, 'name'>): boolean
-  /** Warum ein Name nicht abonniert wird; ohne Grund wird er abonniert. */
+  /** Warum ein Name gerade nichts bringt; die Antwort nennt den Grund, abonniert wird er trotzdem. */
   refusal(name: string): SubscribeReason | undefined
 }
 

@@ -18,6 +18,7 @@ import type { OwnEventSink } from '../../page/event-sink'
 import type { AppRouter } from '../sender'
 import type { MainContributions } from './contributions'
 import { publishPluginEvent, type PluginPublishResult } from './plugin-events'
+import { scopedEvents, type PluginEventFeed, type PluginEvents } from './plugin-scope-events'
 
 /** Die Erweiterungen, die `P` in seinen Daten nutzt (`uses`). */
 type UsesOf<P extends Plugin> = NonNullable<P['uses']>[number]
@@ -61,6 +62,11 @@ export interface PluginScope<P extends Plugin = Plugin> extends Pick<Scope, 'own
    * `id`, oder ein Grund. Endet ihr Bereich, meldet sie nichts mehr (`not-running`).
    */
   publish<N extends EventsOf<P>['name']>(name: N, payload: EventPayloadOf<P, N>): PluginPublishResult
+  /**
+   * Ereignisse lesen wie jede Verbindung (architecture/124): `on` und `once` mit `where`, `since` aus dem Journal.
+   * Abos enden mit dem Bereich der Erweiterung (`./plugin-scope-events.ts`).
+   */
+  readonly events: PluginEvents
 }
 
 interface MainPlugin<P extends Plugin, Parts, Provided, U> {
@@ -134,6 +140,8 @@ export interface StartOptions {
   contributions?: ContributionSink | undefined
   /** Wohin die Ereignisse der Erweiterungen gehen (architecture/123); ohne ihn meldet keine etwas. */
   events?: Pick<OwnEventSink, 'publishPlugin'> | undefined
+  /** Woher die Haupt-Teile Ereignisse lesen (architecture/124); ohne ihn bekommen sie keine. */
+  feed?: PluginEventFeed | undefined
 }
 
 /** Gestartet mit seinem Bereich, oder fehlgeschlagen mit Grund: Ein Start, der wirft, gibt seinen Bereich frei. */
@@ -151,7 +159,7 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
   router: AppRouter,
   parts: PartsOf<L>,
   log: Pick<Logger, 'error'>,
-  { parent, contributions, events }: StartOptions = {}
+  { parent, contributions, events, feed }: StartOptions = {}
 ) {
   // Je Teil mit seinen eigenen Typen; hier zählt nur, dass `parts` allen genügt (geprüft an der Signatur).
   type Runnable = MainPlugin<Plugin, PartsOf<L>, unknown, Readonly<Record<string, unknown>>>
@@ -173,6 +181,7 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
       // An die `id` gebunden: Sie meldet nur ihre eigenen, und nur, solange ihr Bereich lebt.
       publish: (name, payload) =>
         scope.alive && events ? publishPluginEvent(events, id, name, payload) : { reason: 'not-running' },
+      events: scopedEvents(scope, feed),
       closes(resource) {
         scope.own({
           dispose: () =>

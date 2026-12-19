@@ -7,6 +7,7 @@
 import type { JsonSchema } from '@valibot/to-json-schema'
 import * as v from 'valibot'
 import { coreEvents } from '../contract/events'
+import { manifestEvents } from '../extension-api/manifest-events'
 import { contractManifest, toJson } from '../contract/manifest'
 import { ownEventPayloadOf, type ExtensionManifest } from '../extension-api/manifest'
 import { isRecord } from '../util/as-object'
@@ -76,14 +77,19 @@ export function coreEventCatalog(): EventDescription[] {
   })
 }
 
-/** Die eigenen Ereignisse aus Manifesten: `ext.<id>.<was-geschah>`, Titel auf Englisch, Nutzlast als JSON Schema. */
+/**
+ * Die eigenen Ereignisse aus Manifesten: `ext.<id>.<was-geschah>`, Titel auf Englisch (Name und Satz aus
+ * `manifestEvents`, wie im Katalog, architecture/124), Nutzlast als JSON Schema in der strengen Form, mit der der
+ * Kern beim Senden prüft.
+ */
 export function ownEventCatalog(manifests: readonly ExtensionManifest[]): EventDescription[] {
-  return manifests.flatMap((manifest) =>
-    Object.entries(manifest.events).map(([event, spec]) => ({
-      name: `ext.${manifest.id}.${event}`,
-      description: manifest.messages.en[spec.title] ?? spec.title,
-      payload: toJson(ownEventPayloadOf(spec)),
-      extension: manifest.id
-    }))
-  )
+  return manifests.flatMap((manifest) => {
+    const specs = Object.values(manifest.events)
+    return manifestEvents(manifest).flatMap(({ name, summary }, index) => {
+      const spec = specs[index]
+      return spec
+        ? [{ name, description: summary, payload: toJson(ownEventPayloadOf(spec)), extension: manifest.id }]
+        : []
+    })
+  })
 }

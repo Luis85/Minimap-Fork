@@ -46,7 +46,7 @@ Jede Funktion mit `environment` nimmt den Ordner einer Umgebung, wie `environmen
 | `settings` | `get(env?)` → je Einstellung des Manifests ihr Wert, bei fehlendem oder falschem Wert die Vorgabe; `set(key, value, env?)` | `unknown-setting`, `invalid-value`, `not-open` |
 | `data` | `loadData()` → `{ data }`, `{}` ohne Daten; `saveData(data)` ersetzt sie (JSON-Objekt bis 1 MB). Kein `localStorage` | `unreadable`, `failed`, `too-large` |
 | `logger` | `error`, `warn`, `info`, `debug` mit einem Text; die Zeile trägt die Kennung der Erweiterung. Keine Inhalte von Nutzern protokollieren | – |
-| `events` | `on(name, handler)` für Ereignisse des Katalogs ([ereignisse.md](ereignisse.md)) und eigene `ext.<id>.*` (eigene und aus `uses`), `since(cursor)` liest aus dem Journal nach; `publish(name, nutzlast)` sendet ein eigenes Ereignis `ext.<eigene id>.*` → `{ id }` ([unten](#eigene-ereignisse-erweiterungen16-q32)); Ereignisse des Kerns nie (Q29) | `expired`; beim Senden `PublishReason`: `not-own`, `not-running`, `unknown-event`, `invalid-payload` |
+| `events` | `on(name, handler, { where })` für Ereignisse des Katalogs ([ereignisse.md](ereignisse.md)) und eigene `ext.<id>.*` (eigene und aus `uses`), `once(name, handler, { where })` nur für das erste passende; `where` filtert auf Felder der Nutzlast, ein Wort oder `{ prefix }` für eine Kennung, im Kern vor dem Versand ([Filter](ereignisse.md)); `since(cursor)` liest aus dem Journal nach; `publish(name, nutzlast)` sendet ein eigenes Ereignis `ext.<eigene id>.*` → `{ id }` ([unten](#eigene-ereignisse-erweiterungen16-q32)); Ereignisse des Kerns nie (Q29) | `expired`; beim Senden `PublishReason`: `not-own`, `not-running`, `unknown-event`, `invalid-payload` |
 
 Nicht in v1: PTY und Schreiben in Terminals, der Agent-Provider-Port, rohes Git, Benachrichtigungen, Töne, eigene Farben in der Statusleiste.
 
@@ -105,10 +105,15 @@ Eine Erweiterung erklärt im Manifest unter `events`, was sie meldet, und sendet
 own(api.events.on('ticket.moved', () => void api.events.publish('ext.zaehler.gezaehlt', { art: 'offen' })))
 // Eine andere Erweiterung mit "uses": ["zaehler"]:
 own(api.events.on('ext.zaehler.gezaehlt', ({ id, payload }) => api.logger.info(`${id}: ${payload.art}`)))
+// Nur Tickets, die nach `verify` gehen, unter `.scratch/git/` (architecture/124):
+own(api.events.on('ticket.moved', ({ payload }) => api.logger.info(payload.ticket), {
+  where: { to: 'verify', ticket: { prefix: '.scratch/git/' } }
+}))
 ```
 
 - **Senden nur über den Kern** (`extension-events.publish`, für Fenster und Erweiterungs-Host): Der Kern prüft, dass der Name unter `ext.<eigene id>.` steht (sonst `not-own`, auch für jedes Ereignis des Kerns), dass die Erweiterung für den Absender läuft (im Fenster für dessen Ordner, im Host als Haupt-Teil; sonst `not-running`), dass ihr Manifest das Ereignis erklärt (`unknown-event`) und dass die Nutzlast genau passt, ohne Feld zu viel (`invalid-payload`). Dann vergibt der Sink `id` und `at` in derselben Folge wie für den Kern, schreibt es ins Journal und gibt es an die Abos. Die API prüft `not-own` vorher, ohne zu senden.
 - **Abonnieren:** eigene Ereignisse und die einer Erweiterung aus `uses` (Q22). Steht sie nicht in `uses`, meldet `events.on` nichts an, sagt es im Protokoll und gibt ein Abmelden, das nichts tut; `events.since` lässt ihre Ereignisse aus. Das prüft die API der Erweiterung, nicht der Kern: Mehrere Erweiterungen teilen sich eine Verbindung. Ein Fenster der App (`window.minimap.events.on`) kann jedes `ext.<id>.*` abonnieren.
+- **Dieselbe Form wie im Kern** (architecture/124): Die Felder `{ type: 'id' }` und `{ type: 'choice', options }` sind dieselben, mit denen eine Kern-Erweiterung `defineEvents` aufruft. `manifestEvents(manifest)` (`src/shared/extension-api/manifest-events.ts`) macht aus `events` des Manifests dieselben Einträge des Katalogs, mit dem Bereich `ext.<id>` und dem englischen Text des Titels als Satz; ein Test vergleicht beide Formen.
 - **Nur lesen:** Wie die des Kerns greifen eigene Ereignisse nicht ein; `publish` gibt nur die `id` zurück. Gehandelt wird über Befehle und den eigenen Vertrag.
 - **Abgeschaltet oder entfernt:** Ihre Ereignisse gehören nicht mehr zum Katalog. Senden geht nicht mehr (`not-running`), und `events.since` überspringt ihre alten Zeilen im Journal ohne Fehler; ein Cursor auf eine solche Zeile gilt weiter. Ebenso, wenn ein neues Manifest das Schema ändert: Alte Zeilen, die nicht mehr passen, fallen beim Nachlesen weg.
 - **Eine Kennung in zwei Ordnern:** Zwei vertraute Ordner können verschiedene Erweiterungen mit derselben `id` haben. Beim Senden gilt das Manifest der Instanz des Absenders; beim Nachlesen genügt es, wenn eine laufende Instanz das Ereignis mit passendem Schema erklärt.

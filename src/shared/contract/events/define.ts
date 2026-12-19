@@ -37,6 +37,21 @@ export interface CoreEventEntry<Name extends string = string, Payload = unknown>
 /** Ein Name `<bereich>.<was-geschah>`, beide Teile in kebab-case. */
 export const CORE_EVENT_NAME = /^[a-z]+(?:-[a-z]+)*\.[a-z]+(?:-[a-z]+)*$/
 
+/** Ein Steuerzeichen (C0 und C1, auch Zeilenumbrüche). */
+const isControl = (code: number): boolean => code < 0x20 || (code >= 0x7f && code <= 0x9f)
+
+/**
+ * Eine Kennung in der Nutzlast: ein Pfad, eine ID, ein Wort; eine Zeile, ohne Steuerzeichen. Hier und nicht in
+ * `./extension.ts`, damit `defineEvents` den Katalog (`./index.ts`) nicht lädt: Eine Kern-Erweiterung steht selbst
+ * darin.
+ */
+export const payloadWord = v.pipe(
+  v.string(),
+  v.nonEmpty(),
+  v.maxLength(4_096),
+  v.check((text) => ![...text].some((char) => isControl(char.charCodeAt(0))))
+)
+
 /** Der Zeitpunkt: ganze Millisekunden seit 1970. */
 export const eventTime = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 

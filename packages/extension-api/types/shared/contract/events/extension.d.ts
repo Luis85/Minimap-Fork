@@ -16,8 +16,8 @@ import { type CoreEvent } from './index';
 export declare const PAYLOAD_KEY: RegExp;
 /** So viele Felder hat eine Nutzlast höchstens. */
 export declare const PAYLOAD_FIELDS = 20;
-/** Eine Kennung in der Nutzlast: ein Pfad, eine ID, ein Wort; eine Zeile, ohne Steuerzeichen. */
-export declare const payloadWord: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.NonEmptyAction<string, undefined>, v.MaxLengthAction<string, 4096, undefined>, v.CheckAction<string, undefined>]>;
+/** Eine Kennung in der Nutzlast (`./define.ts`); hier weiter angeboten für Manifest und Katalog. */
+export { payloadWord } from './define';
 /** Der Name eines eigenen Ereignisses. */
 export type ExtEventName = `ext.${string}.${string}`;
 /** Die Nutzlast eines eigenen Ereignisses: Feld → Wort. */
