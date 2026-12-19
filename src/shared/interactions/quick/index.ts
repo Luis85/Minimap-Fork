@@ -15,6 +15,8 @@
  * 4. Den Baustein im App-Rahmen (Q89, Ticket 11) anschließen: `frame` im Typ (Frage,
  *    Optionen, Antwortfeld), eine Komponente unter `components/interactions/` und ihre
  *    Zeile in `QuickBlock.vue`; ohne sie schlägt die Typprüfung fehl.
+ * Der Compose-Grundbaum (`compose.ts`, Baum in `compose-tree.ts`) steht mit im Verzeichnis: Seine Antwort ist
+ * ein Wert je Blatt-ID (`LocalDraft.values`), kein Kurztyp; neue Blätter gehören in `compose-tree.ts`.
  * Zweck und Modus folgen aus `purposes.ts`; ein eigener Zweck gehört dort hin.
  * Nichts sonst ändern: Werkzeugliste, Fähigkeiten und der Rahmen lesen dieses Verzeichnis.
  */
