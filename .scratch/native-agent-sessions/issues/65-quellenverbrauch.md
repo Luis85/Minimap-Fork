@@ -15,7 +15,7 @@ stage: build
 ## Abnahmekriterien
 
 - [x] Grundkontext, Entwurf und nachgeladene Inhalte unterscheiden. Bei geänderter Quelle bleibt die tatsächlich verwendete Fassung sichtbar.
-- [ ] Anbieterwerte und Schätzungen getrennt markieren, fehlende Anteile unbekannt lassen. Keine scheinpräzise Aufteilung aus Differenzen oder Gleichsetzung mit Abrechnung.
+- [ ] Anbieterwerte und Schätzungen getrennt markieren, fehlende Anteile unbekannt lassen. Keine scheinpräzise Aufteilung aus Differenzen oder Gleichsetzung mit Abrechnung; Übermittelt, Belegt und Abgerechnet als drei getrennte Werte ohne Hinweissatz (N4).
 - [ ] Nach Modellwechsel, Verdichtung und Widerruf keine veralteten Belegungen als aktuell und keine geschützten Inhalte in der Historie zeigen.
 
 ## Comments

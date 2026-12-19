@@ -15,7 +15,7 @@ stage: build
 ## Abnahmekriterien
 
 - [x] Lokalen Überblick ohne Anbieter erzeugen. Bei Agentenauftrag ausschließlich für Empfänger und Zweck zulässige Quellen übergeben.
-- [ ] Quellen, Abschnitte, Versionen, Ersteller, Zeitpunkt und Zweck je Dokument prüfen. Bei unklarer Herkunft keine automatische Weitergabe. Veraltete Texte kenntlich machen.
+- [ ] Quellen, Abschnitte, Versionen, Ersteller, Zeitpunkt und Zweck je Dokument prüfen. Bei unklarer Herkunft keine automatische Weitergabe; eine freigegebene redigierte Fassung bleibt gesperrt, bis die Quelle neu bestätigt ist (N2). Veraltete Texte kenntlich machen.
 - [x] Wird eine Quelle privat, betroffene Ableitung vor Verwendung sperren oder sicher neu erstellen. Bewusst redigierter Text erfordert eigene Freigabe und ändert kein Quellrecht.
 
 ## Comments
