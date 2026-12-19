@@ -21,7 +21,7 @@ const COMPOSE_DATA_LIMITS = { rows: 200, columns: 12, sources: 20 } as const
 const ANCHOR_MAX = 200
 
 /** Ein Pfad im Projekt: relativ, mit `/`, ohne `..`, ohne Laufwerk, Adresse, Rückstrich oder Steuerzeichen. */
-const projectPath = v.pipe(
+export const projectPath = v.pipe(
   v.string(),
   v.nonEmpty(),
   v.maxLength(500),

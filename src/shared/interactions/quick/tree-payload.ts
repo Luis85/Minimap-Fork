@@ -7,6 +7,7 @@ import { apiPayloadOf } from './api'
 import { batchPayloadOf } from './batch'
 import { budgetPayloadOf } from './budget'
 import { composePayloadOf, type ComposeNode } from './compose-tree'
+import { databasePayloadOf } from './database'
 import { failurePayloadOf } from './failure'
 import { fieldPayloadOf } from './field-type'
 import { matrixPayloadOf } from './matrix'
@@ -27,6 +28,8 @@ const OWN_PAYLOAD: Readonly<Record<string, PayloadOf>> = {
   handoff: fieldPayloadOf,
   // Ticket 54: alle gezeigten Änderungen mit Weg und Hinweis.
   api: apiPayloadOf,
+  // Ticket 55: der Vorschlag mit erster Tabelle und dem Füllwert aus Typ und Pflicht.
+  database: databasePayloadOf,
   // Ticket 56: retries und pauseMs nur bei retry, auch wenn der Entwurf sie noch hält.
   failure: failurePayloadOf
 }

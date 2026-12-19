@@ -65,10 +65,10 @@ describe('list_templates', () => {
     const all = (await agent.call('list_templates', {})).structured['templates'] as Record<string, unknown>[]
     expect(all.map((entry) => entry['id'])).toEqual(STANDARD_TEMPLATES.map((template) => template.id))
     expect(all.every((entry) => (entry['returns'] as { fields: string }).fields.length > 0)).toBe(true)
-    expect(all.filter((entry) => entry['available']).map((entry) => entry['goal'])).toEqual([
-      ...Array(9).fill('decision'),
-      'quiz'
-    ])
+    // Quiz (Ticket 28) und Bericht (Ticket 30) sind in Fassung 2 verfügbar, damit jede Vorlage.
+    expect(all.filter((entry) => entry['available']).map((entry) => entry['id'])).toEqual(
+      STANDARD_TEMPLATES.map((template) => template.id)
+    )
     const vague = await agent.call('list_templates', { query: 'UI' })
     expect(vague.structured).not.toHaveProperty('recommended')
     const reports = await agent.call('list_templates', { goal: 'report' })
@@ -182,20 +182,15 @@ describe('create_from_template', () => {
     expect((await agent.call('create_from_template', { ...base, data: question })).isError).toBe(false)
   })
 
-  it.each(STANDARD_TEMPLATES.filter((template) => template.goal === 'decision').map((template) => template.id))(
-    'legt %s aus dem Beispiel an',
-    async (id) => {
-      const agent = await harness.agent()
-      const created = await agent.call('create_from_template', { requestKey: `${id}-1`, id, version: 1 })
-      expect(created.structured).toMatchObject({ state: 'pending', version: 1 })
-    }
-  )
-
-  it('der Bericht bleibt unsupported, bis 30 seinen Zweck umsetzt; es entsteht keine Seite', async () => {
+  it.each(
+    STANDARD_TEMPLATES.filter((template) => template.goal === 'decision').map((template) => [
+      template.id,
+      template.version
+    ])
+  )('legt %s aus dem Beispiel an', async (id, version) => {
     const agent = await harness.agent()
-    const created = await agent.call('create_from_template', { requestKey: 'report-1', id: 'report', version: 1 })
-    expect(created.structured).toEqual({ reason: 'unsupported', path: '/purpose' })
-    expect(Object.keys(controller.book().interactions)).toEqual([])
+    const created = await agent.call('create_from_template', { requestKey: `${id}-1`, id, version })
+    expect(created.structured).toMatchObject({ state: 'pending', version: 1 })
   })
 
   it('das Quiz entsteht als informative Seite ohne offene Frage (Ticket 28)', async () => {
@@ -204,6 +199,19 @@ describe('create_from_template', () => {
     expect(created.structured).toMatchObject({ state: 'published', template: { id: 'quiz', version: 2 } })
     const state = await agent.call('get_state', { interactionId: idOf(created.structured) })
     expect(state.structured).toMatchObject({ purpose: 'quiz', mode: 'informational' })
+  })
+
+  it('der Bericht (Fassung 2, Ticket 30) ist eine informative Seite ohne offene Frage und ohne Zustellauftrag', async () => {
+    const agent = await harness.agent()
+    expect(
+      (await agent.call('create_from_template', { requestKey: 'report-1', id: 'report', version: 1 })).structured
+    ).toEqual({ reason: 'unsupported', path: '/version' })
+    const created = await agent.call('create_from_template', { requestKey: 'report-1', id: 'report', version: 2 })
+    expect(created.structured).toMatchObject({ state: 'published', template: { id: 'report', version: 2 } })
+    const id = idOf(created.structured)
+    const state = await agent.call('get_state', { interactionId: id })
+    expect(state.structured).toMatchObject({ purpose: 'report', mode: 'informational', level: 'quick' })
+    expect(controller.deliveries(controller.book().interactions[id]!.owner.environmentId)).toEqual([])
   })
 
   it('mit einem Controller, der Quiz und Bericht umsetzt, entstehen informative Seiten ohne offene Frage', async () => {

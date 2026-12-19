@@ -12,6 +12,7 @@ import * as v from 'valibot'
 import { parsedOr } from '../util/lenient'
 import { sessionIdSchema } from '../brands'
 import { readAnswerSchema } from './answer-schema'
+import { branchesSchema } from './branches'
 import { jsonLength } from './canonical-json'
 import { readEvent, type InteractionEvent } from './events'
 import { guestCheckpointSchema } from './guest-checkpoint'
@@ -34,19 +35,13 @@ const entries = <T extends v.GenericSchema>(item: T) =>
   )
 
 /**
- * Wogegen eine Antwort bestätigt wurde: die verlangten Optionen ihrer
- * Voraussetzungen und die damals gezeigte Empfehlung (paths.ts).
+ * Was eine Fragerunde (Ticket 15) neben Schritt und Zweigen merkt: die Fassung des Entwurfs, die übersprungenen
+ * Fragen und ob die Übersicht offen ist.
  */
-const basisSchema = v.strictObject({
-  prerequisites: entries(localIdSchema),
-  recommendation: v.optional(localIdSchema)
-})
-
-/** Ein Zweig: die lokalen Antworten, ob der Nutzer sie bestätigt hat, und optional die Grundlage dazu. */
-const branchSchema = v.strictObject({
-  answers: entries(v.unknown()),
-  confirmed: v.boolean(),
-  basis: v.optional(basisSchema)
+const roundSchema = v.strictObject({
+  version: counterSchema,
+  skipped: ids,
+  overview: v.optional(v.literal(true))
 })
 
 /** Die Auswahl eines Berichts zu einer Revision mit Anmerkungen je Befund. */
@@ -59,16 +54,17 @@ const reportSchema = v.strictObject({
 const checkpointViewSchema = v.pipe(
   v.strictObject({
     step: v.optional(localIdSchema),
-    branches: v.strictObject({ active: entries(branchSchema), inactive: entries(branchSchema) }),
+    branches: branchesSchema,
     /** Der laufende Quizversuch (`quiz-attempt.ts`): Bindung an Fassung und Schlüssel, Folge, Hinweise, Antworten. */
     attempt: v.optional(quizAttemptSchema),
     /** Die abgegebenen Quizversuche mit ihrer Bewertung und die offene Auswertung (Ticket 28). */
     quiz: v.optional(quizHistorySchema),
     report: v.optional(reportSchema),
     /** Der Checkpoint des Gastes einer Custom-Seite (Ticket 09): Schritt, Formularwerte, Fokusanker je Fassung. */
-    guest: v.optional(guestCheckpointSchema)
+    guest: v.optional(guestCheckpointSchema),
+    /** Der Stand einer Fragerunde (Ticket 15); Schritt und Zweige stehen in `step` und `branches`. */
+    round: v.optional(roundSchema)
   }),
-  v.check(({ branches }) => !Object.keys(branches.active).some((id) => Object.hasOwn(branches.inactive, id))),
   v.check((view) => jsonLength(view) <= MAX_VIEW_LENGTH)
 )
 

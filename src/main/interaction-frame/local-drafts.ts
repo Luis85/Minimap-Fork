@@ -6,7 +6,8 @@
 import { sameJson } from '../../shared/interactions/canonical-json'
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
 import { draftOfView, type LocalDraft } from '../../shared/interactions/frame'
-import { frameQuestionOf, type FrameSelection } from '../../shared/interactions/frame-question'
+import { frameQuestionOf, type FrameQuestion, type FrameSelection } from '../../shared/interactions/frame-question'
+import { applyGrillingOp, EMPTY_ROUND } from '../../shared/interactions/quick/grilling-round'
 import type { InteractionId } from '../../shared/interactions/ids'
 import { isDue, type Interaction } from '../../shared/interactions/interaction'
 
@@ -37,7 +38,14 @@ export function createLocalDrafts(viewOf: (id: InteractionId) => CheckpointView 
    * Eine Auswahl im Baustein: die Option, ein ganzer Entwurf, oder bei Compose der Wert eines Blatts zu den übrigen Werten derselben
    * Fassung. Geprüft ist sie vorher (`selectable`).
    */
-  function choose(id: InteractionId, questionId: string, choice: FrameSelection): boolean {
+  function choose(id: InteractionId, questionId: string, choice: FrameSelection, shown?: FrameQuestion): boolean {
+    // Ein Schritt der Fragerunde (Ticket 15) ändert ihren Entwurf; ein unpassender Schritt ändert nichts.
+    if ('grilling' in choice) {
+      const before = stored(id, questionId)
+      const round = before?.version === choice.version ? before.round : undefined
+      const next = shown?.grilling && applyGrillingOp(shown.grilling, round ?? EMPTY_ROUND, choice.grilling)
+      return next ? set(id, questionId, { version: choice.version, round: next }) : false
+    }
     if ('optionId' in choice) return set(id, questionId, { version: choice.version, optionId: choice.optionId })
     // Ein ganzer Entwurf (Stilauswahl, Ticket 47) ersetzt die Werte der Fassung auf einmal.
     if ('values' in choice) return set(id, questionId, { version: choice.version, values: choice.values })

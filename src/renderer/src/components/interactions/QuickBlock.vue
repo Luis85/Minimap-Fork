@@ -13,11 +13,14 @@ import ArchitectureBlock from './ArchitectureBlock.vue'
 import BatchBlock from './BatchBlock.vue'
 import BudgetBlock from './BudgetBlock.vue'
 import ComposeBlock from './ComposeBlock.vue'
+import DatabaseBlock from './DatabaseBlock.vue'
+import GrillingBlock from './GrillingBlock.vue'
 import FailureBlock from './FailureBlock.vue'
 import MatrixBlock from './MatrixBlock.vue'
 import QuickChoice from './QuickChoice.vue'
 import QuickStyle from './QuickStyle.vue'
 import QuizBlock from './QuizBlock.vue'
+import ReportBlock from './ReportBlock.vue'
 import ScopeBlock from './ScopeBlock.vue'
 
 defineProps<{ item: FrameItem; block: QuickTypeName; locked?: boolean }>()
@@ -37,6 +40,11 @@ const blocks = {
   architecture: ArchitectureBlock,
   quiz: QuizBlock,
   api: ApiBlock,
+  // Ticket 15: Fragerunde, geführt und als Übersicht auf demselben lokalen Entwurf.
+  grilling: GrillingBlock,
+  // Ticket 30: Befunde, Belege und Prüfungen, nur zum Lesen.
+  report: ReportBlock,
+  database: DatabaseBlock,
   failure: FailureBlock
 } satisfies Record<QuickTypeName, Component>
 </script>

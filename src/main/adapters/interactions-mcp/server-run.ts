@@ -70,9 +70,12 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.13: get_docs und der Skill minimap-interactions (agent-driven-interactions/14);
  * 1.14: Inhaltstyp quiz mit Zweck quiz, Modus informational im Umfang (agent-driven-interactions/28);
  * 1.16: api, API-Verträge und Verbraucher vergleichen (agent-driven-interactions/54);
- * 1.18: failure, Ausfallstrategien mit gerechneter Zeitachse (agent-driven-interactions/56).
+ * 1.21: Kurztyp `report`, Befunde mit Beleg oder Lücke und Prüfungen (agent-driven-interactions/30);
+ * 1.22: database, Datenmodell und Migrationsvorschlag (agent-driven-interactions/55);
+ * 1.24: Kurztyp grilling, Fragerunde mit Empfehlungen und Rückfrage (agent-driven-interactions/15);
+ * 1.28: failure, Ausfallstrategien mit gerechneter Zeitachse (agent-driven-interactions/56).
  */
-const SERVER_VERSION = '1.18.0'
+const SERVER_VERSION = '1.28.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')
