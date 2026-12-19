@@ -190,7 +190,7 @@ describe('FeatureList: Zeilen', () => {
     expect(hidden).toContain('<span>1 Feature</span>')
     const shown = await render({ snapshot, showSunset: true })
     expect(row(shown, 'ALT')).toMatch(element('button', ['feature-row', 'sunset']))
-    expect(row(shown, 'ALT')).toContain('<span class="badge">Eingestellt</span>')
+    expect(row(shown, 'ALT')).toContain('<span class="quiet-badge">Eingestellt</span>')
     expect(row(shown, 'ALPHA')).not.toContain('class="badge"')
   })
 })
