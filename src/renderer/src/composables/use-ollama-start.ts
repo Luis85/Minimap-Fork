@@ -6,6 +6,7 @@
 import { computed, onActivated, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
 import { ollamaModelOf, type OllamaStatus } from '../../../shared/sessions/ollama'
 import { api } from '../app/api'
+import { learnOllamaModels } from './use-ollama-tools'
 import { useEnvironmentStore } from '../stores/environment'
 import { useSettingsStore } from '../stores/settings'
 
@@ -30,6 +31,7 @@ export function useOllamaStart(enabled: boolean, start: Start) {
     status.value = undefined
     try {
       const reply = await api.ollama.status()
+      learnOllamaModels(reply.models)
       if (mine === asked) status.value = reply
     } catch {
       if (mine === asked) status.value = undefined

@@ -3,36 +3,24 @@
 // Session erlauben“ (G15), je Werkzeug mit seinem Namen (ollama-integration/11), dazu bei Ollama
 // (ollama-integration/08) „Nur Chat“ für ein Modell ohne Werkzeuge (G6), die Tokens des letzten Laufs und „lokal“ statt
 // Kosten (G21).
-import { computed, shallowRef, watch } from 'vue'
+import { computed, toRef } from 'vue'
 import { targets } from '../../../../shared/provider-settings'
 import type { NativeGrant } from '../../../../shared/sessions/native-grants'
-import type { OllamaModel } from '../../../../shared/sessions/ollama'
-import { api } from '../../app/api'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
+import { useOllamaTools } from '../../composables/use-ollama-tools'
 import type { RunTokens } from '../../composables/use-native-stream'
 
 const props = defineProps<{
   grants: readonly NativeGrant[]
   tokens?: RunTokens | undefined
   providerId?: string | undefined
+  /** Das Modell der Session (G22), vor dem ersten Lauf das des Entwurfs. */
   model?: string | undefined
 }>()
 const messages = useMessages()
 const ollama = computed(() => props.providerId === targets.ollama.instanceId)
-const models = shallowRef<readonly OllamaModel[]>([])
-watch(
-  ollama,
-  async (on) => {
-    if (!on) return
-    try {
-      models.value = (await api.ollama.status()).models
-    } catch {
-      models.value = []
-    }
-  },
-  { immediate: true }
-)
-const chatOnly = computed(() => ollama.value && models.value.find((item) => item.name === props.model)?.tools === false)
+const tools = useOllamaTools(ollama, toRef(props, 'model'))
+const chatOnly = computed(() => tools.value === false)
 // Ein erlaubtes Werkzeug mit seinem Namen (ollama-integration/11).
 function grantWord(grant: NativeGrant): string {
   const granted = messages.value.nativeDecision.granted

@@ -14,9 +14,9 @@ const status: OllamaStatus = {
   ]
 }
 
-async function words(props: Record<string, unknown>, language: 'de' | 'en' = 'de') {
+async function words(props: Record<string, unknown>, language: 'de' | 'en' = 'de', reply = status) {
   const api = createFakeApi()
-  api.answer(ollama.status, () => status)
+  api.answer(ollama.status, () => reply)
   const { wrapper } = mountWithApp(NativeSessionWords, { api, language, props: { grants: [], ...props } })
   await flushPromises()
   return { api, text: () => wrapper.findAll('.session-words span').map((span) => span.text()) }
@@ -58,5 +58,13 @@ describe('Wörter der Session unter dem Eingabefeld (ollama-integration/08)', ()
       'en'
     )
     expect(text()).toEqual(['Chat only', '1,234 in · 5 out', 'local'])
+  })
+
+  it('behält „Nur Chat“, wenn Ollama danach keine Modelle mehr nennt, und fragt ein bekanntes Modell nicht erneut', async () => {
+    await words({ providerId: 'ollama', model: 'gemma3:1b' })
+    const stopped: OllamaStatus = { availability: { state: 'not-running' }, models: [] }
+    const { text, api } = await words({ providerId: 'ollama', model: 'gemma3:1b' }, 'de', stopped)
+    expect(text()).toEqual(['Nur Chat', 'lokal'])
+    expect(api.ollama.status).not.toHaveBeenCalled()
   })
 })

@@ -23,6 +23,7 @@ import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
 import NativePageContext from './NativePageContext.vue'
 import { imageFile } from '../../../../shared/sessions/native-context'
 import { composerKey, composerTexts } from '../../sessions/native-composer'
+import { sessionModel } from '../../sessions/native-options'
 
 const props = defineProps<{
   mail?: NativeMail
@@ -60,7 +61,7 @@ const sessionWords = computed(() => ({
   grants: props.grants ?? [],
   tokens: props.tokens,
   providerId: props.snapshot?.providerId ?? props.draftProvider,
-  model: draft.options?.model
+  model: sessionModel(props.snapshot) ?? draft.options?.model
 }))
 const inputTitle = computed(() => (draft.mail ? labels.value.review : t.value.keys))
 const controls = computed(() => props.snapshot && props.mail)

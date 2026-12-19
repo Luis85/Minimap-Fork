@@ -40,13 +40,13 @@ afterEach(() => {
   for (const mount of mounts.splice(0)) mount.unmount()
 })
 
-async function open() {
+async function open(value = stored) {
   const result = mountWithApp(NativeChat, {
     attach: true,
-    props: { sessionId: stored.snapshot.sessionId, title: 'Ollama' },
+    props: { sessionId: value.snapshot.sessionId, title: 'Ollama' },
     api: {
       native: {
-        snapshot: vi.fn().mockResolvedValue({ value: stored }),
+        snapshot: vi.fn().mockResolvedValue({ value }),
         unsubscribe: vi.fn(),
         capabilities: vi.fn().mockResolvedValue({
           value: {
@@ -60,7 +60,10 @@ async function open() {
       ollama: {
         status: vi.fn().mockResolvedValue({
           availability: { state: 'ready', version: '0.13.0' },
-          models: [{ name: 'qwen3:1.7b', size: 1, tools: true, thinking: true, contextLength: null }]
+          models: [
+            { name: 'qwen3:1.7b', size: 1, tools: true, thinking: true, contextLength: null },
+            { name: 'gemma3:1b', size: 1, tools: false, thinking: false, contextLength: null }
+          ]
         })
       }
     }
@@ -78,4 +81,15 @@ it('zeigt die Tokens des letzten Laufs mit „lokal“ und die Denkschritte eing
   api.emitFor('native.updated', sessionId, v.parse(nativeEvent, usage))
   await flushPromises()
   expect(wrapper.get('.session-words').text()).toBe('2.000 ein · 7 auslokal')
+})
+
+it('nennt „Nur Chat“ nach dem Modell der Session, nicht nach dem des Entwurfs (G6, G22)', async () => {
+  const gemma = { ...config, model: 'gemma3:1b', effort: null }
+  const ran = { runId: 'one', config: gemma, result: { kind: 'completed' } }
+  const free = v.parse(conversation, {
+    snapshot: { ...base, sequence: 4, phase: 'free', lastRun: ran },
+    history: [{ commandId: '1', prompt: 'Hallo', events: [] }]
+  })
+  const { wrapper } = await open(free)
+  expect(wrapper.get('.session-words').text()).toContain('Nur Chat')
 })
