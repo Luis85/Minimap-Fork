@@ -11,9 +11,9 @@ import TicketWorktreeHint from '@src/renderer/src/components/worktrees/TicketWor
 
 const PATH = '.scratch/alpha/issues/23-t.md'
 
-function mount(root: string) {
+function mount(root: string, place: 'board' | 'details' | 'copy' = 'board') {
   const mounted = mountWithApp(TicketWorktreeHint, {
-    props: { ticket: ticketRef(PATH, root, 'board') },
+    props: { ticket: ticketRef(PATH, root, place) },
     api: { host: { id: 'linux' } as HostInfo }
   })
   useEnvironmentStore().environment = { name: 'repo', path: '/repo' } as never
@@ -34,4 +34,14 @@ describe('TicketWorktreeHint mit TicketRef (erweiterungen/26)', () => {
       expect(wrapper.find('.in-worktree').exists()).toBe(false)
     }
   })
+  it.each(['board', 'details', 'copy'] as const)(
+    'an jedem Ort gleich (%s): Worktree ja, Ordner des Fensters nein',
+    async (place) => {
+      const inWorktree = mount('/repo.worktrees/alpha', place)
+      const here = mount('/repo', place)
+      await inWorktree.vm.$nextTick()
+      expect(inWorktree.get('.in-worktree .worktree-name').text()).toBe('alpha')
+      expect(here.find('.in-worktree').exists()).toBe(false)
+    }
+  )
 })

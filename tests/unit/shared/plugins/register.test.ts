@@ -64,6 +64,14 @@ describe('registerPlugins (erweiterungen/25)', () => {
     expect(register.plugins).toEqual([zaehler])
   })
 
+  it('eine Nutzer-Erweiterung mit einer Fähigkeit nur des Kerns (message-delivery): invalid-manifest (erweiterungen/26)', () => {
+    // Das Manifest weist sie schon ab; hier der zweite Schutz im Register, falls ein Beschreiber sie doch trägt.
+    const bote = { ...userProbe(probeManifest('bote')), capabilities: ['message-delivery'] }
+    const register = registerPlugins([dotted], [bote, andere])
+    expect(register.failed).toEqual(new Map([['bote', 'invalid-manifest']]))
+    expect(register.plugins.map(({ id }) => id)).toEqual(['kern-probe', 'andere'])
+  })
+
   it('eine Nutzer-Erweiterung, die eine Kern-Erweiterung nutzt, braucht sie, wenn diese aus ist', () => {
     const nutzt = userProbe(probeManifest('nutzt', { uses: ['kern-probe'] }))
     const { plugins } = registerPlugins([dotted], [nutzt])

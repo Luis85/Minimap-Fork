@@ -8,7 +8,9 @@
  * Antwort mit den Schemas der Fähigkeit prüft (`checkedImpl`). Antwort vor dem Laden ist dieselbe allgemeine Regel wie
  * im Hauptprozess: eine Methode, die sofort antworten muss (`sync`), sagt `unavailable`, bis das Bündel da ist, und
  * rechnet dann neu (reaktiv); eine asynchrone wartet auf das Bündel; eine Komponente lädt wie eine asynchrone
- * Komponente und zeigt nichts, wenn das Bündel sie nicht hat. Die Reaktivität (eine Zelle, eine asynchrone
+ * Komponente und zeigt nichts, wenn das Bündel sie nicht hat. Nennt das Bündel die angekündigte Fähigkeit nicht oder
+ * passt sie nicht zur Schnittstelle (eine Komponente fehlt), meldet der Stellvertreter es einmal (`invalid`): Der Store
+ * markiert die Erweiterung als fehlgeschlagen, und der nächste Anbieter gilt. Die Reaktivität (eine Zelle, eine asynchrone
  * Komponente) gibt der Store, der den Teil baut: Ein reines Modul der Oberfläche importiert Vue nicht.
  */
 import { capabilities, type ImplOf, type RendererCapabilityName } from '../../../shared/capabilities'
@@ -18,10 +20,21 @@ import { userMayOffer } from '../../../shared/capabilities/names'
 import type { UserPlugin } from '../../../shared/plugins/manifest-to-plugin'
 import { mergeSlots, type PluginPart } from '../frame/plugin-slots'
 
-/** Lädt die Umsetzung der Fähigkeit `name` aus dem Bündel von `id`: so, wie das Bündel sie gibt, oder keine. */
+/**
+ * Lädt die Umsetzung der Fähigkeit `name` aus dem Bündel von `id`: so, wie das Bündel sie gibt, oder keine (lädt
+ * nicht, läuft nicht, nennt sie nicht; die beiden ersten meldet der Store selbst).
+ */
 type CapabilityLoader = (id: string, name: RendererCapabilityName) => Promise<unknown>
 
 type Log = { error(message: string): void }
+
+/** Was der Stellvertreter braucht: Protokoll, Reaktivität und wem er meldet, dass die Fähigkeit im Bündel fehlt. */
+interface StandInUsing {
+  readonly log: Log
+  readonly reactivity: StandInReactivity
+  /** Das Bündel lud, nennt die Fähigkeit aber nicht oder nicht passend. */
+  readonly invalid: () => void
+}
 
 /** Was der Stellvertreter von Vue braucht: eine reaktive Zelle und eine asynchrone Komponente. */
 export interface StandInReactivity {
@@ -44,7 +57,7 @@ const rendererNames = (plugin: UserPlugin): RendererCapabilityName[] =>
 export function userCapabilityStandIn<N extends RendererCapabilityName>(
   name: N,
   load: () => Promise<unknown>,
-  { log, reactivity }: { log: Log; reactivity: StandInReactivity }
+  { log, reactivity, invalid }: StandInUsing
 ): ImplOf<N, 'renderer'> {
   const side = (capabilities[name] as { renderer: CapabilitySide }).renderer
   const loaded = reactivity.cell<Readonly<Record<string, unknown>>>()
@@ -52,6 +65,7 @@ export function userCapabilityStandIn<N extends RendererCapabilityName>(
   const ensure = () =>
     (loading ??= load().then((raw) => {
       const impl = checkedImpl(name, 'renderer', raw, log) as Readonly<Record<string, unknown>> | undefined
+      if (raw !== undefined && impl === undefined) invalid()
       loaded.value = impl
       return impl
     }))
@@ -77,11 +91,17 @@ export function userCapabilityStandIn<N extends RendererCapabilityName>(
 export const userSlotOf = (
   plugin: UserPlugin,
   load: CapabilityLoader,
-  using: { log: Log; reactivity: StandInReactivity }
+  using: { log: Log; reactivity: StandInReactivity; invalid: (id: string, name: string) => void }
 ): PluginPart => ({
   id: plugin.id,
   slots: mergeSlots([]),
   capabilities: Object.fromEntries(
-    rendererNames(plugin).map((name) => [name, userCapabilityStandIn(name, () => load(plugin.id, name), using)])
+    rendererNames(plugin).map((name) => [
+      name,
+      userCapabilityStandIn(name, () => load(plugin.id, name), {
+        ...using,
+        invalid: () => using.invalid(plugin.id, name)
+      })
+    ])
   )
 })

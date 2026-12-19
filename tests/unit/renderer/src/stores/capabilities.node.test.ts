@@ -25,6 +25,8 @@ const directory = (id: string) => ({
   profiles: () => ({ value: [{ id, name: id, body: '' }] }),
   defaults: () => ({ value: [] })
 })
+/** Bietet `agent-directory` im Renderer-Bündel an (ohne Bündel ist das Manifest ungültig). */
+const offering = { renderer: 'dist/renderer.js', capabilities: ['agent-directory'] }
 const part = (id: string) => ({ id, slots: mergeSlots([]), capabilities: { 'agent-directory': directory(id) } })
 
 describe('Store capabilities (erweiterungen/26)', () => {
@@ -36,8 +38,8 @@ describe('Store capabilities (erweiterungen/26)', () => {
   })
 
   it('zwei Anbieter: der erste gilt, der zweite steht zurück; abgeschaltet gilt der zweite', async () => {
-    const first = userProbe(probeManifest('erste', { capabilities: ['agent-directory'] }))
-    const second = userProbe(probeManifest('zweite', { capabilities: ['agent-directory'] }))
+    const first = userProbe(probeManifest('erste', offering))
+    const second = userProbe(probeManifest('zweite', offering))
     usePluginRegisterStore().connectUsers(() => [first, second])
     usePluginSlotsStore().userParts = [part('erste'), part('zweite')]
     // Die Inbox des Kerns bietet `agent-directory` auch an; ohne sie stehen die beiden allein da.
@@ -54,14 +56,14 @@ describe('Store capabilities (erweiterungen/26)', () => {
   })
 
   it('der Kern geht vor: Mit der Inbox steht eine Nutzer-Erweiterung zurück', () => {
-    const user = userProbe(probeManifest('verzeichnis', { capabilities: ['agent-directory'] }))
+    const user = userProbe(probeManifest('verzeichnis', offering))
     usePluginRegisterStore().connectUsers(() => [user])
     usePluginSlotsStore().userParts = [part('verzeichnis')]
     expect(useCapabilitiesStore().standingBy.get('verzeichnis')).toEqual(['agent-directory'])
   })
 
   it('eine Nutzer-Erweiterung, die das Register nicht eintrug, bietet nichts an', () => {
-    const clash = userProbe(probeManifest('inbox', { capabilities: ['agent-directory'] }))
+    const clash = userProbe(probeManifest('inbox', offering))
     usePluginRegisterStore().connectUsers(() => [clash])
     usePluginSlotsStore().userParts = [part('inbox')]
     expect(usePluginSlotsStore().known.map(({ id }) => id)).not.toContain('inbox')
@@ -73,6 +75,7 @@ describe('Store capabilities (erweiterungen/26)', () => {
     usePluginSlotsStore().userParts = [
       userSlotOf(user, async () => bundle, {
         log: { error: () => undefined },
+        invalid: () => undefined,
         reactivity: { cell: () => shallowRef(), lazyComponent: defineAsyncComponent }
       })
     ]

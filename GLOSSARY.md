@@ -455,7 +455,7 @@ Eine eingebaute Erweiterung, die mit Minimap kommt und in der festen Liste des K
 _Avoid_: Core-Plugin, eingebautes Plugin
 _English_: Core extension
 
-**Fähigkeit** (einer Erweiterung):
+**Fähigkeit**:
 Ein Dienst mit fester Schnittstelle, den der Kern erklärt (`src/shared/capabilities/`) und nutzt, wenn eine Erweiterung ihn anbietet: `message-delivery`, `agent-directory`, `worktree-view`. Der Kern kennt keinen Anbieter; er fragt `capabilities.get('<name>')`. Eine Erweiterung nennt sie in den Daten bzw. im Manifest unter `capabilities` und gibt die Umsetzung im Teil bzw. Bündel. Anders als ein *Beitrag* (viele, addiert) folgt sie einer Regel: ein Anbieter (der erste der Liste, die übrigen „stehen zurück“) oder viele. Anders als ein *Dienst* aus `uses` gehört sie dem Kern, nicht einer Erweiterung. Jede Methode antwortet mit einem Ergebnis (`{ value }` oder ein Grund, `unavailable` immer dabei). Nicht zu verwechseln mit `capability_profile`, den Rechten eines **Agentenprofils**.
 _Avoid_: Haken, Hook, Slot
 _English_: Capability

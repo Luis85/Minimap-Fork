@@ -58,4 +58,20 @@ describe('Fähigkeiten einer Nutzer-Erweiterung im Fenster (erweiterungen/26)', 
     expect(states).toContainEqual(['erste', 'on'])
     expect(states).toContainEqual(['zweite', 'standing-by'])
   })
+  it('nennt das Bündel der ersten die Fähigkeit nicht: fehlgeschlagen mit load-failed, der nächste Anbieter gilt', async () => {
+    const second = { profiles: () => ({ value: [{ id: 'z', name: 'Z', body: '' }] }) }
+    loadBundle.mockImplementation(async (url) =>
+      url.includes('//erste/')
+        ? { default: { capabilities: {} } }
+        : { default: { capabilities: { 'agent-directory': second } } }
+    )
+    const store = useUserExtensionsStore()
+    await store.load()
+    usePluginStates().setEnabled('inbox', false)
+    await nextTick()
+    const profiles = useAgentProfiles()
+    expect(profiles.value).toEqual([])
+    await vi.waitFor(() => expect(store.failureOf('erste')).toBe('load-failed'))
+    await vi.waitFor(() => expect(profiles.value.map(({ id }) => id)).toEqual(['z']))
+  })
 })

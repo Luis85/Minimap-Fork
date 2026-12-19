@@ -101,8 +101,9 @@ export interface IdleContributions {
 }
 
 /**
- * Die eine Regel für jede Frage an einen Teil vor seinem Start (erweiterungen/19, 26): Läuft er (`started`), antwortet
- * er; nennt er eine Antwort vor dem Start (`idle`), gilt die, ohne zu starten; sonst startet die Frage ihn
+ * Die eine Regel für jede Frage an einen Teil vor seinem Start (erweiterungen/19, 26), für den Beitrag `ownSessions`
+ * und für jede Methode einer Haupt-Fähigkeit: Läuft er (`started`), antwortet er; gibt `idle` eine Antwort vor dem
+ * Start, gilt die, ohne zu starten (`idle` läuft nur dann, nie nach dem Start); sonst startet die Frage ihn
  * (`activate`); startet er nicht, die neutrale Antwort.
  */
 function beforeStart<O, R>(
@@ -110,11 +111,12 @@ function beforeStart<O, R>(
   activate: () => O | undefined,
   call: (own: O) => R,
   neutral: () => R,
-  idle?: () => R
+  idle?: () => { readonly answer: R } | undefined
 ): R {
   const own = started()
   if (own) return call(own)
-  if (idle) return idle()
+  const early = idle?.()
+  if (early) return early.answer
   const now = activate()
   return now ? call(now) : neutral()
 }
@@ -137,23 +139,26 @@ export function capabilityStandIn<O extends object, N extends MainCapabilityName
     if (!impl) made.set(own, (impl = make(own) as unknown as Readonly<Record<string, (...args: unknown[]) => unknown>>))
     return impl
   }
+  // Die Antworten vor dem Start entstehen höchstens einmal, und erst, wenn eine Frage vor dem Start kommt.
+  type Methods = Readonly<Record<string, ((...input: unknown[]) => unknown) | undefined>>
+  let early: Methods | undefined
+  const earlyOf = () => (early ??= (idle() ?? {}) as Methods)
   const methods = (capabilities[name] as CapabilitySpec).main?.methods ?? {}
   const unavailable = { reason: 'unavailable' } as const
   const standIn = Object.fromEntries(
     Object.entries(methods).map(([method, spec]) => {
       const neutral = () => (spec.sync ? unavailable : Promise.resolve(unavailable))
-      const fn = (...args: unknown[]) => {
-        const before = (
-          idle() as Readonly<Record<string, ((...input: unknown[]) => unknown) | undefined>> | undefined
-        )?.[method]
-        return beforeStart(
+      const fn = (...args: unknown[]) =>
+        beforeStart(
           started,
           activate,
           (own) => implOf(own)[method]?.(...args) ?? neutral(),
           neutral,
-          before && (() => before(...args))
+          () => {
+            const answer = earlyOf()[method]
+            return answer && { answer: answer(...args) }
+          }
         )
-      }
       return [method, fn] as const
     })
   )
@@ -193,7 +198,7 @@ export function lazyContributions<O>(
         activate,
         ownSessions,
         () => Promise.resolve(none),
-        idleSessions && (() => (before ??= idleSessions()))
+        idleSessions && (() => ({ answer: (before ??= idleSessions()) }))
       )
   }
   if (environmentOpened)

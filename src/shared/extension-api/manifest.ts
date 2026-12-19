@@ -178,7 +178,10 @@ function crossIssues(manifest: ExtensionManifest): string[] {
   for (const [name, spec] of Object.entries(manifest.settings))
     if (!v.is(settingSchemaOf(spec, { strict: true }), spec.default)) issues.push(`settings.${name}.default`)
   if (manifest.uses.includes(manifest.id)) issues.push('uses')
-  if (!manifest.capabilities.every(userMayOffer)) issues.push('capabilities')
+  // Unbekannt, nur für den Kern, oder ohne Renderer-Bündel, das die Umsetzung bringt (bis 35 alle im Renderer).
+  const offered = manifest.capabilities
+  if (!offered.every(userMayOffer) || (offered.length > 0 && manifest.renderer === undefined))
+    issues.push('capabilities')
   manifest.activation.events.forEach((name, index) => {
     if (!knownEvent(manifest, name)) issues.push(`activation.events.${index}`)
   })

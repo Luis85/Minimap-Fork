@@ -119,20 +119,25 @@ describe('Fähigkeiten im Hauptprozess (erweiterungen/26)', () => {
       ...base
     })
     const provided = vi.fn()
+    const early = vi.fn(() => ({ deliver: async () => ({ reason: 'uncertain' as const }) }))
     const still = defineMainPlugin(plugin, {
       provides: () => void provided(),
       routes: (router) => ({ still: router.area(plugin.contract.still, { ping: () => 'still' }) }),
       capabilities: { 'message-delivery': () => ({ deliver: async () => ({ value: { threadId: 'nachher' } }) }) },
-      idle: { 'message-delivery': () => ({ deliver: async () => ({ reason: 'uncertain' as const }) }) }
+      idle: { 'message-delivery': early }
     })
     const capabilities = createCapabilities(() => ['still'])
     const route = routeHarness<Page>((router) => {
       startSwitched([still], router, {}, log, { capabilities })
     })
     expect(await capabilities.get('message-delivery')?.deliver(message)).toEqual({ reason: 'uncertain' })
+    expect(await capabilities.get('message-delivery')?.deliver(message)).toEqual({ reason: 'uncertain' })
     expect(provided).not.toHaveBeenCalled()
+    // Die Antworten vor dem Start entstehen einmal, nach dem Start nicht wieder.
+    expect(early).toHaveBeenCalledOnce()
     expect(await route.call(plugin.contract.still.ping, undefined, fakePage(1))).toBe('still')
     expect(await capabilities.get('message-delivery')?.deliver(message)).toEqual({ value: { threadId: 'nachher' } })
+    expect(early).toHaveBeenCalledOnce()
   })
 })
 

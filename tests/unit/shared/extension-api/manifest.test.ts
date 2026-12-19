@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { ownEventPayloadOf, readManifest, settingSchemaOf } from '@src/shared/extension-api/manifest'
 import gueltigMitAktivierung from '@fixtures/erweiterungen/manifeste/gueltig/mit-aktivierung.json'
 import gueltigMitFaehigkeit from '@fixtures/erweiterungen/manifeste/gueltig/mit-faehigkeit.json'
+import ungueltigFaehigkeitOhneRenderer from '@fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-ohne-renderer.json'
 import ungueltigFaehigkeitImHaupt from '@fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-im-haupt.json'
 import ungueltigFaehigkeitUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-unbekannt.json'
 import ungueltigAktivierungUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/aktivierung-unbekannt.json'
@@ -48,6 +49,7 @@ const invalid: Record<string, unknown> = {
   'einstieg-nach-draussen.json': ungueltigEinstiegNachDraussen,
   'einstieg-typescript.json': ungueltigEinstiegTypescript,
   'faehigkeit-im-haupt.json': ungueltigFaehigkeitImHaupt,
+  'faehigkeit-ohne-renderer.json': ungueltigFaehigkeitOhneRenderer,
   'faehigkeit-unbekannt.json': ungueltigFaehigkeitUnbekannt,
   'id-gross.json': ungueltigIdGross,
   'kein-objekt.json': ungueltigKeinObjekt,
@@ -82,6 +84,7 @@ const failing: Record<string, string> = {
   'aktivierung-unbekannt.json': 'activation.events.0',
   'faehigkeit-unbekannt.json': 'capabilities',
   'faehigkeit-im-haupt.json': 'capabilities',
+  'faehigkeit-ohne-renderer.json': 'capabilities',
   'kein-objekt.json': ''
 }
 
@@ -110,6 +113,11 @@ describe('Manifest extension.json (erweiterungen/09, Q15)', () => {
     if ('reason' in read) throw new Error(read.issues.join(', '))
     expect(read.manifest.capabilities).toEqual(['agent-directory'])
     expect(readManifest(json('ungueltig', 'faehigkeit-unbekannt.json'))).toEqual({
+      reason: 'invalid-manifest',
+      issues: ['capabilities']
+    })
+    // Ohne Renderer-Bündel gibt es keine Umsetzung.
+    expect(readManifest(json('ungueltig', 'faehigkeit-ohne-renderer.json'))).toEqual({
       reason: 'invalid-manifest',
       issues: ['capabilities']
     })

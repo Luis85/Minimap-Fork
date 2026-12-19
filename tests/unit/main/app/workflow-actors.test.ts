@@ -101,7 +101,18 @@ function setup({ delivery = true } = {}) {
     if (!actor) throw new Error('Dienst fehlt')
     return actor.execute(input)
   }
-  return { execute, authorize, ready, pages, create, reserve, dispose, nativeSessions, files: parts.files }
+  return {
+    execute,
+    authorize,
+    ready,
+    pages,
+    create,
+    reserve,
+    dispose,
+    nativeSessions,
+    files: parts.files,
+    capabilities
+  }
 }
 
 describe('Ausführer im Hauptprozess', () => {
@@ -267,6 +278,14 @@ describe('Ausführer im Hauptprozess', () => {
     const { execute, create, reserve } = setup({ delivery: false })
     expect(await execute(message())).toEqual({ value: { kind: 'reject' } })
     expect(create).not.toHaveBeenCalled()
+    expect(reserve).not.toHaveBeenCalled()
+  })
+  it('antwortet der Anbieter unavailable (Start schlug fehl), lehnt der Dienst ab, statt unbekannt zu melden (erweiterungen/26)', async () => {
+    const { execute, capabilities, reserve } = setup({ delivery: false })
+    const deliver = vi.fn(async () => ({ reason: 'unavailable' as const }))
+    capabilities.add('probe', 'message-delivery', { deliver })
+    expect(await execute(message())).toEqual({ value: { kind: 'reject' } })
+    expect(deliver).toHaveBeenCalledOnce()
     expect(reserve).not.toHaveBeenCalled()
   })
   it('hält die Reservierung bis zur Rückkehr des Dienstes und gibt sie genau einmal frei', async () => {

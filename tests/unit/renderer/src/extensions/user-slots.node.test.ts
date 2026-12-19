@@ -11,7 +11,7 @@ import { probeManifest, userProbe } from '@tests/support/user-probe'
 const profile = { id: 'reviewer', name: 'Reviewer', body: '' }
 const flush = () => new Promise((resolve) => setTimeout(resolve))
 const reactivity: StandInReactivity = { cell: () => shallowRef(), lazyComponent: defineAsyncComponent }
-const using = (log = { error: vi.fn() }) => ({ log, reactivity })
+const using = (log = { error: vi.fn() }, invalid = vi.fn()) => ({ log, reactivity, invalid })
 
 describe('Stellvertreter einer Renderer-Fähigkeit (erweiterungen/26)', () => {
   it('sync: vor dem Laden unavailable und lädt einmal; danach die geprüfte Antwort des Bündels', async () => {
@@ -25,13 +25,30 @@ describe('Stellvertreter einer Renderer-Fähigkeit (erweiterungen/26)', () => {
     expect(standIn.profiles()).toMatchObject({ value: [{ id: 'reviewer' }] })
   })
 
+  it('nennt das Bündel die Fähigkeit nicht passend (Komponente fehlt), meldet der Stellvertreter es einmal', async () => {
+    const invalid = vi.fn()
+    const view = userCapabilityStandIn('worktree-view', async () => ({ top: {} }), using(undefined, invalid))
+    const loader = (view.top as { __asyncLoader: () => Promise<unknown> }).__asyncLoader
+    await loader()
+    await loader()
+    expect(invalid).toHaveBeenCalledOnce()
+    const notLoaded = vi.fn()
+    const missing = userCapabilityStandIn('agent-directory', async () => undefined, using(undefined, notLoaded))
+    missing.profiles()
+    await flush()
+    // Lädt das Bündel nicht oder läuft die Erweiterung nicht, meldet das der Store selbst.
+    expect(notLoaded).not.toHaveBeenCalled()
+  })
+
   it('eine Antwort, die nicht zum Schema passt, ist unavailable; lädt das Bündel nicht, bleibt es dabei', async () => {
     const log = { error: vi.fn() }
     const wrong = userCapabilityStandIn('agent-directory', async () => ({ profiles: () => [profile] }), using(log))
     wrong.profiles()
     await flush()
     expect(wrong.profiles()).toEqual({ reason: 'unavailable' })
-    expect(log.error).toHaveBeenCalled()
+    expect(wrong.profiles()).toEqual({ reason: 'unavailable' })
+    // Einmal je Methode und Ladung ins Protokoll.
+    expect(log.error).toHaveBeenCalledOnce()
     const missing = userCapabilityStandIn('agent-directory', async () => undefined, using(log))
     missing.profiles()
     await flush()

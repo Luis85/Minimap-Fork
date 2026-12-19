@@ -22,8 +22,16 @@ const answerOf = (spec: MethodSpec) =>
 
 const errorName = (error: unknown): string => (error instanceof Error ? error.name : 'unbekannt')
 
-function checkedMethod(where: string, spec: MethodSpec, raw: unknown, log: Log) {
+function checkedMethod(where: string, spec: MethodSpec, raw: unknown, { error }: Log) {
   const answer = answerOf(spec)
+  // Einmal je Methode und Ladung: Eine Methode, die reaktiv oft läuft, füllt das Protokoll nicht.
+  let told = false
+  const log = {
+    error: (message: string) => {
+      if (!told) error(message)
+      told = true
+    }
+  }
   const settle = (value: unknown) => {
     const parsed = v.safeParse(answer, value)
     if (parsed.success) return parsed.output

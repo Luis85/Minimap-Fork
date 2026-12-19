@@ -236,13 +236,22 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
 
   const log = { error: (message: string) => reportError('Fähigkeit einer Nutzer-Erweiterung', new Error(message)) }
   const reactivity: StandInReactivity = { cell: () => shallowRef(), lazyComponent: defineAsyncComponent }
+  /**
+   * Eine angekündigte Fähigkeit, die das Bündel nicht (passend) hat: fehlgeschlagen wie ein Bündel, das nicht lädt;
+   * danach gilt der nächste Anbieter.
+   */
+  const invalid = (id: string, name: string) => {
+    reportError('Fähigkeit einer Nutzer-Erweiterung', new Error(`${id}/${name}`))
+    markFailed(id)
+  }
   const loadCapability = async (id: string, name: string) => {
     const found = await withStarted(id, (extension) => extension.part('capabilities', name))
+    if ('reason' in found && found.reason === 'unknown-part') invalid(id, name)
     return 'reason' in found ? undefined : found.impl
   }
   const slots = usePluginSlotsStore()
   const partOf = (plugin: UserPlugin) => {
-    const part = parts.get(plugin.id) ?? userSlotOf(plugin, loadCapability, { log, reactivity })
+    const part = parts.get(plugin.id) ?? userSlotOf(plugin, loadCapability, { log, reactivity, invalid })
     parts.set(plugin.id, part)
     return part
   }
