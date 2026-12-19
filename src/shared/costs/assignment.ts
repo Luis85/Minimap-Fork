@@ -182,7 +182,12 @@ export function assignCosts(input: AssignmentInput): CostAssignment {
     result.folder.push(id)
     count(result, id, place)
   }
-  // Die Sessions je kanonischer Kennung, einmal gerechnet statt je gestarteter Session über alle.
+  linkStarted(result, sessions, canonical)
+  return result
+}
+
+/** Trägt jede gestartete Session bei ihrem Starter ein; die Sessions je kanonischer Kennung einmal gerechnet. */
+function linkStarted(result: CostAssignment, sessions: SessionId[], canonical: (id: SessionId) => string): void {
   const byCanonical = new Map<string, SessionId[]>()
   for (const id of sessions) {
     const key = canonical(id)
@@ -194,7 +199,6 @@ export function assignCosts(input: AssignmentInput): CostAssignment {
     for (const starter of byCanonical.get(canonical(parent)) ?? [])
       if (starter !== id) result.sessions[starter]?.started.push(id)
   }
-  return result
 }
 
 function emptyAssignment(input: AssignmentInput, epicIds: Set<string>): CostAssignment {
