@@ -12,7 +12,7 @@ import type { LocalTool } from './registry'
 import { editFileTool, writeFileTool } from './write-tools'
 
 // Nur, was heute jemand nutzt (fallow); die Schleife (ollama-integration/06) nimmt die Typen dazu, die sie braucht.
-export { createToolRegistry, defineTool, toolResultText, type ToolResult, type ToolStep } from './registry'
+export { createToolRegistry, defineTool, type ToolResult, type ToolStep } from './registry'
 export { minimapTools } from './minimap-tools'
 export { foreignServers, type ForeignServers } from './foreign-tools'
 

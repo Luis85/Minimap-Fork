@@ -6,14 +6,10 @@
  */
 import * as v from 'valibot'
 import { toJsonSchema } from '@valibot/to-json-schema'
-import { toolReasonMessage, type ToolApproval, type ToolReason, type ToolSource } from '../../shared/local-agent/tools'
+import type { ToolApproval, ToolReason, ToolSource } from '../../shared/local-agent/tools'
 import type { ToolContext, ToolRegistry, ToolResult, ToolStep } from '../ports/local-tools'
 
 export type { ToolContext, ToolResult, ToolStep } from '../ports/local-tools'
-
-/** Der Text für das Modell zu einem Ergebnis; ein Grund als kurzer Satz (G14). */
-export const toolResultText = (result: ToolResult): string =>
-  'reason' in result ? toolReasonMessage(result.reason) : result.text
 
 /** Quelle und Freigabe zusammen: Ein fremdes MCP-Werkzeug fragt immer (G13), `readOnlyHint` zählt nicht. */
 type Origin =

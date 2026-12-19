@@ -6,7 +6,7 @@
  * Ende, der bisherige Text bleibt.
  */
 import { randomUUID } from 'node:crypto'
-import { toolReasonMessage } from '../../../shared/local-agent/tools'
+import { toolReasonMessage, toolResultText } from '../../../shared/local-agent/tools'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { OllamaModel } from '../../../shared/sessions/ollama'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
@@ -104,10 +104,6 @@ async function round(setup: RunSetup, tools: readonly OllamaTool[]) {
   return { reply, calls }
 }
 
-function resultText(result: ToolResult) {
-  return 'reason' in result ? toolReasonMessage(result.reason) : result.text
-}
-
 /** Ein Grund oder ein gemeldeter Fehler des Werkzeugs (`failed`, wie `isError` bei MCP) gilt als gescheitert. */
 const statusOf = (result: ToolResult) => ('reason' in result || result.failed ? 'failed' : 'completed')
 
@@ -123,7 +119,7 @@ async function callTool(setup: RunSetup, registry: ToolRegistry, offered: Readon
   // Ohne Abbruch: Ein begonnenes Werkzeug endet noch (G16).
   const step = await registry.call(call.name, call.arguments, { folder: setup.cwd, callId: call.id })
   if (step.kind === 'result') {
-    const text = resultText(step.result)
+    const text = toolResultText(step.result)
     setup.emit({ kind: 'tool', tool: finishedTool(running, statusOf(step.result), text) })
     return text
   }
@@ -138,7 +134,7 @@ async function callTool(setup: RunSetup, registry: ToolRegistry, offered: Readon
     return DECLINED
   }
   const result = await step.apply()
-  const text = resultText(result)
+  const text = toolResultText(result)
   setup.emit({ kind: 'tool', tool: finishedTool(running, statusOf(result), text, step.preview) })
   return text
 }

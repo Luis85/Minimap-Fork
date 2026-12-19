@@ -154,3 +154,7 @@ const reasonMessages: Readonly<Record<ToolReason, string>> = {
 
 /** Der Satz, mit dem ein Grund ans Modell zurückgeht (G14). */
 export const toolReasonMessage = (reason: ToolReason): string => `Error: ${reasonMessages[reason]}`
+
+/** Der Text für das Modell zu einem Ergebnis eines Werkzeugs; ein Grund als kurzer Satz (G14). */
+export const toolResultText = (result: { text: string } | { reason: ToolReason }): string =>
+  'reason' in result ? toolReasonMessage(result.reason) : result.text

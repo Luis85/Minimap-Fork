@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import type { AbsolutePath } from '@src/shared/brands'
-import { createToolRegistry, defineTool, ownTools, toolResultText, type ToolStep } from '@src/main/local-agent'
+import { createToolRegistry, defineTool, ownTools, type ToolStep } from '@src/main/local-agent'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeTextSearch } from '@tests/fakes/text-search'
 
@@ -88,10 +88,5 @@ describe('Werkzeugregister (G8, G13)', () => {
     const step = await registry.call('late', {}, context)
     expect(step.kind).toBe('approval')
     if (step.kind === 'approval') expect(await step.apply()).toEqual({ reason: 'failed' })
-  })
-
-  it('gibt einen Grund als kurzen englischen Satz ans Modell', () => {
-    expect(toolResultText({ text: 'ok' })).toBe('ok')
-    expect(toolResultText({ reason: 'old-ambiguous' })).toMatch(/^Error: old occurs more than once/)
   })
 })

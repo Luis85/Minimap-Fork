@@ -6,7 +6,8 @@ import {
   ownToolDescriptions,
   ownToolInputs,
   TOOL_REASONS,
-  toolReasonMessage
+  toolReasonMessage,
+  toolResultText
 } from '@src/shared/local-agent/tools'
 
 describe('Gründe der Werkzeuge (G14)', () => {
@@ -20,6 +21,11 @@ describe('Gründe der Werkzeuge (G14)', () => {
       expect(message).toMatch(/^Error: \S/)
       expect(message.length).toBeLessThan(120)
     }
+  })
+
+  it('gibt einen Grund als kurzen englischen Satz ans Modell', () => {
+    expect(toolResultText({ text: 'ok' })).toBe('ok')
+    expect(toolResultText({ reason: 'old-ambiguous' })).toMatch(/^Error: old occurs more than once/)
   })
 })
 
