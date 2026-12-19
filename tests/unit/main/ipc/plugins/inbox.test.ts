@@ -6,7 +6,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { mainPlugins } from '@src/main/ipc/plugins'
 import { mainPluginStarter } from '@src/main/ipc/plugins/define'
-import { inboxMain, inboxNotice } from '@src/main/ipc/plugins/inbox'
+import { inboxAgentDelivery, inboxMain, inboxNotice } from '@src/main/ipc/plugins/inbox'
 import type { MainContributions } from '@src/main/ipc/plugins/contributions'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { messages } from '@src/shared/i18n/current'
@@ -99,5 +99,20 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     inboxNotice(show)(2)
     const text = messages().inboxAlerts
     expect(show).toHaveBeenCalledWith({ title: text.title, body: text.count(2) })
+  })
+
+  it('die Zustellung eines Workflows nennt das angelegte Gespräch für die Ereignisse (architecture/127)', async () => {
+    const created = vi.fn()
+    const create = vi.fn(async () => ({ ok: true as const, id: 'gespraech' }))
+    const deliver = inboxAgentDelivery({ create }, created)
+    const target = 'agent:architekt'
+    expect(await deliver('/projekte/demo' as never, { text: 'Bitte prüfen', target } as never)).toEqual({
+      ok: true,
+      threadId: 'gespraech'
+    })
+    expect(created).toHaveBeenCalledWith('gespraech')
+    create.mockResolvedValueOnce({ reason: 'failed' } as never)
+    await deliver('/projekte/demo' as never, { text: 'Nochmal', target } as never)
+    expect(created).toHaveBeenCalledTimes(1)
   })
 })

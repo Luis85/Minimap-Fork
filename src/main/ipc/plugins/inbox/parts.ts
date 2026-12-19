@@ -12,7 +12,7 @@ import {
   createInboxThreadWriter,
   watchInboxAttention
 } from '../../../agent-inbox'
-import { inboxProviderId } from '../../../../shared/agent-inbox/model'
+import { inboxProviderId, type InboxSnapshot } from '../../../../shared/agent-inbox/model'
 import type { ProfileProvider } from '../../../../shared/agent-profiles/model'
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
 import { readSettledCheckout } from '../../../git'
@@ -172,9 +172,33 @@ export function createAppInbox(
       focused: parts.focused,
       read: (root) => readInboxMemory(parts.data, root)
     })
-  function watchInbox(context: AbsolutePath, show: (ids: string[]) => void): Disposable {
-    const start = (root: AbsolutePath) =>
-      watchInboxAttention(root, inbox, inboxDelivery, show, log, autopilotInbox, notices?.attach(root, context))
+  /**
+   * Beobachtet die Inbox des Ordners `context`: Aufmerksamkeit, Hinweise und, mit `seen`, jeden Stand ihres Stamms
+   * für die Ereignisse der Inbox (architecture/127, `./events.ts`).
+   */
+  function watchInbox(
+    context: AbsolutePath,
+    show: (ids: string[]) => void,
+    seen?: (root: AbsolutePath, snapshot: InboxSnapshot) => void
+  ): Disposable {
+    const start = (root: AbsolutePath): Disposable => {
+      const attention = watchInboxAttention(
+        root,
+        inbox,
+        inboxDelivery,
+        show,
+        log,
+        autopilotInbox,
+        notices?.attach(root, context)
+      )
+      const states = seen && inbox.subscribe(root, (snapshot) => seen(root, snapshot))
+      return {
+        dispose() {
+          states?.dispose()
+          attention.dispose()
+        }
+      }
+    }
     if (!inboxCoordinator) return start(context)
     let watch: Disposable | undefined
     let disposed = false
