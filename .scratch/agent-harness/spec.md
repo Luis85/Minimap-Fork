@@ -8,7 +8,7 @@ epic: "agent-harness"
 
 Ein Agent besteht aus Modell und Harness. Der Harness ist alles um das Modell herum: was es sieht, was es darf, was gemessen wird, wer wann eingreift und wie ein Lauf beginnt und endet. Minimap ist die Entwicklungsumgebung, und sie trägt den Harness für unsere Agenten. Die Schleife selbst führen Claude Code, Codex und Antigravity.
 
-**Stand 18. Dezember 2026.** Der Bereich ist neu und noch nicht gegrillt. Ausgangspunkt ist die [FreeHand-Recherche](research/freehand/uebernahme.md). Bisher steht dieser Harness verteilt in vielen Bereichen und Draft-PRs. Der Bereich soll ihn als ein Ganzes beschreiben, Doppelungen sichtbar machen und eine gemeinsame Linie festlegen. Er baut keinen zweiten Weg daneben.
+**Stand 19. Dezember 2026.** Gegrillt am 19. Dezember 2026 ([01](issues/01-harness-grundsaetze-grillen.md)), Entscheidungen unten. Ausgangspunkt ist die [FreeHand-Recherche](research/freehand/uebernahme.md). Bisher steht dieser Harness verteilt in vielen Bereichen und Draft-PRs. Der Bereich soll ihn als ein Ganzes beschreiben, Doppelungen sichtbar machen und eine gemeinsame Linie festlegen. Er baut keinen zweiten Weg daneben.
 
 **Ergebnis der Recherche (ITER-01, 18. Dezember 2026, lokal unter `docs/research/feature-research/agent-harness/`, nicht versioniert):** umformen, Zuversicht niedrig. Der Bedarf ist nur aus unseren eigenen Tickets belegt. Ein eigener Harness-Layer mit Ereigniskatalog und Prüfstand ist dadurch nicht gedeckt. Gedeckt ist:
 
@@ -17,6 +17,17 @@ Ein Agent besteht aus Modell und Harness. Der Harness ist alles um das Modell he
 - **Werkzeuge von Agenten** nur deklarativ und mit höchstens den Rechten des aufrufenden Agenten, zuerst als Spike ([agentenwerkzeuge](../agentenwerkzeuge/spec.md)).
 - **Später:** ein Katalog für Laufereignisse ([03](issues/03-gemeinsame-laufereignisse.md)), der Prüfstand ([harness-evaluation](../harness-evaluation/spec.md)) und die Wahl des nächsten Auftrags durch Verhaltensbaum oder GOAP ([02](issues/02-waehlen-statt-lenken.md)).
 - **Nicht im Umfang:** FreeHand als Anbieter ([06](issues/06-freehand-als-anbieter.md)) und Budgeterinnerungen in der Schleife des Modells.
+
+## Entscheidungen (Grilling 19. Dezember 2026)
+
+- **H1 Rund um die Schleife:** angenommen (Leitidee 1). Grund: deckt sich mit `PRODUCT.md`, ADR 0028 und den Gurten der Erweiterungen.
+- **H2 Wählen statt Lenken:** als Grundsatz angenommen (Leitidee 2). [02](issues/02-waehlen-statt-lenken.md) prüft ihn an den Fällen aus agents-actors-and-personas/49, bevor etwas gebaut wird.
+- **H3 Daten statt Code:** angenommen (Leitidee 3). Code kommt nur über vertraute Erweiterungen (erweiterungen Q7), nie aus Projektdateien des Harness.
+- **H4 Eine Sprache für Läufe:** geändert (Leitidee 4). Autopilot, Workflows, Agentenaufträge und Arbeitsstände melden ihre Läufe über den einen Ereigniskatalog ([ADR 0027](../../docs/adr/0027-ereignisse-als-typisierter-strom-mit-journal.md), ADR 0033 auf `minimap/architecture/feature`), jeder Bereich unter eigenem Namen (`workflow.*`, `autopilot.*` …) mit einer gemeinsamen Grundform: Lauf begonnen, wartet, beendet mit Ergebniswort. Die Journale der Bereiche bleiben die Quelle der Wahrheit. Die Recherche hatte „nur zusätzliche Sicht“ empfohlen; der Katalog aus architecture/128 macht eine eigene Sicht überflüssig.
+- **H5 Messen vor Ändern:** angenommen mit Stufe (Leitidee 5). Empfehlung, bis [harness-evaluation/01](../harness-evaluation/issues/01-wiederholbare-tickets-als-pruefstand.md) einen Prüfstand liefert; danach Regel in `AGENTS.md` für ausgelieferte Vorlagen und Skills.
+- **H6 Bausteine:** Die Tabelle B1–B15 der [Recherche](research/freehand/uebernahme.md#übernahme-je-baustein) gilt mit Ebene und Urteil. B7 zeigt auf den einen Katalog (H4) statt auf ein eigenes Format mit `schema: 1`.
+- **H7 Begriff:** „Harness“ ist ein interner Begriff im `GLOSSARY.md`, nie in der Oberfläche.
+- **H8 Epic:** Zum Epic gehören `always-on-agents`, `laufgrenzen`, `agentenwerkzeuge`, `harness-evaluation`, `session-templates`, `agents-actors-and-personas` und `dreaming-and-agentic-improvement` (die letzten beiden kamen aus „Agentic Development“).
 
 ## Leitidee
 
@@ -76,7 +87,7 @@ Mehrere PRs legen dieselben Bausteine je für sich fest: Vorschlag und Bestätig
 
 Der Ereignisstrom aus #49 und die Zuordnung technischer Ereignisse in M15-Ticket 62 (#100) verweisen nicht aufeinander, obwohl beide dieselben Läufe beschreiben ([03](issues/03-gemeinsame-laufereignisse.md)). #49 und #100 vergeben dazu beide die ADR-Nummer 0027; auf `main` sind doppelte Nummern üblich, beim Zusammenführen ist trotzdem eine neu zu vergeben.
 
-## Begriffe (Vorschlag, noch nicht im Glossar)
+## Begriffe (im Glossar seit 19. Dezember 2026, H7)
 
 **Harness** (_English_: harness): Alles, was ein Agent außer dem Modell bekommt: Beschreibung der Umgebung, Kontext, Werkzeuge, Rechte, Grenzen, Zähler, Ereignisse und die Steuerung durch den Menschen. In Minimap trägt die App den Harness rund um die Schleife des Anbieters. Im Unterschied dazu ist die **Laufzeit** die konkrete Ausführung einer Session. _Avoid_: Framework, Agent-Runtime (für das Ganze)
 
@@ -96,5 +107,7 @@ Der Begriff ist doppelt belegt: In Doku und Tests heißt die Testumgebung schon 
 - 05 · verschoben nach [agentenwerkzeuge/03](../agentenwerkzeuge/issues/03-werkzeugregister.md)
 - [06 · FreeHand als Anbieter über ACP](issues/06-freehand-als-anbieter.md) (nicht im Umfang)
 - [07 · Das Problem außerhalb des Teams prüfen](issues/07-problem-ausserhalb-des-teams.md)
+- [08 · Rücknahme je Turn](issues/08-ruecknahme-je-turn.md)
+- [09 · Last auf dem Rechner: Zuständigkeit](issues/09-last-auf-dem-rechner.md)
 
 Verwandte Bereiche im Epic: [Autopilot](../always-on-agents/spec.md), [Laufgrenzen und Isolation](../laufgrenzen/spec.md), [Werkzeuge von Agenten](../agentenwerkzeuge/spec.md), [Harness-Prüfstand](../harness-evaluation/spec.md).
