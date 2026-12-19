@@ -51,6 +51,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       markdownReader: settingDefaults().markdownReader,
       sessionTreeCollapsed: {},
       sessionTreeGrouping: {},
+      studioDesignSystemsCollapsed: {},
       worktreeSections: {},
       nativeCompanions: {},
       defaultProvider: 'claude',

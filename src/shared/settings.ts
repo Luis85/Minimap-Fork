@@ -191,6 +191,8 @@ const CORE_SETTINGS = {
    * Gruppierung als flache Liste (app-rahmen/73); ohne Wahl gruppiert.
    */
   sessionTreeGrouping: v.optional(perFolder(v.picklist(SESSION_TREE_GROUPINGS)), () => ({})),
+  /** Der Abschnitt „Designsysteme“ im Studio je Ordner eingeklappt (design-systems/05, D31); ohne Wahl offen. */
+  studioDesignSystemsCollapsed: v.optional(perFolder(v.boolean()), () => ({})),
   /**
    * Die Abschnitte der Ansicht eines Worktrees, für alle Worktrees gemeinsam (worktree-management/29):
    * je Abschnitt offen (`true`) oder zu, nur was man selbst gewählt hat.
