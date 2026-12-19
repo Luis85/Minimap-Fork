@@ -22,3 +22,5 @@
 - [ ] Plattformunterschiede und Risiken sind benannt.
 
 ## Comments
+
+- 2026-12-19: Erste Läufe gegen Ollama 0.40.24 unter Linux, Befunde in `research/ollama-api.md`. Fragen 1 bis 4 für Linux beantwortet; offen sind macOS, Windows, Frage 5 (Host), Frage 6 (Referenzschleifen), mehrere Werkzeugaufrufe und Kontextüberlauf.
