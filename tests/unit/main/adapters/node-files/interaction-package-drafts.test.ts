@@ -25,9 +25,9 @@ beforeEach(async () => {
 })
 afterEach(() => rm(base, { recursive: true, force: true }))
 
-const ok = <T extends object>(value: T | { reason: string }): T => {
-  if ('reason' in value) throw new Error(`abgewiesen: ${value.reason}`)
-  return value
+function ok<T extends object>(value: T): Exclude<T, { reason: string }> {
+  if ('reason' in value) throw new Error(`abgewiesen: ${String(value.reason)}`)
+  return value as Exclude<T, { reason: string }>
 }
 
 describe('interactionPackages: Entwürfe', () => {

@@ -258,7 +258,8 @@ function packageDrafts(folder: string, binding: Map<string, Promise<unknown>>): 
         await discard(id)
         return refused('failed')
       }
-      return { id, digest, files: read.files, skipped: read.skipped }
+      const root = await realpath(join(draftPath(id), 'files')).catch(() => undefined)
+      return root ? { id, root, digest, files: read.files, skipped: read.skipped } : refused('failed')
     },
     bind(id, { interactionId, version }) {
       const target = join(folder, interactionId, `v${version}`)

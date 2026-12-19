@@ -57,9 +57,10 @@ interface Gateway {
 }
 
 /** Ein Grund des Gateways mit Feldpfad und Korrekturregel, ohne weitere Felder. */
-const refusalOf = ({ reason, path, rule }: Extract<InteractionPipeReply, { reason: unknown }>): Refusal => ({
+const refusalOf = ({ reason, path, rule, check }: Extract<InteractionPipeReply, { reason: unknown }>): Refusal => ({
   ...refuse(reason, path),
-  ...(rule !== undefined && { rule })
+  ...(rule !== undefined && { rule }),
+  ...(check !== undefined && { check })
 })
 
 function parsedReply(line: string): InteractionPipeReply | undefined {

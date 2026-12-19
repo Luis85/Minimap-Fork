@@ -54,7 +54,7 @@ import { createGuestActivity } from './activity'
 import { createGuestStates } from './guest-states'
 import { EMPTY_VIEW } from '../../shared/interactions/checkpoint'
 import type { GuestState } from '../../shared/interactions/guest-checkpoint'
-import type { GuestEnd } from '../../shared/interactions/frame'
+import type { GuestEnd, NextVersion } from '../../shared/interactions/frame'
 
 /** Das Fenster, dem ein Gast gehört; endet es, enden seine Gäste. */
 type BrowserOwner = Pick<WindowConnection, 'id' | 'kind' | 'pageId' | 'isClosed'>
@@ -74,6 +74,11 @@ interface FrameParts {
   opened?(owner: BrowserOwner): void
   /** Die Uhr für das Ablaufdatum; ohne `Date.now`. */
   now?(): number
+  /** Der Fortschritt neuer Fassungen in der Veröffentlichungsprüfung (Ticket 12); ohne zeigt der Rahmen keinen. */
+  publication?: {
+    progressOf(id: InteractionId): NextVersion | undefined
+    onChange(listener: (id: InteractionId) => void): () => void
+  }
 }
 
 /** Warum das Paket keinen Stand bekam, als Grund des Rahmens. */
@@ -170,6 +175,7 @@ export function createInteractionFrame(parts: FrameParts) {
     const guest = guests.get(interaction.id)
     const guestEnded = ended.get(interaction.id)
     const changedAt = controller.changedAt?.(interaction.id)
+    const nextVersion = parts.publication?.progressOf(interaction.id)
     // Ein unbestätigter Auftrag (Antwort, Korrektur, Ablauf) heißt im Rahmen „Zustellung ausstehend“ (Ticket 07, 08).
     const pendingDelivery = controller
       .deliveries?.(interaction.owner.environmentId)
@@ -180,7 +186,8 @@ export function createInteractionFrame(parts: FrameParts) {
       ...(proposal && { proposal }),
       ...(viewer && view && { shownHere: view.owner.id === viewer.id }),
       ...(guest && { guestReady: guest.ready }),
-      ...(guestEnded && (!viewer || view?.owner.id === viewer.id) && { guestEnded })
+      ...(guestEnded && (!viewer || view?.owner.id === viewer.id) && { guestEnded }),
+      ...(nextVersion && { nextVersion })
     })
   }
 
@@ -500,6 +507,10 @@ export function createInteractionFrame(parts: FrameParts) {
     if (guest && (guest.version !== interaction.version || interaction.state === 'closed')) void retire(interaction.id)
     changed(interaction.owner.environmentId)
   })
+  const stopProgress = parts.publication?.onChange((id) => {
+    const interaction = interactionOf(id)
+    if (interaction) changed(interaction.owner.environmentId)
+  })
   const hostEvents = host?.on((event) => {
     if (event.kind === 'loading') return loaded(event.tabId, !event.loading)
     if (event.kind === 'crashed') return crashed(event.tabId)
@@ -545,6 +556,7 @@ export function createInteractionFrame(parts: FrameParts) {
     },
     dispose(): void {
       stopChanges()
+      stopProgress?.()
       activity.dispose()
       views.dispose()
       hostEvents?.dispose()

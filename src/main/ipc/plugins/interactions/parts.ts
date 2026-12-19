@@ -24,8 +24,10 @@ import {
   createInteractionGateway,
   createInteractionLaunch,
   createInteractionSettings,
+  createPublication,
   createStoredController,
   environmentOfRun,
+  type Publication,
   type RunPlaces,
   type StoredController
 } from '../../../interaction-mcp'
@@ -34,7 +36,12 @@ import type { Broadcast } from '../../../page/publish'
 import type { AppData } from '../../../ports/app-data'
 import type { BrowserHost } from '../../../ports/browser-host'
 import type { HostPlatform } from '../../../ports/host-platform'
-import type { GuestCopies, InteractionFileCopies, InteractionPackages } from '../../../ports/interaction-packages'
+import type {
+  GuestCopies,
+  InteractionFileCopies,
+  InteractionPackages,
+  PackageDrafts
+} from '../../../ports/interaction-packages'
 import { NO_REACH } from '../../../ports/interaction-reach'
 import type { InteractionStore } from '../../../ports/interaction-store'
 import type { Logger } from '../../../ports/logger'
@@ -67,8 +74,11 @@ export interface InteractionPorts {
     /** Der Checkpoint, den ein neuer Gast zurückbekommt (Ticket 09). */
     restored?: (instance: string) => GuestState | undefined
   ): BrowserHost
-  /** Die unveränderlichen Stände der Pakete in den App-Daten; ohne öffnet kein Gast. */
-  interactionPackages?(appFiles: AppFiles): InteractionPackages
+  /**
+   * Die unveränderlichen Stände der Pakete in den App-Daten mit den Entwürfen der Veröffentlichung (Ticket 12);
+   * ohne öffnet kein Gast und prüft keine Veröffentlichung.
+   */
+  interactionPackages?(appFiles: AppFiles): InteractionPackages & PackageDrafts
   /** Geprüfte Dateikopien je Gast in den App-Daten (Ticket 10); ohne bekommt keine Seite Dateien. */
   interactionFileCopies?(appFiles: AppFiles): InteractionFileCopies
 }
@@ -129,6 +139,11 @@ export function composeInteractions(
   // Zustellung wiederaufnehmen (08): ohne Push und ohne Erlaubnis zum Start bleibt ein Auftrag ausstehend.
   const deliveries = createDeliveryResume({ deliveries: (id) => controller.deliveries(id), reach: NO_REACH, log })
   own({ dispose: controller.onChange((interaction) => void deliveries.resume(interaction.owner.environmentId)) })
+  // Ein Stand der Pakete je Erweiterung: Veröffentlichung und Rahmen teilen ihn, damit ein Öffnen auf das Binden
+  // einer geprüften Fassung wartet (Ticket 12). Reste eines früheren Laufs gehen beim Start weg.
+  const packages = parts.interactionPackages?.(appFiles)
+  void packages?.sweep(Date.now()).catch((error: unknown) => log.error('Interaktionspakete aufräumen', error))
+  const publication = packages && createPublication({ controller, drafts: packages })
   const settings = createInteractionSettings(appData, log, platform, globalDefault)
   const host = parts.interactionsTool?.(appFiles)
   // Endet die Erweiterung, verliert jeder Lauf seinen Grant (`dispose`).
@@ -138,7 +153,8 @@ export function composeInteractions(
       token: () => randomBytes(32).toString('base64url'),
       platform,
       canonical: (path) => parts.canonicalPath(path),
-      controller
+      // Custom-Seiten gehen erst durch die Veröffentlichungsprüfung (Ticket 12).
+      controller: publication ?? controller
     })
   )
   const launch =
@@ -158,11 +174,10 @@ export function composeInteractions(
   const fileGrants = fileCopies && createFileGrants(fileCopies)
   /** Der App-Rahmen mit den Bereichen der Fenster und dem Senden an alle Fenster. */
   function frame({ scopeOf, broadcast }: Pick<FrameSources, 'scopeOf' | 'broadcast'>): InteractionFrame {
-    const packages = parts.interactionPackages?.(appFiles)
     const copies = fileCopies && fileGrants && createGuestCopies(fileCopies, fileGrants)
-    return composeInteractionFrame({ parts, controller, log, own, packages, copies, scopeOf, broadcast })
+    return composeInteractionFrame({ parts, controller, log, own, packages, copies, scopeOf, broadcast, publication })
   }
-  return { controller, gateway, launch, frame, settings, fileGrants }
+  return { controller, gateway, launch, frame, settings, fileGrants, publication }
 }
 
 interface FrameSources {
@@ -175,6 +190,8 @@ interface FrameSources {
   packages: InteractionPackages | undefined
   /** Die Dateikopien je Gast (Ticket 10). */
   copies?: ReturnType<typeof createGuestCopies> | undefined
+  /** Die Veröffentlichungsprüfung (Ticket 12): ihr Fortschritt steht an der Frage. */
+  publication?: Publication | undefined
 }
 
 /** So lange sammelt der Zusammenbau Änderungen, bevor er `interactions.changed` sendet. */
@@ -187,7 +204,7 @@ export const CHANGE_BATCH_MS = 100
  * selbst, und kein Fenster erfährt, welche andere Umgebung sich änderte.
  */
 function composeInteractionFrame(sources: FrameSources): InteractionFrame {
-  const { parts, controller, log, scopeOf, own, broadcast, packages, copies } = sources
+  const { parts, controller, log, scopeOf, own, broadcast, packages, copies, publication } = sources
   // Vorschläge kommen erst, wenn ein Gast lädt, also nach dem Anlegen des Rahmens.
   const host: BrowserHost | undefined = parts.interactionGuests?.(
     log,
@@ -211,6 +228,7 @@ function composeInteractionFrame(sources: FrameSources): InteractionFrame {
       ...(host && { host }),
       ...(packages && { packages }),
       ...(copies && { files: copies }),
+      ...(publication && { publication }),
       newInstance: () => fresh('g'),
       opened: track
     })

@@ -1,4 +1,5 @@
 /** Der App-Rahmen der Interaktionsseiten (agent-driven-interactions/04, bedienung.md). */
+import type { NextVersion } from '../../interactions/frame'
 import type { InteractionState } from '../../interactions/interaction'
 import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
@@ -104,7 +105,12 @@ export const interactions = {
   focusModeEnd: 'Fokusmodus beenden',
   /** Die Bausteine im Rahmen (Ticket 11, Q89): ihr Name als Bereich und das Wort an einer empfohlenen Option. */
   block: { choice: 'Auswahl' } satisfies Record<QuickTypeName, string>,
-  recommended: 'Empfohlen'
+  recommended: 'Empfohlen',
+  /** Eine neue Fassung in der Veröffentlichungsprüfung (Ticket 12); die gezeigte bleibt bis zum Wechsel bedienbar. */
+  nextVersion: { checking: 'Neue Fassung wird geprüft', blocked: 'Neue Fassung gesperrt' } satisfies Record<
+    NextVersion,
+    string
+  >
 }
 
 export type InteractionMessages = typeof interactions

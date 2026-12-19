@@ -81,5 +81,6 @@ export const interactions: InteractionMessages = {
   focusModeEnd: 'Exit focus mode',
   notSentBecause: (reason) => `Not sent · ${reason}`,
   block: { choice: 'Choice' },
-  recommended: 'Recommended'
+  recommended: 'Recommended',
+  nextVersion: { checking: 'Checking new version', blocked: 'New version blocked' }
 }

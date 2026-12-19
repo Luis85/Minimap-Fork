@@ -12,6 +12,7 @@ import * as v from 'valibot'
 import { redeemEntries } from '../mcp-pipe'
 import { counterSchema, cursorSchema, interactionIdSchema } from './ids'
 import { closeInputSchema, createFrameSchema, INTERACTION_STATES, reviseInputSchema, waitMsSchema } from './interaction'
+import { publicationReportSchema } from './publication-report'
 import { INPUT_RULES, INTERACTION_REASONS } from './reasons'
 
 /** Der Name des Servers in der Konfiguration und im Werkzeugnamen; Claude nennt die Werkzeuge `mcp__<Server>__<Werkzeug>`. */
@@ -140,7 +141,8 @@ export const interactionPipeReplySchema = v.union([
     id: v.nullable(pipeId),
     reason: v.picklist(INTERACTION_REASONS),
     path: v.optional(v.pipe(v.string(), v.maxLength(1000))),
-    rule: v.optional(v.picklist(INPUT_RULES))
+    rule: v.optional(v.picklist(INPUT_RULES)),
+    check: v.optional(publicationReportSchema)
   })
 ])
 

@@ -33,10 +33,12 @@ const SKIP_REASONS = [
   /** Die Seite hat nichts, was diese Prüfung prüft (etwa keine Fachdaten). */
   'not_applicable',
   /** Die App kann diese Prüfung hier nicht ausführen (kein Prüflauf verfügbar). */
-  'unavailable'
+  'unavailable',
+  /** Eine vorherige Prüfung sperrt schon; diese lief darum nicht. */
+  'prerequisite_failed'
 ] as const
 
-type SkipReason = (typeof SKIP_REASONS)[number]
+export type SkipReason = (typeof SKIP_REASONS)[number]
 
 const SEVERITIES = ['security', 'function', 'design'] as const
 type Severity = (typeof SEVERITIES)[number]

@@ -59,6 +59,8 @@ export type SkipCause = 'link' | 'name' | 'too-large'
 /** Ein geprüfter Entwurf eines Stands (Ticket 12): noch keiner Fassung zugeordnet. */
 export interface PackageDraft {
   id: string
+  /** Der Ordner der Dateien des Entwurfs (kanonisch), für den Prüflauf. */
+  root: string
   digest: string
   /** Die Dateien des Stands (Pfad mit `/` → Bytes), genau die, die gebunden werden. */
   files: ReadonlyMap<string, Uint8Array>
