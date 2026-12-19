@@ -70,7 +70,7 @@ it('ein Lauf über Warten bis zum Ende meldet Aufgaben und Übergänge in der Fo
   const { runId } = value(await monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} }))
   await vi.waitFor(() => expect(state()?.status).toBe('waiting'))
   const invocationId = state()?.pending[0]?.invocationId ?? 0
-  value(monitor.control({ kind: 'answer', runId, sequence: 2, invocationId, questionId: 'q', answer: 'yes' }))
+  value(await monitor.control({ kind: 'answer', runId, sequence: 2, invocationId, questionId: 'q', answer: 'yes' }))
   await vi.waitFor(() => expect(state()?.status).toBe('completed'))
   expect(events.names()).toEqual([
     'workflow.run-started',

@@ -22,6 +22,8 @@ const noFolder = { reason: 'no-folder' } as const
 export type HostRoutes = Pick<ExtensionHost, 'call' | 'failures' | 'refresh' | 'safeMode'> & {
   /** Startet die App neu, mit oder ohne Erweiterungen von Nutzern, über den Ablauf zum Beenden. */
   restart(safeMode: boolean): void
+  /** Die Eingreifer der Nutzer-Erweiterungen (architecture/136); ohne sie fragt die Kette nur Kern-Erweiterungen. */
+  interceptors?: ExtensionHost['interceptors']
 }
 
 export function routeUserExtensions(

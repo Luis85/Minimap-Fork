@@ -6,6 +6,7 @@ import { event, none, request } from './define'
 import { name } from './values'
 import { effectPlanSchema, secretName, usageSchema } from '../workflows/effects'
 import { workflowRunSchema, holdReasonSchema } from '../workflows/journal'
+import { interceptorIdSchema } from '../workflows/intercept'
 
 const key = v.pipe(name, v.nonEmpty())
 const index = v.pipe(v.number(), v.safeInteger(), v.minValue(1))
@@ -16,6 +17,8 @@ const control = v.variant('kind', [
   v.object({ ...reference, kind: v.picklist(['pause', 'resume', 'stop', 'cancel', 'restart', 'fork']) }),
   v.object({ ...reference, kind: v.literal('answer'), invocationId: index, questionId: text, answer: text }),
   v.object({ ...reference, kind: v.literal('retry'), invocationId: index }),
+  // Nach einem Ausfall eines Eingreifers: noch einmal prüfen, auf Wunsch ohne ihn (architecture/136).
+  v.object({ ...reference, kind: v.literal('intercept'), skip: v.optional(interceptorIdSchema) }),
   v.object({
     ...reference,
     kind: v.literal('reconcile'),

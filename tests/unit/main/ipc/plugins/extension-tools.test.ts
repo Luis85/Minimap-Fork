@@ -26,6 +26,7 @@ const manifest = {
   uses: [],
   settings: {},
   events: { gezaehlt: { title: 'counted', payload: { art: { type: 'choice', options: ['ticket'] } } } },
+  intercepts: {},
   messages: { en: { counted: 'Counted' } }
 } as ExtensionManifest
 

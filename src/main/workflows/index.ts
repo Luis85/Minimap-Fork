@@ -13,3 +13,10 @@ export { projectEvents, type JournalPage, type TriggerSources } from './triggers
 export { createRunMonitor } from './monitor'
 export type { WorkflowExecutor, WorkflowOutcome, WorkflowExecution, PrepareWorkspace } from './executor'
 export { askWorkflowAssistant } from './assistant'
+export {
+  createInterceptors,
+  localInterceptor,
+  type Interceptor,
+  type InterceptReply,
+  type Interceptors
+} from './intercept/registry'

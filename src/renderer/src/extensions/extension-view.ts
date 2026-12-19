@@ -54,7 +54,13 @@ export interface ExtensionEntry {
   development?: true
   /** Eine feste Kern-Erweiterung (architecture/130): nie mit Schalter, auch nicht, wenn ihr Start fehlschlug. */
   fixed?: true
+  /** Sie greift vor Lauf oder Aufgabe in Workflows ein (architecture/136): erklärt in `intercepts`. */
+  intercepts?: true
 }
+
+/** Ob eine Erklärung `intercepts` eine Ebene nennt. */
+export const declaresIntercepts = (intercepts: object | undefined): boolean =>
+  Object.values(intercepts ?? {}).some((level) => level !== undefined)
 
 /** Der Text in der Sprache des Fensters und die Sprache, in der er wirklich steht (für `lang`). */
 export function localized(text: Localized, language: Language): { text: string; lang: Language } {

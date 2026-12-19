@@ -62,6 +62,11 @@ interface Options {
   readonly runOwn?: (name: string) => Promise<{ readonly ran: true } | { readonly reason: string }>
   /** Vor jedem Ereignis-Handler der Erweiterung: Im Erweiterungs-Host sagt er dem Kern, wem ein Absturz gälte. */
   readonly enter?: () => void
+  /**
+   * Meldet einen Eingreifer an (architecture/136): nur im Erweiterungs-Host, für Ebenen aus `intercepts` des
+   * Manifests. Ohne ihn, etwa im Fenster, ist `workflows.intercept` `not-main`.
+   */
+  readonly intercept?: ExtensionApi['workflows']['intercept']
 }
 
 /** Die Antwort des Kerns auf `user-extensions.call`, gelesen wie alles Fremde. */
@@ -313,6 +318,13 @@ export function createExtensionApi(
       debug: (text) => area.log({ extension, level: 'debug', text })
     },
     events,
+    workflows: {
+      intercept(level, handler) {
+        if (!options.intercept) return { reason: 'not-main' }
+        const added = options.intercept(level, handler)
+        return typeof added === 'function' ? own(added) : added
+      }
+    },
     ext: {
       async call(entry, input) {
         const sent = await checked(entry.input, input)

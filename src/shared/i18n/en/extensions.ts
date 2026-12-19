@@ -25,6 +25,7 @@ export const extensions: ExtensionMessages = {
   },
   enable: (name: string) => `Turn on ${name}`,
   settings: 'Settings',
+  intercepts: 'intercepts workflows',
   settingsOf: (name: string) => `Settings of ${name}`,
   trust: 'Trust…',
   revokeTrust: 'Revoke trust',

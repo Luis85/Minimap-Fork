@@ -34,6 +34,7 @@ export const extensions = {
   /** Der Schalter, für Screenreader mit dem Namen. */
   enable: (name: string) => `${name} einschalten`,
   settings: 'Einstellungen',
+  intercepts: 'greift in Workflows ein',
   settingsOf: (name: string) => `Einstellungen von ${name}`,
   trust: 'Vertrauen…',
   revokeTrust: 'Vertrauen zurücknehmen',

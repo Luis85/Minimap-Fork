@@ -8,7 +8,6 @@ import type { TriggerSources } from '../triggers/sources'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { RunControl, RunStart, RunReason, MonitoredRun } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
-import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import { inputs } from './inputs'
 import { ruleBasis } from './rule-basis'
 import { createChildCalls } from './children'
@@ -24,8 +23,11 @@ import { createWorkflowPolicy } from '../policy'
 import { createSecretGuard } from '../policy/secret-guard'
 import { sensitive } from '../runs/storage'
 import type { WorkflowAuthority } from '../policy/plan'
-import { createWorkflowRuns } from '../runs'
+import { createWorkflowRuns, runTrigger } from '../runs'
 import { createDispatch } from './dispatch'
+import { createGates, skipped, skippedBefore, type RunSubject } from '../intercept/gate'
+import type { Interceptors } from '../intercept/registry'
+import { intercepted, type WorkflowRun } from '../../../shared/workflows/journal'
 
 interface Parts {
   manualRepeat?: (path: string) => void
@@ -41,6 +43,8 @@ interface Parts {
   changed: (runId: string) => void
   /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */
   events?: Pick<EventSink, 'publish'> | undefined
+  /** Die Eingreifer der App vor Lauf und Aufgabe (architecture/136); ohne sie fragt niemand. */
+  interceptors?: Interceptors | undefined
 }
 type Problem = { reason: RunReason }
 type Changed = { runId: string } | Problem
@@ -52,6 +56,7 @@ function controlEvent(input: RunControl, revision: number): EngineEvent | undefi
       return { ...address, kind: 'compensate', targetId: input.targetId }
     case 'fork':
     case 'restart':
+    case 'intercept':
       return undefined
     case 'answer':
       return {
@@ -73,6 +78,9 @@ function controlEvent(input: RunControl, revision: number): EngineEvent | undefi
   }
 }
 
+/** Ohne Quelle, Vorkommnis und Prüfung (Plätze in `runs.start`). */
+const none = [undefined, undefined, undefined] as const
+
 export function createRunMonitor(parts: Parts) {
   const { data, environment, library } = parts
   const source = parts.triggers ?? { now: Date.now, read: async () => undefined }
@@ -91,15 +99,17 @@ export function createRunMonitor(parts: Parts) {
         : { allowed: false, connected: false, level: 'read-only' }
   })
   const rules = ruleBasis(environment, runs, library, policy)
+  const gates = createGates({
+    interceptors: parts.interceptors,
+    environment,
+    secret: (text) => sensitive(text, secrets.contains)
+  })
   /**
-   * Die eine Stelle vor dem Start eines Laufs, nach allen Prüfungen und vor dem ersten Prüfpunkt (architecture/128):
-   * Start, Wiederholung einer Prüfung, Auslöser und Aufruf aus einem anderen Lauf warten hierauf. Ein späterer
-   * Abfangpunkt kann hier mit `await` den Start anhalten; heute lässt sie jeden durch.
+   * Die eine Stelle vor dem Start eines Laufs, nach allen Prüfungen und vor dem ersten Prüfpunkt (architecture/128,
+   * 136): Start, Wiederholung einer Prüfung, Auslöser, Aufruf aus einem anderen Lauf, Neustart und Abzweigung fragen
+   * hier die Eingreifer. Das Urteil schreibt der Aufrufer mit dem Lauf ins Journal (`RunGate`).
    */
-  const beforeRun = (definition: WorkflowDefinition): Promise<void> => {
-    void definition
-    return Promise.resolve()
-  }
+  const beforeRun = (subject: RunSubject) => gates.beforeRun(subject)
   const children = createChildCalls({
     library,
     policy,
@@ -114,6 +124,7 @@ export function createRunMonitor(parts: Parts) {
     policy,
     executors,
     callChild: children.invoke,
+    gates,
     changed: (id) => {
       children.observe(id)
       parts.changed(id)
@@ -165,8 +176,10 @@ export function createRunMonitor(parts: Parts) {
     if (sensitive(fields, secrets.contains)) return { reason: 'sensitive' }
     const grant = await policy.approve(ready.plan, input.keys)
     if ('reason' in grant) return grant
-    await beforeRun(doc.definition)
-    return delivery.accept(runs.start(doc.definition, crypto.randomUUID(), fields, undefined, ready.plan), page)
+    const runId = crypto.randomUUID()
+    const subject = { definition: doc.definition, runId, origin: 'start', trigger: 'manual', values: fields } as const
+    const { values, gate } = await beforeRun(subject)
+    return delivery.accept(runs.start(doc.definition, runId, values, undefined, ready.plan, ...none, gate), page)
   }
 
   function existing(input: RepeatInput, automatic: boolean): Changed | undefined {
@@ -199,14 +212,16 @@ export function createRunMonitor(parts: Parts) {
     const fields = inputs(doc.definition, {})
     if (!fields) return { reason: 'inputs' }
     if (sensitive(fields, secrets.contains)) return { reason: 'sensitive' }
-    await beforeRun(doc.definition)
+    const runId = crypto.randomUUID()
+    const subject = { definition: doc.definition, runId, origin: 'start', trigger: 'manual', values: fields } as const
+    const { values, gate } = await beforeRun(subject)
     if (!(await current())) return { reason: 'changed' }
     if (!policy.granted(plan)) return { reason: 'denied' }
     // Lesen und Reservieren im selben synchronen Abschnitt, auch über Fenster hinweg.
     const known = existing(input, automatic)
     if (known) return known
     const started = delivery.accept(
-      runs.start(doc.definition, crypto.randomUUID(), fields, undefined, plan, undefined, undefined, input),
+      runs.start(doc.definition, runId, values, undefined, plan, undefined, undefined, input, gate),
       page
     )
     if ('runId' in started) rules.remember(started.runId, doc.definition)
@@ -227,7 +242,7 @@ export function createRunMonitor(parts: Parts) {
     return { items: items.reverse() }
   }
 
-  function control(input: RunControl, page?: WindowConnection): Changed {
+  async function control(input: RunControl, page?: WindowConnection): Promise<Changed> {
     if (!secrets.available()) return { reason: 'unavailable' }
     if (input.kind === 'answer') {
       if (secrets.contains(input.answer)) return { reason: 'sensitive' }
@@ -242,16 +257,93 @@ export function createRunMonitor(parts: Parts) {
     return undefined
   }
 
-  function applyControl(input: RunControl, page?: WindowConnection): Changed {
+  /** Abzweigen von einem Prüfpunkt, nach dem Urteil der Eingreifer vor dem Lauf (architecture/136). */
+  async function fork(runId: string, sequence: number, page?: WindowConnection): Promise<Changed> {
+    const parent = runs.get(runId)
+    if ('reason' in parent) return parent
+    const point = parent.run.checkpoints[sequence - 1]
+    if (!point) return { reason: 'missing' }
+    const newRunId = crypto.randomUUID()
+    const { gate } = await beforeRun({
+      definition: parent.run.definition,
+      runId: newRunId,
+      origin: 'fork',
+      trigger: 'manual',
+      source: runId,
+      values: point.state.initial,
+      limits: point.state.limits,
+      test: !!parent.run.testNodeId
+    })
+    return delivery.accept(runs.fork(runId, sequence, newRunId, gate), page)
+  }
+
+  /** Neu starten, nach dem Urteil der Eingreifer; danach dieselben Prüfungen wie ohne sie (architecture/136). */
+  async function restart(run: WorkflowRun, sequence: number, page?: WindowConnection): Promise<Changed> {
+    const last = run.checkpoints.at(-1)
+    if (!last) return { reason: 'conflict' }
+    const newRunId = crypto.randomUUID()
+    const { gate } = await beforeRun({
+      definition: run.definition,
+      runId: newRunId,
+      origin: 'restart',
+      trigger: 'manual',
+      source: run.runId,
+      values: last.state.initial,
+      limits: last.state.limits,
+      test: !!run.testNodeId
+    })
+    const current = runs.get(run.runId)
+    if ('reason' in current) return current
+    if (current.run.checkpoints.at(-1)?.sequence !== sequence) return { reason: 'conflict' }
+    const blocked = interruption('restart', current.run)
+    if (blocked) return blocked
+    return delivery.accept(runs.restart(run.runId, sequence, newRunId, gate), page)
+  }
+
+  /**
+   * Ein Lauf oder eine Aufgabe, die ein ausgefallener Eingreifer anhielt: noch einmal prüfen, auf Wunsch ohne den
+   * Eingreifer `skip` (architecture/136). Das Überspringen steht im Journal.
+   */
+  async function recheck(run: WorkflowRun, input: Extract<RunControl, { kind: 'intercept' }>, page?: WindowConnection) {
+    const last = run.checkpoints.at(-1)
+    if (!last) return { reason: 'conflict' } as const
+    if (intercepted(run) === 'held') {
+      const skip = skippedBefore(run.checkpoints)
+      if (input.skip) skip.add(input.skip)
+      const origin = run.source?.kind === 'restart' || run.source?.kind === 'fork' ? run.source.kind : 'start'
+      const verdict = await beforeRun({
+        definition: run.definition,
+        runId: run.runId,
+        origin,
+        trigger: runTrigger(run),
+        source: run.source?.runId,
+        values: last.state.initial,
+        limits: last.state.limits,
+        skip
+      })
+      const entries = input.skip ? [skipped(input.skip), ...verdict.gate.interventions] : verdict.gate.interventions
+      const gate = { ...verdict.gate, interventions: entries }
+      return delivery.accept(runs.release(run.runId, input.sequence, gate, verdict.values), page)
+    }
+    const invocationId = last.kind === 'blocked' && last.blockedBy === 'interceptor' ? last.invocationId : undefined
+    const node = last.state.pending.find((p) => p.invocationId === invocationId)?.nodeId
+    if (!invocationId || !node) return { reason: 'invalidTransition' } as const
+    const retry = { kind: 'retry', runId: run.runId, revision: last.state.revision, invocationId } as const
+    const entries = input.skip ? [skipped(input.skip, node)] : undefined
+    return delivery.accept(runs.apply({ ...retry, safeToRepeat: true }, input.sequence, entries), page)
+  }
+
+  async function applyControl(input: RunControl, page?: WindowConnection): Promise<Changed> {
     const { runId, sequence, kind } = input
-    if (kind === 'fork') return delivery.accept(runs.fork(runId, sequence, crypto.randomUUID()), page)
+    if (kind === 'fork') return fork(runId, sequence, page)
     const current = runs.get(runId)
     if ('reason' in current) return current
     const last = current.run.checkpoints.at(-1)
     if (!last || last.sequence !== sequence) return { reason: 'conflict' }
+    if (kind === 'intercept') return recheck(current.run, input, page)
     const blocked = interruption(kind, current.run)
     if (blocked) return blocked
-    if (kind === 'restart') return delivery.accept(runs.restart(runId, sequence, crypto.randomUUID()), page)
+    if (kind === 'restart') return restart(current.run, sequence, page)
     const event = controlEvent(input, last.state.revision)
     if (!event) return { reason: 'invalidTransition' }
     const changed = delivery.accept(runs.apply(event, sequence), page)

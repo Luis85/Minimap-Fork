@@ -20,10 +20,12 @@ import type { EventsApi } from '../contract/events/subscribe';
 import type { PublishReason } from '../contract/extension-events';
 import type { TicketChange } from '../workflow/model';
 import type { Expectation } from './guards';
+import type { InterceptHandler, InterceptLevel, InterceptReason } from './intercept';
 import type { CallReason, ExtensionEntry } from './own-contract';
 export type { CallReason, ExtensionEntry, StandardSchema } from './own-contract';
 export type { ExtEvent, ExtEventName, ExtPayload } from '../contract/events/extension';
 export type { PublishReason } from '../contract/extension-events';
+export type { InterceptAnswer, InterceptHandler, InterceptLevel, InterceptReason, InterceptTaskKind, InterceptValue, RunStep, StepOf, TaskStep } from './intercept';
 /** Ein Ergebnis, das nicht ging, mit einem Grund aus der Menge `R`. */
 export interface Refusal<R extends string> {
     readonly reason: R;
@@ -196,6 +198,22 @@ export interface ExtensionApi {
     readonly events: ExtensionEventsApi;
     /** Der eigene Vertrag mit dem Haupt-Teil (Q20). */
     readonly ext: OwnContractApi;
+    /** Eingriffe vor Lauf und Aufgabe (architecture/136). */
+    readonly workflows: WorkflowsApi;
+}
+/**
+ * Eingriffe in Workflows (architecture/136): vor dem Lauf (`run`) und vor jeder Aufgabe (`task`) fragt der Kern die
+ * Eingreifer, zuerst die Kern-Erweiterungen, dann die Nutzer-Erweiterungen. Anders als Ereignisse hält ein Eingriff
+ * den Schritt an, bis die Antwort da ist, höchstens 5 s; ein Ausfall hält den Lauf an (fail-closed).
+ */
+export interface WorkflowsApi {
+    /**
+     * Meldet den Handler einer Ebene an, die das Manifest unter `intercepts` erklärt (sonst `not-declared`), nur im
+     * Haupt-Teil (sonst `not-main`). Ein zweiter Handler derselben Ebene ersetzt den ersten. Er antwortet mit
+     * `{ allow: true }`, `{ allow: true, change }` (nur Felder aus `step.fields`) oder `{ reject }` mit einem Grund aus
+     * `intercepts.<ebene>.reasons`.
+     */
+    intercept<L extends InterceptLevel>(level: L, handler: InterceptHandler<L>): Unsubscribe | Refusal<InterceptReason>;
 }
 /** Was jeder Code der Erweiterung beim ersten Gebrauch bekommt (Q17). */
 export interface ExtensionContext {

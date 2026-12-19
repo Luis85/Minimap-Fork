@@ -10,11 +10,19 @@ import type { AppMenuState, AppSubmenu } from '../app-menu-commands'
 import type { KeySpec } from '../command-keys'
 import type { Entry } from '../contract/define'
 import type { CoreEventEntry } from '../contract/events/define'
+import type { InterceptLevel } from '../extension-api/intercept'
 import type { OverviewAreaId } from '../key-catalog'
 import type { RibbonIcon, SearchIcon } from '../search-icon'
 
 /** Ein Bereich des Vertrags: Name des Eintrags → Eintrag. */
 type ContractArea = Readonly<Record<string, Entry>>
+
+/**
+ * Wo eine Erweiterung in Workflows eingreift (architecture/136): je Ebene (`run` vor dem Lauf, `task` vor jeder
+ * Aufgabe) die geschlossene Menge ihrer Gründe einer Ablehnung. Nur erklärte Ebenen nimmt `intercept` an; die
+ * Einstellungen zeigen danach, dass sie eingreift.
+ */
+export type PluginIntercepts = { readonly [L in InterceptLevel]?: { readonly reasons: readonly string[] } }
 
 /** Ein Teil des Katalogs: Text, Funktion oder tiefer. */
 export type CatalogPart = Readonly<Record<string, unknown>>
@@ -117,7 +125,8 @@ interface PluginSpec<
   R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>> = Readonly<
     Record<string, PluginRibbonArea<M, keyof P & string>>
   >,
-  E extends readonly PluginEvent<Id>[] = readonly PluginEvent<Id>[]
+  E extends readonly PluginEvent<Id>[] = readonly PluginEvent<Id>[],
+  I extends PluginIntercepts = PluginIntercepts
 > {
   /** Kleinbuchstaben, Ziffern und `-`: taugt für die CLI (Q24). */
   readonly id: Id
@@ -161,7 +170,15 @@ interface PluginSpec<
    * `./order.ts`). Schlägt ihr Start fehl, gilt sie trotzdem als fehlgeschlagen. Ohne Angabe ist sie schaltbar.
    */
   readonly switch?: 'fixed'
+  /**
+   * Eingriffe vor Lauf und Aufgabe (architecture/136): je Ebene die Gründe einer Ablehnung. Der Haupt-Teil meldet
+   * seinen Handler mit `scope.workflows.intercept` an (`src/main/ipc/plugins/define.ts`).
+   */
+  readonly intercepts?: I
 }
+
+/** Die Ebenen, auf denen `P` eingreift, und je Ebene ihre Gründe. */
+export type InterceptsOf<P extends Plugin> = NonNullable<P['intercepts']>
 
 /** Ein Ereignis einer Kern-Erweiterung `Id`: ein Eintrag aus `coreEvent()` mit dem Namen `<id>.<was-geschah>`. */
 export type PluginEvent<Id extends string = string> = CoreEventEntry<`${Id}.${string}`>
@@ -195,11 +212,12 @@ export function definePlugin<
   const R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>>,
   const O extends PluginOrigin = 'core',
   const U extends readonly string[] = readonly [],
-  const E extends readonly PluginEvent<NoInfer<Id>>[] = readonly []
+  const E extends readonly PluginEvent<NoInfer<Id>>[] = readonly [],
+  const I extends PluginIntercepts = Record<never, never>
 >(
-  spec: PluginSpec<Id, O, C, M, S, Cmd, P, U, UI, R, E>
-): PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>, Given<R>, E> {
-  return spec as PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>, Given<R>, E>
+  spec: PluginSpec<Id, O, C, M, S, Cmd, P, U, UI, R, E, I>
+): PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>, Given<R>, E, I> {
+  return spec as PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>, Given<R>, E, I>
 }
 
 /**

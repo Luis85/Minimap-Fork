@@ -10,7 +10,8 @@ import type { AppData } from '../../ports/app-data'
 import type { EventSink } from '../../ports/event-sink'
 import type { WindowConnection } from '../../ports/connection'
 import type { createWorkflowLibrary } from '../library'
-import type { createWorkflowRuns } from '../runs'
+import { runTrigger, type createWorkflowRuns } from '../runs'
+import type { RunSubject, RunVerdict } from '../intercept/gate'
 import type { createWorkflowPolicy } from '../policy'
 import type { createDispatch } from '../monitor/dispatch'
 import { inputs } from '../monitor/inputs'
@@ -35,8 +36,8 @@ interface Parts {
   source: TriggerSources
   changed: (runId: string) => void
   events?: Pick<EventSink, 'publish'> | undefined
-  /** Vor dem Start eines Laufs (`beforeRun` in `monitor/index.ts`). */
-  beforeRun?: ((definition: WorkflowDefinition) => Promise<void>) | undefined
+  /** Vor dem Start eines Laufs (`beforeRun` in `monitor/index.ts`): das Urteil der Eingreifer (architecture/136). */
+  beforeRun?: ((subject: RunSubject) => Promise<RunVerdict>) | undefined
 }
 
 export function assigned(doc: WorkflowDefinition, actor: string | undefined) {
@@ -170,11 +171,16 @@ export function createTriggers(parts: Parts) {
       const current = await verify(reserved)
       if (!current) return pause(reserved)
       const { definition, fields, plan } = current
-      await parts.beforeRun?.(definition)
+      const runId = crypto.randomUUID()
+      const trigger = runTrigger({ definition, occurrence: event })
+      const source = trigger === 'completion' ? event.key : undefined
+      const subject = { definition, runId, origin: 'start' as const, trigger, source, values: fields }
+      const verdict = await parts.beforeRun?.(subject)
       if (!storage.read()?.entries.some((e) => e.nonce === reserved.nonce) || (parts.owns && !parts.owns(page)))
         return { reason: 'conflict' }
+      const values = verdict?.values ?? fields
       const result = accept(
-        runs.start(definition, crypto.randomUUID(), fields, undefined, plan, undefined, event),
+        runs.start(definition, runId, values, undefined, plan, undefined, event, undefined, verdict?.gate),
         page
       )
       if ('reason' in result) return pause(reserved)

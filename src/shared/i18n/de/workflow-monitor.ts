@@ -86,6 +86,7 @@ export const workflowMonitor = {
   retry: 'Erneut versuchen',
   unknown: 'Ungeklärt',
   kinds: {
+    intercepted: 'Eingriff',
     compensate: 'Rücknahme prüfen',
     start: 'Gestartet',
     pause: 'Pausieren',
@@ -137,7 +138,19 @@ export const workflowMonitor = {
     human: 'Mensch',
     secret: 'Geheimnis'
   },
+  interventions: {
+    allowed: 'erlaubt',
+    changed: 'geändert',
+    rejected: 'abgelehnt',
+    failed: 'ausgefallen',
+    skipped: 'übersprungen',
+    hidden: 'verborgen',
+    check: 'Erneut prüfen',
+    skip: (interceptor: string) => `${interceptor} überspringen`
+  },
   errors: {
+    rejected: 'Abgelehnt',
+    interceptor: 'Prüfung ausgefallen',
     'checkout-busy': 'Ein anderer Auftrag belegt die Arbeitskopie. Wiederhole den Schritt, sobald der Ordner frei ist.',
     profile: 'Das Agentenprofil ist nicht verfügbar.',
     target: 'Ziel oder Aktion ist nicht konfiguriert.',

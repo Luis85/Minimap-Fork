@@ -165,6 +165,23 @@ describe('userEntries (erweiterungen/10)', () => {
     ])
   })
 
+  it('wer unter intercepts eine Ebene erklärt, ist als Eingreifer markiert (architecture/136)', () => {
+    const read = readUserExtensions([
+      {
+        id: 'wache',
+        place: 'user',
+        state: { kind: 'ready' },
+        manifest: { ...zaehler, id: 'wache', main: 'main.js', intercepts: { task: { reasons: ['gesperrt'] } } }
+      },
+      { id: 'zaehler', place: 'user', state: { kind: 'ready' }, manifest: zaehler }
+    ])
+    const entries = userEntries(read, { disabled: [], core: [], values: {}, language: 'de' })
+    expect(entries.map(({ id, intercepts }) => ({ id, intercepts }))).toEqual([
+      { id: 'wache', intercepts: true },
+      { id: 'zaehler', intercepts: undefined }
+    ])
+  })
+
   it('ein Manifest, das die Oberfläche nicht lesen kann, zählt als ungültig', () => {
     const [broken] = readUserExtensions([{ id: 'x', place: 'user', state: { kind: 'ready' }, manifest: { id: 'x' } }])
     expect(broken).toEqual({ id: 'x', place: 'user', state: { kind: 'failed', reason: 'invalid-manifest' } })

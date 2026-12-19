@@ -71,13 +71,20 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
         'environment',
         'events',
         // Der eigene Vertrag ext.<id>.* (erweiterungen/12, Q20).
-        'ext'
+        'ext',
+        // Eingriffe vor Lauf und Aufgabe (architecture/136).
+        'workflows'
       ].toSorted()
     )
     expect(Object.keys(api.files).toSorted()).toEqual(['follow', 'poll', 'read', 'update'])
     expect(Object.keys(api.sessions).toSorted()).toEqual(['list', 'start', 'status'])
     const names = JSON.stringify(api, (_key, value: unknown) => (typeof value === 'function' ? 'f' : value))
     expect(names).not.toMatch(/terminal|write\b|notif|sound|beep|pty|git/i)
+  })
+
+  it('workflows.intercept nur im Erweiterungs-Host: sonst not-main (architecture/136)', () => {
+    const { api } = createExtensionApi(fakeClient().client, { id: 'probe' }, repeat)
+    expect(api.workflows.intercept('task', () => ({ allow: true }))).toEqual({ reason: 'not-main' })
   })
 
   it('der Vertrag der API v1 hat keinen Kanal für Terminals, Benachrichtigungen, Töne, PTY oder Git (Q6, Q21)', () => {
