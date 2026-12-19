@@ -49,7 +49,7 @@ describe('Kennzahlen bei der Summe (kosten/06, 12)', () => {
       ['45', 'Werkzeugaufrufe', undefined],
       ['4', 'Subagenten', undefined],
       ['2', 'geänderte Dateien', undefined],
-      ['–', 'Zeilen unbekannt', undefined],
+      ['–', 'Zeilen', undefined],
       ['9', 'Prompts', undefined]
     ])
     setLanguage('en')

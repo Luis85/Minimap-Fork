@@ -171,7 +171,7 @@ export const costs: CostsMessages = {
     outsideFiles: (count: string) => `${count} outside`,
     linesAdded: 'lines added',
     linesRemoved: 'lines removed',
-    linesMissing: 'lines unknown',
+    linesMissing: 'lines',
     prompts: 'prompts',
     turns: 'turns',
     compactions: 'compactions',

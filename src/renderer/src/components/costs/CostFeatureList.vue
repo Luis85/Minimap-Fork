@@ -84,6 +84,20 @@ const t = useMessages()
   margin-left: auto;
 }
 
+/* Gedrückt wie ein Segment (buttons.css), damit man sieht, dass gruppiert ist. */
+.group-toggle[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--selected);
+  border-color: var(--line-accent);
+}
+
+@media (forced-colors: active) {
+  .group-toggle[aria-pressed='true'] {
+    color: Highlight;
+    border-color: Highlight;
+  }
+}
+
 .rows,
 .groups {
   display: grid;

@@ -191,7 +191,7 @@ export const costs = {
     outsideFiles: (count: string) => `${count} außerhalb`,
     linesAdded: 'Zeilen hinzugefügt',
     linesRemoved: 'Zeilen entfernt',
-    linesMissing: 'Zeilen unbekannt',
+    linesMissing: 'Zeilen',
     prompts: 'Prompts',
     turns: 'Turns',
     compactions: 'Verdichtungen',

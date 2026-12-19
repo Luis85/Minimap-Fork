@@ -115,6 +115,6 @@ describe('Die Seite einer Session (kosten/07)', () => {
     setLanguage('en')
     const figures = sessionFigures(page())
     expect(figures.map(({ label }) => label)).toContain('model time')
-    expect(sessionMetricFigures(page().total.sum.metrics).at(-1)?.value).toBe('in a worktree')
+    expect(sessionMetricFigures(page().total.sum.metrics).at(-1)?.label).toBe('in a worktree')
   })
 })

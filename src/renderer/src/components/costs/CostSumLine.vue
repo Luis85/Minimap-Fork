@@ -14,13 +14,13 @@ defineSlots<{ default?(): unknown }>()
   <div class="cost-sum">
     <p class="figures">
       <span v-for="figure in figures" :key="`${figure.label}:${figure.value}`" class="figure">
-        <strong
+        <strong v-if="figure.amount || figure.value"
           ><CostAmountText v-if="figure.amount" :amount="figure.amount" :basis="null" /><template v-else>{{
             figure.value
           }}</template></strong
         >
         <!-- Leerzeichen für den Text, den man hört; sichtbar trennt der Abstand der Flexbox. -->
-        <template v-if="figure.label">{{ ' ' }}<span>{{ figure.label }}</span></template>
+        <template v-if="figure.label">{{ figure.value ? ' ' : '' }}<span>{{ figure.label }}</span></template>
         <template v-if="figure.note">{{ ' ' }}<span class="note">{{ figure.note }}</span></template>
       </span>
     </p>

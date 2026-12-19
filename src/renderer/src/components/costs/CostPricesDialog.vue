@@ -121,7 +121,9 @@ function cancel(): void {
           <thead>
             <tr>
               <th scope="col">{{ t.costPrices.columns.model }}</th>
-              <th v-for="kind in TOKEN_PRICE_KINDS" :key="kind" scope="col">{{ t.costPrices.columns[kind] }}</th>
+              <th v-for="kind in TOKEN_PRICE_KINDS" :key="kind" scope="col" class="number">
+                {{ t.costPrices.columns[kind] }}
+              </th>
               <th scope="col"><span class="visually-hidden">{{ t.costPrices.columns.actions }}</span></th>
             </tr>
           </thead>
@@ -209,6 +211,11 @@ form {
   font-weight: 500;
   text-align: left;
   vertical-align: bottom;
+}
+
+/* Die Köpfe der Preise stehen rechts, bündig mit den Zahlen in den Feldern. */
+.prices thead th.number {
+  text-align: right;
 }
 
 .message {

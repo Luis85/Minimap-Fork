@@ -42,7 +42,7 @@ const resettable = computed(() => canReset(props.row, props.fields))
       <span class="model">{{ row.model }}</span>
       <span v-if="note" class="row-note">{{ note }}</span>
     </th>
-    <td v-for="kind in TOKEN_PRICE_KINDS" :key="kind">
+    <td v-for="kind in TOKEN_PRICE_KINDS" :key="kind" class="number">
       <input
         type="text"
         inputmode="decimal"
@@ -84,6 +84,11 @@ td {
 
 th {
   font-weight: 400;
+}
+
+/* Die Felder stehen rechts, bündig mit ihren Köpfen. */
+.number {
+  text-align: right;
 }
 
 .model {

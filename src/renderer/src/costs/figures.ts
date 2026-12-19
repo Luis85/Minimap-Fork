@@ -49,7 +49,7 @@ export function metricFigures(sum: MetricsSum): CostFigure[] {
   ]
 }
 
-/** Zeilen aus `cost-state`; meldet keine Session sie, steht „Zeilen unbekannt“ statt einer Null. */
+/** Zeilen aus `cost-state`; meldet keine Session sie, steht „– Zeilen“ statt einer Null. */
 function lineFigures(reported: MetricsSum['reported']): CostFigure[] {
   const words = m().costs
   if (reported.linesAdded === undefined && reported.linesRemoved === undefined) {
@@ -91,7 +91,7 @@ export function sessionMetricFigures(sum: MetricsSum): CostFigure[] {
     figure(formatCount(sum.webFetches), words.webFetches),
     figure(formatDuration(sum.reported.toolMs), words.toolTime),
     figure(formatCount(prCount(sum)), words.pullRequests),
-    figure(sum.worktreeSessions ? words.worktree : words.notWorktree, '')
+    figure('', sum.worktreeSessions ? words.worktree : words.notWorktree)
   ]
 }
 
