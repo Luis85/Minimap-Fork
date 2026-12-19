@@ -123,6 +123,7 @@ export function releaseJunction(copy) {
 export async function probeRemoval({ root, tools, id, log, tmp = tmpdir() }) {
   const plan = removalPlan(root, id)
   if ('reason' in plan) return plan
+  const { removed: ids, list } = plan
   const status = await git(root, 'status', '--porcelain')
   if (status.out.trim()) log('Hinweis: Der Arbeitsbaum hat Änderungen; die Probe prüft den letzten Commit.\n')
   await git(root, 'worktree', 'prune')
@@ -143,7 +144,7 @@ export async function probeRemoval({ root, tools, id, log, tmp = tmpdir() }) {
   /** @type {{ ok: true } | { reason: 'cleanup-failed', out: string }} */
   let cleaned = { ok: true }
   const result = await attempt()
-  return 'reason' in cleaned ? { ...cleaned, removed: plan.removed } : result
+  return 'reason' in cleaned ? { ...cleaned, removed: ids } : result
 
   async function attempt() {
     try {
@@ -151,12 +152,12 @@ export async function probeRemoval({ root, tools, id, log, tmp = tmpdir() }) {
       if (added.code !== 0) return { reason: 'worktree-failed', out: added.out }
       if (existsSync(join(root, 'node_modules')))
         symlinkSync(join(root, 'node_modules'), join(copy, 'node_modules'), 'junction')
-      const removed = removeFrom(copy, plan.removed, plan.list)
+      const removed = removeFrom(copy, ids, list)
       if ('reason' in removed) return removed
       const checked = await runChecks(copy, tools, log)
       return 'reason' in checked
-        ? { ...checked, removed: plan.removed, tolerated: removed.tolerated }
-        : { ok: true, removed: plan.removed, tolerated: removed.tolerated }
+        ? { ...checked, removed: ids, tolerated: removed.tolerated }
+        : { ok: true, removed: ids, tolerated: removed.tolerated }
     } finally {
       process.removeListener('SIGINT', interrupted)
       cleaned = await cleanup()
