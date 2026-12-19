@@ -161,7 +161,9 @@ it('fragt vor einem Werkzeug ohne Diff mit Name und Eingabe, nur einmalig (ollam
     })
   })
   expect(wrapper.text()).toContain('Werkzeug ausführen?')
-  expect(wrapper.text()).toContain('Bitte prüfen')
+  // Name als Überschrift, die Eingabe als Code darunter (ollama-integration/08).
+  expect(wrapper.get('.tool-name').text()).toBe('minimap_send')
+  expect(wrapper.get('pre.tool-input').text()).toBe('{\n  "text": "Bitte prüfen"\n}')
   expect(wrapper.find('.preview').exists()).toBe(false)
   expect(wrapper.findAll('button').map((button) => button.text())).toEqual(['Ablehnen', 'Einmal erlauben'])
   await wrapper.get('button.primary').trigger('click')

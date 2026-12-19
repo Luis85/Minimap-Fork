@@ -6,6 +6,7 @@ import { useOpenFile } from '../../composables/use-open-file'
 import { useEnvironmentStore } from '../../stores/environment'
 import NativeElapsed from './NativeElapsed.vue'
 import NativeToolOutput from './NativeToolOutput.vue'
+import NativeNewSession from './NativeNewSession.vue'
 import type { NativeEvent } from '../../../../shared/sessions/native-session'
 import { activityNotice } from '../../sessions/native-activity'
 import { useMessages } from '../../composables/use-i18n'
@@ -22,6 +23,7 @@ const emit = defineEmits<{
   restore: [source: EventTarget | null]
   copy: [text: string]
 }>()
+const contextFull = computed(() => props.event.kind === 'failed' && props.event.reason === 'context-full')
 const canRetry = computed(
   () => props.retryable && (props.event.kind === 'failed' || (props.event.kind === 'completed' && props.hadFailure))
 )
@@ -119,6 +121,7 @@ const notice = computed(() =>
     <p data-find-text>{{ event.text }}</p>
   </details>
   <p v-else-if="notice" role="status" data-find-text>{{ notice }}</p>
+  <NativeNewSession v-if="contextFull" />
   <button
     v-if="canRetry"
     class="button retry-task"

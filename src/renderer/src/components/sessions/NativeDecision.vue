@@ -23,6 +23,13 @@ const failure = ref<NativeReason>()
 const locked = computed(() => sent.value || expired.value)
 const question = computed(() => request.value?.kind === 'question')
 const command = computed(() => request.value?.kind === 'command')
+// Ein Werkzeug der Schleife (ollama-integration/10): `subject` ist „Name\n{JSON}“; Name als Überschrift, Eingabe als Code.
+const toolCall = computed(() => {
+  const item = request.value
+  if (item?.kind !== 'tool') return undefined
+  const [first = '', ...input] = item.subject.split('\n')
+  return { name: item.tool ?? first, input: input.join('\n') }
+})
 const warningId = useId()
 const description = computed(() => (command.value ? warningId : undefined))
 const folder = computed(() => active.value?.config.cwd)
@@ -115,7 +122,11 @@ function rejected(decision: string, reason: NativeReason) {
     <strong>{{ t.nativeDecision[request.kind] }}</strong>
     <div class="folder">{{ folder }}</div>
     <div>{{ details }}</div>
-    <pre tabindex="0">{{ request.subject }}</pre>
+    <template v-if="toolCall">
+      <code class="tool-name">{{ toolCall.name }}</code>
+      <pre v-if="toolCall.input" class="tool-input" tabindex="0">{{ toolCall.input }}</pre>
+    </template>
+    <pre v-else tabindex="0">{{ request.subject }}</pre>
     <template v-if="request.change">
       <strong>{{ t.nativeOptions.change[request.change.operation] }}</strong>
       <pre class="preview" tabindex="0">{{ request.change.preview }}</pre>
@@ -165,6 +176,7 @@ function rejected(decision: string, reason: NativeReason) {
   border-radius: var(--radius-m);
 }
 .folder,
+.tool-name,
 pre {
   font: var(--text-m)/1.5 var(--mono);
   white-space: pre-wrap;
@@ -173,6 +185,9 @@ pre {
 }
 .folder {
   color: var(--muted);
+}
+.tool-name {
+  font-weight: 600;
 }
 pre {
   margin: 0;

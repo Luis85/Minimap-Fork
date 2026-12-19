@@ -60,3 +60,20 @@ it('klappt die Denkschritte eines Modells ein, unter dem Wort „Denken“ (olla
   expect(details.get('p').text()).toBe('Erst die Datei lesen.')
   wrapper.unmount()
 })
+
+it('bietet nach „Kontext voll“ eine neue Session an (ollama-integration/08, G7)', () => {
+  const failed = (reason: string) =>
+    parse(nativeEvent, {
+      sessionId: '75cc9116-cc41-48df-a12e-8daf5cd164a1',
+      runId: 'run',
+      sequence: 2,
+      kind: 'failed',
+      reason,
+      reusable: true
+    })
+  const full = mountWithApp(NativeActivity, { props: { event: failed('context-full'), provider: 'ollama' } }).wrapper
+  expect(full.text()).toContain('Kontext voll')
+  expect(full.get('.new-session').text()).toBe('Neue Session')
+  const limit = mountWithApp(NativeActivity, { props: { event: failed('step-limit'), provider: 'ollama' } }).wrapper
+  expect(limit.find('.new-session').exists()).toBe(false)
+})
