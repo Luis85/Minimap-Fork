@@ -35,6 +35,7 @@ beforeAll(async () => {
   await writeFile(join(root, 'draussen', 'geheim.txt'), 'nadel draußen\n')
   await symlink(join(folder, 'src'), join(folder, 'quelle'), kind)
   await symlink(join(root, 'draussen'), join(folder, 'raus'), kind)
+  await symlink(folder, join(folder, 'selbst'), kind)
 })
 
 afterAll(() => rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }))
@@ -44,6 +45,19 @@ describe('search mit path (ollama-integration/05, G4, G14)', () => {
     expect(await search('quelle')).toEqual({ text: 'quelle/tief/a.ts:1: eine nadel' })
     expect(await search('quelle/tief')).toEqual({ text: 'quelle/tief/a.ts:1: eine nadel' })
   })
+
+  it('nennt die Treffer über einen Verweis auf den Arbeitsordner selbst mit `/` unter dem genannten Pfad', async () => {
+    expect(await search('selbst')).toEqual({ text: 'selbst/src/tief/a.ts:1: eine nadel' })
+  })
+
+  // Unter Windows braucht ein Datei-Verweis Rechte, die ein Test nicht hat (wie in `boundary.test.ts`).
+  it.skipIf(process.platform === 'win32')(
+    'nennt die Treffer über einen Datei-Verweis unter dem genannten Pfad',
+    async () => {
+      await symlink(join(folder, 'src', 'tief', 'a.ts'), join(folder, 'kurz.ts'), 'file')
+      expect(await search('kurz.ts')).toEqual({ text: 'kurz.ts:1: eine nadel' })
+    }
+  )
 
   it('weist einen Verweis nach draußen ab, ohne dort zu suchen', async () => {
     expect(await search('raus')).toEqual({ reason: 'outside' })

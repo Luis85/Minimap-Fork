@@ -64,6 +64,13 @@ export const listDirTool = (files: EnvironmentFiles): LocalTool =>
 
 const within = (scope: string, path: string): boolean => !scope || path === scope || path.startsWith(`${scope}/`)
 
+/** Ein Treffer unter `real` als Pfad unter `scope`, dem Pfad des Modells; `real` ist `''` beim Arbeitsordner selbst. */
+function renamed(scope: string, real: string, path: string): string {
+  if (real === scope) return path
+  const rest = real ? path.slice(real.length + 1) : path
+  return rest ? `${scope}/${rest}` : scope
+}
+
 const matchLine = (match: TextLineMatch): string => `${match.path}:${match.line}: ${match.text.trim()}`
 
 /**
@@ -100,8 +107,8 @@ async function collect(search: TextSearch, context: ToolContext, pattern: string
       (matches) => {
         for (const match of matches) {
           if (!within(real, match.path)) continue
-          const path = real === scope ? match.path : scope + match.path.slice(real.length)
-          if (kept.length < OWN_TOOL_LIMITS.searchMatches) kept.push({ ...match, path })
+          if (kept.length < OWN_TOOL_LIMITS.searchMatches)
+            kept.push({ ...match, path: renamed(scope, real, match.path) })
           else more = true
         }
         if (more) stop.abort()
