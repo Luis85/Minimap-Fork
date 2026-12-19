@@ -126,9 +126,10 @@ const SENT_KINDS: readonly InteractionEvent['kind'][] = ['answer', 'declined', '
 
 /**
  * Die letzte Antwort des Nutzers zur aktuellen Fassung: „Gespeichert“, bis
- * `ackThrough` ihre Sequenz erreicht, dann „Zugestellt“.
+ * `ackThrough` ihre Sequenz erreicht, dann „Zugestellt“. `questionId` ist das
+ * Feld der Antwort mit der gewählten Option (bei einem Kurztyp dessen Antwortfeld).
  */
-export function sentAnswerOf(interaction: Interaction): SentAnswer | undefined {
+export function sentAnswerOf(interaction: Interaction, questionId: string): SentAnswer | undefined {
   const event = interaction.events.findLast(
     (item) => item.version === interaction.version && SENT_KINDS.includes(item.kind)
   )
@@ -136,7 +137,6 @@ export function sentAnswerOf(interaction: Interaction): SentAnswer | undefined {
   const delivery = event.sequence <= interaction.acknowledged ? 'delivered' : 'stored'
   if (event.kind === 'custom_answer') return { kind: 'custom_answer', text: event.payload.text, delivery }
   if (event.kind !== 'answer') return { kind: 'declined', delivery }
-  const page = pageOf(interaction)
-  const chosen = page && event.payload[page.question.id]
+  const chosen = event.payload[questionId]
   return { kind: 'answer', ...(typeof chosen === 'string' && { optionId: chosen }), delivery }
 }

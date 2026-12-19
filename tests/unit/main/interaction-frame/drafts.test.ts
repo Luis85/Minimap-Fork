@@ -85,7 +85,7 @@ async function pickedIn(stores: Stores) {
   const app = start(stores)
   await app.tool({ tool: 'create_interaction', input: { requestKey: 'k1', content } })
   const opened = await app.frame.open(win(1), iid('i1'))
-  if ('reason' in opened) throw new Error(opened.reason)
+  if (!('tabId' in opened)) throw new Error('reason' in opened ? opened.reason : 'ohne Gast')
   app.frame.propose(opened.tabId, { kind: 'selection', questionId: 'layout', optionIds: ['top'] })
   return app
 }
@@ -109,7 +109,7 @@ describe.each([
     // Wie das Fenster: erst die Liste der Umgebung, dann die Frage öffnen.
     expect(again.frame.items(ENV)[0]).toMatchObject({ draft: 'top' })
     const opened = await again.frame.open(win(1), iid('i1'))
-    if ('reason' in opened) throw new Error(opened.reason)
+    if (!('tabId' in opened)) throw new Error('reason' in opened ? opened.reason : 'ohne Gast')
     const sent = await again.frame.send(win(1), iid('i1'), {
       action: 'send',
       version: 1,

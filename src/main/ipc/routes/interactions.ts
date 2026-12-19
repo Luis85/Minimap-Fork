@@ -56,6 +56,8 @@ export function routeInteractions(router: AppRouter, parts: InteractionRoutePart
     stopGuest: ({ interactionId }, sender) => void frame.stop(sender, interactionId),
     send: ({ interactionId, ...action }, sender) =>
       mine(sender, interactionId) ? frame.send(sender, interactionId, action) : refuse('unauthorized'),
+    select: ({ interactionId, ...choice }, sender) =>
+      mine(sender, interactionId) ? frame.select(sender, interactionId, choice) : refuse('unauthorized'),
     confirmRequest: ({ interactionId, ...confirm }, sender) =>
       mine(sender, interactionId) ? frame.confirmRequest(sender, interactionId, confirm) : refuse('unauthorized')
   })

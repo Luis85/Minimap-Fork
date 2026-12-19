@@ -12,7 +12,9 @@
  * 2. Eine Zeile unten in `QUICK_TYPES` ergänzen, in der Reihenfolge der Auswahlhilfe.
  * 3. Beispiel und Negativfälle unter `fixtures/agent-driven-interactions/quick/`
  *    ablegen und im Test des Typs gegen `readCreateRequest` prüfen.
- * 4. Den Baustein im App-Rahmen (Q89, Ticket 11) über `answer` anschließen.
+ * 4. Den Baustein im App-Rahmen (Q89, Ticket 11) anschließen: `frame` im Typ (Frage,
+ *    Optionen, Antwortfeld), eine Komponente unter `components/interactions/` und ihre
+ *    Zeile in `QuickBlock.vue`; ohne sie schlägt die Typprüfung fehl.
  * Zweck und Modus folgen aus `purposes.ts`; ein eigener Zweck gehört dort hin.
  * Nichts sonst ändern: Werkzeugliste, Fähigkeiten und der Rahmen lesen dieses Verzeichnis.
  */
@@ -23,7 +25,8 @@ const QUICK_TYPES = {
   choice: choiceType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
-type QuickTypeName = keyof typeof QUICK_TYPES
+/** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */
+export type QuickTypeName = keyof typeof QUICK_TYPES
 
 /** Die registrierten Kurztypen in fester Reihenfolge. */
 export const QUICK_TYPE_NAMES: readonly QuickTypeName[] = Object.values(QUICK_TYPES).map((quick) => quick.type)

@@ -34,10 +34,30 @@ export interface QuickType<T extends string = string, C extends { type: T } = { 
    */
   fitsSchema?(content: C, schema: AnswerSchema): boolean
   /**
+   * Was der Baustein im App-Rahmen zeigt (Ticket 11): die Frage mit ihren
+   * Optionen und einer Empfehlung, die keine Vorauswahl ist. `question.id` ist
+   * das Feld, unter dem die Antwort die gewählte Option trägt (mit eigenem
+   * Nutzschema dessen Feld). `undefined`, wenn das Schema keine Antwort erlaubt.
+   */
+  frame?(content: C, schema?: AnswerSchema): QuickFrame | undefined
+  /**
    * Die Nutzlast zu einer Auswahl im Baustein, mit eigenem Nutzschema in dessen
    * Form; `undefined`, wenn die Auswahl nicht zum Inhalt oder Schema passt.
    */
   answer(content: C, selection: unknown, schema?: AnswerSchema): Record<string, unknown> | undefined
+}
+
+/** Eine Option im Baustein: ID, Beschriftung und eine Beschreibung, wenn der Inhalt eine hat. */
+export interface QuickOption {
+  id: string
+  label: string
+  description?: string
+}
+
+/** Die Frage eines Bausteins im App-Rahmen; `question.id` ist das Feld der Antwort. */
+export interface QuickFrame {
+  question: { id: string; text?: string; options: QuickOption[] }
+  recommendedId?: string
 }
 
 /** Ein Kurztyp ohne seine genaue Inhaltsform, wie das Verzeichnis ihn führt. */

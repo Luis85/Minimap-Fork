@@ -74,6 +74,14 @@ export function technicalOf(item: FrameItem, own?: string): string | undefined {
   return JSON.stringify({ kind: 'answer', ...base, payload: { [item.question.id]: item.draft } }, null, 2)
 }
 
+/** Die Folgeaktion, die der Gast vorschlägt, als Vorschau: Aktion und Felder; `undefined` ohne Vorschlag. */
+export function requestWordOf(item: FrameItem, words: InteractionMessages): string | undefined {
+  const proposal = item.proposal
+  if (!proposal) return undefined
+  const fields = Object.entries(proposal.data).map(([name, value]) => words.field(name, String(value)))
+  return words.listed([proposal.action, ...fields])
+}
+
 /** Das Wort zu einem gescheiterten Versand; Gründe ohne eigenes Wort heißen nur „Nicht gesendet“. */
 export function problemWordOf(problem: SendProblem, words: InteractionMessages): string {
   if (typeof problem !== 'string') return words.notSentBecause(problem.message)
