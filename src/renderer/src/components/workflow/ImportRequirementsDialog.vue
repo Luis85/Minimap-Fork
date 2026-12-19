@@ -123,7 +123,7 @@ function submit(): void {
     </fieldset>
     <template #actions="{ keys }">
       <p v-if="writing" class="dialog-note import-progress" role="status">
-        <progress :value="writing.done" :max="writing.total"></progress>
+        <progress class="import-progress-bar" :value="writing.done" :max="writing.total"></progress>
         {{ words.writing(writing.done, writing.total) }}
       </p>
       <DialogCancelButton v-if="!result" :shortcut="keys.cancel" :disabled="!!writing" @click="emit('close')" />

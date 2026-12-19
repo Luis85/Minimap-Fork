@@ -1,6 +1,8 @@
 /*
  * „Anforderungen importieren“ (workflow-board/61): Abschnitte, Tabellen der Zuordnung, Vorschau und Ergebnis.
  * Der Dialog und seine Teile sind eigene Komponenten, darum nicht `scoped`, sondern unter `.import-dialog`.
+ * Jedes gestaltete Element trägt eine eigene Klasse (`.import-dialog .import-…`), statt über Ketten von
+ * Nachfahren gefunden zu werden; das reicht gegen die Regeln von `form-dialog` (etwa `.form-dialog h2`).
  */
 .import-dialog .import-sections {
   display: flex;
@@ -18,7 +20,7 @@
   gap: 8px;
 }
 
-.import-dialog .import-section h2 {
+.import-dialog .import-title {
   margin: 0;
 }
 
@@ -28,7 +30,7 @@
   min-width: 0;
 }
 
-.import-dialog .import-source .import-path {
+.import-dialog .import-path {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 34px;
@@ -51,7 +53,7 @@
   font-family: inherit;
 }
 
-.import-dialog .import-source .button {
+.import-dialog .import-choose {
   flex: none;
 }
 
@@ -61,42 +63,53 @@
   gap: 6px;
 }
 
-/* Felder: einklappbar, drei Spalten, wo Platz ist. */
-.import-dialog .import-fold > summary {
+/* Aufklappzeilen: die Felder (`fold`), Problemzeilen der Vorschau und Gescheitertes im Ergebnis (`failed`). */
+.import-dialog .import-summary {
   display: flex;
   align-items: center;
   gap: 6px;
   width: fit-content;
   margin: 0 -6px;
   padding: 2px 6px;
-  color: var(--text);
-  font-size: var(--text-m);
-  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   list-style: none;
   border-radius: var(--radius-s);
   cursor: pointer;
 }
 
-.import-dialog .import-fold > summary::-webkit-details-marker {
+.import-dialog .import-summary::-webkit-details-marker {
   display: none;
 }
 
-.import-dialog .import-fold > summary:hover {
+.import-dialog .import-summary:hover {
   background: var(--hover);
 }
 
-.import-dialog .import-fold > summary .chev,
-.import-dialog .import-problem > summary .chev {
+.import-dialog .import-summary.fold {
+  color: var(--text);
+  font-variant-numeric: normal;
+  font-size: var(--text-m);
+  font-weight: 700;
+}
+
+.import-dialog .import-summary.failed {
+  color: var(--red);
+  font-weight: 600;
+}
+
+.import-dialog .import-chev {
   flex: none;
   color: var(--muted);
   transition: transform 120ms ease;
 }
 
-.import-dialog [open] > summary .chev {
+/* Nur `details`: Auch der offene Dialog selbst trägt `open`. Die Klasse gibt es nur im Dialog. */
+details[open] .import-chev {
   transform: rotate(90deg);
 }
 
-.import-dialog .import-fold .summary-values {
+/* Felder: einklappbar, drei Spalten, wo Platz ist. */
+.import-dialog .import-summary-values {
   overflow: hidden;
   color: var(--muted);
   font-family: var(--mono);
@@ -113,7 +126,7 @@
   margin-top: 8px;
 }
 
-.import-dialog .import-field-grid input {
+.import-dialog .import-field-input {
   font-family: var(--mono);
   font-size: var(--text-s);
 }
@@ -134,7 +147,7 @@
   font-size: var(--text-m);
 }
 
-.import-dialog .import-table th {
+.import-dialog .import-head {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -147,9 +160,7 @@
   border-bottom: 1px solid var(--line);
 }
 
-.import-dialog .import-table td,
-.import-dialog .import-table tbody th {
-  position: static;
+.import-dialog .import-cell {
   padding: 3px 10px;
   color: var(--text);
   font-size: var(--text-m);
@@ -158,26 +169,27 @@
   border-bottom: 1px solid var(--line);
 }
 
-.import-dialog .import-table tbody tr:last-child > * {
+tr:last-child > .import-cell {
   border-bottom: 0;
 }
 
-.import-dialog .import-table .num {
+/* Nach `.import-head` und `.import-cell`: Die Anzahl steht rechts. */
+.import-dialog .num {
   width: 1%;
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.import-dialog .import-table .pick {
+.import-dialog .pick {
   width: 30%;
 }
 
-.import-dialog .import-table .pick.wide {
+.import-dialog .pick.wide {
   width: 45%;
 }
 
-.import-dialog .import-table select {
+.import-dialog .import-select {
   width: 100%;
   min-width: 0;
   min-height: 28px;
@@ -186,11 +198,13 @@
   background-color: var(--surface);
 }
 
-.import-dialog .import-table .value {
+/* Der Wert steht in einem `th` der Zeile: links wie die übrigen Zellen. */
+.import-dialog .value {
   overflow-wrap: anywhere;
+  text-align: left;
 }
 
-.import-dialog .import-table .value code {
+.import-dialog .import-code {
   font-weight: 400;
   font-family: var(--mono);
   font-size: var(--text-s);
@@ -211,35 +225,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-.import-dialog .import-counts li {
+.import-dialog .import-count {
   display: flex;
   flex-direction: column;
 }
 
-.import-dialog .import-counts .split {
+.import-dialog .split {
   color: var(--muted);
   font-size: var(--text-s);
-}
-
-.import-dialog .import-problem > summary {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  margin: 0 -6px;
-  padding: 2px 6px;
-  font-variant-numeric: tabular-nums;
-  list-style: none;
-  border-radius: var(--radius-s);
-  cursor: pointer;
-}
-
-.import-dialog .import-problem > summary::-webkit-details-marker {
-  display: none;
-}
-
-.import-dialog .import-problem > summary:hover {
-  background: var(--hover);
 }
 
 .import-dialog .import-files {
@@ -253,24 +246,19 @@
   list-style: none;
 }
 
-.import-dialog .import-files code {
+.import-dialog .import-file {
   color: var(--text);
   font-family: var(--mono);
   font-size: var(--text-s);
   overflow-wrap: anywhere;
 }
 
-/* Ergebnis: angelegt mit Haken, gescheitert in Rot mit Grund. */
+/* Ergebnis: angelegt mit Haken, gescheitert in Rot mit Grund (`.import-summary.failed`). */
 .import-dialog .import-created {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-weight: 600;
-}
-
-.import-dialog .import-failed > summary {
-  color: var(--red);
   font-weight: 600;
 }
 
@@ -282,13 +270,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.import-dialog .import-progress progress {
+.import-dialog .import-progress-bar {
   width: 120px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .import-dialog .import-fold > summary .chev,
-  .import-dialog .import-problem > summary .chev {
+  .import-dialog .import-chev {
     transition: none;
   }
 }

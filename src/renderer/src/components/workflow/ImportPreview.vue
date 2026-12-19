@@ -40,16 +40,16 @@ const toggled = (kind: ProblemKind, event: Event): void =>
 
 <template>
   <section ref="section" class="import-section" :aria-labelledby="`${id}-title`" aria-live="polite">
-    <h2 :id="`${id}-title`">{{ words.title }}</h2>
+    <h2 :id="`${id}-title`" class="import-title">{{ words.title }}</h2>
     <ul class="import-counts">
-      <li>
+      <li class="import-count">
         {{ words.epics(preview.epics.fresh + preview.epics.reused) }}
         <span class="split">{{ words.epicsSplit(preview.epics.fresh, preview.epics.reused) }}</span>
       </li>
-      <li>{{ words.features(preview.features) }}</li>
-      <li>{{ words.tickets(preview.tickets) }}</li>
-      <li>{{ words.skipped(preview.counts.skipped) }}</li>
-      <li>{{ words.alreadyImported(preview.counts['already-imported']) }}</li>
+      <li class="import-count">{{ words.features(preview.features) }}</li>
+      <li class="import-count">{{ words.tickets(preview.tickets) }}</li>
+      <li class="import-count">{{ words.skipped(preview.counts.skipped) }}</li>
+      <li class="import-count">{{ words.alreadyImported(preview.counts['already-imported']) }}</li>
     </ul>
     <details
       v-for="problem in problems"
@@ -58,9 +58,11 @@ const toggled = (kind: ProblemKind, event: Event): void =>
       :open="problem.open"
       @toggle="toggled(problem.kind, $event)"
     >
-      <summary><AppIcon name="right" class="small chev" />{{ problem.label }}</summary>
+      <summary class="import-summary">
+        <AppIcon name="right" class="small chev import-chev" />{{ problem.label }}
+      </summary>
       <ul class="import-files">
-        <li v-for="file in problem.files" :key="file"><code>{{ file }}</code></li>
+        <li v-for="file in problem.files" :key="file"><code class="import-file">{{ file }}</code></li>
         <li v-if="problem.rest">{{ words.more(problem.rest) }}</li>
       </ul>
     </details>

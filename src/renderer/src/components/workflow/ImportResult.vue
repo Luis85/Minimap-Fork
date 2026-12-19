@@ -33,9 +33,13 @@ const failed = computed(() =>
     <p class="import-created"><AppIcon name="check" class="small" />{{ words.result.created(result.created) }}</p>
     <p class="hint">{{ split }}</p>
     <details v-if="failed.length" class="import-problem import-failed" open>
-      <summary><AppIcon name="right" class="small chev" />{{ words.result.failed(failed.length) }}</summary>
+      <summary class="import-summary failed">
+        <AppIcon name="right" class="small chev import-chev" />{{ words.result.failed(failed.length) }}
+      </summary>
       <ul class="import-files">
-        <li v-for="file in failed" :key="file.entry"><code>{{ file.entry }}</code> {{ file.reason }}</li>
+        <li v-for="file in failed" :key="file.entry">
+          <code class="import-file">{{ file.entry }}</code> {{ file.reason }}
+        </li>
       </ul>
     </details>
   </section>

@@ -27,9 +27,9 @@ const changed = (key: FieldKey, event: Event): void => {
 
 <template>
   <details class="import-fold" :open="open" @toggle="toggled">
-    <summary>
-      <AppIcon name="right" class="small chev" />{{ words.title }}
-      <span v-if="!open" class="summary-values">{{ values }}</span>
+    <summary class="import-summary fold">
+      <AppIcon name="right" class="small chev import-chev" />{{ words.title }}
+      <span v-if="!open" class="import-summary-values">{{ values }}</span>
     </summary>
     <!-- Nur offen im DOM: Der Dialog gibt sonst einem verborgenen Feld den Fokus. -->
     <div v-if="open" class="import-field-grid">
@@ -37,6 +37,7 @@ const changed = (key: FieldKey, event: Event): void => {
         <span class="caption">{{ label(key) }}</span>
         <input
           :id="`${id}-${key}`"
+          class="import-field-input"
           type="text"
           autocomplete="off"
           spellcheck="false"

@@ -25,27 +25,28 @@ const select = (event: Event): string => (event.target as HTMLSelectElement).val
 
 <template>
   <section class="import-section" :aria-labelledby="`${id}-title`">
-    <h2 :id="`${id}-title`">{{ words.title }}</h2>
+    <h2 :id="`${id}-title`" class="import-title">{{ words.title }}</h2>
     <p v-if="!survey.types.length" class="hint">{{ words.none }}</p>
     <div class="import-table-wrap">
       <table class="import-table">
         <thead>
           <tr>
-            <th :id="`${id}-type`" scope="col">{{ words.type }}</th>
-            <th scope="col" class="num">{{ words.count }}</th>
-            <th :id="`${id}-target`" scope="col" class="pick">{{ words.target }}</th>
-            <th :id="`${id}-kind`" scope="col" class="pick">{{ words.kind }}</th>
+            <th :id="`${id}-type`" scope="col" class="import-head">{{ words.type }}</th>
+            <th scope="col" class="import-head num">{{ words.count }}</th>
+            <th :id="`${id}-target`" scope="col" class="import-head pick">{{ words.target }}</th>
+            <th :id="`${id}-kind`" scope="col" class="import-head pick">{{ words.kind }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="row in rows" :key="row.key">
-            <th :id="row.id" scope="row" class="value">
-              <code v-if="row.value !== null">{{ row.value }}</code>
+            <th :id="row.id" scope="row" class="import-cell value">
+              <code v-if="row.value !== null" class="import-code">{{ row.value }}</code>
               <span v-else class="muted">{{ words.untyped }}</span>
             </th>
-            <td class="num">{{ row.count }}</td>
-            <td class="pick">
+            <td class="import-cell num">{{ row.count }}</td>
+            <td class="import-cell pick">
               <select
+                class="import-select"
                 :value="row.level"
                 :disabled="row.value === null"
                 :aria-labelledby="`${id}-target ${row.id}`"
@@ -54,8 +55,9 @@ const select = (event: Event): string => (event.target as HTMLSelectElement).val
                 <option v-for="level in importLevels" :key="level" :value="level">{{ words.targets[level] }}</option>
               </select>
             </td>
-            <td class="pick">
+            <td class="import-cell pick">
               <select
+                class="import-select"
                 v-if="row.level === 'ticket'"
                 :value="row.ticketType"
                 :aria-labelledby="`${id}-kind ${row.id}`"

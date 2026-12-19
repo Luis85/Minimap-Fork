@@ -25,26 +25,27 @@ const select = (event: Event): TriageStatus => (event.target as HTMLSelectElemen
 
 <template>
   <section class="import-section" :aria-labelledby="`${id}-title`">
-    <h2 :id="`${id}-title`">{{ words.title }}</h2>
+    <h2 :id="`${id}-title`" class="import-title">{{ words.title }}</h2>
     <p v-if="!rows.length" class="hint">{{ words.none }}</p>
     <div v-else class="import-table-wrap">
       <table class="import-table">
         <thead>
           <tr>
-            <th scope="col">{{ words.value }}</th>
-            <th scope="col" class="num">{{ words.count }}</th>
-            <th :id="`${id}-target`" scope="col" class="pick wide">{{ words.target }}</th>
+            <th scope="col" class="import-head">{{ words.value }}</th>
+            <th scope="col" class="import-head num">{{ words.count }}</th>
+            <th :id="`${id}-target`" scope="col" class="import-head pick wide">{{ words.target }}</th>
           </tr>
         </thead>
         <tbody>
           <tr v-for="row in rows" :key="row.value">
-            <th :id="row.id" scope="row" class="value">
-              <code v-if="row.value">{{ row.value }}</code>
+            <th :id="row.id" scope="row" class="import-cell value">
+              <code v-if="row.value" class="import-code">{{ row.value }}</code>
               <span v-else class="muted">{{ words.empty }}</span>
             </th>
-            <td class="num">{{ row.count }}</td>
-            <td class="pick wide">
+            <td class="import-cell num">{{ row.count }}</td>
+            <td class="import-cell pick wide">
               <select
+                class="import-select"
                 :value="row.status"
                 :aria-labelledby="`${id}-target ${row.id}`"
                 @change="emit('status', row.value, select($event))"
