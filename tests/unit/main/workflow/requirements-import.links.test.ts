@@ -6,7 +6,6 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { writeImport } from '@src/main/workflow/requirements-import'
 import { readExisting } from './import-existing.testutil'
 import { messagesFor } from '@src/shared/i18n'

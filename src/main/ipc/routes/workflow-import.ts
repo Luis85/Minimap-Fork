@@ -23,13 +23,15 @@ import { openImportSource, previewImport, recountImportSource, runImport } from 
 import type { WorkflowParts } from './workflow'
 import type { AppRouter } from '../sender'
 
-/** Was die Routen des Imports brauchen; der Rest wie beim Board. */
-interface WorkflowImportParts extends Pick<
-  WorkflowParts,
-  'files' | 'board' | 'appData' | 'appFiles' | 'registry' | 'log'
-> {
+/** Die Quelle eines Imports von Anforderungen und der Planer außerhalb der Ereignisschleife (workflow-board/60). */
+export interface ImportSources {
   markdownSource: MarkdownSource
   importPlanner: ImportPlanner
+}
+
+/** Was die Routen des Imports brauchen; der Rest wie beim Board. */
+interface WorkflowImportParts
+  extends Pick<WorkflowParts, 'files' | 'board' | 'appData' | 'appFiles' | 'registry' | 'log'>, ImportSources {
   system: { dialog: Pick<DialogHost, 'chooseFolder'> }
   scopes: { scopeOf: ScopeOf }
   platform: Pick<HostPlatform, 'id'>

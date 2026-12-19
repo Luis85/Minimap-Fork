@@ -26,7 +26,7 @@ import {
   type PlannedImport
 } from './plan-model'
 import { Sources } from './plan-sources'
-import { importPath, readImportEntries, type ImportEntry } from './source'
+import { readImportEntries, type ImportEntry } from './source'
 
 const MAX_FOLDER = 40
 
