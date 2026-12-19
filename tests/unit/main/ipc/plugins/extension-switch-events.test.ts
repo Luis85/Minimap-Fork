@@ -38,10 +38,10 @@ describe('Ereignisse des Schalters der Erweiterungen', () => {
   })
 
   it('ein gespeichertes „aus“ einer festen meldet nichts (architecture/130)', () => {
-    const { settings, seen } = setup()
+    const { settings, events } = setup()
     settings.set('disabledPlugins', ['git'])
     settings.set('disabledPlugins', [])
-    expect(seen()).toEqual([])
+    expect(events.names()).toEqual([])
   })
 
   it('ein Setzen ohne Änderung und andere Einstellungen melden nichts; eine ungültige ID fällt weg', () => {
