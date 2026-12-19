@@ -251,7 +251,8 @@ export function createNativeConversation(
     draft: NativeDraft,
     guard?: () => Promise<boolean>,
     attended = false,
-    currentPermission?: () => boolean
+    currentPermission?: () => boolean,
+    handover?: () => void
   ): Promise<NativeReply<Conversation>> {
     const previous = checkCommand(entry, draft)
     if (previous) return previous
@@ -275,12 +276,16 @@ export function createNativeConversation(
         release()
         return { reason: 'permission-required' }
       }
-      return await send(draft, currentPermission)
+      return await send(draft, currentPermission, handover)
     } finally {
       starting = false
     }
   }
-  async function send(draft: NativeDraft, currentPermission?: () => boolean): Promise<NativeReply<Conversation>> {
+  async function send(
+    draft: NativeDraft,
+    currentPermission?: () => boolean,
+    handover?: () => void
+  ): Promise<NativeReply<Conversation>> {
     const { commandId, sessionId, options, references, prompt } = draft
     const { history } = entry.conversation
     const context = await prepareContext(provider, entry.cwd, contextFiles, draft, inspection.valid)
@@ -308,6 +313,8 @@ export function createNativeConversation(
       release()
       return saved
     }
+    // Ab hier kann der Auftrag beim Anbieter ankommen: Ein Speicherfehler danach ist ungewiss (D22).
+    handover?.()
     const result = await provider.start({
       sessionId,
       runId: expected,

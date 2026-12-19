@@ -142,6 +142,18 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
     expect(links.value.links[0]?.attached).toBeUndefined()
   })
 
+  it('rechnet einen Speicherfehler vor dem Anbieter als abgelehnt ab: Der Anhang bleibt, nichts ist belegt', async () => {
+    const { a, call, provider, store, projectId, draft, saving } = await setup()
+    const start = vi.spyOn(provider, 'start')
+    saving.broken = true
+    expect(await call(native.start, draft, a)).toEqual({ reason: 'storage' })
+    expect(start).not.toHaveBeenCalled()
+    const links = await store.sessionLinks(projectId)
+    expect(links).toMatchObject({ value: { uses: [] } })
+    if (!('value' in links)) throw new Error('nicht lesbar')
+    expect(links.value.links[0]?.attached).toBeDefined()
+  })
+
   it('rechnet einen Auftrag, dessen Start wirft, als ungewiss ab statt ihn offen zu lassen', async () => {
     const { a, call, provider, store, projectId, draft } = await setup()
     vi.spyOn(provider, 'start').mockRejectedValueOnce(new Error('Pipe gebrochen'))

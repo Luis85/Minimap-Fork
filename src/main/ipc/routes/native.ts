@@ -272,12 +272,16 @@ export function routeNative(
         }
         // Wirft der Start, bleibt offen, ob der Auftrag hinausging: ungewiss, nie erneut (D22).
         let reply: Awaited<ReturnType<typeof item.start>> | { reason: 'unclear' } = { reason: 'unclear' }
+        // Ein Speicherfehler vor `provider.start` ist eine Ablehnung, danach ungewiss (D22).
+        let handedOver = false
         try {
-          reply = await item.start(prepared.draft, alive, !input.after)
+          reply = await item.start(prepared.draft, alive, !input.after, undefined, () => {
+            handedOver = true
+          })
           if (locked && 'reason' in reply && reply.reason === 'permission-required') reply = { reason: 'wrong-request' }
           return reply
         } finally {
-          await prepared.settle(reply)
+          await prepared.settle(reply, handedOver)
         }
       }),
     interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
