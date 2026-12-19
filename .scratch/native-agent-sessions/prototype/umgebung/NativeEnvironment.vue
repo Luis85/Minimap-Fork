@@ -65,7 +65,7 @@ const folderOf = (path: string) => path.split('/').slice(0, -1).join('/')
         <li v-for="tree of trees" :key="tree.name">
           <button type="button" class="row" :title="tree.branch" @click="emit('open', 'folder', tree.name)">
             <Folder :size="15" aria-hidden="true" /><span class="name" dir="auto">{{ tree.name }}</span
-            ><span class="end branch" dir="auto"><GitBranch :size="12" aria-hidden="true" />{{ tree.branch }}</span>
+            ><span class="end branch" dir="auto"><GitBranch :size="12" aria-hidden="true" /><span class="cut">{{ tree.branch }}</span></span>
           </button>
         </li>
         <li v-if="facts.worktrees.length > limit">
@@ -247,6 +247,15 @@ button.row:hover {
   align-items: center;
   gap: 4px;
   max-width: 50%;
+  min-width: 0;
+}
+.branch svg {
+  flex: none;
+}
+.cut {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 @container environment (max-width: 420px) {
   .count {
