@@ -32,7 +32,13 @@ export function ownTool<N extends OwnToolName>(
   })
 }
 
-/** Die Textdatei `path` des Arbeitsordners mit ihrem Eintrag, oder warum nicht. */
+/**
+ * So groß darf eine Datei für `edit_file` sein: Bearbeiten braucht den ganzen Text, größer ist `too-large`.
+ * `read_file` liest Ausschnitte und hat seine eigene Grenze (`readLines`).
+ */
+export const EDIT_MAX_BYTES = 10 * 1024 * 1024
+
+/** Die Textdatei `path` des Arbeitsordners mit ihrem Eintrag, bis `EDIT_MAX_BYTES`, oder warum nicht. */
 export async function readEntry(
   files: EnvironmentFiles,
   folder: AbsolutePath,
@@ -40,6 +46,6 @@ export async function readEntry(
 ): Promise<(TextVersion & { entry: EntryPath }) | Refused<ToolReason>> {
   const entry = entryOf(folder, path, false)
   if (typeof entry !== 'string') return entry
-  const read = await files.readText(folder, entry)
+  const read = await files.readText(folder, entry, { maxBytes: EDIT_MAX_BYTES })
   return 'reason' in read ? read : { ...read, entry }
 }

@@ -10,16 +10,20 @@ import type { TextLineMatch } from '../../shared/text-search'
 import type { EnvironmentFiles, FolderEntry } from '../ports/environment-files'
 import type { TextSearch } from '../ports/text-search'
 import { isIgnored, rulesFor } from './gitignore'
-import { ownTool, readEntry } from './own-tool'
+import { ownTool } from './own-tool'
 import { entryOf } from './paths'
 import { refusedStep, resultStep, type LocalTool, type ToolContext } from './registry'
 import { numberedLines } from './text'
 
+/** Liest nur den Ausschnitt (`readLines`): Auch eine große Datei gibt ihre Zeilen her (G14). */
 export const readFileTool = (files: EnvironmentFiles): LocalTool =>
-  ownTool('read_file', 'none', async ({ path, offset, limit }, { folder }) => {
-    const read = await readEntry(files, folder, path)
-    if ('reason' in read) return refusedStep(read.reason)
-    const lines = numberedLines(read.text, offset, limit)
+  ownTool('read_file', 'none', async ({ path, offset = 1, limit = OWN_TOOL_LIMITS.readLines }, { folder }) => {
+    const entry = entryOf(folder, path, false)
+    if (typeof entry !== 'string') return refusedStep(entry.reason)
+    const count = Math.min(limit, OWN_TOOL_LIMITS.readLines)
+    const range = await files.readLines(folder, entry, { from: offset, count })
+    if ('reason' in range) return refusedStep(range.reason)
+    const lines = numberedLines(range, offset)
     return typeof lines === 'string' ? resultStep({ text: lines }) : refusedStep(lines.reason)
   })
 

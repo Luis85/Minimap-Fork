@@ -5,6 +5,7 @@
 import { comparedLines } from '../../shared/sessions/native-review'
 import { OWN_TOOL_LIMITS } from '../../shared/local-agent/tools'
 import type { Refused } from '../../shared/file-problem'
+import type { LineRange } from '../ports/environment-files'
 
 const splitLines = (text: string): string[] => {
   const lines = text.split(/\r?\n/)
@@ -17,24 +18,18 @@ const clipped = (line: string): string =>
   line.length > OWN_TOOL_LIMITS.lineLength ? `${line.slice(0, OWN_TOOL_LIMITS.lineLength)}…` : line
 
 /**
- * Die Zeilen ab `offset` (ab 1), höchstens `limit` und nie mehr als `OWN_TOOL_LIMITS.readLines`, jede mit ihrer
- * Nummer und einem Tab davor. Bleibt etwas übrig, sagt eine letzte Zeile, wie es weitergeht. Eine leere Datei
+ * Die Zeilen eines Ausschnitts ab `offset` (ab 1), jede mit ihrer Nummer und einem Tab davor. Bleibt etwas übrig,
+ * sagt eine letzte Zeile, wie es weitergeht, mit der Zahl aller Zeilen, wenn sie bekannt ist. Eine leere Datei
  * ergibt einen Hinweis statt nichts.
  */
-export function numberedLines(
-  text: string,
-  offset = 1,
-  limit: number = OWN_TOOL_LIMITS.readLines
-): string | Refused<'offset-out-of-range'> {
-  if (text === '') return offset === 1 ? '(empty file)' : { reason: 'offset-out-of-range' }
-  const lines = splitLines(text)
-  if (offset > lines.length) return { reason: 'offset-out-of-range' }
-  const count = Math.min(limit, OWN_TOOL_LIMITS.readLines)
-  const shown = lines.slice(offset - 1, offset - 1 + count)
-  const last = offset - 1 + shown.length
-  const body = shown.map((line, index) => `${offset + index}\t${clipped(line)}`)
-  if (last < lines.length) {
-    body.push(`(lines ${offset}-${last} of ${lines.length}; read on with offset=${last + 1})`)
+export function numberedLines(range: LineRange, offset = 1): string | Refused<'offset-out-of-range'> {
+  if (range.total === 0) return offset === 1 ? '(empty file)' : { reason: 'offset-out-of-range' }
+  if (range.lines.length === 0) return { reason: 'offset-out-of-range' }
+  const last = offset - 1 + range.lines.length
+  const body = range.lines.map((line, index) => `${offset + index}\t${clipped(line)}`)
+  if (range.more) {
+    const of = range.total === undefined ? '; more follow' : ` of ${range.total}`
+    body.push(`(lines ${offset}-${last}${of}; read on with offset=${last + 1})`)
   }
   return body.join('\n')
 }

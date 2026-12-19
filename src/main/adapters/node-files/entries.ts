@@ -15,6 +15,7 @@ import type {
   FileBytes,
   FolderEntry,
   ReadTextResult,
+  ReadLinesResult,
   Refused,
   TextOptions,
   WriteExpectation,
@@ -23,6 +24,7 @@ import type {
 } from '../../ports/environment-files'
 import { decodeText } from '../../../shared/text-shape'
 import { kindOf, readBytesAt, readDir, type ReadResult } from './read'
+import { LINES_BYTES, readLinesAt } from './read-lines'
 import { sha256OfBytes, sha256OfText } from '../node-hash'
 import { platform } from '../platform'
 import { checkReference, resolve } from './resolve'
@@ -150,6 +152,17 @@ export async function readText(environment: string, entry: string, options: Text
   const found = await place(environment, entry)
   if ('reason' in found) return found
   return found.exists ? readAt(found.target, options.maxBytes ?? TEXT_BYTES) : { reason: 'missing' }
+}
+
+export async function readLines(
+  environment: string,
+  entry: string,
+  range: { from: number; count: number },
+  options: TextOptions = {}
+): Promise<ReadLinesResult> {
+  const found = await place(environment, entry)
+  if ('reason' in found) return found
+  return found.exists ? readLinesAt(found.target, range, options.maxBytes ?? LINES_BYTES) : { reason: 'missing' }
 }
 
 /** Das Ergebnis eines Schreibens an `target`: die `version` von `text` oder der Grund. */

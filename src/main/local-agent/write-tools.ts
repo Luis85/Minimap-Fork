@@ -5,7 +5,7 @@
  * dazwischen geändert, kommt `changed` (bei `write_file` `exists`), und nichts wird geschrieben.
  */
 import type { EnvironmentFiles } from '../ports/environment-files'
-import { ownTool, readEntry } from './own-tool'
+import { EDIT_MAX_BYTES, ownTool, readEntry } from './own-tool'
 import { entryOf, parentEntry } from './paths'
 import { refusedStep, type LocalTool } from './registry'
 import { approvalDiff, replaceOnce } from './text'
@@ -21,7 +21,10 @@ export const editFileTool = (files: EnvironmentFiles): LocalTool =>
       kind: 'approval',
       preview: { entry, diff: approvalDiff(entry, text, after) },
       async apply() {
-        const written = await files.update(folder, entry, () => after, { expect: { version } })
+        const written = await files.update(folder, entry, () => after, {
+          expect: { version },
+          maxBytes: EDIT_MAX_BYTES
+        })
         return 'reason' in written ? written : { text: `Edited ${entry}.` }
       }
     }

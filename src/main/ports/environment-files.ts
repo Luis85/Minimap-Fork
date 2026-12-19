@@ -78,6 +78,18 @@ export type ReadTextResult =
   | Refused<'missing' | 'not-a-file' | 'outside' | 'too-large' | 'not-text' | 'failed'>
 
 /**
+ * Ein Ausschnitt der Zeilen einer Textdatei (`readLines`): `lines` ohne Zeilenende, `more`, ob danach noch Zeilen
+ * kommen, `total` die Zahl aller Zeilen, nur wenn sie ohne weiteres Lesen bekannt ist.
+ */
+export interface LineRange {
+  lines: string[]
+  more: boolean
+  total?: number | undefined
+}
+
+export type ReadLinesResult = LineRange | Exclude<ReadTextResult, TextVersion>
+
+/**
  * Unter welcher Bedingung `writeText` ersetzt:
  * - `{ version }`: Die Datei hat noch diesen Stand. Fehlt sie, ist das eine Änderung.
  * - `'absent'`: Es gibt dort nichts.
@@ -227,6 +239,19 @@ export interface EnvironmentFiles {
    * das Lesen, solange sein Ziel in der Umgebung liegt.
    */
   readText(environment: AbsolutePath, entry: EntryPath, options?: TextOptions): Promise<ReadTextResult>
+  /**
+   * Die Zeilen `from` (ab 1) bis `from + count - 1` der Textdatei `entry`, ohne sie ganz zu laden: Das Lesen hört
+   * nach der ersten Zeile hinter dem Ausschnitt auf (ollama-integration/05, G14). Zeilen enden an `\n` oder `\r\n`; ein
+   * Zeilenende am Schluss ist keine weitere Zeile. Eine Zeile über 65 536 Zeichen kommt gekürzt. `maxBytes` (Vorgabe
+   * 256 MiB): größer gilt als `too-large`. `not-text` für ein Nullbyte oder kein UTF-8 im gelesenen Teil. Verweisen
+   * folgt es wie `readText`.
+   */
+  readLines(
+    environment: AbsolutePath,
+    entry: EntryPath,
+    range: { from: number; count: number },
+    options?: TextOptions
+  ): Promise<ReadLinesResult>
   /**
    * Die Bytes der Datei `entry`. `whole` (Vorgabe): ganz, höchstens `limit`
    * Bytes, sonst `too-large`. `start`: höchstens `limit` Bytes vom Anfang, auch

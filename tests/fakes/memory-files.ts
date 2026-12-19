@@ -1,7 +1,7 @@
 /**
  * Dateien der Umgebung im Speicher für Unit-Tests ohne Platte (architecture/53). Ausgeführt
  * sind `kind`, `list`, `readText`, `writeText`, `update` und `stat` (dasselbe `update` wie im
- * Node-Adapter, `adapters/node-files/update.ts`), dazu `resolve` ohne Verweise; jede andere Methode wirft, damit ein
+ * Node-Adapter, `adapters/node-files/update.ts`), dazu `resolve` ohne Verweise und `readLines`; jede andere Methode wirft, damit ein
  * Test, der mehr braucht, es merkt. Diese Methoden bestehen dieselbe Konformitätssuite
  * wie der Node-Adapter (`tests/files/conformance.ts`, architecture/90). Einträge: Pfad
  * relativ zur Umgebung mit `/` und Inhalt als Text oder Bytes; Ordner ergeben sich aus
@@ -10,6 +10,7 @@
  */
 import { absolutePath, entryPath, type AbsolutePath, type EntryPath } from '@src/shared/brands'
 import { sha1OfBytes, sha256OfBytes, sha256OfText } from '../../src/main/adapters/node-hash'
+import { LINES_BYTES } from '../../src/main/adapters/node-files/read-lines'
 import { updateText } from '../../src/main/adapters/node-files/update'
 import { decodeText } from '../../src/shared/text-shape'
 import type {
@@ -17,6 +18,7 @@ import type {
   EntryStat,
   EnvironmentFiles,
   FolderEntry,
+  ReadLinesResult,
   ReadTextResult,
   Refused,
   UpdateChange,
@@ -115,6 +117,15 @@ export function memoryFiles(
       if (data.length > (options.maxBytes ?? TEXT_BYTES)) return { reason: 'too-large' }
       const text = decodeText(data)
       return text === undefined ? { reason: 'not-text' } : { text, version: sha256OfBytes(data) }
+    },
+    // Wie der Node-Adapter, aber aus dem ganzen Text; außerhalb der Konformitätssuite (`MEMORY_FILES_METHODS`).
+    async readLines(environment, entry, { from, count }, options = {}): Promise<ReadLinesResult> {
+      const read = await self.readText(environment, entry, { maxBytes: options.maxBytes ?? LINES_BYTES })
+      if ('reason' in read) return read
+      const all = read.text === '' ? [] : read.text.split(/\r?\n/)
+      if (all.length > 1 && all.at(-1) === '') all.pop()
+      const to = from - 1 + count
+      return { lines: all.slice(from - 1, to), more: all.length > to, total: all.length }
     },
     async writeText(_environment, entry, text, expect: WriteExpectation): Promise<WriteTextResult> {
       const path = normalized(entry)
