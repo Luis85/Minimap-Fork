@@ -104,7 +104,7 @@ describe('FeatureList', () => {
     await toggle.get('input').setValue(true)
     expect(rows(wrapper).map((row) => row.get('strong').text())).toEqual(['Alpha', 'Beta'])
     expect(rows(wrapper)[1]!.classes()).toContain('sunset')
-    expect(rows(wrapper)[1]!.get('.badge').text()).toBe('Eingestellt')
+    expect(rows(wrapper)[1]!.get('.quiet-badge').text()).toBe('Eingestellt')
   })
 
   it('ohne eingestellte Features kein Schalter; sind alle eingestellt, sagt die Liste es', async () => {

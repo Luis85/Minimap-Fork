@@ -20,18 +20,18 @@ function mountSummary(autopilot: boolean, sunset = false) {
 describe('BoardSummary', () => {
   it('nennt „Autopilot“ hinter den Zählern, wenn das Feature markiert ist', () => {
     const wrapper = mountSummary(true)
-    const word = wrapper.get('.summary + .autopilot-word')
+    const word = wrapper.get('.summary + .quiet-badge')
     expect(word.text()).toBe('Autopilot')
   })
 
   it('ohne Markierung steht das Wort nicht da', () => {
     const wrapper = mountSummary(false)
-    expect(wrapper.find('.autopilot-word').exists()).toBe(false)
+    expect(wrapper.find('.quiet-badge').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Autopilot')
   })
 
   it('steht bei einem eingestellten Feature nicht da, auch wenn die Markierung noch dasteht', () => {
     const wrapper = mountSummary(true, true)
-    expect(wrapper.find('.autopilot-word').exists()).toBe(false)
+    expect(wrapper.find('.quiet-badge').exists()).toBe(false)
   })
 })

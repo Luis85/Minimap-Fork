@@ -27,7 +27,7 @@ const attention = computed(() => boardSessions.attentionOf(props.feature.id))
     <span class="label">
       <span class="name">
         <strong>{{ feature.title }}</strong>
-        <span v-if="feature.sunset" class="badge">{{ t.workflow.features.sunsetBadge }}</span>
+        <span v-if="feature.sunset" class="quiet-badge">{{ t.workflow.features.sunsetBadge }}</span>
       </span>
       <span v-if="feature.description" class="description">{{ feature.description }}</span>
       <span v-if="epic" class="in-epic">{{ t.workflow.features.epics.inEpic }} <b>{{ epic }}</b></span>
@@ -102,16 +102,6 @@ const attention = computed(() => boardSessions.attentionOf(props.feature.id))
   font-weight: 600;
   line-height: 1.35;
   overflow-wrap: anywhere;
-}
-
-.badge {
-  padding: 0 8px;
-  color: var(--muted);
-  font-size: var(--text-s);
-  line-height: 1.5;
-  white-space: nowrap;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-round);
 }
 
 .description {

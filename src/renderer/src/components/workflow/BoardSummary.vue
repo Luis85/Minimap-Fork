@@ -62,7 +62,7 @@ const closedHidden = computed(() => closedHiddenOf(all.value, navigation.openOnl
         <AppIcon name="archive" class="small" /><strong>{{ counts.archived }}</strong> {{ t.workflow.counts.archived }}
       </li>
     </ul>
-    <span v-if="board.feature?.autopilot && !board.feature.sunset" class="autopilot-word">{{ t.autopilot.name }}</span>
+    <span v-if="board.feature?.autopilot && !board.feature.sunset" class="quiet-badge">{{ t.autopilot.name }}</span>
     <span class="result-count" role="status">
       {{ t.workflow.board.shown(shown, all.length)
       }}<template v-if="closedHidden"> · {{ t.workflow.board.closedHidden(closedHidden) }}</template>
@@ -107,17 +107,6 @@ const closedHidden = computed(() => closedHiddenOf(all.value, navigation.openOnl
 /* „braucht dich“ und „läuft“: Zähler, die filtern, wie im Raster (styles/components.css). */
 .count-filter .status-word {
   font-variant-numeric: tabular-nums;
-}
-
-/* Leise, wie ein Abzeichen; nicht am Namen, der bricht bei 1030 px schon um. */
-.autopilot-word {
-  padding: 0 8px;
-  color: var(--muted);
-  font-size: var(--text-s);
-  line-height: 1.5;
-  white-space: nowrap;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-round);
 }
 
 .result-count {
