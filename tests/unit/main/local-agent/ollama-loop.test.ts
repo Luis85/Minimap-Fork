@@ -16,7 +16,7 @@ import {
   recorder,
   server,
   startInput
-} from './ollama-harness'
+} from '../adapters/ollama/ollama-harness'
 
 afterEach(cleanUp)
 
