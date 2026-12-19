@@ -1,7 +1,7 @@
 // Job 07 „Backlog steuern“, Use Case 7 (job.md).
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, expect, find, test } from '../../support/harness.mjs'
+import { Key, byRole, expect, find, keys, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { expectWindows, showStartPage, startTitle } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
@@ -11,12 +11,14 @@ import {
   column,
   featureRow,
   featuresDir,
+  fileMatches,
   localConfig,
   openBacklog,
   openBoard
 } from './ausgangslage.mjs'
 
-const dialog = () => byRole('dialog', 'Workflow konfigurieren')
+/** Der Abschnitt „Workflow › Board“ der Seite Einstellungen (app-rahmen/90), eine Region mit dem Namen seines Titels. */
+const section = () => byRole('region', 'Workflow / Board')
 
 nordlicht(({ openProject, start }) => {
   test.describe('Backlog steuern › Workflow einrichten', () => {
@@ -29,21 +31,26 @@ nordlicht(({ openProject, start }) => {
         await openProject()
         await openBacklog()
         await find('button*=Workflow konfigurieren', backlog()).click()
-        await expect(dialog()).toBeVisible()
+        await expect(section()).toBeVisible()
       })
 
-      await test.step('Basisordner docs/features eingeben', async () => {
-        await byRole('textbox', 'Pfad im Ordner', dialog()).fill('docs/features')
-        await expect(dialog()).toContainText('Ordner gefunden.')
+      await test.step('Basisordner docs/features eingeben, mit Enter übernehmen', async () => {
+        await byRole('textbox', 'Pfad im Ordner', section()).fill('docs/features')
+        await keys(Key.Enter)
+        await expect(section()).toContainText('Ordner gefunden.')
       })
 
       await test.step('Spalte 4 in „Umsetzen“ umbenennen', async () => {
-        await byRole('textbox', 'Name der Spalte 4', dialog()).fill('Umsetzen')
-        await expect(byRole('textbox', 'Name der Spalte 4', dialog())).toHaveValue('Umsetzen')
+        await byRole('textbox', 'Name der Spalte 4', section()).fill('Umsetzen')
+        await expect(byRole('textbox', 'Name der Spalte 4', section())).toHaveValue('Umsetzen')
       })
 
-      await test.step('Speichern', async () => {
-        await find('button*=Speichern', dialog()).click()
+      await test.step('Ohne Speichern: Die Konfiguration liegt kurz danach im Profil', async () => {
+        await fileMatches(localConfig, (text) => text.includes('docs/features') && text.includes('Umsetzen'))
+      })
+
+      await test.step('Zurück ins Feature Backlog', async () => {
+        await openBacklog()
         await expect(featureRow('Gamma')).toBeVisible()
       })
 

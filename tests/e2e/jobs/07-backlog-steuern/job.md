@@ -169,19 +169,20 @@ Andere Grenze: eine Session von außen (`claude agents`) und ihr Zustand nach f�
 
 Datei: `workflow-einrichten.e2e.mjs`
 
-- **Auslöser:** „Workflow konfigurieren“ im Feature Backlog: Basisordner und Spalten ändern, speichern.
+- **Auslöser:** „Workflow konfigurieren“ im Feature Backlog öffnet Einstellungen › Workflow › Board (app-rahmen/90): Basisordner und Spalten ändern; ohne Speichern gilt die Änderung kurz danach.
 - **Ergebnis:** Das Feature Backlog liest Features aus dem neuen Basisordner, die Spalte trägt den neuen Namen, auch nach dem Wiederöffnen der Umgebung.
 - **Grenzen:** Dateisystem (Basisordner, Konfiguration im Profil), IPC, Fenster schließen und wieder öffnen.
 
 ### Journey: Tickets aus dem eigenen Basisordner stehen in der umbenannten Spalte, auch nach dem Wiederöffnen
 
-1. `docs/features/gamma/issues/01-g.md` (claimed) anlegen, Umgebung Nordlicht öffnen, „Workflow konfigurieren“ → Dialog.
-2. Basisordner `docs/features` → „Ordner gefunden.“.
+1. `docs/features/gamma/issues/01-g.md` (claimed) anlegen, Umgebung Nordlicht öffnen, „Workflow konfigurieren“ → Abschnitt „Workflow / Board“ der Seite Einstellungen.
+2. Basisordner `docs/features`, Enter → „Ordner gefunden.“.
 3. Spalte 4 in „Umsetzen“ umbenennen → im Feld.
-4. Speichern → Zeile Gamma im Feature Backlog.
-5. Feature Gamma öffnen → „G“ in „Umsetzen“.
-6. Fenster schließen, Nordlicht wieder öffnen, Board Gamma → „G“ in „Umsetzen“.
-7. `profile/workflow.json` → `docs/features`.
+4. Ohne Speichern → `profile/workflow.json` mit `docs/features` und „Umsetzen“.
+5. Feature Backlog im Ribbon → Zeile Gamma.
+6. Feature Gamma öffnen → „G“ in „Umsetzen“.
+7. Fenster schließen, Nordlicht wieder öffnen, Board Gamma → „G“ in „Umsetzen“.
+8. `profile/workflow.json` → `docs/features`.
 
 ## 8. Ticket aus dem Session-Baum öffnen
 
