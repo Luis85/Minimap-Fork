@@ -52,7 +52,7 @@ const attention = computed(() => boardSessions.attentionOf(props.feature.id))
   gap: 12px 16px;
   box-sizing: border-box;
   width: 100%;
-  padding: 12px 48px 12px 16px;
+  padding: 12px 142px 12px 16px;
   font: inherit;
   color: inherit;
   text-align: left;
@@ -185,7 +185,7 @@ const attention = computed(() => boardSessions.attentionOf(props.feature.id))
 @container workflow (max-width: 720px) {
   .feature-row {
     grid-template-columns: minmax(0, 1fr) 16px;
-    padding: 12px 44px 12px 12px;
+    padding: 12px 138px 12px 12px;
   }
 
   .go {

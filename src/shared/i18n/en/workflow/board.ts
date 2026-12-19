@@ -90,6 +90,7 @@ export const board: Pick<
       needsYou: 'needs you:',
       running: 'running:',
       more: (count) => `+${count}`,
+      autopilotShare: (on, of) => `${on}/${of}`,
       inEpic: 'in',
       searchAll: 'Search features and epics',
       searchEpic: 'Search features in this epic',

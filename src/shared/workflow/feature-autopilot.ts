@@ -51,3 +51,17 @@ export function epicFeatureIds(features: readonly Pick<Feature, 'id' | 'epic' | 
   if (!epic) return []
   return features.filter((one) => one.epic === epic && !one.sunset).map(({ id }) => id)
 }
+
+/**
+ * Der Schalter am Epic (Q116): wie viele seiner Features (`epicFeatureIds`) den
+ * Autopilot an haben, von wie vielen. `isOn` sagt es je Feature, die Ansicht
+ * etwa mit dem Wert, der gerade geschrieben wird.
+ */
+export function epicAutopilot<F extends Pick<Feature, 'id' | 'epic' | 'sunset'>>(
+  features: readonly F[],
+  epic: string,
+  isOn: (feature: F) => boolean
+): { on: number; of: number } {
+  const members = features.filter((one) => !!epic && one.epic === epic && !one.sunset)
+  return { on: members.filter(isOn).length, of: members.length }
+}

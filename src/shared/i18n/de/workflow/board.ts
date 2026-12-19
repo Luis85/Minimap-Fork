@@ -90,6 +90,8 @@ export const board = {
       needsYou: 'braucht dich:',
       running: 'läuft:',
       more: (count: number) => `+${count}`,
+      /** Der Schalter „Autopilot“ am Epic, wenn nur einige seiner Features ihn an haben: „2/5“ (workflow-board/62). */
+      autopilotShare: (on: number, of: number) => `${on}/${of}`,
       inEpic: 'in',
       searchAll: 'Features und Epics suchen',
       searchEpic: 'Features in diesem Epic suchen',
