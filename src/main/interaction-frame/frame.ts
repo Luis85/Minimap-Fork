@@ -26,7 +26,7 @@
  */
 import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
-import { optionOfProposal, pageOf } from '../../shared/interactions/custom-page'
+import { optionOfProposal, pageOf, pageSourceOf } from '../../shared/interactions/custom-page'
 import { frameQuestionOf, selectable } from '../../shared/interactions/frame-question'
 import { quickFrameSubmission } from '../../shared/interactions/quick/submission'
 import {
@@ -247,7 +247,7 @@ export function createInteractionFrame(parts: FrameParts) {
       interactionId: id,
       version,
       workdir,
-      packagePath: page.package,
+      ...pageSourceOf(page),
       entry: page.entry
     })
     if ('reason' in snapshot) return packageRefusal(snapshot.reason)
