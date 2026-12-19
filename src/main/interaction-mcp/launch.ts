@@ -5,7 +5,8 @@
  * Umgebung ergibt sich aus dem Arbeitsordner wie im Fenster (`environment-of.ts`):
  * auch ein Worktree oder Unterordner gehört zu ihr, und ihre Fragen liegen unter
  * ihrem Pfad, gleich in welcher Schreibung der Lauf startet. Dann ein Token je
- * Lauf, die Datei für `--mcp-config` (0600) und beim Ende des Laufs Widerruf und
+ * Lauf, der Eintrag des Servers (für `mcp_set_servers` über stdin, Ticket 05), dieselbe
+ * Angabe als Datei für `--mcp-config` (0600) und beim Ende des Laufs Widerruf und
  * Löschen. Die Pipe geht beim ersten Lauf auf und bleibt offen; scheitert sie,
  * versucht der nächste Lauf es wieder. Reste früherer Programmläufe (etwa nach
  * einem Absturz) räumt der Start weg, bevor die erste Datei entsteht.
