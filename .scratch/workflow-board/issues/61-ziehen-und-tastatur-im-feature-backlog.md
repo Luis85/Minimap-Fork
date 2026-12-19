@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 61: Ziehen und Tastatur im Feature Backlog
 
 **What to build:** Epics und Features lassen sich im Feature Backlog per Ziehen und per Tastatur ordnen, wie im Clickdummy aus Ticket 59; das schreibt die Listen aus Ticket 60.
@@ -26,3 +30,5 @@ Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/sp
 2026-12-19: Übergabe an den Autopilot.
 
 2026-12-19: Übernommen von implement-feature (workflow-board 60–62 mit always-on-agents 20), Zweig feature/workflow-board.
+
+2026-12-19: Gebaut in Welle 2 (69835caa3 bis 6c2a211e1), zusammengeführt in feature/workflow-board; Prüfung am Ende. Epics nur aus `epic:` (ohne Eintrag in workflow.json) sind nicht ziehbar, sie haben keine Liste.

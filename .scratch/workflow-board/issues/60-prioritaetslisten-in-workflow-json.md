@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 60: Prioritätslisten in `workflow.json`
 
 **What to build:** Die Reihenfolge der Features steht in der Workflow-Konfiguration: `features` je Eintrag in `epics` und `looseFeatures` für Features ohne Epic; Feature Backlog, Seitenleiste und Autopilot lesen sie.
@@ -24,3 +28,5 @@ Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/sp
 2026-12-19: Übergabe an den Autopilot.
 
 2026-12-19: Übernommen von implement-feature (workflow-board 60–62 mit always-on-agents 20), Zweig feature/workflow-board.
+
+2026-12-19: Gebaut in Welle 1 (57aeec30d, abbfebda0, acb9cf9bc), zusammengeführt in feature/workflow-board; Prüfung am Ende.

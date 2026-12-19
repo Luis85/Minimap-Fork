@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 20: Markierung „Autopilot“ im Repo
 
 **What to build:** Ein Feature ist für den Autopilot markiert durch `autopilot: true` in seiner `spec.md`; der Wächter holt nur Tickets markierter Features, und eine alte lokale Auswahl lässt sich einmal ins Repo übernehmen.
@@ -24,3 +28,5 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q85, Q8
 2026-12-19: Übergabe an den Autopilot.
 
 2026-12-19: Übernommen von implement-feature (workflow-board 60–62 mit always-on-agents 20), Zweig feature/workflow-board.
+
+2026-12-19: Gebaut in Welle 1 (7e76b3a57, 5b824e3e1, fc6ffe4d4), zusammengeführt in feature/workflow-board; Prüfung am Ende.
