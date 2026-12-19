@@ -10,6 +10,7 @@ import { slotsByPlugin } from '@src/renderer/src/plugins/define'
 import { usePluginRegisterStore } from '@src/renderer/src/stores/plugin-register'
 import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
 import { corePlugins } from '@src/shared/plugins'
+import type { Plugin } from '@src/shared/plugins/define'
 import { fakeApi } from '../../../api-module'
 import { probeManifest, userProbe } from '@tests/support/user-probe'
 
@@ -23,7 +24,9 @@ const userWord = { name: 'NutzerWort' }
 
 describe('Teile von Kern und Nutzern im Store plugin-slots (erweiterungen/25)', () => {
   it('eine Probe je Herkunft: beide da; der Schalter nimmt je genau die eine weg und bringt sie wieder', async () => {
-    const monitor = corePlugins.find(({ id }) => id === 'system-monitor')
+    // Breit typisiert: Ohne den Systemmonitor (Probe „Entfernen“, erweiterungen/22) übersetzt der Vergleich weiter.
+    const plugins: readonly Plugin[] = corePlugins
+    const monitor = plugins.find(({ id }) => id === 'system-monitor')
     if (!monitor) throw new Error('system-monitor fehlt')
     const zaehler = userProbe(probeManifest('zaehler'))
     usePluginRegisterStore().connectUsers(() => [zaehler])
