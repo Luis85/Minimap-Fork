@@ -53,9 +53,10 @@ export const SERVER_INSTRUCTIONS =
  * 1.9: Kurztyp `style` (agent-driven-interactions/47);
  * 1.10: Katalog der Standardvorlagen mit list_templates, get_template, create_from_template (agent-driven-interactions/13);
  * 1.11: matrix und batch (agent-driven-interactions/44);
- * 1.12: Kurztyp architecture, Zweck report und Modus informational (agent-driven-interactions/50).
+ * 1.12: Kurztyp architecture, Zweck report und Modus informational (agent-driven-interactions/50);
+ * 1.14: Inhaltstyp quiz mit Zweck quiz, Modus informational im Umfang (agent-driven-interactions/28).
  */
-const SERVER_VERSION = '1.12.0'
+const SERVER_VERSION = '1.14.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')

@@ -47,15 +47,15 @@ describe('list_templates', () => {
     const agent = await harness.agent()
     const found = await agent.call('list_templates', { query: 'Selbsttest zum Lernen' })
     expect(found.isError).toBe(false)
-    expect(found.structured['recommended']).toMatchObject({ id: 'quiz', version: 1 })
+    expect(found.structured['recommended']).toMatchObject({ id: 'quiz', version: 2 })
     expect(found.structured['templates']).toEqual([
       expect.objectContaining({
         id: 'quiz',
         goal: 'quiz',
         useCase: expect.any(String),
         returns: { kind: 'quiz_result', fields: expect.any(String) },
-        // Lernmodus und Selbsttest kommen mit 28; bis dahin setzt der Controller den Zweck nicht um.
-        available: false
+        // Lernmodus und Selbsttest setzt der Controller seit 28 um.
+        available: true
       })
     ])
   })
@@ -65,7 +65,10 @@ describe('list_templates', () => {
     const all = (await agent.call('list_templates', {})).structured['templates'] as Record<string, unknown>[]
     expect(all.map((entry) => entry['id'])).toEqual(STANDARD_TEMPLATES.map((template) => template.id))
     expect(all.every((entry) => (entry['returns'] as { fields: string }).fields.length > 0)).toBe(true)
-    expect(all.filter((entry) => entry['available']).map((entry) => entry['goal'])).toEqual(Array(9).fill('decision'))
+    expect(all.filter((entry) => entry['available']).map((entry) => entry['goal'])).toEqual([
+      ...Array(9).fill('decision'),
+      'quiz'
+    ])
     const vague = await agent.call('list_templates', { query: 'UI' })
     expect(vague.structured).not.toHaveProperty('recommended')
     const reports = await agent.call('list_templates', { goal: 'report' })
@@ -120,10 +123,14 @@ describe('get_template', () => {
     })
   })
 
-  it('das Quiz trägt sein geprüftes Modell', async () => {
+  it('das Quiz trägt sein Modell im Inhaltstyp quiz; die Näherung der Fassung 1 gibt es nicht mehr', async () => {
     const agent = await harness.agent()
-    const read = await agent.call('get_template', { id: 'quiz', version: 1 })
-    expect(read.structured).toMatchObject({ goal: 'quiz', quiz: { quizId: 'agent-knowledge', version: 1 } })
+    const read = await agent.call('get_template', { id: 'quiz', version: 2 })
+    expect(read.structured).toMatchObject({ goal: 'quiz', content: { type: 'quiz', quizId: 'agent-knowledge' } })
+    expect((await agent.call('get_template', { id: 'quiz', version: 1 })).structured).toEqual({
+      reason: 'unsupported',
+      path: '/version'
+    })
   })
 })
 
@@ -184,14 +191,19 @@ describe('create_from_template', () => {
     }
   )
 
-  it('Quiz und Bericht bleiben unsupported, bis 28 und 30 ihre Zwecke umsetzen; es entsteht keine Seite', async () => {
+  it('der Bericht bleibt unsupported, bis 30 seinen Zweck umsetzt; es entsteht keine Seite', async () => {
     const agent = await harness.agent()
-    for (const id of ['quiz', 'report'])
-      expect((await agent.call('create_from_template', { requestKey: `${id}-1`, id, version: 1 })).structured).toEqual({
-        reason: 'unsupported',
-        path: '/purpose'
-      })
+    const created = await agent.call('create_from_template', { requestKey: 'report-1', id: 'report', version: 1 })
+    expect(created.structured).toEqual({ reason: 'unsupported', path: '/purpose' })
     expect(Object.keys(controller.book().interactions)).toEqual([])
+  })
+
+  it('das Quiz entsteht als informative Seite ohne offene Frage (Ticket 28)', async () => {
+    const agent = await harness.agent()
+    const created = await agent.call('create_from_template', { requestKey: 'quiz-1', id: 'quiz', version: 2 })
+    expect(created.structured).toMatchObject({ state: 'published', template: { id: 'quiz', version: 2 } })
+    const state = await agent.call('get_state', { interactionId: idOf(created.structured) })
+    expect(state.structured).toMatchObject({ purpose: 'quiz', mode: 'informational' })
   })
 
   it('mit einem Controller, der Quiz und Bericht umsetzt, entstehen informative Seiten ohne offene Frage', async () => {
@@ -206,7 +218,7 @@ describe('create_from_template', () => {
       const agent = await other.agent()
       const listed = await agent.call('list_templates', { goal: 'quiz' })
       expect(listed.structured['templates']).toEqual([expect.objectContaining({ id: 'quiz', available: true })])
-      const created = await agent.call('create_from_template', { requestKey: 'quiz-1', id: 'quiz', version: 1 })
+      const created = await agent.call('create_from_template', { requestKey: 'quiz-1', id: 'quiz', version: 2 })
       expect(created.structured).toMatchObject({ state: 'published', template: { id: 'quiz' } })
       const state = await agent.call('get_state', { interactionId: idOf(created.structured) })
       expect(state.structured).toMatchObject({ purpose: 'quiz', mode: 'informational' })

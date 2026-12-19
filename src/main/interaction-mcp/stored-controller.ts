@@ -27,13 +27,14 @@ import type { BookKeeping } from './book-keeping'
  * Was v1 umsetzt: eine Entscheidung als Custom-Seite im Gast, als Compose-Baum
  * (Ticket 11) oder als Kurztyp
  * (`quick/index.ts`, agent-driven-interactions/42), dessen Baustein im
- * App-Rahmen rendert (Q89, Ticket 11), blockierend oder nicht blockierend.
+ * App-Rahmen rendert (Q89, Ticket 11), blockierend, nicht blockierend oder informierend; dazu das Quiz
+ * (Ticket 28) mit eigenem Zweck, nur informierend (`framingProblem`).
  * Jeder registrierte Kurztyp braucht seinen Baustein (`frame` im Verzeichnis
  * und eine Zeile in den Bausteinen der Oberfläche); ein Test hält das fest.
  */
 const V1_SCOPE: CapabilityScope = {
-  purposes: ['decision'],
-  modes: ['blocking', 'non-blocking'],
+  purposes: ['decision', 'quiz'],
+  modes: ['blocking', 'non-blocking', 'informational'],
   levels: ['quick', 'compose', 'custom'],
   contentTypes: CONTENT_TYPES
 }
@@ -54,7 +55,8 @@ function framingProblem(scope: CapabilityScope, { content, purpose, mode }: Inte
     if (purpose !== own) return refuse('unsupported', '/purpose')
     return mode === 'informational' ? undefined : refuse('unsupported', '/mode')
   }
-  if (!scope.purposes.includes(purpose)) return refuse('unsupported', '/purpose')
+  // Ein Quiz braucht seinen Inhaltstyp (Ticket 28): Eine Entscheidung trägt keinen Lösungsschlüssel.
+  if (purpose === 'quiz' || !scope.purposes.includes(purpose)) return refuse('unsupported', '/purpose')
   if (!scope.modes.includes(mode)) return refuse('unsupported', '/mode')
   return undefined
 }

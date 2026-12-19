@@ -7,6 +7,7 @@ import { readCreateRequest } from '@src/shared/interactions/interaction'
 import { CONTENT_TYPES } from '@src/shared/interactions/mcp-results'
 import { checkContentModel, checkQuiz } from '@src/shared/interactions/model-check'
 import { quickAnswerProblem } from '@src/shared/interactions/quick/read'
+import { quizModelOf, type QuizContent } from '@src/shared/interactions/quick/quiz-content'
 import { STANDARD_TEMPLATES, templateOf } from '@src/shared/interactions/templates'
 import { normalizeSearch } from '@src/shared/interactions/templates/search'
 
@@ -75,26 +76,28 @@ describe('Standardvorlagen', () => {
     }
   )
 
-  it('das Quiz besteht die Modellprüfung aus 12 und zeigt dieselben Aufgaben und Optionen', () => {
+  it('das Quiz ist ab Fassung 2 der Inhaltstyp quiz und besteht die Modellprüfung aus 12', () => {
     const quiz = STANDARD_TEMPLATES.find((template) => template.id === 'quiz')!
-    expect(checkQuiz(quiz.quiz)).toEqual([])
-    const tasks = (quiz.quiz?.['tasks'] ?? []) as { id: string; kind: string; options?: { id: string }[] }[]
-    const leaves = quiz.content['children'] as { id: string; kind: string; options?: { id: string }[] }[]
-    expect(leaves.map((leaf) => leaf.id)).toEqual(tasks.map((task) => task.id))
-    // Einzelwahl als choice, Mehrfachwahl als many, Zahl als slider, Kurztext als text; Optionen mit denselben IDs.
-    const leafKind = { single: 'choice', multiple: 'many', number: 'slider', short_text: 'text' }
-    for (const [index, task] of tasks.entries()) {
-      expect(leaves[index]?.kind).toBe(leafKind[task.kind as keyof typeof leafKind])
-      expect(leaves[index]?.options?.map((option) => option.id)).toEqual(task.options?.map((option) => option.id))
-    }
-    expect(tasks.map((task) => task.kind)).toEqual(['single', 'multiple', 'number', 'short_text'])
+    expect(quiz).toMatchObject({ version: 2, content: { type: 'quiz' } })
+    const read = readCreateRequest({ requestKey: 'k1', content: quiz.content })
+    expect(read).not.toHaveProperty('reason')
+    const model = quizModelOf(quiz.content as unknown as QuizContent)!
+    expect(checkQuiz(model)).toEqual([])
+    expect(model.tasks.map((task) => task.kind)).toEqual(['single', 'multiple', 'number', 'short_text'])
+    // Lernmodus: jede Aufgabe hat Hinweis, Erklärung und Beleg.
+    for (const item of (quiz.content as unknown as QuizContent).items)
+      expect(item).toMatchObject({ hint: expect.any(String), explanation: expect.any(String), evidence: expect.any(String) })
   })
 
-  it('ein Quiz mit Lösung außerhalb der Optionen fällt durch die Modellprüfung', () => {
+  it('ein Quiz mit Lösung außerhalb der Optionen wird abgewiesen', () => {
     const quiz = STANDARD_TEMPLATES.find((template) => template.id === 'quiz')!
-    const broken = structuredClone(quiz.quiz) as { tasks: { correct: unknown }[] }
-    broken.tasks[0]!.correct = 'missing'
-    expect(checkQuiz(broken)).toEqual([expect.objectContaining({ kind: 'invalid_model' })])
+    const broken = structuredClone(quiz.content) as unknown as QuizContent
+    broken.items[0]!.correct = ['missing']
+    expect(readCreateRequest({ requestKey: 'k1', content: broken })).toMatchObject({
+      reason: 'invalid_input',
+      path: '/content/items/0/correct/0',
+      rule: 'known_option'
+    })
   })
 })
 
