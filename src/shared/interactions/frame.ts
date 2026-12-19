@@ -20,6 +20,8 @@ import { frameQuestionOf, type FrameQuestion } from './frame-question'
 import type { QuickTypeName } from './quick/index'
 import { composeValuesSchema, type ComposeNode, type ComposeValues } from './quick/compose-tree'
 import { answersInValues } from './quick/quick-type'
+import type { GrillingAnswer, GrillingDraft } from './quick/grilling-round'
+import type { GrillingFrame } from './quick/grilling-steps'
 import type { ReportFrame } from './quick/report'
 import type { StyleFrame } from './quick/style'
 import type { InteractionEventId } from './ids'
@@ -54,6 +56,10 @@ export interface FrameItem {
   quiz?: QuizFrame
   /** Der lokale Lauf eines Quiz: Start, Aufgabe, Übersicht oder Auswertung, berechnet im Hauptprozess (Ticket 28). */
   quizRun?: QuizRunView
+  /** Die Schritte einer Fragerunde (Ticket 15); fehlt bei jedem anderen Baustein. */
+  grilling?: GrillingFrame
+  /** Der lokale Entwurf der Fragerunde, nur für die gezeigte Fassung; ohne beginnt die Runde leer. */
+  round?: GrillingDraft
   /** Befunde, Belege und Prüfungen eines Berichts (Ticket 30); nur zum Lesen, ohne Antwort. */
   report?: ReportFrame
   sent?: SentAnswer
@@ -109,6 +115,7 @@ type LocalParts = Pick<
   | 'values'
   | 'nextVersion'
   | 'quizRun'
+  | 'round'
 >
 
 /** Die Frage im Rahmen oder `undefined`, wenn die Interaktion weder Custom-Seite noch Kurztyp mit Baustein ist. */
@@ -129,6 +136,7 @@ export function frameItemOf(interaction: Interaction, draft?: string, local: Loc
     ...(shown.style && { style: shown.style }),
     ...(shown.architecture && { architecture: shown.architecture }),
     ...(shown.quiz && { quiz: shown.quiz }),
+    ...(shown.grilling && { grilling: shown.grilling }),
     ...(shown.report && { report: shown.report }),
     ...(draft !== undefined && { draft }),
     ...(sent && { sent }),
@@ -145,6 +153,8 @@ export interface LocalDraft {
   optionId?: string
   /** Die Werte je Blatt eines Compose-Baums (Ticket 11); ein alter Entwurf hat nur `optionId`. */
   values?: ComposeValues
+  /** Der Entwurf einer Fragerunde (Ticket 15): Zweige je Frage, Übersprungenes, Schritt und Übersicht. */
+  round?: GrillingDraft
 }
 
 const draftAnswersSchema = v.pipe(
@@ -156,8 +166,15 @@ const draftAnswersSchema = v.pipe(
   v.check((answers) => answers.option !== undefined || answers.values !== undefined)
 )
 
+/** Die Ansicht einer Fragerunde: ihre Zweige und ihr Schritt, dazu Fassung, Übersprungenes und Übersicht. */
+const roundView = (version: number, { branches, skipped, step, overview }: GrillingDraft): CheckpointView => ({
+  ...(step !== undefined && { step }),
+  branches,
+  round: { version, skipped, ...(overview && { overview }) }
+})
+
 /** Die Ansicht mit der lokalen Auswahl als aktiver, unbestätigter Zweig der Frage. */
-export const draftView = (questionId: string, draft: LocalDraft): CheckpointView => ({
+const answerView = (questionId: string, draft: LocalDraft): CheckpointView => ({
   branches: {
     active: {
       [questionId]: {
@@ -173,8 +190,20 @@ export const draftView = (questionId: string, draft: LocalDraft): CheckpointView
   }
 })
 
+/**
+ * Die Ansicht mit der lokalen Auswahl als aktiver, unbestätigter Zweig der Frage; eine Fragerunde (Ticket 15)
+ * bringt ihre eigenen Zweige mit.
+ */
+export const draftView = (questionId: string, draft: LocalDraft): CheckpointView =>
+  draft.round ? roundView(draft.version, draft.round) : answerView(questionId, draft)
+
 /** Die lokale Auswahl aus einer gespeicherten Ansicht; `undefined`, wenn keine passt. */
 export function draftOfView(view: CheckpointView | undefined, questionId: string): LocalDraft | undefined {
+  if (view?.round) {
+    const { version, skipped, overview } = view.round
+    const step = view.step === undefined ? {} : { step: view.step }
+    return { version, round: { branches: view.branches, skipped, ...step, ...(overview && { overview }) } }
+  }
   const branch = view?.branches.active[questionId]
   const read = v.safeParse(draftAnswersSchema, branch?.answers)
   if (!read.success || branch?.confirmed) return undefined
@@ -197,6 +226,8 @@ export interface FrameSend {
   optionId?: string
   /** Bei `send` eines Compose-Baums: die Werte, die der Rahmen zeigte (Ticket 11). */
   values?: ComposeValues
+  /** Bei `send` einer Fragerunde: die Antworten, die die Vorschau zeigte (Ticket 15). */
+  answers?: GrillingAnswer[]
   /** Nur bei `own`: der eigene Text. */
   text?: string
 }

@@ -27,6 +27,8 @@ import { budgetType } from './budget'
 import { bugType } from './bug'
 import { choiceType } from './choice'
 import { composeType } from './compose'
+import { databaseType } from './database'
+import { grillingType } from './grilling'
 import { handoffType } from './handoff'
 import { impactType } from './impact'
 import { matrixType } from './matrix'
@@ -59,8 +61,12 @@ const QUICK_TYPES = {
   quiz: quizType,
   // API-Vergleich (Ticket 54): im Rahmen ein Compose-Baum aus dem Vergleich mit Migrationsweg und einem Hinweis.
   api: apiType,
+  // Fragerunde mit Empfehlungen (Ticket 15): geführte Ansicht und Übersicht auf demselben Entwurf (`grilling-round.ts`).
+  grilling: grillingType,
   // Bericht (Ticket 30): Befunde mit Beleg oder Lücke, nur informativ, ohne Antwort.
   report: reportType,
+  // Datenmodell und Migrationsvorschlag (Ticket 55): im Rahmen ein Compose-Baum aus Spalte, Datentyp und Pflicht.
+  database: databaseType,
   // Änderungsfolgen (Ticket 58): Abhängigkeitsmodell, Ausgangspunkt und erreichbare Prüfbereiche.
   impact: impactType
 } as const satisfies Readonly<Record<string, AnyQuickType>>

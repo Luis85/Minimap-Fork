@@ -144,7 +144,9 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
         'architecture',
         'quiz',
         'api',
+        'grilling',
         'report',
+        'database',
         'impact'
       ]
     })

@@ -14,6 +14,8 @@ import BatchBlock from './BatchBlock.vue'
 import BudgetBlock from './BudgetBlock.vue'
 import ImpactBlock from './ImpactBlock.vue'
 import ComposeBlock from './ComposeBlock.vue'
+import DatabaseBlock from './DatabaseBlock.vue'
+import GrillingBlock from './GrillingBlock.vue'
 import MatrixBlock from './MatrixBlock.vue'
 import QuickChoice from './QuickChoice.vue'
 import QuickStyle from './QuickStyle.vue'
@@ -38,8 +40,11 @@ const blocks = {
   architecture: ArchitectureBlock,
   quiz: QuizBlock,
   api: ApiBlock,
+  // Ticket 15: Fragerunde, geführt und als Übersicht auf demselben lokalen Entwurf.
+  grilling: GrillingBlock,
   // Ticket 30: Befunde, Belege und Prüfungen, nur zum Lesen.
   report: ReportBlock,
+  database: DatabaseBlock,
   // Ticket 58: Ausgangspunkt, Abhängigkeiten im C4-Layout und erreichbare Prüfbereiche.
   impact: ImpactBlock
 } satisfies Record<QuickTypeName, Component>

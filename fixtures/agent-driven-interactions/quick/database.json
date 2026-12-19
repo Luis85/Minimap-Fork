@@ -1,0 +1,93 @@
+{
+  "example": {
+    "requestKey": "example-database-1",
+    "content": {
+      "type": "database",
+      "tables": [
+        { "id": "imports", "label": "imports" },
+        { "id": "rows", "label": "import_rows" }
+      ],
+      "rows": 1240
+    }
+  },
+  "answer": {
+    "tableId": "imports",
+    "column": "source_name",
+    "type": "TEXT",
+    "required": true,
+    "fill": ""
+  },
+  "invalid": [
+    {
+      "name": "nur eine Tabelle",
+      "content": { "type": "database", "tables": [{ "id": "imports", "label": "imports" }], "rows": 1240 },
+      "path": "/content/tables",
+      "rule": "too_few"
+    },
+    {
+      "name": "doppelte Tabellen-ID",
+      "content": {
+        "type": "database",
+        "tables": [
+          { "id": "imports", "label": "imports" },
+          { "id": "imports", "label": "import_rows" }
+        ],
+        "rows": 1240
+      },
+      "path": "/content/tables/1/id",
+      "rule": "unique_ids"
+    },
+    {
+      "name": "Tabelle ohne Namen",
+      "content": {
+        "type": "database",
+        "tables": [
+          { "id": "imports", "label": "  " },
+          { "id": "rows", "label": "import_rows" }
+        ],
+        "rows": 1240
+      },
+      "path": "/content/tables/0/label",
+      "rule": "not_empty"
+    },
+    {
+      "name": "negative Zeilenzahl",
+      "content": {
+        "type": "database",
+        "tables": [
+          { "id": "imports", "label": "imports" },
+          { "id": "rows", "label": "import_rows" }
+        ],
+        "rows": -1
+      },
+      "path": "/content/rows",
+      "rule": "out_of_range"
+    },
+    {
+      "name": "fehlende Zeilenzahl",
+      "content": {
+        "type": "database",
+        "tables": [
+          { "id": "imports", "label": "imports" },
+          { "id": "rows", "label": "import_rows" }
+        ]
+      },
+      "path": "/content/rows",
+      "rule": "required"
+    },
+    {
+      "name": "fremdes Feld",
+      "content": {
+        "type": "database",
+        "tables": [
+          { "id": "imports", "label": "imports" },
+          { "id": "rows", "label": "import_rows" }
+        ],
+        "rows": 1240,
+        "sql": "ALTER TABLE imports DROP COLUMN id"
+      },
+      "path": "/content/sql",
+      "rule": "unknown_field"
+    }
+  ]
+}

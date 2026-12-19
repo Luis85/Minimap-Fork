@@ -27,6 +27,22 @@ export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly Quick
     { path: '/payload/changeIds/<i>', rule: 'unique_ids', when: 'answer names a change twice' },
     { path: '/payload/changeIds/<i>', rule: 'known_option', when: 'answer names an unknown change' }
   ],
+  // Ticket 15: Fragerunde; Inhalt beim Anlegen, Antwort im Ereignis (nur aktive, bestätigte Schritte).
+  grilling: [
+    { path: '/content/steps', rule: 'too_few', when: 'no step' },
+    { path: '/content/steps/<i>/id', rule: 'unique_ids', when: 'two steps share an id' },
+    { path: '/content/steps/<i>/id', rule: 'invalid_value', when: 'step id is a built-in object member' },
+    { path: '/content/steps/<i>/options/<i>/id', rule: 'unique_ids', when: 'two options of a step share an id' },
+    { path: '/content/steps/<i>/recommendedId', rule: 'known_option', when: 'recommendation names no option' },
+    { path: '/content/steps/<i>/when/step', rule: 'earlier_step', when: 'condition names itself or a later step' },
+    { path: '/content/steps/<i>/when/equals', rule: 'known_option', when: 'condition names no option of that step' },
+    { path: '/content/steps/<i>/group', rule: 'invalid_value', when: 'steps of one group are not adjacent' },
+    { path: '/payload/answers/<i>/stepId', rule: 'unique_ids', when: 'answer names a step twice' },
+    { path: '/payload/answers/<i>/stepId', rule: 'known_option', when: 'answer names an unknown step' },
+    { path: '/payload/answers/<i>/optionId', rule: 'known_option', when: 'answer names an unknown option' },
+    { path: '/payload/answers/<i>/stepId', rule: 'invalid_value', when: 'answer for a step off the active path' },
+    { path: '/payload/answers', rule: 'required', when: 'a required active step has no answer' }
+  ],
   // Ticket 30: Bericht; nur der Inhalt wird geprüft, eine Antwort gibt es nicht.
   report: [
     { path: '/content/findings', rule: 'too_few', when: 'no finding' },
@@ -41,6 +57,24 @@ export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly Quick
     { path: '/content/checks/<i>/test', rule: 'required', when: 'check result without a named test' },
     { path: '/content/checks/<i>/findingIds/<i>', rule: 'known_option', when: 'check names an unknown finding' },
     { path: '/payload', rule: 'invalid_value', when: 'any answer: a report has none' }
+  ],
+  // Ticket 55: Datenmodell und Migrationsvorschlag; Inhalt beim Anlegen, Antwort im Ereignis.
+  database: [
+    { path: '/content/tables', rule: 'too_few', when: 'fewer than two tables' },
+    { path: '/content/tables', rule: 'too_many', when: 'more than 50 tables' },
+    { path: '/content/tables/<i>/id', rule: 'unique_ids', when: 'two tables share an id' },
+    { path: '/content/tables/<i>/label', rule: 'not_empty', when: 'table name without visible text' },
+    { path: '/content/rows', rule: 'required', when: 'no row count' },
+    { path: '/content/rows', rule: 'out_of_range', when: 'negative row count' },
+    { path: '/payload/tableId', rule: 'known_option', when: 'answer names another table than the first' },
+    { path: '/payload/column', rule: 'pattern', when: 'column name outside ^[a-z][a-z0-9_]{0,62}$' },
+    { path: '/payload/column', rule: 'unique_ids', when: 'column name already taken (id)' },
+    { path: '/payload/type', rule: 'allowed_value', when: 'type other than TEXT or INTEGER' },
+    {
+      path: '/payload/fill',
+      rule: 'invalid_value',
+      when: 'fill does not match type and required ("" for TEXT, 0 for INTEGER, null if optional)'
+    }
   ],
   // Ticket 58: Änderungsfolgen; Modell beim Anlegen, Antwort im Ereignis.
   impact: [

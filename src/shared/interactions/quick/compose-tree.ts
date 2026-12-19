@@ -22,6 +22,7 @@ import { composeDataNode } from './compose-data'
 import { batchDraftFits, batchFits, batchLeafSchema } from './compose-batch'
 import { matrixFits, matrixLeafSchema, weightsDraftFits, weightsFits, weightsLeafSchema } from './compose-matrix'
 import { apiFits, apiLeafSchema } from './compose-api'
+import { columnDraftFits, columnFits, databaseLeafSchema } from './compose-database'
 import {
   impactLeafSchema,
   impactRootFits,
@@ -97,6 +98,8 @@ const leafSchema = v.variant('kind', [
   batchLeafSchema(nodeId),
   // API-Vergleich (Ticket 54): nur im Baum des Kurztyps api.
   apiLeafSchema(nodeId),
+  // Datenmodell (Ticket 55): nur im Baum des Kurztyps database.
+  databaseLeafSchema(nodeId),
   // Änderungsfolgen (Ticket 58): nur im Baum des Kurztyps impact.
   impactLeafSchema(nodeId),
   impactTestsLeafSchema(nodeId)
@@ -154,6 +157,7 @@ export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'matrix') return matrixFits(leaf, value)
   if (leaf.kind === 'batch') return batchFits(leaf, value)
   if (leaf.kind === 'api') return apiFits(value)
+  if (leaf.kind === 'database') return columnFits(value)
   if (leaf.kind === 'impact') return impactRootFits(leaf.nodes, value)
   if (leaf.kind === 'impact-tests') return impactTestsFits(leaf.ids, value)
   if (leaf.kind === 'ranking')
@@ -179,6 +183,8 @@ export function draftFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'plan') return planDraftFits(leaf, value)
   if (leaf.kind === 'weights') return weightsDraftFits(leaf, value)
   if (leaf.kind === 'batch') return batchDraftFits(leaf, value)
+  // Ticket 55: Ein halb getippter Spaltenname bleibt im Entwurf; die Übernahme sperrt er.
+  if (leaf.kind === 'database') return columnDraftFits(value)
   if (leaf.kind === 'impact-tests') return impactTestsDraftFits(leaf.ids, value)
   return valueFits(leaf, value)
 }

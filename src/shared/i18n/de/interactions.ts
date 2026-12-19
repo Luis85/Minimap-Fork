@@ -4,14 +4,17 @@ import type { InteractionState } from '../../interactions/interaction'
 import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
 import { interactionApi } from './interaction-api'
+import { interactionDatabase } from './interaction-database'
 import { interactionChat } from './interaction-chat'
 import { interactionImpact } from './interaction-impact'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionQuiz } from './interaction-quiz'
+import { interactionQuizKinds } from './interaction-quiz-kinds'
 import { interactionCompare } from './interaction-compare'
 import { interactionReport } from './interaction-report'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
+import { interactionGrilling } from './interaction-grilling'
 import { interactionTemplates } from './interaction-templates'
 
 export const interactions = {
@@ -110,15 +113,20 @@ export const interactions = {
   review: interactionReview,
   /** API-Vergleich (Ticket 54). */
   api: interactionApi,
+  /** Datenmodell und Migrationsvorschlag (Ticket 55). */
+  database: interactionDatabase,
   /** Änderungsfolgen (Ticket 58). */
   impact: interactionImpact,
   style: interactionStyle,
+  grilling: interactionGrilling,
   /** Die Standardvorlagen unter „Komponenten“ (Ticket 13). */
   templates: interactionTemplates,
   /** Der Baustein `architecture` (Ticket 50): C4-Sichten mit Navigation und Textalternative. */
   architecture: interactionArchitecture,
   /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */
   quiz: interactionQuiz,
+  /** Zuordnung, Reihenfolge, Lückentext und Bildmarkierung im Quiz (Ticket 39). */
+  quizKinds: interactionQuizKinds,
   /** Der Baustein `report` (Ticket 30): Befunde, Belege und Prüfungen. */
   report: interactionReport,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
@@ -145,7 +153,9 @@ export const interactions = {
     architecture: 'Architektur',
     quiz: 'Quiz',
     api: 'API-Vergleich',
+    grilling: 'Fragerunde',
     report: 'Bericht',
+    database: 'Datenmodell',
     impact: 'Änderungsfolgen'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
