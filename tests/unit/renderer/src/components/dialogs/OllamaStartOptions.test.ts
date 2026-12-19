@@ -26,16 +26,17 @@ function options(status: OllamaStatus, preferred: string | null = null, language
   api.answer(clipboard.writeText, () => ({ ok: true }))
   const model = ref('')
   const think = ref(false)
-  const Host = defineComponent(() => () =>
-    h(OllamaStartOptions, {
-      status,
-      preferred,
-      locked: false,
-      model: model.value,
-      think: think.value,
-      'onUpdate:model': (value: string) => (model.value = value),
-      'onUpdate:think': (value: boolean) => (think.value = value)
-    })
+  const Host = defineComponent(
+    () => () =>
+      h(OllamaStartOptions, {
+        status,
+        preferred,
+        locked: false,
+        model: model.value,
+        think: think.value,
+        'onUpdate:model': (value: string) => (model.value = value),
+        'onUpdate:think': (value: boolean) => (think.value = value)
+      })
   )
   return { ...mountWithApp(Host, { api, language }), model, think }
 }

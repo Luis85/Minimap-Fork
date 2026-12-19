@@ -93,5 +93,9 @@ it('fasst die Denkschritte eines Laufs in einer Zeile zusammen; Tokens bekommen 
   expect(rows).toMatchObject([{ id: 'e2', kind: 'event', event: { kind: 'thinking-delta', text: 'Hm, erst lesen.' } }])
   record({ kind: 'failed', reason: 'step-limit', reusable: true })
   record({ kind: 'thinking-delta', text: 'Neu' })
-  expect(rows.map((row) => row.kind === 'event' && row.event.kind)).toEqual(['thinking-delta', 'failed', 'thinking-delta'])
+  expect(rows.map((row) => row.kind === 'event' && row.event.kind)).toEqual([
+    'thinking-delta',
+    'failed',
+    'thinking-delta'
+  ])
 })

@@ -31,9 +31,7 @@ watch(
   },
   { immediate: true }
 )
-const chatOnly = computed(
-  () => ollama.value && models.value.find((item) => item.name === props.model)?.tools === false
-)
+const chatOnly = computed(() => ollama.value && models.value.find((item) => item.name === props.model)?.tools === false)
 const count = (value: number) => value.toLocaleString(currentLocale())
 const words = computed(() => {
   const facts = messages.value.nativeOptions.facts

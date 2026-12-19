@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { OllamaModel, OllamaStatus } from '@src/shared/sessions/ollama'
-import {
-  ollamaCommand,
-  ollamaPick,
-  ollamaStartable,
-  ollamaStartState
-} from '@src/renderer/src/sessions/ollama-start'
+import { ollamaCommand, ollamaPick, ollamaStartable, ollamaStartState } from '@src/renderer/src/sessions/ollama-start'
 
 const model = (name: string, tools: boolean): OllamaModel => ({
   name,
