@@ -54,13 +54,9 @@ export const settingsPage: SettingsPageMessages = {
   notSaved: 'Not saved',
   saveFailed: (error: string) => `Not saved: ${error}`,
   notLoaded: 'Not loaded',
-  workflowBase: 'Base folder',
-  workflowColumns: 'Columns',
-  edit: 'Edit',
   images: 'External image permissions',
   decisions: { allow: 'Allowed', block: 'Blocked' },
   remove: 'Remove',
   removeHost: (host: string) => `Remove permission for ${host}`,
-  noImages: 'No permissions',
-  autopilot: 'Autopilot settings'
+  noImages: 'No permissions'
 }

@@ -4,7 +4,7 @@
  * (.scratch/workflow-board/issues/03-feature-uebersicht-und-board.md). Die
  * Ticket-Details stehen neben dem Board; bei schmaler Ansicht darüber.
  */
-import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, watch } from 'vue'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import { useWorkflowDialogsStore } from '../../stores/workflow-dialogs'
@@ -20,9 +20,6 @@ import TicketDetails from './TicketDetails.vue'
 import WorkflowBoard from './WorkflowBoard.vue'
 
 defineProps<{ environmentPath?: string | undefined }>()
-
-// Erst beim Öffnen der Konfiguration.
-const WorkflowConfigDialog = defineAsyncComponent(() => import('./WorkflowConfigDialog.vue'))
 
 const board = useWorkflowStateStore()
 const navigation = useWorkflowNavigationStore()
@@ -57,8 +54,7 @@ watch(
       <WorkflowBoard />
       <TicketDetails />
     </template>
-    <WorkflowConfigDialog v-if="dialog === 'config'" @close="workflowDialogs.close" />
-    <NewFeatureDialog v-else-if="dialog === 'new-feature'" @close="workflowDialogs.close" />
+    <NewFeatureDialog v-if="dialog === 'new-feature'" @close="workflowDialogs.close" />
     <NewTicketDialog v-else-if="dialog === 'new-ticket'" @close="workflowDialogs.close" />
     <NewTicketDialog v-else-if="dialog === 'new-bug'" bug @close="workflowDialogs.close" />
     <SunsetFeatureDialog v-else-if="dialog === 'sunset'" @close="workflowDialogs.close" />

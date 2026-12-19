@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/einstellungen-neu.md
   - .scratch/app-rahmen/prototype/einstellungen-neu/README.md
@@ -30,3 +31,5 @@ Plan: Entscheidungen 4, 8, 9, 16. Entwürfe: `AbschnittAnbieter.vue`, `Abschnitt
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
 
 ## Comments
+
+- 2026-12-19: Gebaut in Welle 2, Prüfung am Ende. Commits 73e942032, 7b5491655, 438a9520d, 96dd6a650, 0dbf19a1b, a05bbb94f (Merge 0e07520ef). Abweichungen: Verlassen bei offener Rückfrage schreibt nichts; bei zwei abgeschalteten Installationen nennt die Rückfrage die erste, Bestätigen schaltet beide ab; Beschreibung unter den Vorgaben als Hinweissatz entfallen.

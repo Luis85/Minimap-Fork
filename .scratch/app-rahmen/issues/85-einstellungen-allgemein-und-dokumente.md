@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/einstellungen-neu.md
   - .scratch/app-rahmen/prototype/einstellungen-neu/README.md
@@ -32,3 +33,5 @@ Plan: Entscheidungen 2, 4, 10, 14, 16. Entwürfe: `AbschnittAllgemein.vue`, `Abs
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
 
 ## Comments
+
+- 2026-12-19: Gebaut in Welle 2, Prüfung am Ende. Commits 39bef2e96, fd689305a, 7ea70d0d9, e2f7d1a75, 72bfc689c, 95ba0163b (Merge ad3584177). Abweichungen: Austausch ausgeblendet, solange die Inbox-Erweiterung nicht läuft; InboxExchange als Zeilen umgebaut; E2E „Die Leiste anpassen“ um Schritt 6 erweitert.

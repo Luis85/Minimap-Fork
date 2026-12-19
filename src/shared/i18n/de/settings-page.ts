@@ -70,17 +70,12 @@ export const settingsPage = {
   notSaved: 'Nicht gespeichert',
   saveFailed: (error: string) => `Nicht gespeichert: ${error}`,
   notLoaded: 'Nicht geladen',
-  /** Workflow (app-rahmen/90). */
-  workflowBase: 'Basisordner',
-  workflowColumns: 'Spalten',
-  edit: 'Bearbeiten',
-  /** Freigaben externer Bilder (Dokumente); bis Welle 2 der Verweis der früheren Gruppe `SettingsFolder`. */
+  /** Freigaben externer Bilder (Dokumente). */
   images: 'Freigaben externer Bilder',
   decisions: { allow: 'Erlaubt', block: 'Blockiert' },
   remove: 'Entfernen',
   removeHost: (host: string) => `Freigabe für ${host} entfernen`,
-  noImages: 'Keine Freigaben',
-  autopilot: 'Autopilot-Einstellungen'
+  noImages: 'Keine Freigaben'
 }
 
 export type SettingsPageMessages = typeof settingsPage

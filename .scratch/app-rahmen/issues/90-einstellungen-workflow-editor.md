@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/einstellungen-neu.md
   - .scratch/app-rahmen/prototype/einstellungen-neu/README.md
@@ -31,3 +32,5 @@ Plan: Entscheidungen 4, 8, 11. Entwürfe: `AbschnittWorkflow.vue`, `AbschnittVor
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
 
 ## Comments
+
+- 2026-12-19: Gebaut in Welle 2, Prüfung am Ende. Commits bd61b1696, f21231bf0, 93c20108a, daf38d1cf, 2e9f7fd12, 3d9f43077, 60a03f2a7, 6d428442a (Merge b9cee0c85). Abweichungen: Einen Befehl „Workflow konfigurieren“ im Register gibt es nicht, nur der Knopf im Feature Backlog führt zur Seite. Verlassen bei offener Frage nach den Vorgaben antwortet „Ja, mit anlegen“ (zur Bestätigung beim Produktverantwortlichen). Plugin-Slot `folderSettings` bleibt ohne Anzeige.

@@ -6,6 +6,8 @@ import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { useWorkflowBoardStore } from '@src/renderer/src/stores/workflow-board'
+import { useSettingsPageStore } from '@src/renderer/src/stores/settings-page'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import FeatureList from '@src/renderer/src/components/workflow/FeatureList.vue'
 import { openBoard, standardTickets } from './workflow-fixture'
 
@@ -143,15 +145,17 @@ describe('FeatureList', () => {
     expect(document.activeElement).toBe(wrapper.get('input[type="search"]').element)
   })
 
-  it('„Neues Epic“, „Neues Feature“ und „Workflow konfigurieren“ öffnen ihre Dialoge; ohne „Zurück“ (das ist die Seitenleiste)', async () => {
+  it('„Neues Epic“ und „Neues Feature“ öffnen ihre Dialoge, „Workflow konfigurieren“ die Einstellungen bei Workflow › Board; ohne „Zurück“ (das ist die Seitenleiste)', async () => {
     const { wrapper } = await mountList()
     expect(wrapper.get('[data-ideate-backlog]').text()).toBe('Idee ausarbeiten')
     const buttons = wrapper.findAll('.actions button:not([data-ideate-backlog])')
     expect(buttons.map((button) => button.text())).toEqual(['Workflow konfigurieren', 'Neues Epic', 'Neues Feature'])
     await buttons[0]!.trigger('click')
-    expect(useWorkflowDialogsStore().current?.kind === 'config').toBe(true)
-    // Ein Dialog sperrt den nächsten; im Test schließt ihn niemand.
-    useWorkflowDialogsStore().close()
+    await flushPromises()
+    // Kein Dialog mehr (app-rahmen/90): die Seite Einstellungen beim Abschnitt Board.
+    expect(useWorkflowDialogsStore().current).toBeUndefined()
+    expect(useViewStore().page).toBe('settings')
+    expect(useSettingsPageStore().section).toBe('workflow')
     await buttons[1]!.trigger('click')
     expect(useWorkflowDialogsStore().epicDialog).toEqual({ kind: 'new' })
     useWorkflowDialogsStore().close()

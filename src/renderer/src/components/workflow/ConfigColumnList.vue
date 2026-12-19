@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Die Spalten des Entwurfs in „Workflow konfigurieren“: Name, Farbe, Folge und
- * Entfernen. Jede Änderung geht als neuer Entwurf an den Dialog (`change`).
+ * Die Spalten des Entwurfs im Abschnitt „Workflow › Board“ der Einstellungen: Name, Farbe, Folge und
+ * Entfernen. Jede Änderung geht als neuer Entwurf an den Abschnitt (`change`).
  * Eine Spalte, die bleiben muss, sagt sichtbar, warum.
  */
 import { computed } from 'vue'
@@ -71,7 +71,7 @@ function move(id: string, by: -1 | 1): void {
         @input="setTitle(column.id, ($event.target as HTMLInputElement).value)"
       />
       <span class="column-meta">
-        <code class="column-id truncate" :title="column.id">{{ column.id }}</code>
+        <code class="column-id truncate">{{ column.id }}</code>
         <span v-if="reasonText(column.id)" class="keep-reason">
           <AppIcon name="lock" /> {{ reasonText(column.id) }}
         </span>
