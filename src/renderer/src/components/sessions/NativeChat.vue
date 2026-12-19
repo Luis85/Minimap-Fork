@@ -12,6 +12,7 @@ import { useNativeMail } from '../../composables/use-native-mail'
 import { useFollowEnd } from '../../composables/use-follow-end'
 import { useNativeReview } from '../../composables/use-native-review'
 import { useViewStore } from '../../stores/view'
+import { useNativeChatStore } from '../../stores/native-chat'
 import AppIcon from '../ui/AppIcon.vue'
 import NativeDecision from './NativeDecision.vue'
 import NativeComposer from './NativeComposer.vue'
@@ -30,7 +31,14 @@ import NativePromptRestore from './NativePromptRestore.vue'
 import NativeQueue from './NativeQueue.vue'
 import NativeHistoryWarning from './NativeHistoryWarning.vue'
 
-const props = defineProps<{ sessionId: SessionId; title: string; cwd?: string; pane?: PaneId }>()
+const props = defineProps<{
+  sessionId: SessionId
+  title: string
+  cwd?: string
+  pane?: PaneId
+  /** In der rechten Seitenleiste: der Composer kennt die sichtbare Seite. */
+  pageAware?: boolean
+}>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat)
 const view = useViewStore()
@@ -135,6 +143,15 @@ async function leaveHistory() {
   await nextTick()
   browseButton.value?.focus()
 }
+// Ein in der rechten Seitenleiste vor dem Start geschriebener Auftrag geht ab, sobald der Chat senden kann.
+const chats = useNativeChatStore()
+watch(
+  canSend,
+  (ready) => {
+    if (ready && chats.takeSendOnOpen(props.sessionId)) void submit()
+  },
+  { immediate: true }
+)
 watch([() => props.sessionId, () => snapshot.value?.phase, disconnected], () => {
   browsing.value = false
 })
@@ -288,6 +305,7 @@ function quote(text: string) {
               :capabilities="capabilities"
               :can-send="canSend"
               :busy="busy"
+              :page-aware="pageAware"
               @submit="submit"
               @interrupt="interrupt"
               @context="showContext"

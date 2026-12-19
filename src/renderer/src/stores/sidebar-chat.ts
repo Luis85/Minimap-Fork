@@ -1,0 +1,140 @@
+import { defineStore } from 'pinia'
+import { parse } from 'valibot'
+import { computed, ref, shallowRef, watch } from 'vue'
+import type { SessionId } from '../../../shared/brands'
+import { sessionByAnyId, type Session } from '../../../shared/session'
+import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
+import { nativeSessionId, providerId as providerSchema } from '../../../shared/sessions/native-values'
+import { api } from '../app/api'
+import type { ReferenceCatalog } from '../composables/use-native-references'
+import { nextOptions } from '../sessions/native-options'
+import { canPrepare } from '../sessions/native-queue'
+import { draftTarget, rootFolder } from '../sessions/sidebar-chat'
+import { useEnvironmentStore } from './environment'
+import { useNativeChatStore } from './native-chat'
+import { useProviderSettingsStore } from './provider-settings'
+import { useRightSidebarStore } from './right-sidebar'
+import { useSessionsStore } from './sessions'
+
+/** So lange wartet der Start darauf, dass die neue Session in der Liste steht. */
+const LIST_WAIT_MS = 10_000
+
+type Opened = { provider: string; id: SessionId }
+type SidebarChatProblem = 'unavailable' | 'start-failed'
+
+const draftKey = () => parse(nativeSessionId, crypto.randomUUID())
+
+/**
+ * Der Composer einer Agenten-Session in der leeren rechten Seitenleiste. Der Entwurf liegt unter
+ * einer eigenen ID, bis „Senden“ die Session öffnet: Erst dann entsteht sie, ihr Chat übernimmt den
+ * Entwurf und sendet ihn (`handOver`). Scheitert ein Schritt, bleibt der Entwurf hier stehen; ein
+ * erneutes Senden nimmt die schon geöffnete Session, statt eine zweite leere anzulegen.
+ */
+export const useSidebarChatStore = defineStore('sidebarChat', () => {
+  const chat = useNativeChatStore()
+  const providers = useProviderSettingsStore()
+  const sessions = useSessionsStore()
+  const environment = useEnvironmentStore()
+  const draftId = ref(draftKey())
+  const capabilities = shallowRef<NativeCapabilities>()
+  const problem = ref<SidebarChatProblem>()
+  const checking = ref(false)
+  const starting = ref(false)
+  let opened: Opened | undefined
+  let generation = 0
+
+  const target = computed(() => draftTarget(providers.preferred, providers.current?.disabled ?? []))
+  const provider = computed(() => target.value.instanceId)
+  /** Für das Optionsmenü, das den Anbieter als Marke kennt. */
+  const providerId = computed(() => parse(providerSchema, provider.value))
+  const draft = computed(() => chat.draftFor(draftId.value))
+  const canSend = computed(() => !starting.value && !!capabilities.value && canPrepare(draft.value, capabilities.value))
+  const catalog = computed<ReferenceCatalog>(() => {
+    const id = provider.value
+    return { files: () => api.native.folderFiles(id), skills: () => api.native.folderSkills(id) }
+  })
+
+  async function prepare(): Promise<void> {
+    const current = ++generation
+    checking.value = true
+    problem.value = undefined
+    try {
+      if (!providers.current) await providers.load().catch(() => undefined)
+      const result = await api.native.capabilities(provider.value)
+      if (current !== generation) return
+      const options = 'value' in result ? nextOptions(result.value, draft.value.options) : undefined
+      if (!options || !('value' in result)) {
+        capabilities.value = undefined
+        problem.value = 'unavailable'
+        return
+      }
+      capabilities.value = result.value
+      draft.value.options = options
+    } catch {
+      if (current === generation) problem.value = 'unavailable'
+    } finally {
+      if (current === generation) checking.value = false
+    }
+  }
+
+  async function open(id: string): Promise<SessionId | undefined> {
+    if (opened?.provider === id) return opened.id
+    const folders = await api.native.folders()
+    const folder = 'value' in folders ? rootFolder(folders.value, environment.environment?.path) : undefined
+    if (!folder) return undefined
+    const reply = await api.native.open({ providerId: id, folder: folder.key })
+    if ('reason' in reply) return undefined
+    opened = { provider: id, id: reply.value.snapshot.sessionId }
+    return opened.id
+  }
+
+  function listed(id: SessionId): Promise<Session | undefined> {
+    const find = () => (sessions.sessions ? sessionByAnyId(sessions.sessions, id) : undefined)
+    const found = find()
+    if (found) return Promise.resolve(found)
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => finish(undefined), LIST_WAIT_MS)
+      const stop = watch(
+        () => sessions.sessions,
+        () => {
+          const session = find()
+          if (session) finish(session)
+        }
+      )
+      function finish(session: Session | undefined) {
+        clearTimeout(timer)
+        stop()
+        resolve(session)
+      }
+    })
+  }
+
+  /** Öffnet die Session im Ordner der Umgebung, übergibt ihr den Entwurf und zeigt sie in der Leiste. */
+  async function send(): Promise<void> {
+    if (!canSend.value) return
+    const chosen = target.value
+    const id = chosen.instanceId
+    starting.value = true
+    problem.value = undefined
+    try {
+      const sessionId = await open(id)
+      if (!sessionId) return void (problem.value = 'start-failed')
+      // Codex kennt einen Skill erst, nachdem die Session ihren Katalog gelesen hat.
+      if (draft.value.references.some((item) => item.kind === 'skill')) await api.native.skills(sessionId)
+      const session = await listed(sessionId)
+      if (!session) return void (problem.value = 'start-failed')
+      chat.handOver(draftId.value, sessionId)
+      draftId.value = draftKey()
+      opened = undefined
+      void providers.remember(chosen)
+      await useRightSidebarStore().showSession(session)
+      void prepare()
+    } catch {
+      problem.value = 'start-failed'
+    } finally {
+      starting.value = false
+    }
+  }
+
+  return { draftId, provider, providerId, capabilities, problem, checking, starting, canSend, catalog, prepare, send }
+})

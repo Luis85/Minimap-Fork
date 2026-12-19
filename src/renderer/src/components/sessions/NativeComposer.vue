@@ -8,7 +8,7 @@ import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeChatStore } from '../../stores/native-chat'
 
 import { useMessages } from '../../composables/use-i18n'
-import { useNativeReferences } from '../../composables/use-native-references'
+import { useNativeReferences, type ReferenceCatalog } from '../../composables/use-native-references'
 import NativeComposerContext from './NativeComposerContext.vue'
 import NativeContextMeter from './NativeContextMeter.vue'
 import NativeSkillText from './NativeSkillText.vue'
@@ -18,6 +18,8 @@ import NativeMailRecipients from './NativeMailRecipients.vue'
 import NativeMailButtons from './NativeMailButtons.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
 import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
+import NativePageContext from './NativePageContext.vue'
+import { usePageContext } from '../../composables/use-page-context'
 import { imageFile } from '../../../../shared/sessions/native-context'
 import { composerKey, composerTexts } from '../../sessions/native-composer'
 
@@ -30,6 +32,11 @@ const props = defineProps<{
   capabilities: NativeCapabilities | undefined
   canSend: boolean
   busy: boolean
+  /** Vor dem Start (rechte Seitenleiste): Anbieter und Quelle der Verweise ohne Session. */
+  draftProvider?: NativeSnapshot['providerId'] | undefined
+  catalog?: ReferenceCatalog | undefined
+  /** In der rechten Seitenleiste: kennt die sichtbare Seite, sendet sie mit und bietet Schnellaktionen an. */
+  pageAware?: boolean
 }>()
 const draft = useNativeChatStore().draftFor(props.sessionId)
 
@@ -43,17 +50,27 @@ const sendLabel = computed(() => (draft.mail ? labels.value.preview : texts.valu
 const sendTitle = computed(() => (draft.mail ? labels.value.review : texts.value.send + ' · ' + t.value.keys))
 const recipients = computed(() => draft.mail && props.mail)
 const settings = computed(() => {
-  const { snapshot, capabilities } = props
+  const { capabilities, draftProvider } = props
+  const snapshot = props.snapshot ?? (draftProvider && { phase: 'draft' as const, providerId: draftProvider })
   if (snapshot && draft.options && capabilities && !draft.mail)
     return { snapshot, capabilities, modelValue: draft.options }
   return undefined
 })
 const inputTitle = computed(() => (draft.mail ? labels.value.review : t.value.keys))
 const controls = computed(() => props.snapshot && props.mail)
+const page = props.pageAware ? usePageContext(draft, () => props.capabilities) : undefined
 function submit() {
   if (!sendable.value) return
-  if (draft.mail) props.mail?.open('review')
-  else emit('submit')
+  if (draft.mail) return props.mail?.open('review')
+  page?.attach()
+  emit('submit')
+}
+/** Eine Schnellaktion setzt ihren Auftrag vor den Entwurf und sendet, sobald die Eltern ihn kennen. */
+async function quick(prompt: string) {
+  if (lockedReview.value || draft.mail) return
+  draft.text = [prompt, draft.text.trim()].filter(Boolean).join('\n\n')
+  await nextTick()
+  submit()
 }
 function address() {
   const range = query.value
@@ -200,6 +217,16 @@ function leave(event: FocusEvent) {
         draft.mail = undefined;
         focus()
       "
+    />
+    <NativePageContext
+      v-if="page"
+      :label="page.label.value"
+      :included="page.included.value"
+      :actions="page.actions.value"
+      :words="page.words.value"
+      :disabled="busy"
+      @toggle="page.included.value = !page.included.value"
+      @action="quick"
     />
     <div class="editor">
       <textarea

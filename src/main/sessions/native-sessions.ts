@@ -18,6 +18,7 @@ import type { NativeIndex } from '../ports/native-index'
 import type { AppData } from '../ports/app-data'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { nativeOverview } from './native-overview'
+import { nativeFolderCatalog } from './native-folder-catalog'
 import { nativeCheckpoints } from './native-persistence'
 import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
@@ -378,6 +379,12 @@ export function createNativeSessions(
     runningCount,
     ...history,
     canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId']) => !!providerFor(id) && accessFor(id)(root, root),
+    ...nativeFolderCatalog({
+      providers: () => Array.from(providers.values()),
+      providerFor,
+      permitted: (root, id) => accessFor(id)(root, root),
+      files
+    }),
     overview,
     providerFor,
     mailProviders: Array.from(providers.values()),

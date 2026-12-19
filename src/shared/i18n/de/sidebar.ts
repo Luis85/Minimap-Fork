@@ -1,4 +1,5 @@
 import { branchKept, removalFailed } from './worktree-removal'
+import { pageContext } from './page-context'
 
 /** Was die Rückfragen „Aufräumen“ und „Worktree entfernen …“ gleich nennen. */
 const removalLabels = {
@@ -31,6 +32,7 @@ export const sidebar = {
   dropWorkspace: 'Im Workspace öffnen',
   clearRightSidebar: 'Rechte Seitenleiste leeren',
   dropRightSidebar: 'In rechter Seitenleiste öffnen',
+  pageContext,
   emptyActions: {
     label: 'In rechter Seitenleiste öffnen',
     runningSession: 'Laufende Session öffnen',

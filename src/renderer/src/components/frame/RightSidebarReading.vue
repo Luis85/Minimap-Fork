@@ -15,6 +15,7 @@ defineProps<{ session: Session; sessions: Session[] }>()
     :session-id="session.id"
     :cwd="session.cwd"
     :title="session.title ?? session.model ?? session.cwd"
+    page-aware
   />
   <ReadingView v-else :session-id="session.id" :sessions="sessions" :active="false" />
 </template>
