@@ -175,14 +175,16 @@ describe('create_from_template', () => {
     expect((await agent.call('create_from_template', { ...base, data: question })).isError).toBe(false)
   })
 
-  it.each(STANDARD_TEMPLATES.filter((template) => template.goal === 'decision').map((template) => template.id))(
-    'legt %s aus dem Beispiel an',
-    async (id) => {
-      const agent = await harness.agent()
-      const created = await agent.call('create_from_template', { requestKey: `${id}-1`, id, version: 1 })
-      expect(created.structured).toMatchObject({ state: 'pending', version: 1 })
-    }
-  )
+  it.each(
+    STANDARD_TEMPLATES.filter((template) => template.goal === 'decision').map((template) => [
+      template.id,
+      template.version
+    ])
+  )('legt %s aus dem Beispiel an', async (id, version) => {
+    const agent = await harness.agent()
+    const created = await agent.call('create_from_template', { requestKey: `${id}-1`, id, version })
+    expect(created.structured).toMatchObject({ state: 'pending', version: 1 })
+  })
 
   it('Quiz und Bericht bleiben unsupported, bis 28 und 30 ihre Zwecke umsetzen; es entsteht keine Seite', async () => {
     const agent = await harness.agent()
