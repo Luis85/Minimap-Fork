@@ -105,3 +105,28 @@ it('nimmt „Nur Chat“ aus der Laufkonfiguration der Session und fragt dafür 
   expect(wrapper.get('.session-words').text()).toContain('Nur Chat')
   expect(api.ollama.status).not.toHaveBeenCalled()
 })
+
+it('zeigt nach dem Neuladen des Fensters den laufenden Stream und hängt weitere Teile an (G30)', async () => {
+  const running = v.parse(conversation, {
+    snapshot: { ...base, sequence: 3, phase: 'active', runId: 'one', config, pending: [], lastRun: null },
+    history: [
+      {
+        commandId: '1',
+        prompt: 'Erzähl',
+        events: [
+          { ...first, kind: 'started', config, sequence: 1 },
+          { ...first, kind: 'text-delta', text: 'Ein ', sequence: 2 },
+          { ...first, kind: 'text-delta', text: 'Anfang', sequence: 3 }
+        ]
+      }
+    ]
+  })
+  // Die neu geladene Seite holt den Snapshot wie beim ersten Öffnen.
+  const { wrapper, api } = await open(running)
+  expect(api.native.snapshot).toHaveBeenCalledWith(sessionId)
+  expect(wrapper.text()).toContain('Ein Anfang')
+  const delta = { ...first, kind: 'text-delta', text: ' geht weiter', sequence: 4 }
+  api.emitFor('native.updated', sessionId, v.parse(nativeEvent, delta))
+  await flushPromises()
+  expect(wrapper.text()).toContain('Ein Anfang geht weiter')
+})
