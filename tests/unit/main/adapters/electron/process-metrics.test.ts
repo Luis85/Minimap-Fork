@@ -73,7 +73,7 @@ describe('Prozesswerte über app.getAppMetrics()', () => {
       { isDestroyed: () => true, getTitle: () => 'weg', webContents: { getOSProcessId: () => 3 } }
     ]
     expect(
-      electronProcessMetrics()
+      electronProcessMetrics('linux')
         .appProcesses()
         .map(({ label }) => label)
     ).toEqual(['nordlicht', undefined])

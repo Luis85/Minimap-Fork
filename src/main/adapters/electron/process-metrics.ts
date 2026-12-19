@@ -10,6 +10,7 @@
 import { freemem, totalmem } from 'node:os'
 import { app, BrowserWindow } from 'electron'
 import * as v from 'valibot'
+import type { PlatformId } from '../../ports/host-platform'
 import type { ProcessMetrics } from '../../ports/process-metrics'
 import type { AppProcess, AppProcessKind, SystemMemory } from '../../../shared/system-monitor/snapshot'
 import { orUndefined } from '../../../shared/util/lenient'
@@ -89,10 +90,11 @@ export function systemMemoryFrom(total: number, free: number, mac?: unknown): Sy
   return { totalBytes: total, usedBytes: Math.min(total, Math.max(0, total - available)) }
 }
 
-export function electronProcessMetrics(): ProcessMetrics {
+/** `system`: das System der App aus `hostParts`, nicht `process.platform`. */
+export function electronProcessMetrics(system: PlatformId): ProcessMetrics {
   return {
     appProcesses: () => appProcessesFrom(app.getAppMetrics(), windowTitles()),
     systemMemory: () =>
-      systemMemoryFrom(totalmem(), freemem(), process.platform === 'darwin' ? process.getSystemMemoryInfo() : undefined)
+      systemMemoryFrom(totalmem(), freemem(), system === 'darwin' ? process.getSystemMemoryInfo() : undefined)
   }
 }
