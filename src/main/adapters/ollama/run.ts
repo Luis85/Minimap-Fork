@@ -36,6 +36,11 @@ interface RunSetup {
   system: string
   cwd: AbsolutePath
   context: OllamaContext
+  /**
+   * Was die vorige Runde des Gesprächs gesendet hat (Prompt und Antwort, G33), auch über Läufe hinweg; die Schleife
+   * schreibt es nach jeder Antwort fort. Nur im Speicher: Nach einem Neustart beginnt der Vergleich neu.
+   */
+  sent: { tokens: number }
   save(): Promise<boolean>
   emit(body: RunBody): void
   /** Wartet auf die Antwort; beim Unterbrechen gilt sie als abgelehnt (G16). */
@@ -167,7 +172,10 @@ async function callTools(setup: RunSetup, progress: Progress, calls: readonly Ol
   return skipped
 }
 
-/** Verbrauch und Füllung einer Antwort (G21); ob der Kontext voll ist (G7). */
+/**
+ * Verbrauch und Füllung einer Antwort (G21); ob der Kontext voll ist (G7). Zählt der Prompt weniger Tokens, als die
+ * vorige Runde gesendet hat, hat Ollama ihn still gekürzt (G33): Auch das ist voll. Ohne Zahl (0) kein Vergleich.
+ */
 function account(setup: RunSetup, progress: Progress, done: OllamaChatDone): boolean {
   const { promptTokens, outputTokens, doneReason } = done
   progress.usage.input += promptTokens
@@ -175,7 +183,9 @@ function account(setup: RunSetup, progress: Progress, done: OllamaChatDone): boo
   const used = promptTokens + outputTokens
   const limit = setup.contextLength
   setup.emit({ kind: 'context-usage', usage: { used: Math.min(used, limit), limit } })
-  return doneReason === 'length' || used >= limit
+  const truncated = promptTokens > 0 && promptTokens < setup.sent.tokens
+  setup.sent.tokens = used
+  return truncated || doneReason === 'length' || used >= limit
 }
 
 /** Eine Runde: Antwort des Modells, Verbrauch, Werkzeuge. Ein Ende, oder `undefined` für die nächste Runde. */

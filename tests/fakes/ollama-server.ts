@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { resolve } from 'node:path'
+import { growingPrompt } from './ollama-tokens'
 
 const folder = resolve(import.meta.dirname, '../../fixtures/ollama')
 export const ollamaFixture = (name: string) => readFileSync(resolve(folder, name), 'utf8')
@@ -70,7 +71,8 @@ export function chatLines(reply: {
       message: { role: 'assistant', content: '' },
       done: true,
       done_reason: reply.doneReason ?? 'stop',
-      prompt_eval_count: reply.promptTokens ?? 100,
+      // Ohne Angabe setzt der Ersatz die Zahl, die mit dem Gespräch wächst (`ollama-tokens.ts`).
+      ...(reply.promptTokens !== undefined && { prompt_eval_count: reply.promptTokens }),
       eval_count: reply.outputTokens ?? 10
     })
   ]
@@ -135,9 +137,12 @@ export function chatReply(
   const refused = refusal(request)
   if (refused) return { status: refused[0], body: ollamaFixture(refused[1]) }
   const scripted = options.script?.(request, count)
-  if (scripted) return { status: 200, body: scripted.lines.map((line) => line + '\n').join(''), ...scripted }
+  if (scripted) {
+    const body = growingPrompt(options, request, scripted.lines.map((line) => line + '\n').join(''), false)
+    return { status: 200, ...scripted, body }
+  }
   if (options.crash) return { status: 200, body: ollamaFixture('abort.ndjson'), crash: true }
-  return { status: 200, body: streamFile(request) }
+  return { status: 200, body: growingPrompt(options, request, streamFile(request), true) }
 }
 
 function chat(response: ServerResponse, request: Record<string, unknown>, options: OllamaServerOptions, count = 0) {

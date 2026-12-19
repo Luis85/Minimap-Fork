@@ -139,6 +139,46 @@ describe('Die Schleife von Ollama', () => {
     })
   })
 
+  it('endet mit „Kontext voll“, wenn Ollama den Prompt still kürzt (G33)', async () => {
+    const call = { id: 'call_1', name: 'read_file', arguments: { path: 'README.md' } }
+    const { cwd, made, record, sessionId } = await opened({
+      script: (_, count) =>
+        count === 0
+          ? { lines: chatLines({ calls: [call], promptTokens: 300, outputTokens: 50 }) }
+          : { lines: chatLines({ text: ['Vergessen'], promptTokens: 200, outputTokens: 10 }) }
+    })
+    const input = startInput(sessionId, cwd, 'Lies')
+    await made.native.start(input)
+    expect(await record.ended(input.runId)).toMatchObject({ kind: 'failed', reason: 'context-full' })
+  })
+
+  it('erkennt die stille Kürzung auch in der nächsten Nachricht eines Chats ohne Werkzeuge (G33)', async () => {
+    const { cwd, made, record, sessionId } = await opened({
+      script: (_, count) => ({
+        lines: chatLines({ text: ['Antwort'], promptTokens: count === 0 ? 500 : 120, outputTokens: 40 })
+      })
+    })
+    const first = startInput(sessionId, cwd, 'Erste')
+    await made.native.start(first)
+    expect(await record.ended(first.runId)).toMatchObject({ kind: 'completed' })
+    const second = startInput(sessionId, cwd, 'Zweite')
+    await made.native.start(second)
+    expect(await record.ended(second.runId)).toMatchObject({ kind: 'failed', reason: 'context-full' })
+  })
+
+  it('läuft weiter, solange der Prompt mindestens so lang ist wie die vorige Runde (G33)', async () => {
+    const call = { id: 'call_1', name: 'read_file', arguments: { path: 'README.md' } }
+    const { cwd, made, record, sessionId } = await opened({
+      script: (_, count) =>
+        count === 0
+          ? { lines: chatLines({ calls: [call], promptTokens: 300, outputTokens: 50 }) }
+          : { lines: chatLines({ text: ['Fertig'], promptTokens: 350, outputTokens: 10 }) }
+    })
+    const input = startInput(sessionId, cwd, 'Lies')
+    await made.native.start(input)
+    expect(await record.ended(input.runId)).toMatchObject({ kind: 'completed' })
+  })
+
   it('wertet `done_reason: length` als „Kontext voll“', async () => {
     const { cwd, made, record, sessionId } = await opened({
       script: () => ({ lines: chatLines({ text: ['Abgeschn'], doneReason: 'length' }) })
