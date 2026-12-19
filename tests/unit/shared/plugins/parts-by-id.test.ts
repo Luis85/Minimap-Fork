@@ -15,6 +15,11 @@ describe('Teile nach `id` (erweiterungen/19)', () => {
     expect(inPluginOrder(list, byId).map(({ part }) => part)).toEqual(['a', 'b', 'c'])
   })
 
+  it('fehlt zur Laufzeit ein Teil (Liste in einem Test ersetzt), fällt er weg', () => {
+    const wider: readonly { readonly id: string }[] = [...list, { id: 'probe' }]
+    expect(inPluginOrder(wider, { a: 1, b: 2, c: 3 } as Record<string, number>)).toEqual([1, 2, 3])
+  })
+
   it('behält je Stelle den genauen Typ des Teils', () => {
     const ordered = inPluginOrder(list, { a: { part: 'a' }, b: { part: 'b' }, c: { part: 'c' } } as const)
     const first: { readonly part: 'a' } = ordered[0]
