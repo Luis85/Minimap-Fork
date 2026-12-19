@@ -145,12 +145,18 @@ export function chatReply(
   return { status: 200, body: growingPrompt(options, request, streamFile(request), true) }
 }
 
+/** Die offen gehaltenen Antworten je Server (`hold`), für `push`. */
+const heldBy = new WeakMap<OllamaServerOptions, ServerResponse[]>()
+
 function chat(response: ServerResponse, request: Record<string, unknown>, options: OllamaServerOptions, count = 0) {
   const reply = chatReply(request, options, count)
   if (reply.status !== 200) return send(response, reply.status, reply.body)
   response.writeHead(200, { 'content-type': 'application/x-ndjson' })
   if (reply.crash) return response.write(reply.body, () => response.socket?.destroy())
-  if (reply.hold) return response.write(reply.body)
+  if (reply.hold) {
+    heldBy.get(options)?.push(response)
+    return response.write(reply.body)
+  }
   response.end(reply.body)
 }
 
@@ -199,6 +205,8 @@ function readBody(request: IncomingMessage): Promise<unknown> {
 
 export async function startOllamaServer(options: OllamaServerOptions = {}) {
   const requests: Seen[] = []
+  const held: ServerResponse[] = []
+  heldBy.set(options, held)
   const server = createServer((request, response) => {
     void readBody(request).then((body) => {
       const seen = { method: request.method ?? '', path: request.url ?? '', body }
@@ -212,6 +220,11 @@ export async function startOllamaServer(options: OllamaServerOptions = {}) {
   return {
     port,
     requests,
+    /** Schreibt weitere Zeilen (`chatLines`) in jede noch offen gehaltene Antwort (`hold`). */
+    push: (lines: string[]) => {
+      for (const response of held)
+        if (!response.writableEnded) response.write(lines.map((line) => line + '\n').join(''))
+    },
     close: () =>
       new Promise<void>((done) => {
         server.closeAllConnections()

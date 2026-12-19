@@ -76,7 +76,11 @@ describe('Neuladen während eines Laufs von Ollama (G30)', () => {
     expect(turn.prompt).toBe('Erzähl')
     expect(texts(turn.events)).toBe('Ein Anfang')
 
-    // Weiter live: Das Unterbrechen kommt als Ereignis bei der neuen Seite an, der Text bleibt.
+    // Weiter live: Ein weiteres Stück des laufenden Streams erreicht die neue Seite.
+    fake.push(chatLines({ text: [' geht weiter'], done: false }))
+    await vi.waitFor(() => expect(texts(updates(a.send))).toBe(' geht weiter'), { timeout: 5000 })
+
+    // Das Unterbrechen kommt als Ereignis bei der neuen Seite an, der Text bleibt.
     expect(await call(native.interrupt, { sessionId, runId }, a)).toEqual({ value: true })
     await vi.waitFor(() => expect(updates(a.send).map((event) => event.kind)).toContain('interrupted'), {
       timeout: 5000
@@ -84,7 +88,7 @@ describe('Neuladen während eines Laufs von Ollama (G30)', () => {
     const after = await call(native.snapshot, sessionId, a)
     if ('reason' in after) throw new Error(after.reason)
     expect(after.value.snapshot).toMatchObject({ phase: 'free', lastRun: { result: { kind: 'interrupted' } } })
-    expect(texts(after.value.history.at(-1)!.events)).toBe('Ein Anfang')
+    expect(texts(after.value.history.at(-1)!.events)).toBe('Ein Anfang geht weiter')
     await ollama.dispose()
   })
 })
