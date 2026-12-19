@@ -16,6 +16,7 @@ import { useNoticesStore } from '../stores/notices'
 import { useSessionMenuStore } from '../stores/session-menu'
 import { useNativeAutomations } from '../stores/native-automations'
 import { useShellsStore } from '../stores/shells'
+import { useRightSidebarStore } from '../stores/right-sidebar'
 import { useSidebarStore } from '../stores/sidebar'
 import { useStudioStore } from '../stores/studio'
 import { useStudioDesignSystemsStore } from '../stores/studio-design-systems'
@@ -126,6 +127,8 @@ function laterFollowers() {
     // Der Stand des Autopiloten für Knopf und Dialog (always-on-agents/08).
     useAutopilotStore(),
     useSidebarStore(),
+    // Die rechte Seitenleiste behält ihre Wahl je Projekt (native-agent-sessions/53, D50).
+    useRightSidebarStore(),
     // Die Browser-Tabs des Studios: Stand der Gäste, Esc im Gast; endet die Umgebung, schließen sie (design-studio/09).
     useBrowserTabsStore(),
     // Markieren im Studio: Esc aus dem Gast, zweistufig wie Esc in der App (design-studio/13).
