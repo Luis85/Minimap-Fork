@@ -11,6 +11,7 @@
  */
 import * as v from 'valibot'
 import type { SessionId } from '../brands'
+import type { C4Model } from './c4/model'
 import type { CheckpointView } from './checkpoint'
 import { answerOf, sentAnswerOf, type FrameAction, type SentAnswer } from './custom-page'
 import { frameQuestionOf, type FrameQuestion } from './frame-question'
@@ -40,6 +41,8 @@ export interface FrameItem {
   values?: ComposeValues
   /** Der Compose-Baum, den der Baustein zeigt; fehlt bei Custom-Seite und Kurztyp. */
   compose?: ComposeNode[]
+  /** Das C4-Modell, das der Baustein `architecture` zeigt (Ticket 50); fehlt bei jedem anderen. */
+  architecture?: C4Model
   sent?: SentAnswer
   /** Die Beschriftung der Hauptaktion, die der Agent vorschlägt (Q54); ohne: die der App. */
   mainAction?: string
@@ -102,6 +105,7 @@ export function frameItemOf(interaction: Interaction, draft?: string, local: Loc
     ...(shown.block && { block: shown.block }),
     ...(shown.recommendedId !== undefined && { recommendedId: shown.recommendedId }),
     ...(shown.compose && { compose: shown.compose }),
+    ...(shown.architecture && { architecture: shown.architecture }),
     ...(draft !== undefined && { draft }),
     ...(sent && { sent }),
     ...(interaction.mainAction !== undefined && { mainAction: interaction.mainAction }),

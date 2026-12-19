@@ -20,6 +20,7 @@
  * Zweck und Modus folgen aus `purposes.ts`; ein eigener Zweck gehört dort hin.
  * Nichts sonst ändern: Werkzeugliste, Fähigkeiten und der Rahmen lesen dieses Verzeichnis.
  */
+import { architectureType } from './architecture'
 import { budgetType } from './budget'
 import { choiceType } from './choice'
 import { composeType } from './compose'
@@ -32,7 +33,9 @@ const QUICK_TYPES = {
   compose: composeType,
   // Tagesplanung und Auftragsrahmen (Ticket 43): im Rahmen ein Compose-Baum aus Plan, Slider und Text.
   budget: budgetType,
-  scope: scopeType
+  scope: scopeType,
+  // C4-Architektur betrachten (Ticket 50): informativ, ohne Antwort; das Modell aus Ticket 49.
+  architecture: architectureType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
 /** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */

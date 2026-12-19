@@ -29,10 +29,12 @@ import type { BookKeeping } from './book-keeping'
  * App-Rahmen rendert (Q89, Ticket 11), blockierend oder nicht blockierend.
  * Jeder registrierte Kurztyp braucht seinen Baustein (`frame` im Verzeichnis
  * und eine Zeile in den Bausteinen der Oberfläche); ein Test hält das fest.
+ * Dazu ein Bericht, der nur informiert (Zweck `report`, Modus `informational`): So zeigt der Kurztyp
+ * `architecture` seine Sichten, ohne dass Betrachten eine Antwort wäre (agent-driven-interactions/50).
  */
 const V1_SCOPE: CapabilityScope = {
-  purposes: ['decision'],
-  modes: ['blocking', 'non-blocking'],
+  purposes: ['decision', 'report'],
+  modes: ['blocking', 'non-blocking', 'informational'],
   levels: ['quick', 'compose', 'custom'],
   contentTypes: CONTENT_TYPES
 }

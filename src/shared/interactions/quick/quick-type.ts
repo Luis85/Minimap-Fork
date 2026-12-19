@@ -11,6 +11,7 @@
  */
 import type * as v from 'valibot'
 import type { AnswerSchema } from '../answer-schema'
+import type { C4Model } from '../c4/model'
 import type { Refusal } from '../reasons'
 import type { ComposeNode } from './compose-tree'
 
@@ -61,6 +62,8 @@ export interface QuickFrame {
   recommendedId?: string
   /** Der Baum eines Compose-Inhalts (Ticket 11); die Antwort ist dann ein Wert je Blatt-ID. */
   compose?: ComposeNode[]
+  /** Das C4-Modell des Kurztyps `architecture` (Ticket 50); der Baustein zeigt seine Sichten. */
+  architecture?: C4Model
 }
 
 /** Ein Kurztyp ohne seine genaue Inhaltsform, wie das Verzeichnis ihn führt. */

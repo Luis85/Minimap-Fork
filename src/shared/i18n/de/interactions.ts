@@ -4,6 +4,7 @@ import type { InteractionState } from '../../interactions/interaction'
 import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
 import { interactionChat } from './interaction-chat'
+import { interactionArchitecture } from './interaction-architecture'
 import { interactionCompare } from './interaction-compare'
 
 export const interactions = {
@@ -99,6 +100,8 @@ export const interactions = {
   chat: interactionChat,
   /** Der Vergleich zweier Fassungen im Compose-Baum (Ticket 36). */
   compare: interactionCompare,
+  /** Der Baustein `architecture` (Ticket 50): C4-Sichten mit Navigation und Textalternative. */
+  architecture: interactionArchitecture,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Entscheidung', quiz: 'Quiz', report: 'Bericht', overview: 'Übersicht' },
   /** Beendet die Seite des Agenten, auch eine hängende; die Frage bleibt offen (Ticket 09). */
@@ -113,7 +116,8 @@ export const interactions = {
     choice: 'Auswahl',
     compose: 'Zusammenstellung',
     budget: 'Tagesplanung',
-    scope: 'Auftragsrahmen'
+    scope: 'Auftragsrahmen',
+    architecture: 'Architektur'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */
