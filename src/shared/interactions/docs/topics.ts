@@ -40,6 +40,11 @@ export const COMPONENT_DOCS = {
   architecture: {
     intent: 'Show a C4 model as an informational report; viewing and navigating send nothing.',
     returns: 'no answer'
+  },
+  quiz: {
+    intent:
+      'Informational quiz with purpose quiz: items with options and correct ids (kind from correct), hint, explanation, evidence; learn mode and self-test run locally.',
+    returns: 'no answer'
   }
 } as const satisfies Record<QuickTypeName, ComponentDoc>
 

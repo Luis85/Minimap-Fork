@@ -6,7 +6,6 @@
  *
  * - `goal` ist die Nutzeraufgabe (fuehrung.md: Entscheiden, Lernen, Prüfen) und zugleich der `purpose` der Anlage.
  * - `fields` nennt die Felder von `content`, die `data` bei create_from_template ersetzt; `type` nie.
- * - `quiz` trägt beim Quiz das Modell aus 27 (Lösung, Punkte); die Darstellung der Aufgaben legt 28 fest.
  * - Eine geänderte Vorlage bekommt eine neue `version` (keine stille Umstellung, komponenten.md).
  */
 import type { EventKind } from '../events'
@@ -43,5 +42,4 @@ export interface InteractionTemplate {
   content: Content
   fields: readonly string[]
   returns: TemplateReturns
-  quiz?: Readonly<Record<string, unknown>>
 }

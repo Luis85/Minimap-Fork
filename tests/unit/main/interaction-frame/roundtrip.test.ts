@@ -126,8 +126,8 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
     const agent = await harness.agent()
     const capabilities = await agent.call('get_capabilities')
     expect(capabilities.structured).toMatchObject({
-      purposes: ['decision'],
-      modes: ['blocking', 'non-blocking'],
+      purposes: ['decision', 'quiz'],
+      modes: ['blocking', 'non-blocking', 'informational'],
       levels: ['quick', 'compose', 'custom'],
       contentTypes: [
         'custom',
@@ -141,7 +141,8 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
         'bug',
         'handoff',
         'style',
-        'architecture'
+        'architecture',
+        'quiz'
       ]
     })
     // choice rendert als Baustein im App-Rahmen (Q89, Ticket 11): angenommen und im Rahmen gelistet.

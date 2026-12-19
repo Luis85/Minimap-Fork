@@ -21,6 +21,7 @@ import { jsonFingerprint } from './canonical-json'
 import type { CheckpointView } from './checkpoint'
 import { isRecord } from '../util/as-object'
 import { localIdSchema } from './ids'
+import type { QuizTaskStatus } from './quiz-attempt'
 import { judge, type Judgement } from './quiz-answers'
 import { pathModelOf, type Quiz, type QuizTask } from './quiz-model'
 import { resolveActive } from './question-model'
@@ -31,7 +32,7 @@ export const POINT_SCALE = 100
 
 type QuizAttempt = NonNullable<CheckpointView['attempt']>
 
-type TaskStatus = 'correct' | 'partial' | 'wrong' | 'empty' | 'pending' | 'graded'
+type TaskStatus = QuizTaskStatus
 
 interface TaskResult {
   taskId: string
