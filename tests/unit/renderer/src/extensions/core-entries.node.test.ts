@@ -4,6 +4,7 @@ import { corePlugins } from '@src/shared/plugins'
 import { definePlugin } from '@src/shared/plugins/define'
 import { switchedOrder } from '@src/shared/plugins/order'
 import { coreEntries } from '@src/renderer/src/extensions/core-entries'
+import { hasSwitch } from '@src/renderer/src/extensions/extension-view'
 
 // Probe-Erweiterungen mit Einstellungen aus ihrem Schema (erweiterungen/07, Q18).
 const messages = {
@@ -45,7 +46,14 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
     const entries = coreEntries(corePlugins, switchedOrder(corePlugins, []).states, {}, 'de')
     expect(entries).toEqual([
       // Git ist seit architecture/130 eine feste Kern-Erweiterung: ohne Schalter, als „fest“.
-      { id: 'git', name: { de: 'Git', en: 'Git' }, origin: 'core', state: { kind: 'fixed' }, parts: 'main' },
+      {
+        id: 'git',
+        name: { de: 'Git', en: 'Git' },
+        origin: 'core',
+        state: { kind: 'fixed' },
+        parts: 'main',
+        fixed: true
+      },
       {
         id: 'system-monitor',
         name: { de: 'Systemmonitor', en: 'System monitor' },
@@ -93,10 +101,13 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
     ])
     const failures = new Map([['probe', 'load-failed' as const]])
     const failed = switchedOrder([fixed, user], [], ['probe']).states
-    expect(coreEntries([fixed, user], failed, {}, 'de', failures).map(({ state }) => state)).toEqual([
+    const entries = coreEntries([fixed, user], failed, {}, 'de', failures)
+    expect(entries.map(({ state }) => state)).toEqual([
       { kind: 'failed', reason: 'load-failed' },
       { kind: 'needs', dependency: 'Probe' }
     ])
+    // Auch fehlgeschlagen ohne Schalter: Ein- und Ausschalten wirkte bei ihr nicht.
+    expect(entries.map(hasSwitch)).toEqual([false, true])
   })
 
   it('Einstellungen aus dem Schema: Auswahl, Zahl mit Grenzen, Text, Häkchen; der Wert aus den Einstellungen', () => {

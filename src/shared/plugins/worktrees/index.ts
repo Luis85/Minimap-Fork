@@ -14,7 +14,7 @@ import { definePlugin } from '../define'
 export const worktreesPlugin = definePlugin({
   id: 'worktrees',
   title: (m) => m.worktrees.title,
-  // Ihre Routen halten Worktrees mit den Prüfungen der Erweiterung Git (architecture/130); sie startet nach ihr.
+  // Ohne Git keine Verwaltung (architecture/130): Sie startet nach Git und steht ohne sie als „braucht Git“.
   uses: ['git'],
   contract: { worktrees },
   messages: { de: { worktrees: de }, en: { worktrees: en } },

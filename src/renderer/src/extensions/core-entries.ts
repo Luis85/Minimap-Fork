@@ -145,6 +145,7 @@ export function coreEntries(
       origin: 'core',
       state: failedState(failures.get(plugin.id)) ?? stateOf(plugin, states.get(plugin.id), name),
       parts: 'main',
+      ...(plugin.switch === 'fixed' && { fixed: true as const }),
       ...(settings.length > 0 && { settings })
     }
   })

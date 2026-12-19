@@ -52,6 +52,8 @@ export interface ExtensionEntry {
   settings?: SettingField[]
   /** Im Entwicklungsordner bei Entwicklermodus (erweiterungen/13, Q36): mit „Neu laden“. */
   development?: true
+  /** Eine feste Kern-Erweiterung (architecture/130): nie mit Schalter, auch nicht, wenn ihr Start fehlschlug. */
+  fixed?: true
 }
 
 /** Der Text in der Sprache des Fensters und die Sprache, in der er wirklich steht (für `lang`). */
@@ -80,6 +82,10 @@ export function stateWord(state: ExtensionState): string {
 /** Ob die Liste einen Schalter zeigt: feste Kernteile, nicht vertraute und im abgesicherten Start keinen. */
 export const isSwitchable = (state: ExtensionState): boolean =>
   !['fixed', 'untrusted', 'safe-mode'].includes(state.kind)
+
+/** Ob die Zeile einen Schalter zeigt: nach dem Zustand, und nie für eine feste Kern-Erweiterung. */
+export const hasSwitch = (entry: Pick<ExtensionEntry, 'state' | 'fixed'>): boolean =>
+  !entry.fixed && isSwitchable(entry.state)
 
 /** Ob der Schalter an steht: auch „braucht X“ ist eingeschaltet, nur nicht gestartet. */
 export const isEnabled = (state: ExtensionState): boolean => state.kind === 'on' || state.kind === 'needs'
