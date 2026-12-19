@@ -16,6 +16,7 @@ import * as v from 'valibot'
 import type { EventOf, InteractionEvent } from './events'
 import { localIdSchema } from './ids'
 import type { FinishedAttempt } from './quiz-attempt'
+import { quizValueSchema } from './quiz-run'
 import { POINT_SCALE } from './quiz-scoring'
 import { breach, refuse, type Refusal } from './reasons'
 
@@ -33,12 +34,22 @@ export type QuizResultPayload = EventOf<'quiz_result'>['payload']
 
 type ShareRefusal = Refusal<'invalid_input' | 'conflict'>
 
-/** Ob eine gespeicherte Antwort leer ist: fehlt, `null`, leerer Text oder leere Auswahl. */
-const isBlank = (answer: unknown): boolean =>
-  answer === undefined || answer === null || answer === '' || (Array.isArray(answer) && answer.length === 0)
+type QuizValue = v.InferOutput<typeof quizValueSchema>
 
-const answerOf = (attempt: FinishedAttempt, id: string): unknown =>
-  Object.hasOwn(attempt.answers, id) ? attempt.answers[id] : undefined
+/**
+ * Die gespeicherte Antwort einer Aufgabe in der Form eines Werts des Quiz (`quizValueSchema`: Text, Wahrheitswert,
+ * Liste von IDs oder Zuordnung ID zu Text); `undefined`, wenn sie fehlt, leer ist oder keine solche Form hat.
+ */
+function sharedAnswerOf(attempt: FinishedAttempt, id: string): QuizValue | undefined {
+  const raw = Object.hasOwn(attempt.answers, id) ? attempt.answers[id] : undefined
+  const read = v.safeParse(quizValueSchema, raw)
+  if (!read.success) return undefined
+  const value = read.output
+  if (value === '' || (Array.isArray(value) && value.length === 0)) return undefined
+  if (typeof value === 'object' && !Array.isArray(value) && !Object.values(value).some((text) => text !== ''))
+    return undefined
+  return value
+}
 
 function aggregate(base: Omit<QuizResultPayload, 'scope'>, attempt: FinishedAttempt): QuizResultPayload | ShareRefusal {
   const { score } = attempt
@@ -63,9 +74,13 @@ function selected(
   for (const [index, id] of taskIds.entries()) {
     if (taskIds.indexOf(id) !== index) return breach(`/taskIds/${index}`, 'unique_ids')
     if (!scored.includes(id)) return breach(`/taskIds/${index}`, 'known_option')
-    if (isBlank(answerOf(attempt, id))) return breach(`/taskIds/${index}`, 'required')
+    if (sharedAnswerOf(attempt, id) === undefined) return breach(`/taskIds/${index}`, 'required')
   }
-  return { ...base, scope: 'selected', answers: taskIds.map((id) => ({ itemId: id, answer: answerOf(attempt, id) })) }
+  return {
+    ...base,
+    scope: 'selected',
+    answers: taskIds.map((id) => ({ itemId: id, answer: sharedAnswerOf(attempt, id) }))
+  }
 }
 
 /** Die Nutzlast von `quiz_result` zu einem abgegebenen Versuch und der Wahl des Nutzers, oder der Grund. */

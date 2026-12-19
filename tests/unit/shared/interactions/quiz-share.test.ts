@@ -70,6 +70,17 @@ describe('Nutzlast eines geteilten Quizversuchs', () => {
     })
   })
 
+  it('teilt eine Zuordnung neuer Aufgabenarten als Objekt und weist eine leere Zuordnung ab', () => {
+    const matched: FinishedAttempt = {
+      ...finished,
+      answers: { ...finished.answers, a: { p1: 'o2', p2: 'o1' }, c: { p1: '' } }
+    }
+    expect(quizResultPayload(quiz, matched, { scope: 'selected', taskIds: ['a'] })).toMatchObject({
+      answers: [{ itemId: 'a', answer: { p1: 'o2', p2: 'o1' } }]
+    })
+    expect(quizResultPayload(quiz, matched, { scope: 'selected', taskIds: ['c'] })).toMatchObject({ rule: 'required' })
+  })
+
   it('weist leere, doppelte, fremde und unbeantwortete Aufgaben bei selected ab', () => {
     expect(quizResultPayload(quiz, finished, { scope: 'selected', taskIds: [] })).toMatchObject({
       reason: 'invalid_input',
