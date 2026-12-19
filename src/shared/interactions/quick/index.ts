@@ -20,11 +20,13 @@
  * Zweck und Modus folgen aus `purposes.ts`; ein eigener Zweck gehört dort hin.
  * Nichts sonst ändern: Werkzeugliste, Fähigkeiten und der Rahmen lesen dieses Verzeichnis.
  */
+import { batchType } from './batch'
 import { budgetType } from './budget'
 import { bugType } from './bug'
 import { choiceType } from './choice'
 import { composeType } from './compose'
 import { handoffType } from './handoff'
+import { matrixType } from './matrix'
 import { scopeType } from './scope'
 import { styleType } from './style'
 import type { AnyQuickType } from './quick-type'
@@ -39,6 +41,9 @@ const QUICK_TYPES = {
   scope: scopeType,
   // Quellen, Fehler und Übergabe (Ticket 45): im Rahmen ein flacher Baum der Antwortfelder (`field-type.ts`).
   sources: sourcesType,
+  // Entscheidungsmatrix und Sammelreview (Ticket 44): im Rahmen ein Compose-Baum aus eigenen Blättern.
+  matrix: matrixType,
+  batch: batchType,
   bug: bugType,
   handoff: handoffType,
   // Stilauswahl (Ticket 47): Richtungen an denselben Beispieldaten, Entwurf als Ganzes in `values`.

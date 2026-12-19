@@ -1,6 +1,7 @@
 import type { InteractionMessages } from '../de/interactions'
 import { interactionChat } from './interaction-chat'
 import { interactionCompare } from './interaction-compare'
+import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
 import { interactionTemplates } from './interaction-templates'
 
@@ -79,6 +80,7 @@ export const interactions: InteractionMessages = {
   chat: interactionChat,
   /** Der Vergleich zweier Fassungen im Compose-Baum (Ticket 36). */
   compare: interactionCompare,
+  review: interactionReview,
   style: interactionStyle,
   templates: interactionTemplates,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
@@ -94,6 +96,8 @@ export const interactions: InteractionMessages = {
     budget: 'Day plan',
     scope: 'Task scope',
     sources: 'Sources',
+    matrix: 'Decision matrix',
+    batch: 'Batch review',
     bug: 'Bug report',
     handoff: 'Handoff',
     style: 'Style choice'

@@ -19,6 +19,7 @@ import { filledText, localIdSchema } from './ids'
 import type { Content, Interaction } from './interaction'
 import { invalidInput, refuse, type Refusal } from './reasons'
 import { composeValuesSchema, type ComposeValues } from './quick/compose-tree'
+import { quickSentValuesOf } from './quick/read'
 
 /** Ein Name im Paketpfad: wie im Gastpaket, ohne Punktdatei, ohne `..`. */
 const SEGMENT = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/
@@ -159,6 +160,9 @@ export function sentAnswerOf(interaction: Interaction, questionId?: string): Sen
   if (event.kind === 'custom_answer') return { kind: 'custom_answer', text: event.payload.text, delivery }
   if (event.kind !== 'answer') return { kind: 'declined', delivery }
   if (questionId === undefined) {
+    // Kurztypen mit eigener Nutzlast (Ticket 44) lesen ihre Werte selbst zurück.
+    const own = quickSentValuesOf(interaction.content, event.payload)
+    if (own) return { kind: 'answer', values: own, delivery }
     const values = v.safeParse(composeValuesSchema, event.payload)
     return { kind: 'answer', ...(values.success && { values: values.output }), delivery }
   }

@@ -10,6 +10,8 @@ const props = defineProps<{
   unit: string | undefined
   selected: string | undefined
   states: Map<string, string>
+  /** Ohne Belege (Ticket 44, berechnete Rangfolge): Balken nur zum Lesen, ohne Auswahl und ohne Statuswort. */
+  plain?: boolean
 }>()
 const emit = defineEmits<{ select: [rowId: string] }>()
 
@@ -25,7 +27,13 @@ const values = computed(() =>
 <template>
   <ul class="compact-list bars" :aria-label="title">
     <li v-for="(bar, index) in bars" :key="bar.rowId">
+      <span v-if="plain" class="bar">
+        <span class="label">{{ bar.label }}</span
+        ><span class="track" aria-hidden="true"><i :style="{ width: bar.share * 100 + '%' }" /></span
+        ><span class="value">{{ values[index] }}</span>
+      </span>
       <button
+        v-else
         class="button quiet small"
         type="button"
         :aria-pressed="bar.rowId === selected"
@@ -39,7 +47,8 @@ const values = computed(() =>
   </ul>
 </template>
 <style scoped>
-.bars button {
+.bars button,
+.bars .bar {
   display: grid;
   grid-template-columns: minmax(6ch, 14ch) 1fr auto auto;
   align-items: center;

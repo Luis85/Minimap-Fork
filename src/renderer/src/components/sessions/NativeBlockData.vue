@@ -21,7 +21,8 @@ import NativeDataTable from './NativeDataTable.vue'
  * Diagramm, Umfang und Export lesen dieselben angezeigten Zeilen; alles hier ist lokal und löst keine Aktion beim
  * Host aus. Der Platz `actions` ersetzt am Beleg die Übernahme in den Composer.
  */
-const props = defineProps<{ block: DataBlock }>()
+/** `plain`: ein Datensatz ohne Belege (Ticket 44, berechnete Rangfolge): nur lesen, keine Zeile wählen, kein Beleg. */
+const props = defineProps<{ block: DataBlock; plain?: boolean }>()
 const emit = defineEmits<{ quote: [text: string] }>()
 defineSlots<{ actions?(props: { row: DataRow }): unknown }>()
 
@@ -105,6 +106,7 @@ onBeforeUnmount(closeExport)
     :order="order"
     :selected="selected"
     :states="states"
+    :plain="plain"
     @sort="sort"
     @select="select"
   />
@@ -115,9 +117,10 @@ onBeforeUnmount(closeExport)
     :unit="unit"
     :selected="selected"
     :states="states"
+    :plain="plain"
     @select="select"
   />
-  <p class="note origin">{{ origin }}</p>
+  <p v-if="!plain" class="note origin">{{ origin }}</p>
   <div class="control-row">
     <span :id="scopeId" class="note scope">{{ scope }}</span>
     <button v-if="rows.length < block.rows.length" class="button quiet small" type="button" @click="limit += DATA_PAGE">
@@ -145,7 +148,7 @@ onBeforeUnmount(closeExport)
     >
     <button class="button quiet small" type="button" @click="cancelExport">{{ t.cancel }}</button>
   </div>
-  <NativeDataEvidence v-if="row" ref="evidence" :block="block" :row="row" @quote="emit('quote', $event)">
+  <NativeDataEvidence v-if="row && !plain" ref="evidence" :block="block" :row="row" @quote="emit('quote', $event)">
     <template v-if="$slots['actions']" #default><slot name="actions" :row="row" /></template>
   </NativeDataEvidence>
 </template>

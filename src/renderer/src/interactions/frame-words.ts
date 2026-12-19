@@ -11,6 +11,7 @@ import { stylePayloadOf } from '../../../shared/interactions/quick/style'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
 import { composePreviewOf } from './compose-view'
 import { isPlanBlock, planPreviewOf } from './plan-view'
+import { isReviewBlock, reviewPreviewOf } from './review-view'
 
 export { hasDraft } from './compose-view'
 
@@ -36,9 +37,12 @@ const rankOf = (item: FrameItem): number => (awaitsUser(item) ? 0 : shownInFrame
 /** Vergleich für `sort`: offene Fragen zuerst (bedienung.md); gleicher Rang behält seine Reihenfolge. */
 export const byUrgency = (a: FrameItem, b: FrameItem): number => rankOf(a) - rankOf(b)
 
-/** Die Vorschau von Werten je Blatt: Tagesplanung und Auftragsrahmen mit eigenen Wörtern (Ticket 43). */
-const valuesPreviewOf = (item: FrameItem, words: InteractionMessages, values = item.values): string | undefined =>
-  isPlanBlock(item) ? planPreviewOf(item, words, values) : composePreviewOf(item, words, values)
+/** Die Vorschau von Werten je Blatt: Tagesplanung, Auftragsrahmen (Ticket 43), Matrix und Sammelreview (Ticket 44) mit eigenen Wörtern. */
+function valuesPreviewOf(item: FrameItem, words: InteractionMessages, values = item.values): string | undefined {
+  if (isPlanBlock(item)) return planPreviewOf(item, words, values)
+  if (isReviewBlock(item)) return reviewPreviewOf(item, words, values)
+  return composePreviewOf(item, words, values)
+}
 
 const labelOf = (item: FrameItem, optionId: string | undefined): string | undefined =>
   item.question.options.find((option) => option.id === optionId)?.label

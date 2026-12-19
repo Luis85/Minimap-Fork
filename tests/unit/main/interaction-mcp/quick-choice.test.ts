@@ -46,11 +46,25 @@ describe('Kurzformat choice über MCP', () => {
       type: 'object',
       required: ['type'],
       properties: {
-        type: { enum: ['custom', 'choice', 'compose', 'budget', 'scope', 'sources', 'bug', 'handoff', 'style'] }
+        type: {
+          enum: [
+            'custom',
+            'choice',
+            'compose',
+            'budget',
+            'scope',
+            'sources',
+            'matrix',
+            'batch',
+            'bug',
+            'handoff',
+            'style'
+          ]
+        }
       },
       additionalProperties: true
     })
-    expect(agent.client.getServerVersion()).toMatchObject({ name: 'minimap-interactions', version: '1.10.0' })
+    expect(agent.client.getServerVersion()).toMatchObject({ name: 'minimap-interactions', version: '1.11.0' })
   })
 
   it('legt aus nur requestKey und content eine blockierende Entscheidung an und meldet die Typen mit Handler', async () => {
@@ -70,7 +84,19 @@ describe('Kurzformat choice über MCP', () => {
     })
     const capabilities = (await agent.call('get_capabilities')).structured
     expect(capabilities).toMatchObject({
-      contentTypes: ['custom', 'choice', 'compose', 'budget', 'scope', 'sources', 'bug', 'handoff', 'style'],
+      contentTypes: [
+        'custom',
+        'choice',
+        'compose',
+        'budget',
+        'scope',
+        'sources',
+        'matrix',
+        'batch',
+        'bug',
+        'handoff',
+        'style'
+      ],
       levels: ['quick', 'compose', 'custom']
     })
   })

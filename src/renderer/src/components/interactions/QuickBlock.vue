@@ -8,8 +8,10 @@
 import type { Component } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { QuickTypeName } from '../../../../shared/interactions/quick/index'
+import BatchBlock from './BatchBlock.vue'
 import BudgetBlock from './BudgetBlock.vue'
 import ComposeBlock from './ComposeBlock.vue'
+import MatrixBlock from './MatrixBlock.vue'
 import QuickChoice from './QuickChoice.vue'
 import QuickStyle from './QuickStyle.vue'
 import ScopeBlock from './ScopeBlock.vue'
@@ -23,6 +25,8 @@ const blocks = {
   scope: ScopeBlock,
   // Ticket 45: Felder als flacher Compose-Baum (`field-type.ts`), Wörter aus dem Katalog.
   sources: ComposeBlock,
+  matrix: MatrixBlock,
+  batch: BatchBlock,
   bug: ComposeBlock,
   handoff: ComposeBlock,
   style: QuickStyle

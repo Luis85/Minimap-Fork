@@ -52,6 +52,11 @@ export interface QuickType<T extends string = string, C extends { type: T } = { 
    * Form; `undefined`, wenn die Auswahl nicht zum Inhalt oder Schema passt.
    */
   answer(content: C, selection: unknown, schema?: AnswerSchema): Record<string, unknown> | undefined
+  /**
+   * Die Werte je Blatt zu einer gesendeten Antwort, wenn die Nutzlast nicht schon die Werte selbst sind (Ticket 44:
+   * matrix, batch); so zeigt die Vorschau nach dem Senden dieselben Wörter wie davor. `undefined` bei fremder Form.
+   */
+  valuesOf?(content: C, payload: Readonly<Record<string, unknown>>): ComposeValues | undefined
 }
 
 /** Eine Option im Baustein: ID, Beschriftung und eine Beschreibung, wenn der Inhalt eine hat. */

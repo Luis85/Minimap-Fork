@@ -16,6 +16,7 @@ import { stylePreviewOf } from './style-view'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
 import { fieldLabelOf } from './field-labels'
 import { planWord } from './plan-view'
+import { reviewValueWord } from './review-view'
 
 /** Eine Auswahl im Baustein: eine Option, der Wert eines Blatts im Compose-Baum oder ein ganzer Entwurf (style). */
 export type BlockChoice = { optionId: string } | { leafId: string; value: ComposeValue } | { values: ComposeValues }
@@ -61,6 +62,8 @@ function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMes
     return leaf.options.find((option) => option.id === value)?.label ?? ''
   if (leaf.kind === 'compare') return leaf.versions.find((entry) => entry.id === value)?.label ?? ''
   if (leaf.kind === 'slider') return words.compose.amount(Number(value), leaf.unit)
+  if (leaf.kind === 'weights' || leaf.kind === 'matrix' || leaf.kind === 'batch')
+    return reviewValueWord(leaf, value, words)
   // Ticket 45: Die Mehrfachauswahl nennt ihre gewählten Einträge.
   if (leaf.kind === 'many')
     return words.listed(

@@ -5,6 +5,7 @@ import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
 import { interactionChat } from './interaction-chat'
 import { interactionCompare } from './interaction-compare'
+import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
 import { interactionTemplates } from './interaction-templates'
 
@@ -100,6 +101,8 @@ export const interactions = {
   chat: interactionChat,
   /** Der Vergleich zweier Fassungen im Compose-Baum (Ticket 36). */
   compare: interactionCompare,
+  /** Entscheidungsmatrix und Sammelreview (Ticket 44). */
+  review: interactionReview,
   style: interactionStyle,
   /** Die Standardvorlagen unter „Komponenten“ (Ticket 13). */
   templates: interactionTemplates,
@@ -119,6 +122,8 @@ export const interactions = {
     budget: 'Tagesplanung',
     scope: 'Auftragsrahmen',
     sources: 'Belege',
+    matrix: 'Entscheidungsmatrix',
+    batch: 'Sammelreview',
     bug: 'Fehlerprotokoll',
     handoff: 'Übergabe',
     style: 'Stilauswahl'

@@ -3,9 +3,11 @@
  * Kurztypen mit eigener Rechnung (budget: Budget des Agenten als Vorgabe; scope: getrimmt, Grenzen auch leer)
  * deren Nutzlast. Dieselbe Rechnung wie im Host; Rahmen und Vorschau zeigen so, was gesendet würde.
  */
+import { batchPayloadOf } from './batch'
 import { budgetPayloadOf } from './budget'
 import { composePayloadOf, type ComposeNode } from './compose-tree'
 import { fieldPayloadOf } from './field-type'
+import { matrixPayloadOf } from './matrix'
 import { scopePayloadOf } from './scope'
 
 type PayloadOf = (nodes: readonly ComposeNode[], values: unknown) => Record<string, unknown> | undefined
@@ -16,6 +18,9 @@ const OWN_PAYLOAD: Readonly<Record<string, PayloadOf>> = {
   scope: scopePayloadOf,
   // Ticket 45: Felder unverändert, ein unberührtes optionales Textfeld als leerer Text.
   sources: fieldPayloadOf,
+  // Ticket 44: Antwort in der Form der Spezifikation, nicht die Werte je Blatt.
+  matrix: matrixPayloadOf,
+  batch: batchPayloadOf,
   bug: fieldPayloadOf,
   handoff: fieldPayloadOf
 }
