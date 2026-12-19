@@ -7,7 +7,9 @@
  * Rückgabe. Dazu `saveState` und `restoreState` (Ticket 09): Der Gast meldet
  * seinen Checkpoint und bekommt ihn in einem neuen Gast derselben Fassung
  * zurück; ihn schreibt der Host beim Ausliefern der Seite ins SDK
- * (`guestSdkSource`), der Rückweg bleibt einseitig.
+ * (`guestSdkSource`), der Rückweg bleibt einseitig. Ebenso `response` (Ticket
+ * 35): die Antwort auf eine freigegebene Anfrage, die der Host vor dem Laden
+ * abgerufen hat; der Gast selbst erreicht kein Netz.
  *
  * Was ankommt, ist ein Vorschlag (`GuestProposal`), nie eine Antwort: Eine
  * Antwort erzeugt nur der vertrauenswürdige App-Rahmen nach einer Bestätigung
@@ -17,6 +19,7 @@
 import * as v from 'valibot'
 import { readGuestState, type GuestState } from './guest-checkpoint'
 import { localIdSchema } from './ids'
+import type { NetworkResult } from './network-access'
 
 /** Der Name der Bindung im Gast; das SDK ist der einzige vorgesehene Aufrufer. */
 export const BRIDGE_BINDING = '__minimapInteractionBridge'
@@ -75,25 +78,30 @@ export function readGuestMessage(text: unknown): GuestProposal | undefined {
 /** So viele Nachrichten hält das SDK höchstens, solange die Bindung noch fehlt. */
 const MAX_QUEUED = 16
 
+/** Als JSON-Literal ohne `<`: So beendet kein Wert das umgebende `<script>`. */
+const literal = (value: unknown): string => JSON.stringify(value).replaceAll('<', '\\u003c')
+
 /**
- * Das SDK im Gast: `minimap` mit `select`, `request`, `saveState` und
- * `restoreState`, eingefroren. Es steht als erstes Skript in jeder HTML-Datei
+ * Das SDK im Gast: `minimap` mit `select`, `request`, `saveState`,
+ * `restoreState` und `response` (Ticket 35), eingefroren. Es steht als erstes Skript in jeder HTML-Datei
  * des Pakets (`withGuestSdk`), vor den Skripten der Seite. Die Bindung legt der
  * Debugger an; im ersten Dokument kommt sie unter Umständen erst nach den
  * ersten Skripten. Bis dahin hält das SDK wenige Nachrichten und versucht es
  * einige Sekunden lang wieder; ohne Bindung (gelöster Debugger) geht nichts
  * hinaus. `saveState` ergänzt ohne eigenen Fokusanker die ID des fokussierten
  * Elements; ein mitgegebener Checkpoint (`restored`) gibt beim Laden seinem
- * Fokusanker den Fokus.
+ * Fokusanker den Fokus. `response(id)` gibt die Antwort aus `responses` zur
+ * Anfrage `id` als Kopie, ohne Eintrag `{ ok: false, reason: 'not-granted' }`.
  */
-export function guestSdkSource(restored?: GuestState): string {
-  // Als JSON-Literal ohne `<`: So beendet kein Wert das umgebende `<script>`.
-  const kept = JSON.stringify(restored ?? null).replaceAll('<', '\\u003c')
+export function guestSdkSource(restored?: GuestState, responses?: Readonly<Record<string, NetworkResult>>): string {
+  const kept = literal(restored ?? null)
   return `(() => {
   if ('minimap' in globalThis) return
   const queue = []
   let waiting = false
   const restored = ${kept}
+  const responses = ${literal(responses ?? {})}
+  const copy = (value) => JSON.parse(JSON.stringify(value))
   const flush = () => {
     const send = globalThis[${JSON.stringify(BRIDGE_BINDING)}]
     if (typeof send !== 'function') return false
@@ -125,7 +133,11 @@ export function guestSdkSource(restored?: GuestState): string {
     select: (selection) => void post({ v: 1, kind: 'selection', selection }),
     request: (request) => void post({ v: 1, kind: 'request', request }),
     saveState: (state) => void saveState(state),
-    restoreState: () => Promise.resolve(restored === null ? null : JSON.parse(JSON.stringify(restored)))
+    restoreState: () => Promise.resolve(restored === null ? null : copy(restored)),
+    response: (id) =>
+      Promise.resolve(
+        typeof id === 'string' && Object.hasOwn(responses, id) ? copy(responses[id]) : { ok: false, reason: 'not-granted' }
+      )
   })
   Object.defineProperty(globalThis, 'minimap', { value: minimap, enumerable: false, writable: false, configurable: false })
   const anchor = restored && restored.focus
@@ -145,10 +157,16 @@ const DOCTYPE = /^\uFEFF?\s*<!doctype[^>]*>/i
 
 /**
  * Das HTML einer Seite des Pakets mit dem SDK als erstem Skript, nach einem Doctype (kein Quirks-Modus);
- * mit `restored` gibt `restoreState` diesen Checkpoint zurück (Ticket 09).
+ * mit `restored` gibt `restoreState` diesen Checkpoint zurück (Ticket 09), mit `responses` gibt `response` die
+ * Antworten der freigegebenen Netzaufrufe (Ticket 35).
  */
-export function withGuestSdk(html: string, restored?: GuestState): string {
-  const sdk = `<script>${restored ? guestSdkSource(restored) : GUEST_SDK_SOURCE}</script>`
+export function withGuestSdk(
+  html: string,
+  restored?: GuestState,
+  responses?: Readonly<Record<string, NetworkResult>>
+): string {
+  const source = restored || responses ? guestSdkSource(restored, responses) : GUEST_SDK_SOURCE
+  const sdk = `<script>${source}</script>`
   const doctype = DOCTYPE.exec(html)?.[0] ?? ''
   return doctype + sdk + html.slice(doctype.length)
 }

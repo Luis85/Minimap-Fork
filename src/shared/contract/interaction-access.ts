@@ -9,6 +9,12 @@ import * as v from 'valibot'
 import { ACTIVATION_CHOICES } from '../interactions/activation'
 import { FILE_DECISIONS, type FileAccessItem } from '../interactions/file-access'
 import { counterSchema, interactionIdSchema, localIdSchema } from '../interactions/ids'
+import {
+  NETWORK_FAILURES,
+  NETWORK_HEADERS,
+  NETWORK_METHODS,
+  type NetworkAccessItem
+} from '../interactions/network-access'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { event, none, request, schemaOf } from './define'
 
@@ -34,6 +40,21 @@ const fileItem = schemaOf<FileAccessItem>()(
   })
 )
 const fileRefused = v.object({ reason: v.picklist(INTERACTION_REASONS) })
+
+const networkItem = schemaOf<NetworkAccessItem>()(
+  v.object({
+    id: localIdSchema,
+    purpose: v.pipe(v.string(), v.maxLength(200)),
+    method: v.picklist(NETWORK_METHODS),
+    url: v.pipe(v.string(), v.maxLength(2_048)),
+    headers: v.exactOptional(v.record(v.picklist(NETWORK_HEADERS), v.pipe(v.string(), v.maxLength(200)))),
+    body: v.exactOptional(v.pipe(v.string(), v.maxLength(16 * 1024))),
+    decision: v.picklist([...FILE_DECISIONS, 'ask']),
+    outcome: v.exactOptional(
+      v.picklist(['received', 'kept', ...NETWORK_FAILURES.filter((reason) => reason !== 'not-granted')])
+    )
+  })
+)
 
 export const interactionAccess = {
   /** Was für die Umgebung dieses Fensters gilt. */
@@ -64,6 +85,28 @@ export const interactionAccess = {
       choice: v.picklist([...FILE_DECISIONS, 'revoke'])
     }),
     out: v.union([v.array(fileItem), fileRefused])
+  }),
+  /**
+   * Die Netzaufrufe einer Custom-Seite mit Zweck, Methode, Ziel, Daten, Entscheidung und letztem Abruf (Ticket 35);
+   * nur für eine Frage der Umgebung dieses Fensters, sonst `unauthorized`; ohne Transport `unavailable`.
+   */
+  network: request('interaction-access.network', {
+    in: v.object({ interactionId: interactionIdSchema }),
+    out: v.union([v.array(networkItem), fileRefused]),
+    reads: true
+  }),
+  /**
+   * Ablehnen, einmal erlauben, bis Widerruf erlauben (nur `GET`) oder widerrufen, für die gezeigte Fassung. Der
+   * Host ruft beim nächsten Öffnen des Gastes ab; was schon an die Seite ging, holt ein Widerruf nicht zurück.
+   */
+  decideNetwork: request('interaction-access.decide-network', {
+    in: v.object({
+      interactionId: interactionIdSchema,
+      version: counterSchema,
+      requestId: localIdSchema,
+      choice: v.picklist([...FILE_DECISIONS, 'revoke'])
+    }),
+    out: v.union([v.array(networkItem), fileRefused])
   }),
   /** Eine Wahl oder die Vorgabe hat sich geändert; jedes Fenster liest seinen Stand neu. */
   changed: event('interaction-access.changed', v.object({}))

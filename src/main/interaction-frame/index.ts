@@ -5,5 +5,6 @@
 export { createInteractionFrame, type InteractionFrame } from './frame'
 export { VIEW_WRITE_MS } from './view-writes'
 export { createFileGrants, type FileGrants } from './file-grants'
+export { createNetworkGrants, type NetworkGrants } from './network-grants'
 export { createGuestCopies } from './guest-copies'
 export { GUEST_IDLE_MS, MAX_LIVE_GUESTS } from './activity'

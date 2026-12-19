@@ -27,5 +27,24 @@ export const interactionAccess = {
     choice: { deny: 'Ablehnen', once: 'Einmal', interaction: 'Bis Widerruf', revoke: 'Widerrufen' },
     /** Die Datei mit ihrem Zweck, für Vorleser als Name der Gruppe. */
     item: (path: string, purpose: string) => `${path}: ${purpose}`
+  },
+  /** Die Netzaufrufe einer eigenen Seite im Rahmen der Frage (Ticket 35); Entscheidung und Aktionen wie bei Dateien. */
+  network: {
+    heading: 'Netzaufrufe',
+    data: 'Daten',
+    outcome: {
+      received: 'Abgerufen',
+      kept: 'Letzter Stand',
+      'blocked-target': 'Ziel gesperrt',
+      'blocked-redirect': 'Weiterleitung gesperrt',
+      offline: 'Offline',
+      timeout: 'Zeitüberschreitung',
+      'too-large': 'Zu groß',
+      'unsupported-format': 'Format nicht unterstützt',
+      failed: 'Fehlgeschlagen',
+      unavailable: 'Nicht verfügbar'
+    },
+    /** Methode, Ziel und Zweck, für Vorleser als Name der Gruppe. */
+    item: (method: string, url: string, purpose: string) => `${method} ${url}: ${purpose}`
   }
 }

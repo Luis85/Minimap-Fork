@@ -105,10 +105,11 @@ describe('Checkpoint des Gastes (agent-driven-interactions/09)', () => {
 })
 
 describe('Das SDK im Gast', () => {
-  it('bietet select, request, saveState und restoreState, eingefroren; select und request ohne Rückgabe', () => {
+  it('bietet select, request, saveState, restoreState und response, eingefroren; select und request ohne Rückgabe', () => {
     const { sent, minimap } = sdkWith(true)
     expect(Object.keys(Object.getOwnPropertyDescriptors(minimap)).sort()).toEqual([
       'request',
+      'response',
       'restoreState',
       'saveState',
       'select'
@@ -148,6 +149,22 @@ describe('Das SDK im Gast', () => {
     const empty = sdkWith(true)
     await expect(empty.minimap?.['restoreState']?.(undefined)).resolves.toBeNull()
     expect(guestSdkSource(restored)).not.toContain('</script')
+  })
+
+  it('response gibt die Antwort einer freigegebenen Anfrage als Kopie, sonst not-granted (Ticket 35)', async () => {
+    const answer = { ok: true, status: 200, format: 'text', body: '</script><b>', stale: false } as const
+    const source = guestSdkSource(undefined, { stand: answer, weg: { ok: false, reason: 'offline' } })
+    expect(source).not.toContain('</script')
+    const { minimap } = sdkWith(true, source)
+    const first = await minimap?.['response']?.('stand')
+    expect(first).toEqual(answer)
+    expect(first).not.toBe(await minimap?.['response']?.('stand'))
+    await expect(minimap?.['response']?.('weg')).resolves.toEqual({ ok: false, reason: 'offline' })
+    for (const id of ['erfunden', 'toString', '__proto__', 42]) {
+      await expect(minimap?.['response']?.(id), String(id)).resolves.toEqual({ ok: false, reason: 'not-granted' })
+    }
+    const withAnswer = `<script>${guestSdkSource(undefined, { stand: answer })}</script><p>x</p>`
+    expect(withGuestSdk('<p>x</p>', undefined, { stand: answer })).toBe(withAnswer)
   })
 
   it('hält Nachrichten, bis die Bindung kommt, in der Reihenfolge und begrenzt', () => {

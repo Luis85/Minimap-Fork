@@ -21,6 +21,7 @@ import { useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import InteractionFiles from './InteractionFiles.vue'
+import InteractionNetwork from './InteractionNetwork.vue'
 import InteractionFrameHead from './InteractionFrameHead.vue'
 
 const props = defineProps<{ item: FrameItem; hidden?: boolean }>()
@@ -45,8 +46,7 @@ const guest = useInteractionGuest(
   life
 )
 const { tabId, failure: guestFailure, open: openGuest } = guest
-// Die eigene Antwort im Entwurf liegt im Store und übersteht so einen Wechsel der Frage (Ticket 07); steht dort ein
-// Text, auch ein leerer, wird geschrieben.
+// Der Entwurf der eigenen Antwort liegt im Store, über Fragenwechsel (Ticket 07); steht dort Text, auch leer: schreiben.
 const writing = computed(() => store.ownDrafts[props.item.interactionId] !== undefined)
 const ownText = computed({
   get: () => store.ownDrafts[props.item.interactionId] ?? '',
@@ -190,6 +190,14 @@ function mainShortcut(event: KeyboardEvent): void {
 
     <footer class="frame-foot">
       <InteractionFiles
+        v-if="open"
+        class="files"
+        :item="item"
+        :locked="locked"
+        :guest="tabId"
+        @decided="reopen(true)"
+      />
+      <InteractionNetwork
         v-if="open"
         class="files"
         :item="item"
