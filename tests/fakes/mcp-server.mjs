@@ -22,23 +22,32 @@ const tools = [
   { name: 'where', description: 'Ordner und Variable', inputSchema: { type: 'object' } }
 ]
 
+const text = (value) => ({ content: [{ type: 'text', text: value }] })
+
+// Am SDK des Servers vorbei, das seine Antwort selbst prüft: eine Antwort, die nicht zum Protokoll passt.
+function badReply(requestId) {
+  const reply = { jsonrpc: '2.0', id: requestId, result: { content: 'kein Feld' } }
+  process.stdout.write(JSON.stringify(reply) + '\n')
+  return new Promise(() => undefined)
+}
+
+/** Die Antwort je Werkzeug; `bye` beendet den Prozess, `slow` antwortet nie. */
+const replies = {
+  echo: (params) => text(String(params.arguments?.text ?? '')),
+  fail: () => ({ ...text('kaputt'), isError: true }),
+  slow: () => new Promise(() => undefined),
+  bye: () => process.exit(0),
+  bad: (_params, extra) => badReply(extra.requestId),
+  where: () => text(`${process.cwd()}|${process.env.FAKE_MCP ?? ''}`)
+}
+
 function serverWithTools() {
   const server = new Server({ name: 'fake', version: '1.0.0' }, { capabilities: { tools: {} } })
   server.setRequestHandler(ListToolsRequestSchema, () => ({ tools }))
   server.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
-    const text = (value) => ({ content: [{ type: 'text', text: value }] })
-    if (params.name === 'echo') return text(String(params.arguments?.text ?? ''))
-    if (params.name === 'fail') return { ...text('kaputt'), isError: true }
-    if (params.name === 'slow') return new Promise(() => undefined)
-    if (params.name === 'bye') process.exit(0)
-    // Am SDK des Servers vorbei, das seine Antwort selbst prüft: eine Antwort, die nicht zum Protokoll passt.
-    if (params.name === 'bad') {
-      const reply = { jsonrpc: '2.0', id: extra.requestId, result: { content: 'kein Feld' } }
-      process.stdout.write(JSON.stringify(reply) + '\n')
-      return new Promise(() => undefined)
-    }
-    if (params.name === 'where') return text(`${process.cwd()}|${process.env.FAKE_MCP ?? ''}`)
-    throw new Error('unbekannt')
+    const reply = replies[params.name]
+    if (!reply) throw new Error('unbekannt')
+    return reply(params, extra)
   })
   return server
 }
