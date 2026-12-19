@@ -22,7 +22,8 @@ Bezug: [Spec](../spec.md), [Clickdummy](../prototype/design-systems/README.md).
 - [x] Tests der Zeile um die neuen Zustände ergänzt.
   - Beleg: test · Unit-, Komponenten- und Routentests des Bereichs (Spezifikationsreview mit Datei:Zeile); npm test 1870 Dateien, 18222 bestanden · 1b68713d6
   - Prüfung: test · erfüllt wie beschrieben · manual
-- [ ] `npm run check` grün, `npm run quality:change` ohne neuen Befund.
+- [x] `npm run check` grün, `npm run quality:change` ohne neuen Befund.
+  - Beleg: ci · CI grün auf PR #123, Lauf 50446215072 (Unit-Tests 3/3, ESLint, Coverage und fallow, E2E Linux mit allen Stufen, Windows, macOS) · 47a9600bc
   - Prüfung: standard · beide grün · manual
 
 ## Comments

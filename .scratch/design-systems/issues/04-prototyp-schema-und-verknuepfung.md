@@ -28,7 +28,8 @@ Bezug: [Spec](../spec.md), [Clickdummy](../prototype/design-systems/README.md).
 - [x] `guidance_hash` deckt nur Leitlinien und Komponenten ab; Verknüpfen oder Wechseln setzt ihn nicht, nur Übernehmen mit Ergebnis und Ignorieren (D17, D28); eine Fassung der Ideation trägt den Hash der Leitlinien, nach denen sie entstand (D38).
   - Beleg: test · Unit-, Komponenten- und Routentests des Bereichs (Spezifikationsreview mit Datei:Zeile); npm test 1870 Dateien, 18222 bestanden · 1b68713d6
   - Prüfung: test · Verknüpfen ergibt „geändert“ · manual
-- [ ] `npm run check` grün, `npm run quality:change` ohne neuen Befund.
+- [x] `npm run check` grün, `npm run quality:change` ohne neuen Befund.
+  - Beleg: ci · CI grün auf PR #123, Lauf 50446215072 (Unit-Tests 3/3, ESLint, Coverage und fallow, E2E Linux mit allen Stufen, Windows, macOS) · 47a9600bc
   - Prüfung: standard · beide grün · manual
 
 ## Comments
