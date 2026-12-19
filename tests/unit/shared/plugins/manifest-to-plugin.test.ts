@@ -1,0 +1,102 @@
+/**
+ * Ein Manifest als Beschreiber (erweiterungen/25): Aus jedem gültigen Manifest wird ein `Plugin` mit
+ * `origin: 'user'`, das die Prüfung beim Eintrag besteht; Befehle, Seiten, Einstellungen, `uses` und Katalog
+ * stimmen mit dem Manifest überein.
+ */
+import nurDaten from '@fixtures/erweiterungen/manifeste/gueltig/nur-daten.json'
+import nurEnglisch from '@fixtures/erweiterungen/manifeste/gueltig/nur-englisch.json'
+import vollstaendig from '@fixtures/erweiterungen/manifeste/gueltig/vollstaendig.json'
+import * as v from 'valibot'
+import { describe, expect, it } from 'vitest'
+import { readManifest, type ExtensionManifest } from '@src/shared/extension-api/manifest'
+import { checkedPlugins, pluginProblem } from '@src/shared/plugins/define'
+import { manifestToPlugin, textIn } from '@src/shared/plugins/manifest-to-plugin'
+import { pagesOf, settingsOf, uiCommandsOf } from '@src/shared/plugins/registry'
+
+/** Die gültigen Manifeste aus `fixtures/erweiterungen/manifeste/gueltig/`. */
+const FIXTURES: Readonly<Record<string, unknown>> = {
+  'nur-daten.json': nurDaten,
+  'nur-englisch.json': nurEnglisch,
+  'vollstaendig.json': vollstaendig
+}
+
+function fixture(name: string): ExtensionManifest {
+  const read = readManifest(FIXTURES[name])
+  if ('reason' in read) throw new Error(`ungültig: ${name}`)
+  return read.manifest
+}
+
+describe('manifestToPlugin (erweiterungen/25)', () => {
+  it.each(Object.keys(FIXTURES))('%s wird ein Plugin mit origin user, das die Prüfung beim Eintrag besteht', (name) => {
+    const plugin = manifestToPlugin(fixture(name))
+    expect(plugin.origin).toBe('user')
+    expect(pluginProblem(plugin)).toBeUndefined()
+    expect(() => checkedPlugins([plugin])).not.toThrow()
+  })
+
+  it('vollständig: Befehle als Befehle der Oberfläche, Titel aus dem eigenen Katalog je Sprache', () => {
+    const plugin = manifestToPlugin(fixture('vollstaendig.json'))
+    const commands = uiCommandsOf([plugin])
+    expect(Object.keys(commands)).toEqual(['ticket-zaehler.zaehlen'])
+    expect(commands['ticket-zaehler.zaehlen']?.title(plugin.messages.de)).toBe('Tickets zählen')
+    expect(commands['ticket-zaehler.zaehlen']?.title(plugin.messages.en)).toBe('Count tickets')
+    expect(plugin.menuCommands).toEqual({})
+    expect(plugin.contract).toEqual({})
+  })
+
+  it('vollständig: Seiten mit ihren Angaben, Einstellungen als Schemas mit Vorgabe, uses', () => {
+    const plugin = manifestToPlugin(fixture('vollstaendig.json'))
+    expect(pagesOf([plugin])).toEqual(['ticket-zaehler.uebersicht'])
+    expect(plugin.pages).toEqual({ uebersicht: { filter: true } })
+    const settings = settingsOf([plugin])
+    expect(Object.keys(settings)).toEqual([
+      'ticket-zaehler.grenze',
+      'ticket-zaehler.nurOffen',
+      'ticket-zaehler.ansicht',
+      'ticket-zaehler.praefix'
+    ])
+    expect(v.getDefaults(v.object(settings))).toEqual({
+      'ticket-zaehler.grenze': 5,
+      'ticket-zaehler.nurOffen': true,
+      'ticket-zaehler.ansicht': 'liste',
+      'ticket-zaehler.praefix': ''
+    })
+    expect(v.parse(v.object(settings), { 'ticket-zaehler.grenze': 99 })).toMatchObject({ 'ticket-zaehler.grenze': 5 })
+    expect(plugin.settingLabels?.(plugin.messages.de)).toEqual({
+      grenze: 'Grenze',
+      nurOffen: 'Nur offene',
+      ansicht: { title: 'Ansicht', options: { liste: 'liste', raster: 'raster' } },
+      praefix: 'Präfix'
+    })
+    expect(plugin.uses).toEqual(['andere'])
+  })
+
+  it('vollständig: de nimmt den deutschen Text mit lang de, en den englischen', () => {
+    const plugin = manifestToPlugin(fixture('vollstaendig.json'))
+    expect(textIn(plugin.messages.de, 'count')).toEqual({ text: 'Tickets zählen', lang: 'de' })
+    expect(textIn(plugin.messages.en, 'count')).toEqual({ text: 'Count tickets', lang: 'en' })
+    expect(textIn(plugin.messages.de, 'fehlt')).toBeUndefined()
+    expect(plugin.title?.(plugin.messages.de)).toBe('Ticket-Zähler')
+  })
+
+  it('nur Englisch: de fällt Text für Text auf en zurück, mit lang en (Q19)', () => {
+    const plugin = manifestToPlugin(fixture('nur-englisch.json'))
+    expect(textIn(plugin.messages.de, 'greet')).toEqual({ text: 'Greet', lang: 'en' })
+    expect(uiCommandsOf([plugin])['nur-englisch.greet']?.title(plugin.messages.de)).toBe('Greet')
+  })
+
+  it('ein Schlüssel nur in de fällt weg: Schlüssel kommen aus en', () => {
+    const manifest = fixture('nur-englisch.json')
+    const plugin = manifestToPlugin({ ...manifest, messages: { en: manifest.messages.en, de: { nurDeutsch: 'x' } } })
+    expect(Object.keys(plugin.messages.de)).toEqual(['greet'])
+  })
+
+  it('nur Daten: keine Beiträge, der Titel ist der Name des Manifests', () => {
+    const plugin = manifestToPlugin(fixture('nur-daten.json'))
+    expect(plugin.uiCommands).toEqual({})
+    expect(plugin.pages).toEqual({})
+    expect(plugin.settings).toEqual({})
+    expect(plugin.uses).toEqual([])
+    expect(plugin.title?.(plugin.messages.en)).toBe('Nur Daten')
+  })
+})

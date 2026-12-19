@@ -6,24 +6,33 @@
  * Rahmen, Composables und Komponenten lesen ihn. Ohne Erweiterung bleibt er leer.
  *
  * Gelesen wird nur, was von Erweiterungen kommt, die laufen (Schalter der Liste, erweiterungen/07, 08): Geht eine
- * aus, sind ihre Beiträge ohne Neustart weg, geht sie an, wieder da.
+ * aus, sind ihre Beiträge ohne Neustart weg, geht sie an, wieder da. Teile von Nutzer-Erweiterungen kommen in
+ * derselben Form (`userParts`, erweiterungen/25) und folgen demselben Schalter, über das Register des Fensters
+ * (Store `plugin-register`); wer sie füllt, legt erweiterungen/26 fest.
  */
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
 import type { RibbonArea } from '../../../shared/ribbon-areas'
 import { usePluginStates } from '../composables/use-plugin-states'
-import { corePlugins } from '../../../shared/plugins'
 import { paneKindOf } from '../../../shared/plugins/registry'
 import { mergeSlots, type PaneKindView, type PluginSlots } from '../frame/plugin-slots'
+import { usePluginRegisterStore } from './plugin-register'
+
+/** Die Beiträge einer Erweiterung (`id`), wie `slotsByPlugin` sie liefert. */
+type PluginPart = { readonly id: string; readonly slots: PluginSlots }
 
 export const usePluginSlotsStore = defineStore('plugin-slots', () => {
   const { running } = usePluginStates()
-  /** Je Erweiterung (`id`) ihre Beiträge, in der Folge der Liste (`slotsByPlugin`). */
-  const parts = shallowRef<readonly { readonly id: string; readonly slots: PluginSlots }[]>([])
-  const active = computed(() => parts.value.filter(({ id }) => running.value.has(id)))
+  const register = usePluginRegisterStore()
+  /** Je Kern-Erweiterung (`id`) ihre Beiträge, in der Folge der Liste (`slotsByPlugin`). */
+  const parts = shallowRef<readonly PluginPart[]>([])
+  /** Je Nutzer-Erweiterung ihre Beiträge, in derselben Form. */
+  const userParts = shallowRef<readonly PluginPart[]>([])
+  const active = computed(() => [...parts.value, ...userParts.value].filter(({ id }) => running.value.has(id)))
   const slots = computed(() => mergeSlots(active.value.map((part) => part.slots)))
   return {
     parts,
+    userParts,
     /** Je laufender Erweiterung die Fabrik ihrer Stores; `useEnvironmentFollowers` lässt sie folgen. */
     followers: computed(() =>
       active.value.flatMap(({ id, slots: one }) =>
@@ -59,7 +68,7 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
      * `undefined`, das Feld zeigt sie als Text.
      */
     paneKindView(name: string): PaneKindView | undefined {
-      const kind = paneKindOf(corePlugins, name)?.kind
+      const kind = paneKindOf(register.plugins, name)?.kind
       return slots.value.paneKinds.find(([one]) => one === kind)?.[1]
     }
   }

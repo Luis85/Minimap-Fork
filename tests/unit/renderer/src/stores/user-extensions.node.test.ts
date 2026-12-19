@@ -73,6 +73,14 @@ describe('useUserExtensionsStore (erweiterungen/10)', () => {
     expect(zaehlen).toHaveBeenCalledOnce()
   })
 
+  it('eine Seite, die das Manifest nicht nennt, fragt das Bündel: unknown-page (wie vor erweiterungen/25)', async () => {
+    loadBundle.mockResolvedValue({ default: { commands: { zaehlen }, pages: { uebersicht: page } } })
+    const store = useUserExtensionsStore()
+    await store.load()
+    expect(await store.page('zaehler.gibt-es-nicht')).toEqual({ reason: 'unknown-page' })
+    expect(await store.page('fremd.uebersicht')).toEqual({ reason: 'not-running' })
+  })
+
   it('vor dem ersten Bündel liegen vue, pinia und die API des Fensters bereit (Q14)', async () => {
     const vue = await import('vue')
     loadBundle.mockImplementation(async () => {
@@ -116,6 +124,21 @@ describe('useUserExtensionsStore (erweiterungen/10)', () => {
     useSettingsStore().set('disabledPlugins', ['zaehler'])
     expect(await store.run('zaehler', 'zaehlen')).toEqual({ reason: 'not-running' })
     expect(store.actions('de')).toEqual([])
+    expect(loadBundle).not.toHaveBeenCalled()
+  })
+
+  it('trägt sie die id einer Kern-Erweiterung: name-conflict, keine Beiträge, nichts startet (erweiterungen/25)', async () => {
+    fakeApi().answer(contract.userExtensions.list, () => [
+      { id: 'inbox', place: 'user', state: { kind: 'ready' }, manifest: manifest('inbox') },
+      { id: 'zaehler', place: 'user', state: { kind: 'ready' }, manifest: manifest('zaehler') }
+    ])
+    const store = useUserExtensionsStore()
+    await store.load()
+    expect(store.failureOf('inbox')).toBe('name-conflict')
+    expect(store.entries('de')[0]?.state).toEqual({ kind: 'failed', reason: 'name-conflict' })
+    expect(store.actions('de').map(({ id }) => id)).toEqual(['zaehler.zaehlen', 'zaehler.uebersicht'])
+    expect(await store.run('inbox', 'zaehlen')).toEqual({ reason: 'not-running' })
+    expect(store.pageFailure('inbox.uebersicht')).toBe('name-conflict')
     expect(loadBundle).not.toHaveBeenCalled()
   })
 

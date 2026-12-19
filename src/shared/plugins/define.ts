@@ -18,7 +18,10 @@ type ContractArea = Readonly<Record<string, Entry>>
 /** Ein Teil des Katalogs: Text, Funktion oder tiefer. */
 export type CatalogPart = Readonly<Record<string, unknown>>
 
-/** Woher eine Erweiterung kommt. Nur Nutzer-Erweiterungen bekommen Namensräume (`nameIn`). */
+/**
+ * Woher eine Erweiterung kommt. Nur Nutzer-Erweiterungen bekommen Namensräume (`nameIn`); sie entstehen allein aus
+ * dem Manifest (`manifestToPlugin`, erweiterungen/25), `definePlugin` ist für den Kern.
+ */
 export type PluginOrigin = 'core' | 'user'
 
 /** Ein Befehl des App-Menüs; sein Titel liest nur den Katalog der eigenen Erweiterung (kein Typ-Zyklus, TS2456). */
@@ -121,13 +124,22 @@ interface PluginSpec<
   readonly id: Id
   /** Ihr Name in der Liste der Erweiterungen (erweiterungen/07); liest nur den eigenen Katalog. Ohne: die `id`. */
   title?(m: M): string
-  /** Ohne Angabe eine Kern-Erweiterung; sie behält ihre Namen (Kanäle, Befehls-IDs, Schlüssel). */
+  /**
+   * Ohne Angabe eine Kern-Erweiterung; sie behält ihre Namen (Kanäle, Befehls-IDs, Schlüssel). Eine
+   * Nutzer-Erweiterung setzt nur `manifestToPlugin`.
+   */
   readonly origin?: O
   /** Bereiche des Vertrags. Kanäle einer Nutzer-Erweiterung beginnen mit `ext.<id>.` (Q20). */
   readonly contract: C
-  /** Beide Sprachen Pflicht (Q19); `en` hat die Form von `de`. */
+  /**
+   * Beide Sprachen Pflicht (Q19); `en` hat die Form von `de`. Bei Nutzer-Erweiterungen fällt `de` Text für Text auf
+   * `en` zurück (`manifestToPlugin`).
+   */
   readonly messages: { readonly de: M; readonly en: NoInfer<M> }
-  /** Schema mit Vorgabe je Schlüssel; gespeichert als Schlüssel, bei Nutzer-Erweiterungen als `<id>.<schlüssel>`. */
+  /**
+   * Schema mit Vorgabe je Schlüssel; gespeichert als Schlüssel, bei Nutzer-Erweiterungen als `<id>.<schlüssel>`
+   * (ihre Schemas macht `manifestToPlugin` aus dem Manifest, `settingSchemaOf`).
+   */
   readonly settings: S
   /** Die Beschriftungen der Einstellungen in der Liste (erweiterungen/07); ohne Eintrag steht der Schlüssel. */
   settingLabels?(m: M): { readonly [K in keyof S]?: SettingLabel }
@@ -164,6 +176,11 @@ export type Plugin = PluginSpec<
   Readonly<Record<string, PluginRibbonArea<CatalogPart, string>>>
 >
 
+/**
+ * Eine Kern-Erweiterung (erweiterungen/03). Nur für den Kern: Nutzer-Erweiterungen entstehen allein aus
+ * `extension.json` über `manifestToPlugin` (`./manifest-to-plugin.ts`, erweiterungen/25); `origin` nimmt hier
+ * nur `core`.
+ */
 export function definePlugin<
   const Id extends string,
   C extends Readonly<Record<string, ContractArea>>,
@@ -173,10 +190,11 @@ export function definePlugin<
   const P extends Readonly<Record<string, PluginPage>>,
   const UI extends Readonly<Record<string, PluginUiCommand<M>>>,
   const R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>>,
-  const O extends PluginOrigin = 'core',
   const U extends readonly string[] = readonly []
->(spec: PluginSpec<Id, O, C, M, S, Cmd, P, U, UI, R>): PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>, Given<R>> {
-  return spec as PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>, Given<R>>
+>(
+  spec: PluginSpec<Id, 'core', C, M, S, Cmd, P, U, UI, R>
+): PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>> {
+  return spec as PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>>
 }
 
 /**
@@ -185,7 +203,10 @@ export function definePlugin<
  */
 type Given<UI> = string extends keyof UI ? Record<never, never> : UI
 
-/** Der Name eines Beitrags im Register: Kern-Erweiterungen behalten ihn, Nutzer-Erweiterungen bekommen `<id>.`. */
+/**
+ * Der Name eines Beitrags im Register: Kern-Erweiterungen behalten ihn, Nutzer-Erweiterungen (aus dem Manifest,
+ * `manifestToPlugin`) bekommen `<id>.`. Nur hier entsteht `<id>.<name>`; zurück geht es mit `ownerOf`.
+ */
 export type NameIn<P extends Plugin, K extends string> = NonNullable<P['origin']> extends 'user' ? `${P['id']}.${K}` : K
 
 export const nameIn = (plugin: Pick<Plugin, 'id' | 'origin'>, name: string): string =>
@@ -195,30 +216,36 @@ export const nameIn = (plugin: Pick<Plugin, 'id' | 'origin'>, name: string): str
 export const CLI_NAME = /^[a-z][a-z0-9-]*$/
 
 /**
- * Prüft beim Eintrag in das Register, was der Typ nicht sagen kann: IDs für die CLI (Q24) und die Kanäle einer
- * Nutzer-Erweiterung unter `ext.<id>.` (Q20). Eine Kennung statt eines Satzes, wie bei `plugin-duplicate`: ein
- * Programmierfehler, kein Ergebnis.
+ * Was der Typ nicht sagen kann, beim Eintrag in das Register: IDs für die CLI (Q24) und die Kanäle einer
+ * Nutzer-Erweiterung unter `ext.<id>.` (Q20). Eine Kennung statt eines Satzes, wie bei `plugin-duplicate`; ohne
+ * Befund `undefined`. Für eine Nutzer-Erweiterung ist das ein Ergebnis (`registerPlugins`, erweiterungen/25), für
+ * den Kern ein Programmierfehler (`checkedPlugins` wirft).
  */
-function checkPlugin(plugin: Plugin): void {
-  if (!CLI_NAME.test(plugin.id)) throw new Error(`plugin-id:${plugin.id}`)
-  for (const id of [
+export function pluginProblem(plugin: Plugin): string | undefined {
+  if (!CLI_NAME.test(plugin.id)) return `plugin-id:${plugin.id}`
+  const names = [
     ...Object.keys(plugin.menuCommands),
     ...Object.keys(plugin.uiCommands ?? {}),
     ...Object.keys(plugin.ribbonAreas ?? {}),
     ...Object.keys(plugin.paneKinds ?? {})
-  ])
-    if (!CLI_NAME.test(id)) throw new Error(`plugin-command-id:${plugin.id}:${id}`)
-  if (plugin.origin !== 'user') return
-  for (const area of Object.values(plugin.contract))
-    for (const entry of Object.values(area))
-      if (!entry.channel.startsWith(`ext.${plugin.id}.`))
-        throw new Error(`plugin-channel:${plugin.id}:${entry.channel}`)
+  ]
+  const badName = names.find((id) => !CLI_NAME.test(id))
+  if (badName !== undefined) return `plugin-command-id:${plugin.id}:${badName}`
+  if (plugin.origin !== 'user') return undefined
+  const channels = Object.values(plugin.contract).flatMap((area) => Object.values(area).map(({ channel }) => channel))
+  const foreign = channels.find((channel) => !channel.startsWith(`ext.${plugin.id}.`))
+  return foreign === undefined ? undefined : `plugin-channel:${plugin.id}:${foreign}`
+}
+
+function checkPlugin(plugin: Plugin): void {
+  const problem = pluginProblem(plugin)
+  if (problem !== undefined) throw new Error(problem)
 }
 
 /**
- * Der Eintrag in das Register (erweiterungen/23): Kern-Erweiterungen gehen beim Laden der Liste hier durch, eine
- * Nutzer-Erweiterung beim Hinzufügen durch `checkPlugin` (exportiert, sobald erweiterungen/25 sie einträgt). Die
- * Ableitungen in `registry.ts` prüfen nicht erneut.
+ * Der Eintrag der Kern-Erweiterungen in das Register (erweiterungen/23): Sie gehen beim Laden der Liste hier durch
+ * und werfen bei einem Befund. Eine Nutzer-Erweiterung fragt `registerPlugins` beim Hinzufügen nach
+ * `pluginProblem`, als Ergebnis (erweiterungen/25). Die Ableitungen in `registry.ts` prüfen nicht erneut.
  */
 export function checkedPlugins<const L extends readonly Plugin[]>(list: L): L {
   list.forEach(checkPlugin)

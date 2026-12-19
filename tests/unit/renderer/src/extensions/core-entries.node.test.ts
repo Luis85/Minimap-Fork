@@ -4,6 +4,7 @@ import { corePlugins } from '@src/shared/plugins'
 import { definePlugin } from '@src/shared/plugins/define'
 import { switchedOrder } from '@src/shared/plugins/order'
 import { coreEntries } from '@src/renderer/src/extensions/core-entries'
+import { probeManifest, userProbe } from '@tests/support/user-probe'
 
 // Probe-Erweiterungen mit Einstellungen aus ihrem Schema (erweiterungen/07, Q18).
 const messages = {
@@ -29,16 +30,8 @@ const probe = definePlugin({
   menuCommands: {},
   pages: {}
 })
-const user = definePlugin({
-  id: 'user-probe',
-  origin: 'user',
-  uses: ['probe'],
-  contract: {},
-  messages: { de: {}, en: {} },
-  settings: {},
-  menuCommands: {},
-  pages: {}
-})
+// Eine Nutzer-Erweiterung entsteht aus ihrem Manifest (erweiterungen/25); hier ohne Titel, wie ohne `name` im Katalog.
+const { title: _title, ...user } = userProbe(probeManifest('user-probe', { uses: ['probe'] }))
 
 describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', () => {
   it('der Systemmonitor steht mit seinem Namen aus dem Katalog, ohne Version, als „an“', () => {

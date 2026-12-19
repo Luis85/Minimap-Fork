@@ -30,7 +30,7 @@ Die Sätze „Was geschah“ sind englisch, wie die Beschreibungen der MCP-Werkz
 | `terminal.ended` | The process of a terminal has ended. | `terminalId`: Kennung<br>`kind`: `attach`, `start`, `direct`, `shell`<br>`end`: `exited`, `killed`, `open-failed`, `start-timeout`, `host-lost` | window, extension-host, local |
 | `files.changed` | Content changed in a folder of an open environment; an empty folder means: read everything again. | `environment`: Kennung<br>`folder`: Kennung | window, extension-host, local |
 | `extension.enabled` | An extension was switched on in the list of extensions. | `extension`: Kennung (`^[a-z][a-z0-9-]*$`)<br>`kind`: `core`, `user` | window, extension-host, local |
-| `extension.disabled` | An extension is off: switched off in the list, or disabled after failures. | `extension`: Kennung (`^[a-z][a-z0-9-]*$`)<br>`kind`: `core`, `user`<br>`reason`: `switched-off`, `crashed`, `load-failed`, `incompatible-version`, `invalid-manifest`, `reserved-id`, `too-slow`<br>`environment`: Kennung (kann fehlen) | window, extension-host, local |
+| `extension.disabled` | An extension is off: switched off in the list, or disabled after failures. | `extension`: Kennung (`^[a-z][a-z0-9-]*$`)<br>`kind`: `core`, `user`<br>`reason`: `switched-off`, `crashed`, `load-failed`, `incompatible-version`, `invalid-manifest`, `reserved-id`, `too-slow`, `name-conflict`<br>`environment`: Kennung (kann fehlen) | window, extension-host, local |
 
 <!-- Ende des Katalogs -->
 

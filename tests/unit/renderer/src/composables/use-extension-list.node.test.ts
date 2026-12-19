@@ -117,6 +117,19 @@ describe('useExtensionList: Nutzer-Erweiterungen (erweiterungen/10)', () => {
     })
     expect(api.settings.set).not.toHaveBeenCalled()
   })
+
+  it('der Schalter schaltet eine Nutzer-Erweiterung wirklich aus, nach den Rückfragen (erweiterungen/25)', async () => {
+    api.answer(contract.userExtensions.list, () => [
+      { id: 'zaehler', place: 'user', state: { kind: 'ready' }, manifest: manifest('zaehler') }
+    ])
+    api.answer(contract.extensionApi.settings, () => ({ app: {}, folder: {} }))
+    const list = useExtensionList()
+    await vi.waitFor(() => expect(list.entries.value[1]?.state).toEqual({ kind: 'on' }))
+    await list.toggle('zaehler', false)
+    expect(api.app.mayDisablePlugin).toHaveBeenCalledWith({ id: 'zaehler' })
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'disabledPlugins', value: ['zaehler'] })
+    expect(list.entries.value[1]?.state).toEqual({ kind: 'off' })
+  })
 })
 
 describe('useExtensionList: Abschalten nach den Rückfragen aller Fenster (erweiterungen/08)', () => {

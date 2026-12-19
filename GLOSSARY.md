@@ -446,12 +446,12 @@ Ein zufälliger, nicht erratbarer Wert (32 Bytes als Hex), den der Hauptprozess 
 _Avoid_: Token, Schlüssel
 
 **Erweiterung**:
-Ein Paket, das Minimap über die Plugin-API Befehle, Seiten, Reiter, Felder, Einstellungen, Texte und eigene Logik hinzufügt: ein Ordner mit `extension.json` und fertigen Bündeln, oder nur Manifest und Dateien. Erweiterungen liegen eingebaut, in den Nutzerdaten oder im Repository unter `.minimap/extensions/`; die aus dem Repository starten erst nach der Vertrauensfrage für den Ordner. Im Code heißt eine *Kern-Erweiterung* `Plugin` (`definePlugin`, `src/shared/plugins/`); eine aus den Nutzerdaten oder dem Repository (Nutzer-Erweiterung) heißt `Extension`: `UserExtension` mit `ExtensionManifest` (`src/shared/extension-api/`), ihr Bündel `defineExtension` mit der API v1 `ExtensionApi`. Siehe ADR 0021 und `.scratch/erweiterungen/`.
+Ein Paket, das Minimap über die Plugin-API Befehle, Seiten, Reiter, Felder, Einstellungen, Texte und eigene Logik hinzufügt: ein Ordner mit `extension.json` und fertigen Bündeln, oder nur Manifest und Dateien. Erweiterungen liegen eingebaut, in den Nutzerdaten oder im Repository unter `.minimap/extensions/`; die aus dem Repository starten erst nach der Vertrauensfrage für den Ordner. Im Code heißen beide im Register `Plugin` (`src/shared/plugins/`): eine *Kern-Erweiterung* aus `definePlugin`, eine aus den Nutzerdaten oder dem Repository (Nutzer-Erweiterung) aus ihrem `ExtensionManifest` (`src/shared/extension-api/`) mit `manifestToPlugin` (`origin: 'user'`); ihr Bündel bleibt `defineExtension` mit der API v1 `ExtensionApi`. Siehe ADR 0021 und `.scratch/erweiterungen/`.
 _Avoid_: Plugin (in der Oberfläche, wegen der Plugins von Claude Code), Add-on, Modul, Feature (das ist ein Bereich unter `.scratch/`)
 _English_: Extension. _Not_: Plugin, Add-on
 
 **Kern-Erweiterung**:
-Eine eingebaute Erweiterung, die mit Minimap kommt und in der festen Liste des Kerns steht, etwa die Inbox. Im Code `Plugin` (`definePlugin`); sie nutzt heute noch `parts` im Haupt-Teil und Fabriken im Renderer-Teil (`@unstable`, nur Kern) statt der API v1, und ihr Haupt-Teil läuft im Hauptprozess. Optionale Kern-Erweiterungen lassen sich in den Einstellungen abschalten; Sessions, Terminal, Explorer, Board, Rahmen und Einrichtung gehören zum Kern selbst und sind keine.
+Eine eingebaute Erweiterung, die mit Minimap kommt und in der festen Liste des Kerns steht, etwa die Inbox. Im Code `Plugin` aus `definePlugin` (nur Kern; Nutzer-Erweiterungen entstehen mit `manifestToPlugin`); sie nutzt heute noch `parts` im Haupt-Teil und Fabriken im Renderer-Teil (`@unstable`, nur Kern) statt der API v1, und ihr Haupt-Teil läuft im Hauptprozess. Optionale Kern-Erweiterungen lassen sich in den Einstellungen abschalten; Sessions, Terminal, Explorer, Board, Rahmen und Einrichtung gehören zum Kern selbst und sind keine.
 _Avoid_: Core-Plugin, eingebautes Plugin
 _English_: Core extension
 

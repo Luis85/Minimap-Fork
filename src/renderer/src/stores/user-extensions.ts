@@ -4,7 +4,9 @@
  * aus dem Manifest da; das Renderer-Bündel lädt erst beim ersten Befehl oder beim Öffnen einer Seite (`lazyExtension`),
  * mit der API v1 als Kontextobjekt (`createExtensionApi`).
  *
- * Es laufen nur bereite, die nicht abgeschaltet sind und deren `uses` laufen (`userRunning`). Aus dem Ordner sind nur
+ * Es laufen nur bereite, die nicht abgeschaltet sind und deren `uses` laufen: Als `Plugin` aus dem Manifest
+ * (`manifestToPlugin`) stehen sie im Register des Fensters (Store `plugin-register`, erweiterungen/25) neben dem
+ * Kern, mit demselben Schalter; Namen `<id>.<name>` bildet nur `nameIn`, zurück führt `ownerOf`. Aus dem Ordner sind nur
  * die bereit, denen vertraut wird (erweiterungen/11, Store `extension-trust`); ihr Bündel lädt mit der Umgebung in der
  * Adresse (`scope`). Ein Bündel, das nicht lädt, steht danach als
  * fehlgeschlagen mit Grund `load-failed`; der Rest der App läuft weiter. Geht eine aus, endet, was sie anmeldete.
@@ -24,29 +26,26 @@ import * as vue from 'vue'
 import { computed, shallowRef, watch } from 'vue'
 import type { Language } from '../../../shared/i18n'
 import type { Refused } from '../../../shared/file-problem'
+import { nameIn } from '../../../shared/plugins/define'
 import type { FailureReason } from '../../../shared/plugins/failure'
+import { manifestToPlugin, textIn, type UserPlugin } from '../../../shared/plugins/manifest-to-plugin'
+import { ownerOf, pagesOf, uiCommandsOf } from '../../../shared/plugins/registry'
 import type { SettingValue } from '../../../shared/extension-api/api'
 import { instanceKeyOf } from '../../../shared/extension-api/discover'
 import { createExtensionApi } from '../../../shared/extension-api/client'
 import { extensionUrl, SHARED_KEY, type SharedModule } from '../../../shared/extension-api/hosting'
 import { lazyExtension } from '../../../shared/extension-api/lazy'
+import { corePlugins } from '../../../shared/plugins'
 import { api } from '../app/api'
 import { ownInterval } from '../composables/use-dom-event'
 import { currentLanguage, m } from '../composables/use-i18n'
-import { usePluginStates } from '../composables/use-plugin-states'
 import { reportError } from '../errors/report-error'
 import { loadBundle } from '../extensions/load-bundle'
 import { localized, type ExtensionEntry } from '../extensions/extension-view'
-import {
-  nameOf,
-  readUserExtensions,
-  textOf,
-  userEntries,
-  userRunning,
-  type LoadedExtension
-} from '../extensions/user-entries'
+import { nameOf, readUserExtensions, userEntries, type LoadedExtension } from '../extensions/user-entries'
 import { useEnvironmentStore } from './environment'
 import { useNoticesStore } from './notices'
+import { usePluginRegisterStore } from './plugin-register'
 import { useSettingsStore } from './settings'
 
 type Started = ReturnType<typeof lazyExtension>
@@ -55,10 +54,20 @@ type PageResult = Awaited<ReturnType<Started['page']>> | Refused<'not-running'>
 
 /** Ein Beitrag für die Suche: ein Befehl oder das Öffnen einer Seite. */
 interface ExtensionAction {
-  /** `<id>.<befehl>` bzw. `<id>.<seite>`, wie Nutzer-Erweiterungen Namen bekommen. */
+  /** `<id>.<befehl>` bzw. `<id>.<seite>`: der Name im Register (`nameIn`). */
   id: string
   title: string
   kind: 'command' | 'page'
+  /** Die `id` der Erweiterung. */
+  plugin: string
+  /** Der Name des Befehls bzw. der Seite in der Erweiterung. */
+  own: string
+}
+
+/** Eine Nutzer-Erweiterung der Liste mit ihrem Beschreiber aus dem Manifest. */
+interface Described {
+  readonly one: LoadedExtension
+  readonly plugin: UserPlugin
 }
 
 /**
@@ -78,7 +87,7 @@ function provideSharedModules(): void {
 export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const settings = useSettingsStore()
   const environments = useEnvironmentStore()
-  const core = usePluginStates()
+  const register = usePluginRegisterStore()
   const list = shallowRef<readonly LoadedExtension[]>([])
   const values = shallowRef<Readonly<Record<string, Readonly<Record<string, SettingValue>>>>>({})
   const started = new Map<string, { extension: Started; dispose(): void }>()
@@ -88,8 +97,32 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const safeMode = shallowRef(false)
   let latest = 0
 
-  const switches = () => ({ disabled: settings.values.disabledPlugins, core: [...core.running.value] })
-  const running = computed(() => userRunning(list.value, switches()))
+  /** Jede mit gültigem Manifest, als `Plugin`. */
+  const described = computed<readonly Described[]>(() =>
+    list.value.flatMap((one) => (one.manifest ? [{ one, plugin: manifestToPlugin(one.manifest) }] : []))
+  )
+  /** Die bereiten: Nur sie stehen im Register; nicht vertraute, im abgesicherten Start und fehlgeschlagene nicht. */
+  const ready = computed(() =>
+    described.value.filter(({ one }) => one.state.kind === 'ready').map(({ plugin }) => plugin)
+  )
+  register.connectUsers(() => ready.value)
+  /** Die Liste mit dem Grund des Registers für die, die es nicht eintrug (`name-conflict`). */
+  const shown = computed<readonly LoadedExtension[]>(() =>
+    list.value.map((one) => {
+      const reason = one.state.kind === 'ready' ? register.failed.get(one.id) : undefined
+      return reason ? { ...one, state: { kind: 'failed', reason } } : one
+    })
+  )
+  /** Die bereiten, die das Register eintrug und die laufen; eine mit der `id` des Kerns läuft nicht mit ihm. */
+  const running = computed<ReadonlySet<string>>(
+    () =>
+      new Set(shown.value.flatMap(({ id, state }) => (state.kind === 'ready' && register.running.has(id) ? [id] : [])))
+  )
+  /** Die laufenden Kern-Erweiterungen: Sie erfüllen `uses` in der Liste. */
+  const switches = () => ({
+    disabled: settings.values.disabledPlugins,
+    core: [...register.running].filter((id) => corePlugins.some((plugin) => plugin.id === id))
+  })
   const environment = () => environments.environment?.path
 
   const apiOf = ({ id, manifest }: LoadedExtension) =>
@@ -175,7 +208,7 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
 
   /** Die Erweiterung mit ihrem Bündel, beim ersten Gebrauch angelegt; ohne Renderer-Teil oder nicht laufend keine. */
   function startedOf(id: string): Started | undefined {
-    const found = list.value.find((one) => one.id === id)
+    const found = shown.value.find((one) => one.id === id)
     const renderer = found?.manifest?.renderer
     if (!found || !renderer || !running.value.has(id)) return undefined
     let one = started.get(id)
@@ -215,51 +248,75 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const run = (id: string, command: string): Promise<RunResult> =>
     withStarted(id, (extension) => extension.run(command))
 
-  /** Die Seite `<id>.<seite>`: ihre Komponente mit Kontextobjekt, beim ersten Öffnen geladen. */
+  /** Wem die Seite `<id>.<seite>` gehört: die Erweiterung und der Name der Seite in ihr. */
+  const pageOwner = (name: string) =>
+    ownerOf(
+      described.value.map(({ plugin }) => plugin),
+      'pages',
+      name
+    )
+
+  /**
+   * Die Seite `<id>.<seite>`: ihre Komponente mit Kontextobjekt, beim ersten Öffnen geladen. Eine Seite, die das
+   * Manifest nicht nennt, fragt wie bisher das Bündel (`unknown-page`); den Namensraum liefert `nameIn`.
+   */
   function page(name: string): Promise<PageResult> {
-    const [id = '', own = ''] = name.split('.')
-    return withStarted(id, (extension) => extension.page(own))
+    const owner = ready.value.find((plugin) => name.startsWith(nameIn(plugin, '')))
+    if (!owner) return Promise.resolve({ reason: 'not-running' })
+    const own = name.slice(nameIn(owner, '').length)
+    return withStarted(owner.id, (extension) => extension.page(own))
+  }
+
+  /** Der Titel einer Seite: Schlüssel aus dem Manifest, Text mit seiner Sprache aus dem eigenen Katalog. */
+  function titleOf(plugin: UserPlugin, own: string, language: Language) {
+    const manifest = described.value.find((one) => one.plugin === plugin)?.one.manifest
+    const key = manifest?.contributes.pages[own]?.title
+    return key === undefined ? undefined : textIn(plugin.messages[language], key)
   }
 
   /** Der Titel einer Seite `<id>.<seite>` in der Sprache des Fensters, mit der Sprache, in der er steht. */
   function pageTitle(name: string, language: Language = 'de') {
-    const [id = '', own = ''] = name.split('.')
-    const manifest = list.value.find((one) => one.id === id)?.manifest
-    const key = manifest?.contributes.pages[own]?.title
-    const text = manifest && key !== undefined ? textOf(manifest, key) : undefined
-    return localized(text ?? { en: name }, language)
+    const owner = pageOwner(name)
+    const found = owner && titleOf(owner.plugin, owner.own, language)
+    return found ? { text: found.text, lang: found.lang } : { text: name, lang: 'en' as const }
   }
 
   /** Befehle und Seiten der laufenden, für die Suche; Titel aus ihrem Katalog (Q19). */
   function actions(language: Language): ExtensionAction[] {
-    return list.value.flatMap(({ id, manifest }) => {
-      if (!manifest || !running.value.has(id)) return []
-      const title = (key: string, fallback: string) =>
-        localized(textOf(manifest, key) ?? { en: fallback }, language).text
-      return [
-        ...Object.entries(manifest.contributes.commands).map(([name, { title: key }]) => ({
-          id: `${id}.${name}`,
-          title: title(key, name),
-          kind: 'command' as const
-        })),
-        ...Object.entries(manifest.contributes.pages).map(([name, { title: key }]) => ({
-          id: `${id}.${name}`,
-          title: title(key, name),
-          kind: 'page' as const
-        }))
-      ]
+    return described.value.flatMap(({ plugin }) => {
+      if (!running.value.has(plugin.id)) return []
+      const commands = Object.entries(uiCommandsOf([plugin])).flatMap(([id, command]) => {
+        const own = ownerOf([plugin], 'uiCommands', id)?.own
+        if (own === undefined) return []
+        return [
+          { id, own, plugin: plugin.id, kind: 'command' as const, title: command.title(plugin.messages[language]) }
+        ]
+      })
+      const pages = pagesOf([plugin]).flatMap((id) => {
+        const own = ownerOf([plugin], 'pages', id)?.own
+        if (own === undefined) return []
+        const title = titleOf(plugin, own, language)?.text ?? own
+        return [{ id, own, plugin: plugin.id, kind: 'page' as const, title }]
+      })
+      return [...commands, ...pages]
     })
   }
 
-  /** Warum eine nicht läuft, wenn sie fehlschlug; sonst `undefined`. */
+  /** Warum eine nicht läuft, wenn sie fehlschlug (auch `name-conflict` aus dem Register); sonst `undefined`. */
   function failureOf(id: string): FailureReason | undefined {
-    const state = list.value.find((one) => one.id === id)?.state
+    const state = shown.value.find((one) => one.id === id)?.state
     return state?.kind === 'failed' ? state.reason : undefined
+  }
+
+  /** Warum die Erweiterung der Seite `<id>.<seite>` nicht läuft, wenn sie fehlschlug. */
+  function pageFailure(name: string): FailureReason | undefined {
+    const owner = pageOwner(name)
+    return owner ? failureOf(owner.plugin.id) : undefined
   }
 
   /** Die Einträge für die Liste der Erweiterungen. */
   const entries = (language: Language): ExtensionEntry[] =>
-    userEntries(list.value, { ...switches(), values: values.value, language })
+    userEntries(shown.value, { ...switches(), values: values.value, language })
 
   /** Speichert eine Einstellung nach dem Schema des Manifests; danach zeigt die Liste, was gilt. */
   async function setSetting(id: string, key: string, value: SettingValue): Promise<void> {
@@ -271,6 +328,6 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
 
   return {
     ...{ list, running, safeMode, load, reload, loadMode, listen, restart },
-    ...{ run, page, pageTitle, failureOf, actions, entries, setSetting }
+    ...{ run, page, pageTitle, failureOf, pageFailure, actions, entries, setSetting }
   }
 })

@@ -20,7 +20,8 @@ export const extensions: ExtensionMessages = {
     'incompatible-version': 'too new for this version',
     'invalid-manifest': 'invalid manifest',
     'reserved-id': 'ID taken',
-    'too-slow': 'cannot keep up'
+    'too-slow': 'cannot keep up',
+    'name-conflict': 'name already taken'
   },
   enable: (name: string) => `Turn on ${name}`,
   settings: 'Settings',

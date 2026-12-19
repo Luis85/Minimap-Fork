@@ -1,0 +1,48 @@
+/**
+ * Das Register der Erweiterungen im Fenster (erweiterungen/25, Q1, Q11): Kern- und Nutzer-Erweiterungen in einer
+ * Liste (`registerPlugins`), mit einem Schalter für beide. Der Zustand jeder Erweiterung (läuft, aus, braucht X)
+ * kommt aus derselben Folge `switchedOrder` über `disabledPlugins`; was im Hauptprozess beim Start fehlschlug (Store
+ * `plugin-failures`), zählt wie aus. Eine Nutzer-Erweiterung mit einem Namen, der schon im Register steht, steht in
+ * `failed` (`name-conflict`), die übrigen laufen.
+ *
+ * Die Nutzer-Erweiterungen meldet der Store `user-extensions` als Quelle an (`connectUsers`): nur die bereiten, als
+ * `Plugin` aus dem Manifest (`manifestToPlugin`). Dieser Store importiert ihn nicht, sonst gäbe es einen Kreis (der
+ * Store `user-extensions` liest hier, welche laufen). Die Schnittstelle für Aufrufer bleibt `usePluginStates`.
+ */
+import { defineStore } from 'pinia'
+import { computed, shallowRef } from 'vue'
+import { corePlugins } from '../../../shared/plugins'
+import type { Plugin } from '../../../shared/plugins/define'
+import { switchedOrder } from '../../../shared/plugins/order'
+import { registerPlugins } from '../../../shared/plugins/register'
+import { usePluginFailuresStore } from './plugin-failures'
+import { useSettingsStore } from './settings'
+
+export const usePluginRegisterStore = defineStore('plugin-register', () => {
+  const settings = useSettingsStore()
+  const coreFailures = usePluginFailuresStore()
+  const users = shallowRef<() => readonly Plugin[]>(() => [])
+  const register = computed(() => registerPlugins(corePlugins, users.value()))
+  const order = computed(() =>
+    switchedOrder(register.value.plugins, [...settings.values.disabledPlugins, ...coreFailures.failures.keys()])
+  )
+  return {
+    /** Kern und eingetragene Nutzer-Erweiterungen. */
+    plugins: computed(() => register.value.plugins),
+    /** Nutzer-Erweiterungen, die nicht eingetragen sind, mit Grund (`name-conflict`, `invalid-manifest`). */
+    failed: computed(() => register.value.failed),
+    /** Je eingetragener Erweiterung ihr Zustand. */
+    states: computed(() => order.value.states),
+    /** Die Erweiterungen, die laufen, aus Kern und Nutzern. */
+    running: computed<ReadonlySet<string>>(() => new Set(order.value.start)),
+    /** Meldet die Quelle der Nutzer-Erweiterungen an; gelesen wird sie reaktiv. */
+    connectUsers(read: () => readonly Plugin[]): void {
+      users.value = read
+    },
+    /** Schaltet eine Erweiterung an oder aus, ohne Neustart: Kern wie Nutzer über `disabledPlugins`. */
+    setEnabled(id: string, on: boolean): void {
+      const others = settings.values.disabledPlugins.filter((one) => one !== id)
+      settings.set('disabledPlugins', on ? others : [...others, id])
+    }
+  }
+})

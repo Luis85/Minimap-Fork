@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest'
 import { checkedPlugins, definePlugin } from '@src/shared/plugins/define'
 import { ribbonAreasOf } from '@src/shared/plugins/registry'
 import { inRibbonOrder, pluginRibbonAreas, RIBBON_AREAS } from '@src/shared/ribbon-areas'
-import { ribbonProbe } from '@tests/support/ribbon-probe'
+import { ribbonParts, ribbonProbe } from '@tests/support/ribbon-probe'
+import { probeManifest, userProbe } from '@tests/support/user-probe'
 
 const core = ['workspace', 'features', 'inbox', 'workflows', 'explorer', 'worktrees', 'studio']
 
@@ -58,7 +59,8 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
   it('zwei Erweiterungen mit demselben Bereich scheitern beim Start; eine Nutzer-Erweiterung bekommt ihren Namensraum', () => {
     const twin = definePlugin({ ...ribbonProbe, id: 'twin' })
     expect(() => ribbonAreasOf([ribbonProbe, twin])).toThrow('plugin-duplicate:ribbon-area:probe')
-    const user = definePlugin({ ...ribbonProbe, id: 'fremd', origin: 'user' })
+    // Ribbon-Bereiche kommen mit erweiterungen/29 ins Manifest; bis dahin per Spread auf die Probe aus dem Manifest.
+    const user = { ...userProbe(probeManifest('fremd')), ...ribbonParts }
     expect(ribbonAreasOf([user]).map(({ id }) => id)).toEqual(['fremd.probe'])
   })
 
