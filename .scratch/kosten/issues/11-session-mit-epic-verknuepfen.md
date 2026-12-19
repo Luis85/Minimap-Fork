@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 11: Session mit Epic verknüpfen
 
 **What to build:** Eine Session, die „Neue Session in diesem Epic“ startet, wird mit ihrem Epic verknüpft, damit ihre Kosten im Epic zählen statt unter „Ohne Ticket“.
@@ -16,6 +20,8 @@
 - [ ] Gelesen wird mit einem Valibot-Schema; eine ungültige Liste fällt auf leer zurück. Unit-Tests für Lesen, Schreiben und den Start aus dem Epic.
 
 ## Comments
+
+- 2026-12-19: Gebaut in Welle 1 (implement-feature), Commits `50ec33360`, `f2c2f5c0d`, `40e4c03cc` auf `worktree-kosten-felder`. Prüfung am Ende.
 
 - 2026-12-19: Triage für den Bau (implement-feature, PR #118): bereit. Anknüpfung: `SessionLink` (`src/renderer/src/sessions/dialog-preset.ts`) bekommt eine Art für Epics, geschrieben in `completeStart` (`src/renderer/src/stores/new-session.ts`), wie der Ticket-Link.
 

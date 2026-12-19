@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: Verbrauch je Session aus den Transkripten lesen
 
 **What to build:** Ein reines Modul liest aus dem Transkript einer Session und ihrer Subagenten die Tokens je Modell, je Art und je Tag. Es liest stückweise weiter, wenn das Transkript wächst.
@@ -24,5 +28,7 @@
 - [ ] Unit-Tests mit Fixtures, kein echtes `~/.claude`. Das Modul hat keinen Bezug zu Electron.
 
 ## Comments
+
+- 2026-12-19: Gebaut in Welle 1 (implement-feature), Commits `818c9648c`, `428eeb3c0`, `f17d9b2e4`, `7cd51cd94` auf `worktree-kosten-felder`. Prüfung am Ende.
 
 - 2026-12-19: Triage für den Bau (implement-feature, PR #118): Kriterien nach Ticket 01 angepasst (Abzweigungen, Subagenten, Felder, `cost-state`, Worktrees). Lesen über `followLines` (`src/main/adapters/claude-data/follow-lines.ts`), reine Summen neben `src/shared/claude-data/transcript-lines.ts`.
