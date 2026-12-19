@@ -116,6 +116,7 @@ async function copy(id: string, text: string) {
     </div>
     <template v-for="row in displayRows" :key="row.id">
       <NativeExploration
+        :data-row="row.id"
         v-if="row.kind === 'exploration' || row.kind === 'changes'"
         :kind="row.kind"
         :items="row.items"
@@ -125,6 +126,7 @@ async function copy(id: string, text: string) {
         @review="(sequence, trigger, line) => $emit('review', sequence, trigger, line)"
       />
       <NativeActivity
+        :data-row="row.id"
         v-else-if="row.kind === 'event'"
         :event="row.event"
         :provider="provider"
@@ -138,6 +140,7 @@ async function copy(id: string, text: string) {
         @review="(sequence, trigger, line) => $emit('review', sequence, trigger, line)"
       />
       <NativeBlock
+        :data-row="row.id"
         v-else-if="row.kind === 'block'"
         :row="row"
         :html="blockHtml(row.block)"
@@ -149,6 +152,7 @@ async function copy(id: string, text: string) {
         @review="(sequence, trigger, line) => $emit('review', sequence, trigger, line)"
       />
       <NativeMessage
+        :data-row="row.id"
         v-else-if="row.text !== undefined"
         v-model:editing="editing"
         :text="row.text"

@@ -9,7 +9,7 @@
 import type * as v from 'valibot'
 import { isRecord } from '../../util/as-object'
 import { breach, type Refusal } from '../reasons'
-import { answerPathProblem, composePayloadOf, type ComposeLeaf } from './compose-tree'
+import { answerPathProblem, composePayloadOf, leavesOf, type ComposeLeaf, type ComposeNode } from './compose-tree'
 import type { QuickType } from './quick-type'
 
 interface FieldTypeSpec<T extends string, C extends { type: T }> {
@@ -27,17 +27,24 @@ export const notesField = (id: string, optional?: true): ComposeLeaf => ({
   kind: 'text',
   id,
   label: id,
-  multiline: true,
   ...(optional && { optional })
 })
+
+/** Ein einzeiliges Textfeld der Antwort, etwa ein Name. */
+export const lineField = (id: string): ComposeLeaf => ({ kind: 'text', id, label: id, singleLine: true })
 
 /** So lang ist ein Titel höchstens (`createFrameSchema`). */
 const TITLE_MAX = 200
 
-/** Die Antwort mit einem leeren Text je unberührtem optionalem Textfeld, in der Reihenfolge der Felder. */
-function completed(fields: readonly ComposeLeaf[], payload: Record<string, unknown>): Record<string, unknown> {
+/**
+ * Die Antwort zu einem Entwurf (`tree-payload.ts`, damit Rahmen und Vorschau dasselbe zeigen): die Werte je Feld,
+ * unverändert, mit einem leeren Text je unberührtem optionalem Textfeld; `undefined`, solange Pflicht fehlt.
+ */
+export function fieldPayloadOf(nodes: readonly ComposeNode[], values: unknown): Record<string, unknown> | undefined {
+  const payload = composePayloadOf(nodes, values)
+  if (!payload) return undefined
   return Object.fromEntries(
-    fields.flatMap((leaf) => {
+    leavesOf(nodes).flatMap((leaf) => {
       if (Object.hasOwn(payload, leaf.id)) return [[leaf.id, payload[leaf.id]]]
       return leaf.kind === 'text' ? [[leaf.id, '']] : []
     })
@@ -63,9 +70,7 @@ export function fieldType<T extends string, C extends { type: T }>(spec: FieldTy
       }
     },
     answer(content, selection) {
-      const fields = spec.fields(content)
-      const payload = isRecord(selection) ? composePayloadOf(fields, selection['values']) : undefined
-      return payload && completed(fields, payload)
+      return isRecord(selection) ? fieldPayloadOf(spec.fields(content), selection['values']) : undefined
     }
   }
 }

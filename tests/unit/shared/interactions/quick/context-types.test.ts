@@ -57,12 +57,12 @@ describe('Kurztypen sources, bug und handoff: Form und Fachregeln', () => {
     })
   })
 
-  it('baut für 50 Quellen und 20 Plattformen einen Baum, den der Vertrag des Rahmens annimmt', () => {
+  it('baut für 50 Quellen, 1 und 50 Plattformen einen Baum, den der Vertrag des Rahmens annimmt', () => {
     const many = Array.from({ length: 50 }, (_, index) => ({ id: `q${index}`, label: `Quelle ${index}` }))
-    const platforms = many.slice(0, 20)
     const contents = [
       { type: 'sources', options: many },
-      { type: 'bug', subject: 'Import', platforms },
+      { type: 'bug', subject: 'Import', platforms: many },
+      { type: 'bug', subject: 'Import', platforms: many.slice(0, 1) },
       handoff.example.content
     ]
     for (const content of contents) {
@@ -72,6 +72,12 @@ describe('Kurztypen sources, bug und handoff: Form und Fachregeln', () => {
     expect(readCreateRequest({ requestKey: 'k1', content: { type: 'sources', options: [...many, many[0]] } })).toEqual({
       reason: 'invalid_input',
       path: '/content/options',
+      rule: 'too_many'
+    })
+    const tooMany = { type: 'bug', subject: 'Import', platforms: [...many, { id: 'extra', label: 'Extra' }] }
+    expect(readCreateRequest({ requestKey: 'k1', content: tooMany })).toEqual({
+      reason: 'invalid_input',
+      path: '/content/platforms',
       rule: 'too_many'
     })
   })
@@ -86,7 +92,7 @@ describe('sources: nur gewählte, angebotene IDs', () => {
   })
 
   it.each([
-    ['keine Quelle', { sourceIds: [] }, '/payload/sourceIds', 'too_few'],
+    ['keine Quelle', { sourceIds: [] }, '/payload/sourceIds', 'invalid_value'],
     ['fremde Quelle', { sourceIds: ['secret'] }, '/payload/sourceIds', 'invalid_value'],
     ['doppelte Quelle', { sourceIds: ['pilot', 'pilot'] }, '/payload/sourceIds', 'invalid_value'],
     ['fehlende Liste', {}, '/payload/sourceIds', 'required'],
@@ -132,9 +138,9 @@ describe('bug: Plattform und drei nichtleere Texte', () => {
 
   it.each([
     ['unbekannte Plattform', { ...bug.answer, platformId: 'android' }, '/payload/platformId', 'invalid_value'],
-    ['leere Schritte', { ...bug.answer, steps: ' \n ' }, '/payload/steps', 'not_empty'],
+    ['leere Schritte', { ...bug.answer, steps: ' \n ' }, '/payload/steps', 'invalid_value'],
     ['fehlendes Ergebnis', { ...bug.answer, actual: undefined }, '/payload/actual', 'required'],
-    ['leere Erwartung', { ...bug.answer, expected: '' }, '/payload/expected', 'not_empty'],
+    ['leere Erwartung', { ...bug.answer, expected: '' }, '/payload/expected', 'invalid_value'],
     ['Schritte als Liste', { ...bug.answer, steps: ['a'] }, '/payload/steps', 'invalid_value']
   ])('weist eine Antwort ab: %s', (_name, payload, path, rule) => {
     expect(submitResponse(open(bug), answer(JSON.parse(JSON.stringify(payload))), T0)).toEqual({
@@ -168,8 +174,8 @@ describe('handoff: result, next und owner, open darf leer sein', () => {
   })
 
   it.each([
-    ['leeres Ergebnis', { ...handoff.answer, result: ' ' }, '/payload/result', 'not_empty'],
-    ['leerer Verantwortlicher', { ...handoff.answer, owner: '' }, '/payload/owner', 'not_empty'],
+    ['leeres Ergebnis', { ...handoff.answer, result: ' ' }, '/payload/result', 'invalid_value'],
+    ['leerer Verantwortlicher', { ...handoff.answer, owner: '' }, '/payload/owner', 'invalid_value'],
     ['Verantwortlicher mehrzeilig', { ...handoff.answer, owner: 'Mira\nTom' }, '/payload/owner', 'invalid_value'],
     ['fehlender nächster Schritt', { ...handoff.answer, next: undefined }, '/payload/next', 'required'],
     ['Empfänger als fremdes Feld', { ...handoff.answer, to: 'mira' }, '/payload/to', 'unknown_field']

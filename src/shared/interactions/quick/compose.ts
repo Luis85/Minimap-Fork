@@ -14,6 +14,7 @@ import {
   COMPOSE_LIMITS,
   composeNodesSchema,
   composePayloadOf,
+  leafOf,
   leavesOf,
   type ComposeLeaf,
   type ComposeNode
@@ -60,9 +61,9 @@ function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> 
       ? breach(`${path}/step`, 'too_many')
       : undefined
   }
-  // Ticket 45: Ein Textfeld hat keine Einträge; die Mehrfachauswahl prüft ihre Optionen wie eine Auswahl.
   if (leaf.kind === 'text') return undefined
-  if (leaf.kind === 'many') {
+  // Ticket 45: Mehrfach- und Einzelwahl prüfen ihre Optionen wie eine Auswahl.
+  if (leaf.kind === 'many' || leaf.kind === 'single') {
     const repeat = firstRepeat(leaf.options.map((option) => option.id))
     return repeat === undefined ? undefined : breach(`${path}/options/${repeat}/id`, 'unique_ids')
   }
@@ -76,6 +77,13 @@ function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> 
   return undefined
 }
 
+/** Der Zeitrahmen eines Plans (Ticket 43) nennt, wenn überhaupt, ein Slider-Blatt desselben Baums. */
+function limitProblem(nodes: readonly ComposeNode[], leaf: ComposeLeaf, path: string) {
+  const from = leaf.kind === 'plan' ? leaf.limit?.leafId : undefined
+  if (from === undefined || leafOf(nodes, from)?.kind === 'slider') return undefined
+  return breach(`${path}/limit/leafId`, 'known_option')
+}
+
 export const composeType: QuickType<'compose', ComposeContent> = {
   type: 'compose',
   content: composeContent,
@@ -85,7 +93,7 @@ export const composeType: QuickType<'compose', ComposeContent> = {
     if (twice !== undefined) return breach(places[twice]?.path ?? '/content/children', 'unique_ids')
     if (leavesOf(children).length > COMPOSE_LIMITS.leaves) return breach('/content/children', 'too_many')
     for (const { leaf, path } of places) {
-      const problem = leaf && leafProblem(leaf, path)
+      const problem = leaf && (leafProblem(leaf, path) ?? limitProblem(children, leaf, path))
       if (problem) return problem
     }
     return undefined

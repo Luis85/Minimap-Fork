@@ -7,8 +7,9 @@ import type { InteractionRefusalReason } from '../../../shared/contract/interact
 import type { Failure } from '../../../shared/failure'
 import { shownInFrame, type FrameItem } from '../../../shared/interactions/frame'
 import type { InteractionMessages } from '../../../shared/i18n/de/interactions'
-import { composePayloadOf } from '../../../shared/interactions/quick/compose-tree'
+import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
 import { composePreviewOf } from './compose-view'
+import { isPlanBlock, planPreviewOf } from './plan-view'
 
 export { hasDraft } from './compose-view'
 
@@ -34,6 +35,10 @@ const rankOf = (item: FrameItem): number => (awaitsUser(item) ? 0 : shownInFrame
 /** Vergleich für `sort`: offene Fragen zuerst (bedienung.md); gleicher Rang behält seine Reihenfolge. */
 export const byUrgency = (a: FrameItem, b: FrameItem): number => rankOf(a) - rankOf(b)
 
+/** Die Vorschau von Werten je Blatt: Tagesplanung und Auftragsrahmen mit eigenen Wörtern (Ticket 43). */
+const valuesPreviewOf = (item: FrameItem, words: InteractionMessages, values = item.values): string | undefined =>
+  isPlanBlock(item) ? planPreviewOf(item, words, values) : composePreviewOf(item, words, values)
+
 const labelOf = (item: FrameItem, optionId: string | undefined): string | undefined =>
   item.question.options.find((option) => option.id === optionId)?.label
 
@@ -41,7 +46,7 @@ function sentLabelOf(item: FrameItem, words: InteractionMessages): string {
   const sent = item.sent
   if (sent?.kind === 'declined') return words.state.declined
   if (sent?.kind === 'custom_answer') return sent.text ?? ''
-  if (sent?.values) return composePreviewOf(item, words, sent.values) ?? ''
+  if (sent?.values) return valuesPreviewOf(item, words, sent.values) ?? ''
   return labelOf(item, sent?.optionId) ?? ''
 }
 
@@ -59,7 +64,7 @@ interface PreviewLine {
 export function previewOf(item: FrameItem, words: InteractionMessages, own?: string): PreviewLine {
   if (own !== undefined) return { test: 'own', text: own.trim() || words.noSelection }
   const open = item.state === 'pending'
-  const composed = open ? composePreviewOf(item, words) : undefined
+  const composed = open ? valuesPreviewOf(item, words) : undefined
   if (composed) return { test: 'draft', text: composed }
   if (open && item.draft) return { test: 'draft', text: labelOf(item, item.draft) ?? words.noSelection }
   if (item.sent)
@@ -78,7 +83,7 @@ export function technicalOf(item: FrameItem, own?: string): string | undefined {
     return text ? JSON.stringify({ kind: 'custom_answer', ...base, payload: { text } }, null, 2) : undefined
   }
   if (item.compose) {
-    const payload = composePayloadOf(item.compose, item.values ?? {})
+    const payload = blockPayloadOf(item.block, item.compose, item.values ?? {})
     return payload && JSON.stringify({ kind: 'answer', ...base, payload }, null, 2)
   }
   if (!item.draft) return undefined

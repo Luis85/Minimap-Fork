@@ -9,7 +9,7 @@
  */
 import * as v from 'valibot'
 import { filledText } from '../ids'
-import { fieldType, notesField } from './field-type'
+import { fieldType, lineField, notesField } from './field-type'
 
 const handoffContent = v.strictObject({ type: v.literal('handoff'), subject: filledText(2_000) })
 
@@ -20,10 +20,5 @@ export const handoffType = fieldType<'handoff', HandoffContent>({
   content: handoffContent,
   rules: () => undefined,
   subject: (content) => content.subject,
-  fields: () => [
-    notesField('result'),
-    notesField('open', true),
-    notesField('next'),
-    { kind: 'text', id: 'owner', label: 'owner' }
-  ]
+  fields: () => [notesField('result'), notesField('open', true), notesField('next'), lineField('owner')]
 })

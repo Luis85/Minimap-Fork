@@ -4,14 +4,14 @@
  * Die Antwort ist `platformId`, `steps`, `expected` und `actual`, jeder Text nicht leer und unverändert (mehrzeilig,
  * nicht getrimmt). Befehle und HTML darin bleiben Text: Minimap zeigt sie nur an und führt nichts aus.
  *
- * Die Plattformen haben die Grenzen einer Auswahl im Compose-Baum (2 bis 20), denn der Baustein zeigt sie als
- * solche; eine einzige Plattform wäre keine Wahl.
+ * Die Plattformen haben die Grenzen des Kurzformats (1 bis 50); der Baustein zeigt sie als Einzelwahl `single`
+ * (`compose-fields.ts`), denn das Blatt `choice` verlangt 2 bis 20 Optionen.
  */
 import * as v from 'valibot'
 import { filledText, localIdSchema } from '../ids'
 import { breach } from '../reasons'
 import { firstRepeat } from './choice'
-import { COMPOSE_LIMITS } from './compose-tree'
+import { FIELD_LIMITS } from './compose-fields'
 import { fieldType, notesField } from './field-type'
 
 const bugContent = v.strictObject({
@@ -19,8 +19,8 @@ const bugContent = v.strictObject({
   subject: filledText(2_000),
   platforms: v.pipe(
     v.array(v.strictObject({ id: localIdSchema, label: filledText(200) })),
-    v.minLength(2),
-    v.maxLength(COMPOSE_LIMITS.options)
+    v.minLength(1),
+    v.maxLength(FIELD_LIMITS.options)
   )
 })
 
@@ -36,7 +36,7 @@ export const bugType = fieldType<'bug', BugContent>({
   subject: (content) => content.subject,
   fields: (content) => [
     {
-      kind: 'choice',
+      kind: 'single',
       id: 'platformId',
       label: 'platformId',
       options: content.platforms.map(({ id, label }) => ({ id, label }))

@@ -20,10 +20,12 @@
  * Zweck und Modus folgen aus `purposes.ts`; ein eigener Zweck gehört dort hin.
  * Nichts sonst ändern: Werkzeugliste, Fähigkeiten und der Rahmen lesen dieses Verzeichnis.
  */
+import { budgetType } from './budget'
 import { bugType } from './bug'
 import { choiceType } from './choice'
 import { composeType } from './compose'
 import { handoffType } from './handoff'
+import { scopeType } from './scope'
 import type { AnyQuickType } from './quick-type'
 import { sourcesType } from './sources'
 
@@ -31,6 +33,10 @@ const QUICK_TYPES = {
   choice: choiceType,
   // Kein Kurztyp, sondern der Compose-Grundbaum (Stufe `compose`, Ticket 11); derselbe Weg durch Vertrag und Rahmen.
   compose: composeType,
+  // Tagesplanung und Auftragsrahmen (Ticket 43): im Rahmen ein Compose-Baum aus Plan, Slider und Text.
+  budget: budgetType,
+  scope: scopeType,
+  // Quellen, Fehler und Übergabe (Ticket 45): im Rahmen ein flacher Baum der Antwortfelder (`field-type.ts`).
   sources: sourcesType,
   bug: bugType,
   handoff: handoffType

@@ -1,0 +1,28 @@
+/**
+ * Die Antwort eines Bausteins mit Werten je Blatt (Ticket 11, 43): für den Compose-Baum die Werte selbst, für
+ * Kurztypen mit eigener Rechnung (budget: Budget des Agenten als Vorgabe; scope: getrimmt, Grenzen auch leer)
+ * deren Nutzlast. Dieselbe Rechnung wie im Host; Rahmen und Vorschau zeigen so, was gesendet würde.
+ */
+import { budgetPayloadOf } from './budget'
+import { composePayloadOf, type ComposeNode } from './compose-tree'
+import { fieldPayloadOf } from './field-type'
+import { scopePayloadOf } from './scope'
+
+type PayloadOf = (nodes: readonly ComposeNode[], values: unknown) => Record<string, unknown> | undefined
+
+/** Kurztypen, deren Antwort nicht genau die Werte je Blatt sind. */
+const OWN_PAYLOAD: Readonly<Record<string, PayloadOf>> = {
+  budget: budgetPayloadOf,
+  scope: scopePayloadOf,
+  // Ticket 45: Felder unverändert, ein unberührtes optionales Textfeld als leerer Text.
+  sources: fieldPayloadOf,
+  bug: fieldPayloadOf,
+  handoff: fieldPayloadOf
+}
+
+/** Die Nutzlast zum Entwurf eines Bausteins; `undefined`, solange er nicht zum Senden reicht. */
+export const blockPayloadOf = (
+  block: string | undefined,
+  nodes: readonly ComposeNode[],
+  values: unknown
+): Record<string, unknown> | undefined => ((block && OWN_PAYLOAD[block]) || composePayloadOf)(nodes, values)

@@ -1,19 +1,20 @@
 <script setup lang="ts">
 /**
- * Das Blatt „Text“ im Compose-Baum (agent-driven-interactions/45): ein Textfeld, mehrzeilig als `textarea`. Jede
- * Eingabe geht als lokale Auswahl des Blatts an den Hauptprozess; nichts sendet. Der Text bleibt, wie er
- * geschrieben ist, und wird nur als Text gezeigt. Solange das Feld den Fokus hat, überschreibt ein neu gelesener
- * Stand den getippten Text nicht (jede Auswahl meldet `interactions.changed`, das Lesen kann einen älteren Stand liefern).
+ * Das Blatt „Text“ (agent-driven-interactions/43, 45): ein mehrzeiliges Feld, mit `singleLine` ein einzeiliges.
+ * Jede Eingabe ist nur lokale Auswahl des Blatts (`pick`); gesendet wird über die Aktionen des Rahmens. Der Text
+ * liegt im Hauptprozess, nicht in der Komponente: Ein Wechsel zwischen Session und Übersicht verliert ihn nicht.
+ * Er wird nur als Text gezeigt. Solange das Feld den Fokus hat, überschreibt ein neu gelesener Stand den getippten
+ * Text nicht (jede Auswahl meldet `interactions.changed`, das Lesen kann einen älteren Stand liefern).
  */
 import { ref, useId, watch } from 'vue'
-import { FIELD_LIMITS } from '../../../../shared/interactions/quick/compose-fields'
-import type { ComposeLeaf } from '../../../../shared/interactions/quick/compose-tree'
+import { LINE_MAX, TEXT_MAX } from '../../../../shared/interactions/quick/compose-text'
 import { useMessages } from '../../composables/use-i18n'
 
 const props = defineProps<{
-  leaf: ComposeLeaf & { kind: 'text' }
   label: string
   value?: string | undefined
+  optional?: boolean | undefined
+  singleLine?: boolean | undefined
   disabled?: boolean
 }>()
 const emit = defineEmits<{ pick: [value: string] }>()
@@ -38,29 +39,31 @@ function typed(event: Event): void {
 </script>
 
 <template>
-  <div class="text-field" data-test="leaf-text" :data-field="leaf.id">
+  <div class="text-field" data-test="leaf-text">
     <label :for="id" dir="auto">
-      {{ label }}<span v-if="leaf.optional" class="quiet"> · {{ t.interactions.compose.optional }}</span>
+      {{ label }}<span v-if="optional" class="quiet"> · {{ t.interactions.compose.optional }}</span>
     </label>
-    <textarea
-      v-if="leaf.multiline"
+    <input
+      v-if="singleLine"
       :id="id"
-      :value="text"
-      rows="3"
+      type="text"
       dir="auto"
-      :maxlength="FIELD_LIMITS.notes"
+      :maxlength="LINE_MAX"
+      :value="text"
+      :required="!optional"
       :disabled="disabled"
       @input="typed"
       @focus="focused = true"
       @blur="focused = false"
     />
-    <input
+    <textarea
       v-else
       :id="id"
-      type="text"
-      :value="text"
+      rows="2"
       dir="auto"
-      :maxlength="FIELD_LIMITS.line"
+      :maxlength="TEXT_MAX"
+      :value="text"
+      :required="!optional"
       :disabled="disabled"
       @input="typed"
       @focus="focused = true"

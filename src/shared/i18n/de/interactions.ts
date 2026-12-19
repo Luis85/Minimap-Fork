@@ -112,6 +112,8 @@ export const interactions = {
   block: {
     choice: 'Auswahl',
     compose: 'Zusammenstellung',
+    budget: 'Tagesplanung',
+    scope: 'Auftragsrahmen',
     sources: 'Belege',
     bug: 'Fehlerprotokoll',
     handoff: 'Übergabe'
@@ -130,6 +132,22 @@ export const interactions = {
     keepOrder: 'Reihenfolge übernehmen',
     orderOpen: 'Reihenfolge offen',
     optional: 'Optional'
+  },
+  /** Tagesplanung und Auftragsrahmen (Ticket 43): Zeit, Aufgaben und Grenzen, Status immer als Wort. */
+  plan: {
+    time: 'Verfügbare Zeit',
+    minutes: (value: number) => `${value} Min.`,
+    /** Das geänderte Budget neben dem des Agenten. */
+    changed: (value: number, original: number) => `${value} Min. statt ${original}`,
+    tasks: 'Aufgaben',
+    used: (used: number, limit: number) => `${used} von ${limit} Min.`,
+    left: (minutes: number) => `${minutes} Min. frei`,
+    over: (minutes: number) => `${minutes} Min. zu viel`,
+    numbered: (index: number, label: string) => `${index}. ${label}`,
+    include: 'Im Auftrag',
+    exclude: 'Unverändert lassen',
+    acceptance: 'Fertig, wenn',
+    noBounds: 'Keine Grenzen'
   },
   /** Eine neue Fassung in der Veröffentlichungsprüfung (Ticket 12); die gezeigte bleibt bis zum Wechsel bedienbar. */
   nextVersion: { checking: 'Neue Fassung wird geprüft', blocked: 'Neue Fassung gesperrt' } satisfies Record<

@@ -25,8 +25,8 @@
       "rule": "unique_ids"
     },
     {
-      "name": "nur eine Plattform",
-      "content": { "type": "bug", "subject": "Import", "platforms": [{ "id": "win", "label": "Windows" }] },
+      "name": "keine Plattform",
+      "content": { "type": "bug", "subject": "Import", "platforms": [] },
       "path": "/content/platforms",
       "rule": "too_few"
     },

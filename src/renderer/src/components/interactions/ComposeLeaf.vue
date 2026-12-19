@@ -1,8 +1,7 @@
 <script setup lang="ts">
 /**
- * Ein Blatt im Compose-Baum (agent-driven-interactions/11): Auswahl, Ranking oder Slider; seit Ticket 45 auch Text
- * und Mehrfachauswahl. Ein Wert geht nur als
- * lokale Auswahl des Blatts an den Hauptprozess (`select` mit `leafId`); nichts sendet, nichts navigiert.
+ * Ein Blatt im Compose-Baum (agent-driven-interactions/11): Auswahl, Ranking oder Slider; dazu Text und Plan (43),
+ * Vergleich (36), Mehrfach- und Einzelwahl (45). Ein Wert geht nur als lokale Auswahl des Blatts an den Hauptprozess (`select` mit `leafId`); nichts sendet, nichts navigiert.
  */
 import { computed } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
@@ -13,6 +12,7 @@ import { useInteractionsStore } from '../../stores/interactions'
 import ChoiceField from './ChoiceField.vue'
 import CompareField from './CompareField.vue'
 import ManyField from './ManyField.vue'
+import PlanField from './PlanField.vue'
 import RankingField from './RankingField.vue'
 import SliderField from './SliderField.vue'
 import TextField from './TextField.vue'
@@ -32,8 +32,19 @@ const label = computed(() => fieldLabelOf(props.item, props.leaf, t.value.intera
 </script>
 
 <template>
+  <TextField
+    v-if="leaf.kind === 'text'"
+    :data-field="leaf.id"
+    :label="label"
+    :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
+    :optional="leaf.optional"
+    :single-line="leaf.singleLine"
+    :disabled="disabled"
+    @pick="pick"
+  />
+  <PlanField v-else-if="leaf.kind === 'plan'" :leaf="leaf" :values="item.values" :disabled="disabled" @pick="pick" />
   <ChoiceField
-    v-if="leaf.kind === 'choice'"
+    v-else-if="leaf.kind === 'choice'"
     data-test="leaf-choice"
     :legend="label"
     :options="leaf.options"
@@ -57,19 +68,22 @@ const label = computed(() => fieldLabelOf(props.item, props.leaf, t.value.intera
     :disabled="disabled"
     @pick="pick"
   />
-  <TextField
-    v-else-if="leaf.kind === 'text'"
-    :leaf="leaf"
-    :label="label"
-    :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
-    :disabled="disabled"
-    @pick="pick"
-  />
   <ManyField
     v-else-if="leaf.kind === 'many'"
     :leaf="leaf"
     :label="label"
     :value="idsOf()"
+    :disabled="disabled"
+    @pick="pick"
+  />
+  <ChoiceField
+    v-else-if="leaf.kind === 'single'"
+    data-test="leaf-single"
+    :data-field="leaf.id"
+    :legend="label"
+    :options="leaf.options"
+    :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
+    :optional="leaf.optional"
     :disabled="disabled"
     @pick="pick"
   />
