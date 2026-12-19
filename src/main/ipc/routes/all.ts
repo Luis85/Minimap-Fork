@@ -42,6 +42,7 @@ import { routeInterviews } from './interviews'
 import { routeIdeation } from './ideation'
 import { routeAutopilot } from './autopilot'
 import { routeClipboard } from './clipboard'
+import { costRequestsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
 import { disposeAll } from '../../lifecycle'
 import { mainPlugins, type PluginPorts } from '../plugins'
@@ -283,7 +284,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       plugins,
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
       routeClipboard(router, system.clipboard, registry, log),
-      routeCosts(router, parts),
+      routeCosts(router, costRequestsOf(parts), parts.registry),
       routeEnvironments(router, parts.opener, log),
       routeEvents(router, parts.liveEvents, parts.eventJournal, extensionEvents),
       routeExtensionEvents(router, extensionEvents),

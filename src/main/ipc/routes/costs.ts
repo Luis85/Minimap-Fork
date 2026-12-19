@@ -1,17 +1,21 @@
 /**
  * Anfragen der Ansicht „Kosten“ (kosten/06, 07, 08, 09): Die Route reicht nur durch, an
- * `createCostRequests` in `src/main/costs/cost-requests.ts` (Abo und Stand je Fenster, Preise,
- * „Für das Team speichern“, „CSV exportieren“ über den Speichern-Dialog des Systems).
+ * `CostRequests` (`src/main/costs/cost-requests.ts`, gebaut in `costRequestsOf`, `cost-requests-parts.ts`):
+ * Abo und Stand je Fenster, Preise, „Für das Team speichern“, „CSV exportieren“ über den Speichern-Dialog.
  */
 import { costs } from '../../../shared/contract/costs'
-import { createCostRequests, type CostRequestParts } from '../../costs'
+import type { CostRequests } from '../../costs'
 import type { Disposable } from '../../ports/disposable'
+import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
 
-export function routeCosts(router: AppRouter, parts: CostRequestParts): Disposable {
-  const requests = createCostRequests(parts)
-  const environmentOf = environmentPathIn(parts.registry)
+export function routeCosts(
+  router: AppRouter,
+  requests: CostRequests,
+  registry: Pick<WindowRegistry, 'environmentOf'>
+): Disposable {
+  const environmentOf = environmentPathIn(registry)
   const routes = router.area(costs, {
     watch: (_input, sender) => requests.watch(sender),
     unwatch: (_input, sender) => requests.unwatch(sender),

@@ -14,7 +14,8 @@ import { builtInPrices } from '@src/shared/costs/price-file'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { Session } from '@src/shared/session'
 import type { WorkflowSnapshot } from '@src/shared/workflow/model'
-import { createPrices, type CostBookRead, type CostRequestParts } from '@src/main/costs'
+import { createPrices, type CostBookRead } from '@src/main/costs'
+import { costRequestsOf, type CostRequestNeeds } from '@src/main/ipc/routes/cost-requests-parts'
 import { routeCosts } from '@src/main/ipc/routes/costs'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { COST_COLLECT_MS } from '@src/main/costs/cost-view'
@@ -33,7 +34,7 @@ const T1 = '.scratch/alpha/issues/01-a.md'
 
 function setUp({
   environment = ROOT as AbsolutePath | null,
-  files = memoryFiles({}) as CostRequestParts['files']
+  files = memoryFiles({}) as CostRequestNeeds['files']
 } = {}) {
   const watcher = fakeFileWatcher()
   const scopes = createConnectionScopes(vi.fn())
@@ -57,7 +58,7 @@ function setUp({
   const system = fakeSystemHost()
   const priceData = memoryAppData()
   const prices = createPrices({ appData: priceData.appData, log: { info: vi.fn(), warn: vi.fn() } })
-  const parts: CostRequestParts = {
+  const parts: CostRequestNeeds = {
     costs: { book: { refresh, noteLinks } as never, prices, dispose: vi.fn() },
     board: {
       read: vi.fn(async () => board),
@@ -86,7 +87,7 @@ function setUp({
   }
   let disposeRoutes = () => {}
   const route = routeHarness((router) => {
-    const routes = routeCosts(router, parts)
+    const routes = routeCosts(router, costRequestsOf(parts), parts.registry)
     disposeRoutes = () => routes.dispose()
   })
   return {
