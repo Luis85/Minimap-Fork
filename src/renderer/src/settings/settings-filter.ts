@@ -11,6 +11,8 @@ export interface SettingEntry {
   label: string
   section: SectionId
   setting: string
+  /** Die Kern-Erweiterung, die die Zeile mitbringt: Nur solange sie läuft, ist der Eintrag ein Treffer. */
+  plugin?: string
 }
 
 /** Treffer: Beschriftung, Abschnitt oder Gruppe enthalten jedes Wort der Eingabe. */

@@ -2,17 +2,19 @@
 /**
  * Die Gliederung der Seite Einstellungen (app-rahmen/84, Entscheidungen 3 und 7; Entwurf `Gliederung.vue` aus
  * app-rahmen/83): oben der Filter, darunter die Gruppen; die Gruppe des gezeigten Abschnitts klappt ihre Unterpunkte
- * auf. Mit Eingabe stehen statt der Gruppen die Treffer da, je mit ihrem Abschnitt. Jeder Eintrag ist ein eigener
- * Tab-Stopp. Enter öffnet den ersten Treffer, die Pfeiltasten gehen durch die Treffer, Esc leert erst den Filter; nach
- * der Wahl ist er leer. `filterOnly` zeigt nur Feld und Treffer: So steht der Filter ohne Gliederung oben auf der
- * Seite. Den Fokuswunsch von Strg+, (Store `settings-page`) löst der Filter ein, der gerade zu sehen ist.
+ * auf. Mit Eingabe stehen statt der Gruppen die Treffer da, je mit „Gruppe › Abschnitt“ wie im Auswahlfeld. Jeder
+ * Eintrag ist ein eigener Tab-Stopp. Enter öffnet den ersten Treffer, die Pfeiltasten gehen durch die Treffer, Esc
+ * leert erst den Filter; nach der Wahl ist er leer. `filterOnly` zeigt nur Feld und Treffer: So steht der Filter ohne
+ * Gliederung oben auf der Seite. Den Fokuswunsch von Strg+, (Store `settings-page`) löst der Filter ein, der gerade zu
+ * sehen ist.
  */
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import { usePluginStates } from '../../composables/use-plugin-states'
 import { useSettingsNavigation } from '../../composables/use-settings-navigation'
-import { settingEntries } from '../../settings/setting-entries'
+import { shownEntries } from '../../settings/setting-entries'
 import { filterKey, matches, stepHit, type SettingEntry } from '../../settings/settings-filter'
-import { groupOf, sectionTitle } from '../../settings/settings-sections'
+import { pickLabel } from '../../settings/settings-sections'
 import { useSettingsPageStore } from '../../stores/settings-page'
 import { useViewStore } from '../../stores/view'
 import SettingsOutlineGroups from './SettingsOutlineGroups.vue'
@@ -23,13 +25,12 @@ const words = computed(() => t.value.settingsPage)
 const page = useSettingsPageStore()
 const view = useViewStore()
 const navigation = useSettingsNavigation()
+const plugins = usePluginStates()
 const field = useTemplateRef<HTMLInputElement>('field')
 const root = useTemplateRef<HTMLElement>('root')
 
-/** Treffer nur in Gruppen, die es gerade gibt. */
-const entries = computed(() =>
-  settingEntries(t.value).filter((entry) => navigation.groups.value.includes(groupOf(entry.section)))
-)
+/** Treffer nur in Gruppen und Zeilen, die es gerade gibt. */
+const entries = computed(() => shownEntries(t.value, plugins.running.value))
 const hits = computed(() => matches(entries.value, words.value, page.query))
 const filtering = computed(() => page.query.trim() !== '')
 /** Ohne `filterOnly` ist die Gliederung eine benannte Navigation. */
@@ -109,7 +110,7 @@ defineExpose({
         <li v-for="(hit, index) in hits" :key="`${hit.section}-${hit.setting}-${hit.label}`">
           <button type="button" class="hit" @click="pick(hit)" @keydown="onHitKey($event, index)">
             <span>{{ hit.label }}</span>
-            <span class="hit-section">{{ sectionTitle(words, hit.section) }}</span>
+            <span class="hit-section">{{ pickLabel(words, hit.section) }}</span>
           </button>
         </li>
       </ul>

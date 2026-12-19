@@ -1,4 +1,3 @@
-import { createPinia } from 'pinia'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defaultDeliverySettings, type Delivery, type DeliverySnapshot } from '@src/shared/agent-inbox/delivery'

@@ -50,6 +50,9 @@ nordlicht(({ openProject, start }) => {
       })
 
       await test.step('Zurück ins Feature Backlog', async () => {
+        // Die Seite Einstellungen zeigt in der Seitenleiste die Gliederung; erst der Bereich im Ribbon verlässt sie.
+        await byRole('button', /^Feature Backlog/, byRole('navigation', 'Bereiche')).click()
+        await expect(section()).not.toBeAttached()
         await openBacklog()
         await expect(featureRow('Gamma')).toBeVisible()
       })

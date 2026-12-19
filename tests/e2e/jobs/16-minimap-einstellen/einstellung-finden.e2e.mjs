@@ -48,30 +48,5 @@ nordlicht(({ openProject }) => {
         await expect(outlineEntry('Dokumente')).toBeVisible()
       })
     })
-
-    // 1. Umgebung Nordlicht öffnen, „Einstellungen“ im Ribbon → der Abschnitt „Allgemein“.
-    // 2. „Anbieter“ in der Gliederung → der Abschnitt „Anbieter / Vorgaben“, die Gruppe klappt ihre Unterpunkte auf.
-    // 3. „Verbindungen und Diagnose“ → nur dieser Abschnitt steht da, seine Überschrift hat den Fokus, der Unterpunkt ist markiert.
-    test('Die Gliederung geht zu einem Unterpunkt, die Seite zeigt nur ihn', async () => {
-      await test.step('Umgebung Nordlicht öffnen, „Einstellungen“ im Ribbon', async () => {
-        await openProject()
-        await settingsButton().click()
-        await expect(pageHeading('Allgemein')).toBeFocused()
-      })
-
-      await test.step('„Anbieter“ in der Gliederung', async () => {
-        await outlineEntry('Anbieter').click()
-        await expect(pageHeading('Anbieter / Vorgaben')).toBeFocused()
-        await expect(outlineEntry('Anbieter')).toHaveAttribute('aria-expanded', 'true')
-        await expect(outlineEntry('Vorgaben')).toHaveAttribute('aria-current', 'page')
-      })
-
-      await test.step('„Verbindungen und Diagnose“ in der Gliederung', async () => {
-        await outlineEntry('Verbindungen und Diagnose').click()
-        await expect(pageHeading('Anbieter / Verbindungen und Diagnose')).toBeFocused()
-        await expect(pageHeading('Anbieter / Vorgaben')).not.toBeAttached()
-        await expect(outlineEntry('Verbindungen und Diagnose')).toHaveAttribute('aria-current', 'page')
-      })
-    })
   })
 })

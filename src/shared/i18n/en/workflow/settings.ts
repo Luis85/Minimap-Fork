@@ -11,16 +11,10 @@ export const settings: Pick<Messages['workflow'], 'config' | 'templates' | 'conf
     left: (title) => `Move ${title} left`,
     right: (title) => `Move ${title} right`,
     remove: (title) => `Remove ${title}`,
-    removeBlocked: (title) => `${title} holds tickets with stage or is required`,
     keepReason: {
       closed: 'closing column',
       used: 'has tickets',
       minimum: 'at least two columns'
-    },
-    keepReasonLong: {
-      closed: (title) => `${title} stays: closed tickets live here.`,
-      used: (title) => `${title} stays: open tickets are placed in this column by stage.`,
-      minimum: (title) => `${title} stays: a board needs at least two columns.`
     },
     colorButton: (position, color) => `Colour of column ${position}: ${color}`,
     addColumn: 'Add column',

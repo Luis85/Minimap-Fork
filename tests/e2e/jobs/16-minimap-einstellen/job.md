@@ -189,11 +189,11 @@ Die Journey löscht `.mcp.json` vorher und danach. Was darunter liegt: Eintrag, 
 
 Datei: `einstellung-finden.e2e.mjs` (app-rahmen/84)
 
-- **Auslöser:** Strg+, (Cmd+,) und ein Wort im Filter der Gliederung, Enter; ein Unterpunkt der Gliederung.
-- **Ergebnis:** Strg+, öffnet die Seite mit dem Fokus im Filter; statt der Gruppen stehen die Treffer da, Enter öffnet den ersten Abschnitt und setzt den Fokus auf das Feld seiner Zeile, der Filter ist danach leer. Ein Unterpunkt zeigt nur seinen Abschnitt, der Titel nennt Gruppe und Abschnitt.
+- **Auslöser:** Strg+, (Cmd+,) und ein Wort im Filter der Gliederung, Enter.
+- **Ergebnis:** Strg+, öffnet die Seite mit dem Fokus im Filter; statt der Gruppen stehen die Treffer da, Enter öffnet den ersten Abschnitt und setzt den Fokus auf das Feld seiner Zeile, der Filter ist danach leer.
 - **Grenzen:** Das Kürzel über Fenster und Menü des Hauptprozesses (unter macOS wählt der Treiber den Menüeintrag, `pressSettingsKey` in `tests/e2e/support/system.mjs`), Fenster und Fokus nach dem Sprung.
 
-Was darunter liegt: Treffer, Tasten und Esc (`tests/unit/renderer/src/settings/settings-filter.node.test.ts`, `tests/unit/renderer/src/components/frame/SidePanel.settings.test.ts`), Sprung, Markierung und fehlende Zeile (`tests/unit/renderer/src/components/settings/SettingsPage.test.ts`), Strg+, mit eingeklappter Seitenleiste und im Terminal (`tests/unit/renderer/src/components/frame/EnvironmentView.ribbon.test.ts`, `tests/unit/renderer/src/terminal/terminal-keys.node.test.ts`).
+Was darunter liegt: Treffer, Tasten und Esc, Unterpunkte der Gliederung (`tests/unit/renderer/src/settings/settings-filter.node.test.ts`, `tests/unit/renderer/src/components/frame/SidePanel.settings.test.ts`), Sprung, Markierung, fehlende Zeile und der Titel „Gruppe / Abschnitt“ (`tests/unit/renderer/src/components/settings/SettingsPage.test.ts`), Strg+, mit eingeklappter Seitenleiste und im Terminal (`tests/unit/renderer/src/components/frame/EnvironmentView.ribbon.test.ts`, `tests/unit/renderer/src/terminal/terminal-keys.node.test.ts`).
 
 ### Journey: Strg+, setzt den Fokus in den Filter, Enter springt zur Zeile
 
@@ -201,9 +201,3 @@ Was darunter liegt: Treffer, Tasten und Esc (`tests/unit/renderer/src/settings/s
 2. Strg+, → die Seite Einstellungen mit dem Abschnitt „Allgemein“, der Filter der Gliederung hat den Fokus.
 3. „Sprache“ tippen → statt der Gruppen steht der Treffer „Sprache“ mit seinem Abschnitt da.
 4. Enter → das Auswahlfeld „Sprache“ hat den Fokus, der Filter ist leer, die Gruppen stehen wieder da.
-
-### Journey: Die Gliederung geht zu einem Unterpunkt, die Seite zeigt nur ihn
-
-1. Umgebung Nordlicht öffnen, „Einstellungen“ im Ribbon → der Abschnitt „Allgemein“.
-2. „Anbieter“ in der Gliederung → der Abschnitt „Anbieter / Vorgaben“, die Gruppe klappt ihre Unterpunkte auf.
-3. „Verbindungen und Diagnose“ → nur dieser Abschnitt steht da, seine Überschrift hat den Fokus, der Unterpunkt ist markiert.

@@ -1,8 +1,8 @@
 /*
  * Die Seite „Einstellungen“ (app-rahmen/84, Entwurf `einstellungen.css` aus app-rahmen/83): ein Abschnitt zur Zeit,
  * linierte Zeilen wie in den Inbox-Einstellungen (`SettingsRow.vue`), Gliederung mit Filter in der Seitenleiste
- * (`SettingsNavigation.vue`). `SettingsPage.vue` lädt die Datei. Darunter die Regeln der Gruppen der früheren Seite,
- * die die Abschnitte bis Welle 2 zeigen, und der Listen mit Schaltern (Erweiterungen, MCP-Server).
+ * (`SettingsNavigation.vue`). `SettingsPage.vue` lädt die Datei. Darunter die Regeln der Felder in den Abschnitten und
+ * der Listen mit Schaltern (Erweiterungen, MCP-Server).
  */
 
 /* Die Seite füllt den Hauptbereich; Kopf und Inhalt rollen zusammen. */
@@ -214,9 +214,10 @@
     max-width: none;
   }
 
-  /* Ein Haken allein bleibt neben seiner Beschriftung. */
-  .settings-row:has(> .settings-row-control > input[type='checkbox']:only-child),
-  .settings-row:has(> .settings-row-control > .state + input[type='checkbox']:last-child) {
+  /* Ein Haken als einziges Bedienelement (`label`), auch mit seinem Zustandswort davor, bleibt neben seiner
+     Beschriftung; Gruppen mit weiteren Knöpfen (Ribbon) stapeln wie die übrigen, ob ein Bereich ausgeblendet ist
+     oder nicht. */
+  label.settings-row:has(> .settings-row-control > input[type='checkbox']:last-child) {
     flex-direction: row;
     align-items: center;
   }

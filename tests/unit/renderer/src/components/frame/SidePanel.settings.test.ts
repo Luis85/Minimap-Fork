@@ -139,8 +139,18 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/84, Entscheidunge
       .find((button) => button.text().includes('MCP-Server'))!
     await hit.trigger('click')
     expect(useSettingsPageStore().section).toBe('mcp-server')
-    expect(useSettingsPageStore().target).toEqual({ setting: 'mcp-endpoint' })
+    expect(useSettingsPageStore().target).toEqual({ setting: 'mcp-port' })
     expect(useSettingsPageStore().query).toBe('')
+  })
+
+  it('ein Treffer nennt „Gruppe › Abschnitt“: die zwei „Verbindungen und Diagnose“ sind zu unterscheiden', async () => {
+    const wrapper = await panel()
+    await outline(wrapper).get('input.settings-filter').setValue('verbindungen')
+    const sections = outline(wrapper)
+      .findAll('button.hit .hit-section')
+      .map((one) => one.text())
+    expect(sections).toContain('Anbieter › Verbindungen und Diagnose')
+    expect(sections).toContain('Inbox › Verbindungen und Diagnose')
   })
 
   it('Strg+, mit sichtbarer Gliederung: der Filter der Seitenleiste nimmt den Fokus, einmal', async () => {

@@ -79,7 +79,7 @@ const sections = computed(() =>
 </script>
 
 <template>
-  <div class="extensions">
+  <div class="extensions" data-setting="extensions">
     <p v-if="safeMode" class="safe-mode" role="status">
       <strong>{{ t.safeMode.title }}</strong>
       <button type="button" class="button" @click="emit('restart')">{{ t.safeMode.restart }}</button>

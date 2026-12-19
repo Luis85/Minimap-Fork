@@ -1,9 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
-import { messagesFor } from '@src/shared/i18n'
 import { defaultDeliverySettings, type DeliverySnapshot } from '@src/shared/agent-inbox/delivery'
-import { settingEntries } from '@src/renderer/src/settings/setting-entries'
 import { SETTINGS_GROUPS, type SectionId } from '@src/renderer/src/settings/settings-sections'
 import { useInboxDelivery } from '@src/renderer/src/stores/inbox-delivery'
 import { useInboxViewStore } from '@src/renderer/src/stores/inbox-view'
@@ -93,17 +91,6 @@ describe('Gruppe Inbox mit vier Abschnitten (app-rahmen/87)', () => {
       for (const setting of HOMES[section]) expect(shown, `${section}: ${setting}`).toContain(setting)
       for (const other of SETTINGS_GROUPS.inbox.filter((one) => one !== section))
         for (const setting of HOMES[other]) expect(shown, `${section} ohne ${setting}`).not.toContain(setting)
-      mounted?.unmount()
-      mounted = undefined
-    }
-  })
-
-  it('jeder Eintrag des Filterindex der Inbox hat seine Zeile im genannten Abschnitt', async () => {
-    const entries = settingEntries(messagesFor('de')).filter((entry) => entry.section.startsWith('inbox-'))
-    for (const section of SETTINGS_GROUPS.inbox) {
-      const { wrapper } = await page(section)
-      for (const { setting } of entries.filter((entry) => entry.section === section))
-        expect(inner(wrapper).find(`[data-setting="${setting}"]`).exists(), setting).toBe(true)
       mounted?.unmount()
       mounted = undefined
     }

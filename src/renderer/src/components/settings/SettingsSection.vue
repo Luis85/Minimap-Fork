@@ -1,19 +1,14 @@
 <script setup lang="ts">
 /**
  * Welche Komponente einen Abschnitt der Seite Einstellungen zeigt (app-rahmen/84): je Abschnitt des Registers
- * (`settings/settings-sections.ts`) genau eine Zeile; `null` zeigt nur den Titel. Jede Komponente lädt erst, wenn ihr
- * Abschnitt zu sehen ist.
- *
- * Bis Welle 2 (app-rahmen/85 bis 90) zeigen die Abschnitte die Gruppen der früheren Seite. Ein Ticket der Welle 2 legt
- * seine Abschnittskomponente als eigene Datei an und tauscht hier nur die Zeile seines Abschnitts; die Kommentare
- * zwischen den Zeilen bleiben, damit sich zwei Tickets beim Zusammenführen nicht in die Quere kommen.
+ * (`settings/settings-sections.ts`) genau eine Zeile. Jede Komponente lädt erst, wenn ihr Abschnitt zu sehen ist.
  */
 import { defineAsyncComponent, type Component } from 'vue'
 import type { SectionId } from '../../settings/settings-sections'
 
 const lazy = defineAsyncComponent
 
-const SECTIONS: Record<SectionId, Component | null> = {
+const SECTIONS: Record<SectionId, Component> = {
   // Allgemein (app-rahmen/85)
   general: lazy(() => import('./SettingsGeneralSection.vue')),
 
@@ -58,5 +53,5 @@ defineProps<{ section: SectionId }>()
 </script>
 
 <template>
-  <component :is="SECTIONS[section]" v-if="SECTIONS[section]" />
+  <component :is="SECTIONS[section]" />
 </template>

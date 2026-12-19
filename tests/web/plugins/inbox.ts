@@ -4,6 +4,7 @@
  * eine Komponente warten würde.
  */
 import { contract } from '../../../src/shared/contract'
+import { inboxExchange } from '../../../src/shared/contract/inbox-exchange'
 import { defaultDeliverySettings } from '../../../src/shared/agent-inbox/delivery'
 import { initialMemory } from '../../../src/shared/agent-inbox/view-memory'
 import type { FakeTransport } from '../../support/fake-transport'
@@ -30,6 +31,10 @@ function inboxDefaults({ answer }: Pick<FakeTransport, 'answer'>): void {
   answer(inbox.search, () => [])
   answer(inbox.viewMemory, initialMemory)
   answer(inbox.updateView, () => true)
+  // Austausch ohne Vorlagen; jede Aktion ist nicht verfügbar. Ohne Antwort lehnte `run` im Abschnitt Allgemein ab.
+  answer(inboxExchange.run, (command) =>
+    command.kind === 'templates' ? { state: 'templates', items: [] } : { reason: 'unavailable' }
+  )
 }
 
 /** Die Beispieldaten der Inbox, wenn sie in der Liste steht (erweiterungen/05). */

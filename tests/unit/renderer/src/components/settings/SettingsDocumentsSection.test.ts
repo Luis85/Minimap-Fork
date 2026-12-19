@@ -2,10 +2,8 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { absolutePath } from '@src/shared/brands'
-import { messagesFor } from '@src/shared/i18n'
 import { readerDefaults, settingDefaults, type SettingValues } from '@src/shared/settings'
 import { READER_UNDO_MS } from '@src/renderer/src/composables/use-reader-reset'
-import { settingEntries } from '@src/renderer/src/settings/setting-entries'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useSettingsPageStore } from '@src/renderer/src/stores/settings-page'
@@ -55,14 +53,6 @@ describe('Einstellungen › Dokumente: Geltung an den Unterüberschriften (app-r
     const { wrapper } = await documents({}, 'en')
     expect(heading(wrapper, 'reader').text()).toContain('Reset reading view')
     expect(heading(wrapper, 'images').get('.scope').text()).toBe('This folder')
-  })
-
-  it('jede Zeile des Filterindex für Dokumente steht im Abschnitt (app-rahmen/84, Entscheidung 7)', async () => {
-    const { wrapper } = await documents()
-    const settings = settingEntries(messagesFor('de'))
-      .filter((entry) => entry.section === 'documents')
-      .map((entry) => entry.setting)
-    for (const setting of settings) expect(wrapper.find(`[data-setting="${setting}"]`).exists(), setting).toBe(true)
   })
 })
 
