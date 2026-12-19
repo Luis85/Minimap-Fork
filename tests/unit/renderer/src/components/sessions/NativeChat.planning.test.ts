@@ -2,6 +2,7 @@
 // Ein Wechsel Session → Übersicht → Session behält in beiden Bausteinen den Entwurf (er liegt im Hauptprozess) und
 // lässt den normalen Nachrichtenentwurf unverändert. Erst Senden aus der bestätigten Vorschau ergibt genau ein Ereignis.
 import { flushPromises } from '@vue/test-utils'
+import type { Pinia } from 'pinia'
 import * as v from 'valibot'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import InteractionFrame from '@src/renderer/src/components/interactions/InteractionFrame.vue'
@@ -75,12 +76,12 @@ function mainProcess(block: 'budget' | 'scope') {
   return { api, item }
 }
 
-function inSession(api: FakeApi, pinia?: Parameters<typeof mountWithApp>[1]['pinia']) {
+function inSession(api: FakeApi, pinia?: Pinia) {
   return mountWithApp(NativeChat, { attach: true, props: { sessionId, title: 'Test' }, api, ...(pinia && { pinia }) })
 }
 
 /** Die Übersicht zeigt die gewählte Frage im Rahmen mit dem Stand des Hauptprozesses. */
-function inOverview(api: FakeApi, pinia: Parameters<typeof mountWithApp>[1]['pinia'], item: FrameItem) {
+function inOverview(api: FakeApi, pinia: Pinia, item: FrameItem) {
   return mountWithApp(InteractionFrame, { attach: true, props: { item }, api, ...(pinia && { pinia }) })
 }
 

@@ -8,7 +8,7 @@ import { useId } from 'vue'
 import { TEXT_MAX } from '../../../../shared/interactions/quick/compose-text'
 import { useMessages } from '../../composables/use-i18n'
 
-defineProps<{ label: string; value?: string | undefined; optional?: boolean; disabled?: boolean }>()
+defineProps<{ label: string; value?: string | undefined; optional?: boolean | undefined; disabled?: boolean }>()
 const emit = defineEmits<{ pick: [value: string] }>()
 
 const t = useMessages()
