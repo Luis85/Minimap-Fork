@@ -12,7 +12,10 @@ const props = defineProps<{ state: OllamaStartState; locked: boolean }>()
 const emit = defineEmits<{ recheck: [] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.sessionDialogs.newSession.ollama)
-const blocked = computed(() => props.state === 'missing' || props.state === 'stopped' || props.state === 'empty')
+const blocked = computed(
+  () =>
+    props.state === 'missing' || props.state === 'stopped' || props.state === 'empty' || props.state === 'unreadable'
+)
 const command = computed(() => ollamaCommand(props.state))
 function download(): void {
   api.app.openExternal({ url: OLLAMA_DOWNLOAD_URL })

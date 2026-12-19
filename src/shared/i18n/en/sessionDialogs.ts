@@ -65,6 +65,7 @@ export const sessionDialogs: SessionDialogsMessages = {
         missing: 'Not installed',
         stopped: 'Not running',
         empty: 'No models',
+        unreadable: 'Models unreadable',
         'no-tools': 'No model with tools',
         ready: 'Ready'
       },

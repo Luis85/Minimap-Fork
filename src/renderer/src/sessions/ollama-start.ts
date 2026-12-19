@@ -4,8 +4,11 @@
  */
 import type { OllamaModel, OllamaStatus } from '../../../shared/sessions/ollama'
 
-/** `missing`: nicht installiert; `stopped`: läuft nicht; `empty`: keine Modelle; `no-tools`: keines mit Werkzeugen. */
-export type OllamaStartState = 'missing' | 'stopped' | 'empty' | 'no-tools' | 'ready'
+/**
+ * `missing`: nicht installiert; `stopped`: läuft nicht; `empty`: keine Modelle; `unreadable`: die Liste scheiterte;
+ * `no-tools`: keines mit Werkzeugen.
+ */
+export type OllamaStartState = 'missing' | 'stopped' | 'empty' | 'unreadable' | 'no-tools' | 'ready'
 
 /** Das Modell für `ollama pull`, wenn keines mit Werkzeugen da ist (G19). */
 const OLLAMA_SUGGESTED_MODEL = 'qwen3:1.7b'
@@ -14,6 +17,7 @@ export function ollamaStartState(status: OllamaStatus): OllamaStartState {
   const { availability, models } = status
   if (availability.state === 'not-installed') return 'missing'
   if (availability.state === 'not-running') return 'stopped'
+  if (status.modelsReason === 'unreadable') return 'unreadable'
   if (!models.length) return 'empty'
   return models.some((model) => model.tools) ? 'ready' : 'no-tools'
 }

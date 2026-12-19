@@ -73,6 +73,7 @@ export const sessionDialogs = {
         missing: 'Nicht installiert',
         stopped: 'Läuft nicht',
         empty: 'Keine Modelle',
+        unreadable: 'Modelle nicht lesbar',
         'no-tools': 'Kein Modell mit Werkzeugen',
         ready: 'Bereit'
       },
