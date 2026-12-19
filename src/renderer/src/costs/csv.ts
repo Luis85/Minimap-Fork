@@ -7,7 +7,10 @@
  * Zeilen, die man addieren kann, sind Tokens und geschätzter Betrag. Der
  * gemeldete Betrag gibt es nur je Session und Modell: Er steht in der ersten
  * Zeile dieses Paars, die übrigen bleiben leer, damit die Spalte addiert den
- * gemeldeten Betrag ergibt. Was die Session beschreibt (Beginn, Ende, Dauern,
+ * gemeldeten Betrag ergibt. Ein gemeldetes Modell ohne Antworten im Transkript
+ * (Hintergrundaufrufe, meist Haiku) bekommt eine eigene Zeile ohne Tag und
+ * Tokens. `reported_origin` sagt bei einer Abzweigung, ob ihr gemeldeter Betrag
+ * den Ursprung enthält (`included`) oder ohne ihn ist (`subtracted`). Was die Session beschreibt (Beginn, Ende, Dauern,
  * Zuordnung, Kennzahlen aus kosten/12), steht in jeder ihrer Zeilen. Ohne Preis
  * bleibt der geschätzte Betrag leer, nie 0. Zeiten als ISO 8601 mit der Zone des
  * Ordners, Dauern in Sekunden. Keine Pfade: Tickets heißen nach Nummer und Titel.
@@ -50,7 +53,9 @@ export const CSV_COLUMNS = [
   'lines_removed',
   'prompts',
   'turns',
-  'compactions'
+  'compactions',
+  // Neue Spalten nur hinten anhängen: Auswertungen finden die alten an ihrer Stelle.
+  'reported_origin'
 ] as const
 
 type Column = (typeof CSV_COLUMNS)[number]
@@ -135,8 +140,16 @@ function sessionCells(context: CostContext, session: CostUsage): SessionCells {
     lines_removed: lines.linesRemoved,
     prompts: metrics.prompts,
     turns: metrics.turns,
-    compactions: total(metrics.compactions)
+    compactions: total(metrics.compactions),
+    reported_origin: ORIGIN_CELL[session.reported.kind]
   }
+}
+
+const ORIGIN_CELL: Record<CostUsage['reported']['kind'], Cell> = {
+  missing: undefined,
+  own: undefined,
+  'without-origin': 'subtracted',
+  'includes-origin': 'included'
 }
 
 /** Der gemeldete Betrag eines Modells der Session; `cost-state` nennt das Modell mit oder ohne Datum. */
@@ -154,6 +167,37 @@ const byBucket = (a: UsageBucket, b: UsageBucket): number =>
   a.day.localeCompare(b.day) || a.model.localeCompare(b.model) || a.effort.localeCompare(b.effort)
 
 function sessionRows(context: CostContext, session: CostUsage): Row[] {
+  const rows = bucketRows(context, session)
+  // Im Zeitraum zählt eine Session ohne Tokens darin nicht, wie in den Summen.
+  if (context.days && !rows.length) return rows
+  return [...rows, ...reportedOnlyRows(context, session, rows)]
+}
+
+/** Gemeldete Modelle, zu denen keine Zeile der Session passt. */
+function reportedOnlyRows(context: CostContext, session: CostUsage, rows: readonly Row[]): Row[] {
+  if (session.reported.kind === 'missing') return []
+  const listed = new Set(rows.map((row) => modelKey(String(row.model))))
+  const shared = sessionCells(context, session)
+  return Object.entries(session.reported.cost.byModel)
+    .filter(([model]) => !listed.has(modelKey(model)))
+    .toSorted(([a], [b]) => a.localeCompare(b))
+    .map(([model, value]) => ({ ...shared, ...NO_BUCKET, model, reported_usd: usd(value) }))
+}
+
+const NO_BUCKET: Record<BucketColumn, Cell> = {
+  model: undefined,
+  requested_model: undefined,
+  effort: undefined,
+  day: undefined,
+  input_tokens: undefined,
+  output_tokens: undefined,
+  cache_write_tokens: undefined,
+  cache_read_tokens: undefined,
+  reported_usd: undefined,
+  estimated_usd: undefined
+}
+
+function bucketRows(context: CostContext, session: CostUsage): Row[] {
   const shared = sessionCells(context, session)
   const reportedModels = new Set<string>()
   return bucketsInRange(context, session)

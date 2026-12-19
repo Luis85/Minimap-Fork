@@ -95,6 +95,53 @@ describe('CSV der Kosten (kosten/06)', () => {
     ])
   })
 
+  it('schreibt gemeldete Beträge von Modellen ohne Antworten (Hintergrund-Haiku) in eine eigene Zeile', () => {
+    const data = costDataWith([
+      costSession('a', {
+        own: dayBuckets(OPUS, ['2026-12-18', 10, 0]),
+        reported: {
+          kind: 'own',
+          cost: {
+            totalCostUSD: 2.5,
+            byModel: { 'claude-opus-4-5': 2, 'claude-haiku-4-5': 0.5 },
+            hasUnknownModelCost: false
+          }
+        }
+      })
+    ])
+    const rows = table(costsCsv(costsOverview(data, 7).context, sids('a')))
+    expect(
+      rows.map((row) => [row['model'], row['day'], row['input_tokens'], row['reported_usd'], row['estimated_usd']])
+    ).toEqual([
+      [OPUS, '2026-12-18', '10', '2', expect.any(String)],
+      ['claude-haiku-4-5', '', '', '0.5', '']
+    ])
+    expect(rows.reduce((sum, row) => sum + Number(row['reported_usd'] || 0), 0)).toBe(2.5)
+  })
+
+  it('kennzeichnet Abzweigungen: Ursprung enthalten oder abgezogen, als letzte Spalte', () => {
+    const cost = { totalCostUSD: 1, byModel: { 'claude-opus-4-5': 1 }, hasUnknownModelCost: false }
+    const origin = sids('o')[0]!
+    const data = costDataWith([
+      costSession('a', {
+        own: dayBuckets(OPUS, ['2026-12-18', 10, 0]),
+        reported: { kind: 'includes-origin', cost, origin }
+      }),
+      costSession('b', {
+        own: dayBuckets(OPUS, ['2026-12-18', 10, 0]),
+        reported: { kind: 'without-origin', cost, origin }
+      }),
+      costSession('c', { own: dayBuckets(OPUS, ['2026-12-18', 10, 0]), reported: { kind: 'own', cost } })
+    ])
+    expect(CSV_COLUMNS.at(-1)).toBe('reported_origin')
+    const rows = table(costsCsv(costsOverview(data, 7).context, sids('a', 'b', 'c')))
+    expect(rows.map((row) => [row['session_id'], row['reported_origin']])).toEqual([
+      ['a', 'included'],
+      ['b', 'subtracted'],
+      ['c', '']
+    ])
+  })
+
   it('setzt Text mit Trennern in Anführungszeichen und entschärft Formeln', () => {
     const data = folderData()
     data.names.features['kosten'] = { title: '=SUMME(A1), "Kosten"' }
