@@ -4,7 +4,7 @@ import { exportTable } from '../preview/table-export'
 
 export type DataBlock = Extract<NativeBlock, { type: 'data' }>
 type DataColumn = DataBlock['columns'][number]
-type DataRow = DataBlock['rows'][number]
+export type DataRow = DataBlock['rows'][number]
 type DataSource = DataBlock['sources'][number]
 type Cell = DataRow['cells'][number]
 type Words = Messages['nativeChat']['blocks']['data']
@@ -91,7 +91,7 @@ export function csvName(block: DataBlock) {
   return safe.join('').slice(0, 120) + '.csv'
 }
 
-export type Assignment =
+type Assignment =
   | { state: 'assigned'; source: DataSource }
   | { state: 'unchecked'; reason: 'missing-source' }
   | { state: 'unchecked'; reason: 'unknown-revision' | 'other-revision'; source: DataSource }
