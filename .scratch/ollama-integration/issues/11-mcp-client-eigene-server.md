@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 11: MCP-Client für selbst eingetragene Server
 
 **What to build:** Einen MCP-Client für Server, die der Nutzer in den Einstellungen einträgt (je Ordner oder für alle, stdio und HTTP), als Quelle im Werkzeugregister.
@@ -22,3 +25,4 @@
 ## Comments
 
 - 2026-12-19, Orchestrator: auf Wunsch des Nutzers um die Sitzungsfreigabe je Werkzeug ergänzt, auch für die eigenen Werkzeuge aus 10.
+- 2026-12-19, Orchestrator: gebaut in Welle 8, Prüfung am Ende. Commits 9e0523dc2, 5286c8a50, e9866ae3f, c5dd35ede, af820c092, 6f328fb63, Merge 39f437f93. Einstellungen `ollamaMcpServers` (alle Ordner) und `ollamaFolderMcpServers` (je Ordner), Client über `@modelcontextprotocol/sdk` (stdio ohne Shell, Streamable HTTP), Werkzeugnamen `<server>__<tool>`, Freigabe `{ kind: 'tool', name }`. Nebenbei behoben: `canGrant` in `native-recovery.ts` ließ Anfragen der Art `tool` (aus 10) nicht zu. Offen: stdio-Server bekommen nur die sichere Umgebung des SDK, unter macOS aus dem Finder fehlt dann womöglich `npx` im `PATH`; fremde Server sind nicht auf den Arbeitsordner begrenzt (G4), nur durch Pflichtfreigabe und Ausschluss im Nur-Lesen-Profil (G28); der volle Typcheck des Renderers lief lokal nicht (Speicher), CI prüft ihn.
