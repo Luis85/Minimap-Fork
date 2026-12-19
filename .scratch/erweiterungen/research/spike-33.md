@@ -9,7 +9,7 @@ Ergebnis zu [Ticket 33](../issues/33-klaerung-autopilot-als-erweiterung.md), 19.
 Die Messung fällt nicht schlecht aus. Die Kopplung liegt in der Größenordnung der Inbox:
 
 - 13 fremde Dateien importieren Eigenes des Autopiloten.
-- Die Probe „Entfernen“ bricht 15 fremde Dateien unter `src/` und 9 fremde Tests (davon 1 E2E). Zum Vergleich: Die Inbox brach vor ihrem Umzug 12 Dateien unter `src/` und 13 Tests.
+- Die Probe „Entfernen“ bricht 16 fremde Dateien unter `src/` und 9 fremde Tests (davon 1 E2E). Zum Vergleich: Die Inbox brach vor ihrem Umzug 12 Dateien unter `src/` und 13 Tests.
 - Der eigentliche Start ohne Klick ist schon heute ein abgeschlossener Ablauf des Kerns. Er hat eine geschlossene Menge von Gründen und liefert die Kennung der Session (`UnattendedStartOutcome`, `src/shared/autopilot/unattended-start.ts:133`).
 - Der Start macht etwa 19 % der Zeilen aus. Er bliebe im Kern; der Rest zöge um (siehe Schnitt).
 
@@ -108,7 +108,7 @@ git grep -c -iE 'autopilot|unattended' -- src/main/ipc/routes/all.ts src/main/ap
 | `AppParts.exposeUnattendedStart` | `app-parts.ts:107` (nur E2E, `tests/e2e/build/main.ts:78`) |
 | `AppParts.pluginPorts.autopilotQuestions` | nur Kommentar `app-parts.ts:87`; Gegenrichtung (Inbox), siehe F7 |
 | `autopilot` an `composeContributions` (Tray) | `compose.ts:162` |
-| Objekt an `autopilotWiring` | `compose.ts:273-295` |
+| Objekt an `autopilotWiring` | `compose.ts:273-294` |
 | `autopilot` in `RouteDependencies` gefüllt | `compose.ts:385` |
 | Tray-Wort | `tray-parts.ts:17, 28, 37, 55`; Port `app-tray.ts:19, 39` |
 
@@ -145,8 +145,10 @@ sed -n 273,294p src/main/app/compose.ts
 | `board.state` (`writeTicket`) | S | Workflow |
 | `sessions.markAutomatic` | S W | Sessions |
 | `sessions.sessionIdOfAttachId`, `holdBackground` | S | Sessions |
-| `sessions.environmentSessions`, `statusKnown`, `onListed` | S W | Sessions, Ereignis |
-| `nativeSessions.overview.list`, `.onChanged` | S W | Sessions, Ereignis |
+| `sessions.environmentSessions`, `statusKnown` (über `ticketAvailable` und `sessionsOf`) | S W | Sessions |
+| `sessions.onListed` | W | Sessions, Ereignis |
+| `nativeSessions.overview.list` | S W | Sessions |
+| `nativeSessions.overview.onChanged` | W | Sessions, Ereignis |
 | `worktrees.viewsOf`, `hasViews`, `onViewsChanged` | W | Worktrees, Ereignis |
 | `worktrees.ticketWorktree` | S W | Worktrees |
 | `worktrees.form`, `rootsOf`, `noteUsed`, `locationFolderOf`, `create`, `prepare`, `markPrepared`, `agentWorktreeOf`, `reserveWorktreeShell` | S | Worktrees |
@@ -155,9 +157,10 @@ sed -n 273,294p src/main/app/compose.ts
 - **Im Zusammenbau aus anderen Gliedern gebaut:** `workflowConfigOf`, `templatesOf`, `language`, `ownerOf`, `autoModeHidden`, `ticketAvailable` und `claimAutomationFolder`.
 
 **Verteilung:**
-- **Nur der Start:** 27 von 40 Gliedern. Darunter sind alle mit Provider, CLI, PTY und dem Anlegen von Worktrees.
-- **Nur der Wächter:** 6 (`scopeOf`, `changed`, `board.read`, `board.watch`, `viewsOf`/`hasViews`, `onViewsChanged`).
-- **Beide:** 7.
+- **Nur der Start:** 22 von 40 Gliedern (`cli`, 3 Turn-Glieder, `data`, `terminals`, `appFiles`, `registry`, `terminalAllowed`, `nativeFolders`, `board.state`, `sessionIdOfAttachId`, `holdBackground` und 9 Glieder der Worktrees). Darunter sind alle mit Provider, CLI, PTY und dem Anlegen von Worktrees.
+- **Nur der Wächter:** 9 (`scopeOf`, `changed`, `board.read`, `board.watch`, `sessions.onListed`, `overview.onChanged`, `viewsOf`, `hasViews`, `onViewsChanged`).
+- **Beide:** 9 (`platform`, `files`, `appData`, `log`, `markAutomatic`, `environmentSessions`, `statusKnown`, `overview.list`, `ticketWorktree`).
+- Gezählt je Glied, nicht je Zeile der Tabelle.
 
 ### M5 Ereignisse (F4)
 
@@ -171,7 +174,7 @@ Der Wächter hat drei Abos (`autopilot-parts.ts:80-83`; `onListed` bündelt Term
 | Abo | Ereignis in Q29 |
 |---|---|
 | `board.watch.onSnapshot` (dazu das Fenster für `attach`) | `ticket.*` für den Inhalt und `environment.opened/closed` für die Lebenszeit: abbildbar. |
-| `sessions.onListed` und `nativeSessions.overview.onChanged` | Nur teilweise abbildbar. `session.status-changed/ended` melden Wechsel, aber kein neues Auftauchen einer Session und keine nativen Chats. Der Wächter liest außerdem bei jeder Liste, gefiltert über einen Fingerabdruck (`session-print.ts`). |
+| `sessions.onListed` und `nativeSessions.overview.onChanged` | Nur teilweise abbildbar. `session.status-changed/ended` melden Wechsel einer laufenden Session (`contract/events/session.ts:10-16`: nur `sessionId` und `status`), aber kein neues Auftauchen einer Session, keinen Ort und keine nativen Chats. Der Wächter liest außerdem bei jeder Liste, gefiltert über einen Fingerabdruck (`session-print.ts`). |
 | `worktrees.onViewsChanged` | **Fehlt.** Es gibt kein Ereignis für Worktrees. |
 
 ### M6 Tests
@@ -205,7 +208,7 @@ npx tsc --noEmit -p tsconfig.node.json; npx vue-tsc --noEmit -p tsconfig.web.jso
    - Danach brachen zusätzlich `adapters/electron/app-tray.ts` (`messages().autopilot`) und `composables/use-settings-links.ts` (Dialog-Art `autopilot`).
    - `compose.ts` und `tray-parts.ts` brechen weiter am festen Tray-Feld.
 
-**Ergebnis: 15 fremde Dateien unter `src/`.** Das sind die 13 aus M1, dazu `app-tray.ts` (Adapter) und `use-settings-links.ts`. `SettingsFolder.vue` ruft `links.autopilot()` und übersetzt nur, weil die Funktion stehen blieb; es wäre die 16.
+**Ergebnis: 16 fremde Dateien unter `src/`.** Das sind die 13 aus M1, dazu `i18n/en/status.ts` (in Stufe 2 geändert: `en` hat die Form von `de`, also muss `autopilotRun` mit heraus; kein Import, darum nicht in M1), `adapters/electron/app-tray.ts` und `use-settings-links.ts`. `SettingsFolder.vue` ruft `links.autopilot()` und übersetzt nur, weil die Funktion stehen blieb; es wäre die 17.
 
 **Fremde Tests: 9.** Dazu kommen 2 E2E-Journeys als `.mjs`, die keine Typprüfung erfasst.
 - `tests/e2e/build/main.ts` (`exposeUnattendedStart`).
@@ -219,10 +222,10 @@ npx tsc --noEmit -p tsconfig.node.json; npx vue-tsc --noEmit -p tsconfig.web.jso
 | Inbox vor dem Umzug (spike-02) | 12 | 13 |
 | Inbox nach 26 (Kommentar in 26) | 19 | – |
 | Systemmonitor (spike-02) | 0 | 2 |
-| **Autopilot heute** | **15** | **9 (+2 E2E-Journeys)** |
-| Autopilot nach dem Schnitt von (b), geschätzt | 0–2 | 0–2 |
+| **Autopilot heute** | **16** | **9 (+2 E2E-Journeys)** |
+| Autopilot nach dem Schnitt von (b), geschätzt | 2–3 | 0–2 |
 
-**Schätzung nach dem Schnitt:** Unter (b) bleibt der Start mit seinen Tests im Kern. Tray, Knopf, Dialog, Folger, Katalog, Vertrag und Routen gehen in Behälter oder in die Daten der Erweiterung. Übrig bleiben voraussichtlich `ports/app-data.ts` (Dateinamen, falls nicht nach `data` migriert) und die Inbox-Fragen.
+**Schätzung nach dem Schnitt:** Unter (b) bleibt der Start mit seinen Tests im Kern. Tray, Knopf, Dialog, Folger, Katalog, Vertrag und Routen gehen in Behälter oder in die Daten der Erweiterung. Übrig bleiben voraussichtlich `ports/app-data.ts` (Dateinamen, falls nicht nach `data` migriert), die Inbox-Fragen und `start-ticket.ts`, solange es `targetRefusal`/`triggerColumn` aus `shared/autopilot/config.ts` importiert (siehe Schnitt).
 
 ## M7: Abbildung je Abhängigkeit (Kriterium 2, F3–F6)
 
@@ -234,6 +237,8 @@ Klassen:
 - **Start (Kern):** zieht mit dem Start ohne Klick in den Kern und ist nach E1 kein Glied der Erweiterung.
 - **nicht abbildbar.**
 
+Keine Abhängigkeit passt auf eine Fähigkeit aus 26 (`message-delivery`, `agent-directory`, `worktree-view`) oder auf `uses`: Fähigkeiten nutzt der *Kern* bei einem Anbieter, hier ist es umgekehrt, und keine Kern-Erweiterung bietet einen Dienst, den der Autopilot braucht (Worktrees siehe unten). Eine neue Fähigkeit wäre nur für die Gegenrichtung denkbar (Inbox-Fragen, Folgeticket 5).
+
 ### Sessions
 
 | Abhängigkeit | Klasse | Beleg |
@@ -241,7 +246,7 @@ Klassen:
 | Start ohne Klick: `cli`, Turns des Providers, `data`, `terminals.beginStart`, `terminalAllowed`, `sessionIdOfAttachId`, `holdBackground`, `nativeFolders` (Reservierung), `ownerOf` | **Start (Kern)** | Ohne die neue Funktion **nicht abbildbar**: `SessionsApi.start` (`api.ts:97-106`) öffnet nur den Dialog und liefert `{ asked: true }` ohne Kennung (`routes/extension-api.ts:100-106`). Provider-Port und PTY schließt Q21 aus. |
 | `markAutomatic` nach dem Start | Start (Kern) | Heute in `unattendedStartOf` (`unattended-start-parts.ts:55-62`) |
 | `markAutomatic` für eine Session, die nach einem Fehlstart auftaucht (Wächter, `watcher.ts:290`) | nur `core`, oder Teil des Starts als „Nachzügler“ | Die API kennt keine Markierung. |
-| Liste der Sessions (`environmentSessions`, `statusKnown`, native Chats) | v1 teilweise, Rest nur `core` | `SessionsApi.list` (`api.ts:93`) liefert Terminal-Sessions mit Status-Wort (`routes/extension-api.ts:89-99`). Es fehlen die nativen Chats, der Ort (`cwd`, für Plätze und Zuordnung zum Worktree) und „Status noch unbekannt“ als Ganzes. |
+| Liste der Sessions (`environmentSessions`, `statusKnown`, native Chats) | v1 teilweise, Rest nur `core` | `SessionsApi.list` (`api.ts:93`) liefert Terminal-Sessions mit Status-Wort (`routes/extension-api.ts:89-99` über `environmentList`, `src/main/sessions/sessions.ts:322-327`, also `environmentSessions` ohne native Chats; `unavailable` geht dabei verloren). Es fehlen die nativen Chats, der Ort (`cwd`, für Plätze und Zuordnung zum Worktree) und „Status noch unbekannt“ als Ganzes. |
 | `onListed`, `onChanged` | v1 teilweise (`session.status-changed/ended`), sonst nur `core` | M5 |
 
 ### Workflow und Board
@@ -306,6 +311,17 @@ Die Beiträge sind am Code gelesen: `MainContributions` (`src/main/ipc/plugins/c
 - **Umfang:** **etwa 1115 Zeilen, 19 % von 6025.**
 - **Invarianten:** Er hält sie alle: nie zwei Schreiber (Reservierung, `lendWriter`), Worktree statt Hauptordner, `claude --bg` mit `autopilotPermissionMode` ohne „Alles erlauben“, Ticket nur in der Kopie im Worktree, Markierung „automatisch“.
 
+**Gemessen am Schnitt** (Start-Dateien als eigene Liste `start33.txt`, die übrigen 36 als `ext33.txt`):
+
+```bash
+node edges.mjs ext33.txt in | grep -E "^($(paste -sd'|' start33.txt)) ->"    # Start -> Erweiterung: 2 Kanten
+node edges.mjs start33.txt in | grep -E "^($(paste -sd'|' ext33.txt)) ->"    # Erweiterung -> Start: 17 Kanten
+```
+
+- **Start → Erweiterung (2):** `unattended-start-parts.ts` → `main/autopilot/index.ts` (Sammelexport; zieht mit) und `start-ticket.ts:17` → `shared/autopilot/config.ts` (`triggerColumn`, `targetRefusal`, zusammen etwa 30 Zeilen). Diese beiden Funktionen ziehen mit in den Kern (`shared/workflow`), und die Auslöserspalte kommt als Eingabe `trigger` in die Funktion der API. Dann prüft der Kern nur, was ihm übergeben wird.
+- **Erweiterung → Start (17):** Typen und Gründe (`UnattendedStartOutcome`, `UNATTENDED_START_REASONS`, `autopilotPermissionModes`) aus `shared/autopilot/unattended-start.ts` und `check-red.ts`, dazu `watcher.ts`/`start-selection.ts` → `start-ticket.ts` (`TicketStartSettings`). Unter (b) kommen sie aus den Typen der API.
+- Mit den 30 Zeilen aus `config.ts` bleibt der Anteil des Kerns bei etwa 19 %.
+
 **In die Erweiterung ziehen**, etwa 4900 Zeilen, 81 %:
 - Wächter (`watcher.ts`, `start-selection.ts`), Warteschlange, Plätze und Läufe (`shared/autopilot/queue`, `slots`, `runs`, `watch`, `session-print`, `config`);
 - Speicher (`autopilot-store`, `runs-store`, `folder-entries`), Route, Vertrag und Katalog;
@@ -318,7 +334,7 @@ Die Beiträge sind am Code gelesen: `MainContributions` (`src/main/ipc/plugins/c
 startTicket(
   environment: string,
   ticket: string,                 // Pfad relativ zur Umgebung
-  options: { template?: string; model?: string; effort?: string; permissionMode?: AutopilotPermissionMode }   // ohne 'bypassPermissions'
+  options: { trigger: string; template?: string; model?: string; effort?: string; permissionMode?: AutopilotPermissionMode }   // ohne 'bypassPermissions'
 ): Promise<
   | { readonly sessionId: string; readonly worktree: string }
   | Refusal<'not-open' | 'not-allowed' | UnattendedStartReason>   // 'no-window' fällt in 'not-open'
@@ -341,7 +357,7 @@ startTicket(
 | **E2 Invarianten im Kern** (K.-o.) | **Hält.** Siehe Schnitt; der Start ist heute schon so gebaut (`start-ticket.ts:1-16`). Zwei Wörter brauchen einen neuen Ort: Das Wort „automatisch“ bleibt Kern. Das Tray-Wort des Autopiloten verschwindet mit der Erweiterung; die Zustimmung steht als Wort in der Liste. |
 | **E3 Abbildbarkeit** | **Hält.** Nicht abbildbar ist nur, was mit dem Start in den Kern zieht. „Nur `core`“ für den Wächter: `worktrees`, Liste der Sessions mit nativen Chats und Ort, `markAutomatic` für Nachzügler, `scopes`, `registry` und `log`, also etwa 6 Glieder, wenn `workflowConfigOf` über `files` geht und Einstellungen und Läufe nach `data` migrieren. Zum Vergleich hat die Inbox 21 Glieder in `ALLOWED` (`awk '/^  inbox: \[/,/^  \]/' tests/lint/core-glieder.test.ts \| grep -c "member:"`; Systemmonitor 6, Canvas 5, Worktrees 4). |
 | **E4 Kein neuer Einzel-Haken** | **Hält nur mit Bedingung 2.** Tray, Folger, Verweis in den Einstellungen und Lebenszeit laufen über vorhandene Beiträge. Knopf und Dialog haben keinen Behälter. Dazu kommt der Port der Inbox-Fragen. Ohne die Bedingung wären das zwei neue Haken für genau eine Erweiterung; das spricht nach E4 gegen (b). |
-| **E5 Aufwand und Nutzen** | **Knapp für (b).** Es ziehen 81 % der Zeilen um, und die Probe „Entfernen“ würde von 15 fremden Dateien auf nahe 0 fallen. Dazu kommen der Schalter (Q11) und eine Zone im Renderer. Kosten: 4 bis 5 Folgetickets, davon eines mit neuer Funktion der API, ADR und Migration der Daten. Der Nutzen für den Nutzer ist klein: Der Autopilot ist heute schon je Ordner aus, bis man ihn einschaltet. Der Gewinn liegt in der Architektur (Q1, Q8: ein Autopilot ist mit der API baubar). |
+| **E5 Aufwand und Nutzen** | **Knapp für (b).** Es ziehen 81 % der Zeilen um, und die Probe „Entfernen“ würde von 16 fremden Dateien auf 2 bis 3 fallen. Dazu kommen der Schalter (Q11) und eine Zone im Renderer. Kosten: 4 bis 5 Folgetickets, davon eines mit neuer Funktion der API, ADR und Migration der Daten. Der Nutzen für den Nutzer ist klein: Der Autopilot ist heute schon je Ordner aus, bis man ihn einschaltet. Der Gewinn liegt in der Architektur (Q1, Q8: ein Autopilot ist mit der API baubar). |
 
 ## F8: Was gegen (b) spricht
 
@@ -363,6 +379,7 @@ startTicket(
    - Blocked by: 29.
 4. **Autopilot als Kern-Erweiterung.**
    - Inhalt: Daten, Haupt- und Renderer-Teil, Vertrag, Katalog, Zone im Renderer, Tray als Abschnitt (festes Feld aus `AppTray` raus), Migration nach `data`, Eintrag in den drei Listen und in `plugin-removal.json`, Einträge in `core-glieder.test.ts`.
+   - Nach dem Howto `docs/howto/neue-kern-erweiterung.md`: `defaultSwitch` (Vorschlag: an), Beispieldaten unter `tests/web/plugins/autopilot/`, „Autopilot öffnen“ als `uiCommands`-Befehl, eigene Dateien in `plugin-removal.json`.
    - Grobes Kriterium: Die Probe „Entfernen“ ist grün.
    - Blocked by: 2, 3.
 5. **Fragen aus Läufen des Autopiloten.** Entweder den Port `autopilotQuestions` endlich mit einem Adapter füllen (dann über `uses: ['autopilot']`) oder ihn samt Fake streichen.
@@ -372,7 +389,7 @@ startTicket(
 
 > **Q11 Schalter:** Eine Liste der Kern-Erweiterungen mit Ein/Aus, zuerst für klar optionale (Inbox, Canvas, Worktrees). Sessions, Terminal, Explorer, Board, **Autopilot**, Rahmen und Einrichtung tragen Invarianten und bleiben fest. **Der Autopilot bleibt fest, weil er Sessions ohne Klick startet und die API v1 das nicht kann (Q21); ausgeschaltet ist er je Ordner in seinem Dialog.** Abschalten gibt den Bereich der Erweiterung frei, ohne Neustart; Status als Wort.
 
-Zeile 11 der Lieferstufen (spec.md, Tabelle) bekäme statt „Klärung Autopilot“ den Satz: „Autopilot bleibt fester Kern (33)“.
+Stufe 10 der Lieferstufen (`spec.md:84`) bekäme statt „Klärung Autopilot“ den Satz: „Autopilot bleibt fester Kern (33)“.
 
 Auch unter (c) braucht es zwei Schnitte:
 - **Inbox:** Der Port `autopilotQuestions` gehört entschieden (Folgeticket 5, oben). Die Richtung optional → fest ist erlaubt, zählt also nicht für (b).
@@ -391,6 +408,7 @@ Auch unter (c) braucht es zwei Schnitte:
 - **M1: 13 statt 20 fremde Dateien.** Die 20 des Plans zählen Inbox-Dateien mit, die ihre eigenen `autopilot-questions` importieren.
 - **„Start ohne Fenster“ ist keine Anforderung** (always-on-agents/09, ADR 0025). Für E1 tragen stattdessen Kennung der Session, Verknüpfung `sessions:`, Reservierung und Provider-Turns.
 - **M8 lief in zwei Stufen statt mit dem Skript aus 22.** Der Autopilot steht nicht in `corePlugins`, und `plugin-removal.mjs` kennt kein `--files`. Die Probe lief im Arbeitsordner, nicht in einer Kopie; danach folgte `git reset --hard HEAD`.
+- **`start-selection.ts` zieht in die Erweiterung.** Der Plan (Schritt 5) nannte es beim Start im Kern; es wählt aber die Warteschlange des Wächters aus (`queueFor`, `selectedSettings`).
 - **Lint: 2 Dateien statt 1.** Dazu kommt `feste-texte.test.ts`.
 - **Kriterien und Spalte:** Häkchen und Spalte setzt der Orchestrator (Auftrag), nicht diese Notiz.
 

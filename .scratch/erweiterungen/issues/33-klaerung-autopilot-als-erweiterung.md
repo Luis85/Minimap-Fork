@@ -249,9 +249,9 @@ Keine. `src/main/ipc/routes/all.ts`, `compose.ts`, `contributions.ts`, `plugin-s
 - 13 fremde Dateien importieren Eigenes, nicht 20: 8 der 20 sind Inbox-Dateien mit ihren eigenen `autopilot-questions`.
 - Eigen → fremd: 192 Kanten. In Funktionsordner des Hauptprozesses gehen nur 3 Importe.
 - 1 Feld in `RouteDependencies`, 1 Feld in `AppParts`, 4 Stellen in `compose.ts`.
-- **40 eingespritzte Glieder:** 27 nur für den Start, 6 nur für den Wächter, 7 für beide.
+- **40 eingespritzte Glieder:** 22 nur für den Start, 9 nur für den Wächter, 9 für beide.
 - Tests: 40 eigene Unit-Tests, 31 fremde mit dem Wort, 12 E2E-Dateien.
-- Probe „Entfernen“ in zwei Stufen: **15 fremde Dateien unter `src/` und 9 fremde Tests** (Inbox vor dem Umzug: 12 und 13).
+- Probe „Entfernen“ in zwei Stufen: **16 fremde Dateien unter `src/` und 9 fremde Tests** (Inbox vor dem Umzug: 12 und 13).
 - Der Port `autopilotQuestions` der Inbox hat im Produkt keinen Adapter.
 
 **Empfehlung:** (b) unter zwei Bedingungen, sonst (c). Ein Wortlaut für Q11 steht in der Notiz.
