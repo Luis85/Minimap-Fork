@@ -81,7 +81,7 @@ describe('failure: Strategie und Antwort', () => {
       expect(blockPayloadOf('failure', tree(), { ...retry, strategy: s })).toEqual({ strategy: s })
       const sent = ok(quickSubmissionOf(open(), { ...shown, selection: { values: { ...retry, strategy: s } } }))
       expect(sent.submission).toMatchObject({ kind: 'answer', payload: { strategy: s } })
-      expect(sent.submission.payload).toEqual({ strategy: s })
+      expect(sent.submission['payload']).toEqual({ strategy: s })
     }
   )
 

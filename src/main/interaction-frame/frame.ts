@@ -29,6 +29,7 @@ import type { BrowserReason } from '../../shared/browser'
 import { optionOfProposal, pageOf, pageSourceOf } from '../../shared/interactions/custom-page'
 import { frameQuestionOf, selectable, type FrameSelection } from '../../shared/interactions/frame-question'
 import { createLocalDrafts } from './local-drafts'
+import { createQuizRuns } from './quiz-runs'
 import { quickFrameSubmission } from '../../shared/interactions/quick/submission'
 import { commentSubmission, type FrameComment } from '../../shared/interactions/quick/compose-comment'
 import {
@@ -128,6 +129,8 @@ export function createInteractionFrame(parts: FrameParts) {
 
   /** Die lokale Auswahl je Frage; sie geht nie an den Agenten, bis der Nutzer sendet (Q33). */
   const drafts = createLocalDrafts((id) => controller.viewOf(id), now)
+  /** Der lokale Lauf je Quiz (Ticket 28); er sendet nie. */
+  const quizRuns = createQuizRuns(controller, now)
 
   /** Beendet den Gast einer Frage; die Auswahl bleibt, solange ihre Fassung gilt. */
   function retire(id: InteractionId): Promise<void> {
@@ -171,6 +174,7 @@ export function createInteractionFrame(parts: FrameParts) {
       .find((delivery) => delivery.interactionId === interaction.id)?.status
     const draft = drafts.current(interaction)
     return frameItemOf(interaction, draft?.optionId, {
+      ...quizRuns.partOf(interaction),
       ...(draft?.values && { values: draft.values }),
       ...(changedAt !== undefined && { changedAt }),
       ...(pendingDelivery && { pendingDelivery }),
@@ -531,6 +535,8 @@ export function createInteractionFrame(parts: FrameParts) {
     propose,
     send,
     select,
+    /** Eine Aktion im Quiz (Ticket 28): nur aus dem Fenster und für die Fassung, die es zeigt. */
+    quiz: quizRuns.route({ claimBlock, shownTo, changed, itemAfter }),
     comment,
     confirmRequest,
     place,
@@ -545,6 +551,7 @@ export function createInteractionFrame(parts: FrameParts) {
     },
     dispose(): void {
       stopChanges()
+      quizRuns.dispose()
       activity.dispose()
       views.dispose()
       hostEvents?.dispose()

@@ -5,6 +5,7 @@ import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
 import { interactionChat } from './interaction-chat'
 import { interactionArchitecture } from './interaction-architecture'
+import { interactionQuiz } from './interaction-quiz'
 import { interactionCompare } from './interaction-compare'
 import { interactionFailure } from './interaction-failure'
 import { interactionReview } from './interaction-review'
@@ -110,6 +111,8 @@ export const interactions = {
   templates: interactionTemplates,
   /** Der Baustein `architecture` (Ticket 50): C4-Sichten mit Navigation und Textalternative. */
   architecture: interactionArchitecture,
+  /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */
+  quiz: interactionQuiz,
   /** Ausfallstrategien mit gerechneter Zeitachse (Ticket 56). */
   failure: interactionFailure,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
@@ -134,6 +137,7 @@ export const interactions = {
     handoff: 'Übergabe',
     style: 'Stilauswahl',
     architecture: 'Architektur',
+    quiz: 'Quiz',
     failure: 'Ausfallsimulation'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',

@@ -3,6 +3,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { canonicalJson } from '../../../shared/interactions/canonical-json'
 import type { FrameAction } from '../../../shared/interactions/custom-page'
 import type { FrameItem } from '../../../shared/interactions/frame'
+import type { QuizAction } from '../../../shared/interactions/quiz-run'
 import type { InteractionRefusalReason } from '../../../shared/contract/interactions'
 import type { Failure } from '../../../shared/failure'
 import type { SessionId } from '../../../shared/brands'
@@ -226,6 +227,29 @@ export const useInteractionsStore = defineStore('interactions', () => {
     }
   }
 
+  /**
+   * Eine Aktion im Quiz (Ticket 28); sie bleibt lokal und sendet nie. Der neue Stand steht danach an der Frage.
+   * Weist der Hauptprozess sie ab, kommt der Grund mit Pfad zurück, etwa eine fehlende Antwort an `/tasks/<Aufgabe>`;
+   * die Oberfläche zeigt ihn an der Aufgabe.
+   */
+  async function quiz(item: FrameItem, action: QuizAction): Promise<{ reason: string; path?: string } | undefined> {
+    const { interactionId, version } = item
+    forget(interactionId)
+    try {
+      const result = await api.interactions.quiz({ interactionId, version, action })
+      if ('reason' in result) {
+        if (result.reason === 'conflict' || result.reason === 'closed' || result.reason === 'expired') void refresh()
+        return result
+      }
+      items.value = items.value.map((each) => (each.interactionId === result.interactionId ? result : each))
+      return undefined
+    } catch (error) {
+      const failure = readableFailure(error)
+      problems.value = { ...problems.value, [interactionId]: failure }
+      return { reason: 'unavailable' }
+    }
+  }
+
   /** Der gezeigte Schritt je Schrittknoten (`stepKey`); übersteht den Wechsel der Frage wie der eigene Entwurf. */
   const steps = ref<Record<string, number>>({})
   function showStep(key: string, index: number): void {
@@ -260,6 +284,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     stopGuest,
     act,
     select,
+    quiz,
     steps,
     showStep,
     confirm,

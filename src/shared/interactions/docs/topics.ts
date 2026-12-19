@@ -41,6 +41,11 @@ export const COMPONENT_DOCS = {
     intent: 'Show a C4 model as an informational report; viewing and navigating send nothing.',
     returns: 'no answer'
   },
+  quiz: {
+    intent:
+      'Informational quiz with purpose quiz: items with options and correct ids (kind from correct), hint, explanation, evidence; learn mode and self-test run locally.',
+    returns: 'no answer'
+  },
   failure: {
     intent:
       'Explore retry timing with synthetic data: attempt duration and recovery time; the user picks retry, abort or a possibly stale local copy. Nothing waits or connects. Errors: errors/failure.',

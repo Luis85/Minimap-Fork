@@ -16,6 +16,7 @@ import FailureBlock from './FailureBlock.vue'
 import MatrixBlock from './MatrixBlock.vue'
 import QuickChoice from './QuickChoice.vue'
 import QuickStyle from './QuickStyle.vue'
+import QuizBlock from './QuizBlock.vue'
 import ScopeBlock from './ScopeBlock.vue'
 
 defineProps<{ item: FrameItem; block: QuickTypeName; locked?: boolean }>()
@@ -33,6 +34,7 @@ const blocks = {
   handoff: ComposeBlock,
   style: QuickStyle,
   architecture: ArchitectureBlock,
+  quiz: QuizBlock,
   failure: FailureBlock
 } satisfies Record<QuickTypeName, Component>
 </script>

@@ -16,6 +16,9 @@ import { GUEST_ENDS, NEXT_VERSION_STEPS, type FrameItem } from '../interactions/
 import { counterSchema, interactionEventIdSchema, interactionIdSchema, localIdSchema } from '../interactions/ids'
 import { INTERACTION_STATES, MAIN_ACTION_MAX } from '../interactions/interaction'
 import { QUICK_TYPE_NAMES } from '../interactions/quick/index'
+import { quizFrameSchema } from '../interactions/quick/quiz'
+import { quizActionSchema } from '../interactions/quiz-run'
+import { quizRunViewSchema } from '../interactions/quiz-run-view'
 import { composeNodesSchema, composeValuesSchema } from '../interactions/quick/compose-tree'
 import { styleFrameSchema } from '../interactions/quick/style'
 import { INTERACTION_REASONS } from '../interactions/reasons'
@@ -59,6 +62,8 @@ const item = schemaOf<FrameItem>()(
     compose: v.exactOptional(composeNodesSchema),
     style: v.exactOptional(styleFrameSchema),
     architecture: v.exactOptional(c4ModelSchema),
+    quiz: v.exactOptional(quizFrameSchema),
+    quizRun: v.exactOptional(quizRunViewSchema),
     sent: v.exactOptional(sent),
     mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
     proposal: v.exactOptional(v.object({ action: localIdSchema, data: proposalData })),
@@ -166,6 +171,15 @@ export const interactions = {
       data: proposalData
     }),
     out: v.union([item, refused])
+  }),
+  /**
+   * Eine Aktion im Quiz (Ticket 28) für die gezeigte Fassung: Start, Antwort, Hinweis, Prüfen, Markieren, Wechsel der
+   * Aufgabe, Übersicht, Abgabe, Wiederholung. Sie bleibt lokal und sendet nie; der Hauptprozess wendet sie an und
+   * gibt den neuen Stand zurück. Eine fehlende Antwort ist `invalid_input` an `/tasks/<Aufgabe>`.
+   */
+  quiz: request('interactions.quiz', {
+    in: v.object({ interactionId: interactionIdSchema, version: counterSchema, action: quizActionSchema }),
+    out: v.union([item, v.object({ ...refused.entries, path: v.exactOptional(v.string()) })])
   }),
   /** Eine Frage hat sich geändert: Auswahl, Antwort, Fassung oder Zustellung. Ohne Pfad: Jedes Fenster liest seine Fragen neu. */
   changed: event('interactions.changed', v.object({}))

@@ -32,6 +32,7 @@ import { matrixType } from './matrix'
 import { scopeType } from './scope'
 import { styleType } from './style'
 import type { AnyQuickType } from './quick-type'
+import { quizType } from './quiz'
 import { sourcesType } from './sources'
 
 const QUICK_TYPES = {
@@ -52,6 +53,8 @@ const QUICK_TYPES = {
   style: styleType,
   // C4-Architektur betrachten (Ticket 50): informativ, ohne Antwort; das Modell aus Ticket 49.
   architecture: architectureType,
+  // Lernmodus und Selbsttest (Ticket 28): informativ, lokal ausgewertet, ohne Antwort an den Agenten.
+  quiz: quizType,
   // Ausfallstrategien (Ticket 56): im Rahmen ein Compose-Baum aus Strategie mit Zeitachse, Wiederholungen und Pause.
   failure: failureType
 } as const satisfies Readonly<Record<string, AnyQuickType>>

@@ -106,7 +106,6 @@ export function createCatalog({ controller }: { controller: InteractionControlle
         mode: template.mode,
         fields: [...template.fields],
         content: template.content,
-        ...(template.quiz && { quiz: template.quiz }),
         returns: template.returns,
         call: {
           name: 'create_from_template',
