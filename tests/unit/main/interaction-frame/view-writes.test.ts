@@ -58,7 +58,7 @@ async function picking() {
     new AbortController().signal
   )
   const opened = await frame.open(win(1), iid('i1'))
-  if ('reason' in opened) throw new Error(opened.reason)
+  if (!('tabId' in opened)) throw new Error('reason' in opened ? opened.reason : 'ohne Gast')
   const keepView = vi.spyOn(controller, 'keepView')
   const option = () => {
     const latest = memory.store.latest(ENV, iid('i1'))

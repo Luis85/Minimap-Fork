@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import type { AnswerSchema } from '../answer-schema'
+import type { QuickFrame } from './quick-type'
 import { breach, inputBreach, type Refusal } from '../reasons'
 import { quickTypeOf } from './index'
 
@@ -42,3 +43,7 @@ export const quickAnswerOf = (
   selection: unknown,
   schema?: AnswerSchema
 ): Record<string, unknown> | undefined => quickTypeOf(content.type)?.answer(content, selection, schema)
+
+/** Was der Baustein eines Kurztyps im App-Rahmen zeigt; `undefined` ohne Kurztyp, ohne Baustein oder ohne mögliche Antwort. */
+export const quickFrameOf = (content: Content, schema?: AnswerSchema): QuickFrame | undefined =>
+  quickTypeOf(content.type)?.frame?.(content, schema)

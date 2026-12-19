@@ -47,16 +47,21 @@ const offers = (content: ChoiceContent, id: unknown): boolean => content.options
 /**
  * Das Feld der Antwort: `optionId` im Kurzformat. Ein eigenes Nutzschema
  * bestimmt die Form (vertrag.md, ausführliches Beispiel: `variant`): das erste
- * seiner Felder, unter dem es jede Option annimmt, Felder mit `enum` oder
- * `const` vor den übrigen; erst danach `optionId`; sonst keines.
+ * seiner Felder, unter dem es jede Option annimmt. Felder mit `enum` oder
+ * `const` gehen vor, dann ein Feld `optionId`, dann die übrigen in der
+ * Reihenfolge des Schemas; zuletzt `optionId` als zusätzliches Feld; sonst
+ * keines. Nur Namen, die als lokale ID taugen: Der App-Rahmen zeigt das Feld
+ * als ID der Frage (Ticket 11).
  */
 function answerKey(content: ChoiceContent, schema: AnswerSchema | undefined): string | undefined {
   if (!schema) return 'optionId'
   const fields = schema.type === 'object' ? Object.entries(schema.properties ?? {}) : []
   const listed = ([, node]: [string, AnswerSchema]) => node.enum !== undefined || node.const !== undefined
-  const ranked = [...fields.filter(listed), ...fields.filter((field) => !listed(field))].map(([key]) => key)
-  return [...ranked, 'optionId'].find((key) =>
-    content.options.every((option) => !checkAnswer(schema, { [key]: option.id }))
+  const named = ([key]: [string, AnswerSchema]) => key === 'optionId'
+  const rest = (field: [string, AnswerSchema]) => !listed(field) && !named(field)
+  const ranked = [...fields.filter(listed), ...fields.filter(named), ...fields.filter(rest)].map(([key]) => key)
+  return [...ranked, 'optionId'].find(
+    (key) => v.is(localIdSchema, key) && content.options.every((option) => !checkAnswer(schema, { [key]: option.id }))
   )
 }
 
@@ -78,6 +83,20 @@ export const choiceType: QuickType<'choice', ChoiceContent> = {
     return offers(content, payload['optionId']) ? undefined : breach(`${base}/optionId`, 'known_option')
   },
   fitsSchema: (content, schema) => answerKey(content, schema) !== undefined,
+  frame(content, schema) {
+    const key = answerKey(content, schema)
+    if (!key) return undefined
+    const { question, recommendedId } = content
+    const options = content.options.map(({ id, label, description }) => ({
+      id,
+      label,
+      ...(description !== undefined && { description })
+    }))
+    return {
+      question: { id: key, ...(question !== undefined && { text: question }), options },
+      ...(recommendedId !== undefined && { recommendedId })
+    }
+  },
   answer(content, selection, schema) {
     const key = answerKey(content, schema)
     if (!key || !isRecord(selection) || !offers(content, selection['optionId'])) return undefined

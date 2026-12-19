@@ -1,6 +1,7 @@
 /** Der App-Rahmen der Interaktionsseiten (agent-driven-interactions/04, bedienung.md). */
 import type { InteractionState } from '../../interactions/interaction'
 import type { SentAnswer } from '../../interactions/custom-page'
+import type { QuickTypeName } from '../../interactions/quick/index'
 import { interactionChat } from './interaction-chat'
 
 export const interactions = {
@@ -100,7 +101,10 @@ export const interactions = {
   pageEnded: { crashed: 'Seite abgestürzt', stopped: 'Seite beendet', unloaded: 'Seite entladen' },
   /** Fokusmodus der Seite „Entscheidungen“ (Q57). */
   focusMode: 'Fokusmodus',
-  focusModeEnd: 'Fokusmodus beenden'
+  focusModeEnd: 'Fokusmodus beenden',
+  /** Die Bausteine im Rahmen (Ticket 11, Q89): ihr Name als Bereich und das Wort an einer empfohlenen Option. */
+  block: { choice: 'Auswahl' } satisfies Record<QuickTypeName, string>,
+  recommended: 'Empfohlen'
 }
 
 export type InteractionMessages = typeof interactions

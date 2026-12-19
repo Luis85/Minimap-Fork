@@ -61,7 +61,7 @@ describe('Folgeaktion des Gastes', () => {
   it('erscheint als Vorschlag und wird erst mit der Bestätigung zum Ereignis request', async () => {
     const { frame, controller, id } = await setup()
     const opened = await frame.open(win(1), id)
-    if ('reason' in opened) throw new Error(opened.reason)
+    if (!('tabId' in opened)) throw new Error('reason' in opened ? opened.reason : 'ohne Gast')
     frame.propose(opened.tabId, request)
     expect(frame.items(ENV)[0]?.proposal).toEqual({ action: 'refine', data: { variant: 'side' } })
     expect(controller.book().interactions['i1']?.events).toEqual([])
@@ -85,7 +85,7 @@ describe('Folgeaktion des Gastes', () => {
   it('bestätigt nur genau den gezeigten Vorschlag: neue Daten unter derselben Aktion sind ein Konflikt', async () => {
     const { frame, controller, id } = await setup()
     const opened = await frame.open(win(1), id)
-    if ('reason' in opened) throw new Error(opened.reason)
+    if (!('tabId' in opened)) throw new Error('reason' in opened ? opened.reason : 'ohne Gast')
     frame.propose(opened.tabId, request)
     const shown = { version: 1, eventId: eid('r1'), action: 'refine', data: { variant: 'side' } }
     // Der Gast tauscht die Daten aus, bevor der Nutzer klickt.

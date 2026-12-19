@@ -5,6 +5,11 @@
  * Auswahl, die der Gast vorschlägt, und macht erst aus einer Aktion des Nutzers
  * im Rahmen eine Antwort über den Controller.
  *
+ * Ein Kurztyp (Ticket 11, Q89) hat keinen Gast: Sein Baustein rendert im
+ * Rahmen, `open` zeigt ihn nur in diesem Fenster (`local`), und die Auswahl
+ * setzt der Rahmen selbst (`select`). Sperre, Übernahme, Checkpoint und
+ * Rückweg sind dieselben wie bei der Custom-Seite.
+ *
  * Ein Besitzer je Frage: Jede Frage hat höchstens einen Gast, und er gehört
  * genau einem Fenster. Öffnet ein zweites Fenster dieselbe Frage oder kommt
  * eine neue Fassung, endet der bisherige Gast; seine Instanz gilt nicht mehr.
@@ -21,7 +26,9 @@
  */
 import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
-import { optionOfProposal, pageOf, type CustomPage } from '../../shared/interactions/custom-page'
+import { optionOfProposal, pageOf } from '../../shared/interactions/custom-page'
+import { frameQuestionOf, selectable } from '../../shared/interactions/frame-question'
+import { quickFrameSubmission } from '../../shared/interactions/quick/submission'
 import {
   draftOfView,
   draftView,
@@ -84,6 +91,9 @@ interface Guest {
   ready: boolean
 }
 
+/** Geöffnet: der Gast mit seiner Tab-ID, oder ein Baustein, der im Rahmen selbst rendert (Ticket 11). */
+type Opened = { tabId: string } | { local: true }
+
 /** Ein Grund des Vertrags oder, beim Öffnen des Gastes, des Browser-Hosts. */
 type FrameRefusal = Refusal | Refused<BrowserReason>
 
@@ -116,14 +126,14 @@ export function createInteractionFrame(parts: FrameParts) {
   /** Die Auswahl der gezeigten Fassung; eine beantwortete, geschlossene oder fällige Frage hat keine mehr. */
   function draftOf(interaction: Interaction): string | undefined {
     if (interaction.state !== 'pending' || isDue(interaction, now())) return undefined
-    const page = pageOf(interaction)
-    const draft = page ? storedDraft(interaction.id, page) : drafts.get(interaction.id)
+    const question = frameQuestionOf(interaction)?.question
+    const draft = question ? storedDraft(interaction.id, question.id) : drafts.get(interaction.id)
     return draft?.version === interaction.version ? draft.optionId : undefined
   }
 
   /** Die Auswahl im Rahmen; nach einem Neustart steht sie nur im Speicher (Q33). */
-  function storedDraft(id: InteractionId, page: CustomPage): LocalDraft | undefined {
-    return drafts.get(id) ?? draftOfView(controller.viewOf(id), page.question.id)
+  function storedDraft(id: InteractionId, questionId: string): LocalDraft | undefined {
+    return drafts.get(id) ?? draftOfView(controller.viewOf(id), questionId)
   }
 
   /** Beendet den Gast einer Frage; die Auswahl bleibt, solange ihre Fassung gilt. */
@@ -203,7 +213,7 @@ export function createInteractionFrame(parts: FrameParts) {
    * vorhandenen zurück. Ein Gast eines anderen Fensters oder einer älteren
    * Fassung endet vorher. Je Frage öffnet einer nach dem anderen.
    */
-  function open(owner: BrowserOwner, id: InteractionId): Promise<{ tabId: string } | FrameRefusal> {
+  function open(owner: BrowserOwner, id: InteractionId): Promise<Opened | FrameRefusal> {
     const run = (opening.get(id) ?? Promise.resolve()).then(() => openNow(owner, id))
     const settled = run.then(
       () => undefined,
@@ -216,16 +226,16 @@ export function createInteractionFrame(parts: FrameParts) {
     return run
   }
 
-  async function openNow(owner: BrowserOwner, id: InteractionId): Promise<{ tabId: string } | FrameRefusal> {
+  async function openNow(owner: BrowserOwner, id: InteractionId): Promise<Opened | FrameRefusal> {
     const interaction = interactionOf(id)
-    const page = interaction && pageOf(interaction)
-    if (!interaction || !page) return refuse('unauthorized')
-    const before = shown.get(id)
-    shown.set(id, { owner, version: interaction.version })
+    const question = interaction && frameQuestionOf(interaction)
+    if (!interaction || !question) return refuse('unauthorized')
+    show(owner, interaction)
     ended.delete(id)
-    // Ein anderes Fenster übernimmt: Das bisherige erfährt es über `shownHere`.
-    if (before && before.owner.id !== owner.id) changed(interaction.owner.environmentId)
-    parts.opened?.(owner)
+    // Ein Baustein rendert im Rahmen selbst: kein Gast, kein Paket (Q89).
+    if (question.block) return { local: true }
+    const page = pageOf(interaction)
+    if (!page) return refuse('unauthorized')
     if (!host || !packages) return refuse('unavailable')
     const current = guests.get(id)
     if (current?.owner.id === owner.id && current.version === interaction.version) return { tabId: current.instance }
@@ -263,6 +273,51 @@ export function createInteractionFrame(parts: FrameParts) {
     return opened
   }
 
+  /** Dieses Fenster zeigt die Frage in ihrer Fassung; ein anderes, das sie zeigte, erfährt es über `shownHere`. */
+  function show(owner: BrowserOwner, interaction: Interaction): void {
+    const before = shown.get(interaction.id)
+    shown.set(interaction.id, { owner, version: interaction.version })
+    if (before && before.owner.id !== owner.id) changed(interaction.owner.environmentId)
+    parts.opened?.(owner)
+  }
+
+  /**
+   * Ein Baustein ohne Gast, den gerade kein Fenster zeigt, gilt als in diesem gezeigt: So antwortet die Karte im
+   * Chat (Ablehnen, eigene Antwort, eine Auswahl nach einem Neustart), ohne die Übersicht zu öffnen. Zeigt ihn ein
+   * anderes Fenster, bleibt er dort.
+   */
+  function claimBlock(owner: BrowserOwner, id: InteractionId): void {
+    const interaction = interactionOf(id)
+    if (interaction && !shown.has(id) && frameQuestionOf(interaction)?.block) show(owner, interaction)
+  }
+
+  /**
+   * Die Auswahl im Baustein eines Kurztyps (Ticket 11): Ohne Gast setzt der
+   * Rahmen sie selbst, aus der Übersicht wie aus der Karte im Chat. Sie gilt
+   * nur für die gezeigte Fassung einer offenen Frage und nur, solange kein
+   * anderes Fenster die Frage zeigt; dieses Fenster zeigt sie danach. Sie
+   * sendet nie und ändert am Controller nichts außer der gemerkten Ansicht.
+   */
+  function select(
+    owner: BrowserOwner,
+    id: InteractionId,
+    choice: { version: number; optionId: string }
+  ): FrameItem | FrameRefusal {
+    const interaction = interactionOf(id)
+    const holder = shown.get(id)
+    if (!interaction || (holder && holder.owner.id !== owner.id)) return refuse('unauthorized')
+    const question = selectable(interaction, choice, now())
+    if ('reason' in question) return question
+    if (holder?.version !== interaction.version) show(owner, interaction)
+    const before = storedDraft(id, question.question.id)
+    if (before?.version !== choice.version || before.optionId !== choice.optionId) {
+      drafts.set(id, { version: choice.version, optionId: choice.optionId })
+      views.changed(id)
+      changed(interaction.owner.environmentId)
+    }
+    return itemAfter(owner, id)
+  }
+
   /** Ein Vorschlag des Gastes: nur von der aktiven Instanz, für die Fassung, die sie zeigt. */
   function propose(instance: string, proposal: GuestProposal): void {
     const id = instances.get(instance)
@@ -276,7 +331,7 @@ export function createInteractionFrame(parts: FrameParts) {
     const optionId = page && optionOfProposal(page, proposal)
     if (!optionId || interaction.state !== 'pending') return
     // Dieselbe Auswahl noch einmal ändert nichts und meldet nichts.
-    const before = storedDraft(id, page)
+    const before = storedDraft(id, page.question.id)
     if (before?.version === guest.version && before.optionId === optionId) return
     const draft = { version: guest.version, optionId }
     drafts.set(id, draft)
@@ -290,13 +345,13 @@ export function createInteractionFrame(parts: FrameParts) {
    */
   function keepDraft(id: InteractionId): void {
     const interaction = interactionOf(id)
-    const page = interaction && pageOf(interaction)
-    if (!page || interaction.state !== 'pending') return
-    const draft = storedDraft(id, page)
+    const question = interaction && frameQuestionOf(interaction)?.question
+    if (!question || interaction.state !== 'pending') return
+    const draft = storedDraft(id, question.id)
     const guest = states.checkpoint(id, interaction.version)
     const current = draft?.version === interaction.version ? draft : undefined
     if (!current && !guest) return
-    const view = current ? draftView(page.question.id, current) : EMPTY_VIEW
+    const view = current ? draftView(question.id, current) : EMPTY_VIEW
     controller.keepView(id, guest ? { ...view, guest } : view)
   }
 
@@ -359,10 +414,14 @@ export function createInteractionFrame(parts: FrameParts) {
 
   /** Eine Aktion des Nutzers im Rahmen: nur aus dem Fenster, das die Frage zeigt, für die Fassung, die es zeigt. */
   function send(owner: BrowserOwner, id: InteractionId, action: FrameSend): FrameItem | FrameRefusal {
+    claimBlock(owner, id)
     const interaction = shownTo(owner, id, action.version)
     if ('reason' in interaction) return interaction
     views.flush(id)
-    const raw = submissionOf(interaction, action, draftOf(interaction))
+    const draft = draftOf(interaction)
+    // Ein Baustein sendet über den Rückweg seines Kurztyps (`answer` des Verzeichnisses, eigenes Nutzschema).
+    const quick = frameQuestionOf(interaction)?.block !== undefined
+    const raw = quick ? quickFrameSubmission(interaction, action, draft) : submissionOf(interaction, action, draft)
     return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
   }
 
@@ -472,6 +531,7 @@ export function createInteractionFrame(parts: FrameParts) {
     open,
     propose,
     send,
+    select,
     confirmRequest,
     place,
     stop,

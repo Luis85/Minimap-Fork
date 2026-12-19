@@ -1,0 +1,20 @@
+<script setup lang="ts">
+/**
+ * Der Baustein eines Kurztyps im App-Rahmen (agent-driven-interactions/11, Q89): je registriertem Kurztyp
+ * (`src/shared/interactions/quick/index.ts`) eine typisierte Komponente. Fehlt einem neuen Kurztyp hier seine
+ * Zeile, schlägt die Typprüfung fehl. Über, unter und neben dem Baustein bleibt der Rahmen derselbe: Kopf,
+ * Antwortvorschau, Aktionen, Sperre und Rückweg wie bei einer Custom-Seite.
+ */
+import type { Component } from 'vue'
+import type { FrameItem } from '../../../../shared/interactions/frame'
+import type { QuickTypeName } from '../../../../shared/interactions/quick/index'
+import QuickChoice from './QuickChoice.vue'
+
+defineProps<{ item: FrameItem; block: QuickTypeName; locked?: boolean }>()
+
+const blocks = { choice: QuickChoice } satisfies Record<QuickTypeName, Component>
+</script>
+
+<template>
+  <component :is="blocks[block]" :item="item" :locked="locked" />
+</template>

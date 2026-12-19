@@ -120,7 +120,7 @@ describe('Ablauf einer Frage', () => {
     const { tool, frame } = setup(clock)
     await tool({ tool: 'create_interaction', input: { requestKey: 'k1', content, expiresAt } })
     const opened = await frame.open(win(1), iid('i1'))
-    if ('reason' in opened) throw new Error(opened.reason)
+    if (!('tabId' in opened)) throw new Error('reason' in opened ? opened.reason : 'ohne Gast')
     frame.propose(opened.tabId, pick('side'))
     expect(frame.items(ENV)).toMatchObject([{ state: 'pending', draft: 'side' }])
     clock.now = T0 + 60_000

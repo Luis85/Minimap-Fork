@@ -94,10 +94,13 @@ export const useInteractionsStore = defineStore('interactions', () => {
     return [stop]
   })
 
-  /** Öffnet den Gast einer Frage in diesem Fenster; scheitert die Anfrage, kommt der Fehler mit seiner Art. */
+  /**
+   * Öffnet den Gast einer Frage in diesem Fenster (ein Baustein ohne Gast: `local`, Ticket 11); scheitert die
+   * Anfrage, kommt der Fehler mit seiner Art.
+   */
   const openGuest = (
     interactionId: string
-  ): Promise<{ tabId: string } | { reason: InteractionRefusalReason } | Failure> =>
+  ): Promise<{ tabId: string } | { local: true } | { reason: InteractionRefusalReason } | Failure> =>
     api.interactions.open({ interactionId }).catch((error: unknown) => readableFailure(error))
 
   /** Der Rahmen schließt: Der Gast endet, die lokale Auswahl bleibt. */
@@ -174,6 +177,27 @@ export const useInteractionsStore = defineStore('interactions', () => {
     }
   }
 
+  /**
+   * Die lokale Auswahl im Baustein eines Kurztyps (Ticket 11) für die gezeigte Fassung; sie sendet nie. Weist der
+   * Hauptprozess sie ab, steht der Grund wie bei einer Aktion an der Frage.
+   */
+  async function select(item: FrameItem, optionId: string): Promise<void> {
+    if (sending.value === item.interactionId) return
+    forget(item.interactionId)
+    try {
+      const { interactionId, version } = item
+      const result = await api.interactions.select({ interactionId, version, optionId })
+      if ('reason' in result) {
+        problems.value = { ...problems.value, [interactionId]: result.reason }
+        if (result.reason === 'expired' || result.reason === 'conflict') void refresh()
+        return
+      }
+      items.value = items.value.map((each) => (each.interactionId === result.interactionId ? result : each))
+    } catch (error) {
+      problems.value = { ...problems.value, [item.interactionId]: readableFailure(error) }
+    }
+  }
+
   /** Vergisst den Grund des letzten gescheiterten Versands einer Frage. */
   function forget(interactionId: string): void {
     const { [interactionId]: _old, ...rest } = problems.value
@@ -201,6 +225,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     closeGuest,
     stopGuest,
     act,
+    select,
     confirm,
     forget
   }
