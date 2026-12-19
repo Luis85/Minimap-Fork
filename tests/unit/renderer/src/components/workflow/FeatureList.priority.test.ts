@@ -52,6 +52,16 @@ const entries = () => [...document.querySelectorAll<HTMLButtonElement>('.context
 const entry = (command: string) => entries().find((one) => one.dataset['command'] === command)
 const status = (wrapper: VueWrapper) => wrapper.findAll('[role="status"]').map((one) => one.text())
 
+/** Zieht die Zeile `id` auf die untere Hälfte von `onto` und legt sie ab. */
+async function drag(wrapper: VueWrapper, id: string, onto: string) {
+  const item = (one: string) => feature(wrapper, one).element.closest('li')!
+  item(id).dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }))
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  item(onto).dispatchEvent(new MouseEvent('dragover', { bubbles: true, cancelable: true, clientY: 1 }))
+  item(id).dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }))
+  await flushPromises()
+}
+
 async function press(target: ReturnType<VueWrapper['get']>, key: 'ArrowUp' | 'ArrowDown') {
   ;(target.element as HTMLElement).focus()
   await target.trigger('keydown', { key, altKey: true })
@@ -160,6 +170,45 @@ describe('Features ordnen (workflow-board/61)', () => {
     expect(saved(api)).toEqual([{ ...base, epics: base.epics.map((one) => (one.id === 'welt' ? welt : one)) }])
   })
 
+  it('zieht eine Zeile unter „Weitere Features“: das Ablegen schreibt nur looseFeatures', async () => {
+    const { wrapper, api } = await mountList()
+    await drag(wrapper, 'ideen', 'notizen')
+    expect(featureIds(wrapper)).toEqual(['notizen', 'ideen'])
+    expect(saved(api)).toEqual([{ ...base, looseFeatures: ['notizen', 'ideen'] }])
+  })
+
+  it('zieht eine Zeile im geöffneten Epic: das Ablegen schreibt nur die features dieses Epics', async () => {
+    const { wrapper, api } = await mountList()
+    useWorkflowNavigationStore().showEpic('welt')
+    await flushPromises()
+    await drag(wrapper, 'dorf', 'hoehlen')
+    const welt = { ...gameEpics[1]!, features: ['hoehlen', 'dorf', 'karte', 'wege', 'wetter'] }
+    expect(saved(api)).toEqual([{ ...base, epics: base.epics.map((one) => (one.id === 'welt' ? welt : one)) }])
+  })
+
+  it('zwei schnelle Bewegungen, die erste abgelehnt: die zweite fällt still weg, die Folge ist die gespeicherte', async () => {
+    const { wrapper, api } = await mountList()
+    useWorkflowNavigationStore().showEpic('welt')
+    await flushPromises()
+    // Die erste Antwort kommt erst, wenn die zweite Bewegung schon wartet.
+    let refuse!: () => void
+    api.workflow.saveConfig.mockImplementationOnce(
+      () => new Promise((resolve) => (refuse = () => resolve({ kind: 'changed', state: state(base) })))
+    )
+    const row = feature(wrapper, 'dorf')
+    ;(row.element as HTMLElement).focus()
+    await row.trigger('keydown', { key: 'ArrowDown', altKey: true })
+    await row.trigger('keydown', { key: 'ArrowDown', altKey: true })
+    expect(featureIds(wrapper).slice(0, 3)).toEqual(['hoehlen', 'karte', 'dorf'])
+    refuse()
+    await flushPromises()
+    expect(saved(api)).toHaveLength(1)
+    expect(featureIds(wrapper)).toEqual(['dorf', 'hoehlen', 'karte', 'wege', 'wetter'])
+    expect(useNoticesStore().notice?.text).toBe(
+      'Reihenfolge nicht gespeichert: Die Konfiguration wurde inzwischen geändert.'
+    )
+  })
+
   it('bei aktiver Suche: kein Ziehen, keine Einträge, Alt+↓ tut nichts', async () => {
     const { wrapper, api } = await mountList()
     useWorkflowNavigationStore().showEpic('welt')
@@ -167,6 +216,10 @@ describe('Features ordnen (workflow-board/61)', () => {
     await flushPromises()
     const row = feature(wrapper, 'wege')
     expect(row.attributes('draggable')).toBeUndefined()
+    const start = new Event('dragstart', { bubbles: true, cancelable: true })
+    row.element.closest('li')!.dispatchEvent(start)
+    expect(start.defaultPrevented).toBe(true)
+    await drag(wrapper, 'wege', 'karte')
     await press(row, 'ArrowDown')
     await row.trigger('contextmenu', { clientX: 20, clientY: 20 })
     expect(entry('feature-move-down')).toBeUndefined()
