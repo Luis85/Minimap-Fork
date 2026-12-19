@@ -8,11 +8,12 @@
  * die jedes Fenster nach einem Zustandswechsel neu liest. „Schreibziel wechseln“ wählt einen anderen
  * aktiven Stand; der Startort bleibt, der bisherige gilt als früher zugeordnet (S-30, Clickdummy).
  */
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkContextSessionsStore } from '../../stores/work-context-sessions'
 import { useWorkContextsStore } from '../../stores/work-contexts'
 import AppIcon from '../ui/AppIcon.vue'
+import NativeWorkRetarget from './NativeWorkRetarget.vue'
 
 const props = defineProps<{ sessionId: string; fresh: boolean }>()
 
@@ -54,12 +55,8 @@ const others = computed(() => {
   const current = shown.value.link.contextId
   return active.filter((item) => item.id !== current)
 })
-const switching = ref(false)
-async function retarget(id: string) {
-  switching.value = false
-  // Eine schon verknüpfte Session bekommt nie einen neuen Startort (S-30).
-  await store.retarget(props.sessionId, id)
-}
+/** Ein geänderter Stand mit Vorschau lässt sich neu prüfen. */
+const canRecheck = computed(() => blocked.value?.relation.kind === 'recheck' && blocked.value.preview !== undefined)
 </script>
 
 <template>
@@ -94,12 +91,7 @@ async function retarget(id: string) {
     </div>
     <div v-else-if="blocked" class="notice" role="status">
       <span>{{ relationWord }}</span>
-      <button
-        v-if="blocked.relation.kind === 'recheck' && blocked.preview"
-        type="button"
-        class="button small"
-        @click="store.recheck(sessionId)"
-      >
+      <button v-if="canRecheck" type="button" class="button small" @click="store.recheck(sessionId)">
         {{ words.review }}
       </button>
       <button type="button" class="button small quiet" @click="store.detach(sessionId)">{{ words.without }}</button>
@@ -111,16 +103,7 @@ async function retarget(id: string) {
     <p v-else-if="shown.kind === 'link'" class="relation" role="status">
       <AppIcon name="layers" /> <span class="truncate">{{ titleOf(shown.link.contextId) }} · {{ relationWord }}</span>
     </p>
-    <div v-if="others.length" class="retarget">
-      <button type="button" class="button small quiet" :aria-expanded="switching" @click="switching = !switching">
-        <AppIcon name="layers" /> {{ unlinked ? words.choose : words.retarget }}
-      </button>
-      <div v-if="switching" class="choice" role="group" :aria-label="words.retarget">
-        <button v-for="item in others" :key="item.id" type="button" class="button small" @click="retarget(item.id)">
-          {{ item.title }}
-        </button>
-      </div>
-    </div>
+    <NativeWorkRetarget v-if="others.length" :session-id="sessionId" :others="others" :unlinked="unlinked" />
     <small v-if="resting" class="write-paused" role="status">{{ words.writePaused }}</small>
   </div>
 </template>
@@ -142,8 +125,7 @@ async function retarget(id: string) {
 }
 
 .choice,
-.notice,
-.retarget {
+.notice {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
