@@ -1,5 +1,5 @@
 // Job 07 „Backlog steuern“, Use Case 11 (job.md): die Kosten des Ordners auf der Seite „Kosten“ (kosten/06)
-// und die Seiten für Feature, Ticket und Session (kosten/07).
+// und die Seiten für Feature, Ticket und Session (kosten/07); „Für das Team speichern“ (kosten/09).
 import { copyFile, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -17,6 +17,9 @@ const costSession = '00000000-0000-4000-8000-000000000061'
 const fixture = fileURLToPath(new URL('../../../../fixtures/kosten/transkript-mit-verbrauch.jsonl', import.meta.url))
 const transcript = join(e2eRoot, 'claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'), `${costSession}.jsonl`)
 const csvFile = join(e2eRoot, 'kosten-export.csv')
+/** Die Momentaufnahme fürs Team; der Rechner heißt im E2E `E2E-Rechner.local` (`tests/fakes/platform.ts`). */
+const teamEntry = '.minimap/usage/e2e-rechner.json'
+const teamFile = join(project, ...teamEntry.split('/'))
 
 const main = () => byRole('main', 'Hauptbereich')
 const costsPage = () => byRole('region', 'Features', main())
@@ -36,6 +39,7 @@ nordlicht(({ openProject }) => {
     test.afterEach(async () => {
       await rm(transcript, { force: true })
       await rm(csvFile, { force: true })
+      await rm(teamFile, { force: true })
     })
 
     // 1. Nordlicht öffnen, Feature Backlog, „Kosten“ → Überschrift „Kosten“, „Sessions dieses Rechners“.
@@ -43,11 +47,13 @@ nordlicht(({ openProject }) => {
     // 3. Teuerste Sessions → „Kosten ansehen“ an „#02 · Alpha“.
     // 4. „CSV exportieren“, im Speichern-Dialog des Systems einen Ort wählen → „CSV gespeichert.“
     // 5. Die Datei auf der Platte: Kopfzeile, je Tag eine Zeile der Session mit Ticket, ohne Pfade.
-    // 6. Zeile „Alpha“ → Seite des Features mit „Feature, jede Session einmal“ und „CSV des Features“, ohne
+    // 6. „Für das Team speichern“ → ruhiges Wort mit `.minimap/usage/e2e-rechner.json`; die Datei im Ordner nennt
+    //    die Session mit #02, ohne Pfade.
+    // 7. Zeile „Alpha“ → Seite des Features mit „Feature, jede Session einmal“ und „CSV des Features“, ohne
     //    „Preise konfigurieren“; „Zwei“ → Seite des Tickets mit „Ticket öffnen“; „Kosten ansehen“ → Seite der
     //    Session mit Kennung, gemeldetem Betrag und Kennzahlen. Dreimal Alt+← → wieder die Übersicht; die
     //    Überschrift hat jedes Mal den Fokus.
-    // 7. Zurück-Link „Feature Backlog“ → die Übersicht der Features.
+    // 8. Zurück-Link „Feature Backlog“ → die Übersicht der Features.
     test('Die Kosten des Ordners stehen nach Feature und Session da und landen als CSV auf der Platte', async () => {
       test.setTimeout(120_000)
       const save = await host.mockDialog('chooseSaveFile')
@@ -89,6 +95,18 @@ nordlicht(({ openProject }) => {
           expect(lines[1]).toContain(`${costSession},`)
           expect(lines[1]).toContain('#02 Zwei')
           expect(lines.join('\n')).not.toContain('.scratch')
+        })
+
+        await test.step('„Für das Team speichern“ schreibt die Momentaufnahme in den Ordner', async () => {
+          await byRole('button', 'Für das Team speichern', main()).click()
+          await expect(main()).toContainText(`Für das Team gespeichert unter ${teamEntry}.`)
+          const snapshot = JSON.parse(await readFile(teamFile, 'utf8'))
+          expect(snapshot).toMatchObject({ version: 1, machine: 'e2e-rechner' })
+          expect(snapshot.sessions.map((/** @type {{ sessionId: string }} */ one) => one.sessionId)).toEqual([
+            costSession
+          ])
+          expect(snapshot.sessions[0].links.tickets).toEqual([{ feature: 'alpha', number: '02', name: '02-zwei' }])
+          expect(JSON.stringify(snapshot)).not.toContain('.scratch')
         })
 
         await test.step('Vom Feature über das Ticket zur Session und mit Alt+← zurück', async () => {
