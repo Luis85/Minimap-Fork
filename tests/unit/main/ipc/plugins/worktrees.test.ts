@@ -9,7 +9,7 @@ import { absolutePath } from '@src/shared/brands'
 import { worktrees as area } from '@src/shared/contract/worktrees'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
-import { coreContext } from '@src/main/ipc/plugins/core-context'
+import { startSwitched } from '@tests/support/switched-plugins'
 
 function setUp() {
   const environment = { path: absolutePath('/repo'), name: 'repo' }
@@ -26,13 +26,8 @@ function setUp() {
     system: { shell },
     worktreeHeld: held as never
   }
-  const route = routeHarness((router) =>
-    worktreesMain.routes(
-      router,
-      coreContext({ id: 'worktrees', uses: [], client: undefined, scope: {} as never, used: {}, core: parts }),
-      { provided: undefined, used: {} as never }
-    )
-  )
+  // Über den Schalter wie im Zusammenbau: Die erste Anfrage startet sie, ihre Routen gehen über den aufzeichnenden Router.
+  const route = routeHarness((router) => void startSwitched([worktreesMain], router, parts, { error: vi.fn() }))
   return { worktrees, held, shell, route }
 }
 

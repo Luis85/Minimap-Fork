@@ -148,10 +148,17 @@ function declares(node: ts.Identifier): boolean {
   )
 }
 
+/** Steht für `core` als Ganzes ohne Schnittstelle hinter `CoreContext<Name>` in derselben Datei. */
+const WHOLE = 'core als Ganzes ohne erklärte Schnittstelle'
+
 /** Die Glieder von `core`, die der Haupt-Teil in `source` nutzt. */
 function coreMembers(source: string): readonly string[] {
   const file = ts.createSourceFile('index.ts', source, ts.ScriptTarget.Latest, true)
-  const all = () => declaredMembers(file)
+  // Ohne erklärte Schnittstelle ist `core` als Ganzes nicht zu begrenzen: ein Glied, das nie erlaubt ist.
+  const all = () => {
+    const declared = declaredMembers(file)
+    return declared.length > 0 ? declared : [WHOLE]
+  }
   const used: string[] = []
   const visit = (node: ts.Node): void => {
     // `({ core: { glied } })`: zerlegt schon im Parameter.
@@ -215,6 +222,12 @@ describe('Glieder von core je Kern-Erweiterung (erweiterungen/19)', () => {
       })
     `
     expect(check('system-monitor', coreMembers(whole)).forbidden).toEqual(['ports.pty'])
+    const undeclared = `
+      export const probe = defineMainPlugin(plugin, {
+        provides: (context: CoreContext<Fremd>) => build(context.core)
+      })
+    `
+    expect(check('system-monitor', coreMembers(undeclared)).forbidden).toEqual([WHOLE])
   })
 
   it('jede Kern-Erweiterung mit Haupt-Teil steht in der Liste', () => {

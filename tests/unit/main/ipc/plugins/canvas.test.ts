@@ -10,7 +10,7 @@ import { absolutePath, entryPath } from '@src/shared/brands'
 import { canvas } from '@src/shared/contract/canvas'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
-import { coreContext } from '@src/main/ipc/plugins/core-context'
+import { startSwitched } from '@tests/support/switched-plugins'
 
 const scopes = createConnectionScopes(vi.fn())
 afterEach(() => scopes.dispose())
@@ -25,17 +25,8 @@ function setUp() {
     scopes,
     log: { error: vi.fn() }
   }
-  const scope = { own: vi.fn(<T>(resource: T) => resource), closes: vi.fn(<T>(resource: T) => resource) }
-  const context = coreContext({
-    id: 'canvas',
-    uses: [],
-    client: undefined,
-    scope: scope as never,
-    used: {},
-    core: parts
-  })
-  const provided = canvasMain.provides!(context)
-  const route = routeHarness((router) => canvasMain.routes(router, context, { provided, used: {} as never }))
+  // Über den Schalter wie im Zusammenbau: Die erste Anfrage startet sie, ihre Routen gehen über den aufzeichnenden Router.
+  const route = routeHarness((router) => void startSwitched([canvasMain], router, parts, parts.log))
   return { files, route }
 }
 
