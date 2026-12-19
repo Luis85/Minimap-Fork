@@ -69,7 +69,7 @@ describe('Kurzformat choice: Normalisierung', () => {
   it('führt choice im Verzeichnis der Kurztypen', () => {
     expect(QUICK_TYPE_NAMES).toContain('choice')
     expect(quickTypeOf('choice')?.type).toBe('choice')
-    expect(quickTypeOf('budget')).toBeUndefined()
+    expect(quickTypeOf('kanban')).toBeUndefined()
   })
 })
 

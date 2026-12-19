@@ -44,8 +44,11 @@ export const SERVER_INSTRUCTIONS =
   'Minimap interactive pages. If every tool returns unavailable after this server restarted, ' +
   "this run's access is used up: do not retry, ask the user in the conversation; the next run gets access again."
 
-/** Steigt mit jeder Erweiterung der Werkzeuge (Q90); 1.1: Kurzformat (agent-driven-interactions/42). */
-const SERVER_VERSION = '1.2.0'
+/**
+ * Steigt mit jeder Erweiterung der Werkzeuge (Q90); 1.1: Kurzformat (agent-driven-interactions/42); 1.3: budget,
+ * scope und die Blätter text und plan (agent-driven-interactions/43).
+ */
+const SERVER_VERSION = '1.3.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')
