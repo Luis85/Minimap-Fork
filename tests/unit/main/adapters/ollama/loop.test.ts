@@ -81,6 +81,23 @@ describe('Die Schleife von Ollama', () => {
     expect(body!.messages[0]!.content).toContain('no tools')
   })
 
+  it('schreibt beim Start in die Laufkonfiguration, ob das Modell Werkzeuge und Denken kann (G37)', async () => {
+    const { cwd, made, record, sessionId } = await opened()
+    const chat = startInput(sessionId, cwd, 'Hallo', { model: 'gemma3:1b' })
+    await made.native.start(chat)
+    await record.ended(chat.runId)
+    expect(record.events.find((event) => event.kind === 'started')).toMatchObject({
+      config: { model: 'gemma3:1b', abilities: { tools: false, thinking: false } }
+    })
+    const other = await opened()
+    const tools = startInput(other.sessionId, other.cwd, 'Hallo')
+    await other.made.native.start(tools)
+    await other.record.ended(tools.runId)
+    expect(other.record.events.find((event) => event.kind === 'started')).toMatchObject({
+      config: { model: 'qwen3:1.7b', abilities: { tools: true, thinking: true } }
+    })
+  })
+
   it('denkt nur mit eingeschaltetem Schalter und nur bei Modellen mit `thinking` (G20)', async () => {
     const { fake, cwd, made, record, sessionId } = await opened()
     expect(

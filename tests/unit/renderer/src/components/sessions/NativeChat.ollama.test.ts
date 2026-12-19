@@ -93,3 +93,15 @@ it('nennt „Nur Chat“ nach dem Modell der Session, nicht nach dem des Entwurf
   const { wrapper } = await open(free)
   expect(wrapper.get('.session-words').text()).toContain('Nur Chat')
 })
+
+it('nimmt „Nur Chat“ aus der Laufkonfiguration der Session und fragt dafür keinen Server (G37)', async () => {
+  const phi = { ...config, model: 'phi4-mini:3.8b', effort: null, abilities: { tools: false, thinking: false } }
+  const ran = { runId: 'one', config: phi, result: { kind: 'completed' } }
+  const free = v.parse(conversation, {
+    snapshot: { ...base, sequence: 4, phase: 'free', lastRun: ran },
+    history: [{ commandId: '1', prompt: 'Hallo', events: [] }]
+  })
+  const { wrapper, api } = await open(free)
+  expect(wrapper.get('.session-words').text()).toContain('Nur Chat')
+  expect(api.ollama.status).not.toHaveBeenCalled()
+})

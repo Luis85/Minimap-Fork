@@ -149,7 +149,9 @@ export function ollamaConversation(
     }
     context.model = model.name
     active = run
-    send({ kind: 'started', config: input.config }, run.runId)
+    // Was das Modell kann, steht im Lauf der Session (G37).
+    const abilities = { tools: model.tools, thinking: model.thinking }
+    send({ kind: 'started', config: { ...input.config, abilities } }, run.runId)
     run.done = runLoop(
       {
         api: deps.api,
