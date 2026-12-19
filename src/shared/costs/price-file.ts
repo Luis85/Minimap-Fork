@@ -63,6 +63,9 @@ export function readPriceFile(stored: Record<string, unknown> | undefined): Pric
   return { table: { own, builtIn: BUILT_IN_PRICES }, invalid }
 }
 
+/** Die Preise eines Eintrags, wie das Schema sie liest: jeder darf fehlen. */
+type GivenPrices = { [Kind in keyof ModelPrices]?: number | undefined }
+
 function ownEntry(id: string, raw: unknown): PriceEntry | undefined {
   const model = modelKey(id)
   const read = v.safeParse(entrySchema, raw)
@@ -74,7 +77,7 @@ function ownEntry(id: string, raw: unknown): PriceEntry | undefined {
   return { model, ...(provider && { provider }), prices, ...(asOf && { asOf }), own: true }
 }
 
-function pricesOf(given: Partial<ModelPrices>, base: ModelPrices | undefined): ModelPrices | undefined {
+function pricesOf(given: GivenPrices, base: ModelPrices | undefined): ModelPrices | undefined {
   const merged: Partial<ModelPrices> = { ...base, ...definedOnly(given) }
   const { input, output, cacheWrite5m, cacheWrite1h, cacheRead, webSearchPer1k = DEFAULT_WEB_SEARCH } = merged
   if (input === undefined || output === undefined || cacheRead === undefined) return undefined
@@ -82,6 +85,6 @@ function pricesOf(given: Partial<ModelPrices>, base: ModelPrices | undefined): M
   return { input, output, cacheWrite5m, cacheWrite1h, cacheRead, webSearchPer1k }
 }
 
-function definedOnly(given: Partial<ModelPrices>): Partial<ModelPrices> {
+function definedOnly(given: GivenPrices): Partial<ModelPrices> {
   return Object.fromEntries(Object.entries(given).filter(([, value]) => value !== undefined))
 }
