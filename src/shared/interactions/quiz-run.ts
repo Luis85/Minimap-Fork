@@ -201,7 +201,9 @@ function fits(task: QuizTask, value: QuizValue): boolean {
       )
     case 'cloze':
       return isRecord(value) && Object.keys(value).every((id) => task.gaps.some((gap) => gap.id === id))
-    default:
+    case 'short_text':
+    case 'number':
+    case 'free_text':
       return typeof value === 'string'
   }
 }

@@ -78,7 +78,7 @@ describe('Eingaben bleiben erhalten', () => {
       answered
     )
     const stored = readCheckpointView({ ...EMPTY_VIEW, ...moved })
-    const restored = view({ attempt: stored.attempt! })
+    const restored = view({ attempt: stored!.attempt! })
     expect(restored.attempt!.at).toBe('flow')
     expect(restored.attempt!.tasks.slice(0, 3).map((task) => task.answer)).toEqual([
       { wait: 'mcp', show: 'frame', keep: 'store' },

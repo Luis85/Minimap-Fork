@@ -28,20 +28,14 @@ export const extendedFrameFields = {
 
 /** Die zusätzlichen Felder des Rahmens zu einer Aufgabe; leer für die Grundtypen. */
 export function extendedFrameOf(item: QuizItem) {
-  switch (item.kind) {
-    case 'matching':
-      return { ...(item.prompts && { prompts: item.prompts.map(({ id, label }) => ({ id, label })) }) }
-    case 'cloze':
-      return { ...(item.text !== undefined && { segments: clozeSegments(item.text) }) }
-    case 'hotspot':
-      return {
-        ...(item.image && { image: { path: item.image.path, alt: item.image.alt } }),
-        ...(item.regions && {
-          options: item.regions.map(({ id, label }) => ({ id, label })),
-          regions: item.regions.map(({ id, x, y, width, height }) => ({ id, x, y, width, height }))
-        })
-      }
-    default:
-      return {}
+  if (item.kind === 'matching' && item.prompts) return { prompts: item.prompts.map(({ id, label }) => ({ id, label })) }
+  if (item.kind === 'cloze' && item.text !== undefined) return { segments: clozeSegments(item.text) }
+  if (item.kind !== 'hotspot') return {}
+  return {
+    ...(item.image && { image: { path: item.image.path, alt: item.image.alt } }),
+    ...(item.regions && {
+      options: item.regions.map(({ id, label }) => ({ id, label })),
+      regions: item.regions.map(({ id, x, y, width, height }) => ({ id, x, y, width, height }))
+    })
   }
 }
