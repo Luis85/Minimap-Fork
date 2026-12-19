@@ -26,8 +26,15 @@ export const isUserPage = (kind: string | undefined): kind is UserPage => kind !
 
 export type SimplePage = (typeof simplePages)[number] | UserPage
 
-/** Alle Hauptseiten einschließlich Board und Workflow-Bibliothek. */
-export type PageKind = SimplePage | 'features' | 'board' | 'workflows' | 'review'
+/** Alle Hauptseiten einschließlich Board, Workflow-Bibliothek und Kosten. */
+export type PageKind = SimplePage | 'features' | 'board' | 'workflows' | 'review' | 'costs'
+
+/**
+ * Der Umfang einer Kostenseite (kosten/06, 07). Ohne `scope` die Übersicht des
+ * Ordners (kosten/06); die Seiten für Epic, Feature, Ticket, Session und „Ohne
+ * Ticket“ baut kosten/07 auf diesen Angaben, ohne die Ansicht zu ändern.
+ */
+export type CostScope = { kind: 'epic' | 'feature' | 'ticket' | 'session'; id: string } | { kind: 'without-ticket' }
 
 /** Eine Auswahl gehört zum Verlauf. Ein neuer Entwurf hat erst nach der Anlage eine ID. */
 export type WorkflowTarget =
@@ -46,13 +53,19 @@ interface PageView {
   kind: string
   feature?: string
   epic?: string
+  scope?: CostScope
 }
 
 /** Je Seite, wann Zurück und Vor sie noch zeigen dürfen; ohne Eintrag immer. */
 const resolvers: Partial<Record<PageKind, (view: PageView, facts: PageFacts) => boolean>> = {
   features: (view, facts) => !view.epic || facts.epicExists(view.epic),
   board: (view, facts) =>
-    view.feature !== undefined && facts.featureExists(view.feature) && (!view.epic || facts.epicExists(view.epic))
+    view.feature !== undefined && facts.featureExists(view.feature) && (!view.epic || facts.epicExists(view.epic)),
+  // Eine Kostenseite eines gelöschten Features oder Epics fällt aus dem Verlauf; Tickets und Sessions zeigt sie als „nicht gefunden“ (kosten/07).
+  costs: ({ scope }, facts) => {
+    if (scope?.kind === 'feature') return facts.featureExists(scope.id)
+    return scope?.kind === 'epic' ? facts.epicExists(scope.id) : true
+  }
 }
 
 /** Eine Seite ohne Angaben, etwa das Archiv. */
@@ -60,11 +73,25 @@ export const isSimplePage = (kind: string | undefined): kind is SimplePage =>
   (simplePages as readonly (string | undefined)[]).includes(kind) || isUserPage(kind)
 
 const isPage = (kind: string): kind is PageKind =>
-  kind === 'features' || kind === 'board' || kind === 'workflows' || kind === 'review' || isSimplePage(kind)
+  kind === 'features' ||
+  kind === 'board' ||
+  kind === 'workflows' ||
+  kind === 'review' ||
+  kind === 'costs' ||
+  isSimplePage(kind)
 
 /** Die Seite der Ansicht, oder `undefined` für Raster, Anordnung und Start. */
 export function pageOf(view: { kind: string }): PageKind | undefined {
   return isPage(view.kind) ? view.kind : undefined
+}
+
+/**
+ * Wann die Überschrift einer Seite beim Erscheinen den Fokus bekommt (`MainPages.vue`): bei jeder
+ * Seite ohne Angaben und bei jeder Kostenseite, auch beim Wechsel des Umfangs (kosten/07); sonst `undefined`.
+ */
+export function headingFocusKey(view: PageView): string | undefined {
+  if (isSimplePage(view.kind)) return view.kind
+  return view.kind === 'costs' ? JSON.stringify(['costs', view.scope ?? null]) : undefined
 }
 
 /** Ob die Seite noch zu zeigen ist: Das Feature gibt es, das Epic auch. Was keine Seite ist, gilt. */

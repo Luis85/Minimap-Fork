@@ -11,7 +11,7 @@ import { paneIdOf, type PaneId } from '../../../shared/pane'
 import * as layouts from './layout'
 import type { Content, Edge, Layout, Pane } from './layout'
 import { freeSlot, paneShowing } from './pane-showing'
-import type { SimplePage, WorkflowTarget } from './pages'
+import type { CostScope, SimplePage, WorkflowTarget } from './pages'
 import type { View } from './view-history'
 import type { SessionId } from '../../../shared/brands'
 
@@ -67,6 +67,8 @@ export type ViewEvent =
   /** Eine Seite ohne Angaben statt des Rasters (`pages.ts`). */
   | { type: 'page'; kind: SimplePage }
   | { type: 'review'; path: string }
+  /** Eine Kostenseite (kosten/06, 07); ohne `scope` die Übersicht. */
+  | { type: 'costs'; scope?: CostScope | undefined }
   | ({ type: 'workflows' } & WorkflowTarget)
   /**
    * Features oder Board: unter einem Vollbild bleiben sie darunter liegen.
@@ -248,6 +250,8 @@ export function next(view: View, event: ViewEvent, id: PaneId): View {
       return { kind: event.kind }
     case 'review':
       return { kind: 'review', path: event.path }
+    case 'costs':
+      return event.scope ? { kind: 'costs', scope: event.scope } : { kind: 'costs' }
     case 'workflows': {
       const { type, ...target } = event
       return { kind: type, ...target }
