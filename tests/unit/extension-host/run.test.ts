@@ -236,6 +236,30 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
     await vi.waitFor(() => expect(seen()).toContain('alive'))
   })
 
+  it('nach slow-consumer: was gleich startet (start), bekommt die Lücke auch für Ereignisse ohne Auslöser (erweiterungen/19)', async () => {
+    const changed = (n: number) => ({ name: 'files.changed', id: `b:${n}`, at: n, payload: { environment: '/p' } })
+    const heard: string[] = []
+    const { core } = await hosted(
+      {
+        hoerer: {
+          activate: async ({ api }: { api: { events: { on(n: string, h: (e: { id: string }) => void): void } } }) => {
+            // Ein `activate`, das dauert: Das Nachlesen wartet trotzdem auf sie.
+            await new Promise((done) => setTimeout(done, 50))
+            api.events.on('files.changed', ({ id }) => void heard.push(id))
+          }
+        }
+      },
+      ['hoerer!'],
+      {
+        [extensionHost.cursor.channel]: () => ({ cursor: 'b:3' }),
+        [events.since.channel]: () => ({ events: [changed(4), changed(5)] })
+      }
+    )
+    await vi.waitFor(() => expect(heard).toEqual(['b:4', 'b:5']))
+    core.send('files.changed', changed(6))
+    await vi.waitFor(() => expect(heard).toEqual(['b:4', 'b:5', 'b:6']))
+  })
+
   it('endet die Verbindung, gibt er jede Erweiterung frei und nennt den Grund', async () => {
     const deactivate = vi.fn()
     const { seen, core, done, call } = await hosted({ probe: { deactivate } })

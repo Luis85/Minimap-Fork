@@ -67,15 +67,15 @@ async function within<T>(activating: Promise<T>): Promise<T | { readonly reason:
 /**
  * Legt die Haupt-Teile in der Folge des Kerns bereit, ohne sie zu starten (erweiterungen/19): je Teil seine API und
  * sein Bündel (`lazyExtension`); gestartet wird beim ersten Gebrauch (`./activation.ts`). Was der Kern mit `start`
- * schickt (lief vor dem Neustart, oder ihr `environment.opened` kam vor dem Host), startet gleich danach, in der
- * Folge des Kerns. Ein ungültiges Manifest ist `load-failed`.
+ * schickt (lief vor dem Neustart, oder ihr `environment.opened` kam vor dem Host), steht in `atOnce`, in der Folge
+ * des Kerns. Ein ungültiges Manifest ist `load-failed`.
  */
 async function prepareAll(
   core: CoreApi,
   events: HostEvents,
   load: (part: MainPart) => Promise<unknown>,
   running: Map<string, Running>
-): Promise<ReturnType<typeof hostActivation>> {
+): Promise<{ readonly activation: ReturnType<typeof hostActivation>; readonly atOnce: readonly string[] }> {
   const area = core.extensionHost
   const fail = (key: string) => {
     running.get(key)?.dispose()
@@ -112,11 +112,7 @@ async function prepareAll(
     )
     if (part.start) atOnce.push(part.key)
   }
-  // Der Reihe nach, ohne dass ein Aufruf darauf wartet: Ein hängendes `activate` hält nur die übrigen dieser Liste auf.
-  void (async () => {
-    for (const key of atOnce) await activation.activate(key)
-  })()
-  return activation
+  return { activation, atOnce }
 }
 
 /** Startet die Haupt-Teile und dient ihnen, bis die Verbindung endet; dann der Grund. */
@@ -132,7 +128,7 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
   const notRunning = (id: number) => area.reply({ call: id, answer: { reason: 'not-running' } })
   /** Der erste Aufruf startet sie (erweiterungen/19), danach geht er an ihren Handler. */
   async function answer(id: number, key: string, name: string, input: unknown): Promise<void> {
-    const activation = await prepared
+    const { activation } = await prepared
     if (!running.has(key) || !(await activation.activate(key))) return notRunning(id)
     const one = running.get(key)
     if (!one) return notRunning(id)
@@ -146,7 +142,10 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
     if (call.success) void answer(call.output.call, call.output.key, call.output.name, call.output.input)
   })
 
-  await prepared
+  const { activation, atOnce } = await prepared
+  // Gleich zu starten (`start`) der Reihe nach und vor dem Nachlesen: Ihre Handler aus `activate` bekommen die Lücke.
+  // Aufrufe warten darauf nicht; ein hängendes `activate` hält nur die übrigen dieser Liste auf.
+  for (const key of atOnce) await activation.activate(key)
   const resume = await area.cursor().catch(() => undefined)
   if (resume?.cursor) await events.catchUp(resume.cursor)
 
