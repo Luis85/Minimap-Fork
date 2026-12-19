@@ -115,7 +115,7 @@ export default defineExtension({
 })
 ```
 
-- Bis erweiterungen/35 nur Renderer-Fähigkeiten: `agent-directory` (Profile der Agenten für die Workflows, Vorgaben der Rollenwahl) und `worktree-view` (Komponenten `top` und `below` der Ansicht eines Worktrees).
+- Bis erweiterungen/35 nur Renderer-Fähigkeiten: `agent-directory` (Profile der Agenten für die Workflows, Vorgaben der Rollenwahl) und `worktree-view` (Komponenten `top` und `below` der Ansicht eines Worktrees). `message-delivery` und `review-threads` (Gespräche der Prüfung, erweiterungen/27) bieten nur Kern-Erweiterungen an; `review-threads` bleibt auch nach erweiterungen/35 beim Kern.
 - Jede Methode antwortet mit `{ value }` oder einem Grund (`{ reason }`, `unavailable` immer erlaubt). Der Kern prüft jede Antwort mit den Schemas der Fähigkeit; eine, die nicht passt, oder ein Wurf gilt als `unavailable`.
 - Das Manifest braucht `renderer`, sonst ist `capabilities` ungültig. Nennt das geladene Bündel eine angekündigte Fähigkeit nicht (oder fehlt eine Komponente), steht die Erweiterung als fehlgeschlagen (`load-failed`), und der nächste Anbieter gilt.
 - Das Bündel lädt beim ersten Gebrauch. Bis dahin antwortet eine Methode, die sofort antworten muss, `unavailable`, und der Kern zeigt seinen Rückfall; danach rechnet er neu.

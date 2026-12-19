@@ -78,7 +78,7 @@ Eine Nutzer-Erweiterung ist dasselbe als Paket: `extension.json` trägt die Date
 | Schalter der Liste (`disabledPlugins` bis erweiterungen/37) | `pluginSwitches` (`'on'`/`'off'` je `id`, Kern wie Nutzer) über der Vorgabe aus den Daten (`defaultSwitch`, nur Kern, ohne Angabe an); gelesen nur über `switchedOff` | Valibot, ein altes `disabledPlugins` wird beim Lesen `'off'` (`legacySwitches`) |
 | Befehle in `commands.ts` | zusammengeführt, IDs `<id>.<befehl>` | stabile IDs (`docs/breaking-changes.md`), CLI-tauglich (Q24) |
 | Katalog `Messages` | Kernkatalog plus Teile je Erweiterung | Lint `feste-texte`; de/en per Typ |
-| Verdrahtung in `compose.ts` | `uses`/`provides`, Start in Abhängigkeitsfolge; Fähigkeiten (`createCapabilities`, erweiterungen/26) | fallow-Zone je Erweiterung, keine Zyklen |
+| Verdrahtung in `compose.ts` | `uses`/`provides`, Start in Abhängigkeitsfolge; Fähigkeiten (`createCapabilities`, erweiterungen/26); Gespräche der Prüfung über die Fähigkeit `review-threads` (27), kein Import des Workflows aus der Inbox | fallow-Zone je Erweiterung, keine Zyklen; fallow ohne `workflow → agent-inbox`, Lint `workflow-ohne-inbox` |
 | Einzel-Haken (`agentDelivery`, `agentProfiles`, `worktreeView`) | Fähigkeiten des Kerns (`src/shared/capabilities/`), Anbieter nach Regel (`chooseProviders`), erweiterungen/26 | Katalog-Test, Typtest der Ergebnisse |
 | Ribbon, Seitenleisten-Listen, Statusleiste, Suchquellen, Tray, `uiCommands`, Follower, Beispieldaten (Ticket 05; die Inbox braucht sie) | Beiträge der Erweiterung, aus der Liste gelesen | Typprüfung wie oben; Probe: Eintrag entfernen ohne fremde Datei (`npm run probe:remove`, CI je Erweiterung, erweiterungen/22) |
 
