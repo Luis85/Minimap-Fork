@@ -38,6 +38,7 @@ export const sessionDialogs: SessionDialogsMessages = {
       },
       folder: 'Working folder',
       model: 'Model',
+      notPermitted: 'Not allowed for this folder',
       ready: 'Signed in',
       checking: 'Checking connection …',
       signIn: 'Sign in with browser',

@@ -42,6 +42,8 @@ export const sessionDialogs = {
       },
       folder: 'Arbeitsordner',
       model: 'Modell',
+      /** Die Regeln des Ordners erlauben den Anbieter hier nicht (`permission-required`, ollama-integration/08). */
+      notPermitted: 'Für diesen Ordner nicht freigegeben',
       ready: 'Angemeldet',
       checking: 'Verbindung wird geprüft …',
       signIn: 'Im Browser anmelden',

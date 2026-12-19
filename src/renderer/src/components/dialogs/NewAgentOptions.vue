@@ -8,6 +8,7 @@ import NativeStartPermissions from './NativeStartPermissions.vue'
 import OllamaStartOptions from './OllamaStartOptions.vue'
 import NativeStartAccess from './NativeStartAccess.vue'
 import { useOllamaStart } from '../../composables/use-ollama-start'
+import { ollamaStartable, ollamaStartState } from '../../sessions/ollama-start'
 import { targets } from '../../../../shared/provider-settings'
 import type { TemplateAgent } from '../../../../shared/workflow/template-agent'
 const props = defineProps<{
@@ -47,6 +48,12 @@ const ollama = props.instanceId === targets.ollama.instanceId
 const { status: loaded, think, preferred, recheck } = useOllamaStart(ollama, { model, effort, check })
 const ollamaStatus = computed(() => (ollama ? loaded.value : undefined))
 /** Die allgemeine Modellwahl; bei Ollama wählt `OllamaStartOptions.vue` das Modell mit seiner Fähigkeit. */
+// Bei Ollama nennt `OllamaStartOptions.vue` den Zustand; scheitert danach die Verbindung (etwa die Regeln des
+// Ordners), steht ihr Wort mit „Erneut prüfen“ darunter.
+const showAccess = computed(() => {
+  const local = ollamaStatus.value
+  return !local || (ollamaStartable(ollamaStartState(local)) && connection.value !== 'ready')
+})
 const anyModel = computed(() => connection.value === 'ready' && !ollamaStatus.value)
 const role = ref<DefaultAgent | ''>('')
 const agent = computed(() => (props.allowRoles && role.value ? t.value.inboxProfile.presets[role.value] : undefined))
@@ -95,7 +102,7 @@ defineExpose({ start, canStart, locked, accepted, profile })
       @recheck="recheck"
     />
     <NativeStartAccess
-      v-else
+      v-if="showAccess"
       :status="status"
       :ready="connection === 'ready'"
       :action="accessAction"

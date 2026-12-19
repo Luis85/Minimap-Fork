@@ -76,6 +76,7 @@ export function useNativeStart(initialFolder: string | undefined, provider: stri
   function explanation(reason: NativeReason | undefined) {
     const labels = words.value
     if (reason === 'missing-folder') return labels.folderUnavailable
+    if (reason === 'permission-required') return labels.notPermitted
     if (reason === 'unclear') return t.value.nativeChat.lost
     if (reason === 'incompatible' || reason === 'unsupported-version' || reason === 'invalid-result')
       return t.value.providerSettings.protocol

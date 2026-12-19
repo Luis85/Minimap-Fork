@@ -103,3 +103,23 @@ describe('Neue Session › Ollama (ollama-integration/08)', () => {
     wrapper.unmount()
   })
 })
+
+describe('Neue Session › Ollama bereit, der Ordner verweigert (ollama-integration/08)', () => {
+  it('nennt den Grund als Wort mit „Erneut prüfen“, statt still zu sperren', async () => {
+    const api = createFakeApi({
+      native: {
+        connection: async () => ({ state: 'ready', subscription: true, accountId: local }),
+        capabilities: async () => ({ reason: 'permission-required' }),
+        folders: async () => ({ value: [{ key: 'root', path: '/a', busy: false }] })
+      }
+    })
+    api.answer(ollama.status, () => status)
+    api.answer(settingsContract.all, () => settingDefaults())
+    const { wrapper } = mountWithApp(NewAgentOptions, { api, props: { instanceId: targets.ollama.instanceId } })
+    await flushPromises()
+    expect(wrapper.find('.ollama-model').exists()).toBe(true)
+    expect(wrapper.get('.access [role=status]').text()).toBe('Für diesen Ordner nicht freigegeben')
+    expect(wrapper.vm.canStart).toBe(false)
+    wrapper.unmount()
+  })
+})
