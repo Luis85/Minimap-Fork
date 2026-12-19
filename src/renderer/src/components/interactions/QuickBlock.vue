@@ -22,8 +22,12 @@ const blocks = {
   compose: ComposeBlock,
   budget: BudgetBlock,
   scope: ScopeBlock,
+  // Ticket 45: Felder als flacher Compose-Baum (`field-type.ts`), Wörter aus dem Katalog.
+  sources: ComposeBlock,
   matrix: MatrixBlock,
-  batch: BatchBlock
+  batch: BatchBlock,
+  bug: ComposeBlock,
+  handoff: ComposeBlock
 } satisfies Record<QuickTypeName, Component>
 </script>
 

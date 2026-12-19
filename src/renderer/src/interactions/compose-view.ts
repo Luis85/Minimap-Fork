@@ -12,6 +12,7 @@ import {
   type ComposeValues
 } from '../../../shared/interactions/quick/compose-tree'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
+import { fieldLabelOf } from './field-labels'
 import { planWord } from './plan-view'
 import { reviewValueWord } from './review-view'
 
@@ -52,11 +53,17 @@ export const stepKey = (item: FrameItem, stepsId: string): string => `${item.int
 function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMessages): string {
   if (leaf.kind === 'text') return String(value).trim()
   if (leaf.kind === 'plan') return planWord(leaf, value, words)
-  if (leaf.kind === 'choice') return leaf.options.find((option) => option.id === value)?.label ?? ''
+  if (leaf.kind === 'choice' || leaf.kind === 'single')
+    return leaf.options.find((option) => option.id === value)?.label ?? ''
   if (leaf.kind === 'compare') return leaf.versions.find((entry) => entry.id === value)?.label ?? ''
   if (leaf.kind === 'slider') return words.compose.amount(Number(value), leaf.unit)
   if (leaf.kind === 'weights' || leaf.kind === 'matrix' || leaf.kind === 'batch')
     return reviewValueWord(leaf, value, words)
+  // Ticket 45: Die Mehrfachauswahl nennt ihre gewählten Einträge.
+  if (leaf.kind === 'many')
+    return words.listed(
+      leaf.options.filter((option) => [value].flat().includes(option.id)).map((option) => option.label)
+    )
   const order = Array.isArray(value) ? value : []
   return words.listed(order.map((id) => leaf.items.find((entry) => entry.id === id)?.label ?? id))
 }
@@ -70,7 +77,7 @@ export function composePreviewOf(
   if (!item.compose || !values) return undefined
   const parts = leavesOf(item.compose).flatMap((leaf) => {
     const value = values[leaf.id]
-    return value === undefined ? [] : [words.field(leaf.label, valueWord(leaf, value, words))]
+    return value === undefined ? [] : [words.field(fieldLabelOf(item, leaf, words), valueWord(leaf, value, words))]
   })
   return parts.length ? words.listed(parts) : undefined
 }

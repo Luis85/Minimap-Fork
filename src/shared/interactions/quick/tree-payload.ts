@@ -6,6 +6,7 @@
 import { batchPayloadOf } from './batch'
 import { budgetPayloadOf } from './budget'
 import { composePayloadOf, type ComposeNode } from './compose-tree'
+import { fieldPayloadOf } from './field-type'
 import { matrixPayloadOf } from './matrix'
 import { scopePayloadOf } from './scope'
 
@@ -15,8 +16,13 @@ type PayloadOf = (nodes: readonly ComposeNode[], values: unknown) => Record<stri
 const OWN_PAYLOAD: Readonly<Record<string, PayloadOf>> = {
   budget: budgetPayloadOf,
   scope: scopePayloadOf,
+  // Ticket 45: Felder unverändert, ein unberührtes optionales Textfeld als leerer Text.
+  sources: fieldPayloadOf,
+  // Ticket 44: Antwort in der Form der Spezifikation, nicht die Werte je Blatt.
   matrix: matrixPayloadOf,
-  batch: batchPayloadOf
+  batch: batchPayloadOf,
+  bug: fieldPayloadOf,
+  handoff: fieldPayloadOf
 }
 
 /** Die Nutzlast zum Entwurf eines Bausteins; `undefined`, solange er nicht zum Senden reicht. */

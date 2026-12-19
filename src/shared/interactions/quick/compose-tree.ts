@@ -15,6 +15,7 @@
 import * as v from 'valibot'
 import { filledText, localIdSchema } from '../ids'
 import { compareFits, compareLeafOf } from './compare-leaf'
+import { fieldDraftFits, fieldFits, manyLeafSchema, singleLeafSchema } from './compose-fields'
 import { planDraftFits, planFits, planLeafSchema, planWithinLimit } from './compose-plan'
 import { textDraftFits, textFits, textLeafSchema } from './compose-text'
 import { composeDataNode } from './compose-data'
@@ -79,6 +80,9 @@ const leafSchema = v.variant('kind', [
   // Text und Plan (Ticket 43): je eigene Datei.
   textLeafSchema(nodeId),
   planLeafSchema(nodeId),
+  // Mehrfach- und Einzelwahl mit den Grenzen des Kurzformats (Ticket 45, `compose-fields.ts`).
+  manyLeafSchema,
+  singleLeafSchema,
   // Gewichte, Matrix und Sammelreview (Ticket 44): nur in den Bäumen der Kurztypen matrix und batch.
   weightsLeafSchema(nodeId),
   matrixLeafSchema(nodeId),
@@ -130,6 +134,7 @@ const isPermutation = (order: readonly string[], ids: readonly string[]): boolea
 export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'text') return textFits(leaf, value)
   if (leaf.kind === 'plan') return planFits(leaf, value)
+  if (leaf.kind === 'many' || leaf.kind === 'single') return fieldFits(leaf, value)
   if (leaf.kind === 'choice') return leaf.options.some((option) => option.id === value)
   if (leaf.kind === 'compare') return compareFits(leaf, value)
   if (leaf.kind === 'weights') return weightsFits(leaf, value)
@@ -149,11 +154,12 @@ export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
 }
 
 /**
- * Ob ein Wert als Entwurf passt (lokale Auswahl, Ticket 43): Text und Plan nehmen auch Unfertiges an (leerer Text,
- * keine Aufgabe), alle anderen Blätter dasselbe wie als Antwort.
+ * Ob ein Wert als Entwurf passt (lokale Auswahl, Ticket 43): Text, Plan und Mehrfachauswahl nehmen auch Unfertiges an
+ * (leerer Text, keine Aufgabe, keine Quelle), alle anderen Blätter dasselbe wie als Antwort.
  */
 export function draftFits(leaf: ComposeLeaf, value: unknown): boolean {
-  if (leaf.kind === 'text') return textDraftFits(value)
+  if (leaf.kind === 'text') return textDraftFits(leaf, value)
+  if (leaf.kind === 'many' || leaf.kind === 'single') return fieldDraftFits(leaf, value)
   if (leaf.kind === 'plan') return planDraftFits(leaf, value)
   if (leaf.kind === 'weights') return weightsDraftFits(leaf, value)
   if (leaf.kind === 'batch') return batchDraftFits(leaf, value)

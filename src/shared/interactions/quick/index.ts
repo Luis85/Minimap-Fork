@@ -22,11 +22,14 @@
  */
 import { batchType } from './batch'
 import { budgetType } from './budget'
+import { bugType } from './bug'
 import { choiceType } from './choice'
 import { composeType } from './compose'
+import { handoffType } from './handoff'
 import { matrixType } from './matrix'
 import { scopeType } from './scope'
 import type { AnyQuickType } from './quick-type'
+import { sourcesType } from './sources'
 
 const QUICK_TYPES = {
   choice: choiceType,
@@ -35,9 +38,13 @@ const QUICK_TYPES = {
   // Tagesplanung und Auftragsrahmen (Ticket 43): im Rahmen ein Compose-Baum aus Plan, Slider und Text.
   budget: budgetType,
   scope: scopeType,
+  // Quellen, Fehler und Übergabe (Ticket 45): im Rahmen ein flacher Baum der Antwortfelder (`field-type.ts`).
+  sources: sourcesType,
   // Entscheidungsmatrix und Sammelreview (Ticket 44): im Rahmen ein Compose-Baum aus eigenen Blättern.
   matrix: matrixType,
-  batch: batchType
+  batch: batchType,
+  bug: bugType,
+  handoff: handoffType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
 /** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */
