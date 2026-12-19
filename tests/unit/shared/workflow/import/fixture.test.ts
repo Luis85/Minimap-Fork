@@ -7,6 +7,11 @@ import { planImport } from '@src/shared/workflow/import/plan'
 import type { ImportPlan } from '@src/shared/workflow/import/plan-model'
 import { surveyImport } from '@src/shared/workflow/import/survey'
 import { defaultImportMapping, mappedStatusCounts } from '@src/shared/workflow/import/survey-model'
+import { importedTicketMarkdown } from '@src/shared/workflow/import/render'
+import { readTicket } from '@src/shared/workflow/markdown'
+import { fileHeadings } from '@src/shared/workflow/prompt'
+import { messagesFor } from '@src/shared/i18n'
+import { entryPath } from '@src/shared/brands'
 import { fixtureFiles } from './fixture-files.testutil'
 import { labels, noExisting } from './files.testutil'
 
@@ -23,14 +28,15 @@ const titles = (title: string) =>
 
 describe('Fixture: Stadtbibliothek', () => {
   it('liest alle Markdown-Dateien ohne `.obsidian/`', () => {
-    expect(files).toHaveLength(34)
+    expect(files).toHaveLength(39)
     expect(files.some(({ path }) => path.startsWith('.obsidian'))).toBe(false)
   })
 
   it('zählt Typen und Ticket-Status mit Vorbelegung', () => {
-    expect(survey.withoutType).toBe(4)
+    // Ohne Typ zählt auch die Datei mit ungültiger Frontmatter: Die Übersicht liest nur Typen.
+    expect(survey.withoutType).toBe(5)
     expect(Object.fromEntries(survey.types.map(({ value, count }) => [value, count]))).toEqual({
-      PBI: 8,
+      PBI: 12,
       Feature: 5,
       UserStory: 3,
       Bug: 2,
@@ -53,14 +59,14 @@ describe('Fixture: Stadtbibliothek', () => {
       Documentation: { level: 'skip' }
     })
     expect(Object.fromEntries(mappedStatusCounts(survey, mapping).map(({ value, count }) => [value, count]))).toEqual({
-      New: 5,
+      New: 8,
       'In Progress': 4,
       '': 3,
       Done: 3,
       Closed: 1,
       'In Review': 1,
       'In Test': 2,
-      Ready: 1,
+      Ready: 2,
       Rejected: 1,
       Removed: 1,
       Resolved: 1
@@ -72,12 +78,12 @@ describe('Fixture: Stadtbibliothek', () => {
     expect(result.counts).toEqual({
       epic: 3,
       feature: 6,
-      ticket: 11,
+      ticket: 15,
       'without-feature': 2,
       'parent-not-found': 3,
       'duplicate-name': 1,
       skipped: 7,
-      'invalid-frontmatter': 1,
+      'invalid-frontmatter': 2,
       'already-imported': 0
     })
     expect(Object.values(result.counts).reduce((a, b) => a + b, 0)).toBe(files.length)
@@ -149,5 +155,46 @@ describe('Fixture: Stadtbibliothek', () => {
     ])
     expect(tickets.find(({ title }) => title.startsWith('PBI-102'))?.sourceId).toBe('007')
     expect(tickets.find(({ title }) => title.startsWith('PBI-110'))?.sourceId).toBe('110')
+  })
+
+  describe('Dateiformate (Ordner Formate/)', () => {
+    const kinderecke = () => result.features.find(({ title }) => title === 'Kinderecke')?.tickets ?? []
+    const ticket = (sourceId: string) => kinderecke().find((one) => one.sourceId === sourceId)
+    const fileLabels = { criteria: fileHeadings.de.criteria, ...messagesFor('de').workflow.requirementsImport.file }
+    const read = (sourceId: string) =>
+      readTicket(
+        entryPath('.scratch/kinderecke/issues/01-x.md'),
+        importedTicketMarkdown(ticket(sourceId)!, fileLabels),
+        'h'
+      )!
+
+    it('liest Frontmatter mit Windows-Zeilenenden und mit BOM; der Text hat danach LF', () => {
+      expect(files.find(({ path }) => path.endsWith('Windows.md'))?.text).toContain('\r\n')
+      expect(files.find(({ path }) => path.endsWith('Mit BOM.md'))?.text.startsWith('\ufeff')).toBe(true)
+      expect(ticket('PBI-160')).toMatchObject({ title: 'PBI-160 Zeilenenden Windows', status: 'ready-for-agent' })
+      expect(ticket('PBI-160')?.body).not.toContain('\r')
+      expect(ticket('PBI-161')).toMatchObject({ title: 'PBI-161 Mit BOM', status: 'needs-triage' })
+      expect(read('PBI-160').criteria.map(({ label }) => label)).toEqual(['Die Frontmatter wird gelesen.'])
+    })
+
+    it('eine Trennlinie `---` im Text bleibt Text, auch im angelegten Ticket', () => {
+      expect(ticket('PBI-162')?.body).toBe(
+        'Oben.\n\n---\n\nUnten, nach einer Trennlinie.\n\n## Akzeptanzkriterien\n\n- [ ] Beide Teile stehen im Ticket.'
+      )
+      const read162 = read('PBI-162')
+      expect(read162).toMatchObject({ title: 'PBI-162 Trennlinie', status: 'needs-triage' })
+      expect(read162.criteria.map(({ label }) => label)).toEqual(['Beide Teile stehen im Ticket.'])
+    })
+
+    it('ein Callout bleibt, wie er ist', () => {
+      expect(ticket('PBI-163')?.body).toBe(
+        '> [!note] Hinweis\n> Bilderbücher nach Alter sortieren.\n\nRegal für die Kleinsten.'
+      )
+    })
+
+    it('ungültige Frontmatter (doppelter Schlüssel, YAML-Fehler) wird nicht importiert und steht in eigener Liste', () => {
+      const invalid = result.outcomes.filter(({ outcome }) => outcome === 'invalid-frontmatter').map(({ path }) => path)
+      expect(invalid).toEqual(['Formate/Doppelter Schlüssel.md', 'Inbox/Kaputt.md'])
+    })
   })
 })

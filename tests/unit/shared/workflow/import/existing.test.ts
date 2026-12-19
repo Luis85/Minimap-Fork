@@ -168,6 +168,10 @@ describe('Vorschau', () => {
   it('listet Dateien mit ungültiger Frontmatter in einer eigenen Zeile', () => {
     const broken = { path: 'x/kaputt.md', text: '---\ntype: PBI\ntype: PBI\n---\n' }
     const plan = planImport({ files: [...files, broken], mapping, existing: noExisting, labels }) as ImportPlan
-    expect(importPreview(plan).lists['invalid-frontmatter']).toEqual(['Inbox/Kaputt.md', 'x/kaputt.md'])
+    expect(importPreview(plan).lists['invalid-frontmatter']).toEqual([
+      'Formate/Doppelter Schlüssel.md',
+      'Inbox/Kaputt.md',
+      'x/kaputt.md'
+    ])
   })
 })

@@ -39,7 +39,7 @@ nordlicht(({ openProject }) => {
         await test.step('„Ordner wählen …“ und im Ordnerdialog die Quelle wählen', async () => {
           await pick(choose, source)
           await find('button*=Ordner wählen', dialog()).click()
-          await expect(dialog()).toContainText('34 Dateien gelesen')
+          await expect(dialog()).toContainText('39 Dateien gelesen')
           await expect(byRole('rowheader', 'PBI', dialog())).toBeVisible()
         })
 
