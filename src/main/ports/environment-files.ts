@@ -73,9 +73,10 @@ export interface TextVersion {
   version: string
 }
 
-export type ReadTextResult =
-  | TextVersion
-  | Refused<'missing' | 'not-a-file' | 'outside' | 'too-large' | 'not-text' | 'failed'>
+/** Warum eine Textdatei nicht lesbar ist, ganz oder als Ausschnitt. */
+export type TextReason = 'missing' | 'not-a-file' | 'outside' | 'too-large' | 'not-text' | 'failed'
+
+export type ReadTextResult = TextVersion | Refused<TextReason>
 
 /**
  * Ein Ausschnitt der Zeilen einer Textdatei (`readLines`): `lines` ohne Zeilenende, `more`, ob danach noch Zeilen
@@ -87,7 +88,7 @@ export interface LineRange {
   total?: number | undefined
 }
 
-export type ReadLinesResult = LineRange | Exclude<ReadTextResult, TextVersion>
+export type ReadLinesResult = LineRange | Refused<TextReason>
 
 /**
  * Unter welcher Bedingung `writeText` ersetzt:
