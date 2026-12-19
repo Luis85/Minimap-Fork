@@ -26,7 +26,6 @@ describe('Kopfzeile der Seitenleiste: Aktionen je Bereich (app-rahmen/66)', () =
     ['inbox', []],
     ['workflows', ['plus']],
     ['explorer', ['collapse']],
-    ['worktrees', []],
     ['studio', ['plus']],
     ['settings', []]
   ] as const)('„%s“ zeigt %j in dieser Reihenfolge', (area, expected) => {

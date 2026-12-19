@@ -39,7 +39,6 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
     expect(planGo('workspace', state())).toEqual({ do: 'area', area: 'workspace', overview: true, focus: false })
     expect(planGo('inbox', state())).toEqual({ do: 'area', area: 'inbox', overview: true, focus: false })
     expect(planGo('workflows', state())).toEqual({ do: 'area', area: 'workflows', overview: true, focus: false })
-    expect(planGo('worktrees', state())).toEqual({ do: 'area', area: 'worktrees', overview: false, focus: true })
     expect(planGo('studio', state())).toEqual({ do: 'area', area: 'studio', overview: true, focus: true })
   })
 
@@ -53,14 +52,7 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
     expect(appMenuKeys('win32', 'go-sessions')).toBe('Control+Shift+S')
     expect(appMenuKeys('win32', 'go-features')).toBe('Control+Shift+F')
     expect(appMenuKeys('darwin', 'go-explorer')).toBe('Command+Shift+E')
-    for (const id of [
-      'go-workspace',
-      'go-inbox',
-      'go-workflows',
-      'go-worktrees',
-      'go-studio',
-      'go-settings'
-    ] as const) {
+    for (const id of ['go-workspace', 'go-inbox', 'go-workflows', 'go-studio', 'go-settings'] as const) {
       expect(appMenuKeys('win32', id)).toBe('')
       expect(appMenuKeys('darwin', id)).toBe('')
     }

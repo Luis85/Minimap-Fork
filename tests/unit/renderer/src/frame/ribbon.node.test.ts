@@ -35,9 +35,8 @@ describe('Ribbon: der gewählte Bereich folgt der Seite (syncPlaceFromPage im Cl
     expect(followedArea('studio', 'inbox')).toBe('inbox')
   })
 
-  it('Dateien und Worktrees bleiben stehen', () => {
+  it('Dateien bleiben stehen', () => {
     expect(followedArea('explorer', 'features')).toBeUndefined()
-    expect(followedArea('worktrees', 'workspace')).toBeUndefined()
   })
 
   it('nichts zu tun ohne Bereich der Seite oder beim selben Bereich', () => {
@@ -54,7 +53,6 @@ describe('Ribbon: Klick auf einen Bereich (Entscheidung 4)', () => {
   it('ein anderer zeigt sich mit seiner Übersicht, wo es eine gibt', () => {
     expect(chooseArea('features', 'workspace')).toEqual({ do: 'show', area: 'features', overview: true })
     expect(chooseArea('explorer', 'workspace')).toEqual({ do: 'show', area: 'explorer', overview: false })
-    expect(chooseArea('worktrees', 'explorer')).toEqual({ do: 'show', area: 'worktrees', overview: false })
   })
 
   it('auf der Seite Einstellungen verlässt jeder Bereich die Seite, auch der gewählte, ohne einzuklappen (Entscheidung 28)', () => {

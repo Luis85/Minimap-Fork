@@ -268,18 +268,7 @@ describe('Doku-PRs und das Tor „CI grün“ (infrastructure/23)', () => {
   it('fasst die Linux-Jobs zusammen, ohne macOS und Windows, und wird bei failure oder cancelled rot', () => {
     expect(checks['gruen']?.if).toBe("${{ !cancelled() && inputs.teil != 'windows' && inputs.teil != 'macos' }}")
     expect(needsOf(checks['gruen']?.needs).sort()).toEqual(
-      [
-        'build',
-        'coverage',
-        'e2e',
-        'eslint',
-        'node26',
-        'probe-entfernen',
-        'probe-liste',
-        'schnellpruefung',
-        'umfang',
-        'unit'
-      ].sort()
+      ['build', 'coverage', 'e2e', 'eslint', 'node26', 'schnellpruefung', 'umfang', 'unit'].sort()
     )
     const run = runList(checks, 'gruen').join('\n')
     expect(run).toContain('failure')
@@ -309,6 +298,11 @@ describe('Probe „Entfernen“ je Kern-Erweiterung (erweiterungen/22)', () => {
       matrix: { id: '${{ fromJSON(needs.probe-liste.outputs.ids) }}' }
     })
     expect(runList(checks, 'probe-entfernen')).toEqual(['npm run probe:remove -- ${{ matrix.id }}'])
+  })
+
+  it('blockiert „CI grün“ nicht, bis alle IDs grün sind (Entscheidung des Nutzers, 2026-12-19)', () => {
+    expect(needsOf(checks['gruen']?.needs)).not.toContain('probe-liste')
+    expect(needsOf(checks['gruen']?.needs)).not.toContain('probe-entfernen')
   })
 })
 

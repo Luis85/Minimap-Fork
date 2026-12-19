@@ -184,22 +184,21 @@ describe('Breite der Seitenleiste im Speicher der Oberfläche (session-baum-seit
       value: { '/projekte/a': 'workspace', '/projekte/b': 'inbox' }
     })
   })
-  it('die alten Werte der Reiter öffnen Dateien, Workspace (früher Sessions), Worktrees und Studio (Entscheidung 14)', async () => {
+  // Der alte Wert „worktrees“ steht bei der Kern-Erweiterung (`plugins/worktrees.frame.test.ts`, erweiterungen/22).
+  it('die alten Werte der Reiter öffnen Dateien, Workspace (früher Sessions) und Studio (Entscheidung 14)', async () => {
     stored({
       sidebarTabs: {
         '/projekte/a': 'explorer',
         '/projekte/b': 'sessions',
-        '/projekte/c': 'worktrees',
         '/projekte/d': 'studio'
       }
     })
     const sidebar = useSidebarStore()
     follow(sidebar)
     await vi.advanceTimersByTimeAsync(0)
-    expect(['a', 'b', 'c', 'd'].map((name) => sidebar.areaOf(`/projekte/${name}`))).toEqual([
+    expect(['a', 'b', 'd'].map((name) => sidebar.areaOf(`/projekte/${name}`))).toEqual([
       'explorer',
       'workspace',
-      'worktrees',
       'studio'
     ])
   })
