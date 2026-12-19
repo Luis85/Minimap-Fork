@@ -21,6 +21,7 @@
  * Nichts sonst ändern: Werkzeugliste, Fähigkeiten und der Rahmen lesen dieses Verzeichnis.
  */
 import { apiType } from './api'
+import { architectureType } from './architecture'
 import { batchType } from './batch'
 import { budgetType } from './budget'
 import { bugType } from './bug'
@@ -49,6 +50,8 @@ const QUICK_TYPES = {
   handoff: handoffType,
   // Stilauswahl (Ticket 47): Richtungen an denselben Beispieldaten, Entwurf als Ganzes in `values`.
   style: styleType,
+  // C4-Architektur betrachten (Ticket 50): informativ, ohne Antwort; das Modell aus Ticket 49.
+  architecture: architectureType,
   // API-Vergleich (Ticket 54): im Rahmen ein Compose-Baum aus dem Vergleich mit Migrationsweg und einem Hinweis.
   api: apiType
 } as const satisfies Readonly<Record<string, AnyQuickType>>

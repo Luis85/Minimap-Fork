@@ -11,6 +11,7 @@
  */
 import type * as v from 'valibot'
 import type { AnswerSchema } from '../answer-schema'
+import type { C4Model } from '../c4/model'
 import type { Refusal } from '../reasons'
 import type { ComposeNode, ComposeValues } from './compose-tree'
 import type { StyleFrame } from './style'
@@ -74,6 +75,8 @@ export interface QuickFrame {
   compose?: ComposeNode[]
   /** Thema und Richtungen einer Stilauswahl (Ticket 47); die Antwort ist dann der ganze Entwurf in `values`. */
   style?: StyleFrame
+  /** Das C4-Modell des Kurztyps `architecture` (Ticket 50); der Baustein zeigt seine Sichten. */
+  architecture?: C4Model
 }
 
 /** Ob der Entwurf eines Bausteins in `values` steht (Compose-Baum, Stilauswahl) statt als eine Option. */

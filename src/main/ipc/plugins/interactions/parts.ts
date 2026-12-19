@@ -29,6 +29,7 @@ import {
   createPublication,
   repeatsInController,
   createCatalog,
+  createDocs,
   createStoredController,
   environmentOfRun,
   type Publication,
@@ -125,7 +126,8 @@ export function composeInteractions(
     log,
     own,
     places,
-    globalDefault
+    globalDefault,
+    skill
   }: {
     appData: AppData
     appFiles: AppFiles
@@ -135,6 +137,8 @@ export function composeInteractions(
     places: () => RunPlaces
     /** Die globale Vorgabe der Aktivierung (Einstellung `interactionsDefault`, Ticket 10); ohne aus. */
     globalDefault?: () => boolean
+    /** Der Skill `minimap-interactions` (Einstellung `interactionsSkill`, Ticket 14); ohne aus. */
+    skill?: () => boolean
   }
 ) {
   const platform = pathPlatformFor(parts.platform.id)
@@ -166,8 +170,9 @@ export function composeInteractions(
       token: () => randomBytes(32).toString('base64url'),
       platform,
       canonical: (path) => parts.canonicalPath(path),
-      // Der Katalog (Ticket 13) steht vorn; Custom-Seiten gehen erst durch die Veröffentlichungsprüfung (Ticket 12).
-      controller: createCatalog({ controller: publication ?? controller })
+      // Doku (Ticket 14) und Katalog (Ticket 13) stehen vorn; Custom-Seiten gehen erst durch die
+      // Veröffentlichungsprüfung (Ticket 12).
+      controller: createDocs({ controller: createCatalog({ controller: publication ?? controller }) })
     })
   )
   const launch =
@@ -176,6 +181,7 @@ export function composeInteractions(
       createInteractionLaunch({
         environmentOf: (cwd) => environmentOfRun(cwd, places(), platform),
         enabled: settings.enabled,
+        ...(skill && { skill }),
         host,
         gateway,
         principal: 'claude',

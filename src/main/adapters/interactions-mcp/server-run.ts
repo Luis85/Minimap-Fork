@@ -20,6 +20,7 @@ import * as v from 'valibot'
 import {
   INTERACTIONS_PIPE_VARIABLE,
   INTERACTIONS_SERVER,
+  INTERACTIONS_SKILL_VARIABLE,
   INTERACTIONS_TOKEN_VARIABLE,
   interactionPipeReplySchema,
   isInteractionTool,
@@ -45,6 +46,18 @@ export const SERVER_INSTRUCTIONS =
   "this run's access is used up: do not retry, ask the user in the conversation; the next run gets access again."
 
 /**
+ * Mit eingeschaltetem Skill (Ticket 14, Q49) zusätzlich: wie ein Skill erst Name und Zweck, den Text holt der Agent
+ * selbst über get_docs. Ausgeschaltet bleibt die Anweisung wie ohne Skill.
+ */
+export const SKILL_INSTRUCTIONS =
+  'The user enabled the skill minimap-interactions. Before you offer or create a page, read get_docs ' +
+  '{"path":"skill"} once in this run and follow it; short factual answers stay in the conversation.'
+
+/** Die Anweisung des Servers; mit Skill um dessen Hinweis ergänzt. */
+export const serverInstructions = (skill: boolean): string =>
+  skill ? `${SERVER_INSTRUCTIONS} ${SKILL_INSTRUCTIONS}` : SERVER_INSTRUCTIONS
+
+/**
  * Steigt mit jeder Erweiterung der Werkzeuge (Q90); 1.1: Kurzformat (agent-driven-interactions/42);
  * 1.3: Blatt `compare` im Compose-Baum (agent-driven-interactions/36);
  * 1.6: budget, scope und die Blätter text und plan (agent-driven-interactions/43);
@@ -53,6 +66,8 @@ export const SERVER_INSTRUCTIONS =
  * 1.9: Kurztyp `style` (agent-driven-interactions/47);
  * 1.10: Katalog der Standardvorlagen mit list_templates, get_template, create_from_template (agent-driven-interactions/13);
  * 1.11: matrix und batch (agent-driven-interactions/44);
+ * 1.12: Kurztyp architecture, Zweck report und Modus informational (agent-driven-interactions/50);
+ * 1.13: get_docs und der Skill minimap-interactions (agent-driven-interactions/14);
  * 1.16: api, API-Verträge und Verbraucher vergleichen (agent-driven-interactions/54).
  */
 const SERVER_VERSION = '1.16.0'
@@ -147,7 +162,7 @@ export async function runInteractionsServer(io: ServerIo): Promise<void> {
   const redeemed = redeemAt(io)
   const server = new Server(
     { name: INTERACTIONS_SERVER, version: SERVER_VERSION },
-    { capabilities: { tools: {} }, instructions: SERVER_INSTRUCTIONS }
+    { capabilities: { tools: {} }, instructions: serverInstructions(io.env[INTERACTIONS_SKILL_VARIABLE] === '1') }
   )
   server.setRequestHandler(ListToolsRequestSchema, () => ({
     tools: interactionToolDescriptors.map((tool) => ({

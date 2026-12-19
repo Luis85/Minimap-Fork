@@ -5,6 +5,7 @@ import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
 import { interactionApi } from './interaction-api'
 import { interactionChat } from './interaction-chat'
+import { interactionArchitecture } from './interaction-architecture'
 import { interactionCompare } from './interaction-compare'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
@@ -109,6 +110,8 @@ export const interactions = {
   style: interactionStyle,
   /** Die Standardvorlagen unter „Komponenten“ (Ticket 13). */
   templates: interactionTemplates,
+  /** Der Baustein `architecture` (Ticket 50): C4-Sichten mit Navigation und Textalternative. */
+  architecture: interactionArchitecture,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Entscheidung', quiz: 'Quiz', report: 'Bericht', overview: 'Übersicht' },
   /** Beendet die Seite des Agenten, auch eine hängende; die Frage bleibt offen (Ticket 09). */
@@ -130,6 +133,7 @@ export const interactions = {
     bug: 'Fehlerprotokoll',
     handoff: 'Übergabe',
     style: 'Stilauswahl',
+    architecture: 'Architektur',
     api: 'API-Vergleich'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',

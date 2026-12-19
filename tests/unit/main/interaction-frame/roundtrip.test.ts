@@ -141,6 +141,7 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
         'bug',
         'handoff',
         'style',
+        'architecture',
         'api'
       ]
     })

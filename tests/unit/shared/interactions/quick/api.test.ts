@@ -2,6 +2,7 @@
 // Vertagung; Vorschau und Antwort tragen dieselben changeIds, policy und note. Der Vertrag bleibt unverändert.
 import api from '@fixtures/agent-driven-interactions/quick/api.json'
 import { describe, expect, it } from 'vitest'
+import { readDoc } from '@src/shared/interactions/docs'
 import { openInteraction, readCreateRequest } from '@src/shared/interactions/interaction'
 import { quickTypeOf } from '@src/shared/interactions/quick'
 import { API_FIELDS, apiPayloadOf } from '@src/shared/interactions/quick/api'
@@ -162,5 +163,33 @@ describe('api: Prüfung im Host', () => {
     ['fremdes Feld', { ...api.answer, deploy: true }, '/payload/deploy', 'unknown_field']
   ])('weist ab: %s', (_name, payload, path, rule) => {
     expect(submitResponse(open(), answer(payload), T0)).toEqual({ reason: 'invalid_input', path, rule })
+  })
+})
+
+describe('api: get_docs', () => {
+  it('liefert unter quick/api Schema, Antwortvertrag und die Fehlerfälle, die der Server wirklich meldet', () => {
+    const doc = readDoc('quick/api')
+    if (!('value' in doc)) throw new Error('kein Abschnitt quick/api')
+    expect(doc.value).toMatchObject({
+      returns: '{policy:"preserve"|"version"|"defer",changeIds,note}',
+      schema: { type: 'object', required: ['type', 'endpoint', 'changes'] }
+    })
+    const errors = doc.value['errors'] as { path: string; rule: string }[]
+    const documented = errors.map((each) => `${each.path}:${each.rule}`)
+    for (const name of ['doppelte ID', 'keine Änderung', 'Endpunkt ohne Text']) {
+      const row = api.invalid.find((each) => each.name === name)!
+      expect(documented).toContain(`${row.path.replace(/\/\d+\//g, '/<i>/')}:${row.rule}`)
+    }
+    const [first, second] = api.answer.changeIds
+    const refused = (payload: unknown) => submitResponse(open(), answer(payload), T0)
+    for (const [payload, path] of [
+      [{ changeIds: api.answer.changeIds, note: '' }, '/payload/policy'],
+      [{ ...api.answer, changeIds: [first, second] }, '/payload/changeIds'],
+      [{ ...api.answer, changeIds: [first, second, 'x'] }, '/payload/changeIds/<i>']
+    ] as const) {
+      const got = refused(payload)
+      if (!('rule' in got)) throw new Error('keine Ablehnung')
+      expect(errors).toContainEqual(expect.objectContaining({ path, rule: got.rule }))
+    }
   })
 })

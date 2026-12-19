@@ -75,6 +75,12 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
             kind: 'boolean',
             label: { de: 'Für alle Ordner ein', en: 'On for all folders' },
             value: false
+          },
+          {
+            key: 'interactionsSkill',
+            kind: 'boolean',
+            label: { de: 'Skill minimap-interactions für Agenten', en: 'Skill minimap-interactions for agents' },
+            value: false
           }
         ]
       }

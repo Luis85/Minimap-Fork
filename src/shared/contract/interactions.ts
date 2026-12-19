@@ -10,6 +10,7 @@
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import { browserReasonSchema } from '../browser'
+import { c4ModelSchema } from '../interactions/c4/model'
 import { FRAME_ACTIONS, type SentAnswer } from '../interactions/custom-page'
 import { GUEST_ENDS, NEXT_VERSION_STEPS, type FrameItem } from '../interactions/frame'
 import { counterSchema, interactionEventIdSchema, interactionIdSchema, localIdSchema } from '../interactions/ids'
@@ -57,6 +58,7 @@ const item = schemaOf<FrameItem>()(
     values: v.exactOptional(composeValuesSchema),
     compose: v.exactOptional(composeNodesSchema),
     style: v.exactOptional(styleFrameSchema),
+    architecture: v.exactOptional(c4ModelSchema),
     sent: v.exactOptional(sent),
     mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
     proposal: v.exactOptional(v.object({ action: localIdSchema, data: proposalData })),
