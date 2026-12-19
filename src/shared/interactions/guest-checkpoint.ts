@@ -22,7 +22,7 @@ import { counterSchema, localIdSchema } from './ids'
  * Grenze hält die Datei bei 20 offenen Fragen unter 160 KiB Checkpoints, die
  * Drosselung (`VIEW_WRITE_MS`) die Zahl der Schritte.
  */
-export const GUEST_CHECKPOINT_MAX = 8 * 1024
+const GUEST_CHECKPOINT_MAX = 8 * 1024
 
 /** Höchstens so viele Formularwerte und Einträge je Liste. */
 const MAX_VALUES = 64
