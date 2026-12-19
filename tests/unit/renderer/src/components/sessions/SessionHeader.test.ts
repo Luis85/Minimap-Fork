@@ -14,6 +14,8 @@ import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import SessionHeader from '@src/renderer/src/components/sessions/SessionHeader.vue'
+import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
+import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { sid } from '@tests/fakes/session-id'
 import type { SessionId } from '@src/shared/brands'
 
@@ -290,5 +292,23 @@ describe('SessionHeader', () => {
     }).wrapper
     expect(geminiHeader.get('.provider-badge .provider-name').text()).toBe('Gemini')
     expect(geminiHeader.get('.provider-badge .provider-icon').text()).toBe('✦')
+  })
+
+  it('zeigt den Einstieg der Interaktionen einer Terminal-Session, nicht in der Leseansicht und nicht ohne Erweiterung', async () => {
+    const question = { id: 'q', options: [{ id: 'a', label: 'A' }] }
+    const ask = { interactionId: 'i1', version: 1, sessionId: sid('s1'), state: 'pending' as const, question }
+    const shown = async (props: Props) => {
+      const { wrapper } = header(props)
+      useInteractionsStore().items = [ask]
+      await nextTick()
+      return wrapper
+    }
+    const live = await shown({ sessionId: sid('s1'), sessions: [finished] })
+    expect(live.find('.terminal-decision').text()).toBe('Entscheidung Offen')
+    useSettingsStore().set('disabledPlugins', ['interactions'])
+    await flushPromises()
+    expect(live.find('.terminal-decision').exists()).toBe(false)
+    const reading = await shown({ sessionId: sid('s1'), sessions: [finished], reading: true })
+    expect(reading.find('.terminal-decision').exists()).toBe(false)
   })
 })

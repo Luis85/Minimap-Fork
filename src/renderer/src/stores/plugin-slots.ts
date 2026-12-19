@@ -53,6 +53,8 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     worktreeView: computed(() => slots.value.worktreeView),
     /** Interaktionen im nativen Chat und ihr Eintrag im Plus-Menü (native-agent-sessions/47). */
     nativeChat: computed(() => slots.value.nativeChat),
+    /** Eintrag im Sessionkopf und Verweise in die App aus dem Terminal (agent-driven-interactions/34). */
+    terminalSession: computed(() => slots.value.terminalSession),
     /** Hinweise über dem Raster „Alle Sessions“ (erweiterungen/08). */
     sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
     /** Knöpfe über dem Raster (`OverviewTop.vue`). */

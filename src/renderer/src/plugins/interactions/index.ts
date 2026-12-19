@@ -11,7 +11,9 @@ import NativeInteractionBlock from '../../components/interactions/NativeInteract
 import NativeInteractionList from '../../components/interactions/NativeInteractionList.vue'
 import NativeInteractionRequest from '../../components/interactions/NativeInteractionRequest.vue'
 import InteractionsFolderSetting from '../../components/interactions/InteractionsFolderSetting.vue'
+import TerminalDecisionEntry from '../../components/interactions/TerminalDecisionEntry.vue'
 import { useDecisionEntry } from '../../composables/use-decision-entry'
+import { openTerminalLink } from '../../composables/use-terminal-decisions'
 import { useInteractionsStore } from '../../stores/interactions'
 import { defineRendererPlugin } from '../define'
 
@@ -26,5 +28,7 @@ export const interactionsRenderer = defineRendererPlugin(interactionsPlugin, {
   // Interaktionen im nativen Chat und „Interaktiv darstellen“ im Plus-Menü (native-agent-sessions/47).
   nativeChat: { block: NativeInteractionBlock, items: NativeInteractionList, composer: NativeInteractionRequest },
   // Ein, Aus oder wie für alle Ordner, in „Dieser Ordner“ der Einstellungen (Ticket 10).
-  folderSettings: [InteractionsFolderSetting]
+  folderSettings: [InteractionsFolderSetting],
+  // Verweise im Terminal und der Eintrag im Sessionkopf einer Terminal-Session (Ticket 34).
+  terminalSession: { header: TerminalDecisionEntry, openLink: openTerminalLink }
 })
