@@ -58,7 +58,7 @@ const line = v.object({
 })
 const refusedLine = v.object({ error: v.unknown() })
 
-export type ChatLine =
+type ChatLine =
   | { kind: 'parts'; parts: OllamaChatPart[]; done?: OllamaChatDone }
   | { kind: 'refused' }
   | { kind: 'invalid' }

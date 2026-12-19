@@ -12,7 +12,7 @@ import type { OllamaModel } from '../../../shared/sessions/ollama'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import type { ToolRegistry, ToolResult } from '../../ports/local-tools'
-import type { OllamaApi, OllamaReason, OllamaTool, OllamaToolCall } from '../../ports/ollama-api'
+import type { OllamaApi, OllamaChatDone, OllamaReason, OllamaTool, OllamaToolCall } from '../../ports/ollama-api'
 import type { OllamaContext } from './context-store'
 import { approvalRequest, finishedTool, offeredTools, runningTool } from './tool-events'
 
@@ -23,9 +23,9 @@ type RunEvent = Extract<NativeEvent, { runId: unknown }>
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
 export type RunBody = DistributiveOmit<RunEvent, 'sessionId' | 'sequence' | 'runId'>
 type Request = Extract<NativeEvent, { kind: 'requested' }>['request']
-export type RunEnd = { kind: 'completed' } | { kind: 'interrupted' } | { kind: 'failed'; reason: NativeReason }
+type RunEnd = { kind: 'completed' } | { kind: 'interrupted' } | { kind: 'failed'; reason: NativeReason }
 
-export interface RunSetup {
+interface RunSetup {
   api: Pick<OllamaApi, 'chat'>
   /** Ohne Register keine Werkzeuge: Das Modell kann keine (G6). */
   registry: ToolRegistry | undefined
@@ -48,16 +48,20 @@ const NOT_RUN = 'Not run: the step limit of this run was reached.'
 const INTERRUPTED = 'Not run: the user interrupted the run.'
 const NOT_APPROVABLE = 'Error: this change cannot be approved in this session.'
 
+// Der Server brach weg (G18): kein Wiederholen, das eigene Wort statt „Verbindung verloren“.
+const failures: Partial<Record<OllamaReason, NativeReason>> = {
+  'server-gone': 'server-crashed',
+  'server-unreachable': 'offline',
+  'model-missing': 'missing',
+  timeout: 'timeout',
+  'invalid-reply': 'invalid-result'
+}
+
 /** Ein Grund der API als Ende des Laufs. Ein 400 heißt, was die Fähigkeiten des Modells sagen, nie der Text. */
 function failureOf(reason: OllamaReason, setup: RunSetup, tools: readonly OllamaTool[]): NativeReason {
-  if (reason === 'server-gone') return 'server-crashed'
-  if (reason === 'server-unreachable') return 'offline'
-  if (reason === 'model-missing') return 'missing'
-  if (reason === 'timeout') return 'timeout'
-  if (reason === 'invalid-reply') return 'invalid-result'
-  if (reason === 'rejected' && ((tools.length && !setup.model.tools) || (setup.think && !setup.model.thinking)))
-    return 'unsupported'
-  return 'failed'
+  const lacking = (tools.length > 0 && !setup.model.tools) || (setup.think && !setup.model.thinking)
+  if (reason === 'rejected' && lacking) return 'unsupported'
+  return failures[reason] ?? 'failed'
 }
 
 async function round(setup: RunSetup, tools: readonly OllamaTool[]) {
@@ -159,6 +163,17 @@ async function callTools(setup: RunSetup, progress: Progress, calls: readonly Ol
   return skipped
 }
 
+/** Verbrauch und Füllung einer Antwort (G21); ob der Kontext voll ist (G7). */
+function account(setup: RunSetup, progress: Progress, done: OllamaChatDone): boolean {
+  const { promptTokens, outputTokens, doneReason } = done
+  progress.usage.input += promptTokens
+  progress.usage.output += outputTokens
+  const used = promptTokens + outputTokens
+  const limit = setup.contextLength
+  setup.emit({ kind: 'context-usage', usage: { used: Math.min(used, limit), limit } })
+  return doneReason === 'length' || used >= limit
+}
+
 /** Eine Runde: Antwort des Modells, Verbrauch, Werkzeuge. Ein Ende, oder `undefined` für die nächste Runde. */
 async function nextRound(setup: RunSetup, progress: Progress): Promise<RunEnd | undefined> {
   if (setup.signal.aborted) return { kind: 'interrupted' }
@@ -167,14 +182,8 @@ async function nextRound(setup: RunSetup, progress: Progress): Promise<RunEnd | 
     return reply.reason === 'canceled'
       ? { kind: 'interrupted' }
       : { kind: 'failed', reason: failureOf(reply.reason, setup, progress.tools) }
-  const { promptTokens, outputTokens, doneReason } = reply.value
-  progress.usage.input += promptTokens
-  progress.usage.output += outputTokens
-  const used = promptTokens + outputTokens
-  const limit = setup.contextLength
-  setup.emit({ kind: 'context-usage', usage: { used: Math.min(used, limit), limit } })
   // Ohne Verdichtung (G7): Voll ist voll, auch wenn die Antwort noch fertig wurde.
-  if (doneReason === 'length' || used >= limit) return { kind: 'failed', reason: 'context-full' }
+  if (account(setup, progress, reply.value)) return { kind: 'failed', reason: 'context-full' }
   if (!calls.length) return { kind: 'completed' }
   const skipped = await callTools(setup, progress, calls)
   if (!(await setup.save())) return { kind: 'failed', reason: 'storage' }

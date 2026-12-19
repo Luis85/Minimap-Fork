@@ -154,11 +154,16 @@ export function ollamaConversation(
     })
   }
 
+  function blocked(input: NativeStart): NativeReason | undefined {
+    if (closed) return 'connection-lost'
+    if (active || starting) return 'busy'
+    if (input.sessionId !== sessionId) return 'wrong-session'
+    if (input.config.cwd !== cwd) return 'missing-folder'
+  }
+
   async function start(input: NativeStart): Promise<NativeReply<true>> {
-    if (closed) return { reason: 'connection-lost' }
-    if (active || starting) return { reason: 'busy' }
-    if (input.sessionId !== sessionId) return { reason: 'wrong-session' }
-    if (input.config.cwd !== cwd) return { reason: 'missing-folder' }
+    const reason = blocked(input)
+    if (reason) return { reason }
     const text = userText(input)
     if ('reason' in text) return text
     starting = true

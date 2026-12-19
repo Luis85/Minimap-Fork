@@ -34,7 +34,7 @@ export interface OllamaContext {
   messages: OllamaMessage[]
 }
 
-export type ContextRead = { value: OllamaContext } | { reason: 'missing' | 'corrupt' | 'storage' }
+type ContextRead = { value: OllamaContext } | { reason: 'missing' | 'corrupt' | 'storage' }
 
 // Kennungen vergibt der Adapter selbst; trotzdem nie ein Pfad aus fremden Zeichen.
 const safeThread = v.pipe(v.string(), v.regex(/^[A-Za-z0-9-]{1,100}$/))

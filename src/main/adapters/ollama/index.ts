@@ -9,9 +9,9 @@ import { ollamaInstalled } from './install'
 import { ollamaProvider } from './provider'
 
 /** `num_ctx` ohne eigene Einstellung (G7); die Einstellung je Modell folgt mit ollama-integration/09. */
-export const OLLAMA_DEFAULT_CONTEXT = 8192
+const OLLAMA_DEFAULT_CONTEXT = 8192
 
-export interface OllamaChatParts {
+interface OllamaChatParts {
   /** Der Ordner der Kontextdateien unter den App-Daten (`ollama/`, G10). */
   folder: string
   files: Pick<EnvironmentFiles, 'readText'>

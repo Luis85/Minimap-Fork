@@ -84,3 +84,12 @@ it('erhält kompakte Historien mit ausgesparten Zwischenständen', () => {
   expect(parseEvents([start, first, last]).events).toEqual([start, first, last])
   expect(() => parseEvents([start, last, first])).toThrow()
 })
+
+it('zeigt Denkschritte und Verbrauch eines Laufs vorerst nicht als eigene Zeile (ollama-integration/06)', () => {
+  const { rows, record } = setup()
+  record({ kind: 'thinking-delta', text: 'Hm' })
+  record({ kind: 'usage', inputTokens: 146, outputTokens: 21 })
+  expect(rows).toEqual([])
+  record({ kind: 'failed', reason: 'step-limit', reusable: true })
+  expect(rows).toMatchObject([{ kind: 'event', event: { kind: 'failed', reason: 'step-limit' } }])
+})

@@ -154,18 +154,24 @@ export function applyNativeEvent(state: NativeSnapshot, update: NativeEvent): Ch
 }
 
 type RunEvent = Exclude<NativeEvent, { kind: 'closed' | 'connection-lost' | 'started' }>
+// Ereignisse, die am Stand nur die Folgenummer ändern.
+type Passing = Extract<
+  RunEvent,
+  { kind: 'steered' | 'tool' | 'text-delta' | 'thinking-delta' | 'usage' | 'unknown-message' }
+>
+const passing: ReadonlySet<NativeEvent['kind']> = new Set<Passing['kind']>([
+  'steered',
+  'tool',
+  'text-delta',
+  'thinking-delta',
+  'usage',
+  'unknown-message'
+])
+const isPassing = (update: RunEvent): update is Passing => passing.has(update.kind)
 function applyRunEvent(state: Active, update: RunEvent, next: Omit<NativeSnapshot, 'phase'>): Change {
   if (update.kind === 'context-usage')
     return { ...state, sequence: update.sequence, contextUsage: update.usage ?? undefined }
-  if (update.kind === 'steered') return { ...state, sequence: update.sequence }
-  if (
-    update.kind === 'tool' ||
-    update.kind === 'text-delta' ||
-    update.kind === 'thinking-delta' ||
-    update.kind === 'usage' ||
-    update.kind === 'unknown-message'
-  )
-    return { ...state, sequence: update.sequence }
+  if (isPassing(update)) return { ...state, sequence: update.sequence }
   if (update.kind === 'resolved') return resolveRequest(state, update)
   if (update.kind === 'requested') {
     if (state.pending.some((item) => item.requestId === update.request.requestId)) return { reason: 'wrong-request' }

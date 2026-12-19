@@ -29,7 +29,7 @@ const shortText = v.pipe(v.string(), v.nonEmpty(), v.maxLength(SUBJECT_LIMIT))
 
 // Kennungen prüft schon das Lesen des Streams (`chat-wire.ts`); der Ersatz greift nie.
 const fallbackAction = v.parse(actionId, 'call')
-export function actionIdOf(call: OllamaToolCall) {
+function actionIdOf(call: OllamaToolCall) {
   const parsed = v.safeParse(actionId, call.id)
   return parsed.success ? parsed.output : fallbackAction
 }

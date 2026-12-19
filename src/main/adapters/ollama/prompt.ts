@@ -9,7 +9,7 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 // Kleine Modelle haben wenig Kontext (G7): Ein großes AGENTS.md wird abgeschnitten, nicht weggelassen.
 const AGENTS_LIMIT = 16_000
 
-export interface PromptInput {
+interface PromptInput {
   cwd: AbsolutePath
   /** Die Namen der angebotenen Werkzeuge; leer bei einem Modell ohne Werkzeuge (G6). */
   tools: readonly string[]

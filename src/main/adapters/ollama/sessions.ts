@@ -71,7 +71,10 @@ export function ollamaSessions(deps: ConversationDeps, id: v.InferOutput<typeof 
       return { value: true }
     },
     async forget(sessionId, thread) {
-      await conversations.get(sessionId)?.close().catch(() => undefined)
+      await conversations
+        .get(sessionId)
+        ?.close()
+        .catch(() => undefined)
       await deps.store.remove(thread)
     }
   }
