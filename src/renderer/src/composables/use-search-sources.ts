@@ -5,6 +5,7 @@ import type { SearchGroup, SearchHit, SearchSource } from '../search/app-search'
 import { actionSource } from '../search/sources/actions'
 import { textSource } from '../search/sources/text'
 import { corePlugins } from '../../../shared/plugins'
+import { switchedOff } from '../../../shared/plugins/order'
 import { stoppedCommands } from '../../../shared/plugins/registry'
 import { useAppCommandsStore } from '../stores/app-commands'
 import { useEnvironmentStore } from '../stores/environment'
@@ -79,7 +80,7 @@ export function useSearchSources(): SearchSources {
         recording: recording.value
       },
       fileOpen: view.activeFile !== undefined,
-      stopped: stoppedCommands(corePlugins, settings.values.disabledPlugins),
+      stopped: stoppedCommands(corePlugins, switchedOff(corePlugins, settings.values.pluginSwitches)),
       extensions: inEnvironment.value ? extensionActions() : [],
       // Die Suche ist schon zu: Der Fokus ist zurück beim Auslöser.
       ui: inEnvironment.value

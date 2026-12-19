@@ -4,7 +4,7 @@
  * demselben Build für Kern und Host. Hier statt in `compose.ts`, damit der Zusammenbau nur wenige Zeilen braucht.
  *
  * - `start` (nach den Routen) nimmt Verbindungen an und liest die Nutzerdaten; der Host startet, sobald der Lader
- *   Haupt-Teile kennt, und gleicht ab, wenn sich der Schalter `disabledPlugins` ändert. Ohne `AppParts.extensionHost`
+ *   Haupt-Teile kennt, und gleicht ab, wenn sich der Schalter `pluginSwitches` ändert. Ohne `AppParts.extensionHost`
  *   (Tests) startet nie einer.
  * - Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): ihr Gateway fragt Lader und Aufsicht; nach dem Start
  *   bekommen gespeicherte Grants die Pipe dieses Laufs (`resume`). `reload` und `status` gelten für die Erweiterung, deren
@@ -19,7 +19,7 @@ import { userExtensions as userExtensionsContract } from '../../shared/contract/
 import { idOfInstance } from '../../shared/extension-api/discover'
 import type { HostInfo } from '../../shared/host'
 import { corePlugins } from '../../shared/plugins'
-import { switchedOrder } from '../../shared/plugins/order'
+import { switchedOff, switchedOrder } from '../../shared/plugins/order'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { AppFiles } from '../host'
 import type { AppLanguage } from '../i18n'
@@ -100,10 +100,10 @@ export function extensionHostParts(options: Options): Disposable &
   const host = createExtensionHost({
     start: () => (parts ? parts.ipc.start(build) : { dispose() {}, onExit() {} }),
     parts: async () => (parts ? userExtensions.mainParts() : []),
-    disabled: () => settings.get('disabledPlugins'),
+    disabled: () => switchedOff(corePlugins, settings.get('pluginSwitches')),
     safeMode: parts?.safeMode ?? false,
     // Was eine Nutzer-Erweiterung in `uses` nennen darf: die Kern-Erweiterungen nach dem Schalter (Q22).
-    core: () => switchedOrder(corePlugins, settings.get('disabledPlugins')).start,
+    core: () => switchedOrder(corePlugins, switchedOff(corePlugins, settings.get('pluginSwitches'))).start,
     notify(key, reason) {
       options.broadcast(userExtensionsContract.disabled, { id: idOfInstance(key), key, reason })
       switchEvents.failed(key, reason)
@@ -123,7 +123,7 @@ export function extensionHostParts(options: Options): Disposable &
   })
   let served: Disposable | undefined
   const unsubscribe = settings.onSet((key) => {
-    if (key === 'disabledPlugins') void host.refresh()
+    if (key === 'pluginSwitches') void host.refresh()
   })
   const unwatchSlow = options.liveEvents.onSlowConsumer((connection, cursor) => {
     if (connection.kind === 'extension-host') host.slowConsumer(cursor)

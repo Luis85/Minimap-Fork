@@ -54,7 +54,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       setupAutoOffer: true,
       closeHintShown: false,
       closeButton: 'tray',
-      disabledPlugins: []
+      pluginSwitches: {}
     })
   })
 
@@ -68,11 +68,26 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
   it('abgeschaltete Erweiterungen (erweiterungen/07): eine fremde Kennung fällt weg, die übrigen bleiben', () => {
     const { values, invalid } = readSettings({ disabledPlugins: ['system-monitor', 'Kein Name', 7, 'inbox'] })
     expect(invalid).toEqual([])
-    expect(values.disabledPlugins).toEqual(['system-monitor', 'inbox'])
+    expect(values.pluginSwitches).toEqual({ 'system-monitor': 'off', inbox: 'off' })
     expect(readSettings({ disabledPlugins: 'system-monitor' })).toMatchObject({
-      values: { disabledPlugins: [] },
-      invalid: ['disabledPlugins']
+      values: { pluginSwitches: {} },
+      invalid: []
     })
+  })
+
+  it('Schalter mit Vorgabe (erweiterungen/37): ohne Eintrag leer, eine fremde Kennung oder ein fremder Zustand fällt weg', () => {
+    expect(readSettings({}).values.pluginSwitches).toEqual({})
+    const { values, invalid } = readSettings({
+      pluginSwitches: { inbox: 'off', canvas: 'on', 'Kein Name': 'off', worktrees: 'vielleicht' }
+    })
+    expect(invalid).toEqual([])
+    expect(values.pluginSwitches).toEqual({ inbox: 'off', canvas: 'on' })
+  })
+
+  it('ein gespeichertes disabledPlugins gilt als „aus“, ein ausdrücklicher Schalter gewinnt (erweiterungen/37)', () => {
+    const stored = { disabledPlugins: ['inbox', 'canvas'], pluginSwitches: { inbox: 'on' } }
+    expect(readSettings(stored).values.pluginSwitches).toEqual({ inbox: 'on', canvas: 'off' })
+    expect(readSettings(stored).values).not.toHaveProperty('disabledPlugins')
   })
 
   it('behält gültige Faltungen, wenn ein anderer Dateieintrag beschädigt ist', () => {

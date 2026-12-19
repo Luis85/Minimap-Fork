@@ -61,8 +61,8 @@ describe('useExtensionList: Einstellungen einer Erweiterung speichern (erweiteru
     await vi.waitFor(() => expect(list.entries.value[0]?.state).toEqual({ kind: 'failed', reason: 'load-failed' }))
     await list.toggle('probe', true)
     expect(api.settings.set.mock.calls.map(([change]) => change)).toEqual([
-      { key: 'disabledPlugins', value: ['probe'] },
-      { key: 'disabledPlugins', value: [] }
+      { key: 'pluginSwitches', value: { probe: 'off' } },
+      { key: 'pluginSwitches', value: { probe: 'on' } }
     ])
     api.answer(contract.app.pluginFailures, () => [])
   })
@@ -127,7 +127,7 @@ describe('useExtensionList: Nutzer-Erweiterungen (erweiterungen/10)', () => {
     await vi.waitFor(() => expect(list.entries.value[1]?.state).toEqual({ kind: 'on' }))
     await list.toggle('zaehler', false)
     expect(api.app.mayDisablePlugin).toHaveBeenCalledWith({ id: 'zaehler' })
-    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'disabledPlugins', value: ['zaehler'] })
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'pluginSwitches', value: { zaehler: 'off' } })
     expect(list.entries.value[1]?.state).toEqual({ kind: 'off' })
   })
 })
@@ -136,20 +136,20 @@ describe('useExtensionList: Abschalten nach den Rückfragen aller Fenster (erwei
   it('fragt erst den Hauptprozess (Felder aller Fenster, laufende Arbeit); nur mit Ja geht sie aus', async () => {
     await useExtensionList().toggle('probe', false)
     expect(api.app.mayDisablePlugin).toHaveBeenCalledWith({ id: 'probe' })
-    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'disabledPlugins', value: ['probe'] })
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'pluginSwitches', value: { probe: 'off' } })
   })
 
   it('nach „Abbrechen“ in einem Fenster bleibt sie an', async () => {
     api.answer(contract.app.mayDisablePlugin, () => false)
     await useExtensionList().toggle('probe', false)
     expect(api.settings.set).not.toHaveBeenCalled()
-    expect(useSettingsStore().values.disabledPlugins).toEqual([])
+    expect(useSettingsStore().values.pluginSwitches).toEqual({})
   })
 
   it('einschalten fragt nicht', async () => {
-    useSettingsStore().set('disabledPlugins', ['probe'])
+    useSettingsStore().set('pluginSwitches', { probe: 'off' })
     await useExtensionList().toggle('probe', true)
     expect(api.app.mayDisablePlugin).not.toHaveBeenCalled()
-    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'disabledPlugins', value: [] })
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'pluginSwitches', value: { probe: 'on' } })
   })
 })

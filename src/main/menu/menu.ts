@@ -30,6 +30,7 @@ import { messages } from '../../shared/i18n/current'
 import type { ClaudeReady } from '../claude-check'
 import { AUTO_SAVE_MENU_ID, ENVIRONMENT_ONLY, NEEDS_CLAUDE, PLUGIN_COMMANDS, SIDEBAR_MENU_ID } from './app-menu-items'
 import { corePlugins } from '../../shared/plugins'
+import { switchedOff } from '../../shared/plugins/order'
 import { stoppedCommands } from '../../shared/plugins/registry'
 import { app as appContract } from '../../shared/contract/app'
 import type { Settings } from '../settings'
@@ -100,7 +101,8 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
   }
 
   /** Die Befehle der Erweiterungen, die gerade nicht laufen (erweiterungen/07). */
-  const stopped = (): ReadonlySet<string> => stoppedCommands(corePlugins, settings.get('disabledPlugins'))
+  const stopped = (): ReadonlySet<string> =>
+    stoppedCommands(corePlugins, switchedOff(corePlugins, settings.get('pluginSwitches')))
 
   /**
    * Die Einträge einer Umgebung sind im Fenster der Startseite aus (U14); die für
@@ -253,7 +255,7 @@ export function installMenu(parts: MenuParts): Disposable & AppCommands {
       if (key === 'sidebarCollapsed') syncSidebarMenuItem()
       // Auch von der Seite Einstellungen (app-rahmen/75): Das Häkchen folgt.
       if (key === 'autoSave') menus.setChecked(AUTO_SAVE_MENU_ID, settings.get('autoSave'))
-      if (key === 'disabledPlugins') updateEnvironmentItems()
+      if (key === 'pluginSwitches') updateEnvironmentItems()
     }),
     language.onLanguageChanged((chosen) => {
       buildMenu()

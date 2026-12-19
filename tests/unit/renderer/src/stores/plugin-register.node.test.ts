@@ -42,7 +42,7 @@ describe('usePluginRegisterStore (erweiterungen/25)', () => {
     const register = usePluginRegisterStore()
     register.connectUsers(() => [userProbe(probeManifest('zaehler'))])
     register.setEnabled('zaehler', false)
-    expect(useSettingsStore().values.disabledPlugins).toEqual(['zaehler'])
+    expect(useSettingsStore().values.pluginSwitches).toEqual({ zaehler: 'off' })
     expect(register.states.get('zaehler')).toEqual({ state: 'off' })
     expect(register.running.has('zaehler')).toBe(false)
     register.setEnabled('zaehler', true)

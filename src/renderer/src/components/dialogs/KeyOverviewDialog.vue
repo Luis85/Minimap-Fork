@@ -9,6 +9,7 @@ import { buildKeyOverview } from '../../../../shared/key-overview'
 import { filterOverview } from '../../../../shared/key-overview-filter'
 import type { WindowKind } from '../../../../shared/key-catalog'
 import { corePlugins } from '../../../../shared/plugins'
+import { switchedOff } from '../../../../shared/plugins/order'
 import { stoppedCommands } from '../../../../shared/plugins/registry'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
@@ -32,7 +33,7 @@ const areas = computed(() =>
     host: api.host.id,
     window: props.windowKind,
     m: t.value,
-    stopped: stoppedCommands(corePlugins, settings.values.disabledPlugins)
+    stopped: stoppedCommands(corePlugins, switchedOff(corePlugins, settings.values.pluginSwitches))
   })
 )
 const found = computed(() => filterOverview(areas.value, query.value))

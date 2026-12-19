@@ -3,7 +3,7 @@
  * der Liste der Erweiterungen („Für alle Ordner“, „Aus diesem Ordner“). Reine Logik ohne Vue; Code der Erweiterungen
  * läuft dafür nicht (Q17).
  *
- * Eine bereite läuft, solange sie nicht in `disabledPlugins` steht und alles, was sie nutzt (`uses`), läuft: eine
+ * Eine bereite läuft, solange der Schalter sie nicht abschaltet (`pluginSwitches`, `switchedOff`) und alles, was sie nutzt (`uses`), läuft: eine
  * Kern-Erweiterung oder eine andere bereite. Sonst „aus“ bzw. „braucht X“, wie bei den Kern-Erweiterungen. Die Folge
  * rechnet mit denselben Funktionen wie das Register des Fensters (`manifestToPlugin`, `registerPlugins`,
  * `switchedOrder`, erweiterungen/25); Darstellungsdaten (Name, Version, Art und Grenzen der Einstellungen) liest die
@@ -73,7 +73,7 @@ export function readUserExtensions(listed: readonly Listed[]): LoadedExtension[]
 }
 
 interface Switches {
-  /** `disabledPlugins`. */
+  /** Die abgeschalteten (`switchedOff` über `pluginSwitches`). */
   readonly disabled: readonly string[]
   /** Die Kern-Erweiterungen, die laufen. */
   readonly core: readonly string[]
