@@ -1,13 +1,17 @@
 <script setup lang="ts">
 /**
- * Ein Blatt im Compose-Baum (agent-driven-interactions/11): Auswahl, Ranking oder Slider. Ein Wert geht nur als
- * lokale Auswahl des Blatts an den Hauptprozess (`select` mit `leafId`); nichts sendet, nichts navigiert.
+ * Ein Blatt im Compose-Baum (agent-driven-interactions/11): Auswahl, Ranking oder Slider; dazu Text und Plan (43),
+ * Vergleich (36), Mehrfach- und Einzelwahl (45). Ein Wert geht nur als lokale Auswahl des Blatts an den Hauptprozess (`select` mit `leafId`); nichts sendet, nichts navigiert.
  */
+import { computed } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { ComposeLeaf, ComposeValue } from '../../../../shared/interactions/quick/compose-tree'
+import { useMessages } from '../../composables/use-i18n'
+import { fieldLabelOf } from '../../interactions/field-labels'
 import { useInteractionsStore } from '../../stores/interactions'
 import ChoiceField from './ChoiceField.vue'
 import CompareField from './CompareField.vue'
+import ManyField from './ManyField.vue'
 import PlanField from './PlanField.vue'
 import RankingField from './RankingField.vue'
 import SliderField from './SliderField.vue'
@@ -18,14 +22,23 @@ const store = useInteractionsStore()
 
 const pick = (value: ComposeValue) => void store.select(props.item, { leafId: props.leaf.id, value })
 const valueOf = () => props.item.values?.[props.leaf.id]
+const idsOf = (): string[] | undefined => {
+  const value = valueOf()
+  return Array.isArray(value) ? value : undefined
+}
+/** Ticket 45: Die Felder von sources, bug und handoff heißen nach dem Katalog. */
+const t = useMessages()
+const label = computed(() => fieldLabelOf(props.item, props.leaf, t.value.interactions))
 </script>
 
 <template>
   <TextField
     v-if="leaf.kind === 'text'"
-    :label="leaf.label"
+    :data-field="leaf.id"
+    :label="label"
     :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
     :optional="leaf.optional"
+    :single-line="leaf.singleLine"
     :disabled="disabled"
     @pick="pick"
   />
@@ -33,7 +46,7 @@ const valueOf = () => props.item.values?.[props.leaf.id]
   <ChoiceField
     v-else-if="leaf.kind === 'choice'"
     data-test="leaf-choice"
-    :legend="leaf.label"
+    :legend="label"
     :options="leaf.options"
     :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
     :recommended-id="leaf.recommendedId"
@@ -52,6 +65,25 @@ const valueOf = () => props.item.values?.[props.leaf.id]
     v-else-if="leaf.kind === 'compare'"
     :leaf="leaf"
     :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
+    :disabled="disabled"
+    @pick="pick"
+  />
+  <ManyField
+    v-else-if="leaf.kind === 'many'"
+    :leaf="leaf"
+    :label="label"
+    :value="idsOf()"
+    :disabled="disabled"
+    @pick="pick"
+  />
+  <ChoiceField
+    v-else-if="leaf.kind === 'single'"
+    data-test="leaf-single"
+    :data-field="leaf.id"
+    :legend="label"
+    :options="leaf.options"
+    :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
+    :optional="leaf.optional"
     :disabled="disabled"
     @pick="pick"
   />

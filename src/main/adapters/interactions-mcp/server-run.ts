@@ -48,7 +48,9 @@ export const SERVER_INSTRUCTIONS =
  * Steigt mit jeder Erweiterung der Werkzeuge (Q90); 1.1: Kurzformat (agent-driven-interactions/42);
  * 1.3: Blatt `compare` im Compose-Baum (agent-driven-interactions/36); 1.4 ist für Ticket 47 vorgesehen;
  * 1.6: budget, scope und die Blätter text und plan (agent-driven-interactions/43);
- * 1.7: Datenknoten im Compose-Baum (agent-driven-interactions/37); 1.8 und 1.9 sind für 45 und 47 vorgesehen;
+ * 1.7: Datenknoten im Compose-Baum (agent-driven-interactions/37);
+ * 1.8: sources, bug und handoff mit den Blättern many und single, Text einzeilig (agent-driven-interactions/45);
+ * 1.9 ist für 47 vorgesehen;
  * 1.10: Katalog der Standardvorlagen mit list_templates, get_template, create_from_template (agent-driven-interactions/13).
  */
 const SERVER_VERSION = '1.10.0'
