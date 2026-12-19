@@ -27,6 +27,14 @@ Drei Ziele des Nutzers:
   - eine Doku je Erweiterung, erzeugt aus den Definitionen;
   - MCP-Werkzeuge für Agenten (`list_events` mit Beispiel und Herkunft, `events_since` nur zum Lesen).
 
+### E5 Vorher und nachher (Nutzer, 19. Dezember 2026)
+
+Läufe und Aufgaben melden sich vorher und nachher: `workflow.run-started`/`run-ended` und `workflow.task-started`/`task-ended` (128). Vor dem Lauf und vor jeder Aufgabe können Erweiterungen eingreifen, also ablehnen oder deklarierte Eingabefelder ändern (136). Ereignisse bleiben Tatsachen, die nichts aufhalten; der Eingriff ist ein eigener, abwartender Aufruf, fail-closed nach 5 Sekunden.
+
+### E6 Eine Schnittstelle, kein Wildwuchs (Nutzer, 19. Dezember 2026)
+
+Am Ende des Laufs nutzt jeder Verbraucher von Git eine Schnittstelle der Erweiterung `git` (134), und jede Meldung „etwas ist passiert“ läuft über den Ereigniskatalog (135). Beides prüft ein Lint-Test, damit es so bleibt.
+
 ## Leitplanken (gelten für jedes Ticket)
 
 - Ereignisse bleiben nur zum Lesen (ADR 0027): keine Hooks, kein Veto. Ein Workflow, der auf ein Ereignis startet, ist ein Abonnent, der einen Befehl ausführt.
@@ -50,7 +58,8 @@ Drei Ziele des Nutzers:
 | 130 | [Git als feste Kern-Erweiterung](../issues/130-git-als-feste-kern-erweiterung.md) | 123 |
 | 131 | [Ereignisse von Git](../issues/131-ereignisse-von-git.md) | 125, 130 |
 | 132 | [Benannte Git-Lesefunktionen in der API v1](../issues/132-git-lesen-in-der-api-v1.md) | 130 |
-| 133 | [Journey: Git-Ereignis startet Workflow, Lauf meldet sich](../issues/133-journey-ereignis-workflow-git.md) | 127, 129, 131 |
+| 133 | [Journey: Git-Ereignis startet Workflow, Lauf meldet sich](../issues/133-journey-ereignis-workflow-git.md) | 127, 129, 131, 134, 135, 136 |
+| 136 | [Eingriffe vor Lauf und Aufgabe](../issues/136-eingriffe-vor-lauf-und-aufgabe.md) | 124, 128 |
 
 Am 19. Dezember 2026 hat der Nutzer die Blocker aus der Erweiterungs-Architektur (erweiterungen/19, 25, 37) gelockert: gebaut wird auf `main`, die parallele Sitzung zieht nach.
 
