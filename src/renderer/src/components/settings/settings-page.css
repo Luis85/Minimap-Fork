@@ -214,10 +214,10 @@
     max-width: none;
   }
 
-  /* Ein Haken allein, auch mit seinem Zustandswort davor, bleibt neben seiner Beschriftung; Zeilen mit weiteren
-     Knöpfen (Ribbon) stapeln wie die übrigen, ob ein Bereich ausgeblendet ist oder nicht. */
-  .settings-row:has(> .settings-row-control > input[type='checkbox']:only-child),
-  .settings-row:has(> .settings-row-control > .state:first-child + input[type='checkbox']:last-child) {
+  /* Ein Haken als einziges Bedienelement (`label`), auch mit seinem Zustandswort davor, bleibt neben seiner
+     Beschriftung; Gruppen mit weiteren Knöpfen (Ribbon) stapeln wie die übrigen, ob ein Bereich ausgeblendet ist
+     oder nicht. */
+  label.settings-row:has(> .settings-row-control > input[type='checkbox']:last-child) {
     flex-direction: row;
     align-items: center;
   }
