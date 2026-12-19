@@ -9,12 +9,7 @@ import * as v from 'valibot'
 import { ACTIVATION_CHOICES } from '../interactions/activation'
 import { FILE_DECISIONS, type FileAccessItem } from '../interactions/file-access'
 import { counterSchema, interactionIdSchema, localIdSchema } from '../interactions/ids'
-import {
-  NETWORK_FAILURES,
-  NETWORK_HEADERS,
-  NETWORK_METHODS,
-  type NetworkAccessItem
-} from '../interactions/network-access'
+import { NETWORK_FAILURES, NETWORK_METHODS, type NetworkAccessItem } from '../interactions/network-access'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { event, none, request, schemaOf } from './define'
 
@@ -41,13 +36,18 @@ const fileItem = schemaOf<FileAccessItem>()(
 )
 const fileRefused = v.object({ reason: v.picklist(INTERACTION_REASONS) })
 
+const headerValue = v.exactOptional(v.pipe(v.string(), v.maxLength(200)))
+
 const networkItem = schemaOf<NetworkAccessItem>()(
   v.object({
     id: localIdSchema,
     purpose: v.pipe(v.string(), v.maxLength(200)),
     method: v.picklist(NETWORK_METHODS),
     url: v.pipe(v.string(), v.maxLength(2_048)),
-    headers: v.exactOptional(v.record(v.picklist(NETWORK_HEADERS), v.pipe(v.string(), v.maxLength(200)))),
+    // Je erlaubte Kopfzeile ein Feld statt `record` mit Auswahl: So lässt sich das Manifest als JSON Schema schreiben.
+    headers: v.exactOptional(
+      v.object({ accept: headerValue, 'accept-language': headerValue, 'content-type': headerValue })
+    ),
     body: v.exactOptional(v.pipe(v.string(), v.maxLength(16 * 1024))),
     decision: v.picklist([...FILE_DECISIONS, 'ask']),
     outcome: v.exactOptional(
