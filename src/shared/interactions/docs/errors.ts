@@ -37,6 +37,13 @@ export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly Quick
     { path: '/content/steps/<i>/when/step', rule: 'earlier_step', when: 'condition names itself or a later step' },
     { path: '/content/steps/<i>/when/equals', rule: 'known_option', when: 'condition names no option of that step' },
     { path: '/content/steps/<i>/group', rule: 'invalid_value', when: 'steps of one group are not adjacent' },
+    // Ticket 16: Das Dokument der Übernahme ist ein Markdown-Pfad im Arbeitsordner.
+    {
+      path: '/content/document/path',
+      rule: 'pattern',
+      when: 'document path is absolute, leaves the folder or uses \\'
+    },
+    { path: '/content/document/path', rule: 'invalid_value', when: 'document is not a .md file' },
     { path: '/payload/answers/<i>/stepId', rule: 'unique_ids', when: 'answer names a step twice' },
     { path: '/payload/answers/<i>/stepId', rule: 'known_option', when: 'answer names an unknown step' },
     { path: '/payload/answers/<i>/optionId', rule: 'known_option', when: 'answer names an unknown option' },
