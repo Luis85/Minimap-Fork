@@ -38,6 +38,10 @@ Die Sätze „Was geschah“ sind englisch, wie die Beschreibungen der MCP-Werkz
 | `workflow.task-started` | A task of a workflow run is about to run. | `run`: Kennung<br>`task`: Kennung (`^\S+$`)<br>`kind`: `human`, `prompt`, `service`, `agent`, `call` | window, extension-host, local |
 | `workflow.task-ended` | A task of a workflow run came to an end, did not run, or has an unclear outcome. | `run`: Kennung<br>`task`: Kennung (`^\S+$`)<br>`outcome`: `completed`, `failed`, `skipped`, `rejected`, `unknown` | window, extension-host, local |
 | `workflow.activation-changed` | The activation of a workflow trigger is now active, paused or off. | `environment`: Kennung<br>`workflow`: Kennung (`^\S+$`)<br>`state`: `active`, `paused`, `off` | window, extension-host, local |
+| `git.branch-changed` | A working copy now has a different branch checked out; an empty name means a detached HEAD. | `environment`: Kennung<br>`checkout`: Kennung (`^[^/\\]*$`)<br>`from`: Kennung (`^[^\s~^:?*[\\]*$`)<br>`to`: Kennung (`^[^\s~^:?*[\\]*$`) | window, extension-host, local |
+| `git.head-moved` | The commit of HEAD moved while the working copy stayed on its branch: commit, reset, merge, rebase or pull. | `environment`: Kennung<br>`checkout`: Kennung (`^[^/\\]*$`)<br>`from`: Kennung (`^[0-9a-f]{40}(?:[0-9a-f]{24})?$`)<br>`to`: Kennung (`^[0-9a-f]{40}(?:[0-9a-f]{24})?$`)<br>`branch`: Kennung (`^[^\s~^:?*[\\]*$`) | window, extension-host, local |
+| `git.status-changed` | A working copy changed between clean, changes, conflict and a running merge or rebase. | `environment`: Kennung<br>`checkout`: Kennung (`^[^/\\]*$`)<br>`state`: `clean`, `changes`, `conflict`, `operation` | window, extension-host, local |
+| `git.upstream-changed` | The branch of a working copy is now in sync, ahead, behind or diverged against its upstream, or has none. | `environment`: Kennung<br>`checkout`: Kennung (`^[^/\\]*$`)<br>`state`: `none`, `in-sync`, `ahead`, `behind`, `diverged` | window, extension-host, local |
 
 <!-- Ende des Katalogs -->
 
