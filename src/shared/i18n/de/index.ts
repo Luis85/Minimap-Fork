@@ -43,6 +43,7 @@ import { search } from './search'
 import { keyOverview } from './key-overview'
 import { mcpServer } from './mcp-server'
 import { costs } from './costs'
+import { costPrices } from './cost-prices'
 import { corePlugins } from '../../plugins'
 import { messagesOf, withPlugins } from '../../plugins/registry'
 
@@ -100,6 +101,7 @@ const coreDe = {
   keyOverview,
   mcpServer,
   costs,
+  costPrices,
   autopilot
 }
 

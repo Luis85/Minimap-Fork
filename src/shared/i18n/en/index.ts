@@ -44,6 +44,7 @@ import { search } from './search'
 import { keyOverview } from './key-overview'
 import { mcpServer } from './mcp-server'
 import { costs } from './costs'
+import { costPrices } from './cost-prices'
 import { corePlugins } from '../../plugins'
 import { messagesOf } from '../../plugins/registry'
 
@@ -101,6 +102,7 @@ export const en: Messages = {
   keyOverview,
   mcpServer,
   costs,
+  costPrices,
   autopilot,
   // Die Teile der Kern-Erweiterungen (erweiterungen/03); dass sie keinen Namen des Kerns tragen, prüft `de`.
   ...messagesOf(corePlugins, 'en')
