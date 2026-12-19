@@ -55,7 +55,7 @@ export interface UsageContext {
  * einer Abzweigung und Antworten, die eine andere Datei der Umgebung schon
  * zählt, kommen hier nicht an.
  */
-export interface UsageLine extends Omit<ParsedLine, 'copied'> {
+interface UsageLine extends Omit<ParsedLine, 'copied'> {
   /**
    * Die erste Zeile ihrer `message.id` in dieser Datei. Eine Antwort steht als
    * eine Zeile je Inhaltsblock da, alle mit derselben `usage`: Tokens zählen nur
@@ -127,7 +127,7 @@ const tokenPart: UsagePart = (usage, { facts, firstOfMessage }, { dayOf }) => {
 }
 
 /** Die Teile von kosten/02 und die Kennzahlen von kosten/12. */
-export const USAGE_PARTS: readonly UsagePart[] = [
+const USAGE_PARTS: readonly UsagePart[] = [
   placePart,
   sessionPart,
   tokenPart,

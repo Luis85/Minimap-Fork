@@ -14,7 +14,7 @@ export type CostAmount = { kind: 'known'; usd: number } | { kind: 'partial'; usd
 /** Worauf ein Betrag beruht: Schätzung aus der Preistabelle oder Angabe von Claude Code. */
 export type AmountBasis = 'estimated' | 'reported'
 
-export type DayStyle = 'short' | 'long' | 'weekday'
+type DayStyle = 'short' | 'long' | 'weekday'
 
 interface Formats {
   usd: Intl.NumberFormat

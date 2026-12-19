@@ -20,7 +20,7 @@ const LABELS: Partial<Record<View['kind'], (view: View, data: Names | undefined)
   costs: (view, data) => scopeTitle(data, view.kind === 'costs' ? view.scope : undefined)
 }
 
-export interface BackLink {
+interface BackLink {
   label: string
   /** `true`: Zurück im Verlauf; sonst eine Ebene hinauf. */
   history: boolean

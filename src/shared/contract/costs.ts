@@ -156,10 +156,10 @@ const data = schemaOf<CostData>()(
 )
 
 /** So groß darf der Text einer CSV-Datei höchstens sein. */
-export const COST_CSV_MAX = 32 * 1024 * 1024
+const COST_CSV_MAX = 32 * 1024 * 1024
 
 /** `denied`: keine Rechte am gewählten Ort; `io`: Schreiben scheiterte sonst. */
-export const COST_EXPORT_REASONS = ['denied', 'io'] as const
+const COST_EXPORT_REASONS = ['denied', 'io'] as const
 
 const exported = v.variant('kind', [
   v.object({ kind: v.literal('saved') }),

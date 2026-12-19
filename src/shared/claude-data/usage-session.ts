@@ -21,7 +21,7 @@ import type { SubagentMeta } from './usage-metrics'
 import { mergeBuckets, UNKNOWN, type UsageBuckets } from './usage-sums'
 
 /** Wie weit eine Datei gelesen ist. Ändert sich `identity`, oder ist die Datei kürzer als `offset`, wird sie neu gelesen. */
-export interface FileMark {
+interface FileMark {
   path: string
   /** Gerät und Inode; eine ersetzte Datei hat andere. */
   identity: string

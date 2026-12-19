@@ -43,7 +43,7 @@ export interface CostParts {
 /** So lange sammelt das Abo Meldungen, bevor es liest: höchstens etwa ein Stand je Sekunde (kosten/07). */
 export const COST_COLLECT_MS = 1_000
 
-export interface CostViewParts {
+interface CostViewParts {
   book: Pick<CostBook, 'refresh' | 'noteLinks'>
   prices: Pick<Prices, 'current'>
   configOf(environment: AbsolutePath): Promise<Pick<WorkflowConfig, 'root' | 'epics'>>

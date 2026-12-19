@@ -34,7 +34,7 @@ export interface ReportedMetrics {
 }
 
 /** Ein Werkzeugaufruf, dessen Ergebnis noch aussteht. */
-export interface PendingTool {
+interface PendingTool {
   name: string
   /** `file_path` eines Werkzeugs, das Dateien ändert; zählt erst, wenn das Ergebnis kein Fehler ist. */
   path?: string

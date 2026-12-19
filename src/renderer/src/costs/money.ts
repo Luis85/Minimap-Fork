@@ -47,7 +47,7 @@ export function priceTableOf(data: Pick<CostData, 'prices'>): PriceTable {
 }
 
 /** Alle Tokens einer Summe; Websuche und Abruf sind Anfragen, keine Tokens. */
-export function tokenTotal(tokens: TokenCounts): number {
+function tokenTotal(tokens: TokenCounts): number {
   return tokens.input + tokens.output + tokens.cacheWrite5m + tokens.cacheWrite1h + tokens.cacheRead
 }
 

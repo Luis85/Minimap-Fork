@@ -71,7 +71,7 @@ export interface Route {
 }
 
 /** Eine Antwort des Modells mit ihrem Verbrauch. */
-export interface Answer {
+interface Answer {
   messageId: string
   model: string
   requestedModel?: string

@@ -7,24 +7,6 @@
  */
 import type { UsageScope, UsageState } from '../../shared/claude-data/usage-session'
 
-export type {
-  FileMark,
-  FileRead,
-  ReportedUsage,
-  Runtime,
-  SessionRead,
-  SessionUsage,
-  UsageScope,
-  UsageState
-} from '../../shared/claude-data/usage-session'
-export type {
-  MetricsSum,
-  ReportedMetricsState,
-  SessionMetrics,
-  SubagentMetrics,
-  TranscriptMetrics
-} from '../../shared/claude-data/session-metrics'
-
 export interface UsageTranscripts {
   /**
    * Liest ab `previous` weiter, was in den Projektordnern der Umgebung und ihrer

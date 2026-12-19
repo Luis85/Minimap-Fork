@@ -5,7 +5,7 @@
  */
 import { currentLocale } from '../composables/use-i18n'
 
-export type SortDirection = 'ascending' | 'descending'
+type SortDirection = 'ascending' | 'descending'
 
 export interface SortState<K extends string = string> {
   key: K

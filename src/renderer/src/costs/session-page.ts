@@ -22,12 +22,12 @@ import { dayTotals, historyDays } from './overview'
 import { epicName, featureName, sessionName, ticketName } from './scope'
 import { sessionLines, sessionNotes, type SessionLine, type SessionNote } from './session-lines'
 
-export interface PlaceLink {
+interface PlaceLink {
   id: string
   title: string
 }
 
-export interface ModelRow {
+interface ModelRow {
   key: string
   model: string
   /** Das angefragte Modell, wenn es vom genutzten abweicht. */
@@ -38,22 +38,22 @@ export interface ModelRow {
   share: number
 }
 
-export type TokenKind = 'input' | 'output' | 'cacheWrite5m' | 'cacheWrite1h' | 'cacheRead'
+type TokenKind = 'input' | 'output' | 'cacheWrite5m' | 'cacheWrite1h' | 'cacheRead'
 
-export interface TokenKindRow {
+interface TokenKindRow {
   kind: TokenKind
   money: CostMoney
   share: number
 }
 
-export type SessionTableKind = 'model' | 'tokenKind' | 'provider' | 'effort'
+type SessionTableKind = 'model' | 'tokenKind' | 'provider' | 'effort'
 
 export interface SessionTable {
   kind: SessionTableKind
   rows: ShareRow[]
 }
 
-export interface SessionPage {
+interface SessionPage {
   id: SessionId
   title: string
   status?: SessionStatus

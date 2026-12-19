@@ -45,7 +45,7 @@ export function noTokens(): TokenCounts {
 const KINDS = Object.keys(noTokens()) as (keyof TokenCounts)[]
 
 /** Zählt `added` zu `into` hinzu. */
-export function addTokens(into: TokenCounts, added: TokenCounts): void {
+function addTokens(into: TokenCounts, added: TokenCounts): void {
   for (const kind of KINDS) into[kind] += added[kind]
 }
 

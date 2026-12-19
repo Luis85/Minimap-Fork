@@ -56,7 +56,7 @@ export function bucketsInRange(context: CostContext, session: CostUsage): UsageB
 }
 
 /** Geld und Tokens einer Session im Zeitraum. */
-export function sessionMoney(context: CostContext, session: CostUsage): CostMoney {
+function sessionMoney(context: CostContext, session: CostUsage): CostMoney {
   const money = noMoney()
   for (const bucket of bucketsInRange(context, session))
     addMoney(money, bucketMoney(context.table, bucket, session.route.provider))

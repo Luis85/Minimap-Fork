@@ -16,7 +16,7 @@ import type { CostRow } from './overview'
 import { sessionName } from './scope'
 import { sortRows, type SortColumn, type SortState, type SortValue } from './table-sort'
 
-export type SessionNoteKey =
+type SessionNoteKey =
   | 'shared'
   | 'startedFrom'
   | 'subagents'
@@ -69,7 +69,7 @@ export function sessionNotes(context: CostContext, id: SessionId): SessionNote[]
 }
 
 /** Eine Session als Zeile; der Anteil misst sich an `whole`. */
-export function sessionLine(context: CostContext, id: SessionId, whole: CostTotal): SessionLine {
+function sessionLine(context: CostContext, id: SessionId, whole: CostTotal): SessionLine {
   const { data, usage } = context
   const total = totalOf(context, [id])
   const facts = data.names.sessions[id]

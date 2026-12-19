@@ -36,7 +36,7 @@ export type PriceDraft = Record<string, Record<TokenPriceKind, string>>
 export type PriceField = `${string}:${TokenPriceKind}`
 export const fieldOf = (model: string, kind: TokenPriceKind): PriceField => `${model}:${kind}`
 
-export type ParsedPrice = { value: number } | { reason: 'empty' | 'not-a-number' | 'negative' }
+type ParsedPrice = { value: number } | { reason: 'empty' | 'not-a-number' | 'negative' }
 
 /** Eine Zahl ab 0, mit Komma oder Punkt als Dezimalzeichen, ohne Tausendertrennung. */
 export function parsePrice(text: string): ParsedPrice {
@@ -87,7 +87,7 @@ export function builtInDraft(row: PriceRow, prices = row.builtIn): Record<TokenP
   >
 }
 
-export interface PriceCheck {
+interface PriceCheck {
   /** Felder mit falscher Zahl und leere Felder halb ausgefüllter Zeilen. */
   invalid: ReadonlySet<PriceField>
   /** So viele Felder enthalten keine gültige Zahl. */

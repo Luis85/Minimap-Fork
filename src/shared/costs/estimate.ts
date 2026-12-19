@@ -17,14 +17,14 @@ export interface PriceTable {
  * Stufe, Tempo und Ort einer Antwort (`usage.service_tier`, `speed`, `inference_geo`).
  * Nur `standard`, `standard` und `global` haben einen Preis; ein fehlender Wert gilt als dieser.
  */
-export interface PriceConditions {
+interface PriceConditions {
   serviceTier?: string
   speed?: string
   inferenceGeo?: string
 }
 
 /** `tier`: Stufe, Tempo oder Ort mit Aufschlag, den die Tabelle auslässt. */
-export type CostEstimate =
+type CostEstimate =
   | { kind: 'estimated'; usd: number; entry: PriceEntry }
   | { kind: 'unknown'; reason: 'model' | 'tier' }
 

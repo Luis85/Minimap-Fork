@@ -84,7 +84,7 @@ export function basisFlags(total: CostTotal, data: Pick<CostData, 'prices' | 'ru
   return flags
 }
 
-export interface CostNotice {
+interface CostNotice {
   key: 'bookUnavailable' | 'bookNewer' | 'bookRebuilt' | 'pricesInvalid'
   text: string
 }

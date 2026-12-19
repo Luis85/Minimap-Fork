@@ -48,7 +48,7 @@ export interface SubagentMetrics extends TranscriptMetrics {
  * `missing` ohne `cost-state`; bei einer Abzweigung `without-origin` mit
  * abgezogenem Ursprung, sonst `includes-origin`.
  */
-export type ReportedMetricsState =
+type ReportedMetricsState =
   | { kind: 'missing' }
   | { kind: 'own' | 'without-origin' | 'includes-origin'; metrics: ReportedMetrics }
 
@@ -85,12 +85,12 @@ export interface PathScope {
 }
 
 /** Eine gelesene Datei mit dem, was `meta.json` über ihren Subagenten sagt. */
-export interface MetricsFile {
+interface MetricsFile {
   usage: FileUsage
   meta?: SubagentMeta
 }
 
-export interface MetricsInput {
+interface MetricsInput {
   main?: FileUsage
   subagents: Record<string, MetricsFile>
   /** Bei einer Abzweigung das Transkript des Ursprungs, wenn es bekannt ist. */

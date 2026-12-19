@@ -10,7 +10,7 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { epicSessionsFrom, withEpicSession, type EpicSessions } from '../../shared/workflow/epic-sessions'
 import { APP_FILES, type AppData } from '../ports/app-data'
 
-export interface EpicSessionLinks {
+interface EpicSessionLinks {
   /** Je Epic die verknüpften Sessions der Umgebung; ohne lesbare Datei keine. Auch gelöschte Epics stehen darin. */
   of(environment: AbsolutePath): EpicSessions
   /** Verknüpft die Session mit dem Epic; schon verknüpft gilt als gespeichert. */

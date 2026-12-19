@@ -101,7 +101,7 @@ function countsNote(counts: Record<string, number>): string | undefined {
   return parts.length ? parts.join(', ') : undefined
 }
 
-export interface CountRow {
+interface CountRow {
   name: string
   count: number
 }

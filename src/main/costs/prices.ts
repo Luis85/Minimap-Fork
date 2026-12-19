@@ -69,6 +69,6 @@ export function createPrices({
 }
 
 /** Das Ergebnis von `write`, wie `costs.setPrices` es meldet. */
-export type PriceWrite = { kind: 'saved' } | { kind: 'failed'; reason: (typeof PRICE_WRITE_REASONS)[number] }
+type PriceWrite = { kind: 'saved' } | { kind: 'failed'; reason: (typeof PRICE_WRITE_REASONS)[number] }
 
 export type Prices = ReturnType<typeof createPrices>

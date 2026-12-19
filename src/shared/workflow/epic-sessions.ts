@@ -17,7 +17,7 @@ import { isEpicId } from './config'
 export type EpicSessions = Record<string, SessionId[]>
 
 /** So viele Sessions merkt sich die App je Epic höchstens; die ältesten fallen weg. */
-export const EPIC_SESSIONS_KEPT = 500
+const EPIC_SESSIONS_KEPT = 500
 
 /** Die Liste eines Epics; was keine Liste ist, gilt als leer. */
 const listSchema = v.fallback(v.array(v.unknown()), [])

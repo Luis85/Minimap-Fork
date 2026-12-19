@@ -12,7 +12,7 @@ import { m } from '../composables/use-i18n'
 import { bucketsInRange, totalOf, type CostContext, type CostTotal } from './cost-totals'
 import { addMoney, bucketMoney, byMoney, moneyShare, noMoney, type CostMoney } from './money'
 
-export type BreakdownKind = 'ticketType' | 'provider' | 'model' | 'effort'
+type BreakdownKind = 'ticketType' | 'provider' | 'model' | 'effort'
 
 export interface BreakdownRow {
   key: string

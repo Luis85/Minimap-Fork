@@ -19,7 +19,7 @@ export interface BasisFlags {
   running?: { kind: 'this' } | { kind: 'one'; title: string } | { kind: 'many'; count: number }
 }
 
-export interface BasisLine {
+interface BasisLine {
   key: 'prices' | 'reported' | 'origin' | 'unknown' | 'running'
   text: string
   /** Das Modell, für das die Zeile „Preis eintragen“ anbietet. */

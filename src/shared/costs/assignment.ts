@@ -19,7 +19,7 @@ import { unlistedEpicIds } from '../workflow/epics'
 import type { Feature, Ticket, WorkflowEpic } from '../workflow/model'
 
 /** Der Typ eines Tickets ohne `**Type:**`. */
-export const DEFAULT_TICKET_TYPE = 'task'
+const DEFAULT_TICKET_TYPE = 'task'
 
 export interface AssignmentInput {
   /** Die Sessions mit Verbrauch (die Transkript-IDs aus kosten/02 oder dem Kostenbuch). */
@@ -37,7 +37,7 @@ export interface AssignmentInput {
 }
 
 /** Wo eine Session zählt. */
-export interface SessionPlace {
+interface SessionPlace {
   /** Die Tickets (Pfade), bei denen sie voll zählt; mehr als eines heißt „geteilt mit n Tickets“. */
   tickets: string[]
   /** Ihre Features: über die Tickets und direkt. */
@@ -56,7 +56,7 @@ export interface SessionPlace {
   started: SessionId[]
 }
 
-export interface TicketNode {
+interface TicketNode {
   path: string
   feature: string
   /** `**Type:**`, ohne Angabe `task`. */
@@ -64,7 +64,7 @@ export interface TicketNode {
   sessions: SessionId[]
 }
 
-export interface FeatureNode {
+interface FeatureNode {
   id: string
   /** Die Epic-ID aus `epic:`, sonst fehlt sie (dann „Ohne Epic“). */
   epic?: string
@@ -75,7 +75,7 @@ export interface FeatureNode {
   sessions: SessionId[]
 }
 
-export interface EpicNode {
+interface EpicNode {
   id: string
   features: string[]
   /** Mit dem Epic verknüpfte Sessions (kosten/11). */

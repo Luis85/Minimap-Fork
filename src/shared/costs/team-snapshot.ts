@@ -13,7 +13,7 @@
  */
 import * as v from 'valibot'
 import { childEntry, ROOT_ENTRY, sessionIdSchema } from '../brands'
-import { ticketName, type CostData, type CostSession, type SharedLinks, type TeamInput } from './cost-data'
+import { ticketFileName, type CostData, type CostSession, type SharedLinks, type TeamInput } from './cost-data'
 import {
   bucketSchema,
   count,
@@ -145,7 +145,7 @@ function linksOf(data: Pick<CostData, 'assignment' | 'names'>, id: string): Shar
   const tickets = place.tickets.flatMap((path) => {
     const feature = data.assignment.tickets[path]?.feature
     const number = data.names.tickets[path]?.number
-    return feature && number !== undefined ? [{ feature, number, name: ticketName(path) }] : []
+    return feature && number !== undefined ? [{ feature, number, name: ticketFileName(path) }] : []
   })
   return { tickets, features: [...place.directFeatures], epics: [...place.directEpics] }
 }

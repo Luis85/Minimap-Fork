@@ -43,7 +43,7 @@ export interface SessionRow extends CostRow {
   place: string
 }
 
-export interface CostsOverview {
+interface CostsOverview {
   context: CostContext
   total: CostTotal
   /** Im Zeitraum gibt es keine Tokens. */
@@ -94,7 +94,7 @@ export function dayTotals(context: CostContext, ids: readonly SessionId[], days:
 }
 
 /** Eine Zeile mit ihrer Summe; der Anteil misst sich an `whole`. */
-export function rowOf(context: CostContext, whole: CostTotal, id: string, title: string, ids: readonly SessionId[]) {
+function rowOf(context: CostContext, whole: CostTotal, id: string, title: string, ids: readonly SessionId[]) {
   const total = totalOf(context, ids)
   return { id, title, total, share: moneyShare(total.money, whole.money) }
 }
@@ -135,7 +135,7 @@ function epicGroups(context: CostContext, folder: CostTotal): EpicGroup[] {
 }
 
 /** Wo eine Session zählt, als kurzer Text: „#06, #07 · Kosten“, sonst Feature, Epic oder „Ohne Ticket“. */
-export function placeOf(context: CostContext, id: SessionId): string {
+function placeOf(context: CostContext, id: SessionId): string {
   const { assignment, names } = context.data
   const place = assignment.sessions[id]
   const feature = (key: string | undefined) => (key === undefined ? undefined : (names.features[key]?.title ?? key))

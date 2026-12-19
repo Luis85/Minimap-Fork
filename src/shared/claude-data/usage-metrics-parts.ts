@@ -12,12 +12,12 @@ import { addCount, type FileMetrics } from './usage-metrics'
 import { UNKNOWN } from './usage-sums'
 
 /** Was ein Teil von einer Zeile bekommt. */
-export interface MetricLine {
+interface MetricLine {
   json: Json
   facts: UsageFacts
 }
 
-export type MetricPart = (metrics: FileMetrics, line: MetricLine) => void
+type MetricPart = (metrics: FileMetrics, line: MetricLine) => void
 
 const text = orUndefined(v.string())
 const count = orUndefined(v.pipe(v.number(), v.minValue(0)))

@@ -53,7 +53,7 @@ export interface CostSessionFacts {
 }
 
 /** Die Namen, die die Seiten zeigen; Typ und Feature eines Tickets stehen in der Zuordnung. */
-export interface CostNames {
+interface CostNames {
   features: Record<string, { title: string }>
   tickets: Record<string, { title: string; number: string; status: string }>
   /** Nur Epics aus der Konfiguration; ein Epic nur aus `epic:` hat keinen Titel. */
@@ -96,7 +96,7 @@ interface CostTeam {
 }
 
 /** `stored`, `unavailable` und `newer` wie `CostBookRead.book` (kosten/05). */
-export type CostBookState = 'stored' | 'unavailable' | 'newer'
+type CostBookState = 'stored' | 'unavailable' | 'newer'
 
 export interface CostData {
   /** Zählt je Hauptprozess hoch; ein größerer Wert ist neuer (`followValue`). */
@@ -213,14 +213,14 @@ function push<K extends string>(into: Map<K, SessionId[]>, key: K, id: SessionId
 }
 
 /** Der Dateiname eines Tickets ohne `.md`: so nennt die Momentaufnahme fürs Team ein Ticket (kosten/09). */
-export const ticketName = (path: string): string => (path.split('/').at(-1) ?? '').replace(/\.md$/i, '')
+export const ticketFileName = (path: string): string => (path.split('/').at(-1) ?? '').replace(/\.md$/i, '')
 
 /**
  * Findet ein Ticket des Boards über Feature und Dateinamen, nach einem Umbenennen über Feature und Nummer, wenn
  * sie dort eindeutig ist; sonst `undefined`.
  */
 function ticketFinder(tickets: CostDataInput['board']['tickets']) {
-  const byName = new Map(tickets.map((one) => [`${one.feature}/${ticketName(one.path)}`, one.path as string]))
+  const byName = new Map(tickets.map((one) => [`${one.feature}/${ticketFileName(one.path)}`, one.path as string]))
   const byNumber = new Map<string, string | null>()
   for (const one of tickets) {
     const key = `${one.feature}/${one.number}`

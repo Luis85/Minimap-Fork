@@ -33,7 +33,7 @@ export interface TicketLine extends CostRow {
   sharedSessions: number
 }
 
-export interface FeaturePage extends ScopePage {
+interface FeaturePage extends ScopePage {
   path: string
   tickets: TicketLine[]
   /** Sessions am Feature selbst, nicht über ein Ticket, und ihre Summe. */
@@ -43,21 +43,21 @@ export interface FeaturePage extends ScopePage {
   shared: boolean
 }
 
-export interface TicketPage extends ScopePage {
+interface TicketPage extends ScopePage {
   number: string
   type: string
   feature?: { id: string; title: string }
   lines: SessionLine[]
 }
 
-export interface EpicPage extends ScopePage {
+interface EpicPage extends ScopePage {
   features: FeatureRow[]
   /** Die mit dem Epic verknüpften Sessions (kosten/11) und ihre Summe. */
   direct: SessionLine[]
   directTotal: CostTotal
 }
 
-export interface SessionListPage extends ScopePage {
+interface SessionListPage extends ScopePage {
   lines: SessionLine[]
 }
 

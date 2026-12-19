@@ -10,7 +10,7 @@ import type { ReportedUsage, SessionUsage } from '../claude-data/usage-session'
 import { addBucket, type UsageBuckets } from '../claude-data/usage-sums'
 
 /** Gemeldete Kosten über die Sessions; `kinds` zählt die Sessions je Art (`own`, `missing` …). */
-export interface ReportedSum {
+interface ReportedSum {
   costUSD: number
   byModel: Record<string, number>
   hasUnknownModelCost: boolean
@@ -32,7 +32,7 @@ export interface CostSum {
   metrics: MetricsSum
 }
 
-export interface SumOptions {
+interface SumOptions {
   /**
    * Nur Tage, für die das gilt (`JJJJ-MM-TT`, kosten/06). Eine Session ohne
    * Tokens an diesen Tagen fällt weg; die übrigen zählen mit ihren gemeldeten
@@ -42,7 +42,7 @@ export interface SumOptions {
 }
 
 /** Was `sumSessions` von einer Session liest: auch der schlanke Stoff der Ansicht (`CostUsage`, kosten/06). */
-export type SummedSession = Pick<
+type SummedSession = Pick<
   SessionUsage,
   | 'sessionId'
   | 'buckets'
