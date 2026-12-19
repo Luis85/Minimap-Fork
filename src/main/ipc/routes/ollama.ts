@@ -1,5 +1,6 @@
 /** Ollama in den Einstellungen unter Anbieter (ollama-integration/09, G23): Zustand, Version und Modelle. */
 import { ollama } from '../../../shared/contract/ollama'
+import type { SessionId } from '../../../shared/brands'
 import type { OllamaStatus } from '../../../shared/sessions/ollama'
 import type { OllamaProbe } from '../../ports/ollama-api'
 import type { AppRouter } from '../sender'
@@ -13,5 +14,6 @@ export function routeOllama(router: AppRouter, probe: OllamaProbe | undefined) {
     const models = await probe.models()
     return { availability, models: 'value' in models ? models.value : [] }
   }
-  return router.area(ollama, { status })
+  const prompt = (sessionId: SessionId) => probe?.prompt?.(sessionId) ?? null
+  return router.area(ollama, { status, prompt })
 }

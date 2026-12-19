@@ -3,6 +3,7 @@
  * Umgesetzt in `adapters/ollama/http.ts`; der Ersatz für Tests steht in `tests/fakes/ollama-api.ts`.
  * Die Antworten sind schon geprüft: Rohdaten verlassen den Adapter nicht.
  */
+import type { SessionId } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { OllamaAvailability, OllamaModel } from '../../shared/sessions/ollama'
 
@@ -118,6 +119,8 @@ export interface OllamaApi {
 export interface OllamaProbe {
   availability(signal?: AbortSignal): Promise<OllamaAvailability>
   models(signal?: AbortSignal): Promise<OllamaReply<OllamaModel[]>>
+  /** Der Systemprompt des letzten Laufs einer Session (G17, ollama-integration/08); fehlt ohne Lauf. */
+  prompt?(sessionId: SessionId): string | undefined
 }
 
 /** Was der Adapter aus den Einstellungen liest, bei jedem Aufruf neu (`ollamaPort`, `ollamaContexts`, ollama-integration/09). */

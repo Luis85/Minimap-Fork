@@ -38,3 +38,17 @@ it('zeigt keine Modelle, wenn die Liste scheitert, und ohne Ollama im Zusammenba
   expect(await status(failing)).toEqual({ availability: { state: 'ready', version: '0.13.0' }, models: [] })
   expect(await status(undefined)).toEqual({ availability: { state: 'not-installed' }, models: [] })
 })
+
+it('liefert den Systemprompt des letzten Laufs einer Session, ohne Lauf oder Ollama `null` (G17)', async () => {
+  const sessionId = '75cc9116-cc41-48df-a12e-8daf5cd164a1'
+  const probe: OllamaProbe = {
+    availability: async () => ({ state: 'ready', version: '0.13.0' }),
+    models: async () => ({ value: [] }),
+    prompt: (id) => (id === sessionId ? 'Du arbeitest in /repo.' : undefined)
+  }
+  const call = (target: OllamaProbe | undefined, id: string) =>
+    routeHarness((router) => routeOllama(router, target)).call(ollama.prompt, id, fakePage(1))
+  expect(await call(probe, sessionId)).toBe('Du arbeitest in /repo.')
+  expect(await call(probe, 'a2b2bcfa-161a-4896-ae95-df56a14b722f')).toBeNull()
+  expect(await call(undefined, sessionId)).toBeNull()
+})

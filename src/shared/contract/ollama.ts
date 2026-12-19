@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import type { OllamaStatus } from '../sessions/ollama'
+import { nativeSessionId } from '../sessions/native-values'
 import { none, request, schemaOf } from './define'
 
 const availability = v.variant('state', [
@@ -24,5 +25,7 @@ const status = schemaOf<OllamaStatus>()(v.object({ availability, models: v.array
 
 export const ollama = {
   /** Fragt den lokalen Server jedes Mal neu; ohne Server keine Modelle. */
-  status: request('ollama.status', { in: none, out: status, reads: true })
+  status: request('ollama.status', { in: none, out: status, reads: true }),
+  /** Der Systemprompt des letzten Laufs einer Session für die Session-Details (G17); `null` ohne Lauf. */
+  prompt: request('ollama.prompt', { in: nativeSessionId, out: v.nullable(v.string()), reads: true })
 }

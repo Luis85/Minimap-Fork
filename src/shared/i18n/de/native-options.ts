@@ -55,5 +55,14 @@ export const nativeOptions = {
   single: 'Diese Entscheidung gilt nur für die angezeigte Aktion.',
   sessionScope:
     '„Einmal erlauben“ gilt nur für die angezeigte Aktion, „Für diese Session erlauben“ für alle Dateiänderungen, bis die Session schließt.',
+  // Wörter der Session unter dem Eingabefeld (ollama-integration/08): Tokens des letzten Laufs, „lokal“ statt Kosten
+  // (G21) und „Nur Chat“ bei einem Modell ohne Werkzeuge (G6).
+  /** Der Prompt der eigenen Schleife von Ollama in den Session-Details (G17). */
+  systemPrompt: 'Systemprompt',
+  facts: {
+    local: 'lokal',
+    chatOnly: 'Nur Chat',
+    tokens: (input: string, output: string) => `${input} ein · ${output} aus`
+  },
   choose: 'Bitte wählen'
 }

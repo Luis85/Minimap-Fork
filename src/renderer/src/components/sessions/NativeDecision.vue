@@ -23,6 +23,14 @@ const failure = ref<NativeReason>()
 const locked = computed(() => sent.value || expired.value)
 const question = computed(() => request.value?.kind === 'question')
 const command = computed(() => request.value?.kind === 'command')
+// Ein Werkzeug der Schleife (ollama-integration/10): `subject` ist „Name\n{JSON}“; Name als Überschrift, Eingabe als Code.
+const toolCall = computed(() => {
+  const item = request.value
+  if (item?.kind !== 'tool') return undefined
+  const [first = '', ...input] = item.subject.split('\n')
+  return { name: item.tool ?? first, input: input.join('\n') }
+})
+const subject = computed(() => (toolCall.value ? toolCall.value.input || '{}' : request.value?.subject))
 const warningId = useId()
 const description = computed(() => (command.value ? warningId : undefined))
 const folder = computed(() => active.value?.config.cwd)
@@ -115,7 +123,8 @@ function rejected(decision: string, reason: NativeReason) {
     <strong>{{ t.nativeDecision[request.kind] }}</strong>
     <div class="folder">{{ folder }}</div>
     <div>{{ details }}</div>
-    <pre tabindex="0">{{ request.subject }}</pre>
+    <code v-if="toolCall" class="tool-name">{{ toolCall.name }}</code>
+    <pre tabindex="0">{{ subject }}</pre>
     <template v-if="request.change">
       <strong>{{ t.nativeOptions.change[request.change.operation] }}</strong>
       <pre class="preview" tabindex="0">{{ request.change.preview }}</pre>
@@ -123,7 +132,7 @@ function rejected(decision: string, reason: NativeReason) {
     <span :id="warningId" v-show="!question">{{ warning }}</span>
     <NativeQuestionInput v-if="question" v-model="text" :choices="request.choices" :locked="locked" />
     <div class="actions" @keydown.enter.space.capture="ignoreRepeat">
-      <span v-if="status" role="status">{{ status }}</span>
+      <span role="status">{{ status }}</span>
       <button class="button" type="button" :disabled="locked" @click="decide('deny')">
         {{ t.nativeDecision.deny }}
       </button>
@@ -165,6 +174,7 @@ function rejected(decision: string, reason: NativeReason) {
   border-radius: var(--radius-m);
 }
 .folder,
+.tool-name,
 pre {
   font: var(--text-m)/1.5 var(--mono);
   white-space: pre-wrap;
@@ -173,6 +183,9 @@ pre {
 }
 .folder {
   color: var(--muted);
+}
+.tool-name {
+  font-weight: 600;
 }
 pre {
   margin: 0;
