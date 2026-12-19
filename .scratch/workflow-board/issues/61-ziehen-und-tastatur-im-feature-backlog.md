@@ -6,7 +6,7 @@
 
 **Blocked by:** 59, 60
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/specs/rechneruebergreifend.md), Q104.
 
@@ -24,3 +24,5 @@ Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/sp
 ## Comments
 
 2026-12-19: Übergabe an den Autopilot.
+
+2026-12-19: Übernommen von implement-feature (workflow-board 60–62 mit always-on-agents 20), Zweig feature/workflow-board.

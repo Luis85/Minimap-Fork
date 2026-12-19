@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q85, Q86, Q93, Q105, Q109.
 
@@ -22,3 +22,5 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q85, Q8
 ## Comments
 
 2026-12-19: Übergabe an den Autopilot.
+
+2026-12-19: Übernommen von implement-feature (workflow-board 60–62 mit always-on-agents 20), Zweig feature/workflow-board.
