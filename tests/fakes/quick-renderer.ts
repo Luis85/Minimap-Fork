@@ -7,8 +7,7 @@
 import * as v from 'valibot'
 import type { StoredController } from '@src/main/interaction-mcp'
 import { interactionEventIdSchema, type InteractionId } from '@src/shared/interactions/ids'
-import { quickSubmissionOf } from '@src/shared/interactions/quick/submission'
-import type { FrameSend } from '@src/shared/interactions/frame'
+import { quickSubmissionOf, type QuickSend } from '@src/shared/interactions/quick/submission'
 
 type Controller = Pick<StoredController, 'book' | 'submit'>
 
@@ -21,10 +20,11 @@ export function quickRenderer(controller: Controller, id: InteractionId) {
   }
 
   /** Eine Aktion für die gezeigte Fassung, mit neuer eventId je Klick wie im Rahmen. */
-  function act(send: Omit<FrameSend, 'version' | 'eventId'>) {
+  function act(send: { action: 'send'; selection: unknown } | { action: 'decline' } | { action: 'own'; text: string }) {
     const interaction = current()
     const eventId = v.parse(interactionEventIdSchema, `klick-${id}-${++clicks}`)
-    const raw = quickSubmissionOf(interaction, { ...send, version: interaction.version, eventId })
+    const shown: QuickSend = { ...send, version: interaction.version, eventId }
+    const raw = quickSubmissionOf(interaction, shown)
     return 'submission' in raw ? controller.submit(id, raw.submission) : raw
   }
 
@@ -34,7 +34,7 @@ export function quickRenderer(controller: Controller, id: InteractionId) {
       const { title, content } = current()
       return { title, type: content.type, question: content['question'], options: content['options'] }
     },
-    choose: (optionId: string) => act({ action: 'send', optionId }),
+    choose: (optionId: string) => act({ action: 'send', selection: { optionId } }),
     decline: () => act({ action: 'decline' }),
     own: (text: string) => act({ action: 'own', text })
   }

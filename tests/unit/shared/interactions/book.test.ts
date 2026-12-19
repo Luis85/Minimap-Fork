@@ -138,7 +138,7 @@ describe('update_interaction und close_interaction', () => {
     const kept = ok(reviseInBook(book, owner, update, T0)).interaction
     expect(kept).toMatchObject({ title: 'Erst', mainAction: 'Übernehmen' })
     expect(kept.schema).toEqual(created.interaction.schema)
-    const schema = { type: 'object', properties: { optionId: { enum: ['pilot'] } } }
+    const schema = { type: 'object', properties: { optionId: { enum: ['pilot', 'all'] } } }
     const renamed = ok(reviseInBook(book, owner, { ...update, requestKey: 'u2', title: 'Dann', schema }, T0))
     expect(renamed.interaction).toMatchObject({ title: 'Dann', schema })
   })

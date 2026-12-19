@@ -63,6 +63,8 @@ export const INPUT_RULES = [
   'unique_ids',
   /** Der Verweis nennt keine angebotene Option. */
   'known_option',
+  /** Das eigene Nutzschema lehnt eine Antwort ab, die der Baustein geben kann. */
+  'schema_mismatch',
   /** Der Wert ist unzulässig, ohne genauere Regel. */
   'invalid_value'
 ] as const

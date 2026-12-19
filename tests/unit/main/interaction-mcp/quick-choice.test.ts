@@ -4,12 +4,20 @@ import quick from '@fixtures/agent-driven-interactions/quick/choice.json'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createStoredController, type StoredController } from '@src/main/interaction-mcp'
 import { eventIdFrom, interactionIdFrom, type InteractionId } from '@src/shared/interactions/ids'
+import { CONTENT_TYPES } from '@src/shared/interactions/mcp-results'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { quickRenderer } from '../../../fakes/quick-renderer'
 import { sessionB, startHarness, until, type Harness } from './harness'
 
 const T0 = Date.parse('2026-12-19T10:00:00Z')
 let clock = T0
+/** Der Umfang, sobald choice einen Baustein im App-Rahmen hat (Ticket 11); die App nimmt bis dahin v1. */
+const WITH_QUICK = {
+  purposes: ['decision'],
+  modes: ['blocking', 'non-blocking'],
+  levels: ['quick', 'custom'],
+  contentTypes: CONTENT_TYPES
+} as const
 let controller: StoredController
 let harness: Harness
 
@@ -23,7 +31,8 @@ beforeEach(async () => {
       newId: () => interactionIdFrom(`i${++ids}`)!,
       newEventId: () => eventIdFrom(`e${++events}`)!
     },
-    memoryInteractionStore(() => clock).store
+    memoryInteractionStore(() => clock).store,
+    WITH_QUICK
   )
   harness = await startHarness(controller)
 })

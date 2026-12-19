@@ -3,11 +3,16 @@
 import quick from '@fixtures/agent-driven-interactions/quick/choice.json'
 import { describe, expect, it } from 'vitest'
 import { requestFingerprint } from '@src/shared/interactions/request-keys'
-import { openInteraction, readCreateRequest } from '@src/shared/interactions/interaction'
+import {
+  openInteraction,
+  readCreateRequest,
+  reviseInteraction,
+  type Interaction
+} from '@src/shared/interactions/interaction'
 import { QUICK_TYPE_NAMES, quickTypeOf } from '@src/shared/interactions/quick'
 import { quickSubmissionOf } from '@src/shared/interactions/quick/submission'
 import { submitResponse } from '@src/shared/interactions/responses'
-import { eid, iid, ok, owner, T0 } from './interactions.testutil'
+import { choiceArgs, eid, iid, ok, owner, T0 } from './interactions.testutil'
 
 const open = (args: Record<string, unknown> = quick.example) =>
   openInteraction(iid('i7'), owner, ok(readCreateRequest(args)))
@@ -77,32 +82,59 @@ describe('Kurzformat choice: Antwort und Rückweg', () => {
   })
 
   it('lässt dem ausführlichen v1-Aufruf mit eigenem Nutzschema sein bisheriges Ergebnis', () => {
-    const own = {
+    // vertrag.md, ausführliches Beispiel: eigener Titel, Antwort unter `variant` statt `optionId`.
+    const schema = {
       type: 'object',
-      properties: { layout: { enum: ['pilot', 'all'] }, note: { type: 'string' } },
-      required: ['layout'],
+      properties: { variant: { enum: ['pilot', 'all'] } },
+      required: ['variant'],
       additionalProperties: false
     }
-    const detailed = open({ ...quick.example, title: 'Freigabe', schema: own })
-    expect(detailed).toMatchObject({ title: 'Freigabe', schema: own })
-    const submitted = ok(submitResponse(detailed, answer({ layout: 'all', note: 'erst intern' }), T0))
-    expect(submitted.event.payload).toEqual({ layout: 'all', note: 'erst intern' })
+    const detailed = open({ ...quick.example, title: 'Freigabe', schema })
+    expect(detailed).toMatchObject({ title: 'Freigabe', schema })
+    const send = { action: 'send', version: 1, eventId: eid('klick-1'), selection: { optionId: 'all' } } as const
+    const raw = ok(quickSubmissionOf(detailed, send))
+    const submitted = ok(submitResponse(detailed, raw.submission, T0))
+    expect(submitted.event).toMatchObject({ kind: 'answer', payload: { variant: 'all' } })
     expect(submitResponse(detailed, answer({ optionId: 'all' }, 'e2'), T0)).toMatchObject({ reason: 'invalid_input' })
+    // Mit dem Nutzschema aus dem Testbestand (optionId) bleibt es bei { optionId }.
+    const withOptionId = open(choiceArgs)
+    const chosen = ok(quickSubmissionOf(withOptionId, send))
+    expect(chosen.submission).toMatchObject({ payload: { optionId: 'all' } })
+  })
+
+  it('weist ein eigenes Nutzschema ab, das eine Option des Bausteins nie annähme', () => {
+    const own = { type: 'object', properties: { layout: { type: 'integer' } }, required: ['layout'] }
+    expect(readCreateRequest({ ...quick.example, schema: own })).toEqual({
+      reason: 'invalid_input',
+      path: '/schema',
+      rule: 'schema_mismatch'
+    })
+  })
+
+  it('lässt einen aus der Frage ergänzten Titel der neuen Fassung folgen, einen eigenen nicht', () => {
+    const changed = { ...quick.example.content, question: 'Wer testet zuletzt?' }
+    const revised = (interaction: Interaction) =>
+      ok(reviseInteraction(interaction, { baseVersion: 1, content: changed }, T0))
+    expect(revised(open()).title).toBe('Wer testet zuletzt?')
+    expect(revised(open({ ...quick.example, title: 'Freigabe' })).title).toBe('Freigabe')
   })
 
   it('macht aus der Auswahl im Baustein die Übermittlung { optionId }', () => {
-    const send = { action: 'send', version: 1, eventId: eid('klick-1'), optionId: 'all' } as const
+    const send = { action: 'send', version: 1, eventId: eid('klick-1'), selection: { optionId: 'all' } } as const
     expect(quickSubmissionOf(open(), send)).toEqual({
       submission: { eventId: 'klick-1', version: 1, kind: 'answer', payload: { optionId: 'all' } }
     })
-    expect(quickSubmissionOf(open(), { ...send, optionId: 'left' })).toMatchObject({ reason: 'invalid_input' })
+    expect(quickSubmissionOf(open(), { ...send, selection: { optionId: 'left' } })).toEqual({
+      reason: 'invalid_input',
+      path: '/selection'
+    })
   })
 
   it.each([
     ['Ablehnung', { action: 'decline' }, 'declined', {}],
     ['Freitext', { action: 'own', text: 'Erst nach dem Release' }, 'custom_answer', { text: 'Erst nach dem Release' }]
   ] as const)('wählt bei %s keine Option', (_name, action, kind, payload) => {
-    const send = { ...action, version: 1, eventId: eid('klick-2'), optionId: 'pilot' }
+    const send = { ...action, version: 1, eventId: eid('klick-2') }
     const raw = ok(quickSubmissionOf(open(), send))
     const submitted = ok(submitResponse(open(), raw.submission, T0))
     expect(submitted.event).toMatchObject({ kind, payload })

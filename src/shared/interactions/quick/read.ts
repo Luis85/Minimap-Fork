@@ -4,7 +4,8 @@
  * Controller umsetzt, entscheidet dessen Umfang (`CapabilityScope`).
  */
 import * as v from 'valibot'
-import { inputBreach, type Refusal } from '../reasons'
+import type { AnswerSchema } from '../answer-schema'
+import { breach, inputBreach, type Refusal } from '../reasons'
 import { quickTypeOf } from './index'
 
 /** Ein Inhalt mit Typ, wie `Content` in `interaction.ts` (ohne Import, damit kein Kreis entsteht). */
@@ -19,6 +20,12 @@ export function readQuickContent(raw: Content): { content: Content } | Refusal<'
   return quick.rules(read.output) ?? { content: read.output }
 }
 
+/** Ein eigenes Nutzschema, das eine mögliche Antwort des Bausteins ablehnt: `invalid_input` an `/schema`. */
+export function quickSchemaProblem(content: Content, schema: AnswerSchema): Refusal<'invalid_input'> | undefined {
+  const fits = quickTypeOf(content.type)?.fitsSchema?.(content, schema) ?? true
+  return fits ? undefined : breach('/schema', 'schema_mismatch')
+}
+
 /** Der Titel aus dem Inhalt eines Kurztyps, wenn der Aufruf keinen nennt. */
 export const quickTitleOf = (content: Content): string | undefined => quickTypeOf(content.type)?.title(content)
 
@@ -30,5 +37,8 @@ export const quickAnswerProblem = (
 ): Refusal<'invalid_input'> | undefined => quickTypeOf(content.type)?.checkAnswer(content, payload, base)
 
 /** Die Nutzlast zur Auswahl im Baustein eines Kurztyps; `undefined` ohne Kurztyp oder bei unpassender Auswahl. */
-export const quickAnswerOf = (content: Content, selection: unknown): Record<string, unknown> | undefined =>
-  quickTypeOf(content.type)?.answer(content, selection)
+export const quickAnswerOf = (
+  content: Content,
+  selection: unknown,
+  schema?: AnswerSchema
+): Record<string, unknown> | undefined => quickTypeOf(content.type)?.answer(content, selection, schema)

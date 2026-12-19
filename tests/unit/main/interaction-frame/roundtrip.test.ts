@@ -128,13 +128,21 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
     expect(capabilities.structured).toMatchObject({
       purposes: ['decision'],
       modes: ['blocking', 'non-blocking'],
-      levels: ['quick', 'custom']
+      levels: ['custom'],
+      contentTypes: ['custom']
     })
-    const budget = await agent.call('create_interaction', {
+    // choice ist geprüft, hat aber im App-Rahmen noch keinen Baustein (Ticket 11): kein Handler, kein Angebot.
+    const choice = await agent.call('create_interaction', {
       requestKey: 'c-1',
-      content: { type: 'budget', minutes: 30, tasks: [{ id: 'a', label: 'A', minutes: 10 }] }
+      content: {
+        type: 'choice',
+        options: [
+          { id: 'a', label: 'A' },
+          { id: 'b', label: 'B' }
+        ]
+      }
     })
-    expect(budget).toMatchObject({ isError: true, structured: { reason: 'unsupported', path: '/content/type' } })
+    expect(choice).toMatchObject({ isError: true, structured: { reason: 'unsupported', path: '/content/type' } })
     const quiz = await agent.call('create_interaction', { ...customQuestion('q-1'), purpose: 'quiz' })
     expect(quiz.structured).toMatchObject({ reason: 'unsupported', path: '/purpose' })
   })

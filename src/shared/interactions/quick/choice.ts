@@ -4,9 +4,11 @@
  * aus den angebotenen IDs. Die Form ist die frühere v1-Auswahlfrage aus
  * vertrag.md: `question` darf fehlen, `description` je Option und
  * `recommendedId` bleiben erlaubt. Eine Empfehlung ist keine Vorauswahl.
+ * Mit eigenem Nutzschema liefert die Antwort weiter die Form dieses Schemas.
  */
 import * as v from 'valibot'
 import { isRecord } from '../../util/as-object'
+import { checkAnswer, type AnswerSchema } from '../answer-schema'
 import { filledText, localIdSchema } from '../ids'
 import { breach } from '../reasons'
 import type { QuickType } from './quick-type'
@@ -42,6 +44,19 @@ const TITLE_MAX = 200
 
 const offers = (content: ChoiceContent, id: unknown): boolean => content.options.some((option) => option.id === id)
 
+/**
+ * Das Feld der Antwort: `optionId` im Kurzformat. Ein eigenes Nutzschema
+ * bestimmt die Form (vertrag.md, ausführliches Beispiel: `variant`): das erste
+ * Feld, unter dem es jede Option annimmt, `optionId` zuerst; sonst keines.
+ */
+function answerKey(content: ChoiceContent, schema: AnswerSchema | undefined): string | undefined {
+  if (!schema) return 'optionId'
+  const named = schema.type === 'object' ? Object.keys(schema.properties ?? {}) : []
+  return ['optionId', ...named].find((key) =>
+    content.options.every((option) => !checkAnswer(schema, { [key]: option.id }))
+  )
+}
+
 export const choiceType: QuickType<'choice', ChoiceContent> = {
   type: 'choice',
   content: choiceContent,
@@ -59,8 +74,10 @@ export const choiceType: QuickType<'choice', ChoiceContent> = {
     if (!('optionId' in payload)) return breach(`${base}/optionId`, 'required')
     return offers(content, payload['optionId']) ? undefined : breach(`${base}/optionId`, 'known_option')
   },
-  answer(content, selection) {
-    if (!isRecord(selection) || !offers(content, selection['optionId'])) return undefined
-    return { optionId: selection['optionId'] }
+  fitsSchema: (content, schema) => answerKey(content, schema) !== undefined,
+  answer(content, selection, schema) {
+    const key = answerKey(content, schema)
+    if (!key || !isRecord(selection) || !offers(content, selection['optionId'])) return undefined
+    return { [key]: selection['optionId'] }
   }
 }

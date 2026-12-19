@@ -8,28 +8,32 @@
  * zählt nur als Zustellversuch.
  *
  * Umgesetzt ist eine Custom-Seite mit einer Auswahl für eine Entscheidung
- * (`custom-page.ts`) und jeder registrierte Kurztyp (`quick/index.ts`); alles
- * andere ist `unsupported` und fehlt in get_capabilities. Die Ansicht (lokale Auswahl, Q33) geht mit jedem Stand in
+ * (`custom-page.ts`); alles andere ist `unsupported` und fehlt in
+ * get_capabilities. `scope` nimmt für Tests auch registrierte Kurztypen. Die Ansicht (lokale Auswahl, Q33) geht mit jedem Stand in
  * den Speicher und überlebt einen Neustart.
  */
 import { EMPTY_VIEW, type CheckpointView } from '../../shared/interactions/checkpoint'
 import { readCustomPage } from '../../shared/interactions/custom-page'
 import type { Interaction } from '../../shared/interactions/interaction'
-import { CONTENT_TYPES, type CapabilityScope } from '../../shared/interactions/mcp-results'
+import type { CapabilityScope } from '../../shared/interactions/mcp-results'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { InteractionStore, InteractionStoreReason } from '../ports/interaction-store'
 import { createBookController } from './book-controller'
 import type { BookKeeping } from './book-keeping'
 
 /**
- * Was v1 umsetzt: eine Entscheidung als Custom-Seite oder als registrierter
- * Kurztyp (agent-driven-interactions/42), blockierend oder nicht blockierend.
+ * Was v1 umsetzt: eine Entscheidung als Custom-Seite, blockierend oder nicht
+ * blockierend. Die Kurztypen (`quick/index.ts`, agent-driven-interactions/42)
+ * sind geprüft und haben ihren Rückweg, aber noch keinen Baustein im
+ * App-Rahmen (Q89, Ticket 11): Bis dahin sind sie hier `unsupported`, damit
+ * kein Agent auf eine Seite wartet, die niemand sieht. Mit dem Baustein kommen
+ * `'quick'` zu `levels` und die Typen zu `contentTypes`.
  */
 const V1_SCOPE: CapabilityScope = {
   purposes: ['decision'],
   modes: ['blocking', 'non-blocking'],
-  levels: ['quick', 'custom'],
-  contentTypes: CONTENT_TYPES
+  levels: ['custom'],
+  contentTypes: ['custom']
 }
 
 /** Ein Grund des Speichers als Grund des Vertrags: veraltet bleibt `conflict`, alles andere `unavailable`. */

@@ -26,7 +26,7 @@ import {
 } from './ids'
 import { resolveFraming, type Level, type Purpose, type WaitMode } from './purposes'
 import { breach, closeReasonSchema, inputBreach, refuse, type Refusal } from './reasons'
-import { quickTitleOf, readQuickContent } from './quick/read'
+import { quickSchemaProblem, quickTitleOf, readQuickContent } from './quick/read'
 import type { StoredRequestKey } from './request-keys'
 
 export const INTERACTION_STATES = ['pending', 'published', 'answered', 'declined', 'expired', 'closed'] as const
@@ -150,6 +150,8 @@ export function readCreateRequest(raw: unknown): CreateRead {
   if ('reason' in framing) return framing
   const schema = optionalSchema(input.schema)
   if (schema && 'reason' in schema) return schema
+  const mismatch = schema && quickSchemaProblem(content, schema)
+  if (mismatch) return mismatch
   const expiresAt = input.expiresAt === undefined ? undefined : Date.parse(input.expiresAt)
   // Kurzformat: Den fehlenden Titel ergänzt der Inhalt (title, question, subject), nie ein lokalisierter Name.
   const title = input.title ?? quickTitleOf(content)
@@ -322,14 +324,18 @@ export function reviseInteraction(
   interaction: Interaction,
   revision: Pick<RevisionRequest, 'baseVersion' | 'title' | 'mainAction' | 'content' | 'schema'>,
   now: number
-): Interaction | Refusal<'conflict' | 'closed' | 'expired'> {
+): Interaction | Refusal<'conflict' | 'closed' | 'expired' | 'invalid_input'> {
   const final = finalReason(interaction, now)
   if (final) return final
   if (revision.baseVersion !== interaction.version) return refuse('conflict', '/baseVersion')
   const { title: _title, schema: _schema, mainAction: _mainAction, ...kept } = interaction
-  const title = revision.title ?? interaction.title
+  // Ein Titel, den der Inhalt ergänzt hatte (Kurzformat), folgt dem neuen Inhalt.
+  const derived = interaction.title !== undefined && interaction.title === quickTitleOf(interaction.content)
+  const title = revision.title ?? (derived ? quickTitleOf(revision.content) : interaction.title)
   const mainAction = revision.mainAction ?? interaction.mainAction
   const schema = revision.schema ?? interaction.schema
+  const mismatch = schema && quickSchemaProblem(revision.content, schema)
+  if (mismatch) return mismatch
   return {
     ...kept,
     ...(title !== undefined && { title }),
