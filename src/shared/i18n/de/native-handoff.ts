@@ -45,5 +45,10 @@ export const nativeHandoff = {
   reply: 'Ergänze eine Notiz oder füge ein Ergebnis aus diesem Terminal ein. Es wird nichts automatisch gesendet.',
   replyButton: 'Ursprünglichen Chat öffnen',
   replyFailed: 'Der ursprüngliche Chat ist nicht verfügbar oder belegt. Öffne ihn in der Projektliste.',
-  targetLabel: 'Übergabe'
+  targetLabel: 'Übergabe',
+  scope: 'Ergebnisse und Belege',
+  block: 'Block',
+  version: 'Fassung',
+  chosen: 'Gewählter Umfang',
+  scopeChanged: 'Gewählter Umfang geändert. Prüfe die Übergabe erneut.'
 }
