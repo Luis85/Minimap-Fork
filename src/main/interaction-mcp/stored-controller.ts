@@ -55,6 +55,9 @@ function framingProblem(scope: CapabilityScope, { content, purpose, mode }: Inte
     if (purpose !== own) return refuse('unsupported', '/purpose')
     return mode === 'informational' ? undefined : refuse('unsupported', '/mode')
   }
+  // Ein Bericht hat seinen eigenen Typ (report, Ticket 30; architecture, Ticket 50): Eine Frage anderen Typs mit
+  // diesem Zweck wäre eine wartende Seite, die kein Zähler zeigt.
+  if (purpose === 'report') return refuse('unsupported', '/purpose')
   if (!scope.purposes.includes(purpose)) return refuse('unsupported', '/purpose')
   if (!scope.modes.includes(mode)) return refuse('unsupported', '/mode')
   return undefined

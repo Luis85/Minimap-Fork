@@ -15,8 +15,12 @@ import {
   stateCounts,
   type FoundFiles
 } from '@src/renderer/src/interactions/report-view'
+import { openDecisions, sectionOf } from '@src/renderer/src/interactions/decision-list'
 import { entryPath, type EntryPath } from '@src/shared/brands'
+import { frameItemOf } from '@src/shared/interactions/frame'
+import { openInteraction, readCreateRequest } from '@src/shared/interactions/interaction'
 import { quickFrameOf } from '@src/shared/interactions/quick/read'
+import { iid, ok, owner } from '@tests/unit/shared/interactions/interactions.testutil'
 
 const frame = quickFrameOf(report.example.content)!.report!
 const SERVER = 'src/main/adapters/claude-native/request.ts'
@@ -116,5 +120,33 @@ describe('Prüfungen', () => {
       ['run', { state: 'not_run', checked: false }],
       ['delivery', { state: 'untested', checked: false }]
     ])
+  })
+})
+
+describe('Zähler', () => {
+  const opened = (id: string, args: unknown) =>
+    frameItemOf(openInteraction(iid(id), owner, ok(readCreateRequest(args))))!
+  const reportItem = opened('r30', report.example)
+  /** Die Rückfrage des Agenten zum Befund „return“: eine eigene Entscheidung (vertrag.md, Erweiterung). */
+  const followUp = opened('d30', {
+    requestKey: 'report-30-return',
+    content: {
+      type: 'choice',
+      question: 'Rückweg zum Agenten jetzt mit zwei Test-Sessions prüfen?',
+      options: [
+        { id: 'now', label: 'Jetzt' },
+        { id: 'later', label: 'Später' }
+      ]
+    }
+  })
+
+  it('eine Informationsseite erhöht keinen Zähler und steht unter „Lernen und prüfen“', () => {
+    expect(reportItem).toMatchObject({ state: 'published', purpose: 'report' })
+    expect(openDecisions([reportItem])).toBe(0)
+    expect(sectionOf(reportItem)).toBe('learn')
+  })
+
+  it('eine daraus erzeugte Entscheidung zählt genau einmal, auch in zwei Ansichten', () => {
+    expect(openDecisions([reportItem, followUp, { ...followUp, shownHere: false }])).toBe(1)
   })
 })

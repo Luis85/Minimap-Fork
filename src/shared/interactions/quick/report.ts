@@ -77,7 +77,11 @@ function findingProblem(item: ReportFinding, at: string): Refusal<'invalid_input
 }
 
 /** Was eine Prüfung falsch macht: ein Ergebnis ohne Test, ein Verweis auf einen unbekannten Befund. */
-function checkProblem(item: ReportCheck, at: string, findings: ReadonlySet<string>): Refusal<'invalid_input'> | undefined {
+function checkProblem(
+  item: ReportCheck,
+  at: string,
+  findings: ReadonlySet<string>
+): Refusal<'invalid_input'> | undefined {
   if (item.result !== undefined && item.test === undefined) return breach(`${at}/test`, 'required')
   const unknown = (item.findingIds ?? []).findIndex((id) => !findings.has(id))
   return unknown < 0 ? undefined : breach(`${at}/findingIds/${unknown}`, 'known_option')
@@ -109,7 +113,7 @@ export const reportType: QuickType<'report', ReportContent> = {
   rules: contentProblem,
   title: (content) => content.title.trim().slice(0, 200),
   // Ein Bericht hat keine Antwort: Jede Nutzlast ist fremd.
-  checkAnswer: (_content, _payload, base) => breach(base, 'unknown_field'),
+  checkAnswer: (_content, _payload, base) => breach(base, 'invalid_value'),
   fitsSchema: () => false,
   frame: (content) => ({ question: { id: 'report', options: [] }, report: frameOf(content) }),
   answer: () => undefined

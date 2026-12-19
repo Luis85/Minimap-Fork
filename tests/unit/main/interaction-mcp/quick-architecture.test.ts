@@ -103,7 +103,7 @@ describe('architecture über MCP', () => {
       reason: 'unsupported',
       path: '/purpose'
     })
-    expect((await agent.call('get_capabilities')).structured).toMatchObject({ purposes: ['decision'] })
+    expect((await agent.call('get_capabilities')).structured).toMatchObject({ purposes: ['decision', 'report'] })
     expect((await agent.call('list_interactions')).structured).toEqual({ interactions: [] })
   })
 })

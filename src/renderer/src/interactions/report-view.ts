@@ -79,7 +79,9 @@ export function findingRows(report: ReportFrame, found: FoundFiles): FindingRow[
 
 /** Die Pfade, deren Vorhandensein die Ansicht beim Hauptprozess erfragt, jeder einmal. */
 export const askedPaths = (report: ReportFrame): EntryPath[] => [
-  ...new Set(findingRows(report, new Map()).flatMap((row) => (row.state === 'checking' && row.spot ? [row.spot.path] : [])))
+  ...new Set(
+    findingRows(report, new Map()).flatMap((row) => (row.state === 'checking' && row.spot ? [row.spot.path] : []))
+  )
 ]
 
 /** Ob eine Zeile zum Filter passt; „offen“ ist alles, was nicht belegt ist. */

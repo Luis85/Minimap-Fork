@@ -38,7 +38,7 @@ describe('report: Form und Fachregeln', () => {
     expect(quickAnswerProblem(content, { findingIds: ['server'] }, '/payload')).toEqual({
       reason: 'invalid_input',
       path: '/payload',
-      rule: 'unknown_field'
+      rule: 'invalid_value'
     })
     expect(quickTypeOf('report')?.fitsSchema?.(content, { type: 'object' })).toBe(false)
     expect(quickTypeOf('report')?.answer(content, { values: {} })).toBeUndefined()
