@@ -222,6 +222,11 @@ export async function autopilotRuns() {
 export function useAutopilot(startPage) {
   test.beforeEach(async () => {
     await startPage()
+    // Der Wächter holt nur Tickets markierter Features (always-on-agents/20): Alpha trägt `autopilot: true`.
+    await writeFile(
+      join(scratch, 'alpha', 'spec.md'),
+      '---\ndescription: "Erstes Feature."\nautopilot: true\n---\n# Alpha\n'
+    )
     await writeFile(answersFile, JSON.stringify(freshRepo()))
     await mkdir(join(minimapDir, 'templates'), { recursive: true })
     await writeFile(

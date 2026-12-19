@@ -38,7 +38,10 @@ describe('FeatureList: Rechtsklick-Menü', () => {
       'Board öffnen',
       'Neue Session in diesem Feature',
       'Feature bearbeiten …',
-      'Epic …'
+      'Epic …',
+      // Ordnen (workflow-board/61); hier die einzige Zeile, beide gesperrt.
+      'Nach obenAlt+↑',
+      'Nach untenAlt+↓'
     ])
     expect(rows(wrapper)[0]!.classes()).toContain('menu-open')
     entries()[1]!.click()
@@ -57,7 +60,7 @@ describe('FeatureList: Rechtsklick-Menü', () => {
     const row = rows(wrapper)[0]!
     ;(row.element as HTMLElement).focus()
     await row.trigger('keydown', { key: 'F10', shiftKey: true })
-    expect(entries()).toHaveLength(4)
+    expect(entries()).toHaveLength(6)
     entries()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flushPromises()
     expect(entries()).toHaveLength(0)
@@ -72,7 +75,7 @@ describe('FeatureList: Rechtsklick-Menü', () => {
     expect(more.element.closest('.feature-row')).toBeNull()
     ;(more.element as HTMLElement).focus()
     await more.trigger('click')
-    expect(entries()).toHaveLength(4)
+    expect(entries()).toHaveLength(6)
     expect(more.attributes('aria-expanded')).toBe('true')
     entries()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flushPromises()
@@ -101,7 +104,7 @@ describe('FeatureList', () => {
     await toggle.get('input').setValue(true)
     expect(rows(wrapper).map((row) => row.get('strong').text())).toEqual(['Alpha', 'Beta'])
     expect(rows(wrapper)[1]!.classes()).toContain('sunset')
-    expect(rows(wrapper)[1]!.get('.badge').text()).toBe('Eingestellt')
+    expect(rows(wrapper)[1]!.get('.quiet-badge').text()).toBe('Eingestellt')
   })
 
   it('ohne eingestellte Features kein Schalter; sind alle eingestellt, sagt die Liste es', async () => {

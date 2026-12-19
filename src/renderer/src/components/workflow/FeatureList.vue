@@ -1,11 +1,14 @@
 <script setup lang="ts">
 /**
  * Das Feature Backlog: Kopf mit Basisordner und Zählung, Aktionen und die
- * Liste der Features. Features, bei denen eine Session dich braucht, stehen
- * oben und sagen es („1 braucht dich“), danach die mit laufender Session.
+ * Liste der Features in der Reihenfolge der Priorität (workflow-board/60,
+ * `epics[].features` und `looseFeatures` der Konfiguration); wo eine Session
+ * dich braucht, sagt die Zeile „brauchen dich“ im Kopf und die Karte selbst.
  * Gibt es Epics (workflow-board/49), stehen ihre Karten in fester Reihenfolge
  * in einem Abschnitt „Epics“ über „Weitere Features“; ein Klick öffnet das Epic:
- * dieselbe Seite mit nur seinen Features. Mit Suchbegriff ist die Übersicht flach.
+ * dieselbe Seite mit nur seinen Features. Mit Suchbegriff ist die Übersicht flach
+ * und nach Dringlichkeit. Ohne Suchbegriff ordnet der Nutzer Epics und Features
+ * per Ziehen und Tastatur (workflow-board/61).
  */
 import { computed, useTemplateRef } from 'vue'
 import {
@@ -64,6 +67,7 @@ const openTotal = computed(() => openTotalOf(stats.value))
  * Features flach da, statt kurz als Epics ohne Eintrag.
  */
 const epics = computed(() => board.config?.epics ?? [])
+const looseOrder = computed(() => board.config?.looseFeatures ?? [])
 const input = computed<BacklogInput>(() => ({
   features: board.features,
   epics: epics.value,
@@ -85,7 +89,7 @@ const epicSunsetCount = computed(
 const filterable = computed(() => (openCard.value ? openCard.value.featureCount : board.features.length) > 0)
 const shownSunsetCount = computed(() => (openCard.value ? epicSunsetCount.value : sunsetCount.value))
 
-/** Die Treffer der Suche; ohne Epics wie heute eine flache Liste, nach Dringlichkeit. */
+/** Die Treffer der Suche; ohne Epics eine flache Liste, nach der Priorität, beim Suchen nach Dringlichkeit. */
 const backlog = computed(() =>
   backlogSearch(
     {
@@ -93,7 +97,8 @@ const backlog = computed(() =>
       input: input.value,
       openCard: openCard.value,
       epicMode: epicMode.value,
-      visible: visible.value
+      visible: visible.value,
+      looseOrder: looseOrder.value
     },
     t.value.workflow.features
   )
@@ -108,7 +113,7 @@ function openFirst(): void {
 }
 /** Mit Epics und Suchbegriff: flach, Epic-Karten und Features. */
 const searchingEpics = computed(() => epicMode.value && searching.value)
-const loose = computed(() => looseFeatures(visible.value, boardSessions.attentionOf))
+const loose = computed(() => looseFeatures(visible.value, looseOrder.value))
 const epicFeatures = computed(() => visible.value.filter((feature) => feature.epic))
 const needsYou = computed(() =>
   epicMode.value && !searching.value && !openCard.value
@@ -168,7 +173,7 @@ useKeys({
           {{ backlog.heading }}
         </p>
 
-        <!-- Die Seite eines Epics: seine Features nach Dringlichkeit. -->
+        <!-- Die Seite eines Epics: seine Features nach der Priorität. -->
         <EpicMemberList
           v-if="openCard"
           :card="openCard"
@@ -177,6 +182,7 @@ useKeys({
           :query="backlog.query"
           :sunset-count="epicSunsetCount"
           :root="board.snapshot.root"
+          :configured="!!board.config"
         />
         <EpicSearchResults
           v-else-if="searchingEpics"
@@ -209,6 +215,7 @@ useKeys({
           :sunset-count="sunsetCount"
           :missing-in-empty="missingInEmpty"
           :root="board.snapshot.root"
+          :configured="!!board.config"
         />
       </template>
     </div>

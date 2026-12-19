@@ -18,7 +18,7 @@ const workflow = {
     'F',
     'B'
   ),
-  epics: [{ id: 'agentic', title: 'Agentic Development', description: '' }]
+  epics: [{ id: 'agentic', title: 'Agentic Development', description: '', features: [] }]
 }
 
 const path = (id: string, number: string): string => `.scratch/${id}/issues/${number}-t.md`
@@ -49,8 +49,9 @@ async function mountSettings(draft: AutopilotDraft = draftOf(DEFAULT_AUTOPILOT),
   board.config = workflow
   board.snapshot = {
     root: '.scratch',
+    // Kosten ist für den Autopilot markiert (always-on-agents/20): Nur seine Tickets zählen „in Ready“.
     features: [
-      feature({ id: 'kosten', title: 'Kosten', epic: 'agentic' }),
+      feature({ id: 'kosten', title: 'Kosten', epic: 'agentic', autopilot: true }),
       feature({ id: 'terminal', title: 'Terminal' })
     ],
     unreadable: [],

@@ -5,10 +5,18 @@
  * für ein nicht eingetragenes Epic Öffnen, Neue Session und Eintragen. Wie am Feature: Rechtsklick,
  * der ⋯-Knopf neben der Karte oder die Kontextmenü-Taste (Umschalt+F10), mit
  * Pfeiltasten; Esc gibt den Fokus zurück. Ein Klick auf die Karte öffnet das Epic.
+ * In der Liste der eingetragenen Epics dazu „Nach oben“, „Nach unten“ und Alt+↑/↓ (workflow-board/61).
+ * Neben dem ⋯-Knopf der Schalter „Autopilot“ für alle seine Features (workflow-board/62, Q116).
  */
 import { computed, ref } from 'vue'
 import type { EpicCard as Card } from '../../../../shared/workflow/backlog'
-import { menuEntries, epicMenuCommands, type EpicMenuState } from '../../../../shared/commands'
+import {
+  commandForKey,
+  menuEntries,
+  epicMenuCommands,
+  type EpicMenuState,
+  type ListPlace
+} from '../../../../shared/commands'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { toMenuItems, type MenuItem } from '../../menus/menu-items'
@@ -18,12 +26,21 @@ import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import { useWorkflowDialogsStore } from '../../stores/workflow-dialogs'
 import AppIcon from '../ui/AppIcon.vue'
+import SwitchButton from '../ui/SwitchButton.vue'
 import './row-more.css'
 import ContextMenu from '../ui/ContextMenu.vue'
 import EpicCard from './EpicCard.vue'
 import { focusMenuOpener } from '../../composables/use-menu-focus'
+import { useAutopilotSwitch } from '../../composables/use-autopilot-switch'
 
-const props = defineProps<{ card: Card; compact?: boolean | undefined }>()
+const props = defineProps<{
+  card: Card
+  compact?: boolean | undefined
+  /** Wo die Karte in der Liste steht, die sich ordnen lässt; ohne lässt sie sich nicht bewegen. */
+  place?: ListPlace | undefined
+}>()
+/** Eine Stelle nach oben (`-1`) oder unten (`1`): Menü oder Alt+↑/↓; ordnen tut die Liste. */
+const emit = defineEmits<{ shift: [delta: -1 | 1] }>()
 
 const board = useWorkflowStateStore()
 const navigation = useWorkflowNavigationStore()
@@ -31,6 +48,8 @@ const workflowDialogs = useWorkflowDialogsStore()
 const startup = useStartupStore()
 const workflow = useWorkflowBoardStore()
 const t = useMessages()
+const autopilot = useAutopilotSwitch()
+const autopilotState = computed(() => autopilot.epicState(props.card.id))
 
 const menu = ref<{ id: number; x: number; y: number }>()
 let menuCount = 0
@@ -42,7 +61,8 @@ const items = computed<MenuItem[]>(() => {
   const state: EpicMenuState = {
     configured: !!board.config,
     listed: props.card.listed,
-    startBlocked: startup.sessionBlockText
+    startBlocked: startup.sessionBlockText,
+    place: props.place
   }
   return toMenuItems(menuEntries(epicMenuCommands, t.value, state, api.host.id), {
     'epic-open': () => navigation.showEpic(id),
@@ -51,7 +71,9 @@ const items = computed<MenuItem[]>(() => {
     'epic-new-feature': () => workflowDialogs.openNewFeature(id),
     'epic-assign': () => workflowDialogs.openEpic({ kind: 'assign', id }),
     'epic-edit': () => workflowDialogs.openEpic({ kind: 'edit', id }),
-    'epic-delete': () => workflowDialogs.openEpic({ kind: 'delete', id })
+    'epic-delete': () => workflowDialogs.openEpic({ kind: 'delete', id }),
+    'epic-move-up': () => emit('shift', -1),
+    'epic-move-down': () => emit('shift', 1)
   })
 })
 
@@ -63,6 +85,12 @@ function show(x: number, y: number, opener: EventTarget | null): void {
 }
 
 function fromKeyboard(event: KeyboardEvent): void {
+  const move = props.place && commandForKey(event, epicMenuCommands, ['epic-move-up', 'epic-move-down'], api.host.id)
+  if (move) {
+    event.preventDefault()
+    emit('shift', move === 'epic-move-up' ? -1 : 1)
+    return
+  }
   if (event.key !== 'ContextMenu' && !(event.key === 'F10' && event.shiftKey)) return
   event.preventDefault()
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
@@ -86,9 +114,20 @@ function close(restoreFocus: boolean): void {
       :card="card"
       :compact="compact"
       :class="{ 'menu-open': !!menu }"
+      :draggable="place ? 'true' : undefined"
+      :data-epic="card.id"
       @click="navigation.showEpic(card.id)"
       @contextmenu.prevent="show($event.clientX, $event.clientY, $event.currentTarget)"
       @keydown="fromKeyboard"
+    />
+    <SwitchButton
+      class="row-switch"
+      :on="autopilotState.on"
+      :label="t.autopilot.name"
+      :name="card.title"
+      :detail="autopilotState.detail"
+      :disabled="autopilotState.disabled"
+      @toggle="autopilot.switchEpic(card.id, $event)"
     />
     <button
       type="button"
@@ -112,8 +151,20 @@ function close(restoreFocus: boolean): void {
   position: relative;
 }
 
-.row-more {
+.row-more,
+.row-switch {
   top: 12px;
+}
+
+/* Platz rechts für den Schalter (mit „n/m“) und den ⋯-Knopf, damit sie weder Pfeil noch Zähler verdecken. */
+.epic-row :deep(.epic-card) {
+  padding-right: 172px;
+}
+
+@container workflow (max-width: 720px) {
+  .epic-row :deep(.epic-card) {
+    padding-right: 168px;
+  }
 }
 
 /* Auf dem ⋯-Knopf gehört die Karte dazu, wie beim Zeigen auf die Karte selbst. */

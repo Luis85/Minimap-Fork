@@ -26,6 +26,9 @@
  */
 import type { AbsolutePath, ConnectionId, SessionId } from '../../shared/brands'
 import type { AutopilotConfig } from '../../shared/autopilot/config'
+import { selectionOffer, type AdoptOutcome } from '../../shared/autopilot/selection-offer'
+import type { FeatureAutopilotWrite } from '../../shared/workflow/model'
+import { adoptSelection } from './adopt-selection'
 import { queueFor, selectedSettings, retrySettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 import { ticketClaim } from '../../shared/autopilot/queue'
@@ -87,6 +90,8 @@ export interface AutopilotDependencies {
    * Wurf zählt als vorhanden (Q84).
    */
   ticketWorktree(environmentPath: AbsolutePath, ticket: string): Promise<string | { reason: string } | undefined>
+  /** Markiert Features für den Autopilot in ihrer `spec.md` (`setFeatureAutopilot`), für den Umzug (Q109). */
+  markFeatures(environmentPath: AbsolutePath, features: readonly string[]): Promise<FeatureAutopilotWrite[]>
   /** Merkt eine Session als „automatisch“ (`sessions.markAutomatic`), die nach `launched` im Worktree auftauchte. */
   markAutomatic(sessionId: SessionId): void
   /** Schickt einem Fenster den Stand mit den Läufen (`autopilot.changed`). */
@@ -271,7 +276,17 @@ export function createAutopilot(deps: AutopilotDependencies) {
       const settings = selectedSettings(ticket, queue, config, () => currentQueue(environmentPath))
       if (settings) void launch(environmentPath, ticket, { manual: false, settings })
     }
-    show(environmentPath, watchState(facts))
+    // Solange eine alte lokale Auswahl gespeichert ist, das Angebot, sie zu übernehmen (Q109).
+    const offer = selectionOffer(config.scope, snapshot.features)
+    show(environmentPath, { ...watchState(facts), ...(offer && { selectionOffer: offer }) })
+  }
+
+  /** Speichert die Konfiguration; der Wächter liest neu und holt danach. */
+  function saveConfig(environmentPath: AbsolutePath, config: AutopilotConfig): void {
+    store.saveConfig(environmentPath, config)
+    const folder = folders.get(keyOf(environmentPath))
+    if (folder) folder.on = config.on
+    read(environmentPath)
   }
 
   /**
@@ -475,12 +490,18 @@ export function createAutopilot(deps: AutopilotDependencies) {
       ),
     configOf: (environmentPath: AbsolutePath): AutopilotConfig => store.config(environmentPath),
     /** „Übernehmen“ im Dialog (Q31): speichert, der Wächter liest neu und holt danach. */
-    saveConfig(environmentPath: AbsolutePath, config: AutopilotConfig): void {
-      store.saveConfig(environmentPath, config)
-      const folder = folders.get(keyOf(environmentPath))
-      if (folder) folder.on = config.on
-      read(environmentPath)
-    },
+    saveConfig,
+    /** „Auswahl ins Repo übernehmen“ (Q109): markiert die Features der lokalen Auswahl, dann fällt sie weg. */
+    adoptSelection: (environmentPath: AbsolutePath): Promise<AdoptOutcome> =>
+      adoptSelection({
+        config: () => store.config(environmentPath),
+        features: async () => {
+          const board = await deps.boardOf(environmentPath, (await deps.workflowConfigOf(environmentPath)).root)
+          return board.problem ? undefined : board.features
+        },
+        mark: (features) => deps.markFeatures(environmentPath, features),
+        save: (config) => saveConfig(environmentPath, config)
+      }),
     /** „Fortsetzen“: hebt „angehalten“ auf (Q14). */
     resume(environmentPath: AbsolutePath): void {
       store.saveMemory(environmentPath, resumed(store.memory(environmentPath)))

@@ -67,7 +67,7 @@ const {
   config: () => board.config,
   stages: () => board.tickets.map(({ stage }) => stage),
   checkRoot: (relative) => api.workflow.checkRoot(relative).then((problem) => problem ?? undefined),
-  saveConfig: (config) => board.saveConfig(config),
+  updateConfig: (build) => board.updateConfig(build),
   saved: (text) => notices.showNotice(text),
   close: () => emit('close')
 })

@@ -25,7 +25,8 @@ export interface ConfigDraftServices {
   stages: () => string[]
   /** Prüft den Basisordner; `undefined`: Er passt. */
   checkRoot: (relative: string) => Promise<RootProblem | undefined>
-  saveConfig: ReturnType<typeof useWorkflowStateStore>['saveConfig']
+  /** Schreibt, was der Aufruf aus der dann geltenden Konfiguration baut (nach allen Schreibvorgängen davor). */
+  updateConfig: ReturnType<typeof useWorkflowStateStore>['updateConfig']
   saved: (text: string) => void
   close: () => void
 }
@@ -123,11 +124,13 @@ export function useConfigDraft(services: ConfigDraftServices) {
 
   async function write(config: WorkflowConfig): Promise<void> {
     const effect = saveEffect(
-      await services.saveConfig({
+      await services.updateConfig((current) => ({
         ...config,
         root: savedRoot(config.root),
-        epics: services.config()?.epics ?? config.epics
-      })
+        // Epics und Prioritätslisten ändern sich an anderer Stelle; es gilt der Stand, wenn das Speichern dran ist.
+        epics: current?.epics ?? config.epics,
+        looseFeatures: current?.looseFeatures ?? config.looseFeatures
+      }))
     )
     if (effect.kind === 'rootProblem') rootProblem.value = effect.problem
     // Nichts geschrieben; der Store kennt jetzt den neuen Stand. Der Entwurf bleibt, bis du wählst.

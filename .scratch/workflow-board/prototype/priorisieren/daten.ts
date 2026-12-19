@@ -56,7 +56,8 @@ function featureOf(raw: RawFeature): Feature {
     sunsetReason: '',
     epic: raw.epic,
     sessions: [],
-    specHash: `spec-${raw.id}`
+    specHash: `spec-${raw.id}`,
+    autopilot: false
   }
 }
 
@@ -143,7 +144,7 @@ export function loadData(): Dataset {
   for (let i = 0; i < 8; i++)
     raws.push({ id: `lose-${i + 1}`, title: `Idee ${i + 1}`, description: '', epic: '', tickets: [] })
   return {
-    epics: LOAD_EPICS.map((title) => ({ id: title.toLowerCase().replace('ö', 'oe'), title, description: '' })),
+    epics: LOAD_EPICS.map((title) => ({ id: title.toLowerCase().replace('ö', 'oe'), title, description: '', features: [] })),
     features: raws.map(featureOf),
     tickets: withSessions(raws, 'plattform-11', 'spielwelt-2'),
     autopilot: ['plattform-1', 'plattform-2', 'spielwelt-1']

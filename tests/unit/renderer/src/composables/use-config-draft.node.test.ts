@@ -16,17 +16,24 @@ const settled = () => new Promise((done) => setTimeout(done, 0))
 
 function setup(start: WorkflowConfig = config) {
   const stored = shallowRef<WorkflowConfig | undefined>(start)
+  const written: WorkflowConfig[] = []
   const services = {
     config: () => stored.value,
     stages: () => ['build'],
     checkRoot: vi.fn(async (): Promise<RootProblem | undefined> => undefined),
-    saveConfig: vi.fn(async () => ({ kind: 'saved' }) as const),
+    /** Wie der Store: baut aus dem Stand, wenn das Speichern dran ist; `written` hält, was hinausging. */
+    updateConfig: vi.fn(async (build: (current: WorkflowConfig | undefined) => WorkflowConfig) => {
+      written.push(build(stored.value))
+      return { kind: 'saved' } as const
+    }),
     saved: vi.fn(),
     close: vi.fn()
   }
   const form = useConfigDraft(services as unknown as ConfigDraftServices)
-  return { form, services, stored }
+  return { form, services, stored, written }
 }
+
+const epic = (id: string, features: string[] = []) => ({ id, title: id, description: '', features })
 
 const renamed = (from: WorkflowConfig, title: string): WorkflowConfig => ({
   ...from,
@@ -35,15 +42,31 @@ const renamed = (from: WorkflowConfig, title: string): WorkflowConfig => ({
 
 describe('useConfigDraft (Workflow konfigurieren)', () => {
   it('ändert eine Kopie; erst Speichern schreibt, meldet sich und schließt', async () => {
-    const { form, services } = setup()
+    const { form, services, written } = setup()
     await settled()
     expect(form.draft.value).not.toBe(config)
     form.change(renamed(form.draft.value!, 'Ganz anders'))
     expect(form.dirty.value).toBe(true)
     await form.save()
-    expect(services.saveConfig).toHaveBeenCalledWith(expect.objectContaining({ root: config.root }))
+    expect(written).toEqual([expect.objectContaining({ root: config.root })])
     expect(services.saved).toHaveBeenCalledWith(m().workflow.config.saved)
     expect(services.close).toHaveBeenCalled()
+  })
+
+  it('nimmt Epics und Prioritätslisten aus dem Stand, wenn das Speichern dran ist (workflow-board/61)', async () => {
+    const { form, services, stored, written } = setup({ ...config, epics: [epic('welt')], looseFeatures: [] })
+    await settled()
+    form.change(renamed(form.draft.value!, 'Ganz anders'))
+    // Vor dem Speichern wartet eine Bewegung; sie schreibt erst, dann baut der Dialog.
+    services.updateConfig.mockImplementationOnce(async (build) => {
+      stored.value = { ...stored.value!, epics: [epic('welt', ['karte'])], looseFeatures: ['ideen'] }
+      written.push(build(stored.value))
+      return { kind: 'saved' } as const
+    })
+    await form.save()
+    expect(written[0]!.epics).toEqual([epic('welt', ['karte'])])
+    expect(written[0]!.looseFeatures).toEqual(['ideen'])
+    expect(written[0]!.columns[0]!.title).toBe('Ganz anders')
   })
 
   it('ein neuer Stand lädt einen unveränderten Entwurf still neu, ein geänderter fragt', async () => {
@@ -94,17 +117,17 @@ describe('useConfigDraft (Workflow konfigurieren)', () => {
     expect(form.rootError.value).toBe(true)
     expect(form.note.value).toBeTruthy()
     await form.save()
-    expect(services.saveConfig).not.toHaveBeenCalled()
+    expect(services.updateConfig).not.toHaveBeenCalled()
   })
 
   it('bemerkt Speichern einen neuen Stand, bleibt der Entwurf und der Dialog fragt; ein Fehler steht im Fuß', async () => {
     const { form, services } = setup()
     await settled()
-    services.saveConfig.mockResolvedValueOnce({ kind: 'changed', message: 'x' } as never)
+    services.updateConfig.mockResolvedValueOnce({ kind: 'changed', message: 'x' } as never)
     await form.save()
     expect(form.conflict.value).toBe('save')
     expect(services.close).not.toHaveBeenCalled()
-    services.saveConfig.mockRejectedValueOnce(new Error('voll'))
+    services.updateConfig.mockRejectedValueOnce(new Error('voll'))
     await form.save()
     expect(form.note.value?.text).toContain('voll')
     expect(form.busy.value).toBe(false)
