@@ -10,6 +10,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { message, snapshot, uid } from '@tests/fakes/inbox-snapshot'
 import { inboxReviewThreads } from '@src/renderer/src/composables/use-inbox-review-threads'
+import { inboxRenderer } from '@src/renderer/src/plugins/inbox'
 import { usePluginStates } from '@src/renderer/src/composables/use-plugin-states'
 import { useCapabilitiesStore } from '@src/renderer/src/stores/capabilities'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
@@ -26,7 +27,8 @@ function setup() {
 describe('review-threads der Inbox (Fenster)', () => {
   it('gilt, solange die Inbox läuft; abgeschaltet gibt es keinen Anbieter', async () => {
     const { wrapper } = setup()
-    expect(useCapabilitiesStore().get('review-threads')).toBe(inboxReviewThreads)
+    expect(useCapabilitiesStore().get('review-threads')).toBe(inboxRenderer.capabilities?.['review-threads'])
+    expect(useCapabilitiesStore().get('review-threads')?.read).toBe(inboxReviewThreads.read)
     usePluginStates().setEnabled('inbox', false)
     await flushPromises()
     expect(useCapabilitiesStore().get('review-threads')).toBeUndefined()

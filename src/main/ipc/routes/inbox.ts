@@ -34,8 +34,7 @@ import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { inboxViewRoutes } from './inbox-view'
 import { createReviewThreads } from '../../workflow'
-import { inboxReviewThreads } from '../plugins/inbox/review-threads'
-import { inboxReviewRoutes } from './inbox-review'
+import { inboxReviewRoutes, inboxReviewThreads } from './inbox-review'
 import type { AppRouter } from '../sender'
 
 function draftKey(root: AbsolutePath, threadId: string): string {

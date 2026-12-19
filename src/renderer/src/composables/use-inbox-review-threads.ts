@@ -1,14 +1,13 @@
 /**
  * Die Inbox bietet dem Prüfchat des Workflows die Gespräche der Prüfung an (Fähigkeit `review-threads`, Fenster,
  * erweiterungen/27): Lesen reaktiv aus ihrem Store, Liste, Gespräch, Rückfrage und Verwerfen über ihre Kanäle
- * (`inbox.review-thread(s)`; `inbox.ask-review`, `inbox.discard-review` über ihren Store `inbox-review`), dazu ihre
- * Anzeige der Zustellungen einer Nachricht. Der Store wird in jeder Methode geholt; ein Kanal, der wirft (Inbox aus),
- * antwortet `unavailable`.
+ * (`inbox.review-thread(s)`; `inbox.ask-review`, `inbox.discard-review` über ihren Store `inbox-review`). Die
+ * Komponente `deliveries` (Zustellungen einer Nachricht) setzt der Renderer-Teil dazu. Der Store wird in jeder Methode
+ * geholt; ein Kanal, der wirft (Inbox aus), antwortet `unavailable`.
  */
 import type { ImplOf } from '../../../shared/capabilities'
 import { nameOf } from '../agent-inbox/threads'
 import { api } from '../app/api'
-import InboxMessageDeliveries from '../components/agent-inbox/InboxMessageDeliveries.vue'
 import { useInboxStore } from '../stores/inbox'
 import { useInboxReviewStore } from '../stores/inbox-review'
 import { m } from './use-i18n'
@@ -16,7 +15,7 @@ import { m } from './use-i18n'
 const unavailable = { reason: 'unavailable' } as const
 const refusals = new Set(['unavailable', 'changed'])
 
-export const inboxReviewThreads: ImplOf<'review-threads', 'renderer'> = {
+export const inboxReviewThreads: Omit<ImplOf<'review-threads', 'renderer'>, 'deliveries'> = {
   chat({ chatId }) {
     const chat = useInboxStore().snapshot.threads.find((item) => item.id === chatId)
     return { value: chat ? { messages: chat.messages, participants: chat.participants } : null }
@@ -57,6 +56,5 @@ export const inboxReviewThreads: ImplOf<'review-threads', 'renderer'> = {
     if (!reply) return unavailable
     if ('reason' in reply) return { reason: reply.reason === 'changed' ? 'changed' : 'unavailable' }
     return { value: true }
-  },
-  deliveries: InboxMessageDeliveries
+  }
 }

@@ -17,7 +17,7 @@ import {
   type InboxTraySlot
 } from '../../../agent-inbox'
 import { createAppInbox } from './parts'
-import { inboxReviewThreads } from './review-threads'
+import { inboxReviewThreads } from '../../routes/inbox-review'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { AgentProvider } from '../../../ports/agent-provider'

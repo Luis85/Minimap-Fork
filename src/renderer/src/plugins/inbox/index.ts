@@ -7,6 +7,7 @@
  */
 import { inboxPlugin } from '../../../../shared/plugins/inbox'
 import InboxAttentionLinks from '../../components/agent-inbox/InboxAttentionLinks.vue'
+import InboxMessageDeliveries from '../../components/agent-inbox/InboxMessageDeliveries.vue'
 import InboxPausedStatus from '../../components/agent-inbox/InboxPausedStatus.vue'
 import InboxSettingsLink from '../../components/agent-inbox/InboxSettingsLink.vue'
 import SidebarInboxList from '../../components/agent-inbox/SidebarInboxList.vue'
@@ -25,5 +26,8 @@ export const inboxRenderer = defineRendererPlugin(inboxPlugin, {
   sidebarLists: { inbox: SidebarInboxList },
   ribbonCount: { inbox: inboxRibbonCount },
   sessionOverviewItems: [InboxAttentionLinks],
-  capabilities: { 'agent-directory': inboxAgentDirectory, 'review-threads': inboxReviewThreads }
+  capabilities: {
+    'agent-directory': inboxAgentDirectory,
+    'review-threads': { ...inboxReviewThreads, deliveries: InboxMessageDeliveries }
+  }
 })

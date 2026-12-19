@@ -1,5 +1,5 @@
 /**
- * Die Inbox bietet `review-threads` an (erweiterungen/27, Kriterium 5): Wurzel über den Koordinator, ohne ihn
+ * Die Inbox bietet `review-threads` an (erweiterungen/27, Kriterium 5, `inboxReviewThreads`): Wurzel über den Koordinator, ohne ihn
  * `none`; Verknüpfungen aus `reviewLinks` ohne ihr eigenes Feld `last`; Nachrichten eines Chats unverändert aus dem
  * Lesemodell. Dazu der Typtest: Ihre Nachrichten und Verknüpfungen passen auf das Modell des Workflows.
  */
@@ -8,7 +8,7 @@ import { absolutePath } from '@src/shared/brands'
 import type { InboxMessage } from '@src/shared/agent-inbox/model'
 import type { ReviewLink, ReviewMessage } from '@src/shared/workflow/review-thread'
 import { reviewLinks } from '@src/main/agent-inbox'
-import { inboxReviewThreads } from '@src/main/ipc/plugins/inbox/review-threads'
+import { inboxReviewThreads } from '@src/main/ipc/routes/inbox-review'
 import { createSerially } from '@src/main/workflow/board'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { message, snapshot, uid } from '@tests/fakes/inbox-snapshot'

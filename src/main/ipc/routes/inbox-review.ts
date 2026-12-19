@@ -1,11 +1,17 @@
 /**
- * Rückfragen aus dem Prüfchat senden und verwerfen (erweiterungen/27): Kanäle der Inbox (`inbox.ask-review`,
+ * Die Gespräche der Prüfung der Inbox (erweiterungen/27). `inboxReviewThreads` bietet sie dem Workflow als Fähigkeit
+ * `review-threads` an (Haupt): Wurzel des Ordners über den Koordinator, Verknüpfungen der Tickets mit ihren Chats und
+ * die Nachrichten eines Chats aus ihrem Lesemodell. Ihre Nachrichten passen auf das Modell des Workflows
+ * (`ReviewMessage`) und gehen unverändert hinaus, damit eine gespeicherte Rückgabe dieselben Felder behält.
+ *
+ * `inboxReviewRoutes`: Rückfragen aus dem Prüfchat senden und verwerfen, Kanäle der Inbox (`inbox.ask-review`,
  * `inbox.discard-review`), die über ihre Verknüpfungen (`reviewLinks`) in ihre Chats schreiben. Der Workflow liest
- * nur; Wurzel und Kennung kommen aus derselben Umsetzung der Fähigkeit `review-threads`, die die Inbox anbietet.
+ * nur; Wurzel und Kennung kommen aus derselben Umsetzung der Fähigkeit.
  */
 import type { ChatWriteResult, NewChatInput, SendChatMessage } from '../../../shared/agent-inbox/chat-writes'
+import type { ImplOf } from '../../../shared/capabilities'
 import type { ReviewQuestion } from '../../../shared/workflow/review-thread'
-import { reviewLinks } from '../../agent-inbox'
+import { reviewLinks, type InboxCoordinator, type InboxReadModel } from '../../agent-inbox'
 import type { AppData } from '../../ports/app-data'
 import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -13,6 +19,35 @@ import { createReviewNotes, createSerially, reviewBinding, type ReviewThreadsMai
 
 type Post = (input: NewChatInput | SendChatMessage, sender: Connection) => Promise<ChatWriteResult>
 const unavailable = { reason: 'unavailable' } as const
+
+interface ThreadParts {
+  /** Ohne Koordinator führt die Inbox keine Gespräche: `root` antwortet `none`. */
+  coordinator?: Pick<InboxCoordinator, 'reviewRoot'> | undefined
+  model: Pick<InboxReadModel, 'current'>
+  data?: AppData | undefined
+}
+
+/** Lesen braucht keine Warteschlange; Senden und Verwerfen haben ihre eigene (`inboxReviewRoutes`). */
+const direct = <T>(_key: string, run: () => Promise<T>): Promise<T> => run()
+
+export function inboxReviewThreads({ coordinator, model, data }: ThreadParts): ImplOf<'review-threads', 'main'> {
+  return {
+    async root({ context }) {
+      if (!coordinator) return { reason: 'none' }
+      const resolved = await coordinator.reviewRoot(context).catch(() => undefined)
+      if (!resolved || !('value' in resolved)) return { reason: 'unresolved' }
+      return { value: { root: resolved.value.root, id: resolved.value.id } }
+    },
+    async links({ id }) {
+      const all = data && reviewLinks(data, id, direct).all()
+      if (!all) return { reason: 'unavailable' }
+      return { value: [...all].map(([path, { last: _last, ...link }]) => ({ path, link })) }
+    },
+    async messages({ root, chatId }) {
+      return { value: model.current(root)?.threads.find((thread) => thread.id === chatId)?.messages ?? null }
+    }
+  }
+}
 
 export function inboxReviewRoutes(
   registry: Pick<WindowRegistry, 'environmentOf'>,
