@@ -24,3 +24,5 @@ Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/sp
 ## Comments
 
 2026-12-19: Bei der Person: Clickdummy-Runden mit dem Nutzer.
+
+**2026-12-19, Runde 1:** [Clickdummy](../prototype/priorisieren/README.md) auf der Werkbank (`npm run clickdummy -- workflow-board/priorisieren`), ganzes Fenster, Daten dieses Repos. Entschieden mit dem Nutzer: Karten machen beim Ziehen Platz (keine Einfügelinie). Durchgeklickt in Chromium (Playwright): Epic ziehen, Alt+↑ an einer Epic-Karte (Fokus bleibt), Feature unter „Weitere Features“ ziehen; Protokoll zeigt `workflow.save-config` je Liste. Bilder bei 1280, 1030 und 700 px. Noch nicht gezeigt: Wort im Kopf des Boards und Schalter in „Feature bearbeiten“.
