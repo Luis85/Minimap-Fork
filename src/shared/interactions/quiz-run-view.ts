@@ -19,6 +19,7 @@ import {
   failedTasks,
   historyOf,
   isEmptyAnswer,
+  quizValueSchema,
   shownAttempt,
   type QuizRunState
 } from './quiz-run'
@@ -28,7 +29,7 @@ import type { QuizContent, QuizItem } from './quick/quiz-content'
 const ids = v.array(localIdSchema)
 const points = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const text = filledText(2_000)
-const value = v.union([v.string(), v.boolean(), v.array(localIdSchema)])
+const value = quizValueSchema
 
 const feedbackSchema = v.object({
   taskId: localIdSchema,
@@ -36,7 +37,7 @@ const feedbackSchema = v.object({
   score: points,
   possible: points,
   answer: v.exactOptional(value),
-  /** Optionen, Wahrheitswert oder Text der Lösung; fehlt bei manuell bewertetem Freitext. */
+  /** Optionen, Folge, Zuordnung, Lücken, Wahrheitswert oder Text der Lösung; fehlt bei manuell bewertetem Freitext. */
   solution: v.exactOptional(value),
   explanation: v.exactOptional(text),
   evidence: v.exactOptional(text)
@@ -104,6 +105,14 @@ function solutionOf(task: QuizTask): Value | undefined {
     }
     case 'free_text':
       return undefined
+    case 'hotspot':
+      return task.correct
+    case 'ordering':
+      return task.correct
+    case 'matching':
+      return Object.fromEntries(task.prompts.map((prompt) => [prompt.id, prompt.match]))
+    case 'cloze':
+      return Object.fromEntries(task.gaps.map((gap) => [gap.id, gap.accepted[0] ?? '']))
   }
 }
 
