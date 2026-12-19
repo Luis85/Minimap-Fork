@@ -12,7 +12,9 @@
  *
  * Ticketstatus, Blocker und Featureabschluss kommen aus dem Stand, den das Board ohnehin liest
  * (`boardFacts`): bei „Arbeitsstand aktualisieren“ und bei jedem neuen Stand des Boards
- * (`boardChanged`). Es gibt keine eigene Abfrage; CI hat keine Quelle.
+ * (`boardChanged`). Die CI kommt aus Minimaps Rückmeldung zum Pull Request und aus einem einzelnen
+ * `gh pr checks` des Agenten (`ci-facts.ts`), die Sessionbindung aus dem Wechsel des Schreibziels
+ * (`bindingFacts`). Es gibt keine eigene Abfrage.
  */
 import { messages } from '../../shared/i18n/current'
 import {
@@ -27,6 +29,8 @@ import type { WorkContext, WorkContextAccess } from '../../shared/work-contexts/
 import { factual, nativeFacts, type FactDraft, type NativeHappening } from '../../shared/work-contexts/native-facts'
 import type { CompactionDone } from '../../shared/sessions/native-compaction'
 import { boardFacts } from '../../shared/work-contexts/board-facts'
+import { bindingFacts } from '../../shared/work-contexts/binding-facts'
+import { feedbackFacts } from '../../shared/work-contexts/ci-facts'
 import type { WorkflowSnapshot } from '../../shared/workflow/model'
 import type { Disposable } from '../ports/disposable'
 import type { FactPlace } from '../ports/work-context-events'
@@ -112,13 +116,20 @@ export function eventMethods(
     if ('value' in reply) notify({ id, revision: reply.value.revision })
     return reply
   }
-  /** Ein Commit aus Minimaps Git-Aktion; er gehört zum heutigen Schreibziel der Session. */
-  function commit(session: ObservedSession, sessionId: string, hash: string) {
+  /** Fakten aus Minimaps Git-Aktion (Commit, Rückmeldung); sie gehören zum heutigen Schreibziel der Session. */
+  function fromGitAction(session: ObservedSession, drafts: (at: number) => FactDraft[]) {
     const at = now()
     enqueue(async () => {
       const project = await projectOf(session.cwd)
       if ('reason' in project) return
-      const draft: FactDraft = {
+      for (const draft of drafts(at))
+        await record(project.projectId, withText(draft), { checkoutId: project.checkoutId })
+    })
+  }
+  const commit =
+    (sessionId: string, hash: string) =>
+    (at: number): FactDraft[] => [
+      {
         key: factKey(sessionId, 'commit', hash),
         kind: 'commit',
         subject: hash,
@@ -126,9 +137,7 @@ export function eventMethods(
         session: sessionId,
         at
       }
-      await record(project.projectId, withText(draft), { checkoutId: project.checkoutId })
-    })
-  }
+    ]
   /**
    * Eine abgeschlossene Verdichtung (Ticket 71): als Fakt beim Stand ihres Laufs, sonst beim heutigen
    * Schreibziel der Session; danach wird dieser bisherige Stand nach derselben Regel wie „Arbeitsstand
@@ -216,12 +225,25 @@ export function eventMethods(
     await settled()
     const prior = await targetOf(environment, session)
     const reply = await work()
-    if ('value' in reply && prior && prior !== next) await refresh(environment, prior)
+    if (!('value' in reply) || prior === next) return reply
+    await bindingChanged(environment, session, prior, next)
+    if (prior) await refresh(environment, prior)
     return reply
+  }
+  /** Die Sessionbindung nach einem Wechsel, mit dem Zeitpunkt, den der Bestand an der Zeile hält (62.1). */
+  async function bindingChanged(environment: string, session: string, prior?: string, next?: string) {
+    await bound(environment, async (project) => {
+      const links = await store.sessionLinks(project.projectId)
+      if (!('value' in links)) return links
+      for (const { contextId, draft } of bindingFacts(links.value.links, session, { prior, next }, words().bindings))
+        await recordAll(project, contextId, [draft])
+      return { value: true }
+    })
   }
   return {
     observe(session, event) {
-      if (event.kind === 'git-commit') return commit(session, event.sessionId, event.hash)
+      if (event.kind === 'git-commit') return fromGitAction(session, commit(event.sessionId, event.hash))
+      if (event.kind === 'git-feedback') return fromGitAction(session, (at) => feedbackFacts(event, at))
       if (event.kind === 'compaction') return compaction(session, event)
       if (!factual(event)) return
       const at = now()

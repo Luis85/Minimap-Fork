@@ -21,6 +21,8 @@ export const workContextEvents = {
     interrupted: 'unterbrochen',
     unknown: 'Ergebnis unbekannt'
   },
+  /** Eine Sessionbindung als Fakt: an diesen Stand gebunden oder von ihm gelöst. */
+  bindings: { target: 'Schreibziel', none: 'Gelöst' },
   states: { applied: 'Übernommen', held: 'Vorgemerkt', recorded: 'Erfasst', discarded: 'Verworfen' },
   title: 'Ereignisse',
   refresh: 'Arbeitsstand aktualisieren',

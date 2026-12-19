@@ -20,7 +20,7 @@ import { nativeEvents } from './native-events'
 import type { SessionEventSource } from './session-events'
 import { startAllowed, bounded, recoverActive, reattached, sameThread } from './native-recovery'
 import { nativeAnswers } from './native-answers'
-import { observeCommits, type NativeObserver } from './native-observer'
+import { observeGitActions, type NativeObserver } from './native-observer'
 import { nativeCompactions } from './native-compactions'
 
 type Conversation = NativeEntry['conversation']
@@ -391,7 +391,7 @@ export function createNativeConversation(
     changes: changes.changes,
     changeFile: changes.changeFile,
     gitStatus: changes.gitStatus,
-    gitAction: observeCommits(changes.gitAction, entry, observe),
+    gitAction: observeGitActions(changes.gitAction, entry, observe),
     ...reads,
     start,
     resume,

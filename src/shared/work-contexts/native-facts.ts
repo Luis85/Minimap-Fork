@@ -2,21 +2,27 @@
  * Fakten aus den Ereignissen einer nativen Session (M15, Ticket 62). Nur abgeschlossene Werkzeuge und
  * das Ende eines Laufs zählen; Textteile, Messwerte, laufende Werkzeuge und Rückfragen ergeben nichts.
  * Ein Vorschlag des Agenten (`provenance: 'proposal'`) ist kein ausgeführter Fakt. Ein Ergebnis nennt
- * nur der Exit-Code; fehlt er, bleibt es `unknown`. Ein Test oder Merge wird am Befehl erkannt, ohne
- * Modell und ohne neue Abfrage.
+ * nur der Exit-Code; fehlt er, bleibt es `unknown`. Ein Test, Merge oder CI-Status (`ci-facts.ts`) wird
+ * am Befehl erkannt, ohne Modell und ohne neue Abfrage.
  */
 import type { NativeEvent } from '../sessions/native-session'
 import type { CompactionDone } from '../sessions/native-compaction'
+import { isChecksCommand, type GitFeedback } from './ci-facts'
 import { factKey, type FactInput, type FactOutcome, type FactSource } from './events'
 
 type Tool = Extract<NativeEvent, { kind: 'tool' }>['tool']
 export type FactDraft = Omit<FactInput, 'text'>
 
 /**
- * Was die Erfassung von einer nativen Session hört: ein Ereignis, ein Commit aus Minimaps Git-Aktion
- * oder ein neu protokollierter Abschluss einer Verdichtung (Ticket 71; doppelte Meldungen zählen einmal).
+ * Was die Erfassung von einer nativen Session hört: ein Ereignis, ein Commit oder eine Rückmeldung zum
+ * Pull Request aus Minimaps Git-Aktion oder ein neu protokollierter Abschluss einer Verdichtung
+ * (Ticket 71; doppelte Meldungen zählen einmal).
  */
-export type NativeHappening = NativeEvent | { kind: 'git-commit'; sessionId: string; hash: string } | CompactionDone
+export type NativeHappening =
+  | NativeEvent
+  | { kind: 'git-commit'; sessionId: string; hash: string }
+  | GitFeedback
+  | CompactionDone
 
 /** Befehle, die Tests ausführen; am Anfang des Befehls oder nach `&&`, `;` oder `|`. */
 const TEST_COMMAND =
@@ -41,12 +47,12 @@ export function commandOutcome(tool: Pick<Tool, 'status' | 'exitCode' | 'target'
 
 const sourceOf = (tool: Tool): FactSource => (tool.provenance === 'proposal' ? 'unknown' : tool.provenance)
 
-/** Die Fakten eines Befehls: Test, Commit oder Merge; ein Commit oder Merge nur mit Exit-Code 0. */
+/** Die Fakten eines Befehls: Test, CI, Commit oder Merge; CI, Commit oder Merge nur mit Exit-Code 0. */
 function commandFacts(tool: Tool, base: Pick<FactDraft, 'session' | 'runId' | 'at'>, run: string): FactDraft[] {
   const command = tool.target ?? ''
   const outcome = commandOutcome(tool)
   const source = sourceOf(tool)
-  const fact = (kind: 'test' | 'commit' | 'merge', withOutcome: boolean): FactDraft => ({
+  const fact = (kind: 'test' | 'ci' | 'commit' | 'merge', withOutcome: boolean): FactDraft => ({
     ...base,
     key: factKey(base.session ?? '', run, kind, tool.actionId),
     kind,
@@ -56,6 +62,7 @@ function commandFacts(tool: Tool, base: Pick<FactDraft, 'session' | 'runId' | 'a
   })
   if (isTestCommand(command)) return [fact('test', true)]
   if (outcome !== 'passed') return []
+  if (isChecksCommand(command)) return [fact('ci', true)]
   if (MERGE_COMMAND.test(command)) return [fact('merge', false)]
   return COMMIT_COMMAND.test(command) ? [fact('commit', false)] : []
 }

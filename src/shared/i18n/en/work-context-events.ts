@@ -22,6 +22,7 @@ export const workContextEvents: Messages['workContextEvents'] = {
     interrupted: 'interrupted',
     unknown: 'result unknown'
   },
+  bindings: { target: 'Write target', none: 'Released' },
   states: { applied: 'Applied', held: 'Held', recorded: 'Recorded', discarded: 'Discarded' },
   title: 'Events',
   refresh: 'Update work context',
