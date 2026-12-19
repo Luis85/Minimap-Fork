@@ -27,6 +27,15 @@ export interface WorktreeViewParts {
   readonly below: object
 }
 
+/**
+ * Eine Leiste in der rechten Seitenleiste (architecture/130; Git: die Git-Leiste): Ist sie offen (`open` liest
+ * Stores, keine Composables), steht sie statt des Inhalts der Seitenleiste. Es gilt die erste offene.
+ */
+export interface RightBar {
+  readonly open: () => boolean
+  readonly component: object
+}
+
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */
 export interface PluginSlots {
   /** Je Erweiterung die Fabrik ihrer Stores, die dem Hauptprozess folgen. */
@@ -52,6 +61,8 @@ export interface PluginSlots {
   readonly ticketHints: readonly object[]
   /** Die Ansicht eines Worktrees: die der ersten Erweiterung, die eine bietet. */
   readonly worktreeView: WorktreeViewParts | undefined
+  /** Leisten der rechten Seitenleiste. */
+  readonly rightBars: readonly RightBar[]
 }
 
 /** Die Beiträge mehrerer Erweiterungen in einem, in ihrer Folge. */
@@ -69,6 +80,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     paneKinds: list.flatMap((one) => one.paneKinds),
     dialogs: list.flatMap((one) => one.dialogs),
     ticketHints: list.flatMap((one) => one.ticketHints),
-    worktreeView: list.find((one) => one.worktreeView)?.worktreeView
+    worktreeView: list.find((one) => one.worktreeView)?.worktreeView,
+    rightBars: list.flatMap((one) => one.rightBars)
   }
 }

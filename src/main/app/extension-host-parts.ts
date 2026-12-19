@@ -105,6 +105,7 @@ export function extensionHostParts(options: Options): Disposable &
     events: options.events,
     settings,
     isCore: (id) => corePlugins.some((plugin) => plugin.id === id),
+    isFixed: (id) => corePlugins.some((plugin) => plugin.id === id && plugin.switch === 'fixed'),
     environmentOf: userExtensions.environmentOf
   })
   const host = createExtensionHost({

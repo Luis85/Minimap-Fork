@@ -31,11 +31,13 @@ interface SwitchEventParts {
   settings: Pick<Settings, 'get' | 'onSet'>
   /** Ist `id` eine Kern-Erweiterung? */
   isCore(id: string): boolean
+  /** Ist `id` eine feste Kern-Erweiterung? Ihr gespeichertes „aus“ meldet nichts (architecture/130). */
+  isFixed?(id: string): boolean
   /** Die Umgebung, aus deren Ordner die Instanz `key` (`<id>.<scope>`) stammt; aus den Nutzerdaten keine. */
   environmentOf(key: string): AbsolutePath | undefined
 }
 
-export function createExtensionSwitchEvents({ events, settings, isCore, environmentOf }: SwitchEventParts) {
+export function createExtensionSwitchEvents({ events, settings, isCore, isFixed, environmentOf }: SwitchEventParts) {
   const kindOf = (id: string) => (isCore(id) ? 'core' : 'user')
   /** Die eine Stelle, an der `extension.disabled` entsteht. */
   const disabled = (id: ExtensionId, reason: OffReason, environment?: AbsolutePath): void =>
@@ -45,7 +47,8 @@ export function createExtensionSwitchEvents({ events, settings, isCore, environm
       reason,
       ...(environment && { environment })
     })
-  const offNow = () => new Set(settings.get('disabledPlugins').flatMap((id) => asExtensionId(id) ?? []))
+  const offNow = () =>
+    new Set(settings.get('disabledPlugins').flatMap((id) => (isFixed?.(id) ? [] : (asExtensionId(id) ?? []))))
   let off = offNow()
 
   function compare(): void {

@@ -7,7 +7,7 @@
  * nutzen; Aus- und wieder Einschalten versucht es neu.
  */
 import type { FailureReason } from '../../../shared/plugins/failure'
-import { switchedOrder } from '../../../shared/plugins/order'
+import { effectiveDisabled, switchedOrder } from '../../../shared/plugins/order'
 import type { Scope } from '../../lifecycle'
 import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
@@ -46,10 +46,11 @@ export function switchMainPlugins<L extends readonly AnyMainPlugin[]>(
 
   function apply(): void {
     if (ended) return
-    const disabled = settings.get('disabledPlugins')
-    // Abgeschaltet vergisst sie ihren Fehlschlag: Einschalten versucht es neu.
+    // Ein gespeichertes „aus“ einer festen Erweiterung zählt nicht (architecture/130).
+    const disabled = effectiveDisabled(starter.plugins, settings.get('disabledPlugins'))
+    // Abgeschaltet vergisst sie ihren Fehlschlag: Einschalten versucht es neu. Eine feste bleibt fehlgeschlagen.
     for (const id of disabled) failures.delete(id)
-    const { start, states } = switchedOrder(starter.plugins, [...disabled, ...failures.keys()])
+    const { start, states } = switchedOrder(starter.plugins, disabled, [...failures.keys()])
     for (const [id, scope] of [...running].reverse()) if (states.get(id)?.state !== 'ready') stop(id, scope)
     const failed = startAll(start.filter((id) => !running.has(id) && !failures.has(id)))
     // Fehlgeschlagen: ab jetzt wie aus für die, die sie nutzen; die übrigen starten weiter.

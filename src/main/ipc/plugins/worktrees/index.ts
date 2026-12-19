@@ -1,8 +1,9 @@
 /**
  * Haupt-Teil der Kern-Erweiterung Worktrees (erweiterungen/08, nur die Verwaltung): Er meldet den Bereich
  * `worktrees` mit den alten Kanälen an. Die Worktrees der Umgebungen (`parts.worktrees`) und was sie hält
- * (`worktreeHeld`, mit einer laufenden Vorbereitung) bleiben Dienste des Kerns: Sessions und Autopilot legen
- * Worktrees auch ohne die Erweiterung an. Abgeschaltet enden ihre Routen.
+ * (`worktreeHolds`, mit einer laufenden Vorbereitung, geteilt mit der Erweiterung Git) bleiben Dienste des Kerns:
+ * Sessions und Autopilot legen Worktrees auch ohne die Erweiterung an. Sie startet nach Git (`uses` in den Daten).
+ * Abgeschaltet enden ihre Routen.
  */
 import { worktreesPlugin } from '../../../../shared/plugins/worktrees'
 import { routeWorktrees, type WorktreeManagementParts } from '../../routes/worktrees'
@@ -13,7 +14,8 @@ interface WorktreesParts {
   worktrees: WorktreeManagementParts['worktrees']
   registry: WorktreeManagementParts['registry']
   system: { shell: WorktreeManagementParts['shell'] }
-  worktreeHeld: WorktreeManagementParts['held']
+  /** Was Worktrees hält, geteilt mit dem Bereich Git der Erweiterung Git (architecture/130). */
+  worktreeHolds: { held: WorktreeManagementParts['held'] }
 }
 
 export const worktreesMain = defineMainPlugin(worktreesPlugin, {
@@ -22,7 +24,7 @@ export const worktreesMain = defineMainPlugin(worktreesPlugin, {
       worktrees: parts.worktrees,
       registry: parts.registry,
       shell: parts.system.shell,
-      held: parts.worktreeHeld
+      held: parts.worktreeHolds.held
     })
   })
 })

@@ -1,0 +1,70 @@
+/**
+ * Der Haupt-Teil der festen Kern-Erweiterung Git (architecture/130): Er steht vorn in `mainPlugins`, meldet die
+ * Bereiche `git`, `gitActions` und `gitBar` unter den alten Kanälen an und besitzt die Wächter je Fenster; was
+ * Worktrees hält, bekommt er wie die Erweiterung Worktrees aus dem Zusammenbau. `routeAll` verdrahtet Git nicht mehr.
+ */
+import { readFileSync } from 'node:fs'
+import { describe, expect, it, vi } from 'vitest'
+import { mainPlugins } from '@src/main/ipc/plugins'
+import { gitMain } from '@src/main/ipc/plugins/git'
+import { absolutePath } from '@src/shared/brands'
+import { git } from '@src/shared/contract/git'
+import { gitBar } from '@src/shared/contract/git-bar'
+import { fakePage } from '@tests/fakes/connection'
+import { routeHarness } from '@tests/support/route-harness'
+
+function setUp() {
+  const environment = { path: absolutePath('/repo'), name: 'repo' }
+  const approvals = { commandsOf: vi.fn(() => ['npm ci']), revoke: vi.fn(() => true) }
+  const parts = {
+    gitFiles: {} as never,
+    gitCli: {} as never,
+    pty: {} as never,
+    platform: { id: 'linux' } as never,
+    registry: { environmentOf: () => environment, environmentPages: () => [], pages: () => [] } as never,
+    scopes: { scopeOf: vi.fn() } as never,
+    appData: {} as never,
+    worktrees: {} as never,
+    setupApprovals: approvals,
+    setupAllowed: () => false,
+    previews: {} as never,
+    system: { shell: { openPath: vi.fn() }, dialog: { message: vi.fn() } },
+    list: { environmentSessions: vi.fn() } as never,
+    terminals: {} as never,
+    sessions: { stop: {} as never },
+    nativeSessions: { claimWriter: vi.fn() } as never,
+    worktreeHolds: { activity: {}, prepareAgain: {}, held: {} } as never
+  }
+  const owned: { dispose(): void }[] = []
+  const scope = { own: <T extends { dispose(): void }>(resource: T): T => (owned.push(resource), resource) }
+  const provided = gitMain.provides!(parts, {} as never, scope as never)
+  const route = routeHarness((router) => gitMain.routes(router, parts, { provided, used: {} as never }))
+  return { approvals, owned, route }
+}
+
+describe('Haupt-Teil von Git (architecture/130)', () => {
+  it('steht vorn in der Liste der Haupt-Teile, an der Stelle der Daten', () => {
+    expect(mainPlugins[0]).toBe(gitMain)
+  })
+
+  it('meldet die Bereiche unter den alten Kanälen an', async () => {
+    const { approvals, route } = setUp()
+    expect(git.setupApproval.channel).toBe('git.setup-approval')
+    expect(await route.call(git.setupApproval, undefined, fakePage(1))).toEqual({ commands: ['npm ci'] })
+    expect(approvals.commandsOf).toHaveBeenCalledWith('/repo')
+    expect(gitBar.workingState.channel).toBe('git-bar.working-state')
+  })
+
+  it('die Wächter von Branch und Checkout gehören ihr und enden mit ihr', () => {
+    const { owned } = setUp()
+    expect(owned).toHaveLength(2)
+    for (const one of owned) expect(() => one.dispose()).not.toThrow()
+  })
+
+  it('der Zusammenbau verdrahtet keine Git-Route und keinen Wächter mehr', () => {
+    const all = readFileSync('src/main/ipc/routes/all.ts', 'utf8')
+    const compose = readFileSync('src/main/app/compose.ts', 'utf8')
+    for (const name of ['routeGit(', 'routeGitBarAreas', 'gitWriterAuthorization']) expect(all).not.toContain(name)
+    for (const name of ['createCheckoutWatch', 'createBranchWatch']) expect(compose).not.toContain(name)
+  })
+})

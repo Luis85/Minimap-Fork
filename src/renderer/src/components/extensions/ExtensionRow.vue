@@ -7,7 +7,7 @@
  */
 import { computed, useId } from 'vue'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
-import { isEnabled, isSwitchable, localized, stateWord, type ExtensionEntry } from '../../extensions/extension-view'
+import { hasSwitch, isEnabled, localized, stateWord, type ExtensionEntry } from '../../extensions/extension-view'
 import StatusParts from '../ui/StatusParts.vue'
 import ExtensionSettingsFields from './ExtensionSettingsFields.vue'
 
@@ -47,7 +47,7 @@ function toggle(event: Event): void {
     <div class="line switch-line">
       <label class="who inline-content">
         <input
-          v-if="isSwitchable(entry.state)"
+          v-if="hasSwitch(entry)"
           type="checkbox"
           :name="`extension-${entry.id}`"
           :checked="isEnabled(entry.state)"

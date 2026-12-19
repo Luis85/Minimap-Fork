@@ -1,7 +1,7 @@
 /**
  * Die Verwaltung der Worktrees als Kern-Erweiterung (erweiterungen/08, nur die Verwaltung): Vertrag, Texte und
  * Ribbon-Bereich kommen aus ihrem Eintrag, unter den alten Kanälen und an ihrem alten Platz. Anlegen, Vorbereiten
- * und die Liste der Worktrees bleiben im Bereich Git des Kerns.
+ * und die Liste der Worktrees bleiben im Bereich Git, seit architecture/130 bei der festen Erweiterung Git.
  */
 import { describe, expect, it } from 'vitest'
 import { appMenuCommands } from '@src/shared/app-menu-commands'
@@ -38,7 +38,7 @@ describe('Worktrees als Kern-Erweiterung (erweiterungen/08)', () => {
     for (const name of Object.keys(worktrees)) expect(git).not.toHaveProperty(name)
   })
 
-  it('Anlegen, Vorbereiten, Diff, Ansicht und die Liste der Worktrees bleiben im Kern (Bereich Git)', () => {
+  it('Anlegen, Vorbereiten, Diff, Ansicht und die Liste der Worktrees bleiben im Bereich Git (feste Erweiterung)', () => {
     // Die Ansicht (`worktreeDetails`) liest auch die Prüfung eines Tickets, auch ohne die Erweiterung.
     const core = [
       'watchWorktrees',

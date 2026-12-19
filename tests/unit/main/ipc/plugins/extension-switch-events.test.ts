@@ -16,7 +16,8 @@ function setup(disabled: string[] = []) {
   const switchEvents = createExtensionSwitchEvents({
     events,
     settings,
-    isCore: (id) => id === 'system-monitor',
+    isCore: (id) => id === 'system-monitor' || id === 'git',
+    isFixed: (id) => id === 'git',
     environmentOf: (key) => (key === 'zaehler.f1' ? environment : undefined)
   })
   return { settings, events, switchEvents }
@@ -34,6 +35,13 @@ describe('Ereignisse des Schalters der Erweiterungen', () => {
     const [off] = expectEvent(events, 'extension.disabled', { extension: 'system-monitor' })
     expect(off?.payload).toEqual({ extension: 'system-monitor', kind: 'core', reason: 'switched-off' })
     expectEvent(events, 'extension.enabled', { extension: 'zaehler', kind: 'user' })
+  })
+
+  it('ein gespeichertes „aus“ einer festen meldet nichts (architecture/130)', () => {
+    const { settings, seen } = setup()
+    settings.set('disabledPlugins', ['git'])
+    settings.set('disabledPlugins', [])
+    expect(seen()).toEqual([])
   })
 
   it('ein Setzen ohne Änderung und andere Einstellungen melden nichts; eine ungültige ID fällt weg', () => {

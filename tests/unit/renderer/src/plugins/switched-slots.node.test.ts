@@ -33,11 +33,12 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       overview: slots.sessionOverviewItems.length,
       agents: slots.agentProfilesOf !== undefined
     })
-    // Die Worktrees tragen ebenso bei (erweiterungen/08): eine Quelle, Liste und Zähler ihres Bereichs.
+    // Die Worktrees tragen ebenso bei (erweiterungen/08): eine Quelle, Liste und Zähler ihres Bereichs. Git
+    // (architecture/130, fest) trägt den Eintrag der Fußzeile bei.
     const on = {
       followers: ['inbox'],
       sources: 2,
-      status: 1,
+      status: 2,
       settings: 1,
       stdio: 1,
       lists: ['inbox', 'worktrees'],
@@ -52,7 +53,7 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
     expect(filled()).toEqual({
       followers: [],
       sources: 1,
-      status: 0,
+      status: 1,
       settings: 0,
       stdio: 0,
       lists: ['worktrees'],
