@@ -228,8 +228,10 @@ export function featureInfo(
   const epic = fieldText(frontmatter, 'epic').trim()
   // Sessions am Feature selbst (sessions/54), wie `sessions:` im Ticket.
   const sessions = sessionIdsIn(readList(frontmatterField(frontmatter, 'sessions')))
-  // Die Markierung „Autopilot“ (always-on-agents/20): roh gelesen, damit `"true"` als Text aus bleibt.
-  const autopilot = v.is(AUTOPILOT_ON, frontmatterField(frontmatter, 'autopilot'))
+  // Die Markierung „Autopilot“ (always-on-agents/20): roh gelesen, damit `"true"` als Text aus bleibt;
+  // ein YAML-Kommentar dahinter (`#` nach Leerraum) zählt nicht.
+  const rawAutopilot = frontmatterField(frontmatter, 'autopilot')
+  const autopilot = typeof rawAutopilot === 'string' && v.is(AUTOPILOT_ON, rawAutopilot.replace(/[ \t]+#.*$/, ''))
   return { title: title || fallback, description, sunset, sunsetReason, epic, sessions, autopilot }
 }
 
@@ -422,8 +424,15 @@ const LEGACY_SUNSET_REASON = /^(?:\*\*)?Sunset reason:(?:\*\*)?[^\n]*\n?/im
 /**
  * Stellt ein Feature ein (`reason` gesetzt, auch leer) oder belebt es wieder
  * (`undefined`): Status `sunset` oder `active` in `spec.md`, der Grund daneben.
+ * Beim Einstellen fällt die Markierung `autopilot` weg (workflow-board/62):
+ * Wiederbelebt holt der Autopilot erst wieder, wenn jemand ihn einschaltet.
  */
 export function setSunset(markdown: string, reason: string | undefined): string {
+  const next = withSunset(markdown, reason)
+  return reason === undefined ? next : removeField(next, 'autopilot')
+}
+
+function withSunset(markdown: string, reason: string | undefined): string {
   const text = reason?.replace(/\s+/g, ' ').trim()
   const next = setStatus(markdown, reason === undefined ? 'active' : 'sunset')
   if (frontmatterField(splitMarkdown(normalize(next)).frontmatter, 'status') !== undefined) {

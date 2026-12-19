@@ -55,9 +55,15 @@ function leave(): void {
   emit('close')
 }
 const epicDirty = computed(() => epicChanged(epic.value, board.feature?.epic ?? ''))
-/** Für den Autopilot markiert (always-on-agents/20); nur für ein aktives Feature. */
-const autopilot = ref(board.feature?.autopilot ?? false)
-const autopilotDirty = computed(() => !!board.feature && autopilot.value !== board.feature.autopilot)
+/**
+ * Für den Autopilot markiert (always-on-agents/20); nur für ein aktives Feature.
+ * Beginnt mit dem Wert, den der Schalter zeigt (auch einem, der gerade geschrieben
+ * wird), und zählt als Änderung nur, wenn der Haken davon abweicht: Ein Stand,
+ * der nach dem Öffnen kommt, schreibt so keinen alten Wert zurück.
+ */
+const autopilotAtOpen = board.feature ? board.autopilotWork.isOn(board.feature) : false
+const autopilot = ref(autopilotAtOpen)
+const autopilotDirty = computed(() => !!board.feature && autopilot.value !== autopilotAtOpen)
 const dirty = computed(() =>
   editDirty(board.feature, title.value, description.value, epicDirty.value || autopilotDirty.value)
 )

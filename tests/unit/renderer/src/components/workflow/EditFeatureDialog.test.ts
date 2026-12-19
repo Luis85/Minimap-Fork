@@ -187,6 +187,40 @@ describe('EditFeatureDialog: Schalter „Autopilot“ (workflow-board/62)', () =
     expect(wrapper.emitted('close')).toHaveLength(1)
   })
 
+  it('bleibt unverändert, wenn nach dem Öffnen ein Stand mit anderer Markierung kommt; Speichern schreibt sie nicht', async () => {
+    const { wrapper, api, workflow } = mountDialog()
+    workflow.snapshot = { ...workflow.snapshot!, features: [{ ...workflow.snapshot!.features[0]!, autopilot: true }] }
+    await settle()
+    expect(autopilot(wrapper).element.checked).toBe(false)
+    expect(save(wrapper).attributes('disabled')).toBeDefined()
+    await name(wrapper).setValue('Alpha neu')
+    await wrapper.get('form').trigger('submit')
+    await settle()
+    expect(api.workflow.editFeature).toHaveBeenCalledWith({
+      feature: 'alpha',
+      hash: 'h1',
+      title: 'Alpha neu',
+      description: 'Erstes Feature.'
+    })
+  })
+
+  it('beginnt mit dem Wert, den der Schalter gerade schreibt', () => {
+    const seeded = seedWorkflow({
+      featureId: 'alpha',
+      snapshot: { features: [feature({ id: 'alpha', path: '.scratch/alpha', specHash: 'h1' })], tickets: [ticket()] }
+    })
+    // Das Schreiben geht erst nach dem Einhängen hinaus und kommt nicht zurück.
+    void seeded.workflow.autopilotWork.switchFeatures(['alpha'], true)
+    const { wrapper } = mountWithApp(EditFeatureDialog, {
+      pinia: seeded.pinia,
+      api: { workflow: { setFeatureAutopilot: () => new Promise(() => undefined) } },
+      attach: true
+    })
+    expect(autopilot(wrapper).element.checked).toBe(true)
+    expect(save(wrapper).attributes('disabled')).toBeDefined()
+    wrapper.unmount()
+  })
+
   it('fehlt bei einem eingestellten Feature', () => {
     const { wrapper } = mountDialog({ sunset: true })
     expect(wrapper.find('[data-field="autopilot"]').exists()).toBe(false)

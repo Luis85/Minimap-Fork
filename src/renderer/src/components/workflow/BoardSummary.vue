@@ -62,7 +62,7 @@ const closedHidden = computed(() => closedHiddenOf(all.value, navigation.openOnl
         <AppIcon name="archive" class="small" /><strong>{{ counts.archived }}</strong> {{ t.workflow.counts.archived }}
       </li>
     </ul>
-    <span v-if="board.feature?.autopilot" class="autopilot-word">{{ t.autopilot.name }}</span>
+    <span v-if="board.feature?.autopilot && !board.feature.sunset" class="autopilot-word">{{ t.autopilot.name }}</span>
     <span class="result-count" role="status">
       {{ t.workflow.board.shown(shown, all.length)
       }}<template v-if="closedHidden"> · {{ t.workflow.board.closedHidden(closedHidden) }}</template>

@@ -162,17 +162,39 @@ describe('Schalter „Autopilot“ am Feature', () => {
     expect(switchOf(wrapper, 'Farm und Wirtschaft').get('.detail').text()).toBe('2/4')
   })
 
-  it('nimmt keinen zweiten Klick, solange das Schreiben läuft', async () => {
+  it('nimmt einen Klick während des Schreibens und schreibt ihn danach', async () => {
     const { wrapper, api } = await mountList()
-    let finish: (results: FeatureAutopilotResult[]) => void = () => undefined
-    api.workflow.setFeatureAutopilot.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const finishes: ((results: FeatureAutopilotResult[]) => void)[] = []
+    api.workflow.setFeatureAutopilot.mockImplementation(() => new Promise((resolve) => finishes.push(resolve)))
     await switchOf(wrapper, 'Ideen').trigger('click')
     await switchOf(wrapper, 'Ideen').trigger('click')
     expect(api.workflow.setFeatureAutopilot).toHaveBeenCalledTimes(1)
-    expect(checked(wrapper, 'Ideen')).toBe('true')
-    finish(saved(['ideen']))
+    expect(checked(wrapper, 'Ideen')).toBe('false')
+    finishes[0]!(saved(['ideen']))
     await flushPromises()
-    expect(checked(wrapper, 'Ideen')).toBe('true')
+    expect(api.workflow.setFeatureAutopilot).toHaveBeenCalledTimes(2)
+    expect(api.workflow.setFeatureAutopilot).toHaveBeenLastCalledWith({ autopilot: false, features: ['ideen'] })
+    expect(checked(wrapper, 'Ideen')).toBe('false')
+    finishes[1]!(saved(['ideen']))
+    await flushPromises()
+    expect(checked(wrapper, 'Ideen')).toBe('false')
+  })
+
+  it('schaltet am Epic auch ein Feature, für das gerade geschrieben wird, und meldet dessen Ergebnis', async () => {
+    const { wrapper, api, workflow } = await mountList()
+    const finishes: ((results: FeatureAutopilotResult[]) => void)[] = []
+    api.workflow.setFeatureAutopilot.mockImplementation(() => new Promise((resolve) => finishes.push(resolve)))
+    // Tiere steht nur in der Ansicht des Epics: geschaltet wie mit seinem Schalter.
+    void workflow.autopilotWork.switchFeatures(['tiere'], true)
+    await switchOf(wrapper, 'Farm und Wirtschaft').trigger('click')
+    expect(checked(wrapper, 'Farm und Wirtschaft')).toBe('true')
+    finishes[0]!(saved(['tiere']))
+    await flushPromises()
+    expect(api.workflow.setFeatureAutopilot).toHaveBeenLastCalledWith({ autopilot: true, features: farm })
+    finishes[1]!([...saved(['acker', 'handel', 'ernte']), { feature: 'tiere', result: { kind: 'changed' } }])
+    await flushPromises()
+    expect(useNoticesStore().notice?.text).toContain('Bei Tiere blieb die spec.md unverändert')
+    expect(switchOf(wrapper, 'Farm und Wirtschaft').get('.detail').text()).toBe('3/4')
   })
 
   it('folgt nach dem Schreiben dem Stand, den der Dateiwächter bringt, auch einem von außen geänderten', async () => {
@@ -192,13 +214,33 @@ describe('Schalter „Autopilot“ am Feature', () => {
     expect(checked(wrapper, 'Ideen')).toBe('false')
   })
 
-  it('zeigt bis zum neuen Stand den geschriebenen Wert; ein fremder Stand danach gilt', async () => {
+  it('zeigt bis zum neuen Stand den geschriebenen Wert, auch über einen Stand ohne die Markierung', async () => {
     const { wrapper, workflow } = await mountList()
     await switchOf(wrapper, 'Ideen').trigger('click')
     await flushPromises()
     expect(checked(wrapper, 'Ideen')).toBe('true')
-    // Ein anderer Stand kommt, ohne die Markierung: Er gilt, der Schalter hält nicht fest.
+    // Ein anderer Stand kommt (etwa ein anderes Ticket), ohne die Markierung: Der Schalter bleibt.
     workflow.snapshot = snapshot({ features: [...features], tickets: gameTickets })
+    await flushPromises()
+    expect(checked(wrapper, 'Ideen')).toBe('true')
+  })
+
+  it('springt bei an und gleich wieder aus nicht zurück, wenn der Stand des ersten Schreibens dazwischen kommt', async () => {
+    const { wrapper, api, workflow } = await mountList()
+    const finishes: ((results: FeatureAutopilotResult[]) => void)[] = []
+    api.workflow.setFeatureAutopilot.mockImplementation(() => new Promise((resolve) => finishes.push(resolve)))
+    await switchOf(wrapper, 'Ideen').trigger('click')
+    await switchOf(wrapper, 'Ideen').trigger('click')
+    finishes[0]!(saved(['ideen']))
+    await flushPromises()
+    // Der Dateiwächter bringt den Stand des ersten Schreibens, mit neuer spec.md und Markierung.
+    workflow.snapshot = snapshot({
+      features: features.map((one) => (one.id === 'ideen' ? { ...one, autopilot: true, specHash: 'h1' } : one)),
+      tickets: gameTickets
+    })
+    await flushPromises()
+    expect(checked(wrapper, 'Ideen')).toBe('false')
+    finishes[1]!(saved(['ideen']))
     await flushPromises()
     expect(checked(wrapper, 'Ideen')).toBe('false')
   })
