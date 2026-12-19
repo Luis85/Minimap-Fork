@@ -31,3 +31,5 @@ Schließt ein Fenster während des Ladens, ist das kein Fehler im Protokoll (ode
   - Prüfung: standard · Diff von `tests/e2e` · manual
 
 ## Comments
+
+- 2026-12-19: Wieder im Nachtlauf, GitHub-Issue [#158](https://github.com/MichaelKayos/Minimap/issues/158): [Lauf 50454544829](https://github.com/MichaelKayos/Minimap/actions/runs/50454544829), „Linux / Electron (3/3)“, `✘ jobs/09-agenten-koordinieren/sessionen-befragen.e2e.mjs:134:3 › … Der Widerruf nach dem Limit lässt die laufende Migration und beide Entwürfe unangetastet` mit `[main] Fenster laden: ERR_FAILED (-2) loading 'app://minimap/index.html'`. Der Teil „Linux / Electron (2/3)“ wurde deswegen abgebrochen (Issue #160 als Duplikat geschlossen).

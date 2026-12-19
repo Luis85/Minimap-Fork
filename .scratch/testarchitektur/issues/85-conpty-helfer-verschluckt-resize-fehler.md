@@ -1,0 +1,29 @@
+# 85: „ConPTY-Helfer: verschluckte Fehler: resize“ lässt „Shell übersteht das Neuladen“ scheitern
+
+**What to build:** Unter Windows protokolliert der ConPTY-Helfer beim Neuladen einer Shell `verschluckte Fehler: resize 1` als Fehler; die Prüfung unerwarteter Fehler (testarchitektur/75) lässt `shell-uebersteht-das-neuladen.e2e.mjs` darum scheitern.
+
+**Type:** bug
+
+**Status:** needs-triage
+
+## Was passiert
+
+Unter Windows protokolliert der ConPTY-Helfer beim Neuladen einer Shell `verschluckte Fehler: resize 1` als Fehler; die Prüfung unerwarteter Fehler (testarchitektur/75) lässt `shell-uebersteht-das-neuladen.e2e.mjs` darum scheitern.
+
+Nachtlauf vom 2026-12-19 (GitHub-Issue [#127](https://github.com/MichaelKayos/Minimap/issues/127)):
+
+- [Lauf 50454544829](https://github.com/MichaelKayos/Minimap/actions/runs/50454544829), „Windows / Electron (3/3)“: `✘ 37 jobs/11-eine-shell-nutzen/shell-uebersteht-das-neuladen.e2e.mjs:44:5 › … Die benannte Shell läuft durch das Neuladen weiter, ohne Rückfrage und ohne Lücke in der Ausgabe`, Fehler `[main] ConPTY-Helfer: verschluckte Fehler: resize 1`; einzeln mit Trace wiederholt ebenfalls rot.
+- Der Text kommt aus dem Helfer (`src/main/adapters/node-pty/win32/host.ts`, `pty.ts`).
+
+## Was passieren sollte
+
+Ein `resize` auf eine ConPTY, die gerade neu angebunden wird, ist kein Fehler im Protokoll, oder der Helfer verschluckt ihn nicht, sondern das Neuladen ruft `resize` erst auf, wenn die Shell bereit ist. Ein echter Fehler des Helfers bleibt ein Fehler.
+
+## Abnahmekriterien
+
+- [ ] Ein Test reproduziert den Fehler beim `resize` während des Neuladens und läuft nach der Änderung grün.
+  - Prüfung: standard · Unit-Test am Adapter `node-pty/win32` · manual
+- [ ] `shell-uebersteht-das-neuladen.e2e.mjs` läuft unter Windows grün, ohne neue Ausnahme in der Fehlerprüfung.
+  - Prüfung: critical · Link auf den grünen Lauf unter `## Comments` · manual
+
+## Comments

@@ -1,0 +1,32 @@
+# 84: Bei 380 px läuft der Verlauf der Seitenleiste um 4 px über
+
+**What to build:** In allen sechs Fällen von `tests/web/native-sidebar.web.mjs` bei 380 px ist `.column.transcript` 354 px breit bei 350 px Platz, die Breitenprüfung meldet waagerechten Überlauf.
+
+**Type:** bug
+
+**Status:** needs-triage
+
+## Was passiert
+
+In allen sechs Fällen von `tests/web/native-sidebar.web.mjs` bei 380 px ist `.column.transcript` 354 px breit bei 350 px Platz, die Breitenprüfung meldet waagerechten Überlauf.
+
+Nachtlauf vom 2026-12-19 (GitHub-Issue [#254](https://github.com/MichaelKayos/Minimap/issues/254), Duplikate #255–#259 geschlossen):
+
+- [Flake-Lauf 50462009922](https://github.com/MichaelKayos/Minimap/actions/runs/50462009922), Gruppe web unter Windows und macOS (chromium und webkit), 5 von 5: `expect(overflow).toEqual([])` erhält `[["column transcript", 354, 350]]` (`checkWidth`, `native-sidebar.web.mjs:22`).
+- Betroffen: „Claude zeigt die Änderung …“, „Dateibezug ausdrücklich einreihen …“, „eine Rückfrage beantworten …“, „langer Befehl und Freigabe über die Tastatur · Ablehnen“ und „· Einmal erlauben“, „laufende Arbeit lenken …“.
+- Verdacht: ein Element im Verlauf mit fester Mindestbreite oder Rand aus der jüngsten Arbeit an der Seitenleiste (Composer mit Seitenkontext).
+
+## Was passieren sollte
+
+Bei 380 px passt der Verlauf in seine Spalte, ohne waagerecht zu scrollen.
+
+## Abnahmekriterien
+
+- [ ] Ein Test zeigt den Überlauf bei 380 px und läuft nach der Änderung grün.
+  - Prüfung: standard · `native-sidebar.web.mjs` oder Komponententest · manual
+- [ ] `native-sidebar.web.mjs` läuft unter chromium und webkit grün.
+  - Prüfung: standard · Ausgabe unter `## Comments` · manual
+- [ ] Die Seitenleiste bei 380 px ist in der echten App angesehen (`npm run live`).
+  - Prüfung: standard · Bildschirmfoto unter `## Comments` · manual
+
+## Comments
