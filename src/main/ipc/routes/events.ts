@@ -19,10 +19,10 @@ import type { Disposable } from '../../ports/disposable'
 import type { EventJournal } from '../../ports/event-journal'
 import type { AppRouter } from '../sender'
 
-/** Der Katalog zur Laufzeit: was zum Nachlesen gehört und was nicht abonniert wird. */
+/** Der Katalog zur Laufzeit: was zum Nachlesen gehört und welcher Name gerade nichts bringt. */
 export interface RuntimeCatalog {
   accepts(event: CoreEvent): boolean
-  /** Ohne Angabe wird jeder Name abonniert. */
+  /** Der Grund, den die Antwort nennt; abonniert wird der Name trotzdem. Ohne Angabe kein Grund. */
   refusal?(name: string): SubscribeReason | undefined
 }
 

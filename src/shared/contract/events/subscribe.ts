@@ -202,18 +202,23 @@ export function eventsApi(listen: Listen, area: EventsArea): EventsApi {
 export function onceVia(on: EventsApi['on']): EventsApi['once'] {
   function once(name: EventName, handler: (event: never) => void, options?: OnOptions<unknown>): () => void {
     let done = false
-    let off: (() => void) | undefined
+    // Das Abmelden steht erst nach `on` fest; ein Handler, der schon während `on` liefe, holt es danach nach.
+    const stop: { off?: () => void } = {}
     const first = (event: never): void => {
       if (done) return
       done = true
-      off?.()
+      stop.off?.()
       handler(event)
     }
-    off = (on as (n: EventName, h: (event: never) => void, o?: OnOptions<unknown>) => () => void)(name, first, options)
-    if (done) off()
+    stop.off = (on as (n: EventName, h: (event: never) => void, o?: OnOptions<unknown>) => () => void)(
+      name,
+      first,
+      options
+    )
+    if (done) stop.off()
     return () => {
       done = true
-      off?.()
+      stop.off?.()
     }
   }
   return once as EventsApi['once']

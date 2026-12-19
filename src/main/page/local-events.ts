@@ -2,7 +2,9 @@
  * Ein Ausgang des Sinks für Abonnenten im Hauptprozess selbst (architecture/124): die Haupt-Teile der
  * Kern-Erweiterungen (`PluginScope.events` in `ipc/plugins/define.ts`). Sie brauchen keine Verbindung, keine Quittung
  * und keinen Gegendruck: Jeder Handler bekommt das Ereignis in derselben Runde, in der Folge des Sinks, gefiltert mit
- * `where` wie die Abos der Verbindungen. Wirft ein Handler, bekommen die übrigen es trotzdem.
+ * `where` wie die Abos der Verbindungen. Wirft ein Handler, bekommen die übrigen es trotzdem. Meldet ein Handler
+ * selbst ein Ereignis (etwa ein Workflow, architecture/129), kommt es erst nach dem laufenden an alle: Die Folge bleibt
+ * die des Sinks.
  */
 import type { CoreEvent } from '../../shared/contract/events'
 import { onceVia, type EventsApi, type OnOptions } from '../../shared/contract/events/subscribe'
@@ -20,6 +22,19 @@ interface Listener {
 
 export function localEvents(log: (operation: string, error: unknown) => void): LocalEvents {
   const listeners = new Set<Listener>()
+  /** Was ankam, während ein Handler lief: der Reihe nach danach. */
+  const queue: CoreEvent[] = []
+  let draining = false
+  function dispatch(event: CoreEvent): void {
+    for (const listener of [...listeners]) {
+      if (listener.name !== event.name || !matchesWhere(event.payload, listener.where)) continue
+      try {
+        listener.handler(event)
+      } catch (error) {
+        log(`Ereignis ${event.name} im Hauptprozess`, error)
+      }
+    }
+  }
   function on(name: string, handler: (event: CoreEvent) => void, options?: OnOptions<unknown>): () => void {
     const listener: Listener = { name, handler, where: options?.where as WhereData | undefined }
     listeners.add(listener)
@@ -29,13 +44,13 @@ export function localEvents(log: (operation: string, error: unknown) => void): L
     on: on as EventsApi['on'],
     once: onceVia(on as EventsApi['on']),
     deliver(event) {
-      for (const listener of [...listeners]) {
-        if (listener.name !== event.name || !matchesWhere(event.payload, listener.where)) continue
-        try {
-          listener.handler(event)
-        } catch (error) {
-          log(`Ereignis ${event.name} im Hauptprozess`, error)
-        }
+      queue.push(event)
+      if (draining) return
+      draining = true
+      try {
+        for (let next = queue.shift(); next; next = queue.shift()) dispatch(next)
+      } finally {
+        draining = false
       }
     }
   }

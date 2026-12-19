@@ -9,8 +9,7 @@
  * Eine Kern-Erweiterung, die eine Kennung mit Marke braucht (`environment`), nimmt `coreEvent()` mit ihrem Schema.
  */
 import * as v from 'valibot'
-import { coreEvent, type CoreEventEntry } from './define'
-import { payloadWord } from './extension'
+import { coreEvent, payloadWord, type CoreEventEntry } from './define'
 
 /** Ein Feld der Nutzlast: eine Kennung oder ein Wort einer Auswahl, wie im Manifest. */
 export type EventField =

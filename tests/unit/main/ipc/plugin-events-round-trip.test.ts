@@ -1,8 +1,8 @@
 /**
  * Ereignisse einer Kern-Erweiterung über den echten Router (architecture/123, ADR 0033): Die Probe `probe` steht mit
  * `probe.done` in der Liste der Kern-Erweiterungen. Ihr Ereignis steht im Katalog, im Manifest des Vertrags und wird
- * aus dem Journal gelesen, ohne zweite Liste. Läuft sie nicht, nennt `events.subscribe` den Namen mit Grund, statt
- * still zu abonnieren, und `events.since` überspringt ihre alten Zeilen ohne `expired`.
+ * aus dem Journal gelesen, ohne zweite Liste. Läuft sie nicht, nennt `events.subscribe` den Namen mit Grund (das Abo
+ * gilt trotzdem, architecture/124), und `events.since` überspringt ihre alten Zeilen ohne `expired`.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as v from 'valibot'
@@ -115,7 +115,7 @@ describe('events.subscribe und events.since für eine Kern-Erweiterung', () => {
     expect(live.count()).toBe(1)
   })
 
-  it('ein abgelehnter Name wird bei der nächsten Anmeldung neu gefragt', async () => {
+  it('ein Name mit Grund wird bei der nächsten Anmeldung neu gefragt', async () => {
     const { api, client, live, state, probe } = await core()
     const invoke = vi.spyOn(client.transport, 'invoke')
     state.running = false

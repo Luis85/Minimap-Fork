@@ -32,6 +32,12 @@ export interface CoreEventEntry<Name extends string = string, Payload = unknown>
 }
 /** Ein Name `<bereich>.<was-geschah>`, beide Teile in kebab-case. */
 export declare const CORE_EVENT_NAME: RegExp;
+/**
+ * Eine Kennung in der Nutzlast: ein Pfad, eine ID, ein Wort; eine Zeile, ohne Steuerzeichen. Hier und nicht in
+ * `./extension.ts`, damit `defineEvents` den Katalog (`./index.ts`) nicht lädt: Eine Kern-Erweiterung steht selbst
+ * darin.
+ */
+export declare const payloadWord: v.SchemaWithPipe<readonly [v.StringSchema<undefined>, v.NonEmptyAction<string, undefined>, v.MaxLengthAction<string, 4096, undefined>, v.CheckAction<string, undefined>]>;
 /** Der Zeitpunkt: ganze Millisekunden seit 1970. */
 export declare const eventTime: v.SchemaWithPipe<readonly [v.NumberSchema<undefined>, v.SafeIntegerAction<number, undefined>, v.MinValueAction<number, 0, undefined>]>;
 /**
