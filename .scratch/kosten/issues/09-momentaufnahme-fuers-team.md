@@ -6,15 +6,17 @@
 
 **Blocked by:** 05, 07
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
-- [ ] Wo die Momentaufnahme liegt, ist entschieden: unter `.minimap/usage/<Rechner-oder-Nutzer>.json` oder in der Frontmatter der Tickets. Beim Bauen ist mit dem Nutzer zu klären, was weniger Konflikte in Git macht.
-- [ ] Sie enthält nur Summen (je Ticket, Session, Modell und Tag), keine Prompts oder Inhalte. Wie Personen oder Rechner gekennzeichnet werden, entscheidet der Nutzer (Datenschutz).
+- [ ] Die Momentaufnahme liegt unter `.minimap/usage/<Rechnername>.json`, eine Datei je Rechner (entschieden 2026-12-19). Der Rechnername ist der Hostname, in einen sicheren Dateinamen übersetzt.
+- [ ] Sie enthält nur Summen (je Ticket, Session, Modell und Tag), keine Prompts, Inhalte oder Pfade. Gekennzeichnet ist sie nur mit dem Rechnernamen, ohne Benutzername oder E-Mail.
 - [ ] Je Session steht die Zuordnung dabei (Tickets, Feature, Epic), auch die lokale Verknüpfung mit einem Epic aus Ticket 11, damit andere sie ohne die Datei dieses Rechners sehen.
 - [ ] Geschrieben wird nur auf ausdrücklichen Klick („Für das Team speichern“), nie im Hintergrund.
 - [ ] Die Ansicht „Kosten“ führt die Momentaufnahmen anderer mit den eigenen Summen zusammen, ohne Sessions doppelt zu zählen (Schlüssel: Session-ID). Wahlweise zeigt sie „nur ich“ oder „Team“.
 - [ ] Das Format ist in `docs/agents/issue-tracker.md` beschrieben.
 
 ## Comments
+
+- 2026-12-19: Triage für den Bau (implement-feature, PR #118): Entschieden vom Nutzer: eine Datei je Rechner unter `.minimap/usage/`, benannt nach dem Hostname, geschrieben nur auf Klick. Gebaut in Welle 5.

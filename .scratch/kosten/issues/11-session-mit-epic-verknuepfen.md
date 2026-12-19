@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -16,6 +16,8 @@
 - [ ] Gelesen wird mit einem Valibot-Schema; eine ungültige Liste fällt auf leer zurück. Unit-Tests für Lesen, Schreiben und den Start aus dem Epic.
 
 ## Comments
+
+- 2026-12-19: Triage für den Bau (implement-feature, PR #118): bereit. Anknüpfung: `SessionLink` (`src/renderer/src/sessions/dialog-preset.ts`) bekommt eine Art für Epics, geschrieben in `completeStart` (`src/renderer/src/stores/new-session.ts`), wie der Ticket-Link.
 
 - 2026-12-18: Entschieden vom Nutzer: Kosten sollen auch je Epic zählen, einschließlich der Sessions, die aus einem Epic starten. Bisher hängen diese an nichts (workflow-board/57).
 - 2026-12-18: Entschieden vom Nutzer: Die Liste bleibt lokal beim Nutzer, nicht in `.minimap/workflow.json` (geteilte Datei, Konflikte in Git, persönliche Session-IDs im Repo). Ablage im Benutzerdatenordner nach dem Muster von `started-from.json`. Folge: Andere sehen die Verknüpfung erst über die Momentaufnahme (Ticket 09).

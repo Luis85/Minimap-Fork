@@ -6,7 +6,7 @@
 
 **Blocked by:** 03, 04, 05, 11
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -23,6 +23,8 @@
 - [ ] Mit der Tastatur bedienbar, Deutsch und Englisch, Komponententests mit der Fake-API, ein E2E-Fall mit einem Fixture-Transkript.
 
 ## Comments
+
+- 2026-12-19: Triage für den Bau (implement-feature, PR #118): bereit. Der Klick-Dummy ist eine statische Seite (`prototype/index.html`), kein Werkbank-Entwurf; die Seite wird nach ihm neu gebaut. Den Knopf „Preise konfigurieren“ mit seinem Dialog setzt 08 in den Kopf der Seite; 06 lässt dort Platz dafür.
 
 - 2026-12-08: Nach dem Klick-Dummy geändert. Kosten erscheinen nur in eigenen Ansichten, nicht im Board, nicht an Kacheln und nicht in der Seitenleiste.
 - 2026-12-08: Variante A gewählt, B verworfen. Kriterien nach Critique und Polish des Dummys nachgeführt (sichtbare Einordnung, unbekannte Preise, leerer Zeitraum, Tastatur im Verlauf, teuerste Sessions).

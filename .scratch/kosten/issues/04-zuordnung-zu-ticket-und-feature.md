@@ -6,7 +6,7 @@
 
 **Blocked by:** 02, 11
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -21,3 +21,5 @@
 - [ ] Ein reines Modul mit Unit-Tests für alle Regeln oben.
 
 ## Comments
+
+- 2026-12-19: Triage für den Bau (implement-feature, PR #118): bereit. Ein gelöschtes oder unbekanntes Epic (weder in `workflow.json` noch an einem Feature) gibt seine Sessions an „Ohne Ticket“ zurück; geprüft beim Lesen.

@@ -6,7 +6,7 @@
 
 **Blocked by:** 05, 06
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -15,3 +15,5 @@
 - [ ] `docs/agents/issue-tracker.md` beschreibt die Momentaufnahme fürs Team, sobald 09 gebaut ist.
 
 ## Comments
+
+- 2026-12-19: Triage für den Bau (implement-feature, PR #118): bereit; das Kriterium zur Momentaufnahme gilt, weil 09 in diesem Lauf gebaut wird.
