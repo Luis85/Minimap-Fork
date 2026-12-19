@@ -10,8 +10,8 @@ import type { NativeStart, ProviderAnswer } from '../../../shared/sessions/nativ
 import { nativeEvent, type NativeEvent, type NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import type { OllamaModel } from '../../../shared/sessions/ollama'
-import type { NativeReply } from '../../ports/native-agent-provider'
-import type { ToolRegistry } from '../../ports/local-tools'
+import type { MailToolHandler, NativeReply } from '../../ports/native-agent-provider'
+import type { ToolRegistry, ToolRun } from '../../ports/local-tools'
 import type { OllamaApi } from '../../ports/ollama-api'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { ContextStore, OllamaContext } from './context-store'
@@ -23,13 +23,18 @@ type Request = Extract<NativeEvent, { kind: 'requested' }>['request']
 type Snapshot = Extract<NativeSnapshot, { phase: 'free' }>
 type Decision = 'approve' | 'deny'
 
-/** Was alle Gespräche teilen; `contextLength` und `tools` kommen aus dem Zusammenbau (ollama-integration/09, /10). */
+/**
+ * Was alle Gespräche teilen; `contextLength` und `tools` kommen aus dem Zusammenbau (ollama-integration/09, /10).
+ * `tools` baut das Register je Lauf: Was die Session darf, bestimmt die angebotenen Werkzeuge (G28). `mail`: der
+ * über `bindMail` gebundene Handler, gefragt bei jedem Start.
+ */
 export interface ConversationDeps {
   api: OllamaApi
   store: ContextStore
   files: Pick<EnvironmentFiles, 'readText'>
-  tools: (cwd: NativeStart['config']['cwd']) => ToolRegistry
+  tools: (run: ToolRun) => Promise<ToolRegistry>
   contextLength: (model: string) => number
+  mail?: () => MailToolHandler | undefined
 }
 
 interface Active {
@@ -106,9 +111,17 @@ export function ollamaConversation(
     }
   }
 
+  /** Das Register des Laufs; die Mail-Werkzeuge rufen den Handler mit Session und Lauf (`bindMail`). */
+  function registryFor(input: NativeStart) {
+    const handler = deps.mail?.()
+    const mail: ToolRun['mail'] =
+      handler && ((callId, action) => handler({ sessionId, runId: input.runId, callId, action }))
+    return deps.tools({ folder: input.config.cwd, sessionId, mail })
+  }
+
   async function begin(input: NativeStart, model: OllamaModel, text: string) {
     const readOnly = input.config.profile === 'read-only'
-    const registry = model.tools ? deps.tools(input.config.cwd) : undefined
+    const registry = model.tools ? await registryFor(input) : undefined
     const names = registry ? registry.list().filter((tool) => !readOnly || tool.approval === 'none') : []
     prompt = await systemPrompt(deps.files, {
       cwd: input.config.cwd,

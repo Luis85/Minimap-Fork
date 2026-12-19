@@ -14,7 +14,7 @@ describe('Ollama als Anbieter', () => {
     const chat = {
       store: contextStore('/nicht-geschrieben'),
       files: { readText: async () => ({ reason: 'missing' as const }) },
-      tools: () => fakeToolRegistry().registry,
+      tools: async () => fakeToolRegistry().registry,
       contextLength: () => 8192
     }
     const { instance } = ollamaProvider({ api: fakeOllamaApi(), installed, chat })

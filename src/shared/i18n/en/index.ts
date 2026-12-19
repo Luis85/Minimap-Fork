@@ -70,6 +70,7 @@ export const en: Messages = {
     command: 'Run command?',
     file: 'Allow file change?',
     question: 'Question',
+    tool: 'Run tool?',
     approve: 'Allow once',
     session: 'Allow for this session',
     granted: { file: 'Edits allowed' },

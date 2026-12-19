@@ -4,6 +4,7 @@ import {
   accountId,
   actionId,
   config,
+  identifier,
   nativeReason,
   providerId,
   nativeRequestId as requestId,
@@ -15,11 +16,14 @@ import {
   tool
 } from './native-values'
 const binding = { sessionId, providerId, accountId, threadId }
+// `tool`: ein Werkzeug ohne Diff, etwa Minimaps eigene MCP-Werkzeuge in der Schleife von Ollama
+// (ollama-integration/10); `subject` nennt Werkzeug und Eingabe, `tool` den Namen für eine Erlaubnis je Werkzeug (11).
 const request = v.strictObject({
   requestId,
   actionId,
-  kind: v.picklist(['question', 'command', 'file']),
+  kind: v.picklist(['question', 'command', 'file', 'tool']),
   subject,
+  tool: v.optional(identifier),
   change: v.optional(
     v.strictObject({
       operation: v.picklist(['write', 'edit', 'replaceAll']),

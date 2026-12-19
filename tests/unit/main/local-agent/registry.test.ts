@@ -11,7 +11,7 @@ const echo = defineTool({
   name: 'echo',
   description: 'Gibt den Text zurück.',
   input: v.strictObject({ text: v.string() }),
-  source: 'minimap-mcp',
+  source: 'extensions',
   approval: 'none',
   run: async ({ text }) => ({ kind: 'result', result: { text } })
 })

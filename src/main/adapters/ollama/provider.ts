@@ -79,7 +79,7 @@ interface OllamaDeps {
   /** Ob Ollama an einem bekannten Ort liegt; nur gefragt, wenn der Server nicht antwortet. */
   installed: () => Promise<boolean>
   /** Kontextdateien, `AGENTS.md`, Werkzeuge und `num_ctx` für die Gespräche; ohne nur die Probe. */
-  chat?: Omit<ConversationDeps, 'api'> | undefined
+  chat?: Omit<ConversationDeps, 'api' | 'mail'> | undefined
 }
 
 export function ollamaProvider({ api, installed, chat }: OllamaDeps) {

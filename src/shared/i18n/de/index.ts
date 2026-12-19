@@ -69,6 +69,7 @@ const coreDe = {
     command: 'Befehl ausführen?',
     file: 'Dateiänderung erlauben?',
     question: 'Rückfrage',
+    tool: 'Werkzeug ausführen?',
     approve: 'Einmal erlauben',
     session: 'Für diese Session erlauben',
     granted: { file: 'Bearbeiten erlaubt' },

@@ -44,7 +44,7 @@ async function setup() {
     chat: {
       store: contextStore(data),
       files: environmentFiles,
-      tools: () => createToolRegistry(ownTools({ files: environmentFiles, search: noSearch })),
+      tools: async () => createToolRegistry(ownTools({ files: environmentFiles, search: noSearch })),
       contextLength: () => 8192
     }
   })

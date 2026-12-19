@@ -46,7 +46,7 @@ interface RunSetup {
 const DECLINED = 'The user declined this change. Do not retry it unless asked.'
 const NOT_RUN = 'Not run: the step limit of this run was reached.'
 const INTERRUPTED = 'Not run: the user interrupted the run.'
-const NOT_APPROVABLE = 'Error: this change cannot be approved in this session.'
+const NOT_APPROVABLE = 'Error: this call cannot be approved in this session.'
 
 // Der Server brach weg (G18): kein Wiederholen, das eigene Wort statt „Verbindung verloren“.
 const failures: Partial<Record<OllamaReason, NativeReason>> = {
@@ -104,6 +104,9 @@ function resultText(result: ToolResult) {
   return 'reason' in result ? toolReasonMessage(result.reason) : result.text
 }
 
+/** Ein Grund oder ein gemeldeter Fehler des Werkzeugs (`failed`, wie `isError` bei MCP) gilt als gescheitert. */
+const statusOf = (result: ToolResult) => ('reason' in result || result.failed ? 'failed' : 'completed')
+
 async function callTool(setup: RunSetup, registry: ToolRegistry, offered: ReadonlySet<string>, call: OllamaToolCall) {
   const running = runningTool(call, setup.cwd)
   setup.emit({ kind: 'tool', tool: running })
@@ -114,10 +117,10 @@ async function callTool(setup: RunSetup, registry: ToolRegistry, offered: Readon
     return text
   }
   // Ohne Abbruch: Ein begonnenes Werkzeug endet noch (G16).
-  const step = await registry.call(call.name, call.arguments, { folder: setup.cwd })
+  const step = await registry.call(call.name, call.arguments, { folder: setup.cwd, callId: call.id })
   if (step.kind === 'result') {
     const text = resultText(step.result)
-    setup.emit({ kind: 'tool', tool: finishedTool(running, 'reason' in step.result ? 'failed' : 'completed', text) })
+    setup.emit({ kind: 'tool', tool: finishedTool(running, statusOf(step.result), text) })
     return text
   }
   const request = approvalRequest(call, step.preview, randomUUID())
@@ -132,8 +135,7 @@ async function callTool(setup: RunSetup, registry: ToolRegistry, offered: Readon
   }
   const result = await step.apply()
   const text = resultText(result)
-  const status = 'reason' in result ? 'failed' : 'completed'
-  setup.emit({ kind: 'tool', tool: finishedTool(running, status, text, step.preview) })
+  setup.emit({ kind: 'tool', tool: finishedTool(running, statusOf(result), text, step.preview) })
   return text
 }
 

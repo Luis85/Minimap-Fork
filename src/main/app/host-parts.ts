@@ -22,7 +22,8 @@ import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { geminiProvider } from '../adapters/gemini-provider'
 import { ollamaOn } from '../adapters/ollama'
-import { createToolRegistry, ownTools } from '../local-agent'
+import { createToolRegistry, minimapTools, ownTools } from '../local-agent'
+import type { LocalToolSources, ToolRun } from '../ports/local-tools'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { accountQuotas } from '../adapters/quota'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
@@ -64,6 +65,7 @@ import { withRequiredGit } from '../adapters/platform/required-git'
 import { setupShellOn } from '../adapters/setup-shell/setup-shell'
 import { extensionToolsHost } from '../adapters/extension-tools/host'
 import { extensionToolsHttpServer } from '../adapters/extension-tools/http-server'
+import { extensionToolsInProcess } from '../adapters/extension-tools/in-process'
 import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
 import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
 import { mcpTokenPath } from './mcp-endpoint-parts'
@@ -138,8 +140,10 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       ipc: extensionHostIpc(electronHostSpawn(join(import.meta.dirname, 'extension-host.js'))),
       safeMode: process.argv.includes(SAFE_MODE_SWITCH),
       relaunch: relaunchApp,
-      // Dieselben Werkzeuge am MCP-Endpunkt unter `/mcp/extensions` (mcp-server/04).
+      // Dieselben Werkzeuge am MCP-Endpunkt unter `/mcp/extensions` (mcp-server/04) und im Prozess für die Schleife
+      // von Ollama (ollama-integration/10).
       httpServer: extensionToolsHttpServer,
+      inProcess: extensionToolsInProcess,
       // Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): Pipe, Dateien für `--mcp-config` unter den
       // Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
       tools: (appFiles) =>
@@ -172,7 +176,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         execPath: process.execPath,
         entry: mainEntry
       }),
-    logged: (log, environment = noEndpointVariables, appFiles, settings) => {
+    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools) => {
       const data = claudeData(platform, log, fileWatcher)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
       const agents = withAgentEnvironment(platform, environment)
@@ -180,7 +184,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       const gemini = geminiProvider(platform, fileWatcher, { environment })
       // Nur als Chat (G1, ADR 0029); Port und `num_ctx` je Modell aus den Einstellungen (ollama-integration/09).
       const stored = settings && ollamaSettings(settings)
-      const chat = appFiles && { ...ollamaChatParts(appFiles), contextLength: stored?.contextLength }
+      const chat = appFiles && { ...ollamaChatParts(appFiles, localTools), contextLength: stored?.contextLength }
       const ollama = ollamaOn(platform.id, stored?.port, chat)
       return {
         agentProvider: claude,
@@ -195,9 +199,13 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   }
 }
 
-/** Kontextdateien, `AGENTS.md` und die eigenen Werkzeuge der Schleife von Ollama (ollama-integration/05, /06). */
-function ollamaChatParts(appFiles: { file(...parts: string[]): string }) {
-  const tools = () => createToolRegistry(ownTools({ files: environmentFiles, search: ripgrepTextSearch }))
+/**
+ * Kontextdateien, `AGENTS.md` und die Werkzeuge der Schleife von Ollama: die eigenen (ollama-integration/05, /06)
+ * und Minimaps eigene MCP-Werkzeuge, die die Session gerade darf (ollama-integration/10, G12, G28).
+ */
+function ollamaChatParts(appFiles: { file(...parts: string[]): string }, localTools?: () => LocalToolSources) {
+  const own = ownTools({ files: environmentFiles, search: ripgrepTextSearch })
+  const tools = async (run: ToolRun) => createToolRegistry([...own, ...(await minimapTools(localTools?.() ?? {}, run))])
   return { folder: appFiles.file('ollama'), files: environmentFiles, tools }
 }
 
