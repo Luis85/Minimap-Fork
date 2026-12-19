@@ -77,7 +77,8 @@ const main = () => page().getByRole('main')
 // ohne Namen: Rahmen und geführte Ansicht heißen beide „Fragerunde“; der Baustein trägt seine Prüfkennung.
 const round = () => main().locator('[data-test="block-grilling"]')
 const button = (name) => byRole('button', name, round())
-const radio = (name) => byRole('radio', name, round())
+// Präfix: Die empfohlene Option trägt „Empfehlung“ im Namen.
+const radio = (name) => byRole('radio', new RegExp(`^${name}`), round())
 // ohne Namen: „Weiter“ heißt bei der letzten offenen Frage „Auswahl prüfen“, je nach freigeschalteter Folgefrage.
 const next = () => round().locator('[data-test="grilling-next"]')
 const summary = (group) => round().locator(`[data-test="grilling-summary-${group}"]`)
@@ -90,7 +91,7 @@ const eventsOf = async (id) => recordOf(await stored(), id)?.revisions.at(-1).in
 /** Nordlicht öffnen, „Entscheidungen“, die Runde `title` wählen. */
 async function openRound(restartAndOpenProject, title) {
   await restartAndOpenProject()
-  await byRole('button', 'Entscheidungen', main()).click()
+  await byRole('button', /^Entscheidungen/, main()).click()
   await byRole('navigation', 'Fragen', main())
     .getByRole('button', { name: new RegExp(`^${title}`) })
     .click()
