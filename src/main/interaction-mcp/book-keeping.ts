@@ -17,7 +17,7 @@ import type { Submitted } from '../../shared/interactions/responses'
  * der Stand gespeichert ist, sonst den Grund; dann bleibt das Buch, wie es war.
  */
 /** Ein Zustellauftrag, wie der Controller ihn braucht. */
-export interface PendingJob {
+interface PendingJob {
   interactionId: InteractionId
   eventId: InteractionEventId
   sequence: number
