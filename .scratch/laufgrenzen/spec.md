@@ -27,7 +27,7 @@ Der Autopilot setzt Tickets ohne Aufsicht um, Workflows sollen unbeaufsichtigt l
 
 ## Zuständigkeit
 
-Workflows behalten ihre Budgets ([workflows/14](../workflows/issues/14-lokale-rechte-kosten-und-geheimnisse.md)), Agentenaufträge ihre Grenzen ([agents-actors-and-personas/48](../agents-actors-and-personas/issues/48-auftragsgrenzen.md)), die Delegation ihr Budget je Freigabe (Draft-PR #111). Dieser Bereich legt die Grenzen für Autopilot- und Terminal-Sessions fest und sorgt dafür, dass alle dieselben Begriffe und Gründe zeigen. Last auf dem Rechner bleibt bei [infrastructure/27](../infrastructure/issues/27-pruefschleife-nacharbeit.md).
+Workflows behalten ihre Budgets ([workflows/14](../workflows/issues/14-lokale-rechte-kosten-und-geheimnisse.md)), Agentenaufträge ihre Grenzen ([agents-actors-and-personas/48](../agents-actors-and-personas/issues/48-auftragsgrenzen.md)), die Delegation ihr Budget je Freigabe (PR #111 (gemergt am 18. Dezember 2026)). Dieser Bereich legt die Grenzen für Autopilot- und Terminal-Sessions fest und sorgt dafür, dass alle dieselben Begriffe und Gründe zeigen. Last auf dem Rechner bleibt bei [infrastructure/27](../infrastructure/issues/27-pruefschleife-nacharbeit.md).
 
 ## Tickets
 

@@ -12,14 +12,7 @@
 
 - [x] Festgelegt ist, welche Felder aus der vorhandenen Laufhistorie reichen und was fehlt. Inhalte von Sessions werden nicht gelesen.
   - Prüfung: review · Liste der Felder · manual
-  - Beleg: manuell · Feldliste unter `### 2026-12-19 · Entscheidungen des Nutzers
-
-- Schwelle 60 Minuten ab jetzt; nach der Zählung (EXP-01, laufgrenzen/01) auf das 90. Perzentil gerundet.
-- Erfolgsmaß wie vorgeschlagen, ohne *Check rot*: Rot ist ein Ergebnis mit Wort, Grenzen sollen Hänger fangen.
-- Wort `limit-stopped` (DE „an Grenze gestoppt“, EN „stopped at limit“) mit der Art der Grenze als Zusatz. Der Katalogeintrag kommt mit dem Bau der Grenzen aus [01](01-grenzen-je-ebene.md); Kriterium 3 geht dorthin über und bleibt hier offen.
-- Folgeticket [04](04-zaehlprotokoll.md) für ein Zählprotokoll, weil der Verlauf nur 50 Läufe je Umgebung hält.
-
-## Answer`, gelesen aus `src/shared/autopilot/runs.ts` und `src/main/autopilot/runs-store.ts`; keine Sessioninhalte gelesen
+  - Beleg: manuell · Feldliste unter `## Answer`, gelesen aus `src/shared/autopilot/runs.ts` und `src/main/autopilot/runs-store.ts`; keine Sessioninhalte gelesen
 - [x] Der Product Owner hat eine Dauerschwelle und ein Erfolgsmaß für Grenzen festgelegt, etwa weniger Läufe über der Schwelle, die ohne Ergebnis enden.
   - Prüfung: critical · Nutzer bestätigt Schwelle und Maß · manual
   - Beleg: manuell · Nutzer am 2026-12-19: 60 Minuten, nach der Zählung (EXP-01) auf das 90. Perzentil; Maß ohne *Check rot*
@@ -46,6 +39,13 @@ Gegenmaß, damit Grenzen nicht nur abschneiden: der Anteil *in Prüfung* darf ni
 | `limit-stopped` | `an Grenze gestoppt` | `stopped at limit` |
 
 Alternativen: DE „Grenze erreicht“ (EN „limit reached“), verworfen: klingt nach Hinweis, nicht nach Ende. Die Art der Grenze (Zeit, Turns, Kosten) als eigener Zusatz neben dem Wort, nicht als drei Wörter, damit der Katalog klein bleibt und `laufgrenzen/01` die Gründe frei wählen kann. Abstimmung mit [01](01-grenzen-je-ebene.md): Dort steht noch kein Wort; 01 sollte dieses übernehmen oder ändern, bevor der Katalog es trägt. *Hängengeblieben* bleibt getrennt (Q13). **Der Katalogeintrag ist eine Codeänderung** (`RUN_OUTCOMES`, Valibot-Picklist, beide Kataloge, Farbe nach Q34) und deshalb nicht Teil dieser Recherche; Kriterium 3 bleibt offen, bis er umgesetzt ist.
+
+### 2026-12-19 · Entscheidungen des Nutzers
+
+- Schwelle 60 Minuten ab jetzt; nach der Zählung (EXP-01, laufgrenzen/01) auf das 90. Perzentil gerundet.
+- Erfolgsmaß wie vorgeschlagen, ohne *Check rot*: Rot ist ein Ergebnis mit Wort, Grenzen sollen Hänger fangen.
+- Wort `limit-stopped` (DE „an Grenze gestoppt“, EN „stopped at limit“) mit der Art der Grenze als Zusatz. Der Katalogeintrag kommt mit dem Bau der Grenzen aus [01](01-grenzen-je-ebene.md); Kriterium 3 geht dorthin über und bleibt hier offen.
+- Folgeticket [04](04-zaehlprotokoll.md) für ein Zählprotokoll, weil der Verlauf nur 50 Läufe je Umgebung hält.
 
 ## Answer
 
