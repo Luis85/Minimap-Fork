@@ -1,10 +1,13 @@
 <script setup lang="ts">
+/**
+ * Pausieren, Notstopp, Pause je Agent und unbestätigte Stopps der Inbox. Seit app-rahmen/87 nicht mehr in den
+ * Einstellungen (die Grenzen stehen unter Inbox › Ausführung); ihre neue Stelle in der Kopfzeile der Inbox baut
+ * app-rahmen/88 (Plan Entscheidung 12).
+ */
 import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
 import { useDialogsStore } from '../../stores/dialogs'
-import InboxDeliverySettings from './InboxDeliverySettings.vue'
-
 import { useInboxStore } from '../../stores/inbox'
 const inbox = useInboxStore()
 const delivery = useInboxDelivery()
@@ -15,18 +18,6 @@ const active = computed(() => delivery.snapshot.deliveries.filter((d) => d.statu
 const settings = computed(() => delivery.snapshot.settings)
 const labels = computed(() => t.value.inbox.delivery.settings)
 const uncertain = computed(() => delivery.snapshot.deliveries.filter((d) => d.status === 'uncertain'))
-const fields = [
-  'hourly',
-  'perAgent',
-  'queue',
-  'activeChains',
-  'concurrent',
-  'activations',
-  'delegations',
-  'turnMinutes',
-  'chainMinutes'
-] as const
-const edit = ref(false)
 const failed = ref(false)
 const busy = ref(false)
 
@@ -82,12 +73,6 @@ async function stop() {
       {{ delivery.snapshot.pausedAgents?.includes(profile.id) ? words.resume : words.pause }}
     </button>
   </div>
-  <h3 class="inbox-settings-heading">{{ t.inbox.delivery.settings.limits }}</h3>
-  <div v-for="key in fields" :key="key" class="row">
-    <span>{{ t.inbox.delivery.settings.fields[key] }}</span>{{ settings[key] ?? 0 }}
-  </div>
-  <button class="button" @click="edit = true">{{ words.editLimits }}</button>
-  <InboxDeliverySettings v-if="edit" @close="edit = false" />
   <p v-if="failed" role="alert">{{ t.inbox.delivery.commandFailed }}</p>
 </template>
 <style scoped>

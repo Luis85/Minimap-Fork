@@ -63,14 +63,21 @@ function inboxEntries(t: Messages): SettingEntry[] {
   return [
     { label: t.inboxAlerts.enabled, section: 'inbox-messages', setting: 'alerts' },
     { label: t.settingsPage.density, section: 'inbox-messages', setting: 'density' },
+    { label: t.inbox.view.overview, section: 'inbox-messages', setting: 'overview' },
+    { label: t.inbox.view.archiveIdle, section: 'inbox-messages', setting: 'archive' },
     { label: t.settingsPage.background, section: 'inbox-messages', setting: 'background' },
+    { label: t.settingsPage.backgroundTitle, section: 'inbox-messages', setting: 'background' },
     { label: t.inbox.delivery.settings.limits, section: 'inbox-execution', setting: 'limits' },
     ...each(Object.keys(fields) as (keyof typeof fields)[], (key) => ({
       label: fields[key],
       section: 'inbox-execution',
       setting: `limit-${key.toLowerCase()}`
     })),
-    { label: t.inboxAccess.trust, section: 'inbox-communication', setting: 'trust' }
+    { label: t.inboxAccess.trust, section: 'inbox-communication', setting: 'trust' },
+    { label: t.inboxProfile.roles, section: 'inbox-communication', setting: 'roles' },
+    { label: t.inboxAccess.heading, section: 'inbox-communication', setting: 'grants' },
+    { label: t.inboxDiagnosis.check, section: 'inbox-connections', setting: 'diagnosis' },
+    { label: t.inboxDiagnosis.recovery, section: 'inbox-connections', setting: 'diagnosis' }
   ]
 }
 

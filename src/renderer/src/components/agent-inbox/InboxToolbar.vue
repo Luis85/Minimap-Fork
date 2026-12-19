@@ -3,7 +3,7 @@ import { inboxTabs, type InboxPreferences } from '../../../../shared/agent-inbox
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 defineProps<{ ready: boolean; current: InboxPreferences['tab']; action: string | undefined }>()
-defineEmits<{ tab: [tab: InboxPreferences['tab']]; create: [] }>()
+defineEmits<{ tab: [tab: InboxPreferences['tab']]; create: []; settings: [] }>()
 const t = useMessages()
 </script>
 <template>
@@ -25,6 +25,10 @@ const t = useMessages()
         @click="$emit('tab', name)"
       >
         {{ t.inbox.view.tabs[name] }}
+      </button>
+      <!-- Die Einstellungen stehen auf der Seite Einstellungen, Gruppe Inbox (app-rahmen/87). -->
+      <button class="inbox-tab" data-inbox-tab="settings" :disabled="!ready" @click="$emit('settings')">
+        {{ t.inbox.view.tabs.settings }}
       </button>
     </nav>
   </header>

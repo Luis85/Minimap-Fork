@@ -27,16 +27,16 @@ const SECTIONS: Record<SectionId, Component | null> = {
   connections: null,
 
   // Inbox › Nachrichten (app-rahmen/87)
-  'inbox-messages': lazy(() => import('../agent-inbox/InboxSettings.vue')),
+  'inbox-messages': lazy(() => import('./SettingsInboxMessages.vue')),
 
   // Inbox › Ausführung (app-rahmen/87)
-  'inbox-execution': null,
+  'inbox-execution': lazy(() => import('./SettingsInboxExecution.vue')),
 
   // Inbox › Kommunikation (app-rahmen/87)
-  'inbox-communication': null,
+  'inbox-communication': lazy(() => import('./SettingsInboxCommunication.vue')),
 
   // Inbox › Verbindungen und Diagnose (app-rahmen/87)
-  'inbox-connections': null,
+  'inbox-connections': lazy(() => import('./SettingsInboxConnections.vue')),
 
   // Autopilot (app-rahmen/89)
   autopilot: lazy(() => import('./SettingsAutopilot.vue')),

@@ -59,27 +59,12 @@ export const delivery = {
   close: 'Schließen',
   commandFailed: 'Aktion fehlgeschlagen',
   settings: {
-    title: 'Inbox-Einstellungen',
-    subtitle: 'Minimap · lokal',
-    pause: 'Alle Inbox-Turns anhalten',
     paused: 'Inbox angehalten',
     limits: 'Grenzen',
-    provider: 'Provider',
-    claude: 'Claude Code',
-    auth: {
-      'signed-in': 'angemeldet',
-      'signed-out': 'nicht angemeldet',
-      unavailable: 'nicht verfügbar',
-      unknown: 'unbekannt'
-    },
-    checking: 'wird geprüft …',
-    discard: 'Verwerfen',
-    apply: 'Übernehmen',
     agents: 'Starts je Agent',
-    optional: 'Optionale Grenzen · 0 = unbegrenzt',
-    emergency: 'Notstopp in allen Umgebungen',
+    emergency: 'Notstopp in allen Ordnern',
     stopDetail:
-      'Laufende Turns stoppen und neue Starts in allen geöffneten Umgebungen pausieren. Externe Agenten können weiterarbeiten.',
+      'Laufende Turns stoppen und neue Starts in allen geöffneten Ordnern pausieren. Externe Agenten können weiterarbeiten.',
     uncertain: 'Stopp nicht bestätigt',
     fields: {
       hourly: 'Starts pro Stunde',
