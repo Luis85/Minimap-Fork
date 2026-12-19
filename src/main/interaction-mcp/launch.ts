@@ -25,6 +25,8 @@ interface InteractionLaunchParts {
   environmentOf(cwd: AbsolutePath): AbsolutePath | undefined
   /** Ist diese Umgebung aktiviert? */
   enabled(environmentPath: AbsolutePath): boolean
+  /** Hat der Nutzer den Skill eingeschaltet (Ticket 14)? Beim Start jedes Laufs gefragt; ohne aus. */
+  skill?: () => boolean
   host: LocalToolHost
   gateway: InteractionGateway
   /** Wer aufruft; für native Claude-Läufe `claude`. */
@@ -60,7 +62,8 @@ export function createInteractionLaunch(parts: InteractionLaunchParts): Interact
     const { token, grant } = gateway.issue({ environmentId, root: cwd, principal: parts.principal, sessionId, runId })
     // Je Grant eine Datei: Zwei Läufe überschreiben nie gegenseitig ihr Token.
     const key = `interactions-${grant.id.toLowerCase()}`
-    const servers = interactionsMcpServers(server, listener.address, token)
+    // Der Skill steht nur in der Umgebung des MCP-Prozesses dieses Laufs: keine Datei, kein Hook (ADR 0028).
+    const servers = interactionsMcpServers(server, listener.address, token, { skill: parts.skill?.() === true })
     const configPath = await host.writeConfig(key, interactionsMcpConfig(servers))
     if (typeof configPath !== 'string') {
       gateway.revoke(grant.id)

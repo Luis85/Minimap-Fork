@@ -2,6 +2,8 @@
 export const interactionAccess = {
   /** Die Einstellung in der Liste der Erweiterungen. */
   globalDefault: 'Für alle Ordner ein',
+  /** Der Skill für Agenten (Ticket 14, Q79: Name minimap-interactions). */
+  skill: 'Skill minimap-interactions für Agenten',
   folder: 'Entscheidungen in diesem Ordner',
   choice: {
     default: (on: boolean) => `Wie für alle Ordner (${on ? 'ein' : 'aus'})`,

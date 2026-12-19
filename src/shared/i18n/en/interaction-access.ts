@@ -2,6 +2,7 @@ import type { interactionAccess as German } from '../de/interaction-access'
 
 export const interactionAccess: typeof German = {
   globalDefault: 'On for all folders',
+  skill: 'Skill minimap-interactions for agents',
   folder: 'Decisions in this folder',
   choice: {
     default: (on: boolean) => `As for all folders (${on ? 'on' : 'off'})`,

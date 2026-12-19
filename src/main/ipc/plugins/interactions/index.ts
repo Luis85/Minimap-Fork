@@ -35,7 +35,7 @@ interface InteractionParts {
   opener: Pick<EnvironmentOpener, 'recentEnvironments'>
   worktrees: { rootsOf(environmentPath: string): readonly string[] }
   scopes: Pick<ConnectionScopes, 'scopeOf'>
-  /** Die globale Vorgabe `interactionsDefault` (Ticket 10). */
+  /** Die globale Vorgabe `interactionsDefault` (Ticket 10) und der Skill `interactionsSkill` (Ticket 14). */
   settings: Pick<Settings, 'get' | 'onSet'>
 }
 
@@ -51,7 +51,8 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
       log: parts.log,
       own,
       places: () => placesOf(parts),
-      globalDefault
+      globalDefault,
+      skill: () => parts.settings.get('interactionsSkill')
     }
   )
   const broadcast = broadcaster(() => registry.pages())
