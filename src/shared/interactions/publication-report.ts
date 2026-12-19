@@ -26,7 +26,7 @@ export const PUBLICATION_CHECKS = [
   'render'
 ] as const
 
-export type PublicationCheck = (typeof PUBLICATION_CHECKS)[number]
+type PublicationCheck = (typeof PUBLICATION_CHECKS)[number]
 
 /** Warum eine Prüfung ausgelassen wurde. */
 const SKIP_REASONS = [
@@ -38,7 +38,7 @@ const SKIP_REASONS = [
   'prerequisite_failed'
 ] as const
 
-export type SkipReason = (typeof SKIP_REASONS)[number]
+type SkipReason = (typeof SKIP_REASONS)[number]
 
 const SEVERITIES = ['security', 'function', 'design'] as const
 type Severity = (typeof SEVERITIES)[number]
@@ -85,7 +85,7 @@ const KINDS = {
   overflow: 'design'
 } as const satisfies Record<string, Severity>
 
-export type FindingKind = keyof typeof KINDS
+type FindingKind = keyof typeof KINDS
 
 const FINDING_KINDS = Object.keys(KINDS) as [FindingKind, ...FindingKind[]]
 

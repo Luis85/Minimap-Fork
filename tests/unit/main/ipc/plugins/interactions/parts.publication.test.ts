@@ -9,6 +9,7 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
 import { fakePackageDrafts } from '@tests/fakes/package-drafts'
 import { sid } from '@tests/fakes/session-id'
+import { absolutePath } from '@src/shared/brands'
 
 describe('Veröffentlichungsprüfung im Zusammenbau', () => {
   it('prüft Custom-Seiten vor dem Controller und räumt beim Start auf', async () => {
@@ -34,8 +35,8 @@ describe('Veröffentlichungsprüfung im Zusammenbau', () => {
     expect(sweep).toHaveBeenCalledTimes(1)
     // Über das Gateway wie ein MCP-Prozess: Lauf ausgeben, einlösen, Werkzeug rufen.
     const { token } = core.gateway.issue({
-      environmentId: '/projekt',
-      root: '/projekt',
+      environmentId: absolutePath('/projekt'),
+      root: absolutePath('/projekt'),
       principal: 'claude',
       sessionId: sid('11111111-1111-4111-8111-111111111111'),
       runId: 'r1'

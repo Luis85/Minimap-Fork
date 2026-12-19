@@ -118,17 +118,20 @@ function resolve(from: string, path: string): string | undefined {
 
 const SAFE_SCHEMES = new Set(['data', 'blob'])
 
+/** Ein Verweis mit Schema: Laufwerk und `file:` brechen aus, nur `data:`, `blob:`, `about:blank` und das eigene Schema bleiben. */
+function schemeFinding(files: Files, from: string, value: string, scheme: string): FindingInput | undefined {
+  if (scheme.length === 1 || scheme === 'file') return { kind: 'path_escape', file: from }
+  if (SAFE_SCHEMES.has(scheme) || value.toLowerCase() === 'about:blank') return undefined
+  return scheme === INTERACTION_SCHEME ? ownSchemeFinding(files, from, value) : { kind: 'foreign_resource', file: from }
+}
+
 /** Ein Befund zu einem Verweis aus `from`, oder `undefined`, wenn der Verweis in Ordnung ist. */
 function classify(files: Files, from: string, { ref, module }: Reference): FindingInput | undefined {
   const value = ref.trim().replaceAll('&amp;', '&')
   if (value === '' || value.startsWith('#')) return undefined
   const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(value)?.[1]?.toLowerCase()
-  if (scheme?.length === 1 || scheme === 'file') return { kind: 'path_escape', file: from }
-  if (scheme && SAFE_SCHEMES.has(scheme)) return undefined
-  if (scheme === 'about')
-    return value.toLowerCase() === 'about:blank' ? undefined : { kind: 'foreign_resource', file: from }
-  if (scheme === INTERACTION_SCHEME) return ownSchemeFinding(files, from, value)
-  if (scheme || value.startsWith('//')) return { kind: 'foreign_resource', file: from }
+  if (scheme) return schemeFinding(files, from, value, scheme)
+  if (value.startsWith('//')) return { kind: 'foreign_resource', file: from }
   if (/[\\%]/.test(value)) return { kind: 'path_escape', file: from }
   if (module && !/^\.{0,2}\//.test(value)) return { kind: 'missing_resource', file: from, target: value.slice(0, 200) }
   return fileFinding(files, from, resolve(from, value.split(/[?#]/, 1)[0] ?? ''))

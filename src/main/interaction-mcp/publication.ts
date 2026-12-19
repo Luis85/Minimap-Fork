@@ -42,9 +42,6 @@ import type { InteractionAnswer, InteractionCaller, InteractionController } from
 import type { PackageDraft, PackageDrafts, PackageReason } from '../ports/interaction-packages'
 import type { PackageTrial } from '../ports/package-trial'
 
-/** Wie weit eine neue Fassung einer bestehenden Seite ist (`FrameItem.nextVersion`). */
-export type DraftProgress = NextVersion
-
 interface PublicationParts {
   controller: InteractionController
   drafts: PackageDrafts
@@ -97,9 +94,9 @@ const blocked = (check: PublicationReport) => ({ ...refuse('check_failed', '/con
 
 export function createPublication(parts: PublicationParts) {
   const { controller, drafts, trial } = parts
-  const progress = new Map<InteractionId, DraftProgress>()
+  const progress = new Map<InteractionId, NextVersion>()
   const listeners = new Set<(id: InteractionId) => void>()
-  const setProgress = (id: InteractionId | undefined, step: DraftProgress | undefined) => {
+  const setProgress = (id: InteractionId | undefined, step: NextVersion | undefined) => {
     if (!id || progress.get(id) === step) return
     if (step) progress.set(id, step)
     else progress.delete(id)
@@ -205,7 +202,7 @@ export function createPublication(parts: PublicationParts) {
   return {
     call,
     /** Der Fortschritt einer neuen Fassung dieser Seite; ohne laufende oder gesperrte Prüfung `undefined`. */
-    progressOf: (id: InteractionId): DraftProgress | undefined => progress.get(id),
+    progressOf: (id: InteractionId): NextVersion | undefined => progress.get(id),
     /** Meldet jede Änderung des Fortschritts mit der Seite. */
     onChange(listener: (id: InteractionId) => void): () => void {
       listeners.add(listener)

@@ -175,7 +175,7 @@ export function createInteractionFrame(parts: FrameParts) {
     const guest = guests.get(interaction.id)
     const guestEnded = ended.get(interaction.id)
     const changedAt = controller.changedAt?.(interaction.id)
-    // Eine beantwortete oder beendete Frage bekommt keine neue Fassung mehr; eine alte Sperre fällt weg.
+    // Prüfung oder Sperre einer neuen Fassung (Ticket 12); eine beantwortete oder beendete Frage bekommt keine mehr.
     const nextVersion = finalReason(interaction, now()) ? undefined : parts.publication?.progressOf(interaction.id)
     // Ein unbestätigter Auftrag (Antwort, Korrektur, Ablauf) heißt im Rahmen „Zustellung ausstehend“ (Ticket 07, 08).
     const pendingDelivery = controller
