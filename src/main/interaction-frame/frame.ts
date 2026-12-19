@@ -29,7 +29,7 @@ import type { BrowserReason } from '../../shared/browser'
 import { optionOfProposal, pageOf, pageSourceOf } from '../../shared/interactions/custom-page'
 import { frameQuestionOf, selectable, type FrameSelection } from '../../shared/interactions/frame-question'
 import { createLocalDrafts } from './local-drafts'
-import { createQuizRuns } from './quiz-runs'
+import { createQuizRuns, quizRoutes } from './quiz-shares'
 import { quickFrameSubmission } from '../../shared/interactions/quick/submission'
 import { commentSubmission, type FrameComment } from '../../shared/interactions/quick/compose-comment'
 import { researchSubmission, type FrameResearch } from '../../shared/interactions/quick/grilling-research'
@@ -540,8 +540,8 @@ export function createInteractionFrame(parts: FrameParts) {
     propose,
     send,
     select,
-    /** Eine Aktion im Quiz (Ticket 28): nur aus dem Fenster und für die Fassung, die es zeigt. */
-    quiz: quizRuns.route({ claimBlock, shownTo, changed, itemAfter }),
+    /** Aktion im Quiz (28) und Teilen eines Versuchs (29): nur aus dem Fenster und für die Fassung, die es zeigt. */
+    ...quizRoutes(controller, quizRuns, now)({ claimBlock, shownTo, changed, itemAfter }),
     comment,
     confirmRequest,
     place,

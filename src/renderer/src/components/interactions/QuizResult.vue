@@ -6,14 +6,18 @@
  * wiederholen“ übt nur die nicht gelösten Aufgaben in einem eigenen Versuch; dieser bleibt stehen.
  */
 import { computed } from 'vue'
+import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { QuizFrame } from '../../../../shared/interactions/quick/quiz'
 import type { QuizAction } from '../../../../shared/interactions/quiz-run'
 import type { QuizRunView } from '../../../../shared/interactions/quiz-run-view'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { attemptNumber, scoreText, verdictText } from '../../interactions/quiz-view'
 import QuizFeedback from './QuizFeedback.vue'
+import QuizShare from './QuizShare.vue'
 
 const props = defineProps<{
+  /** Die Frage, deren Versuch geteilt werden kann (Ticket 29). */
+  item: FrameItem
   frame: QuizFrame
   result: NonNullable<QuizRunView['result']>
   history: QuizRunView['history']
@@ -57,6 +61,7 @@ const taskOf = (id: string) => props.frame.tasks.find((task) => task.id === id)
         <QuizFeedback :task="taskOf(feedback.taskId)" :feedback="feedback" />
       </details>
     </div>
+    <QuizShare :item="item" :frame="frame" :result="result" :locked="locked" />
     <div class="actions">
       <button
         type="button"
