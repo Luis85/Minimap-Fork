@@ -188,10 +188,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       const agents = withAgentEnvironment(platform, environment)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
       const gemini = geminiProvider(platform, fileWatcher, { environment })
-      // Nur als Chat (G1, ADR 0029); Port und `num_ctx` je Modell aus den Einstellungen (ollama-integration/09).
-      const stored = settings && ollamaSettings(settings)
-      const chat = appFiles && { ...ollamaChatParts(appFiles, localTools), contextLength: stored?.contextLength }
-      const ollama = ollamaOn(platform.id, stored?.port, chat)
+      const ollama = ollamaParts(platform.id, appFiles, settings, localTools)
       return {
         agentProvider: claude,
         additionalProviders: [gemini, ollama.instance],
@@ -203,6 +200,18 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       }
     }
   }
+}
+
+/** Ollama nur als Chat (G1, ADR 0029); Port und `num_ctx` je Modell aus den Einstellungen (ollama-integration/09). */
+function ollamaParts(
+  system: PlatformId,
+  appFiles: { file(...parts: string[]): string } | undefined,
+  settings: Parameters<typeof ollamaSettings>[0] | undefined,
+  localTools: (() => LocalToolSources) | undefined
+) {
+  const stored = settings && ollamaSettings(settings)
+  const chat = appFiles && { ...ollamaChatParts(appFiles, localTools), contextLength: stored?.contextLength }
+  return ollamaOn(system, stored?.port, chat)
 }
 
 /**

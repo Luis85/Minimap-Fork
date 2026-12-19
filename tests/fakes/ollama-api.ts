@@ -30,6 +30,25 @@ const shows: Record<string, string> = {
   'gemma3:1b': 'show-gemma3_1b.json'
 }
 
+/** Liest die NDJSON-Zeilen einer Antwort und reicht ihre Teile weiter; `done` aus der letzten Zeile. */
+function readLines(
+  body: string,
+  part: (chunk: OllamaChatPart) => void
+): { done: OllamaChatDone | undefined } | { reason: OllamaReason } {
+  let calls = 0
+  let done: OllamaChatDone | undefined
+  for (const text of body.split('\n').filter((line) => line.trim())) {
+    const read = readChatLine(JSON.parse(text), () => calls)
+    if (read.kind !== 'parts') return { reason: read.kind === 'refused' ? 'rejected' : 'invalid-reply' }
+    for (const chunk of read.parts) {
+      if (chunk.kind === 'tool-call') calls++
+      part(chunk)
+    }
+    done = read.done
+  }
+  return { done }
+}
+
 /** Wie der Adapter: dieselbe Antwort des Fake-Servers, Zeile für Zeile gelesen, ohne Netz. */
 async function replay(
   options: FakeOllamaOptions,
@@ -41,17 +60,9 @@ async function replay(
   if (signal.aborted) return { reason: 'canceled' }
   const reply = chatReply(JSON.parse(JSON.stringify(chatBody(request))), options, count)
   if (reply.status !== 200) return { reason: reply.status === 404 ? 'model-missing' : 'rejected' }
-  let calls = 0
-  let done: OllamaChatDone | undefined
-  for (const text of reply.body.split('\n').filter((line) => line.trim())) {
-    const read = readChatLine(JSON.parse(text), () => calls)
-    if (read.kind !== 'parts') return { reason: read.kind === 'refused' ? 'rejected' : 'invalid-reply' }
-    for (const chunk of read.parts) {
-      if (chunk.kind === 'tool-call') calls++
-      part(chunk)
-    }
-    done = read.done
-  }
+  const read = readLines(reply.body, part)
+  if ('reason' in read) return read
+  const done = read.done
   if (reply.crash) return { reason: 'server-gone' }
   if (reply.hold)
     return new Promise((resolve) => signal.addEventListener('abort', () => resolve({ reason: 'canceled' })))
