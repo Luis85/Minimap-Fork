@@ -10,6 +10,7 @@ import { nameIn, type CatalogPart, type Plugin, type SettingLabel } from '../../
 import type { FailureReason } from '../../../shared/plugins/failure'
 import type { PluginState } from '../../../shared/plugins/order'
 import {
+  declaresIntercepts,
   localized,
   switchedState,
   type ExtensionEntry,
@@ -146,6 +147,7 @@ export function coreEntries(
       state: failedState(failures.get(plugin.id)) ?? stateOf(plugin, states.get(plugin.id), name),
       parts: 'main',
       ...(plugin.switch === 'fixed' && { fixed: true as const }),
+      ...(declaresIntercepts(plugin.intercepts) && { intercepts: true as const }),
       ...(settings.length > 0 && { settings })
     }
   })

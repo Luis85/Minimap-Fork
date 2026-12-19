@@ -17,6 +17,7 @@ import {
 } from '../../../shared/extension-api/manifest'
 import { switchedOrder } from '../../../shared/plugins/order'
 import {
+  declaresIntercepts,
   localized,
   switchedState,
   type ExtensionEntry,
@@ -179,6 +180,7 @@ export function userEntries(list: readonly LoadedExtension[], input: EntryInput)
       parts: partsOf(manifest),
       ...(extension.state.kind === 'untrusted' && extension.state.change && { change: extension.state.change }),
       ...(extension.development && { development: true as const }),
+      ...(declaresIntercepts(manifest?.intercepts) && { intercepts: true as const }),
       ...(settings.length > 0 && { settings })
     }
   })

@@ -24,6 +24,10 @@ const t = computed(() => messages.value.extensions)
 const statusId = useId()
 const settingsId = useId()
 const name = computed(() => localized(props.entry.name, currentLanguage()))
+/** Kennung, Version und, wenn sie in Workflows eingreift, das Wort dafür (architecture/136). */
+const meta = computed(() =>
+  [props.entry.id, props.entry.version, props.entry.intercepts && t.value.intercepts].filter(Boolean).join(' · ')
+)
 
 /**
  * Der Status als Wort, bei einem Fehlschlag mit seinem Grund. Die Teile um „·“ brechen je für sich um, damit „zu neu
@@ -57,7 +61,7 @@ function toggle(event: Event): void {
         <span v-else class="no-switch" aria-hidden="true" />
         <span class="names">
           <span class="name" :lang="name.lang">{{ name.text }}</span>
-          <span class="meta">{{ entry.version ? `${entry.id} · ${entry.version}` : entry.id }}</span>
+          <span class="meta">{{ meta }}</span>
         </span>
       </label>
       <span :id="statusId" class="state" :class="{ failed: entry.state.kind === 'failed' }"

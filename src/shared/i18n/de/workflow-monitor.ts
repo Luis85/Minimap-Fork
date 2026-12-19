@@ -138,6 +138,16 @@ export const workflowMonitor = {
     human: 'Mensch',
     secret: 'Geheimnis'
   },
+  interventions: {
+    allowed: 'erlaubt',
+    changed: 'geändert',
+    rejected: 'abgelehnt',
+    failed: 'ausgefallen',
+    skipped: 'übersprungen',
+    hidden: 'verborgen',
+    check: 'Erneut prüfen',
+    skip: (interceptor: string) => `${interceptor} überspringen`
+  },
   errors: {
     rejected: 'Abgelehnt',
     interceptor: 'Prüfung ausgefallen',

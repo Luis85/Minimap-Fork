@@ -32,6 +32,18 @@ const commands = computed(() => {
   list.push('fork')
   return list
 })
+/**
+ * Hielt ein ausgefallener Eingreifer den Lauf oder eine Aufgabe an (architecture/136): wer ausfiel. „Erneut prüfen“
+ * fragt die Kette noch einmal, „<Eingreifer> überspringen“ ohne ihn; beides steht im Journal.
+ */
+const failedBy = computed(() => {
+  if (!live.value || ended.value) return undefined
+  const held = props.point.kind === 'intercepted' || props.point.blockedBy === 'interceptor'
+  return held ? props.point.interventions?.findLast((one) => one.result === 'failed')?.interceptor : undefined
+})
+async function recheck(skip?: string) {
+  await store.change({ ...reference.value, kind: 'intercept', ...(skip && { skip }) })
+}
 async function ask(input: RunControl) {
   if (input.kind === 'answer' || input.kind === 'intercept') return
   const labels = l.value
@@ -106,7 +118,15 @@ async function revoke() {
       {{ l.revoke }}
     </button>
   </div>
-  <template v-if="live"
+  <div v-if="failedBy" class="commands" data-action="intercept">
+    <button type="button" class="button" :disabled="store.busy" @click="recheck()">
+      {{ l.interventions.check }}
+    </button>
+    <button type="button" class="button" :disabled="store.busy" @click="recheck(failedBy)">
+      {{ l.interventions.skip(failedBy) }}
+    </button>
+  </div>
+  <template v-else-if="live"
     ><RunPendingActions
       v-for="pending in point.state.pending"
       :key="pending.invocationId"

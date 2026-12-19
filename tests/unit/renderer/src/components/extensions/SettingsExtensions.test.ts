@@ -24,7 +24,8 @@ const entries: ExtensionEntry[] = [
       }
     ]
   },
-  { id: 'kaputt', name: { en: 'Broken' }, origin: 'core', state: { kind: 'failed', reason: 'crashed' }, parts: 'main' }
+  { id: 'kaputt', name: { en: 'Broken' }, origin: 'core', state: { kind: 'failed', reason: 'crashed' }, parts: 'main' },
+  { id: 'wache', name: { en: 'Guard' }, origin: 'core', state: { kind: 'on' }, parts: 'main', intercepts: true }
 ]
 
 function list(props: Partial<InstanceType<typeof SettingsExtensions>['$props']> = { origins: ['core'] }) {
@@ -38,6 +39,13 @@ describe('Liste der Erweiterungen (erweiterungen/06, 07)', () => {
     expect(wrapper.get('.summary').attributes('role')).toBe('status')
     expect(wrapper.get('[data-extension="kaputt"] .state').text()).toBe('fehlgeschlagen · abgestürzt')
     expect(wrapper.findAll('.state.failed')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('wer in Workflows eingreift, trägt das Wort neben der Kennung (architecture/136)', () => {
+    const wrapper = list()
+    expect(wrapper.get('[data-extension="wache"] .meta').text()).toBe('wache · greift in Workflows ein')
+    expect(wrapper.get('[data-extension="kosten"] .meta').text()).toBe('kosten')
     wrapper.unmount()
   })
 
