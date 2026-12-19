@@ -69,6 +69,8 @@ export function basisFlags(total: CostTotal, data: Pick<CostData, 'prices' | 'ru
       : { custom: false, asOf: data.prices.builtInAsOf }
   const reported = reportedSessions(total)
   if (reported) flags.reportedSessions = reported
+  if (reported && total.ranged) flags.reportedWhole = true
+  if (sum.reported.hasUnknownModelCost) flags.unknownModelCost = true
   if (sum.reported.kinds['includes-origin']) flags.includesOrigin = sum.reported.kinds['includes-origin']
   if (money.tokensWithoutPrice > 0)
     flags.unknown = {

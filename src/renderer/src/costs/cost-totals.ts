@@ -32,6 +32,8 @@ export interface CostTotal {
   amount: CostAmount
   /** Die Sessions, die gezählt haben, jede einmal. */
   ids: SessionId[]
+  /** Nur Tage des Zeitraums zählen (7 oder 30 Tage); gemeldete Beträge, Dauern und Kennzahlen zählen trotzdem ganz. */
+  ranged: boolean
 }
 
 /** Die Tage des Zeitraums als Prüfung; „Alles“ prüft nichts. */
@@ -97,7 +99,7 @@ export function totalOf(context: CostContext, ids: Iterable<SessionId>): CostTot
     counted.push(id)
     addMoney(money, sessionMoney(context, session))
   }
-  return { sum, money, amount: moneyAmount(money), ids: counted }
+  return { sum, money, amount: moneyAmount(money), ids: counted, ranged: context.days !== undefined }
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/

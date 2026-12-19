@@ -79,8 +79,10 @@ export const costs = {
     subscription: 'Mit einem Abo zahlst du diesen Betrag nicht.',
     reported: (count: number) =>
       count === 1
-        ? 'Gemeldet: was Claude Code für 1 Session selbst angibt, mit Verdichtungen.'
-        : `Gemeldet: was Claude Code für ${count} Sessions selbst angibt, mit Verdichtungen.`,
+        ? 'Gemeldet: was Claude Code für 1 Session selbst angibt, zum Listenpreis (auch mit Abo), mit Verdichtungen und Hintergrundaufrufen.'
+        : `Gemeldet: was Claude Code für ${count} Sessions selbst angibt, zum Listenpreis (auch mit Abo), mit Verdichtungen und Hintergrundaufrufen.`,
+    reportedWhole: 'Er zählt ganze Sessions, auch Tage außerhalb des Zeitraums.',
+    unknownModelCost: 'Für ein Modell kennt Claude Code keinen Preis; dieser Teil fehlt.',
     includesOrigin: (count: number) =>
       count === 1 ? '1 Abzweigung enthält ihren Ursprung.' : `${count} Abzweigungen enthalten ihren Ursprung.`,
     unknownPart: (tokens: string, models: string) => `Ohne ${tokens} Tokens von ${models}: Preis unbekannt.`,

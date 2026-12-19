@@ -50,9 +50,19 @@ describe('Summenzeile des Ordners (kosten/06)', () => {
     expect(basisFlags(total, data)).toEqual({
       prices: { custom: false, asOf: data.prices.builtInAsOf },
       reportedSessions: 1,
+      reportedWhole: true,
       unknown: { tokens: 500_000, models: [{ id: 'claude-neu-1', name: 'claude-neu-1' }], all: false },
       running: { kind: 'one', title: 'Kosten bauen' }
     })
+  })
+
+  it('sagt, wenn Claude Code einen Preis nicht kennt; in „Alles“ zählen gemeldete Beträge nicht nur ganze Sessions', () => {
+    const data = folderData()
+    const a = data.sessions.find((one) => one.sessionId === sid('a'))!
+    if (a.reported.kind === 'own') a.reported.cost.hasUnknownModelCost = true
+    const flags = basisFlags(costsOverview(data, 'all').total, data)
+    expect(flags).toMatchObject({ reportedSessions: 1, unknownModelCost: true })
+    expect(flags).not.toHaveProperty('reportedWhole')
   })
 
   it('kennt eigene Preise mit ihrem Stand', () => {

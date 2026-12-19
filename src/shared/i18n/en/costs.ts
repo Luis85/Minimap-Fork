@@ -66,8 +66,10 @@ export const costs: CostsMessages = {
     subscription: 'With a subscription you do not pay this amount.',
     reported: (count: number) =>
       count === 1
-        ? 'Reported: what Claude Code states itself for 1 session, including compactions.'
-        : `Reported: what Claude Code states itself for ${count} sessions, including compactions.`,
+        ? 'Reported: what Claude Code states itself for 1 session, at list price (also with a subscription), including compactions and background calls.'
+        : `Reported: what Claude Code states itself for ${count} sessions, at list price (also with a subscription), including compactions and background calls.`,
+    reportedWhole: 'It counts whole sessions, also days outside the range.',
+    unknownModelCost: 'Claude Code knows no price for one model; that part is missing.',
     includesOrigin: (count: number) =>
       count === 1 ? '1 fork includes its origin.' : `${count} forks include their origin.`,
     unknownPart: (tokens: string, models: string) => `Without ${tokens} tokens of ${models}: price unknown.`,

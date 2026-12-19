@@ -1,6 +1,7 @@
 /**
  * Die sichtbare Einordnung unter einer Summe (kosten/06): worauf der Betrag beruht (API-Preise
- * oder eigene, mit Stand), dass ein Abo ihn nicht kostet, gemeldete Beträge, Abzweigungen mit
+ * oder eigene, mit Stand), dass ein Abo ihn nicht kostet, gemeldete Beträge (Listenpreis,
+ * Hintergrundaufrufe, ganze Sessions, Modelle ohne Preis bei Claude Code), Abzweigungen mit
  * Ursprung, Tokens ohne Preis und laufende Sessions. Jede Zeile nur, wenn sie zutrifft.
  */
 import { m } from '../composables/use-i18n'
@@ -11,6 +12,10 @@ export interface BasisFlags {
   prices?: { custom: boolean; asOf: string }
   /** Sessions mit gemeldetem Betrag. */
   reportedSessions?: number
+  /** Der Zeitraum nimmt nur einige Tage: Gemeldete Beträge zählen trotzdem ganze Sessions. */
+  reportedWhole?: true
+  /** `cost-state` meldet `hasUnknownModelCost`: Claude Code kennt für ein Modell keinen Preis. */
+  unknownModelCost?: true
   /** Abzweigungen, deren gemeldeter Betrag den unbekannten Ursprung enthält. */
   includesOrigin?: number
   /** Tokens ohne Preis und ihre Modelle (`id` für „Preis eintragen“, `name` zum Lesen); `all`: kein Token hat einen. */
@@ -36,12 +41,20 @@ export function basisLines(flags: BasisFlags): BasisLine[] {
       text: `${words.estimated(source, formatDay(flags.prices.asOf, 'long'))} ${words.subscription}`
     })
   }
-  if (flags.reportedSessions) lines.push({ key: 'reported', text: words.reported(flags.reportedSessions) })
+  if (flags.reportedSessions) lines.push({ key: 'reported', text: reportedText(flags, flags.reportedSessions) })
   if (flags.includesOrigin) lines.push({ key: 'origin', text: words.includesOrigin(flags.includesOrigin) })
   const unknown = unknownLine(flags.unknown)
   if (unknown) lines.push(unknown)
   if (flags.running) lines.push({ key: 'running', text: runningText(flags.running) })
   return lines
+}
+
+function reportedText(flags: BasisFlags, sessions: number): string {
+  const words = m().costs.basis
+  const parts = [words.reported(sessions)]
+  if (flags.reportedWhole) parts.push(words.reportedWhole)
+  if (flags.unknownModelCost) parts.push(words.unknownModelCost)
+  return parts.join(' ')
 }
 
 function unknownLine(unknown: BasisFlags['unknown']): BasisLine | undefined {
