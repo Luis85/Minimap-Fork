@@ -1,0 +1,120 @@
+<script setup lang="ts">
+/**
+ * Die Aktionen am Beleg einer gewählten Zeile im Datenknoten (agent-driven-interactions/37): „Stelle öffnen“ öffnet
+ * die Datei der genannten Quelle an der Zeile, wenn der Hauptprozess sie als Datei der Umgebung bestätigt; sonst
+ * steht das als Wort da. „Kommentieren“ öffnet ein Feld; erst „Kommentar senden“ geht als `feedback` mit dem Anker
+ * der Zeile an den Agenten.
+ */
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
+import { api } from '../../app/api'
+import type { FrameItem } from '../../../../shared/interactions/frame'
+import { dataAnchor, type ComposeDataNode } from '../../../../shared/interactions/quick/compose-data'
+import { currentLocale, useMessages } from '../../composables/use-i18n'
+import { useOpenFile } from '../../composables/use-open-file'
+import { sourceTarget } from '../../interactions/compose-data-view'
+import { cellText } from '../../sessions/native-data-view'
+import { useInteractionsStore } from '../../stores/interactions'
+
+const props = defineProps<{ item: FrameItem; node: ComposeDataNode; rowId: string; disabled?: boolean }>()
+
+const messages = useMessages()
+const t = computed(() => messages.value.interactions.composeData)
+const store = useInteractionsStore()
+const openFile = useOpenFile()
+const field = useTemplateRef<HTMLTextAreaElement>('field')
+
+const row = computed(() => props.node.rows.find((item) => item.rowId === props.rowId))
+const target = computed(() => row.value && sourceTarget(props.node, row.value))
+const name = computed(() => (row.value && cellText(row.value.cells[0] ?? null, currentLocale())) ?? props.rowId)
+const notFound = ref(false)
+const writing = ref(false)
+const text = ref('')
+const sent = ref(false)
+
+// Eine andere Zeile: Stand des Öffnens und des Kommentars gelten nicht mehr.
+watch(
+  () => props.rowId,
+  () => {
+    notFound.value = false
+    writing.value = false
+    sent.value = false
+    text.value = ''
+  }
+)
+
+async function open(): Promise<void> {
+  const shown = target.value
+  if (!shown) return
+  const [entry] = await api.explorer.existingFiles([shown.path]).catch(() => [null])
+  notFound.value = !entry
+  if (entry) await openFile(entry, shown.target)
+}
+
+async function write(): Promise<void> {
+  writing.value = true
+  sent.value = false
+  await nextTick()
+  field.value?.focus()
+}
+
+async function send(): Promise<void> {
+  const comment = text.value.trim()
+  if (!comment) return
+  if (!(await store.comment(props.item, dataAnchor(props.node.id, props.rowId), comment))) return
+  writing.value = false
+  text.value = ''
+  sent.value = true
+}
+</script>
+
+<template>
+  <div class="compose-data-actions">
+    <div class="control-row">
+      <button v-if="target" class="button quiet small" type="button" data-test="open-source" @click="open">
+        {{ t.openSource }}
+      </button>
+      <span v-if="notFound" class="note" role="status">{{ t.notFound }}</span>
+      <button
+        v-if="!writing"
+        class="button quiet small"
+        type="button"
+        data-test="comment"
+        :disabled="disabled"
+        @click="write"
+      >
+        {{ t.comment }}
+      </button>
+      <span v-if="sent" class="note" role="status">{{ t.commented }}</span>
+    </div>
+    <form v-if="writing" class="comment" @submit.prevent="send">
+      <textarea
+        ref="field"
+        v-model="text"
+        rows="2"
+        maxlength="2000"
+        :aria-label="t.commentLabel(name)"
+        :disabled="disabled"
+      />
+      <div class="control-row">
+        <button class="button small" type="submit" :disabled="disabled || !text.trim()">{{ t.sendComment }}</button>
+        <button class="button quiet small" type="button" @click="writing = false">{{ t.cancel }}</button>
+      </div>
+    </form>
+  </div>
+</template>
+
+<style scoped>
+.compose-data-actions,
+.comment {
+  display: grid;
+  gap: 6px;
+}
+.comment textarea {
+  width: 100%;
+  resize: vertical;
+}
+.note {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+</style>

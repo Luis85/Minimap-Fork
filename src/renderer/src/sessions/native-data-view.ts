@@ -1,8 +1,12 @@
-import type { NativeBlock } from '../../../shared/sessions/native-blocks'
+import type { Dataset } from '../../../shared/datasets/dataset'
 import type { Messages } from '../../../shared/i18n'
 import { exportTable } from '../preview/table-export'
 
-export type DataBlock = Extract<NativeBlock, { type: 'data' }>
+/**
+ * Die reine Sicht eines Datensatzes: der Datenblock im nativen Chat (native-agent-sessions/49) und der Datenknoten
+ * im Compose-Baum (agent-driven-interactions/37) lesen dieselben Funktionen.
+ */
+export type DataBlock = Dataset
 type DataColumn = DataBlock['columns'][number]
 export type DataRow = DataBlock['rows'][number]
 type DataSource = DataBlock['sources'][number]
