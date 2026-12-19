@@ -15,6 +15,7 @@ import { checkAnswer, type AnswerSchema } from './answer-schema'
 import type { GuestProposal } from './guest-bridge'
 import { filledText, localIdSchema } from './ids'
 import type { Content, Interaction } from './interaction'
+import { quickAnswerOf } from './quick/read'
 import { invalidInput, refuse, type Refusal } from './reasons'
 
 /** Ein Name im Paketpfad: wie im Gastpaket, ohne Punktdatei, ohne `..`. */
@@ -99,11 +100,17 @@ export function optionOfProposal(page: CustomPage, proposal: GuestProposal): str
   return optionId
 }
 
-/** Die strukturierte Antwort zu einer Option: `{ <Frage>: <Option> }`, geprüft am Nutzschema, falls es eines gibt. */
-export function answerOf(interaction: Interaction, optionId: string): Record<string, string> | undefined {
+/**
+ * Die strukturierte Antwort zu einer Option: `{ <Frage>: <Option> }` auf einer
+ * Custom-Seite, `{ optionId }` bei einem Kurztyp im App-Rahmen (Q89,
+ * `quick/index.ts`); geprüft am Nutzschema, falls es eines gibt.
+ */
+export function answerOf(interaction: Interaction, optionId: string): Record<string, unknown> | undefined {
   const page = pageOf(interaction)
-  if (!page?.question.options.some((option) => option.id === optionId)) return undefined
-  const payload = { [page.question.id]: optionId }
+  const payload = page
+    ? page.question.options.some((option) => option.id === optionId) && { [page.question.id]: optionId }
+    : quickAnswerOf(interaction.content, { optionId })
+  if (!payload) return undefined
   return interaction.schema && checkAnswer(interaction.schema, payload) ? undefined : payload
 }
 
@@ -134,6 +141,6 @@ export function sentAnswerOf(interaction: Interaction): SentAnswer | undefined {
   if (event.kind === 'custom_answer') return { kind: 'custom_answer', text: event.payload.text, delivery }
   if (event.kind !== 'answer') return { kind: 'declined', delivery }
   const page = pageOf(interaction)
-  const chosen = page && event.payload[page.question.id]
+  const chosen = page ? event.payload[page.question.id] : event.payload['optionId']
   return { kind: 'answer', ...(typeof chosen === 'string' && { optionId: chosen }), delivery }
 }

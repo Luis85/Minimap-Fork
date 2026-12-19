@@ -6,11 +6,12 @@
  */
 import { toJsonSchema } from '@valibot/to-json-schema'
 import { INTERACTION_TOOLS, interactionInputSchemas, type InteractionTool } from '../../../shared/interactions/mcp'
+import { CONTENT_TYPES } from '../../../shared/interactions/mcp-results'
 
 const DESCRIPTIONS: Readonly<Record<InteractionTool, string>> = {
   get_capabilities: 'Purposes, modes, levels, limits and tools this Minimap supports. Call once before the first page.',
   create_interaction:
-    'Show the user an interactive page (question, quiz, report) in Minimap. Needs requestKey and content; returns interactionId, version, state and cursor. With waitMs the first answer may come back directly.',
+    'Ask in the current Minimap session. For a choice send requestKey and content {type:"choice",question,options:[{id,label},…]}; the answer event payload is {optionId}. Reuse the key on retry. With waitMs (0 to 30000) the first answer may come back directly; pending means wait_for_response with the same cursor, never ask twice.',
   update_interaction:
     'Publish a new full content version of your interaction, based on the version you showed (baseVersion). A changed version needs a new confirmation.',
   wait_for_response:
@@ -22,12 +23,34 @@ const DESCRIPTIONS: Readonly<Record<InteractionTool, string>> = {
   close_interaction: 'Close your interaction with a reason from the fixed catalog. Closing never means the user agreed.'
 }
 
-export const interactionToolDescriptors = INTERACTION_TOOLS.map((name) => ({
-  name,
-  description: DESCRIPTIONS[name],
-  inputSchema: toJsonSchema(interactionInputSchemas[name], {
+const schemaOf = (name: InteractionTool) =>
+  toJsonSchema(interactionInputSchemas[name], {
     typeMode: 'input',
     errorMode: 'throw',
     ignoreActions: ['brand', 'check', 'safe_integer', 'iso_timestamp']
   })
+
+/**
+ * Das kleine Schema des Kurzformats prüft nur den gemeinsamen Rahmen: `content`
+ * ist ein Objekt mit einem der umgesetzten Typen. Die volle Form je Typ und die
+ * Fachregeln prüft der Server beim Aufruf (`readContent`, `quick/index.ts`);
+ * ein anderer Typ ist dort `unsupported`, nicht ein Formfehler.
+ */
+const contentFrame = {
+  type: 'object',
+  required: ['type'],
+  properties: { type: { enum: [...CONTENT_TYPES] } },
+  additionalProperties: true
+}
+
+function inputSchemaOf(name: InteractionTool) {
+  const schema = schemaOf(name)
+  if (name !== 'create_interaction' || !schema.properties) return schema
+  return { ...schema, properties: { ...schema.properties, content: contentFrame } }
+}
+
+export const interactionToolDescriptors = INTERACTION_TOOLS.map((name) => ({
+  name,
+  description: DESCRIPTIONS[name],
+  inputSchema: inputSchemaOf(name)
 }))

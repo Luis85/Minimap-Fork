@@ -1,0 +1,66 @@
+/**
+ * Kurztyp `choice`: eine Einzelentscheidung (specs/mcp/README.md, Auswahlhilfe).
+ * Eingabe `question` und `options` mit `id` und `label`; Ergebnis `optionId`
+ * aus den angebotenen IDs. Die Form ist die frühere v1-Auswahlfrage aus
+ * vertrag.md: `question` darf fehlen, `description` je Option und
+ * `recommendedId` bleiben erlaubt. Eine Empfehlung ist keine Vorauswahl.
+ */
+import * as v from 'valibot'
+import { isRecord } from '../../util/as-object'
+import { filledText, localIdSchema } from '../ids'
+import { breach } from '../reasons'
+import type { QuickType } from './quick-type'
+
+const choiceContent = v.strictObject({
+  type: v.literal('choice'),
+  question: v.optional(filledText(2_000)),
+  options: v.pipe(
+    v.array(v.strictObject({ id: localIdSchema, label: filledText(200), description: v.optional(filledText(2_000)) })),
+    v.minLength(2),
+    v.maxLength(50)
+  ),
+  recommendedId: v.optional(localIdSchema)
+})
+
+type ChoiceContent = v.InferOutput<typeof choiceContent>
+
+/** Die Stelle der ersten ID, die schon vorkam. */
+function firstRepeat(ids: readonly string[]): number | undefined {
+  const seen = new Set<string>()
+  for (const [index, id] of ids.entries()) {
+    if (seen.has(id)) return index
+    seen.add(id)
+  }
+  return undefined
+}
+
+/** Ein Schlüssel als Teil eines JSON-Pointers. */
+const pointerKey = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1')
+
+/** So lang ist ein Titel höchstens (`createFrameSchema`); eine längere Frage kürzt der Titel. */
+const TITLE_MAX = 200
+
+const offers = (content: ChoiceContent, id: unknown): boolean => content.options.some((option) => option.id === id)
+
+export const choiceType: QuickType<'choice', ChoiceContent> = {
+  type: 'choice',
+  content: choiceContent,
+  rules(content) {
+    const twice = firstRepeat(content.options.map((option) => option.id))
+    if (twice !== undefined) return breach(`/content/options/${twice}/id`, 'unique_ids')
+    if (content.recommendedId !== undefined && !offers(content, content.recommendedId))
+      return breach('/content/recommendedId', 'known_option')
+    return undefined
+  },
+  title: (content) => content.question?.trim().slice(0, TITLE_MAX),
+  checkAnswer(content, payload, base) {
+    const extra = Object.keys(payload).find((key) => key !== 'optionId')
+    if (extra !== undefined) return breach(`${base}/${pointerKey(extra)}`, 'unknown_field')
+    if (!('optionId' in payload)) return breach(`${base}/optionId`, 'required')
+    return offers(content, payload['optionId']) ? undefined : breach(`${base}/optionId`, 'known_option')
+  },
+  answer(content, selection) {
+    if (!isRecord(selection) || !offers(content, selection['optionId'])) return undefined
+    return { optionId: selection['optionId'] }
+  }
+}

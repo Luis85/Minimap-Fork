@@ -128,19 +128,13 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
     expect(capabilities.structured).toMatchObject({
       purposes: ['decision'],
       modes: ['blocking', 'non-blocking'],
-      levels: ['custom']
+      levels: ['quick', 'custom']
     })
-    const choice = await agent.call('create_interaction', {
+    const budget = await agent.call('create_interaction', {
       requestKey: 'c-1',
-      content: {
-        type: 'choice',
-        options: [
-          { id: 'a', label: 'A' },
-          { id: 'b', label: 'B' }
-        ]
-      }
+      content: { type: 'budget', minutes: 30, tasks: [{ id: 'a', label: 'A', minutes: 10 }] }
     })
-    expect(choice).toMatchObject({ isError: true, structured: { reason: 'unsupported', path: '/level' } })
+    expect(budget).toMatchObject({ isError: true, structured: { reason: 'unsupported', path: '/content/type' } })
     const quiz = await agent.call('create_interaction', { ...customQuestion('q-1'), purpose: 'quiz' })
     expect(quiz.structured).toMatchObject({ reason: 'unsupported', path: '/purpose' })
   })

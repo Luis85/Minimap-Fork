@@ -25,7 +25,8 @@ import {
   type RequestKey
 } from './ids'
 import { resolveFraming, type Level, type Purpose, type WaitMode } from './purposes'
-import { closeReasonSchema, invalidInput, refuse, type Refusal } from './reasons'
+import { breach, closeReasonSchema, inputBreach, refuse, type Refusal } from './reasons'
+import { quickTitleOf, readQuickContent } from './quick/read'
 import type { StoredRequestKey } from './request-keys'
 
 export const INTERACTION_STATES = ['pending', 'published', 'answered', 'declined', 'expired', 'closed'] as const
@@ -82,33 +83,18 @@ export interface Interaction {
   requestKeys?: readonly StoredRequestKey[]
 }
 
-const choiceContentSchema = v.pipe(
-  v.strictObject({
-    type: v.literal('choice'),
-    question: v.optional(filledText(2_000)),
-    options: v.pipe(
-      v.array(
-        v.strictObject({ id: localIdSchema, label: filledText(200), description: v.optional(filledText(2_000)) })
-      ),
-      v.minLength(2),
-      v.maxLength(50)
-    ),
-    recommendedId: v.optional(localIdSchema)
-  }),
-  v.check(({ options }) => new Set(options.map((option) => option.id)).size === options.length),
-  v.check(({ options, recommendedId }) => !recommendedId || options.some((option) => option.id === recommendedId))
-)
-
 const contentSchema = v.looseObject({ type: localIdSchema })
 
-/** Der Inhalt einer Fassung, eingepackt: Ein Inhalt darf selbst ein Feld `reason` haben. */
+/**
+ * Der Inhalt einer Fassung, eingepackt: Ein Inhalt darf selbst ein Feld `reason` haben.
+ * Ein registrierter Kurztyp (`quick/index.ts`, etwa die frühere v1-Auswahlfrage `choice`)
+ * wird in Form und Fachregeln geprüft; jeder andere Typ nur im Rahmen.
+ */
 export function readContent(raw: unknown): { content: Content } | Refusal<'invalid_input' | 'limit_exceeded'> {
   if (jsonLength(raw) > MAX_CONTENT_LENGTH) return refuse('limit_exceeded', '/content')
   const frame = v.safeParse(contentSchema, raw)
-  if (!frame.success) return invalidInput(frame.issues, '/content')
-  if (frame.output.type !== 'choice') return { content: frame.output }
-  const choice = v.safeParse(choiceContentSchema, raw)
-  return choice.success ? { content: choice.output } : invalidInput(choice.issues, '/content')
+  if (!frame.success) return inputBreach(frame.issues, '/content')
+  return readQuickContent(frame.output)
 }
 
 /** Die Beschriftung der Hauptaktion höchstens, in Zeichen (Q54). */
@@ -155,7 +141,7 @@ const optionalSchema = (raw: unknown) => (raw === undefined ? undefined : readAn
  */
 export function readCreateRequest(raw: unknown): CreateRead {
   const frame = v.safeParse(createFrameSchema, raw)
-  if (!frame.success) return invalidInput(frame.issues)
+  if (!frame.success) return inputBreach(frame.issues)
   const input = frame.output
   const read = readContent(input.content)
   if (!('content' in read)) return read
@@ -165,10 +151,12 @@ export function readCreateRequest(raw: unknown): CreateRead {
   const schema = optionalSchema(input.schema)
   if (schema && 'reason' in schema) return schema
   const expiresAt = input.expiresAt === undefined ? undefined : Date.parse(input.expiresAt)
+  // Kurzformat: Den fehlenden Titel ergänzt der Inhalt (title, question, subject), nie ein lokalisierter Name.
+  const title = input.title ?? quickTitleOf(content)
   return {
     requestKey: input.requestKey,
     ...framing,
-    ...(input.title !== undefined && { title: input.title }),
+    ...(title !== undefined && { title }),
     ...(input.mainAction !== undefined && { mainAction: input.mainAction }),
     content,
     ...(schema && { schema }),
@@ -179,7 +167,7 @@ export function readCreateRequest(raw: unknown): CreateRead {
 
 /** Eine neue Anlage braucht ein Ablaufdatum nach `now`; sonst `invalid_input` an `/expiresAt`. */
 export const staleExpiry = (request: CreateRequest, now: number): Refusal<'invalid_input'> | undefined =>
-  request.expiresAt !== undefined && request.expiresAt <= now ? refuse('invalid_input', '/expiresAt') : undefined
+  request.expiresAt !== undefined && request.expiresAt <= now ? breach('/expiresAt', 'out_of_range') : undefined
 
 /** Der offene Zustand nach Modus: informativ veröffentlicht oder auf Antwort wartend. */
 const openState = (mode: WaitMode): InteractionState => (mode === 'informational' ? 'published' : 'pending')
@@ -256,7 +244,7 @@ type CloseRequest = v.InferOutput<typeof closeInputSchema>
 /** Liest die Argumente von close_interaction, eingepackt: Die Eingabe hat selbst ein Feld `reason`. */
 export function readCloseRequest(raw: unknown): { close: CloseRequest } | Refusal<'invalid_input'> {
   const read = v.safeParse(closeInputSchema, raw)
-  return read.success ? { close: read.output } : invalidInput(read.issues)
+  return read.success ? { close: read.output } : inputBreach(read.issues)
 }
 
 /**
@@ -305,7 +293,7 @@ export function readRevisionRequest(
   raw: unknown
 ): RevisionRequest | Refusal<'invalid_input' | 'unsupported' | 'limit_exceeded'> {
   const frame = v.safeParse(reviseInputSchema, raw)
-  if (!frame.success) return invalidInput(frame.issues)
+  if (!frame.success) return inputBreach(frame.issues)
   const { requestKey, interactionId, baseVersion, title, mainAction } = frame.output
   const read = readContent(frame.output.content)
   if (!('content' in read)) return read

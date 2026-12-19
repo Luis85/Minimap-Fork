@@ -11,7 +11,11 @@ describe('Eingabe von create_interaction (fixtures/agent-driven-interactions/cre
   })
 
   it.each(creates.invalid.map((row) => [row.name, row] as const))('weist ab: %s', (_name, row) => {
-    expect(readCreateRequest(row.args)).toEqual({ reason: row.reason, path: row.path })
+    expect(readCreateRequest(row.args)).toEqual({
+      reason: row.reason,
+      path: row.path,
+      ...('rule' in row && { rule: row.rule })
+    })
   })
 
   it('übernimmt ein Ablaufdatum als Zeitpunkt in ms, unabhängig von der Zeitzone', () => {

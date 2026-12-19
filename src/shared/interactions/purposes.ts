@@ -9,7 +9,7 @@
  * frühere v1-Auswahlfrage `choice`, gilt als `decision`. Ein unbekannter Wert
  * ist `unsupported`, ein Wert falscher Art `invalid_input`.
  */
-import { refuse, type Refusal } from './reasons'
+import { breach, refuse, type Refusal } from './reasons'
 
 export const PURPOSES = ['decision', 'quiz', 'report'] as const
 export type Purpose = (typeof PURPOSES)[number]
@@ -55,7 +55,7 @@ function oneOf<T extends string>(
   path: string
 ): T | Refusal<'invalid_input' | 'unsupported'> {
   if (raw === undefined) return fallback
-  if (typeof raw !== 'string') return refuse('invalid_input', path)
+  if (typeof raw !== 'string') return breach(path, 'wrong_type')
   return values.find((value) => value === raw) ?? refuse('unsupported', path)
 }
 

@@ -1,0 +1,34 @@
+/**
+ * Inhalt, Antwort und Auswahl eines Kurztyps über das Verzeichnis (`index.ts`).
+ * Ein nicht registrierter Typ geht hier unverändert durch; ob ihn ein
+ * Controller umsetzt, entscheidet dessen Umfang (`CapabilityScope`).
+ */
+import * as v from 'valibot'
+import { inputBreach, type Refusal } from '../reasons'
+import { quickTypeOf } from './index'
+
+/** Ein Inhalt mit Typ, wie `Content` in `interaction.ts` (ohne Import, damit kein Kreis entsteht). */
+type Content = { type: string } & Record<string, unknown>
+
+/** Der Inhalt eines Kurztyps, geprüft in Form und Fachregeln; Fehler mit Feldpfad ab `/content` und Regel. */
+export function readQuickContent(raw: Content): { content: Content } | Refusal<'invalid_input'> {
+  const quick = quickTypeOf(raw.type)
+  if (!quick) return { content: raw }
+  const read = v.safeParse(quick.content, raw)
+  if (!read.success) return inputBreach(read.issues, '/content')
+  return quick.rules(read.output) ?? { content: read.output }
+}
+
+/** Der Titel aus dem Inhalt eines Kurztyps, wenn der Aufruf keinen nennt. */
+export const quickTitleOf = (content: Content): string | undefined => quickTypeOf(content.type)?.title(content)
+
+/** Prüft eine Antwort auf einen Kurztyp ohne eigenes Nutzschema; andere Typen prüft hier nichts. */
+export const quickAnswerProblem = (
+  content: Content,
+  payload: Readonly<Record<string, unknown>>,
+  base: string
+): Refusal<'invalid_input'> | undefined => quickTypeOf(content.type)?.checkAnswer(content, payload, base)
+
+/** Die Nutzlast zur Auswahl im Baustein eines Kurztyps; `undefined` ohne Kurztyp oder bei unpassender Auswahl. */
+export const quickAnswerOf = (content: Content, selection: unknown): Record<string, unknown> | undefined =>
+  quickTypeOf(content.type)?.answer(content, selection)
