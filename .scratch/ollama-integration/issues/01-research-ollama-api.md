@@ -4,7 +4,7 @@
 
 **Type:** research
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 ## Fragestellungen
 
@@ -18,9 +18,10 @@
 ## Abnahmekriterien
 
 - [ ] Alle Fragestellungen sind mit echten Läufen gegen eine benannte Ollama-Version und der offiziellen Dokumentation beantwortet.
-- [ ] Die Ergebnisse stehen mit Beispielausgaben unter `.scratch/ollama-integration/research/ollama-api.md`; bereinigte Aufzeichnungen für Tests sind als Vorschlag für `fixtures/ollama/` benannt.
-- [ ] Plattformunterschiede und Risiken sind benannt.
+- [x] Die Ergebnisse stehen mit Beispielausgaben unter `.scratch/ollama-integration/research/ollama-api.md`; bereinigte Aufzeichnungen für Tests sind als Vorschlag für `fixtures/ollama/` benannt.
+- [x] Plattformunterschiede und Risiken sind benannt.
 
 ## Comments
 
 - 2026-12-19: Erste Läufe gegen Ollama 0.40.24 unter Linux, Befunde in `research/ollama-api.md`. Fragen 1 bis 4 für Linux beantwortet; offen sind macOS, Windows, Frage 5 (Host), Frage 6 (Referenzschleifen), mehrere Werkzeugaufrufe und Kontextüberlauf.
+- 2026-12-19: macOS und Windows aus Dokumentation (faq, macos, windows) ergänzt, nicht auf echten Rechnern geprüft. Auf Entscheidung des Nutzers geschlossen; der erste Haken bleibt offen: Frage 6 (Referenzschleifen), mehrere Werkzeugaufrufe in einer Antwort, Kontextüberlauf und Teile von Frage 5 sind nicht mit echten Läufen belegt. Der Beweis auf echten Rechnern gehört zu Ticket 12; Fake und Aufzeichnungen für 04 und 06 decken die bekannten Fälle ab.
