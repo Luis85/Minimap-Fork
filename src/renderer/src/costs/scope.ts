@@ -10,7 +10,12 @@ import type { CostScope } from '../frame/pages'
 
 type Names = Pick<CostData, 'names' | 'assignment' | 'sessions'>
 
-/** Wie eine Session heißt: ihr Titel aus der Session-Liste, sonst der Anfang ihrer ID. */
+/**
+ * Wie eine Session heißt: ihr Titel aus der Session-Liste (dort nach der Regel des Agent SDK: eigener Titel,
+ * Zusammenfassung, sonst der erste Prompt), sonst der Anfang ihrer ID. Ohne Eintrag in der Liste ist das
+ * eine Session, die keiner Umgebung zugeordnet ist (ihr Transkript nennt keinen `cwd`) oder die die Liste
+ * noch nicht kennt; die ID unterscheidet solche Zeilen, „Unbenannte Session“ täte es nicht.
+ */
 export function sessionName(data: Pick<CostData, 'names'>, id: string): string {
   return data.names.sessions[id]?.title || id.slice(0, 8)
 }

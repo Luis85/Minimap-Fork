@@ -140,6 +140,10 @@ function placeOf(context: CostContext, id: SessionId): string {
   return epic ? (names.epics[epic]?.title ?? epic) : m().costs.groups.noTicket
 }
 
+/** Hat die Session im Zeitraum Verbrauch: Tokens oder einen gemeldeten Betrag? */
+const used = ({ total }: SessionRow): boolean => total.money.tokens > 0 || total.sum.reported.costUSD > 0
+
+/** Die fünf teuersten Sessions im Zeitraum; eine Session ganz ohne Verbrauch gehört nicht dazu (kosten/06). */
 function topSessions(context: CostContext, folder: CostTotal): SessionRow[] {
   const { names } = context.data
   return folder.ids
@@ -153,6 +157,7 @@ function topSessions(context: CostContext, folder: CostTotal): SessionRow[] {
       if (facts?.status) row.status = facts.status
       return row
     })
+    .filter(used)
     .sort(byTotal)
     .slice(0, TOP_SESSIONS)
 }

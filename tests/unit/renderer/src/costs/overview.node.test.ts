@@ -93,6 +93,16 @@ describe('Teuerste Sessions und Verlauf (kosten/06)', () => {
     ])
   })
 
+  it('lässt Sessions ohne Tokens und ohne gemeldeten Betrag weg, auch in „Alles“', () => {
+    const reported = { totalCostUSD: 0.5, byModel: { [OPUS]: 0.5 }, hasUnknownModelCost: false }
+    const data = costDataWith([
+      costSession('a', { own: dayBuckets(OPUS, ['2026-12-18', 1_000, 0]) }),
+      costSession('leer'),
+      costSession('gemeldet', { reported: { kind: 'own', cost: reported } })
+    ])
+    expect(costsOverview(data, 'all').topSessions.map(({ id }) => id)).toEqual(sids('a', 'gemeldet'))
+  })
+
   it('füllt jeden Tag des Zeitraums, mit Tokens ohne Preis je Tag', () => {
     const { days } = costsOverview(folderData(), 30)
     expect(days).toHaveLength(30)
