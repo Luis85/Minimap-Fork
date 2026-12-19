@@ -146,6 +146,12 @@ describe('Liste der Seite „Entscheidungen“', () => {
     await flushPromises()
     expect(wrapper.find('.frame').exists()).toBe(false)
     expect(wrapper.get('#decision-components').text()).toBe('Komponenten')
+    // Ticket 13: die elf Standardvorlagen mit Name und Ziel als Wort.
+    const templates = wrapper.findAll('[data-test="templates"] li')
+    expect(templates).toHaveLength(11)
+    expect(templates[0]?.text()).toBe('EntscheidungEntscheiden')
+    expect(wrapper.get('[data-template="quiz"]').text()).toBe('QuizLernen')
+    expect(wrapper.get('[data-template="report"]').text()).toBe('BerichtPrüfen')
     expect(wrapper.find('[aria-current="true"]').exists()).toBe(false)
     await wrapper.get('[data-test="back-to-decisions"]').trigger('click')
     await flushPromises()

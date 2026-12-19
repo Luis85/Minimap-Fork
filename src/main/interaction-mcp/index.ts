@@ -4,6 +4,7 @@
  * kleiner Controller auf dem Buch aus 01 für Tests und Ticket 04.
  */
 export { createBookController } from './book-controller'
+export { createCatalog } from './catalog'
 export { createDeliveryResume } from './delivery-resume'
 export { createInteractionGateway, type InteractionGrant } from './gateway'
 export { environmentOfRun, type RunPlaces } from './environment-of'

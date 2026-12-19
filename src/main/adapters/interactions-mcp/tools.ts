@@ -1,5 +1,5 @@
 /**
- * Die acht Kernwerkzeuge für `tools/list` (vertrag.md): Beschreibung für den
+ * Die Werkzeuge für `tools/list` (vertrag.md: acht Kernwerkzeuge und der Katalog aus 13): Beschreibung für den
  * Agenten und das Eingabeschema, abgeleitet aus den Valibot-Schemas des
  * Vertrags. Was JSON Schema nicht ausdrückt (Marke, Prüffunktion), prüft das
  * Gateway beim Aufruf mit demselben Valibot-Schema.
@@ -20,7 +20,14 @@ const DESCRIPTIONS: Readonly<Record<InteractionTool, string>> = {
     'Read all released events after afterSequence in order. Always set ackThrough to the last sequence you processed without gaps; only that marks answers as delivered to you.',
   get_state: 'The released state of your interaction: version, revision, state and last sequence.',
   list_interactions: 'Your own visible interactions, optionally by state, one page at a time.',
-  close_interaction: 'Close your interaction with a reason from the fixed catalog. Closing never means the user agreed.'
+  close_interaction:
+    'Close your interaction with a reason from the fixed catalog. Closing never means the user agreed.',
+  list_templates:
+    'Search the local catalog of standard templates by the user\'s goal, e.g. {query:"self-test on the API"} or {goal:"decision"|"quiz"|"report"}. Each hit names its use case, what you get back and whether this Minimap can create it now (available); with a query the best hit is recommended. No model call.',
+  get_template:
+    'Read one template by id and exact version: example content, the fields data may replace, the return value with an example payload and a ready create_from_template call.',
+  create_from_template:
+    'Create an interaction from a template: requestKey, id, version and optional data. Without data the example is used; with data the listed fields are taken only from data, the others stay. The same checks and keys as create_interaction apply; errors point into /data. Returns what create_interaction returns plus the template id and version.'
 }
 
 const schemaOf = (name: InteractionTool) =>
