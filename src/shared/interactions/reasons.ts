@@ -67,7 +67,11 @@ export const INPUT_RULES = [
   /** Das eigene Nutzschema lehnt eine Antwort ab, die der Baustein geben kann. */
   'schema_mismatch',
   /** Der Wert ist unzulässig, ohne genauere Regel. */
-  'invalid_value'
+  'invalid_value',
+  /** Eine Variante der Matrix braucht genau einen Wert je Kriterium (Ticket 44). */
+  'one_score_per_criterion',
+  /** Mindestens ein Gewicht der Matrix muss positiv sein (Ticket 44). */
+  'positive_weight'
 ] as const
 
 export type InputRule = (typeof INPUT_RULES)[number]

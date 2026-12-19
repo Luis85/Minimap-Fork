@@ -55,8 +55,9 @@ const valueOf = () => props.item.values?.[props.leaf.id]
     :disabled="disabled"
     @pick="pick"
   />
+  <!-- Gewichte, Matrix und Sammelreview (Ticket 44) zeigen nur ihre Bausteine, ein freier Baum trägt sie nicht. -->
   <SliderField
-    v-else
+    v-else-if="leaf.kind === 'slider'"
     :leaf="leaf"
     :value="typeof valueOf() === 'number' ? Number(valueOf()) : undefined"
     :disabled="disabled"

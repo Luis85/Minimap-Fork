@@ -66,6 +66,9 @@ function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> 
       : undefined
   }
   if (leaf.kind === 'text') return undefined
+  // Gewichte, Matrix und Sammelreview (Ticket 44) gehören zu den Kurztypen matrix und batch, nicht in einen freien Baum.
+  if (leaf.kind === 'weights' || leaf.kind === 'matrix' || leaf.kind === 'batch')
+    return breach(`${path}/kind`, 'allowed_value')
   const entries = leaf.kind === 'choice' ? leaf.options : leaf.items
   const field = leaf.kind === 'choice' ? 'options' : 'items'
   const twice = firstRepeat(entries.map((entry) => entry.id))

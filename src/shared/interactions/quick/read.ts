@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import type { AnswerSchema } from '../answer-schema'
+import type { ComposeValues } from './compose-tree'
 import type { QuickFrame } from './quick-type'
 import { breach, inputBreach, type Refusal } from '../reasons'
 import { quickTypeOf } from './index'
@@ -47,3 +48,9 @@ export const quickAnswerOf = (
 /** Was der Baustein eines Kurztyps im App-Rahmen zeigt; `undefined` ohne Kurztyp, ohne Baustein oder ohne mögliche Antwort. */
 export const quickFrameOf = (content: Content, schema?: AnswerSchema): QuickFrame | undefined =>
   quickTypeOf(content.type)?.frame?.(content, schema)
+
+/** Die Werte je Blatt zu einer gesendeten Antwort eines Kurztyps mit eigener Nutzlast (Ticket 44); sonst `undefined`. */
+export const quickSentValuesOf = (
+  content: Content,
+  payload: Readonly<Record<string, unknown>>
+): ComposeValues | undefined => quickTypeOf(content.type)?.valuesOf?.(content, payload)

@@ -3,14 +3,21 @@
  * Kurztypen mit eigener Rechnung (budget: Budget des Agenten als Vorgabe; scope: getrimmt, Grenzen auch leer)
  * deren Nutzlast. Dieselbe Rechnung wie im Host; Rahmen und Vorschau zeigen so, was gesendet würde.
  */
+import { batchPayloadOf } from './batch'
 import { budgetPayloadOf } from './budget'
 import { composePayloadOf, type ComposeNode } from './compose-tree'
+import { matrixPayloadOf } from './matrix'
 import { scopePayloadOf } from './scope'
 
 type PayloadOf = (nodes: readonly ComposeNode[], values: unknown) => Record<string, unknown> | undefined
 
 /** Kurztypen, deren Antwort nicht genau die Werte je Blatt sind. */
-const OWN_PAYLOAD: Readonly<Record<string, PayloadOf>> = { budget: budgetPayloadOf, scope: scopePayloadOf }
+const OWN_PAYLOAD: Readonly<Record<string, PayloadOf>> = {
+  budget: budgetPayloadOf,
+  scope: scopePayloadOf,
+  matrix: matrixPayloadOf,
+  batch: batchPayloadOf
+}
 
 /** Die Nutzlast zum Entwurf eines Bausteins; `undefined`, solange er nicht zum Senden reicht. */
 export const blockPayloadOf = (

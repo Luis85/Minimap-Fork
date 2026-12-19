@@ -13,6 +13,7 @@ import {
 } from '../../../shared/interactions/quick/compose-tree'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
 import { planWord } from './plan-view'
+import { reviewValueWord } from './review-view'
 
 /** Eine Auswahl im Baustein: eine Option, oder der Wert eines Blatts im Compose-Baum. */
 export type BlockChoice = { optionId: string } | { leafId: string; value: ComposeValue }
@@ -54,6 +55,8 @@ function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMes
   if (leaf.kind === 'choice') return leaf.options.find((option) => option.id === value)?.label ?? ''
   if (leaf.kind === 'compare') return leaf.versions.find((entry) => entry.id === value)?.label ?? ''
   if (leaf.kind === 'slider') return words.compose.amount(Number(value), leaf.unit)
+  if (leaf.kind === 'weights' || leaf.kind === 'matrix' || leaf.kind === 'batch')
+    return reviewValueWord(leaf, value, words)
   const order = Array.isArray(value) ? value : []
   return words.listed(order.map((id) => leaf.items.find((entry) => entry.id === id)?.label ?? id))
 }

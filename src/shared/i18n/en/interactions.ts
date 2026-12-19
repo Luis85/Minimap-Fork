@@ -1,6 +1,7 @@
 import type { InteractionMessages } from '../de/interactions'
 import { interactionChat } from './interaction-chat'
 import { interactionCompare } from './interaction-compare'
+import { interactionReview } from './interaction-review'
 
 export const interactions: InteractionMessages = {
   heading: 'Decisions',
@@ -78,6 +79,7 @@ export const interactions: InteractionMessages = {
   chat: interactionChat,
   /** Der Vergleich zweier Fassungen im Compose-Baum (Ticket 36). */
   compare: interactionCompare,
+  review: interactionReview,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Decision', quiz: 'Quiz', report: 'Report', overview: 'Overview' },
   stopPage: 'Stop page',
@@ -85,7 +87,14 @@ export const interactions: InteractionMessages = {
   focusMode: 'Focus mode',
   focusModeEnd: 'Exit focus mode',
   notSentBecause: (reason) => `Not sent · ${reason}`,
-  block: { choice: 'Choice', compose: 'Composition', budget: 'Day plan', scope: 'Task scope' },
+  block: {
+    choice: 'Choice',
+    compose: 'Composition',
+    budget: 'Day plan',
+    scope: 'Task scope',
+    matrix: 'Decision matrix',
+    batch: 'Batch review'
+  },
   recommended: 'Recommended',
   /** Datenknoten im Compose-Baum (agent-driven-interactions/37): Stelle öffnen und Kommentar mit Anker. */
   composeData: {

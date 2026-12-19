@@ -5,6 +5,7 @@ import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
 import { interactionChat } from './interaction-chat'
 import { interactionCompare } from './interaction-compare'
+import { interactionReview } from './interaction-review'
 
 export const interactions = {
   heading: 'Entscheidungen',
@@ -99,6 +100,8 @@ export const interactions = {
   chat: interactionChat,
   /** Der Vergleich zweier Fassungen im Compose-Baum (Ticket 36). */
   compare: interactionCompare,
+  /** Entscheidungsmatrix und Sammelreview (Ticket 44). */
+  review: interactionReview,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Entscheidung', quiz: 'Quiz', report: 'Bericht', overview: 'Übersicht' },
   /** Beendet die Seite des Agenten, auch eine hängende; die Frage bleibt offen (Ticket 09). */
@@ -113,7 +116,9 @@ export const interactions = {
     choice: 'Auswahl',
     compose: 'Zusammenstellung',
     budget: 'Tagesplanung',
-    scope: 'Auftragsrahmen'
+    scope: 'Auftragsrahmen',
+    matrix: 'Entscheidungsmatrix',
+    batch: 'Sammelreview'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */
