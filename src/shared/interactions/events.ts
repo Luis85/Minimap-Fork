@@ -28,8 +28,8 @@ export const EVENT_KINDS = [
 
 export type EventKind = (typeof EVENT_KINDS)[number]
 
-/** Größter JSON-Text eines Ereignisses. */
-const MAX_EVENT_LENGTH = 64_000
+/** Größter JSON-Text eines Ereignisses; ein Kurztyp mit großer Antwort (access, Ticket 57) prüft sein Budget daran. */
+export const MAX_EVENT_LENGTH = 64_000
 
 /** Eigener Text: 1 bis 2.000 Zeichen mit mindestens einem sichtbaren. */
 const customTextSchema = v.pipe(v.string(), v.minLength(1), v.maxLength(2_000), v.regex(/\S/))

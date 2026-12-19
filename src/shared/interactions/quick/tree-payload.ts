@@ -3,6 +3,7 @@
  * Kurztypen mit eigener Rechnung (budget: Budget des Agenten als Vorgabe; scope: getrimmt, Grenzen auch leer)
  * deren Nutzlast. Dieselbe Rechnung wie im Host; Rahmen und Vorschau zeigen so, was gesendet würde.
  */
+import { accessPayloadOf } from './access'
 import { apiPayloadOf } from './api'
 import { batchPayloadOf } from './batch'
 import { budgetPayloadOf } from './budget'
@@ -34,7 +35,9 @@ const OWN_PAYLOAD: Readonly<Record<string, PayloadOf>> = {
   // Ticket 56: retries und pauseMs nur bei retry, auch wenn der Entwurf sie noch hält.
   failure: failurePayloadOf,
   // Ticket 58: Ausgangspunkt und nur die von ihm aus erreichbaren Prüfbereiche.
-  impact: impactPayloadOf
+  impact: impactPayloadOf,
+  // Ticket 57: jede Zelle der Matrix und die Begründung, sobald ein Zugriff vorgeschlagen ist.
+  access: accessPayloadOf
 }
 
 /** Die Nutzlast zum Entwurf eines Bausteins; `undefined`, solange er nicht zum Senden reicht. */

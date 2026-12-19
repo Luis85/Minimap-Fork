@@ -1,6 +1,7 @@
 import type { InteractionMessages } from '../de/interactions'
 import { interactionApi } from './interaction-api'
 import { interactionDatabase } from './interaction-database'
+import { interactionAccessMatrix } from './interaction-access-matrix'
 import { interactionChat } from './interaction-chat'
 import { interactionImpact } from './interaction-impact'
 import { interactionArchitecture } from './interaction-architecture'
@@ -93,6 +94,7 @@ export const interactions: InteractionMessages = {
   api: interactionApi,
   database: interactionDatabase,
   impact: interactionImpact,
+  accessMatrix: interactionAccessMatrix,
   style: interactionStyle,
   grilling: interactionGrilling,
   templates: interactionTemplates,
@@ -128,7 +130,8 @@ export const interactions: InteractionMessages = {
     report: 'Report',
     database: 'Data model',
     failure: 'Failure simulation',
-    impact: 'Change impact'
+    impact: 'Change impact',
+    access: 'Permissions'
   },
   recommended: 'Recommended',
   /** Datenknoten im Compose-Baum (agent-driven-interactions/37): Stelle öffnen und Kommentar mit Anker. */

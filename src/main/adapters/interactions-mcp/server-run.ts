@@ -76,9 +76,10 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.24: Kurztyp grilling, Fragerunde mit Empfehlungen und Rückfrage (agent-driven-interactions/15);
  * 1.27: quiz_result nach ausdrücklicher Freigabe eines Versuchs, aggregate mit provisional (agent-driven-interactions/29);
  * 1.28: failure, Ausfallstrategien mit gerechneter Zeitachse (agent-driven-interactions/56);
- * 1.29: Kurztyp `impact`, Änderungsfolgen und Testumfang (agent-driven-interactions/58).
+ * 1.29: Kurztyp `impact`, Änderungsfolgen und Testumfang (agent-driven-interactions/58);
+ * 1.32: access, Rechtevorschläge pro Rolle ohne Rechtevergabe (agent-driven-interactions/57).
  */
-const SERVER_VERSION = '1.29.0'
+const SERVER_VERSION = '1.32.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')

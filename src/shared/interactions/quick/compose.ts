@@ -77,6 +77,8 @@ function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> 
   if (leaf.kind === 'database') return breach(`${path}/kind`, 'allowed_value')
   // Die Änderungsfolgen (Ticket 58) gehören zum Kurztyp impact.
   if (leaf.kind === 'impact' || leaf.kind === 'impact-tests') return breach(`${path}/kind`, 'allowed_value')
+  // Die Berechtigungsmatrix (Ticket 57) gehört zum Kurztyp access.
+  if (leaf.kind === 'access') return breach(`${path}/kind`, 'allowed_value')
   // Ticket 45: Mehrfach- und Einzelwahl prüfen ihre Optionen wie eine Auswahl.
   if (leaf.kind === 'many' || leaf.kind === 'single') {
     const repeat = firstRepeat(leaf.options.map((option) => option.id))
