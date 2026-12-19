@@ -59,6 +59,9 @@ const preview = schemaOf<ImportPreview>()(
   })
 )
 
+/** Warum eine Datei der Quelle nicht gelesen wurde (`MarkdownSource`): zu groß, kein Text, ein Verweis, nicht lesbar. */
+export const IMPORT_SKIP_REASONS = ['too-large', 'not-text', 'link', 'failed'] as const
+
 /**
  * Warum keine Quelle zustande kam: abgebrochen, der Ordner fehlt oder ist
  * keiner, zu viele oder zu große Dateien, keine Markdown-Datei, mehr Typ- oder
@@ -119,9 +122,7 @@ export const workflowImport = {
         token,
         name: v.string(),
         files: v.number(),
-        skipped: v.array(
-          v.object({ path: v.string(), reason: v.picklist(['too-large', 'not-text', 'link', 'failed']) })
-        ),
+        skipped: v.array(v.object({ path: v.string(), reason: v.picklist(IMPORT_SKIP_REASONS) })),
         survey,
         mapping
       }),

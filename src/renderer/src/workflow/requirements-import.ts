@@ -8,6 +8,7 @@ import type {
   IMPORT_CHOOSE_REASONS,
   IMPORT_PLAN_REASONS,
   IMPORT_RUN_REASONS,
+  IMPORT_SKIP_REASONS,
   IMPORT_SURVEY_REASONS
 } from '../../../shared/contract/workflow-import'
 import type { FileReason } from '../../../shared/file-problem'
@@ -53,7 +54,7 @@ export type ImportReason =
 export interface ImportSourceView {
   name: string
   files: number
-  skipped: readonly { path: string; reason: 'too-large' | 'not-text' | 'failed' }[]
+  skipped: readonly { path: string; reason: ReasonOf<typeof IMPORT_SKIP_REASONS> }[]
 }
 
 /** Das Ergebnis: angelegte Dateien je Stufe und die gescheiterten mit Grund. */
