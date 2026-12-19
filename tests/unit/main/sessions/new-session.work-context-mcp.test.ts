@@ -1,7 +1,6 @@
 /** Start einer Claude-Terminal-Session mit Arbeitsstand-Zugang (M15, Ticket 69): Test am Aufrufbau. */
 import { describe, expect, it, vi } from 'vitest'
-import type { WindowConnection as Page } from '@src/main/ports/connection'
-import { fakePage, wid } from '@tests/fakes/connection'
+import { fakePage } from '@tests/fakes/connection'
 import { startNewSession } from '@src/main/sessions/new-session'
 import { newSessionArguments } from '@src/shared/claude/claude-cli'
 import { sid } from '@tests/fakes/session-id'

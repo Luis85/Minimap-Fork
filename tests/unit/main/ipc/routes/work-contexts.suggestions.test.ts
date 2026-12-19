@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { workContexts } from '@src/shared/contract/work-contexts'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
-import { fakePage, wid } from '@tests/fakes/connection'
+import { fakePage } from '@tests/fakes/connection'
 import { routeWorkContexts } from '@src/main/ipc/routes/work-contexts'
 import { createWorkContexts } from '@src/main/work-contexts'
 import type { FactFiles } from '@src/main/work-contexts/checkout-facts'
