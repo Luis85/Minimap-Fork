@@ -72,7 +72,6 @@ function toggle(section: SectionId): void {
       <template #entry>
         <LocalOrder inline />
       </template>
-      <p class="section-note truncate">{{ t.workflow.features.epics.sectionNote }}</p>
       <TransitionGroup tag="ul" class="card-list" @dragover="epicOrder.allow" @drop="epicOrder.drop">
         <li
           v-for="card in shownCards"
@@ -111,11 +110,3 @@ function toggle(section: SectionId): void {
 <style scoped src="./epic-card-list.css"></style>
 
 <style scoped src="./reorder.css"></style>
-
-<style scoped>
-.section-note {
-  margin: 0 0 12px;
-  color: var(--muted);
-  font-size: var(--text-m);
-}
-</style>

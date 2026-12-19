@@ -73,7 +73,6 @@ export const board = {
     /** Epics im Feature Backlog (workflow-board/49). */
     epics: {
       sectionTitle: 'Epics',
-      sectionNote: 'Thematisch zusammengehörige Features. Ein Klick öffnet das Epic mit allen seinen Features.',
       looseTitle: 'Weitere Features',
       /** Die Überschrift eines Abschnitts als Schalter. */
       toggle: (title: string, open: boolean) => `${title} ${open ? 'einklappen' : 'ausklappen'}`,
