@@ -220,6 +220,12 @@ export interface Feature {
   sessions: SessionId[]
   /** Kennzeichen des gelesenen `spec.md`, leer ohne sie: für Bearbeiten ohne Überschreiben. */
   specHash: string
+  /**
+   * Für den Autopilot markiert (always-on-agents/20, Q86, Q93): `autopilot: true`
+   * im Frontmatter von `spec.md`. Ohne die Zeile, ohne `spec.md` und bei jedem
+   * anderen Wert aus. Der Wächter holt nur Tickets markierter Features.
+   */
+  autopilot: boolean
 }
 
 /** Warum der Basisordner nicht gelesen werden kann. */
@@ -322,6 +328,12 @@ export type FeatureEditResult =
 
 /** Ergebnis von „Features zuordnen“: je Feature, was mit seiner `spec.md` geschah. */
 export interface EpicAssignment {
+  feature: string
+  result: FeatureEditResult
+}
+
+/** Ergebnis von „Autopilot“ an Features und Epics (always-on-agents/20): je Feature, was mit seiner `spec.md` geschah. */
+export interface FeatureAutopilotResult {
   feature: string
   result: FeatureEditResult
 }

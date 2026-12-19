@@ -56,7 +56,8 @@ function featureOf(raw: RawFeature): Feature {
     sunsetReason: '',
     epic: raw.epic,
     sessions: [],
-    specHash: `spec-${raw.id}`
+    specHash: `spec-${raw.id}`,
+    autopilot: false
   }
 }
 
