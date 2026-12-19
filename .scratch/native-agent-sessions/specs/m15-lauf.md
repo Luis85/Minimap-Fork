@@ -108,3 +108,35 @@ Der Fortschritt steht in den Tickets (`stage`, `## Comments`) und in den Commits
   - macOS und Linux (S-74)
   - Ausgangsmessung für 10 und 100 Wechsel (S-73)
   - eine unabhängige Nachprüfung der Nacharbeit (60.4)
+
+## Nacharbeit G und H (19.12.2026)
+
+Nach den Nachentscheidungen N1 bis N5 liefen zwei Runden. Stand nach dem Merge von `origin/main`: f01a09bbf. Typprüfung, ESLint und die betroffenen Unit-Tests sind grün; einzelne Tests scheiterten unter Last und liefen mit längerem Timeout grün. Maßgeblich ist der CI-Lauf des Pull-Request-Commits.
+
+**G, Hauptprozess** (c65698803, 97748ffb4, 1d7fa0e3e, 36e575507, 4d7dec115, 08848d355, fa6a60dc1, 9ed54721c, a5db80db3, 7d9debc6a; Merge 0d95c5e0b)
+
+- ESLint `max-lines`: `compose.ts`, `routes/all.ts`, `native-conversation.ts` und `native-sessions.ts` ohne Verhaltensänderung geteilt.
+- N5: Ein Speicherfehler vor dem Start beim Anbieter gilt als abgelehnt, der Anhang bleibt; danach gilt er als ungewiss.
+- N2 (64.2, S-38): Eine redigierte Fassung mit unklarer Herkunft zeigt „Gesperrt bis geprüft“, erst „Herkunft bestätigen“ gibt sie frei.
+- S-53 (71): Nach einem Verdichtungsauftrag keine automatische Freigabe; der Nutzer wählt „Erneut anfordern“ oder „Als erledigt markieren“.
+- 62.1: nur Tests. Merge-Fakten entstehen nur aus einem einzelnen `gh pr merge`.
+- 51.2 und 54.4: Dauerrecht zum Lesen erteilbar und widerrufbar, nur für Agent und Konto einer im Fenster gebundenen Session.
+- 67.2: Einträge mit Zugangsdaten oder internem Pfad bleiben vor dem Export draußen; Titel werden nicht geprüft.
+
+**H, Oberfläche** (4177482d9, bab4861f4, 96ab3018c, c7056a407, 5b6b31e93, 5429559da, c59bfe9ca; Merge d077b3d41, 790c42b7d)
+
+- Composer: Beschriftungen in ein Composable ausgelagert, unter der Zeilengrenze.
+- 72.2: Das Löschen leert die Vorschauen von Export und Abgleich, auch aus einem anderen Fenster.
+- N4 (65.2, S-48): „Übermittelt“, „Belegt“ und „Abgerechnet“ als drei benannte Werte, „Unbekannt“ bei fehlendem Wert, kein Hinweissatz.
+- S-30 (58.9): „Schreibziel wechseln“ in der Session; die Kette A, B, Entfernen zeigt „Hier gestartet“ und „Früher zugeordnet“.
+- S-41 (68): leise Prüfung beim Fokus und beim Öffnen des Markdown-Reiters, Angebot „Änderungen übernehmen“.
+- S-60 und S-61 (72): „Speicher“ mit Größe, Test mit alten Zeitstempeln, Hinweis „Nach Rücksicherung erneut angewendet …“.
+
+**Häkchen und Spalten.** Neu abgehakt: 64.2, 65.2, 72.1, 72.2, 58.9 und im Dach 37.01. Nur 64 ist damit vollständig abgehakt und geht in die Prüfspalte (`verify`). Alle anderen bleiben in `build`.
+
+**Weiter offen**
+
+- Code: 62.1 (CI, Sessionbindung und Aufgabenabschluss ohne Quelle); 51.2 und 54.4 (der gewählte Agent ist nicht nachgewiesen, Agent gleich `providerId`, Forschung 46); 67.2 (Titel werden nicht geprüft); 71.2 (heuristische Doppelerkennung, kein echter Anbieterbeleg); 65.3 (kein Test für die Verdichtung); 72.3; 58.1, 58.3, 58.7, 58.8.
+- Teilweise gebaut: S-41, das Angebot gibt es nur bei eingehängtem Markdown-Reiter (Dachkriterium 39.44 bleibt offen). S-60, der Ort für „Speicher“ steht nicht im Clickdummy. Die Zahlen nach einer Rücksicherung sind nach einem Neustart der App weg.
+- Produktentscheidung: S-28 und S-75, die rechte Ansicht je Projekt. Ein Fenster zeigt ein Projekt, der Ordnerwechsel öffnet ein zweites Fenster; die Ansicht über das Schließen und Öffnen zu halten, braucht gespeicherten Zustand. Nicht gebaut.
+- Weiter wie bisher: die E2E-Teile, die zwölf Anbieterfälle mit echtem Codex und Claude Code, macOS und Linux, die Messung für 10 und 100 Wechsel und die unabhängige Nachprüfung (60.4).
