@@ -17,7 +17,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useGuestBounds } from '../../composables/use-guest-bounds'
 import { useInteractionGuest } from '../../composables/use-interaction-guest'
 import { appShortcut } from '../../app/shortcut'
-import { previewOf, problemWordOf, requestWordOf, technicalOf } from '../../interactions/frame-words'
+import { hasDraft, previewOf, problemWordOf, requestWordOf, technicalOf } from '../../interactions/frame-words'
 import { titleOf } from '../../sessions/status'
 import { useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
@@ -84,7 +84,7 @@ const mainKey = computed(() => t.value.interactions.mainKey[appShortcut.modifier
 const ariaKey = appShortcut.modifier === 'metaKey' ? 'Meta+Enter' : 'Control+Enter'
 /** Gesperrt, solange eine Aktion läuft oder ein anderes Fenster die Frage zeigt; „Später“ und „Hier öffnen“ bleiben. */
 const locked = computed(() => busy.value || elsewhere.value)
-const canSend = computed(() => !locked.value && Boolean(props.item.draft))
+const canSend = computed(() => !locked.value && hasDraft(props.item))
 const canSendOwn = computed(() => !locked.value && Boolean(ownText.value.trim()))
 
 useGuestBounds(

@@ -103,8 +103,22 @@ export const interactions = {
   focusMode: 'Fokusmodus',
   focusModeEnd: 'Fokusmodus beenden',
   /** Die Bausteine im Rahmen (Ticket 11, Q89): ihr Name als Bereich und das Wort an einer empfohlenen Option. */
-  block: { choice: 'Auswahl' } satisfies Record<QuickTypeName, string>,
-  recommended: 'Empfohlen'
+  block: { choice: 'Auswahl', compose: 'Zusammenstellung' } satisfies Record<QuickTypeName, string>,
+  recommended: 'Empfohlen',
+  /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */
+  compose: {
+    amount: (value: number, unit?: string) => (unit ? `${value} ${unit}` : String(value)),
+    unset: 'Nicht gesetzt',
+    step: (index: number, total: number) => `Schritt ${index} von ${total}`,
+    back: 'Zurück',
+    next: 'Weiter',
+    place: (index: number) => `Platz ${index}`,
+    up: (label: string) => `${label} nach oben`,
+    down: (label: string) => `${label} nach unten`,
+    keepOrder: 'Reihenfolge übernehmen',
+    orderOpen: 'Reihenfolge offen',
+    optional: 'Optional'
+  }
 }
 
 export type InteractionMessages = typeof interactions

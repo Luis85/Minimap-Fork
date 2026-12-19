@@ -7,6 +7,10 @@ import type { InteractionRefusalReason } from '../../../shared/contract/interact
 import type { Failure } from '../../../shared/failure'
 import { shownInFrame, type FrameItem } from '../../../shared/interactions/frame'
 import type { InteractionMessages } from '../../../shared/i18n/de/interactions'
+import { composePayloadOf } from '../../../shared/interactions/quick/compose-tree'
+import { composePreviewOf } from './compose-view'
+
+export { hasDraft } from './compose-view'
 
 /**
  * Warum eine Aktion nicht ankam: ein Grund aus dem Vertrag, oder der Fehler mit seiner
@@ -37,6 +41,7 @@ function sentLabelOf(item: FrameItem, words: InteractionMessages): string {
   const sent = item.sent
   if (sent?.kind === 'declined') return words.state.declined
   if (sent?.kind === 'custom_answer') return sent.text ?? ''
+  if (sent?.values) return composePreviewOf(item, words, sent.values) ?? ''
   return labelOf(item, sent?.optionId) ?? ''
 }
 
@@ -54,6 +59,8 @@ interface PreviewLine {
 export function previewOf(item: FrameItem, words: InteractionMessages, own?: string): PreviewLine {
   if (own !== undefined) return { test: 'own', text: own.trim() || words.noSelection }
   const open = item.state === 'pending'
+  const composed = open ? composePreviewOf(item, words) : undefined
+  if (composed) return { test: 'draft', text: composed }
   if (open && item.draft) return { test: 'draft', text: labelOf(item, item.draft) ?? words.noSelection }
   if (item.sent)
     return { test: 'sent-answer', text: words.sentAnswer(sentLabelOf(item, words), words.delivery[item.sent.delivery]) }
@@ -69,6 +76,10 @@ export function technicalOf(item: FrameItem, own?: string): string | undefined {
   if (own !== undefined) {
     const text = own.trim()
     return text ? JSON.stringify({ kind: 'custom_answer', ...base, payload: { text } }, null, 2) : undefined
+  }
+  if (item.compose) {
+    const payload = composePayloadOf(item.compose, item.values ?? {})
+    return payload && JSON.stringify({ kind: 'answer', ...base, payload }, null, 2)
   }
   if (!item.draft) return undefined
   return JSON.stringify({ kind: 'answer', ...base, payload: { [item.question.id]: item.draft } }, null, 2)

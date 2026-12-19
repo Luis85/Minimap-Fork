@@ -80,6 +80,19 @@ export const interactions: InteractionMessages = {
   focusMode: 'Focus mode',
   focusModeEnd: 'Exit focus mode',
   notSentBecause: (reason) => `Not sent · ${reason}`,
-  block: { choice: 'Choice' },
-  recommended: 'Recommended'
+  block: { choice: 'Choice', compose: 'Composition' },
+  recommended: 'Recommended',
+  compose: {
+    amount: (value, unit) => (unit ? `${value} ${unit}` : String(value)),
+    unset: 'Not set',
+    step: (index, total) => `Step ${index} of ${total}`,
+    back: 'Back',
+    next: 'Next',
+    place: (index) => `Rank ${index}`,
+    up: (label) => `Move ${label} up`,
+    down: (label) => `Move ${label} down`,
+    keepOrder: 'Keep this order',
+    orderOpen: 'Order not set',
+    optional: 'Optional'
+  }
 }
