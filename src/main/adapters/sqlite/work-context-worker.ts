@@ -4,6 +4,7 @@
  * Revision und Bestandsgeneration werden zusammen dauerhaft oder gar nicht. Lesen steht in
  * `work-context-rows.ts`, Änderungen und Entwürfe (Ticket 50) in `work-context-writes.ts`.
  */
+import { statSync } from 'node:fs'
 import type { DatabaseSync, SQLInputValue } from 'node:sqlite'
 import { parentPort, workerData } from 'node:worker_threads'
 import * as v from 'valibot'
@@ -78,7 +79,7 @@ import {
 } from './work-context-continuations'
 import { beginExchange, exchangeMaterial, settleExchange } from './work-context-exchanges'
 import { deleteContext, deletionScope, exportTargets } from './work-context-deletion'
-import { reapplyRemovals, recordRemovals, recordsRemovals, removalsPath } from './work-context-removals'
+import { reapplyRemovals, recordRemovals, recordsRemovals, removalsPath, type Restored } from './work-context-removals'
 
 const text = v.string()
 const idRow = v.object({ id: text })
@@ -124,7 +125,7 @@ function guarded(db: DatabaseSync, request: Read, purpose: 'read' | 'history', w
   return v.is(withEntries, result) ? visibleContent(db, request.id, request.as, result) : result
 }
 
-type Ops = Exclude<WorkContextRequest, { op: 'close' }>
+type Ops = Exclude<WorkContextRequest, { op: 'close' | 'store-info' }>
 type Handlers = { [K in Ops['op']]: (db: DatabaseSync, request: Extract<Ops, { op: K }>) => unknown }
 const handlers: Handlers = {
   bind,
@@ -212,19 +213,28 @@ function execute(db: DatabaseSync, request: Ops) {
 
 const refusal = v.object({ reason: v.string() })
 /** Gleicht beim Öffnen ab; scheitert das, bleibt der Bestand zu, statt Gelöschtes zu zeigen. */
-function reapplied(db: DatabaseSync, removals: string) {
+function reapplied(db: DatabaseSync, removals: string): Restored {
   try {
-    reapplyRemovals(db, removals, Date.now())
+    return reapplyRemovals(db, removals, Date.now())
   } catch (error) {
     db.close()
     throw error
   }
 }
 
+/** Platzbedarf des Bestands auf dem Datenträger, mit Protokoll (S-60); im Arbeitsspeicher keiner. */
+function bytesOf(path: string): number {
+  if (path === ':memory:') return 0
+  const size = (file: string) => statSync(file, { throwIfNoEntry: false })?.size ?? 0
+  return size(path) + size(`${path}-wal`)
+}
+
 /** Eine Verbindung je Arbeits-Thread; nach gescheitertem Öffnen versucht die nächste Anfrage es erneut. */
 export function workContextDatabase(path: string, steps: SchemaSteps = SCHEMA_STEPS) {
   let connection: DatabaseSync | undefined
   const removals = removalsPath(path)
+  /** Was das letzte Öffnen nach einer Rücksicherung erneut löschte und widerrief (S-61). */
+  let restored: Restored = { contexts: 0, grants: 0 }
   return (request: WorkContextRequest): unknown => {
     if (request.op === 'close') {
       connection?.close()
@@ -238,12 +248,13 @@ export function workContextDatabase(path: string, steps: SchemaSteps = SCHEMA_ST
         // Gelöschte Zeilen überschreibt SQLite mit Nullen, auch verworfene Entwürfe (Ticket 72).
         opened.db.exec('PRAGMA secure_delete=ON')
         // Nach einer Rücksicherung kehrt nichts Gelöschtes und nichts Widerrufenes zurück (P1-6, S-61).
-        if (removals) reapplied(opened.db, removals)
+        if (removals) restored = reapplied(opened.db, removals)
         connection = opened.db
         // Tickets 58, 63, 70: Vormerkungen aus einem früheren Lauf gelten als ungewiss übermittelt.
         settleOrphanedUses(connection)
         settleOrphanedContinuations(connection)
       }
+      if (request.op === 'store-info') return { bytes: bytesOf(path), restored }
       const result = execute(connection, request)
       if (removals && recordsRemovals(request.op) && !v.is(refusal, result)) recordRemovals(connection, removals)
       return result

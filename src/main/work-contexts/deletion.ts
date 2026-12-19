@@ -6,7 +6,7 @@
  */
 import * as v from 'valibot'
 import { childEntry, ROOT_ENTRY } from '../../shared/brands'
-import type { DeletionScope, ExportTarget } from '../../shared/work-contexts/deletion'
+import type { DeletionScope, ExportTarget, StoreInfo } from '../../shared/work-contexts/deletion'
 import { EXCHANGE_FOLDER, exchangeFileName } from '../../shared/work-contexts/exchange-format'
 import type { WorkContextAccess } from '../../shared/work-contexts/model'
 import type { EnvironmentFiles } from '../ports/environment-files'
@@ -21,6 +21,8 @@ export interface WorkContextDeletion {
   deletionScope(environment: string, id: string): Access<DeletionScope>
   /** Löscht endgültig, wenn der bestätigte Umfang noch gilt; sonst `stale`. Dateien bleiben. */
   deleteContext(environment: string, id: string, scope: DeletionScope): Access<true>
+  /** Platzbedarf des Bestands und erneut Gelöschtes nach einer Rücksicherung (S-60, S-61); liest nur. */
+  storeInfo(environment: string): Access<StoreInfo>
 }
 
 const rootSchema = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
@@ -35,7 +37,7 @@ async function exportedFile(files: DeletionFiles, id: string, target: ExportTarg
 }
 
 export function deletionMethods(
-  store: Pick<WorkContextStore, 'deletionScope' | 'deleteContext' | 'exportTargets'>,
+  store: Pick<WorkContextStore, 'deletionScope' | 'deleteContext' | 'exportTargets' | 'storeInfo'>,
   projectOf: (environment: string) => Promise<{ projectId: string } | Refusal>,
   files?: DeletionFiles
 ): WorkContextDeletion {
@@ -53,6 +55,10 @@ export function deletionMethods(
     async deleteContext(environment, id, scope) {
       const project = await projectOf(environment)
       return 'reason' in project ? project : store.deleteContext(project.projectId, id, scope)
+    },
+    async storeInfo(environment) {
+      const project = await projectOf(environment)
+      return 'reason' in project ? project : store.storeInfo()
     }
   }
 }

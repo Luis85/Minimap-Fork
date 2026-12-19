@@ -29,5 +29,11 @@ export const workContextDeletion = {
   /** An open draft went with the work context another window deleted (S-62); without its name. */
   draftLost: 'Unsaved draft lost · work context deleted',
   /** A reference to a deleted work context, without its former name. */
-  removed: 'Source deleted'
+  removed: 'Source deleted',
+  storage: 'Storage',
+  restored: {
+    state: 'Reapplied after restore',
+    contexts: (count: number) => (count === 1 ? '1 work context deleted' : `${count} work contexts deleted`),
+    grants: (count: number) => (count === 1 ? '1 grant revoked' : `${count} grants revoked`)
+  }
 }

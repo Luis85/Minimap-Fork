@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
-import type { DeletionScope } from '../../../shared/work-contexts/deletion'
+import { ref, shallowRef } from 'vue'
+import type { DeletionScope, StoreInfo } from '../../../shared/work-contexts/deletion'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
@@ -30,6 +30,13 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
   const confirming = new Set<string>()
   const safe = async <T>(reply: Promise<T>): Promise<T | { reason: 'storage' }> =>
     (await reply.catch(() => undefined)) ?? { reason: 'storage' }
+  /** Platzbedarf und erneut Angewendetes nach einer Rücksicherung (S-60, S-61); ohne Antwort keiner. */
+  const info = shallowRef<StoreInfo>()
+
+  async function loadInfo() {
+    const reply = await safe(api.workContextDeletion.store())
+    info.value = 'value' in reply ? reply.value : undefined
+  }
 
   async function ask(id: string) {
     changed.value = false
@@ -100,7 +107,12 @@ export const useWorkContextDeletionStore = defineStore('work-context-deletion', 
     return true
   }
 
-  const follow = followOnce(() => [api.workContextDeletion.onDeleted(({ id }) => purge(id))])
+  const follow = followOnce(() => [
+    api.workContextDeletion.onDeleted(({ id }) => {
+      purge(id)
+      if (info.value) void loadInfo()
+    })
+  ])
 
-  return { scope, changed, ask, cancel, confirm, purge, follow }
+  return { scope, changed, info, ask, cancel, confirm, purge, loadInfo, follow }
 })
