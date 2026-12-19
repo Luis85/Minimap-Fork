@@ -1,5 +1,6 @@
 import type { InteractionMessages } from '../de/interactions'
 import { interactionChat } from './interaction-chat'
+import { interactionArchitecture } from './interaction-architecture'
 import { interactionCompare } from './interaction-compare'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
@@ -83,6 +84,7 @@ export const interactions: InteractionMessages = {
   review: interactionReview,
   style: interactionStyle,
   templates: interactionTemplates,
+  architecture: interactionArchitecture,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Decision', quiz: 'Quiz', report: 'Report', overview: 'Overview' },
   stopPage: 'Stop page',
@@ -101,6 +103,7 @@ export const interactions: InteractionMessages = {
     bug: 'Bug report',
     handoff: 'Handoff',
     style: 'Style choice',
+    architecture: 'Architecture',
     quiz: 'Quiz'
   },
   recommended: 'Recommended',
