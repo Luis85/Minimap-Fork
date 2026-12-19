@@ -1,5 +1,21 @@
 import type { Group } from './command-types'
 
+/** Was das ⋯-Menü über eine Agenten-Session weiß (native-agent-sessions/55). */
+export interface NativePaneMenu {
+  /** Die Session hat einen Stand: Ihre Aktionen stehen im Menü. */
+  actions: boolean
+  /** Mit Begleitfläche: dazu Änderungen und Terminal. */
+  desk: boolean
+  /** Der Entwurf hat einen Plan (nur mit Begleitfläche). */
+  plan: boolean
+  /** Nur ansehen (beobachtet, getrennt, beschäftigt): Die Aktionen sind gesperrt. */
+  viewOnly: boolean
+  /** Beendet: „Verlauf lokal löschen“ statt Beenden. */
+  ended: boolean
+  /** Frei: Beenden geht; sonst nennt es den Grund. */
+  free: boolean
+}
+
 /** Was das ⋯-Menü in der Kopfzeile eines Feldes weiß (app-rahmen/38). */
 export interface PaneMenuState {
   canMoveToSidebar?: boolean
@@ -19,13 +35,22 @@ export interface PaneMenuState {
   closable: boolean
   /** Dieses Feld füllt gerade den ganzen Hauptbereich (app-rahmen/42). */
   maximized: boolean
+  /** Eine Agenten-Session: ihre Aktionen und Beenden statt `pane-stop`. */
+  native?: NativePaneMenu | undefined
 }
 
 const inPane = (s: PaneMenuState): boolean => s.inPane
+const nativeAction = (visible: (n: NativePaneMenu) => boolean) =>
+  ({
+    visible: (s: PaneMenuState) => !!s.native?.actions && visible(s.native),
+    enabled: (s: PaneMenuState) => !s.native?.viewOnly,
+    section: 'native'
+  }) as const
+const always = () => true
 
 /**
- * Umbenennen zuerst; dann, was jedes Feld kann; Beenden ganz am Ende. Die Tasten sind
- * die der Befehle unter „Gehe zu“: Das App-Menü übernimmt sie von hier
+ * Umbenennen zuerst; bei einer Agenten-Session ihre Aktionen; dann, was jedes Feld
+ * kann; Beenden ganz am Ende. Die Tasten sind die der Befehle unter „Gehe zu“: Das App-Menü übernimmt sie von hier
  * (`app-menu-commands.ts`); im ⋯-Menü stehen sie nur zur Anzeige.
  */
 export const paneMenuCommands = {
@@ -36,6 +61,14 @@ export const paneMenuCommands = {
     reason: (_m, s) => s.renameBlocked,
     section: 'session'
   },
+  // Dieselben Aktionen und Bedingungen wie früher im eigenen ⋯ der Agenten-Session.
+  'pane-native-preview': { title: (m) => m.nativeActions.preview, ...nativeAction(always) },
+  'pane-native-handoff': { title: (m) => m.nativeActions.handoff, ...nativeAction(always) },
+  'pane-native-team': { title: (m) => m.nativeActions.team, ...nativeAction(always) },
+  'pane-native-automation': { title: (m) => m.nativeActions.automation, ...nativeAction(always) },
+  'pane-native-changes': { title: (m) => m.nativeDesk.changes, ...nativeAction((n) => n.desk) },
+  'pane-native-terminal': { title: (m) => m.nativeDesk.terminal, ...nativeAction((n) => n.desk) },
+  'pane-native-plan': { title: (m) => m.nativeDesk.plan, ...nativeAction((n) => n.desk && n.plan) },
   'pane-beside': {
     title: (m) => m.environment.split.openBeside,
     visible: (s) => s.inPane && s.popup,
@@ -98,6 +131,20 @@ export const paneMenuCommands = {
     title: (m) => m.environment.sessionHeader.stop,
     visible: (s) => s.stoppable,
     enabled: (s) => !s.stopping,
+    section: 'stop',
+    danger: true
+  },
+  'pane-native-close': {
+    title: (m) => m.nativeChat.nativeManagement.close,
+    visible: (s) => !!s.native && !s.native.ended,
+    enabled: (s) => !!s.native?.free,
+    reason: (m) => m.nativeChat.nativeManagement.interruptFirst,
+    section: 'stop',
+    danger: true
+  },
+  'pane-native-delete-history': {
+    title: (m) => m.nativeChat.nativeManagement.deleteHistory,
+    visible: (s) => !!s.native?.ended,
     section: 'stop',
     danger: true
   }
