@@ -196,25 +196,33 @@ export const useRequirementsImportStore = defineStore('requirements-import', () 
     }
   }
 
-  /** Schreibt; der Fortschritt kommt als Ereignis, nur der zu diesem Token zählt. */
+  /**
+   * Schreibt; der Fortschritt kommt als Ereignis, nur der zu diesem Token zählt.
+   * Wie jede Antwort gilt auch das Ergebnis nur, solange der Dialog nicht neu begonnen hat (`next`).
+   */
   async function start(): Promise<void> {
     const { mapping, preview } = view.value
     const running = token
     if (!canImport(view.value) || !mapping || !preview || !running) return
+    const isLatest = next()
     patch({ phase: { kind: 'writing', done: 0, total: importWrites(preview) }, refusal: null })
     const off = api.workflowImport.onProgress((progress) => {
-      if (progress.token === running && view.value.phase.kind === 'writing')
+      if (isLatest() && progress.token === running && view.value.phase.kind === 'writing')
         patch({ phase: { kind: 'writing', done: progress.done, total: progress.total } })
     })
     try {
-      const ran = await api.workflowImport.run({ token: running, mapping })
-      if ('reason' in ran) {
-        patch({ phase: { kind: 'mapping' } })
-        refuse(ran.reason, 'write-failed')
-      } else patch({ phase: { kind: 'done', result: importResultOf(ran) } })
-    } catch (error) {
-      reportError('Anforderungen importieren: Schreiben', error)
-      patch({ phase: { kind: 'mapping' }, refusal: 'write-failed' })
+      await attempt(
+        isLatest,
+        'Schreiben',
+        async () => {
+          const ran = await api.workflowImport.run({ token: running, mapping })
+          if (!isLatest()) return
+          if (!('reason' in ran)) return patch({ phase: { kind: 'done', result: importResultOf(ran) } })
+          patch({ phase: { kind: 'mapping' } })
+          refuse(ran.reason, 'write-failed')
+        },
+        () => patch({ phase: { kind: 'mapping' }, refusal: 'write-failed' })
+      )
     } finally {
       off()
     }

@@ -145,6 +145,26 @@ describe('Ablauf „Anforderungen importieren“ (workflow-board/62)', () => {
     expect(store.view.refusal).toBe('write-failed')
   })
 
+  it('verwirft Ergebnis und Fehler eines Laufs, der nach dem Schließen ankommt', async () => {
+    const store = await previewed()
+    let finish: (value: unknown) => void = () => undefined
+    api.workflowImport.run.mockReturnValue(new Promise((resolve) => (finish = resolve)) as never)
+    const running = store.start()
+    store.reset()
+    finish({ epics: [], created: ['.scratch/a/spec.md'], failed: [] })
+    await running
+    expect(store.view.phase).toEqual({ kind: 'choose' })
+
+    const again = await previewed()
+    let fail: (error: unknown) => void = () => undefined
+    api.workflowImport.run.mockReturnValue(new Promise((_resolve, reject) => (fail = reject)) as never)
+    const failing = again.start()
+    again.reset()
+    fail(new Error('weg'))
+    await failing
+    expect(again.view).toMatchObject({ phase: { kind: 'choose' }, refusal: null })
+  })
+
   it('verwirft eine späte Antwort nach dem Schließen', async () => {
     const store = useRequirementsImportStore()
     let answer: (value: unknown) => void = () => undefined
