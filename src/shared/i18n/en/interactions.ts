@@ -1,4 +1,5 @@
 import type { InteractionMessages } from '../de/interactions'
+import { interactionChat } from './interaction-chat'
 
 export const interactions: InteractionMessages = {
   heading: 'Decisions',
@@ -73,5 +74,6 @@ export const interactions: InteractionMessages = {
   componentsEmpty: 'No components yet',
   deliveryPending: 'Delivery pending',
   backToDecisions: 'Back to decisions',
-  notSentBecause: (reason) => `Not sent · ${reason}`
+  notSentBecause: (reason) => `Not sent · ${reason}`,
+  chat: interactionChat
 }

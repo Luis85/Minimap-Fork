@@ -29,11 +29,14 @@ import NativeFind from './NativeFind.vue'
 import NativePromptRestore from './NativePromptRestore.vue'
 import NativeQueue from './NativeQueue.vue'
 import NativeHistoryWarning from './NativeHistoryWarning.vue'
+import NativeComposerIntent from './NativeComposerIntent.vue'
+import { useChatIntent } from '../../composables/use-chat-intent'
 
 const props = defineProps<{ sessionId: SessionId; title: string; cwd?: string; pane?: PaneId }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat)
 const view = useViewStore()
+const chat = useNativeChat(props.sessionId, props.pane)
 const {
   snapshot,
   observing,
@@ -55,7 +58,7 @@ const {
   interrupt,
   resume,
   retry
-} = useNativeChat(props.sessionId, props.pane)
+} = chat
 const drag = useDragStore()
 const activePane = computed(() => !props.pane || view.activePane === props.pane)
 const receiving = computed(() => drag.dragging === 'file' && view.activePane === props.pane)
@@ -66,6 +69,7 @@ const problem = computed(() => {
 })
 const field = useTemplateRef('field')
 const focusField = () => field.value?.focus()
+const { chatParts, intentOpen, anchored, leaveIntent } = useChatIntent(props.sessionId, chat, focusField)
 const mail = useNativeMail(
   props.sessionId,
   () => !!snapshot.value && !observing.value && !disconnected.value && !draftConflict.value,
@@ -241,6 +245,7 @@ function quote(text: string) {
           @restore="restorePrompt"
           @review="inspect"
         />
+        <component :is="chatParts.items" v-if="chatParts" :session-id="sessionId" :anchored="anchored" />
         <NativeMailSurface v-if="hasMail" :mail="mail" :disabled="mailDisabled" :dialog="mailDialog" :cwd="cwd" />
       </div>
       <NativeFork v-if="fork" v-bind="fork" :rows="rows" :texts="texts" :title="title" @close="branch = undefined" />
@@ -279,7 +284,9 @@ function quote(text: string) {
               @restore-text="draft.text = $event"
               @focus="focusField()"
             />
+            <NativeComposerIntent v-if="intentOpen" :session-id="sessionId" @leave="leaveIntent" />
             <NativeComposer
+              v-else
               ref="field"
               :mail="mail"
               :session-id="sessionId"

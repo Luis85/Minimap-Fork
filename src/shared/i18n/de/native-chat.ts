@@ -1,5 +1,6 @@
 import { nativeQueue } from './native-queue'
 import { nativeBlocks } from './native-blocks'
+import { nativeIntent } from './native-intent'
 export const nativeChat = {
   /** Ordner im Übergang (Start, Fortsetzen, Stopp) oder von einem unbeaufsichtigten Auftrag belegt (ADR 0024). */
   writer: {
@@ -42,6 +43,7 @@ export const nativeChat = {
   },
   queue: nativeQueue,
   blocks: nativeBlocks,
+  intent: nativeIntent,
   nativeManagement: {
     close: 'Agenten-Session beenden',
     closeHint: 'Der Verlauf bleibt unter „Beendet“ lesbar. Du kannst die Session dort fortsetzen.',

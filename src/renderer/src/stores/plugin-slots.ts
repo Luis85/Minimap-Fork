@@ -51,6 +51,8 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     ticketHints: computed(() => slots.value.ticketHints),
     /** Kopf und Teil unter dem Raster in der Ansicht eines Worktrees (erweiterungen/08). */
     worktreeView: computed(() => slots.value.worktreeView),
+    /** Interaktionen im nativen Chat und ihr Eintrag im Plus-Menü (native-agent-sessions/47). */
+    nativeChat: computed(() => slots.value.nativeChat),
     /** Hinweise über dem Raster „Alle Sessions“ (erweiterungen/08). */
     sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
     /** Knöpfe über dem Raster (`OverviewTop.vue`). */

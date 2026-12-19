@@ -27,6 +27,17 @@ export interface WorktreeViewParts {
   readonly below: object
 }
 
+/**
+ * Teile des nativen Chats (native-agent-sessions/47), alle mit der Brücke des Chats (`useChatBridge`): `block`
+ * zeigt einen Interaktionsblock (`block`, `live`), `items` die übrigen Interaktionen der Session am Ende des Verlaufs
+ * (`sessionId`, `anchored`: die IDs der Blöcke im Verlauf), `composer` einen Eintrag im Plus-Menü (`sessionId`).
+ */
+export interface NativeChatParts {
+  readonly block: object
+  readonly items: object
+  readonly composer: object
+}
+
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */
 export interface PluginSlots {
   /** Je Erweiterung die Fabrik ihrer Stores, die dem Hauptprozess folgen. */
@@ -54,6 +65,8 @@ export interface PluginSlots {
   readonly ticketHints: readonly object[]
   /** Die Ansicht eines Worktrees: die der ersten Erweiterung, die eine bietet. */
   readonly worktreeView: WorktreeViewParts | undefined
+  /** Die Teile des nativen Chats: die der ersten Erweiterung, die welche bietet. */
+  readonly nativeChat: NativeChatParts | undefined
 }
 
 /** Die Beiträge mehrerer Erweiterungen in einem, in ihrer Folge. */
@@ -72,6 +85,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     paneKinds: list.flatMap((one) => one.paneKinds),
     dialogs: list.flatMap((one) => one.dialogs),
     ticketHints: list.flatMap((one) => one.ticketHints),
-    worktreeView: list.find((one) => one.worktreeView)?.worktreeView
+    worktreeView: list.find((one) => one.worktreeView)?.worktreeView,
+    nativeChat: list.find((one) => one.nativeChat)?.nativeChat
   }
 }

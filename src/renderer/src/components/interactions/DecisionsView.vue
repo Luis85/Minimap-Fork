@@ -10,6 +10,8 @@ import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
 import { byUrgency } from '../../interactions/frame-words'
 import { useInteractionsStore } from '../../stores/interactions'
+import { useSessionsStore } from '../../stores/sessions'
+import { useOpenSession } from '../../composables/use-sidebar-actions'
 import AppIcon from '../ui/AppIcon.vue'
 import DecisionsComponents from './DecisionsComponents.vue'
 import DecisionsList from './DecisionsList.vue'
@@ -17,7 +19,7 @@ import InteractionFrame from './InteractionFrame.vue'
 
 /** `hidden`: Die Seite steht unter einem Vollbild; die native Ansicht des Gastes muss dann weg. */
 const props = defineProps<{ hidden?: boolean }>()
-defineEmits<{ back: [] }>()
+const emit = defineEmits<{ back: [] }>()
 
 const t = useMessages()
 const store = useInteractionsStore()
@@ -31,6 +33,22 @@ const current = computed(
 )
 // Die gezeigte Frage gilt als gewählt; so bleibt sie, auch wenn sie in der Reihenfolge nach hinten rückt.
 watch(current, (item) => item && (store.chosen = item.interactionId), { immediate: true })
+
+/** Aus dem nativen Chat geöffnet (native-agent-sessions/47): zurück in dieselbe Session, an die auslösende Karte. */
+const sessions = useSessionsStore()
+const openSession = useOpenSession()
+const origin = computed(() => {
+  const target = store.returnTo
+  return target && sessions.sessions?.find((one) => one.id === target.sessionId)
+})
+function back(): void {
+  const target = store.returnTo
+  const session = origin.value
+  store.returnTo = undefined
+  if (!target || !session) return emit('back')
+  store.returning = target.interactionId
+  openSession(session)
+}
 </script>
 
 <template>
@@ -39,10 +57,14 @@ watch(current, (item) => item && (store.chosen = item.interactionId), { immediat
       <button
         type="button"
         class="button quiet back back-link"
-        :title="shortcut.titled(t.sessionDialogs.lists.backToGrid, 'go-backToGrid')"
-        @click="$emit('back')"
+        :title="
+          origin
+            ? t.interactions.chat.backToSession
+            : shortcut.titled(t.sessionDialogs.lists.backToGrid, 'go-backToGrid')
+        "
+        @click="back"
       >
-        <AppIcon name="back" /> {{ t.sessionDialogs.lists.grid }}
+        <AppIcon name="back" /> {{ origin ? t.interactions.chat.backToSession : t.sessionDialogs.lists.grid }}
       </button>
       <h1 class="page-title" tabindex="-1">{{ t.interactions.heading }}</h1>
     </header>
@@ -55,7 +77,7 @@ watch(current, (item) => item && (store.chosen = item.interactionId), { immediat
           :key="current.interactionId"
           :item="current"
           :hidden="props.hidden"
-          @later="$emit('back')"
+          @later="back"
         />
       </div>
     </div>

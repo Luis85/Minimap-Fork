@@ -20,6 +20,7 @@ import { useNativeChatStore, type Draft } from '../stores/native-chat'
 import { useMarkdownHandoffStore } from '../stores/markdown-handoff'
 import { useNativeDraft, queueActions } from './use-native-draft'
 import { useNativeStream } from './use-native-stream'
+import { useNativeText } from './use-native-text'
 
 type Conversation = InferOutput<typeof conversation>
 
@@ -341,6 +342,9 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
       busy.value = false
     }
   }
+  // Rückfrage und Bitte um Darstellung (native-agent-sessions/47): nur Text, nur lesend, nur bei freier Session.
+  const free = () => available() && status.value === 'free'
+  const sendText = useNativeText({ draft, free, busy, sendMessage, feed })
   async function resume() {
     if (feed.observing.value || busy.value || status.value !== 'ended') return
     busy.value = true
@@ -396,6 +400,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     busy,
     submit: () => submit(),
     implement: () => submit(true),
+    sendText,
     resume,
     interrupt,
     retry

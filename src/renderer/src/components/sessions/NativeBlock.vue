@@ -7,6 +7,7 @@ import type { BlockRow } from '../../sessions/native-block-timeline'
 import { blockText } from '../../sessions/native-block-view'
 import NativeBlockCode from './NativeBlockCode.vue'
 import NativeBlockDiagram from './NativeBlockDiagram.vue'
+import NativeBlockInteraction from './NativeBlockInteraction.vue'
 import NativeBlockMarkdown from './NativeBlockMarkdown.vue'
 import NativeBlockMath from './NativeBlockMath.vue'
 import NativeBlockUnsupported from './NativeBlockUnsupported.vue'
@@ -41,6 +42,7 @@ const bound = computed(() => !('reason' in bindBlockAction(props.row, props.live
     <NativeBlockCode v-else-if="row.block.type === 'code'" :block="row.block" :html="html" />
     <NativeBlockMath v-else-if="row.block.type === 'math'" :block="row.block" :html="html" />
     <NativeBlockDiagram v-else-if="row.block.type === 'diagram'" :block="row.block" :html="html" />
+    <NativeBlockInteraction v-else-if="row.block.type === 'interaction'" :block="row.block" />
     <NativeBlockUnsupported v-else :block="row.block" />
     <div class="tools">
       <button class="button quiet small" type="button" @click="emit('copy', blockText(block))">{{ copyLabel }}</button>

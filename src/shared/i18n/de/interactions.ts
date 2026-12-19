@@ -1,6 +1,7 @@
 /** Der App-Rahmen der Interaktionsseiten (agent-driven-interactions/04, bedienung.md). */
 import type { InteractionState } from '../../interactions/interaction'
 import type { SentAnswer } from '../../interactions/custom-page'
+import { interactionChat } from './interaction-chat'
 
 export const interactions = {
   heading: 'Entscheidungen',
@@ -91,7 +92,8 @@ export const interactions = {
   componentsEmpty: 'Noch keine Komponenten',
   /** Neben dem Statuswort, solange ein Zustellauftrag der Frage (auch eine Korrektur) unbestätigt ist. */
   deliveryPending: 'Zustellung ausstehend',
-  backToDecisions: 'Zu den Entscheidungen'
+  backToDecisions: 'Zu den Entscheidungen',
+  chat: interactionChat
 }
 
 export type InteractionMessages = typeof interactions
