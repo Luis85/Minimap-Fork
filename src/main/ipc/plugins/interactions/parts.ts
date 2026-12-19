@@ -111,7 +111,7 @@ export function composeInteractions(
   )
   // Zustellung wiederaufnehmen (08): ohne Push und ohne Erlaubnis zum Start bleibt ein Auftrag ausstehend.
   const deliveries = createDeliveryResume({ deliveries: (id) => controller.deliveries(id), reach: NO_REACH, log })
-  own(controller.onChange((interaction) => void deliveries.resume(interaction.owner.environmentId)))
+  own({ dispose: controller.onChange((interaction) => void deliveries.resume(interaction.owner.environmentId)) })
   const settings = createInteractionSettings(appData, log, platform)
   const host = parts.interactionsTool?.(appFiles)
   // Endet die Erweiterung, verliert jeder Lauf seinen Grant (`dispose`).

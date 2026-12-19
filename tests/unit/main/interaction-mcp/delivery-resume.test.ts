@@ -21,8 +21,10 @@ const delivery = (id: string, status: DeliveryStatus, sessionId = sessionA): Out
 
 const log = { error: vi.fn() }
 
-function reach(overrides: Partial<InteractionReach> = {}): InteractionReach & { startRun: ReturnType<typeof vi.fn> } {
-  return { permitsRun: () => false, startRun: vi.fn(() => Promise.resolve(true)), ...overrides }
+function reach(overrides: Partial<InteractionReach> = {}) {
+  const startRun = vi.fn((_environment: string, _session: string) => Promise.resolve(true))
+  const double: InteractionReach = { permitsRun: () => false, startRun, ...overrides }
+  return { ...double, startRun }
 }
 
 describe('Zustellung wiederaufnehmen', () => {
