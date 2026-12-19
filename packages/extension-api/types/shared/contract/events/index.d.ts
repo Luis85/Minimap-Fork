@@ -113,11 +113,11 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     canvas: string & v.Brand<"EntryPath">;
 }> | CoreEventEntry<"worktrees.added", {
     environment: string & v.Brand<"AbsolutePath">;
-    worktree: string & v.Brand<"AbsolutePath">;
+    checkout: string & v.Brand<"CheckoutId">;
     branch: string & v.Brand<"BranchName">;
 }> | CoreEventEntry<"worktrees.removed", {
     environment: string & v.Brand<"AbsolutePath">;
-    worktree: string & v.Brand<"AbsolutePath">;
+    checkout: string & v.Brand<"CheckoutId">;
     branch: string & v.Brand<"BranchName">;
 }> | CoreEventEntry<"environment.opened", {
     environment: string & v.Brand<"AbsolutePath">;
