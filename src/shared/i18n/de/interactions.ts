@@ -126,7 +126,8 @@ export const interactions = {
     batch: 'Sammelreview',
     bug: 'Fehlerprotokoll',
     handoff: 'Übergabe',
-    style: 'Stilauswahl'
+    style: 'Stilauswahl',
+    quiz: 'Quiz'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */

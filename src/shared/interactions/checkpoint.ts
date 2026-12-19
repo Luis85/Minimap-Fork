@@ -18,6 +18,7 @@ import { guestCheckpointSchema } from './guest-checkpoint'
 import { counterSchema, cursorSchema, interactionIdSchema, localIdSchema } from './ids'
 import { INTERACTION_STATES, MAIN_ACTION_MAX, readContent, type Interaction } from './interaction'
 import { LEVELS, PURPOSES, WAIT_MODES } from './purposes'
+import { quizAttemptSchema, quizHistorySchema } from './quiz-attempt'
 
 /** Größter JSON-Text einer Ansicht. */
 const MAX_VIEW_LENGTH = 256_000
@@ -48,19 +49,6 @@ const branchSchema = v.strictObject({
   basis: v.optional(basisSchema)
 })
 
-/**
- * Ein Quizversuch mit eigener ID, gebundener Fragenfassung und dem
- * Fingerabdruck ihres Schlüssels (`quizKeyFingerprint`), Aufgabenfolge und Hinweisen.
- */
-const attemptSchema = v.strictObject({
-  attemptId: localIdSchema,
-  quizVersion: counterSchema,
-  keyFingerprint: text(64),
-  order: ids,
-  hints: ids,
-  answers: entries(v.unknown())
-})
-
 /** Die Auswahl eines Berichts zu einer Revision mit Anmerkungen je Befund. */
 const reportSchema = v.strictObject({
   revision: counterSchema,
@@ -72,7 +60,10 @@ const checkpointViewSchema = v.pipe(
   v.strictObject({
     step: v.optional(localIdSchema),
     branches: v.strictObject({ active: entries(branchSchema), inactive: entries(branchSchema) }),
-    attempt: v.optional(attemptSchema),
+    /** Der laufende Quizversuch (`quiz-attempt.ts`): Bindung an Fassung und Schlüssel, Folge, Hinweise, Antworten. */
+    attempt: v.optional(quizAttemptSchema),
+    /** Die abgegebenen Quizversuche mit ihrer Bewertung und die offene Auswertung (Ticket 28). */
+    quiz: v.optional(quizHistorySchema),
     report: v.optional(reportSchema),
     /** Der Checkpoint des Gastes einer Custom-Seite (Ticket 09): Schritt, Formularwerte, Fokusanker je Fassung. */
     guest: v.optional(guestCheckpointSchema)

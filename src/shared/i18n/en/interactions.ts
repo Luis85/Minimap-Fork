@@ -100,7 +100,8 @@ export const interactions: InteractionMessages = {
     batch: 'Batch review',
     bug: 'Bug report',
     handoff: 'Handoff',
-    style: 'Style choice'
+    style: 'Style choice',
+    quiz: 'Quiz'
   },
   recommended: 'Recommended',
   /** Datenknoten im Compose-Baum (agent-driven-interactions/37): Stelle öffnen und Kommentar mit Anker. */

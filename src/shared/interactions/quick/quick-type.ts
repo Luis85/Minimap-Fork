@@ -13,6 +13,7 @@ import type * as v from 'valibot'
 import type { AnswerSchema } from '../answer-schema'
 import type { Refusal } from '../reasons'
 import type { ComposeNode, ComposeValues } from './compose-tree'
+import type { QuizFrame } from './quiz'
 import type { StyleFrame } from './style'
 
 export interface QuickType<T extends string = string, C extends { type: T } = { type: T }> {
@@ -74,6 +75,8 @@ export interface QuickFrame {
   compose?: ComposeNode[]
   /** Thema und Richtungen einer Stilauswahl (Ticket 47); die Antwort ist dann der ganze Entwurf in `values`. */
   style?: StyleFrame
+  /** Die Aufgaben eines Quiz ohne Lösung (Ticket 28); geübt wird lokal, eine Antwort gibt es nicht. */
+  quiz?: QuizFrame
 }
 
 /** Ob der Entwurf eines Bausteins in `values` steht (Compose-Baum, Stilauswahl) statt als eine Option. */
