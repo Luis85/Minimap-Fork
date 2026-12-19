@@ -88,10 +88,35 @@ describe('Fakten aus nativen Ereignissen (Ticket 62)', () => {
     expect(nativeFacts(tool({ target, exitCode: 0 }), 1).filter(({ kind }) => kind === 'merge')).toEqual([])
   })
 
-  it('erzeugt aus Ereignissen keinen CI-, Sessionbindungs- oder Aufgabenfakt; dafür gibt es keine Quelle (62.1)', () => {
-    const targets = ['gh run watch 7', 'gh pr checks 12', 'gh run view 7 --exit-status']
-    const kinds = targets.flatMap((target) => nativeFacts(tool({ target, exitCode: 0 }), 1).map(({ kind }) => kind))
-    expect(kinds).toEqual([])
+  it('hält ein einzelnes gh pr checks mit Exit-Code 0 als bestandene CI fest (62.1)', () => {
+    const [fact] = nativeFacts(tool({ target: 'gh pr checks --watch', exitCode: 0, provenance: 'provider' }), 30)
+    expect(fact).toMatchObject({
+      kind: 'ci',
+      outcome: 'passed',
+      subject: 'gh pr checks --watch',
+      source: 'provider',
+      session: 's1',
+      runId: 'r1',
+      at: 30
+    })
+  })
+
+  it.each([
+    // 8: Checks ausstehend; 1: fehlgeschlagen oder ein Fehler von gh, nicht unterscheidbar.
+    ['gh pr checks', 8, 'completed'],
+    ['gh pr checks', 1, 'failed'],
+    ['gh pr checks', undefined, 'completed'],
+    ['gh pr checks 12', 0, 'completed'],
+    ['gh pr checks --json bucket', 0, 'completed'],
+    ['gh pr checks; echo fertig', 0, 'completed'],
+    ['gh run watch 7', 0, 'completed'],
+    ['gh run view 7 --exit-status', 0, 'completed']
+  ])('erfindet aus %s mit Exit-Code %s keinen CI-Fakt (62.1)', (target, exitCode, status) => {
+    expect(nativeFacts(tool({ target, exitCode, status }), 1).filter(({ kind }) => kind === 'ci')).toEqual([])
+  })
+
+  it('übergeht einen vorgeschlagenen CI-Befehl', () => {
+    expect(nativeFacts(tool({ target: 'gh pr checks', exitCode: 0, provenance: 'proposal' }), 1)).toEqual([])
   })
 
   it('macht aus einer geänderten Datei je Lauf einen Fakt', () => {
