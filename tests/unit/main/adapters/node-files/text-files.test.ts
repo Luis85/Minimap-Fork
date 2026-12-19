@@ -305,4 +305,14 @@ describe('createExclusive, makeFolder, remove, list', () => {
     expect(await files.remove(folder, entryPath('a.md'))).toEqual({ reason: 'missing' })
     expect(await files.remove(folder, entryPath('../a.md'))).toEqual({ reason: 'outside' })
   })
+
+  it('löscht ohne `recursive` nur einen leeren Ordner; liegt etwas darin, `changed` und alles bleibt', async () => {
+    await mkdir(join(folder, 'leer'))
+    expect(await files.remove(folder, entryPath('leer'))).toBe('removed')
+    await expect(readdir(join(folder, 'leer'))).rejects.toThrow()
+    await mkdir(join(folder, 'voll'))
+    await writeFile(join(folder, 'voll', 'a.md'), 'x')
+    expect(await files.remove(folder, entryPath('voll'))).toEqual({ reason: 'changed' })
+    expect(await readdir(join(folder, 'voll'))).toEqual(['a.md'])
+  })
 })

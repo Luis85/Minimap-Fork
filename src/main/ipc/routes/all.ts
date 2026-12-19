@@ -6,7 +6,7 @@ import type { NativeExtensions } from '../../ports/native-extensions'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
 import type { BrowserStudio } from '../../browser'
-import { createAssignmentChanges, type CheckApprovals, type StudioTool } from '../../studio'
+import { createAssignmentChanges, createHandoffsPending, type CheckApprovals, type StudioTool } from '../../studio'
 import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
@@ -235,7 +235,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     ...studioFiles,
     scopeOf,
     sessionsOf: (...args: Parameters<typeof list.environmentSessions>) => list.environmentSessions(...args),
-    assignmentChanges: createAssignmentChanges()
+    assignmentChanges: createAssignmentChanges(),
+    handoffs: createHandoffsPending()
   }
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
@@ -435,7 +436,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: parts.browser }),
       routeStudioDesignSystems(router, { ...studioParts, sessions: list, terminals, dialog: system.dialog }),
       routeStudioHandoffs(router, {
-        ...studioFiles,
+        ...studioParts,
         sessions: list,
         terminals,
         platform: pathPlatformFor(platform.id),

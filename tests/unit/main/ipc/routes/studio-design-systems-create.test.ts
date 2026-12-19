@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { createAssignmentChanges } from '@src/main/studio'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -7,6 +7,7 @@ import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { routeStudioDesignSystems } from '@src/main/ipc/routes/studio-design-systems'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { DialogHost } from '@src/main/ports/host-dialog'
+import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { studioDesignSystems } from '@src/shared/contract/studio-design-systems'
@@ -30,12 +31,12 @@ describe('Designsysteme anlegen, importieren, duplizieren, verknüpfen (design-s
 
   let scopes: ReturnType<typeof createConnectionScopes>
 
-  function setUp() {
+  function setUp(files: EnvironmentFiles = environmentFiles) {
     scopes = createConnectionScopes(vi.fn())
     const { appData } = memoryAppData({})
     return routeHarness<Page>((router) =>
       routeStudioDesignSystems(router, {
-        files: environmentFiles,
+        files,
         watcher: fakeFileWatcher(),
         appData,
         registry: { environmentOf: () => ({ path: env }) as never },
@@ -45,12 +46,26 @@ describe('Designsysteme anlegen, importieren, duplizieren, verknüpfen (design-s
         assignmentChanges: createAssignmentChanges(),
         sessions: { listedNow: async () => undefined, listedAfresh: async () => undefined },
         terminals: { isChanging: () => false },
+        handoffs: { pending: () => false },
         dialog: { chooseFile },
         now: () => new Date('2026-12-18T10:00:00.000Z'),
         pollMs: 10
       })
     )
   }
+
+  /** Das Anlegen von `name` scheitert mit vollem Laufwerk; alles andere geht. */
+  const failingAt = (name: string): EnvironmentFiles => ({
+    ...environmentFiles,
+    createExclusive: async (...args) =>
+      args[1].endsWith(name) ? { reason: 'no-space' } : environmentFiles.createExclusive(...args)
+  })
+  const recordPath = () => join(env, '.minimap', 'studio', 'prototypes', `${fresh.record}.json`)
+  const gone = (path: string) =>
+    readdir(path).then(
+      () => false,
+      () => true
+    )
 
   const inFolder = (...parts: string[]) => join(env, folder, fresh.id, ...parts)
   const filesOf = async () => (await readdir(inFolder())).sort()
@@ -186,5 +201,29 @@ describe('Designsysteme anlegen, importieren, duplizieren, verknüpfen (design-s
       reason: 'missing'
     })
     await expect(readdir(join(env, folder, other.id))).rejects.toThrow()
+  })
+
+  it('scheitert ein späteres Schreiben, bleibt nichts: weder Ordner noch Dateien noch Datei des Designsystems (F9)', async () => {
+    const input = { ...fresh, name: 'Kundenportal (Kopie)', from: kundenportal }
+    expect(await setUp(failingAt('preview.html')).call(studioDesignSystems.duplicate, input, page)).toEqual({
+      reason: 'no-space'
+    })
+    expect(await gone(inFolder())).toBe(true)
+    const record = failingAt(`${fresh.record}.json`)
+    expect(await setUp(record).call(studioDesignSystems.duplicate, input, page)).toEqual({ reason: 'no-space' })
+    expect(await gone(inFolder())).toBe(true)
+    expect(await setUp(record).call(studioDesignSystems.create, { ...fresh, name: 'A' }, page)).toEqual({
+      reason: 'no-space'
+    })
+    expect(await gone(inFolder())).toBe(true)
+    await expect(readFile(recordPath())).rejects.toThrow()
+  })
+
+  it('räumt nach einem Fehlschlag nur weg, was dieser Aufruf anlegte: ein vorhandener Ordner bleibt', async () => {
+    await mkdir(inFolder(), { recursive: true })
+    await writeFile(inFolder('DESIGN.md'), '---\nname: Agent\n---\n')
+    const route = setUp(failingAt(`${fresh.record}.json`))
+    expect(await route.call(studioDesignSystems.create, { ...fresh, name: 'A' }, page)).toEqual({ reason: 'no-space' })
+    expect(await filesOf()).toEqual(['DESIGN.md'])
   })
 })

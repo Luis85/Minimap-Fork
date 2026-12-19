@@ -40,9 +40,25 @@ async function writeRecord(files: EnvironmentFiles, environment: AbsolutePath, s
 }
 
 /**
+ * Räumt nach einem Fehlschlag weg, was dieser Aufruf anlegte (F9): jede Datei
+ * nur mit dem Stand, den er schrieb, dann den Ordner, nur wenn er ihn anlegte
+ * und er leer ist. Was ein anderer inzwischen schrieb, bleibt.
+ */
+async function undo(
+  files: EnvironmentFiles,
+  environment: AbsolutePath,
+  folder: EntryPath | undefined,
+  created: readonly (readonly [EntryPath, string])[]
+): Promise<void> {
+  for (const [entry, version] of created) await files.remove(environment, entry, { expect: { version } })
+  if (folder) await files.remove(environment, folder)
+}
+
+/**
  * „Aus Beschreibung“ und „Aus dem Projekt ableiten“, wenn die Session läuft:
  * der Ordner (auch schon vorhanden) und die Datei; gibt es sie, `exists`.
  * Bis der Agent `DESIGN.md` schreibt, zeigt die Liste „Keine DESIGN.md im Ordner“.
+ * Scheitert die Datei, geht ein eben angelegter Ordner wieder.
  */
 export async function createDesignSystemFolder(
   files: EnvironmentFiles,
@@ -53,10 +69,16 @@ export async function createDesignSystemFolder(
   if (!folder) return { reason: 'invalid-fields' }
   const made = await files.makeFolder(environment, folder, { parents: true })
   if (typeof made === 'object') return made
-  return writeRecord(files, environment, system)
+  const written = await writeRecord(files, environment, system)
+  if ('reason' in written) await undo(files, environment, made === 'created' ? folder : undefined, [])
+  return written
 }
 
-/** Ein neuer Ordner mit diesen Dateien und die Datei des Designsystems; nie in einen vorhandenen Ordner. */
+/**
+ * Ein neuer Ordner mit diesen Dateien und die Datei des Designsystems; nie in
+ * einen vorhandenen Ordner. Ganz oder gar nicht: Scheitert ein Schritt, geht,
+ * was dieser Aufruf anlegte, und es bleibt der Grund.
+ */
 async function createWith(
   files: EnvironmentFiles,
   environment: AbsolutePath,
@@ -70,11 +92,19 @@ async function createWith(
   const made = await files.makeFolder(environment, folder)
   if (made === 'exists') return { reason: 'exists' }
   if (typeof made === 'object') return made
+  const created: [EntryPath, string][] = []
   for (const [name, text] of contents) {
-    const created = await files.createExclusive(environment, childEntry(folder, name)!, text)
-    if ('reason' in created) return created
+    const entry = childEntry(folder, name)!
+    const written = await files.createExclusive(environment, entry, text)
+    if ('reason' in written) {
+      await undo(files, environment, folder, created)
+      return written
+    }
+    created.push([entry, written.version])
   }
-  return writeRecord(files, environment, system)
+  const written = await writeRecord(files, environment, system)
+  if ('reason' in written) await undo(files, environment, folder, created)
+  return written
 }
 
 /** Der Text mit `name` im Frontmatter; steht er schon so da, unverändert. */

@@ -97,8 +97,8 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
   const { journal, log } = parts
   /** Was in diesem Lauf der App wartet, nach Auftrags-ID; nur das geht von selbst hinaus (N5). */
   const live = new Map<string, AbsolutePath>()
-  /** Aufträge, die gerade angelegt werden oder deren Verweis gerade getippt wird. */
-  const creating = new Set<string>()
+  /** Aufträge, die gerade angelegt werden, mit Umgebung, Prototyp und Session. */
+  const creating = new Map<string, { environment: AbsolutePath; prototype: string; session: SessionId }>()
   /** Der laufende Versuch je Auftrag: Nie zwei zugleich, sonst tippte die App den Verweis zweimal. */
   const inflight = new Map<string, Promise<boolean>>()
   /** Was in diesem Lauf gilt, aber nicht ins Journal kam: nach Enter „Gesendet“, nie ein zweites Tippen. */
@@ -373,7 +373,7 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
     async send(environment: AbsolutePath, request: HandoffRequest, session: SessionId): Promise<HandoffResult> {
       const known = already(environment, request.id)
       if (known) return known
-      creating.add(request.id)
+      creating.set(request.id, { environment, prototype: request.prototype, session })
       try {
         return await create(environment, request, session)
       } finally {
@@ -412,6 +412,22 @@ export function createHandoffQueue(parts: HandoffQueueParts) {
       const state = record && shown(record).state
       if (!record || state === 'sent' || state === 'discarded') return { reason: 'gone' }
       return answer(save(environment, record, 'discarded'))
+    },
+
+    /**
+     * Ob für den Prototyp oder die Session in dieser Umgebung ein Auftrag
+     * angelegt wird, wartet oder gerade getippt wird (N5): Gleich ist sie nicht
+     * mehr frei. Die Token-Blöcke warten dann (design-systems/08, D23).
+     */
+    pending(environment: AbsolutePath, prototype: string, session: SessionId | undefined): boolean {
+      const about = (one: { prototype: string; session: SessionId }) =>
+        one.prototype === prototype || (session !== undefined && one.session === session)
+      for (const one of creating.values()) if (one.environment === environment && about(one)) return true
+      for (const [id, of] of live) {
+        const record = of === environment ? recordOf(of, id) : undefined
+        if (record && about(record)) return true
+      }
+      return false
     },
 
     dispose(): void {

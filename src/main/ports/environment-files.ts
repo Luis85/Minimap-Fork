@@ -295,8 +295,9 @@ export interface EnvironmentFiles {
   ): Promise<'created' | 'exists' | Refused>
   /**
    * Löscht eine Datei endgültig; bei einem Verweis (auch einer Junction unter
-   * Windows) den Verweis, nie sein Ziel. Mit `recursive` auch einen Ordner mit
-   * allem darin, ohne Verweisen darin zu folgen. `locked`: Ein anderes Programm
+   * Windows) den Verweis, nie sein Ziel. Ohne `recursive` einen leeren Ordner;
+   * liegt etwas darin, `changed`, und alles bleibt. Mit `recursive` auch einen
+   * Ordner mit allem darin, ohne Verweisen darin zu folgen. `locked`: Ein anderes Programm
    * hält ihn. Den Papierkorb kennt der Port nicht (`ShellHost.trash`).
    * Mit `expect: { version }` (wie bei `writeText`) nur, wenn die Datei noch
    * diesen Stand hat, sonst `changed`; das gilt für eine normale Datei, nicht

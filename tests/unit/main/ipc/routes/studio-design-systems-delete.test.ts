@@ -54,6 +54,7 @@ describe('Designsystem löschen mit Umhängen (design-systems/12, D15, D28, D34)
         assignmentChanges: createAssignmentChanges(),
         sessions: { listedNow: async () => undefined, listedAfresh: async () => undefined },
         terminals: { isChanging: () => false },
+        handoffs: { pending: () => false },
         dialog: { chooseFile: vi.fn(async () => null) },
         pollMs: 10
       })
@@ -157,12 +158,21 @@ describe('Designsystem löschen mit Umhängen (design-systems/12, D15, D28, D34)
     expect(await readFile(at('brand', 'DESIGN.md'), 'utf8')).toBe(brand)
   })
 
-  it('entfernt nur die bekannten Dateien; liegt noch etwas anderes im Ordner, bleibt er mit ihm', async () => {
+  it('liegt noch etwas anderes im Ordner: `changed` vor dem ersten Schreiben, das Designsystem bleibt ganz', async () => {
     await writeFile(at(folder, marketing, 'notizen.txt'), 'eigene Notiz\n')
+    await putPrototype(first, { id: marketing, guidanceHash: null })
+    await putRecord(marketing)
     const { route } = setUp()
-    const input = { id: marketing, record: null, target: portal, prototypes: [] }
-    expect(await route.call(studioDesignSystems.delete, input, page)).toEqual({ ok: true })
-    expect(await readdir(at(folder, marketing))).toEqual(['notizen.txt'])
+    const input = { id: marketing, record: await stateOf(record), target: portal, prototypes: [await stateOf(first)] }
+    expect(await route.call(studioDesignSystems.delete, input, page)).toEqual({ reason: 'changed' })
+    expect((await readdir(at(folder, marketing))).sort()).toEqual([
+      'DESIGN.md',
+      'notizen.txt',
+      'preview.html',
+      'tokens.css'
+    ])
+    expect(await linkOf(first)).toEqual({ id: marketing, guidance_hash: null })
+    expect(await exists(entryOf(record))).toBe(true)
   })
 
   it('der Standard ist auch im Hauptprozess nicht löschbar; nichts ändert sich', async () => {
@@ -240,14 +250,14 @@ describe('Designsystem löschen mit Umhängen (design-systems/12, D15, D28, D34)
     })
   })
 
-  /** Hält das erste Entfernen der `tokens.css` von Marketing an und lässt danach `then` laufen (ein Leser des Wächters). */
-  function racing(then: () => Promise<unknown>): EnvironmentFiles {
+  /** Hält das erste Entfernen von `name` (Vorgabe: `tokens.css`) bei Marketing an und lässt danach `then` laufen. */
+  function racing(then: () => Promise<unknown>, name = 'tokens.css'): EnvironmentFiles {
     let pending = true
     return {
       ...environmentFiles,
       remove: async (...args) => {
         const removed = await environmentFiles.remove(...args)
-        if (pending && args[1].endsWith(`${marketing}/tokens.css`)) {
+        if (pending && args[1].endsWith(`${marketing}/${name}`)) {
           pending = false
           await then()
         }
@@ -258,7 +268,7 @@ describe('Designsystem löschen mit Umhängen (design-systems/12, D15, D28, D34)
   const steps = { relinked: async () => {}, forget: () => {} }
   const request = { id: marketing, record: null, target: portal, prototypes: [] }
 
-  it('ein Leser, der vor dem Löschen las, legt die tokens.css nicht wieder an; der Ordner geht', async () => {
+  it('ein Leser, der vor dem Löschen las, legt die tokens.css nach dem Entfernen der DESIGN.md nicht wieder an; der Ordner geht', async () => {
     const before = await readDesignSystems({ files: environmentFiles, worktreeOf: async () => undefined }, env)
     expect(before.tokens.map(({ id }) => id)).toContain(marketing)
     let written = -1
@@ -268,7 +278,7 @@ describe('Designsystem löschen mit Umhängen (design-systems/12, D15, D28, D34)
         env,
         before.tokens.filter(({ id }) => id === marketing)
       )
-    })
+    }, 'DESIGN.md')
     expect(await deleteDesignSystem(files, env, request, steps)).toEqual({ ok: true })
     expect(written).toBe(0)
     await expect(readdir(at(folder, marketing))).rejects.toThrow()
@@ -278,5 +288,25 @@ describe('Designsystem löschen mit Umhängen (design-systems/12, D15, D28, D34)
     const files = racing(() => writeFile(at(folder, marketing, 'tokens.css'), ':root {}\n'))
     expect(await deleteDesignSystem(files, env, request, steps)).toEqual({ ok: true })
     await expect(readdir(at(folder, marketing))).rejects.toThrow()
+  })
+
+  it('schreibt ein Agent während des Löschens eine fremde Datei in den Ordner, bleibt sie; `changed`, der Ordner bleibt', async () => {
+    await putRecord(marketing)
+    const forget = vi.fn()
+    const files = racing(() => writeFile(at(folder, marketing, 'notiz.md'), 'vom Agenten\n'), 'preview.html')
+    const withRecord = { ...request, record: await stateOf(record) }
+    expect(await deleteDesignSystem(files, env, withRecord, { relinked: async () => {}, forget })).toEqual({
+      reason: 'changed'
+    })
+    expect(await readFile(at(folder, marketing, 'notiz.md'), 'utf8')).toBe('vom Agenten\n')
+    expect(await exists(entryOf(record))).toBe(true)
+    expect(forget).not.toHaveBeenCalled()
+  })
+
+  it('ändert ein Agent die DESIGN.md nach dem Prüfen, bleibt sie mit seinem Stand; `changed`', async () => {
+    const changed = '---\nname: Marketing neu\n---\n'
+    const files = racing(() => writeFile(at(folder, marketing, 'DESIGN.md'), changed))
+    expect(await deleteDesignSystem(files, env, request, steps)).toEqual({ reason: 'changed' })
+    expect(await readFile(at(folder, marketing, 'DESIGN.md'), 'utf8')).toBe(changed)
   })
 })

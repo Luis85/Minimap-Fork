@@ -39,10 +39,18 @@ interface GeneratedTokens {
   text: string
 }
 
+/** Der Text der `tokens.css` neben der Musterseite im Worktree der Session (F12, S12). */
+interface WorktreeTokens {
+  id: string
+  text: string
+}
+
 /** Ein gelesenes Designsystem samt der erzeugten `tokens.css`, wenn seine Tokens gelten. */
 interface SystemRead {
   entry: DesignSystemEntry
   tokens?: GeneratedTokens
+  /** Nur mit Worktree und gültigen Tokens: aus dessen `DESIGN.md`, fehlt sie dort, aus der des Fensters. */
+  worktreeTokens?: WorktreeTokens
   /** Dateien außerhalb seines Ordners, die das Studio beobachtet: die verknüpfte und die im Worktree. */
   watched: string[]
 }
@@ -87,20 +95,45 @@ async function onlyInWorktree(
   const worktree = entry.invalid === 'missing-design' ? await worktreeOf(environment, entry.id) : undefined
   if (!worktree) return { entry, watched: [] }
   const design = childEntry(entry.folder, DESIGN_FILE)
-  const there = (await files.kind(worktree, design)) === 'file'
-  return { entry: { ...entry, ...(there && { worktree: basename(worktree) }) }, watched: [join(worktree, design)] }
+  const there = await files.readText(worktree, design, { maxBytes: MAX_DESIGN_BYTES })
+  return {
+    entry: { ...entry, ...(isFileText(there) && { worktree: basename(worktree) }) },
+    ...('reason' in there ? {} : worktreeTokensOf(entry.id, there.text)),
+    watched: [join(worktree, design), join(worktree, childEntry(entry.folder, PREVIEW_FILE))]
+  }
 }
 
-/** `{ worktree }`, wenn die `DESIGN.md` im Worktree der Session von `text` abweicht (D22); sonst nichts. */
-async function differingWorktree(
+/** Liegt dort eine Datei, auch eine, die sich nicht als Text lesen lässt? */
+const isFileText = (read: Awaited<ReturnType<EnvironmentFiles['readText']>>): boolean =>
+  !('reason' in read) || read.reason === 'too-large' || read.reason === 'not-text'
+
+/** Die `tokens.css` aus einer `DESIGN.md`; mit ungültigen Tokens keine (D20). */
+function worktreeTokensOf(id: string, text: string): { worktreeTokens?: WorktreeTokens } {
+  const design = readDesignText(text)
+  return 'reason' in design ? {} : { worktreeTokens: { id, text: tokensCss(design.tokens) } }
+}
+
+/**
+ * Was der Worktree der Session zeigt (D22): `worktree`, wenn seine `DESIGN.md`
+ * von `text` abweicht, und die Tokens für seine Musterseite, aus seiner
+ * `DESIGN.md` oder, fehlt sie dort, aus `text`; dazu, was das Studio dort
+ * beobachtet: die `DESIGN.md` und die Musterseite.
+ */
+async function worktreeState(
   files: EnvironmentFiles,
   worktree: AbsolutePath | undefined,
+  id: string,
   entry: EntryPath,
   text: string
-): Promise<{ worktree?: string }> {
-  if (!worktree) return {}
+): Promise<{ differs: { worktree?: string }; tokens: { worktreeTokens?: WorktreeTokens }; watched: string[] }> {
+  if (!worktree) return { differs: {}, tokens: {}, watched: [] }
+  const preview = childEntry(DESIGN_SYSTEMS_FOLDER, id, PREVIEW_FILE)
+  const watched = [join(worktree, entry), ...(preview ? [join(worktree, preview)] : [])]
   const there = await files.readText(worktree, entry, { maxBytes: MAX_DESIGN_BYTES })
-  return 'reason' in there || !worktreeDiffers(text, there.text) ? {} : { worktree: basename(worktree) }
+  if ('reason' in there)
+    return { differs: {}, tokens: there.reason === 'missing' ? worktreeTokensOf(id, text) : {}, watched }
+  const differs = worktreeDiffers(text, there.text) ? { worktree: basename(worktree) } : {}
+  return { differs, tokens: worktreeTokensOf(id, there.text), watched }
 }
 
 async function readSystem(
@@ -122,22 +155,20 @@ async function readSystem(
     const invalid = source.linkedFile === undefined ? 'unreadable' : readReason(read.reason)
     return { entry: { ...base, ...linked, invalid }, watched }
   }
-  const worktree = await worktreeOf(environment, id)
-  if (worktree) watched.push(join(worktree, source.entry))
   const designBytes = Buffer.byteLength(read.text, 'utf8')
-  const shared = {
-    ...base,
-    ...linked,
-    designBytes,
-    ...(await differingWorktree(files, worktree, source.entry, read.text))
-  }
+  const there = await worktreeState(files, await worktreeOf(environment, id), id, source.entry, read.text)
+  watched.push(...there.watched)
+  const shared = { ...base, ...linked, designBytes, ...there.differs }
+  const fromWorktree = there.tokens
   const design = readDesignText(read.text)
   if ('reason' in design) {
-    return { entry: { ...shared, ...(design.name && { name: design.name }), invalid: design.reason }, watched }
+    const named = { ...(design.name && { name: design.name }) }
+    return { entry: { ...shared, ...named, invalid: design.reason }, ...fromWorktree, watched }
   }
   return {
     entry: { ...shared, name: design.tokens.name, guidanceHash: hash(design.guidance) },
     tokens: { id, entry: childEntry(folder, TOKENS_FILE), text: tokensCss(design.tokens) },
+    ...fromWorktree,
     watched
   }
 }
@@ -157,6 +188,8 @@ interface DesignSystemsRead {
   systems: DesignSystemEntry[]
   /** Die `tokens.css`, wie sie aus gültigen Tokens entsteht (D10); derselbe Text steht im Token-Block (D16). */
   tokens: GeneratedTokens[]
+  /** Die `tokens.css` für die Musterseiten in Worktrees (F12); geschrieben über die Token-Blöcke (D23). */
+  worktreeTokens: WorktreeTokens[]
   /** Volle Pfade außerhalb der Ordner, die das Studio beobachtet. */
   watched: string[]
 }
@@ -178,6 +211,7 @@ export async function readDesignSystems(
   return {
     systems: read.map(({ entry }) => entry),
     tokens: read.flatMap(({ tokens }) => (tokens ? [tokens] : [])),
+    worktreeTokens: read.flatMap(({ worktreeTokens }) => (worktreeTokens ? [worktreeTokens] : [])),
     watched: [...new Set(read.flatMap(({ watched }) => watched))]
   }
 }
