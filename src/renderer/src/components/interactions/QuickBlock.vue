@@ -13,6 +13,7 @@ import ArchitectureBlock from './ArchitectureBlock.vue'
 import BatchBlock from './BatchBlock.vue'
 import BudgetBlock from './BudgetBlock.vue'
 import ComposeBlock from './ComposeBlock.vue'
+import DatabaseBlock from './DatabaseBlock.vue'
 import MatrixBlock from './MatrixBlock.vue'
 import QuickChoice from './QuickChoice.vue'
 import QuickStyle from './QuickStyle.vue'
@@ -38,7 +39,8 @@ const blocks = {
   quiz: QuizBlock,
   api: ApiBlock,
   // Ticket 30: Befunde, Belege und Prüfungen, nur zum Lesen.
-  report: ReportBlock
+  report: ReportBlock,
+  database: DatabaseBlock
 } satisfies Record<QuickTypeName, Component>
 </script>
 

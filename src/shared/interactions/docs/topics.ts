@@ -55,6 +55,11 @@ export const COMPONENT_DOCS = {
     intent:
       'Publish findings of one revision as an informational report; each finding names a source or is marked unverified, checks name their test.',
     returns: 'no answer'
+  },
+  database: {
+    intent:
+      'Preview a migration without executing SQL: tables (at least two) and the row count of the first. Every table has primary key id; the new column goes into the first table, every other table references its id (one to many). Column names match ^[a-z][a-z0-9_]{0,62}$ and must not be id. No database connection.',
+    returns: '{tableId,column,type:"TEXT"|"INTEGER",required,fill:""|0|null}'
   }
 } as const satisfies Record<QuickTypeName, ComponentDoc>
 

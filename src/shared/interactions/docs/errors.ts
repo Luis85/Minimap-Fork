@@ -41,5 +41,23 @@ export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly Quick
     { path: '/content/checks/<i>/test', rule: 'required', when: 'check result without a named test' },
     { path: '/content/checks/<i>/findingIds/<i>', rule: 'known_option', when: 'check names an unknown finding' },
     { path: '/payload', rule: 'invalid_value', when: 'any answer: a report has none' }
+  ],
+  // Ticket 55: Datenmodell und Migrationsvorschlag; Inhalt beim Anlegen, Antwort im Ereignis.
+  database: [
+    { path: '/content/tables', rule: 'too_few', when: 'fewer than two tables' },
+    { path: '/content/tables', rule: 'too_many', when: 'more than 50 tables' },
+    { path: '/content/tables/<i>/id', rule: 'unique_ids', when: 'two tables share an id' },
+    { path: '/content/tables/<i>/label', rule: 'not_empty', when: 'table name without visible text' },
+    { path: '/content/rows', rule: 'required', when: 'no row count' },
+    { path: '/content/rows', rule: 'out_of_range', when: 'negative row count' },
+    { path: '/payload/tableId', rule: 'known_option', when: 'answer names another table than the first' },
+    { path: '/payload/column', rule: 'pattern', when: 'column name outside ^[a-z][a-z0-9_]{0,62}$' },
+    { path: '/payload/column', rule: 'unique_ids', when: 'column name already taken (id)' },
+    { path: '/payload/type', rule: 'allowed_value', when: 'type other than TEXT or INTEGER' },
+    {
+      path: '/payload/fill',
+      rule: 'invalid_value',
+      when: 'fill does not match type and required ("" for TEXT, 0 for INTEGER, null if optional)'
+    }
   ]
 }

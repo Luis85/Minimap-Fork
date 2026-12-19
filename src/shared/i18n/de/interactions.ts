@@ -4,6 +4,7 @@ import type { InteractionState } from '../../interactions/interaction'
 import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
 import { interactionApi } from './interaction-api'
+import { interactionDatabase } from './interaction-database'
 import { interactionChat } from './interaction-chat'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionQuiz } from './interaction-quiz'
@@ -109,6 +110,8 @@ export const interactions = {
   review: interactionReview,
   /** API-Vergleich (Ticket 54). */
   api: interactionApi,
+  /** Datenmodell und Migrationsvorschlag (Ticket 55). */
+  database: interactionDatabase,
   style: interactionStyle,
   /** Die Standardvorlagen unter „Komponenten“ (Ticket 13). */
   templates: interactionTemplates,
@@ -142,7 +145,8 @@ export const interactions = {
     architecture: 'Architektur',
     quiz: 'Quiz',
     api: 'API-Vergleich',
-    report: 'Bericht'
+    report: 'Bericht',
+    database: 'Datenmodell'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */

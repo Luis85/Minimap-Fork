@@ -66,6 +66,7 @@ function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMes
   if (leaf.kind === 'weights' || leaf.kind === 'matrix' || leaf.kind === 'batch')
     return reviewValueWord(leaf, value, words)
   if (leaf.kind === 'api') return policyWord(value, words.api)
+  if (leaf.kind === 'database') return String(value).trim()
   // Ticket 45: Die Mehrfachauswahl nennt ihre gewählten Einträge.
   if (leaf.kind === 'many')
     return words.listed(
