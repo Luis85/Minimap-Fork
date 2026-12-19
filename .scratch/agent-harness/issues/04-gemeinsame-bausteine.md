@@ -25,6 +25,8 @@
 
 ## Comments
 
+**2026-12-19:** Nach [ollama-integration/10](../../ollama-integration/issues/10-minimap-mcp-werkzeuge.md) gibt es zum Baustein „je ein stdio-MCP-Server nach dem Studio-Muster“ eine gebaute Gegenform: Die Ollama-Schleife ruft Minimaps eigene Werkzeuge (Erweiterungen, Studio, Inbox-Mail) direkt im Prozess über ihr Register auf (`src/main/local-agent/registry.ts`, G8, G28). Status unverändert.
+
 **2026-12-19 (Nutzer):** Keine PR-Kommentare, stattdessen Folgetickets je Empfehlung im zuständigen Bereich (Liste im Beleg von Kriterium 4). Nichts wurde auf GitHub gesendet. Die vorbereiteten Kommentartexte in [ergebnis.md](../research/bausteine/ergebnis.md), Abschnitt 5, bleiben als Material. Das Budget bleibt getrennt bei laufgrenzen ([01](../../laufgrenzen/issues/01-grenzen-je-ebene.md), entschieden).
 
 **2026-12-19:** Die Kommentartexte für alle sieben PRs stehen vorbereitet in [ergebnis.md](../research/bausteine/ergebnis.md), Abschnitt 5, und warten auf die Freigabe des Nutzers. Nichts ist auf GitHub gesendet, kein PR geändert. #49 und #111 sind seit dem 18.12.2026 gemergt; für sie kommt statt eines PR-Kommentars auch ein Folgeticket im Bereich in Frage. Der Status bleibt bis zur Freigabe `needs-triage`.

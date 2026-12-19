@@ -1,12 +1,12 @@
 ---
 title: "Agent Harness"
-description: "Grundsätze, Ebenen und gemeinsame Bausteine, mit denen Minimap die Schleifen der Agenten umgibt, ohne eine eigene zu bauen."
+description: "Grundsätze, Ebenen und gemeinsame Bausteine, mit denen Minimap die Schleifen der Agenten umgibt, ohne eine eigene zu bauen; Ausnahme ist Ollama (ADR 0029)."
 epic: "agent-harness"
 ---
 
 # Agent Harness
 
-Ein Agent besteht aus Modell und Harness. Der Harness ist alles um das Modell herum: was es sieht, was es darf, was gemessen wird, wer wann eingreift und wie ein Lauf beginnt und endet. Minimap ist die Entwicklungsumgebung, und sie trägt den Harness für unsere Agenten. Die Schleife selbst führen Claude Code, Codex und Antigravity.
+Ein Agent besteht aus Modell und Harness. Der Harness ist alles um das Modell herum: was es sieht, was es darf, was gemessen wird, wer wann eingreift und wie ein Lauf beginnt und endet. Minimap ist die Entwicklungsumgebung, und sie trägt den Harness für unsere Agenten. Die Schleife selbst führen Claude Code, Codex und Antigravity. Ausnahme ist Ollama: Für diesen Anbieter führt Minimap die Schleife selbst ([ADR 0029](../../docs/adr/0029-ollama-als-eigener-anbieter.md), [ollama-integration](../ollama-integration/spec.md)), siehe [Für Ollama: die eigene Schleife](#für-ollama-die-eigene-schleife).
 
 **Stand 19. Dezember 2026.** Gegrillt am 19. Dezember 2026 ([01](issues/01-harness-grundsaetze-grillen.md)), Entscheidungen unten. Ausgangspunkt ist die [FreeHand-Recherche](research/freehand/uebernahme.md). Bisher steht dieser Harness verteilt in vielen Bereichen und Draft-PRs. Der Bereich soll ihn als ein Ganzes beschreiben, Doppelungen sichtbar machen und eine gemeinsame Linie festlegen. Er baut keinen zweiten Weg daneben.
 
@@ -33,7 +33,7 @@ Ein Agent besteht aus Modell und Harness. Der Harness ist alles um das Modell he
 
 Der Harness soll so leicht wie möglich sein. FreeHand zeigt mit eigenen Messungen: Starke Modelle arbeiten besser und günstiger, wenn der Harness den Lösungsweg nicht vorgibt. Dazu bekommen sie eine Shell, ihren eigenen Kontext und einen Zähler. Schwächeren Modellen hilft Vorgabe dagegen. Für Minimap heißt das bis zum Grilling:
 
-1. **Rund um die Schleife, nie in ihr.** Minimap baut keine eigene Agentenschleife für Code-Arbeit, setzt keine Hooks ein und ändert die Konfiguration der Anbieter nicht (`PRODUCT.md`).
+1. **Rund um die Schleife, nie in ihr.** Minimap baut keine eigene Agentenschleife für Code-Arbeit, setzt keine Hooks ein und ändert die Konfiguration der Anbieter nicht (`PRODUCT.md`). Bewusste Ausnahme auf Ebene M ist Ollama: Minimap ist dort die Laufzeit und führt Modellaufruf, Werkzeuge, Freigaben und Verlauf im Hauptprozess ([ADR 0029](../../docs/adr/0029-ollama-als-eigener-anbieter.md)). Für Claude Code, Codex und Gemini gilt die Leitidee unverändert.
 2. **Wählen statt Lenken.** Behavior Tree, GOAP oder einfache Regeln wählen an den Entscheidungspunkten eines Laufs (begonnen, wartet, beendet) den nächsten Auftrag: Auftrag, Agent, Rolle, Ausschnitt, Grenzen und Zeitpunkt. Grenzen setzen sie nur enger, als die Person sie vorgegeben hat; das gilt auch für den Rechtemodus des Autopiloten. Wie der Auftrag gelöst wird, entscheidet das Modell. Freigaben, Antworten auf offene Fragen eines Laufs, Inhalte eines Turns und das Anwenden von Vorschlägen gehören nicht zum Aktionsraum. Das Verhaltensmodell greift nie in einen Lauf ein; bei einem Zielwechsel darf es einen Stopp vorschlagen, den die Person bestätigt. Im Lauf greift nur die Person ein (Lenken, Einreihen, Unterbrechen, Stopp, Widerruf); den Widerruf setzt der Rechtebesitzer im Host durch ([02](issues/02-waehlen-statt-lenken.md)).
 3. **Daten statt Code.** Profile, Verhaltensbäume, Grenzen und Vorlagen sind Dateien mit Schema. Aus Projektdateien wird kein Code ausgeführt.
 4. **Eine Sprache für Läufe.** Autopilot, Workflows, Agentenaufträge und Arbeitsstände sollen dieselben typisierten Laufereignisse melden. Nach der Recherche geht das nur als zusätzliche Sicht neben den bestehenden Journalen, nicht als Ersatz. Es kommt später ([03](issues/03-gemeinsame-laufereignisse.md)).
@@ -45,7 +45,7 @@ Der Harness soll so leicht wie möglich sein. FreeHand zeigt mit eigenen Messung
 |---|---|
 | **T** · Terminal-Session | Nur die erste Nachricht, Session-Vorlagen und Repo-Dateien |
 | **N** · native Session | Was der Anbietervertrag erlaubt: Start, Freigaben, Unterbrechen, Kontextübergabe |
-| **M** · eigener Modellaufruf | Prompt, Werkzeuge, Kontext und Grenzen vollständig (Interview, Konsultation) |
+| **M** · eigener Modellaufruf | Prompt, Werkzeuge, Kontext und Grenzen vollständig (Interview, Konsultation; seit ADR 0029 auch die Schleife der Ollama-Sessions) |
 | **H** · Host | Board, Worktrees, Aufträge, Beobachtung, Journal, Freigaben, Kosten |
 
 Jeder Harness-Baustein nennt seine Ebene. Hat ein Baustein keine Ebene, ist er für Minimap nicht übernehmbar.
@@ -71,6 +71,28 @@ Die Tabelle ordnet zu, wer heute zuständig ist. Jeder Bereich gehört zu genau 
 | Ereignisse und Journal | Erweiterungen, ADR 0027 (#49, gemergt am 18. Dezember 2026), [architecture](../architecture/spec.md) 120; Journale je Bereich (Autopilot, Workflows, Inbox, Studio, in #111 dazu `mail-journal`) | ein Katalog für alle Läufe, siehe [03](issues/03-gemeinsame-laufereignisse.md) |
 | Werkzeuge für Agenten (MCP) | Studio-Server (freigegeben); #49 (gemergt) sowie die Draft-PRs #75, #100 je mit eigenem Server; Host-Werkzeuge für Codex in #111 | Werkzeuge, die Agenten selbst bauen, Register und Rechte, siehe [agentenwerkzeuge](../agentenwerkzeuge/spec.md) |
 
+### Für Ollama: die eigene Schleife
+
+Stand 19. Dezember 2026, Code aus `feature/ollama-integration` (PR #126, in diesem Branch zusammengeführt). Weil Minimap hier die Schleife besitzt, liegen Anliegen, die bei fremden Laufzeiten beim Anbieter liegen, bei [ollama-integration](../ollama-integration/spec.md). Die Harness-Bereiche behalten die gemeinsame Linie (Begriffe, Wörter, Rechteregel). Ollama ist nur als nativer Chat registriert, nicht in `AGENT_PROVIDER_IDS` (G29).
+
+| Harness-Anliegen | Für Ollama zuständig | Gebaut |
+|---|---|---|
+| Steuerung durch den Menschen | ollama-integration (Schleife), Composer unverändert | Unterbrechen nach G16: Stream endet, offene Freigaben gelten als abgelehnt, ein begonnenes Werkzeug endet noch (`src/main/adapters/ollama/conversation.ts:209`) |
+| Was das Modell sieht | ollama-integration; Messung bei [harness-evaluation](../harness-evaluation/spec.md) | Kurzer eingebauter Systemprompt plus gekürzte `AGENTS.md`, nie `CLAUDE.md` (G17, G36, `src/main/adapters/ollama/prompt.ts:37`) |
+| Auftrag, Versuch, Wirkung, Wiederanlauf | agents-actors-and-personas | Noch kein `AgentTurns` für Ollama ([ollama-integration/14](../ollama-integration/issues/14-inbox-und-autopilot.md)) |
+| Verhaltensmodell | agents-actors-and-personas | H2 nennt für die eigene Schleife keine Ausnahme |
+| Unbeaufsichtigtes Abarbeiten | always-on-agents | Autopilot startet keine Ollama-Läufe (G29, [ollama-integration/14](../ollama-integration/issues/14-inbox-und-autopilot.md)) |
+| Grenzen je Lauf | gebaut in ollama-integration, Begriffe bei [laufgrenzen](../laufgrenzen/spec.md) | Schrittgrenze 25 Werkzeugaufrufe (G27, `STEP_LIMIT` in `src/main/adapters/ollama/run.ts:27`); „Kontext voll“ beendet den Lauf (G7, G33, `run.ts:240–243`); keine Zeit- oder Kostengrenze je Lauf, nur eine Ruhefrist von 5 Minuten ohne Daten im Stream (`IDLE_TIMEOUT_MS`, `src/main/adapters/ollama/chat-stream.ts:21`) |
+| Last auf dem Rechner | ollama-integration | Absturz des Servers ohne Wiederholung, Wort „Ollama abgestürzt (vermutlich zu wenig Speicher)“ (G18) |
+| Anbieter, Verträge, Verbrauch | ollama-integration, [ADR 0029](../../docs/adr/0029-ollama-als-eigener-anbieter.md) | `src/main/adapters/ollama/`; Tokens je Lauf, Kosten „lokal“ (G21, G32, [ollama-integration/17](../ollama-integration/issues/17-tokens-in-summen-je-ticket.md)) |
+| Kontext und Gedächtnis | ollama-integration | Voller Modellkontext je Gespräch in `ollama/<threadId>.json` unter den App-Daten (G10, `src/main/adapters/ollama/context-store.ts:2`) |
+| Werkzeuge für Agenten | ollama-integration (Register der eigenen Schleife), [agentenwerkzeuge](../agentenwerkzeuge/spec.md) (Register für alle, offen) | Werkzeugregister mit geschlossenen Quellen (G8, G28, `src/main/local-agent/registry.ts`); Minimaps Werkzeuge direkt im Prozess statt über einen stdio-Server ([ollama-integration/10](../ollama-integration/issues/10-minimap-mcp-werkzeuge.md)) |
+| Freigaben | ollama-integration im gemeinsamen Freigabeweg | Schreiben mit Diff (G3), fremde MCP-Werkzeuge fragen immer (G13), „Für diese Session erlauben“ je Werkzeug, nie gespeichert (G15, G35, `src/main/sessions/native-answers.ts:20`) |
+| Umgebung und Isolation | ollama-integration (Arbeitsordner), [laufgrenzen/02](../laufgrenzen/issues/02-umgebung-und-isolation.md) (Umgebung) | Eigene Werkzeuge nur im Arbeitsordner (G4); fremde MCP-Server laufen mit den Rechten des Nutzers (G38) |
+| Ereignisse und Journal | [03](issues/03-gemeinsame-laufereignisse.md) | nicht eigens geprüft |
+
+Das Studio-Werkzeug `report_result` ist verdrahtet, aber erst erreichbar, wenn das Studio Ollama-Sessions startet ([ollama-integration/18](../ollama-integration/issues/18-studio-freigabe-im-prozess.md), [19](../ollama-integration/issues/19-studio-startet-ollama.md), nach design-studio/23; G38).
+
 ## Bezug zu laufender Arbeit
 
 Gesichtet wurden am 18. Dezember 2026 sechs Draft-PRs: #49, #61, #72, #75, #79 und #100. Sie enthielten nur Pläne, Tickets, ADR-Entwürfe und Clickdummies, keinen Code unter `src/`. Alle sechs greifen in den Harness ein. **#49 und #111 sind seit dem 18. Dezember 2026 gemergt**; #61, #72, #75, #79 und #100 sind offene Drafts. In der Recherche kam PR #111 dazu; er ändert `src/` (siehe unten). #110 ist kein Draft und betrifft den Harness nicht; #60 und #108 sind nur nach Dateipfaden gesichtet.
@@ -86,6 +108,11 @@ Gesichtet wurden am 18. Dezember 2026 sechs Draft-PRs: #49, #61, #72, #75, #79 u
 Mehrere PRs legen dieselben Bausteine je für sich fest: Vorschlag und Bestätigung mit erneuter Prüfung, ein ausgewähltes Kontextpaket ohne Session und Konto, Zustellung genau einmal mit stabiler ID, Identität getrennt nach Agent, Rolle, Anbieter-Session und Konto, und je einen stdio-MCP-Server nach dem Studio-Muster. Diese Doppelungen sind der eigentliche Anlass für den Bereich ([04](issues/04-gemeinsame-bausteine.md)).
 
 Der Ereignisstrom aus #49 und die Zuordnung technischer Ereignisse in M15-Ticket 62 (#100) verweisen nicht aufeinander, obwohl beide dieselben Läufe beschreiben ([03](issues/03-gemeinsame-laufereignisse.md)). #49 und #100 vergeben dazu beide die ADR-Nummer 0027; auf `main` sind doppelte Nummern üblich, beim Zusammenführen ist trotzdem eine neu zu vergeben.
+
+## Offene Fragen
+
+- 2026-12-19: ADR 0029 sagt, das Grilling [01](issues/01-harness-grundsaetze-grillen.md) nehme die Ausnahme für Ollama auf; H1 bis H8 nennen sie nicht. Soll H1 die Ausnahme ausdrücklich führen?
+- 2026-12-19: Gelten die Wörter der Laufgrenzen (*an Grenze gestoppt* mit Art der Grenze, [laufgrenzen/03](../laufgrenzen/issues/03-laufende-zaehlen.md)) auch für „Schrittgrenze erreicht“ und „Kontext voll“ der Ollama-Schleife, oder bleiben das eigene Wörter des Anbieters?
 
 ## Begriffe (im Glossar seit 19. Dezember 2026, H7)
 

@@ -18,6 +18,16 @@ Ein Agent soll ein Werkzeug bauen dürfen, das andere Agenten später nutzen, ä
 - **Nur deklarativ.** Werkzeuge als Code liefen mit allen Rechten des Nutzers und widersprechen dem Grundsatz „Aus Projektdateien wird kein Code ausgeführt“. Deklarative Werkzeuge (Daten mit Schema, ausgeführt von Minimap) passen.
 - **Erreichbar nur für Sessions, die Minimap startet.** Claude Code nimmt MCP-Server nur beim Start über `--mcp-config` und `--allowedTools`. Codex bekommt Host-Werkzeuge in Draft-PR #111 über `dynamicTools`, derzeit nur mit einer experimentellen API und einer festen Codex-Version.
 
+## Gebaute Grundlage: das Werkzeugregister der Ollama-Schleife
+
+Stand 19. Dezember 2026. Für Ollama führt Minimap die Schleife selbst ([ADR 0029](../../docs/adr/0029-ollama-als-eigener-anbieter.md)) und hat dafür ein Register gebaut ([ollama-integration](../ollama-integration/spec.md) G8, G28, Tickets 05, 10, 11). Es gilt nur für die eigene Schleife und nimmt die Frage aus [03](issues/03-werkzeugregister.md) nicht vorweg (G28).
+
+- **Geschlossene Quellen:** `ToolSource = 'own' | 'extensions' | 'studio' | 'mail' | 'foreign-mcp'` (`src/shared/local-agent/tools.ts:17`). `own` sind die fünf eigenen Werkzeuge (G14), `extensions`, `studio` und `mail` Minimaps eigene MCP-Werkzeuge direkt im Prozess, ohne stdio-Server ([ollama-integration/10](../ollama-integration/issues/10-minimap-mcp-werkzeuge.md)), `foreign-mcp` die selbst eingetragener Server ([ollama-integration/11](../ollama-integration/issues/11-mcp-client-eigene-server.md)).
+- **Freigabe je Quelle:** Ein Werkzeug aus `foreign-mcp` hat per Typ immer `approval: 'required'`, `readOnlyHint` zählt nicht (G13, `src/main/local-agent/registry.ts:14–17`). Bei gleichem Namen gilt das erste Werkzeug, die eigenen stehen vorn (`registry.ts:65–70`).
+- **Erlaubnis für die Session:** „Für diese Session erlauben“ je Werkzeug, nur im Speicher, nie gespeichert (G15, `src/main/sessions/native-answers.ts:20`); bei fremden Werkzeugen gebunden an den Fingerabdruck des Servereintrags, der bei geändertem Befehl, Argumenten, Umgebung oder Adresse erlischt (G35, `src/shared/sessions/native-grants.ts:6–9`, `src/main/local-agent/foreign-tools.ts:15`).
+- **Rechteregel:** Für fremde Werkzeuge gilt die Schnittmenge aus Werkzeug und Session wie oben (G28). Fremde MCP-Server laufen trotzdem mit den Rechten des Nutzers und sind nicht auf den Arbeitsordner begrenzt (G38).
+- **Studio:** `report_result` ist als Quelle `studio` verdrahtet, aber erst erreichbar, wenn das Studio Ollama-Sessions startet ([ollama-integration/18](../ollama-integration/issues/18-studio-freigabe-im-prozess.md), [19](../ollama-integration/issues/19-studio-startet-ollama.md); G38).
+
 ## Bezug zu laufender Arbeit
 
 - Draft-PR #49: MCP-Werkzeuge zum Bauen von Erweiterungen (`scaffold_extension`, `build_extension`) mit Vertrauensfrage je Ordner und Inhaltshash. Bietet Erweiterungen nicht als Werkzeug für Agenten an.
@@ -29,6 +39,7 @@ Ein Agent soll ein Werkzeug bauen dürfen, das andere Agenten später nutzen, ä
 - Wer darf ein Werkzeug anlegen, und wer gibt es für andere Agenten frei?
 - Wo liegt ein Werkzeug: in den Nutzerdaten oder im Repo? Im Repo wäre es eine Projektdatei.
 - Wie sieht ein Agent, welche Werkzeuge es gibt, wenn die Liste erst beim Start der Session feststeht?
+- 2026-12-19: Wie kämen von Agenten gebaute Werkzeuge in das Register der Ollama-Schleife: als neue `ToolSource` mit eigener Freigaberegel, als `foreign-mcp` über das Gateway aus dem Spike, oder gar nicht, solange [03](issues/03-werkzeugregister.md) offen ist? Nicht entschieden.
 
 ## Ergebnis des Spikes
 

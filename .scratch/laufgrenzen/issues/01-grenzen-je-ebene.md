@@ -33,6 +33,17 @@
 
 ## Comments
 
+### 2026-12-19 · Ebene M ist jetzt gebaut (Ollama)
+
+Die Spalte „M · eigener Modellaufruf“ der Tabelle unten sagt „D nach Spec; auf `main` nicht eigens geprüft“. Seit [ollama-integration](../../ollama-integration/spec.md) gibt es eine gebaute Instanz ([ADR 0029](../../../docs/adr/0029-ollama-als-eigener-anbieter.md)), Einzelheiten im Abschnitt „Erste gebaute Instanz auf Ebene M“ der [Spec](../spec.md#erste-gebaute-instanz-auf-ebene-m-ollama):
+
+- **Turns:** D als Schrittgrenze, 25 Werkzeugaufrufe je Lauf, Wort „Schrittgrenze erreicht“ (G27, `src/main/adapters/ollama/run.ts:27`, `:180`).
+- **Kontext:** D, der Lauf endet mit „Kontext voll“ bei Überlauf oder stiller Kürzung (G7, G33, `run.ts:240–243`).
+- **Zeit:** nur Unterbrechen durch die Person (G16, `conversation.ts:209`) und eine Ruhefrist des Streams von 5 Minuten (`chat-stream.ts:21`); keine Frist je Lauf.
+- **Kosten:** keine; Tokens zählen, Kosten „lokal“ (G21).
+
+Die Entscheidungen für den Autopilot unten bleiben unberührt; Ollama läuft dort noch nicht (G29, [ollama-integration/14](../../ollama-integration/issues/14-inbox-und-autopilot.md)).
+
 ### 2026-12-19 · Entscheidungen des Nutzers
 
 Antworten auf die Fragen oben (Nutzer, 2026-12-19):

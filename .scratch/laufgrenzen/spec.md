@@ -30,12 +30,23 @@ Freigegeben vom Nutzer am 2026-12-19 ([01](issues/01-grenzen-je-ebene.md)).
 |---|---|
 | T · Terminal | Nur von außen: Zeit, Stopp, Umgebung beim Start |
 | N · nativ | Was der Anbietervertrag kennt, etwa Turns, Abbruch oder Freigaben |
-| M · eigener Aufruf | Alles: Kosten, Turns, Zeit, Werkzeuge |
+| M · eigener Aufruf | Alles: Kosten, Turns, Zeit, Werkzeuge. Erste gebaute Instanz: die Ollama-Schleife (siehe unten) |
 | H · Host | Gleichzeitigkeit (Autopilot Q8), Reihenfolge, Stopp, Isolation |
 
 ## Zuständigkeit
 
 Workflows behalten ihre Budgets ([workflows/14](../workflows/issues/14-lokale-rechte-kosten-und-geheimnisse.md)), Agentenaufträge ihre Grenzen ([agents-actors-and-personas/48](../agents-actors-and-personas/issues/48-auftragsgrenzen.md)), die Delegation ihr Budget je Freigabe (PR #111 (gemergt am 18. Dezember 2026)). Dieser Bereich legt die Grenzen für Autopilot- und Terminal-Sessions fest und sorgt dafür, dass alle dieselben Begriffe und Gründe zeigen. Last auf dem Rechner bleibt bei [infrastructure/27](../infrastructure/issues/27-pruefschleife-nacharbeit.md).
+
+## Erste gebaute Instanz auf Ebene M: Ollama
+
+Stand 19. Dezember 2026. Für Ollama führt Minimap die Schleife selbst ([ADR 0029](../../docs/adr/0029-ollama-als-eigener-anbieter.md)); die Grenzen dort hat [ollama-integration](../ollama-integration/spec.md) gebaut. Tickets dieses Bereichs, die Grenzen auf Ebene M festlegen, gehen von diesen Werten aus, statt neue zu erfinden:
+
+- **Schrittgrenze (G27):** 25 Werkzeugaufrufe je Lauf, dann endet der Lauf mit dem Wort „Schrittgrenze erreicht“; eine neue Nachricht setzt fort. `STEP_LIMIT` in `src/main/adapters/ollama/run.ts:27`, geprüft vor jedem Aufruf (`run.ts:180`). Gezählt werden Werkzeugaufrufe, nicht Turns. Später in den Einstellungen änderbar.
+- **Kontext voll (G7, G33):** Minimap setzt `num_ctx` (Vorgabe 8192). Läuft der Kontext über oder hat Ollama den Prompt still gekürzt (Prompt-Tokens unter einem Achtel der gesendeten Zeichen), endet der Lauf mit „Kontext voll“ (`run.ts:240–243`), ohne Verdichtung. Das ist eine Grenze, kein Hinweis; die Linie „keine Kontextgrenze“ oben gilt für Autopilot und M15.
+- **Unterbrechen (G16):** beendet den Stream, offene Freigaben gelten als abgelehnt, bisheriger Text bleibt als „unterbrochen“, ein begonnenes Werkzeug endet noch (`src/main/adapters/ollama/conversation.ts:209–215`).
+- **Keine Zeit- und keine Kostengrenze je Lauf.** Es gibt nur eine Ruhefrist von 5 Minuten ohne Daten im Stream (`IDLE_TIMEOUT_MS`, `src/main/adapters/ollama/chat-stream.ts:21`). Kosten stehen als „lokal“, gezählt werden Tokens (G21).
+- **Nicht unbeaufsichtigt:** Autopilot und Agent-Inbox starten noch keine Ollama-Läufe (G29, [ollama-integration/14](../ollama-integration/issues/14-inbox-und-autopilot.md)).
+
 
 ## Tickets
 

@@ -26,6 +26,7 @@ Laut Recherche ITER-01 kommt der Prüfstand später. Ein Worktree aus einem frü
 - Welche Tickets taugen als Aufgaben, und wie verhindern wir, dass die Lösung schon im Repo steht (Ausgangscommit, Entfernen des Tickets aus dem Kontext)?
 - Wie teuer darf ein Vergleich sein, und wer gibt ihn frei?
 - Reichen wenige eigene Aufgaben, oder braucht es öffentliche Sätze wie Terminal-Bench?
+- 2026-12-19: Taugt Ollama als günstiges lokales Ziel ([ollama-integration](../ollama-integration/spec.md), ohne Abo-Frage, Prompt und Werkzeuge in Minimaps Hand), mit dem Ersatz `tests/fakes/ollama-server.ts` (spielt Aufzeichnungen aus `fixtures/ollama/` ab) nur für die Mechanik des Prüfstands, nicht zum Messen?
 
 ## Tickets
 

@@ -30,3 +30,5 @@ Die Entscheidungen stehen unter „Entscheidungen des Nutzers“ in [01](01-gren
   - Prüfung: standard · Unit-Test mit Fake-Uhr: Lesung nach Ablauf · manual
 
 ## Comments
+
+- 2026-12-19: Der Autopilot startet heute nur `claude --bg`; Ollama steht nicht in `AGENT_PROVIDER_IDS` (G29 in [ollama-integration](../../ollama-integration/spec.md)). Offen: Kommt [ollama-integration/14](../../ollama-integration/issues/14-inbox-und-autopilot.md), stoppt die Zeitgrenze einen Ollama-Lauf dann über das Unterbrechen nach G16 (`src/main/adapters/ollama/conversation.ts:209`) statt über `claude stop`, und wie verhält sie sich zur Schrittgrenze G27 (`run.ts:27`)? Für dieses Ticket ändert das nichts.
