@@ -94,6 +94,10 @@ Erweiterungen erklären in ihrem Manifest eigene Ereignisse `ext.<id>.<was-gesch
 - **Kanal:** Über jede Verbindung kommen sie auf einem Kanal, `events.extension`, weil ihre Namen erst zur Laufzeit feststehen. Abonniert wird trotzdem nach Namen (`events.subscribe` nimmt Namen des Katalogs und `ext.<id>.*`); `events.on` verteilt nach `name`. Quittung und Gegendruck gelten wie für die des Kerns.
 - **Katalog zur Laufzeit:** Dazu gehört, was eine laufende Erweiterung erklärt. Eine abgeschaltete, fehlgeschlagene oder entfernte nimmt ihre Ereignisse mit.
 
+## Workflows hören auf Ereignisse
+
+Start- und Warteereignisse eines Workflows nennen ein Ereignis dieses Katalogs (architecture/129, Plan E2): des Kerns, einer Kern-Erweiterung oder `ext.<id>.*`, mit dem Filter `where` als Daten, wie ihn `events.on` nimmt (`matchesWhere`, `src/shared/contract/events/where.ts`). Der Hauptprozess gibt jedes Ereignis nach den Verbindungen an die Auslöser (`every` in `src/main/page/local-events.ts`, Route `src/main/ipc/routes/workflow-runs.ts`). Ein Ereignis weckt, die Prüfung entscheidet: Eine Kurzform mit Zustand liest ihn danach einmal und vergleicht mit ihrem Stempel. Beim Öffnen der Umgebung liest eine Aktivierung `kind: 'event'` über ihren Cursor nach (`events.since`); jede andere vergleicht einmal, denn was bei geschlossener App oder ohne Fenster geschah, steht in keinem Ereignis (Git und der Wächter der Dateien melden nur mit Fenster). Einzelheiten, Abbildung der Kurzformen und Zyklen: [workflows.md](workflows.md#auslöser-hören-auf-ereignisse).
+
 ## Journal und Cursor
 
 Neben dem Live-Strom schreibt der Kern jedes Ereignis in ein Journal (erweiterungen/15, Q33). Es ist eine Hilfe für Integrationen, keine Quelle der Wahrheit: Der Stand steht weiter in Dateien, SQLite und bei Claude Code. Adapter: `src/main/adapters/event-journal/`, Port `EventJournal` (`src/main/ports/event-journal.ts`).

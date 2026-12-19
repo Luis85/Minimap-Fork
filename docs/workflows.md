@@ -34,6 +34,26 @@ Läufe melden ihre Übergänge als Ereignisse des Kerns (architecture/128, Katal
 
 Jedes Ereignis eines Laufs folgt dem Prüfpunkt, den es meldet, in derselben Reihenfolge. Ein Neustart der App meldet einen Lauf, dessen Arbeit beim Beenden noch lief, einmal mit `run-ended` und `outcome: 'unknown'`; danach nichts doppelt. Klärt ein späterer Abgleich den Ausgang, oder endet ein gescheiterter Lauf mit Stoppen oder Abbrechen, kommt `run-ended` noch einmal mit dem neuen Ausgang, ohne `run-resumed` dazwischen. Simulationen und Einzeltests einer Dienstaufgabe melden nichts.
 
+## Auslöser hören auf Ereignisse
+
+Ein Startauslöser oder Warteknoten nennt ein Ereignis aus dem [Katalog](ereignisse.md) (architecture/129): im Inspektor **Ereignis**, dann den Namen und je Feld der Nutzlast ein Wort als Filter. Gespeichert ist das `{ kind: 'event', event: 'ticket.moved', where: { to: 'done' } }`; ein Filter, der nicht zur Nutzlast passt, ist ungültig. Ein Lauf startet einmal je passendem Ereignis, Schlüssel ist die `id` des Ereignisses. Trägt die Nutzlast eine Umgebung, gilt nur die eigene. Läufe dieses Auslösers melden `trigger: 'event'`.
+
+Die Kurzformen bleiben und werden beim Lesen abgebildet (`wakesOf` in `src/shared/workflows/trigger-events.ts`). Ein Ereignis weckt, die Prüfung entscheidet wie bisher: Ticket wird bereit, Datei mit neuem Stempel, Feature mit neuer `spec.md`, neuer HEAD.
+
+| Kurzform | Ereignis | Filter | danach |
+| --- | --- | --- | --- |
+| `file` | `files.changed` | Ordner der Datei, auch `folder: ''` (alles neu lesen) | Stempel der Datei vergleichen |
+| `feature` | `files.changed` | Ordner des Features, auch `folder: ''` | `spec.md` da, vorher nicht |
+| `ticket` | `ticket.created`, `ticket.moved`, `ticket.changed` | `ticket` ist der Pfad | Status `ready-for-agent`, vorher nicht |
+| `git` | `git.head-moved`, `git.branch-changed` | `checkout: ''` (Hauptordner) | HEAD anders als der Stempel |
+| `completion` | `workflow.run-ended` | `outcome: 'completed'` | neuer abgeschlossener Lauf des genannten Workflows im Laufjournal |
+
+- **Kein Abfragen an der Uhr:** Der Takt von 5 s prüft nur noch Zeitpläne und Zeitgeber. Kein `stat`, kein `git` ohne Ereignis.
+- **Öffnen der Umgebung:** Jedes Öffnen (auch das erste Fenster nach dem Start der App) vergleicht jede Aktivierung einmal mit ihrem Stempel: Was geschah, während die App zu war oder kein Fenster die Umgebung zeigte, steht in keinem Ereignis. Eine Aktivierung `kind: 'event'` liest stattdessen über ihren Cursor nach (`events.since`); ist er abgelaufen, startet nichts nach, und sie hört ab dem neuesten weiter. Ein nachgelesenes Ereignis und der Vergleich für dieselbe Änderung starten einen Lauf (Schlüssel aus dem neuen Stempel). Warteknoten ebenso.
+- **Zyklen:** Wie bisher prüft die Aktivierung, ob ein Workflow sich über andere Aktivierungen selbst auslösen kann (`cycles.ts`). Ereignisse der Läufe tragen ihren Lauf: Endet ein Lauf, dessen Herkunftskette den Workflow enthält, startet er nicht noch einmal. Git-Ereignisse kennen ihren Schreiber nicht; der Auslöser gleicht den neuen HEAD mit dem Laufjournal ab (`<Knoten>.head` einer Git-Aufgabe Commit, Merge oder Rebase). Darum lässt sich ein Workflow, der selbst committet, auf `git` aktivieren, und sein eigener Commit startet ihn nicht erneut; ein späterer fremder Commit hat einen anderen Hash und startet. Tickets und Dateien prüft weiter die Aktivierung: Eine Aufgabe, die die beobachtete Datei schreibt, oder ein Agent im selben Workflow verhindert sie.
+- **Pfade außerhalb des Wächters:** Der Wächter der Umgebung sieht nichts unter `.minimap/`, `.claude/`, `.git/`, `node_modules/` und nichts tiefer als 7 Ebenen. Ein Auslöser `file` oder `feature` auf so einen Pfad ist ein Befund der Prüfung; eine gespeicherte Aktivierung damit steht „Ausgesetzt – Pfad außerhalb des Wächters“.
+- **Offen:** Ereignisse `ext.<id>.*` kommen nur, solange die Erweiterung läuft und vertraut ist; einen eigenen Zustand „braucht X“ zeigt die Aktivierung dafür noch nicht.
+
 ## Grenzen und lokale Freigaben
 
 Automatische Auslöser werden je Projekt und Fassung lokal aktiviert. Minimap muss das Projekt geöffnet haben. Verpasste Zeitpunkte behandelt die gewählte Nachholregel. Ein persönlicher Auslöser kann auf mehreren Rechnern unabhängig laufen. Für einmalige Zuständigkeit die Zuweisung verwenden. Eine rechnerübergreifende Reservierung ist noch offen.
