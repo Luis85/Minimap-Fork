@@ -26,6 +26,7 @@ Die Seite Einstellungen (app-rahmen/75, 76) wird neu aufgebaut. Anlass ist die I
 15. **Desktop-Benachrichtigungen der Inbox als Ausnahme** (2026-12-18, Produktverantwortlicher, F25): Sie bleiben, abschaltbar unter Inbox › Nachrichten; PRODUCT.md nennt sie als bewusste Ausnahme von „keine Benachrichtigungen“.
 16. **Geltung an der Unterüberschrift** (2026-12-18, Critique Runde 2 F9): In gemischten Abschnitten steht „Alle Ordner“ oder „Dieser Ordner“ an jeder Unterüberschrift, an einer Zeile nur, wo zwei gleich beschriftete Zeilen sich nur in der Geltung unterscheiden. Präzisiert Entscheidung 2.
 17. **MCP-Server als eigene Gruppe** (2026-12-18, beim Bau; mcp-server/07 bis 09 kam nach dem Clickdummy auf `main`): Die Gruppe „MCP-Server“ steht ohne Unterpunkte nach Erweiterungen und zeigt ihre bestehende Komponente.
+18. **Verlassen bei offener Frage nach den Vorgaben** (2026-12-19, Produktverantwortlicher, Review von app-rahmen/90): Verlässt man „Workflow › Vorlagen“, solange die Frage vor der ersten Datei offen ist, wird nur diese Vorlage gespeichert („Nein, nur diese Vorlage“). Hat man „Abbrechen“ geklickt und verlässt den Abschnitt, wird nichts gespeichert, und keine Vorgaben werden angelegt. Ersetzt die vorgeschlagene Antwort „Ja, mit anlegen“ beim Verlassen.
 
 ## Offen
 
