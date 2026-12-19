@@ -1,6 +1,6 @@
 // Pfade vom Modell als Eintrag im Arbeitsordner (G4), auch unter den Regeln von Windows.
 import { describe, expect, it } from 'vitest'
-import { entryOf, pathRulesOf } from '@src/main/local-agent/paths'
+import { entryOf, pathRulesOf, targetEntry } from '@src/main/local-agent/paths'
 import { absolutePath } from '@src/shared/brands'
 
 describe('entryOf (ollama-integration/05, G4)', () => {
@@ -34,5 +34,18 @@ describe('entryOf (ollama-integration/05, G4)', () => {
     expect(entryOf(folder, '/Arbeit/projekt/a.ts', false, 'posix')).toBe('a.ts')
     expect(entryOf(folder, '/arbeit/projekt/a.ts', false, 'posix')).toEqual({ reason: 'outside' })
     expect(entryOf(folder, '/arbeit/projekt/a.ts', false, 'darwin')).toEqual({ reason: 'outside' })
+  })
+
+  // `realpath` gibt unter macOS die Schreibung der Platte (oft NFD), der Arbeitsordner kann NFC sein (`containsPath`).
+  it('findet das Ziel eines Verweises im Arbeitsordner auch, wenn es NFD und der Ordner NFC ist', () => {
+    const nfc = '/Users/a/caf\u00e9'
+    const nfd = '/Users/a/cafe\u0301'
+    expect(targetEntry(nfc, `${nfd}/src/tief`)).toBe('src/tief')
+    expect(targetEntry(nfd, `${nfc}/src`)).toBe('src')
+    expect(targetEntry(nfc, nfd)).toBe('')
+    // Der Eintrag bleibt in der Schreibung des Ziels, damit ripgrep ihn auch unter Linux findet.
+    expect(targetEntry(nfc, `${nfd}/s\u0301`)).toBe('s\u0301')
+    expect(targetEntry(nfc, '/Users/a/cafe/src')).toBeUndefined()
+    expect(targetEntry('C:\\Arbeit', 'c:\\arbeit\\Src\\Tief')).toBe('Src/Tief')
   })
 })

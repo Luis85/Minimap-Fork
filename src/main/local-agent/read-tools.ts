@@ -5,13 +5,12 @@
 import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { FileReason } from '../../shared/file-problem'
 import { OWN_TOOL_LIMITS, type ToolReason } from '../../shared/local-agent/tools'
-import { entryInside } from '../../shared/path-containment'
 import type { TextLineMatch } from '../../shared/text-search'
 import type { EnvironmentFiles, FolderEntry } from '../ports/environment-files'
 import type { TextSearch } from '../ports/text-search'
 import { isIgnored, rulesFor } from './gitignore'
 import { ownTool } from './own-tool'
-import { entryOf, pathRulesOf } from './paths'
+import { entryOf, targetEntry } from './paths'
 import { refusedStep, resultStep, type LocalTool, type ToolContext } from './registry'
 import { numberedLines } from './text'
 
@@ -80,7 +79,7 @@ const matchLine = (match: TextLineMatch): string => `${match.path}:${match.line}
 async function realScope(files: EnvironmentFiles, folder: AbsolutePath, scope: EntryPath) {
   const resolved = await files.resolve(folder, scope)
   if (resolved.kind !== 'entry') return { reason: 'outside' as const }
-  const real = entryInside(folder, resolved.target, pathRulesOf(folder))
+  const real = targetEntry(folder, resolved.target)
   return real === undefined ? { reason: 'outside' as const } : { value: real }
 }
 

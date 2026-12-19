@@ -14,8 +14,9 @@ const slashed = (value: string): string => value.trim().replace(/\\/g, '/')
 const WINDOWS_ABSOLUTE = /^([A-Za-z]:)?[\\/]/
 
 /**
- * Die Pfadregeln für den Arbeitsordner, an seiner Form erkannt: Laufwerk oder UNC-Freigabe heißt Windows. Unter
- * macOS gilt dieselbe genaue Schreibung wie unter Linux (`containsPath`), darum genügt `posix`.
+ * Die Pfadregeln für den Arbeitsordner, an seiner Form erkannt: Laufwerk oder UNC-Freigabe heißt Windows, sonst
+ * `posix`. Für die Form eines Pfads vom Modell (`entryOf`) gleichen sich Linux und macOS; macOS vergleicht Namen aber
+ * nach NFC (`containsPath`), das berücksichtigt `targetEntry`.
  */
 export const pathRulesOf = (folder: string): PathPlatform => (/^([A-Za-z]:[\\/]|\\\\)/.test(folder) ? 'win32' : 'posix')
 
@@ -42,3 +43,18 @@ export function entryOf(
 /** Der Ordner über einem Eintrag. */
 export const parentEntry = (entry: EntryPath): EntryPath =>
   entry.includes('/') ? (entry.slice(0, entry.lastIndexOf('/')) as EntryPath) : ROOT_ENTRY
+
+/**
+ * Wo `target`, ein Pfad nach `realpath`, im Arbeitsordner liegt, als Eintrag in der Schreibung von `target`; `''` für
+ * den Arbeitsordner selbst. Ohne Laufwerk vergleicht er nach NFC wie macOS (`containsPath` mit `darwin`): Dort gibt
+ * `realpath` die Schreibung der Platte (oft NFD), der Arbeitsordner kann NFC sein. Unter Linux schadet das nicht: Ob
+ * `target` darin liegt, prüfte der Datei-Port schon nach den Regeln des Systems (`resolve`); hier entsteht nur der
+ * Eintrag, und der behält die Schreibung des Ziels, damit ripgrep ihn findet.
+ */
+export function targetEntry(folder: string, target: string): string | undefined {
+  if (pathRulesOf(folder) === 'win32') return entryInside(folder, target, 'win32')
+  const entry = entryInside(folder, target, 'darwin')
+  if (!entry) return entry
+  const parts = target.split('/').filter((part) => part !== '')
+  return parts.slice(-entry.split('/').length).join('/')
+}
