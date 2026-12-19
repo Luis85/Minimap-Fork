@@ -6,7 +6,7 @@
  * Rahmens, wie bei einer Custom-Seite. Die Empfehlung steht als Wort an ihrer Option und ist keine Vorauswahl.
  * Die Auswahl liegt nicht in der Komponente: Ein Wechsel von Sprache, Theme oder Breite verliert sie nicht.
  */
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import { useMessages } from '../../composables/use-i18n'
 import { optionOfDigit } from '../../interactions/block-keys'
@@ -22,6 +22,8 @@ const picked = computed({
   get: () => props.item.draft,
   set: (optionId) => optionId && !disabled.value && void store.select(props.item, optionId)
 })
+/** Eigener Gruppenname je Baustein: Karte im Chat und Übersicht können dieselbe Frage zugleich zeigen. */
+const group = useId()
 const name = computed(() => t.value.interactions.questionName(props.item.title, props.item.question.text))
 
 function digit(event: KeyboardEvent): void {
@@ -43,7 +45,7 @@ function digit(event: KeyboardEvent): void {
       class="option"
       :class="{ chosen: option.id === item.draft }"
     >
-      <input v-model="picked" type="radio" :name="`choice-${item.interactionId}`" :value="option.id" />
+      <input v-model="picked" type="radio" :name="group" :value="option.id" />
       <span class="digit" aria-hidden="true">{{ index < 9 ? index + 1 : '' }}</span>
       <span class="text">
         <span class="label" dir="auto">{{ option.label }}</span>

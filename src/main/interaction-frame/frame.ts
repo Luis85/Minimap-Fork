@@ -282,6 +282,16 @@ export function createInteractionFrame(parts: FrameParts) {
   }
 
   /**
+   * Ein Baustein ohne Gast, den gerade kein Fenster zeigt, gilt als in diesem gezeigt: So antwortet die Karte im
+   * Chat (Ablehnen, eigene Antwort, eine Auswahl nach einem Neustart), ohne die Übersicht zu öffnen. Zeigt ihn ein
+   * anderes Fenster, bleibt er dort.
+   */
+  function claimBlock(owner: BrowserOwner, id: InteractionId): void {
+    const interaction = interactionOf(id)
+    if (interaction && !shown.has(id) && frameQuestionOf(interaction)?.block) show(owner, interaction)
+  }
+
+  /**
    * Die Auswahl im Baustein eines Kurztyps (Ticket 11): Ohne Gast setzt der
    * Rahmen sie selbst, aus der Übersicht wie aus der Karte im Chat. Sie gilt
    * nur für die gezeigte Fassung einer offenen Frage und nur, solange kein
@@ -411,6 +421,7 @@ export function createInteractionFrame(parts: FrameParts) {
 
   /** Eine Aktion des Nutzers im Rahmen: nur aus dem Fenster, das die Frage zeigt, für die Fassung, die es zeigt. */
   function send(owner: BrowserOwner, id: InteractionId, action: FrameSend): FrameItem | FrameRefusal {
+    claimBlock(owner, id)
     const interaction = shownTo(owner, id, action.version)
     if ('reason' in interaction) return interaction
     views.flush(id)

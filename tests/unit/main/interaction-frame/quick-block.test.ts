@@ -162,6 +162,27 @@ describe('Baustein choice im App-Rahmen', () => {
     expect(sent).toMatchObject({ sent: { kind: 'custom_answer', text: 'Später' } })
   })
 
+  it('antwortet aus der Karte im Chat ohne vorheriges Öffnen, nicht aber neben einem anderen Fenster', async () => {
+    const declined = await created()
+    expect(declined.frame.send(fakePage(1), I1, { action: 'decline', version: 1, eventId: eid('d1') })).toMatchObject({
+      state: 'declined'
+    })
+    const own = await created()
+    await own.frame.open(fakePage(2), I1)
+    const elsewhere = own.frame.send(fakePage(1), I1, { action: 'own', version: 1, eventId: eid('o1'), text: 'Nein' })
+    expect(elsewhere).toEqual({ reason: 'unauthorized' })
+  })
+
+  it('sendet nach einem Neustart die gemerkte Auswahl, ohne neu zu öffnen', async () => {
+    const first = await created()
+    first.frame.select(fakePage(1), I1, { version: 1, optionId: 'all' })
+    await first.frame.close(fakePage(1), I1)
+    const again = start(first.memory, first.memory.restart())
+    again.frame.items(ENV)
+    const sent = again.frame.send(fakePage(1), I1, { action: 'send', version: 1, eventId: eid('s1'), optionId: 'all' })
+    expect(sent).toMatchObject({ state: 'answered', sent: { optionId: 'all' } })
+  })
+
   it('behält die Auswahl über einen Neustart (Q33)', async () => {
     const first = await created()
     first.frame.select(fakePage(1), I1, { version: 1, optionId: 'all' })

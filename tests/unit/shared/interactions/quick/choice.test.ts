@@ -61,6 +61,11 @@ describe('Kurzformat choice: Normalisierung', () => {
     expect(Object.keys(refused).sort()).toEqual(['path', 'reason', 'rule'])
   })
 
+  it('gibt jedem registrierten Kurztyp eine Frage für seinen Baustein im App-Rahmen (Ticket 11)', () => {
+    // Ohne `frame` hätte ein angebotener Typ keinen sichtbaren Baustein; die Komponente erzwingt `QuickBlock.vue`.
+    for (const name of QUICK_TYPE_NAMES) expect(quickTypeOf(name)?.frame, name).toBeTypeOf('function')
+  })
+
   it('führt choice im Verzeichnis der Kurztypen', () => {
     expect(QUICK_TYPE_NAMES).toContain('choice')
     expect(quickTypeOf('choice')?.type).toBe('choice')
