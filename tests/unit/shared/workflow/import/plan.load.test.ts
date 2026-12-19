@@ -10,35 +10,39 @@ import { surveyImport } from '@src/shared/workflow/import/survey'
 import { defaultImportMapping } from '@src/shared/workflow/import/survey-model'
 import { labels, noExisting, sourceFile } from './files.testutil'
 
+/** Ein Ticket eines Features; jedes dritte ist eine UserStory unter dem Ticket davor. */
+function ticketFile(epic: number, feature: number, ticket: number) {
+  const story = ticket % 3 === 2
+  const parent = story ? `PBI ${epic}-${feature}-${ticket - 1}` : `Feature ${epic}-${feature}`
+  return sourceFile(
+    `Backlog/${epic}/PBI ${epic}-${feature}-${ticket}.md`,
+    {
+      type: story ? 'UserStory' : 'PBI',
+      parent: `"[[${parent}]]"`,
+      status: ['New', 'In Progress', 'Done'][ticket % 3] ?? '',
+      order: String(10 - ticket),
+      moscow: 'Must',
+      tags: '[a, b]'
+    },
+    '## Akzeptanzkriterien\n\n- [ ] Eins\n- [ ] Zwei'
+  )
+}
+
+/** Ein Feature mit seinen zehn Tickets. */
+function featureFiles(epic: number, feature: number) {
+  const name = `Feature ${epic}-${feature}`
+  const tickets = Array.from({ length: 10 }, (_, ticket) => ticketFile(epic, feature, ticket))
+  return [sourceFile(`Features/${name}.md`, { type: 'Feature', parent: `"[[Epic ${epic}]]"` }, 'Text'), ...tickets]
+}
+
 /** 10 Epics, je 6 Features, je 10 Tickets, davon jedes dritte unter einem Ticket: 10 + 60 + 600 = 670, dazu 30 Notizen. */
 function generated() {
-  const files = []
-  for (let epic = 0; epic < 10; epic++) {
-    files.push(sourceFile(`Epics/Epic ${epic}.md`, { type: 'Epic', status: 'New' }, 'Text'))
-    for (let feature = 0; feature < 6; feature++) {
-      const featureName = `Feature ${epic}-${feature}`
-      files.push(sourceFile(`Features/${featureName}.md`, { type: 'Feature', parent: `"[[Epic ${epic}]]"` }, 'Text'))
-      for (let ticket = 0; ticket < 10; ticket++) {
-        const parent = ticket % 3 === 2 ? `PBI ${epic}-${feature}-${ticket - 1}` : featureName
-        files.push(
-          sourceFile(
-            `Backlog/${epic}/PBI ${epic}-${feature}-${ticket}.md`,
-            {
-              type: ticket % 3 === 2 ? 'UserStory' : 'PBI',
-              parent: `"[[${parent}]]"`,
-              status: ['New', 'In Progress', 'Done'][ticket % 3] ?? '',
-              order: String(10 - ticket),
-              moscow: 'Must',
-              tags: '[a, b]'
-            },
-            '## Akzeptanzkriterien\n\n- [ ] Eins\n- [ ] Zwei'
-          )
-        )
-      }
-    }
-  }
-  for (let note = 0; note < 30; note++) files.push(sourceFile(`Notizen/Notiz ${note}.md`, {}, 'Text'))
-  return files
+  const epics = Array.from({ length: 10 }, (_, epic) => [
+    sourceFile(`Epics/Epic ${epic}.md`, { type: 'Epic', status: 'New' }, 'Text'),
+    ...Array.from({ length: 6 }, (_, feature) => featureFiles(epic, feature)).flat()
+  ]).flat()
+  const notes = Array.from({ length: 30 }, (_, note) => sourceFile(`Notizen/Notiz ${note}.md`, {}, 'Text'))
+  return [...epics, ...notes]
 }
 
 describe('Import-Plan unter Last', () => {
