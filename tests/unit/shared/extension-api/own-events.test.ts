@@ -36,7 +36,7 @@ const core = (n: number): CoreEvent => ({
   name: 'session.ended',
   id: eventIdOf('b', n),
   at: 1,
-  payload: { sessionId: sid('s') }
+  payload: { sessionId: sid('s'), kind: 'cli' }
 })
 
 describe('events.publish: nur eigene Ereignisse (erweiterungen/16, Q32)', () => {
