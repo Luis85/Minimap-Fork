@@ -11,17 +11,11 @@ export const settings = {
     left: (title: string) => `${title} nach links`,
     right: (title: string) => `${title} nach rechts`,
     remove: (title: string) => `${title} entfernen`,
-    removeBlocked: (title: string) => `${title} enthält Tickets mit stage oder wird gebraucht`,
-    // Warum eine Spalte bleiben muss: sichtbar an der Zeile und am Knopf.
+    // Warum eine Spalte bleiben muss: sichtbar an der Zeile, der Knopf „entfernen“ verweist darauf.
     keepReason: {
       closed: 'Abschlussspalte',
       used: 'hat Tickets',
       minimum: 'mindestens zwei Spalten'
-    },
-    keepReasonLong: {
-      closed: (title: string) => `${title} bleibt: Hier stehen die geschlossenen Tickets.`,
-      used: (title: string) => `${title} bleibt: Offene Tickets stehen per stage in dieser Spalte.`,
-      minimum: (title: string) => `${title} bleibt: Ein Board braucht mindestens zwei Spalten.`
     },
     colorButton: (position: number, color: string) => `Farbe der Spalte ${position}: ${color}`,
     addColumn: 'Spalte hinzufügen',
