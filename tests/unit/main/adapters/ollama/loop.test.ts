@@ -165,17 +165,19 @@ describe('Die Schleife von Ollama', () => {
     })
   })
 
-  it('endet mit „Kontext voll“, wenn Ollama den Prompt still kürzt (G33)', async () => {
-    const call = { id: 'call_1', name: 'read_file', arguments: { path: 'README.md' } }
+  // Gemessen mit Ollama 0.40.24 und llama3.2:1b: Die Vorlage setzt die Werkzeuge nur an die letzte Nachricht des
+  // Nutzers; nach einem Aufruf zählte Runde 2 nur 102 statt 328 Prompt-Tokens. Das ist keine Kürzung.
+  it('läuft weiter, wenn der Prompt nach einem Werkzeugaufruf schrumpft (G33)', async () => {
+    const call = { id: 'call_1', name: 'list_dir', arguments: { path: '.' } }
     const { cwd, made, record, sessionId } = await opened({
       script: (_, count) =>
         count === 0
-          ? { lines: chatLines({ calls: [call], promptTokens: 300, outputTokens: 50 }) }
-          : { lines: chatLines({ text: ['Vergessen'], promptTokens: 200, outputTokens: 10 }) }
+          ? { lines: chatLines({ calls: [call], promptTokens: 328, outputTokens: 20 }) }
+          : { lines: chatLines({ text: ['Fertig'], promptTokens: 102, outputTokens: 10 }) }
     })
-    const input = startInput(sessionId, cwd, 'Lies')
+    const input = startInput(sessionId, cwd, 'Liste den Ordner auf', { model: 'llama3.2:1b' })
     await made.native.start(input)
-    expect(await record.ended(input.runId)).toMatchObject({ kind: 'failed', reason: 'context-full' })
+    expect(await record.ended(input.runId)).toMatchObject({ kind: 'completed' })
   })
 
   // Systemprompt und Werkzeuge entstehen je Lauf neu: Nur lesen bietet weniger Werkzeuge an, der Prompt schrumpft.
@@ -208,13 +210,10 @@ describe('Die Schleife von Ollama', () => {
     expect(await record.ended(input.runId)).toMatchObject({ kind: 'completed' })
   })
 
-  // Gemessen mit Ollama 0.40.24 und qwen3:1.7b mit `think: true`: Runde 1 zählte 31 Prompt- und 426 Ausgabe-Tokens
-  // (1117 Zeichen Denken, 14 Zeichen Text), Runde 2 nur 62 Prompt-Tokens. `eval_count` enthält das Denken, das nie
-  // zurückgeht; die Untergrenze ist darum nur der vorige Prompt.
-  it('nimmt als Untergrenze nur den Prompt der vorigen Runde, nie ihre Ausgabe mit dem Denken (G33)', () => {
-    expect(silentlyTruncated(31, 62, 200)).toBe(false)
-    expect(silentlyTruncated(31, 30, 200)).toBe(true)
-    expect(silentlyTruncated(0, 0, 10_000)).toBe(false)
+  it('erkennt die Kürzung nur an den Zeichen, nie an der vorigen Runde (G33)', () => {
+    expect(silentlyTruncated(62, 200)).toBe(false)
+    expect(silentlyTruncated(259, 3020)).toBe(true)
+    expect(silentlyTruncated(0, 10_000)).toBe(false)
   })
 
   it('läuft nach einer Runde mit Denken weiter, obwohl der nächste Prompt unter Prompt und Ausgabe liegt (G33)', async () => {
@@ -237,21 +236,6 @@ describe('Die Schleife von Ollama', () => {
     const input = startInput(sessionId, cwd, 'Lies', { effort: 'high' })
     await made.native.start(input)
     expect(await record.ended(input.runId)).toMatchObject({ kind: 'completed' })
-  })
-
-  it('endet auch nach einer Runde mit Denken mit „Kontext voll“, wenn der Prompt unter den vorigen fällt (G33)', async () => {
-    const call = { id: 'call_1', name: 'read_file', arguments: { path: 'README.md' } }
-    const { cwd, made, record, sessionId } = await opened({
-      script: (_, count) =>
-        count === 0
-          ? {
-              lines: chatLines({ thinking: ['x'.repeat(1117)], calls: [call], promptTokens: 300, outputTokens: 426 })
-            }
-          : { lines: chatLines({ text: ['Vergessen'], promptTokens: 250, outputTokens: 10 }) }
-    })
-    const input = startInput(sessionId, cwd, 'Lies', { effort: 'high' })
-    await made.native.start(input)
-    expect(await record.ended(input.runId)).toMatchObject({ kind: 'failed', reason: 'context-full' })
   })
 
   // Gemessen mit Ollama 0.40.24 und gemma3:1b bei `num_ctx` 512: 3020 Zeichen ergaben 259 Prompt-Tokens, die vorige

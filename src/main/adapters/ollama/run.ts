@@ -168,11 +168,6 @@ interface Progress {
   steps: number
   /** Ob der Server in diesem Lauf schon antwortete. */
   answered: boolean
-  /**
-   * Die Prompt-Tokens der vorigen Runde dieses Laufs (G33), 0 vor der ersten. Nur innerhalb eines Laufs: Systemprompt
-   * und Werkzeuge entstehen je Lauf neu, im Profil „nur lesen“ etwa ohne die schreibenden; der Prompt darf schrumpfen.
-   */
-  previousPrompt: number
 }
 
 /** Die Aufrufe einer Antwort. Jeder bekommt eine Antwort, auch ein nicht ausgeführter: So bleibt der Kontext für
@@ -195,13 +190,13 @@ async function callTools(setup: RunSetup, progress: Progress, calls: readonly Ol
 }
 
 /**
- * Ob Ollama den Prompt still gekürzt hat (G33): Er zählt weniger Tokens als der Prompt der vorigen Runde oder als die
- * gesendeten Zeichen mindestens ergeben (`MIN_CHARS_PER_TOKEN`). Die Ausgabe der vorigen Runde zählt nicht mit:
- * `eval_count` enthält die Denkschritte, und die gehen nie zurück an den Server (`chatBody`). Ohne Zahl (0) kein
+ * Ob Ollama den Prompt still gekürzt hat (G33): Er zählt weniger Tokens, als die gesendeten Zeichen mindestens ergeben
+ * (`MIN_CHARS_PER_TOKEN`). Kein Vergleich mit der vorigen Runde: Vorlagen wie die von llama3.2 setzen die Werkzeuge
+ * nur an die letzte Nachricht des Nutzers, der Prompt schrumpft darum nach jedem Werkzeugaufruf. Ohne Zahl (0) kein
  * Vergleich.
  */
-export function silentlyTruncated(previousPrompt: number, promptTokens: number, chars: number): boolean {
-  return promptTokens > 0 && promptTokens < Math.max(previousPrompt, chars / MIN_CHARS_PER_TOKEN)
+export function silentlyTruncated(promptTokens: number, chars: number): boolean {
+  return promptTokens > 0 && promptTokens < chars / MIN_CHARS_PER_TOKEN
 }
 
 /** Verbrauch und Füllung einer Antwort (G21); ob der Kontext voll ist (G7), auch still gekürzt (G33). */
@@ -212,9 +207,7 @@ function account(setup: RunSetup, progress: Progress, done: OllamaChatDone, char
   const used = promptTokens + outputTokens
   const limit = setup.contextLength
   setup.emit({ kind: 'context-usage', usage: { used: Math.min(used, limit), limit } })
-  const truncated = silentlyTruncated(progress.previousPrompt, promptTokens, chars)
-  progress.previousPrompt = promptTokens
-  return truncated || doneReason === 'length' || used >= limit
+  return silentlyTruncated(promptTokens, chars) || doneReason === 'length' || used >= limit
 }
 
 /**
@@ -265,8 +258,7 @@ export async function runLoop(setup: RunSetup, prompt: string): Promise<RunEnd> 
     offered: new Set(tools.map((tool) => tool.name)),
     usage: { input: 0, output: 0 },
     steps: 0,
-    answered: false,
-    previousPrompt: 0
+    answered: false
   }
   setup.context.messages.push({ role: 'user', content: prompt })
   let end: RunEnd | undefined
