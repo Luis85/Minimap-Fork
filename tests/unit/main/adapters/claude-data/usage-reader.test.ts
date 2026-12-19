@@ -84,8 +84,18 @@ describe('Verbrauch der Umgebung aus den Transkripten', () => {
     const { projects, scope, write } = setup()
     write(join(projects, projectFolderName('/Work/Demo')), `${ORIGIN}.jsonl`, text('thinking'))
     expect(Object.keys((await readUsage(projects, { ...scope, platform: 'win32' })).sessions)).toEqual([ORIGIN])
-    expect(Object.keys((await readUsage(projects, scope)).sessions)).toEqual([])
   })
+
+  // Nur auf einem Dateisystem mit Groß und klein: unter macOS und Windows landet `-Work-Demo` im schon
+  // angelegten Ordner der Umgebung, und dann findet ihn auch posix.
+  it.skipIf(process.platform === 'win32' || process.platform === 'darwin')(
+    'unterscheidet unter posix Groß und klein',
+    async () => {
+      const { projects, scope, write } = setup()
+      write(join(projects, projectFolderName('/Work/Demo')), `${ORIGIN}.jsonl`, text('thinking'))
+      expect(Object.keys((await readUsage(projects, scope)).sessions)).toEqual([])
+    }
+  )
 
   it('liest ab der letzten Stelle weiter und zählt eine halbe Zeile erst, wenn sie ganz ist', async () => {
     const { projects, scope, main, write } = setup()
