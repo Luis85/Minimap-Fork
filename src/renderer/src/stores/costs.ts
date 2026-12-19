@@ -23,7 +23,7 @@ import { shownData, teamMachines, type CostPeople, type CostTeamNotice } from '.
 import { reportError } from '../errors/report-error'
 
 /** Wie „Bezeichnung ändern“ ausging. */
-export type CostMachineRename = 'saved' | 'invalid' | 'io' | 'unknown'
+type CostMachineRename = 'saved' | 'invalid' | 'io' | 'unknown'
 
 export const useCostsStore = defineStore('costs', () => {
   /** Der Stand, wie er kam; die Seiten nehmen `data`. */

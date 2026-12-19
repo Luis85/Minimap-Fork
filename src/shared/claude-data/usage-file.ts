@@ -14,7 +14,7 @@ import { addBucket, type UsageBuckets } from './usage-sums'
  * Ein Stand von `cost-state` (kosten/02). Die Zeile hat keinen Zeitstempel; `at` ist der der letzten Antwort
  * davor, auch einer kopierten (fehlt vor der ersten). Mit `reported` die Zeilen und Zeiten aus kosten/12.
  */
-export interface CostMark {
+interface CostMark {
   at?: string
   cost: CostState
   reported?: ReportedMetrics
