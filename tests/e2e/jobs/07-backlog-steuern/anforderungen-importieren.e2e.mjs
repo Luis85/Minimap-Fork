@@ -1,6 +1,6 @@
 // Job 07 „Backlog steuern“, Use Case 10 (job.md): „Anforderungen importieren“ liest die erfundene Quelle
 // fixtures/workflow-board/import/quelle/ (workflow-board/62). Den Ordnerdialog des Systems ersetzt `withDialogs`.
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { byRole, expect, find, test } from '../../support/harness.mjs'
@@ -68,9 +68,14 @@ nordlicht(({ openProject }) => {
           await expect(board('Online-Verlängerung')).toBeVisible()
         })
 
-        await test.step('Dateien und Einstellungen: Herkunft im Ticket, Zuordnung je Ordner gemerkt', async () => {
-          const spec = await readFile(join(scratch, 'online-verlaengerung', 'spec.md'), 'utf8')
+        await test.step('Dateien und Einstellungen: Herkunft in spec.md und Ticket, Zuordnung je Ordner gemerkt', async () => {
+          const feature = join(scratch, 'online-verlaengerung')
+          const spec = await readFile(join(feature, 'spec.md'), 'utf8')
           expect(spec).toContain('imported_from: "Features/Online-Verlängerung.md"')
+          const name = (await readdir(join(feature, 'issues'))).find((file) => file.startsWith('02-'))
+          const ticket = await readFile(join(feature, 'issues', name ?? '02-fehlt.md'), 'utf8')
+          expect(ticket).toContain('imported_from: "Backlog/PBI-101 Verlängerung im Konto.md"')
+          expect(ticket).toContain('## Herkunft\n\n- type: PBI\n')
           const remembered = Object.values((await readSettings()).requirementsImport ?? {})
           expect(remembered.map((mapping) => mapping.types?.PBI)).toEqual([{ level: 'ticket', ticketType: 'task' }])
         })
