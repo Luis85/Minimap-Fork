@@ -6,6 +6,8 @@
  */
 import type { SessionId } from '../brands'
 import { type CostState, type ParsedLine, parseUsageLine, type Route } from './usage-line'
+import { emptyMetrics, type FileMetrics } from './usage-metrics'
+import { METRIC_PARTS } from './usage-metrics-parts'
 import { addBucket, type UsageBuckets } from './usage-sums'
 
 export interface FileUsage {
@@ -25,10 +27,12 @@ export interface FileUsage {
   route?: Route
   /** Der Ursprung, wenn die Session eine Abzweigung (`--fork-session`) ist. */
   forkOf?: SessionId
+  /** Die Kennzahlen (kosten/12). */
+  metrics: FileMetrics
 }
 
 export function emptyFileUsage(): FileUsage {
-  return { buckets: {}, messageIds: [], cwds: [], originalCwds: [] }
+  return { buckets: {}, messageIds: [], cwds: [], originalCwds: [], metrics: emptyMetrics() }
 }
 
 /** Der Schlüssel einer Datei in `UsageContext.seen`: die Session-ID, bei einem Subagenten `<Session>/<Agent>`. */
@@ -62,7 +66,7 @@ export interface UsageLine extends Omit<ParsedLine, 'copied'> {
 
 /**
  * Ein Teil des Lesens: nimmt jede Zeile auf und schreibt in sein Feld von
- * `FileUsage`. Weitere Kennzahlen (kosten/12) kommen als weitere Teile dazu.
+ * `FileUsage`. Die Kennzahlen (kosten/12) sind weitere Teile, `METRIC_PARTS`.
  */
 export type UsagePart = (usage: FileUsage, line: UsageLine, context: UsageContext) => void
 
@@ -122,8 +126,17 @@ const tokenPart: UsagePart = (usage, { facts, firstOfMessage }, { dayOf }) => {
   })
 }
 
-/** Die Teile von kosten/02. */
-export const USAGE_PARTS: readonly UsagePart[] = [placePart, sessionPart, tokenPart]
+/** Die Teile von kosten/02 und die Kennzahlen von kosten/12. */
+export const USAGE_PARTS: readonly UsagePart[] = [
+  placePart,
+  sessionPart,
+  tokenPart,
+  ...METRIC_PARTS.map(
+    (part): UsagePart =>
+      (usage, line) =>
+        part(usage.metrics, line)
+  )
+]
 
 function stamp(usage: FileUsage, timestamp: string): void {
   const time = Date.parse(timestamp)
