@@ -1,4 +1,5 @@
 ---
+stage: build
 references:
   - .scratch/app-rahmen/specs/einstellungen-neu.md
   - .scratch/app-rahmen/prototype/einstellungen-neu/README.md
@@ -28,3 +29,5 @@ Plan: Entscheidungen 6, 12, 13. Kein Clickdummy für die Kopfzeile; Form nach DE
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
 
 ## Comments
+
+- 2026-12-19: Gebaut in Welle 3, Prüfung am Ende. Commits 47f64c1b8, eb7bf33db, 92375be63, 83326e09b (Merge eea44e515). Pause je Agent im Profil des Agenten (Agentenverzeichnis); Einrichten und Migration im Menü „Weitere Aktionen“ der Kopfzeile; „In Arbeit · n“ entfällt.
