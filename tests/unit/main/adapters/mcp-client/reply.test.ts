@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { callResultOf, MCP_TEXT_MAX, toolsOf } from '@src/main/adapters/mcp-client/reply'
+import { callResultOf, MCP_TEXT_MAX, nextCursorOf, toolsOf } from '@src/main/adapters/mcp-client/reply'
 
 describe('Antworten fremder MCP-Server (ollama-integration/11)', () => {
   it('nimmt nur gültige Werkzeuge, ohne Beschreibung mit leerer', () => {
@@ -42,5 +42,13 @@ describe('Antworten fremder MCP-Server (ollama-integration/11)', () => {
     const long = callResultOf({ content: [{ type: 'text', text: 'y'.repeat(MCP_TEXT_MAX + 5) }] })
     expect('text' in long && long.text.endsWith('\n[truncated]')).toBe(true)
     expect(callResultOf({ content: 'kein Feld' })).toEqual({ reason: 'invalid-reply' })
+  })
+
+  it('liest den Zeiger auf die nächste Seite nur als Text', () => {
+    expect(nextCursorOf({ tools: [], nextCursor: 'seite-2' })).toBe('seite-2')
+    expect(nextCursorOf({ tools: [], nextCursor: 2 })).toBeUndefined()
+    expect(nextCursorOf({ tools: [] })).toBeUndefined()
+    expect(nextCursorOf(null)).toBeUndefined()
+    expect(nextCursorOf(['nextCursor'])).toBeUndefined()
   })
 })

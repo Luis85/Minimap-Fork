@@ -27,6 +27,12 @@ export function toolsOf(raw: unknown): McpToolInfo[] {
   })
 }
 
+/** Der Zeiger auf die nächste Seite von `tools/list`, falls die Antwort einen gültigen trägt. */
+export function nextCursorOf(raw: unknown): string | undefined {
+  const next = isRecord(raw) ? raw['nextCursor'] : undefined
+  return typeof next === 'string' ? next : undefined
+}
+
 const content = v.variant('type', [
   v.object({ type: v.literal('text'), text: v.string() }),
   v.object({ type: v.picklist(['image', 'audio']), mimeType: v.string() }),

@@ -12,7 +12,7 @@ import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { McpReason, McpServer } from '../../../shared/local-agent/mcp-servers'
 import type { McpCallResult, McpClients, McpConnection, McpToolInfo } from '../../ports/mcp-client'
-import { callResultOf, MCP_TEXT_MAX, toolsOf } from './reply'
+import { callResultOf, MCP_TEXT_MAX, nextCursorOf, toolsOf } from './reply'
 
 interface McpClientTimes {
   /** Frist für Start und Handschlag; `npx` lädt beim ersten Start oft noch. */
@@ -68,8 +68,8 @@ function connectionOf(
           timeout: times.listTimeout
         })
         all.push(...toolsOf(reply))
-        const next = (reply as { nextCursor?: unknown }).nextCursor
-        if (typeof next !== 'string') break
+        const next = nextCursorOf(reply)
+        if (next === undefined) break
         cursor = next
       } catch (error) {
         const failure = failureOf(error, undefined, state.closed)
