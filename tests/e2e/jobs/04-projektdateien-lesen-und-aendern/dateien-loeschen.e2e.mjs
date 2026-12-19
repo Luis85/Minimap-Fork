@@ -5,6 +5,7 @@ import { byRole, expect, find, keys, test } from '../../support/harness.mjs'
 import { chooseInEntryMenu, menuOf, project } from '../../support/shared.mjs'
 import { deleteKeys, pinFolder, primaryKey } from '../../support/system.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { expectMainError } from '../../support/logged-errors.mjs'
 import { ask, useStartState, editor, fileRow, inProject, onDisk, showFiles } from './ausgangslage.mjs'
 
 const question = (name) => `„${name}“ in den Papierkorb verschieben?`
@@ -82,6 +83,8 @@ nordlicht(({ openProject }) => {
     })
 
     test('Ohne Papierkorb fragt die App eigens; erst „Endgültig löschen“ löscht', async () => {
+      // Gewollt: Der fehlende Papierkorb steht im Protokoll.
+      expectMainError({ operation: 'In den Papierkorb: ohne-papierkorb.txt' })
       await test.step('Umgebung Nordlicht öffnen, der Papierkorb fehlt', async () => {
         await make('ohne-papierkorb.txt', 'bleibt?\n')
         const trash = await mockShell('trash')
@@ -127,6 +130,8 @@ nordlicht(({ openProject }) => {
     })
 
     test('Was sich nicht löschen lässt, nennt ein Hinweis mit Grund; vor .minimap warnt die Rückfrage', async () => {
+      // Gewollt: Das festgehaltene `.minimap` lässt sich nicht in den Papierkorb legen.
+      expectMainError({ operation: 'In den Papierkorb: .minimap' })
       await test.step('Umgebung Nordlicht öffnen, .minimap lässt sich nicht bewegen', async () => {
         await make('.minimap/test.json', '{}\n')
         track('.minimap')

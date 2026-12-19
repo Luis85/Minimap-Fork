@@ -14,7 +14,7 @@ compose(
   {
     ...parts,
     browserHost: observableBrowserHost(parts.browserHost),
-    logged: (log) => ({ ...parts.logged(log), ...replaceableSystemHost(log) }),
+    logged: (log, environment) => ({ ...parts.logged(log, environment), ...replaceableSystemHost(log) }),
     // Ohne Tray schließt Schließen wie bisher (Ticket 81); darauf baut das Schließen der Fenster in den Fällen.
     appTray: () => undefined
   },

@@ -21,6 +21,10 @@ import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WI
 import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
 import { BACKLOG_SECTIONS } from './workflow/backlog'
+import { MCP_ENDPOINT_DEFAULT_PORT, MCP_ENDPOINT_MAX_PORT, MCP_ENDPOINT_MIN_PORT } from './mcp/endpoint'
+import { corePlugins } from './plugins'
+import { CLI_NAME } from './plugins/define'
+import { settingsOf, withPlugins } from './plugins/registry'
 
 /** Ein Ordner als Schlüssel eines Objekts je Ordner. */
 const folder = v.pipe(v.string(), v.minLength(1), v.maxLength(1000))
@@ -109,7 +113,7 @@ export function readerDefaults(): ReaderSettings {
 }
 
 /** Die Liste: Schlüssel in `settings.json` → Schema mit Vorgabe (`v.optional(schema, vorgabe)`). */
-export const SETTINGS = {
+const CORE_SETTINGS = {
   /** Je Umgebung nur die ausdrücklich gewählten Hostnamen. Keine URLs, Pfade oder Einmalfreigaben. */
   markdownImageAccess: v.optional(
     perFolder(
@@ -207,8 +211,38 @@ export const SETTINGS = {
   /** Der Hinweis beim ersten Verbergen eines Fensters kam schon (ADR 0025, app-rahmen/79). Kein Menü. */
   closeHintShown: v.optional(v.boolean(), false),
   /** Was der Knopf zum Schließen tut: das Fenster in den Tray verbergen oder wie vor 79 schließen (ADR 0025, app-rahmen/80). */
-  closeButton: v.optional(v.picklist(CLOSE_BUTTONS), 'tray')
+  closeButton: v.optional(v.picklist(CLOSE_BUTTONS), 'tray'),
+  /**
+   * Die abgeschalteten Erweiterungen, mit ihrer `id` (erweiterungen/07, Q11): Ohne Eintrag ist jede an. Eine
+   * Kennung ohne Erweiterung bleibt stehen und zählt nicht (`switchedOrder`); eine, die keine sein kann, fällt weg.
+   */
+  disabledPlugins: v.optional(listOf(v.pipe(v.string(), v.maxLength(100), v.regex(CLI_NAME))), (): string[] => []),
+  /** „Mit der App starten“ für den MCP-Endpunkt (mcp-server/03, Q3): ab Werk aus. */
+  mcpEndpointAutoStart: v.optional(v.boolean(), false),
+  /** Der feste Port des MCP-Endpunkts (Q10); die Oberfläche ändert ihn nur im gestoppten Zustand (Q26). */
+  mcpEndpointPort: v.optional(
+    v.pipe(v.number(), v.integer(), v.minValue(MCP_ENDPOINT_MIN_PORT), v.maxValue(MCP_ENDPOINT_MAX_PORT)),
+    MCP_ENDPOINT_DEFAULT_PORT
+  ),
+  /**
+   * Der Schalter des Servers „extensions“ am MCP-Endpunkt (mcp-server/04, Q5): an ab Werk, wirkt nur, solange der
+   * Endpunkt läuft. Aus antwortet `/mcp/extensions` mit `server-disabled`, und seine Verbindungen enden. Sessions, die
+   * Minimap startet, bekommen den Server weiter über stdio (Q6).
+   */
+  mcpServerExtensions: v.optional(v.boolean(), true),
+  /**
+   * Der Schalter der Inbox am MCP-Endpunkt (mcp-server/05, Q5): an ab Werk wie „extensions“, wirkt nur, solange der
+   * Endpunkt läuft. Aus antwortet `/mcp/inbox` mit `server-disabled`, und seine Verbindungen enden. Der stdio-Weg
+   * `minimap-inbox` bleibt davon unberührt (Q12, Q15).
+   */
+  mcpServerInbox: v.optional(v.boolean(), true)
 }
+
+/**
+ * Der Kern und die Einstellungen der Kern-Erweiterungen (erweiterungen/03). Kern-Erweiterungen behalten ihre
+ * Schlüssel, Nutzer-Erweiterungen speichern unter `<id>.<schlüssel>`; ein Schlüssel beider scheitert beim Übersetzen.
+ */
+export const SETTINGS = withPlugins(CORE_SETTINGS, settingsOf(corePlugins))
 
 export type SettingKey = keyof typeof SETTINGS
 export const SETTING_KEYS = Object.keys(SETTINGS) as SettingKey[]
@@ -220,6 +254,16 @@ export type SettingValue<K extends SettingKey> = SettingValues[K]
 
 /** Eine Änderung: Schlüssel und neuer Wert, über den Vertrag und im Hauptprozess. */
 export type SettingChange = { [K in SettingKey]: { key: K; value: SettingValues[K] } }[SettingKey]
+
+/**
+ * Eine Änderung aus einem Feld, das den Typ nicht kennt (Einstellungen einer Erweiterung, erweiterungen/07, Q18):
+ * nur ein bekannter Schlüssel mit einem Wert nach seinem Schema, sonst `undefined`, und nichts wird gespeichert.
+ */
+export function settingChange(key: string, value: unknown): SettingChange | undefined {
+  if (!Object.hasOwn(SETTINGS, key)) return undefined
+  const read = v.safeParse(SETTINGS[key as SettingKey], value)
+  return read.success ? ({ key, value: read.output } as SettingChange) : undefined
+}
 
 /** Die Vorgaben aller Einstellungen. */
 export function settingDefaults(): SettingValues {

@@ -227,12 +227,19 @@ export function featureInfo(
   return { title: title || fallback, description, sunset, sunsetReason, epic, sessions }
 }
 
+/**
+ * JSON in einer Zeile: Die Zeilen- und Absatztrenner U+2028 und U+2029 lässt
+ * `JSON.stringify` stehen, der Leser (`frontmatterField`) endet an ihnen die Zeile.
+ */
+const jsonLine = (value: string | readonly string[]): string =>
+  JSON.stringify(value).replace(/[\u2028\u2029]/g, (char) => `\\u${char.charCodeAt(0).toString(16)}`)
+
 /** Ein Wert fürs Frontmatter: Listen und Text mit Sonderzeichen als JSON, das YAML ebenso liest. */
 function yamlValue(value: string | readonly string[]): string {
-  if (typeof value !== 'string') return JSON.stringify(value)
+  if (typeof value !== 'string') return jsonLine(value)
   return /^[\w./-]+$/.test(value) && !/^(true|false|null|yes|no|on|off|~)$/i.test(value) && !/^[\d.]+$/.test(value)
     ? value
-    : JSON.stringify(value)
+    : jsonLine(value)
 }
 
 /**
@@ -247,7 +254,7 @@ export function setField(
 ): string {
   return edit(markdown, (text) => {
     const { frontmatter, body } = splitMarkdown(text)
-    const line = `${name}: ${options.quoted ? JSON.stringify(value) : yamlValue(value)}`
+    const line = `${name}: ${options.quoted ? jsonLine(value) : yamlValue(value)}`
     if (frontmatter === undefined) return `---\n${line}\n---\n\n${body}`
     // Auch die `- …`-Zeilen einer Liste darunter.
     const pattern = new RegExp(`^${escapeRegExp(name)}:[^\\n]*(?:\\n[ \\t]*-[ \\t]+[^\\n]*)*`, 'm')
@@ -347,7 +354,8 @@ export function setStatus(markdown: string, status: string): string {
       const end = found.index + found[0].length
       return head + parts.body.slice(0, found.index) + `${found[1]}${status}` + parts.body.slice(end)
     }
-    const heading = /^#[ \t]+[^\n]*\n/m.exec(parts.body)
+    // Eine Überschrift in einem Code-Block zählt nicht: Dort läse der Leser die Zeile nicht.
+    const heading = /^#[ \t]+[^\n]*\n/m.exec(ticketPart(parts.body))
     const at = heading ? heading.index + heading[0].length : 0
     return head + parts.body.slice(0, at) + `\n**Status:** ${status}\n` + (heading ? '' : '\n') + parts.body.slice(at)
   })
