@@ -6,10 +6,17 @@
 import { randomUUID } from 'node:crypto'
 import { request, type IncomingMessage } from 'node:http'
 import { parsedJson } from '../../../shared/workflow/repo-config'
-import type { OllamaChatDone, OllamaChatPart, OllamaChatRequest, OllamaReply } from '../../ports/ollama-api'
+import type {
+  OllamaChatDone,
+  OllamaChatPart,
+  OllamaChatRequest,
+  OllamaReason,
+  OllamaReply
+} from '../../ports/ollama-api'
 import { chatBody, readChatLine } from './chat-wire'
 
-const LOCAL_HOST = '127.0.0.1'
+/** Nur der lokale Server (G5); auch für die übrigen Aufrufe in `http.ts`. */
+export const LOCAL_HOST = '127.0.0.1'
 // Ein Modell lädt auf der CPU einige Sekunden (Befund §3); so lange darf zwischen zwei Zeilen nichts kommen.
 const IDLE_TIMEOUT_MS = 300_000
 // Eine Zeile trägt höchstens einen Werkzeugaufruf mit Dateiinhalt.
@@ -42,8 +49,9 @@ function lines(response: IncomingMessage, part: (chunk: OllamaChatPart) => void,
   })
 }
 
-function statusReason(status: number) {
-  return status === 404 ? ('model-missing' as const) : ('rejected' as const)
+/** Ein HTTP-Fehler als Grund: 404 heißt, das Modell fehlt; jeder andere ist `rejected`, nie nach dem Text. */
+export function statusReason(status: number): OllamaReason {
+  return status === 404 ? 'model-missing' : 'rejected'
 }
 
 export function chatStream(

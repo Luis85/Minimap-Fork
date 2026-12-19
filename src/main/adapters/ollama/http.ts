@@ -5,10 +5,9 @@
 import { request, type IncomingMessage } from 'node:http'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { OllamaApi, OllamaReason, OllamaReply } from '../../ports/ollama-api'
-import { chatStream } from './chat-stream'
+import { chatStream, LOCAL_HOST, statusReason } from './chat-stream'
 import { parseShow, parseTags, parseVersion } from './parse'
 
-const LOCAL_HOST = '127.0.0.1'
 const VERSION_TIMEOUT_MS = 1500
 const READ_TIMEOUT_MS = 5000
 // Eine Antwort von /api/show mit Lizenz und Vorlage ist etwa 50 KB groß.
@@ -92,10 +91,6 @@ function exchange(call: Call): Promise<OllamaReply<Exchange>> {
     outgoing.once('socket', (socket) => socket.once('connect', () => (connected = true)))
     outgoing.end(body)
   })
-}
-
-function statusReason(status: number): OllamaReason {
-  return status === 404 ? 'model-missing' : 'rejected'
 }
 
 async function read<T>(call: Call, parse: (body: unknown) => T | undefined): Promise<OllamaReply<T>> {
