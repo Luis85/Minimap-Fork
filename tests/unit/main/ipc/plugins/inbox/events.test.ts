@@ -21,6 +21,8 @@ const root = absolutePath('/projekte/demo')
 
 /** Der Haupt-Teil mit dem Ersatz des Lesemodells: Was `show` meldet, geht wie in `provideInbox` an die Ereignisse. */
 function setUp() {
+  let resolve = () => {}
+  const delivered = { promise: new Promise<void>((done) => (resolve = done)), resolve: () => resolve() }
   const listeners = new Set<(root: AbsolutePath, snapshot: InboxSnapshot) => void>()
   const part = defineMainPlugin(inboxPlugin, {
     provides: (_parts: unknown, _used, scope) => createInboxEvents(scope),
@@ -37,8 +39,11 @@ function setUp() {
         listeners.add(listener)
         return { dispose: () => listeners.delete(listener) }
       },
+      // Wie `inboxAgentDelivery`: Das Gespräch ist erst bekannt, wenn der Test die Zustellung beendet.
       agentDelivery: async () => {
-        provided.fromWorkflow(uid(900))
+        const running = provided.workflowDelivery()
+        await delivered.promise
+        running.done(uid(900))
         return { ok: true, threadId: uid(900) }
       }
     })
@@ -52,7 +57,7 @@ function setUp() {
   const show = (...messages: InboxMessage[]) => {
     for (const listener of listeners) listener(root, snapshot(messages))
   }
-  return { events, settings, contributions, show }
+  return { events, settings, contributions, show, delivered }
 }
 
 const old = (number: number, patch: Partial<InboxMessage> = {}) => message(number, { isNew: false, ...patch })
@@ -107,14 +112,24 @@ describe('Ereignisse der Inbox (architecture/127)', () => {
   })
 
   it('die erste Nachricht eines Gesprächs aus der Zustellung eines Workflows kommt vom Workflow', async () => {
-    const { events, contributions, show } = setUp()
-    await contributions.agentDelivery(root, { text: 'Bitte prüfen', target: 'agent:architekt' } as never)
-    show(
-      message(900, { threadId: uid(900), from: 'human:owner' }),
-      message(901, { threadId: uid(900), replyTo: uid(900), correlationId: uid(900) })
-    )
-    expectEvent(events, 'inbox.message-received', { message: uid(900), from: 'workflow' })
+    const { events, contributions, show, delivered } = setUp()
+    const delivery = contributions.agentDelivery(root, { text: 'Bitte prüfen', target: 'agent:architekt' } as never)
+    // Der Stand mit dem Gespräch kommt, bevor die Zustellung seine Kennung kennt: Die erste Nachricht wartet.
+    const opener = message(900, { threadId: uid(900), from: 'human:owner' })
+    const reply = message(901, { threadId: uid(900), replyTo: uid(900), correlationId: uid(900) })
+    show(opener, reply)
+    expect(events.names()).toEqual(['inbox.message-received'])
     expectEvent(events, 'inbox.message-received', { message: uid(901), from: 'human' })
+    delivered.resolve()
+    await delivery
+    expectEvent(events, 'inbox.message-received', { message: uid(900), from: 'workflow' })
+    expect(events.names()).toHaveLength(2)
+  })
+
+  it('eine Nachricht von dir ohne Zustellung kommt sofort, als human', () => {
+    const { events, show } = setUp()
+    show(message(910, { threadId: uid(910) }))
+    expectEvent(events, 'inbox.message-received', { message: uid(910), from: 'human' })
   })
 
   it('abgeschaltet meldet sie nichts, wieder eingeschaltet die nächste neue Nachricht', () => {

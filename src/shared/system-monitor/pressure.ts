@@ -3,7 +3,8 @@
  * ist, als Wort einer kleinen Menge, nie als Zahl. Nur für das Ereignis; die Seite des Monitors zeigt weiter keine
  * Schwelle und keine Farbe für „hoch“ (systemmonitor Q27).
  *
- * Belegt ist, was Anwendungen halten (`1 - verfügbar / gesamt`); Speicher für Dateien zählt als verfügbar. Ab
+ * Belegt ist, was das System nicht frei machen kann (`1 - verfügbar / gesamt`); Speicher für Dateien, den es bei
+ * Bedarf freigibt, zählt als verfügbar (Adapter `adapters/electron/process-metrics.ts`). Ab
  * `HIGH` ist die Stufe `high`, ab `CRITICAL` `critical`. Zurück geht es erst `RELIEF` darunter: So springt die
  * Stufe an einer Schwelle nicht je Messung hin und her (Q34).
  */

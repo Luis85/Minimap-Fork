@@ -66,14 +66,27 @@ function windowTitles(): Map<number, string> {
   return titles
 }
 
-/** Was `process.getSystemMemoryInfo()` nennt, in Kilobyte: `free` ist, was weder Anwendungen noch Dateien halten. */
-const memorySchema = v.object({ total: v.pipe(finite, v.minValue(1)), free: finite })
+/**
+ * Was `process.getSystemMemoryInfo()` nennt, in Kilobyte. `free` hält weder Anwendungen noch Dateien; unter Windows
+ * ist es der verfügbare Speicher samt Standby. Unter Linux schätzt `available` (`MemAvailable`), was ohne Auslagern
+ * frei würde; unter macOS kommen Speicher für Dateien (`fileBacked`) und `purgeable` dazu, beides gibt das System
+ * bei Bedarf frei.
+ */
+const memorySchema = v.object({
+  total: v.pipe(finite, v.minValue(1)),
+  free: finite,
+  available: orUndefined(finite),
+  fileBacked: orUndefined(finite),
+  purgeable: orUndefined(finite)
+})
 
-/** Der Arbeitsspeicher des Systems aus der Angabe von Electron; unbrauchbar: `undefined`. */
+/** Der Arbeitsspeicher des Systems aus der Angabe von Electron: verfügbar ist, was das System frei machen kann. */
 export function systemMemoryFrom(raw: unknown): SystemMemory | undefined {
   const read = v.safeParse(memorySchema, raw)
   if (!read.success) return undefined
-  return { totalBytes: read.output.total * 1024, availableBytes: Math.min(read.output.free, read.output.total) * 1024 }
+  const { total, free, available, fileBacked = 0, purgeable = 0 } = read.output
+  const reclaimable = available ?? free + fileBacked + purgeable
+  return { totalBytes: total * 1024, availableBytes: Math.min(reclaimable, total) * 1024 }
 }
 
 export function electronProcessMetrics(): ProcessMetrics {

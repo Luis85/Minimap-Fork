@@ -81,6 +81,13 @@ describe('Prozesswerte über app.getAppMetrics()', () => {
 })
 
 describe('Arbeitsspeicher des Systems über process.getSystemMemoryInfo() (architecture/127)', () => {
+  it('unter Linux zählt MemAvailable, unter macOS dazu Speicher für Dateien und purgeable', () => {
+    expect(systemMemoryFrom({ total: 16_000, free: 500, available: 9_000 })?.availableBytes).toBe(9_000 * 1024)
+    expect(systemMemoryFrom({ total: 16_000, free: 500, fileBacked: 6_000, purgeable: 1_500 })?.availableBytes).toBe(
+      8_000 * 1024
+    )
+  })
+
   it('nennt gesamt und verfügbar in Byte; Electron nennt Kilobyte', () => {
     expect(systemMemoryFrom({ total: 16_000, free: 4_000, swapTotal: 0, swapFree: 0 })).toEqual({
       totalBytes: 16_000 * 1024,

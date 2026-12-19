@@ -102,17 +102,20 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
   })
 
   it('die Zustellung eines Workflows nennt das angelegte Gespräch für die Ereignisse (architecture/127)', async () => {
-    const created = vi.fn()
+    const done = vi.fn()
     const create = vi.fn(async () => ({ ok: true as const, id: 'gespraech' }))
-    const deliver = inboxAgentDelivery({ create }, created)
+    const deliver = inboxAgentDelivery({ create }, () => ({ done }))
     const target = 'agent:architekt'
     expect(await deliver('/projekte/demo' as never, { text: 'Bitte prüfen', target } as never)).toEqual({
       ok: true,
       threadId: 'gespraech'
     })
-    expect(created).toHaveBeenCalledWith('gespraech')
+    expect(done).toHaveBeenLastCalledWith('gespraech')
     create.mockResolvedValueOnce({ reason: 'failed' } as never)
     await deliver('/projekte/demo' as never, { text: 'Nochmal', target } as never)
-    expect(created).toHaveBeenCalledTimes(1)
+    expect(done).toHaveBeenLastCalledWith(undefined)
+    create.mockRejectedValueOnce(new Error('weg'))
+    await expect(deliver('/projekte/demo' as never, { text: 'Zuletzt', target } as never)).rejects.toThrow('weg')
+    expect(done).toHaveBeenCalledTimes(3)
   })
 })

@@ -113,21 +113,27 @@ function traySection(entries: TrayEntries): AppTraySection {
  */
 export function inboxAgentDelivery(
   writer: Pick<InboxThreadWriter, 'create'>,
-  /** Das Gespräch ist angelegt: Seine erste Nachricht meldet die Inbox als vom Workflow (architecture/127). */
-  created?: (threadId: string) => void
+  /** Die Zustellung beginnt; `done` nennt das angelegte Gespräch für `from: 'workflow'` (architecture/127). */
+  delivery?: () => { done(threadId?: string): void }
 ): NonNullable<MainContributions['agentDelivery']> {
   return async (environment, { text, target }) => {
-    const chat = await writer.create(environment, {
-      kind: 'message',
-      body: text,
-      to: [target],
-      mode: 'addressed',
-      expectsResponse: false,
-      references: []
-    })
-    if ('reason' in chat) return { ok: false, failure: 'uncertain' }
-    created?.(chat.id)
-    return { ok: true, threadId: chat.id }
+    const running = delivery?.()
+    let threadId: string | undefined
+    try {
+      const chat = await writer.create(environment, {
+        kind: 'message',
+        body: text,
+        to: [target],
+        mode: 'addressed',
+        expectsResponse: false,
+        references: []
+      })
+      if ('reason' in chat) return { ok: false, failure: 'uncertain' }
+      threadId = chat.id
+      return { ok: true, threadId }
+    } finally {
+      running?.done(threadId)
+    }
   }
 }
 
@@ -196,7 +202,7 @@ function provideInbox(parts: InboxParts, scope: PluginScope<typeof inboxPlugin>)
     environmentOpened,
     tray: () => entries && traySection(entries),
     trayArrived: () => inboxBackground.trayArrived(),
-    agentDelivery: inboxAgentDelivery(services.inboxWriter, events.fromWorkflow),
+    agentDelivery: inboxAgentDelivery(services.inboxWriter, events.workflowDelivery),
     // Die Gespräche der Prüfung für den Workflow; ohne Koordinator keine, wie ohne Inbox.
     ...(inboxCoordinator && {
       reviewInbox: {

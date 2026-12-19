@@ -57,7 +57,8 @@ describe('Haupt-Teil der Canvas (erweiterungen/08)', () => {
 
 /** Mit dem Schalter der Liste und dem Ersatz des Sinks, wie im Zusammenbau (architecture/127). */
 function switched(update: () => Promise<unknown>) {
-  const files = { update: vi.fn(update), readText: vi.fn(async () => ({ reason: 'missing' })) }
+  const read = { text: '{"nodes":[]}', version: 'fremd' }
+  const files = { update: vi.fn(update), readText: vi.fn(async () => read) }
   const environment = { path: absolutePath('/projekte/demo'), name: 'demo' }
   const log = { error: vi.fn(), info: vi.fn() }
   const parts = {
@@ -86,7 +87,7 @@ describe('Ereignis canvas.saved (architecture/127)', () => {
 
   it('kommt nicht, wenn die Datei inzwischen anders war oder das Schreiben scheiterte', async () => {
     const changed = switched(async () => ({ reason: 'changed' }))
-    expect(await changed.save()).toMatchObject({ kind: 'failed' })
+    expect(await changed.save()).toMatchObject({ kind: 'changed' })
     expectNoEvent(changed.events, 'canvas.saved')
     const failed = switched(async () => ({ reason: 'failed' }))
     expect(await failed.save()).toMatchObject({ kind: 'failed' })
