@@ -62,7 +62,12 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       closeHintShown: false,
       closeButton: 'tray',
       ribbonOrder: [],
-      ribbonHidden: []
+      ribbonHidden: [],
+      disabledPlugins: [],
+      mcpEndpointAutoStart: false,
+      mcpEndpointPort: 47615,
+      mcpServerExtensions: true,
+      mcpServerInbox: true
     })
     expect(log.info).not.toHaveBeenCalled()
     expect(log.error).not.toHaveBeenCalled()

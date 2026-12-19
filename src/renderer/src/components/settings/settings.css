@@ -66,6 +66,16 @@
   margin-top: 10px;
 }
 
+/* Eine Zeile aus Name oder Zustand links und Knöpfen rechts; schmal bricht sie um (MCP-Server: Endpunkt, Im Projekt). */
+.settings-page .settings-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  min-height: 34px;
+}
+
 .settings-page .settings-empty {
   margin: 0;
   color: var(--muted);
@@ -98,4 +108,43 @@
 
 .settings-page .settings-links .button {
   justify-content: flex-start;
+}
+
+/*
+ * Eine Liste mit Schalter, Namen, Zustand und Aktionen in Spalten: die Erweiterungen (`SettingsExtensions.vue`) und
+ * die Server der Gruppe „MCP-Server“ (`SettingsMcpServer.vue`). Die Zeilen nehmen die Spalten als subgrid, so stehen
+ * Zustand und Knöpfe aller Zeilen untereinander. Schmal rücken die Aktionen unter den Namen (Container der Gruppe).
+ */
+.settings-page .switch-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block: 1px solid var(--line);
+}
+
+.settings-page .switch-row,
+.settings-page .switch-line {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.settings-page .switch-row + .switch-row {
+  border-top: 1px solid var(--line);
+}
+
+.settings-page .switch-line {
+  align-items: center;
+  row-gap: 4px;
+  min-height: 44px;
+  padding: 4px 0;
+}
+
+@container (max-width: 520px) {
+  .settings-page .switch-list {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }

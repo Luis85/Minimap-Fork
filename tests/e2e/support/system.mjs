@@ -4,7 +4,7 @@
 // Job „Plattform“. Die Journeys laufen unter Linux bei jedem Pull Request, nachts unter macOS und Windows.
 import { chmod, open, stat } from 'node:fs/promises'
 import { projectName } from '../fixtures/fixtures.mjs'
-import { Key, byRole, inPage, keys, page } from './harness.mjs'
+import { Key, byRole, inPage, keys, page, restartApp, waitUntil } from './harness.mjs'
 import { host } from './driver.mjs'
 import { isMac, isWindows } from './shared.mjs'
 
@@ -64,4 +64,16 @@ export async function pinFolder({ parent, inside }) {
   const { mode } = await stat(parent)
   await chmod(parent, 0o555)
   return () => chmod(parent, mode)
+}
+
+/**
+ * Wartet, bis das Schließen des letzten Fensters gewirkt hat wie ohne Tray, und startet die App neu (app-rahmen/80,
+ * testarchitektur/68). Unter Windows und Linux endet dann der Hauptprozess. Unter macOS bleibt die App ohne Fenster im
+ * Dock (`quitsWhenAllClosed`, geprüft in `tests/unit/main/app/window-lifecycle.test.ts`): Der Treiber wartet, bis
+ * kein Fenster mehr offen ist, während der Hauptprozess weiter antwortet, und beendet sie dann selbst.
+ */
+export async function restartAfterLastWindowClosed() {
+  if (!isMac) return restartApp({ afterCrash: true })
+  await waitUntil(async () => (await host.window.count()) === 0, { timeoutMsg: 'Ein Fenster blieb offen.' })
+  await restartApp()
 }
