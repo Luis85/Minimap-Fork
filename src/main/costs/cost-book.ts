@@ -48,6 +48,8 @@ export interface CostBookRead {
   book: CostBookStatus
   /** Wann das Kostenbuch neu aufgebaut wurde, weil die Datei kaputt war. */
   rebuiltAt?: string
+  /** Die Zeitzone der Kalendertage in `sessions` (kosten/06 rechnet „heute“ darin). */
+  timeZone: string
 }
 
 interface CostBookParts {
@@ -180,6 +182,7 @@ export function createCostBook(parts: CostBookParts) {
       sessions: environmentUsage(book.state, scope),
       links: { ...book.links },
       book: book.status,
+      timeZone: scope.timeZone,
       ...(book.rebuiltAt === undefined ? {} : { rebuiltAt: book.rebuiltAt })
     }
   }

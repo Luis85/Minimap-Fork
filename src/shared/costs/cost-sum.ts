@@ -41,8 +41,22 @@ export interface SumOptions {
   days?: (day: string) => boolean
 }
 
+/** Was `sumSessions` von einer Session liest: auch der schlanke Stoff der Ansicht (`CostUsage`, kosten/06). */
+export type SummedSession = Pick<
+  SessionUsage,
+  | 'sessionId'
+  | 'buckets'
+  | 'reported'
+  | 'runtime'
+  | 'modelTime'
+  | 'startedAt'
+  | 'endedAt'
+  | 'transcriptMissing'
+  | 'metrics'
+>
+
 /** Die Sessions nach ID, für `sumSessions`. */
-export function usageById(sessions: readonly SessionUsage[]): ReadonlyMap<string, SessionUsage> {
+export function usageById<S extends SummedSession>(sessions: readonly S[]): ReadonlyMap<string, S> {
   return new Map(sessions.map((one) => [one.sessionId, one]))
 }
 
@@ -54,10 +68,10 @@ function inDays(buckets: UsageBuckets, days: ((day: string) => boolean) | undefi
 /** Die Summe der Sessions `ids`; IDs ohne Verbrauch fallen weg. */
 export function sumSessions(
   ids: Iterable<SessionId>,
-  usage: ReadonlyMap<string, SessionUsage>,
+  usage: ReadonlyMap<string, SummedSession>,
   { days }: SumOptions = {}
 ): CostSum {
-  const picked: { session: SessionUsage; buckets: UsageBuckets }[] = []
+  const picked: { session: SummedSession; buckets: UsageBuckets }[] = []
   for (const id of new Set(ids)) {
     const session = usage.get(id)
     if (!session) continue
@@ -92,7 +106,7 @@ function addReported(sum: ReportedSum, reported: ReportedUsage): void {
   if (reported.cost.hasUnknownModelCost) sum.hasUnknownModelCost = true
 }
 
-function addTimes(sum: CostSum, session: SessionUsage): void {
+function addTimes(sum: CostSum, session: SummedSession): void {
   if (session.runtime) {
     sum.runtime.ms += session.runtime.ms
     if (session.runtime.source === 'timestamps') sum.runtime.fromTimestamps++
