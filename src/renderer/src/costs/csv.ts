@@ -18,7 +18,7 @@
 import type { SessionId } from '../../../shared/brands'
 import type { UsageBucket } from '../../../shared/claude-data/usage-sums'
 import type { CostUsage } from '../../../shared/costs/cost-data'
-import { totalOf as total } from '../../../shared/claude-data/usage-metrics'
+import { countsTotal as total } from '../../../shared/claude-data/usage-metrics'
 import { estimateBucket, modelKey } from '../../../shared/costs/estimate'
 import { m } from '../composables/use-i18n'
 import { bucketsInRange, type CostContext } from './cost-totals'

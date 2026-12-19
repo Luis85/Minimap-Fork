@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import lines from '@fixtures/claude-data/metrics.json'
 import { emptyFileUsage, takeUsageLines, type FileUsage } from '@src/shared/claude-data/usage-file'
-import { emptyMetrics, mcpServerOf, subagentMetaOf, totalOf } from '@src/shared/claude-data/usage-metrics'
+import { emptyMetrics, mcpServerOf, subagentMetaOf, countsTotal } from '@src/shared/claude-data/usage-metrics'
 import { dayReader, UNKNOWN } from '@src/shared/claude-data/usage-sums'
 
 type Name = keyof typeof lines
@@ -19,7 +19,7 @@ describe('Werkzeugaufrufe je Datei', () => {
   it('zählt jeden Aufruf je Werkzeug einmal, auch wenn die Zeile der Antwort sich wiederholt', () => {
     const metrics = metricsOf('editUse', 'editOk', 'mcpUse', 'mcpRepeat', 'mcpOk', 'parallelRead', 'parallelBash')
     expect(metrics.tools).toEqual({ Edit: 1, mcp__minimap__board_read: 1, Read: 1, Bash: 1 })
-    expect(totalOf(metrics.tools)).toBe(4)
+    expect(countsTotal(metrics.tools)).toBe(4)
   })
 
   it('erkennt MCP-Werkzeuge am Namen', () => {

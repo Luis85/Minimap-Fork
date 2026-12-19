@@ -4,7 +4,7 @@
  * dazu die Aufschlüsselung nach Werkzeug.
  */
 import type { MetricsSum } from '../../../shared/claude-data/session-metrics'
-import { totalOf as total } from '../../../shared/claude-data/usage-metrics'
+import { countsTotal as total } from '../../../shared/claude-data/usage-metrics'
 import { compareText } from '../../../shared/util/compare'
 import { m } from '../composables/use-i18n'
 import { basisLabel, formatAmount, formatCount, formatDuration, type AmountBasis, type CostAmount } from './format'

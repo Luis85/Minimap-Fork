@@ -103,7 +103,7 @@ export function mergeCounts(...all: Counts[]): Counts {
 }
 
 /** Die Summe aller Zahlen, etwa alle Werkzeugaufrufe. */
-export function totalOf(counts: Counts): number {
+export function countsTotal(counts: Counts): number {
   return Object.values(counts).reduce((sum, count) => sum + count, 0)
 }
 
