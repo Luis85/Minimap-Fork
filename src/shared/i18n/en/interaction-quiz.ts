@@ -53,5 +53,13 @@ export const interactionQuiz: InteractionQuizMessages = {
   retry: 'Retry mistakes',
   restart: 'New attempt',
   attempts: (count: number) => `Attempts (${count})`,
-  local: 'Local only'
+  local: 'Local only',
+  /** Sharing a submitted attempt (agent-driven-interactions/29). */
+  share: 'Share result',
+  shareScope: 'Scope',
+  shareScopes: { aggregate: 'Score only', selected: 'Selected answers' },
+  shareFields: 'Fields sent',
+  shareConfirm: 'Share',
+  shareCancel: 'Cancel',
+  shared: (scope: string, delivery: string) => `Shared · ${scope} · ${delivery}`
 }

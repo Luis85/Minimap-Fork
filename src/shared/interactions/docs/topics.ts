@@ -44,7 +44,8 @@ export const COMPONENT_DOCS = {
   quiz: {
     intent:
       'Informational quiz with purpose quiz: items with options and correct ids (kind from correct), hint, explanation, evidence; learn mode and self-test run locally.',
-    returns: 'no answer'
+    returns:
+      'nothing unless the user shares a submitted attempt: then one quiz_result event {quizId,quizVersion,attemptId,scope:"aggregate",score,possible,provisional?} or {quizId,quizVersion,attemptId,scope:"selected",answers:[{itemId,answer}]}; never solutions or unshared items'
   }
 } as const satisfies Record<QuickTypeName, ComponentDoc>
 
@@ -58,6 +59,7 @@ More: get_docs {"path":"events"}, {"path":"components"}, {"path":"examples"}, {"
 export const EVENTS = `Every event has contract, interactionId, version (the content version the user saw), sequence, eventId, kind and payload.
 Kinds: ${EVENT_KINDS.join(', ')}.
 answer carries the structured payload of the content type (see components). custom_answer carries text: it never satisfies a required choice and never releases a branch on its own.
+quiz_result arrives only after the user explicitly shared one submitted quiz attempt, at most once per attemptId; a score or a pass never shares anything by itself.
 request is a follow-up the user asked for with an action and data; the question stays open. feedback carries an anchor and a comment. correction names the event it supersedes; nothing is undone automatically.
 declined, expired and closed end the question without consent. Closing reasons: ${CLOSE_REASONS.join(', ')}.
 Sequences start at 1; cursor 0 means nothing processed. Acknowledge only contiguous sequences with get_response ackThrough; store eventId to drop duplicates. A transport timeout is not a user decision.`

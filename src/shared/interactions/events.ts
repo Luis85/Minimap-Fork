@@ -54,7 +54,14 @@ const points = v.pipe(v.number(), v.finite(), v.minValue(0))
  */
 const quizResultSchema = v.variant('scope', [
   v.pipe(
-    v.strictObject({ ...quizBase, scope: v.literal('aggregate'), score: points, possible: points }),
+    v.strictObject({
+      ...quizBase,
+      scope: v.literal('aggregate'),
+      score: points,
+      possible: points,
+      /** Bei offener manueller Bewertung ist der Punktestand vorläufig (agent-driven-interactions/29). */
+      provisional: v.optional(v.literal(true))
+    }),
     v.check((result) => result.score <= result.possible)
   ),
   v.strictObject({

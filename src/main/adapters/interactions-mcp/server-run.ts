@@ -68,9 +68,10 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.11: matrix und batch (agent-driven-interactions/44);
  * 1.12: Kurztyp architecture, Zweck report und Modus informational (agent-driven-interactions/50);
  * 1.13: get_docs und der Skill minimap-interactions (agent-driven-interactions/14);
- * 1.14: Inhaltstyp quiz mit Zweck quiz, Modus informational im Umfang (agent-driven-interactions/28).
+ * 1.14: Inhaltstyp quiz mit Zweck quiz, Modus informational im Umfang (agent-driven-interactions/28);
+ * 1.19: quiz_result nach ausdrücklicher Freigabe eines Versuchs, aggregate mit provisional (agent-driven-interactions/29).
  */
-const SERVER_VERSION = '1.14.0'
+const SERVER_VERSION = '1.19.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')
