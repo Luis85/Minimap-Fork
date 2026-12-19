@@ -19,6 +19,7 @@ import {
   type InteractionFrame
 } from '../../../interaction-frame'
 import {
+  createDeliveryResume,
   createInteractionGateway,
   createInteractionLaunch,
   createInteractionSettings,
@@ -33,6 +34,7 @@ import type { AppData } from '../../../ports/app-data'
 import type { BrowserHost } from '../../../ports/browser-host'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type { GuestCopies, InteractionFileCopies, InteractionPackages } from '../../../ports/interaction-packages'
+import { NO_REACH } from '../../../ports/interaction-reach'
 import type { InteractionStore } from '../../../ports/interaction-store'
 import type { Logger } from '../../../ports/logger'
 import type { WindowConnection } from '../../../ports/connection'
@@ -121,6 +123,9 @@ export function composeInteractions(
       parts.interactionStore(appData, (stored, asked) => sameFolder(stored, asked, platform))
     )
   )
+  // Zustellung wiederaufnehmen (08): ohne Push und ohne Erlaubnis zum Start bleibt ein Auftrag ausstehend.
+  const deliveries = createDeliveryResume({ deliveries: (id) => controller.deliveries(id), reach: NO_REACH, log })
+  own({ dispose: controller.onChange((interaction) => void deliveries.resume(interaction.owner.environmentId)) })
   const settings = createInteractionSettings(appData, log, platform, globalDefault)
   const host = parts.interactionsTool?.(appFiles)
   // Endet die Erweiterung, verliert jeder Lauf seinen Grant (`dispose`).

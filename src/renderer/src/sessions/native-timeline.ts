@@ -1,5 +1,6 @@
 import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
+import { createBlockPlacement, type BlockRow } from './native-block-timeline'
 
 type ToolEvent = Extract<NativeEvent, { kind: 'tool' }>
 type Tool = ToolEvent['tool']
@@ -13,6 +14,7 @@ export type NativeRow =
       text?: string
     }
   | EventRow
+  | BlockRow
 
 // Nur eine bestätigte Wiederholung desselben Befehls im selben Ordner kann dessen Fehler aufheben.
 function checks() {
@@ -51,7 +53,9 @@ export function createTimeline(rows: NativeRow[]) {
   const running = new Set<number>()
   let cwd: Extract<NativeEvent, { kind: 'started' }>['config']['cwd'] | undefined
   let results = checks()
+  const blocks = createBlockPlacement(rows)
   function reset() {
+    blocks.reset()
     positions.clear()
     running.clear()
     results = checks()
@@ -92,6 +96,7 @@ export function createTimeline(rows: NativeRow[]) {
     if (event.kind === 'context-usage') return
     if (event.kind === 'started') {
       reset()
+      blocks.start(event)
       cwd = event.config.cwd
       return
     }
@@ -100,7 +105,11 @@ export function createTimeline(rows: NativeRow[]) {
       return
     }
     if (event.kind === 'tool') return place(event)
-    if (ended(event)) stop(event.kind === 'interrupted')
+    if (event.kind === 'block') return blocks.place(event)
+    if (ended(event)) {
+      stop(event.kind === 'interrupted')
+      blocks.stop(event.kind === 'interrupted')
+    }
     rows.push({ id: 'e' + event.sequence, kind: 'event', event, ...results.result() })
   }
   return { activity, reset }

@@ -30,6 +30,14 @@ describe('forkSeed: Entwurf einer Abzweigung', () => {
     expect(forkSeed(rows, texts, 'two', labels)).toBe('Du\nErste Frage\n\nAgent\nAntwort\n\nZweite Frage')
   })
 
+  it('übernimmt einen Inhaltsblock mit seiner Textalternative als Beitrag des Agenten', () => {
+    const block = { kind: 'block', id: 'b3', block: { alt: 'Diagramm: A nach B', type: 'diagram' } }
+    const withBlock = [...rows.slice(0, 3), block, ...rows.slice(3)] as NativeRow[]
+    expect(forkSeed(withBlock, texts, 'two', labels)).toBe(
+      'Du\nErste Frage\n\nAgent\nAntwort\n\nAgent\nDiagramm: A nach B\n\nZweite Frage'
+    )
+  })
+
   it('bleibt leer, wenn die Frage nicht im Verlauf steht', () => {
     expect(forkSeed(rows, texts, 'drei', labels)).toBe('')
   })
