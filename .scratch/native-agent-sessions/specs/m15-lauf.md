@@ -140,3 +140,11 @@ Nach den Nachentscheidungen N1 bis N5 liefen zwei Runden. Stand nach dem Merge v
 - Teilweise gebaut: S-41, das Angebot gibt es nur bei eingehängtem Markdown-Reiter (Dachkriterium 39.44 bleibt offen). S-60, der Ort für „Speicher“ steht nicht im Clickdummy. Die Zahlen nach einer Rücksicherung sind nach einem Neustart der App weg.
 - Produktentscheidung: S-28 und S-75, die rechte Ansicht je Projekt. Ein Fenster zeigt ein Projekt, der Ordnerwechsel öffnet ein zweites Fenster; die Ansicht über das Schließen und Öffnen zu halten, braucht gespeicherten Zustand. Nicht gebaut.
 - Weiter wie bisher: die E2E-Teile, die zwölf Anbieterfälle mit echtem Codex und Claude Code, macOS und Linux, die Messung für 10 und 100 Wechsel und die unabhängige Nachprüfung (60.4).
+
+## Nacharbeit CI und zweiter Merge von main (19.12.2026)
+
+- af8470263: zwei Template-Befunde von fallow behoben (`NativeContextTransmittedItem.vue`, `NativeWorkRetarget.vue` ausgelagert).
+- 8bb628861: Ein Ladeabbruch beim Schließen des Fensters gilt nicht mehr als Fehler (`window-load.ts`). Grund für das Rot der Eigenschaft `mcp-endpunkt-endet-mit-der-app` in E2E Linux 1/3.
+- 165195220: `app.quit()` läuft erst nach `will-quit` (`quit-flow.ts`). Beide Mängel bestehen auch in main.
+- f65351cbd: Merge von `origin/main` (873ceb6f0, mit #121, #124, #161). Main hat `SettingsGeneral.vue` und `NativeActions.vue` entfernt. Die Kontexthinweise (D41) stehen jetzt in `SettingsContextHints.vue` im Abschnitt Allgemein. „Arbeitsstand aus Chat“ (59) ist ein Eintrag im ⋯-Menü der Session (`pane-native-excerpts`). Die Composer-Teile von M15 liegen in `NativeComposerWork.vue`.
+- Weiter offen: Unter Windows endet die App mit laufender Session lokal teils erst nach dem harten Beenden (Eigenschaft unter Last 1 von 4 grün). Die Nummern 55 und 56 gibt es im Bereich doppelt (main und M15).
