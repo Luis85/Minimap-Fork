@@ -95,6 +95,18 @@ export const providerSettings = {
     'not-running': 'Ollama läuft nicht. Starte das Programm Ollama und prüfe erneut.',
     'not-installed': 'Ollama ist nicht installiert.'
   },
+  // Der Eintrag „Ollama“ unter Anbieter (ollama-integration/09, G23).
+  ollamaSettings: {
+    port: 'Port',
+    portRange: 'Port zwischen 1 und 65535',
+    model: 'Standardmodell',
+    none: 'Keine Vorgabe',
+    contexts: 'Kontext je Modell',
+    context: (model: string) => `Kontext für ${model}`,
+    tools: 'Werkzeuge',
+    chatOnly: 'Nur Chat',
+    recheck: 'Erneut prüfen'
+  },
   active: 'Aktiv',
   inactive: 'Deaktiviert',
   pathNote: 'Eine geprüfte Dateiwahl gilt sofort für neue Terminals.',

@@ -4,6 +4,7 @@
  * Die Antworten sind schon geprüft: Rohdaten verlassen den Adapter nicht.
  */
 import type { Refused } from '../../shared/file-problem'
+import type { OllamaAvailability, OllamaModel } from '../../shared/sessions/ollama'
 
 /**
  * Warum ein Aufruf nicht ging. `server-unreachable`: Verbindung abgelehnt (läuft nicht); `server-gone`: Verbindung
@@ -108,4 +109,19 @@ export interface OllamaApi {
     signal: AbortSignal,
     part: (chunk: OllamaChatPart) => void
   ): Promise<OllamaReply<OllamaChatDone>>
+}
+
+/**
+ * Was die Einstellungen unter Anbieter von Ollama lesen (ollama-integration/09): die Probe ohne Modellanfrage und die
+ * Modelle mit Fähigkeiten. Umgesetzt von `ollamaOn` in `adapters/ollama/index.ts`.
+ */
+export interface OllamaProbe {
+  availability(signal?: AbortSignal): Promise<OllamaAvailability>
+  models(signal?: AbortSignal): Promise<OllamaReply<OllamaModel[]>>
+}
+
+/** Was der Adapter aus den Einstellungen liest, bei jedem Aufruf neu (`ollamaPort`, `ollamaContexts`, ollama-integration/09). */
+export interface OllamaSettings {
+  port(): number
+  contextLength(model: string): number
 }

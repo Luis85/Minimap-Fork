@@ -4,7 +4,8 @@
  * Felder des früheren Dialogs „Anbieter“. Vorgaben, Tastenkürzel, Installationen mit
  * Verbindungen und Diagnose und die Regeln für diesen Ordner ändern einen Entwurf
  * (`use-provider-draft.ts`), „Speichern“ am Ende schreibt ihn. Verbindungen und Diagnose
- * prüfen und melden ab, ohne den Entwurf.
+ * prüfen und melden ab, ohne den Entwurf. Der Eintrag Ollama am Ende schreibt sofort, ohne Entwurf
+ * (ollama-integration/09).
  */
 import { computed, nextTick, useTemplateRef } from 'vue'
 import { targets } from '../../../../shared/provider-settings'
@@ -12,6 +13,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useProviderDraft } from '../../composables/use-provider-draft'
 import ProviderDefaults from './ProviderDefaults.vue'
 import ProviderInstallations from './ProviderInstallations.vue'
+import ProviderOllama from './ProviderOllama.vue'
 import ProviderPolicy from './ProviderPolicy.vue'
 
 const t = useMessages()
@@ -80,6 +82,7 @@ async function cancel(): Promise<void> {
       </button>
       <span v-if="saved" role="status" class="saved">{{ t.workflows.library.saved }}</span>
     </div>
+    <ProviderOllama />
   </div>
 </template>
 
