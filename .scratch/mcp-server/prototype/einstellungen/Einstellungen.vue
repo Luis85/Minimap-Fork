@@ -11,11 +11,9 @@
 import { nextTick, watch } from 'vue'
 import App from '@src/renderer/src/App.vue'
 import { m } from '@src/renderer/src/composables/use-i18n'
-import { useInboxSidebar } from '@src/renderer/src/composables/use-inbox-sidebar'
 import { usePluginStates } from '@src/renderer/src/composables/use-plugin-states'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
 import { receiveNotice } from '@src/renderer/src/frame/window-notices'
-import { useInboxViewStore } from '@src/renderer/src/stores/inbox-view'
 import { useMcpProjectStore } from '@src/renderer/src/stores/mcp-project'
 import { useClickdummy } from '@clickdummy/kit'
 import { allAs, DEFAULT_PORT } from './daten'
@@ -31,8 +29,6 @@ const actions = useSidebarActions()
 const endpoint = clickdummyEndpoint()
 const project = clickdummyProject()
 const projectStore = useMcpProjectStore()
-const inbox = useInboxSidebar()
-const inboxView = useInboxViewStore()
 const plugins = usePluginStates()
 
 /** Wartet, bis ein Element da ist; davor geht kein Sprung. */
@@ -70,8 +66,8 @@ async function show(name: string, next: Scenario): Promise<void> {
     await nextTick()
     receiveNotice({ message: m().mcpServer.startupPortInUse(DEFAULT_PORT), calm: true })
   } else if (next.inboxLink) {
-    inboxView.configure({ section: 'mcp' })
-    await inbox.openInboxSettings()
+    // Seit app-rahmen/87 steht der Verweis unter Inbox › Verbindungen und Diagnose auf der Seite Einstellungen.
+    await actions.settings('inbox-connections')
   } else {
     await actions.settings('mcp-server')
     await nextTick()

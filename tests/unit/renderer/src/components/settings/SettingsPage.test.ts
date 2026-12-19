@@ -37,7 +37,9 @@ async function page(
     api: {
       app: { trayAvailable: () => Promise.resolve(tray) },
       settings: { all: () => Promise.resolve({ ...settingDefaults(), ...values }) },
-      inboxExchange: { run: () => Promise.resolve({ state: 'templates', items: [] }) }
+      inboxExchange: { run: () => Promise.resolve({ state: 'templates', items: [] }) },
+      inboxAccess: { list: () => Promise.resolve({ value: { trust: 'approval', grants: [] } }) },
+      inbox: { reviewRoles: () => Promise.resolve({ value: [] }) }
     }
   })
   mounted = result.wrapper

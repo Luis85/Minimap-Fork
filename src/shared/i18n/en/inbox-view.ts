@@ -1,14 +1,5 @@
 export const view = {
   tabs: { messages: 'Messages', jobs: 'Jobs', agents: 'Agents', settings: 'Settings' },
-  sections: {
-    general: 'General',
-    limits: 'Execution and limits',
-    rights: 'Communication',
-    alerts: 'Notifications',
-    mcp: 'MCP and connections',
-    files: 'Protocol and files',
-    diagnosis: 'Diagnostics and recovery'
-  },
   mcpSettings: 'Go to “MCP servers” settings',
   groups: { pinned: 'Pinned', needs: 'Needs you', running: 'In progress', others: 'Other conversations' },
   labels: 'Labels',
@@ -38,7 +29,6 @@ export const view = {
   loading: 'Loading …',
   allDone: 'All done',
   newJob: 'New job',
-  editLimits: 'Edit limits …',
   current: 'In progress',
   jobsEmpty: 'No jobs',
   openProfiles: 'Manage profiles',

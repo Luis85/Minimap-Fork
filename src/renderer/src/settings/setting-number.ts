@@ -15,6 +15,18 @@ export function readSettingNumber(text: string, min: number, max: number): Setti
   return value >= min && value <= max ? { value } : { reason: 'range' }
 }
 
+/**
+ * Ein freies Zahlenfeld (Inbox › Ausführung, app-rahmen/87): leer heißt „Ohne Grenze“ und gilt als `undefined`;
+ * sonst wie `readSettingNumber`.
+ */
+export function readOptionalSettingNumber(
+  text: string,
+  min: number,
+  max: number
+): { value: number | undefined } | { reason: 'range' } {
+  return text.trim() === '' ? { value: undefined } : readSettingNumber(text, min, max)
+}
+
 /** Der Bereich als Wort: „1 bis 32“. */
 export const rangeWord = (words: SettingsPageMessages, min: number, max: number): string => words.range(min, max)
 

@@ -1,15 +1,6 @@
 export const view = {
   tabs: { messages: 'Nachrichten', jobs: 'Aufträge', agents: 'Agenten', settings: 'Einstellungen' },
-  sections: {
-    general: 'Allgemein',
-    limits: 'Ausführung und Grenzen',
-    rights: 'Kommunikation',
-    alerts: 'Benachrichtigungen',
-    mcp: 'MCP und Verbindungen',
-    files: 'Protokoll und Dateien',
-    diagnosis: 'Diagnose und Wiederherstellung'
-  },
-  /** Der Verweis im Abschnitt „MCP und Verbindungen“ auf die Gruppe der Einstellungen (mcp-server/09). */
+  /** Der Verweis unter Inbox › Verbindungen und Diagnose auf die Gruppe „MCP-Server“ (mcp-server/09, app-rahmen/87). */
   mcpSettings: 'Zu den Einstellungen „MCP-Server“',
   groups: { pinned: 'Angeheftet', needs: 'Braucht dich', running: 'In Arbeit', others: 'Weitere Unterhaltungen' },
   labels: 'Labels',
@@ -39,7 +30,6 @@ export const view = {
   loading: 'Wird geladen …',
   allDone: 'Alles erledigt',
   newJob: 'Neuer Auftrag',
-  editLimits: 'Grenzen bearbeiten …',
   current: 'In Arbeit',
   jobsEmpty: 'Keine Aufträge',
   openProfiles: 'Profile verwalten',

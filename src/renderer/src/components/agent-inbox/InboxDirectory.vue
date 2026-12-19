@@ -106,7 +106,7 @@ function write() {
       </select>
       <button class="button" @click="dialog = 'team'">{{ words.newTeam }}</button>
       <button class="button" @click="dialog = 'matrix'">{{ words.matrix }}</button>
-      <button class="button" @click="emit('rights')">{{ t.inbox.view.sections.rights }}</button>
+      <button class="button" @click="emit('rights')">{{ t.settingsPage.sections['inbox-communication'] }}</button>
       <button class="button quiet" @click="emit('manage')">{{ t.inbox.view.openProfiles }}</button>
     </div>
     <InboxTeamDialog v-if="dialog" :mode="dialog" @close="dialog = undefined" />

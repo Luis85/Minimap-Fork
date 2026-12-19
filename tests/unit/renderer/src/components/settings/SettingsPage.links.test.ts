@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mountWithApp } from '@tests/unit/mount'
 import { contract } from '@src/shared/contract'
-import { initialMemory } from '@src/shared/agent-inbox/view-memory'
 import type { SectionId } from '@src/renderer/src/settings/settings-sections'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useSettingsPageStore } from '@src/renderer/src/stores/settings-page'
@@ -35,10 +34,9 @@ async function page(section: SectionId = 'workflow') {
 }
 
 describe('Seite Einstellungen: Workflow › Board bis Welle 2 (app-rahmen/84)', () => {
-  it('Workflow › Board zeigt die drei Verweise der früheren Gruppe „Dieser Ordner“, Wörter aus dem Katalog', async () => {
+  it('Workflow › Board zeigt die Verweise der früheren Gruppe „Dieser Ordner“ ohne die Inbox (app-rahmen/87)', async () => {
     const { wrapper } = await page('workflow')
     expect(wrapper.findAll('.settings-links button').map((button) => button.text())).toEqual([
-      'Inbox-Einstellungen',
       'Autopilot-Einstellungen',
       'Workflow konfigurieren'
     ])
@@ -54,17 +52,6 @@ describe('Seite Einstellungen: Workflow › Board bis Welle 2 (app-rahmen/84)', 
     const { wrapper } = await page('workflow-templates')
     expect(wrapper.get('h1').text()).toBe('Workflow / Vorlagen')
     expect(wrapper.find('.settings-page-inner > :not(header)').exists()).toBe(false)
-  })
-
-  it('„Inbox-Einstellungen“ öffnet die Seite Inbox auf dem Reiter Einstellungen', async () => {
-    const { wrapper, api } = await page()
-    await wrapper.get('[data-link="inbox"]').trigger('click')
-    await flushPromises()
-    expect(useViewStore().page).toBe('inbox')
-    expect(api.inbox.updateView).toHaveBeenLastCalledWith({
-      kind: 'preferences',
-      value: { ...initialMemory().preferences, tab: 'settings' }
-    })
   })
 
   it('„Autopilot-Einstellungen“ zeigt den Abschnitt Autopilot, ohne Dialog (app-rahmen/89)', async () => {
