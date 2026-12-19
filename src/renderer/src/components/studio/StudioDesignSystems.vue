@@ -6,6 +6,9 @@
  * Einträgen nur Standard, offenes und auffälliges, dazu „Alle anzeigen (n)“.
  * Darunter die `DESIGN.md` des Projekts als „Nicht eingerichtet“. Anlegen,
  * Einrichten, Duplizieren und Löschen bitten den Store um ihren Dialog.
+ * `overview`: derselbe Abschnitt in der Studio-Übersicht ohne offenen Tab
+ * (D14, D39), mit schlichter Überschrift und immer aufgeklappt; das Zuklappen
+ * gehört der Seitenleiste.
  */
 import { computed, ref } from 'vue'
 import { menuEntries } from '../../../../shared/commands'
@@ -28,6 +31,7 @@ import ContextMenu from '../ui/ContextMenu.vue'
 import StudioDesignSystemRow from './StudioDesignSystemRow.vue'
 import StudioDesignSystemUnset from './StudioDesignSystemUnset.vue'
 
+const props = withDefaults(defineProps<{ overview?: boolean }>(), { overview: false })
 const t = useMessages()
 const studio = useStudioStore()
 const store = useStudioDesignSystemsStore()
@@ -41,8 +45,10 @@ const toggleAll = computed(() => visible.value.hidden > 0 || (showAll.value && r
 const toggleAllLabel = computed(() =>
   showAll.value ? t.value.studio.designSystems.showLess : t.value.studio.designSystems.showAll(rows.value.length)
 )
+/** Zugeklappt nur in der Seitenleiste; die Übersicht zeigt den Abschnitt immer. */
+const collapsed = computed(() => !props.overview && store.collapsed)
 /** Zugeklappt steht die Zahl der Designsysteme neben der Überschrift, ohne welche keine. */
-const collapsedCount = computed(() => (store.collapsed ? rows.value.length : 0))
+const collapsedCount = computed(() => (collapsed.value ? rows.value.length : 0))
 
 const { menu, menuRow, showMenu, showMenuBelow, closeMenu } = useAnchoredMenu(() => rows.value)
 
@@ -84,7 +90,9 @@ const menuItems = computed<MenuItem[]>(() => {
 
 <template>
   <div class="heading-row">
+    <h3 v-if="props.overview" class="overview-heading">{{ t.studio.designSystems.heading }}</h3>
     <button
+      v-else
       type="button"
       class="section-toggle"
       data-design-systems-toggle
@@ -108,7 +116,7 @@ const menuItems = computed<MenuItem[]>(() => {
       <AppIcon name="plus" />
     </button>
   </div>
-  <template v-if="!store.collapsed">
+  <template v-if="!collapsed">
     <div v-if="!rows.length" class="empty">
       <button type="button" class="button" data-design-systems-empty @click="showAddMenu">
         {{ t.studio.designSystems.add }}
@@ -169,6 +177,14 @@ const menuItems = computed<MenuItem[]>(() => {
   border: 0;
   border-radius: var(--radius-s);
   cursor: pointer;
+}
+
+.overview-heading {
+  margin: 0;
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 600;
 }
 
 .section-toggle:hover {
