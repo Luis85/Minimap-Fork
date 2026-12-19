@@ -184,4 +184,12 @@ describe('Sessions der Umgebung', () => {
     expect(projectFolderName('/work/demo.x_1')).toBe('-work-demo-x-1')
     expect(environmentUsage(stateOf(bare, foreign), scope).map((usage) => usage.sessionId)).toEqual([FORK])
   })
+
+  it('vergleicht den Projektordner unter Windows ohne Groß und klein, unter Linux genau', () => {
+    const file = fileReader()
+    const other = session(FORK, file(`/claude/projects/${projectFolderName('C:\\Work\\Demo')}/f.jsonl`, 'route'))
+    const lower = { ...scope, environment: 'c:\\work\\demo', worktrees: [] }
+    expect(belongsTo(other, { ...lower, platform: 'win32' })).toBe(true)
+    expect(belongsTo(other, { ...lower, platform: 'posix' })).toBe(false)
+  })
 })

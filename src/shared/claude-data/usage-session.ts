@@ -117,6 +117,14 @@ export function projectFolderName(path: string): string {
 }
 
 /**
+ * Ein Projektordner zum Vergleich: unter Windows und macOS ohne Groß und klein, weil deren Dateisysteme
+ * `C:\Work` und `c:\work` als denselben Ordner nehmen und Claude Code den Namen aus der Schreibung des Aufrufs bildet.
+ */
+export function projectFolderKey(name: string, platform: UsageScope['platform']): string {
+  return platform === 'posix' ? name : name.toLowerCase()
+}
+
+/**
  * Gehört die Session zur Umgebung? Ja, wenn ein `cwd` ihrer Zeilen oder ein
  * `originalCwd` aus `worktree-state` in der Umgebung oder einem ihrer
  * Worktrees liegt. Ohne beides entscheidet der Projektordner, in dem sie liegt.
@@ -126,7 +134,9 @@ export function belongsTo(read: SessionRead, { environment, worktrees, platform 
   const places = files.flatMap(({ usage }) => [...usage.cwds, ...usage.originalCwds])
   if (places.length) return places.some((cwd) => inEnvironment(environment, cwd, worktrees, platform))
   const folder = read.main?.mark.path.split(/[\\/]/).at(-2)
-  return folder !== undefined && [environment, ...worktrees].some((path) => projectFolderName(path) === folder)
+  if (folder === undefined) return false
+  const key = projectFolderKey(folder, platform)
+  return [environment, ...worktrees].some((path) => projectFolderKey(projectFolderName(path), platform) === key)
 }
 
 /** Die Sessions der Umgebung. */

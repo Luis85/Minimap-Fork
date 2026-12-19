@@ -14,6 +14,7 @@ import { join } from 'node:path'
 import { sessionIdFrom, type SessionId } from '../../../shared/brands'
 import { emptyFileUsage, takeUsageLines, usageFileKey, type UsageContext } from '../../../shared/claude-data/usage-file'
 import {
+  projectFolderKey,
   projectFolderName,
   type FileRead,
   type SessionRead,
@@ -108,7 +109,7 @@ const CLAUDE_WORKTREES = projectFolderName('/.claude/worktrees/')
  * nicht lesbar ist.
  */
 async function projectFolders(projects: string, scope: UsageScope): Promise<string[] | undefined> {
-  const key = (name: string) => (scope.platform === 'posix' ? name : name.toLowerCase())
+  const key = (name: string) => projectFolderKey(name, scope.platform)
   const exact = new Set([scope.environment, ...scope.worktrees].map((path) => key(projectFolderName(path))))
   const nested = key(projectFolderName(scope.environment) + CLAUDE_WORKTREES)
   const wanted = (name: string) => exact.has(key(name)) || key(name).startsWith(nested)
