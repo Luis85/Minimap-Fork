@@ -3,7 +3,9 @@ import { test, expect } from '@playwright/test'
 test('Gemini übernimmt das gemeinsame Ziel und das aktuelle Modellangebot', async ({ page }) => {
   await page.goto('/?view=mixed')
   await page.locator('#ribbon-settings').click()
-  const preferences = page.locator('#settings-providers')
+  // Die Seite zeigt einen Abschnitt (app-rahmen/84): Anbieter über die Gliederung.
+  await page.locator('#sidebar-panel-settings button[data-group="providers"]').click()
+  const preferences = page.locator('.settings-page[data-section="providers"]')
   await preferences
     .getByRole('combobox', { name: 'Für alle Ordner', exact: true })
     .selectOption({ label: 'Gemini · Terminal' })

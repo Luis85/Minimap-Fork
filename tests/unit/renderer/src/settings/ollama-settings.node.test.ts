@@ -1,12 +1,6 @@
 import { expect, it } from 'vitest'
 import type { OllamaModel } from '@src/shared/sessions/ollama'
-import {
-  contextInput,
-  modelChoices,
-  portInput,
-  withContext,
-  withFolderModel
-} from '@src/renderer/src/settings/ollama-settings'
+import { modelChoices, withContext, withFolderModel } from '@src/renderer/src/settings/ollama-settings'
 
 const model = (name: string, tools: boolean): OllamaModel => ({
   name,
@@ -14,19 +8,6 @@ const model = (name: string, tools: boolean): OllamaModel => ({
   tools,
   thinking: false,
   contextLength: null
-})
-
-it('Port und Kontext nur als ganze Zahl in den Grenzen', () => {
-  expect(portInput('11500')).toBe(11500)
-  expect(portInput(' 11500 ')).toBe(11500)
-  expect(portInput('0')).toBeUndefined()
-  expect(portInput('70000')).toBeUndefined()
-  expect(portInput('1e4')).toBeUndefined()
-  expect(portInput('')).toBeUndefined()
-  expect(contextInput('16384')).toBe(16384)
-  expect(contextInput('100')).toBeUndefined()
-  expect(contextInput('2000000')).toBeUndefined()
-  expect(contextInput('4096.5')).toBeUndefined()
 })
 
 it('Kontext je Modell: die Vorgabe 8192 steht nicht in der Einstellung', () => {

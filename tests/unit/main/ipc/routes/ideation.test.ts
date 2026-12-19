@@ -24,7 +24,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await rm(root, { recursive: true, force: true })
 })
-const request = { idea: 'Bei einem Buch die gelesene Seite markieren', research: true }
+const request = { idea: 'Bei einem Buch die gelesene Seite markieren', research: true, designSystem: null }
 function setup(waitForReply?: (signal: AbortSignal) => Promise<void>) {
   const page = fakePage(7)
   const other = fakePage(8)
@@ -171,7 +171,7 @@ it('behält den genauen Zitatabschluss bei und sendet keine lokalen Persona-Bele
   async function generate(parent?: string, feedback?: string) {
     const job = await call(
       ideation.start,
-      { idea: request.idea, research: false, ...(parent && feedback ? { parent, feedback } : {}) },
+      { idea: request.idea, research: false, designSystem: null, ...(parent && feedback ? { parent, feedback } : {}) },
       page
     )
     if ('reason' in job) throw new Error(job.reason)

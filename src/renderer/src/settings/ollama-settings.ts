@@ -1,27 +1,8 @@
 /**
- * Die reinen Teile des Eintrags „Ollama“ unter Anbieter (ollama-integration/09): Eingaben lesen und die neuen Werte
+ * Die reinen Teile des Eintrags „Ollama“ unter Anbieter (ollama-integration/09): die neuen Werte
  * der Einstellungen `ollamaPort`, `ollamaFolderModels` und `ollamaContexts` bilden.
  */
-import {
-  OLLAMA_DEFAULT_CONTEXT,
-  OLLAMA_MAX_CONTEXT,
-  OLLAMA_MAX_PORT,
-  OLLAMA_MIN_CONTEXT,
-  type OllamaModel
-} from '../../../shared/sessions/ollama'
-
-function wholeIn(text: string, min: number, max: number): number | undefined {
-  const trimmed = text.trim()
-  if (!/^\d+$/.test(trimmed)) return undefined
-  const value = Number(trimmed)
-  return value >= min && value <= max ? value : undefined
-}
-
-/** Der Port aus dem Feld; `undefined`: keine ganze Zahl von 1 bis 65535. */
-export const portInput = (text: string) => wholeIn(text, 1, OLLAMA_MAX_PORT)
-
-/** `num_ctx` aus dem Feld; `undefined`: außerhalb der Grenzen der Einstellung. */
-export const contextInput = (text: string) => wholeIn(text, OLLAMA_MIN_CONTEXT, OLLAMA_MAX_CONTEXT)
+import { OLLAMA_DEFAULT_CONTEXT, type OllamaModel } from '../../../shared/sessions/ollama'
 
 /** Der Kontext eines Modells gesetzt; die Vorgabe fällt aus der Einstellung, damit sie einer neuen Vorgabe folgt. */
 export function withContext(contexts: Readonly<Record<string, number>>, model: string, value: number) {

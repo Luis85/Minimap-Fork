@@ -1,18 +1,20 @@
 <script setup lang="ts">
 /**
- * Der Eintrag „Ollama“ der Gruppe Anbieter (ollama-integration/09, G23): Zustand als Wort mit Version, Port,
- * Standardmodell und Kontext je Modell (`ProviderOllamaContexts.vue`). Port und Kontext gelten für alle Ordner, das Standardmodell auch für diesen
- * Ordner. Anders als der Entwurf darüber schreibt jedes Feld sofort in die Einstellungen (`settings.set`), wie die
- * Gruppe MCP-Server; ein neuer Port prüft gleich neu. Den Zustand fragt der Eintrag beim Erscheinen und auf Knopfdruck.
+ * Abschnitt „Anbieter › Ollama“ (ollama-integration/09, G23; in Zeilen nach app-rahmen/86): Zustand als Wort mit
+ * Version, Port, Standardmodell und Kontext je Modell (`ProviderOllamaContexts.vue`). Port und Kontext gelten für alle
+ * Ordner, das Standardmodell auch für diesen Ordner. Jedes Feld schreibt sofort in die Einstellungen
+ * (`settings.set`); ein neuer Port prüft gleich neu. Den Zustand fragt der Abschnitt beim Erscheinen und auf Knopfdruck.
  */
-import { computed, onMounted, ref, shallowRef, useId, watch } from 'vue'
-import type { OllamaStatus } from '../../../../shared/sessions/ollama'
+import { computed, onMounted, ref, shallowRef } from 'vue'
+import { OLLAMA_MAX_PORT, type OllamaStatus } from '../../../../shared/sessions/ollama'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
-import { modelChoices, portInput, withFolderModel } from '../../settings/ollama-settings'
+import { modelChoices, withFolderModel } from '../../settings/ollama-settings'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useSettingsStore } from '../../stores/settings'
 import ProviderOllamaContexts from './ProviderOllamaContexts.vue'
+import SettingsNumber from './SettingsNumber.vue'
+import SettingsRow from './SettingsRow.vue'
 
 const t = useMessages()
 const words = computed(() => t.value.providerSettings)
@@ -20,8 +22,6 @@ const own = computed(() => words.value.ollamaSettings)
 const settings = useSettingsStore()
 const environments = useEnvironmentStore()
 const folder = computed(() => environments.environment?.path)
-const portId = useId()
-const hintId = useId()
 
 const status = shallowRef<OllamaStatus>()
 const checking = ref(false)
@@ -54,15 +54,8 @@ const version = computed(() => {
   return !checking.value && availability?.state === 'ready' ? availability.version : undefined
 })
 
-const port = ref(String(settings.values.ollamaPort))
-watch(
-  () => settings.values.ollamaPort,
-  (value) => (port.value = String(value))
-)
-const portValid = computed(() => portInput(port.value) !== undefined)
-function commitPort(): void {
-  const value = portInput(port.value)
-  if (value === undefined || value === settings.values.ollamaPort) return
+function commitPort(value: number): void {
+  if (value === settings.values.ollamaPort) return
   settings.set('ollamaPort', value)
   void check()
 }
@@ -76,69 +69,43 @@ function choiceLabel(choice: { name: string; tools: boolean | null }): string {
   if (choice.tools === null) return choice.name
   return `${choice.name} — ${choice.tools ? own.value.tools : own.value.chatOnly}`
 }
-function chooseGlobal(model: string | null): void {
-  settings.set('ollamaModel', model)
+const picked = (event: Event): string | null => (event.target as HTMLSelectElement).value || null
+function chooseGlobal(event: Event): void {
+  settings.set('ollamaModel', picked(event))
 }
-function chooseFolder(model: string | null): void {
+function chooseFolder(event: Event): void {
   if (folder.value)
-    settings.set('ollamaFolderModels', withFolderModel(settings.values.ollamaFolderModels, folder.value, model))
+    settings.set('ollamaFolderModels', withFolderModel(settings.values.ollamaFolderModels, folder.value, picked(event)))
 }
 </script>
 
 <template>
-  <section class="ollama">
-    <h3>{{ words.ollama }}</h3>
-    <div class="state control-row">
-      <span role="status">{{ stateWord }}<template v-if="version"> · {{ words.version }} {{ version }}</template></span>
-      <button type="button" class="button recheck" :disabled="checking" @click="check">{{ own.recheck }}</button>
-    </div>
-    <div class="fields">
-      <label class="field" :for="portId"
-        ><span class="caption">{{ own.port }}</span>
-        <input
-          :id="portId"
-          v-model="port"
-          class="port"
-          inputmode="numeric"
-          :aria-invalid="!portValid"
-          :aria-describedby="portValid ? undefined : hintId"
-          @change="commitPort"
-        />
-      </label>
-      <label class="field"
-        ><span class="caption">{{ own.model }} · {{ words.global }}</span>
-        <select
-          class="model-global"
-          :value="settings.values.ollamaModel"
-          @change="chooseGlobal(($event.target as HTMLSelectElement).value || null)"
-        >
-          <option value="">{{ own.none }}</option>
-          <option v-for="choice in choices" :key="choice.name" :value="choice.name">{{ choiceLabel(choice) }}</option>
-        </select>
-      </label>
-      <label v-if="folder" class="field"
-        ><span class="caption">{{ own.model }} · {{ words.folder }}</span>
-        <select
-          class="model-folder"
-          :value="folderModel ?? ''"
-          @change="chooseFolder(($event.target as HTMLSelectElement).value || null)"
-        >
-          <option value="">{{ words.inherit }}</option>
-          <option v-for="choice in choices" :key="choice.name" :value="choice.name">{{ choiceLabel(choice) }}</option>
-        </select>
-      </label>
-    </div>
-    <small v-if="!portValid" :id="hintId" class="hint" role="status">{{ own.portRange }}</small>
-    <ProviderOllamaContexts v-if="models.length" :models="models" />
-  </section>
+  <SettingsRow :label="own.state" setting="ollama-state" group>
+    <span class="state" role="status"
+      >{{ stateWord }}<template v-if="version"> · {{ words.version }} {{ version }}</template></span
+    >
+    <button type="button" class="button recheck" :disabled="checking" @click="check">{{ own.recheck }}</button>
+  </SettingsRow>
+  <SettingsNumber
+    :label="own.port"
+    setting="ollama-port"
+    scope="all"
+    :model-value="settings.values.ollamaPort"
+    :min="1"
+    :max="OLLAMA_MAX_PORT"
+    @update:model-value="commitPort"
+  />
+  <SettingsRow :label="own.model" setting="ollama-model" scope="all">
+    <select class="model-global" :value="settings.values.ollamaModel ?? ''" @change="chooseGlobal">
+      <option value="">{{ own.none }}</option>
+      <option v-for="choice in choices" :key="choice.name" :value="choice.name">{{ choiceLabel(choice) }}</option>
+    </select>
+  </SettingsRow>
+  <SettingsRow v-if="folder" :label="own.model" setting="ollama-folder-model" scope="folder">
+    <select class="model-folder" :value="folderModel ?? ''" @change="chooseFolder">
+      <option value="">{{ words.inherit }}</option>
+      <option v-for="choice in choices" :key="choice.name" :value="choice.name">{{ choiceLabel(choice) }}</option>
+    </select>
+  </SettingsRow>
+  <ProviderOllamaContexts v-if="models.length" :models="models" />
 </template>
-
-<style scoped src="./settings-providers.css"></style>
-<style scoped>
-.port {
-  width: 100%;
-}
-.hint {
-  color: var(--red);
-}
-</style>

@@ -34,16 +34,20 @@ async function entry(
   if (options.folder) useEnvironmentStore().environment = { name: 'demo', path: absolutePath(options.folder) }
   useSettingsStore().follow()
   await flushPromises()
-  return { ...mounted, status: () => mounted.wrapper.get('.state [role=status]').text() }
+  return { ...mounted, status: () => mounted.wrapper.get('[data-setting="ollama-state"] [role=status]').text() }
 }
 
-describe('Einstellungen › Anbieter › Ollama (ollama-integration/09)', () => {
+describe('Einstellungen › Anbieter › Ollama in Zeilen (ollama-integration/09, G23)', () => {
   it('zeigt den Zustand als Wort mit Version und die Modelle mit Fähigkeit', async () => {
     const { wrapper, status } = await entry()
     expect(status()).toBe('Bereit · Version 0.13.0')
     const options = wrapper.findAll('.model-global option').map((option) => option.text())
     expect(options).toEqual(['Keine Vorgabe', 'qwen3:1.7b — Werkzeuge', 'gemma3:1b — Nur Chat'])
-    expect(wrapper.findAll('.context .name').map((name) => name.text())).toEqual(['qwen3:1.7b', 'gemma3:1b'])
+    const contexts = wrapper.findAll('[data-setting^="ollama-context-"] .settings-row-label > span')
+    expect(contexts.map((label) => label.text())).toEqual([
+      'Kontext für qwen3:1.7b · Werkzeuge',
+      'Kontext für gemma3:1b · Nur Chat'
+    ])
   })
 
   it.each([
@@ -52,7 +56,7 @@ describe('Einstellungen › Anbieter › Ollama (ollama-integration/09)', () => 
   ] as const)('ohne Server (%s) ein Wort ohne Version und ohne Kontextliste', async (state, word) => {
     const { wrapper, status } = await entry({ availability: { state }, models: [] })
     expect(status()).toBe(word)
-    expect(wrapper.find('.contexts').exists()).toBe(false)
+    expect(wrapper.find('[data-setting="ollama-contexts"]').exists()).toBe(false)
   })
 
   it('Englisch aus dem Katalog', async () => {
@@ -64,15 +68,15 @@ describe('Einstellungen › Anbieter › Ollama (ollama-integration/09)', () => 
 
   it('der Port gilt für alle Ordner, nur gültig, und prüft danach neu', async () => {
     const { wrapper, api } = await entry()
-    const port = wrapper.get('input.port')
+    const row = wrapper.get('[data-setting="ollama-port"]')
+    expect(row.get('.settings-row-scope').text()).toBe('Alle Ordner')
+    const port = row.get('input')
     expect((port.element as HTMLInputElement).value).toBe('11434')
     await port.setValue('70000')
-    await port.trigger('change')
     expect(api.settings.set).not.toHaveBeenCalled()
     expect(port.attributes('aria-invalid')).toBe('true')
-    expect(wrapper.get('.hint').text()).toBe('Port zwischen 1 und 65535')
+    expect(row.get('.state.error').text()).toBe('1 bis 65535')
     await port.setValue('11500')
-    await port.trigger('change')
     await flushPromises()
     expect(api.settings.set).toHaveBeenCalledExactlyOnceWith({ key: 'ollamaPort', value: 11500 })
     expect(api.ollama.status).toHaveBeenCalledTimes(2)
@@ -81,6 +85,10 @@ describe('Einstellungen › Anbieter › Ollama (ollama-integration/09)', () => 
   it('das Standardmodell für alle Ordner und für diesen Ordner; „Globale Vorgabe“ nimmt die Wahl des Ordners zurück', async () => {
     const stored = { ollamaModel: 'qwen3:1.7b', ollamaFolderModels: { '/anderer': 'gemma3:1b' } }
     const { wrapper, api } = await entry(ready, { folder: '/demo', stored })
+    const scopes = ['ollama-model', 'ollama-folder-model'].map((setting) =>
+      wrapper.get(`[data-setting="${setting}"] .settings-row-scope`).text()
+    )
+    expect(scopes).toEqual(['Alle Ordner', 'Dieser Ordner'])
     expect((wrapper.get('.model-global').element as HTMLSelectElement).value).toBe('qwen3:1.7b')
     await wrapper.get('.model-folder').setValue('gemma3:1b')
     expect(api.settings.set).toHaveBeenLastCalledWith({
@@ -104,9 +112,10 @@ describe('Einstellungen › Anbieter › Ollama (ollama-integration/09)', () => 
     expect(wrapper.findAll('.model-global option').map((option) => option.text())).toEqual(['Keine Vorgabe', 'alt:7b'])
   })
 
-  it('Kontext je Modell: 8192 ohne Einstellung, ein ungültiger Wert springt zurück', async () => {
+  it('Kontext je Modell für alle Ordner: 8192 ohne Einstellung, ein ungültiger Wert nennt den Bereich und schreibt nichts', async () => {
     const { wrapper, api } = await entry(ready, { stored: { ollamaContexts: { 'gemma3:1b': 4096 } } })
-    const input = (model: string) => wrapper.get<HTMLInputElement>(`input[aria-label="Kontext für ${model}"]`)
+    expect(wrapper.get('[data-setting="ollama-contexts"]').text()).toBe('Kontext je ModellAlle Ordner')
+    const input = (model: string) => wrapper.get<HTMLInputElement>(`[data-setting="ollama-context-${model}"] input`)
     expect(input('qwen3:1.7b').element.value).toBe('8192')
     expect(input('gemma3:1b').element.value).toBe('4096')
     await input('qwen3:1.7b').setValue('16384')
@@ -117,6 +126,6 @@ describe('Einstellungen › Anbieter › Ollama (ollama-integration/09)', () => 
     api.settings.set.mockClear()
     await input('gemma3:1b').setValue('100')
     expect(api.settings.set).not.toHaveBeenCalled()
-    expect(input('gemma3:1b').element.value).toBe('4096')
+    expect(input('gemma3:1b').attributes('aria-invalid')).toBe('true')
   })
 })

@@ -13,6 +13,8 @@ import type { Settings } from '../settings'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { TextSearch } from '../ports/text-search'
+import type { MarkdownSource } from '../ports/markdown-source'
+import type { ImportPlanner } from '../ports/import-planner'
 import type { PluginPorts } from '../ipc/plugins'
 import type { AppTray } from '../ports/app-tray'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
@@ -44,7 +46,11 @@ import type { EndpointVariables } from '../mcp-endpoint'
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends StudioAppParts {
   workflowHttp?: WorkflowHttp
-  workflowCipher?: WorkflowCipher
+  /**
+   * Die Ports des Workflows, wie sie die Routen nehmen: Verschlüsselung der Geheimnisse, dazu Quelle
+   * (nur lesend) sowie Übersicht und Plan außerhalb der Ereignisschleife eines Imports (workflow-board/60).
+   */
+  workflowPorts: { workflowCipher?: WorkflowCipher; markdownSource: MarkdownSource; importPlanner: ImportPlanner }
   resolveCodex?: ResolveExecutable
   directTerminal?: (settings: () => { enabled: boolean; file?: string }) => NonNullable<ProviderInstance['terminal']>
   imageNetwork: ImageNetwork

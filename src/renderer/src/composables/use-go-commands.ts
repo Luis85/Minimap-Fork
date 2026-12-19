@@ -68,7 +68,8 @@ export function useGoCommands(context: GoContext): ReturnType<typeof goHandlers>
       drag.closePicker()
       void context.showArea(area, { overview, focus, ...(section && { section }) })
     },
-    settings: () => void actions.settings(),
+    // „Gehe zu → Einstellungen“ und Strg+, (Cmd+,): die Seite mit dem Fokus im Filter (app-rahmen/84).
+    settings: () => void actions.settings(undefined, { filter: true }),
     openSession: (plan) => {
       // „Nächste Session, die dich braucht“: öffnen und im Baum aufdecken.
       openSession(plan.session)

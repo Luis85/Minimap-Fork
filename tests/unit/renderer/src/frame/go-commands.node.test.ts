@@ -48,22 +48,19 @@ describe('Gehe zu: Befehle aus dem Menü und über Kürzel', () => {
     expect(planGo('settings', state({ covered: true }))).toEqual({ do: 'nothing' })
   })
 
-  it('IDs und Kürzel von Explorer, Sessions und Feature Backlog bleiben; die neuen Bereiche haben keins', () => {
+  it('IDs und Kürzel von Explorer, Sessions und Feature Backlog bleiben; die neuen Bereiche haben keins, Einstellungen Strg+,', () => {
     expect(appMenuKeys('win32', 'go-explorer')).toBe('Control+Shift+E')
     expect(appMenuKeys('win32', 'go-sessions')).toBe('Control+Shift+S')
     expect(appMenuKeys('win32', 'go-features')).toBe('Control+Shift+F')
     expect(appMenuKeys('darwin', 'go-explorer')).toBe('Command+Shift+E')
-    for (const id of [
-      'go-workspace',
-      'go-inbox',
-      'go-workflows',
-      'go-worktrees',
-      'go-studio',
-      'go-settings'
-    ] as const) {
+    for (const id of ['go-workspace', 'go-inbox', 'go-workflows', 'go-worktrees', 'go-studio'] as const) {
       expect(appMenuKeys('win32', id)).toBe('')
       expect(appMenuKeys('darwin', id)).toBe('')
     }
+    // Einstellungen: die Konvention der Systeme (app-rahmen/84, Plan einstellungen-neu, Entscheidung 7).
+    expect(appMenuKeys('win32', 'go-settings')).toBe('Control+,')
+    expect(appMenuKeys('linux', 'go-settings')).toBe('Control+,')
+    expect(appMenuKeys('darwin', 'go-settings')).toBe('Command+,')
   })
 
   it('ein Dialog oder die Suche behält die Tastatur: nichts geschieht', () => {

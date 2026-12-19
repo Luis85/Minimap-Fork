@@ -113,11 +113,11 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     ['de', 'Einstellungen'],
     ['en', 'Settings']
   ] as const)(
-    'findet „Gehe zu → Einstellungen“ unter seinem Titel mit Symbol settings (%s, app-rahmen/75)',
+    'findet „Gehe zu → Einstellungen“ unter seinem Titel mit Symbol settings und Strg+, (%s, app-rahmen/75, 84)',
     (lang, title) => {
       const { actions } = source({ messages: messagesFor(lang) })
       const hit = actions.search(title, signal).find((one) => one.id === 'go-settings')
-      expect(hit).toEqual(expect.objectContaining({ id: 'go-settings', icon: 'settings', keys: undefined }))
+      expect(hit).toEqual(expect.objectContaining({ id: 'go-settings', icon: 'settings', keys: 'Ctrl+,' }))
       expect(hit!.parts.map(({ text }) => text).join('')).toBe(title)
     }
   )

@@ -41,8 +41,10 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       sessionsLayout: 'cards',
       backlogCollapsed: {},
       gitBar: {},
+      requirementsImport: {},
       sessionTreeCollapsed: {},
       sessionTreeGrouping: {},
+      studioDesignSystemsCollapsed: {},
       worktreeSections: {},
       workflowOpenOnly: false,
       workflowLibraryLayout: 'gallery',
@@ -224,6 +226,11 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
     })
     expect(values.sessionTreeGrouping).toEqual({ '/a': 'flat', '/b': 'grouped' })
     expect(invalid).toEqual([])
+  })
+
+  it('Abschnitt „Designsysteme“ je Ordner (design-systems/05): nur ein Wahrheitswert gilt', () => {
+    const { values } = readSettings({ studioDesignSystemsCollapsed: { '/a': true, '/b': false, '/c': 'ja' } })
+    expect(values.studioDesignSystemsCollapsed).toEqual({ '/a': true, '/b': false })
   })
 
   it('Abschnitte der Ansicht eines Worktrees (worktree-management/29): ein fremder fällt weg, die anderen bleiben', () => {

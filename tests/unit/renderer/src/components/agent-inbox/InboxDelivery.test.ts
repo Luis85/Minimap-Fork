@@ -1,4 +1,3 @@
-import { createPinia } from 'pinia'
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { defaultDeliverySettings, type Delivery, type DeliverySnapshot } from '@src/shared/agent-inbox/delivery'
@@ -6,7 +5,6 @@ import type { InboxMessage, InboxSnapshot } from '@src/shared/agent-inbox/model'
 import InboxAttentionLinks from '@src/renderer/src/components/agent-inbox/InboxAttentionLinks.vue'
 import { useInboxStore } from '@src/renderer/src/stores/inbox'
 import { useInboxAttentionStore } from '@src/renderer/src/stores/inbox-attention'
-import InboxDeliverySettings from '@src/renderer/src/components/agent-inbox/InboxDeliverySettings.vue'
 import InboxLiveDelivery from '@src/renderer/src/components/agent-inbox/InboxLiveDelivery.vue'
 import InboxMessageDeliveries from '@src/renderer/src/components/agent-inbox/InboxMessageDeliveries.vue'
 import { useInboxDelivery } from '@src/renderer/src/stores/inbox-delivery'
@@ -188,62 +186,5 @@ describe('Zustellungen in der Inbox', () => {
     }
     await flushPromises()
     expect(wrapper.get('.chain-stop').text()).toContain('angehalten')
-  })
-
-  it('prüft optionale Grenzen und speichert das Abschalten getrennt von unveränderten Werten', async () => {
-    const pinia = createPinia()
-    const settings = { ...defaultDeliverySettings, hourly: 12, perAgent: 4, queue: 0 }
-    useInboxDelivery(pinia).snapshot = { ...snapshot, settings }
-    const { wrapper, api } = mountWithApp(InboxDeliverySettings, {
-      pinia,
-      api: {
-        inbox: {
-          deliveryProvider: vi.fn().mockResolvedValue({ authStatus: 'signed-in' }),
-          configureDelivery: vi.fn().mockResolvedValue({ ok: true })
-        }
-      }
-    })
-    mounted = wrapper
-    const hourly = wrapper.get<HTMLInputElement>('input[name="hourly"]')
-    expect(hourly.element.value).toBe('12')
-    await hourly.setValue(0)
-    const active = wrapper.get('input[name="activeChains"]')
-    await active.setValue(10001)
-    expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeDefined()
-    await wrapper.get('form').trigger('submit')
-    expect(api.inbox.configureDelivery).not.toHaveBeenCalled()
-    await active.setValue(3)
-    await wrapper.get('form').trigger('submit')
-    await flushPromises()
-    expect(api.inbox.configureDelivery).toHaveBeenCalledExactlyOnceWith({
-      settings: { ...settings, hourly: 0, activeChains: 3 }
-    })
-    expect(wrapper.emitted('close')).toHaveLength(1)
-  })
-  it('prüft den Provider beim Öffnen und speichert Pause und Grenzen erst mit Übernehmen', async () => {
-    const { wrapper, api } = mountWithApp(InboxDeliverySettings, {
-      api: {
-        inbox: {
-          deliveryProvider: vi.fn().mockResolvedValue({ authStatus: 'signed-out', version: '2.1.345' }),
-          configureDelivery: vi.fn().mockResolvedValue({ ok: true })
-        }
-      }
-    })
-    mounted = wrapper
-    await flushPromises()
-    expect(api.inbox.deliveryProvider).toHaveBeenCalledTimes(1)
-    expect(wrapper.get('.provider').text()).toContain('nicht angemeldet')
-    await wrapper.get('input[type="checkbox"]').setValue(true)
-    for (const key of ['hourly', 'perAgent', 'activeChains', 'queue']) {
-      expect(wrapper.get<HTMLInputElement>('input[name="' + key + '"]').element.value).toBe('0')
-    }
-    await wrapper.get('input[name="concurrent"]').setValue(3)
-    expect(api.inbox.configureDelivery).not.toHaveBeenCalled()
-    await wrapper.get('form').trigger('submit')
-    await flushPromises()
-    expect(api.inbox.configureDelivery).toHaveBeenCalledWith({
-      settings: { ...defaultDeliverySettings, concurrent: 3, paused: true }
-    })
-    expect(wrapper.emitted('close')).toHaveLength(1)
   })
 })

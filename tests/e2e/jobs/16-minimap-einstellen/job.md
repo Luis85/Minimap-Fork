@@ -16,37 +16,38 @@ Ersatzteile: keine über Nordlicht hinaus. Echt sind Fenster, Fokus, IPC, das Me
 
 Datei: `einstellungen-oeffnen.e2e.mjs`
 
-- **Auslöser:** „Gehe zu → Einstellungen“ im Menü oder „Einstellungen“ im Ribbon; ein Eintrag der Gliederung in der Seitenleiste; ein Feld einer Gruppe.
-- **Ergebnis:** Die Seite Einstellungen steht im Hauptbereich, ihre Überschrift hat den Fokus, die Seitenleiste zeigt die Gliederung; ein Eintrag springt zu seiner Gruppe; „Automatisch speichern“ wirkt sofort, das Häkchen im Menü „Datei“ folgt. Ein Bereich im Ribbon verlässt die Seite.
+- **Auslöser:** „Gehe zu → Einstellungen“ im Menü oder „Einstellungen“ im Ribbon; ein Eintrag der Gliederung in der Seitenleiste; ein Feld eines Abschnitts.
+- **Ergebnis:** Die Seite Einstellungen steht im Hauptbereich und zeigt einen Abschnitt (app-rahmen/84); über das Menü hat der Filter der Gliederung den Fokus, über das Ribbon der Titel. Die Seitenleiste zeigt die Gliederung; ein Eintrag zeigt seinen Abschnitt, dessen Titel den Fokus bekommt; „Automatisch speichern“ wirkt sofort, das Häkchen im Menü „Datei“ folgt. Ein Bereich im Ribbon verlässt die Seite.
 - **Grenzen:** Menü des Hauptprozesses (Gehe zu, Häkchen), Fenster und Fokus nach dem Sprung, `settings.json` über IPC.
 
-Was darunter liegt: Gliederung, Markierung beim Rollen und Tastatur (`tests/unit/renderer/src/components/frame/SidePanel.settings.test.ts`, `tests/unit/renderer/src/settings/settings-groups.node.test.ts`), Sprung zur Gruppe (`tests/unit/renderer/src/components/frame/SettingsPage.links.test.ts`), das Häkchen im Menü (`tests/unit/main/adapters/electron/menu-template.test.ts`).
+Was darunter liegt: Gliederung, Filter und Tastatur (`tests/unit/renderer/src/components/frame/SidePanel.settings.test.ts`, `tests/unit/renderer/src/settings/settings-sections.node.test.ts`), ein Abschnitt je Seite, Titel und Auswahlfeld ohne Gliederung (`tests/unit/renderer/src/components/settings/SettingsPage.test.ts`), Sprung zum Abschnitt (`tests/unit/renderer/src/components/settings/SettingsPage.links.test.ts`), das Häkchen im Menü (`tests/unit/main/adapters/electron/menu-template.test.ts`).
 
 ### Journey: Gehe zu öffnet die Einstellungen, die Gliederung springt, und Automatisch speichern folgt im Menü
 
 1. Umgebung Nordlicht öffnen → das Raster „Sessions“.
-2. „Gehe zu → Einstellungen“ im Menü → die Seite Einstellungen, ihre Überschrift hat den Fokus, der Knopf im Ribbon ist gewählt.
+2. „Gehe zu → Einstellungen“ im Menü → die Seite Einstellungen mit dem Abschnitt „Allgemein“, der Filter der Gliederung hat den Fokus, der Knopf im Ribbon ist gewählt.
 3. → die Seitenleiste zeigt die Gliederung mit den Gruppen der Seite.
-4. „Dokumente“ in der Gliederung → die Überschrift „Dokumente“ hat den Fokus, der Eintrag ist markiert.
-5. „Automatisch speichern“ anhaken → das Häkchen im Menü „Datei“ ist gesetzt.
-6. „Automatisch speichern“ wieder abhaken → das Häkchen im Menü ist weg.
-7. „Dateien“ im Ribbon → die Seite Einstellungen ist zu, Dateien ist gewählt.
+4. „Dokumente“ in der Gliederung → die Seite zeigt nur den Abschnitt „Dokumente“, seine Überschrift hat den Fokus, der Eintrag ist markiert.
+5. „Allgemein“ in der Gliederung → der Abschnitt „Allgemein“, seine Überschrift hat den Fokus.
+6. „Automatisch speichern“ anhaken → das Häkchen im Menü „Datei“ ist gesetzt.
+7. „Automatisch speichern“ wieder abhaken → das Häkchen im Menü ist weg.
+8. „Dateien“ im Ribbon → die Seite Einstellungen ist zu, Dateien ist gewählt.
 
 ## 2. Die Vorgabe des Anbieters ändern
 
 Datei: `vorgabe-des-anbieters.e2e.mjs`
 
-- **Auslöser:** In der Gruppe „Anbieter“ „Für alle Ordner“ wählen und „Speichern“.
-- **Ergebnis:** „Gespeichert“, die Seite bleibt stehen; „Neue Session“ schlägt danach diesen Anbieter und diese Session-Art vor.
+- **Auslöser:** Im Abschnitt „Anbieter / Vorgaben“ den „Standard-Anbieter“ für alle Ordner wählen (app-rahmen/86).
+- **Ergebnis:** Ohne Knopf „Speichern“ gilt die Wahl kurz danach, die Seite bleibt stehen; „Neue Session“ schlägt danach diesen Anbieter und diese Session-Art vor.
 - **Grenzen:** IPC und Hauptprozess, die die Vorgabe speichern und dem Dialog „Neue Session“ wieder geben.
 
-Was darunter liegt: Rückfrage, stale, Tastatur und was „Speichern“ schreibt (`tests/unit/renderer/src/components/settings/SettingsProviders.test.ts`), das Zahnrad über dem Raster und der Schnellstart springen zur Gruppe (`tests/unit/renderer/src/components/frame/EnvironmentView.providers.test.ts`), die Vorgabe im Dialog (`tests/unit/renderer/src/components/dialogs/NewSessionDialog.providers.test.ts`).
+Was darunter liegt: Frist, Schreiben beim Verlassen, Rückfrage beim Abschalten in der Zeile, stale und Tastatur (`tests/unit/renderer/src/components/settings/SettingsProviderDefaults.test.ts`), eine Änderung während des Schreibens (`tests/unit/renderer/src/composables/use-provider-draft.test.ts`), Verbindungen und Diagnose ohne Hinweissätze (`tests/unit/renderer/src/components/settings/SettingsProviderChecks.test.ts`), das Zahnrad über dem Raster und der Schnellstart springen zur Gruppe (`tests/unit/renderer/src/components/frame/EnvironmentView.providers.test.ts`), die Vorgabe im Dialog (`tests/unit/renderer/src/components/dialogs/NewSessionDialog.providers.test.ts`).
 
 ### Journey: Die gespeicherte Vorgabe für alle Ordner steht im Dialog „Neue Session“
 
 1. Umgebung Nordlicht öffnen → das Raster „Sessions“.
-2. „Einstellungen“ im Ribbon → die Seite Einstellungen mit der Gruppe „Anbieter“.
-3. „Für alle Ordner“ auf „Codex · Chat“, „Speichern“ → „Gespeichert“, die Seite bleibt stehen.
+2. „Einstellungen“ im Ribbon, „Anbieter“ in der Gliederung → die Seite Einstellungen mit dem Abschnitt „Anbieter / Vorgaben“.
+3. „Standard-Anbieter · Alle Ordner“ auf „Codex · Chat“ → kurz danach gespeichert, ohne Knopf, die Seite bleibt stehen.
 4. „Sessions“ im Ribbon → die Seite Sessions, die Einstellungen sind zu.
 5. „Mit Optionen“ → der Dialog „Neue Session“ mit Anbieter Codex und Session-Art Chat.
 6. Esc → der Dialog ist zu.
@@ -55,11 +56,11 @@ Was darunter liegt: Rückfrage, stale, Tastatur und was „Speichern“ schreibt
 
 Datei: `leiste-anpassen.e2e.mjs`
 
-- **Auslöser:** Einen Bereich im Ribbon ziehen; Rechtsklick auf einen Bereich und „Ausblenden“; ein Häkchen unter „Bereiche in der Leiste“.
+- **Auslöser:** Einen Bereich im Ribbon ziehen; Rechtsklick auf einen Bereich und „Ausblenden“; ein Häkchen oder „nach oben“ unter „Ribbon“ in den Einstellungen (app-rahmen/85).
 - **Ergebnis:** Das Ribbon zeigt die gewählten Bereiche in der eigenen Reihenfolge, auch nach einem Neustart.
 - **Grenzen:** Ziehen im echten Fenster, `settings.json` über einen Neustart.
 
-Was darunter liegt: Menü, Tastatur, Zurücksetzen und die Lücke beim Ziehen (`tests/unit/renderer/src/components/frame/AppRibbon.customise.test.ts`), Reihenfolge als Regel (`tests/unit/renderer/src/frame/ribbon-order.node.test.ts`), die Häkchen (`tests/unit/renderer/src/components/settings/SettingsGeneral.test.ts`).
+Was darunter liegt: Menü, Tastatur, Zurücksetzen und die Lücke beim Ziehen (`tests/unit/renderer/src/components/frame/AppRibbon.customise.test.ts`), Reihenfolge als Regel (`tests/unit/renderer/src/frame/ribbon-order.node.test.ts`), Häkchen, Pfeile und „Ausgeblendet“ unter „Ribbon“ (`tests/unit/renderer/src/components/settings/SettingsGeneralSection.test.ts`, `tests/unit/renderer/src/settings/ribbon-moves.node.test.ts`).
 
 ### Journey: Gezogene Reihenfolge und ausgeblendeter Bereich gelten nach dem Neustart
 
@@ -68,23 +69,24 @@ Was darunter liegt: Menü, Tastatur, Zurücksetzen und die Lücke beim Ziehen (`
 3. Rechtsklick auf „Inbox“, „Ausblenden“ → Inbox fehlt im Ribbon.
 4. Minimap neu starten, Nordlicht öffnen → Studio steht zuoberst, Inbox fehlt.
 5. „Einstellungen“, „Inbox“ anhaken → Inbox steht wieder im Ribbon.
+6. „Workspace nach oben“ unter „Ribbon“ → Workspace steht wieder zuoberst, Studio darunter.
 
 ## 4. Knopf Schließen
 
 Datei: `knopf-schliessen-beendet.e2e.mjs`
 
-- **Auslöser:** Die Einstellung „Knopf Schließen“ auf „beenden“, danach das letzte Fenster schließen (ADR 0025, app-rahmen/80).
+- **Auslöser:** Die Einstellung „Fenster schließen“ (`closeButton`) auf „App beenden“, danach das letzte Fenster schließen (ADR 0025, app-rahmen/80).
 - **Ergebnis:** Mit der Vorgabe „in den Tray“ verbirgt Schließen das Fenster; mit „beenden“ schließt das letzte Fenster wie ohne Tray, sofort und ohne Neustart: unter Windows und Linux endet die App, unter macOS bleibt sie im Dock (der Treiber wartet je System, `restartAfterLastWindowClosed` in `tests/e2e/support/system.mjs`; die Regel prüft `tests/unit/main/app/window-lifecycle.test.ts`).
 - **Grenzen:** Schließen aus dem Hauptprozess (`host.window`), der Tray (`host.tray`, Ersatz über `MINIMAP_E2E_TRAY=1`), `settings.json` über IPC, das Ende des Hauptprozesses bzw. der App ohne Fenster.
 
-Die Journey startet die App mit dem Ersatz des Trays neu, stellt danach „in den Tray“ wieder ein und startet ohne Tray. Die Seite Einstellungen prüft `tests/unit/renderer/src/components/settings/SettingsGeneral.test.ts`.
+Die Journey startet die App mit dem Ersatz des Trays neu, stellt danach „in den Tray“ wieder ein und startet ohne Tray. Die Zeile „Fenster schließen“ der Seite Einstellungen, auch ohne Tray („Kein Tray“), prüft `tests/unit/renderer/src/components/settings/SettingsGeneralSection.test.ts`.
 
 ### Journey: Mit „in den Tray“ verbirgt Schließen, mit „beenden“ schließt das letzte Fenster wie ohne Tray
 
 1. Umgebung Nordlicht öffnen → der Tray nennt Nordlicht.
 2. Fenster schließen → verborgen, dieselbe Zahl Fenster.
 3. „Zeigen“ im Tray → das Fenster ist wieder sichtbar.
-4. „Knopf Schließen“ auf „beenden“ → gespeichert, ohne Neustart.
+4. „Fenster schließen“ auf „App beenden“ → gespeichert, ohne Neustart.
 5. Alle Fenster schließen → kein Fenster bleibt, die App handelt wie ohne Tray.
 
 ## 5. Eine Erweiterung abschalten
@@ -182,3 +184,20 @@ Die Journey löscht `.mcp.json` vorher und danach. Was darunter liegt: Eintrag, 
 1. Umgebung Nordlicht öffnen, „Einstellungen“, „MCP-Server“ → unter „Im Projekt“ steht „.mcp.json“ mit „Datei fehlt“, beide Einträge „nicht eingerichtet“.
 2. „Einrichten …“ → der Diff „„.mcp.json“ anlegen?“; „Einrichten“ → beide „eingerichtet“, `.mcp.json` enthält genau die beiden Einträge.
 3. „Entfernen …“ → der Diff; „Entfernen“ → beide „nicht eingerichtet“, `.mcp.json` bleibt mit leerem `mcpServers`.
+
+## 10. Eine Einstellung finden
+
+Datei: `einstellung-finden.e2e.mjs` (app-rahmen/84)
+
+- **Auslöser:** Strg+, (Cmd+,) und ein Wort im Filter der Gliederung, Enter.
+- **Ergebnis:** Strg+, öffnet die Seite mit dem Fokus im Filter; statt der Gruppen stehen die Treffer da, Enter öffnet den ersten Abschnitt und setzt den Fokus auf das Feld seiner Zeile, der Filter ist danach leer.
+- **Grenzen:** Das Kürzel über Fenster und Menü des Hauptprozesses (unter macOS wählt der Treiber den Menüeintrag, `pressSettingsKey` in `tests/e2e/support/system.mjs`), Fenster und Fokus nach dem Sprung.
+
+Was darunter liegt: Treffer, Tasten und Esc, Unterpunkte der Gliederung (`tests/unit/renderer/src/settings/settings-filter.node.test.ts`, `tests/unit/renderer/src/components/frame/SidePanel.settings.test.ts`), Sprung, Markierung, fehlende Zeile und der Titel „Gruppe / Abschnitt“ (`tests/unit/renderer/src/components/settings/SettingsPage.test.ts`), Strg+, mit eingeklappter Seitenleiste und im Terminal (`tests/unit/renderer/src/components/frame/EnvironmentView.ribbon.test.ts`, `tests/unit/renderer/src/terminal/terminal-keys.node.test.ts`).
+
+### Journey: Strg+, setzt den Fokus in den Filter, Enter springt zur Zeile
+
+1. Umgebung Nordlicht öffnen → das Raster „Sessions“.
+2. Strg+, → die Seite Einstellungen mit dem Abschnitt „Allgemein“, der Filter der Gliederung hat den Fokus.
+3. „Sprache“ tippen → statt der Gruppen steht der Treffer „Sprache“ mit seinem Abschnitt da.
+4. Enter → das Auswahlfeld „Sprache“ hat den Fokus, der Filter ist leer, die Gruppen stehen wieder da.

@@ -29,6 +29,12 @@ function mountPage(props: { hidden?: boolean } = {}, language: 'de' | 'en' = 'de
 /** Die Tabelle der Terminals (systemmonitor/02), über ihre Überschrift. */
 const TERMINALS_TABLE = 'table[aria-labelledby="system-monitor-terminals"]'
 
+/** Die Ressourcen oben (systemmonitor/04): je Kachel Name und Wert. */
+const resourcesOf = (wrapper: { findAll(selector: string): { text(): string }[] }) =>
+  wrapper.findAll('.resources dt, .resources dd').map((part) => part.text())
+
+const GB = 1024 ** 3
+
 const cellsOf = (row: { findAll(selector: string): { text(): string }[] }) =>
   row.findAll('th, td').map((cell) => cell.text())
 
@@ -53,7 +59,36 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
     expect(rows.map((row) => row.get('th').attributes('scope'))).toEqual(['row', 'row', 'row'])
     expect(cellsOf(rows[1]!)).toEqual(['nordlicht', 'Fenster', '101', '3,3 %', '240 MB', ''])
     expect(rows[0]!.get('svg').attributes('aria-label')).toBe('CPU in den letzten 60 s, höchstens 1,5 %')
-    expect(wrapper.get('.total').text()).toBe('Zusammen: 5,3 % CPU, 510 MB Speicher')
+    // Ohne Arbeitsspeicher im Stand: „nicht verfügbar“, nie 0.
+    expect(resourcesOf(wrapper)).toEqual([
+      'RAM gesamt',
+      'nicht verfügbar',
+      'RAM belegt',
+      'nicht verfügbar',
+      'RAM Minimap',
+      '510 MB',
+      'CPU Minimap',
+      '5,3\u00a0%'
+    ])
+  })
+
+  it('oben die Ressourcen: RAM gesamt und belegt mit Anteil, dazu RAM und CPU von Minimap (systemmonitor/04)', async () => {
+    const { wrapper, api } = mountPage()
+    const memory = { totalBytes: 32 * GB, usedBytes: 18.5 * GB }
+    api.emit('monitor.snapshot', { app: sampleAppProcesses(), terminals: [], claudeCode: none, memory })
+    await flushPromises()
+    expect(wrapper.get('.resources').attributes('aria-label')).toBe('Ressourcen')
+    expect(resourcesOf(wrapper)).toEqual([
+      'RAM gesamt',
+      '32\u00a0GB',
+      'RAM belegt',
+      '18,5\u00a0GB (58\u00a0%)',
+      'RAM Minimap',
+      '510 MB',
+      'CPU Minimap',
+      '5,3\u00a0%'
+    ])
+    expect(wrapper.find('.back-link').exists()).toBe(false)
   })
 
   it('bewertet nichts mit Farbe: keine Klasse und kein Stil für Status an Zeilen oder Zellen', async () => {
@@ -181,7 +216,7 @@ describe('Seite „Systemmonitor“: Zeile „Claude Code“ (systemmonitor/03)'
     expect(wrapper.get('.outside-note').text()).toBe('Geschätzt aus 3 Prozessen namens claude außerhalb von Minimap.')
     expect(wrapper.find('.outside-table button').exists()).toBe(false)
     // Nicht von Minimap: Die Summe oben bleibt ohne Claude Code.
-    expect(wrapper.get('.total').text()).toBe('Zusammen: 5,3\u00a0% CPU, 510 MB Speicher')
+    expect(resourcesOf(wrapper).slice(4)).toEqual(['RAM Minimap', '510 MB', 'CPU Minimap', '5,3\u00a0%'])
   })
 
   it('nicht gefunden und nicht verfügbar stehen als Wort da, nie als 0', async () => {

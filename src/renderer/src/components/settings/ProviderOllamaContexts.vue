@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
- * Kontext je Modell im Eintrag „Ollama“ (ollama-integration/09, G7): je installiertem Modell `num_ctx`, für alle
- * Ordner, sofort in `ollamaContexts`. Ohne eigene Zahl steht 8192 da; ein Wert außerhalb der Grenzen gilt nicht.
+ * Kontext je Modell im Abschnitt „Anbieter › Ollama“ (ollama-integration/09, G7): je installiertem Modell `num_ctx`,
+ * für alle Ordner, sofort in `ollamaContexts`. Ohne eigene Zahl steht 8192 da; ein Wert außerhalb der Grenzen nennt den
+ * Bereich und schreibt nichts (`SettingsNumber.vue`).
  */
 import { computed } from 'vue'
 import {
@@ -11,8 +12,9 @@ import {
   type OllamaModel
 } from '../../../../shared/sessions/ollama'
 import { useMessages } from '../../composables/use-i18n'
-import { contextInput, withContext } from '../../settings/ollama-settings'
+import { withContext } from '../../settings/ollama-settings'
 import { useSettingsStore } from '../../stores/settings'
+import SettingsNumber from './SettingsNumber.vue'
 
 defineProps<{ models: readonly OllamaModel[] }>()
 const t = useMessages()
@@ -20,52 +22,25 @@ const own = computed(() => t.value.providerSettings.ollamaSettings)
 const settings = useSettingsStore()
 
 const contextOf = (model: string) => ollamaContextOf(settings.values.ollamaContexts, model)
-function commit(model: string, event: Event): void {
-  const input = event.target as HTMLInputElement
-  const value = contextInput(input.value)
-  // Das Feld zeigt dann wieder den gespeicherten Wert.
-  if (value === undefined) input.value = String(contextOf(model))
-  else settings.set('ollamaContexts', withContext(settings.values.ollamaContexts, model, value))
+const label = (model: OllamaModel) =>
+  `${own.value.context(model.name)} · ${model.tools ? own.value.tools : own.value.chatOnly}`
+function commit(model: string, value: number): void {
+  settings.set('ollamaContexts', withContext(settings.values.ollamaContexts, model, value))
 }
 </script>
 
 <template>
-  <div class="contexts">
-    <span class="caption">{{ own.contexts }}</span>
-    <label v-for="model in models" :key="model.name" class="context">
-      <span class="name">{{ model.name }}</span>
-      <span class="ability">{{ model.tools ? own.tools : own.chatOnly }}</span>
-      <input
-        type="number"
-        inputmode="numeric"
-        :min="OLLAMA_MIN_CONTEXT"
-        :max="OLLAMA_MAX_CONTEXT"
-        step="1024"
-        :value="contextOf(model.name)"
-        :aria-label="own.context(model.name)"
-        @change="commit(model.name, $event)"
-      />
-    </label>
-  </div>
+  <h2 class="with-action" data-setting="ollama-contexts">
+    {{ own.contexts }}<span class="scope">{{ t.settingsPage.allFolders }}</span>
+  </h2>
+  <SettingsNumber
+    v-for="model in models"
+    :key="model.name"
+    :label="label(model)"
+    :setting="`ollama-context-${model.name}`"
+    :model-value="contextOf(model.name)"
+    :min="OLLAMA_MIN_CONTEXT"
+    :max="OLLAMA_MAX_CONTEXT"
+    @update:model-value="commit(model.name, $event)"
+  />
 </template>
-
-<style scoped src="./settings-providers.css"></style>
-<style scoped>
-.contexts {
-  display: grid;
-  gap: 6px;
-}
-.context {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto 112px;
-  gap: 12px;
-}
-.name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.ability {
-  color: var(--muted);
-}
-</style>

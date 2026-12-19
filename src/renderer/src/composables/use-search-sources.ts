@@ -13,6 +13,8 @@ import { useStartupStore } from '../stores/startup'
 import { useUserExtensionsStore } from '../stores/user-extensions'
 import type { SimplePage } from '../frame/pages'
 import { useViewStore } from '../stores/view'
+import { useWorkflowDialogsStore } from '../stores/workflow-dialogs'
+import { useWorkflowNavigationStore } from '../stores/workflow-navigation'
 import { useWorkspaceSwitcherStore } from '../stores/workspace-switcher'
 import { useEnvironmentSearchSources } from './use-environment-search-sources'
 import { useFileSource } from './use-file-source'
@@ -47,6 +49,8 @@ export function useSearchSources(): SearchSources {
   const commands = useAppCommandsStore()
   const view = useViewStore()
   const settings = useSettingsStore()
+  const navigation = useWorkflowNavigationStore()
+  const workflowDialogs = useWorkflowDialogsStore()
   const inEnvironment = computed(() => !!environments.environment)
   // Befehle und Seiten der Nutzer-Erweiterungen (erweiterungen/10): aus dem Manifest, Code erst beim Ausführen.
   const users = useUserExtensionsStore()
@@ -84,7 +88,12 @@ export function useSearchSources(): SearchSources {
       // Die Suche ist schon zu: Der Fokus ist zurück beim Auslöser.
       ui: inEnvironment.value
         ? {
-            'workspace-switcher': () => showWorkspaceSwitcher(switcher, document.activeElement)
+            'workspace-switcher': () => showWorkspaceSwitcher(switcher, document.activeElement),
+            // Der Dialog gehört zum Feature Backlog (workflow-board/62).
+            'requirements-import': () => {
+              navigation.showFeatures()
+              workflowDialogs.show({ kind: 'import' })
+            }
           }
         : {}
     }),

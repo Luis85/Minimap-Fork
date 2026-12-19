@@ -3,7 +3,9 @@ import { test, expect } from '@playwright/test'
 test('Claude Code bleibt beim Anbieterwechsel für Anmeldung und Abrechnung zuständig', async ({ page }) => {
   await page.goto('/?view=mixed')
   await page.locator('#ribbon-settings').click()
-  const settings = page.locator('#settings-providers')
+  // Die Seite zeigt einen Abschnitt (app-rahmen/84): Anbieter über die Gliederung.
+  await page.locator('#sidebar-panel-settings button[data-group="providers"]').click()
+  const settings = page.locator('.settings-page[data-section="providers"]')
   await settings.getByRole('combobox', { name: 'Für alle Ordner', exact: true }).selectOption({ label: 'Codex · Chat' })
   await settings.locator('button.save').click()
   await expect(settings.locator('.saved')).toBeVisible()
@@ -41,7 +43,9 @@ test('Agenten- und Terminal-Session teilen und nach dem Neuladen wiederherstelle
   test.setTimeout(90000)
   await page.goto('/?view=mixed')
   await page.locator('#ribbon-settings').click()
-  const settings = page.locator('#settings-providers')
+  // Die Seite zeigt einen Abschnitt (app-rahmen/84): Anbieter über die Gliederung.
+  await page.locator('#sidebar-panel-settings button[data-group="providers"]').click()
+  const settings = page.locator('.settings-page[data-section="providers"]')
   await settings.getByRole('checkbox', { name: /Codex im Terminal/ }).check()
   await settings.getByRole('combobox', { name: 'Für alle Ordner', exact: true }).selectOption({ label: 'Codex · Chat' })
   await settings.locator('button.test-path').click()
