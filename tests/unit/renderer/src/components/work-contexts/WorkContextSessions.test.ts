@@ -72,7 +72,8 @@ function mountWith<C extends typeof NativeWorkContext | typeof WorkContextSessio
         read: () => Promise.resolve({ value: context }),
         structure: () => Promise.resolve({ value: layouts }),
         access: () => Promise.resolve({ value: { sections: rights, grants: [] } }),
-        detachSession: () => Promise.resolve({ value: true as const })
+        detachSession: () => Promise.resolve({ value: true as const }),
+        attachSession: () => Promise.resolve({ value: true as const })
       }
     }
   })
@@ -123,6 +124,29 @@ describe('Anhang am Eingabefeld (Ticket 58)', () => {
     await store.load()
     await flushPromises()
     expect(wrapper.get('.relation').text()).toBe('Git-Leiste · Verwendet · V3')
+  })
+
+  it('wechselt das Schreibziel zu einem anderen aktiven Stand, ohne neuen Startort (S-30)', async () => {
+    const { wrapper, api, store } = mountWith(
+      NativeWorkContext,
+      { sessionId: 's1', fresh: false },
+      [link('s1')],
+      [{ session: 's1', commandId: 'c1', revision: 3 }]
+    )
+    await store.load()
+    await flushPromises()
+    const toggle = wrapper.get('.retarget > button')
+    expect(toggle.text()).toBe('Schreibziel wechseln')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    await toggle.trigger('click')
+    const choices = wrapper.findAll('.retarget .choice button')
+    expect(choices.map((button) => button.text())).toEqual(['Release'])
+    await choices[0]!.trigger('click')
+    await flushPromises()
+    expect(api.workContexts.attachSession).toHaveBeenCalledWith(
+      expect.objectContaining({ contextId: other, session: 's1', origin: false })
+    )
+    expect(api.native.start).not.toHaveBeenCalled()
   })
 
   it('sagt am Chat „Schreibzugriff ruht“, solange das Schreibziel nicht aktiv ist (S-56, S-63)', async () => {

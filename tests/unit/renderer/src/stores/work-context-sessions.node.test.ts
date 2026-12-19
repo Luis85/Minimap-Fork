@@ -7,7 +7,7 @@ import { contract } from '@src/shared/contract'
 import type { NativeDraft } from '@src/shared/contract/native'
 import type { SectionRight } from '@src/shared/work-contexts/access'
 import { baseContext, baseDigest } from '@src/shared/work-contexts/base-context'
-import type { SessionLink } from '@src/shared/work-contexts/session-links'
+import { relationOf, type SessionLink } from '@src/shared/work-contexts/session-links'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 
 const id = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f11'
@@ -151,6 +151,62 @@ describe('Anhang und Versand des Grundkontexts im Fenster (Ticket 58)', () => {
     await store.begin('s1', { kind: 'none' })
     expect(store.composer('s1')).toEqual({ kind: 'none' })
     expect(api.workContexts.attachSession).not.toHaveBeenCalled()
+  })
+})
+
+describe('Startort und Zielwechsel (S-30)', () => {
+  /** Wie der Bestand: Ein neues Ziel macht die übrigen früher zugeordnet, ein bekannter Startort bleibt. */
+  function store() {
+    api.answer(contract.workContexts.attachSession, (request) => {
+      const known = links.find((one) => one.session === request.session && one.contextId === request.contextId)
+      const rest = links
+        .filter((one) => one !== known)
+        .map((one) => (one.session === request.session ? { ...one, role: 'none' as const, attached: undefined } : one))
+      const target = known
+        ? { ...known, role: 'target' as const, attached: request.attached }
+        : link({ contextId: request.contextId, origin: request.origin, attached: request.attached })
+      links = [...rest, target]
+      return { value: true }
+    })
+    api.answer(contract.workContexts.detachSession, (request) => {
+      links = links.map((one) =>
+        one.session === request.session ? { ...one, role: 'none' as const, attached: undefined } : one
+      )
+      return { value: true }
+    })
+    return useWorkContextSessionsStore()
+  }
+  const relationIn = (contextId: string) => {
+    const found = links.find((one) => one.contextId === contextId)
+    return found && relationOf(found, [], { revoked: false }).kind
+  }
+
+  it('in A gestartet, nach B gewechselt und entfernt: A „Hier gestartet“, B „Früher zugeordnet“', async () => {
+    const sessions = store()
+    await sessions.begin('s1', { kind: 'single', id, reason: 'checkout' })
+    await sessions.retarget('s1', other)
+    expect(vi.mocked(api.workContexts.attachSession).mock.calls.map(([request]) => request.origin)).toEqual([
+      true,
+      false
+    ])
+    expect(sessions.composer('s1')).toMatchObject({ kind: 'link', link: { contextId: other } })
+    await sessions.detach('s1')
+    expect(relationIn(id)).toBe('started-here')
+    expect(relationIn(other)).toBe('earlier')
+  })
+
+  it('die Wahl bei Gleichstand in einer schon verknüpften Session setzt keinen neuen Startort', async () => {
+    links = [link({ role: 'none', attached: undefined })]
+    const sessions = store()
+    await sessions.load()
+    await sessions.choose('s1', other)
+    expect(api.workContexts.attachSession).toHaveBeenCalledWith(expect.objectContaining({ origin: false }))
+  })
+
+  it('die Wahl bei Gleichstand einer neuen Session ist ihr Startort', async () => {
+    const sessions = store()
+    await sessions.choose('s1', other)
+    expect(api.workContexts.attachSession).toHaveBeenCalledWith(expect.objectContaining({ origin: true }))
   })
 })
 
