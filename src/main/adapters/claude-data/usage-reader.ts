@@ -161,7 +161,10 @@ async function readFile(
     const stats = await handle.stat({ bigint: true })
     const identity = `${stats.dev}:${stats.ino}`
     const size = Number(stats.size)
-    read = before && (await continues(handle, before, identity, size)) ? structuredClone(before) : undefined
+    const appended = before !== undefined && (await continues(handle, before, identity, size))
+    // Nichts angehängt: Der alte Stand bleibt, ohne Kopie und ohne Lesen.
+    if (appended && size === before.mark.size) return before
+    read = appended ? structuredClone(before) : undefined
     if (!read) {
       forget(before, context)
       read = { mark: { path, identity, size: 0, offset: 0, head: '', headBytes: 0 }, usage: emptyFileUsage() }
