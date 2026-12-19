@@ -46,11 +46,12 @@ export const SERVER_INSTRUCTIONS =
 
 /**
  * Steigt mit jeder Erweiterung der Werkzeuge (Q90); 1.1: Kurzformat (agent-driven-interactions/42);
- * 1.3: Blatt `compare` im Compose-Baum (agent-driven-interactions/36).
- * 1.6: budget, scope und die Blätter text und plan (agent-driven-interactions/43).
- * 1.7: Kurztyp `style` (agent-driven-interactions/47).
+ * 1.3: Blatt `compare` im Compose-Baum (agent-driven-interactions/36);
+ * 1.6: budget, scope und die Blätter text und plan (agent-driven-interactions/43);
+ * 1.7: Datenknoten im Compose-Baum (agent-driven-interactions/37);
+ * 1.8: Ticket 45; 1.9: Kurztyp `style` (agent-driven-interactions/47).
  */
-const SERVER_VERSION = '1.7.0'
+const SERVER_VERSION = '1.9.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')
