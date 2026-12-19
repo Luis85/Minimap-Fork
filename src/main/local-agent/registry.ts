@@ -6,39 +6,14 @@
  */
 import * as v from 'valibot'
 import { toJsonSchema } from '@valibot/to-json-schema'
-import type { AbsolutePath, EntryPath } from '../../shared/brands'
-import type { Refused } from '../../shared/file-problem'
 import { toolReasonMessage, type ToolApproval, type ToolReason, type ToolSource } from '../../shared/local-agent/tools'
+import type { ToolContext, ToolRegistry, ToolResult, ToolStep } from '../ports/local-tools'
 
-/** Was ein Werkzeug ans Modell zurückgibt: Text, oder ein Grund. */
-export type ToolResult = { text: string } | Refused<ToolReason>
+export type { ToolContext, ToolResult, ToolStep } from '../ports/local-tools'
 
 /** Der Text für das Modell zu einem Ergebnis; ein Grund als kurzer Satz (G14). */
 export const toolResultText = (result: ToolResult): string =>
   'reason' in result ? toolReasonMessage(result.reason) : result.text
-
-/** Was die Freigabe zeigt: die Datei und ihr Diff (G14, Clickdummy: Diff offen im Chat). */
-interface ChangePreview {
-  entry: EntryPath
-  diff: string
-}
-
-/**
- * Ein Aufruf nach dem Prüfen:
- * - `result`: fertig, ohne Freigabe (lesende Werkzeuge, oder ein Grund vor jeder Änderung).
- * - `approval`: wartet auf die Freigabe. `preview` zeigt, was geschieht (bei MCP-Werkzeugen ohne Diff
- *   `undefined`); `apply` führt den Aufruf erst dann aus und prüft dabei, dass die Datei noch den Stand der
- *   Vorschau hat (`changed`). Abgelehnt ruft die Schleife `apply` nie.
- */
-export type ToolStep =
-  | { kind: 'result'; result: ToolResult }
-  | { kind: 'approval'; preview: ChangePreview | undefined; apply(): Promise<ToolResult> }
-
-/** Wogegen ein Aufruf läuft: der Arbeitsordner der Session (Umgebung oder Worktree), aufgelöst; und ein Abbruch. */
-export interface ToolContext {
-  folder: AbsolutePath
-  signal?: AbortSignal | undefined
-}
 
 /** Quelle und Freigabe zusammen: Ein fremdes MCP-Werkzeug fragt immer (G13), `readOnlyHint` zählt nicht. */
 type Origin =
@@ -77,16 +52,6 @@ export function defineTool<I>(definition: ToolDefinition<I>): LocalTool {
       return parsed.success ? run(parsed.output, context) : refusedStep('invalid-input')
     }
   }
-}
-
-/** Was die Schleife über ein Werkzeug weiß und dem Modell anbietet. */
-type ToolListing = Pick<LocalTool, 'name' | 'description' | 'inputSchema' | 'source' | 'approval'>
-
-interface ToolRegistry {
-  /** Die Werkzeuge in der Folge des Anmeldens. */
-  list(): ToolListing[]
-  /** Prüft Namen und Eingabe und ruft das Werkzeug; nie eine Ausnahme. */
-  call(name: string, input: unknown, context: ToolContext): Promise<ToolStep>
 }
 
 /**

@@ -35,6 +35,17 @@ describe('Hinweis zu einem Ereignis', () => {
     expect(notice({ kind: 'failed', reason: 'offline', reusable: true })).toBe(words.failed)
   })
 
+  it('nennt die Enden eines Laufs der eigenen Schleife als Wort (ollama-integration/06)', () => {
+    const failed = (reason: string) => notice({ kind: 'failed', reason, reusable: true }, { provider: 'ollama' })
+    expect(failed('step-limit')).toBe('Schrittgrenze erreicht')
+    expect(failed('context-full')).toBe('Kontext voll')
+    expect(failed('server-crashed')).toBe('Ollama abgestürzt (vermutlich zu wenig Speicher)')
+    const english = messagesFor('en')
+    expect(activityNotice(event({ kind: 'failed', reason: 'step-limit', reusable: true }), english, {})).toBe(
+      'Step limit reached'
+    )
+  })
+
   it('beendet einen Lauf mit Fehlern unterwegs, wieder gefangen oder schlicht', () => {
     expect(notice({ kind: 'completed' }, { hadFailure: true, recovered: true })).toBe(words.completedWithErrors)
     expect(notice({ kind: 'completed' }, { recovered: true })).toBe(messages.nativeExecution.recovered)
