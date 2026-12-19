@@ -149,6 +149,12 @@ export function createTokenBlocks(parts: TokenBlockParts) {
   const inflight = new Map<string, Promise<TokenBlockOutcome>>()
   /** Abgelehnte Versuche je Prototyp in Folge; sie zeigen sich dem Nachsehen als Änderung, bis `RETRIES`. */
   const refusals = new Map<string, number>()
+  /**
+   * Der letzte Abgleich je Umgebung: Abgleiche laufen in der Reihenfolge ihrer
+   * Aufrufe. Sonst stellte sich einer mit älteren Tokens, dessen Lesen der
+   * Prototypen länger dauert, hinter einen späteren und schriebe den alten Block.
+   */
+  const syncs = new Map<AbsolutePath, Promise<unknown>>()
   let poller: ReturnType<typeof poll> | undefined
   let disposed = false
 
@@ -300,28 +306,38 @@ export function createTokenBlocks(parts: TokenBlockParts) {
     syncPoller()
   }
 
+  /** Ein Abgleich der Umgebung; `sync` reiht ihn hinter den vorigen. */
+  async function syncNow(environment: AbsolutePath, tokens: TokensById, worktreeTokens: TokensById): Promise<string[]> {
+    const prototypes = await readPrototypes(files, environment)
+    const targets = [
+      ...targetsOf(environment, prototypes, tokens),
+      ...worktreeTargetsOf(environment, prototypes, worktreeTokens)
+    ]
+    forgetOthers(environment, new Set(targets.map(({ prototypeId }) => prototypeId)))
+    const waits: string[] = []
+    for (const target of targets)
+      if ((await attempt(target)) === 'waiting' && target.kind === 'block') waits.push(target.prototypeId)
+    return waits
+  }
+
   return {
     /**
      * Bringt die Blöcke aller verknüpften Prototypen der Umgebung auf die
      * gültigen Tokens `tokens` (nach jedem Lesen der Designsysteme), dazu die
      * `tokens.css` in den Worktrees mit `worktreeTokens`. Gibt die IDs der
-     * Prototypen zurück, die auf „Tokens warten“ stehen.
+     * Prototypen zurück, die auf „Tokens warten“ stehen. Abgleiche einer
+     * Umgebung laufen nacheinander, in der Reihenfolge der Aufrufe.
      */
-    async sync(
-      environment: AbsolutePath,
-      tokens: TokensById,
-      worktreeTokens: TokensById = new Map()
-    ): Promise<string[]> {
-      const prototypes = await readPrototypes(files, environment)
-      const targets = [
-        ...targetsOf(environment, prototypes, tokens),
-        ...worktreeTargetsOf(environment, prototypes, worktreeTokens)
-      ]
-      forgetOthers(environment, new Set(targets.map(({ prototypeId }) => prototypeId)))
-      const waits: string[] = []
-      for (const target of targets)
-        if ((await attempt(target)) === 'waiting' && target.kind === 'block') waits.push(target.prototypeId)
-      return waits
+    sync(environment: AbsolutePath, tokens: TokensById, worktreeTokens: TokensById = new Map()): Promise<string[]> {
+      const before = syncs.get(environment) ?? Promise.resolve()
+      const turn = before.catch(() => undefined).then(() => syncNow(environment, tokens, worktreeTokens))
+      syncs.set(environment, turn)
+      void turn
+        .catch(() => undefined)
+        .finally(() => {
+          if (syncs.get(environment) === turn) syncs.delete(environment)
+        })
+      return turn
     },
 
     /**

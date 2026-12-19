@@ -98,6 +98,8 @@ describe('Route der Designsysteme (design-systems/03)', () => {
   })
 
   afterEach(async () => {
+    // Das Fenster schließt: Ein Lesen, das noch läuft, meldet nichts mehr an die Seite des nächsten Tests.
+    scopes?.endScopeOf(page)
     await rm(directory, { recursive: true, force: true })
   })
 
@@ -123,12 +125,15 @@ describe('Route der Designsysteme (design-systems/03)', () => {
     const studio = watcher.at(join(env, '.minimap', 'studio'))!
     expect(studio.rule).toBe(DESIGN_SYSTEMS_RULE)
 
+    const earlier = last()?.systems[1]?.guidanceHash
+    expect(earlier).toEqual(expect.any(String))
     const changed = '---\nname: Marketing\ncolors:\n  brand: "#00aa55"\n  accent: "#000000"\n---\n'
     await writeFile(designOf(second), changed)
     studio.touch(join('design-systems', second, 'DESIGN.md'))
     await vi.waitFor(async () => expect(await tokensOf(second)).toContain('--ds-color-brand: #00aa55;'), settled)
-    // Erst wenn der neue Stand gemeldet ist, zählt, was danach noch käme.
-    await vi.waitFor(() => expect(last()?.systems[1]?.designBytes).toBe(Buffer.byteLength(changed)), settled)
+    // Erst wenn der neue Stand gemeldet ist, zählt, was danach noch käme. Am Hash, nicht an der Größe:
+    // Die alte DESIGN.md ist genauso lang, die Größe passte schon zum alten Stand.
+    await vi.waitFor(() => expect(last()?.systems[1]?.guidanceHash).not.toBe(earlier), settled)
 
     const count = snapshots().length
     // Der Wächter meldet die eigene tokens.css; gelesen wird derselbe Stand, nicht gemeldet, nicht geschrieben.

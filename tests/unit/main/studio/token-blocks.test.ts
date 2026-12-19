@@ -206,8 +206,15 @@ describe('Token-Blöcke verknüpfter Prototypen (design-systems/08, D16, D20, D2
 
   it('nie zwei Schreiber zugleich an einer Datei: Versuche je Prototyp nacheinander', async () => {
     const starts: number[] = []
+    let lists = 0
     const files: EnvironmentFiles = {
       ...environmentFiles,
+      // Das erste Lesen der Prototypen braucht am längsten: Der Abgleich mit den älteren Tokens
+      // darf sich trotzdem nicht hinter die späteren stellen; es zählt die Reihenfolge der Aufrufe.
+      list: async (root, entry, options) => {
+        if (lists++ === 0) await new Promise((resolve) => setTimeout(resolve, 60))
+        return environmentFiles.list(root, entry, options)
+      },
       readText: async (root, entry, options) => {
         if (entry !== source) return environmentFiles.readText(root, entry, options)
         starts.push(performance.now())
