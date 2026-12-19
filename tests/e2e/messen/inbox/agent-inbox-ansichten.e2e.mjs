@@ -2,7 +2,14 @@ import { expect, find, inPage, switchTo, test, waitUntil } from '../../support/h
 import { host } from '../../support/driver.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { shotTo } from '../../support/shared.mjs'
-import { inboxFixture, owner, qaAgent, openInboxForMeasure, deliverySnapshot } from '../../support/inbox-fixture.mjs'
+import {
+  inboxFixture,
+  owner,
+  qaAgent,
+  openInboxForMeasure,
+  deliverySnapshot,
+  showInbox
+} from '../../support/inbox-fixture.mjs'
 
 const review = 'agent:inbox-ansicht-review'
 const build = 'agent:inbox-ansicht-build'
@@ -85,9 +92,11 @@ async function desktop(width, questionId) {
   await shot('profil', width)
   await find('.profile-dialog [name=agent-name]').press('Escape')
   await expect(find('.profile-dialog')).not.toBeVisible()
+  // Der Reiter „Einstellungen“ öffnet die Seite Einstellungen bei Inbox › Nachrichten (app-rahmen/87).
   await tab('settings').click()
-  await expect(find('.settings-inner')).toBeVisible()
+  await expect(find('.settings-page[data-section="inbox-messages"] [data-setting="density"]')).toBeVisible()
   await shot('einstellungen', width)
+  await showInbox()
 }
 
 nordlicht(({ openProject }) => {
@@ -154,16 +163,14 @@ async function navigationExample(files, width) {
   return { title, question, history }
 }
 
+// Die Dichte über „Ansicht und Filter“; die Seite Einstellungen hat dieselbe Zeile (app-rahmen/87).
 async function changeDensity(mode) {
-  await tab('settings').click()
-  const section = find('.settings-content > select')
-  await expect(find('.settings-inner')).toBeVisible()
-  if (await section.isVisible()) await section.selectOption('general')
-  else await find('[data-section=general]').click()
-  const button = find('[data-density="' + mode + '"]')
+  await find('.view-options').click()
+  const button = find('.inbox-options-dialog [data-density="' + mode + '"]')
   await button.click()
   await expect(button).toHaveAttribute('aria-pressed', 'true')
-  await tab('messages').click()
+  await find('.view-done').click()
+  await expect(find('.inbox-options-dialog')).not.toBeVisible()
 }
 
 async function restorePosition(selector, offset, threadId = '') {
@@ -189,7 +196,7 @@ async function restorePosition(selector, offset, threadId = '') {
       }, threadId)
     )
     .toBe(offset)
-  await tab('settings').click()
+  await tab('jobs').click()
   await expect(pane).not.toBeAttached()
   await tab('messages').click()
   await expect(pane).toBeVisible()
