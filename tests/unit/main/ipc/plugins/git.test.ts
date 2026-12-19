@@ -10,10 +10,14 @@ import { gitMain } from '@src/main/ipc/plugins/git'
 import { absolutePath } from '@src/shared/brands'
 import { git } from '@src/shared/contract/git'
 import { gitBar } from '@src/shared/contract/git-bar'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import { publishPluginEvent } from '@src/main/ipc/plugins/plugin-events'
 import { fakePage } from '@tests/fakes/connection'
+import { expectEvent, recordingEvents } from '@tests/fakes/event-sink'
+import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import { routeHarness } from '@tests/support/route-harness'
 
-function setUp() {
+function setUp(overrides: Record<string, unknown> = {}, publish: unknown = vi.fn()) {
   const environment = { path: absolutePath('/repo'), name: 'repo' }
   const approvals = { commandsOf: vi.fn(() => ['npm ci']), revoke: vi.fn(() => true) }
   const parts = {
@@ -33,12 +37,13 @@ function setUp() {
     terminals: {} as never,
     sessions: { stop: {} as never },
     nativeSessions: { claimWriter: vi.fn() } as never,
-    worktreeHolds: { activity: {}, prepareAgain: {}, held: {} } as never
+    worktreeHolds: { activity: {}, prepareAgain: {}, held: {} } as never,
+    ...overrides
   }
   const owned: { dispose(): void }[] = []
   const scope = {
     own: <T extends { dispose(): void }>(resource: T): T => (owned.push(resource), resource),
-    publish: vi.fn()
+    publish
   }
   const provided = gitMain.provides!(parts, {} as never, scope as never)
   const route = routeHarness((router) => gitMain.routes(router, parts, { provided, used: {} as never }))
@@ -71,4 +76,36 @@ describe('Haupt-Teil von Git (architecture/130)', () => {
     for (const name of ['routeGit(', 'routeGitBarAreas', 'gitWriterAuthorization']) expect(all).not.toContain(name)
     for (const name of ['createCheckoutWatch', 'createBranchWatch']) expect(compose).not.toContain(name)
   })
+})
+
+describe('git.* aus dem Haupt-Teil (architecture/131)', () => {
+  it(
+    'der Wächter des Checkouts eines Fensters meldet über den Bereich der Erweiterung',
+    { timeout: 20_000 },
+    async () => {
+      const events = recordingEvents()
+      let head = 'a'.repeat(40)
+      const gitCli = fakeGitCli({
+        version: gitOutput('git version 2.48.1\n'),
+        status: () => gitOutput(`# branch.oid ${head}\0# branch.head main\0`)
+      })
+      const gitFiles = {
+        kind: async (entry: string) => (entry.replaceAll('\\', '/') === '/repo/.git' ? 'directory' : undefined),
+        readText: async () => undefined
+      }
+      const scopes = createConnectionScopes(() => undefined)
+      const { route } = setUp({ gitCli, gitFiles, scopes }, (name: string, payload: unknown) =>
+        publishPluginEvent(events, 'git', name, payload)
+      )
+      const page = fakePage(1)
+      await route.send(git.watchCheckout, undefined, page)
+      await vi.waitFor(() => expect(gitCli.statusCalls.length).toBeGreaterThan(0))
+      head = 'b'.repeat(40)
+      await vi.waitFor(() => expectEvent(events, 'git.head-moved', { from: 'a'.repeat(40), to: 'b'.repeat(40) }), {
+        timeout: 15_000
+      })
+      expect(events.names()).toEqual(['git.head-moved'])
+      scopes.endScopeOf(page)
+    }
+  )
 })
