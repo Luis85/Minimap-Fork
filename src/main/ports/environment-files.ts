@@ -308,6 +308,13 @@ export interface EnvironmentFiles {
     options?: { recursive?: boolean; expect?: { version: string } }
   ): Promise<'removed' | Refused>
   /**
+   * Löscht einen leeren Ordner, nie etwas darin und nie rekursiv (mcp-server/13):
+   * `exists`, wenn noch etwas darin liegt; `not-a-file`, wenn dort kein Ordner
+   * liegt, auch ein Verweis. Für Aufrufer, die einen eben angelegten Ordner
+   * wieder wegräumen.
+   */
+  removeEmptyFolder(environment: AbsolutePath, entry: EntryPath): Promise<'removed' | Refused>
+  /**
    * Ließe sich `entry` bewegen (in den Papierkorb)? Benennt ihn kurz um und
    * zurück. `locked` oder `failed`, wenn nicht; ging das Zurückbenennen schief,
    * liegt er unter `leftAs` (Name im selben Ordner).

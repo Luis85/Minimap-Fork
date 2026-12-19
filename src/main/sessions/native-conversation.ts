@@ -16,6 +16,7 @@ import type { NativeEntry } from './native-store'
 import type { SessionOwnership } from '../providers'
 import { nativeWriter, claimConversationFolder } from './native-writer'
 import { nativeEvents } from './native-events'
+import type { SessionEventSource } from './session-events'
 import { startAllowed, bounded, recoverActive, sameThread } from './native-recovery'
 import { nativeAnswers } from './native-answers'
 
@@ -35,9 +36,10 @@ export function createNativeConversation(
   ownership: SessionOwnership,
   contextFiles?: ContextFiles,
   index?: NativeIndex,
-  allowed?: (root: string, cwd: string, options?: NativeDraft['options']) => boolean
+  allowed?: (root: string, cwd: string, options?: NativeDraft['options']) => boolean,
+  sessions?: Pick<SessionEventSource, 'watchNative'>
 ) {
-  const events = nativeEvents(entry)
+  const events = nativeEvents(entry, sessions)
   const { subscribe, replay, refresh } = events
   const inspection = createReview(entry.cwd, contextFiles)
   const changes = nativeChanges(entry, contextFiles, index, claim, () => binding || closing || running())
@@ -111,10 +113,7 @@ export function createNativeConversation(
       else lost()
     })
     if (version !== generation || !attached) return
-    if (!restored) {
-      lost()
-      return
-    }
+    if (!restored) return lost()
     answers.reset()
     confirmed = true
     refresh(restored)
@@ -390,6 +389,7 @@ export function createNativeConversation(
       return current()
     },
     attach,
+    announce: events.announce,
     receive,
     subscribe,
     replay,
