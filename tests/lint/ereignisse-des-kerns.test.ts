@@ -135,7 +135,7 @@ describe('Ereigniskatalog: Regeln für jeden Eintrag', () => {
       expect(accepts(commitHash, text), text).toBe(false)
     }
     for (const id of ['', 'board-2']) expect(accepts(checkoutId, id), id).toBe(true)
-    for (const path of ['/repo/wt', 'C:\\wt', '../wt']) expect(accepts(checkoutId, path), path).toBe(false)
+    for (const path of ['/repo/wt', 'C:\\wt', '../wt', 'a\u0000b']) expect(accepts(checkoutId, path), path).toBe(false)
   })
 
   it('die Regel der Sprache erkennt deutsche Sätze', () => {
