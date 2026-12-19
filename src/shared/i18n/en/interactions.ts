@@ -1,6 +1,7 @@
 import type { InteractionMessages } from '../de/interactions'
 import { interactionApi } from './interaction-api'
 import { interactionChat } from './interaction-chat'
+import { interactionImpact } from './interaction-impact'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionQuiz } from './interaction-quiz'
 import { interactionCompare } from './interaction-compare'
@@ -86,6 +87,7 @@ export const interactions: InteractionMessages = {
   compare: interactionCompare,
   review: interactionReview,
   api: interactionApi,
+  impact: interactionImpact,
   style: interactionStyle,
   templates: interactionTemplates,
   architecture: interactionArchitecture,
@@ -113,7 +115,8 @@ export const interactions: InteractionMessages = {
     architecture: 'Architecture',
     quiz: 'Quiz',
     api: 'API comparison',
-    report: 'Report'
+    report: 'Report',
+    impact: 'Change impact'
   },
   recommended: 'Recommended',
   /** Datenknoten im Compose-Baum (agent-driven-interactions/37): Stelle öffnen und Kommentar mit Anker. */

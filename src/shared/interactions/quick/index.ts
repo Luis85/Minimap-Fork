@@ -28,6 +28,7 @@ import { bugType } from './bug'
 import { choiceType } from './choice'
 import { composeType } from './compose'
 import { handoffType } from './handoff'
+import { impactType } from './impact'
 import { matrixType } from './matrix'
 import { reportType } from './report'
 import { scopeType } from './scope'
@@ -59,7 +60,9 @@ const QUICK_TYPES = {
   // API-Vergleich (Ticket 54): im Rahmen ein Compose-Baum aus dem Vergleich mit Migrationsweg und einem Hinweis.
   api: apiType,
   // Bericht (Ticket 30): Befunde mit Beleg oder Lücke, nur informativ, ohne Antwort.
-  report: reportType
+  report: reportType,
+  // Änderungsfolgen (Ticket 58): Abhängigkeitsmodell, Ausgangspunkt und erreichbare Prüfbereiche.
+  impact: impactType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
 /** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */

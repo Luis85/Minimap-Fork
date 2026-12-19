@@ -5,6 +5,7 @@ import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
 import { interactionApi } from './interaction-api'
 import { interactionChat } from './interaction-chat'
+import { interactionImpact } from './interaction-impact'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionQuiz } from './interaction-quiz'
 import { interactionCompare } from './interaction-compare'
@@ -109,6 +110,8 @@ export const interactions = {
   review: interactionReview,
   /** API-Vergleich (Ticket 54). */
   api: interactionApi,
+  /** Änderungsfolgen (Ticket 58). */
+  impact: interactionImpact,
   style: interactionStyle,
   /** Die Standardvorlagen unter „Komponenten“ (Ticket 13). */
   templates: interactionTemplates,
@@ -142,7 +145,8 @@ export const interactions = {
     architecture: 'Architektur',
     quiz: 'Quiz',
     api: 'API-Vergleich',
-    report: 'Bericht'
+    report: 'Bericht',
+    impact: 'Änderungsfolgen'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */

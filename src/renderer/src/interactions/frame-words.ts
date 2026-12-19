@@ -11,6 +11,7 @@ import { stylePayloadOf } from '../../../shared/interactions/quick/style'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
 import { apiPreviewOf, isApiBlock } from './api-view'
 import { composePreviewOf } from './compose-view'
+import { impactPreviewOf, isImpactBlock } from './impact-view'
 import { isPlanBlock, planPreviewOf } from './plan-view'
 import { isReviewBlock, reviewPreviewOf } from './review-view'
 
@@ -44,6 +45,8 @@ function valuesPreviewOf(item: FrameItem, words: InteractionMessages, values = i
   if (isReviewBlock(item)) return reviewPreviewOf(item, words, values)
   // Ticket 54: Weg, alle Änderungs-IDs und Hinweis wie in der Antwort.
   if (isApiBlock(item)) return apiPreviewOf(item, words, values)
+  // Ticket 58: Ausgangspunkt und nur die erreichbaren Prüfbereiche wie in der Antwort.
+  if (isImpactBlock(item)) return impactPreviewOf(item, words, values)
   return composePreviewOf(item, words, values)
 }
 

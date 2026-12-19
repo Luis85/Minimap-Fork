@@ -22,6 +22,13 @@ import { composeDataNode } from './compose-data'
 import { batchDraftFits, batchFits, batchLeafSchema } from './compose-batch'
 import { matrixFits, matrixLeafSchema, weightsDraftFits, weightsFits, weightsLeafSchema } from './compose-matrix'
 import { apiFits, apiLeafSchema } from './compose-api'
+import {
+  impactLeafSchema,
+  impactRootFits,
+  impactTestsDraftFits,
+  impactTestsFits,
+  impactTestsLeafSchema
+} from './compose-impact'
 
 /**
  * Eine ID, die als Schlüssel der Werte dient: kein Name, den jedes Objekt schon erbt (`__proto__`, `constructor`,
@@ -89,7 +96,10 @@ const leafSchema = v.variant('kind', [
   matrixLeafSchema(nodeId),
   batchLeafSchema(nodeId),
   // API-Vergleich (Ticket 54): nur im Baum des Kurztyps api.
-  apiLeafSchema(nodeId)
+  apiLeafSchema(nodeId),
+  // Änderungsfolgen (Ticket 58): nur im Baum des Kurztyps impact.
+  impactLeafSchema(nodeId),
+  impactTestsLeafSchema(nodeId)
 ])
 
 const stepsNode = v.strictObject({
@@ -144,6 +154,8 @@ export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'matrix') return matrixFits(leaf, value)
   if (leaf.kind === 'batch') return batchFits(leaf, value)
   if (leaf.kind === 'api') return apiFits(value)
+  if (leaf.kind === 'impact') return impactRootFits(leaf.nodes, value)
+  if (leaf.kind === 'impact-tests') return impactTestsFits(leaf.ids, value)
   if (leaf.kind === 'ranking')
     return (
       Array.isArray(value) &&
@@ -167,6 +179,7 @@ export function draftFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'plan') return planDraftFits(leaf, value)
   if (leaf.kind === 'weights') return weightsDraftFits(leaf, value)
   if (leaf.kind === 'batch') return batchDraftFits(leaf, value)
+  if (leaf.kind === 'impact-tests') return impactTestsDraftFits(leaf.ids, value)
   return valueFits(leaf, value)
 }
 

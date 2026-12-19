@@ -12,6 +12,7 @@ import ApiBlock from './ApiBlock.vue'
 import ArchitectureBlock from './ArchitectureBlock.vue'
 import BatchBlock from './BatchBlock.vue'
 import BudgetBlock from './BudgetBlock.vue'
+import ImpactBlock from './ImpactBlock.vue'
 import ComposeBlock from './ComposeBlock.vue'
 import MatrixBlock from './MatrixBlock.vue'
 import QuickChoice from './QuickChoice.vue'
@@ -38,7 +39,9 @@ const blocks = {
   quiz: QuizBlock,
   api: ApiBlock,
   // Ticket 30: Befunde, Belege und Prüfungen, nur zum Lesen.
-  report: ReportBlock
+  report: ReportBlock,
+  // Ticket 58: Ausgangspunkt, Abhängigkeiten im C4-Layout und erreichbare Prüfbereiche.
+  impact: ImpactBlock
 } satisfies Record<QuickTypeName, Component>
 </script>
 
