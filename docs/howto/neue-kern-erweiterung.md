@@ -4,6 +4,10 @@ Eine *Kern-Erweiterung* ist ein eingebauter Bereich der App, der seine Beiträge
 
 Eine Erweiterung hat drei Teile, je Prozess einen, in drei Listen derselben Folge. Die Prozessgrenze erzwingt drei; `satisfies` lässt einen fehlenden Teil beim Übersetzen scheitern (TS1360). Haupt- und Renderer-Teil importieren sich nicht gegenseitig.
 
+## Vorher klären: Welche Ereignisse meldet sie?
+
+Bevor die Daten entstehen: Was stellt die neue Erweiterung fest, das ein Fenster, eine andere Erweiterung, ein Workflow oder die CLI wissen will, ohne sie zu fragen (eine Nachricht kam an, ein Lauf endete)? Jedes davon ist ein Ereignis `<id>.<was-geschah>` in `events` ihrer Daten; meldet sie nichts, steht dort `events: []`. Je Ereignis: Name im Perfekt, Nutzlast nur aus Kennungen, Marken und Picklisten, die eine Stelle im Haupt-Teil, an der der Zustand wechselt, und ein Test mit `recordingEvents()` und `expectEvent()`. Schritt für Schritt (Definition, `ORIGINS`, Test, Doku, `docs/breaking-changes.md`): [Rezept](anfrage-oder-ereignis.md#ereignis-einer-kern-erweiterung).
+
 ## Dateien in dieser Reihenfolge
 
 1. **Daten** in `src/shared/plugins/<id>/index.ts` mit `definePlugin` (`src/shared/plugins/define.ts`), ohne Node und Vue: ESLint lädt den Vertrag samt dieser Datei über `runnerImport`.
@@ -60,5 +64,6 @@ Kern-Erweiterungen nutzen bis zum Lader (erweiterungen/10) und dem Erweiterungs-
 
 - Daten und Ableitungen: `tests/unit/shared/plugins/registry.test.ts` zeigt die Prüfungen mit Probe-Erweiterungen; die Tests des Bereichs (Vertrag, Katalog, Menü, Übersicht der Kürzel) bleiben, wie sie sind, und laufen gegen die Register.
 - Routen: wie bisher mit `routeHarness` gegen die `route…`-Funktion; dass jeder Kanal genau einen Handler hat, prüft `tests/unit/main/ipc/routes/coverage.test.ts` über `routeAll`. Abschalten: `tests/unit/main/ipc/plugins/define.test.ts`, mit dem Schalter der Liste `switch.test.ts`, im Fenster `tests/unit/renderer/src/plugins/switch.node.test.ts`.
+- Ereignisse: je Ereignis aus `events` ein Test des Haupt-Teils mit dem Ersatz `recordingEvents()` aus `tests/fakes/event-sink.ts` als `events` beim Start (`switchMainPlugins` oder `mainPluginStarter`), dann `expectEvent(events, '<id>.<was-geschah>', { … })` und `expectNoEvent`; Beispiel mit der Probe in `tests/unit/main/ports/event-sink.fake.test.ts`, Rezept [hier](anfrage-oder-ereignis.md#ereignis-einer-kern-erweiterung).
 - Folge: `tests/unit/shared/key-overview-order.test.ts` (Übersicht) und `tests/unit/main/adapters/electron/menu-template.test.ts` (Menü) fangen einen Befehl, der seinen Platz verliert.
 - Eigene Tests der Erweiterung, Vorbild Systemmonitor (mit Diensten und Beiträgen: die Inbox, `tests/unit/main/ipc/plugins/inbox.test.ts` startet den Haupt-Teil mit `mainPluginStarter` und liest seine Beiträge): `tests/unit/shared/plugins/system-monitor.test.ts` (aus der Liste, alte Namen, Platz in Menü und Übersicht, Menütext im eigenen Katalog), `tests/unit/main/ipc/plugins/system-monitor.test.ts` (der Haupt-Teil misst mit den Ports über `routeHarness`) und `tests/unit/renderer/src/plugins/system-monitor.node.test.ts` (Seite gleich geladen, Handler des Befehls).
