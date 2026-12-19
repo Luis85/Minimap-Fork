@@ -12,8 +12,15 @@
  *
  * Ablauf (Q37): Jedes Lesen einer Interaktion, auch nach einem Neustart, lässt
  * sie ablaufen, sobald `now` ihr Ablaufdatum erreicht; das Ereignis `expired`
- * geht wie eine Antwort mit Zustellauftrag in den Speicher. Ein Zeitgeber zum
+ * geht wie eine Antwort mit Zustellauftrag in den Speicher, bei einer
+ * Informationsseite ohne Auftrag (sie erwartet keine Antwort). Ein Zeitgeber zum
  * frühesten Ablaufdatum weckt wartende Aufrufe; `dispose` hält ihn an.
+ *
+ * Zustellung (agent-driven-interactions/08, Q28): Aktiv zugestellt wird nur an
+ * ein offenes wait_for_response; ohne es bleibt der Auftrag ausstehend, bis ein
+ * Lauf derselben Session mit gültigem Grant ihn abholt und bestätigt. Der
+ * Controller startet nie selbst einen Lauf. `reassign` ordnet eine Seite
+ * ausdrücklich einer anderen Session zu (Q36, `handover.ts`).
  */
 import {
   closeInBook,
@@ -27,7 +34,9 @@ import {
   type Written
 } from '../../shared/interactions/book'
 import { nextView, readEvents, waitDeadline, waitStep, type InteractionView } from '../../shared/interactions/delivery'
+import type { SessionId } from '../../shared/brands'
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
+import { handOver } from '../../shared/interactions/handover'
 import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
 import {
   expireIfDue,
@@ -93,7 +102,12 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     if (isFinal(interaction.state) || !isDue(interaction, parts.now())) return interaction
     const due = expireIfDue(interaction, parts.now(), parts.newEventId())
     if (!due) return interaction
-    const refused = kept(keeping.commit(interaction, { ...due, repeated: false }))
+    // Eine Informationsseite erwartet keine Antwort: Ihr Ablauf ist ein Ereignis, aber kein Zustellauftrag.
+    const refused = kept(
+      interaction.mode === 'informational'
+        ? keeping.save(interaction, due.interaction)
+        : keeping.commit(interaction, { ...due, repeated: false })
+    )
     if (refused?.reason === 'conflict') resync(interaction.owner.environmentId)
     if (refused) return interaction
     book = storeInteraction(book, due.interaction)
@@ -218,6 +232,9 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
       return keep(made) ?? made
     })
     if ('reason' in created) return created
+    // Nach einer Neuzuordnung gehört die gemerkte Interaktion einer anderen Session.
+    const mine = ownInteraction(book, ownerOf(caller), created.interaction.id)
+    if ('reason' in mine) return mine
     if (created.waitMs > 0) return waitFor(caller, created.interaction.id, 0, created.waitMs, signal)
     return answer(nextView(created.interaction, 0))
   }
@@ -329,8 +346,31 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     return { value: submitted.event }
   }
 
+  /**
+   * Ordnet eine Seite ausdrücklich einer anderen Session derselben Umgebung zu
+   * (Q36, `handover.ts`): erst gespeichert, dann im Buch; weckt wartende
+   * Aufrufe, die alte Session ist danach `unauthorized`.
+   */
+  function reassign(id: InteractionId, sessionId: SessionId, carry: boolean): InteractionAnswer {
+    const environmentId = book.interactions[id]?.owner.environmentId
+    if (environmentId === undefined) return refuse('unauthorized', '/interactionId')
+    return synced(environmentId, () => {
+      const known = book.interactions[id]
+      if (!known) return refuse('unauthorized', '/interactionId')
+      const current = expire(known)
+      const handed = handOver(current, sessionId, carry)
+      if ('reason' in handed) return handed
+      const refused = kept(keeping.save(current, handed))
+      if (refused) return refused
+      book = storeInteraction(book, handed)
+      changed(handed)
+      return { value: stateView(handed) }
+    })
+  }
+
   const controller: InteractionController & {
     submit: typeof submit
+    reassign: typeof reassign
     book(): typeof book
     /** Die Interaktionen einer Umgebung, mit den gespeicherten. */
     interactionsOf(environmentId: string): Interaction[]
@@ -345,6 +385,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
   } = {
     call,
     submit,
+    reassign,
     book: () => book,
     interactionsOf(environmentId) {
       restore(environmentId)

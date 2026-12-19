@@ -8,6 +8,8 @@
  * Die Wartefrist (`waitMs`) ist nur eine Transportfrist: Läuft sie ab, kommt
  * `pending` mit unverändertem Cursor zurück; Interaktion, Revision und
  * Sequenzen bleiben, wie sie sind. Ablauf (`expiresAt`) ist davon getrennt.
+ * Nach einer Neuzuordnung (`handover.ts`) liest der jetzige Besitzer erst ab
+ * `handedOverAt`.
  */
 import * as v from 'valibot'
 import type { InteractionEvent } from './events'
@@ -33,6 +35,9 @@ function knownCursor(interaction: Interaction, cursor: unknown, path: string): n
   return cursor <= interaction.events.length ? cursor : refuse('conflict', path)
 }
 
+/** Ab hier liest der jetzige Besitzer: nach einer Neuzuordnung nie Ereignisse des bisherigen (Q36). */
+const readFrom = (interaction: Interaction, after: number): number => Math.max(after, interaction.handedOverAt ?? 0)
+
 const viewOf = (interaction: Interaction, cursor: number, event?: InteractionEvent): InteractionView => ({
   interactionId: interaction.id,
   version: interaction.version,
@@ -46,8 +51,9 @@ const viewOf = (interaction: Interaction, cursor: number, event?: InteractionEve
 export function nextView(interaction: Interaction, afterSequence: unknown): InteractionView | Refusal<CursorReason> {
   const after = knownCursor(interaction, afterSequence, '/afterSequence')
   if (typeof after !== 'number') return after
-  const event = interaction.events[after]
-  return viewOf(interaction, event ? event.sequence : after, event)
+  const from = readFrom(interaction, after)
+  const event = interaction.events[from]
+  return viewOf(interaction, event ? event.sequence : from, event)
 }
 
 /** Das Ergebnis von get_response. */
@@ -76,8 +82,9 @@ export function readEvents(
   if (typeof after !== 'number') return after
   const acked = ackThrough === undefined ? interaction : acknowledge(interaction, ackThrough)
   if ('reason' in acked) return acked
-  const events = acked.events.slice(after)
-  return { interaction: acked, events, cursor: events.at(-1)?.sequence ?? after, acknowledged: acked.acknowledged }
+  const from = readFrom(acked, after)
+  const events = acked.events.slice(from)
+  return { interaction: acked, events, cursor: events.at(-1)?.sequence ?? from, acknowledged: acked.acknowledged }
 }
 
 /** Ende der Wartefrist eines Aufrufs; `waitMs` 0 heißt: sofort antworten. */

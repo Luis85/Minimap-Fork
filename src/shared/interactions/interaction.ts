@@ -73,6 +73,11 @@ export interface Interaction {
   events: readonly InteractionEvent[]
   /** Bis zu dieser Sequenz hat der Empfänger lückenlos bestätigt; 0: nichts. */
   acknowledged: number
+  /**
+   * Nach einer Neuzuordnung (`handover.ts`): Der jetzige Besitzer liest erst
+   * Ereignisse nach dieser Sequenz; frühere gehörten dem bisherigen. Fehlt: 0.
+   */
+  handedOverAt?: number
   /** Die gemerkten requestKeys dieser Interaktion; mit ihr gespeichert, damit sie einen Neustart überdauern. */
   requestKeys?: readonly StoredRequestKey[]
 }
