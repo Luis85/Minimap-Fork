@@ -146,6 +146,14 @@ describe('Ereignisse der Worktrees (architecture/127)', () => {
     expectEvent(events, 'worktrees.added', { checkout: 'c', branch: '' })
   })
 
+  it('nennt die Liste einen Branch, den Git nicht annähme, bleibt der Worktree, wie er war: kein removed', async () => {
+    const { events, show } = setUp()
+    await show(view('/w/a'))
+    await show(view('/w/a', 'zwei Wörter'))
+    await show(view('/w/a', 'zwei Wörter'), view('/w/b'))
+    expect(events.names()).toEqual(['worktrees.added'])
+  })
+
   it('schließt das letzte Fenster, vergisst sie den Stand: kein removed, das nächste Fenster setzt neu an', async () => {
     const { lists, events, show } = setUp()
     await show(view('/w/a'), view('/w/b'))

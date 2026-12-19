@@ -54,9 +54,15 @@ export function createWorktreeEvents(
     const listed = new Map<string, Seen>()
     for (const view of views) {
       const branch = v.safeParse(branchName, view.branch ?? '')
+      const seen = before?.get(view.path)
+      // Ein Branch, den Git nicht annähme: Der Worktree bleibt, wie er zuletzt war, statt zu verschwinden.
+      if (!branch.success && seen) {
+        listed.set(view.path, seen)
+        continue
+      }
       const checkout = v.safeParse(
         checkoutId,
-        before?.get(view.path)?.checkout ?? (await checkoutIdOfWorktree(environment, view.path, files))
+        seen?.checkout ?? (await checkoutIdOfWorktree(environment, view.path, files))
       )
       // `''` wäre der Hauptordner, kein verknüpfter Worktree; ohne Kennung gilt er als noch nicht gesehen.
       if (branch.success && checkout.success && checkout.output !== '')

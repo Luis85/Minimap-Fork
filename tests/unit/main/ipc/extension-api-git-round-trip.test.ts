@@ -2,7 +2,7 @@
  * `api.git.state` im Rundlauf über einen echten MessagePort (architecture/132): der echte Router mit den Routen
  * `extension-api.*` und `extension-host.*` auf der einen Seite, der Erweiterungs-Host (`runHost` über `hostOver`) mit
  * der Nutzer-Probe aus `fixtures/erweiterungen/git-probe/` auf der anderen. Die Probe liest beim Start den Stand der
- * aktiven Umgebung; der Router prüft die Eingabe mit dem Schema des Vertrags, eine Kennung, die ein Pfad ist, geht
+ * aktiven Umgebung. Eine Kennung, die ein Pfad ist, prüft schon die API im Host mit dem Schema `checkoutId`: Sie geht
  * gar nicht erst hinaus.
  */
 import { readFileSync } from 'node:fs'

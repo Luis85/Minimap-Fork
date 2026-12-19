@@ -48,7 +48,7 @@ export async function checkoutIdOfWorktree(
 }
 
 /** Wo eine Arbeitskopie liegt, oder warum nicht. */
-export type CheckoutFolder =
+type CheckoutFolder =
   | { folder: string; checkout: string }
   | { reason: 'not-a-repository' }
   | { reason: 'unknown-checkout' }

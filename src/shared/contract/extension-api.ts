@@ -15,7 +15,6 @@
  */
 import * as v from 'valibot'
 import { runnableCommandIds, type RunnableCommandId } from '../app-menu-commands'
-import type { GitStateReason } from '../extension-api/api'
 import { FILE_REASONS } from '../file-problem'
 import { checkoutId, checkoutState } from '../git/checkout-ids'
 import { sessionStatuses } from '../session'
@@ -62,13 +61,7 @@ const read = v.union([v.object({ text: v.string(), version: v.string() }), reaso
  * Warum `git.state` nichts liest (architecture/132): kein Fenster zeigt die Umgebung, kein nutzbares Git, kein
  * Repository, keine solche Arbeitskopie, oder Git sagte gerade nichts Festes (Sperre des Index, Operation schreibt).
  */
-const GIT_STATE_REASONS = [
-  'unknown-environment',
-  'no-git',
-  'not-a-repository',
-  'unknown-checkout',
-  'failed'
-] as const satisfies readonly GitStateReason[]
+const GIT_STATE_REASONS = ['unknown-environment', 'no-git', 'not-a-repository', 'unknown-checkout', 'failed'] as const
 
 const inEnvironment = { environment }
 
