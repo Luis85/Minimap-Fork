@@ -16,6 +16,7 @@ import { counterSchema, interactionEventIdSchema, interactionIdSchema, localIdSc
 import { INTERACTION_STATES, MAIN_ACTION_MAX } from '../interactions/interaction'
 import { QUICK_TYPE_NAMES } from '../interactions/quick/index'
 import { composeNodesSchema, composeValuesSchema } from '../interactions/quick/compose-tree'
+import { reportFrameSchema } from '../interactions/quick/report'
 import { styleFrameSchema } from '../interactions/quick/style'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { event, message, none, request, schemaOf } from './define'
@@ -57,6 +58,7 @@ const item = schemaOf<FrameItem>()(
     values: v.exactOptional(composeValuesSchema),
     compose: v.exactOptional(composeNodesSchema),
     style: v.exactOptional(styleFrameSchema),
+    report: v.exactOptional(reportFrameSchema),
     sent: v.exactOptional(sent),
     mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
     proposal: v.exactOptional(v.object({ action: localIdSchema, data: proposalData })),

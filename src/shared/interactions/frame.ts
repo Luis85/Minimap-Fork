@@ -17,6 +17,7 @@ import { frameQuestionOf, type FrameQuestion } from './frame-question'
 import type { QuickTypeName } from './quick/index'
 import { composeValuesSchema, type ComposeNode, type ComposeValues } from './quick/compose-tree'
 import { answersInValues } from './quick/quick-type'
+import type { ReportFrame } from './quick/report'
 import type { StyleFrame } from './quick/style'
 import type { InteractionEventId } from './ids'
 import { isFinal, type Interaction, type InteractionState } from './interaction'
@@ -44,6 +45,8 @@ export interface FrameItem {
   compose?: ComposeNode[]
   /** Thema und Richtungen einer Stilauswahl (Ticket 47); ihr Entwurf steht als Ganzes in `values`. */
   style?: StyleFrame
+  /** Befunde, Belege und Prüfungen eines Berichts (Ticket 30); nur zum Lesen, ohne Antwort. */
+  report?: ReportFrame
   sent?: SentAnswer
   /** Die Beschriftung der Hauptaktion, die der Agent vorschlägt (Q54); ohne: die der App. */
   mainAction?: string
@@ -107,6 +110,7 @@ export function frameItemOf(interaction: Interaction, draft?: string, local: Loc
     ...(shown.recommendedId !== undefined && { recommendedId: shown.recommendedId }),
     ...(shown.compose && { compose: shown.compose }),
     ...(shown.style && { style: shown.style }),
+    ...(shown.report && { report: shown.report }),
     ...(draft !== undefined && { draft }),
     ...(sent && { sent }),
     ...(interaction.mainAction !== undefined && { mainAction: interaction.mainAction }),
