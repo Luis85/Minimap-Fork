@@ -6,7 +6,7 @@
 
 **Blocked by:** 09
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Was passiert
 
@@ -14,14 +14,16 @@
 
 ## Was passieren sollte
 
-Jeder Rechner hat eine eigene Kennung. Bemerkt die App, dass sich der Rechner geändert hat (etwa der Hostname neben der gespeicherten Kennung), legt sie eine neue Kennung an, oder sie speichert die Kennung in einem lokalen, nicht wandernden Ordner.
+Jeder Rechner hat eine eigene Kennung. `machine-label.json` speichert neben der `machineId` den Hostnamen, zu dem sie gehört. Weicht der Hostname beim Lesen ab, legt die App eine neue `machineId` an und behält die Bezeichnung (entschieden 2026-12-19).
 
 ## Abnahmekriterien
 
-- [ ] Ein Test stellt zwei Rechner mit derselben gespeicherten Datei nach und scheitert vor dem Fix.
+- [ ] Ein Test stellt zwei Rechner mit derselben gespeicherten Datei und verschiedenen Hostnamen nach und scheitert vor dem Fix.
+- [ ] Eine `machine-label.json` ohne gespeicherten Hostnamen (aus der ersten Fassung) bekommt ihn beim nächsten Lesen, ohne neue Kennung.
 - [ ] Nach dem Fix verdeckt, überschreibt oder löscht keiner der beiden die Momentaufnahme des anderen.
 - [ ] Das Format in `docs/agents/issue-tracker.md` nennt die Regel.
 
 ## Comments
 
 - 2026-12-19: Aus dem Ticket-Review von kosten/09.
+- 2026-12-19, Triage: bereit für einen Agenten. Entscheidung: neue Kennung, wenn sich der Hostname ändert; `machine-label.json` bleibt im Benutzerdatenordner. Bekannte Grenze: Ein kopierter Rechner, der seinen Hostnamen behält, teilt die Kennung weiter.

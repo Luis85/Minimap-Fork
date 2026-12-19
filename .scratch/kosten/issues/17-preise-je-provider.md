@@ -6,7 +6,7 @@
 
 **Blocked by:** 03, 08
 
-**Status:** needs-triage
+**Status:** ready-for-human — wartet, bis eine Bedrock- oder Vertex-Session auftaucht
 
 ## Abnahmekriterien
 
@@ -18,3 +18,4 @@
 ## Comments
 
 - 2026-12-19: Aus dem Ticket-Review von kosten/03 und kosten/08. Bisher ist in Transkripten nur `anthropic` beobachtet.
+- 2026-12-19, Triage: geparkt. Bisher ist nur `anthropic` beobachtet. Gebaut wird, sobald eine Session über Bedrock oder Vertex auftaucht; vorher braucht die Wahl des Providers im Dialog einen kurzen Klickdummy. Bis dahin gilt: Ein eigener Preis ohne `provider` gilt für alle Provider.
