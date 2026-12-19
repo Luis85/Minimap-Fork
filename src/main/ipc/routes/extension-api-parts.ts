@@ -12,8 +12,10 @@ import type { ExtensionApiParts } from './extension-api'
 
 type Parts = Pick<
   RouteDependencies,
-  'registry' | 'files' | 'list' | 'board' | 'commands' | 'appData' | 'appFiles' | 'log'
-> & { board: Pick<Board, 'read' | 'state' | 'watch'> }
+  'registry' | 'files' | 'list' | 'board' | 'commands' | 'appData' | 'appFiles' | 'log' | 'contributions'
+> & { nativeSessions?: Pick<RouteDependencies['nativeSessions'], 'overview' | 'list'> } & {
+  board: Pick<Board, 'read' | 'state' | 'watch'>
+}
 
 export function extensionApiParts(parts: Parts): ExtensionApiParts {
   const { board, files, appData, registry } = parts
@@ -21,7 +23,11 @@ export function extensionApiParts(parts: Parts): ExtensionApiParts {
   return {
     registry,
     files,
-    sessions: parts.list,
+    sessions: {
+      environmentList: (environment) => parts.list.environmentList(environment),
+      native: parts.nativeSessions,
+      ownSessions: async () => (await parts.contributions?.ownSessions()) ?? new Set()
+    },
     tickets: {
       read: async (environment) => (await board.read(environment, (await config(environment)).root)).tickets,
       async write(environment, path, hash, change) {

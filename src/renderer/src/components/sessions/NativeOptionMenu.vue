@@ -123,12 +123,17 @@ p {
   outline-offset: -2px;
 }
 .button[aria-checked='true'] {
-  background: var(--composer-control);
+  background: var(--selected);
 }
 .button[aria-disabled='false']:hover {
   background: var(--hover);
 }
 small {
   margin-top: 2px;
+}
+.button svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
 }
 </style>

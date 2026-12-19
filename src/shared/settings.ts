@@ -22,6 +22,7 @@ import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
 import { BACKLOG_SECTIONS } from './workflow/backlog'
 import { MCP_ENDPOINT_DEFAULT_PORT, MCP_ENDPOINT_MAX_PORT, MCP_ENDPOINT_MIN_PORT } from './mcp/endpoint'
+import { boundedImportMappingSchema } from './workflow/import/mapping'
 import { corePlugins } from './plugins'
 import { CLI_NAME } from './plugins/define'
 import { settingsOf, withPlugins } from './plugins/registry'
@@ -170,6 +171,8 @@ const CORE_SETTINGS = {
   recentSessionTemplates: v.optional(v.pipe(v.array(v.pipe(v.string(), v.maxLength(60))), v.maxLength(3)), () => []),
   /** Die Darstellung der Übersicht „Alle Sessions“. */
   sessionsLayout: v.optional(v.picklist(['cards', 'table']), 'cards'),
+  /** Die zuletzt gewählte Zuordnung von „Anforderungen importieren“ (workflow-board/62, Spec Entscheidung 11), ohne Umformung; getrimmt wird beim Lesen. */
+  requirementsImport: v.optional(perFolder(boundedImportMappingSchema), () => ({})),
   /** Die eingeklappten Abschnitte des Feature Backlogs je Umgebung (workflow-board/49). */
   backlogCollapsed: v.optional(
     perFolder(v.pipe(v.array(v.picklist(BACKLOG_SECTIONS)), v.maxLength(BACKLOG_SECTIONS.length))),
@@ -188,6 +191,8 @@ const CORE_SETTINGS = {
    * Gruppierung als flache Liste (app-rahmen/73); ohne Wahl gruppiert.
    */
   sessionTreeGrouping: v.optional(perFolder(v.picklist(SESSION_TREE_GROUPINGS)), () => ({})),
+  /** Der Abschnitt „Designsysteme“ im Studio je Ordner eingeklappt (design-systems/05, D31); ohne Wahl offen. */
+  studioDesignSystemsCollapsed: v.optional(perFolder(v.boolean()), () => ({})),
   /**
    * Die Abschnitte der Ansicht eines Worktrees, für alle Worktrees gemeinsam (worktree-management/29):
    * je Abschnitt offen (`true`) oder zu, nur was man selbst gewählt hat.

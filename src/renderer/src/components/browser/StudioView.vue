@@ -5,8 +5,6 @@
  * ersten Zeigen kommen die Tabs der Umgebung zurück (Q18).
  */
 import { computed, nextTick, onMounted, useTemplateRef } from 'vue'
-import { addressOf } from '../../../../shared/browser'
-import { surfaceOf } from '../../browser/tabs'
 import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
 import { useKeys } from '../../composables/use-keys'
@@ -16,7 +14,6 @@ import { useResearchPoolStore } from '../../stores/research-pool'
 import { useStudioIdeasStore } from '../../stores/studio-ideas'
 import { useStudioStore } from '../../stores/studio'
 import { useStudioHandoffsStore } from '../../stores/studio-handoffs'
-import NoteMarkers from './NoteMarkers.vue'
 import { useStudioNotesStore } from '../../stores/studio-notes'
 import BrowserModeBar from './BrowserModeBar.vue'
 import StudioComparison from './StudioComparison.vue'
@@ -25,10 +22,13 @@ import { useVisualReviewStore } from '../../stores/visual-review'
 import BrowserNavBar from './BrowserNavBar.vue'
 import BrowserTabBar from './BrowserTabBar.vue'
 import StudioDraftActions from './StudioDraftActions.vue'
-import GuestProblem from './GuestProblem.vue'
-import GuestSurface from './GuestSurface.vue'
+import StudioStage from './StudioStage.vue'
 import StudioInterview from '../studio/StudioInterview.vue'
-import StudioNotesColumn from '../studio/StudioNotesColumn.vue'
+import StudioSideColumn from '../studio/StudioSideColumn.vue'
+import StudioDesignSystemBar from '../studio/StudioDesignSystemBar.vue'
+import StudioDesignSystemApplyPreview from '../studio/StudioDesignSystemApplyPreview.vue'
+import StudioDesignSystems from '../studio/StudioDesignSystems.vue'
+import { useStudioDesignSystemTabStore } from '../../stores/studio-design-system-tab'
 
 const props = withDefaults(defineProps<{ hidden?: boolean }>(), { hidden: false })
 defineEmits<{ back: [] }>()
@@ -58,8 +58,8 @@ const t = useMessages()
 const nav = useTemplateRef('nav')
 
 const visibleTab = computed(() => (interviews.visible ? undefined : store.active))
-const surface = computed(() => (store.active ? surfaceOf(store.active) : undefined))
-const address = computed(() => store.active?.rejected ?? (store.active?.source ? addressOf(store.active.source) : ''))
+/** Ein Designsystem als Tab (design-systems/07): die Leiste und unter ihr die Vorschau von „Übernehmen“. */
+const designSystem = useStudioDesignSystemTabStore()
 
 onMounted(async () => {
   await store.restore()
@@ -99,26 +99,15 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
         </button>
       </BrowserNavBar>
       <BrowserModeBar :secondary="secondary" />
+      <StudioDesignSystemBar />
+      <!-- „Übernehmen“ am Prototyp: die Vorschau unter der Leiste (design-systems/09); am Designsystem steht sie in „Prototypen“. -->
+      <StudioDesignSystemApplyPreview v-if="designSystem.prototype" />
       <div class="body">
         <div class="stage">
-          <GuestSurface
-            v-if="surface === 'guest'"
-            :tab-id="visibleTab.id"
-            :hidden="props.hidden"
-            :viewport="visibleTab.viewport"
-            ><template #markers="{ page }"><NoteMarkers :page="page" /></template
-          ></GuestSurface>
-          <GuestProblem
-            v-else-if="surface && surface !== 'blank'"
-            :surface="surface"
-            :address="address"
-            @reload="store.reload()"
-            @close="store.closeTab(visibleTab.id)"
-            @change-address="changeAddress"
-          />
+          <StudioStage :tab="visibleTab" :hidden="props.hidden" @change-address="changeAddress" />
         </div>
         <!-- Die Spalte „Rückmeldungen“ neben der Seite, nie darüber (design-studio/15, N6). -->
-        <StudioNotesColumn v-if="showColumn" class="notes" />
+        <StudioSideColumn v-if="showColumn" class="notes" />
       </div>
     </template>
     <div v-else-if="!interviews.visible" class="stage-state">
@@ -143,6 +132,10 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
             {{ t.studio.menu.create }}
           </button>
         </div>
+        <!-- Derselbe Abschnitt wie in der Seitenleiste, kompakt (D14, D39). -->
+        <section class="overview-systems" data-design-systems-overview :aria-label="t.studio.designSystems.heading">
+          <StudioDesignSystems overview />
+        </section>
       </div>
     </div>
   </section>
@@ -210,6 +203,15 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
   color: var(--muted);
   font: var(--text-s) var(--mono);
   overflow-wrap: anywhere;
+}
+
+.overview-systems {
+  justify-self: stretch;
+  width: min(320px, 100%);
+  margin: 14px auto 0;
+  padding-top: 6px;
+  text-align: start;
+  border-top: 1px solid var(--line);
 }
 
 :deep(.state-card .row-buttons) {

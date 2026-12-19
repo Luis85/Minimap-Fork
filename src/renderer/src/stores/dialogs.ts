@@ -15,6 +15,8 @@ import type { SearchTab } from '../search/app-search'
 /** Die Dialoge des Workflow-Boards (`workflow-dialogs.ts`); `epic` sind die zu Epics (workflow-board/50). */
 export type BoardDialog =
   | { kind: 'new-ticket' | 'new-bug' | 'sunset' | 'edit-feature' }
+  /** „Anforderungen importieren …“ aus der Kopfzeile des Feature Backlogs oder der Suche (workflow-board/62). */
+  | { kind: 'import' }
   /** „Neues Feature“, in `epic` (⋯-Menü der Epic-Karte); sonst im geöffneten Epic. */
   | { kind: 'new-feature'; epic?: string | undefined }
   | { kind: 'epic'; epic: EpicDialog }

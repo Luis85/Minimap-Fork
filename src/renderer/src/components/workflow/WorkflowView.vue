@@ -4,7 +4,7 @@
  * (.scratch/workflow-board/issues/03-feature-uebersicht-und-board.md). Die
  * Ticket-Details stehen neben dem Board; bei schmaler Ansicht darüber.
  */
-import { computed, nextTick, onBeforeUnmount, watch } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, watch } from 'vue'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import { useWorkflowDialogsStore } from '../../stores/workflow-dialogs'
@@ -20,6 +20,9 @@ import TicketDetails from './TicketDetails.vue'
 import WorkflowBoard from './WorkflowBoard.vue'
 
 defineProps<{ environmentPath?: string | undefined }>()
+
+// Erst beim Öffnen von „Anforderungen importieren …“ (workflow-board/62).
+const RequirementsImport = defineAsyncComponent(() => import('./RequirementsImport.vue'))
 
 const board = useWorkflowStateStore()
 const navigation = useWorkflowNavigationStore()
@@ -59,6 +62,7 @@ watch(
     <NewTicketDialog v-else-if="dialog === 'new-bug'" bug @close="workflowDialogs.close" />
     <SunsetFeatureDialog v-else-if="dialog === 'sunset'" @close="workflowDialogs.close" />
     <EditFeatureDialog v-else-if="dialog === 'edit-feature'" @close="workflowDialogs.close" />
+    <RequirementsImport v-else-if="dialog === 'import'" @close="workflowDialogs.close" />
     <EpicDialogs />
     <StartQuestionDialog
       v-if="workflow.startQuestion"

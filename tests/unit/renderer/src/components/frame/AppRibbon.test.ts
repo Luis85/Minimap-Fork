@@ -37,7 +37,7 @@ const buttons = (wrapper: Wrapper) => wrapper.findAll('button')
 const names = (wrapper: Wrapper) => buttons(wrapper).map((button) => button.attributes('aria-label'))
 
 describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)', () => {
-  it('nav „Bereiche“ mit den sieben Bereichen in der Reihenfolge der Spec, darunter Einstellungen und Ausklappen', async () => {
+  it('nav „Bereiche“ mit den acht Bereichen in der Reihenfolge der Spec, darunter Einstellungen und Ausklappen', async () => {
     const { wrapper } = await ribbon()
     expect(wrapper.get('nav').attributes('aria-label')).toBe('Bereiche')
     expect(names(wrapper)).toEqual([
@@ -48,6 +48,7 @@ describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)
       'Dateien',
       'Worktrees',
       'Studio',
+      'Systemmonitor',
       'Einstellungen',
       'Leiste ausklappen'
     ])
@@ -61,7 +62,7 @@ describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)
     // Das gemerkte „sessions“ wählt den Workspace.
     expect(all.map((button) => button.attributes('aria-current'))).toEqual([
       'true',
-      ...Array<undefined>(8).fill(undefined)
+      ...Array<undefined>(9).fill(undefined)
     ])
     // Strg+Umschalt+S bleibt unter „Gehe zu“, gehört aber zu keinem Knopf mehr.
     expect(wrapper.find('#ribbon-sessions').exists()).toBe(false)
@@ -96,7 +97,7 @@ describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)
     // Neustart mit dem gemerkten Wert.
     const restarted = await ribbon({ ribbonExpanded: true })
     expect(restarted.wrapper.get('nav').classes()).toContain('open')
-    expect(restarted.wrapper.findAll('.label')).toHaveLength(9)
+    expect(restarted.wrapper.findAll('.label')).toHaveLength(10)
   })
 
   it('ein Klick auf einen Bereich geht an die Umgebung; der Fokus bleibt am Knopf', async () => {

@@ -148,7 +148,7 @@ describe('FeatureList', () => {
   it('„Neues Epic“ und „Neues Feature“ öffnen ihre Dialoge, „Workflow konfigurieren“ die Einstellungen bei Workflow › Board; ohne „Zurück“ (das ist die Seitenleiste)', async () => {
     const { wrapper } = await mountList()
     expect(wrapper.get('[data-ideate-backlog]').text()).toBe('Idee ausarbeiten')
-    const buttons = wrapper.findAll('.actions button:not([data-ideate-backlog])')
+    const buttons = wrapper.findAll('.actions button:not([data-ideate-backlog]):not([aria-haspopup])')
     expect(buttons.map((button) => button.text())).toEqual(['Workflow konfigurieren', 'Neues Epic', 'Neues Feature'])
     await buttons[0]!.trigger('click')
     await flushPromises()
@@ -193,5 +193,15 @@ describe('FeatureList', () => {
     const result = mountWithApp(FeatureList)
     mounted.push(result.wrapper)
     expect(result.wrapper.findComponent({ name: 'LoadingNotice' }).exists()).toBe(true)
+  })
+
+  it('„⋯“ in der Kopfzeile öffnet „Anforderungen importieren …“ (workflow-board/62)', async () => {
+    const { wrapper } = await mountList()
+    await wrapper.get('.actions button[aria-label="Weitere Aktionen"]').trigger('click')
+    await flushPromises()
+    const item = wrapper.get('[role="menuitem"]')
+    expect(item.text()).toBe('Anforderungen importieren …')
+    await item.trigger('click')
+    expect(useWorkflowDialogsStore().current).toEqual({ kind: 'import' })
   })
 })

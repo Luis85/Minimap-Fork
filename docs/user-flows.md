@@ -140,7 +140,7 @@ Ohne Session mit Status *läuft* endet die App ohne Rückfrage. Sessions mit and
 2. Ort *App* oder *Hintergrund*: Die Session öffnet sich im Vollbild. Ist ihr Terminal noch nicht angehängt, zeigt der Rahmen erst die letzten beiden Schritte des Aufbaus (siehe 8), dann das Terminal. Darin läuft das normale `claude`. Ist die Session in einem anderen Fenster offen, kommt jenes Fenster nach vorn.
 3. Ort *Terminal* oder *nirgends*: Die Leseansicht öffnet sich.
 4. Über der Session stehen **Raster** und der Session-Wechsel. Bei ausreichend Platz führen bis zu zwei benannte Schnellwechsel direkt zu anderen Sessions. Wartende Sessions stehen zuerst. **Sessions** zeigt, wie viele andere Sessions gerade deine Aufmerksamkeit brauchen. Im Menü sind die Sessions nach Status gruppiert und bei wartenden Sessions steht die letzte Nachricht. Der Wechsel bleibt auch in der Leseansicht und Datei-Vorschau verfügbar.
-5. Die Session-Kopfzeile zeigt Titel, Status, Modell, Ort, Subagents und die verfügbaren Aktionen. Das Terminal darunter behält seine eigene Darstellung.
+5. Die Kopfzeile der Session zeigt in einer Zeile Titel, Status als Wort und die verfügbaren Aktionen. Unter dem Terminal steht die Fußzeile mit Anbieter, Worktree mit Zustand, Modell, Herkunft, Subagents und dem verknüpften Ticket, getrennt durch „│“; eine fehlende Angabe fehlt ganz. Das Terminal dazwischen behält seine eigene Darstellung.
 6. Scheitert das Anhängen vor dem ersten Bild, steht die Meldung am Schritt, mit **Erneut versuchen**. Später steht sie im Terminal: „Öffnen nicht möglich: …“ oder „„claude attach“ wurde beendet (Code n).“
 7. Bricht die Verbindung ab (unter Windows, wenn der PTY-Helfer endet), steht im Terminal „Die Terminalverbindung ist abgebrochen.“ Die App verbindet jedes Terminal einmal von selbst neu und sagt einmal je Fenster: „Die Verbindung zu den Terminals war kurz weg. Minimap verbindet sie neu, die Sessions liefen weiter.“ Klappt das nicht, bietet das Vollbild **Neu verbinden**.
 
@@ -234,7 +234,7 @@ Eine Session im fremden Terminal beendest du erst nach dem Übernehmen.
 
 ## 15. Subagents
 
-Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läuft*, *fertig*, *unbekannt*), live; ohne Subagents fehlt die Liste. Im Vollbild nennt die Kopfzeile ihre Zahl („2 Subagents“), Namen und Status stehen im Tooltip. Ohne Subagents fehlt die Angabe dort ganz.
+Die Kachel zeigt die Subagents einer Session mit Name und Subagent-Status (*läuft*, *fertig*, *unbekannt*), live; ohne Subagents fehlt die Liste. Im Vollbild nennt die Fußzeile unter dem Terminal ihre Zahl („2 Subagents“), Namen und Status stehen im Tooltip. Ohne Subagents fehlt die Angabe dort ganz.
 
 ## 16. Explorer
 
