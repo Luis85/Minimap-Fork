@@ -56,3 +56,12 @@ Vorschlag, bei der Triage zu bestätigen; vom Nutzer entschieden ist nur E2 des 
 - Den Haltepunkt `beforeRun` hat 128 gebaut (`src/main/workflows/monitor/index.ts:98`). Auslöser laufen über `triggers/index.ts:157`.
 - Die Git-Ereignisse aus 131 (`git.branch-changed`, `head-moved`, `status-changed`, `upstream-changed`, jeweils mit `environment` und `checkout`) melden nur, solange ein Fenster die Umgebung zeigt. Ohne Fenster meldet Git nichts. Darum muss der Abgleich mit dem gespeicherten Stand beim Öffnen auch Git abdecken. Ein Commit in einem neuen Repo meldet kein `head-moved`.
 - In verknüpften Worktrees gibt es nur `branch-changed` und `head-moved`.
+
+2026-12-19 (Orchestrator): Gebaut in Welle 3 (9b1121aea, 18b53d217, 99c9f769f). Die Prüfung folgt am Ende. Offene Punkte für die Durchsicht:
+- Der Inspektor bietet nur den festen Kernkatalog an, keine `ext.*`-Namen und keine Präfix-Filter.
+- Für `ext.*`-Auslöser fehlt der Zustand „braucht X“.
+- Ticket-Auslöser prüfen ihren Pfad nur statisch.
+- `verify()` läuft erst beim nächsten Ereignis, nicht mehr alle 5 Sekunden.
+- Jedes Ereignis liest `workflow-triggers.json` und die Liste der Läufe.
+- Commits in verknüpften Worktrees wecken `git` nicht.
+- Die Tests sind nach dem Code entstanden.
