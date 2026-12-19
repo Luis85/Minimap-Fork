@@ -102,4 +102,25 @@ describe('ConfigTemplatesTab: sofort speichern (app-rahmen/90, Entscheidung 4)',
     expect(wrapper.find('.note[role="alert"]').exists()).toBe(false)
     wrapper.unmount()
   })
+
+  it('was nach der Antwort auf die Frage getippt wird, während sie noch schreibt, schreibt danach', async () => {
+    const { wrapper, api, files } = mountTab()
+    let release: () => void = () => undefined
+    const original = api.workflow.saveTemplate.getMockImplementation()!
+    api.workflow.saveTemplate.mockImplementationOnce(
+      (input) => new Promise((resolve) => (release = () => resolve(original(input))))
+    )
+    await itemNamed(wrapper, 'Grilling').trigger('click')
+    await prompt(wrapper).setValue('Erst')
+    await afterDelay()
+    await named(wrapper, 'Nein, nur diese Vorlage')!.trigger('click')
+    await prompt(wrapper).setValue('Dann')
+    await afterDelay()
+    release()
+    await settle()
+    await afterDelay()
+    expect([...files.values()].map(({ prompt: text }) => text)).toEqual(['Dann'])
+    expect(api.workflow.seedTemplates).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
 })

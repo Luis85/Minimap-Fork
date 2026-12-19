@@ -65,10 +65,13 @@ export function useTemplateAutosave(drafts: Drafts) {
     if (drafts.dirty.value) saver.soon()
   }
 
-  /** Die Antwort auf die Frage nach den Vorgaben. */
-  function answer(choice: SeedChoice): void {
+  /** Die Antwort auf die Frage nach den Vorgaben; was währenddessen fällig wurde, folgt ihr. */
+  async function answer(choice: SeedChoice): Promise<void> {
     saver.cancel()
-    void drafts.save(choice)
+    await drafts.save(choice)
+    if (!again) return
+    again = false
+    await write()
   }
 
   /** Erst die offene Vorlage schreiben, dann `action`; was offen bleibt, fragt `request` vor dem Verwerfen. */
