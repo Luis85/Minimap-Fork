@@ -21,16 +21,27 @@ it('zeigt den bestätigten Hintergrundstatus und schaltet nur mit ausdrückliche
   wrapper.unmount()
 })
 
-it('kennzeichnet den fehlenden Systemstatus, statt eine aktive Freigabe anzunehmen', async () => {
-  const background = vi.fn().mockResolvedValue('unavailable')
+it('eine Zeile „Weiter ausführen, wenn der Ordner geschlossen ist“, ohne Satz darunter (app-rahmen/87)', async () => {
+  const background = vi.fn().mockResolvedValue('off')
   const { wrapper } = mountWithApp(InboxBackground, { api: { inbox: { background } } })
   await flushPromises()
-  expect(wrapper.get('[role="alert"]').text()).toContain('Systemstatus')
-  expect(wrapper.get('input').element.checked).toBe(false)
+  const row = wrapper.get('[data-setting=background]')
+  expect(row.text()).toBe('Weiter ausführen, wenn der Ordner geschlossen ist')
+  expect(wrapper.find('p').exists()).toBe(false)
   wrapper.unmount()
 })
 
-it('zeigt auch beim Abbruch der Statusänderung den Fehler', async () => {
+it('fehlt der Systemstatus, steht „Nicht verfügbar“ als Wort und der Haken ist gesperrt', async () => {
+  const background = vi.fn().mockResolvedValue('unavailable')
+  const { wrapper } = mountWithApp(InboxBackground, { api: { inbox: { background } } })
+  await flushPromises()
+  expect(wrapper.get('.state').text()).toBe('Nicht verfügbar')
+  expect(wrapper.get('input').element.checked).toBe(false)
+  expect(wrapper.get('input').element.disabled).toBe(true)
+  wrapper.unmount()
+})
+
+it('bricht die Statusänderung ab, steht „Nicht verfügbar“ da und der Haken ist gesperrt', async () => {
   const background = vi.fn().mockResolvedValueOnce('off').mockResolvedValueOnce('on').mockRejectedValueOnce(new Error())
   const { wrapper } = mountWithApp(InboxBackground, { api: { inbox: { background } } })
   await flushPromises()
@@ -44,6 +55,7 @@ it('zeigt auch beim Abbruch der Statusänderung den Fehler', async () => {
   await input.setValue(false)
   await flushPromises()
   expect(background).toHaveBeenLastCalledWith({ enabled: false })
-  expect(wrapper.find('[role=alert]').exists()).toBe(true)
+  expect(wrapper.get('.state').text()).toBe('Nicht verfügbar')
+  expect(input.element.disabled).toBe(true)
   wrapper.unmount()
 })
