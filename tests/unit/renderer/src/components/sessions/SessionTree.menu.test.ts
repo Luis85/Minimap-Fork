@@ -76,16 +76,19 @@ describe('SessionTree: „Alle archivieren“ auf „n beendet“', () => {
         session('live', { status: 'running', location: 'background' }),
         session('e1'),
         session('e2'),
+        session(AGENT, { kind: 'native' }),
         session('kind', { startedFrom: sid('e1') })
       ],
       () => Promise.resolve({ ok: true })
     )
+    api.answer(native.archive, () => ({ value: true }))
     const items = await openFoldMenu(wrapper)
-    expect(items.map((item) => item.text())).toEqual(['Alle 3 archivieren', 'Aufklappen'])
+    expect(items.map((item) => item.text())).toEqual(['Alle 4 archivieren', 'Aufklappen'])
     await items[0]!.trigger('click')
     await flushPromises()
     expect(api.sessions.archive).toHaveBeenCalledTimes(3)
     expect(new Set(api.sessions.archive.mock.calls.map(([id]) => id))).toEqual(new Set(['e1', 'kind', 'e2']))
+    expect(api.native.archive).toHaveBeenCalledExactlyOnceWith(AGENT)
     expect(useNoticesStore().notice).toBeUndefined()
   })
 

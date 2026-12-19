@@ -33,8 +33,10 @@ describe('Archiv der Agenten-Sessions am Router', () => {
     const again = setup('complete', data)
     expect(await again.call(native.overview, undefined, again.a)).toMatchObject({ sessions: [{ id, archived: true }] })
     expect(await again.call(native.resume, id, again.a)).toHaveProperty('value')
+    // Erst nach erneutem Beenden zeigt sich, dass Fortsetzen das Archiv verlassen hat.
+    expect(await again.call(native.close, id, again.a)).toEqual({ value: true })
     expect(await again.call(native.overview, undefined, again.a)).toMatchObject({
-      sessions: [{ id, archived: false }]
+      sessions: [{ id, archived: false, status: 'ended' }]
     })
   })
 })

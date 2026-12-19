@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath, type SessionId } from '@src/shared/brands'
+import { sid } from '@tests/fakes/session-id'
 import { nativeArchive, type ArchiveItem } from '@src/main/sessions/native-archive'
 import type { NativeReply } from '@src/main/ports/native-agent-provider'
 
 const root = absolutePath('/repo')
-const id = 'b26ed63f-8ae6-4daa-9320-9e234eacb754' as SessionId
+const id = sid('b26ed63f-8ae6-4daa-9320-9e234eacb754')
 
 function item(phase: 'ended' | 'free' | 'active', extra: Partial<ArchiveItem['entry']> = {}): ArchiveItem {
   return {
@@ -45,7 +46,7 @@ describe('Archiv der Agenten-Sessions', () => {
   it('meldet eine fehlende oder fremde Session als weg und ein unlesbares Register als Speicherfehler', () => {
     const { shelf } = setup(item('ended', { environment: absolutePath('/anders') }))
     expect(shelf.archive(root, id)).toEqual({ reason: 'gone' })
-    expect(shelf.unarchive(root, 'c26ed63f-8ae6-4daa-9320-9e234eacb754' as SessionId)).toEqual({ reason: 'gone' })
+    expect(shelf.unarchive(root, sid('c26ed63f-8ae6-4daa-9320-9e234eacb754'))).toEqual({ reason: 'gone' })
     const broken = nativeArchive(() => ({ reason: 'corrupt' }), vi.fn(), vi.fn())
     expect(broken.archive(root, id)).toEqual({ reason: 'storage' })
   })
