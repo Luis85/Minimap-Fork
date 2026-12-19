@@ -6,7 +6,6 @@
 import type { InteractionMessages } from '../../../shared/i18n/de/interactions'
 import type { FrameItem } from '../../../shared/interactions/frame'
 import {
-  composePayloadOf,
   leavesOf,
   type ComposeLeaf,
   type ComposeValue,
@@ -14,6 +13,8 @@ import {
 } from '../../../shared/interactions/quick/compose-tree'
 import { stylePayloadOf } from '../../../shared/interactions/quick/style'
 import { stylePreviewOf } from './style-view'
+import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
+import { planWord } from './plan-view'
 
 /** Eine Auswahl im Baustein: eine Option, der Wert eines Blatts im Compose-Baum oder ein ganzer Entwurf (style). */
 export type BlockChoice = { optionId: string } | { leafId: string; value: ComposeValue } | { values: ComposeValues }
@@ -21,7 +22,7 @@ export type BlockChoice = { optionId: string } | { leafId: string; value: Compos
 /** Ob die Hauptaktion etwas zu senden hat: eine Option, bei Compose alle Pflichtblätter, bei style ein Entwurf. */
 export function hasDraft(item: FrameItem): boolean {
   if (item.style) return stylePayloadOf(item.style, item.values) !== undefined
-  return item.compose ? composePayloadOf(item.compose, item.values ?? {}) !== undefined : Boolean(item.draft)
+  return item.compose ? blockPayloadOf(item.block, item.compose, item.values ?? {}) !== undefined : Boolean(item.draft)
 }
 
 /** Die Frage, wie sie nach der Auswahl aussieht, bevor der Hauptprozess sie bestätigt. */
@@ -53,6 +54,8 @@ export const stepKey = (item: FrameItem, stepsId: string): string => `${item.int
 
 /** Ein Wert als Wort: Option, Reihenfolge der Beschriftungen oder Zahl mit Einheit. */
 function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMessages): string {
+  if (leaf.kind === 'text') return String(value).trim()
+  if (leaf.kind === 'plan') return planWord(leaf, value, words)
   if (leaf.kind === 'choice') return leaf.options.find((option) => option.id === value)?.label ?? ''
   if (leaf.kind === 'compare') return leaf.versions.find((entry) => entry.id === value)?.label ?? ''
   if (leaf.kind === 'slider') return words.compose.amount(Number(value), leaf.unit)

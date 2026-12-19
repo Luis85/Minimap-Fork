@@ -11,6 +11,8 @@ import { activityNotice } from '../../sessions/native-activity'
 import { useMessages } from '../../composables/use-i18n'
 import { firstChangedLine, outputEvidence, type ReviewTarget } from '../../sessions/native-review-targets'
 import { languageName, languageOf } from '../../preview/language'
+// Die Kennung der Zeile (native-agent-sessions/53) gehört an den Eintrag, nicht an den Knopf daneben.
+defineOptions({ inheritAttrs: false })
 const props = defineProps<{
   event: NativeEvent
   provider?: string | undefined
@@ -131,7 +133,7 @@ const notice = computed(() =>
 )
 </script>
 <template>
-  <details v-if="tool">
+  <details v-if="tool" v-bind="$attrs">
     <summary data-find-text :class="{ failed, running: tool.status === 'running' }">
       {{ summary }}<NativeElapsed :tool="tool" />
     </summary>
@@ -154,7 +156,7 @@ const notice = computed(() =>
       @copy="$emit('copy', $event)"
     />
   </details>
-  <p v-else-if="notice" role="status" data-find-text>{{ notice }}</p>
+  <p v-else-if="notice" v-bind="$attrs" role="status" data-find-text>{{ notice }}</p>
   <button
     v-if="canRetry"
     class="button retry-task"

@@ -61,7 +61,11 @@ describe('Stilauswahl: Fixierung', () => {
       locked: ['palette'],
       target: 'page'
     })
-    expect(Object.values(payload ?? {}).flat()).toSatisfyAll((value: unknown) => /^[a-z]+$/.test(String(value)))
+    expect(
+      Object.values(payload ?? {})
+        .flat()
+        .filter((value) => !/^[a-z]+$/.test(String(value)))
+    ).toEqual([])
   })
 
   it('lässt eine weitere Variante nur eine freie Eigenschaft ändern', () => {

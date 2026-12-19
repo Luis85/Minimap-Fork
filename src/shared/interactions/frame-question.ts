@@ -10,7 +10,7 @@ import { refuse, type Refusal } from './reasons'
 import { QUICK_TYPE_NAMES, quickTypeOf, type QuickTypeName } from './quick/index'
 import type { QuickFrame } from './quick/quick-type'
 import { quickFrameOf } from './quick/read'
-import { leafOf, valueFits, type ComposeValue, type ComposeValues } from './quick/compose-tree'
+import { draftFits, leafOf, type ComposeValue, type ComposeValues } from './quick/compose-tree'
 
 export interface FrameQuestion extends QuickFrame {
   /** Der Baustein im Rahmen; fehlt bei einer Custom-Seite, die im Gast läuft. */
@@ -65,5 +65,5 @@ export function selectable(
   }
   const leaf = shown.compose && leafOf(shown.compose, choice.leafId)
   if (!leaf) return refuse('invalid_input', '/leafId')
-  return valueFits(leaf, choice.value) ? shown : refuse('invalid_input', '/value')
+  return draftFits(leaf, choice.value) ? shown : refuse('invalid_input', '/value')
 }

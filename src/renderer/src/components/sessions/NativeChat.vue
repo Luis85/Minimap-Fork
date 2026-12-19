@@ -9,7 +9,7 @@ import type { PaneId } from '../../../../shared/pane'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeChat } from '../../composables/use-native-chat'
 import { useNativeMail } from '../../composables/use-native-mail'
-import { useFollowEnd } from '../../composables/use-follow-end'
+import { useNativeReading } from '../../composables/use-native-reading'
 import { useNativeReview } from '../../composables/use-native-review'
 import { useViewStore } from '../../stores/view'
 import AppIcon from '../ui/AppIcon.vue'
@@ -145,7 +145,7 @@ async function leaveHistory() {
 watch([() => props.sessionId, () => snapshot.value?.phase, disconnected], () => {
   browsing.value = false
 })
-const { atEnd, scroll, latest } = useFollowEnd(history, () => searching.value, [snapshot, texts, mail.state])
+const reading = useNativeReading(props.sessionId, history, { searching, snapshot, rows, texts, activePane, mail })
 
 function quote(text: string) {
   draft.quote = text
@@ -227,9 +227,10 @@ function quote(text: string) {
         :history="history"
         :count="findCount"
         :texts="texts"
+        :session-id="sessionId"
         @close="closeFind"
       />
-      <div ref="history" class="history" tabindex="0" role="region" :aria-label="t.history" @scroll="scroll">
+      <div ref="history" class="history" tabindex="0" role="region" :aria-label="t.history" @scroll="reading.scroll">
         <button v-if="skipHistory" class="button skip" type="button" @click="focusField()">
           {{ t.toMessage }}
         </button>
@@ -238,8 +239,8 @@ function quote(text: string) {
           :cwd="cwd"
           :ended="ended"
           :observing="observing"
-          :rows="rows"
-          :texts="texts"
+          :rows="reading.rows"
+          :texts="reading.texts"
           :ready="ready"
           :provider="provider"
           :live="unavailable ? undefined : snapshot"
@@ -254,7 +255,17 @@ function quote(text: string) {
       <NativeFork v-if="fork" v-bind="fork" :rows="rows" :texts="texts" :title="title" @close="branch = undefined" />
       <footer>
         <div class="column">
-          <button v-if="!atEnd" type="button" class="button latest" @click="latest">{{ t.latest }}</button>
+          <div v-if="!reading.atEnd || reading.canHold" class="reading">
+            <button v-if="!reading.atEnd" type="button" class="button latest" @click="reading.toLatest">
+              {{ t.latest }}
+            </button>
+            <template v-if="reading.canHold">
+              <span v-if="reading.held" role="status">{{ t.reading.held }}</span>
+              <button type="button" class="button quiet hold" @click="reading.toggleHold">
+                {{ reading.held ? t.reading.resume : t.reading.hold }}
+              </button>
+            </template>
+          </div>
           <NativeHistoryWarning :session-id="sessionId" />
           <p v-if="observing" role="status">
             {{ messages.providerSettings.observing }}
@@ -287,7 +298,7 @@ function quote(text: string) {
               @restore-text="draft.text = $event"
               @focus="focusField()"
             />
-            <NativeComposerIntent v-if="intentOpen" :session-id="sessionId" @leave="leaveIntent" />
+            <NativeComposerIntent v-if="intentOpen" ref="field" :session-id="sessionId" @leave="leaveIntent" />
             <NativeComposer
               v-else
               ref="field"

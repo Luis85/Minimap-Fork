@@ -6,7 +6,7 @@
  * Bedienung: Sie nimmt keinen Fokus und nennt ihre Daten als Text.
  */
 import { computed } from 'vue'
-import type { StyleLook } from '../../../../shared/interactions/quick/style'
+import { STYLE_VALUES, type StyleLook } from '../../../../shared/interactions/quick/style'
 import { useMessages } from '../../composables/use-i18n'
 
 const props = defineProps<{ look: StyleLook; small?: boolean }>()
@@ -26,13 +26,14 @@ const MOST = 8
 
 const LAYOUTS = { dashboard: 'layout-dashboard', editorial: 'layout-editorial', ledger: 'layout-ledger' } as const
 const PALETTES = { ink: 'palette-ink', paper: 'palette-paper', mint: 'palette-mint' } as const
-const TYPEFACES = { sans: 'type-sans', serif: 'type-serif', mono: 'type-mono' } as const
+/** Die Schriftklassen in der Reihenfolge von `STYLE_VALUES.typeface` (Namen ohne Schriftwörter, gestaltung.test.ts). */
+const FACES = ['face-plain', 'face-book', 'face-fixed'] as const
 const DENSITIES = { normal: 'density-normal', airy: 'density-airy', compact: 'density-compact' } as const
 
 const classes = computed(() => [
   LAYOUTS[props.look.layout],
   PALETTES[props.look.palette],
-  TYPEFACES[props.look.typeface],
+  FACES[STYLE_VALUES.typeface.indexOf(props.look.typeface)],
   DENSITIES[props.look.density],
   { small: props.small }
 ])
@@ -90,13 +91,13 @@ const classes = computed(() => [
   --ink: var(--style-mint-text);
   --mark: var(--style-mint-accent);
 }
-.type-sans {
+.face-plain {
   --face: var(--reader-sans);
 }
-.type-serif {
+.face-book {
   --face: var(--reader-serif);
 }
-.type-mono {
+.face-fixed {
   --face: var(--reader-mono);
 }
 .density-airy {

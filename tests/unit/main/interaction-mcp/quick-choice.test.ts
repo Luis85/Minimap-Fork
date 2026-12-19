@@ -45,10 +45,10 @@ describe('Kurzformat choice über MCP', () => {
     expect(create.inputSchema.properties?.['content']).toEqual({
       type: 'object',
       required: ['type'],
-      properties: { type: { enum: ['custom', 'choice', 'compose', 'style'] } },
+      properties: { type: { enum: ['custom', 'choice', 'compose', 'budget', 'scope', 'style'] } },
       additionalProperties: true
     })
-    expect(agent.client.getServerVersion()).toMatchObject({ name: 'minimap-interactions', version: '1.4.0' })
+    expect(agent.client.getServerVersion()).toMatchObject({ name: 'minimap-interactions', version: '1.7.0' })
   })
 
   it('legt aus nur requestKey und content eine blockierende Entscheidung an und meldet die Typen mit Handler', async () => {
@@ -68,7 +68,7 @@ describe('Kurzformat choice über MCP', () => {
     })
     const capabilities = (await agent.call('get_capabilities')).structured
     expect(capabilities).toMatchObject({
-      contentTypes: ['custom', 'choice', 'compose', 'style'],
+      contentTypes: ['custom', 'choice', 'compose', 'budget', 'scope', 'style'],
       levels: ['quick', 'compose', 'custom']
     })
   })
@@ -77,7 +77,7 @@ describe('Kurzformat choice über MCP', () => {
     const agent = await harness.agent()
     const unknown = await agent.call('create_interaction', {
       requestKey: 'k1',
-      content: { type: 'budget', minutes: 30 }
+      content: { type: 'kanban', minutes: 30 }
     })
     expect(unknown).toMatchObject({ isError: true, structured: { reason: 'unsupported', path: '/content/type' } })
     expect((await agent.call('list_interactions')).structured).toEqual({ interactions: [] })
