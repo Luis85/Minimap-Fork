@@ -23,10 +23,10 @@ function parts(fields: Partial<TeamFileParts['files']> = {}, machineName = () =>
 
 describe('Momentaufnahme speichern (kosten/09)', () => {
   it('legt den fehlenden Ordner an und schreibt dann', async () => {
-    const update = vi
-      .fn<TeamFileParts['files']['update']>()
-      .mockResolvedValueOnce({ reason: 'missing' })
-      .mockResolvedValueOnce({ text: '', version: 'v', written: true })
+    let calls = 0
+    const update = vi.fn(async () =>
+      ++calls === 1 ? { reason: 'missing' as const } : { text: '', version: 'v', written: true }
+    )
     const { files, team } = parts({ update })
     expect(await team.save(ROOT, emptyCostData())).toEqual({ kind: 'saved', file: '.minimap/usage/rechner.json' })
     expect(files.makeFolder).toHaveBeenCalledWith(ROOT, '.minimap/usage', { parents: true })
