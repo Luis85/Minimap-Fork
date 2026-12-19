@@ -1,7 +1,8 @@
 /**
  * Der Import-Planer im selben Prozess (Port `ImportPlanner`, workflow-board/60):
  * rechnet mit `importSession` ohne Worker. Dieselben Fälle wie der Adapter in
- * `tests/import-planner/conformance.ts`. `released` zählt freigegebene Quellen,
+ * `tests/import-planner/conformance.ts`. Was zum Worker ginge, geht wie dort
+ * durch `structuredClone`: Eine Funktion in den Argumenten scheitert auch hier. `released` zählt freigegebene Quellen,
  * `opened` die noch offenen; `fail()` lässt jede weitere Anfrage scheitern.
  */
 import type { ImportPlanner, PlannerSource } from '@src/main/ports/import-planner'
@@ -33,9 +34,9 @@ export function memoryImportPlanner(): MemoryImportPlanner {
       opened++
       const live = () => open && !broken
       const source: PlannerSource = {
-        survey: async (fields) => (live() ? session.survey(fields) : failed),
-        preview: async (args) => (live() ? session.preview(args) : failed),
-        plan: async (args) => (live() ? session.plan(args) : failed),
+        survey: async (fields) => (live() ? session.survey(structuredClone(fields)) : failed),
+        preview: async (args) => (live() ? session.preview(structuredClone(args)) : failed),
+        plan: async (args) => (live() ? session.plan(structuredClone(args)) : failed),
         release() {
           if (!open) return
           open = false

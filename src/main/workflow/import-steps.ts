@@ -117,7 +117,12 @@ async function boardWrite(parts: ImportStepParts, environment: AbsolutePath, lan
 async function planArgs(write: BoardWrite, mapping: ImportMapping, language: Language) {
   const existing = await readImportExisting(write)
   if ('reason' in existing) return existing
-  return { mapping, existing, labels: importTexts(language) } satisfies ImportPlanArgs
+  // Nur Daten: Die Argumente gehen zum Worker des Planers (`postMessage`), die Texte der Dateien mit Funktionen nicht.
+  return {
+    mapping,
+    existing,
+    labels: { withoutFeature: importTexts(language).withoutFeature }
+  } satisfies ImportPlanArgs
 }
 
 /** Die Vorschau zur Zuordnung. */
@@ -158,7 +163,7 @@ export async function runImport(
   if ('reason' in args) return args
   const plan = await planned.plan(args)
   if ('reason' in plan) return plan
-  const result = await writeImport(write, plan, args.labels.file, {
+  const result = await writeImport(write, plan, importTexts(options.language).file, {
     saveEpics: (epics) => saveImportEpics(parts, environment, epics),
     progress: options.progress
   })
