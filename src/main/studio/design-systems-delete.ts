@@ -5,7 +5,9 @@
  * 1. jeden verknüpften Prototyp auf das gewählte Designsystem umhängen, ohne
  *    Hash, damit er „Designsystem geändert“ zeigt (D28), oder lösen („Keins“);
  * 2. die bekannten Dateien im Ordner entfernen (`DESIGN.md`, `tokens.css`,
- *    `preview.html`, `link.json`), dann den Ordner, wenn er leer ist. Eine
+ *    `preview.html`, `link.json`), jede mit dem Stand, der vor dem ersten
+ *    Schreiben dalag, dann den Ordner, nur wenn er leer ist; liegt dort
+ *    etwas anderes oder ist eine Datei geändert, `changed`, und es bleibt. Eine
  *    verknüpfte `DESIGN.md` an ihrem Ort bleibt (D13): Gelöscht wird nur der
  *    Verweis, und einem Verweis im Ordner folgt das Löschen nie;
  * 3. die Datei des Designsystems unter `prototypes/` entfernen.
@@ -25,12 +27,16 @@ import { DESIGN_SYSTEMS_FOLDER } from './design-systems-read'
 import { prototypeEntry, readPrototypes } from './read'
 import { removePrototype } from './write'
 
-/** Die Dateien, die Minimap im Ordner eines Designsystems kennt; alles andere bleibt. */
-const KNOWN_FILES = [DESIGN_FILE, TOKENS_FILE, PREVIEW_FILE, LINK_FILE] as const
+/**
+ * Die Dateien, die Minimap im Ordner eines Designsystems kennt, in der
+ * Reihenfolge des Entfernens: zuletzt, was das Designsystem ausmacht, damit es
+ * bei einem Halt dazwischen möglichst ganz bleibt.
+ */
+const KNOWN_FILES = [TOKENS_FILE, PREVIEW_FILE, DESIGN_FILE, LINK_FILE] as const
 
 const isKnown = (name: string): boolean => (KNOWN_FILES as readonly string[]).includes(name)
 
-/** So oft räumt das Löschen bekannte Dateien ab, die ein gleichzeitiger Leser wieder anlegte. */
+/** So oft räumt das Löschen eine `tokens.css` ab, die ein gleichzeitiger Leser wieder anlegte. */
 const MAX_PASSES = 3
 
 /** So groß darf eine bekannte Datei werden, damit ihr Stand sich lesen lässt (wie beim Duplizieren). */
@@ -86,48 +92,102 @@ async function check(
   return undefined
 }
 
-/** Entfernt eine bekannte Datei: einen Verweis als Verweis, eine Datei nur mit ihrem gelesenen Stand. */
-async function removeKnown(
+/** Wie eine bekannte Datei vor dem ersten Schreiben dalag: ihr Stand, oder ein Verweis. */
+type Known = { version: string } | 'link'
+
+/**
+ * Was vor dem ersten Schreiben im Ordner liegt, je bekannte Datei. Liegt dort
+ * etwas anderes (eine fremde Datei, ein Ordner), `changed`: Das Löschen nimmt
+ * nur, was es kennt, und lässt das Designsystem dann ganz.
+ */
+async function readFolder(
   files: EnvironmentFiles,
   environment: AbsolutePath,
-  entry: EntryPath
-): Promise<Refusal | undefined> {
-  const kind = await files.kind(environment, entry, { follow: false })
-  if (typeof kind === 'object') return kind.reason === 'missing' ? undefined : kind
-  if (kind === 'link') {
-    const removed = await files.remove(environment, entry)
-    return removed === 'removed' ? undefined : removed
+  folder: EntryPath
+): Promise<Map<string, Known> | Refusal> {
+  const entries = await files.list(environment, folder)
+  if ('reason' in entries) return entries
+  const known = new Map<string, Known>()
+  for (const { name, kind } of entries) {
+    if (!isKnown(name) || (kind !== 'file' && kind !== 'link')) return { reason: 'changed' }
+    if (kind === 'link') {
+      known.set(name, 'link')
+      continue
+    }
+    const read = await files.readText(environment, childEntry(folder, name)!, { maxBytes: MAX_FILE_BYTES })
+    if ('reason' in read) {
+      if (read.reason === 'missing') continue
+      return read
+    }
+    known.set(name, { version: read.version })
   }
-  if (kind !== 'file') return { reason: 'not-a-file' }
-  const read = await files.readText(environment, entry, { maxBytes: MAX_FILE_BYTES })
-  if ('reason' in read) return read.reason === 'missing' ? undefined : read
-  const removed = await files.remove(environment, entry, { expect: { version: read.version } })
-  return removed === 'removed' ? undefined : removed
+  return known
 }
 
 /**
- * Die bekannten Dateien, dann der Ordner, wenn nichts anderes darin liegt.
- * Legt ein Leser, der vor dem Entfernen der `DESIGN.md` las, gerade noch eine
- * bekannte Datei an (die `tokens.css`), räumt ein weiterer Durchgang sie ab;
- * neue Leser schreiben ohne Quelle keine mehr (`writeTokens`).
+ * Entfernt eine bekannte Datei: einen Verweis als Verweis (ihm folgt es nie),
+ * eine Datei nur mit dem Stand `expected`; ohne ihn (die `tokens.css`, die
+ * Minimap selbst schreibt) mit dem Stand, den es eben liest. Fehlt sie schon, gut.
+ */
+async function removeKnown(
+  files: EnvironmentFiles,
+  environment: AbsolutePath,
+  entry: EntryPath,
+  expected?: Known
+): Promise<Refusal | undefined> {
+  const kind = await files.kind(environment, entry, { follow: false })
+  if (typeof kind === 'object') return kind.reason === 'missing' ? undefined : kind
+  if (kind === 'link' && (expected === undefined || expected === 'link')) {
+    const removed = await files.remove(environment, entry)
+    return removed === 'removed' || removed.reason === 'missing' ? undefined : removed
+  }
+  if (kind !== 'file' || expected === 'link') return { reason: 'changed' }
+  let version = expected?.version
+  if (version === undefined) {
+    const read = await files.readText(environment, entry, { maxBytes: MAX_FILE_BYTES })
+    if ('reason' in read) return read.reason === 'missing' ? undefined : read
+    version = read.version
+  }
+  const removed = await files.remove(environment, entry, { expect: { version } })
+  return removed === 'removed' || removed.reason === 'missing' ? undefined : removed
+}
+
+/**
+ * Die bekannten Dateien mit ihrem gelesenen Stand, dann der Ordner, nur wenn
+ * er leer ist (der Port löscht ohne `recursive` keinen vollen). Legt ein
+ * Leser, der vor dem Entfernen der `DESIGN.md` las, gerade noch die
+ * `tokens.css` an, räumt ein weiterer Durchgang sie ab; neue Leser schreiben
+ * ohne Quelle keine mehr (`writeTokens`). Alles andere, das inzwischen im
+ * Ordner liegt, bleibt mit ihm: `changed`.
  */
 async function removeFolder(
   files: EnvironmentFiles,
   environment: AbsolutePath,
-  folder: EntryPath
+  folder: EntryPath,
+  known: ReadonlyMap<string, Known>
 ): Promise<Refusal | undefined> {
+  for (const name of KNOWN_FILES) {
+    const expected = known.get(name)
+    if (expected === undefined) continue
+    const refused = await removeKnown(
+      files,
+      environment,
+      childEntry(folder, name)!,
+      name === TOKENS_FILE ? undefined : expected
+    )
+    if (refused) return refused
+  }
+  const tokens = childEntry(folder, TOKENS_FILE)!
   for (let pass = 0; pass < MAX_PASSES; pass++) {
-    for (const name of KNOWN_FILES) {
-      const refused = await removeKnown(files, environment, childEntry(folder, name)!)
-      if (refused) return refused
-    }
     const left = await files.list(environment, folder)
     if ('reason' in left) return left
-    if (left.some(({ name }) => !isKnown(name))) return undefined
+    if (left.some(({ name }) => name !== TOKENS_FILE)) return { reason: 'changed' }
+    const refused = left.length > 0 ? await removeKnown(files, environment, tokens) : undefined
+    if (refused) return refused
     if (left.length > 0) continue
-    // Der Port löscht einen Ordner nur mit `recursive`, einen leeren nicht anders; er war eben leer.
-    const removed = await files.remove(environment, folder, { recursive: true })
-    return removed === 'removed' ? undefined : removed
+    const removed = await files.remove(environment, folder)
+    if (removed === 'removed') return undefined
+    if (removed.reason !== 'changed') return removed
   }
   return { reason: 'changed' }
 }
@@ -171,9 +231,11 @@ export async function deleteDesignSystem(
   if ('reason' in folder) return folder
   const refused = await check(files, environment, request)
   if (refused) return refused
+  const known = await readFolder(files, environment, folder.entry)
+  if (!(known instanceof Map)) return known
   const relinked = await relinkAll(files, environment, request, steps)
   if (relinked) return relinked
-  const kept = await removeFolder(files, environment, folder.entry)
+  const kept = await removeFolder(files, environment, folder.entry, known)
   if (kept) return kept
   if (!record) return { ok: true }
   const removed = await removePrototype(files, environment, record.prototype, record.version)
