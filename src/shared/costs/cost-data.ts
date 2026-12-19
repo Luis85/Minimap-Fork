@@ -83,6 +83,11 @@ export interface CostData {
   running: SessionId[]
 }
 
+/** Die eigenen Preise für die Oberfläche (`CostData.prices`, `costs.prices`). */
+export function ownPricesOf(read: PriceRead): CostData['prices'] {
+  return { own: [...read.table.own], invalid: read.invalid, builtInAsOf: PRICES_AS_OF }
+}
+
 /** Was eine Session der Liste für die Kosten beiträgt. */
 type ListedSession = Pick<
   Session,
@@ -183,7 +188,7 @@ export function costDataOf(input: CostDataInput): Omit<CostData, 'revision'> {
     timeZone: input.timeZone,
     today: dayReader(input.timeZone)(input.now.toISOString()),
     book: input.book,
-    prices: { own: [...input.prices.table.own], invalid: input.prices.invalid, builtInAsOf: PRICES_AS_OF },
+    prices: ownPricesOf(input.prices),
     sessions: input.usage.map(costSessionOf),
     assignment,
     names: namesOf(input, assignment, listed),

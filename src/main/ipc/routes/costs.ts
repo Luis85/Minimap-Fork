@@ -2,9 +2,12 @@
  * Anfragen der Ansicht „Kosten“ (kosten/06, 07): Abo und Stand je Fenster
  * (`CostView`), nachgelesen, wenn die Session-Liste oder das Board der Umgebung
  * neu gemeldet wird, und „CSV exportieren“ über den Speichern-Dialog des Systems.
+ * „Preise konfigurieren“ (kosten/08): lesen und schreiben; nach dem Schreiben lesen
+ * alle Fenster mit Abo nach.
  */
 import type { AbsolutePath } from '../../../shared/brands'
 import { costs } from '../../../shared/contract/costs'
+import { ownPricesOf } from '../../../shared/costs/cost-data'
 import { createCostView, type CostParts, type CostView } from '../../costs'
 import type { Sessions } from '../../sessions'
 import { createEpicSessions, workflowConfigOf, type Board } from '../../workflow'
@@ -77,6 +80,12 @@ export function routeCosts(router: AppRouter, parts: CostRouteParts): Disposable
     watch: (_input, sender) => viewOf().watch(sender),
     unwatch: (_input, sender) => view?.unwatch(sender),
     snapshot: (_input, sender) => viewOf().read(environmentOf(sender)),
+    prices: () => ownPricesOf(parts.costs.prices.current()),
+    setPrices: (edit) => {
+      const written = parts.costs.prices.write(edit)
+      if (written.kind === 'saved') view?.touchAll()
+      return written
+    },
     exportCsv: async ({ suggestedName, text }, sender) => {
       const { dialog } = parts.system
       try {

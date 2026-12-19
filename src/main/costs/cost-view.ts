@@ -5,7 +5,7 @@
  * Kostenbuch die Zuordnung (`noteLinks`).
  *
  * Abo je Fenster: Nach `watch` liest sie nach, wenn die Session-Liste oder das
- * Board der Umgebung neu gemeldet wurde (`touch`), gesammelt für mindestens 1 s
+ * Board der Umgebung neu gemeldet wurde (`touch`) oder die Preise neu sind (`touchAll`), gesammelt für mindestens 1 s
  * (`follow`), und schickt den Stand nur, wenn er anders ist. Ohne Abo liest
  * sie nichts; mit dem Fenster endet das Abo von selbst. Was ein Leser nicht
  * liefern kann, fehlt im Stand, ohne Wurf: Die Seite zeigt dann weniger.
@@ -145,8 +145,13 @@ export function createCostView(parts: CostViewParts) {
       if (registry.environmentOf(page)?.path === environment) watcher.follower?.touch()
   }
 
+  /** Die Preise sind neu (kosten/08): Jedes Fenster mit Abo liest nach. */
+  function touchAll(): void {
+    for (const watcher of pages.keys()) watcher.follower?.touch()
+  }
+
   // Das Nachlesen gehört zu keiner Anfrage, auch wenn das Abo in einer beginnt (architecture/120).
-  return { ...outsideRequests({ watch, unwatch, read, touch }, ['watch']), dispose: () => watchers.dispose() }
+  return { ...outsideRequests({ watch, unwatch, read, touch, touchAll }, ['watch']), dispose: () => watchers.dispose() }
 }
 
 export type CostView = ReturnType<typeof createCostView>

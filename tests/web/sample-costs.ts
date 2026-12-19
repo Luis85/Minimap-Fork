@@ -6,8 +6,9 @@
  * Modell ohne Preis, eine mit gelöschtem Transkript.
  */
 import { contract } from '../../src/shared/contract'
-import { costDataOf } from '../../src/shared/costs/cost-data'
-import { builtInPrices } from '../../src/shared/costs/price-file'
+import { costDataOf, ownPricesOf } from '../../src/shared/costs/cost-data'
+import { editPrices } from '../../src/shared/costs/price-edit'
+import { readPriceFile } from '../../src/shared/costs/price-file'
 import type { Session } from '../../src/shared/session'
 import type { WorkflowConfig, WorkflowSnapshot } from '../../src/shared/workflow/model'
 import { costMetrics, dayBuckets, sessionUsage } from '../fakes/cost-data'
@@ -74,6 +75,15 @@ export function sampleCosts(
   { board, sessions, config }: { board: WorkflowSnapshot; sessions: Session[]; config: WorkflowConfig }
 ): void {
   let revision = 0
+  // Die eigenen Preise des Beispiels, nur im Speicher (kosten/08).
+  let stored: Record<string, unknown> | undefined
+  fake.answer(contract.costs.prices, () => ownPricesOf(readPriceFile(stored)))
+  fake.answer(contract.costs.setPrices, (edit) => {
+    const next = editPrices(stored, edit)
+    if ('reason' in next) return { kind: 'failed', reason: next.reason }
+    stored = next.content
+    return { kind: 'saved' }
+  })
   fake.answer(contract.costs.snapshot, () => ({
     ...costDataOf({
       usage: usage(),
@@ -83,7 +93,7 @@ export function sampleCosts(
       epics: config.epics,
       epicLinks: {},
       sessions,
-      prices: builtInPrices(),
+      prices: readPriceFile(stored),
       now: new Date(Date.UTC(2026, 11, 9, 9))
     }),
     revision: ++revision

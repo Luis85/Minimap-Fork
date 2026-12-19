@@ -7,11 +7,14 @@
  *
  * „CSV exportieren“: Die Oberfläche baut den Text, `exportCsv` fragt mit dem
  * Speichern-Dialog des Systems nach dem Ort und schreibt die Datei.
- * Preise schreiben kommt mit kosten/08.
+ * „Preise konfigurieren“ (kosten/08): `prices` liest die eigenen Preise,
+ * `setPrices` schreibt die geänderten nach `prices.json` (`editPrices` in
+ * `src/shared/costs/price-edit.ts`); danach rechnen offene Seiten neu.
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import type { CostData } from '../costs/cost-data'
+import { PRICE_EDIT_MAX } from '../costs/price-edit'
 import { PRICE_PROVIDERS } from '../costs/prices'
 import { sessionStatuses } from '../session'
 import { event, message, none, nothing, request, schemaOf } from './define'
@@ -161,6 +164,8 @@ const price = v.object({
   own: v.exactOptional(v.literal(true))
 })
 
+const ownPrices = v.object({ own: v.array(price), invalid: v.boolean(), builtInAsOf: text })
+
 const data = schemaOf<CostData>()(
   v.object({
     revision: count,
@@ -168,7 +173,7 @@ const data = schemaOf<CostData>()(
     timeZone: text,
     today: text,
     book: v.object({ state: v.picklist(['stored', 'unavailable', 'newer']), rebuiltAt: v.exactOptional(text) }),
-    prices: v.object({ own: v.array(price), invalid: v.boolean(), builtInAsOf: text }),
+    prices: ownPrices,
     sessions: v.array(session),
     assignment,
     names,
@@ -188,6 +193,17 @@ const exported = v.variant('kind', [
   v.object({ kind: v.literal('failed'), reason: v.picklist(COST_EXPORT_REASONS) })
 ])
 
+const modelId = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
+const tokenPrice = v.exactOptional(v.pipe(v.number(), v.minValue(0)))
+
+/** `invalid`: ein Eintrag wäre ungültig (etwa ein neues Modell ohne alle fünf Preise); `newer`: `prices.json` stammt von einer neueren Fassung; `io`: Lesen oder Schreiben scheiterte. */
+export const PRICE_WRITE_REASONS = ['invalid', 'newer', 'io'] as const
+
+const priceWrite = v.variant('kind', [
+  v.object({ kind: v.literal('saved') }),
+  v.object({ kind: v.literal('failed'), reason: v.picklist(PRICE_WRITE_REASONS) })
+])
+
 export const costs = {
   /** Ab jetzt liest der Hauptprozess für dieses Fenster nach, wenn sich Transkripte oder Board ändern. Ändert nichts. */
   watch: request('costs.watch', { in: none, out: nothing, reads: true }),
@@ -205,6 +221,33 @@ export const costs = {
       text: v.pipe(v.string(), v.maxLength(COST_CSV_MAX))
     }),
     out: exported
+  }),
+  /** Die eigenen Preise aus `prices.json`, ob sie ungültig war, und der Stand der eingebauten Tabelle. */
+  prices: request('costs.prices', { in: none, out: ownPrices, reads: true }),
+  /**
+   * „Übernehmen“ im Dialog „Preise konfigurieren“: nur die geänderten Preise je Modell (`set`) und
+   * die Modelle, deren eigene Werte zurückgehen (`reset`). Gespeichert rechnen offene Seiten neu.
+   */
+  setPrices: request('costs.set-prices', {
+    in: v.object({
+      set: v.pipe(
+        v.array(
+          v.object({
+            model: modelId,
+            prices: v.object({
+              input: tokenPrice,
+              output: tokenPrice,
+              cacheWrite5m: tokenPrice,
+              cacheWrite1h: tokenPrice,
+              cacheRead: tokenPrice
+            })
+          })
+        ),
+        v.maxLength(PRICE_EDIT_MAX)
+      ),
+      reset: v.pipe(v.array(modelId), v.maxLength(PRICE_EDIT_MAX))
+    }),
+    out: priceWrite
   }),
   /** Ein neuer Stand für ein Fenster mit Abo, nur wenn er sich geändert hat. */
   changed: event('costs.changed', data)
