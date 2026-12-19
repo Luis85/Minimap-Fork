@@ -50,6 +50,8 @@ export const workContextExchange = {
   /** Abgleich in beide Richtungen (Ticket 68; D44). */
   reconcile: {
     importCheck: 'Import prüfen',
+    /** Angebot nach einer Änderung der Datei von außen (S-41). */
+    offer: 'Änderungen übernehmen',
     importConfirm: 'Import bestätigen',
     states: {
       absent: 'Keine Datei',

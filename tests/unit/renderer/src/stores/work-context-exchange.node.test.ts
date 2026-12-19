@@ -115,4 +115,45 @@ describe('Abgleich der Austauschfassung im Fenster (Ticket 68)', () => {
       expect(reconcile.stale).toBe(true)
     }
   })
+
+  it('bietet nach einer Änderung von außen „Änderungen übernehmen“ an, ohne Vorschau oder Übernahme (S-41)', async () => {
+    let state: ImportPreview['state'] = 'same'
+    api.answer(contract.workContextExchange.importPreview, () => ({ value: { ...imported, state } }))
+    const reconcile = useWorkContextExchangeReconcileStore()
+    reconcile.open(a, checkout)
+    await reconcile.probe()
+    expect(reconcile.offer).toBe(false)
+    state = 'changes'
+    await reconcile.probe()
+    expect(reconcile.offer).toBe(true)
+    // Das Angebot zeigt nichts und übernimmt nichts von selbst.
+    expect(reconcile.preview).toBeNull()
+    expect(api.workContextExchange.importApply).not.toHaveBeenCalled()
+    // Erst „Änderungen übernehmen“ zeigt die Vorschau; bestätigt wird dort.
+    await reconcile.check()
+    expect(reconcile.preview).not.toBeNull()
+    expect(reconcile.offer).toBe(false)
+    expect(api.workContextExchange.importApply).not.toHaveBeenCalled()
+  })
+
+  it('prüft beim Fokus nicht, solange eine Vorschau offen ist oder geprüft wird (S-41)', async () => {
+    api.answer(contract.workContextExchange.importPreview, () => ({ value: imported }))
+    const reconcile = useWorkContextExchangeReconcileStore()
+    reconcile.open(a, checkout)
+    await reconcile.check()
+    vi.mocked(api.workContextExchange.importPreview).mockClear()
+    await reconcile.probe()
+    expect(api.workContextExchange.importPreview).not.toHaveBeenCalled()
+    expect(reconcile.preview).not.toBeNull()
+  })
+
+  it('ein anderer Stand beginnt ohne Angebot (S-41)', async () => {
+    api.answer(contract.workContextExchange.importPreview, () => ({ value: imported }))
+    const reconcile = useWorkContextExchangeReconcileStore()
+    reconcile.open(a, checkout)
+    await reconcile.probe()
+    expect(reconcile.offer).toBe(true)
+    reconcile.open(checkout, a)
+    expect(reconcile.offer).toBe(false)
+  })
 })

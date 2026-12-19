@@ -4,11 +4,14 @@
  * Zuordnungen wählen, „Export prüfen“ zeigt die Unterschiede zur Datei (`WorkContextExchangePreview.vue`),
  * „Datei schreiben“ schreibt genau diese Vorschau. Kein Commit, kein Push: Die Datei liegt danach nur in
  * der Arbeitskopie. „Import prüfen“ (Ticket 68) vergleicht Basis, lokale Fassung und Datei
- * (`WorkContextExchangeImport.vue`) und übernimmt erst nach Bestätigung in den lokalen Stand.
+ * (`WorkContextExchangeImport.vue`) und übernimmt erst nach Bestätigung in den lokalen Stand. Beim
+ * Öffnen des Stands und bei jedem Fokus des Fensters prüft die Ansicht still, ob die Datei Änderungen von
+ * außen hat, und bietet dann „Änderungen übernehmen“ an (S-41); ohne Watcher, ohne Übernahme.
  */
 import { computed, onMounted, watch } from 'vue'
 import { EXCHANGE_FOLDER, exchangeFileName } from '../../../../shared/work-contexts/exchange-format'
 import { useCheckoutNames } from '../../composables/use-checkout-names'
+import { useDomEvent } from '../../composables/use-dom-event'
 import { useMessages } from '../../composables/use-i18n'
 import { useCheckoutSelectionStore } from '../../stores/checkout-selection'
 import { useWorkContextAssignmentsStore } from '../../stores/work-context-assignments'
@@ -44,11 +47,14 @@ function start(): void {
   const kept = store.id === props.id ? store.checkoutId : undefined
   store.open(props.id, kept ?? defaultTarget(targets.value, selection.isCurrent))
   reconcile.open(props.id, store.checkoutId)
+  void reconcile.probe()
 }
 function choose(checkoutId: string): void {
   store.open(props.id, checkoutId)
   reconcile.open(props.id, checkoutId)
+  void reconcile.probe()
 }
+useDomEvent('window', 'focus', () => void reconcile.probe())
 onMounted(() => {
   void assignments.load()
   void derivations.load(props.id)
@@ -89,6 +95,12 @@ watch([() => props.id, targets], start)
         {{ words.reconcile.importCheck }}
       </button>
     </div>
+    <p v-if="reconcile.offer && !reconcile.preview" class="notice offer" role="status">
+      <span>{{ words.reconcile.states.changes }}</span>
+      <button type="button" class="button small" :disabled="reconcile.busy" @click="reconcile.check()">
+        {{ words.reconcile.offer }}
+      </button>
+    </p>
     <p v-if="stale" class="notice" role="status">{{ words.reconcile.stale }}</p>
     <WorkContextExchangePreview v-if="store.preview" :preview="store.preview" />
     <WorkContextExchangeImport v-if="reconcile.preview" :preview="reconcile.preview" />
@@ -104,7 +116,8 @@ watch([() => props.id, targets], start)
   gap: 8px;
 }
 header,
-.actions {
+.actions,
+.offer {
   display: flex;
   align-items: center;
   gap: 8px;

@@ -5,6 +5,7 @@ import WorkContextExchange from '@src/renderer/src/components/work-contexts/Work
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import type { Assignment } from '@src/shared/work-contexts/assignments'
 import type { ExchangePreview } from '@src/shared/work-contexts/exchange'
+import type { ImportPreview } from '@src/shared/work-contexts/exchange-import'
 import { mountWithApp } from '@tests/unit/mount'
 
 // Reiter „Markdown“ eines Arbeitsstands (M15, Ticket 67; Clickdummy Weg 08).
@@ -42,7 +43,7 @@ const preview: ExchangePreview = {
   expect: { revision: 2, digest: '0123456789abcdef', file: 'v1', target: 'fedcba9876543210' }
 }
 
-async function mount(rows: Assignment[]) {
+async function mount(rows: Assignment[], importPreview?: () => Promise<{ value: ImportPreview }>) {
   const pinia = createPinia()
   setActivePinia(pinia)
   useEnvironmentStore().environment = { name: 'repo', path: root }
@@ -54,7 +55,8 @@ async function mount(rows: Assignment[]) {
       workContextDerivations: { list: () => Promise.resolve({ value: [] }) },
       workContextExchange: {
         preview: () => Promise.resolve({ value: preview }),
-        write: () => Promise.resolve({ value: { kind: 'written', revision: 2, path: preview.path } })
+        write: () => Promise.resolve({ value: { kind: 'written', revision: 2, path: preview.path } }),
+        ...(importPreview && { importPreview })
       }
     }
   })
@@ -86,5 +88,34 @@ describe('Reiter Markdown (Ticket 67)', () => {
     await flushPromises()
     expect(api.workContextExchange.write).toHaveBeenCalledWith(expect.objectContaining({ expect: preview.expect }))
     expect(wrapper.text()).toContain(`Geschrieben · ${preview.path}`)
+  })
+})
+
+describe('Änderungen von außen beim Fokus (S-41)', () => {
+  it('bietet nach einer Änderung der Datei „Änderungen übernehmen“ an und übernimmt erst nach Bestätigung', async () => {
+    let state: ImportPreview['state'] = 'same'
+    const imported = (): ImportPreview => ({
+      path: preview.path,
+      checkoutId,
+      state,
+      unknownBase: false,
+      items: [],
+      ignored: 0,
+      expect: preview.expect
+    })
+    const { wrapper, api } = await mount([assigned], () => Promise.resolve({ value: imported() }))
+    await wrapper.find('input[type="radio"]').setValue(true)
+    await flushPromises()
+    expect(api.workContextExchange.importPreview).toHaveBeenCalled()
+    expect(wrapper.find('.offer').exists()).toBe(false)
+    state = 'changes'
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+    expect(wrapper.get('.offer').text()).toContain('Änderungen übernehmen')
+    expect(api.workContextExchange.importApply).not.toHaveBeenCalled()
+    await button(wrapper, 'Änderungen übernehmen')?.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.offer').exists()).toBe(false)
+    expect(api.workContextExchange.importApply).not.toHaveBeenCalled()
   })
 })

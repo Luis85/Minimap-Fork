@@ -50,6 +50,8 @@ export const workContextExchange: Messages['workContextExchange'] = {
   },
   reconcile: {
     importCheck: 'Review import',
+    /** Angebot nach einer Änderung der Datei von außen (S-41). */
+    offer: 'Apply changes',
     importConfirm: 'Confirm import',
     states: {
       absent: 'No file',

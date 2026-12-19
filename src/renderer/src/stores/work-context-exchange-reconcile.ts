@@ -35,6 +35,8 @@ export const useWorkContextExchangeReconcileStore = defineStore('work-context-ex
   const problem = shallowRef<Problem | null>(null)
   const stale = ref(false)
   const busy = ref(false)
+  /** Die Datei hat Änderungen von außen; angeboten, nicht gezeigt und nicht übernommen (S-41). */
+  const offer = ref(false)
   const decisions = shallowRef<Record<Direction, DecisionState>>({ import: emptyDecisions(), export: emptyDecisions() })
   /** Ein wiederholter Versuch derselben Bestätigung wirkt einmal; nach einer Übernahme beginnt ein neuer. */
   let operationId = crypto.randomUUID()
@@ -47,8 +49,24 @@ export const useWorkContextExchangeReconcileStore = defineStore('work-context-ex
     outcome.value = null
     problem.value = null
     stale.value = false
+    offer.value = false
     decisions.value = { import: emptyDecisions(), export: emptyDecisions() }
     operationId = crypto.randomUUID()
+  }
+
+  /**
+   * Ein stiller Abgleich beim Fokus von Fenster oder Stand (S-41): Er liest nur und ersetzt nie eine
+   * offene Vorschau; hat die Datei Änderungen, bietet die Ansicht „Änderungen übernehmen“ an.
+   */
+  async function probe(): Promise<void> {
+    const context = id.value
+    const target = checkoutId.value
+    if (!context || !target || busy.value || preview.value) return
+    const reply =
+      (await api.workContextExchange.importPreview({ id: context, checkoutId: target }).catch(() => undefined)) ??
+      unusable
+    if (id.value !== context || checkoutId.value !== target || preview.value) return
+    offer.value = 'value' in reply && reply.value.state === 'changes'
   }
 
   async function check(): Promise<void> {
@@ -57,6 +75,7 @@ export const useWorkContextExchangeReconcileStore = defineStore('work-context-ex
     if (!context || !target) return
     busy.value = true
     outcome.value = null
+    offer.value = false
     try {
       const reply = await api.workContextExchange
         .importPreview({ id: context, checkoutId: target })
@@ -130,8 +149,10 @@ export const useWorkContextExchangeReconcileStore = defineStore('work-context-ex
     problem,
     stale,
     busy,
+    offer,
     decisions,
     open,
+    probe,
     check,
     decide,
     combine,
