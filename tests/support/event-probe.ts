@@ -1,7 +1,7 @@
 /**
  * Eine Probe-Erweiterung mit Ereignissen (architecture/123, ADR 0033), nur in Tests: `probe.done` mit einer Kennung
- * und einem Wort einer Auswahl. Die vier Kern-Erweiterungen melden noch nichts (architecture/127); Tests setzen die
- * Probe mit `vi.mock('@src/shared/plugins', …)` in die Liste und zeigen so, dass ihre Ereignisse im Katalog, im
+ * und einem Wort einer Auswahl. Unabhängig von den Ereignissen der echten Kern-Erweiterungen (architecture/127) setzen
+ * Tests die Probe mit `vi.mock('@src/shared/plugins', …)` in die Liste und zeigen so, dass ihre Ereignisse im Katalog, im
  * Manifest, im Journal und am Sink ankommen, ohne dass eine Datei des Kerns sie nennt.
  */
 import * as v from 'valibot'

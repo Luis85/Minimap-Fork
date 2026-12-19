@@ -80,7 +80,27 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     state: "off" | "paused" | "active";
 }>];
 /** Der ganze Katalog: die Ereignisse des Kerns, dann die der Kern-Erweiterungen in der Folge von `corePlugins`. */
-export declare const coreEvents: (CoreEventEntry<"environment.opened", {
+export declare const coreEvents: (CoreEventEntry<"system-monitor.pressure-changed", {
+    level: "high" | "normal" | "critical";
+}> | CoreEventEntry<"inbox.message-received", {
+    environment: string & v.Brand<"AbsolutePath">;
+    message: string & v.Brand<"InboxMessageId">;
+    from: "human" | "workflow" | "agent";
+}> | CoreEventEntry<"inbox.message-answered", {
+    environment: string & v.Brand<"AbsolutePath">;
+    message: string & v.Brand<"InboxMessageId">;
+}> | CoreEventEntry<"canvas.saved", {
+    environment: string & v.Brand<"AbsolutePath">;
+    canvas: string & v.Brand<"EntryPath">;
+}> | CoreEventEntry<"worktrees.added", {
+    environment: string & v.Brand<"AbsolutePath">;
+    worktree: string & v.Brand<"AbsolutePath">;
+    branch: string & v.Brand<"BranchName">;
+}> | CoreEventEntry<"worktrees.removed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    worktree: string & v.Brand<"AbsolutePath">;
+    branch: string & v.Brand<"BranchName">;
+}> | CoreEventEntry<"environment.opened", {
     environment: string & v.Brand<"AbsolutePath">;
 }> | CoreEventEntry<"environment.closed", {
     environment: string & v.Brand<"AbsolutePath">;
