@@ -112,7 +112,12 @@ describe('Import-Plan', () => {
       sourceFile('c.md', { type: 'Issue', parent: '"[[Gibt es nicht]]"' })
     ])
     const rest = result.features.at(-1)
-    expect(rest).toMatchObject({ folder: 'ohne-feature', title: 'Ohne Feature', sunset: false })
+    expect(rest).toMatchObject({
+      folder: 'ohne-feature',
+      title: 'Ohne Feature',
+      sunset: false,
+      bucket: 'without-feature'
+    })
     expect(rest?.sourcePath).toBeUndefined()
     expect(rest?.tickets.map(({ title, ticketType }) => [title, ticketType])).toEqual([
       ['a', 'task'],

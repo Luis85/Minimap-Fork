@@ -9,6 +9,9 @@ import type { PlannedLinkTarget } from './link-targets'
 import type { ImportMapping, ImportTicketType } from './mapping'
 import type { ImportOriginField, ImportSourceFile } from './source'
 
+/** Der Wert von `imported_bucket` am Feature „Ohne Feature“. */
+export const WITHOUT_FEATURE_BUCKET = 'without-feature'
+
 /**
  * Was mit einer Datei geschieht, in dieser Reihenfolge geprüft:
  * `already-imported` (Pfad steht schon in `imported_from`, oder die `source_id`
@@ -82,6 +85,12 @@ export interface PlannedFeature extends Partial<PlannedSource> {
   sunset: boolean
   /** Der Ordner eines früheren Imports (Teil-Import): Nur die Tickets sind neu, `spec.md` steht schon. */
   existing?: true | undefined
+  /**
+   * Das Feature „Ohne Feature“ für Tickets ohne auffindbares Feature: `spec.md`
+   * trägt `imported_bucket: "without-feature"`, damit ein späterer Import es in
+   * jeder Sprache der App wiederfindet (`importExisting`), nicht am Titel.
+   */
+  bucket?: typeof WITHOUT_FEATURE_BUCKET | undefined
   tickets: PlannedTicket[]
 }
 

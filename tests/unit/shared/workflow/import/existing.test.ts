@@ -68,7 +68,7 @@ describe('Rundlauf über die Fixture', () => {
   })
 
   it('ein zweiter Import derselben Quelle plant nichts', () => {
-    const existing = importExisting(written(first, empty), labels.withoutFeature)
+    const existing = importExisting(written(first, empty))
     const second = planImport({ files, mapping, existing, labels }) as ImportPlan
     expect(second.features).toEqual([])
     // Epics tragen kein imported_from: Sie werden über ID und Titel wiederverwendet, nicht neu angelegt.
@@ -79,7 +79,7 @@ describe('Rundlauf über die Fixture', () => {
   })
 
   it('eine neue Datei der Quelle kommt beim zweiten Import in ihren vorhandenen Ordner', () => {
-    const existing = importExisting(written(first, empty), labels.withoutFeature)
+    const existing = importExisting(written(first, empty))
     const more = [
       ...files,
       { path: 'Neu/PBI-150.md', text: '---\ntype: PBI\nparent: "[[Vormerkungen]]"\n---\nNeu.' },
@@ -95,25 +95,23 @@ describe('Rundlauf über die Fixture', () => {
 })
 
 describe('Stand im Basisordner', () => {
-  it('liest imported_from aus spec.md und Tickets, die höchste Nummer je Ordner und den Ordner „Ohne Feature“', () => {
-    const existing = importExisting(
-      {
-        names: ['a', 'ohne-feature', 'eigen'],
-        specs: [
-          { folder: 'a', text: '---\ntitle: "A"\nimported_from: "Q/A.md"\nsource_id: "F-1"\n---\n# A\n' },
-          { folder: 'ohne-feature', text: '---\ntitle: "Ohne Feature"\n---\n' },
-          { folder: 'eigen', text: '---\ntitle: "Ohne Feature"\n---\n' }
-        ],
-        tickets: [
-          { feature: 'a', number: '07', markdown: '# 07: x\n' },
-          { feature: 'a', number: '02', markdown: '---\nimported_from: Q/T.md\nsource_id: "007"\n---\n# 02: t\n' },
-          { feature: 'ohne-feature', number: '01', markdown: "---\nimported_from: 'Q/W.md'\n---\n" },
-          { feature: 'eigen', number: '01', markdown: '# 01: eigen\n' }
-        ],
-        epics: [{ id: 'e', title: 'E' }]
-      },
-      'Ohne Feature'
-    )
+  it('liest imported_from aus spec.md und Tickets, die höchste Nummer je Ordner und den Ordner „Ohne Feature“ am Marker, nicht am Titel', () => {
+    const existing = importExisting({
+      names: ['a', 'ohne-feature', 'eigen'],
+      specs: [
+        { folder: 'a', text: '---\ntitle: "A"\nimported_from: "Q/A.md"\nsource_id: "F-1"\n---\n# A\n' },
+        // In einer anderen Sprache angelegt: Der Marker zählt, nicht der Titel.
+        { folder: 'ohne-feature', text: '---\ntitle: "Without feature"\nimported_bucket: "without-feature"\n---\n' },
+        { folder: 'eigen', text: '---\ntitle: "Ohne Feature"\n---\n' }
+      ],
+      tickets: [
+        { feature: 'a', number: '07', markdown: '# 07: x\n' },
+        { feature: 'a', number: '02', markdown: '---\nimported_from: Q/T.md\nsource_id: "007"\n---\n# 02: t\n' },
+        { feature: 'ohne-feature', number: '01', markdown: "---\nimported_from: 'Q/W.md'\n---\n" },
+        { feature: 'eigen', number: '01', markdown: '# 01: eigen\n' }
+      ],
+      epics: [{ id: 'e', title: 'E' }]
+    })
     expect(existing).toEqual({
       featureFolders: ['a', 'ohne-feature', 'eigen'],
       epics: [{ id: 'e', title: 'E' }],

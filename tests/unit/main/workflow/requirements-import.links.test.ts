@@ -47,7 +47,7 @@ const markdownLinks = (text: string): string[] =>
 
 describe('Verweise im Import schreiben', { timeout: 30_000 }, () => {
   it('jeder umgeschriebene Link der Fixture führt zu einer geschriebenen Datei', async () => {
-    const existing = await readExisting(write({ config: noSession }), texts.withoutFeature)
+    const existing = await readExisting(write({ config: noSession }))
     const plan = planImport({ files: fixtureFiles, mapping: mappingOf(fixtureFiles), existing, labels: withoutFeature })
     const result = await writeImport(write({ config: noSession }), plan as ImportPlan, labels, hooks())
     expect(result.failed).toEqual([])
@@ -68,7 +68,7 @@ describe('Verweise im Import schreiben', { timeout: 30_000 }, () => {
     const first = planImport({
       files: fixtureFiles,
       mapping: mappingOf(fixtureFiles),
-      existing: await readExisting(write({ config: noSession }), texts.withoutFeature),
+      existing: await readExisting(write({ config: noSession })),
       labels: withoutFeature
     }) as ImportPlan
     await writeImport(write({ config: noSession }), first, labels, hooks())
@@ -84,7 +84,7 @@ describe('Verweise im Import schreiben', { timeout: 30_000 }, () => {
     const second = planImport({
       files: more,
       mapping: mappingOf(more),
-      existing: await readExisting(write({ config: known }), texts.withoutFeature),
+      existing: await readExisting(write({ config: known })),
       labels: withoutFeature
     }) as ImportPlan
     expect(second.features[0]?.tickets.map(({ number }) => number)).toEqual(['04', '05'])
@@ -108,7 +108,7 @@ describe('Verweise im Import schreiben', { timeout: 30_000 }, () => {
     const first = planImport({
       files: featuresOnly,
       mapping: mappingOf(featuresOnly),
-      existing: await readExisting(write({ config: noSession }), texts.withoutFeature),
+      existing: await readExisting(write({ config: noSession })),
       labels: withoutFeature
     }) as ImportPlan
     await writeImport(write({ config: noSession }), first, labels, hooks())
@@ -117,7 +117,7 @@ describe('Verweise im Import schreiben', { timeout: 30_000 }, () => {
     const whole = planImport({
       files: fixtureFiles,
       mapping: mappingOf(fixtureFiles),
-      existing: await readExisting(write({ config: known }), texts.withoutFeature),
+      existing: await readExisting(write({ config: known })),
       labels: withoutFeature
     }) as ImportPlan
     expect(whole.outcomes.find(({ path }) => path === 'Features/Vormerkungen.md')?.outcome).toBe('already-imported')

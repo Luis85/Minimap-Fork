@@ -97,7 +97,7 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
   })
   const planFor = async (selection: Selection, mapping: ImportMapping) => {
     const write = await boardWrite(selection.environment)
-    const existing = await readImportExisting(write, texts().withoutFeature)
+    const existing = await readImportExisting(write)
     return 'reason' in existing ? existing : { write, args: { mapping, existing, labels: texts() } }
   }
 

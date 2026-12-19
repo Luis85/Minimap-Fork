@@ -26,7 +26,7 @@ const mapping = defaultImportMapping(surveyImport(fixtureFiles))
 const noSession = { ...config, featureSession: false }
 
 async function plan(files = fixtureFiles, files2: EnvironmentFiles = environmentFiles): Promise<ImportPlan> {
-  const existing = await readExisting(write({ config: noSession, files: files2 }), texts.withoutFeature)
+  const existing = await readExisting(write({ config: noSession, files: files2 }))
   return planImport({ files, mapping, existing, labels: { withoutFeature: texts.withoutFeature } }) as ImportPlan
 }
 
@@ -80,7 +80,7 @@ describe('Import schreiben', { timeout: 30_000 }, () => {
     await writeImport(write({ config: noSession }), first, labels, hooks())
     const before = await readdir(join(environment, '.scratch'), { recursive: true })
     const known = { ...noSession, epics: first.epics.map(({ id, title }) => ({ id, title, description: '' })) }
-    const existing = await readExisting(write({ config: known }), texts.withoutFeature)
+    const existing = await readExisting(write({ config: known }))
     const second = planImport({
       files: fixtureFiles,
       mapping,
@@ -139,7 +139,7 @@ describe('Import schreiben', { timeout: 30_000 }, () => {
       { path: 'Neu/Mehr.md', text: '---\ntype: PBI\nparent: "[[Vormerkungen]]"\n---\nMehr.' }
     ]
     const known = { ...noSession, epics: first.epics.map(({ id, title }) => ({ id, title, description: '' })) }
-    const existing = await readExisting(write({ config: known }), texts.withoutFeature)
+    const existing = await readExisting(write({ config: known }))
     const second = planImport({ files: more, mapping, existing, labels: { withoutFeature: texts.withoutFeature } })
     expect((second as ImportPlan).features[0]?.tickets[0]?.number).toBe('05')
     // Zwischen Plan und Schreiben legt jemand 05 an: Das neue Ticket rückt nach.

@@ -8,6 +8,7 @@
  * (`&#58;` statt `:`, gezeigt wird derselbe Doppelpunkt).
  */
 import { folderSlug, headingText } from '../new-markdown'
+import { IMPORTED_BUCKET } from './existing'
 import type { PlannedFeature, PlannedTicket } from './plan-model'
 import type { ImportOriginField } from './source'
 import { IMPORTED_FROM, SOURCE_ID } from './existing'
@@ -78,6 +79,7 @@ export function importedSpecMarkdown(feature: PlannedFeature, labels: ImportFile
     ...(feature.epic ? [yaml('epic', feature.epic)] : []),
     ...(feature.sourcePath ? [yaml(IMPORTED_FROM, feature.sourcePath)] : []),
     ...(feature.sourceId ? [yaml(SOURCE_ID, oneLine(feature.sourceId))] : []),
+    ...(feature.bucket ? [yaml(IMPORTED_BUCKET, feature.bucket)] : []),
     '---',
     '',
     `# ${headingText(title)}`,

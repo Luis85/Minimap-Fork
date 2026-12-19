@@ -5,8 +5,8 @@
  * Hauptprozess (`src/main/workflow/requirements-import.ts`).
  */
 import type { WorkflowEpic } from '../model'
-import { featureInfo, frontmatterField, normalize, scalar, splitMarkdown } from '../markdown'
-import type { ImportExisting, ImportedPlace } from './plan-model'
+import { frontmatterField, normalize, scalar, splitMarkdown } from '../markdown'
+import { WITHOUT_FEATURE_BUCKET, type ImportExisting, type ImportedPlace } from './plan-model'
 import { importPath } from './source'
 
 /** Das Feld, das einen Import kennzeichnet: der Pfad der Quelldatei relativ zur Quelle. */
@@ -21,6 +21,9 @@ export interface ExistingBoard {
   tickets: readonly { feature: string; number: string; markdown: string; path?: string }[]
   epics: readonly Pick<WorkflowEpic, 'id' | 'title'>[]
 }
+
+/** Das Feld, das das Feature „Ohne Feature“ eines Imports kennzeichnet, in jeder Sprache (`WITHOUT_FEATURE_BUCKET`). */
+export const IMPORTED_BUCKET = 'imported_bucket'
 
 /** Das Feld mit der Kennung der Quelldatei (`fields.sourceId`). */
 export const SOURCE_ID = 'source_id'
@@ -38,15 +41,15 @@ export function importedFrom(markdown: string): string {
 }
 
 /**
- * Der Stand für `planImport`. `withoutFeature`: der Titel des Features „Ohne
- * Feature“ in der Sprache der App. Ein Ordner mit diesem Titel ohne eigene
- * Quelle, in dem schon importierte Tickets liegen, nimmt weitere auf.
+ * Der Stand für `planImport`. Das Feature „Ohne Feature“ eines früheren
+ * Imports erkennt er am Marker `imported_bucket: "without-feature"` in
+ * `spec.md`, nicht am Titel: So findet ein Import es in jeder Sprache der App
+ * wieder, und es nimmt weitere Tickets auf.
  */
-export function importExisting(board: ExistingBoard, withoutFeature: string): ImportExisting {
+export function importExisting(board: ExistingBoard): ImportExisting {
   const places: Record<string, ImportedPlace> = {}
   const sourceIds = { feature: {} as Record<string, ImportedPlace>, ticket: {} as Record<string, ImportedPlace> }
   const lastNumbers: Record<string, number> = {}
-  const foldersWithImports = new Set<string>()
   for (const { folder, text } of board.specs) {
     const path = importedFrom(text)
     if (!path) continue
@@ -62,12 +65,8 @@ export function importExisting(board: ExistingBoard, withoutFeature: string): Im
     places[path] = place
     const id = headField(markdown, SOURCE_ID)
     if (id) sourceIds.ticket[id] = place
-    foldersWithImports.add(feature)
   }
-  const rest = board.specs.find(
-    ({ folder, text }) =>
-      foldersWithImports.has(folder) && !importedFrom(text) && featureInfo(folder, text).title === withoutFeature
-  )
+  const rest = board.specs.find(({ text }) => headField(text, IMPORTED_BUCKET) === WITHOUT_FEATURE_BUCKET)
   return {
     featureFolders: board.names,
     epics: board.epics,

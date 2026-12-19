@@ -247,6 +247,13 @@ describe('spec.md aus dem Import', () => {
     expect(active.sunset).toBe(false)
   })
 
+  it('das Feature „Ohne Feature“ trägt einen Marker in der Frontmatter, unabhängig von der Sprache', () => {
+    const { sourcePath: _path, body: _body, origin: _origin, ...rest } = feature({ title: 'Without feature' })
+    const markdown = importedSpecMarkdown({ ...rest, epic: undefined, bucket: 'without-feature' }, labels)
+    expect(markdown).toContain('imported_bucket: "without-feature"\n')
+    expect(importedFrom(markdown)).toBe('')
+  })
+
   it('ohne Epic und ohne Quelle („Ohne Feature“) fehlen die Zeilen', () => {
     const { sourcePath: _path, body: _body, origin: _origin, ...rest } = feature({ description: '' })
     const markdown = importedSpecMarkdown({ ...rest, epic: undefined }, labels)

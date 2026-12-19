@@ -102,12 +102,9 @@ async function readBoard(
 }
 
 /** Was im Basisordner schon steht, für den Plan; ohne Basisordner: nichts. */
-export async function readImportExisting(
-  write: BoardWrite,
-  withoutFeature: string
-): Promise<ImportExisting | Refused<ImportExistingReason>> {
+export async function readImportExisting(write: BoardWrite): Promise<ImportExisting | Refused<ImportExistingReason>> {
   const root = relativePath(write.config.root)
   const board = root === undefined ? { names: [], specs: [], tickets: [] } : await readBoard(write, root)
   if ('reason' in board) return board
-  return importExisting({ ...board, epics: write.config.epics }, withoutFeature)
+  return importExisting({ ...board, epics: write.config.epics })
 }

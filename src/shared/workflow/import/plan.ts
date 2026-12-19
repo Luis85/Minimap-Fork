@@ -15,14 +15,15 @@ import { planLinkTargets } from './link-targets'
 import { nameKey } from './links'
 import { importMappingSchema, statusTarget } from './mapping'
 import { placeTickets } from './place'
-import type {
-  ImportExisting,
-  ImportOutcome,
-  ImportPlanArgs,
-  ImportPlanInput,
-  PlannedEpic,
-  PlannedFeature,
-  PlannedImport
+import {
+  WITHOUT_FEATURE_BUCKET,
+  type ImportExisting,
+  type ImportOutcome,
+  type ImportPlanArgs,
+  type ImportPlanInput,
+  type PlannedEpic,
+  type PlannedFeature,
+  type PlannedImport
 } from './plan-model'
 import { Sources } from './plan-sources'
 import { importPath, readImportEntries, type ImportEntry } from './source'
@@ -171,9 +172,12 @@ export function planEntries(entries: readonly ImportEntry[], input: ImportPlanAr
   const { epics, overflowEpics, idOf } = planEpics(sources, existing)
   const { features, earlier, featureOf, used } = planFeatures(sources, existing, idOf)
   const earlierRest = existing.withoutFeatureFolder
-  const rest: PlannedFeature = earlierRest
-    ? existingFeature(earlierRest, input.labels.withoutFeature)
-    : { folder: '', title: input.labels.withoutFeature, description: '', sunset: false, tickets: [] }
+  const rest: PlannedFeature = {
+    ...(earlierRest
+      ? existingFeature(earlierRest, input.labels.withoutFeature)
+      : { folder: '', title: input.labels.withoutFeature, description: '', sunset: false, tickets: [] }),
+    bucket: WITHOUT_FEATURE_BUCKET
+  }
   placeTickets(sources, featureOf, rest, existing)
   // Vorhandene Ordner nur, wenn neue Tickets hineinkommen; nach den neuen Features.
   features.push(...[...earlier.values()].filter((feature) => feature.tickets.length))
