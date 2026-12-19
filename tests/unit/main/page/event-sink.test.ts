@@ -35,13 +35,13 @@ describe('Abos der Verbindungen', () => {
     subscriptions.subscribe(window, ['session.ended'])
     subscriptions.subscribe(host, ['environment.opened'])
 
-    sink.publish('session.ended', { sessionId: sid('s1') })
+    sink.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })
 
     expect(window.send).toHaveBeenCalledWith('session.ended', {
       name: 'session.ended',
       id: 'x:1',
       at: 7,
-      payload: { sessionId: 's1' }
+      payload: { sessionId: 's1', kind: 'cli' }
     })
     expect(host.send).not.toHaveBeenCalled()
   })
@@ -52,7 +52,7 @@ describe('Abos der Verbindungen', () => {
     subscriptions.subscribe(window, ['session.ended'])
     subscriptions.subscribe(window, ['session.ended', 'session.status-changed'])
 
-    sink.publish('session.ended', { sessionId: sid('s1') })
+    sink.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })
 
     expect(window.send).toHaveBeenCalledTimes(1)
   })
@@ -63,7 +63,7 @@ describe('Abos der Verbindungen', () => {
     subscriptions.subscribe(window, ['session.ended'])
 
     scopes.endScopeOf(window, 'reload')
-    sink.publish('session.ended', { sessionId: sid('s1') })
+    sink.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })
 
     expect(window.send).not.toHaveBeenCalled()
     expect(subscriptions.count()).toBe(0)
@@ -75,7 +75,7 @@ describe('Abos der Verbindungen', () => {
     window.close()
 
     subscriptions.subscribe(window, ['session.ended'])
-    sink.publish('session.ended', { sessionId: sid('s1') })
+    sink.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })
 
     expect(window.send).not.toHaveBeenCalled()
     expect(subscriptions.count()).toBe(0)
@@ -87,7 +87,7 @@ describe('createEvents', () => {
     const journal = memoryJournal()
     const { events } = createEvents(createConnectionScopes(vi.fn()).scopeOf, vi.fn(), journal)
 
-    events.publish('session.ended', { sessionId: sid('s1') })
+    events.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })
     events.publish('environment.opened', { environment: '/repo' as never })
 
     expect(journal.events.map((event) => [event.name, event.id.split(':')[1]])).toEqual([
@@ -110,7 +110,7 @@ describe('Gegendruck: je Verbindung eine begrenzte Warteschlange (erweiterungen/
     const host = fakeConnection('extension-host-1', 'extension-host')
     subscriptions.subscribe(host, ['session.ended'])
 
-    for (const n of [1, 2, 3, 4]) sink.publish('session.ended', { sessionId: sid(`s${n}`) })
+    for (const n of [1, 2, 3, 4]) sink.publish('session.ended', { sessionId: sid(`s${n}`), kind: 'cli' })
 
     expect(host.send.mock.calls.map(([, event]) => (event as CoreEvent).id)).toEqual(['q:1', 'q:2'])
     expect(host.disconnect).toHaveBeenCalledTimes(1)
@@ -125,14 +125,14 @@ describe('Gegendruck: je Verbindung eine begrenzte Warteschlange (erweiterungen/
     sink.publish('environment.opened', { environment: '/repo' as never })
     const first = fakeConnection('extension-host-1', 'extension-host')
     subscriptions.subscribe(first, ['session.ended'])
-    for (const n of [1, 2]) sink.publish('session.ended', { sessionId: sid(`s${n}`) })
+    for (const n of [1, 2]) sink.publish('session.ended', { sessionId: sid(`s${n}`), kind: 'cli' })
     expect(slow).toHaveBeenCalledWith(first, eventIdOf('q', 1))
 
     const second = fakeConnection('extension-host-2', 'extension-host')
     subscriptions.subscribe(second, ['session.ended'])
-    sink.publish('session.ended', { sessionId: sid('s3') })
+    sink.publish('session.ended', { sessionId: sid('s3'), kind: 'cli' })
     subscriptions.ack(second, eventIdOf('q', 4))
-    for (const n of [4, 5]) sink.publish('session.ended', { sessionId: sid(`s${n}`) })
+    for (const n of [4, 5]) sink.publish('session.ended', { sessionId: sid(`s${n}`), kind: 'cli' })
     expect(slow).toHaveBeenLastCalledWith(second, eventIdOf('q', 4))
   })
 
@@ -141,11 +141,11 @@ describe('Gegendruck: je Verbindung eine begrenzte Warteschlange (erweiterungen/
     const host = fakeConnection('extension-host-1', 'extension-host')
     subscriptions.subscribe(host, ['session.ended'])
 
-    sink.publish('session.ended', { sessionId: sid('s1') })
-    sink.publish('session.ended', { sessionId: sid('s2') })
+    sink.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })
+    sink.publish('session.ended', { sessionId: sid('s2'), kind: 'cli' })
     subscriptions.ack(host, eventIdOf('q', 2))
-    sink.publish('session.ended', { sessionId: sid('s3') })
-    sink.publish('session.ended', { sessionId: sid('s4') })
+    sink.publish('session.ended', { sessionId: sid('s3'), kind: 'cli' })
+    sink.publish('session.ended', { sessionId: sid('s4'), kind: 'cli' })
 
     expect(host.send).toHaveBeenCalledTimes(4)
     expect(host.disconnect).not.toHaveBeenCalled()
@@ -158,7 +158,7 @@ describe('Gegendruck: je Verbindung eine begrenzte Warteschlange (erweiterungen/
 
     sink.publish('environment.opened', { environment: '/repo' as never })
     sink.publish('environment.opened', { environment: '/repo' as never })
-    sink.publish('session.ended', { sessionId: sid('s1') })
+    sink.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })
 
     expect(host.send).toHaveBeenCalledTimes(1)
     expect(host.disconnect).not.toHaveBeenCalled()
@@ -169,7 +169,7 @@ describe('Gegendruck: je Verbindung eine begrenzte Warteschlange (erweiterungen/
     const window = fakePage(1)
     subscriptions.subscribe(window, ['session.ended'])
 
-    for (const n of [1, 2, 3]) sink.publish('session.ended', { sessionId: sid(`s${n}`) })
+    for (const n of [1, 2, 3]) sink.publish('session.ended', { sessionId: sid(`s${n}`), kind: 'cli' })
 
     expect(window.send).toHaveBeenCalledTimes(3)
     expect(subscriptions.count()).toBe(1)
@@ -184,7 +184,7 @@ describe('Eigene Ereignisse ext.<id>.* über denselben Sink (erweiterungen/16, Q
     const host = fakeConnection('extension-host-1', 'extension-host')
     subscriptions.subscribe(host, ['ext.zaehler.gezaehlt'])
 
-    events.publish('session.ended', { sessionId: sid('s1') })
+    events.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })
     const sent = ownEvents.publishOwn('ext.zaehler.gezaehlt', { art: 'offen' })
 
     expect(sent?.id.split(':')[1]).toBe('2')

@@ -1,6 +1,7 @@
 /**
- * Der Systemmonitor als Kern-Erweiterung (erweiterungen/04, systemmonitor/01–03): Bereich `monitor`, die Seite
- * `monitor` und der Befehl `system-monitor` mit Kürzel. Seine übrigen Dateien bleiben, wo sie waren; Haupt- und
+ * Der Systemmonitor als Kern-Erweiterung (erweiterungen/04, systemmonitor/01–04): Bereich `monitor` des Vertrags, die
+ * Seite `monitor`, der Befehl `system-monitor` mit Kürzel und der Ribbon-Bereich `monitor` mit der Seite als
+ * Übersicht (systemmonitor/04). Seine übrigen Dateien bleiben, wo sie waren; Haupt- und
  * Renderer-Teil stehen in `src/main/ipc/plugins/system-monitor/` und `src/renderer/src/plugins/system-monitor/`.
  */
 import { monitor } from '../../contract/monitor'
@@ -32,5 +33,16 @@ export const systemMonitorPlugin = definePlugin({
     }
   },
   // Misst nur, solange sie sichtbar ist: Die Seite will wissen, ob sie verdeckt ist.
-  pages: { monitor: { hidden: true } }
+  pages: { monitor: { hidden: true } },
+  // Ein eigener Knopf im Ribbon, am Ende (systemmonitor/04): Seine Seite ist die Übersicht, ohne Liste und ohne
+  // Zähler, denn gemessen wird nur, solange die Seite sichtbar ist (Q28). Die Id ist gemerkt: nie umbenennen.
+  ribbonAreas: {
+    monitor: {
+      title: (m) => m.systemMonitor.title,
+      icon: 'monitor',
+      searchIcon: 'list',
+      overview: true,
+      page: 'monitor'
+    }
+  }
 })

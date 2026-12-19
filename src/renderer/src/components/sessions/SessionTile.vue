@@ -208,6 +208,14 @@ function retry(): void {
 
 <style scoped>
 /* Rahmen, Kopf, Fläche und Fußzeile wie jede Kachel: `.tile` in styles/components.css. */
+/*
+ * Im Feld steht unter dem Terminal einer Session ihre Fußzeile (SessionFooter.vue): Die Vorschau
+ * rechnet sie mit, damit Kachel und Feld gleich viele Zeilen zeigen. Eine Shell hat keine.
+ */
+.session {
+  --terminal-footer-height: var(--session-footer-height);
+}
+
 .session.status-needs-you {
   --frame: var(--amber-line-strong);
   background: var(--amber-bg);

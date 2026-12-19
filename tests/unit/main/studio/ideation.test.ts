@@ -5,7 +5,7 @@ import { generateIdea, researchIdea } from '@src/main/studio'
 
 const env = absolutePath('/projekt')
 const signal = new AbortController().signal
-const request = { idea: 'Notiz "ablegen"\nund wiederfinden', research: true }
+const request = { idea: 'Notiz "ablegen"\nund wiederfinden', research: true, designSystem: null }
 const html = `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"></head>
 <body><button id="save">Ablegen</button><script>save.onclick = () => save.textContent = 'Gesichert'</script></body></html>`
 const insights = ['Rückgängig nach dem Ablegen testen', 'Alternative zur Ablage prüfen']

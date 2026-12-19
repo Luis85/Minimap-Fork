@@ -23,6 +23,8 @@ defineProps<{ environmentPath?: string | undefined }>()
 
 // Erst beim Öffnen der Konfiguration.
 const WorkflowConfigDialog = defineAsyncComponent(() => import('./WorkflowConfigDialog.vue'))
+// Erst beim Öffnen von „Anforderungen importieren …“ (workflow-board/62).
+const RequirementsImport = defineAsyncComponent(() => import('./RequirementsImport.vue'))
 
 const board = useWorkflowStateStore()
 const navigation = useWorkflowNavigationStore()
@@ -63,6 +65,7 @@ watch(
     <NewTicketDialog v-else-if="dialog === 'new-bug'" bug @close="workflowDialogs.close" />
     <SunsetFeatureDialog v-else-if="dialog === 'sunset'" @close="workflowDialogs.close" />
     <EditFeatureDialog v-else-if="dialog === 'edit-feature'" @close="workflowDialogs.close" />
+    <RequirementsImport v-else-if="dialog === 'import'" @close="workflowDialogs.close" />
     <EpicDialogs />
     <StartQuestionDialog
       v-if="workflow.startQuestion"

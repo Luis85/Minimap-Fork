@@ -3,6 +3,7 @@ import { computed, onMounted, useTemplateRef } from 'vue'
 import { useResearchPoolStore } from '../../stores/research-pool'
 import { useStudioIdeasStore } from '../../stores/studio-ideas'
 import { useMessages } from '../../composables/use-i18n'
+import StudioIdeaDesignSystem from './StudioIdeaDesignSystem.vue'
 import StudioIdeaResults from './StudioIdeaResults.vue'
 import AppIcon from '../ui/AppIcon.vue'
 
@@ -15,6 +16,8 @@ const action = computed(() => {
   if (store.error) return words.value.retry
   return store.current ? words.value.next : words.value.create
 })
+/** Senden geht mit Text und ohne Problem mit dem Designsystem (D12, D20). */
+const canSubmit = computed(() => !!store.draft.trim() && !store.designProblem)
 function add(text: string): void {
   store.draft = store.draft ? store.draft + '\n' + text : text
   input.value?.focus()
@@ -66,13 +69,14 @@ onMounted(() => input.value?.focus())
           {{ words.research }}
         </label>
         <small v-if="!store.current && store.includeResearch">{{ words.sources }}</small>
+        <StudioIdeaDesignSystem />
         <p v-if="store.pending || store.error" role="status" data-idea-status>
           {{ store.error ? words.error[store.error] : store.job ? words.running : words.waiting }}
         </p>
         <button v-if="store.pending" type="button" class="button" data-idea-cancel @click="store.cancel()">
           {{ words.cancel }}
         </button>
-        <button v-else type="submit" class="button primary" :disabled="!store.draft.trim()" data-idea-submit>
+        <button v-else type="submit" class="button primary" :disabled="!canSubmit" data-idea-submit>
           {{ action }}
         </button>
       </form>
