@@ -4,10 +4,12 @@
  * Änderung, ohne Abo kein Lesen) und „CSV exportieren“ über den
  * Speichern-Dialog mit geschlossener Menge von Ergebnissen.
  */
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Failed } from '@src/shared/failure'
 import { costs } from '@src/shared/contract/costs'
 import { ownPricesOf, type CostData } from '@src/shared/costs/cost-data'
+import { readTeamSnapshot } from '@src/shared/costs/team-snapshot'
 import { builtInPrices } from '@src/shared/costs/price-file'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { Session } from '@src/shared/session'
@@ -17,8 +19,9 @@ import { csvFileName, routeCosts, type CostRouteParts } from '@src/main/ipc/rout
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { COST_COLLECT_MS } from '@src/main/costs/cost-view'
 import { memoryAppData } from '@tests/fakes/app-data'
-import { dayBuckets, sessionUsage } from '@tests/fakes/cost-data'
+import { dayBuckets, sessionUsage, sharedSession } from '@tests/fakes/cost-data'
 import { fakePage, type FakePage } from '@tests/fakes/connection'
+import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { sid } from '@tests/fakes/session-id'
 import { fakeSystemHost } from '@tests/unit/fake-system-host'
@@ -28,7 +31,8 @@ import { routeHarness } from '@tests/support/route-harness'
 const ROOT = '/repo' as AbsolutePath
 const T1 = '.scratch/alpha/issues/01-a.md'
 
-function setUp({ environment = ROOT as AbsolutePath | null } = {}) {
+function setUp({ environment = ROOT as AbsolutePath | null, files = memoryFiles({}) as CostRouteParts['files'] } = {}) {
+  const watcher = fakeFileWatcher()
   const scopes = createConnectionScopes(vi.fn())
   const book: CostBookRead = {
     sessions: [sessionUsage('a', { own: dayBuckets('claude-x', ['2026-12-18', 100, 10]) })],
@@ -69,7 +73,9 @@ function setUp({ environment = ROOT as AbsolutePath | null } = {}) {
       }
     },
     appData: memoryAppData().appData,
-    files: memoryFiles({}),
+    files,
+    watcher,
+    platform: { machineName: () => 'Luis-Laptop.local' },
     registry: { environmentOf: () => (environment ? { path: environment, name: 'repo' } : null) },
     scopes,
     system,
@@ -90,6 +96,7 @@ function setUp({ environment = ROOT as AbsolutePath | null } = {}) {
     scopes,
     system,
     priceFiles: priceData.files,
+    watcher,
     listedChanged: (where = ROOT) => onListed?.(where),
     boardChanged: (where = ROOT) => onSnapshot?.(where),
     listening: () => !!onListed && !!onSnapshot,
@@ -287,5 +294,81 @@ describe('„Preise konfigurieren“ (kosten/08)', () => {
     expect(priceFiles.has('prices.json')).toBe(false)
     const negative = { set: [{ model: 'claude-x', prices: { input: -1 } }], reset: [] }
     await expect(route.call(costs.setPrices, negative, fakePage(1))).rejects.toThrow()
+  })
+})
+
+describe('„Für das Team speichern“ (kosten/09)', () => {
+  const USAGE = '.minimap/usage'
+  /** Die Momentaufnahme eines anderen Rechners mit Session `x` am Ticket T1 und der eigenen Session `a`. */
+  const colleague = () =>
+    JSON.stringify({
+      version: 1,
+      machine: 'kollege',
+      writtenAt: '2026-12-18T00:00:00Z',
+      sessions: [
+        sharedSession('x', { tickets: [{ feature: 'alpha', number: '01', name: '01-a' }] }),
+        sharedSession('a')
+      ]
+    })
+
+  it('schreibt nur auf die Anfrage die eigenen Sessions nach .minimap/usage/<Rechner>.json', async () => {
+    const files = memoryFiles({ [`${USAGE}/kollege.json`]: colleague() })
+    const { route } = setUp({ files })
+    const page = fakePage(1)
+    await route.call(costs.snapshot, undefined, page)
+    expect(files.contents().has(`${USAGE}/luis-laptop.json`)).toBe(false)
+    const saved = await route.call(costs.saveTeamSnapshot, undefined, page)
+    expect(saved).toEqual({ kind: 'saved', file: `${USAGE}/luis-laptop.json` })
+    const written = readTeamSnapshot(new TextDecoder().decode(files.contents().get(`${USAGE}/luis-laptop.json`)))
+    expect(written?.machine).toBe('luis-laptop')
+    expect(written?.sessions.map(({ sessionId }) => sessionId)).toEqual([sid('a')])
+    expect(written?.sessions[0]?.links.tickets).toEqual([{ feature: 'alpha', number: '01', name: '01-a' }])
+  })
+
+  it('führt die Momentaufnahmen anderer zusammen, ohne die eigene Datei, Ungültiges und eigene Sessions', async () => {
+    const files = memoryFiles({
+      [`${USAGE}/kollege.json`]: colleague(),
+      [`${USAGE}/luis-laptop.json`]: colleague().replace('"kollege"', '"selbst"'),
+      [`${USAGE}/kaputt.json`]: '{',
+      [`${USAGE}/notiz.txt`]: 'x'
+    })
+    const { route } = setUp({ files })
+    const data = await route.call(costs.snapshot, undefined, fakePage(1))
+    expect(data.sessions.map(({ sessionId }) => sessionId)).toEqual([sid('a')])
+    expect(data.team?.machines).toEqual([{ name: 'kollege', writtenAt: '2026-12-18T00:00:00Z', sessions: 1 }])
+    expect(data.team?.sessions.map(({ sessionId }) => sessionId)).toEqual([sid('x')])
+    expect(data.team?.assignment.tickets[T1]?.sessions).toEqual([sid('a'), sid('x')])
+    expect(data.assignment.tickets[T1]?.sessions).toEqual([sid('a')])
+  })
+
+  it('ohne Momentaufnahmen anderer gibt es kein Team', async () => {
+    const { route } = setUp()
+    expect(await route.call(costs.snapshot, undefined, fakePage(1))).not.toHaveProperty('team')
+  })
+
+  it('beobachtet mit dem Abo den Ordner der Momentaufnahmen und liest nach, wenn sich dort etwas tut', async () => {
+    const { route, refresh, watcher } = setUp()
+    const page = fakePage(1)
+    await route.call(costs.watch, undefined, page)
+    const watch = watcher.at(join(ROOT, '.minimap', 'usage'))!
+    expect(watch.rule).toEqual({ depth: 0 })
+    watch.touch('kollege.json')
+    await vi.advanceTimersByTimeAsync(COST_COLLECT_MS)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    route.send(costs.unwatch, undefined, page)
+    expect(watch.closed).toBe(true)
+  })
+
+  it('meldet ohne Ordner `gone` und einen Fehler beim Schreiben mit Grund', async () => {
+    expect(await setUp({ environment: null }).route.call(costs.saveTeamSnapshot, undefined, fakePage(1))).toEqual({
+      kind: 'failed',
+      reason: 'gone'
+    })
+    const files = memoryFiles({ [`${USAGE}/luis-laptop.json`]: '{}' }, [`${USAGE}/luis-laptop.json`])
+    const { route } = setUp({ files })
+    expect(await route.call(costs.saveTeamSnapshot, undefined, fakePage(1))).toEqual({
+      kind: 'failed',
+      reason: 'read-only'
+    })
   })
 })

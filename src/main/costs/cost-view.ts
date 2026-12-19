@@ -9,6 +9,10 @@
  * (`follow`), und schickt den Stand nur, wenn er anders ist. Ohne Abo liest
  * sie nichts; mit dem Fenster endet das Abo von selbst. Was ein Leser nicht
  * liefern kann, fehlt im Stand, ohne Wurf: Die Seite zeigt dann weniger.
+ *
+ * Team (kosten/09): Jedes Lesen nimmt die Momentaufnahmen der anderen Rechner unter `.minimap/usage/` dazu
+ * (`team` im Stand); mit dem Abo beobachtet die Ansicht diesen Ordner und liest nach, wenn sich dort etwas tut
+ * (etwa nach `git pull`). „Für das Team speichern“ (`saveTeam`) schreibt nur auf diesen Aufruf.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { costs } from '../../shared/contract/costs'
@@ -24,8 +28,10 @@ import type { WindowConnection } from '../ports/connection'
 import type { Disposable } from '../ports/disposable'
 import type { Logger } from '../ports/logger'
 import type { WindowRegistry } from '../ports/window-registry'
+import { teamInputOf } from '../../shared/costs/team-snapshot'
 import type { CostBook } from './cost-book'
 import type { Prices } from './prices'
+import type { TeamFiles, TeamSaveResult } from './team-files'
 
 /** Kostenbuch und Preise, einmal im Zusammenbau gebaut (`AppParts.costs`); der Abbau schreibt das Kostenbuch. */
 export interface CostParts {
@@ -48,15 +54,21 @@ export interface CostViewParts {
   scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
   now(): Date
+  team: Pick<TeamFiles, 'others' | 'save'>
+  /** Beobachtet `.minimap/usage/` der Umgebung und ruft `onChange`, wenn sich darin etwas tut. */
+  watchTeam(environment: AbsolutePath, onChange: () => void): Disposable
 }
 
 /** Das Abo eines Fensters; es endet mit dem Fenster. */
 class CostsOfWindow implements Disposable {
   follower: Follower | undefined
+  teamWatch: Disposable | undefined
 
   dispose(): void {
     this.follower?.close()
     this.follower = undefined
+    this.teamWatch?.dispose()
+    this.teamWatch = undefined
   }
 }
 
@@ -85,10 +97,11 @@ export function createCostView(parts: CostViewParts) {
 
   async function read(environment: AbsolutePath): Promise<CostData> {
     const config = await orElse(() => parts.configOf(environment), { root: '', epics: [] }, 'Konfiguration')
-    const [bookRead, board, sessions] = await Promise.all([
+    const [bookRead, board, sessions, others] = await Promise.all([
       parts.book.refresh(environment),
       orElse(() => parts.boardOf(environment, config.root), emptyBoard(config.root), 'Board'),
-      orElse(() => parts.sessionsOf(environment), [], 'Sessions')
+      orElse(() => parts.sessionsOf(environment), [], 'Sessions'),
+      orElse(() => parts.team.others(environment), [], 'Momentaufnahmen')
     ])
     const data = costDataOf({
       usage: bookRead.sessions,
@@ -99,7 +112,11 @@ export function createCostView(parts: CostViewParts) {
       epicLinks: parts.epicLinksOf(environment),
       sessions,
       prices: parts.prices.current(),
-      now: parts.now()
+      now: parts.now(),
+      team: teamInputOf(
+        others,
+        bookRead.sessions.map(({ sessionId }) => sessionId)
+      )
     })
     parts.book.noteLinks(environment, linksOf(data.assignment))
     return { ...data, revision: ++revision }
@@ -128,6 +145,8 @@ export function createCostView(parts: CostViewParts) {
       pausePerRead: 2,
       failed: (error) => log.error('Kosten nachlesen', error)
     })
+    const environment = registry.environmentOf(page)?.path
+    if (environment) watcher.teamWatch = parts.watchTeam(environment, () => watcher.follower?.touch())
     const close = watcher.follower.close
     watcher.follower.close = () => {
       pages.delete(watcher)
@@ -150,8 +169,26 @@ export function createCostView(parts: CostViewParts) {
     for (const watcher of pages.keys()) watcher.follower?.touch()
   }
 
+  /** „Für das Team speichern“: die eigenen Sessions des Ordners nach `.minimap/usage/`; danach lesen die Fenster nach. */
+  async function saveTeam(page: WindowConnection): Promise<TeamSaveResult> {
+    const environment = registry.environmentOf(page)?.path
+    if (!environment) return { kind: 'failed', reason: 'gone' }
+    try {
+      const saved = await parts.team.save(environment, await read(environment))
+      if (saved.kind === 'saved') touch(environment)
+      return saved
+    } catch (error) {
+      log.error('Kosten fürs Team speichern', error)
+      return { kind: 'failed', reason: 'io' }
+    }
+  }
+
   // Das Nachlesen gehört zu keiner Anfrage, auch wenn das Abo in einer beginnt (architecture/120).
-  return { ...outsideRequests({ watch, unwatch, read, touch, touchAll }, ['watch']), dispose: () => watchers.dispose() }
+  return {
+    ...outsideRequests({ watch, unwatch, read, touch, touchAll }, ['watch']),
+    saveTeam,
+    dispose: () => watchers.dispose()
+  }
 }
 
 export type CostView = ReturnType<typeof createCostView>

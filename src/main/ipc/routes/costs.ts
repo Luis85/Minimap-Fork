@@ -3,18 +3,23 @@
  * (`CostView`), nachgelesen, wenn die Session-Liste oder das Board der Umgebung
  * neu gemeldet wird, und „CSV exportieren“ über den Speichern-Dialog des Systems.
  * „Preise konfigurieren“ (kosten/08): lesen und schreiben; nach dem Schreiben lesen
- * alle Fenster mit Abo nach.
+ * alle Fenster mit Abo nach. „Für das Team speichern“ (kosten/09): schreibt die Momentaufnahme dieses Rechners
+ * nach `.minimap/usage/<Rechner>.json`; die Ansicht beobachtet den Ordner, solange ein Fenster das Abo hat.
  */
+import { join } from 'node:path'
 import type { AbsolutePath } from '../../../shared/brands'
 import { costs } from '../../../shared/contract/costs'
 import { ownPricesOf } from '../../../shared/costs/cost-data'
-import { createCostView, type CostParts, type CostView } from '../../costs'
+import { TEAM_FOLDER } from '../../../shared/costs/team-snapshot'
+import { createCostView, createTeamFiles, type CostParts, type CostView } from '../../costs'
 import type { Sessions } from '../../sessions'
 import { createEpicSessions, workflowConfigOf, type Board } from '../../workflow'
 import type { ScopeOf } from '../../page/connection-scope'
 import type { AppData } from '../../ports/app-data'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
+import type { FileWatcher } from '../../ports/file-watcher'
+import type { HostPlatform } from '../../ports/host-platform'
 import type { DialogHost } from '../../ports/host-dialog'
 import type { Logger } from '../../ports/logger'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -27,6 +32,8 @@ export interface CostRouteParts {
   list: Pick<Sessions, 'environmentSessions' | 'onListed'>
   appData: AppData
   files: EnvironmentFiles
+  watcher: FileWatcher
+  platform: Pick<HostPlatform, 'machineName'>
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopes: { scopeOf: ScopeOf }
   system: { dialog: Pick<DialogHost, 'chooseSaveFile' | 'writeChosenFile'> }
@@ -45,6 +52,18 @@ export function csvFileName(suggested: string): string {
   return `${base}.csv`
 }
 
+/** Beobachtet `.minimap/usage/` einer Umgebung; entsteht oder verschwindet der Ordner, meldet es das auch. */
+function teamWatchOf(parts: CostRouteParts) {
+  return (environment: AbsolutePath, onChange: () => void): Disposable => {
+    const folder = join(environment, ...TEAM_FOLDER.split('/'))
+    const watching = parts.watcher.watch(folder, { depth: 0 }, (event) => {
+      if (event.kind === 'error') parts.log.error(`Beobachten von ${folder}`, event.message)
+      if (event.kind !== 'ready') onChange()
+    })
+    return { dispose: () => watching.close() }
+  }
+}
+
 /** Die Ansicht mit ihren Anmeldungen bei Session-Liste und Board. */
 function costViewOf(parts: CostRouteParts): CostView & Disposable {
   const epicSessions = createEpicSessions(parts.appData)
@@ -58,7 +77,14 @@ function costViewOf(parts: CostRouteParts): CostView & Disposable {
     registry: parts.registry,
     scopeOf: parts.scopes.scopeOf,
     log: parts.log,
-    now: () => new Date()
+    now: () => new Date(),
+    team: createTeamFiles({
+      files: parts.files,
+      machineName: () => parts.platform.machineName(),
+      log: parts.log,
+      now: () => new Date()
+    }),
+    watchTeam: teamWatchOf(parts)
   })
   const touch = (environment: AbsolutePath) => view.touch(environment)
   const listeners = [parts.list.onListed(touch), parts.board.watch.onSnapshot(touch)]
@@ -86,6 +112,7 @@ export function routeCosts(router: AppRouter, parts: CostRouteParts): Disposable
       if (written.kind === 'saved') view?.touchAll()
       return written
     },
+    saveTeamSnapshot: (_input, sender) => viewOf().saveTeam(sender),
     exportCsv: async ({ suggestedName, text }, sender) => {
       const { dialog } = parts.system
       try {

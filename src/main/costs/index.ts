@@ -2,3 +2,4 @@
 export { createPrices } from './prices'
 export { createCostBook, type CostBook, type CostBookRead } from './cost-book'
 export { createCostView, type CostParts, type CostView } from './cost-view'
+export { createTeamFiles } from './team-files'
