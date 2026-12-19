@@ -117,6 +117,32 @@ describe('Fremde MCP-Werkzeuge im Register', () => {
     expect(fake.openCount()).toBe(0)
   })
 
+  it('gibt jeder Freigabe den Fingerabdruck des Servereintrags mit; er ändert sich mit dem Eintrag (G35)', async () => {
+    const stdio = (args: string[], env?: Record<string, string>): McpServer => ({
+      name: 'docs',
+      transport: { type: 'stdio', command: 'docs-mcp', args, ...(env && { env }) }
+    })
+    const entryOf = async (list: McpServer[]) => {
+      const { foreign } = setup(list)
+      const step = await createToolRegistry(await foreign.tools({ folder, sessionId: one })).call(
+        'docs__search',
+        {},
+        { folder }
+      )
+      return step.kind === 'approval' ? step.serverEntry : undefined
+    }
+    const base = await entryOf([stdio(['--a'])])
+    expect(base).toMatch(/^[0-9a-f]{12}$/)
+    expect(await entryOf([stdio(['--a'])])).toBe(base)
+    const changed = [
+      await entryOf([stdio(['--b'])]),
+      await entryOf([stdio(['--a'], { TOKEN: 'x' })]),
+      await entryOf([{ name: 'docs', transport: { type: 'stdio', command: 'other', args: ['--a'] } }]),
+      await entryOf([http('docs')])
+    ]
+    expect(new Set([base, ...changed]).size).toBe(5)
+  })
+
   it('schließt einen Server, der nicht mehr eingetragen ist oder sich geändert hat', async () => {
     const { fake, foreign, servers } = setup()
     await foreign.tools({ folder, sessionId: one })

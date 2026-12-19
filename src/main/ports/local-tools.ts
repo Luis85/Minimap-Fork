@@ -27,11 +27,12 @@ export interface ChangePreview {
  * - `result`: fertig, ohne Freigabe (lesende Werkzeuge, oder ein Grund vor jeder Änderung).
  * - `approval`: wartet auf die Freigabe. `preview` zeigt, was geschieht (bei MCP-Werkzeugen ohne Diff
  *   `undefined`); `apply` führt den Aufruf erst dann aus und prüft dabei, dass die Datei noch den Stand der
- *   Vorschau hat (`changed`). Abgelehnt ruft die Schleife `apply` nie.
+ *   Vorschau hat (`changed`). Abgelehnt ruft die Schleife `apply` nie. `serverEntry`: bei einem fremden
+ *   MCP-Werkzeug der Fingerabdruck seines Servereintrags; an ihm hängt eine Erlaubnis für die Session (G35).
  */
 export type ToolStep =
   | { kind: 'result'; result: ToolResult }
-  | { kind: 'approval'; preview: ChangePreview | undefined; apply(): Promise<ToolResult> }
+  | { kind: 'approval'; preview: ChangePreview | undefined; serverEntry?: string; apply(): Promise<ToolResult> }
 
 /** Wogegen ein Aufruf läuft: der Arbeitsordner der Session (Umgebung oder Worktree), aufgelöst; und ein Abbruch. */
 export interface ToolContext {

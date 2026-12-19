@@ -72,6 +72,16 @@ describe('Erlaubnis für die Session', () => {
     expect(granted([{ kind: 'file' }], { kind: 'tool', tool: 'docs__search' })).toBe(false)
   })
 
+  it('hängt eine Werkzeugfreigabe am Eintrag des Servers: ein anderer Eintrag fragt wieder (G35)', () => {
+    const request = { kind: 'tool', tool: 'docs__search', serverEntry: 'a1b2c3d4e5f6' } as const
+    expect(grantFor(request)).toEqual({ kind: 'tool', name: 'docs__search', serverEntry: 'a1b2c3d4e5f6' })
+    const grants = [grantFor(request)!]
+    expect(granted(grants, request)).toBe(true)
+    expect(granted(grants, { ...request, serverEntry: '0f0f0f0f0f0f' })).toBe(false)
+    expect(granted(grants, { kind: 'tool', tool: 'docs__search' })).toBe(false)
+    expect(granted([{ kind: 'tool', name: 'docs__search' }], request)).toBe(false)
+  })
+
   it('merkt je Werkzeug eine eigene Erlaubnis nach bestätigtem Ende', () => {
     const tool = { requestId: 't', actionId: 'call', kind: 'tool', tool: 'docs__search', subject: 'docs__search\n{}' }
     const asked = step(waiting, { ...run, kind: 'requested', request: tool })

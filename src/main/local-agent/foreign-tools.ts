@@ -12,6 +12,7 @@
  * Servername enthält kein `__` (`mcpServerName`), so stoßen zwei Server nie zusammen, und ein eigenes Werkzeug (ohne
  * `__`) wird nie verdeckt.
  */
+import { createHash } from 'node:crypto'
 import * as v from 'valibot'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { McpServer } from '../../shared/local-agent/mcp-servers'
@@ -22,6 +23,8 @@ import { approvalStep, defineTool, type LocalTool } from './registry'
 /** Längster Werkzeugname für das Modell (übliche Grenze für Funktionsnamen). */
 const TOOL_NAME_MAX = 64
 const SEPARATOR = '__'
+/** So viele Hex-Zeichen hat der Fingerabdruck eines Servereintrags (G35); er verrät den Eintrag nicht. */
+const FINGERPRINT_LENGTH = 12
 
 /** Der Name eines fremden Werkzeugs im Register. */
 const foreignToolName = (server: string, tool: string): string =>
@@ -30,8 +33,10 @@ const foreignToolName = (server: string, tool: string): string =>
 /** MCP verlangt ein Objekt als Eingabe; ohne Eingabe ein leeres. */
 const foreignInput = v.optional(v.record(v.string(), v.unknown()), () => ({}))
 
-function foreignTool(server: string, connection: McpConnection, tool: McpToolInfo): LocalTool {
+function foreignTool(item: Running, connection: McpConnection, tool: McpToolInfo): LocalTool {
+  const server = item.name
   const description = tool.description ? `[${server}] ${tool.description}` : `[${server}]`
+  const serverEntry = createHash('sha256').update(item.key).digest('hex').slice(0, FINGERPRINT_LENGTH)
   return defineTool({
     name: foreignToolName(server, tool.name),
     description,
@@ -39,7 +44,10 @@ function foreignTool(server: string, connection: McpConnection, tool: McpToolInf
     schema: tool.inputSchema,
     source: 'foreign-mcp',
     approval: 'required',
-    run: async (input, context) => approvalStep(() => connection.call(tool.name, input, context.signal))
+    run: async (input, context) => ({
+      ...approvalStep(() => connection.call(tool.name, input, context.signal)),
+      serverEntry
+    })
   })
 }
 
@@ -108,7 +116,7 @@ export function foreignServers(
     const connection = await item.connection
     const listed = connection ? await connection.tools() : undefined
     if (!connection || !listed || 'reason' in listed) return []
-    return listed.value.map((tool) => foreignTool(item.name, connection, tool))
+    return listed.value.map((tool) => foreignTool(item, connection, tool))
   }
 
   return {

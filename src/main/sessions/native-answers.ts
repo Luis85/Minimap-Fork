@@ -89,9 +89,9 @@ export function nativeAnswers({ current, approvalAllowed, claimFolder, before, p
   function follow(state: NativeSnapshot) {
     if (state.phase !== 'active' || !grants.length) return
     const { sessionId, runId } = state
-    for (const { requestId, actionId, subject, kind, tool } of state.pending) {
-      // Ein Werkzeug nur mit seinem Namen (ollama-integration/11): Die Erlaubnis gilt je Werkzeug.
-      if (followed.has(requestId) || !granted(grants, { kind, tool })) continue
+    for (const { requestId, actionId, subject, kind, tool, serverEntry } of state.pending) {
+      // Ein Werkzeug nur mit seinem Namen (ollama-integration/11) und dem Eintrag seines Servers (G35).
+      if (followed.has(requestId) || !granted(grants, { kind, tool, serverEntry })) continue
       followed.add(requestId)
       void answer({ sessionId, runId, requestId, actionId, subject, decision: 'approve-session' }).catch(
         () => undefined

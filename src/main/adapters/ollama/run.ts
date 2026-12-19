@@ -128,7 +128,7 @@ async function callTool(setup: RunSetup, registry: ToolRegistry, offered: Readon
     setup.emit({ kind: 'tool', tool: finishedTool(running, statusOf(step.result), text) })
     return text
   }
-  const request = approvalRequest(call, step.preview, randomUUID())
+  const request = approvalRequest(call, step.preview, randomUUID(), step.serverEntry)
   if (!request || setup.readOnly) {
     setup.emit({ kind: 'tool', tool: finishedTool(running, 'failed', NOT_APPROVABLE) })
     return NOT_APPROVABLE
