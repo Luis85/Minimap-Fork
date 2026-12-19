@@ -16,13 +16,22 @@ import { breach, inputBreach } from '../reasons'
 import { firstRepeat } from './choice'
 import type { ComposeValues } from './compose-tree'
 import { grillingDraftSchema, roundOf, type GrillingAnswer } from './grilling-round'
-import { grillingStepsSchema, modelOf, offersOption, stepOf, type GrillingFrame } from './grilling-steps'
+import {
+  grillingDocumentSchema,
+  grillingStepsSchema,
+  modelOf,
+  offersOption,
+  stepOf,
+  type GrillingFrame
+} from './grilling-steps'
 import type { QuickType } from './quick-type'
 
 const grillingContent = v.strictObject({
   type: v.literal('grilling'),
   title: v.exactOptional(filledText(200)),
-  steps: grillingStepsSchema
+  steps: grillingStepsSchema,
+  /** Die Feature-Spezifikation für die Übernahme nach dem Senden (Ticket 16). */
+  document: v.exactOptional(grillingDocumentSchema)
 })
 
 type GrillingContent = v.InferOutput<typeof grillingContent>
@@ -35,7 +44,8 @@ export const GRILLING_RESEARCH = 'research'
 
 const frameOf = (content: GrillingContent): GrillingFrame => ({
   ...(content.title !== undefined && { title: content.title }),
-  steps: content.steps
+  steps: content.steps,
+  ...(content.document && { document: content.document })
 })
 
 /** Die erste Regelverletzung der Schritte, mit Pfad ab `/content`. */
@@ -107,6 +117,12 @@ function answerProblem(content: GrillingContent, payload: unknown, base: string)
     (step) => active.includes(step.id) && !step.optional && !answers.some((answer) => answer.stepId === step.id)
   )
   return missing ? breach(`${base}/answers`, 'required') : undefined
+}
+
+/** Die Antworten einer gesendeten Nutzlast (Ticket 16: Zusammenfassung und Übernahme); `undefined`, wenn sie keine ist. */
+export function grillingAnswersOf(payload: unknown): GrillingAnswer[] | undefined {
+  const read = v.safeParse(answerSchema, payload)
+  return read.success ? read.output.answers : undefined
 }
 
 /** Die Werte je Schritt zu einer gesendeten Antwort, für die Vorschau nach dem Senden: Option oder eigener Text. */

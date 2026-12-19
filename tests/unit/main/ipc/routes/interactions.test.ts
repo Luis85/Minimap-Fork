@@ -2,6 +2,9 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { createInteractionFrame } from '@src/main/interaction-frame'
+import { createDocumentAdoption } from '@src/main/interaction-frame/document-adoption'
+import { de } from '@src/shared/i18n/de'
+import { memoryFiles } from '@tests/fakes/memory-files'
 import { createStoredController } from '@src/main/interaction-mcp'
 import { routeInteractions } from '@src/main/ipc/routes/interactions'
 import type { WindowConnection } from '@src/main/ports/connection'
@@ -70,13 +73,25 @@ async function setup(cwd = ENV, { windows, system = 'linux' }: Places = {}) {
         }
       } as never,
       worktrees: { rootsOf: (path) => (path === ENV ? ['/wt/feature-a'] : []) },
-      platform: { id: system }
+      platform: { id: system },
+      adoption: createDocumentAdoption({ files: memoryFiles({}), words: () => de.interactions.adoption.record }),
+      interactionOf: (id) => controller.book().interactions[id]
     })
   )
   return { route, frame, host }
 }
 
 describe('Routen des App-Rahmens', () => {
+  it('zeigt die Übernahme nur einem Fenster der eigenen Umgebung und nur für eine Fragerunde (Ticket 16)', async () => {
+    const { route } = await setup()
+    const target = { interactionId: 'i1', version: 1 }
+    expect(await route.call(interactions.adoptionPreview, target, elsewhere)).toEqual({ reason: 'unauthorized' })
+    expect(await route.call(interactions.adopt, { ...target, fileVersion: null }, elsewhere)).toEqual({
+      reason: 'unauthorized'
+    })
+    expect(await route.call(interactions.adoptionPreview, target, here)).toEqual({ reason: 'unsupported' })
+  })
+
   it('liefert die Fragen der Umgebung des Fensters', async () => {
     const { route } = await setup()
     expect(await route.call(interactions.items, undefined, here)).toMatchObject([

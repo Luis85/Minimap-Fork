@@ -185,6 +185,26 @@
       "rule": "too_few"
     },
     {
+      "name": "Dokument außerhalb des Arbeitsordners",
+      "content": {
+        "type": "grilling",
+        "document": { "path": "../spec.md" },
+        "steps": [{ "id": "a", "question": "A?", "options": [{ "id": "x", "label": "X" }, { "id": "y", "label": "Y" }] }]
+      },
+      "path": "/content/document/path",
+      "rule": "pattern"
+    },
+    {
+      "name": "Dokument ohne Markdown",
+      "content": {
+        "type": "grilling",
+        "document": { "path": "docs/spec.txt" },
+        "steps": [{ "id": "a", "question": "A?", "options": [{ "id": "x", "label": "X" }, { "id": "y", "label": "Y" }] }]
+      },
+      "path": "/content/document/path",
+      "rule": "invalid_value"
+    },
+    {
       "name": "fremdes Feld",
       "content": {
         "type": "grilling",
