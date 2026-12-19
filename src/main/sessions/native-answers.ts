@@ -5,15 +5,13 @@ import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-pro
 import type { Disposable } from '../ports/disposable'
 import { checkedAnswer, claimReason } from './native-recovery'
 
+type Pending = Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
+
 interface AnswerContext {
   current(): NativeSnapshot
   approvalAllowed(state: NativeSnapshot): boolean
   claimFolder(): Promise<NativeReply<Disposable>>
-  before(
-    run: string,
-    action: string,
-    proposal: Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]['change']
-  ): Promise<void>
+  before(run: string, action: string, proposal: Pending['change']): Promise<void>
   provider: Pick<NativeAgentProvider, 'answer'>
 }
 
@@ -29,7 +27,7 @@ export function nativeAnswers({ current, approvalAllowed, claimFolder, before, p
   let grants: readonly NativeGrant[] = []
   function recheckApproval(
     input: NativeAnswer,
-    pending: Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
+    pending: Pending
   ): 'expired' | 'wrong-request' | 'permission-required' | undefined {
     const latest = current()
     const again = checkedAnswer(latest, input)
@@ -38,32 +36,31 @@ export function nativeAnswers({ current, approvalAllowed, claimFolder, before, p
     if (!approvalAllowed(latest)) return 'permission-required'
   }
 
+  /** Die Prüfungen jeder Freigabe, ob geklickt oder aus der Erlaubnis der Session: Rechte, Ordner, Ausgangsstand. */
+  async function approvable(input: NativeAnswer, pending: Pending): Promise<NativeReply<true>> {
+    if (!approvalAllowed(current())) return { reason: 'permission-required' }
+    const checkedFolder = await claimFolder()
+    if ('reason' in checkedFolder) return { reason: claimReason(checkedFolder.reason) }
+    try {
+      if (pending.kind === 'file') await before(input.runId, input.actionId, pending.change)
+    } finally {
+      checkedFolder.value.dispose()
+    }
+    const reason = recheckApproval(input, pending)
+    return reason ? { reason } : { value: true }
+  }
+
   async function answer(input: NativeAnswer): Promise<NativeReply<true>> {
     const checked = checkedAnswer(current(), input)
     if ('reason' in checked) return checked
-    const pending = checked.value
     if (answering.has(input.requestId)) return { reason: 'busy' }
     answering.add(input.requestId)
     // Auch nach der RPC-Antwort bis zum bestätigten Ende nicht wiederholen.
     if (input.decision === 'approve' || input.decision === 'approve-session') {
-      if (!approvalAllowed(current())) {
+      const approved = await approvable(input, checked.value)
+      if ('reason' in approved) {
         answering.delete(input.requestId)
-        return { reason: 'permission-required' }
-      }
-      const checkedFolder = await claimFolder()
-      if ('reason' in checkedFolder) {
-        answering.delete(input.requestId)
-        return { reason: claimReason(checkedFolder.reason) }
-      }
-      try {
-        if (pending.kind === 'file') await before(input.runId, input.actionId, pending.change)
-      } finally {
-        checkedFolder.value.dispose()
-      }
-      const reason = recheckApproval(input, pending)
-      if (reason) {
-        answering.delete(input.requestId)
-        return { reason }
+        return approved
       }
     }
     // Vor dem Versand vormerken: Das bestätigte Ende kann vor der Antwort des Aufrufs eintreffen.
