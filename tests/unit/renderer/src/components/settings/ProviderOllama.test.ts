@@ -62,6 +62,12 @@ describe('Einstellungen › Anbieter › Ollama in Zeilen (ollama-integration/09
     expect(code.exists() ? code.text() : undefined).toBe(command)
   })
 
+  it('sagt „Modelle nicht lesbar“ statt „Bereit“, wenn nur die Liste scheitert', async () => {
+    const unreadable: OllamaStatus = { ...ready, models: [], modelsReason: 'unreadable' }
+    expect((await entry(unreadable)).status()).toBe('Modelle nicht lesbar · Version 0.13.0')
+    expect((await entry(unreadable, { language: 'en' })).status()).toBe('Models unreadable · Version 0.13.0')
+  })
+
   it('kopiert den Befehl zum Starten, wenn Ollama nicht läuft', async () => {
     const { wrapper, api } = await entry({ availability: { state: 'not-running' }, models: [] })
     api.answer(clipboard.writeText, () => ({ ok: true }))

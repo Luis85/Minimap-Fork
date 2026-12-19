@@ -4,7 +4,7 @@
  * (`ollamaPort`, `ollamaModel`, `ollamaFolderModels`, `ollamaContexts`) und gehen über `settings.set`.
  */
 import * as v from 'valibot'
-import type { OllamaStatus } from '../sessions/ollama'
+import { OLLAMA_MODELS_REASONS, type OllamaStatus } from '../sessions/ollama'
 import { nativeSessionId } from '../sessions/native-values'
 import { none, request, schemaOf } from './define'
 
@@ -21,7 +21,9 @@ const model = v.object({
   contextLength: v.nullable(v.number())
 })
 
-const status = schemaOf<OllamaStatus>()(v.object({ availability, models: v.array(model) }))
+const status = schemaOf<OllamaStatus>()(
+  v.object({ availability, models: v.array(model), modelsReason: v.optional(v.picklist(OLLAMA_MODELS_REASONS)) })
+)
 
 export const ollama = {
   /** Fragt den lokalen Server jedes Mal neu; ohne Server keine Modelle. */

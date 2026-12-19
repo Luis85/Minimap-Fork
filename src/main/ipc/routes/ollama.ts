@@ -12,7 +12,10 @@ export function routeOllama(router: AppRouter, probe: OllamaProbe | undefined) {
     const availability = await probe.availability()
     if (availability.state !== 'ready') return { availability, models: [] }
     const models = await probe.models()
-    return { availability, models: 'value' in models ? models.value : [] }
+    // Ein bereiter Server ohne lesbare Liste ist nicht „Bereit ohne Modelle“: Der Grund geht mit.
+    return 'value' in models
+      ? { availability, models: models.value }
+      : { availability, models: [], modelsReason: 'unreadable' }
   }
   const prompt = (sessionId: SessionId) => probe?.prompt?.(sessionId) ?? null
   return router.area(ollama, { status, prompt })

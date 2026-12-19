@@ -86,6 +86,7 @@ export const providerSettings = {
   codex: 'Codex',
   ollama: 'Ollama',
   // Die Zustände der Probe ohne Modellanfrage, je `OllamaAvailability['state']` (ollama-integration/04).
+  ollamaModelsUnreadable: 'Models unreadable',
   ollamaStates: {
     ready: 'Ready',
     'not-running': 'Not running',

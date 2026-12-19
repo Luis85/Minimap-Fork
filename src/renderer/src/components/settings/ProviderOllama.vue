@@ -52,7 +52,10 @@ onMounted(check)
 const stateWord = computed(() => {
   if (checking.value) return words.value.waiting
   if (failed.value) return words.value.failed
-  return status.value ? words.value.ollamaStates[status.value.availability.state] : words.value.idle
+  if (!status.value) return words.value.idle
+  return status.value.modelsReason === 'unreadable'
+    ? words.value.ollamaModelsUnreadable
+    : words.value.ollamaStates[status.value.availability.state]
 })
 const version = computed(() => {
   const availability = status.value?.availability

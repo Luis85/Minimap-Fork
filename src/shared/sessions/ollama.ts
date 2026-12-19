@@ -30,10 +30,18 @@ export interface OllamaModel {
 /** Die drei Zustände der Probe ohne Modellanfrage (Befund §1 und §6). */
 export type OllamaAvailability = { state: 'ready'; version: string } | { state: 'not-running' | 'not-installed' }
 
-/** Was die Einstellungen unter Anbieter von Ollama zeigen (ollama-integration/09): Zustand und, wenn bereit, die Modelle. */
+/** Warum ein bereiter Server keine Modelliste gab (ollama-integration/09): `unreadable`, die Liste scheiterte. */
+export const OLLAMA_MODELS_REASONS = ['unreadable'] as const
+export type OllamaModelsReason = (typeof OLLAMA_MODELS_REASONS)[number]
+
+/**
+ * Was die Einstellungen unter Anbieter von Ollama zeigen (ollama-integration/09): Zustand und, wenn bereit, die
+ * Modelle; scheiterte nur die Liste, dazu `modelsReason`.
+ */
 export interface OllamaStatus {
   availability: OllamaAvailability
   models: OllamaModel[]
+  modelsReason?: OllamaModelsReason
 }
 
 /** `num_ctx` für ein Modell: die eigene Einstellung, sonst 8192 (G7). */
