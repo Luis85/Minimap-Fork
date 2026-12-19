@@ -46,6 +46,16 @@ export const COMPONENT_DOCS = {
       'Ask linked questions one at a time with a recommendation; steps[].when names an earlier step and one of its options.',
     returns:
       '{answers:[{stepId,optionId|text,comment?}]} with active confirmed answers only; request {action:"research",data:{stepId}} asks you for background'
+  },
+  quiz: {
+    intent:
+      'Informational quiz with purpose quiz: items with options and correct ids (kind from correct), hint, explanation, evidence; learn mode and self-test run locally.',
+    returns: 'no answer'
+  },
+  api: {
+    intent:
+      'Compare contract changes (before/after as text) with the consumers you assign; an empty list means no known consumers, not compatibility. Changes no contract and calls no endpoint.',
+    returns: '{policy:"preserve"|"version"|"defer",changeIds,note}'
   }
 } as const satisfies Record<QuickTypeName, ComponentDoc>
 

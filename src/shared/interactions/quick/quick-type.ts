@@ -14,6 +14,7 @@ import type { AnswerSchema } from '../answer-schema'
 import type { C4Model } from '../c4/model'
 import type { Refusal } from '../reasons'
 import type { ComposeNode, ComposeValues } from './compose-tree'
+import type { QuizFrame } from './quiz'
 import type { GrillingFrame } from './grilling-steps'
 import type { StyleFrame } from './style'
 
@@ -78,6 +79,8 @@ export interface QuickFrame {
   style?: StyleFrame
   /** Das C4-Modell des Kurztyps `architecture` (Ticket 50); der Baustein zeigt seine Sichten. */
   architecture?: C4Model
+  /** Die Aufgaben eines Quiz ohne Lösung (Ticket 28); geübt wird lokal, eine Antwort gibt es nicht. */
+  quiz?: QuizFrame
   /** Die Schritte einer Fragerunde (Ticket 15); ihr Entwurf ist die Runde (`LocalDraft.round`), die Antwort `answers`. */
   grilling?: GrillingFrame
 }

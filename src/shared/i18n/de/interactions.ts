@@ -3,8 +3,10 @@ import type { NextVersion } from '../../interactions/frame'
 import type { InteractionState } from '../../interactions/interaction'
 import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
+import { interactionApi } from './interaction-api'
 import { interactionChat } from './interaction-chat'
 import { interactionArchitecture } from './interaction-architecture'
+import { interactionQuiz } from './interaction-quiz'
 import { interactionCompare } from './interaction-compare'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
@@ -105,12 +107,16 @@ export const interactions = {
   compare: interactionCompare,
   /** Entscheidungsmatrix und Sammelreview (Ticket 44). */
   review: interactionReview,
+  /** API-Vergleich (Ticket 54). */
+  api: interactionApi,
   style: interactionStyle,
   grilling: interactionGrilling,
   /** Die Standardvorlagen unter „Komponenten“ (Ticket 13). */
   templates: interactionTemplates,
   /** Der Baustein `architecture` (Ticket 50): C4-Sichten mit Navigation und Textalternative. */
   architecture: interactionArchitecture,
+  /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */
+  quiz: interactionQuiz,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Entscheidung', quiz: 'Quiz', report: 'Bericht', overview: 'Übersicht' },
   /** Beendet die Seite des Agenten, auch eine hängende; die Frage bleibt offen (Ticket 09). */
@@ -133,6 +139,8 @@ export const interactions = {
     handoff: 'Übergabe',
     style: 'Stilauswahl',
     architecture: 'Architektur',
+    quiz: 'Quiz',
+    api: 'API-Vergleich',
     grilling: 'Fragerunde'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',

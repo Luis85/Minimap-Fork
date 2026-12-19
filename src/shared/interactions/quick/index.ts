@@ -20,6 +20,7 @@
  * Zweck und Modus folgen aus `purposes.ts`; ein eigener Zweck gehört dort hin.
  * Nichts sonst ändern: Werkzeugliste, Fähigkeiten und der Rahmen lesen dieses Verzeichnis.
  */
+import { apiType } from './api'
 import { architectureType } from './architecture'
 import { batchType } from './batch'
 import { budgetType } from './budget'
@@ -32,6 +33,7 @@ import { matrixType } from './matrix'
 import { scopeType } from './scope'
 import { styleType } from './style'
 import type { AnyQuickType } from './quick-type'
+import { quizType } from './quiz'
 import { sourcesType } from './sources'
 
 const QUICK_TYPES = {
@@ -52,6 +54,10 @@ const QUICK_TYPES = {
   style: styleType,
   // C4-Architektur betrachten (Ticket 50): informativ, ohne Antwort; das Modell aus Ticket 49.
   architecture: architectureType,
+  // Lernmodus und Selbsttest (Ticket 28): informativ, lokal ausgewertet, ohne Antwort an den Agenten.
+  quiz: quizType,
+  // API-Vergleich (Ticket 54): im Rahmen ein Compose-Baum aus dem Vergleich mit Migrationsweg und einem Hinweis.
+  api: apiType,
   // Fragerunde mit Empfehlungen (Ticket 15): geführte Ansicht und Übersicht auf demselben Entwurf (`grilling-round.ts`).
   grilling: grillingType
 } as const satisfies Readonly<Record<string, AnyQuickType>>

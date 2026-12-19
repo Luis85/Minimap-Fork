@@ -7,12 +7,14 @@
  * Stufe) und `skill` (der Skill `minimap-interactions` als SKILL.md mit seinen Prüffällen).
  *
  * Ablauf „Thema ergänzen“ (46, 54–58): Text in `topics.ts` oder eigener Datei, Pfad in `DOC_TOPICS` (`paths.ts`), Eintrag in
- * `topicOf`. Ein neuer Kurztyp bekommt seinen Pfad von selbst, braucht aber eine Zeile in `COMPONENT_DOCS`.
+ * `topicOf`. Ein neuer Kurztyp bekommt seinen Pfad von selbst, braucht aber eine Zeile in `COMPONENT_DOCS`; seine
+ * Fehlerfälle stehen in `QUICK_ERRORS` (`errors.ts`) und erscheinen unter `quick/<typ>`.
  */
 import { toJsonSchema } from '@valibot/to-json-schema'
 import { CONTRACT_VERSION } from '../events'
 import { QUICK_TYPE_NAMES, quickTypeOf, type QuickTypeName } from '../quick'
 import { refuse, type Refusal } from '../reasons'
+import { QUICK_ERRORS } from './errors'
 import { LEVEL_EXAMPLES } from './examples'
 import { DOC_PATHS, DOC_TOPICS, type DocTopic } from './paths'
 import { SKILL_CASES, SKILL_RULES, skillText } from './skill'
@@ -46,7 +48,9 @@ function contentSchemaOf(type: QuickTypeName) {
 
 function quickDoc(type: QuickTypeName) {
   const { intent, returns } = COMPONENT_DOCS[type]
-  return { title: `content.type ${type}`, intent, returns, schema: contentSchemaOf(type) }
+  // Fehlerfälle je Typ (54–58, `errors.ts`), wenn er welche einträgt.
+  const errors = QUICK_ERRORS[type]
+  return { title: `content.type ${type}`, intent, returns, schema: contentSchemaOf(type), ...(errors && { errors }) }
 }
 
 function topicOf(path: string): Record<string, unknown> | undefined {

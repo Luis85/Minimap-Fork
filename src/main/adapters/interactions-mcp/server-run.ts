@@ -67,7 +67,10 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.10: Katalog der Standardvorlagen mit list_templates, get_template, create_from_template (agent-driven-interactions/13);
  * 1.11: matrix und batch (agent-driven-interactions/44);
  * 1.12: Kurztyp architecture, Zweck report und Modus informational (agent-driven-interactions/50);
- * 1.13: get_docs und der Skill minimap-interactions (agent-driven-interactions/14).
+ * 1.13: get_docs und der Skill minimap-interactions (agent-driven-interactions/14);
+ * 1.14: Inhaltstyp quiz mit Zweck quiz, Modus informational im Umfang (agent-driven-interactions/28);
+ * 1.16: api, API-Verträge und Verbraucher vergleichen (agent-driven-interactions/54);
+ * 1.17: Kurztyp grilling, Fragerunde mit Empfehlungen und Rückfrage (agent-driven-interactions/15).
  */
 const SERVER_VERSION = '1.17.0'
 

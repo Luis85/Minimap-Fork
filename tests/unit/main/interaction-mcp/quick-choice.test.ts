@@ -60,6 +60,8 @@ describe('Kurzformat choice über MCP', () => {
             'handoff',
             'style',
             'architecture',
+            'quiz',
+            'api',
             'grilling'
           ]
         }
@@ -99,6 +101,8 @@ describe('Kurzformat choice über MCP', () => {
         'handoff',
         'style',
         'architecture',
+        'quiz',
+        'api',
         'grilling'
       ],
       levels: ['quick', 'compose', 'custom']
