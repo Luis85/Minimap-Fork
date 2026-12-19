@@ -45,7 +45,7 @@ import { routeIdeation } from './ideation'
 import { routeAutopilot } from './autopilot'
 import { routeClipboard } from './clipboard'
 import { disposeAll } from '../../lifecycle'
-import { mainPlugins, type PluginPorts } from '../plugins'
+import { orderedMainPlugins, type PluginPorts } from '../plugins'
 import type { PluginContributions } from '../plugins/contributions'
 import type { ExtensionTools } from '../plugins/extension-tools'
 import { switchMainPlugins } from '../plugins/switch'
@@ -265,7 +265,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).
   const switchOff = createSwitchOff({ ...parts, dialog: system.dialog })
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
-  const plugins = switchMainPlugins(mainPlugins, router, pluginParts, log, {
+  const plugins = switchMainPlugins(orderedMainPlugins, router, pluginParts, log, {
     contributions: parts.contributions,
     settings: parts.settings
   })

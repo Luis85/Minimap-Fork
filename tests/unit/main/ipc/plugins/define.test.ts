@@ -6,7 +6,8 @@ import { definePlugin } from '@src/shared/plugins/define'
 import { Scope } from '@src/main/lifecycle'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { mainPlugins } from '@src/main/ipc/plugins'
-import { defineMainPlugin, type MainPartsOf } from '@src/main/ipc/plugins/define'
+import { defineMainPlugin, type MainPartsById } from '@src/main/ipc/plugins/define'
+import { inPluginOrder } from '@src/shared/plugins/parts-by-id'
 import type { AppRouter } from '@src/main/ipc/sender'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
@@ -49,7 +50,10 @@ const otherMain = defineMainPlugin(other, {
     other: router.area(other.contract.other, { echo: (input) => `${parts.prefix}${input}` })
   })
 })
-const list = [probeMain, otherMain] as const satisfies MainPartsOf<[typeof probe, typeof other]>
+const list = inPluginOrder([probe, other], {
+  other: otherMain,
+  probe: probeMain
+} as const satisfies MainPartsById<[typeof probe, typeof other]>)
 const log = { error: vi.fn() }
 const window = fakePage(1)
 
@@ -64,7 +68,7 @@ function started(parent?: Scope) {
 describe('Haupt-Teile der Erweiterungen (erweiterungen/03)', () => {
   it('die Liste der Haupt-Teile folgt den Kern-Erweiterungen', () => {
     // Breit typisiert: Auch eine leere Liste übersetzt, etwa ohne den Systemmonitor (Probe „Entfernen“, erweiterungen/04).
-    const parts: readonly { plugin: { id: string } }[] = mainPlugins
+    const parts: readonly { plugin: { id: string } }[] = inPluginOrder(corePlugins, mainPlugins)
     const plugins: readonly { id: string }[] = corePlugins
     expect(parts.map(({ plugin }) => plugin.id)).toEqual(plugins.map(({ id }) => id))
   })
@@ -95,7 +99,7 @@ describe('Haupt-Teile der Erweiterungen (erweiterungen/03)', () => {
 
   it('die Typprüfung verlangt jeden Teil, jeden Bereich und alle Parts', () => {
     // @ts-expect-error Der Teil von `other` fehlt (TS1360).
-    void ([probeMain] as const satisfies MainPartsOf<[typeof probe, typeof other]>)
+    void ({ probe: probeMain } as const satisfies MainPartsById<[typeof probe, typeof other]>)
     defineMainPlugin(probe, {
       // @ts-expect-error Der Bereich `probe` fehlt in der Rückgabe.
       routes: () => ({})

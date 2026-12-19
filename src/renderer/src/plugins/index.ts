@@ -1,32 +1,37 @@
 /**
- * Die Renderer-Teile der Kern-Erweiterungen (erweiterungen/03), in der Folge von `corePlugins`
- * (`src/shared/plugins/index.ts`). `satisfies` prüft, dass jede Erweiterung der Liste hier ihren Teil hat.
+ * Die Renderer-Teile der Kern-Erweiterungen (erweiterungen/03), je Erweiterung unter ihrer `id` (erweiterungen/19);
+ * die Folge gibt `corePlugins` (`src/shared/plugins/index.ts`, `inPluginOrder`). `satisfies` prüft, dass jede
+ * Erweiterung der Liste hier ihren Teil hat und keiner zu viel steht.
  */
 import { corePlugins, type CorePlugins } from '../../../shared/plugins'
 import type { Plugin } from '../../../shared/plugins/define'
+import { inPluginOrder } from '../../../shared/plugins/parts-by-id'
 import { paneKindOf } from '../../../shared/plugins/registry'
 import { m } from '../composables/use-i18n'
-import { usePluginScopes } from '../composables/use-plugin-scopes'
+import { opensCommands, usePluginScopes } from '../composables/use-plugin-scopes'
 import { usePluginStates } from '../composables/use-plugin-states'
 import { useNoticesStore } from '../stores/notices'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useViewStore } from '../stores/view'
 import { canvasRenderer } from './canvas'
-import { slotsByPlugin, type PageLoader, type RendererPartsOf } from './define'
+import { slotsByPlugin, type PageLoader, type RendererPartsById } from './define'
 import { inboxRenderer } from './inbox'
 import { useAnswerPluginLeaving } from './leaving'
 import { systemMonitorRenderer } from './system-monitor'
 import { worktreesRenderer } from './worktrees'
 
-export const rendererPlugins = [
-  systemMonitorRenderer,
-  inboxRenderer,
-  canvasRenderer,
-  worktreesRenderer
-] as const satisfies RendererPartsOf<CorePlugins>
+export const rendererPlugins = {
+  'system-monitor': systemMonitorRenderer,
+  inbox: inboxRenderer,
+  canvas: canvasRenderer,
+  worktrees: worktreesRenderer
+} as const satisfies RendererPartsById<CorePlugins>
+
+/** Die Renderer-Teile in der Folge von `corePlugins`: Wer die Folge liest (Behälter, „die erste gewinnt“), liest sie hier. */
+const ordered = inPluginOrder(corePlugins, rendererPlugins)
 
 /** Je Seite der Kern-Erweiterungen ihr Name und ihr Lader; `MainPages.vue` macht daraus die Komponenten. */
-export const pluginPages: readonly (readonly [string, PageLoader])[] = rendererPlugins.flatMap(({ pages }) =>
+export const pluginPages: readonly (readonly [string, PageLoader])[] = ordered.flatMap(({ pages }) =>
   Object.entries<PageLoader>(pages)
 )
 
@@ -46,21 +51,22 @@ export function pluginWindowCommands(): Readonly<Record<string, () => void>> {
   const notices = useNoticesStore()
   useAnswerPluginLeaving()
   /** Zeigt der Hauptbereich eine Seite des Teils oder, mit seinen Teilen dafür, die Ansicht eines Worktrees. */
-  const showsOwnView = (part: (typeof rendererPlugins)[number] | undefined): boolean => {
+  const showsOwnView = (part: (typeof ordered)[number] | undefined): boolean => {
     if (!part) return false
     if (view.page !== undefined && Object.hasOwn(part.pages, view.page)) return true
     // Ihre Ansicht eines Worktrees schließt ebenso (die Worktrees, erweiterungen/08).
     return 'worktreeView' in part && view.overviewWorktree !== undefined
   }
   const closePages = (id: string): void => {
-    const part = rendererPlugins.find(({ plugin }) => plugin.id === id)
+    const part = ordered.find(({ plugin }) => plugin.id === id)
     if (showsOwnView(part)) void view.navigate({ type: 'grid' })
     const shows = (path: string): boolean => paneKindOf(corePlugins, path)?.plugin === id
     if (!part || ![...view.filesInPanes].some(shows)) return
     view.closeDeletedFiles(shows)
     notices.showNotice(m().extensions.panesClosed(nameOf(part.plugin)))
   }
-  return usePluginScopes(rendererPlugins, { running: () => running.value, stopped: closePages }).commands
+  const parts = ordered.map(({ plugin }) => ({ plugin, commands: opensCommands(plugin) }))
+  return usePluginScopes(parts, { running: () => running.value, stopped: closePages }).commands
 }
 
 /**
@@ -70,5 +76,5 @@ export function pluginWindowCommands(): Readonly<Record<string, () => void>> {
  * `useEnvironmentFollowers`.
  */
 export function providePluginSlots(): void {
-  usePluginSlotsStore().parts = slotsByPlugin(rendererPlugins)
+  usePluginSlotsStore().parts = slotsByPlugin(ordered)
 }

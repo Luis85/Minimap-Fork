@@ -136,6 +136,17 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
     expect(() => checkedPlugins([spaced])).toThrow('plugin-command-id:probe:Öffnen bitte')
   })
 
+  it('was ein Befehl öffnet, muss es geben: eine eigene Seite (erweiterungen/19)', () => {
+    const opens = (target: string | { readonly settings: true }) => ({
+      ...probe,
+      menuCommands: { open: { ...probe.menuCommands.open, opens: target } }
+    })
+    expect(() => checkedPlugins([opens('fehlt')])).toThrow('plugin-opens:probe:open')
+    // Den Abschnitt der Einstellungen gibt es erst mit erweiterungen/29.
+    expect(() => checkedPlugins([opens({ settings: true })])).toThrow('plugin-opens:probe:open')
+    expect(() => checkedPlugins([opens('probe')])).not.toThrow()
+  })
+
   it('die Ableitungen setzen eine geprüfte Liste voraus und prüfen nicht erneut', () => {
     expect(() => contractOf([{ ...other, id: 'Andere Probe' }])).not.toThrow()
     expect(checkedPlugins(corePlugins)).toBe(corePlugins)

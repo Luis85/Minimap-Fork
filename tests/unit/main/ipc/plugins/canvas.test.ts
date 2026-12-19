@@ -32,7 +32,7 @@ function setUp() {
 
 describe('Haupt-Teil der Canvas (erweiterungen/08)', () => {
   it('steht in der Liste der Haupt-Teile, an der Stelle der Daten', () => {
-    expect(mainPlugins.map(({ plugin }) => plugin.id)).toContain('canvas')
+    expect(Object.values(mainPlugins).map(({ plugin }) => plugin.id)).toContain('canvas')
   })
 
   it('meldet den Bereich unter den alten Kanälen an: Speichern geht an die Dateien der Umgebung', async () => {

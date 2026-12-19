@@ -42,7 +42,7 @@ function start() {
 
 describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
   it('steht in der Liste der Haupt-Teile', () => {
-    expect(mainPlugins.map(({ plugin }) => plugin.id)).toContain('inbox')
+    expect(Object.values(mainPlugins).map(({ plugin }) => plugin.id)).toContain('inbox')
   })
 
   it('meldet jeden Kanal seiner fünf Vertragsbereiche genau einmal an', () => {

@@ -25,7 +25,6 @@ const status = { name: 'ProbeStatus' }
 const link = { name: 'ProbeLink' }
 const probeRenderer = defineRendererPlugin(probe, {
   pages: {},
-  commands: {},
   followers: () => [{ follow }],
   searchSources: () => [source],
   statusItems: [status],
@@ -59,7 +58,6 @@ describe('Behälter des Rahmens (erweiterungen/05)', () => {
     const count = () => ({ needs: 1 })
     const part = defineRendererPlugin(ribbonProbe, {
       pages: { 'probe-page': { component: {} } },
-      commands: {},
       sidebarLists: { probe: list },
       ribbonCount: { probe: count }
     })
@@ -70,21 +68,19 @@ describe('Behälter des Rahmens (erweiterungen/05)', () => {
     const fremd = { ...userProbe(probeManifest('fremd')), ...ribbonParts }
     const user = defineRendererPlugin(fremd, {
       pages: { 'probe-page': { component: {} } },
-      commands: {},
       sidebarLists: { probe: list }
     })
     expect(slotsOf([user]).sidebarLists).toEqual([['fremd.probe', list]])
     defineRendererPlugin(ribbonProbe, {
       pages: { 'probe-page': { component: {} } },
-      commands: {},
       // @ts-expect-error Eine Liste gehört zu einem Ribbon-Bereich der Erweiterung.
       sidebarLists: { inbox: list }
     })
   })
 
   it('ein Teil ohne Beiträge trägt nichts bei; von den Kern-Erweiterungen von heute nur die Inbox', () => {
-    expect(slotsOf([defineRendererPlugin(probe, { pages: {}, commands: {} })]).statusItems).toEqual([])
+    expect(slotsOf([defineRendererPlugin(probe, { pages: {} })]).statusItems).toEqual([])
     // Das Wort der Inbox, solange ihre Zustellung pausiert (erweiterungen/08).
-    expect(slotsOf(rendererPlugins).statusItems).toHaveLength(1)
+    expect(slotsOf(Object.values(rendererPlugins)).statusItems).toHaveLength(1)
   })
 })

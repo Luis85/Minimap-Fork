@@ -38,7 +38,7 @@ function setUp() {
 
 describe('Haupt-Teil des Systemmonitors (erweiterungen/04)', () => {
   it('steht in der Liste der Haupt-Teile', () => {
-    expect(mainPlugins.map(({ plugin }) => plugin.id)).toContain('system-monitor')
+    expect(Object.values(mainPlugins).map(({ plugin }) => plugin.id)).toContain('system-monitor')
   })
 
   it('misst mit den Ports aus dem Zusammenbau, sobald ein Fenster das Abo beginnt', async () => {

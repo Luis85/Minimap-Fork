@@ -1,21 +1,25 @@
 /**
- * Die Haupt-Teile der Kern-Erweiterungen (erweiterungen/03), in der Folge von `corePlugins`
- * (`src/shared/plugins/index.ts`). `satisfies` prüft, dass jede Erweiterung der Liste hier ihren Teil hat;
- * `routeAll` startet sie.
+ * Die Haupt-Teile der Kern-Erweiterungen (erweiterungen/03), je Erweiterung unter ihrer `id` (erweiterungen/19); die
+ * Folge gibt `corePlugins` (`src/shared/plugins/index.ts`, `inPluginOrder`). `satisfies` prüft, dass jede Erweiterung
+ * der Liste hier ihren Teil hat und keiner zu viel steht; `routeAll` meldet sie an.
  */
-import type { CorePlugins } from '../../../shared/plugins'
+import { corePlugins, type CorePlugins } from '../../../shared/plugins'
+import { inPluginOrder } from '../../../shared/plugins/parts-by-id'
 import { canvasMain } from './canvas'
-import type { MainPartsOf, PortsOf } from './define'
+import type { MainPartsById, PortsOf } from './define'
 import { inboxMain } from './inbox'
 import { systemMonitorMain } from './system-monitor'
 import { worktreesMain } from './worktrees'
 
-export const mainPlugins = [
-  systemMonitorMain,
-  inboxMain,
-  canvasMain,
-  worktreesMain
-] as const satisfies MainPartsOf<CorePlugins>
+export const mainPlugins = {
+  'system-monitor': systemMonitorMain,
+  inbox: inboxMain,
+  canvas: canvasMain,
+  worktrees: worktreesMain
+} as const satisfies MainPartsById<CorePlugins>
+
+/** Die Haupt-Teile in der Folge von `corePlugins`, mit ihren genauen Typen: So liest `routeAll` sie. */
+export const orderedMainPlugins = inPluginOrder(corePlugins, mainPlugins)
 
 /** Die Ports, die nur Erweiterungen brauchen; die Adapter baut `app/host-parts.ts` (erweiterungen/05). */
-export type PluginPorts = PortsOf<typeof mainPlugins>
+export type PluginPorts = PortsOf<typeof orderedMainPlugins>

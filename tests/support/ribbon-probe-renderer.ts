@@ -19,7 +19,6 @@ export const probeCount = vi.fn(() => ({ needs: 2 }))
 
 export const ribbonProbeRenderer = defineRendererPlugin(ribbonProbe, {
   pages: { 'probe-page': { component: { render: () => null } } },
-  commands: {},
   sidebarLists: { probe: ProbeList },
   ribbonCount: { probe: probeCount }
 })

@@ -84,9 +84,12 @@ export function defineMainPlugin<
   return { plugin, ...part }
 }
 
-/** Je Erweiterung der Liste ihr Haupt-Teil, in derselben Folge; was er braucht, prüft `switchMainPlugins`. */
-export type MainPartsOf<L extends readonly Plugin[]> = {
-  readonly [I in keyof L]: MainPlugin<L[I], never, unknown, unknown>
+/**
+ * Je Erweiterung der Liste ihr Haupt-Teil unter ihrer `id` (erweiterungen/19, `../../../shared/plugins/parts-by-id.ts`);
+ * die Folge gibt die Liste (`inPluginOrder`), was er braucht, prüft `switchMainPlugins`.
+ */
+export type MainPartsById<L extends readonly Plugin[]> = {
+  readonly [P in L[number] as P['id']]: MainPlugin<P, never, unknown, unknown>
 }
 
 type Intersect<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void ? I : never
