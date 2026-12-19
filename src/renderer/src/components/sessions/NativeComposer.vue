@@ -55,6 +55,13 @@ const settings = computed(() => {
     return { snapshot, capabilities, modelValue: draft.options }
   return undefined
 })
+/** Was für die ganze Session gilt, unter den Knöpfen (`NativeSessionWords.vue`). */
+const sessionWords = computed(() => ({
+  grants: props.grants ?? [],
+  tokens: props.tokens,
+  providerId: props.snapshot?.providerId ?? props.draftProvider,
+  model: draft.options?.model
+}))
 const inputTitle = computed(() => (draft.mail ? labels.value.review : t.value.keys))
 const controls = computed(() => props.snapshot && props.mail)
 const page = useTemplateRef('page')
@@ -282,12 +289,7 @@ function leave(event: FocusEvent) {
         <template v-if="draft.mail">{{ labels.preview }}</template><ArrowUp v-else aria-hidden="true" />
       </button>
     </div>
-    <NativeSessionWords
-      :grants="grants ?? []"
-      :tokens="tokens"
-      :provider-id="snapshot?.providerId ?? draftProvider"
-      :model="draft.options?.model"
-    />
+    <NativeSessionWords v-bind="sessionWords" />
   </form>
 </template>
 <style scoped src="./native-composer.css"></style>

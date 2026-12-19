@@ -7,10 +7,10 @@ import { useEnvironmentStore } from '../../stores/environment'
 import NativeElapsed from './NativeElapsed.vue'
 import NativeToolOutput from './NativeToolOutput.vue'
 import NativeNewSession from './NativeNewSession.vue'
+import NativeActivityNotice from './NativeActivityNotice.vue'
 import type { NativeEvent } from '../../../../shared/sessions/native-session'
 import { activityNotice } from '../../sessions/native-activity'
 import { useMessages } from '../../composables/use-i18n'
-import { Check } from '@lucide/vue'
 const props = defineProps<{
   event: NativeEvent
   provider?: string | undefined
@@ -123,10 +123,7 @@ const notice = computed(() =>
     <summary data-find-text>{{ t.thinking }}</summary>
     <p data-find-text>{{ event.text }}</p>
   </details>
-  <p v-else-if="quiet" class="done" role="status" :title="notice">
-    <Check aria-hidden="true" /><span class="visually-hidden">{{ notice }}</span>
-  </p>
-  <p v-else-if="notice" role="status" data-find-text>{{ notice }}</p>
+  <NativeActivityNotice v-else :notice="notice" :quiet="quiet" />
   <NativeNewSession v-if="contextFull" class="retry-task" />
   <button
     v-if="canRetry"
@@ -152,15 +149,6 @@ summary {
 }
 .thinking p {
   white-space: pre-wrap;
-}
-.done {
-  display: flex;
-  align-self: flex-start;
-  color: var(--hidden);
-}
-.done svg {
-  width: 14px;
-  height: 14px;
 }
 .retry-task {
   align-self: flex-start;
