@@ -13,6 +13,7 @@ import { apiPreviewOf, isApiBlock } from './api-view'
 import { composePreviewOf } from './compose-view'
 import { databasePreviewOf, isDatabaseBlock } from './database-view'
 import { roundPreviewOf, roundViewOf } from './grilling-view'
+import { failurePreviewOf, isFailureBlock } from './failure-view'
 import { isPlanBlock, planPreviewOf } from './plan-view'
 import { isReviewBlock, reviewPreviewOf } from './review-view'
 
@@ -44,6 +45,8 @@ export const byUrgency = (a: FrameItem, b: FrameItem): number => rankOf(a) - ran
 function valuesPreviewOf(item: FrameItem, words: InteractionMessages, values = item.values): string | undefined {
   // Die Fragerunde (Ticket 15): ihre bestätigten Antworten, nach dem Senden die Werte je Schritt.
   if (item.grilling) return roundPreviewOf(item, words, values)
+  // Ticket 56: nur die Werte der gewählten Strategie, wie in der Antwort.
+  if (isFailureBlock(item)) return failurePreviewOf(item, words, values)
   if (isPlanBlock(item)) return planPreviewOf(item, words, values)
   if (isReviewBlock(item)) return reviewPreviewOf(item, words, values)
   // Ticket 54: Weg, alle Änderungs-IDs und Hinweis wie in der Antwort.

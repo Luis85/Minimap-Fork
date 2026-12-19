@@ -67,6 +67,11 @@ export const COMPONENT_DOCS = {
     intent:
       'Preview a migration without executing SQL: tables (at least two) and the row count of the first. Every table has primary key id; the new column goes into the first table, every other table references its id (one to many). Column names match ^[a-z][a-z0-9_]{0,62}$ and must not be id. No database connection.',
     returns: '{tableId,column,type:"TEXT"|"INTEGER",required,fill:""|0|null}'
+  },
+  failure: {
+    intent:
+      'Explore retry timing with synthetic data: attempt duration and recovery time; the user picks retry, abort or a possibly stale local copy. Nothing waits or connects.',
+    returns: '{strategy:"retry",retries,pauseMs} or {strategy:"abort"|"cache"}'
   }
 } as const satisfies Record<QuickTypeName, ComponentDoc>
 

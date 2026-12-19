@@ -15,6 +15,7 @@ import BudgetBlock from './BudgetBlock.vue'
 import ComposeBlock from './ComposeBlock.vue'
 import DatabaseBlock from './DatabaseBlock.vue'
 import GrillingBlock from './GrillingBlock.vue'
+import FailureBlock from './FailureBlock.vue'
 import MatrixBlock from './MatrixBlock.vue'
 import QuickChoice from './QuickChoice.vue'
 import QuickStyle from './QuickStyle.vue'
@@ -43,7 +44,8 @@ const blocks = {
   grilling: GrillingBlock,
   // Ticket 30: Befunde, Belege und Prüfungen, nur zum Lesen.
   report: ReportBlock,
-  database: DatabaseBlock
+  database: DatabaseBlock,
+  failure: FailureBlock
 } satisfies Record<QuickTypeName, Component>
 </script>
 

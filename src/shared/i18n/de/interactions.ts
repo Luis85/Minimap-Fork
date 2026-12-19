@@ -11,6 +11,7 @@ import { interactionQuiz } from './interaction-quiz'
 import { interactionQuizKinds } from './interaction-quiz-kinds'
 import { interactionCompare } from './interaction-compare'
 import { interactionReport } from './interaction-report'
+import { interactionFailure } from './interaction-failure'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
 import { interactionGrilling } from './interaction-grilling'
@@ -126,6 +127,8 @@ export const interactions = {
   quizKinds: interactionQuizKinds,
   /** Der Baustein `report` (Ticket 30): Befunde, Belege und Prüfungen. */
   report: interactionReport,
+  /** Ausfallstrategien mit gerechneter Zeitachse (Ticket 56). */
+  failure: interactionFailure,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Entscheidung', quiz: 'Quiz', report: 'Bericht', overview: 'Übersicht' },
   /** Beendet die Seite des Agenten, auch eine hängende; die Frage bleibt offen (Ticket 09). */
@@ -152,7 +155,8 @@ export const interactions = {
     api: 'API-Vergleich',
     grilling: 'Fragerunde',
     report: 'Bericht',
-    database: 'Datenmodell'
+    database: 'Datenmodell',
+    failure: 'Ausfallsimulation'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */

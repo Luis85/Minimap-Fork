@@ -75,5 +75,19 @@ export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly Quick
       rule: 'invalid_value',
       when: 'fill does not match type and required ("" for TEXT, 0 for INTEGER, null if optional)'
     }
+  ],
+  // Ticket 56: Ausfallsimulation; Wartewerte nur synthetisch, retries und pauseMs nur bei retry.
+  failure: [
+    { path: '/content/service', rule: 'not_empty', when: 'service without visible text' },
+    { path: '/content/attemptMs', rule: 'out_of_range', when: 'attemptMs outside 1 to 60000' },
+    { path: '/content/recoveryMs', rule: 'out_of_range', when: 'recoveryMs outside 0 to 600000' },
+    { path: '/content/recoveryMs', rule: 'whole_number', when: 'recoveryMs with a fraction' },
+    { path: '/content/retries', rule: 'unknown_field', when: 'retries or pauseMs in the content: the user picks them' },
+    { path: '/payload/strategy', rule: 'required', when: 'answer without a strategy' },
+    { path: '/payload/strategy', rule: 'allowed_value', when: 'strategy other than retry, abort or cache' },
+    { path: '/payload/pauseMs', rule: 'required', when: 'retry without pauseMs' },
+    { path: '/payload/retries', rule: 'out_of_range', when: 'retries outside 1 to 10' },
+    { path: '/payload/pauseMs', rule: 'invalid_value', when: 'pauseMs off the 10 ms grid (0 to 10000)' },
+    { path: '/payload/retries', rule: 'unknown_field', when: 'abort or cache with retries or pauseMs' }
   ]
 }
