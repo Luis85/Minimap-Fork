@@ -69,3 +69,13 @@ export const deletedRefSchema = v.object({
   outcome: v.optional(v.picklist(['sent', 'unclear']))
 })
 export type DeletedRef = v.InferOutput<typeof deletedRefSchema>
+
+/**
+ * Der Bestand als Ganzes (S-60, S-61; ADR 0028): Platzbedarf in Bytes auf dem Datenträger und was Minimap
+ * beim Öffnen nach einer Rücksicherung erneut gelöscht und widerrufen hat. Nur Zahlen, nie Namen.
+ */
+export const storeInfoSchema = v.object({
+  bytes: count,
+  restored: v.object({ contexts: count, grants: count })
+})
+export type StoreInfo = v.InferOutput<typeof storeInfoSchema>

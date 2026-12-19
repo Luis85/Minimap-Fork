@@ -91,15 +91,24 @@ function revivedIn(db: DatabaseSync, marker: Marker) {
   }
 }
 
+/** Wie viele Stände und Freigaben Minimap nach einer Rücksicherung erneut gelöscht und widerrufen hat. */
+export type Restored = { contexts: number; grants: number }
+
 /** Gleicht beim Öffnen mit der Merkdatei ab; wendet Löschungen und Widerrufe nach einer Rücksicherung erneut an. */
-export function reapplyRemovals(db: DatabaseSync, file: string, at: number): void {
+export function reapplyRemovals(db: DatabaseSync, file: string, at: number): Restored {
   const marker = readMarker(file)
   const store = storeOf(db)
-  if (!marker || !store || marker.storeId !== store.storeId) return recordRemovals(db, file)
+  const none = { contexts: 0, grants: 0 }
+  if (!marker || !store || marker.storeId !== store.storeId) {
+    recordRemovals(db, file)
+    return none
+  }
   const revived = revivedIn(db, marker)
   // Nichts zurückgespielt: Die Merkdatei holt nach, was ein gescheitertes Schreiben verpasste.
-  if (store.generation >= marker.generation && !revived.contexts.length && !revived.grants.length)
-    return recordRemovals(db, file)
+  if (store.generation >= marker.generation && !revived.contexts.length && !revived.grants.length) {
+    recordRemovals(db, file)
+    return none
+  }
   for (const id of revived.contexts) deleteAgain(db, id, at)
   transaction(db, () => {
     const revoke = db.prepare('UPDATE grants SET revoked=? WHERE grantId=? AND revoked IS NULL')
@@ -108,4 +117,5 @@ export function reapplyRemovals(db: DatabaseSync, file: string, at: number): voi
     db.prepare('UPDATE store SET generation=max(generation,?)+1').run(marker.generation)
   })
   recordRemovals(db, file)
+  return { contexts: revived.contexts.length, grants: revived.grants.length }
 }

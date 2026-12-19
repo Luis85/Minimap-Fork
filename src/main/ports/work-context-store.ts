@@ -351,7 +351,7 @@ export function workContextClient(
     ...continuationMethods(inContext, call, now),
     ...factStoreMethods(inContext, call, now),
     ...exchangeMethods(inContext, now),
-    ...deletionMethods(inContext, now),
+    ...deletionMethods(inContext, call, now),
     drafts: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'drafts', projectId, id }), v.array(draftSchema)),
     saveDraft: (projectId, id, input) =>

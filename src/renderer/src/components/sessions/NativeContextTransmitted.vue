@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /**
  * Übermittelte Fassungen im Kontext-Popover (M15, Ticket 65; D07, D14, D40): Entwurf, Grundkontext und
- * nachgeladene Inhalte getrennt, je Stand mit Fassung, Stufe und Umfang als Wort. Getrennt von der
- * Belegung darüber: Übermittelt heißt nicht, dass es heute im Kontext steht. Inhalte zeigt es nie.
+ * nachgeladene Inhalte getrennt, je Stand mit Fassung und Stufe als Wort. Gesendetes nennt Übermittelt,
+ * Belegt und Abgerechnet als drei getrennte Werte (S-48); der Entwurf nur seinen geschätzten Umfang.
+ * Inhalte zeigt es nie.
  */
 import { computed, toRef } from 'vue'
 import { useContextTransmitted } from '../../composables/use-context-transmitted'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
-import { amountLine, transmittedLine, type Transmitted } from '../../sessions/context-transmitted'
+import { amountLine, consumption, transmittedLine, type Transmitted } from '../../sessions/context-transmitted'
 import { formatTime } from '../../util/format'
 
 const props = defineProps<{ sessionId: string }>()
@@ -30,10 +31,16 @@ const groups = computed(() =>
         <li v-for="item in items" :key="item.key">
           <b dir="auto">{{ item.title ?? words.untitled }}</b>
           <span class="line">{{ transmittedLine(item, words) }}</span>
-          <small class="amount">
-            {{ amountLine(item.amount, words, format)
-            }}<template v-if="item.at !== undefined"> · <time>{{ formatTime(item.at) }}</time></template>
-          </small>
+          <small v-if="item.stage === 'draft'" class="amount">{{ amountLine(item.amount, words, format) }}</small>
+          <template v-else>
+            <dl class="consumption">
+              <template v-for="value in consumption(item, words, format)" :key="value.key">
+                <dt>{{ value.label }}</dt>
+                <dd :data-value="value.key">{{ value.value }}</dd>
+              </template>
+            </dl>
+            <small v-if="item.at !== undefined" class="amount"><time>{{ formatTime(item.at) }}</time></small>
+          </template>
         </li>
       </ul>
     </div>
@@ -75,6 +82,20 @@ b {
 .line {
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
+}
+.consumption {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 8px;
+  margin: 2px 0 0;
+  font-size: var(--text-s);
+  font-variant-numeric: tabular-nums;
+}
+.consumption dt {
+  color: var(--composer-label);
+}
+.consumption dd {
+  margin: 0;
 }
 .amount {
   color: var(--composer-label);

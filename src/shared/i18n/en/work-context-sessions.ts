@@ -14,6 +14,7 @@ export const workContextSessions = {
   review: 'Review again',
   without: 'Without context',
   choose: 'Choose work context',
+  retarget: 'Change write target',
   sendWithContext: 'Send with context',
   reasons: { ticket: 'Ticket', feature: 'Feature', checkout: 'Working copy', recent: 'Recently used' },
   writePaused: 'Write access paused',

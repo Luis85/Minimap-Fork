@@ -8,8 +8,10 @@ import * as v from 'valibot'
 import {
   deletionScopeSchema,
   exportTargetSchema,
+  storeInfoSchema,
   type DeletionScope,
-  type ExportTarget
+  type ExportTarget,
+  type StoreInfo
 } from '../../shared/work-contexts/deletion'
 import type { StoreReply } from './work-context-store'
 
@@ -18,6 +20,7 @@ export type DeletionRequest =
   | ContextOp<'deletion-scope'>
   | ContextOp<'export-targets'>
   | ContextOp<'delete-context', { scope: DeletionScope; at: number }>
+  | { op: 'store-info' }
 
 type Reply<T> = Promise<StoreReply<T>>
 
@@ -31,6 +34,8 @@ export interface WorkContextDeletionStore {
   deleteContext(projectId: string, id: string, scope: DeletionScope): Reply<true>
   /** Die Arbeitskopien, in die der Stand exportiert wurde (67); ob die Datei noch liegt, prüft der Dienst. */
   exportTargets(projectId: string, id: string): Reply<ExportTarget[]>
+  /** Platzbedarf und erneut angewendete Löschungen und Widerrufe seit dem Öffnen (S-60, S-61); ändert nichts. */
+  storeInfo(): Reply<StoreInfo>
 }
 
 type InContext = <I, T>(
@@ -40,9 +45,10 @@ type InContext = <I, T>(
   request: (input: I) => DeletionRequest,
   schema: v.GenericSchema<unknown, T>
 ) => Reply<T>
+type Call = <T>(request: DeletionRequest, schema: v.GenericSchema<unknown, T>) => Reply<T>
 
 /** Die Methoden dieses Teils über die gemeinsame Prüfung des Hauptteils an der Portgrenze. */
-export function deletionMethods(inContext: InContext, now: () => number): WorkContextDeletionStore {
+export function deletionMethods(inContext: InContext, call: Call, now: () => number): WorkContextDeletionStore {
   return {
     deletionScope: (projectId, id) =>
       inContext(projectId, id, undefined, () => ({ op: 'deletion-scope', projectId, id }), deletionScopeSchema),
@@ -55,6 +61,7 @@ export function deletionMethods(inContext: InContext, now: () => number): WorkCo
         v.literal(true)
       ),
     exportTargets: (projectId, id) =>
-      inContext(projectId, id, undefined, () => ({ op: 'export-targets', projectId, id }), v.array(exportTargetSchema))
+      inContext(projectId, id, undefined, () => ({ op: 'export-targets', projectId, id }), v.array(exportTargetSchema)),
+    storeInfo: () => call({ op: 'store-info' }, storeInfoSchema)
   }
 }

@@ -7,7 +7,6 @@ import type { NativeCapabilities } from '../../../../shared/sessions/native-prov
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeChatStore } from '../../stores/native-chat'
 
-import { useMessages } from '../../composables/use-i18n'
 import { useNativeReferences } from '../../composables/use-native-references'
 import NativeComposerContext from './NativeComposerContext.vue'
 import NativeContextMeter from './NativeContextMeter.vue'
@@ -21,9 +20,9 @@ import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
 import SessionFolder from './SessionFolder.vue'
 import NativeWorkContext from './NativeWorkContext.vue'
 import NativeContinuationDraft from './NativeContinuationDraft.vue'
-import { useWorkContextSessionsStore } from '../../stores/work-context-sessions'
 import { imageFile } from '../../../../shared/sessions/native-context'
-import { composerKey, composerTexts } from '../../sessions/native-composer'
+import { composerKey } from '../../sessions/native-composer'
+import { useNativeComposerTexts } from '../../composables/use-native-composer-texts'
 
 const props = defineProps<{
   mail?: NativeMail
@@ -38,12 +37,8 @@ const props = defineProps<{
 const draft = useNativeChatStore().draftFor(props.sessionId)
 
 const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElement] }>()
-const messages = useMessages()
-const t = computed(() => messages.value.nativeReferences)
-const contexts = useWorkContextSessionsStore()
 /** Noch kein Auftrag in dieser Session. */
 const fresh = computed(() => props.snapshot?.phase === 'free' && !props.snapshot.lastRun)
-const labels = computed(() => messages.value.nativeMail)
 const allowed = computed(() => !!props.mail && !!props.snapshot && !props.busy && !props.mail.blocked.value)
 const sendable = computed(() => (draft.mail ? allowed.value && props.mail?.valid.value : props.canSend))
 const recipients = computed(() => draft.mail && props.mail)
@@ -53,7 +48,6 @@ const settings = computed(() => {
     return { snapshot, capabilities, modelValue: draft.options }
   return undefined
 })
-const inputTitle = computed(() => (draft.mail ? labels.value.review : t.value.keys))
 const controls = computed(() => props.snapshot && props.mail)
 function submit() {
   if (!sendable.value) return
@@ -78,16 +72,11 @@ const discardBlocked = computed(() => props.busy || draft.review?.state === 'pen
 const lockedReview = computed(() => !!draft.review && (discardBlocked.value || !!draft.review.commandId))
 const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !== 'active' || !!props.snapshot.control)
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
-/** Senden, Hinzufügen und Platzhalter, je nach Plan-Modus und Skills. */
-const texts = computed(() => composerTexts({ planning: !!draft.planning, skills: skills.value }, messages.value))
-// Mit unverändertem Anhang bestätigt der erste Auftrag den Grundkontext (M15, Ticket 58); eine Mail zeigt die Vorschau.
-const sendLabel = computed(() => {
-  if (draft.mail) return labels.value.preview
-  return !draft.planning && contexts.attachedFor(props.sessionId)
-    ? messages.value.workContextSessions.sendWithContext
-    : texts.value.send
-})
-const sendTitle = computed(() => (draft.mail ? labels.value.review : sendLabel.value + ' · ' + t.value.keys))
+const { messages, t, labels, texts, sendLabel, sendTitle, inputTitle } = useNativeComposerTexts(
+  props.sessionId,
+  draft,
+  skills
+)
 const {
   query,
   active,

@@ -4,9 +4,9 @@
  * nie den Namen: Den zeigt allein das bestätigende Fenster kurz in seiner Erfolgsmeldung.
  */
 import * as v from 'valibot'
-import { deletionScopeSchema, type DeletionScope } from '../work-contexts/deletion'
+import { deletionScopeSchema, storeInfoSchema, type DeletionScope, type StoreInfo } from '../work-contexts/deletion'
 import { idSchema } from '../work-contexts/model'
-import { event, request } from './define'
+import { event, none, request } from './define'
 import { access } from './work-contexts'
 
 export const workContextDeletion = {
@@ -20,6 +20,12 @@ export const workContextDeletion = {
   remove: request('work-context-deletion.remove', {
     in: v.object({ id: idSchema, scope: deletionScopeSchema }),
     out: access<true>(v.literal(true))
+  }),
+  /** Platzbedarf des Bestands und nach einer Rücksicherung erneut Gelöschtes (S-60, S-61); ändert nichts. */
+  store: request('work-context-deletion.store', {
+    in: none,
+    out: access<StoreInfo>(storeInfoSchema),
+    reads: true
   }),
   /** Erst nach der bestätigten Transaktion: Der Stand ist gelöscht; offene Ansichten räumen ihn weg. */
   deleted: event('work-context-deletion.deleted', v.object({ id: idSchema }))

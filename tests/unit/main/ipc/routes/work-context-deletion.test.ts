@@ -72,5 +72,14 @@ describe('Route des endgültigen Löschens (Ticket 72)', () => {
     const route = harness(null)
     const id = crypto.randomUUID()
     expect(await route.call(workContextDeletion.scope, { id }, page)).toEqual({ reason: 'no-environment' })
+    expect(await route.call(workContextDeletion.store, undefined, page)).toEqual({ reason: 'no-environment' })
+  })
+
+  it('nennt Platzbedarf und erneut Angewendetes nur als Zahlen und ändert nichts (S-60, S-61)', async () => {
+    const route = harness()
+    expect(await route.call(workContextDeletion.store, undefined, page)).toEqual({
+      value: { bytes: 0, restored: { contexts: 0, grants: 0 } }
+    })
+    expect(route.sent).toEqual([])
   })
 })

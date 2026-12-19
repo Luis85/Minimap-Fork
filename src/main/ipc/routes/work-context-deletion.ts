@@ -15,12 +15,13 @@ import { windowEnvironment } from './work-contexts'
 
 export function routeWorkContextDeletion(
   router: AppRouter,
-  contexts: Pick<WorkContexts, 'deletionScope' | 'deleteContext'>,
+  contexts: Pick<WorkContexts, 'deletionScope' | 'deleteContext' | 'storeInfo'>,
   registry: Pick<WindowRegistry, 'environmentOf' | 'environmentPages'>
 ): Disposable {
   const inWindow = windowEnvironment(registry)
   return router.area(entries, {
     scope: ({ id }, sender) => inWindow(sender, (environment) => contexts.deletionScope(environment, id)),
+    store: (_input, sender) => inWindow(sender, (environment) => contexts.storeInfo(environment)),
     remove: ({ id, scope }, sender) =>
       inWindow(sender, async (environment) => {
         const reply = await contexts.deleteContext(environment, id, scope)

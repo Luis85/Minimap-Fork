@@ -10,5 +10,7 @@ export const contextTransmitted = {
   withdrawn: 'Zugriff widerrufen',
   untitled: 'Arbeitsstand',
   estimated: (tokens: string) => `ca. ${tokens} Tokens · Geschätzt`,
-  unknown: 'Umfang unbekannt'
+  unknown: 'Umfang unbekannt',
+  /** Drei getrennte Werte je übermitteltem Stand (S-48). */
+  values: { transmitted: 'Übermittelt', occupied: 'Belegt', billed: 'Abgerechnet', unknown: 'Unbekannt' }
 }

@@ -5,9 +5,10 @@
  * nach dem Versand die verwendete Fassung. Nichts hier sendet: Erst „Mit Kontext senden“ übergibt den
  * Anhang mit dem ersten Auftrag. Im Seitenbereich und in der Hauptansicht dieselbe Anzeige. Ist das
  * Schreibziel nicht aktiv, steht „Schreibzugriff ruht“ dabei (S-56); der Zustand kommt mit der Liste,
- * die jedes Fenster nach einem Zustandswechsel neu liest.
+ * die jedes Fenster nach einem Zustandswechsel neu liest. „Schreibziel wechseln“ wählt einen anderen
+ * aktiven Stand; der Startort bleibt, der bisherige gilt als früher zugeordnet (S-30, Clickdummy).
  */
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkContextSessionsStore } from '../../stores/work-context-sessions'
 import { useWorkContextsStore } from '../../stores/work-contexts'
@@ -41,6 +42,24 @@ const resting = computed(() => {
 const blocked = computed(() =>
   shown.value.kind === 'link' && shown.value.link.attached && !attached.value ? shown.value : undefined
 )
+/** Ohne Schreibziel, aber mit früherer Verknüpfung (etwa nach „Ohne Kontext“): ein Stand lässt sich wieder wählen. */
+const unlinked = computed(
+  () => shown.value.kind === 'none' && store.links.some((link) => link.session === props.sessionId)
+)
+/** Andere aktive Stände, zu denen das Schreibziel wechseln kann; nur bei einer ruhenden Beziehung. */
+const others = computed(() => {
+  const active = contexts.contexts.filter((item) => (item.state ?? 'active') === 'active')
+  if (unlinked.value) return active
+  if (shown.value.kind !== 'link' || attached.value || blocked.value) return []
+  const current = shown.value.link.contextId
+  return active.filter((item) => item.id !== current)
+})
+const switching = ref(false)
+async function retarget(id: string) {
+  switching.value = false
+  // Eine schon verknüpfte Session bekommt nie einen neuen Startort (S-30).
+  await store.retarget(props.sessionId, id)
+}
 </script>
 
 <template>
@@ -92,6 +111,16 @@ const blocked = computed(() =>
     <p v-else-if="shown.kind === 'link'" class="relation" role="status">
       <AppIcon name="layers" /> <span class="truncate">{{ titleOf(shown.link.contextId) }} · {{ relationWord }}</span>
     </p>
+    <div v-if="others.length" class="retarget">
+      <button type="button" class="button small quiet" :aria-expanded="switching" @click="switching = !switching">
+        <AppIcon name="layers" /> {{ unlinked ? words.choose : words.retarget }}
+      </button>
+      <div v-if="switching" class="choice" role="group" :aria-label="words.retarget">
+        <button v-for="item in others" :key="item.id" type="button" class="button small" @click="retarget(item.id)">
+          {{ item.title }}
+        </button>
+      </div>
+    </div>
     <small v-if="resting" class="write-paused" role="status">{{ words.writePaused }}</small>
   </div>
 </template>
@@ -113,7 +142,8 @@ const blocked = computed(() =>
 }
 
 .choice,
-.notice {
+.notice,
+.retarget {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

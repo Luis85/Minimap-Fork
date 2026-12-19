@@ -2,14 +2,18 @@
 /**
  * Die Übersicht der Arbeitsstände im Hauptbereich (M15, Ticket 53; Spec „Arbeitsstände in der
  * Oberfläche“): Ribbon, „Gehe zu“ und Suche öffnen sie. Je Stand Name, Zustand als Wort,
- * Verknüpfungen und letzte Änderung; ein Klick öffnet den Editor. Ohne Stand steht ein Wort.
+ * Verknüpfungen und letzte Änderung; ein Klick öffnet den Editor. Ohne Stand steht ein Wort. Unten
+ * stehen der Platzbedarf des Bestands und, nach einer Rücksicherung, was Minimap erneut gelöscht und
+ * widerrufen hat (S-60, S-61; ADR 0028).
  */
-import { onMounted, ref } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { computed, onMounted, ref } from 'vue'
+import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useWorkContextRows } from '../../composables/use-work-context-rows'
 import { useWorkContextsStore } from '../../stores/work-contexts'
 import { useReviewReturnStore } from '../../stores/work-context-review-return'
+import { useWorkContextDeletionStore } from '../../stores/work-context-deletion'
+import { restoredText, storeSize } from '../../work-contexts/store-info'
 import WorkContextCreate from './WorkContextCreate.vue'
 
 const t = useMessages()
@@ -20,8 +24,15 @@ const creating = ref(false)
 /** Zurück von einer Prüfung, deren Arbeitsstand verschwunden ist (Ticket 76). */
 const returning = useReviewReturnStore()
 
+const deletion = useWorkContextDeletionStore()
+const size = computed(() => deletion.info && storeSize(deletion.info.bytes, currentLocale()))
+const restored = computed(
+  () => deletion.info && restoredText(deletion.info.restored, t.value.workContextDeletion.restored)
+)
+
 onMounted(() => {
   if (!contexts.loaded) void contexts.load()
+  void deletion.loadInfo()
 })
 </script>
 
@@ -49,6 +60,11 @@ onMounted(() => {
           </button>
         </li>
       </ul>
+      <p v-if="restored" class="notice restored" role="status">{{ restored }}</p>
+      <dl v-if="size" class="store">
+        <dt>{{ t.workContextDeletion.storage }}</dt>
+        <dd>{{ size }}</dd>
+      </dl>
     </div>
   </section>
 </template>
@@ -56,6 +72,19 @@ onMounted(() => {
 <style scoped>
 .work-context-overview {
   height: 100%;
+}
+
+.store {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.store dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .create {

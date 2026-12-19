@@ -139,7 +139,11 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     if (suggestion.kind === 'tie') choices.set(session, { ids: suggestion.ids, reason: suggestion.reason })
     return true
   }
-  const choose = (session: string, id: string) => attach(session, id, true)
+  /** Hier gestartet ist nur, was eine Session als erste Verknüpfung bekommt (S-30). */
+  const fresh = (session: string) => !links.value.some((link) => link.session === session)
+  const choose = (session: string, id: string) => attach(session, id, fresh(session))
+  /** Ein anderes Schreibziel wählen: Der Startort bleibt, wo er war; der bisherige Stand gilt als früher zugeordnet. */
+  const retarget = (session: string, id: string) => attach(session, id, false)
   /** „Ohne Kontext“ oder Anhang entfernen: Startort bleibt, nichts wird belegt. */
   async function detach(session: string) {
     choices.delete(session)
@@ -192,6 +196,7 @@ export const useWorkContextSessionsStore = defineStore('work-context-sessions', 
     attachedFor,
     blocks,
     begin,
+    retarget,
     choose,
     detach,
     recheck,

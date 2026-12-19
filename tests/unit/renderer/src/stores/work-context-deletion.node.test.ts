@@ -7,6 +7,8 @@ import type { WorkContextSummary } from '@src/shared/work-contexts/model'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useWorkContextDeletionStore } from '@src/renderer/src/stores/work-context-deletion'
 import { useWorkContextDraftsStore } from '@src/renderer/src/stores/work-context-drafts'
+import { useWorkContextExchangeStore } from '@src/renderer/src/stores/work-context-exchange'
+import { useWorkContextExchangeReconcileStore } from '@src/renderer/src/stores/work-context-exchange-reconcile'
 import { useWorkContextLifecycleStore } from '@src/renderer/src/stores/work-context-lifecycle'
 import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { useWorkContextsStore } from '@src/renderer/src/stores/work-contexts'
@@ -87,6 +89,35 @@ describe('Endgültiges Löschen im Fenster (Ticket 72)', () => {
     useWorkContextDeletionStore().follow()
     api.emit('workContextDeletion.deleted', { id: gone })
     expect(useNoticesStore().items).toEqual([])
+  })
+
+  it('leert nach dem Löschen Export- und Abgleich-Vorschau samt Entscheidungen (72.2)', () => {
+    const checkout = '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f13'
+    const exchange = useWorkContextExchangeStore()
+    const reconcile = useWorkContextExchangeReconcileStore()
+    exchange.open(gone, checkout)
+    reconcile.open(gone, checkout)
+    exchange.preview = { geheim: 'Geheim' } as unknown as typeof exchange.preview
+    exchange.outcome = { kind: 'written' } as unknown as typeof exchange.outcome
+    reconcile.preview = { geheim: 'Geheim' } as unknown as typeof reconcile.preview
+    reconcile.combine('import', 'k', 'Geheim kombiniert')
+    useWorkContextDeletionStore().follow()
+    api.emit('workContextDeletion.deleted', { id: gone })
+    expect(exchange.id).toBeUndefined()
+    expect(exchange.preview).toBeNull()
+    expect(exchange.outcome).toBeNull()
+    expect(reconcile.id).toBeUndefined()
+    expect(reconcile.preview).toBeNull()
+    expect(JSON.stringify(reconcile.decisions)).not.toContain('Geheim')
+  })
+
+  it('lässt die Vorschau eines anderen Stands beim Löschen stehen', () => {
+    const exchange = useWorkContextExchangeStore()
+    exchange.open(kept, '7d444840-9dc0-41e8-a0e4-6c3b2b4b6f13')
+    exchange.preview = { bleibt: true } as unknown as typeof exchange.preview
+    useWorkContextDeletionStore().follow()
+    api.emit('workContextDeletion.deleted', { id: gone })
+    expect(exchange.preview).not.toBeNull()
   })
 
   it('zeigt bei der Session eines gelöschten Schreibziels „Quelle gelöscht“ und verlangt „Ohne Kontext“', async () => {

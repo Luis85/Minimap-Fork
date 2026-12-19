@@ -118,6 +118,13 @@ export const useWorkContextExchangeStore = defineStore('work-context-exchange', 
     preview.value = null
   }
 
+  /** Ein gelöschter Stand nimmt Auswahl, Vorschau und Ergebnis mit (Ticket 72.2). */
+  function forget(context: string): void {
+    if (id.value !== context) return
+    open(context, undefined)
+    id.value = undefined
+  }
+
   const follow = followOnce(() => onContextChanges(expirePreview({ id, preview, stale })))
 
   return {
@@ -135,6 +142,7 @@ export const useWorkContextExchangeStore = defineStore('work-context-exchange', 
     toggle,
     write,
     cancel,
+    forget,
     follow
   }
 })

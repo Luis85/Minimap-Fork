@@ -30,5 +30,13 @@ export const workContextDeletion = {
   /** Ein offener Entwurf ging mit dem Stand, den ein anderes Fenster löschte (S-62); ohne Namen. */
   draftLost: 'Ungesicherter Entwurf verloren · Arbeitsstand gelöscht',
   /** Ein Verweis auf einen gelöschten Stand, ohne früheren Namen. */
-  removed: 'Quelle gelöscht'
+  removed: 'Quelle gelöscht',
+  /** Platzbedarf des Bestands auf dem Datenträger (S-60). */
+  storage: 'Speicher',
+  /** Nach einer Rücksicherung erneut angewendete Löschungen und Widerrufe (S-61); nur Zahlen. */
+  restored: {
+    state: 'Nach Rücksicherung erneut angewendet',
+    contexts: (count: number) => (count === 1 ? '1 Stand gelöscht' : `${count} Stände gelöscht`),
+    grants: (count: number) => (count === 1 ? '1 Freigabe widerrufen' : `${count} Freigaben widerrufen`)
+  }
 }

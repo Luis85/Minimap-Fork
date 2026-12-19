@@ -35,6 +35,8 @@ export const useWorkContextExchangeReconcileStore = defineStore('work-context-ex
   const problem = shallowRef<Problem | null>(null)
   const stale = ref(false)
   const busy = ref(false)
+  /** Die Datei hat Änderungen von außen; angeboten, nicht gezeigt und nicht übernommen (S-41). */
+  const offer = ref(false)
   const decisions = shallowRef<Record<Direction, DecisionState>>({ import: emptyDecisions(), export: emptyDecisions() })
   /** Ein wiederholter Versuch derselben Bestätigung wirkt einmal; nach einer Übernahme beginnt ein neuer. */
   let operationId = crypto.randomUUID()
@@ -47,8 +49,24 @@ export const useWorkContextExchangeReconcileStore = defineStore('work-context-ex
     outcome.value = null
     problem.value = null
     stale.value = false
+    offer.value = false
     decisions.value = { import: emptyDecisions(), export: emptyDecisions() }
     operationId = crypto.randomUUID()
+  }
+
+  /**
+   * Ein stiller Abgleich beim Fokus von Fenster oder Stand (S-41): Er liest nur und ersetzt nie eine
+   * offene Vorschau; hat die Datei Änderungen, bietet die Ansicht „Änderungen übernehmen“ an.
+   */
+  async function probe(): Promise<void> {
+    const context = id.value
+    const target = checkoutId.value
+    if (!context || !target || busy.value || preview.value) return
+    const reply =
+      (await api.workContextExchange.importPreview({ id: context, checkoutId: target }).catch(() => undefined)) ??
+      unusable
+    if (id.value !== context || checkoutId.value !== target || preview.value) return
+    offer.value = 'value' in reply && reply.value.state === 'changes'
   }
 
   async function check(): Promise<void> {
@@ -57,6 +75,7 @@ export const useWorkContextExchangeReconcileStore = defineStore('work-context-ex
     if (!context || !target) return
     busy.value = true
     outcome.value = null
+    offer.value = false
     try {
       const reply = await api.workContextExchange
         .importPreview({ id: context, checkoutId: target })
@@ -108,6 +127,13 @@ export const useWorkContextExchangeReconcileStore = defineStore('work-context-ex
     preview.value = null
   }
 
+  /** Ein gelöschter Stand nimmt Vorschau, Ergebnis, Entscheidungen und Kombinationstexte mit (Ticket 72.2). */
+  function forget(context: string): void {
+    if (id.value !== context) return
+    open(context, undefined)
+    id.value = undefined
+  }
+
   /** Nach einem erfolgreichen Export gelten die Entscheidungen des Exports als erledigt. */
   function exported(): void {
     decisions.value = { ...decisions.value, export: emptyDecisions() }
@@ -123,8 +149,10 @@ export const useWorkContextExchangeReconcileStore = defineStore('work-context-ex
     problem,
     stale,
     busy,
+    offer,
     decisions,
     open,
+    probe,
     check,
     decide,
     combine,
@@ -132,6 +160,7 @@ export const useWorkContextExchangeReconcileStore = defineStore('work-context-ex
     apply,
     cancel,
     exported,
+    forget,
     follow
   }
 })

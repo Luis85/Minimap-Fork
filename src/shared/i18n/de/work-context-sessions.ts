@@ -17,6 +17,8 @@ export const workContextSessions = {
   review: 'Neu prüfen',
   without: 'Ohne Kontext',
   choose: 'Arbeitsstand auswählen',
+  /** Ein anderes Schreibziel für eine verknüpfte Session (S-30). */
+  retarget: 'Schreibziel wechseln',
   sendWithContext: 'Mit Kontext senden',
   /** Warum ein Stand vorgeschlagen wird (D10). */
   reasons: { ticket: 'Ticket', feature: 'Feature', checkout: 'Arbeitskopie', recent: 'Zuletzt verwendet' },
