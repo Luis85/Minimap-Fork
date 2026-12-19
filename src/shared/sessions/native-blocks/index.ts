@@ -6,6 +6,7 @@ import { diagramBlock } from './diagram'
 import { markdownBlock } from './markdown'
 import { mathBlock } from './math'
 import { unsupportedBlock } from './unsupported'
+import { interactionBlock } from './interaction'
 
 /**
  * Je Blocktyp eine Datei und eine Zeile; der Rückfall steht zuletzt. Ein neuer Typ braucht außerdem seine
@@ -18,6 +19,7 @@ const registered = [
   codeBlock,
   mathBlock,
   diagramBlock,
+  interactionBlock,
   unsupportedBlock
 ] as const
 
