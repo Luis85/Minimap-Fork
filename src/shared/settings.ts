@@ -317,6 +317,9 @@ export function readSettings(stored: Readonly<Record<string, unknown>>): {
     else invalid.push(key)
   }
   const read = values as SettingValues
-  const switches = Object.entries({ ...legacySwitches(stored), ...read.pluginSwitches })
+  // Ausdrückliche zuerst, dann die alten bis zur Grenze: So gewinnt ein ausdrücklicher Eintrag auch am Rand.
+  const explicit = read.pluginSwitches
+  const legacy = Object.entries(legacySwitches(stored)).filter(([id]) => explicit[id] === undefined)
+  const switches = [...Object.entries(explicit), ...legacy]
   return { values: { ...read, pluginSwitches: Object.fromEntries(switches.slice(0, MAX_PLUGIN_SWITCHES)) }, invalid }
 }

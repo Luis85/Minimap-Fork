@@ -90,6 +90,15 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
     expect(readSettings(stored).values).not.toHaveProperty('disabledPlugins')
   })
 
+  it('ausdrücklich gewinnt auch an der Grenze von 200 Einträgen; die alten füllen nur auf (erweiterungen/37)', () => {
+    const ids = Array.from({ length: 200 }, (_, index) => `alt-${index}`)
+    const explicit = { 'alt-199': 'on', neu: 'on' } as const
+    const switches = readSettings({ disabledPlugins: ids, pluginSwitches: explicit }).values.pluginSwitches
+    expect(Object.keys(switches)).toHaveLength(200)
+    expect(switches).toMatchObject(explicit)
+    expect(switches['alt-0']).toBe('off')
+  })
+
   it('behält gültige Faltungen, wenn ein anderer Dateieintrag beschädigt ist', () => {
     const { values } = readSettings({ markdownFolds: { plan: ['ziel'], alt: false } })
     expect(values.markdownFolds).toEqual({ plan: ['ziel'] })

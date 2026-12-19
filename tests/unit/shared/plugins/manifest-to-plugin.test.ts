@@ -34,6 +34,13 @@ describe('manifestToPlugin (erweiterungen/25)', () => {
     expect(() => checkedPlugins([plugin])).not.toThrow()
   })
 
+  it.each(Object.keys(FIXTURES))(
+    '%s: ohne Vorgabe des Schalters, ohne Eintrag an (erweiterungen/37, Entscheidung 3)',
+    (name) => {
+      expect(manifestToPlugin(fixture(name))).not.toHaveProperty('defaultSwitch')
+    }
+  )
+
   it('vollständig: Befehle als Befehle der Oberfläche, Titel aus dem eigenen Katalog je Sprache', () => {
     const plugin = manifestToPlugin(fixture('vollstaendig.json'))
     const commands = uiCommandsOf([plugin])

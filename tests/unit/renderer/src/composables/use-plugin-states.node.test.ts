@@ -31,7 +31,7 @@ describe('usePluginStates: der Schalter der Liste in der Oberfläche (erweiterun
     expect(running.value.has('system-monitor')).toBe(true)
   })
 
-  it('Ausschalten merkt die Erweiterung in der Einstellung, Einschalten nimmt sie wieder heraus', () => {
+  it('Ausschalten merkt die Erweiterung in der Einstellung, Einschalten schreibt ausdrücklich „an“ (erweiterungen/37)', () => {
     const { states, running, setEnabled } = usePluginStates()
     setEnabled('system-monitor', false)
     expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'pluginSwitches', value: { 'system-monitor': 'off' } })
