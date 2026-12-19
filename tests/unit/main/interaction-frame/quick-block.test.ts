@@ -165,7 +165,7 @@ describe('Baustein choice im App-Rahmen', () => {
   it('behält die Auswahl über einen Neustart (Q33)', async () => {
     const first = await created()
     first.frame.select(fakePage(1), I1, { version: 1, optionId: 'all' })
-    first.frame.close(fakePage(1), I1)
+    await first.frame.close(fakePage(1), I1)
     const again = start(first.memory, first.memory.restart())
     expect(again.frame.items(ENV)[0]).toMatchObject({ draft: 'all' })
     expect(again.controller.book().interactions['i1']?.events).toEqual([])
