@@ -147,6 +147,9 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   // Die Ansicht „Kosten“ (kosten/06): ein Ordner ohne Sessions; Speichern als CSV bricht ab.
   fake.answer(contract.costs.snapshot, () => emptyCostData())
   fake.answer(contract.costs.exportCsv, () => ({ kind: 'cancelled' }))
+  // „Preise konfigurieren“ (kosten/08): keine eigenen Preise; Übernehmen gelingt.
+  fake.answer(contract.costs.prices, () => emptyCostData().prices)
+  fake.answer(contract.costs.setPrices, () => ({ kind: 'saved' }))
   fake.answer(contract.preview.reviewNotes, () => ({ notes: [], invalid: 0 }))
   fake.answer(contract.preview.readMarkdownDraft, () => ({ draft: null }))
   fake.answer(contract.preview.writeMarkdownDraft, ({ draft }) => ({ revision: draft ? 'test' : null }))

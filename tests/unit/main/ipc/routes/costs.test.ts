@@ -7,12 +7,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Failed } from '@src/shared/failure'
 import { costs } from '@src/shared/contract/costs'
-import type { CostData } from '@src/shared/costs/cost-data'
+import { ownPricesOf, type CostData } from '@src/shared/costs/cost-data'
 import { builtInPrices } from '@src/shared/costs/price-file'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { Session } from '@src/shared/session'
 import type { WorkflowSnapshot } from '@src/shared/workflow/model'
-import type { CostBookRead } from '@src/main/costs'
+import { createPrices, type CostBookRead } from '@src/main/costs'
 import { csvFileName, routeCosts, type CostRouteParts } from '@src/main/ipc/routes/costs'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { COST_COLLECT_MS } from '@src/main/costs/cost-view'
@@ -48,8 +48,10 @@ function setUp({ environment = ROOT as AbsolutePath | null } = {}) {
   let onListed: ((environment: AbsolutePath) => void) | undefined
   let onSnapshot: ((environment: AbsolutePath, ...rest: never[]) => void) | undefined
   const system = fakeSystemHost()
+  const priceData = memoryAppData()
+  const prices = createPrices({ appData: priceData.appData, log: { info: vi.fn(), warn: vi.fn() } })
   const parts: CostRouteParts = {
-    costs: { book: { refresh, noteLinks } as never, prices: { current: () => builtInPrices() }, dispose: vi.fn() },
+    costs: { book: { refresh, noteLinks } as never, prices, dispose: vi.fn() },
     board: {
       read: vi.fn(async () => board),
       watch: {
@@ -87,6 +89,7 @@ function setUp({ environment = ROOT as AbsolutePath | null } = {}) {
     listed,
     scopes,
     system,
+    priceFiles: priceData.files,
     listedChanged: (where = ROOT) => onListed?.(where),
     boardChanged: (where = ROOT) => onSnapshot?.(where),
     listening: () => !!onListed && !!onSnapshot,
@@ -251,5 +254,38 @@ describe('„CSV exportieren“', () => {
     expect(csvFileName('../../etc/kosten.CSV')).toBe('kosten.csv')
     expect(csvFileName('C:\\temp\\a\u0007b:c')).toBe('abc.csv')
     expect(csvFileName('///')).toBe('kosten.csv')
+  })
+})
+
+describe('„Preise konfigurieren“ (kosten/08)', () => {
+  const edit = {
+    set: [{ model: 'claude-x', prices: { input: 1, output: 2, cacheWrite5m: 3, cacheWrite1h: 4, cacheRead: 0.5 } }],
+    reset: []
+  }
+
+  it('liest die eigenen Preise mit Stand der eingebauten Tabelle', async () => {
+    const { route } = setUp()
+    expect(await route.call(costs.prices, undefined, fakePage(1))).toEqual(ownPricesOf(builtInPrices()))
+  })
+
+  it('schreibt nach prices.json, und offene Seiten rechnen mit dem neuen Preis', async () => {
+    const { route, priceFiles } = setUp()
+    const page = fakePage(1)
+    await route.call(costs.watch, undefined, page)
+    expect(await route.call(costs.setPrices, edit, fakePage(1))).toEqual({ kind: 'saved' })
+    expect(priceFiles.get('prices.json')).toEqual({ models: { 'claude-x': edit.set[0]!.prices } })
+    await vi.advanceTimersByTimeAsync(COST_COLLECT_MS)
+    const sent = changes(page).map(([, value]) => value as CostData)
+    expect(sent.at(-1)!.prices.own).toMatchObject([{ model: 'claude-x', own: true }])
+    expect((await route.call(costs.prices, undefined, page)).own).toHaveLength(1)
+  })
+
+  it('ein ungültiger Eintrag schreibt nichts und meldet `invalid`; negative Preise weist der Vertrag ab', async () => {
+    const { route, priceFiles } = setUp()
+    const half = { set: [{ model: 'claude-x', prices: { input: 1 } }], reset: [] }
+    expect(await route.call(costs.setPrices, half, fakePage(1))).toEqual({ kind: 'failed', reason: 'invalid' })
+    expect(priceFiles.has('prices.json')).toBe(false)
+    const negative = { set: [{ model: 'claude-x', prices: { input: -1 } }], reset: [] }
+    await expect(route.call(costs.setPrices, negative, fakePage(1))).rejects.toThrow()
   })
 })

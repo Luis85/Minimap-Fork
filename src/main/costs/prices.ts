@@ -7,7 +7,14 @@
  * (für diese Einträge) mit `invalid`, und das Protokoll sagt es. Ist sie nur gerade
  * nicht lesbar, gilt die eingebaute Tabelle ohne Hinweis, und der nächste Aufruf
  * liest erneut; ein Schreiber (kosten/08) darf dann nicht schreiben.
+ *
+ * `write` (Dialog „Preise konfigurieren“, kosten/08) ändert die Datei in einem Zug über
+ * `appData.update` und liest danach neu. Ist sie nicht lesbar, wirft `update`, und es
+ * bleibt beim Fehler `io`; ist sie von einer neueren Fassung, läuft die Änderung nicht
+ * (`newer`). Eine kaputte Datei sichert der Port und schreibt dann neu.
  */
+import type { PRICE_WRITE_REASONS } from '../../shared/contract/costs'
+import { editPrices, type PriceEdit } from '../../shared/costs/price-edit'
 import { builtInPrices, readPriceFile, type PriceRead } from '../../shared/costs/price-file'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { Logger } from '../ports/logger'
@@ -16,7 +23,7 @@ export function createPrices({
   appData,
   log
 }: {
-  appData: Pick<AppData, 'readChecked'>
+  appData: Pick<AppData, 'readChecked' | 'update'>
   log: Pick<Logger, 'info' | 'warn'>
 }) {
   let read: PriceRead | undefined
@@ -37,10 +44,31 @@ export function createPrices({
     return read
   }
 
+  function write(edit: PriceEdit): PriceWrite {
+    // Ohne Aufruf von `change` war die Datei von einer neueren Fassung.
+    let written: PriceWrite = { kind: 'failed', reason: 'newer' }
+    try {
+      appData.update(APP_FILES.prices, (current) => {
+        const next = editPrices(current, edit)
+        written = 'reason' in next ? { kind: 'failed', reason: next.reason } : { kind: 'saved' }
+        return 'content' in next ? next.content : undefined
+      })
+    } catch {
+      written = { kind: 'failed', reason: 'io' }
+    }
+    if (written.kind === 'failed') log.warn('prices.write', { reason: written.reason })
+    read = undefined
+    return written
+  }
+
   return {
+    write,
     /** Die Preistabelle und ob `prices.json` ungültig war (für den Hinweis der Ansicht, kosten/06). */
     current: (): PriceRead => read ?? load()
   }
 }
+
+/** Das Ergebnis von `write`, wie `costs.setPrices` es meldet. */
+export type PriceWrite = { kind: 'saved' } | { kind: 'failed'; reason: (typeof PRICE_WRITE_REASONS)[number] }
 
 export type Prices = ReturnType<typeof createPrices>

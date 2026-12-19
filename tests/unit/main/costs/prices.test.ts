@@ -58,4 +58,46 @@ describe('Preise im Hauptprozess', () => {
     expect(readChecked).toHaveBeenCalledTimes(2)
     expect(logger.warn).toHaveBeenCalledWith('prices.read', { reason: 'io' })
   })
+
+  describe('Schreiben aus dem Dialog „Preise konfigurieren“ (kosten/08)', () => {
+    it('schreibt nur die geänderten Werte und liest danach neu', () => {
+      const { appData, files } = memoryAppData()
+      const prices = createPrices({ appData, log: log() })
+      expect(prices.current().table.own).toEqual([])
+      const written = prices.write({ set: [{ model: 'claude-opus-5-5', prices: { input: 3 } }], reset: [] })
+      expect(written).toEqual({ kind: 'saved' })
+      expect(files.get(APP_FILES.prices)).toEqual({ models: { 'claude-opus-5-5': { input: 3 } } })
+      expect(findPrice(prices.current().table, 'claude-opus-5-5', 'anthropic')).toMatchObject({
+        own: true,
+        prices: { input: 3 }
+      })
+    })
+
+    it('„Eingebaute Werte“ nimmt die eigenen Werte zurück', () => {
+      const { appData, files } = memoryAppData({ [APP_FILES.prices]: { models: { 'claude-neu-1': full } } })
+      const prices = createPrices({ appData, log: log() })
+      expect(prices.write({ set: [], reset: ['claude-neu-1'] })).toEqual({ kind: 'saved' })
+      expect(files.get(APP_FILES.prices)).toEqual({ models: {} })
+      expect(prices.current()).toEqual(builtInPrices())
+    })
+
+    it('ein ungültiger Eintrag schreibt nichts und meldet `invalid`', () => {
+      const { appData, files } = memoryAppData()
+      const logger = log()
+      const written = createPrices({ appData, log: logger }).write({
+        set: [{ model: 'claude-neu-1', prices: { input: 1 } }],
+        reset: []
+      })
+      expect(written).toEqual({ kind: 'failed', reason: 'invalid' })
+      expect(files.has(APP_FILES.prices)).toBe(false)
+      expect(logger.warn).toHaveBeenCalledWith('prices.write', { reason: 'invalid' })
+    })
+
+    it('eine Datei einer neueren Fassung bleibt (`newer`), ein Fehler beim Lesen oder Schreiben gibt `io`', () => {
+      const newer = createPrices({ appData: fakeAppData(), log: log() })
+      expect(newer.write({ set: [], reset: ['claude-neu-1'] })).toEqual({ kind: 'failed', reason: 'newer' })
+      const failing = createPrices({ appData: failingAppData({ write: new Error('EACCES') }), log: log() })
+      expect(failing.write({ set: [], reset: ['claude-neu-1'] })).toEqual({ kind: 'failed', reason: 'io' })
+    })
+  })
 })

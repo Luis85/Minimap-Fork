@@ -8,7 +8,7 @@
  * belegten Worktree und die Rückfragen beim Aufräumen (worktree-management/05,
  * 10, 11). Dazu die des Studios (Dev-URL, Session zuordnen): Sie kommen auch aus
  * der rechten Seitenleiste, während die linke eingeklappt ist (design-studio/16). Dazu die Vertrauensfrage für
- * Erweiterungen aus dem Ordner (erweiterungen/11).
+ * Erweiterungen aus dem Ordner (erweiterungen/11) und „Preise konfigurieren“ (kosten/08).
  * Jeder ist ein `<dialog>` in der obersten Ebene; darum stehen sie ohne Hülle
  * nebeneinander.
  */
@@ -39,6 +39,8 @@ import { dialogRequest, presetSubject, templatePreset, type SessionLink } from '
 const ShellRenameDialog = defineAsyncComponent(() => import('./ShellRenameDialog.vue'))
 // Der Dialog „Autopilot“ (always-on-agents/08): erst beim ersten Öffnen.
 const AutopilotDialog = defineAsyncComponent(() => import('./AutopilotDialog.vue'))
+// „Preise konfigurieren“ der Kostenseiten (kosten/08): erst beim ersten Öffnen.
+const CostPricesDialog = defineAsyncComponent(() => import('../costs/CostPricesDialog.vue'))
 
 const store = useSessionsStore()
 const dialogs = useDialogsStore()
@@ -137,6 +139,11 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
     @close="dialogs.close('rename-shell')"
   />
   <AutopilotDialog v-else-if="open?.kind === 'autopilot'" :tab="open.tab" @close="dialogs.close('autopilot')" />
+  <CostPricesDialog
+    v-else-if="open?.kind === 'cost-prices'"
+    :model="open.model"
+    @close="dialogs.close('cost-prices')"
+  />
   <StudioDevUrlDialog
     v-if="studio.dialog?.kind === 'dev-url'"
     :key="studio.dialog.id"
