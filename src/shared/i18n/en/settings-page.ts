@@ -54,16 +54,9 @@ export const settingsPage: SettingsPageMessages = {
   notSaved: 'Not saved',
   saveFailed: (error: string) => `Not saved: ${error}`,
   notLoaded: 'Not loaded',
-  ribbonAreas: 'Areas in the bar',
   images: 'External image permissions',
   decisions: { allow: 'Allowed', block: 'Blocked' },
   remove: 'Remove',
   removeHost: (host: string) => `Remove permission for ${host}`,
-  noImages: 'No permissions',
-  closeButton: {
-    label: 'Close button',
-    tray: 'To the tray',
-    quit: 'Quit',
-    unavailable: 'Not available: this desktop shows no status area. The button quits the app, as with "Quit".'
-  }
+  noImages: 'No permissions'
 }

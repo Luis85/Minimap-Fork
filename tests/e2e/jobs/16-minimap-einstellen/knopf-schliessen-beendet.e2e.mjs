@@ -1,4 +1,4 @@
-// Job 16 „Minimap einstellen“, Use Case 4 (job.md): Einstellung „Knopf Schließen“ (ADR 0025, app-rahmen/80).
+// Job 16 „Minimap einstellen“, Use Case 4 (job.md): Einstellung „Fenster schließen“ (`closeButton`, ADR 0025, app-rahmen/80, 85).
 // Mit „beenden“ schließt das letzte Fenster wie vor app-rahmen/79, obwohl der Tray steht (`MINIMAP_E2E_TRAY=1`,
 // Ersatz wie in `jobs/12-nichts-verlieren/schliessen-verbirgt-das-fenster.e2e.mjs`): unter Windows und Linux endet
 // die App, unter macOS bleibt sie im Dock (`restartAfterLastWindowClosed`, testarchitektur/68). Die Wahl gilt sofort, ohne
@@ -10,7 +10,7 @@ import { openProject } from '../../support/session-tree.mjs'
 import { restartAfterLastWindowClosed } from '../../support/system.mjs'
 import { allowMainError } from '../../support/logged-errors.mjs'
 
-/** Setzt „Knopf Schließen“ in der laufenden App, wie die Seite Einstellungen es tut. */
+/** Setzt „Fenster schließen“ in der laufenden App, wie die Seite Einstellungen es tut. */
 const choose = (value) =>
   inPage((closeButton) => window.minimap.settings.set({ key: 'closeButton', value: closeButton }), value)
 const stored = () => inPage(async () => (await window.minimap.settings.all()).closeButton)
@@ -27,7 +27,7 @@ test.describe('Minimap einstellen › Knopf Schließen', () => {
   // 1. Nordlicht öffnen → der Tray nennt Nordlicht.
   // 2. Fenster schließen → verborgen, dieselbe Zahl Fenster (Vorgabe „in den Tray“).
   // 3. „Zeigen“ im Tray → das Fenster ist wieder sichtbar.
-  // 4. „Knopf Schließen“ auf „beenden“ → gespeichert, ohne Neustart.
+  // 4. „Fenster schließen“ auf „App beenden“ → gespeichert, ohne Neustart.
   // 5. Alle Fenster schließen → kein Fenster bleibt, die App handelt wie ohne Tray.
   test('mit „in den Tray“ verbirgt Schließen, mit „beenden“ schließt das letzte Fenster wie ohne Tray', async () => {
     // Selten (Linux, 1 von 5 im Flake-Lauf 50009872152): Das Fenster schließt, während es noch lädt (app-rahmen/82).
@@ -52,7 +52,7 @@ test.describe('Minimap einstellen › Knopf Schließen', () => {
       expect(await host.window.visible(projectName)).toBe(true)
     })
 
-    await test.step('„Knopf Schließen“ auf „beenden“: gespeichert, ohne Neustart', async () => {
+    await test.step('„Fenster schließen“ auf „App beenden“: gespeichert, ohne Neustart', async () => {
       await choose('quit')
       await expect.poll(stored).toBe('quit')
     })

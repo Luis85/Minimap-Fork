@@ -17,6 +17,8 @@ const props = defineProps<{
   min: number
   max: number
   scope?: 'folder' | 'all' | undefined
+  /** Gesperrt, solange die Einstellung nicht gilt (Lokale Historie aus, app-rahmen/85). */
+  disabled?: boolean
 }>()
 const emit = defineEmits<{ 'update:modelValue': [value: number] }>()
 const t = useMessages()
@@ -52,6 +54,7 @@ function commit(): void {
       :min="min"
       :max="max"
       step="1"
+      :disabled="disabled"
       :aria-invalid="invalid ? 'true' : undefined"
       @change="commit"
       @keydown.enter="commit"

@@ -70,21 +70,12 @@ export const settingsPage = {
   notSaved: 'Nicht gespeichert',
   saveFailed: (error: string) => `Nicht gespeichert: ${error}`,
   notLoaded: 'Nicht geladen',
-  /** Bis Welle 2 die Wörter der früheren Gruppen (`SettingsGeneral`, `SettingsDocuments`). */
-  ribbonAreas: 'Bereiche in der Leiste',
+  /** Freigaben externer Bilder (Dokumente). */
   images: 'Freigaben externer Bilder',
   decisions: { allow: 'Erlaubt', block: 'Blockiert' },
   remove: 'Entfernen',
   removeHost: (host: string) => `Freigabe für ${host} entfernen`,
-  noImages: 'Keine Freigaben',
-  closeButton: {
-    label: 'Knopf Schließen',
-    tray: 'In den Tray',
-    quit: 'Beenden',
-    /** Ohne Symbol im Statusbereich (ADR 0025, app-rahmen/81): ruhig, als Wort. */
-    unavailable:
-      'Nicht verfügbar: Dieser Desktop zeigt keinen Statusbereich. Der Knopf beendet die App, wie bei „Beenden“.'
-  }
+  noImages: 'Keine Freigaben'
 }
 
 export type SettingsPageMessages = typeof settingsPage

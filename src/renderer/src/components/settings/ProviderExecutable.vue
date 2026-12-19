@@ -35,11 +35,9 @@ async function path(action: 'test' | 'choose' | 'reset') {
         </button>
       </div>
       <span v-if="checking || pathResult" role="status">{{ checking ? words.waiting : pathResult }}</span>
-      <small>{{ words.pathNote }}</small>
       <details>
         <summary>{{ words.install }}</summary>
         <code>{{ words.codexInstall }}</code>
-        <p>{{ words.terminalLogin }}</p>
         <code>{{ words.codexLogin }}</code>
       </details>
     </div>

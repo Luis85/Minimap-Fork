@@ -37,17 +37,17 @@ Was darunter liegt: Gliederung, Filter und Tastatur (`tests/unit/renderer/src/co
 
 Datei: `vorgabe-des-anbieters.e2e.mjs`
 
-- **Auslöser:** Im Abschnitt „Anbieter / Vorgaben“ „Für alle Ordner“ wählen und „Speichern“.
-- **Ergebnis:** „Gespeichert“, die Seite bleibt stehen; „Neue Session“ schlägt danach diesen Anbieter und diese Session-Art vor.
+- **Auslöser:** Im Abschnitt „Anbieter / Vorgaben“ den „Standard-Anbieter“ für alle Ordner wählen (app-rahmen/86).
+- **Ergebnis:** Ohne Knopf „Speichern“ gilt die Wahl kurz danach, die Seite bleibt stehen; „Neue Session“ schlägt danach diesen Anbieter und diese Session-Art vor.
 - **Grenzen:** IPC und Hauptprozess, die die Vorgabe speichern und dem Dialog „Neue Session“ wieder geben.
 
-Was darunter liegt: Rückfrage, stale, Tastatur und was „Speichern“ schreibt (`tests/unit/renderer/src/components/settings/SettingsProviders.test.ts`), das Zahnrad über dem Raster und der Schnellstart springen zur Gruppe (`tests/unit/renderer/src/components/frame/EnvironmentView.providers.test.ts`), die Vorgabe im Dialog (`tests/unit/renderer/src/components/dialogs/NewSessionDialog.providers.test.ts`).
+Was darunter liegt: Frist, Schreiben beim Verlassen, Rückfrage beim Abschalten in der Zeile, stale und Tastatur (`tests/unit/renderer/src/components/settings/SettingsProviderDefaults.test.ts`), eine Änderung während des Schreibens (`tests/unit/renderer/src/composables/use-provider-draft.test.ts`), Verbindungen und Diagnose ohne Hinweissätze (`tests/unit/renderer/src/components/settings/SettingsProviderChecks.test.ts`), das Zahnrad über dem Raster und der Schnellstart springen zur Gruppe (`tests/unit/renderer/src/components/frame/EnvironmentView.providers.test.ts`), die Vorgabe im Dialog (`tests/unit/renderer/src/components/dialogs/NewSessionDialog.providers.test.ts`).
 
 ### Journey: Die gespeicherte Vorgabe für alle Ordner steht im Dialog „Neue Session“
 
 1. Umgebung Nordlicht öffnen → das Raster „Sessions“.
 2. „Einstellungen“ im Ribbon, „Anbieter“ in der Gliederung → die Seite Einstellungen mit dem Abschnitt „Anbieter / Vorgaben“.
-3. „Für alle Ordner“ auf „Codex · Chat“, „Speichern“ → „Gespeichert“, die Seite bleibt stehen.
+3. „Standard-Anbieter · Alle Ordner“ auf „Codex · Chat“ → kurz danach gespeichert, ohne Knopf, die Seite bleibt stehen.
 4. „Sessions“ im Ribbon → die Seite Sessions, die Einstellungen sind zu.
 5. „Mit Optionen“ → der Dialog „Neue Session“ mit Anbieter Codex und Session-Art Chat.
 6. Esc → der Dialog ist zu.
@@ -56,11 +56,11 @@ Was darunter liegt: Rückfrage, stale, Tastatur und was „Speichern“ schreibt
 
 Datei: `leiste-anpassen.e2e.mjs`
 
-- **Auslöser:** Einen Bereich im Ribbon ziehen; Rechtsklick auf einen Bereich und „Ausblenden“; ein Häkchen unter „Bereiche in der Leiste“.
+- **Auslöser:** Einen Bereich im Ribbon ziehen; Rechtsklick auf einen Bereich und „Ausblenden“; ein Häkchen oder „nach oben“ unter „Ribbon“ in den Einstellungen (app-rahmen/85).
 - **Ergebnis:** Das Ribbon zeigt die gewählten Bereiche in der eigenen Reihenfolge, auch nach einem Neustart.
 - **Grenzen:** Ziehen im echten Fenster, `settings.json` über einen Neustart.
 
-Was darunter liegt: Menü, Tastatur, Zurücksetzen und die Lücke beim Ziehen (`tests/unit/renderer/src/components/frame/AppRibbon.customise.test.ts`), Reihenfolge als Regel (`tests/unit/renderer/src/frame/ribbon-order.node.test.ts`), die Häkchen (`tests/unit/renderer/src/components/settings/SettingsGeneral.test.ts`).
+Was darunter liegt: Menü, Tastatur, Zurücksetzen und die Lücke beim Ziehen (`tests/unit/renderer/src/components/frame/AppRibbon.customise.test.ts`), Reihenfolge als Regel (`tests/unit/renderer/src/frame/ribbon-order.node.test.ts`), Häkchen, Pfeile und „Ausgeblendet“ unter „Ribbon“ (`tests/unit/renderer/src/components/settings/SettingsGeneralSection.test.ts`, `tests/unit/renderer/src/settings/ribbon-moves.node.test.ts`).
 
 ### Journey: Gezogene Reihenfolge und ausgeblendeter Bereich gelten nach dem Neustart
 
@@ -69,23 +69,24 @@ Was darunter liegt: Menü, Tastatur, Zurücksetzen und die Lücke beim Ziehen (`
 3. Rechtsklick auf „Inbox“, „Ausblenden“ → Inbox fehlt im Ribbon.
 4. Minimap neu starten, Nordlicht öffnen → Studio steht zuoberst, Inbox fehlt.
 5. „Einstellungen“, „Inbox“ anhaken → Inbox steht wieder im Ribbon.
+6. „Workspace nach oben“ unter „Ribbon“ → Workspace steht wieder zuoberst, Studio darunter.
 
 ## 4. Knopf Schließen
 
 Datei: `knopf-schliessen-beendet.e2e.mjs`
 
-- **Auslöser:** Die Einstellung „Knopf Schließen“ auf „beenden“, danach das letzte Fenster schließen (ADR 0025, app-rahmen/80).
+- **Auslöser:** Die Einstellung „Fenster schließen“ (`closeButton`) auf „App beenden“, danach das letzte Fenster schließen (ADR 0025, app-rahmen/80).
 - **Ergebnis:** Mit der Vorgabe „in den Tray“ verbirgt Schließen das Fenster; mit „beenden“ schließt das letzte Fenster wie ohne Tray, sofort und ohne Neustart: unter Windows und Linux endet die App, unter macOS bleibt sie im Dock (der Treiber wartet je System, `restartAfterLastWindowClosed` in `tests/e2e/support/system.mjs`; die Regel prüft `tests/unit/main/app/window-lifecycle.test.ts`).
 - **Grenzen:** Schließen aus dem Hauptprozess (`host.window`), der Tray (`host.tray`, Ersatz über `MINIMAP_E2E_TRAY=1`), `settings.json` über IPC, das Ende des Hauptprozesses bzw. der App ohne Fenster.
 
-Die Journey startet die App mit dem Ersatz des Trays neu, stellt danach „in den Tray“ wieder ein und startet ohne Tray. Die Seite Einstellungen prüft `tests/unit/renderer/src/components/settings/SettingsGeneral.test.ts`.
+Die Journey startet die App mit dem Ersatz des Trays neu, stellt danach „in den Tray“ wieder ein und startet ohne Tray. Die Zeile „Fenster schließen“ der Seite Einstellungen, auch ohne Tray („Kein Tray“), prüft `tests/unit/renderer/src/components/settings/SettingsGeneralSection.test.ts`.
 
 ### Journey: Mit „in den Tray“ verbirgt Schließen, mit „beenden“ schließt das letzte Fenster wie ohne Tray
 
 1. Umgebung Nordlicht öffnen → der Tray nennt Nordlicht.
 2. Fenster schließen → verborgen, dieselbe Zahl Fenster.
 3. „Zeigen“ im Tray → das Fenster ist wieder sichtbar.
-4. „Knopf Schließen“ auf „beenden“ → gespeichert, ohne Neustart.
+4. „Fenster schließen“ auf „App beenden“ → gespeichert, ohne Neustart.
 5. Alle Fenster schließen → kein Fenster bleibt, die App handelt wie ohne Tray.
 
 ## 5. Eine Erweiterung abschalten

@@ -15,16 +15,16 @@ const lazy = defineAsyncComponent
 
 const SECTIONS: Record<SectionId, Component | null> = {
   // Allgemein (app-rahmen/85)
-  general: lazy(() => import('./SettingsGeneral.vue')),
+  general: lazy(() => import('./SettingsGeneralSection.vue')),
 
   // Dokumente (app-rahmen/85)
-  documents: lazy(() => import('./SettingsDocuments.vue')),
+  documents: lazy(() => import('./SettingsDocumentsSection.vue')),
 
   // Anbieter › Vorgaben (app-rahmen/86)
-  providers: lazy(() => import('./SettingsProviders.vue')),
+  providers: lazy(() => import('./SettingsProviderDefaults.vue')),
 
   // Anbieter › Verbindungen und Diagnose (app-rahmen/86)
-  connections: null,
+  connections: lazy(() => import('./SettingsProviderChecks.vue')),
 
   // Inbox › Nachrichten (app-rahmen/87)
   'inbox-messages': lazy(() => import('../agent-inbox/InboxSettings.vue')),

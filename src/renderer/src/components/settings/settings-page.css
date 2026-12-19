@@ -101,6 +101,13 @@
   font-weight: 400;
 }
 
+/* Ein Zustand neben der Aktion einer Unterüberschrift: „Zurückgesetzt“ (Dokumente, app-rahmen/85). */
+.heading-end > .state {
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 400;
+}
+
 .settings-page h3 {
   margin: 24px 0 6px;
   color: var(--text);
@@ -308,7 +315,7 @@
   color: var(--muted);
 }
 
-/* Bis Welle 2: die Felder der früheren Gruppen (`SettingsGeneral`, `SettingsDocuments`). */
+/* Felder untereinander (`settings-fields`: Erweiterungen, MCP-Server). */
 .settings-page .settings-fields {
   display: grid;
   gap: 12px;
@@ -334,34 +341,6 @@
 .settings-page .settings-fields select {
   width: min(100%, 190px);
   margin: 0;
-}
-
-.settings-page .reset {
-  margin-top: 10px;
-}
-
-.settings-page .image-grants {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.settings-page .image-grants li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.settings-page .image-grants .host {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.settings-page .image-grants .decision {
-  color: var(--muted);
 }
 
 /* Eine Zeile aus Name oder Zustand links und Knöpfen rechts; schmal bricht sie um (MCP-Server: Endpunkt, Im Projekt). */
@@ -416,16 +395,4 @@
   .settings-page .switch-list {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-}
-
-/* Das Zustandswort eines Abschnitts über seinen Zeilen (Workflow › Board, app-rahmen/90); rot nur ein Fehler. */
-.settings-section-state {
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: var(--text-s);
-  overflow-wrap: anywhere;
-}
-
-.settings-section-state.error {
-  color: var(--red);
 }
