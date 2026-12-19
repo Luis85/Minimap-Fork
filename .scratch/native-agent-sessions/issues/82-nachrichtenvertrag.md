@@ -1,4 +1,4 @@
-# 46: Nachrichten zwischen Sessions eindeutig zuordnen
+# 82: Nachrichten zwischen Sessions eindeutig zuordnen
 
 **What to build:** Einen gemeinsamen Vertrag für Nachrichten, Empfänger und Rückwege im nativen Chat einführen.
 
@@ -19,3 +19,4 @@
 18. Dezember 2026 · Valibot und das lokale Journal sind in den Routentests mit gleichen Titeln, abweichendem Inhalt, Fremdordner, Neustart und ungültigen Eingaben geprüft.
 
 `npm run quality:change -- --base HEAD` bestanden. `npm run check` blieb rot. Im letzten Gesamtlauf meldete Vitest `15 failed | 15632 passed | 44 skipped` und die Typprüfung `use-native-mail.ts(146,9): error TS2322`. Die Typzuordnung ist korrigiert, der separate Lauf von `npm run typecheck` bestand. Im seriellen Nachtest blieben nur Lint-Regeltests in elf Dateien mit `TestTimeoutError: Test timed out in 30000ms` bzw. `120000ms` offen. Daher bleiben Abnahmekriterien und Spalte bis zum grünen Gesamtlauf unverändert.
+- 2026-12-19: Umnummeriert von 46 auf 82; die Nummer war im Bereich doppelt vergeben (M15).

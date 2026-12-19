@@ -1,10 +1,10 @@
-# 48: Im Composer per @ oder Menü adressieren
+# 84: Im Composer per @ oder Menü adressieren
 
 **What to build:** Über die vorhandene Referenzauswahl eine Session finden, direkt anschreiben und die Antwort im Ausgangschat lesen.
 
 **Type:** task
 
-**Blocked by:** 47
+**Blocked by:** 83
 
 **Status:** needs-triage
 
@@ -24,3 +24,4 @@
 `npm run quality:change -- --base HEAD` bestanden. `npm run check` blieb rot. Im letzten Gesamtlauf meldete Vitest `15 failed | 15632 passed | 44 skipped` und die Typprüfung `use-native-mail.ts(146,9): error TS2322`. Die Typzuordnung ist korrigiert, der separate Lauf von `npm run typecheck` bestand. Im seriellen Nachtest blieben nur Lint-Regeltests in elf Dateien mit `TestTimeoutError: Test timed out in 30000ms` bzw. `120000ms` offen. Daher bleiben Abnahmekriterien und Spalte bis zum grünen Gesamtlauf unverändert.
 
 [Composer-Clickdummy mit Rundgang](../prototype/chef/README.md) · 18. Dezember 2026
+- 2026-12-19: Umnummeriert von 48 auf 84; die Nummer war im Bereich doppelt vergeben (M15).
