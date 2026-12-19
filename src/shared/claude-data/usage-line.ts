@@ -32,7 +32,7 @@ const usageSchema = v.object({
 const lineSchema = v.object({
   type: text,
   sessionId: text,
-  /** Nur in Zeilen, die eine Abzweigung aus ihrem Ursprung kopiert hat. */
+  /** Nur in Antworten, die eine Abzweigung aus ihrem Ursprung kopiert hat. */
   requestSessionId: text,
   timestamp: text,
   cwd: text,
@@ -113,7 +113,10 @@ const METADATA = new Map<string, (json: Json) => UsageFacts>([
 export interface ParsedLine {
   json: Json
   facts: UsageFacts
-  /** Aus dem Ursprung einer Abzweigung kopiert (`requestSessionId` ≠ `sessionId`): zählt beim Ursprung. */
+  /**
+   * Aus dem Ursprung einer Abzweigung kopiert (`requestSessionId` ≠ `sessionId`): zählt beim Ursprung. Das Feld tragen
+   * nur kopierte Antworten; die übrigen kopierten Zeilen erkennt `fork-copies.ts` an ihrer Stelle in der Datei.
+   */
   copied: boolean
 }
 

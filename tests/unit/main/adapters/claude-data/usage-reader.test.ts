@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import lines from '@fixtures/claude-data/usage.json'
 import metricLines from '@fixtures/claude-data/metrics.json'
+import forkLines from '@fixtures/claude-data/fork.json'
 import { readUsage, usageTranscripts } from '@src/main/adapters/claude-data/usage-reader'
 import { environmentUsage, projectFolderName, type UsageScope } from '@src/shared/claude-data/usage-session'
 import { totalsBy } from '@src/shared/claude-data/usage-sums'
@@ -165,6 +166,26 @@ describe('Verbrauch der Umgebung aus den Transkripten', () => {
     expect(answers(state, scope, FORK)).toBe(1)
     const fork = environmentUsage(state, scope).find((usage) => usage.sessionId === FORK)
     expect(fork?.reported.kind).toBe('without-origin')
+  })
+
+  it('liest eine Abzweigung, deren eigene Antwort noch fehlt, später ab den zurückgehaltenen Zeilen weiter', async () => {
+    const { projects, scope, main, write } = setup()
+    const jsonl = (lines: readonly unknown[]) => lines.map((line) => JSON.stringify(line) + '\n').join('')
+    const origin = '00000000-0000-4000-8000-0000000000f1'
+    const fork = '00000000-0000-4000-8000-0000000000f2'
+    const ownAnswer = forkLines.fork.findIndex((line) => line.timestamp === '2026-12-19T10:00:02.000Z')
+    write(main, `${origin}.jsonl`, jsonl(forkLines.origin))
+    const file = write(main, `${fork}.jsonl`, jsonl(forkLines.fork.slice(0, ownAnswer)))
+    const first = await readUsage(projects, scope)
+    expect(first.sessions[fork]!.main!.mark.offset).toBeLessThan(first.sessions[fork]!.main!.mark.size)
+    expect(first.sessions[fork]!.main!.usage.metrics.prompts).toBe(0)
+    appendFileSync(file, jsonl(forkLines.fork.slice(ownAnswer)))
+    const usage = environmentUsage(await readUsage(projects, scope, first), scope)
+    const own = usage.find((session) => session.sessionId === fork)!
+    expect(own.metrics).toMatchObject({ prompts: 1, turns: 1, failedTools: {} })
+    expect(own.startedAt).toBe('2026-12-19T10:00:01.000Z')
+    expect(answers(await readUsage(projects, scope, first), scope, fork)).toBe(1)
+    expect(usage.find((session) => session.sessionId === origin)!.metrics).toMatchObject({ prompts: 2, turns: 2 })
   })
 
   it('liest den Typ eines Subagenten aus `meta.json`, auch wenn die Datei erst später erscheint', async () => {

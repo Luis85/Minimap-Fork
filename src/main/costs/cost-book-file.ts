@@ -2,7 +2,7 @@
  * Die Datei des Kostenbuchs einer Umgebung (kosten/05) im Benutzerdatenordner,
  * `cost-book-<Schlüssel>.json`. Format, ohne die `version` des Ports:
  *
- *   { "format": 2, "environment": "<Pfad>", "sessions": { "<Session-ID>": SessionRead },
+ *   { "format": 3, "environment": "<Pfad>", "sessions": { "<Session-ID>": SessionRead },
  *     "links": { "<Session-ID>": { "tickets": [], "features": [], "epics": [] } },
  *     "rebuiltAt": "<ISO 8601>" }
  *
@@ -18,9 +18,11 @@
  *
  * `format` ist die Form des Inhalts (nicht die `version` der App): Seit Form 2
  * stehen abweichende Stufen in den Summen (kosten/03) und die Stände von
- * `cost-state` für Abzweigungen (kosten/02). Einträge einer anderen Form (ohne
- * `format`: Form 1) gelten, werden aber beim nächsten Lesen aus ihrem
- * Transkript neu gelesen; ist es gelöscht, bleibt der Eintrag, wie er ist.
+ * `cost-state` für Abzweigungen (kosten/02); seit Form 3 zählt eine Abzweigung
+ * auch kopierte user- und system-Zeilen nicht mehr (`copiesEnded`, kosten/12).
+ * Einträge einer anderen Form (ohne `format`: Form 1) gelten, werden aber beim
+ * nächsten Lesen aus ihrem Transkript neu gelesen; ist es gelöscht, bleibt der
+ * Eintrag, wie er ist.
  */
 import { createHash } from 'node:crypto'
 import * as v from 'valibot'
@@ -45,7 +47,7 @@ interface CostBookContent {
 }
 
 /** Die Form des Inhalts, die diese Fassung schreibt. */
-const COST_BOOK_FORMAT = 2
+const COST_BOOK_FORMAT = 3
 
 const count = v.pipe(v.number(), v.finite())
 const counts = v.record(v.string(), count)
@@ -134,6 +136,7 @@ const fileReadSchema = v.object({
     forkOf: v.exactOptional(sessionIdSchema),
     answeredAt: optionalString,
     copiedUntil: optionalString,
+    copiesEnded: v.exactOptional(v.boolean()),
     costMarks: v.exactOptional(v.array(costMarkSchema)),
     metrics: metricsSchema
   }),

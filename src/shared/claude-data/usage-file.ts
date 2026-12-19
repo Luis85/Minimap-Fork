@@ -5,6 +5,7 @@
  * ihn speichern und später weiterlesen kann.
  */
 import type { SessionId } from '../brands'
+import { copyStep, ownOfHeld } from './fork-copies'
 import { type CostState, type ParsedLine, parseUsageLine, type Route, type UsageFacts } from './usage-line'
 import { emptyMetrics, type FileMetrics, type ReportedMetrics } from './usage-metrics'
 import { METRIC_PARTS } from './usage-metrics-parts'
@@ -41,6 +42,8 @@ export interface FileUsage {
   answeredAt?: string
   /** Bei einer Abzweigung der späteste Zeitstempel einer kopierten Antwort: bis dahin reicht der Ursprung. */
   copiedUntil?: string
+  /** Bei einer Abzweigung: Die kopierten Zeilen am Anfang sind vorbei (`fork-copies.ts`). */
+  copiesEnded?: boolean
   /** Jede `cost-state` der Datei, eine je Zeitpunkt: Eine Abzweigung zieht den Stand ihres Ursprungs ab, als sie entstand. */
   costMarks?: CostMark[]
   /** Die Kennzahlen (kosten/12). */
@@ -88,20 +91,57 @@ export type UsagePart = (usage: FileUsage, line: UsageLine, context: UsageContex
 
 /**
  * Nimmt ganze Zeilen auf und ändert `usage` dabei. Kaputte Zeilen, unbekannte
- * Felder und Nachrichten ohne `usage` tragen nichts bei.
+ * Felder und Nachrichten ohne `usage` tragen nichts bei. Gibt die Zeilen vom
+ * Ende zurück, die es zurückhält, weil noch offen ist, ob eine Abzweigung sie
+ * kopiert hat (`fork-copies.ts`); der Aufrufer gibt sie mit den nächsten
+ * Zeilen wieder herein.
  */
 export function takeUsageLines(
   usage: FileUsage,
   text: string,
   context: UsageContext,
   parts: readonly UsagePart[] = USAGE_PARTS
-): void {
-  for (const line of text.split('\n')) {
+): string {
+  const take = (parsed: ParsedLine | undefined) => takeLine(usage, parsed, context, parts)
+  const lines = text.split('\n')
+  let heldFrom: number | undefined
+  let held: (ParsedLine | undefined)[] = []
+  for (const [index, line] of lines.entries()) {
     const parsed = line.trim() ? parseUsageLine(line) : undefined
-    if (parsed?.copied) copiedPart(usage, parsed.facts)
-    const taken = parsed && !parsed.copied ? ruled(parsed, context) : undefined
-    if (taken) for (const part of parts) part(usage, taken, context)
+    const step = copying(usage) ? copyStep(parsed) : undefined
+    if (step === 'hold') {
+      heldFrom ??= index
+      held.push(parsed)
+      continue
+    }
+    if (step) for (const own of settle(usage, held, step)) take(own)
+    held = []
+    heldFrom = undefined
+    take(parsed)
   }
+  return heldFrom === undefined ? '' : lines.slice(heldFrom).join('\n')
+}
+
+/** Ob die Datei gerade die kopierten Zeilen einer Abzweigung liest. */
+function copying(usage: FileUsage): boolean {
+  return usage.forkOf !== undefined && usage.copiesEnded !== true
+}
+
+/** Die zurückgehaltenen Zeilen, die der Abzweigung gehören; mit `own` ist die Kopie vorbei. */
+function settle(usage: FileUsage, held: (ParsedLine | undefined)[], step: 'copied' | 'own'): ParsedLine[] {
+  if (step === 'own') usage.copiesEnded = true
+  return ownOfHeld(held, step)
+}
+
+function takeLine(
+  usage: FileUsage,
+  parsed: ParsedLine | undefined,
+  context: UsageContext,
+  parts: readonly UsagePart[]
+): void {
+  if (parsed?.copied) copiedPart(usage, parsed.facts)
+  const taken = parsed && !parsed.copied ? ruled(parsed, context) : undefined
+  if (taken) for (const part of parts) part(usage, taken, context)
 }
 
 /** Die gemeinsamen Regeln, einmal je Zeile: Doppelung über die Dateien der Umgebung. */

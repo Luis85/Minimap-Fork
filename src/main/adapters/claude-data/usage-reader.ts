@@ -170,7 +170,12 @@ async function readFile(
       read = { mark: { path, identity, size: 0, offset: 0, head: '', headBytes: 0 }, usage: emptyFileUsage() }
     }
     const { usage } = read
-    const offset = await readWholeLines(handle, read.mark.offset, size, (text) => takeUsageLines(usage, text, context))
+    // Zeilen, die das Lesen zurückhält (Kopie einer Abzweigung), kommen vor das nächste Stück und gelten als ungelesen.
+    let held = ''
+    const end = await readWholeLines(handle, read.mark.offset, size, (text) => {
+      held = takeUsageLines(usage, held + text, context)
+    })
+    const offset = end - Buffer.byteLength(held)
     const headBytes = Math.min(offset, HEAD_BYTES)
     const head = headBytes === read.mark.headBytes ? read.mark.head : await headOf(handle, headBytes)
     read.mark = { path, identity, size, offset, head, headBytes }

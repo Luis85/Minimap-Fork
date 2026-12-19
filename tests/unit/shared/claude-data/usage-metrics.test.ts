@@ -146,12 +146,12 @@ describe('Pull Requests, Worktree und gemeldete Werte je Datei', () => {
 })
 
 describe('Gemeinsame Regeln für die Kennzahlen', () => {
-  it('zählt die kopierten Zeilen einer Abzweigung nicht', () => {
+  it('zählt die kopierten Zeilen einer Abzweigung nicht, auch kopierte Eingaben ohne `requestSessionId`', () => {
     const metrics = metricsOf(
       'forkStart',
+      'forkCopiedPrompt',
       'forkCopiedUse',
       'forkCopiedResult',
-      'forkCopiedPrompt',
       'forkUse',
       'forkOk',
       'forkPrompt'
