@@ -31,9 +31,7 @@ const { draft, dirty, valid, busy, failure, rootProblem, rootChecked, rootError,
     config: () => board.config,
     stages: () => board.tickets.map(({ stage }) => stage),
     checkRoot: (relative) => api.workflow.checkRoot(relative).then((problem) => problem ?? undefined),
-    saveConfig: (config) => board.saveConfig(config),
-    saved: () => undefined,
-    close: () => undefined
+    saveConfig: (config) => board.saveConfig(config)
   })
 const environmentName = ref('')
 void useEnvironmentStore()
