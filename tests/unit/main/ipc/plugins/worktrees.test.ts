@@ -3,12 +3,13 @@
  * Verwaltung unter den alten Kanälen an; Anlegen und Vorbereiten bleiben im Bereich Git des Kerns.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { mainPlugins } from '@src/main/ipc/plugins'
+import { orderedMainPlugins } from '@src/main/ipc/plugins'
 import { worktreesMain } from '@src/main/ipc/plugins/worktrees'
 import { absolutePath } from '@src/shared/brands'
 import { worktrees as area } from '@src/shared/contract/worktrees'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
+import { startSwitched } from '@tests/support/switched-plugins'
 
 function setUp() {
   const environment = { path: absolutePath('/repo'), name: 'repo' }
@@ -25,15 +26,19 @@ function setUp() {
     system: { shell },
     worktreeHeld: held as never
   }
-  const route = routeHarness((router) =>
-    worktreesMain.routes(router, parts, { provided: undefined, used: {} as never })
-  )
+  // Über den Schalter wie im Zusammenbau: Die erste Anfrage startet sie, ihre Routen gehen über den aufzeichnenden Router.
+  const route = routeHarness((router) => void startSwitched([worktreesMain], router, parts, { error: vi.fn() }))
   return { worktrees, held, shell, route }
 }
 
 describe('Haupt-Teil der Worktrees (erweiterungen/08)', () => {
   it('steht in der Liste der Haupt-Teile, an der Stelle der Daten', () => {
-    expect(mainPlugins.map(({ plugin }) => plugin.id)).toEqual(['system-monitor', 'inbox', 'canvas', 'worktrees'])
+    expect(orderedMainPlugins.map(({ plugin }) => plugin.id)).toEqual([
+      'system-monitor',
+      'inbox',
+      'canvas',
+      'worktrees'
+    ])
   })
 
   it('„Aufräumen“ geht unter dem alten Kanal an die Worktrees des Kerns, mit dem, was Worktrees hält', async () => {

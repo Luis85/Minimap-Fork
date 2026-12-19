@@ -5,9 +5,9 @@ import { worktreesRenderer } from '@src/renderer/src/plugins/worktrees'
 
 describe('Renderer-Teil der Worktrees (erweiterungen/08)', () => {
   it('steht in der Liste, ohne eigene Seite und ohne Befehle des Fensters', () => {
-    expect(rendererPlugins).toContain(worktreesRenderer)
+    expect(Object.values(rendererPlugins)).toContain(worktreesRenderer)
     expect(worktreesRenderer.pages).toEqual({})
-    expect(worktreesRenderer.commands).toEqual({})
+    expect('commands' in worktreesRenderer).toBe(false)
   })
 
   it('trägt in die Behälter des Rahmens bei: Liste, Zahl, Suche, Rückfragen, Hinweise am Ticket, Ansicht', () => {
@@ -20,12 +20,12 @@ describe('Renderer-Teil der Worktrees (erweiterungen/08)', () => {
   })
 
   it('ohne die Erweiterung sind Rückfragen, Hinweise und Ansicht leer', () => {
-    const others = rendererPlugins.filter((part) => part !== worktreesRenderer)
+    const others = Object.values(rendererPlugins).filter((part) => part !== worktreesRenderer)
     const slots = slotsOf(others)
     expect(slots.dialogs).toEqual([])
     expect(slots.ticketHints).toEqual([])
     expect(slots.worktreeView).toBeUndefined()
     expect(slots.sidebarLists.map(([area]) => area)).not.toContain('worktrees')
-    expect(slotsOf(rendererPlugins).worktreeView).toBe(worktreesRenderer.worktreeView)
+    expect(slotsOf(Object.values(rendererPlugins)).worktreeView).toBe(worktreesRenderer.worktreeView)
   })
 })

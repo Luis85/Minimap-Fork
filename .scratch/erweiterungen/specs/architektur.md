@@ -44,12 +44,11 @@ export const inbox = definePlugin({
 })
 
 // src/main/ipc/plugins/inbox.ts: Haupt-Teil (Spike 02: nicht unter src/main/plugins/)
+// Form seit erweiterungen/19: Kontextobjekt { api, own, closes, used, core }, gestartet beim ersten Gebrauch.
 export const inboxMain = defineMainPlugin(inbox, {
-  start(api, scope) {                            // api: dieselbe Fläche wie für Nutzer (Q21)
-    const service = createAppInbox(api)
-    scope.own(service)
-    return { handlers: inboxHandlers(service) }
-  }
+  provides: ({ api, own, core }: CoreContext<InboxCore>) => own(createAppInbox(core)),  // api: dieselbe Fläche wie für Nutzer (Q21); core: intern (Ausnahme von Q8)
+  routes: (router, { core }, { provided }) => ({ inbox: routeInbox(router, provided, core.registry) }),
+  contributes: { running: ({ provided }) => provided.runningCount() }   // Satz von Funktionen, Schlüssel ohne Code (Q17)
 })
 
 // src/renderer/src/plugins/inbox.ts: Renderer-Teil
@@ -59,8 +58,8 @@ export const inboxRenderer = defineRendererPlugin(inbox, {
 })
 
 export const corePlugins = [systemMonitor, inbox, canvas, worktrees /* … */] as const
-// Spike 02: drei Listen derselben Reihenfolge (corePlugins in shared, mainPlugins, rendererPlugins),
-// Haupt- und Renderer-Teile je mit `satisfies MainPartsOf<…>` bzw. `RendererPartsOf<…>`.
+// erweiterungen/19: mainPlugins und rendererPlugins sind Sätze nach `id` (`satisfies MainPartsById<…>` bzw.
+// `RendererPartsById<…>`); die Folge gibt corePlugins (`inPluginOrder`).
 ```
 
 Abweichungen nach [Spike 02](../research/spike-02.md): `routes(router, parts)` liefert je Bereich ein `Disposable` statt `start(api, scope) → { handlers }` (die vorhandenen `route…`-Funktionen bleiben; die Form mit Handler-Objekt kommt mit API v1); Kern-Erweiterungen behalten ihre Bereiche, Kanäle, Befehls-IDs und Einstellungsschlüssel (`ext.<id>.*` und `<id>.<key>` nur für Nutzer-Erweiterungen); Befehlstitel lesen den eigenen Katalog; Seiten tragen `filter`, `hidden` und `component` oder `load`; ein Befehl nennt seinen Platz in Menü und Übersicht mit `before`; neue fallow-Zone `renderer-plugins`. Erste Kern-Erweiterung ist der Systemmonitor (04), die Inbox folgt in 08.
@@ -91,7 +90,7 @@ Schwierig, in dieser Reihenfolge: die Kopplung in `compose.ts`, die Inhaltsarten
 - **Erst erklären, dann starten (Q17).** `contributes` und das Manifest sind Daten; der Host zeigt Einträge, bevor Code läuft. Code startet beim ersten Gebrauch (Seite öffnet, Befehl läuft, Abhängiger braucht ihn).
 - **Bereich je Erweiterung.** Jede Erweiterung bekommt einen Kind-`Scope` (Haupt) und einen Effekt-Bereich (Renderer); alles, was sie registriert, endet mit ihm. Abschalten ohne Neustart (Q11).
 - **Lazy Renderer-Teile.** `defineAsyncComponent`; das Budget des Einstiegs bleibt geprüft.
-- **Fehler (Q23).** Absturz des Erweiterungs-Hosts: ein Neustart; danach wird die Erweiterung mit Grund aus geschlossener Menge abgeschaltet: `crashed`, `load-failed`, `incompatible-version`, `invalid-manifest`, `reserved-id`, `too-slow` und `name-conflict` (Quelle: `FAILURE_REASONS` in `src/shared/plugins/failure.ts`). `name-conflict` setzt das Register im Fenster (`registerPlugins`, erweiterungen/25), wenn eine Nutzer-Erweiterung einen Namen oder eine `id` trägt, die schon im Register steht; im Hauptprozess ab erweiterungen/19. Keine Gründe, sondern Zustände sind „braucht X“ (`needs` in `src/shared/plugins/order.ts`, ebenso „aus“ und ein Kreis) und „nicht vertraut“ (die Vertrauensfrage, Q7): Eine solche Erweiterung startet nicht, ist aber nicht fehlgeschlagen. Abgesicherter Start: Menü und Schalter `--safe-mode` (Name offen).
+- **Fehler (Q23).** Absturz des Erweiterungs-Hosts: ein Neustart; danach wird die Erweiterung mit Grund aus geschlossener Menge abgeschaltet: `crashed`, `load-failed`, `incompatible-version`, `invalid-manifest`, `reserved-id`, `too-slow` und `name-conflict` (Quelle: `FAILURE_REASONS` in `src/shared/plugins/failure.ts`). `name-conflict` setzt das Register im Fenster (`registerPlugins`, erweiterungen/25), wenn eine Nutzer-Erweiterung einen Namen oder eine `id` trägt, die schon im Register steht; im Hauptprozess dieselbe Regel über `registerUserExtensions` (`src/main/ipc/plugins/user-register.ts`, erweiterungen/19): Die Aufsicht des Hosts startet nur eingetragene Haupt-Teile, der Grund steht in `user-extensions.list` und `extension.disabled`. Keine Gründe, sondern Zustände sind „braucht X“ (`needs` in `src/shared/plugins/order.ts`, ebenso „aus“ und ein Kreis) und „nicht vertraut“ (die Vertrauensfrage, Q7): Eine solche Erweiterung startet nicht, ist aber nicht fehlgeschlagen. Abgesicherter Start: Menü und Schalter `--safe-mode` (Name offen).
 
 ## 5. Behälter für Beiträge
 

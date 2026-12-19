@@ -24,8 +24,16 @@ export type CatalogPart = Readonly<Record<string, unknown>>
  */
 export type PluginOrigin = 'core' | 'user'
 
+/**
+ * Was ein Befehl öffnet, als Daten statt einer Fabrik (erweiterungen/19): eine eigene Seite aus `pages`, oder die
+ * eigene Zeile in Einstellungen › Erweiterungen mit ihrem Abschnitt (`{ settings: true }`, ab erweiterungen/29 und 32).
+ * Den Handler baut der Rahmen; vor dem Gebrauch läuft so kein Code der Erweiterung. Eine weitere Form kommt nur als
+ * neues Glied mit Eintrag in `docs/breaking-changes.md`.
+ */
+type PluginOpens<Pages extends string = string> = Pages | { readonly settings: true }
+
 /** Ein Befehl des App-Menüs; sein Titel liest nur den Katalog der eigenen Erweiterung (kein Typ-Zyklus, TS2456). */
-interface PluginMenuCommand<M> {
+interface PluginMenuCommand<M, Pages extends string = string> {
   title(m: M): string
   keys?: KeySpec
   scope?: string
@@ -43,14 +51,18 @@ interface PluginMenuCommand<M> {
   overview?: { area: OverviewAreaId; before?: string }
   /** Sein Symbol in der Suche der App. */
   icon?: SearchIcon
+  /** Was er im Fenster öffnet (nur mit `window: true`); der Rahmen baut daraus den Handler. */
+  opens?: PluginOpens<Pages>
 }
 
 /**
  * Ein Befehl der Oberfläche (erweiterungen/05): Knopf oder Kürzel in einer Ansicht, im Register `uiCommands`
  * (`src/shared/commands.ts`). Wie beim App-Menü liest der Titel nur den eigenen Katalog.
  */
-interface PluginUiCommand<M> {
+interface PluginUiCommand<M, Pages extends string = string> {
   title(m: M): string
+  /** Was er öffnet; der Rahmen baut daraus den Handler (für Befehle der Oberfläche erst mit erweiterungen/32). */
+  opens?: PluginOpens<Pages>
   keys?: KeySpec
   /** Wo die Taste gilt (`Command.scope`); zwei Befehle im selben Bereich teilen keine Taste. */
   scope?: string
@@ -112,10 +124,12 @@ interface PluginSpec<
   C extends Readonly<Record<string, ContractArea>>,
   M extends CatalogPart,
   S extends Readonly<Record<string, v.GenericSchema>>,
-  Cmd extends Readonly<Record<string, PluginMenuCommand<M>>>,
+  Cmd extends Readonly<Record<string, PluginMenuCommand<M, keyof P & string>>>,
   P extends Readonly<Record<string, PluginPage>>,
   U extends readonly string[] = readonly string[],
-  UI extends Readonly<Record<string, PluginUiCommand<M>>> = Readonly<Record<string, PluginUiCommand<M>>>,
+  UI extends Readonly<Record<string, PluginUiCommand<M, keyof P & string>>> = Readonly<
+    Record<string, PluginUiCommand<M, keyof P & string>>
+  >,
   R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>> = Readonly<
     Record<string, PluginRibbonArea<M, keyof P & string>>
   >
@@ -191,9 +205,9 @@ export function definePlugin<
   C extends Readonly<Record<string, ContractArea>>,
   M extends CatalogPart,
   const S extends Readonly<Record<string, v.GenericSchema>>,
-  const Cmd extends Readonly<Record<string, PluginMenuCommand<M>>>,
+  const Cmd extends Readonly<Record<string, PluginMenuCommand<M, keyof P & string>>>,
   const P extends Readonly<Record<string, PluginPage>>,
-  const UI extends Readonly<Record<string, PluginUiCommand<M>>>,
+  const UI extends Readonly<Record<string, PluginUiCommand<M, keyof P & string>>>,
   const R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>>,
   const U extends readonly string[] = readonly []
 >(
@@ -242,8 +256,20 @@ export function pluginProblem(plugin: Plugin): string | undefined {
   return foreign === undefined ? undefined : `plugin-channel:${plugin.id}:${foreign}`
 }
 
+/**
+ * Was ein Befehl öffnet, muss es geben (erweiterungen/19): eine Seite aus `pages`. `{ settings: true }` braucht den
+ * Abschnitt der Einstellungen aus erweiterungen/29; bis dahin ist es ein Befund.
+ */
+function opensProblem(plugin: Plugin): string | undefined {
+  const commands = { ...plugin.menuCommands, ...plugin.uiCommands }
+  const wrong = Object.entries(commands).find(
+    ([, { opens }]) => opens !== undefined && (typeof opens !== 'string' || !Object.hasOwn(plugin.pages, opens))
+  )
+  return wrong && `plugin-opens:${plugin.id}:${wrong[0]}`
+}
+
 function checkPlugin(plugin: Plugin): void {
-  const problem = pluginProblem(plugin)
+  const problem = pluginProblem(plugin) ?? opensProblem(plugin)
   if (problem !== undefined) throw new Error(problem)
 }
 

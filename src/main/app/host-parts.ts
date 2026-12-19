@@ -5,7 +5,7 @@
  * Nur hier werden Adapter für den Zusammenbau gewählt (architecture/92).
  */
 import { join } from 'node:path'
-import { safeStorage } from 'electron'
+import { MessageChannelMain, safeStorage } from 'electron'
 import { workflowHttp } from '../adapters/node-https/workflow-http'
 import { electronWorkflowCipher } from '../adapters/electron/workflow-cipher'
 import { appTray } from '../adapters/electron/app-tray'
@@ -28,6 +28,7 @@ import { codexProvider } from '../adapters/electron/codex-provider'
 import { checkoutOwners } from '../adapters/checkout-owners'
 import { codexTerminal, resolveCodex } from '../adapters/codex/terminal'
 import { electronAppShell } from '../adapters/electron/app-shell'
+import { coreConnectionIpc } from '../adapters/electron/core-connection'
 import { electronHostSpawn, extensionHostIpc } from '../adapters/electron/extension-host-port'
 import { relaunchApp } from '../adapters/electron/relaunch'
 import { electronBrowserHost } from '../adapters/electron/browser-host'
@@ -137,6 +138,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
           template: appFiles.bundled('packages', 'extension-api', 'template')
         })
     },
+    // Die Kern-Erweiterungen sprechen ihre API v1 über ein Kanalpaar im Prozess (erweiterungen/19).
+    coreConnection: coreConnectionIpc(() => new MessageChannelMain()),
     windows: (parts) =>
       createWindows(
         electronWindowHost({ host: parts.host, packaged: parts.appFiles.info().packaged, log: parts.log }),

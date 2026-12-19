@@ -10,6 +10,7 @@ import { absolutePath, entryPath } from '@src/shared/brands'
 import { canvas } from '@src/shared/contract/canvas'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
+import { startSwitched } from '@tests/support/switched-plugins'
 
 const scopes = createConnectionScopes(vi.fn())
 afterEach(() => scopes.dispose())
@@ -24,15 +25,14 @@ function setUp() {
     scopes,
     log: { error: vi.fn() }
   }
-  const own = { scope: { own: vi.fn(<T>(resource: T) => resource) } }
-  const provided = canvasMain.provides!(parts, {} as never, own.scope as never)
-  const route = routeHarness((router) => canvasMain.routes(router, parts, { provided, used: {} as never }))
+  // Über den Schalter wie im Zusammenbau: Die erste Anfrage startet sie, ihre Routen gehen über den aufzeichnenden Router.
+  const route = routeHarness((router) => void startSwitched([canvasMain], router, parts, parts.log))
   return { files, route }
 }
 
 describe('Haupt-Teil der Canvas (erweiterungen/08)', () => {
   it('steht in der Liste der Haupt-Teile, an der Stelle der Daten', () => {
-    expect(mainPlugins.map(({ plugin }) => plugin.id)).toContain('canvas')
+    expect(Object.values(mainPlugins).map(({ plugin }) => plugin.id)).toContain('canvas')
   })
 
   it('meldet den Bereich unter den alten Kanälen an: Speichern geht an die Dateien der Umgebung', async () => {

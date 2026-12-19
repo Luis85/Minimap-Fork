@@ -31,6 +31,10 @@ function after(id: EventId, cursor: EventId): boolean {
 export interface HostEvents extends Pick<EventsApi, 'on' | 'since'> {
   /** Liest ab `cursor` nach und gibt jedes Ereignis den Handlern, die es hören. */
   catchUp(cursor: EventId): Promise<{ readonly cursor: EventId } | { readonly reason: 'expired' }>
+  /** Hält, was live kommt, bis `catchUp` oder `release`: So kommt nichts doppelt, was das Nachlesen noch bringt. */
+  hold(): void
+  /** Gibt das Gehaltene ohne Nachlesen weiter. */
+  release(): void
 }
 
 export function hostEvents(events: EventsApi): HostEvents {
@@ -63,8 +67,17 @@ export function hostEvents(events: EventsApi): HostEvents {
   return {
     on: on as EventsApi['on'],
     since: (cursor) => events.since(cursor),
+    hold() {
+      waiting ??= []
+    },
+    release() {
+      const arrived = waiting ?? []
+      waiting = undefined
+      for (const event of arrived) live(event)
+    },
     async catchUp(cursor) {
-      waiting = []
+      // Was schon gehalten wird (`hold`), bleibt dabei: Das Nachlesen entscheidet, was davon neu ist.
+      waiting ??= []
       const read = await catchUp(events, cursor, dispatch)
       const arrived = waiting
       waiting = undefined

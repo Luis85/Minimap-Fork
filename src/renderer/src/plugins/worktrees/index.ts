@@ -16,7 +16,6 @@ import { defineRendererPlugin } from '../define'
 
 export const worktreesRenderer = defineRendererPlugin(worktreesPlugin, {
   pages: {},
-  commands: {},
   searchSources: useWorktreeSearchSources,
   sidebarLists: { worktrees: SidebarWorktreeList },
   // Die Zahl der Worktrees, nicht vorgelesen, wie vorher im Rahmen (app-rahmen/69).

@@ -1,0 +1,347 @@
+/**
+ * `core` ist eine benannte Ausnahme von Q8 (erweiterungen/19, Kriterium 7): Kern-Erweiterungen bekommen neben der
+ * API v1 Teile des Kerns, die die API nicht deckt (Q21: PTY, Provider-Port, rohes Git, Fenster des Kerns). Damit das
+ * nicht unbemerkt wächst, hält `ALLOWED` je Kern-Erweiterung fest, welche Glieder sie nutzen darf, jedes mit Grund.
+ *
+ * Gelesen werden je Haupt-Teil (`src/main/ipc/plugins/<id>/index.ts`) die Zugriffe auf `core`: `core.<glied>`, unter
+ * `ports` je Port (`core.ports.<port>`), auch zerlegt (`const { glied } = core`, `({ core: { glied } })`). Geht
+ * `core` als Ganzes weiter (Spread, Argument), zählt jedes Glied der Schnittstelle, die der Teil mit
+ * `CoreContext<Name>` erklärt. Ein neues Glied gibt es nur mit Eintrag und Grund hier; 30, 31, 32 und 36 pflegen ihre
+ * Einträge, 38 hebt Glieder in die API und baut Einträge ab.
+ */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import ts from 'typescript'
+import { describe, expect, it } from 'vitest'
+
+interface Allowed {
+  readonly member: string
+  readonly reason: string
+}
+
+const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
+  'system-monitor': [
+    { member: 'ports.processMetrics', reason: 'Messwerte der Prozesse der App; die API v1 kennt keine Prozesse.' },
+    { member: 'ports.systemProcesses', reason: 'Prozesse des Systems; außerhalb der Gurte von Q6.' },
+    { member: 'terminals', reason: 'Prozessbäume der PTYs; PTY schließt Q21 aus.' },
+    { member: 'registry', reason: 'Fenster und Seiten des Kerns fokussieren; die API v1 kennt keine Fenster.' },
+    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für Abos der Seite; Router-Innenleben.' },
+    { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' }
+  ],
+  canvas: [
+    { member: 'files', reason: 'Dateien des Ordners mit Wächter und Bildern; `api.files` liest nur Text.' },
+    { member: 'images', reason: 'Bild-Ressourcen der Seite (`image-resources`); die API v1 hat keine.' },
+    { member: 'registry', reason: 'Ordner einer Verbindung (`environmentOf`); die API v1 kennt keine Fenster.' },
+    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für die Wächter je Fenster.' },
+    { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' }
+  ],
+  worktrees: [
+    { member: 'worktrees', reason: 'Worktrees des Kerns anlegen und entfernen; rohes Git schließt Q21 aus.' },
+    { member: 'registry', reason: 'Ordner der Fenster, deren Worktrees sie zeigt; die API v1 kennt keine Fenster.' },
+    { member: 'system', reason: 'Shell des Systems (Ordner öffnen); außerhalb der Gurte von Q6.' },
+    { member: 'worktreeHeld', reason: 'Was einen Worktree hält (Sessions, Vorbereitung); Innenleben des Kerns.' }
+  ],
+  inbox: [
+    {
+      member: 'ports.systemNotice',
+      reason: 'Hinweis des Systems; die API v1 hat keine Hinweise außerhalb des Fensters.'
+    },
+    { member: 'ports.inboxHost', reason: 'Prozess der Zustellung im Hintergrund; außerhalb der Gurte von Q6.' },
+    {
+      member: 'ports.inboxJournal',
+      reason: 'Journal der Inbox auf der Platte; die API v1 schreibt keine Dateien der App.'
+    },
+    { member: 'ports.autopilotQuestions', reason: 'Fragen des Autopiloten; Innenleben des Workflows.' },
+    { member: 'policy', reason: 'Regeln der Anbieter je Ordner; Provider-Port schließt Q21 aus.' },
+    { member: 'appData', reason: 'Gespeicherter Zustand der App; die API v1 hat nur eigene Einstellungen.' },
+    { member: 'appFiles', reason: 'Dateien der App (Journale); die API v1 schreibt keine Dateien der App.' },
+    { member: 'files', reason: 'Dateien des Ordners mit Wächter; `api.files` liest nur Text.' },
+    { member: 'gitFiles', reason: 'Dateien aus Git lesen; rohes Git schließt Q21 aus.' },
+    { member: 'gitCli', reason: 'Git-Befehle; rohes Git schließt Q21 aus.' },
+    { member: 'watcher', reason: 'Dateiwächter des Kerns; `api.files.poll` reicht für Journale nicht.' },
+    { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' },
+    { member: 'agentProvider', reason: 'Turns der Agenten; Provider-Port schließt Q21 aus.' },
+    { member: 'providers', reason: 'Instanzen der Anbieter; Provider-Port schließt Q21 aus.' },
+    { member: 'platform', reason: 'Plattform der App für Pfade; Innenleben des Kerns.' },
+    { member: 'terminals', reason: 'Leasing und Anhängen von PTYs; PTY schließt Q21 aus.' },
+    { member: 'studioTool', reason: 'Token des Studio-Werkzeugs vor dem Fortsetzen; Innenleben des Kerns.' },
+    { member: 'list', reason: 'Sessions mit Verlauf; die API v1 liest Sessions nur als Liste.' },
+    { member: 'registry', reason: 'Fenster und Aufmerksamkeit je Ordner; die API v1 kennt keine Fenster.' },
+    { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für Abos der Seite.' },
+    { member: 'tray', reason: 'Der eine Tray der App (ADR 0025); die API v1 hat keinen Tray.' }
+  ]
+}
+
+/** Steht für `core` als Ganzes ohne Schnittstelle hinter `CoreContext<Name>` in derselben Datei. */
+const WHOLE = 'core als Ganzes ohne erklärte Schnittstelle'
+
+/**
+ * Die Glieder einer Schnittstelle, auch aus `extends` derselben Datei; unter `ports` je Port, auch über eine
+ * Schnittstelle derselben Datei.
+ */
+function membersOf(
+  declaration: ts.InterfaceDeclaration,
+  interfaces: ReadonlyMap<string, ts.InterfaceDeclaration>
+): readonly string[] {
+  const nameOf = (member: ts.TypeElement) => (member.name && ts.isIdentifier(member.name) ? member.name.text : '')
+  const nested = (type: ts.TypeNode | undefined): readonly ts.TypeElement[] => {
+    if (type && ts.isTypeLiteralNode(type)) return type.members
+    if (type && ts.isTypeReferenceNode(type) && ts.isIdentifier(type.typeName))
+      return interfaces.get(type.typeName.text)?.members ?? []
+    return []
+  }
+  const inherited = (declaration.heritageClauses ?? []).flatMap((clause) =>
+    clause.types.flatMap((type) => {
+      const base = ts.isIdentifier(type.expression) ? interfaces.get(type.expression.text) : undefined
+      // Aus einer anderen Datei nicht zu lesen: Dann gilt `core` als Ganzes ohne Grenze.
+      return base ? membersOf(base, interfaces) : [WHOLE]
+    })
+  )
+  const own = declaration.members.flatMap((member) => {
+    const name = nameOf(member)
+    if (name !== 'ports' || !ts.isPropertySignature(member)) return [name]
+    return nested(member.type).map((port) => `ports.${nameOf(port)}`)
+  })
+  return [...new Set([...inherited, ...own])]
+}
+
+/** Die Glieder der Schnittstelle, die der Teil mit `CoreContext<Name>` erklärt; für `core` als Ganzes. */
+function declaredMembers(file: ts.SourceFile): readonly string[] {
+  const interfaces = new Map(
+    file.statements.filter(ts.isInterfaceDeclaration).map((declaration) => [declaration.name.text, declaration])
+  )
+  const names: string[] = []
+  const visit = (node: ts.Node): void => {
+    if (ts.isTypeReferenceNode(node) && ts.isIdentifier(node.typeName) && node.typeName.text === 'CoreContext') {
+      const [first] = node.typeArguments ?? []
+      if (first && ts.isTypeReferenceNode(first) && ts.isIdentifier(first.typeName)) names.push(first.typeName.text)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return names.flatMap((name) => {
+    const declaration = interfaces.get(name)
+    return declaration ? membersOf(declaration, interfaces) : []
+  })
+}
+
+/** Die Namen in einem Muster wie `{ glied, ports: { port } }`; `ports` zerlegt je Port. */
+function patternMembers(pattern: ts.ObjectBindingPattern, all: () => readonly string[]): readonly string[] {
+  return pattern.elements.flatMap((element) => {
+    const key = element.propertyName ?? element.name
+    const name = ts.isIdentifier(key) ? key.text : ''
+    if (element.dotDotDotToken) return all()
+    if (name === 'ports' && ts.isObjectBindingPattern(element.name))
+      return patternMembers(element.name, all).map((port) => `ports.${port}`)
+    if (name === 'ports') return all().filter((member) => member.startsWith('ports.'))
+    return [name]
+  })
+}
+
+/** Was ein Zugriff auf `core` an `node` nutzt: ein Glied, ein Port oder, als Ganzes, alles Erklärte. */
+function accessAt(node: ts.Expression, all: () => readonly string[]): readonly string[] {
+  const parent = node.parent
+  if (ts.isPropertyAccessExpression(parent) && parent.expression === node) {
+    const name = parent.name.text
+    if (name !== 'ports') return [name]
+    const port = parent.parent
+    if (ts.isPropertyAccessExpression(port) && port.expression === parent) return [`ports.${port.name.text}`]
+    return all().filter((member) => member.startsWith('ports.'))
+  }
+  if (ts.isVariableDeclaration(parent) && parent.initializer === node && ts.isObjectBindingPattern(parent.name))
+    return patternMembers(parent.name, all)
+  return all()
+}
+
+/** Ist `node` die Stelle, an der ein Name nur erklärt wird (Parameter, Zerlegen, Eigenschaft), kein Zugriff? */
+function declares(node: ts.Identifier): boolean {
+  const parent = node.parent
+  return (
+    (ts.isParameter(parent) && parent.name === node) ||
+    (ts.isBindingElement(parent) && (parent.name === node || parent.propertyName === node)) ||
+    (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+    (ts.isPropertyAssignment(parent) && parent.name === node) ||
+    (ts.isPropertySignature(parent) && parent.name === node)
+  )
+}
+
+/** Der erste Parameter jeder Funktion unter `idle` (`idle: { ownSessions: (core) => … }`): Er ist `core`. */
+function idleParameters(file: ts.SourceFile): readonly ts.ParameterDeclaration[] {
+  const found: ts.ParameterDeclaration[] = []
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isPropertyAssignment(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === 'idle' &&
+      ts.isObjectLiteralExpression(node.initializer)
+    )
+      for (const entry of node.initializer.properties) {
+        const fn = ts.isPropertyAssignment(entry) ? entry.initializer : entry
+        const first = ts.isFunctionLike(fn) ? fn.parameters[0] : undefined
+        if (first) found.push(first)
+      }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return found
+}
+
+/** Die Namen, unter denen `core` im Teil steht: `core`, jeder umbenannte (`{ core: c }`) und der unter `idle`. */
+function coreNames(file: ts.SourceFile): ReadonlySet<string> {
+  const names = new Set(['core'])
+  for (const parameter of idleParameters(file)) if (ts.isIdentifier(parameter.name)) names.add(parameter.name.text)
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isBindingElement(node) &&
+      node.propertyName &&
+      ts.isIdentifier(node.propertyName) &&
+      node.propertyName.text === 'core' &&
+      ts.isIdentifier(node.name)
+    )
+      names.add(node.name.text)
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return names
+}
+
+/** Die Glieder von `core`, die der Haupt-Teil in `source` nutzt. */
+function coreMembers(source: string): readonly string[] {
+  const file = ts.createSourceFile('index.ts', source, ts.ScriptTarget.Latest, true)
+  const names = coreNames(file)
+  // Ohne erklärte Schnittstelle ist `core` als Ganzes nicht zu begrenzen: ein Glied, das nie erlaubt ist.
+  const all = () => {
+    const declared = declaredMembers(file)
+    return declared.length > 0 ? declared : [WHOLE]
+  }
+  const used: string[] = []
+  // `idle: { ownSessions: ({ ports }) => … }`: zerlegt schon im Parameter.
+  for (const parameter of idleParameters(file))
+    if (ts.isObjectBindingPattern(parameter.name)) used.push(...patternMembers(parameter.name, all))
+  const visit = (node: ts.Node): void => {
+    // `({ core: { glied } })`: zerlegt schon im Parameter.
+    if (ts.isBindingElement(node) && ts.isIdentifier(node.propertyName ?? node.name)) {
+      const key = (node.propertyName ?? node.name) as ts.Identifier
+      if (key.text === 'core' && ts.isObjectBindingPattern(node.name)) used.push(...patternMembers(node.name, all))
+    }
+    // `context.core` oder der Name `core`, wo er gelesen wird.
+    if (ts.isPropertyAccessExpression(node) && node.name.text === 'core') used.push(...accessAt(node, all))
+    if (ts.isIdentifier(node) && names.has(node.text) && !declares(node)) used.push(...accessAt(node, all))
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return [...new Set(used)]
+}
+
+/** Was in `members` nicht erlaubt ist, und was erlaubt, aber nicht genutzt ist. */
+function check(id: string, members: readonly string[]) {
+  const allowed = ALLOWED[id] ?? []
+  return {
+    forbidden: members.filter((member) => !allowed.some((one) => one.member === member)),
+    unused: allowed.filter((one) => !members.includes(one.member)).map(({ member }) => member)
+  }
+}
+
+const ids = Object.keys(ALLOWED)
+const read = (id: string) => readFileSync(resolve(`src/main/ipc/plugins/${id}/index.ts`), 'utf8')
+
+describe('Glieder von core je Kern-Erweiterung (erweiterungen/19)', () => {
+  it.each(ids)('%s nutzt nur erlaubte Glieder, und jedes erlaubte wird genutzt', (id) => {
+    const members = coreMembers(read(id))
+    expect(members.length).toBeGreaterThan(0)
+    expect(check(id, members)).toEqual({ forbidden: [], unused: [] })
+  })
+
+  it('jeder Eintrag hat einen Grund', () => {
+    const empty = Object.entries(ALLOWED).flatMap(([id, list]) =>
+      list.filter(({ reason }) => reason.trim().length < 10).map(({ member }) => `${id}:${member}`)
+    )
+    expect(empty).toEqual([])
+  })
+
+  it('ein Glied, das nicht erlaubt ist, lässt die Prüfung scheitern: Zugriff, Zerlegen und Ganzes (Probe)', () => {
+    const access = `
+      export const probe = defineMainPlugin(plugin, {
+        provides: ({ core }: CoreContext<ProbeCore>) => core.ports.pty.spawn(core.shell),
+        routes: (router, { core }) => ({ probe: route(router, core.registry, core.ports.processMetrics) })
+      })
+    `
+    expect(check('system-monitor', coreMembers(access)).forbidden).toEqual(['ports.pty', 'shell'])
+    const destructured = `
+      export const probe = defineMainPlugin(plugin, {
+        routes: (router, { core: { registry, gitCli } }: CoreContext<ProbeCore>) => ({ probe: route(registry, gitCli) })
+      })
+    `
+    expect(check('system-monitor', coreMembers(destructured)).forbidden).toEqual(['gitCli'])
+    const whole = `
+      interface ProbeCore { ports: { processMetrics: unknown; pty: unknown }; registry: unknown }
+      export const probe = defineMainPlugin(plugin, {
+        provides: (context: CoreContext<ProbeCore>) => build({ ...context.core })
+      })
+    `
+    expect(check('system-monitor', coreMembers(whole)).forbidden).toEqual(['ports.pty'])
+    const undeclared = `
+      export const probe = defineMainPlugin(plugin, {
+        provides: (context: CoreContext<Fremd>) => build(context.core)
+      })
+    `
+    expect(check('system-monitor', coreMembers(undeclared)).forbidden).toEqual([WHOLE])
+  })
+
+  it('umbenannt zerlegt (`{ core: c }`) zählt jeder Zugriff über den neuen Namen (Probe)', () => {
+    const renamed = `
+      export const probe = defineMainPlugin(plugin, {
+        routes: (router, { core: c }: CoreContext<ProbeCore>) => ({ probe: route(c.registry, c.ports.pty) })
+      })
+    `
+    expect(check('system-monitor', coreMembers(renamed)).forbidden).toEqual(['ports.pty'])
+    const inBody = `
+      export const probe = defineMainPlugin(plugin, {
+        provides: (context: CoreContext<ProbeCore>) => {
+          const { core: kern } = context
+          return kern.shell
+        }
+      })
+    `
+    expect(check('system-monitor', coreMembers(inBody)).forbidden).toEqual(['shell'])
+  })
+
+  it('unter idle ist der erste Parameter jeder Funktion core, auch umbenannt oder zerlegt (Probe)', () => {
+    const renamed = `
+      export const probe = defineMainPlugin(plugin, {
+        idle: { ownSessions: (kern) => kern.ports.pty }
+      })
+    `
+    expect(check('system-monitor', coreMembers(renamed)).forbidden).toEqual(['ports.pty'])
+    const destructured = `
+      export const probe = defineMainPlugin(plugin, {
+        idle: { ownSessions: ({ shell }) => shell }
+      })
+    `
+    expect(check('system-monitor', coreMembers(destructured)).forbidden).toEqual(['shell'])
+  })
+
+  it('als Ganzes zählen auch die Glieder aus extends der Schnittstelle; aus einer fremden Datei ist es unbegrenzt (Probe)', () => {
+    const extended = `
+      interface Basis { shell: unknown }
+      interface ProbeCore extends Basis { registry: unknown }
+      export const probe = defineMainPlugin(plugin, {
+        provides: (context: CoreContext<ProbeCore>) => build(context.core)
+      })
+    `
+    expect(check('system-monitor', coreMembers(extended)).forbidden).toEqual(['shell'])
+    const foreign = `
+      interface ProbeCore extends Fremd { registry: unknown }
+      export const probe = defineMainPlugin(plugin, {
+        provides: (context: CoreContext<ProbeCore>) => build(context.core)
+      })
+    `
+    expect(check('system-monitor', coreMembers(foreign)).forbidden).toEqual([WHOLE])
+  })
+
+  it('jede Kern-Erweiterung mit Haupt-Teil steht in der Liste', () => {
+    const listed = readFileSync(resolve('src/main/ipc/plugins/index.ts'), 'utf8')
+    const parts = [...listed.matchAll(/\w+Main \} from '\.\/([a-z-]+)'/g)].map(([, id]) => id)
+    expect(parts.sort()).toEqual([...ids].sort())
+  })
+})

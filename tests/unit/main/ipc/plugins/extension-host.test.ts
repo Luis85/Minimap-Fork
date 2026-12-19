@@ -12,12 +12,17 @@ import type { MainPart } from '@src/main/ipc/plugins/user-extensions'
 import { createExtensionHost, CRASH_LIMIT, HOST_TIMING, SLOW_LIMIT } from '@src/main/ipc/plugins/extension-host'
 import { eventIdOf } from '@src/shared/brands'
 import { fakeConnection, type FakeConnection } from '@tests/fakes/connection'
+import { readManifest } from '@src/shared/extension-api/manifest'
+import { probeManifest } from '@tests/support/user-probe'
 
 /** Ein Haupt-Teil; `nutzer>basis` nutzt `basis` (Manifest `uses`). */
-const part = (spec: string, code?: string): MainPart => {
+const part = (spec: string, code?: string, extra: Record<string, unknown> = {}): MainPart => {
   const [key = spec, uses = ''] = spec.split('>')
   const id = key.split('.')[0] ?? key
-  const manifest = { id, uses: uses ? uses.split(',') : [] } as unknown as MainPart['manifest']
+  // Ein gültiges Manifest: Die Aufsicht trägt es in das Register ein (erweiterungen/19).
+  const read = readManifest(probeManifest(id, { uses: uses ? uses.split(',') : [], ...extra }))
+  if ('reason' in read) throw new Error(`manifest:${read.issues.join(',')}`)
+  const { manifest } = read
   return { key, id, manifest, code: code ?? `code ${key}` }
 }
 
@@ -37,7 +42,15 @@ function fakeHosts() {
   return { start, started }
 }
 
-function supervised(keys: string[], { safeMode = false, disabled = [] as string[], core = [] as string[] } = {}) {
+function supervised(
+  keys: string[],
+  {
+    safeMode = false,
+    disabled = [] as string[],
+    core = [] as string[],
+    environmentOpen = (_key: string): boolean => false
+  } = {}
+) {
   let off = disabled
   const hosts = fakeHosts()
   const notify = vi.fn()
@@ -50,6 +63,7 @@ function supervised(keys: string[], { safeMode = false, disabled = [] as string[
     disabled: () => off,
     safeMode,
     core: () => core,
+    environmentOpen,
     notify,
     log
   })
@@ -104,6 +118,17 @@ describe('Start des Erweiterungs-Hosts (erweiterungen/12)', () => {
     setParts([])
     await host.refresh()
     expect(hosts.started[1]?.dispose).toHaveBeenCalled()
+  })
+
+  it('ein Name, den schon der Kern trägt, startet nicht: name-conflict, leise gemeldet (erweiterungen/19)', async () => {
+    const { host, hosts, notify } = supervised(['canvas', 'zaehler'])
+    await host.refresh()
+    expect(hosts.start).toHaveBeenCalledOnce()
+    expect(await host.parts()).toEqual([expect.objectContaining({ key: 'zaehler' })])
+    expect(host.failures()).toEqual(new Map([['canvas', 'name-conflict']]))
+    expect(notify).toHaveBeenCalledWith('canvas', 'name-conflict')
+    await host.refresh()
+    expect(notify).toHaveBeenCalledOnce()
   })
 
   it('im abgesicherten Start startet nichts (Q23)', async () => {
@@ -307,6 +332,64 @@ describe('Ein Fehlschlag gilt, bis sich etwas ändert (erweiterungen/12, 13)', (
     host.forget('zaehler')
     await host.refresh()
     expect(await running(host)).toEqual(['zaehler'])
+  })
+})
+
+describe('Gleich starten statt beim ersten Gebrauch (erweiterungen/19)', () => {
+  /** Ein Haupt-Teil, der auf `environment.opened` wartet. */
+  const opener = (key: string) => part(key, undefined, { activation: { events: ['environment.opened'] } })
+
+  it('ohne Gebrauch startet keiner gleich; was in einem Host lief, startet nach dem Neustart gleich', async () => {
+    const { host, hosts } = supervised(['zaehler', 'still'])
+    await host.refresh()
+    const [zaehler, still] = await host.parts()
+    expect([zaehler, still].map((one) => one && host.startsAtOnce(one))).toEqual([false, false])
+    host.enter('zaehler')
+    hosts.started[0]?.exit(1)
+    await vi.waitFor(() => expect(hosts.start).toHaveBeenCalledTimes(2))
+    const after = await host.parts()
+    expect(after.map((one) => [one.key, host.startsAtOnce(one)])).toEqual([
+      ['zaehler', true],
+      ['still', false]
+    ])
+  })
+
+  it('wartet sie auf environment.opened, startet sie gleich, wenn ein Ordner, für den es gälte, schon offen ist', () => {
+    const open = new Set(['team.f1', 'nutzer'])
+    const { host } = supervised([], { environmentOpen: (key) => open.has(key) })
+    expect(host.startsAtOnce(opener('team.f1'))).toBe(true)
+    expect(host.startsAtOnce(opener('nutzer'))).toBe(true)
+    expect(host.startsAtOnce(opener('team.f2'))).toBe(false)
+    // Ohne diesen Auslöser zählt ein offener Ordner nicht.
+    expect(host.startsAtOnce(part('team.f1'))).toBe(false)
+  })
+
+  it('neu geladen (reload_extension) startet sie im nächsten Host gleich, jede Instanz (Q25)', async () => {
+    const { host, setCode } = supervised(['zaehler', 'andere'])
+    await host.refresh()
+    host.forget('zaehler')
+    setCode('zaehler', 'neuer code')
+    await host.refresh()
+    const parts = await host.parts()
+    expect(parts.map((one) => [one.key, host.startsAtOnce(one)])).toEqual([
+      ['zaehler', true],
+      ['andere', false]
+    ])
+  })
+})
+
+describe('Neu laden ohne neuen Code (erweiterungen/19)', () => {
+  it('startet keinen neuen Host; ein späterer Neustart aus anderem Grund startet sie nicht gleich', async () => {
+    const { host, hosts, setParts } = supervised(['zaehler'])
+    await host.refresh()
+    host.forget('zaehler')
+    await host.refresh()
+    expect(hosts.start).toHaveBeenCalledOnce()
+    setParts(['zaehler', 'neu'])
+    await host.refresh()
+    expect(hosts.start).toHaveBeenCalledTimes(2)
+    const zaehler = (await host.parts()).find((one) => one.key === 'zaehler')
+    expect(zaehler && host.startsAtOnce(zaehler)).toBe(false)
   })
 })
 

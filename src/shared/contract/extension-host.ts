@@ -28,11 +28,20 @@ export const callAnswer = v.union([v.object({ output: v.unknown() }), v.object({
 const host = { clients: ['extension-host'] } as const
 
 export const extensionHost = {
-  /** Die Haupt-Teile, die der Host startet: je Instanz das Manifest (gelesen mit `readManifest`) und der Code. */
+  /**
+   * Die Haupt-Teile, die der Host startet: je Instanz das Manifest (gelesen mit `readManifest`) und der Code. Mit
+   * `start` startet er sie gleich statt beim ersten Gebrauch (erweiterungen/19): Sie lief vor seinem Neustart, oder
+   * ihr Auslöser `environment.opened` gälte für einen schon offenen Ordner.
+   */
   parts: request('extension-host.parts', {
     in: none,
     out: v.array(
-      v.object({ key: instanceKey, manifest: v.unknown(), code: v.pipe(v.string(), v.maxLength(MAIN_PART_CHARS)) })
+      v.object({
+        key: instanceKey,
+        manifest: v.unknown(),
+        code: v.pipe(v.string(), v.maxLength(MAIN_PART_CHARS)),
+        start: v.optional(v.boolean())
+      })
     ),
     reads: true,
     ...host

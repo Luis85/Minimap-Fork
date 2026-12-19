@@ -8,7 +8,6 @@ import { defineRendererPlugin } from '../define'
 
 export const canvasRenderer = defineRendererPlugin(canvasPlugin, {
   pages: {},
-  commands: {},
   paneKinds: {
     canvas: { load: () => import('../../components/canvas/CanvasView.vue'), banner: (mode) => m().canvas[mode] }
   }

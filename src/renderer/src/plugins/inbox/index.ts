@@ -16,7 +16,6 @@ import { defineRendererPlugin } from '../define'
 export const inboxRenderer = defineRendererPlugin(inboxPlugin, {
   // Die Inbox gehört erst beim Öffnen zum geladenen Code.
   pages: { inbox: { load: () => import('../../components/agent-inbox/InboxView.vue') } },
-  commands: {},
   followers: inboxFollowers,
   searchSources: useInboxSearchSources,
   statusItems: [InboxPausedStatus],
