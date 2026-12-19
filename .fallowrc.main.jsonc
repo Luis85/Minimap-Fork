@@ -41,6 +41,7 @@
         "patterns": ["src/main/claude-check/**"],
         "publicFiles": ["src/main/claude-check/index.ts"]
       },
+      { "name": "costs", "patterns": ["src/main/costs/**"], "publicFiles": ["src/main/costs/index.ts"] },
       {
         "name": "diagnostics",
         "patterns": ["src/main/diagnostics/**"],
@@ -94,6 +95,8 @@
       { "from": "agent-profiles", "allow": [] },
       { "from": "agent-inbox", "allow": ["agent-profiles"] },
       { "from": "claude-check", "allow": [] },
+      // Preise für die geschätzten Kosten (kosten/03): nur Ports und shared.
+      { "from": "costs", "allow": [] },
       { "from": "diagnostics", "allow": [] },
       { "from": "host", "allow": [] },
       { "from": "lifecycle", "allow": [] },
@@ -141,6 +144,7 @@
           "browser",
           "autopilot",
           "claude-check",
+          "costs",
           "diagnostics",
           "environment",
           "explorer",
