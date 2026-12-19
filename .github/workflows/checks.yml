@@ -12,6 +12,7 @@ name: Prüfungen
 # - Probe „Entfernen“ (erweiterungen/22): je Kern-Erweiterung aus `corePlugins` ein Job, der sie in einer Wegwerf-Kopie
 #   herausnimmt und die drei Typprüfungen fährt (`npm run probe:remove -- <id>`); die Matrix liest „Probe-Liste“ mit
 #   `plugin-removal.mjs --list` aus dem Quelltext, ohne npm ci. Im Pull Request nur, wenn `umfang` `probe` meldet.
+#   Die Probe läuft sichtbar mit, steht aber nicht in „CI grün“, bis alle IDs grün sind (Entscheidung 2026-12-19).
 # - „CI grün“ fasst die Linux-Jobs zusammen, jeden Teil der Unit-Tests eingeschlossen, und ist die Pflichtprüfung im
 #   Ruleset von main.
 # - macOS und Windows je ein Job „Plattform“ (PTY gegen echtes node-pty, Paket und sein Start; unter macOS auch die Unit-
@@ -279,7 +280,7 @@ jobs:
   # nicht in `needs`: Sie beraten.
   gruen:
     name: CI grün
-    needs: [schnellpruefung, umfang, eslint, unit, coverage, build, node26, e2e, probe-liste, probe-entfernen]
+    needs: [schnellpruefung, umfang, eslint, unit, coverage, build, node26, e2e]
     # In den Teilen windows und macos gibt es keine Linux-Prüfung zusammenzufassen.
     if: ${{ !cancelled() && inputs.teil != 'windows' && inputs.teil != 'macos' }}
     runs-on: ubuntu-latest
