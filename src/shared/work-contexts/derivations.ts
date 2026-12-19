@@ -221,7 +221,8 @@ const staleOf = (origin: DerivationOrigin, facts: DerivationFacts): boolean =>
     return !!today && today.digest !== source.digest
   })
 
-const unclearOrigin = (origin: DerivationOrigin | undefined): boolean => !origin || origin.recipient.kind === 'unclear'
+const clearOrigin = (origin: DerivationOrigin | undefined): origin is DerivationOrigin =>
+  !!origin && origin.recipient.kind !== 'unclear'
 
 /**
  * Der Zustand aus Sicht der Herkunft. Eine noch gültige ausdrückliche Freigabe geht vor: Der Nutzer
@@ -234,10 +235,10 @@ export function derivationStatus(doc: Derivation, facts: DerivationFacts): Deriv
   const origin = doc.origin
   const stale = !!origin && staleOf(origin, facts)
   if (releasedText(doc)) {
-    const confirmed = !unclearOrigin(origin) || doc.release?.origin === 'confirmed'
+    const confirmed = clearOrigin(origin) || doc.release?.origin === 'confirmed'
     return confirmed ? { state: 'released', stale } : { state: 'unconfirmed', stale: false }
   }
-  if (unclearOrigin(origin)) return { state: 'unclear', stale: false }
+  if (!clearOrigin(origin)) return { state: 'unclear', stale: false }
   const missing = origin.sources.some((source) => !facts.source(source))
   if (missing) return { state: 'locked', stale: false, cause: 'source-missing' }
   const cause = lockOf(origin, facts, { recipient: origin.recipient, purpose: origin.purpose, at: facts.at })
