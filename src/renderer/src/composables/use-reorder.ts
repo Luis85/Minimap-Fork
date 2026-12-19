@@ -18,6 +18,9 @@ interface ReorderOptions {
   commit: (next: string[], id: string) => Promise<boolean>
 }
 
+/** Ein eigener Typ: Felder, Terminal und Sessions nehmen eine gezogene Karte nicht als Text. */
+const DRAG_TYPE = 'application/x-minimap-priority'
+
 export function useReorder(options: ReorderOptions) {
   /** Die gezogene Karte, sobald das Ziehen begonnen hat. */
   let source: string | undefined
@@ -52,7 +55,7 @@ export function useReorder(options: ReorderOptions) {
       event.preventDefault()
       return
     }
-    event.dataTransfer?.setData('text/plain', id)
+    event.dataTransfer?.setData(DRAG_TYPE, id)
     if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
     dropped = false
     source = id

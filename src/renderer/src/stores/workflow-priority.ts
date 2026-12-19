@@ -17,7 +17,7 @@ import {
 type ConfigOutcome = { kind: 'saved' | 'invalid' | 'changed' | 'failed' }
 
 /** `ok`: geschrieben; sonst der Grund aus einer geschlossenen Menge, die Ansicht nennt ihn als Wort. */
-export type PriorityMove = { ok: true } | { ok: false; reason: PriorityRefusal }
+type PriorityMove = { ok: true } | { ok: false; reason: PriorityRefusal }
 
 interface Deps {
   config: () => WorkflowConfig | undefined
