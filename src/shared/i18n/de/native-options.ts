@@ -12,6 +12,8 @@ export const nativeOptions = {
   model: 'Modell',
   effort: 'Aufwand',
   efforts: { default: 'Standard', low: 'Niedrig', medium: 'Mittel', high: 'Hoch', xhigh: 'Sehr hoch', max: 'Maximal' },
+  // Denken bei Ollama statt Aufwand (ollama-integration/08, G20): Titel, die zwei Stufen und das Wort im Chip.
+  thinking: { title: 'Denken', off: 'aus', on: 'an', chip: (state: string) => `Denken ${state}` },
   access: 'Berechtigungen',
   fileApproval: 'Mit Dateifreigabe',
   askFirst: 'Erst fragen',

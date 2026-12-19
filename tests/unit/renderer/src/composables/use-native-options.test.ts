@@ -90,3 +90,33 @@ describe('useNativeOptions: festes Modell bei Ollama (G22)', () => {
     expect(codex.api.menu('selection').locked).toBe(false)
   })
 })
+
+describe('useNativeOptions: Denken statt Aufwand bei Ollama (G20)', () => {
+  const thinking = { ...capabilities, models: [{ id: 'default', efforts: ['high'], defaultEffort: null }] }
+
+  it('nennt den Aufwand bei Ollama „Denken“ mit „aus“ und „an“, im Chip „Denken aus“', () => {
+    const { api } = setup('ollama', thinking)
+    expect(api.menu('effort')).toMatchObject({
+      title: 'Denken',
+      items: [
+        { key: '', label: 'aus' },
+        { key: 'high', label: 'an' }
+      ]
+    })
+    expect(api.effortLabel.value).toBe('Denken aus')
+    api.choose('effort', 'high')
+    expect(api.effortLabel.value).toBe('Denken an')
+  })
+
+  it('behält bei anderen Anbietern Aufwand, Anbieterstandard und die Stufen', () => {
+    const { api } = setup('codex', thinking)
+    expect(api.menu('effort')).toMatchObject({
+      title: 'Aufwand',
+      items: [
+        { key: '', label: 'Anbieterstandard' },
+        { key: 'high', label: 'Hoch' }
+      ]
+    })
+    expect(api.effortLabel.value).toBe('Standard')
+  })
+})
