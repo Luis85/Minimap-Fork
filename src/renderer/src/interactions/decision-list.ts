@@ -123,7 +123,7 @@ export const arrivalsOf = (known: ReadonlySet<string>, items: readonly FrameItem
 export interface ArrivalContext {
   /** Die Session im aktiven Feld; fehlt ohne Session dort. */
   activeSession: SessionId | undefined
-  /** Fokus in einem Eingabefeld (auch dem Terminal oder dem Composer). */
+  /** Eine Texteingabe ist im Gang: Fokus im Terminal oder in einem Feld mit Text. */
   typing: boolean
   /** Eine Eingabekomposition (IME) läuft. */
   composing: boolean

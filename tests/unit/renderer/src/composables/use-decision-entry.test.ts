@@ -34,7 +34,12 @@ let next: () => void = () => {}
 const Harness = defineComponent({
   setup() {
     next = useDecisionEntry().next
-    return () => h('div', [h('button', { id: 'knopf' }, 'Knopf'), h('textarea', { id: 'feld' })])
+    return () =>
+      h('div', [
+        h('button', { id: 'knopf' }, 'Knopf'),
+        h('textarea', { id: 'feld' }),
+        h('textarea', { class: 'xterm-helper-textarea', id: 'terminal' })
+      ])
   }
 })
 
@@ -73,9 +78,14 @@ describe('Gehe zu → Nächste Entscheidung', () => {
     expect(store.chosen).toBe('i1')
   })
 
-  it('bleibt in einem Eingabefeld und während einer Komposition inaktiv', async () => {
+  it('bleibt bei einer Texteingabe, im Terminal und während einer Komposition inaktiv', async () => {
     const { store, view, wrapper } = await setup([item('i1')])
-    ;(wrapper.get('#feld').element as HTMLTextAreaElement).focus()
+    const field = wrapper.get('#feld').element as HTMLTextAreaElement
+    field.value = 'Hallo'
+    field.focus()
+    next()
+    expect(store.chosen).toBeUndefined()
+    ;(wrapper.get('#terminal').element as HTMLTextAreaElement).focus()
     next()
     expect(store.chosen).toBeUndefined()
     ;(wrapper.get('#knopf').element as HTMLButtonElement).focus()
@@ -110,13 +120,27 @@ describe('Neue Entscheidung trifft ein', () => {
     expect(store.open).toBe(1)
   })
 
-  it('öffnet nichts, solange im Feld geschrieben wird', async () => {
+  it('öffnet nichts, solange im Feld geschrieben wird oder das Terminal den Fokus hat', async () => {
+    const { view, wrapper, arrive } = await setup([])
+    await showSession('s1')
+    const field = wrapper.get('#feld').element as HTMLTextAreaElement
+    field.value = 'Entwurf'
+    field.focus()
+    await arrive([item('i1')])
+    expect(view.page).toBeUndefined()
+    expect(document.activeElement).toBe(field)
+    ;(wrapper.get('#terminal').element as HTMLTextAreaElement).focus()
+    await arrive([item('i1'), item('i2')])
+    expect(view.page).toBeUndefined()
+  })
+
+  it('öffnet mit leerem Feld im Fokus; der Fokus bleibt im Feld', async () => {
     const { view, wrapper, arrive } = await setup([])
     await showSession('s1')
     const field = wrapper.get('#feld').element as HTMLTextAreaElement
     field.focus()
     await arrive([item('i1')])
-    expect(view.page).toBeUndefined()
+    expect(view.page).toBe('decisions')
     expect(document.activeElement).toBe(field)
   })
 

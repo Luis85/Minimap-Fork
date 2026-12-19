@@ -154,6 +154,7 @@ const knownSession = (id: SessionId): boolean => sessions.sessions?.some((row) =
   flex-direction: column;
   gap: 12px;
   min-width: 0;
+  min-height: 0;
 }
 
 .filters {
@@ -163,6 +164,7 @@ const knownSession = (id: SessionId): boolean => sessions.sessions?.some((row) =
 
 .entries {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
   gap: 12px;
   min-height: 0;

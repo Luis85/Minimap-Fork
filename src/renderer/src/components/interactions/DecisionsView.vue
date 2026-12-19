@@ -67,21 +67,30 @@ watch(current, (item) => item && (store.chosen = item.interactionId), { immediat
   container-type: inline-size;
 }
 
+/* Die Zeile füllt die Höhe der Seite: Der Rahmen gibt sie an die Fläche des Gastes weiter, die Liste rollt selbst. */
 .decisions > .body {
   display: grid;
   grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: 16px;
-  align-items: start;
+}
+
+.list,
+.detail {
+  min-width: 0;
+  min-height: 0;
 }
 
 .detail {
-  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 /* Schmal: die Liste über der Frage, begrenzt, damit der Rahmen sichtbar bleibt. */
 @container (max-width: 640px) {
   .decisions > .body {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .list {

@@ -1,8 +1,9 @@
 /**
  * Die Wege zur Seite „Entscheidungen“ ohne Klick in die Liste (agent-driven-interactions/07, bedienung.md):
  *
- * - „Gehe zu → Nächste Entscheidung“ (`next-decision`) öffnet reihum die nächste ausstehende Entscheidung. In
- *   einem Eingabefeld (auch Terminal und Composer) und während einer Eingabekomposition nimmt es die Taste nicht.
+ * - „Gehe zu → Nächste Entscheidung“ (`next-decision`) öffnet reihum die nächste ausstehende Entscheidung. Bei
+ *   einer Texteingabe (`typingIn`: im Terminal, in einem Feld mit Text) und während einer Eingabekomposition nimmt
+ *   es die Taste nicht.
  * - Eine neu eintreffende Entscheidung der aktiven Session öffnet die Seite selbst, wenn niemand schreibt,
  *   markiert oder einen Dialog offen hat (`opensOnArrival`). Sie stiehlt dabei keinen Fokus: Der Fokus bleibt,
  *   wo er war; ging sein Element mit der Session weg, liegt er danach auf keinem Element. Das Betriebssystem
@@ -19,13 +20,19 @@ import { useOverlaysStore } from '../stores/overlays'
 import { useViewStore } from '../stores/view'
 import { useSidebarActions } from './use-sidebar-actions'
 
-/** Schreibt der Nutzer gerade in ein Feld? Auch das Terminal (xterm) und der Composer sind Felder. */
+/** Felder, in die man nicht schreibt, auch wenn sie `input` sind. */
+const NOT_TYPED = ['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'color', 'file', 'image']
+
+/**
+ * Ist eine Texteingabe im Gang? Im Terminal immer (xterm nimmt jede Taste), in einem Feld oder einem bearbeitbaren
+ * Element, sobald dort Text steht. Ein leeres Feld (etwa der leere Composer einer Session) hält nichts auf.
+ */
 export function typingIn(element: Element | null): boolean {
   if (!(element instanceof HTMLElement)) return false
-  if (element.isContentEditable || element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement)
-    return true
-  if (!(element instanceof HTMLInputElement)) return false
-  return !['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'color', 'file', 'image'].includes(element.type)
+  if (element.classList.contains('xterm-helper-textarea')) return true
+  if (element.isContentEditable) return (element.textContent ?? '') !== ''
+  if (element instanceof HTMLTextAreaElement) return element.value !== ''
+  return element instanceof HTMLInputElement && !NOT_TYPED.includes(element.type) && element.value !== ''
 }
 
 /** Ob Text markiert ist (nicht nur ein Cursor). */
