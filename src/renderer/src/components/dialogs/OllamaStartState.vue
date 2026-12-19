@@ -2,6 +2,7 @@
 // Der Zustand von Ollama im Dialog „Neue Session“ als Wort, mit dem Befehl, der ihn behebt, zum Kopieren (G19), und
 // ohne Installation dem Link zum Download (ollama-integration/08). Bereit: keine Zeile.
 import { computed } from 'vue'
+import { OLLAMA_DOWNLOAD_URL } from '../../../../shared/sessions/ollama'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { ollamaCommand, type OllamaStartState } from '../../sessions/ollama-start'
@@ -14,7 +15,7 @@ const t = computed(() => messages.value.sessionDialogs.newSession.ollama)
 const blocked = computed(() => props.state === 'missing' || props.state === 'stopped' || props.state === 'empty')
 const command = computed(() => ollamaCommand(props.state))
 function download(): void {
-  api.app.openExternal({ url: 'https://' + t.value.install })
+  api.app.openExternal({ url: OLLAMA_DOWNLOAD_URL })
 }
 </script>
 

@@ -7,6 +7,9 @@
 export const OLLAMA_DEFAULT_PORT = 11434
 export const OLLAMA_MAX_PORT = 65535
 
+/** Wo es Ollama gibt (ollama-integration/08); der Katalog nennt nur das Wort des Knopfs. */
+export const OLLAMA_DOWNLOAD_URL = 'https://ollama.com/download'
+
 /** `num_ctx` ohne eigene Einstellung (G7); je Modell änderbar in `ollamaContexts` (ollama-integration/09). */
 export const OLLAMA_DEFAULT_CONTEXT = 8192
 export const OLLAMA_MIN_CONTEXT = 512
