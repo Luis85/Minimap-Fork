@@ -73,7 +73,10 @@ const items = computed<MenuItem[]>(() => {
     'epic-new-feature': () => workflowDialogs.openNewFeature(id),
     'epic-assign': () => workflowDialogs.openEpic({ kind: 'assign', id }),
     'epic-edit': () => workflowDialogs.openEpic({ kind: 'edit', id }),
-    'epic-delete': () => workflowDialogs.openEpic({ kind: 'delete', id })
+    'epic-delete': () => workflowDialogs.openEpic({ kind: 'delete', id }),
+    // Ohne `place` im Zustand unsichtbar; der Entwurf hängt seine Einträge unten an.
+    'epic-move-up': () => emit('shift', -1),
+    'epic-move-down': () => emit('shift', 1)
   }).concat([
     { id: 'epic-move-up', label: words.up, key: 'Alt+↑', disabled: !!props.first, separated: true, run: () => emit('shift', -1) },
     { id: 'epic-move-down', label: words.down, key: 'Alt+↓', disabled: !!props.last, run: () => emit('shift', 1) }
