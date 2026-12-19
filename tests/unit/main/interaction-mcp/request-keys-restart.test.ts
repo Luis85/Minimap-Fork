@@ -84,7 +84,7 @@ describe('get_capabilities', () => {
     )
     expect(await tool({ tool: 'get_capabilities', input: {} })).toMatchObject({
       value: {
-        purposes: ['decision', 'quiz'],
+        purposes: ['decision', 'quiz', 'report'],
         contentTypes: [
           'custom',
           'choice',
@@ -100,6 +100,7 @@ describe('get_capabilities', () => {
           'architecture',
           'quiz',
           'api',
+          'report',
           'database'
         ]
       }

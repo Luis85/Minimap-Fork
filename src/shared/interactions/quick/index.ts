@@ -30,6 +30,7 @@ import { composeType } from './compose'
 import { databaseType } from './database'
 import { handoffType } from './handoff'
 import { matrixType } from './matrix'
+import { reportType } from './report'
 import { scopeType } from './scope'
 import { styleType } from './style'
 import type { AnyQuickType } from './quick-type'
@@ -58,6 +59,8 @@ const QUICK_TYPES = {
   quiz: quizType,
   // API-Vergleich (Ticket 54): im Rahmen ein Compose-Baum aus dem Vergleich mit Migrationsweg und einem Hinweis.
   api: apiType,
+  // Bericht (Ticket 30): Befunde mit Beleg oder Lücke, nur informativ, ohne Antwort.
+  report: reportType,
   // Datenmodell und Migrationsvorschlag (Ticket 55): im Rahmen ein Compose-Baum aus Spalte, Datentyp und Pflicht.
   database: databaseType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
