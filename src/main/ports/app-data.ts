@@ -27,6 +27,8 @@ export const APP_FILES = {
   nativeSessions: 'native-sessions.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
+  /** Die Sessions je Umgebung und Epic, die „Neue Session in diesem Epic“ startete (kosten/11). */
+  epicSessions: 'epic-sessions.json',
   layouts: 'layouts.json',
   workspaceLibrary: 'workspace-library.json',
   worktrees: 'worktrees.json',

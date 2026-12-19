@@ -17,6 +17,7 @@ import {
   saveWorkflowConfig,
   extraDecisions,
   createReviewNotes,
+  createEpicSessions,
   decideTicket,
   createSerially,
   storedWorkflowEntry,
@@ -155,6 +156,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     return (await reviewBinding(sender, registry, parts.inboxCoordinator))?.root
   }
   const extras = extraDecisions(appData)
+  const epicSessions = createEpicSessions(appData)
   const history = parts.board?.state?.reviewHistory
   return router.area(workflow, {
     reviewHistory: (_, sender) => history?.read(environmentPathOf(sender)) ?? null,
@@ -375,6 +377,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
       parts.board.watch.refreshWorkflow(sender)
       return result
     },
+    linkEpicSession: ({ epic, sessionId }, sender) => epicSessions.link(environmentPathOf(sender), epic, sessionId),
     unlinkFeatureSession: async (input, sender) => {
       const environmentPath = environmentPathOf(sender)
       const result = await unlinkFeatureSession(await boardWriteOf(parts, environmentPath), input)
