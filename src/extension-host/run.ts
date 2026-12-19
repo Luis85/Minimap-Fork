@@ -47,6 +47,7 @@ interface MainPart {
 type CoreApi = ReturnType<typeof createApi>
 
 interface Running {
+  readonly key: string
   readonly extension: ReturnType<typeof lazyExtension>
   /** Die angemeldeten Eingreifer der Instanz, je Ebene (architecture/136). */
   readonly intercepts: Map<InterceptLevel, InterceptHandler<InterceptLevel>>
@@ -122,7 +123,12 @@ async function startAll(
     const intercept = interceptsOf(manifest, intercepts)
     const made = createExtensionApi(client, { ...manifest, enter, intercept }, repeat)
     const extension = lazyExtension(() => load(part), made.api)
-    const one = { extension, intercepts, dispose: () => (extension.dispose(), made.dispose(), intercepts.clear()) }
+    const one = {
+      key: part.key,
+      extension,
+      intercepts,
+      dispose: () => (extension.dispose(), made.dispose(), intercepts.clear())
+    }
     running.set(part.key, one)
     enter()
     const started = await within(extension.activate())
@@ -160,16 +166,21 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
     const { call, key, level, step } = asked.output
     const one = running.get(key)
     if (!one) return area.reply({ call, answer: { reason: 'not-running' } })
-    const handler = one.intercepts.get(level)
-    if (!handler) return area.reply({ call, answer: { output: { allow: true } } })
-    area.enter({ key })
-    void Promise.resolve()
-      .then(() => handler(step as never))
-      .then(
-        (output) => area.reply({ call, answer: { output } }),
-        () => area.reply({ call, answer: { reason: 'failed' } })
-      )
+    void answerIntercept(one, level, step).then((answer) => area.reply({ call, answer }))
   })
+  /** Erst nach `activate`: Vorher hat die Instanz ihre Eingreifer vielleicht noch nicht angemeldet (fail-closed). */
+  async function answerIntercept(one: Running, level: InterceptLevel, step: unknown) {
+    const started = await one.extension.activate()
+    if ('reason' in started) return { reason: started.reason === 'disposed' ? 'not-running' : started.reason } as const
+    const handler = one.intercepts.get(level)
+    if (!handler) return { output: { allow: true } }
+    area.enter({ key: one.key })
+    try {
+      return { output: await handler(step as never) }
+    } catch {
+      return { reason: 'failed' } as const
+    }
+  }
 
   const events = hostEvents(core.events)
   await startAll(core, events, load, running)

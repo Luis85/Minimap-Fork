@@ -92,7 +92,6 @@ import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions, type HostRoutes } from './user-extensions'
 import { routeExtensionHost } from './extension-host'
 import type { UserExtensions } from '../plugins/user-extensions'
-import type { ExtensionHost } from '../plugins/extension-host'
 import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
 import type { EventSink } from '../../ports/event-sink'
 import type { LocalEvents } from '../../page/local-events'
@@ -117,7 +116,7 @@ export interface RouteDependencies {
     'list' | 'trust' | 'revokeTrust' | 'keyOf' | 'manifestOf' | 'readyManifests' | 'development'
   >
   /** Die Aufsicht über den Erweiterungs-Host-Prozess und der Neustart der App (erweiterungen/12). */
-  extensionHost: HostRoutes & Parameters<typeof routeExtensionHost>[1] & Partial<Pick<ExtensionHost, 'interceptors'>>
+  extensionHost: HostRoutes & Parameters<typeof routeExtensionHost>[1]
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined
@@ -280,35 +279,25 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   // Die Eingreifer vor Lauf und Aufgabe (architecture/136): erst die Kern-Erweiterungen, dann die Nutzer-Erweiterungen
   // im Erweiterungs-Host.
   const interceptors = createInterceptors(() => parts.extensionHost.interceptors?.() ?? [])
+  // Nachlesen wie eine Verbindung (architecture/124, 129); erst nach dem Zusammenbau gerufen, wenn der Katalog steht.
+  const since = (cursor: EventId) =>
+    Promise.resolve().then(() =>
+      parts.eventJournal.since(cursor, (event) => extensionEvents.accepts(event) && pluginEvents.accepts(event))
+    )
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
   const plugins = switchMainPlugins(mainPlugins, router, pluginParts, log, {
     interceptors,
     contributions: parts.contributions,
     settings: parts.settings,
     events: parts.ownEvents,
-    // Lesen wie eine Verbindung (architecture/124); nachgelesen nach dem Zusammenbau, wenn der Katalog steht.
-    ...(parts.localEvents && {
-      feed: {
-        on: parts.localEvents.on,
-        since: (cursor) =>
-          Promise.resolve().then(() =>
-            parts.eventJournal.since(cursor, (event) => extensionEvents.accepts(event) && pluginEvents.accepts(event))
-          )
-      }
-    })
+    ...(parts.localEvents && { feed: { on: parts.localEvents.on, since } })
   })
   // Ereignisse der Kern-Erweiterungen gehören zum Katalog, solange sie laufen (architecture/123).
   const pluginEvents = pluginEventCatalog(plugins.running)
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
   const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
-  const feed = parts.localEvents && {
-    every: parts.localEvents.every,
-    since: (cursor: EventId) =>
-      Promise.resolve().then(() =>
-        parts.eventJournal.since(cursor, (event) => extensionEvents.accepts(event) && pluginEvents.accepts(event))
-      )
-  }
+  const feed = parts.localEvents && { every: parts.localEvents.every, since }
   const runRoutes = routeWorkflowRuns(router, { ...parts, feed, interceptors })
   return disposeAll(
     [

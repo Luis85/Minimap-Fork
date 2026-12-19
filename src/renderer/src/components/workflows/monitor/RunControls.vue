@@ -41,6 +41,10 @@ const failedBy = computed(() => {
   const held = props.point.kind === 'intercepted' || props.point.blockedBy === 'interceptor'
   return held ? props.point.interventions?.findLast((one) => one.result === 'failed')?.interceptor : undefined
 })
+/** Die offenen Aufgaben mit ihren Aktionen; die angehaltene bietet statt „Erneut versuchen“ die Knöpfe oben. */
+const actionable = computed(() =>
+  props.point.state.pending.filter((one) => !failedBy.value || one.invocationId !== props.point.invocationId)
+)
 async function recheck(skip?: string) {
   await store.change({ ...reference.value, kind: 'intercept', ...(skip && { skip }) })
 }
@@ -126,9 +130,9 @@ async function revoke() {
       {{ l.interventions.skip(failedBy) }}
     </button>
   </div>
-  <template v-else-if="live"
+  <template v-if="live"
     ><RunPendingActions
-      v-for="pending in point.state.pending"
+      v-for="pending in actionable"
       :key="pending.invocationId"
       :pending="pending"
       :node="run.definition.nodes.find((n) => n.id === pending.nodeId)"

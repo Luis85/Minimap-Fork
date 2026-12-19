@@ -271,7 +271,8 @@ export function createRunMonitor(parts: Parts) {
       trigger: 'manual',
       source: runId,
       values: point.state.initial,
-      limits: point.state.limits
+      limits: point.state.limits,
+      test: !!parent.run.testNodeId
     })
     return delivery.accept(runs.fork(runId, sequence, newRunId, gate), page)
   }
@@ -288,7 +289,8 @@ export function createRunMonitor(parts: Parts) {
       trigger: 'manual',
       source: run.runId,
       values: last.state.initial,
-      limits: last.state.limits
+      limits: last.state.limits,
+      test: !!run.testNodeId
     })
     const current = runs.get(run.runId)
     if ('reason' in current) return current

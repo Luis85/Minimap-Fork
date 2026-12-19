@@ -30,6 +30,8 @@ export interface RunSubject {
   limits?: Partial<EngineLimits> | undefined
   /** Eingreifer, die eine Person für diesen Lauf übersprang. */
   skip?: ReadonlySet<string> | undefined
+  /** Ein Testlauf einer einzelnen Aufgabe (`testNodeId`): Eingreifer fragt er nie. */
+  test?: boolean | undefined
 }
 
 /** Das Urteil vor dem Lauf, als Daten für das Journal: begonnen mit `values`, angehalten oder abgelehnt. */
@@ -105,7 +107,7 @@ export function createGates(parts: Parts) {
 
   /** Vor dem Lauf; ohne Eingreifer sofort, mit den unveränderten Werten. */
   async function beforeRun(subject: RunSubject): Promise<RunVerdict> {
-    const list = parts.interceptors?.list('run') ?? []
+    const list = subject.test ? [] : (parts.interceptors?.list('run') ?? [])
     if (!list.length) return { values: subject.values, gate: { interventions: [] } }
     const first = stepOf(environment, subject)
     const verdict = await runChain(list, first, {

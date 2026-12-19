@@ -99,3 +99,32 @@ it('ein ausgefallener Eingreifer: erneut prüfen oder ihn überspringen', async 
   ])
   wrapper.unmount()
 })
+
+it('eine angehaltene Aufgabe: die Knöpfe des Eingriffs statt „Erneut versuchen“; andere offene Aufgaben bleiben bedienbar', () => {
+  const started = startWorkflow(definition, 'run')
+  if ('reason' in started) throw new Error(started.reason)
+  const [first] = started.state.pending
+  if (!first) throw new Error('Auftrag fehlt')
+  const held = { ...first, status: 'failed' as const }
+  const other = { ...first, invocationId: first.invocationId + 100, status: 'failed' as const }
+  const point: WorkflowCheckpoint = {
+    sequence: 1,
+    issued: [],
+    kind: 'blocked',
+    at: 10,
+    invocationId: first.invocationId,
+    blockedBy: 'interceptor',
+    state: { ...started.state, pending: [held, other] },
+    interventions: [{ interceptor: 'wache', result: 'failed', failure: 'crash', task: 'ask' }]
+  }
+  const run: WorkflowRun = { runId: 'run', definition, checkpoints: [point] }
+  const api = createFakeApi()
+  api.answer(workflowRuns.list, () => ({ items: [] }))
+  const { wrapper } = mountWithApp(RunControls, { props: { run, point }, api, language: 'de' })
+  expect(wrapper.findAll('[data-action="intercept"] button').map((button) => button.text())).toEqual([
+    'Erneut prüfen',
+    'wache überspringen'
+  ])
+  expect(wrapper.findAll('button').filter((button) => button.text().endsWith('Erneut versuchen'))).toHaveLength(1)
+  wrapper.unmount()
+})

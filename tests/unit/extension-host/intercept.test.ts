@@ -28,7 +28,7 @@ const manifest = (id: string) => ({
   messages: { en: {} }
 })
 
-async function hosted(modules: Record<string, { activate?: (context: ExtensionContext) => void }>) {
+async function hosted(modules: Record<string, { activate?: (context: ExtensionContext) => unknown }>) {
   const { port1, port2 } = channelMain()
   cleanups.push(() => (port1.close(), port2.close()))
   const core = fakeCore(portStream(port1), {
@@ -119,5 +119,23 @@ describe('Eingreifer im Erweiterungs-Host', () => {
     off?.()
     ask(1, 'wache')
     await vi.waitFor(() => expect(replies()).toEqual([{ call: 1, answer: { output: { allow: true } } }]))
+  })
+
+  it('während activate noch läuft, wartet die Antwort auf die Anmeldung, statt zu erlauben', async () => {
+    let ready: () => void = () => {}
+    const { ask, replies, entered } = await hosted({
+      wache: {
+        activate: async ({ api }) => {
+          await new Promise<void>((resolve) => (ready = resolve))
+          api.workflows.intercept('task', () => ({ reject: 'gesperrt' }))
+        }
+      }
+    })
+    await vi.waitFor(() => expect(entered()).toHaveLength(1))
+    ask(1, 'wache')
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(replies()).toEqual([])
+    ready()
+    await vi.waitFor(() => expect(replies()).toEqual([{ call: 1, answer: { output: { reject: 'gesperrt' } } }]))
   })
 })
