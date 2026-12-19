@@ -26,5 +26,20 @@ export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly Quick
     { path: '/payload/changeIds', rule: 'too_few', when: 'answer misses a shown change' },
     { path: '/payload/changeIds/<i>', rule: 'unique_ids', when: 'answer names a change twice' },
     { path: '/payload/changeIds/<i>', rule: 'known_option', when: 'answer names an unknown change' }
+  ],
+  // Ticket 30: Bericht; nur der Inhalt wird geprüft, eine Antwort gibt es nicht.
+  report: [
+    { path: '/content/findings', rule: 'too_few', when: 'no finding' },
+    { path: '/content/findings/<i>/source', rule: 'required', when: 'finding with neither source nor unverified' },
+    {
+      path: '/content/findings/<i>/unverified',
+      rule: 'invalid_value',
+      when: 'finding with both source and unverified'
+    },
+    { path: '/content/findings/<i>/id', rule: 'unique_ids', when: 'two findings share an id' },
+    { path: '/content/checks/<i>/id', rule: 'unique_ids', when: 'two checks share an id' },
+    { path: '/content/checks/<i>/test', rule: 'required', when: 'check result without a named test' },
+    { path: '/content/checks/<i>/findingIds/<i>', rule: 'known_option', when: 'check names an unknown finding' },
+    { path: '/payload', rule: 'invalid_value', when: 'any answer: a report has none' }
   ]
 }
