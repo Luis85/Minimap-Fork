@@ -132,6 +132,21 @@ export const interactions = {
     out: v.union([item, refused])
   }),
   /**
+   * Ein ausdrücklicher Kommentar zu einer Zeile eines Datenknotens (Ticket 37) für die gezeigte Fassung: ergibt das
+   * Ereignis `feedback` mit dem Anker; ein Anker, den der Baum nicht kennt, ist `invalid_input`. Dieselbe `eventId`
+   * sendet einmal.
+   */
+  comment: request('interactions.comment', {
+    in: v.object({
+      interactionId: interactionIdSchema,
+      version: counterSchema,
+      eventId: interactionEventIdSchema,
+      anchor: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
+      comment: v.pipe(v.string(), v.minLength(1), v.maxLength(OWN_ANSWER_MAX), v.regex(/\S/))
+    }),
+    out: v.union([item, refused])
+  }),
+  /**
    * Der Nutzer bestätigt die Folgeaktion, die der Gast vorschlug (`proposal.action` der gezeigten Fassung):
    * Erst das ergibt das Ereignis `request`. Eine andere oder keine vorgeschlagene Aktion ist `conflict`,
    * ebenso Daten, die nicht mehr die gezeigten sind (`data`: genau die aus `proposal`).

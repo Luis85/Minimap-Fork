@@ -30,6 +30,7 @@ import { optionOfProposal, pageOf, pageSourceOf } from '../../shared/interaction
 import { frameQuestionOf, selectable, type FrameSelection } from '../../shared/interactions/frame-question'
 import { createLocalDrafts } from './local-drafts'
 import { quickFrameSubmission } from '../../shared/interactions/quick/submission'
+import { commentSubmission, type FrameComment } from '../../shared/interactions/quick/compose-comment'
 import {
   draftView,
   frameItemOf,
@@ -415,6 +416,15 @@ export function createInteractionFrame(parts: FrameParts) {
     return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
   }
 
+  /** Ein ausdrücklicher Kommentar zu einer Zeile (Ticket 37): wie eine Aktion nur aus dem Fenster und der Fassung. */
+  function comment(owner: BrowserOwner, id: InteractionId, input: FrameComment): FrameItem | FrameRefusal {
+    claimBlock(owner, id)
+    const interaction = shownTo(owner, id, input.version)
+    if ('reason' in interaction) return interaction
+    const raw = commentSubmission(interaction, input)
+    return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
+  }
+
   /**
    * Der Nutzer bestätigt die vorgeschlagene Folgeaktion: nur genau die, die der
    * Gast für diese Fassung vorschlug, mit den Daten, die der Rahmen zeigte.
@@ -521,6 +531,7 @@ export function createInteractionFrame(parts: FrameParts) {
     propose,
     send,
     select,
+    comment,
     confirmRequest,
     place,
     stop,

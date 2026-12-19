@@ -120,6 +120,16 @@ export const interactions = {
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */
+  /** Datenknoten im Compose-Baum (agent-driven-interactions/37): Stelle öffnen und Kommentar mit Anker. */
+  composeData: {
+    openSource: 'Stelle öffnen',
+    notFound: 'Datei nicht in der Umgebung',
+    comment: 'Kommentieren',
+    commentLabel: (row: string) => `Kommentar zu ${row}`,
+    sendComment: 'Kommentar senden',
+    cancel: 'Abbrechen',
+    commented: 'Kommentar gesendet'
+  },
   compose: {
     amount: (value: number, unit?: string) => (unit ? `${value} ${unit}` : String(value)),
     unset: 'Nicht gesetzt',

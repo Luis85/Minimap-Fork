@@ -18,6 +18,7 @@ import { compareFits, compareLeafOf } from './compare-leaf'
 import { fieldDraftFits, fieldFits, manyLeafSchema, singleLeafSchema } from './compose-fields'
 import { planDraftFits, planFits, planLeafSchema, planWithinLimit } from './compose-plan'
 import { textDraftFits, textFits, textLeafSchema } from './compose-text'
+import { composeDataNode } from './compose-data'
 
 /**
  * Eine ID, die als Schlüssel der Werte dient: kein Name, den jedes Objekt schon erbt (`__proto__`, `constructor`,
@@ -93,7 +94,12 @@ const stepsNode = v.strictObject({
 })
 
 /** Die Knoten oben im Baum, wie Inhalt und Vertrag des Rahmens sie lesen. */
-export const composeNodesSchema = listOf(v.variant('kind', [...leafSchema.options, stepsNode]), 1, COMPOSE_LIMITS.nodes)
+export const composeNodesSchema = listOf(
+  // Der Datenknoten (Ticket 37) zeigt nur und ist kein Blatt: kein Wert, keine Antwort.
+  v.variant('kind', [...leafSchema.options, stepsNode, composeDataNode]),
+  1,
+  COMPOSE_LIMITS.nodes
+)
 
 export type ComposeLeaf = v.InferOutput<typeof leafSchema>
 export type ComposeNode = v.InferOutput<typeof composeNodesSchema>[number]
@@ -108,9 +114,12 @@ export const composeValuesSchema = v.pipe(
   v.check((values) => Object.keys(values).length <= COMPOSE_LIMITS.leaves)
 )
 
-/** Die Blätter in der Reihenfolge des Baums, auch die in Schritten. */
+/** Die Blätter in der Reihenfolge des Baums, auch die in Schritten; ein Datenknoten (Ticket 37) ist keins. */
 export const leavesOf = (nodes: readonly ComposeNode[]): ComposeLeaf[] =>
-  nodes.flatMap((node) => (node.kind === 'steps' ? node.steps.flatMap((step) => step.children) : [node]))
+  nodes.flatMap((node) => {
+    if (node.kind === 'data') return []
+    return node.kind === 'steps' ? node.steps.flatMap((step) => step.children) : [node]
+  })
 
 const isPermutation = (order: readonly string[], ids: readonly string[]): boolean =>
   order.length === ids.length && new Set(order).size === order.length && order.every((id) => ids.includes(id))

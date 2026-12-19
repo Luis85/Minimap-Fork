@@ -95,6 +95,16 @@ export const interactions: InteractionMessages = {
     handoff: 'Handoff'
   },
   recommended: 'Recommended',
+  /** Datenknoten im Compose-Baum (agent-driven-interactions/37): Stelle öffnen und Kommentar mit Anker. */
+  composeData: {
+    openSource: 'Open location',
+    notFound: 'File not in this environment',
+    comment: 'Comment',
+    commentLabel: (row: string) => `Comment on ${row}`,
+    sendComment: 'Send comment',
+    cancel: 'Cancel',
+    commented: 'Comment sent'
+  },
   compose: {
     amount: (value, unit) => (unit ? `${value} ${unit}` : String(value)),
     unset: 'Not set',

@@ -1,7 +1,9 @@
 // Ticket 11, Q89: Ein Kurztyp rendert als Baustein im App-Rahmen, ohne Gast. Der Rahmen zeigt ihn nur in einem
 // Fenster, setzt die Auswahl selbst (sie sendet nie), merkt sie im Checkpoint und sendet über den Rückweg des
 // Kurztyps; die Sperre eines anderen Fensters gilt wie bei der Custom-Seite. Ebenso der Compose-Baum: Werte je Blatt.
+// Ticket 37: Ein Datenknoten trägt keinen Wert; ein Kommentar zu einer Zeile ergibt `feedback` mit Anker.
 import compose from '@fixtures/agent-driven-interactions/quick/compose.json'
+import data from '@fixtures/agent-driven-interactions/quick/compose-data.json'
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { createInteractionFrame } from '@src/main/interaction-frame'
@@ -245,5 +247,62 @@ describe('Compose-Baum im App-Rahmen', () => {
     await first.frame.close(fakePage(1), I1)
     const again = start(first.memory, first.memory.restart())
     expect(again.frame.items(ENV)[0]).toMatchObject({ values: { share: 30 } })
+  })
+})
+
+describe('Datenknoten im App-Rahmen (Ticket 37)', () => {
+  const withData = () => created({ content: data.example.content })
+  const note = (anchor: string, eventId = 'k1', version = 1) => ({
+    version,
+    eventId: eid(eventId),
+    anchor,
+    comment: 'Woher kommt der Wert?'
+  })
+
+  it('zeigt den Datenknoten im Baum, setzt für ihn aber keinen Wert', async () => {
+    const { frame } = await withData()
+    await frame.open(fakePage(1), I1)
+    expect(frame.items(ENV)[0]?.compose?.map((node) => node.kind)).toEqual(['data', 'choice'])
+    expect(frame.select(fakePage(1), I1, { version: 1, leafId: 'latency', value: 'search' })).toEqual({
+      reason: 'invalid_input',
+      path: '/leafId'
+    })
+  })
+
+  it('macht aus einem Kommentar genau ein Ereignis feedback mit dem Anker; die Frage bleibt offen', async () => {
+    const { frame, controller, tool } = await withData()
+    await frame.open(fakePage(1), I1)
+    expect(frame.comment(fakePage(1), I1, note('latency/login'))).toMatchObject({ state: 'pending' })
+    expect(frame.comment(fakePage(1), I1, note('latency/login'))).toMatchObject({ state: 'pending' })
+    const events = controller.book().interactions['i1']?.events ?? []
+    expect(events.map((event) => [event.kind, event.payload])).toEqual([
+      ['feedback', { anchor: 'latency/login', comment: 'Woher kommt der Wert?' }]
+    ])
+    const waited = await tool({ tool: 'wait_for_response', input: { interactionId: 'i1', afterSequence: 0 } })
+    expect(waited).toMatchObject({ value: { event: { kind: 'feedback', payload: { anchor: 'latency/login' } } } })
+  })
+
+  it('weist einen unbekannten Anker, ein anderes Fenster und eine alte Fassung ab', async () => {
+    const { frame, controller } = await withData()
+    await frame.open(fakePage(1), I1)
+    expect(frame.comment(fakePage(1), I1, note('latency/gone'))).toEqual({ reason: 'invalid_input', path: '/anchor' })
+    expect(frame.comment(fakePage(2), I1, note('latency/login'))).toEqual({ reason: 'unauthorized' })
+    expect(frame.comment(fakePage(1), I1, note('latency/login', 'k2', 2))).toEqual({ reason: 'conflict' })
+    expect(controller.book().interactions['i1']?.events).toEqual([])
+  })
+
+  it('nimmt einen Kommentar auch als erste Aktion an, etwa aus der Karte im Chat; danach gilt die Frage hier', async () => {
+    const { frame } = await withData()
+    expect(frame.comment(fakePage(1), I1, note('latency/login'))).toMatchObject({ state: 'pending', shownHere: true })
+    expect(frame.comment(fakePage(2), I1, note('latency/search', 'k2'))).toEqual({ reason: 'unauthorized' })
+  })
+
+  it('lässt nach einem Kommentar die Antwort offen; Auswahl und Senden beantworten die Frage', async () => {
+    const { frame } = await withData()
+    const commented = frame.comment(fakePage(1), I1, note('latency/login'))
+    expect(commented).not.toHaveProperty('sent')
+    frame.select(fakePage(1), I1, { version: 1, leafId: 'next', value: 'search' })
+    const sent = frame.send(fakePage(1), I1, { action: 'send', version: 1, eventId: eid('s1'), values: data.answer })
+    expect(sent).toMatchObject({ state: 'answered', sent: { kind: 'answer', values: data.answer } })
   })
 })

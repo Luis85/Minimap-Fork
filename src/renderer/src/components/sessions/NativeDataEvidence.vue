@@ -33,13 +33,16 @@ defineExpose({ focus: () => view.value?.focus() })
     </p>
     <blockquote v-if="row.evidence?.excerpt" dir="auto">{{ t.excerpt(row.evidence.excerpt) }}</blockquote>
     <div>
-      <button
-        class="button quiet small"
-        type="button"
-        @click="emit('quote', evidenceQuote(block, row, t, currentLocale()))"
-      >
-        {{ t.reference }}
-      </button>
+      <!-- Der Datenknoten im Compose-Baum (Ticket 37) setzt eigene Aktionen statt der Übernahme in den Composer. -->
+      <slot>
+        <button
+          class="button quiet small"
+          type="button"
+          @click="emit('quote', evidenceQuote(block, row, t, currentLocale()))"
+        >
+          {{ t.reference }}
+        </button>
+      </slot>
     </div>
   </section>
 </template>

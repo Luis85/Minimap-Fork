@@ -9,7 +9,10 @@ import type { Messages } from '../../../shared/i18n'
 import type { NativeBlock } from '../../../shared/sessions/native-blocks'
 import type { NativeRow } from './native-timeline'
 import { blockText } from './native-block-view'
-import { assignment, assignmentWord, cellText, evidenceQuote, type DataBlock } from './native-data-view'
+import { assignment, assignmentWord, cellText, evidenceQuote } from './native-data-view'
+
+/** Ein Datenblock des Verlaufs: der Datensatz mit Hülle (Block-ID, Fassung, Textalternative). */
+type DataBlock = Extract<NativeBlock, { type: 'data' }>
 
 type Words = { blocks: Messages['nativeChat']['blocks']; handoff: Messages['nativeHandoff'] }
 

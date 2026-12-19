@@ -21,6 +21,7 @@ import {
 } from './compose-tree'
 import { firstRepeat } from './choice'
 import { compareProblem } from './compare-leaf'
+import { dataNodeProblem, type ComposeDataNode } from './compose-data'
 import type { QuickType } from './quick-type'
 
 const composeContent = v.strictObject({
@@ -32,9 +33,12 @@ const composeContent = v.strictObject({
 type ComposeContent = v.InferOutput<typeof composeContent>
 
 /** Jede ID des Baums mit ihrem Pfad im Inhalt ab `/content`, in der Reihenfolge des Baums. */
-function placesOf(nodes: readonly ComposeNode[]): { id: string; path: string; leaf?: ComposeLeaf }[] {
+function placesOf(
+  nodes: readonly ComposeNode[]
+): { id: string; path: string; leaf?: ComposeLeaf; data?: ComposeDataNode }[] {
   return nodes.flatMap((node, index) => {
     const at = `/content/children/${index}`
+    if (node.kind === 'data') return [{ id: node.id, path: at, data: node }]
     if (node.kind !== 'steps') return [{ id: node.id, path: at, leaf: node }]
     return [
       { id: node.id, path: at },
@@ -84,6 +88,22 @@ function limitProblem(nodes: readonly ComposeNode[], leaf: ComposeLeaf, path: st
   return breach(`${path}/limit/leafId`, 'known_option')
 }
 
+/**
+ * Ein Baum braucht mindestens ein Blatt (Ticket 37): Ein Datenknoten allein hätte keine Antwort, die „Senden“
+ * schicken könnte; Daten ohne Entscheidung zeigt der Datenblock im Gespräch. Höchstens `COMPOSE_LIMITS.leaves`.
+ */
+function leafCountProblem(children: readonly ComposeNode[]): Refusal<'invalid_input'> | undefined {
+  const count = leavesOf(children).length
+  if (count === 0) return breach('/content/children', 'too_few')
+  return count > COMPOSE_LIMITS.leaves ? breach('/content/children', 'too_many') : undefined
+}
+
+/** Die Fachregel, die ein Blatt (auch der Zeitrahmen eines Plans) oder ein Datenknoten (Ticket 37) bricht. */
+const placeProblem =
+  (nodes: readonly ComposeNode[]) =>
+  ({ leaf, data, path }: ReturnType<typeof placesOf>[number]) =>
+    leaf ? (leafProblem(leaf, path) ?? limitProblem(nodes, leaf, path)) : data && dataNodeProblem(data, path)
+
 export const composeType: QuickType<'compose', ComposeContent> = {
   type: 'compose',
   content: composeContent,
@@ -91,12 +111,9 @@ export const composeType: QuickType<'compose', ComposeContent> = {
     const places = placesOf(children)
     const twice = firstRepeat(places.map((place) => place.id))
     if (twice !== undefined) return breach(places[twice]?.path ?? '/content/children', 'unique_ids')
-    if (leavesOf(children).length > COMPOSE_LIMITS.leaves) return breach('/content/children', 'too_many')
-    for (const { leaf, path } of places) {
-      const problem = leaf && (leafProblem(leaf, path) ?? limitProblem(children, leaf, path))
-      if (problem) return problem
-    }
-    return undefined
+    const counted = leafCountProblem(children)
+    if (counted) return counted
+    return places.map(placeProblem(children)).find((problem) => problem !== undefined)
   },
   title: (content) => content.title,
   checkAnswer(content, payload, base) {
