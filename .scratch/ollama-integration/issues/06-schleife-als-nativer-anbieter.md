@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 06: Die Schleife als nativer Anbieter
 
 **What to build:** `NativeAgentProvider` für Ollama: Stream über `/api/chat`, Werkzeugaufrufe über das Register, Freigaben, eigener Kontextspeicher, Systemprompt, Kontextgröße, Denken, Unterbrechen und Fehler.
@@ -21,3 +24,5 @@
 - [ ] Nach 25 Werkzeugaufrufen in einem Lauf endet er mit „Schrittgrenze erreicht“ als Wort; eine neue Nachricht setzt fort (G27).
 
 ## Comments
+
+- 2026-12-19, Orchestrator: gebaut in Welle 4, Prüfung am Ende. Commits e0cdcc3ab, b14b3c213, eff4dba3d, cfe1c40d9, Merge 9e2d30e77. Abweichungen: der Port bekommt optional `forget` (Löschen erreicht sonst den Adapter nicht, G10 sagt „Port bleibt unverändert“), neue Ereignisse `thinking-delta` und `usage`, neue Gründe `step-limit`, `context-full`, `server-crashed`; die Registertypen liegen jetzt im Port `local-tools.ts`. Denken läuft als Aufwand `high`. Tests kamen nach dem Code, nicht davor. „Kontext voll“ ist nur gegen den Fake geprüft, nicht gegen einen echten Überlauf.
