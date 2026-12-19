@@ -11,6 +11,10 @@ import { useEnvironmentStore } from '../../stores/environment'
 import AppIcon from '../ui/AppIcon.vue'
 import { mailTranscript } from '../../sessions/mail-transcript'
 import type { MailJob } from '../../../../shared/sessions/native-mail'
+import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
+import NativeBlock from './NativeBlock.vue'
+import { inertHtml } from '../../sessions/native-block-view'
+import { useNativeBlockHtml } from '../../composables/use-native-block-html'
 const props = defineProps<{
   mailJobs?: MailJob[] | undefined
   rows: NativeRow[]
@@ -20,6 +24,8 @@ const props = defineProps<{
   observing?: boolean
   ended?: boolean
   cwd?: string | undefined
+  /** Der Stand der Session, an den Inhaltsblöcke Aktionen binden; fehlt beim Beobachten. */
+  live?: NativeSnapshot | undefined
 }>()
 const emit = defineEmits<{
   quote: [text: string]
@@ -34,11 +40,7 @@ const messages = useMessages()
 const t = computed(() => messages.value.nativeChat)
 function renderAnswer(text: string) {
   try {
-    // Weblinks und Bildquellen aus Agentenantworten bleiben im Chat inaktiv.
-    return renderMessageMarkdown(text, currentLanguage())
-      .trimEnd()
-      .replaceAll(' href="', ' data-href="')
-      .replaceAll(' data-image-source="', ' data-inert-image="')
+    return inertHtml(renderMessageMarkdown(text, currentLanguage()).trimEnd())
   } catch {
     return undefined
   }
@@ -62,6 +64,7 @@ const answers = computed<Answers>((previous) => {
   }
   return result
 })
+const blockHtml = useNativeBlockHtml(() => props.rows)
 const copied = ref<string>()
 const copyFailed = ref(false)
 const showIntro = computed(() => !props.rows.length && !props.mailJobs?.length && props.ready)
@@ -70,6 +73,7 @@ const displayRows = computed(() => {
   let prompt: string | undefined
   return grouped(mailTranscript(props.rows, props.mailJobs)).map((row) => {
     if (row.kind === 'exploration') return row
+    if (row.kind === 'block') return { ...row, copyLabel: copied.value === row.id ? t.value.copied : t.value.copy }
     if (row.kind === 'event') return { ...row, prompt, retryable: !props.observing && !props.ended && !!prompt }
     const text = row.text ?? props.texts.get(row.id)
     if (row.kind === 'user') prompt = text
@@ -114,6 +118,14 @@ async function copy(id: string, text: string) {
         :retryable="row.retryable"
         @restore="emit('restore', row.prompt!, true, $event)"
         @review="(sequence, trigger) => $emit('review', sequence, trigger)"
+      />
+      <NativeBlock
+        v-else-if="row.kind === 'block'"
+        :row="row"
+        :html="blockHtml(row.block)"
+        :copy-label="row.copyLabel"
+        :live="live"
+        @copy="copy(row.id, $event)"
       />
       <NativeMessage
         v-else-if="row.text !== undefined"

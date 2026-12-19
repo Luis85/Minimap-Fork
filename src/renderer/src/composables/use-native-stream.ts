@@ -58,6 +58,10 @@ export function useNativeStream(threadId: string) {
   const rows = shallowReactive<NativeRow[]>([])
   let messageId: string | undefined
   const timeline = createTimeline(rows)
+  function end() {
+    if (messageId) push({ type: EventType.TEXT_MESSAGE_END, messageId })
+    messageId = undefined
+  }
   function append(event: NativeEvent) {
     if (event.kind === 'context-usage') return
     if (event.kind === 'text-delta') {
@@ -69,8 +73,14 @@ export function useNativeStream(threadId: string) {
       push({ type: EventType.TEXT_MESSAGE_CONTENT, messageId, delta: event.text })
       return
     }
-    if (messageId) push({ type: EventType.TEXT_MESSAGE_END, messageId })
-    messageId = undefined
+    // Wie beim Wiederöffnen: Nur ein neuer Block beendet die laufende Antwort, eine neue Fassung nicht.
+    if (event.kind === 'block') {
+      const before = rows.length
+      timeline.activity(event)
+      if (rows.length > before) end()
+      return
+    }
+    end()
     if (event.kind === 'started') push({ type: EventType.RUN_STARTED, threadId, runId: event.runId })
     if (event.kind === 'completed') push({ type: EventType.RUN_FINISHED, threadId, runId: event.runId })
     timeline.activity(event)

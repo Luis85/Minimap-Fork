@@ -235,6 +235,7 @@ function quote(text: string) {
           :texts="texts"
           :ready="ready"
           :provider="provider"
+          :live="unavailable ? undefined : snapshot"
           @quote="quote"
           @fork="branch = $event"
           @restore="restorePrompt"

@@ -1,4 +1,5 @@
 import { nativeQueue } from './native-queue'
+import { nativeBlocks } from './native-blocks'
 export const nativeChat = {
   /** Ordner im Übergang (Start, Fortsetzen, Stopp) oder von einem unbeaufsichtigten Auftrag belegt (ADR 0024). */
   writer: {
@@ -39,6 +40,7 @@ export const nativeChat = {
     assistant: 'Assistant'
   },
   queue: nativeQueue,
+  blocks: nativeBlocks,
   nativeManagement: {
     close: 'End agent session',
     closeHint: 'You can read the history and resume the session under Ended.',

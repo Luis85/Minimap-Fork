@@ -70,7 +70,7 @@ export function useNativeHandoff(props: HandoffProps, close: () => void) {
   )
   function latest(kind: 'assistant' | 'user') {
     const row = props.rows.findLast((item) => item.kind === kind)
-    return row && row.kind !== 'event' ? (row.text ?? props.texts.get(row.id)) : undefined
+    return row?.kind === 'user' || row?.kind === 'assistant' ? (row.text ?? props.texts.get(row.id)) : undefined
   }
   function append(value?: string) {
     if (!value) return
