@@ -2,7 +2,7 @@ import type { SessionStatus } from '../../../shared/session'
 import { m } from '../composables/use-i18n'
 
 /** Was Beenden bei einer Agenten-Session tut: beenden oder, schon beendet, den Verlauf lokal löschen. */
-export type NativeEndAction = 'close' | 'deleteHistory'
+type NativeEndAction = 'close' | 'deleteHistory'
 
 /**
  * Beenden einer Agenten-Session (Kachel, „Beendet“, Kopfzeile und ⋯ des Feldes,
