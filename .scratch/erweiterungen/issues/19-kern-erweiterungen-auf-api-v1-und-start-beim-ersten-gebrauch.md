@@ -463,6 +463,6 @@ Prüfungen der Runde (`MINIMAP_TEST_WORKERS=2`): `npm run typecheck` (vier Prüf
 - Grenzverletzungen von `core-connection.test.ts`: Der Test zog von `tests/unit/main/adapters/electron/` nach `tests/unit/main/ipc/`, weil er den Router und die Seite braucht.
 - Komplexität von `startLine` in `measure-start.mjs`: Das Lesen einer Zeile steht jetzt in `valuesIn`.
 
-Noch gemeldet:
+Auf `9736e0f00` endet `npm run quality:change -- --base c88b12208` mit Exit-Code 0: kein toter Code, keine Grenzverletzung. Noch gemeldet, aber nicht sperrend:
 - `setSnapshot` in `src/main/agent-inbox/index.ts`: unverändert, CRAP nur geschätzt. Die Datei bekam einen Export (`inspectSessionIds`); nur über `index.ts` darf die Inbox-Erweiterung in die Zone `agent-inbox`.
 - Als Warnung ohne Sperre `visit` und `declares` in `tests/lint/core-glieder.test.ts`.
