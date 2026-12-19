@@ -20,11 +20,10 @@ import { firstRepeat } from './choice'
 import type { QuickType } from './quick-type'
 
 /** Höchstens so viele Befunde und Prüfungen hat ein Bericht (Liste im Kurzformat). */
-export const REPORT_LIMITS = { findings: 50, checks: 50 } as const
+const REPORT_LIMITS = { findings: 50, checks: 50 } as const
 
 /** Die Ergebnisse eines gelaufenen Tests. */
-export const CHECK_RESULTS = ['passed', 'failed', 'skipped'] as const
-export type CheckResult = (typeof CHECK_RESULTS)[number]
+const CHECK_RESULTS = ['passed', 'failed', 'skipped'] as const
 
 const finding = v.strictObject({
   id: localIdSchema,

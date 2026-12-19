@@ -165,7 +165,8 @@ const report: InteractionTemplate = {
   fields: ['title', 'revision', 'summary', 'findings', 'checks'],
   returns: {
     kind: 'request',
-    fields: 'action and the selected finding ids of the revision; only after an explicit user action',
+    fields:
+      'nothing yet: the report has no answer; a follow-up with revision and selected finding ids comes only after an explicit user action (not sent in this version)',
     example: { action: 'follow_up', data: { revision: '97a83bd4b', findingIds: ['server', 'return'] } }
   }
 }

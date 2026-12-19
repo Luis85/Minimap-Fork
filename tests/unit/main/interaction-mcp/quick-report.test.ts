@@ -5,6 +5,7 @@ import report from '@fixtures/agent-driven-interactions/quick/report.json'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createStoredController, type StoredController } from '@src/main/interaction-mcp'
 import { frameItemOf } from '@src/shared/interactions/frame'
+import { selectable } from '@src/shared/interactions/frame-question'
 import { eventIdFrom, interactionIdFrom, type InteractionId } from '@src/shared/interactions/ids'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { quickRenderer } from '../../../fakes/quick-renderer'
@@ -70,6 +71,32 @@ describe('report über MCP', () => {
     const decision = await agent.call('create_interaction', { ...report.example, purpose: 'decision' })
     expect(decision.structured).toEqual({ reason: 'unsupported', path: '/purpose' })
     expect(Object.keys(controller.book().interactions)).toEqual([])
+  })
+
+  it('nimmt auch eine Auswahlfrage als Informationsseite an: veröffentlicht, ohne Warten und ohne Antwort', async () => {
+    const agent = await harness.agent()
+    const content = {
+      type: 'choice',
+      question: 'Zur Kenntnis: Welche Sicht?',
+      options: [
+        { id: 'a', label: 'A' },
+        { id: 'b', label: 'B' }
+      ]
+    }
+    const created = await agent.call('create_interaction', {
+      requestKey: 'info-1',
+      mode: 'informational',
+      content,
+      waitMs: 30_000
+    })
+    expect(created.structured).toMatchObject({ state: 'published' })
+    const id = idOf(created.structured)
+    expect(frameItemOf(controller.book().interactions[id]!)).toMatchObject({ state: 'published' })
+    // Der Rahmen bietet keine Auswahl an: Eine Informationsseite ist nicht `pending`.
+    expect(selectable(controller.book().interactions[id]!, { version: 1, optionId: 'a' }, T0)).toEqual({
+      reason: 'closed'
+    })
+    expect(controller.book().interactions[id]!.events).toEqual([])
   })
 
   it('weist einen Befund ohne Quelle und ohne unverified mit Pfad und Regel ab', async () => {

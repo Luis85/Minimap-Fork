@@ -20,15 +20,15 @@ import type { LineTarget } from '../preview/line-target'
  * - `unverifiable`: Die Quelle ist kein Pfad im Projekt (Adresse, Laufwerk, `..`) und lässt sich nicht prüfen.
  * - `unchecked`: Eine Behauptung ohne Beleg (`unverified`).
  */
-export const EVIDENCE_STATES = ['evidenced', 'checking', 'stale', 'missing', 'unverifiable', 'unchecked'] as const
+const EVIDENCE_STATES = ['evidenced', 'checking', 'stale', 'missing', 'unverifiable', 'unchecked'] as const
 export type EvidenceState = (typeof EVIDENCE_STATES)[number]
 
 /** Die Filter der Ansicht: alle Befunde, nur belegte, nur offene (jeder andere Zustand). */
 export const REPORT_FILTERS = ['all', 'evidenced', 'open'] as const
-export type ReportFilter = (typeof REPORT_FILTERS)[number]
+type ReportFilter = (typeof REPORT_FILTERS)[number]
 
 /** Die Stelle einer Quelle im Projekt: Pfad und, falls genannt, die Zeile. */
-export interface SourceSpot {
+interface SourceSpot {
   path: EntryPath
   target?: LineTarget
 }
@@ -109,8 +109,7 @@ export const openable = (row: FindingRow): boolean =>
  * Der Zustand einer Prüfung. Getrennt: ob ein Test lief (`test`) und ob die Anforderung geprüft ist (`checked`). Ohne
  * Test `untested`, ein Test ohne Ergebnis `not_run`; geprüft ist die Anforderung nur mit bestandenem Test.
  */
-export const CHECK_STATES = ['passed', 'failed', 'skipped', 'not_run', 'untested'] as const
-export type CheckState = (typeof CHECK_STATES)[number]
+type CheckState = 'passed' | 'failed' | 'skipped' | 'not_run' | 'untested'
 
 export function checkState(check: ReportCheck): { state: CheckState; checked: boolean } {
   if (check.test === undefined) return { state: 'untested', checked: false }

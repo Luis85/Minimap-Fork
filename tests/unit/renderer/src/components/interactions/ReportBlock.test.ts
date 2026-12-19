@@ -52,9 +52,15 @@ const pick = async (wrapper: Wrapper, id: string) => {
 const buttonNamed = (wrapper: Wrapper, name: string) => wrapper.findAll('button').find((each) => each.text() === name)!
 /** Ob irgendein Aufruf an die Fragen oder ihre Freigaben ging. */
 const transmitted = (api: ReturnType<typeof mount>['api']) =>
-  [api.interactions.select, api.interactions.send, api.interactions.comment, api.interactions.confirmRequest].some(
-    (call) => call.mock.calls.length
-  )
+  [
+    api.interactions.select,
+    api.interactions.send,
+    api.interactions.comment,
+    api.interactions.confirmRequest,
+    api.interactionAccess.choose,
+    api.interactionAccess.decideFile,
+    api.interactionAccess.decideNetwork
+  ].some((call) => call.mock.calls.length)
 
 describe('Baustein report', () => {
   it('nennt Revision, Zählung und je Befund den Zustand des Belegs als Wort', async () => {

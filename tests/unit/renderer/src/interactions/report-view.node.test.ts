@@ -146,6 +146,23 @@ describe('Zähler', () => {
     expect(sectionOf(reportItem)).toBe('learn')
   })
 
+  it('eine Auswahlfrage als Informationsseite zählt nicht', () => {
+    const info = opened('n30', {
+      requestKey: 'info-1',
+      mode: 'informational',
+      content: {
+        type: 'choice',
+        question: 'Zur Kenntnis',
+        options: [
+          { id: 'a', label: 'A' },
+          { id: 'b', label: 'B' }
+        ]
+      }
+    })
+    expect(info.state).toBe('published')
+    expect(openDecisions([info, reportItem])).toBe(0)
+  })
+
   it('eine daraus erzeugte Entscheidung zählt genau einmal, auch in zwei Ansichten', () => {
     expect(openDecisions([reportItem, followUp, { ...followUp, shownHere: false }])).toBe(1)
   })
