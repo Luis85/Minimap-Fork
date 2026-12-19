@@ -126,7 +126,9 @@ export function useConfigDraft(services: ConfigDraftServices) {
       await services.saveConfig({
         ...config,
         root: savedRoot(config.root),
-        epics: services.config()?.epics ?? config.epics
+        // Epics und Prioritätslisten ändern sich an anderer Stelle; es gilt der aktuelle Stand.
+        epics: services.config()?.epics ?? config.epics,
+        looseFeatures: services.config()?.looseFeatures ?? config.looseFeatures
       })
     )
     if (effect.kind === 'rootProblem') rootProblem.value = effect.problem

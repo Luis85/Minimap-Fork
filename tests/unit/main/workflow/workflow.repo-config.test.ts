@@ -152,15 +152,15 @@ describe('Konfiguration im Repository (workflow-board/41)', () => {
     )
     const state = await workflowConfigState(local(), environmentFiles, environment, 'de')
     expect(state.config.epics).toEqual([
-      { id: 'farm', title: 'Farm', description: '' },
-      { id: 'dorf', title: 'Dorf', description: 'Häuser.' }
+      { id: 'farm', title: 'Farm', description: '', features: [] },
+      { id: 'dorf', title: 'Dorf', description: 'Häuser.', features: [] }
     ])
   })
 
   it('behält beim Speichern über „Workflow konfigurieren“ epics und unbekannte Schlüssel unverändert (workflow-board/48)', async () => {
     const epics = [
-      { id: 'farm', title: 'Farm und Wirtschaft', description: 'Felder und Handel.' },
-      { id: 'welt', title: 'Welt', description: '' }
+      { id: 'farm', title: 'Farm und Wirtschaft', description: 'Felder und Handel.', features: [] },
+      { id: 'welt', title: 'Welt', description: '', features: [] }
     ]
     // Die bekannten Schlüssel in der Folge der App, die unbekannten dahinter.
     const file = {
@@ -228,7 +228,7 @@ describe('Konfiguration im Repository (workflow-board/41)', () => {
   })
 
   it('repoConfigText ohne Vorlagen schreibt epics und lässt unbekannte Schlüssel stehen (workflow-board/48)', () => {
-    const epics = [{ id: 'farm', title: 'Farm', description: 'Felder.' }]
+    const epics = [{ id: 'farm', title: 'Farm', description: 'Felder.', features: [] }]
     const previous = JSON.stringify({ version: 1, team: 'Dorf', zusatz: { a: 1 } })
     const written = JSON.parse(repoConfigText({ ...config, epics }, false, previous)) as Record<string, unknown>
     expect(written['epics']).toEqual([{ id: 'farm', title: 'Farm', description: 'Felder.' }])
@@ -238,7 +238,7 @@ describe('Konfiguration im Repository (workflow-board/41)', () => {
   })
 
   it('nimmt beim Anlegen im Repository unbekannte Schlüssel des lokalen Eintrags mit (workflow-board/48)', async () => {
-    const epics = [{ id: 'farm', title: 'Farm', description: '' }]
+    const epics = [{ id: 'farm', title: 'Farm', description: '', features: [] }]
     const carried = { ...config, epics: [{ id: 'farm', title: 'Farm', farbe: 'moss' }], team: 'Dorf' }
     expect(
       await writeRepoConfig(environmentFiles, environment, { ...config, epics }, null, false, carried)

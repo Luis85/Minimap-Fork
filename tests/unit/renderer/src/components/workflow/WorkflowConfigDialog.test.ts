@@ -282,7 +282,7 @@ describe('WorkflowConfigDialog: Schließen und Reiter', () => {
     )
     const { wrapper, workflow } = await mountDialog({ saveConfig })
     await wrapper.get('input[aria-label="Name der Spalte 2"]').setValue('Anders')
-    const fresh = [{ id: 'farm', title: 'Farm', description: '' }]
+    const fresh = [{ id: 'farm', title: 'Farm', description: '', features: [] }]
     workflow.config = { ...workflow.config!, epics: fresh }
     await settle()
     // Nur die Epics änderten sich: kein Streit, der Entwurf bleibt.
@@ -297,7 +297,7 @@ describe('WorkflowConfigDialog: Schließen und Reiter', () => {
 
   it('zählt eine Änderung nur der Epics nicht als Änderung des Entwurfs (workflow-board/50)', async () => {
     const { wrapper, workflow } = await mountDialog()
-    workflow.config = { ...workflow.config!, epics: [{ id: 'farm', title: 'Farm', description: '' }] }
+    workflow.config = { ...workflow.config!, epics: [{ id: 'farm', title: 'Farm', description: '', features: [] }] }
     await settle()
     await named(wrapper, 'Abbrechen')!.trigger('click')
     expect(wrapper.emitted('close')).toHaveLength(1)
