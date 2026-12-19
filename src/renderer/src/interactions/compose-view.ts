@@ -12,6 +12,12 @@ import {
   type ComposeValues
 } from '../../../shared/interactions/quick/compose-tree'
 import { stylePayloadOf } from '../../../shared/interactions/quick/style'
+import {
+  applyGrillingOp,
+  EMPTY_ROUND,
+  roundOf,
+  type GrillingOp
+} from '../../../shared/interactions/quick/grilling-round'
 import { stylePreviewOf } from './style-view'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
 import { policyWord } from './api-view'
@@ -20,10 +26,17 @@ import { planWord } from './plan-view'
 import { reviewValueWord } from './review-view'
 
 /** Eine Auswahl im Baustein: eine Option, der Wert eines Blatts im Compose-Baum oder ein ganzer Entwurf (style). */
-export type BlockChoice = { optionId: string } | { leafId: string; value: ComposeValue } | { values: ComposeValues }
+export type BlockChoice =
+  | { optionId: string }
+  | { leafId: string; value: ComposeValue }
+  | { values: ComposeValues }
+  /** Ein lokaler Schritt der Fragerunde (Ticket 15). */
+  | { grilling: GrillingOp }
 
 /** Ob die Hauptaktion etwas zu senden hat: eine Option, bei Compose alle Pflichtblätter, bei style ein Entwurf. */
 export function hasDraft(item: FrameItem): boolean {
+  // Die Fragerunde (Ticket 15) sendet nur vollständig: keine offene Pflicht, kein Entwurf, nichts Veraltetes.
+  if (item.grilling) return roundOf(item.grilling, item.round ?? EMPTY_ROUND).complete
   if (item.style) return stylePayloadOf(item.style, item.values) !== undefined
   return item.compose ? blockPayloadOf(item.block, item.compose, item.values ?? {}) !== undefined : Boolean(item.draft)
 }
@@ -32,6 +45,10 @@ export function hasDraft(item: FrameItem): boolean {
 export function withChoice(item: FrameItem, choice: BlockChoice): FrameItem {
   if ('optionId' in choice) return { ...item, draft: choice.optionId }
   if ('values' in choice) return { ...item, values: choice.values }
+  if ('grilling' in choice) {
+    const round = item.grilling && applyGrillingOp(item.grilling, item.round ?? EMPTY_ROUND, choice.grilling)
+    return round ? { ...item, round } : item
+  }
   return { ...item, values: { ...item.values, [choice.leafId]: choice.value } }
 }
 

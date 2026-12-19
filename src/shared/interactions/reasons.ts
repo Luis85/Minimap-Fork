@@ -71,7 +71,9 @@ export const INPUT_RULES = [
   /** Eine Variante der Matrix braucht genau einen Wert je Kriterium (Ticket 44). */
   'one_score_per_criterion',
   /** Mindestens ein Gewicht der Matrix muss positiv sein (Ticket 44). */
-  'positive_weight'
+  'positive_weight',
+  /** Eine Bedingung der Fragerunde nennt keinen früheren Schritt (Ticket 15). */
+  'earlier_step'
 ] as const
 
 export type InputRule = (typeof INPUT_RULES)[number]

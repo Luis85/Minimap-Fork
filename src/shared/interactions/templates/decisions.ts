@@ -58,52 +58,63 @@ const compare: InteractionTemplate = {
   returns: answer('one value per leaf id; compare: the chosen version id', { navigation: 'sidebar' })
 }
 
+// Fassung 2 (Ticket 15): der echte Kurztyp grilling statt der Näherung über Compose-Schritte.
 const grilling: InteractionTemplate = {
   id: 'grilling',
-  version: 1,
+  version: 2,
   origin: 'app',
   goal: 'decision',
   title: 'Guided questions',
-  useCase: 'Several linked open questions asked one step at a time, answered together at the end.',
+  useCase:
+    'Several linked open questions asked one at a time with a recommendation; follow-up questions depend on earlier answers.',
   keywords: ['grilling', 'interview', 'questions', 'clarify', 'round', 'fragerunde', 'klar', 'ruckfrag', 'spezifik'],
   mode: 'blocking',
   content: {
-    type: 'compose',
+    type: 'grilling',
     title: 'Plan the release',
-    children: [
+    steps: [
       {
-        kind: 'steps',
-        id: 'release',
-        steps: [
-          {
-            id: 'audience',
-            label: 'Audience',
-            children: [
-              {
-                kind: 'choice',
-                id: 'group',
-                label: 'Who gets the release first?',
-                options: [
-                  { id: 'pilot', label: 'Pilot team' },
-                  { id: 'all', label: 'All users' }
-                ]
-              }
-            ]
-          },
-          {
-            id: 'timing',
-            label: 'Timing',
-            children: [
-              { kind: 'slider', id: 'days', label: 'Days until full rollout', min: 1, max: 14 },
-              { kind: 'text', id: 'risks', label: 'Open risks', optional: true }
-            ]
-          }
-        ]
+        id: 'audience',
+        label: 'Audience',
+        question: 'Who gets the release first?',
+        options: [
+          { id: 'pilot', label: 'Pilot team', description: 'Five people test first; the broad start moves later' },
+          { id: 'all', label: 'All users', description: 'Everyone starts at once; a bug hits the whole team' }
+        ],
+        recommendedId: 'pilot',
+        why: 'The pilot team limits the impact of a bug.'
+      },
+      {
+        id: 'duration',
+        label: 'Pilot length',
+        question: 'How long should the pilot run?',
+        when: { step: 'audience', equals: 'pilot' },
+        options: [
+          { id: 'week', label: 'One week' },
+          { id: 'two', label: 'Two weeks' }
+        ],
+        recommendedId: 'week'
+      },
+      {
+        id: 'start',
+        label: 'Start day',
+        question: 'When should the release start?',
+        when: { step: 'audience', equals: 'all' },
+        options: [
+          { id: 'monday', label: 'Monday' },
+          { id: 'friday', label: 'Friday' }
+        ],
+        recommendedId: 'monday'
       }
     ]
   },
-  fields: ['title', 'children'],
-  returns: answer('one value per leaf id across all steps', { group: 'pilot', days: 7 })
+  fields: ['title', 'steps'],
+  returns: answer('answers[{stepId, optionId|text, comment?}]: active confirmed answers only', {
+    answers: [
+      { stepId: 'audience', optionId: 'pilot' },
+      { stepId: 'duration', optionId: 'week', comment: 'Extend if needed' }
+    ]
+  })
 }
 
 const architecture: InteractionTemplate = {

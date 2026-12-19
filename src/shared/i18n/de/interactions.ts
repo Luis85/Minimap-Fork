@@ -12,6 +12,7 @@ import { interactionCompare } from './interaction-compare'
 import { interactionReport } from './interaction-report'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
+import { interactionGrilling } from './interaction-grilling'
 import { interactionTemplates } from './interaction-templates'
 
 export const interactions = {
@@ -113,6 +114,7 @@ export const interactions = {
   /** Datenmodell und Migrationsvorschlag (Ticket 55). */
   database: interactionDatabase,
   style: interactionStyle,
+  grilling: interactionGrilling,
   /** Die Standardvorlagen unter „Komponenten“ (Ticket 13). */
   templates: interactionTemplates,
   /** Der Baustein `architecture` (Ticket 50): C4-Sichten mit Navigation und Textalternative. */
@@ -145,6 +147,7 @@ export const interactions = {
     architecture: 'Architektur',
     quiz: 'Quiz',
     api: 'API-Vergleich',
+    grilling: 'Fragerunde',
     report: 'Bericht',
     database: 'Datenmodell'
   } satisfies Record<QuickTypeName, string>,

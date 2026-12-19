@@ -100,6 +100,7 @@ describe('get_capabilities', () => {
           'architecture',
           'quiz',
           'api',
+          'grilling',
           'report',
           'database'
         ]

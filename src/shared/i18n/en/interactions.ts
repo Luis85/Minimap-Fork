@@ -8,6 +8,7 @@ import { interactionCompare } from './interaction-compare'
 import { interactionReport } from './interaction-report'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
+import { interactionGrilling } from './interaction-grilling'
 import { interactionTemplates } from './interaction-templates'
 
 export const interactions: InteractionMessages = {
@@ -89,6 +90,7 @@ export const interactions: InteractionMessages = {
   api: interactionApi,
   database: interactionDatabase,
   style: interactionStyle,
+  grilling: interactionGrilling,
   templates: interactionTemplates,
   architecture: interactionArchitecture,
   /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */
@@ -115,6 +117,7 @@ export const interactions: InteractionMessages = {
     architecture: 'Architecture',
     quiz: 'Quiz',
     api: 'API comparison',
+    grilling: 'Question round',
     report: 'Report',
     database: 'Data model'
   },

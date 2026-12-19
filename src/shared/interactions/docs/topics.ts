@@ -41,6 +41,12 @@ export const COMPONENT_DOCS = {
     intent: 'Show a C4 model as an informational report; viewing and navigating send nothing.',
     returns: 'no answer'
   },
+  grilling: {
+    intent:
+      'Ask linked questions one at a time with a recommendation; steps[].when names an earlier step and one of its options.',
+    returns:
+      '{answers:[{stepId,optionId|text,comment?}]} with active confirmed answers only; request {action:"research",data:{stepId}} asks you for background'
+  },
   quiz: {
     intent:
       'Informational quiz with purpose quiz: items with options and correct ids (kind from correct), hint, explanation, evidence; learn mode and self-test run locally.',
