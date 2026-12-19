@@ -141,6 +141,17 @@ describe('Fakten aus nativen Ereignissen (Ticket 62)', () => {
     expect(factual(text)).toBe(false)
   })
 
+  it('nimmt den Aufgabenabschluss nur aus dem Laufende des Anbieters (62.1)', () => {
+    const end = (kind: string) => ({ kind, sessionId: 's1', runId: 'r1', sequence: 9, reason: 'failed' }) as NativeEvent
+    expect(nativeFacts(end('failed'), 1)).toEqual([expect.objectContaining({ kind: 'run', outcome: 'failed' })])
+    expect(nativeFacts(end('interrupted'), 1)).toEqual([
+      expect.objectContaining({ kind: 'run', outcome: 'interrupted' })
+    ])
+    const answered = { kind: 'text-delta', sessionId: 's1', runId: 'r1', sequence: 2, text: 'Aufgabe erledigt.' }
+    const done = tool({ action: 'other', target: 'TodoWrite', exitCode: 0 })
+    expect([...nativeFacts(answered as NativeEvent, 1), ...nativeFacts(done, 1)]).toEqual([])
+  })
+
   it('hält das Ende eines Laufs fest', () => {
     const end = { kind: 'completed', sessionId: 's1', runId: 'r1', sequence: 9 } as NativeEvent
     expect(nativeFacts(end, 7)).toEqual([expect.objectContaining({ kind: 'run', outcome: 'completed', at: 7 })])

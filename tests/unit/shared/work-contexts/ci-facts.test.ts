@@ -18,7 +18,9 @@ describe('CI-Status aus vorhandenen Quellen (Ticket 62.1)', () => {
     ['gh pr checks', true],
     ['gh pr checks --watch', true],
     ['gh pr checks --watch --fail-fast -i 5', true],
-    ['gh pr checks --required --interval=20', true],
+    ['gh pr checks --interval=20', true],
+    // Exit-Code 0 belegt dann nur die Pflicht-Checks.
+    ['gh pr checks --required', false],
     ['gh pr checks 12', false],
     ['gh pr checks feature/x', false],
     ['gh pr checks -R o/r', false],

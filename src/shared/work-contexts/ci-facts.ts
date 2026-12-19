@@ -25,9 +25,11 @@ export interface GitFeedback {
   partial: boolean
 }
 
-/** Nur der Pull Request des eigenen Branches, ohne Ausgabeformat und ohne anderes Repository. */
-const CHECKS_COMMAND =
-  /^\s*gh\s+pr\s+checks(?:\s+(?:--watch|--fail-fast|--required|(?:-i|--interval)(?:\s+|=)\d+))*\s*$/
+/**
+ * Nur der Pull Request des eigenen Branches, ohne Ausgabeformat, ohne anderes Repository und ohne
+ * `--required` (dann belegt Exit-Code 0 nur die Pflicht-Checks).
+ */
+const CHECKS_COMMAND = /^\s*gh\s+pr\s+checks(?:\s+(?:--watch|--fail-fast|(?:-i|--interval)(?:\s+|=)\d+))*\s*$/
 
 export const isChecksCommand = (command: string): boolean => CHECKS_COMMAND.test(command)
 

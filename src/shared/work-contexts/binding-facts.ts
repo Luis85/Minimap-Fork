@@ -13,7 +13,7 @@ type Row = Pick<SessionLink, 'session' | 'contextId' | 'role' | 'updated'>
 type Role = Row['role']
 
 /** Die Wörter für Bindung (`target`) und Lösung (`none`), aus dem Katalog. */
-export type BindingWords = Record<Role, string>
+type BindingWords = Record<Role, string>
 
 /** Ein Wechsel des Schreibziels einer Session; ohne `next` gelöst, ohne `prior` neu gebunden. */
 interface Switch {
