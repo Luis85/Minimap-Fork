@@ -9,7 +9,8 @@ import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { readableFailure } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
-import { awaitsUser, type SendProblem } from '../interactions/frame-words'
+import { arrivalsOf, NO_FILTERS, openDecisions, type ListFilters } from '../interactions/decision-list'
+import { type SendProblem } from '../interactions/frame-words'
 
 /**
  * Die Fragen der Custom-Seiten in der Umgebung dieses Fensters
@@ -28,8 +29,41 @@ export const useInteractionsStore = defineStore('interactions', () => {
   /** Die ID je Frage, Fassung, Aktion und Text, bis die Aktion angekommen ist. */
   const pendingIds = new Map<string, string>()
 
-  /** Wie viele Fragen auf den Nutzer warten; abgegebene Antworten zählen nicht (bedienung.md). */
-  const open = computed(() => items.value.filter(awaitsUser).length)
+  /**
+   * Wie viele Entscheidungen auf den Nutzer warten (Ticket 07): ohne Informationen, Quiz, Berichte und abgegebene
+   * Antworten, jede Frage einmal (bedienung.md).
+   */
+  const open = computed(() => openDecisions(items.value))
+
+  /**
+   * Was die Seite „Entscheidungen“ über einen Wechsel hinweg behält (Ticket 07): die gewählte Frage, Suche und
+   * Filter, ob statt der Frage die Komponenten offen sind (die Frage bleibt der Rücksprung), und je Frage die
+   * eigene Antwort im Entwurf (fehlt: es wird nicht geschrieben).
+   */
+  const chosen = ref<string>()
+  const filters = ref<ListFilters>({ ...NO_FILTERS })
+  const components = ref(false)
+  const ownDrafts = ref<Record<string, string>>({})
+
+  /** Zeigt eine Frage; die Komponenten klappen zu. */
+  function choose(interactionId: string): void {
+    chosen.value = interactionId
+    components.value = false
+  }
+
+  /** Die eigene Antwort einer Frage im Entwurf setzen oder (mit `undefined`) verwerfen. */
+  function draftOwn(interactionId: string, text: string | undefined): void {
+    const { [interactionId]: _old, ...rest } = ownDrafts.value
+    ownDrafts.value = text === undefined ? rest : { ...rest, [interactionId]: text }
+  }
+
+  /** Wer von neu eingetroffenen Fragen hören will (`useDecisionEntry`); erst ab dem zweiten Lesen. */
+  const arrivalListeners = new Set<(arrived: FrameItem[]) => void>()
+  let known: Set<string> | undefined
+  function onArrival(listener: (arrived: FrameItem[]) => void): () => void {
+    arrivalListeners.add(listener)
+    return () => arrivalListeners.delete(listener)
+  }
 
   /** Liest neu; scheitert das, bleibt der letzte Stand stehen, und der Fehler steht im Protokoll. */
   async function refresh(): Promise<void> {
@@ -37,7 +71,11 @@ export const useInteractionsStore = defineStore('interactions', () => {
       items.value = await api.interactions.items()
     } catch (error) {
       reportError('Entscheidungen lesen', error)
+      return
     }
+    const arrived = known ? arrivalsOf(known, items.value) : []
+    known = new Set(items.value.map((item) => item.interactionId))
+    if (arrived.length) for (const listener of [...arrivalListeners]) listener(arrived)
   }
 
   /** Folgt den Fragen der Umgebung, solange die Umgebung steht (`useEnvironmentFollowers`). */
@@ -130,5 +168,24 @@ export const useInteractionsStore = defineStore('interactions', () => {
     problems.value = rest
   }
 
-  return { items, open, sending, problems, follow, refresh, openGuest, closeGuest, act, confirm, forget }
+  return {
+    items,
+    open,
+    sending,
+    problems,
+    chosen,
+    filters,
+    components,
+    ownDrafts,
+    choose,
+    draftOwn,
+    onArrival,
+    follow,
+    refresh,
+    openGuest,
+    closeGuest,
+    act,
+    confirm,
+    forget
+  }
 })

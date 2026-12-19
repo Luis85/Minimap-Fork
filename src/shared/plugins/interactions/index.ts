@@ -26,7 +26,23 @@ export const interactionsPlugin = definePlugin({
   // Die globale Vorgabe der Aktivierung (Q75); eine Umgebung kann sie überschreiben (Ticket 10, Q92).
   settings: { interactionsDefault: v.optional(v.boolean(), false) },
   settingLabels: (m) => ({ interactionsDefault: m.interactionAccess.globalDefault }),
-  menuCommands: {},
+  menuCommands: {
+    // Die nächste ausstehende Entscheidung (agent-driven-interactions/07, bedienung.md „Bedienung ohne Maus“) unter
+    // „Gehe zu“ nach „Nächste Session, die dich braucht“. Strg+Umschalt+K: A, D, E, F, G, J, L, M, N, P, R, S, U, W
+    // und Y sind vergeben. In einem Eingabefeld oder während einer Komposition nimmt der Handler sie nicht.
+    'next-decision': {
+      title: (m) => m.interactions.nextDecision,
+      keys: 'Mod+Shift+K',
+      scope: 'app',
+      enabled: (state) => state.inEnvironment,
+      menu: 'go',
+      section: 'view',
+      window: true,
+      before: 'go-workspace',
+      overview: { area: 'go', before: 'git-bar-toggle' },
+      icon: 'chat'
+    }
+  },
   // Die native View der Gäste will wissen, ob die Seite verdeckt ist.
   pages: { decisions: { hidden: true } }
 })

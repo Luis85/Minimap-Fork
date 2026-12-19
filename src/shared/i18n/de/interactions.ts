@@ -64,7 +64,34 @@ export const interactions = {
   notSent: 'Nicht gesendet',
   outdated: 'Veraltet',
   /** Nicht gesendet, mit dem Grund als Wort. */
-  notSentBecause: (reason: string) => `Nicht gesendet · ${reason}`
+  notSentBecause: (reason: string) => `Nicht gesendet · ${reason}`,
+  /** „Gehe zu“: die nächste ausstehende Entscheidung (Ticket 07). */
+  nextDecision: 'Nächste Entscheidung',
+  /** Die Liste der Seite (Ticket 07): Suche, Filter, Abschnitte und der Zugang zu den Komponenten. */
+  search: 'Titel oder Session suchen',
+  searchLabel: 'Suche',
+  statusLabel: 'Status',
+  periodLabel: 'Zeitraum',
+  sessionLabel: 'Session',
+  statusFilter: { all: 'Alle Status', open: 'Offen', learn: 'Quiz und Berichte', done: 'Abgeschlossen' },
+  periodFilter: { all: 'Alle Zeiträume', day: 'Letzte 24 Stunden', week: 'Letzte 7 Tage' },
+  allSessions: 'Alle Sessions',
+  section: {
+    open: 'Offen',
+    learn: 'Lernen und prüfen',
+    info: 'Informationen',
+    done: 'Abgeschlossen'
+  },
+  purpose: { quiz: 'Quiz', report: 'Bericht' },
+  noMatches: 'Keine Treffer',
+  clearFilters: 'Filter löschen',
+  /** Der Sessionname an einem Eintrag führt zur Session. */
+  toSession: (name: string) => `Zur Session ${name}`,
+  components: 'Komponenten',
+  componentsEmpty: 'Noch keine Komponenten',
+  /** Neben dem Statuswort, solange ein Zustellauftrag der Frage (auch eine Korrektur) unbestätigt ist. */
+  deliveryPending: 'Zustellung ausstehend',
+  backToDecisions: 'Zu den Entscheidungen'
 }
 
 export type InteractionMessages = typeof interactions
