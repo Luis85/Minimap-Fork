@@ -1,0 +1,416 @@
+{
+  "system-monitor": {
+    "files": [
+      "src/shared/plugins/system-monitor/**",
+      "src/main/ipc/plugins/system-monitor/**",
+      "src/renderer/src/plugins/system-monitor/**",
+      "src/shared/contract/monitor.ts",
+      "src/shared/i18n/*/system-monitor.ts",
+      "src/main/system-monitor/**",
+      "src/main/ipc/routes/monitor.ts",
+      "src/renderer/src/system-monitor/**",
+      "src/renderer/src/components/system-monitor/**",
+      "src/renderer/src/composables/use-system-monitor.ts",
+      "tests/unit/shared/plugins/system-monitor.test.ts",
+      "tests/unit/main/ipc/plugins/system-monitor.test.ts",
+      "tests/unit/main/ipc/routes/monitor.test.ts",
+      "tests/unit/main/system-monitor/**",
+      "tests/unit/shared/system-monitor/**",
+      "tests/unit/renderer/src/plugins/system-monitor.node.test.ts",
+      "tests/unit/renderer/src/system-monitor/**",
+      "tests/unit/renderer/src/components/system-monitor/**",
+      "tests/unit/renderer/src/components/frame/EnvironmentView.system-monitor.test.ts",
+      "tests/web/plugins/system-monitor.ts"
+    ]
+  },
+  "inbox": {
+    "files": [
+      "src/shared/plugins/inbox/**",
+      "src/main/ipc/plugins/inbox/**",
+      "src/renderer/src/plugins/inbox/**",
+      "src/shared/contract/inbox-artifacts.ts",
+      "src/shared/contract/inbox-exchange.ts",
+      "src/shared/contract/inbox-jobs.ts",
+      "src/shared/i18n/*/inbox*.ts",
+      "src/main/ipc/routes/inbox*.ts",
+      "src/renderer/src/agent-inbox/**",
+      "src/renderer/src/components/agent-inbox/**",
+      "src/renderer/src/composables/use-inbox-*.ts",
+      "src/renderer/src/stores/inbox-*.ts",
+      "tests/unit/shared/plugins/inbox.test.ts",
+      "tests/unit/main/ipc/plugins/inbox.test.ts",
+      "tests/unit/main/ipc/plugins/inbox/**",
+      "tests/unit/main/ipc/routes/inbox*.test.ts",
+      "tests/unit/renderer/src/plugins/inbox.node.test.ts",
+      "tests/unit/renderer/src/agent-inbox/**",
+      "tests/unit/renderer/src/components/agent-inbox/**",
+      "tests/unit/renderer/src/composables/use-inbox-*.ts",
+      "tests/unit/renderer/src/stores/inbox-chat-open.node.test.ts",
+      "tests/unit/renderer/src/stores/inbox-drafts.node.test.ts",
+      "tests/unit/renderer/src/stores/inbox-ipc.node.test.ts",
+      "tests/web/plugins/inbox.ts"
+    ],
+    "except": [
+      {
+        "pattern": "src/renderer/src/agent-inbox/delivery-state.ts",
+        "why": "Zustellung einer Nachricht des Workflows liest der Kern (bis 27)"
+      },
+      {
+        "pattern": "src/renderer/src/agent-inbox/ipc.ts",
+        "why": "Store `inbox` des Kerns liest die Antworten (bis 27)"
+      },
+      {
+        "pattern": "src/renderer/src/agent-inbox/profiles.ts",
+        "why": "Agentenprofile für den Workflow-Inspektor (bis 27)"
+      },
+      {
+        "pattern": "src/renderer/src/agent-inbox/threads.ts",
+        "why": "Rückfragen und Prüf-Chats des Workflows (bis 27)"
+      },
+      {
+        "pattern": "src/renderer/src/components/agent-inbox/InboxAgentMark.vue",
+        "why": "Zeichen eines Agenten, auch im Workflow"
+      },
+      {
+        "pattern": "src/renderer/src/components/agent-inbox/InboxDeliveryDialog.vue",
+        "why": "Zustellung einer Nachricht des Workflows (bis 27)"
+      },
+      {
+        "pattern": "src/renderer/src/components/agent-inbox/InboxDeliveryStatus.vue",
+        "why": "Zustellung einer Nachricht des Workflows (bis 27)"
+      },
+      {
+        "pattern": "src/renderer/src/components/agent-inbox/InboxMessageDeliveries.vue",
+        "why": "Zustellung einer Nachricht des Workflows (bis 27)"
+      },
+      {
+        "pattern": "src/renderer/src/components/agent-inbox/InboxTranscriptDialog.vue",
+        "why": "Verlauf eines Prüf-Chats des Workflows (bis 27)"
+      },
+      {
+        "pattern": "src/renderer/src/stores/inbox-access.ts",
+        "why": "Zugang der Agenten, den der Kern liest (bis 27)"
+      },
+      {
+        "pattern": "src/renderer/src/stores/inbox-deferrals.ts",
+        "why": "Zurückgestellte Fragen, die der Kern liest (bis 27)"
+      },
+      {
+        "pattern": "src/renderer/src/stores/inbox-delivery.ts",
+        "why": "Zustellung einer Nachricht des Workflows (bis 27)"
+      },
+      {
+        "pattern": "src/renderer/src/stores/inbox-view.ts",
+        "why": "Ansicht der Chats, die der Kern liest (bis 27)"
+      },
+      {
+        "pattern": "tests/unit/main/app/workflow-actors.test.ts",
+        "why": "Ersatz-Port der Inbox für die Zustellung des Workflows",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/main/ipc/routes/review-inbox.test.ts",
+        "why": "Prüf-Chats des Workflows über die Routen der Inbox",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/workflow/ReviewChat.test.ts",
+        "why": "Prüf-Chat des Workflows mit Dateien der Inbox",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/search/AppSearch.chat-text.test.ts",
+        "why": "Suchquelle der Inbox als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/search/AppSearch.sources.test.ts",
+        "why": "Suchquelle der Inbox als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/frame/SidePanel.activity.test.ts",
+        "why": "Liste der Inbox in der Seitenleiste als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/composables/use-recent-opens.test.ts",
+        "why": "zuletzt geöffnete Chats der Inbox als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/main/adapters/electron/app-tray.test.ts",
+        "why": "liest Texte aus dem Katalog der Inbox (`inboxBackground`)",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/main/app/compose.test.ts",
+        "why": "Ersatz-Port der Inbox (`inboxHost`) und ihr Katalog",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/frame/AppRibbon.counts.test.ts",
+        "why": "nutzt den Bereich `inbox` und ihre Antworten im Ersatz der API als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/frame/AppRibbon.customise.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/frame/AppRibbon.test.ts",
+        "why": "nutzt die Seite `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/frame/EnvironmentView.keys.test.ts",
+        "why": "nutzt die Übersicht `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/frame/SettingsPage.links.test.ts",
+        "why": "nutzt den Vertrag der Inbox im Ersatz der API",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/frame/SidePanel.heading.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/frame/SidePanel.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/settings/SettingsGeneral.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/workflow/ReviewHandoff.test.ts",
+        "why": "nutzt den Vertrag der Inbox im Ersatz der API",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/composables/use-ribbon-areas.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/composables/use-view-history.test.ts",
+        "why": "nutzt die Seite `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/go-commands.node.test.ts",
+        "why": "nutzt den Befehl `go-inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/pages.node.test.ts",
+        "why": "nutzt die Seite `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/ribbon-counts.node.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/ribbon-entries.node.test.ts",
+        "why": "nutzt den Bereich `inbox` und ihren Katalog als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/ribbon-order.node.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/ribbon.node.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/sidebar-heading-actions.node.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/frame/sidebar-heading.node.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/stores/settings.node.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/stores/sidebar.test.ts",
+        "why": "nutzt den Bereich `inbox` als Beispiel",
+        "followUp": "39"
+      },
+      {
+        "pattern": ".scratch/native-agent-sessions/prototype/chef/Chief.vue",
+        "why": "Clickdummy des nativen Teams, liest Vorgaben der Agenten aus dem Katalog der Inbox (`t.inboxProfile`)",
+        "followUp": "26"
+      }
+    ]
+  },
+  "canvas": {
+    "files": [
+      "src/shared/plugins/canvas/**",
+      "src/main/ipc/plugins/canvas/**",
+      "src/renderer/src/plugins/canvas/**",
+      "src/shared/contract/canvas.ts",
+      "src/shared/i18n/*/canvas.ts",
+      "src/shared/canvas/parse.ts",
+      "src/shared/canvas/serialize.ts",
+      "src/renderer/src/canvas/**",
+      "src/renderer/src/components/canvas/**",
+      "src/renderer/src/composables/use-canvas-*.ts",
+      "src/renderer/src/stores/canvas-writes.ts",
+      "tests/unit/shared/plugins/canvas.test.ts",
+      "tests/unit/shared/contract/canvas.test.ts",
+      "tests/unit/shared/canvas/parse.test.ts",
+      "tests/unit/shared/canvas/serialize.test.ts",
+      "tests/unit/main/ipc/plugins/canvas.test.ts",
+      "tests/unit/main/ipc/plugins/canvas/**",
+      "tests/unit/renderer/src/canvas/**",
+      "tests/unit/renderer/src/components/canvas/**",
+      "tests/unit/renderer/src/composables/use-canvas-*.ts"
+    ],
+    "except": [
+      {
+        "pattern": "src/renderer/src/canvas/connect.ts",
+        "why": "Bedienung der Fläche, die auch der Workflow-Canvas nutzt"
+      },
+      {
+        "pattern": "src/renderer/src/canvas/drag.ts",
+        "why": "Bedienung der Fläche, die auch der Workflow-Canvas nutzt"
+      },
+      {
+        "pattern": "src/renderer/src/canvas/flow.ts",
+        "why": "Bedienung der Fläche, die auch der Workflow-Canvas nutzt"
+      },
+      {
+        "pattern": "src/renderer/src/canvas/interaction.ts",
+        "why": "Bedienung der Fläche, die auch der Workflow-Canvas nutzt"
+      },
+      {
+        "pattern": "src/renderer/src/components/canvas/CanvasSurface.vue",
+        "why": "Fläche des Workflow-Canvas"
+      },
+      {
+        "pattern": "src/renderer/src/composables/use-canvas-connect.ts",
+        "why": "Bedienung der Fläche, die auch der Workflow-Canvas nutzt"
+      },
+      {
+        "pattern": "src/renderer/src/composables/use-canvas-flow.ts",
+        "why": "Bedienung der Fläche, die auch der Workflow-Canvas nutzt"
+      },
+      {
+        "pattern": "src/renderer/src/composables/use-canvas-keys.ts",
+        "why": "Bedienung der Fläche, die auch der Workflow-Canvas nutzt"
+      },
+      {
+        "pattern": "src/renderer/src/composables/use-canvas-surface.ts",
+        "why": "Bedienung der Fläche, die auch der Workflow-Canvas nutzt"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/canvas/connect.node.test.ts",
+        "why": "Test einer Datei des Kerns"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/canvas/drag.node.test.ts",
+        "why": "Test einer Datei des Kerns"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/canvas/flow*.node.test.ts",
+        "why": "Test einer Datei des Kerns"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/canvas/interaction*.test.ts",
+        "why": "Test einer Datei des Kerns"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/canvas/CanvasSurface.test.ts",
+        "why": "Test einer Datei des Kerns"
+      },
+      {
+        "pattern": "tests/unit/renderer/src/components/canvas/xyflow-stub.testutil.ts",
+        "why": "Ersatz von Vue Flow für die Fläche des Kerns"
+      }
+    ]
+  },
+  "worktrees": {
+    "files": [
+      "src/shared/plugins/worktrees/**",
+      "src/main/ipc/plugins/worktrees/**",
+      "src/renderer/src/plugins/worktrees/**",
+      "src/shared/worktree-menu-commands.ts",
+      "src/shared/i18n/*/worktrees.ts",
+      "src/shared/git/worktree-step.ts",
+      "src/renderer/src/stores/worktree-commits.ts",
+      "src/renderer/src/stores/worktree-details.ts",
+      "src/renderer/src/stores/worktree-management.ts",
+      "src/renderer/src/sessions/worktree-cleanup.ts",
+      "src/renderer/src/sessions/worktree-offers.ts",
+      "src/renderer/src/search/sources/worktrees.ts",
+      "src/renderer/src/composables/use-worktree-actions.ts",
+      "src/renderer/src/composables/use-worktree-search-sources.ts",
+      "src/renderer/src/composables/use-worktree-view.ts",
+      "src/renderer/src/composables/use-step-announcer.ts",
+      "src/renderer/src/components/worktrees/**",
+      "src/renderer/src/components/workflow/BoardWorktreeHint.vue",
+      "src/renderer/src/components/sessions/MainFolderMeta.vue",
+      "src/renderer/src/components/sessions/WorktreeActions.vue",
+      "src/renderer/src/components/sessions/WorktreeCappedList.vue",
+      "src/renderer/src/components/sessions/WorktreeCommit.vue",
+      "src/renderer/src/components/sessions/WorktreeCommitList.vue",
+      "src/renderer/src/components/sessions/WorktreeDetails.vue",
+      "src/renderer/src/components/sessions/WorktreeEnded.vue",
+      "src/renderer/src/components/sessions/WorktreeFileList.vue",
+      "src/renderer/src/components/sessions/WorktreeFileRow.vue",
+      "src/renderer/src/components/sessions/WorktreeItem.vue",
+      "src/renderer/src/components/sessions/WorktreeList.vue",
+      "src/renderer/src/components/sessions/WorktreeListSection.vue",
+      "src/renderer/src/components/sessions/WorktreeMainRow.vue",
+      "src/renderer/src/components/sessions/WorktreeMergePicker.vue",
+      "src/renderer/src/components/sessions/WorktreeMeta.vue",
+      "src/renderer/src/components/sessions/WorktreeSection.vue",
+      "src/renderer/src/components/sessions/WorktreeTop.vue",
+      "src/renderer/src/components/dialogs/WorktreeCleanUpDialog.vue",
+      "src/renderer/src/components/dialogs/WorktreeQuestionDialog.vue",
+      "src/renderer/src/components/dialogs/WorktreeRemoveEntriesDialog.vue",
+      "tests/unit/shared/plugins/worktrees.test.ts",
+      "tests/unit/shared/commands.worktrees.test.ts",
+      "tests/unit/shared/git/worktree-step.test.ts",
+      "tests/unit/main/ipc/plugins/worktrees.test.ts",
+      "tests/unit/renderer/src/plugins/worktrees.node.test.ts",
+      "tests/unit/renderer/src/plugins/worktrees.frame.node.test.ts",
+      "tests/unit/renderer/src/plugins/worktrees.frame.test.ts",
+      "tests/unit/renderer/src/plugins/worktrees.switched.node.test.ts",
+      "tests/unit/renderer/src/stores/worktree-commits.test.ts",
+      "tests/unit/renderer/src/stores/worktrees.feedback.test.ts",
+      "tests/unit/renderer/src/sessions/worktree-cleanup.node.test.ts",
+      "tests/unit/renderer/src/sessions/worktree-offers.node.test.ts",
+      "tests/unit/renderer/src/search/sources/worktrees.node.test.ts",
+      "tests/unit/renderer/src/composables/use-step-announcer.test.ts",
+      "tests/unit/renderer/src/components/frame/EnvironmentView.worktree*.test.ts",
+      "tests/unit/renderer/src/components/frame/SidePanel.worktrees.test.ts",
+      "tests/unit/renderer/src/components/sessions/WorktreeCommitList.test.ts",
+      "tests/unit/renderer/src/components/sessions/WorktreeDetails.test.ts",
+      "tests/unit/renderer/src/components/sessions/WorktreeList.step.test.ts",
+      "tests/unit/renderer/src/components/sessions/WorktreeList.test.ts",
+      "tests/unit/renderer/src/components/sessions/WorktreeMergePicker.test.ts",
+      "tests/unit/renderer/src/components/sessions/WorktreeSection.test.ts",
+      "tests/unit/renderer/src/components/sessions/WorktreeTop.test.ts",
+      "tests/unit/renderer/src/components/dialogs/WorktreeCleanUpDialog*.test.ts",
+      "tests/unit/renderer/src/components/dialogs/WorktreeRemoveEntriesDialog.test.ts"
+    ]
+  }
+}

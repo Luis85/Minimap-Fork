@@ -1,52 +1,17 @@
 import { DOMWrapper, flushPromises } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mountWithApp } from '@tests/unit/mount'
+import { describe, expect, it, vi } from 'vitest'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useExplorerStore } from '@src/renderer/src/stores/explorer'
-import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useWorkspaceSwitcherStore } from '@src/renderer/src/stores/workspace-switcher'
-import { settingDefaults } from '@src/shared/settings'
 import type { HeadingArea } from '@src/renderer/src/frame/sidebar-heading'
+import { heading, panel, region, actionNames, type Panel } from './SidePanel.testutil'
 import { useWorkspaceLibraryStore } from '@src/renderer/src/stores/workspace-library'
 import { workspaceShapes } from '@src/renderer/src/frame/workspace-switcher'
 import type { SessionId } from '@src/shared/brands'
-import SidePanel from '@src/renderer/src/components/frame/SidePanel.vue'
 
-let mounted: { unmount(): void } | undefined
-afterEach(() => {
-  mounted?.unmount()
-  mounted = undefined
-})
-
-/** Der Abschnitt `sessions` steht im Workspace: Dann ist Workspace gewählt. */
-async function panel(area: HeadingArea, language: 'de' | 'en' = 'de') {
-  const stored = area === 'sessions' ? 'workspace' : area
-  const { wrapper } = mountWithApp(SidePanel, {
-    props: { environmentName: 'demo', environmentPath: '/projekte/demo' },
-    language,
-    attach: true,
-    api: {
-      settings: { all: () => Promise.resolve({ ...settingDefaults(), sidebarTabs: { '/projekte/demo': stored } }) },
-      newSession: { choices: () => Promise.resolve({ folder: '' }) }
-    },
-    stubs: { FileExplorer: true, SidebarResizer: true }
-  })
-  mounted = wrapper
-  useSettingsStore().follow()
-  await flushPromises()
-  return wrapper
-}
-
-type Panel = Awaited<ReturnType<typeof panel>>
-const region = (wrapper: Panel, area: HeadingArea) => wrapper.get(`#sidebar-panel-${area}`)
-const heading = (wrapper: Panel, area: HeadingArea) => region(wrapper, area).get('.sidebar-heading')
-const actionNames = (wrapper: Panel, area: HeadingArea) =>
-  heading(wrapper, area)
-    .findAll('button.icon-button.square')
-    .map((button) => button.attributes('aria-label'))
 const link = (wrapper: Panel, area: HeadingArea) => heading(wrapper, area).get('h2 button.heading-link')
 
 describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', () => {
@@ -57,7 +22,6 @@ describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', 
     ['inbox', 'Inbox', []],
     ['workflows', 'Workflows', ['Neuer Workflow']],
     ['explorer', 'Dateien', ['Alle zuklappen']],
-    ['worktrees', 'Worktrees', []],
     ['studio', 'Studio', ['Prototyp hinzufügen']]
   ] as const)('„%s“: h2 „%s“ benennt die Region, Aktionen %j', async (area, name, actions) => {
     const wrapper = await panel(area)
@@ -80,7 +44,7 @@ describe('Kopfzeile je Bereich: Name und genau seine Aktionen (app-rahmen/66)', 
     expect(actionNames(wrapper, 'sessions')).toEqual(['New session with options …', 'Filter', 'Collapse all'])
   })
 
-  it.each(['workspace', 'explorer', 'worktrees'] as const)('„%s“: der Name bleibt Text', async (area) => {
+  it.each(['workspace', 'explorer'] as const)('„%s“: der Name bleibt Text', async (area) => {
     const wrapper = await panel(area)
     expect(heading(wrapper, area).find('h2 button').exists()).toBe(false)
   })

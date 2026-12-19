@@ -129,18 +129,20 @@ describe('installMenu', () => {
 
   it('schaltet die Befehle einer abgeschalteten Erweiterung aus und nach dem Einschalten wieder an (erweiterungen/07)', () => {
     const disabled: string[] = ['system-monitor']
+    // Der Befehl als `string`: Der Test übersetzt auch ohne den Systemmonitor (Probe „Entfernen“, erweiterungen/22).
+    const command = disabled[0] as Parameters<ReturnType<typeof installMenu>['run']>[1]
     const off = menuParts({ disabled })
     const menu = installMenu(off.parts)
     expect(off.native.switched.get('system-monitor')).toBe(false)
     expect(off.native.switched.get('file-search')).toBe(true)
     const page = { ...fakePage(7), isClosed: () => false, send: vi.fn() }
-    menu.run(page as never, 'system-monitor')
+    menu.run(page as never, command)
     expect(page.send).not.toHaveBeenCalled()
 
     disabled.length = 0
     for (const listener of off.settings.set) listener('pluginSwitches')
     expect(off.native.switched.get('system-monitor')).toBe(true)
-    menu.run(page as never, 'system-monitor')
+    menu.run(page as never, command)
     expect(page.send).toHaveBeenCalledOnce()
     menu.dispose()
   })

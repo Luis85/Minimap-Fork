@@ -109,7 +109,7 @@ npm run check:fast
 Remove-Item Env:MINIMAP_TEST_WORKERS
 ```
 
-`npm run typecheck` (`scripts/quality/typecheck.mjs`) startet die vier Typprüfungen nebeneinander und inkrementell; jede hält ihren Stand in `.tsbuildinfo/` im Arbeitsordner (infrastructure/24). Gemessen unter Last: nacheinander 240 s, nebeneinander 183 s; danach `vue-tsc` 29 statt 102 s, `tsc` für den Hauptprozess 18 statt 63 s. `vue-tsc` läuft mit `node --max-old-space-size=4096`, weil die Typprüfung der Oberfläche mit dem Standard-Heap von Node abbrach (`app-rahmen/75`); für das Ressourcenbudget in `AGENTS.md` zählt der Lauf mit allen vier Prüfungen darum mit bis zu 6 GB. `check:fast` startet daneben oxlint und die betroffenen Tests.
+`npm run typecheck` (`scripts/quality/typecheck.mjs`) startet die vier Typprüfungen nebeneinander und inkrementell; jede hält ihren Stand in `.tsbuildinfo/` im Arbeitsordner (infrastructure/24). Gemessen unter Last: nacheinander 240 s, nebeneinander 183 s; danach `vue-tsc` 29 statt 102 s, `tsc` für den Hauptprozess 18 statt 63 s. `vue-tsc` läuft mit `node --max-old-space-size=4096`, weil die Typprüfung der Oberfläche mit dem Standard-Heap von Node abbrach (`app-rahmen/75`); für das Ressourcenbudget in `AGENTS.md` zählt der Lauf mit allen vier Prüfungen darum mit bis zu 6 GB. `check:fast` startet daneben oxlint und die betroffenen Tests. Die Probe „Entfernen“ (`npm run probe:remove -- <id>`, erweiterungen/22) fährt drei dieser Prüfungen (ohne `tsconfig.scripts.json`) nacheinander und ohne Stand in einer Wegwerf-Kopie, je Kern-Erweiterung einmal; nebeneinander scheiterten sie bei wenig Speicher ohne Exit-Code.
 
 ## PTY-Konformitätssuite
 

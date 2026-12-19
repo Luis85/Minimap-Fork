@@ -6,8 +6,6 @@ import { session } from '@tests/unit/builders'
 import { useRibbonCounts } from '@src/renderer/src/composables/use-ribbon-counts'
 import { useSessionFilters } from '@src/renderer/src/stores/session-filters'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
-import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
-import type { WorktreeView } from '@src/shared/git/worktrees'
 
 let unmount: (() => void) | undefined
 afterEach(() => {
@@ -49,13 +47,6 @@ describe('useRibbonCounts: Zähler des Ribbons aus den Stores (app-rahmen/69)', 
     useSessionsStore().sessions = [session({ id: 'a', status: 'running' })]
     expect(words.value.workspace).toMatchObject({ tone: 'running', spoken: true })
     expect(badges.value.workspace).toBeUndefined()
-  })
-
-  it('Worktrees als bloße Zahl, die nicht in den Namen des Knopfs gehört; 0 zeigt nichts', async () => {
-    const { counts: words } = await counts()
-    expect(words.value.worktrees).toBeUndefined()
-    useWorktreesStore().worktrees = [{ path: '/a' }, { path: '/b' }] as WorktreeView[]
-    expect(words.value.worktrees).toEqual({ text: '2', spoken: false })
   })
 
   it('die Filter der Seitenleiste wirken nicht auf die Zähler (Entscheidung 10)', async () => {

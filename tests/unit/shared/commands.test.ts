@@ -23,7 +23,6 @@ import {
 } from '@src/shared/commands'
 import { acceleratorOf, ariaKeys, matchesKeys, keyLabel, type KeyPress } from '@src/shared/command-keys'
 import { entryMenuCommands } from '@src/shared/entry-menu-commands'
-import { worktreeMenuCommands } from '@src/shared/worktree-menu-commands'
 import { messagesFor } from '@src/shared/i18n'
 
 const de = messagesFor('de')
@@ -55,7 +54,8 @@ describe('Befehls-Register (user-interface/05)', () => {
       featureMenuCommands,
       epicMenuCommands,
       paneMenuCommands,
-      worktreeMenuCommands,
+      // Das Menü ⋯ eines Worktrees prüft tests/unit/shared/commands.worktrees.test.ts gegen diese Gruppen: Es geht mit
+      // der Kern-Erweiterung Worktrees (Probe „Entfernen“, erweiterungen/22).
       shellMenuCommands,
       folderMenuCommands,
       boardNewMenuCommands,
