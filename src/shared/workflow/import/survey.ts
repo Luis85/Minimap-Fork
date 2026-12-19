@@ -27,6 +27,8 @@ export function surveyEntries(
   const byType = new Map<string, string[]>()
   let withoutType = 0
   for (const entry of entries) {
+    // Ungültige Frontmatter: weder ein Typ noch „ohne Typ“; die Vorschau nennt sie eigens (`invalid-frontmatter`).
+    if (entry.invalid) continue
     const type = fieldValue(entry, fields.type)
     if (!type) {
       withoutType++

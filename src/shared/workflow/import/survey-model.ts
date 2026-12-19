@@ -33,7 +33,7 @@ export interface ImportSurvey {
   fields: ImportFields
   /** Alle Dateien. */
   files: number
-  /** Dateien ohne Typ (ohne Feld, leer oder ungültige Frontmatter). */
+  /** Dateien ohne Typ; Dateien mit ungültiger Frontmatter zählen weder hier noch unter `types`. */
   withoutType: number
   /** Je Typwert, häufigster zuerst. */
   types: ImportTypeCount[]

@@ -89,7 +89,7 @@ describe('workflow-import', { timeout: 30_000 }, () => {
     const result = await chosen(s)
     expect(result).toMatchObject({ name: 'quelle', files: 39, skipped: [] })
     expect(result.token).toMatch(/^[0-9a-f-]{36}$/)
-    expect(result.survey.withoutType).toBe(5)
+    expect(result.survey.withoutType).toBe(3)
     expect(result.mapping.types['Epic']).toEqual({ level: 'epic' })
     expect(JSON.stringify(result)).not.toContain('/quelle/')
   })
@@ -127,7 +127,8 @@ describe('workflow-import', { timeout: 30_000 }, () => {
     expect(await readdir(environment)).toEqual(['.minimap'])
     const fields = { ...mapping.fields, type: 'kind' }
     const again = await s.route.call(workflowImport.survey, { token, fields }, s.page)
-    expect(again).toMatchObject({ survey: { withoutType: 39, types: [] } })
+    // 39 Dateien, zwei davon mit ungültiger Frontmatter.
+    expect(again).toMatchObject({ survey: { withoutType: 37, types: [] } })
   })
 
   it('ein fremdes oder veraltetes Token gilt nicht, auch nicht nach dem Wechsel des Ordners im Fenster', async () => {

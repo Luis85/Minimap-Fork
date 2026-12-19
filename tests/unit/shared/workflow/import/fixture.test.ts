@@ -33,8 +33,8 @@ describe('Fixture: Stadtbibliothek', () => {
   })
 
   it('zählt Typen und Ticket-Status mit Vorbelegung', () => {
-    // Ohne Typ zählt auch die Datei mit ungültiger Frontmatter: Die Übersicht liest nur Typen.
-    expect(survey.withoutType).toBe(5)
+    // Die zwei Dateien mit ungültiger Frontmatter zählen nicht als „ohne Typ“.
+    expect(survey.withoutType).toBe(3)
     expect(Object.fromEntries(survey.types.map(({ value, count }) => [value, count]))).toEqual({
       PBI: 12,
       Feature: 5,

@@ -15,6 +15,13 @@ describe('Typen und Status zählen', () => {
     { path: 'g.md', text: 'ohne Frontmatter' }
   ]
 
+  it('ungültige Frontmatter zählt weder als Typ noch als „ohne Typ“; die Vorschau nennt sie eigens', () => {
+    const survey = surveyImport([...files, { path: 'h.md', text: '---\ntype: PBI\ntype: Bug\n---\n' }])
+    expect(survey.files).toBe(8)
+    expect(survey.withoutType).toBe(2)
+    expect(survey.types.find(({ value }) => value === 'PBI')?.count).toBe(3)
+  })
+
   it('je Typ die Anzahl und je Typ die Status, leer als eigener Wert', () => {
     const survey = surveyImport(files)
     expect(survey.files).toBe(7)
