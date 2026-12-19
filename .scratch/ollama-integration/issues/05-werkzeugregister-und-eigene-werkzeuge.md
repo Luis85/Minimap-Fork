@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 05: Werkzeugregister und eigene Werkzeuge
 
 **What to build:** Ein Werkzeugregister für die eigene Schleife mit geschlossener Menge von Quellen und die Werkzeuge `read_file`, `list_dir`, `search`, `edit_file` und `write_file`, unabhängig von Ollama.
@@ -17,3 +20,4 @@
 - [ ] Unit-Tests decken Grenzen, Symlinks, mehrdeutiges `old`, vorhandene Datei bei `write_file` und Kürzung der Ausgaben ab.
 
 ## Comments
+- 2026-12-19: Gebaut in Welle 1 (Commits 20d057600, e3e53c6c5, eb8cf8af8, Merge 160b6a65e), Prüfung am Ende. 50 Unit-Tests grün, `quality:change` ohne Befund. `write_file` legt keine fehlenden Ordner an (Grund `missing`); `search` sucht festen Text ohne Groß-/Kleinschreibung.
