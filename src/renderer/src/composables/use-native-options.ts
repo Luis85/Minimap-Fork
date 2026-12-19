@@ -26,7 +26,7 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
   const model = computed(() => props.capabilities.models.find((item) => item.id === options.value.model))
   // Bei Ollama ist das Modell je Session fest (G22): nach dem ersten Lauf keine Wahl mehr, ein anderes heißt neue Session.
   const fixedModel = computed(
-    () => props.snapshot.providerId === targets.ollama.instanceId && sessionModel(props.snapshot) !== undefined
+    () => String(props.snapshot.providerId) === targets.ollama.instanceId && sessionModel(props.snapshot) !== undefined
   )
   const profiles = computed(() => permittedNativeProfiles(props.capabilities))
   const approval = computed(() => profiles.value.includes('approval'))
