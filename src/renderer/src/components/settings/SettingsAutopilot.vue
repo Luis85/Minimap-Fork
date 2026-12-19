@@ -13,22 +13,9 @@ const { draft, checkable, refusals, state, change } = useAutopilotSection()
 
 <template>
   <div class="settings-autopilot">
-    <p v-if="state" class="settings-autopilot-state" :class="{ error: state.failed }" role="status">
+    <p v-if="state" class="settings-section-state" :class="{ error: state.failed }" role="status">
       {{ state.word }}
     </p>
     <AutopilotSettings v-if="draft && checkable" :draft="draft" :refusals="refusals" @change="change" />
   </div>
 </template>
-
-<style scoped>
-.settings-autopilot-state {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-s);
-  overflow-wrap: anywhere;
-}
-
-.settings-autopilot-state.error {
-  color: var(--red);
-}
-</style>

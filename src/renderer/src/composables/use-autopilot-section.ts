@@ -3,8 +3,9 @@
  * gespeicherte Konfiguration als Entwurf, und jede Änderung schreibt nach der Frist über `autopilot.apply`, beim
  * Verlassen des Abschnitts sofort (`useSaveSoon`). Der Schalter bleibt dabei, wie er gespeichert ist. Solange eine
  * Vorlage das Ticket in der Auslöserspalte ließe (Q76), schreibt der Abschnitt nichts; der Grund steht an der Vorlage.
- * Ohne Konfiguration des Workflows lässt sich das nicht prüfen: Bis sie da ist, zeigt der Abschnitt keine Felder und
- * schreibt nichts.
+ * Ohne Konfiguration des Workflows lässt sich das nicht prüfen: Bis sie da ist, zeigt der Abschnitt keine Felder,
+ * sagt „Nicht geladen“ und schreibt nichts. Was beim Verlassen ungeschrieben bleibt (Fehlschlag, abgelehnte Vorlage),
+ * zeigt kein Abschnitt mehr: Es steht im Protokoll (`useSaveSoon`); solange er zu sehen ist, ein Fehlschlag auch.
  *
  * Das Zustandswort des Abschnitts: „Nicht gespeichert“, solange eine abgelehnte Vorlage eine Änderung aufhält, der
  * Fehler, wenn das letzte Schreiben scheiterte, und „Nicht geladen“, wenn die Konfiguration nicht zu lesen war. Gilt
@@ -15,7 +16,7 @@
  * selbst aus Board, Worktrees und Sessions. Da der Wächter nur ein Ja oder Nein kennt, schlösse das Aushängen des
  * Abschnitts sonst auch einen offenen Dialog.
  */
-import { computed, onMounted, ref, shallowRef, type ComputedRef, type Ref, type ShallowRef } from 'vue'
+import { computed, onMounted, ref, shallowRef, watch, type ComputedRef, type Ref, type ShallowRef } from 'vue'
 import {
   draftOf,
   draftTemplateRefusals,
@@ -42,6 +43,8 @@ interface AutopilotSection {
   change(next: AutopilotDraft): void
 }
 
+const OPERATION = 'Autopilot-Einstellungen speichern'
+
 export function useAutopilotSection(): AutopilotSection {
   const autopilot = useAutopilotStore()
   const board = useWorkflowStateStore()
@@ -51,6 +54,8 @@ export function useAutopilotSection(): AutopilotSection {
   const unreadable = ref(false)
   /** Der Fehler des letzten Schreibens. */
   const failure: Ref<string | undefined> = ref()
+  /** Der Fehler mit Einzelheiten, fürs Protokoll. */
+  let details: string | undefined
   let writes = 0
 
   onMounted(async () => {
@@ -70,24 +75,38 @@ export function useAutopilotSection(): AutopilotSection {
   const refused = computed(() => Object.keys(refusals.value).length > 0)
   const checkable = computed(() => !!board.config)
 
+  /** Ob der Entwurf vom gespeicherten Stand abweicht: Nur dann schreibt das Verlassen. */
+  const dirty = (): boolean => !!draft.value && !!autopilot.config && isDraftDirty(draft.value, autopilot.config)
+
   /** Schreibt den Entwurf, wenn keine Vorlage abgelehnt ist; geprüft wird erst jetzt, auch beim Verlassen. */
-  async function write(): Promise<void> {
+  async function write(leaving: boolean): Promise<void> {
     const current = draft.value
-    if (!current || !checkable.value || refused.value) return
+    if (!current || !checkable.value || refused.value || (leaving && !dirty())) return
     const mine = ++writes
     const result = await autopilot.apply(current)
-    // Auch ein Fehlschlag beim Verlassen, den kein Abschnitt mehr zeigt, steht so im Protokoll.
-    if (!result.ok) reportError('Autopilot-Einstellungen speichern', result.failure.details ?? result.failure.text)
-    if (mine === writes) failure.value = result.ok ? undefined : result.failure.text
+    if (mine !== writes) return
+    failure.value = result.ok ? undefined : result.failure.text
+    details = result.ok ? undefined : (result.failure.details ?? result.failure.text)
   }
-  const saver = useSaveSoon(() => void write())
+
+  /** Was nach dem letzten Schreiben ungeschrieben blieb: der Fehler, eine abgelehnte Vorlage oder keine Prüfung. */
+  function unwritten(): string | undefined {
+    if (details) return details
+    if (!dirty()) return undefined
+    if (!checkable.value) return 'unchecked'
+    return refused.value ? 'refused' : undefined
+  }
+
+  const saver = useSaveSoon((leaving) => write(leaving), { operation: OPERATION, unwritten })
+  // Solange der Abschnitt zu sehen ist; danach meldet `useSaveSoon`.
+  watch(failure, (text) => text && reportError(OPERATION, details ?? text))
 
   const state = computed(() => {
     const words = t.value.settingsPage
     if (unreadable.value) return { word: words.notLoaded, failed: true }
     if (failure.value) return { word: words.saveFailed(failure.value), failed: true }
-    const held = !!draft.value && !!autopilot.config && refused.value && isDraftDirty(draft.value, autopilot.config)
-    return held ? { word: words.notSaved, failed: false } : undefined
+    if (draft.value && !checkable.value) return { word: words.notLoaded, failed: false }
+    return refused.value && dirty() ? { word: words.notSaved, failed: false } : undefined
   })
 
   function change(next: AutopilotDraft): void {
