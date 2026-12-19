@@ -1,6 +1,6 @@
 // Pfade vom Modell als Eintrag im Arbeitsordner (G4), auch unter den Regeln von Windows.
 import { describe, expect, it } from 'vitest'
-import { entryOf } from '@src/main/local-agent/paths'
+import { entryOf, pathRulesOf } from '@src/main/local-agent/paths'
 import { absolutePath } from '@src/shared/brands'
 
 describe('entryOf (ollama-integration/05, G4)', () => {
@@ -17,6 +17,16 @@ describe('entryOf (ollama-integration/05, G4)', () => {
     for (const path of ['c:\\arbeit\\anders\\a.ts', 'C:\\Arbeit\\Projekt\\..\\a.ts', 'D:\\Arbeit\\Projekt\\a.ts']) {
       expect(entryOf(folder, path, false, 'win32')).toEqual({ reason: 'outside' })
     }
+  })
+
+  it('erkennt die Regeln an der Form des Arbeitsordners', () => {
+    expect(pathRulesOf('C:\\Arbeit')).toBe('win32')
+    expect(pathRulesOf('d:/arbeit')).toBe('win32')
+    expect(pathRulesOf('\\\\server\\share\\arbeit')).toBe('win32')
+    expect(pathRulesOf('/Users/arbeit')).toBe('posix')
+    // Ohne Angabe gilt die Form des Arbeitsordners.
+    expect(entryOf(absolutePath('C:\\Arbeit'), 'c:\\arbeit\\a.ts', false)).toBe('a.ts')
+    expect(entryOf(absolutePath('/Arbeit'), '/arbeit/a.ts', false)).toEqual({ reason: 'outside' })
   })
 
   it('vergleicht unter Linux und macOS die Schreibung genau', () => {
