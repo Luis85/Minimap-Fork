@@ -115,4 +115,47 @@ export async function seedDecisions() {
   })
 }
 
+/**
+ * Ein veröffentlichtes Quiz der wartenden Session (Use Case 8, agent-driven-interactions/28) als Kurztyp `quiz`:
+ * eine Einzelwahl mit Hinweis und eine Zahl. Das Quiz sendet nichts; Versuche stehen in der Ansicht der Frage.
+ */
+export async function seedQuiz() {
+  const record = storedQuestion('quiz-28', sessionId(1), {
+    title: 'Fragen im Rahmen',
+    purpose: 'quiz',
+    state: 'published'
+  })
+  const [revision] = record.revisions
+  revision.interaction.level = 'quick'
+  revision.interaction.content = {
+    type: 'quiz',
+    title: 'Fragen im Rahmen',
+    quizId: 'rahmen',
+    version: 1,
+    passPercent: 50,
+    items: [
+      {
+        id: 'warten',
+        question: 'Was bedeutet „Ausstehend“ bei einer Frage?',
+        options: [
+          { id: 'offen', label: 'Der Agent hat noch kein Ergebnis.' },
+          { id: 'abgelehnt', label: 'Die Frage ist abgelehnt.' }
+        ],
+        correct: ['offen'],
+        hint: 'Es geht um den Stand beim Agenten.',
+        explanation: 'Ausstehend heißt: noch keine Antwort zugestellt.',
+        evidence: 'specs/vertrag.md'
+      },
+      {
+        id: 'zahl',
+        kind: 'number',
+        question: 'Wie viele Optionen wählt eine Einzelwahl?',
+        value: '1',
+        units: ['Optionen']
+      }
+    ]
+  }
+  await writeDecisions({ 'quiz-28': record })
+}
+
 export { removeDecisions }

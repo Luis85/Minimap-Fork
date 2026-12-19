@@ -192,3 +192,26 @@ Datei: `entscheidungen-finden.e2e.mjs` (agent-driven-interactions/07). Abschnitt
 5. Suche ohne Treffer → „Keine Treffer“; „Filter löschen“ bringt alle zurück.
 6. „Komponenten“ → ihre Überschrift hat den Fokus; „Zu den Entscheidungen“ → dieselbe Frage gewählt.
 7. Sessionname der wartenden Session → die Session öffnet sich.
+
+## 8. Ein Quiz lernen und prüfen
+
+Datei: `quiz-ueben.e2e.mjs` (agent-driven-interactions/28). Wertung, Freigabe und Pflichtfehler im Einzelnen prüfen `quiz-run.test.ts`, `quiz-runs.test.ts` und `QuizBlock.test.ts`. Das Quiz legt `seedQuiz` als veröffentlichten Kurztyp `quiz` der wartenden Session in `interactions.json` an; `afterAll` löscht die Datei und startet die App neu.
+
+- **Auslöser:** Auf der Seite „Entscheidungen“ das Quiz unter „Lernen und prüfen“ wählen, Modus wählen, „Quiz starten“.
+- **Ergebnis:** Im Lernmodus stehen Hinweis, Lösung, Erklärung und Beleg erst nach „Hinweis anzeigen“ und „Antwort prüfen“; im Selbsttest erst nach der Abgabe. Eine fehlende Antwort steht als Fehler an ihrer Aufgabe. „Fehler wiederholen“ ist ein eigener Versuch mit eigenem Nenner, der erste bleibt. Die Versuche stehen in der Ansicht der Frage im Profil und überstehen den Neustart.
+- **Grenzen:** `interactions.json` im Profil über Hauptprozess und IPC, Fenster, Neustart der App.
+
+### Journey: Lernen zeigt Hinweis und Lösung nach der Aktion, der Selbsttest erst nach der Abgabe; die Wiederholung bleibt neben dem ersten Versuch
+
+1. Quiz unter „Lernen und prüfen“ wählen → „2 Aufgaben“, „Bestanden ab 50 %“, „Quiz starten“.
+2. Lernen, „Quiz starten“ → „Lernen · 1 von 2“, kein Hinweis.
+3. „Antwort prüfen“ ohne Antwort → „Antwort fehlt“ an der Aufgabe, keine Lösung.
+4. „Hinweis anzeigen“ → der Hinweis, noch keine Erklärung.
+5. Falsche Antwort prüfen → „Falsch“ mit Lösung, Erklärung und Beleg.
+6. „Weiter“, „1“ prüfen, „Auswertung“ → „1 von 2 Punkten“, „Bestanden“.
+7. „Fehler wiederholen“ → „Lernen · Wiederholung · 1 von 1“; richtig beantwortet → „1 von 1 Punkten“.
+8. Versuche → der erste unverändert neben seiner Wiederholung.
+9. „Neuer Versuch“ im Selbsttest → kein Hinweis, keine Rückmeldung; „Weiter“ und „Zurück“ behalten die Antwort.
+10. Übersicht ohne zweite Antwort, „Abgeben“ → „Antwort fehlt“ an der Aufgabe; „Ändern“ führt hin.
+11. „1“, „Zur Übersicht“, „Abgeben“ → „1 von 2 Punkten“, jetzt mit Lösung.
+12. Im Profil drei Versuche; nach dem Neustart steht die Auswertung mit „Versuche (3)“.

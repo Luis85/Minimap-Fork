@@ -5,7 +5,7 @@
  * liegt im Lauf des Hauptprozesses; Text hält das Feld während des Tippens selbst, damit eine spätere Antwort des
  * Hauptprozesses keine Eingabe überschreibt. Eine fehlende Antwort steht als Fehler am Feld (`errorId`).
  */
-import { computed, ref, watch } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import type { QuizFrameTask } from '../../../../shared/interactions/quick/quiz'
 import { useMessages } from '../../composables/use-i18n'
 import type { QuizValue } from '../../interactions/quiz-view'
@@ -20,6 +20,8 @@ const props = defineProps<{
 const emit = defineEmits<{ answer: [value: QuizValue | null] }>()
 
 const t = useMessages()
+const fieldId = useId()
+const unitId = useId()
 const words = computed(() => t.value.interactions.quiz)
 const trueFalse = computed(() => [
   { id: 'true', label: words.value.yes },
@@ -95,11 +97,12 @@ function toggle(optionId: string, event: Event): void {
       <span dir="auto">{{ option.label }}</span>
     </label>
   </fieldset>
-  <label v-else class="quiz-text">
-    <span class="label">{{ words.answer }}</span>
+  <div v-else class="quiz-text">
+    <label class="label" :for="fieldId">{{ words.answer }}</label>
     <span class="row">
       <textarea
         v-if="task.kind === 'free_text'"
+        :id="fieldId"
         :value="draft"
         rows="4"
         maxlength="2000"
@@ -110,18 +113,19 @@ function toggle(optionId: string, event: Event): void {
       />
       <input
         v-else
+        :id="fieldId"
         type="text"
         :inputmode="task.kind === 'number' ? 'decimal' : 'text'"
         :value="draft"
         maxlength="2000"
         :disabled="disabled"
-        :aria-describedby="errorId"
+        :aria-describedby="[errorId, task.units?.length ? unitId : undefined].filter(Boolean).join(' ') || undefined"
         data-test="quiz-answer"
         @input="typed"
       />
-      <span v-if="task.units?.length" class="unit" :aria-label="words.unit">{{ task.units[0] }}</span>
+      <span v-if="task.units?.length" :id="unitId" class="unit">{{ task.units[0] }}</span>
     </span>
-  </label>
+  </div>
 </template>
 
 <style scoped>

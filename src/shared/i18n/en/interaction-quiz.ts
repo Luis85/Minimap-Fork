@@ -13,7 +13,6 @@ export const interactionQuiz: InteractionQuizMessages = {
   points: (points: string) => (points === '1' ? '1 point' : `${points} points`),
   ofPoints: (score: string, possible: string) => `${score} of ${possible} points`,
   answer: 'Answer',
-  unit: 'Unit',
   yes: 'True',
   no: 'False',
   showHint: 'Show hint',

@@ -20,6 +20,14 @@ import { createViewWrites } from './view-writes'
 
 type Controller = Pick<StoredController, 'viewOf' | 'keepView'>
 
+/** Die Schritte des Rahmens, die eine Aktion im Quiz braucht (`frame.ts`). */
+interface FrameSteps<Owner, Item> {
+  claimBlock(owner: Owner, id: InteractionId): void
+  shownTo(owner: Owner, id: InteractionId, version: number): Interaction | Refusal
+  changed(environmentId: string): void
+  itemAfter(owner: Owner, id: InteractionId): Item | Refusal
+}
+
 /** Inhalt und Modell, wenn die Interaktion ein Quiz ist. */
 function quizOf(interaction: Interaction) {
   if (interaction.content.type !== 'quiz') return undefined
@@ -70,5 +78,27 @@ export function createQuizRuns(controller: Controller, now: () => number) {
     return undefined
   }
 
-  return { viewOf, act, flush: writes.flush, dispose: writes.dispose }
+  /** Der Teil des Rahmeneintrags: `{ quizRun }` bei einem Quiz, sonst nichts. */
+  function partOf(interaction: Interaction): { quizRun?: QuizRunView } {
+    const quizRun = viewOf(interaction)
+    return quizRun ? { quizRun } : {}
+  }
+
+  /**
+   * Die Aktion aus dem Fenster (Route `interactions.quiz`): wie eine Auswahl nur vom Fenster, das die Frage zeigt, und
+   * für die Fassung, die es zeigt. Danach meldet der Rahmen die Änderung und gibt den neuen Eintrag zurück.
+   */
+  function route<Owner, Item>(frame: FrameSteps<Owner, Item>) {
+    return (owner: Owner, id: InteractionId, input: { version: number; action: QuizAction }): Item | Refusal => {
+      frame.claimBlock(owner, id)
+      const interaction = frame.shownTo(owner, id, input.version)
+      if ('reason' in interaction) return interaction
+      const refused = act(interaction, input.action)
+      if (refused) return refused
+      frame.changed(interaction.owner.environmentId)
+      return frame.itemAfter(owner, id)
+    }
+  }
+
+  return { viewOf, partOf, act, route, flush: writes.flush, dispose: writes.dispose }
 }

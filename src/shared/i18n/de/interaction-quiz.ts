@@ -14,7 +14,6 @@ export const interactionQuiz = {
   points: (points: string) => (points === '1' ? '1 Punkt' : `${points} Punkte`),
   ofPoints: (score: string, possible: string) => `${score} von ${possible} Punkten`,
   answer: 'Antwort',
-  unit: 'Einheit',
   yes: 'Wahr',
   no: 'Falsch',
   showHint: 'Hinweis anzeigen',

@@ -30,7 +30,6 @@ import { optionOfProposal, pageOf, pageSourceOf } from '../../shared/interaction
 import { frameQuestionOf, selectable, type FrameSelection } from '../../shared/interactions/frame-question'
 import { createLocalDrafts } from './local-drafts'
 import { createQuizRuns } from './quiz-runs'
-import type { QuizAction } from '../../shared/interactions/quiz-run'
 import { quickFrameSubmission } from '../../shared/interactions/quick/submission'
 import { commentSubmission, type FrameComment } from '../../shared/interactions/quick/compose-comment'
 import {
@@ -174,9 +173,8 @@ export function createInteractionFrame(parts: FrameParts) {
       .deliveries?.(interaction.owner.environmentId)
       .find((delivery) => delivery.interactionId === interaction.id)?.status
     const draft = drafts.current(interaction)
-    const quizRun = quizRuns.viewOf(interaction)
     return frameItemOf(interaction, draft?.optionId, {
-      ...(quizRun && { quizRun }),
+      ...quizRuns.partOf(interaction),
       ...(draft?.values && { values: draft.values }),
       ...(changedAt !== undefined && { changedAt }),
       ...(pendingDelivery && { pendingDelivery }),
@@ -313,17 +311,6 @@ export function createInteractionFrame(parts: FrameParts) {
       views.changed(id)
       changed(interaction.owner.environmentId)
     }
-    return itemAfter(owner, id)
-  }
-
-  /** Eine Aktion im Quiz (Ticket 28): wie eine Auswahl nur aus dem Fenster und für die Fassung, die es zeigt. */
-  function quiz(owner: BrowserOwner, id: InteractionId, input: { version: number; action: QuizAction }) {
-    claimBlock(owner, id)
-    const interaction = shownTo(owner, id, input.version)
-    if ('reason' in interaction) return interaction
-    const refused = quizRuns.act(interaction, input.action)
-    if (refused) return refused
-    changed(interaction.owner.environmentId)
     return itemAfter(owner, id)
   }
 
@@ -548,7 +535,8 @@ export function createInteractionFrame(parts: FrameParts) {
     propose,
     send,
     select,
-    quiz,
+    /** Eine Aktion im Quiz (Ticket 28): nur aus dem Fenster und für die Fassung, die es zeigt. */
+    quiz: quizRuns.route({ claimBlock, shownTo, changed, itemAfter }),
     comment,
     confirmRequest,
     place,
