@@ -126,6 +126,7 @@ async function copy(id: string, text: string) {
         :copy-label="row.copyLabel"
         :live="live"
         @copy="copy(row.id, $event)"
+        @quote="emit('quote', $event)"
       />
       <NativeMessage
         v-else-if="row.text !== undefined"
