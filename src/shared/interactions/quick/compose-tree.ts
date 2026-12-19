@@ -19,6 +19,7 @@ import { fieldDraftFits, fieldFits, manyLeafSchema, singleLeafSchema } from './c
 import { planDraftFits, planFits, planLeafSchema, planWithinLimit } from './compose-plan'
 import { textDraftFits, textFits, textLeafSchema } from './compose-text'
 import { composeDataNode } from './compose-data'
+import { failureFits, failureLeafSchema } from './compose-failure'
 import { batchDraftFits, batchFits, batchLeafSchema } from './compose-batch'
 import { matrixFits, matrixLeafSchema, weightsDraftFits, weightsFits, weightsLeafSchema } from './compose-matrix'
 
@@ -83,6 +84,8 @@ const leafSchema = v.variant('kind', [
   // Mehrfach- und Einzelwahl mit den Grenzen des Kurzformats (Ticket 45, `compose-fields.ts`).
   manyLeafSchema,
   singleLeafSchema,
+  // Ausfall mit gerechneter Zeitachse (Ticket 56): nur im Baum des Kurztyps failure.
+  failureLeafSchema(nodeId),
   // Gewichte, Matrix und Sammelreview (Ticket 44): nur in den Bäumen der Kurztypen matrix und batch.
   weightsLeafSchema(nodeId),
   matrixLeafSchema(nodeId),
@@ -137,6 +140,7 @@ export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'many' || leaf.kind === 'single') return fieldFits(leaf, value)
   if (leaf.kind === 'choice') return leaf.options.some((option) => option.id === value)
   if (leaf.kind === 'compare') return compareFits(leaf, value)
+  if (leaf.kind === 'failure') return failureFits(value)
   if (leaf.kind === 'weights') return weightsFits(leaf, value)
   if (leaf.kind === 'matrix') return matrixFits(leaf, value)
   if (leaf.kind === 'batch') return batchFits(leaf, value)

@@ -6,6 +6,7 @@
 import { batchPayloadOf } from './batch'
 import { budgetPayloadOf } from './budget'
 import { composePayloadOf, type ComposeNode } from './compose-tree'
+import { failurePayloadOf } from './failure'
 import { fieldPayloadOf } from './field-type'
 import { matrixPayloadOf } from './matrix'
 import { scopePayloadOf } from './scope'
@@ -22,7 +23,9 @@ const OWN_PAYLOAD: Readonly<Record<string, PayloadOf>> = {
   matrix: matrixPayloadOf,
   batch: batchPayloadOf,
   bug: fieldPayloadOf,
-  handoff: fieldPayloadOf
+  handoff: fieldPayloadOf,
+  // Ticket 56: retries und pauseMs nur bei retry, auch wenn der Entwurf sie noch hält.
+  failure: failurePayloadOf
 }
 
 /** Die Nutzlast zum Entwurf eines Bausteins; `undefined`, solange er nicht zum Senden reicht. */

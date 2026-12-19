@@ -40,6 +40,11 @@ export const COMPONENT_DOCS = {
   architecture: {
     intent: 'Show a C4 model as an informational report; viewing and navigating send nothing.',
     returns: 'no answer'
+  },
+  failure: {
+    intent:
+      'Explore retry timing with synthetic data: attempt duration and recovery time; the user picks retry, abort or a possibly stale local copy. Nothing waits or connects. Errors: errors/failure.',
+    returns: '{strategy:"retry",retries,pauseMs} or {strategy:"abort"|"cache"}'
   }
 } as const satisfies Record<QuickTypeName, ComponentDoc>
 

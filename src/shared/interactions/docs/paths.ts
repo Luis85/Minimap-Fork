@@ -5,7 +5,17 @@
 import { LEVELS } from '../purposes'
 import { QUICK_TYPE_NAMES } from '../quick'
 
-export const DOC_TOPICS = ['index', 'quickstart', 'events', 'components', 'security', 'examples', 'skill'] as const
+export const DOC_TOPICS = [
+  'index',
+  'quickstart',
+  'events',
+  'components',
+  'security',
+  'examples',
+  'skill',
+  // Fehlerfälle je Kurztyp (54–58, Q92): `errors/<typ>`.
+  'errors/failure'
+] as const
 export type DocTopic = (typeof DOC_TOPICS)[number]
 
 /** Alle Pfade, die get_docs kennt: die Themen, je registriertem Kurztyp `quick/<typ>`, je Stufe `examples/<stufe>`. */

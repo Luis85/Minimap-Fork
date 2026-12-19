@@ -2,6 +2,7 @@ import type { InteractionMessages } from '../de/interactions'
 import { interactionChat } from './interaction-chat'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionCompare } from './interaction-compare'
+import { interactionFailure } from './interaction-failure'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
 import { interactionTemplates } from './interaction-templates'
@@ -85,6 +86,7 @@ export const interactions: InteractionMessages = {
   style: interactionStyle,
   templates: interactionTemplates,
   architecture: interactionArchitecture,
+  failure: interactionFailure,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Decision', quiz: 'Quiz', report: 'Report', overview: 'Overview' },
   stopPage: 'Stop page',
@@ -103,7 +105,8 @@ export const interactions: InteractionMessages = {
     bug: 'Bug report',
     handoff: 'Handoff',
     style: 'Style choice',
-    architecture: 'Architecture'
+    architecture: 'Architecture',
+    failure: 'Failure simulation'
   },
   recommended: 'Recommended',
   /** Datenknoten im Compose-Baum (agent-driven-interactions/37): Stelle öffnen und Kommentar mit Anker. */

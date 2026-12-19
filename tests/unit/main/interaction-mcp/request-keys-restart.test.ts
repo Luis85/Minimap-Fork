@@ -97,7 +97,8 @@ describe('get_capabilities', () => {
           'bug',
           'handoff',
           'style',
-          'architecture'
+          'architecture',
+          'failure'
         ]
       }
     })

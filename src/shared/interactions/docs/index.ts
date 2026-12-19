@@ -14,6 +14,7 @@ import { CONTRACT_VERSION } from '../events'
 import { QUICK_TYPE_NAMES, quickTypeOf, type QuickTypeName } from '../quick'
 import { refuse, type Refusal } from '../reasons'
 import { LEVEL_EXAMPLES } from './examples'
+import { FAILURE_ERRORS } from './failure-errors'
 import { DOC_PATHS, DOC_TOPICS, type DocTopic } from './paths'
 import { SKILL_CASES, SKILL_RULES, skillText } from './skill'
 import { COMPONENT_DOCS, EVENTS, QUICKSTART, SECURITY } from './topics'
@@ -28,7 +29,8 @@ const TITLES: Readonly<Record<DocTopic, string>> = {
   components: 'Components (content types)',
   security: 'Security and limits',
   examples: 'One example per level',
-  skill: 'Skill minimap-interactions'
+  skill: 'Skill minimap-interactions',
+  'errors/failure': 'Errors of content.type failure'
 }
 
 /** Das JSON-Schema des Inhalts eines Kurztyps; was JSON Schema nicht ausdrückt (Prüffunktionen), prüft der Server. */
@@ -67,6 +69,8 @@ function topicOf(path: string): Record<string, unknown> | undefined {
       return { examples: LEVEL_EXAMPLES }
     case 'skill':
       return { text: skillText(), rules: SKILL_RULES, cases: SKILL_CASES }
+    case 'errors/failure':
+      return FAILURE_ERRORS
   }
   const example = LEVEL_EXAMPLES.find((each) => path === `examples/${each.level}`)
   if (example) return { title: `Level ${example.level}: ${example.title}`, example }
