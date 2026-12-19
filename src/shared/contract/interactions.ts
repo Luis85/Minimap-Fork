@@ -24,6 +24,8 @@ import { quizShareChoiceSchema, quizSharedSchema } from '../interactions/quiz-sh
 import { composeNodesSchema, composeValuesSchema } from '../interactions/quick/compose-tree'
 import { reportFrameSchema } from '../interactions/quick/report'
 import { styleFrameSchema } from '../interactions/quick/style'
+import { grillingDraftSchema, grillingOpSchema } from '../interactions/quick/grilling-round'
+import { grillingFrameSchema } from '../interactions/quick/grilling-steps'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { event, message, none, request, schemaOf } from './define'
 import { generation, rect } from './values'
@@ -74,6 +76,8 @@ const item = schemaOf<FrameItem>()(
     quiz: v.exactOptional(quizFrameSchema),
     quizRun: v.exactOptional(quizRunViewSchema),
     quizShared: v.exactOptional(quizSharedSchema),
+    grilling: v.exactOptional(grillingFrameSchema),
+    round: v.exactOptional(grillingDraftSchema),
     report: v.exactOptional(reportFrameSchema),
     sent: v.exactOptional(sent),
     mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
@@ -119,7 +123,9 @@ export const interactions = {
         value: v.union([v.string(), v.pipe(v.number(), v.safeInteger()), v.array(localIdSchema)])
       }),
       /** Der ganze Entwurf eines Bausteins, der mehrere Felder auf einmal setzt (Stilauswahl, Ticket 47). */
-      v.object({ interactionId: interactionIdSchema, version: counterSchema, values: composeValuesSchema })
+      v.object({ interactionId: interactionIdSchema, version: counterSchema, values: composeValuesSchema }),
+      /** Ein lokaler Schritt der Fragerunde (Ticket 15); er sendet nie. */
+      v.object({ interactionId: interactionIdSchema, version: counterSchema, grilling: grillingOpSchema })
     ]),
     out: v.union([item, refused])
   }),
@@ -149,6 +155,18 @@ export const interactions = {
       optionId: v.exactOptional(localIdSchema),
       /** Bei `send` eines Compose-Baums Pflicht: die Werte, die der Rahmen zeigte; weichen sie ab, `conflict`. */
       values: v.exactOptional(composeValuesSchema),
+      /** Bei `send` einer Fragerunde Pflicht: die Antworten der Vorschau; weichen sie ab, `conflict` (Ticket 15). */
+      answers: v.exactOptional(
+        v.pipe(
+          v.array(
+            v.union([
+              v.object({ stepId: localIdSchema, optionId: localIdSchema, comment: v.exactOptional(text(2_000)) }),
+              v.object({ stepId: localIdSchema, text: text(2_000), comment: v.exactOptional(text(2_000)) })
+            ])
+          ),
+          v.maxLength(200)
+        )
+      ),
       text: v.exactOptional(v.pipe(v.string(), v.minLength(1), v.maxLength(OWN_ANSWER_MAX), v.regex(/\S/)))
     }),
     out: v.union([item, refused])
@@ -180,6 +198,20 @@ export const interactions = {
       eventId: interactionEventIdSchema,
       action: localIdSchema,
       data: proposalData
+    }),
+    out: v.union([item, refused])
+  }),
+  /**
+   * Eine Rückfrage zu einem Schritt der Fragerunde (Ticket 15) für die gezeigte Fassung: ergibt das Ereignis
+   * `request` mit `action: research` und nur der Schritt-ID; ein fremder Schritt ist `invalid_input`. Dieselbe
+   * `eventId` sendet einmal.
+   */
+  research: request('interactions.research', {
+    in: v.object({
+      interactionId: interactionIdSchema,
+      version: counterSchema,
+      eventId: interactionEventIdSchema,
+      stepId: localIdSchema
     }),
     out: v.union([item, refused])
   }),

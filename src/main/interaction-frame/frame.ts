@@ -33,6 +33,7 @@ import { createQuizRuns } from './quiz-runs'
 import { quizRoutes } from './quiz-shares'
 import { quickFrameSubmission } from '../../shared/interactions/quick/submission'
 import { commentSubmission, type FrameComment } from '../../shared/interactions/quick/compose-comment'
+import { researchSubmission, type FrameResearch } from '../../shared/interactions/quick/grilling-research'
 import {
   draftView,
   frameItemOf,
@@ -177,6 +178,7 @@ export function createInteractionFrame(parts: FrameParts) {
     return frameItemOf(interaction, draft?.optionId, {
       ...quizRuns.partOf(interaction),
       ...(draft?.values && { values: draft.values }),
+      ...(draft?.round && { round: draft.round }),
       ...(changedAt !== undefined && { changedAt }),
       ...(pendingDelivery && { pendingDelivery }),
       ...(proposal && { proposal }),
@@ -308,7 +310,7 @@ export function createInteractionFrame(parts: FrameParts) {
     const question = selectable(interaction, choice, now())
     if ('reason' in question) return question
     if (holder?.version !== interaction.version) show(owner, interaction)
-    if (drafts.choose(id, question.question.id, choice)) {
+    if (drafts.choose(id, question.question.id, choice, question)) {
       views.changed(id)
       changed(interaction.owner.environmentId)
     }
@@ -421,12 +423,15 @@ export function createInteractionFrame(parts: FrameParts) {
     return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
   }
 
-  /** Ein ausdrücklicher Kommentar zu einer Zeile (Ticket 37): wie eine Aktion nur aus dem Fenster und der Fassung. */
-  function comment(owner: BrowserOwner, id: InteractionId, input: FrameComment): FrameItem | FrameRefusal {
+  /**
+   * Ein ausdrücklicher Kommentar zu einer Zeile (Ticket 37) oder eine Rückfrage zu einem Schritt der Fragerunde
+   * (Ticket 15, mit `stepId`): wie eine Aktion nur aus dem Fenster und der Fassung.
+   */
+  function comment(owner: BrowserOwner, id: InteractionId, input: FrameComment | FrameResearch) {
     claimBlock(owner, id)
     const interaction = shownTo(owner, id, input.version)
     if ('reason' in interaction) return interaction
-    const raw = commentSubmission(interaction, input)
+    const raw = 'stepId' in input ? researchSubmission(interaction, input) : commentSubmission(interaction, input)
     return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
   }
 
