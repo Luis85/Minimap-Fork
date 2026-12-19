@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { createEpicSessions } from '@src/main/workflow/epic-sessions'
-import { failingAppData, memoryAppData } from '@tests/fakes/app-data'
+import { failingAppData, fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { sid, sids } from '@tests/fakes/session-id'
 import { absolutePath } from '@src/shared/brands'
 
@@ -44,6 +44,11 @@ describe('Sessions an Epics in den App-Daten', () => {
     const broken = failingAppData({ read: new Error('EBUSY'), write: new Error('ENOSPC') })
     expect(createEpicSessions(broken).of(alpha)).toEqual({})
     expect(createEpicSessions(broken).link(alpha, 'kosten', sid('s1'))).toEqual({ kind: 'failed' })
+  })
+
+  it('eine kaputte oder neuere Datei liest als leer, ohne Wurf', () => {
+    for (const reason of ['corrupt', 'unsupported-version'] as const)
+      expect(createEpicSessions(fakeAppData({ readChecked: () => ({ ok: false, reason }) })).of(alpha)).toEqual({})
   })
 
   describe('mit dem echten Adapter', () => {

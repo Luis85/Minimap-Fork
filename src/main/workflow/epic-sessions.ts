@@ -18,15 +18,12 @@ interface EpicSessionLinks {
 }
 
 /** Liest bei jedem Aufruf neu: Mehrere Fenster schreiben in dieselbe Datei. */
-export function createEpicSessions(data: AppData): EpicSessionLinks {
+export function createEpicSessions(data: Pick<AppData, 'readChecked' | 'update'>): EpicSessionLinks {
   return {
     of(environment) {
-      try {
-        return epicSessionsFrom(data.read(APP_FILES.epicSessions), environment)
-      } catch {
-        // Der Port wirft, wenn die Datei nicht lesbar ist (`AppData.read`); für die Kosten zählt sie dann nicht.
-        return {}
-      }
+      const stored = data.readChecked(APP_FILES.epicSessions)
+      // Nicht lesbar, kaputt oder von einer neueren Fassung: Für die Kosten zählt die Datei dann nicht.
+      return stored.ok ? epicSessionsFrom(stored.value, environment) : {}
     },
     link(environment, epic, sessionId) {
       try {
