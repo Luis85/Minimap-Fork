@@ -47,6 +47,7 @@ const ORIGINS: Record<CoreEventName, readonly [extension: string, origin: string
   'workflow.task-started': ['core', 'src/main/workflows/monitor/dispatch.ts'],
   'workflow.task-ended': ['core', 'src/main/workflows/runs/events.ts'],
   'workflow.activation-changed': ['core', 'src/main/workflows/triggers/storage.ts'],
+  'system-monitor.pressure-changed': ['system-monitor', 'src/main/ipc/plugins/system-monitor/index.ts'],
   'inbox.message-received': ['inbox', 'src/main/ipc/plugins/inbox/events.ts'],
   'inbox.message-answered': ['inbox', 'src/main/ipc/plugins/inbox/events.ts'],
   'canvas.saved': ['canvas', 'src/main/ipc/plugins/canvas/index.ts'],

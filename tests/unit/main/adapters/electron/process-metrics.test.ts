@@ -9,7 +9,7 @@ vi.mock('electron', () => ({
   BrowserWindow: { getAllWindows: () => electron.windows }
 }))
 
-import { appProcessesFrom, electronProcessMetrics } from '@src/main/adapters/electron/process-metrics'
+import { appProcessesFrom, electronProcessMetrics, systemMemoryFrom } from '@src/main/adapters/electron/process-metrics'
 
 const metric = (pid: number, type: string, more: Record<string, unknown> = {}) => ({
   pid,
@@ -77,5 +77,24 @@ describe('Prozesswerte über app.getAppMetrics()', () => {
         .appProcesses()
         .map(({ label }) => label)
     ).toEqual(['nordlicht', undefined])
+  })
+})
+
+describe('Arbeitsspeicher des Systems über process.getSystemMemoryInfo() (architecture/127)', () => {
+  it('nennt gesamt und verfügbar in Byte; Electron nennt Kilobyte', () => {
+    expect(systemMemoryFrom({ total: 16_000, free: 4_000, swapTotal: 0, swapFree: 0 })).toEqual({
+      totalBytes: 16_000 * 1024,
+      availableBytes: 4_000 * 1024
+    })
+  })
+
+  it('eine unbrauchbare Angabe ist keine Messung', () => {
+    expect(systemMemoryFrom(undefined)).toBeUndefined()
+    expect(systemMemoryFrom({ total: 0, free: 0 })).toBeUndefined()
+    expect(systemMemoryFrom({ total: 1_000, free: -1 })).toBeUndefined()
+    expect(systemMemoryFrom({ total: 1_000, free: 2_000 })).toEqual({
+      totalBytes: 1_024_000,
+      availableBytes: 1_024_000
+    })
   })
 })

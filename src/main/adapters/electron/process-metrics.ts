@@ -10,6 +10,7 @@
 import { app, BrowserWindow } from 'electron'
 import * as v from 'valibot'
 import type { ProcessMetrics } from '../../ports/process-metrics'
+import type { SystemMemory } from '../../../shared/system-monitor/pressure'
 import type { AppProcess, AppProcessKind } from '../../../shared/system-monitor/snapshot'
 import { orUndefined } from '../../../shared/util/lenient'
 
@@ -65,6 +66,19 @@ function windowTitles(): Map<number, string> {
   return titles
 }
 
+/** Was `process.getSystemMemoryInfo()` nennt, in Kilobyte: `free` ist, was weder Anwendungen noch Dateien halten. */
+const memorySchema = v.object({ total: v.pipe(finite, v.minValue(1)), free: finite })
+
+/** Der Arbeitsspeicher des Systems aus der Angabe von Electron; unbrauchbar: `undefined`. */
+export function systemMemoryFrom(raw: unknown): SystemMemory | undefined {
+  const read = v.safeParse(memorySchema, raw)
+  if (!read.success) return undefined
+  return { totalBytes: read.output.total * 1024, availableBytes: Math.min(read.output.free, read.output.total) * 1024 }
+}
+
 export function electronProcessMetrics(): ProcessMetrics {
-  return { appProcesses: () => appProcessesFrom(app.getAppMetrics(), windowTitles()) }
+  return {
+    appProcesses: () => appProcessesFrom(app.getAppMetrics(), windowTitles()),
+    systemMemory: () => systemMemoryFrom(process.getSystemMemoryInfo())
+  }
 }
