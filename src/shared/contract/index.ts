@@ -45,6 +45,7 @@ import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
 import { workflow } from './workflow'
 import { workflowRuns } from './workflow-runs'
+import { workflowImport } from './workflow-import'
 import { workflows } from './workflows'
 
 const coreContract = {
@@ -79,6 +80,7 @@ const coreContract = {
   workflow,
   workflows,
   workflowRuns,
+  workflowImport,
   setup,
   mcpEndpoint,
   mcpProject,
