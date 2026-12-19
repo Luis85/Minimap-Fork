@@ -1,11 +1,13 @@
-// Job 07 „Backlog steuern“, Use Case 10 (job.md): die Kosten des Ordners auf der Seite „Kosten“ (kosten/06).
+// Job 07 „Backlog steuern“, Use Case 10 (job.md): die Kosten des Ordners auf der Seite „Kosten“ (kosten/06)
+// und die Seiten für Feature, Ticket und Session (kosten/07).
 import { copyFile, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { host } from '../../support/driver.mjs'
-import { byRole, e2eRoot, expect, innerText, test } from '../../support/harness.mjs'
+import { byRole, e2eRoot, expect, innerText, keys, test } from '../../support/harness.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { project } from '../../support/shared.mjs'
+import { historyBackKeys } from '../../support/system.mjs'
 import { backlog, openBacklog, ticket, ticketTwo, useStartState } from './ausgangslage.mjs'
 
 /**
@@ -18,6 +20,9 @@ const csvFile = join(e2eRoot, 'kosten-export.csv')
 
 const main = () => byRole('main', 'Hauptbereich')
 const costsPage = () => byRole('region', 'Features', main())
+
+/** Zurück im Verlauf über die Tastatur: Alt+← (unter macOS Cmd+[). */
+const historyBack = () => keys(...historyBackKeys)
 
 nordlicht(({ openProject }) => {
   test.describe('Backlog steuern › Kosten überblicken', () => {
@@ -38,7 +43,11 @@ nordlicht(({ openProject }) => {
     // 3. Teuerste Sessions → „Kosten ansehen“ an „#02 · Alpha“.
     // 4. „CSV exportieren“, im Speichern-Dialog des Systems einen Ort wählen → „CSV gespeichert.“
     // 5. Die Datei auf der Platte: Kopfzeile, je Tag eine Zeile der Session mit Ticket, ohne Pfade.
-    // 6. Zurück-Link „Feature Backlog“ → die Übersicht der Features.
+    // 6. Zeile „Alpha“ → Seite des Features mit „Feature, jede Session einmal“ und „CSV des Features“, ohne
+    //    „Preise konfigurieren“; „Zwei“ → Seite des Tickets mit „Ticket öffnen“; „Kosten ansehen“ → Seite der
+    //    Session mit Kennung, gemeldetem Betrag und Kennzahlen. Dreimal Alt+← → wieder die Übersicht; die
+    //    Überschrift hat jedes Mal den Fokus.
+    // 7. Zurück-Link „Feature Backlog“ → die Übersicht der Features.
     test('Die Kosten des Ordners stehen nach Feature und Session da und landen als CSV auf der Platte', async () => {
       test.setTimeout(120_000)
       const save = await host.mockDialog('chooseSaveFile')
@@ -80,6 +89,33 @@ nordlicht(({ openProject }) => {
           expect(lines[1]).toContain(`${costSession},`)
           expect(lines[1]).toContain('#02 Zwei')
           expect(lines.join('\n')).not.toContain('.scratch')
+        })
+
+        await test.step('Vom Feature über das Ticket zur Session und mit Alt+← zurück', async () => {
+          await byRole('button', /Alpha/, costsPage()).first().click()
+          await expect(byRole('heading', 'Alpha', main())).toBeFocused()
+          await expect(main()).toContainText('Feature, jede Session einmal')
+          await expect(byRole('button', 'CSV des Features', main())).toBeVisible()
+          await expect(byRole('button', 'Preise konfigurieren', main())).toHaveCount(0)
+
+          await byRole('button', 'Zwei', main()).click()
+          await expect(byRole('heading', /#02\s+Zwei/, main())).toBeFocused()
+          await expect(byRole('button', 'Ticket öffnen', main())).toBeVisible()
+          await expect(main()).toContainText(/Kosten ansehen[\s\S]*0,07\s\$/, innerText)
+
+          await byRole('button', 'Kosten ansehen', main()).first().click()
+          await expect(byRole('heading', 'Kosten ansehen', main())).toBeFocused()
+          await expect(main()).toContainText(costSession)
+          await expect(main()).toContainText(/0,12\s\$\s*gemeldet/, innerText)
+          await expect(byRole('region', 'Kennzahlen', main())).toContainText('Werkzeugaufrufe')
+          await expect(byRole('button', 'CSV der Session', main())).toBeVisible()
+
+          await historyBack()
+          await expect(byRole('heading', /#02\s+Zwei/, main())).toBeFocused()
+          await historyBack()
+          await expect(byRole('heading', 'Alpha', main())).toBeFocused()
+          await historyBack()
+          await expect(byRole('heading', 'Kosten', main())).toBeFocused()
         })
 
         await test.step('Zurück-Link „Feature Backlog“', async () => {
