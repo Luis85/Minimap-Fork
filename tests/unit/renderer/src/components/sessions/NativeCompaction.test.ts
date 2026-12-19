@@ -49,9 +49,14 @@ afterEach(() => {
   for (const view of mounted.splice(0)) view.unmount()
 })
 
-function mount(snapshot: NativeSnapshot, proven: boolean, extra: { observing?: boolean } = {}) {
+function mount(
+  snapshot: NativeSnapshot,
+  proven: boolean,
+  extra: { observing?: boolean } = {},
+  log: CompactionRecord[] = [done]
+) {
   const api = createFakeApi()
-  api.answer(native.compactions, () => ({ value: [done] }))
+  api.answer(native.compactions, () => ({ value: log }))
   const view = mountWithApp(NativeCompaction, {
     language: 'de',
     api,
@@ -109,4 +114,45 @@ it('meldet eine abgelehnte Anfrage, ohne sie zu wiederholen', async () => {
   await flushPromises()
   expect(wrapper.find('[role="alert"]').text()).toBe('Verdichtung nicht angefordert')
   expect(api.native.compact).toHaveBeenCalledTimes(1)
+})
+
+it('nennt nach unklarem Ausgang „Keine automatische Wiederholung“ und lässt den Nutzer entscheiden (S-53)', async () => {
+  const unclear: CompactionRecord = {
+    id: 'c1',
+    trigger: 'requested',
+    state: 'uncertain',
+    at: done.at,
+    settled: done.at
+  }
+  const { wrapper, api } = mount(free, true, {}, [unclear])
+  await flushPromises()
+  expect(wrapper.find('.status').text()).toBe(
+    'Verdichtung gesperrt · Ergebnis unklar · Keine automatische Wiederholung'
+  )
+  expect(wrapper.find('button.compact').attributes('disabled')).toBeDefined()
+  api.answer(native.compactionDone, () => ({ value: [{ ...unclear, cleared: true as const }] }))
+  await wrapper.find('button.unclear-done').trigger('click')
+  await flushPromises()
+  expect(api.native.compactionDone).toHaveBeenCalledOnce()
+  expect(api.native.compactAgain).not.toHaveBeenCalled()
+  expect(wrapper.find('.status').exists()).toBe(false)
+  expect(wrapper.find('button.unclear-again').exists()).toBe(false)
+})
+
+it('fordert nach unklarem Ausgang nur auf ausdrücklichen Klick genau einmal erneut an', async () => {
+  const unclear: CompactionRecord = {
+    id: 'c1',
+    trigger: 'requested',
+    state: 'uncertain',
+    at: done.at,
+    settled: done.at
+  }
+  const { wrapper, api } = mount(free, true, {}, [unclear])
+  await flushPromises()
+  const again: CompactionRecord = { id: 'c2', trigger: 'requested', state: 'requested', at: done.at }
+  api.answer(native.compactAgain, () => ({ value: [{ ...unclear, cleared: true as const }, again] }))
+  await wrapper.find('button.unclear-again').trigger('click')
+  await flushPromises()
+  expect(api.native.compactAgain).toHaveBeenCalledOnce()
+  expect(api.native.compact).not.toHaveBeenCalled()
 })

@@ -16,7 +16,9 @@ const draft = (count: number): NativeDraft => ({
 
 /** Ein Gate, das einen Anhang beilegt oder ablehnt, und festhält, wie es abgerechnet wurde. */
 function fakeGate(name: string, options: { refuse?: NativeReason; allowed?: boolean } = {}) {
-  const settle = vi.fn(async (_reply: { value: unknown } | { reason: NativeReason }) => undefined)
+  const settle = vi.fn(
+    async (_reply: { value: unknown } | { reason: NativeReason }, _handedOver?: boolean) => undefined
+  )
   const gate: ContextGate = {
     async prepare(_item, input) {
       if (options.refuse) return { reason: options.refuse }
@@ -36,8 +38,18 @@ describe('Grundkontext und Wissensquellen auf einem Auftrag (Tickets 58 und 63)'
     expect(prepared.draft.attachments?.map((attachment) => attachment.name)).toEqual(['basis.md', 'quelle.md'])
     expect(await prepared.allowed()).toBe(false)
     await prepared.settle({ value: true })
-    expect(base.settle).toHaveBeenCalledWith({ value: true })
-    expect(source.settle).toHaveBeenCalledWith({ value: true })
+    expect(base.settle).toHaveBeenCalledWith({ value: true }, true)
+    expect(source.settle).toHaveBeenCalledWith({ value: true }, true)
+  })
+
+  it('reicht weiter, ob der Auftrag den Anbieter erreicht hat', async () => {
+    const base = fakeGate('basis')
+    const source = fakeGate('quelle')
+    const prepared = await chainGates([base.gate, source.gate]).prepare(sending, draft(0))
+    if ('reason' in prepared) throw new Error(prepared.reason)
+    await prepared.settle({ reason: 'storage' }, false)
+    expect(base.settle).toHaveBeenCalledWith({ reason: 'storage' }, false)
+    expect(source.settle).toHaveBeenCalledWith({ reason: 'storage' }, false)
   })
 
   it('gibt die Vormerkung des Grundkontexts frei, wenn die Quellen ablehnen', async () => {
@@ -66,11 +78,21 @@ describe('Abrechnung nach der Antwort des Anbieters (Tickets 58, 63, 70; D22)', 
     expect(settledAs({ value: true })).toBe('sent')
   })
 
-  it('rechnet einen nicht gesicherten Auftrag als ungewiss ab: Er kann beim Anbieter angekommen sein', () => {
-    expect(settledAs({ reason: 'storage' })).toBe('unclear')
+  it('rechnet einen nach dem Anbieter nicht gesicherten Auftrag als ungewiss ab: Er kann angekommen sein', () => {
+    expect(settledAs({ reason: 'storage' }, true)).toBe('unclear')
     // Auch `saveNative` meldet nach dem Anbieter `unsupported-version`, wenn es nicht schreiben durfte.
-    expect(settledAs({ reason: 'unsupported-version' })).toBe('unclear')
-    expect(settledAs({ reason: 'unclear' })).toBe('unclear')
+    expect(settledAs({ reason: 'unsupported-version' }, true)).toBe('unclear')
+    expect(settledAs({ reason: 'unclear' }, true)).toBe('unclear')
+  })
+
+  it('rechnet einen Speicherfehler vor dem Anbieter als abgelehnt ab: Nichts ging hinaus', () => {
+    expect(settledAs({ reason: 'storage' }, false)).toBe('refused')
+    expect(settledAs({ reason: 'unsupported-version' }, false)).toBe('refused')
+  })
+
+  it('bleibt ohne Angabe des Zeitpunkts bei ungewiss, der sicheren Richtung', () => {
+    expect(settledAs({ reason: 'storage' })).toBe('unclear')
+    expect(settledAs({ reason: 'unclear' }, false)).toBe('unclear')
   })
 
   it('rechnet nur eine klare Ablehnung vor dem Versand als nie gesendet ab', () => {

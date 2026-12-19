@@ -11,6 +11,7 @@ import { conversation } from '../../shared/contract/native'
 import { compactionLog, restoredCompactions } from '../../shared/sessions/native-compaction'
 import type { NativeEvent } from '../../shared/sessions/native-session'
 import { cwd, identifier, nativeReason } from '../../shared/sessions/native-values'
+import { randomUUID } from 'node:crypto'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { NativeReply } from '../ports/native-agent-provider'
 
@@ -42,6 +43,30 @@ const entry = v.strictObject({
   compactions: v.optional(v.fallback(v.optional(compactionLog), undefined))
 })
 export type NativeEntry = v.InferOutput<typeof entry>
+
+/** Der Eintrag einer neu geöffneten Session; aus einer Abspaltung mit Name, Verweis und Entwurf (`seed`). */
+export function newEntry(
+  place: Pick<NativeEntry, 'environment' | 'cwd' | 'folder' | 'conversation'>,
+  mailTools: boolean,
+  seed?: NativeSeed
+): NativeEntry {
+  return {
+    kind: 'native',
+    environment: place.environment,
+    ...(mailTools && { mailTools: true as const }),
+    cwd: place.cwd,
+    folder: place.folder,
+    conversation: place.conversation,
+    lastActivity: Date.now(),
+    ...(seed
+      ? {
+          title: seed.name,
+          ...(seed.parentLink ? { parentLink: seed.parentLink } : {}),
+          draft: { revision: randomUUID(), text: seed.text, quote: '', items: [], references: seed.references ?? [] }
+        }
+      : {})
+  }
+}
 
 const file = v.strictObject({ format: v.literal(1), entries: v.array(entry) })
 const newer = v.object({ format: v.pipe(v.number(), v.minValue(2)) })

@@ -7,6 +7,7 @@ import {
   noteCompaction,
   refuseCompaction,
   requestCompaction,
+  settleUnclear,
   restoredCompactions,
   COMPACTION_LOG_LIMIT,
   type CompactionLog
@@ -175,7 +176,7 @@ describe('Native Verdichtung: Beobachtung, Auftrag und Abschluss', () => {
     expect(late.done).toEqual([{ kind: 'compaction', sessionId, compactionId: 'observed-1', trigger: 'provider' }])
   })
 
-  it('sperrt nach unklarem Ausgang, bis ein späterer Lauf vollständig endet', () => {
+  it('sperrt nach unklarem Ausgang, auch nach einem späteren Lauf, bis der Nutzer entscheidet (S-53)', () => {
     const unclear = refuseCompaction(requestCompaction([], 'c1', undefined, 1), 'c1', 'unclear', 2)
     const gate = (log: CompactionLog, snapshot = initial) =>
       compactionBlock({ snapshot, capabilities: proven, observing: false, log })
@@ -187,7 +188,12 @@ describe('Native Verdichtung: Beobachtung, Auftrag und Abschluss', () => {
       ],
       { log: unclear }
     )
-    expect(gate(after.log, after.state)).toBeUndefined()
+    // Keine automatische Freigabe: Nur die Entscheidung des Nutzers löst die Sperre.
+    expect(gate(after.log, after.state)).toBe('unclear')
+    const decided = settleUnclear(after.log)
+    expect(decided[0]).toMatchObject({ state: 'uncertain', cleared: true })
+    expect(gate(decided, after.state)).toBeUndefined()
+    expect(settleUnclear(decided)).toBe(decided)
     expect(refuseCompaction(requestCompaction([], 'c2', undefined, 1), 'c2', 'unsupported', 2)[0]?.state).toBe(
       'refused'
     )

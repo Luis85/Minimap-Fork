@@ -54,12 +54,12 @@ const block = computed(() =>
 const status = computed(() => compactionStatus(block.value, t.value))
 const lines = computed(() => recentCompactions(log.value).map((item) => compactionLine(item, t.value, formatTime)))
 
-async function compact() {
-  if (busy.value || block.value) return
+async function compact(action: 'compact' | 'compactAgain' | 'compactionDone' = 'compact') {
+  if (busy.value || (action === 'compact' ? block.value : block.value !== 'unclear')) return
   busy.value = true
   failed.value = false
   try {
-    const reply = await chat.compact(props.snapshot.sessionId)
+    const reply = await chat[action](props.snapshot.sessionId)
     if ('value' in reply) log.value = reply.value
     else {
       failed.value = true
@@ -79,12 +79,20 @@ async function compact() {
     </ol>
     <div class="context-actions">
       <slot />
+      <template v-if="block === 'unclear' && !viewOnly">
+        <button type="button" class="button unclear-again" :disabled="busy" @click="compact('compactAgain')">
+          {{ t.again }}
+        </button>
+        <button type="button" class="button unclear-done" :disabled="busy" @click="compact('compactionDone')">
+          {{ t.markDone }}
+        </button>
+      </template>
       <button
         type="button"
         class="button compact"
         :disabled="!!block || viewOnly || busy"
         :aria-busy="busy || undefined"
-        @click="compact"
+        @click="compact()"
       >
         {{ t.action }}
       </button>

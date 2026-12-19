@@ -98,8 +98,11 @@ export interface SettledChange {
 export type Announce = (change: SettledChange) => void
 const silent: Announce = () => undefined
 
-/** Nach der Antwort des Anbieters; ohne Grundkontext tut es nichts. */
-export type Settle = (reply: { value: unknown } | { reason: NativeReason }) => Promise<void>
+/**
+ * Nach der Antwort des Anbieters; ohne Grundkontext tut es nichts. `handedOver`: Der Auftrag ging an
+ * `provider.start`; ohne Angabe gilt er als übergeben, die sichere Richtung.
+ */
+export type Settle = (reply: { value: unknown } | { reason: NativeReason }, handedOver?: boolean) => Promise<void>
 /** `allowed`: die Freigabe gilt unmittelbar vor der Übergabe an den Anbieter noch (Widerruf wirkt sofort). */
 type Prepared = { draft: NativeDraft; allowed: () => Promise<boolean>; settle: Settle } | { reason: NativeReason }
 
@@ -116,16 +119,21 @@ function refusal(reply: Refusal): NativeReason {
   return reply.reason === 'busy' ? 'busy' : 'storage'
 }
 
-const UNCERTAIN: readonly NativeReason[] = ['unclear', 'storage', 'unsupported-version']
+/** Ein Speicherfehler der Session (`saveNative`): ungewiss nur, wenn der Auftrag schon beim Anbieter war. */
+const NOT_SAVED: readonly NativeReason[] = ['storage', 'unsupported-version']
 /**
- * Wie ein Auftrag nach der Antwort abgerechnet wird. Ungewiss ist auch ein Auftrag, den die Session
- * nicht sichern konnte (`storage`, `unsupported-version` aus `saveNative`): Er kann beim Anbieter angekommen sein, wie in `native-writer.ts`.
- * Das gilt auch für ein Scheitern des Sicherns vor dem Anbieter; ungewiss ist dort die sichere
- * Richtung, denn nichts wird wiederholt (D22). `invalid` bleibt die Rückgabe der Gates selbst.
+ * Wie ein Auftrag nach der Antwort abgerechnet wird (D22). `unclear` bleibt ungewiss. Ein Auftrag, den
+ * die Session nicht sichern konnte (`storage`, `unsupported-version`), ist nach `provider.start` ungewiss:
+ * Er kann beim Anbieter angekommen sein, wie in `native-writer.ts`. Davor ging nichts hinaus; er gilt als
+ * abgelehnt, der Anhang bleibt angehängt und wird nicht verbraucht. `invalid` bleibt die Rückgabe der Gates.
  */
-export function settledAs(reply: { value: unknown } | { reason: NativeReason }): 'sent' | 'unclear' | 'refused' {
+export function settledAs(
+  reply: { value: unknown } | { reason: NativeReason },
+  handedOver = true
+): 'sent' | 'unclear' | 'refused' {
   if ('value' in reply) return 'sent'
-  return UNCERTAIN.includes(reply.reason) ? 'unclear' : 'refused'
+  if (reply.reason === 'unclear') return 'unclear'
+  return handedOver && NOT_SAVED.includes(reply.reason) ? 'unclear' : 'refused'
 }
 
 /**
@@ -191,8 +199,8 @@ export function chainGates(gates: readonly ContextGate[]): ContextGate {
       return {
         draft,
         allowed: async () => (await Promise.all(ready.map((step) => step.allowed()))).every(Boolean),
-        settle: async (reply) => {
-          await Promise.all(ready.map((step) => step.settle(reply)))
+        settle: async (reply, handedOver = true) => {
+          await Promise.all(ready.map((step) => step.settle(reply, handedOver)))
         }
       }
     }
@@ -252,8 +260,9 @@ export function contextGate(store: WorkContextStore, projectOf: ProjectOf, annou
           ])
           return replies.every((reply) => 'value' in reply)
         },
-        settle: async (reply) => {
-          await store.settleContext(projectId, workContext.id, sessionId, draft.commandId, settledAs(reply))
+        settle: async (reply, handedOver) => {
+          const outcome = settledAs(reply, handedOver)
+          await store.settleContext(projectId, workContext.id, sessionId, draft.commandId, outcome)
           announce({ area: 'context', session: sessionId, contexts: [workContext.id] })
         }
       }

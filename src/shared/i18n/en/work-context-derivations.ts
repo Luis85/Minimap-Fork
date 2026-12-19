@@ -12,7 +12,8 @@ export const workContextDerivations: Messages['workContextDerivations'] = {
     stale: 'Outdated',
     locked: 'Locked',
     unclear: 'Unclear origin',
-    released: 'Released'
+    released: 'Released',
+    unconfirmed: 'Locked until checked'
   },
   causes: {
     private: 'Source private',
@@ -29,6 +30,7 @@ export const workContextDerivations: Messages['workContextDerivations'] = {
   redact: 'Redact',
   saveRedacted: 'Save redacted',
   release: 'Release',
+  confirmOrigin: 'Confirm origin',
   discard: 'Discard',
   cancel: 'Cancel',
   text: 'Text',

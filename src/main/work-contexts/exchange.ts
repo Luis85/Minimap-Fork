@@ -51,6 +51,7 @@ import {
 import type { ExchangeQueue } from './exchange-queue'
 import { decidedWrite, reconcileExport, sectionHeading } from './exchange-reconcile'
 import { writeConfirmed } from './exchange-write'
+import { maskSensitive, sensitiveCause, type PathRules } from '../../shared/work-contexts/sensitive-text'
 
 type Access<T> = Promise<WorkContextAccess<T>>
 type ProjectOf = (environment: string) => Promise<Project | Refusal>
@@ -132,10 +133,17 @@ function rowsOf(
   )
 }
 
-const withheldOf = (material: ExchangeMaterial): ExchangePreview['withheld'] => ({
-  private: material.withheld.filter((item) => item.cause === 'private').length,
-  notExported: material.withheld.filter((item) => item.cause === 'not-exported').length
-})
+const withheldOf = (material: ExchangeMaterial): ExchangePreview['withheld'] => {
+  const masked = material.masked ?? []
+  return {
+    private: material.withheld.filter((item) => item.cause === 'private').length,
+    notExported: material.withheld.filter((item) => item.cause === 'not-exported').length,
+    ...(masked.length && {
+      credential: masked.filter((item) => item.cause === 'credential').length,
+      internalPath: masked.filter((item) => item.cause === 'internal-path').length
+    })
+  }
+}
 
 export function exchangeMethods(
   store: WorkContextStore,
@@ -143,11 +151,13 @@ export function exchangeMethods(
   files: ExchangeFiles | undefined,
   projectOf: ProjectOf,
   now: () => number,
-  oneExchangeAtATime: ExchangeQueue
+  oneExchangeAtATime: ExchangeQueue,
+  /** Profil, Nutzerdaten und Protokolle: Pfade darin gehen nie in eine Datei (Ticket 67.2). */
+  internal: readonly string[] = []
 ): WorkContextExchange {
   const words = () => messages()
   /** Die gewählten Ableitungen nach ihrer Prüfung für den Export, unmittelbar jetzt. */
-  async function derivedOf(projectId: string, id: string, chosen: readonly string[]) {
+  async function derivedOf(projectId: string, id: string, chosen: readonly string[], rules: PathRules) {
     const derived: ExportedDerivation[] = []
     const refused: { id: string; cause: string }[] = []
     if (!chosen.length) return { derived, refused }
@@ -156,7 +166,9 @@ export function exchangeMethods(
     for (const derivationId of chosen) {
       const use = await store.useDerivation(projectId, id, derivationId, 'export', { recipient: user, at: now() })
       const kind = kinds.get(derivationId)
-      if ('value' in use && use.value.kind === 'usable' && kind)
+      const masked = 'value' in use && use.value.kind === 'usable' && sensitiveCause(use.value.text, rules)
+      if (masked) refused.push({ id: derivationId, cause: masked })
+      else if ('value' in use && use.value.kind === 'usable' && kind)
         derived.push({ id: derivationId, heading: words().workContextDerivations.kinds[kind], text: use.value.text })
       else
         refused.push({
@@ -168,13 +180,22 @@ export function exchangeMethods(
   }
 
   /** Die neue Fassung aus Bestand und Auswahl; ändert sich Inhalt oder Recht, ändert sich ihr Text. */
-  async function documentOf(projectId: string, id: string, checkoutId: string, selection: ExchangeSelection) {
-    const material = await store.exchangeMaterial(projectId, id, checkoutId)
-    if (!('value' in material)) return material
-    const { derived, refused } = await derivedOf(projectId, id, selection.derivations)
+  async function documentOf(
+    projectId: string,
+    id: string,
+    checkoutId: string,
+    selection: ExchangeSelection,
+    root: string
+  ) {
+    const read = await store.exchangeMaterial(projectId, id, checkoutId)
+    if (!('value' in read)) return read
+    // Zugangsdaten und interne Pfade verlassen den Bestand nicht, auch nicht in Vorschau und Vergleich.
+    const rules = { root, internal }
+    const material = maskSensitive(read.value, rules)
+    const { derived, refused } = await derivedOf(projectId, id, selection.derivations, rules)
     const heading = sectionHeading
-    const doc = exchangeDocument(id, material.value, selection, derived, heading)
-    return { value: { material: material.value, doc, text: writeExchange(doc), refused, heading } }
+    const doc = exchangeDocument(id, material, selection, derived, heading)
+    return { value: { material, doc, text: writeExchange(doc), refused, heading } }
   }
 
   async function compute(
@@ -186,7 +207,7 @@ export function exchangeMethods(
     const found = await projectTarget({ store, factFiles, files, projectOf }, environment, id, checkoutId)
     if ('reason' in found) return found
     const { project, target, io } = found
-    const built = await documentOf(project.projectId, id, checkoutId, selection)
+    const built = await documentOf(project.projectId, id, checkoutId, selection, target.root)
     if (!('value' in built)) return built
     const { material, doc, text, refused, heading } = built.value
     const { file, base } = await fileOf(target, material, io)
@@ -270,7 +291,7 @@ export function exchangeMethods(
             expect,
             sameTarget: (resolved) => fits(target.key, keyOf(resolved)),
             async sameContent() {
-              const again = await documentOf(projectId, id, checkoutId, selection)
+              const again = await documentOf(projectId, id, checkoutId, selection, target.root)
               return (
                 'value' in again &&
                 again.value.material.revision === expect.revision &&

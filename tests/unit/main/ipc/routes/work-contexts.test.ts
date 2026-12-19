@@ -171,9 +171,13 @@ describe('Route der Arbeitsstände (M15, Ticket 49)', () => {
           page(session === 'terminal-7' ? 1 : 2)
         )
       ).toEqual({ reason: 'denied', cause: 'unclear-identity' })
-    // Ohne nachgewiesenen ausgewählten Agenten erteilt die Route kein Dauerrecht.
+    // Ein Dauerrecht erlaubt nur Lesen: als Schreibziel lehnt die Route es ab.
     expect(
       await route.call(workContexts.grant, { id, session: 'sitzung-1', scope: 'durable', use: 'target' }, page(1))
+    ).toEqual({ reason: 'invalid' })
+    // Ohne gebundene Session in diesem Fenster gibt es keinen bestätigten Agenten und kein Dauerrecht.
+    expect(
+      await route.call(workContexts.grant, { id, session: 'sitzung-1', scope: 'durable', use: 'source' }, page(2))
     ).toEqual({ reason: 'denied', cause: 'unclear-identity' })
     const granted = await route.call(
       workContexts.grant,
@@ -200,6 +204,28 @@ describe('Route der Arbeitsstände (M15, Ticket 49)', () => {
     // Der Nutzer im Fenster liest weiter alles, auch nach dem Widerruf.
     expect(await route.call(workContexts.read, { id }, page(1))).toEqual(made)
   })
+  it('erteilt ein Dauerrecht zum Lesen für Agent und Konto der gebundenen Session und widerruft es (51.2, 54.4)', async () => {
+    const route = harness()
+    const made = await route.call(
+      workContexts.create,
+      { operationId: crypto.randomUUID(), title: 'Stand', entries: [entry] },
+      page(1)
+    )
+    if (!('value' in made)) throw new Error('nicht angelegt')
+    const { id } = made.value
+    const durable = await route.call(
+      workContexts.grant,
+      { id, session: 'sitzung-1', scope: 'durable', use: 'source' },
+      page(1)
+    )
+    expect(durable).toMatchObject({ value: { scope: 'durable', use: 'source', agent: 'codex', account: 'konto-a' } })
+    if (!('value' in durable)) throw new Error('nicht freigegeben')
+    // Ohne Bindung an eine Session: über Sessions hinweg gilt es für denselben Agenten und dasselbe Konto.
+    expect(durable.value.session).toBeUndefined()
+    const revoked = await route.call(workContexts.revoke, { id, grantId: durable.value.id }, page(1))
+    expect(revoked).toMatchObject({ value: { id: durable.value.id, revoked: expect.any(Number) } })
+  })
+
   it('vergleicht, benennt Meilensteine und stellt als Nutzer wieder her (Ticket 56)', async () => {
     const route = harness()
     const made = await route.call(

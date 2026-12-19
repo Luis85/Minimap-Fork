@@ -4,10 +4,10 @@ import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkContextStructureStore } from '../../stores/work-context-structure'
 import { formatWhen } from '../../util/format'
-import type { GrantGroup } from '../../work-contexts/sections'
+import { canLast, type GrantGroup } from '../../work-contexts/sections'
 import type { Grant } from '../../../../shared/work-contexts/access'
 
-const props = defineProps<{ id: string; group: GrantGroup }>()
+const props = defineProps<{ id: string; group: GrantGroup; all: readonly Grant[] }>()
 
 const t = useMessages()
 const structure = useWorkContextStructureStore()
@@ -26,6 +26,15 @@ const who = computed(() => `${props.group.agent} · ${props.group.account}`)
           {{ words.uses[grant.use] }} · {{ formatWhen(grant.created) }} ·
           <strong>{{ active(grant) ? words.states.active : words.states.revoked }}</strong>
         </span>
+        <button
+          v-if="grant.session && canLast(all, grant)"
+          type="button"
+          class="button small"
+          :aria-label="words.lastFor(who)"
+          @click="structure.grantDurable(id, grant.session)"
+        >
+          {{ words.last }}
+        </button>
         <button
           v-if="active(grant)"
           type="button"

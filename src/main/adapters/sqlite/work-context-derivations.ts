@@ -194,7 +194,7 @@ export function redact(db: DatabaseSync, { projectId, id, derivationId, text: va
 
 /** Gibt genau den geprüften Text frei; Rechte und Freigaben der Quellen bleiben unberührt. */
 export function releaseDerivation(db: DatabaseSync, request: Op<'release-derivation'>) {
-  const { projectId, id, derivationId, digest, at } = request
+  const { projectId, id, derivationId, digest, at, confirmOrigin } = request
   return transaction(db, () => {
     const doc = exists(db, projectId, id) && oneOf(db, id, derivationId)
     if (!doc) return refuse('not-found')
@@ -203,7 +203,8 @@ export function releaseDerivation(db: DatabaseSync, request: Op<'release-derivat
     const denied = writeDenied(db, id)
     if (denied) return denied
     nextGeneration(db)
-    db.prepare('UPDATE derivations SET released=? WHERE derivationId=?').run(JSON.stringify({ at, digest }), doc.id)
+    const release = { at, digest, ...(confirmOrigin && { origin: 'confirmed' as const }) }
+    db.prepare('UPDATE derivations SET released=? WHERE derivationId=?').run(JSON.stringify(release), doc.id)
     const stored = oneOf(db, id, derivationId)
     return stored ? viewOf(stored, factsOf(db, projectId, id, at)) : refuse('corrupt')
   })

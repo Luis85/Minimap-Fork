@@ -63,8 +63,8 @@ function gate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce)
     if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
     if (reserved.value.kind !== 'ready') return unchanged(draft)
     const { text, contextId, derivationId } = reserved.value
-    const settle: Settle = async (reply) => {
-      await store.settleContinuation(projectId, recipient.session, commandId, settledAs(reply))
+    const settle: Settle = async (reply, handedOver) => {
+      await store.settleContinuation(projectId, recipient.session, commandId, settledAs(reply, handedOver))
       announce({ area: 'continuation', session: recipient.session, contexts: [contextId] })
     }
     const attachments = [...(draft.attachments ?? []), { name: CONTINUATION_ATTACHMENT, text }]

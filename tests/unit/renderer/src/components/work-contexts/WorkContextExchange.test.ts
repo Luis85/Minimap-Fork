@@ -87,4 +87,20 @@ describe('Reiter Markdown (Ticket 67)', () => {
     expect(api.workContextExchange.write).toHaveBeenCalledWith(expect.objectContaining({ expect: preview.expect }))
     expect(wrapper.text()).toContain(`Geschrieben · ${preview.path}`)
   })
+
+  it('nennt ausgeschlossene Einträge mit Zugangsdaten oder internem Pfad als Zahl, ohne Inhalt (67.2)', async () => {
+    const before = preview.withheld
+    preview.withheld = { ...before, credential: 1, internalPath: 2 }
+    try {
+      const { wrapper } = await mount([assigned])
+      await wrapper.find('input[type="radio"]').setValue(true)
+      await button(wrapper, 'Export prüfen')?.trigger('click')
+      await vi.waitFor(() => expect(wrapper.find('[data-masked]').exists()).toBe(true))
+      expect(wrapper.find('[data-masked]').text()).toBe(
+        'Einträge ausgeschlossen · 1 mit Zugangsdaten · 2 mit internem Pfad'
+      )
+    } finally {
+      preview.withheld = before
+    }
+  })
 })

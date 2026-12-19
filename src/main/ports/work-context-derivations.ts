@@ -46,7 +46,7 @@ export type DerivationRequest =
   | ContextOp<'derivation-material', { purpose: DerivationPurpose; as: AccessScope }>
   | ContextOp<'record-derivation', NewDerivation & { as: AccessScope }>
   | ContextOp<'redact', { derivationId: string; text: string; at: number }>
-  | ContextOp<'release-derivation', { derivationId: string; digest: string; at: number }>
+  | ContextOp<'release-derivation', { derivationId: string; digest: string; at: number; confirmOrigin?: boolean }>
   | ContextOp<'use-derivation', { derivationId: string; purpose: DerivationPurpose; as: AccessScope }>
   | ContextOp<'discard-derivation', { derivationId: string }>
 
@@ -67,7 +67,14 @@ export interface WorkContextDerivationStore {
   /** Ein redigierter Text erbt die Herkunft seiner Vorlage; freigegeben ist er nicht. */
   redact(projectId: string, id: string, derivationId: string, text: string): Reply<DerivationView>
   /** Gibt genau den geprüften Text frei; eine andere Prüfsumme ergibt `stale`. Quellrechte bleiben. */
-  releaseDerivation(projectId: string, id: string, derivationId: string, digest: string): Reply<DerivationView>
+  /** `confirmOrigin`: bestätigt bei unklarer Herkunft auch diese (S-38). */
+  releaseDerivation(
+    projectId: string,
+    id: string,
+    derivationId: string,
+    digest: string,
+    confirmOrigin?: boolean
+  ): Reply<DerivationView>
   /** Die Prüfung unmittelbar vor einer Verwendung. */
   useDerivation(
     projectId: string,
@@ -136,12 +143,19 @@ export function derivationMethods(inContext: InContext, now: () => number): Work
         (read) => ({ op: 'redact', projectId, id, ...read, at: now() }),
         view
       ),
-    releaseDerivation: (projectId, id, derivationId, value) =>
+    releaseDerivation: (projectId, id, derivationId, value, confirmOrigin) =>
       inContext(
         projectId,
         id,
         [v.object({ derivationId: idSchema, digest }), { derivationId, digest: value }],
-        (read) => ({ op: 'release-derivation', projectId, id, ...read, at: now() }),
+        (read) => ({
+          op: 'release-derivation',
+          projectId,
+          id,
+          ...read,
+          at: now(),
+          ...(confirmOrigin && { confirmOrigin })
+        }),
         view
       ),
     useDerivation: (projectId, id, derivationId, purpose, as) =>

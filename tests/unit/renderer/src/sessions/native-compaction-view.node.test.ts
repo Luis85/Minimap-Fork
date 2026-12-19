@@ -14,6 +14,9 @@ describe('Anzeige der nativen Verdichtung', () => {
     expect(compactionStatus('running', words)).toBe('Verdichtung gesperrt · Arbeit läuft')
     expect(compactionStatus('observer', words)).toBe('Verdichtung gesperrt · Beobachterzugriff')
     expect(compactionStatus('decision', words)).toBe('Verdichtung gesperrt · Offene Entscheidung')
+    expect(compactionStatus('unclear', words)).toBe(
+      'Verdichtung gesperrt · Ergebnis unklar · Keine automatische Wiederholung'
+    )
   })
 
   it('zeigt Zeitpunkt, Herkunft, Ausgang und Werte; eine fehlende Folgemessung ist unbekannt', () => {

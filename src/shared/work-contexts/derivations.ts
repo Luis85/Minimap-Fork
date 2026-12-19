@@ -84,8 +84,11 @@ export const derivationSchema = v.object({
   origin: v.optional(originSchema),
   /** Die Ableitung, aus der ein redigierter Text entstand. */
   parent: v.optional(idSchema),
-  /** Die ausdrückliche Freigabe eines redigierten Texts, gebunden an seine Prüfsumme. */
-  release: v.optional(v.object({ at: stamp, digest })),
+  /**
+   * Die ausdrückliche Freigabe eines redigierten Texts, gebunden an seine Prüfsumme. `origin: 'confirmed'`:
+   * Der Nutzer hat bei unklarer Herkunft auch die Herkunft dieses Texts bestätigt (S-38).
+   */
+  release: v.optional(v.object({ at: stamp, digest, origin: v.optional(v.literal('confirmed')) })),
   created: stamp
 })
 export type Derivation = v.InferOutput<typeof derivationSchema>
@@ -95,7 +98,7 @@ const lockCauseSchema = v.picklist([...ACCESS_REASONS, 'source-missing'])
 type LockCause = Denied['cause'] | 'source-missing'
 
 /** Der Zustand als geschlossene Menge; `stale` kennzeichnet zusätzlich geänderte Quellen. */
-const DERIVATION_STATES = ['current', 'stale', 'locked', 'unclear', 'released'] as const
+const DERIVATION_STATES = ['current', 'stale', 'locked', 'unclear', 'released', 'unconfirmed'] as const
 interface DerivationStatus {
   state: (typeof DERIVATION_STATES)[number]
   stale: boolean
@@ -218,17 +221,24 @@ const staleOf = (origin: DerivationOrigin, facts: DerivationFacts): boolean =>
     return !!today && today.digest !== source.digest
   })
 
+const clearOrigin = (origin: DerivationOrigin | undefined): origin is DerivationOrigin =>
+  !!origin && origin.recipient.kind !== 'unclear'
+
 /**
  * Der Zustand aus Sicht der Herkunft. Eine noch gültige ausdrückliche Freigabe geht vor: Der Nutzer
- * hat genau diesen Text geprüft, auch bei unklarer Herkunft oder gelöschter Quelle. Sonst unklar ohne
+ * hat genau diesen Text geprüft, auch bei gelöschter Quelle. Bei unklarer Herkunft bleibt er gesperrt,
+ * bis der Nutzer auch die Herkunft bestätigt (`unconfirmed`, S-38). Sonst unklar ohne
  * lesbare Herkunft oder bei ungeklärtem Empfänger; gesperrt, wenn eine Quelle fehlt oder der damalige
  * Empfänger einen Abschnitt heute nicht mehr für den damaligen Zweck bekäme; sonst aktuell oder veraltet.
  */
 export function derivationStatus(doc: Derivation, facts: DerivationFacts): DerivationStatus {
   const origin = doc.origin
   const stale = !!origin && staleOf(origin, facts)
-  if (releasedText(doc)) return { state: 'released', stale }
-  if (!origin || origin.recipient.kind === 'unclear') return { state: 'unclear', stale: false }
+  if (releasedText(doc)) {
+    const confirmed = clearOrigin(origin) || doc.release?.origin === 'confirmed'
+    return confirmed ? { state: 'released', stale } : { state: 'unconfirmed', stale: false }
+  }
+  if (!clearOrigin(origin)) return { state: 'unclear', stale: false }
   const missing = origin.sources.some((source) => !facts.source(source))
   if (missing) return { state: 'locked', stale: false, cause: 'source-missing' }
   const cause = lockOf(origin, facts, { recipient: origin.recipient, purpose: origin.purpose, at: facts.at })
@@ -257,7 +267,7 @@ export function useDerivation(
   const status = derivationStatus(doc, facts)
   const check = { ...use, at: facts.at }
   if (use.recipient.kind === 'unclear') return { kind: 'locked', cause: 'unclear-identity' }
-  if (status.state === 'unclear') {
+  if (status.state === 'unclear' || status.state === 'unconfirmed') {
     const own = use.recipient.kind === 'user' && use.purpose === 'read'
     return own ? { kind: 'usable', text: doc.text, stale: false } : { kind: 'unclear' }
   }

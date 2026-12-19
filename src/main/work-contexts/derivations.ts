@@ -57,7 +57,13 @@ export interface WorkContextDerivations {
   /** Erstellt einen Überblick; mit `replace` ersetzt er eine Ableitung: sicher neu erstellt. */
   overview(environment: string, id: string, purpose: DerivationPurpose, replace?: string): Access<DerivationView>
   redact(environment: string, id: string, derivationId: string, text: string): Access<DerivationView>
-  releaseDerivation(environment: string, id: string, derivationId: string, digest: string): Access<DerivationView>
+  releaseDerivation(
+    environment: string,
+    id: string,
+    derivationId: string,
+    digest: string,
+    confirmOrigin?: boolean
+  ): Access<DerivationView>
   discardDerivation(environment: string, id: string, derivationId: string): Access<true>
 }
 
@@ -117,8 +123,10 @@ export function derivationMethods(
     overview: own.overview,
     redact: (environment, id, derivationId, text) =>
       inProject(environment, (projectId) => store.redact(projectId, id, derivationId, text)),
-    releaseDerivation: (environment, id, derivationId, digest) =>
-      inProject(environment, (projectId) => store.releaseDerivation(projectId, id, derivationId, digest)),
+    releaseDerivation: (environment, id, derivationId, digest, confirmOrigin) =>
+      inProject(environment, (projectId) =>
+        store.releaseDerivation(projectId, id, derivationId, digest, confirmOrigin)
+      ),
     discardDerivation: (environment, id, derivationId) =>
       inProject(environment, (projectId) => store.discardDerivation(projectId, id, derivationId))
   }

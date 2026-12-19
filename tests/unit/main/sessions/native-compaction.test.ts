@@ -57,8 +57,11 @@ it('lehnt ohne nachgewiesene Fähigkeit ab und sendet nichts', async () => {
 })
 
 it('hält einen bestätigten Auftrag mit Vorher-Wert fest und meldet seinen Abschluss einmal', async () => {
-  const { item, compactions, sessionId } = await measured('twice')
+  const { item, compactions, sessionId, provider } = await measured('twice')
+  const compact = vi.spyOn(provider, 'compact' as never)
   const reply = await item.compact()
+  // Genau ein gestarteter Auftrag, auch bei doppelter Abschlussmeldung.
+  expect(compact).toHaveBeenCalledTimes(1)
   if ('reason' in reply) throw Error(reply.reason)
   expect(reply.value).toHaveLength(1)
   expect(reply.value[0]).toMatchObject({
@@ -89,6 +92,37 @@ it.each([
   expect(setup.item.compactions()).toMatchObject({ value: [{ trigger: 'requested', state }] })
   expect(setup.item.compactions()).toHaveProperty('value.length', 1)
   expect(setup.compactions()).toEqual([])
+})
+
+it('lässt nach unklarem Ausgang den Nutzer entscheiden: als erledigt markieren oder erneut anfordern (S-53)', async () => {
+  const setup = await measured('unclear')
+  const { item, sessionId, provider } = setup
+  const compact = vi.spyOn(provider, 'compact' as never)
+  await item.compact()
+  // Ein späterer vollständiger Lauf gibt die Sperre nicht von selbst frei.
+  await item.start({ commandId: 'two', sessionId, prompt: 'Weiter', references: [], options })
+  if (item.snapshot.phase !== 'active') throw Error('Lauf fehlt')
+  provider.report(sessionId, { runId: item.snapshot.runId, kind: 'completed' })
+  expect(await item.compact()).toEqual({ reason: 'busy' })
+  expect(compact).toHaveBeenCalledTimes(1)
+  // Erneut anfordern: genau ein neuer Auftrag, der unklare bleibt im Protokoll.
+  // Der Fake antwortet wieder unklar: Auch der neue Auftrag bleibt unklar, nichts wiederholt ihn.
+  expect(await item.compact(true)).toEqual({ reason: 'unclear' })
+  expect(compact).toHaveBeenCalledTimes(2)
+  expect(item.compactions()).toMatchObject({ value: [{ state: 'uncertain', cleared: true }, { state: 'uncertain' }] })
+  expect(await item.compact()).toEqual({ reason: 'busy' })
+  // Als erledigt markieren: keine Anfrage an den Anbieter, die Sperre ist gelöst.
+  const done = await item.compactionDone()
+  if ('reason' in done) throw Error(done.reason)
+  expect(done.value.at(-1)).toMatchObject({ state: 'uncertain', cleared: true })
+  expect(compact).toHaveBeenCalledTimes(2)
+  // Nichts Unklares mehr offen: Erledigt markieren ändert nichts.
+  expect(await item.compactionDone()).toEqual({ value: done.value })
+})
+
+it('fordert ohne unklaren Ausgang nicht erneut an', async () => {
+  const setup = await measured('complete')
+  expect(await setup.item.compact(true)).toEqual({ reason: 'invalid' })
 })
 
 it('sperrt den Auftrag bei laufender Arbeit und bei offenem Auftrag', async () => {

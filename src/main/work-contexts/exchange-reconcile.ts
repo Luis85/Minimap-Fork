@@ -79,6 +79,8 @@ export async function reconcileOf(
   if (!('value' in current)) return current
   const withheldKeys = material.withheld.map((item) => item.section)
   const withheldIds = current.value.entries.filter((entry) => withheldKeys.includes(entry.section)).map((e) => e.id)
+  // Ausgeschlossene Einträge (Ticket 67.2) behandelt der Vergleich wie zurückgehaltene: nie als Löschung.
+  withheldIds.push(...(material.masked ?? []).map((item) => item.id))
   const base = baseFor(material.record, file)
   const texts = base && (await baseTexts(store, where, base, scope))
   const agreed = base?.agreed ?? (texts && agreedOf(texts))

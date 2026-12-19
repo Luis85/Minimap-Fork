@@ -50,6 +50,8 @@ export const useNativeChatStore = defineStore('native-chat', () => {
     verifyPreview: api.native.verifyPreview,
     /** Ein ausdrücklicher Auftrag zur nativen Verdichtung (Ticket 71); die Antwort ist das Protokoll. */
     compact: api.native.compact,
+    compactAgain: api.native.compactAgain,
+    compactionDone: api.native.compactionDone,
     saveHistory: api.native.saveHistory,
     saveDraft,
     steer,

@@ -42,8 +42,17 @@ export const useWorkContextDerivationsStore = defineStore('work-context-derivati
     settle(context, api.workContextDerivations.overview({ id: context, purpose: 'read', ...(replace && { replace }) }))
   const redact = (context: string, derivationId: string, text: string) =>
     settle(context, api.workContextDerivations.redact({ id: context, derivationId, text }))
+  /** Gesperrt bis geprüft (S-38): Dieselbe Freigabe bestätigt dann auch die unklare Herkunft. */
   const release = (context: string, item: DerivationView) =>
-    settle(context, api.workContextDerivations.release({ id: context, derivationId: item.id, digest: item.digest }))
+    settle(
+      context,
+      api.workContextDerivations.release({
+        id: context,
+        derivationId: item.id,
+        digest: item.digest,
+        ...(item.status.state === 'unconfirmed' && { confirmOrigin: true as const })
+      })
+    )
   const discard = (context: string, derivationId: string) =>
     settle(context, api.workContextDerivations.discard({ id: context, derivationId }))
 

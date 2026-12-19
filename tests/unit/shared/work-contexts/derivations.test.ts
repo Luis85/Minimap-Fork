@@ -212,12 +212,28 @@ describe('Bewusst redigierter Text (D37)', () => {
     })
   })
 
-  it('gilt freigegeben auch bei unklarer Herkunft oder gelöschter Quelle', () => {
+  it('sperrt freigegeben bei unklarer Herkunft, bis der Nutzer sie bestätigt (S-38, 64.2)', () => {
     const unclear = { ...released, origin: undefined }
-    expect(derivationStatus(unclear, facts(privateNow))).toEqual({ state: 'released', stale: false })
+    expect(derivationStatus(unclear, facts(privateNow))).toEqual({ state: 'unconfirmed', stale: false })
+    // Keine automatische Weitergabe; nur der Nutzer liest den Text, um ihn zu prüfen.
+    expect(useDerivation(unclear, facts(open), { recipient: agent, purpose: 'read' })).toEqual({ kind: 'unclear' })
+    expect(useDerivation(unclear, facts(open), { recipient: user, purpose: 'export' })).toEqual({ kind: 'unclear' })
+    expect(useDerivation(unclear, facts(open), { recipient: user, purpose: 'read' })).toMatchObject({ kind: 'usable' })
+    const confirmed = { ...unclear, release: { ...released.release, origin: 'confirmed' as const } }
+    expect(derivationStatus(confirmed, facts(privateNow))).toEqual({ state: 'released', stale: false })
+    expect(useDerivation(confirmed, facts(open), { recipient: agent, purpose: 'read' })).toMatchObject({
+      kind: 'usable'
+    })
+  })
+
+  it('bindet die Bestätigung der Herkunft an genau diesen Text', () => {
+    const confirmed = { ...released, origin: undefined, release: { ...released.release, origin: 'confirmed' as const } }
+    expect(derivationStatus({ ...confirmed, text: 'Geändert' }, facts(open)).state).toBe('unclear')
+  })
+
+  it('gilt freigegeben mit lesbarer Herkunft auch bei gelöschter Quelle', () => {
     const gone: DerivationFacts = { ...facts(open), source: () => undefined }
     expect(derivationStatus(released, gone)).toEqual({ state: 'released', stale: false })
-    expect(useDerivation(unclear, facts(open), { recipient: agent, purpose: 'read' })).toMatchObject({ kind: 'usable' })
   })
 })
 

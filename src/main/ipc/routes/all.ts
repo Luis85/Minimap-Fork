@@ -60,7 +60,6 @@ import { routeNewSession, type NewSessionRouteDependencies } from './new-session
 import { gitWriterAuthorization } from './git-writer'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
-import { routeBrowser } from './browser'
 import { scheduledChecks } from './native-automation'
 import { routePreview } from './preview'
 import { routeProviders } from './providers'
@@ -74,13 +73,10 @@ import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeMcpProject } from './mcp-project'
 import { routeSetup } from './setup'
+import { routeStudioAreas } from './studio-areas'
 import { routeShell } from './shell'
 import { routePersonas } from './personas'
 import { routeResearchPool } from './research-pool'
-import { routeStudio } from './studio'
-import { routeStudioNotes } from './studio-notes'
-import { routeStudioHandoffs } from './studio-handoffs'
-import { routeStudioCheck } from './studio-check'
 import { routeTerminal } from './terminal'
 import { routeWorkflow, type WorkflowParts } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
@@ -238,7 +234,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { gitFiles, gitCli, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
-  const studioFiles = { files, watcher, appData, registry, log }
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
   const newSessionParts: NewSessionRouteDependencies = {
@@ -438,21 +433,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         scopes,
         log
       }),
-      routeBrowser(router, parts.browser, registry),
-      routeStudio(router, {
-        ...studioFiles,
-        scopeOf,
-        sessionsOf: (environment, options) => list.environmentSessions(environment, options)
-      }),
-      routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: parts.browser }),
-      routeStudioHandoffs(router, {
-        ...studioFiles,
-        sessions: list,
-        terminals,
-        platform: pathPlatformFor(platform.id),
-        tool: parts.studioTool
-      }),
-      routeStudioCheck(router, () => parts.studioTool.checks, registry)
+      ...routeStudioAreas(router, { ...parts, sessions: list, platform: pathPlatformFor(platform.id), scopeOf })
     ],
     log
   )

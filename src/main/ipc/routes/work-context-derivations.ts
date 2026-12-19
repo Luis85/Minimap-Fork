@@ -24,8 +24,10 @@ export function routeWorkContextDerivations(
       inWindow(sender, (environment) => contexts.overview(environment, id, purpose, replace)),
     redact: ({ id, derivationId, text }, sender) =>
       inWindow(sender, (environment) => contexts.redact(environment, id, derivationId, text)),
-    release: ({ id, derivationId, digest }, sender) =>
-      inWindow(sender, (environment) => contexts.releaseDerivation(environment, id, derivationId, digest)),
+    release: ({ id, derivationId, digest, confirmOrigin }, sender) =>
+      inWindow(sender, (environment) =>
+        contexts.releaseDerivation(environment, id, derivationId, digest, confirmOrigin === true)
+      ),
     discard: ({ id, derivationId }, sender) =>
       inWindow(sender, (environment) => contexts.discardDerivation(environment, id, derivationId))
   })
