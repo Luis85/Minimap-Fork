@@ -167,6 +167,9 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
         })
         await runInBackground('verweis34')
         await restartAndOpenProject()
+        // Der Ersatz für den Browser hing an der beendeten App; die neue bekommt ihren eigenen.
+        external = await host.mockShell('openUrl')
+        await external.resolveWith(undefined)
         await attachStarted('verweis34')
         await openTile(sessionTitle).click()
         await expect(byRole('button', 'Entscheidung Offen')).toBeVisible()
