@@ -27,7 +27,7 @@ import { reportResultTool } from '../../shared/studio/studio-mcp'
 import { reportResultSchema } from '../../shared/studio/studio-tool'
 import type { ExtensionToolCalls, LocalToolSources, StudioToolCalls, ToolResult, ToolRun } from '../ports/local-tools'
 import type { MailToolAction, NativeReply } from '../ports/native-agent-provider'
-import { approvalStep, defineTool, refusedStep, resultStep, type LocalTool } from './registry'
+import { approvalStep, defineTool, refusedStep, stepFor, type LocalTool } from './registry'
 
 /** Die Werkzeuge „extensions“, die schreiben oder die laufende App ändern; die übrigen lesen nur. */
 const EXTENSION_WRITES: readonly ExtensionToolName[] = ['scaffold_extension', 'build_extension', 'reload_extension']
@@ -50,17 +50,13 @@ function extensionResult(answer: ExtensionToolAnswer): ToolResult {
 function extensionTools(calls: ExtensionToolCalls): LocalTool[] {
   return EXTENSION_TOOL_NAMES.map((name) => {
     const approval: ToolApproval = EXTENSION_WRITES.includes(name) ? 'required' : 'none'
-    const run = (input: unknown, folder: ToolRun['folder']) => calls.call(folder, name, input).then(extensionResult)
     return defineTool<unknown>({
       name,
       description: toolDescriptions[name],
       input: toolInputs[name],
       source: 'extensions',
       approval,
-      run: async (input, context) =>
-        approval === 'none'
-          ? resultStep(await run(input, context.folder))
-          : approvalStep(() => run(input, context.folder))
+      run: (input, context) => stepFor(approval, () => calls.call(context.folder, name, input).then(extensionResult))
     })
   })
 }
@@ -113,8 +109,7 @@ function mailTools(mail: MailCall): LocalTool[] {
         // Ohne Kennung des Aufrufs erkennt der Handler keine Wiederholung: kein Aufruf.
         if (!action || !context.callId) return refusedStep(action ? 'failed' : 'invalid-input')
         const callId = context.callId
-        const send = () => mail(callId, action).then(mailReply)
-        return approval === 'none' ? resultStep(await send()) : approvalStep(send)
+        return stepFor(approval, () => mail(callId, action).then(mailReply))
       }
     })
   })

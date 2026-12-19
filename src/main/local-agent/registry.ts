@@ -44,6 +44,9 @@ export const approvalStep = (apply: () => Promise<ToolResult>): ToolStep => ({
   preview: undefined,
   apply
 })
+/** Ein Schritt nach der Freigabe des Werkzeugs: ohne gleich das Ergebnis, mit erst nach der Freigabe. */
+export const stepFor = async (approval: ToolApproval, call: () => Promise<ToolResult>): Promise<ToolStep> =>
+  approval === 'none' ? resultStep(await call()) : approvalStep(call)
 
 /** Macht aus einer Definition ein Werkzeug des Registers; die Eingabe wird vor `run` geprüft. */
 export function defineTool<I>(definition: ToolDefinition<I>): LocalTool {
