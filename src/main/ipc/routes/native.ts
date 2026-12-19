@@ -287,6 +287,8 @@ export function routeNative(
     interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
     // Eine beobachtende Ansicht verdichtet nicht (`write`); lesen darf sie das Protokoll.
     compact: (id, page) => write(page, id, (item) => item.compact()),
+    compactAgain: (id, page) => write(page, id, (item) => item.compact(true)),
+    compactionDone: (id, page) => write(page, id, (item) => item.compactionDone()),
     compactions: (id, page) => run(page, id, (item) => item.compactions()),
     answer: (input, page) => write(page, input.sessionId, (item) => item.answer(input)),
     close: (id, page) => write(page, id, (item) => item.close()),

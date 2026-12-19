@@ -162,6 +162,9 @@ export const native = {
   interrupt: request('native.interrupt', { in: nativeInterrupt, out: accepted }),
   // Native Verdichtung (M15, Ticket 71): nur ausdrücklich, mit Protokoll als Antwort.
   compact: request('native.compact', { in: sessionId, out: reply(compactionLog) }),
+  /** Nach einem unklaren Ausgang: bewusst erneut anfordern oder als erledigt markieren (S-53). */
+  compactAgain: request('native.compact-again', { in: sessionId, out: reply(compactionLog) }),
+  compactionDone: request('native.compaction-done', { in: sessionId, out: reply(compactionLog) }),
   compactions: request('native.compactions', { in: sessionId, out: reply(compactionLog), reads: true }),
   answer: request('native.answer', { in: nativeAnswer, out: accepted }),
   close: request('native.close', { in: sessionId, out: accepted }),

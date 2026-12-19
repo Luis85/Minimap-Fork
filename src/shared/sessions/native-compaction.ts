@@ -37,7 +37,10 @@ const compactionRecord = v.strictObject({
   settled: v.optional(stamp),
   before: v.optional(contextUsage),
   after: v.optional(contextUsage),
-  /** Nach einem unklaren Ausgang: Ein später vollständig beendeter Lauf gibt den Auftrag wieder frei. */
+  /**
+   * Nach einem unklaren Ausgang: Der Nutzer hat entschieden (als erledigt markiert oder erneut
+   * angefordert). Nichts gibt die Sperre von selbst frei (S-53).
+   */
   cleared: v.optional(v.literal(true))
 })
 export type CompactionRecord = v.InferOutput<typeof compactionRecord>
@@ -177,9 +180,19 @@ export function noteCompaction(
   }
   if (event.kind === 'started' || event.kind === 'connection-lost' || event.kind === 'closed')
     return { log: unsettled(log, at) }
-  if (event.kind === 'completed' && latest?.state === 'uncertain' && !latest.cleared)
-    return { log: replace(log, { ...latest, cleared: true }) }
   return { log }
+}
+
+/** Der jüngste unklare Ausgang, über den der Nutzer noch nicht entschieden hat. */
+export const openUnclear = (log: CompactionLog): CompactionRecord | undefined => {
+  const latest = log.at(-1)
+  return latest?.state === 'uncertain' && !latest.cleared ? latest : undefined
+}
+
+/** Die Entscheidung des Nutzers über einen unklaren Ausgang; ohne offenen bleibt das Protokoll gleich. */
+export function settleUnclear(log: CompactionLog): CompactionLog {
+  const open = openUnclear(log)
+  return open ? replace(log, { ...open, cleared: true }) : log
 }
 
 /** Ein neuer Auftrag mit den Werten davor; er bleibt offen, bis der Anbieter genau ihn bestätigt. */

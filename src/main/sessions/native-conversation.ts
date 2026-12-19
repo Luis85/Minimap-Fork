@@ -400,6 +400,7 @@ export function createNativeConversation(
       steerTurn(provider, current(), input, attached && !closing && approvalAllowed(current())),
     interrupt,
     compact: compactions.request,
+    compactionDone: compactions.done,
     compactions: compactions.list,
     close,
     canDelete: () => idle() && !events.observed() && current().phase === 'ended',

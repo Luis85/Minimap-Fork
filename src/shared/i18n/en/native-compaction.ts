@@ -26,6 +26,8 @@ export const nativeCompaction: Messages['nativeCompaction'] = {
   unknown: 'Unknown',
   estimated: 'Estimated',
   noRetry: 'No automatic retry',
+  again: 'Request again',
+  markDone: 'Mark as done',
   failed: 'Compaction not requested',
   notices: { completed: 'Compacted', interrupted: 'Compaction interrupted', failed: 'Compaction failed' }
 }
