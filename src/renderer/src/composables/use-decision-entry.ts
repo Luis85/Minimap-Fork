@@ -4,7 +4,7 @@
  * - „Gehe zu → Nächste Entscheidung“ (`next-decision`) öffnet reihum die nächste ausstehende Entscheidung. Bei
  *   einer Texteingabe (`typingIn`: im Terminal, in einem Feld mit Text) und während einer Eingabekomposition nimmt
  *   es die Taste nicht.
- * - Eine neu eintreffende Entscheidung der aktiven Session öffnet die Seite selbst, wenn niemand schreibt,
+ * - Eine neu eintreffende Entscheidung der aktiven Terminal-Session öffnet die Seite selbst, wenn niemand schreibt,
  *   markiert oder einen Dialog offen hat (`opensOnArrival`). Sie stiehlt dabei keinen Fokus: Der Fokus bleibt,
  *   wo er war; ging sein Element mit der Session weg, liegt er danach auf keinem Element. Das Betriebssystem
  *   erfährt nichts. Sonst ändert sich nur der Zähler.
@@ -17,6 +17,7 @@ import type { FrameItem } from '../../../shared/interactions/frame'
 import { nextPending, opensOnArrival, type ArrivalContext } from '../interactions/decision-list'
 import { useInteractionsStore } from '../stores/interactions'
 import { useOverlaysStore } from '../stores/overlays'
+import { useSessionsStore } from '../stores/sessions'
 import { useViewStore } from '../stores/view'
 import { useSidebarActions } from './use-sidebar-actions'
 
@@ -42,6 +43,7 @@ export function useDecisionEntry() {
   const store = useInteractionsStore()
   const view = useViewStore()
   const overlays = useOverlaysStore()
+  const sessions = useSessionsStore()
   const actions = useSidebarActions()
   let composing = false
   const startComposing = () => (composing = true)
@@ -58,8 +60,11 @@ export function useDecisionEntry() {
   }
 
   function context(): ArrivalContext {
+    const active = activeSession()
     return {
-      activeSession: activeSession(),
+      activeSession: active,
+      // Eine native Session zeigt die Frage im Gespräch; die Seite bleibt zu (native-agent-sessions/47).
+      inChat: sessions.sessions?.some((one) => one.id === active && one.kind === 'native') ?? false,
       typing: typingIn(document.activeElement),
       composing,
       selecting: selecting(),

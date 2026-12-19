@@ -44,6 +44,15 @@ export interface Draft extends Omit<Message, 'options'> {
   }
 }
 
+/**
+ * Ein Gesprächsbeitrag nur aus Text (native-agent-sessions/47: Rückfrage, Bitte um Darstellung): ohne Zitat,
+ * Anhänge und Bezüge, immer nur lesend und ohne Shell. So vergibt er nie Rechte, auch nicht mit Enter.
+ */
+export function textMessage(text: string, options: NativeDraft['options']): Message {
+  const { shell: _shell, ...rest } = options
+  return { text, quote: '', attachments: [], references: [], options: { ...rest, profile: 'read-only' } }
+}
+
 export function newDraft(): Draft {
   return {
     text: '',

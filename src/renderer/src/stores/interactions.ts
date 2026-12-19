@@ -5,6 +5,7 @@ import type { FrameAction } from '../../../shared/interactions/custom-page'
 import type { FrameItem } from '../../../shared/interactions/frame'
 import type { InteractionRefusalReason } from '../../../shared/contract/interactions'
 import type { Failure } from '../../../shared/failure'
+import type { SessionId } from '../../../shared/brands'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { readableFailure } from '../errors/readable-error'
@@ -44,6 +45,12 @@ export const useInteractionsStore = defineStore('interactions', () => {
   const filters = ref<ListFilters>({ ...NO_FILTERS })
   const components = ref(false)
   const ownDrafts = ref<Record<string, string>>({})
+  /**
+   * Aus dem nativen Chat geöffnet (native-agent-sessions/47): wohin „Zur Session“ zurückführt; `returning` nennt
+   * danach die Interaktion, deren Karte im Chat den Fokus zurückbekommt.
+   */
+  const returnTo = ref<{ sessionId: SessionId; interactionId: string }>()
+  const returning = ref<string>()
   /** Der Fokusmodus der Seite (Ticket 09, Q57): Liste und Navigation weg, der Rahmen mit seinen Aktionen bleibt. */
   const focused = ref(false)
 
@@ -182,6 +189,8 @@ export const useInteractionsStore = defineStore('interactions', () => {
     filters,
     components,
     ownDrafts,
+    returnTo,
+    returning,
     focused,
     choose,
     draftOwn,

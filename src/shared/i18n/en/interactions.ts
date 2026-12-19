@@ -1,4 +1,5 @@
 import type { InteractionMessages } from '../de/interactions'
+import { interactionChat } from './interaction-chat'
 
 export const interactions: InteractionMessages = {
   heading: 'Decisions',
@@ -73,6 +74,7 @@ export const interactions: InteractionMessages = {
   componentsEmpty: 'No components yet',
   deliveryPending: 'Delivery pending',
   backToDecisions: 'Back to decisions',
+  chat: interactionChat,
   stopPage: 'Stop page',
   pageEnded: { crashed: 'Page crashed', stopped: 'Page stopped', unloaded: 'Page unloaded' },
   focusMode: 'Focus mode',

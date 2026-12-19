@@ -132,6 +132,8 @@ export interface ArrivalContext {
   selecting: boolean
   /** Ein Dialog, ein Menü oder eine Suche liegt offen. */
   dialog: boolean
+  /** Die aktive Session ist ein nativer Chat: Die Frage erscheint dort im Gespräch (native-agent-sessions/47). */
+  inChat?: boolean
 }
 
 /**
@@ -139,6 +141,6 @@ export interface ArrivalContext {
  * niemand schreibt, markiert oder einen Dialog offen hat. Sonst ändert sich nur der Zähler.
  */
 export function opensOnArrival(item: FrameItem, context: ArrivalContext): boolean {
-  if (!awaitsDecision(item) || context.activeSession !== item.sessionId) return false
+  if (!awaitsDecision(item) || context.activeSession !== item.sessionId || context.inChat) return false
   return !context.typing && !context.composing && !context.selecting && !context.dialog
 }

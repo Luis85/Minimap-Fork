@@ -5,6 +5,7 @@ export const nativeBlocks = {
     code: 'Code',
     math: 'Formel',
     diagram: 'Diagramm',
+    interaction: 'Interaktion',
     data: 'Daten',
     unsupported: 'Nicht unterstützter Inhalt'
   },

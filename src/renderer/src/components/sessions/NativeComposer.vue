@@ -6,6 +6,7 @@ import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeChatStore } from '../../stores/native-chat'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeReferences } from '../../composables/use-native-references'
@@ -32,6 +33,7 @@ const props = defineProps<{
   busy: boolean
 }>()
 const draft = useNativeChatStore().draftFor(props.sessionId)
+const slots = usePluginSlotsStore()
 
 const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElement] }>()
 const messages = useMessages()
@@ -177,8 +179,9 @@ function leave(event: FocusEvent) {
       @open="openPicker"
       ><button v-if="allowed" type="button" class="button quiet" @click="address">
         <AtSign :size="14" />{{ labels.sessions }}
-      </button></NativeReferencePicker
-    >
+      </button>
+      <component :is="slots.nativeChat.composer" v-if="slots.nativeChat" :session-id="sessionId"
+    /></NativeReferencePicker>
     <p v-if="problem" role="alert">{{ t[problem] }}</p>
     <p v-else-if="imageWarning" role="alert">
       {{ t.noImages }}

@@ -7,6 +7,9 @@
  */
 import { interactionsPlugin } from '../../../../shared/plugins/interactions'
 import DecisionsButton from '../../components/interactions/DecisionsButton.vue'
+import NativeInteractionBlock from '../../components/interactions/NativeInteractionBlock.vue'
+import NativeInteractionList from '../../components/interactions/NativeInteractionList.vue'
+import NativeInteractionRequest from '../../components/interactions/NativeInteractionRequest.vue'
 import InteractionsFolderSetting from '../../components/interactions/InteractionsFolderSetting.vue'
 import { useDecisionEntry } from '../../composables/use-decision-entry'
 import { useInteractionsStore } from '../../stores/interactions'
@@ -20,6 +23,8 @@ export const interactionsRenderer = defineRendererPlugin(interactionsPlugin, {
   // Die Custom-Fragen der Umgebung für die Übersicht und „Entscheidungen“.
   followers: () => [useInteractionsStore()],
   overviewButtons: [DecisionsButton],
+  // Interaktionen im nativen Chat und „Interaktiv darstellen“ im Plus-Menü (native-agent-sessions/47).
+  nativeChat: { block: NativeInteractionBlock, items: NativeInteractionList, composer: NativeInteractionRequest },
   // Ein, Aus oder wie für alle Ordner, in „Dieser Ordner“ der Einstellungen (Ticket 10).
   folderSettings: [InteractionsFolderSetting]
 })

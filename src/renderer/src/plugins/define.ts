@@ -6,7 +6,13 @@
  */
 import type { AgentProfile } from '../../../shared/agent-profiles/model'
 import { nameIn, type Plugin } from '../../../shared/plugins/define'
-import { mergeSlots, type PaneKindView, type PluginSlots, type WorktreeViewParts } from '../frame/plugin-slots'
+import {
+  mergeSlots,
+  type NativeChatParts,
+  type PaneKindView,
+  type PluginSlots,
+  type WorktreeViewParts
+} from '../frame/plugin-slots'
 import type { PluginAreaCount } from '../frame/ribbon-counts'
 import type { SearchSource } from '../search/app-search'
 
@@ -108,6 +114,12 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * schließt eine offene Ansicht zum Raster. Es gilt die erste Erweiterung, die eine bietet.
    */
   readonly worktreeView?: WorktreeViewParts
+  /**
+   * Teile des nativen Chats (native-agent-sessions/47): ein Interaktionsblock im Verlauf, die übrigen Interaktionen
+   * der Session am Ende des Verlaufs und ein Eintrag im Plus-Menü des Composers (`NativeChatParts`). Ohne sie bleibt
+   * ein Interaktionsblock seine Textalternative. Es gilt die erste Erweiterung, die welche bietet.
+   */
+  readonly nativeChat?: NativeChatParts
 }
 
 export function defineRendererPlugin<P extends Plugin>(
@@ -135,6 +147,7 @@ type SlotPart = Pick<
   | 'dialogs'
   | 'ticketHints'
   | 'worktreeView'
+  | 'nativeChat'
 >
 
 /** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
@@ -161,7 +174,8 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   paneKinds: perName<PaneKindView>(one, byName(one.paneKinds)),
   dialogs: orEmpty(one.dialogs),
   ticketHints: orEmpty(one.ticketHints),
-  worktreeView: one.worktreeView
+  worktreeView: one.worktreeView,
+  nativeChat: one.nativeChat
 })
 
 /**

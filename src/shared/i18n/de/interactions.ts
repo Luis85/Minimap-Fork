@@ -1,6 +1,7 @@
 /** Der App-Rahmen der Interaktionsseiten (agent-driven-interactions/04, bedienung.md). */
 import type { InteractionState } from '../../interactions/interaction'
 import type { SentAnswer } from '../../interactions/custom-page'
+import { interactionChat } from './interaction-chat'
 
 export const interactions = {
   heading: 'Entscheidungen',
@@ -92,6 +93,7 @@ export const interactions = {
   /** Neben dem Statuswort, solange ein Zustellauftrag der Frage (auch eine Korrektur) unbestätigt ist. */
   deliveryPending: 'Zustellung ausstehend',
   backToDecisions: 'Zu den Entscheidungen',
+  chat: interactionChat,
   /** Beendet die Seite des Agenten, auch eine hängende; die Frage bleibt offen (Ticket 09). */
   stopPage: 'Seite beenden',
   /** Wie die Seite endete, während der Rahmen offen blieb (Ticket 09). */
