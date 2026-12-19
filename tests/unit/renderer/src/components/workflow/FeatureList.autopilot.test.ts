@@ -161,4 +161,45 @@ describe('Schalter „Autopilot“ am Feature', () => {
     expect(useNoticesStore().notice?.text).toContain('Bei Handel, Ernte blieb die spec.md unverändert')
     expect(switchOf(wrapper, 'Farm und Wirtschaft').get('.detail').text()).toBe('2/4')
   })
+
+  it('nimmt keinen zweiten Klick, solange das Schreiben läuft', async () => {
+    const { wrapper, api } = await mountList()
+    let finish: (results: FeatureAutopilotResult[]) => void = () => undefined
+    api.workflow.setFeatureAutopilot.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    await switchOf(wrapper, 'Ideen').trigger('click')
+    await switchOf(wrapper, 'Ideen').trigger('click')
+    expect(api.workflow.setFeatureAutopilot).toHaveBeenCalledTimes(1)
+    expect(checked(wrapper, 'Ideen')).toBe('true')
+    finish(saved(['ideen']))
+    await flushPromises()
+    expect(checked(wrapper, 'Ideen')).toBe('true')
+  })
+
+  it('folgt nach dem Schreiben dem Stand, den der Dateiwächter bringt, auch einem von außen geänderten', async () => {
+    const { wrapper, workflow } = await mountList()
+    await switchOf(wrapper, 'Ideen').trigger('click')
+    await flushPromises()
+    const withIdeen = (autopilot: boolean) =>
+      snapshot({
+        features: features.map((one) => (one.id === 'ideen' ? { ...one, autopilot } : one)),
+        tickets: gameTickets
+      })
+    workflow.snapshot = withIdeen(true)
+    await flushPromises()
+    expect(checked(wrapper, 'Ideen')).toBe('true')
+    workflow.snapshot = withIdeen(false)
+    await flushPromises()
+    expect(checked(wrapper, 'Ideen')).toBe('false')
+  })
+
+  it('zeigt bis zum neuen Stand den geschriebenen Wert; ein fremder Stand danach gilt', async () => {
+    const { wrapper, workflow } = await mountList()
+    await switchOf(wrapper, 'Ideen').trigger('click')
+    await flushPromises()
+    expect(checked(wrapper, 'Ideen')).toBe('true')
+    // Ein anderer Stand kommt, ohne die Markierung: Er gilt, der Schalter hält nicht fest.
+    workflow.snapshot = snapshot({ features: [...features], tickets: gameTickets })
+    await flushPromises()
+    expect(checked(wrapper, 'Ideen')).toBe('false')
+  })
 })

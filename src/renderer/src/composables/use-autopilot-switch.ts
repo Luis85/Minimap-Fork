@@ -11,7 +11,7 @@ import { NOTICE_TTL, useNoticesStore } from '../stores/notices'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 
 /** Was der Schalter am Epic zeigt. */
-export interface EpicSwitchState {
+interface EpicSwitchState {
   on: boolean
   detail: string | undefined
   disabled: boolean
