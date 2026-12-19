@@ -9,8 +9,10 @@ import { randomUUID } from 'node:crypto'
 import {
   compactionBlock,
   noteCompaction,
+  openUnclear,
   refuseCompaction,
   requestCompaction,
+  settleUnclear,
   type CompactionBlock,
   type CompactionDone,
   type CompactionLog
@@ -56,26 +58,30 @@ export function nativeCompactions(
     return step.done
   }
 
-  async function blocked(state: NativeSnapshot): Promise<NativeReason | undefined> {
+  /** Erneut anfordern heißt: Der Nutzer hat über den unklaren Ausgang entschieden. */
+  const decided = (again: boolean) => (again ? settleUnclear(log()) : log())
+
+  async function blocked(state: NativeSnapshot, again: boolean): Promise<NativeReason | undefined> {
     const capabilities = await provider.capabilities(state.sessionId)
     if ('reason' in capabilities) return capabilities.reason
-    const block = compactionBlock({ snapshot: state, capabilities: capabilities.value, observing: false, log: log() })
+    const current = decided(again)
+    const block = compactionBlock({ snapshot: state, capabilities: capabilities.value, observing: false, log: current })
     return block && REASONS[block]
   }
 
-  async function send(compact: NonNullable<NativeAgentProvider['compact']>) {
+  async function send(compact: NonNullable<NativeAgentProvider['compact']>, again: boolean) {
     if (!session.attached()) {
       const resumed = await session.resume()
       if ('reason' in resumed) return resumed
     }
-    const refused = await blocked(session.current())
+    const refused = await blocked(session.current(), again)
     if (refused) return { reason: refused }
     // Nach dem letzten `await` noch einmal: Zwischendurch kann ein Lauf begonnen haben.
     const state = session.current()
     if (!session.idle() || !session.attached() || state.phase !== 'free') return { reason: 'busy' as const }
     const id = randomUUID()
     const before = log()
-    entry.compactions = requestCompaction(before, id, state.contextUsage, now())
+    entry.compactions = requestCompaction(decided(again), id, state.contextUsage, now())
     const saved = session.save()
     if ('reason' in saved) {
       entry.compactions = before
@@ -90,20 +96,38 @@ export function nativeCompactions(
     return { value: log() }
   }
 
-  /** Ein ausdrücklicher Auftrag des Nutzers; nichts hier wiederholt ihn. */
-  async function request(): Promise<NativeReply<CompactionLog>> {
+  /**
+   * Ein ausdrücklicher Auftrag des Nutzers; nichts hier wiederholt ihn. `again`: Nach einem unklaren
+   * Ausgang fordert der Nutzer bewusst erneut an (S-53); ohne unklaren Ausgang ist das ungültig.
+   */
+  async function request(again = false): Promise<NativeReply<CompactionLog>> {
     if (!provider.compact) return { reason: 'unsupported' }
+    if (again && !openUnclear(log())) return { reason: 'invalid' }
     if (requesting || !session.idle()) return { reason: 'busy' }
     // Vor dem ersten `await` reserviert: Ein zweiter Klick wartet nicht, er wird abgewiesen.
     requesting = true
     try {
-      const refused = await blocked(session.current())
+      const refused = await blocked(session.current(), again)
       if (refused) return { reason: refused }
-      return await send(provider.compact.bind(provider))
+      return await send(provider.compact.bind(provider), again)
     } finally {
       requesting = false
     }
   }
 
-  return { note, request, list: (): NativeReply<CompactionLog> => ({ value: log() }) }
+  /** Der Nutzer markiert einen unklaren Ausgang als erledigt; an den Anbieter geht nichts. */
+  function done(): NativeReply<CompactionLog> {
+    const before = log()
+    const next = settleUnclear(before)
+    if (next === before) return { value: before }
+    entry.compactions = next
+    const saved = session.save()
+    if ('reason' in saved) {
+      entry.compactions = before
+      return saved
+    }
+    return { value: next }
+  }
+
+  return { note, request, done, list: (): NativeReply<CompactionLog> => ({ value: log() }) }
 }

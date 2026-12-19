@@ -82,6 +82,21 @@ export interface GrantGroup {
   grants: Grant[]
 }
 
+/**
+ * Ob aus einer Sessionfreigabe ein Dauerrecht zum Lesen werden kann (D19, 51.2): nur aus einer aktiven
+ * mit Session, und nur solange es für diesen Agenten und dieses Konto kein aktives gibt.
+ */
+export function canLast(grants: readonly Grant[], from: Grant): boolean {
+  if (from.scope !== 'session' || from.revoked !== undefined || !from.session) return false
+  return !grants.some(
+    (grant) =>
+      grant.scope === 'durable' &&
+      grant.revoked === undefined &&
+      grant.agent === from.agent &&
+      grant.account === from.account
+  )
+}
+
 /** Freigaben eines Umfangs je Agent und Konto, neueste zuerst. */
 export function grantGroups(grants: readonly Grant[], scope: Grant['scope']): GrantGroup[] {
   const groups: GrantGroup[] = []

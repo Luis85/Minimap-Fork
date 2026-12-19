@@ -76,6 +76,13 @@ export const useWorkContextStructureStore = defineStore('work-context-structure'
   const setTick = (id: string, section: string, tick: Tick, value: boolean) =>
     changeRight(id, section, (right) => ({ ...right, [tick]: value }))
 
+  /** Ein Dauerrecht zum Lesen für Agent und Konto der gebundenen Session (D19); Schreiben nie. */
+  async function grantDurable(id: string, session: string) {
+    const granted = contexts.settle(await api.workContexts.grant({ id, session, scope: 'durable', use: 'source' }))
+    if (granted) await loadAccess(id)
+    return !!granted
+  }
+
   async function revoke(id: string, grantId: string) {
     const revoked = contexts.settle(await api.workContexts.revoke({ id, grantId }))
     if (revoked) await loadAccess(id)
@@ -103,5 +110,19 @@ export const useWorkContextStructureStore = defineStore('work-context-structure'
     })
   ])
 
-  return { layouts, access, load, setSection, patch, move, addSection, setRole, setTick, revoke, apply, follow }
+  return {
+    layouts,
+    access,
+    load,
+    setSection,
+    patch,
+    move,
+    addSection,
+    setRole,
+    setTick,
+    grantDurable,
+    revoke,
+    apply,
+    follow
+  }
 })

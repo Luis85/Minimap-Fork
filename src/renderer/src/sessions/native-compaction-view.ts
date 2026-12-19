@@ -12,7 +12,10 @@ type Words = Messages['nativeCompaction']
 /** Die Sperre als Satzteil; ohne Sperre nichts. */
 export function compactionStatus(block: CompactionBlock | undefined, words: Words): string | undefined {
   if (!block) return undefined
-  return block === 'unsupported' ? words.unsupported : words.blocked(words.blocks[block])
+  if (block === 'unsupported') return words.unsupported
+  // Nach unklarem Ausgang entscheidet der Nutzer; nichts wiederholt den Auftrag von selbst (S-53).
+  const status = words.blocked(words.blocks[block])
+  return block === 'unclear' ? `${status} · ${words.noRetry}` : status
 }
 
 function share(usage: CompactionRecord['before'], words: Words) {

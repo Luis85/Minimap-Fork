@@ -23,7 +23,7 @@ import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeObservers } from './native-observer'
 import type { SessionEventSource } from './session-events'
-import { nativeStore, restored, saveNative, type NativeEntry, type NativeSeed } from './native-store'
+import { newEntry, nativeStore, restored, saveNative, type NativeEntry, type NativeSeed } from './native-store'
 
 type Current = NativeEntry['conversation']
 type Registry = Map<SessionId, NativeConversation>
@@ -280,28 +280,7 @@ export function createNativeSessions(
     const id = snapshot.sessionId
     const conversation: Current = { snapshot, history: [] }
     const item = createNativeConversation(
-      {
-        kind: 'native',
-        environment: root,
-        ...(provider.supportsMail?.(id) && { mailTools: true as const }),
-        cwd,
-        folder,
-        conversation,
-        lastActivity: Date.now(),
-        ...(seed
-          ? {
-              title: seed.name,
-              ...(seed.parentLink ? { parentLink: seed.parentLink } : {}),
-              draft: {
-                revision: randomUUID(),
-                text: seed.text,
-                quote: '',
-                items: [],
-                references: seed.references ?? []
-              }
-            }
-          : {})
-      },
+      newEntry({ environment: root, cwd, folder, conversation }, !!provider.supportsMail?.(id), seed),
       provider,
       save,
       folders,

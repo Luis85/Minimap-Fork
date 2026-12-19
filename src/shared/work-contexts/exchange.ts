@@ -73,6 +73,10 @@ export const exchangeMaterialSchema = v.object({
   withheld: v.array(withheldSchema),
   /** Leere Abschnitte, die der Export aufnehmen dürfte; der Abgleich (68) kennt so auch ihre Kennung. */
   empty: v.optional(v.array(sectionKey)),
+  /** Einträge mit Zugangsdaten oder internen Pfaden (Ticket 67.2): nur Kennung, Abschnitt und Grund. */
+  masked: v.optional(
+    v.array(v.object({ id: idSchema, section: sectionKey, cause: v.picklist(['credential', 'internal-path']) }))
+  ),
   record: v.optional(exchangeRecordSchema)
 })
 export type ExchangeMaterial = v.InferOutput<typeof exchangeMaterialSchema>
@@ -258,7 +262,13 @@ export const exchangePreviewSchema = v.object({
   cause: v.optional(v.picklist(['foreign', 'changed', 'uncertain', 'link'])),
   rows: v.array(exchangeRowSchema),
   /** Zahl der zurückgehaltenen Abschnitte je Grund; ohne Namen und Inhalt. */
-  withheld: v.object({ private: v.number(), notExported: v.number() }),
+  withheld: v.object({
+    private: v.number(),
+    notExported: v.number(),
+    /** Einträge mit Zugangsdaten oder internen Pfaden (Ticket 67.2), nur gezählt. */
+    credential: v.optional(v.number()),
+    internalPath: v.optional(v.number())
+  }),
   /** Die zulässigen Abschnitte zur Wahl, mit Namen. */
   choices: v.array(v.object({ section: sectionKey, name: v.string(), entries: v.number() })),
   /** Gewählte Ableitungen, die ihre Prüfung für den Export nicht freigibt. */

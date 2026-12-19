@@ -187,6 +187,31 @@ describe('Freigaben und Rechte (M15, Ticket 54)', () => {
     expect(wrapper.find('[data-scope="durable"] button').exists()).toBe(true)
   })
 
+  it('erteilt aus einer Sessionfreigabe ein Dauerrecht zum Lesen für Agent und Konto (51.2, 54.4)', async () => {
+    const grants = [grant(session, 'session', 'konto-a')]
+    const lasting = { ...grant(durable, 'durable', 'konto-a'), use: 'source' as const }
+    const { wrapper, api } = mountWithApp(WorkContextGrants, {
+      props: { id },
+      api: {
+        workContexts: {
+          grant: () => Promise.resolve({ value: lasting }),
+          access: () => Promise.resolve({ value: { sections: [], grants: [...grants, lasting] } })
+        }
+      }
+    })
+    useWorkContextStructureStore().access = { [id]: { sections: [], grants } }
+    await flushPromises()
+    const last = wrapper
+      .findAll('[data-scope="session"] button')
+      .find((item) => item.text() === 'Dauerhaft lesen erlauben')
+    await last?.trigger('click')
+    await flushPromises()
+    expect(api.workContexts.grant).toHaveBeenCalledWith({ id, session: 's1', scope: 'durable', use: 'source' })
+    expect(wrapper.get('[data-scope="durable"]').text()).toContain('codex · konto-a')
+    // Mit aktivem Dauerrecht wird es nicht erneut angeboten.
+    expect(wrapper.text()).not.toContain('Dauerhaft lesen erlauben')
+  })
+
   it('„Bearbeiten“ wählen lässt die Bestätigung stehen; die Rechte bleiben getrennt von den Freigaben', async () => {
     const right = { section: 'goal', role: 'suggest' as const, confirm: true, export: true }
     const { wrapper, api } = mountWithApp(WorkContextRights, {

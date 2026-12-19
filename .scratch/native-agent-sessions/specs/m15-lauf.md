@@ -89,11 +89,7 @@ Der Fortschritt steht in den Tickets (`stage`, `## Comments`) und in den Commits
 
 **Offen für den Nutzer**
 
-- **Spec-Klärung:**
-  - S-38: Darf eine freigegebene redigierte Fassung bei unklarer Herkunft verwendbar bleiben? (64.2)
-  - S-39: Gesprächsauszüge als Quelle (63.3, D07)
-  - S-48: Hinweis „Übermittlung ≠ Belegung ≠ Abrechnung“ gegen „keine Erklärtexte“ (65.2, 37.01)
-  - Speicherfehler vor `provider.start` verbraucht den Anhang: so lassen oder nach Zeitpunkt unterscheiden
+- **Spec-Klärung:** am 19.12.2026 entschieden, siehe N1–N5 in [m15-entscheidungen.md](m15-entscheidungen.md#nachentscheidungen-nach-der-gesamtprüfung); Umsetzung in Nacharbeit G und H.
 - **Code:**
   - 62.1: CI, Sessionbindung und Aufgabenabschluss ohne Quelle; Merge nur aus `gh pr merge`
   - S-28/S-75: rechte Ansicht je Projekt

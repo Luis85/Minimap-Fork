@@ -76,6 +76,24 @@ describe('Fakten aus nativen Ereignissen (Ticket 62)', () => {
     expect(nativeFacts(tool({ target: 'git commit -m x' }), 1)).toEqual([])
   })
 
+  it.each([
+    'git merge feature/x',
+    'git pull',
+    'gh pr merge 12 && echo fertig',
+    'gh pr merge 12 --squash; gh pr view 12',
+    'echo gh pr merge 12',
+    'gh pr view 12 --json merged',
+    'gh api repos/o/r/pulls/12/merge -X PUT'
+  ])('zählt %s nicht als Merge; nur ein einzelnes gh pr merge ohne --auto (62.1)', (target) => {
+    expect(nativeFacts(tool({ target, exitCode: 0 }), 1).filter(({ kind }) => kind === 'merge')).toEqual([])
+  })
+
+  it('erzeugt aus Ereignissen keinen CI-, Sessionbindungs- oder Aufgabenfakt; dafür gibt es keine Quelle (62.1)', () => {
+    const targets = ['gh run watch 7', 'gh pr checks 12', 'gh run view 7 --exit-status']
+    const kinds = targets.flatMap((target) => nativeFacts(tool({ target, exitCode: 0 }), 1).map(({ kind }) => kind))
+    expect(kinds).toEqual([])
+  })
+
   it('macht aus einer geänderten Datei je Lauf einen Fakt', () => {
     const first = nativeFacts(tool({ action: 'file', target: 'src/a.ts', actionId: 'a1' }), 1)
     const again = nativeFacts(tool({ action: 'file', target: 'src/a.ts', actionId: 'a2' }), 2)

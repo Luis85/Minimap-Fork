@@ -16,7 +16,7 @@ stage: build
 
 - [x] A ist einziges Schreibziel, B dynamisch und C projektfremd fest. Quellenauswahl gewährt keine Dateirechte oder transitiven Zugriffe. Fremde Zielsession explizit wählen.
 - [x] Verknüpft, erstmals freigegeben, verwendet und widerrufen unterscheiden. Die verwendete V3 bleibt belegt, V4 erst nach tatsächlichem Nachladen ausweisen.
-- [ ] Detaillierte Anforderungen, Entscheidungen, verworfene Ansätze, Tests und Dateiverweise einzeln nachladen. Gesprächsauszüge nur bei ausdrücklicher Auswahl. Abgeschlossener Quellstand bleibt abgeschlossen.
+- [ ] Detaillierte Anforderungen, Entscheidungen, verworfene Ansätze, Tests und Dateiverweise einzeln nachladen. Gesprächsauszüge sind in M15 keine Quelle (N3). Abgeschlossener Quellstand bleibt abgeschlossen.
 - [x] Feste Version nach Entzug erneut anfordern. Alter Inhalt bleibt gesperrt. Aktive Quellen dynamisch und übrige fest vorbelegen, spätere Zustandswechsel lassen die Wahl intakt.
 
 - [x] D54 · Eine lediglich verknüpfte Wissensquelle von tatsächlich nachgeladener V1 unterscheiden. Widerruf sichtbar machen und eine spätere Änderung des Stands nicht rückwirkend als frühere Nutzung ausweisen.

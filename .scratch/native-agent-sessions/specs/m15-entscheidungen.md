@@ -105,6 +105,18 @@ Die zwölf Konflikte aus beiden Runden sind auf Produktebene geklärt. Bei der A
 | P1-05 · D13, D38–D39 | Eine Wiederherstellung aus dem Archiv ist reversibel. Nach endgültiger Löschung belegt ein Verweis nur noch das Fehlen der Quelle. Externe Kopien bleiben separat. |
 | P1-06 · D07, D40–D41 | Übermittelt ist nicht gleich aktuell im Kontext enthalten. Warnungen starten keinen Auftrag. Eine Anbieterautomatik ist von einer durch Minimap angeforderten Verdichtung getrennt. |
 
+## Nachentscheidungen nach der Gesamtprüfung
+
+19. Dezember 2026 · Vom Nutzer nach der Gesamtprüfung entschieden.
+
+| Nr. | Beschluss | Bezug |
+| --- | --- | --- |
+| N1 | D29 ohne Hinweissatz: Die Grenzen gegenüber fremden Prozessen und Kopien stehen in Dokumentation und ADR, nicht in der Oberfläche. | D29, S-40 |
+| N2 | Eine freigegebene redigierte Fassung mit unklarer Herkunft ist gesperrt, bis der Nutzer die Quelle neu bestätigt. | 64.2, S-38 |
+| N3 | Gesprächsauszüge sind in M15 keine Wissensquelle. | 63.3, D07, S-39 |
+| N4 | Übermittelt, Belegt und Abgerechnet stehen als drei getrennte benannte Werte; kein Hinweissatz. | 65.2, 37.01, S-48 |
+| N5 | Ein Speicherfehler vor dem Start beim Anbieter gilt als abgelehnt, der Anhang bleibt; erst danach gilt der Ausgang als ungewiss. | D22, 63, 65, 70 |
+
 ## Geltung und verbleibende Nachweise
 
 Der [Ticketzuschnitt](m15-ticketzuschnitt.md) ist eine Planungsgrundlage. [37](../issues/37-kontext.md) braucht die Messzustände und Schwellen aus D40–D41. [38](../issues/38-verdichten.md) trennt die Nachweise für native Verdichtung und bestätigte Fortsetzung. Bei [39](../issues/39-arbeitsstand.md) bedeutet „automatisch“ in der Übergabe D22. Die Versionsvorgaben sind um D33 zu ergänzen. Freigaben, Herkunft, Lebenszyklus und Löschung brauchen bei der späteren Ticketaufteilung eigene Prüffälle. Die 61 bisherigen Kriterien sind keine vollständige Abnahme der neu präzisierten Regeln.

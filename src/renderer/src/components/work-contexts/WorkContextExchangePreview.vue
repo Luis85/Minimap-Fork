@@ -24,6 +24,10 @@ const words = computed(() => t.value.workContextExchange)
 const store = useWorkContextExchangeStore()
 const derivations = useWorkContextDerivationsStore()
 const withheld = computed(() => props.preview.withheld.private + props.preview.withheld.notExported)
+/** Einträge mit Zugangsdaten oder internen Pfaden (Ticket 67.2), nur gezählt. */
+const masked = computed(
+  () => [props.preview.withheld.credential ?? 0, props.preview.withheld.internalPath ?? 0] as const
+)
 const reconcile = useWorkContextExchangeReconcileStore()
 const open = computed(() => openCount(props.preview.reconcile ?? [], reconcile.decisions.export, 'export'))
 const ready = computed(() => exportReady(props.preview, open.value, store.withdraw))
@@ -34,6 +38,7 @@ const chosen = (part: 'sections' | 'derivations', key: string) => store.selectio
   <div class="exchange-preview">
     <p class="state" role="status">{{ previewState(preview, words) }}</p>
     <p v-if="withheld" class="muted">{{ words.withheld(preview.withheld.private, preview.withheld.notExported) }}</p>
+    <p v-if="masked[0] + masked[1]" class="muted" data-masked>{{ words.masked(...masked) }}</p>
     <fieldset class="plain choices">
       <legend>{{ words.sections }}</legend>
       <label v-for="choice in preview.choices" :key="choice.section">

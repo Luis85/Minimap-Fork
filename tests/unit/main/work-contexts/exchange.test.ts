@@ -329,3 +329,62 @@ describe('Export der Austauschfassung (Ticket 67)', () => {
     expect(file()).toContain('Export sicher machen')
   })
 })
+
+describe('Zugangsdaten und interne Pfade vor dem Export (Ticket 67.2)', () => {
+  const token = 'ghp_' + 'a'.repeat(36)
+  async function setup() {
+    const facts: FactFiles = {
+      kind: async () => undefined,
+      readText: async () => undefined,
+      realPath: async (path) => path,
+      directoryId: async (path) => 'id:' + path
+    }
+    const memory = memoryFiles({})
+    const files = exchangeFiles(memory, new Set())
+    const contexts = createWorkContexts(memoryWorkContextStore(), facts, Date.now, files, ['/home/ana'])
+    const entries = [
+      { id: crypto.randomUUID(), section: 'requirements', text: 'Export sicher machen' },
+      { id: crypto.randomUUID(), section: 'requirements', text: `CI-Token ${token}` },
+      { id: crypto.randomUUID(), section: 'requirements', text: 'Protokoll in /home/ana/.config/Minimap/logs' },
+      { id: crypto.randomUUID(), section: 'decisions', text: 'Kopie unter /var/tmp/export.md' }
+    ]
+    const created = await contexts.as({ kind: 'user' }).create(here, {
+      operationId: crypto.randomUUID(),
+      title: 'Export',
+      entries,
+      provenance: { origin: 'user' }
+    })
+    const id = valueOf(created).id
+    for (const section of ['requirements', 'decisions'])
+      valueOf(await contexts.setSectionRight(here, id, { section, role: 'read', confirm: false, export: true }))
+    valueOf(await contexts.assign(here, id, here))
+    const checkout = valueOf(await contexts.assignments(here))[0]?.checkoutId ?? ''
+    const file = () => new TextDecoder().decode(memory.contents().get(`.minimap/contexts/${id}.md`))
+    return { contexts, id, checkout, file }
+  }
+  const selection: ExchangeSelection = { sections: ['requirements', 'decisions'], derivations: [] }
+
+  it('schließt betroffene Einträge aus Vorschau und Datei aus und nennt nur den Grund als Zahl', async () => {
+    const { contexts, id, checkout, file } = await setup()
+    const shown = valueOf(await contexts.exportPreview(here, id, checkout, selection))
+    expect(shown.withheld).toEqual({ private: 0, notExported: 0, credential: 1, internalPath: 2 })
+    // Ein so geleerter Abschnitt steht wie ein leerer nicht zur Wahl.
+    expect(shown.choices.map((choice) => [choice.section, choice.entries])).toEqual([['requirements', 1]])
+    expect(JSON.stringify(shown)).not.toMatch(/ghp_|\/home\/ana|\/var\/tmp/)
+    valueOf(await contexts.exportWrite(here, id, checkout, selection, shown.expect))
+    expect(file()).toContain('Export sicher machen')
+    expect(file()).not.toMatch(/ghp_|\/home\/ana|\/var\/tmp/)
+  })
+
+  it('liest ausgeschlossene Einträge danach weder im Export noch im Import als Löschung', async () => {
+    const { contexts, id, checkout } = await setup()
+    const shown = valueOf(await contexts.exportPreview(here, id, checkout, selection))
+    valueOf(await contexts.exportWrite(here, id, checkout, selection, shown.expect))
+    const again = valueOf(await contexts.exportPreview(here, id, checkout, selection))
+    expect(again.state).toBe('same')
+    expect(again.reconcile ?? []).toEqual([])
+    const imported = valueOf(await contexts.importPreview(here, id, checkout))
+    expect(imported.state).toBe('same')
+    expect(imported.items).toEqual([])
+  })
+})

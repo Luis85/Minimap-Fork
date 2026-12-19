@@ -24,6 +24,8 @@ export const nativeCompaction = {
   unknown: 'Unbekannt',
   estimated: 'Geschätzt',
   noRetry: 'Keine automatische Wiederholung',
+  again: 'Erneut anfordern',
+  markDone: 'Als erledigt markieren',
   failed: 'Verdichtung nicht angefordert',
   /** Die Zeile im Verlauf; der lokale Verlauf davor bleibt lesbar. */
   notices: { completed: 'Verdichtet', interrupted: 'Verdichtung abgebrochen', failed: 'Verdichtung fehlgeschlagen' }

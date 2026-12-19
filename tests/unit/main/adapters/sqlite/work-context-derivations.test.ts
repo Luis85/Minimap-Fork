@@ -206,6 +206,34 @@ describe('Ableitungen im Bestand (Ticket 64)', () => {
     await restarted.close()
   })
 
+  it('sperrt einen freigegebenen Text mit unklarer Herkunft, bis der Nutzer sie bestätigt (S-38)', async () => {
+    const store = storeAt(path)
+    const a = await projectOf(store)
+    const { id } = await created(store, a)
+    const material = valueOf(await store.derivationMaterial(a, id, 'read', scope(agent)))
+    const input = { kind: 'summary' as const, text: 'Kurz', purpose: 'read' as const, basis: material.basis }
+    const summary = valueOf(await store.recordDerivation(a, id, input, scope(agent)))
+    const redacted = valueOf(await store.redact(a, id, summary.id, 'Geprüft'))
+    valueOf(await store.releaseDerivation(a, id, redacted.id, redacted.digest))
+    await store.close()
+    const db = new DatabaseSync(path)
+    db.prepare("UPDATE derivations SET origin='{kaputt' WHERE derivationId=?").run(redacted.id)
+    db.close()
+    const restarted = storeAt(path)
+    const locked = valueOf(await restarted.derivations(a, id)).find((item) => item.id === redacted.id)
+    expect(locked?.status).toEqual({ state: 'unconfirmed', stale: false })
+    expect(valueOf(await restarted.useDerivation(a, id, redacted.id, 'read', scope(agent)))).toEqual({
+      kind: 'unclear'
+    })
+    const confirmed = valueOf(await restarted.releaseDerivation(a, id, redacted.id, redacted.digest, true))
+    expect(confirmed.status).toEqual({ state: 'released', stale: false })
+    expect(valueOf(await restarted.useDerivation(a, id, redacted.id, 'read', scope(agent)))).toMatchObject({
+      kind: 'usable',
+      text: 'Geprüft'
+    })
+    await restarted.close()
+  })
+
   it('hebt einen Bestand der vorigen Fassung an', async () => {
     const step = SCHEMA_STEPS.findIndex((statements) =>
       statements.some((sql) => sql.includes('CREATE TABLE derivations'))

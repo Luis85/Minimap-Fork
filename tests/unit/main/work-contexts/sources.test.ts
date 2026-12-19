@@ -110,6 +110,30 @@ describe('Wissensquellen beim Versand eines Auftrags (Ticket 63)', () => {
     expect(next.draft.attachments).toBeUndefined()
   })
 
+  it('rechnet einen Speicherfehler vor dem Anbieter als abgelehnt ab: Der nächste Auftrag trägt die Quelle', async () => {
+    await confirm()
+    const prepared = await contexts.sourceGate.prepare(sending, draftOf('c1'))
+    if ('reason' in prepared) throw new Error(prepared.reason)
+    await prepared.settle({ reason: 'storage' }, false)
+    // Weder verwendet noch ungewiss: Die bestätigte Auswahl wartet weiter auf ihre Übermittlung.
+    expect(await status()).toEqual({ kind: 'prepared', prepared: 1, newer: false })
+    const retry = await contexts.sourceGate.prepare(sending, draftOf('c2'))
+    if ('reason' in retry) throw new Error(retry.reason)
+    expect(retry.draft.attachments).toHaveLength(1)
+    await retry.settle({ value: true })
+    expect(await status()).toEqual({ kind: 'used', used: 1, newer: false })
+  })
+
+  it('rechnet einen Speicherfehler nach dem Anbieter als ungewiss ab und legt nichts erneut bei', async () => {
+    await confirm()
+    const prepared = await contexts.sourceGate.prepare(sending, draftOf('c1'))
+    if ('reason' in prepared) throw new Error(prepared.reason)
+    await prepared.settle({ reason: 'storage' }, true)
+    const next = await contexts.sourceGate.prepare(sending, draftOf('c2'))
+    if ('reason' in next) throw new Error(next.reason)
+    expect(next.draft.attachments).toBeUndefined()
+  })
+
   it('wirkt ein Widerruf zwischen Prüfung und Übergabe sofort, ungewiss bleibt ungewiss', async () => {
     await confirm()
     const prepared = await contexts.sourceGate.prepare(sending, draftOf('c1'))
