@@ -27,22 +27,21 @@
 import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
 import { optionOfProposal, pageOf } from '../../shared/interactions/custom-page'
-import { frameQuestionOf, selectable } from '../../shared/interactions/frame-question'
+import { frameQuestionOf, selectable, type FrameSelection } from '../../shared/interactions/frame-question'
+import { createLocalDrafts } from './local-drafts'
 import { quickFrameSubmission } from '../../shared/interactions/quick/submission'
 import {
-  draftOfView,
   draftView,
   frameItemOf,
   submissionOf,
   type FrameItem,
   type FrameSend,
-  type GuestRequest,
-  type LocalDraft
+  type GuestRequest
 } from '../../shared/interactions/frame'
 import { canonicalJson, sameJson } from '../../shared/interactions/canonical-json'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
 import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
-import { finalReason, isDue, type Interaction } from '../../shared/interactions/interaction'
+import { finalReason, type Interaction } from '../../shared/interactions/interaction'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { StoredController } from '../interaction-mcp'
 import type { BrowserHost, Geometry } from '../ports/browser-host'
@@ -106,8 +105,6 @@ export function createInteractionFrame(parts: FrameParts) {
    */
   const shown = new Map<InteractionId, { owner: BrowserOwner; version: number }>()
   const instances = new Map<string, InteractionId>()
-  /** Die lokale Auswahl je Frage; sie geht nie an den Agenten, bis der Nutzer sendet. */
-  const drafts = new Map<InteractionId, LocalDraft>()
   /** Die zuletzt vorgeschlagene Folgeaktion je Frage und Fassung; erst die Bestätigung im Rahmen sendet sie. */
   const requests = new Map<InteractionId, { version: number; request: GuestRequest }>()
   const listeners = new Set<(environmentId: string) => void>()
@@ -123,18 +120,8 @@ export function createInteractionFrame(parts: FrameParts) {
 
   const now = parts.now ?? Date.now
 
-  /** Die Auswahl der gezeigten Fassung; eine beantwortete, geschlossene oder fällige Frage hat keine mehr. */
-  function draftOf(interaction: Interaction): string | undefined {
-    if (interaction.state !== 'pending' || isDue(interaction, now())) return undefined
-    const question = frameQuestionOf(interaction)?.question
-    const draft = question ? storedDraft(interaction.id, question.id) : drafts.get(interaction.id)
-    return draft?.version === interaction.version ? draft.optionId : undefined
-  }
-
-  /** Die Auswahl im Rahmen; nach einem Neustart steht sie nur im Speicher (Q33). */
-  function storedDraft(id: InteractionId, questionId: string): LocalDraft | undefined {
-    return drafts.get(id) ?? draftOfView(controller.viewOf(id), questionId)
-  }
+  /** Die lokale Auswahl je Frage; sie geht nie an den Agenten, bis der Nutzer sendet (Q33). */
+  const drafts = createLocalDrafts((id) => controller.viewOf(id), now)
 
   /** Beendet den Gast einer Frage; die Auswahl bleibt, solange ihre Fassung gilt. */
   function retire(id: InteractionId): Promise<void> {
@@ -174,7 +161,9 @@ export function createInteractionFrame(parts: FrameParts) {
     const pendingDelivery = controller
       .deliveries?.(interaction.owner.environmentId)
       .find((delivery) => delivery.interactionId === interaction.id)?.status
-    return frameItemOf(interaction, draftOf(interaction), {
+    const draft = drafts.current(interaction)
+    return frameItemOf(interaction, draft?.optionId, {
+      ...(draft?.values && { values: draft.values }),
       ...(changedAt !== undefined && { changedAt }),
       ...(pendingDelivery && { pendingDelivery }),
       ...(proposal && { proposal }),
@@ -298,20 +287,14 @@ export function createInteractionFrame(parts: FrameParts) {
    * anderes Fenster die Frage zeigt; dieses Fenster zeigt sie danach. Sie
    * sendet nie und ändert am Controller nichts außer der gemerkten Ansicht.
    */
-  function select(
-    owner: BrowserOwner,
-    id: InteractionId,
-    choice: { version: number; optionId: string }
-  ): FrameItem | FrameRefusal {
+  function select(owner: BrowserOwner, id: InteractionId, choice: FrameSelection): FrameItem | FrameRefusal {
     const interaction = interactionOf(id)
     const holder = shown.get(id)
     if (!interaction || (holder && holder.owner.id !== owner.id)) return refuse('unauthorized')
     const question = selectable(interaction, choice, now())
     if ('reason' in question) return question
     if (holder?.version !== interaction.version) show(owner, interaction)
-    const before = storedDraft(id, question.question.id)
-    if (before?.version !== choice.version || before.optionId !== choice.optionId) {
-      drafts.set(id, { version: choice.version, optionId: choice.optionId })
+    if (drafts.choose(id, question.question.id, choice)) {
       views.changed(id)
       changed(interaction.owner.environmentId)
     }
@@ -331,10 +314,7 @@ export function createInteractionFrame(parts: FrameParts) {
     const optionId = page && optionOfProposal(page, proposal)
     if (!optionId || interaction.state !== 'pending') return
     // Dieselbe Auswahl noch einmal ändert nichts und meldet nichts.
-    const before = storedDraft(id, page.question.id)
-    if (before?.version === guest.version && before.optionId === optionId) return
-    const draft = { version: guest.version, optionId }
-    drafts.set(id, draft)
+    if (!drafts.set(id, page.question.id, { version: guest.version, optionId })) return
     views.changed(id)
     changed(interaction.owner.environmentId)
   }
@@ -347,7 +327,7 @@ export function createInteractionFrame(parts: FrameParts) {
     const interaction = interactionOf(id)
     const question = interaction && frameQuestionOf(interaction)?.question
     if (!question || interaction.state !== 'pending') return
-    const draft = storedDraft(id, question.id)
+    const draft = drafts.stored(id, question.id)
     const guest = states.checkpoint(id, interaction.version)
     const current = draft?.version === interaction.version ? draft : undefined
     if (!current && !guest) return
@@ -418,10 +398,12 @@ export function createInteractionFrame(parts: FrameParts) {
     const interaction = shownTo(owner, id, action.version)
     if ('reason' in interaction) return interaction
     views.flush(id)
-    const draft = draftOf(interaction)
+    const draft = drafts.current(interaction)
     // Ein Baustein sendet über den Rückweg seines Kurztyps (`answer` des Verzeichnisses, eigenes Nutzschema).
     const quick = frameQuestionOf(interaction)?.block !== undefined
-    const raw = quick ? quickFrameSubmission(interaction, action, draft) : submissionOf(interaction, action, draft)
+    const raw = quick
+      ? quickFrameSubmission(interaction, action, draft)
+      : submissionOf(interaction, action, draft?.optionId)
     return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
   }
 
@@ -490,8 +472,7 @@ export function createInteractionFrame(parts: FrameParts) {
   }
 
   const stopChanges = controller.onChange((interaction) => {
-    const draft = drafts.get(interaction.id)
-    if (draft && draft.version !== interaction.version) drafts.delete(interaction.id)
+    drafts.settle(interaction.id, interaction.version)
     const request = requests.get(interaction.id)
     if (request && request.version !== interaction.version) requests.delete(interaction.id)
     states.settle(interaction.id, interaction.version)

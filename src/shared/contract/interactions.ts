@@ -15,6 +15,7 @@ import { GUEST_ENDS, type FrameItem } from '../interactions/frame'
 import { counterSchema, interactionEventIdSchema, interactionIdSchema, localIdSchema } from '../interactions/ids'
 import { INTERACTION_STATES, MAIN_ACTION_MAX } from '../interactions/interaction'
 import { QUICK_TYPE_NAMES } from '../interactions/quick/index'
+import { composeNodesSchema, composeValuesSchema } from '../interactions/quick/compose-tree'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { event, message, none, request, schemaOf } from './define'
 import { generation, rect } from './values'
@@ -28,6 +29,7 @@ const sent = schemaOf<SentAnswer>()(
   v.object({
     kind: v.picklist(['answer', 'declined', 'custom_answer']),
     optionId: v.exactOptional(localIdSchema),
+    values: v.exactOptional(composeValuesSchema),
     text: v.exactOptional(text(OWN_ANSWER_MAX)),
     delivery: v.picklist(['stored', 'delivered'])
   })
@@ -51,6 +53,8 @@ const item = schemaOf<FrameItem>()(
     block: v.exactOptional(v.picklist(QUICK_TYPE_NAMES)),
     recommendedId: v.exactOptional(localIdSchema),
     draft: v.exactOptional(localIdSchema),
+    values: v.exactOptional(composeValuesSchema),
+    compose: v.exactOptional(composeNodesSchema),
     sent: v.exactOptional(sent),
     mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
     proposal: v.exactOptional(v.object({ action: localIdSchema, data: proposalData })),
@@ -84,7 +88,16 @@ export const interactions = {
    * anderes Fenster die Frage, `unauthorized`; eine Custom-Seite wählt nur ihr Gast (`unsupported`).
    */
   select: request('interactions.select', {
-    in: v.object({ interactionId: interactionIdSchema, version: counterSchema, optionId: localIdSchema }),
+    in: v.union([
+      v.object({ interactionId: interactionIdSchema, version: counterSchema, optionId: localIdSchema }),
+      /** Der Wert eines Blatts im Compose-Baum (Ticket 11): Option, volle Reihenfolge oder ganze Zahl. */
+      v.object({
+        interactionId: interactionIdSchema,
+        version: counterSchema,
+        leafId: localIdSchema,
+        value: v.union([v.string(), v.pipe(v.number(), v.safeInteger()), v.array(localIdSchema)])
+      })
+    ]),
     out: v.union([item, refused])
   }),
   /** Die Fläche des Gastes in CSS-Pixeln des Fensters; verborgen mit `shown: false`. */
@@ -111,6 +124,8 @@ export const interactions = {
       eventId: interactionEventIdSchema,
       /** Bei `send` Pflicht: die Auswahl, die der Rahmen zeigte; weicht sie von der aktuellen ab, `conflict`. */
       optionId: v.exactOptional(localIdSchema),
+      /** Bei `send` eines Compose-Baums Pflicht: die Werte, die der Rahmen zeigte; weichen sie ab, `conflict`. */
+      values: v.exactOptional(composeValuesSchema),
       text: v.exactOptional(v.pipe(v.string(), v.minLength(1), v.maxLength(OWN_ANSWER_MAX), v.regex(/\S/)))
     }),
     out: v.union([item, refused])

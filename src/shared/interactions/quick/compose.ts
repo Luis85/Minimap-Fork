@@ -1,0 +1,97 @@
+/**
+ * Inhaltstyp `compose` (agent-driven-interactions/11, Q61): der Compose-Grundbaum aus `compose-tree.ts` mit
+ * Auswahl, Schritten, Ranking und Slider. Kein Kurztyp im engeren Sinn (Stufe `compose`, `purposes.ts`), aber
+ * im selben Verzeichnis der Inhaltstypen (`index.ts`): Form, Fachregeln, Antwortprüfung, Baustein im App-Rahmen
+ * und Nutzlast laufen über denselben Weg wie choice. Die Antwort ist ein Objekt je Blatt-ID; ein eigenes
+ * Nutzschema nimmt `compose` nicht an (`/schema`), damit die Antwort immer die Form des Baums hat.
+ */
+import * as v from 'valibot'
+import { isRecord } from '../../util/as-object'
+import { filledText } from '../ids'
+import { breach, type Refusal } from '../reasons'
+import {
+  answerPathProblem,
+  COMPOSE_LIMITS,
+  composeNodesSchema,
+  composePayloadOf,
+  leavesOf,
+  type ComposeLeaf,
+  type ComposeNode
+} from './compose-tree'
+import { firstRepeat } from './choice'
+import type { QuickType } from './quick-type'
+
+const composeContent = v.strictObject({
+  type: v.literal('compose'),
+  title: v.exactOptional(filledText(200)),
+  children: composeNodesSchema
+})
+
+type ComposeContent = v.InferOutput<typeof composeContent>
+
+/** Jede ID des Baums mit ihrem Pfad im Inhalt ab `/content`, in der Reihenfolge des Baums. */
+function placesOf(nodes: readonly ComposeNode[]): { id: string; path: string; leaf?: ComposeLeaf }[] {
+  return nodes.flatMap((node, index) => {
+    const at = `/content/children/${index}`
+    if (node.kind !== 'steps') return [{ id: node.id, path: at, leaf: node }]
+    return [
+      { id: node.id, path: at },
+      ...node.steps.flatMap((step, stepIndex) => [
+        { id: step.id, path: `${at}/steps/${stepIndex}` },
+        ...step.children.map((leaf, leafIndex) => ({
+          id: leaf.id,
+          path: `${at}/steps/${stepIndex}/children/${leafIndex}`,
+          leaf
+        }))
+      ])
+    ]
+  })
+}
+
+/** Die Fachregel, die ein Blatt bricht: doppelte Einträge, eine fremde Empfehlung, ein schiefes Raster. */
+function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> | undefined {
+  if (leaf.kind === 'slider') {
+    const step = leaf.step ?? 1
+    if (leaf.max <= leaf.min) return breach(`${path}/max`, 'out_of_range')
+    if ((leaf.max - leaf.min) % step !== 0) return breach(`${path}/step`, 'invalid_value')
+    return (leaf.max - leaf.min) / step > COMPOSE_LIMITS.sliderPositions
+      ? breach(`${path}/step`, 'too_many')
+      : undefined
+  }
+  const entries = leaf.kind === 'choice' ? leaf.options : leaf.items
+  const field = leaf.kind === 'choice' ? 'options' : 'items'
+  const twice = firstRepeat(entries.map((entry) => entry.id))
+  if (twice !== undefined) return breach(`${path}/${field}/${twice}/id`, 'unique_ids')
+  if (leaf.kind === 'choice' && leaf.recommendedId !== undefined)
+    if (!leaf.options.some((option) => option.id === leaf.recommendedId))
+      return breach(`${path}/recommendedId`, 'known_option')
+  return undefined
+}
+
+export const composeType: QuickType<'compose', ComposeContent> = {
+  type: 'compose',
+  content: composeContent,
+  rules({ children }) {
+    const places = placesOf(children)
+    const twice = firstRepeat(places.map((place) => place.id))
+    if (twice !== undefined) return breach(places[twice]?.path ?? '/content/children', 'unique_ids')
+    if (leavesOf(children).length > COMPOSE_LIMITS.leaves) return breach('/content/children', 'too_many')
+    for (const { leaf, path } of places) {
+      const problem = leaf && leafProblem(leaf, path)
+      if (problem) return problem
+    }
+    return undefined
+  },
+  title: (content) => content.title,
+  checkAnswer(content, payload, base) {
+    const problem = answerPathProblem(content.children, payload, base)
+    return problem && breach(problem.path, problem.rule)
+  },
+  fitsSchema: () => false,
+  frame: (content) => ({
+    question: { id: 'values', ...(content.title !== undefined && { text: content.title }), options: [] },
+    compose: content.children
+  }),
+  answer: (content, selection) =>
+    isRecord(selection) ? composePayloadOf(content.children, selection['values']) : undefined
+}

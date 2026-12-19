@@ -26,8 +26,8 @@ const choiceContent = v.strictObject({
 
 type ChoiceContent = v.InferOutput<typeof choiceContent>
 
-/** Die Stelle der ersten ID, die schon vorkam. */
-function firstRepeat(ids: readonly string[]): number | undefined {
+/** Die Stelle der ersten ID, die schon vorkam (auch für `compose.ts`). */
+export function firstRepeat(ids: readonly string[]): number | undefined {
   const seen = new Set<string>()
   for (const [index, id] of ids.entries()) {
     if (seen.has(id)) return index

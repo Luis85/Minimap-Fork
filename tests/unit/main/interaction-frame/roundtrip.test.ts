@@ -128,8 +128,8 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
     expect(capabilities.structured).toMatchObject({
       purposes: ['decision'],
       modes: ['blocking', 'non-blocking'],
-      levels: ['quick', 'custom'],
-      contentTypes: ['custom', 'choice']
+      levels: ['quick', 'compose', 'custom'],
+      contentTypes: ['custom', 'choice', 'compose']
     })
     // choice rendert als Baustein im App-Rahmen (Q89, Ticket 11): angenommen und im Rahmen gelistet.
     const choice = await agent.call('create_interaction', {

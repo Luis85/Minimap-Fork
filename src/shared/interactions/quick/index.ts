@@ -19,10 +19,13 @@
  * Nichts sonst ändern: Werkzeugliste, Fähigkeiten und der Rahmen lesen dieses Verzeichnis.
  */
 import { choiceType } from './choice'
+import { composeType } from './compose'
 import type { AnyQuickType } from './quick-type'
 
 const QUICK_TYPES = {
-  choice: choiceType
+  choice: choiceType,
+  // Kein Kurztyp, sondern der Compose-Grundbaum (Stufe `compose`, Ticket 11); derselbe Weg durch Vertrag und Rahmen.
+  compose: composeType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
 /** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */
