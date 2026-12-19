@@ -13,7 +13,7 @@ import {
   type Component,
   type ComponentPublicInstance
 } from 'vue'
-import { isSimplePage, isUserPage, pageWantsHidden, type PageKind } from '../../frame/pages'
+import { headingFocusKey, isUserPage, pageWantsHidden, type PageKind } from '../../frame/pages'
 import { viaOf } from '../../frame/main-view'
 import { useViewStore } from '../../stores/view'
 import ArchiveList from '../sessions/ArchiveList.vue'
@@ -71,6 +71,12 @@ const components: Record<PageKind, Component> = {
     loadingComponent: PageLoading,
     delay: PAGE_LOADING_DELAY_MS
   }),
+  // Die Kosten (kosten/06) laden erst beim Öffnen.
+  costs: defineAsyncComponent({
+    loader: () => import('../costs/CostsPage.vue'),
+    loadingComponent: PageLoading,
+    delay: PAGE_LOADING_DELAY_MS
+  }),
   archive: ArchiveList,
   ended: EndedList,
   workflows: WorkflowsView,
@@ -96,16 +102,16 @@ const pageProps = computed(() => {
 })
 
 /**
- * Zeigt sich eine Seite ohne Angaben, auch per Zurück und Vor, bekommt ihre Überschrift den
- * Fokus. Hat die Seite ihn schon selbst gesetzt (Einstellungen mit Sprung zu einer Gruppe,
- * app-rahmen/75), bleibt er dort.
+ * Zeigt sich eine Seite ohne Angaben oder eine Kostenseite (`headingFocusKey`), auch per Zurück
+ * und Vor, bekommt ihre Überschrift den Fokus. Hat die Seite ihn schon selbst gesetzt
+ * (Einstellungen mit Sprung zu einer Gruppe, app-rahmen/75), bleibt er dort.
  */
 watch(
-  () => mainView.page,
-  async (kind) => {
-    if (!isSimplePage(kind)) return
+  () => (mainView.page ? headingFocusKey(mainView.view) : undefined),
+  async (key) => {
+    if (key === undefined) return
     await nextTick()
-    if (mainView.page !== kind || props.hidden) return
+    if (headingFocusKey(mainView.view) !== key || props.hidden) return
     const root: unknown = current.value?.$el
     if (root instanceof HTMLElement && root.contains(document.activeElement)) return
     const heading = root instanceof HTMLElement ? root.querySelector<HTMLHeadingElement>('h1') : undefined

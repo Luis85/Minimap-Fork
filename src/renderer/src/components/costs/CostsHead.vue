@@ -1,0 +1,100 @@
+<script setup lang="ts">
+/**
+ * Der Kopf einer Kostenseite (kosten/06) im Muster der App: Zurück-Link, Überschrift, Metazeile
+ * (Basisordner, Zeitraum, „Sessions dieses Rechners“, eigene Preise) und rechts Zeitraum,
+ * „Preise konfigurieren“ (ruhig wie „Workflow konfigurieren“, nur mit `prices`) und der CSV-Knopf.
+ */
+import { onMounted, useTemplateRef } from 'vue'
+import { useMessages } from '../../composables/use-i18n'
+import { rangeSpan, type CostRange } from '../../costs/range'
+import AppIcon from '../ui/AppIcon.vue'
+import CostRangeSwitch from './CostRangeSwitch.vue'
+
+defineProps<{
+  title: string
+  back: string
+  /** Der Basisordner, relativ zur Umgebung. */
+  root?: string | undefined
+  customPrices: boolean
+  /** Die Beschriftung des CSV-Knopfs; ohne gibt es keinen. */
+  csv?: string | undefined
+  prices: boolean
+  exporting: boolean
+}>()
+const range = defineModel<CostRange>('range', { required: true })
+const emit = defineEmits<{ back: []; prices: []; csv: [] }>()
+const t = useMessages()
+const heading = useTemplateRef<HTMLHeadingElement>('heading')
+
+// Die Seite lädt erst beim Öffnen (`MainPages.vue`): Ist sie da, bekommt die Überschrift den Fokus.
+onMounted(() => heading.value?.focus({ preventScroll: true }))
+</script>
+
+<template>
+  <header>
+    <button type="button" class="button quiet back back-link" @click="emit('back')">
+      <AppIcon name="back" /> {{ back }}
+    </button>
+    <div class="title-row">
+      <div class="heading">
+        <h1 ref="heading" tabindex="-1" class="page-title">{{ title }}</h1>
+        <p class="meta">
+          <template v-if="root !== undefined">
+            <code class="root">{{ root }}/</code>
+            <span aria-hidden="true">·</span>
+          </template>
+          <span>{{ rangeSpan(range) }}</span>
+          <span aria-hidden="true">·</span>
+          <span>{{ t.costs.meta.thisMachine }}</span>
+          <template v-if="customPrices">
+            <span aria-hidden="true">·</span>
+            <span>{{ t.costs.meta.customPrices }}</span>
+          </template>
+        </p>
+      </div>
+      <div class="actions">
+        <CostRangeSwitch v-model="range" />
+        <button v-if="prices" type="button" class="button quiet" data-cost-prices @click="emit('prices')">
+          <AppIcon name="settings" /> {{ t.costs.actions.prices }}
+        </button>
+        <button
+          v-if="csv"
+          type="button"
+          class="button"
+          data-cost-csv
+          :aria-disabled="exporting || undefined"
+          @click="exporting || emit('csv')"
+        >
+          <AppIcon name="save" /> {{ csv }}
+        </button>
+      </div>
+    </div>
+  </header>
+</template>
+
+<style scoped>
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.root {
+  font-family: var(--mono);
+}
+
+.actions {
+  align-items: center;
+}
+</style>

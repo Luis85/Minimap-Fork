@@ -1,0 +1,92 @@
+/*
+ * Gemeinsame Teile der Kostenseiten (kosten/06, 07): Abschnitte mit Überschrift und leisem
+ * Zusatz, Tabellen im Rahmen wie im Klick-Dummy, ruhige Hinweise. Beträge und Balken bleiben
+ * neutral (DESIGN.md, „The Colour Is State Rule“).
+ */
+.cost-section {
+  margin-bottom: 28px;
+}
+
+.cost-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-bottom: 10px;
+}
+
+.cost-section-head h2 {
+  margin: 0;
+  font-size: var(--text-l);
+  font-weight: 700;
+}
+
+.cost-section-head .muted {
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+
+.cost-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-m);
+  background: var(--inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+}
+
+.cost-table thead th {
+  padding: 8px 12px;
+  color: var(--muted);
+  font-size: var(--text-s);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  background: var(--sidebar);
+  border-bottom: 1px solid var(--line);
+}
+
+.cost-table thead th.end {
+  text-align: right;
+}
+
+.cost-table thead th:first-child {
+  border-top-left-radius: var(--radius-l);
+}
+
+.cost-table thead th:last-child {
+  border-top-right-radius: var(--radius-l);
+}
+
+.cost-table td {
+  padding: 9px 12px;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+}
+
+.cost-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.cost-table .end {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cost-table .narrow {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.cost-table .share {
+  width: 120px;
+}
+
+.cost-footnote {
+  max-width: 80ch;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
