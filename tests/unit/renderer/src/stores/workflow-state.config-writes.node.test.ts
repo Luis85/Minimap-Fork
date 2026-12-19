@@ -93,6 +93,26 @@ describe('Konfiguration nacheinander schreiben (workflow-board/61)', () => {
     ])
   })
 
+  it('ein späterer älterer Stand von außen ändert den Schreibvorgang nicht, der schon unterwegs ist', async () => {
+    setup('repo', 'h1')
+    void workflow.priorityWork.move({ kind: 'features', epic: '' }, ['notizen', 'ideen'])
+    void workflow.epicWork.changeEpic('welt', 'Welt 2', '')
+    const third = workflow.epicWork.changeEpic('farm', 'Hof', '')
+    await new Promise((resolve) => setTimeout(resolve))
+    await answer('repo', 'h2')
+    const afterFirst = calls()[0]!.config as WorkflowConfig
+    await answer('repo', 'h3')
+    // Der dritte baute gleich nach der Antwort auf den zweiten, bevor ein Ereignis dazwischenkommt.
+    expect(calls()[2]!.hash).toBe('h3')
+    expect(calls()[2]!.config.epics.find(({ id }) => id === 'welt')?.title).toBe('Welt 2')
+    // Der Wächter der Datei meldet spät den Stand nach dem ersten; die Antwort auf den dritten gilt danach.
+    workflow.useConfigState({ config: afterFirst, source: 'repo', hash: 'h2' } as WorkflowConfigState)
+    await answer('repo', 'h4')
+    expect(await third).toEqual({ ok: true, id: 'farm' })
+    expect(workflow.configHash).toBe('h4')
+    expect(workflow.config?.epics.find(({ id }) => id === 'welt')?.title).toBe('Welt 2')
+  })
+
   it('„Im Repository speichern“ wartet auf das Schreiben davor', async () => {
     setup('local')
     fakeApi().workflow.storeConfigInRepo.mockResolvedValue({
@@ -109,6 +129,24 @@ describe('Konfiguration nacheinander schreiben (workflow-board/61)', () => {
 })
 
 describe('Abgelehnte Bewegung (workflow-board/61)', () => {
+  it('verwirft auch eine Bewegung, die kommt, solange noch eine von vor der Ablehnung wartet', async () => {
+    setup('repo', 'h1')
+    const loose = { kind: 'features', epic: '' } as const
+    const first = workflow.priorityWork.move(loose, ['notizen', 'ideen'])
+    const between = workflow.epicWork.changeEpic('welt', 'Welt 2', '')
+    const second = workflow.priorityWork.move(loose, ['notizen', 'ideen'])
+    await new Promise((resolve) => setTimeout(resolve))
+    await answer('repo', 'h2', 'changed')
+    expect(await first).toEqual({ ok: false, reason: 'changed' })
+    // Die Ansicht zeigt noch die Folge der wartenden Bewegung; eine Taste baut auf ihr auf.
+    const late = workflow.priorityWork.move(loose, ['notizen', 'ideen'])
+    await answer('repo', 'h3')
+    expect(await between).toEqual({ ok: true, id: 'welt' })
+    expect(await second).toEqual({ ok: false, reason: 'dropped' })
+    expect(await late).toEqual({ ok: false, reason: 'dropped' })
+    expect(calls()).toHaveLength(2)
+  })
+
   it('verwirft die Bewegungen derselben Liste, die auf ihr aufbauten; die gespeicherte Folge ist die gezeigte', async () => {
     setup('repo', 'h1')
     const first = workflow.priorityWork.move({ kind: 'features', epic: '' }, ['notizen', 'ideen'])

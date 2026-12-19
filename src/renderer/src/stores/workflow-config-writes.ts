@@ -32,22 +32,27 @@ export function configWrites<O>({ config, save }: Deps<O>) {
 
   /**
    * Schreibt, was `build` aus der dann geltenden Konfiguration baut. `settled`
-   * läuft mit dem Ergebnis, bevor der nächste Schreibvorgang baut.
+   * läuft mit dem Ergebnis (`undefined`: das Schreiben warf), bevor der nächste
+   * Schreibvorgang baut.
    */
   function update(build: (current: WorkflowConfig | undefined) => WorkflowConfig): Promise<O>
   function update<R extends string>(
     build: ConfigBuild<R>,
-    settled?: (outcome: O | Refused<R>) => void
+    settled?: (outcome: O | Refused<R> | undefined) => void
   ): Promise<O | Refused<R>>
   function update<R extends string>(
     build: ConfigBuild<R>,
-    settled?: (outcome: O | Refused<R>) => void
+    settled?: (outcome: O | Refused<R> | undefined) => void
   ): Promise<O | Refused<R>> {
     return serial(async () => {
-      const next = build(config())
-      const outcome: O | Refused<R> = 'reason' in next ? { kind: 'refused', reason: next.reason } : await save(next)
-      settled?.(outcome)
-      return outcome
+      let outcome: O | Refused<R> | undefined
+      try {
+        const next = build(config())
+        outcome = 'reason' in next ? { kind: 'refused', reason: next.reason } : await save(next)
+        return outcome
+      } finally {
+        settled?.(outcome)
+      }
     })
   }
 
