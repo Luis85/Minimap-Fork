@@ -42,6 +42,24 @@ describe('Rechte Seitenleiste je Projekt (D50)', () => {
     expect(fakeApi().app.setRightSidebar).not.toHaveBeenCalled()
   })
 
+  it('stellt einen nativen Chat als Leseansicht wieder her, ohne ein Terminal zu öffnen', async () => {
+    fakeApi().app.rightSidebar.mockResolvedValue({ kind: 'session', id: sid('chat'), reading: true })
+    const sidebar = await open([session({ id: 'chat', kind: 'native', providerId: 'codex', location: 'app' })])
+    expect(sidebar.sessionId).toBe('chat')
+    expect(sidebar.terminalId).toBeUndefined()
+    expect(fakeApi().terminal.showElsewhere).not.toHaveBeenCalled()
+  })
+
+  it('holt eine Session, die ein anderes Fenster offen hat, nicht hierher und springt nicht dorthin', async () => {
+    fakeApi().app.rightSidebar.mockResolvedValue(storedSession)
+    fakeApi().terminal.showElsewhere.mockResolvedValue({ permit: 1 })
+    const sidebar = await open()
+    expect(fakeApi().terminal.showElsewhere).toHaveBeenCalledWith('a')
+    expect(fakeApi().terminal.focusElsewhere).not.toHaveBeenCalled()
+    expect(sidebar.sessionId).toBeUndefined()
+    expect(sidebar.terminalId).toBeUndefined()
+  })
+
   it('wartet auf die gemerkte Anordnung, bevor es etwas zeigt', async () => {
     fakeApi().app.rightSidebar.mockResolvedValue(storedSession)
     const sidebar = useRightSidebarStore()

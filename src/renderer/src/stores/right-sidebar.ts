@@ -12,7 +12,7 @@ import { useWorkspaceSessionList } from '../composables/use-workspace-restore'
 import type { SidebarDragItem } from '../explorer/file-drag'
 import type { Content } from '../frame/layout'
 import { followSessionList } from '../frame/sidebar-follow'
-import { restoredSidebar, toStoredSidebar } from '../frame/sidebar-memory'
+import { restoredSidebar, toStoredSidebar, type RestoredSidebar } from '../frame/sidebar-memory'
 import { openable } from '../sessions/session-facts'
 import { latest } from '../util/latest'
 import { reportError } from '../errors/report-error'
@@ -232,17 +232,27 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
   /** Erst nach der gemerkten Anordnung: Was dort in einem Feld steht, kommt nicht auch hierher. */
   function arranged(signal: AbortSignal): Promise<void> {
     const workspace = useWorkspaceLibraryStore()
+    if (workspace.ready || signal.aborted) return Promise.resolve()
     return new Promise((resolve) => {
+      const finish = (): void => {
+        stop()
+        signal.removeEventListener('abort', finish)
+        resolve()
+      }
       const stop = watch(
-        () => workspace.ready || signal.aborted,
-        (done) => {
-          if (!done) return
-          queueMicrotask(() => stop())
-          resolve()
-        },
-        { immediate: true }
+        () => workspace.ready,
+        (ready) => {
+          if (ready) finish()
+        }
       )
+      signal.addEventListener('abort', finish, { once: true })
     })
+  }
+
+  /** Hat ein anderes Fenster die Session offen, kommt sie hier nicht wieder, und keins springt nach vorn. */
+  async function belongsHere(found: RestoredSidebar): Promise<boolean> {
+    if (found.kind === 'shell' || isHere(found.session)) return true
+    return !(await api.terminal.showElsewhere(found.session.id))
   }
 
   /**
@@ -262,7 +272,8 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
     if (selection.value) return { stored, sure: true }
     const facts = { sessions: list, shells: open, openIds: terminals.openIds, readOnly: isReadOnly, inPane: placed }
     const found = restoredSidebar(stored, facts)
-    if (found) selection.value = found.kind === 'shell' ? found : terminals.contentFor(found.session)
+    if (!found || !(await belongsHere(found)) || signal.aborted || selection.value) return { stored, sure: true }
+    selection.value = found.kind === 'shell' ? found : terminals.contentFor(found.session)
     return { stored, sure: true }
   }
 
