@@ -49,20 +49,37 @@ interface InteractionsServerCommand {
   env: Readonly<Record<string, string>>
 }
 
-/** Der Inhalt der Datei für `--mcp-config`: nur dieser Server, das Token nur in `env`. */
-export function interactionsMcpConfig(server: InteractionsServerCommand, pipe: string, token: string): string {
+/** Die MCP-Server eines Laufs: genau dieser eine Eintrag, das Token nur in `env`. */
+export type InteractionsMcpServers = Readonly<
+  Record<string, { type: 'stdio'; command: string; args: string[]; env: Record<string, string> }>
+>
+
+/** Der Eintrag des Servers für einen Lauf, mit Pipe und Token. */
+export function interactionsMcpServers(
+  server: InteractionsServerCommand,
+  pipe: string,
+  token: string
+): InteractionsMcpServers {
   const entry = {
-    type: 'stdio',
+    type: 'stdio' as const,
     command: server.command,
     args: [...server.args],
     env: { ...server.env, [INTERACTIONS_PIPE_VARIABLE]: pipe, [INTERACTIONS_TOKEN_VARIABLE]: token }
   }
-  return `${JSON.stringify({ mcpServers: { [INTERACTIONS_SERVER]: entry } }, null, 2)}\n`
+  return { [INTERACTIONS_SERVER]: entry }
 }
 
-/** Die Schalter für einen Lauf mit Interaktionen: diese Datei und genau die acht Werkzeuge. `--strict-mcp-config` bleibt. */
-export function interactionsStartArguments(configPath: string): string[] {
-  return ['--mcp-config', configPath, '--allowedTools', ...INTERACTION_TOOL_NAMES]
+/** Der Inhalt der Datei für `--mcp-config`: nur dieser Server, das Token nur in `env`. */
+export function interactionsMcpConfig(servers: InteractionsMcpServers): string {
+  return `${JSON.stringify({ mcpServers: servers }, null, 2)}\n`
+}
+
+/**
+ * Die Schalter für einen Lauf mit Interaktionen: genau die acht Werkzeuge. Den Server selbst bekommt `claude` über
+ * stdin (`mcp_set_servers`), denn `--safe-mode` lässt Server aus `--mcp-config` weg (Ticket 05, Claude Code 2.1.353).
+ */
+export function interactionsStartArguments(): string[] {
+  return ['--allowedTools', ...INTERACTION_TOOL_NAMES]
 }
 
 /** Die Eingabe je Werkzeug, äußerer Rahmen; Inhalt und Nutzschema prüft danach der Vertrag aus 01. */

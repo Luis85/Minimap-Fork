@@ -23,7 +23,7 @@ import { checkAccess, type Print } from './access'
 import { readOutput } from './output'
 import { quotaReports } from '../provider-quota'
 import { decisions } from './decisions'
-import { capabilities, printArgs, promptText } from './request'
+import { capabilities, printArgs, promptText, serversRequest } from './request'
 import { projectSkills, type SkillFiles } from './project-skills'
 
 const id = v.parse(providerId, 'claude')
@@ -143,7 +143,7 @@ async function run(
     {
       cwd: config.cwd,
       deadline: Date.now() + 30 * 60 * 1000,
-      stdin,
+      stdin: interactions ? serversRequest(interactions.servers) + stdin : stdin,
       signal: stop.signal,
       onInput: answers.onInput,
       ...(owners && config.profile !== 'read-only' && { beforeInput })

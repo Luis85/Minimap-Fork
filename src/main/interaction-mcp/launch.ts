@@ -11,7 +11,7 @@
  * einem Absturz) räumt der Start weg, bevor die erste Datei entsteht.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { interactionsMcpConfig } from '../../shared/interactions/mcp'
+import { interactionsMcpConfig, interactionsMcpServers } from '../../shared/interactions/mcp'
 import type { InteractionLaunch, InteractionRun } from '../ports/interaction-launch'
 import type { Logger } from '../ports/logger'
 import type { StudioPipeListener, LocalToolHost } from '../ports/studio-tool'
@@ -57,7 +57,8 @@ export function createInteractionLaunch(parts: InteractionLaunchParts): Interact
     const { token, grant } = gateway.issue({ environmentId, root: cwd, principal: parts.principal, sessionId, runId })
     // Je Grant eine Datei: Zwei Läufe überschreiben nie gegenseitig ihr Token.
     const key = `interactions-${grant.id.toLowerCase()}`
-    const configPath = await host.writeConfig(key, interactionsMcpConfig(server, listener.address, token))
+    const servers = interactionsMcpServers(server, listener.address, token)
+    const configPath = await host.writeConfig(key, interactionsMcpConfig(servers))
     if (typeof configPath !== 'string') {
       gateway.revoke(grant.id)
       log.error('Konfiguration des Servers minimap-interactions schreiben', configPath.reason)
@@ -65,6 +66,7 @@ export function createInteractionLaunch(parts: InteractionLaunchParts): Interact
     }
     return {
       configPath,
+      servers,
       async release() {
         gateway.revoke(grant.id)
         await host.removeConfig(key)

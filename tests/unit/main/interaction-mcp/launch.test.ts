@@ -102,6 +102,8 @@ describe('Vorbereitung eines Laufs', () => {
     expect(Object.keys(config.mcpServers)).toEqual([INTERACTIONS_SERVER])
     const token = config.mcpServers[INTERACTIONS_SERVER]!.env[INTERACTIONS_TOKEN_VARIABLE]
     expect(token).toBe('token-1')
+    // Derselbe Eintrag geht als `mcp_set_servers` über stdin an den Lauf (Ticket 05).
+    expect(first?.servers).toEqual(config.mcpServers)
     const pipe = host.connect()
     await first?.release()
     expect(host.configs.has('interactions-g1')).toBe(false)

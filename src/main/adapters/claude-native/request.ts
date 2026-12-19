@@ -1,7 +1,11 @@
 import type { NativeCapabilities, NativeStart } from '../../../shared/sessions/native-provider'
 import { efforts } from '../../../shared/new-session'
 import { imageFile, maxContextBytes } from '../../../shared/sessions/native-context'
-import { interactionsStartArguments } from '../../../shared/interactions/mcp'
+import {
+  INTERACTIONS_SERVER,
+  interactionsStartArguments,
+  type InteractionsMcpServers
+} from '../../../shared/interactions/mcp'
 import { isolated } from './access'
 import type { ClaudeModes } from './protocol'
 
@@ -58,13 +62,26 @@ function writeTools({ profile, shell }: NativeStart['config']): { ask: string[];
 }
 
 /**
- * Ohne `interactions` bleibt jede MCP-Konfiguration zu (leere Liste). Mit ihr bekommt der Lauf genau
- * den Server `minimap-interactions` aus der Datei und genau seine acht Werkzeuge (`--allowedTools`);
- * `--strict-mcp-config` hält die Server des Nutzers fern.
+ * Die MCP-Konfiguration bleibt zu (leere Liste); `--strict-mcp-config` hält die Server des Nutzers fern. Mit
+ * `interactions` bekommt der Lauf genau die acht Werkzeuge (`--allowedTools`); den Server meldet `serversRequest`
+ * über stdin, weil `--safe-mode` Server aus `--mcp-config` weglässt (Ticket 05, Claude Code 2.1.353).
  */
-function mcpArgs(interactions: { configPath: string } | undefined) {
-  if (interactions) return ['--strict-mcp-config', ...interactionsStartArguments(interactions.configPath)]
-  return ['--strict-mcp-config', '--mcp-config', JSON.stringify({ mcpServers: {} })]
+function mcpArgs(interactions: boolean) {
+  return [
+    '--strict-mcp-config',
+    '--mcp-config',
+    JSON.stringify({ mcpServers: {} }),
+    ...(interactions ? interactionsStartArguments() : [])
+  ]
+}
+
+/**
+ * Die erste Zeile auf stdin eines Laufs mit Interaktionen: die Steueranfrage `mcp_set_servers` mit genau dem Server
+ * `minimap-interactions`. Sie wirkt auch unter `--safe-mode`; das Token steht so in keiner Befehlszeile.
+ */
+export function serversRequest(servers: InteractionsMcpServers): string {
+  const request = { subtype: 'mcp_set_servers', servers }
+  return JSON.stringify({ type: 'control_request', request_id: INTERACTIONS_SERVER, request }) + '\n'
 }
 
 /** `sealed`: die werkzeuglose Review (`sealed-review.ts`), nie mit `minimap-interactions`. */
@@ -72,7 +89,7 @@ export function printArgs(
   { sessionId, config }: NativeStart,
   resume: boolean,
   sealed = false,
-  interactions?: { configPath: string }
+  interactions?: { servers: InteractionsMcpServers }
 ) {
   const { ask, allow } = sealed ? { ask: [], allow: [] } : writeTools(config)
   const deny = ['Bash', 'Edit', 'Write'].filter((name) => !ask.includes(name) && !allow.includes(name))
@@ -99,7 +116,7 @@ export function printArgs(
     '--permission-mode',
     mode,
     ...(mode === 'bypassPermissions' ? ['--allow-dangerously-skip-permissions'] : []),
-    ...mcpArgs(sealed ? undefined : interactions),
+    ...mcpArgs(!sealed && !!interactions),
     '--no-chrome',
     '--settings',
     JSON.stringify({

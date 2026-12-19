@@ -3,7 +3,9 @@
  * `minimap-interactions` (agent-driven-interactions/02): ausgeschaltet
  * unverändert, eingeschaltet genau dieser Server und seine acht Werkzeuge,
  * fremde Server und Werkzeuge bleiben verboten, eine CLI ohne `--allowedTools`
- * bekommt keinen Server. Protokollierte Testnachrichten, kein echter Account.
+ * bekommt keinen Server. Den Server meldet der Lauf über stdin (`mcp_set_servers`),
+ * nicht über `--mcp-config`: `--safe-mode` lässt Server aus Dateien weg (Ticket 05,
+ * gemessen mit Claude Code 2.1.353). Protokollierte Testnachrichten, kein echter Account.
  */
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
@@ -11,9 +13,9 @@ import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
 import type { Print } from '@src/main/adapters/claude-native/access'
 import { readOutput } from '@src/main/adapters/claude-native/output'
 import { probeClaude } from '@src/main/adapters/claude-native/protocol'
-import { printArgs } from '@src/main/adapters/claude-native/request'
+import { printArgs, serversRequest } from '@src/main/adapters/claude-native/request'
 import type { InteractionLaunch } from '@src/main/ports/interaction-launch'
-import { INTERACTION_TOOL_NAMES } from '@src/shared/interactions/mcp'
+import { INTERACTION_TOOL_NAMES, interactionsMcpServers } from '@src/shared/interactions/mcp'
 import { absolutePath } from '@src/shared/brands'
 import { nativeOpen, nativeStart } from '@src/shared/sessions/native-provider'
 import { nativeSessionId, tool } from '@src/shared/sessions/native-values'
@@ -31,6 +33,12 @@ const result = { type: 'result', session_id: sessionId, is_error: false, subtype
 const exit = { exitCode: 0, stderr: '' }
 const line = (data: unknown) => JSON.stringify(data) + '\n'
 const helpWithAllowed = `${help} --allowedTools`
+const servers = interactionsMcpServers(
+  { command: '/app/minimap', args: ['--minimap-mcp-server=interactions'], env: {} },
+  'pipe-1',
+  'token-1'
+)
+const prepared = { configPath: absolutePath('/daten/run.json'), servers }
 
 describe('printArgs', () => {
   it('ohne Interaktionen genau wie bisher: leere MCP-Liste, kein --allowedTools', () => {
@@ -78,26 +86,36 @@ describe('printArgs', () => {
   })
 
   it('die werkzeuglose Review bekommt den Server nie, auch mit Interaktionen', () => {
-    expect(printArgs(request, false, true, { configPath: '/daten/run-lauf-1.json' })).toEqual(
-      printArgs(request, false, true)
-    )
+    expect(printArgs(request, false, true, prepared)).toEqual(printArgs(request, false, true))
   })
 
-  it('mit Interaktionen die Datei und genau die acht Werkzeuge, sonst nichts anders', () => {
+  it('mit Interaktionen leere MCP-Liste wie bisher und genau die acht Werkzeuge, --safe-mode bleibt', () => {
     const plain = printArgs(request, true)
-    const args = printArgs(request, true, false, { configPath: '/daten/run-lauf-1.json' })
+    const args = printArgs(request, true, false, prepared)
     const at = args.indexOf('--strict-mcp-config')
     expect(args.slice(at, at + 5 + INTERACTION_TOOL_NAMES.length)).toEqual([
       '--strict-mcp-config',
       '--mcp-config',
-      '/daten/run-lauf-1.json',
+      '{"mcpServers":{}}',
       '--allowedTools',
       ...INTERACTION_TOOL_NAMES,
       '--no-chrome'
     ])
-    const rest = [...args.slice(0, at), ...args.slice(at + 4 + INTERACTION_TOOL_NAMES.length)]
-    expect(rest).toEqual([...plain.slice(0, at), ...plain.slice(at + 3)])
-    expect(args.filter((arg) => arg.includes('mcpServers'))).toEqual([])
+    const rest = [...args.slice(0, at + 3), ...args.slice(at + 4 + INTERACTION_TOOL_NAMES.length)]
+    expect(rest).toEqual(plain)
+    expect(args[0]).toBe('--safe-mode')
+    expect(args.join(' ')).not.toContain('token-1')
+  })
+
+  it('der Server kommt als Steueranfrage mcp_set_servers über stdin, nur mit diesem einen Eintrag', () => {
+    const sent = JSON.parse(serversRequest(servers)) as unknown
+    expect(serversRequest(servers).endsWith('\n')).toBe(true)
+    expect(sent).toEqual({
+      type: 'control_request',
+      request_id: 'minimap-interactions',
+      request: { subtype: 'mcp_set_servers', servers }
+    })
+    expect(Object.keys(servers)).toEqual(['minimap-interactions'])
   })
 })
 
@@ -191,8 +209,9 @@ describe('Laufzeit und Start', () => {
 
   function provider(text: string, launch: InteractionLaunch | undefined, initMessage: object, hang = false) {
     const turns: string[][] = []
+    const inputs: string[] = []
     const events: string[] = []
-    const print = vi.fn<Print>(async (args, { signal }, stdout) => {
+    const print = vi.fn<Print>(async (args, { signal, stdin }, stdout) => {
       if (probe(args, stdout, '2.1.346', text)) return exit
       if (args.includes('auth')) {
         stdout(
@@ -208,6 +227,7 @@ describe('Laufzeit und Start', () => {
         return exit
       }
       turns.push([...args])
+      inputs.push(stdin)
       if (!hang) {
         stdout(line(initMessage) + line(result))
         return exit
@@ -236,21 +256,21 @@ describe('Laufzeit und Start', () => {
       await native.open(open, (event) => events.push(event.kind))
       return native.start(request)
     }
-    return { run, turns, native, events }
+    return { run, turns, inputs, native, events }
   }
 
-  it('eine aktivierte Umgebung bekommt je Lauf eine Datei, die nach dem Lauf entzogen wird', async () => {
+  it('eine aktivierte Umgebung bekommt je Lauf ihren Server über stdin, der nach dem Lauf entzogen wird', async () => {
     const release = vi.fn(async () => {})
-    const prepare = vi.fn<InteractionLaunch['prepare']>(async () => ({
-      configPath: absolutePath('/daten/run.json'),
-      release
-    }))
-    const { run, turns, native } = provider(helpWithAllowed, { prepare }, withServer)
+    const prepare = vi.fn<InteractionLaunch['prepare']>(async () => ({ ...prepared, release }))
+    const { run, turns, inputs, native } = provider(helpWithAllowed, { prepare }, withServer)
     expect(await run()).toEqual({ value: true })
     await vi.waitFor(() => expect(release).toHaveBeenCalledOnce())
     expect(prepare).toHaveBeenCalledExactlyOnceWith({ cwd, sessionId, runId: 'lauf-1' })
     expect(turns).toHaveLength(1)
-    expect(turns[0]).toEqual(printArgs(request, false, false, { configPath: absolutePath('/daten/run.json') }))
+    expect(turns[0]).toEqual(printArgs(request, false, false, prepared))
+    const [first, second] = inputs[0]!.split('\n')
+    expect(first).toBe(serversRequest(servers).trim())
+    expect(JSON.parse(second!)).toMatchObject({ type: 'user', session_id: sessionId })
     native.dispose()
   })
 
@@ -259,19 +279,17 @@ describe('Laufzeit und Start', () => {
     ['CLI ohne --allowedTools', help, false]
   ])('%s: kein Server, Start wie bisher', async (_name, text, asked) => {
     const prepare = vi.fn<InteractionLaunch['prepare']>(async () => undefined)
-    const { run, turns, native } = provider(text, { prepare }, init)
+    const { run, turns, inputs, native } = provider(text, { prepare }, init)
     expect(await run()).toEqual({ value: true })
     expect(prepare).toHaveBeenCalledTimes(asked ? 1 : 0)
     expect(turns).toEqual([printArgs(request, false)])
+    expect(inputs[0]).not.toContain('control_request')
     native.dispose()
   })
 
   it('ein fremder Server im init beendet auch einen aktivierten Lauf, ohne zweiten Start', async () => {
     const release = vi.fn(async () => {})
-    const prepare = vi.fn<InteractionLaunch['prepare']>(async () => ({
-      configPath: absolutePath('/daten/run.json'),
-      release
-    }))
+    const prepare = vi.fn<InteractionLaunch['prepare']>(async () => ({ ...prepared, release }))
     const foreign = { ...withServer, mcp_servers: [{ name: 'fremd', status: 'connected' }] }
     const { run, turns, native } = provider(helpWithAllowed, { prepare }, foreign)
     expect(await run()).toEqual({ reason: 'unclear' })
@@ -282,10 +300,7 @@ describe('Laufzeit und Start', () => {
 
   it('ein Abbruch des Laufs entzieht das Token einmal und startet keine zweite Instanz', async () => {
     const release = vi.fn(async () => {})
-    const prepare = vi.fn<InteractionLaunch['prepare']>(async () => ({
-      configPath: absolutePath('/daten/run.json'),
-      release
-    }))
+    const prepare = vi.fn<InteractionLaunch['prepare']>(async () => ({ ...prepared, release }))
     const { run, turns, native, events } = provider(helpWithAllowed, { prepare }, withServer, true)
     expect(await run()).toEqual({ value: true })
     expect(release).not.toHaveBeenCalled()
