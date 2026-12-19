@@ -27,7 +27,9 @@ const DESCRIPTIONS: Readonly<Record<InteractionTool, string>> = {
   get_template:
     'Read one template by id and exact version: example content, the fields data may replace, the return value with an example payload and a ready create_from_template call.',
   create_from_template:
-    'Create an interaction from a template: requestKey, id, version and optional data. Without data the example is used; with data the listed fields are taken only from data, the others stay. The same checks and keys as create_interaction apply; errors point into /data. Returns what create_interaction returns plus the template id and version.'
+    'Create an interaction from a template: requestKey, id, version and optional data. Without data the example is used; with data the listed fields are taken only from data, the others stay. The same checks and keys as create_interaction apply; errors point into /data. Returns what create_interaction returns plus the template id and version.',
+  get_docs:
+    'Documentation for this contract version, one part at a time: quickstart, events, components, quick/<type> (content schema and payload), security, examples (one runnable call per level quick, compose, custom) and skill (when to offer a page, which level, visual quality). Without path the list of paths. Read only what you need.'
 }
 
 const schemaOf = (name: InteractionTool) =>
