@@ -45,7 +45,9 @@ const feature = v.picklist([
   'command-approval',
   'diff',
   'output',
-  'exit-code'
+  'exit-code',
+  // Der MCP-Server `minimap-interactions` (agent-driven-interactions/10); nur der native Claude-Adapter.
+  'interactions'
 ])
 const model = v.pipe(
   v.strictObject({

@@ -15,7 +15,7 @@ import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-
 import type { HostPlatform } from '../../ports/host-platform'
 import type { Disposable } from '../../ports/disposable'
 import type { CheckoutOwners } from '../../ports/checkout-owners'
-import type { InteractionLaunch, PreparedInteractions } from '../../ports/interaction-launch'
+import type { InteractionLaunch, InteractionServerOutcome, PreparedInteractions } from '../../ports/interaction-launch'
 import { claudeTurnSettings } from '../claude-provider/turn-settings'
 import { sealedReview } from './sealed-review'
 import { inspectClaude, probeClaude, type ClaudeRuntime } from './protocol'
@@ -23,7 +23,7 @@ import { checkAccess, type Print } from './access'
 import { readOutput } from './output'
 import { quotaReports } from '../provider-quota'
 import { decisions } from './decisions'
-import { capabilities, printArgs, promptText, serversRequest } from './request'
+import { capabilities, interactionsFeature, printArgs, promptText, serversRequest } from './request'
 import { projectSkills, type SkillFiles } from './project-skills'
 
 const id = v.parse(providerId, 'claude')
@@ -46,6 +46,8 @@ interface Active {
   answers: ReturnType<typeof decisions>
   /** Der Server `minimap-interactions` für genau diesen Lauf, falls die Umgebung ihn bekommt. */
   interactions: PreparedInteractions | undefined
+  /** Was das init über den Server sagte; nur mit `interactions`. */
+  noted?(outcome: InteractionServerOutcome): void
 }
 type Result = NativeReply<true>
 const ok: Result = { value: true }
@@ -103,6 +105,7 @@ async function run(
     profile: config.profile,
     shell: config.shell === true,
     interactions: !!interactions,
+    servers: (outcome) => active.noted?.(outcome),
     initialized() {
       bound = true
       session.resume = true
@@ -168,6 +171,8 @@ export function nativeClaudeProvider(
   const reports = quotaReports()
   const sessions = new Map<SessionId, Session>()
   const lifetime = new AbortController()
+  /** Was die letzten Läufe mit Server zeigten; `--help` allein bestätigt die Fähigkeit nicht (Ticket 05, 10). */
+  let serverSeen: 'connected' | 'missing' | undefined
   const signal = lifetime.signal
   const available = () => policy.available()
   const connection = () => checkAccess(print, available, signal)
@@ -224,7 +229,11 @@ export function nativeClaudeProvider(
       acknowledge(ok)
     }
     // Vor dem ersten Ereignis ist der Schreibplatz reserviert, auch bei synchroner Test-CLI.
-    const active: Active = { input, stop, answers, done: Promise.resolve(), interactions: prepared }
+    const noted = (outcome: InteractionServerOutcome) => {
+      serverSeen = outcome === 'connected' ? 'connected' : 'missing'
+      prepared?.report?.(outcome)
+    }
+    const active: Active = { input, stop, answers, done: Promise.resolve(), interactions: prepared, noted }
     session.active = active
     active.done = Promise.resolve()
       .then(() => run(print, session, active, stdin, accept, reports.fromClaude, owners))
@@ -333,7 +342,9 @@ export function nativeClaudeProvider(
     async capabilities() {
       const runtime = await probeClaude(print, available, signal)
       if (runtime.protocol === 'blocked' || !runtime.version) return { reason: runtime.reason ?? 'incompatible' }
-      return { value: capabilities(!!files, runtime.version, runtime.protocol === 'approval', runtime.modes) }
+      const approval = runtime.protocol === 'approval'
+      const feature = interactionsFeature(runtime.interactions && !!interactions, serverSeen)
+      return { value: capabilities(!!files, runtime.version, approval, runtime.modes, feature) }
     },
     async skills(sessionId) {
       const session = sessions.get(sessionId)

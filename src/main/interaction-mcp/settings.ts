@@ -1,23 +1,58 @@
 /**
- * Ob eine Umgebung den MCP-Server `minimap-interactions` bekommt (Q75):
- * lokal in `userData/interaction-settings.json`, ein Schlüssel je Umgebung,
- * aus ohne Eintrag. Die Konfiguration von Claude bleibt unberührt. Ein
- * ungültiger Eintrag gilt als aus.
+ * Ob eine Umgebung den MCP-Server `minimap-interactions` bekommt (Q75, Ticket 10): lokal in
+ * `userData/interaction-settings.json`, ein Eintrag je Umgebung (`{ enabled: true }` ein, `{ enabled: false }`
+ * aus), ohne Eintrag gilt die globale Vorgabe (Einstellung `interactionsDefault` der Erweiterung, aus ohne
+ * Angabe). Rangfolge nach Q92: Erweiterung aus vor Umgebung vor Vorgabe; ist die Erweiterung aus, läuft dieser
+ * Teil nicht. Die Konfiguration von Claude bleibt unberührt. Ein ungültiger Eintrag gilt als ohne Eintrag.
+ *
+ * Dokumentierte Saat (E2E, Ticket 05): `{ "<Pfad der Umgebung>": { "enabled": true } }` in
+ * `interaction-settings.json` der App-Daten schaltet eine Umgebung ein, gleich wie die Vorgabe steht.
  */
-import * as v from 'valibot'
+import {
+  resolveActivation,
+  storedChoiceOf,
+  storedEntryOf,
+  type Activation,
+  type ActivationChoice
+} from '../../shared/interactions/activation'
 import type { PathPlatform } from '../../shared/path-containment'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { Logger } from '../ports/logger'
 import { folderEntries } from '../folder-entries'
 
-const entrySchema = v.object({ enabled: v.literal(true) })
+export interface InteractionSettings {
+  /** Die gespeicherte Wahl der Umgebung. */
+  choice(environmentPath: string): ActivationChoice
+  /** Speichert die Wahl; `unsaved`, wenn sie danach nicht gelesen wird (Schreiben scheiterte, steht im Protokoll). */
+  setChoice(environmentPath: string, choice: ActivationChoice): { ok: true } | { reason: 'unsaved' }
+  /** Was gilt, mit Herkunft. */
+  activation(environmentPath: string): Activation
+  /** Bekommt ein Lauf dieser Umgebung den Server? */
+  enabled(environmentPath: string): boolean
+  /** Einschalten wie die Saat aus Ticket 05; ausschalten nimmt die Wahl der Umgebung zurück. */
+  setEnabled(environmentPath: string, enabled: boolean): void
+}
 
-export function createInteractionSettings(appData: AppData, log: Pick<Logger, 'error'>, platform: PathPlatform) {
+export function createInteractionSettings(
+  appData: AppData,
+  log: Pick<Logger, 'error'>,
+  platform: PathPlatform,
+  /** Die globale Vorgabe; ohne aus. */
+  globalDefault: () => boolean = () => false
+): InteractionSettings {
   const entries = folderEntries(appData, APP_FILES.interactionSettings, { platform, log, name: 'interaction-settings' })
+  const choice = (environmentPath: string) => storedChoiceOf(entries.read(environmentPath))
+  const activation = (environmentPath: string) =>
+    resolveActivation({ choice: choice(environmentPath), globalDefault: globalDefault() })
+  function setChoice(environmentPath: string, next: ActivationChoice) {
+    entries.update(environmentPath, () => storedEntryOf(next))
+    return choice(environmentPath) === next ? ({ ok: true } as const) : ({ reason: 'unsaved' } as const)
+  }
   return {
-    enabled: (environmentPath: string): boolean => v.is(entrySchema, entries.read(environmentPath)),
-    setEnabled(environmentPath: string, enabled: boolean): void {
-      entries.update(environmentPath, () => (enabled ? { enabled: true } : undefined))
-    }
+    choice,
+    setChoice,
+    activation,
+    enabled: (environmentPath) => activation(environmentPath).active,
+    setEnabled: (environmentPath, enabled) => void setChoice(environmentPath, enabled ? 'on' : 'default')
   }
 }
