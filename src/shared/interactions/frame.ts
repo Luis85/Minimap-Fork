@@ -21,6 +21,7 @@ import { frameQuestionOf, type FrameQuestion } from './frame-question'
 import type { QuickTypeName } from './quick/index'
 import { composeValuesSchema, type ComposeNode, type ComposeValues } from './quick/compose-tree'
 import { answersInValues } from './quick/quick-type'
+import type { ReportFrame } from './quick/report'
 import type { StyleFrame } from './quick/style'
 import type { InteractionEventId } from './ids'
 import { isFinal, type Interaction, type InteractionState } from './interaction'
@@ -56,6 +57,8 @@ export interface FrameItem {
   quizRun?: QuizRunView
   /** Die geteilten Versuche eines Quiz mit Umfang und Zustellung (Ticket 29); fehlt, solange keiner geteilt ist. */
   quizShared?: QuizShared
+  /** Befunde, Belege und Prüfungen eines Berichts (Ticket 30); nur zum Lesen, ohne Antwort. */
+  report?: ReportFrame
   sent?: SentAnswer
   /** Die Beschriftung der Hauptaktion, die der Agent vorschlägt (Q54); ohne: die der App. */
   mainAction?: string
@@ -130,6 +133,7 @@ export function frameItemOf(interaction: Interaction, draft?: string, local: Loc
     ...(shown.style && { style: shown.style }),
     ...(shown.architecture && { architecture: shown.architecture }),
     ...(shown.quiz && { quiz: shown.quiz }),
+    ...(shown.report && { report: shown.report }),
     ...(draft !== undefined && { draft }),
     ...(sent && { sent }),
     ...(interaction.mainAction !== undefined && { mainAction: interaction.mainAction }),

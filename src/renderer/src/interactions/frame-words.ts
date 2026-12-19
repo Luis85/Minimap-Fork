@@ -9,7 +9,9 @@ import { shownInFrame, type FrameItem } from '../../../shared/interactions/frame
 import type { InteractionMessages } from '../../../shared/i18n/de/interactions'
 import { stylePayloadOf } from '../../../shared/interactions/quick/style'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
+import { apiPreviewOf, isApiBlock } from './api-view'
 import { composePreviewOf } from './compose-view'
+import { databasePreviewOf, isDatabaseBlock } from './database-view'
 import { isPlanBlock, planPreviewOf } from './plan-view'
 import { isReviewBlock, reviewPreviewOf } from './review-view'
 
@@ -41,6 +43,10 @@ export const byUrgency = (a: FrameItem, b: FrameItem): number => rankOf(a) - ran
 function valuesPreviewOf(item: FrameItem, words: InteractionMessages, values = item.values): string | undefined {
   if (isPlanBlock(item)) return planPreviewOf(item, words, values)
   if (isReviewBlock(item)) return reviewPreviewOf(item, words, values)
+  // Ticket 54: Weg, alle Änderungs-IDs und Hinweis wie in der Antwort.
+  if (isApiBlock(item)) return apiPreviewOf(item, words, values)
+  // Ticket 55: Tabelle, Spalte, Typ, Pflicht und der Füllwert wie in der Antwort.
+  if (isDatabaseBlock(item)) return databasePreviewOf(item, words, values)
   return composePreviewOf(item, words, values)
 }
 

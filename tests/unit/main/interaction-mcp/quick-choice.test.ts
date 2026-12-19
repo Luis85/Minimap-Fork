@@ -60,13 +60,16 @@ describe('Kurzformat choice über MCP', () => {
             'handoff',
             'style',
             'architecture',
-            'quiz'
+            'quiz',
+            'api',
+            'report',
+            'database'
           ]
         }
       },
       additionalProperties: true
     })
-    expect(agent.client.getServerVersion()).toMatchObject({ name: 'minimap-interactions', version: '1.19.0' })
+    expect(agent.client.getServerVersion()).toMatchObject({ name: 'minimap-interactions', version: '1.22.0' })
   })
 
   it('legt aus nur requestKey und content eine blockierende Entscheidung an und meldet die Typen mit Handler', async () => {
@@ -99,7 +102,10 @@ describe('Kurzformat choice über MCP', () => {
         'handoff',
         'style',
         'architecture',
-        'quiz'
+        'quiz',
+        'api',
+        'report',
+        'database'
       ],
       levels: ['quick', 'compose', 'custom']
     })

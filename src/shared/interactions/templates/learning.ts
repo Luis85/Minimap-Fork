@@ -1,13 +1,12 @@
 /**
  * Die Vorlagen für Lernen und Prüfen (E2, E3): das Quiz „Agentenwissen“ und der interaktive Bericht. Beide sind
- * informativ und erhöhen keinen Zähler offener Entscheidungen. Hier stehen nur geprüfte Beispieldaten; Lernmodus
- * und Selbsttest kommen aus 28, Befunde und Belege aus 30. Solange der Controller einen Zweck nicht umsetzt, ist
- * eine Anlage aus der Vorlage `unsupported` (die Suche nennt das als `available: false`).
+ * informativ und erhöhen keinen Zähler offener Entscheidungen. Hier stehen nur geprüfte Beispieldaten; beide sind ab
+ * Fassung 2 ihr eigener Inhaltstyp: `quiz` mit Lernmodus und Selbsttest aus 28 (Texte und Modell aus 27 in derselben
+ * Aufgabe, `quick/quiz-content.ts`), `report` mit Befunden, Belegen und Prüfungen aus 30.
  *
  * Die Daten folgen den Beispielen des Clickdummys (`prototype/auswahlseiten/quiz.js`, `report.js`): vier
  * Aufgaben zum Agentenwissen (Einzelwahl, Mehrfachwahl, Zahl, Kurztext) mit Hinweis, Erklärung und Beleg und drei
- * Befunde einer Revision, einer davon ohne Beleg. Das Quiz ist ab Fassung 2 der Inhaltstyp `quiz` aus 28; Texte
- * und Modell aus 27 stehen in derselben Aufgabe (`quick/quiz-content.ts`).
+ * Befunde einer Revision, einer davon ohne Beleg.
  */
 import type { InteractionTemplate } from './template'
 
@@ -93,75 +92,61 @@ const quiz: InteractionTemplate = {
   }
 }
 
+/**
+ * Fassung 2 (Ticket 30): der echte Kurztyp `report` statt der Näherung als Compose-Baum mit Datenknoten. Zwei Befunde
+ * mit Quelle und Zeile, eine ungeprüfte Behauptung und drei Prüfungen: eine bestandene, eine ohne Test, eine nicht
+ * gelaufene.
+ */
 const report: InteractionTemplate = {
   id: 'report',
-  version: 1,
+  version: 2,
   origin: 'app',
   goal: 'report',
   title: 'Interactive report',
-  useCase: 'Findings of one revision with evidence or a named gap; the user reads, filters and may pick follow-ups.',
+  useCase: 'Findings of one revision with evidence or a named gap; the user reads, filters and opens the sources.',
   keywords: ['report', 'findings', 'evidence', 'audit', 'check', 'bericht', 'befund', 'beleg', 'pruf', 'analyse'],
   mode: 'informational',
   content: {
-    type: 'compose',
+    type: 'report',
     title: 'Check MCP in the code',
-    children: [
+    revision: '97a83bd4b',
+    summary: 'Not ready yet: the start passes no server and the initialization rejects a filled server list.',
+    findings: [
       {
-        kind: 'data',
-        id: 'findings',
-        title: 'Findings of revision 97a83bd4b',
-        columns: [
-          { key: 'finding', label: 'Finding', kind: 'text' },
-          { key: 'state', label: 'State', kind: 'text' },
-          { key: 'task', label: 'Next step', kind: 'text' }
-        ],
-        rows: [
-          {
-            rowId: 'server',
-            cells: ['The server is missing at start', 'Evidenced', 'Pass the server only to enabled test runs'],
-            evidence: { sourceId: 'request', revision: '97a83bd4b', line: 54 }
-          },
-          {
-            rowId: 'init',
-            cells: ['Initialization checks the server list', 'Evidenced', 'Reject a foreign server in a test'],
-            evidence: { sourceId: 'activities', revision: '97a83bd4b', line: 21 }
-          },
-          {
-            rowId: 'return',
-            cells: ['Return path to the agent', 'Not checked', 'Prove delivery with two isolated test sessions']
-          }
-        ],
-        sources: [
-          {
-            sourceId: 'request',
-            label: 'request.ts',
-            revision: '97a83bd4b',
-            path: 'src/main/adapters/claude-native/request.ts'
-          },
-          {
-            sourceId: 'activities',
-            label: 'activities.ts',
-            revision: '97a83bd4b',
-            path: 'src/main/adapters/claude-native/activities.ts'
-          }
-        ]
+        id: 'server',
+        text: 'The server is missing at start',
+        source: 'src/main/adapters/claude-native/request.ts:54',
+        excerpt: 'JSON.stringify({ mcpServers: {} })',
+        impact: 'Claude starts with an empty server list; the interaction tools are not available.',
+        next: 'Pass the server only to enabled test runs.'
       },
       {
-        kind: 'choice',
-        id: 'next',
-        label: 'Follow-up',
-        optional: true,
-        options: [
-          { id: 'ticket', label: 'Draft a ticket' },
-          { id: 'recheck', label: 'Check again' }
-        ]
+        id: 'init',
+        text: 'Initialization checks the server list',
+        source: 'src/main/adapters/claude-native/activities.ts:21',
+        excerpt: 'mcp_servers: v.optional(v.pipe(v.array(v.unknown()), v.empty()))',
+        impact: 'A filled list would fail the current check.',
+        next: 'Accept only the expected server and reject a foreign one in a test.'
+      },
+      {
+        id: 'return',
+        text: 'Return path to the agent',
+        unverified: true,
+        uncertainty: 'No run with a real native session; the source alone proves no delivery.',
+        next: 'Prove delivery with two isolated test sessions.'
       }
+    ],
+    checks: [
+      { id: 'schema', requirement: 'The server list is validated', test: 'activities.test.ts', result: 'passed' },
+      { id: 'delivery', requirement: 'Each answer reaches its recipient exactly once', findingIds: ['return'] },
+      { id: 'start', requirement: 'The start passes the server', test: 'request.test.ts', findingIds: ['server'] }
     ]
   },
-  fields: ['title', 'children'],
+  fields: ['title', 'revision', 'summary', 'findings', 'checks'],
   returns: {
     kind: 'request',
-    fields: 'action and the selected finding ids of the revision; only after an explicit user action',
+    fields:
+      'nothing yet: the report has no answer; a follow-up with revision and selected finding ids comes only after an explicit user action (not sent in this version)',
     example: { action: 'follow_up', data: { revision: '97a83bd4b', findingIds: ['server', 'return'] } }
   }
 }

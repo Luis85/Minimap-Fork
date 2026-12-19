@@ -15,6 +15,7 @@ import type { C4Model } from '../c4/model'
 import type { Refusal } from '../reasons'
 import type { ComposeNode, ComposeValues } from './compose-tree'
 import type { QuizFrame } from './quiz'
+import type { ReportFrame } from './report'
 import type { StyleFrame } from './style'
 
 export interface QuickType<T extends string = string, C extends { type: T } = { type: T }> {
@@ -80,6 +81,8 @@ export interface QuickFrame {
   architecture?: C4Model
   /** Die Aufgaben eines Quiz ohne Lösung (Ticket 28); geübt wird lokal, eine Antwort gibt es nicht. */
   quiz?: QuizFrame
+  /** Befunde, Belege und Prüfungen eines Berichts (Ticket 30); er hat keine Antwort. */
+  report?: ReportFrame
 }
 
 /** Ob der Entwurf eines Bausteins in `values` steht (Compose-Baum, Stilauswahl) statt als eine Option. */
