@@ -74,7 +74,7 @@ export interface TextVersion {
 }
 
 /** Warum eine Textdatei nicht lesbar ist, ganz oder als Ausschnitt. */
-export type TextReason = 'missing' | 'not-a-file' | 'outside' | 'too-large' | 'not-text' | 'failed'
+type TextReason = 'missing' | 'not-a-file' | 'outside' | 'too-large' | 'not-text' | 'failed'
 
 export type ReadTextResult = TextVersion | Refused<TextReason>
 
