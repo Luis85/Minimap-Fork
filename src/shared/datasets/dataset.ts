@@ -93,7 +93,7 @@ export interface Dataset {
 }
 
 /** Was ein Datensatz über mehrere Felder falsch macht, mit dem Pfad relativ zum Datensatz und der Regel. */
-export interface DatasetProblem {
+interface DatasetProblem {
   path: string
   rule: 'unique_ids' | 'too_few' | 'too_many' | 'wrong_type' | 'known_option'
 }

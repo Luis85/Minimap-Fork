@@ -15,7 +15,7 @@ import { localIdSchema } from '../ids'
 import { breach, type Refusal } from '../reasons'
 
 /** Höchstens so viele Zeilen, Spalten und Quellen hat ein Datenknoten; der ganze Baum geht mit jeder Auswahl mit. */
-export const COMPOSE_DATA_LIMITS = { rows: 200, columns: 12, sources: 20 } as const
+const COMPOSE_DATA_LIMITS = { rows: 200, columns: 12, sources: 20 } as const
 
 /** Die längste ID eines Ankers (`feedback.anchor` im Ereignis). */
 const ANCHOR_MAX = 200

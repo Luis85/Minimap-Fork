@@ -72,6 +72,10 @@ function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> 
   return undefined
 }
 
+/** Die Fachregel, die ein Blatt oder ein Datenknoten (Ticket 37) an seiner Stelle bricht. */
+const placeProblem = ({ leaf, data, path }: ReturnType<typeof placesOf>[number]) =>
+  leaf ? leafProblem(leaf, path) : data && dataNodeProblem(data, path)
+
 export const composeType: QuickType<'compose', ComposeContent> = {
   type: 'compose',
   content: composeContent,
@@ -80,11 +84,7 @@ export const composeType: QuickType<'compose', ComposeContent> = {
     const twice = firstRepeat(places.map((place) => place.id))
     if (twice !== undefined) return breach(places[twice]?.path ?? '/content/children', 'unique_ids')
     if (leavesOf(children).length > COMPOSE_LIMITS.leaves) return breach('/content/children', 'too_many')
-    for (const { leaf, data, path } of places) {
-      const problem = (leaf && leafProblem(leaf, path)) ?? (data && dataNodeProblem(data, path))
-      if (problem) return problem
-    }
-    return undefined
+    return places.map(placeProblem).find((problem) => problem !== undefined)
   },
   title: (content) => content.title,
   checkAnswer(content, payload, base) {
