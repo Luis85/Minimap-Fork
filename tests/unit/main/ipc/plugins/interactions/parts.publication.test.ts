@@ -8,6 +8,7 @@ import type { AppFiles } from '@src/main/host'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
 import { fakePackageDrafts } from '@tests/fakes/package-drafts'
+import { sid } from '@tests/fakes/session-id'
 
 describe('Veröffentlichungsprüfung im Zusammenbau', () => {
   it('prüft Custom-Seiten vor dem Controller und räumt beim Start auf', async () => {
@@ -31,12 +32,18 @@ describe('Veröffentlichungsprüfung im Zusammenbau', () => {
       }
     )
     expect(sweep).toHaveBeenCalledTimes(1)
-    const caller = {
+    // Über das Gateway wie ein MCP-Prozess: Lauf ausgeben, einlösen, Werkzeug rufen.
+    const { token } = core.gateway.issue({
       environmentId: '/projekt',
+      root: '/projekt',
       principal: 'claude',
-      sessionId: '11111111-1111-4111-8111-111111111111',
+      sessionId: sid('11111111-1111-4111-8111-111111111111'),
       runId: 'r1'
-    } as Parameters<NonNullable<typeof core.publication>['call']>[0]
+    })
+    const peer = core.gateway.connect()
+    expect(await peer.receive({ id: 1, op: 'redeem', token, pid: 1, ppid: 2, cwd: '/projekt' })).toMatchObject({
+      value: { bound: true }
+    })
     const content = {
       type: 'custom',
       package: 'fehlt',
@@ -48,13 +55,13 @@ describe('Veröffentlichungsprüfung im Zusammenbau', () => {
         ]
       }
     }
-    const refused = await core.publication?.call(
-      caller,
-      { tool: 'create_interaction', input: { requestKey: 'k1', content } } as Parameters<
-        NonNullable<typeof core.publication>['call']
-      >[1],
-      new AbortController().signal
-    )
+    const refused = await peer.receive({
+      id: 2,
+      op: 'call',
+      tool: 'create_interaction',
+      input: { requestKey: 'k1', title: 'Paket', content }
+    })
     expect(refused).toMatchObject({ reason: 'check_failed', check: { findings: [{ kind: 'missing_package' }] } })
+    expect(core.controller.book().interactions).toEqual({})
   })
 })

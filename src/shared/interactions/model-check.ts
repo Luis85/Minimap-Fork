@@ -9,11 +9,16 @@
  *   steht an einem seiner Mitglieder.
  * - `unreachable_required`: eine Pflichtfrage ohne eigenen Fehler, deren Kette von Bedingungen
  *   auf keinem Weg aufgeht (sie hängt an einem Fehler oder an einem Kreis).
- * - `contradictory_scoring`: Teilpunkte, die eine vollständig richtige Antwort unter die volle
- *   Punktzahl deckeln, und eine Schwelle zum Bestehen ohne eine Aufgabe (leerer Nenner).
+ * - `contradictory_scoring`: eine Schwelle zum Bestehen ohne eine Aufgabe (leerer Nenner). Ungültige
+ *   Gewichte und Lösungen außerhalb der Optionen weist schon die Form ab (`invalid_model`); eine Obergrenze
+ *   der Teilpunkte unter 100 % ist nach 27 gewollt („richtig“ mit gedeckelten Punkten) und kein Befund.
+ *
+ * Aufgerufen wird die Prüfung, sobald ein Inhaltstyp Fragepfade oder ein Quiz trägt (28, 46); eine
+ * Custom-Seite hat heute keine, die Prüfung `model` steht dort als ausgelassen im Bericht.
  */
-import type { FindingInput } from './publication-report'
-import { resolveActive, type Question, type QuestionModel } from './question-model'
+import { isRecord } from '../util/as-object'
+import type { CheckOutcome, FindingInput } from './publication-report'
+import { readQuestionModel, resolveActive, type Question, type QuestionModel } from './question-model'
 import { pathModelOf, readQuizForm, type Quiz } from './quiz-model'
 
 /** Ob die Kette der Bedingungen einer Frage auf einem Weg aufgehen kann. */
@@ -41,18 +46,26 @@ export function checkQuestionModel(model: QuestionModel): FindingInput[] {
   return found
 }
 
-function scoringOf(quiz: Quiz): FindingInput[] {
-  const found: FindingInput[] = []
-  for (const task of quiz.tasks)
-    if (task.kind === 'multiple' && task.partial && task.partial.maxPercent < 100)
-      found.push({ kind: 'contradictory_scoring', at: task.id })
-  if (quiz.passPercent !== undefined && quiz.tasks.length === 0) found.push({ kind: 'contradictory_scoring' })
-  return found
-}
+/** Eine Schwelle zum Bestehen ohne Aufgabe: Der Nenner bleibt leer, ein Bestehen gibt es nie (27). */
+const scoringOf = (quiz: Quiz): FindingInput[] =>
+  quiz.passPercent !== undefined && quiz.tasks.length === 0 ? [{ kind: 'contradictory_scoring' }] : []
 
 /** Die Befunde eines Quiz aus fremden Daten; eine falsche Form ist `invalid_model` mit dem Feldpfad. */
 export function checkQuiz(raw: unknown): FindingInput[] {
   const read = readQuizForm(raw)
   if ('reason' in read) return [{ kind: 'invalid_model', ...(read.path !== undefined && { at: read.path }) }]
   return [...checkQuestionModel(pathModelOf(read.quiz)), ...scoringOf(read.quiz)]
+}
+
+/**
+ * Die Prüfung `model` für einen Inhalt: ein Quiz unter `quiz`, Fragepfade unter `model` (`{ questions }`);
+ * ohne beides ausgelassen (`not_applicable`), wie heute bei jeder Custom-Seite.
+ */
+export function checkContentModel(content: unknown): CheckOutcome {
+  if (!isRecord(content)) return { skipped: 'not_applicable' }
+  if (content['quiz'] !== undefined) return checkQuiz(content['quiz'])
+  if (content['model'] === undefined) return { skipped: 'not_applicable' }
+  const read = readQuestionModel(content['model'])
+  if ('reason' in read) return [{ kind: 'invalid_model', ...(read.path !== undefined && { at: read.path }) }]
+  return checkQuestionModel(read.model)
 }

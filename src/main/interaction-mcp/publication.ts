@@ -4,8 +4,11 @@
  * atomar“). Eine Custom-Seite aus create_interaction oder update_interaction wird erst als
  * Entwurf eingefroren (`PackageDrafts.stage`), genau diese Bytes geprüft (Pfade, Verweise,
  * Antwortweg, Fachdaten, Prüflauf) und nur ohne sperrenden Befund an den Controller gegeben.
- * Danach bindet der Entwurf an die neue Fassung; der Gast lädt nie ungeprüfte Bytes aus dem
- * Arbeitsordner.
+ * Danach bindet der Entwurf an die neue Fassung, und der Gast lädt den geprüften Stand.
+ * Grenze: Misslingt das Binden (Absturz zwischen Wechsel und Binden, eine gesperrte Datei unter
+ * Windows), friert das erste Öffnen wie vor Ticket 12 aus dem Arbeitsordner ein; CSP, Anfragefilter
+ * und Proxy des Gastes gelten dann weiter, die Prüfung dieses Stands aber nicht.
+ * - Eine Wiederholung über `requestKey` geht ungeprüft durch; der Controller gibt den bestehenden Stand.
  *
  * - Gesperrt: `check_failed` mit dem Bericht; das Buch bleibt, wie es war, die bisherige Fassung
  *   bleibt bedienbar. Bestanden: das Ergebnis des Controllers mit dem Bericht unter `check`,
@@ -21,7 +24,9 @@ import * as v from 'valibot'
 import { pageSourceOf, readCustomPage, type CustomPage } from '../../shared/interactions/custom-page'
 import type { NextVersion } from '../../shared/interactions/frame'
 import { interactionIdSchema, type InteractionId } from '../../shared/interactions/ids'
+import { repeatsInBook, type InteractionBook } from '../../shared/interactions/book'
 import { readContent } from '../../shared/interactions/interaction'
+import { checkContentModel } from '../../shared/interactions/model-check'
 import { checkAnswerPath, checkResources, TRIAL_WIDTHS } from '../../shared/interactions/package-resources'
 import {
   blocksPublication,
@@ -45,6 +50,11 @@ interface PublicationParts {
   drafts: PackageDrafts
   /** Der Prüflauf im isolierten Gast; ohne steht `render` als ausgelassen im Bericht. */
   trial?: PackageTrial
+  /**
+   * Ob der Aufruf eine Wiederholung über `requestKey` ist; sie geht ungeprüft zum Controller, der den
+   * bestehenden Stand zurückgibt, auch wenn das Paket inzwischen anders aussieht.
+   */
+  repeats?: (caller: InteractionCaller, request: Publishing) => boolean
 }
 
 type Publishing = Extract<InteractionRequest, { tool: 'create_interaction' | 'update_interaction' }>
@@ -57,6 +67,14 @@ function pageOf(request: Publishing): CustomPage | undefined {
   const page = 'content' in read ? readCustomPage(read.content) : undefined
   return page && !('reason' in page) ? page : undefined
 }
+
+/** Wiederholungen über das Buch des Controllers; `interactionsOf` lädt die gespeicherten Schlüssel der Umgebung. */
+export const repeatsInController =
+  (controller: { book(): InteractionBook; interactionsOf(environmentId: string): unknown }) =>
+  (caller: InteractionCaller, request: Publishing): boolean => {
+    controller.interactionsOf(caller.environmentId)
+    return repeatsInBook(controller.book(), caller, request.tool, request.input)
+  }
 
 /** Ein Entwurf, der nicht entstand, als Befund der Pfadprüfung; `failed` ist kein Befund. */
 function stageFinding(reason: PackageReason, page: CustomPage): FindingInput | undefined {
@@ -99,7 +117,7 @@ export function createPublication(parts: PublicationParts) {
     const paths = skippedFindings(draft)
     const resources = checkResources(draft.files, page.entry)
     const answer = checkAnswerPath(draft.files, page.entry)
-    const model = { skipped: 'not_applicable' } as const
+    const model = checkContentModel(page)
     const before = publicationReport({ paths, resources, answer, model, render: { skipped: 'unavailable' } })
     if (blocksPublication(before)) return publicationReport({ paths, resources, answer, model, render: failedBefore })
     return publicationReport({ paths, resources, answer, model, render: await render(draft, page, signal) })
@@ -180,7 +198,8 @@ export function createPublication(parts: PublicationParts) {
     if (request.tool !== 'create_interaction' && request.tool !== 'update_interaction')
       return controller.call(caller, request, signal)
     const page = pageOf(request)
-    return page ? publish(caller, request, page, signal) : controller.call(caller, request, signal)
+    if (!page || parts.repeats?.(caller, request)) return controller.call(caller, request, signal)
+    return publish(caller, request, page, signal)
   }
 
   return {

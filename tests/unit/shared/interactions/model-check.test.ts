@@ -2,7 +2,7 @@
 // unbekannte Ziele, Zyklen, unerreichbare Pflichtaufgaben, widersprüchliche Lösungen … ablehnen“): Regeln aus 26 und
 // 27 als Befunde statt als erster Abweis.
 import { describe, expect, it } from 'vitest'
-import { checkQuestionModel, checkQuiz } from '@src/shared/interactions/model-check'
+import { checkContentModel, checkQuestionModel, checkQuiz } from '@src/shared/interactions/model-check'
 import type { QuestionModel } from '@src/shared/interactions/question-model'
 
 const question = (id: string, more: Partial<QuestionModel['questions'][number]> = {}) => ({
@@ -91,7 +91,7 @@ describe('checkQuiz', () => {
     ])
   })
 
-  it('meldet widersprüchliche Bewertung: Teilpunkte unter voller Punktzahl und eine Schwelle ohne Aufgabe', () => {
+  it('meldet eine Schwelle ohne Aufgabe als widersprüchliche Bewertung, gedeckelte Teilpunkte nicht', () => {
     const capped = {
       id: 'm',
       kind: 'multiple',
@@ -100,9 +100,7 @@ describe('checkQuiz', () => {
       correct: ['x', 'y'],
       partial: { perCorrect: 1, perWrong: 1, rounding: 'down', minPercent: 0, maxPercent: 80 }
     }
-    expect(checkQuiz({ quizId: 'q', version: 1, tasks: [capped] })).toEqual([
-      { kind: 'contradictory_scoring', at: 'm' }
-    ])
+    expect(checkQuiz({ quizId: 'q', version: 1, tasks: [capped] })).toEqual([])
     expect(checkQuiz({ quizId: 'q', version: 1, passPercent: 60, tasks: [] })).toEqual([
       { kind: 'contradictory_scoring' }
     ])
@@ -112,5 +110,18 @@ describe('checkQuiz', () => {
     expect(checkQuiz({ quizId: 'q', version: 1, tasks: [single('a', { correct: 'fehlt' })] })).toEqual([
       { kind: 'invalid_model', at: '/tasks/0' }
     ])
+  })
+})
+
+describe('checkContentModel', () => {
+  it('lässt einen Inhalt ohne Fachdaten aus und prüft Quiz und Fragepfade', () => {
+    expect(checkContentModel({ type: 'custom', html: '<p>x</p>' })).toEqual({ skipped: 'not_applicable' })
+    expect(checkContentModel({ quiz: { quizId: 'q', version: 1, passPercent: 50, tasks: [] } })).toEqual([
+      { kind: 'contradictory_scoring' }
+    ])
+    expect(checkContentModel({ model: { questions: [question('a', { when: { step: 'a', equals: 'ja' } })] } })).toEqual(
+      [{ kind: 'cycle', at: 'a' }]
+    )
+    expect(checkContentModel({ model: { questions: 'keine' } })).toEqual([{ kind: 'invalid_model', at: '/questions' }])
   })
 })

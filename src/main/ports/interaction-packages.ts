@@ -41,6 +41,8 @@ export interface InteractionPackages {
    * Verweise und Dateien mit mehreren harten Links bleiben draußen. Ist der
    * Einstieg `entry` nicht darunter (das Paket entsteht noch, eine Datei ist
    * gesperrt), entsteht kein Stand: `missing`, und das nächste Öffnen versucht es neu.
+   * Seit Ticket 12 liegt der Stand meist schon gebunden vor: Die Veröffentlichungsprüfung weist ein
+   * noch fehlendes Paket bei der Anlage ab (`missing_package`); dieser Weg bleibt für ein misslungenes Binden.
    */
   snapshot(
     request: { interactionId: string; version: number; workdir: string; entry: EntryPath } & PackageSource

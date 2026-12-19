@@ -26,15 +26,32 @@ describe('checkResources', () => {
 
   it('lehnt Netz, fremde Schemata und protokollrelative Adressen als fremde Ressource ab', () => {
     const files = pkg({
-      'index.html': `${VIEWPORT}<script src="https://cdn.example.com/x.js"></script><img src="//example.com/a.png">`,
-      'app.js': 'fetch(\'http://127.0.0.1:8080/daten\'); new WebSocket("wss://example.com")',
-      'style.css': "@import url('https://fonts.example.com/f.css');"
+      'index.html': `${VIEWPORT}<script src="https://cdn.example.com/x.js">lokal()</script><style>p{}</style>`,
+      'bild.html': '<img src="//example.com/a.png">',
+      'app.js': "import vue from 'https://esm.example.com/vue.js'",
+      'style.css': "@import url('https://fonts.example.com/f.css');",
+      'stil.html': '<p style="background: url(http://example.com/a.png)">x</p>'
     })
     expect(checkResources(files, 'index.html')).toEqual([
       { kind: 'foreign_resource', file: 'app.js' },
+      { kind: 'foreign_resource', file: 'bild.html' },
       { kind: 'foreign_resource', file: 'index.html' },
+      { kind: 'foreign_resource', file: 'stil.html' },
       { kind: 'foreign_resource', file: 'style.css' }
     ])
+  })
+
+  it('sperrt nicht, was der Browser nicht von selbst lädt: Links, Namensräume, Zeichenketten, Kommentare', () => {
+    const files = pkg({
+      'index.html': `<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+        ${VIEWPORT}<a href="https://example.com/hilfe">Hilfe</a>
+        <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><circle r="1"/></svg>
+        <!-- <img src="https://example.com/alt.png"> -->
+        <script>const data = "x"; if (action === 'send') img.src = url; fetch('http://127.0.0.1/'); const s = '//'</script>`,
+      'bild.svg': '<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1"/></svg>',
+      'lib.js': "const NS = 'http://www.w3.org/2000/svg'; el.setAttribute('src', other)"
+    })
+    expect(checkResources(files, 'index.html')).toEqual([])
   })
 
   it('lehnt Ausbrüche über `..`, Laufwerk, `file:`, Rückstrich und kodierte Zeichen als Pfadausbruch ab', () => {
@@ -82,6 +99,12 @@ describe('checkAnswerPath', () => {
     )
     expect(
       checkAnswerPath(pkg({ 'index.html': '<p>x</p>', 'app.js': 'window.minimap.select(q, [o])' }), 'index.html')
+    ).toEqual([])
+    expect(
+      checkAnswerPath(pkg({ 'index.html': '<script>window.minimap?.select("f", ["a"])</script>' }), 'index.html')
+    ).toEqual([])
+    expect(
+      checkAnswerPath(pkg({ 'index.html': '<p>x</p>', 'app.js': 'const { select } = window.minimap' }), 'index.html')
     ).toEqual([])
     expect(checkAnswerPath(pkg({ 'index.html': '<p>nur Text</p>' }), 'index.html')).toEqual([
       { kind: 'no_answer_path', file: 'index.html' }

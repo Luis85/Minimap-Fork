@@ -25,6 +25,7 @@ import {
   createInteractionLaunch,
   createInteractionSettings,
   createPublication,
+  repeatsInController,
   createStoredController,
   environmentOfRun,
   type Publication,
@@ -143,7 +144,8 @@ export function composeInteractions(
   // einer geprüften Fassung wartet (Ticket 12). Reste eines früheren Laufs gehen beim Start weg.
   const packages = parts.interactionPackages?.(appFiles)
   void packages?.sweep(Date.now()).catch((error: unknown) => log.error('Interaktionspakete aufräumen', error))
-  const publication = packages && createPublication({ controller, drafts: packages })
+  const publication =
+    packages && createPublication({ controller, drafts: packages, repeats: repeatsInController(controller) })
   const settings = createInteractionSettings(appData, log, platform, globalDefault)
   const host = parts.interactionsTool?.(appFiles)
   // Endet die Erweiterung, verliert jeder Lauf seinen Grant (`dispose`).
@@ -234,14 +236,15 @@ function composeInteractionFrame(sources: FrameSources): InteractionFrame {
     })
   )
   let batch: ReturnType<typeof setTimeout> | undefined
-  own(
-    frame.onChange(() => {
-      batch ??= setTimeout(() => {
-        batch = undefined
-        broadcast(interactions.changed, {})
-      }, CHANGE_BATCH_MS)
-    })
-  )
+  const changed = (): void => {
+    batch ??= setTimeout(() => {
+      batch = undefined
+      broadcast(interactions.changed, {})
+    }, CHANGE_BATCH_MS)
+  }
+  own(frame.onChange(changed))
+  // Prüfung und Sperre einer neuen Fassung stehen im Kopf des Rahmens (Ticket 12).
+  if (publication) own({ dispose: publication.onChange(changed) })
   own({ dispose: () => clearTimeout(batch) })
   return frame
 }

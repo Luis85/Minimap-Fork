@@ -44,21 +44,21 @@ function setup(trial: PackageTrial) {
   })
   const call = (tool: string, input: object) =>
     publication.call(caller, v.parse(interactionRequestSchema, { tool, input }), new AbortController().signal)
-  return { frame, call }
+  return { frame, call, publication }
 }
 
 describe('Neue Fassung in der Prüfung', () => {
   it('zeigt Prüfung und Sperre, die gezeigte Fassung bleibt bedienbar bis zum Wechsel', async () => {
     const gate: { closed?: Promise<void> } = {}
     let release = (): void => undefined
-    const { frame, call } = setup({
+    const { frame, call, publication } = setup({
       run: async () => {
         await gate.closed
         return { loaded: true, errors: 0, blocked: 0, answerPath: true, widths: [] }
       }
     })
     const changes: string[] = []
-    frame.onChange((environmentId) => void changes.push(environmentId))
+    publication.onChange((id) => void changes.push(id))
     await call('create_interaction', { requestKey: 'k1', content: content('fragen') })
     await frame.open(fakePage(1), I1)
 
@@ -71,7 +71,7 @@ describe('Neue Fassung in der Prüfung', () => {
       })
     ).toMatchObject({ reason: 'check_failed' })
     expect(frame.items(ENV)[0]).toMatchObject({ version: 1, state: 'pending', nextVersion: 'blocked' })
-    expect(changes).toContain(ENV)
+    expect(changes).toContain(I1)
     // Die Fassung 1 bleibt bedienbar: Der Gast öffnet weiter.
     expect(await frame.open(fakePage(1), I1)).toEqual({ tabId: 'g1' })
 

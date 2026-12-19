@@ -74,11 +74,11 @@ interface FrameParts {
   opened?(owner: BrowserOwner): void
   /** Die Uhr für das Ablaufdatum; ohne `Date.now`. */
   now?(): number
-  /** Der Fortschritt neuer Fassungen in der Veröffentlichungsprüfung (Ticket 12); ohne zeigt der Rahmen keinen. */
-  publication?: {
-    progressOf(id: InteractionId): NextVersion | undefined
-    onChange(listener: (id: InteractionId) => void): () => void
-  }
+  /**
+   * Der Fortschritt neuer Fassungen in der Veröffentlichungsprüfung (Ticket 12); ohne zeigt der Rahmen keinen.
+   * Änderungen meldet die Veröffentlichung selbst an die Fenster (`parts.ts`).
+   */
+  publication?: { progressOf(id: InteractionId): NextVersion | undefined }
 }
 
 /** Warum das Paket keinen Stand bekam, als Grund des Rahmens. */
@@ -175,7 +175,8 @@ export function createInteractionFrame(parts: FrameParts) {
     const guest = guests.get(interaction.id)
     const guestEnded = ended.get(interaction.id)
     const changedAt = controller.changedAt?.(interaction.id)
-    const nextVersion = parts.publication?.progressOf(interaction.id)
+    // Eine beantwortete oder beendete Frage bekommt keine neue Fassung mehr; eine alte Sperre fällt weg.
+    const nextVersion = finalReason(interaction, now()) ? undefined : parts.publication?.progressOf(interaction.id)
     // Ein unbestätigter Auftrag (Antwort, Korrektur, Ablauf) heißt im Rahmen „Zustellung ausstehend“ (Ticket 07, 08).
     const pendingDelivery = controller
       .deliveries?.(interaction.owner.environmentId)
@@ -507,10 +508,6 @@ export function createInteractionFrame(parts: FrameParts) {
     if (guest && (guest.version !== interaction.version || interaction.state === 'closed')) void retire(interaction.id)
     changed(interaction.owner.environmentId)
   })
-  const stopProgress = parts.publication?.onChange((id) => {
-    const interaction = interactionOf(id)
-    if (interaction) changed(interaction.owner.environmentId)
-  })
   const hostEvents = host?.on((event) => {
     if (event.kind === 'loading') return loaded(event.tabId, !event.loading)
     if (event.kind === 'crashed') return crashed(event.tabId)
@@ -556,7 +553,6 @@ export function createInteractionFrame(parts: FrameParts) {
     },
     dispose(): void {
       stopChanges()
-      stopProgress?.()
       activity.dispose()
       views.dispose()
       hostEvents?.dispose()

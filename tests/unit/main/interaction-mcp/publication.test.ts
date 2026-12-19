@@ -3,7 +3,7 @@
 // bedienbar, und gebunden wird genau der geprüfte Entwurf.
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
-import { createBookController, createPublication } from '@src/main/interaction-mcp'
+import { createBookController, createPublication, repeatsInController } from '@src/main/interaction-mcp'
 import type { PackageTrial } from '@src/main/ports/package-trial'
 import { interactionIdFrom, eventIdFrom } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
@@ -40,7 +40,8 @@ function setup(packages: Record<string, Record<string, string>> = {}, trial?: Pa
     newEventId: () => eventIdFrom(`e${++events}`)!
   })
   const drafts = fakePackageDrafts({ fragen: { 'index.html': PAGE, 'app.js': APP }, ...packages })
-  const publication = createPublication({ controller, drafts, ...(trial && { trial }) })
+  const repeats = repeatsInController(controller)
+  const publication = createPublication({ controller, drafts, repeats, ...(trial && { trial }) })
   const call = (tool: string, input: object, sessionId = sessionA) =>
     publication.call(
       caller(sessionId),
@@ -141,6 +142,21 @@ describe('Veröffentlichungsprüfung bei der Anlage', () => {
     // Ohne Paket und ohne HTML ist es keine Seite: Den Inhalt prüft der Controller selbst.
     await call('create_interaction', { requestKey: 'k2', content: { type: 'custom', question } })
     expect(drafts.staged).toEqual([])
+  })
+
+  it('gibt eine Wiederholung mit demselben requestKey ohne neue Prüfung wie der Controller zurück', async () => {
+    const files: Record<string, string> = { 'index.html': PAGE, 'app.js': APP }
+    const { call, drafts } = setup({ weg: files })
+    const input = { requestKey: 'k1', content: custom({ package: 'weg' }) }
+    const first = valueOf(await call('create_interaction', input))
+    delete files['index.html']
+    const again = valueOf(await call('create_interaction', input))
+    expect(again).toMatchObject({ interactionId: first['interactionId'], version: 1 })
+    expect(drafts.staged).toHaveLength(1)
+    const revised = { requestKey: 'k2', interactionId: first['interactionId'], baseVersion: 1, content: custom() }
+    valueOf(await call('update_interaction', revised))
+    expect(valueOf(await call('update_interaction', revised))).toMatchObject({ version: 2 })
+    expect(drafts.staged).toHaveLength(2)
   })
 
   it('wartet mit waitMs erst nach dem Binden', async () => {

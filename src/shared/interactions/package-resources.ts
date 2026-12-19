@@ -4,9 +4,11 @@
  * einschließlich eingebetteter Ressourcen“). Rein: Eingabe sind die Dateien des Stands, wie der Gast
  * sie bekäme (Pfad mit `/` → Bytes).
  *
- * Gelesen werden Attribute mit Adressen in HTML und SVG, `url()` und `@import` in CSS, Importe in
- * JavaScript und jede Zeichenkette mit `//` nach einem Schema. Das ist eine Prüfung der Absicht, kein
- * Parser: Was sie übersieht, sperren beim Laden weiter CSP, Anfragefilter und Proxy des Gastes.
+ * Gelesen wird nur, was der Browser ohne Zutun des Nutzers lädt: ladende Attribute in Tags von HTML
+ * und SVG (nicht in Kommentaren, Skript- oder Stilinhalten; `href` nur an `link`, `image`, `use`),
+ * `url()` und `@import` in CSS und Stilen, Importe in JavaScript. Ein Link, ein Namensraum oder eine
+ * Adresse in einer Zeichenkette sperrt nicht: Was zur Laufzeit lädt, sperren weiter CSP, Anfragefilter
+ * und Proxy des Gastes. Das ist eine Prüfung der Absicht, kein Parser.
  *
  * - `foreign_resource`: ein Schema außer `data:`, `blob:`, `about:blank` und dem eigenen, oder `//…`.
  * - `path_escape`: `..` über die Wurzel des Pakets, ein Laufwerk, `file:`, `\` oder `%` im Pfad.
@@ -21,19 +23,25 @@ export const TRIAL_WIDTHS = [360, 768, 1280] as const
 
 type Files = ReadonlyMap<string, Uint8Array>
 
-const HTML_ATTRIBUTE =
-  /\b(?:src|href|poster|data|action|formaction|background|manifest|ping|xlink:href)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi
-const SRCSET = /\b(?:srcset|imagesrcset)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi
-const REFRESH = /<meta[^>]+http-equiv\s*=\s*["']?refresh[^>]*content\s*=\s*["'][^"']*url\s*=\s*([^"'\s>]+)/gi
+/** Ein Tag mit Namen und Attributen; Kommentare, Skript- und Stilinhalte sind vorher entfernt. */
+const TAG = /<([a-zA-Z][\w:-]*)((?:[^>"']|"[^"]*"|'[^']*')*)>/g
+const ATTRIBUTE = /([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/g
+const COMMENT = /<!--[\s\S]*?-->/g
+const SCRIPT_BODY = /(<script\b(?:[^>"']|"[^"]*"|'[^']*')*>)([\s\S]*?)<\/script\s*>/gi
+const STYLE_BODY = /(<style\b(?:[^>"']|"[^"]*"|'[^']*')*>)([\s\S]*?)<\/style\s*>/gi
+const REFRESH_URL = /url\s*=\s*['"]?([^'"\s]+)/i
 const CSS_URL = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s'"]*))\s*\)/gi
 const CSS_IMPORT = /@import\s+(?:"([^"]*)"|'([^']*)')/gi
 const JS_IMPORT = /\b(?:import|export)\s[^'"`;]*?\bfrom\s*(?:"([^"]+)"|'([^']+)')/g
 const JS_DYNAMIC = /\b(?:import|importScripts)\s*\(\s*(?:"([^"]+)"|'([^']+)')/g
 const JS_BARE_IMPORT = /\bimport\s*(?:"([^"]+)"|'([^']+)')/g
-const URL_LITERAL = /["'`]((?:[a-z][a-z0-9+.-]*:)?\/\/[^"'`\s]*)["'`]/gi
-const ANSWER_PATH = /\bminimap\s*\.\s*select\s*\(/
 const VIEWPORT = /<meta[^>]+name\s*=\s*["']?viewport/i
 const FIXED_WIDTH = /(?<![-\w])(?:min-)?width\s*:\s*(\d+(?:\.\d+)?)px/gi
+
+/** Attribute, über die der Browser ohne Zutun des Nutzers lädt. */
+const LOADING = new Set(['src', 'poster', 'data', 'background', 'manifest'])
+/** Tags, bei denen `href` lädt (Stile, SVG-Bilder und -Verweise), anders als ein Link. */
+const LOADING_HREF = new Set(['link', 'image', 'use', 'script', 'feimage'])
 
 const extensionOf = (path: string): string => (path.split('.').at(-1) ?? '').toLowerCase()
 const isHtml = (path: string): boolean => ['html', 'htm'].includes(extensionOf(path))
@@ -53,20 +61,48 @@ interface Reference {
   module: boolean
 }
 
+const cssReferences = (text: string): string[] => [...matches(text, CSS_URL), ...matches(text, CSS_IMPORT)]
+const moduleReferences = (text: string): string[] =>
+  [JS_IMPORT, JS_DYNAMIC, JS_BARE_IMPORT].flatMap((pattern) => matches(text, pattern))
+
+/** Was ein Attribut eines Tags lädt. */
+function attributeReferences(tag: string, name: string, value: string, attributes: string): string[] {
+  if (name === 'srcset' || name === 'imagesrcset') return candidatesOf(value)
+  if (name === 'style') return cssReferences(value)
+  if (LOADING.has(name) || ((name === 'href' || name === 'xlink:href') && LOADING_HREF.has(tag))) return [value]
+  const refresh = tag === 'meta' && name === 'content' && /http-equiv\s*=\s*["']?refresh/i.test(attributes)
+  return refresh ? matches(value, REFRESH_URL) : []
+}
+
+/** Die Verweise in HTML oder SVG: geladene Attribute der Tags, Stile und Importe in Skripten. */
+function markupReferences(text: string): Reference[] {
+  const page = text.replace(COMMENT, '')
+  const bodies = (pattern: RegExp) => [...page.matchAll(pattern)].map(([, , body = '']) => body)
+  const scripts = bodies(SCRIPT_BODY).flatMap(moduleReferences)
+  const styles = bodies(STYLE_BODY).flatMap(cssReferences)
+  // Ohne Inhalte von Skript und Stil, die Tags selbst mit ihren Attributen bleiben.
+  const tags = [...page.replace(SCRIPT_BODY, '$1').replace(STYLE_BODY, '$1').matchAll(TAG)]
+  const attributes = tags.flatMap(([, name = '', rest = '']) =>
+    [...rest.matchAll(ATTRIBUTE)].flatMap(([, attribute = '', ...values]) =>
+      attributeReferences(
+        name.toLowerCase(),
+        attribute.toLowerCase(),
+        values.find((value) => value !== undefined) ?? '',
+        rest
+      )
+    )
+  )
+  return [
+    ...[...attributes, ...styles].map((ref) => ({ ref, module: false })),
+    ...scripts.map((ref) => ({ ref, module: true }))
+  ]
+}
+
 function referencesOf(path: string, text: string): Reference[] {
   const extension = extensionOf(path)
-  const markup = isHtml(path) || extension === 'svg'
-  const styles = markup || extension === 'css'
-  const scripts = isHtml(path) || isScript(path)
-  const plain = [
-    ...(markup ? matches(text, HTML_ATTRIBUTE) : []),
-    ...(markup ? matches(text, SRCSET).flatMap(candidatesOf) : []),
-    ...(markup ? matches(text, REFRESH) : []),
-    ...(styles ? [...matches(text, CSS_URL), ...matches(text, CSS_IMPORT)] : []),
-    ...matches(text, URL_LITERAL)
-  ]
-  const modules = scripts ? [JS_IMPORT, JS_DYNAMIC, JS_BARE_IMPORT].flatMap((pattern) => matches(text, pattern)) : []
-  return [...plain.map((ref) => ({ ref, module: false })), ...modules.map((ref) => ({ ref, module: true }))]
+  if (isHtml(path) || extension === 'svg') return markupReferences(text)
+  if (extension === 'css') return cssReferences(text).map((ref) => ({ ref, module: false }))
+  return isScript(path) ? moduleReferences(text).map((ref) => ({ ref, module: true })) : []
 }
 
 /** Der Pfad im Paket, auf den ein relativer oder wurzelbezogener Verweis aus `from` zeigt; oberhalb der Wurzel `undefined`. */
@@ -148,7 +184,8 @@ export function checkResources(files: Files, entry: string): FindingInput[] {
 export function checkAnswerPath(files: Files, entry: string): FindingInput[] {
   const page = files.get(entry)
   if (!page || !isHtml(entry)) return [{ kind: 'missing_entry', target: entry }]
-  const sources = [entry, ...[...files.keys()].filter(isScript)]
-  const answers = sources.some((path) => ANSWER_PATH.test(decode(files.get(path)!)))
+  const sources = [entry, ...[...files.keys()].filter(isScript)].map((path) => decode(files.get(path)!))
+  // Ob irgendwo `minimap` und `select` vorkommen (auch `minimap?.select`, `const { select } = minimap`); den Lauf prüft der Prüfgast.
+  const answers = sources.some((text) => /\bminimap\b/.test(text)) && sources.some((text) => /\bselect\b/.test(text))
   return answers ? [] : [{ kind: 'no_answer_path', file: entry }]
 }
