@@ -4,7 +4,7 @@ import { basisLines } from '@src/renderer/src/costs/basis'
 
 afterEach(() => setLanguage('de'))
 
-const plain = (text: string) => text.replace(/ /g, ' ')
+const plain = (text: string) => text.replace(/\u00a0/g, ' ')
 const texts = (flags: Parameters<typeof basisLines>[0]) => basisLines(flags).map((line) => plain(line.text))
 
 describe('Einordnung unter der Summe (kosten/06)', () => {

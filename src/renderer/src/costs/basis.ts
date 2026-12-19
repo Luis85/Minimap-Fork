@@ -49,11 +49,9 @@ function unknownLine(unknown: BasisFlags['unknown']): BasisLine | undefined {
   const words = m().costs.basis
   const models = unknown.models.map((model) => model.name).join(', ')
   const tokens = formatTokens(unknown.tokens)
-  return {
-    key: 'unknown',
-    text: unknown.all ? words.unknownAll(tokens, models) : words.unknownPart(tokens, models),
-    enterPrice: unknown.models[0]?.id
-  }
+  const text = unknown.all ? words.unknownAll(tokens, models) : words.unknownPart(tokens, models)
+  const model = unknown.models[0]?.id
+  return model === undefined ? { key: 'unknown', text } : { key: 'unknown', text, enterPrice: model }
 }
 
 function runningText(running: NonNullable<BasisFlags['running']>): string {

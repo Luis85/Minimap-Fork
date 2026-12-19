@@ -5,13 +5,22 @@
  */
 import type { MetricsSum } from '../../../shared/claude-data/session-metrics'
 import { m } from '../composables/use-i18n'
-import { formatCount } from './format'
+import { basisLabel, formatAmount, formatCount, type AmountBasis, type CostAmount } from './format'
 
-/** Ein Wert der Summenzeile: die Zahl laut, das Wort danach leise, ein Hinweis dahinter. */
+/**
+ * Ein Wert der Summenzeile: die Zahl laut, das Wort danach leise, ein Hinweis dahinter.
+ * Mit `amount` zeigt die Zeile den Betrag selbst (Unbekanntes leise), `value` ist dann sein Text.
+ */
 export interface CostFigure {
   value: string
   label: string
   note?: string
+  amount?: CostAmount
+}
+
+/** Ein Betrag als Wert der Summenzeile: „12,34 $ geschätzt“; ganz ohne Preis nur „Preis unbekannt“. */
+export function amountFigure(amount: CostAmount, basis: AmountBasis): CostFigure {
+  return { value: formatAmount(amount), label: amount.kind === 'unknown' ? '' : basisLabel(basis), amount }
 }
 
 const total = (counts: Record<string, number>): number => Object.values(counts).reduce((sum, count) => sum + count, 0)

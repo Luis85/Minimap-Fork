@@ -16,7 +16,7 @@ import { COST_RANGES, emptyTitle, rangeChoice, rangeSpan } from '@src/renderer/s
 
 afterEach(() => setLanguage('de'))
 
-const plain = (text: string) => text.replace(/ /g, ' ')
+const plain = (text: string) => text.replace(/\u00a0/g, ' ')
 const day = (date: string, usd: number | undefined, tokens: number, tokensWithoutPrice = 0): CostDay => ({
   day: date,
   amount: usd === undefined ? { kind: 'unknown' } : { kind: tokensWithoutPrice ? 'partial' : 'known', usd },

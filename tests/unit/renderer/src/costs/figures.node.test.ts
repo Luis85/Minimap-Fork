@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { setLanguage } from '@src/renderer/src/composables/use-i18n'
-import { metricFigures, toolRows } from '@src/renderer/src/costs/figures'
+import { amountFigure, metricFigures, toolRows } from '@src/renderer/src/costs/figures'
 import type { MetricsSum } from '@src/shared/claude-data/session-metrics'
 
 afterEach(() => setLanguage('de'))
@@ -67,5 +67,18 @@ describe('Kennzahlen bei der Summe (kosten/06, 12)', () => {
       { name: 'B', calls: 1, failed: 0 },
       { name: 'C', calls: 0, failed: 1 }
     ])
+  })
+
+  it('setzt einen Betrag als Wert, ohne Preis ohne Wort dahinter', () => {
+    expect(amountFigure({ kind: 'known', usd: 2 }, 'reported')).toEqual({
+      value: '2,00\u00a0$',
+      label: 'gemeldet',
+      amount: { kind: 'known', usd: 2 }
+    })
+    expect(amountFigure({ kind: 'unknown' }, 'estimated')).toEqual({
+      value: 'Preis unbekannt',
+      label: '',
+      amount: { kind: 'unknown' }
+    })
   })
 })

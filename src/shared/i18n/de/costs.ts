@@ -61,7 +61,7 @@ export const costs = {
     output: 'Ausgabe',
     runtime: 'Laufzeit',
     modelTime: 'Modellzeit',
-    sessions: (count: number) => (count === 1 ? 'Session' : 'Sessions'),
+    sessions: (count: number): string => (count === 1 ? 'Session' : 'Sessions'),
     subagents: 'Subagenten, enthalten'
   },
   /** Was unter der Summe steht, sichtbar und nicht im Tooltip. */
