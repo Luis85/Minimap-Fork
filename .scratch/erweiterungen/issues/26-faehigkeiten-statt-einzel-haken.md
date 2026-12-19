@@ -462,6 +462,8 @@ Kein neuer Fake. Die Probe-Erweiterungen stehen im Test selbst, wie in `probe.te
 **Abweichungen:**
 - Naht heißt `userSlotOf(plugin, load, { log, reactivity })` statt `userSlotsOf(manifest, module)`: Der Teil entsteht vor dem Laden aus dem `UserPlugin`; Vue (Zelle, `defineAsyncComponent`) gibt der Store, weil ein reines Modul unter `extensions/` Vue nicht importieren darf (ESLint). Eine eigene Datei `user-capabilities.ts` gibt es nicht; der Stellvertreter steht in `user-slots.ts`.
 - `useAgentProfiles` steht in `use-agent-defaults.ts`.
+- `profile-presets` re-exportiert `defaultAgents`/`DefaultAgent` nicht (Plan: „re-exportiert nur“): Es gibt keinen Leser mehr, fallow meldete den Export als unbenutzt. Die Inbox liest die beiden Vorgaben über `CORE_DEFAULT_AGENTS` (`satisfies readonly ProfilePreset[]`) und den Katalog `agentDefaults`.
+- `TicketWorktreeHint` vergleicht die Wurzel erst exakt mit dem Ordner des Fensters, dann mit `sameFolder`.
 - `all.ts`: die Optionen an `switchMainPlugins` als Variable (`max-lines` 400).
 - Pfade aus `TicketRef` werden mit `sameFolder` und der Plattform des Hosts verglichen; der Test setzt den Host auf `linux`.
 
@@ -474,3 +476,13 @@ Kein neuer Fake. Die Probe-Erweiterungen stehen im Test selbst, wie in `probe.te
 - `switched-slots.node.test.ts` Z. 33 und `worktrees.switched.node.test.ts` Z. 29: nur der Helfer `filled()` liest den Store `capabilities`; keine `expect`-Zeile geändert.
 - `use-file-views.node.test.ts`: nur die Felder des Helfers; `extension-tools.test.ts`: Manifest der Probe mit `capabilities: []`; `workflow-actors.test.ts`: nur der Aufbau (Fähigkeit statt Beitrag), keine `expect`-Zeile.
 - Neue Fälle in bestehenden Dateien: `manifest.test.ts`, `lazy.test.ts`, `offline.test.ts`, `extension-view.node.test.ts`, `TicketCopyPreview.test.ts`.
+
+**Prüfungen (HEAD; die Commits einzeln wurden nicht geprüft):**
+- Typprüfungen `tsc -p tsconfig.node.json`, `vue-tsc -p tsconfig.web.json`, `tsc -p tests/e2e/tsconfig.e2e.json`: grün.
+- Unit (`MINIMAP_TEST_WORKERS=2…4`): neue und betroffene Dateien in `node`, `renderer-node`, `dom` grün (u. a. `tests/unit/shared/capabilities/*`, `main/ipc/plugins/*` 211 + 3 übersprungen, `main/app/workflow-actors`, `renderer/src/plugins/*` inkl. `slots.node.test.ts`, Stores, Dialoge, Native*, TicketDetails, TicketCopyPreview, WorkflowBoard, Workflows, EnvironmentView.worktree*, Erweiterungsliste). Rot und schon auf der Basis 96096a5e9 rot: `extension-trust.test.ts` (EPERM symlink unter Windows), `components/frame/plugin-area.test.ts` (Hook-Zeitüberschreitung, auf der Basis gegengeprüft).
+- Lint: `zone-der-erweiterungen`, `ergebnisformen`, `core-glieder`, `plugin-removal-list`, `typenpaket` (nach `MINIMAP_API_TYPES=write`) grün. `feste-texte` rot mit denselben 8 Funden wie auf der Basis (`core-activation.ts` Kanal/serve, `core-context.ts`, `define.ts` „läuft nicht“; auf der Basis gegengeprüft), kein neuer.
+- oxlint und ESLint auf den geänderten Dateien: grün (`all.ts` mit `max-lines`, `user-slots.ts` ohne Vue).
+- `npm run format`; `npm run quality:change -- --base 96096a5e9`: „No introduced issues“; 5 geerbte Komplexitätsfunde (CRAP geschätzt: `use-native-team.ts` inspect/ready/discover/launch, `inbox.test.ts` Fall „Übersicht der Startseite“, Funktionen unverändert).
+- Probe „Entfernen“: siehe unten.
+
+**Nicht gelaufen:** `npm run check`, `npm run check:fast`, E2E (auch nicht `test:e2e:kern`; Kriterium 4 darum nur teilweise belegt), Live-Prüfung der Rollenwahl und der Ansicht eines Worktrees.
