@@ -110,7 +110,11 @@ describe('Quiz im App-Rahmen', () => {
     const [item] = again.frame.items(ENV)
     expect(item?.quizRun).toMatchObject({
       stage: 'task',
-      attempt: { mode: 'test', marks: ['privacy'], tasks: [{ taskId: 'delivery', answer: 'pending' }, ...Array(5).fill(expect.anything())] }
+      attempt: {
+        mode: 'test',
+        marks: ['privacy'],
+        tasks: [{ taskId: 'delivery', answer: 'pending' }, ...Array(5).fill(expect.anything())]
+      }
     })
   })
 

@@ -11,13 +11,17 @@
  */
 import * as v from 'valibot'
 import { filledText, localIdSchema } from './ids'
-import {
-  QUIZ_MODES,
-  QUIZ_TASK_STATUSES,
-  type FinishedAttempt
-} from './quiz-attempt'
+import { QUIZ_MODES, QUIZ_TASK_STATUSES, type FinishedAttempt } from './quiz-attempt'
 import type { Quiz, QuizTask } from './quiz-model'
-import { answerOf, currentAttempt, failedTasks, historyOf, isEmptyAnswer, shownAttempt, type QuizRunState } from './quiz-run'
+import {
+  answerOf,
+  currentAttempt,
+  failedTasks,
+  historyOf,
+  isEmptyAnswer,
+  shownAttempt,
+  type QuizRunState
+} from './quiz-run'
 import { activeTasks, quizKeyFingerprint, scoreAttempt } from './quiz-scoring'
 import type { QuizContent, QuizItem } from './quick/quiz-content'
 
@@ -73,7 +77,9 @@ export const quizRunViewSchema = v.object({
   stage: v.picklist(['start', 'task', 'review', 'result']),
   history: v.array(v.object(summary)),
   attempt: v.exactOptional(attemptViewSchema),
-  result: v.exactOptional(v.object({ ...summary, pending: v.exactOptional(ids), failed: ids, tasks: v.array(feedbackSchema) }))
+  result: v.exactOptional(
+    v.object({ ...summary, pending: v.exactOptional(ids), failed: ids, tasks: v.array(feedbackSchema) })
+  )
 })
 
 export type QuizRunView = v.InferOutput<typeof quizRunViewSchema>
@@ -139,7 +145,10 @@ interface Sources {
   item: (id: string) => QuizItem | undefined
 }
 
-function attemptView(sources: Sources, attempt: NonNullable<QuizRunState['attempt']>): NonNullable<QuizRunView['attempt']> {
+function attemptView(
+  sources: Sources,
+  attempt: NonNullable<QuizRunState['attempt']>
+): NonNullable<QuizRunView['attempt']> {
   const { quiz, task, item } = sources
   const mode = attempt.mode ?? 'test'
   const order = activeTasks(quiz, attempt)
@@ -149,7 +158,9 @@ function attemptView(sources: Sources, attempt: NonNullable<QuizRunState['attemp
   const scores = scored && !('reason' in scored) && scored.state !== 'no_scorable_tasks' ? scored.tasks : []
   const done = (id: string) => {
     const known = task(id)
-    return mode === 'learn' ? checked.has(id) : known !== undefined && !isEmptyAnswer(known, answerOf(attempt.answers, id))
+    return mode === 'learn'
+      ? checked.has(id)
+      : known !== undefined && !isEmptyAnswer(known, answerOf(attempt.answers, id))
   }
   const at = attempt.at !== undefined && order.includes(attempt.at) ? attempt.at : order[0]
   return {
@@ -186,7 +197,11 @@ function resultView(sources: Sources, attempt: FinishedAttempt): NonNullable<Qui
     ...(score.state === 'provisional' && { pending: score.pending }),
     failed: failedTasks(attempt),
     tasks: tasks.map((scored) =>
-      feedbackOf(scored, attempt.answers, sameKey ? { task: task(scored.taskId), item: item(scored.taskId) } : undefined)
+      feedbackOf(
+        scored,
+        attempt.answers,
+        sameKey ? { task: task(scored.taskId), item: item(scored.taskId) } : undefined
+      )
     )
   }
 }

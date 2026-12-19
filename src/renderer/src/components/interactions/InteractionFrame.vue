@@ -178,7 +178,13 @@ function mainShortcut(event: KeyboardEvent): void {
       <div v-if="loading" class="surface-notice">
         <LoadingNotice :label="t.interactions.pageLoading" />
       </div>
-      <QuickBlock v-else-if="local && item.block" :item="item" :block="item.block" :locked="locked || !open" />
+      <!-- Ein Quiz übt lokal, solange es veröffentlicht ist (Ticket 28); jeder andere Baustein nur bei offener Frage. -->
+      <QuickBlock
+        v-else-if="local && item.block"
+        :item="item"
+        :block="item.block"
+        :locked="locked || !(open || (item.quiz && item.state === 'published'))"
+      />
       <div v-else-if="tabId === false" class="surface-notice">
         <p class="notice">
           {{

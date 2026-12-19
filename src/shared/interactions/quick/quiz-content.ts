@@ -140,7 +140,8 @@ function itemProblem(item: QuizItem, at: string): Refusal<'invalid_input'> | und
   if (foreign) return breach(`${at}/${foreign}`, 'unknown_field')
   const missing = REQUIRED[kind].find((key) => item[key as keyof QuizItem] === undefined)
   if (missing) return breach(`${at}/${missing}`, 'required')
-  if (kind === 'true_false') return typeof item.correct === 'boolean' ? undefined : breach(`${at}/correct`, 'wrong_type')
+  if (kind === 'true_false')
+    return typeof item.correct === 'boolean' ? undefined : breach(`${at}/correct`, 'wrong_type')
   if (kind !== 'single' && kind !== 'multiple') return undefined
   if (!Array.isArray(item.correct)) return breach(`${at}/correct`, 'wrong_type')
   if (kind === 'single' && item.correct.length > 1) return breach(`${at}/correct`, 'too_many')

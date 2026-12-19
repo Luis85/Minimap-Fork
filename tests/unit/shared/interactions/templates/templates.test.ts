@@ -86,7 +86,11 @@ describe('Standardvorlagen', () => {
     expect(model.tasks.map((task) => task.kind)).toEqual(['single', 'multiple', 'number', 'short_text'])
     // Lernmodus: jede Aufgabe hat Hinweis, Erklärung und Beleg.
     for (const item of (quiz.content as unknown as QuizContent).items)
-      expect(item).toMatchObject({ hint: expect.any(String), explanation: expect.any(String), evidence: expect.any(String) })
+      expect(item).toMatchObject({
+        hint: expect.any(String),
+        explanation: expect.any(String),
+        evidence: expect.any(String)
+      })
   })
 
   it('ein Quiz mit Lösung außerhalb der Optionen wird abgewiesen', () => {

@@ -97,7 +97,10 @@ describe('Selbsttest', () => {
     ])
     const shown = view(partly)
     expect(shown.stage).toBe('review')
-    expect(shown.attempt).toMatchObject({ marks: ['privacy'], missing: ['privacy', 'local', 'status', 'protocol', 'why'] })
+    expect(shown.attempt).toMatchObject({
+      marks: ['privacy'],
+      missing: ['privacy', 'local', 'status', 'protocol', 'why']
+    })
     expect(shown.attempt!.tasks[0]).toEqual({ taskId: 'delivery', answer: 'pending' })
     expect(applyQuizAction(quiz, partly, { type: 'submit' })).toEqual({
       reason: 'invalid_input',
@@ -148,7 +151,13 @@ describe('Auswertung und Fehlerwiederholung', () => {
     expect(running.attempt).toMatchObject({ attemptId: 'try-2', mode: 'test', retryOf: 'try-1', order: ['privacy'] })
     const done = play([{ type: 'answer', taskId: 'privacy', value: ['pick', 'comment'] }, { type: 'submit' }], retried)
     const shown = view(done)
-    expect(shown.result).toMatchObject({ attemptId: 'try-2', retryOf: 'try-1', state: 'final', score: 100, possible: 100 })
+    expect(shown.result).toMatchObject({
+      attemptId: 'try-2',
+      retryOf: 'try-1',
+      state: 'final',
+      score: 100,
+      possible: 100
+    })
     expect(shown.history).toEqual([
       expect.objectContaining({ attemptId: 'try-1', score: 500, possible: 700 }),
       expect.objectContaining({ attemptId: 'try-2', retryOf: 'try-1', score: 100, possible: 100 })

@@ -18,12 +18,7 @@ import * as v from 'valibot'
 import type { CheckpointView } from './checkpoint'
 import { localIdSchema } from './ids'
 import { judge } from './quiz-answers'
-import {
-  MAX_ATTEMPTS,
-  QUIZ_MODES,
-  type FinishedAttempt,
-  type QuizScoreRecord
-} from './quiz-attempt'
+import { MAX_ATTEMPTS, QUIZ_MODES, type FinishedAttempt, type QuizScoreRecord } from './quiz-attempt'
 import type { Quiz, QuizTask } from './quiz-model'
 import { activeTasks, quizKeyFingerprint, scoreAttempt, type QuizScore } from './quiz-scoring'
 import { breach, refuse, type Refusal } from './reasons'
@@ -75,8 +70,8 @@ export const shownAttempt = (state: QuizRunState): FinishedAttempt | undefined =
 
 /** Die nächste freie Versuchs-ID: `try-<n>` über der höchsten vergebenen Nummer. */
 function nextAttemptId(state: QuizRunState): string {
-  const numbers = [...historyOf(state), ...(state.attempt ? [state.attempt] : [])].map(
-    (attempt) => Number(/^try-(\d+)$/.exec(attempt.attemptId)?.[1] ?? 0)
+  const numbers = [...historyOf(state), ...(state.attempt ? [state.attempt] : [])].map((attempt) =>
+    Number(/^try-(\d+)$/.exec(attempt.attemptId)?.[1] ?? 0)
   )
   return `try-${Math.max(0, ...numbers) + 1}`
 }
@@ -189,7 +184,8 @@ function answer(task: QuizTask, attempt: RunAttempt, value: TaskAction & { type:
   if (attempt.checked?.includes(task.id)) return refuse('conflict', '/taskId')
   const { [task.id]: _old, ...rest } = attempt.answers
   const given = value.value
-  if (given === null || given === '' || (Array.isArray(given) && given.length === 0)) return { ...attempt, answers: rest }
+  if (given === null || given === '' || (Array.isArray(given) && given.length === 0))
+    return { ...attempt, answers: rest }
   if (!fits(task, given)) return breach('/value', 'known_option')
   return { ...attempt, answers: { ...rest, [task.id]: given } }
 }
@@ -239,7 +235,8 @@ export function applyQuizAction(
 ): { run: QuizRunState } | RunRefusal {
   const attempt = currentAttempt(quiz, state)
   const done = (next: QuizRunState | RunRefusal) => ('reason' in next ? next : { run: next })
-  if (action.type === 'start') return done(begin(quiz, state, { mode: action.mode, order: quiz.tasks.map((t) => t.id) }))
+  if (action.type === 'start')
+    return done(begin(quiz, state, { mode: action.mode, order: quiz.tasks.map((t) => t.id) }))
   if (action.type === 'retry') return done(retry(quiz, state))
   if (action.type === 'restart')
     return attempt ? refuse('conflict', '/type') : { run: { quiz: { attempts: historyOf(state) } } }
