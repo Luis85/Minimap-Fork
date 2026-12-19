@@ -116,14 +116,14 @@ const arrow = useId()
           data-test="c4-element"
           @click="emit('select', box.id)"
         >
-          <span class="muted">
+          <span class="muted clamp-one">
             {{ t.elementKind[item.element.kind] }}
             <template v-if="item.instanceOf"> · {{ t.runs(item.instanceOf.label) }}</template>
+            <template v-if="!item.element.source"> · <span class="assumption">{{ t.assumption }}</span> </template>
           </span>
           <strong class="clamp">{{ item.element.label }}</strong>
           <span v-if="item.element.technology" class="muted clamp-one">[{{ item.element.technology }}]</span>
           <span class="clamp">{{ item.element.description }}</span>
-          <span v-if="!item.element.source" class="assumption">{{ t.assumption }}</span>
         </button>
       </div>
     </div>
@@ -206,6 +206,7 @@ const arrow = useId()
   color: var(--text);
   font: inherit;
   font-size: var(--text-s);
+  line-height: 1.25;
   text-align: start;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -224,6 +225,7 @@ const arrow = useId()
 }
 .element strong {
   font-size: var(--text-base);
+  line-height: 1.3;
 }
 .clamp,
 .clamp-one {
@@ -241,7 +243,6 @@ const arrow = useId()
   color: var(--muted);
 }
 .assumption {
-  margin-top: auto;
   color: var(--amber);
 }
 </style>

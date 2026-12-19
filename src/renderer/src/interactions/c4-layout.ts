@@ -10,31 +10,27 @@
  */
 import type { C4Element, C4Model } from '../../../shared/interactions/c4/model'
 import type { C4ResolvedView } from '../../../shared/interactions/c4/resolve'
+import { center, overlaps, routeOf, type C4Point, type C4Rect } from './c4-route'
 
-export interface C4Rect {
-  x: number
-  y: number
-  width: number
-  height: number
-}
+export type { C4Rect } from './c4-route'
 
-export interface C4Box extends C4Rect {
+interface C4Box extends C4Rect {
   id: string
 }
 
 /** Der Kasten einer Grenze mit seinem Kopf, in dem Name und Art stehen. */
-export interface C4Group extends C4Rect {
+interface C4Group extends C4Rect {
   id: string
   depth: number
   head: C4Rect
 }
 
 /** Eine Verbindung an der Stelle `index` der Sicht: Linie mit Pfeil am Ziel und die Fläche ihrer Beschriftung. */
-export interface C4Edge {
+interface C4Edge {
   index: number
   from: string
   to: string
-  points: [number, number][]
+  points: C4Point[]
   label: C4Rect
 }
 
@@ -46,14 +42,13 @@ export interface C4Layout {
   edges: C4Edge[]
 }
 
-export const C4_BOX = { width: 200, height: 128 }
-export const C4_LABEL = { width: 152, height: 40 }
+const C4_BOX = { width: 200, height: 128 }
+const C4_LABEL = { width: 152, height: 52 }
 const GAP_X = 176
 const GAP_Y = 56
 const PAD = 20
 const HEAD = 28
 const MARGIN = 24
-const SPREAD = 24
 
 interface Node {
   id: string
@@ -179,56 +174,12 @@ function place(item: Node, x: number, y: number, depth: number, into: { boxes: C
   }
 }
 
-const overlaps = (a: C4Rect, b: C4Rect): boolean =>
-  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-
-/** Wo die Linie von `inside` nach `toward` den Rand von `rect` verlässt. */
-function exit(rect: C4Rect, inside: [number, number], toward: [number, number]): [number, number] {
-  const [x, y] = inside
-  const dx = toward[0] - x
-  const dy = toward[1] - y
-  const limits = [
-    dx > 0 ? (rect.x + rect.width - x) / dx : dx < 0 ? (rect.x - x) / dx : Infinity,
-    dy > 0 ? (rect.y + rect.height - y) / dy : dy < 0 ? (rect.y - y) / dy : Infinity
-  ]
-  const t = Math.min(1, ...limits)
-  return [Math.round(x + dx * t), Math.round(y + dy * t)]
-}
-
-const center = (rect: C4Rect): [number, number] => [rect.x + rect.width / 2, rect.y + rect.height / 2]
-
-/** Die Linie einer Verbindung: versetzt nach ihrer Stelle unter den Verbindungen desselben Paars. */
-function lineOf(from: C4Box, to: C4Box, slot: number, count: number): [number, number][] {
-  if (from.id === to.id) {
-    const { x, y, width, height } = from
-    const right = x + width
-    return [
-      [right, y + height * 0.3 + slot * 8],
-      [right + 32, y + height * 0.3 + slot * 8],
-      [right + 32, y + height * 0.7 + slot * 8],
-      [right, y + height * 0.7 + slot * 8]
-    ]
-  }
-  // Die Normale zeigt für beide Richtungen eines Paars gleich, damit gegenläufige Linien nicht aufeinander liegen.
-  const [first, second] = from.id < to.id ? [from, to] : [to, from]
-  const [ax, ay] = center(first)
-  const [bx, by] = center(second)
-  const length = Math.hypot(bx - ax, by - ay) || 1
-  const normal: [number, number] = [-(by - ay) / length, (bx - ax) / length]
-  const step = count > 1 ? Math.min(SPREAD, (Math.min(C4_BOX.width, C4_BOX.height) - 16) / (count - 1)) : 0
-  const offset = (slot - (count - 1) / 2) * step
-  const shift = ([x, y]: [number, number]): [number, number] => [x + normal[0] * offset, y + normal[1] * offset]
-  const start = shift(center(from))
-  const end = shift(center(to))
-  return [exit(from, start, end), exit(to, end, start)]
-}
-
 const ALONG = [0.5, 0.38, 0.62, 0.26, 0.74, 0.14, 0.86]
 /** Seitliche Stufen in Höhe einer Beschriftung; zuerst zur Seite, auf die die Linie versetzt ist. */
 const ACROSS = [0, 1, -1, 2, -2, 3, -3]
 
 /** Eine freie Stelle für die Beschriftung entlang der Linie; `undefined`, wenn keine frei ist. */
-function labelOn(points: [number, number][], side: number, blocked: readonly C4Rect[], bounds: C4Rect) {
+function labelOn(points: readonly C4Point[], side: number, blocked: readonly C4Rect[], bounds: { width: number }) {
   const [[ax, ay], [bx, by]] = [points[0]!, points.at(-1)!]
   const length = Math.hypot(bx - ax, by - ay) || 1
   const normal = [-(by - ay) / length, (bx - ax) / length]
@@ -238,10 +189,18 @@ function labelOn(points: [number, number][], side: number, blocked: readonly C4R
       const x = Math.round(ax + (bx - ax) * t + normal[0]! * shift - C4_LABEL.width / 2)
       const y = Math.round(ay + (by - ay) * t + normal[1]! * shift - C4_LABEL.height / 2)
       const rect: C4Rect = { x, y, ...C4_LABEL }
-      const within = x >= 0 && y >= 0 && x + rect.width <= bounds.width && y + rect.height <= bounds.height
+      // Nach unten darf eine Beschriftung über die Zeichnung hinaus; die Fläche wächst mit.
+      const within = x >= 0 && y >= 0 && x + rect.width <= bounds.width
       if (within && !blocked.some((other) => overlaps(rect, other))) return rect
     }
   return undefined
+}
+
+/** Die Reihe unter der Zeichnung für Beschriftungen ohne freie Stelle, von links nach rechts. */
+function spillAt(count: number, width: number, top: number): C4Rect {
+  const perRow = Math.max(1, Math.floor((width - MARGIN) / (C4_LABEL.width + 8)))
+  const row = Math.floor(count / perRow)
+  return { x: MARGIN + (count % perRow) * (C4_LABEL.width + 8), y: top + row * (C4_LABEL.height + 8), ...C4_LABEL }
 }
 
 /** Das Layout der aufgelösten Sicht `shown`. */
@@ -254,35 +213,44 @@ export function layoutC4View(model: C4Model, shown: C4ResolvedView): C4Layout {
   const boxes = found.boxes.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))
   const byId = new Map(boxes.map((box) => [box.id, box]))
   const width = root.width + 2 * MARGIN
-  let height = root.height + 2 * MARGIN
   const pairOf = ({ from, to }: { from: string; to: string }) => [from, to].sort().join('\u0000')
   const pairs = shown.links.map(({ relation }) => pairOf(relation))
-  const blocked: C4Rect[] = [...boxes, ...found.groups.map((group) => group.head)]
-  const spill: C4Rect[] = []
-  const edges = shown.links.flatMap(({ relation }, index) => {
+  let rounds = 0
+  const routes = shown.links.flatMap(({ relation }, index) => {
     const from = byId.get(relation.from)
     const to = byId.get(relation.to)
     if (!from || !to) return []
-    const pair = pairs[index]
-    const slot = pairs.slice(0, index).filter((other) => other === pair).length
-    const count = pairs.filter((other) => other === pair).length
-    const points = lineOf(from, to, slot, count)
+    const same = (other: string) => other === pairs[index]
+    const pair = { slot: pairs.slice(0, index).filter(same).length, count: pairs.filter(same).length }
+    const others = boxes.filter((box) => box !== from && box !== to)
+    const route = routeOf(from, to, pair, others, rounds)
+    if (route.detour) rounds++
+    return [{ index, from, to, pair, ...route }]
+  })
+  const bottom = Math.max(root.height + MARGIN, ...routes.flatMap(({ points }) => points.map(([, y]) => y)))
+  let height = bottom + MARGIN
+  const blocked: C4Rect[] = [...boxes, ...found.groups.map((group) => group.head)]
+  const spill: C4Rect[] = []
+  let spillTop: number | undefined
+  const edges = routes.map(({ index, from, to, pair, points, detour }) => {
     // Die Seite, auf die die Linie im Paar versetzt ist, in Richtung ihrer eigenen Normalen gerechnet.
-    const side = (slot >= (count - 1) / 2 ? 1 : -1) * (from.id < to.id ? 1 : -1)
-    // Beschriftungen eines Paars stehen auf einem Raster um die Mittellinie, nicht um die versetzte Linie.
-    const base = from.id === to.id ? points : [center(from), center(to)]
-    let label = labelOn(base, side, blocked, { x: 0, y: 0, width, height })
-    if (!label) {
-      // Eine Reihe unter der Zeichnung, von links nach rechts, bei Bedarf eine weitere.
-      const perRow = Math.max(1, Math.floor((width - MARGIN) / (C4_LABEL.width + 8)))
-      const row = Math.floor(spill.length / perRow)
-      const column = spill.length % perRow
-      label = { x: MARGIN + column * (C4_LABEL.width + 8), y: root.height + MARGIN + GAP_Y / 2 + row * 48, ...C4_LABEL }
+    const side = (pair.slot >= (pair.count - 1) / 2 ? 1 : -1) * (from.id < to.id ? 1 : -1)
+    // Beschriftungen eines Paars stehen auf einem Raster um die Mittellinie, ein Umweg an seinem unteren Stück.
+    const base = detour ? points.slice(2, 4) : from === to ? points : [center(from), center(to)]
+    let label = labelOn(base, detour ? 1 : side, blocked, { width })
+    if (label) height = Math.max(height, label.y + label.height + MARGIN)
+    else {
+      spillTop ??= height - MARGIN + GAP_Y / 2
+      const top = spillTop
+      const free = (rect: C4Rect) => !blocked.some((other) => overlaps(rect, other))
+      let slot = spill.length
+      while (!free(spillAt(slot, width, top))) slot++
+      label = spillAt(slot, width, top)
       spill.push(label)
       height = Math.max(height, label.y + label.height + MARGIN)
     }
     blocked.push(label)
-    return [{ index, from: from.id, to: to.id, points, label }]
+    return { index, from: from.id, to: to.id, points, label }
   })
   return { width, height, boxes, groups: found.groups, edges }
 }

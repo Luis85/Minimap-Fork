@@ -46,7 +46,6 @@ export const interactionArchitecture = {
   openSource: 'Stelle öffnen',
   notFound: 'Datei nicht in der Umgebung',
   assumption: 'Annahme',
-  elements: 'Elemente',
   outside: 'Ohne Grenze',
   connections: 'Verbindungen',
   selection: 'Auswahl',

@@ -26,7 +26,7 @@ const content = {
     ]
   }
 }
-/** Alle drei Modi; v1 der App bietet informational noch nicht an (Rahmen fehlt, Ticket 07). */
+/** Alle drei Modi für die Entscheidung als Custom-Seite; v1 der App bietet informational seit Ticket 50 an (Bericht architecture). */
 const ALL_MODES = {
   purposes: ['decision'],
   modes: [...WAIT_MODES],

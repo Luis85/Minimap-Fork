@@ -11,7 +11,7 @@ import type { C4Element, C4Model } from '../../../shared/interactions/c4/model'
 import type { C4ResolvedElement, C4ResolvedView } from '../../../shared/interactions/c4/resolve'
 
 /** Elemente derselben Grenze; ohne Grenze stehen sie für sich. */
-export interface C4TextGroup {
+interface C4TextGroup {
   boundary?: C4Element
   elements: C4ResolvedElement[]
 }

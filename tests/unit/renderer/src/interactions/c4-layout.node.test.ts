@@ -3,6 +3,7 @@
 // Lange Namen ändern die Geometrie nicht, sie werden in der Oberfläche gekürzt und stehen ganz im Text.
 import { describe, expect, it } from 'vitest'
 import { layoutC4View, type C4Layout, type C4Rect } from '@src/renderer/src/interactions/c4-layout'
+import { blockedBy } from '@src/renderer/src/interactions/c4-route'
 import { readC4Model } from '@src/shared/interactions/c4/read'
 import { resolveC4View } from '@src/shared/interactions/c4/resolve'
 import type { C4Model } from '@src/shared/interactions/c4/model'
@@ -39,6 +40,11 @@ function expectReadable(layout: C4Layout): void {
     for (const box of boxes) expect(overlaps(label, box), `Beschriftung ${index} über ${box.id}`).toBe(false)
     for (const head of heads) expect(overlaps(label, head), `Beschriftung ${index} über Gruppenkopf`).toBe(false)
     for (const other of labels.slice(index + 1)) expect(overlaps(label, other), `Beschriftung ${index}`).toBe(false)
+  }
+  // Keine Linie läuft durch einen Kasten außer ihren beiden Enden.
+  for (const edge of layout.edges) {
+    const others = boxes.filter((box) => box.id !== edge.from && box.id !== edge.to)
+    expect(blockedBy(edge.points, others), `Linie ${edge.index} durch einen Kasten`).toBe(false)
   }
   for (const rect of [...boxes, ...labels, ...layout.groups])
     expect(inside(rect, { x: 0, y: 0, width: layout.width, height: layout.height })).toBe(true)
@@ -115,6 +121,34 @@ describe('C4-Layout', () => {
     expect(new Set(between.map((edge) => JSON.stringify(edge.points))).size).toBe(4)
     // Gestapelte Beschriftungen rücken zur Seite, aber keine fällt unter die Zeichnung.
     for (const edge of layout.edges) expect(distance(edge), `Beschriftung ${edge.index}`).toBeLessThan(140)
+  })
+
+  it('führt Verbindungen, die eine Spalte überspringen, um die Kästen dazwischen herum', () => {
+    const read = readC4Model(
+      changed([
+        {
+          pointer: '/relations/-',
+          value: { id: 'direct', from: 'user', to: 'cli', label: 'liest mit', protocol: 'TTY' }
+        },
+        { pointer: '/relations/-', value: { id: 'back', from: 'cli', to: 'user', label: 'zeigt', protocol: 'TTY' } },
+        {
+          pointer: '/relations/-',
+          value: { id: 'far', from: 'user', to: 'service', label: 'meldet', protocol: 'HTTPS' }
+        },
+        { pointer: '/views/0/links/-', value: 'direct' },
+        { pointer: '/views/0/links/-', value: 'back' },
+        { pointer: '/views/4/links/-', value: 'direct' },
+        { pointer: '/views/4/links/-', value: 'far' }
+      ])
+    )
+    if ('reason' in read) throw new Error(`${read.rule} an ${read.path}`)
+    for (const viewId of ['context', 'landscape']) {
+      const layout = layoutOf(read.model, viewId)
+      expectReadable(layout)
+      const detours = layout.edges.filter((edge) => edge.points.length > 2)
+      expect(detours.length).toBeGreaterThan(0)
+      expect(new Set(detours.map((edge) => edge.points[2]![1])).size).toBe(detours.length)
+    }
   })
 
   it('rechnet für dieselbe Sicht immer dieselbe Geometrie', () => {

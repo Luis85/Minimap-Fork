@@ -58,6 +58,8 @@ describe('architecture über MCP', () => {
     const renderer = quickRenderer(controller, id)
     expect(renderer.compose({ viewId: 'container' })).toHaveProperty('reason')
     expect(renderer.choose('context')).toHaveProperty('reason')
+    expect(renderer.decline()).toHaveProperty('reason')
+    expect(renderer.own('Bitte den Container zeigen')).toHaveProperty('reason')
     expect(controller.book().interactions[id]?.events).toEqual([])
   })
 

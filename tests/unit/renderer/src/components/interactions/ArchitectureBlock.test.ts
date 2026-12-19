@@ -4,9 +4,12 @@
 import { flushPromises } from '@vue/test-utils'
 import c4 from '@fixtures/agent-driven-interactions/c4/architecture.json'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import InteractionFrame from '@src/renderer/src/components/interactions/InteractionFrame.vue'
 import QuickBlock from '@src/renderer/src/components/interactions/QuickBlock.vue'
+import { openDecisions, sectionOf } from '@src/renderer/src/interactions/decision-list'
 import { entryPath, type EntryPath } from '@src/shared/brands'
 import { explorer } from '@src/shared/contract/explorer'
+import { interactions } from '@src/shared/contract/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
 import { quickFrameOf } from '@src/shared/interactions/quick/read'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -30,7 +33,10 @@ const item: FrameItem = {
 }
 
 beforeEach(() => opened.mockReset())
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 function mount(existing: EntryPath | null = entryPath('src', 'main', 'sessions', 'native-answers.ts')) {
   const api = createFakeApi()
@@ -159,5 +165,34 @@ describe('Baustein architecture', () => {
     expect(element(mounted, 'mini').attributes('aria-pressed')).toBe('true')
     expect(title(mounted)).toContain('Minimap im Kontext')
     expect(transmitted(mounted)).toBe(false)
+  })
+
+  it('steht im Rahmen als Bericht ohne Antwort: kein Zähler, keine Aktionen, keine Vorschau, Strg+Enter sendet nichts', async () => {
+    expect(openDecisions([item])).toBe(0)
+    expect(sectionOf(item)).toBe('learn')
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        disconnect(): void {}
+      }
+    )
+    vi.stubGlobal('matchMedia', () => ({ addEventListener: () => {}, removeEventListener: () => {} }))
+    const api = createFakeApi()
+    api.answer(interactions.open, () => ({ local: true }))
+    const { wrapper } = mountWithApp(InteractionFrame, { props: { item }, attach: true, api })
+    await flushPromises()
+    expect(wrapper.find('[data-test="block-architecture"]').exists()).toBe(true)
+    expect(wrapper.find('.frame-foot .actions').exists()).toBe(false)
+    expect(wrapper.find('[data-test="recipient"]').exists()).toBe(false)
+    const mini = wrapper.get('[data-c4-element="mini"]')
+    await mini.trigger('click')
+    await wrapper.get('[data-test="c4-down"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-test="c4-title"]').text()).toContain('Anwendungen in Minimap')
+    await wrapper.get('[data-test="c4-title"]').trigger('keydown', { key: 'Enter', ctrlKey: true, metaKey: true })
+    await flushPromises()
+    for (const call of [api.interactions.select, api.interactions.send, api.interactions.comment])
+      expect(call).not.toHaveBeenCalled()
   })
 })
