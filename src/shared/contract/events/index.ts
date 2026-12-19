@@ -33,8 +33,14 @@ export const kernelEvents = [
   ...workflowEvents
 ] as const
 
+/** Ein Ereignis irgendeiner Kern-Erweiterung: die Vereinigung ihrer Listen (bei mehreren schließt `flatMap` sie nicht selbst). */
+type PluginEventEntry = NonNullable<(typeof corePlugins)[number]['events']>[number]
+
 /** Der ganze Katalog: die Ereignisse des Kerns, dann die der Kern-Erweiterungen in der Folge von `corePlugins`. */
-export const coreEvents = [...kernelEvents, ...corePlugins.flatMap((plugin) => plugin.events ?? [])]
+export const coreEvents = [
+  ...kernelEvents,
+  ...corePlugins.flatMap((plugin): readonly PluginEventEntry[] => plugin.events ?? [])
+]
 
 type Catalog = (typeof coreEvents)[number]
 

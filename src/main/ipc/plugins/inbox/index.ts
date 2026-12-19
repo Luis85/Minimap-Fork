@@ -2,7 +2,8 @@
  * Haupt-Teil der Agent Inbox (erweiterungen/08, vorher `app/inbox-lifecycle.ts`): `provides` baut ihre Dienste aus
  * ihren Ports und Teilen des Kerns, `routes` meldet ihre fünf Bereiche an, `contributes` gibt ihre Beiträge zu
  * Beenden, Hintergrund, Sessions, offenen Ordnern, Tray und der Zustellung des Workflows. Der Zusammenbau kennt die
- * Inbox nicht mehr; was sie besitzt, endet mit ihrem Bereich (Abschalten, Q11).
+ * Inbox nicht mehr; was sie besitzt, endet mit ihrem Bereich (Abschalten, Q11). Ihre Ereignisse `inbox.*`
+ * (architecture/127) entstehen in `./events.ts` aus den Ständen je offenem Ordner.
  */
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
 import { messages } from '../../../../shared/i18n/current'
@@ -42,6 +43,7 @@ import { routeInboxExchange } from '../../routes/inbox-exchange'
 import { routeInboxJobs } from '../../routes/inbox-jobs'
 import type { MainContributions } from '../contributions'
 import { defineMainPlugin, type PluginScope } from '../define'
+import { createInboxEvents } from './events'
 
 /** Die Ports der Inbox: Nur sie braucht sie, darum stehen sie im Bündel der Erweiterungen (erweiterungen/05). */
 interface InboxPorts {
@@ -110,18 +112,28 @@ function traySection(entries: TrayEntries): AppTraySection {
  * über den Behälter (`agentDelivery`), nicht über den Schreiber der Inbox.
  */
 export function inboxAgentDelivery(
-  writer: Pick<InboxThreadWriter, 'create'>
+  writer: Pick<InboxThreadWriter, 'create'>,
+  /** Die Zustellung beginnt; `done` nennt das angelegte Gespräch für `from: 'workflow'` (architecture/127). */
+  delivery?: () => { done(threadId?: string): void }
 ): NonNullable<MainContributions['agentDelivery']> {
   return async (environment, { text, target }) => {
-    const chat = await writer.create(environment, {
-      kind: 'message',
-      body: text,
-      to: [target],
-      mode: 'addressed',
-      expectsResponse: false,
-      references: []
-    })
-    return 'reason' in chat ? { ok: false, failure: 'uncertain' } : { ok: true, threadId: chat.id }
+    const running = delivery?.()
+    let threadId: string | undefined
+    try {
+      const chat = await writer.create(environment, {
+        kind: 'message',
+        body: text,
+        to: [target],
+        mode: 'addressed',
+        expectsResponse: false,
+        references: []
+      })
+      if ('reason' in chat) return { ok: false, failure: 'uncertain' }
+      threadId = chat.id
+      return { ok: true, threadId }
+    } finally {
+      running?.done(threadId)
+    }
   }
 }
 
@@ -130,7 +142,7 @@ export function inboxAgentDelivery(
  * schließt ihre Journale mit `closes`: Wieder eingeschaltet startet die Inbox erst danach, sonst schrieben zwei
  * Zustellungen in ein Journal (erweiterungen/08).
  */
-function provideInbox(parts: InboxParts, scope: PluginScope) {
+function provideInbox(parts: InboxParts, scope: PluginScope<typeof inboxPlugin>) {
   const { own } = scope
   const { ports, registry } = parts
   const { file } = parts.appFiles
@@ -169,9 +181,11 @@ function provideInbox(parts: InboxParts, scope: PluginScope) {
   own(services.inbox)
   scope.closes({ close: async () => void (await inboxDelivery.shutdown()) })
   const inboxBackground = own(createInboxBackground({ tray: slot, data: parts.appData, delivery: inboxDelivery }))
+  // Die Ereignisse der Inbox aus den Ständen je offenem Ordner (architecture/127); abgeschaltet enden die Abos.
+  const events = createInboxEvents(scope)
   function environmentOpened(root: AbsolutePath) {
     let active = true
-    const attention = watchInbox(root, (ids) => registry.showPluginAttention?.(root, ids))
+    const attention = watchInbox(root, (ids) => registry.showPluginAttention?.(root, ids), events.receive)
     if (inboxCoordinator) void inboxBackground.change(inboxCoordinator, root, () => active)
     return {
       dispose() {
@@ -188,7 +202,7 @@ function provideInbox(parts: InboxParts, scope: PluginScope) {
     environmentOpened,
     tray: () => entries && traySection(entries),
     trayArrived: () => inboxBackground.trayArrived(),
-    agentDelivery: inboxAgentDelivery(services.inboxWriter),
+    agentDelivery: inboxAgentDelivery(services.inboxWriter, events.workflowDelivery),
     // Die Gespräche der Prüfung für den Workflow; ohne Koordinator keine, wie ohne Inbox.
     ...(inboxCoordinator && {
       reviewInbox: {

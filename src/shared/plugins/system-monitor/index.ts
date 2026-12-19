@@ -2,10 +2,15 @@
  * Der Systemmonitor als Kern-Erweiterung (erweiterungen/04, systemmonitor/01–03): Bereich `monitor`, die Seite
  * `monitor` und der Befehl `system-monitor` mit Kürzel. Seine übrigen Dateien bleiben, wo sie waren; Haupt- und
  * Renderer-Teil stehen in `src/main/ipc/plugins/system-monitor/` und `src/renderer/src/plugins/system-monitor/`.
+ *
+ * Ereignis (architecture/127): `system-monitor.pressure-changed`, wenn die Stufe der Last wechselt
+ * (`shared/system-monitor/pressure.ts`), nie je Messung.
  */
 import { monitor } from '../../contract/monitor'
 import { systemMonitor as de } from '../../i18n/de/system-monitor'
 import { systemMonitor as en } from '../../i18n/en/system-monitor'
+import { defineEvents } from '../../contract/events/define-events'
+import { PRESSURE_LEVELS } from '../../system-monitor/pressure'
 import { definePlugin } from '../define'
 
 export const systemMonitorPlugin = definePlugin({
@@ -33,5 +38,10 @@ export const systemMonitorPlugin = definePlugin({
   },
   // Misst nur, solange sie sichtbar ist: Die Seite will wissen, ob sie verdeckt ist.
   pages: { monitor: { hidden: true } },
-  events: []
+  events: defineEvents('system-monitor', {
+    'pressure-changed': {
+      summary: 'The memory pressure of the system changed to normal, high or critical.',
+      payload: { level: { type: 'choice', options: PRESSURE_LEVELS } }
+    }
+  })
 })

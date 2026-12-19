@@ -27,7 +27,7 @@ function setUp() {
     worktreeHolds: { held: held as never }
   }
   const route = routeHarness((router) =>
-    worktreesMain.routes(router, parts, { provided: undefined, used: {} as never })
+    worktreesMain.routes(router, parts as never, { provided: { seed: vi.fn() }, used: {} as never })
   )
   return { worktrees, held, shell, route }
 }

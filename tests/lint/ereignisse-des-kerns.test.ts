@@ -51,7 +51,13 @@ const ORIGINS: Record<CoreEventName, readonly [extension: string, origin: string
   'git.branch-changed': ['git', 'src/main/ipc/plugins/git/events.ts'],
   'git.head-moved': ['git', 'src/main/ipc/plugins/git/events.ts'],
   'git.status-changed': ['git', 'src/main/ipc/plugins/git/events.ts'],
-  'git.upstream-changed': ['git', 'src/main/ipc/plugins/git/events.ts']
+  'git.upstream-changed': ['git', 'src/main/ipc/plugins/git/events.ts'],
+  'system-monitor.pressure-changed': ['system-monitor', 'src/main/ipc/plugins/system-monitor/index.ts'],
+  'inbox.message-received': ['inbox', 'src/main/ipc/plugins/inbox/events.ts'],
+  'inbox.message-answered': ['inbox', 'src/main/ipc/plugins/inbox/events.ts'],
+  'canvas.saved': ['canvas', 'src/main/ipc/plugins/canvas/index.ts'],
+  'worktrees.added': ['worktrees', 'src/main/ipc/plugins/worktrees/events.ts'],
+  'worktrees.removed': ['worktrees', 'src/main/ipc/plugins/worktrees/events.ts']
 }
 
 /**

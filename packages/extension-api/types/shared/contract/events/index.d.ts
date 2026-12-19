@@ -99,6 +99,26 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     state: "ahead" | "behind" | "none" | "diverged" | "in-sync";
     environment: string & v.Brand<"AbsolutePath">;
     checkout: string & v.Brand<"CheckoutId">;
+}> | CoreEventEntry<"system-monitor.pressure-changed", {
+    level: "high" | "normal" | "critical";
+}> | CoreEventEntry<"inbox.message-received", {
+    environment: string & v.Brand<"AbsolutePath">;
+    message: string & v.Brand<"InboxMessageId">;
+    from: "human" | "workflow" | "agent";
+}> | CoreEventEntry<"inbox.message-answered", {
+    environment: string & v.Brand<"AbsolutePath">;
+    message: string & v.Brand<"InboxMessageId">;
+}> | CoreEventEntry<"canvas.saved", {
+    environment: string & v.Brand<"AbsolutePath">;
+    canvas: string & v.Brand<"EntryPath">;
+}> | CoreEventEntry<"worktrees.added", {
+    environment: string & v.Brand<"AbsolutePath">;
+    worktree: string & v.Brand<"AbsolutePath">;
+    branch: string & v.Brand<"BranchName">;
+}> | CoreEventEntry<"worktrees.removed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    worktree: string & v.Brand<"AbsolutePath">;
+    branch: string & v.Brand<"BranchName">;
 }> | CoreEventEntry<"environment.opened", {
     environment: string & v.Brand<"AbsolutePath">;
 }> | CoreEventEntry<"environment.closed", {

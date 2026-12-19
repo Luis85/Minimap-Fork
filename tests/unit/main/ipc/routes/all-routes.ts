@@ -22,7 +22,7 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       sessions: {},
       nativeSessions: { mailProviders: [], overview: { onChanged: () => ({ dispose() {} }) } },
       windows: {},
-      // Git folgt beim Start den Worktrees für `git.*` (architecture/131).
+      // Git (`git.*`, architecture/131) und die Erweiterung Worktrees (architecture/127) hören beim Start auf die Listen der Wächter.
       worktrees: { onViewsChanged: () => ({ dispose() {} }) },
       files: {},
       scopes: createConnectionScopes(() => {}),
