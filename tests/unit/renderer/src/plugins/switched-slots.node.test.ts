@@ -33,14 +33,15 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       overview: slots.sessionOverviewItems.length,
       agents: slots.agentProfilesOf !== undefined
     })
-    // Die Worktrees tragen ebenso bei (erweiterungen/08): eine Quelle, Liste und Zähler ihres Bereichs.
+    // Die Worktrees tragen ebenso bei (erweiterungen/08): eine Quelle, Liste und Zähler ihres Bereichs; der
+    // Systemmonitor nur seine Liste (systemmonitor/04).
     const on = {
       followers: ['inbox'],
       sources: 2,
       status: 1,
       settings: 1,
       stdio: 1,
-      lists: ['inbox', 'worktrees'],
+      lists: ['monitor', 'inbox', 'worktrees'],
       counts: ['inbox', 'worktrees'],
       overview: 1,
       agents: true
@@ -55,7 +56,7 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       status: 0,
       settings: 0,
       stdio: 0,
-      lists: ['worktrees'],
+      lists: ['monitor', 'worktrees'],
       counts: ['worktrees'],
       overview: 0,
       agents: false
