@@ -11,6 +11,7 @@ import type { QuickTypeName } from '../../../../shared/interactions/quick/index'
 import BudgetBlock from './BudgetBlock.vue'
 import ComposeBlock from './ComposeBlock.vue'
 import QuickChoice from './QuickChoice.vue'
+import QuickStyle from './QuickStyle.vue'
 import ScopeBlock from './ScopeBlock.vue'
 
 defineProps<{ item: FrameItem; block: QuickTypeName; locked?: boolean }>()
@@ -23,7 +24,8 @@ const blocks = {
   // Ticket 45: Felder als flacher Compose-Baum (`field-type.ts`), Wörter aus dem Katalog.
   sources: ComposeBlock,
   bug: ComposeBlock,
-  handoff: ComposeBlock
+  handoff: ComposeBlock,
+  style: QuickStyle
 } satisfies Record<QuickTypeName, Component>
 </script>
 

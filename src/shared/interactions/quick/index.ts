@@ -26,6 +26,7 @@ import { choiceType } from './choice'
 import { composeType } from './compose'
 import { handoffType } from './handoff'
 import { scopeType } from './scope'
+import { styleType } from './style'
 import type { AnyQuickType } from './quick-type'
 import { sourcesType } from './sources'
 
@@ -39,7 +40,9 @@ const QUICK_TYPES = {
   // Quellen, Fehler und Übergabe (Ticket 45): im Rahmen ein flacher Baum der Antwortfelder (`field-type.ts`).
   sources: sourcesType,
   bug: bugType,
-  handoff: handoffType
+  handoff: handoffType,
+  // Stilauswahl (Ticket 47): Richtungen an denselben Beispieldaten, Entwurf als Ganzes in `values`.
+  style: styleType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
 /** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */

@@ -14,6 +14,7 @@ import { submissionOf, type FrameSend, type LocalDraft } from '../frame'
 import type { InteractionEventId } from '../ids'
 import { isFinal, type Interaction } from '../interaction'
 import { refuse } from '../reasons'
+import { answersInValues } from './quick-type'
 import { quickAnswerOf, quickFrameOf } from './read'
 
 interface Shown {
@@ -56,7 +57,8 @@ export function quickFrameSubmission(interaction: Interaction, send: FrameSend, 
   const shown = { version: send.version, eventId: send.eventId }
   if (send.action === 'decline') return quickSubmissionOf(interaction, { ...shown, action: 'decline' })
   if (send.action === 'own') return quickSubmissionOf(interaction, { ...shown, action: 'own', text: send.text ?? '' })
-  const compose = quickFrameOf(interaction.content, interaction.schema)?.compose !== undefined
+  const frame = quickFrameOf(interaction.content, interaction.schema)
+  const compose = frame !== undefined && answersInValues(frame)
   const known = interaction.events.some((event) => event.eventId === send.eventId)
   const field = compose ? 'values' : 'optionId'
   if (!known && !isFinal(interaction.state)) {

@@ -129,7 +129,7 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
       purposes: ['decision'],
       modes: ['blocking', 'non-blocking'],
       levels: ['quick', 'compose', 'custom'],
-      contentTypes: ['custom', 'choice', 'compose', 'budget', 'scope', 'sources', 'bug', 'handoff']
+      contentTypes: ['custom', 'choice', 'compose', 'budget', 'scope', 'sources', 'bug', 'handoff', 'style']
     })
     // choice rendert als Baustein im App-Rahmen (Q89, Ticket 11): angenommen und im Rahmen gelistet.
     const choice = await agent.call('create_interaction', {
