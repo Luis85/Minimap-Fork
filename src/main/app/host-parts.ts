@@ -171,17 +171,19 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         execPath: process.execPath,
         entry: mainEntry
       }),
-    logged: (log, environment = noEndpointVariables, appFiles) => {
+    logged: (log, environment = noEndpointVariables, appFiles, ollamaSettings) => {
       const data = claudeData(platform, log, fileWatcher)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
       const agents = withAgentEnvironment(platform, environment)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
       const gemini = geminiProvider(platform, fileWatcher, { environment })
-      // Nur als Chat (G1, ADR 0029); den Port und `num_ctx` stellt ab ollama-integration/09 die Einstellung.
-      const ollama = ollamaOn(platform.id, undefined, appFiles && ollamaChatParts(appFiles))
+      // Nur als Chat (G1, ADR 0029); Port und `num_ctx` je Modell aus den Einstellungen (ollama-integration/09).
+      const chat = appFiles && { ...ollamaChatParts(appFiles), contextLength: ollamaSettings?.contextLength }
+      const ollama = ollamaOn(platform.id, ollamaSettings?.port, chat)
       return {
         agentProvider: claude,
         additionalProviders: [gemini, ollama.instance],
+        ollama,
         sessionPreferences: data,
         dialog: electronDialog(windowOfPage),
         shell: electronShell,

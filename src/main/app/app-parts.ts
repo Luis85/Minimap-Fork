@@ -7,6 +7,7 @@ import type { ResolveExecutable } from '../providers'
 import type { AppWindows, WindowParts } from '../windows'
 import type { StartClock } from '../diagnostics'
 import type { ProviderInstance } from '../ports/provider-instance'
+import type { OllamaProbe, OllamaSettings } from '../ports/ollama-api'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { TextSearch } from '../ports/text-search'
@@ -103,9 +104,15 @@ export interface AppParts extends StudioAppParts {
    * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
    * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80). `environment`: die
    * Variablen des MCP-Endpunkts für die Turns ohne Terminal (mcp-server/03, Q9). `appFiles`: die Ordner der App,
-   * etwa für die Kontextdateien von Ollama (ollama-integration/06).
+   * etwa für die Kontextdateien von Ollama (ollama-integration/06). `ollama`: Port und `num_ctx` je Modell aus den
+   * Einstellungen (ollama-integration/09); fehlt, gelten die Vorgaben.
    */
-  logged(log: Logger, environment?: EndpointVariables, appFiles?: Pick<AppFiles, 'file'>): LoggedParts
+  logged(
+    log: Logger,
+    environment?: EndpointVariables,
+    appFiles?: Pick<AppFiles, 'file'>,
+    ollama?: OllamaSettings
+  ): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (performance/03). */
   startClock?: StartClock
   /** Nur für den E2E-Einstieg. */
@@ -121,4 +128,6 @@ interface LoggedParts extends SystemHost {
   agentProvider: AgentProvider & { sessions: AgentSessions }
   additionalProviders?: readonly ProviderInstance[]
   sessionPreferences: SessionPreferences
+  /** Zustand und Modelle von Ollama für die Einstellungen (ollama-integration/09); fehlt: „nicht installiert“. */
+  ollama?: OllamaProbe
 }

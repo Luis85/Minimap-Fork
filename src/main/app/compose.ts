@@ -29,7 +29,7 @@ import type { AppCommands } from '../ports/menu-host'
 import { createQuit, runningShells } from '../quit'
 import { createSessions, sessionActions } from '../sessions'
 import { composeContributions } from './contribution-parts'
-import { createSettings } from '../settings'
+import { createSettings, ollamaSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { composeMcpEndpoint } from './mcp-endpoint-parts'
 import { messages } from '../../shared/i18n/current'
@@ -113,7 +113,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Der Abbau beendet jedes Terminal (und unter Windows den Helfer).
   // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY und jeder Agent bekommt MINIMAP_MCP_TOKEN und _PORT (Q9).
   const { mcpEndpoint, pty } = composeMcpEndpoint(parts, { appFiles, log, own }, () => ({ settings, broadcast }))
-  const loggedParts = logged(log, mcpEndpoint.environment, appFiles)
+  const loggedParts = logged(log, mcpEndpoint.environment, appFiles, ollamaSettings(() => settings))
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
@@ -335,6 +335,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       preferences,
       policy,
       ownership,
+      ollama: loggedParts.ollama,
       windows: {
         showStartPage: windows.showStartWindow,
         showMenu: (page, point) => parts.menus.popupAppMenu(page, point)

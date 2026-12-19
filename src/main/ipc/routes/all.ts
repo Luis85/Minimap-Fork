@@ -65,6 +65,8 @@ import { routeBrowser } from './browser'
 import { scheduledChecks } from './native-automation'
 import { routePreview } from './preview'
 import { routeProviders } from './providers'
+import { routeOllama } from './ollama'
+import type { OllamaProbe } from '../../ports/ollama-api'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
 import { routeRecent } from './recent'
 import { routeSearch } from './search'
@@ -183,6 +185,8 @@ export interface RouteDependencies {
   policy: ProviderPolicy
   ownership: import('../../providers').SessionOwnership
   preferences: ProviderPreferencesPort
+  /** Zustand und Modelle von Ollama für die Einstellungen (ollama-integration/09); fehlt: „nicht installiert“. */
+  ollama?: OllamaProbe | undefined
   list: Sessions
   opener: EnvironmentOpener
   language: AppLanguage
@@ -310,6 +314,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         system.dialog,
         list?.invalidateSessionMetadata
       ),
+      routeOllama(router, parts.ollama),
       routeNewSession(router, { ...newSessionParts, checkout }),
       routeExplorer(router, {
         host: platform.id,
