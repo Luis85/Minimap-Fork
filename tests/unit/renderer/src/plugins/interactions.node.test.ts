@@ -10,9 +10,9 @@ describe('Renderer-Teil der Interaktionsseiten', () => {
     expect(page && 'load' in page).toBe(true)
   })
 
-  it('trägt ihren Store und den Knopf über dem Raster bei, keine Befehle', () => {
+  it('trägt ihren Store, den Knopf über dem Raster und „Nächste Entscheidung“ bei (Ticket 07)', () => {
     expect(interactionsRenderer.followers).toBeTypeOf('function')
     expect(interactionsRenderer.overviewButtons).toHaveLength(1)
-    expect(interactionsRenderer.commands).toEqual({})
+    expect(Object.keys(interactionsRenderer.commands)).toEqual(['next-decision'])
   })
 })

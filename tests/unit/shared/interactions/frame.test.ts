@@ -177,4 +177,10 @@ describe('Gesendete Antwort und Statuswort', () => {
     })
     expect(frameItemOf(opened())).toBeUndefined()
   })
+
+  it('nennt Quiz und Bericht als Zweck, eine Entscheidung ohne (Ticket 07)', () => {
+    expect(frameItemOf(opened(args))).not.toHaveProperty('purpose')
+    expect(frameItemOf({ ...opened(args), purpose: 'quiz' })?.purpose).toBe('quiz')
+    expect(frameItemOf({ ...opened(args), purpose: 'report' })?.purpose).toBe('report')
+  })
 })

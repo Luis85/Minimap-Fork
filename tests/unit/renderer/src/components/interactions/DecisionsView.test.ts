@@ -68,16 +68,16 @@ describe('Seite „Entscheidungen“', () => {
   it('zeigt offene Fragen zuerst, den Rahmen der gewählten und wechselt per Liste', async () => {
     const { wrapper, api } = mountView([done, open])
     await flushPromises()
-    const entries = wrapper.findAll('nav button')
+    const entries = wrapper.findAll('nav button.question')
     expect(entries.map((entry) => [entry.get('.question-title').text(), entry.get('.question-state').text()])).toEqual([
       ['Offen', 'Offen'],
       ['Erledigt', 'Zugestellt']
     ])
     expect(entries[0]!.attributes('aria-current')).toBe('true')
-    expect(wrapper.get('h2').text()).toBe('Offen')
+    expect(wrapper.get('.frame h2').text()).toBe('Offen')
     await entries[1]!.trigger('click')
     await flushPromises()
-    expect(wrapper.get('h2').text()).toBe('Erledigt')
+    expect(wrapper.get('.frame h2').text()).toBe('Erledigt')
     expect(api.interactions.close).toHaveBeenCalledWith({ interactionId: 'i2' })
     expect(api.interactions.open).toHaveBeenLastCalledWith({ interactionId: 'i1' })
   })
@@ -91,17 +91,17 @@ describe('Seite „Entscheidungen“', () => {
     const { wrapper } = mountWithApp(DecisionsView, { api })
     useInteractionsStore().follow()
     await flushPromises()
-    expect(wrapper.get('h2').text()).toBe('Offen')
+    expect(wrapper.get('.frame h2').text()).toBe('Offen')
     items = [{ ...open, state: 'answered', sent: { kind: 'answer', optionId: 'top', delivery: 'stored' } }, next, done]
     api.emit('interactions.changed', {})
     await flushPromises()
-    const entries = wrapper.findAll('nav button')
+    const entries = wrapper.findAll('nav button.question')
     expect(entries.map((entry) => [entry.get('.question-title').text(), entry.get('.question-state').text()])).toEqual([
       ['Danach', 'Offen'],
       ['Offen', 'Gespeichert'],
       ['Erledigt', 'Zugestellt']
     ])
-    expect(wrapper.get('h2').text()).toBe('Offen')
+    expect(wrapper.get('.frame h2').text()).toBe('Offen')
     expect(entries[1]!.attributes('aria-current')).toBe('true')
   })
 
@@ -129,7 +129,7 @@ describe('Seite „Entscheidungen“', () => {
     }
     const { wrapper } = mountView([open, expired])
     await flushPromises()
-    const states = wrapper.findAll('nav button').map((entry) => entry.get('.question-state').text())
+    const states = wrapper.findAll('nav button.question').map((entry) => entry.get('.question-state').text())
     expect(states).toEqual(['Offen', 'Abgelaufen'])
   })
 

@@ -338,22 +338,7 @@ describe('Befehls-Register (user-interface/05)', () => {
   })
 
   it('nennt dem Terminal unter Windows nur die Strg+Umschalt-Buchstaben', () => {
-    expect([...menuLettersWithCtrlShift('win32')].sort()).toEqual([
-      'a',
-      'd',
-      'e',
-      'f',
-      'g',
-      'j',
-      'm',
-      'n',
-      'o',
-      'r',
-      's',
-      't',
-      'u',
-      'w'
-    ])
+    expect([...menuLettersWithCtrlShift('win32')].sort().join('')).toBe('adefgjkmnorstuw')
     expect([...menuLettersWithCtrlShift('darwin')]).toEqual(['t'])
   })
 

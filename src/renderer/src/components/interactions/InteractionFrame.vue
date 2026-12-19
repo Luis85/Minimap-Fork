@@ -45,8 +45,13 @@ const {
   () => props.item.interactionId,
   () => props.item.version
 )
-const writing = ref(false)
-const ownText = ref('')
+// Die eigene Antwort im Entwurf liegt im Store und übersteht so einen Wechsel der Frage (Ticket 07); steht dort ein
+// Text, auch ein leerer, wird geschrieben.
+const writing = computed(() => store.ownDrafts[props.item.interactionId] !== undefined)
+const ownText = computed({
+  get: () => store.ownDrafts[props.item.interactionId] ?? '',
+  set: (text: string) => store.draftOwn(props.item.interactionId, text)
+})
 /** Ob die technischen Daten der Vorschau aufgeklappt sind. */
 const showTechnical = ref(false)
 let generation = 0
@@ -133,14 +138,13 @@ async function act(action: 'send' | 'decline' | 'confirm', event: Event): Promis
 }
 
 async function startOwn(): Promise<void> {
-  writing.value = true
+  store.draftOwn(props.item.interactionId, ownText.value)
   await nextTick()
   ownField.value?.focus()
 }
 
 function cancelOwn(): void {
-  writing.value = false
-  ownText.value = ''
+  store.draftOwn(props.item.interactionId, undefined)
   void settleFocus()
 }
 
