@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { STEP_LIMIT } from '@src/main/adapters/ollama/run'
+import { silentlyTruncated, STEP_LIMIT } from '@src/main/adapters/ollama/run'
 import { chatLines } from '@tests/fakes/ollama-server'
 import {
   chatBodies,
@@ -203,6 +203,52 @@ describe('Die Schleife von Ollama', () => {
     const input = startInput(sessionId, cwd, 'Lies')
     await made.native.start(input)
     expect(await record.ended(input.runId)).toMatchObject({ kind: 'completed' })
+  })
+
+  // Gemessen mit Ollama 0.40.24 und qwen3:1.7b mit `think: true`: Runde 1 zählte 31 Prompt- und 426 Ausgabe-Tokens
+  // (1117 Zeichen Denken, 14 Zeichen Text), Runde 2 nur 62 Prompt-Tokens. `eval_count` enthält das Denken, das nie
+  // zurückgeht; die Untergrenze ist darum nur der vorige Prompt.
+  it('nimmt als Untergrenze nur den Prompt der vorigen Runde, nie ihre Ausgabe mit dem Denken (G33)', () => {
+    expect(silentlyTruncated(31, 62, 200)).toBe(false)
+    expect(silentlyTruncated(31, 30, 200)).toBe(true)
+    expect(silentlyTruncated(0, 0, 10_000)).toBe(false)
+  })
+
+  it('läuft nach einer Runde mit Denken weiter, obwohl der nächste Prompt unter Prompt und Ausgabe liegt (G33)', async () => {
+    const call = { id: 'call_1', name: 'read_file', arguments: { path: 'README.md' } }
+    // Die gemessenen Zahlen um den Systemprompt der Schleife erhöht (rund 100 Tokens), den die Messung nicht hatte.
+    const { cwd, made, record, sessionId } = await opened({
+      script: (_, count) =>
+        count === 0
+          ? {
+              lines: chatLines({
+                thinking: ['x'.repeat(1117)],
+                text: ['Ich lese nach.'],
+                calls: [call],
+                promptTokens: 131,
+                outputTokens: 426
+              })
+            }
+          : { lines: chatLines({ text: ['Fertig'], promptTokens: 162, outputTokens: 10 }) }
+    })
+    const input = startInput(sessionId, cwd, 'Lies', { effort: 'high' })
+    await made.native.start(input)
+    expect(await record.ended(input.runId)).toMatchObject({ kind: 'completed' })
+  })
+
+  it('endet auch nach einer Runde mit Denken mit „Kontext voll“, wenn der Prompt unter den vorigen fällt (G33)', async () => {
+    const call = { id: 'call_1', name: 'read_file', arguments: { path: 'README.md' } }
+    const { cwd, made, record, sessionId } = await opened({
+      script: (_, count) =>
+        count === 0
+          ? {
+              lines: chatLines({ thinking: ['x'.repeat(1117)], calls: [call], promptTokens: 300, outputTokens: 426 })
+            }
+          : { lines: chatLines({ text: ['Vergessen'], promptTokens: 250, outputTokens: 10 }) }
+    })
+    const input = startInput(sessionId, cwd, 'Lies', { effort: 'high' })
+    await made.native.start(input)
+    expect(await record.ended(input.runId)).toMatchObject({ kind: 'failed', reason: 'context-full' })
   })
 
   // Gemessen mit Ollama 0.40.24 und gemma3:1b bei `num_ctx` 512: 3020 Zeichen ergaben 259 Prompt-Tokens, die vorige

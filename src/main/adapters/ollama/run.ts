@@ -51,8 +51,8 @@ interface RunSetup {
   cwd: AbsolutePath
   context: OllamaContext
   /**
-   * Was die vorige Runde des Gesprächs gesendet hat (Prompt und Antwort, G33), auch über Läufe hinweg; die Schleife
-   * schreibt es nach jeder Antwort fort. Nur im Speicher: Nach einem Neustart beginnt der Vergleich neu.
+   * Die Prompt-Tokens der vorigen Runde des Gesprächs (G33), auch über Läufe hinweg; die Schleife schreibt sie nach
+   * jeder Antwort fort. Nur im Speicher: Nach einem Neustart beginnt der Vergleich neu.
    */
   sent: { tokens: number }
   save(): Promise<boolean>
@@ -190,10 +190,16 @@ async function callTools(setup: RunSetup, progress: Progress, calls: readonly Ol
 }
 
 /**
- * Verbrauch und Füllung einer Antwort (G21); ob der Kontext voll ist (G7). Zählt der Prompt weniger Tokens, als die
- * vorige Runde gesendet hat oder als die gesendeten Zeichen mindestens ergeben (`MIN_CHARS_PER_TOKEN`), hat Ollama
- * ihn still gekürzt (G33): Auch das ist voll. Ohne Zahl (0) kein Vergleich.
+ * Ob Ollama den Prompt still gekürzt hat (G33): Er zählt weniger Tokens als der Prompt der vorigen Runde oder als die
+ * gesendeten Zeichen mindestens ergeben (`MIN_CHARS_PER_TOKEN`). Die Ausgabe der vorigen Runde zählt nicht mit:
+ * `eval_count` enthält die Denkschritte, und die gehen nie zurück an den Server (`chatBody`). Ohne Zahl (0) kein
+ * Vergleich.
  */
+export function silentlyTruncated(previousPrompt: number, promptTokens: number, chars: number): boolean {
+  return promptTokens > 0 && promptTokens < Math.max(previousPrompt, chars / MIN_CHARS_PER_TOKEN)
+}
+
+/** Verbrauch und Füllung einer Antwort (G21); ob der Kontext voll ist (G7), auch still gekürzt (G33). */
 function account(setup: RunSetup, progress: Progress, done: OllamaChatDone, chars: number): boolean {
   const { promptTokens, outputTokens, doneReason } = done
   progress.usage.input += promptTokens
@@ -201,9 +207,8 @@ function account(setup: RunSetup, progress: Progress, done: OllamaChatDone, char
   const used = promptTokens + outputTokens
   const limit = setup.contextLength
   setup.emit({ kind: 'context-usage', usage: { used: Math.min(used, limit), limit } })
-  const floor = Math.max(setup.sent.tokens, chars / MIN_CHARS_PER_TOKEN)
-  const truncated = promptTokens > 0 && promptTokens < floor
-  setup.sent.tokens = used
+  const truncated = silentlyTruncated(setup.sent.tokens, promptTokens, chars)
+  setup.sent.tokens = promptTokens
   return truncated || doneReason === 'length' || used >= limit
 }
 
