@@ -33,8 +33,7 @@ export const interactionAccess: typeof German = {
       timeout: 'Timed out',
       'too-large': 'Too large',
       'unsupported-format': 'Unsupported format',
-      failed: 'Failed',
-      unavailable: 'Unavailable'
+      failed: 'Failed'
     },
     item: (method: string, url: string, purpose: string) => `${method} ${url}: ${purpose}`
   }

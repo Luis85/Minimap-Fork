@@ -7,7 +7,7 @@
  */
 
 /** Warum ein Ziel nicht geht: keine gültige `https`-Adresse ohne Zugangsdaten, oder ein lokales Ziel. */
-export type TargetProblem = 'invalid' | 'local'
+type TargetProblem = 'invalid' | 'local'
 
 /** Namen, die nie ins offene Netz zeigen. Ein Name ohne Punkt (`intranet`) zählt ebenso dazu. */
 const LOCAL_SUFFIXES = ['.localhost', '.local', '.internal', '.home.arpa', '.lan', '.intranet']

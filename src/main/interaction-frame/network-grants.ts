@@ -38,7 +38,7 @@ interface Held {
 }
 
 /** Die Antworten je Gast, nach Anfrage-ID. */
-export type GuestResponses = Readonly<Record<string, NetworkResult>>
+type GuestResponses = Readonly<Record<string, NetworkResult>>
 
 const requestsOf = (interaction: Interaction): readonly NetworkRequest[] => pageOf(interaction)?.network ?? []
 
@@ -109,7 +109,8 @@ export function createNetworkGrants(transport: NetworkTransport) {
   /** Ruft eine freigegebene Anfrage ab und merkt sich das Ergebnis, solange die Bindung noch gilt. */
   async function fetchFor(interaction: Interaction, request: NetworkRequest, binding: GrantBinding) {
     const result = await relayRequest(transport, request)
-    const entry = current(interaction, request)
+    // Nur vergleichen, nicht aufräumen: Eine Entscheidung für eine neuere Fassung bleibt stehen.
+    const entry = held.get(interaction.id)?.get(request.id)
     const still = entry && sameBinding(entry.binding, binding) ? entry : undefined
     if (result.ok) {
       if (still) Object.assign(still, { kept: result, outcome: 'received' })

@@ -1,7 +1,7 @@
 // Ticket 35: Netzaufrufe einer Custom-Seite nur nach Freigabe im Rahmen. Einmalrechte werden atomar verbraucht,
 // widerrufene und veraltete Rechte (andere Fassung, Session oder Anfrage) gelten nicht, und ohne Netz bleibt der
 // letzte Stand lesbar.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createNetworkGrants } from '@src/main/interaction-frame/network-grants'
 import { allowsPackageRequest, PACKAGE_CSP } from '@src/shared/interactions/guest-package'
 import type { Interaction } from '@src/shared/interactions/interaction'
@@ -176,6 +176,22 @@ describe('Freigaben für Netzaufrufe', () => {
     expect(grants.of('g1')).toEqual({ stand: fresh })
     expect(allowsPackageRequest(stand.url)).toBe(false)
     expect(PACKAGE_CSP).not.toMatch(/connect-src/)
+  })
+
+  it('eine späte Antwort der alten Fassung löscht keine Entscheidung für die neue', async () => {
+    const { net, grants } = setup()
+    const interaction = page()
+    let answer: ((value: { status: number; contentType: string; body: Uint8Array }) => void) | undefined
+    net.transport.send = () => new Promise((resolve) => void (answer = resolve))
+    grants.decide(interaction, 1, 'stand', 'once')
+    const pending = grants.provide(interaction, 'g1')
+    await Promise.resolve()
+    const next = { ...interaction, version: 2 }
+    grants.decide(next, 2, 'stand', 'interaction')
+    await vi.waitFor(() => expect(answer).toBeDefined())
+    answer?.({ status: 200, contentType: 'text/plain', body: new TextEncoder().encode('alt') })
+    await pending
+    expect(itemOf(grants, next)).toEqual({ ...stand, decision: 'interaction' })
   })
 
   it('vergisst die Antworten eines Gastes, wenn er endet', async () => {

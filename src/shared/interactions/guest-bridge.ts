@@ -78,9 +78,6 @@ export function readGuestMessage(text: unknown): GuestProposal | undefined {
 /** So viele Nachrichten hält das SDK höchstens, solange die Bindung noch fehlt. */
 const MAX_QUEUED = 16
 
-/** Als JSON-Literal ohne `<`: So beendet kein Wert das umgebende `<script>`. */
-const literal = (value: unknown): string => JSON.stringify(value).replaceAll('<', '\\u003c')
-
 /**
  * Das SDK im Gast: `minimap` mit `select`, `request`, `saveState`,
  * `restoreState` und `response` (Ticket 35), eingefroren. Es steht als erstes Skript in jeder HTML-Datei
@@ -94,14 +91,15 @@ const literal = (value: unknown): string => JSON.stringify(value).replaceAll('<'
  * Anfrage `id` als Kopie, ohne Eintrag `{ ok: false, reason: 'not-granted' }`.
  */
 export function guestSdkSource(restored?: GuestState, responses?: Readonly<Record<string, NetworkResult>>): string {
-  const kept = literal(restored ?? null)
+  // Als JSON-Literal ohne `<`: So beendet kein Wert das umgebende `<script>`.
+  const kept = JSON.stringify(restored ?? null).replaceAll('<', '\\u003c')
+  const answers = JSON.stringify(responses ?? {}).replaceAll('<', '\\u003c')
   return `(() => {
   if ('minimap' in globalThis) return
   const queue = []
   let waiting = false
   const restored = ${kept}
-  const responses = ${literal(responses ?? {})}
-  const copy = (value) => JSON.parse(JSON.stringify(value))
+  const responses = ${answers}
   const flush = () => {
     const send = globalThis[${JSON.stringify(BRIDGE_BINDING)}]
     if (typeof send !== 'function') return false
@@ -133,10 +131,12 @@ export function guestSdkSource(restored?: GuestState, responses?: Readonly<Recor
     select: (selection) => void post({ v: 1, kind: 'selection', selection }),
     request: (request) => void post({ v: 1, kind: 'request', request }),
     saveState: (state) => void saveState(state),
-    restoreState: () => Promise.resolve(restored === null ? null : copy(restored)),
+    restoreState: () => Promise.resolve(restored === null ? null : JSON.parse(JSON.stringify(restored))),
     response: (id) =>
       Promise.resolve(
-        typeof id === 'string' && Object.hasOwn(responses, id) ? copy(responses[id]) : { ok: false, reason: 'not-granted' }
+        typeof id === 'string' && Object.hasOwn(responses, id)
+          ? JSON.parse(JSON.stringify(responses[id]))
+          : { ok: false, reason: 'not-granted' }
       )
   })
   Object.defineProperty(globalThis, 'minimap', { value: minimap, enumerable: false, writable: false, configurable: false })

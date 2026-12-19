@@ -1,6 +1,6 @@
 // Ticket 35: Der Host vermittelt genau die freigegebene Anfrage. Fremde Ziele, lokale Adressen (auch nach dem
 // Auflösen), unerlaubte Weiterleitungen, implizite Zugangsdaten, Größe, Zeit und Format sind begrenzt.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { NETWORK_LIMITS, relayRequest } from '@src/main/interaction-frame/network-relay'
 import type { NetworkRequest } from '@src/shared/interactions/network-access'
 import { fakeNetworkTransport } from '../../../fakes/network-transport'
@@ -109,5 +109,18 @@ describe('Netzaufruf über den Host', () => {
     const net = fakeNetworkTransport()
     net.state.offline = true
     expect(await relayRequest(net.transport, stand)).toEqual({ ok: false, reason: 'offline' })
+  })
+
+  it('wartet höchstens die Gesamtzeit, auch wenn der Transport nie antwortet', async () => {
+    vi.useFakeTimers()
+    try {
+      const net = fakeNetworkTransport()
+      net.transport.lookup = () => new Promise(() => undefined)
+      const pending = relayRequest(net.transport, stand)
+      await vi.advanceTimersByTimeAsync(NETWORK_LIMITS.totalMs)
+      expect(await pending).toEqual({ ok: false, reason: 'timeout' })
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })

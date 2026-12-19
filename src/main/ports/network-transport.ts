@@ -18,7 +18,7 @@
 import type { Refused } from '../../shared/file-problem'
 import type { NetworkMethod } from '../../shared/interactions/network-access'
 
-export type TransportReason = 'offline' | 'timeout' | 'too-large' | 'failed'
+type TransportReason = 'offline' | 'timeout' | 'too-large' | 'failed'
 
 export interface TransportRequest {
   method: NetworkMethod

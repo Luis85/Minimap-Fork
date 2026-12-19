@@ -15,7 +15,9 @@ export const NETWORK_LIMITS = {
   bytes: 256 * 1024,
   /** Höchste Wartezeit je Schritt (Anfrage oder Weiterleitung). */
   timeoutMs: 8_000,
-  redirects: 3
+  redirects: 3,
+  /** Höchste Wartezeit des ganzen Abrufs, auch wenn der Transport nie antwortet: Solange wartet das Öffnen des Gastes. */
+  totalMs: 12_000
 } as const
 
 type Vetted = { address: string } | { ok: false; reason: 'blocked-target' | 'offline' | 'failed' }
@@ -67,8 +69,23 @@ function resultOf(response: TransportResponse): RelayResult {
   return { ok: true, status: response.status, format: json ? 'json' : 'text', body, stale: false }
 }
 
-/** Ruft die Anfrage über den Transport ab und gibt das Ergebnis für die Seite zurück, nie einen Wurf. */
+/**
+ * Ruft die Anfrage über den Transport ab und gibt das Ergebnis für die Seite zurück, nie einen Wurf; nach
+ * `NETWORK_LIMITS.totalMs` ist es `timeout`, was auch immer der Transport noch tut.
+ */
 export async function relayRequest(transport: NetworkTransport, request: NetworkRequest): Promise<RelayResult> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const deadline = new Promise<RelayResult>((resolve) => {
+    timer = setTimeout(() => resolve({ ok: false, reason: 'timeout' }), NETWORK_LIMITS.totalMs)
+  })
+  try {
+    return await Promise.race([relayHops(transport, request), deadline])
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+async function relayHops(transport: NetworkTransport, request: NetworkRequest): Promise<RelayResult> {
   let url = request.url
   for (let hop = 0; hop <= NETWORK_LIMITS.redirects; hop++) {
     const target = await vetted(transport, url)

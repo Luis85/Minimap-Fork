@@ -41,8 +41,7 @@ export const interactionAccess = {
       timeout: 'Zeitüberschreitung',
       'too-large': 'Zu groß',
       'unsupported-format': 'Format nicht unterstützt',
-      failed: 'Fehlgeschlagen',
-      unavailable: 'Nicht verfügbar'
+      failed: 'Fehlgeschlagen'
     },
     /** Methode, Ziel und Zweck, für Vorleser als Name der Gruppe. */
     item: (method: string, url: string, purpose: string) => `${method} ${url}: ${purpose}`

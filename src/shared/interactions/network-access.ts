@@ -70,8 +70,6 @@ export function networkChoicesFor(method: NetworkMethod): readonly FileDecision[
 export const NETWORK_FAILURES = [
   /** Keine gültige Freigabe. */
   'not-granted',
-  /** Dieser Build vermittelt keine Netzaufrufe. */
-  'unavailable',
   /** Das Ziel ist lokal oder ungültig, auch nach dem Auflösen des Namens. */
   'blocked-target',
   /** Eine Weiterleitung auf eine andere Herkunft, bei einer ändernden Anfrage oder zu viele. */
@@ -97,9 +95,7 @@ export interface NetworkResponse {
 export type NetworkResult = NetworkResponse | { ok: false; reason: NetworkFailure }
 
 /** Was ein Abruf über den Host ergibt: Freigabe und Verfügbarkeit sind da schon geprüft. */
-export type RelayResult =
-  | NetworkResponse
-  | { ok: false; reason: Exclude<NetworkFailure, 'not-granted' | 'unavailable'> }
+export type RelayResult = NetworkResponse | { ok: false; reason: Exclude<NetworkFailure, 'not-granted'> }
 
 /** Wie der letzte Abruf ausging: neu erhalten, letzter Stand statt neuer Antwort, oder der Grund. */
 export type NetworkOutcome = 'received' | 'kept' | Exclude<NetworkFailure, 'not-granted'>
