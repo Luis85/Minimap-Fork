@@ -5,16 +5,16 @@
  * `docs/howto/neue-kern-erweiterung.md`.
  */
 import { canvasPlugin } from './canvas'
-import type { Plugin } from './define'
+import { checkedPlugins, type Plugin } from './define'
 import { inboxPlugin } from './inbox'
 import { systemMonitorPlugin } from './system-monitor'
 import { worktreesPlugin } from './worktrees'
 
-export const corePlugins = [
+export const corePlugins = checkedPlugins([
   systemMonitorPlugin,
   inboxPlugin,
   canvasPlugin,
   worktreesPlugin
-] as const satisfies readonly Plugin[]
+] as const satisfies readonly Plugin[])
 
 export type CorePlugins = typeof corePlugins

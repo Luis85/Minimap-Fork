@@ -3,7 +3,7 @@ stage: backlog
 ---
 # 35: Fähigkeiten im Hauptprozess für Nutzer-Erweiterungen über den Erweiterungs-Host
 
-**What to build:** Eine Nutzer-Erweiterung bietet Fähigkeiten an, die der Kern im Hauptprozess nutzt (etwa `message-delivery`, später `review-threads`). Ihr Haupt-Teil läuft im Erweiterungs-Host (Q12), darum gehen Aufruf und Antwort über den MessagePort, geprüft mit den Schemas der Fähigkeit. Folgeticket zu [26](26-faehigkeiten-statt-einzel-haken.md), Entscheidung 6 (b). Abgespalten aus dem Review der Erweiterungs-Architektur vom 18. Dezember 2026 (Befund 4).
+**What to build:** Eine Nutzer-Erweiterung bietet Fähigkeiten an, die der Kern im Hauptprozess nutzt (zuerst `message-delivery`; `review-threads` bleibt dem Kern vorbehalten, Entscheidung 3). Ihr Haupt-Teil läuft im Erweiterungs-Host (Q12), darum gehen Aufruf und Antwort über den MessagePort, geprüft mit den Schemas der Fähigkeit. Folgeticket zu [26](26-faehigkeiten-statt-einzel-haken.md), Entscheidung 6 (b). Abgespalten aus dem Review der Erweiterungs-Architektur vom 18. Dezember 2026 (Befund 4).
 
 **Type:** task
 
@@ -21,13 +21,15 @@ Vom Nutzer am 2026-12-18 abgenommen.
 2. Was gilt, wenn der Anbieter im Host nicht rechtzeitig antwortet oder der Host abstürzt? **Entschieden (Nutzer, 2026-12-18):** (a) ein Ergebnis mit Grund aus der geschlossenen Menge der Fähigkeit, mit derselben Frist wie `activate`. Nach dem Review der Pläne (Nutzer, 2026-12-18) genauer:
    - `unavailable` gilt nur, wenn der Aufruf den Host nie erreichte (keine Instanz, keine Verbindung in der Frist, ungültige Eingabe). Dann verhält sich der Kern wie ohne Anbieter.
    - Lief die Frist *nach* dem Senden ab oder stürzte der Host danach ab, liefert eine Methode, die schreibt (Marke `writes`, heute nur `deliver`), ihren eigenen Grund für „vielleicht“: `uncertain`, im Workflow `unknown`. So kommt keine Nachricht doppelt. Methoden, die nur lesen, liefern auch dann `unavailable`.
-   - Ausnahme für `review-threads.root`: `unavailable` wirkt wie eine gescheiterte Zuordnung, nicht wie ohne Anbieter (27, Offen 1).
+   - Für `review-threads.root` gilt weiter die Regel aus 27 (`unavailable` wirkt wie eine gescheiterte Zuordnung); über den Host läuft `review-threads` nach Entscheidung 3 nicht.
    Verworfen: (b) Warten bis zum Neustart des Hosts; immer `unavailable` auch nach dem Senden (Offen 1 a).
+3. Welche Haupt-Fähigkeiten öffnet 35 für Nutzer? **Entschieden (Nutzer, 2026-12-18):** nur `message-delivery`. `review-threads` bleibt `OFFERED_BY: 'core'`, obwohl seine Haupt-Seite seit 27 ganz asynchron ist; ebenso `session-tools` (32) und `trust-exemption` (32, Q7). Asynchrone Methoden machen eine Fähigkeit nicht von selbst `'any'`; jede Öffnung für Nutzer ist eine eigene Entscheidung.
 
 ## Abnahmekriterien
 
 - [ ] Das Manifest nimmt Haupt-Fähigkeiten unter `capabilities` an (bis hier `invalid-manifest`, [26](26-faehigkeiten-statt-einzel-haken.md)). Prüfweg: Unit-Test in `tests/unit/shared/extension-api/manifest.test.ts`.
 - [ ] Eine Probe-Nutzer-Erweiterung bietet `message-delivery` aus ihrem Haupt-Teil an, und der Workflow stellt darüber zu. Prüfweg: Unit-Test mit Fake-Host unter `tests/unit/main/ipc/plugins/`.
+- [ ] Nur `message-delivery` ist für Nutzer geöffnet (Entscheidung 3): `review-threads` bleibt `OFFERED_BY: 'core'`; bietet eine Nutzer-Erweiterung `review-threads` an, ist ihr Manifest `invalid-manifest` mit Pfad `capabilities`. Prüfweg: Unit-Tests `tests/unit/shared/capabilities/catalog.test.ts` (`userMayOffer('review-threads') === false`) und `tests/unit/shared/extension-api/manifest.test.ts`.
 - [ ] Eingabe und Antwort werden auf beiden Seiten mit den Schemas der Fähigkeit geprüft; eine ungültige Antwort ist ein Ergebnis mit Grund, kein Wurf. Prüfweg: Unit-Test.
 - [ ] Erreicht ein Aufruf den Host nicht (keine Instanz, keine Verbindung in der Frist von `activate`, ungültige Eingabe), ist das `unavailable`, und der Kern verhält sich wie ohne Anbieter. Läuft die Frist nach dem Senden ab oder stürzt der Host danach ab, liefert `deliver` (`writes`) `uncertain` und der Workflow `unknown`; eine Methode, die nur liest, liefert `unavailable` (Entscheidung 2). Prüfweg: Unit-Test mit einem Host, der nicht antwortet, je vor und nach dem Senden.
 - [ ] `docs/erweiterungs-api.md` und `docs/breaking-changes.md` nennen den Weg. Prüfweg: Grep nach „Fähigkeit“ in beiden.
@@ -50,7 +52,7 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf den Plänen von 
 
 ### Festlegungen (aus Ticket, Spec und Hausstil)
 
-- **`OFFERED_BY` bleibt eine ausdrückliche Tabelle.** 35 schaltet `message-delivery` und `review-threads` auf `'any'`: 27 hat die Haupt-Seite von `review-threads` ganz asynchron gebaut (entschieden in 27). Spätere asynchrone Haupt-Fähigkeiten folgen derselben Regel, etwa `session-tools` aus 32 (`'any'`).
+- **`OFFERED_BY` bleibt eine ausdrückliche Tabelle.** 35 schaltet nur `message-delivery` auf `'any'` (Entscheidung 3). `review-threads` bleibt `'core'`, obwohl 27 die Haupt-Seite ganz asynchron gebaut hat; ebenso `session-tools` aus 32 (`'core'`, vorerst). Asynchron ist nötig, nicht hinreichend: Jede Öffnung für Nutzer ist eine eigene Entscheidung und eine Zeile in `names.ts`.
 - **`trust-exemption` bleibt für immer `core`** (32, Entscheidung 4; Q7). Die Regel hängt nicht an `sync` (sie muss auch halten, wenn `covers` einmal asynchron wird), sondern steht mit Namen in einem Test. Dazu eine Typsperre: Eine Fähigkeit mit synchroner Haupt-Methode kann nicht `'any'` sein.
 - **Drei Sperren für Nutzer, jede mit Test:**
   1. Manifest: `crossIssues` meldet `invalid-manifest` mit Pfad `capabilities` für `!userMayOffer(name)` (26) und neu für eine Haupt-Fähigkeit ohne `main`-Eintrag.
@@ -70,8 +72,8 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf den Plänen von 
 export const OFFERED_BY = {
   'message-delivery': 'any',        // 35: über den Erweiterungs-Host
   'agent-directory': 'any', 'worktree-view': 'any',
-  'review-threads': 'any',          // 35: Haupt-Seite ganz asynchron (27)
-  // später: 'session-tools': 'any' (32, nur asynchron); 'trust-exemption': 'core' für immer (32, Q7)
+  'review-threads': 'core',         // asynchron seit 27, für Nutzer nicht geöffnet (35, Entscheidung 3)
+  // später: 'session-tools': 'core' (32, vorerst); 'trust-exemption': 'core' für immer (32, Q7)
 } as const satisfies Record<CapabilityName, 'any' | 'core'>
 
 // src/shared/capabilities/index.ts (26), neu: Typsperre
@@ -151,7 +153,7 @@ Neu:
   - `fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-nur-kern.json` (`capabilities: ['trust-exemption']`, `main`) legt 32 an, das nach 35 landet (siehe Schritt 1).
 
 Geändert:
-- `src/shared/capabilities/names.ts`: `OFFERED_BY['message-delivery'] = 'any'`, `OFFERED_BY['review-threads'] = 'any'`, Kommentar zu `session-tools` und `trust-exemption` (32).
+- `src/shared/capabilities/names.ts`: `OFFERED_BY['message-delivery'] = 'any'`; `review-threads` bleibt `'core'` (Kommentar: Entscheidung 3); Kommentar zu `session-tools` und `trust-exemption` (32).
 - `src/shared/capabilities/define.ts`: `MethodSpec.writes` (Offen 1); `message-delivery.ts`: `deliver` mit `writes: { maybe: 'uncertain' }`.
 - `src/shared/capabilities/index.ts`: Typsperre `UserOfferable`, `HostCapabilityName`.
 - `src/shared/capabilities/checked.ts`: `resultSchema`, `checkedAnswer` exportiert (vorher intern in `checkedImpl`).
@@ -174,7 +176,7 @@ Gelöscht: `fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-im-haupt.json`
 1. **Katalog umschalten** (Kriterium 1, Teil).
    - `OFFERED_BY['message-delivery'] = 'any'`; Typsperre `UserOfferable`; `HostCapabilityName`.
    - `resultSchema`/`checkedAnswer` aus `checked.ts` exportieren.
-   - `OFFERED_BY['review-threads'] = 'any'` (Haupt-Seite asynchron seit 27).
+   - `OFFERED_BY['review-threads']` bleibt `'core'` (Entscheidung 3); nur ein Kommentar in `names.ts`.
    - `MethodSpec.writes`; `deliver` mit `writes: { maybe: 'uncertain' }` (Offen 1).
    - 32 landet nach 35 und kennt `trust-exemption` hier noch nicht. 35 prüft die Typsperre und `userMayOffer` für jeden Namen mit synchroner Haupt-Methode; die Fälle mit dem Namen `trust-exemption` (Katalog, Manifest, Register, `host-capabilities`) ergänzt 32.
 2. **Manifest** (Kriterium 1).
@@ -198,7 +200,7 @@ Gelöscht: `fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-im-haupt.json`
 
 | Datei | Projekt | Was |
 |---|---|---|
-| `tests/unit/shared/capabilities/catalog.test.ts` (aus 26) | node | Der Fall „wer `main` hat, ist `core` (bis 35)“ wird: „jede Fähigkeit mit synchroner Haupt-Methode ist `core`“, „`message-delivery` und `review-threads` sind `any`“ und „nur `deliver` hat `writes`“. Mit Namen ergänzt 32 (landet nach 35, Schritt 1): `OFFERED_BY['trust-exemption']` ist `'core'` und `userMayOffer('trust-exemption')` ist `false` (Q7, 32), unabhängig von `sync`. Typtest mit `@ts-expect-error`: ein Katalog mit synchroner Haupt-Methode und `'any'` übersetzt nicht. |
+| `tests/unit/shared/capabilities/catalog.test.ts` (aus 26) | node | Der Fall „wer `main` hat, ist `core` (bis 35)“ wird: „jede Fähigkeit mit synchroner Haupt-Methode ist `core`“, „nur `message-delivery` ist `any`; `review-threads` ist `core`, `userMayOffer('review-threads') === false`“ und „nur `deliver` hat `writes`“. Mit Namen ergänzt 32 (landet nach 35, Schritt 1): `OFFERED_BY['trust-exemption']` ist `'core'` und `userMayOffer('trust-exemption')` ist `false` (Q7, 32), unabhängig von `sync`. Typtest mit `@ts-expect-error`: ein Katalog mit synchroner Haupt-Methode und `'any'` übersetzt nicht. |
 | `tests/unit/shared/capabilities/checked.test.ts` (aus 26) | node | `checkedAnswer`: gültiger Wert, eigener Grund (`uncertain`) durch; fremder Grund, falsche Form, `undefined` → `unavailable`. |
 | `tests/unit/shared/extension-api/manifest.test.ts` | node | Kriterium 1: `mit-haupt-faehigkeit.json` gültig; `haupt-faehigkeit-ohne-main.json` und (mit 32) `faehigkeit-nur-kern.json` → `invalid-manifest` mit `issues: ['capabilities']`. |
 | `tests/unit/main/adapters/extension-tools/offline.test.ts` | node | `validate_manifest` mit `faehigkeit-nur-kern.json` bzw. `haupt-faehigkeit-ohne-main.json` → Pfad `capabilities`. |
@@ -233,13 +235,13 @@ Kein neuer Fake unter `tests/fakes/`: `fakeHosts` und `supervised` stehen schon 
   > - Fähigkeiten mit synchronen Haupt-Methoden und `trust-exemption` bleiben Kern-Erweiterungen vorbehalten.
   > - Weg für bestehende Erweiterungen: keiner nötig, es kommt nur etwas hinzu. Ein Manifest, das bisher mit `message-delivery` als ungültig galt, ist jetzt gültig, wenn es `main` hat.
   > - Typenpaket: schmale Typen `MessageDeliveryOffer` in `api.d.ts`, keine neue Datei.
-  > - `review-threads` dürfen Nutzer jetzt ebenfalls im Haupt-Teil anbieten.
+  > - `review-threads` bleibt Kern-Erweiterungen vorbehalten; im Manifest einer Nutzer-Erweiterung ist es `invalid-manifest` mit Pfad `capabilities`.
 - `docs/erweiterungs-api.md`:
   - Tabelle des Manifests, Zeile `capabilities` (aus 26): Haupt-Fähigkeiten brauchen `main`; `trust-exemption` nie.
   - Abschnitt „Fähigkeiten“ (aus 26) um „Im Haupt-Teil (erweiterungen/35)“: Form des Bündels, Prüfung mit den Schemas des Kerns, Frist 10 s ab Senden, `unavailable`, welche Instanz antwortet (Offen 2), Abschalten ohne Neustart, „steht zurück“ hinter der Inbox.
   - Abschnitt „Haupt-Teil im Erweiterungs-Host“: ein Satz, dass der Kern neben `ext.<id>.*` auch Fähigkeiten ruft (`extension-host.capability`).
 - `.scratch/erweiterungen/specs/architektur.md` §5, Zeile „Fähigkeit“ (aus 26): „Nutzer erst Renderer (35)“ wird „Nutzer im Renderer direkt, im Hauptprozess über den Erweiterungs-Host (MessagePort, Schemas des Kerns auf beiden Seiten, Frist `HOST_ACTIVATE_MS`, sonst `unavailable`); synchrone Haupt-Methoden und `trust-exemption` nur Kern“. §1 (Schichten): ein Halbsatz, dass Fähigkeiten denselben Weg wie `ext.<id>.*` nehmen.
-- `docs/howto/neue-kern-erweiterung.md`, Abschnitt „Fähigkeiten“ (aus 26): Eine neue Haupt-Fähigkeit, die Nutzer anbieten dürfen, hat nur asynchrone Methoden und `OFFERED_BY: 'any'`; die Typsperre prüft das.
+- `docs/howto/neue-kern-erweiterung.md`, Abschnitt „Fähigkeiten“ (aus 26): Eine neue Haupt-Fähigkeit, die Nutzer anbieten dürfen, hat nur asynchrone Methoden und `OFFERED_BY: 'any'`; die Typsperre prüft das. Asynchron allein öffnet nichts: `'any'` setzt erst eine eigene Entscheidung (Beispiele `review-threads`, `session-tools`).
 - `GLOSSARY.md`, Eintrag **Fähigkeit** (aus 26): Satz „Nutzer-Erweiterungen bieten Haupt-Fähigkeiten über den Erweiterungs-Host an; antwortet er nicht, gilt `unavailable`.“
 - `docs/architecture.md`: im Punkt „Erweiterungs-Host“ ein Satz zu `host-capabilities.ts`.
 
@@ -284,3 +286,5 @@ Kein neuer Fake unter `tests/fakes/`: `fakeHosts` und `supervised` stehen schon 
 ## Comments
 
 2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag): Blocked by 27 dazu; Entscheidung 2 und Kriterium 4 nach Offen 1 (b) (`unavailable` nur ohne Senden, `uncertain` → `unknown` für schreibende Methoden); Instanz nach Q16; schmale Typen; `review-threads` wird `any`.
+
+2026-12-18: Entscheidung des Nutzers eingearbeitet (spec.md Nachtrag, Punkt 2 und 7): 35 öffnet nur `message-delivery`; `review-threads` bleibt `OFFERED_BY: 'core'` (Entscheidung 3, neues Kriterium), `session-tools` ebenso (32). Damit ist der Eintrag oben „`review-threads` wird `any`“ überholt.

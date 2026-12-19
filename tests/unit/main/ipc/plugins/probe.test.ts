@@ -9,10 +9,11 @@ import { describe, expect, it, vi } from 'vitest'
 import { request } from '@src/shared/contract/define'
 import { definePlugin } from '@src/shared/plugins/define'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
-import { defineMainPlugin, startMainPlugins, type PortsOf } from '@src/main/ipc/plugins/define'
+import { defineMainPlugin, type PortsOf } from '@src/main/ipc/plugins/define'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
+import { startSwitched } from '@tests/support/switched-plugins'
 
 const level = request('probe.level', { in: v.undefined(), out: v.number() })
 const probe = definePlugin({
@@ -49,7 +50,7 @@ const log = { error: vi.fn() }
 function compose(list: readonly (typeof probeMain)[]) {
   const contributions = createPluginContributions(log)
   const route = routeHarness<Page>((router) => {
-    startMainPlugins(list, router, { ports: { gauge: { read: () => 2 } } }, log, { contributions })
+    startSwitched(list, router, { ports: { gauge: { read: () => 2 } } }, log, { contributions })
   })
   return { contributions, route }
 }
@@ -105,7 +106,7 @@ describe('Probe-Erweiterung mit Beiträgen zu allen Behältern des Hauptprozesse
     const list = [free, probeMain] as const
     const ports: PortsOf<typeof list> = { gauge: { read: () => 1 } }
     // @ts-expect-error Ohne den Port `gauge` übersetzt der Start nicht.
-    void (() => startMainPlugins(list, {} as never, { ports: {} }, log))
+    void (() => startSwitched(list, {} as never, { ports: {} }, log))
     // @ts-expect-error Ein Port, den keine Erweiterung braucht, gehört nicht ins Bündel.
     const unknownPort: PortsOf<typeof list> = { gauge: { read: () => 1 }, nope: 1 }
     expect([ports.gauge.read(), unknownPort.gauge.read()]).toEqual([1, 1])

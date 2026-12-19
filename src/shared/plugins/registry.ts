@@ -6,11 +6,14 @@
  * Disjunktheit: Erweiterung gegen Erweiterung prüft `merged` beim Start (`plugin-duplicate:<art>:<name>`), Kern
  * gegen Erweiterung prüft `withPlugins` beim Übersetzen (`Disjoint`). Jede Ableitung über die Vereinigung der
  * Liste ist distributiv: `keyof` einer Vereinigung hieße nur die gemeinsamen Schlüssel.
+ *
+ * Die Ableitungen setzen eine geprüfte Liste voraus: IDs und Kanäle prüft `checkedPlugins` einmal beim Eintrag in
+ * das Register (erweiterungen/23), keine Ableitung prüft sie erneut.
  */
 import type { OverviewAreaId } from '../key-catalog'
 import type { RibbonIcon, SearchIcon } from '../search-icon'
 import { isRecord } from '../util/as-object'
-import { checkPlugin, nameIn, type CatalogPart, type NameIn, type Plugin, type PluginPage } from './define'
+import { nameIn, type CatalogPart, type NameIn, type Plugin, type PluginPage } from './define'
 import { switchedOrder } from './order'
 
 type Intersect<U> = (U extends unknown ? (x: U) => void : never) extends (x: infer I) => void ? I : never
@@ -136,13 +139,11 @@ function merged<T>(parts: readonly Readonly<Record<string, unknown>>[], what: st
 const named = <V>(list: readonly Plugin[], part: (plugin: Plugin) => readonly (readonly [string, V])[]) =>
   list.map((plugin) => Object.fromEntries(part(plugin).map(([name, value]) => [nameIn(plugin, name), value])))
 
-export const contractOf = <L extends readonly Plugin[]>(list: L): ContractOf<L> => {
-  list.forEach(checkPlugin)
-  return merged(
+export const contractOf = <L extends readonly Plugin[]>(list: L): ContractOf<L> =>
+  merged(
     list.map((plugin) => plugin.contract),
     'contract'
   )
-}
 
 export const messagesOf = <L extends readonly Plugin[]>(list: L, language: 'de' | 'en'): MessagesOf<L> =>
   merged(
@@ -171,7 +172,6 @@ export const settingsOf = <L extends readonly Plugin[]>(list: L): SettingsOf<L> 
 export function menuCommandsOf<L extends readonly Plugin[], AllMessages extends CatalogPart>(
   list: L
 ): MenuCommandsOf<L, AllMessages> {
-  list.forEach(checkPlugin)
   return merged(
     named(list, (plugin) =>
       Object.entries(plugin.menuCommands).map(
@@ -205,7 +205,6 @@ export function stoppedCommands(list: readonly Plugin[], disabled: readonly stri
 export function uiCommandsOf<L extends readonly Plugin[], AllMessages extends CatalogPart>(
   list: L
 ): UiCommandsOf<L, AllMessages> {
-  list.forEach(checkPlugin)
   return merged(
     named(list, (plugin) =>
       Object.entries(plugin.uiCommands ?? {}).map(
@@ -230,7 +229,6 @@ export const overviewPlacesOf = <L extends readonly Plugin[]>(list: L): Overview
 
 /** Die Ribbon-Bereiche aller Erweiterungen in der Folge der Liste; ein Name zweier scheitert beim Start. */
 export function ribbonAreasOf(list: readonly Plugin[]): PluginAreaInfo[] {
-  list.forEach(checkPlugin)
   const areas = merged<Record<string, NonNullable<Plugin['ribbonAreas']>[string] & { plugin: string }>>(
     named(list, (plugin) =>
       Object.entries(plugin.ribbonAreas ?? {}).map(([id, area]) => [id, { ...area, plugin: plugin.id }])

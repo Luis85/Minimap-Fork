@@ -1,7 +1,7 @@
 /**
  * Das Manifest einer Erweiterung, `extension.json` (erweiterungen/09, Q15): Daten, die der Host liest, bevor Code der
  * Erweiterung läuft (Q17). Es nennt id, Namen, Version, `minAppVersion`, die Einstiege `renderer` und `main` (fertig
- * gebaute ESM-Bündel, der Host übersetzt kein TypeScript), die Beiträge, `provides`/`uses` (Q22), die Einstellungen
+ * gebaute ESM-Bündel, der Host übersetzt kein TypeScript), die Beiträge, `uses` (Q22), die Einstellungen
  * (Q18) und die Texte (Q19: Englisch Pflicht, fehlt eine Sprache, gilt Englisch).
  *
  * Gelesen wird es mit Valibot (`readManifest`); ein ungültiges Manifest liefert `invalid-manifest` mit den Stellen,
@@ -17,6 +17,7 @@
 import * as v from 'valibot'
 import { cliName } from '../contract/values'
 import { PAYLOAD_FIELDS, PAYLOAD_KEY, payloadWord, type ExtPayload } from '../contract/events/extension'
+import { isRecord } from '../util/as-object'
 
 /** Eine Version wie `1.2.0` oder `0.3.1-beta.2`. */
 const SEMVER = /^\d{1,9}\.\d{1,9}\.\d{1,9}(?:-[0-9A-Za-z.-]{1,40})?$/
@@ -125,7 +126,6 @@ const manifestSchema = v.object({
     }),
     { commands: {}, pages: {}, paneKinds: {} }
   ),
-  provides: v.optional(names(cliName), []),
   uses: v.optional(names(cliName), []),
   settings: v.optional(v.pipe(v.record(key, settingSpec), v.maxEntries(100)), {}),
   /** Eigene Ereignisse, je Name `<was-geschah>`; der volle Name ist `ext.<id>.<was-geschah>`. */
@@ -171,13 +171,21 @@ export const MANIFEST_FILE = 'extension.json'
 /** So groß darf ein Manifest sein. */
 export const MANIFEST_BYTES = 256_000
 
+/**
+ * Felder, die das Manifest nicht mehr hat (Q27): ungültig statt still übergangen, denn `v.object` verwirft unbekannte
+ * Schlüssel. `provides` las niemand; den Dienst nennt die `id` (erweiterungen/23).
+ */
+const REMOVED_FIELDS = ['provides'] as const
+
 /** Liest `extension.json` (schon als JSON geparst). */
 export function readManifest(json: unknown): ManifestRead {
+  const removed = isRecord(json) ? REMOVED_FIELDS.filter((field) => Object.hasOwn(json, field)) : []
   const parsed = v.safeParse(manifestSchema, json)
-  if (!parsed.success)
-    return { reason: 'invalid-manifest', issues: parsed.issues.map((issue) => v.getDotPath(issue) ?? '') }
-  const issues = crossIssues(parsed.output)
-  return issues.length > 0 ? { reason: 'invalid-manifest', issues } : { manifest: parsed.output }
+  const issues = [
+    ...removed,
+    ...(parsed.success ? crossIssues(parsed.output) : parsed.issues.map((issue) => v.getDotPath(issue) ?? ''))
+  ]
+  return parsed.success && issues.length === 0 ? { manifest: parsed.output } : { reason: 'invalid-manifest', issues }
 }
 
 /** Das Schema des Werts einer Einstellung, ohne Vorgabe. */

@@ -6,10 +6,11 @@ import { definePlugin } from '@src/shared/plugins/define'
 import { Scope } from '@src/main/lifecycle'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { mainPlugins } from '@src/main/ipc/plugins'
-import { defineMainPlugin, startMainPlugins, type MainPartsOf } from '@src/main/ipc/plugins/define'
+import { defineMainPlugin, type MainPartsOf } from '@src/main/ipc/plugins/define'
 import type { AppRouter } from '@src/main/ipc/sender'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
+import { startSwitched } from '@tests/support/switched-plugins'
 
 // Probe-Erweiterungen für Start und Abschalten, unabhängig von der Liste der Kern-Erweiterungen (erweiterungen/03).
 const ping = request('probe.ping', { in: v.string(), out: v.string() })
@@ -53,9 +54,9 @@ const log = { error: vi.fn() }
 const window = fakePage(1)
 
 function started(parent?: Scope) {
-  let scopes: ReadonlyMap<string, Scope> = new Map()
+  let scopes: ReadonlyMap<string, { dispose(): void }> = new Map()
   const route = routeHarness<Page>((router) => {
-    scopes = startMainPlugins(list, router, { answer: 'pong', prefix: '> ' }, log, { parent })
+    scopes = startSwitched(list, router, { answer: 'pong', prefix: '> ' }, log, { parent })
   })
   return { route, scopes }
 }
@@ -101,7 +102,7 @@ describe('Haupt-Teile der Erweiterungen (erweiterungen/03)', () => {
     })
     const router = {} as AppRouter
     // @ts-expect-error `prefix` fehlt: `otherMain` braucht ihn.
-    void (() => startMainPlugins(list, router, { answer: 'pong' }, log))
+    void (() => startSwitched(list, router, { answer: 'pong' }, log))
     expect(list).toHaveLength(2)
   })
 })

@@ -3,7 +3,7 @@
  * Sessions, offene Ordner und Tray. Der Zusammenbau legt den Behälter einmal an und fragt nur ihn; welche
  * Erweiterung beiträgt, weiß er nicht. Gelesen wird bei jeder Frage neu, darum darf ein Beitrag nach Sessions,
  * Fenstern und Tray kommen (die Haupt-Teile starten mit den Routen). Ein Beitrag endet mit dem Bereich seiner
- * Erweiterung (`startMainPlugins`): Abschalten nimmt ihn heraus (Q11).
+ * Erweiterung (`switchMainPlugins`): Abschalten nimmt ihn heraus (Q11).
  *
  * Genau die Stellen, an denen heute die Inbox hängt (Spike 02, Abweichung 8); mehr nicht. Dazu Dienste, die der
  * Kern nutzt, ohne die Erweiterung zu importieren: die Zustellung einer Nachricht des Workflows (erweiterungen/18)

@@ -5,7 +5,7 @@ import { contract } from '@src/shared/contract'
 import { request } from '@src/shared/contract/define'
 import { messagesFor } from '@src/shared/i18n'
 import { corePlugins } from '@src/shared/plugins'
-import { definePlugin } from '@src/shared/plugins/define'
+import { checkedPlugins, definePlugin } from '@src/shared/plugins/define'
 import {
   contractOf,
   iconsOf,
@@ -98,15 +98,20 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
     expect(iconsOf([userProbe])).toEqual({ 'probe.open': 'list' })
     expectTypeOf(settingsOf([userProbe] as const)).toHaveProperty('probe.enabled')
     expect(v.getDefaults(v.object(settingsOf([userProbe])))).toEqual({ 'probe.enabled': true })
-    expect(() => contractOf([{ ...userProbe, contract: { probe: { ping } } }])).toThrow(
+    expect(() => checkedPlugins([{ ...userProbe, contract: { probe: { ping } } }])).toThrow(
       'plugin-channel:probe:probe.ping'
     )
   })
 
-  it('IDs taugen für die CLI: sonst scheitert der Start', () => {
-    expect(() => contractOf([{ ...other, id: 'Andere Probe' }])).toThrow('plugin-id:Andere Probe')
+  it('IDs taugen für die CLI: sonst scheitert der Eintrag in das Register', () => {
+    expect(() => checkedPlugins([{ ...other, id: 'Andere Probe' }])).toThrow('plugin-id:Andere Probe')
     const spaced = { ...probe, menuCommands: { 'Öffnen bitte': probe.menuCommands.open } }
-    expect(() => menuCommandsOf([spaced])).toThrow('plugin-command-id:probe:Öffnen bitte')
+    expect(() => checkedPlugins([spaced])).toThrow('plugin-command-id:probe:Öffnen bitte')
+  })
+
+  it('die Ableitungen setzen eine geprüfte Liste voraus und prüfen nicht erneut', () => {
+    expect(() => contractOf([{ ...other, id: 'Andere Probe' }])).not.toThrow()
+    expect(checkedPlugins(corePlugins)).toBe(corePlugins)
   })
 
   it('ein Name, den zwei Erweiterungen erklären, lässt den Start scheitern', () => {

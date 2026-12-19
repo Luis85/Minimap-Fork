@@ -4,7 +4,7 @@
  * die sieben Bereiche des Kerns, wie sie sind.
  */
 import { describe, expect, it } from 'vitest'
-import { definePlugin } from '@src/shared/plugins/define'
+import { checkedPlugins, definePlugin } from '@src/shared/plugins/define'
 import { ribbonAreasOf } from '@src/shared/plugins/registry'
 import { inRibbonOrder, pluginRibbonAreas, RIBBON_AREAS } from '@src/shared/ribbon-areas'
 import { ribbonProbe } from '@tests/support/ribbon-probe'
@@ -74,7 +74,7 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
       // @ts-expect-error Der Name kennt nur den Katalog der eigenen Erweiterung, nicht `Messages`.
       ribbonAreas: { probe: { title: (m) => m.menu.go.inbox, icon: 'list', overview: false } }
     })
-    expect(() => ribbonAreasOf([{ ...base, ribbonAreas: { 'Probe Bereich': {} as never } }])).toThrow(
+    expect(() => checkedPlugins([{ ...base, ribbonAreas: { 'Probe Bereich': {} as never } }])).toThrow(
       'plugin-command-id:probe:Probe Bereich'
     )
   })

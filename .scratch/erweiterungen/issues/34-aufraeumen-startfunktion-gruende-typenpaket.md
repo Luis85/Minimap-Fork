@@ -20,6 +20,7 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 3. **Typenpaket:** `packages/extension-api/index.d.ts:13-17` importiert aus `../../src/shared/`. Das ist Absicht: `scaffold_extension` schreibt die Pfade auf `./types/shared/` um (`src/main/adapters/extension-tools/vendor.ts:37-38`). Das Problem ist die Reichweite. Die erzeugten Deklarationen (`packages/extension-api/types/shared/`, 29 Dateien) tragen Typen des Kerns weiter, die nicht zur API v1 gehören: `api.d.ts` holt `TicketChange` aus `workflow/model.d.ts` (mit `check-plan` und `evidence`), `contract/client.d.ts` holt `HostInfo` und `Language`. Dazu liegen dort Dateien, die von `index.d.ts` aus nicht erreichbar sind: `session.d.ts`, `commands.d.ts`, `git/*.d.ts` und `setup/model.d.ts` (Grep am 18. Dezember 2026). Die API bekommt eigene, schmale Typen an diesen Stellen, und der Erzeuger (`scripts/lib/extension-api-types.mjs`) schreibt nur, was `index.d.ts` erreicht.
 4. Die Zuordnung der Teile nach `id` statt nach Index (drei Listen in gleicher Folge) ist nach [19](19-kern-erweiterungen-auf-api-v1-und-start-beim-ersten-gebrauch.md) gewandert: Mit dem Ende von `parts` entfällt sie dort vielleicht ganz.
 5. **`TicketChange` der API v1:** **Entschieden (Nutzer, 2026-12-18):** schmal, Typ und Schema (Variante (a) im Plan, „Entschiedene Frage“), mit Eintrag in `docs/breaking-changes.md`.
+   **Entschieden (Nutzer, 2026-12-18, nach der Umsetzung):** Ein `plan` an `addCriterion` wird still verworfen statt abgewiesen (ADR 0014: `v.object`, nie `strictObject`); `criterionPlan`, `linkSession` und `unlinkSession` weist der Vertrag ab.
 
 ## Abnahmekriterien
 
@@ -116,3 +117,12 @@ Stand 18. Dezember 2026, am Code geprüft. Kein „Blocked by“.
 ## Comments
 
 2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag). `TicketChange` schmal (a) mit Eintrag in `breaking-changes.md`; Testregel statt `git diff -G expect`; `disabledPlugins` ersetzt 37, nicht 32.
+
+2026-12-18 (Umsetzung, Branch `erweiterungen/34-aufraeumen`): Umgesetzt nach Plan, Schritte 1–9.
+- Kriterium 1: `startMainPlugins` und der Import `startOrder` aus `define.ts` entfernt; Tests über `startSwitched` (`tests/support/switched-plugins.ts`, rechnet „laufend“ mit `switchedOrder`). Grep `startMainPlugins` in `src tests docs/howto`: kein Treffer. Testregel-Diff gegen `685435b00`: kein entferntes `expect(`.
+- Kriterium 2: Grep in `architektur.md`: `needs-dependency|untrusted` 0 Treffer; `crashed`, `load-failed`, `incompatible-version`, `invalid-manifest`, `reserved-id`, `too-slow` je 1 Treffer.
+- Kriterium 3: Unter `types/shared/` genau die 12 Dateien des Plans; Erlaubnisliste `ALLOWED` in `tests/lint/typenpaket.test.ts`.
+- Kriterium 4: Absatz „erweiterungen/34“ in `docs/breaking-changes.md`; `docs/erweiterungs-api.md` Z. 44 und 172 angepasst.
+- Abweichungen: `TicketChange` der API ohne `readonly` (`schemaOf` sieht `readonly` als Unterschied). Das schmale Schema `extensionTicketChange` steht in `contract/workflow.ts` neben `ticketChange` (gemeinsame Arme `sharedChanges`), `contract/extension-api.ts` prüft es mit `schemaOf<TicketChange>`. Ein `plan` an `addCriterion` wird nicht abgewiesen, sondern fällt weg (Vertrag nimmt `v.object`, nie `strictObject`, `src/shared/contract/CLAUDE.md`, ADR 0014); Test und `breaking-changes.md` sagen das so. `by-key.test.ts` und `leave.test.ts` importieren `Listen` aus `contract/listen`.
+- `tsconfig.web.json` schließt `tests/support/switched-plugins.ts` aus (wie `extension-tools-server.ts`): Der Helfer importiert `src/main`.
+- Prüfungen: `tsc` node, scripts, e2e und `vue-tsc` web grün; Vitest `node` für `tests/unit/main/ipc/plugins`, `shared/contract`, `shared/extension-api/client`, `routes/extension-api`, `routes/workflow`, `contract-clients`, `vendor`, `packages/extension-api` grün; Lint `typenpaket.test.ts` grün; oxlint auf geänderten Dateien ohne Befund. Nicht gelaufen: `npm run check`, `quality:change`, E2E, ESLint-`max-lines` (siehe Rückmeldung).

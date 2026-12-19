@@ -155,3 +155,9 @@ Kein neuer Fake, kein Lint-Test.
 **Offen (Nutzer):** keine.
 
 ## Comments
+
+2026-12-18 (Umsetzer): umgesetzt nach Plan, Branch `erweiterungen/23-eine-pruefung-b` (der Name ohne `-b` war in einem anderen Worktree belegt). `checkedPlugins` in `src/shared/plugins/define.ts` umschließt `corePlugins`; die vier Ableitungen in `registry.ts` prüfen nicht mehr. `provides` ist aus `manifestSchema` gestrichen, `REMOVED_FIELDS` in `readManifest` macht ein Manifest mit dem Feld ungültig (Stelle `provides`, ohne Cast, mit `isRecord`). Doku: `docs/breaking-changes.md`, `docs/erweiterungs-api.md`, Architektur §2, Rezept Schritt 2; Hinweis in 09 ergänzt.
+
+Abweichungen: `checkPlugin` ist nicht mehr exportiert (fallow meldete den Export als unbenutzt, wie unter Risiken vorgesehen); 25 exportiert ihn wieder. „Nutzer beim Hinzufügen“ ist nur vorbereitet, den Aufruf baut 25 (siehe Plan).
+
+Prüfungen (Windows, `MINIMAP_TEST_WORKERS=2`): `vue-tsc` (web) und `tsc` (e2e) sauber; `tsc` (node) sauber bis auf `tests/unit/shared/**/*.property.test.ts` (`fast-check` fehlt im verlinkten `node_modules`, Umgebung, nicht berührt). Vitest node `tests/unit/shared/plugins`, `shared/extension-api`, `shared/contract`, `shared/ribbon-areas`, `main/ipc/plugins`: grün bis auf `extension-trust` (EPERM bei `symlink` unter Windows) und `autoren-weg` (`dependencies-missing` beim Bau); node-io `server.test.ts`: neue Runde `provides` grün, „baut sie“ scheitert mit `dependencies-missing` (dieselbe Umgebungsursache). renderer-node `tests/unit/renderer/src/plugins` grün; Lint `zone-der-erweiterungen` grün; oxlint, oxfmt sauber. `quality:change` gegen `erweiterungen/architektur-nachschaerfen`: der tote Export ist behoben; es bleibt ein geschätzter CRAP-Befund für `checkPlugin` (unveränderte Funktion, ohne Coverage-Datei geschätzt). Nicht geprüft: `npm run check`, E2E.

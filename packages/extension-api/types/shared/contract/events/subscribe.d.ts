@@ -11,7 +11,7 @@
  */
 import * as v from 'valibot';
 import { type EventId } from '../../brands';
-import type { Listen } from '../client';
+import type { Listen } from '../listen';
 import { type ExtEvent, type ExtEventName } from './extension';
 import { type CoreEventName, type CoreEventOf } from './index';
 import { sinceOutput } from './since';
