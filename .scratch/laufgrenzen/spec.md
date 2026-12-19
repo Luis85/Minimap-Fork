@@ -33,4 +33,5 @@ Workflows behalten ihre Budgets ([workflows/14](../workflows/issues/14-lokale-re
 
 - [01 · Grenzen je Ebene](issues/01-grenzen-je-ebene.md)
 - [02 · Umgebung und Isolation gestarteter Sessions](issues/02-umgebung-und-isolation.md)
-- [03 · Zählen, wie unbeaufsichtigte Läufe enden](issues/03-laufende-zaehlen.md)
+- [03 · Zählen, wie unbeaufsichtigte Läufe enden](issues/03-laufende-zaehlen.md) (entschieden: Schwelle 60 Minuten, Maß ohne *Check rot*, Wort `limit-stopped`)
+- [04 · Zählprotokoll der Autopilot-Läufe](issues/04-zaehlprotokoll.md)

@@ -4,7 +4,7 @@
 
 **Type:** research
 
-**Status:** needs-triage
+**Status:** resolved
 
 [Spec](../spec.md) · [always-on-agents](../../always-on-agents/spec.md) · `src/main/autopilot/runs-store.ts` · Story-Vorschlag STORY-02 der Recherche ITER-01
 
@@ -12,9 +12,17 @@
 
 - [x] Festgelegt ist, welche Felder aus der vorhandenen Laufhistorie reichen und was fehlt. Inhalte von Sessions werden nicht gelesen.
   - Prüfung: review · Liste der Felder · manual
-  - Beleg: manuell · Feldliste unter `## Answer`, gelesen aus `src/shared/autopilot/runs.ts` und `src/main/autopilot/runs-store.ts`; keine Sessioninhalte gelesen
-- [ ] Der Product Owner hat eine Dauerschwelle und ein Erfolgsmaß für Grenzen festgelegt, etwa weniger Läufe über der Schwelle, die ohne Ergebnis enden.
+  - Beleg: manuell · Feldliste unter `### 2026-12-19 · Entscheidungen des Nutzers
+
+- Schwelle 60 Minuten ab jetzt; nach der Zählung (EXP-01, laufgrenzen/01) auf das 90. Perzentil gerundet.
+- Erfolgsmaß wie vorgeschlagen, ohne *Check rot*: Rot ist ein Ergebnis mit Wort, Grenzen sollen Hänger fangen.
+- Wort `limit-stopped` (DE „an Grenze gestoppt“, EN „stopped at limit“) mit der Art der Grenze als Zusatz. Der Katalogeintrag kommt mit dem Bau der Grenzen aus [01](01-grenzen-je-ebene.md); Kriterium 3 geht dorthin über und bleibt hier offen.
+- Folgeticket [04](04-zaehlprotokoll.md) für ein Zählprotokoll, weil der Verlauf nur 50 Läufe je Umgebung hält.
+
+## Answer`, gelesen aus `src/shared/autopilot/runs.ts` und `src/main/autopilot/runs-store.ts`; keine Sessioninhalte gelesen
+- [x] Der Product Owner hat eine Dauerschwelle und ein Erfolgsmaß für Grenzen festgelegt, etwa weniger Läufe über der Schwelle, die ohne Ergebnis enden.
   - Prüfung: critical · Nutzer bestätigt Schwelle und Maß · manual
+  - Beleg: manuell · Nutzer am 2026-12-19: 60 Minuten, nach der Zählung (EXP-01) auf das 90. Perzentil; Maß ohne *Check rot*
 - [ ] Das Wort für einen Stopp an einer Grenze ist mit [laufgrenzen/01](01-grenzen-je-ebene.md) abgestimmt und steht im Katalog in Deutsch und Englisch.
   - Prüfung: standard · Eintrag im Katalog · manual
 

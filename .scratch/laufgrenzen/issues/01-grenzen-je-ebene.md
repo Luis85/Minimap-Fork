@@ -23,4 +23,7 @@
 - [ ] Die Abgrenzung zu `kosten` (keine Budgets) und zu den M15-Hinweisen ist geklärt.
   - Prüfung: standard · Abschnitt in der Spec · manual
 
+- [ ] Das Wort `limit-stopped` (DE „an Grenze gestoppt“, EN „stopped at limit“, Art der Grenze als Zusatz; entschieden in [03](03-laufende-zaehlen.md)) steht im Bauticket der Grenzen samt Katalogeintrag (`RUN_OUTCOMES`, Picklist, beide Kataloge).
+  - Prüfung: standard · Bauticket nennt den Eintrag · manual
+
 ## Comments
