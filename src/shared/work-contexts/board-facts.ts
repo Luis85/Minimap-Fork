@@ -10,7 +10,7 @@
  *   wenn es nicht eingestellt ist, mindestens ein Ticket erledigt ist und keines mehr offen.
  *
  * Erledigt heißt wie bei den Abhängigkeiten: geschlossen im Hauptordner (`doneInMain` für Fassungen
- * aus einem Worktree). CI bleibt ohne Quelle.
+ * aus einem Worktree). Die CI liest `ci-facts.ts`.
  */
 import { blockerLabel, isArchived, isDone, openBlockers } from '../workflow/board'
 import type { Feature, Ticket, WorkflowSnapshot } from '../workflow/model'

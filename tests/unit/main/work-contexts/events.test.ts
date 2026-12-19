@@ -74,8 +74,72 @@ describe('Erfassung technischer Ereignisse (Ticket 62)', () => {
       store.attachSession(projectId, b, { ...link, origin: false })
     )
     expect(reply).toEqual({ value: true })
-    expect(await store.facts(projectId, a)).toMatchObject({ value: { facts: [{ kind: 'commit', source: 'git' }] } })
+    expect(await store.facts(projectId, a)).toMatchObject({
+      value: { facts: [{ kind: 'session' }, { kind: 'commit', source: 'git' }] }
+    })
+    expect(await store.facts(projectId, b)).toMatchObject({ value: { facts: [{ kind: 'session' }] } })
+  })
+
+  it('hält die Sessionbindung beim Wechsel an beiden Ständen mit Herkunft und Zeitpunkt fest (62.1)', async () => {
+    const { store, projectId, a, b, events, link } = await seeded()
+    await events.switching('/root', S1, b, async () => store.attachSession(projectId, b, { ...link, origin: false }))
+    const links = await store.sessionLinks(projectId)
+    if (!('value' in links)) throw new Error('keine Bindungen')
+    const at = links.value.links.find((row) => row.contextId === b)?.updated
+    const sessionFacts = async (id: string) => {
+      const read = await store.facts(projectId, id)
+      if (!('value' in read)) throw new Error('keine Fakten')
+      return read.value.facts.filter((fact) => fact.kind === 'session')
+    }
+    expect(await sessionFacts(b)).toMatchObject([
+      { source: 'minimap', session: S1, at, state: 'recorded', text: `Session · ${S1.slice(0, 8)} · Schreibziel` }
+    ])
+    expect(await sessionFacts(a)).toMatchObject([
+      { source: 'minimap', session: S1, at, text: expect.stringMatching(/Gelöst$/) }
+    ])
+  })
+
+  it('ein abgewiesener Wechsel und das erneute Binden an dasselbe Ziel ergeben keinen Bindungsfakt (62.1)', async () => {
+    const { store, projectId, a, b, events, link } = await seeded()
+    await events.switching('/root', S1, b, async () => ({ reason: 'not-found' }) as const)
+    await events.switching('/root', S1, a, async () => store.attachSession(projectId, a, link))
+    for (const id of [a, b]) expect(await store.facts(projectId, id)).toMatchObject({ value: { facts: [] } })
+  })
+
+  it('hält die CI aus Minimaps Rückmeldung beim heutigen Schreibziel der Session fest (62.1)', async () => {
+    const { store, projectId, a, b, events } = await seeded()
+    const feedback = {
+      kind: 'git-feedback',
+      sessionId: S1,
+      number: 7,
+      version: 'b'.repeat(64),
+      items: [{ kind: 'check', checkState: 'failed' }],
+      partial: false
+    } as const
+    events.observe(session, feedback)
+    events.observe(session, feedback)
+    events.observe(session, { ...feedback, items: [{ kind: 'check', checkState: 'pending' }] })
+    await events.settled()
+    expect(await store.facts(projectId, a)).toMatchObject({
+      value: { facts: [{ kind: 'ci', outcome: 'failed', subject: '#7', source: 'minimap', session: S1 }] }
+    })
     expect(await store.facts(projectId, b)).toMatchObject({ value: { facts: [] } })
+  })
+
+  it('ordnet die Rückmeldung einer Session ohne Schreibziel keinem Stand zu (62.1)', async () => {
+    const { store, projectId, a, b, events } = await seeded()
+    const other = '9c3f2d74-57c3-4f70-9c5d-4b6b2d2e3c21'
+    const items = [{ kind: 'check', checkState: 'passed' }] as const
+    events.observe(session, {
+      kind: 'git-feedback',
+      sessionId: other,
+      number: 7,
+      version: 'b'.repeat(64),
+      items,
+      partial: false
+    })
+    await events.settled()
+    for (const id of [a, b]) expect(await store.facts(projectId, id)).toMatchObject({ value: { facts: [] } })
   })
 
   it('übernimmt Vorgemerktes erst bei der Rückkehr und meldet die neue Revision', async () => {
