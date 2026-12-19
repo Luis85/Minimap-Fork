@@ -396,3 +396,15 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
 }
+
+/* Das Zustandswort eines Abschnitts über seinen Zeilen (Workflow › Board, app-rahmen/90); rot nur ein Fehler. */
+.settings-section-state {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
+}
+
+.settings-section-state.error {
+  color: var(--red);
+}
