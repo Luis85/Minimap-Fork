@@ -4,6 +4,7 @@
 // Fachregeln mit Pfad und Regel: genau eins von Quelle und unverified, ein Ergebnis nur mit Test.
 import report from '@fixtures/agent-driven-interactions/quick/report.json'
 import { describe, expect, it } from 'vitest'
+import { QUICK_ERRORS } from '@src/shared/interactions/docs/errors'
 import { frameItemOf } from '@src/shared/interactions/frame'
 import { openInteraction, readCreateRequest } from '@src/shared/interactions/interaction'
 import { quickTypeOf } from '@src/shared/interactions/quick'
@@ -42,6 +43,23 @@ describe('report: Form und Fachregeln', () => {
     })
     expect(quickTypeOf('report')?.fitsSchema?.(content, { type: 'object' })).toBe(false)
     expect(quickTypeOf('report')?.answer(content, { values: {} })).toBeUndefined()
+  })
+})
+
+describe('report: Fehlerfälle in get_docs', () => {
+  // Die Doku sagt nichts anderes als die Prüfung: Jeder Fall zum Inhalt hat einen abgewiesenen Fall der Fixture.
+  it('nennt je Fall zum Inhalt Pfad und Regel einer echten Abweisung', () => {
+    const documented = QUICK_ERRORS.report ?? []
+    const content = documented.filter((error) => error.path.startsWith('/content'))
+    expect(content.length).toBeGreaterThan(0)
+    for (const error of content) {
+      const shape = new RegExp(`^${error.path.replaceAll('<i>', '\\d+')}$`)
+      expect(report.invalid.some((row) => shape.test(row.path) && row.rule === error.rule)).toBe(true)
+    }
+  })
+
+  it('nennt die abgewiesene Antwort', () => {
+    expect(QUICK_ERRORS.report).toContainEqual(expect.objectContaining({ path: '/payload', rule: 'invalid_value' }))
   })
 })
 

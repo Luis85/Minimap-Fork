@@ -110,6 +110,21 @@
       "rule": "required"
     },
     {
+      "name": "zwei Prüfungen mit derselben ID",
+      "content": {
+        "type": "report",
+        "title": "Bericht",
+        "revision": "97a83bd4b",
+        "findings": [{ "id": "a", "text": "Eins", "unverified": true }],
+        "checks": [
+          { "id": "c", "requirement": "Erste" },
+          { "id": "c", "requirement": "Zweite" }
+        ]
+      },
+      "path": "/content/checks/1/id",
+      "rule": "unique_ids"
+    },
+    {
       "name": "eine Prüfung verweist auf einen unbekannten Befund",
       "content": {
         "type": "report",

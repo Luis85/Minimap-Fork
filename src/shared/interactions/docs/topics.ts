@@ -46,6 +46,11 @@ export const COMPONENT_DOCS = {
       'Informational quiz with purpose quiz: items with options and correct ids (kind from correct), hint, explanation, evidence; learn mode and self-test run locally.',
     returns: 'no answer'
   },
+  api: {
+    intent:
+      'Compare contract changes (before/after as text) with the consumers you assign; an empty list means no known consumers, not compatibility. Changes no contract and calls no endpoint.',
+    returns: '{policy:"preserve"|"version"|"defer",changeIds,note}'
+  },
   report: {
     intent:
       'Publish findings of one revision as an informational report; each finding names a source or is marked unverified, checks name their test.',
