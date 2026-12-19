@@ -61,6 +61,7 @@ const DECLINED = 'The user declined this change. Do not retry it unless asked.'
 const NOT_RUN = 'Not run: the step limit of this run was reached.'
 const INTERRUPTED = 'Not run: the user interrupted the run.'
 const BROKEN_OFF = 'Not run: the reply broke off before the run could call this tool.'
+const CONTEXT_FULL = 'Not run: the context is full.'
 const APPROVAL_INTERRUPTED = 'Not applied: the user interrupted the run before deciding. Ask before retrying it.'
 const NOT_APPROVABLE = 'Error: this call cannot be approved in this session.'
 
@@ -217,8 +218,8 @@ function account(setup: RunSetup, progress: Progress, done: OllamaChatDone, char
 }
 
 /**
- * Brach die Antwort ab, nachdem schon Werkzeugaufrufe kamen, bekommt jeder eine Antwort „nicht ausgeführt“: Sonst
- * schickte die nächste Nachricht Aufrufe ohne Ergebnis.
+ * Brach die Antwort ab oder füllte sie den Kontext, nachdem schon Werkzeugaufrufe kamen, bekommt jeder eine Antwort
+ * „nicht ausgeführt“: Sonst schickte die nächste Nachricht Aufrufe ohne Ergebnis.
  */
 function unanswered(setup: RunSetup, calls: readonly OllamaToolCall[], content: string) {
   for (const call of calls)
@@ -243,8 +244,11 @@ async function nextRound(setup: RunSetup, progress: Progress): Promise<RunEnd | 
   const { reply, calls, chars } = await round(setup, progress.tools)
   if ('reason' in reply) return brokenOff(setup, progress, reply.reason, calls)
   progress.answered = true
-  // Ohne Verdichtung (G7): Voll ist voll, auch wenn die Antwort noch fertig wurde.
-  if (account(setup, progress, reply.value, chars)) return { kind: 'failed', reason: 'context-full' }
+  // Ohne Verdichtung (G7): Voll ist voll, auch wenn die Antwort noch fertig wurde; ihre Aufrufe laufen nicht mehr.
+  if (account(setup, progress, reply.value, chars)) {
+    unanswered(setup, calls, CONTEXT_FULL)
+    return { kind: 'failed', reason: 'context-full' }
+  }
   if (!calls.length) return { kind: 'completed' }
   const skipped = await callTools(setup, progress, calls)
   if (!(await setup.save())) return { kind: 'failed', reason: 'storage' }

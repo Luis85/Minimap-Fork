@@ -147,6 +147,29 @@ describe('Gespräche mit Ollama', () => {
     ])
   })
 
+  it('beantwortet Werkzeugaufrufe einer Antwort, die den Kontext füllt, damit die nächste Nachricht vollständig ist', async () => {
+    const read = { id: 'call_read', name: 'read_file', arguments: { path: 'README.md' } }
+    const { fake, cwd, made, record, sessionId } = await opened({
+      script: (_, count) =>
+        count === 0
+          ? { lines: chatLines({ text: ['Ich lese'], calls: [read], doneReason: 'length' }) }
+          : { lines: chatLines({ text: ['Gut.'] }) }
+    })
+    const first = startInput(sessionId, cwd, 'Lies')
+    await made.native.start(first)
+    expect(await record.ended(first.runId)).toMatchObject({ kind: 'failed', reason: 'context-full' })
+    expect(made.tools.calls).toEqual([])
+    const second = startInput(sessionId, cwd, 'Noch einmal')
+    await made.native.start(second)
+    expect(await record.ended(second.runId)).toMatchObject({ kind: 'completed' })
+    const messages = chatBodies(fake.requests)[1]!.messages
+    expect(messages.slice(-3)).toMatchObject([
+      { role: 'assistant', content: 'Ich lese', tool_calls: [{ function: { name: 'read_file' } }] },
+      { role: 'tool', tool_call_id: 'call_read', content: expect.stringContaining('context is full') },
+      { role: 'user', content: 'Noch einmal' }
+    ])
+  })
+
   it('meldet den Absturz des Servers ohne Wiederholung (G18)', async () => {
     const { fake, cwd, made, record, sessionId } = await opened({ crash: true })
     const input = startInput(sessionId, cwd, 'Erzähl', { model: 'gemma3:1b' })
