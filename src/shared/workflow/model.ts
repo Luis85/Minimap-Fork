@@ -340,7 +340,7 @@ export interface EpicAssignment {
 }
 
 /** Ergebnis von „Autopilot“ an Features und Epics (always-on-agents/20): je Feature, was mit seiner `spec.md` geschah. */
-export interface FeatureAutopilotResult {
+export interface FeatureAutopilotWrite {
   feature: string
   result: FeatureEditResult
 }

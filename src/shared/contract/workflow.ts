@@ -22,7 +22,7 @@ import {
   ticketImageTypes,
   triageStatuses,
   type EpicAssignment,
-  type FeatureAutopilotResult,
+  type FeatureAutopilotWrite,
   type WorkflowConfigState,
   type RootProblem,
   type TicketChange,
@@ -437,7 +437,7 @@ export const workflow = {
       }),
       v.object({ autopilot: v.boolean(), epic: epicId })
     ]),
-    out: schemaOf<FeatureAutopilotResult[]>()(v.array(v.object({ feature: v.string(), result: featureEditResult })))
+    out: schemaOf<FeatureAutopilotWrite[]>()(v.array(v.object({ feature: v.string(), result: featureEditResult })))
   }),
   /**
    * Stellt ein Feature ein (`reason`, auch leer) oder belebt es wieder (ohne):

@@ -27,7 +27,7 @@
 import type { AbsolutePath, ConnectionId, SessionId } from '../../shared/brands'
 import type { AutopilotConfig } from '../../shared/autopilot/config'
 import { selectionOffer, type AdoptOutcome } from '../../shared/autopilot/selection-offer'
-import type { FeatureAutopilotResult } from '../../shared/workflow/model'
+import type { FeatureAutopilotWrite } from '../../shared/workflow/model'
 import { adoptSelection } from './adopt-selection'
 import { queueFor, selectedSettings, retrySettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
@@ -91,7 +91,7 @@ export interface AutopilotDependencies {
    */
   ticketWorktree(environmentPath: AbsolutePath, ticket: string): Promise<string | { reason: string } | undefined>
   /** Markiert Features für den Autopilot in ihrer `spec.md` (`setFeatureAutopilot`), für den Umzug (Q109). */
-  markFeatures(environmentPath: AbsolutePath, features: readonly string[]): Promise<FeatureAutopilotResult[]>
+  markFeatures(environmentPath: AbsolutePath, features: readonly string[]): Promise<FeatureAutopilotWrite[]>
   /** Merkt eine Session als „automatisch“ (`sessions.markAutomatic`), die nach `launched` im Worktree auftauchte. */
   markAutomatic(sessionId: SessionId): void
   /** Schickt einem Fenster den Stand mit den Läufen (`autopilot.changed`). */

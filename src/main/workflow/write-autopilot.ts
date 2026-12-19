@@ -8,7 +8,7 @@
  */
 import { childEntry } from '../../shared/brands'
 import { autopilotSpec, epicFeatureIds } from '../../shared/workflow/feature-autopilot'
-import type { Feature, FeatureAutopilotResult, FeatureEditResult } from '../../shared/workflow/model'
+import type { Feature, FeatureAutopilotWrite, FeatureEditResult } from '../../shared/workflow/model'
 import { isFolderName } from '../../shared/workflow/write-plan'
 import type { BoardWrite } from './board'
 import { writeOutcome } from './entries'
@@ -26,11 +26,11 @@ export type AutopilotTarget = { features: readonly string[] } | { epic: string }
 export async function setFeatureAutopilot(
   write: BoardWrite,
   input: { autopilot: boolean } & AutopilotTarget
-): Promise<FeatureAutopilotResult[]> {
+): Promise<FeatureAutopilotWrite[]> {
   const { state, files, environmentPath, config } = write
   const { features } = await state.readWorkflow(files, environmentPath, config.root)
   const ids = 'epic' in input ? epicFeatureIds(features, input.epic) : input.features
-  const results: FeatureAutopilotResult[] = []
+  const results: FeatureAutopilotWrite[] = []
   for (const id of ids) {
     const feature = isFolderName(id) ? features.find((one) => one.id === id) : undefined
     const result: FeatureEditResult = isFolderName(id)

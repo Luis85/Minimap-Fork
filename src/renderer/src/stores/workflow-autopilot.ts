@@ -7,7 +7,7 @@
  * Die Regeln stehen in `workflow/autopilot-switch.ts`.
  */
 import { shallowReactive, watch } from 'vue'
-import type { Feature, FeatureAutopilotResult } from '../../../shared/workflow/model'
+import type { Feature, FeatureAutopilotWrite } from '../../../shared/workflow/model'
 import { epicAutopilot, epicFeatureIds } from '../../../shared/workflow/feature-autopilot'
 import { api } from '../app/api'
 import {
@@ -59,7 +59,7 @@ export function autopilotActions({ features }: Deps) {
   const epicCount = (epic: string): { on: number; of: number } => epicAutopilot(features(), epic, isOn)
 
   async function write(ids: readonly string[], on: boolean): Promise<Outcomes> {
-    let results: FeatureAutopilotResult[] | undefined
+    let results: FeatureAutopilotWrite[] | undefined
     try {
       results = await api.workflow.setFeatureAutopilot({ autopilot: on, features: [...ids] })
     } catch {
