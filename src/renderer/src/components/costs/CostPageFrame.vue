@@ -61,6 +61,11 @@ const shownTitle = computed(() => {
   return props.found ? props.title : scopeTitle(store.data, props.scope)
 })
 
+/** Kopf mit Titel, Metazeile und Aktionen der Seite erst, wenn der Stoff da ist und es den Umfang gibt. */
+const shown = computed(() => !!store.context && props.found)
+/** Der CSV-Knopf nur mit Sessions im Zeitraum. */
+const csvLabel = computed(() => (shown.value && !props.empty && props.ids ? props.csv : undefined))
+
 function back(): void {
   const link = backLink.value
   if (link.history) void viewHistory.back()
@@ -86,16 +91,16 @@ function exportCsv(): void {
       :back="backLink.label"
       :root="root"
       :custom-prices="!!store.data?.prices.own.length"
-      :csv="store.context && found && !empty && ids ? csv : undefined"
+      :csv="csvLabel"
       :prices="prices ?? false"
       :exporting="store.exporting"
       @back="back"
       @prices="dialogs.show({ kind: 'cost-prices' })"
       @csv="exportCsv"
     >
-      <template v-if="store.context && found" #title><slot name="title">{{ title }}</slot></template>
-      <template v-if="store.context && found" #meta><slot name="meta" /></template>
-      <template v-if="store.context && found" #actions><slot name="actions" /></template>
+      <template v-if="shown" #title><slot name="title">{{ title }}</slot></template>
+      <template v-if="shown" #meta><slot name="meta" /></template>
+      <template v-if="shown" #actions><slot name="actions" /></template>
     </CostsHead>
     <div class="body">
       <p v-for="notice in notices" :key="notice.key" class="notice" :data-cost-notice="notice.key">

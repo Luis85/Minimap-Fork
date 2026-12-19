@@ -53,7 +53,7 @@ export interface SessionTable {
   rows: ShareRow[]
 }
 
-interface SessionPage {
+export interface SessionPage {
   id: SessionId
   title: string
   status?: SessionStatus
