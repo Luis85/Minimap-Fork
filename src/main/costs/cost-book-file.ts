@@ -2,7 +2,7 @@
  * Die Datei des Kostenbuchs einer Umgebung (kosten/05) im Benutzerdatenordner,
  * `cost-book-<Schlüssel>.json`. Format, ohne die `version` des Ports:
  *
- *   { "environment": "<Pfad>", "sessions": { "<Session-ID>": SessionRead },
+ *   { "format": 2, "environment": "<Pfad>", "sessions": { "<Session-ID>": SessionRead },
  *     "links": { "<Session-ID>": { "tickets": [], "features": [], "epics": [] } },
  *     "rebuiltAt": "<ISO 8601>" }
  *
@@ -15,11 +15,17 @@
  *
  * Geprüft wird je Session: Ein ungültiger Eintrag fällt weg und wird aus dem
  * Transkript neu gelesen, soweit es noch da ist; `dropped` sagt es dem Aufrufer.
+ *
+ * `format` ist die Form des Inhalts (nicht die `version` der App): Seit Form 2
+ * stehen abweichende Stufen in den Summen (kosten/03) und die Stände von
+ * `cost-state` für Abzweigungen (kosten/02). Einträge einer anderen Form (ohne
+ * `format`: Form 1) gelten, werden aber beim nächsten Lesen aus ihrem
+ * Transkript neu gelesen; ist es gelöscht, bleibt der Eintrag, wie er ist.
  */
 import { createHash } from 'node:crypto'
 import * as v from 'valibot'
 import { sessionIdSchema } from '../../shared/brands'
-import type { SessionRead } from '../../shared/claude-data/usage-session'
+import type { FileRead, SessionRead } from '../../shared/claude-data/usage-session'
 import { folderKey, type PathPlatform } from '../../shared/path-containment'
 import { isRecord } from '../../shared/util/as-object'
 import type { AppFile } from '../ports/app-data'
@@ -37,6 +43,9 @@ interface CostBookContent {
   links: Record<string, SessionLinks>
   rebuiltAt?: string
 }
+
+/** Die Form des Inhalts, die diese Fassung schreibt. */
+const COST_BOOK_FORMAT = 2
 
 const count = v.pipe(v.number(), v.finite())
 const counts = v.record(v.string(), count)
@@ -60,6 +69,9 @@ const bucketSchema = v.object({
   requestedModel: optionalString,
   effort: v.string(),
   day: v.string(),
+  serviceTier: optionalString,
+  speed: optionalString,
+  inferenceGeo: optionalString,
   tokens: tokensSchema
 })
 
@@ -148,9 +160,10 @@ export function readCostBookFile(
   const sessions = stored['sessions']
   if (stored['environment'] !== environment || !isRecord(sessions)) return { content, dropped: true }
   let dropped = false
+  const older = stored['format'] !== COST_BOOK_FORMAT
   for (const [id, raw] of Object.entries(sessions)) {
     const read = sessionReadOf(raw)
-    if (read && read.sessionId === id) content.sessions[id] = read
+    if (read && read.sessionId === id) content.sessions[id] = older ? toReread(read) : read
     else dropped = true
   }
   content.links = linksOf(stored['links'])
@@ -161,7 +174,14 @@ export function readCostBookFile(
 
 /** Der Inhalt zum Schreiben. */
 export function costBookValue(environment: string, content: CostBookContent): Record<string, unknown> {
-  return { environment, ...content }
+  return { format: COST_BOOK_FORMAT, environment, ...content }
+}
+
+/** Eine fremde Kennung lässt den Leser jede noch vorhandene Datei der Session von vorn lesen. */
+function toReread(read: SessionRead): SessionRead {
+  const stale = (file: FileRead): FileRead => ({ ...file, mark: { ...file.mark, identity: '' } })
+  const subagents = Object.fromEntries(Object.entries(read.subagents).map(([id, file]) => [id, stale(file)]))
+  return { ...read, ...(read.main ? { main: stale(read.main) } : {}), subagents }
 }
 
 function sessionReadOf(raw: unknown): SessionRead | undefined {

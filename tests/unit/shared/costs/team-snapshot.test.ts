@@ -133,6 +133,14 @@ describe('Momentaufnahme lesen (kosten/09)', () => {
     expect(read).not.toHaveProperty('user')
   })
 
+  it('behält abweichende Stufe, Tempo und Ort einer Summe (kosten/03)', () => {
+    const written = ownSnapshot()
+    const first = written.sessions[0]!
+    const tiered = { ...first, own: first.own.map((bucket) => ({ ...bucket, serviceTier: 'priority', speed: 'fast' })) }
+    const read = readTeamSnapshot(JSON.stringify({ ...written, sessions: [tiered] }))
+    expect(read?.sessions[0]!.own[0]).toMatchObject({ serviceTier: 'priority', speed: 'fast' })
+  })
+
   it('lässt eine ungültige Datei ganz weg und eine ungültige Session allein', () => {
     expect(readTeamSnapshot('kein json')).toBeUndefined()
     expect(readTeamSnapshot(JSON.stringify({ ...ownSnapshot(), version: 2 }))).toBeUndefined()

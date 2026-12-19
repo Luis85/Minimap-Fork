@@ -22,8 +22,18 @@ export interface TokenCounts {
   answers: number
 }
 
-/** Eine Summe für eine Kombination aus Modell, angefragtem Modell, Effort und Tag. */
-export interface UsageBucket {
+/**
+ * Stufe, Tempo und Ort einer Antwort (`usage.service_tier`, `speed`, `inference_geo`), nur wenn sie von
+ * `standard`, `standard` und `global` abweichen: Die Preistabelle kennt nur diese (kosten/03).
+ */
+export interface PriceConditions {
+  serviceTier?: string
+  speed?: string
+  inferenceGeo?: string
+}
+
+/** Eine Summe für eine Kombination aus Modell, angefragtem Modell, Effort, Tag und abweichender Stufe. */
+export interface UsageBucket extends PriceConditions {
   /** `message.model`, das tatsächlich genutzte Modell. */
   model: string
   /** `requestedModel`, nur wenn es vom genutzten abweicht. */
@@ -35,7 +45,7 @@ export interface UsageBucket {
   tokens: TokenCounts
 }
 
-/** Die Summen nach Schlüssel aus Modell, angefragtem Modell, Effort und Tag. */
+/** Die Summen nach Schlüssel aus Modell, angefragtem Modell, Effort, Tag und abweichender Stufe. */
 export type UsageBuckets = Record<string, UsageBucket>
 
 export function noTokens(): TokenCounts {
@@ -50,7 +60,12 @@ function addTokens(into: TokenCounts, added: TokenCounts): void {
 }
 
 function keyOf(bucket: Omit<UsageBucket, 'tokens'>): string {
-  return JSON.stringify([bucket.model, bucket.requestedModel ?? '', bucket.effort, bucket.day])
+  const key = [bucket.model, bucket.requestedModel ?? '', bucket.effort, bucket.day]
+  const { serviceTier, speed, inferenceGeo } = bucket
+  // Nur abweichende Stufen verlängern den Schlüssel; Summen mit Standard behalten ihren.
+  if (serviceTier !== undefined || speed !== undefined || inferenceGeo !== undefined)
+    key.push(serviceTier ?? '', speed ?? '', inferenceGeo ?? '')
+  return JSON.stringify(key)
 }
 
 /** Zählt eine Summe in `buckets` ein, unter ihrem Schlüssel. */

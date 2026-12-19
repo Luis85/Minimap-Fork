@@ -28,6 +28,10 @@ export const bucketSchema = v.object({
   requestedModel: v.exactOptional(text),
   effort: text,
   day: text,
+  /** Nur abweichende Werte (kosten/03): Eine Summe damit hat keinen Preis. */
+  serviceTier: v.exactOptional(text),
+  speed: v.exactOptional(text),
+  inferenceGeo: v.exactOptional(text),
   tokens
 })
 

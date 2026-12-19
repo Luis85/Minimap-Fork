@@ -4,23 +4,13 @@
  * ändert den Preis je Token nicht, nur die Zahl der Tokens. Die gemeldeten Kosten
  * (`cost-state`) rechnet hier niemand nach; sie stehen in der Ansicht daneben.
  */
-import { UNKNOWN, type TokenCounts, type UsageBucket } from '../claude-data/usage-sums'
+import { UNKNOWN, type PriceConditions, type TokenCounts, type UsageBucket } from '../claude-data/usage-sums'
 import type { PriceEntry, PriceProvider } from './prices'
 
 /** Eigene Einträge (`prices.json`) vor den eingebauten. */
 export interface PriceTable {
   own: readonly PriceEntry[]
   builtIn: readonly PriceEntry[]
-}
-
-/**
- * Stufe, Tempo und Ort einer Antwort (`usage.service_tier`, `speed`, `inference_geo`).
- * Nur `standard`, `standard` und `global` haben einen Preis; ein fehlender Wert gilt als dieser.
- */
-interface PriceConditions {
-  serviceTier?: string
-  speed?: string
-  inferenceGeo?: string
 }
 
 /** `tier`: Stufe, Tempo oder Ort mit Aufschlag, den die Tabelle auslässt. */
@@ -88,12 +78,10 @@ export function estimateCost(
   return { kind: 'estimated', usd, entry }
 }
 
-/** Die geschätzten Kosten einer Summe nach ihrem genutzten Modell (`message.model`) und dem Provider der Session. */
-export function estimateBucket(
-  table: PriceTable,
-  bucket: UsageBucket,
-  provider: string,
-  conditions?: PriceConditions
-): CostEstimate {
-  return estimateCost(bucket.tokens, findPrice(table, bucket.model, provider), conditions)
+/**
+ * Die geschätzten Kosten einer Summe nach ihrem genutzten Modell (`message.model`) und dem Provider der Session;
+ * eine abweichende Stufe, Tempo oder Ort der Summe macht den Preis unbekannt.
+ */
+export function estimateBucket(table: PriceTable, bucket: UsageBucket, provider: string): CostEstimate {
+  return estimateCost(bucket.tokens, findPrice(table, bucket.model, provider), bucket)
 }

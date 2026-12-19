@@ -116,14 +116,8 @@ const tokenPart: UsagePart = (usage, { facts, firstOfMessage }, { dayOf }) => {
   const answer = facts.answer
   if (!answer || !firstOfMessage) return
   usage.messageIds.push(answer.messageId)
-  const { model, requestedModel, effort, tokens } = answer
-  addBucket(usage.buckets, {
-    model,
-    ...(requestedModel === undefined ? {} : { requestedModel }),
-    effort,
-    day: dayOf(answer.timestamp),
-    tokens
-  })
+  const { messageId: _id, timestamp, ...bucket } = answer
+  addBucket(usage.buckets, { ...bucket, day: dayOf(timestamp) })
 }
 
 /** Die Teile von kosten/02 und die Kennzahlen von kosten/12. */

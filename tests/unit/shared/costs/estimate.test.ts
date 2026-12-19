@@ -128,6 +128,18 @@ describe('Geschätzte Kosten', () => {
     expect(estimateBucket(builtIn, { ...bucket, effort: 'max' }, 'anthropic')).toEqual(low)
   })
 
+  it('gibt einer Summe mit abweichender Stufe, Tempo oder Ort keinen Betrag (kosten/03)', () => {
+    const bucket = {
+      model: 'claude-opus-5-5',
+      effort: 'medium',
+      day: '2026-12-19',
+      tokens: tokens({ output: MILLION })
+    }
+    expect(estimateBucket(builtIn, bucket, 'anthropic')).toMatchObject({ kind: 'estimated' })
+    for (const tier of [{ speed: 'fast' }, { serviceTier: 'priority' }, { inferenceGeo: 'us' }])
+      expect(estimateBucket(builtIn, { ...bucket, ...tier }, 'anthropic')).toEqual({ kind: 'unknown', reason: 'tier' })
+  })
+
   it('schätzt eine Summe nach dem genutzten Modell, nicht dem angefragten', () => {
     const bucket = {
       model: 'claude-sonnet-5-5',

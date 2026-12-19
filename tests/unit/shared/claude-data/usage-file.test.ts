@@ -59,6 +59,24 @@ describe('Verbrauch aus einem Transkript', () => {
     expect(Object.values(read('thinking').buckets)[0]).not.toHaveProperty('requestedModel')
   })
 
+  it('führt abweichende Stufe, Tempo und Ort in einer eigenen Summe, Standardwerte nicht', () => {
+    const usage = { ...lines.nextDay.message.usage, service_tier: 'priority', speed: 'fast', inference_geo: 'us' }
+    const tiered = { ...lines.nextDay, message: { ...lines.nextDay.message, id: 'msg_stufe', usage } }
+    const file = emptyFileUsage()
+    takeUsageLines(file, text('nextDay') + JSON.stringify(tiered) + '\n', context())
+    const buckets = Object.values(file.buckets)
+    expect(buckets).toHaveLength(2)
+    expect(buckets[0]).not.toHaveProperty('serviceTier')
+    expect(buckets[1]).toMatchObject({ serviceTier: 'priority', speed: 'fast', inferenceGeo: 'us' })
+    // `thinking` hat `standard`, `standard` (und keinen Ort): nichts davon steht in der Summe.
+    expect(Object.keys(Object.values(read('thinking').buckets)[0]!).sort()).toEqual([
+      'day',
+      'effort',
+      'model',
+      'tokens'
+    ])
+  })
+
   it('überspringt `<synthetic>`, kaputte Zeilen, unbekannte Arten und Nachrichten ohne `usage`', () => {
     const usage = emptyFileUsage()
     const noise = ['{kaputt', '[]', '{"type":"etwas-neues","usage":{"input_tokens":5}}', JSON.stringify(lines.user)]

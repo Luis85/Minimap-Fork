@@ -11,7 +11,7 @@ import * as v from 'valibot'
 import { orUndefined } from '../util/lenient'
 import { type SessionId, sessionIdFrom } from '../brands'
 import { type Json, parseLine } from './transcript-lines'
-import { type TokenCounts, UNKNOWN } from './usage-sums'
+import { type PriceConditions, type TokenCounts, UNKNOWN } from './usage-sums'
 
 const count = orUndefined(v.pipe(v.number(), v.minValue(0)))
 const text = orUndefined(v.string())
@@ -23,7 +23,10 @@ const usageSchema = v.object({
   /** Ältere Zeilen haben nur die Summe ohne Teilung nach Dauer. */
   cache_creation_input_tokens: count,
   cache_creation: orUndefined(v.object({ ephemeral_5m_input_tokens: count, ephemeral_1h_input_tokens: count })),
-  server_tool_use: orUndefined(v.object({ web_search_requests: count, web_fetch_requests: count }))
+  server_tool_use: orUndefined(v.object({ web_search_requests: count, web_fetch_requests: count })),
+  service_tier: text,
+  speed: text,
+  inference_geo: text
 })
 
 const lineSchema = v.object({
@@ -70,8 +73,8 @@ export interface Route {
   credential: string
 }
 
-/** Eine Antwort des Modells mit ihrem Verbrauch. */
-interface Answer {
+/** Eine Antwort des Modells mit ihrem Verbrauch; Stufe, Tempo und Ort nur, wenn sie abweichen. */
+interface Answer extends PriceConditions {
   messageId: string
   model: string
   requestedModel?: string
@@ -150,7 +153,16 @@ function answerOf(entry: v.InferOutput<typeof lineSchema>): Answer | undefined {
   const answer: Answer = { messageId: message.id, model, effort: entry.effort ?? UNKNOWN, tokens: tokensOf(usage) }
   if (entry.requestedModel && entry.requestedModel !== model) answer.requestedModel = entry.requestedModel
   if (entry.timestamp) answer.timestamp = entry.timestamp
-  return answer
+  return { ...answer, ...conditionsOf(usage) }
+}
+
+/** Was von `standard`, `standard` und `global` abweicht; ein fehlender Wert gilt als dieser. */
+function conditionsOf({ service_tier, speed, inference_geo }: v.InferOutput<typeof usageSchema>): PriceConditions {
+  const conditions: PriceConditions = {}
+  if (service_tier !== undefined && service_tier !== 'standard') conditions.serviceTier = service_tier
+  if (speed !== undefined && speed !== 'standard') conditions.speed = speed
+  if (inference_geo !== undefined && inference_geo !== 'global') conditions.inferenceGeo = inference_geo
+  return conditions
 }
 
 function tokensOf(usage: v.InferOutput<typeof usageSchema>): TokenCounts {
