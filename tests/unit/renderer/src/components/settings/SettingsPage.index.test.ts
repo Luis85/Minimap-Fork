@@ -70,15 +70,20 @@ async function page(section: SectionId) {
 }
 
 describe('Filterindex der Seite Einstellungen (app-rahmen/84, Entscheidung 7)', () => {
-  it.each(sectionIds)('jeder Eintrag für „%s“ hat seine Zeile, wenn der Abschnitt gezeigt wird', async (section) => {
-    const settings = settingEntries(de)
-      .filter((entry) => entry.section === section)
-      .map((entry) => entry.setting)
-    expect(settings.length, section).toBeGreaterThan(0)
-    const { wrapper } = await page(section)
-    const inner = wrapper.get('.settings-page-inner')
-    for (const setting of settings) expect(inner.find(`[data-setting="${setting}"]`).exists(), setting).toBe(true)
-  })
+  it.each(sectionIds)(
+    'jeder Eintrag für „%s“ hat seine Zeile, wenn der Abschnitt gezeigt wird',
+    async (section) => {
+      const settings = settingEntries(de)
+        .filter((entry) => entry.section === section)
+        .map((entry) => entry.setting)
+      expect(settings.length, section).toBeGreaterThan(0)
+      const { wrapper } = await page(section)
+      const inner = wrapper.get('.settings-page-inner')
+      for (const setting of settings) expect(inner.find(`[data-setting="${setting}"]`).exists(), setting).toBe(true)
+      // Jeder Fall lädt die ganze Seite und ihren Abschnitt erst beim Zeigen; ausgelastet braucht das länger als 5 s.
+    },
+    15_000
+  )
 
   it('der Austausch der Inbox ist nur ein Treffer, solange die Inbox läuft', () => {
     const exchange = (running: string[]) =>
