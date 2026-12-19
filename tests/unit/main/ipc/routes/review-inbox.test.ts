@@ -4,13 +4,14 @@ import { absolutePath } from '@src/shared/brands'
 import { inbox } from '@src/shared/contract/inbox'
 import { workflow } from '@src/shared/contract/workflow'
 import { messageSchema } from '@src/shared/agent-inbox/model'
-import { reviewEvent } from '@src/shared/agent-inbox/review-thread'
+import { reviewEvent } from '@src/shared/workflow/review-thread'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
 import { uid } from '@tests/fakes/inbox-snapshot'
 import { routeHarness } from '@tests/support/route-harness'
 import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow'
 import { routeInbox } from '@src/main/ipc/routes/inbox'
+import { inboxReviewThreads } from '@src/main/ipc/plugins/inbox/review-threads'
 import { createInboxCoordinator, createInboxThreadWriter, type InboxReadModel } from '@src/main/agent-inbox'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -45,15 +46,18 @@ function setup(data = memoryAppData()) {
   const registry = { environmentOf: ({ id }: { id: string }) => ({ path: absolutePath('/tree' + id), name: 'Demo' }) }
   const subscribe = vi.fn()
   const scopes = createConnectionScopes(vi.fn())
+  const model = { subscribe, current: () => undefined } as unknown as InboxReadModel
+  // Der Workflow liest die Gespräche über die Fähigkeit, die die Inbox anbietet (erweiterungen/27).
+  const threads = inboxReviewThreads({ coordinator, model, data: data.appData })
   const route = routeHarness<Page>((router) => {
     routeWorkflow(router, {
       registry,
       appData: data.appData,
-      inboxCoordinator: coordinator
+      reviewThreads: () => threads
     } as unknown as WorkflowParts)
     routeInbox(
       router,
-      { subscribe } as unknown as InboxReadModel,
+      model,
       registry,
       scopes.scopeOf,
       undefined,

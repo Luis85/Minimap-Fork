@@ -89,11 +89,10 @@ describe('Start beim ersten Gebrauch (erweiterungen/19)', () => {
     first.dispose()
   })
 
-  it('die Fassade bietet nur die Beiträge aus contributes: ohne ownSessions und reviewInbox startet nichts', async () => {
+  it('die Fassade bietet nur die Beiträge aus contributes: ohne ownSessions startet nichts', async () => {
     const { provided, list } = probes()
     const { contributions } = switched(list)
     expect(await contributions.ownSessions()).toEqual(new Set())
-    expect(contributions.reviewInbox()).toBeUndefined()
     expect(provided).not.toHaveBeenCalled()
   })
 

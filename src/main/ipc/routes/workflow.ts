@@ -150,9 +150,12 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
   const environmentPathOf = environmentPathIn(registry)
   const notes = createReviewNotes(appData)
   const serial = createSerially()
+  /** Ohne Anbieter der Gespräche, oder wenn er dort keine führt, der Ordner des Fensters (erweiterungen/27). */
   async function notesRoot(sender: Connection) {
-    if (!parts.inboxCoordinator) return environmentPathOf(sender)
-    return (await reviewBinding(sender, registry, parts.inboxCoordinator))?.root
+    const threads = parts.reviewThreads?.()
+    if (!threads) return environmentPathOf(sender)
+    const binding = await reviewBinding(sender, registry, threads)
+    return binding === 'none' ? environmentPathOf(sender) : binding?.root
   }
   const extras = extraDecisions(appData)
   const history = parts.board?.state?.reviewHistory

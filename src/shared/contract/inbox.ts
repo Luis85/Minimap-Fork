@@ -1,5 +1,5 @@
 import { roleDecision, roleReport } from '../agent-inbox/role-review'
-import { reviewQuestion, reviewThreadsReply, reviewThreadReply, reviewThreadQuery } from '../agent-inbox/review-thread'
+import { reviewQuestion, reviewThreadsReply, reviewThreadReply, reviewThreadQuery } from '../workflow/review-thread'
 import { diagnosisAction, diagnosisResult } from '../agent-inbox/diagnosis'
 import * as v from 'valibot'
 import {

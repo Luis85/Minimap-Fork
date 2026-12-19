@@ -20,7 +20,12 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(capabilities['agent-directory']).toMatchObject({ rule: 'one', renderer: expect.any(Object) })
     expect(capabilities['worktree-view']).toMatchObject({ rule: 'one', renderer: { components: ['top', 'below'] } })
     for (const spec of specs) expect(spec.main ?? spec.renderer).toBeDefined()
-    expect(capabilityRules).toEqual({ 'message-delivery': 'one', 'agent-directory': 'one', 'worktree-view': 'one' })
+    expect(capabilityRules).toEqual({
+      'message-delivery': 'one',
+      'agent-directory': 'one',
+      'worktree-view': 'one',
+      'review-threads': 'one'
+    })
   })
 
   it('jede Methode hat Valibot-Schemas für Ein- und Ausgabe', () => {
@@ -60,5 +65,16 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     // Komponenten sind Daten des Rahmens, keine Funktionen.
     const view: ImplOf<'worktree-view', 'renderer'> = { top: {}, below: {} }
     expect([delivery, bare, foreign, directory, naked, view]).toHaveLength(6)
+  })
+
+  it('review-threads (erweiterungen/27): Haupt und Fenster, ein Anbieter, nur Kern, Haupt ganz asynchron', () => {
+    const spec = capabilities['review-threads'] as CapabilitySpec
+    expect(spec).toMatchObject({ rule: 'one', renderer: { components: ['deliveries'] } })
+    expect(Object.keys(spec.main?.methods ?? {}).sort()).toEqual(['links', 'messages', 'root'])
+    for (const method of Object.values(spec.main?.methods ?? {})) expect(method.sync).toBe(false)
+    const sync = Object.entries(spec.renderer?.methods ?? {}).filter(([, method]) => method.sync)
+    expect(sync.map(([name]) => name).sort()).toEqual(['chat', 'name', 'recipients', 'state'])
+    expect(OFFERED_BY['review-threads']).toBe('core')
+    expect(userMayOffer('review-threads')).toBe(false)
   })
 })

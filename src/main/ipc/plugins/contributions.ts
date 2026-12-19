@@ -5,18 +5,16 @@
  * Fenstern und Tray kommen (die Haupt-Teile starten mit den Routen). Ein Beitrag endet mit dem Bereich seiner
  * Erweiterung (`switchMainPlugins`): Abschalten nimmt ihn heraus (Q11).
  *
- * Genau die Stellen, an denen heute die Inbox hängt (Spike 02, Abweichung 8); mehr nicht. Dazu, bis
- * erweiterungen/27, die Gespräche der Prüfung, die Rückgabe, Abnahme und Notizen eines Tickets lesen (`reviewInbox`).
- * Dienste mit einer Regel statt einer Summe (ein Anbieter oder viele) sind Fähigkeiten des Kerns
- * (`src/shared/capabilities/`, `./capabilities.ts`, erweiterungen/26), etwa die Zustellung einer Nachricht des
- * Workflows (`message-delivery`).
+ * Genau die Stellen, an denen heute die Inbox hängt (Spike 02, Abweichung 8); mehr nicht. Dienste mit einer Regel
+ * statt einer Summe (ein Anbieter oder viele) sind Fähigkeiten des Kerns (`src/shared/capabilities/`,
+ * `./capabilities.ts`, erweiterungen/26), etwa die Zustellung einer Nachricht des Workflows (`message-delivery`) und
+ * die Gespräche der Prüfung (`review-threads`, erweiterungen/27).
  */
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import { disposeAll } from '../../lifecycle'
 import type { AppTraySection } from '../../ports/app-tray'
 import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
-import type { ReviewParts, ReturnSources } from '../../workflow'
 
 /** Was eine Erweiterung zu Diensten des Kerns beiträgt; jedes Feld ist frei. */
 export interface MainContributions {
@@ -37,18 +35,7 @@ export interface MainContributions {
   tray?(): AppTraySection | undefined
   /** Das Symbol des Trays kam nach dem Start (Linux, app-rahmen/81). */
   trayArrived?(): void
-  /**
-   * Die Gespräche der Prüfung für den Workflow (Inbox: Lesemodell und Wurzel des Ordners); `undefined`, wenn sie vor
-   * ihrem Start gefragt wird und keine bietet (erweiterungen/19).
-   */
-  reviewInbox?: ReviewInbox | undefined
 }
-
-/**
- * Die Gespräche der Prüfung (Inbox): ihr Stand je Ordner und die Wurzel, unter der Rückgabe, Abnahme und Notizen eines
- * Tickets stehen. Der Workflow fragt sie über den Behälter, ohne die Erweiterung zu kennen.
- */
-type ReviewInbox = ReturnSources['inbox'] & NonNullable<ReviewParts['inboxCoordinator']>
 
 /** Was eine Erweiterung im Behälter angemeldet hat, und je offenem Ordner, was ihr `environmentOpened` hält. */
 interface Entry {
@@ -126,9 +113,7 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
       }
     },
     tray: (): readonly AppTraySection[] => each().flatMap((one) => one.tray?.() ?? []),
-    trayArrived: (): void => each().forEach((one) => one.trayArrived?.()),
-    /** Die Gespräche der Prüfung der ersten Erweiterung, die sie bietet; ohne eine `undefined`, wie ohne Inbox. */
-    reviewInbox: (): ReviewInbox | undefined => each().find((one) => one.reviewInbox)?.reviewInbox
+    trayArrived: (): void => each().forEach((one) => one.trayArrived?.())
   }
 }
 

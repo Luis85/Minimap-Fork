@@ -7,7 +7,7 @@
  *
  * Beiträge (`lazyContributions`) stehen nur mit den Schlüsseln, die der Teil in `contributes` nennt. Was nur fragt, ob
  * etwas läuft (`running`, `keepsAlive`, `tray`, `trayArrived`), bleibt vor dem Start neutral; ohne Start läuft nichts.
- * Was Arbeit braucht (`environmentOpened`, `ownSessions`, `reviewInbox`), startet sie.
+ * Was Arbeit braucht (`environmentOpened`, `ownSessions`), startet sie.
  *
  * Fähigkeiten (erweiterungen/26) bekommen je Name einen Stellvertreter (`capabilityStandIn`): Sein erster Aufruf
  * startet die Erweiterung und gibt an ihre Umsetzung weiter; startet sie nicht, antwortet er `unavailable`.
@@ -89,7 +89,7 @@ type Contribution<O, C> = C extends (...args: infer A) => infer R
 
 /**
  * Die Beiträge eines Haupt-Teils als Satz von Funktionen mit `own` als erstem Argument (erweiterungen/19): Welche er
- * bietet, steht ohne Code fest; `reviewInbox` gibt das Objekt.
+ * bietet, steht ohne Code fest.
  */
 export type Contributes<O> = {
   readonly [K in keyof MainContributions]?: Contribution<O, NonNullable<MainContributions[K]>>
@@ -178,7 +178,7 @@ export function lazyContributions<O>(
   idle: IdleContributions = {}
 ): MainContributions {
   const { running, closing, keepsAlive, tray, trayArrived } = contributes
-  const { ownSessions, environmentOpened, reviewInbox } = contributes
+  const { ownSessions, environmentOpened } = contributes
   const none: ReadonlySet<SessionId> = new Set()
   const facade: MainContributions = {}
   /** Mit `own` der laufenden Erweiterung, sonst die neutrale Antwort. */
@@ -204,11 +204,5 @@ export function lazyContributions<O>(
   if (environmentOpened)
     facade.environmentOpened = (root) =>
       ifStarted(activate(), (own) => environmentOpened(own, root), { dispose: () => undefined })
-  // Als Getter: Erst wer fragt, startet sie; ein Kopieren des Eintrags darf das nicht.
-  if (reviewInbox)
-    Object.defineProperty(facade, 'reviewInbox', {
-      enumerable: true,
-      get: () => ifStarted(activate(), reviewInbox, undefined)
-    })
   return facade
 }

@@ -4,7 +4,7 @@ import { absolutePath, entryPath } from '@src/shared/brands'
 import { workflow } from '@src/shared/contract/workflow'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
-import { uid } from '@tests/fakes/inbox-snapshot'
+import { fakeReviewThreads, uid } from '@tests/fakes/review-threads'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { routeHarness } from '@tests/support/route-harness'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
@@ -54,7 +54,7 @@ function setup(depth = 'standard') {
     appData,
     reviewBusy: () => false,
     registry: { environmentOf: () => ({ path: root, name: 'Test' }) },
-    inboxCoordinator: { reviewRoot: async () => ({ value: { root, id: uid(1), context: root, checkout: null } }) },
+    reviewThreads: () => fakeReviewThreads({ root, id: uid(1) }),
     board: {
       state: {
         readWorkflow: createWorkflowReader(),

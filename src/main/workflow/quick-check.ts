@@ -4,7 +4,6 @@ import type { QuickRequest } from '../../shared/contract/workflow-review'
 import { isFullHash } from '../../shared/git/history'
 import { changeSummary, ticketWorktrees } from '../../shared/git/ticket-changes'
 import { withoutReviewArtifacts } from '../../shared/git/review-artifacts'
-import { openQuestions } from '../../shared/agent-inbox/questions'
 import { sessionLookup, ticketSessionState } from '../../shared/workflow/board'
 import { compareAssignment, type Assignment } from '../../shared/workflow/assignment'
 import { extraChanges } from '../../shared/workflow/extra-changes'
@@ -12,6 +11,7 @@ import { independentClear, quickRuns } from '../../shared/workflow/quick-accept'
 import { correctionRows } from '../../shared/workflow/recheck'
 import { repeatOptions, repetitions, runningReview } from '../../shared/workflow/repeat-check'
 import { reviewOverview } from '../../shared/workflow/review-overview'
+import { openQuestions } from '../../shared/workflow/review-thread'
 import type { ReviewNote } from '../../shared/workflow/review-notes'
 import type { CommittedFile } from '../../shared/git/worktree-details'
 import type { Ticket } from '../../shared/workflow/model'
@@ -35,16 +35,18 @@ interface Verification {
 }
 
 async function chatClear({ parts, sender, root, ticket }: Verification) {
-  const reply = await createReviewThreads(parts.registry, parts.appData, parts.inboxCoordinator).reviewThread(
+  // Ohne Anbieter ist die Abnahme nicht frei: Ein Verweis mit offener Frage bliebe sonst ungesehen (erweiterungen/27).
+  const threads = parts.reviewThreads?.()
+  if (!threads) return false
+  const reply = await createReviewThreads(parts.registry, parts.appData, threads).reviewThread(
     { path: ticket.path },
     sender
   )
   if ('reason' in reply) return reply.reason === 'missing'
   if (reply.thread.pending) return false
   if (!reply.thread.chatId) return true
-  const messages = parts.returnSources?.inbox
-    .current(root)
-    ?.threads.find((thread) => thread.id === reply.thread.chatId)?.messages
+  const read = await threads.messages({ root, chatId: reply.thread.chatId })
+  const messages = 'value' in read ? read.value : null
   if (!messages) return false
   const recipients = new Set(messages.flatMap((row) => row.to))
   return [...recipients].every((recipient) => !openQuestions(messages, recipient).length)

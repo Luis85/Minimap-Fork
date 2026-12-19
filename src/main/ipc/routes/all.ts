@@ -211,7 +211,7 @@ export interface RouteDependencies {
   /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
   ports: PluginPorts
   /** Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05). */
-  contributions?: Pick<PluginContributions, 'add' | 'runningWorkOf' | 'reviewInbox'>
+  contributions?: Pick<PluginContributions, 'add' | 'runningWorkOf'>
   /** Die Fähigkeiten des Kerns mit ihren Anbietern (erweiterungen/26), etwa die Zustellung für den Workflow. */
   capabilities?: Pick<Capabilities, 'add' | 'get'>
 }
@@ -370,16 +370,12 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         returnSources: {
           git: gitCli,
           trees: parts.worktrees,
-          sessions: (root) => list.environmentSessions(root),
-          // Die Inbox ist eine Erweiterung: Ihre Gespräche kommen aus dem Behälter, abgeschaltet keine (erweiterungen/18).
-          inbox: { current: (root) => parts.contributions?.reviewInbox()?.current(root) }
+          sessions: (root) => list.environmentSessions(root)
         },
         reviewBusy: runRoutes.reviewBusy,
         automaticReview: parts.automaticReview,
-        // Bei jeder Frage neu gelesen: Ohne Inbox gilt der Ordner des Fensters, wie ohne Koordinator.
-        get inboxCoordinator() {
-          return parts.contributions?.reviewInbox()
-        },
+        // Bei jeder Frage neu gelesen: Ohne Anbieter gilt der Ordner des Fensters (erweiterungen/27).
+        reviewThreads: () => parts.capabilities?.get('review-threads'),
         files,
         board: parts.board,
         images: parts.images,
