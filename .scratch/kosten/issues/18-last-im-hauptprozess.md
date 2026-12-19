@@ -6,7 +6,7 @@
 
 **Blocked by:** 05, 06
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -18,3 +18,4 @@
 ## Comments
 
 - 2026-12-19: Aus dem Integrations-Review des Kosten-Laufs (P2 5 und 6).
+- 2026-12-19, Triage: bereit für einen Agenten. Zuerst messen (erstes Kriterium); bringt die Messung keinen merkbaren Halt des Hauptprozesses, reicht der Beleg in den Comments und das Ticket geht mit dieser Begründung in die Prüfspalte.

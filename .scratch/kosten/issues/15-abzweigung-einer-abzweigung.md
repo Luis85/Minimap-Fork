@@ -6,7 +6,7 @@
 
 **Blocked by:** 02
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Was passiert
 
@@ -19,9 +19,11 @@
 
 ## Abnahmekriterien
 
+- [ ] Das Transkript ist mit drei Sessions `claude -p --model haiku` in einem leeren Ordner im Scratchpad erzeugt (A; B von A und C von B je mit `--fork-session`).
 - [ ] Der Aufbau von `derived-from` bei einer Abzweigung zweiter Stufe ist an einem echten Transkript geprüft und in `.scratch/kosten/research/verbrauch-quellen.md` vermerkt.
 - [ ] Eine Fixture im echten Format stellt den Fall nach; ein Test belegt, dass C nur den Stand von B zum Zeitpunkt der Abzweigung abzieht.
 
 ## Comments
 
 - 2026-12-19: Aus dem erneuten Review von kosten/12 (Risiko für kosten/02).
+- 2026-12-19, Triage: bereit für einen Agenten. Entscheidung: Der Agent darf das Transkript selbst erzeugen, mit drei kurzen Sessions `claude -p --model haiku` in einem leeren Ordner im Scratchpad (A, B mit `--fork-session` von A, C mit `--fork-session` von B), wie die Recherche zu 01; kein echtes Projekt, keine Sitzung der Nutzerin oder des Nutzers. Den entstandenen Projektordner unter `~/.claude/projects` nennt er in den Comments.

@@ -6,7 +6,7 @@
 
 **Blocked by:** 12
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Was passiert
 
@@ -31,3 +31,4 @@ Kopierte Zeilen behalten die Zeitstempel des Ursprungs und liegen vor der ersten
 ## Comments
 
 - 2026-12-19: Aus dem erneuten Review von kosten/12 (Ergebnis dort). Von 66 Transkripten auf dem Rechner des Reviews enden 4 mit einer Abbruchmarke und 1 mit einem unbeantworteten Prompt.
+- 2026-12-19, Triage: bereit für einen Agenten. Ein echtes Fork-Transkript zum Ansehen der Struktur (nur Struktur, nie Inhalte ausgeben) liegt unter `~/.claude/projects/-tmp-claude-1000-s-735266412463-scratchpad-exp/` (Ursprung `1af43794…`, Abzweigung `727fcbaa…`); es endet nicht mit einer user-Zeile, die vier Fälle kommen als erfundene Fixture im echten Format.
