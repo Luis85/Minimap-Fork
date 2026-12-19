@@ -141,6 +141,10 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.mcpEndpoint.token, () => ({ token: `mm_${'A'.repeat(43)}` }))
   // Die Einrichtung im Projekt ohne offenen Ordner (mcp-server/08); Tests mit Ordner antworten selbst.
   fake.answer(contract.mcpProject.status, () => ({ reason: 'folder-not-open' }))
+  // Austausch der Inbox ohne Vorgaben: keine Vorlagen, jede Aktion ist nicht verfügbar.
+  fake.answer(contract.inboxExchange.run, (command) =>
+    command.kind === 'templates' ? { state: 'templates', items: [] } : { reason: 'unavailable' }
+  )
   // Die Antworten der Kern-Erweiterungen, je eine Datei unter `tests/web/plugins/` (erweiterungen/05).
   pluginDefaults(fake)
   fake.answer(contract.preview.reviewNotes, () => ({ notes: [], invalid: 0 }))
