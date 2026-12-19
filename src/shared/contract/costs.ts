@@ -10,62 +10,30 @@
  * „Preise konfigurieren“ (kosten/08): `prices` liest die eigenen Preise,
  * `setPrices` schreibt die geänderten nach `prices.json` (`editPrices` in
  * `src/shared/costs/price-edit.ts`); danach rechnen offene Seiten neu.
+ * „Für das Team speichern“ (kosten/09): `saveTeamSnapshot` schreibt die Momentaufnahme dieses Rechners; die der
+ * anderen stehen im Stand unter `team`.
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import type { CostData } from '../costs/cost-data'
+import {
+  bucketSchema,
+  count,
+  counts,
+  reportedMetricsSchema,
+  reportedSchema,
+  routeSchema,
+  runtimeSchema,
+  text,
+  unlistedSchema
+} from '../costs/cost-schema'
 import { PRICE_EDIT_MAX } from '../costs/price-edit'
 import { PRICE_PROVIDERS } from '../costs/prices'
 import { sessionStatuses } from '../session'
 import { event, message, none, nothing, request, schemaOf } from './define'
 
-// Ohne `v.finite()`: Das Manifest in JSON Schema kennt es nicht; endliche Werte liefern die Leser.
-const count = v.number()
-const counts = v.record(v.string(), count)
 const ids = v.array(sessionIdSchema)
-const text = v.string()
 const strings = v.array(text)
-
-const tokens = v.object({
-  input: count,
-  output: count,
-  cacheWrite5m: count,
-  cacheWrite1h: count,
-  cacheRead: count,
-  webSearch: count,
-  webFetch: count,
-  answers: count
-})
-
-const bucket = v.object({
-  model: text,
-  requestedModel: v.exactOptional(text),
-  effort: text,
-  day: text,
-  tokens
-})
-
-const costState = v.object({
-  totalCostUSD: count,
-  byModel: counts,
-  totalDuration: v.exactOptional(count),
-  totalAPIDuration: v.exactOptional(count),
-  hasUnknownModelCost: v.boolean()
-})
-
-const reported = v.variant('kind', [
-  v.object({ kind: v.literal('missing') }),
-  v.object({ kind: v.literal('own'), cost: costState }),
-  v.object({ kind: v.literal('without-origin'), cost: costState, origin: sessionIdSchema }),
-  v.object({ kind: v.literal('includes-origin'), cost: costState, origin: sessionIdSchema })
-])
-
-const reportedMetrics = v.object({
-  linesAdded: v.exactOptional(count),
-  linesRemoved: v.exactOptional(count),
-  toolMs: v.exactOptional(count),
-  apiMsWithoutRetries: v.exactOptional(count)
-})
 
 const metrics = v.object({
   tools: counts,
@@ -83,22 +51,20 @@ const metrics = v.object({
   worktree: v.boolean(),
   subagents: count,
   subagentTypes: counts,
-  reported: v.variant('kind', [
-    v.object({ kind: v.literal('missing') }),
-    v.object({ kind: v.picklist(['own', 'without-origin', 'includes-origin']), metrics: reportedMetrics })
-  ])
+  reported: reportedMetricsSchema,
+  unlisted: v.exactOptional(unlistedSchema)
 })
 
 const session = v.object({
   sessionId: sessionIdSchema,
-  own: v.array(bucket),
-  subagents: v.array(bucket),
+  own: v.array(bucketSchema),
+  subagents: v.array(bucketSchema),
   startedAt: v.exactOptional(text),
   endedAt: v.exactOptional(text),
-  reported,
-  runtime: v.exactOptional(v.object({ ms: count, source: v.picklist(['reported', 'timestamps']) })),
+  reported: reportedSchema,
+  runtime: v.exactOptional(runtimeSchema),
   modelTime: v.exactOptional(count),
-  route: v.object({ provider: text, credential: text }),
+  route: routeSchema,
   forkOf: v.exactOptional(sessionIdSchema),
   transcriptMissing: v.boolean(),
   metrics
@@ -166,6 +132,13 @@ const price = v.object({
 
 const ownPrices = v.object({ own: v.array(price), invalid: v.boolean(), builtInAsOf: text })
 
+const team = v.object({
+  machines: v.array(v.object({ name: text, writtenAt: text, sessions: count })),
+  sessions: v.array(session),
+  assignment,
+  names
+})
+
 const data = schemaOf<CostData>()(
   v.object({
     revision: count,
@@ -177,7 +150,8 @@ const data = schemaOf<CostData>()(
     sessions: v.array(session),
     assignment,
     names,
-    running: ids
+    running: ids,
+    team: v.exactOptional(team)
   })
 )
 
@@ -202,6 +176,17 @@ export const PRICE_WRITE_REASONS = ['invalid', 'newer', 'io'] as const
 const priceWrite = v.variant('kind', [
   v.object({ kind: v.literal('saved') }),
   v.object({ kind: v.literal('failed'), reason: v.picklist(PRICE_WRITE_REASONS) })
+])
+
+/**
+ * Warum „Für das Team speichern“ nicht schrieb: `gone` ohne Ordner im Fenster; `denied`, `read-only`, `no-space`,
+ * `locked` wie bei den Dateien der Umgebung; `io` sonst.
+ */
+export const TEAM_SAVE_REASONS = ['gone', 'denied', 'read-only', 'no-space', 'locked', 'io'] as const
+
+const teamSaved = v.variant('kind', [
+  v.object({ kind: v.literal('saved'), file: text }),
+  v.object({ kind: v.literal('failed'), reason: v.picklist(TEAM_SAVE_REASONS) })
 ])
 
 export const costs = {
@@ -249,6 +234,11 @@ export const costs = {
     }),
     out: priceWrite
   }),
+  /**
+   * „Für das Team speichern“ (kosten/09): schreibt die Summen dieses Rechners nach `.minimap/usage/<Rechner>.json`
+   * (`file`, relativ zur Umgebung). Nur auf diesen Klick, nie im Hintergrund; danach lesen offene Seiten nach.
+   */
+  saveTeamSnapshot: request('costs.save-team-snapshot', { in: none, out: teamSaved }),
   /** Ein neuer Stand für ein Fenster mit Abo, nur wenn er sich geändert hat. */
   changed: event('costs.changed', data)
 }

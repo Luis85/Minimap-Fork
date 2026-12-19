@@ -201,4 +201,13 @@ describe('Kennzahlen über mehrere Sessions', () => {
     expect(sum.reported).toEqual({ linesAdded: 120, linesRemoved: 30, toolMs: 400, apiMsWithoutRetries: 800 })
     expect(sumMetrics([]).reported).toEqual({})
   })
+  it('zählt Dateien und Pull Requests aus Momentaufnahmen anderer Rechner nur als Zahl dazu (kosten/09)', () => {
+    const shared = {
+      ...other,
+      sessionId: sessionIdFrom('00000000-0000-4000-8000-000000000003')!,
+      metrics: { ...other.metrics, unlisted: { changedFiles: 4, prs: 2 } }
+    }
+    expect(sumMetrics([one, other]).unlisted).toBeUndefined()
+    expect(sumMetrics([one, shared, shared]).unlisted).toEqual({ changedFiles: 4, prs: 2 })
+  })
 })

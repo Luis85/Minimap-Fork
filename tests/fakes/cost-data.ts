@@ -8,7 +8,8 @@ import type { SessionMetrics } from '../../src/shared/claude-data/session-metric
 import type { SessionUsage } from '../../src/shared/claude-data/usage-session'
 import { addBucket, noTokens, type TokenCounts, type UsageBuckets } from '../../src/shared/claude-data/usage-sums'
 import { assignCosts } from '../../src/shared/costs/assignment'
-import type { CostData, CostSession } from '../../src/shared/costs/cost-data'
+import type { CostData, CostSession, SharedLinks } from '../../src/shared/costs/cost-data'
+import type { SharedSession } from '../../src/shared/costs/team-snapshot'
 import { PRICES_AS_OF } from '../../src/shared/costs/prices'
 import { sid, sids } from './session-id'
 
@@ -159,5 +160,22 @@ export function costDataWith(
       sessions: {}
     },
     ...fields
+  }
+}
+
+/** Eine Session aus der Momentaufnahme eines anderen Rechners (kosten/09): 1000 Eingabe- und 100 Ausgabe-Tokens am 18. Dezember. */
+export function sharedSession(id: string, links: Partial<SharedLinks> = {}): SharedSession {
+  return {
+    sessionId: sid(id),
+    own: Object.values(dayBuckets('claude-x', ['2026-12-18', 1000, 100])),
+    subagents: [],
+    reported: { kind: 'missing' },
+    route: { provider: 'anthropic', credential: 'login' },
+    metrics: {
+      ...costMetrics(),
+      changedFiles: 3,
+      prs: 1
+    },
+    links: { tickets: [], features: [], epics: [], ...links }
   }
 }

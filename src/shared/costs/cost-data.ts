@@ -61,6 +61,40 @@ export interface CostNames {
   sessions: Record<string, CostSessionFacts>
 }
 
+/**
+ * Wo eine Session aus der Momentaufnahme eines anderen Rechners hängt (kosten/09): ihre Tickets als Feature,
+ * Nummer und Dateiname ohne `.md` (`name`), dazu Features und Epics, an denen sie selbst hängt.
+ */
+export interface SharedLinks {
+  tickets: { feature: string; number: string; name: string }[]
+  features: string[]
+  epics: string[]
+}
+
+/** Ein anderer Rechner mit Momentaufnahme: wann sie geschrieben ist und wie viele Sessions nur sie kennt. */
+export interface TeamMachine {
+  name: string
+  writtenAt: string
+  sessions: number
+}
+
+/** Die Sessions anderer Rechner, ohne die eigenen und jede einmal (`teamInputOf` in `team-snapshot.ts`). */
+export interface TeamInput {
+  machines: TeamMachine[]
+  sessions: { session: CostSession; links: SharedLinks }[]
+}
+
+/**
+ * „Team“ (kosten/09): die Sessions der anderen Rechner, die dieser nicht kennt, und Zuordnung und Namen über
+ * eigene und fremde Sessions zusammen. Fehlt, wenn es keine Momentaufnahme anderer gibt.
+ */
+export interface CostTeam {
+  machines: TeamMachine[]
+  sessions: CostSession[]
+  assignment: CostAssignment
+  names: CostNames
+}
+
 /** `stored`, `unavailable` und `newer` wie `CostBookRead.book` (kosten/05). */
 export type CostBookState = 'stored' | 'unavailable' | 'newer'
 
@@ -81,6 +115,7 @@ export interface CostData {
   names: CostNames
   /** Sessions, die gerade arbeiten (`running`, `needs-you`): Ihr Betrag kann noch wachsen, gemeldete Kosten fehlen oft. */
   running: SessionId[]
+  team?: CostTeam
 }
 
 /** Die eigenen Preise für die Oberfläche (`CostData.prices`, `costs.prices`). */
@@ -104,6 +139,8 @@ export interface CostDataInput {
   sessions: readonly ListedSession[]
   prices: PriceRead
   now: Date
+  /** Die Momentaufnahmen der anderen Rechner (kosten/09); ohne sie gibt es kein `team`. */
+  team?: TeamInput | undefined
 }
 
 const RUNNING: ReadonlySet<SessionStatus | undefined> = new Set<SessionStatus>(['running', 'needs-you'])
@@ -169,21 +206,77 @@ function withoutEmptyTickets(assignment: CostAssignment): CostAssignment {
   return { ...assignment, tickets, features }
 }
 
-/** Baut den Stoff ohne `revision`; die gibt, wer ihn verschickt. */
-export function costDataOf(input: CostDataInput): Omit<CostData, 'revision'> {
-  const listed = new Map(input.sessions.map((one) => [one.id as string, one]))
-  const assignment = withoutEmptyTickets(
+type Shared = TeamInput['sessions']
+
+function push<K extends string>(into: Map<K, SessionId[]>, key: K, id: SessionId): void {
+  into.set(key, [...(into.get(key) ?? []), id])
+}
+
+/** Der Dateiname eines Tickets ohne `.md`: so nennt die Momentaufnahme fürs Team ein Ticket (kosten/09). */
+export const ticketName = (path: string): string => (path.split('/').at(-1) ?? '').replace(/\.md$/i, '')
+
+/**
+ * Board und Epic-Verknüpfungen mit den Verknüpfungen der fremden Sessions: Ein Ticket findet sich über Feature und
+ * Dateinamen, nach einem Umbenennen über Feature und Nummer, wenn sie eindeutig ist. Was es hier nicht gibt, fällt weg.
+ */
+function withShared(input: CostDataInput, shared: Shared) {
+  const { tickets, features } = input.board
+  const byName = new Map(tickets.map((one) => [`${one.feature}/${ticketName(one.path)}`, one.path as string]))
+  const byNumber = new Map<string, string | null>()
+  for (const one of tickets) {
+    const key = `${one.feature}/${one.number}`
+    byNumber.set(key, byNumber.has(key) ? null : one.path)
+  }
+  const toTickets = new Map<string, SessionId[]>()
+  const toFeatures = new Map<string, SessionId[]>()
+  const epicLinks: EpicSessions = { ...input.epicLinks }
+  for (const { session, links } of shared) {
+    for (const ref of links.tickets) {
+      const path = byName.get(`${ref.feature}/${ref.name}`) ?? byNumber.get(`${ref.feature}/${ref.number}`)
+      if (path) push(toTickets, path, session.sessionId)
+    }
+    for (const id of links.features) push(toFeatures, id, session.sessionId)
+    for (const id of links.epics) epicLinks[id] = [...(epicLinks[id] ?? []), session.sessionId]
+  }
+  return {
+    tickets: tickets.map((one) => ({ ...one, sessions: [...one.sessions, ...(toTickets.get(one.path) ?? [])] })),
+    features: features.map((one) => ({ ...one, sessions: [...one.sessions, ...(toFeatures.get(one.id) ?? [])] })),
+    epicLinks
+  }
+}
+
+/** Die Zuordnung der eigenen Sessions und, mit `shared`, der fremden dazu. */
+function assignmentOf(input: CostDataInput, shared: Shared = []): CostAssignment {
+  const { tickets, features } = input.board
+  const linked = shared.length ? withShared(input, shared) : { tickets, features, epicLinks: input.epicLinks }
+  return withoutEmptyTickets(
     assignCosts({
-      sessions: input.usage.map(({ sessionId }) => sessionId),
-      tickets: input.board.tickets,
-      features: input.board.features,
+      sessions: [...input.usage.map(({ sessionId }) => sessionId), ...shared.map(({ session }) => session.sessionId)],
+      tickets: linked.tickets,
+      features: linked.features,
       epics: input.epics,
-      epicLinks: input.epicLinks,
+      epicLinks: linked.epicLinks,
       startedFrom: startedFromOf(input.sessions),
       continuations: input.sessions
     })
   )
+}
+
+function teamOf(input: CostDataInput, team: TeamInput, listed: Map<string, ListedSession>): CostTeam {
+  const assignment = assignmentOf(input, team.sessions)
   return {
+    machines: team.machines,
+    sessions: team.sessions.map(({ session }) => session),
+    assignment,
+    names: namesOf(input, assignment, listed)
+  }
+}
+
+/** Baut den Stoff ohne `revision`; die gibt, wer ihn verschickt. */
+export function costDataOf(input: CostDataInput): Omit<CostData, 'revision'> {
+  const listed = new Map(input.sessions.map((one) => [one.id as string, one]))
+  const assignment = assignmentOf(input)
+  const data: Omit<CostData, 'revision'> = {
     root: input.board.root,
     timeZone: input.timeZone,
     today: dayReader(input.timeZone)(input.now.toISOString()),
@@ -194,6 +287,8 @@ export function costDataOf(input: CostDataInput): Omit<CostData, 'revision'> {
     names: namesOf(input, assignment, listed),
     running: assignment.folder.filter((id) => RUNNING.has(listed.get(id)?.status))
   }
+  if (input.team) data.team = teamOf(input, input.team, listed)
+  return data
 }
 
 /** Je Session die Tickets, Features und Epics, für `CostBook.noteLinks` (kosten/05). */

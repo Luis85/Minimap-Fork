@@ -56,6 +56,11 @@ export interface SessionMetrics extends TranscriptMetrics {
   subagents: number
   subagentTypes: Counts
   reported: ReportedMetricsState
+  /**
+   * Nur bei einer Session aus der Momentaufnahme eines anderen Rechners (kosten/09): Geänderte Dateien und Pull
+   * Requests kennt sie nur als Zahl; `changedFiles` und `prs` sind dann leer. Gezählt wird beides dazu.
+   */
+  unlisted?: { changedFiles: number; prs: number }
 }
 
 /** Die Summe über mehrere Sessions. */
@@ -196,6 +201,7 @@ export function sumMetrics(sessions: readonly { sessionId: string; metrics: Sess
   const sum = (pick: (one: SessionMetrics) => number) => unique.reduce((total, one) => total + pick(one), 0)
   const merge = (pick: (one: SessionMetrics) => Counts) => mergeCounts(...unique.map(pick))
   const withValues = unique.flatMap((one) => (one.reported.kind === 'missing' ? [] : [one.reported.metrics]))
+  const unlisted = unique.flatMap((one) => (one.unlisted ? [one.unlisted] : []))
   const reported: ReportedMetrics = {}
   for (const field of REPORTED_FIELDS) {
     const values = withValues.flatMap((metrics) => (metrics[field] === undefined ? [] : [metrics[field]]))
@@ -221,6 +227,14 @@ export function sumMetrics(sessions: readonly { sessionId: string; metrics: Sess
     reported,
     reportedSessions: withValues.length,
     missingReported: unique.length - withValues.length,
-    includesOrigin: unique.filter((one) => one.reported.kind === 'includes-origin').length
+    includesOrigin: unique.filter((one) => one.reported.kind === 'includes-origin').length,
+    ...(unlisted.length
+      ? {
+          unlisted: {
+            changedFiles: unlisted.reduce((total, one) => total + one.changedFiles, 0),
+            prs: unlisted.reduce((total, one) => total + one.prs, 0)
+          }
+        }
+      : {})
   }
 }
