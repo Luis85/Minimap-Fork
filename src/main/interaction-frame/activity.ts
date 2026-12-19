@@ -6,9 +6,12 @@
  * verborgene. Ein gezeigter Gast weicht nie. Entladen schließt nur den Gast:
  * Der Checkpoint bleibt, die Frage bleibt unberührt, kein Agent startet.
  *
- * Die Werte stützen die Messungen in agent-driven-interactions/09 (Kommentar
- * im Ticket): Ein Gast kostet einen eigenen Renderer-Prozess; Neuladen mit
- * Checkpoint dauert weniger als eine Sekunde.
+ * Gemessen in agent-driven-interactions/09 (Windows, unter Last, Eigenschaft
+ * `interaktionsgast-checkpoint`): Ein Gast ist ein eigener Renderer mit rund
+ * 105 MB Working Set (25 MB privat); vier lebende Gäste kosten so rund 420 MB.
+ * Ein neuer Gast mit dem größten Checkpoint steht nach rund 4 s (Partition,
+ * Stand, Laden): Darum entlädt der Rahmen erst nach Minuten der Verborgenheit,
+ * nicht beim ersten Verbergen. Eine hängende Seite endet in rund 0,2 s.
  */
 import type { InteractionId } from '../../shared/interactions/ids'
 

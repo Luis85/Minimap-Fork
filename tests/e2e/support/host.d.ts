@@ -257,6 +257,12 @@ export interface Host {
     withoutCsp(instance: string): Promise<boolean>
     /** Was die Gäste bisher gemeldet haben, mit ihrer Instanz. */
     proposals(): Promise<{ instance: string; proposal: { kind: string; [key: string]: unknown } }[]>
+    /** Setzt den Checkpoint, den das SDK der Instanz beim nächsten Laden zurückgibt (Ticket 09). */
+    restore(instance: string, state: unknown): Promise<void>
+    /** Speicher des Renderer-Prozesses der Instanz in KB (`app.getAppMetrics`); `undefined` ohne Gast. */
+    memory(instance: string): Promise<{ pid: number; workingSetKb: number; privateKb?: number } | undefined>
+    /** Schließt den Gast der Instanz und gibt die Dauer in ms zurück. */
+    timedClose(instance: string): Promise<number>
     close(instance: string): Promise<void>
   }
 

@@ -15,9 +15,12 @@ import { counterSchema, localIdSchema } from './ids'
 
 /**
  * Größter JSON-Text eines Checkpoints in UTF-16-Einheiten. Gemessen in
- * agent-driven-interactions/09 (Kommentar im Ticket): Ein Formular mit 64
- * Feldern zu je 100 Zeichen braucht rund 8 000; jede gespeicherte Änderung
- * schreibt die Datei der Umgebung neu, darum nicht mehr.
+ * agent-driven-interactions/09 (Windows, unter Last): Ein Formular mit 64
+ * Feldern zu je 100 Zeichen braucht 6 993. Ein Schreibschritt kostet im Median
+ * 30 bis 37 ms, mit 16 wie mit 64 Feldern, bei 1 wie bei 20 Fragen der
+ * Umgebung (p90 bis 0,6 s); er schreibt die ganze Datei der Umgebung neu. Die
+ * Grenze hält die Datei bei 20 offenen Fragen unter 160 KiB Checkpoints, die
+ * Drosselung (`VIEW_WRITE_MS`) die Zahl der Schritte.
  */
 export const GUEST_CHECKPOINT_MAX = 8 * 1024
 

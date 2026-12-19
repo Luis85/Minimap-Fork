@@ -1,8 +1,13 @@
 // Ticket 09, Kriterien 1 und 2 (Besitzwechsel): Auslagern in ein anderes Fenster und Andocken erhalten Schritt,
 // Formularwerte und Fokusanker über den Checkpoint des Gastes. Der vorherige Fensterbesitzer kann nicht mehr
 // senden, und sein alter Gast schreibt keinen Checkpoint mehr.
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import * as v from 'valibot'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createAppData } from '@src/main/adapters/app-data'
+import { createInteractionStore } from '@src/main/adapters/app-data/interaction-store'
 import { createInteractionFrame } from '@src/main/interaction-frame'
 import { createStoredController } from '@src/main/interaction-mcp'
 import {
@@ -39,7 +44,26 @@ const state = { step: 'details', values: { name: 'Ada', size: 3 }, focus: 'name'
 const checkpoint = (value: typeof state | Record<string, unknown>) => ({ kind: 'checkpoint' as const, state: value })
 const pick = (optionId: string) => ({ kind: 'selection' as const, questionId: 'layout', optionIds: [optionId] })
 
-async function setup(memory = memoryInteractionStore(() => T0)) {
+const folders: string[] = []
+afterEach(() => {
+  for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true })
+})
+
+/** Der Adapter über echten App-Daten, mit Neustart: Der Checkpoint muss sein strenges Schema bestehen. */
+function appDataStores() {
+  const folder = mkdtempSync(join(tmpdir(), 'minimap-checkpoint-'))
+  folders.push(folder)
+  const make = () =>
+    createInteractionStore(
+      createAppData((file) => join(folder, file), { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }),
+      () => T0
+    )
+  return { store: make(), restart: make }
+}
+
+type Stores = Pick<ReturnType<typeof memoryInteractionStore>, 'store' | 'restart'>
+
+async function setup(memory: Stores = memoryInteractionStore(() => T0)) {
   let instances = 0
   const controller = createStoredController(
     { now: () => T0, newId: () => iid('i1'), newEventId: () => eid(`c${++instances}`) },
@@ -119,8 +143,11 @@ describe('Besitzwechsel zwischen Fenstern', () => {
     expect(frame.restoreOf(fresh)).toBeUndefined()
   })
 
-  it('der Checkpoint steht im Speicher und übersteht einen Neustart, zusammen mit der Auswahl', async () => {
-    const memory = memoryInteractionStore(() => T0)
+  it.each([
+    ['Ersatz im Speicher', () => memoryInteractionStore(() => T0)],
+    ['Adapter über den App-Daten', appDataStores]
+  ])('der Checkpoint übersteht einen Neustart, zusammen mit der Auswahl (%s)', async (_name, stores) => {
+    const memory = stores()
     const before = await setup(memory)
     await before.tool({ tool: 'create_interaction', input: { requestKey: 'k1', content } })
     const first = await openIn(before.frame, 1, before.id)
