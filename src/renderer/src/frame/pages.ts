@@ -32,7 +32,7 @@ export type PageKind = SimplePage | 'features' | 'board' | 'workflows' | 'review
 /**
  * Der Umfang einer Kostenseite (kosten/06, 07). Ohne `scope` die Übersicht des
  * Ordners (kosten/06); die Seiten für Epic, Feature, Ticket, Session und „Ohne
- * Ticket“ baut kosten/07 auf diesen Angaben, ohne die Ansicht zu ändern.
+ * Ticket“ (kosten/07) zeigt `components/costs/CostsPage.vue` je Art.
  */
 export type CostScope = { kind: 'epic' | 'feature' | 'ticket' | 'session'; id: string } | { kind: 'without-ticket' }
 
@@ -46,6 +46,10 @@ export type WorkflowTarget =
 export interface PageFacts {
   featureExists(id: string): boolean
   epicExists(id: string): boolean
+  /** Das Ticket (Pfad) gibt es noch, für eine Kostenseite (kosten/07). */
+  ticketExists(path: string): boolean
+  /** Die Session hat noch Verbrauch im Stoff der Kosten (kosten/07). */
+  sessionExists(id: string): boolean
 }
 
 /** Die Angaben einer Seite, so weit eine Bedingung sie liest. */
@@ -56,16 +60,22 @@ interface PageView {
   scope?: CostScope
 }
 
+/** Je Umfang einer Kostenseite, ob es ihn noch gibt. */
+const COST_SCOPES: Record<Exclude<CostScope['kind'], 'without-ticket'>, (id: string, facts: PageFacts) => boolean> = {
+  epic: (id, facts) => facts.epicExists(id),
+  feature: (id, facts) => facts.featureExists(id),
+  ticket: (id, facts) => facts.ticketExists(id),
+  session: (id, facts) => facts.sessionExists(id)
+}
+
 /** Je Seite, wann Zurück und Vor sie noch zeigen dürfen; ohne Eintrag immer. */
 const resolvers: Partial<Record<PageKind, (view: PageView, facts: PageFacts) => boolean>> = {
   features: (view, facts) => !view.epic || facts.epicExists(view.epic),
   board: (view, facts) =>
     view.feature !== undefined && facts.featureExists(view.feature) && (!view.epic || facts.epicExists(view.epic)),
-  // Eine Kostenseite eines gelöschten Features oder Epics fällt aus dem Verlauf; Tickets und Sessions zeigt sie als „nicht gefunden“ (kosten/07).
-  costs: ({ scope }, facts) => {
-    if (scope?.kind === 'feature') return facts.featureExists(scope.id)
-    return scope?.kind === 'epic' ? facts.epicExists(scope.id) : true
-  }
+  // Die Kostenseite eines gelöschten Epics, Features, Tickets oder einer gelöschten Session fällt aus dem Verlauf (kosten/07).
+  costs: ({ scope }, facts) =>
+    scope && scope.kind !== 'without-ticket' ? COST_SCOPES[scope.kind](scope.id, facts) : true
 }
 
 /** Eine Seite ohne Angaben, etwa das Archiv. */

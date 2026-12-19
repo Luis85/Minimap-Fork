@@ -13,7 +13,12 @@ import { viewKey } from '@src/renderer/src/frame/view-history'
 
 /** Das Register der Seiten (user-interface/10). */
 
-const facts: PageFacts = { featureExists: (id) => id === 'f', epicExists: (id) => id === 'e' }
+const facts: PageFacts = {
+  featureExists: (id) => id === 'f',
+  epicExists: (id) => id === 'e',
+  ticketExists: (path) => path === 'f/01.md',
+  sessionExists: (id) => id === 's'
+}
 
 describe('pages', () => {
   it('kennt die Seiten, nicht Raster, Anordnung und Start', () => {
@@ -80,7 +85,11 @@ describe('Seiten mit eigenem Filter (suche/07, Q13)', () => {
     expect(pageResolves({ kind: 'costs', scope: { kind: 'feature', id: 'f' } }, facts)).toBe(true)
     expect(pageResolves({ kind: 'costs', scope: { kind: 'feature', id: 'weg' } }, facts)).toBe(false)
     expect(pageResolves({ kind: 'costs', scope: { kind: 'epic', id: 'weg' } }, facts)).toBe(false)
-    expect(pageResolves({ kind: 'costs', scope: { kind: 'session', id: 'weg' } }, facts)).toBe(true)
+    expect(pageResolves({ kind: 'costs', scope: { kind: 'session', id: 'weg' } }, facts)).toBe(false)
+    expect(pageResolves({ kind: 'costs', scope: { kind: 'session', id: 's' } }, facts)).toBe(true)
+    expect(pageResolves({ kind: 'costs', scope: { kind: 'ticket', id: 'weg.md' } }, facts)).toBe(false)
+    expect(pageResolves({ kind: 'costs', scope: { kind: 'ticket', id: 'f/01.md' } }, facts)).toBe(true)
+    expect(pageResolves({ kind: 'costs', scope: { kind: 'without-ticket' } }, facts)).toBe(true)
   })
 
   it('der Weg zu den Kosten ist ein Eintrag im Verlauf, mit oder ohne Umfang (kosten/06)', () => {
