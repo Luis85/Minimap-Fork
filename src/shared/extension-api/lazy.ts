@@ -21,6 +21,17 @@ type PageResult =
   | { readonly component: object; readonly context: ExtensionContext }
   | Refused<'load-failed' | 'unknown-page' | 'disposed'>
 
+/**
+ * Die Arten von Teilen des Bündels, die der Kern einzeln lädt (erweiterungen/26): ein Zugriff für alle statt einer je
+ * Art. Spätere Behälter für Nutzer ergänzen hier ihre Art (erweiterungen/24, 28, 29).
+ */
+type PartKind = 'capabilities'
+
+/** Ein Teil des Bündels: so, wie das Bündel ihn gibt (prüfen muss der Leser), mit dem Kontextobjekt. */
+type PartResult =
+  | { readonly impl: unknown; readonly context: ExtensionContext }
+  | Refused<'load-failed' | 'unknown-part' | 'disposed'>
+
 /** Ein Aufruf des eigenen Vertrags im Host (erweiterungen/12): die geprüfte Ausgabe oder ein Grund. */
 type HandleResult = { readonly output: unknown } | Refused<CallReason | 'disposed'>
 
@@ -33,6 +44,8 @@ interface LazyExtension {
   run(name: string): Promise<RunResult>
   /** Lädt beim ersten Mal und gibt die Seite `name` aus `contributes.pages`. */
   page(name: string): Promise<PageResult>
+  /** Lädt beim ersten Mal und gibt den Teil `name` der Art `kind` (erweiterungen/26: eine Fähigkeit). */
+  part(kind: PartKind, name: string): Promise<PartResult>
   /** Ob das Bündel schon geladen ist (für Tests und den Entwicklermodus). */
   readonly loaded: boolean
   /** Abschalten: erst, was `own` bekam (das Jüngste zuerst), dann `deactivate`. */
@@ -48,6 +61,7 @@ const moduleSchema = v.looseObject({
   pages: v.optional(v.record(v.string(), v.union([v.looseObject({}), v.function()]))),
   contract: v.optional(v.array(v.looseObject({ name: v.string(), input: standard, output: standard }))),
   handlers: v.optional(v.record(v.string(), v.function())),
+  capabilities: v.optional(v.record(v.string(), v.looseObject({}))),
   deactivate: v.optional(v.function())
 })
 
@@ -137,6 +151,12 @@ export function lazyExtension(load: () => Promise<unknown>, api: ExtensionApi): 
       if ('reason' in found) return found
       const component = found.pages?.[name]
       return component ? { component, context } : { reason: 'unknown-page' }
+    },
+    async part(kind, name) {
+      const found = await ready()
+      if ('reason' in found) return found
+      const parts: Readonly<Record<string, unknown>> = found[kind] ?? {}
+      return Object.hasOwn(parts, name) ? { impl: parts[name], context } : { reason: 'unknown-part' }
     },
     async run(name) {
       const found = await ready()

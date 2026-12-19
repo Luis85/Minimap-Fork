@@ -263,6 +263,12 @@ export interface ExtensionModule {
      */
     readonly contract?: readonly ExtensionEntry[];
     readonly handlers?: Readonly<Record<string, (input: never, context: ExtensionContext) => unknown>>;
+    /**
+     * Nur im Renderer-Teil: je Fähigkeit des Kerns aus `capabilities` des Manifests ihre Umsetzung (erweiterungen/26),
+     * etwa `'agent-directory'` mit `profiles()` und `defaults()`. Der Kern lädt das Bündel beim ersten Gebrauch und
+     * prüft jede Antwort mit den Schemas der Fähigkeit; die Typen der Umsetzungen folgen mit erweiterungen/35.
+     */
+    readonly capabilities?: Readonly<Record<string, object>>;
     /** Läuft beim Abschalten, nach allem, was `own` bekam. */
     deactivate?(): void;
 }
