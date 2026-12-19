@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 08: Oberfläche: Startdialog, Zustände und Chat
 
 **What to build:** Die am Clickdummy abgenommene Oberfläche umsetzen: Ollama im Startdialog mit Modell, „Nur Chat“, Denken und Zuständen als Wort, im Chat Kontextfüllung, Tokens und Werkzeugfreigaben.
@@ -18,3 +21,5 @@
 - [ ] Live-Prüfung mit `npm run live` und E2E-Journey gegen den Fake.
 
 ## Comments
+
+- 2026-12-19, Orchestrator: gebaut in Welle 7, Prüfung am Ende. 12 Commits ab 9c8127c16 bis 9621f4120, Merge ef9f690f3. Entwürfe des Clickdummys: `OllamaStartOptions.vue` liegt geteilt als `OllamaStartState.vue` und `OllamaStartOptions.vue` unter `components/dialogs/`, die Wörter der Session in `NativeSessionWords.vue`. Neu: Systemprompt in den Session-Details (Route `ollama.prompt`, G17), „Neue Session“ nach „Kontext voll“. E2E-Journey `jobs/03-mit-einer-session-arbeiten/mit-ollama-arbeiten.e2e.mjs` (Fall 11 in `job.md`); `tests/e2e/build/main.ts` startet den Ollama-Ersatz nur mit `MINIMAP_E2E_OLLAMA=1`, ohne ihn kennt der Fake-Build kein Ollama. Die Journey lief einmal lokal und scheiterte nach „Starten“ (Ordner „Belegt“ durch geimpfte Sessions); behoben in 01bbb8c0c, Lauf steht aus (CI). Live-Prüfung nur des Startdialogs bei 1200 px; dabei fehlte der Grund, wenn der Ordner den Anbieter verweigert, behoben in 9621f4120. Offen: Fußzeile zeigt „Kontingente · ollama · Keine Kontodaten verfügbar“ statt „lokal“; `busy` beim Start nur als allgemeines „konnte nicht gestartet werden“; Tokens in den Summen je Ticket (G21) nicht gebaut.
