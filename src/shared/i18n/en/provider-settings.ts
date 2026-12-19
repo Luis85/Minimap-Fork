@@ -85,6 +85,13 @@ export const providerSettings = {
   claudeShort: 'Claude',
   gemini: 'Gemini',
   codex: 'Codex',
+  ollama: 'Ollama',
+  // Die Zustände der Probe ohne Modellanfrage, je `OllamaAvailability['state']` (ollama-integration/04).
+  ollamaStates: {
+    ready: 'Ready',
+    'not-running': 'Ollama is not running. Start the Ollama app and check again.',
+    'not-installed': 'Ollama is not installed.'
+  },
   active: 'Enabled',
   inactive: 'Disabled',
   pathNote: 'A verified file selection applies immediately to new terminals.',

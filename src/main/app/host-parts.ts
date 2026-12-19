@@ -21,6 +21,7 @@ import { createAppData } from '../adapters/app-data'
 import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { geminiProvider } from '../adapters/gemini-provider'
+import { ollamaOn } from '../adapters/ollama'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { accountQuotas } from '../adapters/quota'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
@@ -175,9 +176,11 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       const agents = withAgentEnvironment(platform, environment)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
       const gemini = geminiProvider(platform, fileWatcher, { environment })
+      // Nur als Chat (G1, ADR 0029); den Port stellt ab ollama-integration/09 die Einstellung.
+      const ollama = ollamaOn(platform.id)
       return {
         agentProvider: claude,
-        additionalProviders: [gemini],
+        additionalProviders: [gemini, ollama.instance],
         sessionPreferences: data,
         dialog: electronDialog(windowOfPage),
         shell: electronShell,
