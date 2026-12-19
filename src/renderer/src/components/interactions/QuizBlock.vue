@@ -18,6 +18,7 @@ import QuizResult from './QuizResult.vue'
 import QuizReview from './QuizReview.vue'
 import QuizStart from './QuizStart.vue'
 import QuizTask from './QuizTask.vue'
+import QuizTimer from './QuizTimer.vue'
 
 /** `locked`: Eine Aktion läuft, ein anderes Fenster zeigt das Quiz, oder es ist nicht mehr veröffentlicht. */
 const props = defineProps<{ item: FrameItem; locked?: boolean }>()
@@ -67,6 +68,12 @@ function flagMissing(ids: readonly string[]): void {
 <template>
   <div v-if="run && frame" class="quiz-block" data-test="block-quiz" :data-stage="run.stage">
     <QuizStart v-if="run.stage === 'start'" :frame="frame" :locked="locked" @act="act" />
+    <QuizTimer
+      v-if="(run.stage === 'task' || run.stage === 'review') && run.attempt?.time"
+      :time="run.attempt.time"
+      :locked="locked"
+      @act="act"
+    />
     <QuizTask
       v-else-if="run.stage === 'task' && run.attempt"
       :frame="frame"

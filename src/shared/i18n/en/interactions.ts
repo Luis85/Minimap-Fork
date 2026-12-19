@@ -6,6 +6,7 @@ import { interactionImpact } from './interaction-impact'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionQuiz } from './interaction-quiz'
 import { interactionQuizKinds } from './interaction-quiz-kinds'
+import { interactionQuizPool } from './interaction-quiz-pool'
 import { interactionCompare } from './interaction-compare'
 import { interactionReport } from './interaction-report'
 import { interactionFailure } from './interaction-failure'
@@ -101,6 +102,7 @@ export const interactions: InteractionMessages = {
   quiz: interactionQuiz,
   /** Zuordnung, Reihenfolge, Lückentext und Bildmarkierung im Quiz (Ticket 39). */
   quizKinds: interactionQuizKinds,
+  quizPool: interactionQuizPool,
   report: interactionReport,
   failure: interactionFailure,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
