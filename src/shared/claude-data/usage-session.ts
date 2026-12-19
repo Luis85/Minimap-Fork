@@ -107,7 +107,7 @@ export function projectFolderName(path: string): string {
  * Worktrees liegt. Ohne beides entscheidet der Projektordner, in dem sie liegt.
  */
 export function belongsTo(read: SessionRead, { environment, worktrees, platform }: UsageScope): boolean {
-  const files = filesOf(read)
+  const files = filesOfSession(read)
   const places = files.flatMap(({ usage }) => [...usage.cwds, ...usage.originalCwds])
   if (places.length) return places.some((cwd) => inEnvironment(environment, cwd, worktrees, platform))
   const folder = read.main?.mark.path.split(/[\\/]/).at(-2)
@@ -126,7 +126,7 @@ export function sessionUsage(state: UsageState, read: SessionRead): SessionUsage
   const subagents: Record<string, UsageBuckets> = {}
   for (const [id, file] of Object.entries(read.subagents)) subagents[id] = file.usage.buckets
   const own = main?.buckets ?? {}
-  const times = filesOf(read)
+  const times = filesOfSession(read)
     .flatMap(({ usage }) => [usage.firstAt, usage.lastAt])
     .filter((at) => at !== undefined)
   times.sort((a, b) => Date.parse(a) - Date.parse(b))
@@ -152,7 +152,8 @@ export function sessionUsage(state: UsageState, read: SessionRead): SessionUsage
   return usage
 }
 
-function filesOf(read: SessionRead): FileRead[] {
+/** Das Transkript der Session und die ihrer Subagenten. */
+export function filesOfSession(read: SessionRead): FileRead[] {
   return [...(read.main ? [read.main] : []), ...Object.values(read.subagents)]
 }
 
