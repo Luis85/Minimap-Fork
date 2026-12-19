@@ -23,7 +23,14 @@ function fakeClient() {
     setSetting: vi.fn(async () => ({ saved: true as const })),
     loadData: vi.fn(async () => ({ data: {} })),
     saveData: vi.fn(async () => ({ saved: true as const })),
-    log: vi.fn()
+    log: vi.fn(),
+    gitState: vi.fn(async () => ({
+      checkout: '',
+      branch: 'main',
+      head: null,
+      status: 'clean' as const,
+      upstream: 'none' as const
+    }))
   }
   const unsubscribe = vi.fn()
   const events = {
@@ -71,18 +78,44 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
         'environment',
         'events',
         // Der eigene Vertrag ext.<id>.* (erweiterungen/12, Q20).
-        'ext'
+        'ext',
+        // Git nur lesen, mit benannten Funktionen (architecture/132).
+        'git'
       ].toSorted()
     )
     expect(Object.keys(api.files).toSorted()).toEqual(['follow', 'poll', 'read', 'update'])
     expect(Object.keys(api.sessions).toSorted()).toEqual(['list', 'start', 'status'])
-    const names = JSON.stringify(api, (_key, value: unknown) => (typeof value === 'function' ? 'f' : value))
+    expect(Object.keys(api.git)).toEqual(['state'])
+    const { git: _readOnly, ...rest } = api
+    const names = JSON.stringify(rest, (_key, value: unknown) => (typeof value === 'function' ? 'f' : value))
     expect(names).not.toMatch(/terminal|write\b|notif|sound|beep|pty|git/i)
   })
 
-  it('der Vertrag der API v1 hat keinen Kanal für Terminals, Benachrichtigungen, Töne, PTY oder Git (Q6, Q21)', () => {
+  it('der Vertrag der API v1 hat keinen Kanal für Terminals, Benachrichtigungen, Töne, PTY oder rohes Git (Q6, Q21)', () => {
     const channels = Object.values(contractArea).map((entry) => entry.channel)
-    for (const channel of channels) expect(channel).not.toMatch(/terminal|shell|notif|sound|pty|git/)
+    for (const channel of channels) expect(channel).not.toMatch(/terminal|shell|notif|sound|pty/)
+    // Git nur als die eine benannte Lesefunktion (architecture/132), kein Schreiben, kein freier Befehl.
+    expect(channels.filter((channel) => /git/.test(channel))).toEqual(['extension-api.git-state'])
+    expect(contractArea.gitState.reads).toBe(true)
+  })
+
+  it('git.state: Umgebung und Kennung als Marken; was keine ist, geht nicht hinaus (architecture/132)', async () => {
+    const { client, area } = fakeClient()
+    const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
+    expect(await api.git.state(root)).toEqual({
+      checkout: '',
+      branch: 'main',
+      head: null,
+      status: 'clean',
+      upstream: 'none'
+    })
+    expect(area.gitState).toHaveBeenLastCalledWith({ environment: root })
+    await api.git.state(root, 'board-2')
+    expect(area.gitState).toHaveBeenLastCalledWith({ environment: root, checkout: 'board-2' })
+    expect(await api.git.state('')).toEqual({ reason: 'unknown-environment' })
+    for (const checkout of ['../wt', '/wt/a', '..'])
+      expect(await api.git.state(root, checkout)).toEqual({ reason: 'unknown-checkout' })
+    expect(area.gitState).toHaveBeenCalledTimes(2)
   })
 
   it('update ohne expect wird verweigert und geht nicht hinaus (Q6)', async () => {

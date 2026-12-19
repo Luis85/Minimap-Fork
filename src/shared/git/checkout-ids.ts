@@ -5,6 +5,7 @@
  * ebenso. So passen Ereignisse und Lesefunktion zusammen.
  */
 import * as v from 'valibot'
+import { CHECKOUT_STATES, UPSTREAM_STATES } from './checkout-facts'
 import { isSafeRefName } from './ref-name'
 
 /**
@@ -33,3 +34,15 @@ export const checkoutId = v.pipe(
   v.check((id) => id !== '.' && id !== '..' && [...id].every((char) => char >= ' ' && char !== '\u007f')),
   v.brand('CheckoutId')
 )
+
+/**
+ * Der Stand einer Arbeitskopie, wie `api.git.state` ihn liefert (architecture/132): dieselben Kennungen und Wörter
+ * wie `git.*`; `head` ist `null` ohne Commit.
+ */
+export const checkoutState = v.object({
+  checkout: checkoutId,
+  branch: branchName,
+  head: v.nullable(commitHash),
+  status: v.picklist(CHECKOUT_STATES),
+  upstream: v.picklist(UPSTREAM_STATES)
+})

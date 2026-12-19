@@ -36,13 +36,13 @@ import type { Connection } from '../ports/connection'
 const CHECK_MS = 2_000
 
 /** Was der Wächter von außen braucht. */
-interface CheckoutSources {
-  cli: GitCli
-  files: GitFiles
+export interface CheckoutSources {
+  cli: Pick<GitCli, 'version' | 'status'>
+  files: Pick<GitFiles, 'kind' | 'readText'>
 }
 
 /** Reicht das `git` im PATH? Fehlt es oder ist es zu alt, nein. */
-export async function gitUsable(cli: GitCli): Promise<boolean> {
+export async function gitUsable(cli: Pick<GitCli, 'version'>): Promise<boolean> {
   const run = await cli.version()
   return !('reason' in run) && run.exitCode === 0 && gitVersionSuffices(run.stdout)
 }
@@ -77,9 +77,10 @@ const sameSet = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean =>
  * Ein Blick: der Zustand für die Statusleiste und, aus derselben Ausgabe von `git status`, was die Ereignisse `git.*`
  * brauchen (architecture/131): Arbeitskopie, Branch, Commit, Zustand und Upstream als Wörter. Die Fakten nur, wenn
  * der Stand feststeht: Hält ein anderes `git` die Sperre des Index oder ändern sich die Marken einer Operation
- * während des Lesens (ein Merge schreibt noch), wäre es ein Zwischenstand, und der wird kein Ereignis.
+ * während des Lesens (ein Merge schreibt noch), wäre es ein Zwischenstand, und der wird kein Ereignis. Dieselben
+ * Fakten liest `api.git.state` (`./checkout-state.ts`, architecture/132).
  */
-async function readCheckoutLook(
+export async function readCheckoutLook(
   start: string,
   { cli, files }: CheckoutSources,
   paths: path.PlatformPath = path

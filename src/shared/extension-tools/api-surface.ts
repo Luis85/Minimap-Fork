@@ -163,6 +163,16 @@ export const API_SURFACE: { readonly [A in Area]: AreaSpec<ExtensionApi[A]> } = 
       ])
     }
   },
+  git: {
+    about:
+      'Read Git with named functions only, no writing and no free git command; the same ids and words as git.* events.',
+    methods: {
+      state: all<Api<'git', 'state'>>()(
+        "state(environment, checkout?) → { checkout, branch, head, status, upstream }; checkout '' is the main folder",
+        ['unknown-environment', 'no-git', 'not-a-repository', 'unknown-checkout', 'failed']
+      )
+    }
+  },
   ext: {
     about: 'The own contract ext.<id>.*: the renderer part calls the main part in the extension host.',
     methods: {
