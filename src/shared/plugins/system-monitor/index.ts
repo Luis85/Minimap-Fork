@@ -32,5 +32,6 @@ export const systemMonitorPlugin = definePlugin({
     }
   },
   // Misst nur, solange sie sichtbar ist: Die Seite will wissen, ob sie verdeckt ist.
-  pages: { monitor: { hidden: true } }
+  pages: { monitor: { hidden: true } },
+  events: []
 })

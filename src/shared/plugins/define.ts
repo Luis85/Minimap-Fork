@@ -9,6 +9,7 @@ import type * as v from 'valibot'
 import type { AppMenuState, AppSubmenu } from '../app-menu-commands'
 import type { KeySpec } from '../command-keys'
 import type { Entry } from '../contract/define'
+import type { CoreEventEntry } from '../contract/events/define'
 import type { OverviewAreaId } from '../key-catalog'
 import type { RibbonIcon, SearchIcon } from '../search-icon'
 
@@ -115,7 +116,8 @@ interface PluginSpec<
   UI extends Readonly<Record<string, PluginUiCommand<M>>> = Readonly<Record<string, PluginUiCommand<M>>>,
   R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>> = Readonly<
     Record<string, PluginRibbonArea<M, keyof P & string>>
-  >
+  >,
+  E extends readonly PluginEvent<Id>[] = readonly PluginEvent<Id>[]
 > {
   /** Kleinbuchstaben, Ziffern und `-`: taugt für die CLI (Q24). */
   readonly id: Id
@@ -147,7 +149,19 @@ interface PluginSpec<
   readonly ribbonAreas?: R
   /** Inhaltsarten der Felder (erweiterungen/08): je Art die Endungen ihrer Dateien. */
   readonly paneKinds?: Readonly<Record<string, PluginPaneKind>>
+  /**
+   * Die Ereignisse der Erweiterung (architecture/123, ADR 0033), mit `coreEvent()` wie die des Kerns. Ihr Name ist
+   * `<id>.<was-geschah>`: Ein anderer erster Teil scheitert beim Übersetzen. Pflicht für jede Kern-Erweiterung, auch
+   * leer (`tests/lint/ereignisse-der-erweiterungen.test.ts`); der Katalog (`contract/events/index.ts`) nimmt sie auf.
+   */
+  readonly events?: E
 }
+
+/** Ein Ereignis einer Kern-Erweiterung `Id`: ein Eintrag aus `coreEvent()` mit dem Namen `<id>.<was-geschah>`. */
+export type PluginEvent<Id extends string = string> = CoreEventEntry<`${Id}.${string}`>
+
+/** Die Ereignisse einer Erweiterung, oder keine. */
+export type EventsOf<P extends Plugin> = NonNullable<P['events']>[number]
 
 /** Eine erklärte Erweiterung. */
 export type Plugin = PluginSpec<
@@ -174,9 +188,12 @@ export function definePlugin<
   const UI extends Readonly<Record<string, PluginUiCommand<M>>>,
   const R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>>,
   const O extends PluginOrigin = 'core',
-  const U extends readonly string[] = readonly []
->(spec: PluginSpec<Id, O, C, M, S, Cmd, P, U, UI, R>): PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>, Given<R>> {
-  return spec as PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>, Given<R>>
+  const U extends readonly string[] = readonly [],
+  const E extends readonly PluginEvent<NoInfer<Id>>[] = readonly []
+>(
+  spec: PluginSpec<Id, O, C, M, S, Cmd, P, U, UI, R, E>
+): PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>, Given<R>, E> {
+  return spec as PluginSpec<Id, O, C, M, S, Cmd, P, U, Given<UI>, Given<R>, E>
 }
 
 /**

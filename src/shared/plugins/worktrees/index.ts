@@ -18,6 +18,7 @@ export const worktreesPlugin = definePlugin({
   settings: {},
   menuCommands: {},
   pages: {},
+  events: [],
   // Im Ribbon nach Dateien, vor Studio; „Gehe zu“ bringt den Fokus in die Liste, ohne Übersicht (app-rahmen/65).
   ribbonAreas: {
     worktrees: {
