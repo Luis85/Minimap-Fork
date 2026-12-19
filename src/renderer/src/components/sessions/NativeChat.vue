@@ -50,6 +50,7 @@ const {
   refused,
   canSend,
   busy,
+  grants,
   submit,
   implement,
   interrupt,
@@ -288,6 +289,7 @@ function quote(text: string) {
               :capabilities="capabilities"
               :can-send="canSend"
               :busy="busy"
+              :grants="grants"
               @submit="submit"
               @interrupt="interrupt"
               @context="showContext"

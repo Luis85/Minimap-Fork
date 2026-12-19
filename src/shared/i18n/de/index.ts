@@ -70,6 +70,8 @@ const coreDe = {
     file: 'Dateiänderung erlauben?',
     question: 'Rückfrage',
     approve: 'Einmal erlauben',
+    session: 'Für diese Session erlauben',
+    granted: { file: 'Bearbeiten erlaubt' },
     deny: 'Ablehnen',
     reply: 'Antworten',
     waiting: 'Warte auf Bestätigung …',

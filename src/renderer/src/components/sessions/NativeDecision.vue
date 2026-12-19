@@ -2,6 +2,7 @@
 import { computed, ref, watch, useId, useTemplateRef } from 'vue'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../../shared/sessions/native-values'
+import { grantFor } from '../../../../shared/sessions/native-grants'
 import { useOverlaysStore } from '../../stores/overlays'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeDecisions } from '../../stores/native-decisions'
@@ -24,13 +25,19 @@ const question = computed(() => request.value?.kind === 'question')
 const command = computed(() => request.value?.kind === 'command')
 const warningId = useId()
 const description = computed(() => (command.value ? warningId : undefined))
-const warning = computed(() => (command.value ? t.value.nativeOptions.shellWarning : t.value.nativeOptions.single))
 const folder = computed(() => active.value?.config.cwd)
 const primary = computed(() => {
   if (question.value) return { decision: 'reply' as const, disabled: locked.value || !text.value.trim() }
   if (command.value && !active.value?.config.shell) return undefined
   if (active.value?.config.profile === 'approval') return { decision: 'approve' as const, disabled: locked.value }
   return undefined
+})
+// „Für diese Session erlauben“ nur neben „Einmal erlauben“ und nur, wo die Anfrage eine Erlaubnis kennt (G3).
+const forSession = computed(() => primary.value?.decision === 'approve' && !!request.value && !!grantFor(request.value))
+const warning = computed(() => {
+  const labels = t.value.nativeOptions
+  if (command.value) return labels.shellWarning
+  return forSession.value ? labels.sessionScope : labels.single
 })
 const details = computed(() => {
   const config = active.value?.config
@@ -68,7 +75,7 @@ watch(
   },
   { immediate: true, flush: 'post' }
 )
-async function decide(decision: 'reply' | 'approve' | 'deny') {
+async function decide(decision: 'reply' | 'approve' | 'approve-session' | 'deny') {
   const state = active.value
   const item = request.value
   if (!state || !item || locked.value) return
@@ -91,7 +98,8 @@ async function decide(decision: 'reply' | 'approve' | 'deny') {
 function rejected(decision: string, reason: NativeReason) {
   failure.value = reason
   // Nur eine vor dem Versand verweigerte Freigabe lässt eine weitere Entscheidung zu.
-  if (decision === 'approve' && (reason === 'missing-folder' || reason === 'folder-busy')) sent.value = false
+  const approving = decision === 'approve' || decision === 'approve-session'
+  if (approving && (reason === 'missing-folder' || reason === 'folder-busy')) sent.value = false
 }
 </script>
 
@@ -128,6 +136,16 @@ function rejected(decision: string, reason: NativeReason) {
         @click="decide(primary.decision)"
       >
         {{ t.nativeDecision[primary.decision] }}
+      </button>
+      <button
+        v-if="forSession"
+        type="button"
+        class="button"
+        :aria-describedby="warningId"
+        :disabled="locked"
+        @click="decide('approve-session')"
+      >
+        {{ t.nativeDecision.session }}
       </button>
     </div>
   </section>
