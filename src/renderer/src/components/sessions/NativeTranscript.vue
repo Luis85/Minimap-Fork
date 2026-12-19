@@ -15,6 +15,7 @@ import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import NativeBlock from './NativeBlock.vue'
 import { inertHtml } from '../../sessions/native-block-view'
 import { useNativeBlockHtml } from '../../composables/use-native-block-html'
+import { reviewTargets } from '../../sessions/native-review-targets'
 const props = defineProps<{
   mailJobs?: MailJob[] | undefined
   rows: NativeRow[]
@@ -29,7 +30,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   quote: [text: string]
-  review: [sequence: number, trigger: HTMLElement]
+  review: [sequence: number, trigger: HTMLElement, line?: number]
   restore: [text: string, retry: boolean, source: EventTarget | null]
   fork: [commandId: string]
 }>()
@@ -65,6 +66,8 @@ const answers = computed<Answers>((previous) => {
   return result
 })
 const blockHtml = useNativeBlockHtml(() => props.rows)
+// Die geänderten Dateien dieser Session: Ziele für Belegsprünge aus Code, Diff und Testausgabe.
+const targets = computed(() => reviewTargets(props.rows))
 const copied = ref<string>()
 const copyFailed = ref(false)
 const showIntro = computed(() => !props.rows.length && !props.mailJobs?.length && props.ready)
@@ -72,7 +75,7 @@ const canFork = (id: string) => !props.observing && id.startsWith('u') && !!(pro
 const displayRows = computed(() => {
   let prompt: string | undefined
   return grouped(mailTranscript(props.rows, props.mailJobs)).map((row) => {
-    if (row.kind === 'exploration') return row
+    if (row.kind === 'exploration' || row.kind === 'changes') return row
     if (row.kind === 'block') return { ...row, copyLabel: copied.value === row.id ? t.value.copied : t.value.copy }
     if (row.kind === 'event') return { ...row, prompt, retryable: !props.observing && !props.ended && !!prompt }
     const text = row.text ?? props.texts.get(row.id)
@@ -106,7 +109,15 @@ async function copy(id: string, text: string) {
       <p>{{ t.emptyHint }}</p>
     </div>
     <template v-for="row in displayRows" :key="row.id">
-      <NativeExploration v-if="row.kind === 'exploration'" :items="row.items" :copied="copied" @copy="copy" />
+      <NativeExploration
+        v-if="row.kind === 'exploration' || row.kind === 'changes'"
+        :kind="row.kind"
+        :items="row.items"
+        :copied="copied"
+        :targets="targets"
+        @copy="copy"
+        @review="(sequence, trigger, line) => $emit('review', sequence, trigger, line)"
+      />
       <NativeActivity
         v-else-if="row.kind === 'event'"
         :event="row.event"
@@ -116,8 +127,9 @@ async function copy(id: string, text: string) {
         :copied="copied === row.id"
         @copy="copy(row.id, $event)"
         :retryable="row.retryable"
+        :targets="targets"
         @restore="emit('restore', row.prompt!, true, $event)"
-        @review="(sequence, trigger) => $emit('review', sequence, trigger)"
+        @review="(sequence, trigger, line) => $emit('review', sequence, trigger, line)"
       />
       <NativeBlock
         v-else-if="row.kind === 'block'"
@@ -125,8 +137,10 @@ async function copy(id: string, text: string) {
         :html="blockHtml(row.block)"
         :copy-label="row.copyLabel"
         :live="live"
+        :targets="targets"
         @copy="copy(row.id, $event)"
         @quote="emit('quote', $event)"
+        @review="(sequence, trigger, line) => $emit('review', sequence, trigger, line)"
       />
       <NativeMessage
         v-else-if="row.text !== undefined"

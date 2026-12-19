@@ -9,6 +9,8 @@ import NativeToolOutput from './NativeToolOutput.vue'
 import type { NativeEvent } from '../../../../shared/sessions/native-session'
 import { activityNotice } from '../../sessions/native-activity'
 import { useMessages } from '../../composables/use-i18n'
+import { firstChangedLine, outputEvidence, type ReviewTarget } from '../../sessions/native-review-targets'
+import { languageName, languageOf } from '../../preview/language'
 const props = defineProps<{
   event: NativeEvent
   provider?: string | undefined
@@ -16,17 +18,19 @@ const props = defineProps<{
   retryable?: boolean
   recovered?: boolean
   copied?: boolean
+  /** Die geänderten Dateien dieser Session, in deren Review eine Fundstelle springen kann. */
+  targets?: readonly ReviewTarget[] | undefined
 }>()
 const emit = defineEmits<{
-  review: [sequence: number, trigger: HTMLElement]
+  review: [sequence: number, trigger: HTMLElement, line?: number]
   restore: [source: EventTarget | null]
   copy: [text: string]
 }>()
 const canRetry = computed(
   () => props.retryable && (props.event.kind === 'failed' || (props.event.kind === 'completed' && props.hadFailure))
 )
-function open(event: MouseEvent) {
-  if (event.currentTarget instanceof HTMLElement) emit('review', props.event.sequence, event.currentTarget)
+function open(event: MouseEvent, sequence = props.event.sequence, line?: number) {
+  if (event.currentTarget instanceof HTMLElement) emit('review', sequence, event.currentTarget, line)
 }
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat)
@@ -44,6 +48,23 @@ const path = computed(() => {
 const output = computed(() => tool.value?.output?.text)
 const failed = computed(() => tool.value?.status === 'failed' || !!tool.value?.exitCode)
 const reviewable = computed(() => tool.value?.action === 'file' && !!tool.value.target)
+// Die erste geänderte Zeile öffnet das vorhandene Review dort; ohne lesbaren Hunk öffnet es am Anfang.
+const changedLine = computed(() =>
+  reviewable.value && tool.value?.diff ? firstChangedLine(tool.value.diff.text) : undefined
+)
+const language = computed(() => {
+  const target = tool.value?.action === 'file' ? tool.value.target : undefined
+  const id = target ? languageOf(target.split(/[\\/]/).at(-1) ?? '') : undefined
+  return id ? languageName(id) : undefined
+})
+const location = computed(() => {
+  const parts = [language.value, changedLine.value && messages.value.nativeExecution.line(changedLine.value)]
+  return tool.value?.diff ? parts.filter(Boolean).join(' · ') : ''
+})
+// Eine Fundstelle in der Ausgabe springt nur in das Review einer schon geänderten Datei dieser Session.
+const evidence = computed(() =>
+  tool.value?.action === 'command' && output.value ? outputEvidence(output.value, props.targets ?? []) : undefined
+)
 const origin = computed(() => {
   const labels = t.value
   const sources = {
@@ -63,7 +84,19 @@ const summary = computed(() => {
     item.action === 'read' && item.exploration === 'search'
       ? messages.value.nativeExecution.search
       : t.value.tool[item.action]
-  return [action, item.target, label, t.value.activity[item.status], exit].filter(Boolean).join(' · ')
+  return [action, item.target, label, state.value, exit, base.value].filter(Boolean).join(' · ')
+})
+// Ein Befehl ohne bestätigten Exit-Code, etwa ein Build, gilt nie als abgeschlossen.
+const unconfirmed = computed(
+  () => tool.value?.action === 'command' && tool.value.status === 'completed' && tool.value.exitCode === undefined
+)
+const state = computed(() =>
+  unconfirmed.value ? t.value.review.unconfirmed : t.value.activity[tool.value?.status ?? 'unknown']
+)
+// Die Git-Basis eines Diffs bleibt auch eingeklappt sichtbar.
+const base = computed(() => {
+  const diff = tool.value?.diff
+  return diff ? t.value.review.providerBase + ' · ' + (diff.base ?? t.value.activity.unknown) : undefined
 })
 const metadata = computed(() => {
   const item = tool.value
@@ -72,9 +105,11 @@ const metadata = computed(() => {
   const lines: string[] = []
   if (item.cwd) lines.push(item.cwd)
   if (item.change) lines.push(labels.review[item.change])
+  // Ohne bestätigten Exit-Code nach dem Ende; steht er schon als Stand in der Zusammenfassung, nicht noch einmal.
   if (item.action === 'command' && item.exitCode === undefined) {
-    if (item.status !== 'running') lines.push(labels.review.unconfirmed)
-    else if (!item.output?.text) lines.push(messages.value.nativeExecution.awaiting)
+    if (item.status === 'running') {
+      if (!item.output?.text) lines.push(messages.value.nativeExecution.awaiting)
+    } else if (!unconfirmed.value) lines.push(labels.review.unconfirmed)
   }
   if (item.output?.truncated) lines.push(labels.truncated)
   return lines
@@ -84,7 +119,7 @@ const patchDetails = computed(() => {
   if (!item?.diff) return []
   const labels = t.value.review
   const lines = item.action === 'file' ? [] : [origin.value]
-  lines.push(labels.providerBase + ' · ' + (item.diff.base ?? t.value.activity.unknown))
+  if (location.value) lines.push(location.value)
   if (item.diff.coverage === 'partial') lines.push(labels.partial)
   if (item.diff.coverage === 'unknown') lines.push(labels.unknownCoverage)
   return lines
@@ -104,14 +139,29 @@ const notice = computed(() =>
       {{ summary }}<NativeElapsed :tool="tool" />
     </summary>
     <p v-for="(fact, index) in facts" :key="index" data-find-text>{{ fact }}</p>
-    <button v-if="reviewable" class="button" type="button" @click="open">
-      {{ t.review.title }}
+    <button v-if="reviewable" class="button" type="button" @click="open($event, event.sequence, changedLine)">
+      {{ changedLine ? messages.nativeExecution.reviewLine(changedLine) : t.review.title }}
+    </button>
+    <button
+      v-if="evidence"
+      class="button quiet"
+      type="button"
+      :title="evidence.path"
+      @click="open($event, evidence.sequence, evidence.line)"
+    >
+      {{ messages.nativeExecution.reviewLine(evidence.line) }}
     </button>
     <button v-if="path" type="button" class="button quiet open-path" :title="path" @click="preview(path)">
       {{ messages.nativeExecution.open }}
     </button>
     <NativeToolOutput v-if="output" :text="output" :copied="!!copied" @copy="$emit('copy', $event)" />
-    <pre v-if="tool.diff" data-find-text>{{ tool.diff.text }}</pre>
+    <NativeToolOutput
+      v-if="tool.diff"
+      :text="tool.diff.text"
+      :copied="!!copied"
+      :label="messages.nativeExecution.copyDiff"
+      @copy="$emit('copy', $event)"
+    />
   </details>
   <p v-else-if="notice" role="status" data-find-text>{{ notice }}</p>
   <button
@@ -154,16 +204,6 @@ summary.failed {
   color: var(--red);
 }
 summary:hover {
-  color: var(--text);
-}
-pre {
-  user-select: text;
-  overflow: auto;
-  max-height: 14rem;
-  padding: 10px 12px;
-  background: var(--inset);
-  border-radius: var(--radius-m);
-  font-family: var(--mono);
   color: var(--text);
 }
 </style>

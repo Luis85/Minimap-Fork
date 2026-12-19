@@ -12,6 +12,7 @@ import NativeBlockInteraction from './NativeBlockInteraction.vue'
 import NativeBlockMarkdown from './NativeBlockMarkdown.vue'
 import NativeBlockMath from './NativeBlockMath.vue'
 import NativeBlockUnsupported from './NativeBlockUnsupported.vue'
+import type { ReviewTarget } from '../../sessions/native-review-targets'
 
 const props = defineProps<{
   row: BlockRow
@@ -19,8 +20,14 @@ const props = defineProps<{
   copyLabel: string
   /** Der Stand der Session; fehlt beim Beobachten. */
   live: NativeSnapshot | undefined
+  /** Die geänderten Dateien dieser Session, in deren Review ein Code-Block springen kann. */
+  targets?: readonly ReviewTarget[] | undefined
 }>()
-const emit = defineEmits<{ copy: [text: string]; quote: [text: string] }>()
+const emit = defineEmits<{
+  copy: [text: string]
+  quote: [text: string]
+  review: [sequence: number, trigger: HTMLElement, line?: number]
+}>()
 
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat.blocks)
@@ -40,7 +47,13 @@ const bound = computed(() => !('reason' in bindBlockAction(props.row, props.live
     <p v-if="block.type === 'unsupported'" class="status">{{ t.kind.unsupported }}</p>
     <!-- Je Blocktyp eine Zeile. Ein neuer Typ ohne Zeile landet beim Rückfall und scheitert an dessen Typ. -->
     <NativeBlockMarkdown v-if="row.block.type === 'markdown'" :block="row.block" :html="html" />
-    <NativeBlockCode v-else-if="row.block.type === 'code'" :block="row.block" :html="html" />
+    <NativeBlockCode
+      v-else-if="row.block.type === 'code'"
+      :block="row.block"
+      :html="html"
+      :targets="targets"
+      @review="(sequence, trigger, line) => emit('review', sequence, trigger, line)"
+    />
     <NativeBlockMath v-else-if="row.block.type === 'math'" :block="row.block" :html="html" />
     <NativeBlockDiagram v-else-if="row.block.type === 'diagram'" :block="row.block" :html="html" />
     <NativeBlockInteraction v-else-if="row.block.type === 'interaction'" :block="row.block" />
