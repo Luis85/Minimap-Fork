@@ -79,7 +79,7 @@ function disconnect(id: McpServerRowId): void {
 
 <template>
   <div class="mcp-server">
-    <section :aria-labelledby="`${headingId}-endpoint`" data-section="endpoint">
+    <section :aria-labelledby="`${headingId}-endpoint`" data-section="endpoint" data-setting="mcp-endpoint">
       <h3 :id="`${headingId}-endpoint`">{{ words.endpoint }}</h3>
       <McpEndpoint
         :endpoint="endpoint"

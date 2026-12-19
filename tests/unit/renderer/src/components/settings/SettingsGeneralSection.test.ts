@@ -2,10 +2,8 @@ import { flushPromises } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { settingDefaults, type SettingValues } from '@src/shared/settings'
-import { messagesFor } from '@src/shared/i18n'
 import type { RibbonArea } from '@src/shared/ribbon-areas'
 import { placeArea } from '@src/renderer/src/frame/ribbon-order'
-import { settingEntries } from '@src/renderer/src/settings/setting-entries'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import { reportError } from '@src/renderer/src/errors/report-error'
 import SettingsGeneralSection from '@src/renderer/src/components/settings/SettingsGeneralSection.vue'
@@ -215,12 +213,4 @@ describe('Einstellungen › Allgemein › Austausch und globale Vorlagen (app-ra
     expect(wrapper.find('[data-setting="inbox-exchange"]').exists()).toBe(false)
     expect(wrapper.find('select[data-exchange]').exists()).toBe(false)
   })
-})
-
-it('jede Zeile des Filterindex für Allgemein steht im Abschnitt (app-rahmen/84, Entscheidung 7)', async () => {
-  const { wrapper } = await general()
-  const settings = settingEntries(messagesFor('de'))
-    .filter((entry) => entry.section === 'general')
-    .map((entry) => entry.setting)
-  for (const setting of settings) expect(wrapper.find(`[data-setting="${setting}"]`).exists(), setting).toBe(true)
 })

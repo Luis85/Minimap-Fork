@@ -1,11 +1,13 @@
 /**
  * Der Filterindex der Seite „Einstellungen“ (app-rahmen/84, Entscheidung 7): jede Einstellung, die das Filterfeld
- * findet, mit derselben Beschriftung wie ihre Zeile, ihrem Abschnitt und ihrer Zeile (`data-setting`). Die Abschnitte
- * der Welle 2 (app-rahmen/85 bis 90) tragen die Zeilen; bis dahin springt ein Treffer ohne Zeile zum Titel des
- * Abschnitts. Eine neue Zeile ergänzt hier ihren Eintrag.
+ * findet, mit derselben Beschriftung wie ihre Zeile, ihrem Abschnitt und ihrer Zeile (`data-setting`). Eine Zeile, die
+ * nur unter einer Bedingung erscheint (Direktmodus, Vertrauen der Inbox), bleibt ein Treffer; fehlt sie, springt er zum
+ * Titel des Abschnitts. Eine Zeile, die eine Kern-Erweiterung mitbringt, ist nur ein Treffer, solange diese läuft
+ * (`plugin`). Eine neue Zeile ergänzt hier ihren Eintrag.
  */
 import type { Messages } from '../../../shared/i18n'
 import type { SettingEntry } from './settings-filter'
+import { groupOf, shownGroups } from './settings-sections'
 
 const each = <K extends string>(keys: readonly K[], entry: (key: K) => SettingEntry): SettingEntry[] => keys.map(entry)
 
@@ -17,7 +19,7 @@ function generalEntries(t: Messages): SettingEntry[] {
     { label: w.closeChoices.tray, section: 'general', setting: 'close-button' },
     { label: t.menu.file.autoSave, section: 'general', setting: 'auto-save' },
     { label: w.ribbon, section: 'general', setting: 'ribbon' },
-    { label: t.inboxExchange.heading, section: 'general', setting: 'inbox-exchange' }
+    { label: t.inboxExchange.heading, section: 'general', setting: 'inbox-exchange', plugin: 'inbox' }
   ]
 }
 
@@ -97,16 +99,13 @@ function folderEntries(t: Messages): SettingEntry[] {
     { label: config.root, section: 'workflow', setting: 'base' },
     { label: config.columns, section: 'workflow', setting: 'columns' },
     { label: config.mapping, section: 'workflow', setting: 'mapping' },
-    ...each(['session', 'target', 'ticketSession'] as const, (key) => ({
-      label: config[key],
-      section: 'workflow',
-      setting: 'session'
-    })),
-    ...each(['worktrees', 'worktreeLocation'] as const, (key) => ({
-      label: config[key],
-      section: 'workflow',
-      setting: 'worktrees'
-    })),
+    { label: config.session, section: 'workflow', setting: 'session' },
+    { label: config.target, section: 'workflow', setting: 'session-target' },
+    { label: config.ticketSession, section: 'workflow', setting: 'session-ticket' },
+    { label: config.featureSession, section: 'workflow', setting: 'session-feature' },
+    { label: config.worktrees, section: 'workflow', setting: 'worktrees' },
+    { label: config.worktreeDefault, section: 'workflow', setting: 'worktree-default' },
+    { label: config.worktreeLocation, section: 'workflow', setting: 'worktree-location' },
     { label: t.settingsPage.sections['workflow-templates'], section: 'workflow-templates', setting: 'templates' }
   ]
 }
@@ -116,9 +115,9 @@ function appEntries(t: Messages): SettingEntry[] {
   return [
     { label: t.settingsPage.groups.extensions, section: 'extensions', setting: 'extensions' },
     { label: t.settingsPage.groups['mcp-server'], section: 'mcp-server', setting: 'mcp-endpoint' },
-    { label: endpoint.withApp, section: 'mcp-server', setting: 'mcp-endpoint' },
-    { label: endpoint.port, section: 'mcp-server', setting: 'mcp-endpoint' },
-    { label: endpoint.token, section: 'mcp-server', setting: 'mcp-endpoint' }
+    { label: endpoint.withApp, section: 'mcp-server', setting: 'mcp-with-app' },
+    { label: endpoint.port, section: 'mcp-server', setting: 'mcp-port' },
+    { label: endpoint.token, section: 'mcp-server', setting: 'mcp-token' }
   ]
 }
 
@@ -132,4 +131,12 @@ export function settingEntries(t: Messages): SettingEntry[] {
     ...folderEntries(t),
     ...appEntries(t)
   ]
+}
+
+/** Die Einträge, die der Filter gerade findet: ohne Gruppen und Zeilen von Kern-Erweiterungen, die nicht laufen. */
+export function shownEntries(t: Messages, running: ReadonlySet<string>): SettingEntry[] {
+  const groups = shownGroups(running)
+  return settingEntries(t).filter(
+    (entry) => groups.includes(groupOf(entry.section)) && (entry.plugin === undefined || running.has(entry.plugin))
+  )
 }
