@@ -40,23 +40,10 @@ async function page(section: SectionId = 'workflow') {
   return result
 }
 
-describe('Seite Einstellungen: Autopilot und Workflow als Abschnitte (app-rahmen/89, 90)', () => {
-  it('Workflow › Board zeigt seinen Abschnitt statt der Verweise der früheren Gruppe „Dieser Ordner“', async () => {
-    await page('workflow')
-    useWorkflowStateStore().config = config
-    await settled()
-    const shown = document.querySelector('.settings-page')!
-    expect(shown.querySelector('.settings-links')).toBeNull()
-    expect(shown.querySelector('.settings-workflow')).not.toBeNull()
-    expect(shown.querySelector('[data-setting="base"]')).not.toBeNull()
-  })
-
-  it('Autopilot zeigt seit app-rahmen/89 seinen Abschnitt statt der Verweise', async () => {
-    const { wrapper } = await page('autopilot')
-    expect(wrapper.find('.settings-links').exists()).toBe(false)
-    expect(wrapper.find('.settings-autopilot').exists()).toBe(true)
-  })
-
+// Die Wege hierher prüfen andere: das Zahnrad des Autopiloten (`AutopilotDialog.test.ts`), „Workflow konfigurieren“
+// im Feature Backlog (`FeatureList.test.ts`) und der Reiter der Inbox (`InboxView.test.ts`); die Zeilen jedes Abschnitts
+// `SettingsPage.index.test.ts`.
+describe('Seite Einstellungen: Workflow als Abschnitte (app-rahmen/90)', () => {
   it('Workflow › Vorlagen zeigt Liste und Entwurf der Vorlagen', async () => {
     const { wrapper } = await page('workflow-templates')
     useWorkflowStateStore().config = config
