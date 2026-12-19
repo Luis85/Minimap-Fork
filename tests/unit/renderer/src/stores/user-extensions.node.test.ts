@@ -73,6 +73,14 @@ describe('useUserExtensionsStore (erweiterungen/10)', () => {
     expect(zaehlen).toHaveBeenCalledOnce()
   })
 
+  it('eine Seite, die das Manifest nicht nennt, fragt das Bündel: unknown-page (wie vor erweiterungen/25)', async () => {
+    loadBundle.mockResolvedValue({ default: { commands: { zaehlen }, pages: { uebersicht: page } } })
+    const store = useUserExtensionsStore()
+    await store.load()
+    expect(await store.page('zaehler.gibt-es-nicht')).toEqual({ reason: 'unknown-page' })
+    expect(await store.page('fremd.uebersicht')).toEqual({ reason: 'not-running' })
+  })
+
   it('vor dem ersten Bündel liegen vue, pinia und die API des Fensters bereit (Q14)', async () => {
     const vue = await import('vue')
     loadBundle.mockImplementation(async () => {

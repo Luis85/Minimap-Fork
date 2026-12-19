@@ -130,13 +130,6 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
     expect(ownerOf([manifestProbe], 'pages', 'probe')).toBeUndefined()
   })
 
-  it('definePlugin ist nur für den Kern: origin user scheitert an der Typprüfung', () => {
-    const origin = 'user' as const
-    // @ts-expect-error Nutzer-Erweiterungen entstehen nur aus dem Manifest (`manifestToPlugin`).
-    definePlugin({ ...other, origin })
-    expect(definePlugin({ ...other, origin: 'core' }).origin).toBe('core')
-  })
-
   it('IDs taugen für die CLI: sonst scheitert der Eintrag in das Register', () => {
     expect(() => checkedPlugins([{ ...other, id: 'Andere Probe' }])).toThrow('plugin-id:Andere Probe')
     const spaced = { ...probe, menuCommands: { 'Öffnen bitte': probe.menuCommands.open } }

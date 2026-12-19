@@ -26,6 +26,7 @@ import * as vue from 'vue'
 import { computed, shallowRef, watch } from 'vue'
 import type { Language } from '../../../shared/i18n'
 import type { Refused } from '../../../shared/file-problem'
+import { nameIn } from '../../../shared/plugins/define'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import { manifestToPlugin, textIn, type UserPlugin } from '../../../shared/plugins/manifest-to-plugin'
 import { ownerOf, pagesOf, uiCommandsOf } from '../../../shared/plugins/registry'
@@ -255,11 +256,15 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
       name
     )
 
-  /** Die Seite `<id>.<seite>`: ihre Komponente mit Kontextobjekt, beim ersten Öffnen geladen. */
+  /**
+   * Die Seite `<id>.<seite>`: ihre Komponente mit Kontextobjekt, beim ersten Öffnen geladen. Eine Seite, die das
+   * Manifest nicht nennt, fragt wie bisher das Bündel (`unknown-page`); den Namensraum liefert `nameIn`.
+   */
   function page(name: string): Promise<PageResult> {
-    const owner = ownerOf(ready.value, 'pages', name)
+    const owner = ready.value.find((plugin) => name.startsWith(nameIn(plugin, '')))
     if (!owner) return Promise.resolve({ reason: 'not-running' })
-    return withStarted(owner.plugin.id, (extension) => extension.page(owner.own))
+    const own = name.slice(nameIn(owner, '').length)
+    return withStarted(owner.id, (extension) => extension.page(own))
   }
 
   /** Der Titel einer Seite: Schlüssel aus dem Manifest, Text mit seiner Sprache aus dem eigenen Katalog. */

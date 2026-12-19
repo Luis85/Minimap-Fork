@@ -6,14 +6,20 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { shallowRef } from 'vue'
+import { readUserExtensions, userEntries } from '@src/renderer/src/extensions/user-entries'
+import { usePluginFailuresStore } from '@src/renderer/src/stores/plugin-failures'
 import { usePluginRegisterStore } from '@src/renderer/src/stores/plugin-register'
+import { contract } from '@src/shared/contract'
+import { corePlugins } from '@src/shared/plugins'
+import { manifestToPlugin } from '@src/shared/plugins/manifest-to-plugin'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import type { Plugin } from '@src/shared/plugins/define'
 import { fakeApi } from '../../../api-module'
 import { probeManifest, userProbe } from '@tests/support/user-probe'
 
+let api: ReturnType<typeof fakeApi>
 beforeEach(() => {
-  fakeApi()
+  api = fakeApi()
   setActivePinia(createPinia())
 })
 
@@ -61,5 +67,28 @@ describe('usePluginRegisterStore (erweiterungen/25)', () => {
     expect(register.running.has('zaehler')).toBe(false)
     users.value = [userProbe(probeManifest('zaehler'))]
     expect(register.running.has('zaehler')).toBe(true)
+  })
+
+  it('Store und Liste rechnen dieselbe Folge: Kern im Hauptprozess fehlgeschlagen, Nutzer nennt ihn in uses', async () => {
+    api.answer(contract.app.pluginFailures, () => [{ id: 'inbox', reason: 'load-failed' }])
+    await usePluginFailuresStore().load()
+    const list = readUserExtensions([
+      {
+        id: 'postfach',
+        place: 'user',
+        state: { kind: 'ready' },
+        manifest: probeManifest('postfach', { uses: ['inbox'] })
+      },
+      { id: 'frei', place: 'user', state: { kind: 'ready' }, manifest: probeManifest('frei') }
+    ])
+    const register = usePluginRegisterStore()
+    register.connectUsers(() => list.flatMap(({ manifest }) => (manifest ? [manifestToPlugin(manifest)] : [])))
+    const core = [...register.running].filter((id) => corePlugins.some((plugin) => plugin.id === id))
+    const entries = userEntries(list, { disabled: [], core, values: {}, language: 'en' })
+    const listed = entries.flatMap(({ id, state }) => (state.kind === 'on' ? [id] : []))
+    expect(listed).toEqual(['frei'])
+    expect(listed).toEqual(list.map(({ id }) => id).filter((id) => register.running.has(id)))
+    expect(register.states.get('postfach')).toEqual({ state: 'needs', missing: ['inbox'] })
+    expect(entries[0]?.state).toEqual({ kind: 'needs', dependency: 'inbox' })
   })
 })
