@@ -49,9 +49,9 @@ export const COMPONENT_DOCS = {
   },
   quiz: {
     intent:
-      'Informational quiz with purpose quiz: items with options and correct ids (kind from correct), hint, explanation, evidence; learn mode and self-test run locally.',
+      'Informational quiz with purpose quiz: items with options and correct ids (kind from correct), hint, explanation, evidence; learn mode and self-test run locally. With an explicit kind also matching {prompts:[{id,label,match}],options}, ordering {options in shown order,correct:[all ids, not the shown order]}, cloze {text with [[gapId]],gaps:[{id,accepted}]} and hotspot {image:{path relative to the project,alt},regions:[{id,label,x,y,width,height in 0-1000}],correct}; optional partial scoring for these.',
     returns:
-      'nothing unless the user shares a submitted attempt: then one quiz_result event {quizId,quizVersion,attemptId,scope:"aggregate",score,possible,provisional?} or {quizId,quizVersion,attemptId,scope:"selected",answers:[{itemId,answer}]}; never solutions or unshared items'
+      'nothing unless the user shares a submitted attempt: then one quiz_result event {quizId,quizVersion,attemptId,scope:"aggregate",score,possible,provisional?} or {quizId,quizVersion,attemptId,scope:"selected",answers:[{itemId,answer}]} where answer has the shape of the item value (text, boolean, id list, or object id to text); never solutions or unshared items'
   },
   api: {
     intent:

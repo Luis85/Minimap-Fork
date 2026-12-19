@@ -8,6 +8,7 @@ import { interactionDatabase } from './interaction-database'
 import { interactionChat } from './interaction-chat'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionQuiz } from './interaction-quiz'
+import { interactionQuizKinds } from './interaction-quiz-kinds'
 import { interactionCompare } from './interaction-compare'
 import { interactionReport } from './interaction-report'
 import { interactionReview } from './interaction-review'
@@ -121,6 +122,8 @@ export const interactions = {
   architecture: interactionArchitecture,
   /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */
   quiz: interactionQuiz,
+  /** Zuordnung, Reihenfolge, Lückentext und Bildmarkierung im Quiz (Ticket 39). */
+  quizKinds: interactionQuizKinds,
   /** Der Baustein `report` (Ticket 30): Befunde, Belege und Prüfungen. */
   report: interactionReport,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */

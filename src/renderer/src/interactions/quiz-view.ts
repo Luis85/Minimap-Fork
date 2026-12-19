@@ -7,9 +7,11 @@ import type { InteractionQuizMessages } from '../../../shared/i18n/de/interactio
 import type { QuizFrameTask } from '../../../shared/interactions/quick/quiz'
 import type { QuizRunView } from '../../../shared/interactions/quiz-run-view'
 import { POINT_SCALE } from '../../../shared/interactions/quiz-scoring'
+import { idsText, recordText } from './quiz-kinds-view'
 
 type RunAttempt = NonNullable<QuizRunView['attempt']>
-export type QuizValue = string | boolean | string[]
+/** Ein Antwortwert; Zuordnung und Lückentext (39) tragen je Vorgabe bzw. Lücke einen Text. */
+export type QuizValue = string | boolean | string[] | Record<string, string>
 
 /** Hundertstel als Punkte in der Sprache der Oberfläche: `250` ist „2,5“. */
 export const pointsText = (hundredths: number, locale: string): string =>
@@ -35,17 +37,17 @@ export function verdictText(
   return summary.verdict ? words.verdict[summary.verdict] : words.provisional
 }
 
-/** Ein Wert (Antwort oder Lösung) in Wörtern: Optionen mit ihrer Beschriftung, Wahr/Falsch, Text. */
+/** Ein Wert (Antwort oder Lösung) in Wörtern: Optionen mit ihrer Beschriftung, Wahr/Falsch, Text, Folge, Paare, Lücken. */
 export function valueText(
   task: QuizFrameTask | undefined,
   value: QuizValue | undefined,
   words: InteractionQuizMessages
 ) {
-  if (value === undefined || value === '') return words.noAnswer
+  if (value === undefined || value === '' || (Array.isArray(value) && value.length === 0)) return words.noAnswer
   if (typeof value === 'boolean') return value ? words.yes : words.no
   if (typeof value === 'string') return value
-  const label = (id: string) => task?.options?.find((option) => option.id === id)?.label ?? id
-  return value.map(label).join(' · ')
+  if (Array.isArray(value)) return idsText(task, value)
+  return recordText(task, value) || words.noAnswer
 }
 
 /** Die Aufgaben vor und nach der gezeigten in der Folge der aktiven Aufgaben. */
