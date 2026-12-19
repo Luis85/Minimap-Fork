@@ -276,6 +276,20 @@ export const costs = {
       },
       unknown: 'Speichern für das Team ist fehlgeschlagen.'
     }
+  },
+  /** Die Bezeichnung dieses Rechners in der Momentaufnahme (kosten/09), neben „Für das Team speichern“. */
+  machine: {
+    change: (label: string) => `Bezeichnung ändern, jetzt „${label}“`,
+    title: 'Bezeichnung für das Team',
+    intro:
+      'So heißt dieser Rechner in der Momentaufnahme fürs Team, auch im Dateinamen. Vorgegeben ist der Name des Rechners.',
+    field: 'Bezeichnung',
+    save: 'Speichern',
+    failed: {
+      invalid: 'Die Bezeichnung darf nicht leer sein und höchstens 63 Zeichen haben.',
+      io: 'Die Bezeichnung ließ sich nicht speichern.',
+      unknown: 'Speichern der Bezeichnung ist fehlgeschlagen.'
+    }
   }
 }
 

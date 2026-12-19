@@ -8,7 +8,8 @@
  * fertigen Text an den Speichern-Dialog des Systems.
  *
  * Team (kosten/09): `people` wählt „Nur ich“ oder „Team“ für alle Kostenseiten; `data` ist der Stoff, wie die
- * Seiten ihn zeigen (`shownData`). „Für das Team speichern“ schreibt nur auf diesen Aufruf und meldet sich ruhig.
+ * Seiten ihn zeigen (`shownData`). „Für das Team speichern“ schreibt nur auf diesen Aufruf und meldet sich ruhig;
+ * `machineLabel` ist die Bezeichnung dieses Rechners darin, `renameMachine` ändert sie.
  */
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
@@ -21,6 +22,9 @@ import type { CostRange } from '../costs/range'
 import { shownData, teamMachines, type CostPeople, type CostTeamNotice } from '../costs/team'
 import { reportError } from '../errors/report-error'
 
+/** Wie „Bezeichnung ändern“ ausging. */
+export type CostMachineRename = 'saved' | 'invalid' | 'io' | 'unknown'
+
 export const useCostsStore = defineStore('costs', () => {
   /** Der Stand, wie er kam; die Seiten nehmen `data`. */
   const received = shallowRef<CostData>()
@@ -31,6 +35,8 @@ export const useCostsStore = defineStore('costs', () => {
   const machines = computed(() => teamMachines(received.value, people.value))
   const sharing = ref(false)
   const teamNotice = ref<CostTeamNotice>()
+  /** Die Bezeichnung dieses Rechners in der Momentaufnahme; bis sie da ist, keine. */
+  const machineLabel = ref<string>()
   const failed = ref(false)
   const range = ref<CostRange>(30)
   const groupByEpic = ref(false)
@@ -63,6 +69,28 @@ export const useCostsStore = defineStore('costs', () => {
     stop = () => {
       unfollow()
       api.costs.unwatch()
+    }
+    void loadMachineLabel()
+  }
+
+  async function loadMachineLabel(): Promise<void> {
+    try {
+      machineLabel.value = (await api.costs.machineLabel()).label
+    } catch (error) {
+      reportError('Bezeichnung des Rechners lesen', error)
+    }
+  }
+
+  /** „Bezeichnung ändern“: Gespeichert gilt sie für das nächste „Für das Team speichern“. */
+  async function renameMachine(label: string): Promise<CostMachineRename> {
+    try {
+      const result = await api.costs.renameMachine({ label })
+      if (result.kind === 'failed') return result.reason
+      machineLabel.value = result.label
+      return 'saved'
+    } catch (error) {
+      reportError('Bezeichnung des Rechners speichern', error)
+      return 'unknown'
     }
   }
 
@@ -125,6 +153,8 @@ export const useCostsStore = defineStore('costs', () => {
     machines,
     sharing,
     teamNotice,
+    machineLabel,
+    renameMachine,
     open,
     close,
     retry,

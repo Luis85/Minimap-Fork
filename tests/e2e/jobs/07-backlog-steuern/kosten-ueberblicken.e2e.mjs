@@ -17,7 +17,10 @@ const costSession = '00000000-0000-4000-8000-000000000061'
 const fixture = fileURLToPath(new URL('../../../../fixtures/kosten/transkript-mit-verbrauch.jsonl', import.meta.url))
 const transcript = join(e2eRoot, 'claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'), `${costSession}.jsonl`)
 const csvFile = join(e2eRoot, 'kosten-export.csv')
-/** Die Momentaufnahme fürs Team; der Rechner heißt im E2E `E2E-Rechner.local` (`tests/fakes/platform.ts`). */
+/**
+ * Die Momentaufnahme fürs Team; der Rechner heißt im E2E `E2E-Rechner.local` (`tests/fakes/platform.ts`), die
+ * vorgegebene Bezeichnung ist darum `E2E-Rechner`, der Dateiname sie als sicherer Name.
+ */
 const teamEntry = '.minimap/usage/e2e-rechner.json'
 const teamFile = join(project, ...teamEntry.split('/'))
 /** Die Ordner, die „Für das Team speichern“ anlegen kann, der äußere zuerst. */
@@ -130,7 +133,7 @@ nordlicht(({ openProject }) => {
           await byRole('button', 'Für das Team speichern', main()).click()
           await expect(main()).toContainText(`Für das Team gespeichert unter ${teamEntry}.`)
           const snapshot = JSON.parse(await readFile(teamFile, 'utf8'))
-          expect(snapshot).toMatchObject({ version: 1, machine: 'e2e-rechner' })
+          expect(snapshot).toMatchObject({ version: 1, machine: 'E2E-Rechner', machineId: expect.any(String) })
           expect(snapshot.sessions.map((/** @type {{ sessionId: string }} */ one) => one.sessionId)).toEqual([
             costSession
           ])

@@ -1,18 +1,21 @@
 /**
  * Baut aus dem Zusammenbau die Anfragen der Ansicht „Kosten“ (kosten/06–09) für `routeCosts`: die Ansicht mit
  * Workflow-Konfiguration, Board, Epic-Verknüpfungen (kosten/13), Session-Liste und den Momentaufnahmen fürs Team,
- * dazu ihre Anmeldungen bei Session-Liste und Board. Was die Anfragen tun, steht in `src/main/costs/cost-requests.ts`.
+ * dazu ihre Anmeldungen bei Session-Liste und Board, und die Bezeichnung dieses Rechners (`machine-label.json`). Was die Anfragen tun, steht in `src/main/costs/cost-requests.ts`.
  */
+import { randomUUID } from 'node:crypto'
 import type { AbsolutePath } from '../../../shared/brands'
 import { pathPlatformFor } from '../../../shared/path-containment'
 import {
   createCostRequests,
   createCostView,
+  createMachineLabels,
   createTeamFiles,
   watchTeamFolder,
   type CostParts,
   type CostRequests,
-  type CostView
+  type CostView,
+  type MachineLabels
 } from '../../costs'
 import type { ScopeOf } from '../../page/connection-scope'
 import type { AppData } from '../../ports/app-data'
@@ -42,7 +45,7 @@ export interface CostRequestNeeds {
 }
 
 /** Die Ansicht mit ihren Anmeldungen bei Session-Liste und Board. */
-function costViewOf(parts: CostRequestNeeds): CostView & Disposable {
+function costViewOf(parts: CostRequestNeeds, machine: MachineLabels): CostView & Disposable {
   const epicSessions = createEpicSessions(parts.appData, pathPlatformFor(parts.platform.id))
   const view = createCostView({
     book: parts.costs.book,
@@ -57,7 +60,8 @@ function costViewOf(parts: CostRequestNeeds): CostView & Disposable {
     now: () => new Date(),
     team: createTeamFiles({
       files: parts.files,
-      machineName: () => parts.platform.machineName(),
+      machine: () => machine.current(),
+      hostname: () => parts.platform.machineName(),
       log: parts.log,
       now: () => new Date()
     }),
@@ -76,9 +80,16 @@ function costViewOf(parts: CostRequestNeeds): CostView & Disposable {
 
 /** Die Anfragen der Ansicht „Kosten“; die Ansicht entsteht erst mit der ersten, die sie braucht. */
 export function costRequestsOf(parts: CostRequestNeeds): CostRequests {
+  const machine = createMachineLabels({
+    appData: parts.appData,
+    hostname: () => parts.platform.machineName(),
+    newId: () => randomUUID(),
+    log: parts.log
+  })
   return createCostRequests({
     costs: parts.costs,
-    view: () => costViewOf(parts),
+    machine,
+    view: () => costViewOf(parts, machine),
     dialog: parts.system.dialog,
     log: parts.log
   })

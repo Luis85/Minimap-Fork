@@ -299,7 +299,7 @@ describe('„Für das Team speichern“ (kosten/09)', () => {
       ]
     })
 
-  it('schreibt nur auf die Anfrage die eigenen Sessions nach .minimap/usage/<Rechner>.json', async () => {
+  it('schreibt nur auf die Anfrage die eigenen Sessions nach .minimap/usage/<Bezeichnung>.json', async () => {
     const files = memoryFiles({ [`${USAGE}/kollege.json`]: colleague() })
     const { route } = setUp({ files })
     const page = fakePage(1)
@@ -308,9 +308,35 @@ describe('„Für das Team speichern“ (kosten/09)', () => {
     const saved = await route.call(costs.saveTeamSnapshot, undefined, page)
     expect(saved).toEqual({ kind: 'saved', file: `${USAGE}/luis-laptop.json` })
     const written = readTeamSnapshot(new TextDecoder().decode(files.contents().get(`${USAGE}/luis-laptop.json`)))
-    expect(written?.machine).toBe('luis-laptop')
+    expect(written?.machine).toBe('Luis-Laptop')
+    expect(written?.machineId).toEqual(expect.any(String))
     expect(written?.sessions.map(({ sessionId }) => sessionId)).toEqual([sid('a')])
     expect(written?.sessions[0]?.links.tickets).toEqual([{ feature: 'alpha', number: '01', name: '01-a' }])
+  })
+
+  it('nennt die Bezeichnung, vorgegeben der Hostname; nach „Bezeichnung ändern“ ersetzt das Speichern die alte Datei', async () => {
+    const memory = memoryFiles({ [`${USAGE}/kollege.json`]: colleague() })
+    // `memoryFiles` kennt `remove` nicht; hier genügt, die Datei wegzunehmen.
+    const remove = async (_root: AbsolutePath, entry: string) =>
+      (memory.contents() as Map<string, Uint8Array>).delete(entry)
+        ? ('removed' as const)
+        : { reason: 'missing' as const }
+    const files = { ...memory, remove }
+    const { route } = setUp({ files: files as CostRequestNeeds['files'] })
+    const page = fakePage(1)
+    expect(await route.call(costs.machineLabel, undefined, page)).toEqual({ label: 'Luis-Laptop' })
+    expect(await route.call(costs.saveTeamSnapshot, undefined, page)).toMatchObject({ kind: 'saved' })
+    expect(await route.call(costs.renameMachine, { label: ' Büro ' }, page)).toEqual({ kind: 'saved', label: 'Büro' })
+    expect(await route.call(costs.renameMachine, { label: '' }, page)).toEqual({ kind: 'failed', reason: 'invalid' })
+    expect(await route.call(costs.machineLabel, undefined, page)).toEqual({ label: 'Büro' })
+    expect(await route.call(costs.saveTeamSnapshot, undefined, page)).toEqual({
+      kind: 'saved',
+      file: `${USAGE}/buro.json`
+    })
+    expect([...files.contents().keys()].filter((path) => path.startsWith(USAGE)).sort()).toEqual([
+      `${USAGE}/buro.json`,
+      `${USAGE}/kollege.json`
+    ])
   })
 
   it('führt die Momentaufnahmen anderer zusammen, ohne die eigene Datei, Ungültiges und eigene Sessions', async () => {
@@ -352,7 +378,8 @@ describe('„Für das Team speichern“ (kosten/09)', () => {
       kind: 'failed',
       reason: 'gone'
     })
-    const files = memoryFiles({ [`${USAGE}/luis-laptop.json`]: '{}' }, [`${USAGE}/luis-laptop.json`])
+    // Die eigene Datei von vor der Bezeichnung (nach dem Hostname, ohne Kennung), schreibgeschützt.
+    const files = memoryFiles({ [`${USAGE}/luis-laptop.json`]: colleague() }, [`${USAGE}/luis-laptop.json`])
     const { route } = setUp({ files })
     expect(await route.call(costs.saveTeamSnapshot, undefined, fakePage(1))).toEqual({
       kind: 'failed',

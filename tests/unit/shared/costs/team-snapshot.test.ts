@@ -8,6 +8,8 @@ import { costs } from '@src/shared/contract/costs'
 import { costDataOf, type CostDataInput } from '@src/shared/costs/cost-data'
 import { builtInPrices } from '@src/shared/costs/price-file'
 import {
+  cleanMachineLabel,
+  defaultMachineLabel,
   FALLBACK_MACHINE,
   machineFileName,
   readTeamSnapshot,
@@ -63,7 +65,9 @@ function snapshot(machine: string, writtenAt: string, sessions: TeamSnapshot['se
   return { version: 1, machine, writtenAt, sessions }
 }
 
-const ownSnapshot = () => teamSnapshotOf(costDataOf(input()), 'luis-laptop', '2026-12-19T10:00:00.000Z')
+const ME = { label: 'Luis Laptop', machineId: 'id-luis' }
+
+const ownSnapshot = () => teamSnapshotOf(costDataOf(input()), ME, '2026-12-19T10:00:00.000Z')
 
 describe('Dateiname aus dem Hostname (kosten/09)', () => {
   it.each([
@@ -88,11 +92,30 @@ describe('Dateiname aus dem Hostname (kosten/09)', () => {
   })
 })
 
+describe('Bezeichnung des Rechners (kosten/09)', () => {
+  it('nimmt den Hostname bis zum ersten Punkt, sonst den Ersatznamen', () => {
+    expect(defaultMachineLabel('Luis-MacBook.local')).toBe('Luis-MacBook')
+    expect(defaultMachineLabel('  ')).toBe(FALLBACK_MACHINE)
+    expect(defaultMachineLabel('x'.repeat(80))).toBe('x'.repeat(63))
+  })
+
+  it('räumt eine Bezeichnung auf und lehnt leere oder zu lange ab', () => {
+    expect(cleanMachineLabel('  Büro\nRechner ')).toBe('Büro Rechner')
+    expect(cleanMachineLabel('   ')).toBeUndefined()
+    expect(cleanMachineLabel('x'.repeat(64))).toBeUndefined()
+  })
+})
+
 describe('Momentaufnahme schreiben (kosten/09)', () => {
   it('enthält nur Zahlen und IDs: keine Pfade geänderter Dateien, keine Links, keine Titel', () => {
     const written = ownSnapshot()
     expect(v.safeParse(teamSnapshotSchema, written).success).toBe(true)
-    expect(written).toMatchObject({ version: 1, machine: 'luis-laptop', writtenAt: '2026-12-19T10:00:00.000Z' })
+    expect(written).toMatchObject({
+      version: 1,
+      machine: 'Luis Laptop',
+      machineId: 'id-luis',
+      writtenAt: '2026-12-19T10:00:00.000Z'
+    })
     const a = written.sessions.find((one) => one.sessionId === sid('a'))!
     expect(a.metrics).toMatchObject({ changedFiles: 2, prs: 1, tools: { Read: 3 } })
     expect(a.startedAt).toBe('2026-12-18T09:00:00Z')
@@ -110,7 +133,7 @@ describe('Momentaufnahme schreiben (kosten/09)', () => {
       sessionUsage('leer', {}),
       sessionUsage('nur-gemeldet', { reported: { kind: 'own', cost } })
     ]
-    const written = teamSnapshotOf(costDataOf(input({ usage })), 'x', '2026-12-19T10:00:00Z')
+    const written = teamSnapshotOf(costDataOf(input({ usage })), ME, '2026-12-19T10:00:00Z')
     expect(written.sessions.map((one) => one.sessionId)).toEqual([sid('a'), sid('b'), sid('nur-gemeldet')])
   })
 
@@ -128,7 +151,7 @@ describe('Momentaufnahme schreiben (kosten/09)', () => {
     })
     const linked = teamSnapshotOf(
       costDataOf(input({ epics: [{ id: 'e2', title: 'Zwei', description: '' }] })),
-      'x',
+      ME,
       '2026-12-19T10:00:00Z'
     )
     expect(linked.sessions.find((one) => one.sessionId === sid('b'))!.links.epics).toEqual(['e2'])
@@ -156,6 +179,9 @@ describe('Momentaufnahme lesen (kosten/09)', () => {
     expect(readTeamSnapshot('kein json')).toBeUndefined()
     expect(readTeamSnapshot(JSON.stringify({ ...ownSnapshot(), version: 2 }))).toBeUndefined()
     expect(readTeamSnapshot(JSON.stringify({ ...ownSnapshot(), machine: '' }))).toBeUndefined()
+    // Eine Datei von vor der Bezeichnung hat keine `machineId`; sie gilt trotzdem.
+    const { machineId: _id, ...older } = ownSnapshot()
+    expect(readTeamSnapshot(JSON.stringify(older))).toEqual(older)
     const written = ownSnapshot()
     const read = readTeamSnapshot(
       JSON.stringify({ ...written, sessions: [{ sessionId: 'kaputt' }, written.sessions[0]] })

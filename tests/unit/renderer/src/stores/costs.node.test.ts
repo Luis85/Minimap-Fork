@@ -115,4 +115,18 @@ describe('Stand der Kostenseiten (kosten/06)', () => {
     store.close()
     expect(store.teamNotice).toBeUndefined()
   })
+
+  it('liest beim Öffnen die Bezeichnung und ändert sie; ein Grund des Hauptprozesses kommt zurück (kosten/09)', async () => {
+    api.answer(contract.costs.machineLabel, () => ({ label: 'Luis-MacBook' }))
+    const store = useCostsStore()
+    store.open()
+    await flushPromises()
+    expect(store.machineLabel).toBe('Luis-MacBook')
+    api.answer(contract.costs.renameMachine, ({ label }) => ({ kind: 'saved', label: label.trim() }))
+    expect(await store.renameMachine(' Büro ')).toBe('saved')
+    expect(store.machineLabel).toBe('Büro')
+    api.answer(contract.costs.renameMachine, () => ({ kind: 'failed', reason: 'io' }))
+    expect(await store.renameMachine('Anders')).toBe('io')
+    expect(store.machineLabel).toBe('Büro')
+  })
 })

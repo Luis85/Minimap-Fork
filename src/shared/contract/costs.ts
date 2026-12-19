@@ -11,7 +11,7 @@
  * `setPrices` schreibt die geänderten nach `prices.json` (`editPrices` in
  * `src/shared/costs/price-edit.ts`); danach rechnen offene Seiten neu.
  * „Für das Team speichern“ (kosten/09): `saveTeamSnapshot` schreibt die Momentaufnahme dieses Rechners; die der
- * anderen stehen im Stand unter `team`.
+ * anderen stehen im Stand unter `team`. `machineLabel` und `renameMachine` lesen und ändern seine Bezeichnung.
  */
 import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
@@ -235,10 +235,20 @@ export const costs = {
     out: priceWrite
   }),
   /**
-   * „Für das Team speichern“ (kosten/09): schreibt die Summen dieses Rechners nach `.minimap/usage/<Rechner>.json`
+   * „Für das Team speichern“ (kosten/09): schreibt die Summen dieses Rechners nach `.minimap/usage/<Bezeichnung>.json`
    * (`file`, relativ zur Umgebung). Nur auf diesen Klick, nie im Hintergrund; danach lesen offene Seiten nach.
    */
   saveTeamSnapshot: request('costs.save-team-snapshot', { in: none, out: teamSaved }),
+  /** Die Bezeichnung dieses Rechners in der Momentaufnahme; vorgegeben der Hostname. */
+  machineLabel: request('costs.machine-label', { in: none, out: v.object({ label: text }), reads: true }),
+  /** „Bezeichnung ändern“ neben „Für das Team speichern“; `invalid`: leer oder zu lang, `io`: nicht gespeichert. */
+  renameMachine: request('costs.rename-machine', {
+    in: v.object({ label: v.pipe(v.string(), v.maxLength(200)) }),
+    out: v.variant('kind', [
+      v.object({ kind: v.literal('saved'), label: text }),
+      v.object({ kind: v.literal('failed'), reason: v.picklist(['invalid', 'io']) })
+    ])
+  }),
   /** Ein neuer Stand für ein Fenster mit Abo, nur wenn er sich geändert hat. */
   changed: event('costs.changed', data)
 }

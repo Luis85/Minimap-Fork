@@ -3,7 +3,8 @@
  * Die Übersicht „Kosten“ (kosten/06, Variante A des Klick-Dummys): die Summe des Ordners mit
  * ihrer Einordnung, der Verlauf je Tag, die Features, „Ohne Ticket“, die teuersten Sessions und
  * die Aufschlüsselungen. Jede Zeile führt zu ihrer Kostenseite (kosten/07). Nur hier gibt es
- * „Preise konfigurieren“ und „Für das Team speichern“ (kosten/09): Nur dieser Klick schreibt die Momentaufnahme.
+ * „Preise konfigurieren“ und „Für das Team speichern“ (kosten/09): Nur dieser Klick schreibt die Momentaufnahme;
+ * daneben die Bezeichnung dieses Rechners darin, ein Klick öffnet „Bezeichnung ändern“ (`CostMachineDialog`).
  */
 import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -11,6 +12,7 @@ import { breakdownsOf, overlaps } from '../../costs/breakdowns'
 import { toolRows } from '../../costs/figures'
 import { costsOverview } from '../../costs/overview'
 import { useCostsStore } from '../../stores/costs'
+import { useDialogsStore } from '../../stores/dialogs'
 import { useSessionsStore } from '../../stores/sessions'
 import { useTerminalsStore } from '../../stores/terminals'
 import CostBreakdowns from './CostBreakdowns.vue'
@@ -26,6 +28,7 @@ const emit = defineEmits<{ back: [] }>()
 const store = useCostsStore()
 const sessions = useSessionsStore()
 const terminals = useTerminalsStore()
+const dialogs = useDialogsStore()
 const t = useMessages()
 
 /** Der gewählte Tag im Verlauf. */
@@ -67,6 +70,17 @@ function openSession(id: string): void {
         @click="store.sharing || store.saveTeam()"
       >
         <AppIcon name="push" /> {{ t.costs.actions.shareTeam }}
+      </button>
+      <button
+        v-if="store.machineLabel"
+        type="button"
+        class="button quiet"
+        data-cost-machine
+        :aria-label="t.costs.machine.change(store.machineLabel)"
+        :title="t.costs.machine.change(store.machineLabel)"
+        @click="dialogs.show({ kind: 'cost-machine' })"
+      >
+        <AppIcon name="rename" /> {{ store.machineLabel }}
       </button>
     </template>
     <template v-if="overview">

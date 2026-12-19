@@ -167,6 +167,15 @@ describe('Seite „Kosten“ (kosten/06)', () => {
     expect(wrapper.get('[data-cost-status="team"]').text()).toBe('Keine Rechte am Ordner .minimap/usage.')
   })
 
+  it('nennt neben „Für das Team speichern“ die Bezeichnung und öffnet „Bezeichnung ändern“ (kosten/09)', async () => {
+    const { wrapper } = await mountPage()
+    const button = wrapper.get('[data-cost-machine]')
+    expect(button.text()).toBe('Rechner')
+    expect(button.attributes('aria-label')).toBe('Bezeichnung ändern, jetzt „Rechner“')
+    await button.trigger('click')
+    expect(useDialogsStore().open).toEqual({ kind: 'cost-machine' })
+  })
+
   it('führt im Team die Sessions anderer Rechner mit, ohne doppelt zu zählen, auch auf der Ticketseite (kosten/09)', async () => {
     const { wrapper } = await mountPage(teamFolderData())
     const people = wrapper.get('[data-cost-people]')

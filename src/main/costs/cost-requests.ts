@@ -5,8 +5,8 @@
  * Session-Liste und Board. Gebaut wird sie samt ihren Anmeldungen im Zusammenbau (`costViewOf` in
  * `src/main/ipc/routes/cost-requests-parts.ts`); der Abbau meldet ab. „Preise konfigurieren“ (kosten/08) liest und schreibt die
  * Preise; nach dem Schreiben lesen alle Fenster mit Abo nach. „Für das Team speichern“ (kosten/09) schreibt die
- * Momentaufnahme dieses Rechners nach `.minimap/usage/<Rechner>.json`; die Ansicht beobachtet den Ordner, solange
- * ein Fenster das Abo hat. „CSV exportieren“ steht in `csv-export.ts`.
+ * Momentaufnahme dieses Rechners nach `.minimap/usage/<Bezeichnung>.json`; die Ansicht beobachtet den Ordner, solange
+ * ein Fenster das Abo hat. Die Bezeichnung liest und ändert `machineLabel` und `renameMachine` (`machine-label.ts`). „CSV exportieren“ steht in `csv-export.ts`.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { dayReader } from '../../shared/claude-data/usage-sums'
@@ -18,9 +18,12 @@ import type { DialogHost } from '../ports/host-dialog'
 import type { Logger } from '../ports/logger'
 import type { CostParts, CostView } from './cost-view'
 import { createCsvExport } from './csv-export'
+import type { MachineLabels } from './machine-label'
 
 interface CostRequestParts {
   costs: Pick<CostParts, 'prices'>
+  /** Bezeichnung dieses Rechners für „Für das Team speichern“ (kosten/09). */
+  machine: Pick<MachineLabels, 'current' | 'rename'>
   /** Baut die Ansicht mit ihren Anmeldungen bei Session-Liste und Board; gerufen höchstens einmal. */
   view(): CostView & Disposable
   dialog: Pick<DialogHost, 'chooseSaveFile' | 'writeChosenFile'>
@@ -45,6 +48,8 @@ export function createCostRequests(parts: CostRequestParts) {
       return written
     },
     saveTeamSnapshot: (page: WindowConnection) => viewOf().saveTeam(page),
+    machineLabel: () => ({ label: parts.machine.current().label }),
+    renameMachine: (label: string) => parts.machine.rename(label),
     exportCsv,
     dispose: () => view?.dispose()
   }

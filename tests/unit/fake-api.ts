@@ -148,6 +148,8 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.costs.snapshot, () => emptyCostData())
   fake.answer(contract.costs.exportCsv, () => ({ kind: 'cancelled' }))
   fake.answer(contract.costs.saveTeamSnapshot, () => ({ kind: 'saved', file: '.minimap/usage/rechner.json' }))
+  fake.answer(contract.costs.machineLabel, () => ({ label: 'Rechner' }))
+  fake.answer(contract.costs.renameMachine, ({ label }) => ({ kind: 'saved', label: label.trim() }))
   // „Preise konfigurieren“ (kosten/08): keine eigenen Preise; Übernehmen gelingt.
   fake.answer(contract.costs.prices, () => emptyCostData().prices)
   fake.answer(contract.costs.setPrices, () => ({ kind: 'saved' }))

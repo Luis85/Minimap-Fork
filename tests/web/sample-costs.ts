@@ -101,4 +101,6 @@ export function sampleCosts(
   fake.answer(contract.costs.watch, () => undefined)
   fake.answer(contract.costs.exportCsv, () => ({ kind: 'saved' }))
   fake.answer(contract.costs.saveTeamSnapshot, () => ({ kind: 'saved', file: '.minimap/usage/rechner.json' }))
+  fake.answer(contract.costs.machineLabel, () => ({ label: 'Rechner' }))
+  fake.answer(contract.costs.renameMachine, ({ label }) => ({ kind: 'saved', label: label.trim() }))
 }

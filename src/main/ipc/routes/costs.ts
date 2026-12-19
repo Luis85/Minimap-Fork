@@ -23,6 +23,8 @@ export function routeCosts(
     prices: () => requests.prices(),
     setPrices: (edit) => requests.setPrices(edit),
     saveTeamSnapshot: (_input, sender) => requests.saveTeamSnapshot(sender),
+    machineLabel: () => requests.machineLabel(),
+    renameMachine: ({ label }) => requests.renameMachine(label),
     exportCsv: (input, sender) => requests.exportCsv(sender, input)
   })
   return {

@@ -252,5 +252,18 @@ export const costs: CostsMessages = {
       },
       unknown: 'Saving for the team failed.'
     }
+  },
+  machine: {
+    change: (label: string) => `Change label, now "${label}"`,
+    title: 'Label for the team',
+    intro:
+      'This is what this computer is called in the team snapshot, also in the file name. The default is the computer name.',
+    field: 'Label',
+    save: 'Save',
+    failed: {
+      invalid: 'The label must not be empty and may have at most 63 characters.',
+      io: 'The label could not be saved.',
+      unknown: 'Saving the label failed.'
+    }
   }
 }

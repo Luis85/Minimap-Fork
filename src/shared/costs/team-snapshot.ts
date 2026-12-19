@@ -1,7 +1,9 @@
 /**
  * Die Momentaufnahme fürs Team (kosten/09), der reine Teil: „Für das Team speichern“ schreibt die Summen dieses
- * Rechners nach `.minimap/usage/<Rechner>.json`, eine Datei je Rechner, nur auf Klick. Der Rechnername ist der
- * Hostname als sicherer Dateiname (`machineFileName`); er ist das einzige Kennzeichen, ohne Benutzername oder E-Mail.
+ * Rechners nach `.minimap/usage/<Bezeichnung>.json`, eine Datei je Rechner, nur auf Klick. Die Bezeichnung
+ * (`machine`) wählt der Nutzer, vorgegeben ist der Hostname (`defaultMachineLabel`); der Dateiname ist sie als
+ * sicherer Name (`machineFileName`). Welche Datei die eigene ist, sagt `machineId`, eine zufällige Kennung dieses
+ * Rechners, nicht der Name. Ohne Benutzername oder E-Mail.
  *
  * Je Session stehen nur Zahlen und IDs darin: Beginn und Ende, Tokens je Modell, Effort und Tag (Session und
  * Subagenten getrennt), gemeldete Kosten und Dauer, Route, Ursprung einer Abzweigung, die Kennzahlen aus kosten/12
@@ -37,7 +39,19 @@ export const TEAM_SNAPSHOT_MAX_BYTES = 16 * 1024 * 1024
 /** Der Name, wenn vom Hostname nichts Sicheres bleibt. */
 export const FALLBACK_MACHINE = 'machine'
 
-const MACHINE_MAX = 63
+/** So lang darf eine Bezeichnung höchstens sein. */
+export const MACHINE_MAX = 63
+
+/** Die Bezeichnung ohne Leerraum außen und ohne Steuerzeichen; `undefined`, wenn nichts bleibt oder sie zu lang ist. */
+export function cleanMachineLabel(text: string): string | undefined {
+  const label = text.replace(/\p{Cc}/gu, ' ').trim()
+  return label && label.length <= MACHINE_MAX ? label : undefined
+}
+
+/** Die vorgegebene Bezeichnung: der Hostname bis zum ersten Punkt, sonst `machine`. */
+export function defaultMachineLabel(hostname: string): string {
+  return cleanMachineLabel((hostname.trim().split('.')[0] ?? '').slice(0, MACHINE_MAX)) ?? FALLBACK_MACHINE
+}
 
 /** Namen, die Windows für Geräte hält. */
 const RESERVED = /^(con|prn|aux|nul|com\d|lpt\d)$/
@@ -103,10 +117,13 @@ const sessionSchema = v.object({
 export type SharedSession = v.InferOutput<typeof sessionSchema>
 
 const machine = v.pipe(v.string(), v.nonEmpty(), v.maxLength(MACHINE_MAX))
+/** Fehlt in Dateien von vor der Bezeichnung (2026-12-19); sie gelten über ihren Namen. */
+const machineId = v.exactOptional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(100)))
 
 export const teamSnapshotSchema = v.object({
   version: v.literal(TEAM_SNAPSHOT_VERSION),
   machine,
+  machineId,
   writtenAt: text,
   sessions: v.array(sessionSchema)
 })
@@ -117,6 +134,7 @@ export type TeamSnapshot = v.InferOutput<typeof teamSnapshotSchema>
 const envelope = v.object({
   version: v.literal(TEAM_SNAPSHOT_VERSION),
   machine,
+  machineId,
   writtenAt: text,
   sessions: v.array(v.unknown())
 })
@@ -199,15 +217,22 @@ function used(session: CostSession): boolean {
   return tokens || (session.reported.kind !== 'missing' && session.reported.cost.totalCostUSD > 0)
 }
 
+/** Dieser Rechner: seine Bezeichnung und seine Kennung. */
+export interface MachineLabel {
+  label: string
+  machineId: string
+}
+
 /** Die Momentaufnahme der eigenen Sessions mit Verbrauch (`data.sessions`, ohne die anderer Rechner). */
 export function teamSnapshotOf(
   data: Pick<CostData, 'sessions' | 'assignment' | 'names'>,
-  machineName: string,
+  { label, machineId }: MachineLabel,
   writtenAt: string
 ): TeamSnapshot {
   return {
     version: TEAM_SNAPSHOT_VERSION,
-    machine: machineName,
+    machine: label,
+    machineId,
     writtenAt,
     sessions: data.sessions.filter(used).map((session) => sharedSessionOf(session, linksOf(data, session.sessionId)))
   }

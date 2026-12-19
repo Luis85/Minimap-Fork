@@ -1,8 +1,12 @@
 /**
  * Die Momentaufnahmen fürs Team im Ordner (kosten/09): „Für das Team speichern“ schreibt die eigene nach
- * `.minimap/usage/<Rechner>.json` (fehlt der Ordner, legt es ihn an); gelesen werden die der anderen Rechner,
- * ohne die eigene Datei. Eine Datei, die sich nicht lesen lässt oder dem Schema nicht genügt, fällt weg.
- * Das Format steht in `src/shared/costs/team-snapshot.ts` und `docs/agents/issue-tracker.md`.
+ * `.minimap/usage/<Bezeichnung>.json` (fehlt der Ordner, legt es ihn an); gelesen werden die der anderen Rechner.
+ * Die eigene erkennt `machineId` (`machine-label.ts`), nicht der Name: Zwei Rechner mit gleichem Hostname verdecken
+ * einander nicht, und nach einer neuen Bezeichnung ersetzt das nächste Speichern die alte eigene Datei. Gehört der
+ * Name schon der Datei eines anderen Rechners, hängt das Speichern den Anfang der Kennung an. Eine Datei von vor der
+ * Bezeichnung (ohne `machineId`) gilt als eigene, wenn sie nach dem Hostname heißt. Eine Datei, die sich nicht lesen
+ * lässt oder dem Schema nicht genügt, fällt weg. Das Format steht in `src/shared/costs/team-snapshot.ts` und
+ * `docs/agents/issue-tracker.md`.
  */
 import { join } from 'node:path'
 import { childEntry, type AbsolutePath } from '../../shared/brands'
@@ -14,6 +18,7 @@ import {
   TEAM_FOLDER,
   TEAM_SNAPSHOT_MAX_BYTES,
   teamSnapshotOf,
+  type MachineLabel,
   type TeamSnapshot
 } from '../../shared/costs/team-snapshot'
 import type { Disposable } from '../ports/disposable'
@@ -26,9 +31,11 @@ type TeamSaveReason = (typeof TEAM_SAVE_REASONS)[number]
 export type TeamWrite = { kind: 'saved'; file: string } | { kind: 'failed'; reason: TeamSaveReason }
 
 export interface TeamFileParts {
-  files: Pick<EnvironmentFiles, 'list' | 'readText' | 'update' | 'makeFolder'>
-  /** Der Hostname (`HostPlatform.machineName`). */
-  machineName(): string
+  files: Pick<EnvironmentFiles, 'list' | 'readText' | 'update' | 'makeFolder' | 'remove'>
+  /** Bezeichnung und Kennung dieses Rechners (`MachineLabels.current`). */
+  machine(): MachineLabel
+  /** Der Hostname (`HostPlatform.machineName`), nur für Dateien von vor der Bezeichnung. */
+  hostname(): string
   log: Pick<Logger, 'error'>
   now(): Date
 }
@@ -43,14 +50,22 @@ const PASSED: Partial<Record<FileReason, TeamSaveReason>> = {
 
 const saveReason = (reason: FileReason): TeamSaveReason => PASSED[reason] ?? 'io'
 
-export function createTeamFiles({ files, machineName, log, now }: TeamFileParts) {
-  /** Der eigene Dateiname; scheitert das System, gilt der Ersatzname. */
-  function ownName(): string {
+/** So viel der Kennung hängt an einem Namen, den schon ein anderer Rechner hat. */
+const ID_SUFFIX = 8
+
+/** Eine Datei im Ordner: ihr Name und, wenn sie gültig ist, ihr Inhalt. */
+interface Listed {
+  name: string
+  snapshot?: TeamSnapshot
+}
+
+export function createTeamFiles({ files, machine, hostname, log, now }: TeamFileParts) {
+  /** Der Name der Dateien von vor der Bezeichnung; scheitert das System, keiner. */
+  function legacyName(): string | undefined {
     try {
-      return machineFileName(machineName())
-    } catch (error) {
-      log.error('Kosten: Rechnername lesen', error)
-      return machineFileName('')
+      return `${machineFileName(hostname())}.json`
+    } catch {
+      return undefined
     }
   }
 
@@ -61,25 +76,68 @@ export function createTeamFiles({ files, machineName, log, now }: TeamFileParts)
     return 'reason' in read ? undefined : readTeamSnapshot(read.text)
   }
 
-  /** Die Momentaufnahmen der anderen Rechner, nach Dateiname; ohne Ordner keine. */
-  async function others(environment: AbsolutePath): Promise<TeamSnapshot[]> {
+  /** Die JSON-Dateien des Ordners nach Name; ohne Ordner keine. */
+  async function listAll(environment: AbsolutePath): Promise<Listed[]> {
     const listed = await files.list(environment, TEAM_FOLDER)
     if ('reason' in listed) return []
-    const own = `${ownName()}.json`
     const names = listed
-      .filter(({ name, kind }) => kind === 'file' && name.toLowerCase().endsWith('.json') && name.toLowerCase() !== own)
+      .filter(({ name, kind }) => kind === 'file' && name.toLowerCase().endsWith('.json'))
       .map(({ name }) => name)
       .sort()
-    const read = await Promise.all(names.map((name) => readOne(environment, name)))
-    return read.filter((one): one is TeamSnapshot => one !== undefined)
+    return Promise.all(
+      names.map(async (name) => {
+        const snapshot = await readOne(environment, name)
+        return snapshot ? { name, snapshot } : { name }
+      })
+    )
+  }
+
+  /** Gehört die Datei diesem Rechner? */
+  function ownCheck(): (file: Listed) => boolean {
+    const { machineId } = machine()
+    const legacy = legacyName()
+    return ({ name, snapshot }) =>
+      snapshot !== undefined &&
+      (snapshot.machineId === undefined ? name.toLowerCase() === legacy : snapshot.machineId === machineId)
+  }
+
+  /** Die Momentaufnahmen der anderen Rechner, nach Dateiname. */
+  async function others(environment: AbsolutePath): Promise<TeamSnapshot[]> {
+    const own = ownCheck()
+    return (await listAll(environment)).flatMap((file) => (file.snapshot && !own(file) ? [file.snapshot] : []))
+  }
+
+  /** Der Name der eigenen Datei: die Bezeichnung als sicherer Name, bei einem fremden gleichen mit Teil der Kennung. */
+  function nameFor(me: MachineLabel, all: readonly Listed[], own: (file: Listed) => boolean): string {
+    const base = machineFileName(me.label)
+    const taken = all.find((file) => file.name.toLowerCase() === `${base}.json`)
+    if (!taken || own(taken)) return `${base}.json`
+    return `${base.slice(0, 54)}-${machineFileName(me.machineId).slice(0, ID_SUFFIX)}.json`
+  }
+
+  /** Räumt frühere eigene Dateien mit anderem Namen weg; scheitert das, bleiben sie und gelten weiter als eigene. */
+  async function removeOld(
+    environment: AbsolutePath,
+    all: readonly Listed[],
+    own: (file: Listed) => boolean,
+    kept: string
+  ) {
+    for (const file of all) {
+      const entry = own(file) && file.name !== kept ? childEntry(TEAM_FOLDER, file.name) : undefined
+      const removed = entry ? await files.remove(environment, entry) : 'removed'
+      if (removed !== 'removed') log.error('Kosten: alte Momentaufnahme entfernen', removed.reason)
+    }
   }
 
   /** Schreibt die Momentaufnahme der eigenen Sessions von `data`; ersetzt die vorige dieses Rechners. */
   async function save(environment: AbsolutePath, data: CostData): Promise<TeamWrite> {
-    const name = ownName()
-    const entry = childEntry(TEAM_FOLDER, `${name}.json`)
+    const me = machine()
+    const all = await listAll(environment)
+    const own = ownCheck()
+    const name = nameFor(me, all, own)
+    const entry = childEntry(TEAM_FOLDER, name)
     if (!entry) return { kind: 'failed', reason: 'io' }
-    const text = `${JSON.stringify(teamSnapshotOf(data, name, now().toISOString()), null, 2)}\n`
+    const text = `${JSON.stringify(teamSnapshotOf(data, me, now().toISOString()), null, 2)}\n`
     const write = () => files.update(environment, entry, () => text, { create: true })
     let result = await write()
     if ('reason' in result && result.reason === 'missing') {
@@ -87,7 +145,9 @@ export function createTeamFiles({ files, machineName, log, now }: TeamFileParts)
       if (typeof made === 'object') return { kind: 'failed', reason: saveReason(made.reason) }
       result = await write()
     }
-    return 'reason' in result ? { kind: 'failed', reason: saveReason(result.reason) } : { kind: 'saved', file: entry }
+    if ('reason' in result) return { kind: 'failed', reason: saveReason(result.reason) }
+    await removeOld(environment, all, own, name)
+    return { kind: 'saved', file: entry }
   }
 
   return { others, save }
