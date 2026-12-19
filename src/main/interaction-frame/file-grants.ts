@@ -2,7 +2,7 @@
  * Freigaben für Dateikopien einer Custom-Seite (agent-driven-interactions/10, Q17, Q32, sicherheit.md
  * „Ablehnen, einmalig erlauben oder bis Widerruf für die Interaktion“): Vorgabe ist keine Freigabe. Eine
  * Entscheidung gilt nur für dieselbe Fassung, dieselbe Session und dieselbe Datei (kanonischer Pfad mit
- * Identität, `InteractionFileCopies.locate`); weicht eins ab, fragt der Rahmen neu. Eine einmalige Freigabe
+ * Identität und Inhalt, `InteractionFileCopies.locate`); weicht eins ab, fragt der Rahmen neu. Eine einmalige Freigabe
  * wird verbraucht, bevor kopiert wird, so kann sie nie zwei Gästen dienen. Freigaben stehen nur im Speicher:
  * Nach einem Neustart (Wiederherstellung) gibt es keine alte Freigabe. Widerruf gilt ab dem nächsten Öffnen;
  * was schon kopiert ist, holt er nicht zurück.
@@ -25,7 +25,7 @@ interface Granted {
 }
 
 /** Was der Nutzer tut: entscheiden oder eine Entscheidung zurücknehmen. */
-export type FileChoice = FileDecision | 'revoke'
+type FileChoice = FileDecision | 'revoke'
 
 const workdirOf = (interaction: Interaction): string => interaction.owner.workdir ?? interaction.owner.environmentId
 const filesOf = (interaction: Interaction): readonly FileRequest[] => pageOf(interaction)?.files ?? []

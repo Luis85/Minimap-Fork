@@ -123,6 +123,15 @@ describe('Fähigkeit Interaktionen', () => {
     native.dispose()
   })
 
+  it('ein Server, den das init nicht als verbunden nennt, zählt als fehlend', async () => {
+    const report = vi.fn()
+    const failed = { ...init, mcp_servers: [{ name: 'minimap-interactions', status: 'failed' }] }
+    const { run, native } = provider(`${help} --allowedTools`, launchWith(report), [failed, result])
+    expect(await run()).toEqual({ value: true })
+    expect(report).toHaveBeenCalledExactlyOnceWith('missing')
+    native.dispose()
+  })
+
   it('eine abgelehnte Steueranfrage mcp_set_servers wird gelesen und gemeldet', async () => {
     const report = vi.fn()
     const { feature, run, native } = provider(`${help} --allowedTools`, launchWith(report), [

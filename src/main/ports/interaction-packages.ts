@@ -60,9 +60,10 @@ export type FileCopyReason = 'outside' | 'missing' | 'too-large' | 'failed'
 export interface InteractionFileCopies {
   /**
    * Die Datei `path` (relativ, mit `/`) unter `workdir`, wenn sie kopierbar ist: ihr kanonischer Pfad mit ihrer
-   * Identität (Gerät und Inode) als ein Text. Ändert sich Ziel oder Datei, ändert sich der Text.
+   * Identität (Gerät und Inode) und dem SHA-256 ihres Inhalts als ein Text. Ändert sich Ziel, Datei oder Inhalt,
+   * ändert sich der Text.
    */
-  locate(workdir: string, path: string): Promise<string | Refused<'outside' | 'missing'>>
+  locate(workdir: string, path: string): Promise<string | Refused<'outside' | 'missing' | 'too-large'>>
   /**
    * Kopiert die Datei für die Instanz, wenn sie noch `target` ist (`locate`), in deren Ordner der Kopien; gibt
    * diesen Ordner zurück. Gelesen wird genau die geprüfte Datei.

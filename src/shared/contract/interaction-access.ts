@@ -23,7 +23,6 @@ export type InteractionAccessState = v.InferOutput<typeof state>
 
 /** `no-environment`: Das Fenster zeigt keine Umgebung; `unsaved`: Die Wahl ließ sich nicht speichern. */
 const refused = v.object({ reason: v.picklist(['no-environment', 'unsaved']) })
-export type InteractionAccessRefusal = v.InferOutput<typeof refused>['reason']
 
 const fileItem = schemaOf<FileAccessItem>()(
   v.object({
@@ -31,7 +30,7 @@ const fileItem = schemaOf<FileAccessItem>()(
     path: v.pipe(v.string(), v.maxLength(1_024)),
     purpose: v.pipe(v.string(), v.maxLength(200)),
     decision: v.picklist([...FILE_DECISIONS, 'ask']),
-    target: v.picklist(['ok', 'outside', 'missing'])
+    target: v.picklist(['ok', 'outside', 'missing', 'too-large'])
   })
 )
 const fileRefused = v.object({ reason: v.picklist(INTERACTION_REASONS) })

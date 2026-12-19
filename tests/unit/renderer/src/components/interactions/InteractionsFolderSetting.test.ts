@@ -62,8 +62,26 @@ describe('Entscheidungen in diesem Ordner', () => {
     wrapper.unmount()
   })
 
-  it('ohne Fähigkeit der CLI gesperrt mit „Nicht unterstützt“', async () => {
-    const { wrapper } = mountSetting('unsupported', { ...base, choice: 'on', active: true, source: 'environment' })
+  it('ohne Fähigkeit der CLI „Nicht unterstützt“: Ausschalten geht, Einschalten nicht', async () => {
+    const { wrapper, chosen } = mountSetting('unsupported', {
+      ...base,
+      choice: 'on',
+      active: true,
+      source: 'environment'
+    })
+    await flushPromises()
+    expect(wrapper.get('[role="status"]').text()).toBe('Nicht unterstützt')
+    expect(wrapper.get('select').attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('option[value="off"]').attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('option[value="default"]').attributes('disabled')).toBeDefined()
+    await wrapper.get('select').setValue('off')
+    await flushPromises()
+    expect(chosen).toEqual(['off'])
+    wrapper.unmount()
+  })
+
+  it('ohne Server in diesem Build ganz gesperrt', async () => {
+    const { wrapper } = mountSetting('confirmed', { ...base, available: false })
     await flushPromises()
     expect(wrapper.get('select').attributes('disabled')).toBeDefined()
     expect(wrapper.get('[role="status"]').text()).toBe('Nicht unterstützt')

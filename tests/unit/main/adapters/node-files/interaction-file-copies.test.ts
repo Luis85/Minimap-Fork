@@ -51,6 +51,12 @@ describe('Dateikopien', () => {
     expect(await located('docs/plan.md')).not.toBe(target)
   })
 
+  it('neuer Inhalt in derselben Datei (gleicher Inode) passt nicht mehr zur Freigabe', async () => {
+    const target = await located('docs/plan.md')
+    await writeFile(join(workdir, 'docs', 'plan.md'), '# Umgeschrieben')
+    expect(await copy(target)).toEqual({ reason: 'outside' })
+  })
+
   it('fremde Pfade: Verweis auf dem Weg und harter Link zählen als außerhalb, eine fehlende Datei als fehlend', async () => {
     await symlink(base, join(workdir, 'ausbruch'), 'junction')
     expect(await copies().locate(workdir, 'ausbruch/geheim.md')).toEqual({ reason: 'outside' })
@@ -64,6 +70,6 @@ describe('Dateikopien', () => {
 
   it('eine Datei über der Grenze wird nicht kopiert', async () => {
     await writeFile(join(workdir, 'docs', 'gross.bin'), Buffer.alloc(4 * 1024 * 1024 + 1))
-    expect(await copy(await located('docs/gross.bin'), 'docs/gross.bin')).toEqual({ reason: 'too-large' })
+    expect(await copies().locate(workdir, 'docs/gross.bin')).toEqual({ reason: 'too-large' })
   })
 })

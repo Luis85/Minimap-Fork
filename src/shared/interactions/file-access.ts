@@ -3,26 +3,25 @@
  * nennt Dateien der Umgebung mit Zweck (`files` im Inhalt), bekommt aber nie einen Pfad und nie freien Zugriff.
  * Der Nutzer entscheidet je Datei im App-Rahmen: ablehnen, einmal erlauben oder bis zum Widerruf für diese
  * Frage. Erst dann kopiert der Hauptprozess die geprüfte Datei in den Stand des Gastes. Eine Freigabe gilt nur
- * für dieselbe Fassung, dieselbe Session und dieselbe Datei (Pfad und Identität); ändert sich eins davon oder
- * startet die App neu, fragt der Rahmen wieder. Bereits kopierte Daten holt ein Widerruf nicht zurück.
+ * für dieselbe Fassung, dieselbe Session und dieselbe Datei (Pfad und Identität); ändert sich eins davon (auch der
+ * Inhalt) oder startet die App neu, fragt der Rahmen wieder. Bereits kopierte Daten holt ein Widerruf nicht zurück.
  */
 import * as v from 'valibot'
+import { grantedFileType } from './guest-package'
 import { filledText, localIdSchema } from './ids'
 
-/** Ein Name im Pfad: wie im Paket, ohne Punktdatei, ohne `..`. */
-const SEGMENT = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/
-const MAX_DEPTH = 8
 /** Höchstens so viele Dateien nennt eine Seite. */
-export const MAX_FILE_REQUESTS = 8
+const MAX_FILE_REQUESTS = 8
 
-/** Ein Dateipfad relativ zur Umgebung, aus einfachen Namen mit `/`; nie absolut, nie `..`. */
+/**
+ * Ein Dateipfad relativ zur Umgebung, aus einfachen Namen mit `/`, nie absolut, nie `..`, und mit einer Endung,
+ * die das Schema der Gäste ausliefert (`grantedFileType`): Eine Kopie, die der Gast nie laden könnte, wäre ein
+ * verbrauchtes Recht ohne Nutzen.
+ */
 const relativeFile = v.pipe(
   v.string(),
   v.maxLength(1_024),
-  v.check((path) => {
-    const segments = path.split('/')
-    return segments.length <= MAX_DEPTH && segments.every((one) => SEGMENT.test(one) && !one.endsWith('.'))
-  })
+  v.check((path) => grantedFileType(path) !== undefined)
 )
 
 const fileRequestSchema = v.strictObject({ id: localIdSchema, path: relativeFile, purpose: filledText(200) })
@@ -43,21 +42,21 @@ export type FileDecision = (typeof FILE_DECISIONS)[number]
 /**
  * Wie eine Datei für den Rahmen steht: `ask` ohne gültige Entscheidung, sonst die Entscheidung. `target` sagt,
  * ob die Datei gerade kopierbar ist: `ok`, `outside` (Verweis aus der Umgebung, mehrere harte Links, kein
- * normaler Ordner) oder `missing`.
+ * normaler Ordner), `missing` oder `too-large`.
  */
 export interface FileAccessItem {
   id: string
   path: string
   purpose: string
   decision: FileDecision | 'ask'
-  target: 'ok' | 'outside' | 'missing'
+  target: 'ok' | 'outside' | 'missing' | 'too-large'
 }
 
 /** Wofür eine Freigabe gilt; jede Abweichung heißt: neu fragen. */
 export interface GrantBinding {
   version: number
   sessionId: string
-  /** Kanonischer Pfad und Identität der Datei (Gerät und Inode), als die Freigabe erteilt wurde. */
+  /** Kanonischer Pfad, Identität (Gerät und Inode) und SHA-256 des Inhalts, als die Freigabe erteilt wurde. */
   target: string
 }
 

@@ -22,7 +22,10 @@ const final = v.object({
 const serversReply = v.object({
   response: v.object({ subtype: v.string(), request_id: v.literal(INTERACTIONS_SERVER) })
 })
-const initServers = v.object({ mcp_servers: v.array(v.unknown()) })
+/** Das init nennt den Server mit Status `connected`; ein anderer Status (etwa `failed`) zählt als fehlend. */
+const initServers = v.object({
+  mcp_servers: v.array(v.object({ name: v.literal(INTERACTIONS_SERVER), status: v.literal('connected') }))
+})
 type Outcome =
   | { kind: 'completed' }
   | { kind: 'interrupted' }
@@ -74,7 +77,7 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   }
   const serverOf = (data: unknown) => {
     const read = v.safeParse(initServers, data)
-    return read.success && read.output.mcp_servers.length > 0
+    return read.success && read.output.mcp_servers.length === 1
   }
   /** Eine Fehlerantwort auf `mcp_set_servers`; jede andere Antwort ändert nichts. */
   function reply(data: unknown) {

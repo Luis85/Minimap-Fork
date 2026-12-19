@@ -77,12 +77,12 @@ describe('Routen der Dateikopien', () => {
           { id: 'b', label: 'B' }
         ]
       },
-      files: [{ id: 'plan', path: 'docs/plan.md', purpose: 'Plan zeigen' }]
+      files: [{ id: 'plan', path: 'docs/plan.json', purpose: 'Plan zeigen' }]
     }
   }
   const grants = () =>
     createFileGrants({
-      locate: async () => '/wt/projekt-a/docs/plan.md#1:1',
+      locate: async () => '/wt/projekt-a/docs/plan.json#1:1',
       copy: async () => ({ root: '/kopien' })
     })
   const inWorktree = { ...opened(page, 'i1'), owner: { ...owner, environmentId: '/wt/projekt-a' } }

@@ -20,17 +20,17 @@ const page = {
       ]
     },
     files: [
-      { id: 'plan', path: 'docs/plan.md', purpose: 'Plan zeigen' },
-      { id: 'fremd', path: 'link/geheim.md', purpose: 'Notizen' }
+      { id: 'plan', path: 'docs/plan.json', purpose: 'Plan zeigen' },
+      { id: 'fremd', path: 'link/geheim.png', purpose: 'Notizen' }
     ]
   }
 }
 
 /** Kopien im Speicher: `targets` ist, was `locate` je Pfad sagt; jede Kopie wird gezählt. */
 function fakeCopies() {
-  const targets = new Map<string, string | { reason: 'outside' | 'missing' }>([
-    ['docs/plan.md', 'env-1/docs/plan.md#1:1'],
-    ['link/geheim.md', { reason: 'outside' }]
+  const targets = new Map<string, string | { reason: 'outside' | 'missing' | 'too-large' }>([
+    ['docs/plan.json', 'env-1/docs/plan.json#1:1'],
+    ['link/geheim.png', { reason: 'outside' }]
   ])
   const copied: { instance: string; fileId: string; target: string }[] = []
   const copies: Pick<InteractionFileCopies, 'locate' | 'copy'> = {
@@ -52,8 +52,8 @@ describe('Freigaben für Dateikopien', () => {
     const grants = createFileGrants(copies)
     const interaction = opened(page)
     expect(await grants.items(interaction)).toEqual([
-      { id: 'plan', path: 'docs/plan.md', purpose: 'Plan zeigen', decision: 'ask', target: 'ok' },
-      { id: 'fremd', path: 'link/geheim.md', purpose: 'Notizen', decision: 'ask', target: 'outside' }
+      { id: 'plan', path: 'docs/plan.json', purpose: 'Plan zeigen', decision: 'ask', target: 'ok' },
+      { id: 'fremd', path: 'link/geheim.png', purpose: 'Notizen', decision: 'ask', target: 'outside' }
     ])
     expect(await grants.provide(interaction, 'g1')).toBeUndefined()
     expect(copied).toEqual([])
@@ -98,10 +98,10 @@ describe('Freigaben für Dateikopien', () => {
     const grants = createFileGrants(copies)
     const interaction = opened(page)
     await grants.decide(interaction, 1, 'plan', 'interaction')
-    targets.set('docs/plan.md', 'env-1/docs/plan.md#1:2')
+    targets.set('docs/plan.json', 'env-1/docs/plan.json#1:2')
     expect(await grants.provide(interaction, 'g1')).toBeUndefined()
     expect(copied).toEqual([])
-    targets.set('docs/plan.md', 'env-1/docs/plan.md#1:1')
+    targets.set('docs/plan.json', 'env-1/docs/plan.json#1:1')
     expect(await decisionOf(grants, interaction)).toBe('ask')
   })
 
@@ -152,8 +152,10 @@ describe('Kopien je Gast', () => {
     expect(guests.of('g0')).toBeUndefined()
     await grants.decide(interaction, 1, 'plan', 'interaction')
     await guests.provide(interaction, 'g1')
-    // Eine Endung, die das Schema nicht ausliefert (Markdown), bekommt keinen Typ: Der Gast sieht sie nicht.
-    expect(guests.of('g1')).toEqual({ root: '/kopien/g1', types: new Map() })
+    expect(guests.of('g1')).toEqual({
+      root: '/kopien/g1',
+      types: new Map([['plan', 'application/json; charset=utf-8']])
+    })
     targets.set('docs/bild.png', 'env-1/docs/bild.png#1:3')
     const withImage = opened({
       ...page,
