@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import lines from '@fixtures/claude-data/usage.json'
+import metricLines from '@fixtures/claude-data/metrics.json'
 import { readUsage, usageTranscripts } from '@src/main/adapters/claude-data/usage-reader'
 import { environmentUsage, projectFolderName, type UsageScope } from '@src/shared/claude-data/usage-session'
 import { totalsBy } from '@src/shared/claude-data/usage-sums'
@@ -138,6 +139,23 @@ describe('Verbrauch der Umgebung aus den Transkripten', () => {
     expect(answers(state, scope, FORK)).toBe(1)
     const fork = environmentUsage(state, scope).find((usage) => usage.sessionId === FORK)
     expect(fork?.reported.kind).toBe('without-origin')
+  })
+
+  it('liest den Typ eines Subagenten aus `meta.json`, auch wenn die Datei erst später erscheint', async () => {
+    const { projects, scope, main, write } = setup()
+    const edit = [metricLines.subagentUse, metricLines.subagentOk].map((line) => JSON.stringify(line) + '\n').join('')
+    write(main, `${ORIGIN}.jsonl`, text('user'))
+    write(main, `${ORIGIN}/subagents/agent-a1.jsonl`, edit)
+    write(main, `${ORIGIN}/subagents/agent-a1.meta.json`, metricLines.metaExplore)
+    const agent = `${ORIGIN}/subagents/agent-b2.jsonl`
+    write(main, agent, text('subagent'))
+    const first = await readUsage(projects, scope)
+    expect(first.sessions[ORIGIN]!.subagents['a1']!.meta).toEqual({ agentType: 'Explore' })
+    expect(first.sessions[ORIGIN]!.subagents['b2']!.meta).toBeUndefined()
+    write(main, agent.replace('.jsonl', '.meta.json'), metricLines.metaWithoutType)
+    const usage = environmentUsage(await readUsage(projects, scope, first), scope)[0]!
+    expect(usage.metrics).toMatchObject({ subagents: 2, subagentTypes: { Explore: 1, unknown: 1 } })
+    expect(usage.metrics.changedFiles).toEqual(['src/a.ts'])
   })
 
   it('behält den Stand, wenn `projects/` nicht lesbar ist, und liest über den Port', async () => {

@@ -4,11 +4,12 @@
  * `<Session>/subagents/agent-<ID>.jsonl`, in den Projektordnern der Umgebung und
  * ihrer Worktrees. Jede Datei wird ab der zuletzt gelesenen Stelle
  * weitergelesen; eine ersetzte, gekürzte oder an Ort und Stelle neu geschriebene
- * Datei von vorn. Nicht gelesen wird `subagents/model-calls/` (Verdichtungen
+ * Datei von vorn. Bei Subagenten kommt der Typ aus `agent-<ID>.meta.json`
+ * dazu (kosten/12). Nicht gelesen wird `subagents/model-calls/` (Verdichtungen
  * zählen nur im gemeldeten Betrag).
  */
 import { createHash } from 'node:crypto'
-import { open, readdir, type FileHandle } from 'node:fs/promises'
+import { open, readdir, readFile as readText, type FileHandle } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionIdFrom, type SessionId } from '../../../shared/brands'
 import { emptyFileUsage, takeUsageLines, usageFileKey, type UsageContext } from '../../../shared/claude-data/usage-file'
@@ -19,6 +20,7 @@ import {
   type UsageScope,
   type UsageState
 } from '../../../shared/claude-data/usage-session'
+import { subagentMetaOf } from '../../../shared/claude-data/usage-metrics'
 import { dayReader } from '../../../shared/claude-data/usage-sums'
 import type { UsageTranscripts } from '../../ports/usage-transcripts'
 import { readWholeLines } from './follow-lines'
@@ -78,9 +80,22 @@ async function readSession(
   for (const [agentId, path] of files.subagents) {
     const file = usageFileKey(sessionId, agentId)
     const agent = await readFile(path, before?.subagents[agentId], { ...context, file })
-    if (agent) read.subagents[agentId] = agent
+    if (agent) read.subagents[agentId] = await withMeta(agent, path)
   }
   return read
+}
+
+/**
+ * Liest `agent-<ID>.meta.json` neben dem Transkript, solange der Typ des
+ * Subagenten nicht bekannt ist (kosten/12); er ändert sich nicht mehr. Fehlt
+ * die Datei oder ist sie halb geschrieben, folgt der nächste Versuch beim
+ * nächsten Lesen.
+ */
+async function withMeta(agent: FileRead, path: string): Promise<FileRead> {
+  if (agent.meta) return agent
+  const text = await readText(path.replace(/\.jsonl$/, '.meta.json'), 'utf8').catch(() => undefined)
+  const meta = text === undefined ? undefined : subagentMetaOf(text)
+  return meta ? { ...agent, meta } : agent
 }
 
 /** Die Projektordner, deren Name mit dem der Umgebung oder eines Worktrees beginnt; `undefined`, wenn `projects/` nicht lesbar ist. */
