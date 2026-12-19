@@ -20,21 +20,12 @@ const NEEDS_TECHNOLOGY: ReadonlySet<C4ElementKind> = new Set(['container', 'comp
 /** Ein Beleg: Datei unter `src/` mit Zeile ab 1, ohne `..`. */
 const SOURCE_PATTERN = /^src\/[a-zA-Z0-9_./-]+:[1-9]\d*$/
 
-/** Die Stelle der ersten ID einer Liste, die schon vorkam. */
-function firstRepeat(ids: readonly string[]): number | undefined {
-  const seen = new Set<string>()
-  for (const [index, id] of ids.entries()) {
-    if (seen.has(id)) return index
-    seen.add(id)
-  }
-  return undefined
-}
-
 /** Doppelte IDs, je Liste für sich. */
 export function duplicateIdProblem(model: C4Model): C4Problem | undefined {
   for (const list of ['elements', 'relations', 'views'] as const) {
-    const twice = firstRepeat(model[list].map((row) => row.id))
-    if (twice !== undefined) return problem(`/${list}/${twice}/id`, 'duplicate_id')
+    const ids = model[list].map((row) => row.id)
+    const twice = ids.findIndex((id, index) => ids.indexOf(id) !== index)
+    if (twice >= 0) return problem(`/${list}/${twice}/id`, 'duplicate_id')
   }
   return undefined
 }

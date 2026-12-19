@@ -12,6 +12,7 @@ import { canonicalJson, jsonLength } from '../canonical-json'
 import { duplicateIdProblem, elementProblem, relationProblem } from './element-rules'
 import { c4Hints, type C4Hint } from './hints'
 import { c4ModelSchema, problem, type C4Model, type C4Problem } from './model'
+import { invalidInput } from '../reasons'
 import { viewProblem } from './view-rules'
 
 /** Größte Länge des Modells als JSON, wie im Vertragsentwurf. */
@@ -24,12 +25,6 @@ export interface C4Refusal extends C4Problem {
 export type C4Read = { model: C4Model; hints: C4Hint[] } | C4Refusal
 
 const refusal = ({ path, rule }: C4Problem): C4Refusal => ({ reason: 'invalid_input', path, rule })
-
-/** JSON-Pointer des ersten Valibot-Befunds ab dem Modell. */
-function formPath(issues: readonly v.BaseIssue<unknown>[]): string {
-  const keys = (issues[0]?.path ?? []).map((item) => String(item.key))
-  return keys.map((key) => '/' + key.replaceAll('~', '~0').replaceAll('/', '~1')).join('')
-}
 
 function ruleProblem(model: C4Model): C4Problem | undefined {
   const elements = new Map(model.elements.map((element) => [element.id, element]))
@@ -45,7 +40,7 @@ function ruleProblem(model: C4Model): C4Problem | undefined {
 /** Ein Modell aus fremden Daten, geprüft in Form und Fachregeln. */
 export function readC4Model(value: unknown): C4Read {
   const parsed = v.safeParse(c4ModelSchema, value)
-  if (!parsed.success) return refusal(problem(formPath(parsed.issues), 'form'))
+  if (!parsed.success) return refusal(problem(invalidInput(parsed.issues).path ?? '', 'form'))
   const model = parsed.output
   if (jsonLength(model) > MAX_JSON) return refusal(problem('', 'too_large'))
   const found = ruleProblem(model)

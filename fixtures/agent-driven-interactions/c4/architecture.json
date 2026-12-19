@@ -504,6 +504,17 @@
       "rule": "instance_ref"
     },
     {
+      "name": "Instanz verweist auf ein unbekanntes Element",
+      "change": [
+        {
+          "pointer": "/elements/14/ref",
+          "value": "ghost"
+        }
+      ],
+      "path": "/elements/14/ref",
+      "rule": "instance_ref"
+    },
+    {
       "name": "Instanz verweist auf eine Komponente",
       "change": [
         {
