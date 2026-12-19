@@ -9,6 +9,7 @@ import type { InteractionId } from './ids'
 import { INTERACTION_TOOLS, INTERACTIONS_SERVER } from './mcp'
 import { MAX_WAIT_MS, type Interaction, type InteractionState } from './interaction'
 import { LEVELS, PURPOSES, WAIT_MODES, type Level, type Purpose, type WaitMode } from './purposes'
+import { QUICK_TYPE_NAMES } from './quick'
 import { CLOSE_REASONS } from './reasons'
 
 /** get_state, update_interaction und close_interaction: der freigegebene Stand ohne Inhalt und Entwürfe. */
@@ -69,8 +70,8 @@ export interface CapabilityScope {
   contentTypes: readonly string[]
 }
 
-/** Die Inhaltstypen, die der Vertrag selbst prüft: die Auswahlfrage und die Custom-Seite. */
-const CONTENT_TYPES = ['choice', 'custom'] as const
+/** Die Inhaltstypen, die der Vertrag selbst prüft: die Custom-Seite und die registrierten Kurztypen (`quick/index.ts`). */
+export const CONTENT_TYPES: readonly string[] = ['custom', ...QUICK_TYPE_NAMES]
 
 const FULL_SCOPE: CapabilityScope = {
   purposes: PURPOSES,

@@ -44,6 +44,9 @@ export const SERVER_INSTRUCTIONS =
   'Minimap interactive pages. If every tool returns unavailable after this server restarted, ' +
   "this run's access is used up: do not retry, ask the user in the conversation; the next run gets access again."
 
+/** Steigt mit jeder Erweiterung der Werkzeuge (Q90); 1.1: Kurzformat (agent-driven-interactions/42). */
+const SERVER_VERSION = '1.1.0'
+
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')
 
@@ -52,6 +55,12 @@ interface Gateway {
   send(message: object, signal?: AbortSignal): Promise<Reply>
   close(): void
 }
+
+/** Ein Grund des Gateways mit Feldpfad und Korrekturregel, ohne weitere Felder. */
+const refusalOf = ({ reason, path, rule }: Extract<InteractionPipeReply, { reason: unknown }>): Refusal => ({
+  ...refuse(reason, path),
+  ...(rule !== undefined && { rule })
+})
 
 function parsedReply(line: string): InteractionPipeReply | undefined {
   try {
@@ -95,7 +104,7 @@ function gatewayAt(address: string): Promise<Gateway | undefined> {
       buffer = lines.pop() ?? ''
       for (const reply of lines.map(parsedReply)) {
         if (!reply || reply.id === null) continue
-        waiting.get(reply.id)?.('reason' in reply ? refuse(reply.reason, reply.path) : { value: reply.value })
+        waiting.get(reply.id)?.('reason' in reply ? refusalOf(reply) : { value: reply.value })
         waiting.delete(reply.id)
       }
     })
@@ -126,7 +135,7 @@ async function redeemAt(io: ServerIo): Promise<{ gateway?: Gateway; bound: Reply
 export async function runInteractionsServer(io: ServerIo): Promise<void> {
   const redeemed = redeemAt(io)
   const server = new Server(
-    { name: INTERACTIONS_SERVER, version: '1.0.0' },
+    { name: INTERACTIONS_SERVER, version: SERVER_VERSION },
     { capabilities: { tools: {} }, instructions: SERVER_INSTRUCTIONS }
   )
   server.setRequestHandler(ListToolsRequestSchema, () => ({

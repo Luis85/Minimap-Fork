@@ -7,13 +7,14 @@
  * Aufträge auf „Zugestellt“. Ein Ergebnis von wait_for_response mit Ereignis
  * zählt nur als Zustellversuch.
  *
- * Umgesetzt ist genau eine Custom-Seite mit einer Auswahl für eine Entscheidung
+ * Umgesetzt ist eine Custom-Seite mit einer Auswahl für eine Entscheidung
  * (`custom-page.ts`); alles andere ist `unsupported` und fehlt in
- * get_capabilities. Die Ansicht (lokale Auswahl, Q33) geht mit jedem Stand in
+ * get_capabilities. `scope` nimmt für Tests auch registrierte Kurztypen. Die Ansicht (lokale Auswahl, Q33) geht mit jedem Stand in
  * den Speicher und überlebt einen Neustart.
  */
 import { EMPTY_VIEW, type CheckpointView } from '../../shared/interactions/checkpoint'
 import { readCustomPage } from '../../shared/interactions/custom-page'
+import { quickSchemaProblem } from '../../shared/interactions/quick/read'
 import type { Interaction } from '../../shared/interactions/interaction'
 import type { CapabilityScope } from '../../shared/interactions/mcp-results'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
@@ -21,7 +22,14 @@ import type { InteractionStore, InteractionStoreReason } from '../ports/interact
 import { createBookController } from './book-controller'
 import type { BookKeeping } from './book-keeping'
 
-/** Was v1 umsetzt: eine Entscheidung als Custom-Seite, blockierend oder nicht blockierend. */
+/**
+ * Was v1 umsetzt: eine Entscheidung als Custom-Seite, blockierend oder nicht
+ * blockierend. Die Kurztypen (`quick/index.ts`, agent-driven-interactions/42)
+ * sind geprüft und haben ihren Rückweg, aber noch keinen Baustein im
+ * App-Rahmen (Q89, Ticket 11): Bis dahin sind sie hier `unsupported`, damit
+ * kein Agent auf eine Seite wartet, die niemand sieht. Mit dem Baustein kommen
+ * `'quick'` zu `levels` und die Typen zu `contentTypes`.
+ */
 const V1_SCOPE: CapabilityScope = {
   purposes: ['decision'],
   modes: ['blocking', 'non-blocking'],
@@ -35,9 +43,15 @@ const reasonOf = ({ reason }: { reason: InteractionStoreReason }): Refusal<'conf
 
 /** Ein Grund, warum der Controller eine Interaktion nicht umsetzt, mit dem Feld. */
 function outOfScope(scope: CapabilityScope, interaction: Interaction): Refusal | undefined {
+  // Ein Typ ohne Handler ist `unsupported`, bevor Zweck oder Stufe zählen.
+  if (!scope.contentTypes.includes(interaction.content.type)) return refuse('unsupported', '/content/type')
   if (!scope.purposes.includes(interaction.purpose)) return refuse('unsupported', '/purpose')
   if (!scope.modes.includes(interaction.mode)) return refuse('unsupported', '/mode')
   if (!scope.levels.includes(interaction.level)) return refuse('unsupported', '/level')
+  // Ein Kurztyp ist schon beim Lesen in Form und Fachregeln geprüft (`readContent`); ein eigenes Nutzschema
+  // muss jede Antwort seines Bausteins annehmen, sonst bliebe die Seite unbeantwortbar (wie bei Custom).
+  if (interaction.content.type !== 'custom')
+    return interaction.schema && quickSchemaProblem(interaction.content, interaction.schema)
   const page = readCustomPage(interaction.content, interaction.schema)
   return 'reason' in page ? page : undefined
 }

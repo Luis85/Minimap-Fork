@@ -98,7 +98,11 @@ describe('unbekannte Zwecke', () => {
   })
 
   it('unterscheidet einen falschen Wert (invalid_input) von einem unbekannten (unsupported)', () => {
-    expect(resolveFraming({ purpose: ['decision'] }, 'choice')).toEqual({ reason: 'invalid_input', path: '/purpose' })
+    expect(resolveFraming({ purpose: ['decision'] }, 'choice')).toEqual({
+      reason: 'invalid_input',
+      path: '/purpose',
+      rule: 'wrong_type'
+    })
     expect(resolveFraming({ purpose: 'vote' }, 'choice')).toEqual({ reason: 'unsupported', path: '/purpose' })
   })
 

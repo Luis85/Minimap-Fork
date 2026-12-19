@@ -1,0 +1,24 @@
+import type { interactionAccess as German } from '../de/interaction-access'
+
+export const interactionAccess: typeof German = {
+  globalDefault: 'On for all folders',
+  folder: 'Decisions in this folder',
+  choice: {
+    default: (on: boolean) => `As for all folders (${on ? 'on' : 'off'})`,
+    on: 'On',
+    off: 'Off'
+  },
+  state: {
+    active: 'Active',
+    inactive: 'Inactive',
+    unsupported: 'Not supported',
+    unsaved: 'Not saved'
+  },
+  files: {
+    heading: 'Files',
+    decision: { ask: 'Undecided', deny: 'Denied', once: 'Allowed once', interaction: 'Allowed until revoked' },
+    target: { outside: 'Outside the folder', missing: 'Missing', 'too-large': 'Too large' },
+    choice: { deny: 'Deny', once: 'Once', interaction: 'Until revoked', revoke: 'Revoke' },
+    item: (path: string, purpose: string) => `${path}: ${purpose}`
+  }
+}

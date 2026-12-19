@@ -34,12 +34,12 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       agents: slots.agentProfilesOf !== undefined
     })
     // Die Worktrees tragen ebenso bei (erweiterungen/08): eine Quelle, Liste und Zähler ihres Bereichs; die
-    // Interaktionsseiten ihren Store.
+    // Interaktionsseiten ihren Store und ihre Aktivierung unter „Dieser Ordner“ (Ticket 10).
     const on = {
       followers: ['inbox', 'interactions'],
       sources: 2,
       status: 1,
-      settings: 1,
+      settings: 2,
       stdio: 1,
       lists: ['inbox', 'worktrees'],
       counts: ['inbox', 'worktrees'],
@@ -54,7 +54,7 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       followers: ['interactions'],
       sources: 1,
       status: 0,
-      settings: 0,
+      settings: 1,
       stdio: 0,
       lists: ['worktrees'],
       counts: ['worktrees'],

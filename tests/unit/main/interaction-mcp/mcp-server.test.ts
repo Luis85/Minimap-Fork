@@ -72,13 +72,10 @@ describe('Werkzeuge über stdio', () => {
   it('meldet ungültige Eingaben als Werkzeugfehler mit Grund und Feldpfad, ohne den Controller zu fragen', async () => {
     const agent = await harness.agent()
     const reply = await agent.call('create_interaction', { requestKey: '-kaputt', content: { type: 'choice' } })
-    expect(reply).toEqual({
-      isError: true,
-      structured: { reason: 'invalid_input', path: '/requestKey' },
-      text: JSON.stringify({ reason: 'invalid_input', path: '/requestKey' })
-    })
+    const refused = { reason: 'invalid_input', path: '/requestKey', rule: 'pattern' }
+    expect(reply).toEqual({ isError: true, structured: refused, text: JSON.stringify(refused) })
     const wait = await agent.call('wait_for_response', { interactionId: 'fake-1', afterSequence: 0, waitMs: 30_001 })
-    expect(wait.structured).toEqual({ reason: 'invalid_input', path: '/waitMs' })
+    expect(wait.structured).toEqual({ reason: 'invalid_input', path: '/waitMs', rule: 'out_of_range' })
     expect(fake.calls).toEqual([])
   })
 

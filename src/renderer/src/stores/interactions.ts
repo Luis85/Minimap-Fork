@@ -51,6 +51,8 @@ export const useInteractionsStore = defineStore('interactions', () => {
    */
   const returnTo = ref<{ sessionId: SessionId; interactionId: string }>()
   const returning = ref<string>()
+  /** Der Fokusmodus der Seite (Ticket 09, Q57): Liste und Navigation weg, der Rahmen mit seinen Aktionen bleibt. */
+  const focused = ref(false)
 
   /** Zeigt eine Frage; die Komponenten klappen zu. */
   function choose(interactionId: string): void {
@@ -100,6 +102,9 @@ export const useInteractionsStore = defineStore('interactions', () => {
 
   /** Der Rahmen schließt: Der Gast endet, die lokale Auswahl bleibt. */
   const closeGuest = (interactionId: string): void => api.interactions.close({ interactionId })
+
+  /** Beendet die Seite dieses Fensters ohne ihre Mithilfe (hängende Seite, Ticket 09); der Rahmen bleibt offen. */
+  const stopGuest = (interactionId: string): void => api.interactions.stopGuest({ interactionId })
 
   /** Senden, Ablehnen oder eigene Antwort für die gezeigte Fassung; `send` nimmt die Auswahl der Vorschau mit. */
   function act(item: FrameItem, action: FrameAction, text?: string): Promise<boolean> {
@@ -186,6 +191,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     ownDrafts,
     returnTo,
     returning,
+    focused,
     choose,
     draftOwn,
     onArrival,
@@ -193,6 +199,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     refresh,
     openGuest,
     closeGuest,
+    stopGuest,
     act,
     confirm,
     forget

@@ -139,8 +139,26 @@ export function allowsPackageRequest(url: string): boolean {
   if (url === 'about:blank') return true
   const target = parse(url)
   if (target?.protocol === 'data:' || target?.protocol === 'blob:') return true
-  return packageFileOf(url) !== undefined
+  return packageFileOf(url) !== undefined || grantedFileOf(url) !== undefined
 }
+
+/** Der Host der freigegebenen Dateikopien (Ticket 10): `minimap-interaction://files/<Datei-ID>`. */
+const FILES_HOST = 'files'
+
+/**
+ * Welche freigegebene Dateikopie eine Adresse meint: das eigene Schema, der Host `files`, genau eine ID nach
+ * `ID_PATTERN`, ohne Zugangsdaten und Port. Ob es die Kopie für diesen Gast gibt, entscheidet der Host.
+ */
+export function grantedFileOf(url: string): string | undefined {
+  const target = parse(url)
+  if (!target || target.protocol !== `${INTERACTION_SCHEME}:` || target.host !== FILES_HOST) return undefined
+  if (target.username || target.password) return undefined
+  const id = target.pathname.slice(1)
+  return ID_PATTERN.test(id) ? id : undefined
+}
+
+/** Der Typ, unter dem eine Kopie der Datei `path` ausgeliefert wird; eine unbekannte Endung gibt es nicht. */
+export const grantedFileType = (path: string): string | undefined => fileOfPath(path)?.type
 
 /** Ob eine Navigation zum geladenen Dokument führt (Neuladen, Sprung im Dokument); nur das ist erlaubt. */
 export function isPackageDocument(document: string, url: string): boolean {

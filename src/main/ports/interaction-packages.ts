@@ -49,3 +49,42 @@ export interface InteractionPackages {
    */
   read(root: string, entry: EntryPath, limit: number): Promise<Uint8Array | Refused<'missing' | 'too-large'>>
 }
+
+/**
+ * Port „Dateikopien der Interaktionsseiten“ (Ticket 10, Q17): eine freigegebene Datei der Umgebung als Kopie für
+ * genau einen Gast, nie ein Pfad. Gründe: `outside` (Verweis auf dem Weg, mehrere harte Links, kein normaler
+ * Ordner, oder die Datei ist nicht mehr dieselbe wie bei der Freigabe), `missing`, `too-large`, `failed`.
+ */
+type FileCopyReason = 'outside' | 'missing' | 'too-large' | 'failed'
+
+export interface InteractionFileCopies {
+  /**
+   * Die Datei `path` (relativ, mit `/`) unter `workdir`, wenn sie kopierbar ist: ihr kanonischer Pfad mit ihrer
+   * Identität (Gerät und Inode) und dem SHA-256 ihres Inhalts als ein Text. Ändert sich Ziel, Datei oder Inhalt,
+   * ändert sich der Text.
+   */
+  locate(workdir: string, path: string): Promise<string | Refused<'outside' | 'missing' | 'too-large'>>
+  /**
+   * Kopiert die Datei für die Instanz, wenn sie noch `target` ist (`locate`), in deren Ordner der Kopien; gibt
+   * diesen Ordner zurück. Gelesen wird genau die geprüfte Datei.
+   */
+  copy(request: {
+    instance: string
+    fileId: string
+    workdir: string
+    path: string
+    target: string
+  }): Promise<{ root: string } | Refused<FileCopyReason>>
+  /** Die Bytes der Kopie `fileId` unter `root`, höchstens `limit`. */
+  read(root: string, fileId: string, limit: number): Promise<Uint8Array | Refused<'missing' | 'too-large'>>
+  /** Entfernt die Kopien einer Instanz; ohne Kopien nichts. */
+  drop(instance: string): Promise<void>
+}
+
+/** Die freigegebenen Kopien je Gast für das Schema der Gäste (Ticket 10): Ordner und je Datei-ID der Typ. */
+export interface GuestCopies {
+  of(instance: string): { root: string; types: ReadonlyMap<string, string> } | undefined
+  read: InteractionFileCopies['read']
+  /** Der Gast der Instanz ist weg: Seine Kopien enden. */
+  released(instance: string): void
+}

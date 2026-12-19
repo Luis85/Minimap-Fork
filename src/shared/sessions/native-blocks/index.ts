@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { identifier } from '../native-values'
 import { blockEnvelope } from './envelope'
 import { codeBlock } from './code'
+import { dataBlock, dataFits } from './data'
 import { diagramBlock } from './diagram'
 import { markdownBlock } from './markdown'
 import { mathBlock } from './math'
@@ -11,7 +12,8 @@ import { interactionBlock } from './interaction'
 /**
  * Je Blocktyp eine Datei und eine Zeile; der Rückfall steht zuletzt. Ein neuer Typ braucht außerdem seine
  * Ansicht `NativeBlock<Typ>.vue` mit einer Zeile in `NativeBlock.vue`, seinen Fall in
- * `sessions/native-block-view.ts` und sein Wort unter `nativeChat.blocks.kind` (de und en).
+ * `sessions/native-block-view.ts` und sein Wort unter `nativeChat.blocks.kind` (de und en). Eine Variante nimmt
+ * nur reine Objekte: Prüfungen über mehrere Felder eines Typs hängen am `v.check` von `known` (wie `dataFits`).
  */
 // prettier-ignore
 const registered = [
@@ -20,10 +22,15 @@ const registered = [
   mathBlock,
   diagramBlock,
   interactionBlock,
+  dataBlock,
   unsupportedBlock
 ] as const
 
-const known = v.variant('type', registered)
+const known = v.pipe(
+  v.variant('type', registered),
+  // Prüfungen über mehrere Felder eines Typs; ein unpassender Inhalt fällt auf die Textalternative zurück.
+  v.check((block) => block.type !== 'data' || dataFits(block))
+)
 export type NativeBlock = v.InferOutput<typeof known>
 
 /** Der Vertrag zwischen Hauptprozess, Speicher und Renderer: nur registrierte Typen. */

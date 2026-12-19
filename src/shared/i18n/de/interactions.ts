@@ -93,7 +93,14 @@ export const interactions = {
   /** Neben dem Statuswort, solange ein Zustellauftrag der Frage (auch eine Korrektur) unbestätigt ist. */
   deliveryPending: 'Zustellung ausstehend',
   backToDecisions: 'Zu den Entscheidungen',
-  chat: interactionChat
+  chat: interactionChat,
+  /** Beendet die Seite des Agenten, auch eine hängende; die Frage bleibt offen (Ticket 09). */
+  stopPage: 'Seite beenden',
+  /** Wie die Seite endete, während der Rahmen offen blieb (Ticket 09). */
+  pageEnded: { crashed: 'Seite abgestürzt', stopped: 'Seite beendet', unloaded: 'Seite entladen' },
+  /** Fokusmodus der Seite „Entscheidungen“ (Q57). */
+  focusMode: 'Fokusmodus',
+  focusModeEnd: 'Fokusmodus beenden'
 }
 
 export type InteractionMessages = typeof interactions

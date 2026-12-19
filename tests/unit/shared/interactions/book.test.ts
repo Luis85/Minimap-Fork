@@ -49,7 +49,7 @@ describe('requestKey', () => {
   it('weist ein Ablaufdatum in der Vergangenheit bei einer neuen Anlage ab, ohne eine ID zu verbrauchen', () => {
     const ids = idSource('i1')
     const late = { ...choiceArgs, expiresAt: '2026-12-17T10:00:00Z' }
-    expect(create(EMPTY_BOOK, late, ids)).toEqual({ reason: 'invalid_input', path: '/expiresAt' })
+    expect(create(EMPTY_BOOK, late, ids)).toEqual({ reason: 'invalid_input', path: '/expiresAt', rule: 'out_of_range' })
     expect(ids.calls).toBe(0)
   })
 
@@ -159,7 +159,11 @@ describe('update_interaction und close_interaction', () => {
   it('weist einen Grund außerhalb des Katalogs und ein zweites Schließen ab', () => {
     const { book } = ok(create(EMPTY_BOOK, choiceArgs))
     const close = { requestKey: 'c1', interactionId: 'i1', revision: 1, reason: 'done' }
-    expect(closeInBook(book, owner, close, eid('c1'))).toEqual({ reason: 'invalid_input', path: '/reason' })
+    expect(closeInBook(book, owner, close, eid('c1'))).toEqual({
+      reason: 'invalid_input',
+      path: '/reason',
+      rule: 'allowed_value'
+    })
     const closed = ok(closeInBook(book, owner, { ...close, reason: 'cancelled' }, eid('c1')))
     const second = { requestKey: 'c2', interactionId: 'i1', revision: 2, reason: 'cancelled' }
     expect(closeInBook(closed.book, owner, second, eid('c2'))).toEqual({ reason: 'closed' })

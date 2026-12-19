@@ -23,6 +23,7 @@ function blockSource(block: NativeBlock): string | undefined {
     case 'diagram':
       return fenced(block.source, block.syntax)
     case 'interaction':
+    case 'data':
     case 'unsupported':
       return undefined
   }
@@ -40,6 +41,7 @@ export function blockText(block: NativeBlock): string {
     case 'diagram':
       return block.source
     case 'interaction':
+    case 'data':
     case 'unsupported':
       return block.alt
   }

@@ -74,6 +74,10 @@ export const interactions: InteractionMessages = {
   componentsEmpty: 'No components yet',
   deliveryPending: 'Delivery pending',
   backToDecisions: 'Back to decisions',
-  notSentBecause: (reason) => `Not sent · ${reason}`,
-  chat: interactionChat
+  chat: interactionChat,
+  stopPage: 'Stop page',
+  pageEnded: { crashed: 'Page crashed', stopped: 'Page stopped', unloaded: 'Page unloaded' },
+  focusMode: 'Focus mode',
+  focusModeEnd: 'Exit focus mode',
+  notSentBecause: (reason) => `Not sent · ${reason}`
 }

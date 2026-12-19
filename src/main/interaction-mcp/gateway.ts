@@ -27,7 +27,7 @@ import {
   type InteractionRequest,
   type InteractionTool
 } from '../../shared/interactions/mcp'
-import { invalidInput, refuse, type Refusal } from '../../shared/interactions/reasons'
+import { inputBreach, refuse, type Refusal } from '../../shared/interactions/reasons'
 import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import type { InteractionAnswer, InteractionCaller, InteractionController } from '../ports/interaction-controller'
 import type { StudioPipePeer } from '../ports/studio-tool'
@@ -66,17 +66,22 @@ const callerOf = ({ environmentId, root, principal, sessionId, runId }: Interact
   runId
 })
 
-/** Die Eingabe eines Werkzeugs, geprüft; Inhalt und Nutzschema prüft danach der Controller. */
+/** Die Eingabe eines Werkzeugs, geprüft, ein Fehler mit Feldpfad und Korrekturregel; Inhalt und Nutzschema prüft danach der Controller. */
 function readRequest(tool: InteractionTool, input: unknown): InteractionRequest | Refusal<'invalid_input'> {
   const read = v.safeParse(interactionRequestSchema, { tool, input })
   if (read.success) return read.output
-  const refusal = invalidInput(read.issues)
-  return refuse('invalid_input', refusal.path?.replace(/^\/input/, ''))
+  const refusal = inputBreach(read.issues)
+  return { ...refusal, path: refusal.path?.replace(/^\/input/, '') ?? '' }
 }
 
 const reply = (id: number | null, answer: InteractionAnswer): InteractionPipeReply =>
   'reason' in answer
-    ? { id, reason: answer.reason, ...(answer.path !== undefined && { path: answer.path }) }
+    ? {
+        id,
+        reason: answer.reason,
+        ...(answer.path !== undefined && { path: answer.path }),
+        ...(answer.rule !== undefined && { rule: answer.rule })
+      }
     : { id, value: { ...answer.value } }
 
 export function createInteractionGateway(parts: InteractionGatewayParts) {

@@ -11,10 +11,13 @@ export function exposeInteractionGuests(): void {
   const proposals: unknown[] = []
   /** Die Partition je Instanz, zuletzt vergeben; nach dem Schließen darf eine andere Instanz sie bekommen. */
   const partitions = new Map<string, string>()
+  /** Der Checkpoint je Instanz, den ihr SDK beim Laden zurückgibt (Ticket 09); setzt der Treiber. */
+  const restored = new Map<string, unknown>()
   const policy = createInteractionPolicy({
     files: packageFiles,
     proxy: createDenyProxy(),
-    proposals: (instance, proposal) => void proposals.push({ instance, proposal })
+    proposals: (instance, proposal) => void proposals.push({ instance, proposal }),
+    restored: (instance) => restored.get(instance) as never
   })
   const partitionOf = policy.partitionOf.bind(policy)
   policy.partitionOf = (owner, address) => {
@@ -26,6 +29,7 @@ export function exposeInteractionGuests(): void {
   ;(globalThis as { __minimapInteractionGuests?: unknown }).__minimapInteractionGuests = {
     host,
     proposals,
-    partitionOf: (instance: string) => partitions.get(instance)
+    partitionOf: (instance: string) => partitions.get(instance),
+    restored
   }
 }

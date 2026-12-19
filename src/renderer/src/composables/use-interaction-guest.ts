@@ -1,5 +1,6 @@
 import { onScopeDispose, ref, watch } from 'vue'
 import type { Failure } from '../../../shared/failure'
+import type { GuestEnd } from '../../../shared/interactions/frame'
 import { useInteractionsStore } from '../stores/interactions'
 
 /**
@@ -8,8 +9,16 @@ import { useInteractionsStore } from '../stores/interactions'
  * solange er lädt, und `false`, wenn er nicht öffnen konnte oder an ein anderes
  * Fenster ging; scheiterte die Anfrage selbst, steht der Fehler in `failure`.
  * Überholen sich zwei Aufrufe, zählt nur die Antwort des letzten.
+ *
+ * Endet der Gast, während der Rahmen offen bleibt (`ended`, Ticket 09), ist `tabId` `false`; einen entladenen
+ * holt der Rahmen von selbst zurück, sobald er sichtbar ist (`hidden`), mit seinem Checkpoint. Einen
+ * abgestürzten oder beendeten lädt erst der Nutzer neu.
  */
-export function useInteractionGuest(interactionId: () => string, version: () => number) {
+export function useInteractionGuest(
+  interactionId: () => string,
+  version: () => number,
+  life: { ended?: () => GuestEnd | undefined; hidden?: () => boolean | undefined } = {}
+) {
   const store = useInteractionsStore()
   const tabId = ref<string | false>()
   const failure = ref<Failure>()
@@ -33,6 +42,13 @@ export function useInteractionGuest(interactionId: () => string, version: () => 
 
   // Zwei Quellen statt eines neuen Arrays je Lauf: Sonst öffnete jede neue Auswahl den Gast neu.
   watch([interactionId, version], open, { immediate: true })
+  watch(
+    () => [life.ended?.(), Boolean(life.hidden?.())] as const,
+    ([ended, hidden]) => {
+      if (ended === 'unloaded' && !hidden) void open()
+      else if (ended && tabId.value !== false) lose()
+    }
+  )
   onScopeDispose(() => store.closeGuest(interactionId()))
 
   return { tabId, failure, open, lose }
