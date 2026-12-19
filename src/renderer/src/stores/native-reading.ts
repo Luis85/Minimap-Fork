@@ -6,15 +6,15 @@ import type { ReadingPlace } from '../sessions/native-reading'
 export type FocusSpot = { kind: 'composer'; start: number; end: number } | { kind: 'history' }
 
 /** Die Suche im Gespräch: Suchtext und aktueller Treffer. */
-export interface FindState {
+interface FindState {
   query: string
   index: number
 }
 
 interface Reading {
-  place?: ReadingPlace
-  focus?: FocusSpot
-  find?: FindState
+  place?: ReadingPlace | undefined
+  focus?: FocusSpot | undefined
+  find?: FindState | undefined
 }
 
 /**

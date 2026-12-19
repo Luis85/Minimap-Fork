@@ -126,7 +126,8 @@ export function useNativeReading(
   onBeforeUnmount(() => {
     const element = history.value
     focus.captureFocus()
-    if (!element || !restored) return
+    // Ein verdeckter Verlauf (schmale Prüfansicht) hat keine Maße; dann bleibt der gemerkte Lesepunkt.
+    if (!element || !restored || !element.clientHeight) return
     const viewTop = element.getBoundingClientRect().top
     const boxes = rowsOf(element).map((row) => {
       const box = row.getBoundingClientRect()
@@ -140,18 +141,28 @@ export function useNativeReading(
   }
   function release(): void {
     frozen.value = undefined
-    if (!streaming()) history.value?.focus({ preventScroll: true })
   }
-  // Unterbrechen beendet den Lauf und damit auch die Pause seiner Anzeige; ein regulär beendeter Lauf lässt sie stehen.
+  // Unterbrechen, Fehler oder Verbindungsverlust beenden auch die Pause: Sie verdeckt kein Ende außer dem regulären.
   watch(
     () => {
       const state = parts.snapshot.value
       if (state?.phase === 'active') return state.control === 'interrupting'
-      return state?.lastRun?.result.kind === 'interrupted'
+      return !!state?.lastRun && state.lastRun.result.kind !== 'completed'
     },
     (stopping) => {
       if (stopping) frozen.value = undefined
     }
+  )
+  const canHold = computed(() => held.value || streaming())
+  // Verschwindet der Knopf der Pause mit dem Fokus darauf, bleibt der Fokus im Verlauf.
+  watch(
+    canHold,
+    (now, before) => {
+      const lost =
+        typeof document !== 'undefined' && (!document.activeElement || document.activeElement === document.body)
+      if (before && !now && lost) history.value?.focus({ preventScroll: true })
+    },
+    { flush: 'post' }
   )
 
   return reactive({
@@ -159,7 +170,7 @@ export function useNativeReading(
     scroll,
     held,
     /** Die Pause gibt es, solange ein Lauf schreibt oder die Anzeige noch angehalten ist. */
-    canHold: computed(() => held.value || streaming()),
+    canHold,
     rows: computed(() => frozen.value?.rows ?? (parts.rows as NativeRow[])),
     texts: computed(() => frozen.value?.texts ?? parts.texts.value),
     toggleHold: () => (held.value ? release() : hold()),

@@ -47,7 +47,7 @@ const silent = v.parse(conversation, {
 
 let api: ReturnType<typeof createFakeApi>
 let pinia: Pinia | undefined
-let conversations: Record<string, unknown>
+let conversations: Record<string, v.InferOutput<typeof conversation>>
 const mounts: { unmount(): void }[] = []
 beforeEach(() => {
   conversations = {
@@ -60,7 +60,7 @@ beforeEach(() => {
   pinia = undefined
   api = createFakeApi({
     native: {
-      snapshot: vi.fn((id: string) => Promise.resolve({ value: conversations[id] })),
+      snapshot: vi.fn((id: string) => Promise.resolve({ value: conversations[id]! })),
       start: vi.fn(),
       steer: vi.fn(),
       interrupt: vi.fn().mockResolvedValue({ value: true }),
@@ -132,14 +132,59 @@ it('unterbricht nur mit „Unterbrechen“ und hebt dann auch die Anzeigepause a
   expect(button(wrapper, 'Anzeige fortsetzen')).toBeUndefined()
 })
 
+it('verdeckt keinen Fehler: Ein gescheiterter Lauf hebt die Anzeigepause auf', async () => {
+  conversations[first] = running
+  const wrapper = await open()
+  await button(wrapper, 'Anzeige pausieren')!.trigger('click')
+  emit({ ...run, kind: 'failed', reason: 'failed', reusable: true, sequence: 3 })
+  await flushPromises()
+  expect(wrapper.get('footer').text()).not.toContain('Anzeige pausiert')
+  expect(wrapper.get('.history').text()).toContain('Auftrag fehlgeschlagen')
+  notSent()
+})
+
+it('lässt den Fokus im Verlauf, wenn der Knopf der Pause mit dem Laufende verschwindet', async () => {
+  conversations[first] = running
+  const wrapper = await open()
+  await button(wrapper, 'Anzeige pausieren')!.trigger('click')
+  await button(wrapper, 'Anzeige fortsetzen')!.trigger('click')
+  ;(button(wrapper, 'Anzeige pausieren')!.element as HTMLElement).focus()
+  emit({ ...run, kind: 'completed', sequence: 3 })
+  await flushPromises()
+  expect(button(wrapper, 'Anzeige pausieren')).toBeUndefined()
+  expect(document.activeElement).toBe(wrapper.get('.history').element)
+})
+
+it('springt bei einer Textauswahl im Verlauf nicht ans Ende, auch wenn die Antwort weiterläuft', async () => {
+  conversations[first] = running
+  const wrapper = await open()
+  const history = wrapper.get('.history')
+  Object.defineProperty(history.element, 'scrollHeight', { value: 3000, configurable: true })
+  history.element.scrollTop = 3000
+  await history.trigger('scroll')
+  const text = history.get('article').element.firstChild ?? history.element
+  vi.spyOn(document, 'getSelection').mockReturnValue({
+    isCollapsed: false,
+    anchorNode: text,
+    focusNode: text
+  } as unknown as Selection)
+  Object.defineProperty(history.element, 'scrollHeight', { value: 4000, configurable: true })
+  for (let token = 0; token < 5; token++) emit({ ...delta, text: ' mehr', sequence: 3 + token })
+  await flushPromises()
+  expect(history.element.scrollTop).toBe(3000)
+})
+
 it('sagt hundert Textfragmente nicht an und die fertige Antwort einmal, auch bei pausierter Anzeige', async () => {
   conversations[first] = silent
   const wrapper = await open()
   const said: string[] = []
   const stop = watch(liveText, (text) => text && said.push(text))
+  const statuses = () => wrapper.findAll('[role="status"], [aria-live]').map((one) => one.text())
+  const before = statuses()
   for (let token = 0; token < 100; token++) emit({ ...delta, text: ' x', sequence: 2 + token })
   await flushPromises()
   expect(said).toEqual([])
+  expect(statuses()).toEqual(before)
   await button(wrapper, 'Anzeige pausieren')!.trigger('click')
   emit({ ...run, kind: 'completed', sequence: 102 })
   await flushPromises()
@@ -150,6 +195,7 @@ it('sagt hundert Textfragmente nicht an und die fertige Antwort einmal, auch bei
 })
 
 it('ordnet Entwurf, Treffer, Absicht und Warteschlange beim Wechsel der richtigen Session zu und sendet nichts', async () => {
+  conversations[first] = running
   let wrapper = await open()
   await wrapper.get('textarea').setValue('Entwurf eins')
   await wrapper.get('.find-button').trigger('click')
@@ -158,6 +204,7 @@ it('ordnet Entwurf, Treffer, Absicht und Warteschlange beim Wechsel der richtige
   expect(wrapper.get('.find [role="status"]').text()).toBe('1 / 1')
   const store = useNativeChatStore(pinia)
   store.draftFor(first).queue.items.push({ ...textMessage('Später', config as never), id: 'q1' })
+  store.draftFor(first).queue.waiting = 'run'
   useComposerIntentStore(pinia).begin(first, { kind: 'ask', key: 'ask:x', subject: 'Frage', refusal: () => undefined })
   close()
 
@@ -170,6 +217,7 @@ it('ordnet Entwurf, Treffer, Absicht und Warteschlange beim Wechsel der richtige
   close()
 
   // Inzwischen ist der Lauf fertig; die vorgemerkte Nachricht bleibt trotzdem stehen.
+  conversations[first] = done
   wrapper = await open()
   expect(useComposerIntentStore(pinia).open[first]?.intent.subject).toBe('Frage')
   await wrapper.get('.find-button').trigger('click')
