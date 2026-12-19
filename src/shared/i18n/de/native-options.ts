@@ -48,9 +48,12 @@ export const nativeOptions = {
   unset: 'Die bisherige Stufe ist nicht verfügbar. Der Anbieter hat keinen Standard bestätigt.',
   expired: 'Die Anfrage ist abgelaufen.',
   accepted: 'Einmal erlaubt',
+  acceptedSession: 'Für diese Session erlaubt',
   rejected: 'Abgelehnt',
   answered: 'Beantwortet',
   resolved: 'Anfrage abgeschlossen',
   single: 'Diese Entscheidung gilt nur für die angezeigte Aktion.',
+  sessionScope:
+    '„Einmal erlauben“ gilt nur für die angezeigte Aktion, „Für diese Session erlauben“ für alle Dateiänderungen, bis die Session schließt.',
   choose: 'Bitte wählen'
 }

@@ -48,9 +48,12 @@ export const nativeOptions = {
   unset: 'The previous effort is unavailable. The provider has not confirmed a default.',
   expired: 'The request has expired.',
   accepted: 'Allowed once',
+  acceptedSession: 'Allowed for this session',
   rejected: 'Declined',
   answered: 'Answered',
   resolved: 'Request resolved',
   single: 'This decision applies only to the action shown.',
+  sessionScope:
+    '“Allow once” applies only to the action shown, “Allow for this session” to all file changes until the session closes.',
   choose: 'Select an answer'
 }

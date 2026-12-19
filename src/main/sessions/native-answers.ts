@@ -1,5 +1,6 @@
-import type { NativeAnswer } from '../../shared/sessions/native-provider'
-import type { NativeSnapshot } from '../../shared/sessions/native-session'
+import { providerDecision, type NativeAnswer } from '../../shared/sessions/native-provider'
+import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
+import { granted, nextGrants, type NativeGrant } from '../../shared/sessions/native-grants'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import { checkedAnswer, claimReason } from './native-recovery'
@@ -16,9 +17,16 @@ interface AnswerContext {
   provider: Pick<NativeAgentProvider, 'answer'>
 }
 
-/** Pro Gespräch nur eine Antwort je Anfrage. Nach jedem Warten zählt der aktuelle Lauf. */
+/**
+ * Pro Gespräch nur eine Antwort je Anfrage. Nach jedem Warten zählt der aktuelle Lauf. Hier liegt auch die Erlaubnis
+ * „Für diese Session erlauben“ (G15): nur im Speicher, bis die Session schließt, über neue Läufe hinweg.
+ */
 export function nativeAnswers({ current, approvalAllowed, claimFolder, before, provider }: AnswerContext) {
   const answering = new Set<string>()
+  // Anfragen, die Minimap mit „Für diese Session erlauben“ beantwortet hat, und schon einmal selbst beantwortete.
+  const forSession = new Set<string>()
+  const followed = new Set<string>()
+  let grants: readonly NativeGrant[] = []
   function recheckApproval(
     input: NativeAnswer,
     pending: Extract<NativeSnapshot, { phase: 'active' }>['pending'][number]
@@ -37,7 +45,7 @@ export function nativeAnswers({ current, approvalAllowed, claimFolder, before, p
     if (answering.has(input.requestId)) return { reason: 'busy' }
     answering.add(input.requestId)
     // Auch nach der RPC-Antwort bis zum bestätigten Ende nicht wiederholen.
-    if (input.decision === 'approve') {
+    if (input.decision === 'approve' || input.decision === 'approve-session') {
       if (!approvalAllowed(current())) {
         answering.delete(input.requestId)
         return { reason: 'permission-required' }
@@ -58,7 +66,49 @@ export function nativeAnswers({ current, approvalAllowed, claimFolder, before, p
         return { reason }
       }
     }
-    return provider.answer(input)
+    // Vor dem Versand vormerken: Das bestätigte Ende kann vor der Antwort des Aufrufs eintreffen.
+    if (input.decision === 'approve-session') forSession.add(input.requestId)
+    const result = await provider.answer(providerDecision(input))
+    if ('reason' in result) forSession.delete(input.requestId)
+    return result
   }
-  return { answer, reset: () => answering.clear() }
+
+  /**
+   * Das bestätigte Ende einer Anfrage trägt die Entscheidung, die Minimap geschickt hat; ein „approve-session“ ohne
+   * eigene Antwort zählt nur als einfache Freigabe. Danach gilt der neue Stand der Erlaubnisse.
+   */
+  function settle(state: NativeSnapshot, event: NativeEvent): NativeEvent {
+    let shown = event
+    if (event.kind === 'resolved' && (event.decision === 'approve' || event.decision === 'approve-session')) {
+      const decision = forSession.delete(event.requestId) ? 'approve-session' : 'approve'
+      if (decision !== event.decision) shown = { ...event, decision }
+    }
+    grants = nextGrants(grants, state, shown)
+    if (shown.kind === 'closed') forSession.clear()
+    return shown
+  }
+
+  /** Weitere erlaubte Anfragen nehmen denselben Weg wie ein Klick; scheitert er, bleibt die Karte stehen. */
+  function follow(state: NativeSnapshot) {
+    if (state.phase !== 'active' || !grants.length) return
+    const { sessionId, runId } = state
+    for (const { requestId, actionId, subject, kind } of state.pending) {
+      if (followed.has(requestId) || !granted(grants, { kind })) continue
+      followed.add(requestId)
+      void answer({ sessionId, runId, requestId, actionId, subject, decision: 'approve-session' }).catch(
+        () => undefined
+      )
+    }
+  }
+
+  return {
+    answer,
+    settle,
+    follow,
+    grants: () => grants,
+    reset() {
+      answering.clear()
+      followed.clear()
+    }
+  }
 }

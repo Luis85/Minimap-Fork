@@ -14,6 +14,7 @@ describe('Hinweis zu einem Ereignis', () => {
   it('nennt die Frage und die Entscheidung dazu', () => {
     expect(notice({ kind: 'requested', request: { subject: 'Datei schreiben?' } })).toBe('Datei schreiben?')
     expect(notice({ kind: 'resolved', decision: 'approve' })).toBe(messages.nativeOptions.accepted)
+    expect(notice({ kind: 'resolved', decision: 'approve-session' })).toBe('Für diese Session erlaubt')
     expect(notice({ kind: 'resolved', decision: 'deny' })).toBe(messages.nativeOptions.rejected)
     expect(notice({ kind: 'resolved', decision: 'reply' })).toBe(messages.nativeOptions.answered)
     expect(notice({ kind: 'resolved', decision: 'unknown' })).toBe(messages.nativeOptions.resolved)
