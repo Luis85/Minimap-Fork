@@ -12,7 +12,8 @@
  *   es nichts: Eine Wiederholung legt keinen zweiten Abschnitt an.
  * Ergebnisse statt Ausnahmen; die Gründe sind die des Vertrags.
  */
-import { absolutePath, type EntryPath } from '../../shared/brands'
+import * as v from 'valibot'
+import type { AbsolutePath, EntryPath } from '../../shared/brands'
 import { withSection, type AdoptionDone, type AdoptionPreview } from '../../shared/interactions/document-section'
 import { frameQuestionOf } from '../../shared/interactions/frame-question'
 import type { Interaction } from '../../shared/interactions/interaction'
@@ -21,6 +22,9 @@ import { grillingAnswersOf } from '../../shared/interactions/quick/grilling'
 import { grillingRecordOf, type RecordWords } from '../../shared/interactions/quick/grilling-summary'
 import { lineDiff } from '../../shared/util/line-diff'
 import type { EnvironmentFiles, FileReason } from '../ports/environment-files'
+
+/** Der Arbeitsordner aus dem gespeicherten Besitzer einer Frage, als Wurzel des Ports. */
+const rootSchema = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
 
 /** Größer liest die Übernahme eine Spezifikation nicht (`unsupported`). */
 const MAX_DOCUMENT_BYTES = 1_000_000
@@ -35,7 +39,7 @@ interface AdoptionParts {
 
 /** Was zu schreiben ist: Ordner, Ziel, Schlüssel und Zeilen des Abschnitts. */
 interface Plan {
-  root: ReturnType<typeof absolutePath>
+  root: AbsolutePath
   entry: EntryPath
   key: string
   lines: string[]
@@ -60,8 +64,10 @@ export function createDocumentAdoption({ files, words }: AdoptionParts) {
     const sent = interaction.events.findLast((event) => event.version === version && event.kind === 'answer')
     const answers = sent && grillingAnswersOf(sent.payload)
     if (!answers) return refuse('conflict', '/version')
+    const root = v.safeParse(rootSchema, interaction.owner.workdir ?? interaction.owner.environmentId)
+    if (!root.success) return refuse('unavailable')
     return {
-      root: absolutePath(interaction.owner.workdir ?? interaction.owner.environmentId),
+      root: root.output,
       entry: document.path,
       key: `interaction:${interaction.id}`,
       lines: grillingRecordOf(frame, answers, words())

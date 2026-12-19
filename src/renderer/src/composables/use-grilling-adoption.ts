@@ -10,11 +10,13 @@ import type { FrameItem } from '../../../shared/interactions/frame'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import type { AdoptionProblem } from '../interactions/adoption-view'
+import { useInteractionsStore } from '../stores/interactions'
 
 /** Wo die Übernahme steht: nichts gezeigt, Vorschau wird gelesen, Vorschau offen, wird geschrieben, übernommen. */
 export type AdoptionPhase = 'idle' | 'loading' | 'review' | 'writing' | 'done'
 
 export function useGrillingAdoption(item: () => FrameItem) {
+  const store = useInteractionsStore()
   const phase = ref<AdoptionPhase>('idle')
   const preview = shallowRef<AdoptionPreview>()
   const problem = ref<AdoptionProblem>()
@@ -56,7 +58,7 @@ export function useGrillingAdoption(item: () => FrameItem) {
     if (!shown || phase.value !== 'review') return
     phase.value = 'writing'
     try {
-      const result = await api.interactions.adopt({ ...target(), fileVersion: shown.fileVersion })
+      const result = await store.adopt(item(), shown.fileVersion)
       if (!('reason' in result)) {
         written.value = result.written
         problem.value = undefined
