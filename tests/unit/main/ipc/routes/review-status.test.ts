@@ -42,6 +42,7 @@ async function project(name: string) {
       dialog: {
         message: vi.fn(),
         chooseFolder: vi.fn(),
+        chooseFile: vi.fn(),
         chooseSaveFile: vi.fn(),
         writeChosenFile: vi.fn(),
         fatal: vi.fn()

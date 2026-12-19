@@ -135,6 +135,17 @@ describe('Dialoge über Electron (architecture/47)', () => {
     }
   )
 
+  it('wählt eine Datei mit Filter; abgebrochen ist null (design-systems/06)', async () => {
+    const filter = { name: 'Markdown', extensions: ['md'] }
+    expect(await electronDialog.chooseFile(page(3), filter)).toBe('/gewaehlt')
+    expect(electron.showOpenDialog).toHaveBeenCalledWith(electron.window, {
+      properties: ['openFile'],
+      filters: [filter]
+    })
+    electron.showOpenDialog.mockResolvedValueOnce({ canceled: true, filePaths: [] })
+    expect(await electronDialog.chooseFile(null, filter)).toBeNull()
+  })
+
   it('zeigt den Fehler beim Start', () => {
     electronDialog.fatal('Titel', 'Mehr')
     expect(electron.showErrorBox).toHaveBeenCalledWith('Titel', 'Mehr')

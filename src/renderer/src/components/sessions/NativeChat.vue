@@ -24,7 +24,6 @@ import NativeChatHeader from './NativeChatHeader.vue'
 import ProfileHistory from './ProfileHistory.vue'
 import NativeChanges from './NativeChanges.vue'
 import NativeWorkspace from './NativeWorkspace.vue'
-import NativeActions from './NativeActions.vue'
 import NativeFind from './NativeFind.vue'
 import NativePromptRestore from './NativePromptRestore.vue'
 import NativeQueue from './NativeQueue.vue'
@@ -174,6 +173,9 @@ function quote(text: string) {
         :view-only="viewOnly"
         :draft="draft"
         :cwd="cwd"
+        :rows="rows"
+        :texts="texts"
+        @focus="focusField()"
       >
         <button
           v-if="canBrowse"
@@ -187,19 +189,7 @@ function quote(text: string) {
         >
           <AppIcon name="history" />
         </button>
-        <template v-if="snapshot"
-          ><NativeChanges :snapshot="snapshot" :disabled="viewOnly" @focus="focusField()" />
-          <NativeActions
-            :snapshot="snapshot"
-            :draft="draft"
-            :title="title"
-            :rows="rows"
-            :texts="texts"
-            :cwd="cwd"
-            :disabled="viewOnly"
-            :capabilities="capabilities"
-            @focus="focusField()"
-        /></template>
+        <NativeChanges v-if="snapshot" :snapshot="snapshot" :disabled="viewOnly" @focus="focusField()" />
         <button
           ref="findButton"
           type="button"

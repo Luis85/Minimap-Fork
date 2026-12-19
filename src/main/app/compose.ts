@@ -364,7 +364,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       assistantProvider: agentProvider.turns
         ? { ...agentProvider, turns: policy.turns(agentProvider.turns) }
         : agentProvider,
-      workflowCipher: parts.workflowCipher,
+      ...parts.workflowPorts,
       texts: createTextSearch(parts.textSearch),
       branches: createBranchWatch(checkouts),
       checkouts,

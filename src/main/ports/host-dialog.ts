@@ -1,8 +1,9 @@
 /**
- * Port „Dialoge“: Meldungen, Ordnerwahl und der Fehler beim Start, wie der
+ * Port „Dialoge“: Meldungen, Ordner- und Dateiwahl und der Fehler beim Start, wie der
  * Hauptprozess sie vom System braucht (architecture/47). Nur JSON und `WindowConnection`.
  * Umgesetzt in `adapters/electron/dialog.ts`; E2E reicht Fakes hinein.
  */
+import type { AbsolutePath } from '../../shared/brands'
 import type { WindowConnection } from './connection'
 
 interface DialogMessage {
@@ -16,6 +17,12 @@ interface DialogMessage {
 
 /** Warum eine gewählte Datei nicht geschrieben wurde: `denied` ohne Rechte am Ort, `io` sonst. */
 export type SaveFileReason = 'denied' | 'io'
+
+/** Welche Dateien die Dateiwahl zeigt: ein Name für die Auswahl und die Endungen. */
+interface FileFilter {
+  name: string
+  extensions: string[]
+}
 
 export interface DialogHost {
   /** Über dem Fenster der Seite, ohne Seite für sich. Das Ergebnis ist der gewählte Knopf. */
@@ -36,6 +43,11 @@ export interface DialogHost {
    * Umgebung; eine Datei dort wird ersetzt, wie der Dialog des Systems es bestätigt hat.
    */
   writeChosenFile(path: string, text: string): Promise<{ ok: true } | { ok: false; reason: SaveFileReason }>
+  /**
+   * Eine vorhandene Datei mit einer der Endungen (`extensions` ohne Punkt),
+   * etwa eine `DESIGN.md` zum Importieren (design-systems/06). `null`: abgebrochen.
+   */
+  chooseFile(page: WindowConnection | null, filter: FileFilter): Promise<AbsolutePath | null>
   /** Der letzte Weg, etwa wenn die App nicht startet. */
   fatal(title: string, detail: string): void
 }

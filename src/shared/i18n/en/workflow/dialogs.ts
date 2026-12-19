@@ -123,7 +123,7 @@ export const dialogs: Pick<
       assigned: (count, epic) => `${count === 1 ? '1 feature' : `${count} features`} assigned to ${epic}.`
     },
     notReady: 'The settings are still being read.',
-    invalid: 'The base folder in the settings is no longer valid. Check "Configure workflow".',
+    invalid: 'The base folder in the settings is no longer valid. Check it under Settings › Workflow › Board.',
     tooMany: 'No more epics are possible.',
     gone: 'The epic no longer exists.',
     sessionLinkFailed: 'The session is running, but linking it to the epic failed.',
@@ -149,7 +149,7 @@ export const dialogs: Pick<
     exists: 'An entry with this folder name already exists. It stays unchanged.',
     invalidName: 'The folder name is not valid.',
     reserved: 'Windows reserves this folder name.',
-    invalidRoot: 'The base folder in the configuration is not usable. Check it under "Configure workflow".',
+    invalidRoot: 'The base folder in the configuration is not usable. Check it under Settings › Workflow › Board.',
     partial: (created) =>
       created.length
         ? `Partly created: ${created.join(', ')}. Existing content stayed unchanged.`

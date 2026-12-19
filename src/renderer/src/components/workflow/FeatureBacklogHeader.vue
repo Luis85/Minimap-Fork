@@ -1,13 +1,15 @@
 <script setup lang="ts">
-/** Der Kopf des Feature Backlogs: Titel, Basisordner und Zählung, „braucht dich“ und die Aktionen, darunter „Kosten“ (kosten/06). */
+/** Der Kopf des Feature Backlogs: Titel, Basisordner und Zählung, „braucht dich“, die Aktionen, darunter „Kosten“ (kosten/06), und „⋯“. */
 import { computed } from 'vue'
 import type { NeedsYouEntry } from '../../../../shared/workflow/backlog'
 import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
+import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { useViewStore } from '../../stores/view'
 import { useWorkflowDialogsStore } from '../../stores/workflow-dialogs'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import AppIcon from '../ui/AppIcon.vue'
+import BacklogMoreMenu from './BacklogMoreMenu.vue'
 import FeatureNeedsYouLine from './FeatureNeedsYouLine.vue'
 
 const props = defineProps<{
@@ -28,8 +30,11 @@ const t = useMessages()
 /** „Neues Epic“ und „Neues Feature“ erst, wenn es Features oder Epics gibt; sonst führt der leere Zustand. */
 const canCreate = computed(() => board.features.length > 0 || props.epicMode)
 
+const actions = useSidebarActions()
+
+/** „Workflow konfigurieren“ führt zum Abschnitt „Workflow › Board“ der Einstellungen (app-rahmen/90, Entscheidung 11). */
 function configure(): void {
-  if (board.config) workflowDialogs.show({ kind: 'config' })
+  if (board.config) void actions.settings('workflow')
 }
 
 function newEpic(): void {
@@ -89,6 +94,7 @@ function newEpic(): void {
         <button v-if="canCreate" type="button" class="button" @click="workflowDialogs.openNewFeature()">
           <AppIcon name="plus" /> {{ t.workflow.features.newFeature }}
         </button>
+        <BacklogMoreMenu @import="workflowDialogs.show({ kind: 'import' })" />
       </div>
     </div>
   </header>

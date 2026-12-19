@@ -164,6 +164,11 @@ Eine Datei `issues/NN-slug.md` in einem Feature, im Format des lokalen Trackers 
 _Avoid_: Issue (in der Oberfläche), Karte (das ist nur seine Darstellung im Board), Aufgabe
 _English_: Ticket
 
+**Import** (Anforderungen):
+Das einmalige Übernehmen fremder Anforderungen aus einem Ordner mit Markdown-Dateien (etwa einem Obsidian-Vault) in den Basisordner, über „Anforderungen importieren …“ im *Feature Backlog*. Je gefundenem Typ wählt der Nutzer Epic, Feature, Ticket oder „Nicht importieren“; der Elternteil kommt aus einem Feld der Frontmatter, nicht aus Ordnern. Der Import schreibt nur neue Dateien und neue Epics, nie in die Quelle, und gleicht danach nichts mehr ab. Was er anlegt, trägt in der Frontmatter `imported_from` (Pfad der Quelldatei relativ zur Quelle), Tickets dazu `source_id`; ein zweiter Import derselben Quelle überspringt diese Dateien und legt nichts doppelt an. Die übrige Frontmatter der Quelle steht im Abschnitt `## Herkunft` der Datei; das ist nicht die *Herkunft* einer Session. Spec `.scratch/workflow-board/specs/anforderungen-importieren.md`.
+_Avoid_: Synchronisation, Abgleich, Migration
+_English_: Import (requirements)
+
 **Session-Baum**:
 Der Abschnitt „Sessions“ in der Seitenleiste des **Ribbon-Bereichs** Workspace, unter der Liste der Workspaces (früher ein eigener Bereich Sessions, davor der Reiter „Work“); sein Name führt zu „Alle Sessions“, „Gehe zu › Sessions“ (Strg+Umschalt+S) bringt den Fokus hinein. Er zeigt die Sessions des Ordners unter Feature und Ticket, gestartete unter ihrer startenden Session, beendete je Ebene zu „n beendet“ zusammengefasst. Sessions am Feature selbst (`sessions:` in seiner `spec.md`) stehen direkt unter seiner Überschrift vor den Tickets; hängt eine Session an Ticket und Feature, steht sie beim Ticket. Jede oberste Session lässt sich auf eine Feature- oder Ticket-Zeile ziehen und hängt danach nur noch dort; auf „Ohne Ticket“ gezogen ist sie gelöst. Dasselbe über „Verknüpfen …“ bzw. „Verknüpfung ändern …“ im Kontextmenü und neben dem Chip an Kachel und Kopf; eine neue Session schon beim Start über „Verknüpfen mit“ im Dialog „Neue Session“. Die *Anzeige* im Menü Filtern wählt je Ordner **Gruppiert** (so) oder **Ohne Gruppierung**: eine flache Liste nach Status und jüngster Aktivität, ohne Feature- und Ticketzeilen, hinter dem Titel leise „Feature › Ticketnummer“ (app-rahmen/73; im Code `sessionTreeGrouping`, `flatSessionList`). Daneben der Bereich des Ribbons **Dateien** mit dem Explorer.
 _Avoid_: Session-Liste, Sidebar (in der Oberfläche heißt sie „Seitenleiste“)
@@ -394,7 +399,7 @@ Ein Eintrag des Ribbons, ohne eigene Wahl in dieser Reihenfolge: Workspace, Feat
 _Avoid_: Bereich (allein), Reiter (so hießen die vier Einträge des früheren Umschalters), Tab, Ort
 
 **Seite Einstellungen** (_English_: Settings page):
-Die Seite im Hauptbereich hinter **Einstellungen** unten im Ribbon und „Gehe zu“: Gruppen Allgemein (Sprache, Automatisch speichern), Dokumente (Lesedarstellung, Lokale Historie, Freigaben externer Bilder), Anbieter (Vorgaben „Für alle Ordner“ und „Für diesen Ordner“, Tastenkürzel, Installationen, Regeln für diesen Ordner; mit **Speichern**, app-rahmen/76) und Dieser Ordner (Verweise auf Inbox, Autopilot und Workflow). Allgemein und Dokumente gelten für alle Ordner, Dieser Ordner und die Freigaben für den geöffneten. Solange sie steht, zeigt die Seitenleiste ihre **Gliederung**: je Gruppe ein Sprungziel, die sichtbare markiert. Innerer Zustand (Breiten, gemerkte Bereiche, Darstellungsumschalter) steht nicht darauf. Die Gruppen in `src/renderer/src/settings/settings-groups.ts`, die Seite `SettingsPage.vue`.
+Die Seite im Hauptbereich hinter **Einstellungen** unten im Ribbon und „Gehe zu“ (Cmd+, bzw. Strg+,). Sie zeigt genau einen **Abschnitt**; die Gruppen Allgemein, Dokumente, Anbieter, Inbox (solange die Erweiterung läuft), Autopilot, Workflow, Erweiterungen und MCP-Server haben je einen oder mehrere Abschnitte (Anbieter: Vorgaben, Verbindungen und Diagnose; Workflow: Board, Vorlagen). Der Titel nennt „Gruppe / Abschnitt“, ein Abschnitt nur für den geöffneten Ordner trägt „Dieser Ordner · <Name>“. Solange sie steht, zeigt die Seitenleiste den Filter und ihre **Gliederung**: die Gruppen, die des gezeigten Abschnitts mit ihren Unterpunkten; ohne Gliederung stehen Filter und Auswahlfeld oben auf der Seite. Innerer Zustand (Breiten, gemerkte Bereiche, Darstellungsumschalter) steht nicht darauf. Gruppen und Abschnitte in `src/renderer/src/settings/settings-sections.ts`, die Seite `src/renderer/src/components/settings/SettingsPage.vue` (app-rahmen/84).
 _Avoid_: Präferenzen, Optionen, Einstellungsdialog
 
 **MCP-Endpunkt** (_English_: MCP endpoint):
@@ -416,6 +421,24 @@ _Avoid_: Design Studio (in der Oberfläche), Browser (allein), Workspace
 **Prototyp** (_English_: Prototype):
 Etwas, das im Studio geöffnet wird: Name, Quelle (eine HTML-Datei im Projekt oder eine lokale Dev-URL) und genau eine zugehörige Session. Abgelegt in `.minimap/studio/prototypes/`. Ein Clickdummy unter `.scratch/<bereich>/prototype/` wird beim ersten Öffnen zum Prototyp.
 _Avoid_: Design, Variante, Preview
+
+**Designsystem** (_English_: Design system):
+Die verbindliche Gestaltung, nach der Prototypen im Studio entstehen: eine `DESIGN.md` (Tokens im Frontmatter, Leitlinien als Text) mit erzeugter `tokens.css` und einer Musterseite `preview.html`, abgelegt unter `.minimap/studio/design-systems/ds-<id>/` oder mit einer vorhandenen `DESIGN.md` verknüpft. Im Studio ein Prototyp der Art `design-system` mit eigener Session. Eines ist der *Standard* des Projekts; jeder Prototyp ist mit höchstens einem verknüpft. Plan in `.scratch/design-systems/spec.md`.
+_Avoid_: Theme, Styleguide, Vorlage
+
+**Token-Block** (_English_: Token block):
+Der Block `<style data-design-system="ds-…">` mit den `--ds-*`-Variablen eines **Designsystems** in der Quelle eines damit verknüpften Prototyps. Er gehört Minimap: Es ersetzt nur seinen Inhalt, deterministisch und ohne Auftrag, und schreibt ihn nur ohne Session oder bei *frei*, mit `expect` auf den gelesenen Stand; alles außerhalb bleibt, wie es war. Bis dahin steht der Prototyp auf **Tokens warten**. Im Code `src/shared/studio/token-block.ts`, `src/main/studio/token-blocks.ts`.
+_Avoid_: Theme-Block, Stilblock
+
+**Tokens warten** (_English_: Tokens waiting):
+Das Zustandswort eines Prototyps, dessen **Token-Block** nicht den gültigen Tokens seines **Designsystems** gleicht, weil seine Session nicht *frei* ist oder das Schreiben abgelehnt wurde. Es wird aus der Datei abgeleitet, nicht gespeichert, und endet beim nächsten *frei*. Ungültige Tokens lassen niemanden warten.
+
+**Designsystem geändert** (_English_: Design system changed):
+Das Zustandswort an einem Prototyp, wenn die Leitlinien (der Text der `DESIGN.md`) seines **Designsystems** nicht mehr dem Stand entsprechen, den ein „Übernehmen“-Auftrag zuletzt übernahm (der gespeicherte `guidanceHash`); ein eben verknüpfter Prototyp hat noch keinen. „Übernehmen“ stellt dem Agenten die Änderung zu, „Ignorieren“ lässt den Stand gelten. Die Tokens bringt Minimap selbst nach, siehe **Token-Block**.
+
+**Musterseite** (_English_: Preview page):
+Die `preview.html` eines **Designsystems**: eine Seite aus seinen Tokens und Komponenten, die das Studio als Prototyp der Art `design-system` zeigt, damit man die Gestaltung sieht, bevor ein Prototyp sie trägt.
+_Avoid_: Vorschau (die Vorschau einer Datei), Styleguide
 
 **Rückmeldung** (_English_: Note):
 Ein Kommentar zu 1–8 markierten Elementen oder einem Bereich einer Seite im Studio, mit Route, Viewport und Revision. Ihr Review-Status (*offen*, *zur Prüfung*, *erledigt*) gehört dem Nutzer. Eine Datei je Rückmeldung unter `.minimap/studio/notes/`.

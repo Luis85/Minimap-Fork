@@ -121,11 +121,6 @@ const deliveryChainSchema = v.object({
   minutes: timestamp
 })
 
-export const deliveryProviderSchema = v.object({
-  authStatus: providerAuthStatusSchema,
-  version: v.optional(v.pipe(v.string(), v.maxLength(64)))
-})
-
 export const deliverySnapshotSchema = v.object({
   revision: timestamp,
   deliveries: v.array(deliverySchema),
@@ -157,7 +152,6 @@ export function isChainLimit(reason: DeliveryReason | undefined): boolean {
 }
 
 export type DeliveryChain = v.InferOutput<typeof deliveryChainSchema>
-export type DeliveryProvider = v.InferOutput<typeof deliveryProviderSchema>
 export type DeliverySnapshot = v.InferOutput<typeof deliverySnapshotSchema>
 export type DeliverySettings = v.InferOutput<typeof deliverySettingsSchema>
 export type DeliveryControl = v.InferOutput<typeof deliveryControlSchema>

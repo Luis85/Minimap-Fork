@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, type Plugin } from 'vite'
 import { contentSecurityPolicy } from '../lib/app-csp.mjs'
-import { singleFile } from './single-file'
+import { singleFile } from './single-file.ts'
 
 const here = fileURLToPath(new URL('.', import.meta.url))
 const repo = fileURLToPath(new URL('../..', import.meta.url))

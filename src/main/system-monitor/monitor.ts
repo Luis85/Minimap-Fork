@@ -98,8 +98,10 @@ export function createSystemMonitor({ metrics, system, terminals, registry, scop
       ...app.map(({ pid }) => pid),
       ...trees.flatMap(({ processes }) => (processes ?? []).map(({ pid }) => pid))
     ])
+    const memory = metrics.systemMemory()
     return {
       app,
+      ...(memory && { memory }),
       terminals: trees.map((tree) => monitoredOf(tree, registry)),
       claudeCode: claudeCodeEstimate(all, minimap)
     }

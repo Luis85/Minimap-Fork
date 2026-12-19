@@ -6,6 +6,8 @@ import { session } from '@tests/unit/builders'
 import { useRibbonCounts } from '@src/renderer/src/composables/use-ribbon-counts'
 import { useSessionFilters } from '@src/renderer/src/stores/session-filters'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import { useStudioStore } from '@src/renderer/src/stores/studio'
+import type { StudioEntry } from '@src/shared/studio/model'
 import { useWorktreesStore } from '@src/renderer/src/stores/worktrees'
 import type { WorktreeView } from '@src/shared/git/worktrees'
 
@@ -65,5 +67,33 @@ describe('useRibbonCounts: Zähler des Ribbons aus den Stores (app-rahmen/69)', 
     useSessionFilters().selection.status = ['running']
     expect(words.value.workspace).toEqual(before)
     expect(badges.value.workspace).toBe(1)
+  })
+  it('zählt im Studio nur Prototypen, nicht die Dateien der Designsysteme (design-systems/05, D9)', async () => {
+    const { counts: words } = await counts()
+    const entry = (id: string, fields: Partial<StudioEntry> = {}) =>
+      ({
+        kind: 'editable',
+        file: `.minimap/studio/prototypes/${id}.json`,
+        version: 'v1',
+        id,
+        name: id,
+        createdAt: '2026-12-18T09:00:00.000Z',
+        source: null,
+        openNotes: 0,
+        ...fields
+      }) as StudioEntry
+    useStudioStore().snapshot = {
+      revision: 1,
+      prototypes: [
+        entry('pr-01m9k00000000000aa'),
+        entry('pr-01m9k00000000000ab', {
+          prototypeKind: 'design-system',
+          designSystem: { id: 'ds-01m9ka00000000000a', guidanceHash: null }
+        })
+      ],
+      problems: [],
+      unset: []
+    }
+    expect(words.value.studio?.text).toBe('1')
   })
 })

@@ -12,9 +12,10 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { ShellHost } from '../../ports/host-shell'
 import type { PreviewWatch } from '../../explorer'
 import type { RootProblem } from '../../../shared/workflow/model'
-import { mergeTemplates, type TemplateFileOrigin } from '../../../shared/workflow/templates'
+import type { TemplateFileOrigin } from '../../../shared/workflow/templates'
 import {
-  saveWorkflowConfig,
+  saveConfigState,
+  keepsConfigPrompts,
   extraDecisions,
   createReviewNotes,
   createEpicSessions,
@@ -58,7 +59,7 @@ import {
   type ReviewParts
 } from '../../workflow'
 import { forgetLink, pendingLinks, rememberLink } from '../../../shared/workflow/pending-links'
-import { adoptsConfigPrompts, builtinTemplates } from '../../../shared/workflow/builtin-templates'
+import { builtinTemplates } from '../../../shared/workflow/builtin-templates'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { ImageResources } from '../../page/image-resources'
@@ -108,17 +109,6 @@ async function seedSet(
   environmentPath: AbsolutePath
 ): Promise<ReturnType<typeof builtinTemplates>> {
   return builtinTemplates(processLanguage(), await workflowConfigOf(parts, environmentPath))
-}
-
-/**
- * Kommen `prompt`, `featurePrompt` und `boardPrompt` noch in
- * `.minimap/workflow.json`? Nur solange sie Quelle sind: keine Datei-Vorlage
- * (Repo oder lokal) bietet einen Einstieg der Vorgaben an, die sie übernehmen
- * (`adoptsConfigPrompts`, session-templates/04, always-on-agents/05).
- */
-async function keepsConfigPrompts(parts: WorkflowParts, environmentPath: AbsolutePath): Promise<boolean> {
-  const lists = await readTemplateLists(parts.files, environmentPath, localTemplates(parts))
-  return adoptsConfigPrompts(mergeTemplates(lists.repo, lists.local))
 }
 
 /** Was ein Schreiber des Boards braucht, einmal je Anfrage gebaut (architecture/98). */
@@ -249,38 +239,11 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     },
     saveConfig: async ({ config: input, hash }, sender) => {
       const environmentPath = environmentPathOf(sender)
-      const language = processLanguage()
-      const wanted = normalizeConfig(input, workflowDefaults(language))
+      const wanted = normalizeConfig(input, workflowDefaults(processLanguage()))
       const problem = await rootProblem(files, environmentPath, input.root)
       if (problem) return { kind: 'invalid' as const, problem }
-      const before = await workflowState(parts, environmentPath)
       // Der Dialog hat einen anderen Stand bearbeitet: Die Datei im Repository ist entstanden, verschwunden oder geändert.
-      if (before.hash !== hash) {
-        publishConfig(parts, environmentPath, before)
-        return { kind: 'changed' as const, state: before }
-      }
-      if (before.source === 'repo') {
-        const written = await writeRepoConfig(
-          files,
-          environmentPath,
-          wanted,
-          before.hash ?? '',
-          await keepsConfigPrompts(parts, environmentPath)
-        )
-        const after = await workflowState(parts, environmentPath)
-        if (written.kind === 'failed') return written
-        if (written.kind !== 'saved') {
-          publishConfig(parts, environmentPath, after)
-          return { kind: 'changed' as const, state: after }
-        }
-        publishConfig(parts, environmentPath, after)
-        return { kind: 'saved' as const, state: after }
-      }
-      saveWorkflowConfig(appData, environmentPath, wanted, language)
-      const after = await workflowState(parts, environmentPath)
-      // Alle Fenster dieser Umgebung lesen vom neuen Ordner.
-      publishConfig(parts, environmentPath, after)
-      return { kind: 'saved' as const, state: after }
+      return saveConfigState(parts, environmentPath, wanted, hash)
     },
     storeConfigInRepo: async (_input, sender) => {
       const environmentPath = environmentPathOf(sender)

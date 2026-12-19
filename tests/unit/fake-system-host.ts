@@ -14,6 +14,7 @@ export function fakeSystemHost() {
       chooseFolder: vi.fn<DialogHost['chooseFolder']>(async () => null),
       chooseSaveFile: vi.fn<DialogHost['chooseSaveFile']>(async () => null),
       writeChosenFile: vi.fn<DialogHost['writeChosenFile']>(async () => ({ ok: true })),
+      chooseFile: vi.fn<DialogHost['chooseFile']>(async () => null),
       fatal: vi.fn<DialogHost['fatal']>()
     },
     shell: {

@@ -1,11 +1,11 @@
 /**
  * Der Autopilot des Fensters (always-on-agents/08): der Stand des Wächters
  * mit den letzten Läufen (`autopilot.state`, `autopilot.changed`), die
- * gespeicherte Konfiguration und was Knopf und Dialog „Autopilot“ ändern.
- * „Einschalten“, „Ausschalten“ und „Fortsetzen“ wirken sofort (Q39), dabei
- * liest der Store die gespeicherte Konfiguration neu und ändert nur den
- * Schalter; „Übernehmen“ speichert die Einstellungen mit dem gespeicherten
- * Schalter (Q31). „Erneut starten“ startet genau ein Ticket (Q36). Der
+ * gespeicherte Konfiguration und was Knopf, Dialog „Autopilot“ und der
+ * Abschnitt Autopilot der Einstellungen ändern. „Einschalten“, „Ausschalten“
+ * und „Fortsetzen“ wirken sofort (Q39), dabei liest der Store die gespeicherte
+ * Konfiguration neu und ändert nur den Schalter; `apply` speichert die
+ * Einstellungen des Abschnitts mit dem gespeicherten Schalter (app-rahmen/89). „Erneut starten“ startet genau ein Ticket (Q36). Der
  * Dialog meldet, ob er offen ist: Dann liest der Wächter auch ausgeschaltet (Q47).
  */
 import { defineStore } from 'pinia'
@@ -21,7 +21,7 @@ import { followOnce } from '../composables/use-followers'
 import { readableError, type ReadableError } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
 
-/** Wie eine Änderung endete: gespeichert oder mit dem Fehler für den Dialog. */
+/** Wie eine Änderung endete: gespeichert oder mit dem Fehler für Dialog und Abschnitt. */
 export type AutopilotOutcome = { ok: true } | { ok: false; failure: ReadableError }
 
 const OK: AutopilotOutcome = { ok: true }
@@ -82,7 +82,7 @@ export const useAutopilotStore = defineStore('autopilot', () => {
     return outcomeOf(() => api.autopilot.resume())
   }
 
-  /** „Übernehmen“ (Q31): die Einstellungen, der Schalter bleibt, wie er gespeichert ist. */
+  /** Die Einstellungen des Abschnitts (app-rahmen/89): Der Schalter bleibt, wie er gespeichert ist. */
   function apply(draft: AutopilotDraft): Promise<AutopilotOutcome> {
     return outcomeOf(() => save((saved) => appliedConfig(draft, saved)))
   }

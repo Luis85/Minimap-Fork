@@ -1,4 +1,4 @@
-// Job 07 „Backlog steuern“, Use Case 10 (job.md): die Kosten des Ordners auf der Seite „Kosten“ (kosten/06)
+// Job 07 „Backlog steuern“, Use Case 11 (job.md): die Kosten des Ordners auf der Seite „Kosten“ (kosten/06)
 // und die Seiten für Feature, Ticket und Session (kosten/07).
 import { copyFile, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
