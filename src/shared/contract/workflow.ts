@@ -22,6 +22,7 @@ import {
   ticketImageTypes,
   triageStatuses,
   type EpicAssignment,
+  type FeatureAutopilotResult,
   type WorkflowConfigState,
   type RootProblem,
   type TicketChange,
@@ -172,7 +173,8 @@ const snapshot = schemaOf<PublishedWorkflowSnapshot>()(
         sunsetReason: v.string(),
         epic: v.string(),
         sessions: v.array(sessionId),
-        specHash: v.string()
+        specHash: v.string(),
+        autopilot: v.boolean()
       })
     ),
     tickets: v.array(ticket),
@@ -376,7 +378,9 @@ export const workflow = {
       title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MAX_NAME)),
       description: text(2_000),
       /** Fehlt: `epic:` bleibt, wie es ist; leer entfernt die Zeile (workflow-board/50). */
-      epic: v.optional(epicOrNone)
+      epic: v.optional(epicOrNone),
+      /** Fehlt: `autopilot:` bleibt, wie es ist; sonst setzt oder entfernt es die Markierung (always-on-agents/20). */
+      autopilot: v.optional(v.boolean())
     }),
     out: featureEditResult
   }),
@@ -414,6 +418,26 @@ export const workflow = {
       )
     }),
     out: schemaOf<EpicAssignment[]>()(v.array(v.object({ feature: v.string(), result: featureEditResult })))
+  }),
+  /**
+   * Schalter „Autopilot“ an Feature und Epic (always-on-agents/20, Q86, Q116):
+   * setzt (`autopilot: true`) oder entfernt die Markierung in der `spec.md` der
+   * genannten Features oder aller Features des Epics (ohne eingestellte) und
+   * sonst nichts. Ohne gelesenen Stand: Die Zeile gilt für die Datei beim
+   * Schreiben. Das Ergebnis sagt je Feature, was geschah.
+   */
+  setFeatureAutopilot: request('workflow.set-feature-autopilot', {
+    in: v.union([
+      v.object({
+        autopilot: v.boolean(),
+        features: v.pipe(
+          v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))),
+          v.maxLength(MAX_ASSIGNED_FEATURES)
+        )
+      }),
+      v.object({ autopilot: v.boolean(), epic: epicId })
+    ]),
+    out: schemaOf<FeatureAutopilotResult[]>()(v.array(v.object({ feature: v.string(), result: featureEditResult })))
   }),
   /**
    * Stellt ein Feature ein (`reason`, auch leer) oder belebt es wieder (ohne):

@@ -22,7 +22,13 @@ import {
   type AutopilotTemplates
 } from './unattended-start'
 
-/** Welche Features der Autopilot sieht (Q3): alle des Ordners oder die gewählten Features und die Features der gewählten Epics. */
+/**
+ * Die alte lokale Auswahl (Q3): alle Features des Ordners oder die gewählten
+ * Features und die Features der gewählten Epics. Der Wächter richtet sich nicht
+ * mehr danach, sondern nach der Markierung `autopilot: true` in der `spec.md`
+ * (always-on-agents/20, Q86); eine gespeicherte Auswahl dient nur noch dem
+ * Umzug ins Repo (Q109, `selection-offer.ts`). „Alle“ gilt als keine Auswahl.
+ */
 export type AutopilotScope = { kind: 'all' } | { kind: 'picked'; features: string[]; epics: string[] }
 
 /** Liegt das Feature im Geltungsbereich, direkt oder über sein Epic? Eingestellte prüft der Aufrufer. */

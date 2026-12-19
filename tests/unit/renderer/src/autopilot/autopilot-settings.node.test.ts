@@ -105,23 +105,28 @@ describe('Was der Entwurf holen würde („n ausgewählt · m in Bereit“)', ()
     one('dreaming', '01', { blockedBy: ['09'] })
   ]
 
-  it('zählt die abholbaren Tickets der Auslöserspalte im Geltungsbereich des Entwurfs', () => {
-    expect(draftWaiting({ trigger: 'ready', scope: picked(['kosten']) }, board(tickets))).toEqual({
-      count: 1,
-      column: 'Bereit'
-    })
-    expect(draftWaiting({ trigger: 'ready', scope: picked([], ['agentic']) }, board(tickets))?.count).toBe(1)
-    expect(draftWaiting({ trigger: 'ready', scope: { kind: 'all' } }, board(tickets))?.count).toBe(2)
+  /** Die Board-Features mit der Markierung „Autopilot“ an den genannten (always-on-agents/20). */
+  const marked = (ids: string[]) => ({
+    ...board(tickets),
+    features: features.map((one) => ({ ...one, autopilot: ids.includes(one.id) }))
+  })
+
+  it('zählt die abholbaren Tickets der Auslöserspalte in markierten Features, wie der Wächter (Q86)', () => {
+    expect(draftWaiting({ trigger: 'ready' }, marked(['kosten']))).toEqual({ count: 1, column: 'Bereit' })
+    expect(draftWaiting({ trigger: 'ready' }, marked(['kosten', 'terminal', 'dreaming']))?.count).toBe(2)
+    // Ohne markiertes Feature holt er nichts, auch mit „alle Features“ im Entwurf.
+    const all = { ...draftOf(DEFAULT_AUTOPILOT), scope: { kind: 'all' as const } }
+    expect(draftWaiting(all, board(tickets))?.count).toBe(0)
   })
 
   it('ohne die Tickets, deren Start gerade läuft, wie der Wächter', () => {
     const starting = ['.scratch/kosten/issues/01-t.md']
-    expect(draftWaiting({ trigger: 'ready', scope: picked(['kosten']) }, board(tickets), starting)?.count).toBe(0)
+    expect(draftWaiting({ trigger: 'ready' }, marked(['kosten']), starting)?.count).toBe(0)
   })
 
   it('ohne geltende Auslöserspalte nichts', () => {
     const none = { ...board(tickets), workflow: { ...workflow, sessionTarget: '' } }
-    expect(draftWaiting({ trigger: 'ready', scope: { kind: 'all' } }, none)).toBeUndefined()
+    expect(draftWaiting({ trigger: 'ready' }, none)).toBeUndefined()
   })
 })
 

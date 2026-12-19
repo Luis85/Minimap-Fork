@@ -209,7 +209,7 @@ Datei: `tickets-ohne-klick-starten.e2e.mjs` (übernommen von testing/58, Fälle 
 - **Ergebnis:** Der Autopilot holt das abholbare Ticket aus „Bereit“: eine Session im neuen Worktree `alpha-02`, ihre Kachel trägt „automatisch“, `stage` und `sessions:` stehen nur in der Kopie im Worktree.
 - **Grenzen:** App-Daten im Hauptprozess (`autopilot.json`, `autopilot-runs.json`), git (nachgebaut, `git-antworten.json`), `claude --bg` (nachgebaut, Vorlage „Autopilot-Ersatz“ des Einstiegs `auto-ticket` in `.minimap/templates/`), Dateisystem, IPC.
 
-`useAutopilot()` aus `ausgangslage.mjs` legt Antworten von git und die Vorlage an; `afterEach` schaltet den Autopilot über die App aus und löscht App-Daten, Antworten, Worktrees und Sessions aus `agents.json`.
+`useAutopilot()` aus `ausgangslage.mjs` markiert Alpha mit `autopilot: true` in seiner `spec.md` (always-on-agents/20: Der Wächter holt nur Tickets markierter Features), legt Antworten von git und die Vorlage an; `afterEach` schaltet den Autopilot über die App aus und löscht App-Daten, Antworten, Worktrees und Sessions aus `agents.json`.
 
 ### Journey: Eingeschaltet holt der Autopilot „Zwei“ aus „Bereit“ in einen eigenen Worktree
 
