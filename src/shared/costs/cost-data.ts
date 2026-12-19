@@ -72,7 +72,7 @@ export interface SharedLinks {
 }
 
 /** Ein anderer Rechner mit Momentaufnahme: wann sie geschrieben ist und wie viele Sessions nur sie kennt. */
-export interface TeamMachine {
+interface TeamMachine {
   name: string
   writtenAt: string
   sessions: number
@@ -88,7 +88,7 @@ export interface TeamInput {
  * „Team“ (kosten/09): die Sessions der anderen Rechner, die dieser nicht kennt, und Zuordnung und Namen über
  * eigene und fremde Sessions zusammen. Fehlt, wenn es keine Momentaufnahme anderer gibt.
  */
-export interface CostTeam {
+interface CostTeam {
   machines: TeamMachine[]
   sessions: CostSession[]
   assignment: CostAssignment
@@ -216,25 +216,29 @@ function push<K extends string>(into: Map<K, SessionId[]>, key: K, id: SessionId
 export const ticketName = (path: string): string => (path.split('/').at(-1) ?? '').replace(/\.md$/i, '')
 
 /**
- * Board und Epic-Verknüpfungen mit den Verknüpfungen der fremden Sessions: Ein Ticket findet sich über Feature und
- * Dateinamen, nach einem Umbenennen über Feature und Nummer, wenn sie eindeutig ist. Was es hier nicht gibt, fällt weg.
+ * Findet ein Ticket des Boards über Feature und Dateinamen, nach einem Umbenennen über Feature und Nummer, wenn
+ * sie dort eindeutig ist; sonst `undefined`.
  */
-function withShared(input: CostDataInput, shared: Shared) {
-  const { tickets, features } = input.board
+function ticketFinder(tickets: CostDataInput['board']['tickets']) {
   const byName = new Map(tickets.map((one) => [`${one.feature}/${ticketName(one.path)}`, one.path as string]))
   const byNumber = new Map<string, string | null>()
   for (const one of tickets) {
     const key = `${one.feature}/${one.number}`
     byNumber.set(key, byNumber.has(key) ? null : one.path)
   }
+  return (ref: SharedLinks['tickets'][number]) =>
+    byName.get(`${ref.feature}/${ref.name}`) ?? byNumber.get(`${ref.feature}/${ref.number}`) ?? undefined
+}
+
+/** Board und Epic-Verknüpfungen mit den Verknüpfungen der fremden Sessions; was es hier nicht gibt, fällt weg. */
+function withShared(input: CostDataInput, shared: Shared) {
+  const { tickets, features } = input.board
+  const find = ticketFinder(tickets)
   const toTickets = new Map<string, SessionId[]>()
   const toFeatures = new Map<string, SessionId[]>()
   const epicLinks: EpicSessions = { ...input.epicLinks }
   for (const { session, links } of shared) {
-    for (const ref of links.tickets) {
-      const path = byName.get(`${ref.feature}/${ref.name}`) ?? byNumber.get(`${ref.feature}/${ref.number}`)
-      if (path) push(toTickets, path, session.sessionId)
-    }
+    for (const path of links.tickets.map(find)) if (path) push(toTickets, path, session.sessionId)
     for (const id of links.features) push(toFeatures, id, session.sessionId)
     for (const id of links.epics) epicLinks[id] = [...(epicLinks[id] ?? []), session.sessionId]
   }

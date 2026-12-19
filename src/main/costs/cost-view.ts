@@ -31,7 +31,7 @@ import type { WindowRegistry } from '../ports/window-registry'
 import { teamInputOf } from '../../shared/costs/team-snapshot'
 import type { CostBook } from './cost-book'
 import type { Prices } from './prices'
-import type { TeamFiles, TeamSaveResult } from './team-files'
+import type { TeamFiles, TeamWrite } from './team-files'
 
 /** Kostenbuch und Preise, einmal im Zusammenbau gebaut (`AppParts.costs`); der Abbau schreibt das Kostenbuch. */
 export interface CostParts {
@@ -170,7 +170,7 @@ export function createCostView(parts: CostViewParts) {
   }
 
   /** „Für das Team speichern“: die eigenen Sessions des Ordners nach `.minimap/usage/`; danach lesen die Fenster nach. */
-  async function saveTeam(page: WindowConnection): Promise<TeamSaveResult> {
+  async function saveTeam(page: WindowConnection): Promise<TeamWrite> {
     const environment = registry.environmentOf(page)?.path
     if (!environment) return { kind: 'failed', reason: 'gone' }
     try {

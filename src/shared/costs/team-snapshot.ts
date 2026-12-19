@@ -26,7 +26,7 @@ import {
 } from './cost-schema'
 
 /** Die Fassung des Formats; eine Datei mit anderer Fassung liest diese Fassung nicht. */
-export const TEAM_SNAPSHOT_VERSION = 1
+const TEAM_SNAPSHOT_VERSION = 1
 
 /** Der Ordner der Momentaufnahmen in der Umgebung. */
 export const TEAM_FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'usage')
@@ -150,33 +150,37 @@ function linksOf(data: Pick<CostData, 'assignment' | 'names'>, id: string): Shar
   return { tickets, features: [...place.directFeatures], epics: [...place.directEpics] }
 }
 
+/** Die Kennzahlen aus kosten/12 nur als Zahlen: geänderte Dateien und Pull Requests gezählt. */
+function sharedMetricsOf(metrics: CostSession['metrics']): SharedSession['metrics'] {
+  return {
+    tools: metrics.tools,
+    failedTools: metrics.failedTools,
+    changedFiles: metrics.changedFiles.length + (metrics.unlisted?.changedFiles ?? 0),
+    outsideFiles: metrics.outsideFiles,
+    prompts: metrics.prompts,
+    turns: metrics.turns,
+    turnMs: metrics.turnMs,
+    compactions: metrics.compactions,
+    skills: metrics.skills,
+    webSearches: metrics.webSearches,
+    webFetches: metrics.webFetches,
+    prs: metrics.prs.length + (metrics.unlisted?.prs ?? 0),
+    worktree: metrics.worktree,
+    subagents: metrics.subagents,
+    subagentTypes: metrics.subagentTypes,
+    reported: metrics.reported
+  }
+}
+
 /** Eine Session nur mit Zahlen und IDs; jedes Feld einzeln genannt, damit nichts Lokales mitkommt. */
 function sharedSessionOf(session: CostSession, links: SharedLinks): SharedSession {
-  const { metrics } = session
   const shared: SharedSession = {
     sessionId: session.sessionId,
     own: session.own,
     subagents: session.subagents,
     reported: session.reported,
     route: session.route,
-    metrics: {
-      tools: metrics.tools,
-      failedTools: metrics.failedTools,
-      changedFiles: metrics.changedFiles.length + (metrics.unlisted?.changedFiles ?? 0),
-      outsideFiles: metrics.outsideFiles,
-      prompts: metrics.prompts,
-      turns: metrics.turns,
-      turnMs: metrics.turnMs,
-      compactions: metrics.compactions,
-      skills: metrics.skills,
-      webSearches: metrics.webSearches,
-      webFetches: metrics.webFetches,
-      prs: metrics.prs.length + (metrics.unlisted?.prs ?? 0),
-      worktree: metrics.worktree,
-      subagents: metrics.subagents,
-      subagentTypes: metrics.subagentTypes,
-      reported: metrics.reported
-    },
+    metrics: sharedMetricsOf(session.metrics),
     links
   }
   if (session.startedAt !== undefined) shared.startedAt = session.startedAt

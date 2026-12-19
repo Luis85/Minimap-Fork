@@ -50,8 +50,11 @@ const t = useMessages()
 
 const backLink = computed(() => costsBackLink(viewHistory.previous, { data: store.data, scope: props.scope }))
 const notices = computed(() => (store.data ? costNotices(store.data) : []))
-const exportText = computed(() => store.exportNotice && exportNoticeText(store.exportNotice))
-const teamText = computed(() => store.teamNotice && teamNoticeText(store.teamNotice))
+/** Die ruhigen Worte nach „CSV exportieren“ und „Für das Team speichern“ (kosten/09). */
+const statusLines = computed(() => [
+  ...(store.exportNotice ? [{ key: 'export', text: exportNoticeText(store.exportNotice) }] : []),
+  ...(store.teamNotice ? [{ key: 'team', text: teamNoticeText(store.teamNotice) }] : [])
+])
 /** Bis der Stoff da ist „Kosten“; gibt es den Umfang nicht, „… nicht gefunden“ (`scopeTitle`). */
 const shownTitle = computed(() => {
   if (!store.context) return t.value.costs.title
@@ -98,8 +101,9 @@ function exportCsv(): void {
       <p v-for="notice in notices" :key="notice.key" class="notice" :data-cost-notice="notice.key">
         {{ notice.text }}
       </p>
-      <p v-if="exportText" class="notice" role="status" data-cost-export>{{ exportText }}</p>
-      <p v-if="teamText" class="notice" role="status" data-cost-team-notice>{{ teamText }}</p>
+      <p v-for="line in statusLines" :key="line.key" class="notice" role="status" :data-cost-status="line.key">
+        {{ line.text }}
+      </p>
       <div v-if="store.failed && !store.data" class="notice" role="alert">
         {{ t.costs.page.loadFailed }}
         <button type="button" class="button" @click="store.retry()">{{ t.costs.page.retry }}</button>

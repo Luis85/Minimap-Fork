@@ -18,9 +18,9 @@ import {
 import type { EnvironmentFiles, FileReason } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 
-export type TeamSaveReason = (typeof TEAM_SAVE_REASONS)[number]
+type TeamSaveReason = (typeof TEAM_SAVE_REASONS)[number]
 
-export type TeamSaveResult = { kind: 'saved'; file: string } | { kind: 'failed'; reason: TeamSaveReason }
+export type TeamWrite = { kind: 'saved'; file: string } | { kind: 'failed'; reason: TeamSaveReason }
 
 export interface TeamFileParts {
   files: Pick<EnvironmentFiles, 'list' | 'readText' | 'update' | 'makeFolder'>
@@ -72,7 +72,7 @@ export function createTeamFiles({ files, machineName, log, now }: TeamFileParts)
   }
 
   /** Schreibt die Momentaufnahme der eigenen Sessions von `data`; ersetzt die vorige dieses Rechners. */
-  async function save(environment: AbsolutePath, data: CostData): Promise<TeamSaveResult> {
+  async function save(environment: AbsolutePath, data: CostData): Promise<TeamWrite> {
     const name = ownName()
     const entry = childEntry(TEAM_FOLDER, `${name}.json`)
     if (!entry) return { kind: 'failed', reason: 'io' }

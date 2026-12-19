@@ -130,7 +130,7 @@ describe('Seite „Kosten“ (kosten/06)', () => {
     const [request] = vi.mocked(api.costs.exportCsv).mock.calls[0]!
     expect(request.suggestedName).toBe('kosten-2026-12-19.csv')
     expect(request.text.split('\r\n')).toHaveLength(5)
-    expect(wrapper.get('[data-cost-export]').text()).toBe('CSV gespeichert.')
+    expect(wrapper.get('[data-cost-status="export"]').text()).toBe('CSV gespeichert.')
   })
 
   it('öffnet eine Session, die die Session-Liste kennt', async () => {
@@ -158,13 +158,13 @@ describe('Seite „Kosten“ (kosten/06)', () => {
     await wrapper.get('[data-cost-share]').trigger('click')
     await flushPromises()
     expect(api.costs.saveTeamSnapshot).toHaveBeenCalledTimes(1)
-    expect(wrapper.get('[data-cost-team-notice]').text()).toBe(
+    expect(wrapper.get('[data-cost-status="team"]').text()).toBe(
       'Für das Team gespeichert unter .minimap/usage/rechner.json. Mit Git teilen, damit andere es sehen.'
     )
     api.answer(contract.costs.saveTeamSnapshot, () => ({ kind: 'failed', reason: 'denied' }))
     await wrapper.get('[data-cost-share]').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-cost-team-notice]').text()).toBe('Keine Rechte am Ordner .minimap/usage.')
+    expect(wrapper.get('[data-cost-status="team"]').text()).toBe('Keine Rechte am Ordner .minimap/usage.')
   })
 
   it('führt im Team die Sessions anderer Rechner mit, ohne doppelt zu zählen, auch auf der Ticketseite (kosten/09)', async () => {
