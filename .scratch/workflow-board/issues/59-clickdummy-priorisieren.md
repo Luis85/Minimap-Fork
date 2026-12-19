@@ -1,0 +1,24 @@
+# 59: Clickdummy: Priorisieren im Feature Backlog
+
+**What to build:** Der Clickdummy `workflow-board/priorisieren` (Skill `ui-clickdummy`) zeigt das Ordnen von Epics und Features per Ziehen und Tastatur und das Wort „Autopilot“ an Feature-Karten.
+
+**Type:** prototype
+
+**Status:** ready-for-human
+
+Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/specs/rechneruebergreifend.md), Q87, Q93, Q104, Q105, Q111.
+
+## Abnahmekriterien
+
+- [ ] Clickdummy unter `.scratch/workflow-board/prototype/priorisieren/` aus den echten Komponenten des Feature Backlogs.
+  - Prüfung: standard · Zustände per Panel „Prototyp“ erreichbar · studio
+- [ ] Ziehen von Epic-Karten, von Features im geöffneten Epic und unter „Weitere Features“; Seitenleiste folgt; bei Suche kein Ziehen.
+  - Prüfung: standard · Ablegeposition eindeutig sichtbar · studio
+- [ ] „Nach oben“/„Nach unten“ im Kontextmenü und Alt+↑/↓ an der fokussierten Karte.
+  - Prüfung: standard · Fokus bleibt auf der bewegten Karte · studio
+- [ ] Wort „Autopilot“ an Karte und Board-Kopf, „Autopilot an/aus“ im Kontextmenü und in „Feature bearbeiten“, „Alle Features des Epics“ am Epic; „lokal gespeichert“ ohne `.minimap/workflow.json`.
+  - Prüfung: standard · leise, Zustand als Wort · studio
+- [ ] Keine erklärenden Hinweissätze oder Tooltips.
+  - Prüfung: review · keine Erklärtexte · studio
+
+## Comments
