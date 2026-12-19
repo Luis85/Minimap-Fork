@@ -61,7 +61,6 @@ export const delivery = {
   settings: {
     paused: 'Inbox angehalten',
     limits: 'Grenzen',
-    agents: 'Starts je Agent',
     emergency: 'Notstopp in allen Ordnern',
     stopDetail:
       'Laufende Turns stoppen und neue Starts in allen geöffneten Ordnern pausieren. Externe Agenten können weiterarbeiten.',

@@ -109,14 +109,22 @@ describe('Gruppe Inbox mit vier Abschnitten (app-rahmen/87)', () => {
     }
   })
 
-  it('Pausieren, Notstopp, Projekt einrichten, Migration, Breitenregler und Austausch stehen in keinem Abschnitt', async () => {
+  it('Pausieren, Notstopp, Pause je Agent, Projekt einrichten, Migration, Breitenregler und Austausch stehen in keinem Abschnitt', async () => {
     for (const section of SETTINGS_GROUPS.inbox) {
       const { wrapper } = await page(section)
       const text = inner(wrapper).text()
-      for (const word of ['Pausieren', 'Notstopp', 'Projekt einrichten', 'Migration', 'Austausch und globale Vorlagen'])
+      for (const word of [
+        'Pausieren',
+        'Fortsetzen',
+        'Notstopp',
+        'Projekt einrichten',
+        'Migration',
+        'Austausch und globale Vorlagen'
+      ])
         expect(text, `${section}: ${word}`).not.toContain(word)
       expect(inner(wrapper).find('input[type=range]').exists()).toBe(false)
-      expect(inner(wrapper).find('[data-preview-migration]').exists()).toBe(false)
+      // Die Aktionen stehen in der Kopfzeile der Inbox (app-rahmen/88, InboxToolbar.test.ts).
+      expect(inner(wrapper).find('.inbox-header-actions, .inbox-setup, .migration').exists()).toBe(false)
       mounted?.unmount()
       mounted = undefined
     }

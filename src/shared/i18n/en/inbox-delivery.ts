@@ -63,7 +63,6 @@ export const delivery: typeof German = {
   settings: {
     paused: 'Inbox paused',
     limits: 'Limits',
-    agents: 'Agent starts',
     emergency: 'Emergency stop in all folders',
     stopDetail: 'Stop running turns and pause new starts in every open folder. External agents may continue working.',
     uncertain: 'Stop unconfirmed',

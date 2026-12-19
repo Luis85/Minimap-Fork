@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useInboxSearchKey } from '../../composables/use-inbox-search-key'
+import { useInboxPause } from '../../composables/use-inbox-pause'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxStore } from '../../stores/inbox'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
@@ -35,6 +36,9 @@ const sort = ref(1)
 const dialog = ref<'matrix' | 'team'>()
 const selected = ref('')
 const details = computed(() => rows.value.find((row) => row.agent.id === selected.value))
+// Die Pause je Agent steht beim Agenten selbst (app-rahmen/88), wie früher nur für Profile, die Minimap startet.
+const { busy: pausing, failed: pauseFailed, agentPaused, toggleAgent } = useInboxPause()
+const pausable = computed(() => !!details.value && !details.value.mailbox && !details.value.temporary)
 
 onMounted(() => void access.load())
 function entry(agent: AgentProfile) {
@@ -167,6 +171,16 @@ function write() {
         </dl>
       </section>
       <footer class="control-row">
+        <span v-if="pauseFailed" role="alert">{{ t.inbox.delivery.commandFailed }}</span>
+        <button
+          v-if="pausable"
+          class="button"
+          data-agent-pause
+          :disabled="pausing"
+          @click="toggleAgent(details.agent.id)"
+        >
+          {{ agentPaused(details.agent.id) ? t.inbox.view.resume : t.inbox.view.pause }}
+        </button>
         <button class="button" @click="edit">{{ details.temporary ? words.promote : words.edit }}</button>
         <button class="button primary" :disabled="details.status === 'disabled'" @click="write">
           {{ t.inbox.newChat }}
