@@ -140,7 +140,8 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
         'batch',
         'bug',
         'handoff',
-        'style'
+        'style',
+        'architecture'
       ]
     })
     // choice rendert als Baustein im App-Rahmen (Q89, Ticket 11): angenommen und im Rahmen gelistet.
