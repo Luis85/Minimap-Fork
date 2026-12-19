@@ -83,6 +83,19 @@ const costSchema = v.object({
   hasUnknownModelCost: v.boolean()
 })
 
+const reportedMetricsSchema = v.object({
+  linesAdded: optionalCount,
+  linesRemoved: optionalCount,
+  toolMs: optionalCount,
+  apiMsWithoutRetries: optionalCount
+})
+
+const costMarkSchema = v.object({
+  at: optionalString,
+  cost: costSchema,
+  reported: v.exactOptional(reportedMetricsSchema)
+})
+
 const metricsSchema = v.object({
   tools: counts,
   failedTools: counts,
@@ -95,14 +108,7 @@ const metricsSchema = v.object({
   prs: v.array(v.object({ number: count, url: v.string(), repository: optionalString })),
   worktree: v.boolean(),
   worktreePaths: strings,
-  reported: v.exactOptional(
-    v.object({
-      linesAdded: optionalCount,
-      linesRemoved: optionalCount,
-      toolMs: optionalCount,
-      apiMsWithoutRetries: optionalCount
-    })
-  ),
+  reported: v.exactOptional(reportedMetricsSchema),
   pending: v.record(v.string(), v.object({ name: v.string(), path: optionalString })),
   current: v.exactOptional(v.object({ messageId: v.string(), toolUseIds: strings }))
 })
@@ -126,6 +132,9 @@ const fileReadSchema = v.object({
     cost: v.exactOptional(costSchema),
     route: v.exactOptional(v.object({ provider: v.string(), credential: v.string() })),
     forkOf: v.exactOptional(sessionIdSchema),
+    answeredAt: optionalString,
+    copiedUntil: optionalString,
+    costMarks: v.exactOptional(v.array(costMarkSchema)),
     metrics: metricsSchema
   }),
   meta: v.exactOptional(v.object({ agentType: v.string(), worktreePath: optionalString }))

@@ -131,6 +131,28 @@ describe('Kennzahlen je Session', () => {
     })
   })
 
+  it('zieht den Stand des Ursprungs ab, als die Abzweigung entstand, nicht seinen letzten', () => {
+    const file = fileReader()
+    const origin = file('o', 'prompt', 'editUse', 'editOk', 'costState')
+    // Der Ursprung lief nach der Abzweigung weiter: eine spätere Antwort und eine größere `cost-state`.
+    const later = {
+      ...lines.editUse,
+      timestamp: '2026-12-19T12:00:00.000Z',
+      message: { ...lines.editUse.message, id: 'msg_spaeter' }
+    }
+    const laterState = { ...lines.costState, totalLinesAdded: 500, totalToolDuration: 2000 }
+    takeUsageLines(origin, [later, laterState].map((line) => JSON.stringify(line) + '\n').join(''), {
+      seen: new Map(),
+      file: 'o',
+      dayOf: dayReader('UTC')
+    })
+    const fork = file('f', 'forkStart', 'forkCopiedUse', 'forkCopiedResult', 'forkUse', 'forkOk', 'forkCostState')
+    expect(sessionMetrics({ main: fork, subagents: {}, origin }, scope).metrics.reported).toEqual({
+      kind: 'without-origin',
+      metrics: { linesAdded: 30, linesRemoved: 0, toolMs: 100, apiMsWithoutRetries: 200 }
+    })
+  })
+
   it('stehen in `SessionUsage`, mit dem Ursprung aus dem Stand des Lesens', () => {
     const file = fileReader()
     const mark = { path: 'x', identity: '1:1', size: 0, offset: 0, head: '', headBytes: 0 }
@@ -141,7 +163,7 @@ describe('Kennzahlen je Session', () => {
       missing: false
     })
     const origin = read(ORIGIN, file('o', 'prompt', 'costState'))
-    const fork = read(FORK, file('f', 'forkStart', 'forkPrompt', 'forkCostState'), {
+    const fork = read(FORK, file('f', 'forkStart', 'forkCopiedUse', 'forkPrompt', 'forkCostState'), {
       a1: { mark, usage: file('f/a1', 'subagentUse'), meta: { agentType: 'Explore' } }
     })
     const state: UsageState = { sessions: { [ORIGIN]: origin, [FORK]: fork } }

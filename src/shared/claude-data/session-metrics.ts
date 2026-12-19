@@ -6,7 +6,7 @@
  * (für Ticket, Feature, Epic und Ordner, kosten/04).
  */
 import { entryInside, type PathPlatform } from '../path-containment'
-import type { FileUsage } from './usage-file'
+import { originAtFork, type FileUsage } from './usage-file'
 import {
   addCount,
   mergeCounts,
@@ -188,7 +188,7 @@ function reportedOf(main: FileUsage | undefined, origin: FileUsage | undefined):
   const reported = main?.metrics.reported
   if (!reported) return { kind: 'missing' }
   if (!main.forkOf) return { kind: 'own', metrics: reported }
-  const before = origin?.metrics.reported
+  const before = originAtFork(main, origin)?.reported
   if (!before) return { kind: 'includes-origin', metrics: reported }
   const metrics: ReportedMetrics = {}
   // Wie bei den Kosten in kosten/02: der Ursprung abgezogen, nie unter 0.

@@ -87,6 +87,8 @@ interface Answer extends PriceConditions {
 export interface UsageFacts {
   /** Zeitstempel einer Nachricht, die nicht aus einem Ursprung kopiert ist. */
   timestamp?: string
+  /** Zeitstempel einer Antwort, die eine Abzweigung aus ihrem Ursprung kopiert hat. */
+  copiedAt?: string
   cwd?: string
   answer?: Answer
   cost?: CostState
@@ -136,7 +138,8 @@ function factsOf(json: Json, entry: v.InferOutput<typeof lineSchema>, copied: bo
   if (metadata) return metadata(json)
   const facts: UsageFacts = {}
   if (entry.cwd) facts.cwd = entry.cwd
-  // Kopierte Zeilen einer Abzweigung zählen beim Ursprung, auch mit ihrem Zeitstempel.
+  // Kopierte Zeilen einer Abzweigung zählen beim Ursprung, auch mit ihrem Zeitstempel; er zeigt nur, bis wann kopiert ist.
+  if (copied && entry.type === 'assistant' && entry.timestamp) facts.copiedAt = entry.timestamp
   if (copied || !entry.type || !MESSAGE_TYPES.has(entry.type)) return facts
   if (entry.timestamp) facts.timestamp = entry.timestamp
   const answer = entry.type === 'assistant' ? answerOf(entry) : undefined

@@ -15,7 +15,7 @@ import {
   type SubagentMetrics,
   type TranscriptMetrics
 } from './session-metrics'
-import type { FileUsage } from './usage-file'
+import { originAtFork, type FileUsage } from './usage-file'
 import type { CostState, Route } from './usage-line'
 import type { SubagentMeta } from './usage-metrics'
 import { mergeBuckets, UNKNOWN, type UsageBuckets } from './usage-sums'
@@ -69,8 +69,8 @@ export interface UsageScope {
 /**
  * Gemeldete Kosten der Session. `missing`: noch keine `cost-state` (die Session
  * läuft oder brach ab; erscheint sie später, gilt sie). Bei einer Abzweigung
- * `without-origin`, wenn die letzte `cost-state` des Ursprungs abgezogen ist,
- * sonst `includes-origin`.
+ * `without-origin`, wenn der Stand des Ursprungs abgezogen ist, als sie
+ * entstand (`originAtFork`), sonst `includes-origin`.
  */
 export type ReportedUsage =
   | { kind: 'missing' }
@@ -186,7 +186,7 @@ function reportedOf(state: UsageState, main: FileUsage | undefined): ReportedUsa
   if (!cost) return { kind: 'missing' }
   const origin = main.forkOf
   if (!origin) return { kind: 'own', cost }
-  const originCost = state.sessions[origin]?.main?.usage.cost
+  const originCost = originAtFork(main, state.sessions[origin]?.main?.usage)?.cost
   return originCost
     ? { kind: 'without-origin', cost: subtract(cost, originCost), origin }
     : { kind: 'includes-origin', cost, origin }

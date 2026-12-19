@@ -5,10 +5,20 @@
  * ihn speichern und später weiterlesen kann.
  */
 import type { SessionId } from '../brands'
-import { type CostState, type ParsedLine, parseUsageLine, type Route } from './usage-line'
-import { emptyMetrics, type FileMetrics } from './usage-metrics'
+import { type CostState, type ParsedLine, parseUsageLine, type Route, type UsageFacts } from './usage-line'
+import { emptyMetrics, type FileMetrics, type ReportedMetrics } from './usage-metrics'
 import { METRIC_PARTS } from './usage-metrics-parts'
 import { addBucket, type UsageBuckets } from './usage-sums'
+
+/**
+ * Ein Stand von `cost-state` (kosten/02). Die Zeile hat keinen Zeitstempel; `at` ist der der letzten Antwort
+ * davor, auch einer kopierten (fehlt vor der ersten). Mit `reported` die Zeilen und Zeiten aus kosten/12.
+ */
+export interface CostMark {
+  at?: string
+  cost: CostState
+  reported?: ReportedMetrics
+}
 
 export interface FileUsage {
   buckets: UsageBuckets
@@ -27,6 +37,12 @@ export interface FileUsage {
   route?: Route
   /** Der Ursprung, wenn die Session eine Abzweigung (`--fork-session`) ist. */
   forkOf?: SessionId
+  /** Der späteste Zeitstempel einer Antwort, eigen oder kopiert. */
+  answeredAt?: string
+  /** Bei einer Abzweigung der späteste Zeitstempel einer kopierten Antwort: bis dahin reicht der Ursprung. */
+  copiedUntil?: string
+  /** Jede `cost-state` der Datei, eine je Zeitpunkt: Eine Abzweigung zieht den Stand ihres Ursprungs ab, als sie entstand. */
+  costMarks?: CostMark[]
   /** Die Kennzahlen (kosten/12). */
   metrics: FileMetrics
 }
@@ -81,15 +97,15 @@ export function takeUsageLines(
   parts: readonly UsagePart[] = USAGE_PARTS
 ): void {
   for (const line of text.split('\n')) {
-    const taken = line.trim() ? ruled(line, context) : undefined
+    const parsed = line.trim() ? parseUsageLine(line) : undefined
+    if (parsed?.copied) copiedPart(usage, parsed.facts)
+    const taken = parsed && !parsed.copied ? ruled(parsed, context) : undefined
     if (taken) for (const part of parts) part(usage, taken, context)
   }
 }
 
-/** Die gemeinsamen Regeln, einmal je Zeile: Abzweigung und Doppelung über die Dateien der Umgebung. */
-function ruled(text: string, { seen, file }: UsageContext): UsageLine | undefined {
-  const parsed = parseUsageLine(text)
-  if (!parsed || parsed.copied) return undefined
+/** Die gemeinsamen Regeln, einmal je Zeile: Doppelung über die Dateien der Umgebung. */
+function ruled(parsed: ParsedLine, { seen, file }: UsageContext): UsageLine | undefined {
   const id = parsed.facts.answer?.messageId
   const owner = id === undefined ? undefined : seen.get(id)
   if (owner !== undefined && owner !== file) return undefined
@@ -120,6 +136,36 @@ const tokenPart: UsagePart = (usage, { facts, firstOfMessage }, { dayOf }) => {
   addBucket(usage.buckets, { ...bucket, day: dayOf(timestamp) })
 }
 
+/** Eine kopierte Antwort zählt nicht, zeigt aber, bis wann der Ursprung reicht. */
+function copiedPart(usage: FileUsage, { copiedAt }: UsageFacts): void {
+  if (copiedAt === undefined) return
+  noteLater(usage, 'copiedUntil', copiedAt)
+  noteLater(usage, 'answeredAt', copiedAt)
+}
+
+/** Merkt die Zeit jeder Antwort und jeden Stand von `cost-state`; nach den Kennzahlen, die `reported` setzen. */
+const markPart: UsagePart = (usage, { facts }) => {
+  if (facts.answer?.timestamp) noteLater(usage, 'answeredAt', facts.answer.timestamp)
+  if (!facts.cost) return
+  const mark: CostMark = { cost: facts.cost }
+  if (usage.answeredAt !== undefined) mark.at = usage.answeredAt
+  if (usage.metrics.reported) mark.reported = usage.metrics.reported
+  const marks = (usage.costMarks ??= [])
+  // Beim Fortsetzen schreibt Claude Code denselben Stand noch einmal; einer je Zeitpunkt genügt.
+  if (marks.at(-1)?.at === mark.at) marks.pop()
+  marks.push(mark)
+}
+
+/**
+ * Der Stand des Ursprungs, als die Abzweigung entstand: die letzte `cost-state` des Ursprungs bis zur letzten
+ * kopierten Antwort. `undefined`, wenn das nicht bekannt ist; dann enthält der Betrag der Abzweigung den Ursprung.
+ */
+export function originAtFork(fork: FileUsage, origin: FileUsage | undefined): CostMark | undefined {
+  const point = fork.copiedUntil === undefined ? Number.NaN : Date.parse(fork.copiedUntil)
+  if (Number.isNaN(point)) return undefined
+  return origin?.costMarks?.findLast((mark) => mark.at === undefined || Date.parse(mark.at) <= point)
+}
+
 /** Die Teile von kosten/02 und die Kennzahlen von kosten/12. */
 const USAGE_PARTS: readonly UsagePart[] = [
   placePart,
@@ -129,7 +175,8 @@ const USAGE_PARTS: readonly UsagePart[] = [
     (part): UsagePart =>
       (usage, line) =>
         part(usage.metrics, line)
-  )
+  ),
+  markPart
 ]
 
 function stamp(usage: FileUsage, timestamp: string): void {
@@ -137,6 +184,13 @@ function stamp(usage: FileUsage, timestamp: string): void {
   if (Number.isNaN(time)) return
   if (usage.firstAt === undefined || time < Date.parse(usage.firstAt)) usage.firstAt = timestamp
   if (usage.lastAt === undefined || time > Date.parse(usage.lastAt)) usage.lastAt = timestamp
+}
+
+/** Setzt `field` auf `timestamp`, wenn er gültig und später ist. */
+function noteLater(usage: FileUsage, field: 'answeredAt' | 'copiedUntil', timestamp: string): void {
+  const time = Date.parse(timestamp)
+  const known = usage[field]
+  if (!Number.isNaN(time) && (known === undefined || time > Date.parse(known))) usage[field] = timestamp
 }
 
 function addOnce(list: string[], value: string): void {

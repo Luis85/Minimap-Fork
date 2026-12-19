@@ -38,6 +38,14 @@ function fileReader() {
   }
 }
 
+/** Liest Zeilen als eine Datei, mit eigener Doppelungsprüfung. */
+function rawReader(path: string, entries: unknown[]): FileRead {
+  const usage: FileUsage = emptyFileUsage()
+  const text = entries.map((entry) => JSON.stringify(entry) + '\n').join('')
+  takeUsageLines(usage, text, { seen: new Map(), file: path, dayOf: dayReader(scope.timeZone) })
+  return { mark: { path, identity: '1:1', size: text.length, offset: text.length, head: '', headBytes: 0 }, usage }
+}
+
 const session = (sessionId: SessionId, main?: FileRead, subagents: Record<string, FileRead> = {}): SessionRead => ({
   sessionId,
   ...(main ? { main } : {}),
@@ -110,6 +118,42 @@ describe('Verbrauch je Session', () => {
     expect(cost).toMatchObject({ totalDuration: 60000, totalAPIDuration: 50000 })
     expect(Object.keys(totalsBy(usage.buckets, (bucket) => bucket.day))).toEqual(['2026-12-19'])
     expect(totalsBy(usage.buckets, () => 'alle')['alle']).toMatchObject({ answers: 1, output: 7 })
+  })
+
+  it('zieht den Stand des Ursprungs ab, als die Abzweigung entstand, nicht seinen letzten', () => {
+    // Ursprung: 1,50 $ bis zur letzten kopierten Antwort, danach weiter bis 3,00 $. Abzweigung: 1,75 $.
+    const later = {
+      ...lines.nextDay,
+      timestamp: '2026-12-19T12:00:00.000Z',
+      message: { ...lines.nextDay.message, id: 'msg_spaeter' }
+    }
+    const laterState = { ...lines.costState, totalCostUSD: 3, modelUsage: { 'claude-opus-5-5': { costUSD: 2.7 } } }
+    const origin = session(
+      ORIGIN,
+      rawReader('/p/a/o.jsonl', [...ORIGIN_LINES.map((name) => lines[name]), later, laterState])
+    )
+    const fork = session(
+      FORK,
+      rawReader('/p/a/f.jsonl', [lines.forkStart, lines.forkCopy, lines.forkOwn, lines.forkCostState])
+    )
+    const reported = sessionUsage(stateOf(origin, fork), fork, scope).reported
+    expect(reported.kind).toBe('without-origin')
+    expect(reported.kind === 'missing' ? undefined : reported.cost.totalCostUSD).toBeCloseTo(0.25)
+  })
+
+  it('kennzeichnet „enthält Ursprung“, wenn der Ursprung bei der Abzweigung noch keine `cost-state` hatte', () => {
+    const later = {
+      ...lines.nextDay,
+      timestamp: '2026-12-19T12:00:00.000Z',
+      message: { ...lines.nextDay.message, id: 'msg_spaeter' }
+    }
+    const originLines = [lines.user, lines.thinking, lines.nextDay, later, lines.costState]
+    const origin = session(ORIGIN, rawReader('/p/a/o.jsonl', originLines))
+    const fork = session(
+      FORK,
+      rawReader('/p/a/f.jsonl', [lines.forkStart, lines.forkCopy, lines.forkOwn, lines.forkCostState])
+    )
+    expect(sessionUsage(stateOf(origin, fork), fork, scope).reported).toMatchObject({ kind: 'includes-origin' })
   })
 
   it('kennzeichnet die Kosten einer Abzweigung mit unbekanntem Ursprung als „enthält Ursprung“', () => {
