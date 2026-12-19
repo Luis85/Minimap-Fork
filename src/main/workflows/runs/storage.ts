@@ -114,8 +114,9 @@ export function createRunStorage(
         else entries[index] = entry
         result = { run, commands: change.commands, ...(interrupted.length ? { interrupted } : {}) }
         // Erst der Lauf selbst, dann die Aufgerufenen, die mit ihm endeten; nur neue Prüfpunkte melden.
-        for (const item of [run, ...local.filter((other) => interrupted.includes(other.runId))])
-          reports.push(...runEvents(environment, item, item === run ? expected : (known.get(item.runId) ?? 0)))
+        if (events)
+          for (const item of [run, ...local.filter((other) => interrupted.includes(other.runId))])
+            reports.push(...runEvents(environment, item, item === run ? expected : (known.get(item.runId) ?? 0)))
         return { runs: entries }
       })
       return result

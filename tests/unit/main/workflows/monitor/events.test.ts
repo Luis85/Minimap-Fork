@@ -87,3 +87,34 @@ it('ein Lauf über Warten bis zum Ende meldet Aufgaben und Übergänge in der Fo
   expectEvent(events, 'workflow.run-waiting', { run: runId, for: 'human' })
   expectEvent(events, 'workflow.run-ended', { run: runId, outcome: 'completed' })
 })
+
+it('Neustart der App über den Monitor: ein laufender Auftrag endet einmal unklar, ein weiterer Start meldet nichts', async () => {
+  const data = createAppData((name) => join(folder, name))
+  const open = (events: ReturnType<typeof recordingEvents>, execute: WorkflowExecutor['execute']) =>
+    createRunMonitor({
+      data,
+      environment: absolutePath('/a'),
+      library: {
+        version: async () => ({ file: 'snapshot', definition, revision: 'one', metadata: { targetNamespace: 'test' } })
+      },
+      authority: () => ({ allowed: true, level: 'full', connected: true }),
+      executors: [{ available: () => true, execute }],
+      changed: vi.fn(),
+      events
+    })
+  const first = recordingEvents()
+  // Der Auftrag kehrt nie zurück: Die App endet, während er läuft.
+  const monitor = open(first, () => new Promise(() => undefined))
+  const { plan } = value(await monitor.preview(version))
+  const { runId } = value(await monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} }))
+  await vi.waitFor(() => expect(first.names()).toContain('workflow.task-started'))
+  const second = recordingEvents()
+  open(second, async () => ({ value: { kind: 'complete' } }))
+  expect(second.events.map((event) => [event.name, event.payload])).toEqual([
+    ['workflow.task-ended', { run: runId, task: 'a', outcome: 'unknown' }],
+    ['workflow.run-ended', { run: runId, outcome: 'unknown' }]
+  ])
+  const third = recordingEvents()
+  open(third, async () => ({ value: { kind: 'complete' } }))
+  expect(third.names()).toEqual([])
+})

@@ -7,6 +7,7 @@ import { createRunMonitor } from '@src/main/workflows'
 import { baseline } from '@src/main/workflows/triggers/events'
 import { absolutePath } from '@src/shared/brands'
 import type { WorkflowDefinition } from '@src/shared/workflows/model'
+import { recordingEvents } from '@tests/fakes/event-sink'
 
 let directory = ''
 beforeEach(() => {
@@ -42,7 +43,9 @@ const definition: WorkflowDefinition = {
 }
 function harness() {
   const called = vi.fn()
+  const events = recordingEvents()
   const monitor = createRunMonitor({
+    events,
     data: createAppData((name) => join(directory, name)),
     environment: absolutePath('/projekt'),
     library: {
@@ -60,10 +63,10 @@ function harness() {
       }
     ]
   })
-  return { monitor, called }
+  return { monitor, called, events }
 }
 it('startet erst nach Bestätigung mit eingeschränkten Rechten und weder Vor- noch Folgeaufgaben', async () => {
-  const { monitor, called } = harness()
+  const { monitor, called, events } = harness()
   const ready = await monitor.preview({ id: 'project', version: '1', file: 'plan' })
   if ('reason' in ready) throw Error(ready.reason)
   const plan = ready.plan
@@ -97,4 +100,6 @@ it('startet erst nach Bestätigung mit eingeschränkten Rechten und weder Vor- n
   expect(called.mock.calls).toEqual([['b', { 'start.branch': 'main' }]])
   expect(monitor.control({ kind: 'restart', runId: started.runId, sequence: 2 })).toHaveProperty('reason')
   expect(monitor.control({ kind: 'fork', runId: started.runId, sequence: 1 })).toHaveProperty('reason')
+  // Ein Einzeltest meldet nichts, weder Lauf noch Aufgabe (architecture/128).
+  expect(events.names()).toEqual([])
 })

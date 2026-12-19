@@ -32,7 +32,7 @@ Läufe melden ihre Übergänge als Ereignisse des Kerns (architecture/128, Katal
 - `workflow.task-ended`: je Auftrag `completed`, `failed`, `skipped` (eine Prüfung vor der Ausführung hielt ihn an), `unknown` (Ausgang unklar; ein späterer Abgleich meldet `completed` oder `failed`). `rejected` ist für einen späteren Abfangpunkt vor der Ausführung reserviert. Gateways, Start, Ende und Flüsse melden nichts; eine Aufgabe mit Liste meldet jeden Eintrag.
 - `workflow.activation-changed`: eine Aktivierung ist `active`, `paused` oder `off`. Wartet ein Zeitplan auf die Entscheidung zum Nachholen, gilt sie als `paused`.
 
-Jedes Ereignis eines Laufs folgt dem Prüfpunkt, den es meldet, in derselben Reihenfolge. Ein Neustart der App meldet einen Lauf, dessen Arbeit beim Beenden noch lief, einmal mit `run-ended` und `outcome: 'unknown'`; danach nichts doppelt. Simulationen und Einzeltests einer Dienstaufgabe melden nichts.
+Jedes Ereignis eines Laufs folgt dem Prüfpunkt, den es meldet, in derselben Reihenfolge. Ein Neustart der App meldet einen Lauf, dessen Arbeit beim Beenden noch lief, einmal mit `run-ended` und `outcome: 'unknown'`; danach nichts doppelt. Klärt ein späterer Abgleich den Ausgang, oder endet ein gescheiterter Lauf mit Stoppen oder Abbrechen, kommt `run-ended` noch einmal mit dem neuen Ausgang, ohne `run-resumed` dazwischen. Simulationen und Einzeltests einer Dienstaufgabe melden nichts.
 
 ## Grenzen und lokale Freigaben
 

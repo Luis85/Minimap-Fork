@@ -222,4 +222,18 @@ describe('Ereignisse der Workflow-Läufe aus dem Laufjournal', () => {
       ['workflow.run-ended', { run: 'child', outcome: 'cancelled' }]
     ])
   })
+
+  it('ein geklärter Ausgang nach unknown meldet run-ended noch einmal, ohne run-resumed', () => {
+    const { ref } = start()
+    const events = recordingEvents()
+    const runs = createWorkflowRuns(data(), env, { events })
+    value(runs.recover('r', 1))
+    value(runs.apply({ ...ref, kind: 'reconcile', outcome: 'completed' }, 2))
+    expect(events.events.map((event) => [event.name, event.payload])).toEqual([
+      ['workflow.task-ended', { run: 'r', task: 'job', outcome: 'unknown' }],
+      ['workflow.run-ended', { run: 'r', outcome: 'unknown' }],
+      ['workflow.task-ended', { run: 'r', task: 'job', outcome: 'completed' }],
+      ['workflow.run-ended', { run: 'r', outcome: 'completed' }]
+    ])
+  })
 })
