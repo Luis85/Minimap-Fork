@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 04: Fundament: Anbieter-ID, Verfügbarkeit, Modelle und Fähigkeiten
 
 **What to build:** Den Anbieter `ollama` in Register, Vertrag und Katalog aufnehmen und im Adapter Verfügbarkeit, Version, Modelle und ihre Fähigkeiten ohne Modellanfrage lesen.
@@ -19,3 +22,5 @@
 - [ ] Ollama-Fake unter `tests/fakes/` mit bereinigten Aufzeichnungen unter `fixtures/ollama/` (G24); die Konformitätsprüfung läuft gegen Fake und Adapter.
 
 ## Comments
+
+- 2026-12-19, Orchestrator: gebaut in Welle 3, Prüfung am Ende. Commits fdbec7538, 46d3e0887, 5c3c46904, 2162a8577, Merge ed033c87b. Abweichung vom ersten Kriterium: `ollama` steht nicht in `AGENT_PROVIDER_IDS`, denn diese Liste speist Terminal-Anbieter (Vorgabe-Anbieter, Vorlagen, Autopilot, Startprüfung) und G1 schließt das Terminal aus. Ollama ist wie Codex eine `ProviderInstance` nur mit `native`, Ziel `targets.ollama`; Name „Ollama“ und Symbol ◎ kommen aus dem Katalog. Der allgemeine `providerConformance` folgt mit 06, sobald Start und Stream bestehen. Pfade für macOS und Windows nur aus der Doku (G25, Abnahme in 12).
