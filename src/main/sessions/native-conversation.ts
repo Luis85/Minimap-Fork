@@ -4,10 +4,11 @@ import type { NativeDraft } from '../../shared/contract/native'
 import type { NativeInterrupt, NativeSteer } from '../../shared/sessions/native-provider'
 import { applyNativeEvent, type NativeEvent, type NativeSnapshot } from '../../shared/sessions/native-session'
 import { runId } from '../../shared/sessions/native-values'
-import type { NativeAgentProvider, NativeReply, SkillCatalog } from '../ports/native-agent-provider'
+import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
-import { workspaceFiles, prepareContext, type ContextFiles } from './native-context'
+import { prepareContext, type ContextFiles } from './native-context'
+import { nativeReads } from './native-reads'
 import { acceptsPlan, providerPrompt, checkCommand, refusedStart, steerTurn, interruptRun } from './native-commands'
 import { createReview } from './native-review'
 import { nativeChanges } from './native-changes'
@@ -181,31 +182,17 @@ export function createNativeConversation(
   function claim(writer: boolean, attended = false) {
     return claimConversationFolder(folders, entry, writer, attended, () => closing)
   }
-  const permitted = () => !allowed || allowed(entry.environment, entry.cwd)
-  async function readBound<T extends NativeReply<unknown>>(read: () => Promise<T>) {
-    if (!permitted()) return { reason: 'permission-required' } as const
-    const lease = await claim(false)
-    if ('reason' in lease) return lease
-    try {
-      const data = await read()
-      return permitted() ? data : ({ reason: 'permission-required' } as const)
-    } finally {
-      lease.value.dispose()
-    }
-  }
-  async function skills(): Promise<SkillCatalog> {
-    if (!provider.skills) return { reason: 'unsupported' }
-    if (!attached) {
-      if (current().phase !== 'free') return { reason: 'connection-lost' }
-      const restored = await resume()
-      if ('reason' in restored) return restored
-    }
-    return readBound(() => provider.skills!(current().sessionId))
-  }
-  async function review(sequence: number) {
-    const event = entry.conversation.history.flatMap((turn) => turn.events).find((item) => item.sequence === sequence)
-    return event ? readBound(() => inspection.read(event)) : ({ reason: 'missing' } as const)
-  }
+  const reads = nativeReads({
+    entry,
+    provider,
+    contextFiles,
+    inspection,
+    current,
+    attached: () => attached,
+    permitted: () => !allowed || allowed(entry.environment, entry.cwd),
+    claim: () => claim(false),
+    resume
+  })
 
   async function reconnectThread(): Promise<NativeReply<Conversation>> {
     const before = current()
@@ -398,9 +385,7 @@ export function createNativeConversation(
     changeFile: changes.changeFile,
     gitStatus: changes.gitStatus,
     gitAction: observeCommits(changes.gitAction, entry, observe),
-    review,
-    skills,
-    files: () => readBound(() => workspaceFiles(entry.cwd, contextFiles)),
+    ...reads,
     start,
     resume,
     answer: answers.answer,

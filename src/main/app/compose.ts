@@ -13,15 +13,8 @@
  * leitet seine Schritte daraus ab und endet mit dem Abbau.
  */
 import { createAppFiles, type SystemHost } from '../host'
-import {
-  createExplorerWatch,
-  createFileSearch,
-  createTextSearch,
-  createPreviewWatch,
-  writeMarkdownDraft,
-  guardPreviewFrames
-} from '../explorer'
-import { createBranchWatch, createCheckoutWatch } from '../git'
+import { writeMarkdownDraft, guardPreviewFrames } from '../explorer'
+import { explorerParts } from './explorer-parts'
 import { worktreeParts } from './worktree-parts'
 import { createReviewBoard, wireReviews } from './wire-reviews'
 import { createLanguage } from '../i18n'
@@ -315,7 +308,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   let appMenu: AppCommands | undefined
 
   function handleRequests(): void {
-    const checkouts = createCheckoutWatch()
     const dependencies: RouteDependencies = {
       automaticReview: own(wireReviews({ board, appData, worktrees, nativeSessions, files, registry, log })),
       imageNetwork: parts.imageNetwork,
@@ -352,23 +344,19 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       quit,
       registry,
       scopes,
-      explorers: createExplorerWatch({ files, watcher, scopeOf, log }),
       liveEvents,
       eventJournal,
       ownEvents,
       userExtensions,
       ...hostProcess.routes,
       images,
-      previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
-      searches: createFileSearch(),
+      // Dateien, Vorschau, Suche und Checkout je Fenster.
+      ...explorerParts({ files, watcher, scopeOf, log, images, previewTickets, textSearch: parts.textSearch }),
       agentProvider,
       assistantProvider: agentProvider.turns
         ? { ...agentProvider, turns: policy.turns(agentProvider.turns) }
         : agentProvider,
       workflowCipher: parts.workflowCipher,
-      texts: createTextSearch(parts.textSearch),
-      branches: createBranchWatch(checkouts),
-      checkouts,
       system,
       menus: parts.menus,
       appData,
