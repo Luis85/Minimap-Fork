@@ -64,7 +64,6 @@ import { environmentEventSources } from './event-sources'
 import { guardEveryPage } from '../page/page-guards'
 import { followWorkflow } from '../workflow'
 import type { AppParts } from './app-parts'
-export type { AppParts } from './app-parts'
 
 /** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
 const APP_USER_MODEL_ID = 'io.github.michaelkayos.minimap'
@@ -318,6 +317,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     const dependencies: RouteDependencies = {
       automaticReview: own(wireReviews({ board, appData, worktrees, nativeSessions, files, registry, log })),
       imageNetwork: parts.imageNetwork,
+      costBook: own(parts.costBook({ appData, worktrees, log })),
       platform,
       cli,
       directTerminalFor: session.directTerminalFor,
