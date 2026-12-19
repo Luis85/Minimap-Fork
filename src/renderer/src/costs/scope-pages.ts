@@ -9,7 +9,7 @@
 import type { SessionId } from '../../../shared/brands'
 import { m } from '../composables/use-i18n'
 import { totalOf, type CostContext, type CostTotal } from './cost-totals'
-import { moneyShare } from './money'
+import { byMoney, moneyShare } from './money'
 import { featureRows, type CostRow, type FeatureRow } from './overview'
 import { featureName, epicName } from './scope'
 import { amountValue, sessionLines, type SessionLine } from './session-lines'
@@ -80,8 +80,7 @@ function ticketLine(context: CostContext, whole: CostTotal, path: string): Ticke
   }
 }
 
-const byAmount = (a: CostRow, b: CostRow): number =>
-  b.total.money.usd - a.total.money.usd || b.total.money.tokens - a.total.money.tokens
+const byAmount = (a: CostRow, b: CostRow): number => byMoney(a.total.money, b.total.money)
 
 export function featurePage(context: CostContext, id: string): FeaturePage | undefined {
   const { assignment, root } = context.data

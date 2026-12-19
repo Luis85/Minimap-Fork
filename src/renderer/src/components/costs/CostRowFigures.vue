@@ -12,7 +12,7 @@ import CostBar from './CostBar.vue'
 const props = defineProps<{
   amount: CostAmount
   tokens: number
-  /** Der Anteil zwischen 0 und 1 (`shareRatio`). */
+  /** Der Anteil zwischen 0 und 1 (`moneyShare`). */
   share: number
   /** Woran der Anteil gemessen wird. */
   shareOf: 'folder' | 'epic' | 'feature'

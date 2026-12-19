@@ -11,7 +11,7 @@ import type { CostSessionFacts } from '../../../shared/costs/cost-data'
 import type { SessionStatus } from '../../../shared/session'
 import { m } from '../composables/use-i18n'
 import { totalOf, type CostContext, type CostTotal } from './cost-totals'
-import { moneyShare } from './money'
+import { byMoney, moneyShare } from './money'
 import type { CostRow } from './overview'
 import { sessionName } from './scope'
 import { sortRows, type SortColumn, type SortState, type SortValue } from './table-sort'
@@ -94,7 +94,7 @@ export function sessionLines(context: CostContext, ids: readonly SessionId[], wh
   return [...new Set(ids)]
     .filter((id) => counted.has(id))
     .map((id) => sessionLine(context, id, whole))
-    .sort((a, b) => b.total.money.usd - a.total.money.usd || b.total.money.tokens - a.total.money.tokens)
+    .sort((a, b) => byMoney(a.total.money, b.total.money))
 }
 
 export type SessionColumn = 'title' | 'status' | 'start' | 'runtime' | 'tokens' | 'amount' | 'share' | 'action'

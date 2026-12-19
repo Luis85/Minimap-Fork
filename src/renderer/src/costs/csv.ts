@@ -18,6 +18,7 @@
 import type { SessionId } from '../../../shared/brands'
 import type { UsageBucket } from '../../../shared/claude-data/usage-sums'
 import type { CostUsage } from '../../../shared/costs/cost-data'
+import { totalOf as total } from '../../../shared/claude-data/usage-metrics'
 import { estimateBucket, modelKey } from '../../../shared/costs/estimate'
 import { m } from '../composables/use-i18n'
 import { bucketsInRange, type CostContext } from './cost-totals'
@@ -84,7 +85,6 @@ function cell(value: Cell): string {
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
-const total = (counts: Record<string, number>): number => Object.values(counts).reduce((sum, count) => sum + count, 0)
 const seconds = (ms: number | undefined): number | undefined => (ms === undefined ? undefined : Math.round(ms / 1000))
 const usd = (value: number): number => Math.round(value * 1_000_000) / 1_000_000
 

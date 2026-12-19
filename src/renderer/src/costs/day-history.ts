@@ -94,7 +94,8 @@ export function dayKeyMove(key: string, index: number, count: number, selected: 
   return move && count > 0 ? move(index, count - 1) : undefined
 }
 
-const DAY_MS = 86_400_000
+/** Ein Kalendertag in Millisekunden (UTC, ohne Zeitumstellung). */
+export const DAY_MS = 86_400_000
 
 /** Die letzten `count` Kalendertage bis `today` (`JJJJ-MM-TT`), ältester zuerst. */
 export function lastDays(today: string, count: number): string[] {

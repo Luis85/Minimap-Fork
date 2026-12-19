@@ -6,14 +6,15 @@
  * mit eigener Summe. Die Kennzahlen aus kosten/12 stehen in `figures.ts`.
  */
 import type { SessionId } from '../../../shared/brands'
-import type { TokenCounts, UsageBucket } from '../../../shared/claude-data/usage-sums'
+import { noTokens, type UsageBucket } from '../../../shared/claude-data/usage-sums'
 import type { CostUsage } from '../../../shared/costs/cost-data'
 import { modelKey } from '../../../shared/costs/estimate'
+import { TOKEN_PRICE_KINDS, type TokenPriceKind } from '../../../shared/costs/price-edit'
 import type { SessionStatus } from '../../../shared/session'
 import { m } from '../composables/use-i18n'
 import { formatTime } from '../util/format'
 import { breakdownsOf, type BreakdownRow, type ShareRow } from './breakdowns'
-import { totalOf, type CostContext, type CostTotal } from './cost-totals'
+import { inRange, isCalendarDay, totalOf, type CostContext, type CostTotal } from './cost-totals'
 import type { CostDay } from './day-history'
 import { amountFigure, type CostFigure } from './figures'
 import { formatDuration, formatTokens } from './format'
@@ -38,10 +39,8 @@ interface ModelRow {
   share: number
 }
 
-type TokenKind = 'input' | 'output' | 'cacheWrite5m' | 'cacheWrite1h' | 'cacheRead'
-
 interface TokenKindRow {
-  kind: TokenKind
+  kind: TokenPriceKind
   money: CostMoney
   share: number
 }
@@ -75,13 +74,6 @@ export interface SessionPage {
   startedTotal?: CostTotal
 }
 
-const TOKEN_KINDS: readonly TokenKind[] = ['input', 'output', 'cacheWrite5m', 'cacheWrite1h', 'cacheRead']
-
-const inRange = (context: CostContext, buckets: readonly UsageBucket[]): UsageBucket[] => {
-  const { days } = context
-  return days ? buckets.filter((bucket) => days(bucket.day)) : [...buckets]
-}
-
 function modelRows(context: CostContext, session: CostUsage, whole: CostMoney): ModelRow[] {
   const rows = new Map<string, ModelRow>()
   const add = (bucket: UsageBucket, subagents: boolean) => {
@@ -101,24 +93,14 @@ function modelRows(context: CostContext, session: CostUsage, whole: CostMoney): 
 }
 
 /** Eine Summe mit nur einer Art der Tokens, damit der Preis je Art gilt. */
-function onlyKind(bucket: UsageBucket, kind: TokenKind): UsageBucket {
-  const tokens: TokenCounts = {
-    input: 0,
-    output: 0,
-    cacheWrite5m: 0,
-    cacheWrite1h: 0,
-    cacheRead: 0,
-    webSearch: 0,
-    webFetch: 0,
-    answers: 0
-  }
-  tokens[kind] = bucket.tokens[kind]
-  return { ...bucket, tokens }
-}
+const onlyKind = (bucket: UsageBucket, kind: TokenPriceKind): UsageBucket => ({
+  ...bucket,
+  tokens: { ...noTokens(), [kind]: bucket.tokens[kind] }
+})
 
 function tokenKindRows(context: CostContext, session: CostUsage, whole: CostMoney): TokenKindRow[] {
   const buckets = inRange(context, [...session.own, ...session.subagents])
-  return TOKEN_KINDS.map((kind) => {
+  return TOKEN_PRICE_KINDS.map((kind) => {
     const money = noMoney()
     for (const bucket of buckets)
       if (bucket.tokens[kind])
@@ -131,7 +113,7 @@ function tokenKindRows(context: CostContext, session: CostUsage, whole: CostMone
 function sessionDays(context: CostContext, session: CostUsage, id: SessionId): CostDay[] {
   const days = inRange(context, [...session.own, ...session.subagents])
     .map(({ day }) => day)
-    .filter((day) => /^\d{4}-\d{2}-\d{2}$/.test(day))
+    .filter(isCalendarDay)
     .sort()
   const [first] = days
   const last = days.at(-1)

@@ -4,6 +4,8 @@
  * dazu die Aufschlüsselung nach Werkzeug.
  */
 import type { MetricsSum } from '../../../shared/claude-data/session-metrics'
+import { totalOf as total } from '../../../shared/claude-data/usage-metrics'
+import { compareText } from '../../../shared/util/compare'
 import { m } from '../composables/use-i18n'
 import { basisLabel, formatAmount, formatCount, formatDuration, type AmountBasis, type CostAmount } from './format'
 
@@ -22,8 +24,6 @@ export interface CostFigure {
 export function amountFigure(amount: CostAmount, basis: AmountBasis): CostFigure {
   return { value: formatAmount(amount), label: amount.kind === 'unknown' ? '' : basisLabel(basis), amount }
 }
-
-const total = (counts: Record<string, number>): number => Object.values(counts).reduce((sum, count) => sum + count, 0)
 
 /** Geänderte Dateien und Pull Requests, mit denen aus Momentaufnahmen anderer Rechner, die nur als Zahl kommen (kosten/09). */
 export const changedFileCount = (sum: Pick<MetricsSum, 'changedFiles' | 'unlisted'>): number =>
@@ -72,7 +72,7 @@ export function toolRows(sum: Pick<MetricsSum, 'tools' | 'failedTools'>): ToolRo
   const names = [...new Set([...Object.keys(sum.tools), ...Object.keys(sum.failedTools)])]
   return names
     .map((name) => ({ name, calls: sum.tools[name] ?? 0, failed: sum.failedTools[name] ?? 0 }))
-    .sort((a, b) => b.calls - a.calls || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .sort((a, b) => b.calls - a.calls || compareText(a.name, b.name))
 }
 
 /**
@@ -111,5 +111,5 @@ export function countRows(counts: Record<string, number>): CountRow[] {
   return Object.entries(counts)
     .filter(([, count]) => count > 0)
     .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+    .sort((a, b) => b.count - a.count || compareText(a.name, b.name))
 }

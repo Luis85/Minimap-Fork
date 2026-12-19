@@ -50,12 +50,15 @@ export function costContext(data: CostData, range: CostRange): CostContext {
   return context
 }
 
-/** Die Summen der Session im Zeitraum. */
-export function bucketsInRange(context: CostContext, session: CostUsage): UsageBucket[] {
-  const all = Object.values(session.buckets)
+/** Die Summen `buckets`, die im Zeitraum liegen. */
+export function inRange(context: CostContext, buckets: readonly UsageBucket[]): UsageBucket[] {
   const { days } = context
-  return days ? all.filter((bucket) => days(bucket.day)) : all
+  return days ? buckets.filter((bucket) => days(bucket.day)) : [...buckets]
 }
+
+/** Die Summen der Session im Zeitraum. */
+export const bucketsInRange = (context: CostContext, session: CostUsage): UsageBucket[] =>
+  inRange(context, Object.values(session.buckets))
 
 /** Geld und Tokens einer Session im Zeitraum. */
 function sessionMoney(context: CostContext, session: CostUsage): CostMoney {
@@ -102,14 +105,15 @@ export function totalOf(context: CostContext, ids: Iterable<SessionId>): CostTot
   return { sum, money, amount: moneyAmount(money), ids: counted, ranged: context.days !== undefined }
 }
 
-const DAY = /^\d{4}-\d{2}-\d{2}$/
+/** Ein Kalendertag `JJJJ-MM-TT`; andere Schlüssel (etwa ein leerer Tag) zählen in keinem Verlauf. */
+export const isCalendarDay = (day: string): boolean => /^\d{4}-\d{2}-\d{2}$/.test(day)
 
 /** Der erste und der letzte Kalendertag mit Tokens über alle Sessions; ohne Tokens fehlen beide. */
 export function activeDays(data: Pick<CostData, 'sessions'>): { first?: string; last?: string } {
   const days: { first?: string; last?: string } = {}
   for (const session of data.sessions)
     for (const { day } of [...session.own, ...session.subagents]) {
-      if (!DAY.test(day)) continue
+      if (!isCalendarDay(day)) continue
       if (days.first === undefined || day < days.first) days.first = day
       if (days.last === undefined || day > days.last) days.last = day
     }

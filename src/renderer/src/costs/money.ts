@@ -9,7 +9,7 @@ import type { TokenCounts, UsageBucket } from '../../../shared/claude-data/usage
 import type { CostData } from '../../../shared/costs/cost-data'
 import { estimateBucket, modelKey, type PriceTable } from '../../../shared/costs/estimate'
 import { BUILT_IN_PRICES } from '../../../shared/costs/prices'
-import { amountOf, type CostAmount } from './format'
+import { amountOf, shareRatio, type CostAmount } from './format'
 
 export interface CostMoney {
   /** Der geschätzte Betrag der Summen mit Preis, in US-Dollar. */
@@ -96,8 +96,7 @@ export function moneyAmount(money: CostMoney): CostAmount {
  * bekannten Betrag, an den Tokens.
  */
 export function moneyShare(part: CostMoney, whole: CostMoney): number {
-  if (whole.usd > 0) return Math.min(1, Math.max(0, part.usd / whole.usd))
-  return whole.tokens > 0 ? Math.min(1, Math.max(0, part.tokens / whole.tokens)) : 0
+  return whole.usd > 0 ? shareRatio(part.usd, whole.usd) : shareRatio(part.tokens, whole.tokens)
 }
 
 /** Größerer Betrag zuerst, bei gleichem mehr Tokens. */

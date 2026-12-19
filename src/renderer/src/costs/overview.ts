@@ -10,10 +10,10 @@ import type { SessionId } from '../../../shared/brands'
 import type { SessionStatus } from '../../../shared/session'
 import { m } from '../composables/use-i18n'
 import { activeDays, costContext, moneyByBucket, totalOf, type CostContext, type CostTotal } from './cost-totals'
-import { fillDays, lastDays, type CostDay } from './day-history'
+import { DAY_MS, fillDays, lastDays, type CostDay } from './day-history'
 import { byMoney, moneyAmount, moneyShare } from './money'
 import type { CostRange } from './range'
-import { sessionName } from './scope'
+import { epicName, featureName, sessionName } from './scope'
 
 /** Eine Zeile mit ihrer Summe und ihrem Anteil am Ordner (0 bis 1). */
 export interface CostRow {
@@ -60,9 +60,8 @@ interface CostsOverview {
 const TOP_SESSIONS = 5
 /** Höchstens so viele Tage zeigt der Verlauf über „Alles“. */
 const MAX_HISTORY_DAYS = 366
-const DAY_MS = 86_400_000
 
-const byTotal = (a: CostRow, b: CostRow): number =>
+const byTotal = (a: Pick<CostRow, 'total' | 'title'>, b: Pick<CostRow, 'total' | 'title'>): number =>
   byMoney(a.total.money, b.total.money) || a.title.localeCompare(b.title)
 
 /** Die Tage des Verlaufs: 7 oder 30 bis heute, „Alles“ vom ersten Tag mit Tokens an. */
@@ -96,7 +95,7 @@ export function featureRows(context: CostContext, whole: CostTotal, ids: readonl
   for (const id of ids) {
     const node = assignment.features[id]
     if (!node) continue
-    const row = rowOf(context, whole, id, names.features[id]?.title ?? id, node.sessions)
+    const row = rowOf(context, whole, id, featureName(context.data, id), node.sessions)
     if (!row.total.sum.sessions) continue
     const counted = new Set(row.total.ids)
     const tickets = node.tickets.filter((path) =>
@@ -108,13 +107,13 @@ export function featureRows(context: CostContext, whole: CostTotal, ids: readonl
 }
 
 function epicGroups(context: CostContext, folder: CostTotal): EpicGroup[] {
-  const { assignment, names } = context.data
+  const { assignment } = context.data
   const groups: EpicGroup[] = []
   for (const node of Object.values(assignment.epics)) {
-    const row = rowOf(context, folder, node.id, names.epics[node.id]?.title ?? node.id, node.sessions)
+    const row = rowOf(context, folder, node.id, epicName(context.data, node.id), node.sessions)
     if (row.total.sum.sessions) groups.push({ ...row, features: featureRows(context, folder, node.features) })
   }
-  groups.sort((a, b) => byMoney(a.total.money, b.total.money) || a.title.localeCompare(b.title))
+  groups.sort(byTotal)
   const { features, sessions } = assignment.withoutEpic
   const without = rowOf(context, folder, '', m().costs.groups.noEpic, sessions)
   if (without.total.sum.sessions) {
@@ -128,7 +127,7 @@ function epicGroups(context: CostContext, folder: CostTotal): EpicGroup[] {
 function placeOf(context: CostContext, id: SessionId): string {
   const { assignment, names } = context.data
   const place = assignment.sessions[id]
-  const feature = (key: string | undefined) => (key === undefined ? undefined : (names.features[key]?.title ?? key))
+  const feature = (key: string | undefined) => (key === undefined ? undefined : featureName(context.data, key))
   if (place?.tickets.length) {
     const numbers = place.tickets.map((path) => `#${names.tickets[path]?.number ?? path}`).join(', ')
     const first = feature(assignment.tickets[place.tickets[0] ?? '']?.feature)
@@ -137,7 +136,7 @@ function placeOf(context: CostContext, id: SessionId): string {
   const direct = feature(place?.features[0])
   if (direct) return direct
   const epic = place?.epics[0]
-  return epic ? (names.epics[epic]?.title ?? epic) : m().costs.groups.noTicket
+  return epic ? epicName(context.data, epic) : m().costs.groups.noTicket
 }
 
 /** Hat die Session im Zeitraum Verbrauch: Tokens oder einen gemeldeten Betrag? */
