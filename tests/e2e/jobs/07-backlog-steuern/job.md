@@ -244,3 +244,18 @@ Datei: `backlog-ordnen.e2e.mjs` (workflow-board/61)
 1. `.minimap/workflow.json` mit den Epics „Wegenetz“ und „Dorfleben“, Umgebung Nordlicht öffnen, „Feature Backlog“ → Wegenetz vor Dorfleben.
 2. „Dorfleben“ auf die obere Hälfte von „Wegenetz“ ziehen → Dorfleben vor Wegenetz.
 3. `workflow.json` → `epics` in der neuen Reihenfolge.
+
+## 11. Features dem Autopilot geben
+
+Datei: `features-dem-autopilot-geben.e2e.mjs` (workflow-board/62)
+
+- **Auslöser:** der Schalter „Autopilot“ neben einer Epic-Karte im Feature Backlog.
+- **Ergebnis:** Der Schalter ist an, die `spec.md` jedes Features des Epics trägt `autopilot: true`, und im Epic sind die Schalter der Features an.
+- **Grenzen:** Klick im Fenster, IPC, die `spec.md` der Features auf der Platte und der Dateiwächter.
+
+### Journey: Der Schalter am Epic markiert alle seine Features in ihrer spec.md
+
+1. `.minimap/workflow.json` mit dem Epic „Wegenetz“, zwei Features mit `epic: wegenetz`, Umgebung Nordlicht öffnen, „Feature Backlog“ → Schalter „Autopilot Wegenetz“ aus.
+2. Schalter „Autopilot Wegenetz“ klicken → an.
+3. Die `spec.md` beider Features → `autopilot: true`.
+4. Epic „Wegenetz“ öffnen → die Schalter „Autopilot Pfade“ und „Autopilot Brücken“ an.
