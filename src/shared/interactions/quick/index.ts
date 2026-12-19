@@ -22,12 +22,14 @@
  */
 import { choiceType } from './choice'
 import { composeType } from './compose'
+import { styleType } from './style'
 import type { AnyQuickType } from './quick-type'
 
 const QUICK_TYPES = {
   choice: choiceType,
   // Kein Kurztyp, sondern der Compose-Grundbaum (Stufe `compose`, Ticket 11); derselbe Weg durch Vertrag und Rahmen.
-  compose: composeType
+  compose: composeType,
+  style: styleType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
 /** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */

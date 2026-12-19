@@ -8,6 +8,7 @@ import type { Failure } from '../../../shared/failure'
 import { shownInFrame, type FrameItem } from '../../../shared/interactions/frame'
 import type { InteractionMessages } from '../../../shared/i18n/de/interactions'
 import { composePayloadOf } from '../../../shared/interactions/quick/compose-tree'
+import { stylePayloadOf } from '../../../shared/interactions/quick/style'
 import { composePreviewOf } from './compose-view'
 
 export { hasDraft } from './compose-view'
@@ -77,8 +78,10 @@ export function technicalOf(item: FrameItem, own?: string): string | undefined {
     const text = own.trim()
     return text ? JSON.stringify({ kind: 'custom_answer', ...base, payload: { text } }, null, 2) : undefined
   }
-  if (item.compose) {
-    const payload = composePayloadOf(item.compose, item.values ?? {})
+  if (item.style || item.compose) {
+    const payload = item.style
+      ? stylePayloadOf(item.style, item.values)
+      : composePayloadOf(item.compose ?? [], item.values ?? {})
     return payload && JSON.stringify({ kind: 'answer', ...base, payload }, null, 2)
   }
   if (!item.draft) return undefined

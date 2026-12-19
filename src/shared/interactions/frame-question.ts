@@ -7,10 +7,10 @@
 import { pageOf } from './custom-page'
 import { finalReason, type Interaction } from './interaction'
 import { refuse, type Refusal } from './reasons'
-import { QUICK_TYPE_NAMES, type QuickTypeName } from './quick/index'
+import { QUICK_TYPE_NAMES, quickTypeOf, type QuickTypeName } from './quick/index'
 import type { QuickFrame } from './quick/quick-type'
 import { quickFrameOf } from './quick/read'
-import { leafOf, valueFits, type ComposeValue } from './quick/compose-tree'
+import { leafOf, valueFits, type ComposeValue, type ComposeValues } from './quick/compose-tree'
 
 export interface FrameQuestion extends QuickFrame {
   /** Der Baustein im Rahmen; fehlt bei einer Custom-Seite, die im Gast läuft. */
@@ -30,10 +30,14 @@ export function frameQuestionOf(interaction: Interaction): FrameQuestion | undef
   return quick && { ...quick, block }
 }
 
-/** Eine Auswahl im Baustein: eine Option (Custom-Form, choice) oder der Wert eines Blatts im Compose-Baum. */
+/**
+ * Eine Auswahl im Baustein: eine Option (Custom-Form, choice), der Wert eines Blatts im Compose-Baum oder der ganze
+ * Entwurf eines Bausteins, der mehrere Felder auf einmal setzt (`values`, Stilauswahl, Ticket 47).
+ */
 export type FrameSelection =
   | { version: number; optionId: string }
   | { version: number; leafId: string; value: ComposeValue }
+  | { version: number; values: ComposeValues }
 
 /**
  * Ob der Rahmen eine Auswahl im Baustein setzen darf (Ticket 11): nur bei einem Kurztyp, für die aktuelle Fassung
@@ -51,6 +55,10 @@ export function selectable(
   if (final) return final
   if (interaction.version !== choice.version) return refuse('conflict', '/version')
   if (interaction.state !== 'pending') return refuse('closed')
+  if ('values' in choice) {
+    const fits = quickTypeOf(interaction.content.type)?.fitsValues?.(interaction.content, choice.values)
+    return fits ? shown : refuse('invalid_input', '/values')
+  }
   if ('optionId' in choice) {
     const offered = !shown.compose && shown.question.options.some((option) => option.id === choice.optionId)
     return offered ? shown : refuse('invalid_input', '/optionId')

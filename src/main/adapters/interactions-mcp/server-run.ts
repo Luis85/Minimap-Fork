@@ -46,9 +46,9 @@ export const SERVER_INSTRUCTIONS =
 
 /**
  * Steigt mit jeder Erweiterung der Werkzeuge (Q90); 1.1: Kurzformat (agent-driven-interactions/42);
- * 1.3: Blatt `compare` im Compose-Baum (agent-driven-interactions/36).
+ * 1.3: Blatt `compare` im Compose-Baum (agent-driven-interactions/36); 1.4: Kurztyp `style` (agent-driven-interactions/47).
  */
-const SERVER_VERSION = '1.3.0'
+const SERVER_VERSION = '1.4.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')
