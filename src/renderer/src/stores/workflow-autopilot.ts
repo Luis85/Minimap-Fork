@@ -1,78 +1,102 @@
 /**
  * Der Schalter „Autopilot“ an Feature und Epic (workflow-board/62, Q116):
- * setzt oder entfernt `autopilot: true` in der `spec.md` der Features. Bis der
- * Dateiwächter den neuen Stand bringt, zeigt der Schalter den Wert, der gerade
- * geschrieben wird; scheitert das Schreiben, gilt wieder der gespeicherte.
+ * setzt oder entfernt `autopilot: true` in der `spec.md` der Features. Der
+ * Schalter zeigt sofort den gewollten Wert und behält ihn, bis das Board ihn
+ * zeigt; scheitert das Schreiben, gilt wieder der gespeicherte. Schreiben gehen
+ * nacheinander hinaus: Ein Klick, während eines läuft, wartet und gilt danach.
+ * Die Regeln stehen in `workflow/autopilot-switch.ts`.
  */
 import { shallowReactive, watch } from 'vue'
-import type { Feature, FeatureAutopilotResult } from '../../../shared/workflow/model'
+import type { Feature } from '../../../shared/workflow/model'
 import { epicAutopilot, epicFeatureIds } from '../../../shared/workflow/feature-autopilot'
 import { api } from '../app/api'
-import { m } from '../composables/use-i18n'
-import { errorText } from '../errors/readable-error'
-import { editEffect } from '../workflow/feature-dialogs'
+import {
+  autopilotRefusal,
+  keepsAfterWrite,
+  keepsPending,
+  shownAutopilot,
+  type AutopilotOutcome,
+  type AutopilotRefusal,
+  type PendingAutopilot
+} from '../workflow/autopilot-switch'
 
-/** `ok`: geschrieben (oder nichts zu tun); sonst der Text des Hinweises. */
-type AutopilotSwitched = { ok: true } | { ok: false; message: string }
+/** `ok`: geschrieben (oder nichts zu tun); sonst der Grund aus einer geschlossenen Menge, die Ansicht nennt ihn. */
+type AutopilotSwitched = { ok: true } | ({ ok: false } & AutopilotRefusal)
+
+type Outcomes = { feature: string; outcome: AutopilotOutcome }[]
 
 interface Deps {
   features: () => readonly Feature[]
 }
 
 export function autopilotActions({ features }: Deps) {
-  /** Der Wert, der für ein Feature gerade geschrieben wird oder eben geschrieben wurde. */
-  const pending = shallowReactive(new Map<string, boolean>())
-  /** Geschrieben, aber der Dateiwächter brachte den Stand noch nicht: Der nächste Stand gilt. */
-  const settled = new Set<string>()
+  /** Der gewollte Wert je Feature, bis das Board ihn zeigt. */
+  const pending = shallowReactive(new Map<string, PendingAutopilot>())
+  /** Je Feature, wie viele Schreiben noch ausstehen, auch wartende. */
+  const outstanding = new Map<string, number>()
+  let queue: Promise<unknown> = Promise.resolve()
+
+  const featureOf = (id: string): Feature | undefined => features().find((one) => one.id === id)
+  const writing = (id: string): boolean => (outstanding.get(id) ?? 0) > 0
 
   watch(features, (now) => {
-    for (const [id, on] of pending) {
-      const stored = now.find((one) => one.id === id)
-      if (!stored || stored.autopilot === on || settled.has(id)) {
+    for (const [id, entry] of pending) {
+      if (
+        !keepsPending(
+          entry,
+          now.find((one) => one.id === id),
+          writing(id)
+        )
+      )
         pending.delete(id)
-        settled.delete(id)
-      }
     }
   })
 
-  const isOn = (feature: Pick<Feature, 'id' | 'autopilot'>): boolean => pending.get(feature.id) ?? feature.autopilot
+  const isOn = (feature: Pick<Feature, 'id' | 'autopilot'>): boolean =>
+    shownAutopilot(pending.get(feature.id), feature.autopilot)
 
   /** Wie viele Features des Epics an sind, von wie vielen (ohne eingestellte). */
   const epicCount = (epic: string): { on: number; of: number } => epicAutopilot(features(), epic, isOn)
 
-  function failure(results: readonly FeatureAutopilotResult[]): string | undefined {
-    const failed = results.filter(({ result }) => result.kind !== 'saved')
-    if (!failed.length) return undefined
-    // Scheitert eines, steht der Grund als Wort da; scheitern mehrere, ihre Namen.
-    const effect = editEffect(failed[0]!.result)
-    if (failed.length === 1 && effect.kind === 'writeFailed') return m().workflow.ticket.writeFailed(effect.message)
-    if (failed.length === 1 && (effect.kind === 'gone' || effect.kind === 'outside'))
-      return m().workflow.editFeature[effect.kind]
-    const titleOf = (id: string): string => features().find((one) => one.id === id)?.title ?? id
-    return m().workflow.epic.notSaved(failed.map(({ feature }) => titleOf(feature)))
+  async function write(ids: readonly string[], on: boolean): Promise<Outcomes> {
+    // Ab hier zählt ein neuer Stand der `spec.md` als Änderung nach diesem Schreiben.
+    for (const id of ids) {
+      const entry = pending.get(id)
+      if (entry) pending.set(id, { ...entry, base: featureOf(id)?.specHash })
+    }
+    const results = await api.workflow.setFeatureAutopilot({ autopilot: on, features: [...ids] }).catch(() => undefined)
+    return ids.map((id) => ({
+      feature: id,
+      outcome: results?.find(({ feature }) => feature === id)?.result ?? { kind: 'unreachable' }
+    }))
   }
 
-  /** Schaltet diese Features; eines, dessen Schreiben noch läuft, bleibt, wie es ist. */
+  function settle(outcomes: Outcomes): void {
+    for (const { feature: id, outcome } of outcomes) {
+      const left = (outstanding.get(id) ?? 1) - 1
+      if (left > 0) outstanding.set(id, left)
+      else outstanding.delete(id)
+      const entry = pending.get(id)
+      if (entry && !keepsAfterWrite(entry, outcome, featureOf(id), writing(id))) pending.delete(id)
+    }
+  }
+
+  /** Schaltet diese Features, nach allen Schreiben davor; das Ergebnis gilt für jedes von ihnen. */
   async function switchFeatures(ids: readonly string[], on: boolean): Promise<AutopilotSwitched> {
-    const wanted = ids.filter((id) => !pending.has(id) || settled.has(id))
-    if (!wanted.length) return { ok: true }
-    for (const id of wanted) {
-      settled.delete(id)
-      pending.set(id, on)
+    if (!ids.length) return { ok: true }
+    for (const id of ids) {
+      pending.set(id, { on, base: featureOf(id)?.specHash })
+      outstanding.set(id, (outstanding.get(id) ?? 0) + 1)
     }
-    try {
-      const results = await api.workflow.setFeatureAutopilot({ autopilot: on, features: [...wanted] })
-      for (const { feature, result } of results) {
-        const stored = features().find((one) => one.id === feature)
-        if (result.kind === 'saved' && stored && stored.autopilot !== on) settled.add(feature)
-        else pending.delete(feature)
-      }
-      const message = failure(results)
-      return message ? { ok: false, message } : { ok: true }
-    } catch (error) {
-      for (const id of wanted) pending.delete(id)
-      return { ok: false, message: m().workflow.ticket.writeFailed(errorText(error)) }
-    }
+    const done = queue
+      .then(() => write(ids, on))
+      .then((outcomes) => {
+        settle(outcomes)
+        return outcomes
+      })
+    queue = done
+    const refusal = autopilotRefusal(await done)
+    return refusal ? { ok: false, ...refusal } : { ok: true }
   }
 
   /** Alle Features des Epics an oder aus, ohne eingestellte. */
