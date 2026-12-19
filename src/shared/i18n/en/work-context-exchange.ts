@@ -10,6 +10,8 @@ export const workContextExchange: Messages['workContextExchange'] = {
   derivations: 'Derived',
   withheld: (privateCount: number, notExported: number) =>
     `Excluded · ${privateCount} private · ${notExported} not cleared for export`,
+  masked: (credentials: number, paths: number) =>
+    `Entries excluded · ${credentials} with credentials · ${paths} with internal path`,
   refused: (count: number) => (count === 1 ? '1 derived document locked' : `${count} derived documents locked`),
   check: 'Review export',
   write: 'Write file',

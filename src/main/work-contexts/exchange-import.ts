@@ -27,6 +27,7 @@ import type { FactFiles } from './checkout-facts'
 import type { ExchangeQueue } from './exchange-queue'
 import { baseFor, namedRows, reconcileOf } from './exchange-reconcile'
 import { fileOf, projectTarget, type ExchangeFiles, type Located, type Project, type Refusal } from './exchange-target'
+import { maskSensitive } from '../../shared/work-contexts/sensitive-text'
 
 type Access<T> = Promise<WorkContextAccess<T>>
 type ProjectOf = (environment: string) => Promise<Project | Refusal>
@@ -71,7 +72,9 @@ export function importMethods(
   files: ExchangeFiles | undefined,
   projectOf: ProjectOf,
   now: () => number,
-  oneExchangeAtATime: ExchangeQueue
+  oneExchangeAtATime: ExchangeQueue,
+  /** Wie beim Export: Einträge mit Zugangsdaten oder internen Pfaden bleiben außen vor (Ticket 67.2). */
+  internal: readonly string[] = []
 ): WorkContextImport {
   async function compute(environment: string, id: string, checkoutId: string): Promise<{ value: Computed } | Refusal> {
     const found = await projectTarget({ store, factFiles, files, projectOf }, environment, id, checkoutId)
@@ -84,8 +87,9 @@ export function importMethods(
     id: string,
     checkoutId: string
   ): Promise<{ value: Computed } | Refusal> {
-    const material = await store.exchangeMaterial(project.projectId, id, checkoutId)
-    if (!('value' in material)) return material
+    const read = await store.exchangeMaterial(project.projectId, id, checkoutId)
+    if (!('value' in read)) return read
+    const material = { value: maskSensitive(read.value, { root: target.root, internal }) }
     const { file } = await fileOf(target, material.value, io)
     const where = { projectId: project.projectId, id }
     const empty = { revision: material.value.revision, file: file?.version ?? 'absent', target: target.digest }

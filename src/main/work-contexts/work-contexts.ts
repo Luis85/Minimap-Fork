@@ -157,7 +157,9 @@ export function createWorkContexts(
   files: FactFiles & LinkFiles,
   now: () => number = Date.now,
   /** Dateien der Arbeitskopien für den Export (Ticket 67); ohne sie ist er nicht verfügbar. */
-  exchangeFiles?: ExchangeFiles
+  exchangeFiles?: ExchangeFiles,
+  /** Profil, Nutzerdaten und Protokolle: Pfade darin gehen nie in eine Datei (Ticket 67.2). */
+  internalPaths: readonly string[] = []
 ): WorkContexts {
   // Export und Import einer Datei laufen nacheinander, über alle Fenster (S-69).
   const exchangeQueue = createExchangeQueue()
@@ -245,8 +247,8 @@ export function createWorkContexts(
       events.switching(environment, session, undefined, () => sessions.detachSession(environment, session)),
     ...knowledgeSourceMethods(store, projectOf, announce),
     ...derivationMethods(store, projectOf, now),
-    ...exchangeMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue),
-    ...importMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue),
+    ...exchangeMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue, internalPaths),
+    ...importMethods(store, files, exchangeFiles, projectOf, now, exchangeQueue, internalPaths),
     ...deletionMethods(store, projectOf, exchangeFiles),
     // Fortsetzung in einem neuen Chat (Ticket 70): eigene Ableitung, eigene Prüfung beim Versand,
     // verkettet hinter dem Grundkontext (58), damit `routeNative` keinen weiteren Anschluss braucht.

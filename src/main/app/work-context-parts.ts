@@ -5,6 +5,7 @@
  * laut `claude agents`. Ohne lesbare PID gibt es keinen Nachweis und damit keine Bindung.
  */
 import { randomBytes, randomUUID } from 'node:crypto'
+import { homedir } from 'node:os'
 import { sessionIdFrom, type AbsolutePath } from '../../shared/brands'
 import { workContextMcp as mcpEntries } from '../../shared/contract/work-context-mcp'
 import { pathPlatformFor } from '../../shared/path-containment'
@@ -33,7 +34,12 @@ interface WorkContextSources {
 export function workContextParts(sources: WorkContextSources) {
   const { own, parts, appFiles, cli, sessions, nativeSessions, broadcast } = sources
   const workContexts = own(
-    createWorkContexts(parts.workContexts(appFiles.file), sources.gitFiles, Date.now, sources.files)
+    createWorkContexts(parts.workContexts(appFiles.file), sources.gitFiles, Date.now, sources.files, [
+      // Profil, Nutzerdaten und Protokolle: Pfade darin verlassen den Bestand nie (Ticket 67.2).
+      homedir(),
+      appFiles.file(),
+      appFiles.logFolder()
+    ])
   )
   async function terminalOf(environment: AbsolutePath, session: string) {
     const id = sessionIdFrom(session)

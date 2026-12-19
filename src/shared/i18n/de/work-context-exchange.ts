@@ -9,6 +9,8 @@ export const workContextExchange = {
   derivations: 'Ableitungen',
   withheld: (privateCount: number, notExported: number) =>
     `Ausgeschlossen · ${privateCount} privat · ${notExported} ohne Exportfreigabe`,
+  masked: (credentials: number, paths: number) =>
+    `Einträge ausgeschlossen · ${credentials} mit Zugangsdaten · ${paths} mit internem Pfad`,
   refused: (count: number) => (count === 1 ? '1 Ableitung gesperrt' : `${count} Ableitungen gesperrt`),
   check: 'Export prüfen',
   write: 'Datei schreiben',
