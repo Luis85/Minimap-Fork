@@ -1,14 +1,14 @@
 /**
  * Dateien der Umgebung im Speicher für Unit-Tests ohne Platte (architecture/53). Ausgeführt
  * sind `kind`, `list`, `readText`, `writeText`, `update` und `stat` (dasselbe `update` wie im
- * Node-Adapter, `adapters/node-files/update.ts`); jede andere Methode wirft, damit ein
+ * Node-Adapter, `adapters/node-files/update.ts`), dazu `resolve` ohne Verweise; jede andere Methode wirft, damit ein
  * Test, der mehr braucht, es merkt. Diese Methoden bestehen dieselbe Konformitätssuite
  * wie der Node-Adapter (`tests/files/conformance.ts`, architecture/90). Einträge: Pfad
  * relativ zur Umgebung mit `/` und Inhalt als Text oder Bytes; Ordner ergeben sich aus
  * den Pfaden. Verweise kennt der Fake nicht; schreibgeschützt ist nur, was `readOnly` nennt. Übergeben wie der
  * Node-Adapter, etwa `readWorkflow(memoryFiles({ … }), umgebung, root)`.
  */
-import type { AbsolutePath, EntryPath } from '@src/shared/brands'
+import { absolutePath, entryPath, type AbsolutePath, type EntryPath } from '@src/shared/brands'
 import { sha1OfBytes, sha256OfBytes, sha256OfText } from '../../src/main/adapters/node-hash'
 import { updateText } from '../../src/main/adapters/node-files/update'
 import { decodeText } from '../../src/shared/text-shape'
@@ -152,7 +152,14 @@ export function memoryFiles(
     probeMove: unsupported('probeMove'),
     checkReference: unsupported('checkReference'),
     writing: unsupported('writing'),
-    resolve: unsupported('resolve'),
+    // Ohne Verweise ist das Ziel der Eintrag selbst; außerhalb der Konformitätssuite (`MEMORY_FILES_METHODS`).
+    async resolve(environment, entry) {
+      const path = typeof entry === 'string' ? normalized(entry) : undefined
+      if (!path) return { kind: 'outside' }
+      const at = absolutePath(`${environment.replace(/\/+$/, '')}/${path}`)
+      if (!files.has(path) && !isFolder(path)) return { kind: 'absent', path: at }
+      return { kind: 'entry', path: at, target: at, entry: entryPath(path) }
+    },
     readTextAt: unsupported('readTextAt'),
     folderAt: unsupported('folderAt'),
     hash: { sha1OfBytes, sha256OfText },

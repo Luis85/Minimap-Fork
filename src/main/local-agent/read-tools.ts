@@ -2,9 +2,10 @@
  * Die lesenden eigenen Werkzeuge (G14): `read_file`, `list_dir` und `search`, ohne Freigabe. Alles geht über die
  * Ports; der Datei-Port löst jeden Pfad bei jedem Aufruf auf und weist draußen, auch über Verweise, ab (G4).
  */
-import { childEntry, type EntryPath } from '../../shared/brands'
+import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { FileReason } from '../../shared/file-problem'
 import { OWN_TOOL_LIMITS, type ToolReason } from '../../shared/local-agent/tools'
+import { entryInside, pathPlatformFor } from '../../shared/path-containment'
 import type { TextLineMatch } from '../../shared/text-search'
 import type { EnvironmentFiles, FolderEntry } from '../ports/environment-files'
 import type { TextSearch } from '../ports/text-search'
@@ -57,12 +58,26 @@ export const listDirTool = (files: EnvironmentFiles): LocalTool =>
     return resultStep({ text: shown.length ? shown.join('\n') : '(empty folder)' })
   })
 
-const within = (scope: EntryPath, path: string): boolean => !scope || path === scope || path.startsWith(`${scope}/`)
+const within = (scope: string, path: string): boolean => !scope || path === scope || path.startsWith(`${scope}/`)
 
 const matchLine = (match: TextLineMatch): string => `${match.path}:${match.line}: ${match.text.trim()}`
 
-/** Sucht im Arbeitsordner und behält, was unter `scope` liegt; bricht nach `searchMatches` Treffern ab. */
-async function collect(search: TextSearch, context: ToolContext, pattern: string, scope: EntryPath) {
+/**
+ * Wo `scope` nach dem Auflösen aller Verweise liegt, als Eintrag im Arbeitsordner (G4): ripgrep folgt beim Gehen
+ * keinem Verweis. Draußen: `outside`, nie eine Suche dort.
+ */
+async function realScope(files: EnvironmentFiles, folder: AbsolutePath, scope: EntryPath) {
+  const resolved = await files.resolve(folder, scope)
+  if (resolved.kind !== 'entry') return { reason: 'outside' as const }
+  const real = entryInside(folder, resolved.target, pathPlatformFor(process.platform))
+  return real === undefined ? { reason: 'outside' as const } : { value: real }
+}
+
+/**
+ * Sucht unter `real` (ganz bei `''`), behält, was darunter liegt, und nennt es unter `scope`, dem Pfad des Modells;
+ * bricht nach `searchMatches` Treffern ab.
+ */
+async function collect(search: TextSearch, context: ToolContext, pattern: string, scope: EntryPath, real: string) {
   const stop = new AbortController()
   const abort = (): void => stop.abort()
   context.signal?.addEventListener('abort', abort, { once: true })
@@ -75,12 +90,14 @@ async function collect(search: TextSearch, context: ToolContext, pattern: string
         query: pattern,
         signal: stop.signal,
         perFile: OWN_TOOL_LIMITS.searchPerFile,
-        lineLength: OWN_TOOL_LIMITS.searchLineLength
+        lineLength: OWN_TOOL_LIMITS.searchLineLength,
+        ...(real && { scope: real })
       },
       (matches) => {
         for (const match of matches) {
-          if (!within(scope, match.path)) continue
-          if (kept.length < OWN_TOOL_LIMITS.searchMatches) kept.push(match)
+          if (!within(real, match.path)) continue
+          const path = real === scope ? match.path : scope + match.path.slice(real.length)
+          if (kept.length < OWN_TOOL_LIMITS.searchMatches) kept.push({ ...match, path })
           else more = true
         }
         if (more) stop.abort()
@@ -96,11 +113,15 @@ export const searchTool = (files: EnvironmentFiles, search: TextSearch): LocalTo
   ownTool('search', 'none', async ({ pattern, path = '' }, context) => {
     const scope = entryOf(context.folder, path, true)
     if (typeof scope !== 'string') return refusedStep(scope.reason)
+    let real = ''
     if (scope) {
       const kind = await files.kind(context.folder, scope)
       if (typeof kind !== 'string') return refusedStep(kind.reason)
+      const resolved = await realScope(files, context.folder, scope)
+      if ('reason' in resolved) return refusedStep(resolved.reason)
+      real = resolved.value
     }
-    const { end, kept, more } = await collect(search, context, pattern, scope)
+    const { end, kept, more } = await collect(search, context, pattern, scope, real)
     if ('reason' in end) return refusedStep(end.reason === 'rg-missing' ? 'search-unavailable' : 'failed')
     if (kept.length === 0) return resultStep({ text: 'No matches.' })
     const lines = kept.map(matchLine)
