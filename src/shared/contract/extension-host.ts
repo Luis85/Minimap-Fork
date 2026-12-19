@@ -2,8 +2,9 @@
  * Vertrag zwischen Kern und Erweiterungs-Host-Prozess (erweiterungen/12, Q12, Q20, Q23, ADR 0024): nur die
  * Verbindung der Art `extension-host` darf rufen, nie ein Fenster. Der Host holt die Haupt-Teile mit ihrem geprüften
  * Code (`parts`) und den Cursor zum Nachlesen (`cursor`), sagt vor dem Code einer Erweiterung, wem ein Absturz gilt (`enter`), meldet ein Bündel, das nicht
- * lädt (`failed`), beantwortet Aufrufe des eigenen Vertrags `ext.<id>.*` (`reply`) und Lebenszeichen (`alive`).
- * Vom Kern kommen die Aufrufe (`called`) und die Frage nach einem Lebenszeichen (`ping`).
+ * lädt (`failed`), beantwortet Aufrufe des eigenen Vertrags `ext.<id>.*` und Eingriffe (`reply`) und Lebenszeichen
+ * (`alive`). Vom Kern kommen die Aufrufe (`called`), die Fragen an Eingreifer (`intercept`, architecture/136) und die
+ * Frage nach einem Lebenszeichen (`ping`).
  *
  * Eine Instanz heißt wie die Adresse ihrer Dateien: `<id>` aus den Nutzerdaten, `<id>.<scope>` aus einem vertrauten
  * Ordner (erweiterungen/11).
@@ -11,6 +12,7 @@
 import * as v from 'valibot'
 import { eventIdSchema } from '../brands'
 import { CALL_REASONS } from '../extension-api/own-contract'
+import { INTERCEPT_LEVELS } from '../extension-api/intercept'
 import { event, message, none, request } from './define'
 import { cliName } from './values'
 
@@ -62,6 +64,15 @@ export const extensionHost = {
   called: event(
     'extension-host.called',
     v.object({ call: callId, key: instanceKey, name: cliName, input: v.unknown() }),
+    host
+  ),
+  /**
+   * Vor einem Lauf oder einer Aufgabe: Was sagt der Eingreifer der Instanz `key` zum Schritt `step` (architecture/136)?
+   * Die Antwort kommt mit `reply`; der Kern prüft sie und wartet höchstens 5 s.
+   */
+  intercept: event(
+    'extension-host.intercept',
+    v.object({ call: callId, key: instanceKey, level: v.picklist(INTERCEPT_LEVELS), step: v.unknown() }),
     host
   ),
   /** Ein Lebenszeichen, bitte: Bleibt `alive` aus, gilt der Host als hängend (Endlosschleife). */

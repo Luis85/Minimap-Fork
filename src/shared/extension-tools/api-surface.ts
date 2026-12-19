@@ -168,5 +168,16 @@ export const API_SURFACE: { readonly [A in Area]: AreaSpec<ExtensionApi[A]> } = 
     methods: {
       call: all<Api<'ext', 'call'>>()('call(entry, input) → { output }', CALL_REASONS)
     }
+  },
+  workflows: {
+    about:
+      'Intercept workflows before a run and before each task (main part only, levels from intercepts in the ' +
+      'manifest). Answer { allow: true }, { allow: true, change } or { reject: reason } within 5 s.',
+    methods: {
+      intercept: all<Api<'workflows', 'intercept'>>()('intercept(level, handler(step)) → unsubscribe', [
+        'not-declared',
+        'not-main'
+      ])
+    }
   }
 }

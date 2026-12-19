@@ -83,6 +83,7 @@ import { routeTerminal } from './terminal'
 import { routeWorkflow, type WorkflowParts } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
+import { createInterceptors } from '../../workflows'
 import { routeEvents } from './events'
 import { extensionEventsOf, routeExtensionEvents } from './extension-events'
 import { routeExtensionApi } from './extension-api'
@@ -91,6 +92,7 @@ import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions, type HostRoutes } from './user-extensions'
 import { routeExtensionHost } from './extension-host'
 import type { UserExtensions } from '../plugins/user-extensions'
+import type { ExtensionHost } from '../plugins/extension-host'
 import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
 import type { EventSink } from '../../ports/event-sink'
 import type { LocalEvents } from '../../page/local-events'
@@ -115,7 +117,7 @@ export interface RouteDependencies {
     'list' | 'trust' | 'revokeTrust' | 'keyOf' | 'manifestOf' | 'readyManifests' | 'development'
   >
   /** Die Aufsicht über den Erweiterungs-Host-Prozess und der Neustart der App (erweiterungen/12). */
-  extensionHost: HostRoutes & Parameters<typeof routeExtensionHost>[1]
+  extensionHost: HostRoutes & Parameters<typeof routeExtensionHost>[1] & Partial<Pick<ExtensionHost, 'interceptors'>>
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined
@@ -275,8 +277,12 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const extensionEvents = extensionEventsOf(parts, registry)
   // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).
   const switchOff = createSwitchOff({ ...parts, dialog: system.dialog })
+  // Die Eingreifer vor Lauf und Aufgabe (architecture/136): erst die Kern-Erweiterungen, dann die Nutzer-Erweiterungen
+  // im Erweiterungs-Host.
+  const interceptors = createInterceptors(() => parts.extensionHost.interceptors?.() ?? [])
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
   const plugins = switchMainPlugins(mainPlugins, router, pluginParts, log, {
+    interceptors,
     contributions: parts.contributions,
     settings: parts.settings,
     events: parts.ownEvents,
@@ -303,7 +309,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         parts.eventJournal.since(cursor, (event) => extensionEvents.accepts(event) && pluginEvents.accepts(event))
       )
   }
-  const runRoutes = routeWorkflowRuns(router, { ...parts, feed })
+  const runRoutes = routeWorkflowRuns(router, { ...parts, feed, interceptors })
   return disposeAll(
     [
       plugins,
