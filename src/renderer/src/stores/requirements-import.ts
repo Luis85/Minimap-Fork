@@ -164,7 +164,7 @@ export const useRequirementsImportStore = defineStore('requirements-import', () 
     patch({ pending: true })
     await attempt(
       isLatest,
-      'Übersicht',
+      'Auswertung',
       async () => {
         const counted = await api.workflowImport.survey({ token: source, fields })
         if (!isLatest()) return
