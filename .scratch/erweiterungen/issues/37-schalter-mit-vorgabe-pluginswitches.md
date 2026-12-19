@@ -153,4 +153,13 @@ Neu: keine Datei außer Testfällen.
   - `shared/settings.test.ts`: Vorgaben und der Fall „fremde Kennung fällt weg“. Ein `disabledPlugins`, das keine Liste ist, zählt nicht mehr in `invalid`, weil es kein Schlüssel von `SETTINGS` ist.
   - `main/settings/settings.test.ts`: Vorgaben, `pluginSwitches: {}`.
 - Abweichung vom Plan: Architektur §3 hatte keine Zeile „Schalter“, sie ist neu. Zusätzlich angepasst: `docs/ereignisse.md` und `docs/erweiterungs-api.md`, die `disabledPlugins` nannten.
-- Prüfungen: siehe Rückmeldung an den Orchestrator. `npm run check` und E2E (`test:e2e:kern`, `--files=16`) liefen nicht; Kriterium 4 ist darum ungeprüft.
+- Prüfungen (2026-12-19):
+  - `tsc -p tsconfig.node.json`: grün.
+  - `vue-tsc -p tsconfig.web.json`: grün (Exit 0).
+  - `tsc -p tests/e2e/tsconfig.e2e.json`: grün (Exit 0).
+  - `oxlint` und `oxfmt --check` der geänderten Dateien: grün.
+  - vitest `node` über `tests/unit/shared`, `main/settings`, `main/menu`, `main/ipc/plugins`, `main/ipc/routes` und `main/app`: grün bis auf den bekannten Fall `extension-trust.test.ts` („Verweise im Ordner…“, EPERM symlink, schon auf der Basis rot).
+  - vitest `renderer-node` und `dom` über `composables`, `stores`, `extensions` und `components/{extensions,settings,dialogs}`: 232 Dateien, 1667 Tests grün.
+- Nicht geprüft:
+  - `npm run check`, also ESLint-Regeln (`tests/lint`), fallow und Abdeckung. Neu importiert wird `corePlugins` in `extension-switch-events.ts` und `routes/extension-events.ts`.
+  - E2E (`test:e2e:kern`, `--files=16`). Kriterium 4 ist darum ungeprüft.

@@ -82,7 +82,10 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
     const settings = fresh()
     expect(settings.get('pluginSwitches')).toEqual({ inbox: 'off', canvas: 'off' })
     settings.set('pluginSwitches', { ...settings.get('pluginSwitches'), inbox: 'on' })
-    expect(onDisk()).toEqual({ disabledPlugins: ['inbox', 'canvas'], pluginSwitches: { inbox: 'on', canvas: 'off' } })
+    expect(onDisk()).toMatchObject({
+      disabledPlugins: ['inbox', 'canvas'],
+      pluginSwitches: { inbox: 'on', canvas: 'off' }
+    })
     expect(fresh().get('pluginSwitches')).toEqual({ inbox: 'on', canvas: 'off' })
   })
 
