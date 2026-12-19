@@ -1,10 +1,11 @@
 <script setup lang="ts">
 // Der Zustand von Ollama im Dialog „Neue Session“ als Wort, mit dem Befehl, der ihn behebt, zum Kopieren (G19), und
 // ohne Installation dem Link zum Download (ollama-integration/08). Bereit: keine Zeile.
-import { computed, ref, watch } from 'vue'
+import { computed } from 'vue'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { ollamaCommand, type OllamaStartState } from '../../sessions/ollama-start'
+import OllamaCommand from '../sessions/OllamaCommand.vue'
 
 const props = defineProps<{ state: OllamaStartState; locked: boolean }>()
 const emit = defineEmits<{ recheck: [] }>()
@@ -12,14 +13,6 @@ const messages = useMessages()
 const t = computed(() => messages.value.sessionDialogs.newSession.ollama)
 const blocked = computed(() => props.state === 'missing' || props.state === 'stopped' || props.state === 'empty')
 const command = computed(() => ollamaCommand(props.state))
-const copied = ref(false)
-const copyLabel = computed(() => (copied.value ? t.value.copied : t.value.copy))
-watch(command, () => (copied.value = false))
-
-async function copy(): Promise<void> {
-  if (command.value) copied.value = (await api.clipboard.writeText(command.value)).ok
-}
-
 function download(): void {
   api.app.openExternal({ url: 'https://' + t.value.install })
 }
@@ -37,10 +30,7 @@ function download(): void {
         {{ t.recheck }}
       </button>
     </p>
-    <div v-if="command" class="ollama-command">
-      <code>{{ command }}</code>
-      <button type="button" class="button copy" @click="copy">{{ copyLabel }}</button>
-    </div>
+    <OllamaCommand v-if="command" :command="command" />
   </template>
 </template>
 
@@ -70,23 +60,5 @@ function download(): void {
 
 .state-dot.blocked {
   background: var(--amber);
-}
-
-.ollama-command {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 6px 6px 10px;
-  background: var(--inset);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-}
-
-.ollama-command code {
-  flex: 1;
-  min-width: 0;
-  font: var(--text-m) / 1.4 var(--mono);
-  user-select: all;
-  overflow-wrap: anywhere;
 }
 </style>
