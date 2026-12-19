@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import { useInboxSearchKey } from '../../composables/use-inbox-search-key'
-import { useInboxPause } from '../../composables/use-inbox-pause'
 import { useMessages } from '../../composables/use-i18n'
 import { useInboxStore } from '../../stores/inbox'
 import { useInboxDelivery } from '../../stores/inbox-delivery'
@@ -13,8 +12,7 @@ import type { AgentProfile } from '../../../../shared/agent-profiles/model'
 import InboxTeamDialog from './InboxTeamDialog.vue'
 import InboxDataTable from './InboxDataTable.vue'
 import InboxAgentMark from './InboxAgentMark.vue'
-import ModalDialog from '../ui/ModalDialog.vue'
-import AppIcon from '../ui/AppIcon.vue'
+import InboxAgentDetail from './InboxAgentDetail.vue'
 
 const emit = defineEmits<{
   edit: [id: string]
@@ -36,9 +34,6 @@ const sort = ref(1)
 const dialog = ref<'matrix' | 'team'>()
 const selected = ref('')
 const details = computed(() => rows.value.find((row) => row.agent.id === selected.value))
-// Die Pause je Agent steht beim Agenten selbst (app-rahmen/88), wie früher nur für Profile, die Minimap startet.
-const { busy: pausing, failed: pauseFailed, agentPaused, toggleAgent } = useInboxPause()
-const pausable = computed(() => !!details.value && !details.value.mailbox && !details.value.temporary)
 
 onMounted(() => void access.load())
 function entry(agent: AgentProfile) {
@@ -141,52 +136,7 @@ function write() {
       </tbody>
     </InboxDataTable>
     <p v-if="!visible.length">{{ t.inbox.noMatches }}</p>
-    <ModalDialog
-      v-if="details"
-      class="modal-dialog agent-detail"
-      aria-labelledby="agent-title"
-      return-focus
-      @close="selected = ''"
-    >
-      <header class="dialog-heading">
-        <h1 id="agent-title">
-          <InboxAgentMark :id="details.agent.id" :mailbox="details.mailbox" />{{ details.agent.name }}
-        </h1>
-        <button class="button quiet" :aria-label="words.close" @click="selected = ''"><AppIcon name="close" /></button>
-      </header>
-      <section>
-        <p class="meta">@{{ details.agent.id }} · {{ details.provider }}</p>
-        <p>{{ details.agent.description }}</p>
-        <dl>
-          <dt>{{ words.status }}</dt>
-          <dd>{{ words.availability[details.status] }}</dd>
-          <dt>{{ words.capability }}</dt>
-          <dd>{{ words.capabilities[details.agent.capabilityProfile] }}</dd>
-          <dt>{{ words.abilities }}</dt>
-          <dd>{{ details.agent.capabilities?.join(', ') || '–' }}</dd>
-          <dt>{{ words.targets }}</dt>
-          <dd>{{ details.agent.allowedTargets.join(', ') || '–' }}</dd>
-          <dt>{{ words.work }}</dt>
-          <dd>{{ details.count }}</dd>
-        </dl>
-      </section>
-      <footer class="control-row">
-        <span v-if="pauseFailed" role="alert">{{ t.inbox.delivery.commandFailed }}</span>
-        <button
-          v-if="pausable"
-          class="button"
-          data-agent-pause
-          :disabled="pausing"
-          @click="toggleAgent(details.agent.id)"
-        >
-          {{ agentPaused(details.agent.id) ? t.inbox.view.resume : t.inbox.view.pause }}
-        </button>
-        <button class="button" @click="edit">{{ details.temporary ? words.promote : words.edit }}</button>
-        <button class="button primary" :disabled="details.status === 'disabled'" @click="write">
-          {{ t.inbox.newChat }}
-        </button>
-      </footer>
-    </ModalDialog>
+    <InboxAgentDetail v-if="details" :row="details" @close="selected = ''" @edit="edit" @write="write" />
   </div>
 </template>
 <style scoped>
@@ -242,39 +192,6 @@ input[type='search'] {
 }
 .state[data-state='offline'] {
   color: var(--red);
-}
-.agent-detail {
-  width: min(480px, calc(100vw - 24px));
-  padding: 0;
-  overflow-wrap: anywhere;
-}
-h1 {
-  font-size: var(--text-l);
-  margin: 0;
-}
-header,
-footer {
-  padding: 14px 20px;
-}
-footer {
-  justify-content: flex-end;
-  border-top: 1px solid var(--line);
-}
-section {
-  padding: 16px 20px;
-  background: var(--base);
-}
-.meta,
-dt {
-  color: var(--muted);
-}
-dl {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: 10px 20px;
-}
-dd {
-  margin: 0;
 }
 @container inbox (max-width:560px) {
   .agent-directory {
