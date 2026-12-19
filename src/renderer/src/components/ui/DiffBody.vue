@@ -20,6 +20,8 @@ const props = defineProps<{
   failure: string | undefined
   /** Was statt der Zeilen oder unter ihnen steht, in den Worten des Feldes. */
   words: { binary: string; empty: string; truncated: string }
+  /** Lange Zeilen brechen um (DiffTable.vue). */
+  wrap?: boolean
 }>()
 
 const t = useMessages()
@@ -35,7 +37,7 @@ const placeholder = computed(() => {
   <div class="diff" tabindex="0" :aria-label="label">
     <p v-if="placeholder" class="placeholder">{{ placeholder }}</p>
     <LoadingNotice v-else-if="!view" class="placeholder" :label="t.gitBar.loading" />
-    <DiffTable v-else :view="view" />
+    <DiffTable v-else :view="view" :wrap="wrap" />
     <p v-if="truncated" class="placeholder">{{ words.truncated }}</p>
   </div>
 </template>

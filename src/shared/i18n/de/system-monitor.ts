@@ -67,8 +67,21 @@ export const systemMonitor = {
     /** Minimap kann die Prozesse des Systems nicht lesen, etwa unter Windows. */
     unavailable: 'nicht verfügbar'
   },
-  /** Die Summe oben; die Werte sind schon formatiert. */
-  total: (cpu: string, memory: string) => `Zusammen: ${cpu} CPU, ${memory} Speicher`,
+  /** Die Ressourcen oben (systemmonitor/04); die Werte sind schon formatiert. */
+  resources: {
+    title: 'Ressourcen',
+    memoryTotal: 'RAM gesamt',
+    memoryUsed: 'RAM belegt',
+    memoryApp: 'RAM Minimap',
+    cpuApp: 'CPU Minimap',
+    /** Belegt und sein Anteil am Ganzen. */
+    share: (value: string, percent: string) => `${value} (${percent})`,
+    unavailable: 'nicht verfügbar'
+  },
+  /** Die Abschnitte der Seite in der Seitenleiste (systemmonitor/04). */
+  outline: 'Abschnitte des Systemmonitors',
+  /** Die Überschrift der Prozesse von Electron. */
+  appTitle: 'Minimap',
   /** Was ein Screenreader statt der Linie hört. */
   history: (peak: string) => `CPU in den letzten 60 s, höchstens ${peak}`
 }

@@ -31,6 +31,7 @@ import { createSessions, sessionActions } from '../sessions'
 import { composeContributions } from './contribution-parts'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
+import { composeMcpEndpoint } from './mcp-endpoint-parts'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
@@ -43,7 +44,7 @@ import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
 import { nothingToAsk, quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
 import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
-import { logUncaught, createStartReport, outsideRequests, processLog, processStartClock } from '../diagnostics'
+import { logUncaught, createStartReport, processLog, processStartClock } from '../diagnostics'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
@@ -108,7 +109,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const on = <E extends keyof AppShellEvents>(event: E, listener: AppShellEvents[E]): void =>
     void own(shell.on(event, listener))
   own(logUncaught(process, log))
-  const loggedParts = logged(log)
+  // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die Terminals darin enden so vor dem Port.
+  // Der Abbau beendet jedes Terminal (und unter Windows den Helfer).
+  // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY und jeder Agent bekommt MINIMAP_MCP_TOKEN und _PORT (Q9).
+  const { mcpEndpoint, pty } = composeMcpEndpoint(parts, { appFiles, log, own }, () => ({ settings, broadcast }))
+  const loggedParts = logged(log, mcpEndpoint.environment)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
@@ -121,15 +126,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       appFiles,
       own,
       () => settings,
-      () => claudeStatus.status()
+      () => claudeStatus.status(),
+      mcpEndpoint.environment
     )
   const { cli, data: claudeData, attach } = session
-  // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die
-  // Terminals darin enden so vor dem Port. Der Abbau beendet jedes Terminal (und
-  // unter Windows den Helfer).
-  // Eine PTY mit Zeitgebern und Socket gehört zu keiner Anfrage, auch wenn sie in einer startet (architecture/120).
-  const pty = outsideRequests(parts.pty(log, appFiles), ['spawn', 'warmUp', 'reconnect'])
-  own({ dispose: () => pty.shutdown() })
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
   // jeder Bereich ist ein Kind der Liste und endet spätestens mit ihr (architecture/99).
   const scopes = createConnectionScopes(log.error, lifecycle)
@@ -268,7 +268,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   })
   const nativeFolders = chats.nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
-  const nativeSessions = own(chats.nativeRegistry(chat, appData, nativeFolders, files, ownership, parts.native))
+  const nativeSessions = own(chats.nativeRegistry(chat, appData, nativeFolders, parts, ownership, sessions))
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
   const { autopilot } = own(
     autopilotWiring(
@@ -307,7 +307,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
   const needs = { router, scopes, userExtensions, settings, liveEvents, events, broadcast, log, appFiles, appData }
-  const hostOptions = { platform, language, parts: parts.extensionHost, quit: () => quitting }
+  const hostOptions = { platform, language, parts: parts.extensionHost, quit: () => quitting, mcpEndpoint, registry }
   const hostProcess = own(extensionHostParts({ ...needs, ...hostOptions }))
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
@@ -364,7 +364,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       assistantProvider: agentProvider.turns
         ? { ...agentProvider, turns: policy.turns(agentProvider.turns) }
         : agentProvider,
-      workflowCipher: parts.workflowCipher,
+      ...parts.workflowPorts,
       texts: createTextSearch(parts.textSearch),
       branches: createBranchWatch(checkouts),
       checkouts,
@@ -377,6 +377,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       language,
       claudeReady,
       settings,
+      mcpEndpoint,
       layouts: createLayoutStore(appData, log),
       workspaceLibrary: createWorkspaceLibrary(appData, log),
       log,

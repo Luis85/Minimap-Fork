@@ -1,7 +1,8 @@
 // E2E-Einstieg: die echten Bausteine aus `hostParts()` wie in src/main/index.ts,
 // mit der Testplattform einschließlich des lokalen MCP-Befehls und gebündelter Ausgabe bei frühem Ende in E2E 07.
 // Dialoge, Shell und Dateiprüfung kann der Treiber ersetzen; dazu bekommt er den Start ohne Klick.
-// Das Profil muss vor app.whenReady() gesetzt sein.
+// Das Profil muss vor app.whenReady() gesetzt sein. Die Messung für `--affected` zählt ab dem ersten Modul.
+import './impact'
 import './profile'
 import { observableBrowserHost } from './browser-host'
 import { mailProvider } from './mail-provider'
@@ -64,8 +65,8 @@ compose(
     // Ohne Tray schließt Schließen wie bisher (Ticket 81); darauf bauen die übrigen Fälle. Mit
     // `MINIMAP_E2E_TRAY=1` ein Tray, den der Treiber bedient (`host.tray`, app-rahmen/79).
     appTray: process.env['MINIMAP_E2E_TRAY'] === '1' ? exposedAppTray() : () => undefined,
-    logged: (log) => {
-      const services = parts.logged(log)
+    logged: (log, environment) => {
+      const services = parts.logged(log, environment)
       const system = replaceableSystemHost(log, files)
       const fakeClaude = { ...services.agentProvider, turns }
       return { ...services, ...system, agentProvider: fakeClaude, additionalProviders: [] }

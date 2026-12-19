@@ -31,4 +31,4 @@ export type SearchIcon =
  * Die Symbole der Ribbon-Bereiche, Namen aus `AppIcon.vue`: die der Suche und die eigenen der Bereiche. In shared,
  * weil auch die Daten einer Kern-Erweiterung ihrem Ribbon-Bereich ein Symbol geben (erweiterungen/18).
  */
-export type RibbonIcon = SearchIcon | 'split' | 'inbox' | 'workflow' | 'studio'
+export type RibbonIcon = SearchIcon | 'split' | 'inbox' | 'workflow' | 'studio' | 'monitor'

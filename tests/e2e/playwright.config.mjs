@@ -32,6 +32,9 @@ export default defineConfig({
   testDir: import.meta.dirname,
   testMatch: specs,
   ...(grep ? { grep } : {}),
+  // Fälle mit `@nur-windows` gibt es auf anderen Systemen nicht: Sie stehen dort nicht in der Fallliste, gegen die
+  // run.mjs den Lauf prüft, statt als übersprungen den Lauf scheitern zu lassen (testarchitektur/69).
+  ...(process.platform === 'win32' ? {} : { grepInvert: /@nur-windows/ }),
   // Eine App, ein Fenster vorn: Die Fälle laufen nacheinander in einem Worker.
   workers: 1,
   fullyParallel: false,
@@ -41,7 +44,10 @@ export default defineConfig({
   // Eine Eigenschaft hat 45 s, eine Journey unter jobs/ 120 s (setzt `minimapTest` in support/harness.mjs).
   timeout: 45_000,
   expect: { timeout: 10_000 },
-  outputDir: join(process.env.MINIMAP_E2E_ARTIFACTS ?? join(root, 'artifacts'), 'playwright'),
-  // result.json prüft run.mjs: mindestens so viele bestandene Fälle wie in run.mjs je Stufe verlangt, keiner gescheitert.
+  // Je Stufe und Teil ein eigener Ordner (run.mjs, `outputName` in scripts/lib/e2e-plan.mjs): Playwright leert ihn zu
+  // Beginn jedes Laufs und löschte sonst Traces und `error-context.md` der anderen Stufen und gleichzeitigen Teile.
+  outputDir:
+    process.env.MINIMAP_E2E_OUTPUT ?? join(process.env.MINIMAP_E2E_ARTIFACTS ?? join(root, 'artifacts'), 'playwright'),
+  // result.json prüft run.mjs gegen die Fallliste derselben Auswahl (--list): Jeder Fall ist bestanden, nur test.fixme nicht.
   reporter: [['list'], ['json', { outputFile: join(root, 'result.json') }]]
 })

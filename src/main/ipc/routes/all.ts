@@ -70,6 +70,8 @@ import { routeRecent } from './recent'
 import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
+import { routeMcpEndpoint } from './mcp-endpoint'
+import { routeMcpProject } from './mcp-project'
 import { routeSetup } from './setup'
 import { routeShell } from './shell'
 import { routePersonas } from './personas'
@@ -83,6 +85,8 @@ import { routeTerminal } from './terminal'
 import { routeWorkflow, type WorkflowParts } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
+import { routeWorkflowImport, type ImportSources } from './workflow-import'
+import { setupPolicy } from './setup-policy'
 import { routeEvents } from './events'
 import { extensionEventsOf, routeExtensionEvents } from './extension-events'
 import { routeExtensionApi } from './extension-api'
@@ -94,8 +98,11 @@ import type { UserExtensions } from '../plugins/user-extensions'
 import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
 import type { EventJournal } from '../../ports/event-journal'
 
-/** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
-export interface RouteDependencies {
+/**
+ * Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil.
+ * `ImportSources`: Quelle und Planer von „Anforderungen importieren“ (workflow-board/60).
+ */
+export interface RouteDependencies extends ImportSources {
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
@@ -188,6 +195,8 @@ export interface RouteDependencies {
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */
   settings: Settings
+  /** Der MCP-Endpunkt (mcp-server/03). */
+  mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1] & Pick<import('../../mcp-endpoint').McpEndpoint, 'mount'>
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
   workspaceLibrary: WorkspaceLibraryStore
@@ -211,18 +220,7 @@ export interface RouteDependencies {
    * Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05), dazu die Zustellung
    * für den Workflow (erweiterungen/18).
    */
-  contributions?: Pick<PluginContributions, 'add' | 'agentDelivery' | 'runningWorkOf' | 'reviewInbox'>
-}
-
-function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
-  const trusted = (root: string, folder: string) => parts.policy.setup(root) && parts.policy.setup(folder)
-  const registered = (id: string) => !!parts.providers.resolve(id)?.native
-  return (root: string, folder: string, instanceId?: string) => {
-    if (!trusted(root, folder)) return false
-    if (instanceId === undefined) return true
-    if (!registered(instanceId)) return false
-    return parts.policy.allows(root, { instanceId, kind: 'native', preview: true }, folder)
-  }
+  contributions?: Pick<PluginContributions, 'add' | 'agentDelivery' | 'runningWorkOf' | 'reviewInbox' | 'ownSessions'>
 }
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
@@ -372,6 +370,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runRoutes,
       routeWorkflows(router, files, registry),
+      routeWorkflowImport(router, parts),
       routeWorkflow(router, {
         returnSources: {
           git: gitCli,
@@ -406,6 +405,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         setupAllowed: parts.policy?.setup
       }),
       routeSettings(router, parts.settings),
+      routeMcpEndpoint(router, parts.mcpEndpoint),
+      routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeRecent(router, appData, files, registry, log),
       routeAutopilot(router, parts.autopilot, registry),
       routeTerminal(router, {

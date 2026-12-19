@@ -295,9 +295,8 @@ export interface EnvironmentFiles {
   ): Promise<'created' | 'exists' | Refused>
   /**
    * Löscht eine Datei endgültig; bei einem Verweis (auch einer Junction unter
-   * Windows) den Verweis, nie sein Ziel. Ohne `recursive` einen leeren Ordner;
-   * liegt etwas darin, `changed`, und alles bleibt. Mit `recursive` auch einen
-   * Ordner mit allem darin, ohne Verweisen darin zu folgen. `locked`: Ein anderes Programm
+   * Windows) den Verweis, nie sein Ziel. Mit `recursive` auch einen Ordner mit
+   * allem darin, ohne Verweisen darin zu folgen. `locked`: Ein anderes Programm
    * hält ihn. Den Papierkorb kennt der Port nicht (`ShellHost.trash`).
    * Mit `expect: { version }` (wie bei `writeText`) nur, wenn die Datei noch
    * diesen Stand hat, sonst `changed`; das gilt für eine normale Datei, nicht
@@ -308,6 +307,13 @@ export interface EnvironmentFiles {
     entry: EntryPath,
     options?: { recursive?: boolean; expect?: { version: string } }
   ): Promise<'removed' | Refused>
+  /**
+   * Löscht einen leeren Ordner, nie etwas darin und nie rekursiv (mcp-server/13):
+   * `exists`, wenn noch etwas darin liegt; `not-a-file`, wenn dort kein Ordner
+   * liegt, auch ein Verweis. Für Aufrufer, die einen eben angelegten Ordner
+   * wieder wegräumen.
+   */
+  removeEmptyFolder(environment: AbsolutePath, entry: EntryPath): Promise<'removed' | Refused>
   /**
    * Ließe sich `entry` bewegen (in den Papierkorb)? Benennt ihn kurz um und
    * zurück. `locked` oder `failed`, wenn nicht; ging das Zurückbenennen schief,

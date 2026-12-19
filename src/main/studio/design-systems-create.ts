@@ -51,7 +51,7 @@ async function undo(
   created: readonly (readonly [EntryPath, string])[]
 ): Promise<void> {
   for (const [entry, version] of created) await files.remove(environment, entry, { expect: { version } })
-  if (folder) await files.remove(environment, folder)
+  if (folder) await files.removeEmptyFolder(environment, folder)
 }
 
 /**

@@ -71,6 +71,7 @@ describe('Leistungsvertrag: Messungen des Systemmonitors', () => {
     expect(metrics.measured).toBe(1)
     expect(page.send).toHaveBeenCalledWith(monitor.snapshot.channel, {
       app: metrics.processes,
+      memory: metrics.memory,
       terminals: [],
       claudeCode: { state: 'unavailable' }
     })

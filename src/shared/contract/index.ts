@@ -24,6 +24,8 @@ import { extensionHost } from './extension-host'
 import { git } from './git'
 import { gitActions } from './git-actions'
 import { gitBar } from './git-bar'
+import { mcpEndpoint } from './mcp-endpoint'
+import { mcpProject } from './mcp-project'
 import { newSession } from './new-session'
 import { native } from './native'
 import { extensions } from './extensions'
@@ -44,6 +46,7 @@ import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
 import { workflow } from './workflow'
 import { workflowRuns } from './workflow-runs'
+import { workflowImport } from './workflow-import'
 import { workflows } from './workflows'
 
 const coreContract = {
@@ -78,7 +81,10 @@ const coreContract = {
   workflow,
   workflows,
   workflowRuns,
+  workflowImport,
   setup,
+  mcpEndpoint,
+  mcpProject,
   settings,
   studio,
   studioNotes,

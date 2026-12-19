@@ -194,8 +194,8 @@ async function removeKnownFiles(
 }
 
 /**
- * Der Ordner, nur wenn er leer ist (der Port löscht ohne `recursive` keinen
- * vollen). Legt ein Leser, der vor dem Entfernen der `DESIGN.md` las, gerade
+ * Der Ordner, nur wenn er leer ist (`removeEmptyFolder` des Ports löscht nie
+ * etwas darin). Legt ein Leser, der vor dem Entfernen der `DESIGN.md` las, gerade
  * noch die `tokens.css` an, räumt ein weiterer Durchgang sie ab; neue Leser
  * schreiben ohne Quelle keine mehr (`writeTokens`). Alles andere, das
  * inzwischen im Ordner liegt, bleibt mit ihm: `changed`.
@@ -217,8 +217,9 @@ async function removeEmptyFolder(
   return { reason: 'changed' }
 
   async function removeFolderNow(): Promise<Refusal | undefined> {
-    const removed = await files.remove(environment, folder)
-    return removed === 'removed' ? undefined : removed
+    const removed = await files.removeEmptyFolder(environment, folder)
+    if (removed === 'removed') return undefined
+    return removed.reason === 'exists' ? { reason: 'changed' } : removed
   }
 }
 

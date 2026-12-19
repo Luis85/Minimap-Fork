@@ -9,6 +9,7 @@ import NativeToolOutput from './NativeToolOutput.vue'
 import type { NativeEvent } from '../../../../shared/sessions/native-session'
 import { activityNotice } from '../../sessions/native-activity'
 import { useMessages } from '../../composables/use-i18n'
+import { Check } from '@lucide/vue'
 const props = defineProps<{
   event: NativeEvent
   provider?: string | undefined
@@ -90,6 +91,8 @@ const patchDetails = computed(() => {
   return lines
 })
 const facts = computed(() => [...metadata.value, ...patchDetails.value])
+/** Ein Lauf ohne Fehler endet still: nur ein Haken, das Wort bleibt für Vorleser und Suche. */
+const quiet = computed(() => props.event.kind === 'completed' && !props.hadFailure && !props.recovered)
 const notice = computed(() =>
   activityNotice(props.event, messages.value, {
     provider: props.provider,
@@ -113,6 +116,9 @@ const notice = computed(() =>
     <NativeToolOutput v-if="output" :text="output" :copied="!!copied" @copy="$emit('copy', $event)" />
     <pre v-if="tool.diff" data-find-text>{{ tool.diff.text }}</pre>
   </details>
+  <p v-else-if="quiet" class="done" role="status" :title="notice">
+    <Check aria-hidden="true" /><span class="visually-hidden">{{ notice }}</span>
+  </p>
   <p v-else-if="notice" role="status" data-find-text>{{ notice }}</p>
   <button
     v-if="canRetry"
@@ -135,6 +141,15 @@ p {
 }
 summary {
   cursor: pointer;
+}
+.done {
+  display: flex;
+  align-self: flex-start;
+  color: var(--hidden);
+}
+.done svg {
+  width: 14px;
+  height: 14px;
 }
 .retry-task {
   align-self: flex-start;

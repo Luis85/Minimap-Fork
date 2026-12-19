@@ -308,6 +308,25 @@ export function makeFolderAt(target: string, parents: boolean): Promise<'created
   })
 }
 
+/**
+ * Löscht einen leeren Ordner mit `rmdir`, das an jedem Inhalt scheitert; `exists`, wenn etwas darin liegt. Einen
+ * Verweis nie: `rmdir` löschte unter Windows eine Junction.
+ */
+export function removeEmptyFolderAt(target: string): Promise<'removed' | 'missing' | 'exists' | 'not-a-file'> {
+  return marked(target, async () => {
+    try {
+      if (!(await lstat(target)).isDirectory()) return 'not-a-file'
+      await rmdir(target)
+      return 'removed'
+    } catch (error) {
+      const code = codeOf(error)
+      if (code === 'ENOENT') return 'missing'
+      if (code === 'ENOTEMPTY' || code === 'EEXIST') return 'exists'
+      throw error
+    }
+  })
+}
+
 /** Löscht einen Verweis, nie sein Ziel. */
 async function removeLink(path: string): Promise<void> {
   try {
@@ -321,22 +340,9 @@ async function removeLink(path: string): Promise<void> {
   }
 }
 
-/** Löscht einen leeren Ordner; liegt inzwischen etwas darin, `changed`, und alles bleibt. */
-async function removeEmptyFolder(path: string): Promise<'removed' | 'changed'> {
-  try {
-    await rmdir(path)
-    return 'removed'
-  } catch (error) {
-    const code = codeOf(error)
-    if (code === 'ENOTEMPTY' || code === 'EEXIST') return 'changed'
-    throw error
-  }
-}
-
 /**
- * Löscht eine Datei oder einen Verweis, ohne `recursive` einen leeren Ordner
- * (sonst `changed`), mit `recursive` auch einen Ordner mit allem darin. `rm`
- * folgt Verweisen darin nicht, es löscht nur sie selbst.
+ * Löscht eine Datei oder einen Verweis, mit `recursive` auch einen Ordner mit
+ * allem darin. `rm` folgt Verweisen darin nicht, es löscht nur sie selbst.
  * Mit `expect` (`{ sha256 }`) nur, wenn die Datei noch diesen Stand hat, sonst
  * `changed`; das Prüfen und Löschen läuft unter der Sperre des Ziels.
  */
@@ -348,9 +354,7 @@ export function removeAt(
   const run = (): Promise<'removed' | 'missing' | 'changed'> =>
     marked(target, async () => {
       try {
-        const found = await lstat(target)
-        if (found.isSymbolicLink()) await removeLink(target)
-        else if (found.isDirectory() && !recursive) return await removeEmptyFolder(target)
+        if ((await lstat(target)).isSymbolicLink()) await removeLink(target)
         else {
           if (expect && (await refusal(target, expect))) return 'changed'
           await rm(target, { recursive })

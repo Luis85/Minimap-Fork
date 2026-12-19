@@ -27,18 +27,21 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       sources: slots.searchSources.length,
       status: slots.statusItems.length,
       settings: slots.folderSettings.length,
+      stdio: slots.stdioSettings.length,
       lists: slots.sidebarLists.map(([area]) => area),
       counts: Object.keys(slots.counts),
       overview: slots.sessionOverviewItems.length,
       agents: slots.agentProfilesOf !== undefined
     })
-    // Die Worktrees tragen ebenso bei (erweiterungen/08): eine Quelle, Liste und Zähler ihres Bereichs.
+    // Die Worktrees tragen ebenso bei (erweiterungen/08): eine Quelle, Liste und Zähler ihres Bereichs; der
+    // Systemmonitor nur seine Liste (systemmonitor/04).
     const on = {
       followers: ['inbox'],
       sources: 2,
       status: 1,
       settings: 1,
-      lists: ['inbox', 'worktrees'],
+      stdio: 1,
+      lists: ['monitor', 'inbox', 'worktrees'],
       counts: ['inbox', 'worktrees'],
       overview: 1,
       agents: true
@@ -52,7 +55,8 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       sources: 1,
       status: 0,
       settings: 0,
-      lists: ['worktrees'],
+      stdio: 0,
+      lists: ['monitor', 'worktrees'],
       counts: ['worktrees'],
       overview: 0,
       agents: false

@@ -1,6 +1,14 @@
 // Auswertung des nächtlichen Flake-Laufs (`scripts/measure/flakes.mjs`, testing/62) an kleinen Playwright-Berichten.
 import { describe, expect, it } from 'vitest'
-import { firstLine, flakeList, flakeMarkdown, outcomesOf, reportFile, runCount } from '../../../scripts/lib/flakes.mjs'
+import {
+  firstLine,
+  flakeList,
+  flakeMarkdown,
+  outcomesOf,
+  reportFile,
+  runCount,
+  splitFailures
+} from '../../../scripts/lib/flakes.mjs'
 
 type Status = 'expected' | 'unexpected' | 'flaky' | 'skipped'
 
@@ -45,10 +53,14 @@ describe('Fälle eines Berichts', () => {
         { title: 'aus', status: 'skipped' }
       ])
     )
+    const file = 'fake/15-tastatur.e2e.mjs'
     expect(outcomes).toEqual([
-      { key: 'fake/15-tastatur.e2e.mjs › Tastatur › grün', failed: false, error: '' },
+      { key: `${file} › Tastatur › grün`, file, title: 'Tastatur › grün', project: '', failed: false, error: '' },
       {
         key: 'webkit › fake/15-tastatur.e2e.mjs › Tastatur › rot',
+        file,
+        title: 'Tastatur › rot',
+        project: 'webkit',
         failed: true,
         error: 'Timed out 10000ms waiting for expect(locator).toBeVisible()'
       }
@@ -60,7 +72,7 @@ describe('Fälle eines Berichts', () => {
     flaky.suites[0]!.suites[0]!.specs[0]!.tests[0]!.results = [
       { status: 'failed', errors: [{ message: 'erst rot' }] }
     ] as never
-    expect(outcomesOf(flaky)).toEqual([
+    expect(outcomesOf(flaky)).toMatchObject([
       { key: 'fake/15-tastatur.e2e.mjs › Tastatur › wackelt', failed: true, error: 'erst rot' }
     ])
   })
@@ -91,16 +103,36 @@ describe('Flake-Liste', () => {
   it('zählt Läufe und Fehler je Fall, die gescheiterten zuerst, mit der ersten Meldung', () => {
     const list = flakeList([...runs('fake', 'expected', 'unexpected', 'unexpected')], { fake: 3 })
     expect(list.broken).toEqual([])
+    const file = 'fake/15-tastatur.e2e.mjs'
     expect(list.tests).toEqual([
       {
         group: 'fake',
-        key: 'fake/15-tastatur.e2e.mjs › Tastatur › Sessions sichtbar',
+        key: `${file} › Tastatur › Sessions sichtbar`,
+        file,
+        title: 'Tastatur › Sessions sichtbar',
+        project: '',
         runs: 3,
         failures: 2,
         firstError: 'Fehler in 2'
       },
-      { group: 'fake', key: 'fake/15-tastatur.e2e.mjs › Tastatur › stabil', runs: 3, failures: 0, firstError: '' }
+      {
+        group: 'fake',
+        key: `${file} › Tastatur › stabil`,
+        file,
+        title: 'Tastatur › stabil',
+        project: '',
+        runs: 3,
+        failures: 0,
+        firstError: ''
+      }
     ])
+  })
+
+  it('trennt Fälle, die in jedem Durchgang scheitern, von wackelnden', () => {
+    const list = flakeList(runs('fake', 'unexpected', 'unexpected'), { fake: 2 })
+    expect(splitFailures(list.tests).failing.map(({ title }) => title)).toEqual(['Tastatur › Sessions sichtbar'])
+    const shaky = flakeList(runs('fake', 'expected', 'unexpected'), { fake: 2 })
+    expect(splitFailures(shaky.tests)).toMatchObject({ failing: [], flaky: [{ failures: 1, runs: 2 }] })
   })
 
   it('nennt fehlende und leere Berichte als Durchgänge ohne Bericht, statt sie als grün zu zählen', () => {
@@ -124,13 +156,25 @@ describe('Flake-Liste', () => {
   })
 })
 
+const entry = (key: string, runs: number, failures: number, firstError = '') => ({
+  group: key.startsWith('chromium') ? 'web' : 'fake',
+  key,
+  file: 'a.web.mjs',
+  title: key,
+  project: '',
+  runs,
+  failures,
+  firstError
+})
+
 describe('Zusammenfassung', () => {
-  it('zeigt nur gescheiterte Fälle und maskiert senkrechte Striche und Zeilenumbrüche', () => {
+  it('zeigt nur gescheiterte Fälle, „scheitert immer“ getrennt von „wackelt“, und maskiert Striche und Umbrüche', () => {
     const markdown = flakeMarkdown('windows', {
       tests: [
-        { group: 'web', key: 'chromium › a.web.mjs › x | y', runs: 5, failures: 1, firstError: 'a|b\nc' },
-        { group: 'web', key: 'chromium › a.web.mjs › grün', runs: 5, failures: 0, firstError: '' },
-        { group: 'fake', key: 'ohne Meldung', runs: 5, failures: 2, firstError: '' }
+        entry('chromium › a.web.mjs › x | y', 5, 1, 'a|b\nc'),
+        entry('chromium › a.web.mjs › grün', 5, 0),
+        entry('ohne Meldung', 5, 2),
+        entry('immer rot', 5, 5, 'kaputt')
       ],
       broken: [{ group: 'fake', run: 4 }]
     })
@@ -138,7 +182,17 @@ describe('Zusammenfassung', () => {
       [
         '## Flake-Liste windows',
         '',
-        '2 von 3 Fällen scheiterten mindestens einmal.',
+        '3 von 4 Fällen scheiterten mindestens einmal.',
+        '',
+        '### Scheitert immer',
+        '',
+        'In jedem Durchgang rot: ein Fehler, kein Flake.',
+        '',
+        '| Gruppe | Fall | Fehler | Läufe | Erste Meldung |',
+        '| --- | --- | --- | --- | --- |',
+        '| fake | immer rot | 5 | 5 | kaputt |',
+        '',
+        '### Wackelt',
         '',
         '| Gruppe | Fall | Fehler | Läufe | Erste Meldung |',
         '| --- | --- | --- | --- | --- |',
@@ -153,12 +207,12 @@ describe('Zusammenfassung', () => {
   })
 
   it('spricht bei einem gescheiterten Fall in der Einzahl', () => {
-    const tests = [{ group: 'web', key: 'a', runs: 5, failures: 1, firstError: 'rot' }]
+    const tests = [entry('a', 5, 1, 'rot')]
     expect(flakeMarkdown('macos', { tests, broken: [] })).toContain('1 von 1 Fällen scheiterte mindestens einmal.')
   })
 
   it('meldet einen Lauf ohne Fehler in einem Satz', () => {
-    const tests = [{ group: 'web', key: 'a', runs: 5, failures: 0, firstError: '' }]
+    const tests = [entry('a', 5, 0)]
     expect(flakeMarkdown('macos', { tests, broken: [] })).toBe(
       '## Flake-Liste macos\n\nKein Fall scheiterte (1 Fälle).\n'
     )

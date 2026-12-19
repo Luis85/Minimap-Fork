@@ -6,7 +6,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** resolved
 
 ## Abnahmekriterien
 
@@ -43,3 +43,9 @@ Aus `../research/tests/e2e-zu-unit-2026-12-08.md`. Braucht keine neue Infrastruk
 - 646 (Explorer folgt dem Dateisystem): Wächter gedeckt; „Alle zuklappen“ und Dialog Neue Session fehlen.
 - 676 (Tippsuche): Logik gedeckt; Fußleiste, Ziehen-Hinweis, Fokus und Reihenfolge der Bereiche fehlen.
 - 6516 (Strg+P): Dateiliste gedeckt; Pfad nur bei gleichen Namen, Tastenkürzel und „Keine Datei passt“ gehören zur Komponente.
+
+- 2026-12-18, Prüfung gegen ADR 0022 (testarchitektur/74): Alle Unit-Kriterien sind erledigt; das E2E-Kriterium ist durch Journeys überholt. Empfehlung: **schließen**.
+  - Erledigt (Unit): `tests/unit/main/explorer/watch.test.ts`, `file-search.test.ts`, `open-entry.test.ts`, `tests/unit/renderer/src/stores/deleting.node.test.ts` (Block „Löschen von Ordnern ohne Papierkorb und der Ordner .minimap (dateien/24)“, gelesen), `terminals.explorer.node.test.ts`, `tests/unit/renderer/src/stores/dialogs.test.ts` („öffnet die Suche über keinem Overlay …“, gelesen) sind vorhanden.
+  - E2E „816, 5403, 6561 entfernt“: 6561 (Suche nicht über einem Dialog) ist nach testing/51 (Zeile 18-c) Unit-Sache und steht in `dialogs.test.ts`; offen bleibt nur das echte `dialog:modal` im Dokument (der Test nimmt ein Dokument-Fake), von testing/51 hingenommen. 816 und 5403 sind **nicht** entfernt, sondern Journeys (die Box ist überholt, nicht erfüllt): 816 in `tests/e2e/jobs/04-projektdateien-lesen-und-aendern/dateien-loeschen.e2e.mjs` (drei Journeys: Papierkorb, ohne Papierkorb mit Zweitfrage und „Endgültig löschen“, `.minimap` mit Warnung und Hinweis mit Grund); 5403 in `im-standardprogramm-oeffnen.e2e.mjs` („Eine .bat startet erst nach „Öffnen“; die Vorgabe zeigt sie nur im Ordner“). Damit ist auch der Rest aus dem Kommentar oben (Menüeintrag erreicht `openEntry`, echtes Löschen im Hauptprozess, Darstellung des Hinweises) abgedeckt; beide Dateien habe ich gelesen.
+  - Rest: keiner.
+- 2026-12-18, Nutzer (über testarchitektur/74): Geschlossen wie empfohlen: Unit-Kriterien erledigt, E2E-Fälle leben als Journeys (ADR 0022).

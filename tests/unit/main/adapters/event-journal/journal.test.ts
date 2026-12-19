@@ -6,6 +6,7 @@
  */
 import {
   appendFileSync,
+  cpSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -186,5 +187,39 @@ describe('readJournal: eigene Ereignisse der Erweiterungen (erweiterungen/16)', 
       ['ext.zaehler.gezaehlt', 'a1:2']
     ])
     expect(events[1]?.payload).toEqual({ art: 'offen' })
+  })
+})
+
+describe('Zeilen von session.* vor session-ereignisse/01', () => {
+  it('liest Zeilen vom 17. Dezember 2026 ohne kind als kind cli, über events.since', async () => {
+    const folder = eventsFolder()
+    cpSync(join('fixtures', 'session-ereignisse', 'journal-ohne-kind'), folder, { recursive: true })
+    const journal = fileEventJournal({ folder })
+
+    const read = await journal.since(eventIdOf('l5h1c2', 1))
+    journal.dispose()
+
+    expect(read).toEqual({
+      events: [
+        {
+          name: 'session.status-changed',
+          id: 'l5h1c2:2',
+          at: Date.UTC(2026, 11, 17, 8, 1),
+          payload: { sessionId: '7c1d2e3f', status: 'running', kind: 'cli' }
+        },
+        {
+          name: 'session.ended',
+          id: 'l5h1c2:3',
+          at: Date.UTC(2026, 11, 17, 8, 2),
+          payload: { sessionId: '7c1d2e3f', kind: 'cli' }
+        }
+      ],
+      more: false
+    })
+  })
+
+  it('ein kind außerhalb der Liste ergänzt es nicht: Die Zeile fällt weg wie jede fremde', async () => {
+    const events = await readJournal(join('fixtures', 'session-ereignisse', 'journal-ohne-kind'))
+    expect(events.map((event) => event.id)).toEqual(['l5h1c2:1', 'l5h1c2:2', 'l5h1c2:3'])
   })
 })
