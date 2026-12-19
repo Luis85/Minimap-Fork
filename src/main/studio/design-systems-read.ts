@@ -96,10 +96,9 @@ async function onlyInWorktree(
   if (!worktree) return { entry, watched: [] }
   const design = childEntry(entry.folder, DESIGN_FILE)
   const there = await files.readText(worktree, design, { maxBytes: MAX_DESIGN_BYTES })
-  const tokens = 'reason' in there ? undefined : worktreeTokensOf(entry.id, there.text)
   return {
     entry: { ...entry, ...(isFileText(there) && { worktree: basename(worktree) }) },
-    ...(tokens && { worktreeTokens: tokens }),
+    ...('reason' in there ? {} : worktreeTokensOf(entry.id, there.text)),
     watched: [join(worktree, design), join(worktree, childEntry(entry.folder, PREVIEW_FILE))]
   }
 }
@@ -109,15 +108,16 @@ const isFileText = (read: Awaited<ReturnType<EnvironmentFiles['readText']>>): bo
   !('reason' in read) || read.reason === 'too-large' || read.reason === 'not-text'
 
 /** Die `tokens.css` aus einer `DESIGN.md`; mit ungültigen Tokens keine (D20). */
-function worktreeTokensOf(id: string, text: string): WorktreeTokens | undefined {
+function worktreeTokensOf(id: string, text: string): { worktreeTokens?: WorktreeTokens } {
   const design = readDesignText(text)
-  return 'reason' in design ? undefined : { id, text: tokensCss(design.tokens) }
+  return 'reason' in design ? {} : { worktreeTokens: { id, text: tokensCss(design.tokens) } }
 }
 
 /**
  * Was der Worktree der Session zeigt (D22): `worktree`, wenn seine `DESIGN.md`
  * von `text` abweicht, und die Tokens für seine Musterseite, aus seiner
- * `DESIGN.md` oder, fehlt sie dort, aus `text`.
+ * `DESIGN.md` oder, fehlt sie dort, aus `text`; dazu, was das Studio dort
+ * beobachtet: die `DESIGN.md` und die Musterseite.
  */
 async function worktreeState(
   files: EnvironmentFiles,
@@ -125,13 +125,15 @@ async function worktreeState(
   id: string,
   entry: EntryPath,
   text: string
-): Promise<{ differs: { worktree?: string }; tokens?: WorktreeTokens | undefined }> {
-  if (!worktree) return { differs: {} }
+): Promise<{ differs: { worktree?: string }; tokens: { worktreeTokens?: WorktreeTokens }; watched: string[] }> {
+  if (!worktree) return { differs: {}, tokens: {}, watched: [] }
+  const preview = childEntry(DESIGN_SYSTEMS_FOLDER, id, PREVIEW_FILE)
+  const watched = [join(worktree, entry), ...(preview ? [join(worktree, preview)] : [])]
   const there = await files.readText(worktree, entry, { maxBytes: MAX_DESIGN_BYTES })
   if ('reason' in there)
-    return { differs: {}, tokens: there.reason === 'missing' ? worktreeTokensOf(id, text) : undefined }
+    return { differs: {}, tokens: there.reason === 'missing' ? worktreeTokensOf(id, text) : {}, watched }
   const differs = worktreeDiffers(text, there.text) ? { worktree: basename(worktree) } : {}
-  return { differs, tokens: worktreeTokensOf(id, there.text) }
+  return { differs, tokens: worktreeTokensOf(id, there.text), watched }
 }
 
 async function readSystem(
@@ -153,15 +155,14 @@ async function readSystem(
     const invalid = source.linkedFile === undefined ? 'unreadable' : readReason(read.reason)
     return { entry: { ...base, ...linked, invalid }, watched }
   }
-  const worktree = await worktreeOf(environment, id)
-  if (worktree) watched.push(join(worktree, source.entry), join(worktree, childEntry(folder, PREVIEW_FILE)))
   const designBytes = Buffer.byteLength(read.text, 'utf8')
-  const there = await worktreeState(files, worktree, id, source.entry, read.text)
+  const there = await worktreeState(files, await worktreeOf(environment, id), id, source.entry, read.text)
+  watched.push(...there.watched)
   const shared = { ...base, ...linked, designBytes, ...there.differs }
-  const fromWorktree = there.tokens ? { worktreeTokens: there.tokens } : {}
+  const fromWorktree = there.tokens
   const design = readDesignText(read.text)
   if ('reason' in design) {
-    const named = design.name ? { name: design.name } : {}
+    const named = { ...(design.name && { name: design.name }) }
     return { entry: { ...shared, ...named, invalid: design.reason }, ...fromWorktree, watched }
   }
   return {

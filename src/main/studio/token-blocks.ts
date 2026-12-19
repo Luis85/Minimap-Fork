@@ -184,18 +184,26 @@ export function createTokenBlocks(parts: TokenBlockParts) {
     return { text: target.css, expect: 'absent' }
   }
 
-  async function attemptNow(target: Target): Promise<Attempted> {
+  /** Wo geschrieben wird: die Quellwurzel nach S12; die `tokens.css` nur im Worktree der Session. */
+  async function placeOf(target: Target) {
     const session = await sessionOf(target.environment, target.prototypeId)
     const place = fileSourceRoot(target.environment, session)
     const root = v.safeParse(rootSchema, place.root)
     const entry = childEntry(ROOT_ENTRY, ...target.path.split('/'))
-    if (!root.success || !entry || (target.kind === 'file' && place.where !== 'session')) return 'skipped'
-    const planned = await (target.kind === 'block' ? planBlock : planFile)(root.output, entry, target)
+    const here = root.success && entry && (target.kind === 'block' || place.where === 'session')
+    return here ? { session, root: root.output, entry } : undefined
+  }
+
+  async function attemptNow(target: Target): Promise<Attempted> {
+    const place = await placeOf(target)
+    if (!place) return 'skipped'
+    const { session, root, entry } = place
+    const planned = await (target.kind === 'block' ? planBlock : planFile)(root, entry, target)
     if (typeof planned === 'string') return planned
     const pending = () => parts.handoffPending(target.environment, target.prototypeId, session?.id)
     if (pending() || (session && !(await isFree(session.id)))) return 'waiting'
     // Unmittelbar vor dem Schreiben, unter der Sperre der Datei, noch einmal: Kam ein Auftrag hinzu, nichts.
-    const written = await files.update(root.output, entry, () => (pending() ? undefined : planned.text), {
+    const written = await files.update(root, entry, () => (pending() ? undefined : planned.text), {
       expect: planned.expect,
       maxBytes: MAX_PROTOTYPE_BYTES
     })
