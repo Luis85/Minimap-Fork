@@ -18,7 +18,8 @@ import type { Interaction } from '../../shared/interactions/interaction'
 import type { CapabilityScope } from '../../shared/interactions/mcp-results'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { InteractionStore, InteractionStoreReason } from '../ports/interaction-store'
-import { createBookController, type BookKeeping } from './book-controller'
+import { createBookController } from './book-controller'
+import type { BookKeeping } from './book-keeping'
 
 /** Was v1 umsetzt: eine Entscheidung als Custom-Seite, blockierend oder nicht blockierend. */
 const V1_SCOPE: CapabilityScope = {
