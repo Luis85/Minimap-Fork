@@ -49,11 +49,11 @@ function setup(trial: PackageTrial) {
 
 describe('Neue Fassung in der Prüfung', () => {
   it('zeigt Prüfung und Sperre, die gezeigte Fassung bleibt bedienbar bis zum Wechsel', async () => {
-    let gate: Promise<void> | undefined
+    const gate: { closed?: Promise<void> } = {}
     let release = (): void => undefined
     const { frame, call } = setup({
       run: async () => {
-        await gate
+        await gate.closed
         return { loaded: true, errors: 0, blocked: 0, answerPath: true, widths: [] }
       }
     })
@@ -75,7 +75,7 @@ describe('Neue Fassung in der Prüfung', () => {
     // Die Fassung 1 bleibt bedienbar: Der Gast öffnet weiter.
     expect(await frame.open(fakePage(1), I1)).toEqual({ tabId: 'g1' })
 
-    gate = new Promise<void>((done) => (release = done))
+    gate.closed = new Promise<void>((done) => (release = done))
     const pending = call('update_interaction', {
       requestKey: 'k3',
       interactionId: 'i1',

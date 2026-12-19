@@ -176,13 +176,15 @@ export function createPublication(parts: PublicationParts) {
     return 'reason' in result ? result : { value: { ...result.value, check: report } }
   }
 
+  const call: InteractionController['call'] = (caller, request, signal) => {
+    if (request.tool !== 'create_interaction' && request.tool !== 'update_interaction')
+      return controller.call(caller, request, signal)
+    const page = pageOf(request)
+    return page ? publish(caller, request, page, signal) : controller.call(caller, request, signal)
+  }
+
   return {
-    call(caller: InteractionCaller, request: InteractionRequest, signal: AbortSignal): Promise<InteractionAnswer> {
-      if (request.tool !== 'create_interaction' && request.tool !== 'update_interaction')
-        return controller.call(caller, request, signal)
-      const page = pageOf(request)
-      return page ? publish(caller, request, page, signal) : controller.call(caller, request, signal)
-    },
+    call,
     /** Der Fortschritt einer neuen Fassung dieser Seite; ohne laufende oder gesperrte Prüfung `undefined`. */
     progressOf: (id: InteractionId): DraftProgress | undefined => progress.get(id),
     /** Meldet jede Änderung des Fortschritts mit der Seite. */
@@ -190,7 +192,7 @@ export function createPublication(parts: PublicationParts) {
       listeners.add(listener)
       return () => listeners.delete(listener)
     }
-  } satisfies InteractionController
+  }
 }
 
 export type Publication = ReturnType<typeof createPublication>

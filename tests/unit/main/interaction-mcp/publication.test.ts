@@ -154,11 +154,11 @@ describe('Veröffentlichungsprüfung bei der Anlage', () => {
 
 describe('Veröffentlichungsprüfung bei einer neuen Fassung', () => {
   it('lässt die bisherige Fassung bei einer Sperre stehen und zeigt den Fortschritt', async () => {
-    let gate: Promise<void> | undefined
+    const gate: { closed?: Promise<void> } = {}
     let release = () => undefined as void
     const trial: PackageTrial = {
       run: async () => {
-        await gate
+        await gate.closed
         return CLEAN
       }
     }
@@ -177,7 +177,7 @@ describe('Veröffentlichungsprüfung bei einer neuen Fassung', () => {
 
     const changes = vi.fn()
     publication.onChange(changes)
-    gate = new Promise<void>((done) => (release = done))
+    gate.closed = new Promise<void>((done) => (release = done))
     const pending = call('update_interaction', {
       requestKey: 'k3',
       interactionId: 'i1',
