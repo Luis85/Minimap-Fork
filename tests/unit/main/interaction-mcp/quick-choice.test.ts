@@ -167,6 +167,14 @@ describe('Wiederholung und fremde Sessions', () => {
 })
 
 describe('Fehler und Ereignisse ohne Auswahl', () => {
+  it('weist ein eigenes Nutzschema ab, das eine Option des Bausteins nie annähme; der Schlüssel bleibt frei', async () => {
+    const agent = await harness.agent()
+    const schema = { type: 'object', properties: { layout: { type: 'integer' } }, required: ['layout'] }
+    const refused = await agent.call('create_interaction', { ...quick.example, schema })
+    expect(refused.structured).toEqual({ reason: 'invalid_input', path: '/schema', rule: 'schema_mismatch' })
+    expect((await agent.call('create_interaction', quick.example)).isError).toBe(false)
+  })
+
   it('meldet einen Fachfehler mit Grund, Feldpfad und Regel ohne Eingabewerte; korrigiert gilt derselbe Schlüssel', async () => {
     const agent = await harness.agent()
     const secret = 'Vertraulich-4711'
@@ -198,6 +206,19 @@ describe('Fehler und Ereignisse ohne Auswahl', () => {
     expect(read.structured).toMatchObject({ event: { kind } })
     expect(read.structured['state']).not.toBe('answered')
     expect(JSON.stringify(read.structured)).not.toContain('optionId')
+  })
+
+  it('ein abgebrochener Aufruf mit Wartefrist wählt keine Option und lässt die Frage offen', async () => {
+    const agent = await harness.agent()
+    const stop = new AbortController()
+    const asking = agent.call('create_interaction', { ...quick.example, waitMs: 30_000 }, stop.signal)
+    const id = interactionIdFrom('i1')!
+    await until(() => controller.book().interactions[id] !== undefined)
+    stop.abort()
+    await expect(asking).rejects.toThrow()
+    const state = await agent.call('get_response', { interactionId: id, afterSequence: 0 })
+    expect(state.structured).toMatchObject({ events: [], cursor: 0 })
+    expect(controller.book().interactions[id]?.state).toBe('pending')
   })
 
   it('Ablauf und Abbruch wählen keine Option', async () => {

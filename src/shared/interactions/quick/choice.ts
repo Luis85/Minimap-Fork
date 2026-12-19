@@ -47,12 +47,15 @@ const offers = (content: ChoiceContent, id: unknown): boolean => content.options
 /**
  * Das Feld der Antwort: `optionId` im Kurzformat. Ein eigenes Nutzschema
  * bestimmt die Form (vertrag.md, ausführliches Beispiel: `variant`): das erste
- * Feld, unter dem es jede Option annimmt, `optionId` zuerst; sonst keines.
+ * seiner Felder, unter dem es jede Option annimmt, Felder mit `enum` oder
+ * `const` vor den übrigen; erst danach `optionId`; sonst keines.
  */
 function answerKey(content: ChoiceContent, schema: AnswerSchema | undefined): string | undefined {
   if (!schema) return 'optionId'
-  const named = schema.type === 'object' ? Object.keys(schema.properties ?? {}) : []
-  return ['optionId', ...named].find((key) =>
+  const fields = schema.type === 'object' ? Object.entries(schema.properties ?? {}) : []
+  const listed = ([, node]: [string, AnswerSchema]) => node.enum !== undefined || node.const !== undefined
+  const ranked = [...fields.filter(listed), ...fields.filter((field) => !listed(field))].map(([key]) => key)
+  return [...ranked, 'optionId'].find((key) =>
     content.options.every((option) => !checkAnswer(schema, { [key]: option.id }))
   )
 }

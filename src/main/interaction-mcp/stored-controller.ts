@@ -14,6 +14,7 @@
  */
 import { EMPTY_VIEW, type CheckpointView } from '../../shared/interactions/checkpoint'
 import { readCustomPage } from '../../shared/interactions/custom-page'
+import { quickSchemaProblem } from '../../shared/interactions/quick/read'
 import type { Interaction } from '../../shared/interactions/interaction'
 import type { CapabilityScope } from '../../shared/interactions/mcp-results'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
@@ -47,8 +48,10 @@ function outOfScope(scope: CapabilityScope, interaction: Interaction): Refusal |
   if (!scope.purposes.includes(interaction.purpose)) return refuse('unsupported', '/purpose')
   if (!scope.modes.includes(interaction.mode)) return refuse('unsupported', '/mode')
   if (!scope.levels.includes(interaction.level)) return refuse('unsupported', '/level')
-  // Ein Kurztyp ist schon beim Lesen in Form und Fachregeln geprüft (`readContent`).
-  if (interaction.content.type !== 'custom') return undefined
+  // Ein Kurztyp ist schon beim Lesen in Form und Fachregeln geprüft (`readContent`); ein eigenes Nutzschema
+  // muss jede Antwort seines Bausteins annehmen, sonst bliebe die Seite unbeantwortbar (wie bei Custom).
+  if (interaction.content.type !== 'custom')
+    return interaction.schema && quickSchemaProblem(interaction.content, interaction.schema)
   const page = readCustomPage(interaction.content, interaction.schema)
   return 'reason' in page ? page : undefined
 }

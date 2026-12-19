@@ -12,7 +12,7 @@ import {
 import { QUICK_TYPE_NAMES, quickTypeOf } from '@src/shared/interactions/quick'
 import { quickSubmissionOf } from '@src/shared/interactions/quick/submission'
 import { submitResponse } from '@src/shared/interactions/responses'
-import { choiceArgs, eid, iid, ok, owner, T0 } from './interactions.testutil'
+import { choiceArgs, eid, iid, ok, owner, T0 } from '../interactions.testutil'
 
 const open = (args: Record<string, unknown> = quick.example) =>
   openInteraction(iid('i7'), owner, ok(readCreateRequest(args)))
@@ -102,13 +102,18 @@ describe('Kurzformat choice: Antwort und Rückweg', () => {
     expect(chosen.submission).toMatchObject({ payload: { optionId: 'all' } })
   })
 
-  it('weist ein eigenes Nutzschema ab, das eine Option des Bausteins nie annähme', () => {
-    const own = { type: 'object', properties: { layout: { type: 'integer' } }, required: ['layout'] }
-    expect(readCreateRequest({ ...quick.example, schema: own })).toEqual({
-      reason: 'invalid_input',
-      path: '/schema',
-      rule: 'schema_mismatch'
-    })
+  it.each([
+    ['ohne additionalProperties und required', { variant: { enum: ['pilot', 'all'] } }, 'variant'],
+    [
+      'zwei passende Felder, das mit enum zuerst',
+      { note: { type: 'string' }, variant: { enum: ['pilot', 'all'] } },
+      'variant'
+    ],
+    ['ohne passendes Feld bleibt optionId', { note: { type: 'integer' } }, 'optionId']
+  ])('formt die Antwort nach dem eigenen Nutzschema: %s', (_name, properties, key) => {
+    const detailed = open({ ...quick.example, schema: { type: 'object', properties } })
+    const send = { action: 'send', version: 1, eventId: eid('klick-1'), selection: { optionId: 'pilot' } } as const
+    expect(ok(quickSubmissionOf(detailed, send)).submission).toMatchObject({ payload: { [key]: 'pilot' } })
   })
 
   it('lässt einen aus der Frage ergänzten Titel der neuen Fassung folgen, einen eigenen nicht', () => {
