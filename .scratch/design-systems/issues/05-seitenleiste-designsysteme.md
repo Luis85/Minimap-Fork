@@ -24,6 +24,8 @@ Bezug: [Spec](../spec.md), [Clickdummy](../prototype/design-systems/README.md).
 - [x] Menü je Eintrag (Öffnen, „Standard für neue Prototypen“, Duplizieren, Löschen; Löschen am Standard gesperrt mit Grund) über ⋯, Rechtsklick und Umschalt+F10 (D14, D15).
   - Beleg: test · Unit-, Komponenten- und Routentests des Bereichs (Spezifikationsreview mit Datei:Zeile); npm test 1870 Dateien, 18222 bestanden · 1b68713d6
   - Prüfung: test · Tastaturweg · studio
+- [ ] Die Studio-Übersicht (ohne offenen Tab) zeigt denselben Abschnitt, kompakt und immer aufgeklappt (D14, D39).
+  - Prüfung: test · `StudioView.overview.test.ts` · studio
 - [x] Vorhandene `DESIGN.md` erscheinen unter „Nicht eingerichtet“ mit „Einrichten …“ (D13).
   - Beleg: test · Unit-, Komponenten- und Routentests des Bereichs (Spezifikationsreview mit Datei:Zeile); npm test 1870 Dateien, 18222 bestanden · 1b68713d6
   - Prüfung: test · erfüllt wie beschrieben · manual

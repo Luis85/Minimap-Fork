@@ -6,6 +6,9 @@
  * Einträgen nur Standard, offenes und auffälliges, dazu „Alle anzeigen (n)“.
  * Darunter die `DESIGN.md` des Projekts als „Nicht eingerichtet“. Anlegen,
  * Einrichten, Duplizieren und Löschen bitten den Store um ihren Dialog.
+ * `overview`: derselbe Abschnitt in der Studio-Übersicht ohne offenen Tab
+ * (D14, D39), mit schlichter Überschrift und immer aufgeklappt; das Zuklappen
+ * gehört der Seitenleiste.
  */
 import { computed, ref } from 'vue'
 import { menuEntries } from '../../../../shared/commands'
@@ -23,11 +26,12 @@ import {
   visibleDesignSystems,
   type DesignSystemRow
 } from '../../studio/design-system-rows'
-import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import StudioDesignSystemRow from './StudioDesignSystemRow.vue'
 import StudioDesignSystemUnset from './StudioDesignSystemUnset.vue'
+import StudioDesignSystemsHeading from './StudioDesignSystemsHeading.vue'
 
+const props = withDefaults(defineProps<{ overview?: boolean }>(), { overview: false })
 const t = useMessages()
 const studio = useStudioStore()
 const store = useStudioDesignSystemsStore()
@@ -41,8 +45,10 @@ const toggleAll = computed(() => visible.value.hidden > 0 || (showAll.value && r
 const toggleAllLabel = computed(() =>
   showAll.value ? t.value.studio.designSystems.showLess : t.value.studio.designSystems.showAll(rows.value.length)
 )
+/** Zugeklappt nur in der Seitenleiste; die Übersicht zeigt den Abschnitt immer. */
+const collapsed = computed(() => !props.overview && store.collapsed)
 /** Zugeklappt steht die Zahl der Designsysteme neben der Überschrift, ohne welche keine. */
-const collapsedCount = computed(() => (store.collapsed ? rows.value.length : 0))
+const collapsedCount = computed(() => (collapsed.value ? rows.value.length : 0))
 
 const { menu, menuRow, showMenu, showMenuBelow, closeMenu } = useAnchoredMenu(() => rows.value)
 
@@ -83,32 +89,13 @@ const menuItems = computed<MenuItem[]>(() => {
 </script>
 
 <template>
-  <div class="heading-row">
-    <button
-      type="button"
-      class="section-toggle"
-      data-design-systems-toggle
-      :aria-expanded="!store.collapsed"
-      :title="t.studio.designSystems.toggle"
-      @click="store.collapsed = !store.collapsed"
-    >
-      <AppIcon :name="store.collapsed ? 'right' : 'down'" />
-      <span>{{ t.studio.designSystems.heading }}</span>
-      <span v-if="collapsedCount" class="collapsed-count">{{ collapsedCount }}</span>
-    </button>
-    <button
-      type="button"
-      class="icon-button add"
-      data-design-systems-add
-      :aria-label="t.studio.designSystems.add"
-      :title="t.studio.designSystems.add"
-      :aria-expanded="menu?.target === null"
-      @click="showAddMenu"
-    >
-      <AppIcon name="plus" />
-    </button>
-  </div>
-  <template v-if="!store.collapsed">
+  <StudioDesignSystemsHeading
+    :overview="props.overview"
+    :count="collapsedCount"
+    :add-open="menu?.target === null"
+    @add="showAddMenu"
+  />
+  <template v-if="!collapsed">
     <div v-if="!rows.length" class="empty">
       <button type="button" class="button" data-design-systems-empty @click="showAddMenu">
         {{ t.studio.designSystems.add }}
@@ -147,49 +134,6 @@ const menuItems = computed<MenuItem[]>(() => {
 </template>
 
 <style scoped>
-.heading-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 8px 0 4px;
-  padding: 0 10px 0 12px;
-}
-
-.section-toggle {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  min-height: 24px;
-  padding: 0 4px;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--text-s);
-  font-weight: 600;
-  background: none;
-  border: 0;
-  border-radius: var(--radius-s);
-  cursor: pointer;
-}
-
-.section-toggle:hover {
-  color: var(--text);
-}
-
-.section-toggle:focus-visible {
-  outline: 2px solid var(--accent);
-}
-
-.collapsed-count {
-  font-weight: 400;
-}
-
-.add {
-  width: 24px;
-  height: 24px;
-  min-height: 0;
-  padding: 0;
-}
-
 .empty {
   display: grid;
   justify-items: start;

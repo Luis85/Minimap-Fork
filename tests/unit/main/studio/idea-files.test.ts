@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { absolutePath } from '@src/shared/brands'
-import { ideaHistory, previousIdea, saveIdea } from '@src/main/studio/idea-files'
+import { ideaGuidanceHash, ideaHistory, previousIdea, saveIdea } from '@src/main/studio/idea-files'
 import { placeTokenBlock } from '@src/shared/studio/token-block'
 import { readFile } from 'node:fs/promises'
 
@@ -105,6 +105,21 @@ it('liest ältere Fassungen ohne Designsystem und speichert die Wahl mit (design
   const history = await ideaHistory(files, root)
   expect(history).toEqual({ versions: expect.arrayContaining([old.version]) })
   expect('versions' in history && history.versions.find(({ id }) => id === next)).not.toHaveProperty('designSystem')
+})
+
+it('merkt den Hash der Leitlinien, mit denen die Fassung entstand, nur für ihr Designsystem (D38)', async () => {
+  const files = environmentFiles
+  const chosen = { ...request, designSystem: 'ds-01m9ka00000000000a' }
+  const saved = await saveIdea(files, root, first, chosen, html, current, 'hash-beim-erzeugen')
+  expect(saved).not.toHaveProperty('guidanceHash')
+  const path = `${folder}/index.html`
+  expect(await ideaGuidanceHash(files, root, path, chosen.designSystem)).toBe('hash-beim-erzeugen')
+  expect(await ideaGuidanceHash(files, root, path, 'ds-01m9ka00000000000b')).toBeNull()
+  expect(await ideaGuidanceHash(files, root, 'docs/entwurf.html', chosen.designSystem)).toBeNull()
+  expect(await saveIdea(files, root, next, chosen, html, current)).toMatchObject({ id: next })
+  expect(
+    await ideaGuidanceHash(files, root, `.minimap/studio/ideas/${next}/index.html`, chosen.designSystem)
+  ).toBeNull()
 })
 
 it('ein von Minimap neu geschriebener Token-Block macht den Stand nicht ungültig, jede andere Änderung schon', async () => {

@@ -6,7 +6,16 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import { STUDIO_FOLDER } from './read'
 
 const folder = childEntry(STUDIO_FOLDER, 'ideas')
-const stored = v.pipe(v.string(), v.parseJson(), v.strictObject({ version: ideaVersion, digest: v.string() }))
+/**
+ * `guidanceHash`: der Hash der Leitlinien des Designsystems, mit dem die
+ * Fassung entstand (D38). Er bleibt im Hauptprozess, die Oberfläche sieht ihn nicht.
+ */
+const stored = v.pipe(
+  v.string(),
+  v.parseJson(),
+  v.strictObject({ version: ideaVersion, digest: v.string(), guidanceHash: v.optional(v.string()) })
+)
+const ideaPage = /^\.minimap\/studio\/ideas\/([a-f0-9-]{36})\/index\.html$/u
 const storage = { reason: 'storage' } as const
 const cancelled = { reason: 'cancelled' } as const
 /** Ein Entwurf hat höchstens 40000 Bytes, dazu der Token-Block seines Designsystems (design-systems/11). */
@@ -19,16 +28,32 @@ function paths(id: string) {
   return
 }
 
-async function load(files: EnvironmentFiles, root: AbsolutePath, id: string) {
+async function load(files: Pick<EnvironmentFiles, 'readText'>, root: AbsolutePath, id: string) {
   const entry = paths(id)
   if (!entry) return
   const data = await files.readText(root, entry.metadata, { maxBytes: 65536 })
   if ('reason' in data) return
   const parsed = v.safeParse(stored, data.text)
   if (!parsed.success) return
-  const { version, digest } = parsed.output
+  const { version, digest, guidanceHash } = parsed.output
   if (version.id !== id || version.path !== entry.html) return
-  return { version, digest, entry }
+  return { version, digest, guidanceHash, entry }
+}
+
+/**
+ * Der Hash der Leitlinien, mit denen die Fassung unter `path` mit dem
+ * Designsystem `designSystem` entstand (D38); `null`, wenn `path` keine
+ * Fassung ist, sie ohne es entstand oder ältere Fassungen keinen kennen.
+ */
+export async function ideaGuidanceHash(
+  files: Pick<EnvironmentFiles, 'readText'>,
+  root: AbsolutePath,
+  path: string,
+  designSystem: string
+): Promise<string | null> {
+  const id = ideaPage.exec(path)?.[1]
+  const saved = id === undefined ? undefined : await load(files, root, id)
+  return saved?.version.designSystem === designSystem ? (saved.guidanceHash ?? null) : null
 }
 
 /** Nur vollständige, eindeutig ihrem eigenen Ordner zugeordnete Versionen anzeigen. */
@@ -74,14 +99,18 @@ function unchanged(files: EnvironmentFiles, html: string, digest: string): boole
   return digestOf(files, html) === digest || files.hash.sha256OfText(html) === digest
 }
 
-/** Die Metadaten veröffentlichen den Stand erst, wenn die Seite vollständig ist. */
+/**
+ * Die Metadaten veröffentlichen den Stand erst, wenn die Seite vollständig ist.
+ * `guidanceHash`: die Leitlinien des Designsystems im Prompt (D38).
+ */
 export async function saveIdea(
   files: EnvironmentFiles,
   root: AbsolutePath,
   id: string,
   request: IdeaRequest,
   html: string,
-  current: () => boolean
+  current: () => boolean,
+  guidanceHash?: string
 ): Promise<IdeaVersion | IdeaFailure> {
   if (!current()) return cancelled
   const entry = paths(id)
@@ -90,7 +119,7 @@ export async function saveIdea(
   const version = { ...fields, id, createdAt: new Date().toISOString(), path: entry.html }
   const page = await files.createExclusive(root, entry.html, html, async () => current())
   if ('reason' in page) return current() ? storage : cancelled
-  const text = JSON.stringify({ version, digest: digestOf(files, html) })
+  const text = JSON.stringify({ version, digest: digestOf(files, html), ...(guidanceHash && { guidanceHash }) })
   const meta = await files.createExclusive(root, entry.metadata, text, async () => current())
   if (!('reason' in meta)) return version
   await files.remove(root, entry.html, { expect: { version: page.version } })

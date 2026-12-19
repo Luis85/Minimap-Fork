@@ -13,6 +13,7 @@ import type { PrototypeSource } from '../../shared/studio/source'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import { readDesignSettings } from './design-systems-default'
 import { DESIGN_SYSTEMS_FOLDER, type WorktreeOf } from './design-systems-read'
+import { ideaGuidanceHash } from './idea-files'
 import { readPrototypes } from './read'
 import type { StudioSources } from './sources'
 
@@ -21,15 +22,18 @@ const rootSchema = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
 
 /**
  * Die Verknüpfung eines neuen Prototyps (D11): der Standard aus
- * `design-systems.json`, ohne Hash (D28), wenn sein Ordner da ist. Eine
- * Dev-URL bleibt ohne, ebenso jeder Prototyp, wenn kein Standard gilt.
+ * `design-systems.json`, ohne Hash (D28), wenn sein Ordner da ist. Nur ein
+ * Prototyp ohne Quelle ist neu (seine Session schreibt die Datei erst); eine
+ * vorhandene Datei, die der Nutzer als Prototyp öffnet (Explorer,
+ * Clickdummy), und eine Dev-URL bleiben ohne (D37): Minimap schreibt keinen
+ * Token-Block ungefragt in sie. Ohne Standard bleibt jeder Prototyp ohne.
  */
 export async function defaultLinkFor(
   files: Pick<EnvironmentFiles, 'readText' | 'kind'>,
   environment: AbsolutePath,
   source: PrototypeSource | null
 ): Promise<DesignSystemLink | undefined> {
-  if (source?.kind === 'url') return undefined
+  if (source !== null) return undefined
   const { default: id } = await readDesignSettings(files, environment)
   const folder = id === null ? undefined : childEntry(DESIGN_SYSTEMS_FOLDER, id)
   if (!id || !folder || (await files.kind(environment, folder)) !== 'folder') return undefined
@@ -38,12 +42,13 @@ export async function defaultLinkFor(
 
 /**
  * Die Verknüpfung einer Fassung der Ideation (design-systems/11, D19): mit dem
- * gewählten Designsystem, ohne Hash (D28); `null` („Keins“) mit keinem, nie
- * still mit dem Standard. Gibt es das gewählte nicht, `missing`. Eine Dev-URL
- * bleibt ohne (D11).
+ * gewählten Designsystem und dem Hash der Leitlinien, nach denen sie entstand
+ * (D38), sonst ohne Hash (D28); `null` („Keins“) mit keinem, nie still mit
+ * dem Standard. Gibt es das gewählte nicht, `missing`. Eine Dev-URL bleibt
+ * ohne (D11).
  */
 export async function chosenLinkFor(
-  files: Pick<EnvironmentFiles, 'kind'>,
+  files: Pick<EnvironmentFiles, 'kind' | 'readText'>,
   environment: AbsolutePath,
   source: PrototypeSource | null,
   chosen: string | null
@@ -51,7 +56,8 @@ export async function chosenLinkFor(
   if (chosen === null || source?.kind === 'url') return {}
   const folder = childEntry(DESIGN_SYSTEMS_FOLDER, chosen)
   if (!folder || (await files.kind(environment, folder)) !== 'folder') return { reason: 'missing' }
-  return { link: { id: chosen, guidanceHash: null } }
+  const guidanceHash = source ? await ideaGuidanceHash(files, environment, source.path, chosen) : null
+  return { link: { id: chosen, guidanceHash } }
 }
 
 /** Die Datei des Designsystems `designSystem` unter `prototypes/`, wenn es eine gibt. */

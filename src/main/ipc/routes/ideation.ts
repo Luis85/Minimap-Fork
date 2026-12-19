@@ -143,7 +143,7 @@ export function routeIdeation(router: AppRouter, parts: Parts) {
         if (!valid()) return cancelled
         const output = await generateIdea(parts, root, request, previous.html, stop.signal, chosen.system)
         if ('reason' in output) return output
-        return saveIdea(files, root, randomUUID(), request, output.html, valid)
+        return saveIdea(files, root, randomUUID(), request, output.html, valid, chosen.system?.guidanceHash)
       })
     },
     research({ id }, page) {

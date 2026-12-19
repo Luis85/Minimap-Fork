@@ -27,10 +27,13 @@ describe('Standard für neue Prototypen (design-systems/04, D11, D28)', () => {
     ...system(kunden)
   })
 
-  it('eine Datei oder ein Prototyp ohne Quelle bekommt den Standard, ohne Hash', async () => {
-    const link = { id: kunden, guidanceHash: null }
-    expect(await defaultLinkFor(withDefault, env, { kind: 'file', path: 'a/clickdummy.html' })).toEqual(link)
-    expect(await defaultLinkFor(withDefault, env, null)).toEqual(link)
+  it('ein neuer Prototyp ohne Quelle bekommt den Standard, ohne Hash', async () => {
+    expect(await defaultLinkFor(withDefault, env, null)).toEqual({ id: kunden, guidanceHash: null })
+  })
+
+  it('eine vorhandene Datei, als Prototyp geöffnet, bleibt ohne Designsystem (D37)', async () => {
+    expect(await defaultLinkFor(withDefault, env, { kind: 'file', path: 'a/clickdummy.html' })).toBeUndefined()
+    expect(await defaultLinkFor(withDefault, env, { kind: 'file', path: 'docs/entwurf.html' })).toBeUndefined()
   })
 
   it('eine Dev-URL bleibt ohne Designsystem, nie still der Standard', async () => {
@@ -39,7 +42,7 @@ describe('Standard für neue Prototypen (design-systems/04, D11, D28)', () => {
   })
 
   it('ohne Standard, ohne Datei oder mit fehlendem Ordner keine Verknüpfung', async () => {
-    const source = { kind: 'file' as const, path: 'a.html' }
+    const source = null
     expect(await defaultLinkFor(memoryFiles({}), env, source)).toBeUndefined()
     const unset = memoryFiles({ '.minimap/studio/design-systems.json': settings({ default: null }), ...system(kunden) })
     expect(await defaultLinkFor(unset, env, source)).toBeUndefined()
@@ -63,6 +66,19 @@ describe('Verknüpfung einer Fassung der Ideation (design-systems/11, D19, D28)'
 
   it('mit der Wahl verknüpft, ohne Hash, auch wenn sie nicht der Standard ist', async () => {
     expect(await chosenLinkFor(files, env, source, marketing)).toEqual({ link: { id: marketing, guidanceHash: null } })
+  })
+
+  it('eine Fassung, mit dem Designsystem erzeugt, trägt den Hash von damals und steht auf aktuell (D38)', async () => {
+    const idea = '1cbd9d1c-d96d-4c8f-a691-44cc6fb8b962'
+    const path = `.minimap/studio/ideas/${idea}/index.html`
+    const version = { id: idea, idea: 'Liste', createdAt: at, path, designSystem: marketing }
+    const withIdea = memoryFiles({
+      ...system(marketing),
+      [path]: '<html></html>',
+      [`.minimap/studio/ideas/${idea}/version.json`]: JSON.stringify({ version, digest: 'd', guidanceHash: 'h1' })
+    })
+    const link = await chosenLinkFor(withIdea, env, { kind: 'file', path }, marketing)
+    expect(link).toEqual({ link: { id: marketing, guidanceHash: 'h1' } })
   })
 
   it('„Keins“ bleibt ohne Verknüpfung, nie still der Standard', async () => {

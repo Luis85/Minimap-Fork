@@ -5,6 +5,7 @@ import { IDEA_DESIGN_LIMIT_BYTES } from '@src/shared/studio/design-system'
 import { tokenBlock } from '@src/shared/studio/token-block'
 import { generateIdea } from '@src/main/studio'
 import { carriesDesignBlock, ideaDesignSystem, type IdeaDesignSystem } from '@src/main/studio/idea-design-system'
+import { readDesignSystem } from '@src/main/studio/design-systems-read'
 import { memoryFiles } from '@tests/fakes/memory-files'
 
 const env = absolutePath('/projekt')
@@ -16,7 +17,7 @@ const design = `${head}\n# Kundenportal\n\nEine Hauptaktion je Ansicht.\n`
 /** Eine `DESIGN.md` mit genau `bytes` UTF-8-Bytes. */
 const sized = (bytes: number) => head + 'x'.repeat(bytes - Buffer.byteLength(head, 'utf8'))
 
-const system: IdeaDesignSystem = { id, design, css: ':root {\n  --ds-color-accent: #2f6fde;\n}\n' }
+const system: IdeaDesignSystem = { id, design, css: ':root {\n  --ds-color-accent: #2f6fde;\n}\n', guidanceHash: 'h' }
 const block = (designSystem = id, inner = '') => `<style data-design-system="${designSystem}">${inner}</style>`
 const page = (styles: string) => `<!doctype html><html lang="de"><head><meta charset="utf-8">${styles}</head>
 <body><button id="pay">Zahlen</button><script>pay.addEventListener('click', () => pay.textContent = 'Bezahlt')</script></body></html>`
@@ -47,6 +48,14 @@ describe('Designsystem der Ideation lesen (design-systems/11, D12, D20)', () => 
     const read = await ideaDesignSystem(memoryFiles({ [`${folder}/DESIGN.md`]: design }), env, id)
     expect(read).toMatchObject({ id, design })
     expect('css' in read && read.css).toContain('--ds-color-accent: #2f6fde;')
+  })
+
+  it('nennt den Hash der Leitlinien, die in den Prompt gehen, wie ihn die Liste der Designsysteme rechnet (D38)', async () => {
+    const files = memoryFiles({ [`${folder}/DESIGN.md`]: design })
+    const read = await ideaDesignSystem(files, env, id)
+    const listed = await readDesignSystem(files, env, id)
+    expect(listed?.guidanceHash).toEqual(expect.any(String))
+    expect(read).toMatchObject({ guidanceHash: listed?.guidanceHash })
   })
 
   it('liest eine verknüpfte DESIGN.md an ihrem Ort', async () => {

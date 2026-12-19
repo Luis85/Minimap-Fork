@@ -27,6 +27,7 @@ import StudioInterview from '../studio/StudioInterview.vue'
 import StudioSideColumn from '../studio/StudioSideColumn.vue'
 import StudioDesignSystemBar from '../studio/StudioDesignSystemBar.vue'
 import StudioDesignSystemApplyPreview from '../studio/StudioDesignSystemApplyPreview.vue'
+import StudioDesignSystems from '../studio/StudioDesignSystems.vue'
 import { useStudioDesignSystemTabStore } from '../../stores/studio-design-system-tab'
 
 const props = withDefaults(defineProps<{ hidden?: boolean }>(), { hidden: false })
@@ -131,6 +132,10 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
             {{ t.studio.menu.create }}
           </button>
         </div>
+        <!-- Derselbe Abschnitt wie in der Seitenleiste, kompakt (D14, D39). -->
+        <section class="overview-systems" data-design-systems-overview :aria-label="t.studio.designSystems.heading">
+          <StudioDesignSystems overview />
+        </section>
       </div>
     </div>
   </section>
@@ -198,6 +203,15 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
   color: var(--muted);
   font: var(--text-s) var(--mono);
   overflow-wrap: anywhere;
+}
+
+.overview-systems {
+  justify-self: stretch;
+  width: min(320px, 100%);
+  margin: 14px auto 0;
+  padding-top: 6px;
+  text-align: start;
+  border-top: 1px solid var(--line);
 }
 
 :deep(.state-card .row-buttons) {

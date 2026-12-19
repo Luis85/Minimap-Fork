@@ -114,7 +114,8 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
       const environment = registry.environmentOf(sender)
       if (environment) watch.show(environment.path, sender)
     },
-    // Ein neuer Prototyp bekommt den Standard, eine Dev-URL nicht (D11); das entscheidet nur der Hauptprozess.
+    // Ein neuer Prototyp ohne Quelle bekommt den Standard, eine geöffnete Datei und eine Dev-URL nicht
+    // (D11, D37); das entscheidet nur der Hauptprozess.
     // Eine Fassung der Ideation bringt ihre Wahl mit, auch „Keins“ (D19).
     create: ({ id, name, source, designSystem: chosen }, sender) =>
       write(sender, async (environment) => {
