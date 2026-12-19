@@ -9,18 +9,21 @@ import {
   dataCsv,
   shownRows,
   type DataBlock,
-  type DataOrder
+  type DataOrder,
+  type DataRow
 } from '../../sessions/native-data-view'
 import NativeDataChart from './NativeDataChart.vue'
 import NativeDataEvidence from './NativeDataEvidence.vue'
 import NativeDataTable from './NativeDataTable.vue'
 
 /**
- * Eine Datensicht im Verlauf (native-agent-sessions/49). Tabelle, Diagramm, Umfang und Export lesen dieselben
- * angezeigten Zeilen; alles hier ist lokal und löst keine Aktion beim Host aus.
+ * Eine Datensicht im Verlauf (native-agent-sessions/49) und im Compose-Baum (agent-driven-interactions/37). Tabelle,
+ * Diagramm, Umfang und Export lesen dieselben angezeigten Zeilen; alles hier ist lokal und löst keine Aktion beim
+ * Host aus. Der Platz `actions` ersetzt am Beleg die Übernahme in den Composer.
  */
 const props = defineProps<{ block: DataBlock }>()
 const emit = defineEmits<{ quote: [text: string] }>()
+defineSlots<{ actions?(props: { row: DataRow }): unknown }>()
 
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat.blocks.data)
@@ -142,7 +145,9 @@ onBeforeUnmount(closeExport)
     >
     <button class="button quiet small" type="button" @click="cancelExport">{{ t.cancel }}</button>
   </div>
-  <NativeDataEvidence v-if="row" ref="evidence" :block="block" :row="row" @quote="emit('quote', $event)" />
+  <NativeDataEvidence v-if="row" ref="evidence" :block="block" :row="row" @quote="emit('quote', $event)">
+    <template v-if="$slots['actions']" #default><slot name="actions" :row="row" /></template>
+  </NativeDataEvidence>
 </template>
 <style scoped>
 header strong {

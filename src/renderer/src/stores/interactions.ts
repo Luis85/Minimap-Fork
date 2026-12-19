@@ -129,6 +129,22 @@ export const useInteractionsStore = defineStore('interactions', () => {
   }
 
   /**
+   * Ein ausdrücklicher Kommentar zu einer Zeile eines Datenknotens (Ticket 37) mit ihrem Anker; erst das sendet,
+   * Wählen und Fokus bleiben Ansicht. Ein anderer Text oder Anker ist eine neue Aktion mit eigener `eventId`.
+   */
+  function comment(item: FrameItem, anchor: string, text: string): Promise<boolean> {
+    return run(item, ['comment', anchor, text], (eventId) =>
+      api.interactions.comment({
+        interactionId: item.interactionId,
+        version: item.version,
+        eventId,
+        anchor,
+        comment: text
+      })
+    )
+  }
+
+  /**
    * Bestätigt die Folgeaktion, die der Gast vorschlug, mit genau den gezeigten Daten; erst das sendet sie.
    * Andere Daten sind eine neue Aktion mit eigener `eventId`.
    */
@@ -247,6 +263,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     steps,
     showStep,
     confirm,
+    comment,
     forget
   }
 })
