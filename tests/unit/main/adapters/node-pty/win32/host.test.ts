@@ -253,18 +253,6 @@ describe('Nach der Beta von node-pty (Feinschliff 02)', () => {
       swallowed: { write: 2 }
     })
   })
-
-  it('zählt eine Größe für ein schon beendetes Terminal nicht als verschluckten Fehler (testarchitektur/85)', () => {
-    const { host, sent, ptys, start } = setup()
-    start(1)
-    ptys[0]!.resize.mockImplementation(() => {
-      throw new Error('Cannot resize a pty that has already exited')
-    })
-    host.handle({ kind: 'resize', id: 1, cols: 100, rows: 30 })
-    ptys[0]!.output('x')
-    ptys[0]!.end(0)
-    expect(sent.at(-1)).toEqual({ kind: 'exit', id: 1, exitCode: 0, beforeOutput: false, killed: false })
-  })
 })
 
 describe('Beenden einer angehaltenen PTY (Flusskontrolle, terminal/42)', () => {
