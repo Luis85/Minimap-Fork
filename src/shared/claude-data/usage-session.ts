@@ -153,7 +153,7 @@ export function sessionUsage(state: UsageState, read: SessionRead): SessionUsage
 }
 
 /** Das Transkript der Session und die ihrer Subagenten. */
-export function filesOfSession(read: SessionRead): FileRead[] {
+function filesOfSession(read: SessionRead): FileRead[] {
   return [...(read.main ? [read.main] : []), ...Object.values(read.subagents)]
 }
 

@@ -28,11 +28,11 @@ const scope: UsageScope = {
 
 /** Liest die Dateien nacheinander mit gemeinsamer Doppelungsprüfung, wie der Leser. */
 function fileReader() {
-  const seen = new Set<string>()
+  const seen = new Map<string, string>()
   return (path: string, ...names: Name[]): FileRead => {
     const usage: FileUsage = emptyFileUsage()
     const text = names.map((name) => JSON.stringify(lines[name]) + '\n').join('')
-    takeUsageLines(usage, text, { seen, dayOf: dayReader(scope.timeZone) })
+    takeUsageLines(usage, text, { seen, file: path, dayOf: dayReader(scope.timeZone) })
     const mark = { path, identity: '1:1', size: text.length, offset: text.length, head: '', headBytes: 0 }
     return { mark, usage }
   }

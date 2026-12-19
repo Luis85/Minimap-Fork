@@ -10,7 +10,7 @@
 import * as v from 'valibot'
 import { orUndefined } from '../util/lenient'
 import { type SessionId, sessionIdFrom } from '../brands'
-import { parseLine } from './transcript-lines'
+import { type Json, parseLine } from './transcript-lines'
 import { type TokenCounts, UNKNOWN } from './usage-sums'
 
 const count = orUndefined(v.pipe(v.number(), v.minValue(0)))
@@ -96,13 +96,31 @@ export interface UsageFacts {
 
 const MESSAGE_TYPES = new Set(['user', 'assistant'])
 
+/** Eine gelesene Zeile: das ganze Objekt für weitere Teile des Lesens (kosten/12), dazu was sie zum Verbrauch beiträgt. */
+export interface ParsedLine {
+  json: Json
+  facts: UsageFacts
+  /** Aus dem Ursprung einer Abzweigung kopiert (`requestSessionId` ≠ `sessionId`): zählt beim Ursprung. */
+  copied: boolean
+}
+
+/** Liest eine Zeile; eine kaputte oder fremde ist `undefined`. */
+export function parseUsageLine(line: string): ParsedLine | undefined {
+  const json = parseLine(line)
+  if (!json) return undefined
+  const read = v.safeParse(lineSchema, json)
+  if (!read.success) return undefined
+  const entry = read.output
+  const copied = entry.requestSessionId !== undefined && entry.requestSessionId !== entry.sessionId
+  return { json, facts: factsOf(json, entry, copied), copied }
+}
+
 /** Was die Zeile beiträgt; eine kaputte oder fremde Zeile trägt nichts bei. */
 export function usageFactsOf(line: string): UsageFacts {
-  const json = parseLine(line)
-  if (!json) return {}
-  const read = v.safeParse(lineSchema, json)
-  if (!read.success) return {}
-  const entry = read.output
+  return parseUsageLine(line)?.facts ?? {}
+}
+
+function factsOf(json: Json, entry: v.InferOutput<typeof lineSchema>, copied: boolean): UsageFacts {
   switch (entry.type) {
     case 'cost-state':
       return costOf(json)
@@ -116,7 +134,6 @@ export function usageFactsOf(line: string): UsageFacts {
   const facts: UsageFacts = {}
   if (entry.cwd) facts.cwd = entry.cwd
   // Kopierte Zeilen einer Abzweigung zählen beim Ursprung, auch mit ihrem Zeitstempel.
-  const copied = entry.requestSessionId !== undefined && entry.requestSessionId !== entry.sessionId
   if (copied || !entry.type || !MESSAGE_TYPES.has(entry.type)) return facts
   if (entry.timestamp) facts.timestamp = entry.timestamp
   const answer = entry.type === 'assistant' ? answerOf(entry) : undefined

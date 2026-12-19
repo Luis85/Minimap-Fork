@@ -11,9 +11,8 @@ import { createHash } from 'node:crypto'
 import { open, readdir, type FileHandle } from 'node:fs/promises'
 import { join } from 'node:path'
 import { sessionIdFrom, type SessionId } from '../../../shared/brands'
-import { emptyFileUsage, takeUsageLines, type UsageContext } from '../../../shared/claude-data/usage-file'
+import { emptyFileUsage, takeUsageLines, usageFileKey, type UsageContext } from '../../../shared/claude-data/usage-file'
 import {
-  filesOfSession,
   projectFolderName,
   type FileRead,
   type SessionRead,
@@ -49,8 +48,11 @@ export async function readUsage(
   const folders = await projectFolders(projects, scope)
   if (!folders) return previous
   const found = await sessionFiles(folders)
-  const seen = new Set(Object.values(previous.sessions).flatMap((read) => filesOfSession(read).flatMap(countedIds)))
-  const context: UsageContext = { seen, dayOf: dayReader(scope.timeZone) }
+  const seen = new Map<string, string>()
+  for (const read of Object.values(previous.sessions)) {
+    for (const [file, counted] of countedFiles(read)) for (const id of countedIds(counted)) seen.set(id, file)
+  }
+  const context = { seen, dayOf: dayReader(scope.timeZone) }
   const sessions: Record<string, SessionRead> = {}
   for (const [sessionId, files] of found) {
     sessions[sessionId] = await readSession(sessionId, files, previous.sessions[sessionId], context)
@@ -65,13 +67,17 @@ async function readSession(
   sessionId: SessionId,
   files: SessionFiles,
   before: SessionRead | undefined,
-  context: UsageContext
+  context: Omit<UsageContext, 'file'>
 ): Promise<SessionRead> {
   const read: SessionRead = { sessionId, subagents: { ...before?.subagents }, missing: files.main === undefined }
-  const main = files.main === undefined ? before?.main : await readFile(files.main, before?.main, context)
+  const main =
+    files.main === undefined
+      ? before?.main
+      : await readFile(files.main, before?.main, { ...context, file: usageFileKey(sessionId) })
   if (main) read.main = main
   for (const [agentId, path] of files.subagents) {
-    const agent = await readFile(path, before?.subagents[agentId], context)
+    const file = usageFileKey(sessionId, agentId)
+    const agent = await readFile(path, before?.subagents[agentId], { ...context, file })
     if (agent) read.subagents[agentId] = agent
   }
   return read
@@ -130,7 +136,7 @@ async function readFile(
     const size = Number(stats.size)
     read = before && (await continues(handle, before, identity, size)) ? structuredClone(before) : undefined
     if (!read) {
-      forget(before, context.seen)
+      forget(before, context)
       read = { mark: { path, identity, size: 0, offset: 0, head: '', headBytes: 0 }, usage: emptyFileUsage() }
     }
     const { usage } = read
@@ -141,8 +147,8 @@ async function readFile(
     return read
   } catch {
     // Was dieser Versuch gezählt hat, zählt nicht; die alten IDs gelten wieder.
-    forget(read, context.seen)
-    for (const id of countedIds(before)) context.seen.add(id)
+    forget(read, context)
+    for (const id of countedIds(before)) context.seen.set(id, context.file)
     return before
   } finally {
     await handle.close()
@@ -162,8 +168,17 @@ async function headOf(handle: FileHandle, bytes: number): Promise<string> {
 }
 
 /** Die IDs einer neu zu lesenden Datei zählen wieder frei. */
-function forget(read: FileRead | undefined, seen: Set<string>): void {
-  for (const id of countedIds(read)) seen.delete(id)
+function forget(read: FileRead | undefined, { seen, file }: UsageContext): void {
+  for (const id of countedIds(read)) if (seen.get(id) === file) seen.delete(id)
+}
+
+/** Die gelesenen Dateien einer Session nach ihrem Schlüssel. */
+function countedFiles(read: SessionRead): [string, FileRead][] {
+  const files = Object.entries(read.subagents).map(([agentId, file]): [string, FileRead] => [
+    usageFileKey(read.sessionId, agentId),
+    file
+  ])
+  return read.main ? [[usageFileKey(read.sessionId), read.main], ...files] : files
 }
 
 function countedIds(read: FileRead | undefined): string[] {

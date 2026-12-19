@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import lines from '@fixtures/claude-data/usage.json'
-import { emptyFileUsage, takeUsageLines, type UsageContext } from '@src/shared/claude-data/usage-file'
+import { emptyFileUsage, takeUsageLines, type UsageContext, type UsagePart } from '@src/shared/claude-data/usage-file'
 import { usageFactsOf } from '@src/shared/claude-data/usage-line'
 import { dayReader, noTokens, totalsBy, UNKNOWN } from '@src/shared/claude-data/usage-sums'
 
 type Name = keyof typeof lines
 const text = (...names: Name[]): string => names.map((name) => JSON.stringify(lines[name]) + '\n').join('')
 
-const context = (seen = new Set<string>()): UsageContext => ({ seen, dayOf: dayReader('Europe/Berlin') })
+const context = (seen = new Map<string, string>(), file = 'a'): UsageContext => ({
+  seen,
+  file,
+  dayOf: dayReader('Europe/Berlin')
+})
 
 function read(...names: Name[]) {
   const usage = emptyFileUsage()
@@ -45,7 +49,7 @@ describe('Verbrauch aus einem Transkript', () => {
     const usage = read('thinking', 'nextDay')
     expect(Object.keys(totalsBy(usage.buckets, (bucket) => bucket.day))).toEqual(['2026-12-18', '2026-12-19'])
     const utc = emptyFileUsage()
-    takeUsageLines(utc, text('thinking', 'nextDay'), { seen: new Set(), dayOf: dayReader('UTC') })
+    takeUsageLines(utc, text('thinking', 'nextDay'), { seen: new Map(), file: 'a', dayOf: dayReader('UTC') })
     expect(Object.keys(totalsBy(utc.buckets, (bucket) => bucket.day))).toEqual(['2026-12-18'])
   })
 
@@ -64,11 +68,11 @@ describe('Verbrauch aus einem Transkript', () => {
   })
 
   it('zählt eine `message.id` aus einer anderen Datei der Umgebung nicht noch einmal', () => {
-    const seen = new Set<string>()
+    const seen = new Map<string, string>()
     const first = emptyFileUsage()
     const second = emptyFileUsage()
-    takeUsageLines(first, text('nextDay'), context(seen))
-    takeUsageLines(second, text('nextDay'), context(seen))
+    takeUsageLines(first, text('nextDay'), context(seen, 'a'))
+    takeUsageLines(second, text('nextDay'), context(seen, 'b'))
     expect(first.messageIds).toEqual(['msg_zwei'])
     expect(second.buckets).toEqual({})
   })
@@ -99,10 +103,30 @@ describe('Verbrauch aus einem Transkript', () => {
   })
 
   it('liest stückweise weiter wie in einem Zug', () => {
-    const seen = new Set<string>()
+    const seen = new Map<string, string>()
     const pieces = emptyFileUsage()
     for (const name of ['thinking', 'toolUse', 'nextDay'] as const) takeUsageLines(pieces, text(name), context(seen))
     expect(pieces).toEqual(read('thinking', 'toolUse', 'nextDay'))
+  })
+})
+
+describe('Teile des Lesens', () => {
+  it('geben jeder Zeile nach den gemeinsamen Regeln an alle Teile, mit der ersten Zeile einer Antwort markiert', () => {
+    const taken: [string | undefined, boolean][] = []
+    const part: UsagePart = (_usage, line) => {
+      if (line.json['type'] === 'assistant') taken.push([line.facts.answer?.messageId, line.firstOfMessage])
+    }
+    const seen = new Map([['msg_zwei', 'andere']])
+    const usage = emptyFileUsage()
+    takeUsageLines(usage, text('thinking', 'toolUse', 'nextDay', 'forkCopy', 'forkOwn'), context(seen), [part])
+    // Wiederholung in derselben Datei kommt an, die Antwort einer anderen Datei und die Kopie nicht.
+    expect(taken).toEqual([
+      ['msg_eins', true],
+      ['msg_eins', false],
+      ['msg_abzweigung', true]
+    ])
+    expect(usage.messageIds).toEqual([])
+    expect(seen.get('msg_eins')).toBe('a')
   })
 })
 

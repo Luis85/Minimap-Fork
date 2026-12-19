@@ -5,7 +5,7 @@
  * ihn speichern und später weiterlesen kann.
  */
 import type { SessionId } from '../brands'
-import { type CostState, type Route, usageFactsOf } from './usage-line'
+import { type CostState, type ParsedLine, parseUsageLine, type Route } from './usage-line'
 import { addBucket, type UsageBuckets } from './usage-sums'
 
 export interface FileUsage {
@@ -31,34 +31,86 @@ export function emptyFileUsage(): FileUsage {
   return { buckets: {}, messageIds: [], cwds: [], originalCwds: [] }
 }
 
+/** Der Schlüssel einer Datei in `UsageContext.seen`: die Session-ID, bei einem Subagenten `<Session>/<Agent>`. */
+export function usageFileKey(sessionId: SessionId, agentId?: string): string {
+  return agentId === undefined ? sessionId : `${sessionId}/${agentId}`
+}
+
 /** Was das Lesen einer Datei aus der Umgebung braucht. */
 export interface UsageContext {
-  /** Alle schon gezählten `message.id`s der Umgebung; neue kommen dazu. */
-  seen: Set<string>
+  /** Jede schon gezählte `message.id` der Umgebung mit der Datei, die sie zählt (`file`); neue kommen dazu. */
+  seen: Map<string, string>
+  /** Der Schlüssel der gelesenen Datei (`usageFileKey`). */
+  file: string
   /** Der Kalendertag eines Zeitstempels (`dayReader`). */
   dayOf: (timestamp: string | undefined) => string
 }
 
 /**
+ * Eine Zeile, nachdem die gemeinsamen Regeln gegriffen haben: Kopierte Zeilen
+ * einer Abzweigung und Antworten, die eine andere Datei der Umgebung schon
+ * zählt, kommen hier nicht an.
+ */
+export interface UsageLine extends Omit<ParsedLine, 'copied'> {
+  /**
+   * Die erste Zeile ihrer `message.id` in dieser Datei. Eine Antwort steht als
+   * eine Zeile je Inhaltsblock da, alle mit derselben `usage`: Tokens zählen nur
+   * bei der ersten, Inhaltsblöcke (etwa Werkzeugaufrufe) in jeder.
+   */
+  firstOfMessage: boolean
+}
+
+/**
+ * Ein Teil des Lesens: nimmt jede Zeile auf und schreibt in sein Feld von
+ * `FileUsage`. Weitere Kennzahlen (kosten/12) kommen als weitere Teile dazu.
+ */
+export type UsagePart = (usage: FileUsage, line: UsageLine, context: UsageContext) => void
+
+/**
  * Nimmt ganze Zeilen auf und ändert `usage` dabei. Kaputte Zeilen, unbekannte
  * Felder und Nachrichten ohne `usage` tragen nichts bei.
  */
-export function takeUsageLines(usage: FileUsage, text: string, context: UsageContext): void {
-  for (const line of text.split('\n')) if (line.trim()) takeLine(usage, line, context)
+export function takeUsageLines(
+  usage: FileUsage,
+  text: string,
+  context: UsageContext,
+  parts: readonly UsagePart[] = USAGE_PARTS
+): void {
+  for (const line of text.split('\n')) {
+    const taken = line.trim() ? ruled(line, context) : undefined
+    if (taken) for (const part of parts) part(usage, taken, context)
+  }
 }
 
-function takeLine(usage: FileUsage, line: string, { seen, dayOf }: UsageContext): void {
-  const facts = usageFactsOf(line)
+/** Die gemeinsamen Regeln, einmal je Zeile: Abzweigung und Doppelung über die Dateien der Umgebung. */
+function ruled(text: string, { seen, file }: UsageContext): UsageLine | undefined {
+  const parsed = parseUsageLine(text)
+  if (!parsed || parsed.copied) return undefined
+  const id = parsed.facts.answer?.messageId
+  const owner = id === undefined ? undefined : seen.get(id)
+  if (owner !== undefined && owner !== file) return undefined
+  if (id !== undefined && owner === undefined) seen.set(id, file)
+  return { json: parsed.json, facts: parsed.facts, firstOfMessage: id !== undefined && owner === undefined }
+}
+
+/** Beginn, Ende und Arbeitsordner. */
+const placePart: UsagePart = (usage, { facts }) => {
   if (facts.timestamp) stamp(usage, facts.timestamp)
   if (facts.cwd) addOnce(usage.cwds, facts.cwd)
   if (facts.originalCwd) addOnce(usage.originalCwds, facts.originalCwd)
+}
+
+/** Gemeldete Kosten, Provider und Herkunft. */
+const sessionPart: UsagePart = (usage, { facts }) => {
   if (facts.cost) usage.cost = facts.cost
   if (facts.route) usage.route = facts.route
   if (facts.forkOf) usage.forkOf = facts.forkOf
+}
+
+/** Die Tokens je Modell, Effort und Tag, jede Antwort einmal. */
+const tokenPart: UsagePart = (usage, { facts, firstOfMessage }, { dayOf }) => {
   const answer = facts.answer
-  // Eine Antwort steht als eine Zeile je Inhaltsblock da, alle mit derselben `usage`.
-  if (!answer || seen.has(answer.messageId)) return
-  seen.add(answer.messageId)
+  if (!answer || !firstOfMessage) return
   usage.messageIds.push(answer.messageId)
   const { model, requestedModel, effort, tokens } = answer
   addBucket(usage.buckets, {
@@ -69,6 +121,9 @@ function takeLine(usage: FileUsage, line: string, { seen, dayOf }: UsageContext)
     tokens
   })
 }
+
+/** Die Teile von kosten/02. */
+export const USAGE_PARTS: readonly UsagePart[] = [placePart, sessionPart, tokenPart]
 
 function stamp(usage: FileUsage, timestamp: string): void {
   const time = Date.parse(timestamp)
