@@ -333,11 +333,11 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
         return list(caller, request.input)
       case 'close_interaction':
         return restoredWrite(caller, () => closeInBook(book, ownerOf(caller), request.input, parts.newEventId()))
-      // Den Katalog (Ticket 13) bedient `catalog.ts` vor dem Controller; hier kommt er nicht an.
+      // Den Katalog (Ticket 13) bedient `catalog.ts` vor dem Controller, get_docs (Ticket 14) `docs.ts`; hier kommen
+      // sie nicht an.
       case 'list_templates':
       case 'get_template':
       case 'create_from_template':
-      // Ebenso get_docs (Ticket 14) aus `docs.ts`.
       case 'get_docs':
         return refuse('unsupported')
     }
