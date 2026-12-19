@@ -10,6 +10,7 @@ import { directionOfButton, keyBelongsToTerminal } from '../frame/history-keys'
 import { terminalOf } from '../frame/main-view'
 import { pageResolves, type PageFacts } from '../frame/pages'
 import { refresh, resolveWith, type Resolve } from '../frame/layout-memory'
+import { useCostsStore } from '../stores/costs'
 import { useDragStore } from '../stores/drag'
 import { useSessionsStore } from '../stores/sessions'
 import { useShellsStore } from '../stores/shells'
@@ -33,6 +34,7 @@ export function useViewHistory(): void {
   const history = useViewHistoryStore()
   const worktrees = useWorktreesStore()
   const workContexts = useWorkContextsStore()
+  const costs = useCostsStore()
 
   const current = computed(() => historyView(shown.view))
 
@@ -64,15 +66,29 @@ export function useViewHistory(): void {
     )
   }
 
+  /** Ein Ticket gibt es noch; solange der Stand fehlt, gilt es (wie beim Review). */
+  const ticketExists = (path: string): boolean =>
+    !board.snapshot || board.tickets.some((ticket) => ticket.path === path)
+
+  /** Eine Session hat noch Verbrauch im zuletzt gelesenen Stoff der Kosten; ohne ihn gilt sie (kosten/07). */
+  const sessionExists = (id: string): boolean =>
+    !costs.data || costs.data.sessions.some(({ sessionId }) => sessionId === id)
+
   // Ein Arbeitsstand nur aus dem Projekt dieses Fensters (M15, D50).
-  const facts: PageFacts = { featureExists, epicExists, workContextExists: (id) => workContexts.exists(id) }
+  const facts: PageFacts = {
+    featureExists,
+    epicExists,
+    ticketExists,
+    sessionExists,
+    workContextExists: (id) => workContexts.exists(id)
+  }
 
   /** Einen aufgeräumten Worktree gibt es nicht mehr; der Hauptordner bleibt (worktree-management/09). */
   const worktreeExists = (shown: string | null): boolean =>
     shown === null || worktrees.worktrees.some(({ path }) => path === shown)
 
   function resolves(view: View): boolean {
-    if (view.kind === 'review') return !board.snapshot || board.tickets.some((ticket) => ticket.path === view.path)
+    if (view.kind === 'review') return ticketExists(view.path)
     if (view.kind === 'worktree') return worktreeExists(view.path)
     if (view.kind !== 'open' && view.kind !== 'detail') return pageResolves(view, facts)
     // Das Board unter dem Vollbild ist eine Seite wie jede andere (`pages.ts`).

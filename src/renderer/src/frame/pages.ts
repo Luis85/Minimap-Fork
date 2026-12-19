@@ -26,8 +26,15 @@ export const isUserPage = (kind: string | undefined): kind is UserPage => kind !
 
 export type SimplePage = (typeof simplePages)[number] | UserPage
 
-/** Alle Hauptseiten einschließlich Board und Workflow-Bibliothek. */
-export type PageKind = SimplePage | 'features' | 'board' | 'workflows' | 'workContext' | 'review'
+/** Alle Hauptseiten einschließlich Board, Workflow-Bibliothek, Arbeitsstand und Kosten. */
+export type PageKind = SimplePage | 'features' | 'board' | 'workflows' | 'workContext' | 'review' | 'costs'
+
+/**
+ * Der Umfang einer Kostenseite (kosten/06, 07). Ohne `scope` die Übersicht des
+ * Ordners (kosten/06); die Seiten für Epic, Feature, Ticket, Session und „Ohne
+ * Ticket“ (kosten/07) zeigt `components/costs/CostsPage.vue` je Art.
+ */
+export type CostScope = { kind: 'epic' | 'feature' | 'ticket' | 'session'; id: string } | { kind: 'without-ticket' }
 
 /** Eine Auswahl gehört zum Verlauf. Ein neuer Entwurf hat erst nach der Anlage eine ID. */
 export type WorkflowTarget =
@@ -41,6 +48,10 @@ export interface PageFacts {
   epicExists(id: string): boolean
   /** Den Arbeitsstand gibt es im Projekt dieses Fensters (M15, Ticket 53); ohne Angabe gilt er. */
   workContextExists?(id: string): boolean
+  /** Das Ticket (Pfad) gibt es noch, für eine Kostenseite (kosten/07). */
+  ticketExists(path: string): boolean
+  /** Die Session hat noch Verbrauch im Stoff der Kosten (kosten/07). */
+  sessionExists(id: string): boolean
 }
 
 /** Die Angaben einer Seite, so weit eine Bedingung sie liest. */
@@ -49,6 +60,15 @@ interface PageView {
   feature?: string
   epic?: string
   id?: string
+  scope?: CostScope
+}
+
+/** Je Umfang einer Kostenseite, ob es ihn noch gibt. */
+const COST_SCOPES: Record<Exclude<CostScope['kind'], 'without-ticket'>, (id: string, facts: PageFacts) => boolean> = {
+  epic: (id, facts) => facts.epicExists(id),
+  feature: (id, facts) => facts.featureExists(id),
+  ticket: (id, facts) => facts.ticketExists(id),
+  session: (id, facts) => facts.sessionExists(id)
 }
 
 /** Je Seite, wann Zurück und Vor sie noch zeigen dürfen; ohne Eintrag immer. */
@@ -57,7 +77,10 @@ const resolvers: Partial<Record<PageKind, (view: PageView, facts: PageFacts) => 
   board: (view, facts) =>
     view.feature !== undefined && facts.featureExists(view.feature) && (!view.epic || facts.epicExists(view.epic)),
   // Ein Stand eines anderen Projekts oder ein gelöschter wird übersprungen (D50).
-  workContext: (view, facts) => !view.id || (facts.workContextExists?.(view.id) ?? true)
+  workContext: (view, facts) => !view.id || (facts.workContextExists?.(view.id) ?? true),
+  // Die Kostenseite eines gelöschten Epics, Features, Tickets oder einer gelöschten Session fällt aus dem Verlauf (kosten/07).
+  costs: ({ scope }, facts) =>
+    scope && scope.kind !== 'without-ticket' ? COST_SCOPES[scope.kind](scope.id, facts) : true
 }
 
 /** Eine Seite ohne Angaben, etwa das Archiv. */
@@ -70,11 +93,21 @@ const isPage = (kind: string): kind is PageKind =>
   kind === 'workflows' ||
   kind === 'workContext' ||
   kind === 'review' ||
+  kind === 'costs' ||
   isSimplePage(kind)
 
 /** Die Seite der Ansicht, oder `undefined` für Raster, Anordnung und Start. */
 export function pageOf(view: { kind: string }): PageKind | undefined {
   return isPage(view.kind) ? view.kind : undefined
+}
+
+/**
+ * Wann die Überschrift einer Seite beim Erscheinen den Fokus bekommt (`MainPages.vue`): bei jeder
+ * Seite ohne Angaben und bei jeder Kostenseite, auch beim Wechsel des Umfangs (kosten/07); sonst `undefined`.
+ */
+export function headingFocusKey(view: PageView): string | undefined {
+  if (isSimplePage(view.kind)) return view.kind
+  return view.kind === 'costs' ? JSON.stringify(['costs', view.scope ?? null]) : undefined
 }
 
 /** Ob die Seite noch zu zeigen ist: Das Feature gibt es, das Epic auch. Was keine Seite ist, gilt. */

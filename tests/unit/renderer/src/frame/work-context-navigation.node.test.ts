@@ -63,6 +63,8 @@ describe('Navigation zu Arbeitsständen (M15, Ticket 53)', () => {
     const facts: PageFacts = {
       featureExists: () => true,
       epicExists: () => true,
+      ticketExists: () => true,
+      sessionExists: () => true,
       workContextExists: (candidate) => candidate === id
     }
     expect(pageResolves({ kind: 'workContext', id }, facts)).toBe(true)
@@ -72,7 +74,12 @@ describe('Navigation zu Arbeitsständen (M15, Ticket 53)', () => {
     expect(
       pageResolves(
         { kind: 'workContext', id: foreign },
-        { featureExists: facts.featureExists, epicExists: facts.epicExists }
+        {
+          featureExists: facts.featureExists,
+          epicExists: facts.epicExists,
+          ticketExists: facts.ticketExists,
+          sessionExists: facts.sessionExists
+        }
       )
     ).toBe(true)
 
