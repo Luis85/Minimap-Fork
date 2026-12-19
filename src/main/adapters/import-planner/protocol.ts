@@ -42,7 +42,7 @@ export interface PlanPart {
 export type PlannerReply = ({ id: number } & (PlannerAnswer | PlanPart)) | { id: number; reason: 'failed' }
 
 /** So viele Zeichen Text höchstens je Nachricht (rund 10 bis 20 ms Serialisieren). */
-export const CHUNK_CHARS = 1_000_000
+const CHUNK_CHARS = 1_000_000
 
 /** Teilt `items` in Folgen, deren Gewicht zusammen `max` nicht übersteigt; ein schwereres steht allein. */
 export function chunked<T>(items: readonly T[], weight: (item: T) => number, max = CHUNK_CHARS): T[][] {

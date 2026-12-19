@@ -16,7 +16,7 @@ import type { ImportSourceFile } from '../../shared/workflow/import/source'
 import type { ImportSurvey } from '../../shared/workflow/import/survey-model'
 
 /** `failed`: Der Worker ließ sich nicht starten, brach ab oder kennt die Quelle nicht mehr. */
-export type ImportPlannerReason = 'failed'
+type ImportPlannerReason = 'failed'
 
 type Planned<T> = Promise<T | Refused<ImportPlannerReason>>
 

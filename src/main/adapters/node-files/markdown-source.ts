@@ -43,17 +43,26 @@ async function entriesOf(relative: string, disk: string, state: Walk): Promise<D
   }
 }
 
+/**
+ * Merkt eine Datei: Markdown in `found`; einem Verweis folgt der Port nicht,
+ * heißt er wie eine Markdown-Datei, steht er mit Grund in `skipped`.
+ * Ohne Verweise: `isFile` ist bei einem Verweis falsch.
+ */
+function note(entry: Dirent, path: string, at: string, state: Walk): void {
+  if (!isSourceMarkdown(entry.name)) return
+  if (entry.isFile()) state.found.push({ path, disk: at })
+  else if (entry.isSymbolicLink()) state.skipped.push({ path, reason: 'link' })
+}
+
 /** Sammelt die Markdown-Dateien unter `relative`; `false`, sobald es mehr als `maxFiles` sind. */
 async function walk(relative: string, disk: string, state: Walk): Promise<boolean> {
   for (const entry of await entriesOf(relative, disk, state)) {
     const path = (relative ? `${relative}/${entry.name}` : entry.name).normalize('NFC')
     const at = join(disk, entry.name)
-    // Ohne Verweise: `isDirectory` und `isFile` sind bei einem Verweis falsch.
+    // Ohne Verweise: `isDirectory` ist bei einem Verweis falsch.
     const folder = entry.isDirectory() && !SKIPPED_SOURCE_FOLDERS.includes(entry.name)
     if (folder && !(await walk(path, at, state))) return false
-    if (entry.isFile() && isSourceMarkdown(entry.name)) state.found.push({ path, disk: at })
-    // Einem Verweis folgt der Port nicht; heißt er wie eine Markdown-Datei, steht er mit Grund in der Liste.
-    else if (entry.isSymbolicLink() && isSourceMarkdown(entry.name)) state.skipped.push({ path, reason: 'link' })
+    note(entry, path, at, state)
     if (state.found.length > state.maxFiles) return false
   }
   return true

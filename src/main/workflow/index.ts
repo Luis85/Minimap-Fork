@@ -36,11 +36,6 @@ export {
   type TemplateStore
 } from './templates'
 export { createFeature } from './write-feature'
-export { writeImport } from './requirements-import'
-export { readImportExisting } from './import-existing'
-export { importOverlap } from './import-overlap'
-export { saveImportEpics } from './import-epics'
-export { IMPORT_SOURCE_LIMITS } from './import-limits'
 export { openImportSource, previewImport, recountImportSource, runImport } from './import-steps'
 export { checkReference, existingEntries } from './entries'
 export { assignEpic, editFeature, linkFeatureSession, unlinkFeatureSession } from './write-spec'

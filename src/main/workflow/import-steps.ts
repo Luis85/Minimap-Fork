@@ -26,7 +26,7 @@ import { importOverlap } from './import-overlap'
 import { writeImport } from './requirements-import'
 
 /** Was die Schritte brauchen: Datei-Port und Board-Stand der Umgebung, die Quelle und den Planer. */
-export type ImportStepParts = Parameters<typeof workflowConfigOf>[0] &
+type ImportStepParts = Parameters<typeof workflowConfigOf>[0] &
   Parameters<typeof saveImportEpics>[0] & {
     markdownSource: MarkdownSource
     importPlanner: ImportPlanner
@@ -35,7 +35,7 @@ export type ImportStepParts = Parameters<typeof workflowConfigOf>[0] &
   }
 
 /** Eine geöffnete Quelle: der volle Pfad bleibt im Hauptprozess, die Dateien im Worker. */
-export interface OpenedImportSource {
+interface OpenedImportSource {
   source: string
   read: MarkdownSourceRead
   planned: PlannerSource
@@ -44,7 +44,7 @@ export interface OpenedImportSource {
 }
 
 /** Texte, die in die angelegten Dateien gehen, in der Sprache der App. */
-export function importTexts(language: Language) {
+function importTexts(language: Language) {
   const words = messagesFor(language).workflow.requirementsImport
   return {
     withoutFeature: words.withoutFeature,

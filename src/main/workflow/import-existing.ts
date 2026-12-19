@@ -30,7 +30,7 @@ const HEAD_BYTES = 16_384
 const PARALLEL = 16
 
 /** `too-many-existing`: mehr als `EXISTING_LIMITS`; `existing-unreadable`: ein Ordner ließ sich nicht lesen. */
-export type ImportExistingReason = 'too-many-existing' | 'existing-unreadable'
+type ImportExistingReason = 'too-many-existing' | 'existing-unreadable'
 
 type Files = Pick<BoardWrite, 'files' | 'environmentPath'>
 

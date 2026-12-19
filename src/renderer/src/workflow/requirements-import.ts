@@ -67,7 +67,7 @@ export interface ImportResultView {
 }
 
 /** Eine gescheiterte Datei mit Grund des Datei-Ports, oder ein Epic ohne Platz in der Konfiguration (`entry`: sein Titel). */
-export type ImportFailure = { entry: string; reason: FileReason } | { entry: string; reason: 'too-many-epics' }
+type ImportFailure = { entry: string; reason: FileReason } | { entry: string; reason: 'too-many-epics' }
 
 /** Der Schritt des Dialogs. */
 type ImportPhase =

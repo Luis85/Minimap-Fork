@@ -45,6 +45,34 @@ function freeFolder(title: string, used: Set<string>): string {
 /** Der Titel eines Epics, so lang, wie die Workflow-Konfiguration ihn nimmt. */
 const epicTitle = (title: string): string => title.slice(0, MAX_EPIC_TITLE).trim()
 
+type KnownEpic = { id: string; title: string }
+
+/** Ein Epic aus einer Quelldatei: das vorhandene mit gleicher ID oder gleichem Titel, sonst ein neues mit freier ID. */
+function epicFor(sources: Sources, entry: ImportEntry, title: string, same: KnownEpic | undefined, known: KnownEpic[]) {
+  if (same) return { id: same.id, title: same.title, description: '', isNew: false, sourcePaths: [] }
+  const id = newEpicId(
+    title,
+    known.map((one) => one.id)
+  )
+  known.push({ id, title })
+  return {
+    id,
+    title,
+    description: sources.text(entry, sources.mapping.fields.description),
+    isNew: true,
+    sourcePaths: []
+  }
+}
+
+/** Mehr neue Epics, als die Konfiguration noch nimmt: Die übrigen entstehen nicht, ihre Features stehen ohne Epic. */
+function withoutOverflow(epics: PlannedEpic[], idOf: Map<ImportEntry, string>, existing: ImportExisting) {
+  const room = Math.max(0, MAX_EPICS - existing.epics.length)
+  const overflow = new Set(epics.filter(({ isNew }) => isNew).slice(room))
+  const lost = new Set([...overflow].map(({ id }) => id))
+  for (const [entry, id] of idOf) if (lost.has(id)) idOf.delete(entry)
+  return { epics: epics.filter((epic) => !overflow.has(epic)), overflowEpics: [...overflow], idOf }
+}
+
 /**
  * Die Epics: wiederverwendet bei gleicher ID oder gleichem Titel, sonst mit
  * neuer ID. Ein schon importiertes Epic entsteht nicht noch einmal, gibt aber
@@ -56,7 +84,7 @@ function planEpics(
 ): { epics: PlannedEpic[]; overflowEpics: PlannedEpic[]; idOf: Map<ImportEntry, string> } {
   const epics: PlannedEpic[] = []
   const idOf = new Map<ImportEntry, string>()
-  const known = existing.epics.map(({ id, title }) => ({ id, title }))
+  const known: KnownEpic[] = existing.epics.map(({ id, title }) => ({ id, title }))
   for (const entry of sources.ofLevel('epic', true)) {
     const title = epicTitle(sources.title(entry))
     const slug = folderSlug(title, MAX_FOLDER) || 'epic'
@@ -68,30 +96,13 @@ function planEpics(
     sources.settle(entry, 'epic')
     let epic = epics.find((one) => one.id === same?.id)
     if (!epic) {
-      epic = same
-        ? { id: same.id, title: same.title, description: '', isNew: false, sourcePaths: [] }
-        : {
-            id: newEpicId(
-              title,
-              known.map(({ id }) => id)
-            ),
-            title,
-            description: sources.text(entry, sources.mapping.fields.description),
-            isNew: true,
-            sourcePaths: []
-          }
-      if (!same) known.push({ id: epic.id, title })
+      epic = epicFor(sources, entry, title, same, known)
       epics.push(epic)
     }
     epic.sourcePaths.push(entry.path)
     idOf.set(entry, epic.id)
   }
-  // Mehr neue Epics, als die Konfiguration noch nimmt: Die übrigen entstehen nicht, ihre Features stehen ohne Epic.
-  const room = Math.max(0, MAX_EPICS - existing.epics.length)
-  const fresh = epics.filter(({ isNew }) => isNew)
-  const overflow = new Set(fresh.slice(room))
-  for (const [entry, id] of idOf) if ([...overflow].some((epic) => epic.id === id)) idOf.delete(entry)
-  return { epics: epics.filter((epic) => !overflow.has(epic)), overflowEpics: [...overflow], idOf }
+  return withoutOverflow(epics, idOf, existing)
 }
 
 /** Ein Ordner eines früheren Imports, in den neue Tickets kommen. */

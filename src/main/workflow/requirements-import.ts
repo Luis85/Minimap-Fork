@@ -171,6 +171,39 @@ async function writeFeature(
   await writeTickets(write, feature, issues, labels, links, tally)
 }
 
+/** Die neuen Epics für die Konfiguration: die Beschreibung ein Satz ohne Umbrüche, so lang, wie die Konfiguration ihn liest. */
+const freshEpics = (plan: ImportPlan): WorkflowEpic[] =>
+  plan.epics
+    .filter(({ isNew }) => isNew)
+    .map(({ id, title, description }) => ({
+      id,
+      title,
+      description: description.replace(/\s+/g, ' ').trim().slice(0, MAX_EPIC_DESCRIPTION)
+    }))
+
+/**
+ * Schreibt die neuen Epics in die Konfiguration und nennt die ohne Platz
+ * (`too-many-epics`). Die Features darunter stehen ohne Epic statt mit einem,
+ * das es nicht gibt. Scheitert die Konfiguration, entstehen die Features
+ * trotzdem; ihr `epic:` zeigt dann auf kein Epic.
+ */
+async function writeEpics(plan: ImportPlan, hooks: ImportWriteHooks, tally: Tally): Promise<ImportPlan> {
+  const epics = freshEpics(plan)
+  const full = new Set(plan.overflowEpics.map(({ id }) => id))
+  const saved = epics.length ? await hooks.saveEpics(epics) : { added: [], full: [] }
+  if ('reason' in saved) tally.result.failed.push(saved)
+  else {
+    tally.result.epics.push(...saved.added)
+    for (const id of saved.full) full.add(id)
+  }
+  const titleOf = new Map([...plan.epics, ...plan.overflowEpics].map(({ id, title }) => [id, title]))
+  for (const id of full) tally.result.failed.push({ reason: 'too-many-epics', entry: titleOf.get(id) ?? id })
+  const features = plan.features.map((feature) =>
+    feature.epic !== undefined && full.has(feature.epic) ? { ...feature, epic: undefined } : feature
+  )
+  return { ...plan, features }
+}
+
 /**
  * Schreibt den Plan: erst die neuen Epics, dann je Feature Ordner, `spec.md`
  * und Tickets. Fehlt der Basisordner, entsteht er (`ensureRoot`). Nie über
@@ -182,33 +215,9 @@ export async function writeImport(
   labels: ImportFileLabels,
   hooks: ImportWriteHooks
 ): Promise<ImportWriteResult> {
-  const epics = plan.epics
-    .filter(({ isNew }) => isNew)
-    // Die Beschreibung eines Epics ist ein Satz ohne Umbrüche, so lang, wie die Konfiguration ihn liest.
-    .map(({ id, title, description }): WorkflowEpic => ({
-      id,
-      title,
-      description: description.replace(/\s+/g, ' ').trim().slice(0, MAX_EPIC_DESCRIPTION)
-    }))
   const total = plan.features.reduce((sum, one) => sum + one.tickets.length + (one.existing ? 0 : 1), 0)
   const tally = new Tally(total, hooks.progress)
-  const titleOf = new Map([...plan.epics, ...plan.overflowEpics].map(({ id, title }) => [id, title]))
-  const full = new Set(plan.overflowEpics.map(({ id }) => id))
-  if (epics.length) {
-    // Scheitert die Konfiguration, entstehen die Features trotzdem; ihr `epic:` zeigt dann auf kein Epic.
-    const saved = await hooks.saveEpics(epics)
-    if ('reason' in saved) tally.result.failed.push(saved)
-    else {
-      tally.result.epics.push(...saved.added)
-      for (const id of saved.full) full.add(id)
-    }
-  }
-  for (const id of full) tally.result.failed.push({ reason: 'too-many-epics', entry: titleOf.get(id) ?? id })
-  // Ohne Platz in der Konfiguration: Das Feature steht ohne Epic statt mit einem, das es nicht gibt.
-  const features = plan.features.map((feature) =>
-    feature.epic !== undefined && full.has(feature.epic) ? { ...feature, epic: undefined } : feature
-  )
-  const writable: ImportPlan = { ...plan, features }
+  const writable = await writeEpics(plan, hooks, tally)
   const root = relativePath(write.config.root)
   const refused = root === undefined ? undefined : await ensureRoot(write.files, write.environmentPath, root, [])
   if (root === undefined || refused) {
