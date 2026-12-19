@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 07: Kostenseiten für Feature, Ticket und Session
 
 **What to build:** Eigene Seiten zeigen die Kosten eines Features (je Ticket), eines Tickets (je Session) und einer Session (je Modell, je Art der Tokens, je Tag). Man erreicht sie aus der Übersicht „Kosten“ und geht über den Zurück-Link wieder hinauf.
@@ -23,5 +27,7 @@
 - [ ] Deutsch und Englisch, Komponententests.
 
 ## Comments
+
+- 2026-12-19: Gebaut in Welle 5 (implement-feature), Commits `7d28e2578`, `d98e35a88`, `eed1251d0`, `d605fd480` auf `worktree-kosten-felder`. Seiten je Umfang (Feature, Ticket, Session, Epic, „Ohne Ticket“), die Zeilen der Übersicht führen dorthin. „Außerhalb der App gestartet“ heißt: Ursprung Claude Desktop oder VS Code, oder Ort Terminal; eine beendete CLI-Session aus einem fremden Terminal lässt sich nicht unterscheiden und bleibt ohne Marke. Eine gestartete Session führt nach oben zuerst zu ihrer startenden Session. Die CSV heißt auf jeder Seite `kosten-<Tag>.csv`. E2E-Schritt bis zur Session geschrieben, läuft in der Prüfung am Ende.
 
 - 2026-12-08: Ersetzt „Summen im Workflow-Board und in den Ticket-Details“. Der Nutzer will Kosten nur in eigenen Ansichten, nicht im Board und nicht an Feature-Überschriften.
