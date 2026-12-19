@@ -31,7 +31,9 @@ async function opened(call: { name: string; arguments: Record<string, unknown> }
   })
   const { data, cwd } = await folders()
   const sources = fakeLocalToolSources()
-  const made = provider(fake.port, data, 8192, async (run) => createToolRegistry(await minimapTools(sources.sources, run)))
+  const made = provider(fake.port, data, 8192, async (run) =>
+    createToolRegistry(await minimapTools(sources.sources, run))
+  )
   const record = recorder()
   const sessionId = newSession()
   const snapshot = await made.native.open({ sessionId, accountId: local, cwd }, record.emit)
@@ -39,8 +41,7 @@ async function opened(call: { name: string; arguments: Record<string, unknown> }
   return { fake, cwd, made, record, sessionId, sources }
 }
 
-const toolMessage = (fake: Awaited<ReturnType<typeof opened>>['fake']) =>
-  chatBodies(fake.requests)[1]!.messages.at(-1)
+const toolMessage = (fake: Awaited<ReturnType<typeof opened>>['fake']) => chatBodies(fake.requests)[1]!.messages.at(-1)
 
 const offered = (fake: Awaited<ReturnType<typeof opened>>['fake']) =>
   (chatBodies(fake.requests)[0]!['tools'] as { function: { name: string } }[]).map((tool) => tool.function.name)
@@ -90,7 +91,12 @@ describe('Minimaps eigene Werkzeuge in der Schleife (G12)', () => {
     const input = startInput(sessionId, cwd, 'Wer ist da?')
     await made.native.start(input)
     expect(await record.ended(input.runId)).toMatchObject({ kind: 'completed' })
-    expect(handler).toHaveBeenCalledWith({ sessionId, runId: input.runId, callId: 'call_eins', action: { kind: 'list' } })
+    expect(handler).toHaveBeenCalledWith({
+      sessionId,
+      runId: input.runId,
+      callId: 'call_eins',
+      action: { kind: 'list' }
+    })
     expect(toolMessage(fake)).toMatchObject({ role: 'tool', content: '{"targets":[]}' })
     bound.dispose()
     expect(made.native.supportsMail?.(sessionId)).toBe(false)

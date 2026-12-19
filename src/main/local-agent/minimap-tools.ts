@@ -30,11 +30,7 @@ import type { MailToolAction, NativeReply } from '../ports/native-agent-provider
 import { approvalStep, defineTool, refusedStep, resultStep, type LocalTool } from './registry'
 
 /** Die Werkzeuge „extensions“, die schreiben oder die laufende App ändern; die übrigen lesen nur. */
-const EXTENSION_WRITES: ReadonlySet<ExtensionToolName> = new Set([
-  'scaffold_extension',
-  'build_extension',
-  'reload_extension'
-])
+const EXTENSION_WRITES: readonly ExtensionToolName[] = ['scaffold_extension', 'build_extension', 'reload_extension']
 
 /** Ein Grund des Werkzeugs als Text wie über stdio (`refused: <grund>`); das Modell liest ihn als Fehler. */
 function refusedText(reason: string, detail?: unknown): ToolResult {
@@ -53,9 +49,8 @@ function extensionResult(answer: ExtensionToolAnswer): ToolResult {
 
 function extensionTools(calls: ExtensionToolCalls): LocalTool[] {
   return EXTENSION_TOOL_NAMES.map((name) => {
-    const approval: ToolApproval = EXTENSION_WRITES.has(name) ? 'required' : 'none'
-    const run = (input: unknown, folder: ToolRun['folder']) =>
-      calls.call(folder, name, input).then(extensionResult)
+    const approval: ToolApproval = EXTENSION_WRITES.includes(name) ? 'required' : 'none'
+    const run = (input: unknown, folder: ToolRun['folder']) => calls.call(folder, name, input).then(extensionResult)
     return defineTool<unknown>({
       name,
       description: toolDescriptions[name],

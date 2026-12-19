@@ -148,3 +148,24 @@ it('bietet die Erlaubnis für die Session nie für Befehle, Fragen oder ohne Fre
   })
   expect(asking.wrapper.text()).not.toContain('Für diese Session erlauben')
 })
+it('fragt vor einem Werkzeug ohne Diff mit Name und Eingabe, nur einmalig (ollama-integration/10)', async () => {
+  const { wrapper, api } = setup('approval')
+  const previous = wrapper.props('snapshot')
+  const subject = 'minimap_send\n{\n  "text": "Bitte prüfen"\n}'
+  await wrapper.setProps({
+    snapshot: parse(nativeSnapshot, {
+      ...previous,
+      providerId: 'ollama',
+      config: { ...previous.config, shell: undefined },
+      pending: [{ requestId: 'tool', actionId: 'call', kind: 'tool', tool: 'minimap_send', subject }]
+    })
+  })
+  expect(wrapper.text()).toContain('Werkzeug ausführen?')
+  expect(wrapper.text()).toContain('Bitte prüfen')
+  expect(wrapper.find('.preview').exists()).toBe(false)
+  expect(wrapper.findAll('button').map((button) => button.text())).toEqual(['Ablehnen', 'Einmal erlauben'])
+  await wrapper.get('button.primary').trigger('click')
+  expect(api.native.answer).toHaveBeenCalledWith(
+    expect.objectContaining({ requestId: 'tool', subject, decision: 'approve' })
+  )
+})
