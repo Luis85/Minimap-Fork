@@ -45,10 +45,21 @@ function outOfScope(interaction: Interaction): Refusal | undefined {
 const recipientOf = (interaction: Interaction): string =>
   `${interaction.owner.principal}:${interaction.owner.sessionId}`
 
-function storeKeeping(store: InteractionStore): BookKeeping {
+/**
+ * Wann der Stand einer Interaktion zuletzt gespeichert wurde, in ms (Zeitfilter der Liste, agent-driven-interactions/07):
+ * nach einem Neustart aus dem Speicher (`savedAt`), danach mit jedem gelungenen Schreibschritt.
+ */
+type Touched = Map<string, number>
+
+function storeKeeping(store: InteractionStore, touched: Touched, now: () => number): BookKeeping {
   /** Die Ansicht je Interaktion (lokale Auswahl); jeder Schreibschritt nimmt sie mit, keiner setzt sie zurück. */
   const views = new Map<string, CheckpointView>()
   const viewOf = (id: string): CheckpointView => views.get(id) ?? EMPTY_VIEW
+  /** Merkt die Zeit eines gelungenen Schreibschritts und gibt sein Ergebnis weiter. */
+  const touch = (id: string, refused: Refusal | undefined): Refusal | undefined => {
+    if (!refused) touched.set(id, now())
+    return refused
+  }
   return {
     scope: V1_SCOPE,
     refuses: outOfScope,
@@ -56,13 +67,16 @@ function storeKeeping(store: InteractionStore): BookKeeping {
       const loaded = store.load(environmentId)
       // Eine ganz unlesbare Datei gilt als leer: Erst das nächste Schreiben sichert sie und nennt den Verlust.
       if ('reason' in loaded) return loaded.reason === 'corrupt' ? [] : undefined
-      for (const { interaction, view } of loaded.interactions) views.set(interaction.id, view)
+      for (const { interaction, view, savedAt } of loaded.interactions) {
+        views.set(interaction.id, view)
+        if (!touched.has(interaction.id)) touched.set(interaction.id, savedAt)
+      }
       return loaded.interactions.map((restored) => restored.interaction)
     },
     save(before, after) {
       const base = before?.revision ?? 0
       const saved = store.save(after.owner.environmentId, { interaction: after, view: viewOf(after.id), base })
-      return 'reason' in saved ? reasonOf(saved) : undefined
+      return touch(after.id, 'reason' in saved ? reasonOf(saved) : undefined)
     },
     viewOf: (id) => views.get(id),
     keepView(interaction, view) {
@@ -70,13 +84,13 @@ function storeKeeping(store: InteractionStore): BookKeeping {
       const saved = store.save(interaction.owner.environmentId, write)
       if ('reason' in saved) return reasonOf(saved)
       views.set(interaction.id, view)
-      return undefined
+      return touch(interaction.id, undefined)
     },
     commit(before, { interaction, event }) {
       const view = viewOf(interaction.id)
       const write = { interaction, event, view, base: before.revision, recipient: recipientOf(interaction) }
       const committed = store.commit(interaction.owner.environmentId, write)
-      return 'reason' in committed ? reasonOf(committed) : undefined
+      return touch(interaction.id, 'reason' in committed ? reasonOf(committed) : undefined)
     },
     acknowledge(interaction, through) {
       const acked = store.acknowledge(interaction.owner.environmentId, interaction.id, through)
@@ -91,9 +105,11 @@ function storeKeeping(store: InteractionStore): BookKeeping {
 
 type ControllerParts = Parameters<typeof createBookController>[0]
 
-/** Der echte Controller über dem Speicher. */
+/** Der echte Controller über dem Speicher, mit der Zeit der letzten gespeicherten Änderung je Interaktion. */
 export function createStoredController(parts: ControllerParts, store: InteractionStore) {
-  return createBookController(parts, storeKeeping(store))
+  const touched: Touched = new Map()
+  const controller = createBookController(parts, storeKeeping(store, touched, parts.now))
+  return Object.assign(controller, { changedAt: (id: string): number | undefined => touched.get(id) })
 }
 
 export type StoredController = ReturnType<typeof createStoredController>

@@ -52,7 +52,9 @@ const item = schemaOf<FrameItem>()(
     mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
     proposal: v.exactOptional(v.object({ action: localIdSchema, data: proposalData })),
     shownHere: v.exactOptional(v.boolean()),
-    guestReady: v.exactOptional(v.boolean())
+    guestReady: v.exactOptional(v.boolean()),
+    purpose: v.exactOptional(v.picklist(['quiz', 'report'])),
+    changedAt: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
   })
 )
 

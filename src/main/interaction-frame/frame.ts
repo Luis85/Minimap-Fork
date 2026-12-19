@@ -42,7 +42,8 @@ import { createViewWrites } from './view-writes'
 type BrowserOwner = Pick<WindowConnection, 'id' | 'kind' | 'pageId' | 'isClosed'>
 
 interface FrameParts {
-  controller: Pick<StoredController, 'book' | 'submit' | 'interactionsOf' | 'onChange' | 'viewOf' | 'keepView'>
+  controller: Pick<StoredController, 'book' | 'submit' | 'interactionsOf' | 'onChange' | 'viewOf' | 'keepView'> &
+    Partial<Pick<StoredController, 'changedAt'>>
   /** Der eigene Browser-Host der Interaktionsseiten (`createInteractionPolicy`); ohne öffnet kein Gast. */
   host?: BrowserHost
   /** Die Stände der Pakete (`InteractionPackages`); ohne öffnet kein Gast. */
@@ -139,7 +140,9 @@ export function createInteractionFrame(parts: FrameParts) {
     const proposal = requestOf(interaction)
     const view = shown.get(interaction.id)
     const guest = guests.get(interaction.id)
+    const changedAt = controller.changedAt?.(interaction.id)
     return frameItemOf(interaction, draftOf(interaction), {
+      ...(changedAt !== undefined && { changedAt }),
       ...(proposal && { proposal }),
       ...(viewer && view && { shownHere: view.owner.id === viewer.id }),
       ...(guest && { guestReady: guest.ready })
