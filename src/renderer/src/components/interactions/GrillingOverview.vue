@@ -3,13 +3,15 @@
  * Die Übersicht der Fragerunde (agent-driven-interactions/15, fuehrung.md „Grilling“): offene und bestätigte
  * Fragen getrennt, je mit Antwort, Folge, Kommentar und Statuswort; „Prüfen“ und „Ändern“ öffnen die Frage in der
  * geführten Ansicht auf demselben Entwurf. Die Sammelwahl übernimmt nur die Empfehlungen der sichtbaren Fragen;
- * ersetzt sie abweichende Antworten, nennt sie deren Zahl und wartet auf „Ersetzen“.
+ * ersetzt sie abweichende Antworten, nennt sie deren Zahl und wartet auf „Ersetzen“. Ist die Runde vollständig,
+ * steht darunter die Zusammenfassung dessen, was „Senden“ übermittelt (Ticket 16).
  */
 import { computed, ref } from 'vue'
 import { replacedByRecommended, type GrillingOp } from '../../../../shared/interactions/quick/grilling-round'
 import { stepOf } from '../../../../shared/interactions/quick/grilling-steps'
 import { useMessages } from '../../composables/use-i18n'
 import { answerWordOf, consequenceOf, entryIn, stepName, type RoundView } from '../../interactions/grilling-view'
+import GrillingSummary from './GrillingSummary.vue'
 
 const props = defineProps<{ view: RoundView; disabled?: boolean }>()
 const emit = defineEmits<{ op: [op: GrillingOp] }>()
@@ -90,6 +92,7 @@ function takeRecommended(): void {
         </li>
       </ul>
     </section>
+    <GrillingSummary v-if="round.complete && round.answers.length > 0" :frame="view.frame" :answers="round.answers" />
     <div v-if="recommendable" class="bulk">
       <template v-if="replacing">
         <span role="alert" data-test="grilling-replaces">{{ words.replaces(replacing.length) }}</span>
