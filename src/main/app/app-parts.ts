@@ -22,6 +22,8 @@ import type { NativeExtensions } from '../ports/native-extensions'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ImageNetwork } from '../ports/image-network'
 import type { AppData } from '../ports/app-data'
+import type { CostBook } from '../costs'
+import type { CostBookNeeds } from './cost-parts'
 import type { EventJournal } from '../ports/event-journal'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { SessionPreferences } from '../ports/claude-data'
@@ -45,6 +47,11 @@ export interface AppParts extends StudioAppParts {
   resolveCodex?: ResolveExecutable
   directTerminal?: (settings: () => { enabled: boolean; file?: string }) => NonNullable<ProviderInstance['terminal']>
   imageNetwork: ImageNetwork
+  /**
+   * Das lokale Kostenbuch (kosten/05) über den Verbrauch aus den Transkripten von Claude Code (kosten/02,
+   * `cost-parts.ts`); App-Daten und Worktrees gibt der Zusammenbau.
+   */
+  costBook(needs: CostBookNeeds): CostBook
   platform: HostPlatform
   accountQuotas?: (configured: () => string | undefined) => import('../ports/account-quota').AccountQuota[]
   files: EnvironmentFiles
