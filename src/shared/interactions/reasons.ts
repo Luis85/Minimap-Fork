@@ -30,9 +30,51 @@ export const INTERACTION_REASONS = [
 
 type InteractionReason = (typeof INTERACTION_REASONS)[number]
 
-/** Ein abgewiesener Aufruf: einer der Gründe `R` und optional der JSON-Pointer auf das Feld. */
+/**
+ * Korrekturregeln zu `invalid_input` (Kurzformat, Toolfehler): geschlossen,
+ * damit ein Agent seinen Aufruf ohne Freitext berichtigen kann. Eine Regel
+ * nennt, was am Feld unter `path` fehlt, nie den gesendeten Wert.
+ */
+export const INPUT_RULES = [
+  /** Das Pflichtfeld fehlt. */
+  'required',
+  /** Dieses Feld kennt der Vertrag nicht. */
+  'unknown_field',
+  /** Falsche Art: Text, Zahl, Liste oder Objekt erwartet. */
+  'wrong_type',
+  /** Nur einer der veröffentlichten Werte ist erlaubt. */
+  'allowed_value',
+  /** Text ohne sichtbares Zeichen. */
+  'not_empty',
+  /** Text zu kurz oder zu lang. */
+  'too_short',
+  'too_long',
+  /** Zu wenige oder zu viele Einträge. */
+  'too_few',
+  'too_many',
+  /** Das Muster der Kennung ist verletzt. */
+  'pattern',
+  /** Zahl außerhalb der Grenzen oder nicht ganzzahlig. */
+  'out_of_range',
+  'whole_number',
+  /** Zeitpunkt nach ISO 8601 mit Zeitzone erwartet. */
+  'timestamp',
+  /** Zwei Einträge derselben Liste tragen dieselbe ID. */
+  'unique_ids',
+  /** Der Verweis nennt keine angebotene Option. */
+  'known_option',
+  /** Das eigene Nutzschema lehnt eine Antwort ab, die der Baustein geben kann. */
+  'schema_mismatch',
+  /** Der Wert ist unzulässig, ohne genauere Regel. */
+  'invalid_value'
+] as const
+
+export type InputRule = (typeof INPUT_RULES)[number]
+
+/** Ein abgewiesener Aufruf: einer der Gründe `R`, optional der JSON-Pointer auf das Feld und die Korrekturregel. */
 export interface Refusal<R extends InteractionReason = InteractionReason> extends Refused<R> {
   path?: string
+  rule?: InputRule
 }
 
 export function refuse<R extends InteractionReason>(reason: R, path?: string): Refusal<R> {
@@ -65,3 +107,46 @@ function pointerOf(issues: readonly v.BaseIssue<unknown>[], base = ''): string {
 /** Ein gescheiterter Valibot-Lauf als `invalid_input` mit Feldpfad. */
 export const invalidInput = (issues: readonly v.BaseIssue<unknown>[], base = ''): Refusal<'invalid_input'> =>
   refuse('invalid_input', pointerOf(issues, base))
+
+/** Ein Feld mit Korrekturregel als `invalid_input`. */
+export const breach = (path: string, rule: InputRule): Refusal<'invalid_input'> => ({
+  reason: 'invalid_input',
+  path,
+  rule
+})
+
+/** Regeln je Valibot-Prüfung, deren Bedeutung nicht von der Art des Werts abhängt. */
+const VALIDATION_RULES: Readonly<Record<string, InputRule>> = {
+  non_empty: 'not_empty',
+  regex: 'pattern',
+  min_value: 'out_of_range',
+  max_value: 'out_of_range',
+  safe_integer: 'whole_number',
+  integer: 'whole_number',
+  iso_timestamp: 'timestamp',
+  picklist: 'allowed_value',
+  literal: 'allowed_value',
+  variant: 'allowed_value',
+  union: 'allowed_value'
+}
+
+/** Die Korrekturregel eines Valibot-Befunds; liest vom Wert nur seine Art, nie seinen Inhalt. */
+function ruleOf(issue: v.BaseIssue<unknown> | undefined): InputRule {
+  if (!issue) return 'invalid_value'
+  // `filledText` verlangt ein sichtbares Zeichen über das Muster `\S`.
+  if (issue.type === 'regex' && issue.requirement instanceof RegExp && issue.requirement.source === '\\S')
+    return 'not_empty'
+  const known = VALIDATION_RULES[issue.type]
+  if (known) return known
+  const list = Array.isArray(issue.input)
+  if (issue.type === 'min_length') return list ? 'too_few' : 'too_short'
+  if (issue.type === 'max_length') return list ? 'too_many' : 'too_long'
+  if (issue.kind !== 'schema') return 'invalid_value'
+  if (issue.input === undefined) return 'required'
+  // `strictObject` meldet ein fremdes Feld an dessen Schlüssel.
+  return issue.type === 'strict_object' && issue.expected === 'never' ? 'unknown_field' : 'wrong_type'
+}
+
+/** Ein gescheiterter Valibot-Lauf als `invalid_input` mit Feldpfad und Korrekturregel. */
+export const inputBreach = (issues: readonly v.BaseIssue<unknown>[], base = ''): Refusal<'invalid_input'> =>
+  breach(pointerOf(issues, base), ruleOf(issues[0]))

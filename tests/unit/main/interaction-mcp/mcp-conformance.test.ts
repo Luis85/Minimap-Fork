@@ -128,10 +128,10 @@ async function sequence(controller: InteractionController, answer: (id: string) 
 describe('Konformität von Fake und Controller auf dem Buch', () => {
   it('dieselbe Folge ergibt dieselbe Nachrichtenform', async () => {
     const fake = fakeInteractionController()
-    const fromFake = await sequence(fake, (interaction) => fake.answer(interaction, { variant: 'side' }))
+    const fromFake = await sequence(fake, (interaction) => fake.answer(interaction, { optionId: 'side' }))
     await harness?.dispose()
     const real = book()
-    const submission = { eventId: 'e1', version: 1, kind: 'answer', payload: { variant: 'side' } }
+    const submission = { eventId: 'e1', version: 1, kind: 'answer', payload: { optionId: 'side' } }
     const fromBook = await sequence(real, (interaction) => {
       expect(real.submit(id(interaction), submission)).toHaveProperty('value')
     })

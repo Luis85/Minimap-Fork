@@ -46,7 +46,9 @@ export function opened(args: Record<string, unknown> = choiceArgs, id = 'i7'): I
 }
 
 const isRefusal = (value: unknown): value is Refusal =>
-  isRecord(value) && Object.keys(value).every((key) => key === 'reason' || key === 'path') && 'reason' in value
+  isRecord(value) &&
+  Object.keys(value).every((key) => key === 'reason' || key === 'path' || key === 'rule') &&
+  'reason' in value
 
 /** Ein Ergebnis, das kein Fehlergrund ist; sonst wirft der Test mit dem Grund. */
 export function ok<T>(result: T | Refusal): T {

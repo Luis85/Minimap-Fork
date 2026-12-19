@@ -1,0 +1,34 @@
+/**
+ * Das Verzeichnis der Kurztypen (agent-driven-interactions/42): je Typ eine
+ * Datei in diesem Ordner und eine Zeile in `QUICK_TYPES`. Nur ein Typ mit
+ * Eintrag hier wird normalisiert, geprüft und in get_capabilities genannt;
+ * jeder andere `content.type` ist für den Controller `unsupported`.
+ *
+ * Ablauf „neuen Kurztyp registrieren“ (43–45, 47, 53–58):
+ * 1. Datei `<typ>.ts` neben `choice.ts` anlegen und einen `QuickType` exportieren:
+ *    Inhaltsform als `v.strictObject` mit `type: v.literal('<typ>')`, fachliche
+ *    Regeln (`rules`, Pfad ab `/content`, Regel aus `INPUT_RULES`), Titel aus
+ *    dem Inhalt, Antwortprüfung (`checkAnswer`) und Nutzlast zur Auswahl (`answer`).
+ * 2. Eine Zeile unten in `QUICK_TYPES` ergänzen, in der Reihenfolge der Auswahlhilfe.
+ * 3. Beispiel und Negativfälle unter `fixtures/agent-driven-interactions/quick/`
+ *    ablegen und im Test des Typs gegen `readCreateRequest` prüfen.
+ * 4. Den Baustein im App-Rahmen (Q89, Ticket 11) über `answer` anschließen.
+ * Zweck und Modus folgen aus `purposes.ts`; ein eigener Zweck gehört dort hin.
+ * Nichts sonst ändern: Werkzeugliste, Fähigkeiten und der Rahmen lesen dieses Verzeichnis.
+ */
+import { choiceType } from './choice'
+import type { AnyQuickType } from './quick-type'
+
+const QUICK_TYPES = {
+  choice: choiceType
+} as const satisfies Readonly<Record<string, AnyQuickType>>
+
+type QuickTypeName = keyof typeof QUICK_TYPES
+
+/** Die registrierten Kurztypen in fester Reihenfolge. */
+export const QUICK_TYPE_NAMES: readonly QuickTypeName[] = Object.values(QUICK_TYPES).map((quick) => quick.type)
+
+/** Der Kurztyp zu `content.type`; `undefined`, wenn keiner registriert ist. */
+export function quickTypeOf(type: string): AnyQuickType | undefined {
+  return Object.values<AnyQuickType>(QUICK_TYPES).find((quick) => quick.type === type)
+}
