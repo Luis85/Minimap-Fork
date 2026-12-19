@@ -1,6 +1,8 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { ownEventPayloadOf, readManifest, settingSchemaOf } from '@src/shared/extension-api/manifest'
+import gueltigMitAktivierung from '@fixtures/erweiterungen/manifeste/gueltig/mit-aktivierung.json'
+import ungueltigAktivierungUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/aktivierung-unbekannt.json'
 import gueltigNurDaten from '@fixtures/erweiterungen/manifeste/gueltig/nur-daten.json'
 import gueltigNurEnglisch from '@fixtures/erweiterungen/manifeste/gueltig/nur-englisch.json'
 import gueltigVollstaendig from '@fixtures/erweiterungen/manifeste/gueltig/vollstaendig.json'
@@ -24,11 +26,13 @@ import ungueltigVersionKeinSemver from '@fixtures/erweiterungen/manifeste/unguel
 import ungueltigVorgabeAusserhalb from '@fixtures/erweiterungen/manifeste/ungueltig/vorgabe-ausserhalb.json'
 
 const valid: Record<string, unknown> = {
+  'mit-aktivierung.json': gueltigMitAktivierung,
   'nur-daten.json': gueltigNurDaten,
   'nur-englisch.json': gueltigNurEnglisch,
   'vollstaendig.json': gueltigVollstaendig
 }
 const invalid: Record<string, unknown> = {
+  'aktivierung-unbekannt.json': ungueltigAktivierungUnbekannt,
   'auswahl-ohne-vorgabe.json': ungueltigAuswahlOhneVorgabe,
   'befehl-name.json': ungueltigBefehlName,
   'bietet-dienst.json': ungueltigBietetDienst,
@@ -69,6 +73,7 @@ const failing: Record<string, string> = {
   'ereignis-titel-fehlt.json': 'events.gezaehlt.title',
   'ereignis-freier-text.json': 'events.gezaehlt.payload.notiz',
   'ereignis-name.json': 'events',
+  'aktivierung-unbekannt.json': 'activation.events.0',
   'kein-objekt.json': ''
 }
 

@@ -1,15 +1,15 @@
 /**
  * Was der Erweiterungs-Host nach dem Verbinden tut (erweiterungen/12, Q12, Q20, Q23): holt die Haupt-Teile mit ihrem
  * geprüften Code vom Kern (`extension-host.parts`), baut je Instanz die API v1 über die Verbindung
- * (`createExtensionApi`, nichts sonst erreicht den Kern) und startet sie in der Folge des Kerns (`activate`, nach
- * `uses`, `hostOrder`). Vor jedem Code einer Erweiterung, auch vor ihren Ereignis-Handlern, sagt er dem Kern, wem ein
+ * (`createExtensionApi`, nichts sonst erreicht den Kern) und startet jede beim ersten Gebrauch: beim ersten Aufruf
+ * oder beim ersten Ereignis aus `activation.events`, vorher, was sie nutzt (`./activation.ts`, erweiterungen/19). Vor jedem Code einer Erweiterung, auch vor ihren Ereignis-Handlern, sagt er dem Kern, wem ein
  * Absturz gälte (`enter`); ein Bündel, das nicht lädt oder dessen `activate` länger als `HOST_ACTIVATE_MS` braucht,
  * meldet er (`failed`), und wer es nutzt, startet nicht (Q22); die übrigen starten weiter. Aufrufe des eigenen
  * Vertrags (`called`) beantwortet er mit `reply`, nach den Schemas der Erweiterung (`lazyExtension.handle`); auf
  * `ping` antwortet er mit `alive`, solange keine Endlosschleife ihn hält.
  *
  * Nach einer Trennung wegen `slow-consumer` (ADR 0027) gibt der Kern einen Cursor (`extension-host.cursor`): Sind alle
- * gestartet, liest der Host damit nach (`./events.ts`), und ihre Handler bekommen, was dazwischen kam.
+ * bereitgelegt, liest der Host damit nach (`./events.ts`): Handler bekommen, was dazwischen kam, und Auslöser starten.
  *
  * Ohne Node und Electron: Den Code lädt `load` (im Prozess ein `import()`, `./index.ts`), den Transport gibt
  * `connectToCore`. Endet die Verbindung, gibt er alle Erweiterungen frei und nennt den Grund.
@@ -20,10 +20,10 @@ import type { Transport } from '../shared/contract/client'
 import { extensionHost } from '../shared/contract/extension-host'
 import type { CloseReason } from '../shared/contract/frames'
 import { createExtensionApi, type Repeat } from '../shared/extension-api/client'
-import { idOfInstance } from '../shared/extension-api/discover'
 import { HOST_ACTIVATE_MS } from '../shared/extension-api/host-process'
 import { lazyExtension } from '../shared/extension-api/lazy'
-import { readManifest, type ExtensionManifest } from '../shared/extension-api/manifest'
+import { readManifest } from '../shared/extension-api/manifest'
+import { hostActivation } from './activation'
 import { hostEvents, type HostEvents } from './events'
 
 /** Eine begrüßte Verbindung, wie `connectToCore` sie gibt. */
@@ -64,52 +64,52 @@ async function within<T>(activating: Promise<T>): Promise<T | { readonly reason:
   }
 }
 
-/** Was nicht startete, je Ordner (`<scope>`, leer für die Nutzerdaten) und `id`: Wer es nutzt, startet nicht (Q22). */
-function failedSet() {
-  const failed = new Set<string>()
-  const scopeOf = (key: string, id: string) => key.slice(id.length + 1)
-  return {
-    add: (key: string, id: string) => void failed.add(`${scopeOf(key, id)}\0${id}`),
-    blocks: (key: string, { id, uses }: ExtensionManifest) =>
-      uses.some((used) => failed.has(`\0${used}`) || failed.has(`${scopeOf(key, id)}\0${used}`))
-  }
-}
-
-/** Startet die Haupt-Teile in der Folge des Kerns; wer nicht lädt oder hängt, ist `load-failed`. */
-async function startAll(
+/**
+ * Legt die Haupt-Teile in der Folge des Kerns bereit, ohne sie zu starten (erweiterungen/19): je Teil seine API und
+ * sein Bündel (`lazyExtension`); gestartet wird beim ersten Gebrauch (`./activation.ts`). Ein ungültiges Manifest ist
+ * `load-failed`.
+ */
+async function prepareAll(
   core: CoreApi,
   events: HostEvents,
   load: (part: MainPart) => Promise<unknown>,
   running: Map<string, Running>
-): Promise<void> {
+): Promise<ReturnType<typeof hostActivation>> {
   const area = core.extensionHost
-  const client = { extensionApi: core.extensionApi, extensionEvents: core.extensionEvents, events }
-  const failed = failedSet()
-  const fail = (key: string, id: string) => {
-    failed.add(key, id)
+  const fail = (key: string) => {
+    running.get(key)?.dispose()
+    running.delete(key)
     area.failed({ key, reason: 'load-failed' })
   }
+  // Ein Fehlschlag bleibt bereitliegend, aber `false`: Wer sie nutzt, startet so auch nicht (Q22).
+  const activation = hostActivation(events, fail)
   for (const part of await area.parts().catch(() => [])) {
     const read = readManifest(part.manifest)
     if ('reason' in read) {
-      fail(part.key, idOfInstance(part.key))
+      area.failed({ key: part.key, reason: 'load-failed' })
       continue
     }
     const { manifest } = read
-    if (failed.blocks(part.key, manifest)) continue
     const enter = () => area.enter({ key: part.key })
+    const gate = activation.gatedEvents(manifest.activation.events)
+    const client = { extensionApi: core.extensionApi, extensionEvents: core.extensionEvents, events: gate }
     const made = createExtensionApi(client, { ...manifest, enter }, repeat)
     const extension = lazyExtension(() => load(part), made.api)
-    const one = { extension, dispose: () => (extension.dispose(), made.dispose()) }
-    running.set(part.key, one)
-    enter()
-    const started = await within(extension.activate())
-    if ('ready' in started || started.reason === 'disposed') continue
-    // Lädt nicht oder hängt: Was sie anmeldete, endet mit ihr.
-    running.delete(part.key)
-    one.dispose()
-    fail(part.key, manifest.id)
+    running.set(part.key, { extension, dispose: () => (extension.dispose(), made.dispose()) })
+    activation.add(
+      {
+        key: part.key,
+        manifest,
+        async activate() {
+          enter()
+          const started = await within(extension.activate())
+          return 'ready' in started || started.reason === 'disposed'
+        }
+      },
+      gate
+    )
   }
+  return activation
 }
 
 /** Startet die Haupt-Teile und dient ihnen, bis die Verbindung endet; dann der Grund. */
@@ -119,21 +119,27 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
   const running = new Map<string, Running>()
 
   area.onPing(() => area.alive())
+  const events = hostEvents(core.events)
+  // Bereitlegen wartet zuerst auf `parts`; die Handler unten stehen vor der ersten Nachricht.
+  const prepared = prepareAll(core, events, load, running)
+  const notRunning = (id: number) => area.reply({ call: id, answer: { reason: 'not-running' } })
+  /** Der erste Aufruf startet sie (erweiterungen/19), danach geht er an ihren Handler. */
+  async function answer(id: number, key: string, name: string, input: unknown): Promise<void> {
+    const activation = await prepared
+    if (!running.has(key) || !(await activation.activate(key))) return notRunning(id)
+    const one = running.get(key)
+    if (!one) return notRunning(id)
+    area.enter({ key })
+    const answered = await one.extension.handle(name, input)
+    if (!('reason' in answered)) return area.reply({ call: id, answer: answered })
+    area.reply({ call: id, answer: { reason: answered.reason === 'disposed' ? 'not-running' : answered.reason } })
+  }
   area.onCalled((raw) => {
     const call = v.safeParse(extensionHost.called.value, raw)
-    if (!call.success) return
-    const { call: id, key, name, input } = call.output
-    const one = running.get(key)
-    if (!one) return area.reply({ call: id, answer: { reason: 'not-running' } })
-    area.enter({ key })
-    void one.extension.handle(name, input).then((answer) => {
-      if (!('reason' in answer)) return area.reply({ call: id, answer })
-      area.reply({ call: id, answer: { reason: answer.reason === 'disposed' ? 'not-running' : answer.reason } })
-    })
+    if (call.success) void answer(call.output.call, call.output.key, call.output.name, call.output.input)
   })
 
-  const events = hostEvents(core.events)
-  await startAll(core, events, load, running)
+  await prepared
   const resume = await area.cursor().catch(() => undefined)
   if (resume?.cursor) await events.catchUp(resume.cursor)
 

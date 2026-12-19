@@ -50,9 +50,17 @@ const manifests: Record<string, ExtensionManifest> = {
     id: 'probe',
     main: 'main.js',
     events: { verschoben: { title: 'moved', payload: { ticket: { type: 'id' }, to: { type: 'id' } } } },
+    // Beide starten beim ersten Ereignis, auf das sie hören (erweiterungen/19).
+    activation: { events: ['ticket.moved'] },
     messages: { en: { moved: 'Ticket moved' } }
   }),
-  zweite: manifest({ id: 'zweite', main: 'main.js', uses: ['probe'], messages: { en: {} } })
+  zweite: manifest({
+    id: 'zweite',
+    main: 'main.js',
+    uses: ['probe'],
+    activation: { events: ['ext.probe.verschoben'] },
+    messages: { en: {} }
+  })
 }
 
 /** Die Bündel der beiden Haupt-Teile; `seen` hält, was die zweite empfängt. */

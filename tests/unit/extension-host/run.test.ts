@@ -20,31 +20,41 @@ afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup()
 })
 
-const manifest = (id: string, uses: string[] = []) => ({
+const manifest = (id: string, uses: string[] = [], activation: string[] = []) => ({
   id,
   name: id,
   version: '1.0.0',
   minAppVersion: '0.1.0',
   uses,
+  activation: { events: activation },
   messages: { en: {} }
 })
 const count = { name: 'zaehlen', input: v.object({ von: v.number() }), output: v.number() }
 
-/** Kern und Host über einen echten Port: `seen` hält, was der Host dem Kern sagt; `nutzer>basis` nutzt `basis`. */
+/**
+ * Kern und Host über einen echten Port: `seen` hält, was der Host dem Kern sagt; `nutzer>basis` nutzt `basis`,
+ * `hoerer@environment.opened` startet mit diesem Ereignis (erweiterungen/19).
+ */
 async function hosted(
   modules: Record<string, unknown>,
   parts = Object.keys(modules),
   answers: Readonly<Record<string, (input: unknown) => unknown>> = {}
 ) {
+  // Bereitgelegt hat er alle, wenn er nach dem Cursor fragt (nach `parts`); erst dann hören die Auslöser.
+  let prepared = false
+  const cursor = answers[extensionHost.cursor.channel] ?? (() => ({}))
   const { port1, port2 } = channelMain()
   cleanups.push(() => (port1.close(), port2.close()))
   const core = fakeCore(portStream(port1), {
     [extensionHost.parts.channel]: () =>
       parts.map((spec) => {
-        const [key = spec, uses = ''] = spec.split('>')
-        return { key, manifest: manifest(key.split('.')[0] ?? key, uses ? uses.split(',') : []), code: key }
+        const [head = spec, on = ''] = spec.split('@')
+        const [key = head, uses = ''] = head.split('>')
+        const list = (text: string) => (text ? text.split(',') : [])
+        return { key, manifest: manifest(key.split('.')[0] ?? key, list(uses), list(on)), code: key }
       }),
-    ...answers
+    ...answers,
+    [extensionHost.cursor.channel]: (input) => ((prepared = true), cursor(input))
   })
   const connected = await connectFrames(portStream(port2), { build: 'build-1' })
   if ('reason' in connected) throw new Error(connected.reason)
@@ -61,36 +71,48 @@ async function hosted(
       if (channel === extensionHost.failed.channel) return [`${reason} ${key}`]
       return channel === extensionHost.alive.channel ? ['alive'] : []
     })
-  return { seen, replies: () => said(extensionHost.reply.channel), core, done }
+  /** Ruft den eigenen Vertrag von `key`: Der erste Aufruf startet sie. */
+  const call = (id: number, key: string) =>
+    core.send(extensionHost.called.channel, { call: id, key, name: 'zaehlen', input: { von: 1 } })
+  const ready = () => vi.waitFor(() => expect(prepared).toBe(true))
+  return { seen, replies: () => said(extensionHost.reply.channel), core, done, call, ready }
 }
 
 describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
-  it('startet die Haupt-Teile der Reihe nach; vor ihrem Code sagt er, wem ein Absturz gälte', async () => {
+  it('ohne Auslöser startet keiner; der erste Aufruf startet ihn, vorher sagt er, wem ein Absturz gälte (erweiterungen/19)', async () => {
     const order: string[] = []
-    const { seen } = await hosted(
+    const { seen, call, replies } = await hosted(
       {
         erste: { activate: () => void order.push('erste') },
         zweite: { activate: () => void order.push('zweite') }
       },
       ['erste', 'kaputt', 'zweite']
     )
-    await vi.waitFor(() => expect(order).toEqual(['erste', 'zweite']))
-    await vi.waitFor(() =>
-      expect(seen()).toEqual(['enter erste', 'enter kaputt', 'load-failed kaputt', 'enter zweite'])
-    )
+    expect(order).toEqual([])
+    expect(seen()).toEqual([])
+    call(1, 'zweite')
+    call(2, 'kaputt')
+    call(3, 'zweite')
+    await vi.waitFor(() => expect(replies()).toHaveLength(3))
+    expect(order).toEqual(['zweite'])
+    expect(seen()).toEqual(expect.arrayContaining(['enter zweite', 'enter kaputt', 'load-failed kaputt']))
+    expect(seen().filter((one) => one === 'load-failed kaputt')).toHaveLength(1)
   })
 
   it('lädt eine Voraussetzung nicht, startet nicht, wer sie braucht (Q22); die übrigen starten weiter', async () => {
     const started: string[] = []
-    const { seen } = await hosted(
+    const { seen, call, replies } = await hosted(
       {
         nutzer: { activate: () => void started.push('nutzer') },
         allein: { activate: () => void started.push('allein') }
       },
       ['basis', 'nutzer>basis', 'allein']
     )
+    call(1, 'nutzer')
+    await vi.waitFor(() => expect(replies()).toEqual([{ call: 1, answer: { reason: 'not-running' } }]))
+    call(2, 'allein')
     await vi.waitFor(() => expect(started).toEqual(['allein']))
-    expect(seen()).toEqual(['enter basis', 'load-failed basis', 'enter allein'])
+    expect(seen()).toEqual(['enter basis', 'load-failed basis', 'enter allein', 'enter allein'])
   })
 
   it(`hängt activate länger als ${HOST_ACTIVATE_MS} ms, ist sie load-failed, und die übrigen starten`, async () => {
@@ -98,14 +120,16 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
     try {
       const deactivate = vi.fn()
       const later = vi.fn()
-      const { seen } = await hosted(
+      const { seen, call } = await hosted(
         { haengt: { activate: () => new Promise(() => {}), deactivate }, danach: { activate: later } },
         ['haengt', 'danach']
       )
+      call(1, 'haengt')
       await vi.waitFor(() => expect(seen()).toEqual(['enter haengt']))
       await vi.advanceTimersByTimeAsync(HOST_ACTIVATE_MS)
+      call(2, 'danach')
       await vi.waitFor(() => expect(later).toHaveBeenCalledOnce())
-      expect(seen()).toEqual(['enter haengt', 'load-failed haengt', 'enter danach'])
+      expect(seen()).toEqual(expect.arrayContaining(['enter haengt', 'load-failed haengt', 'enter danach']))
     } finally {
       vi.useRealTimers()
     }
@@ -113,8 +137,7 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
 
   it('ein Aufruf des eigenen Vertrags geht an den Handler, geprüft mit den Schemas der Erweiterung', async () => {
     const handlers = { zaehlen: vi.fn(({ von }: { von: number }) => von + 1) }
-    const { replies, core, seen } = await hosted({ zaehler: { contract: [count], handlers } })
-    await vi.waitFor(() => expect(seen()).toContain('enter zaehler'))
+    const { replies, core } = await hosted({ zaehler: { contract: [count], handlers } })
 
     core.send(extensionHost.called.channel, { call: 1, key: 'zaehler', name: 'zaehlen', input: { von: 2 } })
     core.send(extensionHost.called.channel, { call: 2, key: 'zaehler', name: 'zaehlen', input: { von: 'x' } })
@@ -132,20 +155,28 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
     expect(handlers.zaehlen).toHaveBeenCalledTimes(1)
   })
 
-  it('vor einem Ereignis-Handler sagt er, wem ein Absturz gälte (enter)', async () => {
+  it('ein Ereignis aus activation.events startet sie, und ihr Handler bekommt genau dieses (erweiterungen/19)', async () => {
     const heard = vi.fn()
-    const { core, seen } = await hosted({
-      hoerer: {
-        activate: ({ api }: { api: { events: { on(n: string, h: () => void): void } } }) =>
-          api.events.on('environment.opened', heard)
+    const { core, seen, ready } = await hosted(
+      {
+        hoerer: {
+          activate: ({ api }: { api: { events: { on(n: string, h: (e: unknown) => void): void } } }) =>
+            api.events.on('environment.opened', heard)
+        },
+        andere: {}
       },
-      andere: {}
-    })
-    await vi.waitFor(() => expect(seen()).toEqual(['enter hoerer', 'enter andere']))
+      ['hoerer@environment.opened', 'andere']
+    )
+    await ready()
+    expect(seen()).toEqual([])
     const event = { name: 'environment.opened', id: 'b:1', at: 1, payload: { environment: '/projekt' } }
     core.send('environment.opened', event)
     await vi.waitFor(() => expect(heard).toHaveBeenCalledOnce())
-    await vi.waitFor(() => expect(seen()).toEqual(['enter hoerer', 'enter andere', 'enter hoerer']))
+    expect(heard).toHaveBeenCalledWith(expect.objectContaining({ id: 'b:1' }))
+    // Vor `activate` und vor dem Handler sagt er, wem ein Absturz gälte; `andere` startet nie.
+    await vi.waitFor(() => expect(seen()).toEqual(['enter hoerer', 'enter hoerer']))
+    core.send('environment.opened', { ...event, id: 'b:2' })
+    await vi.waitFor(() => expect(heard).toHaveBeenCalledTimes(2))
   })
 
   it('nach slow-consumer liest er ab dem Cursor des Kerns nach, ohne Doppel mit dem, was live kommt (ADR 0027)', async () => {
@@ -159,7 +190,7 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
             api.events.on('environment.opened', ({ id }) => void heard.push(id))
         }
       },
-      ['hoerer'],
+      ['hoerer@environment.opened'],
       { [extensionHost.cursor.channel]: () => ({ cursor: 'b:3' }), [events.since.channel]: since }
     )
     await vi.waitFor(() => expect(heard).toEqual(['b:4', 'b:5']))
@@ -177,7 +208,8 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
 
   it('endet die Verbindung, gibt er jede Erweiterung frei und nennt den Grund', async () => {
     const deactivate = vi.fn()
-    const { seen, core, done } = await hosted({ probe: { deactivate } })
+    const { seen, core, done, call } = await hosted({ probe: { deactivate } })
+    call(1, 'probe')
     await vi.waitFor(() => expect(seen()).toContain('enter probe'))
     core.close()
     expect(await done).toBe('closed')

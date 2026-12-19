@@ -17,6 +17,7 @@
 import * as v from 'valibot'
 import { cliName } from '../contract/values'
 import { PAYLOAD_FIELDS, PAYLOAD_KEY, payloadWord, type ExtPayload } from '../contract/events/extension'
+import { coreEventNames } from '../contract/events'
 import { isRecord } from '../util/as-object'
 
 /** Eine Version wie `1.2.0` oder `0.3.1-beta.2`. */
@@ -130,6 +131,13 @@ const manifestSchema = v.object({
   settings: v.optional(v.pipe(v.record(key, settingSpec), v.maxEntries(100)), {}),
   /** Eigene Ereignisse, je Name `<was-geschah>`; der volle Name ist `ext.<id>.<was-geschah>`. */
   events: v.optional(v.pipe(v.record(cliName, ownEventSpec), v.maxEntries(50)), {}),
+  /**
+   * Wann der Haupt-Teil im Host startet (erweiterungen/19, Q17): beim ersten Aufruf `ext.<id>.*` immer, dazu beim
+   * ersten Ereignis aus `events` (Namen aus dem Katalog des Kerns, eigene oder aus `uses`, `crossIssues`).
+   */
+  activation: v.optional(v.object({ events: v.optional(names(v.pipe(v.string(), v.maxLength(200))), []) }), {
+    events: []
+  }),
   messages: v.object({ en: catalog, de: v.optional(catalog) })
 })
 
@@ -162,7 +170,18 @@ function crossIssues(manifest: ExtensionManifest): string[] {
   for (const [name, spec] of Object.entries(manifest.settings))
     if (!v.is(settingSchemaOf(spec, { strict: true }), spec.default)) issues.push(`settings.${name}.default`)
   if (manifest.uses.includes(manifest.id)) issues.push('uses')
+  manifest.activation.events.forEach((name, index) => {
+    if (!knownEvent(manifest, name)) issues.push(`activation.events.${index}`)
+  })
   return issues
+}
+
+/** Ein Ereignis, auf das ein Haupt-Teil starten darf: aus dem Katalog des Kerns, ein eigenes oder eines aus `uses`. */
+function knownEvent(manifest: ExtensionManifest, name: string): boolean {
+  if ((coreEventNames as readonly string[]).includes(name)) return true
+  const [prefix, id, event, ...rest] = name.split('.')
+  if (prefix !== 'ext' || id === undefined || event === undefined || rest.length > 0) return false
+  return id === manifest.id ? Object.hasOwn(manifest.events, event) : manifest.uses.includes(id)
 }
 
 /** Der Name des Manifests im Ordner einer Erweiterung. */
