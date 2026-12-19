@@ -55,7 +55,7 @@ export interface InteractionPackages {
  * genau einen Gast, nie ein Pfad. Gründe: `outside` (Verweis auf dem Weg, mehrere harte Links, kein normaler
  * Ordner, oder die Datei ist nicht mehr dieselbe wie bei der Freigabe), `missing`, `too-large`, `failed`.
  */
-export type FileCopyReason = 'outside' | 'missing' | 'too-large' | 'failed'
+type FileCopyReason = 'outside' | 'missing' | 'too-large' | 'failed'
 
 export interface InteractionFileCopies {
   /**

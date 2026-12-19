@@ -8,7 +8,7 @@
 import type { InteractionAccessState } from '../../../shared/contract/interaction-access'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
 
-export type AccessWord = 'active' | 'inactive' | 'unsupported' | 'unsaved'
+type AccessWord = 'active' | 'inactive' | 'unsupported' | 'unsaved'
 type Support = NativeCapabilities['features']['interactions']
 
 export function accessStatusOf(

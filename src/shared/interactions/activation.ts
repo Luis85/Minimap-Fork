@@ -11,7 +11,7 @@ export const ACTIVATION_CHOICES = ['default', 'on', 'off'] as const
 export type ActivationChoice = (typeof ACTIVATION_CHOICES)[number]
 
 /** Woher der wirksame Wert kommt: aus der Wahl der Umgebung oder aus der globalen Vorgabe. */
-export type ActivationSource = 'environment' | 'default'
+type ActivationSource = 'environment' | 'default'
 
 export interface Activation {
   active: boolean

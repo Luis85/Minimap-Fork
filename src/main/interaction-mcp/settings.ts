@@ -21,7 +21,7 @@ import { APP_FILES, type AppData } from '../ports/app-data'
 import type { Logger } from '../ports/logger'
 import { folderEntries } from '../folder-entries'
 
-export interface InteractionSettings {
+interface InteractionSettings {
   /** Die gespeicherte Wahl der Umgebung. */
   choice(environmentPath: string): ActivationChoice
   /** Speichert die Wahl; `unsaved`, wenn sie danach nicht gelesen wird (Schreiben scheiterte, steht im Protokoll). */
