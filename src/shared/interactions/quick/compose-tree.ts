@@ -21,6 +21,7 @@ import { textDraftFits, textFits, textLeafSchema } from './compose-text'
 import { composeDataNode } from './compose-data'
 import { batchDraftFits, batchFits, batchLeafSchema } from './compose-batch'
 import { matrixFits, matrixLeafSchema, weightsDraftFits, weightsFits, weightsLeafSchema } from './compose-matrix'
+import { apiFits, apiLeafSchema } from './compose-api'
 
 /**
  * Eine ID, die als Schlüssel der Werte dient: kein Name, den jedes Objekt schon erbt (`__proto__`, `constructor`,
@@ -86,7 +87,9 @@ const leafSchema = v.variant('kind', [
   // Gewichte, Matrix und Sammelreview (Ticket 44): nur in den Bäumen der Kurztypen matrix und batch.
   weightsLeafSchema(nodeId),
   matrixLeafSchema(nodeId),
-  batchLeafSchema(nodeId)
+  batchLeafSchema(nodeId),
+  // API-Vergleich (Ticket 54): nur im Baum des Kurztyps api.
+  apiLeafSchema(nodeId)
 ])
 
 const stepsNode = v.strictObject({
@@ -140,6 +143,7 @@ export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'weights') return weightsFits(leaf, value)
   if (leaf.kind === 'matrix') return matrixFits(leaf, value)
   if (leaf.kind === 'batch') return batchFits(leaf, value)
+  if (leaf.kind === 'api') return apiFits(value)
   if (leaf.kind === 'ranking')
     return (
       Array.isArray(value) &&

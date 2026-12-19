@@ -98,7 +98,8 @@ describe('get_capabilities', () => {
           'handoff',
           'style',
           'architecture',
-          'quiz'
+          'quiz',
+          'api'
         ]
       }
     })

@@ -1,4 +1,5 @@
 import type { InteractionMessages } from '../de/interactions'
+import { interactionApi } from './interaction-api'
 import { interactionChat } from './interaction-chat'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionQuiz } from './interaction-quiz'
@@ -83,6 +84,7 @@ export const interactions: InteractionMessages = {
   /** Der Vergleich zweier Fassungen im Compose-Baum (Ticket 36). */
   compare: interactionCompare,
   review: interactionReview,
+  api: interactionApi,
   style: interactionStyle,
   templates: interactionTemplates,
   architecture: interactionArchitecture,
@@ -107,7 +109,8 @@ export const interactions: InteractionMessages = {
     handoff: 'Handoff',
     style: 'Style choice',
     architecture: 'Architecture',
-    quiz: 'Quiz'
+    quiz: 'Quiz',
+    api: 'API comparison'
   },
   recommended: 'Recommended',
   /** Datenknoten im Compose-Baum (agent-driven-interactions/37): Stelle öffnen und Kommentar mit Anker. */
