@@ -5,6 +5,7 @@
 import { request, type IncomingMessage } from 'node:http'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { OllamaApi, OllamaReason, OllamaReply } from '../../ports/ollama-api'
+import { chatStream } from './chat-stream'
 import { parseShow, parseTags, parseVersion } from './parse'
 
 const LOCAL_HOST = '127.0.0.1'
@@ -124,6 +125,7 @@ export function ollamaHttp(port: () => number): OllamaApi {
           signal
         },
         parseShow
-      )
+      ),
+    chat: (input, signal, part) => chatStream(port(), input, signal, part)
   }
 }

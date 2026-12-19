@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { ollamaHttp } from '@src/main/adapters/ollama/http'
-import { closedPort, startOllamaServer, type OllamaServerOptions } from '@tests/fakes/ollama-server'
+import type { OllamaChatPart, OllamaChatRequest } from '@src/main/ports/ollama-api'
+import { chatLines, closedPort, startOllamaServer, type OllamaServerOptions } from '@tests/fakes/ollama-server'
 
 const servers: { close(): Promise<void> }[] = []
 afterEach(async () => {
@@ -70,7 +71,7 @@ describe('Ollama über HTTP', () => {
   })
 })
 
-describe('Fake-Server für den Chat (für ollama-integration/06)', () => {
+describe('Fake-Server für den Chat', () => {
   async function chat(options: OllamaServerOptions, body: object) {
     const { server } = await serve(options)
     return fetch(`http://127.0.0.1:${server.port}/api/chat`, { method: 'POST', body: JSON.stringify(body) })
@@ -89,5 +90,88 @@ describe('Fake-Server für den Chat (für ollama-integration/06)', () => {
   it('bricht den Stream mitten drin ab', async () => {
     const reply = await chat({ crash: true }, { model: 'qwen3:1.7b' })
     await expect(reply.text()).rejects.toThrow()
+  })
+})
+
+describe('Chat über HTTP', () => {
+  const request: OllamaChatRequest = {
+    model: 'qwen3:1.7b',
+    messages: [{ role: 'user', content: 'Lies README.md' }],
+    tools: [{ name: 'read_file', description: 'Read a file.', parameters: { type: 'object' } }],
+    think: false,
+    contextLength: 8192
+  }
+  async function chat(options: OllamaServerOptions, input = request, signal = new AbortController().signal) {
+    const { server, api } = await serve(options)
+    const parts: OllamaChatPart[] = []
+    const reply = await api.chat(input, signal, (part) => parts.push(part))
+    return { server, parts, reply }
+  }
+
+  it('sendet Werkzeuge, Denken und `num_ctx` und liest den ganzen Werkzeugaufruf aus einer Zeile', async () => {
+    const { server, parts, reply } = await chat({})
+    expect(parts).toEqual([
+      { kind: 'tool-call', id: 'call_ceioyzdk', name: 'read_file', arguments: { path: 'README.md' } }
+    ])
+    expect(reply).toEqual({ value: { doneReason: 'stop', promptTokens: 146, outputTokens: 21 } })
+    expect(server.requests[0]?.body).toEqual({
+      model: 'qwen3:1.7b',
+      stream: true,
+      messages: [{ role: 'user', content: 'Lies README.md' }],
+      tools: [
+        {
+          type: 'function',
+          function: { name: 'read_file', description: 'Read a file.', parameters: { type: 'object' } }
+        }
+      ],
+      think: false,
+      options: { num_ctx: 8192 }
+    })
+  })
+
+  it('trennt Denken und Text und gibt einem Aufruf ohne Kennung eine eigene', async () => {
+    const lines = chatLines({ thinking: ['Hm'], text: ['Ja'], calls: [{ name: 'search', arguments: {} }] })
+    const { parts } = await chat({ script: () => ({ lines }) })
+    expect(parts).toEqual([
+      { kind: 'thinking', text: 'Hm' },
+      { kind: 'text', text: 'Ja' },
+      { kind: 'tool-call', id: 'call-1', name: 'search', arguments: {} }
+    ])
+  })
+
+  it('entscheidet nach dem Status: 404 ist ein fehlendes Modell, 400 abgelehnt', async () => {
+    expect((await chat({}, { ...request, model: 'nope:1b' })).reply).toEqual({ reason: 'model-missing' })
+    expect((await chat({}, { ...request, model: 'gemma3:1b' })).reply).toEqual({ reason: 'rejected' })
+  })
+
+  it('meldet den Abbruch des Servers mitten im Stream als `server-gone`, den fehlenden Server als nicht erreichbar', async () => {
+    const crashed = await chat({ crash: true }, { ...request, tools: [] })
+    expect(crashed.reply).toEqual({ reason: 'server-gone' })
+    expect(crashed.parts.length).toBeGreaterThan(0)
+    const truncated = await chat({ script: () => ({ lines: chatLines({ text: ['halb'], done: false }) }) })
+    expect(truncated.reply).toEqual({ reason: 'server-gone' })
+    const port = await closedPort()
+    const reply = await ollamaHttp(() => port).chat(request, new AbortController().signal, () => undefined)
+    expect(reply).toEqual({ reason: 'server-unreachable' })
+  })
+
+  it('schließt die Verbindung beim Abbruch und liefert danach keine Stücke mehr', async () => {
+    const controller = new AbortController()
+    const { server, api } = await serve({
+      script: () => ({ lines: chatLines({ text: ['a'], done: false }), hold: true })
+    })
+    const parts: OllamaChatPart[] = []
+    const reply = api.chat(request, controller.signal, (part) => {
+      parts.push(part)
+      controller.abort()
+    })
+    expect(await reply).toEqual({ reason: 'canceled' })
+    expect(parts).toEqual([{ kind: 'text', text: 'a' }])
+    expect(server.requests).toHaveLength(1)
+  })
+
+  it('liest eine Zeile mit `error` als abgelehnt, ohne den Text zu deuten', async () => {
+    const { reply } = await chat({ script: () => ({ lines: ['{"error":"model runner has unexpectedly stopped"}'] }) })
+    expect(reply).toEqual({ reason: 'rejected' })
   })
 })
