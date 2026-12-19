@@ -44,6 +44,8 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
   it('der Systemmonitor steht mit seinem Namen aus dem Katalog, ohne Version, als „an“', () => {
     const entries = coreEntries(corePlugins, switchedOrder(corePlugins, []).states, {}, 'de')
     expect(entries).toEqual([
+      // Git ist seit architecture/130 eine feste Kern-Erweiterung: ohne Schalter, als „fest“.
+      { id: 'git', name: { de: 'Git', en: 'Git' }, origin: 'core', state: { kind: 'fixed' }, parts: 'main' },
       {
         id: 'system-monitor',
         name: { de: 'Systemmonitor', en: 'System monitor' },
@@ -77,6 +79,21 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
     const states = switchedOrder([probe, user], ['probe']).states
     const entries = coreEntries([probe, user], states, {}, 'de', failures)
     expect(entries.map(({ state }) => state)).toEqual([
+      { kind: 'failed', reason: 'load-failed' },
+      { kind: 'needs', dependency: 'Probe' }
+    ])
+  })
+
+  it('eine feste steht als „fest“, auch mit gespeichertem „aus“; schlug ihr Start fehl, fehlgeschlagen (architecture/130)', () => {
+    const fixed = { ...probe, switch: 'fixed' as const }
+    const states = switchedOrder([fixed, user], ['probe']).states
+    expect(coreEntries([fixed, user], states, {}, 'de').map(({ state }) => state)).toEqual([
+      { kind: 'fixed' },
+      { kind: 'on' }
+    ])
+    const failures = new Map([['probe', 'load-failed' as const]])
+    const failed = switchedOrder([fixed, user], [], ['probe']).states
+    expect(coreEntries([fixed, user], failed, {}, 'de', failures).map(({ state }) => state)).toEqual([
       { kind: 'failed', reason: 'load-failed' },
       { kind: 'needs', dependency: 'Probe' }
     ])

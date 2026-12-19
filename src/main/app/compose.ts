@@ -21,7 +21,6 @@ import {
   writeMarkdownDraft,
   guardPreviewFrames
 } from '../explorer'
-import { createBranchWatch, createCheckoutWatch } from '../git'
 import { worktreeParts } from './worktree-parts'
 import { createReviewBoard, wireReviews } from './wire-reviews'
 import { createLanguage } from '../i18n'
@@ -314,7 +313,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   let appMenu: AppCommands | undefined
 
   function handleRequests(): void {
-    const checkouts = createCheckoutWatch()
     const dependencies: RouteDependencies = {
       automaticReview: own(wireReviews({ board, appData, worktrees, nativeSessions, files, registry, log })),
       imageNetwork: parts.imageNetwork,
@@ -366,8 +364,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         : agentProvider,
       workflowCipher: parts.workflowCipher,
       texts: createTextSearch(parts.textSearch),
-      branches: createBranchWatch(checkouts),
-      checkouts,
       system,
       menus: parts.menus,
       appData,

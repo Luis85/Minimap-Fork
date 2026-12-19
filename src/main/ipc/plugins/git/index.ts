@@ -1,0 +1,88 @@
+/**
+ * Haupt-Teil der festen Kern-Erweiterung Git (architecture/130, Plan E3): Er meldet die Bereiche `git`,
+ * `gitActions` und `gitBar` mit den alten Kanälen an und besitzt die Wächter von Branch und Checkout je Fenster
+ * (`provides`, sie enden mit ihm). Was Worktrees hält, mit einer laufenden Vorbereitung (`worktreeHolds`), baut
+ * `routeAll` einmal für sie und die Erweiterung Worktrees: Eine Erweiterung importiert keine andere, auch nicht für
+ * den Typ ihres Dienstes. `GitCli` und `GitFiles` bleiben Ports des Kerns; Anlegen und Vorbereiten von Worktrees für
+ * Sessions und Autopilot bleiben bei ihren Besitzern im Zusammenbau.
+ */
+import { pathPlatformFor } from '../../../../shared/path-containment'
+import { gitPlugin } from '../../../../shared/plugins/git'
+import { createBranchWatch, createCheckoutWatch } from '../../../git'
+import type { ConnectionScopes } from '../../../page/connection-scope'
+import type { DialogHost } from '../../../ports/host-dialog'
+import type { ShellHost } from '../../../ports/host-shell'
+import type { HostPlatform } from '../../../ports/host-platform'
+import type { NativeFolders } from '../../../ports/native-folders'
+import type { StopDependencies } from '../../../quit'
+import type { Sessions } from '../../../sessions'
+import { routeGit, type WorktreeRouteParts } from '../../routes/git'
+import { routeGitBarAreas, type GitBarRouteParts } from '../../routes/git-bar-routes'
+import { gitWriterAuthorization } from '../../routes/git-writer'
+import type { WorktreeHoldChecks } from '../../routes/worktree-holds'
+import { defineMainPlugin } from '../define'
+
+/** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass es da ist. */
+interface GitParts {
+  gitFiles: GitBarRouteParts['gitFiles']
+  gitCli: GitBarRouteParts['gitCli']
+  pty: GitBarRouteParts['pty']
+  platform: GitBarRouteParts['platform'] & Pick<HostPlatform, 'id'>
+  registry: GitBarRouteParts['registry'] & Parameters<typeof routeGit>[3]
+  scopes: Pick<ConnectionScopes, 'scopeOf'>
+  appData: WorktreeRouteParts['appData']
+  worktrees: WorktreeRouteParts['worktrees']
+  setupApprovals: WorktreeRouteParts['approvals']
+  /** Darf eine Vorbereitung Befehle aus dem Repo ausführen (Q34); `routeAll` gibt die Richtlinie der Anbieter. */
+  setupAllowed: NonNullable<WorktreeRouteParts['setupAllowed']>
+  previews: WorktreeRouteParts['previews']
+  system: { shell: Pick<ShellHost, 'openPath'>; dialog: Pick<DialogHost, 'message'> }
+  list: Pick<Sessions, 'environmentSessions'>
+  terminals: WorktreeRouteParts['terminals']
+  sessions: { stop: StopDependencies }
+  nativeSessions: Pick<NativeFolders, 'claimWriter'>
+  /** „Vorbereiten“ und was Worktrees hält, geteilt mit der Erweiterung Worktrees: eine Instanz je `routeAll`. */
+  worktreeHolds: WorktreeHoldChecks
+}
+
+export const gitMain = defineMainPlugin(gitPlugin, {
+  // Die Wächter von Branch und Checkout je Fenster: einmal je Start, sie enden mit der Erweiterung.
+  provides: (_parts: GitParts, _used, scope) => {
+    const checkouts = scope.own(createCheckoutWatch())
+    return { checkouts, branches: scope.own(createBranchWatch(checkouts)) }
+  },
+  routes: (router, parts, { provided }) => {
+    const { gitFiles, gitCli, registry, system } = parts
+    const { scopeOf } = parts.scopes
+    const pathPlatform = pathPlatformFor(parts.platform.id)
+    const { gitActions, gitBar } = routeGitBarAreas(router, {
+      authorize: gitWriterAuthorization(parts.nativeSessions, system.dialog, gitCli),
+      gitCli,
+      gitFiles,
+      pty: parts.pty,
+      platform: parts.platform,
+      pathPlatform,
+      registry,
+      scopeOf,
+      checkouts: provided.checkouts,
+      sessions: parts.list
+    })
+    return {
+      git: routeGit(router, gitFiles, gitCli, registry, scopeOf, provided.branches, provided.checkouts, {
+        appData: parts.appData,
+        worktrees: parts.worktrees,
+        platform: pathPlatform,
+        shell: system.shell,
+        sessions: parts.list,
+        terminals: parts.terminals,
+        stop: parts.sessions.stop,
+        holds: parts.worktreeHolds,
+        approvals: parts.setupApprovals,
+        setupAllowed: parts.setupAllowed,
+        previews: parts.previews
+      }),
+      gitActions,
+      gitBar
+    }
+  }
+})

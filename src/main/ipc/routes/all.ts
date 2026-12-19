@@ -8,7 +8,7 @@ import type { AppFiles, SystemHost } from '../../host'
 import type { BrowserStudio } from '../../browser'
 import type { CheckApprovals, StudioTool } from '../../studio'
 import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
-import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
+import type { SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentOpener } from '../../environment'
@@ -52,12 +52,10 @@ import { switchMainPlugins } from '../plugins/switch'
 import { createSwitchOff } from '../plugins/switch-off'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
-import { routeGit, type WorktreeRouteParts } from './git'
+import type { WorktreeRouteParts } from './git'
 import { worktreeHoldChecks } from './worktree-holds'
 import type { WorktreeManagementParts } from './worktrees'
-import { routeGitBarAreas } from './git-bar-routes'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
-import { gitWriterAuthorization } from './git-writer'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import type { ChatPreview } from '../../browser'
@@ -130,7 +128,7 @@ export interface RouteDependencies {
   commands: AppCommands
   imageNetwork: ImageNetwork
   gitFiles: GitFiles
-  /** `git` für den Zustand des Checkouts (ADR 0017). */
+  /** `git` für den Zustand des Checkouts (ADR 0017); Port des Kerns, den die Erweiterung Git verdrahtet. */
   gitCli: GitCli
   /** Die Worktrees der Umgebungen (worktree-management/08), auch für die Erweiterung Worktrees (erweiterungen/08). */
   worktrees: WorktreeRouteParts['worktrees'] &
@@ -171,8 +169,6 @@ export interface RouteDependencies {
   assistantProvider?: AgentProvider
   /** Der Anbieter für Züge im Hintergrund, ohne Hülle der Richtlinie (Kern-Erweiterungen wie die Inbox). */
   agentProvider: AgentProvider
-  branches: BranchWatch
-  checkouts: GitCheckoutWatch
   system: SystemHost
   /** Kontextmenüs (Port `MenuHost`, architecture/93). */
   menus: MenuHost
@@ -253,8 +249,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     pathPlatform: pathPlatformFor(platform.id)
   }
   const jobs = scheduledChecks(parts)
-  // Was Worktrees hält, mit einer laufenden Vorbereitung: für Git und die Erweiterung Worktrees (erweiterungen/08).
-  const holds = worktreeHoldChecks({
+  // Was Worktrees hält, mit einer laufenden Vorbereitung: für die Erweiterungen Git und Worktrees (architecture/130).
+  const worktreeHolds = worktreeHoldChecks({
     worktrees: parts.worktrees,
     files: gitFiles,
     platform: pathPlatformFor(platform.id),
@@ -262,8 +258,9 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     terminals,
     stop: sessions.stop
   })
-  // Was die Kern-Erweiterungen aus dem Zusammenbau bekommen; fehlt eine, bleibt der Rest unberührt.
-  const pluginParts = { ...parts, worktreeHeld: holds.held }
+  // Was die Kern-Erweiterungen aus dem Zusammenbau bekommen; fehlt eine, bleibt der Rest unberührt. Die Routen von
+  // Git meldet die feste Erweiterung Git an (architecture/130).
+  const pluginParts = { ...parts, worktreeHolds, setupAllowed }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
   const extensionEvents = extensionEventsOf(parts, registry)
   // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).
@@ -322,31 +319,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         scopeOf,
         explorers: parts.explorers,
         log
-      }),
-      routeGit(router, gitFiles, gitCli, registry, scopeOf, parts.branches, parts.checkouts, {
-        appData,
-        worktrees: parts.worktrees,
-        platform: pathPlatformFor(platform.id),
-        shell: system.shell,
-        sessions: list,
-        terminals,
-        stop: sessions.stop,
-        holds,
-        approvals: parts.setupApprovals,
-        setupAllowed,
-        previews: parts.previews
-      }),
-      ...routeGitBarAreas(router, {
-        authorize: gitWriterAuthorization(parts.nativeSessions, system.dialog, gitCli),
-        gitCli,
-        gitFiles,
-        pty,
-        platform,
-        pathPlatform: pathPlatformFor(platform.id),
-        registry,
-        scopeOf,
-        checkouts: parts.checkouts,
-        sessions: list
       }),
       routePreview(router, {
         imageNetwork: parts.imageNetwork,

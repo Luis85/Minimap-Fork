@@ -159,7 +159,13 @@ export function createCheckoutWatch() {
     checkouts.find(scopeOf(contents))?.nextLook.want()
   }
 
-  return { showGitCheckout, refreshGitCheckout, announceNextLook }
+  return {
+    showGitCheckout,
+    refreshGitCheckout,
+    announceNextLook,
+    /** Beendet die Wächter aller Fenster: mit dem Haupt-Teil der Erweiterung Git (architecture/130). */
+    dispose: () => checkouts.dispose()
+  }
 }
 
 export type GitCheckoutWatch = ReturnType<typeof createCheckoutWatch>

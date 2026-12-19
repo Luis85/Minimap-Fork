@@ -21,9 +21,6 @@ import { extensionApi } from './extension-api'
 import { extensionDevelopment } from './extension-development'
 import { extensionEvents } from './extension-events'
 import { extensionHost } from './extension-host'
-import { git } from './git'
-import { gitActions } from './git-actions'
-import { gitBar } from './git-bar'
 import { mcpEndpoint } from './mcp-endpoint'
 import { mcpProject } from './mcp-project'
 import { newSession } from './new-session'
@@ -73,9 +70,6 @@ const coreContract = {
   personas,
   researchPool,
   clipboard,
-  git,
-  gitActions,
-  gitBar,
   workflow,
   workflows,
   workflowRuns,
