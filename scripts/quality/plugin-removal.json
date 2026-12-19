@@ -252,6 +252,11 @@
         "pattern": "tests/unit/renderer/src/stores/sidebar.test.ts",
         "why": "nutzt den Bereich `inbox` als Beispiel",
         "followUp": "39"
+      },
+      {
+        "pattern": ".scratch/native-agent-sessions/prototype/chef/Chief.vue",
+        "why": "Clickdummy des nativen Teams, liest Vorgaben der Agenten aus dem Katalog der Inbox (`t.inboxProfile`)",
+        "followUp": "26"
       }
     ]
   },

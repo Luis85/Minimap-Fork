@@ -27,6 +27,7 @@ Nicht Teil des Laufs der Stufen 8 bis 11 (Stufe 12).
 - [ ] Die Probe „Entfernen“ ist für `inbox` grün, ohne geduldete fremde Datei außerhalb von `src/`. Prüfweg: `npm run probe:remove -- inbox`, Ausgabe ohne „geduldet“.
 - [ ] Kein Test außerhalb der Liste `files` der Inbox importiert aus `src/**/agent-inbox/**`, `src/**/plugins/inbox/**` oder einem Fake der Inbox unter `tests/fakes/`. Prüfweg: Grep, Ergebnis im Kommentar.
 - [ ] Die Testregel hält. Prüfweg: `git diff <base> -U0 --diff-filter=MD -- tests/ | grep -E '^-[^-].*\bexpect\('` ohne Treffer, außer für Dateien, die unverändert in die Liste `files` der Inbox gezogen sind.
+- [ ] `loadInbox` in `tests/unit/renderer/src/components/frame/EnvironmentView.testutil.ts` lädt die Seite Inbox nicht mehr über `import.meta.glob` (Notbehelf aus 22). Die Tests von `EnvironmentView`, die eine Seite vorab laden, nehmen eine Seite des Kerns oder die Probe-Erweiterung. Prüfweg: Grep nach `import.meta.glob` in der Datei ohne Treffer.
 - [ ] `npm run check` und `npm run quality:change` ohne Befund.
 
 ## Comments

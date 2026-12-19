@@ -5,7 +5,8 @@
 // rekursiv, sonst löschte git unter Windows ihr Ziel.
 //
 // Ergebnis `{ ok: true, removed, tolerated }` oder `{ reason }` aus `invalid-list`, `unknown-id`, `list-entry-missing`,
-// `uses-unreadable`, `worktree-failed`, `foreign-errors` (mit `byCheck`) und `check-aborted` (mit `check`, `out`).
+// `uses-unreadable`, `worktree-failed`, `foreign-errors` (mit `byCheck`), `check-aborted` (mit `check`, `out`) und
+// `cleanup-failed` (mit dem Pfad der Junction in `out`).
 import {
   existsSync,
   lstatSync,
@@ -85,57 +86,81 @@ async function runChecks(copy, tools, log) {
   return byCheck.length > 0 ? { reason: 'foreign-errors', byCheck } : { ok: true }
 }
 
-/** Löst die Junction `node_modules` der Kopie, ohne ihr Ziel anzufassen. */
-function releaseJunction(copy) {
+/**
+ * Löst die Junction `node_modules` der Kopie, ohne ihr Ziel anzufassen. Nur „gibt es nicht“ (ENOENT) gilt als gelöst;
+ * jeder andere Fehler meldet `cleanup-failed`, und die Kopie bleibt stehen.
+ * @param {string} copy
+ * @returns {{ ok: true } | { reason: 'cleanup-failed', out: string }}
+ */
+export function releaseJunction(copy) {
   const link = join(copy, 'node_modules')
+  /** @type {{ reason: 'cleanup-failed', out: string }} */
+  const stuck = { reason: 'cleanup-failed', out: link }
   let stat
   try {
     stat = lstatSync(link)
-  } catch {
-    return
+  } catch (error) {
+    // Nur „gibt es nicht“ ist harmlos; jeder andere Fehler lässt offen, ob die Junction noch auf `node_modules` zeigt.
+    return error instanceof Error && 'code' in error && error.code === 'ENOENT' ? { ok: true } : stuck
   }
-  if (!stat.isSymbolicLink()) return
+  if (!stat.isSymbolicLink()) return { ok: true }
   try {
     unlinkSync(link)
   } catch {
-    rmdirSync(link)
+    try {
+      rmdirSync(link)
+    } catch {
+      return stuck
+    }
   }
+  return existsSync(link) ? stuck : { ok: true }
 }
 
 /**
  * Die Probe für `id` im Stand `root` (sein HEAD), mit den Programmen aus `tools/node_modules`; `log` bekommt den
  * Verlauf. Die Kopie liegt unter dem temporären Ordner des Systems und ist danach weg, auch nach Strg+C.
  */
-export async function probeRemoval({ root, tools, id, log }) {
+export async function probeRemoval({ root, tools, id, log, tmp = tmpdir() }) {
   const plan = removalPlan(root, id)
   if ('reason' in plan) return plan
   const status = await git(root, 'status', '--porcelain')
   if (status.out.trim()) log('Hinweis: Der Arbeitsbaum hat Änderungen; die Probe prüft den letzten Commit.\n')
   await git(root, 'worktree', 'prune')
-  const parent = mkdtempSync(join(tmpdir(), `minimap-probe-${id}-`))
+  const parent = mkdtempSync(join(tmp, `minimap-probe-${id}-`))
   const copy = join(parent, 'kopie')
-  const cleanup = () => {
-    releaseJunction(copy)
-    return git(root, 'worktree', 'remove', '--force', copy)
-      .then(() => git(root, 'worktree', 'prune'))
-      .finally(() => rmSync(parent, { recursive: true, force: true }))
+  // Steht die Junction noch, bleibt die Kopie stehen: `git worktree remove --force` und `rmSync` löschten sonst unter
+  // Windows durch sie hindurch das gemeinsame `node_modules`.
+  const cleanup = async () => {
+    const released = releaseJunction(copy)
+    if ('reason' in released) return released
+    await git(root, 'worktree', 'remove', '--force', copy)
+    await git(root, 'worktree', 'prune')
+    rmSync(parent, { recursive: true, force: true })
+    return released
   }
   const interrupted = () => void cleanup().finally(() => process.exit(130))
   process.once('SIGINT', interrupted)
-  try {
-    const added = await git(root, 'worktree', 'add', '--detach', copy, 'HEAD')
-    if (added.code !== 0) return { reason: 'worktree-failed', out: added.out }
-    if (existsSync(join(root, 'node_modules')))
-      symlinkSync(join(root, 'node_modules'), join(copy, 'node_modules'), 'junction')
-    const removed = removeFrom(copy, plan.removed, plan.list)
-    if ('reason' in removed) return removed
-    const checked = await runChecks(copy, tools, log)
-    return 'reason' in checked
-      ? { ...checked, removed: plan.removed, tolerated: removed.tolerated }
-      : { ok: true, removed: plan.removed, tolerated: removed.tolerated }
-  } finally {
-    process.removeListener('SIGINT', interrupted)
-    await cleanup()
+  /** @type {{ ok: true } | { reason: 'cleanup-failed', out: string }} */
+  let cleaned = { ok: true }
+  const result = await attempt()
+  return 'reason' in cleaned ? { ...cleaned, removed: plan.removed } : result
+
+  async function attempt() {
+    try {
+      const added = await git(root, 'worktree', 'add', '--detach', copy, 'HEAD')
+      if (added.code !== 0) return { reason: 'worktree-failed', out: added.out }
+      if (existsSync(join(root, 'node_modules')))
+        symlinkSync(join(root, 'node_modules'), join(copy, 'node_modules'), 'junction')
+      const removed = removeFrom(copy, plan.removed, plan.list)
+      if ('reason' in removed) return removed
+      const checked = await runChecks(copy, tools, log)
+      return 'reason' in checked
+        ? { ...checked, removed: plan.removed, tolerated: removed.tolerated }
+        : { ok: true, removed: plan.removed, tolerated: removed.tolerated }
+    } finally {
+      process.removeListener('SIGINT', interrupted)
+      cleaned = await cleanup()
+    }
   }
 }
 
@@ -145,7 +170,9 @@ const REASON_TEXT = {
   'list-entry-missing': 'Import oder Eintrag fehlt in einer der drei Listen.',
   'uses-unreadable': '`uses` in den Daten ist kein Array aus Zeichenketten.',
   'worktree-failed': 'Die Wegwerf-Kopie ließ sich nicht anlegen (git worktree add).',
-  'check-aborted': 'Eine Prüfung brach ohne Fehlerzeile ab.'
+  'check-aborted': 'Eine Prüfung brach ohne Fehlerzeile ab.',
+  'cleanup-failed':
+    'Die Junction node_modules der Kopie ließ sich nicht lösen; die Kopie bleibt stehen, bitte von Hand lösen (rmdir) und entfernen.'
 }
 
 /** Die Zeilen der Ausgabe zum Ergebnis der Probe für `id`; höchstens `perFile` Fehlerzeilen je Datei. */

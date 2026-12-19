@@ -28,5 +28,34 @@ export const ribbonProbe = definePlugin({
   }
 })
 
+/**
+ * Eine zweite Probe mit Ribbon-Bereich ohne Übersicht (erweiterungen/22): nur eine Liste mit Fokus, vor Studio, wie
+ * die Worktrees. So bleiben die Wege ohne Übersicht und der Zähler als bloße Zahl geprüft, wenn eine Kern-Erweiterung
+ * mit solchem Bereich fehlt.
+ */
+export const listProbe = definePlugin({
+  id: 'list-probe',
+  contract: {},
+  messages: {
+    de: { listProbe: { area: 'Liste' } },
+    en: { listProbe: { area: 'List' } }
+  },
+  settings: {},
+  menuCommands: {},
+  pages: {},
+  ribbonAreas: {
+    'list-probe': {
+      title: (m) => m.listProbe.area,
+      icon: 'list',
+      overview: false,
+      focus: true,
+      before: 'studio'
+    }
+  }
+})
+
 /** Die Liste der Kern-Erweiterungen mit der Probe: für `vi.mock('@src/shared/plugins', …)`. */
 export const withRibbonProbe = () => ({ corePlugins: [ribbonProbe] })
+
+/** Die Liste mit beiden Proben: mit und ohne Übersicht. */
+export const withBothProbes = () => ({ corePlugins: [ribbonProbe, listProbe] })

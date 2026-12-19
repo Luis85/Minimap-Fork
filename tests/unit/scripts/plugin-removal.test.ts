@@ -2,14 +2,24 @@
 // transitiv, Zuordnung der Fehler und der Lauf in einer Wegwerf-Kopie des Mini-Projekts
 // fixtures/erweiterungen/entfernen-probe/ (LIESMICH.txt dort).
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { corePlugins } from '@src/shared/plugins'
 import { listedIds, PLUGIN_LISTS, SHARED_LIST } from '../../../scripts/lib/plugin-removal-ids.mjs'
-import { probeRemoval, reportLines } from '../../../scripts/lib/plugin-removal-run.mjs'
+import { probeRemoval, releaseJunction, reportLines } from '../../../scripts/lib/plugin-removal-run.mjs'
 import {
   foreignErrors,
   ownFiles,
@@ -83,6 +93,18 @@ describe('listedIds', () => {
   it('liest das Array auch in einem Aufruf (checkedPlugins([...])) und überliest Kommentare', () => {
     expect(listedIds(read(fixture, SHARED_LIST))).toEqual(['probe', 'verflochten', 'nutzer'])
     expect(listedIds('export const andere = []')).toBeUndefined()
+  })
+
+  it('nimmt eine Typangabe vor dem `=` nicht als Liste, Klammern in Kommentaren zählen nicht', () => {
+    const text = [
+      "import { aPlugin } from './a'",
+      "import { bPlugin } from './b'",
+      'export const corePlugins: readonly Plugin[] = [',
+      '  aPlugin, // früher [cPlugin]',
+      '  /* ] */ bPlugin',
+      ']'
+    ].join('\n')
+    expect(listedIds(text)).toEqual(['a', 'b'])
   })
 })
 
@@ -168,13 +190,41 @@ describe('foreignErrors', () => {
   })
 })
 
+describe('releaseJunction', () => {
+  it('löst die Junction, ihr Ziel bleibt; ohne node_modules ist nichts zu tun', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'minimap-junction-'))
+    try {
+      mkdirSync(join(dir, 'ziel'))
+      writeFileSync(join(dir, 'ziel', 'marker'), 'bleibt')
+      mkdirSync(join(dir, 'kopie'))
+      expect(releaseJunction(join(dir, 'kopie'))).toEqual({ ok: true })
+      symlinkSync(join(dir, 'ziel'), join(dir, 'kopie', 'node_modules'), 'junction')
+      expect(releaseJunction(join(dir, 'kopie'))).toEqual({ ok: true })
+      expect(existsSync(join(dir, 'kopie', 'node_modules'))).toBe(false)
+      expect(readFileSync(join(dir, 'ziel', 'marker'), 'utf8')).toBe('bleibt')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('ein anderer Fehler als ENOENT meldet cleanup-failed, statt die Kopie freizugeben', () => {
+    expect(releaseJunction('kein\u0000pfad')).toEqual({
+      reason: 'cleanup-failed',
+      out: join('kein\u0000pfad', 'node_modules')
+    })
+  })
+})
+
 describe('Lauf in der Wegwerf-Kopie', { timeout: 120_000 }, () => {
   let root = ''
   const git = (...args: string[]): string => execFileSync('git', args, { cwd: root, encoding: 'utf8' })
-  const copies = (): string[] => readdirSync(tmpdir()).filter((name) => name.startsWith('minimap-probe-'))
+  // Ein eigenes Verzeichnis für die Kopien dieses Laufs: Eine echte Probe nebenan zählt nicht mit.
+  let tmp = ''
+  const copies = (): string[] => readdirSync(tmp)
 
   beforeAll(() => {
     root = mkdtempSync(join(tmpdir(), 'minimap-probe-test-'))
+    tmp = mkdtempSync(join(tmpdir(), 'minimap-probe-kopien-'))
     cpSync(fixture, root, { recursive: true })
     git('init', '-q')
     writeFileSync(join(root, '.git', 'info', 'exclude'), 'node_modules/\n')
@@ -185,14 +235,16 @@ describe('Lauf in der Wegwerf-Kopie', { timeout: 120_000 }, () => {
     writeFileSync(join(root, 'node_modules', 'marker'), 'bleibt')
   })
 
-  afterAll(() => rmSync(root, { recursive: true, force: true }))
+  afterAll(() => {
+    rmSync(root, { recursive: true, force: true })
+    rmSync(tmp, { recursive: true, force: true })
+  })
 
   const probe = async (id: string) => {
     const log: string[] = []
-    const before = copies()
-    const result = await probeRemoval({ root, tools: repo, id, log: (text) => log.push(text) })
+    const result = await probeRemoval({ root, tools: repo, id, log: (text) => log.push(text), tmp })
     // Danach: keine Kopie mehr, kein weiterer Worktree, Marker und Arbeitsbaum unverändert.
-    expect(copies().filter((name) => !before.includes(name))).toEqual([])
+    expect(copies()).toEqual([])
     expect(git('worktree', 'list').trim().split('\n')).toHaveLength(1)
     expect(readFileSync(join(root, 'node_modules', 'marker'), 'utf8')).toBe('bleibt')
     expect(git('status', '--porcelain')).toBe('')

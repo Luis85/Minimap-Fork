@@ -7,10 +7,31 @@ export const SHARED_LIST = 'src/shared/plugins/index.ts'
 /** Die drei Listen der Kern-Erweiterungen ab der Wurzel: Daten, Haupt-Teile, Renderer-Teile. */
 export const PLUGIN_LISTS = [SHARED_LIST, 'src/main/ipc/plugins/index.ts', 'src/renderer/src/plugins/index.ts']
 
-/** Der Text zwischen `[` an `open` und der passenden `]`, ohne Kommentare. */
+/** Wo ein Kommentar ab `at` endet (Index nach ihm), sonst `at`. */
+function afterComment(text, at) {
+  if (text.startsWith('//', at)) {
+    const end = text.indexOf('\n', at)
+    return end < 0 ? text.length : end
+  }
+  if (text.startsWith('/*', at)) {
+    const end = text.indexOf('*/', at + 2)
+    return end < 0 ? text.length : end + 2
+  }
+  return at
+}
+
+/**
+ * Der Text zwischen `[` an `open` und der passenden `]`; Klammern in Kommentaren zählen nicht, die Kommentare selbst
+ * bleiben im Text (`listedIds` streicht sie danach).
+ */
 function bracketed(text, open) {
   let depth = 0
   for (let at = open; at < text.length; at += 1) {
+    const skipped = afterComment(text, at)
+    if (skipped !== at) {
+      at = skipped - 1
+      continue
+    }
     if (text[at] === '[') depth += 1
     if (text[at] === ']') depth -= 1
     if (depth === 0) return text.slice(open + 1, at)
@@ -25,7 +46,9 @@ function bracketed(text, open) {
 export function listedIds(sharedListText) {
   const start = sharedListText.search(/export const corePlugins\b/)
   if (start < 0) return undefined
-  const open = sharedListText.indexOf('[', start)
+  // Das Array steht rechts vom `=`: Eine Typangabe wie `: readonly Plugin[]` davor ist keine Liste.
+  const assign = sharedListText.indexOf('=', start)
+  const open = assign < 0 ? -1 : sharedListText.indexOf('[', assign)
   const body = open < 0 ? undefined : bracketed(sharedListText, open)
   if (body === undefined) return undefined
   const idOf = new Map()
