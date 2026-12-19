@@ -13,7 +13,6 @@ import { reportError } from '../errors/report-error'
 import { arrivalsOf, NO_FILTERS, openDecisions, type ListFilters } from '../interactions/decision-list'
 import { type SendProblem } from '../interactions/frame-words'
 import { withChoice, type BlockChoice } from '../interactions/compose-view'
-import type { ComposeValue, ComposeValues } from '../../../shared/interactions/quick/compose-tree'
 
 /**
  * Die Fragen der Custom-Seiten in der Umgebung dieses Fensters
@@ -23,11 +22,6 @@ import type { ComposeValue, ComposeValues } from '../../../shared/interactions/q
  * `eventId` einmal; scheitert die Anfrage, nimmt der nächste Versuch derselben
  * Aktion dieselbe ID, damit ein zweiter Klick nie ein zweites Ereignis ergibt.
  */
-/** Ein Wert für den Vertrag: eine Reihenfolge als veränderbare Liste. */
-const valueOf = (value: ComposeValue): string | number | string[] => (typeof value === 'object' ? [...value] : value)
-const valuesOf = (values: ComposeValues): Record<string, string | number | string[]> =>
-  Object.fromEntries(Object.entries(values).map(([id, value]) => [id, valueOf(value)]))
-
 export const useInteractionsStore = defineStore('interactions', () => {
   const items = shallowRef<FrameItem[]>([])
   /** Welche Frage gerade sendet; solange ist jede Aktion an ihr aus. */
@@ -119,7 +113,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
   /** Senden, Ablehnen oder eigene Antwort für die gezeigte Fassung; `send` nimmt die Auswahl der Vorschau mit. */
   function act(item: FrameItem, action: FrameAction, text?: string): Promise<boolean> {
     const optionId = action === 'send' ? item.draft : undefined
-    const values = action === 'send' && item.values ? valuesOf(item.values) : undefined
+    const values = action === 'send' ? item.values : undefined
     const shown = values ? JSON.stringify(values) : (optionId ?? null)
     return run(item, [action, text ?? null, shown], (eventId) =>
       api.interactions.send({
@@ -202,9 +196,8 @@ export const useInteractionsStore = defineStore('interactions', () => {
     const call = (selections.get(interactionId) ?? 0) + 1
     selections.set(interactionId, call)
     items.value = items.value.map((each) => (each.interactionId === interactionId ? withChoice(each, choice) : each))
-    const sent = 'optionId' in choice ? choice : { ...choice, value: valueOf(choice.value) }
     try {
-      const result = await api.interactions.select({ interactionId, version, ...sent })
+      const result = await api.interactions.select({ interactionId, version, ...choice })
       if (selections.get(interactionId) !== call) return
       if ('reason' in result) {
         problems.value = { ...problems.value, [interactionId]: result.reason }

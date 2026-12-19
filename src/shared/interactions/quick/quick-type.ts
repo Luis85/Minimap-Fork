@@ -60,7 +60,7 @@ export interface QuickFrame {
   question: { id: string; text?: string; options: QuickOption[] }
   recommendedId?: string
   /** Der Baum eines Compose-Inhalts (Ticket 11); die Antwort ist dann ein Wert je Blatt-ID. */
-  compose?: readonly ComposeNode[]
+  compose?: ComposeNode[]
 }
 
 /** Ein Kurztyp ohne seine genaue Inhaltsform, wie das Verzeichnis ihn führt. */

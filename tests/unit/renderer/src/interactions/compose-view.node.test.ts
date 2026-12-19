@@ -13,12 +13,14 @@ import {
 import { technicalOf } from '@src/renderer/src/interactions/frame-words'
 import { interactions as words } from '@src/shared/i18n/de/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
+import { sid } from '@tests/fakes/session-id'
 import { composeNodesSchema, leavesOf } from '@src/shared/interactions/quick/compose-tree'
 
 const tree = v.parse(composeNodesSchema, compose.example.content.children)
 const item: FrameItem = {
   interactionId: 'i1',
   version: 1,
+  sessionId: sid('s1'),
   state: 'pending',
   block: 'compose',
   question: { id: 'values', text: 'Release planen', options: [] },

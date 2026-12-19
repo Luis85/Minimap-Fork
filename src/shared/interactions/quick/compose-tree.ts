@@ -81,8 +81,8 @@ export type ComposeLeaf = v.InferOutput<typeof leafSchema>
 export type ComposeNode = v.InferOutput<typeof composeNodesSchema>[number]
 
 /** Ein Wert im Entwurf und in der Antwort: Option, Reihenfolge oder Zahl. */
-export type ComposeValue = string | number | readonly string[]
-export type ComposeValues = Readonly<Record<string, ComposeValue>>
+export type ComposeValue = string | number | string[]
+export type ComposeValues = Record<string, ComposeValue>
 
 /** Die Werte eines Entwurfs, wie Vertrag und Checkpoint sie lesen; die Fachprüfung kommt mit dem Baum. */
 export const composeValuesSchema = v.pipe(

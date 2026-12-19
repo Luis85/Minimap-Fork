@@ -39,7 +39,7 @@ export interface FrameItem {
   /** Die lokalen Werte eines Compose-Baums je Blatt-ID, nur für die gezeigte Fassung (Ticket 11). */
   values?: ComposeValues
   /** Der Compose-Baum, den der Baustein zeigt; fehlt bei Custom-Seite und Kurztyp. */
-  compose?: readonly ComposeNode[]
+  compose?: ComposeNode[]
   sent?: SentAnswer
   /** Die Beschriftung der Hauptaktion, die der Agent vorschlägt (Q54); ohne: die der App. */
   mainAction?: string
