@@ -14,7 +14,8 @@ const fake = vi.hoisted(() => ({
   unixPty: vi.fn((..._args: unknown[]) => ({ kind: 'unix' })),
   windowsPty: vi.fn((..._args: unknown[]) => ({ kind: 'windows' })),
   jobObjectAddon: vi.fn(() => '/addon.node'),
-  codexTerminal: vi.fn((..._args: unknown[]) => ({ kind: 'codex' }))
+  codexTerminal: vi.fn((..._args: unknown[]) => ({ kind: 'codex' })),
+  ollamaOn: vi.fn((..._args: unknown[]) => ({ kind: 'ollama' }))
 }))
 // Electron gibt es im Test nicht; die Bausteine fassen es beim Laden nicht an.
 vi.mock('electron', () =>
@@ -46,7 +47,9 @@ vi.mock('@src/main/adapters/codex/terminal', () => ({
   resolveCodex: vi.fn()
 }))
 
-const { directTerminalOn, ptyOn, systemProcessesOn, trayOn } = await import('@src/main/app/host-parts')
+vi.mock('@src/main/adapters/ollama', () => ({ ollamaOn: fake.ollamaOn }))
+
+const { directTerminalOn, ollamaParts, ptyOn, systemProcessesOn, trayOn } = await import('@src/main/app/host-parts')
 const { noSystemProcesses } = await import('@src/main/adapters/node-pty/process-list')
 
 const log = {} as Logger
@@ -92,5 +95,26 @@ describe('Bausteine je Plattform', () => {
     const processList = vi.fn(async () => undefined)
     await systemProcessesOn('darwin', processList).list()
     expect(processList).toHaveBeenCalledWith('recent')
+  })
+
+  it('Ollama liest Port und Kontext je Modell bei jedem Aufruf aus den Einstellungen, ohne sie mit den Vorgaben', () => {
+    const values: Record<string, unknown> = { ollamaPort: 12345, ollamaContexts: { 'qwen3:1.7b': 16384 } }
+    const settings = () => ({ get: (key: string) => values[key] }) as never
+    const folder = { file: (...parts: string[]) => `/daten/${parts.join('/')}` }
+    expect(ollamaParts('linux', folder, settings, undefined)).toEqual({ kind: 'ollama' })
+    const [system, port, chat] = fake.ollamaOn.mock.calls.at(-1) as [
+      string,
+      () => number,
+      { folder: string; contextLength: (model: string) => number }
+    ]
+    expect(system).toBe('linux')
+    expect(chat.folder).toBe('/daten/ollama')
+    values['ollamaPort'] = 23456
+    expect(port()).toBe(23456)
+    expect(chat.contextLength('qwen3:1.7b')).toBe(16384)
+    expect(chat.contextLength('gemma3:1b')).toBe(8192)
+
+    ollamaParts('darwin', undefined, undefined, undefined)
+    expect(fake.ollamaOn).toHaveBeenLastCalledWith('darwin', undefined, undefined)
   })
 })

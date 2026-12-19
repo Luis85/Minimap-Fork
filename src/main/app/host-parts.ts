@@ -203,7 +203,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
 }
 
 /** Ollama nur als Chat (G1, ADR 0029); Port und `num_ctx` je Modell aus den Einstellungen (ollama-integration/09). */
-function ollamaParts(
+export function ollamaParts(
   system: PlatformId,
   appFiles: { file(...parts: string[]): string } | undefined,
   settings: Parameters<typeof ollamaSettings>[0] | undefined,
