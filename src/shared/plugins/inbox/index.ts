@@ -71,6 +71,7 @@ export const inboxPlugin = definePlugin({
   },
   // Die Inbox gehört erst beim Öffnen zum geladenen Code; Strg+F nimmt dort der Filter der Seite.
   pages: { inbox: { filter: true } },
+  events: [],
   // Im Ribbon nach dem Feature Backlog, vor Workflows; ihre Seite ist die Übersicht (app-rahmen/64).
   ribbonAreas: {
     inbox: {

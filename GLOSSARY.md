@@ -474,7 +474,7 @@ _Avoid_: Debug-Modus, Entwickleroptionen
 _English_: Developer mode, development folder
 
 **Ereignis**:
-Eine Meldung des Kerns, dass etwas geschah, etwa `session.status-changed` oder `ticket.moved`: ein Eintrag des Vertrags mit Schema, der nur Kennungen und Wörter aus geschlossenen Mengen trägt. Fenster, Erweiterungen und später die CLI abonnieren Ereignisse, eingreifen können sie damit nicht; gehandelt wird über Befehle. Eine Erweiterung darf eigene Ereignisse unter `ext.<id>.*` senden (ADR 0027).
+Eine Meldung des Kerns, dass etwas geschah, etwa `session.status-changed` oder `ticket.moved`: ein Eintrag des Vertrags mit Schema, der nur Kennungen und Wörter aus geschlossenen Mengen trägt. Fenster, Erweiterungen und später die CLI abonnieren Ereignisse, eingreifen können sie damit nicht; gehandelt wird über Befehle. Eine Kern-Erweiterung erklärt ihre eigenen Ereignisse in ihrer Einheit unter `<id>.*` (etwa `inbox.message-received`); sie gehören zum selben Katalog, solange sie läuft (ADR 0033). Eine Nutzer-Erweiterung darf eigene Ereignisse unter `ext.<id>.*` senden (ADR 0027).
 _Avoid_: Hook (greift ein), Notification (ist eine Meldung an den Nutzer)
 _English_: Event
 

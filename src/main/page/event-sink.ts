@@ -5,10 +5,13 @@
  * `EventSink` (`ports/event-sink.ts`). Eigene Ereignisse der Erweiterungen
  * (erweiterungen/16) nimmt derselbe Sink über `publishOwn`, nur von den Routen
  * `extension-events.*`, nachdem sie Absender und Manifest geprüft haben.
+ * Ereignisse der Kern-Erweiterungen (architecture/123) nimmt er über
+ * `publishPlugin`, nur aus dem Bereich ihres Haupt-Teils (`ipc/plugins/plugin-events.ts`);
+ * `publish` nimmt nur die des Kerns selbst.
  */
 import { eventIdOf, type ConnectionId, type EventId } from '../../shared/brands'
 import { outgoingProblem } from '../../shared/contract/define'
-import { coreEventEntry, type CoreEvent, type CoreEventName } from '../../shared/contract/events'
+import { coreEventEntry, eventOwner, type CoreEvent, type CoreEventName } from '../../shared/contract/events'
 import { isExtEventName, type ExtEventName, type ExtPayload } from '../../shared/contract/events/extension'
 import { events as eventsArea, type EventName } from '../../shared/contract/events/subscribe'
 import type { EventEntry } from '../../shared/contract/define'
@@ -31,7 +34,15 @@ interface EventSinkParts {
 export interface OwnEventSink {
   /** Gibt ein geprüftes Ereignis `ext.<id>.*` weiter; zurück kommt seine `id`, oder nichts, wenn die Hülle nicht passt. */
   publishOwn(name: ExtEventName, payload: ExtPayload): { readonly id: EventId } | undefined
+  /**
+   * Gibt ein Ereignis einer Kern-Erweiterung weiter (architecture/123); zurück kommt seine `id`, oder nichts, wenn
+   * der Name keiner Kern-Erweiterung gehört oder die Nutzlast nicht passt. Wer sendet, prüft `publishPluginEvent`.
+   */
+  publishPlugin(name: string, payload: unknown): { readonly id: EventId } | undefined
 }
+
+/** Ob `name` ein Ereignis einer Kern-Erweiterung ist, nicht eines des Kerns selbst. */
+const ofPlugin = (name: string): boolean => (eventOwner(name) ?? 'core') !== 'core'
 
 /** Der Eintrag, nach dem ein Ereignis geprüft und verschickt wird: sein eigener im Katalog, oder `events.extension`. */
 function entryOf(name: string): EventEntry<unknown> {
@@ -73,10 +84,14 @@ export function createEventSink({ boot, now, outlets, log }: EventSinkParts): Ev
   }
   return {
     publish(name, payload) {
+      // Nur die des Kerns: Ein Ereignis einer Kern-Erweiterung kommt allein aus ihrem Haupt-Teil.
+      if (eventOwner(name) !== 'core') return report('Ereignis melden', new Error(`not-kernel:${name}`))
       emit(coreEventEntry(name), name, payload)
     },
     // Immer gegen die Hülle eigener Ereignisse: Ein Name des Kerns passt nicht und geht nicht hinaus.
-    publishOwn: (name, payload) => emit(eventsArea.extension, name, payload)
+    publishOwn: (name, payload) => emit(eventsArea.extension, name, payload),
+    publishPlugin: (name, payload) =>
+      ofPlugin(name) ? emit(coreEventEntry(name as CoreEventName), name, payload) : undefined
   }
 }
 

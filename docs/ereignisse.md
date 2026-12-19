@@ -1,10 +1,10 @@
 # Ereignisse des Kerns
 
-Der Kern meldet, was geschah, als geschlossene Liste typisierter Ereignisse ([ADR 0027](adr/0027-ereignisse-als-typisierter-strom-mit-journal.md), erweiterungen/14). Ereignisse sind nur zum Lesen: Kein Abonnent kann eine Aktion verhindern oder Daten ändern; gehandelt wird über Befehle.
+Der Kern meldet, was geschah, als geschlossene Liste typisierter Ereignisse ([ADR 0027](adr/0027-ereignisse-als-typisierter-strom-mit-journal.md), erweiterungen/14). Kern-Erweiterungen erklären ihre eigenen Ereignisse in `definePlugin` und gehören zum selben Katalog ([unten](#ereignisse-der-kern-erweiterungen), [ADR 0033](adr/0033-ereignisse-gehoeren-ihrer-erweiterung.md)). Ereignisse sind nur zum Lesen: Kein Abonnent kann eine Aktion verhindern oder Daten ändern; gehandelt wird über Befehle.
 
 - **Hülle:** Jedes Ereignis kommt als `{ name, id, at, payload }`. `id` ist `<startkennung>:<nummer>`, fortlaufend je Start der App; `at` die Zeit in Millisekunden seit 1970. Beides vergibt nur der Sink im Hauptprozess.
 - **Nutzlast:** nur Kennungen, Marken und Wörter aus geschlossenen Mengen, keine Inhalte. Wer Inhalte braucht, liest sie über die API.
-- **Abo:** in einem Fenster `window.minimap.events.on(name, handler)`; das gibt das Abmelden zurück. Das Abo endet mit der Verbindung (Schließen, Neuladen, Absturz).
+- **Abo:** in einem Fenster `window.minimap.events.on(name, handler)`; das gibt das Abmelden zurück. Das Abo endet mit der Verbindung (Schließen, Neuladen, Absturz). Die erste Anmeldung eines Namens fragt den Kern mit der Anfrage `events.subscribe`; ihre Antwort `refused` nennt, was er nicht abonniert, mit Grund.
 - **Nachlesen:** `events.since(cursor)` liest aus dem [Journal](#journal-und-cursor), was nach einem Ereignis kam (erweiterungen/15).
 - **Gegendruck:** `events.on` quittiert, was ankommt. Wer nicht nachkommt, wird getrennt und liest nach ([unten](#gegendruck)).
 - **Keine hochfrequenten Ereignisse:** Terminal-Ausgabe und Tasten gehen über eigene Ströme mit Flusskontrolle (ADR 0026).
@@ -14,7 +14,7 @@ Ein neues Ereignis: [Rezept](howto/anfrage-oder-ereignis.md#ereignis-des-katalog
 
 ## Katalog
 
-Die Sätze „Was geschah“ sind englisch, wie die Beschreibungen der MCP-Werkzeuge (erweiterungen/20): Derselbe Satz steht im Manifest, in `list_events` und hier. Die Tabelle entsteht aus dem Manifest des Vertrags (`src/shared/contract/manifest.ts`, Tabelle in `tests/support/event-catalog.ts`); dieselbe Laufzeitbeschreibung liefert das MCP-Werkzeug `list_events` als Daten (erweiterungen/17, [Erweiterungs-API](erweiterungs-api.md#werkzeuge-für-agenten-über-mcp-erweiterungen17-q35-q36)); `tests/unit/main/ipc/event-catalog-doc.test.ts` prüft, dass sie stimmt. Neu schreiben: `MINIMAP_EVENTS_DOC=write npx vitest run --project node tests/unit/shared/contract/event-catalog-doc.test.ts`.
+Die Sätze „Was geschah“ sind englisch, wie die Beschreibungen der MCP-Werkzeuge (erweiterungen/20): Derselbe Satz steht im Manifest, in `list_events` und hier. Die Tabelle entsteht aus dem Manifest des Vertrags (`src/shared/contract/manifest.ts`, Tabelle in `tests/support/event-catalog.ts`); dieselbe Laufzeitbeschreibung liefert das MCP-Werkzeug `list_events` als Daten (erweiterungen/17, [Erweiterungs-API](erweiterungs-api.md#werkzeuge-für-agenten-über-mcp-erweiterungen17-q35-q36)); `tests/unit/main/ipc/event-catalog-doc.test.ts` prüft, dass sie stimmt. Neu schreiben: `MINIMAP_EVENTS_DOC=write npx vitest run --project node tests/unit/main/ipc/event-catalog-doc.test.ts`.
 
 <!-- Katalog: erzeugt aus dem Manifest, nicht von Hand ändern -->
 
@@ -36,21 +36,30 @@ Die Sätze „Was geschah“ sind englisch, wie die Beschreibungen der MCP-Werkz
 
 ## Woher jedes Ereignis kommt
 
-Jedes Ereignis entsteht an genau einer Stelle im Kern, über den Port `EventSink` (`src/main/ports/event-sink.ts`). `tests/lint/ereignisse-des-kerns.test.ts` hält die Tabelle fest.
+Jedes Ereignis entsteht an genau einer Stelle: eines des Kerns über den Port `EventSink` (`src/main/ports/event-sink.ts`), eines einer Kern-Erweiterung in ihrem Haupt-Teil (`src/main/ipc/plugins/<id>/`). `tests/lint/ereignisse-des-kerns.test.ts` hält die Tabelle fest (`ORIGINS`); die Spalte „Erweiterung“ nennt, wem es gehört, `core` dem Kern.
 
-| Ereignis | Stelle im Kern | Wann |
-| --- | --- | --- |
-| `session.status-changed` | `src/main/sessions/activity.ts` (`report`) | Eine Abfrage von `claude agents` nennt einen anderen Status als die vorige. Nicht bei der ersten Abfrage und nicht nach einer Pause. Die Abfrage beginnt mit dem ersten Fenster einer Umgebung (`sessions.watchStatus`), nicht erst, wenn ein Fenster nach Sessions fragt, und ruht nur ohne offenes Fenster. |
-| `session.ended` | `src/main/sessions/activity.ts` (`report`) | Eine gelistete Session fehlt in der nächsten Abfrage. |
-| `ticket.created` | `src/main/workflow/ticket-events.ts` (`createTicketEventSource`) | Ein neuer Stand des Boards einer offenen Umgebung (`board.watch.onSnapshot`) nennt einen Pfad, den der vorige nicht nannte. Gleich, wer schrieb: die App („Neues Ticket“, „Erstes Konzept“), ein Agent oder ein Editor. Nicht beim ersten Stand, nach einem neuen Basisordner oder bei einem unlesbaren Stand. |
-| `ticket.moved` | `src/main/workflow/ticket-events.ts` (`createTicketEventSource`) | Derselbe Pfad steht danach in einer anderen Spalte (`columnOf`, beide Stände mit der aktuellen Konfiguration). |
-| `ticket.changed` | `src/main/workflow/ticket-events.ts` (`createTicketEventSource`) | Derselbe Pfad, dieselbe Spalte, ein anderer Inhalt (Hash): Status ohne Spaltenwechsel, Kriterien, Kommentare. Einzelheiten liest man über die API. |
-| `environment.opened` | `src/main/windows/windows.ts` (`showEnvironmentWindow`) | Ein neues Fenster zeigt die Umgebung; nicht, wenn es nur nach vorn kommt. |
-| `environment.closed` | `src/main/windows/windows.ts` (`showEnvironmentWindow`) | Das Fenster der Umgebung ist geschlossen. |
-| `terminal.ended` | `src/main/terminal/terminals.ts` (`dispatch`) | Der Prozess einer PTY jeder Art ist zu Ende (Ereignis `exit` des Lebenszyklus). |
-| `files.changed` | `src/main/environment/environment-watch.ts` (`createEnvironmentWatch`) | Im Ordner einer offenen Umgebung hat sich etwas geändert, bis zur Tiefe 7 (`ENVIRONMENT_DEPTH`), ohne `.git`, `node_modules`, `.claude` und `.minimap`. Gebündelt: Die erste Meldung startet 250 ms Sammelzeit, dann ein Ereignis je Ordner. Mehr als 20 Ordner (`FOLDERS_PER_BATCH`) oder ein Rescan des Wächters ergeben eines mit `folder: ''`: Es kann sich überall etwas geändert haben, alles neu lesen. Der Wächter endet mit dem letzten Fenster der Umgebung. |
-| `extension.enabled` | `src/main/ipc/plugins/extension-switch-events.ts` (`createExtensionSwitchEvents`) | Eine ID fiel aus der Einstellung `disabledPlugins` (der Schalter in der Liste der Erweiterungen). Nicht beim Start. |
-| `extension.disabled` | `src/main/ipc/plugins/extension-switch-events.ts` (`createExtensionSwitchEvents`) | Eine ID kam in `disabledPlugins` (`reason: 'switched-off'`, ohne `environment`: gilt überall), oder die Aufsicht des Erweiterungs-Hosts schaltete eine Instanz nach Fehlschlägen ab (`crashed`, `load-failed`, `too-slow`; mit `environment`, wenn die Instanz aus dem Ordner einer Umgebung stammt). |
+| Ereignis | Erweiterung | Stelle | Wann |
+| --- | --- | --- | --- |
+| `session.status-changed` | `core` | `src/main/sessions/activity.ts` (`report`) | Eine Abfrage von `claude agents` nennt einen anderen Status als die vorige. Nicht bei der ersten Abfrage und nicht nach einer Pause. Die Abfrage beginnt mit dem ersten Fenster einer Umgebung (`sessions.watchStatus`), nicht erst, wenn ein Fenster nach Sessions fragt, und ruht nur ohne offenes Fenster. |
+| `session.ended` | `core` | `src/main/sessions/activity.ts` (`report`) | Eine gelistete Session fehlt in der nächsten Abfrage. |
+| `ticket.created` | `core` | `src/main/workflow/ticket-events.ts` (`createTicketEventSource`) | Ein neuer Stand des Boards einer offenen Umgebung (`board.watch.onSnapshot`) nennt einen Pfad, den der vorige nicht nannte. Gleich, wer schrieb: die App („Neues Ticket“, „Erstes Konzept“), ein Agent oder ein Editor. Nicht beim ersten Stand, nach einem neuen Basisordner oder bei einem unlesbaren Stand. |
+| `ticket.moved` | `core` | `src/main/workflow/ticket-events.ts` (`createTicketEventSource`) | Derselbe Pfad steht danach in einer anderen Spalte (`columnOf`, beide Stände mit der aktuellen Konfiguration). |
+| `ticket.changed` | `core` | `src/main/workflow/ticket-events.ts` (`createTicketEventSource`) | Derselbe Pfad, dieselbe Spalte, ein anderer Inhalt (Hash): Status ohne Spaltenwechsel, Kriterien, Kommentare. Einzelheiten liest man über die API. |
+| `environment.opened` | `core` | `src/main/windows/windows.ts` (`showEnvironmentWindow`) | Ein neues Fenster zeigt die Umgebung; nicht, wenn es nur nach vorn kommt. |
+| `environment.closed` | `core` | `src/main/windows/windows.ts` (`showEnvironmentWindow`) | Das Fenster der Umgebung ist geschlossen. |
+| `terminal.ended` | `core` | `src/main/terminal/terminals.ts` (`dispatch`) | Der Prozess einer PTY jeder Art ist zu Ende (Ereignis `exit` des Lebenszyklus). |
+| `files.changed` | `core` | `src/main/environment/environment-watch.ts` (`createEnvironmentWatch`) | Im Ordner einer offenen Umgebung hat sich etwas geändert, bis zur Tiefe 7 (`ENVIRONMENT_DEPTH`), ohne `.git`, `node_modules`, `.claude` und `.minimap`. Gebündelt: Die erste Meldung startet 250 ms Sammelzeit, dann ein Ereignis je Ordner. Mehr als 20 Ordner (`FOLDERS_PER_BATCH`) oder ein Rescan des Wächters ergeben eines mit `folder: ''`: Es kann sich überall etwas geändert haben, alles neu lesen. Der Wächter endet mit dem letzten Fenster der Umgebung. |
+| `extension.enabled` | `core` | `src/main/ipc/plugins/extension-switch-events.ts` (`createExtensionSwitchEvents`) | Eine ID fiel aus der Einstellung `disabledPlugins` (der Schalter in der Liste der Erweiterungen). Nicht beim Start. |
+| `extension.disabled` | `core` | `src/main/ipc/plugins/extension-switch-events.ts` (`createExtensionSwitchEvents`) | Eine ID kam in `disabledPlugins` (`reason: 'switched-off'`, ohne `environment`: gilt überall), oder die Aufsicht des Erweiterungs-Hosts schaltete eine Instanz nach Fehlschlägen ab (`crashed`, `load-failed`, `too-slow`; mit `environment`, wenn die Instanz aus dem Ordner einer Umgebung stammt). |
+
+## Ereignisse der Kern-Erweiterungen
+
+Eine Kern-Erweiterung erklärt ihre Ereignisse in ihrer Einheit (`events` in `definePlugin`, `src/shared/plugins/define.ts`), mit demselben Baustein `coreEvent()` wie der Kern (architecture/123, [ADR 0033](adr/0033-ereignisse-gehoeren-ihrer-erweiterung.md)). Heute erklären die vier Kern-Erweiterungen eine leere Liste.
+
+- **Name:** `<id>.<was-geschah>`, ohne `ext.`; der erste Teil ist die `id` der Erweiterung (`inbox.message-received`). Ein anderer scheitert beim Übersetzen (`definePlugin`) und im Lint-Test `tests/lint/ereignisse-der-erweiterungen.test.ts`. Die Bereiche des Kerns (`session`, `ticket`, `environment`, `terminal`, `files`, `extension`, dazu `workflow`, `ext` und `core`) sind als `id` vergeben. `events` ist Pflicht, auch leer.
+- **Katalog:** `coreEvents` in `src/shared/contract/events/index.ts` ist die Vereinigung aus den Ereignissen des Kerns (`kernelEvents`) und denen aus `corePlugins`, ohne zweite Liste. Daraus kommen Typen (`CoreEventName`, `PayloadOf`), Manifest, `list_events`, `readJournal` und das Typenpaket. Die Typen sind vollständig, gleich ob eine Erweiterung gerade läuft.
+- **Senden:** nur der Haupt-Teil der Erweiterung, über `scope.publish(name, nutzlast)` aus `provides(parts, used, scope)`. Der Bereich ist an ihre `id` gebunden. Der Kern nimmt nur eigene, erklärte Ereignisse mit passender Nutzlast; sonst kommt ein Grund aus `PublishReason` zurück (`not-own`, `unknown-event`, `invalid-payload`). Ereignisse des Kerns kann keine Erweiterung senden, und `EventSink.publish` nimmt keine einer Erweiterung (`src/main/ipc/plugins/plugin-events.ts`).
+- **Abgeschaltet:** Eine Kern-Erweiterung, die nicht läuft (abgeschaltet, fehlgeschlagen, „braucht X“), meldet nichts (`not-running`). `events.subscribe` auf eines ihrer Ereignisse antwortet mit `refused: [{ name, reason: 'not-running' }]`, statt still zu abonnieren; In einem Fenster fragt die nächste Anmeldung desselben Namens mit `events.on` neu; ein Handler, der schon angemeldet war, bekommt nach dem Einschalten erst danach etwas. Im Erweiterungs-Host (`src/extension-host/events.ts`) fragt eine spätere Anmeldung noch nicht neu. `events.since` überspringt ihre alten Zeilen ohne `expired`, ein Cursor darauf gilt weiter.
 
 ## Eigene Ereignisse der Erweiterungen
 

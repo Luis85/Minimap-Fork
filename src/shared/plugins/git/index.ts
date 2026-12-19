@@ -20,5 +20,7 @@ export const gitPlugin = definePlugin({
   messages: { de: gitDe, en: gitEn },
   settings: {},
   menuCommands: {},
-  pages: {}
+  pages: {},
+  // Die Ereignisse git.* bringt architecture/131.
+  events: []
 })

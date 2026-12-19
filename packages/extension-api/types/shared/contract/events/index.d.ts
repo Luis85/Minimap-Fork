@@ -1,13 +1,21 @@
 // Erzeugt aus src/shared/ (scripts/lib/extension-api-types.mjs); nicht von Hand ändern.
 /**
- * Der Ereigniskatalog des Kerns (erweiterungen/14, ADR 0027): eine geschlossene
- * Liste, je Bereich eine Datei. Ein neues Ereignis: [Rezept](../../../../docs/howto/anfrage-oder-ereignis.md),
+ * Der Ereigniskatalog (erweiterungen/14, ADR 0027, ADR 0033): eine geschlossene
+ * Liste aus den Ereignissen des Kerns, je Bereich eine Datei, und denen der
+ * Kern-Erweiterungen aus `corePlugins` (`events` in `definePlugin`,
+ * architecture/123). Ein neues Ereignis: [Rezept](../../../../docs/howto/anfrage-oder-ereignis.md),
  * Abschnitt „Ereignis des Katalogs“. Jede Änderung an Name oder Nutzlast steht in
  * `docs/breaking-changes.md`.
+ *
+ * Die Typen sind statisch und vollständig, gleich ob eine Kern-Erweiterung gerade
+ * läuft. Zur Laufzeit fehlen die Ereignisse einer abgeschalteten: Sie meldet
+ * nichts, ein Abo darauf bekommt einen Grund, das Nachlesen überspringt sie
+ * (`main/ipc/plugins/plugin-events.ts`).
  */
 import * as v from 'valibot';
 import type { CoreEvent, CoreEventEntry } from './define';
-export declare const coreEvents: readonly [CoreEventEntry<"session.status-changed", {
+/** Die Ereignisse des Kerns selbst; keine Erweiterung darf sie senden. */
+export declare const kernelEvents: readonly [CoreEventEntry<"session.status-changed", {
     sessionId: string & v.Brand<"SessionId">;
     status: "running" | "needs-you" | "free";
 }>, CoreEventEntry<"session.ended", {
@@ -43,9 +51,50 @@ export declare const coreEvents: readonly [CoreEventEntry<"session.status-change
     reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "switched-off";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
 }>];
+/** Der ganze Katalog: die Ereignisse des Kerns, dann die der Kern-Erweiterungen in der Folge von `corePlugins`. */
+export declare const coreEvents: (CoreEventEntry<"environment.opened", {
+    environment: string & v.Brand<"AbsolutePath">;
+}> | CoreEventEntry<"environment.closed", {
+    environment: string & v.Brand<"AbsolutePath">;
+}> | CoreEventEntry<"extension.enabled", {
+    extension: string & v.Brand<"ExtensionId">;
+    kind: "core" | "user";
+}> | CoreEventEntry<"extension.disabled", {
+    extension: string & v.Brand<"ExtensionId">;
+    kind: "core" | "user";
+    reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "switched-off";
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+}> | CoreEventEntry<"files.changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    folder: string & v.Brand<"EntryPath">;
+}> | CoreEventEntry<"session.status-changed", {
+    sessionId: string & v.Brand<"SessionId">;
+    status: "running" | "needs-you" | "free";
+}> | CoreEventEntry<"session.ended", {
+    sessionId: string & v.Brand<"SessionId">;
+}> | CoreEventEntry<"terminal.ended", {
+    terminalId: string & v.Brand<"TerminalId">;
+    kind: "shell" | "start" | "attach" | "direct";
+    end: "exited" | "open-failed" | "start-timeout" | "host-lost" | "killed";
+}> | CoreEventEntry<"ticket.created", {
+    environment: string & v.Brand<"AbsolutePath">;
+    ticket: string & v.Brand<"EntryPath">;
+}> | CoreEventEntry<"ticket.moved", {
+    environment: string & v.Brand<"AbsolutePath">;
+    ticket: string & v.Brand<"EntryPath">;
+    from: string & v.Brand<"ColumnId">;
+    to: string & v.Brand<"ColumnId">;
+}> | CoreEventEntry<"ticket.changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    ticket: string & v.Brand<"EntryPath">;
+}>)[];
 type Catalog = (typeof coreEvents)[number];
 /** Der Name eines Ereignisses des Katalogs. */
 export type CoreEventName = Catalog['name'];
+/** Der Name eines Ereignisses des Kerns selbst. */
+export type KernelEventName = (typeof kernelEvents)[number]['name'];
+/** Der Name eines Ereignisses einer Kern-Erweiterung. */
+export type PluginEventName = Exclude<CoreEventName, KernelEventName>;
 /** Die Nutzlast des Ereignisses `N`. */
 export type PayloadOf<N extends CoreEventName> = Extract<Catalog, {
     name: N;
@@ -55,6 +104,8 @@ export type CoreEventOf<N extends CoreEventName> = CoreEvent<N, PayloadOf<N>>;
 export declare const coreEventNames: [CoreEventName, ...CoreEventName[]];
 /** Irgendein Ereignis des Katalogs mit Hülle: so steht es auch im Journal (eine Zeile je Ereignis). */
 export declare const coreEventSchema: v.GenericSchema<unknown, CoreEvent>;
+/** Wem das Ereignis `name` gehört: `core`, die `id` einer Kern-Erweiterung, oder niemandem im Katalog. */
+export declare function eventOwner(name: string): string | undefined;
 /** Der Eintrag zu einem Namen des Katalogs. */
 export declare function coreEventEntry<N extends CoreEventName>(name: N): CoreEventEntry<N, PayloadOf<N>>;
 export type { CoreEvent } from './define';
