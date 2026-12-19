@@ -2,6 +2,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { feature, snapshot } from '@tests/unit/builders'
 import { mountWithApp } from '@tests/unit/mount'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
@@ -146,7 +147,7 @@ describe('FeatureList', () => {
   it('„Neues Epic“, „Neues Feature“ und „Workflow konfigurieren“ öffnen ihre Dialoge; ohne „Zurück“ (das ist die Seitenleiste)', async () => {
     const { wrapper } = await mountList()
     expect(wrapper.get('[data-ideate-backlog]').text()).toBe('Idee ausarbeiten')
-    const buttons = wrapper.findAll('.actions button:not([data-ideate-backlog])')
+    const buttons = wrapper.findAll('.actions button:not([data-ideate-backlog]):not([data-open-costs])')
     expect(buttons.map((button) => button.text())).toEqual(['Workflow konfigurieren', 'Neues Epic', 'Neues Feature'])
     await buttons[0]!.trigger('click')
     expect(useWorkflowDialogsStore().current?.kind === 'config').toBe(true)
@@ -158,6 +159,14 @@ describe('FeatureList', () => {
     await buttons[2]!.trigger('click')
     expect(useWorkflowDialogsStore().current?.kind === 'new-feature').toBe(true)
     expect(wrapper.find('button.back').exists()).toBe(false)
+  })
+
+  it('„Kosten“ steht neben „Workflow konfigurieren“ und öffnet die Seite der Kosten (kosten/06)', async () => {
+    const { wrapper } = await mountList()
+    const actions = wrapper.findAll('.actions button').map((button) => button.text())
+    expect(actions.indexOf('Kosten')).toBe(actions.indexOf('Workflow konfigurieren') - 1)
+    await wrapper.get('[data-open-costs]').trigger('click')
+    expect(useViewStore().view).toEqual({ kind: 'costs' })
   })
 
   it('ohne Features: der Weg hinein, bei fehlendem Ordner mit Hinweis', async () => {

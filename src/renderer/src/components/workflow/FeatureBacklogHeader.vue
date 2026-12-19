@@ -1,9 +1,10 @@
 <script setup lang="ts">
-/** Der Kopf des Feature Backlogs: Titel, Basisordner und Zählung, „braucht dich“ und die Aktionen. */
+/** Der Kopf des Feature Backlogs: Titel, Basisordner und Zählung, „braucht dich“ und die Aktionen, darunter „Kosten“ (kosten/06). */
 import { computed } from 'vue'
 import type { NeedsYouEntry } from '../../../../shared/workflow/backlog'
 import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
+import { useViewStore } from '../../stores/view'
 import { useWorkflowDialogsStore } from '../../stores/workflow-dialogs'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import AppIcon from '../ui/AppIcon.vue'
@@ -21,6 +22,7 @@ const props = defineProps<{
 const board = useWorkflowStateStore()
 const workflowDialogs = useWorkflowDialogsStore()
 const interviews = useInterviewsStore()
+const view = useViewStore()
 const t = useMessages()
 
 /** „Neues Epic“ und „Neues Feature“ erst, wenn es Features oder Epics gibt; sonst führt der leere Zustand. */
@@ -60,6 +62,10 @@ function newEpic(): void {
       <div class="actions">
         <button type="button" class="button quiet" data-ideate-backlog @click="interviews.open()">
           <AppIcon name="chat" />{{ t.studio.interview.open }}
+        </button>
+        <!-- Die Kosten des Ordners (kosten/06): eigene Seite, die Feature-Liste selbst zeigt keine Beträge. -->
+        <button type="button" class="button quiet" data-open-costs @click="view.navigate({ type: 'costs' })">
+          <AppIcon name="table" /> {{ t.costs.title }}
         </button>
         <button
           type="button"
