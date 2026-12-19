@@ -22,6 +22,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       sessions: {},
       nativeSessions: { mailProviders: [], overview: { onChanged: () => ({ dispose() {} }) } },
       windows: {},
+      // Git folgt beim Start den Worktrees für `git.*` (architecture/131).
+      worktrees: { onViewsChanged: () => ({ dispose() {} }) },
       files: {},
       scopes: createConnectionScopes(() => {}),
       system: {},

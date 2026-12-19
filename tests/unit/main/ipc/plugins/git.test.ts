@@ -24,7 +24,7 @@ function setUp() {
     registry: { environmentOf: () => environment, environmentPages: () => [], pages: () => [] } as never,
     scopes: { scopeOf: vi.fn() } as never,
     appData: {} as never,
-    worktrees: {} as never,
+    worktrees: { onViewsChanged: () => ({ dispose: vi.fn() }), viewsOf: () => [], hasViews: () => false } as never,
     setupApprovals: approvals,
     setupAllowed: () => false,
     previews: {} as never,
@@ -36,7 +36,10 @@ function setUp() {
     worktreeHolds: { activity: {}, prepareAgain: {}, held: {} } as never
   }
   const owned: { dispose(): void }[] = []
-  const scope = { own: <T extends { dispose(): void }>(resource: T): T => (owned.push(resource), resource) }
+  const scope = {
+    own: <T extends { dispose(): void }>(resource: T): T => (owned.push(resource), resource),
+    publish: vi.fn()
+  }
   const provided = gitMain.provides!(parts, {} as never, scope as never)
   const route = routeHarness((router) => gitMain.routes(router, parts, { provided, used: {} as never }))
   return { approvals, owned, route }
@@ -55,9 +58,10 @@ describe('Haupt-Teil von Git (architecture/130)', () => {
     expect(gitBar.workingState.channel).toBe('git-bar.working-state')
   })
 
-  it('die Wächter von Branch und Checkout gehören ihr und enden mit ihr', () => {
+  it('die Wächter von Branch und Checkout und die Quelle von git.* gehören ihr und enden mit ihr', () => {
     const { owned } = setUp()
-    expect(owned).toHaveLength(2)
+    // Ereignisse, Beobachtung der Worktrees, Checkout, Branch (architecture/131).
+    expect(owned).toHaveLength(4)
     for (const one of owned) expect(() => one.dispose()).not.toThrow()
   })
 
