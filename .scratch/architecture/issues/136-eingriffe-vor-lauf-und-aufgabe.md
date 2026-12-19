@@ -29,6 +29,8 @@ Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflo
   - Prüfung: critical · Unit-Tests je Fall, auch Versuch, Rechtemodus, Actor oder Pfad zu ändern · test
 - [ ] Zeitüberschreitung, Absturz und ungültige Antwort halten den Lauf mit „Prüfung ausgefallen“ an. Wiederholen und Überspringen gehen, beides steht im Journal.
   - Prüfung: critical · Unit-Test mit Uhr-Fake und abstürzendem Eingreifer · test
+- [ ] Neustart und Abzweig eines Laufs gehen ebenfalls durch den Eingriff vor dem Lauf.
+  - Prüfung: critical · Unit-Test · test
 - [ ] Eine Nutzer-Erweiterung im Extension Host kann eingreifen. Ihr Ausfall stört weder andere Erweiterungen noch die App.
   - Prüfung: critical · Test über die Frame-Verbindung des Hosts · test
 - [ ] Die Einstellungen zeigen, welche Erweiterung in Workflows eingreift. Das Laufjournal zeigt Eingriffe mit Eingreifer, Ergebnis und Änderungen.
@@ -37,3 +39,5 @@ Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflo
   - Prüfung: standard · Review · manual
 
 ## Comments
+
+2026-12-19 (Orchestrator): 128 hat die Stellen gebaut: `beforeTask` in `src/main/workflows/monitor/dispatch.ts:54` (abgewartet in Zeile 107) und `beforeRun` in `src/main/workflows/monitor/index.ts:98` (abgewartet in `index.ts:167`, `:201`, `triggers/index.ts:157`, `monitor/children.ts:77`). Nicht abgedeckt sind Neustart und Abzweig (`applyControl`, synchron). Sie müssen auch über `beforeRun` laufen, sonst umgeht ein Neustart den Eingriff (zusätzliches Kriterium). `task-ended` mit `rejected` gibt es schon im Katalog.

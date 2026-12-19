@@ -37,9 +37,9 @@ Am Ende des Laufs nutzt jeder Verbraucher von Git eine Schnittstelle der Erweite
 
 ## Leitplanken (gelten für jedes Ticket)
 
-- Ereignisse bleiben nur zum Lesen (ADR 0027): keine Hooks, kein Veto. Ein Workflow, der auf ein Ereignis startet, ist ein Abonnent, der einen Befehl ausführt.
+- Ereignisse bleiben nur zum Lesen (ADR 0027): Ein Ereignis hält nichts auf. Ein Workflow, der auf ein Ereignis startet, ist ein Abonnent, der einen Befehl ausführt. Ablehnen und Ändern vor Lauf und Aufgabe ist ein eigener Mechanismus, der Eingriff (E5, 136), kein Ereignis.
 - Nutzlast nur aus Kennungen, Marken und Wörtern geschlossener Mengen (Q31). Neu als Kennungen zugelassen sind Branch-Namen (Schema nach `git check-ref-format`, höchstens 255 Zeichen), Commit-Hashes (40 oder 64 Hex-Zeichen), Lauf-IDs und Workflow-IDs. Zahlen stehen nicht in der Nutzlast; ein Zustand ist ein Wort (`ahead`, `behind`, `diverged`).
-- Keine hochfrequenten Ereignisse (Q34): keine Ereignisse je Schritt eines Laufs, nur Übergänge, die ein Mensch oder eine Integration braucht.
+- Keine hochfrequenten Ereignisse (Q34): nur Übergänge, die ein Mensch oder eine Integration braucht. Ausnahme nach E5: Beginn und Ende einer Aufgabe (`task-started`, `task-ended`), keine Ereignisse für Gateways und Flüsse.
 - Jede Kern-Erweiterung erklärt `events`, auch leer; ein Lint-Test hält das für jeden Eintrag von `corePlugins` fest, also auch für die kommenden aus erweiterungen/30 bis 32 und 36.
 - Jedes Ereignis entsteht an genau einer Stelle (`ORIGINS` in `tests/lint/ereignisse-des-kerns.test.ts`). Jede Änderung steht in `docs/breaking-changes.md`, und das Typenpaket wird neu geschrieben.
 - Ereignisse entstehen aus Zuständen, nicht aus den Schreibern der App, wo das geht (Muster von `ticket.*`, erweiterungen/20). So melden sie auch, was Agenten, Editoren oder ein Terminal tun.
