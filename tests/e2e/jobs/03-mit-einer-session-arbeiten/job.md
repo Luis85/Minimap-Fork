@@ -226,6 +226,7 @@ Datei: `mit-ollama-arbeiten.e2e.mjs` (ollama-integration/08)
 - **Auslöser:** „Mit Optionen“, Anbieter „Ollama“, ein Modell mit Werkzeugen, „Mit Dateifreigabe“, „Starten“; im Chat „Einmal erlauben“.
 - **Ergebnis:** Das lokale Modell legt nach der Freigabe die Datei im Projekt an; unter dem Eingabefeld stehen die Tokens des Laufs und „lokal“ statt Kosten.
 - **Grenzen:** HTTP zum Ersatz für Ollama (`MINIMAP_E2E_OLLAMA=1`, `tests/e2e/build/ollama.ts` mit `tests/fakes/ollama-server.ts`), die eigene Schleife im Hauptprozess, Datei im Projekt.
+- **Ausgangslage:** `agents.json` ohne Sessions, damit der Ordner für die Dateifreigabe frei ist (ADR 0024); `afterEach` schreibt die Vorlage zurück und löscht `notiz.md` und die Dateien `ollama-*` im Profil.
 
 ### Journey: Nach einer Freigabe liegt die Notiz im Projekt, und der Chat nennt Tokens und „lokal“
 
