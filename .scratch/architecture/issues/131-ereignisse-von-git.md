@@ -18,7 +18,7 @@ Vorschlag, bei der Triage zu bestätigen. Jede Nutzlast hat `environment` und `c
 - `git.head-moved`: `from`, `to` (Commit-Hashes), `branch`. Er kommt bei Commit, Reset, Merge, Rebase, Pull und Checkout auf demselben Branch. Eine Art (`commit`, `merge` …) gibt es nicht, weil der Wächter sie nicht sicher erkennt.
 - `git.status-changed`: `state` (`clean`, `changes`, `conflict`, `operation` für laufendes Merge/Rebase). Nur beim Wechsel des Worts, nie je geänderter Datei.
 - `git.upstream-changed`: `state` (`none`, `in-sync`, `ahead`, `behind`, `diverged`). Er kommt nach Fetch und Push durch wen auch immer, sobald die Abfrage aus ADR 0017 den Stand neu liest.
-- Kein `git.commit-created` oder `git.pushed` aus den Schreibern der App: Das wäre eine zweite Quelle neben dem Wächter (eine Stelle je Ereignis). Eine Aktion eines Workflows setzt `run` (129) über die Dienste der Erweiterung, wenn ihr Ergebnis den Wächter erreicht.
+- Kein `git.commit-created` oder `git.pushed` aus den Schreibern der App: Das wäre eine zweite Quelle neben dem Wächter (eine Stelle je Ereignis). Die Ereignisse tragen kein Feld `run`; wer einen Lauf als Ursache erkennen will, gleicht `to` mit dem Laufjournal ab (129).
 - Gebündelt wie `files.changed`: Mehrere Änderungen in 250 ms ergeben ein Ereignis je Art und Arbeitskopie.
 
 ## Abnahmekriterien

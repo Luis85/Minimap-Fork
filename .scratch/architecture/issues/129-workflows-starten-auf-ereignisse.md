@@ -12,16 +12,19 @@ Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflo
 
 ## Entscheidungen
 
+Vorschlag, bei der Triage zu bestätigen; vom Nutzer entschieden ist nur E2 des Plans.
+
 - Neue Art `{ kind: 'event', event: '<name>', where: { … } }` für Start und Warten. Die alten Arten bleiben als Kurzform im Modell und werden beim Lesen abgebildet:
   - `ticket`: `ticket.moved` oder `ticket.changed` mit `where.ticket`;
-  - `feature`: `ticket.created` mit dem Präfix des Features;
-  - `file`: `files.changed` mit dem Ordner der Datei, danach eine Prüfung des Stempels wie heute, weil `files.changed` nur Ordner kennt;
+  - `feature`: `files.changed` mit dem Ordner des Features, danach die Prüfung, ob `spec.md` da ist (wie heute in `sources.ts`; `ticket.created` meldet keine `spec.md`);
+  - `file`: `files.changed` mit dem Ordner der Datei, danach eine Prüfung des Stempels wie heute, weil `files.changed` nur Ordner kennt. Pfade, die der Wächter der Umgebung nicht sieht (unter `.minimap/`, `.claude/`, `.git/`, `node_modules/` oder tiefer als 7 Ebenen), weist die Modellprüfung mit dem Grund `unwatched-path` ab; eine gespeicherte Aktivierung mit so einem Pfad wird ausgesetzt (wie Q71), statt still zu verstummen;
   - `git`: `git.head-moved`;
   - `completion`: `workflow.run-ended` mit `outcome: 'completed'`.
   So bleiben gespeicherte `.bpmn` gültig.
 - Ein Ereignis weckt, die Prüfung entscheidet: Wo die Kurzform einen Zustand meint (Ticket `ready-for-agent`, Stempel der Datei), liest der Auslöser ihn nach dem Ereignis einmal. Kein `tick` fragt mehr ab; Zeitplan und Zeitgeber bleiben an der Uhr.
-- Jede Aktivierung speichert ihren Cursor (`storage.ts`). Nach einem Neustart liest sie mit `events.since` nach. Bei `expired` vergleicht sie den Zustand einmal wie heute (Baseline) und fragt bei Zeitplänen nach Q72.
-- Duplikate: Schlüssel ist die `id` des Ereignisses. Zyklen: `cycles.ts` nutzt `source`/`run` der Ereignisse. Ereignisse aus Aktionen eines Laufs (Commit durch workflows/19, Ticket über `writeTicket`) tragen ein optionales Feld `run`; eine Aktivierung startet nie auf ein Ereignis ihrer eigenen Herkunftskette.
+- Jede Aktivierung speichert ihren Cursor und behält ihren Stempel (`storage.ts`). Beim Öffnen der Umgebung liest sie mit `events.since` nach **und** vergleicht den Zustand einmal mit dem Stempel: Was geschah, während die App zu war oder kein Fenster offen war, steht in keinem Ereignis. Bei `expired` gilt nur der Vergleich. Zeitpläne fragen nach Q72.
+- Duplikate: Schlüssel ist die `id` des Ereignisses; ein Vergleich beim Öffnen und ein nachgelesenes Ereignis für dieselbe Änderung starten einen Lauf, nicht zwei (Schlüssel aus dem neuen Stempel).
+- Zyklen: `workflow.*` trägt `source`. Für `git.*` und `ticket.*` gleicht `cycles.ts` mit dem Laufjournal der Herkunftskette ab (Commit-Hash einer Git-Aktion gegen `to` von `git.head-moved`, Pfad eines geschriebenen Tickets gegen `ticket`); die Ereignisse selbst tragen kein Feld `run`, weil ihre Wächter den Schreiber nicht kennen. Offen, ob der Abgleich über Pfade für Tickets genügt.
 - Auslöser auf `ext.<id>.*` gibt es nur, solange die Erweiterung läuft und vertraut ist (Q7). Sonst steht die Aktivierung als „braucht X“, wie eine Erweiterung (Q22).
 - Unverändert: Nur lokal aktivierte, veröffentlichte Fassungen starten automatisch; Zuständigkeit (Q70) und Aussetzen bei externen Änderungen (Q71) gelten weiter.
 
@@ -33,10 +36,12 @@ Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflo
   - Prüfung: critical · Fixtures aller fünf Arten unter `fixtures/workflows/` starten wie vorher; der Mensch bestätigt einen echten Lauf · manual
 - [ ] Der `tick` liest keinen Zustand mehr ab (kein `stat`, kein `git head` ohne vorheriges Ereignis); Zeitpläne laufen weiter.
   - Prüfung: review · Unit-Test mit zählendem Fake für Dateien und Git · manual
-- [ ] Nach einem Neustart holt eine Aktivierung verpasste Ereignisse über den Cursor nach, jedes einmal. Bei `expired` vergleicht sie den Zustand einmal.
-  - Prüfung: review · Unit-Test mit Fixture-Journal und abgelaufenem Cursor · manual
+- [ ] Beim Öffnen der Umgebung holt eine Aktivierung verpasste Ereignisse über den Cursor nach und vergleicht den Zustand einmal mit ihrem Stempel; eine Änderung bei geschlossener App startet genau einen Lauf. Bei `expired` gilt nur der Vergleich.
+  - Prüfung: review · Unit-Tests mit Fixture-Journal, abgelaufenem Cursor und einer Änderung ohne Ereignis · manual
 - [ ] Ein Lauf, der durch seinen eigenen Commit oder sein Ticket ein passendes Ereignis auslöst, startet sich nicht erneut.
-  - Prüfung: review · Unit-Test über `cycles.ts` mit Feld `run` · manual
+  - Prüfung: review · Unit-Test über `cycles.ts` mit Commit-Hash aus dem Laufjournal · manual
+- [ ] Ein Pfad außerhalb des Wächters wird beim Modellieren mit `unwatched-path` abgewiesen; eine gespeicherte Aktivierung damit steht ausgesetzt mit diesem Grund als Wort.
+  - Prüfung: standard · Unit-Test der Modellprüfung und der Aktivierung · manual
 - [ ] Der Aufgabeninspektor bietet als Auslöser „Ereignis“ mit einer Auswahl aus `list_events` und Feldern für `where`. Texte kommen aus dem Katalog in Deutsch und Englisch.
   - Prüfung: standard · Komponententest; Live-Prüfung im Workflow-Modus · studio
 - [ ] `docs/breaking-changes.md` und `docs/workflows.md` sind nachgezogen.

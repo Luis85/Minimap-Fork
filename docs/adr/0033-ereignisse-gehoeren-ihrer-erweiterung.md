@@ -11,13 +11,13 @@ Entschieden am 19. Dezember 2026 vom Nutzer. Plan: [Ereignisse je Erweiterung, W
 
 - Eine Kern-Erweiterung erklärt ihre Ereignisse in `definePlugin` (`events`), mit demselben Baustein wie der Kern. Der Katalog ist die Vereinigung aus den Ereignissen des Kerns und denen aller Kern-Erweiterungen. Namen bleiben `<bereich>.<was-geschah>`; der Bereich einer Kern-Erweiterung ist ihre `id`. Nutzer-Erweiterungen bleiben bei `ext.<id>.*` (Q32).
 - Eine abgeschaltete Kern-Erweiterung meldet nichts, und ihre Ereignisse fehlen im Katalog zur Laufzeit. Typen und Typenpaket bleiben vollständig.
-- Workflows starten und warten auf Ereignisse des Katalogs, mit Filter auf die Nutzlast. Sie fragen dafür keinen Zustand mehr ab. Verpasstes lesen sie über den Cursor nach. Läufe melden ihre Übergänge als `workflow.*`.
+- Workflows starten und warten auf Ereignisse des Katalogs, mit Filter auf die Nutzlast. Sie fragen dafür keinen Zustand mehr ab. Verpasstes lesen sie über den Cursor nach. Was ohne laufenden Wächter geschah (App zu, kein Fenster der Umgebung), findet ein einmaliger Vergleich des Zustands beim Öffnen der Umgebung. Läufe melden ihre Übergänge als `workflow.*`.
 - Git wird die feste Kern-Erweiterung `git` und meldet `git.*`. Fest heißt: Sie erscheint in der Liste der Erweiterungen ohne Schalter.
 - Alles andere aus ADR 0027 bleibt: nur zum Lesen, eine Stelle je Ereignis, Kennungen statt Inhalte, Journal mit Cursor, Gegendruck durch Trennen.
 
 **Warum.**
 - Eine Funktion samt ihren Ereignissen ist eine Einheit. Sie lässt sich hinzufügen, abschalten und später in den Erweiterungs-Host verschieben, ohne den Kern zu ändern (Q1, Q12).
-- Ein Weg statt zwei: Was ein Workflow auslösen kann, kann auch eine Erweiterung oder die CLI abonnieren, und umgekehrt. Das Journal gibt Workflows denselben Weg ohne Lücken nach einem Neustart.
+- Ein Weg statt zwei: Was ein Workflow auslösen kann, kann auch eine Erweiterung oder die CLI abonnieren, und umgekehrt. Das Journal gibt Workflows nach einem Neustart denselben Weg zum Nachlesen; was ohne Wächter geschah, deckt der Vergleich beim Öffnen.
 - Git meldet Änderungen aus Zuständen (Wächter), also auch die von Agenten und Terminals. Darauf bauen Workflows, Worktrees und Erweiterungen, ohne rohes Git in die API zu holen (Q21).
 
 **Verworfen.**

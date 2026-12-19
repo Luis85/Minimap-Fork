@@ -1,6 +1,6 @@
 # 133: Journey: Git-Ereignis startet Workflow, Lauf meldet sich
 
-**What to build:** Eine E2E-Journey beweist das Zusammenspiel: Ein Commit im Terminal löst `git.head-moved` aus, ein aktivierter Workflow startet darauf, eine Probe-Erweiterung empfängt `workflow.run-started` und `workflow.run-ended`, und nach einem Neustart der App holt die Aktivierung einen verpassten Commit genau einmal nach.
+**What to build:** Eine E2E-Journey beweist das Zusammenspiel: Ein Commit im Terminal löst `git.head-moved` aus, ein aktivierter Workflow startet darauf, eine Probe-Erweiterung empfängt `workflow.run-started` und `workflow.run-ended`, und ein Commit bei geschlossener App startet nach dem nächsten Öffnen genau einen Lauf (Vergleich mit dem Stempel, 129).
 
 **Type:** task
 
@@ -16,7 +16,7 @@ Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflo
   - Prüfung: standard · grün in der CI (Linux) · manual
 - [ ] Ohne lokale Aktivierung startet derselbe Commit keinen Lauf.
   - Prüfung: standard · Schritt der Journey · manual
-- [ ] Nach einem Neustart startet ein verpasster Commit genau einen Lauf; derselbe Commit nach dem Neustart startet keinen zweiten.
+- [ ] Ein Commit bei geschlossener App startet nach dem Öffnen genau einen Lauf; Nachlesen und Vergleich starten für ihn keinen zweiten.
   - Prüfung: critical · Schritt der Journey; der Mensch bestätigt den Ablauf einmal in der echten App · manual
 
 ## Comments

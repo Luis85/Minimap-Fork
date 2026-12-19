@@ -4,13 +4,15 @@
 
 **Type:** task
 
-**Blocked by:** 123, erweiterungen/19
+**Blocked by:** 123, erweiterungen/19, erweiterungen/25
 
 **Status:** needs-triage
 
 Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflows-git.md) (E4), `src/shared/extension-api/api.ts`, `src/shared/contract/events/subscribe.ts`, erweiterungen/16 (Kriterium 1 offen).
 
 ## Entscheidungen
+
+Vorschlag, bei der Triage zu bestätigen.
 
 - `where` ist ein Objekt aus Feldern der Nutzlast mit Gleichheit (`{ environment, to: 'verify' }`). Es ist Daten, keine Funktion: Derselbe Filter dient den Workflow-Auslösern (129) und lässt sich über die Prozessgrenze schicken. Ein Feld mit Pfad-Kennung nimmt dazu ein Präfix (`{ ticket: { prefix: '.scratch/git/' } }`).
 - `events.on` gibt das Abmelden zurück und endet mit dem `Scope` der Erweiterung.

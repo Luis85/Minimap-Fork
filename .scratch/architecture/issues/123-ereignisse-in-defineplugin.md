@@ -4,11 +4,15 @@
 
 **Type:** task
 
+**Blocked by:** erweiterungen/25
+
 **Status:** needs-triage
 
-Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflows-git.md) (E1), [ADR 0029](../../../docs/adr/0029-ereignisse-gehoeren-ihrer-erweiterung.md), `src/shared/plugins/define.ts`, `src/shared/contract/events/index.ts`, `src/main/page/event-sink.ts`.
+Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflows-git.md) (E1), [ADR 0033](../../../docs/adr/0033-ereignisse-gehoeren-ihrer-erweiterung.md), `src/shared/plugins/define.ts`, `src/shared/contract/events/index.ts`, `src/main/page/event-sink.ts`.
 
 ## Entscheidungen
+
+Vorschlag, bei der Triage zu bestätigen. Das Feld gehört in den einen Beschreiber aus erweiterungen/25; `manifestToPlugin` übernimmt `events` aus dem Manifest, sodass Kern und Nutzer dieselbe Form haben.
 
 - Name einer Kern-Erweiterung: `<id>.<was-geschah>`. Der erste Teil muss die `id` der Erweiterung sein; das prüft `definePlugin` oder ein Lint-Test. Kern-Bereiche (`session`, `ticket` …) sind als `id` reserviert.
 - Der Sink nimmt ein Ereignis einer Kern-Erweiterung nur aus deren Haupt-Teil an (Absender wie bei `ext.<id>.*`, erweiterungen/16). Die Ereignisse des Kerns sendet keine Erweiterung.
@@ -19,6 +23,8 @@ Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflo
 
 - [ ] `definePlugin` nimmt `events`; ein Name, dessen erster Teil nicht die `id` ist, scheitert beim Typcheck oder im Lint-Test.
   - Prüfung: standard · Typfehler bzw. roter Lint-Test für `inbox` mit `canvas.x` · manual
+- [ ] `events` ist Pflicht für jede Kern-Erweiterung (auch leer); ein Lint-Test prüft jeden Eintrag von `corePlugins`.
+  - Prüfung: standard · Lint-Test scheitert für eine Probe ohne `events` · manual
 - [ ] Katalog, Manifest des Vertrags und `readJournal` kennen die Ereignisse aus `corePlugins`, ohne zweite Liste.
   - Prüfung: standard · ein Probe-Ereignis einer Kern-Erweiterung steht im Manifest und wird aus dem Journal gelesen · manual
 - [ ] Eine abgeschaltete Kern-Erweiterung meldet nichts. `events.subscribe` auf eines ihrer Ereignisse liefert einen Grund aus einer geschlossenen Menge statt eines stillen Abos. `events.since` überspringt ihre alten Zeilen ohne `expired`.

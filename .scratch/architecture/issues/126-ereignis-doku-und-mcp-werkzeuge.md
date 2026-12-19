@@ -13,7 +13,7 @@ Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflo
 ## Entscheidungen
 
 - Das Beispiel je Ereignis steht in der Definition (`example`) und wird gegen das Schema geprüft. So veraltet es nicht.
-- `events_since` liefert höchstens `JOURNAL_PAGE` Ereignisse mit `more`, wie `events.since`. Es startet nichts und schreibt nichts. Es kommt in den Werkzeugsatz „extensions“ und gilt damit nur für Sessions, denen der Nutzer ihn gibt (Q35). Keine Änderung an der Konfiguration von Claude Code (ADR 0028).
+- `events_since` liefert höchstens `JOURNAL_PAGE` Ereignisse mit `more`, wie `events.since`. Es startet nichts und schreibt nichts. Es kommt in den Server „extensions“, den der MCP-Endpunkt der App anbietet (Bereich `mcp-server`), und gilt nur für Sessions, denen der Nutzer ihn gibt (Q35). Ob es auch in den gemeinsamen Zugang der Workflows gehört (workflows/25), entscheidet die Triage. Keine Änderung an der Konfiguration von Claude Code (ADR 0028).
 
 ## Abnahmekriterien
 
