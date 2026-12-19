@@ -11,6 +11,7 @@ import {
   type NativeChatParts,
   type PaneKindView,
   type PluginSlots,
+  type TerminalSessionParts,
   type WorktreeViewParts
 } from '../frame/plugin-slots'
 import type { PluginAreaCount } from '../frame/ribbon-counts'
@@ -120,6 +121,12 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * ein Interaktionsblock seine Textalternative. Es gilt die erste Erweiterung, die welche bietet.
    */
   readonly nativeChat?: NativeChatParts
+  /**
+   * Teile einer Terminal-Session (agent-driven-interactions/34): ein Eintrag im Sessionkopf und das Öffnen eines
+   * Verweises in die App aus ihrem Terminal (`TerminalSessionParts`). Ohne sie tut ein solcher Verweis nichts. Es
+   * gilt die erste Erweiterung, die welche bietet.
+   */
+  readonly terminalSession?: TerminalSessionParts
 }
 
 export function defineRendererPlugin<P extends Plugin>(
@@ -148,6 +155,7 @@ type SlotPart = Pick<
   | 'ticketHints'
   | 'worktreeView'
   | 'nativeChat'
+  | 'terminalSession'
 >
 
 /** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
@@ -175,7 +183,8 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   dialogs: orEmpty(one.dialogs),
   ticketHints: orEmpty(one.ticketHints),
   worktreeView: one.worktreeView,
-  nativeChat: one.nativeChat
+  nativeChat: one.nativeChat,
+  terminalSession: one.terminalSession
 })
 
 /**

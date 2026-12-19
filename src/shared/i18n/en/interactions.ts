@@ -75,12 +75,27 @@ export const interactions: InteractionMessages = {
   deliveryPending: 'Delivery pending',
   backToDecisions: 'Back to decisions',
   chat: interactionChat,
+  /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
+  terminalEntry: { decision: 'Decision', quiz: 'Quiz', report: 'Report', overview: 'Overview' },
   stopPage: 'Stop page',
   pageEnded: { crashed: 'Page crashed', stopped: 'Page stopped', unloaded: 'Page unloaded' },
   focusMode: 'Focus mode',
   focusModeEnd: 'Exit focus mode',
   notSentBecause: (reason) => `Not sent · ${reason}`,
-  block: { choice: 'Choice' },
+  block: { choice: 'Choice', compose: 'Composition' },
   recommended: 'Recommended',
+  compose: {
+    amount: (value, unit) => (unit ? `${value} ${unit}` : String(value)),
+    unset: 'Not set',
+    step: (index, total) => `Step ${index} of ${total}`,
+    back: 'Back',
+    next: 'Next',
+    place: (index) => `Rank ${index}`,
+    up: (label) => `Move ${label} up`,
+    down: (label) => `Move ${label} down`,
+    keepOrder: 'Keep this order',
+    orderOpen: 'Order not set',
+    optional: 'Optional'
+  },
   nextVersion: { checking: 'Checking new version', blocked: 'New version blocked' }
 }

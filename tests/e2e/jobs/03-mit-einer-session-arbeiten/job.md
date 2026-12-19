@@ -157,7 +157,7 @@ Die Rückfrage vor dem Trennen eines offenen Terminals unter Windows samt „Abb
 Datei: `links-aus-der-ausgabe-oeffnen.e2e.mjs` (übernommen von testing/46, Fall 13-links-absichern)
 
 - **Auslöser:** Klick auf einen Link oder Dateipfad in der Ausgabe der Session.
-- **Ergebnis:** Nennt der Text ein anderes Ziel als den Link, fragt die App, bevor der Browser öffnet; ein ehrlicher Link öffnet direkt; ein Dateipfad öffnet die Datei im Feld daneben.
+- **Ergebnis:** Nennt der Text ein anderes Ziel als den Link, fragt die App, bevor der Browser öffnet; ein ehrlicher Link öffnet direkt; ein Dateipfad öffnet die Datei im Feld daneben; ein Verweis auf eine Entscheidung der Session öffnet genau diese in der App.
 - **Grenzen:** PTY (Ausgabe von `attach` mit OSC 8), Hauptprozess (Browser über `host.mockShell('openUrl')`, Prüfung des Pfads im Dateisystem), Fokus.
 
 ### Journey: Vor einem Link, dessen Text ein anderes Ziel nennt, fragt die App; ein ehrlicher öffnet direkt
@@ -179,6 +179,17 @@ Datei: `links-aus-der-ausgabe-oeffnen.e2e.mjs` (übernommen von testing/46, Fall
 4. Das Terminal der Session bleibt sichtbar.
 5. Der Explorer zeigt `navigation.ts` gewählt.
 6. Nichts ging an den Browser.
+
+### Journey (Abzweig): Ein Verweis auf eine Entscheidung öffnet genau diese; „Zur Session“ führt zurück ins Terminal
+
+agent-driven-interactions/34. Grenze: Interaktionsspeicher im Profil (`interactions.json`) und Ausgabe von `attach` mit OSC 8 und sichtbarem Verweis.
+
+1. Fragen der Session gespeichert, Nordlicht neu öffnen, Kachel öffnen → im Sessionkopf „Entscheidung Offen“.
+2. „Navigation vergleichen“ (OSC 8) klicken → Seite „Entscheidungen“ mit genau dieser Frage.
+3. „Zur Session“ → zurück im Terminal derselben Session.
+4. Den sichtbaren Verweis `minimap://interaction/quiz-1` klicken → die Seite zeigt das Quiz; „Zur Session“.
+5. „Fremde Frage“ (Frage einer anderen Session) klicken → nichts öffnet, nichts geht an den Browser.
+6. Der Eintrag „Quiz Offen“ im Sessionkopf öffnet die zuletzt gezeigte Frage der Session.
 
 ## 9. Wenn das Beenden scheitert
 

@@ -8,11 +8,12 @@
 import type { Component } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { QuickTypeName } from '../../../../shared/interactions/quick/index'
+import ComposeBlock from './ComposeBlock.vue'
 import QuickChoice from './QuickChoice.vue'
 
 defineProps<{ item: FrameItem; block: QuickTypeName; locked?: boolean }>()
 
-const blocks = { choice: QuickChoice } satisfies Record<QuickTypeName, Component>
+const blocks = { choice: QuickChoice, compose: ComposeBlock } satisfies Record<QuickTypeName, Component>
 </script>
 
 <template>

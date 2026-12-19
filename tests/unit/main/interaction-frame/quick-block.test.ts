@@ -1,6 +1,7 @@
 // Ticket 11, Q89: Ein Kurztyp rendert als Baustein im App-Rahmen, ohne Gast. Der Rahmen zeigt ihn nur in einem
 // Fenster, setzt die Auswahl selbst (sie sendet nie), merkt sie im Checkpoint und sendet über den Rückweg des
-// Kurztyps; die Sperre eines anderen Fensters gilt wie bei der Custom-Seite.
+// Kurztyps; die Sperre eines anderen Fensters gilt wie bei der Custom-Seite. Ebenso der Compose-Baum: Werte je Blatt.
+import compose from '@fixtures/agent-driven-interactions/quick/compose.json'
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { createInteractionFrame } from '@src/main/interaction-frame'
@@ -190,5 +191,59 @@ describe('Baustein choice im App-Rahmen', () => {
     const again = start(first.memory, first.memory.restart())
     expect(again.frame.items(ENV)[0]).toMatchObject({ draft: 'all' })
     expect(again.controller.book().interactions['i1']?.events).toEqual([])
+  })
+})
+
+describe('Compose-Baum im App-Rahmen', () => {
+  const composed = () => created({ content: compose.example.content })
+  const pick = (leafId: string, value: string | number | string[]) => ({ version: 1, leafId, value })
+
+  it('listet den Baum als Baustein compose ohne Werte und ohne Vorauswahl', async () => {
+    const { frame } = await composed()
+    const [item] = frame.items(ENV)
+    expect(item).toMatchObject({ block: 'compose', question: { text: 'Release planen' } })
+    expect(item?.compose?.map((node) => node.id)).toEqual(['track', 'plan'])
+    expect(item).not.toHaveProperty('values')
+  })
+
+  it('setzt Werte je Blatt, ohne Ereignis, und weist fremde Blätter und unpassende Werte ab', async () => {
+    const { frame, controller } = await composed()
+    frame.select(fakePage(1), I1, pick('track', 'beta'))
+    const item = frame.select(fakePage(1), I1, pick('platforms', ['win', 'mac', 'linux']))
+    expect(item).toMatchObject({ values: { track: 'beta', platforms: ['win', 'mac', 'linux'] } })
+    expect(frame.select(fakePage(1), I1, pick('share', 35))).toEqual({ reason: 'invalid_input', path: '/value' })
+    expect(frame.select(fakePage(1), I1, pick('nope', 1))).toEqual({ reason: 'invalid_input', path: '/leafId' })
+    expect(frame.select(fakePage(1), I1, { version: 1, optionId: 'beta' })).toEqual({
+      reason: 'invalid_input',
+      path: '/optionId'
+    })
+    expect(controller.book().interactions['i1']?.events).toEqual([])
+  })
+
+  it('sendet erst den vollständigen, gezeigten Entwurf als Objekt je Blatt-ID', async () => {
+    const { frame, controller } = await composed()
+    frame.select(fakePage(1), I1, pick('track', 'beta'))
+    const send = { action: 'send', version: 1, eventId: eid('s1') } as const
+    expect(frame.send(fakePage(1), I1, { ...send, values: { track: 'beta' } })).toEqual({
+      reason: 'invalid_input',
+      path: '/selection'
+    })
+    frame.select(fakePage(1), I1, pick('platforms', compose.answer.platforms))
+    expect(frame.send(fakePage(1), I1, { ...send, eventId: eid('s2'), values: { track: 'beta' } })).toEqual({
+      reason: 'conflict',
+      path: '/values'
+    })
+    frame.select(fakePage(1), I1, pick('share', 30))
+    const sent = frame.send(fakePage(1), I1, { ...send, eventId: eid('s3'), values: compose.answer })
+    expect(sent).toMatchObject({ state: 'answered', sent: { kind: 'answer', values: compose.answer } })
+    expect(controller.book().interactions['i1']?.events[0]?.payload).toEqual(compose.answer)
+  })
+
+  it('behält die Werte über einen Neustart (Q33)', async () => {
+    const first = await composed()
+    first.frame.select(fakePage(1), I1, pick('share', 30))
+    await first.frame.close(fakePage(1), I1)
+    const again = start(first.memory, first.memory.restart())
+    expect(again.frame.items(ENV)[0]).toMatchObject({ values: { share: 30 } })
   })
 })

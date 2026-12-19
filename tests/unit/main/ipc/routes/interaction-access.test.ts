@@ -1,4 +1,5 @@
 // Ticket 10: Stand und Wahl der Aktivierung gelten nur für die Umgebung des Fensters, geprüft am Vertrag.
+// Ticket 35: Netzaufrufe zeigt und entscheidet nur das Fenster der Umgebung der Frage.
 import { describe, expect, it, vi } from 'vitest'
 import { createInteractionSettings, interactionAccessOf } from '@src/main/interaction-mcp'
 import { routeInteractionAccess } from '@src/main/ipc/routes/interaction-access'
@@ -8,16 +9,17 @@ import { absolutePath } from '@src/shared/brands'
 import { interactionAccess } from '@src/shared/contract/interaction-access'
 import { routeHarness } from '@tests/support/route-harness'
 import { memoryAppData } from '@tests/fakes/app-data'
-import { createFileGrants, type FileGrants } from '@src/main/interaction-frame'
+import { createFileGrants, createNetworkGrants, type FileGrants, type NetworkGrants } from '@src/main/interaction-frame'
 import type { Interaction } from '@src/shared/interactions/interaction'
 import { opened, owner } from '../../../shared/interactions/interactions.testutil'
 import { fakePage } from '@tests/fakes/connection'
+import { fakeNetworkTransport } from '@tests/fakes/network-transport'
 
 const here = fakePage(1)
 const elsewhere = fakePage(2)
 const empty = fakePage(3)
 
-function setup(interactions: Record<string, Interaction> = {}, fileGrants?: FileGrants) {
+function setup(interactions: Record<string, Interaction> = {}, fileGrants?: FileGrants, networkGrants?: NetworkGrants) {
   const { appData, files } = memoryAppData()
   const settings = createInteractionSettings(appData, { error: vi.fn() }, 'posix', () => false)
   const changed = vi.fn()
@@ -33,6 +35,7 @@ function setup(interactions: Record<string, Interaction> = {}, fileGrants?: File
         }
       } as never,
       fileGrants,
+      networkGrants,
       interactionOf: (id) => interactions[id],
       worktrees: { rootsOf: (path) => (path === '/projekt' ? ['/wt/projekt-a'] : []) },
       platform: { id: 'linux' }
@@ -106,5 +109,46 @@ describe('Routen der Dateikopien', () => {
   it('ohne Kopien in diesem Build `unavailable`', async () => {
     const { route } = setup({ i1: inWorktree })
     expect(await route.call(interactionAccess.files, { interactionId: 'i1' }, here)).toEqual({ reason: 'unavailable' })
+  })
+})
+
+describe('Routen der Netzaufrufe', () => {
+  const stand = { id: 'stand', purpose: 'Stand zeigen', method: 'GET', url: 'https://api.example.com/stand' }
+  const page = {
+    requestKey: 'netz',
+    content: {
+      type: 'custom',
+      package: 'fragen',
+      question: {
+        id: 'wahl',
+        options: [
+          { id: 'a', label: 'A' },
+          { id: 'b', label: 'B' }
+        ]
+      },
+      network: [stand]
+    }
+  }
+  const asked = opened(page, 'i2')
+  const inProject = { ...asked, owner: { ...owner, environmentId: '/projekt' } }
+
+  it('zeigt Zweck, Methode und Ziel und entscheidet nur für eine Frage der eigenen Umgebung', async () => {
+    const { route } = setup({ i2: inProject }, undefined, createNetworkGrants(fakeNetworkTransport().transport))
+    expect(await route.call(interactionAccess.network, { interactionId: 'i2' }, here)).toEqual([
+      { ...stand, decision: 'ask' }
+    ])
+    const decide = { interactionId: 'i2', version: 1, requestId: 'stand', choice: 'interaction' } as const
+    expect(await route.call(interactionAccess.decideNetwork, decide, elsewhere)).toEqual({ reason: 'unauthorized' })
+    expect(await route.call(interactionAccess.decideNetwork, decide, here)).toMatchObject([{ decision: 'interaction' }])
+    expect(await route.call(interactionAccess.network, { interactionId: 'i2' }, elsewhere)).toEqual({
+      reason: 'unauthorized'
+    })
+  })
+
+  it('ohne Transport in diesem Build `unavailable`', async () => {
+    const { route } = setup({ i2: inProject })
+    expect(await route.call(interactionAccess.network, { interactionId: 'i2' }, here)).toEqual({
+      reason: 'unavailable'
+    })
   })
 })

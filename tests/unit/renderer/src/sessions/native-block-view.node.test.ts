@@ -1,4 +1,5 @@
 import blocks from '@fixtures/native-agent-sessions/blocks.json'
+import media from '@fixtures/native-agent-sessions/media.json'
 import { describe, expect, it } from 'vitest'
 import { parse } from 'valibot'
 import { nativeBlock, readNativeBlock } from '@src/shared/sessions/native-blocks'
@@ -21,6 +22,11 @@ describe('Darstellung der Inhaltsblöcke', () => {
     expect(blockSource(blocks.unknownType)).toBeUndefined()
     expect(blockText(read(blocks.unknownType))).toBe('Drei Messwerte: 1, 2, 3')
     expect(blockText(read(blocks.diagram))).toBe(blocks.diagram.source)
+  })
+
+  it('zeichnet Medien nicht als Dokument und kopiert ihre Textalternative', () => {
+    expect(blockSource(media.image)).toBeUndefined()
+    expect(blockText(read(media.audio))).toBe(media.audio.alt)
   })
 
   it('lässt laufende Blöcke als Klartext stehen und rendert nur fertige', () => {

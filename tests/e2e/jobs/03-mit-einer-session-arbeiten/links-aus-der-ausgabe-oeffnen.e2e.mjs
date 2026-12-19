@@ -2,12 +2,13 @@
 // Schutz bei Links aus der Ausgabe. Die Links schreibt das nachgebaute `claude attach`
 // (tests/e2e/fixtures/terminal-fixture.cjs); den Browser ersetzt `host.mockShell('openUrl')`. Ob ein
 // Pfad eine Datei ist, prüft der Hauptprozess echt.
-import { Key, byRole, exists, expect, find, keys, pointer, test } from '../../support/harness.mjs'
+import { Key, byRole, exists, expect, find, keys, page, pointer, restartApp, test } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
+import { removeDecisions, storedQuestion, writeDecisions } from '../../support/decisions.mjs'
 import { preview, readmeShot, expectFirstFrame, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { textCenter } from '../../support/terminal-text.mjs'
-import { useStartState, openTile, sessionPane, sessionTitle, terminalInput } from './ausgangslage.mjs'
+import { useStartState, openTile, sessionId, sessionPane, sessionTitle, terminalInput } from './ausgangslage.mjs'
 
 const question = () => byRole('alertdialog', 'Link öffnen?')
 // ohne Namen: Den Handzeiger über einem Dateilink setzt xterm als Klasse, ohne zugänglichen Namen.
@@ -45,15 +46,27 @@ async function clickAt(point) {
   await pointer.up()
 }
 
-nordlicht(({ openProject }) => {
+/** Die Seite „Entscheidungen“ im Hauptbereich und die Frage, die sie zeigt. */
+const main = () => page().getByRole('main')
+const decisionsHeading = () => byRole('heading', 'Entscheidungen', main())
+const shownDecision = () => byRole('navigation', 'Fragen', main()).locator('[aria-current="true"]')
+
+nordlicht(({ openProject, restartAndOpenProject }) => {
   test.describe('Mit einer Session arbeiten › Links aus der Ausgabe öffnen', () => {
     const { runInBackground, attachStarted } = useStartState()
     let external
+    let seeded = false
     test.beforeEach(async () => {
       external = await host.mockShell('openUrl')
       await external.resolveWith(undefined)
     })
     test.afterEach(() => external.restore())
+    test.afterAll(async () => {
+      if (!seeded) return
+      await removeDecisions()
+      // Der Speicher hält die gelesenen Fragen bis zum Ende der App; die nächsten Fälle sollen keine sehen.
+      await restartApp()
+    })
 
     /** Umgebung Nordlicht öffnen und die Session mit `attachId` im Vollbild zeigen. */
     async function openSession(attachId) {
@@ -139,6 +152,59 @@ nordlicht(({ openProject }) => {
 
       await test.step('Nichts ging an den Browser', async () => {
         expect(await external.calls()).toEqual([])
+      })
+    })
+
+    // agent-driven-interactions/34: Zwei Verweise im selben Terminal öffnen je ihre eigene Frage, ein Verweis auf die
+    // Frage einer anderen Session öffnet nichts. Der Eintrag im Sessionkopf bleibt und führt zur zuletzt gezeigten.
+    test('Ein Verweis auf eine Entscheidung öffnet genau diese; „Zur Session“ führt zurück ins Terminal', async () => {
+      await test.step('Fragen der Session gespeichert, Nordlicht neu öffnen, Kachel öffnen: im Kopf „Entscheidung Offen“', async () => {
+        seeded = true
+        await writeDecisions({
+          navigation: storedQuestion('navigation', sessionId, { title: 'Navigation vergleichen' }),
+          'quiz-1': storedQuestion('quiz-1', sessionId, { title: 'Quiz Grundlagen', purpose: 'quiz' }),
+          fremd: storedQuestion('fremd', '00000000-0000-4000-8000-000000000001', { title: 'Fremde Frage' })
+        })
+        await runInBackground('verweis34')
+        await restartAndOpenProject()
+        // Der Ersatz für den Browser hing an der beendeten App; die neue bekommt ihren eigenen.
+        external = await host.mockShell('openUrl')
+        await external.resolveWith(undefined)
+        await attachStarted('verweis34')
+        await openTile(sessionTitle).click()
+        await expect(byRole('button', 'Entscheidung Offen')).toBeVisible()
+      })
+
+      await test.step('„Navigation vergleichen“ (OSC 8) klicken: die Seite „Entscheidungen“ zeigt genau diese Frage', async () => {
+        await clickAt(await hover('Navigation vergleichen', () => exists(handPointer())))
+        await expect(decisionsHeading()).toBeVisible()
+        await expect(shownDecision()).toHaveAttribute('data-interaction', 'navigation')
+      })
+
+      await test.step('„Zur Session“: zurück im Terminal derselben Session', async () => {
+        await byRole('button', 'Zur Session', main()).click()
+        await expect(decisionsHeading()).toHaveCount(0)
+        await expect(sessionPane()).toBeVisible()
+      })
+
+      await test.step('Den sichtbaren Verweis auf das Quiz klicken: die Seite zeigt das Quiz', async () => {
+        await clickAt(await hover('minimap://interaction/quiz-1', () => exists(handPointer())))
+        await expect(shownDecision()).toHaveAttribute('data-interaction', 'quiz-1')
+        await byRole('button', 'Zur Session', main()).click()
+        await expect(decisionsHeading()).toHaveCount(0)
+        await expect(sessionPane()).toBeVisible()
+      })
+
+      await test.step('„Fremde Frage“ klicken: nichts öffnet, nichts geht an den Browser', async () => {
+        await clickAt(await hover('Fremde Frage', () => exists(handPointer())))
+        await expect(decisionsHeading()).toHaveCount(0)
+        await expect(sessionPane()).toBeVisible()
+        expect(await external.calls()).toEqual([])
+      })
+
+      await test.step('Der Eintrag im Sessionkopf öffnet die zuletzt gezeigte Frage der Session', async () => {
+        await byRole('button', 'Quiz Offen').click()
+        await expect(shownDecision()).toHaveAttribute('data-interaction', 'quiz-1')
       })
     })
   })

@@ -4,6 +4,7 @@ import { mkdir, readFile, rm, stat, utimes, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, exists, test } from '../../support/harness.mjs'
 import { project, ribbonArea, sidebarTab } from '../../support/shared.mjs'
+import { removeDecisions, storedQuestion, writeDecisions } from '../../support/decisions.mjs'
 import { restoreAgents, runAgents, setSettings, writeSettingsFile } from '../../support/start-state.mjs'
 
 export const transcripts = join(e2eRoot, 'claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'))
@@ -100,58 +101,18 @@ sessions: ["${linked}"]
 /** Nimmt das Feature „Baum“ wieder weg. */
 export const removeTicket = () => rm(scratch, { recursive: true, force: true })
 
-/** Die Datei des Interaktionsspeichers im Profil (`interactions.json`, agent-driven-interactions/06). */
-const decisionsFile = join(e2eRoot, 'profile', 'interactions.json')
-
-/** Eine gespeicherte Custom-Frage aus `session`, wie der Speicher sie schreibt (Use Case 7). */
-function storedQuestion(id, session, { title, purpose = 'decision', state = 'pending' }) {
-  const interaction = {
-    id,
-    owner: { environmentId: project, principal: 'claude', sessionId: session },
-    purpose,
-    mode: state === 'published' ? 'informational' : 'blocking',
-    level: 'custom',
-    title,
-    version: 1,
-    revision: 1,
-    state,
-    content: {
-      type: 'custom',
-      package: 'fragen',
-      question: {
-        id: 'auswahl',
-        options: [
-          { id: 'a', label: 'Variante A' },
-          { id: 'b', label: 'Variante B' }
-        ]
-      }
-    },
-    events: [],
-    acknowledged: 0
-  }
-  return {
-    revisions: [{ interaction, view: { branches: { active: {}, inactive: {} } }, savedAt: Date.now() }],
-    outbox: []
-  }
-}
-
 /**
  * Legt in `interactions.json` Fragen der Sessions von Nordlicht an (Use Case 7): dieselbe Entscheidung
  * „Navigation vergleichen“ aus der wartenden (`…0001`) und der laufenden Session (`…0002`), ein Quiz und eine
  * Information. Der Speicher liest die Datei beim ersten Blick auf die Umgebung; danach die App neu starten.
  */
 export async function seedDecisions() {
-  const records = {
+  await writeDecisions({
     'frage-1': storedQuestion('frage-1', sessionId(1), { title: 'Navigation vergleichen' }),
     'frage-2': storedQuestion('frage-2', sessionId(2), { title: 'Navigation vergleichen' }),
     'quiz-1': storedQuestion('quiz-1', sessionId(2), { title: 'Quiz Grundlagen', purpose: 'quiz' }),
     'info-1': storedQuestion('info-1', sessionId(1), { title: 'Projektüberblick', state: 'published' })
-  }
-  await writeFile(
-    decisionsFile,
-    JSON.stringify({ format: 1, environments: { [project]: { interactions: records, quarantine: [] } } })
-  )
+  })
 }
 
-/** Nimmt die Fragen wieder weg; die laufende App vergisst sie erst mit einem Neustart. */
-export const removeDecisions = () => rm(decisionsFile, { force: true })
+export { removeDecisions }

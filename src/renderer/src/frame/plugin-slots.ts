@@ -4,6 +4,7 @@
  * `plugin-slots` legt nur die zusammen, die der Schalter der Liste laufen lässt (erweiterungen/08).
  */
 import type { AgentProfile } from '../../../shared/agent-profiles/model'
+import type { SessionId } from '../../../shared/brands'
 import type { SearchSource } from '../search/app-search'
 import type { PluginAreaCount } from './ribbon-counts'
 
@@ -38,6 +39,16 @@ export interface NativeChatParts {
   readonly composer: object
 }
 
+/**
+ * Teile einer Terminal-Session (agent-driven-interactions/34): `header` steht im Sessionkopf (bekommt `sessionId`),
+ * `openLink` öffnet einen Verweis in die App (`minimap:`) aus dem Terminal der Session `sessionId`. Es liest Stores,
+ * keine Composables, und prüft selbst, ob das Ziel zu dieser Session gehört. Ohne sie tut ein solcher Verweis nichts.
+ */
+export interface TerminalSessionParts {
+  readonly header: object
+  readonly openLink: (sessionId: SessionId, uri: string) => void
+}
+
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */
 export interface PluginSlots {
   /** Je Erweiterung die Fabrik ihrer Stores, die dem Hauptprozess folgen. */
@@ -67,6 +78,8 @@ export interface PluginSlots {
   readonly worktreeView: WorktreeViewParts | undefined
   /** Die Teile des nativen Chats: die der ersten Erweiterung, die welche bietet. */
   readonly nativeChat: NativeChatParts | undefined
+  /** Die Teile einer Terminal-Session: die der ersten Erweiterung, die welche bietet. */
+  readonly terminalSession: TerminalSessionParts | undefined
 }
 
 /** Die Beiträge mehrerer Erweiterungen in einem, in ihrer Folge. */
@@ -86,6 +99,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     dialogs: list.flatMap((one) => one.dialogs),
     ticketHints: list.flatMap((one) => one.ticketHints),
     worktreeView: list.find((one) => one.worktreeView)?.worktreeView,
-    nativeChat: list.find((one) => one.nativeChat)?.nativeChat
+    nativeChat: list.find((one) => one.nativeChat)?.nativeChat,
+    terminalSession: list.find((one) => one.terminalSession)?.terminalSession
   }
 }

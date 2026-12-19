@@ -9,7 +9,7 @@ import { interactionAccess } from '../../../shared/contract/interaction-access'
 import type { Interaction } from '../../../shared/interactions/interaction'
 import { refuse } from '../../../shared/interactions/reasons'
 import { pathPlatformFor, sameFolder } from '../../../shared/path-containment'
-import type { FileGrants } from '../../interaction-frame'
+import type { FileGrants, NetworkGrants } from '../../interaction-frame'
 import type { InteractionAccess } from '../../interaction-mcp'
 import type { WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
@@ -23,6 +23,8 @@ interface AccessRouteParts {
   registry: Pick<WindowRegistry, 'environmentOf'>
   /** Die Freigaben der Dateikopien; ohne (Build ohne Kopien) ist jede Frage `unavailable`. */
   fileGrants?: FileGrants | undefined
+  /** Die Freigaben der Netzaufrufe (Ticket 35); ohne (kein Transport) ist jede Frage `unavailable`. */
+  networkGrants?: NetworkGrants | undefined
   /** Die gespeicherte Frage zur ID. */
   interactionOf(id: string): Interaction | undefined
   worktrees?: { rootsOf(environmentPath: string): readonly string[] }
@@ -30,7 +32,7 @@ interface AccessRouteParts {
 }
 
 export function routeInteractionAccess(router: AppRouter, parts: AccessRouteParts): Disposable {
-  const { access, registry, fileGrants } = parts
+  const { access, registry, fileGrants, networkGrants } = parts
   const pathPlatform = pathPlatformFor(parts.platform.id)
   /** Die Frage, wenn sie zur Umgebung des Fensters gehört. */
   function owned(sender: WindowConnection, id: string): Interaction | undefined {
@@ -59,6 +61,16 @@ export function routeInteractionAccess(router: AppRouter, parts: AccessRoutePart
       const interaction = owned(sender, interactionId)
       if (!interaction) return refuse('unauthorized')
       return fileGrants ? fileGrants.decide(interaction, version, fileId, choice) : refuse('unavailable')
+    },
+    network: ({ interactionId }, sender) => {
+      const interaction = owned(sender, interactionId)
+      if (!interaction) return refuse('unauthorized')
+      return networkGrants ? networkGrants.items(interaction) : refuse('unavailable')
+    },
+    decideNetwork: ({ interactionId, version, requestId, choice }, sender) => {
+      const interaction = owned(sender, interactionId)
+      if (!interaction) return refuse('unauthorized')
+      return networkGrants ? networkGrants.decide(interaction, version, requestId, choice) : refuse('unavailable')
     }
   })
 }

@@ -15,4 +15,9 @@ describe('Renderer-Teil der Interaktionsseiten', () => {
     expect(interactionsRenderer.overviewButtons).toHaveLength(1)
     expect(Object.keys(interactionsRenderer.commands)).toEqual(['next-decision'])
   })
+
+  it('bietet Terminal-Sessions den Eintrag im Sessionkopf und das Öffnen ihrer Verweise (Ticket 34)', () => {
+    expect(interactionsRenderer.terminalSession?.header).toBeTypeOf('object')
+    expect(interactionsRenderer.terminalSession?.openLink).toBeTypeOf('function')
+  })
 })

@@ -17,7 +17,9 @@ import {
   createFileGrants,
   createGuestCopies,
   createInteractionFrame,
-  type InteractionFrame
+  createNetworkGrants,
+  type InteractionFrame,
+  type NetworkGrants
 } from '../../../interaction-frame'
 import {
   createDeliveryResume,
@@ -48,6 +50,7 @@ import type { InteractionStore } from '../../../ports/interaction-store'
 import type { Logger } from '../../../ports/logger'
 import type { WindowConnection } from '../../../ports/connection'
 import type { LocalToolHost } from '../../../ports/studio-tool'
+import type { NetworkTransport } from '../../../ports/network-transport'
 import type { PluginScope } from '../define'
 
 /**
@@ -73,7 +76,9 @@ export interface InteractionPorts {
     proposals: (instance: string, proposal: GuestProposal) => void,
     copies?: GuestCopies,
     /** Der Checkpoint, den ein neuer Gast zurückbekommt (Ticket 09). */
-    restored?: (instance: string) => GuestState | undefined
+    restored?: (instance: string) => GuestState | undefined,
+    /** Die Antworten der freigegebenen Netzaufrufe je Gast (Ticket 35). */
+    network?: Pick<NetworkGrants, 'of' | 'released'>
   ): BrowserHost
   /**
    * Die unveränderlichen Stände der Pakete in den App-Daten mit den Entwürfen der Veröffentlichung (Ticket 12);
@@ -82,6 +87,11 @@ export interface InteractionPorts {
   interactionPackages?(appFiles: AppFiles): InteractionPackages & PackageDrafts
   /** Geprüfte Dateikopien je Gast in den App-Daten (Ticket 10); ohne bekommt keine Seite Dateien. */
   interactionFileCopies?(appFiles: AppFiles): InteractionFileCopies
+  /**
+   * Der Transport der freigegebenen Netzaufrufe (Ticket 35); ohne vermittelt der Host keinen, und der Rahmen zeigt
+   * keine Netzanfragen. Eine echte Umsetzung fehlt noch, Tests nutzen einen simulierten Transport.
+   */
+  networkTransport?(): NetworkTransport
 }
 
 type Own = PluginScope['own']
@@ -174,12 +184,26 @@ export function composeInteractions(
   // Freigaben für Dateikopien stehen nur im Speicher: Ein Neustart beginnt ohne (Ticket 10).
   const fileCopies = parts.interactionFileCopies?.(appFiles)
   const fileGrants = fileCopies && createFileGrants(fileCopies)
+  // Freigaben und letzter Stand der Netzaufrufe ebenso nur im Speicher (Ticket 35).
+  const transport = parts.networkTransport?.()
+  const networkGrants = transport && createNetworkGrants(transport)
   /** Der App-Rahmen mit den Bereichen der Fenster und dem Senden an alle Fenster. */
   function frame({ scopeOf, broadcast }: Pick<FrameSources, 'scopeOf' | 'broadcast'>): InteractionFrame {
     const copies = fileCopies && fileGrants && createGuestCopies(fileCopies, fileGrants)
-    return composeInteractionFrame({ parts, controller, log, own, packages, copies, scopeOf, broadcast, publication })
+    return composeInteractionFrame({
+      parts,
+      controller,
+      log,
+      own,
+      packages,
+      copies,
+      networkGrants,
+      scopeOf,
+      broadcast,
+      publication
+    })
   }
-  return { controller, gateway, launch, frame, settings, fileGrants, publication }
+  return { controller, gateway, launch, frame, settings, fileGrants, networkGrants, publication }
 }
 
 interface FrameSources {
@@ -194,6 +218,22 @@ interface FrameSources {
   copies?: ReturnType<typeof createGuestCopies> | undefined
   /** Die Veröffentlichungsprüfung (Ticket 12): ihr Fortschritt steht an der Frage. */
   publication?: Publication | undefined
+  /** Freigaben und Antworten der Netzaufrufe (Ticket 35). */
+  networkGrants?: NetworkGrants | undefined
+}
+
+type GuestProvision = Pick<NonNullable<FrameSources['copies']>, 'provide' | 'released'>
+
+/** Was ein neuer Gast vor dem Laden bekommt: Dateikopien (Ticket 10) und Antworten der Netzaufrufe (Ticket 35). */
+function guestProvisions(...provisions: (GuestProvision | undefined)[]): GuestProvision | undefined {
+  const present = provisions.filter((provision) => provision !== undefined)
+  if (present.length === 0) return undefined
+  return {
+    provide: async (interaction, instance) => {
+      await Promise.all(present.map((provision) => provision.provide(interaction, instance)))
+    },
+    released: (instance) => present.forEach((provision) => provision.released(instance))
+  }
 }
 
 /** So lange sammelt der Zusammenbau Änderungen, bevor er `interactions.changed` sendet. */
@@ -206,14 +246,16 @@ export const CHANGE_BATCH_MS = 100
  * selbst, und kein Fenster erfährt, welche andere Umgebung sich änderte.
  */
 function composeInteractionFrame(sources: FrameSources): InteractionFrame {
-  const { parts, controller, log, scopeOf, own, broadcast, packages, copies, publication } = sources
+  const { parts, controller, log, scopeOf, own, broadcast, packages, copies, networkGrants, publication } = sources
   // Vorschläge kommen erst, wenn ein Gast lädt, also nach dem Anlegen des Rahmens.
   const host: BrowserHost | undefined = parts.interactionGuests?.(
     log,
     (instance, proposal) => frame.propose(instance, proposal),
     copies,
-    (instance): GuestState | undefined => frame.restoreOf(instance)
+    (instance): GuestState | undefined => frame.restoreOf(instance),
+    networkGrants
   )
+  const files = guestProvisions(copies, networkGrants)
   const tracked = new WeakSet<object>()
   const track = (owner: Pick<WindowConnection, 'id' | 'kind' | 'pageId' | 'isClosed'>) => {
     const scope = scopeOf(owner)
@@ -229,7 +271,7 @@ function composeInteractionFrame(sources: FrameSources): InteractionFrame {
       controller,
       ...(host && { host }),
       ...(packages && { packages }),
-      ...(copies && { files: copies }),
+      ...(files && { files }),
       ...(publication && { publication }),
       newInstance: () => fresh('g'),
       opened: track
