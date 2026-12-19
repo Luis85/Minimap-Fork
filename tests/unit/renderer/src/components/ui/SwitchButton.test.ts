@@ -54,4 +54,11 @@ describe('SwitchButton', () => {
     await button.trigger('keydown', { key: ' ' })
     expect(wrapper.emitted('toggle')).toBeUndefined()
   })
+
+  it('nimmt an die Farbe angehakter Kästchen, nicht die des Hauptknopfs (DESIGN.md)', async () => {
+    const source = (await import('@src/renderer/src/components/ui/SwitchButton.vue?raw')).default
+    expect(source).not.toMatch(/--primary-fill|--on-primary/)
+    expect(source).toMatch(/\.on \.track \{[^}]*var\(--accent\)/)
+    expect(source).toMatch(/\.on \.knob \{[^}]*var\(--on-accent\)/)
+  })
 })

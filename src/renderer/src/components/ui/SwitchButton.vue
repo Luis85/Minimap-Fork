@@ -107,12 +107,12 @@ function space(event: KeyboardEvent): void {
 }
 
 .on .track {
-  background: var(--primary-fill);
-  border-color: var(--primary-fill);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .on .knob {
-  background: var(--on-primary);
+  background: var(--on-accent);
   transform: translateX(12px);
 }
 
