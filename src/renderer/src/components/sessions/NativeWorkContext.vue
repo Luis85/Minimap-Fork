@@ -42,15 +42,22 @@ const resting = computed(() => {
 const blocked = computed(() =>
   shown.value.kind === 'link' && shown.value.link.attached && !attached.value ? shown.value : undefined
 )
+/** Ohne Schreibziel, aber mit früherer Verknüpfung (etwa nach „Ohne Kontext“): ein Stand lässt sich wieder wählen. */
+const unlinked = computed(
+  () => shown.value.kind === 'none' && store.links.some((link) => link.session === props.sessionId)
+)
 /** Andere aktive Stände, zu denen das Schreibziel wechseln kann; nur bei einer ruhenden Beziehung. */
 const others = computed(() => {
+  const active = contexts.contexts.filter((item) => (item.state ?? 'active') === 'active')
+  if (unlinked.value) return active
   if (shown.value.kind !== 'link' || attached.value || blocked.value) return []
   const current = shown.value.link.contextId
-  return contexts.contexts.filter((item) => item.id !== current && (item.state ?? 'active') === 'active')
+  return active.filter((item) => item.id !== current)
 })
 const switching = ref(false)
 async function retarget(id: string) {
   switching.value = false
+  // Eine schon verknüpfte Session bekommt nie einen neuen Startort (S-30).
   await store.retarget(props.sessionId, id)
 }
 </script>
@@ -106,7 +113,7 @@ async function retarget(id: string) {
     </p>
     <div v-if="others.length" class="retarget">
       <button type="button" class="button small quiet" :aria-expanded="switching" @click="switching = !switching">
-        <AppIcon name="layers" /> {{ words.retarget }}
+        <AppIcon name="layers" /> {{ unlinked ? words.choose : words.retarget }}
       </button>
       <div v-if="switching" class="choice" role="group" :aria-label="words.retarget">
         <button v-for="item in others" :key="item.id" type="button" class="button small" @click="retarget(item.id)">

@@ -149,6 +149,31 @@ describe('Anhang am Eingabefeld (Ticket 58)', () => {
     expect(api.native.start).not.toHaveBeenCalled()
   })
 
+  it('nach „Ohne Kontext“ lässt sich wieder ein Stand wählen, ohne neuen Startort (S-30)', async () => {
+    const { wrapper, api, store } = mountWith(NativeWorkContext, { sessionId: 's1', fresh: false }, [
+      link('s1', { role: 'none' })
+    ])
+    await store.load()
+    await flushPromises()
+    const toggle = wrapper.get('.retarget > button')
+    expect(toggle.text()).toBe('Arbeitsstand auswählen')
+    await toggle.trigger('click')
+    const choices = wrapper.findAll('.retarget .choice button')
+    expect(choices.map((button) => button.text())).toEqual(['Git-Leiste', 'Release'])
+    await choices[1]!.trigger('click')
+    await flushPromises()
+    expect(api.workContexts.attachSession).toHaveBeenCalledWith(
+      expect.objectContaining({ contextId: other, session: 's1', origin: false })
+    )
+  })
+
+  it('eine Session ohne jede Verknüpfung zeigt keinen Wechsel', async () => {
+    const { wrapper, store } = mountWith(NativeWorkContext, { sessionId: 's1', fresh: false }, [])
+    await store.load()
+    await flushPromises()
+    expect(wrapper.find('.retarget').exists()).toBe(false)
+  })
+
   it('sagt am Chat „Schreibzugriff ruht“, solange das Schreibziel nicht aktiv ist (S-56, S-63)', async () => {
     const { wrapper, store } = mountWith(
       NativeWorkContext,

@@ -123,6 +123,7 @@ describe('Übermittelte Fassungen im Kontext-Popover (Ticket 65)', () => {
     const { wrapper } = await transmitted('unclear')
     expect(items(wrapper, 'base')[0]).toContain('V2 · Übermittlung ungewiss')
     expect(wrapper.get('[data-group="base"] .line').text()).not.toContain('Übermittelt')
+    expect(wrapper.get('[data-group="base"] [data-value="transmitted"]').text()).toBe('Unbekannt')
   })
 
   it('zeigt nach Widerruf nur Fassung und Wort', async () => {
