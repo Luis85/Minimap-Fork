@@ -9,6 +9,7 @@ import NativeActivity from './NativeActivity.vue'
 import NativeExploration from './NativeExploration.vue'
 import { useEnvironmentStore } from '../../stores/environment'
 import AppIcon from '../ui/AppIcon.vue'
+import { GitFork } from '@lucide/vue'
 import { mailTranscript } from '../../sessions/mail-transcript'
 import type { MailJob } from '../../../../shared/sessions/native-mail'
 const props = defineProps<{
@@ -123,6 +124,7 @@ async function copy(id: string, text: string) {
         :author="row.author"
         :html="row.html"
         :copy-label="row.copyLabel"
+        :copied="copied === row.id"
         :references="row.references"
         :cwd="row.cwd"
         :ended="ended || observing"
@@ -130,8 +132,15 @@ async function copy(id: string, text: string) {
         @quote="emit('quote', $event)"
         @restore="emit('restore', row.text!, false, $event)"
       >
-        <button v-if="row.fork" class="button quiet fork small" type="button" @click="emit('fork', row.id.slice(1))">
-          {{ messages.nativeFork.action }}
+        <button
+          v-if="row.fork"
+          class="icon-button fork"
+          type="button"
+          :aria-label="messages.nativeFork.action"
+          :title="messages.nativeFork.action"
+          @click="emit('fork', row.id.slice(1))"
+        >
+          <GitFork aria-hidden="true" />
         </button>
       </NativeMessage>
     </template>

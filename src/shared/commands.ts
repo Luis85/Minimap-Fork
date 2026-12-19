@@ -18,7 +18,12 @@ import type { Command, Group } from './command-types'
 import { paneMenuCommands } from './pane-menu-commands'
 import type { GitCommitMenuCommandId } from './git-commit-commands'
 import type { RibbonMenuCommandId } from './ribbon-menu-commands'
-import type { StudioAddCommandId, StudioMenuCommandId } from './studio-menu-commands'
+import type {
+  DesignSystemAddCommandId,
+  DesignSystemMenuCommandId,
+  StudioAddCommandId,
+  StudioMenuCommandId
+} from './studio-menu-commands'
 import { corePlugins, type CorePlugins } from './plugins'
 import { uiCommandsOf, withPlugins } from './plugins/registry'
 
@@ -316,6 +321,8 @@ const coreUiCommands = {
   'document-focus': { title: (m) => m.files.preview.focusMode, keys: 'Mod+Shift+Y', scope: 'window' },
   'native-find': { title: (m) => m.nativeChat.find, keys: 'Mod+F', scope: 'native-chat' },
   'features-search': { title: (m) => m.workflow.features.search, keys: 'Mod+F', scope: 'features' },
+  // „⋯“ in der Kopfzeile des Feature Backlogs, auch in der Suche als Aktion (workflow-board/62).
+  'requirements-import': { title: (m) => m.workflow.requirementsImport.open },
   'board-search': { title: (m) => m.workflow.board.search, keys: 'Mod+F', scope: 'board' },
   'history-back': {
     title: (m) => m.environment.titleBar.back,
@@ -353,6 +360,8 @@ export type CommandId =
   | RibbonMenuCommandId
   | StudioMenuCommandId
   | StudioAddCommandId
+  | DesignSystemMenuCommandId
+  | DesignSystemAddCommandId
   | ShellMenuCommandId
   | FolderMenuCommandId
   | BoardNewMenuCommandId

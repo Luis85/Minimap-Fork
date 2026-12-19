@@ -4,20 +4,28 @@
  * Session ein Auftrag ging, sammelt etwa 200 ms und liest die Dateien über
  * ihre ID. Sieht nach, wie der Lauf nach dem Senden ausgeht, und setzt
  * Rückmeldungen mit Ergebnis oder nach einem erfolgreichen Lauf einmal auf
- * „Zur Prüfung“ (`update` mit `expect`). In die Auftragsdatei schreibt die App
+ * „Zur Prüfung“ (`update` mit `expect`); ein „Übernehmen“-Auftrag setzt mit
+ * seinem Ergebnis den `guidance_hash` des Prototyps (design-systems/09). In die Auftragsdatei schreibt die App
  * nie (S8); Ausgang und was schon zur Prüfung ging, stehen im Journal (S5).
  */
 import { join } from 'node:path'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sessionByAnyId, type Session } from '../../shared/session'
 import type { HandoffRecord } from '../../shared/studio/handoff'
-import { awaitsOutcome, handoffRoots, notesToReview, outcomeAfter } from '../../shared/studio/handoff-review'
+import {
+  appliesGuidance,
+  awaitsOutcome,
+  handoffRoots,
+  notesToReview,
+  outcomeAfter
+} from '../../shared/studio/handoff-review'
 import type { AgentReport, HandoffBodyWords, HandoffView } from '../../shared/studio/handoff-result'
 import { follow, poll } from '../../shared/util/follow'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatch, FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
+import { setAppliedHash } from './design-system-prototype'
 import { createHandoffReader, HANDOFF_FILE, HANDOFFS_FOLDER } from './handoff-read'
 import type { HandoffJournal } from './handoff-journal'
 import { readNoteText } from './note-file'
@@ -31,6 +39,8 @@ const HOLD_MS = 1_000
 const POLL_MS = 1_000
 /** So viele Aufträge je Umgebung liest die App höchstens, die jüngsten. */
 const MAX_READ = 50
+/** So oft liest die App von selbst neu, wenn das Setzen des Hashes am Stand der Datei scheiterte. */
+const HASH_RETRIES = 3
 
 type SessionFacts = Pick<Session, 'id' | 'replaces' | 'status' | 'worktree' | 'worktreeRemoved' | 'lastTurnInterrupted'>
 
@@ -74,6 +84,8 @@ async function markInReview(files: EnvironmentFiles, environment: AbsolutePath, 
 class HandoffsOfEnvironment implements Disposable {
   private watches = new Map<AbsolutePath, FileWatch>()
   private shown: HandoffView[] = []
+  /** Aufträge, deren Hash sich nicht setzen ließ (`changed`), mit der Zahl der Versuche; das Nachsehen liest dann neu. */
+  private readonly hashFailures = new Map<string, number>()
   private readonly reader: ReturnType<typeof createHandoffReader>
   private readonly snapshot = follow<{ views: HandoffView[]; records: HandoffRecord[] }>({
     read: () => this.read(),
@@ -124,10 +136,14 @@ class HandoffsOfEnvironment implements Disposable {
 
   /** Was sich an den Sessions gesendeter Aufträge zeigt; ändert es sich, liest die App neu. */
   private async look(): Promise<string> {
+    const retries = [...this.hashFailures]
+      .filter(([, failed]) => failed <= HASH_RETRIES)
+      .map(([id, failed]) => `${id}:hash:${failed}`)
     const waiting = this.parts.journal.of(this.environment).filter(awaitsOutcome)
-    if (!waiting.length) return ''
+    if (!waiting.length) return retries.join('|')
     const sessions = await this.parts.sessionsOf(this.environment)
-    return waiting.map(({ id, session }) => `${id}:${sessionByAnyId(sessions, session)?.status}`).join('|')
+    const runs = waiting.map(({ id, session }) => `${id}:${sessionByAnyId(sessions, session)?.status}`)
+    return [...runs, ...retries].join('|')
   }
 
   /**
@@ -163,8 +179,13 @@ class HandoffsOfEnvironment implements Disposable {
     return { views, records: journal.of(this.environment) }
   }
 
-  /** Rückmeldungen auf „Zur Prüfung“, jede einmal; was gesetzt ist, merkt sich das Journal. */
+  /**
+   * Rückmeldungen auf „Zur Prüfung“, jede einmal; was gesetzt ist, merkt sich
+   * das Journal. Ein „Übernehmen“ setzt mit seinem Ergebnis einmal den Hash,
+   * für den es ging (design-systems/09, D17).
+   */
   private async review(record: HandoffRecord, result: AgentReport | undefined): Promise<void> {
+    if (appliesGuidance(record, result)) await this.applyHash(record)
     const done: string[] = []
     for (const note of notesToReview(record, result))
       if (await markInReview(this.parts.files, this.environment, note)) done.push(note)
@@ -173,6 +194,18 @@ class HandoffsOfEnvironment implements Disposable {
         ...now,
         reviewed: [...new Set([...(now.reviewed ?? []), ...done])]
       }))
+  }
+
+  /** Setzt den Hash eines „Übernehmen“; scheitert es am Stand der Datei, versucht das Nachsehen es erneut. */
+  private async applyHash(record: HandoffRecord): Promise<void> {
+    if (!(await setAppliedHash(this.parts.files, this.environment, record))) {
+      this.hashFailures.set(record.id, (this.hashFailures.get(record.id) ?? 0) + 1)
+      return
+    }
+    this.hashFailures.delete(record.id)
+    this.parts.journal.patch(this.environment, record.id, (now) =>
+      now.apply ? { ...now, apply: { ...now.apply, applied: true } } : now
+    )
   }
 
   /** Beobachtet `handoffs/` in genau diesen Ordnern, Tiefe 0. */

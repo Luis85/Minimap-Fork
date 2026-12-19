@@ -1,11 +1,14 @@
 import { personaMessages } from './studio-personas'
 import { insight } from './studio-insight'
+import { designSystems } from './studio-design-systems'
+import { designSystemHandoffWords } from './studio-design-system-apply'
 import { interviewMessages } from './studio-interview'
 import type { StudioMessages } from '../de/studio'
 
 export const studio: StudioMessages = {
   ...interviewMessages,
   insight,
+  designSystems,
   ideaConsent: {
     generate: 'Create a prototype?',
     both: 'Start prototyping and research?',
@@ -83,7 +86,9 @@ export const studio: StudioMessages = {
       missing: 'Original version missing',
       sensitive: 'Remove sensitive information',
       invalid: 'Invalid prototype or input',
-      unavailable: 'Model unavailable'
+      unavailable: 'Model unavailable',
+      'design-system-too-large': 'Design system too large',
+      'design-system-invalid': 'Design system: tokens invalid'
     },
     prototype: (n, idea) => `v${n} · ${idea.replace(/\s+/gu, ' ')}`,
     version: (n) => `Version ${n}`,
@@ -111,6 +116,7 @@ export const studio: StudioMessages = {
     assign: 'Assign session …',
     change: 'Change session …',
     newSession: 'New session …',
+    chooseDesignSystem: 'Choose design system …',
     remove: 'Remove',
     addDevUrl: 'Add dev URL …',
     create: 'Create prototype …'
@@ -295,6 +301,7 @@ export const studio: StudioMessages = {
     },
     /** The text of the request file and the typed reference. */
     document: {
+      ...designSystemHandoffWords,
       title: (name: string) => `Request: ${name}`,
       prototype: (name: string, source: string) => `Prototype: ${name} (${source})`,
       prototypeWithout: (name: string) => `Prototype: ${name}`,

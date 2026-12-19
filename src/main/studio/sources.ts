@@ -5,17 +5,13 @@
  * wogegen eine Dateiquelle aufgelöst wird (S12: Arbeitsordner der zugeordneten
  * Session, sonst Ordner des Fensters).
  */
-import { childEntry, type AbsolutePath } from '../../shared/brands'
+import type { AbsolutePath } from '../../shared/brands'
 import { sessionByAnyId, type Session } from '../../shared/session'
-import { readPrototypeText } from '../../shared/studio/prototype-file'
 import { fileSourceRoot, type SourceRoot } from '../../shared/studio/source-root'
 import type { PrototypeSource } from '../../shared/studio/source'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { StudioAssignments } from './assignments'
-import { PROTOTYPES_FOLDER, prototypeEntry } from './read'
-
-/** So viele Prototyp-Dateien sieht die Suche nach einer Herkunft höchstens durch. */
-const MAX_PROTOTYPES = 500
+import { prototypeEntry, readPrototypes } from './read'
 
 type UrlSource = Extract<PrototypeSource, { kind: 'url' }>
 
@@ -38,22 +34,7 @@ interface StudioSourcesParts {
 export function createStudioSources({ files, assignments, sessionsOf }: StudioSourcesParts): StudioSources {
   /** Die Dev-URLs der gültigen Prototypen der Umgebung; eine Datei, die ausfällt, zählt nicht. */
   async function urlSources(environment: AbsolutePath): Promise<UrlSource[]> {
-    const listed = await files.list(environment, PROTOTYPES_FOLDER)
-    if ('reason' in listed) return []
-    const names = listed
-      .filter(({ kind, name }) => kind === 'file' && /^pr-.+\.json$/u.test(name))
-      .map(({ name }) => name)
-      .slice(0, MAX_PROTOTYPES)
-    const found: UrlSource[] = []
-    for (const name of names) {
-      const entry = childEntry(PROTOTYPES_FOLDER, name)
-      const read = entry && (await files.readText(environment, entry))
-      if (!read || 'reason' in read) continue
-      const parsed = readPrototypeText(read.text)
-      if ('kind' in parsed && parsed.kind === 'ok' && parsed.prototype.source?.kind === 'url')
-        found.push(parsed.prototype.source)
-    }
-    return found
+    return (await readPrototypes(files, environment)).flatMap(({ source }) => (source?.kind === 'url' ? [source] : []))
   }
 
   return {
