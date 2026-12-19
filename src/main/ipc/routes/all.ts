@@ -5,7 +5,7 @@ import type { NativeExtensions } from '../../ports/native-extensions'
  */
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
-import type { BrowserStudio } from '../../browser'
+import type { BrowserStudio, ChatPreview } from '../../browser'
 import type { CheckApprovals, StudioTool } from '../../studio'
 import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
@@ -60,13 +60,12 @@ import { routeNewSession, type NewSessionRouteDependencies } from './new-session
 import { gitWriterAuthorization } from './git-writer'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
-import type { ChatPreview } from '../../browser'
 import { routeBrowser } from './browser'
 import { scheduledChecks } from './native-automation'
 import { routePreview } from './preview'
 import { routeProviders } from './providers'
 import { routeOllama } from './ollama'
-import type { OllamaProbe } from '../../ports/ollama-api'
+import { setupPolicy } from './setup-policy'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
 import { routeRecent } from './recent'
 import { routeSearch } from './search'
@@ -186,7 +185,7 @@ export interface RouteDependencies {
   ownership: import('../../providers').SessionOwnership
   preferences: ProviderPreferencesPort
   /** Zustand und Modelle von Ollama für die Einstellungen (ollama-integration/09); fehlt: „nicht installiert“. */
-  ollama?: OllamaProbe | undefined
+  ollama?: import('../../ports/ollama-api').OllamaProbe | undefined
   list: Sessions
   opener: EnvironmentOpener
   language: AppLanguage
@@ -219,17 +218,6 @@ export interface RouteDependencies {
    * für den Workflow (erweiterungen/18).
    */
   contributions?: Pick<PluginContributions, 'add' | 'agentDelivery' | 'runningWorkOf' | 'reviewInbox' | 'ownSessions'>
-}
-
-function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
-  const trusted = (root: string, folder: string) => parts.policy.setup(root) && parts.policy.setup(folder)
-  const registered = (id: string) => !!parts.providers.resolve(id)?.native
-  return (root: string, folder: string, instanceId?: string) => {
-    if (!trusted(root, folder)) return false
-    if (instanceId === undefined) return true
-    if (!registered(instanceId)) return false
-    return parts.policy.allows(root, { instanceId, kind: 'native', preview: true }, folder)
-  }
 }
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */

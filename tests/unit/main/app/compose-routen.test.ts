@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 import { compose } from '@src/main/app/compose'
 import type { Leave } from '@src/main/windows/leave'
-import type { OllamaSettings } from '@src/main/ports/ollama-api'
+import { ollamaSettings, type Settings } from '@src/main/settings'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { WindowPart } from '@src/main/page/connection-scope'
 import { app } from '@src/shared/contract/app'
@@ -97,17 +97,18 @@ describe('compose: Protokoll und Rechte', () => {
     composed.dispose()
   })
 
-  it('gibt Ollama Port und Kontext je Modell aus den gespeicherten Einstellungen (ollama-integration/09)', async () => {
+  it('gibt den Teilen mit Protokoll die Einstellungen: Ollama liest daraus Port und Kontext je Modell (ollama-integration/09)', async () => {
     const { shell } = fakeShell()
     const stored = { ollamaPort: 11500, ollamaContexts: { 'qwen3:1.7b': 16384 } }
     writeFileSync(join(run.folder, 'settings.json'), JSON.stringify(stored))
     const given = parts()
     const composed = compose(given, shell)
     await settle()
-    const ollama = (given.logged.mock.calls[0] as unknown[] | undefined)?.[3] as OllamaSettings | undefined
-    expect(ollama?.port()).toBe(11500)
-    expect(ollama?.contextLength('qwen3:1.7b')).toBe(16384)
-    expect(ollama?.contextLength('llama3.2:1b')).toBe(8192)
+    const settings = (given.logged.mock.calls[0] as unknown[] | undefined)?.[3] as () => Pick<Settings, 'get'>
+    const ollama = ollamaSettings(settings)
+    expect(ollama.port()).toBe(11500)
+    expect(ollama.contextLength('qwen3:1.7b')).toBe(16384)
+    expect(ollama.contextLength('llama3.2:1b')).toBe(8192)
     composed.dispose()
   })
 

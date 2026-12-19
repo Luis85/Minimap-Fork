@@ -67,7 +67,11 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       mcpEndpointAutoStart: false,
       mcpEndpointPort: 47615,
       mcpServerExtensions: true,
-      mcpServerInbox: true
+      mcpServerInbox: true,
+      ollamaPort: 11434,
+      ollamaModel: null,
+      ollamaFolderModels: {},
+      ollamaContexts: {}
     })
     expect(log.info).not.toHaveBeenCalled()
     expect(log.error).not.toHaveBeenCalled()

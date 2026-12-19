@@ -76,6 +76,7 @@ import type { AppShell } from '../ports/app-shell'
 import type { AppTray } from '../ports/app-tray'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
+import { ollamaSettings } from '../settings'
 import type { AppParts } from './compose'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
@@ -171,15 +172,16 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         execPath: process.execPath,
         entry: mainEntry
       }),
-    logged: (log, environment = noEndpointVariables, appFiles, ollamaSettings) => {
+    logged: (log, environment = noEndpointVariables, appFiles, settings) => {
       const data = claudeData(platform, log, fileWatcher)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
       const agents = withAgentEnvironment(platform, environment)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
       const gemini = geminiProvider(platform, fileWatcher, { environment })
       // Nur als Chat (G1, ADR 0029); Port und `num_ctx` je Modell aus den Einstellungen (ollama-integration/09).
-      const chat = appFiles && { ...ollamaChatParts(appFiles), contextLength: ollamaSettings?.contextLength }
-      const ollama = ollamaOn(platform.id, ollamaSettings?.port, chat)
+      const stored = settings && ollamaSettings(settings)
+      const chat = appFiles && { ...ollamaChatParts(appFiles), contextLength: stored?.contextLength }
+      const ollama = ollamaOn(platform.id, stored?.port, chat)
       return {
         agentProvider: claude,
         additionalProviders: [gemini, ollama.instance],
