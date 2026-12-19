@@ -6,8 +6,9 @@
  * der Oberfläche (`ContextMenu`), mit Pfeiltasten; Esc gibt den Fokus zurück.
  * Die Übersicht, ihre Abschnitte, die Suche und die Seite eines Epics nutzen sie.
  */
-import { computed, ref, useTemplateRef } from 'vue'
+import { computed, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import type { Feature } from '../../../../shared/workflow/model'
+import type { PriorityList } from '../../../../shared/workflow/priority-moves'
 import { menuEntries, featureMenuCommands, type FeatureMenuState } from '../../../../shared/commands'
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
@@ -26,6 +27,7 @@ import { NO_STATS, type FeatureStats } from '../../workflow/feature-list'
 import FeatureRow from './FeatureRow.vue'
 import { focusMenuOpener } from '../../composables/use-menu-focus'
 import { useRowDeparture } from '../../composables/use-row-departure'
+import { useListOrder } from '../../composables/use-list-order'
 
 const props = defineProps<{
   features: readonly Feature[]
@@ -35,6 +37,8 @@ const props = defineProps<{
   /** `id` der Liste (Ziel von `aria-controls` der Suche) und die Überschrift, die sie benennt. */
   listId?: string | undefined
   labelledby?: string | undefined
+  /** Die Liste der Priorität, die Ziehen und „Nach oben“/„Nach unten“ schreiben (workflow-board/61); ohne: nicht ordnen. */
+  order?: PriorityList | undefined
 }>()
 
 const board = useWorkflowStateStore()
@@ -51,14 +55,26 @@ const statsOf = (id: string): FeatureStats => props.stats.get(id) ?? NO_STATS
 const menu = ref<{ id: number; feature: Feature; x: number; y: number }>()
 let menuCount = 0
 let menuOpener: HTMLElement | undefined
-const list = useTemplateRef<HTMLElement>('list')
+const list = useTemplateRef<ComponentPublicInstance>('list')
+const rowOf = (id: string) =>
+  (list.value?.$el as HTMLElement | undefined)?.querySelector<HTMLElement>(`[data-feature="${CSS.escape(id)}"]`)
 
 const departure = useRowDeparture({
   rows: () => props.features,
   dialogOpen: () => overlays.has('dialog'),
-  row: (id) => list.value?.querySelector<HTMLElement>(`[data-feature="${CSS.escape(id)}"]`),
+  row: rowOf,
   heading: () => (props.labelledby ? document.getElementById(props.labelledby) : null)
 })
+
+const byId = computed(() => new Map(props.features.map((feature) => [feature.id, feature])))
+const order = useListOrder({
+  ids: () => props.features.map(({ id }) => id),
+  list: () => props.order,
+  titleOf: (id) => byId.value.get(id)?.title ?? id,
+  focus: (id) => rowOf(id)?.focus()
+})
+/** Die Zeilen in der Folge, die gerade gilt: beim Ziehen und bis das Schreiben fertig ist die neue. */
+const shown = computed(() => order.order.value.flatMap((id) => byId.value.get(id) ?? []))
 
 const menuItems = computed<MenuItem[]>(() => {
   const feature = menu.value?.feature
@@ -69,7 +85,8 @@ const menuItems = computed<MenuItem[]>(() => {
   const state: FeatureMenuState = {
     configured: !!board.config,
     startBlocked: feature.sunset ? words.sunset : startup.sessionBlockText,
-    inOpenEpic
+    inOpenEpic,
+    place: order.place(feature.id)
   }
   return toMenuItems(menuEntries(featureMenuCommands, t.value, state, api.host.id), {
     'feature-open': () => navigation.showBoard(feature.id),
@@ -79,7 +96,9 @@ const menuItems = computed<MenuItem[]>(() => {
       if (inOpenEpic) departure.plan(feature.id)
       workflowDialogs.openEpic({ kind: 'pick', feature: feature.id })
     },
-    'feature-remove-from-epic': () => void removeFromEpic(feature)
+    'feature-remove-from-epic': () => void removeFromEpic(feature),
+    'feature-move-up': () => void order.shift(feature.id, -1),
+    'feature-move-down': () => void order.shift(feature.id, 1)
   })
 })
 
@@ -101,6 +120,7 @@ function showMenu(feature: Feature, x: number, y: number, opener: EventTarget | 
 }
 
 function menuFromKeyboard(event: KeyboardEvent, feature: Feature): void {
+  if (order.keydown(event, feature.id)) return
   if (event.key !== 'ContextMenu' && !(event.key === 'F10' && event.shiftKey)) return
   event.preventDefault()
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect()
@@ -119,13 +139,29 @@ function closeMenu(restoreFocus: boolean): void {
 </script>
 
 <template>
-  <ul :id="listId" ref="list" class="feature-list" :aria-labelledby="labelledby">
-    <li v-for="feature in features" :key="feature.id">
+  <TransitionGroup
+    :id="listId"
+    ref="list"
+    tag="ul"
+    class="feature-list"
+    :aria-labelledby="labelledby"
+    @dragover="order.allow"
+    @drop="order.drop"
+  >
+    <li
+      v-for="feature in shown"
+      :key="feature.id"
+      :data-lifted="order.dragging.value === feature.id || undefined"
+      @dragstart="order.start(feature.id, $event)"
+      @dragover="order.over(feature.id, $event)"
+      @dragend="order.end"
+    >
       <FeatureRow
         :feature="feature"
         :stats="statsOf(feature.id)"
         :data-feature="feature.id"
         :epic="epicOf?.(feature)"
+        :draggable="order.enabled() ? 'true' : undefined"
         :class="{ 'menu-open': menu?.feature.id === feature.id }"
         @click="navigation.showBoard(feature.id)"
         @contextmenu.prevent="showMenu(feature, $event.clientX, $event.clientY, $event.currentTarget)"
@@ -144,7 +180,8 @@ function closeMenu(restoreFocus: boolean): void {
         <AppIcon name="more" />
       </button>
     </li>
-  </ul>
+  </TransitionGroup>
+  <p v-if="order.enabled()" class="visually-hidden" role="status">{{ order.announce.value }}</p>
   <ContextMenu
     v-if="menu"
     :key="menu.id"
@@ -155,6 +192,8 @@ function closeMenu(restoreFocus: boolean): void {
     @close="closeMenu"
   />
 </template>
+
+<style scoped src="./reorder.css"></style>
 
 <style scoped>
 /* Die Liste: Zeilen als leise Karten, Abstand statt Trennlinien. */

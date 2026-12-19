@@ -7,7 +7,8 @@
  * Gibt es Epics (workflow-board/49), stehen ihre Karten in fester Reihenfolge
  * in einem Abschnitt „Epics“ über „Weitere Features“; ein Klick öffnet das Epic:
  * dieselbe Seite mit nur seinen Features. Mit Suchbegriff ist die Übersicht flach
- * und nach Dringlichkeit.
+ * und nach Dringlichkeit. Ohne Suchbegriff ordnet der Nutzer Epics und Features
+ * per Ziehen und Tastatur (workflow-board/61).
  */
 import { computed, useTemplateRef } from 'vue'
 import {
@@ -181,6 +182,7 @@ useKeys({
           :query="backlog.query"
           :sunset-count="epicSunsetCount"
           :root="board.snapshot.root"
+          :configured="!!board.config"
         />
         <EpicSearchResults
           v-else-if="searchingEpics"
@@ -213,6 +215,7 @@ useKeys({
           :sunset-count="sunsetCount"
           :missing-in-empty="missingInEmpty"
           :root="board.snapshot.root"
+          :configured="!!board.config"
         />
       </template>
     </div>
