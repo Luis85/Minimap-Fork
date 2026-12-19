@@ -16,11 +16,12 @@ const props = defineProps<{ id: string }>()
 const t = useMessages()
 const structure = useWorkContextStructureStore()
 const words = computed(() => t.value.workContextStructure.rights)
+const grants = computed(() => structure.access[props.id]?.grants ?? [])
 const scopes = computed(() => {
-  const grants = structure.access[props.id]?.grants ?? []
+  const all = grants.value
   return [
-    { scope: 'session' as const, title: words.value.sessions, groups: grantGroups(grants, 'session') },
-    { scope: 'durable' as const, title: words.value.durable, groups: grantGroups(grants, 'durable') }
+    { scope: 'session' as const, title: words.value.sessions, groups: grantGroups(all, 'session') },
+    { scope: 'durable' as const, title: words.value.durable, groups: grantGroups(all, 'durable') }
   ]
 })
 </script>
@@ -36,6 +37,7 @@ const scopes = computed(() => {
         :key="`${group.agent}\n${group.account}`"
         :id="id"
         :group="group"
+        :all="grants"
       />
     </div>
   </section>

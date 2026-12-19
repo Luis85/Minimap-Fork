@@ -53,6 +53,8 @@ export const workContextStructure = {
     none: 'Keine Freigabe',
     revoke: 'Widerrufen',
     revokeFor: (who: string) => `Freigabe für ${who} widerrufen`,
+    last: 'Dauerhaft lesen erlauben',
+    lastFor: (who: string) => `${who} dauerhaft lesen lassen`,
     states: { active: 'Aktiv', revoked: 'Widerrufen' },
     uses: { target: 'Schreibziel', source: 'Wissensquelle' },
     session: (session: string) => `Session ${session}`

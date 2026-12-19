@@ -54,6 +54,8 @@ export const workContextStructure: Messages['workContextStructure'] = {
     none: 'No grant',
     revoke: 'Revoke',
     revokeFor: (who) => `Revoke grant for ${who}`,
+    last: 'Allow durable read',
+    lastFor: (who) => `Let ${who} read durably`,
     states: { active: 'Active', revoked: 'Revoked' },
     uses: { target: 'Write target', source: 'Knowledge source' },
     session: (session) => `Session ${session}`

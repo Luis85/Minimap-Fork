@@ -4,6 +4,7 @@ import type { SectionLayout } from '@src/shared/work-contexts/structure'
 import {
   allSections,
   arrangeSections,
+  canLast,
   grantGroups,
   rightControls,
   sectionName,
@@ -109,5 +110,15 @@ describe('Freigaben je Konto (Ticket 54)', () => {
       ['konto-b', ['c']]
     ])
     expect(grantGroups(grants, 'durable').map((group) => group.grants.map(({ id }) => id))).toEqual([['b']])
+  })
+
+  it('bietet ein Dauerrecht nur aus einer aktiven Sessionfreigabe an, solange es für Agent und Konto keines gibt', () => {
+    const grants = [grant('a', 'session', 'konto-a', 1), grant('b', 'session', 'konto-b', 2)]
+    expect(canLast(grants, grants[0]!)).toBe(true)
+    expect(canLast([...grants, grant('c', 'durable', 'konto-a', 3)], grants[0]!)).toBe(false)
+    // Ein widerrufenes Dauerrecht verhindert kein neues.
+    expect(canLast([...grants, grant('c', 'durable', 'konto-a', 3, 4)], grants[0]!)).toBe(true)
+    expect(canLast(grants, grant('d', 'session', 'konto-a', 5, 6))).toBe(false)
+    expect(canLast(grants, grant('e', 'durable', 'konto-a', 5))).toBe(false)
   })
 })

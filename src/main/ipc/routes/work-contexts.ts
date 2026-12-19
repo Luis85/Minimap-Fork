@@ -145,9 +145,12 @@ export function routeWorkContexts(
       ),
     grant: ({ id, session, scope, use }, sender) =>
       inWindow(sender, async (environment) => {
+        // Ein Dauerrecht erlaubt nur Lesen (D19): nie als Schreibziel.
+        if (scope === 'durable' && use !== 'source') return { reason: 'invalid' as const }
+        // Agent und Konto bestätigt nur die Bindung einer Session dieses Fensters (Forschung 46), auch
+        // für ein Dauerrecht; es gilt danach über Sessions hinweg für genau diesen Agenten und dieses Konto.
         const recipient = identify(environment, session)
-        // Ein Dauerrecht braucht einen nachgewiesenen ausgewählten Agenten (Forschung 46); den gibt es noch nicht.
-        if (!recipient || scope === 'durable') return unclear
+        if (!recipient) return unclear
         return rightsChanged(id, await contexts.grant(environment, id, { scope, use, recipient }))
       }),
     revoke: ({ id, grantId }, sender) =>
