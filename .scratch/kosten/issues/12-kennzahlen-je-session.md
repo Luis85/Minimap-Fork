@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 12: Kennzahlen je Session
 
 **What to build:** Neben Tokens und Kosten liest Minimap aus dem Transkript jeder Session, was sich zählen lässt: Werkzeugaufrufe, Subagenten, geänderte Dateien und Zeilen, Prompts, Verdichtungen, Skills und mehr. Die Zahlen stehen überall dort, wo Kosten stehen.
@@ -26,6 +30,8 @@
 - [ ] Unit-Tests mit Fixtures unter `fixtures/claude-data/`, kein echtes `~/.claude`.
 
 ## Comments
+
+- 2026-12-19: Gebaut in Welle 2 (implement-feature), Commits `c2c261650`, `f9df446b8`, `9c3f85d95` auf `worktree-kosten-felder`. Abweichung: getippte Slash-Befehle (`/…`) zählen als Prompt, Ausgaben lokaler Befehle und `!`-Befehle nicht. Dateien außerhalb der Umgebung zählen je Session einmal, über Sessions hinweg addiert. Prüfung am Ende.
 
 - 2026-12-19: Vom Nutzer gewünscht: alles festhalten, was eine Session an auswertbaren Daten liefert (etwa Werkzeuge, Subagenten, geänderte Dateien, geänderte Zeilen). Entschieden: die Kennzahlen stehen überall, wo Kosten stehen (Übersicht, Epic, Feature, Ticket, Session, alle CSV). Die Pfade der geänderten Dateien bleiben lokal im Kostenbuch, damit ein Feature jede Datei einmal zählt; die Momentaufnahme fürs Team (09) bekommt nur Zahlen.
 - 2026-12-19: Quellen gesichtet an den Transkripten dieses Rechners (Claude Code 2.1.352): Zeilenarten `tools-used`, `system` (`turn_duration`, `compact_boundary`), `pr-link`, `worktree-state`, `file-history-snapshot`/`file-history-delta`; `cost-state` mit `totalLinesAdded`, `totalLinesRemoved`, `totalToolDuration`, `totalAPIDurationWithoutRetries`.
