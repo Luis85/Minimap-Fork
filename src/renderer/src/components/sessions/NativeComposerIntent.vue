@@ -60,7 +60,10 @@ function key(event: KeyboardEvent): void {
   else if (result === 'act') void act()
 }
 
-onMounted(() => (kind.value === 'request' ? action.value : field.value)?.focus())
+const focus = () => (kind.value === 'request' ? action.value : field.value)?.focus()
+onMounted(focus)
+/** Der Chat fokussiert das Feld der Absicht wie sonst das Nachrichtenfeld (native-agent-sessions/53). */
+defineExpose({ focus })
 </script>
 
 <template>
