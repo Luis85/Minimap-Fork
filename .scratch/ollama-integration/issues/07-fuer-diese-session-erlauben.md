@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 07: „Für diese Session erlauben“ im gemeinsamen Freigabeweg
 
 **What to build:** Im gemeinsamen Freigabeweg eine Entscheidung „Für diese Session erlauben“ je Werkzeug ergänzen, für alle Anbieter.
@@ -16,3 +19,4 @@
 - [ ] Deutsche und englische Texte im Katalog; Unit- und Komponententests.
 
 ## Comments
+- 2026-12-19: Gebaut in Welle 1 (Commits df2d361b0, 690857000, 871bc3d5c), Prüfung am Ende. Die Erlaubnis hält der Hauptprozess je Session, deshalb gilt sie für jeden Anbieter ohne Protokolländerung; nur für Dateiänderungen, nie für Befehle. Zeile unter dem Eingabefeld: `NativeSessionWords.vue`, Ticket 08 ergänzt sie.
