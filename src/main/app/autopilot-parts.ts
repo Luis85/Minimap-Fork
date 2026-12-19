@@ -23,7 +23,8 @@ import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
-import { workflowConfigOf, type Board } from '../workflow'
+import { processLanguage } from '../../shared/i18n/current'
+import { setFeatureAutopilot, workflowConfigOf, type Board } from '../workflow'
 import { unattendedStartOf, type UnattendedStartParts } from './unattended-start-parts'
 
 interface AutopilotParts {
@@ -31,7 +32,7 @@ interface AutopilotParts {
   appData: AppData
   files: EnvironmentFiles
   start: UnattendedStart
-  board: Pick<Board, 'read' | 'watch'>
+  board: Pick<Board, 'read' | 'watch' | 'state'>
   worktrees: Pick<Worktrees, 'viewsOf' | 'hasViews' | 'onViewsChanged' | 'ticketWorktree'>
   sessions: Pick<Sessions, 'markAutomatic'>
   activity: ReturnType<typeof autopilotSessions>
@@ -67,6 +68,18 @@ function autopilotOf({
     sessionsOf: activity.sessionsOf,
     ticketWorktree: (environmentPath, ticket) => worktrees.ticketWorktree(environmentPath, ticket),
     markAutomatic: (sessionId) => sessions.markAutomatic(sessionId),
+    // Der Umzug der lokalen Auswahl (always-on-agents/20, Q109) markiert über den Schreibweg der Spec.
+    markFeatures: async (environmentPath, features) =>
+      setFeatureAutopilot(
+        {
+          state: board.state,
+          files,
+          environmentPath,
+          config: await workflowConfigOf({ appData, files }, environmentPath),
+          language: processLanguage()
+        },
+        { autopilot: true, features }
+      ),
     publish: (page, state) => {
       publish(page, contract.changed, state)
       changed?.()

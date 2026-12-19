@@ -15,6 +15,7 @@
  *   startet sie nie selbst, nur „Erneut starten“ (Q13, Q36).
  */
 import * as v from 'valibot'
+import type { SelectionOffer } from './selection-offer'
 import type { SessionId } from '../brands'
 import { ticketWorktreeAmong } from '../git/worktree-preselect'
 import type { WorktreeView } from '../git/worktrees'
@@ -427,6 +428,8 @@ interface StuckEntry {
  * sind die Listen leer, und er startet nichts. `running`: die belegten Plätze
  * (Q8, Q32). `stuck`: hängengebliebene Tickets und solche, deren letzter Start
  * scheiterte (Q13, Q33). `pickable`: was er als Nächstes holt.
+ * `selectionOffer`: Es gibt noch eine lokale Auswahl (alte Regel Q3); der
+ * Dialog bietet einmal „Auswahl ins Repo übernehmen“ an (always-on-agents/20, Q109).
  */
 export interface AutopilotState {
   known: boolean
@@ -440,6 +443,7 @@ export interface AutopilotState {
   held: { ticket: string; reason: HoldReason }[]
   claimed: { ticket: string; worktree: string }[]
   stuck: StuckEntry[]
+  selectionOffer?: SelectionOffer | undefined
 }
 
 /** Der Stand, solange der Wächter Board, Worktrees oder Status noch nicht kennt. */

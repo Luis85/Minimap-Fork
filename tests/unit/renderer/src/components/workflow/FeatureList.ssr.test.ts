@@ -35,6 +35,7 @@ function feature(id: string, fields: Partial<Feature> = {}): Feature {
     epic: '',
     sessions: [],
     specHash: '',
+    autopilot: false,
     ...fields
   }
 }

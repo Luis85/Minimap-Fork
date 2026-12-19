@@ -5,6 +5,7 @@
  * „Markdown als Arbeitsstand“). Beim Schreiben bleiben Zeilenenden, unbekannte
  * Felder und der übrige Text erhalten.
  */
+import * as v from 'valibot'
 import { splitHead } from '../frontmatter'
 import { markdownShape, stripBom, toLf } from '../text-shape'
 import { sessionIdsIn, type Feature, type Ticket } from './model'
@@ -205,6 +206,9 @@ export function readTicket(path: Ticket['path'], text: string, hash: string): Ti
   }
 }
 
+/** `true` in YAML (Kernschema); alles andere, auch `"true"`, `yes` oder eine Liste, ist aus. */
+const AUTOPILOT_ON = v.picklist(['true', 'True', 'TRUE'])
+
 /**
  * Titel, Beschreibung, ob es eingestellt ist und sein Epic: aus `spec.md`,
  * der Titel ersatzweise aus dem Ordnernamen.
@@ -212,7 +216,7 @@ export function readTicket(path: Ticket['path'], text: string, hash: string): Ti
 export function featureInfo(
   id: string,
   spec: string | undefined
-): Pick<Feature, 'title' | 'description' | 'sunset' | 'sunsetReason' | 'epic' | 'sessions'> {
+): Pick<Feature, 'title' | 'description' | 'sunset' | 'sunsetReason' | 'epic' | 'sessions' | 'autopilot'> {
   const { frontmatter, body } = splitMarkdown(normalize(spec ?? ''))
   const sunset = statusLineWord(fieldText(frontmatter, 'status') || legacyField(body, 'Status') || '') === 'sunset'
   const sunsetReason = sunset ? fieldText(frontmatter, 'sunset_reason') || legacyField(body, 'Sunset reason') || '' : ''
@@ -224,7 +228,9 @@ export function featureInfo(
   const epic = fieldText(frontmatter, 'epic').trim()
   // Sessions am Feature selbst (sessions/54), wie `sessions:` im Ticket.
   const sessions = sessionIdsIn(readList(frontmatterField(frontmatter, 'sessions')))
-  return { title: title || fallback, description, sunset, sunsetReason, epic, sessions }
+  // Die Markierung „Autopilot“ (always-on-agents/20): roh gelesen, damit `"true"` als Text aus bleibt.
+  const autopilot = v.is(AUTOPILOT_ON, frontmatterField(frontmatter, 'autopilot'))
+  return { title: title || fallback, description, sunset, sunsetReason, epic, sessions, autopilot }
 }
 
 /**
@@ -234,8 +240,9 @@ export function featureInfo(
 const jsonLine = (value: string | readonly string[]): string =>
   JSON.stringify(value).replace(/[\u2028\u2029]/g, (char) => `\\u${char.charCodeAt(0).toString(16)}`)
 
-/** Ein Wert fürs Frontmatter: Listen und Text mit Sonderzeichen als JSON, das YAML ebenso liest. */
-function yamlValue(value: string | readonly string[]): string {
+/** Ein Wert fürs Frontmatter: Listen und Text mit Sonderzeichen als JSON, das YAML ebenso liest; ein Wahrheitswert bloß. */
+function yamlValue(value: string | readonly string[] | boolean): string {
+  if (typeof value === 'boolean') return String(value)
   if (typeof value !== 'string') return jsonLine(value)
   return /^[\w./-]+$/.test(value) && !/^(true|false|null|yes|no|on|off|~)$/i.test(value) && !/^[\d.]+$/.test(value)
     ? value
@@ -244,17 +251,17 @@ function yamlValue(value: string | readonly string[]): string {
 
 /**
  * Setzt ein Feld im Frontmatter oder legt es an. Andere Felder bleiben, wie sie sind.
- * `quoted`: Text immer in Anführungszeichen, etwa `epic: "farm"`.
+ * `quoted`: Text immer in Anführungszeichen, etwa `epic: "farm"`. Ein Wahrheitswert steht bloß, etwa `autopilot: true`.
  */
 export function setField(
   markdown: string,
   name: string,
-  value: string | readonly string[],
+  value: string | readonly string[] | boolean,
   options: { quoted?: boolean } = {}
 ): string {
   return edit(markdown, (text) => {
     const { frontmatter, body } = splitMarkdown(text)
-    const line = `${name}: ${options.quoted ? jsonLine(value) : yamlValue(value)}`
+    const line = `${name}: ${options.quoted && typeof value !== 'boolean' ? jsonLine(value) : yamlValue(value)}`
     if (frontmatter === undefined) return `---\n${line}\n---\n\n${body}`
     // Auch die `- …`-Zeilen einer Liste darunter.
     const pattern = new RegExp(`^${escapeRegExp(name)}:[^\\n]*(?:\\n[ \\t]*-[ \\t]+[^\\n]*)*`, 'm')
