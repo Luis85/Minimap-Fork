@@ -156,6 +156,25 @@ The board's columns, status mapping, base folder and session templates are store
 - `worktreeDefault`, `worktreeLocation` (worktree-management/05): whether new sessions start in a new worktree by default when neither ticket nor feature has one (default `false`), and where worktrees live, absolute or relative to the folder (empty: next to the folder under `<folder name>.worktrees`).
 - Missing or invalid values fall back to the defaults, the same way as for the local configuration. The board writes the known keys in this order, indented by two spaces, with a newline at the end. Keys it does not know, at the top level and inside `epics` entries, are kept after the known ones when it writes the file.
 
+### Sessions in an epic: `epic-sessions.json` in the user data folder
+
+A session started with "Neue Session in diesem Epic" (an epic card's menu) hangs on no ticket and no feature, and the Sessions tab shows no epics (workflow-board, decision 14). So that its cost counts in the epic, Minimap remembers it locally, in `epic-sessions.json` in its user data folder, next to `started-from.json` and `automatic-sessions.json`. Nothing of this goes into the repository: not into `.minimap/workflow.json`, not into a `spec.md`. Others see the link only through a usage snapshot (kosten/09).
+
+```json
+{
+  "version": 1,
+  "/home/me/projects/minimap": {
+    "kosten": ["8f0c2a7e-…", "1b9d4c33-…"]
+  }
+}
+```
+
+- `version`: the format of Minimap's user data files, currently `1`, set when Minimap writes the file. A file with a newer `version` stays untouched.
+- Every other key is the path of an environment (the folder opened in Minimap); its value maps an epic `id` (as in `epics` of `workflow.json` or `epic:` in a `spec.md`) to the session IDs, oldest first, at most 500 per epic (the oldest drop out).
+- Only "Neue Session in diesem Epic" writes here, as soon as the new session's ID is known, also after "Mit Optionen …". There is no other way to link a session with an epic for now.
+- Read with a schema: an invalid file, environment entry, epic ID, list or session ID counts as empty and is dropped; the rest stays. The file is written atomically, all environments in one file.
+- Deleting an epic leaves the file as it is. Readers only take epics that exist (an entry in `epics` or an `epic:` line of a feature); the sessions of a deleted epic count as "Ohne Ticket" again. Unknown session IDs do no harm.
+
 ### Session templates: `.minimap/templates/`
 
 A session template is the first message for a session started from the board, with the places where it is offered. Each template is one file `<id>.md`: the id is the file name: lowercase letters and digits in groups joined by single `-` (`bug-diagnose`, not `-a`, `a--b` or `a-`), at most 60 characters. Shared templates live in `.minimap/templates/` (relative to the folder opened in Minimap, like `workflow.json`); personal ones in `templates/` in Minimap's user data folder, next to the local workflow configuration, in the same format. A local template with the same id as one in the repository replaces it for that user. Minimap follows changes made outside the app; a file that does not fit (no frontmatter, invalid name, not UTF-8, larger than 1 MB, prompt longer than 10,000 characters) is skipped and the other templates stay.
