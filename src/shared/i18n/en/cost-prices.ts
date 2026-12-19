@@ -12,8 +12,8 @@ export const costPrices: CostPricesMessages = {
     model: 'Model',
     input: 'Input',
     output: 'Output',
-    cacheWrite5m: 'Cache write 5 min',
-    cacheWrite1h: 'Cache write 1 h',
+    cacheWrite5m: 'Cache write (5 min)',
+    cacheWrite1h: 'Cache write (1 h)',
     cacheRead: 'Cache read',
     actions: 'Action'
   },
@@ -34,7 +34,7 @@ export const costPrices: CostPricesMessages = {
   apply: 'Apply',
   applying: 'Applying …',
   close: 'Close dialog',
-  saved: 'Your own prices are applied. They apply only on this computer.',
+  saved: 'Your own prices are in use. They apply only on this computer.',
   failed: {
     invalid: 'The prices could not be saved like this. Check the rows and try again.',
     newer: 'prices.json comes from a newer version of Minimap and stays unchanged.',

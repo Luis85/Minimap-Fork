@@ -12,8 +12,8 @@ export const costPrices = {
     model: 'Modell',
     input: 'Eingabe',
     output: 'Ausgabe',
-    cacheWrite5m: 'Cache schreiben 5 min',
-    cacheWrite1h: 'Cache schreiben 1 h',
+    cacheWrite5m: 'Cache schreiben (5 min)',
+    cacheWrite1h: 'Cache schreiben (1 h)',
     cacheRead: 'Cache lesen',
     actions: 'Aktion'
   },

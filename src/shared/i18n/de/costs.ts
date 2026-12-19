@@ -81,7 +81,7 @@ export const costs = {
       count === 1
         ? 'Gemeldet: was Claude Code für 1 Session selbst angibt, zum Listenpreis (auch mit Abo), mit Verdichtungen und Hintergrundaufrufen.'
         : `Gemeldet: was Claude Code für ${count} Sessions selbst angibt, zum Listenpreis (auch mit Abo), mit Verdichtungen und Hintergrundaufrufen.`,
-    reportedWhole: 'Er zählt ganze Sessions, auch Tage außerhalb des Zeitraums.',
+    reportedWhole: 'Der gemeldete Betrag zählt ganze Sessions, auch Tage außerhalb des Zeitraums.',
     unknownModelCost: 'Für ein Modell kennt Claude Code keinen Preis; dieser Teil fehlt.',
     includesOrigin: (count: number) =>
       count === 1 ? '1 Abzweigung enthält ihren Ursprung.' : `${count} Abzweigungen enthalten ihren Ursprung.`,

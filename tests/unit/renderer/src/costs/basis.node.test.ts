@@ -32,11 +32,11 @@ describe('Einordnung unter der Summe (kosten/06)', () => {
 
   it('sagt beim gemeldeten Betrag, dass er ganze Sessions zählt und wenn Claude Code einen Preis nicht kennt', () => {
     expect(texts({ reportedSessions: 1, reportedWhole: true, unknownModelCost: true })).toEqual([
-      'Gemeldet: was Claude Code für 1 Session selbst angibt, zum Listenpreis (auch mit Abo), mit Verdichtungen und Hintergrundaufrufen. Er zählt ganze Sessions, auch Tage außerhalb des Zeitraums. Für ein Modell kennt Claude Code keinen Preis; dieser Teil fehlt.'
+      'Gemeldet: was Claude Code für 1 Session selbst angibt, zum Listenpreis (auch mit Abo), mit Verdichtungen und Hintergrundaufrufen. Der gemeldete Betrag zählt ganze Sessions, auch Tage außerhalb des Zeitraums. Für ein Modell kennt Claude Code keinen Preis; dieser Teil fehlt.'
     ])
     setLanguage('en')
     expect(texts({ reportedSessions: 2, reportedWhole: true, unknownModelCost: true })).toEqual([
-      'Reported: what Claude Code states itself for 2 sessions, at list price (also with a subscription), including compactions and background calls. It counts whole sessions, also days outside the range. Claude Code knows no price for one model; that part is missing.'
+      'Reported: what Claude Code states itself for 2 sessions, at list price (also with a subscription), including compactions and background calls. The reported amount counts whole sessions, including days outside the period. Claude Code knows no price for one model; that part is missing.'
     ])
   })
 

@@ -43,8 +43,8 @@ describe('CostPricesDialog', () => {
       'Modell',
       'Eingabe',
       'Ausgabe',
-      'Cache schreiben 5 min',
-      'Cache schreiben 1 h',
+      'Cache schreiben (5 min)',
+      'Cache schreiben (1 h)',
       'Cache lesen',
       'Aktion'
     ])
