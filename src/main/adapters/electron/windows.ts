@@ -190,7 +190,7 @@ export function electronWindowHost({ host, packaged, log }: WindowHostOptions): 
         protocol.handle(APP_SCHEME, serveAppFile)
         serving = true
       }
-      loadPage(window.webContents, devServerUrl ?? APP_PAGE_URL, log)
+      loadPage(window, devServerUrl ?? APP_PAGE_URL, log)
       return appWindowOf(window)
     },
 
