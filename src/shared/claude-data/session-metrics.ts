@@ -126,8 +126,6 @@ export function sessionMetrics(
 
 function transcriptMetrics(files: FileUsage[], scope: PathScope): TranscriptMetrics {
   const metrics = files.map((usage) => usage.metrics)
-  const sum = (pick: (one: FileMetrics) => number) => metrics.reduce((total, one) => total + pick(one), 0)
-  const merge = (pick: (one: FileMetrics) => Counts) => mergeCounts(...metrics.map(pick))
   const buckets = files.flatMap((usage) => Object.values(usage.buckets))
   const tokens = (pick: (bucket: UsageBucket) => number) => buckets.reduce((total, one) => total + pick(one), 0)
   const { changedFiles, outsideFiles } = placePaths(
@@ -135,19 +133,30 @@ function transcriptMetrics(files: FileUsage[], scope: PathScope): TranscriptMetr
     scope
   )
   return {
-    tools: merge((one) => one.tools),
-    failedTools: merge((one) => one.failedTools),
+    ...activityOf(metrics),
     changedFiles,
     outsideFiles,
-    prompts: sum((one) => one.prompts),
-    turns: sum((one) => one.turns),
-    turnMs: sum((one) => one.turnMs),
-    compactions: merge((one) => one.compactions),
-    skills: merge((one) => one.skills),
     webSearches: tokens((bucket) => bucket.tokens.webSearch),
     webFetches: tokens((bucket) => bucket.tokens.webFetch),
     prs: uniquePrs(metrics.flatMap((one) => one.prs)),
     worktree: metrics.some((one) => one.worktree)
+  }
+}
+
+type Activity = Pick<FileMetrics, 'tools' | 'failedTools' | 'prompts' | 'turns' | 'turnMs' | 'compactions' | 'skills'>
+
+/** Was Transkript und Summe über Sessions gleich zusammenzählen: Werkzeuge, Prompts, Turns und ihre Zeit, Verdichtungen, Skills. */
+function activityOf(items: readonly Activity[]): Activity {
+  const sum = (pick: (one: Activity) => number) => items.reduce((total, one) => total + pick(one), 0)
+  const merge = (pick: (one: Activity) => Counts) => mergeCounts(...items.map(pick))
+  return {
+    tools: merge((one) => one.tools),
+    failedTools: merge((one) => one.failedTools),
+    prompts: sum((one) => one.prompts),
+    turns: sum((one) => one.turns),
+    turnMs: sum((one) => one.turnMs),
+    compactions: merge((one) => one.compactions),
+    skills: merge((one) => one.skills)
   }
 }
 
@@ -209,15 +218,9 @@ export function sumMetrics(sessions: readonly { sessionId: string; metrics: Sess
   }
   return {
     sessions: unique.length,
-    tools: merge((one) => one.tools),
-    failedTools: merge((one) => one.failedTools),
+    ...activityOf(unique),
     changedFiles: [...new Set(unique.flatMap((one) => one.changedFiles))].sort(),
     outsideFiles: sum((one) => one.outsideFiles),
-    prompts: sum((one) => one.prompts),
-    turns: sum((one) => one.turns),
-    turnMs: sum((one) => one.turnMs),
-    compactions: merge((one) => one.compactions),
-    skills: merge((one) => one.skills),
     webSearches: sum((one) => one.webSearches),
     webFetches: sum((one) => one.webFetches),
     prs: uniquePrs(unique.flatMap((one) => one.prs)),

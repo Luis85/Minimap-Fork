@@ -9,9 +9,9 @@
 import type { SessionId } from '../../../shared/brands'
 import type { SessionStatus } from '../../../shared/session'
 import { m } from '../composables/use-i18n'
-import { activeDays, bucketsInRange, costContext, totalOf, type CostContext, type CostTotal } from './cost-totals'
+import { activeDays, costContext, moneyByBucket, totalOf, type CostContext, type CostTotal } from './cost-totals'
 import { fillDays, lastDays, type CostDay } from './day-history'
-import { addMoney, bucketMoney, byMoney, moneyAmount, moneyShare, noMoney, type CostMoney } from './money'
+import { byMoney, moneyAmount, moneyShare } from './money'
 import type { CostRange } from './range'
 import { sessionName } from './scope'
 
@@ -74,17 +74,7 @@ export function historyDays(range: CostRange, today: string, firstDay: string | 
 
 /** Geld und Tokens je Tag über die Sessions `ids`, für den Verlauf. */
 export function dayTotals(context: CostContext, ids: readonly SessionId[], days: readonly string[]): CostDay[] {
-  const byDay = new Map<string, CostMoney>()
-  for (const id of ids) {
-    const session = context.usage.get(id)
-    if (!session) continue
-    for (const bucket of bucketsInRange(context, session)) {
-      const money = byDay.get(bucket.day) ?? noMoney()
-      addMoney(money, bucketMoney(context.table, bucket, session.route.provider))
-      byDay.set(bucket.day, money)
-    }
-  }
-  const known = [...byDay].map(([day, money]) => ({
+  const known = [...moneyByBucket(context, ids, (bucket) => bucket.day)].map(([day, money]) => ({
     day,
     amount: moneyAmount(money),
     tokens: money.tokens,

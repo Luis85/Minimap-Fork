@@ -6,11 +6,10 @@
  */
 import type { SessionId } from '../../../shared/brands'
 import { UNKNOWN } from '../../../shared/claude-data/usage-sums'
-import type { UsageBucket } from '../../../shared/claude-data/usage-sums'
 import { modelKey } from '../../../shared/costs/estimate'
 import { m } from '../composables/use-i18n'
-import { bucketsInRange, totalOf, type CostContext, type CostTotal } from './cost-totals'
-import { addMoney, bucketMoney, byMoney, moneyShare, noMoney, type CostMoney } from './money'
+import { moneyByBucket, totalOf, type CostContext, type CostTotal } from './cost-totals'
+import { addMoney, byMoney, moneyShare, noMoney, type CostMoney } from './money'
 
 type BreakdownKind = 'ticketType' | 'provider' | 'model' | 'effort'
 
@@ -58,26 +57,6 @@ function bySessions(context: CostContext, lists: Iterable<[string, readonly Sess
   return groups
 }
 
-/** Je Schlüssel die Summen des Transkripts, mit dem Provider ihrer Session. */
-function byBuckets(
-  context: CostContext,
-  ids: readonly SessionId[],
-  pick: (bucket: UsageBucket) => string
-): Map<string, CostMoney> {
-  const groups = new Map<string, CostMoney>()
-  for (const id of ids) {
-    const session = context.usage.get(id)
-    if (!session) continue
-    for (const bucket of bucketsInRange(context, session)) {
-      const key = pick(bucket)
-      const money = groups.get(key) ?? noMoney()
-      addMoney(money, bucketMoney(context.table, bucket, session.route.provider))
-      groups.set(key, money)
-    }
-  }
-  return groups
-}
-
 function providerLists(context: CostContext, ids: readonly SessionId[]): Map<string, SessionId[]> {
   const lists = new Map<string, SessionId[]>()
   for (const id of ids) {
@@ -102,7 +81,7 @@ export function breakdownsOf(context: CostContext, total: CostTotal): Breakdown[
       kind: 'model',
       rows: rowsOf(
         'model',
-        byBuckets(context, total.ids, (bucket) => modelKey(bucket.model)),
+        moneyByBucket(context, total.ids, (bucket) => modelKey(bucket.model)),
         whole
       )
     },
@@ -110,7 +89,7 @@ export function breakdownsOf(context: CostContext, total: CostTotal): Breakdown[
       kind: 'effort',
       rows: rowsOf(
         'effort',
-        byBuckets(context, total.ids, (bucket) => bucket.effort),
+        moneyByBucket(context, total.ids, (bucket) => bucket.effort),
         whole
       )
     }

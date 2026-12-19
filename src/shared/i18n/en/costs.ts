@@ -1,4 +1,5 @@
 import type { CostsMessages } from '../de/costs'
+import { durationUnits } from '../units'
 
 export const costs: CostsMessages = {
   title: 'Costs',
@@ -40,10 +41,7 @@ export const costs: CostsMessages = {
     missing: '–'
   },
   duration: {
-    hours: (hours: number, minutes: number) => (minutes ? `${hours} h ${minutes} min` : `${hours} h`),
-    minutes: (minutes: number) => `${minutes} min`,
-    seconds: (seconds: number) => `${seconds} s`,
-    belowSecond: '< 1 s',
+    ...durationUnits,
     fromTimestamps: (duration: string) => `${duration}, from timestamps`
   },
   share: {

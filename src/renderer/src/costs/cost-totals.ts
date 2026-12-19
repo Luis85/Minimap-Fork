@@ -63,6 +63,26 @@ function sessionMoney(context: CostContext, session: CostUsage): CostMoney {
   return money
 }
 
+/** Geld und Tokens der Sessions `ids` im Zeitraum je Schlüssel einer Summe (Tag, Modell, Effort), mit dem Provider ihrer Session. */
+export function moneyByBucket(
+  context: CostContext,
+  ids: readonly SessionId[],
+  pick: (bucket: UsageBucket) => string
+): Map<string, CostMoney> {
+  const groups = new Map<string, CostMoney>()
+  for (const id of ids) {
+    const session = context.usage.get(id)
+    if (!session) continue
+    for (const bucket of bucketsInRange(context, session)) {
+      const key = pick(bucket)
+      const money = groups.get(key) ?? noMoney()
+      addMoney(money, bucketMoney(context.table, bucket, session.route.provider))
+      groups.set(key, money)
+    }
+  }
+  return groups
+}
+
 /** Die Summe der Sessions `ids` im Zeitraum. */
 export function totalOf(context: CostContext, ids: Iterable<SessionId>): CostTotal {
   const unique = [...new Set(ids)]

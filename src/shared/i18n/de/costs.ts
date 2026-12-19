@@ -1,3 +1,5 @@
+import { durationUnits } from '../units'
+
 /**
  * Die Seiten „Kosten“ (kosten/06) und die Kostenseiten für Epic, Feature, Ticket und Session (kosten/07):
  * Kopf, Zeitraum, Summenzeile mit ihrer Einordnung, Verlauf je Tag, Tabellen und Kennzahlen (kosten/12).
@@ -50,10 +52,7 @@ export const costs = {
     missing: '–'
   },
   duration: {
-    hours: (hours: number, minutes: number) => (minutes ? `${hours} h ${minutes} min` : `${hours} h`),
-    minutes: (minutes: number) => `${minutes} min`,
-    seconds: (seconds: number) => `${seconds} s`,
-    belowSecond: '< 1 s',
+    ...durationUnits,
     fromTimestamps: (duration: string) => `${duration}, aus Zeitstempeln`
   },
   share: {
