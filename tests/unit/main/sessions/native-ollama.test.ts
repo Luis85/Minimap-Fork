@@ -1,4 +1,4 @@
-import { access, readFile, writeFile } from 'node:fs/promises'
+import { access, readFile, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { contextStore } from '@src/main/adapters/ollama/context-store'
@@ -25,7 +25,7 @@ const edit = (from: string, to: string) => ({
 })
 
 /** Der ganze Weg: Sessions des Hauptprozesses, der Adapter gegen den Fake-Server, die echten eigenen Werkzeuge. */
-async function setup() {
+async function parts() {
   let step = 0
   const fake = await server({
     // Je Lauf erst eine Änderung, dann die Antwort: alt → mitte, danach mitte → neu.
@@ -48,14 +48,20 @@ async function setup() {
       contextLength: () => 8192
     }
   })
+  const appData = nativeAppData()
   const sessions = createNativeSessions(
-    nativeAppData(),
+    appData,
     ollama.instance.native!,
     fakeNativeFolders(),
     environmentFiles,
     undefined,
     createSessionOwnership()
   )
+  return { sessions, appData, cwd, data, ollama }
+}
+
+async function setup() {
+  const { sessions, cwd, data, ollama } = await parts()
   const opened = await sessions.open(cwd)
   if ('reason' in opened) throw new Error(opened.reason)
   const { sessionId, threadId } = opened.value.snapshot
@@ -123,5 +129,14 @@ describe('Ollama in den nativen Sessions', () => {
         () => undefined
       )
     )
+  })
+
+  it('löscht die Kontextdatei, wenn das Anlegen der Session nicht gespeichert werden kann (G10)', async () => {
+    const { sessions, appData, cwd, data } = await parts()
+    vi.spyOn(appData, 'update').mockImplementationOnce(() => {
+      throw Error('Fehler')
+    })
+    expect(await sessions.open(cwd)).toEqual({ reason: 'storage' })
+    await vi.waitFor(async () => expect(await readdir(data)).toEqual([]))
   })
 })

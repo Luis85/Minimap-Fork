@@ -216,6 +216,12 @@ export function createNativeSessions(
     }
   }
 
+  /** Ein geöffnetes Gespräch, das nie eine Session wurde: Was der Anbieter dazu schrieb, geht mit (G10). */
+  async function abandon(provider: NativeAgentProvider, snapshot: NativeSnapshot) {
+    await provider.close(snapshot.sessionId)
+    await provider.forget?.(snapshot.sessionId, snapshot.threadId)
+  }
+
   async function openBound(
     root: AbsolutePath,
     cwd: AbsolutePath,
@@ -242,7 +248,7 @@ export function createNativeSessions(
     const snapshot = reply.value
     const refused = checkBinding(snapshot, id, access.accountId, provider.id, allowed(root, cwd))
     if (refused) {
-      await provider.close(id)
+      await abandon(provider, snapshot)
       return { reason: refused }
     }
     return register(all.value, snapshot, root, cwd, folder, provider, seed)
@@ -307,7 +313,7 @@ export function createNativeSessions(
       sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') }
     )
     if (!item.attach(snapshot)) {
-      await provider.close(id)
+      await abandon(provider, snapshot)
       return { reason: 'busy' }
     }
     all.set(id, item)
@@ -315,6 +321,7 @@ export function createNativeSessions(
     if ('reason' in saved) {
       all.delete(id)
       await item.close()
+      await provider.forget?.(id, snapshot.threadId)
       discard(item.entry)
       item.dispose()
       return saved
