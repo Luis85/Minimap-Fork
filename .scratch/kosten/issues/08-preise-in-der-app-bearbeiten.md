@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 08: Preise in der App bearbeiten
@@ -14,12 +14,12 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Der Dialog zeigt je Modell die Preise je Million Tokens für Eingabe, Ausgabe, Cache schreiben (5 min und 1 h) und Cache lesen. Er nennt Stand und Quelle der eingebauten Tabelle und markiert eigene Werte und Modelle mit unbekanntem Preis.
-- [ ] „Übernehmen“ schreibt nur die geänderten Werte nach `prices.json` und rechnet die offenen Seiten neu. „Eingebaute Werte“ nimmt eigene Werte eines Modells zurück.
-- [ ] Ungültige Eingaben (keine Zahl, negativ) und halb ausgefüllte Zeilen zeigen eine Meldung, die Felder sind als ungültig markiert, und „Übernehmen“ ist dann gesperrt. Komma und Punkt gelten beide als Dezimalzeichen.
-- [ ] Öffnet man den Dialog über „Preis eintragen“, ist die Zeile dieses Modells hervorgehoben und ihr erstes Feld fokussiert.
-- [ ] Der Knopf „Preise konfigurieren“ steht im Kopf der Übersicht „Kosten“, ruhig gestaltet wie „Workflow konfigurieren“ der Feature-Liste. Die Links „Preis eintragen“ auf allen Kostenseiten öffnen denselben Dialog.
-- [ ] Deutsch und Englisch, Komponententests.
+- [x] Der Dialog zeigt je Modell die Preise je Million Tokens für Eingabe, Ausgabe, Cache schreiben (5 min und 1 h) und Cache lesen. Er nennt Stand und Quelle der eingebauten Tabelle und markiert eigene Werte und Modelle mit unbekanntem Preis.
+- [x] „Übernehmen“ schreibt nur die geänderten Werte nach `prices.json` und rechnet die offenen Seiten neu. „Eingebaute Werte“ nimmt eigene Werte eines Modells zurück.
+- [x] Ungültige Eingaben (keine Zahl, negativ) und halb ausgefüllte Zeilen zeigen eine Meldung, die Felder sind als ungültig markiert, und „Übernehmen“ ist dann gesperrt. Komma und Punkt gelten beide als Dezimalzeichen.
+- [x] Öffnet man den Dialog über „Preis eintragen“, ist die Zeile dieses Modells hervorgehoben und ihr erstes Feld fokussiert.
+- [x] Der Knopf „Preise konfigurieren“ steht im Kopf der Übersicht „Kosten“, ruhig gestaltet wie „Workflow konfigurieren“ der Feature-Liste. Die Links „Preis eintragen“ auf allen Kostenseiten öffnen denselben Dialog.
+- [x] Deutsch und Englisch, Komponententests.
 
 ## Comments
 
@@ -27,3 +27,5 @@ stage: build
 
 - 2026-12-08: Ersetzt „Verbrauch der Session an Kachel und Session-Baum“. Der Nutzer will an Kacheln und im Session-Baum keine Kosten.
 - 2026-12-08: Entschieden: Preise werden in der App per Dialog bearbeitet, nicht nur in `prices.json`. Die Kostenseite bekommt dafür den Knopf „Preise konfigurieren“.
+
+- 2026-12-19: Fertig gebaut (implement-feature). CI grün: Lauf [50486303561](https://github.com/MichaelKayos/Minimap/actions/runs/50486303561) auf `0017f429c`. Nach dem Review: Texte des Preisdialogs geglättet, Feinschliff (`5d4ae8b5a`, `b3cc85b2b`); dieselbe Wahl im Kopf statt zweier gleicher Komponenten (`f67968f43`). Bekannte Grenzen: „Eingebaute Werte“ je Zeile statt eines Knopfs für alle; Duplikat `CostMachineDialog.vue` und `ShellRenameDialog.vue` (fallow zeigt es, blockiert nicht). Von Hand prüfen: Preise-Dialog mit einer eigenen `prices.json`, „Preis eintragen“ von einer Kostenseite.

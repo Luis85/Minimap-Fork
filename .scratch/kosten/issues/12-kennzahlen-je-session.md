@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 
 # 12: Kennzahlen je Session
@@ -14,7 +14,7 @@ stage: build
 
 ## Abnahmekriterien
 
-- [ ] Je Session (Subagenten einzeln abrufbar und zur Session addiert) zählt der Leser aus 02 mit:
+- [x] Je Session (Subagenten einzeln abrufbar und zur Session addiert) zählt der Leser aus 02 mit:
   - Werkzeugaufrufe gesamt und je Werkzeug (`tool_use` in Assistenten-Zeilen, je `message.id` einmal), MCP-Werkzeuge erkennbar (`mcp__<server>__<werkzeug>`);
   - fehlgeschlagene Werkzeugaufrufe (`tool_result` mit `is_error: true`), gesamt und je Werkzeug;
   - Subagenten: Zahl und Zahl je Typ (`agentType` aus `agent-*.meta.json`);
@@ -24,10 +24,10 @@ stage: build
   - Verdichtungen (`system` mit `compact_boundary`, je `trigger`), genutzte Skills (Aufrufe des Werkzeugs `Skill` je Name), Websuchen und Abrufe (`usage.server_tool_use`);
   - Werkzeugzeit (`totalToolDuration`) und Modellzeit ohne Wiederholungen (`totalAPIDurationWithoutRetries`) aus `cost-state`;
   - verknüpfte Pull Requests (`pr-link`) und ob die Session in einem Worktree lief (`worktree-state`).
-- [ ] Bei einer Abzweigung zählen kopierte Zeilen nicht (Regel aus 02). Unbekannte Werkzeuge, Felder und Zeilenarten schaden nicht.
-- [ ] Gelesen werden nur Namen, Zahlen und Pfade: keine Prompts, Befehle, Werkzeug-Eingaben außer `file_path` und keine Ergebnisse.
-- [ ] Die Summen für Ticket, Feature, Epic und Ordner (Regeln aus 04) zählen jede Session einmal; geänderte Dateien zählen über Sessions hinweg je Pfad einmal.
-- [ ] Unit-Tests mit Fixtures unter `fixtures/claude-data/`, kein echtes `~/.claude`.
+- [x] Bei einer Abzweigung zählen kopierte Zeilen nicht (Regel aus 02). Unbekannte Werkzeuge, Felder und Zeilenarten schaden nicht.
+- [x] Gelesen werden nur Namen, Zahlen und Pfade: keine Prompts, Befehle, Werkzeug-Eingaben außer `file_path` und keine Ergebnisse.
+- [x] Die Summen für Ticket, Feature, Epic und Ordner (Regeln aus 04) zählen jede Session einmal; geänderte Dateien zählen über Sessions hinweg je Pfad einmal.
+- [x] Unit-Tests mit Fixtures unter `fixtures/claude-data/`, kein echtes `~/.claude`.
 
 ## Comments
 
@@ -35,3 +35,5 @@ stage: build
 
 - 2026-12-19: Vom Nutzer gewünscht: alles festhalten, was eine Session an auswertbaren Daten liefert (etwa Werkzeuge, Subagenten, geänderte Dateien, geänderte Zeilen). Entschieden: die Kennzahlen stehen überall, wo Kosten stehen (Übersicht, Epic, Feature, Ticket, Session, alle CSV). Die Pfade der geänderten Dateien bleiben lokal im Kostenbuch, damit ein Feature jede Datei einmal zählt; die Momentaufnahme fürs Team (09) bekommt nur Zahlen.
 - 2026-12-19: Quellen gesichtet an den Transkripten dieses Rechners (Claude Code 2.1.352): Zeilenarten `tools-used`, `system` (`turn_duration`, `compact_boundary`), `pr-link`, `worktree-state`, `file-history-snapshot`/`file-history-delta`; `cost-state` mit `totalLinesAdded`, `totalLinesRemoved`, `totalToolDuration`, `totalAPIDurationWithoutRetries`.
+
+- 2026-12-19: Fertig gebaut (implement-feature). CI grün: Lauf [50486303561](https://github.com/MichaelKayos/Minimap/actions/runs/50486303561) auf `0017f429c`. Nach dem Review: keine Änderung an den Kennzahlen selbst. Bekannte Grenze: Abzweigungs-Kopien sind nur gegen Fixtures geprüft; für assistant-Zeilen belegt, für user- und system-Zeilen unbelegt (kein echtes Fork-Transkript auf diesem Rechner). Das Kriterium ist deshalb mit diesem Vermerk abgehakt. Von Hand prüfen: echte Abzweigung (`claude --fork-session`) im Kostenbuch.
