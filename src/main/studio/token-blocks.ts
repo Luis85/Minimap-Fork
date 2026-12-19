@@ -7,7 +7,8 @@
  * des Fensters); die Tokens kommen aus dem Ordner des Fensters (D22).
  *
  * Geschrieben wird nur ohne Session oder bei *frei* (frisch gefragt, unmittelbar
- * davor, und nicht, während die App die Session ändert), immer mit `expect`
+ * davor, und nicht, während die App die Session ändert oder ein Auftrag für
+ * Prototyp oder Session wartet oder hinausgeht, N5), immer mit `expect`
  * auf den gelesenen Stand. Sonst und nach einer Ablehnung steht der Prototyp
  * auf „Tokens warten“; die App sieht nach, solange etwas wartet, und schreibt
  * beim nächsten *frei*. Je Prototyp läuft nur ein Versuch zugleich.
@@ -68,6 +69,11 @@ export interface TokenBlockParts {
   listedAfresh(sessionId: SessionId): Promise<ListedNow | undefined>
   /** Die App setzt die Session gerade fort oder beendet sie. */
   isChanging(sessionId: SessionId): boolean
+  /**
+   * Für den Prototyp oder seine Session wartet in diesem Lauf ein Auftrag oder
+   * geht gerade hinaus (N5, die Warteschlange der Aufträge): Gleich ist sie nicht mehr frei.
+   */
+  handoffPending(environment: AbsolutePath, prototypeId: string, sessionId: SessionId | undefined): boolean
   /** Ein Block wurde geschrieben, oder wer wartet, hat sich geändert, ohne dass jemand neu las. */
   changed(environment: AbsolutePath): void
   log: Pick<Logger, 'error'>
@@ -135,13 +141,16 @@ export function createTokenBlocks(parts: TokenBlockParts) {
     const placed = placeTokenBlock(read.text, target.designSystem, target.css)
     if ('reason' in placed) return 'skipped'
     if (!placed.changed) return 'current'
-    if (session && !(await isFree(session.id))) return 'waiting'
-    const written = await files.update(root.output, entry, () => placed.text, {
+    const pending = () => parts.handoffPending(target.environment, target.prototypeId, session?.id)
+    if (pending() || (session && !(await isFree(session.id)))) return 'waiting'
+    // Unmittelbar vor dem Schreiben, unter der Sperre der Datei, noch einmal: Kam ein Auftrag hinzu, nichts.
+    const written = await files.update(root.output, entry, () => (pending() ? undefined : placed.text), {
       expect: { version: read.version },
       maxBytes: MAX_PROTOTYPE_BYTES
     })
     // Eine Ablehnung (`changed`, `locked`, …) lässt „Tokens warten“ stehen; der nächste Versuch liest neu.
-    return 'reason' in written ? 'refused' : 'written'
+    if ('reason' in written) return 'refused'
+    return written.written ? 'written' : 'waiting'
   }
 
   /** Merkt, wer wartet, und gibt das Ergebnis nach außen. */
@@ -181,7 +190,9 @@ export function createTokenBlocks(parts: TokenBlockParts) {
       const session = await sessionOf(target.environment, target.prototypeId).catch(() => undefined)
       const listed = session && (await parts.listedNow(session.id).catch(() => undefined))
       const refused = Math.min(refusals.get(key) ?? 0, RETRIES + 1)
-      seen.push(`${key}:${session?.id}:${listed?.status}:${session && parts.isChanging(session.id)}:${refused}`)
+      const handoff = parts.handoffPending(target.environment, target.prototypeId, session?.id)
+      const changing = session && parts.isChanging(session.id)
+      seen.push(`${key}:${session?.id}:${listed?.status}:${changing}:${handoff}:${refused}`)
     }
     return seen.join('|')
   }

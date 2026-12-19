@@ -46,6 +46,7 @@ describe('Designsysteme anlegen, importieren, duplizieren, verknüpfen (design-s
         assignmentChanges: createAssignmentChanges(),
         sessions: { listedNow: async () => undefined, listedAfresh: async () => undefined },
         terminals: { isChanging: () => false },
+        handoffs: { pending: () => false },
         dialog: { chooseFile },
         now: () => new Date('2026-12-18T10:00:00.000Z'),
         pollMs: 10

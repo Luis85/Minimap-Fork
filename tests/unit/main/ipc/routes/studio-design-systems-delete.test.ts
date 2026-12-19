@@ -54,6 +54,7 @@ describe('Designsystem löschen mit Umhängen (design-systems/12, D15, D28, D34)
         assignmentChanges: createAssignmentChanges(),
         sessions: { listedNow: async () => undefined, listedAfresh: async () => undefined },
         terminals: { isChanging: () => false },
+        handoffs: { pending: () => false },
         dialog: { chooseFile: vi.fn(async () => null) },
         pollMs: 10
       })

@@ -32,6 +32,7 @@ describe('Token-Blöcke verknüpfter Prototypen (design-systems/08, D16, D20, D2
   let assigned: Record<string, SessionId>
   let worktree: string | undefined
   let blocks: TokenBlocks | undefined
+  let handoff: boolean
   const changed = vi.fn()
 
   function create(overrides: Partial<TokenBlockParts> = {}): TokenBlocks {
@@ -42,6 +43,7 @@ describe('Token-Blöcke verknüpfter Prototypen (design-systems/08, D16, D20, D2
       listedNow: async () => (status ? { status } : undefined),
       listedAfresh: async () => (status ? { status } : undefined),
       isChanging: () => changing,
+      handoffPending: () => handoff,
       changed,
       log: { error: vi.fn() },
       pollMs: 10,
@@ -79,6 +81,7 @@ describe('Token-Blöcke verknüpfter Prototypen (design-systems/08, D16, D20, D2
     session = sid('11111111-1111-4111-8111-111111111111')
     status = undefined
     changing = false
+    handoff = false
     assigned = {}
     worktree = undefined
     changed.mockClear()
@@ -134,6 +137,31 @@ describe('Token-Blöcke verknüpfter Prototypen (design-systems/08, D16, D20, D2
     const listedNow = vi.fn(async () => ({ status: 'free' as const }))
     expect(await create({ listedAfresh, listedNow }).sync(env, tokens())).toEqual([proto])
     expect(listedAfresh).toHaveBeenCalledWith(session)
+  })
+
+  it('wartet oder geht gerade ein Auftrag an die Session hinaus: „Tokens warten“, danach geschrieben (N5)', async () => {
+    assigned = { [proto]: session }
+    status = 'free'
+    handoff = true
+    const handoffPending = vi.fn(() => handoff)
+    const before = await sourceOf()
+    expect(await create({ handoffPending }).sync(env, tokens())).toEqual([proto])
+    expect(handoffPending).toHaveBeenCalledWith(env, proto, session)
+    expect(await sourceOf()).toBe(before)
+    // Zurückgehalten oder zugestellt, ohne dass sich der Stand der Session zeigt: Das Nachsehen merkt es.
+    handoff = false
+    await vi.waitFor(async () => expect(await sourceOf()).toContain(tokenBlock(ds, newer)), settled)
+  })
+
+  it('kommt ein Auftrag nach dem Fragen hinzu, prüft es unmittelbar vor dem Schreiben noch einmal', async () => {
+    assigned = { [proto]: session }
+    const listedAfresh = vi.fn(async () => {
+      handoff = true
+      return { status: 'free' as const }
+    })
+    const before = await sourceOf()
+    expect(await create({ listedAfresh }).sync(env, tokens())).toEqual([proto])
+    expect(await sourceOf()).toBe(before)
   })
 
   /** Dateien, bei denen jemand anderes die Quelle ändert, gleich nachdem Minimap sie gelesen hat; `times` Mal. */

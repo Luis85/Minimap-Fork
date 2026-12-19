@@ -32,6 +32,7 @@ import {
   readProjectDesign,
   restoreGuidanceHash,
   setDefaultDesignSystem,
+  type HandoffsPending,
   type NewDesignSystem,
   type AssignmentChanges
 } from '../../studio'
@@ -63,6 +64,8 @@ interface StudioDesignSystemsParts {
   /** Ob die Session eines Prototyps *frei* ist, bevor Minimap seinen Token-Block schreibt (D23). */
   sessions: Pick<Sessions, 'listedNow' | 'listedAfresh'>
   terminals: Pick<Terminals, 'isChanging'>
+  /** Ein Auftrag für Prototyp oder Session steht aus (N5): Der Token-Block wartet (D23). */
+  handoffs: Pick<HandoffsPending, 'pending'>
   /** Abstand des Nachsehens, solange Token-Blöcke warten; im Test klein. */
   pollMs?: number
   /** „Andere Datei …“ beim Importieren (design-systems/06). */
@@ -91,6 +94,7 @@ export function routeStudioDesignSystems(router: AppRouter, parts: StudioDesignS
     listedNow: (id) => parts.sessions.listedNow(id),
     listedAfresh: (id) => parts.sessions.listedAfresh(id),
     isChanging: (id) => parts.terminals.isChanging(id),
+    handoffPending: (environment, prototype, session) => parts.handoffs.pending(environment, prototype, session),
     changed: (environment) => watch.touch(environment),
     log: parts.log,
     ...(parts.pollMs !== undefined && { pollMs: parts.pollMs })
