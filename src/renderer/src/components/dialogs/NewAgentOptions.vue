@@ -5,6 +5,9 @@ import DefaultAgentChoice from '../sessions/DefaultAgentChoice.vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeStart } from '../../composables/use-native-start'
 import NativeStartPermissions from './NativeStartPermissions.vue'
+import OllamaStartOptions from './OllamaStartOptions.vue'
+import { useOllamaStart } from '../../composables/use-ollama-start'
+import { targets } from '../../../../shared/provider-settings'
 import type { TemplateAgent } from '../../../../shared/workflow/template-agent'
 const props = defineProps<{
   allowRoles?: boolean
@@ -23,6 +26,7 @@ const {
   connection,
   models,
   model,
+  effort,
   coding,
   fileApproval,
   profile,
@@ -37,6 +41,10 @@ const {
   start: startChat,
   canStart
 } = useNativeStart(props.initialFolder, props.instanceId, props.requirement)
+// Ollama: eigene Zustände, Modell mit Fähigkeit und „Denken“ statt der allgemeinen Modellwahl (ollama-integration/08).
+const ollama = props.instanceId === targets.ollama.instanceId
+const { status: loaded, think, preferred, recheck } = useOllamaStart(ollama, { model, effort, check })
+const ollamaStatus = computed(() => (ollama ? loaded.value : undefined))
 const role = ref<DefaultAgent | ''>('')
 const agent = computed(() => (props.allowRoles && role.value ? t.value.inboxProfile.presets[role.value] : undefined))
 function start(name: string, prompt: string) {
@@ -71,7 +79,16 @@ defineExpose({ start, canStart, locked, accepted, profile })
 </script>
 <template>
   <div class="agent-options">
-    <div class="access">
+    <OllamaStartOptions
+      v-if="ollamaStatus"
+      v-model:model="model"
+      v-model:think="think"
+      :status="ollamaStatus"
+      :preferred="preferred"
+      :locked="modelLocked"
+      @recheck="recheck"
+    />
+    <div v-else class="access">
       <div class="provider-summary">
         <span role="status" aria-atomic="true" :class="{ ready: connection === 'ready' }">{{ status }}</span>
       </div>
@@ -91,7 +108,7 @@ defineExpose({ start, canStart, locked, accepted, profile })
     </div>
     <small v-if="claude" class="claude-hint">{{ words.claude.billing }}</small>
     <template v-if="connection === 'ready'">
-      <label class="field">
+      <label v-if="!ollamaStatus" class="field">
         <span class="caption">{{ modelLabel }}</span>
         <select v-model="model" :disabled="modelLocked">
           <option v-for="id in models" :key="id" :value="id">{{ id }}</option>
@@ -173,6 +190,7 @@ select {
     align-items: end;
   }
   .agent-options > [role='alert'],
+  .agent-options > .ollama-options,
   .access {
     grid-column: 1/-1;
   }

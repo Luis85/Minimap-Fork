@@ -60,6 +60,23 @@ export const sessionDialogs: SessionDialogsMessages = {
       busy: 'In use',
       resumeFailed: 'Could not resume the session. Check your account and working folder.'
     },
+    ollama: {
+      model: 'Model',
+      think: 'Think',
+      states: {
+        missing: 'Not installed',
+        stopped: 'Not running',
+        empty: 'No models',
+        'no-tools': 'No model with tools',
+        ready: 'Ready'
+      },
+      abilities: { tools: 'Tools', chatOnly: 'Chat only' },
+      context: (tokens: string) => `Context ${tokens}`,
+      copy: 'Copy',
+      copied: 'Copied',
+      recheck: 'Check again',
+      install: 'ollama.com/download'
+    },
     title: 'New session',
     folder: 'Start folder',
     chatWorktree: {
