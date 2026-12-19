@@ -3,13 +3,19 @@ import { useEnvironmentStore } from './environment'
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef, watch } from 'vue'
 import type { SessionId } from '../../../shared/brands'
+import type { StoredSidebarContent } from '../../../shared/contract/stored-layout'
 import type { PaneId } from '../../../shared/pane'
 import { sessionByAnyId, type Session } from '../../../shared/session'
+import { api } from '../app/api'
+import { followOnce } from '../composables/use-followers'
+import { useWorkspaceSessionList } from '../composables/use-workspace-restore'
 import type { SidebarDragItem } from '../explorer/file-drag'
 import type { Content } from '../frame/layout'
 import { followSessionList } from '../frame/sidebar-follow'
+import { restoredSidebar, toStoredSidebar } from '../frame/sidebar-memory'
 import { openable } from '../sessions/session-facts'
 import { latest } from '../util/latest'
+import { reportError } from '../errors/report-error'
 import { useReviewChatStore } from './review-chat'
 import { useDrawerStore } from './drawer'
 import { useNewSessionStore } from './new-session'
@@ -18,6 +24,7 @@ import { useShellsStore } from './shells'
 import { useStudioSidebarStore } from './studio-sidebar'
 import { isReadOnly, useTerminalsStore } from './terminals'
 import { useViewStore, type DropTarget } from './view'
+import { useWorkspaceLibraryStore } from './workspace-library'
 
 type SidebarContent = Exclude<Content, { kind: 'file' }>
 type WorkspaceDestination = DropTarget | { slot: PaneId }
@@ -211,7 +218,88 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
     }
   )
 
+  /** Steht der gemerkte Inhalt schon in einem Feld des Arbeitsbereichs? */
+  const placed = (content: StoredSidebarContent): boolean =>
+    !!(content.kind === 'session' ? sessionPane(content.id) : shellPane(content.shell))
+
+  /** Die Shells, die das Fenster nach dem Neuladen noch offen hat; `undefined`, wenn das unklar ist. */
+  async function openShells(stored: StoredSidebarContent): Promise<ReadonlySet<string> | undefined> {
+    if (stored.kind !== 'shell') return new Set()
+    const kept = await shells.restore()
+    return kept && new Set([...kept].filter((id) => shells.byId(id)?.state === 'open'))
+  }
+
+  /** Erst nach der gemerkten Anordnung: Was dort in einem Feld steht, kommt nicht auch hierher. */
+  function arranged(signal: AbortSignal): Promise<void> {
+    const workspace = useWorkspaceLibraryStore()
+    return new Promise((resolve) => {
+      const stop = watch(
+        () => workspace.ready || signal.aborted,
+        (done) => {
+          if (!done) return
+          queueMicrotask(() => stop())
+          resolve()
+        },
+        { immediate: true }
+      )
+    })
+  }
+
+  /**
+   * Was der Nutzer in diesem Projekt zuletzt hineinlegte, sofern es noch gilt (D50); eine neue
+   * Wahl geht vor. Das Ergebnis ist die gemerkte Wahl; `sure`, wenn Sessions und Shells
+   * feststanden und eine verschwundene Wahl darum vergessen werden darf.
+   */
+  async function restore(signal: AbortSignal): Promise<{ stored: StoredSidebarContent | null; sure: boolean }> {
+    const stored = (await api.app.rightSidebar()) ?? null
+    if (!stored) return { stored, sure: true }
+    const [list, open] = await Promise.all([
+      useWorkspaceSessionList()(stored.kind === 'session', signal),
+      openShells(stored),
+      arranged(signal)
+    ])
+    if (signal.aborted || !list || !open) return { stored, sure: false }
+    if (selection.value) return { stored, sure: true }
+    const facts = { sessions: list, shells: open, openIds: terminals.openIds, readOnly: isReadOnly, inPane: placed }
+    const found = restoredSidebar(stored, facts)
+    if (found) selection.value = found.kind === 'shell' ? found : terminals.contentFor(found.session)
+    return { stored, sure: true }
+  }
+
+  /**
+   * Jedes Projekt behält seine Wahl (D50): Sie steht je Umgebung im Hauptprozess und kommt
+   * beim Öffnen des Fensters wieder. Gemerkt wird erst nach dem Laden, damit das leere
+   * Fenster die Wahl nicht überschreibt.
+   */
+  const follow = followOnce(() => {
+    const scope = new AbortController()
+    let loaded = false
+    let written = ''
+    const remember = (item: SidebarContent | undefined): void => {
+      const stored = toStoredSidebar(item)
+      if (!loaded || JSON.stringify(stored) === written) return
+      written = JSON.stringify(stored)
+      void api.app.setRightSidebar(stored)
+    }
+    const stop = watch(selection, remember)
+    restore(scope.signal)
+      .then(({ stored, sure }) => {
+        if (scope.signal.aborted) return
+        loaded = true
+        written = JSON.stringify(stored)
+        if (sure || selection.value) remember(selection.value)
+      })
+      .catch((error: unknown) => {
+        if (scope.signal.aborted) return
+        // Ohne gelesene Wahl merkt erst die nächste Wahl des Nutzers wieder etwas.
+        loaded = true
+        reportError('Seitenleiste wiederherstellen', error)
+      })
+    return [() => scope.abort(), stop]
+  })
+
   return {
+    follow,
     followsTab,
     sessionId,
     shellId,
