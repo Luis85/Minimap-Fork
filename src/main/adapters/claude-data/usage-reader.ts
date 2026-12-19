@@ -2,7 +2,7 @@
  * Liest den Verbrauch der Sessions einer Umgebung aus den Transkripten unter
  * `~/.claude/projects/` (kosten/02): je Session `<Session>.jsonl` und
  * `<Session>/subagents/agent-<ID>.jsonl`, in den Projektordnern der Umgebung und
- * ihrer Worktrees. Jede Datei wird ab der zuletzt gelesenen Stelle
+ * ihrer Worktrees (`projectFolders`). Jede Datei wird ab der zuletzt gelesenen Stelle
  * weitergelesen; eine ersetzte, gekürzte oder an Ort und Stelle neu geschriebene
  * Datei von vorn. Bei Subagenten kommt der Typ aus `agent-<ID>.meta.json`
  * dazu (kosten/12). Nicht gelesen wird `subagents/model-calls/` (Verdichtungen
@@ -98,12 +98,23 @@ async function withMeta(agent: FileRead, path: string): Promise<FileRead> {
   return meta ? { ...agent, meta } : agent
 }
 
-/** Die Projektordner, deren Name mit dem der Umgebung oder eines Worktrees beginnt; `undefined`, wenn `projects/` nicht lesbar ist. */
+/** Worktrees, die Claude Code selbst im Ordner anlegt (`.claude/worktrees/<Name>`), als Anfang des Projektordners. */
+const CLAUDE_WORKTREES = projectFolderName('/.claude/worktrees/')
+
+/**
+ * Die Projektordner der Umgebung und ihrer Worktrees: genau ihr Name (`projectFolderName`), unter Windows und macOS
+ * ohne Groß und klein; dazu die Worktrees von Claude Code in der Umgebung, auch entfernte, die Git nicht mehr nennt.
+ * Nachbarordner mit gleichem Anfang (`/x/app2`, `/x/app-alt`) gehören nicht dazu. `undefined`, wenn `projects/`
+ * nicht lesbar ist.
+ */
 async function projectFolders(projects: string, scope: UsageScope): Promise<string[] | undefined> {
-  const prefixes = [scope.environment, ...scope.worktrees].map(projectFolderName)
+  const key = (name: string) => (scope.platform === 'posix' ? name : name.toLowerCase())
+  const exact = new Set([scope.environment, ...scope.worktrees].map((path) => key(projectFolderName(path))))
+  const nested = key(projectFolderName(scope.environment) + CLAUDE_WORKTREES)
+  const wanted = (name: string) => exact.has(key(name)) || key(name).startsWith(nested)
   const entries = await readdir(projects, { withFileTypes: true }).catch(() => undefined)
   return entries
-    ?.filter((entry) => entry.isDirectory() && prefixes.some((prefix) => entry.name.startsWith(prefix)))
+    ?.filter((entry) => entry.isDirectory() && wanted(entry.name))
     .map((entry) => join(projects, entry.name))
     .sort()
 }

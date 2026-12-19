@@ -60,6 +60,32 @@ describe('Verbrauch der Umgebung aus den Transkripten', () => {
     expect(answers(state, scope, WORKTREE)).toBe(1)
   })
 
+  it('liest keine Nachbarordner mit gleichem Anfang, aber Worktrees von Claude Code im Ordner auch ohne Eintrag', async () => {
+    const { projects, scope, main, write } = setup()
+    write(main, `${ORIGIN}.jsonl`, text('thinking'))
+    write(join(projects, projectFolderName('/work/demo2')), `${FORK}.jsonl`, text('forkOwn'))
+    write(
+      join(projects, projectFolderName('/work/demo-old')),
+      '00000000-0000-4000-8000-000000000004.jsonl',
+      text('nextDay')
+    )
+    // Ein entfernter Worktree aus `.claude/worktrees/`, den Git nicht mehr nennt.
+    write(
+      join(projects, projectFolderName('/work/demo/.claude/worktrees/weg')),
+      `${WORKTREE}.jsonl`,
+      text('worktreeAnswer')
+    )
+    const state = await readUsage(projects, scope)
+    expect(Object.keys(state.sessions).sort()).toEqual([ORIGIN, WORKTREE])
+  })
+
+  it('findet die Ordner unter Windows und macOS ohne Groß und klein', async () => {
+    const { projects, scope, write } = setup()
+    write(join(projects, projectFolderName('/Work/Demo')), `${ORIGIN}.jsonl`, text('thinking'))
+    expect(Object.keys((await readUsage(projects, { ...scope, platform: 'win32' })).sessions)).toEqual([ORIGIN])
+    expect(Object.keys((await readUsage(projects, scope)).sessions)).toEqual([])
+  })
+
   it('liest ab der letzten Stelle weiter und zählt eine halbe Zeile erst, wenn sie ganz ist', async () => {
     const { projects, scope, main, write } = setup()
     const file = write(main, `${ORIGIN}.jsonl`, text('thinking'))
