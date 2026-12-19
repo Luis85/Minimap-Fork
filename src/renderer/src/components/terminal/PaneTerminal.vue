@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
  * Das Terminal einer Session in einem Feld (`LayoutPane.vue`): Kopfzeile, Rahmen
- * mit der Stelle, an die EnvironmentView das Terminal hängt (`stage`), und
- * darüber die Schritte des Aufbaus. EnvironmentView zeigt damit auch die neue
- * Session, deren Start im Terminal der App läuft (`startRequestId`); sie hat
- * noch kein Feld. Klassen wie `hidden` und `current` kommen über `placement`.
+ * mit der Stelle, an die EnvironmentView das Terminal hängt (`stage`), darüber
+ * die Schritte des Aufbaus, darunter die Fußzeile mit den Angaben der Session
+ * (`SessionFooter.vue`). EnvironmentView zeigt damit auch die neue Session,
+ * deren Start im Terminal der App läuft (`startRequestId`); sie hat noch kein
+ * Feld. Klassen wie `hidden` und `current` kommen über `placement`.
  */
 import { useTemplateRef, type ClassValue } from 'vue'
 import type { Failure } from '../../../../shared/failure'
@@ -13,6 +14,7 @@ import type { StartScreen } from '../../../../shared/terminal'
 import type { PaneId } from '../../../../shared/pane'
 import type { Build } from '../../sessions/start-steps'
 import SessionHeader from '../sessions/SessionHeader.vue'
+import SessionFooter from '../sessions/SessionFooter.vue'
 import StartOverlay from '../sessions/StartOverlay.vue'
 import StartTerminal from './StartTerminal.vue'
 import type { SessionId } from '../../../../shared/brands'
@@ -75,11 +77,13 @@ defineExpose({ stage })
         @key="(event) => emit('key', event)"
       />
     </div>
+    <!-- Vom ersten Bild an da, auch ohne Angaben: Das Terminal behält seine Größe (sessions/65). -->
+    <SessionFooter v-if="headed" :session-id="sessionId" :sessions="sessions" />
   </div>
 </template>
 
 <style scoped>
-/* Im Feld (LayoutPane.vue) wie beim Start in EnvironmentView.vue: Kopfzeile über dem Rahmen. */
+/* Im Feld (LayoutPane.vue) wie beim Start in EnvironmentView.vue: Kopfzeile über, Fußzeile unter dem Rahmen. */
 .fullscreen {
   display: flex;
   flex-direction: column;

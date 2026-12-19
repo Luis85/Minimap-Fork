@@ -79,7 +79,7 @@ function checkout(name: string): void {
     <header class="bar" :class="{ 'active-pane': active }" v-bind="handle">
       <div class="identity">
         <h1 class="title truncate">{{ t.gitBranches.remote.title }}</h1>
-        <p class="facts truncate">
+        <p class="facts inline-facts">
           <span class="fact mono">{{ t.gitBranches.remote.remoteName }}</span>
           <span v-if="countText" class="fact">{{ countText }}</span>
           <span class="fact" :title="fetchedTitle">{{ fetchedText }}</span>
