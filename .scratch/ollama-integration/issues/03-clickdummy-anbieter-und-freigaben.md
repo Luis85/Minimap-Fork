@@ -6,13 +6,13 @@
 
 **Blocked by:** 02
 
-**Status:** ready-for-human
+**Status:** resolved
 
 ## Abnahmekriterien
 
-- [ ] Clickdummy unter `.scratch/ollama-integration/prototype/ollama/` aus den echten Komponenten, gebaut mit `npm run clickdummy:build`.
-- [ ] Er zeigt die Zustände „nicht installiert“, „läuft nicht“, „kein Modell mit Werkzeugen“ und „bereit“, jeweils auch als Wort.
-- [ ] Die Abnahme durch den Nutzer steht in der Spec.
+- [x] Clickdummy unter `.scratch/ollama-integration/prototype/ollama/` aus den echten Komponenten, gebaut mit `npm run clickdummy:build`.
+- [x] Er zeigt die Zustände „nicht installiert“, „läuft nicht“, „kein Modell mit Werkzeugen“ und „bereit“, jeweils auch als Wort.
+- [x] Die Abnahme durch den Nutzer steht in der Spec.
 
 ## Comments
 - 2026-12-19: Runde 1 gebaut, [Clickdummy und Hash-Links](../prototype/ollama/README.md). Dialog und Chat aus echten Komponenten, Freigabe mit „Für diese Session erlauben“ durchgeklickt; Absturz- und Kontextgrund noch allgemein.

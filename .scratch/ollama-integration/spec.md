@@ -52,6 +52,10 @@ Entwicklerinnen und Entwickler, die mit lokalen Modellen arbeiten wollen, ohne C
 - **G25 · Plattformen:** macOS und Windows werden in Ticket 01 erforscht, bevor Ticket 04 gebaut wird. Abnahme nur nach Prüfung auf allen drei Systemen.
 - **G26 · Ticketschnitt:** siehe [Tickets](#tickets). 03 vor 08; 05 und 07 können sofort beginnen.
 
+## Clickdummy
+
+Abgenommen am 19. Dezember 2026 in Runde 1: [Clickdummy und Hash-Links](prototype/ollama/README.md). Die dort unter „Abweichungen zur App“ genannten Punkte lösen die Tickets 04, 06 und 07.
+
 ## Tickets
 
 [issues/](issues/)
