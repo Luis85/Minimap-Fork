@@ -188,6 +188,30 @@ describe('Momentaufnahme lesen (kosten/09)', () => {
     )
     expect(read?.sessions).toEqual([written.sessions[0]])
   })
+
+  it('lässt eine Session mit unendlicher oder negativer Zahl allein weg', () => {
+    const written = ownSnapshot()
+    const first = written.sessions[0]!
+    const withTokens = (input: number) => ({
+      ...first,
+      own: first.own.map((bucket, index) => (index ? bucket : { ...bucket, tokens: { ...bucket.tokens, input } }))
+    })
+    // `1e999` liest JSON als Infinity; `JSON.stringify` schreibt es nicht, darum als Text eingesetzt.
+    const infinite = JSON.stringify({ ...written, sessions: [withTokens(987654321), first] }).replace(
+      '987654321',
+      '1e999'
+    )
+    expect(readTeamSnapshot(infinite)?.sessions).toEqual([first])
+    const negative = [
+      withTokens(-5),
+      { ...first, metrics: { ...first.metrics, prompts: -1 } },
+      { ...first, metrics: { ...first.metrics, tools: { Read: -2 } } },
+      { ...first, reported: { kind: 'own', cost: { totalCostUSD: -1, byModel: {}, hasUnknownModelCost: false } } },
+      { ...first, runtime: { ms: -10, source: 'reported' } },
+      first
+    ]
+    expect(readTeamSnapshot(JSON.stringify({ ...written, sessions: negative }))?.sessions).toEqual([first])
+  })
 })
 
 describe('Team zusammenführen (kosten/09)', () => {

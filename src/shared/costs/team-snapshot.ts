@@ -11,10 +11,12 @@
  * Dateiname, Features und Epics, auch die lokale Verknüpfung aus kosten/13). Nie: Prompts, Inhalte, Werkzeugeingaben,
  * Pfade geänderter Dateien, der Worktree-Pfad, Titel der Sessions. Das Format steht in `docs/agents/issue-tracker.md`.
  *
- * Gelesen wird jede Datei über das Schema; eine ungültige oder neuere fällt ganz weg, eine ungültige Session allein.
+ * Gelesen wird jede Datei über das Schema; eine ungültige oder neuere fällt ganz weg, eine ungültige Session allein,
+ * auch eine mit unendlicher oder negativer Zahl.
  */
 import * as v from 'valibot'
 import { childEntry, ROOT_ENTRY, sessionIdSchema } from '../brands'
+import { isRecord } from '../util/as-object'
 import { ticketFileName, type CostData, type CostSession, type SharedLinks, type TeamInput } from './cost-data'
 import {
   bucketSchema,
@@ -99,7 +101,14 @@ const metricsSchema = v.object({
   reported: reportedMetricsSchema
 })
 
-const sessionSchema = v.object({
+/** Jede Zahl einer fremden Session ist endlich und nicht negativ: `1e999` liest JSON als Infinity, eine negative zöge ab. */
+function saneNumbers(value: unknown): boolean {
+  if (typeof value === 'number') return Number.isFinite(value) && value >= 0
+  if (Array.isArray(value)) return value.every(saneNumbers)
+  return isRecord(value) ? Object.values(value).every(saneNumbers) : true
+}
+
+const sessionFields = v.object({
   sessionId: sessionIdSchema,
   startedAt: v.exactOptional(text),
   endedAt: v.exactOptional(text),
@@ -113,6 +122,8 @@ const sessionSchema = v.object({
   metrics: metricsSchema,
   links: linksSchema
 })
+
+const sessionSchema = v.pipe(sessionFields, v.check(saneNumbers))
 
 export type SharedSession = v.InferOutput<typeof sessionSchema>
 
