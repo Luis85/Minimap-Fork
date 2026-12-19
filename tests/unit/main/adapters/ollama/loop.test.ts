@@ -64,7 +64,7 @@ describe('Die Schleife von Ollama', () => {
       tool_call_id: 'call_ceioyzdk',
       tool_name: 'read_file'
     })
-    // Der volle Kontext liegt in der eigenen Datei (G10), ohne Systemprompt.
+    // Der volle Kontext liegt in der eigenen Datei (G10), der Systemprompt nicht unter den Nachrichten (G36).
     const file = JSON.parse(await readFile(join(data, `${snapshot.threadId}.json`), 'utf8'))
     expect(file.model).toBe('qwen3:1.7b')
     expect(file.messages.map((item: { role: string }) => item.role)).toEqual(['user', 'assistant', 'tool', 'assistant'])

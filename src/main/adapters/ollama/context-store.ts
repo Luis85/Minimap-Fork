@@ -25,13 +25,19 @@ const message = v.object({
 const stored = v.object({
   version: v.literal(VERSION),
   model: v.nullable(name),
-  messages: v.array(message)
+  messages: v.array(message),
+  // Ältere Dateien haben keinen; dann fehlt er bis zum nächsten Lauf (G36).
+  system: v.optional(text)
 })
 
-/** Was eine Datei hält. `model` ist bis zum ersten Lauf leer. Der Systemprompt steht nicht darin (G17). */
+/**
+ * Was eine Datei hält. `model` ist bis zum ersten Lauf leer. Der Systemprompt ist keine Nachricht (G17); `system`
+ * hält den des letzten Laufs nur für die Session-Details nach einem Neustart (G36), jeder Lauf baut ihn neu.
+ */
 export interface OllamaContext {
   model: string | null
   messages: OllamaMessage[]
+  system?: string
 }
 
 type ContextRead = { value: OllamaContext } | { reason: 'missing' | 'corrupt' | 'storage' }
@@ -53,9 +59,9 @@ export function contextStore(folder: string) {
       return { reason: code === 'ENOENT' ? 'missing' : 'storage' }
     }
     const parsed = v.safeParse(stored, parsedJson(raw))
-    return parsed.success
-      ? { value: { model: parsed.output.model, messages: parsed.output.messages } }
-      : { reason: 'corrupt' }
+    if (!parsed.success) return { reason: 'corrupt' }
+    const { model, messages, system } = parsed.output
+    return { value: { model, messages, ...(system !== undefined && { system }) } }
   }
 
   async function write(thread: string, context: OllamaContext): Promise<boolean> {

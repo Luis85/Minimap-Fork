@@ -92,7 +92,8 @@ export function ollamaConversation(
   let active: Active | undefined
   let starting = false
   let closed: Promise<void> | undefined
-  let prompt: string | undefined
+  // Nach einem Neustart der gespeicherte des letzten Laufs (G36).
+  let prompt = context.system
   // Was die vorige Runde gesendet hat, für das Erkennen stiller Kürzung (G33).
   const sent = { tokens: 0 }
 
@@ -139,6 +140,7 @@ export function ollamaConversation(
     })
     if (closed) return false
     prompt = system
+    context.system = system
     const run: Active = {
       runId: input.runId,
       controller: new AbortController(),
