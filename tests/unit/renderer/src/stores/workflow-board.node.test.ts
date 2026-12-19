@@ -257,7 +257,7 @@ describe('Start im Epic (workflow-board/57)', () => {
     }
   })
 
-  it('startet ohne Dialog mit Epic und seinen nicht eingestellten Features, verknüpft nur mit dem Epic (kosten/11)', async () => {
+  it('startet ohne Dialog mit Epic und seinen nicht eingestellten Features, verknüpft nur mit dem Epic (kosten/13)', async () => {
     await useWorkflowBoardStore().startEpicSession('farm')
     const prompt = 'E Farm|Beschreibung: Der Hof.\n\n- Ställe: .scratch/staelle/spec.md'
     expect(started).toHaveBeenCalledWith({ model: 'opus', folder: '', name: 'Farm', prompt }, { epic: 'farm' })

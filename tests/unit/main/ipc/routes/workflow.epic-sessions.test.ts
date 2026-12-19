@@ -8,7 +8,7 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { routeHarness } from '@tests/support/route-harness'
 import { sid } from '@tests/fakes/session-id'
 
-// „Neue Session in diesem Epic“ (kosten/11): Die Verknüpfung landet nur in den App-Daten, je Umgebung des Fensters.
+// „Neue Session in diesem Epic“ (kosten/13): Die Verknüpfung landet nur in den App-Daten, je Umgebung des Fensters.
 const windowIn = (environment: string) => ({ kind: 'window', environment }) as unknown as Page
 
 function routes() {

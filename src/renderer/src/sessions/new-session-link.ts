@@ -64,7 +64,7 @@ export function linkRows(features: readonly Feature[], tickets: readonly Ticket[
 
 /**
  * Die Wahl im Feld: „Alpha“ für ein Feature, „Alpha #03 Titel“ für ein Ticket,
- * der Titel des Epics aus „Neue Session in diesem Epic“ (kosten/11); `''` ohne Wahl.
+ * der Titel des Epics aus „Neue Session in diesem Epic“ (kosten/13); `''` ohne Wahl.
  */
 export function linkLabel(
   link: SessionLink | undefined,

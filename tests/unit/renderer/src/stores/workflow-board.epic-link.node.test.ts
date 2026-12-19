@@ -9,7 +9,7 @@ import type { SessionLink } from '@src/renderer/src/sessions/dialog-preset'
 import type { SessionId } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
 
-// „Neue Session in diesem Epic“ (kosten/11): Nach dem Start merkt sich die App die Session lokal beim Epic.
+// „Neue Session in diesem Epic“ (kosten/13): Nach dem Start merkt sich die App die Session lokal beim Epic.
 let started: (link: SessionLink, sessionId: SessionId) => void
 
 beforeEach(() => {

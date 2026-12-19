@@ -381,7 +381,7 @@ export const workflow = {
     out: featureEditResult
   }),
   /**
-   * Verknüpft eine Session mit einem Epic (kosten/11): nur lokal, in
+   * Verknüpft eine Session mit einem Epic (kosten/13): nur lokal, in
    * `epic-sessions.json` des Benutzerdatenordners, nie im Repo. Schon
    * verknüpft gilt als gespeichert.
    */

@@ -2,7 +2,7 @@
 /**
  * Die Kostenseite eines Epics (kosten/07): Summe wie auf der Übersicht (jede Session einmal) mit
  * den Kennzahlen aus kosten/12, seine Features als Zeilen wie in der Feature-Liste mit „% des
- * Epics“ und die direkt mit ihm verknüpften Sessions (kosten/11).
+ * Epics“ und die direkt mit ihm verknüpften Sessions (kosten/13).
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'

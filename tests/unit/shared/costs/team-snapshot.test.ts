@@ -103,7 +103,7 @@ describe('Momentaufnahme schreiben (kosten/09)', () => {
     expect(text).not.toContain('transcriptMissing')
   })
 
-  it('nennt je Session die Zuordnung: Tickets als Feature, Nummer und Name, dazu Epics aus kosten/11', () => {
+  it('nennt je Session die Zuordnung: Tickets als Feature, Nummer und Name, dazu Epics aus kosten/13', () => {
     const written = ownSnapshot()
     expect(written.sessions.find((one) => one.sessionId === sid('a'))!.links).toEqual({
       tickets: [{ feature: 'alpha', number: '01', name: '01-anmelden' }],

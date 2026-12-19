@@ -25,7 +25,7 @@ interface FeatureLink {
 
 /**
  * Das Epic, an das eine Session aus „Neue Session in diesem Epic“ kommt
- * (kosten/11): nur lokal in den App-Daten, nie im Repo, und nicht im
+ * (kosten/13): nur lokal in den App-Daten, nie im Repo, und nicht im
  * Sessions-Reiter (workflow-board, Entscheidung 14).
  */
 interface EpicLink {

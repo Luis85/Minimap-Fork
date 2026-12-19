@@ -1,5 +1,5 @@
 /**
- * Sessions an einem Epic (kosten/11): `userData/epic-sessions.json`, für alle
+ * Sessions an einem Epic (kosten/13): `userData/epic-sessions.json`, für alle
  * Umgebungen in einer Datei, je Umgebung und Epic-ID die Session-IDs. Nur
  * „Neue Session in diesem Epic“ schreibt hinein. Gelöschte Epics räumt
  * niemand aus der Datei: Wer liest, nimmt nur die Epics, die es gibt

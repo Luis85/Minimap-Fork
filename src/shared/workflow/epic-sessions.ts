@@ -1,5 +1,5 @@
 /**
- * Sessions an einem Epic (kosten/11), der reine Teil: „Neue Session in diesem
+ * Sessions an einem Epic (kosten/13), der reine Teil: „Neue Session in diesem
  * Epic“ merkt sich die ID der neuen Session lokal beim Nutzer, in
  * `userData/epic-sessions.json`, nie im Repo. Die Datei hält je Umgebung (Pfad
  * des Ordners) und Epic-ID die Session-IDs, die älteste zuerst:

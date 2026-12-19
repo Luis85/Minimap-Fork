@@ -388,7 +388,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
    * mit den gemerkten Optionen und der Standard-Vorlage für „Session im Epic“.
    * Sie hängt an keinem Ticket und keinem Feature: Der Sessions-Reiter kennt keine Epics
    * (Entscheidung 14). Nach dem Start merkt sich die App lokal, dass sie zum Epic gehört
-   * (kosten/11), auch über „Mit Optionen …“. Ein nicht eingetragenes Epic hat die ID als
+   * (kosten/13), auch über „Mit Optionen …“. Ein nicht eingetragenes Epic hat die ID als
    * Titel und keine Beschreibung.
    */
   async function startEpicSession(id: string, choice?: TemplateChoice): Promise<void> {
@@ -409,7 +409,7 @@ export const useWorkflowBoardStore = defineStore('workflow', () => {
     }
   }
 
-  /** Merkt die gestartete Session lokal beim Epic (kosten/11); scheitert es, sagt es ein Hinweis. */
+  /** Merkt die gestartete Session lokal beim Epic (kosten/13); scheitert es, sagt es ein Hinweis. */
   async function linkEpicSession(epic: string, sessionId: SessionId): Promise<void> {
     const result = await api.workflow.linkEpicSession({ epic, sessionId }).catch((error: unknown) => {
       reportError('Session mit dem Epic verknüpfen', error)

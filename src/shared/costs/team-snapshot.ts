@@ -6,7 +6,7 @@
  * Je Session stehen nur Zahlen und IDs darin: Beginn und Ende, Tokens je Modell, Effort und Tag (Session und
  * Subagenten getrennt), gemeldete Kosten und Dauer, Route, Ursprung einer Abzweigung, die Kennzahlen aus kosten/12
  * als Zahlen (geänderte Dateien und Pull Requests nur gezählt) und die Zuordnung (Tickets als Feature, Nummer und
- * Dateiname, Features und Epics, auch die lokale Verknüpfung aus kosten/11). Nie: Prompts, Inhalte, Werkzeugeingaben,
+ * Dateiname, Features und Epics, auch die lokale Verknüpfung aus kosten/13). Nie: Prompts, Inhalte, Werkzeugeingaben,
  * Pfade geänderter Dateien, der Worktree-Pfad, Titel der Sessions. Das Format steht in `docs/agents/issue-tracker.md`.
  *
  * Gelesen wird jede Datei über das Schema; eine ungültige oder neuere fällt ganz weg, eine ungültige Session allein.

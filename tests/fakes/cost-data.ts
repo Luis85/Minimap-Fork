@@ -118,7 +118,7 @@ export interface CostBoard {
   tickets?: { path: string; feature: string; type?: string; sessions: string[]; title?: string; number?: string }[]
   features?: { id: string; epic?: string; sessions?: string[]; title?: string }[]
   epics?: { id: string; title: string }[]
-  /** Mit einem Epic verknüpfte Sessions (kosten/11). */
+  /** Mit einem Epic verknüpfte Sessions (kosten/13). */
   epicLinks?: Record<string, string[]>
   /** Nach der gestarteten Session die startende. */
   startedFrom?: Record<string, string>

@@ -7,7 +7,7 @@
  * Regeln: Session → Ticket über `sessions:` des Tickets, Ticket → Feature über
  * seinen Ordner, Session → Feature direkt über `sessions:` der `spec.md` (dann
  * bei keinem Ticket), Feature → Epic über `epic:`, Session → Epic über die
- * Verknüpfung aus kosten/11. Eine gestartete Session ohne eigene Verknüpfung
+ * Verknüpfung aus kosten/13. Eine gestartete Session ohne eigene Verknüpfung
  * erbt die ihrer startenden (*Gestartet aus*). Was nichts davon hat, steht
  * unter „Ohne Ticket“. Status und Archiv eines Tickets spielen keine Rolle;
  * ein gelöschtes Ticket oder Epic fehlt im Stand und gibt so seine Sessions frei.
@@ -28,7 +28,7 @@ export interface AssignmentInput {
   features: readonly Pick<Feature, 'id' | 'epic' | 'sessions'>[]
   /** `epics` aus der Workflow-Konfiguration. */
   epics: readonly WorkflowEpic[]
-  /** Sessions je Epic (kosten/11); unbekannte Epics fallen hier weg. */
+  /** Sessions je Epic (kosten/13); unbekannte Epics fallen hier weg. */
   epicLinks: EpicSessions
   /** Nach der gestarteten Session die startende, beide unter ihrer heutigen ID. */
   startedFrom: StartedFromPairs
@@ -46,7 +46,7 @@ interface SessionPlace {
   epics: string[]
   /** Features, an denen sie selbst hängt, nicht über ein Ticket. */
   directFeatures: string[]
-  /** Epics, mit denen sie selbst verknüpft ist (kosten/11). */
+  /** Epics, mit denen sie selbst verknüpft ist (kosten/13). */
   directEpics: string[]
   /** Die startende Session, wenn sie bekannt ist. */
   startedFrom?: SessionId
@@ -78,7 +78,7 @@ interface FeatureNode {
 interface EpicNode {
   id: string
   features: string[]
-  /** Mit dem Epic verknüpfte Sessions (kosten/11). */
+  /** Mit dem Epic verknüpfte Sessions (kosten/13). */
   direct: SessionId[]
   /** Alle Sessions des Epics, jede einmal. */
   sessions: SessionId[]

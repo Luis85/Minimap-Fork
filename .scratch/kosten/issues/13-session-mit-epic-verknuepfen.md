@@ -2,7 +2,7 @@
 stage: build
 ---
 
-# 11: Session mit Epic verknüpfen
+# 13: Session mit Epic verknüpfen
 
 **What to build:** Eine Session, die „Neue Session in diesem Epic“ startet, wird mit ihrem Epic verknüpft, damit ihre Kosten im Epic zählen statt unter „Ohne Ticket“.
 

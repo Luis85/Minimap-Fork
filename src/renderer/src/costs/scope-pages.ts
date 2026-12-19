@@ -3,7 +3,7 @@
  * (kosten/07). Jede Seite hat ihre Summe, in der jede Session einmal zählt, und ihre
  * Zeilen im Zeitraum: das Feature je Ticket (mit dem Hinweis auf geteilte Sessions)
  * und die Sessions am Feature selbst, das Ticket und „Ohne Ticket“ je Session, das
- * Epic je Feature und die direkt verknüpften Sessions (kosten/11). Die Session steht
+ * Epic je Feature und die direkt verknüpften Sessions (kosten/13). Die Session steht
  * in `session-page.ts`.
  */
 import type { SessionId } from '../../../shared/brands'
@@ -52,7 +52,7 @@ interface TicketPage extends ScopePage {
 
 interface EpicPage extends ScopePage {
   features: FeatureRow[]
-  /** Die mit dem Epic verknüpften Sessions (kosten/11) und ihre Summe. */
+  /** Die mit dem Epic verknüpften Sessions (kosten/13) und ihre Summe. */
   direct: SessionLine[]
   directTotal: CostTotal
 }

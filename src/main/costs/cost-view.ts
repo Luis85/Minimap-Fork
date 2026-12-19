@@ -1,7 +1,7 @@
 /**
  * Die Ansicht „Kosten“ im Hauptprozess (kosten/06): baut den Stoff (`CostData`)
  * für den Ordner eines Fensters aus Kostenbuch, Board, Workflow-Konfiguration,
- * Epic-Verknüpfungen (kosten/11), Session-Liste und Preisen, und merkt dem
+ * Epic-Verknüpfungen (kosten/13), Session-Liste und Preisen, und merkt dem
  * Kostenbuch die Zuordnung (`noteLinks`).
  *
  * Abo je Fenster: Nach `watch` liest sie nach, wenn die Session-Liste oder das

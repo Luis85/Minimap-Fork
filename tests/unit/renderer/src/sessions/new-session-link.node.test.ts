@@ -47,7 +47,7 @@ describe('linkLabel', () => {
     expect(linkLabel({ path: 'neu.md', stage: 'x' }, [alpha], tickets)).toBe('neu.md')
   })
 
-  it('nennt ein Epic aus „Neue Session in diesem Epic“ beim Titel, ein nicht eingetragenes bei der ID (kosten/11)', () => {
+  it('nennt ein Epic aus „Neue Session in diesem Epic“ beim Titel, ein nicht eingetragenes bei der ID (kosten/13)', () => {
     const epics = [{ id: 'farm', title: 'Farm' }]
     expect(linkLabel({ epic: 'farm' }, [alpha], tickets, epics)).toBe('Farm')
     expect(linkLabel({ epic: 'stadt' }, [alpha], tickets, epics)).toBe('stadt')
