@@ -5,17 +5,20 @@
 // tests/unit/extension-host/run.test.ts, Hinweis, Wort und Zeile tests/unit/renderer/src/stores/user-extensions.node.test.ts,
 // tests/unit/renderer/src/components/frame/EnvironmentStatusBar.test.ts und
 // tests/unit/renderer/src/components/settings/SettingsExtensionsGroup.test.ts.
-import { cp, rm } from 'node:fs/promises'
+import { cp, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { byRole, e2eRoot, expect, page, restartApp, test } from '../../support/harness.mjs'
+import { byRole, e2eRoot, expect, page, restartApp, test, waitUntil } from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { expectMainError } from '../../support/logged-errors.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
+import { project } from '../../support/shared.mjs'
 import { group, outlineEntry, settingsButton, useStartState } from './ausgangslage.mjs'
 
 const probe = fileURLToPath(new URL('../../../../fixtures/erweiterungen/absturz-probe', import.meta.url))
 const userExtensions = join(e2eRoot, 'profile', 'extensions')
+/** Eine Änderung im Ordner (`files.changed`) startet den Haupt-Teil der Probe (`activation.events`, erweiterungen/19). */
+const trigger = join(project, 'absturz-ausloeser.txt')
 
 // ohne Namen: Die Zeile der Liste hat keine Rolle mit Namen; sie trägt die Kennung als `data-extension`.
 const row = () => group('Erweiterungen').locator('[data-origin="user"] [data-extension="absturz-probe"]')
@@ -32,9 +35,12 @@ async function openExtensions() {
 nordlicht(({ openProject }) => {
   test.describe('Minimap einstellen › Eine Erweiterung stürzt ab', () => {
     useStartState()
-    test.afterEach(() => rm(userExtensions, { recursive: true, force: true }))
+    test.afterEach(async () => {
+      await rm(userExtensions, { recursive: true, force: true })
+      await rm(trigger, { force: true })
+    })
 
-    // 1. Nordlicht öffnen, die Probe in die Nutzerdaten legen, „Einstellungen“, „Erweiterungen“ → der Host startet ihren Haupt-Teil, sie stürzt ab, der Host startet einmal neu, sie stürzt wieder ab.
+    // 1. Nordlicht öffnen, die Probe in die Nutzerdaten legen, „Einstellungen“, „Erweiterungen“, eine Datei im Ordner ändern → der Host startet ihren Haupt-Teil, sie stürzt ab, der Host startet einmal neu, bei der nächsten Änderung stürzt sie wieder ab.
     // 2. → ein leiser Hinweis „„Absturz-Probe“ ist abgestürzt und wurde abgeschaltet“ ohne Aktion; die Probe steht als „fehlgeschlagen · abgestürzt“.
     // 3. „Dokumente“ in der Gliederung → das Fenster ist bedienbar, die Überschrift „Dokumente“ hat den Fokus.
     // 4. Minimap mit --safe-mode neu starten, Nordlicht öffnen → in der Statusleiste „ohne Erweiterungen“, einmal der Hinweis „Gestartet ohne Erweiterungen von Nutzern“; „Hilfe › Ohne Erweiterungen neu starten“ steht im Menü.
@@ -49,8 +55,16 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('Zwei Abstürze: leiser Hinweis ohne Knopf, Zustand mit Grund', async () => {
-        // Zwei Starts des Hosts mit Absturz; unter Last dauert das.
-        await expect(notice(crashNotice)).toBeVisible({ timeout: 30_000 })
+        // Zwei Starts des Hosts mit Absturz, je ausgelöst von einer Änderung im Ordner; unter Last dauert das.
+        let changes = 0
+        await waitUntil(
+          async () => {
+            await writeFile(trigger, `Änderung ${++changes}\n`)
+            return (await notice(crashNotice).count()) > 0
+          },
+          { timeout: 30_000, interval: 1_000, timeoutMsg: 'kein Hinweis auf den Absturz' }
+        )
+        await expect(notice(crashNotice)).toBeVisible()
         // Ohne Aktion: nur „Schließen“ wie jeder Hinweis.
         await expect(notice(crashNotice).getByRole('button')).toHaveText(['Schließen'])
         await expect(row()).toContainText('fehlgeschlagen · abgestürzt')
