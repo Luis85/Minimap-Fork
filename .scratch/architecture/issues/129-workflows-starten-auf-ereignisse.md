@@ -50,3 +50,9 @@ Vorschlag, bei der Triage zu bestätigen; vom Nutzer entschieden ist nur E2 des 
 ## Comments
 
 2026-12-19 (Orchestrator): Nutzerentscheidung vor implement-feature: Vorschläge in den Entscheidungen abgenommen, Status ready-for-agent; Blocker aus der parallelen Erweiterungs-Architektur gelockert (Bau auf main).
+
+2026-12-19 (Orchestrator), Hinweise aus 124, 128 und 131 für den Bau:
+- Der Filter `where` ist `matchesWhere` und `whereSchema` aus `src/shared/contract/events/where.ts` (124). Ihn nutzen, keinen zweiten bauen.
+- Den Haltepunkt `beforeRun` hat 128 gebaut (`src/main/workflows/monitor/index.ts:98`). Auslöser laufen über `triggers/index.ts:157`.
+- Die Git-Ereignisse aus 131 (`git.branch-changed`, `head-moved`, `status-changed`, `upstream-changed`, jeweils mit `environment` und `checkout`) melden nur, solange ein Fenster die Umgebung zeigt. Ohne Fenster meldet Git nichts. Darum muss der Abgleich mit dem gespeicherten Stand beim Öffnen auch Git abdecken. Ein Commit in einem neuen Repo meldet kein `head-moved`.
+- In verknüpften Worktrees gibt es nur `branch-changed` und `head-moved`.
