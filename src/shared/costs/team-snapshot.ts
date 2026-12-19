@@ -191,7 +191,15 @@ function sharedSessionOf(session: CostSession, links: SharedLinks): SharedSessio
   return shared
 }
 
-/** Die Momentaufnahme der eigenen Sessions (`data.sessions`, ohne die anderer Rechner). */
+/** Hat die Session Verbrauch: Tokens oder einen gemeldeten Betrag? Wie „Teuerste Sessions“ (kosten/06). */
+function used(session: CostSession): boolean {
+  const tokens = [...session.own, ...session.subagents].some(
+    ({ tokens: t }) => t.input + t.output + t.cacheWrite5m + t.cacheWrite1h + t.cacheRead > 0
+  )
+  return tokens || (session.reported.kind !== 'missing' && session.reported.cost.totalCostUSD > 0)
+}
+
+/** Die Momentaufnahme der eigenen Sessions mit Verbrauch (`data.sessions`, ohne die anderer Rechner). */
 export function teamSnapshotOf(
   data: Pick<CostData, 'sessions' | 'assignment' | 'names'>,
   machineName: string,
@@ -201,7 +209,7 @@ export function teamSnapshotOf(
     version: TEAM_SNAPSHOT_VERSION,
     machine: machineName,
     writtenAt,
-    sessions: data.sessions.map((session) => sharedSessionOf(session, linksOf(data, session.sessionId)))
+    sessions: data.sessions.filter(used).map((session) => sharedSessionOf(session, linksOf(data, session.sessionId)))
   }
 }
 

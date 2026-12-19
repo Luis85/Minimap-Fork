@@ -103,6 +103,17 @@ describe('Momentaufnahme schreiben (kosten/09)', () => {
     expect(text).not.toContain('transcriptMissing')
   })
 
+  it('lässt Sessions ohne Verbrauch weg: ohne Tokens und ohne gemeldeten Betrag', () => {
+    const cost = { totalCostUSD: 0.2, byModel: {}, hasUnknownModelCost: false }
+    const usage = [
+      ...input().usage,
+      sessionUsage('leer', {}),
+      sessionUsage('nur-gemeldet', { reported: { kind: 'own', cost } })
+    ]
+    const written = teamSnapshotOf(costDataOf(input({ usage })), 'x', '2026-12-19T10:00:00Z')
+    expect(written.sessions.map((one) => one.sessionId)).toEqual([sid('a'), sid('b'), sid('nur-gemeldet')])
+  })
+
   it('nennt je Session die Zuordnung: Tickets als Feature, Nummer und Name, dazu Epics aus kosten/13', () => {
     const written = ownSnapshot()
     expect(written.sessions.find((one) => one.sessionId === sid('a'))!.links).toEqual({
