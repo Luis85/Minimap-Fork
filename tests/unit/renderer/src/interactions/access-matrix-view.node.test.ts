@@ -21,7 +21,8 @@ import type { ComposeValues } from '@src/shared/interactions/quick/compose-tree'
 import { quickFrameOf, quickSentValuesOf } from '@src/shared/interactions/quick/read'
 import { sid } from '@tests/fakes/session-id'
 
-const itemOf = (values?: ComposeValues, content: unknown = access.example.content): FrameItem => {
+type Content = Parameters<typeof quickFrameOf>[0]
+const itemOf = (values?: ComposeValues, content: Content = access.example.content): FrameItem => {
   const frame = quickFrameOf(content)!
   return {
     interactionId: 'i57',

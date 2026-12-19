@@ -8,6 +8,7 @@ import { createInteractionFrame } from '@src/main/interaction-frame'
 import { createStoredController } from '@src/main/interaction-mcp'
 import { eventIdFrom, interactionIdFrom, type InteractionEventId } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
+import { isRecord } from '@src/shared/util/as-object'
 import { fakeBrowserHost } from '../../../fakes/browser-host'
 import { fakePage } from '../../../fakes/connection'
 import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
@@ -93,7 +94,8 @@ describe('access im App-Rahmen', () => {
     frame.select(window, I1, pick('reason', reason))
     expect(frame.send(window, I1, send('s1', { grants: all, reason }))).toMatchObject({ state: 'answered' })
     const [event] = controller.book().interactions['i1']?.events ?? []
-    const grants = event?.payload['grants']
+    const payload: unknown = event?.payload
+    const grants = isRecord(payload) ? payload['grants'] : undefined
     expect(Array.isArray(grants) && grants.length).toBe(900)
     expect(Array.isArray(grants) && grants.at(-1)).toEqual({ roleId: 'r29', resourceId: 'd29', access: 'write' })
   })
