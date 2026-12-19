@@ -82,7 +82,7 @@ export const interactions: InteractionMessages = {
   focusMode: 'Focus mode',
   focusModeEnd: 'Exit focus mode',
   notSentBecause: (reason) => `Not sent · ${reason}`,
-  block: { choice: 'Choice', compose: 'Composition' },
+  block: { choice: 'Choice', compose: 'Composition', budget: 'Day plan', scope: 'Task scope' },
   recommended: 'Recommended',
   compose: {
     amount: (value, unit) => (unit ? `${value} ${unit}` : String(value)),
@@ -96,5 +96,19 @@ export const interactions: InteractionMessages = {
     keepOrder: 'Keep this order',
     orderOpen: 'Order not set',
     optional: 'Optional'
+  },
+  plan: {
+    time: 'Available time',
+    minutes: (value) => `${value} min`,
+    changed: (value, original) => `${value} min instead of ${original}`,
+    tasks: 'Tasks',
+    used: (used, limit) => `${used} of ${limit} min`,
+    left: (minutes) => `${minutes} min free`,
+    over: (minutes) => `${minutes} min over`,
+    numbered: (index, label) => `${index}. ${label}`,
+    include: 'In scope',
+    exclude: 'Leave unchanged',
+    acceptance: 'Done when',
+    noBounds: 'No limits'
   }
 }

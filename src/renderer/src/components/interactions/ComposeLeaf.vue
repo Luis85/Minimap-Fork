@@ -7,8 +7,10 @@ import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { ComposeLeaf, ComposeValue } from '../../../../shared/interactions/quick/compose-tree'
 import { useInteractionsStore } from '../../stores/interactions'
 import ChoiceField from './ChoiceField.vue'
+import PlanField from './PlanField.vue'
 import RankingField from './RankingField.vue'
 import SliderField from './SliderField.vue'
+import TextField from './TextField.vue'
 
 const props = defineProps<{ item: FrameItem; leaf: ComposeLeaf; disabled?: boolean }>()
 const store = useInteractionsStore()
@@ -18,8 +20,17 @@ const valueOf = () => props.item.values?.[props.leaf.id]
 </script>
 
 <template>
+  <TextField
+    v-if="leaf.kind === 'text'"
+    :label="leaf.label"
+    :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
+    :optional="leaf.optional"
+    :disabled="disabled"
+    @pick="pick"
+  />
+  <PlanField v-else-if="leaf.kind === 'plan'" :leaf="leaf" :values="item.values" :disabled="disabled" @pick="pick" />
   <ChoiceField
-    v-if="leaf.kind === 'choice'"
+    v-else-if="leaf.kind === 'choice'"
     data-test="leaf-choice"
     :legend="leaf.label"
     :options="leaf.options"
