@@ -72,6 +72,13 @@ describe('Archiv der Agenten-Sessions', () => {
     expect(resumed.entry).not.toHaveProperty('archived')
     expect(changed).toHaveBeenCalledWith(root)
   })
+  it('holt eine fortgesetzte Session auch bei einem Speicherfehler aus dem Archiv', () => {
+    const resumed = item('active', { archived: true })
+    const { shelf, changed } = setup(resumed, [{ reason: 'storage' }])
+    shelf.revive(resumed)
+    expect(resumed.entry).not.toHaveProperty('archived')
+    expect(changed).toHaveBeenCalledWith(root)
+  })
   it('löscht den Verlauf nur einer freien beendeten Session und behält ihn bei einem Speicherfehler', () => {
     const ended = item('ended', { archived: true })
     const { shelf, all } = setup(ended, [{ reason: 'storage' }])

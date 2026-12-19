@@ -158,8 +158,7 @@ export const useSessionsStore = defineStore('sessions', () => {
     if ('value' in result) return { ok: true }
     const words = m().nativeChat.nativeManagement
     if (result.reason === 'busy') return { ok: false, failure: { kind: 'busy', message: words.archiveBusy } }
-    if (result.reason === 'gone')
-      return { ok: false, failure: { kind: 'gone', message: m().failures.rename.sessionGone } }
+    if (result.reason === 'gone') return { ok: false, failure: { kind: 'gone', message: words.archiveGone } }
     return { ok: false, failure: { kind: 'unexpected', message: words.failed } }
   }
 

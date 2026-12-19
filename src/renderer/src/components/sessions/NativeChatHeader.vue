@@ -71,6 +71,7 @@ const native = computed<NativePaneMenu>(() => {
     viewOnly: !!props.viewOnly,
     ended: end.action === 'deleteHistory',
     archived: !!session.value?.archived,
+    known: !!props.status,
     free: !end.blocked
   }
 })

@@ -14,6 +14,8 @@ export interface NativePaneMenu {
   ended: boolean
   /** Archiviert: „Wiederherstellen“ statt „Archivieren“ (native-agent-sessions/56). */
   archived: boolean
+  /** Der Stand der Session ist bekannt; vorher steht Beenden nicht im Menü, wie das ■. */
+  known: boolean
   /** Frei: Beenden geht; sonst nennt es den Grund. */
   free: boolean
 }
@@ -138,7 +140,7 @@ export const paneMenuCommands = {
   },
   'pane-native-close': {
     title: (m) => m.nativeChat.nativeManagement.close,
-    visible: (s) => !!s.native && !s.native.ended,
+    visible: (s) => !!s.native?.known && !s.native.ended,
     enabled: (s) => !!s.native?.free,
     reason: (m) => m.nativeChat.nativeManagement.interruptFirst,
     section: 'stop',

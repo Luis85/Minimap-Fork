@@ -158,7 +158,7 @@ describe('Archiv je Art', () => {
   })
   it.each([
     ['busy', 'busy', messages.nativeChat.nativeManagement.archiveBusy],
-    ['gone', 'gone', messages.failures.rename.sessionGone],
+    ['gone', 'gone', messages.nativeChat.nativeManagement.archiveGone],
     ['storage', 'unexpected', messages.nativeChat.nativeManagement.failed]
   ] as const)('übersetzt den Grund %s in eine lesbare Meldung', async (reason, kind, message) => {
     fakeApi().answer(native.archive, () => ({ reason }))

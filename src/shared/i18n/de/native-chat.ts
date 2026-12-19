@@ -50,6 +50,7 @@ export const nativeChat = {
     busy: 'Beende die Session und schließe ihre Gesprächsfelder in allen Fenstern.',
     failed: 'Die Aktion ist fehlgeschlagen. Versuche es erneut.',
     archiveBusy: 'Archivieren geht erst, wenn die Session beendet ist.',
+    archiveGone: 'Die Session gibt es nicht mehr.',
     disconnect: 'Codex abmelden',
     disconnectHint:
       'Minimap meldet Codex in allen Fenstern ab. Lokale Verläufe bleiben erhalten. Zum Fortsetzen brauchst du das ursprüngliche Konto.',

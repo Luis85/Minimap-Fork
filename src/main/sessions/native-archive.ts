@@ -70,12 +70,16 @@ export function nativeArchive<T extends ArchiveItem>(
   return {
     archive: (root: AbsolutePath, id: SessionId) => shelve(root, id, true),
     unarchive: (root: AbsolutePath, id: SessionId) => shelve(root, id, false),
-    /** Wer eine archivierte Session fortsetzt, holt sie zurück; sonst liefe sie unsichtbar. */
+    /**
+     * Wer eine archivierte Session fortsetzt, holt sie zurück; sonst liefe sie unsichtbar.
+     * Scheitert das Speichern, bleibt sie im Speicher nicht archiviert: Sie läuft ja, und
+     * das nächste Speichern hält den Stand fest, statt sie nach dem Lauf still zurückzulegen.
+     */
     revive(item: T) {
       if (!item.entry.archived) return
       mark(item.entry, false)
-      if ('reason' in save()) mark(item.entry, true)
-      else changed(item.entry.environment)
+      save()
+      changed(item.entry.environment)
     },
     deleteHistory
   }

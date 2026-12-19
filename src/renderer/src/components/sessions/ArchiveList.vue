@@ -67,6 +67,18 @@ const t = useMessages()
   padding: 8px 0;
 }
 
+/* Wie unter „Beendet“: In schmalen Spalten bricht der Titel über die Knöpfe. */
+@container (max-width: 370px) {
+  .row {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .title {
+    flex-basis: 100%;
+  }
+}
+
 .row-arrow {
   color: var(--muted);
 }

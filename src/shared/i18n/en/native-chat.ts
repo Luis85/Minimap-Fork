@@ -49,6 +49,7 @@ export const nativeChat = {
     busy: 'End the session and close its chat panes in all windows.',
     failed: 'The action failed. Try again.',
     archiveBusy: 'You can archive the session once it has ended.',
+    archiveGone: 'This session no longer exists.',
     disconnect: 'Sign out of Codex',
     disconnectHint:
       'Minimap will sign out of Codex in all windows. Local history will remain available. You will need the original account to resume a session.',

@@ -13,6 +13,7 @@ const free: NativePaneMenu = {
   viewOnly: false,
   ended: false,
   archived: false,
+  known: true,
   free: true
 }
 function state(native: Partial<NativePaneMenu> = {}, fields: Partial<PaneMenuState> = {}): PaneMenuState {
@@ -110,6 +111,11 @@ describe('das ⋯-Menü einer Agenten-Session (native-agent-sessions/55)', () =>
       enabled: true,
       danger: true
     })
+  })
+
+  it('ohne bekannten Stand steht Beenden nicht im Menü', () => {
+    const loading = menuEntries(paneMenuCommands, de, state({ known: false, free: false }), 'win32')
+    expect(ids(loading)).not.toContain('pane-native-close')
   })
 
   it('eine beendete Session lässt sich archivieren, eine archivierte wiederherstellen (native-agent-sessions/56)', () => {
