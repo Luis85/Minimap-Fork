@@ -36,6 +36,10 @@ export const COMPONENT_DOCS = {
   style: {
     intent: 'Compare visual directions on the same sample content.',
     returns: '{directionId,layout,palette,typeface,density,locked,target,comment?}'
+  },
+  architecture: {
+    intent: 'Show a C4 model as an informational report; viewing and navigating send nothing.',
+    returns: 'no answer'
   }
 } as const satisfies Record<QuickTypeName, ComponentDoc>
 

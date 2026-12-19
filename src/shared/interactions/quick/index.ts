@@ -20,6 +20,7 @@
  * Zweck und Modus folgen aus `purposes.ts`; ein eigener Zweck gehört dort hin.
  * Nichts sonst ändern: Werkzeugliste, Fähigkeiten und der Rahmen lesen dieses Verzeichnis.
  */
+import { architectureType } from './architecture'
 import { batchType } from './batch'
 import { budgetType } from './budget'
 import { bugType } from './bug'
@@ -47,7 +48,9 @@ const QUICK_TYPES = {
   bug: bugType,
   handoff: handoffType,
   // Stilauswahl (Ticket 47): Richtungen an denselben Beispieldaten, Entwurf als Ganzes in `values`.
-  style: styleType
+  style: styleType,
+  // C4-Architektur betrachten (Ticket 50): informativ, ohne Antwort; das Modell aus Ticket 49.
+  architecture: architectureType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
 /** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */

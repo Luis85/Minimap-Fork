@@ -197,7 +197,8 @@ function mainShortcut(event: KeyboardEvent): void {
 
     <footer class="frame-foot">
       <InteractionGrants v-if="open" :item="item" :locked="locked" :guest="tabId" @decided="reopen(true)" />
-      <div class="preview" :aria-label="t.interactions.preview" role="group">
+      <!-- Ein Bericht, der nur informiert (Ticket 50), hat keine Antwort und darum keine Vorschau. -->
+      <div v-if="item.state !== 'published'" class="preview" :aria-label="t.interactions.preview" role="group">
         <span class="preview-label" data-test="recipient">{{ recipient }}</span>
         <span class="preview-value" :data-test="preview.test">{{ preview.text }}</span>
         <span v-if="problem" class="problem" role="alert">{{ problemWordOf(problem, t.interactions) }}</span>
