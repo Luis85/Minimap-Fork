@@ -60,6 +60,11 @@ export const COMPONENT_DOCS = {
     intent:
       'Preview a migration without executing SQL: tables (at least two) and the row count of the first. Every table has primary key id; the new column goes into the first table, every other table references its id (one to many). Column names match ^[a-z][a-z0-9_]{0,62}$ and must not be id. No database connection.',
     returns: '{tableId,column,type:"TEXT"|"INTEGER",required,fill:""|0|null}'
+  },
+  access: {
+    intent:
+      'Propose permissions without granting them: roles and resources (1 to 50 each, unique ids; the full answer must fit into one event, about 30 × 30 cells with short ids), one level per role and resource, default none. Any level above none needs a reason. Changes no real permission and no provider configuration.',
+    returns: '{grants:[{roleId,resourceId,access:"none"|"read"|"write"}] (every cell once, role by role),reason}'
   }
 } as const satisfies Record<QuickTypeName, ComponentDoc>
 

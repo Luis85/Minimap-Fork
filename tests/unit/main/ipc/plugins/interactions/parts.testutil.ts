@@ -238,7 +238,8 @@ export async function startApp() {
     rmSync(base, { recursive: true, force: true })
   }
 
-  return { projects, controller, errors, calls, session, answer, snapshot, dispose }
+  // Ticket 57: Rahmen und App-Daten für Prüfungen, dass eine Antwort keine Rechte und keine Konfiguration ändert.
+  return { projects, userData, controller, frame, errors, calls, session, answer, snapshot, dispose }
 }
 
 export type App = Awaited<ReturnType<typeof startApp>>

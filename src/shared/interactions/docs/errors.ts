@@ -59,5 +59,31 @@ export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly Quick
       rule: 'invalid_value',
       when: 'fill does not match type and required ("" for TEXT, 0 for INTEGER, null if optional)'
     }
+  ],
+  // Ticket 57: Rechtevorschläge pro Rolle; Inhalt beim Anlegen, Antwort im Ereignis.
+  access: [
+    { path: '/content/roles', rule: 'too_few', when: 'no role' },
+    { path: '/content/resources', rule: 'too_few', when: 'no resource' },
+    { path: '/content/roles', rule: 'too_many', when: 'more than 50 roles' },
+    { path: '/content/resources', rule: 'too_many', when: 'more than 50 resources' },
+    {
+      path: '/content',
+      rule: 'too_many',
+      when: 'roles × resources too large: the full answer must fit into one event (64,000 characters)'
+    },
+    { path: '/content/roles/<i>/id', rule: 'unique_ids', when: 'two roles share an id' },
+    { path: '/content/resources/<i>/id', rule: 'unique_ids', when: 'two resources share an id' },
+    { path: '/content/roles/<i>/label', rule: 'not_empty', when: 'role name without visible text' },
+    {
+      path: '/content/grants',
+      rule: 'unknown_field',
+      when: 'content carries permissions; it only names roles and resources'
+    },
+    { path: '/payload/grants', rule: 'too_few', when: 'answer misses a cell' },
+    { path: '/payload/grants/<i>', rule: 'unique_ids', when: 'answer names a cell twice' },
+    { path: '/payload/grants/<i>/roleId', rule: 'known_option', when: 'answer names an unknown role' },
+    { path: '/payload/grants/<i>/resourceId', rule: 'known_option', when: 'answer names an unknown resource' },
+    { path: '/payload/grants/<i>/access', rule: 'allowed_value', when: 'level other than none, read or write' },
+    { path: '/payload/reason', rule: 'required', when: 'a level above none without a reason' }
   ]
 }

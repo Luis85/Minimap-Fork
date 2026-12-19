@@ -101,7 +101,8 @@ describe('get_capabilities', () => {
           'quiz',
           'api',
           'report',
-          'database'
+          'database',
+          'access'
         ]
       }
     })

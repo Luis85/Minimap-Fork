@@ -5,6 +5,7 @@ import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
 import { interactionApi } from './interaction-api'
 import { interactionDatabase } from './interaction-database'
+import { interactionAccessMatrix } from './interaction-access-matrix'
 import { interactionChat } from './interaction-chat'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionQuiz } from './interaction-quiz'
@@ -112,6 +113,8 @@ export const interactions = {
   api: interactionApi,
   /** Datenmodell und Migrationsvorschlag (Ticket 55). */
   database: interactionDatabase,
+  /** Rechtevorschläge pro Rolle (Ticket 57). */
+  accessMatrix: interactionAccessMatrix,
   style: interactionStyle,
   /** Die Standardvorlagen unter „Komponenten“ (Ticket 13). */
   templates: interactionTemplates,
@@ -146,7 +149,8 @@ export const interactions = {
     quiz: 'Quiz',
     api: 'API-Vergleich',
     report: 'Bericht',
-    database: 'Datenmodell'
+    database: 'Datenmodell',
+    access: 'Berechtigungen'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */

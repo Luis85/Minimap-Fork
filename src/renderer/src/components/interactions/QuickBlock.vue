@@ -8,6 +8,7 @@
 import type { Component } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { QuickTypeName } from '../../../../shared/interactions/quick/index'
+import AccessBlock from './AccessBlock.vue'
 import ApiBlock from './ApiBlock.vue'
 import ArchitectureBlock from './ArchitectureBlock.vue'
 import BatchBlock from './BatchBlock.vue'
@@ -40,7 +41,9 @@ const blocks = {
   api: ApiBlock,
   // Ticket 30: Befunde, Belege und Prüfungen, nur zum Lesen.
   report: ReportBlock,
-  database: DatabaseBlock
+  database: DatabaseBlock,
+  // Ticket 57: Rechtevorschläge als Matrix mit Begründung, nur Planung.
+  access: AccessBlock
 } satisfies Record<QuickTypeName, Component>
 </script>
 

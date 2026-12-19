@@ -23,6 +23,7 @@ import { batchDraftFits, batchFits, batchLeafSchema } from './compose-batch'
 import { matrixFits, matrixLeafSchema, weightsDraftFits, weightsFits, weightsLeafSchema } from './compose-matrix'
 import { apiFits, apiLeafSchema } from './compose-api'
 import { columnDraftFits, columnFits, databaseLeafSchema } from './compose-database'
+import { accessFits, accessLeafSchema } from './compose-access'
 
 /**
  * Eine ID, die als Schlüssel der Werte dient: kein Name, den jedes Objekt schon erbt (`__proto__`, `constructor`,
@@ -92,7 +93,9 @@ const leafSchema = v.variant('kind', [
   // API-Vergleich (Ticket 54): nur im Baum des Kurztyps api.
   apiLeafSchema(nodeId),
   // Datenmodell (Ticket 55): nur im Baum des Kurztyps database.
-  databaseLeafSchema(nodeId)
+  databaseLeafSchema(nodeId),
+  // Berechtigungsmatrix (Ticket 57): nur im Baum des Kurztyps access.
+  accessLeafSchema(nodeId)
 ])
 
 const stepsNode = v.strictObject({
@@ -148,6 +151,7 @@ export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'batch') return batchFits(leaf, value)
   if (leaf.kind === 'api') return apiFits(value)
   if (leaf.kind === 'database') return columnFits(value)
+  if (leaf.kind === 'access') return accessFits(leaf, value)
   if (leaf.kind === 'ranking')
     return (
       Array.isArray(value) &&

@@ -20,6 +20,7 @@
  * Zweck und Modus folgen aus `purposes.ts`; ein eigener Zweck gehört dort hin.
  * Nichts sonst ändern: Werkzeugliste, Fähigkeiten und der Rahmen lesen dieses Verzeichnis.
  */
+import { accessType } from './access'
 import { apiType } from './api'
 import { architectureType } from './architecture'
 import { batchType } from './batch'
@@ -62,7 +63,9 @@ const QUICK_TYPES = {
   // Bericht (Ticket 30): Befunde mit Beleg oder Lücke, nur informativ, ohne Antwort.
   report: reportType,
   // Datenmodell und Migrationsvorschlag (Ticket 55): im Rahmen ein Compose-Baum aus Spalte, Datentyp und Pflicht.
-  database: databaseType
+  database: databaseType,
+  // Rechtevorschläge pro Rolle (Ticket 57): im Rahmen ein Compose-Baum aus der Matrix und der Begründung.
+  access: accessType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
 /** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */

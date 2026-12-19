@@ -14,6 +14,7 @@ import {
 import { stylePayloadOf } from '../../../shared/interactions/quick/style'
 import { stylePreviewOf } from './style-view'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
+import { accessCountsWord } from './access-matrix-view'
 import { policyWord } from './api-view'
 import { fieldLabelOf } from './field-labels'
 import { planWord } from './plan-view'
@@ -67,6 +68,7 @@ function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMes
     return reviewValueWord(leaf, value, words)
   if (leaf.kind === 'api') return policyWord(value, words.api)
   if (leaf.kind === 'database') return String(value).trim()
+  if (leaf.kind === 'access') return accessCountsWord(leaf, value, words.accessMatrix, words.listed)
   // Ticket 45: Die Mehrfachauswahl nennt ihre gewählten Einträge.
   if (leaf.kind === 'many')
     return words.listed(
