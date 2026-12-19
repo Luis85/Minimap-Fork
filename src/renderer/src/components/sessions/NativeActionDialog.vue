@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Öffnet eine Aktion der Agenten-Session aus dem ⋯ des Feldes (native-agent-sessions/55):
+ * Öffnet eine Aktion der Agenten-Session aus dem ⋯ des Feldes (native-agent-sessions/80):
  * mit Begleitfläche dort, sonst als Dialog. Übergabe, „Arbeitsstand aus Chat“ und
  * Automatisierungen sind immer Dialoge. Schließt ein Dialog mit Fokus, geht der Fokus an den Entwurf (`focus`).
  */

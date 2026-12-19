@@ -7,7 +7,7 @@
  * „Terminal schließen“ und „Beenden“ stehen am Ende. Die Einträge kommen aus dem Register
  * (`paneMenuCommands`, user-interface/05). Schließt das Menü mit Esc oder Tab, kommt
  * der Fokus zurück an ⋯. Bei einer Agenten-Session (`native`) stehen ihre Aktionen und
- * Beenden darin; was sie tun, entscheidet die Kopfzeile (`native`, native-agent-sessions/55).
+ * Beenden darin; was sie tun, entscheidet die Kopfzeile (`native`, native-agent-sessions/80).
  */
 import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { menuEntries } from '../../../../shared/commands'

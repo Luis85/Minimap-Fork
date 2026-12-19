@@ -3,7 +3,7 @@ import type { Session } from '../../../../shared/session'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeArchive } from '../../composables/use-native-archive'
 
-/** Archivieren unter „Beendet“, Wiederherstellen im Archiv: für Agenten-Sessions (native-agent-sessions/56). */
+/** Archivieren unter „Beendet“, Wiederherstellen im Archiv: für Agenten-Sessions (native-agent-sessions/81). */
 const props = defineProps<{ session: Session }>()
 const t = useMessages()
 const { pending, toggle } = useNativeArchive()

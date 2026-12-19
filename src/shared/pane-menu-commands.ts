@@ -1,6 +1,6 @@
 import type { Group } from './command-types'
 
-/** Was das ⋯-Menü über eine Agenten-Session weiß (native-agent-sessions/55). */
+/** Was das ⋯-Menü über eine Agenten-Session weiß (native-agent-sessions/80). */
 export interface NativePaneMenu {
   /** Die Session hat einen Stand: Ihre Aktionen stehen im Menü. */
   actions: boolean
@@ -12,7 +12,7 @@ export interface NativePaneMenu {
   viewOnly: boolean
   /** Beendet: „Verlauf lokal löschen“ statt Beenden. */
   ended: boolean
-  /** Archiviert: „Wiederherstellen“ statt „Archivieren“ (native-agent-sessions/56). */
+  /** Archiviert: „Wiederherstellen“ statt „Archivieren“ (native-agent-sessions/81). */
   archived: boolean
   /** Der Stand der Session ist bekannt; vorher steht Beenden nicht im Menü, wie das ■. */
   known: boolean

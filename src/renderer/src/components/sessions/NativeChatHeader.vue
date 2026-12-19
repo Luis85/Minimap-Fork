@@ -2,7 +2,7 @@
 /**
  * Die Kopfzeile einer Agenten-Session: Identität, Status, Kontext, ■ Beenden und
  * ein ⋯, das Menü des Feldes mit Umbenennen, den Aktionen der Session und Beenden
- * (native-agent-sessions/55). Rechtsklick öffnet dasselbe Menü. Die gewählte Aktion
+ * (native-agent-sessions/80). Rechtsklick öffnet dasselbe Menü. Die gewählte Aktion
  * öffnet `NativeActionDialog`; Beenden und Löschen fragen wie auf der Kachel zurück.
  */
 import { computed, inject, useTemplateRef } from 'vue'

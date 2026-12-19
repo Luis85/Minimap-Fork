@@ -32,7 +32,7 @@ function state(native: Partial<NativePaneMenu> = {}, fields: Partial<PaneMenuSta
   }
 }
 
-describe('das ⋯-Menü einer Agenten-Session (native-agent-sessions/55)', () => {
+describe('das ⋯-Menü einer Agenten-Session (native-agent-sessions/80)', () => {
   it('Umbenennen, die Aktionen der Session, die Einträge des Feldes und Beenden am Ende', () => {
     const entries = menuEntries(paneMenuCommands, de, state(), 'win32')
     expect(ids(entries)).toEqual([
@@ -122,7 +122,7 @@ describe('das ⋯-Menü einer Agenten-Session (native-agent-sessions/55)', () =>
     expect(ids(loading)).not.toContain('pane-native-close')
   })
 
-  it('eine beendete Session lässt sich archivieren, eine archivierte wiederherstellen (native-agent-sessions/56)', () => {
+  it('eine beendete Session lässt sich archivieren, eine archivierte wiederherstellen (native-agent-sessions/81)', () => {
     const ended = menuEntries(paneMenuCommands, de, state({ ended: true, free: false }), 'win32')
     expect(ids(ended).slice(-2)).toEqual(['pane-native-archive', 'pane-native-delete-history'])
     expect(ended.at(-2)).toMatchObject({ label: de.sidebar.menu.archive, enabled: true, separated: true })

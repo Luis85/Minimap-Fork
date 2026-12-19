@@ -1,10 +1,10 @@
-# 56: Code in Antworten mit Syntaxfarben
+# 79: Code in Antworten mit Syntaxfarben
 
-**What to build:** Codeblöcke in Antworten einer nativen Session erscheinen mit Syntaxfarben wie in der Lesesicht und der Dateivorschau, ohne dass die laufende Antwort ruckelt oder der Kopierknopf aus 55 verloren geht.
+**What to build:** Codeblöcke in Antworten einer nativen Session erscheinen mit Syntaxfarben wie in der Lesesicht und der Dateivorschau, ohne dass die laufende Antwort ruckelt oder der Kopierknopf aus 78 verloren geht.
 
 **Type:** task
 
-**Blocked by:** 55
+**Blocked by:** 78
 
 **Status:** needs-triage
 
@@ -20,3 +20,4 @@ Heute rendert `NativeTranscript.vue` Antworten synchron mit `renderMessageMarkdo
   - Prüfung: standard · Komponententests · manual
 
 ## Comments
+- 2026-12-19: Umnummeriert von 56 auf 79; die Nummer war im Bereich doppelt vergeben (M15 und main).

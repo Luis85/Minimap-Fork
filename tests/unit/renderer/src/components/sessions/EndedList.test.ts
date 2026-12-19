@@ -152,7 +152,7 @@ describe('EndedList', () => {
     expect(wrapper.emitted('back')).toHaveLength(1)
   })
 
-  // native-agent-sessions/56: Archivieren steht an einer beendeten Agenten-Session neben dem Löschen.
+  // native-agent-sessions/81: Archivieren steht an einer beendeten Agenten-Session neben dem Löschen.
   it('archiviert eine beendete Agenten-Session aus der Liste', async () => {
     const agent = 'c80d23f9-41e1-46e6-9375-bdf46fff93be'
     const { wrapper, api } = mountList([ended(agent, { kind: 'native' }), ended('terminal')])

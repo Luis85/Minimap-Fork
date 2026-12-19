@@ -4,7 +4,7 @@ import { nativeEnd, nativeEndFailure, nativeEndLabel, nativeEndQuestion } from '
 
 const words = messagesFor('de').nativeChat.nativeManagement
 
-describe('Beenden einer Agenten-Session (native-agent-sessions/55)', () => {
+describe('Beenden einer Agenten-Session (native-agent-sessions/80)', () => {
   it('geht nur, wenn sie frei ist, und nennt sonst den Grund', () => {
     expect(nativeEnd('free')).toEqual({ action: 'close', blocked: false })
     expect(nativeEnd('running')).toEqual({ action: 'close', blocked: true })

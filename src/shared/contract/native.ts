@@ -71,7 +71,7 @@ const history = v.array(
 export const conversation = v.strictObject({ snapshot: nativeSnapshot, history })
 const current = reply(conversation)
 const accepted = reply(v.literal(true))
-/** Archivieren und Wiederherstellen (native-agent-sessions/56): eine geschlossene, eigene Liste der Gründe. */
+/** Archivieren und Wiederherstellen (native-agent-sessions/81): eine geschlossene, eigene Liste der Gründe. */
 const shelved = v.union([
   v.strictObject({ value: v.literal(true) }),
   v.strictObject({ reason: v.picklist(['busy', 'gone', 'storage']) })

@@ -7,7 +7,7 @@ import { useSessionsStore } from '../stores/sessions'
 /**
  * Archivieren oder Wiederherstellen einer Agenten-Session; ein Fehler kommt als
  * Meldung im Fenster. „Beendet“, „Archiviert“ und das ⋯ der Kopfzeile rufen
- * dasselbe (native-agent-sessions/56).
+ * dasselbe (native-agent-sessions/81).
  */
 export function useNativeArchive() {
   const sessions = useSessionsStore()
