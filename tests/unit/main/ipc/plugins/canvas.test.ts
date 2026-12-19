@@ -5,10 +5,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mainPlugins } from '@src/main/ipc/plugins'
 import { canvasMain } from '@src/main/ipc/plugins/canvas'
+import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
+import { createSettings } from '@src/main/settings'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { absolutePath, entryPath } from '@src/shared/brands'
 import { canvas } from '@src/shared/contract/canvas'
+import { fakeAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
+import { expectEvent, expectNoEvent, recordingEvents } from '@tests/fakes/event-sink'
 import { routeHarness } from '@tests/support/route-harness'
 
 const scopes = createConnectionScopes(vi.fn())
@@ -24,7 +28,7 @@ function setUp() {
     scopes,
     log: { error: vi.fn() }
   }
-  const own = { scope: { own: vi.fn(<T>(resource: T) => resource) } }
+  const own = { scope: { own: vi.fn(<T>(resource: T) => resource), publish: vi.fn() } }
   const provided = canvasMain.provides!(parts, {} as never, own.scope as never)
   const route = routeHarness((router) => canvasMain.routes(router, parts, { provided, used: {} as never }))
   return { files, route }
@@ -48,5 +52,54 @@ describe('Haupt-Teil der Canvas (erweiterungen/08)', () => {
       create: false,
       maxBytes: expect.any(Number)
     })
+  })
+})
+
+/** Mit dem Schalter der Liste und dem Ersatz des Sinks, wie im Zusammenbau (architecture/127). */
+function switched(update: () => Promise<unknown>) {
+  const files = { update: vi.fn(update), readText: vi.fn(async () => ({ reason: 'missing' })) }
+  const environment = { path: absolutePath('/projekte/demo'), name: 'demo' }
+  const log = { error: vi.fn(), info: vi.fn() }
+  const parts = {
+    files: files as never,
+    images: { forPage: vi.fn() } as never,
+    registry: { environmentOf: () => environment },
+    scopes,
+    log
+  }
+  const events = recordingEvents()
+  const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+  const route = routeHarness((router) => switchMainPlugins([canvasMain], router, parts, log, { settings, events }))
+  const save = () =>
+    route.call(canvas.save, { path: entryPath('pläne/board.canvas'), baseHash: 'alt', text: '{}' }, fakePage(1))
+  return { events, settings, save }
+}
+
+describe('Ereignis canvas.saved (architecture/127)', () => {
+  it('kommt, wenn das Speichern der App die Datei schrieb, mit Umgebung und Pfad', async () => {
+    const { events, save } = switched(async () => ({ version: 'neu' }))
+    expect(events.events).toEqual([])
+    await save()
+    expectEvent(events, 'canvas.saved', { environment: '/projekte/demo', canvas: 'pläne/board.canvas' })
+    expect(events.names()).toEqual(['canvas.saved'])
+  })
+
+  it('kommt nicht, wenn die Datei inzwischen anders war oder das Schreiben scheiterte', async () => {
+    const changed = switched(async () => ({ reason: 'changed' }))
+    expect(await changed.save()).toMatchObject({ kind: 'failed' })
+    expectNoEvent(changed.events, 'canvas.saved')
+    const failed = switched(async () => ({ reason: 'failed' }))
+    expect(await failed.save()).toMatchObject({ kind: 'failed' })
+    expectNoEvent(failed.events, 'canvas.saved')
+  })
+
+  it('abgeschaltet meldet sie nichts, wieder eingeschaltet wieder', async () => {
+    const { events, settings, save } = switched(async () => ({ version: 'neu' }))
+    settings.set('disabledPlugins', ['canvas'])
+    await expect(save()).rejects.toThrow()
+    expectNoEvent(events, 'canvas.saved')
+    settings.set('disabledPlugins', [])
+    await save()
+    expect(events.names()).toEqual(['canvas.saved'])
   })
 })

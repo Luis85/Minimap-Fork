@@ -46,7 +46,8 @@ const ORIGINS: Record<CoreEventName, readonly [extension: string, origin: string
   'workflow.run-ended': ['core', 'src/main/workflows/runs/events.ts'],
   'workflow.task-started': ['core', 'src/main/workflows/monitor/dispatch.ts'],
   'workflow.task-ended': ['core', 'src/main/workflows/runs/events.ts'],
-  'workflow.activation-changed': ['core', 'src/main/workflows/triggers/storage.ts']
+  'workflow.activation-changed': ['core', 'src/main/workflows/triggers/storage.ts'],
+  'canvas.saved': ['canvas', 'src/main/ipc/plugins/canvas/index.ts']
 }
 
 /**
