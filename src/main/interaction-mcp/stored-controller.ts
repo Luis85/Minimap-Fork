@@ -18,7 +18,8 @@ import type { Interaction } from '../../shared/interactions/interaction'
 import type { CapabilityScope } from '../../shared/interactions/mcp-results'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { InteractionStore, InteractionStoreReason } from '../ports/interaction-store'
-import { createBookController, type BookKeeping } from './book-controller'
+import { createBookController } from './book-controller'
+import type { BookKeeping } from './book-keeping'
 
 /** Was v1 umsetzt: eine Entscheidung als Custom-Seite, blockierend oder nicht blockierend. */
 const V1_SCOPE: CapabilityScope = {
@@ -32,11 +33,11 @@ const V1_SCOPE: CapabilityScope = {
 const reasonOf = ({ reason }: { reason: InteractionStoreReason }): Refusal<'conflict' | 'unavailable'> =>
   reason === 'conflict' ? refuse('conflict') : refuse('unavailable')
 
-/** Ein Grund, warum v1 eine Interaktion nicht umsetzt, mit dem Feld. */
-function outOfScope(interaction: Interaction): Refusal | undefined {
-  if (!V1_SCOPE.purposes.includes(interaction.purpose)) return refuse('unsupported', '/purpose')
-  if (!V1_SCOPE.modes.includes(interaction.mode)) return refuse('unsupported', '/mode')
-  if (!V1_SCOPE.levels.includes(interaction.level)) return refuse('unsupported', '/level')
+/** Ein Grund, warum der Controller eine Interaktion nicht umsetzt, mit dem Feld. */
+function outOfScope(scope: CapabilityScope, interaction: Interaction): Refusal | undefined {
+  if (!scope.purposes.includes(interaction.purpose)) return refuse('unsupported', '/purpose')
+  if (!scope.modes.includes(interaction.mode)) return refuse('unsupported', '/mode')
+  if (!scope.levels.includes(interaction.level)) return refuse('unsupported', '/level')
   const page = readCustomPage(interaction.content, interaction.schema)
   return 'reason' in page ? page : undefined
 }
@@ -51,7 +52,12 @@ const recipientOf = (interaction: Interaction): string =>
  */
 type Touched = Map<string, number>
 
-function storeKeeping(store: InteractionStore, touched: Touched, now: () => number): BookKeeping {
+function storeKeeping(
+  store: InteractionStore,
+  scope: CapabilityScope,
+  touched: Touched,
+  now: () => number
+): BookKeeping {
   /** Die Ansicht je Interaktion (lokale Auswahl); jeder Schreibschritt nimmt sie mit, keiner setzt sie zurück. */
   const views = new Map<string, CheckpointView>()
   const viewOf = (id: string): CheckpointView => views.get(id) ?? EMPTY_VIEW
@@ -61,8 +67,8 @@ function storeKeeping(store: InteractionStore, touched: Touched, now: () => numb
     return refused
   }
   return {
-    scope: V1_SCOPE,
-    refuses: outOfScope,
+    scope,
+    refuses: (interaction) => outOfScope(scope, interaction),
     restore(environmentId) {
       const loaded = store.load(environmentId)
       // Eine ganz unlesbare Datei gilt als leer: Erst das nächste Schreiben sichert sie und nennt den Verlust.
@@ -96,6 +102,10 @@ function storeKeeping(store: InteractionStore, touched: Touched, now: () => numb
       const acked = store.acknowledge(interaction.owner.environmentId, interaction.id, through)
       return 'reason' in acked ? reasonOf(acked) : acked.interaction
     },
+    pending(environmentId) {
+      const pending = store.pending(environmentId)
+      return 'reason' in pending ? undefined : pending.map(({ job }) => job)
+    },
     offered(interaction, event) {
       // Nur Antworten und der Ablauf haben einen Auftrag; `closed` meldet der Speicher als `missing`.
       store.markAttempt(interaction.owner.environmentId, interaction.id, event.eventId)
@@ -105,10 +115,14 @@ function storeKeeping(store: InteractionStore, touched: Touched, now: () => numb
 
 type ControllerParts = Parameters<typeof createBookController>[0]
 
-/** Der echte Controller über dem Speicher, mit der Zeit der letzten gespeicherten Änderung je Interaktion. */
-export function createStoredController(parts: ControllerParts, store: InteractionStore) {
+/**
+ * Der echte Controller über dem Speicher, mit der Zeit der letzten gespeicherten Änderung je Interaktion
+ * (`changedAt`, Ticket 07). `scope` weitet den Umfang nur für
+ * Tests (etwa alle drei Warteweisen, agent-driven-interactions/08); die App nimmt v1.
+ */
+export function createStoredController(parts: ControllerParts, store: InteractionStore, scope = V1_SCOPE) {
   const touched: Touched = new Map()
-  const controller = createBookController(parts, storeKeeping(store, touched, parts.now))
+  const controller = createBookController(parts, storeKeeping(store, scope, touched, parts.now))
   return Object.assign(controller, { changedAt: (id: string): number | undefined => touched.get(id) })
 }
 

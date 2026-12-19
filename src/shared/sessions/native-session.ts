@@ -14,6 +14,7 @@ import {
   threadId,
   tool
 } from './native-values'
+import { nativeBlock } from './native-blocks'
 const binding = { sessionId, providerId, accountId, threadId }
 const request = v.strictObject({
   requestId,
@@ -74,6 +75,7 @@ export const nativeEvent = v.variant('kind', [
     text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(100000))
   }),
   v.strictObject({ ...runEvent, kind: v.literal('tool'), tool }),
+  v.strictObject({ ...runEvent, kind: v.literal('block'), block: nativeBlock }),
   v.strictObject({ ...runEvent, kind: v.literal('unknown-message'), interactive: v.boolean() }),
   v.strictObject({ ...runEvent, kind: v.literal('requested'), request }),
   v.strictObject({
@@ -150,7 +152,12 @@ function applyRunEvent(state: Active, update: RunEvent, next: Omit<NativeSnapsho
   if (update.kind === 'context-usage')
     return { ...state, sequence: update.sequence, contextUsage: update.usage ?? undefined }
   if (update.kind === 'steered') return { ...state, sequence: update.sequence }
-  if (update.kind === 'tool' || update.kind === 'text-delta' || update.kind === 'unknown-message')
+  if (
+    update.kind === 'tool' ||
+    update.kind === 'block' ||
+    update.kind === 'text-delta' ||
+    update.kind === 'unknown-message'
+  )
     return { ...state, sequence: update.sequence }
   if (update.kind === 'resolved') return resolveRequest(state, update)
   if (update.kind === 'requested') {

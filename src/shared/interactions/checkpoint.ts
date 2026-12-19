@@ -110,6 +110,7 @@ const frameSchema = v.strictObject({
   expiresAt: v.optional(v.pipe(v.number(), v.safeInteger())),
   events: v.array(v.unknown()),
   acknowledged: cursorSchema,
+  handedOverAt: v.exactOptional(cursorSchema),
   requestKeys: v.optional(
     v.pipe(v.array(v.strictObject({ slot: text(16_384), fingerprint: text(64) })), v.maxLength(64))
   )
@@ -146,7 +147,7 @@ export function readStoredInteraction(raw: unknown): Interaction | undefined {
   const schema = rawSchema === undefined ? undefined : readAnswerSchema(rawSchema)
   if (schema && 'reason' in schema) return undefined
   const events = readEvents(rawEvents, rest.id, rest.version)
-  if (!events || rest.acknowledged > events.length) return undefined
+  if (!events || rest.acknowledged > events.length || (rest.handedOverAt ?? 0) > events.length) return undefined
   return {
     ...rest,
     ...(title !== undefined && { title }),
