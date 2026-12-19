@@ -5,7 +5,9 @@
  * Mitte die Seite des Agenten als eigener Gast, im Fuß Antwortvorschau und
  * Aktionen. Was die Seite meldet, ist nur ein Entwurf; erst „Senden“ im Rahmen
  * schickt ihn. Über der Fläche des Gastes liegt nichts aus der App: Die native
- * Ansicht des Gastes stünde darüber.
+ * Ansicht des Gastes stünde darüber. Ein Kurztyp hat keinen Gast: Sein Baustein
+ * (`QuickBlock`, Ticket 11, Q89) steht in derselben Fläche, mit demselben Kopf,
+ * Fuß, Sperre und Rückweg.
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { OWN_ANSWER_MAX } from '../../../../shared/contract/interactions'
@@ -15,14 +17,14 @@ import { useMessages } from '../../composables/use-i18n'
 import { useGuestBounds } from '../../composables/use-guest-bounds'
 import { useInteractionGuest } from '../../composables/use-interaction-guest'
 import { appShortcut } from '../../app/shortcut'
-import { previewOf, problemWordOf, technicalOf } from '../../interactions/frame-words'
+import { previewOf, problemWordOf, requestWordOf, technicalOf } from '../../interactions/frame-words'
 import { titleOf } from '../../sessions/status'
 import { useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
 import LoadingNotice from '../ui/LoadingNotice.vue'
-import InteractionFiles from './InteractionFiles.vue'
-import InteractionNetwork from './InteractionNetwork.vue'
+import InteractionGrants from './InteractionGrants.vue'
 import InteractionFrameHead from './InteractionFrameHead.vue'
+import QuickBlock from './QuickBlock.vue'
 
 const props = defineProps<{ item: FrameItem; hidden?: boolean }>()
 /** `later`: „Später“ klappt den Rahmen ein; die Frage bleibt offen und zählt weiter (bedienung.md). */
@@ -45,8 +47,9 @@ const guest = useInteractionGuest(
   () => props.item.version,
   life
 )
-const { tabId, failure: guestFailure, open: openGuest } = guest
-// Der Entwurf der eigenen Antwort liegt im Store, über Fragenwechsel (Ticket 07); steht dort Text, auch leer: schreiben.
+const { tabId, local, failure: guestFailure, open: openGuest } = guest
+// Die eigene Antwort im Entwurf liegt im Store und übersteht so einen Wechsel der Frage (Ticket 07); steht dort ein
+// Text, auch ein leerer, wird geschrieben.
 const writing = computed(() => store.ownDrafts[props.item.interactionId] !== undefined)
 const ownText = computed({
   get: () => store.ownDrafts[props.item.interactionId] ?? '',
@@ -65,16 +68,13 @@ const problem = computed(() => store.problems[props.item.interactionId])
 /** Der Gast liegt in einem anderen Fenster: Dort öffnete jemand dieselbe Frage. */
 const elsewhere = computed(() => problem.value === 'unauthorized' || props.item.shownHere === false)
 /** Lädt: Der Gast öffnet noch, oder sein Dokument ist nicht fertig; solange bleibt seine Ansicht weg. */
-const loading = computed(() => tabId.value === undefined || (tabId.value !== false && props.item.guestReady === false))
+const loading = computed(
+  () => !local.value && (tabId.value === undefined || (tabId.value !== false && props.item.guestReady === false))
+)
 /** Die Hauptaktion mit der Beschriftung, die der Agent vorschlägt (Q54), sonst „Senden“. */
 const mainLabel = computed(() => props.item.mainAction || t.value.interactions.send)
 /** Die Folgeaktion, die der Gast vorschlägt, als Vorschau: Aktion und Felder. */
-const request = computed(() => {
-  const proposal = open.value ? props.item.proposal : undefined
-  if (!proposal) return undefined
-  const { field, listed } = t.value.interactions
-  return listed([proposal.action, ...Object.entries(proposal.data).map(([name, value]) => field(name, String(value)))])
-})
+const request = computed(() => (open.value ? requestWordOf(props.item, t.value.interactions) : undefined))
 /** Der eigene Text, solange er geschrieben wird; er ersetzt in der Vorschau die Auswahl. */
 const own = computed(() => (writing.value && open.value ? ownText.value : undefined))
 const preview = computed(() => previewOf(props.item, t.value.interactions, own.value))
@@ -168,10 +168,17 @@ function mainShortcut(event: KeyboardEvent): void {
   <section ref="frame" class="frame" :aria-labelledby="`frame-${item.interactionId}`" @keydown.enter="mainShortcut">
     <InteractionFrameHead ref="head" :item="item" :session="session" />
 
-    <div ref="surface" class="frame-surface" role="region" :aria-label="t.interactions.page">
+    <div
+      ref="surface"
+      class="frame-surface"
+      :class="{ local }"
+      role="region"
+      :aria-label="item.block ? t.interactions.block[item.block] : t.interactions.page"
+    >
       <div v-if="loading" class="surface-notice">
         <LoadingNotice :label="t.interactions.pageLoading" />
       </div>
+      <QuickBlock v-else-if="local && item.block" :item="item" :block="item.block" :locked="locked || !open" />
       <div v-else-if="tabId === false" class="surface-notice">
         <p class="notice">
           {{
@@ -189,22 +196,7 @@ function mainShortcut(event: KeyboardEvent): void {
     </div>
 
     <footer class="frame-foot">
-      <InteractionFiles
-        v-if="open"
-        class="files"
-        :item="item"
-        :locked="locked"
-        :guest="tabId"
-        @decided="reopen(true)"
-      />
-      <InteractionNetwork
-        v-if="open"
-        class="files"
-        :item="item"
-        :locked="locked"
-        :guest="tabId"
-        @decided="reopen(true)"
-      />
+      <InteractionGrants v-if="open" :item="item" :locked="locked" :guest="tabId" @decided="reopen(true)" />
       <div class="preview" :aria-label="t.interactions.preview" role="group">
         <span class="preview-label" data-test="recipient">{{ recipient }}</span>
         <span class="preview-value" :data-test="preview.test">{{ preview.text }}</span>
@@ -313,16 +305,18 @@ function mainShortcut(event: KeyboardEvent): void {
   border-radius: var(--radius-m);
 }
 
+/* Ein Baustein steht in der Fläche selbst; sie rollt, wenn er höher ist. */
+.frame-surface.local {
+  padding: 12px;
+  overflow: auto;
+}
+
 .frame-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 14px;
-}
-
-.files {
-  width: 100%;
 }
 
 .preview {

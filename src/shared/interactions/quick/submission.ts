@@ -9,7 +9,7 @@
  * `eventId` noch einmal ergibt die gespeicherte Übermittlung.
  */
 import { checkAnswer } from '../answer-schema'
-import { submissionOf } from '../frame'
+import { submissionOf, type FrameSend } from '../frame'
 import type { InteractionEventId } from '../ids'
 import { isFinal, type Interaction } from '../interaction'
 import { refuse } from '../reasons'
@@ -42,4 +42,22 @@ export function quickSubmissionOf(interaction: Interaction, send: QuickSend) {
   if (!payload || (interaction.schema && checkAnswer(interaction.schema, payload)))
     return refuse('invalid_input', '/selection')
   return { submission: { eventId: send.eventId, version: send.version, kind: 'answer', payload } }
+}
+
+/**
+ * Eine Aktion im App-Rahmen (`FrameSend`, Ticket 11) für den Baustein eines
+ * Kurztyps: wie bei der Custom-Seite wird nur die Auswahl gesendet, die der
+ * Rahmen zeigte (`optionId`); weicht die lokale Auswahl inzwischen ab, ist das
+ * `conflict`. Dieselbe `eventId` noch einmal ergibt die gespeicherte Übermittlung.
+ */
+export function quickFrameSubmission(interaction: Interaction, send: FrameSend, draft: string | undefined) {
+  const shown = { version: send.version, eventId: send.eventId }
+  if (send.action === 'decline') return quickSubmissionOf(interaction, { ...shown, action: 'decline' })
+  if (send.action === 'own') return quickSubmissionOf(interaction, { ...shown, action: 'own', text: send.text ?? '' })
+  const known = interaction.events.some((event) => event.eventId === send.eventId)
+  if (!known && !isFinal(interaction.state)) {
+    if (send.optionId === undefined) return refuse('invalid_input', '/optionId')
+    if (send.optionId !== draft) return refuse('conflict', '/optionId')
+  }
+  return quickSubmissionOf(interaction, { ...shown, action: 'send', selection: { optionId: send.optionId } })
 }

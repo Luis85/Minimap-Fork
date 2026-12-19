@@ -78,7 +78,7 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
     const environment = harness.root
 
     const opened = await frame.open(window, interactionId)
-    if ('reason' in opened) throw new Error(opened.reason)
+    if (!('tabId' in opened)) throw new Error('reason' in opened ? opened.reason : 'ohne Gast')
     frame.propose(opened.tabId, { kind: 'selection', questionId: 'layout', optionIds: ['top'] })
     // Die Auswahl bleibt lokal: Der Agent sieht noch nichts.
     const before = await agent.call('wait_for_response', { interactionId, afterSequence: 0 })
@@ -120,18 +120,18 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
     expect(frame.items(environment)[0]?.sent?.delivery).toBe('delivered')
   })
 
-  it('nennt nur umgesetzte Zwecke und weist andere Inhalte ab', async () => {
-    const { controller } = setup(memoryInteractionStore(() => T0).store)
+  it('nennt nur umgesetzte Zwecke und nimmt choice als Baustein im Rahmen an', async () => {
+    const { controller, frame } = setup(memoryInteractionStore(() => T0).store)
     harness = await startHarness(controller)
     const agent = await harness.agent()
     const capabilities = await agent.call('get_capabilities')
     expect(capabilities.structured).toMatchObject({
       purposes: ['decision'],
       modes: ['blocking', 'non-blocking'],
-      levels: ['custom'],
-      contentTypes: ['custom']
+      levels: ['quick', 'custom'],
+      contentTypes: ['custom', 'choice']
     })
-    // choice ist geprüft, hat aber im App-Rahmen noch keinen Baustein (Ticket 11): kein Handler, kein Angebot.
+    // choice rendert als Baustein im App-Rahmen (Q89, Ticket 11): angenommen und im Rahmen gelistet.
     const choice = await agent.call('create_interaction', {
       requestKey: 'c-1',
       content: {
@@ -142,9 +142,22 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
         ]
       }
     })
-    expect(choice).toMatchObject({ isError: true, structured: { reason: 'unsupported', path: '/content/type' } })
-    const quiz = await agent.call('create_interaction', { ...customQuestion('q-1'), purpose: 'quiz' })
-    expect(quiz.structured).toMatchObject({ reason: 'unsupported', path: '/purpose' })
+    expect(choice).toMatchObject({ isError: false, structured: { state: 'pending' } })
+    expect(frame.items(harness.root).find((item) => item.block === 'choice')).toMatchObject({
+      question: { id: 'optionId', options: [{ id: 'a' }, { id: 'b' }] }
+    })
+    const quiz = await agent.call('create_interaction', {
+      requestKey: 'q-1',
+      purpose: 'quiz',
+      content: {
+        type: 'choice',
+        options: [
+          { id: 'a', label: 'A' },
+          { id: 'b', label: 'B' }
+        ]
+      }
+    })
+    expect(quiz).toMatchObject({ isError: true, structured: { reason: 'unsupported', path: '/purpose' } })
   })
 
   it('hält eine gespeicherte Antwort nach einem Neustart sichtbar und stellt sie danach zu', async () => {

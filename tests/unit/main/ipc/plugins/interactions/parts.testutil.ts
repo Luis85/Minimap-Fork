@@ -214,7 +214,7 @@ export async function startApp() {
   async function answer(id: InteractionId, optionId: string, eventId: string) {
     const window = fakePage(1)
     const opened = await frame.open(window, id)
-    if ('reason' in opened) throw new Error(opened.reason)
+    if (!('tabId' in opened)) throw new Error('reason' in opened ? opened.reason : 'ohne Gast')
     frame.propose(opened.tabId, { kind: 'selection', questionId: 'layout', optionIds: [optionId] })
     const version = controller.book().interactions[id]!.version
     return frame.send(window, id, { action: 'send', version, eventId: eventIdFrom(eventId)!, optionId })

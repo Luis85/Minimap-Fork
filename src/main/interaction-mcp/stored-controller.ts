@@ -7,34 +7,33 @@
  * Aufträge auf „Zugestellt“. Ein Ergebnis von wait_for_response mit Ereignis
  * zählt nur als Zustellversuch.
  *
- * Umgesetzt ist eine Custom-Seite mit einer Auswahl für eine Entscheidung
- * (`custom-page.ts`); alles andere ist `unsupported` und fehlt in
- * get_capabilities. `scope` nimmt für Tests auch registrierte Kurztypen. Die Ansicht (lokale Auswahl, Q33) geht mit jedem Stand in
+ * Umgesetzt ist eine Entscheidung als Custom-Seite mit einer Auswahl
+ * (`custom-page.ts`) oder als registrierter Kurztyp; alles andere ist
+ * `unsupported` und fehlt in get_capabilities. Die Ansicht (lokale Auswahl, Q33) geht mit jedem Stand in
  * den Speicher und überlebt einen Neustart.
  */
 import { EMPTY_VIEW, type CheckpointView } from '../../shared/interactions/checkpoint'
 import { readCustomPage } from '../../shared/interactions/custom-page'
 import { quickSchemaProblem } from '../../shared/interactions/quick/read'
 import type { Interaction } from '../../shared/interactions/interaction'
-import type { CapabilityScope } from '../../shared/interactions/mcp-results'
+import { CONTENT_TYPES, type CapabilityScope } from '../../shared/interactions/mcp-results'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { InteractionStore, InteractionStoreReason } from '../ports/interaction-store'
 import { createBookController } from './book-controller'
 import type { BookKeeping } from './book-keeping'
 
 /**
- * Was v1 umsetzt: eine Entscheidung als Custom-Seite, blockierend oder nicht
- * blockierend. Die Kurztypen (`quick/index.ts`, agent-driven-interactions/42)
- * sind geprüft und haben ihren Rückweg, aber noch keinen Baustein im
- * App-Rahmen (Q89, Ticket 11): Bis dahin sind sie hier `unsupported`, damit
- * kein Agent auf eine Seite wartet, die niemand sieht. Mit dem Baustein kommen
- * `'quick'` zu `levels` und die Typen zu `contentTypes`.
+ * Was v1 umsetzt: eine Entscheidung als Custom-Seite im Gast oder als Kurztyp
+ * (`quick/index.ts`, agent-driven-interactions/42), dessen Baustein im
+ * App-Rahmen rendert (Q89, Ticket 11), blockierend oder nicht blockierend.
+ * Jeder registrierte Kurztyp braucht seinen Baustein (`frame` im Verzeichnis
+ * und eine Zeile in den Bausteinen der Oberfläche); ein Test hält das fest.
  */
 const V1_SCOPE: CapabilityScope = {
   purposes: ['decision'],
   modes: ['blocking', 'non-blocking'],
-  levels: ['custom'],
-  contentTypes: ['custom']
+  levels: ['quick', 'custom'],
+  contentTypes: CONTENT_TYPES
 }
 
 /** Ein Grund des Speichers als Grund des Vertrags: veraltet bleibt `conflict`, alles andere `unavailable`. */

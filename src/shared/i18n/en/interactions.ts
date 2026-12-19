@@ -79,5 +79,7 @@ export const interactions: InteractionMessages = {
   pageEnded: { crashed: 'Page crashed', stopped: 'Page stopped', unloaded: 'Page unloaded' },
   focusMode: 'Focus mode',
   focusModeEnd: 'Exit focus mode',
-  notSentBecause: (reason) => `Not sent · ${reason}`
+  notSentBecause: (reason) => `Not sent · ${reason}`,
+  block: { choice: 'Choice' },
+  recommended: 'Recommended'
 }

@@ -14,6 +14,7 @@ import { FRAME_ACTIONS, type SentAnswer } from '../interactions/custom-page'
 import { GUEST_ENDS, type FrameItem } from '../interactions/frame'
 import { counterSchema, interactionEventIdSchema, interactionIdSchema, localIdSchema } from '../interactions/ids'
 import { INTERACTION_STATES, MAIN_ACTION_MAX } from '../interactions/interaction'
+import { QUICK_TYPE_NAMES } from '../interactions/quick/index'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { event, message, none, request, schemaOf } from './define'
 import { generation, rect } from './values'
@@ -45,8 +46,10 @@ const item = schemaOf<FrameItem>()(
     question: v.object({
       id: localIdSchema,
       text: v.exactOptional(text(2_000)),
-      options: v.array(v.object({ id: localIdSchema, label: text(200) }))
+      options: v.array(v.object({ id: localIdSchema, label: text(200), description: v.exactOptional(text(2_000)) }))
     }),
+    block: v.exactOptional(v.picklist(QUICK_TYPE_NAMES)),
+    recommendedId: v.exactOptional(localIdSchema),
     draft: v.exactOptional(localIdSchema),
     sent: v.exactOptional(sent),
     mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
@@ -68,10 +71,21 @@ const target = v.object({ interactionId: interactionIdSchema })
 export const interactions = {
   /** Die Fragen der Umgebung dieses Fensters im Rahmen, ohne geschlossene; abgelaufene mit ihrem Zustand. */
   items: request('interactions.items', { in: none, out: v.array(item), reads: true }),
-  /** Öffnet den Gast der aktiven Fassung in diesem Fenster; ein Gast eines anderen Fensters endet. */
+  /**
+   * Öffnet den Gast der aktiven Fassung in diesem Fenster; ein Gast eines anderen Fensters endet. Ein Baustein
+   * (`block`, Ticket 11) hat keinen Gast: Er gilt danach als in diesem Fenster gezeigt (`local`).
+   */
   open: request('interactions.open', {
     in: target,
-    out: v.union([v.object({ tabId: text(64) }), refused])
+    out: v.union([v.object({ tabId: text(64) }), v.object({ local: v.literal(true) }), refused])
+  }),
+  /**
+   * Die lokale Auswahl im Baustein eines Kurztyps (Ticket 11) für die gezeigte Fassung; sie sendet nie. Zeigt ein
+   * anderes Fenster die Frage, `unauthorized`; eine Custom-Seite wählt nur ihr Gast (`unsupported`).
+   */
+  select: request('interactions.select', {
+    in: v.object({ interactionId: interactionIdSchema, version: counterSchema, optionId: localIdSchema }),
+    out: v.union([item, refused])
   }),
   /** Die Fläche des Gastes in CSS-Pixeln des Fensters; verborgen mit `shown: false`. */
   reportBounds: message('interactions.report-bounds', {

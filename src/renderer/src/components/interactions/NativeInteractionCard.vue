@@ -4,6 +4,8 @@
  * Fassung, Auswahl und derselbe eigene Entwurf wie in der Übersicht, aus demselben Store. Senden, Ablehnen und die
  * eigene Antwort gehen gebunden an die gezeigte Fassung über den Hauptprozess; „Eigene Antwort“ und „Rückfrage“ öffnen
  * eine Absicht im Composer, der Nachrichtenentwurf bleibt. Die Großansicht ist freiwillig und führt zurück.
+ * Ein Kurztyp zeigt hier denselben Baustein wie im Rahmen (Ticket 11): Eine Option wählen setzt nur die lokale
+ * Auswahl, gesperrt, solange ein anderes Fenster die Frage zeigt.
  */
 import { computed, onMounted, useTemplateRef } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
@@ -15,6 +17,7 @@ import { askMessage, bindInChat, type ChatTarget } from '../../interactions/chat
 import { problemWordOf } from '../../interactions/frame-words'
 import { useInteractionsStore } from '../../stores/interactions'
 import InteractionStatus from './InteractionStatus.vue'
+import QuickBlock from './QuickBlock.vue'
 
 /** `anchored`: die Fassung, die der Agent an dieser Stelle zeigte; fehlt am Ende des Verlaufs. */
 const props = defineProps<{ item: FrameItem; kind: InteractionBlockKind; anchored?: number }>()
@@ -103,7 +106,13 @@ onMounted(() => {
       </button>
     </header>
     <p v-if="item.question.text" class="question" dir="auto">{{ item.question.text }}</p>
-    <ul v-if="item.question.options.length" class="options">
+    <QuickBlock
+      v-if="item.block && answerable"
+      :item="item"
+      :block="item.block"
+      :locked="busy || item.shownHere === false"
+    />
+    <ul v-else-if="item.question.options.length" class="options">
       <li v-for="option in item.question.options" :key="option.id" :class="{ chosen: option.id === item.draft }">
         <span dir="auto">{{ option.label }}</span>
         <span v-if="option.id === item.draft" class="status-word"> · {{ chat.chosen }}</span>

@@ -12,7 +12,9 @@
 import * as v from 'valibot'
 import type { SessionId } from '../brands'
 import type { CheckpointView } from './checkpoint'
-import { answerOf, pageOf, sentAnswerOf, type FrameAction, type PageQuestion, type SentAnswer } from './custom-page'
+import { answerOf, sentAnswerOf, type FrameAction, type SentAnswer } from './custom-page'
+import { frameQuestionOf, type FrameQuestion } from './frame-question'
+import type { QuickTypeName } from './quick/index'
 import type { InteractionEventId } from './ids'
 import { isFinal, type Interaction, type InteractionState } from './interaction'
 import type { Purpose } from './purposes'
@@ -26,7 +28,11 @@ export interface FrameItem {
   title?: string
   sessionId: SessionId
   state: InteractionState
-  question: PageQuestion
+  question: FrameQuestion['question']
+  /** Der Baustein, den der Rahmen selbst rendert (Kurztyp, Q89); fehlt bei einer Custom-Seite im Gast. */
+  block?: QuickTypeName
+  /** Die empfohlene Option eines Bausteins; keine Vorauswahl. */
+  recommendedId?: string
   /** Die Option der lokalen Auswahl im Gast, nur für die gezeigte Fassung. */
   draft?: string
   sent?: SentAnswer
@@ -67,18 +73,20 @@ type LocalParts = Pick<
   'proposal' | 'shownHere' | 'guestReady' | 'changedAt' | 'pendingDelivery' | 'guestEnded'
 >
 
-/** Die Frage im Rahmen oder `undefined`, wenn die Interaktion keine Custom-Seite ist. */
+/** Die Frage im Rahmen oder `undefined`, wenn die Interaktion weder Custom-Seite noch Kurztyp mit Baustein ist. */
 export function frameItemOf(interaction: Interaction, draft?: string, local: LocalParts = {}): FrameItem | undefined {
-  const page = pageOf(interaction)
-  if (!page) return undefined
-  const sent = sentAnswerOf(interaction)
+  const shown = frameQuestionOf(interaction)
+  if (!shown) return undefined
+  const sent = sentAnswerOf(interaction, shown.question.id)
   return {
     interactionId: interaction.id,
     version: interaction.version,
     ...(interaction.title !== undefined && { title: interaction.title }),
     sessionId: interaction.owner.sessionId,
     state: interaction.state,
-    question: page.question,
+    question: shown.question,
+    ...(shown.block && { block: shown.block }),
+    ...(shown.recommendedId !== undefined && { recommendedId: shown.recommendedId }),
     ...(draft !== undefined && { draft }),
     ...(sent && { sent }),
     ...(interaction.mainAction !== undefined && { mainAction: interaction.mainAction }),

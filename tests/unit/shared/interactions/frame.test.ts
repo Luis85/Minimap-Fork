@@ -159,23 +159,24 @@ describe('Gesendete Antwort und Statuswort', () => {
       submissionOf(opened(args), { action: 'send', version: 1, eventId: eid('e1'), optionId: 'top' }, 'top')
     ).submission
     const answered = ok(submitResponse(opened(args), raw, T0)).interaction
-    expect(sentAnswerOf(answered)).toEqual({ kind: 'answer', optionId: 'top', delivery: 'stored' })
+    expect(sentAnswerOf(answered, 'layout')).toEqual({ kind: 'answer', optionId: 'top', delivery: 'stored' })
     const item = frameItemOf(answered)
     expect(item && shownInFrame(item)).toBe(true)
     const acked = ok(acknowledge(answered, 1))
-    expect(sentAnswerOf(acked)?.delivery).toBe('delivered')
+    expect(sentAnswerOf(acked, 'layout')?.delivery).toBe('delivered')
     const done = frameItemOf(acked)
     expect(done && shownInFrame(done)).toBe(false)
   })
 
-  it('zeigt eine offene Frage mit Entwurf und lässt eine andere Art aus', () => {
+  it('zeigt eine offene Frage mit Entwurf, choice als Baustein und lässt eine andere Art aus', () => {
     expect(frameItemOf(opened(args), 'side')).toMatchObject({
       title: 'Navigation vergleichen',
       draft: 'side',
       state: 'pending',
       question: { id: 'layout' }
     })
-    expect(frameItemOf(opened())).toBeUndefined()
+    expect(frameItemOf(opened())).toMatchObject({ block: 'choice', question: { id: 'optionId' } })
+    expect(frameItemOf({ ...opened(), content: { type: 'diagram' } })).toBeUndefined()
   })
 
   it('nennt Quiz und Bericht als Zweck, eine Entscheidung ohne (Ticket 07)', () => {

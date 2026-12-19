@@ -74,7 +74,7 @@ async function setup(questions = 1) {
 
 async function openIn(frame: Awaited<ReturnType<typeof setup>>['frame'], window: number, id: InteractionId) {
   const opened = await frame.open(win(window), id)
-  if ('reason' in opened) throw new Error(opened.reason)
+  if (!('tabId' in opened)) throw new Error('reason' in opened ? opened.reason : 'ohne Gast')
   return opened.tabId
 }
 
