@@ -5,7 +5,7 @@
  * „Komponenten“. Gewählte Frage, Filter und Entwurf stehen im Store und überdauern den Wechsel zwischen Liste,
  * Testseite und anderen Ansichten. Auf schmalen Flächen steht die Liste über der Frage.
  */
-import { computed, watch } from 'vue'
+import { computed, onMounted, onUnmounted, watch } from 'vue'
 import { appShortcut as shortcut } from '../../app/shortcut'
 import { useMessages } from '../../composables/use-i18n'
 import { byUrgency } from '../../interactions/frame-words'
@@ -41,6 +41,9 @@ const origin = computed(() => {
   const target = store.returnTo
   return target && sessions.sessions?.find((one) => one.id === target.sessionId)
 })
+// Ein Rücksprung gilt nur für diesen Besuch: Wer anders hinausgeht, kommt nicht später an die alte Karte zurück.
+onMounted(() => (store.returning = undefined))
+onUnmounted(() => (store.returnTo = undefined))
 function back(): void {
   const target = store.returnTo
   const session = origin.value

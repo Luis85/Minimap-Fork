@@ -1,6 +1,7 @@
 // native-agent-sessions/47: Aus dem Chat geöffnet führt die Großansicht in dieselbe Session zurück, an die Karte,
 // die sie öffnete; sonst wie bisher zum Raster.
 import { flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import DecisionsView from '@src/renderer/src/components/interactions/DecisionsView.vue'
 import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
@@ -34,11 +35,11 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-function mountView() {
+function mountView(pinia?: Pinia) {
   const api = createFakeApi()
   api.answer(interactions.items, () => [item])
   api.answer(interactions.open, ({ interactionId }) => ({ tabId: `g-${interactionId}` }))
-  const mounted = mountWithApp(DecisionsView, { api })
+  const mounted = mountWithApp(DecisionsView, { api, ...(pinia && { pinia }) })
   useInteractionsStore().follow()
   return mounted
 }
@@ -69,4 +70,17 @@ it('geht ohne Rücksprung wie bisher zurück zum Raster', async () => {
   await flushPromises()
   await wrapper.get('header button').trigger('click')
   expect(wrapper.emitted('back')).toHaveLength(1)
+})
+
+it('vergisst den Rücksprung, wenn die Seite anders verlassen wird, und einen alten beim nächsten Besuch', async () => {
+  const pinia = createPinia()
+  setActivePinia(pinia)
+  const store = useInteractionsStore()
+  store.returning = 'alt'
+  const { wrapper } = mountView(pinia)
+  await flushPromises()
+  expect(store.returning).toBeUndefined()
+  store.returnTo = { sessionId: sid('s1'), interactionId: 'i1' }
+  wrapper.unmount()
+  expect(store.returnTo).toBeUndefined()
 })

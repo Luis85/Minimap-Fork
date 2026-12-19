@@ -39,13 +39,16 @@ async function act(): Promise<void> {
   if (problem) return intents.update(props.sessionId, { problem })
   if (current.intent.kind === 'own') {
     current.intent.apply?.(current.text)
+    intents.finish(props.sessionId)
     return emit('leave')
   }
   sending.value = true
   const sent = (await bridge?.sendText(current.intent.released?.(current.text) ?? current.text)) ?? false
   sending.value = false
-  if (sent) emit('leave')
-  else intents.update(props.sessionId, { problem: words.value.failed })
+  if (sent) {
+    intents.finish(props.sessionId)
+    emit('leave')
+  } else intents.update(props.sessionId, { problem: words.value.failed })
 }
 
 function key(event: KeyboardEvent): void {

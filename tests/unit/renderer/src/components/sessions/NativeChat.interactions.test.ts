@@ -84,7 +84,7 @@ async function open(value = free, items: FrameItem[] = [decision], observing = f
         capabilities: vi.fn().mockResolvedValue({
           value: {
             models: [{ id: 'm', efforts: [], defaultEffort: null }],
-            profiles: ['read-only', 'workspace-write'],
+            profiles: ['read-only', 'workspace'],
             features: { stream: 'confirmed', references: 'confirmed' },
             version: '1'
           }
@@ -162,6 +162,8 @@ it('sendet eine Rückfrage nur mit den freigegebenen Feldern, lesend und ohne de
   const { wrapper, pinia, start, store } = await open()
   const draft = useNativeChatStore(pinia).draftFor(sessionId)
   draft.text = 'Alter Entwurf'
+  // Der Entwurf darf schreiben und eine Shell nutzen; die Rückfrage nimmt davon nichts mit.
+  draft.options = { ...draft.options!, profile: 'workspace', shell: true }
   store.draftOwn('layout-choice', 'Privater Entwurf')
   await flushPromises()
   await button(card(wrapper, 'layout-choice'), 'Rückfrage').trigger('click')
@@ -178,8 +180,10 @@ it('sendet eine Rückfrage nur mit den freigegebenen Feldern, lesend und ohne de
   for (const hidden of ['Kopfleiste', 'top', 'Privater Entwurf', 'Alter Entwurf'])
     expect(input.prompt).not.toContain(hidden)
   expect(input.options.profile).toBe('read-only')
+  expect(input.options).not.toHaveProperty('shell')
   expect(input.references).toEqual([])
   expect(draft.text).toBe('Alter Entwurf')
+  expect(draft.options).toMatchObject({ profile: 'workspace', shell: true })
 })
 
 it('prüft die Bindung beim Senden erneut: Eine neue Fassung hält die Rückfrage samt Text auf', async () => {
@@ -264,4 +268,25 @@ it('gibt nach dem Rücksprung aus der Großansicht der auslösenden Karte den Fo
   await flushPromises()
   expect(document.activeElement).toBe(card(wrapper, 'layout-choice').get('.open').element)
   expect(store.returning).toBeUndefined()
+})
+
+it('hält zwei offene Seiten getrennt: Eine Rückfrage an die zweite verwirft den Text der ersten nicht', async () => {
+  const { draft: _draft, ...rest } = decision
+  const second: FrameItem = { ...rest, interactionId: 'theme-choice', title: 'Farbschema' }
+  const { wrapper, start } = await open(free, [decision, second])
+  await button(card(wrapper, 'layout-choice'), 'Rückfrage').trigger('click')
+  await flushPromises()
+  await wrapper.get('.native-intent textarea').setValue('Zur Navigation')
+  await button(card(wrapper, 'theme-choice'), 'Rückfrage').trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain('Rückfrage · Farbschema')
+  expect((wrapper.get('.native-intent textarea').element as HTMLTextAreaElement).value).toBe('')
+  await wrapper.get('.native-intent textarea').setValue('Zum Farbschema')
+  await button(card(wrapper, 'layout-choice'), 'Rückfrage').trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain('Rückfrage · Navigation')
+  expect((wrapper.get('.native-intent textarea').element as HTMLTextAreaElement).value).toBe('Zur Navigation')
+  expect(wrapper.get('.native-intent blockquote').text()).toContain('layout-choice')
+  expect(wrapper.get('.native-intent blockquote').text()).not.toContain('theme-choice')
+  expect(start).not.toHaveBeenCalled()
 })

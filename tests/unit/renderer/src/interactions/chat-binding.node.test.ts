@@ -103,6 +103,16 @@ describe('Interaktionen einer Session im Chat', () => {
     expect(chatItems(items, session, new Set(['i2'])).map((one) => one.interactionId)).toEqual(['i1'])
   })
 
+  it('lässt eine erledigte Interaktion am Ende weg, eine mit ausstehender Zustellung nicht', () => {
+    const delivered = item('d', {
+      state: 'answered',
+      sent: { kind: 'answer', optionId: 'side', delivery: 'delivered' }
+    })
+    const stored = item('s', { state: 'answered', sent: { kind: 'answer', optionId: 'side', delivery: 'stored' } })
+    const declined = item('x', { state: 'declined', sent: { kind: 'declined', delivery: 'delivered' } })
+    expect(chatItems([delivered, stored, declined], session, new Set()).map((one) => one.interactionId)).toEqual(['s'])
+  })
+
   it('nennt die Art aus dem Zweck', () => {
     expect(kindOf(item('i1'))).toBe('decision')
     expect(kindOf(item('i1', { purpose: 'quiz' }))).toBe('quiz')

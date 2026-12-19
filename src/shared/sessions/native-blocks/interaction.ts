@@ -3,7 +3,7 @@ import { counterSchema, ID_PATTERN } from '../../interactions/ids'
 import { defineBlock } from './envelope'
 
 /** Die Art einer Interaktion im Verlauf: geführte Schritte, Entscheidung, Quiz oder Bericht. */
-export const INTERACTION_BLOCK_KINDS = ['guided', 'decision', 'quiz', 'report'] as const
+const INTERACTION_BLOCK_KINDS = ['guided', 'decision', 'quiz', 'report'] as const
 export type InteractionBlockKind = (typeof INTERACTION_BLOCK_KINDS)[number]
 
 /**

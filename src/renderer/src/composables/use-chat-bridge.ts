@@ -7,7 +7,7 @@ import type { ChatState, ComposerIntent } from '../sessions/composer-intent'
  * Stand der Session, eine Absicht im Composer und einen Gesprächsbeitrag ohne den Nachrichtenentwurf. Ein Beitrag
  * geht immer nur lesend (`read-only`) hinaus: Weder Enter noch eine Rückfrage vergeben Rechte.
  */
-export interface ChatBridge {
+interface ChatBridge {
   readonly sessionId: SessionId
   readonly state: Readonly<Ref<ChatState>>
   begin(intent: ComposerIntent): void

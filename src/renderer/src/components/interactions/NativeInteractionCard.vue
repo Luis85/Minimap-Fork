@@ -51,6 +51,7 @@ function own(): void {
   const seen = target.value
   bridge?.begin({
     kind: 'own',
+    key: `own:${seen.interactionId}`,
     subject: name.value,
     text: ownDraft.value ?? '',
     refusal: () => refusalOf('answer', seen),
@@ -62,6 +63,7 @@ function ask(): void {
   const seen = target.value
   bridge?.begin({
     kind: 'ask',
+    key: `ask:${seen.interactionId}`,
     subject: name.value,
     refusal: () => refusalOf('ask', seen),
     released: (text) => askMessage(chat.value, current() ?? props.item, text)

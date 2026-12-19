@@ -30,6 +30,7 @@ function request(): void {
   const seen = item && { sessionId: props.sessionId, interactionId: item.interactionId, version: item.version }
   bridge.begin({
     kind: 'request',
+    key: `request:${item?.interactionId ?? ''}`,
     subject: item ? t.value.interactions.questionName(item.title, item.question.text) : chat.value.latestAnswer,
     refusal: () => {
       const state = bridge.state.value

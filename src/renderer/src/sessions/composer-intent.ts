@@ -6,10 +6,12 @@ import type { SessionStatus } from '../../../shared/session'
  * die Bitte um eine interaktive Darstellung (`request`, Q12). Eine Absicht hat ihr eigenes Feld: Der
  * Nachrichtenentwurf mit Anhängen bleibt unberührt und ist nach „Zur Nachricht“ oder Escape wieder da.
  */
-export type IntentKind = 'own' | 'ask' | 'request'
+type IntentKind = 'own' | 'ask' | 'request'
 
 export interface ComposerIntent {
   kind: IntentKind
+  /** Art und Bezug (etwa `ask:<Interaktion>`): Unter ihm behält der Composer den Text, auch über eine andere Absicht. */
+  key: string
   /** Der sichtbare Bezug: die konkrete Frage, Aufgabe oder Antwort. */
   subject: string
   /** Der Anfangstext des Felds (bei `own` der bisherige eigene Entwurf). */

@@ -2,7 +2,6 @@ import type { InteractionChatMessages } from '../de/interaction-chat'
 
 export const interactionChat: InteractionChatMessages = {
   kind: { guided: 'Guided steps', decision: 'Decision', quiz: 'Quiz', report: 'Report' },
-  label: 'Interaction',
   open: 'Open large view',
   ask: 'Follow-up question',
   own: 'Own answer',

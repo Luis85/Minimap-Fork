@@ -8,8 +8,9 @@ import type { InteractionChatMessages, ReleasedFields } from '../../../shared/i1
 import type { FrameItem } from '../../../shared/interactions/frame'
 import type { InteractionBlockKind } from '../../../shared/sessions/native-blocks/interaction'
 import type { ChatState } from '../sessions/composer-intent'
+import { sectionOf } from './decision-list'
 
-export type ChatRefusal = keyof InteractionChatMessages['refusal']
+type ChatRefusal = keyof InteractionChatMessages['refusal']
 
 /** Was eine Aktion im Chat bindet: die Session des Chats, die Interaktion und die Fassung, die er zeigt. */
 export interface ChatTarget {
@@ -57,9 +58,18 @@ export const askMessage = (words: InteractionChatMessages, item: FrameItem, text
 export const requestMessage = (words: InteractionChatMessages, item: FrameItem | undefined): string =>
   item ? words.requestText(releasedFields(item)) : words.requestLatest
 
-/** Die Interaktionen einer Session, die der Chat am Ende zeigt: ohne geschlossene und ohne die im Verlauf verankerten. */
+/**
+ * Die Interaktionen einer Session, die der Chat am Ende zeigt: nur solange sie offen sind (auch mit ausstehender
+ * Zustellung), ohne erledigte und ohne die im Verlauf verankerten; ein Block bleibt an seiner Stelle.
+ */
 export const chatItems = (items: readonly FrameItem[], sessionId: string, anchored: ReadonlySet<string>): FrameItem[] =>
-  items.filter((item) => item.sessionId === sessionId && item.state !== 'closed' && !anchored.has(item.interactionId))
+  items.filter(
+    (item) =>
+      item.sessionId === sessionId &&
+      item.state !== 'closed' &&
+      sectionOf(item) !== 'done' &&
+      !anchored.has(item.interactionId)
+  )
 
 /** Die Art aus dem Zweck; geführte Schritte nennt nur ein Block im Verlauf. */
 export const kindOf = (item: FrameItem): InteractionBlockKind => item.purpose ?? 'decision'

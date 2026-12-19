@@ -16,7 +16,6 @@ export const interactionChat = {
     quiz: 'Quiz',
     report: 'Bericht'
   } satisfies Record<InteractionBlockKind, string>,
-  label: 'Interaktion',
   open: 'Großansicht öffnen',
   ask: 'Rückfrage',
   own: 'Eigene Antwort',
