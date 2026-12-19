@@ -446,3 +446,31 @@ Kein neuer Fake. Die Probe-Erweiterungen stehen im Test selbst, wie in `probe.te
 ## Comments
 
 2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag): Rückfall-Vorgaben im Kern (Offen 1 b), Offen 2 (a), die Naht `userSlotsOf(manifest, module)` und `part(kind, name)`, `review-threads` asynchron, einheitliche Testregel, Commits in Phasen, Hinweis auf `session-tools`, `visual-check` und `design-studio.tabs`.
+
+2026-12-19, Umsetzung (Branch `erweiterungen/26-faehigkeiten`, Basis 96096a5e9). Kriterien nicht abgehakt, `stage` unverändert.
+
+**Gebaut:**
+- Katalog `src/shared/capabilities/`: `names.ts` (`CAPABILITY_NAMES`, `OFFERED_BY`: `message-delivery` nur Kern, die beiden Renderer-Fähigkeiten `any`), `define.ts` (`defineCapability`, `method`, `CapabilityResult`, `ImplOf`), je Fähigkeit eine Datei, `choose.ts` (`chooseProviders`: erster laufender der Liste, ids entdoppelt, `standingBy`), `checked.ts` (`checkedImpl` für fremde Umsetzungen).
+- Hauptprozess: `createCapabilities` (`src/main/ipc/plugins/capabilities.ts`, Folge = Liste), Stellvertreter `capabilityStandIn` in `core-activation.ts`; startet beim ersten Aufruf, Fehlstart → `unavailable`. „Antwort vor dem Start“ ist eine allgemeine Regel `beforeStart` für `idle.ownSessions` und je Fähigkeit `idle['<name>']` (Hinweis aus 19, Entscheidung 5). `agentDelivery` ist weg; `localMessage` fragt `capabilities.get('message-delivery')` (ohne Anbieter und bei `unavailable` reject, `uncertain` → unbekannt). `reviewInbox` bleibt für 27.
+- Fenster: Store `capabilities` (`get`, `all`, `standingBy`), Teile mit Fähigkeiten im Store `plugin-slots` (`known`; `userParts` nach `register.failed` gefiltert, Hinweis aus 25). „steht zurück“ / „standing by“ in der Liste der Erweiterungen (`withStandingBy`).
+- Inbox: `capabilities: ['message-delivery', 'agent-directory']`; Worktrees: `['worktree-view']`. Nennen die Daten eine Fähigkeit, verlangt der Typ die Umsetzung im Teil (`OfferedPart` in beiden `define…Plugin`).
+- Rollenwahl: `CORE_DEFAULT_AGENTS` + Katalog `agentDefaults` (Offen 1 b), `useAgentDefaults`/`useAgentProfiles`; Beschriftungen nach `sessionDialogs`. `profile-presets` liest die Vorgaben aus dem Kern; `defaultAgents`/`DefaultAgent` dort entfallen (kein Leser mehr). Der Clickdummy `Chief.vue` liest `useAgentDefaults`; sein `except` (followUp 26) in `plugin-removal.json` ist entfernt.
+- `TicketRef` (`src/shared/workflow/ticket-ref.ts`) für `ticketHints` aus Board, Details und Kopie; `TicketWorktreeHint.vue` liest den Worktree selbst (`shownRoot` gegen den Ordner des Fensters). Offen 2 (a): Vorschau einer Datei eines Worktrees zeigt `BoardWorktreeHint` aus dem Kern, ohne Hinweise der Erweiterungen; dafür steht `BoardWorktreeHint.vue` nicht mehr unter den eigenen Dateien der Worktrees in `plugin-removal.json` (der Kern nutzt sie).
+- Nutzer: Manifest-Feld `capabilities` (unbekannt oder Haupt → `invalid-manifest`, Pfad `capabilities`), `manifestToPlugin` reicht es durch, `lazy.ts` `part(kind, name)` mit `PartKind = 'capabilities'`, `ExtensionModule.capabilities` (Typenpaket neu geschrieben), Naht `userSlotOf` in `src/renderer/src/extensions/user-slots.ts` (Stellvertreter: `sync` → `unavailable` bis geladen, dann reaktiv; async wartet; Komponenten asynchron). Der Store `user-extensions` füllt `userParts`.
+- Doku: `GLOSSARY.md` (Fähigkeit), `docs/howto/neue-kern-erweiterung.md` (Abschnitt „Fähigkeiten“), `docs/erweiterungs-api.md`, `docs/architecture.md`, Architektur §3/§5, `docs/breaking-changes.md`.
+
+**Abweichungen:**
+- Naht heißt `userSlotOf(plugin, load, { log, reactivity })` statt `userSlotsOf(manifest, module)`: Der Teil entsteht vor dem Laden aus dem `UserPlugin`; Vue (Zelle, `defineAsyncComponent`) gibt der Store, weil ein reines Modul unter `extensions/` Vue nicht importieren darf (ESLint). Eine eigene Datei `user-capabilities.ts` gibt es nicht; der Stellvertreter steht in `user-slots.ts`.
+- `useAgentProfiles` steht in `use-agent-defaults.ts`.
+- `all.ts`: die Optionen an `switchMainPlugins` als Variable (`max-lines` 400).
+- Pfade aus `TicketRef` werden mit `sameFolder` und der Plattform des Hosts verglichen; der Test setzt den Host auf `linux`.
+
+**Testregel, zeilengenau (Basis 96096a5e9):**
+- `tests/unit/main/ipc/plugins/probe.test.ts`: Beitrag `agentDelivery` der Probe (Z. 47) weg; `expect` Z. 72–75 (Zustellung im Probe-Fall) und Z. 89 (abgeschaltet `undefined`) weg; der Fall Z. 92–104 „die Zustellung für den Kern (erweiterungen/18)…“ zieht nach `capabilities.test.ts` („zwei Anbieter: der erste gilt, dann der zweite“, ohne die alte Form `{ ok: false, failure }`). Das ist die Ausnahme des Plans (dort als Z. 68, 85, 93–99 gezählt).
+- `tests/unit/main/ipc/plugins/core-activation.test.ts`: Z. 95 (`agentDelivery … toBeUndefined`) weg, Titel Z. 92 ohne `agentDelivery`; der Fall Z. 118–133 „startet die Zustellung nicht, gibt sie undefined…“ ersetzt der Fall „ein Start, der wirft, antwortet unavailable und steht als load-failed“ in `capabilities.test.ts`. Grund: Das Feld gibt es nicht mehr.
+- `tests/unit/main/ipc/plugins/inbox.test.ts`: in der Liste der Beiträge (Z. 105) fällt `'agentDelivery'`, Titel ohne „Zustellung“; neuer Fall für `message-delivery`.
+- `tests/unit/renderer/src/plugins/inbox.node.test.ts` Z. 21: `agentProfiles` → `capabilities?.['agent-directory']?.profiles`.
+- `tests/unit/renderer/src/plugins/worktrees.node.test.ts` Z. 19, 27, 29: `worktreeView` → `capabilities['worktree-view']` (über `slotsByPlugin`).
+- `switched-slots.node.test.ts` Z. 33 und `worktrees.switched.node.test.ts` Z. 29: nur der Helfer `filled()` liest den Store `capabilities`; keine `expect`-Zeile geändert.
+- `use-file-views.node.test.ts`: nur die Felder des Helfers; `extension-tools.test.ts`: Manifest der Probe mit `capabilities: []`; `workflow-actors.test.ts`: nur der Aufbau (Fähigkeit statt Beitrag), keine `expect`-Zeile.
+- Neue Fälle in bestehenden Dateien: `manifest.test.ts`, `lazy.test.ts`, `offline.test.ts`, `extension-view.node.test.ts`, `TicketCopyPreview.test.ts`.

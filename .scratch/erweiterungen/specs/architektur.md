@@ -78,7 +78,8 @@ Eine Nutzer-Erweiterung ist dasselbe als Paket: `extension.json` trägt die Date
 | Schalter der Liste (`disabledPlugins` bis erweiterungen/37) | `pluginSwitches` (`'on'`/`'off'` je `id`, Kern wie Nutzer) über der Vorgabe aus den Daten (`defaultSwitch`, nur Kern, ohne Angabe an); gelesen nur über `switchedOff` | Valibot, ein altes `disabledPlugins` wird beim Lesen `'off'` (`legacySwitches`) |
 | Befehle in `commands.ts` | zusammengeführt, IDs `<id>.<befehl>` | stabile IDs (`docs/breaking-changes.md`), CLI-tauglich (Q24) |
 | Katalog `Messages` | Kernkatalog plus Teile je Erweiterung | Lint `feste-texte`; de/en per Typ |
-| Verdrahtung in `compose.ts` | `uses`/`provides`, Start in Abhängigkeitsfolge | fallow-Zone je Erweiterung, keine Zyklen |
+| Verdrahtung in `compose.ts` | `uses`/`provides`, Start in Abhängigkeitsfolge; Fähigkeiten (`createCapabilities`, erweiterungen/26) | fallow-Zone je Erweiterung, keine Zyklen |
+| Einzel-Haken (`agentDelivery`, `agentProfiles`, `worktreeView`) | Fähigkeiten des Kerns (`src/shared/capabilities/`), Anbieter nach Regel (`chooseProviders`), erweiterungen/26 | Katalog-Test, Typtest der Ergebnisse |
 | Ribbon, Seitenleisten-Listen, Statusleiste, Suchquellen, Tray, `uiCommands`, Follower, Beispieldaten (Ticket 05; die Inbox braucht sie) | Beiträge der Erweiterung, aus der Liste gelesen | Typprüfung wie oben; Probe: Eintrag entfernen ohne fremde Datei (`npm run probe:remove`, CI je Erweiterung, erweiterungen/22) |
 
 Zusätze nach Spike 02: Disjunktheit Kern gegen Erweiterung per Typ (`Disjoint`), Ableitungen über die Vereinigung distributiv, Befehlsreihenfolge über `before` auch in der Übersicht der Kürzel.
@@ -103,6 +104,7 @@ Schwierig, in dieser Reihenfolge: die Kopplung in `compose.ts`, die Inhaltsarten
 | Statuseintrag | ein Wort aus dem Katalog je Erweiterung, ohne eigene Farbe |
 | Einstellungen | Schema, eigener Abschnitt in der Einstellungsliste |
 | Benachrichtigung, Ton, Fokus holen | gibt es nicht |
+| Fähigkeit (erweiterungen/26) | der Kern erklärt sie (`src/shared/capabilities/`); Regel ein Anbieter (der erste der Liste, die übrigen „stehen zurück“) oder viele; Schemas für Ein- und Ausgabe, Methoden antworten mit Ergebnis (`unavailable` immer); Nutzer-Erweiterungen erst im Renderer (Haupt mit 35) |
 
 ## 6. API v1 (Q21) und Sicherheitsgurte (Q6)
 

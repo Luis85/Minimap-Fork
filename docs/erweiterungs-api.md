@@ -92,12 +92,33 @@ Gelesen mit `readManifest` (`src/shared/extension-api/manifest.ts`), Fixtures un
 | `contributes.pages` | nein | je Seite `{ title, filter?, hidden? }` |
 | `contributes.paneKinds` | nein | je Inhaltsart `{ files: ['.endung'] }` |
 | `uses` | nein | Erweiterungen, deren Dienst diese nutzt (Q22); den Dienst nennt die `id`; sich selbst nutzen ist ungültig |
+| `capabilities` | nein | Fähigkeiten des Kerns, die sie anbietet (erweiterungen/26): bis erweiterungen/35 nur `agent-directory` und `worktree-view`; ein anderer Name ist `invalid-manifest` mit Pfad `capabilities` |
 | `activation` | nein | `{ events: [...] }`: Ereignisse, bei deren erstem der Haupt-Teil startet (erweiterungen/19): Namen aus dem Katalog des Kerns, eigene `ext.<id>.*` (aus `events`) oder `ext.<id>.*` einer Erweiterung aus `uses`. Ohne startet er erst beim ersten `ext.call` |
 | `events` | nein | eigene Ereignisse, je Name `<was-geschah>` (wie ein Befehl) `{ title, payload? }`; `payload` je Feld (`sessionId`-Form, höchstens 20) `{ type: 'id' }` (eine Kennung: eine Zeile ohne Steuerzeichen, bis 4096 Zeichen) oder `{ type: 'choice', options }`. Der volle Name ist `ext.<id>.<was-geschah>` |
 | `settings` | nein | je Schlüssel `{ type, default, title, scope? }`: `boolean`; `number` mit `min`/`max`; `string` mit `maxLength`; `choice` mit `options`. Die Vorgabe muss passen. `scope`: `app` (Vorgabe) oder `folder` |
 | `messages` | ja | `en` Pflicht, `de` empfohlen (Q19); Schlüssel → Text. Jeder `title` muss in `en` stehen |
 
 Ein Feld `provides` gibt es nicht (erweiterungen/23): `provides`/`uses` in Q22 meint Dienst und Nutzung, nicht zwei Felder; ein Manifest mit `provides` ist ungültig (`invalid-manifest`, Stelle `provides`).
+
+## Fähigkeiten (erweiterungen/26)
+
+Eine *Fähigkeit* ist ein Dienst mit fester Schnittstelle, den der Kern erklärt und nutzt, wenn eine Erweiterung ihn anbietet (Katalog in `src/shared/capabilities/`). Eine Nutzer-Erweiterung nennt sie im Manifest unter `capabilities` und gibt die Umsetzung im Renderer-Bündel unter demselben Namen:
+
+```js
+export default defineExtension({
+  capabilities: {
+    'agent-directory': {
+      profiles: () => ({ value: [{ id: 'reviewer', name: 'Reviewer', body: '' }] }),
+      defaults: () => ({ value: [] })
+    }
+  }
+})
+```
+
+- Bis erweiterungen/35 nur Renderer-Fähigkeiten: `agent-directory` (Profile der Agenten für die Workflows, Vorgaben der Rollenwahl) und `worktree-view` (Komponenten `top` und `below` der Ansicht eines Worktrees).
+- Jede Methode antwortet mit `{ value }` oder einem Grund (`{ reason }`, `unavailable` immer erlaubt). Der Kern prüft jede Antwort mit den Schemas der Fähigkeit; eine, die nicht passt, oder ein Wurf gilt als `unavailable`.
+- Das Bündel lädt beim ersten Gebrauch. Bis dahin antwortet eine Methode, die sofort antworten muss, `unavailable`, und der Kern zeigt seinen Rückfall; danach rechnet er neu.
+- Bietet schon eine Kern-Erweiterung oder eine frühere der Liste dieselbe Fähigkeit an, steht die Erweiterung in der Liste mit „steht zurück“ und wird nicht gefragt, bis die frühere ausgeht.
 
 ## Eigene Ereignisse (erweiterungen/16, Q32)
 
