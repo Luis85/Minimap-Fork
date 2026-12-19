@@ -18,8 +18,6 @@ export type OllamaReason =
   | 'timeout'
   | 'canceled'
   | 'model-missing'
-  | 'model-without-tools'
-  | 'model-without-thinking'
   | 'rejected'
   | 'invalid-reply'
 

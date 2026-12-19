@@ -26,8 +26,6 @@ const reasons: Record<OllamaReason, NativeReason> = {
   timeout: 'timeout',
   canceled: 'canceled',
   'model-missing': 'missing',
-  'model-without-tools': 'unsupported',
-  'model-without-thinking': 'unsupported',
   rejected: 'failed',
   'invalid-reply': 'invalid-result'
 }
