@@ -1,7 +1,7 @@
 /**
  * Das Register der Erweiterungen im Fenster (erweiterungen/25, Q1, Q11): Kern- und Nutzer-Erweiterungen in einer
  * Liste (`registerPlugins`), mit einem Schalter für beide. Der Zustand jeder Erweiterung (läuft, aus, braucht X)
- * kommt aus derselben Folge `switchedOrder` über `disabledPlugins`; was im Hauptprozess beim Start fehlschlug (Store
+ * kommt aus derselben Folge `switchedOrder` über `pluginSwitches` mit der Vorgabe aus den Daten (`switchedOff`); was im Hauptprozess beim Start fehlschlug (Store
  * `plugin-failures`), zählt wie aus. Eine Nutzer-Erweiterung mit einem Namen, der schon im Register steht, steht in
  * `failed` (`name-conflict`), die übrigen laufen.
  *
@@ -13,7 +13,7 @@ import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
 import { corePlugins } from '../../../shared/plugins'
 import type { Plugin } from '../../../shared/plugins/define'
-import { switchedOrder } from '../../../shared/plugins/order'
+import { switchedOff, switchedOrder } from '../../../shared/plugins/order'
 import { registerPlugins } from '../../../shared/plugins/register'
 import { usePluginFailuresStore } from './plugin-failures'
 import { useSettingsStore } from './settings'
@@ -23,9 +23,10 @@ export const usePluginRegisterStore = defineStore('plugin-register', () => {
   const coreFailures = usePluginFailuresStore()
   const users = shallowRef<() => readonly Plugin[]>(() => [])
   const register = computed(() => registerPlugins(corePlugins, users.value()))
-  const order = computed(() =>
-    switchedOrder(register.value.plugins, [...settings.values.disabledPlugins, ...coreFailures.failures.keys()])
-  )
+  const order = computed(() => {
+    const off = switchedOff(register.value.plugins, settings.values.pluginSwitches)
+    return switchedOrder(register.value.plugins, [...off, ...coreFailures.failures.keys()])
+  })
   return {
     /** Kern und eingetragene Nutzer-Erweiterungen. */
     plugins: computed(() => register.value.plugins),
@@ -39,10 +40,12 @@ export const usePluginRegisterStore = defineStore('plugin-register', () => {
     connectUsers(read: () => readonly Plugin[]): void {
       users.value = read
     },
-    /** Schaltet eine Erweiterung an oder aus, ohne Neustart: Kern wie Nutzer über `disabledPlugins`. */
+    /**
+     * Schaltet eine Erweiterung an oder aus, ohne Neustart: Kern wie Nutzer über `pluginSwitches`. Schreibt immer
+     * ausdrücklich `'on'` oder `'off'`; ohne Eintrag gälte wieder die Vorgabe (erweiterungen/37).
+     */
     setEnabled(id: string, on: boolean): void {
-      const others = settings.values.disabledPlugins.filter((one) => one !== id)
-      settings.set('disabledPlugins', on ? others : [...others, id])
+      settings.set('pluginSwitches', { ...settings.values.pluginSwitches, [id]: on ? 'on' : 'off' })
     }
   }
 })

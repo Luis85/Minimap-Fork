@@ -44,31 +44,31 @@ describe('Einstellungen › Erweiterungen (erweiterungen/07, Abnahme 06)', () =>
     wrapper.unmount()
   })
 
-  it('der Schalter schaltet ohne Neustart aus und wieder an: gemerkt in disabledPlugins, Status folgt', async () => {
+  it('der Schalter schaltet ohne Neustart aus und wieder an: gemerkt in pluginSwitches, Status folgt', async () => {
     const { wrapper, api } = await group()
     const box = row(wrapper).get('input[name="extension-system-monitor"]')
     await box.setValue(false)
-    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'disabledPlugins', value: ['system-monitor'] })
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'pluginSwitches', value: { 'system-monitor': 'off' } })
     expect(row(wrapper).get('.state').text()).toBe('aus')
     expect(row(wrapper).attributes('data-state')).toBe('off')
     await box.setValue(true)
-    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'disabledPlugins', value: [] })
+    expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'pluginSwitches', value: { 'system-monitor': 'on' } })
     expect(row(wrapper).get('.state').text()).toBe('an')
     wrapper.unmount()
   })
 
   it('liest den gemerkten Zustand nach einem Neustart und folgt einer Änderung aus einem anderen Fenster', async () => {
-    const { wrapper, api } = await group({ disabledPlugins: ['system-monitor'] })
+    const { wrapper, api } = await group({ pluginSwitches: { 'system-monitor': 'off' } })
     expect(row(wrapper).get<HTMLInputElement>('input').element.checked).toBe(false)
     expect(row(wrapper).get('.state').text()).toBe('aus')
-    api.emit('settings.changed', { key: 'disabledPlugins', value: [] })
+    api.emit('settings.changed', { key: 'pluginSwitches', value: { 'system-monitor': 'on' } })
     await flushPromises()
     expect(row(wrapper).get('.state').text()).toBe('an')
     wrapper.unmount()
   })
 
   it('Englisch aus dem Katalog; der Schalter nennt seinen Status (aria-describedby)', async () => {
-    const { wrapper } = await group({ disabledPlugins: ['system-monitor'] }, 'en')
+    const { wrapper } = await group({ pluginSwitches: { 'system-monitor': 'off' } }, 'en')
     expect(wrapper.get('h3').text()).toBe('Built in')
     expect(row(wrapper).get('.name').text()).toBe('System monitor')
     const state = row(wrapper).get('.state')

@@ -101,7 +101,8 @@ Neu: keine Datei außer Testfällen.
 | `tests/unit/shared/plugins/order.test.ts` | node | `switchedOff` mit Probe `defaultSwitch: 'off'`: nie gesetzt → aus; `'on'` → an. Vorgabe der Probe auf `'on'` geändert → ein nie gesetzter Schalter folgt, ein gesetzter `'off'` bleibt. Nutzer-IDs ohne Eintrag in der Liste: nur ausdrücklich `'off'`. |
 | `tests/unit/main/ipc/plugins/switch.test.ts` | node | neuer Fall: Probe mit `defaultSwitch: 'off'` startet nicht, bis `'on'` gesetzt ist |
 | `tests/unit/renderer/src/composables/use-plugin-states.node.test.ts` | renderer-node | neuer Fall: Schalten schreibt ausdrücklich `'on'`/`'off'`; eine Probe mit Vorgabe aus steht frisch als „aus“ |
-| alle übrigen Treffer des Greps | wie bisher | nur die Vorbereitung auf `pluginSwitches`, keine `expect(`-Zeile geändert |
+| alle übrigen Treffer des Greps | wie bisher | nur die Vorbereitung auf `pluginSwitches`; keine `expect(`-Zeile geändert außer den zeilengenau unter `## Comments` (2026-12-19, Nachtrag) genannten, die der Grep aus Kriterium 3 erzwingt |
+| `tests/unit/shared/plugins/manifest-to-plugin.test.ts` | node | neuer Fall: `manifestToPlugin` setzt nie `defaultSwitch` (Entscheidung 3) |
 
 ### Prüfbefehle für den Umsetzer
 
@@ -133,3 +134,58 @@ Neu: keine Datei außer Testfällen.
 ## Comments
 
 2026-12-18: Herausgelöst aus [32](32-erweiterungs-entwicklung-als-kern-erweiterung.md) nach dem Review der Pläne (Entscheidungen des Nutzers, siehe `spec.md` Nachtrag). Der Plan stammt aus 32 (Entscheidung 2, Festlegungen, Typen, Tests zu Kriterium 1).
+
+2026-12-19 (Umsetzer): Umgesetzt auf `erweiterungen/37-plugin-switches`.
+- `defaultSwitch` in `PluginSpec` (nur Kern, `manifestToPlugin` setzt es nicht), `PluginSwitches` und `switchedOff` in `order.ts`.
+- `pluginSwitches` ersetzt `disabledPlugins` in `SETTINGS` (höchstens 200 Einträge). `legacySwitches` in `readSettings` liest ein altes `disabledPlugins` mit dem alten Listenschema und `salvage`, legt `pluginSwitches` darüber (ausdrücklich gewinnt) und lässt den alten Schlüssel in der Datei.
+- Alle Leser gehen über `switchedOff`: `switch.ts`, `extension-host-parts.ts`, `extension-switch-events.ts`, `routes/extension-events.ts`, `menu.ts`, `plugin-register.ts`, `user-extensions.ts`, `KeyOverviewDialog.vue` und `use-search-sources.ts`. Leser ohne eigene Liste nehmen `corePlugins`, das Register nimmt `register.plugins`. `onSet` vergleicht auf `'pluginSwitches'`. `setEnabled` schreibt immer `'on'` oder `'off'`. Der Store `plugin-failures` beobachtet nur, ob sich `pluginSwitches` ändert, und liest keinen Zustand.
+- Tests: `switchesOff(ids)` in `tests/support/switched-plugins.ts` übersetzt eine Liste in den Schalter. `startSwitched` rechnet die Vorgabe mit, sein `dispose()` schreibt `'off'`. Die E2E-Ausgangslage setzt `pluginSwitches: {}`.
+- Neue Fälle:
+  - `order.test.ts`: 4 Fälle.
+  - `shared/settings.test.ts`: 2 Fälle, Übernahme und „ausdrücklich gewinnt“.
+  - `main/settings/settings.test.ts`: Rundlauf. Der alte Schlüssel bleibt, `'on'` bleibt nach erneutem Lesen.
+  - `switch.test.ts`: Vorgabe aus startet erst mit `'on'`.
+  - `use-plugin-states.node.test.ts`: frisch „aus“, Schalten schreibt `'on'`/`'off'`.
+- Abweichung von der Testregel: Kriterium 3 verlangt, dass der Grep auf `tests/` nichts findet. Darum sind bestehende `expect(`-Zeilen geändert, keine entfernt; jede prüft dasselbe in der neuen Form (Wieder-an ist `{ id: 'on' }`, nicht `{}`):
+  - `SettingsExtensionsGroup.test.ts`: 2 Zeilen (Aus und Wieder-an).
+  - `use-extension-list.node.test.ts`: 5 Stellen (Aus-Ein-Folge, `zaehler`, `probe`, leerer Schalter nach Abbrechen, Wieder-an).
+  - `use-plugin-states.node.test.ts`: 3 Zeilen.
+  - `plugin-register.node.test.ts`: 1 Zeile.
+  - `shared/settings.test.ts`: Vorgaben und der Fall „fremde Kennung fällt weg“. Ein `disabledPlugins`, das keine Liste ist, zählt nicht mehr in `invalid`, weil es kein Schlüssel von `SETTINGS` ist.
+  - `main/settings/settings.test.ts`: Vorgaben, `pluginSwitches: {}`.
+- Abweichung vom Plan: Architektur §3 hatte keine Zeile „Schalter“, sie ist neu. Zusätzlich angepasst: `docs/ereignisse.md` und `docs/erweiterungs-api.md`, die `disabledPlugins` nannten.
+- Prüfungen (2026-12-19):
+  - `tsc -p tsconfig.node.json`: grün.
+  - `vue-tsc -p tsconfig.web.json`: grün (Exit 0).
+  - `tsc -p tests/e2e/tsconfig.e2e.json`: grün (Exit 0).
+  - `oxlint` und `oxfmt --check` der geänderten Dateien: grün.
+  - vitest `node` über `tests/unit/shared`, `main/settings`, `main/menu`, `main/ipc/plugins`, `main/ipc/routes` und `main/app`: grün bis auf den bekannten Fall `extension-trust.test.ts` („Verweise im Ordner…“, EPERM symlink, schon auf der Basis rot).
+  - vitest `renderer-node` und `dom` über `composables`, `stores`, `extensions` und `components/{extensions,settings,dialogs}`: 232 Dateien, 1667 Tests grün.
+- Nicht geprüft:
+  - `npm run check`, also ESLint-Regeln (`tests/lint`), fallow und Abdeckung. Neu importiert wird `corePlugins` in `extension-switch-events.ts` und `routes/extension-events.ts`.
+  - E2E (`test:e2e:kern`, `--files=16`). Kriterium 4 ist darum ungeprüft.
+
+2026-12-19 (Umsetzer, Nachtrag nach Review): Ausnahmen der Testregel zeilengenau, Stand des Branchs. Jede Zeile prüft dasselbe in der neuen Form, keine ist entfernt.
+- `tests/unit/main/settings/settings.test.ts:66`: Zeile im mehrzeiligen `expect(fresh().all()).toEqual({` ab Z. 36, `disabledPlugins: []` → `pluginSwitches: {}`.
+- `tests/unit/shared/settings.test.ts:57`: Zeile im mehrzeiligen `expect(settingDefaults()).toEqual({` ab Z. 8, `disabledPlugins: []` → `pluginSwitches: {}`.
+- `tests/unit/shared/settings.test.ts:71`: `values.disabledPlugins` → `values.pluginSwitches`, `['system-monitor', 'inbox']` → `{ 'system-monitor': 'off', inbox: 'off' }`.
+- `tests/unit/shared/settings.test.ts:73-74`, im mehrzeiligen `expect(readSettings({ disabledPlugins: 'system-monitor' })).toMatchObject({` ab Z. 72:
+  - `values: { pluginSwitches: {} }`.
+  - Abschwächung `invalid: ['disabledPlugins']` → `invalid: []`. Ein `disabledPlugins`, das keine Liste ist, steht nicht mehr in `invalid`, weil `disabledPlugins` kein Schlüssel von `SETTINGS` mehr ist; `legacySwitches` lässt ihn still fallen.
+- `tests/unit/renderer/src/components/settings/SettingsExtensionsGroup.test.ts:51` (aus) und `:55` (wieder an): Schlüssel `pluginSwitches`, Werte `{ 'system-monitor': 'off' }` und `{ 'system-monitor': 'on' }`. Dazu ohne `expect(`, aber mit geprüftem Zustand: `:64` (`api.emit`, `{ 'system-monitor': 'on' }`), `:61` und `:71` (Ausgangslage `pluginSwitches: { 'system-monitor': 'off' }`).
+- `tests/unit/renderer/src/composables/use-extension-list.node.test.ts`:
+  - `:64-65`: Zeilen im mehrzeiligen `expect(api.settings.set.mock.calls…).toEqual([` ab Z. 63, Werte `{ probe: 'off' }` und `{ probe: 'on' }`.
+  - `:130`: `{ zaehler: 'off' }`.
+  - `:139`: `{ probe: 'off' }`.
+  - `:146`: `values.pluginSwitches` ist `{}`.
+  - `:153`: `{ probe: 'on' }`.
+- `tests/unit/renderer/src/composables/use-plugin-states.node.test.ts`:
+  - `:37`: `{ 'system-monitor': 'off' }`.
+  - `:41`: `values.pluginSwitches` ist `{ 'system-monitor': 'on' }`.
+  - `:48`: `{ weg: 'off', 'system-monitor': 'off' }`.
+  - Der Testname „Einschalten nimmt sie wieder heraus“ heißt jetzt „Einschalten schreibt ausdrücklich „an““.
+- `tests/unit/renderer/src/stores/plugin-register.node.test.ts:45`: `values.pluginSwitches` ist `{ zaehler: 'off' }`.
+
+Ebenfalls nach dem Review:
+- `readSettings` legt die ausdrücklichen Einträge zuerst an und füllt mit alten nur bis zur Grenze von 200 auf; so gewinnt „ausdrücklich“ auch am Rand. Testfall in `tests/unit/shared/settings.test.ts`.
+- Neuer Fall in `manifest-to-plugin.test.ts`: kein `defaultSwitch` aus dem Manifest.

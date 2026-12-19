@@ -173,9 +173,9 @@ describe('Breite der Seitenleiste im Speicher der Oberfläche (session-baum-seit
     await vi.advanceTimersByTimeAsync(0)
     expect(restarted.areaOf('/projekte/b')).toBe('inbox')
     // Ist die Inbox abgeschaltet, zeigt der Ordner Workspace; gemerkt bleibt ihr Bereich (erweiterungen/08).
-    useSettingsStore().set('disabledPlugins', ['inbox'])
+    useSettingsStore().set('pluginSwitches', { inbox: 'off' })
     expect(restarted.areaOf('/projekte/b')).toBe('workspace')
-    useSettingsStore().set('disabledPlugins', [])
+    useSettingsStore().set('pluginSwitches', {})
     expect(restarted.areaOf('/projekte/b')).toBe('inbox')
     // Wählt man im Ordner mit dem früheren „sessions“ den Workspace, wird er so gemerkt.
     restarted.setArea('/projekte/a', 'workspace')

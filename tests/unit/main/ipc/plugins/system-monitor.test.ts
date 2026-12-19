@@ -59,11 +59,11 @@ describe('Haupt-Teil des Systemmonitors (erweiterungen/04)', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(processMetrics.measured).toBe(1)
 
-    settings.set('disabledPlugins', ['system-monitor'])
+    settings.set('pluginSwitches', { 'system-monitor': 'off' })
     await vi.advanceTimersByTimeAsync(10_000)
     expect(processMetrics.measured).toBe(1)
 
-    settings.set('disabledPlugins', [])
+    settings.set('pluginSwitches', {})
     await route.call(monitor.watch, undefined, page)
     await vi.advanceTimersByTimeAsync(0)
     expect(processMetrics.measured).toBe(2)

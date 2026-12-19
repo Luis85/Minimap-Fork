@@ -1,13 +1,13 @@
 /**
  * Der Schalter der Liste für die Haupt-Teile (erweiterungen/07, Q11): Welche Erweiterung aus ist, steht in der
- * Einstellung `disabledPlugins`; jedes Setzen gleicht die laufenden Bereiche ab, ohne Neustart. Erst enden die, die
+ * Einstellung `pluginSwitches` mit der Vorgabe aus den Daten (`switchedOff`); jedes Setzen gleicht die laufenden Bereiche ab, ohne Neustart. Erst enden die, die
  * nicht mehr starten dürfen (Nutzer vor dem, was sie nutzen), dann starten die neuen in Abhängigkeitsfolge
  * (`switchedOrder`). Was durchläuft, bleibt unberührt. Schließt von einer noch etwas (`closes`), startet sie erst
  * danach wieder. Wirft ihr Start, gilt sie als fehlgeschlagen mit Grund (`failures`), wie „aus“ für die, die sie
  * nutzen; Aus- und wieder Einschalten versucht es neu.
  */
 import type { FailureReason } from '../../../shared/plugins/failure'
-import { switchedOrder } from '../../../shared/plugins/order'
+import { switchedOff, switchedOrder } from '../../../shared/plugins/order'
 import type { Scope } from '../../lifecycle'
 import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
@@ -44,7 +44,7 @@ export function switchMainPlugins<L extends readonly AnyMainPlugin[]>(
 
   function apply(): void {
     if (ended) return
-    const disabled = settings.get('disabledPlugins')
+    const disabled = switchedOff(starter.plugins, settings.get('pluginSwitches'))
     // Abgeschaltet vergisst sie ihren Fehlschlag: Einschalten versucht es neu.
     for (const id of disabled) failures.delete(id)
     const { start, states } = switchedOrder(starter.plugins, [...disabled, ...failures.keys()])
@@ -80,7 +80,7 @@ export function switchMainPlugins<L extends readonly AnyMainPlugin[]>(
 
   apply()
   const unsubscribe = settings.onSet((key) => {
-    if (key === 'disabledPlugins') apply()
+    if (key === 'pluginSwitches') apply()
   })
   return {
     failures: () => failures,

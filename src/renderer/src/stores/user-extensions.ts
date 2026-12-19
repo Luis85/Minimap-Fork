@@ -29,6 +29,7 @@ import type { Refused } from '../../../shared/file-problem'
 import { nameIn } from '../../../shared/plugins/define'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import { manifestToPlugin, textIn, type UserPlugin } from '../../../shared/plugins/manifest-to-plugin'
+import { switchedOff } from '../../../shared/plugins/order'
 import { ownerOf, pagesOf, uiCommandsOf } from '../../../shared/plugins/registry'
 import type { SettingValue } from '../../../shared/extension-api/api'
 import { instanceKeyOf } from '../../../shared/extension-api/discover'
@@ -120,7 +121,7 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   )
   /** Die laufenden Kern-Erweiterungen: Sie erfüllen `uses` in der Liste. */
   const switches = () => ({
-    disabled: settings.values.disabledPlugins,
+    disabled: switchedOff(register.plugins, settings.values.pluginSwitches),
     core: [...register.running].filter((id) => corePlugins.some((plugin) => plugin.id === id))
   })
   const environment = () => environments.environment?.path

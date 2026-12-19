@@ -76,6 +76,7 @@ Eine Nutzer-Erweiterung ist dasselbe als Paket: `extension.json` trägt die Date
 | Seiten in `pages.ts` und `MainPages.vue` | Vereinigung von `contributes.pages`, lazy | `PageKind` als Union |
 | `SIDEBAR_TABS` | Vereinigung von `contributes.sidebarTabs` | Literal-Union |
 | `SETTINGS` | Schlüssel `<id>.<key>`, Disjunktheit per Typ | Valibot je Schlüssel, Rückfall auf Vorgaben |
+| Schalter der Liste (`disabledPlugins` bis erweiterungen/37) | `pluginSwitches` (`'on'`/`'off'` je `id`, Kern wie Nutzer) über der Vorgabe aus den Daten (`defaultSwitch`, nur Kern, ohne Angabe an); gelesen nur über `switchedOff` | Valibot, ein altes `disabledPlugins` wird beim Lesen `'off'` (`legacySwitches`) |
 | Befehle in `commands.ts` | zusammengeführt, IDs `<id>.<befehl>` | stabile IDs (`docs/breaking-changes.md`), CLI-tauglich (Q24) |
 | Katalog `Messages` | Kernkatalog plus Teile je Erweiterung | Lint `feste-texte`; de/en per Typ |
 | Verdrahtung in `compose.ts` | `uses`/`provides`, Start in Abhängigkeitsfolge | fallow-Zone je Erweiterung, keine Zyklen |

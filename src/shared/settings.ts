@@ -41,6 +41,11 @@ export type CloseButton = (typeof CLOSE_BUTTONS)[number]
 const SESSION_TREE_GROUPINGS = ['grouped', 'flat'] as const
 export type SessionTreeGrouping = (typeof SESSION_TREE_GROUPINGS)[number]
 
+/** Die `id` einer Erweiterung im Schalter. */
+const pluginId = v.pipe(v.string(), v.maxLength(100), v.regex(CLI_NAME))
+/** So viele Erweiterungen merkt sich der Schalter. */
+const MAX_PLUGIN_SWITCHES = 200
+
 const listOf = <S extends v.GenericSchema>(entry: S) => v.pipe(v.array(entry), v.maxLength(MAX_ENTRIES))
 const perFolder = <S extends v.GenericSchema>(entry: S) => v.pipe(v.record(folder, entry), v.maxEntries(MAX_ENTRIES))
 
@@ -212,10 +217,14 @@ const CORE_SETTINGS = {
   /** Was der Knopf zum Schließen tut: das Fenster in den Tray verbergen oder wie vor 79 schließen (ADR 0025, app-rahmen/80). */
   closeButton: v.optional(v.picklist(CLOSE_BUTTONS), 'tray'),
   /**
-   * Die abgeschalteten Erweiterungen, mit ihrer `id` (erweiterungen/07, Q11): Ohne Eintrag ist jede an. Eine
-   * Kennung ohne Erweiterung bleibt stehen und zählt nicht (`switchedOrder`); eine, die keine sein kann, fällt weg.
+   * Der Schalter je Erweiterung, Kern wie Nutzer, mit ihrer `id` (erweiterungen/37, Q11): ausdrücklich `'on'` oder
+   * `'off'`; ohne Eintrag gilt die Vorgabe aus den Daten (`defaultSwitch`, sonst an). Gelesen nur über `switchedOff`.
+   * Eine Kennung ohne Erweiterung bleibt stehen und zählt nicht; eine, die keine sein kann, fällt weg.
    */
-  disabledPlugins: v.optional(listOf(v.pipe(v.string(), v.maxLength(100), v.regex(CLI_NAME))), (): string[] => [])
+  pluginSwitches: v.optional(
+    v.pipe(v.record(pluginId, v.picklist(['on', 'off'])), v.maxEntries(MAX_PLUGIN_SWITCHES)),
+    () => ({})
+  )
 }
 
 /**
@@ -274,11 +283,26 @@ function salvage(schema: v.GenericSchema, raw: unknown): unknown {
   return raw
 }
 
+/** Der Schlüssel des Schalters vor erweiterungen/37: die Liste der abgeschalteten. */
+const legacyDisabled = listOf(pluginId)
+
+/**
+ * Ein gespeichertes `disabledPlugins` (vor erweiterungen/37) als Schalter: jede gültige `id` wird `'off'`. Der
+ * Aufrufer legt `pluginSwitches` darüber, ein ausdrücklicher Eintrag gewinnt. Der alte Schlüssel bleibt in der Datei;
+ * so bleibt eine, die einmal aus war und eingeschaltet wurde (`'on'`), auch nach erneutem Lesen an.
+ */
+function legacySwitches(stored: Readonly<Record<string, unknown>>): Record<string, 'off'> {
+  const read = v.safeParse(legacyDisabled, salvage(legacyDisabled, stored['disabledPlugins']))
+  const ids = read.success ? read.output.slice(0, MAX_PLUGIN_SWITCHES) : []
+  return Object.fromEntries(ids.map((id) => [id, 'off'] as const))
+}
+
 /**
  * Liest den Inhalt von `settings.json`: je Schlüssel der Wert nach seinem Schema,
  * sonst die Vorgabe. `invalid` nennt die Schlüssel, deren Wert nicht passte, fürs
  * Protokoll; fehlende Schlüssel zählen nicht, eine Liste, aus der nur einzelne
- * Einträge fielen, auch nicht. Unbekannte Schlüssel bleiben in der Datei.
+ * Einträge fielen, auch nicht. Unbekannte Schlüssel bleiben in der Datei. Ein altes
+ * `disabledPlugins` geht in `pluginSwitches` ein (`legacySwitches`).
  */
 export function readSettings(stored: Readonly<Record<string, unknown>>): {
   values: SettingValues
@@ -292,5 +316,10 @@ export function readSettings(stored: Readonly<Record<string, unknown>>): {
     if (read.success) values[key] = read.output
     else invalid.push(key)
   }
-  return { values: values as SettingValues, invalid }
+  const read = values as SettingValues
+  // Ausdrückliche zuerst, dann die alten bis zur Grenze: So gewinnt ein ausdrücklicher Eintrag auch am Rand.
+  const explicit = read.pluginSwitches
+  const legacy = Object.entries(legacySwitches(stored)).filter(([id]) => explicit[id] === undefined)
+  const switches = [...Object.entries(explicit), ...legacy]
+  return { values: { ...read, pluginSwitches: Object.fromEntries(switches.slice(0, MAX_PLUGIN_SWITCHES)) }, invalid }
 }

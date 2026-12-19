@@ -74,3 +74,17 @@ export function switchedOrder(list: readonly Node[], disabled: readonly string[]
   )
   return { start: order.start, states }
 }
+
+/** Der Schalter je Erweiterung (erweiterungen/37): ausdrücklich an oder aus; ohne Eintrag gilt die Vorgabe. */
+export type PluginSwitches = Readonly<Record<string, 'on' | 'off'>>
+
+/**
+ * Die abgeschalteten Erweiterungen (erweiterungen/37, Q11): jede `id` mit `'off'`, dazu jede der Liste mit Vorgabe
+ * `defaultSwitch: 'off'` ohne ausdrückliches `'on'`. Eine `id` ohne Eintrag in der Liste (eine Nutzer-Erweiterung,
+ * die dieser Leser nicht kennt) zählt nur mit `'off'`. Jeder Leser des Schalters geht über diese Funktion.
+ */
+export function switchedOff(list: readonly Pick<Plugin, 'id' | 'defaultSwitch'>[], switches: PluginSwitches): string[] {
+  const off = Object.entries(switches).flatMap(([id, state]) => (state === 'off' ? [id] : []))
+  const byDefault = list.filter(({ id, defaultSwitch }) => defaultSwitch === 'off' && switches[id] === undefined)
+  return [...off, ...byDefault.map(({ id }) => id)]
+}

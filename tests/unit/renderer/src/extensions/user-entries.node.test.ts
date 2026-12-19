@@ -75,7 +75,7 @@ describe('userEntries (erweiterungen/10)', () => {
     ])
   })
 
-  it('abgeschaltet über disabledPlugins: aus; wer sie nutzt, braucht sie', () => {
+  it('abgeschaltet über den Schalter (pluginSwitches): aus; wer sie nutzt, braucht sie', () => {
     const withUses = readUserExtensions([
       { id: 'zaehler', place: 'user', state: { kind: 'ready' }, manifest: zaehler },
       {

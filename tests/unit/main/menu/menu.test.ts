@@ -12,6 +12,7 @@ import type { MenuParts } from '@src/main/menu/menu'
 import { installMenu } from '@src/main/menu/menu'
 import type { MenuActions, MenuHost } from '@src/main/ports/menu-host'
 import { fakePage } from '@tests/fakes/connection'
+import { switchesOff } from '@tests/support/switched-plugins'
 
 /** Das native Menü ohne Electron (Port `MenuHost`): zählt, wie oft es gesetzt wurde, und merkt sich die Schalter. */
 function fakeMenus() {
@@ -52,7 +53,7 @@ function menuParts({ ready: isReady = true, focusedEnvironment = true, disabled 
     appFiles: { info: () => ({ packaged: false, version: '1.0.0', runtime: '1' }), logFolder: () => '/logs' },
     // Ohne Angabe ist keine Erweiterung abgeschaltet (erweiterungen/07); die übrigen Schalter sind aus.
     settings: {
-      get: (key: SettingKey) => (key === 'disabledPlugins' ? disabled : false),
+      get: (key: SettingKey) => (key === 'pluginSwitches' ? switchesOff(disabled) : false),
       set: vi.fn(),
       onSet: settings.add
     },
@@ -137,7 +138,7 @@ describe('installMenu', () => {
     expect(page.send).not.toHaveBeenCalled()
 
     disabled.length = 0
-    for (const listener of off.settings.set) listener('disabledPlugins')
+    for (const listener of off.settings.set) listener('pluginSwitches')
     expect(off.native.switched.get('system-monitor')).toBe(true)
     menu.run(page as never, 'system-monitor')
     expect(page.send).toHaveBeenCalledOnce()
@@ -157,7 +158,7 @@ describe('installMenu', () => {
   it('hakt „Datei → Automatisch speichern“ nach dem Stand an, auch wenn die Seite Einstellungen ihn setzt (app-rahmen/75)', () => {
     const { parts, settings, native } = menuParts()
     let autoSave = true
-    const value = (key: SettingKey) => (key === 'disabledPlugins' ? [] : key === 'autoSave' ? autoSave : false)
+    const value = (key: SettingKey) => (key === 'pluginSwitches' ? {} : key === 'autoSave' ? autoSave : false)
     parts.settings.get = value as MenuParts['settings']['get']
     const menu = installMenu(parts)
     for (const listener of settings.set) listener('autoSave')

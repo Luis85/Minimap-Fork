@@ -57,7 +57,7 @@ interface Options {
   start(): HostProcess
   /** Die Haupt-Teile der bereiten Erweiterungen (`UserExtensions.mainParts`). */
   parts(): Promise<readonly MainPart[]>
-  /** Die abgeschalteten Erweiterungen (Einstellung `disabledPlugins`). */
+  /** Die abgeschalteten Erweiterungen (Einstellung `pluginSwitches`, über `switchedOff`). */
   disabled(): readonly string[]
   safeMode: boolean
   /** Die Kern-Erweiterungen, die laufen: Eine Nutzer-Erweiterung darf sie in `uses` nennen (Q22). */
