@@ -26,7 +26,7 @@ const content = {
     ]
   }
 }
-/** Alle drei Modi; v1 der App bietet informational noch nicht an (Rahmen fehlt, Ticket 07). */
+/** Alle drei Modi; v1 der App bietet informational noch nicht allgemein an, nur für architecture als Bericht (Ticket 50). */
 const ALL_MODES = {
   purposes: ['decision'],
   modes: [...WAIT_MODES],

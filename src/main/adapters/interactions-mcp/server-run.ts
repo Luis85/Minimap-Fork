@@ -53,7 +53,8 @@ export const SERVER_INSTRUCTIONS =
  * 1.9: Kurztyp `style` (agent-driven-interactions/47);
  * 1.10: Katalog der Standardvorlagen mit list_templates, get_template, create_from_template (agent-driven-interactions/13);
  * 1.11: matrix und batch (agent-driven-interactions/44);
- * 1.15: Kurztyp `report`, Zweck report und Modus informational (agent-driven-interactions/30).
+ * 1.12: Kurztyp architecture, Zweck report und Modus informational (agent-driven-interactions/50);
+ * 1.15: Kurztyp `report`, Befunde mit Beleg oder Lücke und Prüfungen (agent-driven-interactions/30).
  */
 const SERVER_VERSION = '1.15.0'
 

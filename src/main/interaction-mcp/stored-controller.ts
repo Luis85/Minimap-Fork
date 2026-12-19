@@ -16,6 +16,7 @@ import { EMPTY_VIEW, type CheckpointView } from '../../shared/interactions/check
 import { readCustomPage } from '../../shared/interactions/custom-page'
 import { quickSchemaProblem } from '../../shared/interactions/quick/read'
 import type { Interaction } from '../../shared/interactions/interaction'
+import { defaultPurpose } from '../../shared/interactions/purposes'
 import { CONTENT_TYPES, type CapabilityScope } from '../../shared/interactions/mcp-results'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { InteractionStore, InteractionStoreReason } from '../ports/interaction-store'
@@ -31,8 +32,9 @@ import type { BookKeeping } from './book-keeping'
  * und eine Zeile in den Bausteinen der Oberfläche); ein Test hält das fest.
  */
 const V1_SCOPE: CapabilityScope = {
-  purposes: ['decision'],
-  modes: ['blocking', 'non-blocking'],
+  // Bericht (Ticket 30): Zweck und Modus angeboten; welcher Typ welchen Zweck braucht, regelt `framingProblem`.
+  purposes: ['decision', 'report'],
+  modes: ['blocking', 'non-blocking', 'informational'],
   levels: ['quick', 'compose', 'custom'],
   contentTypes: CONTENT_TYPES
 }
@@ -41,12 +43,29 @@ const V1_SCOPE: CapabilityScope = {
 const reasonOf = ({ reason }: { reason: InteractionStoreReason }): Refusal<'conflict' | 'unavailable'> =>
   reason === 'conflict' ? refuse('conflict') : refuse('unavailable')
 
+/**
+ * Zweck und Modus: Ein Kurztyp mit eigenem Zweck (`architecture` ist ein Bericht, `purposes.ts`) gilt nur mit diesem
+ * Zweck und informierend, denn Betrachten braucht keine Antwort (agent-driven-interactions/50). Er gilt, auch wenn
+ * der Umfang den Zweck allgemein noch nicht anbietet (Bericht als Vorlage: Ticket 30). Jeder andere Typ folgt dem
+ * Umfang.
+ */
+function framingProblem(scope: CapabilityScope, { content, purpose, mode }: Interaction): Refusal | undefined {
+  const own = defaultPurpose(content.type)
+  if (own !== 'decision') {
+    if (purpose !== own) return refuse('unsupported', '/purpose')
+    return mode === 'informational' ? undefined : refuse('unsupported', '/mode')
+  }
+  if (!scope.purposes.includes(purpose)) return refuse('unsupported', '/purpose')
+  if (!scope.modes.includes(mode)) return refuse('unsupported', '/mode')
+  return undefined
+}
+
 /** Ein Grund, warum der Controller eine Interaktion nicht umsetzt, mit dem Feld. */
 function outOfScope(scope: CapabilityScope, interaction: Interaction): Refusal | undefined {
   // Ein Typ ohne Handler ist `unsupported`, bevor Zweck oder Stufe zählen.
   if (!scope.contentTypes.includes(interaction.content.type)) return refuse('unsupported', '/content/type')
-  if (!scope.purposes.includes(interaction.purpose)) return refuse('unsupported', '/purpose')
-  if (!scope.modes.includes(interaction.mode)) return refuse('unsupported', '/mode')
+  const framing = framingProblem(scope, interaction)
+  if (framing) return framing
   if (!scope.levels.includes(interaction.level)) return refuse('unsupported', '/level')
   // Ein Kurztyp ist schon beim Lesen in Form und Fachregeln geprüft (`readContent`); ein eigenes Nutzschema
   // muss jede Antwort seines Bausteins annehmen, sonst bliebe die Seite unbeantwortbar (wie bei Custom).

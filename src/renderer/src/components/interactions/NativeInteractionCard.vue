@@ -107,11 +107,12 @@ onMounted(() => {
       </button>
     </header>
     <p v-if="item.question.text" class="question" dir="auto">{{ item.question.text }}</p>
+    <!-- Ein Bericht wie architecture (Ticket 50) zeigt seinen Baustein auch ohne Antwort, nur zum Betrachten. -->
     <QuickBlock
-      v-if="item.block && answerable"
+      v-if="item.block && (answerable || item.state === 'published')"
       :item="item"
       :block="item.block"
-      :locked="busy || item.shownHere === false"
+      :locked="busy || item.shownHere === false || !answerable"
     />
     <ul v-else-if="item.question.options.length" class="options">
       <li v-for="option in item.question.options" :key="option.id" :class="{ chosen: option.id === item.draft }">
