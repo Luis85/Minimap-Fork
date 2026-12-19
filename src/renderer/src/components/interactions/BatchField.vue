@@ -2,7 +2,7 @@
 /**
  * Das Sammelreview im App-Rahmen (agent-driven-interactions/44): je Vorschlag eine Gruppe nativer Optionsfelder
  * „Übernehmen“, „Zurückstellen“, „Verwerfen“, ohne Vorauswahl; offen bleibt ein Vorschlag als Wort sichtbar. Die
- * Anzeige-Reihenfolge (wie vorgeschlagen oder offene zuerst) ist nur Ansicht: Jede Wahl geht über die ID des
+ * Anzeige-Reihenfolge (wie vorgeschlagen oder offene zuerst, beim Umschalten festgehalten) ist nur Ansicht: Jede Wahl geht über die ID des
  * Vorschlags an den Hauptprozess. Kein Eintrag schreibt Dateien.
  */
 import { computed, ref, useId } from 'vue'
@@ -13,6 +13,7 @@ import {
   BATCH_ORDERS,
   batchProgressWord,
   batchRowsOf,
+  rowsIn,
   type BatchLeaf,
   type BatchOrder
 } from '../../interactions/batch-view'
@@ -23,10 +24,16 @@ const emit = defineEmits<{ pick: [value: string[]] }>()
 const t = useMessages()
 const words = computed(() => t.value.interactions.review.batch)
 const group = useId()
-const order = ref<BatchOrder>('given')
-const rows = computed(() => batchRowsOf(props.leaf, props.values, order.value))
+/** Die beim Umschalten festgehaltene Reihenfolge; ohne sie wie vorgeschlagen. Eine Wahl verschiebt keine Zeile. */
+const held = ref<string[]>()
+const order = computed<BatchOrder>(() => (held.value ? 'open-first' : 'given'))
+const rows = computed(() => rowsIn(batchRowsOf(props.leaf, props.values, 'given'), held.value))
 const progress = computed(() => batchProgressWord(props.leaf, props.values, t.value.interactions))
 const orderWord = (item: BatchOrder) => (item === 'given' ? words.value.given : words.value.openFirst)
+
+function arrange(item: BatchOrder): void {
+  held.value = item === 'given' ? undefined : batchRowsOf(props.leaf, props.values, item).map((row) => row.id)
+}
 
 function choose(itemId: string, action: BatchAction): void {
   const next = props.disabled ? undefined : withAction(props.leaf, props.values?.[props.leaf.id], itemId, action)
@@ -45,7 +52,7 @@ function choose(itemId: string, action: BatchAction): void {
           type="button"
           :data-order="item"
           :aria-pressed="order === item"
-          @click="order = item"
+          @click="arrange(item)"
         >
           {{ orderWord(item) }}
         </button>

@@ -5,7 +5,12 @@ import batch from '@fixtures/agent-driven-interactions/quick/batch.json'
 import matrix from '@fixtures/agent-driven-interactions/quick/matrix.json'
 import { flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, provide, ref, type PropType } from 'vue'
 import InteractionFrame from '@src/renderer/src/components/interactions/InteractionFrame.vue'
+import NativeInteractionCard from '@src/renderer/src/components/interactions/NativeInteractionCard.vue'
+import { chatBridgeKey } from '@src/renderer/src/composables/use-chat-bridge'
+import type { ChatState } from '@src/renderer/src/sessions/composer-intent'
+import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
 import { interactions } from '@src/shared/contract/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
 import type { ComposeValues } from '@src/shared/interactions/quick/compose-tree'
@@ -76,6 +81,17 @@ describe('Baustein matrix im App-Rahmen', () => {
     expect(rankingRows(wrapper)).toEqual(['Pilot mit Testgruppe', 'Parser ersetzen', 'Sofortkorrektur'])
     expect(wrapper.get('[data-test="matrix-ranking"]').text()).toContain('3,89')
     expect(wrapper.get('[data-test="matrix-choice"]').text()).toContain('Platz 1 von 3 · 3,89')
+    // Die Rangfolge ist nur Ansicht: keine wählbare Zeile, kein Beleg, kein Statuswort neben der Wahl.
+    const ranking = wrapper.get('[data-test="matrix-ranking"]')
+    expect(ranking.findAll('tbody button')).toHaveLength(0)
+    expect(ranking.text()).not.toMatch(/Beleg|Ungeprüft|Keine Quelle/)
+    await ranking.findAll('.segmented button')[1]!.trigger('click')
+    expect(ranking.findAll('.bars button')).toHaveLength(0)
+    expect(ranking.findAll('.bars .bar').map((bar) => bar.text())).toEqual([
+      'Pilot mit Testgruppe3,89',
+      'Parser ersetzen3,22',
+      'Sofortkorrektur2,67'
+    ])
     expect(wrapper.findAll('[data-test="matrix-choice"] input:checked')).toHaveLength(0)
     expect(sendDisabled(wrapper)).toBe(true)
     expect(api.interactions.select).not.toHaveBeenCalled()
@@ -142,6 +158,44 @@ describe('Baustein batch im App-Rahmen', () => {
     await sync()
     expect(sendDisabled(wrapper)).toBe(false)
     expect(wrapper.get('[data-test="draft"]').text()).toContain('Übernehmen 1 · Zurückstellen 1 · Verwerfen 1')
+    expect(api.interactions.send).not.toHaveBeenCalled()
+  })
+})
+
+describe('Baustein matrix in der Karte im nativen Chat', () => {
+  /** Die Karte in einem freien Chat derselben Session, wie im Verlauf. */
+  const InChat = defineComponent({
+    props: { item: { type: Object as PropType<FrameItem>, required: true } },
+    setup(props) {
+      provide(chatBridgeKey, {
+        sessionId: sid('s1'),
+        state: ref<ChatState>('free'),
+        begin: () => {},
+        sendText: async () => true
+      })
+      return () => h(NativeInteractionCard, { item: props.item, kind: 'decision' })
+    }
+  })
+
+  it('zeigt Gewichte, Rangfolge und Wahl und setzt bei der Wahl nur die lokale Auswahl', async () => {
+    const item = reviewItem('matrix')
+    const api = createFakeApi()
+    api.answer(interactions.select, (input) => ({
+      ...item,
+      values: 'leafId' in input ? { [input.leafId]: input.value } : {}
+    }))
+    const { wrapper } = mountWithApp(InChat, { props: { item }, api })
+    useInteractionsStore().items = [item]
+    await flushPromises()
+    for (const word of ['Gewichte', 'Berechnete Rangfolge', 'Meine Wahl']) expect(wrapper.text()).toContain(word)
+    await wrapper.get('[data-test="matrix-choice"] input[value="rewrite"]').setValue(true)
+    await flushPromises()
+    expect(api.interactions.select).toHaveBeenCalledWith({
+      interactionId: 'i-matrix',
+      version: 1,
+      leafId: 'variantId',
+      value: 'rewrite'
+    })
     expect(api.interactions.send).not.toHaveBeenCalled()
   })
 })

@@ -21,7 +21,7 @@ import { filledText, localIdSchema } from '../ids'
 export const MATRIX_SCORE = { min: 0, max: 5 } as const
 
 /** Höchstens so viele Kriterien und Varianten; Beschriftungen höchstens so lang (`quick.mjs`). */
-export const MATRIX_LIMITS = { criteria: 50, variants: 50, label: 2_000 } as const
+const MATRIX_LIMITS = { criteria: 50, variants: 50, label: 2_000 } as const
 
 const score = v.pipe(v.number(), v.safeInteger(), v.minValue(MATRIX_SCORE.min), v.maxValue(MATRIX_SCORE.max))
 const label = filledText(MATRIX_LIMITS.label)
@@ -113,7 +113,7 @@ export interface RankedVariant extends Variant {
 }
 
 /** Warum keine Rangfolge entsteht; dieselben Wörter wie die Regeln im Inhalt (`INPUT_RULES`). */
-export type MatrixProblem = 'one_score_per_criterion' | 'out_of_range' | 'positive_weight'
+type MatrixProblem = 'one_score_per_criterion' | 'out_of_range' | 'positive_weight'
 
 /** Was an Gewichten und Werten nicht rechnet; sonst `undefined`. */
 function rankingProblem(variants: readonly Variant[], weights: readonly number[]): MatrixProblem | undefined {

@@ -29,9 +29,7 @@ const chosen = computed(() => {
 <template>
   <div class="matrix-field">
     <section class="ranking" data-test="matrix-ranking" :aria-label="words.ranking">
-      <NativeBlockData :block="dataset">
-        <template #actions />
-      </NativeBlockData>
+      <NativeBlockData :block="dataset" plain />
       <p v-if="!ranked" class="unranked" data-test="matrix-unranked">{{ words.unranked }}</p>
     </section>
     <ChoiceField

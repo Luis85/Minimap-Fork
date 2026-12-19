@@ -38,7 +38,7 @@ export function matrixLeavesOf(nodes: readonly ComposeNode[]): MatrixLeaves | un
 }
 
 /** Ein Kriterium mit dem geltenden Gewicht und dem des Agenten. */
-export interface WeightRow {
+interface WeightRow {
   id: string
   label: string
   value: number

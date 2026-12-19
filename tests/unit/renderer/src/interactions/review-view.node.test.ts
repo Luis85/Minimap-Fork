@@ -4,7 +4,7 @@
 import batch from '@fixtures/agent-driven-interactions/quick/batch.json'
 import matrix from '@fixtures/agent-driven-interactions/quick/matrix.json'
 import { describe, expect, it } from 'vitest'
-import { batchRowsOf, batchProgressWord, type BatchLeaf } from '@src/renderer/src/interactions/batch-view'
+import { batchRowsOf, batchProgressWord, rowsIn, type BatchLeaf } from '@src/renderer/src/interactions/batch-view'
 import { hasDraft } from '@src/renderer/src/interactions/compose-view'
 import { previewOf, technicalOf } from '@src/renderer/src/interactions/frame-words'
 import {
@@ -129,6 +129,17 @@ describe('Sammelreview im Rahmen', () => {
       ['empty', 'accept']
     ])
     expect(batchProgressWord(batchLeaf, { decisions: value }, de)).toBe('1 von 3 eingeordnet')
+  })
+
+  it('hält die Reihenfolge beim Umschalten fest: eine weitere Entscheidung verschiebt keine Zeile', () => {
+    const held = batchRowsOf(batchLeaf, { decisions: ['accept', 'open', 'open'] }, 'open-first').map((row) => row.id)
+    const later = batchRowsOf(batchLeaf, { decisions: ['accept', 'reject', 'open'] }, 'given')
+    expect(rowsIn(later, held).map((row) => [row.id, row.action])).toEqual([
+      ['dates', 'reject'],
+      ['export', 'open'],
+      ['empty', 'accept']
+    ])
+    expect(rowsIn(later, undefined).map((row) => row.id)).toEqual(['empty', 'dates', 'export'])
   })
 
   it('Senden erst, wenn jeder Vorschlag eingeordnet ist; die Vorschau zählt die Entscheidungen', () => {

@@ -19,7 +19,7 @@ export const BATCH_ORDERS = ['given', 'open-first'] as const
 export type BatchOrder = (typeof BATCH_ORDERS)[number]
 
 /** Ein Vorschlag in der Anzeige mit seiner Entscheidung. */
-export interface BatchRow {
+interface BatchRow {
   id: string
   label: string
   action: BatchAction | typeof BATCH_OPEN
@@ -31,6 +31,19 @@ export function batchRowsOf(leaf: BatchLeaf, values: ComposeValues | undefined, 
   const rows = leaf.items.map(({ id, label }, index) => ({ id, label, action: actions[index] ?? BATCH_OPEN }))
   if (order === 'given') return rows
   return [...rows].sort((a, b) => Number(b.action === BATCH_OPEN) - Number(a.action === BATCH_OPEN))
+}
+
+/**
+ * Die Zeilen in einer festgehaltenen Reihenfolge (die IDs beim Umschalten auf „Offene zuerst“): Eine Entscheidung
+ * verschiebt ihre Zeile so nicht unter Zeiger und Fokus weg. Unbekannte IDs zählen nicht, fehlende Zeilen stehen hinten.
+ */
+export function rowsIn(rows: readonly BatchRow[], ids: readonly string[] | undefined): BatchRow[] {
+  if (!ids) return [...rows]
+  const rank = (id: string) => {
+    const at = ids.indexOf(id)
+    return at < 0 ? ids.length : at
+  }
+  return [...rows].sort((a, b) => rank(a.id) - rank(b.id))
 }
 
 /** Wie viele Vorschläge eingeordnet sind, als Wort. */
