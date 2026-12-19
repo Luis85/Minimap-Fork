@@ -72,6 +72,16 @@ function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> 
   return undefined
 }
 
+/**
+ * Ein Baum braucht mindestens ein Blatt (Ticket 37): Ein Datenknoten allein hätte keine Antwort, die „Senden“
+ * schicken könnte; Daten ohne Entscheidung zeigt der Datenblock im Gespräch. Höchstens `COMPOSE_LIMITS.leaves`.
+ */
+function leafCountProblem(children: readonly ComposeNode[]): Refusal<'invalid_input'> | undefined {
+  const count = leavesOf(children).length
+  if (count === 0) return breach('/content/children', 'too_few')
+  return count > COMPOSE_LIMITS.leaves ? breach('/content/children', 'too_many') : undefined
+}
+
 /** Die Fachregel, die ein Blatt oder ein Datenknoten (Ticket 37) an seiner Stelle bricht. */
 const placeProblem = ({ leaf, data, path }: ReturnType<typeof placesOf>[number]) =>
   leaf ? leafProblem(leaf, path) : data && dataNodeProblem(data, path)
@@ -83,7 +93,8 @@ export const composeType: QuickType<'compose', ComposeContent> = {
     const places = placesOf(children)
     const twice = firstRepeat(places.map((place) => place.id))
     if (twice !== undefined) return breach(places[twice]?.path ?? '/content/children', 'unique_ids')
-    if (leavesOf(children).length > COMPOSE_LIMITS.leaves) return breach('/content/children', 'too_many')
+    const counted = leafCountProblem(children)
+    if (counted) return counted
     return places.map(placeProblem).find((problem) => problem !== undefined)
   },
   title: (content) => content.title,

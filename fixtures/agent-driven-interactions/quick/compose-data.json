@@ -68,6 +68,12 @@
       "rule": "too_long"
     },
     {
+      "name": "Datenknoten ohne Blatt",
+      "withoutLeaf": true,
+      "path": "/content/children",
+      "rule": "too_few"
+    },
+    {
       "name": "Diagramm über eine Textspalte",
       "chart": { "label": "p95", "value": "endpoint" },
       "path": "/content/children/0/chart/value",

@@ -7,6 +7,7 @@ import data from '@fixtures/agent-driven-interactions/quick/compose-data.json'
 import * as v from 'valibot'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ComposeBlock from '@src/renderer/src/components/interactions/ComposeBlock.vue'
+import InteractionFrame from '@src/renderer/src/components/interactions/InteractionFrame.vue'
 import { entryPath, type EntryPath } from '@src/shared/brands'
 import { explorer } from '@src/shared/contract/explorer'
 import { interactions } from '@src/shared/contract/interactions'
@@ -30,7 +31,10 @@ const itemOf = (children: unknown = data.example.content.children): FrameItem =>
 })
 
 beforeEach(() => opened.mockReset())
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 function mount(item = itemOf(), existing: EntryPath | null = entryPath('bench', 'latency.csv')) {
   const api = createFakeApi()
@@ -151,6 +155,36 @@ describe('Datenknoten im Baustein compose', () => {
     })
     expect(wrapper.get('[role="status"]').text()).toBe('Kommentar gesendet')
     expect(api.interactions.select).not.toHaveBeenCalled()
+  })
+
+  it('sendet mit Strg/Cmd+Enter im Feld den Kommentar, nie die Hauptaktion des Rahmens', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {}
+        disconnect(): void {}
+      }
+    )
+    vi.stubGlobal('matchMedia', () => ({ addEventListener: () => {}, removeEventListener: () => {} }))
+    const api = createFakeApi()
+    api.answer(interactions.open, () => ({ local: true }))
+    api.answer(interactions.comment, () => itemOf())
+    const item = { ...itemOf(), values: data.answer }
+    const { wrapper } = mountWithApp(InteractionFrame, { props: { item }, attach: true, api })
+    await flushPromises()
+    await pick(wrapper, '/login')
+    await wrapper.get('[data-test="comment"]').trigger('click')
+    const press = async () => {
+      await wrapper.get('textarea').trigger('keydown', { key: 'Enter', ctrlKey: true, metaKey: true })
+      await flushPromises()
+    }
+    await press()
+    expect(api.interactions.comment).not.toHaveBeenCalled()
+    expect(api.interactions.send).not.toHaveBeenCalled()
+    await wrapper.get('textarea').setValue('Woher?')
+    await press()
+    expect(api.interactions.comment).toHaveBeenCalledTimes(1)
+    expect(api.interactions.send).not.toHaveBeenCalled()
   })
 
   it('bietet keinen Kommentar an, solange die Frage gesperrt ist', async () => {

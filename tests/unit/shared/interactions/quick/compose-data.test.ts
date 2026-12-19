@@ -13,14 +13,14 @@ const open = () => openInteraction(iid('i37'), owner, ok(readCreateRequest(data.
 const nodes = () => frameQuestionOf(open())!.compose!
 const answer = (payload: unknown, eventId = 'e1') => ({ eventId, version: 1, kind: 'answer', payload })
 
-type Patch = { rows?: unknown; chart?: unknown; sourcePath?: string }
+type Patch = { rows?: unknown; chart?: unknown; sourcePath?: string; withoutLeaf?: boolean }
 
-/** Das Beispiel mit geändertem Datenknoten. */
-function withData({ rows, chart, sourcePath }: Patch) {
+/** Das Beispiel mit geändertem Datenknoten, auf Wunsch ohne die Auswahl daneben. */
+function withData({ rows, chart, sourcePath, withoutLeaf }: Patch) {
   const [node, choice] = data.example.content.children
   const sources = sourcePath ? [{ sourceId: 'bench', label: 'bench', path: sourcePath }] : node!.sources
   const changed = { ...node, ...(rows !== undefined && { rows }), ...(chart !== undefined && { chart }), sources }
-  return { type: 'compose', children: [changed, choice] }
+  return { type: 'compose', children: withoutLeaf ? [changed] : [changed, choice] }
 }
 
 describe('Datenknoten: Form und Fachregeln', () => {

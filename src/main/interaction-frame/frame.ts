@@ -410,6 +410,7 @@ export function createInteractionFrame(parts: FrameParts) {
 
   /** Ein ausdrücklicher Kommentar zu einer Zeile (Ticket 37): wie eine Aktion nur aus dem Fenster und der Fassung. */
   function comment(owner: BrowserOwner, id: InteractionId, input: FrameComment): FrameItem | FrameRefusal {
+    claimBlock(owner, id)
     const interaction = shownTo(owner, id, input.version)
     if ('reason' in interaction) return interaction
     const raw = commentSubmission(interaction, input)

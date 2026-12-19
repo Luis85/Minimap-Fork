@@ -7,6 +7,7 @@
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { api } from '../../app/api'
+import { appShortcut } from '../../app/shortcut'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import { dataAnchor, type ComposeDataNode } from '../../../../shared/interactions/quick/compose-data'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
@@ -65,6 +66,14 @@ async function send(): Promise<void> {
   text.value = ''
   sent.value = true
 }
+
+/** Strg/Cmd+Enter im Feld sendet den Kommentar, nie die Hauptaktion des Rahmens darüber. */
+function sendKey(event: KeyboardEvent): void {
+  if (event.isComposing || !event[appShortcut.modifier]) return
+  event.preventDefault()
+  event.stopPropagation()
+  void send()
+}
 </script>
 
 <template>
@@ -94,6 +103,7 @@ async function send(): Promise<void> {
         maxlength="2000"
         :aria-label="t.commentLabel(name)"
         :disabled="disabled"
+        @keydown.enter="sendKey"
       />
       <div class="control-row">
         <button class="button small" type="submit" :disabled="disabled || !text.trim()">{{ t.sendComment }}</button>

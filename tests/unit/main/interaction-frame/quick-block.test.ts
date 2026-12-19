@@ -290,4 +290,19 @@ describe('Datenknoten im App-Rahmen (Ticket 37)', () => {
     expect(frame.comment(fakePage(1), I1, note('latency/login', 'k2', 2))).toEqual({ reason: 'conflict' })
     expect(controller.book().interactions['i1']?.events).toEqual([])
   })
+
+  it('nimmt einen Kommentar auch als erste Aktion an, etwa aus der Karte im Chat; danach gilt die Frage hier', async () => {
+    const { frame } = await withData()
+    expect(frame.comment(fakePage(1), I1, note('latency/login'))).toMatchObject({ state: 'pending', shownHere: true })
+    expect(frame.comment(fakePage(2), I1, note('latency/search', 'k2'))).toEqual({ reason: 'unauthorized' })
+  })
+
+  it('lässt nach einem Kommentar die Antwort offen; Auswahl und Senden beantworten die Frage', async () => {
+    const { frame } = await withData()
+    const commented = frame.comment(fakePage(1), I1, note('latency/login'))
+    expect(commented).not.toHaveProperty('sent')
+    frame.select(fakePage(1), I1, { version: 1, leafId: 'next', value: 'search' })
+    const sent = frame.send(fakePage(1), I1, { action: 'send', version: 1, eventId: eid('s1'), values: data.answer })
+    expect(sent).toMatchObject({ state: 'answered', sent: { kind: 'answer', values: data.answer } })
+  })
 })
