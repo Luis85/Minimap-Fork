@@ -24,8 +24,15 @@ export const interactionsPlugin = definePlugin({
     en: { interactions: en, interactionAccess: accessEn }
   },
   // Die globale Vorgabe der Aktivierung (Q75); eine Umgebung kann sie überschreiben (Ticket 10, Q92).
-  settings: { interactionsDefault: v.optional(v.boolean(), false) },
-  settingLabels: (m) => ({ interactionsDefault: m.interactionAccess.globalDefault }),
+  // Der Skill `minimap-interactions` (Ticket 14, Q49): ausdrücklich einzuschalten, wirkt ab dem nächsten Lauf.
+  settings: {
+    interactionsDefault: v.optional(v.boolean(), false),
+    interactionsSkill: v.optional(v.boolean(), false)
+  },
+  settingLabels: (m) => ({
+    interactionsDefault: m.interactionAccess.globalDefault,
+    interactionsSkill: m.interactionAccess.skill
+  }),
   menuCommands: {
     // Die nächste ausstehende Entscheidung (agent-driven-interactions/07, bedienung.md „Bedienung ohne Maus“) unter
     // „Gehe zu“ nach „Nächste Session, die dich braucht“. Strg+Umschalt+K: A, D, E, F, G, J, L, M, N, P, R, S, U, W

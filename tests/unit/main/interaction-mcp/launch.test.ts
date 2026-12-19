@@ -7,7 +7,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { absolutePath as at } from '@src/shared/brands'
-import { INTERACTIONS_SERVER, INTERACTIONS_TOKEN_VARIABLE } from '@src/shared/interactions/mcp'
+import {
+  INTERACTIONS_SERVER,
+  INTERACTIONS_SKILL_VARIABLE,
+  INTERACTIONS_TOKEN_VARIABLE,
+  interactionsStartArguments
+} from '@src/shared/interactions/mcp'
 import {
   createBookController,
   createInteractionGateway,
@@ -45,6 +50,8 @@ interface LaunchOptions {
   platform?: PathPlatform
   /** Die aktivierten Umgebungen; ohne Angabe jede. */
   enabledPaths?: readonly string[]
+  /** Der Skill (Ticket 14); ohne Angabe nicht gefragt. */
+  skill?: () => boolean
 }
 
 function launchWith(enabled: boolean, options: LaunchOptions = {}) {
@@ -65,6 +72,7 @@ function launchWith(enabled: boolean, options: LaunchOptions = {}) {
   const launch = createInteractionLaunch({
     environmentOf: (cwd) => environmentOfRun(cwd, places, platform),
     enabled: (path) => enabled && (options.enabledPaths?.includes(path) ?? true),
+    ...(options.skill && { skill: options.skill }),
     host,
     gateway,
     principal: 'claude',
@@ -111,6 +119,38 @@ describe('Vorbereitung eines Laufs', () => {
     const redeemed = await pipe.send({ id: 1, op: 'redeem', token, pid: 1, ppid: 2, cwd: '/test' })
     expect(redeemed).toEqual({ id: 1, reason: 'unauthorized' })
     await second?.release()
+    launch.dispose()
+  })
+})
+
+describe('Skill minimap-interactions (Ticket 14)', () => {
+  const run = { cwd: at('/test'), sessionId, runId: 'Lauf_1' }
+  const envOf = (config: string | undefined) =>
+    (JSON.parse(config!) as { mcpServers: Record<string, { env: Record<string, string> }> }).mcpServers[
+      INTERACTIONS_SERVER
+    ]!.env
+
+  it('steht eingeschaltet nur in der Umgebung des MCP-Prozesses; ausgeschaltet fehlt er im nächsten Lauf', async () => {
+    let skill = true
+    const { host, launch } = launchWith(true, { skill: () => skill })
+    const on = await launch.prepare(run)
+    expect(envOf(host.configs.get('interactions-g1'))[INTERACTIONS_SKILL_VARIABLE]).toBe('1')
+    expect(on?.servers[INTERACTIONS_SERVER]?.env[INTERACTIONS_SKILL_VARIABLE]).toBe('1')
+    skill = false
+    const off = await launch.prepare({ ...run, runId: 'Lauf_2' })
+    expect(envOf(host.configs.get('interactions-g2'))).not.toHaveProperty(INTERACTIONS_SKILL_VARIABLE)
+    // Deaktivierung lässt nichts zurück: nach den Läufen keine Datei, und der Start bekommt nie Hooks oder Settings.
+    await on?.release()
+    await off?.release()
+    expect(host.configs.size).toBe(0)
+    expect(interactionsStartArguments().filter((arg) => arg.startsWith('--'))).toEqual(['--allowedTools'])
+    launch.dispose()
+  })
+
+  it('ohne Einstellung aus', async () => {
+    const { host, launch } = launchWith(true)
+    await launch.prepare(run)
+    expect(envOf(host.configs.get('interactions-g1'))).not.toHaveProperty(INTERACTIONS_SKILL_VARIABLE)
     launch.dispose()
   })
 })

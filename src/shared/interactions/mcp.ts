@@ -1,6 +1,6 @@
 /**
  * Der MCP-Server `minimap-interactions` (Q6, Q22, vertrag.md, Kernwerkzeuge):
- * Name, die acht Kernwerkzeuge und die drei des Katalogs (13), ihre Eingaben als Valibot-Schemas, die Datei
+ * Name, die acht Kernwerkzeuge, die drei des Katalogs (13) und get_docs (14), ihre Eingaben als Valibot-Schemas, die Datei
  * für `--mcp-config`, die Schalter für `claude` und die Nachrichten zwischen
  * dem MCP-Prozess und dem Gateway im Hauptprozess. Rein, ohne Dateisystem.
  *
@@ -15,6 +15,7 @@ import { closeInputSchema, createFrameSchema, INTERACTION_STATES, reviseInputSch
 import { publicationReportSchema } from './publication-report'
 import { INPUT_RULES, INTERACTION_REASONS } from './reasons'
 import { TEMPLATE_GOALS, TEMPLATE_SCOPES } from './templates/template'
+import { DOC_PATHS } from './docs/paths'
 
 /** Der Name des Servers in der Konfiguration und im Werkzeugnamen; Claude nennt die Werkzeuge `mcp__<Server>__<Werkzeug>`. */
 export const INTERACTIONS_SERVER = 'minimap-interactions'
@@ -32,7 +33,9 @@ export const INTERACTION_TOOLS = [
   // ihre Stellen behalten.
   'list_templates',
   'get_template',
-  'create_from_template'
+  'create_from_template',
+  // Dokumentation und Skill (agent-driven-interactions/14, Q70): angehängt wie der Katalog.
+  'get_docs'
 ] as const
 
 export type InteractionTool = (typeof INTERACTION_TOOLS)[number]
@@ -48,6 +51,11 @@ export const INTERACTION_TOOL_NAMES: readonly string[] = INTERACTION_TOOLS.map(
 /** Variablen, über die der MCP-Prozess Pipe und Token erfährt. Das Token löscht er nach dem Einlösen. */
 export const INTERACTIONS_PIPE_VARIABLE = 'MINIMAP_INTERACTIONS_PIPE'
 export const INTERACTIONS_TOKEN_VARIABLE = 'MINIMAP_INTERACTIONS_TOKEN'
+/**
+ * Gesetzt (`1`), wenn der Nutzer den Skill `minimap-interactions` eingeschaltet hat (Ticket 14, Q49): Dann nennt die
+ * Anweisung des Servers ihn. Kein Geheimnis, keine Datei, kein Hook; ausgeschaltet fehlt die Variable.
+ */
+export const INTERACTIONS_SKILL_VARIABLE = 'MINIMAP_INTERACTIONS_SKILL'
 
 /** Wie `claude` den MCP-Prozess startet. */
 interface InteractionsServerCommand {
@@ -65,13 +73,20 @@ export type InteractionsMcpServers = Readonly<
 export function interactionsMcpServers(
   server: InteractionsServerCommand,
   pipe: string,
-  token: string
+  token: string,
+  /** `skill`: Der Skill ist eingeschaltet (Ticket 14); ohne Angabe aus. */
+  options: { skill?: boolean } = {}
 ): InteractionsMcpServers {
   const entry = {
     type: 'stdio' as const,
     command: server.command,
     args: [...server.args],
-    env: { ...server.env, [INTERACTIONS_PIPE_VARIABLE]: pipe, [INTERACTIONS_TOKEN_VARIABLE]: token }
+    env: {
+      ...server.env,
+      [INTERACTIONS_PIPE_VARIABLE]: pipe,
+      [INTERACTIONS_TOKEN_VARIABLE]: token,
+      ...(options.skill && { [INTERACTIONS_SKILL_VARIABLE]: '1' })
+    }
   }
   return { [INTERACTIONS_SERVER]: entry }
 }
@@ -123,7 +138,8 @@ export const interactionInputSchemas = {
     version: counterSchema,
     data: v.optional(v.record(v.string(), v.unknown())),
     waitMs: v.optional(waitMsSchema)
-  })
+  }),
+  get_docs: v.strictObject({ path: v.optional(v.picklist(DOC_PATHS)), majorVersion: v.optional(counterSchema) })
 } as const satisfies Record<InteractionTool, v.GenericSchema>
 
 export type InteractionInput<T extends InteractionTool> = v.InferOutput<(typeof interactionInputSchemas)[T]>
@@ -143,7 +159,8 @@ export const interactionRequestSchema = v.variant('tool', [
   call('close_interaction'),
   call('list_templates'),
   call('get_template'),
-  call('create_from_template')
+  call('create_from_template'),
+  call('get_docs')
 ])
 
 export type InteractionRequest = v.InferOutput<typeof interactionRequestSchema>

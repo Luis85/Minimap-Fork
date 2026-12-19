@@ -337,6 +337,8 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
       case 'list_templates':
       case 'get_template':
       case 'create_from_template':
+      // Ebenso get_docs (Ticket 14) aus `docs.ts`.
+      case 'get_docs':
         return refuse('unsupported')
     }
   }
