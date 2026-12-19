@@ -78,15 +78,19 @@ export function useAutopilotSection(): AutopilotSection {
   /** Ob der Entwurf vom gespeicherten Stand abweicht: Nur dann schreibt das Verlassen. */
   const dirty = (): boolean => !!draft.value && !!autopilot.config && isDraftDirty(draft.value, autopilot.config)
 
+  /** Ob geschrieben wird: geprüft und keine Vorlage abgelehnt; beim Verlassen nur, wenn sich etwas geändert hat. */
+  const writable = (leaving: boolean): boolean => checkable.value && !refused.value && (!leaving || dirty())
+
   /** Schreibt den Entwurf, wenn keine Vorlage abgelehnt ist; geprüft wird erst jetzt, auch beim Verlassen. */
   async function write(leaving: boolean): Promise<void> {
     const current = draft.value
-    if (!current || !checkable.value || refused.value || (leaving && !dirty())) return
+    if (!current || !writable(leaving)) return
     const mine = ++writes
     const result = await autopilot.apply(current)
     if (mine !== writes) return
-    failure.value = result.ok ? undefined : result.failure.text
-    details = result.ok ? undefined : (result.failure.details ?? result.failure.text)
+    const failed = result.ok ? undefined : result.failure
+    failure.value = failed?.text
+    details = failed && (failed.details ?? failed.text)
   }
 
   /** Was nach dem letzten Schreiben ungeschrieben blieb: der Fehler, eine abgelehnte Vorlage oder keine Prüfung. */

@@ -113,15 +113,15 @@ describe('useSaveSoon: ein Schreiben beim Verlassen meldet, was ungeschrieben bl
 
   it('ein Schreiben, das vor dem Verlassen begann und danach scheitert, meldet sich, wenn alle fertig sind', async () => {
     const first = deferred()
-    let reason: string | undefined
+    const left: { reason?: string } = {}
     const write = vi.fn((leaving: boolean) => (leaving ? Promise.resolve() : first.promise))
-    const { wrapper, saver } = section(write, { operation: 'Probe speichern', unwritten: () => reason })
+    const { wrapper, saver } = section(write, { operation: 'Probe speichern', unwritten: () => left.reason })
     saver.soon()
     vi.advanceTimersByTime(SAVE_DELAY_MS)
     wrapper.unmount()
     await flushPromises()
     expect(reportError).not.toHaveBeenCalled()
-    reason = 'Platte voll'
+    left.reason = 'Platte voll'
     first.resolve()
     await flushPromises()
     expect(reportError).toHaveBeenCalledExactlyOnceWith('Probe speichern', 'Platte voll')
