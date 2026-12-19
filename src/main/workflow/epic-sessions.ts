@@ -8,6 +8,7 @@
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { epicSessionsFrom, withEpicSession, type EpicSessions } from '../../shared/workflow/epic-sessions'
+import type { PathPlatform } from '../../shared/path-containment'
 import { APP_FILES, type AppData } from '../ports/app-data'
 
 interface EpicSessionLinks {
@@ -17,17 +18,22 @@ interface EpicSessionLinks {
   link(environment: AbsolutePath, epic: string, sessionId: SessionId): { kind: 'saved' | 'failed' }
 }
 
-/** Liest bei jedem Aufruf neu: Mehrere Fenster schreiben in dieselbe Datei. */
-export function createEpicSessions(data: Pick<AppData, 'readChecked' | 'update'>): EpicSessionLinks {
+/** Liest bei jedem Aufruf neu: Mehrere Fenster schreiben in dieselbe Datei. `platform` vergleicht die Ordner. */
+export function createEpicSessions(
+  data: Pick<AppData, 'readChecked' | 'update'>,
+  platform: PathPlatform
+): EpicSessionLinks {
   return {
     of(environment) {
       const stored = data.readChecked(APP_FILES.epicSessions)
       // Nicht lesbar, kaputt oder von einer neueren Fassung: Für die Kosten zählt die Datei dann nicht.
-      return stored.ok ? epicSessionsFrom(stored.value, environment) : {}
+      return stored.ok ? epicSessionsFrom(stored.value, environment, platform) : {}
     },
     link(environment, epic, sessionId) {
       try {
-        data.update(APP_FILES.epicSessions, (current) => withEpicSession(current, environment, epic, sessionId))
+        data.update(APP_FILES.epicSessions, (current) =>
+          withEpicSession(current, environment, epic, sessionId, platform)
+        )
         return { kind: 'saved' }
       } catch {
         // Nicht lesbar oder nicht schreibbar (`AppData.update` wirft): Die Session bleibt ohne Epic.

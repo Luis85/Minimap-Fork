@@ -3,13 +3,16 @@
  * Epic“ merkt sich die ID der neuen Session lokal beim Nutzer, in
  * `userData/epic-sessions.json`, nie im Repo. Die Datei hält je Umgebung (Pfad
  * des Ordners) und Epic-ID die Session-IDs, die älteste zuerst:
- * `{ "<Umgebung>": { "<Epic-ID>": ["<Session-ID>", …] } }`. Der Sessions-Reiter
+ * `{ "<Umgebung>": { "<Epic-ID>": ["<Session-ID>", …] } }`. Unter Windows gilt
+ * jede Schreibweise des Ordners (`folderKey`): `C:\Work\App` und `c:\work\app`
+ * teilen ihre Sessions. Der Sessions-Reiter
  * zeigt das nicht (workflow-board, Entscheidung 14); die Liste dient den Kosten
  * und dem Board. Lesen und Schreiben der Datei stehen in
  * `src/main/workflow/epic-sessions.ts`.
  */
 import * as v from 'valibot'
 import { sessionIdFrom, type SessionId } from '../brands'
+import { folderKey, type PathPlatform } from '../path-containment'
 import { isRecord } from '../util/as-object'
 import { isEpicId } from './config'
 
@@ -22,23 +25,34 @@ const EPIC_SESSIONS_KEPT = 500
 /** Die Liste eines Epics; was keine Liste ist, gilt als leer. */
 const listSchema = v.fallback(v.array(v.unknown()), [])
 
-/** Die Sessions der Umgebung `environment` je Epic. Ungültiges (Epic-ID, Liste, Session-ID) fällt weg. */
-export function epicSessionsFrom(stored: unknown, environment: string): EpicSessions {
-  const own = isRecord(stored) ? stored[environment] : undefined
-  if (!isRecord(own)) return {}
+/** Die Schlüssel der Datei, die `environment` meinen, in ihrer Reihenfolge. */
+function keysOf(stored: Record<string, unknown>, environment: string, platform: PathPlatform): string[] {
+  const wanted = folderKey(environment, platform)
+  return Object.keys(stored).filter((key) => folderKey(key, platform) === wanted)
+}
+
+/** Die Sessions der Umgebung `environment` je Epic, aus jeder Schreibweise. Ungültiges (Epic-ID, Liste, Session-ID) fällt weg. */
+export function epicSessionsFrom(stored: unknown, environment: string, platform: PathPlatform): EpicSessions {
+  if (!isRecord(stored)) return {}
   const out: EpicSessions = {}
-  for (const [epic, list] of Object.entries(own)) {
-    if (!isEpicId(epic)) continue
-    const ids = [...new Set(v.parse(listSchema, list).flatMap((entry) => sessionIdFrom(entry) ?? []))]
-    if (ids.length) out[epic] = ids
+  for (const key of keysOf(stored, environment, platform)) {
+    const own = stored[key]
+    if (!isRecord(own)) continue
+    for (const [epic, list] of Object.entries(own)) {
+      if (!isEpicId(epic)) continue
+      const ids = v.parse(listSchema, list).flatMap((entry) => sessionIdFrom(entry) ?? [])
+      const all = [...new Set([...(out[epic] ?? []), ...ids])]
+      if (all.length) out[epic] = all
+    }
   }
   return out
 }
 
 /**
  * Der neue Inhalt der Datei, nachdem `sessionId` mit `epic` verknüpft ist:
- * die Session am Ende, höchstens `kept` je Epic. Andere Umgebungen bleiben,
- * wie sie sind. `undefined`, wenn nichts zu schreiben ist: Die Session hängt
+ * die Session am Ende, höchstens `kept` je Epic, unter der ersten Schreibweise
+ * des Ordners, die es schon gibt (die übrigen gehen darin auf). Andere
+ * Umgebungen bleiben, wie sie sind. `undefined`, wenn nichts zu schreiben ist: Die Session hängt
  * schon dort, oder `epic` ist keine Epic-ID.
  */
 export function withEpicSession(
@@ -46,14 +60,17 @@ export function withEpicSession(
   environment: string,
   epic: string,
   sessionId: SessionId,
+  platform: PathPlatform,
   kept = EPIC_SESSIONS_KEPT
 ): Record<string, unknown> | undefined {
   if (!isEpicId(epic)) return undefined
-  const own = epicSessionsFrom(stored, environment)
+  const own = epicSessionsFrom(stored, environment, platform)
   const known = own[epic] ?? []
   if (known.includes(sessionId)) return undefined
   const all = isRecord(stored) ? stored : {}
-  return { ...all, [environment]: { ...own, [epic]: [...known, sessionId].slice(-kept) } }
+  const [first = environment, ...others] = keysOf(all, environment, platform)
+  const rest = Object.fromEntries(Object.entries(all).filter(([key]) => !others.includes(key)))
+  return { ...rest, [first]: { ...own, [epic]: [...known, sessionId].slice(-kept) } }
 }
 
 /**

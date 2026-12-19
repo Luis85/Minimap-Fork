@@ -116,7 +116,7 @@ export function createCostBook(parts: CostBookParts) {
   function load(book: Book): void {
     if (book.loaded) return
     const stored = appData.readChecked(book.file)
-    if (stored.ok) take(book, readCostBookFile(stored.value, book.environment), 'entries')
+    if (stored.ok) take(book, readCostBookFile(stored.value, book.environment, parts.platform), 'entries')
     else if (stored.reason === 'io') {
       log.warn('cost-book.read', { reason: stored.reason })
       book.status = 'unavailable'

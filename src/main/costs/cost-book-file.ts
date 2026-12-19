@@ -155,19 +155,26 @@ export function costBookFile(environment: string, platform: PathPlatform): AppFi
   return `cost-book-${key}.json`
 }
 
+/** Dieselbe Umgebung nach der Regel des Dateinamens: unter Windows ohne Groß und klein (`folderKey`). */
+function sameBookFolder(stored: string, environment: string, platform: PathPlatform): boolean {
+  return folderKey(stored, platform) === folderKey(environment, platform)
+}
+
 /**
  * Liest den Inhalt der Datei (`undefined`: keine Datei). `dropped`: Die Datei
- * gehört zu einer anderen Umgebung, hat keine Sessions als Objekt, oder
+ * gehört zu einer anderen Umgebung (unter Windows ohne Groß und klein), hat keine Sessions als Objekt, oder
  * Einträge waren ungültig und fielen weg.
  */
 export function readCostBookFile(
   stored: Record<string, unknown> | undefined,
-  environment: string
+  environment: string,
+  platform: PathPlatform
 ): { content: CostBookContent; dropped: boolean } {
   const content: CostBookContent = { sessions: {}, links: {} }
   if (stored === undefined) return { content, dropped: false }
   const sessions = stored['sessions']
-  if (stored['environment'] !== environment || !isRecord(sessions)) return { content, dropped: true }
+  const same = typeof stored['environment'] === 'string' && sameBookFolder(stored['environment'], environment, platform)
+  if (!same || !isRecord(sessions)) return { content, dropped: true }
   let dropped = false
   const older = stored['format'] !== COST_BOOK_FORMAT
   for (const [id, raw] of Object.entries(sessions)) {

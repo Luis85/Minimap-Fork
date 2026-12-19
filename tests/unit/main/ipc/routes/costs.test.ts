@@ -79,7 +79,7 @@ function setUp({
     appData: memoryAppData().appData,
     files,
     watcher,
-    platform: { machineName: () => 'Luis-Laptop.local' },
+    platform: { id: 'linux', machineName: () => 'Luis-Laptop.local' },
     registry: { environmentOf: () => (environment ? { path: environment, name: 'repo' } : null) },
     scopes,
     system,

@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import type { AbsolutePath } from '../../../shared/brands'
 import { workflow } from '../../../shared/contract/workflow'
 import { processLanguage } from '../../../shared/i18n/current'
+import type { PathPlatform } from '../../../shared/path-containment'
 import { normalizeConfig } from '../../../shared/workflow/config'
 import type { Logger } from '../../ports/logger'
 import type { AppData } from '../../ports/app-data'
@@ -90,6 +91,8 @@ export interface WorkflowParts extends ReviewParts {
   /** Die Vorschau der Worktree-Kopie eines Tickets (worktree-management/23). */
   previews: Pick<PreviewWatch, 'showPreview' | 'begin'>
   scopeOf: ScopeOf
+  /** Wie Ordner verglichen werden, etwa die Umgebungen in `epic-sessions.json` (kosten/13). */
+  pathPlatform: PathPlatform
   log: Logger
 }
 
@@ -146,7 +149,7 @@ export function routeWorkflow(router: AppRouter, parts: WorkflowParts): Disposab
     return (await reviewBinding(sender, registry, parts.inboxCoordinator))?.root
   }
   const extras = extraDecisions(appData)
-  const epicSessions = createEpicSessions(appData)
+  const epicSessions = createEpicSessions(appData, parts.pathPlatform)
   const history = parts.board?.state?.reviewHistory
   return router.area(workflow, {
     reviewHistory: (_, sender) => history?.read(environmentPathOf(sender)) ?? null,

@@ -4,6 +4,7 @@
  * dazu ihre Anmeldungen bei Session-Liste und Board. Was die Anfragen tun, steht in `src/main/costs/cost-requests.ts`.
  */
 import type { AbsolutePath } from '../../../shared/brands'
+import { pathPlatformFor } from '../../../shared/path-containment'
 import {
   createCostRequests,
   createCostView,
@@ -33,7 +34,7 @@ export interface CostRequestNeeds {
   appData: AppData
   files: EnvironmentFiles
   watcher: FileWatcher
-  platform: Pick<HostPlatform, 'machineName'>
+  platform: Pick<HostPlatform, 'machineName' | 'id'>
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopes: { scopeOf: ScopeOf }
   system: { dialog: Pick<DialogHost, 'chooseSaveFile' | 'writeChosenFile'> }
@@ -42,7 +43,7 @@ export interface CostRequestNeeds {
 
 /** Die Ansicht mit ihren Anmeldungen bei Session-Liste und Board. */
 function costViewOf(parts: CostRequestNeeds): CostView & Disposable {
-  const epicSessions = createEpicSessions(parts.appData)
+  const epicSessions = createEpicSessions(parts.appData, pathPlatformFor(parts.platform.id))
   const view = createCostView({
     book: parts.costs.book,
     prices: parts.costs.prices,

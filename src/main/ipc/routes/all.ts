@@ -396,6 +396,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         shell: system.shell,
         previews: parts.previews,
         scopeOf,
+        pathPlatform: pathPlatformFor(platform.id),
         log
       }),
       routeSetup(router, {

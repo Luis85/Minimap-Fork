@@ -57,14 +57,24 @@ describe('Datei des Kostenbuchs', () => {
         costBookValue(ENVIRONMENT, { sessions: state.sessions, links, rebuiltAt: '2026-12-19T10:00:00.000Z' })
       )
     )
-    expect(readCostBookFile(stored, ENVIRONMENT)).toEqual({
+    expect(readCostBookFile(stored, ENVIRONMENT, 'posix')).toEqual({
       content: { sessions: state.sessions, links, rebuiltAt: '2026-12-19T10:00:00.000Z' },
       dropped: false
     })
   })
 
+  it('nimmt unter Windows die Datei derselben Umgebung in anderer Schreibweise, unter posix nicht', async () => {
+    const { sessions } = await fullState()
+    const stored = JSON.parse(JSON.stringify(costBookValue('C:\\Work\\App', { sessions, links: {} })))
+    expect(readCostBookFile(stored, 'c:\\work\\app', 'win32')).toMatchObject({ dropped: false, content: { sessions } })
+    expect(readCostBookFile(stored, 'c:\\work\\app', 'posix').dropped).toBe(true)
+  })
+
   it('ohne Datei ist das Kostenbuch leer, ohne Hinweis', () => {
-    expect(readCostBookFile(undefined, ENVIRONMENT)).toEqual({ content: { sessions: {}, links: {} }, dropped: false })
+    expect(readCostBookFile(undefined, ENVIRONMENT, 'posix')).toEqual({
+      content: { sessions: {}, links: {} },
+      dropped: false
+    })
   })
 
   it('verwirft ungültige Sessions und eine Datei einer anderen Umgebung, mit Hinweis', async () => {
@@ -74,12 +84,18 @@ describe('Datei des Kostenbuchs', () => {
       [FORK]: { ...state.sessions[FORK], missing: 'ja' },
       fremd: state.sessions[ORIGIN]
     }
-    const read = readCostBookFile({ environment: ENVIRONMENT, sessions, links: { x: { tickets: 1 } } }, ENVIRONMENT)
+    const read = readCostBookFile(
+      { environment: ENVIRONMENT, sessions, links: { x: { tickets: 1 } } },
+      ENVIRONMENT,
+      'posix'
+    )
     expect(Object.keys(read.content.sessions)).toEqual([ORIGIN])
     expect(read.content.links).toEqual({})
     expect(read.dropped).toBe(true)
-    expect(readCostBookFile({ environment: '/anders', sessions: state.sessions }, ENVIRONMENT).dropped).toBe(true)
-    expect(readCostBookFile({ environment: ENVIRONMENT, sessions: [] }, ENVIRONMENT).dropped).toBe(true)
+    expect(readCostBookFile({ environment: '/anders', sessions: state.sessions }, ENVIRONMENT, 'posix').dropped).toBe(
+      true
+    )
+    expect(readCostBookFile({ environment: ENVIRONMENT, sessions: [] }, ENVIRONMENT, 'posix').dropped).toBe(true)
   })
 
   it('liest Einträge einer älteren Form aus ihrem Transkript neu, ohne Hinweis; ohne Transkript bleiben sie', async () => {
@@ -95,7 +111,11 @@ describe('Datei des Kostenbuchs', () => {
       missing: false,
       main: { ...origin, usage: { ...origin.usage, messageIds: ['msg_weg'] } }
     }
-    const read = readCostBookFile({ environment: ENVIRONMENT, sessions: { ...old, [GONE]: kept } }, ENVIRONMENT)
+    const read = readCostBookFile(
+      { environment: ENVIRONMENT, sessions: { ...old, [GONE]: kept } },
+      ENVIRONMENT,
+      'posix'
+    )
     expect(read.dropped).toBe(false)
     const next = await usageTranscripts(() => root).read(scope, { sessions: read.content.sessions })
     expect(next.sessions[ORIGIN]).toEqual(state.sessions[ORIGIN])
