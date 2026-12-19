@@ -6,7 +6,7 @@
 
 **Blocked by:** 123
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflows-git.md) (E4), erweiterungen/17 (Werkzeugsatz „extensions“, Q35), `tests/support/event-catalog.ts`, `docs/ereignisse.md`.
 
@@ -27,3 +27,5 @@ Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflo
   - Prüfung: review · Unit-Test mit Fixture-Journal · manual
 
 ## Comments
+
+2026-12-19 (Orchestrator): Nutzerentscheidung vor implement-feature: Vorschläge in den Entscheidungen abgenommen, Status ready-for-agent; Blocker aus der parallelen Erweiterungs-Architektur gelockert (Bau auf main).

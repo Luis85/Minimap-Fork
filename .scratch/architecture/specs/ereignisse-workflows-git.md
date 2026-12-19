@@ -40,17 +40,19 @@ Drei Ziele des Nutzers:
 
 | Nr. | Ticket | Blockiert von |
 |---|---|---|
-| 123 | [Ereignisse in `definePlugin`, Katalog aus Kern und Erweiterungen](../issues/123-ereignisse-in-defineplugin.md) | erweiterungen/25 |
-| 124 | [Typisierte Ereignis-API mit Helfern](../issues/124-typisierte-ereignis-api-mit-helfern.md) | 123, erweiterungen/19 |
+| 123 | [Ereignisse in `definePlugin`, Katalog aus Kern und Erweiterungen](../issues/123-ereignisse-in-defineplugin.md) | – |
+| 124 | [Typisierte Ereignis-API mit Helfern](../issues/124-typisierte-ereignis-api-mit-helfern.md) | 123 |
 | 125 | [Testbaukasten und Rezept für Ereignisse](../issues/125-testbaukasten-fuer-ereignisse.md) | 123 |
 | 126 | [Doku je Erweiterung und Ereignis-Werkzeuge über MCP](../issues/126-ereignis-doku-und-mcp-werkzeuge.md) | 123 |
 | 127 | [Ereignisse der vorhandenen Kern-Erweiterungen](../issues/127-ereignisse-der-kern-erweiterungen.md) | 123, 125 |
 | 128 | [Ereignisse der Workflow-Läufe](../issues/128-ereignisse-der-workflow-laeufe.md) | 123, 125 |
 | 129 | [Workflows starten und warten auf Ereignisse](../issues/129-workflows-starten-auf-ereignisse.md) | 124, 128, 131 |
-| 130 | [Git als feste Kern-Erweiterung](../issues/130-git-als-feste-kern-erweiterung.md) | 123, erweiterungen/19, erweiterungen/37 |
+| 130 | [Git als feste Kern-Erweiterung](../issues/130-git-als-feste-kern-erweiterung.md) | 123 |
 | 131 | [Ereignisse von Git](../issues/131-ereignisse-von-git.md) | 125, 130 |
 | 132 | [Benannte Git-Lesefunktionen in der API v1](../issues/132-git-lesen-in-der-api-v1.md) | 130 |
 | 133 | [Journey: Git-Ereignis startet Workflow, Lauf meldet sich](../issues/133-journey-ereignis-workflow-git.md) | 127, 129, 131 |
+
+Am 19. Dezember 2026 hat der Nutzer die Blocker aus der Erweiterungs-Architektur (erweiterungen/19, 25, 37) gelockert: gebaut wird auf `main`, die parallele Sitzung zieht nach.
 
 Reihenfolge: zuerst 123. Danach laufen 124 bis 128 und 130 parallel. 131 und 132 folgen auf 130, 129 auf 128 und 131. 133 kommt zuletzt.
 
@@ -58,5 +60,5 @@ Reihenfolge: zuerst 123. Danach laufen 124 bis 128 und 130 parallel. 131 und 132
 
 - **Workflows als Kern-Erweiterung?** Die Workflows sind nicht in `corePlugins`. Bis eine Klärung (wie erweiterungen/33 für den Autopilot) das ändert, erklärt das Modul `src/shared/workflows/` seine Ereignisse `workflow.*` mit demselben Baustein im Katalog des Kerns. Zieht es später in eine Erweiterung, wandert nur die Liste mit.
 - **Ursache eines Ereignisses:** Löst ein Lauf selbst etwas aus (Commit durch workflows/19, Ticket durch einen Agenten), erkennt `cycles.ts` den Kreis heute nur über die Lauf-ID. Ein Feld `run` an `git.*` geht nicht, weil die Wächter nicht wissen, wer schrieb. Vorschlag: Der Abgleich nutzt, was das Laufjournal schon kennt (Commit-Hash einer Git-Aktion, Pfad eines geschriebenen Tickets); `workflow.*` trägt `source`. Zu entscheiden in 129.
-- **Fest statt abschaltbar:** Wie `git` als feste Erweiterung markiert wird (eigene Marke in `definePlugin` oder Vorgabe im Schalter aus erweiterungen/37), entscheidet 130 mit der Erweiterungs-Architektur.
+- **Fest statt abschaltbar:** entschieden am 19. Dezember 2026: eigene Marke `switch: 'fixed'` in `definePlugin` (130).
 - **Ablage der Tickets:** 127 bis 132 ändern die Bereiche `erweiterungen`, `workflows` und `git`. Sie stehen hier, weil der Plan ein Ganzes ist; ob sie in ihre Bereiche ziehen, entscheidet der Nutzer.

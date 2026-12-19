@@ -6,7 +6,7 @@
 
 **Blocked by:** 123, 125
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflows-git.md) (E1), `src/shared/plugins/*/index.ts`, `src/main/ipc/plugins/*/`.
 
@@ -29,3 +29,5 @@ Vorschlag, im Grilling oder bei der Triage zu bestätigen. Jede Liste ist klein 
   - Prüfung: review · Unit-Test je Erweiterung über den Schalter · manual
 
 ## Comments
+
+2026-12-19 (Orchestrator): Nutzerentscheidung vor implement-feature: Vorschläge in den Entscheidungen abgenommen, Status ready-for-agent; Blocker aus der parallelen Erweiterungs-Architektur gelockert (Bau auf main).

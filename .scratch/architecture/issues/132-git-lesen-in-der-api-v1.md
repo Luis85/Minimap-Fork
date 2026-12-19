@@ -6,7 +6,7 @@
 
 **Blocked by:** 130
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflows-git.md) (E3), erweiterungen Q21, erweiterungen/38 (Glieder in die API heben), `src/shared/extension-api/api.ts`.
 
@@ -20,3 +20,5 @@ Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflo
   - Prüfung: standard · Typenpaket-Test grün; Doku-Abschnitt vorhanden · manual
 
 ## Comments
+
+2026-12-19 (Orchestrator): Nutzerentscheidung vor implement-feature: Vorschläge in den Entscheidungen abgenommen, Status ready-for-agent; Blocker aus der parallelen Erweiterungs-Architektur gelockert (Bau auf main).

@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Blocked by:** 123, erweiterungen/19, erweiterungen/25
+**Blocked by:** 123
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflows-git.md) (E4), `src/shared/extension-api/api.ts`, `src/shared/contract/events/subscribe.ts`, erweiterungen/16 (Kriterium 1 offen).
 
@@ -30,3 +30,5 @@ Vorschlag, bei der Triage zu bestätigen.
   - Prüfung: review · Haupt-Teil einer Kern-Erweiterung abonniert `ticket.moved` über `api.events` · manual
 
 ## Comments
+
+2026-12-19 (Orchestrator): Nutzerentscheidung vor implement-feature: Vorschläge in den Entscheidungen abgenommen, Status ready-for-agent; Blocker aus der parallelen Erweiterungs-Architektur gelockert (Bau auf main). Gebaut für Nutzer-Erweiterungen und Renderer-Teile; reicht es für Haupt-Teile von Kern-Erweiterungen ohne erweiterungen/19 nicht, bleiben Kriterium 1 (dieser Teil) und 4 offen mit Verweis auf 19.

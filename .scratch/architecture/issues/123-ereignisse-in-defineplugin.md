@@ -4,9 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** erweiterungen/25
-
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflows-git.md) (E1), [ADR 0033](../../../docs/adr/0033-ereignisse-gehoeren-ihrer-erweiterung.md), `src/shared/plugins/define.ts`, `src/shared/contract/events/index.ts`, `src/main/page/event-sink.ts`.
 
@@ -35,3 +33,5 @@ Vorschlag, bei der Triage zu bestätigen. Das Feld gehört in den einen Beschrei
   - Prüfung: standard · Lint- und Doku-Tests grün, Glossar nennt Ereignisse von Kern-Erweiterungen · manual
 
 ## Comments
+
+2026-12-19 (Orchestrator): Nutzerentscheidung vor implement-feature: Vorschläge in den Entscheidungen abgenommen, Status ready-for-agent; Blocker aus der parallelen Erweiterungs-Architektur gelockert (Bau auf main). Gebaut auf dem heutigen `definePlugin`; erweiterungen/25 übernimmt das Feld `events`, wenn es die Beschreiber zusammenführt.

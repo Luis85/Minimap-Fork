@@ -6,7 +6,7 @@
 
 **Blocked by:** 124, 128, 131
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflows-git.md) (E2, Offen 2), workflows/20 (Auslöser), workflows Q43–45, Q71–72, `src/main/workflows/triggers/`, `src/shared/workflows/triggers.ts`.
 
@@ -48,3 +48,5 @@ Vorschlag, bei der Triage zu bestätigen; vom Nutzer entschieden ist nur E2 des 
   - Prüfung: standard · Einträge vorhanden · manual
 
 ## Comments
+
+2026-12-19 (Orchestrator): Nutzerentscheidung vor implement-feature: Vorschläge in den Entscheidungen abgenommen, Status ready-for-agent; Blocker aus der parallelen Erweiterungs-Architektur gelockert (Bau auf main).

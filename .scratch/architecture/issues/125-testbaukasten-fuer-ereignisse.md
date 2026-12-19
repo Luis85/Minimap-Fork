@@ -6,7 +6,7 @@
 
 **Blocked by:** 123
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflows-git.md) (E4), `docs/howto/anfrage-oder-ereignis.md`, `docs/howto/neue-kern-erweiterung.md`, Skill `testing`.
 
@@ -20,3 +20,5 @@ Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflo
   - Prüfung: review · ein Agent legt nach dem Rezept ein Probe-Ereignis an, ohne weitere Datei zu suchen · manual
 
 ## Comments
+
+2026-12-19 (Orchestrator): Nutzerentscheidung vor implement-feature: Vorschläge in den Entscheidungen abgenommen, Status ready-for-agent; Blocker aus der parallelen Erweiterungs-Architektur gelockert (Bau auf main).

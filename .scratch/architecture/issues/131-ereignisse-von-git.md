@@ -6,7 +6,7 @@
 
 **Blocked by:** 125, 130
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflows-git.md) (E3, Leitplanken), `src/main/git/branch-watch.ts`, `checkout-watch.ts`, `git-bar.ts`, ADR 0017.
 
@@ -33,3 +33,5 @@ Vorschlag, bei der Triage zu bestätigen. Jede Nutzlast hat `environment` und `c
   - Prüfung: standard · Lint-Test `ereignisse-des-kerns` mit den neuen Schemas · manual
 
 ## Comments
+
+2026-12-19 (Orchestrator): Nutzerentscheidung vor implement-feature: Vorschläge in den Entscheidungen abgenommen, Status ready-for-agent; Blocker aus der parallelen Erweiterungs-Architektur gelockert (Bau auf main).
