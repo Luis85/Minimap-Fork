@@ -237,6 +237,7 @@ export const sidebar = {
     beside: 'Daneben öffnen',
     rename: 'Umbenennen …',
     archive: 'Archivieren',
+    unarchive: 'Wiederherstellen',
     archiveAll: (count: number) => (count === 1 ? '1 Session archivieren' : `Alle ${count} archivieren`),
     openTicket: 'Ticket öffnen',
     link: 'Verknüpfen …',

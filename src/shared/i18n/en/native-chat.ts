@@ -48,6 +48,7 @@ export const nativeChat = {
       'Minimap will permanently delete the session and its history on this device. No copy will remain in the archive. Provider data and working folder files will stay intact.',
     busy: 'End the session and close its chat panes in all windows.',
     failed: 'The action failed. Try again.',
+    archiveBusy: 'You can archive the session once it has ended.',
     disconnect: 'Sign out of Codex',
     disconnectHint:
       'Minimap will sign out of Codex in all windows. Local history will remain available. You will need the original account to resume a session.',
