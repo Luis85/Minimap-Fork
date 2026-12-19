@@ -12,6 +12,7 @@ import type { BasisFlags } from './basis'
 import type { CostTotal } from './cost-totals'
 import { amountFigure, metricFigures, type CostFigure } from './figures'
 import { formatCount, formatDay, formatDuration, formatTokens } from './format'
+import { sessionName } from './scope'
 
 /** Sessions mit gemeldetem Betrag: alle außer `missing`. */
 function reportedSessions(total: CostTotal): number {
@@ -79,7 +80,7 @@ export function basisFlags(total: CostTotal, data: Pick<CostData, 'prices' | 'ru
   const running = data.running.filter((id) => counted.has(id))
   const [first] = running
   if (running.length > 1) flags.running = { kind: 'many', count: running.length }
-  else if (first) flags.running = { kind: 'one', title: data.names.sessions[first]?.title || first.slice(0, 8) }
+  else if (first) flags.running = { kind: 'one', title: sessionName(data, first) }
   return flags
 }
 

@@ -21,6 +21,14 @@ export interface BreakdownRow {
   share: number
 }
 
+/** Eine Zeile einer Tabelle mit Anteil (`CostShareTable.vue`); `priceModel`: ohne Preis „Preis eintragen“ für dieses Modell. */
+export interface ShareRow extends BreakdownRow {
+  notes?: string[]
+  priceModel?: string
+  /** Der Name ist eine Kennung (Modell), in Festbreitenschrift. */
+  mono?: boolean
+}
+
 export interface Breakdown {
   kind: BreakdownKind
   rows: BreakdownRow[]

@@ -93,3 +93,9 @@ export function activeDays(data: Pick<CostData, 'sessions'>): { first?: string; 
     }
   return days
 }
+
+/** Der letzte Tag mit Tokens der Sessions `ids`, für einen leeren Zeitraum einer Kostenseite (kosten/07). */
+export function lastActiveDayOf(data: Pick<CostData, 'sessions'>, ids: readonly SessionId[]): string | undefined {
+  const wanted = new Set<string>(ids)
+  return activeDays({ sessions: data.sessions.filter(({ sessionId }) => wanted.has(sessionId)) }).last
+}

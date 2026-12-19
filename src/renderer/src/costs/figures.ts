@@ -5,7 +5,7 @@
  */
 import type { MetricsSum } from '../../../shared/claude-data/session-metrics'
 import { m } from '../composables/use-i18n'
-import { basisLabel, formatAmount, formatCount, type AmountBasis, type CostAmount } from './format'
+import { basisLabel, formatAmount, formatCount, formatDuration, type AmountBasis, type CostAmount } from './format'
 
 /**
  * Ein Wert der Summenzeile: die Zahl laut, das Wort danach leise, ein Hinweis dahinter.
@@ -68,4 +68,43 @@ export function toolRows(sum: Pick<MetricsSum, 'tools' | 'failedTools'>): ToolRo
   return names
     .map((name) => ({ name, calls: sum.tools[name] ?? 0, failed: sum.failedTools[name] ?? 0 }))
     .sort((a, b) => b.calls - a.calls || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+}
+
+/**
+ * Alle Kennzahlen einer Session aus kosten/12 (Sessionseite): dazu Turns mit ihrer Dauer,
+ * Verdichtungen, Skills, Websuchen und Abrufe, Werkzeugzeit, Pull Requests und ob sie im
+ * Worktree lief. Die Listen dazu (Werkzeuge, Subagenten-Typen, Dateien) stehen daneben.
+ */
+export function sessionMetricFigures(sum: MetricsSum): CostFigure[] {
+  const words = m().costs.metrics
+  return [
+    ...metricFigures(sum),
+    figure(formatCount(sum.turns), words.turns, sum.turnMs ? formatDuration(sum.turnMs) : undefined),
+    figure(formatCount(total(sum.compactions)), words.compactions, countsNote(sum.compactions)),
+    figure(formatCount(total(sum.skills)), words.skills),
+    figure(formatCount(sum.webSearches), words.webSearches),
+    figure(formatCount(sum.webFetches), words.webFetches),
+    figure(formatDuration(sum.reported.toolMs), words.toolTime),
+    figure(formatCount(sum.prs.length), words.pullRequests),
+    figure(sum.worktreeSessions ? words.worktree : words.notWorktree, '')
+  ]
+}
+
+/** „auto 1, manual 1“: die Zahlen je Schlüssel, ohne sie nichts. */
+function countsNote(counts: Record<string, number>): string | undefined {
+  const parts = countRows(counts).map(({ name, count }) => `${name} ${formatCount(count)}`)
+  return parts.length ? parts.join(', ') : undefined
+}
+
+export interface CountRow {
+  name: string
+  count: number
+}
+
+/** Zahlen je Name (Subagenten je Typ, Skills), die meisten zuerst, Gleiche nach Name. */
+export function countRows(counts: Record<string, number>): CountRow[] {
+  return Object.entries(counts)
+    .filter(([, count]) => count > 0)
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
 }

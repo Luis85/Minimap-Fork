@@ -117,6 +117,10 @@ export interface CostBoard {
   tickets?: { path: string; feature: string; type?: string; sessions: string[]; title?: string; number?: string }[]
   features?: { id: string; epic?: string; sessions?: string[]; title?: string }[]
   epics?: { id: string; title: string }[]
+  /** Mit einem Epic verknüpfte Sessions (kosten/11). */
+  epicLinks?: Record<string, string[]>
+  /** Nach der gestarteten Session die startende. */
+  startedFrom?: Record<string, string>
 }
 
 /** Der Stoff der Ansicht mit einer Zuordnung wie im Hauptprozess (`assignCosts`) über ein kleines Board. */
@@ -138,8 +142,8 @@ export function costDataWith(
     })),
     features: features.map(({ id, epic = '', sessions: ids = [] }) => ({ id, epic, sessions: sids(...ids) })),
     epics: epics.map(({ id, title }) => ({ id, title, description: '' })),
-    epicLinks: {},
-    startedFrom: {}
+    epicLinks: Object.fromEntries(Object.entries(board.epicLinks ?? {}).map(([epic, ids]) => [epic, sids(...ids)])),
+    startedFrom: Object.fromEntries(Object.entries(board.startedFrom ?? {}).map(([id, from]) => [id, sid(from)]))
   })
   const base = emptyCostData()
   return {

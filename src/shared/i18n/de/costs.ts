@@ -118,7 +118,14 @@ export const costs = {
     bySubagentType: 'Subagenten nach Typ',
     changedFiles: 'Geänderte Dateien',
     started: 'Gestartete Sessions',
-    startedNote: 'eigene Summen, oben nicht enthalten'
+    startedNote: 'eigene Summen, oben nicht enthalten',
+    tickets: 'Tickets',
+    sessions: 'Sessions',
+    featureSessions: 'Sessions am Feature selbst',
+    epicSessions: 'Mit dem Epic verknüpfte Sessions',
+    metrics: 'Kennzahlen',
+    bySkill: 'Nach Skill',
+    pullRequests: 'Pull Requests'
   },
   groups: {
     noTicket: 'Ohne Ticket',
@@ -153,6 +160,10 @@ export const costs = {
     action: 'Aktion',
     sum: 'Summe',
     featureSum: 'Feature, jede Session einmal',
+    ticketSum: 'Ticket, jede Session einmal',
+    count: 'Anzahl',
+    subagentType: 'Typ',
+    skill: 'Skill',
     startedSum: 'Summe der gestarteten Sessions'
   },
   tokenKinds: {
@@ -180,7 +191,8 @@ export const costs = {
     webFetches: 'Abrufe',
     toolTime: 'Werkzeugzeit',
     pullRequests: 'Pull Requests',
-    worktree: 'im Worktree'
+    worktree: 'im Worktree',
+    notWorktree: 'nicht im Worktree'
   },
   /** Hinweise an einer Session oder einem Ticket (kosten/07). */
   notes: {
@@ -191,6 +203,7 @@ export const costs = {
     reported: 'Betrag gemeldet',
     includesOrigin: 'enthält Ursprung',
     outside: 'außerhalb der App gestartet',
+    sharedSessions: (count: number) => (count === 1 ? '1 geteilte Session' : `${count} geteilte Sessions`),
     sharedSum:
       'Eine Session an mehreren Tickets zählt bei jedem Ticket voll, im Feature einmal. Darum ergeben die Zeilen mehr als die Summe.'
   },

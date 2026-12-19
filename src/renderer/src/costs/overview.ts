@@ -13,6 +13,7 @@ import { activeDays, bucketsInRange, costContext, totalOf, type CostContext, typ
 import { fillDays, lastDays, type CostDay } from './day-history'
 import { addMoney, bucketMoney, byMoney, moneyAmount, moneyShare, noMoney, type CostMoney } from './money'
 import type { CostRange } from './range'
+import { sessionName } from './scope'
 
 /** Eine Zeile mit ihrer Summe und ihrem Anteil am Ordner (0 bis 1). */
 export interface CostRow {
@@ -92,18 +93,20 @@ export function dayTotals(context: CostContext, ids: readonly SessionId[], days:
   return fillDays(days, known)
 }
 
-function rowOf(context: CostContext, folder: CostTotal, id: string, title: string, ids: readonly SessionId[]) {
+/** Eine Zeile mit ihrer Summe; der Anteil misst sich an `whole`. */
+export function rowOf(context: CostContext, whole: CostTotal, id: string, title: string, ids: readonly SessionId[]) {
   const total = totalOf(context, ids)
-  return { id, title, total, share: moneyShare(total.money, folder.money) }
+  return { id, title, total, share: moneyShare(total.money, whole.money) }
 }
 
-function featureRows(context: CostContext, folder: CostTotal, ids: readonly string[]): FeatureRow[] {
+/** Die Features `ids` mit Sessions im Zeitraum als Zeilen, die teuerste zuerst; der Anteil misst sich an `whole`. */
+export function featureRows(context: CostContext, whole: CostTotal, ids: readonly string[]): FeatureRow[] {
   const { assignment, names, root } = context.data
   const rows: FeatureRow[] = []
   for (const id of ids) {
     const node = assignment.features[id]
     if (!node) continue
-    const row = rowOf(context, folder, id, names.features[id]?.title ?? id, node.sessions)
+    const row = rowOf(context, whole, id, names.features[id]?.title ?? id, node.sessions)
     if (!row.total.sum.sessions) continue
     const counted = new Set(row.total.ids)
     const tickets = node.tickets.filter((path) =>
@@ -153,7 +156,7 @@ function topSessions(context: CostContext, folder: CostTotal): SessionRow[] {
     .map((id) => {
       const facts = names.sessions[id]
       const row: SessionRow = {
-        ...rowOf(context, folder, id, facts?.title || id.slice(0, 8), [id]),
+        ...rowOf(context, folder, id, sessionName(context.data, id), [id]),
         id,
         place: placeOf(context, id)
       }

@@ -102,7 +102,14 @@ export const costs: CostsMessages = {
     bySubagentType: 'Subagents by type',
     changedFiles: 'Changed files',
     started: 'Started sessions',
-    startedNote: 'own totals, not included above'
+    startedNote: 'own totals, not included above',
+    tickets: 'Tickets',
+    sessions: 'Sessions',
+    featureSessions: 'Sessions on the feature itself',
+    epicSessions: 'Sessions linked to the epic',
+    metrics: 'Metrics',
+    bySkill: 'By skill',
+    pullRequests: 'Pull requests'
   },
   groups: {
     noTicket: 'Without ticket',
@@ -137,6 +144,10 @@ export const costs: CostsMessages = {
     action: 'Action',
     sum: 'Total',
     featureSum: 'Feature, each session once',
+    ticketSum: 'Ticket, each session once',
+    count: 'Count',
+    subagentType: 'Type',
+    skill: 'Skill',
     startedSum: 'Total of the started sessions'
   },
   tokenKinds: {
@@ -163,7 +174,8 @@ export const costs: CostsMessages = {
     webFetches: 'fetches',
     toolTime: 'tool time',
     pullRequests: 'pull requests',
-    worktree: 'in a worktree'
+    worktree: 'in a worktree',
+    notWorktree: 'not in a worktree'
   },
   notes: {
     shared: (count: number) => `shared with ${count} tickets`,
@@ -173,6 +185,7 @@ export const costs: CostsMessages = {
     reported: 'Amount reported',
     includesOrigin: 'includes origin',
     outside: 'started outside the app',
+    sharedSessions: (count: number) => (count === 1 ? '1 shared session' : `${count} shared sessions`),
     sharedSum:
       'A session on several tickets counts fully for each ticket and once in the feature. That is why the rows add up to more than the total.'
   },
