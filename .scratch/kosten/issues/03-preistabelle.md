@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: Preistabelle und geschätzte Kosten
 
 **What to build:** Eine eingebaute, datierte Preistabelle je Modell rechnet Tokens in einen geschätzten Betrag in USD um. Der Nutzer kann sie lokal überschreiben.
@@ -19,5 +23,7 @@
 - [ ] Unit-Tests für das Rechnen, die Suche nach dem Modell und das Überschreiben.
 
 ## Comments
+
+- 2026-12-19: Gebaut in Welle 1 (implement-feature), Commits `63d5841bf`, `1ffe40b52`, `acbe84e7e`, `81d0913c9` auf `worktree-kosten-felder`. Preise von https://platform.claude.com/docs/en/about-claude/pricing (Stand 2026-12-19). Eingebaute Einträge gelten nur für `anthropic`; Bedrock und Vertex zeigen „Preis unbekannt“, bis ein eigener Preis eingetragen ist. Haiku 5.5 mit den Preisen bis 100k Tokens je Anfrage. Offen für die Prüfung: Die Buckets aus 02 tragen `service_tier`, `speed` und `inference_geo` noch nicht; bis dahin gilt jeder als Standard. Prüfung am Ende.
 
 - 2026-12-19: Triage für den Bau (implement-feature, PR #118): Kriterien nach Ticket 01 angepasst. `prices.json` ist ein App-Datei-Eintrag in `APP_FILES` (Port `AppData`, Muster `src/main/sessions/started-from.ts`); der Leser gibt neben der Tabelle zurück, ob die Datei ungültig war, die Ansicht (06) zeigt den Hinweis. `prices.json` wird so gebaut, dass Ticket 08 sie schreiben kann.
