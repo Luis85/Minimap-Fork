@@ -16,6 +16,8 @@ export type ExtensionOrigin = (typeof EXTENSION_ORIGINS)[number]
 /** Der Zustand, den die Liste als Wort zeigt. */
 export type ExtensionState =
   | { kind: 'on' }
+  /** An, aber eine frühere der Liste bietet dieselbe Fähigkeit an (erweiterungen/26, Entscheidung 5). */
+  | { kind: 'standing-by' }
   | { kind: 'off' }
   | { kind: 'fixed' }
   | { kind: 'needs'; dependency: string }
@@ -69,6 +71,8 @@ export function stateWord(state: ExtensionState): string {
       return `${words.failed} · ${reasons[state.reason]}`
     case 'safe-mode':
       return words.safeMode
+    case 'standing-by':
+      return words.standingBy
     case 'fixed':
     case 'on':
       return words.on
@@ -82,8 +86,13 @@ export function stateWord(state: ExtensionState): string {
 export const isSwitchable = (state: ExtensionState): boolean =>
   !['fixed', 'untrusted', 'safe-mode'].includes(state.kind)
 
-/** Ob der Schalter an steht: auch „braucht X“ ist eingeschaltet, nur nicht gestartet. */
-export const isEnabled = (state: ExtensionState): boolean => state.kind === 'on' || state.kind === 'needs'
+/** Ob der Schalter an steht: auch „braucht X“ und „steht zurück“ sind eingeschaltet. */
+export const isEnabled = (state: ExtensionState): boolean =>
+  state.kind === 'on' || state.kind === 'needs' || state.kind === 'standing-by'
+
+/** Ein Eintrag, der an ist und bei einer Fähigkeit hinter einer früheren steht, zeigt „steht zurück“. */
+export const withStandingBy = (entry: ExtensionEntry, standingBy: ReadonlyMap<string, unknown>): ExtensionEntry =>
+  entry.state.kind === 'on' && standingBy.has(entry.id) ? { ...entry, state: { kind: 'standing-by' } } : entry
 
 /** Die Erweiterungen eines Orts, in der Reihenfolge der Liste: Schaltbare vor festen, dann nach Name. */
 export function ofOrigin(entries: readonly ExtensionEntry[], origin: ExtensionOrigin): ExtensionEntry[] {

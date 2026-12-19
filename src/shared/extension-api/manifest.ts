@@ -1,7 +1,8 @@
 /**
  * Das Manifest einer Erweiterung, `extension.json` (erweiterungen/09, Q15): Daten, die der Host liest, bevor Code der
  * Erweiterung läuft (Q17). Es nennt id, Namen, Version, `minAppVersion`, die Einstiege `renderer` und `main` (fertig
- * gebaute ESM-Bündel, der Host übersetzt kein TypeScript), die Beiträge, `uses` (Q22), die Einstellungen
+ * gebaute ESM-Bündel, der Host übersetzt kein TypeScript), die Beiträge, `uses` (Q22), die angebotenen Fähigkeiten
+ * des Kerns (`capabilities`, erweiterungen/26), die Einstellungen
  * (Q18) und die Texte (Q19: Englisch Pflicht, fehlt eine Sprache, gilt Englisch).
  *
  * Gelesen wird es mit Valibot (`readManifest`); ein ungültiges Manifest liefert `invalid-manifest` mit den Stellen,
@@ -19,6 +20,7 @@ import { cliName } from '../contract/values'
 import { PAYLOAD_FIELDS, PAYLOAD_KEY, payloadWord, type ExtPayload } from '../contract/events/extension'
 import { coreEventNames } from '../contract/events'
 import { isRecord } from '../util/as-object'
+import { userMayOffer } from '../capabilities/names'
 
 /** Eine Version wie `1.2.0` oder `0.3.1-beta.2`. */
 const SEMVER = /^\d{1,9}\.\d{1,9}\.\d{1,9}(?:-[0-9A-Za-z.-]{1,40})?$/
@@ -128,6 +130,12 @@ const manifestSchema = v.object({
     { commands: {}, pages: {}, paneKinds: {} }
   ),
   uses: v.optional(names(cliName), []),
+  /**
+   * Die Fähigkeiten des Kerns, die sie anbietet (erweiterungen/26); die Umsetzung bringt das Renderer-Bündel unter
+   * `capabilities`. Bis erweiterungen/35 nur Renderer-Fähigkeiten; jeder andere Name ist ein Befund mit dem Pfad
+   * `capabilities` (`crossIssues`).
+   */
+  capabilities: v.optional(names(v.pipe(v.string(), v.maxLength(200))), []),
   settings: v.optional(v.pipe(v.record(key, settingSpec), v.maxEntries(100)), {}),
   /** Eigene Ereignisse, je Name `<was-geschah>`; der volle Name ist `ext.<id>.<was-geschah>`. */
   events: v.optional(v.pipe(v.record(cliName, ownEventSpec), v.maxEntries(50)), {}),
@@ -170,6 +178,10 @@ function crossIssues(manifest: ExtensionManifest): string[] {
   for (const [name, spec] of Object.entries(manifest.settings))
     if (!v.is(settingSchemaOf(spec, { strict: true }), spec.default)) issues.push(`settings.${name}.default`)
   if (manifest.uses.includes(manifest.id)) issues.push('uses')
+  // Unbekannt, nur für den Kern, oder ohne Renderer-Bündel, das die Umsetzung bringt (bis 35 alle im Renderer).
+  const offered = manifest.capabilities
+  if (!offered.every(userMayOffer) || (offered.length > 0 && manifest.renderer === undefined))
+    issues.push('capabilities')
   manifest.activation.events.forEach((name, index) => {
     if (!knownEvent(manifest, name)) issues.push(`activation.events.${index}`)
   })

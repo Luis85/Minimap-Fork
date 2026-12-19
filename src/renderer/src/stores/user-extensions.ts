@@ -19,11 +19,14 @@
  * Neuladen im Entwicklermodus (erweiterungen/13): „Neu laden“ und `reload_extension` eines Agenten (`listen`) lesen
  * die Liste neu; das Bündel der Erweiterung endet und lädt beim nächsten Gebrauch unter neuer Adresse (`?reload=<n>`),
  * sonst gäbe das Fenster das alte Modul zurück.
+ *
+ * Fähigkeiten (erweiterungen/26): Je bereiter Erweiterung steht ihr Teil im Store `plugin-slots` (`userParts`, Naht
+ * `userSlotOf`), mit Stellvertretern für ihre Renderer-Fähigkeiten; das Bündel lädt erst beim ersten Gebrauch.
  */
 import * as pinia from 'pinia'
 import { defineStore } from 'pinia'
 import * as vue from 'vue'
-import { computed, shallowRef, watch } from 'vue'
+import { computed, defineAsyncComponent, shallowRef, watch } from 'vue'
 import type { Language } from '../../../shared/i18n'
 import type { Refused } from '../../../shared/file-problem'
 import { nameIn } from '../../../shared/plugins/define'
@@ -44,9 +47,12 @@ import { reportError } from '../errors/report-error'
 import { loadBundle } from '../extensions/load-bundle'
 import { localized, type ExtensionEntry } from '../extensions/extension-view'
 import { nameOf, readUserExtensions, userEntries, type LoadedExtension } from '../extensions/user-entries'
+import { userSlotOf, type StandInReactivity } from '../extensions/user-slots'
 import { useEnvironmentStore } from './environment'
 import { useNoticesStore } from './notices'
 import { usePluginRegisterStore } from './plugin-register'
+import type { PluginPart } from '../frame/plugin-slots'
+import { usePluginSlotsStore } from './plugin-slots'
 import { useSettingsStore } from './settings'
 
 type Started = ReturnType<typeof lazyExtension>
@@ -94,6 +100,8 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const started = new Map<string, { extension: Started; dispose(): void }>()
   /** Je Erweiterung, wie oft sie neu geladen wurde: Teil der Adresse ihres Bündels. */
   const reloads = new Map<string, number>()
+  /** Je Erweiterung ihr Teil mit den Stellvertretern ihrer Fähigkeiten; neu, wenn ihr Bündel endete. */
+  const parts = new Map<string, PluginPart>()
   /** Abgesicherter Start (Q23): Von Nutzern läuft nichts. */
   const safeMode = shallowRef(false)
   let latest = 0
@@ -170,6 +178,7 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   function reload(id: string): Promise<void> {
     started.get(id)?.dispose()
     started.delete(id)
+    parts.delete(id)
     reloads.set(id, (reloads.get(id) ?? 0) + 1)
     return load()
   }
@@ -225,14 +234,39 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
     return one.extension
   }
 
-  /** Geht eine aus (Schalter, `uses`, Fehlschlag), endet, was sie anmeldete (Q11). */
+  const log = { error: (message: string) => reportError('Fähigkeit einer Nutzer-Erweiterung', new Error(message)) }
+  const reactivity: StandInReactivity = { cell: () => shallowRef(), lazyComponent: defineAsyncComponent }
+  /**
+   * Eine angekündigte Fähigkeit, die das Bündel nicht (passend) hat: fehlgeschlagen wie ein Bündel, das nicht lädt;
+   * danach gilt der nächste Anbieter.
+   */
+  const invalid = (id: string, name: string) => {
+    reportError('Fähigkeit einer Nutzer-Erweiterung', new Error(`${id}/${name}`))
+    markFailed(id)
+  }
+  const loadCapability = async (id: string, name: string) => {
+    const found = await withStarted(id, (extension) => extension.part('capabilities', name))
+    if ('reason' in found && found.reason === 'unknown-part') invalid(id, name)
+    return 'reason' in found ? undefined : found.impl
+  }
+  const slots = usePluginSlotsStore()
+  const partOf = (plugin: UserPlugin) => {
+    const part = parts.get(plugin.id) ?? userSlotOf(plugin, loadCapability, { log, reactivity, invalid })
+    parts.set(plugin.id, part)
+    return part
+  }
+
+  /** Geht eine aus (Schalter, `uses`, Fehlschlag), endet, was sie anmeldete (Q11), auch ihre Stellvertreter. */
   watch(running, (now) => {
     for (const [id, one] of started)
       if (!now.has(id)) {
         one.dispose()
         started.delete(id)
+        parts.delete(id)
       }
+    slots.userParts = ready.value.map(partOf)
   })
+  watch(ready, (now) => (slots.userParts = now.map(partOf)), { immediate: true })
 
   /** Ruft die laufende Erweiterung `id`; scheitert ihr Laden, steht sie danach als fehlgeschlagen. */
   async function withStarted<R extends object>(

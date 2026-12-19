@@ -8,8 +8,12 @@
  * `switchMainPlugins` verlangt die Schnittmenge aller `Core` der Liste, `routeAll` prüft so beim Übersetzen, dass es
  * alles gibt.
  *
+ * Nennen die Daten eine Haupt-Fähigkeit (`capabilities`, erweiterungen/26), verlangt `defineMainPlugin` ihre Umsetzung
+ * unter `capabilities`, als Funktion von `own`; angemeldet wird sie als Stellvertreter, der beim ersten Aufruf startet.
+ *
  * Jeder Teil läuft in einem eigenen Kind-`Scope`: Abschalten (`dispose`) gibt frei, was er angemeldet hat (Q11).
  */
+import type { ImplOf, MainCapabilityName } from '../../../shared/capabilities'
 import type { Plugin } from '../../../shared/plugins/define'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import { Scope, type ParentScope } from '../../lifecycle'
@@ -18,6 +22,7 @@ import type { Logger } from '../../ports/logger'
 import type { AppRouter } from '../sender'
 import type { MainContributions } from './contributions'
 import {
+  capabilityStandIn,
   lazyContributions,
   proxyRoutes,
   recordingRouter,
@@ -49,6 +54,22 @@ type OwnArgs<Provided, U> = [Provided] extends [undefined]
     : [own: Own<Provided, U>]
   : [own: Own<Provided, U>]
 
+/** Die Umsetzung einer Fähigkeit aus `own`; als Methode, damit ein Teil mit eigenem `own` in die Liste aller passt. */
+type CapabilityFactory<O, N extends MainCapabilityName> = { bivariant(own: O): ImplOf<N, 'main'> }['bivariant']
+
+/** Die Haupt-Fähigkeiten, die die Daten nennen. */
+type MainOffered<P extends Plugin> = Extract<NonNullable<P['capabilities']>[number], MainCapabilityName>
+
+/** Nennen die Daten Haupt-Fähigkeiten, ist ihre Umsetzung Pflicht; sonst gibt es keine. */
+type OfferedPart<P extends Plugin, O> = [MainOffered<P>] extends [never]
+  ? { readonly capabilities?: never }
+  : { readonly capabilities: { readonly [N in MainOffered<P>]: CapabilityFactory<O, N> } }
+
+/** Antworten vor dem Start: für `ownSessions` und je Fähigkeit für einzelne Methoden (`beforeStart`). */
+type Idle<Core> = {
+  readonly [K in keyof IdleContributions]?: (core: Core) => ReturnType<NonNullable<IdleContributions[K]>>
+} & { readonly [N in MainCapabilityName]?: (core: Core) => Partial<ImplOf<N, 'main'>> }
+
 interface MainPlugin<P extends Plugin, Core, Provided, U> {
   readonly plugin: P
   /**
@@ -69,10 +90,13 @@ interface MainPlugin<P extends Plugin, Core, Provided, U> {
   ): { readonly [A in keyof P['contract']]: Disposable }
   /** Beiträge zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray (`./contributions.ts`), je Beitrag mit `own`. */
   readonly contributes?: Contributes<Own<Provided, U>>
-  /** Antworten vor dem Start aus den Teilen des Kerns, ohne zu starten (`./core-activation.ts`, erweiterungen/19). */
-  readonly idle?: {
-    readonly [K in keyof IdleContributions]?: (core: Core) => ReturnType<NonNullable<IdleContributions[K]>>
-  }
+  /** Je Haupt-Fähigkeit aus den Daten ihre Umsetzung (erweiterungen/26). */
+  readonly capabilities?: { readonly [N in MainCapabilityName]?: CapabilityFactory<Own<Provided, U>, N> }
+  /**
+   * Antworten vor dem Start aus den Teilen des Kerns, ohne zu starten (`./core-activation.ts`, erweiterungen/19 und
+   * 26): eine Regel für Beiträge und Fähigkeiten.
+   */
+  readonly idle?: Idle<Core>
 }
 
 export function defineMainPlugin<
@@ -80,7 +104,10 @@ export function defineMainPlugin<
   Core,
   Provided = undefined,
   const U extends { readonly [K in UsesOf<P>]: AnyMainPlugin } = { readonly [K in UsesOf<P>]: AnyMainPlugin }
->(plugin: P, part: Omit<MainPlugin<P, Core, Provided, U>, 'plugin'>): MainPlugin<P, Core, Provided, U> {
+>(
+  plugin: P,
+  part: Omit<MainPlugin<P, Core, Provided, U>, 'plugin' | 'capabilities'> & OfferedPart<P, Own<Provided, U>>
+): MainPlugin<P, Core, Provided, U> {
   return { plugin, ...part }
 }
 
@@ -119,9 +146,15 @@ export type PortsOf<L extends readonly AnyMainPlugin[]> =
 /** Wohin die Beiträge der Erweiterungen gehen (`createPluginContributions`). */
 type ContributionSink = { add(id: string, contributions: MainContributions): Disposable }
 
+/** Wohin die Umsetzungen der Fähigkeiten gehen (`createCapabilities`, erweiterungen/26). */
+type CapabilitySink = {
+  add<N extends MainCapabilityName>(id: string, name: N, impl: ImplOf<N, 'main'>): Disposable
+}
+
 export interface StartOptions {
   parent?: ParentScope | undefined
   contributions?: ContributionSink | undefined
+  capabilities?: CapabilitySink | undefined
   /** Ein Start beim ersten Gebrauch schlug fehl (erweiterungen/19): Der Schalter gleicht ab. */
   onFailed?: ((id: string, failure: FailureReason) => void) | undefined
   /** Der Client der API v1 der Kern-Erweiterungen (`context.api`, erweiterungen/19); ohne scheitert erst der Zugriff. */
@@ -150,10 +183,11 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
   router: AppRouter,
   parts: PartsOf<L>,
   log: Pick<Logger, 'error'>,
-  { parent, contributions, onFailed, coreApi }: StartOptions = {}
+  { parent, contributions, capabilities, onFailed, coreApi }: StartOptions = {}
 ) {
   // Je Teil mit seinen eigenen Typen; hier zählt nur, dass `parts` allen genügt (geprüft an der Signatur).
   type Runnable = MainPlugin<Plugin, PartsOf<L>, unknown, Readonly<Record<string, unknown>>>
+  type RunnableOwn = Activated['own']
   const byId = new Map(list.map((part) => [part.plugin.id, part as unknown as Runnable] as const))
   const provided = new Map<string, unknown>()
   /** Je angemeldeter Erweiterung ihr Start; `true`, wenn sie läuft. */
@@ -188,6 +222,22 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
   function idleOf(part: Runnable): IdleContributions {
     const sessions = part.idle?.ownSessions
     return sessions ? { ownSessions: () => sessions(parts) } : {}
+  }
+
+  /** Je Haupt-Fähigkeit der Daten mit Umsetzung ihr Stellvertreter, der beim ersten Aufruf startet. */
+  function standIns(part: Runnable, started: () => RunnableOwn | undefined, activate: () => RunnableOwn | undefined) {
+    const names = (part.plugin.capabilities ?? []).filter(
+      (name): name is MainCapabilityName => part.capabilities?.[name as MainCapabilityName] !== undefined
+    )
+    return names.map((name) => (id: string, sink: CapabilitySink) => {
+      const make = part.capabilities?.[name] as CapabilityFactory<RunnableOwn, typeof name>
+      const idle = part.idle?.[name]
+      return sink.add(
+        id,
+        name,
+        capabilityStandIn(name, started, activate, make, () => idle?.(parts))
+      )
+    })
   }
 
   /** Startet den Teil: erst, was er nutzt, dann Dienste und Routen (aufgezeichnet) mit seinem Kontextobjekt. */
@@ -249,6 +299,8 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
             lazyContributions(part.contributes, started, () => activate()?.own, idleOf(part))
           )
         )
+      if (capabilities)
+        for (const offer of standIns(part, started, () => activate()?.own)) scope.own(offer(id, capabilities))
       return { ok: true, scope }
     },
     /** Was von `id` beim letzten Abschalten noch schließt; nichts mehr: `undefined`. */

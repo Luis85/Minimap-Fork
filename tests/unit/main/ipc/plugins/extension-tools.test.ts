@@ -24,6 +24,7 @@ const manifest = {
   contributes: { commands: {}, pages: {}, paneKinds: {} },
   activation: { events: [] },
   uses: [],
+  capabilities: [],
   settings: {},
   events: { gezaehlt: { title: 'counted', payload: { art: { type: 'choice', options: ['ticket'] } } } },
   messages: { en: { counted: 'Counted' } }

@@ -18,6 +18,8 @@ export const worktreesPlugin = definePlugin({
   settings: {},
   menuCommands: {},
   pages: {},
+  // Kopf und Teil unter dem Raster in der Ansicht eines Worktrees (erweiterungen/26).
+  capabilities: ['worktree-view'],
   // Im Ribbon nach Dateien, vor Studio; „Gehe zu“ bringt den Fokus in die Liste, ohne Übersicht (app-rahmen/65).
   ribbonAreas: {
     worktrees: {

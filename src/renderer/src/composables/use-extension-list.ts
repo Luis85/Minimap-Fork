@@ -5,7 +5,8 @@
  * wie jede Einstellung. Dazu die Nutzer-Erweiterungen aus Nutzerdaten und Ordner (erweiterungen/10, Store
  * `user-extensions`): gelesen, sobald die Liste erscheint; ihre Einstellungen speichert die API v1 nach dem Manifest.
  * Vertrauen erfragen und zurücknehmen geht an den Store `extension-trust` (erweiterungen/11), der abgesicherte Start
- * und „Normal neu starten“ an den Store `user-extensions` (erweiterungen/12).
+ * und „Normal neu starten“ an den Store `user-extensions` (erweiterungen/12). Eine, die bei einer Fähigkeit hinter
+ * einer früheren steht, zeigt „steht zurück“ (erweiterungen/26, Store `capabilities`).
  */
 import { computed, type ComputedRef } from 'vue'
 import { corePlugins } from '../../../shared/plugins'
@@ -13,7 +14,13 @@ import { nameIn } from '../../../shared/plugins/define'
 import { settingChange, type SettingKey, type SettingValue } from '../../../shared/settings'
 import { api } from '../app/api'
 import { coreEntries } from '../extensions/core-entries'
-import { EXTENSION_ORIGINS, type ExtensionEntry, type ExtensionOrigin } from '../extensions/extension-view'
+import {
+  EXTENSION_ORIGINS,
+  withStandingBy,
+  type ExtensionEntry,
+  type ExtensionOrigin
+} from '../extensions/extension-view'
+import { useCapabilitiesStore } from '../stores/capabilities'
 import { useExtensionTrustStore } from '../stores/extension-trust'
 import { usePluginFailuresStore } from '../stores/plugin-failures'
 import { useSettingsStore } from '../stores/settings'
@@ -50,14 +57,18 @@ export function useExtensionList(): ExtensionList {
   const { states, failures, running, setEnabled } = usePluginStates()
   const users = useUserExtensionsStore()
   const trusts = useExtensionTrustStore()
+  const capabilities = useCapabilitiesStore()
   void usePluginFailuresStore().load()
   void users.load()
   void users.loadMode()
   return {
-    entries: computed(() => [
-      ...coreEntries(corePlugins, states.value, settings.values, currentLanguage(), failures.value),
-      ...users.entries(currentLanguage())
-    ]),
+    // Wer bei einer Fähigkeit hinter einer früheren steht, zeigt „steht zurück“ (erweiterungen/26).
+    entries: computed(() =>
+      [
+        ...coreEntries(corePlugins, states.value, settings.values, currentLanguage(), failures.value),
+        ...users.entries(currentLanguage())
+      ].map((entry) => withStandingBy(entry, capabilities.standingBy))
+    ),
     origins: EXTENSION_ORIGINS,
     async toggle(id, on) {
       // Schlug ihr Start fehl, versucht es erst Aus, dann Ein im Hauptprozess neu (`switchMainPlugins`).

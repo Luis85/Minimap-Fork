@@ -4,7 +4,8 @@
  * dasselbe Register (`./register.ts`), dieselben Ableitungen (`./registry.ts`) und denselben Schalter.
  *
  * Abgebildet werden Befehle (als Befehle der Oberfläche, `uiCommands`: Titel, kein Menü), Seiten, Einstellungen
- * (als Schemas, `settingSchemaOf`), `uses` und der Katalog. Den Vertrag `ext.<id>.*` bringt das Bündel
+ * (als Schemas, `settingSchemaOf`), `uses`, die angebotenen Fähigkeiten (`capabilities`, erweiterungen/26) und der
+ * Katalog. Den Vertrag `ext.<id>.*` bringt das Bündel
  * (`ExtensionModule.contract`), darum hier keiner. Nicht abgebildet: `contributes.paneKinds` (erweiterungen/24),
  * eigene Ereignisse (bleiben beim Manifest, Q32), die Einstiege und die Versionen (Sache des Laders).
  *
@@ -91,6 +92,7 @@ export function manifestToPlugin(manifest: ExtensionManifest): UserPlugin {
       Object.entries(contributes.commands).map(([name, { title }]) => [name, { title: titled(title, name) }])
     ),
     pages: Object.fromEntries(Object.entries(contributes.pages).map(([name, page]) => [name, pageOf(page)])),
-    uses: manifest.uses
+    uses: manifest.uses,
+    capabilities: manifest.capabilities
   }
 }

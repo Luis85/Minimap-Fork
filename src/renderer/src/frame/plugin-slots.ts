@@ -1,9 +1,9 @@
 /**
  * Die Beiträge der Renderer-Teile zu den Behältern des Rahmens (erweiterungen/05), als Daten ohne Vue: je
  * Erweiterung (`slotsOf` in `plugins/define.ts`) und für alle, die laufen, zusammengelegt (`mergeSlots`). Der Store
- * `plugin-slots` legt nur die zusammen, die der Schalter der Liste laufen lässt (erweiterungen/08).
+ * `plugin-slots` legt nur die zusammen, die der Schalter der Liste laufen lässt (erweiterungen/08). Dienste mit einer
+ * Regel statt einer Summe sind Fähigkeiten (erweiterungen/26, Store `capabilities`).
  */
-import type { AgentProfile } from '../../../shared/agent-profiles/model'
 import type { SearchSource } from '../search/app-search'
 import type { PluginAreaCount } from './ribbon-counts'
 
@@ -17,14 +17,11 @@ export interface PaneKindView {
   readonly banner: (mode: 'invalidAtStart' | 'tooLarge') => string
 }
 
-/**
- * Kopf und Teil unter dem Raster in der Ansicht eines Worktrees (`{ type: 'worktree' }`, erweiterungen/08; die
- * Worktrees). `top` bekommt `path` und `environmentPath` und bietet `focusHeading()`; `below` dazu `hidden` und
- * `ended` (die beendeten Sessions darin) und meldet `open` mit einer Session.
- */
-export interface WorktreeViewParts {
-  readonly top: object
-  readonly below: object
+/** Die Beiträge und Fähigkeiten einer Erweiterung (`id`), wie `slotsByPlugin` und `userSlotOf` sie liefern. */
+export interface PluginPart {
+  readonly id: string
+  readonly slots: PluginSlots
+  readonly capabilities: Readonly<Record<string, object | undefined>>
 }
 
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */
@@ -40,16 +37,12 @@ export interface PluginSlots {
   /** Je Ribbon-Bereich sein Zähler. */
   readonly ribbonCounts: Readonly<Record<string, () => PluginAreaCount>>
   readonly sessionOverviewItems: readonly object[]
-  /** Die Agenten der Workflows: die der ersten Erweiterung, die welche bietet. */
-  readonly agentProfiles: (() => readonly AgentProfile[]) | undefined
   /** Je Inhaltsart der Felder (Name im Register) ihre Ansicht. */
   readonly paneKinds: readonly (readonly [kind: string, view: PaneKindView])[]
   /** Rückfragen über dem offenen Dialog der Umgebung. */
   readonly dialogs: readonly object[]
-  /** Hinweise an einem Ticket in Board, Details und Kopie; sie bekommen `ticket` mit `worktree`. */
+  /** Hinweise an einem Ticket in Board, Details und Kopie; sie bekommen `ticket` (`TicketRef`). */
   readonly ticketHints: readonly object[]
-  /** Die Ansicht eines Worktrees: die der ersten Erweiterung, die eine bietet. */
-  readonly worktreeView: WorktreeViewParts | undefined
 }
 
 /** Die Beiträge mehrerer Erweiterungen in einem, in ihrer Folge. */
@@ -62,10 +55,8 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     sidebarLists: list.flatMap((one) => one.sidebarLists),
     ribbonCounts: Object.fromEntries(list.flatMap((one) => Object.entries(one.ribbonCounts))),
     sessionOverviewItems: list.flatMap((one) => one.sessionOverviewItems),
-    agentProfiles: list.find((one) => one.agentProfiles)?.agentProfiles,
     paneKinds: list.flatMap((one) => one.paneKinds),
     dialogs: list.flatMap((one) => one.dialogs),
-    ticketHints: list.flatMap((one) => one.ticketHints),
-    worktreeView: list.find((one) => one.worktreeView)?.worktreeView
+    ticketHints: list.flatMap((one) => one.ticketHints)
   }
 }

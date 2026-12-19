@@ -10,6 +10,7 @@ import { paneKindOf } from '../../../shared/plugins/registry'
 import { m } from '../composables/use-i18n'
 import { opensCommands, usePluginScopes } from '../composables/use-plugin-scopes'
 import { usePluginStates } from '../composables/use-plugin-states'
+import { useCapabilitiesStore } from '../stores/capabilities'
 import { useNoticesStore } from '../stores/notices'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useViewStore } from '../stores/view'
@@ -50,12 +51,15 @@ export function pluginWindowCommands(): Readonly<Record<string, () => void>> {
   const view = useViewStore()
   const notices = useNoticesStore()
   useAnswerPluginLeaving()
-  /** Zeigt der Hauptbereich eine Seite des Teils oder, mit seinen Teilen dafür, die Ansicht eines Worktrees. */
+  const capabilities = useCapabilitiesStore()
+  /**
+   * Zeigt der Hauptbereich eine Seite des Teils, oder die Ansicht eines Worktrees, für die nach dem Abschalten kein
+   * Anbieter von `worktree-view` mehr bleibt (erweiterungen/26).
+   */
   const showsOwnView = (part: (typeof ordered)[number] | undefined): boolean => {
     if (!part) return false
     if (view.page !== undefined && Object.hasOwn(part.pages, view.page)) return true
-    // Ihre Ansicht eines Worktrees schließt ebenso (die Worktrees, erweiterungen/08).
-    return 'worktreeView' in part && view.overviewWorktree !== undefined
+    return view.overviewWorktree !== undefined && capabilities.get('worktree-view') === undefined
   }
   const closePages = (id: string): void => {
     const part = ordered.find(({ plugin }) => plugin.id === id)

@@ -11,6 +11,7 @@ import type { KeySpec } from '../command-keys'
 import type { Entry } from '../contract/define'
 import type { OverviewAreaId } from '../key-catalog'
 import type { RibbonIcon, SearchIcon } from '../search-icon'
+import { isCapabilityName, userMayOffer, type CapabilityName } from '../capabilities/names'
 
 /** Ein Bereich des Vertrags: Name des Eintrags → Eintrag. */
 type ContractArea = Readonly<Record<string, Entry>>
@@ -132,7 +133,8 @@ interface PluginSpec<
   >,
   R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>> = Readonly<
     Record<string, PluginRibbonArea<M, keyof P & string>>
-  >
+  >,
+  Caps extends readonly string[] = readonly string[]
 > {
   /** Kleinbuchstaben, Ziffern und `-`: taugt für die CLI (Q24). */
   readonly id: Id
@@ -178,6 +180,11 @@ interface PluginSpec<
   readonly ribbonAreas?: R
   /** Inhaltsarten der Felder (erweiterungen/08): je Art die Endungen ihrer Dateien. */
   readonly paneKinds?: Readonly<Record<string, PluginPaneKind>>
+  /**
+   * Die Fähigkeiten des Kerns, die sie anbietet (erweiterungen/26, `src/shared/capabilities/`); die Umsetzung gibt
+   * ihr Teil (`capabilities: { '<name>': … }`). Nennen die Daten eine, verlangt der Teil sie beim Übersetzen.
+   */
+  readonly capabilities?: Caps
 }
 
 /** Eine erklärte Erweiterung. */
@@ -209,11 +216,12 @@ export function definePlugin<
   const P extends Readonly<Record<string, PluginPage>>,
   const UI extends Readonly<Record<string, PluginUiCommand<M, keyof P & string>>>,
   const R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>>,
-  const U extends readonly string[] = readonly []
+  const U extends readonly string[] = readonly [],
+  const Caps extends readonly CapabilityName[] = readonly []
 >(
-  spec: PluginSpec<Id, 'core', C, M, S, Cmd, P, U, UI, R>
-): PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>> {
-  return spec as PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>>
+  spec: PluginSpec<Id, 'core', C, M, S, Cmd, P, U, UI, R, Caps>
+): PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>, Caps> {
+  return spec as PluginSpec<Id, 'core', C, M, S, Cmd, P, U, Given<UI>, Given<R>, Caps>
 }
 
 /**
@@ -250,11 +258,20 @@ export function pluginProblem(plugin: Plugin): string | undefined {
   ]
   const badName = names.find((id) => !CLI_NAME.test(id))
   if (badName !== undefined) return `plugin-command-id:${plugin.id}:${badName}`
+  const capability = capabilityProblem(plugin)
+  if (capability !== undefined) return `plugin-capability:${plugin.id}:${capability}`
   if (plugin.origin !== 'user') return undefined
   const channels = Object.values(plugin.contract).flatMap((area) => Object.values(area).map(({ channel }) => channel))
   const foreign = channels.find((channel) => !channel.startsWith(`ext.${plugin.id}.`))
   return foreign === undefined ? undefined : `plugin-channel:${plugin.id}:${foreign}`
 }
+
+/**
+ * Eine Fähigkeit, die die Erweiterung nicht anbieten darf (erweiterungen/26): ein Name außerhalb des Katalogs, und für
+ * Nutzer eine, die nur der Kern anbietet (`OFFERED_BY`).
+ */
+const capabilityProblem = (plugin: Plugin): string | undefined =>
+  (plugin.capabilities ?? []).find((name) => (plugin.origin === 'user' ? !userMayOffer(name) : !isCapabilityName(name)))
 
 /**
  * Was ein Befehl öffnet, muss es geben (erweiterungen/19): eine Seite aus `pages`. `{ settings: true }` braucht den

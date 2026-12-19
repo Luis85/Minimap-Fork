@@ -12,7 +12,8 @@ export const extensions: ExtensionMessages = {
     needs: (name: string) => `needs “${name}”`,
     failed: 'failed',
     untrusted: 'not trusted',
-    safeMode: 'off'
+    safeMode: 'off',
+    standingBy: 'standing by'
   },
   reasons: {
     crashed: 'crashed',

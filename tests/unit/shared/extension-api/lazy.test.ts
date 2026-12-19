@@ -76,6 +76,21 @@ describe('Code startet beim ersten Gebrauch, mit Kontextobjekt (erweiterungen/09
     const broken = lazyExtension(async () => Promise.reject(new SyntaxError('kaputt')), api())
     expect(await broken.page('uebersicht')).toEqual({ reason: 'load-failed' })
   })
+
+  it('ein Teil der Art capabilities lädt beim ersten Gebrauch, einmal; ein fehlender ist unknown-part (erweiterungen/26)', async () => {
+    const directory = { profiles: () => ({ value: [] }) }
+    const load = vi.fn(async () => ({ default: { capabilities: { 'agent-directory': directory } } }))
+    const extension = lazyExtension(load, api())
+    expect(load).not.toHaveBeenCalled()
+    expect(await extension.part('capabilities', 'agent-directory')).toMatchObject({ impl: directory })
+    expect(await extension.part('capabilities', 'worktree-view')).toEqual({ reason: 'unknown-part' })
+    expect(await extension.part('capabilities', 'toString')).toEqual({ reason: 'unknown-part' })
+    expect(load).toHaveBeenCalledTimes(1)
+    const broken = lazyExtension(async () => Promise.reject(new SyntaxError('kaputt')), api())
+    expect(await broken.part('capabilities', 'agent-directory')).toEqual({ reason: 'load-failed' })
+    extension.dispose()
+    expect(await extension.part('capabilities', 'agent-directory')).toEqual({ reason: 'disposed' })
+  })
 })
 
 describe('Haupt-Teil im Erweiterungs-Host: Start und eigener Vertrag (erweiterungen/12, Q20)', () => {

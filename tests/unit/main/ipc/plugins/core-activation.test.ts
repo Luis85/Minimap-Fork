@@ -89,10 +89,9 @@ describe('Start beim ersten Gebrauch (erweiterungen/19)', () => {
     first.dispose()
   })
 
-  it('die Fassade bietet nur die Beiträge aus contributes: ohne agentDelivery startet die Zustellung nichts', async () => {
+  it('die Fassade bietet nur die Beiträge aus contributes: ohne ownSessions und reviewInbox startet nichts', async () => {
     const { provided, list } = probes()
     const { contributions } = switched(list)
-    expect(contributions.agentDelivery(absolutePath('/eins'), { text: 'Hallo', target: 'human:local' })).toBeUndefined()
     expect(await contributions.ownSessions()).toEqual(new Set())
     expect(contributions.reviewInbox()).toBeUndefined()
     expect(provided).not.toHaveBeenCalled()
@@ -113,23 +112,6 @@ describe('Start beim ersten Gebrauch (erweiterungen/19)', () => {
     const { settings } = switched(list)
     settings.set('pluginSwitches', { store: 'off' })
     expect(provided).not.toHaveBeenCalled()
-  })
-
-  it('startet die Zustellung nicht, gibt sie undefined: Der Workflow lehnt ab, statt „unsicher“ zu melden', async () => {
-    const deliver = vi.fn()
-    const broken = defineMainPlugin(store, {
-      provides: () => {
-        throw new Error('kaputt')
-      },
-      routes: (router) => ({ store: router.area(store.contract.store, { get: (input) => input }) }),
-      contributes: {
-        agentDelivery: (_own, ...args) => (deliver(...args), Promise.resolve({ ok: true, threadId: 't' }))
-      }
-    })
-    const { contributions, running } = switched([broken])
-    expect(contributions.agentDelivery(absolutePath('/eins'), { text: 'Hallo', target: 'human:local' })).toBeUndefined()
-    expect(deliver).not.toHaveBeenCalled()
-    await vi.waitFor(() => expect(running.failures()).toEqual(new Map([['store', 'load-failed']])))
   })
 
   it('mit einer Antwort vor dem Start (idle) liest ownSessions nur sie und startet nichts; gestartet fragt es den Teil', async () => {

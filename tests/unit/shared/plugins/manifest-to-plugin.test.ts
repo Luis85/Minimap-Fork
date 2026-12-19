@@ -107,3 +107,22 @@ describe('manifestToPlugin (erweiterungen/25)', () => {
     expect(plugin.title?.(plugin.messages.en)).toBe('Nur Daten')
   })
 })
+
+describe('Fähigkeiten im Beschreiber (erweiterungen/26)', () => {
+  it('reicht capabilities durch; eine Fähigkeit nur des Kerns ist ein Befund plugin-capability', () => {
+    const read = readManifest({ ...nurDaten, renderer: 'dist/renderer.js', capabilities: ['agent-directory'] })
+    if ('reason' in read) throw new Error(read.issues.join(', '))
+    const plugin = manifestToPlugin(read.manifest)
+    expect(plugin.capabilities).toEqual(['agent-directory'])
+    expect(pluginProblem(plugin)).toBeUndefined()
+    const bote = { ...plugin, capabilities: ['message-delivery'] }
+    expect(pluginProblem(bote)).toBe(`plugin-capability:${plugin.id}:message-delivery`)
+  })
+
+  it('eine Kern-Erweiterung mit einem Namen außerhalb des Katalogs fällt beim Laden der Liste auf', () => {
+    const plugin = manifestToPlugin(fixture('nur-daten.json'))
+    const core = { ...plugin, origin: 'core' as const, capabilities: ['gibt-es-nicht'] }
+    expect(pluginProblem(core)).toBe(`plugin-capability:${plugin.id}:gibt-es-nicht`)
+    expect(() => checkedPlugins([core])).toThrow('plugin-capability')
+  })
+})

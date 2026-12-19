@@ -11,6 +11,7 @@ import { usePluginStates } from '@src/renderer/src/composables/use-plugin-states
 import { switchedFollowers } from '@src/renderer/src/composables/use-followers'
 import { useRibbonLayout } from '@src/renderer/src/composables/use-ribbon-layout'
 import { providePluginSlots } from '@src/renderer/src/plugins'
+import { useCapabilitiesStore } from '@src/renderer/src/stores/capabilities'
 import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
 
 beforeEach(() => {
@@ -30,7 +31,8 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       lists: slots.sidebarLists.map(([area]) => area),
       counts: Object.keys(slots.counts),
       overview: slots.sessionOverviewItems.length,
-      agents: slots.agentProfilesOf !== undefined
+      // Die Agenten der Workflows kommen über die Fähigkeit `agent-directory` (erweiterungen/26).
+      agents: useCapabilitiesStore().get('agent-directory') !== undefined
     })
     // Die Worktrees tragen ebenso bei (erweiterungen/08): eine Quelle, Liste und Zähler ihres Bereichs.
     const on = {

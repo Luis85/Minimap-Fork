@@ -9,6 +9,7 @@ import { fakeApi } from '../../../api-module'
 import { usePluginStates } from '@src/renderer/src/composables/use-plugin-states'
 import { useRibbonLayout } from '@src/renderer/src/composables/use-ribbon-layout'
 import { providePluginSlots } from '@src/renderer/src/plugins'
+import { useCapabilitiesStore } from '@src/renderer/src/stores/capabilities'
 import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
 
 beforeEach(() => {
@@ -26,7 +27,8 @@ describe('Worktrees mit dem Schalter der Liste (erweiterungen/08, nur die Verwal
       sources: slots.searchSources.length,
       dialogs: slots.dialogs.length,
       hints: slots.ticketHints.length,
-      view: slots.worktreeView !== undefined
+      // Die Ansicht kommt über die Fähigkeit `worktree-view` (erweiterungen/26).
+      view: useCapabilitiesStore().get('worktree-view') !== undefined
     })
     const on = { lists: true, counts: true, sources: 2, dialogs: 1, hints: 1, view: true }
     expect(filled()).toEqual(on)

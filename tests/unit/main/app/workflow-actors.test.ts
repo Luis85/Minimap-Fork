@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { InboxThreadWriter } from '@src/main/agent-inbox'
-import { inboxAgentDelivery } from '@src/main/ipc/plugins/inbox'
+import { inboxMessageDelivery } from '@src/main/ipc/plugins/inbox'
 import { withWorkflowActors } from '@src/main/app/workflow-actors'
-import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
+import { createCapabilities } from '@src/main/ipc/plugins/capabilities'
 import type { RouteDependencies } from '@src/main/ipc/routes/all'
 import type { WorkflowExecution } from '@src/main/workflows'
 import { taskEffect } from '@src/shared/workflows/effects'
@@ -59,9 +59,9 @@ function setup({ delivery = true } = {}) {
   const pages = [{ environment: active, page }]
   const ready = vi.fn(() => true)
   const create = vi.fn<InboxThreadWriter['create']>().mockResolvedValue({ ok: true, id: 'thread' })
-  // Die Inbox meldet ihre Zustellung im Behälter an (erweiterungen/18); ohne sie bleibt er leer.
-  const contributions = createPluginContributions({ error: vi.fn() })
-  if (delivery) contributions.add('inbox', { agentDelivery: inboxAgentDelivery({ create }) })
+  // Die Inbox bietet ihre Zustellung als Fähigkeit an (erweiterungen/26); ohne sie gibt es keinen Anbieter.
+  const capabilities = createCapabilities(() => ['inbox'])
+  if (delivery) capabilities.add('inbox', 'message-delivery', inboxMessageDelivery({ create }))
   const dispose = vi.fn()
   const reserve = vi.fn(async (): Promise<{ dispose: () => void } | undefined> => ({ dispose }))
   // Nur die tatsächlich benutzten Ports des Zusammenbaus sind hier besetzt.
@@ -83,7 +83,7 @@ function setup({ delivery = true } = {}) {
     scopes: {},
     appData: fakeAppData(),
     files: memoryFiles({}),
-    contributions,
+    capabilities,
     claudeReady: { ready },
     worktrees: { reserveWorktreeShell: reserve }
   } as unknown as RouteDependencies
@@ -101,7 +101,18 @@ function setup({ delivery = true } = {}) {
     if (!actor) throw new Error('Dienst fehlt')
     return actor.execute(input)
   }
-  return { execute, authorize, ready, pages, create, reserve, dispose, nativeSessions, files: parts.files }
+  return {
+    execute,
+    authorize,
+    ready,
+    pages,
+    create,
+    reserve,
+    dispose,
+    nativeSessions,
+    files: parts.files,
+    capabilities
+  }
 }
 
 describe('Ausführer im Hauptprozess', () => {
@@ -267,6 +278,14 @@ describe('Ausführer im Hauptprozess', () => {
     const { execute, create, reserve } = setup({ delivery: false })
     expect(await execute(message())).toEqual({ value: { kind: 'reject' } })
     expect(create).not.toHaveBeenCalled()
+    expect(reserve).not.toHaveBeenCalled()
+  })
+  it('antwortet der Anbieter unavailable (Start schlug fehl), lehnt der Dienst ab, statt unbekannt zu melden (erweiterungen/26)', async () => {
+    const { execute, capabilities, reserve } = setup({ delivery: false })
+    const deliver = vi.fn(async () => ({ reason: 'unavailable' as const }))
+    capabilities.add('probe', 'message-delivery', { deliver })
+    expect(await execute(message())).toEqual({ value: { kind: 'reject' } })
+    expect(deliver).toHaveBeenCalledOnce()
     expect(reserve).not.toHaveBeenCalled()
   })
   it('hält die Reservierung bis zur Rückkehr des Dienstes und gibt sie genau einmal frei', async () => {

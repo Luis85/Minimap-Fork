@@ -2,6 +2,10 @@ import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { ownEventPayloadOf, readManifest, settingSchemaOf } from '@src/shared/extension-api/manifest'
 import gueltigMitAktivierung from '@fixtures/erweiterungen/manifeste/gueltig/mit-aktivierung.json'
+import gueltigMitFaehigkeit from '@fixtures/erweiterungen/manifeste/gueltig/mit-faehigkeit.json'
+import ungueltigFaehigkeitOhneRenderer from '@fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-ohne-renderer.json'
+import ungueltigFaehigkeitImHaupt from '@fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-im-haupt.json'
+import ungueltigFaehigkeitUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-unbekannt.json'
 import ungueltigAktivierungUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/aktivierung-unbekannt.json'
 import gueltigNurDaten from '@fixtures/erweiterungen/manifeste/gueltig/nur-daten.json'
 import gueltigNurEnglisch from '@fixtures/erweiterungen/manifeste/gueltig/nur-englisch.json'
@@ -27,6 +31,7 @@ import ungueltigVorgabeAusserhalb from '@fixtures/erweiterungen/manifeste/unguel
 
 const valid: Record<string, unknown> = {
   'mit-aktivierung.json': gueltigMitAktivierung,
+  'mit-faehigkeit.json': gueltigMitFaehigkeit,
   'nur-daten.json': gueltigNurDaten,
   'nur-englisch.json': gueltigNurEnglisch,
   'vollstaendig.json': gueltigVollstaendig
@@ -43,6 +48,9 @@ const invalid: Record<string, unknown> = {
   'einstieg-absolut.json': ungueltigEinstiegAbsolut,
   'einstieg-nach-draussen.json': ungueltigEinstiegNachDraussen,
   'einstieg-typescript.json': ungueltigEinstiegTypescript,
+  'faehigkeit-im-haupt.json': ungueltigFaehigkeitImHaupt,
+  'faehigkeit-ohne-renderer.json': ungueltigFaehigkeitOhneRenderer,
+  'faehigkeit-unbekannt.json': ungueltigFaehigkeitUnbekannt,
   'id-gross.json': ungueltigIdGross,
   'kein-objekt.json': ungueltigKeinObjekt,
   'nutzt-sich-selbst.json': ungueltigNutztSichSelbst,
@@ -74,6 +82,9 @@ const failing: Record<string, string> = {
   'ereignis-freier-text.json': 'events.gezaehlt.payload.notiz',
   'ereignis-name.json': 'events',
   'aktivierung-unbekannt.json': 'activation.events.0',
+  'faehigkeit-unbekannt.json': 'capabilities',
+  'faehigkeit-im-haupt.json': 'capabilities',
+  'faehigkeit-ohne-renderer.json': 'capabilities',
   'kein-objekt.json': ''
 }
 
@@ -95,6 +106,26 @@ describe('Manifest extension.json (erweiterungen/09, Q15)', () => {
       read.issues.some((issue) => issue.startsWith(path)),
       read.issues.join(', ')
     ).toBe(true)
+  })
+
+  it('Fähigkeiten (erweiterungen/26): Renderer-Fähigkeiten gelten; unbekannte und Haupt-Fähigkeiten mit Pfad capabilities', () => {
+    const read = readManifest(json('gueltig', 'mit-faehigkeit.json'))
+    if ('reason' in read) throw new Error(read.issues.join(', '))
+    expect(read.manifest.capabilities).toEqual(['agent-directory'])
+    expect(readManifest(json('ungueltig', 'faehigkeit-unbekannt.json'))).toEqual({
+      reason: 'invalid-manifest',
+      issues: ['capabilities']
+    })
+    // Ohne Renderer-Bündel gibt es keine Umsetzung.
+    expect(readManifest(json('ungueltig', 'faehigkeit-ohne-renderer.json'))).toEqual({
+      reason: 'invalid-manifest',
+      issues: ['capabilities']
+    })
+    // Bis erweiterungen/35 bieten nur Kern-Erweiterungen Haupt-Fähigkeiten an.
+    expect(readManifest(json('ungueltig', 'faehigkeit-im-haupt.json'))).toEqual({
+      reason: 'invalid-manifest',
+      issues: ['capabilities']
+    })
   })
 
   it('liest die Daten des vollständigen Manifests mit Vorgaben', () => {

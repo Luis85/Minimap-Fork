@@ -29,6 +29,7 @@ import { nativeMail } from './native-mail'
 import { nativeGit } from './native-git'
 import { nativeReferences } from './native-references'
 import { sessionDialogs } from './sessionDialogs'
+import { agentDefaults } from './agentDefaults'
 import { setup } from './setup'
 import { settingsPage } from './settings-page'
 import { extensions } from './extensions'
@@ -86,6 +87,7 @@ export const en: Messages = {
   files,
   ...gitEn,
   sessionDialogs,
+  agentDefaults,
   workflow,
   workflows,
   workspace,
