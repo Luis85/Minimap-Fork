@@ -13,6 +13,7 @@ import {
   MAX_WORKTREE_LOCATION,
   MAX_PROMPT_TEMPLATE
 } from '../workflow/config'
+import { MAX_FEATURE_ID, MAX_PRIORITY_FEATURES } from '../workflow/priority'
 import {
   columnColors,
   manualStatuses,
@@ -55,6 +56,12 @@ const MAX_REFERENCE_PATHS = 200
 /** So viele Features ordnet die Oberfläche höchstens auf einmal einem Epic zu. */
 const MAX_ASSIGNED_FEATURES = 1_000
 
+/** Eine Prioritätsliste (workflow-board/60): dieselben Grenzen wie `featureIdList`. */
+const priorityList = v.pipe(
+  v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_FEATURE_ID))),
+  v.maxLength(MAX_PRIORITY_FEATURES)
+)
+
 const epicId = v.pipe(
   v.string(),
   v.check((id) => isEpicId(id))
@@ -88,11 +95,13 @@ const config = schemaOf<WorkflowConfig>()(
         v.object({
           id: epicId,
           title: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(MAX_EPIC_TITLE)),
-          description: text(MAX_EPIC_DESCRIPTION)
+          description: text(MAX_EPIC_DESCRIPTION),
+          features: priorityList
         })
       ),
       v.maxLength(MAX_EPICS)
     ),
+    looseFeatures: priorityList,
     worktreeDefault: v.boolean(),
     worktreeLocation: text(MAX_WORKTREE_LOCATION)
   })

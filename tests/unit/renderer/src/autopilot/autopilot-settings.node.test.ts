@@ -46,7 +46,7 @@ const workflow = {
     'F',
     'B'
   ),
-  epics: [{ id: 'agentic', title: 'Agentic Development', description: '' }]
+  epics: [{ id: 'agentic', title: 'Agentic Development', description: '', features: [] }]
 }
 
 const features = [

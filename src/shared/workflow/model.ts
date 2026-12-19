@@ -63,6 +63,11 @@ export interface WorkflowEpic {
   title: string
   /** Ein Satz ohne Markdown, leer ohne Beschreibung. */
   description: string
+  /**
+   * Die Priorität seiner Features (workflow-board/60): Feature-IDs in ihrer
+   * Reihenfolge, nur Reihenfolge; dazu gehört ein Feature allein über `epic:`.
+   */
+  features: string[]
 }
 
 /** Was die App je Umgebung speichert. */
@@ -91,6 +96,8 @@ export interface WorkflowConfig {
   boardPrompt: string
   /** Die Epics in der Reihenfolge der Übersicht. */
   epics: WorkflowEpic[]
+  /** Die Priorität der Features ohne Epic (workflow-board/60), als Feature-IDs. */
+  looseFeatures: string[]
   /**
    * Voreinstellung (worktree-management/05): Neue Sessions starten in einem
    * neuen Worktree, wenn Ticket und Feature keinen haben. Ab Werk aus.

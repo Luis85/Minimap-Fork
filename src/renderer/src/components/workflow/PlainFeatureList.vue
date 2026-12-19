@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Ohne Epics: eine flache Liste der Features nach Dringlichkeit, sonst der leere Zustand. */
+/** Ohne Epics: eine flache Liste der Features nach der Priorität (beim Suchen nach Dringlichkeit), sonst der leere Zustand. */
 import type { Feature } from '../../../../shared/workflow/model'
 import type { FeatureStats } from '../../workflow/feature-list'
 import FeatureListEmpty from './FeatureListEmpty.vue'

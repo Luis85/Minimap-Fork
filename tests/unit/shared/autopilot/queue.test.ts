@@ -459,8 +459,8 @@ describe('Reihenfolge (Q9)', () => {
     const config: WorkflowConfig = {
       ...workflow,
       epics: [
-        { id: 'erst', title: 'Erst', description: '' },
-        { id: 'zweit', title: 'Zweit', description: '' }
+        { id: 'erst', title: 'Erst', description: '', features: [] },
+        { id: 'zweit', title: 'Zweit', description: '', features: [] }
       ]
     }
     const result = queue({

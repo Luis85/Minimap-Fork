@@ -62,7 +62,7 @@ export function epicActions({ config, features, saveConfig }: Deps) {
     // Eine von Hand geschriebene `epic:`-Zeile kann eine ID tragen, die in `epics` nicht stehen darf.
     if (id && !isEpicId(id)) return { ok: false, message: text.invalidId(id) }
     if (existing.length >= MAX_EPICS) return { ok: false, message: text.tooMany }
-    const entry = { id: id ?? idFor(title), title: oneLine(title), description: oneLine(description) }
+    const entry = { id: id ?? idFor(title), title: oneLine(title), description: oneLine(description), features: [] }
     const written = await writeEpics([...existing, entry])
     return written.ok ? { ok: true, id: entry.id } : written
   }

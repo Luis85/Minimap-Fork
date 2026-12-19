@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** Die Liste auf der Seite eines Epics: seine Features nach Dringlichkeit, sonst der leere Zustand. */
+/** Die Liste auf der Seite eines Epics: seine Features nach der Priorität, sonst der leere Zustand. */
 import type { EpicCard } from '../../../../shared/workflow/backlog'
 import type { Feature } from '../../../../shared/workflow/model'
 import type { FeatureStats } from '../../workflow/feature-list'
