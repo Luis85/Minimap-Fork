@@ -48,8 +48,17 @@ describe('Die Schleife von Ollama', () => {
     expect(record.events[3]).toMatchObject({
       tool: { actionId: 'call_ceioyzdk', action: 'read', target: 'README.md', status: 'completed' }
     })
-    expect(record.events.at(-2)).toMatchObject({ kind: 'usage', inputTokens: 146 + 182, outputTokens: 21 + 13 })
-    expect(record.events.at(-3)).toMatchObject({ usage: { used: 195, limit: 8192 } })
+    // Die Aufzeichnung meldet 146 und 182 Prompt-Tokens; der Ersatz hebt jede Runde auf ein Token je 4 gesendete
+    // Zeichen an, und der Systemprompt nennt den Arbeitsordner: Unter macOS und Windows ist der Pfad von `tmpdir()`
+    // länger als unter Linux. Die Summe zählt beide Runden, die Belegung nur die letzte (mit ihren 13 Ausgabe-Tokens).
+    const last = record.events.at(-3)
+    const total = record.events.at(-2)
+    expect(last).toMatchObject({ kind: 'context-usage', usage: { limit: 8192 } })
+    expect(total).toMatchObject({ kind: 'usage', outputTokens: 21 + 13 })
+    const secondPrompt = last?.kind === 'context-usage' && last.usage ? last.usage.used - 13 : 0
+    const firstPrompt = total?.kind === 'usage' ? total.inputTokens - secondPrompt : 0
+    expect(secondPrompt).toBeGreaterThanOrEqual(182)
+    expect(firstPrompt).toBeGreaterThanOrEqual(146)
     const [first, second] = chatBodies(fake.requests)
     expect(first).toMatchObject({ model: 'qwen3:1.7b', stream: true, think: false, options: { num_ctx: 8192 } })
     expect((first!['tools'] as unknown[]).length).toBe(5)

@@ -3,7 +3,7 @@
  * `127.0.0.1`), Kontextdateien in einem eigenen temporären Ordner, ein Arbeitsordner mit `AGENTS.md` und
  * `CLAUDE.md`, das Werkzeugregister als Ersatz.
  */
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -24,13 +24,20 @@ import { startOllamaServer, type OllamaServerOptions } from '@tests/fakes/ollama
 export const local = v.parse(accountId, 'local')
 const cleanup: (() => Promise<unknown>)[] = []
 
+/**
+ * Rückwärts und nacheinander: erst die Sessions, die beim Schließen noch ihre Kontextdatei schreiben, dann der Server,
+ * zuletzt die Ordner. Gleichzeitig fände `rm` einen Ordner, in den gerade geschrieben wird (`ENOTEMPTY`).
+ */
 export async function cleanUp() {
-  await Promise.all(cleanup.splice(0).map((step) => step()))
+  for (const step of cleanup.splice(0).reverse()) await step()
 }
 
 export async function folders() {
   const data = await mkdtemp(join(tmpdir(), 'ollama-context-'))
-  const project = await mkdtemp(join(tmpdir(), 'ollama-project-'))
+  // Aufgelöst wie eine geöffnete Umgebung (`realpath` in `open-environment.ts`): Unter macOS liegt `tmpdir()` hinter
+  // dem Verweis `/var` → `/private/var`, unter Windows steht dort ein kurzer Name (`RUNNER~1`). Der Datei-Port nimmt
+  // nur Einträge, die nach dem Auflösen im Ordner liegen, wie er dasteht.
+  const project = await realpath(await mkdtemp(join(tmpdir(), 'ollama-project-')))
   await writeFile(join(project, 'AGENTS.md'), 'Regel aus AGENTS: kurz antworten.')
   await writeFile(join(project, 'CLAUDE.md'), 'Regel aus CLAUDE: nie lesen.')
   cleanup.push(

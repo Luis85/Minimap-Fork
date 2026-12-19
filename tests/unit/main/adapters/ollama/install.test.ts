@@ -45,10 +45,13 @@ describe('Installation von Ollama', () => {
   })
 
   it('findet eine echte Datei im PATH auf der Platte', async () => {
+    // Nach dem System, auf dem der Test läuft: Unter Windows trennt `;` den PATH (ein `C:\…` zerfiele an `:`), und
+    // gesucht wird `ollama.exe`.
+    const windows = process.platform === 'win32'
     const folder = await mkdtemp(join(tmpdir(), 'ollama-'))
     try {
-      await writeFile(join(folder, 'ollama'), '')
-      expect(await ollamaInstalled('linux', { PATH: folder }, folder)).toBe(true)
+      await writeFile(join(folder, windows ? 'ollama.exe' : 'ollama'), '')
+      expect(await ollamaInstalled(windows ? 'win32' : 'linux', { PATH: folder }, folder)).toBe(true)
     } finally {
       await rm(folder, { recursive: true, force: true })
     }
