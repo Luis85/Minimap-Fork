@@ -21,7 +21,6 @@ const registered = [
   unsupportedBlock
 ] as const
 
-export const nativeBlockTypes = registered.map((schema) => schema.entries.type.literal)
 const known = v.variant('type', registered)
 export type NativeBlock = v.InferOutput<typeof known>
 
@@ -56,4 +55,4 @@ export function readNativeBlock(raw: unknown): NativeBlock | { reason: 'invalid'
   return result.success ? result.output : { reason: 'invalid' }
 }
 
-export { bindBlockAction, type BlockBinding, type BlockRefusal, type BlockTarget } from './binding'
+export { bindBlockAction } from './binding'

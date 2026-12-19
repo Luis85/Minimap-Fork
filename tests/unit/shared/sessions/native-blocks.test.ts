@@ -1,7 +1,7 @@
 import blocks from '@fixtures/native-agent-sessions/blocks.json'
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { bindBlockAction, nativeBlock, nativeBlockTypes, readNativeBlock } from '@src/shared/sessions/native-blocks'
+import { bindBlockAction, nativeBlock, readNativeBlock } from '@src/shared/sessions/native-blocks'
 import { applyNativeEvent, nativeEvent, nativeSnapshot } from '@src/shared/sessions/native-session'
 
 const sessionId = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
@@ -17,7 +17,6 @@ describe('Inhaltsblöcke im nativen Verlauf', () => {
       expect(result.success, name).toBe(true)
       expect(result.output).toMatchObject({ type: name, blockId: blocks[name].blockId, version: 1 })
     }
-    expect(nativeBlockTypes).toEqual(['markdown', 'code', 'math', 'diagram', 'unsupported'])
   })
 
   it('macht aus einer unbekannten Variante lesbaren Text ohne fremde Felder', () => {

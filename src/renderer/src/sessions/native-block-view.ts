@@ -12,7 +12,7 @@ function fenced(content: string, info: string) {
  * Der Markdown-Quelltext, den die geprüfte Dokumentdarstellung zeichnet (Code mit Farben, Formel mit KaTeX,
  * Diagramm mit Pele). Ohne Ergebnis bleibt der Quelltext stehen; ein Rückfall wird nie dargestellt.
  */
-export function blockSource(block: NativeBlock): string | undefined {
+function blockSource(block: NativeBlock): string | undefined {
   switch (block.type) {
     case 'markdown':
       return block.text
@@ -56,10 +56,12 @@ export function blockSources(rows: readonly NativeRow[]): [string, string][] {
   return result
 }
 
-/** Weblinks und Bildquellen aus Agentenausgaben bleiben im Chat inaktiv, auch in Diagrammen. */
+/**
+ * Weblinks und Bildquellen aus Agentenausgaben bleiben im Chat inaktiv, auch in Diagrammen. Verweise
+ * innerhalb des Dokuments (`#…`, etwa Marker eines Diagramms) bleiben stehen.
+ */
 export function inertHtml(html: string) {
   return html
-    .replaceAll(' xlink:href="', ' data-xlink="')
-    .replaceAll(' href="', ' data-href="')
+    .replace(/ (?:xlink:)?href="(?!#)/g, ' data-href="')
     .replaceAll(' data-image-source="', ' data-inert-image="')
 }

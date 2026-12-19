@@ -1,8 +1,6 @@
-import type { NativeBlock } from './index'
-
-export type BlockTarget = { sessionId: string; runId: string; block: NativeBlock }
-export type BlockBinding = { sessionId: string; runId: string; blockId: string; version: number }
-export type BlockRefusal = { reason: 'inactive' | 'other-session' | 'other-run' | 'stale' }
+type BlockTarget = { sessionId: string; runId: string; block: { blockId: string; version: number; status: string } }
+type BlockBinding = { sessionId: string; runId: string; blockId: string; version: number }
+type BlockRefusal = { reason: 'inactive' | 'other-session' | 'other-run' | 'stale' }
 /** Der Stand der Session aus Sicht des Renderers; beobachtende Ansichten geben keinen an. */
 type Live = { phase: 'free' | 'active' | 'ended'; sessionId: string; runId?: string }
 
