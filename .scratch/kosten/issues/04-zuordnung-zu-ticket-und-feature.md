@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 04: Zuordnung zu Ticket, Feature, Epic und Ordner
 
 **What to build:** Die Summen je Session werden Ticket, Ticket-Typ, Feature, Epic und Ordner zugeordnet, nach festen Regeln für gestartete Sessions, Sessions an mehreren Tickets und Sessions ohne Ticket.
@@ -21,5 +25,7 @@
 - [ ] Ein reines Modul mit Unit-Tests für alle Regeln oben.
 
 ## Comments
+
+- 2026-12-19: Gebaut in Welle 2 (implement-feature), Commits `89779e3a9`, `7000d74c0` auf `worktree-kosten-felder` (`src/shared/costs/assignment.ts`, `cost-sum.ts`). Eine gestartete Session erbt nur, wenn sie weder Ticket noch Feature noch Epic hat. Mit Zeitraum fallen Sessions ohne Tokens darin heraus; gemeldete Kosten, Dauer und Kennzahlen einer verbleibenden Session zählen ganz. Prüfung am Ende.
 
 - 2026-12-19: Triage für den Bau (implement-feature, PR #118): bereit. Ein gelöschtes oder unbekanntes Epic (weder in `workflow.json` noch an einem Feature) gibt seine Sessions an „Ohne Ticket“ zurück; geprüft beim Lesen.
