@@ -8,17 +8,17 @@ Start: `npm run clickdummy -- native-agent-sessions/umgebung`, statisch `npm run
 
 | Hash | Was |
 |---|---|
-| `#offen` | Session im Hauptordner, vier Worktrees, sechs Aufgaben |
+| `#offen` | Session im Hauptordner, vier Worktrees, sechs Aufgaben, sechs Dateien |
 | `#worktree` | Session im Worktree `kontakte-04`, Hauptordner in der Liste |
-| `#ohne-aufgaben` | kein Abschnitt Hintergrundaufgaben |
+| `#ohne-aufgaben` | keine Abschnitte Hintergrundaufgaben und Dateien |
 | `#chat` | Begleitfläche eingeklappt |
-| `&last` | zwölf Worktrees, vierzehn Aufgaben |
+| `&last` | zwölf Worktrees, vierzehn Aufgaben, 23 Dateien |
 | `&lange-namen` | lange Ordner-, Branch- und Repository-Namen |
 | `&ohne-git` | Ordner ohne Git und ohne Anweisungen (**Hinzufügen**) |
 
 ## Durchklicken
 
-Zeilen öffnen Ordner, Branch, Repository, Anweisungen oder Gedächtnis; der Klick steht im Protokoll des Panels „Prototyp“. ■ stoppt eine Aufgabe, sie rutscht mit „Gestoppt“ nach unten. „n weitere anzeigen“ klappt die Liste auf.
+Zeilen öffnen Ordner, Branch, Repository, Anweisungen oder Gedächtnis; der Klick steht im Protokoll des Panels „Prototyp“. ■ stoppt eine Aufgabe, sie rutscht mit „Gestoppt“ nach unten. „n weitere anzeigen“ klappt die Liste auf. Eine Datei öffnet sich per Klick (Protokoll), **Änderungen prüfen** wechselt zum Reiter Änderungen.
 
 ## Echt und erfunden
 

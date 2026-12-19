@@ -103,3 +103,38 @@ export const worktreeFacts: EnvironmentFacts = {
   place: { ...facts.place, folder: { name: 'kontakte-04', parent: 'C:\\Projects\\Minimap\\.claude\\worktrees' }, branch: 'feature/kontakte-04' },
   worktrees: [{ name: 'Minimap', branch: 'main' }, ...facts.worktrees.filter((tree) => tree.name !== 'kontakte-04')]
 }
+
+export type FileState = 'added' | 'modified' | 'deleted'
+
+/** Eine Datei, die die Session angelegt, geändert oder gelöscht hat. */
+export interface ProducedFile {
+  path: string
+  state: FileState
+  added: number
+  removed: number
+}
+
+export const files: ProducedFile[] = [
+  { path: 'src/renderer/src/components/contacts/ProfileCard.vue', state: 'added', added: 142, removed: 0 },
+  { path: 'src/shared/contacts/profile.ts', state: 'added', added: 58, removed: 0 },
+  { path: '.scratch/kontakte/prototype/profil/README.md', state: 'added', added: 31, removed: 0 },
+  { path: 'src/shared/i18n/de/contacts.ts', state: 'modified', added: 12, removed: 3 },
+  { path: 'src/shared/i18n/en/contacts.ts', state: 'modified', added: 12, removed: 3 },
+  { path: 'src/renderer/src/components/contacts/ContactRow.vue', state: 'deleted', added: 0, removed: 87 }
+]
+
+export const loadFiles: ProducedFile[] = Array.from({ length: 23 }, (_, i) => ({
+  path: `src/renderer/src/components/contacts/Teil${String(i + 1).padStart(2, '0')}.vue`,
+  state: i % 5 === 4 ? 'modified' : 'added',
+  added: 20 + i * 3,
+  removed: i % 5 === 4 ? 4 : 0
+}))
+
+export const longFiles: ProducedFile[] = [
+  {
+    path: 'src/renderer/src/components/contacts/profile/avatar/EinSehrLangerKomponentenNameFuerDenAvatarUploadDialog.vue',
+    state: 'added',
+    added: 210,
+    removed: 0
+  }
+]

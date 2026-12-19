@@ -6,7 +6,20 @@ import { Files, FolderTree, Monitor, PanelRightClose, PanelRightOpen, Users } fr
 import { useClickdummy } from '@clickdummy/kit'
 import { useMessages } from '@src/renderer/src/composables/use-i18n'
 import NativeEnvironment from './NativeEnvironment.vue'
-import { facts, loadFacts, loadTasks, longFacts, noGitFacts, tasks, worktreeFacts, type Task } from './model'
+import {
+  facts,
+  files,
+  loadFacts,
+  loadFiles,
+  loadTasks,
+  longFacts,
+  longFiles,
+  noGitFacts,
+  tasks,
+  worktreeFacts,
+  type ProducedFile,
+  type Task
+} from './model'
 import { useEnvironmentTexts } from './texte'
 
 const dummy = useClickdummy()
@@ -34,6 +47,11 @@ const shownFacts = computed(() => {
   if (dummy.load) return loadFacts
   return dummy.state.value === 'worktree' ? worktreeFacts : facts
 })
+const shownFiles = computed(() => {
+  if (dummy.state.value === 'ohne-aufgaben') return []
+  if (dummy.isOn('lange-namen')) return longFiles
+  return dummy.load ? loadFiles : files
+})
 const list = ref<Task[]>([])
 watch(
   () => dummy.state.value,
@@ -47,6 +65,9 @@ watch(
 
 function open(target: string, name: string) {
   dummy.record({ channel: `umgebung:${target}`, payload: { name } })
+}
+function openFile(file: ProducedFile) {
+  dummy.record({ channel: 'umgebung:file', payload: { path: file.path } })
 }
 function stop(task: Task) {
   dummy.record({ channel: 'native:stopTask', payload: { id: task.id, title: task.title } })
@@ -106,6 +127,9 @@ function stop(task: Task) {
         v-if="active === 'environment'"
         :facts="shownFacts"
         :tasks="list"
+        :files="shownFiles"
+        @file="openFile"
+        @review="active = 'changes'"
         @open="open"
         @add="open('instructions', 'AGENTS.md')"
         @stop="stop"

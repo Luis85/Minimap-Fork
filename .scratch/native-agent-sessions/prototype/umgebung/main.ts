@@ -7,7 +7,7 @@ await mountClickdummy({
   states: {
     offen: 'Umgebung offen, Session im Hauptordner',
     worktree: 'Session in einem Worktree',
-    'ohne-aufgaben': 'Keine Hintergrundaufgaben',
+    'ohne-aufgaben': 'Keine Aufgaben, keine Dateien',
     chat: 'Begleitfläche eingeklappt'
   },
   edgeCases: {

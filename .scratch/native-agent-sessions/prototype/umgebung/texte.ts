@@ -17,7 +17,8 @@ const de = {
   stop: (title: string) => `${title} stoppen`,
   minutes: (n: number) => (n < 1 ? 'gerade' : n < 60 ? `${n} Min.` : `${Math.floor(n / 60)} Std.`),
   status: { running: 'Läuft', done: 'Fertig', failed: 'Fehlgeschlagen', stopped: 'Gestoppt' },
-  kind: { agent: 'Subagent', shell: 'Befehl' }
+  kind: { agent: 'Subagent', shell: 'Befehl' },
+  files: 'Dateien'
 }
 
 const en: typeof de = {
@@ -34,7 +35,8 @@ const en: typeof de = {
   stop: (title: string) => `Stop ${title}`,
   minutes: (n: number) => (n < 1 ? 'now' : n < 60 ? `${n} min` : `${Math.floor(n / 60)} h`),
   status: { running: 'Running', done: 'Done', failed: 'Failed', stopped: 'Stopped' },
-  kind: { agent: 'Subagent', shell: 'Command' }
+  kind: { agent: 'Subagent', shell: 'Command' },
+  files: 'Files'
 }
 
 export type EnvironmentTexts = typeof de

@@ -2,18 +2,22 @@
 // Der Reiter „Umgebung“ der Begleitfläche einer nativen Session: wo die Session arbeitet und was sie im Hintergrund
 // laufen hat. Entwurf, zieht beim Bau nach src/renderer/src/components/sessions/.
 import { computed, ref } from 'vue'
-import { BookMarked, Bot, Brain, Folder, GitBranch, Laptop, SquareTerminal, StickyNote } from '@lucide/vue'
+import { BookMarked, Bot, Brain, File, FileMinus, FilePlus, Folder, GitBranch, Laptop, SquareTerminal, StickyNote } from '@lucide/vue'
+import { useMessages } from '@src/renderer/src/composables/use-i18n'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
-import type { EnvironmentFacts, Task } from './model'
+import type { EnvironmentFacts, ProducedFile, Task } from './model'
 import { useEnvironmentTexts } from './texte'
 
-const props = defineProps<{ facts: EnvironmentFacts; tasks: Task[] }>()
+const props = defineProps<{ facts: EnvironmentFacts; tasks: Task[]; files: ProducedFile[] }>()
 const emit = defineEmits<{
   open: [target: 'folder' | 'branch' | 'repository' | 'instructions' | 'memory', name: string]
   add: []
   stop: [task: Task]
+  file: [file: ProducedFile]
+  review: []
 }>()
 const t = useEnvironmentTexts()
+const messages = useMessages()
 
 /** Die Liste wächst nicht mit den Einträgen: vier, der Rest hinter „n weitere anzeigen“. */
 const limit = 4
@@ -26,6 +30,11 @@ const sorted = computed(() =>
 )
 const shownTasks = computed(() => (allTasks.value ? sorted.value : sorted.value.slice(0, limit)))
 const icons = { agent: Bot, shell: SquareTerminal }
+const allFiles = ref(false)
+const shownFiles = computed(() => (allFiles.value ? props.files : props.files.slice(0, limit)))
+const fileIcons = { added: FilePlus, modified: File, deleted: FileMinus }
+const nameOf = (path: string) => path.split('/').at(-1) ?? path
+const folderOf = (path: string) => path.split('/').slice(0, -1).join('/')
 </script>
 
 <template>
@@ -53,18 +62,12 @@ const icons = { agent: Bot, shell: SquareTerminal }
             <BookMarked :size="15" aria-hidden="true" /><span class="name" dir="auto">{{ facts.place.repository }}</span>
           </button>
         </li>
-        <template v-for="tree of trees" :key="tree.name">
-          <li>
-            <button type="button" class="row" @click="emit('open', 'folder', tree.name)">
-              <Folder :size="15" aria-hidden="true" /><span class="name" dir="auto">{{ tree.name }}</span>
-            </button>
-          </li>
-          <li>
-            <button type="button" class="row" @click="emit('open', 'branch', tree.branch)">
-              <GitBranch :size="15" aria-hidden="true" /><span class="name" dir="auto">{{ tree.branch }}</span>
-            </button>
-          </li>
-        </template>
+        <li v-for="tree of trees" :key="tree.name">
+          <button type="button" class="row" :title="tree.branch" @click="emit('open', 'folder', tree.name)">
+            <Folder :size="15" aria-hidden="true" /><span class="name" dir="auto">{{ tree.name }}</span
+            ><span class="end branch" dir="auto"><GitBranch :size="12" aria-hidden="true" />{{ tree.branch }}</span>
+          </button>
+        </li>
         <li v-if="facts.worktrees.length > limit">
           <button type="button" class="row more" :aria-expanded="allTrees" @click="allTrees = !allTrees">
             {{ allTrees ? t.less : t.more(facts.worktrees.length - limit) }}
@@ -120,11 +123,42 @@ const icons = { agent: Bot, shell: SquareTerminal }
         </li>
       </ul>
     </section>
+    <section v-if="files.length" aria-labelledby="files-heading">
+      <h3 id="files-heading">{{ t.files }}</h3>
+      <ul>
+        <li v-for="file of shownFiles" :key="file.path">
+          <button
+            type="button"
+            class="row file"
+            :data-state="file.state"
+            :disabled="file.state === 'deleted'"
+            :title="file.path"
+            @click="emit('file', file)"
+          >
+            <component :is="fileIcons[file.state]" :size="15" aria-hidden="true" />
+            <span class="name" dir="auto"
+              >{{ nameOf(file.path) }}<span class="parent"> · {{ folderOf(file.path) }}</span></span
+            >
+            <span class="end">{{ messages.nativeChanges.state[file.state] }}</span>
+            <span class="end count">+{{ file.added }} −{{ file.removed }}</span>
+          </button>
+        </li>
+        <li v-if="files.length > limit">
+          <button type="button" class="row more" :aria-expanded="allFiles" @click="allFiles = !allFiles">
+            {{ allFiles ? t.less : t.more(files.length - limit) }}
+          </button>
+        </li>
+        <li>
+          <button type="button" class="row more" @click="emit('review')">{{ messages.nativeChanges.open }}</button>
+        </li>
+      </ul>
+    </section>
   </div>
 </template>
 
 <style scoped>
 .native-environment {
+  container: environment / inline-size;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -207,6 +241,29 @@ button.row:hover {
 .stop {
   width: 24px;
   padding: 0;
+}
+.branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 50%;
+}
+@container environment (max-width: 420px) {
+  .count {
+    display: none;
+  }
+}
+.count {
+  font-variant-numeric: tabular-nums;
+  min-width: 56px;
+  text-align: end;
+}
+.file:disabled {
+  cursor: default;
+}
+.file[data-state='deleted'] .name {
+  color: var(--muted);
+  text-decoration: line-through;
 }
 .task[data-status='running'] .name {
   color: var(--text);
