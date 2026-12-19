@@ -6,6 +6,7 @@
  * der ⋯-Knopf neben der Karte oder die Kontextmenü-Taste (Umschalt+F10), mit
  * Pfeiltasten; Esc gibt den Fokus zurück. Ein Klick auf die Karte öffnet das Epic.
  * In der Liste der eingetragenen Epics dazu „Nach oben“, „Nach unten“ und Alt+↑/↓ (workflow-board/61).
+ * Neben dem ⋯-Knopf der Schalter „Autopilot“ für alle seine Features (workflow-board/62, Q116).
  */
 import { computed, ref } from 'vue'
 import type { EpicCard as Card } from '../../../../shared/workflow/backlog'
@@ -25,10 +26,12 @@ import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import { useWorkflowDialogsStore } from '../../stores/workflow-dialogs'
 import AppIcon from '../ui/AppIcon.vue'
+import SwitchButton from '../ui/SwitchButton.vue'
 import './row-more.css'
 import ContextMenu from '../ui/ContextMenu.vue'
 import EpicCard from './EpicCard.vue'
 import { focusMenuOpener } from '../../composables/use-menu-focus'
+import { useAutopilotSwitch } from '../../composables/use-autopilot-switch'
 
 const props = defineProps<{
   card: Card
@@ -45,6 +48,8 @@ const workflowDialogs = useWorkflowDialogsStore()
 const startup = useStartupStore()
 const workflow = useWorkflowBoardStore()
 const t = useMessages()
+const autopilot = useAutopilotSwitch()
+const autopilotState = computed(() => autopilot.epicState(props.card.id))
 
 const menu = ref<{ id: number; x: number; y: number }>()
 let menuCount = 0
@@ -115,6 +120,15 @@ function close(restoreFocus: boolean): void {
       @contextmenu.prevent="show($event.clientX, $event.clientY, $event.currentTarget)"
       @keydown="fromKeyboard"
     />
+    <SwitchButton
+      class="row-switch"
+      :on="autopilotState.on"
+      :label="t.autopilot.name"
+      :name="card.title"
+      :detail="autopilotState.detail"
+      :disabled="autopilotState.disabled"
+      @toggle="autopilot.switchEpic(card.id, $event)"
+    />
     <button
       type="button"
       class="row-more"
@@ -137,8 +151,20 @@ function close(restoreFocus: boolean): void {
   position: relative;
 }
 
-.row-more {
+.row-more,
+.row-switch {
   top: 12px;
+}
+
+/* Platz rechts für den Schalter (mit „n/m“) und den ⋯-Knopf, damit sie weder Pfeil noch Zähler verdecken. */
+.epic-row :deep(.epic-card) {
+  padding-right: 172px;
+}
+
+@container workflow (max-width: 720px) {
+  .epic-row :deep(.epic-card) {
+    padding-right: 168px;
+  }
 }
 
 /* Auf dem ⋯-Knopf gehört die Karte dazu, wie beim Zeigen auf die Karte selbst. */

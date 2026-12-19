@@ -73,7 +73,6 @@ export const board = {
     /** Epics im Feature Backlog (workflow-board/49). */
     epics: {
       sectionTitle: 'Epics',
-      sectionNote: 'Thematisch zusammengehörige Features. Ein Klick öffnet das Epic mit allen seinen Features.',
       looseTitle: 'Weitere Features',
       /** Die Überschrift eines Abschnitts als Schalter. */
       toggle: (title: string, open: boolean) => `${title} ${open ? 'einklappen' : 'ausklappen'}`,
@@ -91,6 +90,8 @@ export const board = {
       needsYou: 'braucht dich:',
       running: 'läuft:',
       more: (count: number) => `+${count}`,
+      /** Der Schalter „Autopilot“ am Epic, wenn nur einige seiner Features ihn an haben: „2/5“ (workflow-board/62). */
+      autopilotShare: (on: number, of: number) => `${on}/${of}`,
       inEpic: 'in',
       searchAll: 'Features und Epics suchen',
       searchEpic: 'Features in diesem Epic suchen',

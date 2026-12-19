@@ -106,15 +106,14 @@ describe('FeatureList mit Epics: Übersicht', () => {
       'feature:Ideen',
       'feature:Notizen'
     ])
-    // Zwei Abschnitte mit Überschrift, der erste mit der Erklärung in einem Satz, der zweite ohne.
+    // Zwei Abschnitte mit Überschrift, ohne erklärenden Satz darunter (workflow-board/62).
     expect(html).toMatch(
       /id="section-epics"[^>]*><button[^>]*aria-expanded="true"[^>]*>.*?<span>Epics<\/span><span class="count">8<\/span>/
     )
     expect(html).toMatch(
       /id="section-loose"[^>]*><button[^>]*aria-expanded="true"[^>]*>.*?<span>Weitere Features<\/span><span class="count">2<\/span>/
     )
-    expect(html.match(/class="section-note truncate"/g)).toHaveLength(1)
-    expect(html).toContain('Thematisch zusammengehörige Features')
+    expect(html).not.toContain('section-note')
     expect(html).not.toContain('Ohne Epic')
   })
 

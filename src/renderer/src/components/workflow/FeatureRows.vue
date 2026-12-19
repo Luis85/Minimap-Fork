@@ -5,6 +5,7 @@
  * Session im Feature starten, das Feature bearbeiten. Wie im Session-Baum in
  * der Oberfläche (`ContextMenu`), mit Pfeiltasten; Esc gibt den Fokus zurück.
  * Die Übersicht, ihre Abschnitte, die Suche und die Seite eines Epics nutzen sie.
+ * Neben dem ⋯-Knopf der Schalter „Autopilot“ des Features (workflow-board/62, Q116).
  */
 import { computed, ref, useTemplateRef, type ComponentPublicInstance } from 'vue'
 import type { Feature } from '../../../../shared/workflow/model'
@@ -21,6 +22,7 @@ import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import { useWorkflowDialogsStore } from '../../stores/workflow-dialogs'
 import { useWorkflowBoardStore } from '../../stores/workflow-board'
 import AppIcon from '../ui/AppIcon.vue'
+import SwitchButton from '../ui/SwitchButton.vue'
 import './row-more.css'
 import ContextMenu from '../ui/ContextMenu.vue'
 import { NO_STATS, type FeatureStats } from '../../workflow/feature-list'
@@ -28,6 +30,7 @@ import FeatureRow from './FeatureRow.vue'
 import { focusMenuOpener } from '../../composables/use-menu-focus'
 import { useRowDeparture } from '../../composables/use-row-departure'
 import { useListOrder } from '../../composables/use-list-order'
+import { useAutopilotSwitch } from '../../composables/use-autopilot-switch'
 
 const props = defineProps<{
   features: readonly Feature[]
@@ -49,6 +52,7 @@ const workflow = useWorkflowBoardStore()
 const startup = useStartupStore()
 const overlays = useOverlaysStore()
 const t = useMessages()
+const autopilot = useAutopilotSwitch()
 
 const statsOf = (id: string): FeatureStats => props.stats.get(id) ?? NO_STATS
 
@@ -167,6 +171,14 @@ function closeMenu(restoreFocus: boolean): void {
         @contextmenu.prevent="showMenu(feature, $event.clientX, $event.clientY, $event.currentTarget)"
         @keydown="menuFromKeyboard($event, feature)"
       />
+      <SwitchButton
+        class="row-switch"
+        :on="autopilot.isOn(feature)"
+        :label="t.autopilot.name"
+        :name="feature.title"
+        :disabled="feature.sunset"
+        @toggle="autopilot.switchFeature(feature, $event)"
+      />
       <button
         type="button"
         class="row-more"
@@ -210,7 +222,8 @@ function closeMenu(restoreFocus: boolean): void {
   position: relative;
 }
 
-.row-more {
+.row-more,
+.row-switch {
   top: 50%;
   transform: translateY(-50%);
 }
@@ -222,7 +235,8 @@ function closeMenu(restoreFocus: boolean): void {
 }
 
 @container workflow (max-width: 720px) {
-  .row-more {
+  .row-more,
+  .row-switch {
     top: 8px;
     transform: none;
   }

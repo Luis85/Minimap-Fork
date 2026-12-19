@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { autopilotSpec, epicFeatureIds, setSpecAutopilot } from '@src/shared/workflow/feature-autopilot'
+import { autopilotSpec, epicAutopilot, epicFeatureIds, setSpecAutopilot } from '@src/shared/workflow/feature-autopilot'
 import { featureInfo } from '@src/shared/workflow/markdown'
 import { feature } from '../../builders'
 
@@ -95,5 +95,29 @@ describe('Alle Features des Epics (Q86)', () => {
   it('sind keine für ein leeres oder unbekanntes Epic', () => {
     expect(epicFeatureIds(features, '')).toEqual([])
     expect(epicFeatureIds(features, 'wald')).toEqual([])
+  })
+})
+
+describe('Schalter am Epic (Q116)', () => {
+  const features = [
+    feature({ id: 'b', epic: 'welt', autopilot: true }),
+    feature({ id: 'a', epic: 'welt' }),
+    feature({ id: 'e', epic: 'welt', sunset: true, autopilot: true }),
+    feature({ id: 'c', epic: 'meer', autopilot: true })
+  ]
+  const stored = (one: { autopilot: boolean }): boolean => one.autopilot
+
+  it('zählt die eingeschalteten unter den Features des Epics, ohne eingestellte', () => {
+    expect(epicAutopilot(features, 'welt', stored)).toEqual({ on: 1, of: 2 })
+    expect(epicAutopilot(features, 'meer', stored)).toEqual({ on: 1, of: 1 })
+  })
+
+  it('fragt je Feature, ob er an ist, etwa mit dem Wert, der gerade geschrieben wird', () => {
+    expect(epicAutopilot(features, 'welt', () => true)).toEqual({ on: 2, of: 2 })
+  })
+
+  it('hat nichts zu schalten ohne Features oder nur mit eingestellten', () => {
+    expect(epicAutopilot(features, 'wald', stored)).toEqual({ on: 0, of: 0 })
+    expect(epicAutopilot([feature({ id: 'x', epic: 'alt', sunset: true })], 'alt', stored)).toEqual({ on: 0, of: 0 })
   })
 })

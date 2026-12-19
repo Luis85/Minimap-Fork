@@ -75,7 +75,6 @@ export const board: Pick<
     allSunset: 'All features in this folder have been sunset.',
     epics: {
       sectionTitle: 'Epics',
-      sectionNote: 'Features that belong together. A click opens the epic with all its features.',
       looseTitle: 'Other features',
       toggle: (title, open) => `${open ? 'Collapse' : 'Expand'} ${title}`,
       count: (count) => (count === 1 ? '1 epic' : `${count} epics`),
@@ -91,6 +90,7 @@ export const board: Pick<
       needsYou: 'needs you:',
       running: 'running:',
       more: (count) => `+${count}`,
+      autopilotShare: (on, of) => `${on}/${of}`,
       inEpic: 'in',
       searchAll: 'Search features and epics',
       searchEpic: 'Search features in this epic',
