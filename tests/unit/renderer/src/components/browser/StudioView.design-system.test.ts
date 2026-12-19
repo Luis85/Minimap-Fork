@@ -70,6 +70,12 @@ async function mountDesignSystem(hasPreview: boolean) {
 }
 
 describe('Designsystem als Tab der Studio-Ansicht (design-systems/07, D7, D9, D29)', () => {
+  it('nennt den Tab nach dem Prototyp, solange die Seite keinen Titel hat', async () => {
+    const { wrapper } = await mountDesignSystem(true)
+    expect(wrapper.find('[data-tab]').text()).toContain('Kundenportal')
+    expect(wrapper.find('[data-tab]').text()).not.toContain('preview.html')
+  })
+
   it('öffnet die Datei des Designsystems mit ihrer Musterseite, mit Leiste und der Spalte mit zwei Reitern', async () => {
     const { wrapper, api } = await mountDesignSystem(true)
     expect(api.browser.openTab).toHaveBeenCalledWith(expect.objectContaining({ source: preview }))
