@@ -18,6 +18,7 @@ import { useNativeAutomations } from '../stores/native-automations'
 import { useShellsStore } from '../stores/shells'
 import { useSidebarStore } from '../stores/sidebar'
 import { useStudioStore } from '../stores/studio'
+import { useStudioDesignSystemsStore } from '../stores/studio-design-systems'
 import { useStudioNotesStore } from '../stores/studio-notes'
 import { useStudioAnchoringStore } from '../stores/studio-anchoring'
 import { useStudioHandoffsStore } from '../stores/studio-handoffs'
@@ -131,6 +132,8 @@ function laterFollowers() {
     useBrowserMarkingStore(),
     // Der Reiter „Studio“ (design-studio/08).
     useStudioStore(),
+    // Die Designsysteme des Studios und ihr Abschnitt in der Seitenleiste (design-systems/05).
+    useStudioDesignSystemsStore(),
     // Die Rückmeldungen des Studios und „Kommentar hinzufügen“ (design-studio/15).
     useStudioNotesStore(),
     // Aufträge und ihr Zustelljournal (design-studio/17).

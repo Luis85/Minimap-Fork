@@ -12,7 +12,7 @@ import {
 } from '@src/shared/ribbon-areas'
 
 describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
-  it('nennt die sieben Bereiche in der Reihenfolge des Ribbons; Sessions steht im Workspace, Worktrees unter Arbeitsstände', () => {
+  it('nennt die acht Bereiche in der Reihenfolge des Ribbons; Sessions steht im Workspace, Worktrees unter Arbeitsstände, der Systemmonitor am Ende (systemmonitor/04)', () => {
     expect(ribbonAreas.map(({ id }) => id)).toEqual([
       'workspace',
       'features',
@@ -20,7 +20,8 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'workflows',
       'explorer',
       'workContexts',
-      'studio'
+      'studio',
+      'monitor'
     ])
     expect(RIBBON_AREAS).toEqual(ribbonAreas.map(({ id }) => id))
   })
@@ -32,7 +33,8 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'inbox',
       'workflows',
       'workContexts',
-      'studio'
+      'studio',
+      'monitor'
     ])
   })
 
@@ -44,7 +46,8 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       workflows: 'go-workflows',
       explorer: 'go-explorer',
       workContexts: 'go-workContexts',
-      studio: 'go-studio'
+      studio: 'go-studio',
+      monitor: 'go-monitor'
     })
     for (const { command } of ribbonAreas) expect(appMenuCommands[command].menu).toBe('go')
     // „Gehe zu › Sessions“ und „Gehe zu › Worktrees“ bleiben als Befehle, sind aber keine eigenen Bereiche mehr.
@@ -67,7 +70,8 @@ describe('Ribbon-Bereiche als Modell (app-rahmen/64)', () => {
       'inbox',
       'workflows',
       'explorer',
-      'studio'
+      'studio',
+      'monitor'
     ])
     expect(RIBBON_AREAS.indexOf('workContexts')).toBe(RIBBON_AREAS.indexOf('explorer') + 1)
     for (const id of ['go-features', 'go-explorer', 'go-sessions'] as const)

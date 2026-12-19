@@ -81,6 +81,8 @@ import { routeTerminal } from './terminal'
 import { routeWorkflow, type WorkflowParts } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
+import { routeWorkflowImport, type ImportSources } from './workflow-import'
+import { setupPolicy } from './setup-policy'
 import { routeEvents } from './events'
 import { extensionEventsOf, routeExtensionEvents } from './extension-events'
 import { routeExtensionApi } from './extension-api'
@@ -92,8 +94,11 @@ import type { UserExtensions } from '../plugins/user-extensions'
 import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
 import type { EventJournal } from '../../ports/event-journal'
 
-/** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
-export interface RouteDependencies {
+/**
+ * Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil.
+ * `ImportSources`: Quelle und Planer von „Anforderungen importieren“ (workflow-board/60).
+ */
+export interface RouteDependencies extends ImportSources {
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
@@ -216,17 +221,6 @@ export interface RouteDependencies {
    * für den Workflow (erweiterungen/18).
    */
   contributions?: Pick<PluginContributions, 'add' | 'agentDelivery' | 'runningWorkOf' | 'reviewInbox' | 'ownSessions'>
-}
-
-function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
-  const trusted = (root: string, folder: string) => parts.policy.setup(root) && parts.policy.setup(folder)
-  const registered = (id: string) => !!parts.providers.resolve(id)?.native
-  return (root: string, folder: string, instanceId?: string) => {
-    if (!trusted(root, folder)) return false
-    if (instanceId === undefined) return true
-    if (!registered(instanceId)) return false
-    return parts.policy.allows(root, { instanceId, kind: 'native', preview: true }, folder)
-  }
 }
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
@@ -371,6 +365,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runRoutes,
       routeWorkflows(router, files, registry),
+      routeWorkflowImport(router, parts),
       routeWorkflow(router, {
         returnSources: {
           git: gitCli,
@@ -433,7 +428,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         scopes,
         log
       }),
-      ...routeStudioAreas(router, { ...parts, sessions: list, platform: pathPlatformFor(platform.id), scopeOf })
+      ...routeStudioAreas(router, { ...parts, sessions: list, platform: pathPlatformFor(platform.id), scopeOf, dialog: system.dialog })
     ],
     log
   )

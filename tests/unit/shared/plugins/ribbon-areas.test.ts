@@ -29,9 +29,12 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
     expect(ribbonAreasOf([])).toEqual([])
   })
 
-  it('die Inbox bringt als Kern-Erweiterung ihren Bereich mit (erweiterungen/08), Arbeitsstände stehen im Kern (M15, 74)', () => {
-    expect(pluginRibbonAreas.map(({ id, before }) => ({ id, before }))).toEqual([{ id: 'inbox', before: 'workflows' }])
-    expect(RIBBON_AREAS).toEqual(core)
+  it('die Inbox bringt als Kern-Erweiterung ihren Bereich mit (erweiterungen/08), der Systemmonitor seinen am Ende (systemmonitor/04), Arbeitsstände stehen im Kern (M15, 74)', () => {
+    expect(pluginRibbonAreas.map(({ id, before }) => ({ id, before }))).toEqual([
+      { id: 'monitor', before: undefined },
+      { id: 'inbox', before: 'workflows' }
+    ])
+    expect(RIBBON_AREAS).toEqual([...core, 'monitor'])
   })
 
   it('der Platz im Ribbon: vor dem genannten Bereich des Kerns, ohne Angabe am Ende; ein unbekannter scheitert', () => {

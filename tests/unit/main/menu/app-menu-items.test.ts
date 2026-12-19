@@ -12,6 +12,7 @@ describe('Einträge, die das Menü der App nachschaltet (user-interface/05)', ()
       'go-features',
       'go-inbox',
       'go-maximize',
+      'go-monitor',
       'go-nextNeedsYou',
       'go-paneDown',
       'go-paneLeft',

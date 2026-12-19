@@ -131,12 +131,15 @@ export const environment: EnvironmentMessages = {
   },
   sessionHeader: {
     status: 'Status',
-    model: 'Model',
     location: 'Location',
-    subagentCount: (count) => (count === 1 ? '1 subagent' : `${count} subagents`),
     takeOver: 'Take over',
     stop: 'End',
     closePane: 'Close pane'
+  },
+  sessionFooter: {
+    label: 'Session details',
+    model: 'Model',
+    subagentCount: (count) => (count === 1 ? '1 subagent' : `${count} subagents`)
   },
   worktree: {
     label: 'Worktree',

@@ -49,6 +49,8 @@ import { gitCliOn } from '../adapters/git-cli/git-cli'
 import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
+import { nodeMarkdownSource } from '../adapters/node-files/markdown-source'
+import { createImportPlanner } from '../adapters/import-planner'
 import {
   listProcesses,
   noSystemProcesses,
@@ -140,7 +142,11 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         nativeClaudeProvider(withAgentEnvironment(platform, environment), undefined, environmentFiles, owners)
     },
     workflowHttp,
-    workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
+    workflowPorts: {
+      workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
+      markdownSource: nodeMarkdownSource,
+      importPlanner: createImportPlanner()
+    },
     // Der Erweiterungs-Host-Prozess (erweiterungen/12): gebaut neben `index.js` (`mainInputs` in
     // `electron.vite.config.ts`); `--safe-mode` startet ohne ihn (Q23).
     extensionHost: {
@@ -233,7 +239,7 @@ export function ptyOn(system: PlatformId, processList: SharedProcessList): AppPa
  */
 function pluginPortsOn(system: PlatformId, processList: SharedProcessList) {
   return {
-    processMetrics: electronProcessMetrics(),
+    processMetrics: electronProcessMetrics(system),
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,
     inboxHost,

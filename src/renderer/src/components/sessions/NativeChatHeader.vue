@@ -59,7 +59,7 @@ header {
   min-width: 0;
   flex: none;
   padding-inline: 12px;
-  height: var(--header-height, 62px);
+  height: var(--header-height, 40px);
   border-bottom: 1px solid var(--line);
   background: var(--sidebar);
 }

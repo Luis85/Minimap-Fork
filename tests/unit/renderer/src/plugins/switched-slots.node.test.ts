@@ -34,13 +34,14 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       agents: slots.agentProfilesOf !== undefined
     })
     // Die Worktrees tragen ebenso bei (erweiterungen/08): eine Quelle; ihre Liste steht unter Arbeitsstände (M15, 74).
+    // Der Systemmonitor bringt nur seine Liste (systemmonitor/04).
     const on = {
       followers: ['inbox'],
       sources: 2,
       status: 1,
       settings: 1,
       stdio: 1,
-      lists: ['inbox'],
+      lists: ['monitor', 'inbox'],
       counts: ['inbox'],
       overview: 1,
       agents: true
@@ -55,7 +56,7 @@ describe('Behälter des Rahmens mit dem Schalter der Liste (erweiterungen/08)', 
       status: 0,
       settings: 0,
       stdio: 0,
-      lists: [],
+      lists: ['monitor'],
       counts: [],
       overview: 0,
       agents: false

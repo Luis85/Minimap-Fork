@@ -17,7 +17,7 @@ describe('Einstellungen › Allgemein: Bereiche in der Leiste (app-rahmen/77)', 
     useSettingsStore().follow()
     await flushPromises()
     const boxes = wrapper.findAll<HTMLInputElement>('[aria-labelledby="settings-ribbon-areas"] input')
-    expect(boxes).toHaveLength(7)
+    expect(boxes).toHaveLength(8)
     expect(boxes[0]!.attributes('name')).toBe('ribbon-studio')
     const inbox = wrapper.get<HTMLInputElement>('input[name="ribbon-inbox"]')
     expect(inbox.element.checked).toBe(false)
@@ -47,7 +47,8 @@ describe('Einstellungen › Allgemein: Bereiche in der Leiste (app-rahmen/77)', 
       'ribbon-features',
       'ribbon-inbox',
       'ribbon-workflows',
-      'ribbon-explorer'
+      'ribbon-explorer',
+      'ribbon-monitor'
     ])
     const contexts = wrapper.get<HTMLInputElement>('input[name="ribbon-workContexts"]')
     expect(contexts.element.checked).toBe(false)

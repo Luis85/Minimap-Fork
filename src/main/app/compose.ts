@@ -356,7 +356,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       assistantProvider: agentProvider.turns
         ? { ...agentProvider, turns: policy.turns(agentProvider.turns) }
         : agentProvider,
-      workflowCipher: parts.workflowCipher,
+      ...parts.workflowPorts,
       system,
       menus: parts.menus,
       appData,

@@ -41,10 +41,12 @@ import { studio } from './studio'
 import { studioNotes } from './studio-notes'
 import { studioHandoffs } from './studio-handoffs'
 import { studioCheck } from './studio-check'
+import { studioDesignSystems } from './studio-design-systems'
 import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
 import { workflow } from './workflow'
 import { workflowRuns } from './workflow-runs'
+import { workflowImport } from './workflow-import'
 import { workflows } from './workflows'
 import { workContexts } from './work-contexts'
 import { workContextSources } from './work-context-sources'
@@ -87,6 +89,7 @@ const coreContract = {
   workflow,
   workflows,
   workflowRuns,
+  workflowImport,
   setup,
   mcpEndpoint,
   mcpProject,
@@ -95,6 +98,7 @@ const coreContract = {
   studioNotes,
   studioHandoffs,
   studioCheck,
+  studioDesignSystems,
   autopilot,
   recent,
   workContexts,
