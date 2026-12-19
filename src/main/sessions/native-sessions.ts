@@ -379,12 +379,7 @@ export function createNativeSessions(
     runningCount,
     ...history,
     canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId']) => !!providerFor(id) && accessFor(id)(root, root),
-    ...nativeFolderCatalog({
-      providers: () => Array.from(providers.values()),
-      providerFor,
-      permitted: (root, id) => accessFor(id)(root, root),
-      files
-    }),
+    ...nativeFolderCatalog(providers, accessFor, files),
     overview,
     providerFor,
     mailProviders: Array.from(providers.values()),

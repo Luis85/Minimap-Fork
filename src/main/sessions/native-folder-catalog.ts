@@ -3,19 +3,20 @@ import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeAgentProvider, NativeReply, SkillCatalog } from '../ports/native-agent-provider'
 import { workspaceFiles, type ContextFiles } from './native-context'
 
-interface CatalogInput {
-  providers: () => readonly NativeAgentProvider[]
-  providerFor: (id: NativeSnapshot['providerId']) => NativeAgentProvider | undefined
-  permitted: (root: AbsolutePath, id: NativeSnapshot['providerId']) => boolean
-  files: ContextFiles | undefined
-}
+type Access = (id: NativeSnapshot['providerId']) => (root: string, cwd: string) => boolean
 
 /**
  * Dateien und Skills eines Ordners, bevor es eine Session gibt: für den Entwurf in der
  * rechten Seitenleiste. Liest nur, startet keinen Anbieter. Kennt der Anbieter selbst keine
  * Skills ohne Session, gelten die Skills des Projekts eines anderen Anbieters.
  */
-export function nativeFolderCatalog({ providers, providerFor, permitted, files }: CatalogInput) {
+export function nativeFolderCatalog(
+  providers: ReadonlyMap<NativeSnapshot['providerId'], NativeAgentProvider>,
+  access: Access,
+  files: ContextFiles | undefined
+) {
+  const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id)
+  const permitted = (root: AbsolutePath, id: NativeSnapshot['providerId']) => access(id)(root, root)
   function folderFiles(root: AbsolutePath, id: NativeSnapshot['providerId']): Promise<NativeReply<EntryPath[]>> {
     if (!providerFor(id)) return Promise.resolve({ reason: 'unsupported' })
     if (!permitted(root, id)) return Promise.resolve({ reason: 'permission-required' })
@@ -26,7 +27,7 @@ export function nativeFolderCatalog({ providers, providerFor, permitted, files }
     const provider = providerFor(id)
     if (!provider) return Promise.resolve({ reason: 'unsupported' })
     if (!permitted(root, id)) return Promise.resolve({ reason: 'permission-required' })
-    const source = provider.projectSkills ? provider : providers().find((item) => item.projectSkills)
+    const source = provider.projectSkills ? provider : [...providers.values()].find((item) => item.projectSkills)
     return source?.projectSkills?.(root) ?? Promise.resolve({ reason: 'unsupported' })
   }
 
