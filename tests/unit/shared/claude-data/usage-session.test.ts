@@ -57,7 +57,7 @@ describe('Verbrauch je Session', () => {
     const read = session(ORIGIN, file('/p/a/x.jsonl', ...ORIGIN_LINES), {
       a1b2c3: file('/p/a/x/subagents/agent-a1b2c3.jsonl', 'subagent')
     })
-    const usage = sessionUsage(stateOf(read), read)
+    const usage = sessionUsage(stateOf(read), read, scope)
     expect(Object.keys(totalsBy(usage.buckets, (bucket) => bucket.model))).toEqual([
       'claude-opus-5-5',
       'claude-sonnet-5-5'
@@ -68,7 +68,7 @@ describe('Verbrauch je Session', () => {
 
   it('nimmt Beginn, Ende, gemeldete Kosten, Laufzeit, Modellzeit und Provider aus dem Transkript', () => {
     const read = session(ORIGIN, fileReader()('/p/a/x.jsonl', ...ORIGIN_LINES))
-    expect(sessionUsage(stateOf(read), read)).toMatchObject({
+    expect(sessionUsage(stateOf(read), read, scope)).toMatchObject({
       startedAt: '2026-12-18T22:30:00.000Z',
       endedAt: '2026-12-18T23:30:00.000Z',
       reported: { kind: 'own', cost: { totalCostUSD: 1.5 } },
@@ -81,7 +81,7 @@ describe('Verbrauch je Session', () => {
 
   it('gleicht die Summe der Antworten nicht an die gemeldeten Kosten an', () => {
     const read = session(ORIGIN, fileReader()('/p/a/x.jsonl', ...ORIGIN_LINES))
-    const usage = sessionUsage(stateOf(read), read)
+    const usage = sessionUsage(stateOf(read), read, scope)
     // `cost-state` meldet 999 Ausgabe-Tokens für Opus und Haiku-Kosten, die in keiner Antwort stehen.
     expect(totalsBy(usage.buckets, (bucket) => bucket.model)).toMatchObject({ 'claude-opus-5-5': { output: 420 } })
     expect(Object.keys(totalsBy(usage.buckets, (bucket) => bucket.model))).not.toContain('claude-haiku-5-5')
@@ -90,7 +90,7 @@ describe('Verbrauch je Session', () => {
 
   it('lässt ohne `cost-state` die gemeldeten Kosten leer und nimmt die Laufzeit aus den Zeitstempeln', () => {
     const read = session(ORIGIN, fileReader()('/p/a/x.jsonl', 'user', 'thinking'))
-    const usage = sessionUsage(stateOf(read), read)
+    const usage = sessionUsage(stateOf(read), read, scope)
     expect(usage.reported).toEqual({ kind: 'missing' })
     expect(usage.runtime).toEqual({ ms: 29 * 60_000, source: 'timestamps' })
     expect(usage).not.toHaveProperty('modelTime')
@@ -101,7 +101,7 @@ describe('Verbrauch je Session', () => {
     const file = fileReader()
     const origin = session(ORIGIN, file('/p/a/o.jsonl', ...ORIGIN_LINES))
     const fork = session(FORK, file('/p/a/f.jsonl', 'forkStart', 'forkCopy', 'forkOwn', 'forkCostState'))
-    const usage = sessionUsage(stateOf(origin, fork), fork)
+    const usage = sessionUsage(stateOf(origin, fork), fork, scope)
     expect(usage.forkOf).toBe(ORIGIN)
     expect(usage.reported.kind).toBe('without-origin')
     const cost = usage.reported.kind === 'without-origin' ? usage.reported.cost : undefined
@@ -114,7 +114,7 @@ describe('Verbrauch je Session', () => {
 
   it('kennzeichnet die Kosten einer Abzweigung mit unbekanntem Ursprung als „enthält Ursprung“', () => {
     const fork = session(FORK, fileReader()('/p/a/f.jsonl', 'forkStart', 'forkOwn', 'forkCostState'))
-    expect(sessionUsage(stateOf(fork), fork).reported).toMatchObject({
+    expect(sessionUsage(stateOf(fork), fork, scope).reported).toMatchObject({
       kind: 'includes-origin',
       origin: ORIGIN,
       cost: { totalCostUSD: 1.75 }

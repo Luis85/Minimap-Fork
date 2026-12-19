@@ -17,6 +17,13 @@ export type {
   UsageScope,
   UsageState
 } from '../../shared/claude-data/usage-session'
+export type {
+  MetricsSum,
+  ReportedMetricsState,
+  SessionMetrics,
+  SubagentMetrics,
+  TranscriptMetrics
+} from '../../shared/claude-data/session-metrics'
 
 export interface UsageTranscripts {
   /**

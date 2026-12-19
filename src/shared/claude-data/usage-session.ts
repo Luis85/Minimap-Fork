@@ -8,8 +8,16 @@
 import type { SessionId } from '../brands'
 import { inEnvironment } from '../git/worktrees'
 import type { PathPlatform } from '../path-containment'
+import {
+  sessionMetrics,
+  type PathScope,
+  type SessionMetrics,
+  type SubagentMetrics,
+  type TranscriptMetrics
+} from './session-metrics'
 import type { FileUsage } from './usage-file'
 import type { CostState, Route } from './usage-line'
+import type { SubagentMeta } from './usage-metrics'
 import { mergeBuckets, UNKNOWN, type UsageBuckets } from './usage-sums'
 
 /** Wie weit eine Datei gelesen ist. Ändert sich `identity`, oder ist die Datei kürzer als `offset`, wird sie neu gelesen. */
@@ -28,6 +36,8 @@ export interface FileMark {
 export interface FileRead {
   mark: FileMark
   usage: FileUsage
+  /** Nur bei Subagenten: was `agent-<ID>.meta.json` sagt (kosten/12); fehlt, solange die Datei nicht lesbar war. */
+  meta?: SubagentMeta
 }
 
 /** Was von einer Session gelesen ist, nach Session-ID: Transkripte ziehen zwischen Projektordnern um. */
@@ -91,6 +101,11 @@ export interface SessionUsage {
   route: Route
   forkOf?: SessionId
   transcriptMissing: boolean
+  /** Die Kennzahlen von Session und Subagenten zusammen (kosten/12). */
+  metrics: SessionMetrics
+  /** Die Kennzahlen nur aus dem Transkript der Session. */
+  ownMetrics: TranscriptMetrics
+  subagentMetrics: Record<string, SubagentMetrics>
 }
 
 /**
@@ -118,10 +133,11 @@ export function belongsTo(read: SessionRead, { environment, worktrees, platform 
 export function environmentUsage(state: UsageState, scope: UsageScope): SessionUsage[] {
   return Object.values(state.sessions)
     .filter((read) => belongsTo(read, scope))
-    .map((read) => sessionUsage(state, read))
+    .map((read) => sessionUsage(state, read, scope))
 }
 
-export function sessionUsage(state: UsageState, read: SessionRead): SessionUsage {
+/** `scope` legt fest, wozu geänderte Pfade relativ stehen (kosten/12). */
+export function sessionUsage(state: UsageState, read: SessionRead, scope: PathScope): SessionUsage {
   const main = read.main?.usage
   const subagents: Record<string, UsageBuckets> = {}
   for (const [id, file] of Object.entries(read.subagents)) subagents[id] = file.usage.buckets
@@ -134,6 +150,11 @@ export function sessionUsage(state: UsageState, read: SessionRead): SessionUsage
   const endedAt = times.at(-1)
   const reported = reportedOf(state, main)
   const cost = reported.kind === 'missing' ? undefined : reported.cost
+  const origin = main?.forkOf ? state.sessions[main.forkOf]?.main?.usage : undefined
+  const metrics = sessionMetrics(
+    { ...(main ? { main } : {}), subagents: read.subagents, ...(origin ? { origin } : {}) },
+    scope
+  )
   const usage: SessionUsage = {
     sessionId: read.sessionId,
     buckets: mergeBuckets(own, ...Object.values(subagents)),
@@ -141,7 +162,10 @@ export function sessionUsage(state: UsageState, read: SessionRead): SessionUsage
     subagents,
     reported,
     route: main?.route ?? { provider: UNKNOWN, credential: UNKNOWN },
-    transcriptMissing: read.missing
+    transcriptMissing: read.missing,
+    metrics: metrics.metrics,
+    ownMetrics: metrics.own,
+    subagentMetrics: metrics.subagents
   }
   if (startedAt !== undefined) usage.startedAt = startedAt
   if (endedAt !== undefined) usage.endedAt = endedAt
