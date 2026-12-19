@@ -69,10 +69,9 @@ export function stateWord(state: ExtensionState): string {
       return `${words.failed} · ${reasons[state.reason]}`
     case 'safe-mode':
       return words.safeMode
-    case 'fixed':
     case 'on':
-      return words.on
     case 'off':
+    case 'fixed':
     case 'untrusted':
       return words[state.kind]
   }

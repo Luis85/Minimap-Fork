@@ -118,6 +118,10 @@ function fieldOf(plugin: Plugin, key: string, schema: v.GenericSchema, stored: u
 const failedState = (reason: FailureReason | undefined): ExtensionState | undefined =>
   reason ? { kind: 'failed', reason } : undefined
 
+/** Eine feste, die läuft, steht als „fest“ ohne Schalter (architecture/130); sonst nach dem Schalter. */
+const stateOf = (plugin: Plugin, switched: PluginState | undefined, name: (id: string) => string): ExtensionState =>
+  plugin.switch === 'fixed' && switched?.state === 'ready' ? { kind: 'fixed' } : switchedState(switched, name)
+
 export function coreEntries(
   list: readonly Plugin[],
   states: ReadonlyMap<string, PluginState>,
@@ -139,7 +143,7 @@ export function coreEntries(
       id: plugin.id,
       name: nameOf(plugin),
       origin: 'core',
-      state: failedState(failures.get(plugin.id)) ?? switchedState(states.get(plugin.id), name),
+      state: failedState(failures.get(plugin.id)) ?? stateOf(plugin, states.get(plugin.id), name),
       parts: 'main',
       ...(settings.length > 0 && { settings })
     }

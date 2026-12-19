@@ -9,6 +9,7 @@ export const extensions: ExtensionMessages = {
   state: {
     on: 'on',
     off: 'off',
+    fixed: 'fixed',
     needs: (name: string) => `needs “${name}”`,
     failed: 'failed',
     untrusted: 'not trusted',

@@ -17,6 +17,7 @@ export const extensions = {
   state: {
     on: 'an',
     off: 'aus',
+    fixed: 'fest',
     needs: (name: string) => `braucht „${name}“`,
     failed: 'fehlgeschlagen',
     untrusted: 'nicht vertraut',

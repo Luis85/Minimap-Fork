@@ -147,6 +147,12 @@ interface PluginSpec<
   readonly ribbonAreas?: R
   /** Inhaltsarten der Felder (erweiterungen/08): je Art die Endungen ihrer Dateien. */
   readonly paneKinds?: Readonly<Record<string, PluginPaneKind>>
+  /**
+   * `'fixed'`: eine feste Kern-Erweiterung (architecture/130, Git). Die Liste der Erweiterungen zeigt sie ohne
+   * Schalter als „fest“; ein gespeichertes „aus“ in `disabledPlugins` hat keine Wirkung (`effectiveDisabled` in
+   * `./order.ts`). Schlägt ihr Start fehl, gilt sie trotzdem als fehlgeschlagen. Ohne Angabe ist sie schaltbar.
+   */
+  readonly switch?: 'fixed'
 }
 
 /** Eine erklärte Erweiterung. */
