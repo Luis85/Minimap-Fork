@@ -252,11 +252,6 @@
         "pattern": "tests/unit/renderer/src/stores/sidebar.test.ts",
         "why": "nutzt den Bereich `inbox` als Beispiel",
         "followUp": "39"
-      },
-      {
-        "pattern": ".scratch/native-agent-sessions/prototype/chef/Chief.vue",
-        "why": "Clickdummy des nativen Teams, liest Vorgaben der Agenten aus dem Katalog der Inbox (`t.inboxProfile`)",
-        "followUp": "26"
       }
     ]
   },
@@ -365,7 +360,6 @@
       "src/renderer/src/composables/use-worktree-view.ts",
       "src/renderer/src/composables/use-step-announcer.ts",
       "src/renderer/src/components/worktrees/**",
-      "src/renderer/src/components/workflow/BoardWorktreeHint.vue",
       "src/renderer/src/components/sessions/MainFolderMeta.vue",
       "src/renderer/src/components/sessions/WorktreeActions.vue",
       "src/renderer/src/components/sessions/WorktreeCappedList.vue",
