@@ -1,4 +1,4 @@
-# 50: Gemeinsame Funktion für die Zustellung genau einmal
+# 52: Gemeinsame Funktion für die Zustellung genau einmal
 
 **What to build:** Eine reine Funktion in `src/shared` für den Beleg „gleiche ID und gleicher Fingerabdruck ergeben denselben Beleg, sonst Konflikt“, die Inbox, Delegation (#111) und Workflows nutzen, damit die vier Antwortwörter für dieselbe Regel eins werden.
 

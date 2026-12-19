@@ -25,4 +25,4 @@ Idee des Product Owners vom 18. Dezember 2026. Die Recherche stützt „wählbar
 
 ## Comments
 
-2026-12-19 (Orchestrator): Gebaut als Vorlage `knapp` („Knapp“/„Concise“), angeboten an `ticket` und `bug-ticket`, nie Vorgabe. Commit 8bc19c839, gemergt in PR #115 (d553f5472), CI grün (Lauf 50479528319). Kriterium 3 bleibt offen, bis harness-evaluation/02 ein Ergebnis hat; darum noch nicht in der Prüfspalte. Nicht in `new-ticket`/`new-bug`/`feature-session`, weil der Text ein vorhandenes Ticket voraussetzt; nicht im Autopiloten.
+2026-12-19 (Orchestrator): Gebaut als Vorlage `knapp` („Knapp“/„Concise“), angeboten an `ticket` und `bug-ticket`, nie Vorgabe. Commit 8bc19c839, gemergt in PR #115 (d553f5472), CI grün (Lauf 50479528319); 7ce4e092e hat den Text danach für claude zugelassen und die Tests aufgeteilt. Kriterium 3 bleibt offen, bis harness-evaluation/02 ein Ergebnis hat; darum noch nicht in der Prüfspalte. Nicht in `new-ticket`/`new-bug`/`feature-session`, weil der Text ein vorhandenes Ticket voraussetzt; nicht im Autopiloten.

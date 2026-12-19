@@ -1,4 +1,4 @@
-# 55: Läufe nativer Sessions als Ereignisse (`agent.run-*`)
+# 57: Läufe nativer Sessions als Ereignisse (`agent.run-*`)
 
 **What to build:** Jeder Turn einer nativen Session meldet Beginn, Warten, Fortsetzen und Ende als typisierte Ereignisse `agent.run-*` an den gemeinsamen Ereigniskatalog, ohne die Journale der Bereiche zu ersetzen.
 

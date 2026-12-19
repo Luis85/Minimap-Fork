@@ -26,6 +26,6 @@
 - **Zwei Teile:** (1) Die Regel „wer hält das Ticket“ als reine Funktion in `src/shared/workflow`: `ticketClaim` aus `src/shared/autopilot/queue.ts` zieht dorthin. (2) Eine Reservierung je Ticket als gemeinsamer Anschluss im Hauptprozess, den der Zusammenbau (`src/main/app/autopilot-parts.ts`) Autopilot und Workflows einsetzt, nach dem Muster von `claimAutomationFolder`.
 - **Warum beides:** Nach `.fallowrc.main.jsonc` importieren sich `autopilot` und `workflows` nicht gegenseitig. Die Ordnerreservierung des Autopiloten (`reserveAutomaticFolder`) schützt den Schreiber, nicht das Ticket; „höchstens einmal“ braucht die Reservierung je Ticket.
 - **Zuständig:** dieses Ticket (workflows). Betroffen sind always-on-agents, workflows und der Zusammenbau. Kein neuer Ordner, kein `src/main/harness`.
-- **Zu klären beim Bau:** Zwei weitere Dinge heißen „claim“: die Lease einer Zustellung in der Inbox und `ledger.claim` der Workflows für das Budget; sie sollten umbenannt werden ([agent-inbox/50](../../agent-inbox/issues/50-gemeinsame-funktion-fuer-zustellung-genau-einmal.md)).
+- **Zu klären beim Bau:** Zwei weitere Dinge heißen „claim“: die Lease einer Zustellung in der Inbox und `ledger.claim` der Workflows für das Budget; sie sollten umbenannt werden ([agent-inbox/52](../../agent-inbox/issues/52-gemeinsame-funktion-fuer-zustellung-genau-einmal.md)).
 - **Weitere Wege, die einander nicht kennen:** der Workflow-Auslöser auf `ready-for-agent`, `Status: claimed` und #72 (Multiplayer).
 

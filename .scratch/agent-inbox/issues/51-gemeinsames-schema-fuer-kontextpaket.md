@@ -1,4 +1,4 @@
-# 49: Gemeinsames Schema für das ausgewählte Kontextpaket
+# 51: Gemeinsames Schema für das ausgewählte Kontextpaket
 
 **What to build:** Ein Schema in `src/shared/agent-inbox/` für das ausgewählte Kontextpaket (Quellen mit Version, gewählte Einträge, Ziel, Grenze in Bytes, Ausschlussliste), damit Inbox, Delegation, Todos, Whiteboards und Arbeitsstände dieselbe Form nutzen.
 
