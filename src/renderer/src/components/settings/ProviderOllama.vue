@@ -1,9 +1,10 @@
 <script setup lang="ts">
 /**
  * Abschnitt „Anbieter › Ollama“ (ollama-integration/09, G23; in Zeilen nach app-rahmen/86): Zustand als Wort mit
- * Version, Port, Standardmodell und Kontext je Modell (`ProviderOllamaContexts.vue`). Port und Kontext gelten für alle
- * Ordner, das Standardmodell auch für diesen Ordner. Jedes Feld schreibt sofort in die Einstellungen
- * (`settings.set`); ein neuer Port prüft gleich neu. Den Zustand fragt der Abschnitt beim Erscheinen und auf Knopfdruck.
+ * Version, Port, Standardmodell, Kontext je Modell (`ProviderOllamaContexts.vue`) und eigene MCP-Server
+ * (`ProviderOllamaServers.vue`, ollama-integration/11). Port und Kontext gelten für alle Ordner, das Standardmodell
+ * auch für diesen Ordner. Jedes Feld schreibt sofort in die Einstellungen (`settings.set`); ein neuer Port prüft gleich
+ * neu. Den Zustand fragt der Abschnitt beim Erscheinen und auf Knopfdruck.
  */
 import { computed, onMounted, ref, shallowRef } from 'vue'
 import { OLLAMA_MAX_PORT, type OllamaStatus } from '../../../../shared/sessions/ollama'
@@ -13,6 +14,7 @@ import { modelChoices, withFolderModel } from '../../settings/ollama-settings'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useSettingsStore } from '../../stores/settings'
 import ProviderOllamaContexts from './ProviderOllamaContexts.vue'
+import ProviderOllamaServers from './ProviderOllamaServers.vue'
 import SettingsNumber from './SettingsNumber.vue'
 import SettingsRow from './SettingsRow.vue'
 
@@ -108,4 +110,5 @@ function chooseFolder(event: Event): void {
     </select>
   </SettingsRow>
   <ProviderOllamaContexts v-if="models.length" :models="models" />
+  <ProviderOllamaServers />
 </template>
