@@ -28,6 +28,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       appFiles: { file: (name: string) => `/profil/${name}` },
       claudeReady: {},
       opener: {},
+      // Die Erweiterung Worktrees hört beim Start auf die Listen der Wächter (architecture/127).
+      worktrees: { onViewsChanged: () => ({ dispose() {} }) },
       // Der Schalter der Liste (erweiterungen/07): keine Erweiterung aus.
       settings: { get: () => [], onSet: () => () => {} },
       ...parts

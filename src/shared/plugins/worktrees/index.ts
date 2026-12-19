@@ -10,6 +10,7 @@ import { worktrees } from '../../contract/worktrees'
 import { worktrees as de } from '../../i18n/de/worktrees'
 import { worktrees as en } from '../../i18n/en/worktrees'
 import { definePlugin } from '../define'
+import { worktreeEvents } from './events'
 
 export const worktreesPlugin = definePlugin({
   id: 'worktrees',
@@ -21,7 +22,8 @@ export const worktreesPlugin = definePlugin({
   settings: {},
   menuCommands: {},
   pages: {},
-  events: [],
+  // `worktrees.added` und `worktrees.removed` (architecture/127, `./events.ts`).
+  events: worktreeEvents,
   // Im Ribbon nach Dateien, vor Studio; „Gehe zu“ bringt den Fokus in die Liste, ohne Übersicht (app-rahmen/65).
   ribbonAreas: {
     worktrees: {

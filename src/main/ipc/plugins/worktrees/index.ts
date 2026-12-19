@@ -4,14 +4,18 @@
  * (`worktreeHolds`, mit einer laufenden Vorbereitung, geteilt mit der Erweiterung Git) bleiben Dienste des Kerns:
  * Sessions und Autopilot legen Worktrees auch ohne die Erweiterung an. Sie startet nach Git (`uses` in den Daten).
  * Abgeschaltet enden ihre Routen.
+ *
+ * `worktrees.added` und `worktrees.removed` (architecture/127) entstehen in `./events.ts` aus der Liste der Wächter
+ * des Kerns; abgeschaltet hört sie nicht zu und meldet nichts.
  */
 import { worktreesPlugin } from '../../../../shared/plugins/worktrees'
 import { routeWorktrees, type WorktreeManagementParts } from '../../routes/worktrees'
 import { defineMainPlugin } from '../define'
+import { createWorktreeEvents, type WorktreeLists } from './events'
 
 /** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass es da ist. */
 interface WorktreesParts {
-  worktrees: WorktreeManagementParts['worktrees']
+  worktrees: WorktreeManagementParts['worktrees'] & WorktreeLists
   registry: WorktreeManagementParts['registry']
   system: { shell: WorktreeManagementParts['shell'] }
   /** Was Worktrees hält, geteilt mit dem Bereich Git der Erweiterung Git (architecture/130). */
@@ -19,6 +23,7 @@ interface WorktreesParts {
 }
 
 export const worktreesMain = defineMainPlugin(worktreesPlugin, {
+  provides: (parts: WorktreesParts, _used, scope) => createWorktreeEvents(parts.worktrees, scope),
   routes: (router, parts: WorktreesParts) => ({
     worktrees: routeWorktrees(router, {
       worktrees: parts.worktrees,
@@ -26,5 +31,11 @@ export const worktreesMain = defineMainPlugin(worktreesPlugin, {
       shell: parts.system.shell,
       held: parts.worktreeHolds.held
     })
+  }),
+  contributes: ({ provided }) => ({
+    environmentOpened(root) {
+      provided.seed(root)
+      return { dispose: () => undefined }
+    }
   })
 })
