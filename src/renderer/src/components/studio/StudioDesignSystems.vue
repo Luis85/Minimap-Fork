@@ -26,10 +26,10 @@ import {
   visibleDesignSystems,
   type DesignSystemRow
 } from '../../studio/design-system-rows'
-import AppIcon from '../ui/AppIcon.vue'
 import ContextMenu from '../ui/ContextMenu.vue'
 import StudioDesignSystemRow from './StudioDesignSystemRow.vue'
 import StudioDesignSystemUnset from './StudioDesignSystemUnset.vue'
+import StudioDesignSystemsHeading from './StudioDesignSystemsHeading.vue'
 
 const props = withDefaults(defineProps<{ overview?: boolean }>(), { overview: false })
 const t = useMessages()
@@ -89,33 +89,12 @@ const menuItems = computed<MenuItem[]>(() => {
 </script>
 
 <template>
-  <div class="heading-row">
-    <h3 v-if="props.overview" class="overview-heading">{{ t.studio.designSystems.heading }}</h3>
-    <button
-      v-else
-      type="button"
-      class="section-toggle"
-      data-design-systems-toggle
-      :aria-expanded="!store.collapsed"
-      :title="t.studio.designSystems.toggle"
-      @click="store.collapsed = !store.collapsed"
-    >
-      <AppIcon :name="store.collapsed ? 'right' : 'down'" />
-      <span>{{ t.studio.designSystems.heading }}</span>
-      <span v-if="collapsedCount" class="collapsed-count">{{ collapsedCount }}</span>
-    </button>
-    <button
-      type="button"
-      class="icon-button add"
-      data-design-systems-add
-      :aria-label="t.studio.designSystems.add"
-      :title="t.studio.designSystems.add"
-      :aria-expanded="menu?.target === null"
-      @click="showAddMenu"
-    >
-      <AppIcon name="plus" />
-    </button>
-  </div>
+  <StudioDesignSystemsHeading
+    :overview="props.overview"
+    :count="collapsedCount"
+    :add-open="menu?.target === null"
+    @add="showAddMenu"
+  />
   <template v-if="!collapsed">
     <div v-if="!rows.length" class="empty">
       <button type="button" class="button" data-design-systems-empty @click="showAddMenu">
@@ -155,57 +134,6 @@ const menuItems = computed<MenuItem[]>(() => {
 </template>
 
 <style scoped>
-.heading-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 8px 0 4px;
-  padding: 0 10px 0 12px;
-}
-
-.section-toggle {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  min-height: 24px;
-  padding: 0 4px;
-  color: var(--muted);
-  font: inherit;
-  font-size: var(--text-s);
-  font-weight: 600;
-  background: none;
-  border: 0;
-  border-radius: var(--radius-s);
-  cursor: pointer;
-}
-
-.overview-heading {
-  margin: 0;
-  padding: 0 4px;
-  color: var(--muted);
-  font-size: var(--text-s);
-  font-weight: 600;
-}
-
-.section-toggle:hover {
-  color: var(--text);
-}
-
-.section-toggle:focus-visible {
-  outline: 2px solid var(--accent);
-}
-
-.collapsed-count {
-  font-weight: 400;
-}
-
-.add {
-  width: 24px;
-  height: 24px;
-  min-height: 0;
-  padding: 0;
-}
-
 .empty {
   display: grid;
   justify-items: start;
