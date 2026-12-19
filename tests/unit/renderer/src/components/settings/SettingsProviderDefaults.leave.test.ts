@@ -80,4 +80,20 @@ describe('Anbieter › Vorgaben: Rückfrage zum Abschalten und andere Änderunge
     await flushPromises()
     expect(reportError).toHaveBeenCalledExactlyOnceWith('Anbieter-Einstellungen speichern', 'stale')
   })
+
+  it('„Bestätigen“, dann verlassen, dann scheitert das Schreiben: ein Eintrag im Protokoll', async () => {
+    const { wrapper, savePreferences } = await setup()
+    let release: () => void = () => undefined
+    savePreferences.mockImplementationOnce(
+      () => new Promise((resolve) => (release = () => resolve({ reason: 'stale' as const })))
+    )
+    await uncheck(wrapper, 'claude')
+    await wrapper.get('.settings-confirm button.confirm').trigger('click')
+    unmounted(wrapper)
+    await flushPromises()
+    expect(reportError).not.toHaveBeenCalled()
+    release()
+    await flushPromises()
+    expect(reportError).toHaveBeenCalledExactlyOnceWith('Anbieter-Einstellungen speichern', 'stale')
+  })
 })

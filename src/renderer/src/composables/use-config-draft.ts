@@ -160,8 +160,8 @@ export function useConfigDraft(services: ConfigDraftServices) {
 
   /** Was nach dem letzten Schreiben ungeschrieben blieb: der Fehler, eine offene Wahl oder ein ungültiger Wert. */
   function unwritten(): string | undefined {
-    if (failure.value) return failure.value
     if (!dirty.value) return undefined
+    if (failure.value) return failure.value
     return conflict.value ? 'conflict' : 'invalid'
   }
 

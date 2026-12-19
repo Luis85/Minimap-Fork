@@ -161,10 +161,12 @@ describe('useProviderDraft: eine Änderung während des Schreibens (app-rahmen/8
     await flushPromises()
     expect(saving.value).toBe(true)
     entry.value!.folder = targets.chat
-    await save()
+    // Ein Schreiben läuft: Dieses wartet auf es und das, was ihm folgt.
+    const second = save()
+    await flushPromises()
     expect(savePreferences).toHaveBeenCalledOnce()
     finish()
-    await first
+    await Promise.all([first, second])
     expect(savePreferences).toHaveBeenCalledTimes(2)
     expect(savePreferences.mock.calls[1]![0]).toMatchObject({
       remember: true,
@@ -183,11 +185,11 @@ describe('useProviderDraft: eine Änderung während des Schreibens (app-rahmen/8
     const first = save()
     await flushPromises()
     entry.value!.folder = targets.chat
-    await save()
+    const second = save()
     unmount?.()
     unmount = undefined
     finish()
-    await first
+    await Promise.all([first, second])
     expect(savePreferences).toHaveBeenCalledTimes(2)
     expect(savePreferences.mock.calls[1]![0]).toMatchObject({ remember: true, folder: targets.chat })
   })
@@ -199,9 +201,9 @@ describe('useProviderDraft: eine Änderung während des Schreibens (app-rahmen/8
     const first = save()
     await flushPromises()
     entry.value!.disabled.push(targets.chat.instanceId)
-    await save()
+    const second = save()
     finish()
-    await first
+    await Promise.all([first, second])
     expect(savePreferences).toHaveBeenCalledOnce()
     expect(confirming.value).toBe(true)
     expect(entry.value?.disabled).toEqual([targets.chat.instanceId])

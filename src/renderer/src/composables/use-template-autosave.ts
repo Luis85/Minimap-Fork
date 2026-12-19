@@ -87,9 +87,8 @@ export function useTemplateAutosave(drafts: Drafts) {
 
   /** Was nach dem letzten Schreiben ungeschrieben blieb; nach „Abbrechen“ nichts, das war die Wahl. */
   function unwritten(): string | undefined {
-    if (declined) return undefined
+    if (declined || !drafts.dirty.value) return undefined
     if (drafts.failure.value) return drafts.failure.value
-    if (!drafts.dirty.value) return undefined
     if (drafts.conflict.value) return 'conflict'
     return drafts.problem.value ? 'invalid' : undefined
   }

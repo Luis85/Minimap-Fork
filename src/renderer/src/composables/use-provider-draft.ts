@@ -135,11 +135,7 @@ export function useProviderDraft() {
       : 'without'
   }
 
-  /** Schreibt den Entwurf, wenn er sich geändert hat; mit `confirmed` nach der Rückfrage, `leaving` beim Verlassen. */
-  async function save(confirmed = false, leaving = false): Promise<void> {
-    left ||= leaving
-    if (!changed.value) return
-    if (saving.value) return void (again = true)
+  async function run(confirmed: boolean): Promise<void> {
     const plan = planOf(confirmed)
     if (plan === 'ask') return void (confirming.value = true)
     if (plan === 'none') return
@@ -147,9 +143,30 @@ export function useProviderDraft() {
     if (takeAgain()) await save()
   }
 
+  /** Das laufende Schreiben: Wer währenddessen `save` ruft, wartet auf es und das, was ihm folgt. */
+  let running: Promise<void> = Promise.resolve()
+
+  /** Schreibt den Entwurf, wenn er sich geändert hat; mit `confirmed` nach der Rückfrage, `leaving` beim Verlassen. */
+  function save(confirmed = false, leaving = false): Promise<void> {
+    left ||= leaving
+    if (!changed.value) return Promise.resolve()
+    if (saving.value) {
+      again = true
+      return running
+    }
+    running = run(confirmed)
+    return running
+  }
+
+  /** Was beim Verlassen ungeschrieben blieb: das Problem des Schreibens, oder der Hauptprozess wollte eine Bestätigung. */
+  function unwritten(): string | undefined {
+    if (!changed.value) return undefined
+    return problem.value ?? (confirming.value ? 'confirm-disable' : undefined)
+  }
+
   onMounted(load)
 
-  return { draft, actions, problem, saving, confirming, changed, content, load, save }
+  return { draft, actions, problem, saving, confirming, changed, content, load, save, unwritten }
 }
 
 export type ProviderDraft = ReturnType<typeof useProviderDraft>

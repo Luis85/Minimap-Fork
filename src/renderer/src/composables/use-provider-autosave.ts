@@ -18,7 +18,7 @@ export function useProviderAutosave(entry: ProviderDraft): SaveSoon {
     (leaving) => (leaving || !entry.confirming.value ? entry.save(false, leaving) : undefined),
     {
       operation: 'Anbieter-Einstellungen speichern',
-      unwritten: () => entry.problem.value
+      unwritten: entry.unwritten
     }
   )
   watch(entry.content, () => {

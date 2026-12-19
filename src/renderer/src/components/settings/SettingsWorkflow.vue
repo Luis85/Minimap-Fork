@@ -27,7 +27,6 @@ const committed = (event: Event): void => commitRoot((event.target as HTMLInputE
 </script>
 
 <template>
-  <p v-if="!draft && state" class="settings-section-state" role="status">{{ state.word }}</p>
   <div v-if="draft" class="settings-workflow workflow-config">
     <p v-if="state" class="settings-section-state" :class="{ error: state.failed }" role="status">
       {{ state.word }}
@@ -68,4 +67,5 @@ const committed = (event: Event): void => commitRoot((event.target as HTMLInputE
     <ConfigSessionSection :config="draft" @change="change" />
     <ConfigWorktreeSection :config="draft" :environment-name="environmentName" @change="change" />
   </div>
+  <p v-else-if="state" class="settings-section-state" role="status">{{ state.word }}</p>
 </template>
