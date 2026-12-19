@@ -149,6 +149,9 @@ export function fakeInteractionController(): FakeInteractionController {
       case 'get_template':
       case 'create_from_template':
         return refuse('unsupported', '/id')
+      // Die Doku (Ticket 14) liegt in der App ebenfalls vor dem Controller.
+      case 'get_docs':
+        return { value: { path: request.input.path ?? 'index' } }
     }
   }
 

@@ -49,7 +49,8 @@ describe('Werkzeuge über stdio', () => {
       get_state: { interactionId: id },
       list_interactions: {},
       close_interaction: { requestKey: 'nav-3', interactionId: id, revision: 1, reason: 'cancelled' },
-      list_templates: { query: 'decide' }
+      list_templates: { query: 'decide' },
+      get_docs: { path: 'quickstart' }
     }
     for (const [name, args] of Object.entries(inputs)) {
       const reply = await agent.call(name, args)

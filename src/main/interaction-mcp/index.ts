@@ -6,6 +6,7 @@
 export { createBookController } from './book-controller'
 export { createCatalog } from './catalog'
 export { createDeliveryResume } from './delivery-resume'
+export { createDocs } from './docs'
 export { createInteractionGateway, type InteractionGrant } from './gateway'
 export { environmentOfRun, type RunPlaces } from './environment-of'
 export { createInteractionLaunch } from './launch'
