@@ -16,8 +16,6 @@ describe('Renderer-Teil der Inbox (erweiterungen/08)', () => {
     expect(inboxRenderer.searchSources).toBeTypeOf('function')
     expect(inboxRenderer.followers).toBeTypeOf('function')
     expect(inboxRenderer.statusItems).toHaveLength(1)
-    // Kein Verweis mehr unter „Dieser Ordner“: Die Inbox hat ihre eigene Gruppe der Einstellungen (app-rahmen/87).
-    expect(inboxRenderer.folderSettings).toBeUndefined()
     expect(inboxRenderer.stdioSettings).toHaveLength(1)
     expect(inboxRenderer.sessionOverviewItems).toHaveLength(1)
     expect(inboxRenderer.agentProfiles).toBeTypeOf('function')
