@@ -1,7 +1,7 @@
 /**
  * Start und Initialisierung des nativen Claude-Adapters mit dem Server
  * `minimap-interactions` (agent-driven-interactions/02): ausgeschaltet
- * unverändert, eingeschaltet genau dieser Server und seine acht Werkzeuge,
+ * unverändert, eingeschaltet genau dieser Server und seine Werkzeuge,
  * fremde Server und Werkzeuge bleiben verboten, eine CLI ohne `--allowedTools`
  * bekommt keinen Server. Den Server meldet der Lauf über stdin (`mcp_set_servers`),
  * nicht über `--mcp-config`: `--safe-mode` lässt Server aus Dateien weg (Ticket 05,
@@ -89,7 +89,7 @@ describe('printArgs', () => {
     expect(printArgs(request, false, true, prepared)).toEqual(printArgs(request, false, true))
   })
 
-  it('mit Interaktionen leere MCP-Liste wie bisher und genau die acht Werkzeuge, --safe-mode bleibt', () => {
+  it('mit Interaktionen leere MCP-Liste wie bisher und genau die Werkzeuge des Servers, --safe-mode bleibt', () => {
     const plain = printArgs(request, true)
     const args = printArgs(request, true, false, prepared)
     const at = args.indexOf('--strict-mcp-config')

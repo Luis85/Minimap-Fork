@@ -28,6 +28,7 @@ import {
   createInteractionSettings,
   createPublication,
   repeatsInController,
+  createCatalog,
   createStoredController,
   environmentOfRun,
   type Publication,
@@ -165,8 +166,8 @@ export function composeInteractions(
       token: () => randomBytes(32).toString('base64url'),
       platform,
       canonical: (path) => parts.canonicalPath(path),
-      // Custom-Seiten gehen erst durch die Veröffentlichungsprüfung (Ticket 12).
-      controller: publication ?? controller
+      // Der Katalog (Ticket 13) steht vorn; Custom-Seiten gehen erst durch die Veröffentlichungsprüfung (Ticket 12).
+      controller: createCatalog({ controller: publication ?? controller })
     })
   )
   const launch =

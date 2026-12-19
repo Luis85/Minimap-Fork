@@ -143,6 +143,12 @@ export function fakeInteractionController(): FakeInteractionController {
       case 'update_interaction':
       case 'close_interaction':
         return byId(caller, request.input.interactionId)
+      // Der Katalog (Ticket 13) läuft in der App vor dem Controller; der Ersatz bestätigt nur den Weg über die Pipe.
+      case 'list_templates':
+        return { value: { templates: [] } }
+      case 'get_template':
+      case 'create_from_template':
+        return refuse('unsupported', '/id')
     }
   }
 

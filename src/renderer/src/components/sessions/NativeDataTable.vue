@@ -10,6 +10,8 @@ const props = defineProps<{
   order: DataOrder
   selected: string | undefined
   states: Map<string, string>
+  /** Ohne Belege (Ticket 44, berechnete Rangfolge): Zeilen nur zum Lesen, ohne Auswahl und ohne Spalte „Beleg“. */
+  plain?: boolean
 }>()
 const emit = defineEmits<{ sort: [column: number]; select: [rowId: string] }>()
 
@@ -38,13 +40,15 @@ function sorted(index: number) {
               }}<span v-if="sorted(index)" aria-hidden="true">{{ sorted(index) === 'ascending' ? ' ↑' : ' ↓' }}</span>
             </button>
           </th>
-          <th scope="col">{{ t.evidence }}</th>
+          <th v-if="!plain" scope="col">{{ t.evidence }}</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="line in lines" :key="line.rowId" :data-selected="line.rowId === selected || undefined">
           <th scope="row">
+            <span v-if="plain" dir="auto">{{ line.head ?? t.missing }}</span>
             <button
+              v-else
               class="button quiet small"
               type="button"
               :aria-pressed="line.rowId === selected"
@@ -60,7 +64,7 @@ function sorted(index: number) {
           >
             {{ value ?? t.missing }}
           </td>
-          <td class="state">{{ states.get(line.rowId) }}</td>
+          <td v-if="!plain" class="state">{{ states.get(line.rowId) }}</td>
         </tr>
       </tbody>
     </table>

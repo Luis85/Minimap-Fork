@@ -13,7 +13,8 @@ import type * as v from 'valibot'
 import type { AnswerSchema } from '../answer-schema'
 import type { C4Model } from '../c4/model'
 import type { Refusal } from '../reasons'
-import type { ComposeNode } from './compose-tree'
+import type { ComposeNode, ComposeValues } from './compose-tree'
+import type { StyleFrame } from './style'
 
 export interface QuickType<T extends string = string, C extends { type: T } = { type: T }> {
   type: T
@@ -43,10 +44,20 @@ export interface QuickType<T extends string = string, C extends { type: T } = { 
    */
   frame?(content: C, schema?: AnswerSchema): QuickFrame | undefined
   /**
+   * Ob ein ganzer Entwurf in `values` zu diesem Inhalt passt (Ticket 47): für einen Baustein, dessen Auswahl
+   * mehrere Felder auf einmal setzt (`style`). Ohne die Prüfung nimmt der Rahmen keinen ganzen Entwurf an.
+   */
+  fitsValues?(content: C, values: ComposeValues): boolean
+  /**
    * Die Nutzlast zu einer Auswahl im Baustein, mit eigenem Nutzschema in dessen
    * Form; `undefined`, wenn die Auswahl nicht zum Inhalt oder Schema passt.
    */
   answer(content: C, selection: unknown, schema?: AnswerSchema): Record<string, unknown> | undefined
+  /**
+   * Die Werte je Blatt zu einer gesendeten Antwort, wenn die Nutzlast nicht schon die Werte selbst sind (Ticket 44:
+   * matrix, batch); so zeigt die Vorschau nach dem Senden dieselben Wörter wie davor. `undefined` bei fremder Form.
+   */
+  valuesOf?(content: C, payload: Readonly<Record<string, unknown>>): ComposeValues | undefined
 }
 
 /** Eine Option im Baustein: ID, Beschriftung und eine Beschreibung, wenn der Inhalt eine hat. */
@@ -62,9 +73,15 @@ export interface QuickFrame {
   recommendedId?: string
   /** Der Baum eines Compose-Inhalts (Ticket 11); die Antwort ist dann ein Wert je Blatt-ID. */
   compose?: ComposeNode[]
+  /** Thema und Richtungen einer Stilauswahl (Ticket 47); die Antwort ist dann der ganze Entwurf in `values`. */
+  style?: StyleFrame
   /** Das C4-Modell des Kurztyps `architecture` (Ticket 50); der Baustein zeigt seine Sichten. */
   architecture?: C4Model
 }
+
+/** Ob der Entwurf eines Bausteins in `values` steht (Compose-Baum, Stilauswahl) statt als eine Option. */
+export const answersInValues = (frame: Pick<QuickFrame, 'compose' | 'style'>): boolean =>
+  frame.compose !== undefined || frame.style !== undefined
 
 /** Ein Kurztyp ohne seine genaue Inhaltsform, wie das Verzeichnis ihn führt. */
 export type AnyQuickType = QuickType<string, { type: string } & Record<string, unknown>>

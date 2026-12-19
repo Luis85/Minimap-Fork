@@ -9,9 +9,12 @@ import type { Component } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { QuickTypeName } from '../../../../shared/interactions/quick/index'
 import ArchitectureBlock from './ArchitectureBlock.vue'
+import BatchBlock from './BatchBlock.vue'
 import BudgetBlock from './BudgetBlock.vue'
 import ComposeBlock from './ComposeBlock.vue'
+import MatrixBlock from './MatrixBlock.vue'
 import QuickChoice from './QuickChoice.vue'
+import QuickStyle from './QuickStyle.vue'
 import ScopeBlock from './ScopeBlock.vue'
 
 defineProps<{ item: FrameItem; block: QuickTypeName; locked?: boolean }>()
@@ -23,8 +26,11 @@ const blocks = {
   scope: ScopeBlock,
   // Ticket 45: Felder als flacher Compose-Baum (`field-type.ts`), Wörter aus dem Katalog.
   sources: ComposeBlock,
+  matrix: MatrixBlock,
+  batch: BatchBlock,
   bug: ComposeBlock,
   handoff: ComposeBlock,
+  style: QuickStyle,
   architecture: ArchitectureBlock
 } satisfies Record<QuickTypeName, Component>
 </script>

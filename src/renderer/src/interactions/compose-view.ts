@@ -11,20 +11,26 @@ import {
   type ComposeValue,
   type ComposeValues
 } from '../../../shared/interactions/quick/compose-tree'
+import { stylePayloadOf } from '../../../shared/interactions/quick/style'
+import { stylePreviewOf } from './style-view'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
 import { fieldLabelOf } from './field-labels'
 import { planWord } from './plan-view'
+import { reviewValueWord } from './review-view'
 
-/** Eine Auswahl im Baustein: eine Option, oder der Wert eines Blatts im Compose-Baum. */
-export type BlockChoice = { optionId: string } | { leafId: string; value: ComposeValue }
+/** Eine Auswahl im Baustein: eine Option, der Wert eines Blatts im Compose-Baum oder ein ganzer Entwurf (style). */
+export type BlockChoice = { optionId: string } | { leafId: string; value: ComposeValue } | { values: ComposeValues }
 
-/** Ob die Hauptaktion etwas zu senden hat: eine Option, oder bei Compose alle Pflichtblätter. */
-export const hasDraft = (item: FrameItem): boolean =>
-  item.compose ? blockPayloadOf(item.block, item.compose, item.values ?? {}) !== undefined : Boolean(item.draft)
+/** Ob die Hauptaktion etwas zu senden hat: eine Option, bei Compose alle Pflichtblätter, bei style ein Entwurf. */
+export function hasDraft(item: FrameItem): boolean {
+  if (item.style) return stylePayloadOf(item.style, item.values) !== undefined
+  return item.compose ? blockPayloadOf(item.block, item.compose, item.values ?? {}) !== undefined : Boolean(item.draft)
+}
 
 /** Die Frage, wie sie nach der Auswahl aussieht, bevor der Hauptprozess sie bestätigt. */
 export function withChoice(item: FrameItem, choice: BlockChoice): FrameItem {
   if ('optionId' in choice) return { ...item, draft: choice.optionId }
+  if ('values' in choice) return { ...item, values: choice.values }
   return { ...item, values: { ...item.values, [choice.leafId]: choice.value } }
 }
 
@@ -56,6 +62,8 @@ function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMes
     return leaf.options.find((option) => option.id === value)?.label ?? ''
   if (leaf.kind === 'compare') return leaf.versions.find((entry) => entry.id === value)?.label ?? ''
   if (leaf.kind === 'slider') return words.compose.amount(Number(value), leaf.unit)
+  if (leaf.kind === 'weights' || leaf.kind === 'matrix' || leaf.kind === 'batch')
+    return reviewValueWord(leaf, value, words)
   // Ticket 45: Die Mehrfachauswahl nennt ihre gewählten Einträge.
   if (leaf.kind === 'many')
     return words.listed(
@@ -71,6 +79,7 @@ export function composePreviewOf(
   words: InteractionMessages,
   values = item.values
 ): string | undefined {
+  if (item.style) return stylePreviewOf(item.style, words, values)
   if (!item.compose || !values) return undefined
   const parts = leavesOf(item.compose).flatMap((leaf) => {
     const value = values[leaf.id]

@@ -28,6 +28,7 @@ import { routeHarness } from '@tests/support/route-harness'
 import { fakeBrowserHost } from '@tests/fakes/browser-host'
 import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
 import { fakeNetworkTransport } from '@tests/fakes/network-transport'
+import { fakePackageDrafts } from '@tests/fakes/package-drafts'
 
 const run = { cwd: at('/projekt'), sessionId: sid('11111111-1111-4111-8111-111111111111'), runId: 'r1' }
 
@@ -99,7 +100,7 @@ async function connectedRun(given: ReturnType<typeof setUp>, asked: object = que
     value: { bound: true }
   })
   const ask = (id: number) => pipe.send({ id, op: 'call', tool: 'create_interaction', input: asked })
-  return { prepared, ask }
+  return { prepared, ask, pipe }
 }
 
 describe('Haupt-Teil der Interaktionsseiten', () => {
@@ -120,11 +121,14 @@ describe('Haupt-Teil der Interaktionsseiten', () => {
 
   it('bereitet eingeschaltet einen Lauf vor; seine Frage steht im Fenster der Umgebung', async () => {
     const given = setUp()
-    const { prepared, ask } = await connectedRun(given)
+    const { prepared, ask, pipe } = await connectedRun(given)
     expect(prepared?.configPath).toBeTruthy()
     expect(await ask(2)).toMatchObject({ id: 2, value: expect.any(Object) })
     const items = await given.route.call(interactions.items, undefined, fakePage(1))
     expect(items.map((item) => item.state)).toEqual(['pending'])
+    // Der Katalog (Ticket 13) steht im Zusammenbau vor dem Controller.
+    const found = await pipe.send({ id: 3, op: 'call', tool: 'list_templates', input: { query: 'quiz' } })
+    expect(found).toMatchObject({ id: 3, value: { recommended: { id: 'quiz' } } })
     await prepared?.release()
   })
 
@@ -199,7 +203,16 @@ describe('Haupt-Teil der Interaktionsseiten', () => {
     const given = setUp({
       extra: {
         networkTransport: () => net.transport,
-        interactionPackages: () => fakeInteractionPackages(),
+        // Seit Ticket 12 prüft die Veröffentlichung das Paket; die Entwürfe brauchen eine Seite mit Antwortweg.
+        interactionPackages: () => ({
+          ...fakeInteractionPackages(),
+          ...fakePackageDrafts({
+            fragen: {
+              'index.html':
+                '<meta name="viewport" content="width=device-width"><script>minimap.select(\'q\', [\'a\'])</script>'
+            }
+          })
+        }),
         interactionGuests: (...args: unknown[]) => {
           network = args[4] as typeof network
           return browser

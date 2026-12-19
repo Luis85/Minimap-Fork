@@ -77,7 +77,7 @@ function writeTools({ profile, shell }: NativeStart['config']): { ask: string[];
 
 /**
  * Die MCP-Konfiguration bleibt zu (leere Liste); `--strict-mcp-config` hält die Server des Nutzers fern. Mit
- * `interactions` bekommt der Lauf genau die acht Werkzeuge (`--allowedTools`); den Server meldet `serversRequest`
+ * `interactions` bekommt der Lauf genau die Werkzeuge des Servers (`--allowedTools`); den Server meldet `serversRequest`
  * über stdin, weil `--safe-mode` Server aus `--mcp-config` weglässt (Ticket 05, Claude Code 2.1.353).
  */
 function mcpArgs(interactions: boolean) {

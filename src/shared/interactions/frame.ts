@@ -17,6 +17,8 @@ import { answerOf, sentAnswerOf, type FrameAction, type SentAnswer } from './cus
 import { frameQuestionOf, type FrameQuestion } from './frame-question'
 import type { QuickTypeName } from './quick/index'
 import { composeValuesSchema, type ComposeNode, type ComposeValues } from './quick/compose-tree'
+import { answersInValues } from './quick/quick-type'
+import type { StyleFrame } from './quick/style'
 import type { InteractionEventId } from './ids'
 import { isFinal, type Interaction, type InteractionState } from './interaction'
 import type { Purpose } from './purposes'
@@ -41,6 +43,8 @@ export interface FrameItem {
   values?: ComposeValues
   /** Der Compose-Baum, den der Baustein zeigt; fehlt bei Custom-Seite und Kurztyp. */
   compose?: ComposeNode[]
+  /** Thema und Richtungen einer Stilauswahl (Ticket 47); ihr Entwurf steht als Ganzes in `values`. */
+  style?: StyleFrame
   /** Das C4-Modell, das der Baustein `architecture` zeigt (Ticket 50); fehlt bei jedem anderen. */
   architecture?: C4Model
   sent?: SentAnswer
@@ -94,7 +98,7 @@ type LocalParts = Pick<
 export function frameItemOf(interaction: Interaction, draft?: string, local: LocalParts = {}): FrameItem | undefined {
   const shown = frameQuestionOf(interaction)
   if (!shown) return undefined
-  const sent = sentAnswerOf(interaction, shown.compose ? undefined : shown.question.id)
+  const sent = sentAnswerOf(interaction, answersInValues(shown) ? undefined : shown.question.id)
   return {
     interactionId: interaction.id,
     version: interaction.version,
@@ -105,6 +109,7 @@ export function frameItemOf(interaction: Interaction, draft?: string, local: Loc
     ...(shown.block && { block: shown.block }),
     ...(shown.recommendedId !== undefined && { recommendedId: shown.recommendedId }),
     ...(shown.compose && { compose: shown.compose }),
+    ...(shown.style && { style: shown.style }),
     ...(shown.architecture && { architecture: shown.architecture }),
     ...(draft !== undefined && { draft }),
     ...(sent && { sent }),

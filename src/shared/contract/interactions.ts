@@ -17,6 +17,7 @@ import { counterSchema, interactionEventIdSchema, interactionIdSchema, localIdSc
 import { INTERACTION_STATES, MAIN_ACTION_MAX } from '../interactions/interaction'
 import { QUICK_TYPE_NAMES } from '../interactions/quick/index'
 import { composeNodesSchema, composeValuesSchema } from '../interactions/quick/compose-tree'
+import { styleFrameSchema } from '../interactions/quick/style'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { event, message, none, request, schemaOf } from './define'
 import { generation, rect } from './values'
@@ -56,6 +57,7 @@ const item = schemaOf<FrameItem>()(
     draft: v.exactOptional(localIdSchema),
     values: v.exactOptional(composeValuesSchema),
     compose: v.exactOptional(composeNodesSchema),
+    style: v.exactOptional(styleFrameSchema),
     architecture: v.exactOptional(c4ModelSchema),
     sent: v.exactOptional(sent),
     mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
@@ -99,7 +101,9 @@ export const interactions = {
         version: counterSchema,
         leafId: localIdSchema,
         value: v.union([v.string(), v.pipe(v.number(), v.safeInteger()), v.array(localIdSchema)])
-      })
+      }),
+      /** Der ganze Entwurf eines Bausteins, der mehrere Felder auf einmal setzt (Stilauswahl, Ticket 47). */
+      v.object({ interactionId: interactionIdSchema, version: counterSchema, values: composeValuesSchema })
     ]),
     out: v.union([item, refused])
   }),

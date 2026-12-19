@@ -19,6 +19,8 @@ import { fieldDraftFits, fieldFits, manyLeafSchema, singleLeafSchema } from './c
 import { planDraftFits, planFits, planLeafSchema, planWithinLimit } from './compose-plan'
 import { textDraftFits, textFits, textLeafSchema } from './compose-text'
 import { composeDataNode } from './compose-data'
+import { batchDraftFits, batchFits, batchLeafSchema } from './compose-batch'
+import { matrixFits, matrixLeafSchema, weightsDraftFits, weightsFits, weightsLeafSchema } from './compose-matrix'
 
 /**
  * Eine ID, die als Schlüssel der Werte dient: kein Name, den jedes Objekt schon erbt (`__proto__`, `constructor`,
@@ -80,7 +82,11 @@ const leafSchema = v.variant('kind', [
   planLeafSchema(nodeId),
   // Mehrfach- und Einzelwahl mit den Grenzen des Kurzformats (Ticket 45, `compose-fields.ts`).
   manyLeafSchema,
-  singleLeafSchema
+  singleLeafSchema,
+  // Gewichte, Matrix und Sammelreview (Ticket 44): nur in den Bäumen der Kurztypen matrix und batch.
+  weightsLeafSchema(nodeId),
+  matrixLeafSchema(nodeId),
+  batchLeafSchema(nodeId)
 ])
 
 const stepsNode = v.strictObject({
@@ -131,6 +137,9 @@ export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'many' || leaf.kind === 'single') return fieldFits(leaf, value)
   if (leaf.kind === 'choice') return leaf.options.some((option) => option.id === value)
   if (leaf.kind === 'compare') return compareFits(leaf, value)
+  if (leaf.kind === 'weights') return weightsFits(leaf, value)
+  if (leaf.kind === 'matrix') return matrixFits(leaf, value)
+  if (leaf.kind === 'batch') return batchFits(leaf, value)
   if (leaf.kind === 'ranking')
     return (
       Array.isArray(value) &&
@@ -152,6 +161,8 @@ export function draftFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'text') return textDraftFits(leaf, value)
   if (leaf.kind === 'many' || leaf.kind === 'single') return fieldDraftFits(leaf, value)
   if (leaf.kind === 'plan') return planDraftFits(leaf, value)
+  if (leaf.kind === 'weights') return weightsDraftFits(leaf, value)
+  if (leaf.kind === 'batch') return batchDraftFits(leaf, value)
   return valueFits(leaf, value)
 }
 

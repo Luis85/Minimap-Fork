@@ -30,7 +30,7 @@ const minimumPatch = 346
 /** Profile ohne Einzelfreigabe, die die installierte CLI laut `--help` anbietet. */
 export type ClaudeModes = { workspace: boolean; bypass: boolean }
 /**
- * `interactions`: Die CLI nennt `--allowedTools`, mit dem ein Lauf genau die acht Werkzeuge von
+ * `interactions`: Die CLI nennt `--allowedTools`, mit dem ein Lauf genau die Werkzeuge von
  * `minimap-interactions` erlaubt bekommt. Fehlt der Schalter, bleibt die Fähigkeit aus; der Lauf
  * startet wie ohne Server, nie mit einem weiteren Profil.
  */

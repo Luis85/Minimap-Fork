@@ -1,6 +1,6 @@
 /**
  * Der MCP-Server `minimap-interactions` (Q6, Q22, vertrag.md, Kernwerkzeuge):
- * Name, die acht Kernwerkzeuge, ihre Eingaben als Valibot-Schemas, die Datei
+ * Name, die acht Kernwerkzeuge und die drei des Katalogs (13), ihre Eingaben als Valibot-Schemas, die Datei
  * für `--mcp-config`, die Schalter für `claude` und die Nachrichten zwischen
  * dem MCP-Prozess und dem Gateway im Hauptprozess. Rein, ohne Dateisystem.
  *
@@ -10,10 +10,11 @@
  */
 import * as v from 'valibot'
 import { redeemEntries } from '../mcp-pipe'
-import { counterSchema, cursorSchema, interactionIdSchema } from './ids'
+import { counterSchema, cursorSchema, interactionIdSchema, localIdSchema, requestKeySchema } from './ids'
 import { closeInputSchema, createFrameSchema, INTERACTION_STATES, reviseInputSchema, waitMsSchema } from './interaction'
 import { publicationReportSchema } from './publication-report'
 import { INPUT_RULES, INTERACTION_REASONS } from './reasons'
+import { TEMPLATE_GOALS, TEMPLATE_SCOPES } from './templates/template'
 
 /** Der Name des Servers in der Konfiguration und im Werkzeugnamen; Claude nennt die Werkzeuge `mcp__<Server>__<Werkzeug>`. */
 export const INTERACTIONS_SERVER = 'minimap-interactions'
@@ -26,7 +27,12 @@ export const INTERACTION_TOOLS = [
   'get_response',
   'get_state',
   'list_interactions',
-  'close_interaction'
+  'close_interaction',
+  // Der Katalog der Standardvorlagen (agent-driven-interactions/13, Q43, Q90): angehängt, damit die Kernwerkzeuge
+  // ihre Stellen behalten.
+  'list_templates',
+  'get_template',
+  'create_from_template'
 ] as const
 
 export type InteractionTool = (typeof INTERACTION_TOOLS)[number]
@@ -34,7 +40,7 @@ export type InteractionTool = (typeof INTERACTION_TOOLS)[number]
 export const isInteractionTool = (name: string): name is InteractionTool =>
   INTERACTION_TOOLS.some((tool) => tool === name)
 
-/** Die acht Namen, wie Claude sie im init meldet und `--allowedTools` sie erwartet. */
+/** Die Namen, wie Claude sie im init meldet und `--allowedTools` sie erwartet. */
 export const INTERACTION_TOOL_NAMES: readonly string[] = INTERACTION_TOOLS.map(
   (tool) => `mcp__${INTERACTIONS_SERVER}__${tool}`
 )
@@ -76,7 +82,7 @@ export function interactionsMcpConfig(servers: InteractionsMcpServers): string {
 }
 
 /**
- * Die Schalter für einen Lauf mit Interaktionen: genau die acht Werkzeuge. Den Server selbst bekommt `claude` über
+ * Die Schalter für einen Lauf mit Interaktionen: genau die Werkzeuge dieses Servers. Den Server selbst bekommt `claude` über
  * stdin (`mcp_set_servers`), denn `--safe-mode` lässt Server aus `--mcp-config` weg (Ticket 05, Claude Code 2.1.353).
  */
 export function interactionsStartArguments(): string[] {
@@ -103,7 +109,21 @@ export const interactionInputSchemas = {
     state: v.optional(v.picklist(INTERACTION_STATES)),
     cursor: v.optional(v.pipe(v.string(), v.maxLength(64)))
   }),
-  close_interaction: closeInputSchema
+  close_interaction: closeInputSchema,
+  list_templates: v.strictObject({
+    query: v.optional(v.pipe(v.string(), v.maxLength(200))),
+    goal: v.optional(v.picklist(TEMPLATE_GOALS)),
+    scope: v.optional(v.picklist(TEMPLATE_SCOPES)),
+    majorVersion: v.optional(counterSchema)
+  }),
+  get_template: v.strictObject({ id: localIdSchema, version: counterSchema }),
+  create_from_template: v.strictObject({
+    requestKey: requestKeySchema,
+    id: localIdSchema,
+    version: counterSchema,
+    data: v.optional(v.record(v.string(), v.unknown())),
+    waitMs: v.optional(waitMsSchema)
+  })
 } as const satisfies Record<InteractionTool, v.GenericSchema>
 
 export type InteractionInput<T extends InteractionTool> = v.InferOutput<(typeof interactionInputSchemas)[T]>
@@ -120,7 +140,10 @@ export const interactionRequestSchema = v.variant('tool', [
   call('get_response'),
   call('get_state'),
   call('list_interactions'),
-  call('close_interaction')
+  call('close_interaction'),
+  call('list_templates'),
+  call('get_template'),
+  call('create_from_template')
 ])
 
 export type InteractionRequest = v.InferOutput<typeof interactionRequestSchema>

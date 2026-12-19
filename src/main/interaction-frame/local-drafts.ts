@@ -34,11 +34,13 @@ export function createLocalDrafts(viewOf: (id: InteractionId) => CheckpointView 
   }
 
   /**
-   * Eine Auswahl im Baustein: die Option, oder bei Compose der Wert eines Blatts zu den übrigen Werten derselben
+   * Eine Auswahl im Baustein: die Option, ein ganzer Entwurf, oder bei Compose der Wert eines Blatts zu den übrigen Werten derselben
    * Fassung. Geprüft ist sie vorher (`selectable`).
    */
   function choose(id: InteractionId, questionId: string, choice: FrameSelection): boolean {
     if ('optionId' in choice) return set(id, questionId, { version: choice.version, optionId: choice.optionId })
+    // Ein ganzer Entwurf (Stilauswahl, Ticket 47) ersetzt die Werte der Fassung auf einmal.
+    if ('values' in choice) return set(id, questionId, { version: choice.version, values: choice.values })
     const before = stored(id, questionId)
     const kept = before?.version === choice.version ? before.values : undefined
     return set(id, questionId, { version: choice.version, values: { ...kept, [choice.leafId]: choice.value } })

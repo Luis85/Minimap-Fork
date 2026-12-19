@@ -2,6 +2,9 @@ import type { InteractionMessages } from '../de/interactions'
 import { interactionChat } from './interaction-chat'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionCompare } from './interaction-compare'
+import { interactionReview } from './interaction-review'
+import { interactionStyle } from './interaction-style'
+import { interactionTemplates } from './interaction-templates'
 
 export const interactions: InteractionMessages = {
   heading: 'Decisions',
@@ -73,12 +76,14 @@ export const interactions: InteractionMessages = {
   clearFilters: 'Clear filters',
   toSession: (name) => `Go to session ${name}`,
   components: 'Components',
-  componentsEmpty: 'No components yet',
   deliveryPending: 'Delivery pending',
   backToDecisions: 'Back to decisions',
   chat: interactionChat,
   /** Der Vergleich zweier Fassungen im Compose-Baum (Ticket 36). */
   compare: interactionCompare,
+  review: interactionReview,
+  style: interactionStyle,
+  templates: interactionTemplates,
   architecture: interactionArchitecture,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Decision', quiz: 'Quiz', report: 'Report', overview: 'Overview' },
@@ -93,8 +98,11 @@ export const interactions: InteractionMessages = {
     budget: 'Day plan',
     scope: 'Task scope',
     sources: 'Sources',
+    matrix: 'Decision matrix',
+    batch: 'Batch review',
     bug: 'Bug report',
     handoff: 'Handoff',
+    style: 'Style choice',
     architecture: 'Architecture'
   },
   recommended: 'Recommended',

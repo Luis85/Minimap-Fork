@@ -1,6 +1,6 @@
 /**
  * Der MCP-Server `minimap-interactions` über stdio-Protokoll und echte Pipe mit
- * dem Test-Controller (agent-driven-interactions/02): acht auffindbare
+ * dem Test-Controller (agent-driven-interactions/02): alle auffindbaren
  * Werkzeuge, Ergebnis und Fehler in derselben Form, fremde Sessions, Läufe
  * und Principals abgewiesen, Abbruch ohne Ablehnung und ohne Zustandsänderung.
  */
@@ -23,7 +23,7 @@ afterEach(async () => {
 })
 
 describe('Werkzeuge über stdio', () => {
-  it('listet genau die acht Kernwerkzeuge mit Objektschema', async () => {
+  it('listet genau die Werkzeuge des Servers mit Objektschema', async () => {
     const agent = await harness.agent()
     const { tools } = await agent.client.listTools()
     expect(tools.map((tool) => tool.name)).toEqual([...INTERACTION_TOOLS])
@@ -48,12 +48,22 @@ describe('Werkzeuge über stdio', () => {
       get_response: { interactionId: id, afterSequence: 0 },
       get_state: { interactionId: id },
       list_interactions: {},
-      close_interaction: { requestKey: 'nav-3', interactionId: id, revision: 1, reason: 'cancelled' }
+      close_interaction: { requestKey: 'nav-3', interactionId: id, revision: 1, reason: 'cancelled' },
+      list_templates: { query: 'decide' }
     }
     for (const [name, args] of Object.entries(inputs)) {
       const reply = await agent.call(name, args)
       expect(reply.isError, name).toBe(false)
       expect(JSON.parse(reply.text), name).toEqual(reply.structured)
+    }
+    // Lesen und Anlegen aus dem Katalog: Der Ersatz kennt keine Vorlage und antwortet mit einem Werkzeugfehler.
+    const template = { id: 'decision', version: 1 }
+    for (const [name, args] of [
+      ['get_template', template],
+      ['create_from_template', { ...template, requestKey: 'nav-4' }]
+    ] as const) {
+      const reply = await agent.call(name, args)
+      expect(reply.structured, name).toEqual({ reason: 'unsupported', path: '/id' })
     }
     expect(fake.calls.map((call) => call.request.tool).sort()).toEqual([...INTERACTION_TOOLS].sort())
     expect(new Set(fake.calls.map((call) => JSON.stringify(call.caller)))).toEqual(
