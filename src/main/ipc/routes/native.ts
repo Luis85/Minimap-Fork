@@ -286,6 +286,8 @@ export function routeNative(
         return jobs?.command(item, input, live) ?? missing
       }),
     skills: (id, page) => write(page, id, (item) => item.skills()),
+    folderFiles: (id, page) => within(page, (root) => sessions.folderFiles(root, id)),
+    folderSkills: (id, page) => within(page, (root) => sessions.folderSkills(root, id)),
     terminalSource: (id, page) => within(page, (root) => transfers.terminalSource(root, id)),
     saveTransfer: (input, page) =>
       write(page, input.sessionId, (item) => {

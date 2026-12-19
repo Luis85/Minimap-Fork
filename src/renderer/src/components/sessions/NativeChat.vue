@@ -12,6 +12,7 @@ import { useNativeMail } from '../../composables/use-native-mail'
 import { useFollowEnd } from '../../composables/use-follow-end'
 import { useNativeReview } from '../../composables/use-native-review'
 import { useViewStore } from '../../stores/view'
+import { useSendOnOpen } from '../../composables/use-send-on-open'
 import AppIcon from '../ui/AppIcon.vue'
 import NativeDecision from './NativeDecision.vue'
 import NativeComposer from './NativeComposer.vue'
@@ -134,6 +135,7 @@ async function leaveHistory() {
   await nextTick()
   browseButton.value?.focus()
 }
+useSendOnOpen(props.sessionId, canSend, submit)
 watch([() => props.sessionId, () => snapshot.value?.phase, disconnected], () => {
   browsing.value = false
 })

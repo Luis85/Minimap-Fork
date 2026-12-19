@@ -1,5 +1,6 @@
 import type { SidebarMessages } from '../de/sidebar'
 import { branchKept, removalFailed } from './worktree-removal'
+import { pageContext } from './page-context'
 
 const removalLabels = {
   folder: 'Folder',
@@ -29,6 +30,7 @@ export const sidebar: SidebarMessages = {
   dropWorkspace: 'Drop in workspace',
   clearRightSidebar: 'Clear right sidebar',
   dropRightSidebar: 'Drop in right sidebar',
+  pageContext,
   emptyActions: {
     label: 'Open in right sidebar',
     runningSession: 'Open running session',

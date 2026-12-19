@@ -75,6 +75,13 @@ const shelved = v.union([
 ])
 export type NativeArchiveReply = v.InferOutput<typeof shelved>
 const access = { in: providerId, out: nativeConnection }
+const skillCatalog = v.union([
+  v.strictObject({
+    value: v.array(skillId),
+    versions: v.optional(v.array(v.strictObject({ id: skillId, version: identifier })))
+  }),
+  v.strictObject({ reason: nativeReason })
+])
 const overview = v.object({ ...sessionList.entries, reason: v.optional(nativeReason) })
 // Der Arbeitsordner, das Konto und die Thread-Bindung kommen aus dem Hauptprozess.
 const draft = v.strictObject({
@@ -116,17 +123,10 @@ export const native = {
   automations: request('native.automations', { in: sessionId, out: reply(automationList), reads: true }),
   automation: request('native.automation', { in: automationCommand, out: reply(automationList) }),
   automationNotice: event('native.automation-notice', automationNotice),
-  skills: request('native.skills', {
-    in: sessionId,
-    out: v.union([
-      v.strictObject({
-        value: v.array(skillId),
-        versions: v.optional(v.array(v.strictObject({ id: skillId, version: identifier })))
-      }),
-      v.strictObject({ reason: nativeReason })
-    ]),
-    reads: true
-  }),
+  skills: request('native.skills', { in: sessionId, out: skillCatalog, reads: true }),
+  /** Vor dem Start einer Session (rechte Seitenleiste): Dateien und Skills des Projekts im Ordner der Umgebung. */
+  folderFiles: request('native.folder-files', { in: providerId, out: reply(v.array(filledEntry)), reads: true }),
+  folderSkills: request('native.folder-skills', { in: providerId, out: skillCatalog, reads: true }),
   list: request('native.list', { in: none, out: reply(v.array(nativeSnapshot)), reads: true }),
   folders: request('native.folders', {
     in: none,

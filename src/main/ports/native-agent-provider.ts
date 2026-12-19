@@ -1,5 +1,5 @@
 import type { RuntimeReport } from '../../shared/sessions/native-runtime'
-import type { SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import type { Refused } from '../../shared/file-problem'
 import type {
@@ -59,6 +59,8 @@ export interface NativeAgentProvider {
   cancelSignIn(): Promise<NativeConnection>
   signOut(): Promise<NativeConnection>
   skills?(sessionId: SessionId): Promise<SkillCatalog>
+  /** Die Skills des Projekts ohne Session, für den Entwurf vor dem Start. Nur statische Dateien, kein Prozess. */
+  projectSkills?(cwd: AbsolutePath): Promise<SkillCatalog>
   capabilities(sessionId?: SessionId): Promise<NativeReply<NativeCapabilities>>
   open(input: NativeOpen, emit: Emit): Promise<NativeReply<NativeSnapshot>>
   /** Nur zum Nachweis des noch lebenden Laufs. Sendet keinen neuen Auftrag. */
