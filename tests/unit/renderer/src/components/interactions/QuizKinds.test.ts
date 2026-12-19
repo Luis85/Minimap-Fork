@@ -7,6 +7,7 @@ import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { describe, expect, it } from 'vitest'
 import QuickBlock from '@src/renderer/src/components/interactions/QuickBlock.vue'
+import QuizAnswer from '@src/renderer/src/components/interactions/QuizAnswer.vue'
 import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
 import { interactions } from '@src/shared/contract/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
@@ -221,5 +222,20 @@ describe('Baustein quiz (39): verdeckte Aufgabe', () => {
     await click(mounted, '[data-test="quiz-main"]')
     expect(wrapper.find('[data-test="quiz-review"] li[data-task="figure"]').exists()).toBe(false)
     expect(wrapper.get('[data-test="quiz-missing"]').text()).toBe('3 Antworten fehlen')
+  })
+})
+
+describe('Baustein quiz (39): zwei Bildmarkierungen nacheinander', () => {
+  it('lädt beim Wechsel der Aufgabe das Bild der neuen Aufgabe', async () => {
+    const api = createFakeApi()
+    api.preview.documentImage.mockResolvedValue({ data: svg, mimeType: 'image/svg+xml' } as never)
+    const figure = frame.quiz!.tasks.find((task) => task.id === 'figure')!
+    const second = { ...figure, id: 'figure-2', image: { path: 'zweites.svg', alt: 'Zweites Bild' } }
+    const { wrapper } = mountWithApp(QuizAnswer, { api, attach: true, props: { task: figure } })
+    await settle()
+    await wrapper.setProps({ task: second })
+    await settle()
+    expect(api.preview.documentImage.mock.calls.map(([path]) => path)).toEqual(['quiz-schaubild.svg', 'zweites.svg'])
+    expect(wrapper.get('[data-test="quiz-image"] img').attributes('alt')).toBe('Zweites Bild')
   })
 })

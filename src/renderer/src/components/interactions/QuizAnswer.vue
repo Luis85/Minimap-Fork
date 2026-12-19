@@ -113,6 +113,7 @@ function toggle(optionId: string, event: Event): void {
   <component
     :is="extended"
     v-else-if="extended"
+    :key="task.id"
     :task="task"
     :value="value"
     :disabled="disabled"

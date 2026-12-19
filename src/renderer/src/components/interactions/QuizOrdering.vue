@@ -29,7 +29,13 @@ const values = computed(() => (Array.isArray(props.value) ? { [props.task.id]: p
 </script>
 
 <template>
-  <div class="quiz-ordering" data-test="quiz-answer">
+  <div
+    class="quiz-ordering"
+    role="group"
+    :aria-label="task.question"
+    :aria-describedby="errorId"
+    data-test="quiz-answer"
+  >
     <RankingField :leaf="leaf" :values="values" :disabled="disabled" @pick="(order) => emit('answer', order)" />
   </div>
 </template>
