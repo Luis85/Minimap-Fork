@@ -1,6 +1,7 @@
 import { flushPromises } from '@vue/test-utils'
 import { parse } from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
+import { gitActions } from '@src/shared/contract/git-actions'
 import { conversation } from '@src/shared/contract/native'
 import { ollama } from '@src/shared/contract/ollama'
 import { settings as settingsContract } from '@src/shared/contract/settings'
@@ -119,6 +120,27 @@ describe('Neue Session › Ollama bereit, der Ordner verweigert (ollama-integrat
     await flushPromises()
     expect(wrapper.find('.ollama-model').exists()).toBe(true)
     expect(wrapper.get('.access [role=status]').text()).toBe('Für diesen Ordner nicht freigegeben')
+    expect(wrapper.vm.canStart).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('nennt Git als Ursache, wenn die Freigabe wegen eines zu alten Git verweigert', async () => {
+    const api = createFakeApi({
+      native: {
+        connection: async () => ({ state: 'ready', subscription: true, accountId: local }),
+        capabilities: async () => ({ reason: 'permission-required' }),
+        folders: async () => ({ value: [{ key: 'root', path: '/a', busy: false }] })
+      }
+    })
+    api.answer(ollama.status, () => status)
+    api.answer(settingsContract.all, () => settingDefaults())
+    api.answer(gitActions.requirement, () => ({
+      installation: { state: 'too-old', file: '/usr/bin/git', version: '2.39.5' },
+      repository: 'unchecked'
+    }))
+    const { wrapper } = mountWithApp(NewAgentOptions, { api, props: { instanceId: targets.ollama.instanceId } })
+    await flushPromises()
+    expect(wrapper.get('.access [role=status]').text()).toBe('Git zu alt · erforderlich ab 2.45')
     expect(wrapper.vm.canStart).toBe(false)
     wrapper.unmount()
   })

@@ -35,6 +35,7 @@ export const sessionDialogs: SessionDialogsMessages = {
       folder: 'Working folder',
       model: 'Model',
       notPermitted: 'Not allowed for this folder',
+      gitRequired: (state: string, minimum: string) => `${state} · requires ${minimum} or later`,
       ready: 'Signed in',
       checking: 'Checking connection …',
       signIn: 'Sign in with browser',
