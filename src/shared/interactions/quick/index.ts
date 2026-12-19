@@ -27,6 +27,7 @@ import { budgetType } from './budget'
 import { bugType } from './bug'
 import { choiceType } from './choice'
 import { composeType } from './compose'
+import { databaseType } from './database'
 import { handoffType } from './handoff'
 import { matrixType } from './matrix'
 import { scopeType } from './scope'
@@ -56,7 +57,9 @@ const QUICK_TYPES = {
   // Lernmodus und Selbsttest (Ticket 28): informativ, lokal ausgewertet, ohne Antwort an den Agenten.
   quiz: quizType,
   // API-Vergleich (Ticket 54): im Rahmen ein Compose-Baum aus dem Vergleich mit Migrationsweg und einem Hinweis.
-  api: apiType
+  api: apiType,
+  // Datenmodell und Migrationsvorschlag (Ticket 55): im Rahmen ein Compose-Baum aus Spalte, Datentyp und Pflicht.
+  database: databaseType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
 /** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */

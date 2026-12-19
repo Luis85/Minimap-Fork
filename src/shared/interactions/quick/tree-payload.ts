@@ -7,6 +7,7 @@ import { apiPayloadOf } from './api'
 import { batchPayloadOf } from './batch'
 import { budgetPayloadOf } from './budget'
 import { composePayloadOf, type ComposeNode } from './compose-tree'
+import { databasePayloadOf } from './database'
 import { fieldPayloadOf } from './field-type'
 import { matrixPayloadOf } from './matrix'
 import { scopePayloadOf } from './scope'
@@ -25,7 +26,9 @@ const OWN_PAYLOAD: Readonly<Record<string, PayloadOf>> = {
   bug: fieldPayloadOf,
   handoff: fieldPayloadOf,
   // Ticket 54: alle gezeigten Änderungen mit Weg und Hinweis.
-  api: apiPayloadOf
+  api: apiPayloadOf,
+  // Ticket 55: der Vorschlag mit erster Tabelle und dem Füllwert aus Typ und Pflicht.
+  database: databasePayloadOf
 }
 
 /** Die Nutzlast zum Entwurf eines Bausteins; `undefined`, solange er nicht zum Senden reicht. */

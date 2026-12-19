@@ -50,6 +50,11 @@ export const COMPONENT_DOCS = {
     intent:
       'Compare contract changes (before/after as text) with the consumers you assign; an empty list means no known consumers, not compatibility. Changes no contract and calls no endpoint.',
     returns: '{policy:"preserve"|"version"|"defer",changeIds,note}'
+  },
+  database: {
+    intent:
+      'Preview a migration without executing SQL: tables (at least two) and the row count of the first. Every table has primary key id; the new column goes into the first table, every other table references its id (one to many). Column names match ^[a-z][a-z0-9_]{0,62}$ and must not be id. No database connection.',
+    returns: '{tableId,column,type:"TEXT"|"INTEGER",required,fill:""|0|null}'
   }
 } as const satisfies Record<QuickTypeName, ComponentDoc>
 

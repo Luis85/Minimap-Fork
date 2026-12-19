@@ -13,6 +13,7 @@ import ArchitectureBlock from './ArchitectureBlock.vue'
 import BatchBlock from './BatchBlock.vue'
 import BudgetBlock from './BudgetBlock.vue'
 import ComposeBlock from './ComposeBlock.vue'
+import DatabaseBlock from './DatabaseBlock.vue'
 import MatrixBlock from './MatrixBlock.vue'
 import QuickChoice from './QuickChoice.vue'
 import QuickStyle from './QuickStyle.vue'
@@ -35,7 +36,8 @@ const blocks = {
   style: QuickStyle,
   architecture: ArchitectureBlock,
   quiz: QuizBlock,
-  api: ApiBlock
+  api: ApiBlock,
+  database: DatabaseBlock
 } satisfies Record<QuickTypeName, Component>
 </script>
 
