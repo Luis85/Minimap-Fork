@@ -8,6 +8,7 @@
 import type { Component } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { QuickTypeName } from '../../../../shared/interactions/quick/index'
+import ArchitectureBlock from './ArchitectureBlock.vue'
 import BudgetBlock from './BudgetBlock.vue'
 import ComposeBlock from './ComposeBlock.vue'
 import QuickChoice from './QuickChoice.vue'
@@ -19,7 +20,8 @@ const blocks = {
   choice: QuickChoice,
   compose: ComposeBlock,
   budget: BudgetBlock,
-  scope: ScopeBlock
+  scope: ScopeBlock,
+  architecture: ArchitectureBlock
 } satisfies Record<QuickTypeName, Component>
 </script>
 
