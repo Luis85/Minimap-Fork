@@ -170,12 +170,7 @@ async function readFile(
       read = { mark: { path, identity, size: 0, offset: 0, head: '', headBytes: 0 }, usage: emptyFileUsage() }
     }
     const { usage } = read
-    // Zeilen, die das Lesen zurückhält (Kopie einer Abzweigung), kommen vor das nächste Stück und gelten als ungelesen.
-    let held = ''
-    const end = await readWholeLines(handle, read.mark.offset, size, (text) => {
-      held = takeUsageLines(usage, held + text, context)
-    })
-    const offset = end - Buffer.byteLength(held)
+    const offset = await takeLines(handle, read.mark.offset, size, (text) => takeUsageLines(usage, text, context))
     const headBytes = Math.min(offset, HEAD_BYTES)
     const head = headBytes === read.mark.headBytes ? read.mark.head : await headOf(handle, headBytes)
     read.mark = { path, identity, size, offset, head, headBytes }
@@ -188,6 +183,23 @@ async function readFile(
   } finally {
     await handle.close()
   }
+}
+
+/**
+ * Gibt die ganzen Zeilen ab `start` an `take` und liefert die Stelle, bis zu der gelesen ist. Zeilen, die `take`
+ * zurückhält (die Kopie einer Abzweigung, `fork-copies.ts`), kommen vor das nächste Stück und gelten als ungelesen.
+ */
+async function takeLines(
+  handle: FileHandle,
+  start: number,
+  size: number,
+  take: (text: string) => string
+): Promise<number> {
+  let held = ''
+  const end = await readWholeLines(handle, start, size, (text) => {
+    held = take(held + text)
+  })
+  return end - Buffer.byteLength(held)
 }
 
 /** Dieselbe Datei, nicht kürzer und mit demselben Anfang: Es wurde nur angehängt. */

@@ -21,7 +21,7 @@ import type { ParsedLine } from './usage-line'
  * alles davor war kopiert), `own` (die erste eigene Antwort oder `cost-state`:
  * die Kopie ist vorbei) oder `hold` (noch offen).
  */
-export type CopyStep = 'copied' | 'own' | 'hold'
+type CopyStep = 'copied' | 'own' | 'hold'
 
 export function copyStep(parsed: ParsedLine | undefined): CopyStep {
   if (parsed?.copied) return 'copied'
