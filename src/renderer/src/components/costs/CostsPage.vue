@@ -4,7 +4,7 @@
  * Epics, Features, Tickets, einer Session oder „Ohne Ticket“ (`scope` der Ansicht). Beim
  * Erscheinen meldet sich die Seite beim Store an, beim Verlassen ab; ein Wechsel des Umfangs
  * bleibt angemeldet. Jeder Umfang zeichnet seine Seite neu, damit die Überschrift den Fokus
- * bekommt (`CostsHead`); ein neuer Stand behält dagegen Fokus und Scrollstand, denn Knöpfe und
+ * bekommt (`CostsHead` meldet sie, `MainPages.vue` setzt den Fokus); ein neuer Stand behält dagegen Fokus und Scrollstand, denn Knöpfe und
  * Zeilen bleiben dieselben.
  */
 import { computed, onBeforeUnmount, onMounted, watch, type Component } from 'vue'
