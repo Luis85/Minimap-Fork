@@ -89,6 +89,18 @@ describe('SettingsNumber: freie Felder „Ohne Grenze“ (app-rahmen/87)', () =>
     expect(wrapper.emitted('update:modelValue')).toBeUndefined()
   })
 
+  it('eine unlesbare Eingabe wie „5e“ (Feld leer, `badInput`) löscht die Grenze nicht: Bereich als Wort, nichts gemeldet', async () => {
+    const wrapper = free(12)
+    const field = wrapper.get<HTMLInputElement>('input[name=limit-hourly]')
+    // Der Browser liest „5e“ als leer und setzt `validity.badInput`; happy-dom kennt das nicht.
+    Object.defineProperty(field.element, 'validity', { value: { badInput: true }, configurable: true })
+    await field.setValue('')
+    expect(field.attributes('aria-invalid')).toBe('true')
+    expect(wrapper.get('.state.error').text()).toBe('1 bis 10000')
+    expect(wrapper.emitted('clear')).toBeUndefined()
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
   it('ein Pflichtfeld hat keinen Platzhalter', () => {
     const wrapper = number()
     expect(wrapper.get('input').attributes('placeholder')).toBeUndefined()

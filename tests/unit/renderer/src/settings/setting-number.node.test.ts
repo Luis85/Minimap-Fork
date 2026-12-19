@@ -24,6 +24,9 @@ describe('Zahlenfelder der Seite Einstellungen (app-rahmen/84; Critique Runde 2,
     expect(readOptionalSettingNumber('  ', 1, 100)).toEqual({ value: undefined })
     expect(readOptionalSettingNumber('7', 1, 100)).toEqual({ value: 7 })
     expect(readOptionalSettingNumber('0', 1, 100)).toEqual({ reason: 'range' })
+    // Unlesbar (etwa „5e“): Das Feld meldet leer, gilt aber nicht als „Ohne Grenze“.
+    expect(readOptionalSettingNumber('', 1, 100, true)).toEqual({ reason: 'range' })
+    expect(readSettingNumber('', 1, 100, true)).toEqual({ reason: 'range' })
   })
 
   it('der Bereich als Wort, deutsch und englisch', () => {

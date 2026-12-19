@@ -8,7 +8,9 @@ import type { SettingsPageMessages } from '../../../shared/i18n/de/settings-page
 /** Ein gelesener Wert oder der Grund, warum er nicht gilt. */
 type SettingNumber = { value: number } | { reason: 'range' }
 
-export function readSettingNumber(text: string, min: number, max: number): SettingNumber {
+/** `badInput`: Das Feld hielt etwas Unlesbares wie „5e“ und meldet es leer (`validity.badInput`). */
+export function readSettingNumber(text: string, min: number, max: number, badInput = false): SettingNumber {
+  if (badInput) return { reason: 'range' }
   const trimmed = text.trim()
   if (!/^-?\d+$/.test(trimmed)) return { reason: 'range' }
   const value = Number(trimmed)
@@ -17,14 +19,15 @@ export function readSettingNumber(text: string, min: number, max: number): Setti
 
 /**
  * Ein freies Zahlenfeld (Inbox › Ausführung, app-rahmen/87): leer heißt „Ohne Grenze“ und gilt als `undefined`;
- * sonst wie `readSettingNumber`.
+ * sonst wie `readSettingNumber`. Unlesbares (`badInput`) ist nicht leer: Es löscht keine Grenze.
  */
 export function readOptionalSettingNumber(
   text: string,
   min: number,
-  max: number
+  max: number,
+  badInput = false
 ): { value: number | undefined } | { reason: 'range' } {
-  return text.trim() === '' ? { value: undefined } : readSettingNumber(text, min, max)
+  return text.trim() === '' && !badInput ? { value: undefined } : readSettingNumber(text, min, max, badInput)
 }
 
 /** Der Bereich als Wort: „1 bis 32“. */
