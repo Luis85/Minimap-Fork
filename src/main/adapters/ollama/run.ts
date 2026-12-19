@@ -66,6 +66,7 @@ const DECLINED = 'The user declined this change. Do not retry it unless asked.'
 const NOT_RUN = 'Not run: the step limit of this run was reached.'
 const INTERRUPTED = 'Not run: the user interrupted the run.'
 const BROKEN_OFF = 'Not run: the reply broke off before the run could call this tool.'
+const APPROVAL_INTERRUPTED = 'Not applied: the user interrupted the run before deciding. Ask before retrying it.'
 const NOT_APPROVABLE = 'Error: this call cannot be approved in this session.'
 
 // Der Server brach weg (G18): kein Wiederholen, das eigene Wort statt „Verbindung verloren“.
@@ -153,8 +154,10 @@ async function callTool(setup: RunSetup, registry: ToolRegistry, offered: Readon
   }
   setup.emit({ kind: 'requested', request })
   if ((await setup.ask(request)) === 'deny') {
-    setup.emit({ kind: 'tool', tool: finishedTool(running, 'declined', DECLINED) })
-    return DECLINED
+    // Beim Unterbrechen gilt die Freigabe als abgelehnt (G16), das Modell erfährt aber die Unterbrechung.
+    const text = setup.signal.aborted ? APPROVAL_INTERRUPTED : DECLINED
+    setup.emit({ kind: 'tool', tool: finishedTool(running, 'declined', text) })
+    return text
   }
   const result = await step.apply()
   const text = toolResultText(result)

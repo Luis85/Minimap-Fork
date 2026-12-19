@@ -108,7 +108,9 @@ describe('Gespräche mit Ollama', () => {
   })
 
   it('wertet eine offene Freigabe beim Unterbrechen als abgelehnt', async () => {
-    const { cwd, made, record, sessionId } = await opened({ script: () => ({ lines: chatLines({ calls: [edit] }) }) })
+    const { data, cwd, made, record, sessionId, snapshot } = await opened({
+      script: () => ({ lines: chatLines({ calls: [edit] }) })
+    })
     const input = startInput(sessionId, cwd, 'Ändere')
     await made.native.start(input)
     await requested(record.events)
@@ -116,6 +118,10 @@ describe('Gespräche mit Ollama', () => {
     expect(await record.ended(input.runId)).toMatchObject({ kind: 'interrupted' })
     expect(record.events.find((event) => event.kind === 'resolved')).toMatchObject({ decision: 'deny' })
     expect(made.tools.applied).toEqual([])
+    // Das Modell erfährt die Unterbrechung, nicht eine Ablehnung des Nutzers.
+    const file = JSON.parse(await readFile(join(data, `${snapshot.threadId}.json`), 'utf8'))
+    expect(file.messages.at(-1)).toMatchObject({ role: 'tool', content: expect.stringContaining('interrupted') })
+    expect(file.messages.at(-1).content).not.toContain('declined')
   })
 
   it('beantwortet Werkzeugaufrufe einer abgebrochenen Antwort, damit die nächste Nachricht vollständig ist', async () => {
