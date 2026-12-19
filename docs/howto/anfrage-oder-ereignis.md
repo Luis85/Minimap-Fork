@@ -37,6 +37,16 @@ Ein Ereignis, das Fenster, Erweiterungen und später die CLI abonnieren (erweite
 
 Tests: die Stelle mit `recordingEvents()` aus `tests/fakes/event-sink.ts` (Beispiel `tests/unit/main/workflow/ticket-events.test.ts`), in der Oberfläche `fakeApi().emitEvent(name, nutzlast)`.
 
+## Ereignis einer Kern-Erweiterung
+
+Meldet eine Kern-Erweiterung etwas (architecture/123, [ADR 0033](../adr/0033-ereignisse-gehoeren-ihrer-erweiterung.md)), steht das Ereignis in ihrer Einheit, nicht unter `src/shared/contract/events/`.
+
+1. Eintrag `coreEvent('<id>.was-geschah', 'An English sentence on what happened.', { feld: schema })` in `events` ihrer Daten (`src/shared/plugins/<id>/index.ts`). Der erste Teil des Namens ist ihre `id`; sonst scheitert `definePlugin` beim Übersetzen. Dieselben Regeln für Satz und Nutzlast wie oben.
+2. Eine Stelle in ihrem Haupt-Teil (`src/main/ipc/plugins/<id>/`): `scope.publish('<id>.was-geschah', nutzlast)` mit dem `scope` aus `provides(parts, used, scope)`. Zurück kommt die `id` oder ein Grund; abgeschaltet meldet sie nichts.
+3. Die Stelle in `ORIGINS` (`tests/lint/ereignisse-des-kerns.test.ts`) mit ihrer `id` als Erweiterung, in der Tabelle in `docs/ereignisse.md`, Katalog dort neu schreiben, Eintrag in `docs/breaking-changes.md`, Typenpaket neu schreiben (`MINIMAP_API_TYPES=write npx vitest run --project lint tests/lint/typenpaket.test.ts`).
+
+Tests: mit der Probe `tests/support/event-probe.ts` und `vi.mock('@src/shared/plugins', …)` wie in `tests/unit/main/ipc/plugins/plugin-events.test.ts`.
+
 ## Neuer Bereich
 
 Zusätzlich: neue Datei in `src/shared/contract/`, eingetragen in `contract` in `src/shared/contract/index.ts`; neue Datei in `src/main/ipc/routes/` mit `router.area(bereich, { … })`, aufgerufen in `routeAll` in `src/main/ipc/routes/all.ts`. Einen Bereich, den `routeAll` nicht aufruft, meldet `tests/unit/main/ipc/routes/coverage.test.ts`.

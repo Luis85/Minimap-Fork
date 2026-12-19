@@ -17,5 +17,6 @@ export const canvasPlugin = definePlugin({
   settings: {},
   menuCommands: {},
   pages: {},
+  events: [],
   paneKinds: { canvas: { files: ['.canvas'] } }
 })
