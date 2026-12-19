@@ -42,3 +42,5 @@ export function createPrices({
     current: (): PriceRead => read ?? load()
   }
 }
+
+export type Prices = ReturnType<typeof createPrices>

@@ -1,0 +1,255 @@
+/**
+ * Die Routen der Ansicht „Kosten“ (kosten/06): Stand für den Ordner des
+ * Fensters, Abo mit Sammelzeit (höchstens etwa ein Stand je Sekunde, nur bei
+ * Änderung, ohne Abo kein Lesen) und „CSV exportieren“ über den
+ * Speichern-Dialog mit geschlossener Menge von Ergebnissen.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Failed } from '@src/shared/failure'
+import { costs } from '@src/shared/contract/costs'
+import type { CostData } from '@src/shared/costs/cost-data'
+import { builtInPrices } from '@src/shared/costs/price-file'
+import type { AbsolutePath } from '@src/shared/brands'
+import type { Session } from '@src/shared/session'
+import type { WorkflowSnapshot } from '@src/shared/workflow/model'
+import type { CostBookRead } from '@src/main/costs'
+import { csvFileName, routeCosts, type CostRouteParts } from '@src/main/ipc/routes/costs'
+import { createConnectionScopes } from '@src/main/page/connection-scope'
+import { COST_COLLECT_MS } from '@src/main/costs/cost-view'
+import { memoryAppData } from '@tests/fakes/app-data'
+import { dayBuckets, sessionUsage } from '@tests/fakes/cost-data'
+import { fakePage, type FakePage } from '@tests/fakes/connection'
+import { memoryFiles } from '@tests/fakes/memory-files'
+import { sid } from '@tests/fakes/session-id'
+import { fakeSystemHost } from '@tests/unit/fake-system-host'
+import { ticket } from '@tests/unit/builders'
+import { routeHarness } from '@tests/support/route-harness'
+
+const ROOT = '/repo' as AbsolutePath
+const T1 = '.scratch/alpha/issues/01-a.md'
+
+function setUp({ environment = ROOT as AbsolutePath | null } = {}) {
+  const scopes = createConnectionScopes(vi.fn())
+  const book: CostBookRead = {
+    sessions: [sessionUsage('a', { own: dayBuckets('claude-x', ['2026-12-18', 100, 10]) })],
+    links: {},
+    book: 'stored',
+    timeZone: 'UTC'
+  }
+  const refresh = vi.fn(async () => structuredClone(book))
+  const noteLinks = vi.fn()
+  const board: WorkflowSnapshot = {
+    root: '.scratch',
+    features: [],
+    tickets: [ticket({ path: T1, feature: 'alpha', sessions: ['a'] })],
+    unreadable: []
+  }
+  const listed: Session[] = [{ id: sid('a'), cwd: ROOT, lastActivity: 0, archived: false, status: 'running' }]
+  let onListed: ((environment: AbsolutePath) => void) | undefined
+  let onSnapshot: ((environment: AbsolutePath, ...rest: never[]) => void) | undefined
+  const system = fakeSystemHost()
+  const parts: CostRouteParts = {
+    costs: { book: { refresh, noteLinks } as never, prices: { current: () => builtInPrices() }, dispose: vi.fn() },
+    board: {
+      read: vi.fn(async () => board),
+      watch: {
+        onSnapshot: (listener) => {
+          onSnapshot = listener
+          return { dispose: () => void (onSnapshot = undefined) }
+        }
+      }
+    },
+    list: {
+      environmentSessions: vi.fn(async () => listed),
+      onListed: (listener) => {
+        onListed = listener
+        return { dispose: () => void (onListed = undefined) }
+      }
+    },
+    appData: memoryAppData().appData,
+    files: memoryFiles({}),
+    registry: { environmentOf: () => (environment ? { path: environment, name: 'repo' } : null) },
+    scopes,
+    system,
+    log: { error: vi.fn() }
+  }
+  let disposeRoutes = () => {}
+  const route = routeHarness((router) => {
+    const routes = routeCosts(router, parts)
+    disposeRoutes = () => routes.dispose()
+  })
+  return {
+    route,
+    parts,
+    book,
+    refresh,
+    noteLinks,
+    listed,
+    scopes,
+    system,
+    listedChanged: (where = ROOT) => onListed?.(where),
+    boardChanged: (where = ROOT) => onSnapshot?.(where),
+    listening: () => !!onListed && !!onSnapshot,
+    dispose: () => disposeRoutes()
+  }
+}
+
+const changes = (page: FakePage) => page.send.mock.calls.filter(([channel]) => channel === costs.changed.channel)
+
+beforeEach(() => vi.useFakeTimers())
+afterEach(() => vi.useRealTimers())
+
+describe('Stand der Ansicht „Kosten“', () => {
+  it('liest für den Ordner des Fensters und merkt dem Kostenbuch die Zuordnung', async () => {
+    const { route, refresh, noteLinks } = setUp()
+    const data = await route.call(costs.snapshot, undefined, fakePage(1))
+    expect(refresh).toHaveBeenCalledWith(ROOT)
+    expect(data.assignment.tickets[T1]?.sessions).toEqual([sid('a')])
+    expect(data.running).toEqual([sid('a')])
+    expect(data.timeZone).toBe('UTC')
+    expect(noteLinks).toHaveBeenCalledWith(ROOT, { a: { tickets: [T1], features: ['alpha'], epics: [] } })
+  })
+
+  it('zählt die Stände hoch, damit die Oberfläche den neueren nimmt', async () => {
+    const { route } = setUp()
+    const first = await route.call(costs.snapshot, undefined, fakePage(1))
+    const second = await route.call(costs.snapshot, undefined, fakePage(1))
+    expect(second.revision).toBeGreaterThan(first.revision)
+  })
+
+  it('lehnt ohne Ordner ab, als „gone“', async () => {
+    const { route } = setUp({ environment: null })
+    await expect(route.call(costs.snapshot, undefined, fakePage(1))).rejects.toBeInstanceOf(Failed)
+  })
+
+  it('liefert ohne lesbare Session-Liste und ohne Board trotzdem einen Stand, mit „Ohne Ticket“', async () => {
+    const { route, parts } = setUp()
+    vi.mocked(parts.list.environmentSessions).mockRejectedValue(new Error('weg'))
+    vi.mocked(parts.board.read).mockRejectedValue(new Error('weg'))
+    const data = await route.call(costs.snapshot, undefined, fakePage(1))
+    expect(data.assignment.withoutTicket).toEqual([sid('a')])
+    expect(data.names.sessions).toEqual({})
+    expect(parts.log.error).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('Abo der Ansicht „Kosten“', () => {
+  it('hört erst mit der ersten Anfrage auf Liste und Board und liest ohne Abo nichts nach', async () => {
+    const { route, refresh, listening, listedChanged } = setUp()
+    expect(listening()).toBe(false)
+    await route.call(costs.snapshot, undefined, fakePage(1))
+    listedChanged()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('sammelt Meldungen eine Sekunde und liest dann einmal; derselbe Stand geht nicht noch einmal hinaus', async () => {
+    const { route, refresh, listedChanged, boardChanged, book } = setUp()
+    const page = fakePage(1)
+    await route.call(costs.watch, undefined, page)
+    listedChanged()
+    boardChanged()
+    listedChanged()
+    await vi.advanceTimersByTimeAsync(COST_COLLECT_MS - 1)
+    expect(refresh).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(refresh).toHaveBeenCalledTimes(1)
+    expect(changes(page)).toHaveLength(1)
+
+    listedChanged()
+    await vi.advanceTimersByTimeAsync(COST_COLLECT_MS)
+    expect(refresh).toHaveBeenCalledTimes(2)
+    expect(changes(page)).toHaveLength(1)
+
+    book.sessions = [sessionUsage('a', { own: dayBuckets('claude-x', ['2026-12-18', 200, 10]) })]
+    listedChanged()
+    await vi.advanceTimersByTimeAsync(COST_COLLECT_MS)
+    const sent = changes(page).map(([, value]) => value as CostData)
+    expect(sent).toHaveLength(2)
+    expect(sent[1]!.revision).toBeGreaterThan(sent[0]!.revision)
+    expect(sent[1]!.sessions[0]!.own[0]!.tokens.input).toBe(200)
+  })
+
+  it('ständige Meldungen ergeben höchstens etwa einen Stand je Sekunde', async () => {
+    const { route, refresh, listedChanged } = setUp()
+    await route.call(costs.watch, undefined, fakePage(1))
+    for (let tick = 0; tick < 100; tick++) {
+      listedChanged()
+      await vi.advanceTimersByTimeAsync(100)
+    }
+    expect(refresh.mock.calls.length).toBeLessThanOrEqual(11)
+    expect(refresh.mock.calls.length).toBeGreaterThanOrEqual(9)
+  })
+
+  it('reagiert nur auf Meldungen der eigenen Umgebung', async () => {
+    const { route, refresh, listedChanged } = setUp()
+    await route.call(costs.watch, undefined, fakePage(1))
+    listedChanged('/anderswo' as AbsolutePath)
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it('ein zweites Abo liest nicht doppelt; nach `unwatch` und mit dem Ende des Fensters nichts mehr', async () => {
+    const { route, refresh, listedChanged, scopes } = setUp()
+    const page = fakePage(1)
+    const other = fakePage(2)
+    await route.call(costs.watch, undefined, page)
+    await route.call(costs.watch, undefined, page)
+    await route.call(costs.watch, undefined, other)
+    listedChanged()
+    await vi.advanceTimersByTimeAsync(COST_COLLECT_MS)
+    expect(refresh).toHaveBeenCalledTimes(2)
+
+    route.send(costs.unwatch, undefined, page)
+    scopes.endScopeOf(other)
+    listedChanged()
+    await vi.advanceTimersByTimeAsync(5_000)
+    expect(refresh).toHaveBeenCalledTimes(2)
+  })
+
+  it('der Abbau meldet bei Liste und Board ab', async () => {
+    const { route, listening, dispose } = setUp()
+    await route.call(costs.watch, undefined, fakePage(1))
+    expect(listening()).toBe(true)
+    dispose()
+    expect(listening()).toBe(false)
+  })
+})
+
+describe('„CSV exportieren“', () => {
+  const csv = { suggestedName: 'kosten-minimap', text: 'session,tokens\na,110\n' }
+
+  it('fragt mit dem Speichern-Dialog über dem Fenster und schreibt den Text an den gewählten Ort', async () => {
+    const { route, system } = setUp()
+    const page = fakePage(1)
+    system.dialog.chooseSaveFile.mockResolvedValue('/home/nutzer/kosten.csv')
+    expect(await route.call(costs.exportCsv, csv, page)).toEqual({ kind: 'saved' })
+    expect(system.dialog.chooseSaveFile).toHaveBeenCalledWith(page, {
+      suggestedName: 'kosten-minimap.csv',
+      extension: 'csv'
+    })
+    expect(system.dialog.writeChosenFile).toHaveBeenCalledWith('/home/nutzer/kosten.csv', csv.text)
+  })
+
+  it('abgebrochen schreibt nichts', async () => {
+    const { route, system } = setUp()
+    expect(await route.call(costs.exportCsv, csv, fakePage(1))).toEqual({ kind: 'cancelled' })
+    expect(system.dialog.writeChosenFile).not.toHaveBeenCalled()
+  })
+
+  it('meldet einen Fehler beim Schreiben mit Grund, auch einen geworfenen Dialog', async () => {
+    const { route, system, parts } = setUp()
+    system.dialog.chooseSaveFile.mockResolvedValue('/schreibgeschuetzt/kosten.csv')
+    system.dialog.writeChosenFile.mockResolvedValue({ ok: false, reason: 'denied' })
+    expect(await route.call(costs.exportCsv, csv, fakePage(1))).toEqual({ kind: 'failed', reason: 'denied' })
+    system.dialog.chooseSaveFile.mockRejectedValue(new Error('kaputt'))
+    expect(await route.call(costs.exportCsv, csv, fakePage(1))).toEqual({ kind: 'failed', reason: 'io' })
+    expect(parts.log.error).toHaveBeenCalledTimes(1)
+  })
+
+  it('schlägt nur einen Dateinamen vor, ohne Ordner und Steuerzeichen, immer mit `.csv`', () => {
+    expect(csvFileName('../../etc/kosten.CSV')).toBe('kosten.csv')
+    expect(csvFileName('C:\\temp\\a\u0007b:c')).toBe('abc.csv')
+    expect(csvFileName('///')).toBe('kosten.csv')
+  })
+})

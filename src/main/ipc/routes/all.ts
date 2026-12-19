@@ -12,8 +12,6 @@ import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentOpener } from '../../environment'
-import type { WorkflowCipher } from '../../ports/workflow-cipher'
-import type { ImageNetwork } from '../../ports/image-network'
 import type { AppData } from '../../ports/app-data'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
@@ -44,6 +42,7 @@ import { routeInterviews } from './interviews'
 import { routeIdeation } from './ideation'
 import { routeAutopilot } from './autopilot'
 import { routeClipboard } from './clipboard'
+import { routeCosts } from './costs'
 import { disposeAll } from '../../lifecycle'
 import { mainPlugins, type PluginPorts } from '../plugins'
 import type { PluginContributions } from '../plugins/contributions'
@@ -112,7 +111,7 @@ export interface RouteDependencies {
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined
-  workflowCipher?: WorkflowCipher | undefined
+  workflowCipher?: import('../../ports/workflow-cipher').WorkflowCipher | undefined
   platform: HostPlatform
   cli: ClaudeCli
   directTerminalFor?: NewSessionRouteDependencies['directTerminalFor']
@@ -127,9 +126,9 @@ export interface RouteDependencies {
   windows: AppWindowShell
   /** Befehle des App-Menüs aus der Suche (suche/02). */
   commands: AppCommands
-  imageNetwork: ImageNetwork
-  /** Das lokale Kostenbuch (kosten/05); die Route der Ansicht „Kosten“ kommt mit kosten/06. */
-  costBook: import('../../costs').CostBook
+  imageNetwork: import('../../ports/image-network').ImageNetwork
+  /** Kostenbuch (kosten/05) und Preise (kosten/03) für die Ansicht „Kosten“ (kosten/06). */
+  costs: import('../../costs').CostParts
   gitFiles: GitFiles
   /** `git` für den Zustand des Checkouts (ADR 0017). */
   gitCli: GitCli
@@ -282,6 +281,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       plugins,
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
       routeClipboard(router, system.clipboard, registry, log),
+      routeCosts(router, parts),
       routeEnvironments(router, parts.opener, log),
       routeEvents(router, parts.liveEvents, parts.eventJournal, extensionEvents),
       routeExtensionEvents(router, extensionEvents),

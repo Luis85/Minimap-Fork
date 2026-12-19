@@ -317,7 +317,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     const dependencies: RouteDependencies = {
       automaticReview: own(wireReviews({ board, appData, worktrees, nativeSessions, files, registry, log })),
       imageNetwork: parts.imageNetwork,
-      costBook: own(parts.costBook({ appData, worktrees, log })),
+      costs: own(parts.costs({ appData, worktrees, log })),
       platform,
       cli,
       directTerminalFor: session.directTerminalFor,

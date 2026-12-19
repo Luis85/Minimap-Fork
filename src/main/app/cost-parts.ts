@@ -1,10 +1,9 @@
 /**
- * Das Kostenbuch (kosten/05) für `AppParts.costBook`: der Port `UsageTranscripts`
+ * Kostenbuch (kosten/05) und Preise (kosten/03) für `AppParts.costs`: der Port `UsageTranscripts`
  * (in `host-parts.ts` der echte Leser), die App-Daten und die Worktrees der Umgebung, auch entfernte
- * (ihre Transkripte zählen weiter zur Umgebung). Die Route der Ansicht
- * „Kosten“ meldet kosten/06 an; bis dahin liest niemand.
+ * (ihre Transkripte zählen weiter zur Umgebung). Die Route der Ansicht „Kosten“ (kosten/06) liest beides.
  */
-import { createCostBook, type CostBook } from '../costs'
+import { createCostBook, createPrices, type CostParts } from '../costs'
 import type { Worktrees } from '../git'
 import type { AppData } from '../ports/app-data'
 import type { Logger } from '../ports/logger'
@@ -19,11 +18,11 @@ export interface CostBookNeeds {
   log: Pick<Logger, 'info' | 'warn'>
 }
 
-export function costBookParts(
+export function costParts(
   parts: { usageTranscripts: UsageTranscripts; platform: Pick<HostPlatform, 'id'> },
   { appData, worktrees, log }: CostBookNeeds
-): CostBook {
-  return createCostBook({
+): CostParts {
+  const book = createCostBook({
     appData,
     usage: parts.usageTranscripts,
     worktreesOf: (environment) => [...worktrees.rootsOf(environment), ...worktrees.removedOf(environment)],
@@ -32,4 +31,5 @@ export function costBookParts(
     log,
     now: () => new Date()
   })
+  return { book, prices: createPrices({ appData, log }), dispose: () => book.dispose() }
 }

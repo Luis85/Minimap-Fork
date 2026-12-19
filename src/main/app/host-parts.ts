@@ -75,7 +75,7 @@ import type { AppTray } from '../ports/app-tray'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import type { AppParts } from './app-parts'
-import { costBookParts } from './cost-parts'
+import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
 
@@ -100,8 +100,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       accountQuotas: (configured: () => string | undefined) => accountQuotas(platform, configured)
     }),
     imageNetwork,
-    costBook: (needs) =>
-      costBookParts({ usageTranscripts: usageTranscripts(() => platform.claudeDir()), platform }, needs),
+    costs: (needs) => costParts({ usageTranscripts: usageTranscripts(() => platform.claudeDir()), platform }, needs),
     files: environmentFiles,
     browserHost: (log, consoleLine) =>
       electronBrowserHost({
