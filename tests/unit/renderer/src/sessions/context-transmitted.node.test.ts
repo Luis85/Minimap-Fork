@@ -3,6 +3,7 @@ import { de } from '@src/shared/i18n/de'
 import {
   amountLine,
   baseOf,
+  consumption,
   estimateTokens,
   transmitted,
   transmittedLine,
@@ -199,6 +200,21 @@ describe('Zeilen und Umfang', () => {
     expect(amountLine(unknown, words, format)).toBe('Umfang unbekannt')
     expect(amountLine({ kind: 'estimated', tokens: 1600 }, words, format)).toBe('ca. 1.600 Tokens · Geschätzt')
     expect(Object.values(words).join(' ')).not.toMatch(/Kosten|Abrechnung|im Kontext/)
+  })
+
+  it('nennt Übermittelt, Belegt und Abgerechnet als drei getrennte Werte, fehlende als unbekannt (S-48, 65.2)', () => {
+    const item = { key: 'k', role: 'base', contextId: id(2), revision: 3, revoked: false } as const
+    const sent = consumption({ ...item, stage: 'sent', amount: { kind: 'unknown' } }, words, format)
+    expect(sent).toEqual([
+      { key: 'transmitted', label: 'Übermittelt', value: 'Unbekannt' },
+      { key: 'occupied', label: 'Belegt', value: 'Unbekannt' },
+      { key: 'billed', label: 'Abgerechnet', value: 'Unbekannt' }
+    ])
+    // Ein bekannter Umfang füllt nur seinen eigenen Wert, nie Belegung oder Abrechnung.
+    const known = consumption({ ...item, stage: 'sent', amount: { kind: 'estimated', tokens: 1600 } }, words, format)
+    expect(known.map(({ value }) => value)).toEqual(['ca. 1.600 Tokens · Geschätzt', 'Unbekannt', 'Unbekannt'])
+    // Kein Erklärsatz über den Unterschied, nur die benannten Werte.
+    expect(JSON.stringify(words)).not.toMatch(/≠/)
   })
 })
 

@@ -203,6 +203,25 @@ export function amountLine(amount: Amount, words: Words, format: (value: number)
   return amount.kind === 'estimated' ? words.estimated(format(amount.tokens)) : words.unknown
 }
 
+/**
+ * Übermittelt, Belegt und Abgerechnet als drei getrennte Werte (S-48, 65.2). Jeder stammt aus seiner
+ * eigenen Quelle und wird nie aus einem anderen oder aus Differenzen errechnet. Belegung und Abrechnung
+ * meldet kein Anbieter je Arbeitsstand: Sie bleiben unbekannt.
+ */
+export function consumption(
+  item: TransmittedItem,
+  words: Words,
+  format: (value: number) => string
+): { key: 'transmitted' | 'occupied' | 'billed'; label: string; value: string }[] {
+  const { values } = words
+  const transmitted = item.amount.kind === 'estimated' ? words.estimated(format(item.amount.tokens)) : values.unknown
+  return [
+    { key: 'transmitted', label: values.transmitted, value: transmitted },
+    { key: 'occupied', label: values.occupied, value: values.unknown },
+    { key: 'billed', label: values.billed, value: values.unknown }
+  ]
+}
+
 /** Was das Eingabefeld über den Grundkontext der Session weiß (`composer` im Store aus 58). */
 interface Shown {
   kind: string

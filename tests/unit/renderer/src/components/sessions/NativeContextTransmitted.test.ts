@@ -92,7 +92,7 @@ async function transmitted(outcome: 'sent' | 'unclear' = 'sent', grant: 'live' |
 const items = (wrapper: Awaited<ReturnType<typeof transmitted>>['wrapper'], group: string) =>
   wrapper.findAll(`[data-group="${group}"] li`).map((item) =>
     item
-      .findAll('b, .line, .amount')
+      .findAll('b, .line, .consumption, .amount')
       .map((part) => part.text().replace(/\s+/g, ' '))
       .join(' | ')
   )
@@ -103,18 +103,26 @@ describe('Übermittelte Fassungen im Kontext-Popover (Ticket 65)', () => {
     expect(api.workContextSources.list).toHaveBeenCalledWith({ session })
     expect(wrapper.findAll('h3').map((one) => one.text())).toEqual(['Grundkontext', 'Nachgeladen'])
     expect(items(wrapper, 'base')[0]).toMatch(
-      /^App-Architektur \| V2 · Übermittelt · Neuere Fassung V4 \| Umfang unbekannt · /
+      /^App-Architektur \| V2 · Übermittelt · Neuere Fassung V4 \| Übermittelt ?Unbekannt ?Belegt ?Unbekannt ?Abgerechnet ?Unbekannt \| /
     )
     const [loaded, ...rest] = items(wrapper, 'loaded')
     expect(rest).toEqual([])
-    expect(loaded).toMatch(/^Atlas \| V3 · Übermittelt · 2 Abschnitte · Neuere Fassung V5 \| Umfang unbekannt · /)
-    expect(wrapper.text()).not.toMatch(/geheim|plan|Kosten|Abrechnung/)
+    expect(loaded).toMatch(
+      /^Atlas \| V3 · Übermittelt · 2 Abschnitte · Neuere Fassung V5 \| Übermittelt ?Unbekannt ?Belegt ?Unbekannt ?Abgerechnet ?Unbekannt \| /
+    )
+    expect(wrapper.text()).not.toMatch(/geheim|plan|Kosten|Abrechnung|≠/)
+    // Drei benannte Werte nebeneinander, keiner aus einem anderen errechnet (S-48, 65.2).
+    expect(wrapper.findAll('[data-group="base"] dt').map((one) => one.text())).toEqual([
+      'Übermittelt',
+      'Belegt',
+      'Abgerechnet'
+    ])
   })
 
   it('nennt eine ungewisse Übermittlung nie übermittelt', async () => {
     const { wrapper } = await transmitted('unclear')
     expect(items(wrapper, 'base')[0]).toContain('V2 · Übermittlung ungewiss')
-    expect(items(wrapper, 'base')[0]).not.toContain('Übermittelt')
+    expect(wrapper.get('[data-group="base"] .line').text()).not.toContain('Übermittelt')
   })
 
   it('zeigt nach Widerruf nur Fassung und Wort', async () => {

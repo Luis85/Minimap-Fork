@@ -11,5 +11,6 @@ export const contextTransmitted: Messages['contextTransmitted'] = {
   withdrawn: 'Access withdrawn',
   untitled: 'Work context',
   estimated: (tokens: string) => `approx. ${tokens} tokens · Estimated`,
-  unknown: 'Size unknown'
+  unknown: 'Size unknown',
+  values: { transmitted: 'Transmitted', occupied: 'Occupied', billed: 'Billed', unknown: 'Unknown' }
 }
