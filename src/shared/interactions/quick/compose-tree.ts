@@ -15,16 +15,18 @@
 import * as v from 'valibot'
 import { filledText, localIdSchema } from '../ids'
 
-/** Namen, die als Schlüssel eines Objekts Ärger machen; als Blatt-ID ausgeschlossen. */
-const RESERVED = ['constructor', 'prototype', 'hasOwnProperty', 'toString', 'valueOf']
+/**
+ * Eine ID, die als Schlüssel der Werte dient: kein Name, den jedes Objekt schon erbt (`__proto__`, `constructor`,
+ * `toString` …), sonst läse `values[id]` ein geerbtes Glied statt eines Werts.
+ */
+const nodeId = v.pipe(
+  localIdSchema,
+  v.check((id) => !(id in Object.prototype))
+)
 
 /** Höchstens so viele Blätter hat ein Baum, so viele Knoten oben und so viele Schritte ein Schrittknoten. */
 export const COMPOSE_LIMITS = { leaves: 20, nodes: 20, steps: 10, options: 20, sliderPositions: 1_000 } as const
 
-const nodeId = v.pipe(
-  localIdSchema,
-  v.check((id) => !RESERVED.includes(id))
-)
 const label = filledText(200)
 const optional = v.exactOptional(v.boolean())
 const item = v.strictObject({ id: localIdSchema, label, description: v.exactOptional(filledText(2_000)) })
@@ -84,7 +86,7 @@ export type ComposeValues = Readonly<Record<string, ComposeValue>>
 
 /** Die Werte eines Entwurfs, wie Vertrag und Checkpoint sie lesen; die Fachprüfung kommt mit dem Baum. */
 export const composeValuesSchema = v.pipe(
-  v.record(localIdSchema, v.union([v.string(), whole, v.array(localIdSchema)])),
+  v.record(nodeId, v.union([v.string(), whole, v.array(localIdSchema)])),
   v.check((values) => Object.keys(values).length <= COMPOSE_LIMITS.leaves)
 )
 

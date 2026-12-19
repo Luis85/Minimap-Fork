@@ -25,6 +25,11 @@ describe('Compose: Form und Fachregeln', () => {
     expect(refused).toEqual({ reason: 'invalid_input', path: row.path, rule: row.rule })
   })
 
+  it.each(['__proto__', 'constructor', 'isPrototypeOf', 'toLocaleString'])('weist die geerbte Blatt-ID %s ab', (id) => {
+    const content = { type: 'compose', children: [{ kind: 'slider', id, label: 'Anteil', min: 0, max: 10 }] }
+    expect(readCreateRequest({ requestKey: 'k1', content })).toMatchObject({ reason: 'invalid_input' })
+  })
+
   it('nimmt kein eigenes Nutzschema an: Die Antwort hat immer die Form des Baums', () => {
     expect(quickTypeOf('compose')?.fitsSchema?.(compose.example.content, { type: 'object' })).toBe(false)
   })

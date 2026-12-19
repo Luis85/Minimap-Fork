@@ -153,16 +153,51 @@ describe('Baustein compose im App-Rahmen', () => {
     )
   })
 
-  it('sperrt die Blätter, solange eine Aktion läuft, und behält den Schritt beim Sprachwechsel', async () => {
-    const { wrapper } = mountFrame({ ...base, values: { track: 'beta' } })
+  it('setzt einen ungesetzten Slider auch mit Pos1 auf das Minimum', async () => {
+    const { wrapper, api } = mountFrame()
     await flushPromises()
     await goNext(wrapper)
+    await wrapper.findAll('[data-test="leaf-slider"] input')[0]!.trigger('keyup', { key: 'Home' })
+    await flushPromises()
+    expect(lastSelect(api)).toMatchObject({ leafId: 'share', value: 0 })
+    // Ein Buchstabe setzt nichts.
+    await wrapper.findAll('[data-test="leaf-slider"] input')[1]!.trigger('keyup', { key: 'a' })
+    expect(api.interactions.select).toHaveBeenCalledTimes(1)
+  })
+
+  it('behält Werte, Schritt und Fokus beim Wechsel von Sprache, Theme und Kachelbreite', async () => {
+    const values = { track: 'beta', platforms: ['win', 'mac', 'linux'] }
+    const { wrapper } = mountFrame({ ...base, values })
+    await flushPromises()
+    const button = wrapper.get<HTMLButtonElement>('[data-entry="mac"] [data-move="down"]').element
+    button.focus()
     setLanguage('en')
+    document.documentElement.dataset['theme'] = 'light'
+    wrapper.element.parentElement!.style.width = '320px'
     await nextTick()
-    expect(wrapper.get('[data-test="node-steps"]').text()).toContain('Step 2 of 2')
+    // Derselbe Knopf, noch eingehängt und fokussiert; Reihenfolge und Auswahl bleiben, die Wörter folgen der Sprache.
+    expect(wrapper.get('[data-entry="mac"] [data-move="down"]').element).toBe(button)
+    expect(button.isConnected && document.activeElement === button).toBe(true)
+    expect(entries(wrapper)).toEqual(['win', 'mac', 'linux'])
+    expect(wrapper.get<HTMLInputElement>('input[type="radio"][value="beta"]').element.checked).toBe(true)
+    expect(wrapper.get('[data-test="leaf-ranking"]').text()).toContain('Rank 1')
     expect(wrapper.get('.frame-surface').attributes('aria-label')).toBe('Composition')
+    await goNext(wrapper)
     setLanguage('de')
+    await nextTick()
+    expect(wrapper.get('[data-test="node-steps"]').text()).toContain('Schritt 2 von 2')
+    delete document.documentElement.dataset['theme']
+  })
+
+  it('sperrt die Blätter für eine beantwortete Frage und zeigt sie nicht, solange ein anderes Fenster sie zeigt', async () => {
+    const { wrapper } = mountFrame({ ...base, values: { track: 'beta' } })
+    await flushPromises()
     await wrapper.setProps({ item: { ...base, state: 'answered' } })
-    expect(wrapper.find('[data-test="leaf-slider"] input').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-test="leaf-choice"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-test="leaf-ranking"]').attributes('disabled')).toBeDefined()
+    await wrapper.setProps({ item: { ...base, shownHere: false } })
+    await flushPromises()
+    expect(wrapper.find('[data-test="block-compose"]').exists()).toBe(false)
+    expect(wrapper.get('[data-test="reopen"]').text()).toBe('Hier öffnen')
   })
 })
