@@ -14,11 +14,24 @@ const readTools = 'Read,Glob,Grep,AskUserQuestion'
 
 const none: ClaudeModes = { workspace: false, bypass: false }
 
+type Support = NonNullable<NativeCapabilities['features']['interactions']>
+
+/**
+ * Die Fähigkeit „Interaktionen“ (Ticket 10): ohne `--allowedTools` oder ohne Server dieses Builds nicht
+ * unterstützt; sonst unbestätigt, bis ein init den Server nennt. Zeigte der letzte Lauf keinen Server oder lehnte
+ * die CLI `mcp_set_servers` ab, gilt sie als nicht unterstützt, bis ein späterer Lauf ihn wieder bekommt.
+ */
+export function interactionsFeature(offered: boolean, seen: 'connected' | 'missing' | undefined): Support {
+  if (!offered || seen === 'missing') return 'unsupported'
+  return seen === 'connected' ? 'confirmed' : 'unconfirmed'
+}
+
 export function capabilities(
   projectSkills: boolean,
   version: string,
   approval: boolean,
-  modes: ClaudeModes = none
+  modes: ClaudeModes = none,
+  interactions: Support = 'unsupported'
 ): NativeCapabilities {
   const workspace = approval && modes.workspace
   const bypass = approval && modes.bypass
@@ -41,7 +54,8 @@ export function capabilities(
       bypass: bypass ? 'confirmed' : 'unsupported',
       sandbox: 'confirmed',
       'file-approval': approval ? 'confirmed' : 'unconfirmed',
-      'command-approval': approval ? 'confirmed' : 'unconfirmed'
+      'command-approval': approval ? 'confirmed' : 'unconfirmed',
+      interactions
     }
   }
 }

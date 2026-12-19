@@ -229,3 +229,35 @@ describe('Pipe und Reste', () => {
     launch.dispose()
   })
 })
+
+describe('Rückmeldung des Laufs (Ticket 10)', () => {
+  const run = { cwd: at('/test'), sessionId, runId: 'Lauf_1' }
+
+  it.each(['missing', 'refused'] as const)(
+    '%s: steht im Protokoll, das Token endet sofort, die Datei bleibt bis zum Ende des Laufs',
+    async (outcome) => {
+      const { host, launch, log } = launchWith(true)
+      const prepared = await launch.prepare(run)
+      const pipe = host.connect()
+      prepared?.report?.(outcome)
+      expect(log.error).toHaveBeenCalledExactlyOnceWith('Lauf ohne Server minimap-interactions', outcome)
+      const redeemed = await pipe.send({ id: 1, op: 'redeem', token: 'token-1', pid: 1, ppid: 2, cwd: '/test' })
+      expect(redeemed).toEqual({ id: 1, reason: 'unauthorized' })
+      expect(host.configs.has('interactions-g1')).toBe(true)
+      await prepared?.release()
+      launch.dispose()
+    }
+  )
+
+  it('connected: nichts im Protokoll, das Token gilt weiter', async () => {
+    const { host, launch, log } = launchWith(true)
+    const prepared = await launch.prepare(run)
+    const pipe = host.connect()
+    prepared?.report?.('connected')
+    expect(log.error).not.toHaveBeenCalled()
+    const redeemed = await pipe.send({ id: 1, op: 'redeem', token: 'token-1', pid: 1, ppid: 2, cwd: '/test' })
+    expect(redeemed).not.toEqual({ id: 1, reason: 'unauthorized' })
+    await prepared?.release()
+    launch.dispose()
+  })
+})

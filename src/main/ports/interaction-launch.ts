@@ -18,10 +18,18 @@ export interface InteractionRun {
   runId: string
 }
 
+/**
+ * Was der Lauf über den Server erfuhr (Ticket 10): `connected` (das init nennt ihn), `missing` (das init nennt
+ * keinen Server) oder `refused` (die CLI beantwortete `mcp_set_servers` mit einem Fehler).
+ */
+export type InteractionServerOutcome = 'connected' | 'missing' | 'refused'
+
 export interface PreparedInteractions {
   configPath: AbsolutePath
   servers: InteractionsMcpServers
   release(): Promise<void>
+  /** Meldet, ob der Lauf den Server bekam; ohne ihn steht es im Protokoll, und das Token endet sofort. */
+  report?(outcome: InteractionServerOutcome): void
 }
 
 export interface InteractionLaunch {

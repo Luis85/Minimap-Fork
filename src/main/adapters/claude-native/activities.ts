@@ -9,6 +9,8 @@ export interface OutputHooks {
   shell?: boolean
   /** Der Lauf hat den Server `minimap-interactions` bekommen; nur dann gelten er und seine acht Werkzeuge. */
   interactions?: boolean
+  /** Mit `interactions`: was das init und die Antwort auf `mcp_set_servers` über den Server sagen (Ticket 10). */
+  servers?(outcome: 'connected' | 'missing' | 'refused'): void
   initialized(): void
   quota?(data: unknown): void
   control(data: unknown): void

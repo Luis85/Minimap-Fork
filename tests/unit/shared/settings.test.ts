@@ -58,7 +58,8 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       mcpEndpointAutoStart: false,
       mcpEndpointPort: 47615,
       mcpServerExtensions: true,
-      mcpServerInbox: true
+      mcpServerInbox: true,
+      interactionsDefault: false
     })
   })
 

@@ -1,11 +1,13 @@
 /**
  * Renderer-Teil der Interaktionsseiten (agent-driven-interactions/04, als Erweiterung wie die Inbox): die Seite
  * „Entscheidungen“ (erst beim Öffnen geladen), der Store der Custom-Fragen, der dem Hauptprozess folgt, der
- * Knopf „Entscheidungen“ über dem Raster und „Gehe zu → Nächste Entscheidung“ (Ticket 07). Geht die Erweiterung aus, schließt die offene Seite zum Raster, der Store
- * meldet sich ab und der Knopf ist weg.
+ * Knopf „Entscheidungen“ über dem Raster, „Gehe zu → Nächste Entscheidung“ (Ticket 07) und die Aktivierung unter
+ * „Dieser Ordner“ der Einstellungen (Ticket 10). Geht die Erweiterung aus, schließt die offene Seite zum Raster,
+ * der Store meldet sich ab, Knopf und Aktivierung sind weg.
  */
 import { interactionsPlugin } from '../../../../shared/plugins/interactions'
 import DecisionsButton from '../../components/interactions/DecisionsButton.vue'
+import InteractionsFolderSetting from '../../components/interactions/InteractionsFolderSetting.vue'
 import { useDecisionEntry } from '../../composables/use-decision-entry'
 import { useInteractionsStore } from '../../stores/interactions'
 import { defineRendererPlugin } from '../define'
@@ -17,5 +19,7 @@ export const interactionsRenderer = defineRendererPlugin(interactionsPlugin, {
   commands: { 'next-decision': () => useDecisionEntry().next },
   // Die Custom-Fragen der Umgebung für die Übersicht und „Entscheidungen“.
   followers: () => [useInteractionsStore()],
-  overviewButtons: [DecisionsButton]
+  overviewButtons: [DecisionsButton],
+  // Ein, Aus oder wie für alle Ordner, in „Dieser Ordner“ der Einstellungen (Ticket 10).
+  folderSettings: [InteractionsFolderSetting]
 })

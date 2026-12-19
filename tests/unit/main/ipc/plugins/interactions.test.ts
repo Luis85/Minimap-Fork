@@ -16,6 +16,7 @@ import { APP_FILES, type AppData } from '@src/main/ports/app-data'
 import { createSettings } from '@src/main/settings'
 import { absolutePath as at } from '@src/shared/brands'
 import { messages } from '@src/shared/i18n/current'
+import { interactionAccess } from '@src/shared/contract/interaction-access'
 import { interactions } from '@src/shared/contract/interactions'
 import { INTERACTIONS_SERVER, INTERACTIONS_TOKEN_VARIABLE } from '@src/shared/interactions/mcp'
 import { contractOf } from '@src/shared/plugins/registry'
@@ -47,8 +48,8 @@ const question = {
  * Die Umgebung `/projekt` ist offen und für den MCP-Server eingeschaltet; der Speicher der Fragen ist der echte über
  * App-Daten im Speicher. Mit `tool` kann der Build den Server starten. Der Schalter der Liste wie im Zusammenbau.
  */
-function setUp({ tool = true } = {}) {
-  const { appData, files } = memoryAppData({ [APP_FILES.interactionSettings]: { '/projekt': { enabled: true } } })
+function setUp({ tool = true, enabled = true } = {}) {
+  const { appData, files } = memoryAppData({ [APP_FILES.interactionSettings]: { '/projekt': { enabled } } })
   const host = fakeLocalToolHost()
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn() }
   const parts = {
@@ -72,6 +73,8 @@ function setUp({ tool = true } = {}) {
   } as unknown as Parameters<typeof interactionsMain.routes>[1]
   const contributions = createPluginContributions({ error: vi.fn() })
   const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
+  // Die globale Vorgabe `interactionsDefault` (Ticket 10) liest der Teil aus den Einstellungen.
+  Object.assign(parts, { settings })
   const route = routeHarness((router) =>
     switchMainPlugins([interactionsMain], router, parts, log, { settings, contributions })
   )
@@ -160,5 +163,27 @@ describe('Haupt-Teil der Interaktionsseiten', () => {
 
     await prepared?.release()
     expect(contributions.runningWorkOf('interactions')).toEqual([])
+  })
+
+  it('Rangfolge (Ticket 10, Q92): die Wahl der Umgebung schlägt die Vorgabe für alle, „wie für alle“ folgt ihr', async () => {
+    const given = setUp({ enabled: false })
+    const page = fakePage(1)
+    given.settings.set('interactionsDefault', true)
+    expect(await given.contributions.interactionLaunch(run)).toBeUndefined()
+    expect(await given.route.call(interactionAccess.state, undefined, page)).toMatchObject({
+      choice: 'off',
+      globalDefault: true,
+      active: false,
+      source: 'environment'
+    })
+    expect(await given.route.call(interactionAccess.choose, { choice: 'default' }, page)).toMatchObject({
+      active: true,
+      source: 'default'
+    })
+    const prepared = await given.contributions.interactionLaunch(run)
+    expect(prepared).toBeDefined()
+    await prepared?.release()
+    // Ein- und Ausschalten schreibt nur die App-Daten, nie eine Konfiguration von Claude.
+    expect([...given.files.keys()].sort()).toEqual([APP_FILES.interactionSettings])
   })
 })

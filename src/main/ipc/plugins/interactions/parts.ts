@@ -2,7 +2,7 @@
  * Die Dienste der Interaktionsseiten (agent-driven-interactions/04), gebaut im Haupt-Teil der Erweiterung: der
  * Controller v1 über dem Speicher aus 06, das Gateway und die Vorbereitung je Lauf aus 02 für den nativen
  * Claude-Adapter, und der App-Rahmen mit dem eigenen Browser-Host aus 03. Die Aktivierung je Umgebung bleibt aus,
- * bis der Nutzer sie einschaltet (Q75; die Einstellung folgt mit Ticket 10).
+ * bis der Nutzer sie einschaltet: je Umgebung oder als Vorgabe für alle (Q75, Q92, Ticket 10).
  */
 import { randomBytes, randomUUID } from 'node:crypto'
 import type { AbsolutePath } from '../../../../shared/brands'
@@ -12,7 +12,12 @@ import * as v from 'valibot'
 import { interactionEventIdSchema, interactionIdSchema } from '../../../../shared/interactions/ids'
 import { pathPlatformFor, sameFolder } from '../../../../shared/path-containment'
 import type { AppFiles } from '../../../host'
-import { createInteractionFrame, type InteractionFrame } from '../../../interaction-frame'
+import {
+  createFileGrants,
+  createGuestCopies,
+  createInteractionFrame,
+  type InteractionFrame
+} from '../../../interaction-frame'
 import {
   createDeliveryResume,
   createInteractionGateway,
@@ -28,7 +33,7 @@ import type { Broadcast } from '../../../page/publish'
 import type { AppData } from '../../../ports/app-data'
 import type { BrowserHost } from '../../../ports/browser-host'
 import type { HostPlatform } from '../../../ports/host-platform'
-import type { InteractionPackages } from '../../../ports/interaction-packages'
+import type { GuestCopies, InteractionFileCopies, InteractionPackages } from '../../../ports/interaction-packages'
 import { NO_REACH } from '../../../ports/interaction-reach'
 import type { InteractionStore } from '../../../ports/interaction-store'
 import type { Logger } from '../../../ports/logger'
@@ -50,13 +55,19 @@ export interface InteractionPorts {
   canonicalPath(path: string): Promise<string | undefined>
   /** Pipe und Dateien für `--mcp-config` des Servers `minimap-interactions`; ohne bleibt die Fähigkeit aus. */
   interactionsTool?(appFiles: AppFiles): LocalToolHost
-  /** Der Browser-Host der Interaktionsseiten (Policy aus 03); `proposals` bekommt, was ein Gast vorschlägt. */
+  /**
+   * Der Browser-Host der Interaktionsseiten (Policy aus 03); `proposals` bekommt, was ein Gast vorschlägt,
+   * `copies` liefert die freigegebenen Dateikopien je Gast (Ticket 10).
+   */
   interactionGuests?(
     log: Pick<Logger, 'error'>,
-    proposals: (instance: string, proposal: GuestProposal) => void
+    proposals: (instance: string, proposal: GuestProposal) => void,
+    copies?: GuestCopies
   ): BrowserHost
   /** Die unveränderlichen Stände der Pakete in den App-Daten; ohne öffnet kein Gast. */
   interactionPackages?(appFiles: AppFiles): InteractionPackages
+  /** Geprüfte Dateikopien je Gast in den App-Daten (Ticket 10); ohne bekommt keine Seite Dateien. */
+  interactionFileCopies?(appFiles: AppFiles): InteractionFileCopies
 }
 
 type Own = PluginScope['own']
@@ -88,7 +99,8 @@ export function composeInteractions(
     appFiles,
     log,
     own,
-    places
+    places,
+    globalDefault
   }: {
     appData: AppData
     appFiles: AppFiles
@@ -96,6 +108,8 @@ export function composeInteractions(
     own: Own
     /** Die Umgebungen und ihre Worktrees; erst beim Start eines Laufs gefragt. */
     places: () => RunPlaces
+    /** Die globale Vorgabe der Aktivierung (Einstellung `interactionsDefault`, Ticket 10); ohne aus. */
+    globalDefault?: () => boolean
   }
 ) {
   const platform = pathPlatformFor(parts.platform.id)
@@ -112,7 +126,7 @@ export function composeInteractions(
   // Zustellung wiederaufnehmen (08): ohne Push und ohne Erlaubnis zum Start bleibt ein Auftrag ausstehend.
   const deliveries = createDeliveryResume({ deliveries: (id) => controller.deliveries(id), reach: NO_REACH, log })
   own({ dispose: controller.onChange((interaction) => void deliveries.resume(interaction.owner.environmentId)) })
-  const settings = createInteractionSettings(appData, log, platform)
+  const settings = createInteractionSettings(appData, log, platform, globalDefault)
   const host = parts.interactionsTool?.(appFiles)
   // Endet die Erweiterung, verliert jeder Lauf seinen Grant (`dispose`).
   const gateway = own(
@@ -136,12 +150,16 @@ export function composeInteractions(
         log
       })
     )
+  // Freigaben für Dateikopien stehen nur im Speicher: Ein Neustart beginnt ohne (Ticket 10).
+  const fileCopies = parts.interactionFileCopies?.(appFiles)
+  const fileGrants = fileCopies && createFileGrants(fileCopies)
   /** Der App-Rahmen mit den Bereichen der Fenster und dem Senden an alle Fenster. */
   function frame({ scopeOf, broadcast }: Pick<FrameSources, 'scopeOf' | 'broadcast'>): InteractionFrame {
     const packages = parts.interactionPackages?.(appFiles)
-    return composeInteractionFrame({ parts, controller, log, own, packages, scopeOf, broadcast })
+    const copies = fileCopies && fileGrants && createGuestCopies(fileCopies, fileGrants)
+    return composeInteractionFrame({ parts, controller, log, own, packages, copies, scopeOf, broadcast })
   }
-  return { controller, gateway, launch, frame }
+  return { controller, gateway, launch, frame, settings, fileGrants }
 }
 
 interface FrameSources {
@@ -152,6 +170,8 @@ interface FrameSources {
   own: Own
   broadcast: Broadcast
   packages: InteractionPackages | undefined
+  /** Die Dateikopien je Gast (Ticket 10). */
+  copies?: ReturnType<typeof createGuestCopies> | undefined
 }
 
 /** So lange sammelt der Zusammenbau Änderungen, bevor er `interactions.changed` sendet. */
@@ -164,9 +184,9 @@ export const CHANGE_BATCH_MS = 100
  * selbst, und kein Fenster erfährt, welche andere Umgebung sich änderte.
  */
 function composeInteractionFrame(sources: FrameSources): InteractionFrame {
-  const { parts, controller, log, scopeOf, own, broadcast, packages } = sources
+  const { parts, controller, log, scopeOf, own, broadcast, packages, copies } = sources
   // Vorschläge kommen erst, wenn ein Gast lädt, also nach dem Anlegen des Rahmens.
-  const host = parts.interactionGuests?.(log, (instance, proposal) => frame.propose(instance, proposal))
+  const host = parts.interactionGuests?.(log, (instance, proposal) => frame.propose(instance, proposal), copies)
   const tracked = new WeakSet<object>()
   const track = (owner: Pick<WindowConnection, 'id' | 'kind' | 'pageId' | 'isClosed'>) => {
     const scope = scopeOf(owner)
@@ -182,6 +202,7 @@ function composeInteractionFrame(sources: FrameSources): InteractionFrame {
       controller,
       ...(host && { host }),
       ...(packages && { packages }),
+      ...(copies && { files: copies }),
       newInstance: () => fresh('g'),
       opened: track
     })

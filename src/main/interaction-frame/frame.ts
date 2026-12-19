@@ -48,6 +48,8 @@ interface FrameParts {
   host?: BrowserHost
   /** Die Stände der Pakete (`InteractionPackages`); ohne öffnet kein Gast. */
   packages?: Pick<InteractionPackages, 'snapshot'>
+  /** Kopiert die freigegebenen Dateien für einen neuen Gast (Ticket 10); ohne bekommt kein Gast Kopien. */
+  files?: { provide(interaction: Interaction, instance: string): Promise<void>; released(instance: string): void }
   /** Eine neue Instanz: eine Kennung nach `ID_PATTERN`, die auch als Tab-ID taugt. */
   newInstance(): string
   /** Ein Fenster bekam einen Gast; der Zusammenbau schließt dessen Gäste, wenn das Fenster endet. */
@@ -225,11 +227,18 @@ export function createInteractionFrame(parts: FrameParts) {
     const guest: Guest = { instance, version, owner, ready: false }
     guests.set(id, guest)
     instances.set(instance, id)
+    await parts.files?.provide(interaction, instance)
+    // Während des Kopierens geschlossen oder ersetzt: Die Kopien dieser Instanz braucht niemand mehr.
+    if (guests.get(id) !== guest) {
+      parts.files?.released(instance)
+      return refuse('conflict')
+    }
     const address = { kind: 'file' as const, root: snapshot.root, entry: page.entry, isolation: instance }
     const opened = await host.open(owner, { tabId: instance, slot: 0, address })
     if (guests.get(id) !== guest) return refuse('conflict')
     if (!('reason' in opened)) return { tabId: instance }
     await retire(id)
+    parts.files?.released(instance)
     return opened
   }
 

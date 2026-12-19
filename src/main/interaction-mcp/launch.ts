@@ -9,11 +9,13 @@
  * Angabe als Datei für `--mcp-config` (0600) und beim Ende des Laufs Widerruf und
  * Löschen. Die Pipe geht beim ersten Lauf auf und bleibt offen; scheitert sie,
  * versucht der nächste Lauf es wieder. Reste früherer Programmläufe (etwa nach
- * einem Absturz) räumt der Start weg, bevor die erste Datei entsteht.
+ * einem Absturz) räumt der Start weg, bevor die erste Datei entsteht. Meldet
+ * der Lauf, dass er den Server nicht bekam (`report`), steht das im Protokoll
+ * und das Token endet sofort (Ticket 10).
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { interactionsMcpConfig, interactionsMcpServers } from '../../shared/interactions/mcp'
-import type { InteractionLaunch, InteractionRun } from '../ports/interaction-launch'
+import type { InteractionLaunch, InteractionRun, InteractionServerOutcome } from '../ports/interaction-launch'
 import type { Logger } from '../ports/logger'
 import type { StudioPipeListener, LocalToolHost } from '../ports/studio-tool'
 import type { InteractionGateway } from './gateway'
@@ -71,6 +73,12 @@ export function createInteractionLaunch(parts: InteractionLaunchParts): Interact
       async release() {
         gateway.revoke(grant.id)
         await host.removeConfig(key)
+      },
+      // Ohne Server im Lauf braucht niemand das Token mehr; der Lauf selbst geht weiter (Ticket 05, 10).
+      report(outcome: InteractionServerOutcome) {
+        if (outcome === 'connected') return
+        log.error('Lauf ohne Server minimap-interactions', outcome)
+        gateway.revoke(grant.id)
       }
     }
   }

@@ -6,6 +6,7 @@
  * das mit dem Bereich der Erweiterung: Kein Lauf bekommt den Server, kein Gast bleibt offen; der Speicher in den
  * App-Daten bleibt, wie er ist.
  */
+import { interactionAccess } from '../../../../shared/contract/interaction-access'
 import { messages } from '../../../../shared/i18n/current'
 import { interactionsPlugin } from '../../../../shared/plugins/interactions'
 import type { AppFiles } from '../../../host'
@@ -16,6 +17,9 @@ import type { HostPlatform } from '../../../ports/host-platform'
 import type { Logger } from '../../../ports/logger'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { EnvironmentOpener } from '../../../environment'
+import { interactionAccessOf } from '../../../interaction-mcp'
+import type { Settings } from '../../../settings'
+import { routeInteractionAccess } from '../../routes/interaction-access'
 import { routeInteractions } from '../../routes/interactions'
 import { defineMainPlugin, type PluginScope } from '../define'
 import { composeInteractions, placesOf, type InteractionPorts } from './parts'
@@ -31,23 +35,47 @@ interface InteractionParts {
   opener: Pick<EnvironmentOpener, 'recentEnvironments'>
   worktrees: { rootsOf(environmentPath: string): readonly string[] }
   scopes: Pick<ConnectionScopes, 'scopeOf'>
+  /** Die globale Vorgabe `interactionsDefault` (Ticket 10). */
+  settings: Pick<Settings, 'get' | 'onSet'>
 }
 
 /** Baut die Dienste; was sie besitzen, endet mit dem Bereich der Erweiterung (`scope.own`). */
 function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   const { registry } = parts
+  const globalDefault = () => parts.settings.get('interactionsDefault')
   const core = composeInteractions(
     { ...parts.ports, platform: parts.platform },
-    { appData: parts.appData, appFiles: parts.appFiles, log: parts.log, own, places: () => placesOf(parts) }
+    {
+      appData: parts.appData,
+      appFiles: parts.appFiles,
+      log: parts.log,
+      own,
+      places: () => placesOf(parts),
+      globalDefault
+    }
   )
-  const frame = core.frame({ scopeOf: parts.scopes.scopeOf, broadcast: broadcaster(() => registry.pages()) })
-  return { ...core, frame }
+  const broadcast = broadcaster(() => registry.pages())
+  const frame = core.frame({ scopeOf: parts.scopes.scopeOf, broadcast })
+  // Wahl je Umgebung oder Vorgabe geändert: Jedes Fenster liest seinen Stand neu (Ticket 10).
+  const changed = () => broadcast(interactionAccess.changed, {})
+  const unlisten = parts.settings.onSet((key) => {
+    if (key === 'interactionsDefault') changed()
+  })
+  own({ dispose: unlisten })
+  const access = interactionAccessOf(core.settings, { available: !!core.launch, globalDefault, changed })
+  return { ...core, frame, access }
 }
 
 export const interactionsMain = defineMainPlugin(interactionsPlugin, {
   provides: (parts: InteractionParts, _used, scope) => provideInteractions(parts, scope),
   routes: (router, parts: InteractionParts, { provided }) => ({
-    interactions: routeInteractions(router, { ...parts, interactionFrame: provided.frame })
+    interactions: routeInteractions(router, { ...parts, interactionFrame: provided.frame }),
+    interactionAccess: routeInteractionAccess(router, {
+      ...parts,
+      access: provided.access,
+      fileGrants: provided.fileGrants,
+      interactionOf: (id) => provided.controller.book().interactions[id]
+    })
   }),
   contributes: ({ provided: { launch, frame, gateway } }) => ({
     ...(launch && { interactionLaunch: (run) => launch.prepare(run) }),

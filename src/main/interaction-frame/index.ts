@@ -4,3 +4,5 @@
  */
 export { createInteractionFrame, type InteractionFrame } from './frame'
 export { VIEW_WRITE_MS } from './view-writes'
+export { createFileGrants, type FileGrants } from './file-grants'
+export { createGuestCopies } from './guest-copies'
