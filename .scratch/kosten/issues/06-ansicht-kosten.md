@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 06: Übersicht „Kosten“
 
 **What to build:** Eine eigene Seite je Ordner zeigt Tokens, Kosten und Dauer für den Ordner mit Aufschlüsselung nach Epic, Feature, Ticket-Typ, Session, Provider, Modell, Effort und Tag, mit Export als CSV. Kosten erscheinen sonst nirgends in der App.
@@ -24,6 +28,8 @@
 - [ ] Mit der Tastatur bedienbar, Deutsch und Englisch, Komponententests mit der Fake-API, ein E2E-Fall mit einem Fixture-Transkript.
 
 ## Comments
+
+- 2026-12-19: Gebaut in Welle 4 (implement-feature) in drei Teilen: Basis der Oberfläche (`626d186e2`, `555611c12`), Hauptprozess und Vertrag (`d26220296`, `e8dbe25b8`, `dc8d41254`), Seite (`a15abf031` … `a7b4e7fd8`) auf `worktree-kosten-felder`. Der Knopf „Kosten“ steht im Raster neben „Beendet“ und „Archiv“ (einen Knopf „Features“ gibt es dort nicht) und in der Feature-Liste vor „Workflow konfigurieren“. Zeilen führen erst mit 07 weiter. E2E-Fall `tests/e2e/jobs/07-backlog-steuern/kosten-ueberblicken.e2e.mjs` geschrieben, läuft in der Prüfung am Ende.
 
 - 2026-12-19: Triage für den Bau (implement-feature, PR #118): bereit. Der Klick-Dummy ist eine statische Seite (`prototype/index.html`), kein Werkbank-Entwurf; die Seite wird nach ihm neu gebaut. Den Knopf „Preise konfigurieren“ mit seinem Dialog setzt 08 in den Kopf der Seite; 06 lässt dort Platz dafür.
 
