@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent, nextTick, shallowRef, useId, useTemplateRef } from 'vue'
+import { computed, defineAsyncComponent, nextTick, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeMedia } from '../../composables/use-native-media'
 import type { DocumentImage } from '../../preview/document-image'
@@ -27,13 +27,20 @@ const reason = computed(() => {
   if (still.value.phase === 'failed') return still.value.reason
   return target.value && 'reason' in target.value ? target.value.reason : undefined
 })
+/** Grund oder Laden als Wort, in einer Statuszeile; ohne beides bleibt sie leer. */
+const state = computed(() => {
+  if (reason.value) return t.value.reason[reason.value]
+  return still.value.phase === 'loading' ? t.value.loading : ''
+})
 const meta = computed(() => mediaMeta(props.block, still.value.phase === 'ready', t.value))
 const image = useTemplateRef<HTMLImageElement>('image')
 const stillButton = useTemplateRef<HTMLButtonElement>('stillButton')
 const opened = shallowRef<DocumentImage>()
 
+// Der Knopf bleibt beim Laden und nach einem Fehler stehen; erst das Bild übernimmt den Fokus.
 async function request() {
   await load()
+  if (still.value.phase !== 'ready') return
   await nextTick()
   stillButton.value?.focus()
 }
@@ -42,6 +49,13 @@ function open() {
   const { url, blob } = still.value
   opened.value = { element: image.value, url, blob, alt: props.block.alt, title: props.block.title }
 }
+// Ohne Bild (neue Fassung, Abbau) hält der Betrachter keine freigegebene Adresse.
+watch(
+  () => still.value.phase,
+  (phase) => {
+    if (phase !== 'ready') opened.value = undefined
+  }
+)
 </script>
 <template>
   <header class="control-row">
@@ -53,8 +67,8 @@ function open() {
     {{ t.address }}: <span dir="ltr">{{ block.source.address }}</span>
   </p>
   <p :id="altId" class="alt" dir="auto" data-find-text>{{ block.alt }}</p>
-  <p v-if="reason" class="note reason">{{ t.reason[reason] }}</p>
-  <template v-else-if="target && 'path' in target">
+  <p class="note reason" role="status">{{ state }}</p>
+  <template v-if="target && 'path' in target">
     <button
       v-if="still.phase === 'ready'"
       ref="stillButton"
@@ -66,9 +80,14 @@ function open() {
     >
       <img ref="image" :src="still.url" :alt="block.alt" draggable="false" />
     </button>
-    <p v-else-if="still.phase === 'loading'" class="note" role="status">{{ t.loading }}</p>
     <div v-else>
-      <button class="button quiet small load" type="button" :aria-describedby="altId" @click="request">
+      <button
+        class="button quiet small load"
+        type="button"
+        :aria-disabled="still.phase === 'loading' || undefined"
+        :aria-describedby="altId"
+        @click="request"
+      >
         {{ t.load }}
       </button>
     </div>
@@ -88,6 +107,9 @@ header strong {
 }
 .alt {
   margin: 0;
+}
+.reason:empty {
+  display: none;
 }
 .still {
   justify-self: start;

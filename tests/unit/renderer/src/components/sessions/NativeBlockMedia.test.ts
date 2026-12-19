@@ -5,7 +5,13 @@ import { flushPromises } from '@vue/test-utils'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
 import NativeBlockMedia from '@src/renderer/src/components/sessions/NativeBlockMedia.vue'
+import NativeTranscript from '@src/renderer/src/components/sessions/NativeTranscript.vue'
+import type { NativeRow } from '@src/renderer/src/sessions/native-timeline'
 import { nativeBlock } from '@src/shared/sessions/native-blocks'
+
+vi.mock('@src/renderer/src/preview/renderer', () => ({
+  createRenderer: () => ({ render: vi.fn(), close: vi.fn() })
+}))
 
 const png = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])
 
@@ -63,12 +69,17 @@ describe('Medien im Verlauf', () => {
     expect(wrapper.get('.meta').text()).toBe('Quelle: pilotbericht.pdf · Version v2 · Auszug · Seite 3 von 12')
   })
 
-  it('nennt den Grund des Lesepfads als Wort, wenn das Laden scheitert', async () => {
+  it('nennt den Grund des Lesepfads als Wort und lässt den Fokus am Knopf, wenn das Laden scheitert', async () => {
     const { wrapper } = mount(media.video, { reason: 'too-large' })
-    await wrapper.get('button.load').trigger('click')
+    const load = wrapper.get<HTMLButtonElement>('button.load')
+    load.element.focus()
+    await load.trigger('click')
     await flushPromises()
-    expect(wrapper.get('.reason').text()).toBe('Zu groß für die Vorschau')
+    const state = wrapper.get('.reason')
+    expect(state.attributes('role')).toBe('status')
+    expect(state.text()).toBe('Zu groß für die Vorschau')
     expect(wrapper.find('img').exists()).toBe(false)
+    expect(document.activeElement).toBe(wrapper.get('button.load').element)
   })
 
   it('zeigt bei ungültigem Format den Grund und bietet kein Laden an', () => {
@@ -91,10 +102,24 @@ describe('Medien im Verlauf', () => {
   it('zeigt das Transkript ohne Grund und lange Listen schrittweise', async () => {
     const cues = Array.from({ length: 60 }, (_, index) => ({ startMs: index * 1000, text: 'Satz ' + index }))
     const { wrapper } = mount({ ...media.transcript, excerpt: undefined, cues })
-    expect(wrapper.find('.reason').exists()).toBe(false)
+    expect(wrapper.get('.reason').text()).toBe('')
     expect(wrapper.findAll('.cues li')).toHaveLength(50)
     await wrapper.get('button.more').trigger('click')
     expect(wrapper.findAll('.cues li')).toHaveLength(60)
     expect(wrapper.find('button.more').exists()).toBe(false)
+  })
+
+  it('steht im Verlauf als Medium und reicht eine Zeitmarke als Zitat an den Composer weiter', async () => {
+    const row: NativeRow = {
+      id: 'b1',
+      kind: 'block',
+      sessionId: '75cc9116-cc41-48df-a12e-8daf5cd164a1',
+      runId: 'one',
+      block: parse(nativeBlock, media.transcript)
+    }
+    const { wrapper } = mountWithApp(NativeTranscript, { props: { rows: [row], texts: new Map(), ready: true } })
+    expect(wrapper.get('section.native-block').attributes('aria-label')).toBe('Medium')
+    await wrapper.get('.cues button').trigger('click')
+    expect((wrapper.emitted('quote')![0] as [string])[0]).toContain('[0:42] Nutzerin')
   })
 })

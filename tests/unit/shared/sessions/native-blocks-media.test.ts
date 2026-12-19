@@ -36,6 +36,9 @@ describe('Medienblock im nativen Verlauf', () => {
     expect(readNativeBlock({ ...media.pdfPage, excerpt: { page: 13, pageCount: 12 } })).toMatchObject(fallback)
     expect(readNativeBlock({ ...media.pdfPage, excerpt: { page: 0 } })).toMatchObject(fallback)
     expect(readNativeBlock({ ...media.audio, excerpt: { page: 2 } })).toMatchObject(fallback)
+    // Ein Auszug ohne Seite und ohne Beginn sagt nicht, was er auslässt.
+    expect(readNativeBlock({ ...media.audio, excerpt: {} })).toMatchObject(fallback)
+    expect(readNativeBlock({ ...media.audio, excerpt: { endMs: 9 } })).toMatchObject(fallback)
   })
 
   it('nimmt Zeitmarken nur bei Aufnahmen und Transkripten, aufsteigend und mit Ende nach Beginn', () => {

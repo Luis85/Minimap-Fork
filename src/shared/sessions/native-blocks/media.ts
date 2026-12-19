@@ -62,6 +62,8 @@ function excerptFits(
   kind: MediaShape['kind'],
   { page, pageCount, startMs, endMs }: NonNullable<MediaShape['excerpt']>
 ) {
+  // Ein Auszug nennt seine Seite oder seinen Zeitabschnitt.
+  if (page === undefined && startMs === undefined) return false
   if ((page !== undefined || pageCount !== undefined) && kind !== 'pdf-page') return false
   if ((startMs !== undefined || endMs !== undefined) && !timed(kind)) return false
   // Die Seite liegt im Dokument, das Ende nach dem Beginn.

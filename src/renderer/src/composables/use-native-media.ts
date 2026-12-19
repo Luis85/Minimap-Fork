@@ -2,7 +2,7 @@ import { onBeforeUnmount, shallowRef, watch } from 'vue'
 import { api } from '../app/api'
 import { loadReason, type MediaReason } from '../sessions/native-media-view'
 
-export type MediaStill =
+type MediaStill =
   | { phase: 'idle' }
   | { phase: 'loading' }
   | { phase: 'ready'; url: string; blob: Blob }
