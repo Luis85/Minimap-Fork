@@ -1,7 +1,7 @@
 import { computed, onMounted, ref, toRaw } from 'vue'
 import type { ProviderPreferences, SavePreferences } from '../../../shared/provider-settings'
 import type { SettingValues } from '../../../shared/settings'
-import { disables } from '../settings/provider-disable'
+import { disables, withoutDisabling } from '../settings/provider-disable'
 import { useProviderSettingsStore } from '../stores/provider-settings'
 import { useSettingsStore } from '../stores/settings'
 
@@ -12,6 +12,12 @@ type DraftProblem = 'stale' | 'invalid' | 'failed'
 function expectedOf(value: ProviderPreferences): SavePreferences['expected'] {
   const { file: _file, last: _last, ...input } = value
   return input
+}
+
+/** Was die Seite ändern kann, als Text zum Vergleich: Entwurf ohne `expected` und `confirm`, dazu die Kürzel. */
+function contentOf(draft: SavePreferences, actions: SettingValues['providerActions']): string {
+  const { expected: _expected, confirm: _confirm, ...fields } = draft
+  return JSON.stringify([fields, actions])
 }
 
 /** Der Entwurf aus dem gespeicherten Stand; nicht gesetzte Rechte gelten als erlaubt. */
@@ -33,7 +39,8 @@ function draftOf(value: ProviderPreferences): SavePreferences {
  *
  * Eine Änderung während des Schreibens geht nicht verloren: `save` merkt sie sich, behält sie im Entwurf, rückt
  * `expected` auf den neu gespeicherten Stand und schreibt danach noch einmal, auch wenn der Abschnitt schon ausgehängt
- * ist. Nur ohne Änderung steht danach ein neuer Entwurf aus dem gespeicherten Stand da.
+ * ist. Nur ohne Änderung steht danach ein neuer Entwurf aus dem gespeicherten Stand da. Beim Verlassen (`leaving`)
+ * schreibt `save` ohne zu fragen, was ohne das unbestätigte Abschalten geändert ist: Nichts schaltet ohne Bestätigung ab.
  */
 export function useProviderDraft() {
   const store = useProviderSettingsStore()
@@ -44,17 +51,15 @@ export function useProviderDraft() {
   const saving = ref(false)
   const confirming = ref(false)
   /** Entwurf und Kürzel ohne `expected` und `confirm`: was die Seite ändern kann. */
-  const content = computed(() => {
-    if (!draft.value) return ''
-    const { expected: _expected, confirm: _confirm, ...fields } = draft.value
-    return JSON.stringify([fields, actions.value])
-  })
+  const content = computed(() => (draft.value ? contentOf(draft.value, actions.value) : ''))
   /** Der Stand von `content`, der gespeichert ist. */
   const baseline = ref('')
   /** Ohne Entwurf gibt es nichts zu schreiben. */
   const changed = computed(() => !!draft.value && content.value !== baseline.value)
   /** Kam während des Schreibens ein `save`, schreibt der Entwurf danach noch einmal. */
   let again = false
+  /** Der Abschnitt wird verlassen: gilt für jedes weitere Schreiben. */
+  let left = false
 
   function start(value: ProviderPreferences): void {
     draft.value = draftOf(value)
@@ -75,10 +80,12 @@ export function useProviderDraft() {
     }
   }
 
-  async function write(confirmed: boolean): Promise<void> {
-    const sent = content.value
-    const input = structuredClone(toRaw(draft.value!))
+  /** `without`: ohne das unbestätigte Abschalten, beim Verlassen bei offener Rückfrage. */
+  async function write(confirmed: boolean, without: boolean): Promise<void> {
+    const copy = structuredClone(toRaw(draft.value!))
+    const input = without ? withoutDisabling(copy, store.current) : copy
     const shortcuts = structuredClone(toRaw(actions.value))
+    const sent = contentOf(input, shortcuts)
     const reason = await store.save({ ...input, confirm: confirmed })
     if (reason === 'confirm-disable') {
       confirming.value = true
@@ -97,11 +104,11 @@ export function useProviderDraft() {
     baseline.value = sent
   }
 
-  async function attempt(confirmed: boolean): Promise<void> {
+  async function attempt(confirmed: boolean, without: boolean): Promise<void> {
     saving.value = true
     problem.value = undefined
     try {
-      await write(confirmed)
+      await write(confirmed, without)
     } catch {
       problem.value = 'failed'
     } finally {
@@ -116,12 +123,27 @@ export function useProviderDraft() {
     return rerun
   }
 
-  /** Schreibt den Entwurf, wenn er sich geändert hat; mit `confirmed` nach der Rückfrage. */
-  async function save(confirmed = false): Promise<void> {
+  /**
+   * Was `save` tut: fragen, ganz schreiben, ohne das Abschalten schreiben oder nichts. Beim Verlassen fragt niemand
+   * mehr: Geschrieben wird, was ohne das unbestätigte Abschalten geändert ist (Review).
+   */
+  function planOf(confirmed: boolean): 'ask' | 'all' | 'without' | 'none' {
+    if (confirmed || !disables(draft.value!, store.current)) return 'all'
+    if (!left) return 'ask'
+    return contentOf(withoutDisabling(draft.value!, store.current), actions.value) === baseline.value
+      ? 'none'
+      : 'without'
+  }
+
+  /** Schreibt den Entwurf, wenn er sich geändert hat; mit `confirmed` nach der Rückfrage, `leaving` beim Verlassen. */
+  async function save(confirmed = false, leaving = false): Promise<void> {
+    left ||= leaving
     if (!changed.value) return
     if (saving.value) return void (again = true)
-    if (!confirmed && disables(draft.value!, store.current)) return void (confirming.value = true)
-    await attempt(confirmed)
+    const plan = planOf(confirmed)
+    if (plan === 'ask') return void (confirming.value = true)
+    if (plan === 'none') return
+    await attempt(confirmed, plan === 'without')
     if (takeAgain()) await save()
   }
 
