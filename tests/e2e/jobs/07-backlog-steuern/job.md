@@ -230,3 +230,22 @@ Andere Grenze: der gespeicherte Schalter in den App-Daten, gelesen beim Öffnen 
 2. → die Kopie im Worktree mit `stage: build` und der Session.
 3. → `02-zwei.md` im Hauptordner unverändert.
 4. `autopilot-runs.json` → ein Lauf für #02 mit der Session, „läuft“.
+
+## 10. Kosten überblicken
+
+Datei: `kosten-ueberblicken.e2e.mjs`
+
+- **Auslöser:** „Kosten“ im Kopf der Feature-Liste, Zeitraum „Alles“, „CSV exportieren“ (kosten/06).
+- **Ergebnis:** Die Seite „Kosten“ zeigt die Summe (geschätzt und gemeldet), das Feature mit Anteil am Ordner und die teuerste Session an ihrem Ticket; die CSV-Datei liegt am gewählten Ort.
+- **Grenzen:** Transkript auf der Platte (Fixture `fixtures/kosten/transkript-mit-verbrauch.jsonl`, Session `…0061` an #02), Abo und Stand über IPC, Speichern-Dialog des Systems (`host.mockDialog('chooseSaveFile')`), Datei auf der Platte.
+
+### Journey: Die Kosten des Ordners stehen nach Feature und Session da und landen als CSV auf der Platte
+
+1. Umgebung Nordlicht öffnen, Feature Backlog, „Kosten“ → Überschrift „Kosten“ mit Fokus, „Sessions dieses Rechners“.
+2. Zeitraum „Alles“ → „0,07 $ geschätzt“, „0,12 $ gemeldet“, Zeile Alpha mit „100 % des Ordners“.
+3. Teuerste Sessions → „Kosten ansehen“ an „#02 · Alpha“.
+4. „CSV exportieren“, im Dialog des Systems einen Ort wählen → „CSV gespeichert.“
+5. Die Datei: Kopfzeile und eine Zeile der Session mit „#02 Zwei“, ohne `.scratch`.
+6. Zurück-Link „Feature Backlog“ → die Übersicht der Features.
+
+`beforeEach` kopiert das Transkript und hängt die Session an #02; `afterEach` löscht Transkript und CSV. Das Kostenbuch im Profil behält die Summen der Session (so gewollt, kosten/05); nur die Seite „Kosten“ zeigt sie.
