@@ -126,6 +126,19 @@ export const board: Pick<
       epic: 'Epic …',
       removeFromEpic: 'Remove from epic',
       sunset: 'This feature has been sunset.'
+    },
+    priority: {
+      moveUp: 'Move up',
+      moveDown: 'Move down',
+      local: 'saved locally',
+      position: (title, at, of) => `${title}: position ${at} of ${of}`,
+      refused: {
+        'not-ready': 'Order not saved: the configuration is still loading.',
+        unlisted: 'Order not saved: the epic is not listed in workflow.json.',
+        changed: 'Order not saved: the configuration changed in the meantime.',
+        invalid: 'Order not saved: the configuration is invalid.',
+        failed: 'Order not saved: writing failed.'
+      }
     }
   },
   counts: {

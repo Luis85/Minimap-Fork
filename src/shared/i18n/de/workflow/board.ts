@@ -129,6 +129,21 @@ export const board = {
       epic: 'Epic …',
       removeFromEpic: 'Aus Epic entfernen',
       sunset: 'Das Feature ist eingestellt.'
+    },
+    /** Epics und Features ordnen (workflow-board/61): Kontextmenü, Ansage der Stelle, Grund, wenn nichts geschrieben wurde. */
+    priority: {
+      moveUp: 'Nach oben',
+      moveDown: 'Nach unten',
+      /** Ohne `.minimap/workflow.json`: Die Reihenfolge gilt nur auf diesem Rechner (Q93). */
+      local: 'lokal gespeichert',
+      position: (title: string, at: number, of: number) => `${title}: Position ${at} von ${of}`,
+      refused: {
+        'not-ready': 'Reihenfolge nicht gespeichert: Die Konfiguration wird noch gelesen.',
+        unlisted: 'Reihenfolge nicht gespeichert: Das Epic steht nicht in workflow.json.',
+        changed: 'Reihenfolge nicht gespeichert: Die Konfiguration wurde inzwischen geändert.',
+        invalid: 'Reihenfolge nicht gespeichert: Die Konfiguration ist ungültig.',
+        failed: 'Reihenfolge nicht gespeichert: Schreiben gescheitert.'
+      }
     }
   },
   counts: {
