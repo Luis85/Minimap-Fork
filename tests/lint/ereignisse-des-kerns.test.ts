@@ -13,26 +13,33 @@
  * - Eigene Ereignisse der Erweiterungen `ext.<id>.*` (erweiterungen/16) gibt nur
  *   der Katalog `src/main/ipc/plugins/extension-events.ts` dem Sink (`publishOwn`),
  *   nachdem er Absender und Manifest geprüft hat.
+ * - Jedes Ereignis gehört dem Kern (`core`) oder einer Kern-Erweiterung (architecture/123,
+ *   ADR 0033); das sagt die erste Spalte von `ORIGINS`. Eines einer Kern-Erweiterung
+ *   entsteht in ihrem Haupt-Teil (`src/main/ipc/plugins/<id>/`, `PluginScope.publish`),
+ *   und nur `src/main/ipc/plugins/plugin-events.ts` gibt es dem Sink (`publishPlugin`).
  */
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { coreEvents, type CoreEventName } from '@src/shared/contract/events'
+import { coreEvents, eventOwner, type CoreEventName } from '@src/shared/contract/events'
 import { CORE_EVENT_NAME, coreEvent } from '@src/shared/contract/events/define'
 import { sources } from './quellen'
 
-/** Ereignis → Stelle im Kern; dieselbe Tabelle steht in docs/architecture.md. */
-const ORIGINS: Record<CoreEventName, string> = {
-  'session.status-changed': 'src/main/sessions/activity.ts',
-  'session.ended': 'src/main/sessions/activity.ts',
-  'ticket.created': 'src/main/workflow/ticket-events.ts',
-  'ticket.moved': 'src/main/workflow/ticket-events.ts',
-  'ticket.changed': 'src/main/workflow/ticket-events.ts',
-  'environment.opened': 'src/main/windows/windows.ts',
-  'environment.closed': 'src/main/windows/windows.ts',
-  'terminal.ended': 'src/main/terminal/terminals.ts',
-  'files.changed': 'src/main/environment/environment-watch.ts',
-  'extension.enabled': 'src/main/ipc/plugins/extension-switch-events.ts',
-  'extension.disabled': 'src/main/ipc/plugins/extension-switch-events.ts'
+/**
+ * Ereignis → Erweiterung, der es gehört (`core` für den Kern), und Stelle, an der es entsteht; dieselbe Tabelle
+ * steht in docs/ereignisse.md.
+ */
+const ORIGINS: Record<CoreEventName, readonly [extension: string, origin: string]> = {
+  'session.status-changed': ['core', 'src/main/sessions/activity.ts'],
+  'session.ended': ['core', 'src/main/sessions/activity.ts'],
+  'ticket.created': ['core', 'src/main/workflow/ticket-events.ts'],
+  'ticket.moved': ['core', 'src/main/workflow/ticket-events.ts'],
+  'ticket.changed': ['core', 'src/main/workflow/ticket-events.ts'],
+  'environment.opened': ['core', 'src/main/windows/windows.ts'],
+  'environment.closed': ['core', 'src/main/windows/windows.ts'],
+  'terminal.ended': ['core', 'src/main/terminal/terminals.ts'],
+  'files.changed': ['core', 'src/main/environment/environment-watch.ts'],
+  'extension.enabled': ['core', 'src/main/ipc/plugins/extension-switch-events.ts'],
+  'extension.disabled': ['core', 'src/main/ipc/plugins/extension-switch-events.ts']
 }
 
 /**
@@ -117,15 +124,25 @@ describe('Ereigniskatalog: Regeln für jeden Eintrag', () => {
 })
 
 describe('Ereigniskatalog: jedes Ereignis an genau einer Stelle, über den Sink', () => {
-  it.each(Object.entries(ORIGINS))('%s entsteht nur in %s', (name, origin) => {
-    const call = new RegExp(`\\.publish\\(\\s*'${name.replace('.', '\\.')}'`, 'g')
-    const found = mainFiles.flatMap(({ path, text }) => (text.match(call) ?? []).map(() => path))
-    expect(found).toEqual([origin])
+  it.each(Object.entries(ORIGINS))('%s gehört %s', (name, [extension, origin]) => {
+    expect(eventOwner(name)).toBe(extension)
+    // Eines einer Kern-Erweiterung entsteht in ihrem Haupt-Teil, eines des Kerns außerhalb jeder Erweiterung.
+    if (extension === 'core') expect(origin).not.toMatch(/^src\/main\/ipc\/plugins\/[^/]+\//)
+    else expect(origin.startsWith(`src/main/ipc/plugins/${extension}/`), origin).toBe(true)
   })
+
+  it.each(Object.entries(ORIGINS).map(([name, [, origin]]) => [name, origin]))(
+    '%s entsteht nur in %s',
+    (name, origin) => {
+      const call = new RegExp(`\\.publish\\(\\s*'${name.replace('.', '\\.')}'`, 'g')
+      const found = mainFiles.flatMap(({ path, text }) => (text.match(call) ?? []).map(() => path))
+      expect(found).toEqual([origin])
+    }
+  )
 
   it('die Einträge des Katalogs nimmt im Hauptprozess nur der Sink', () => {
     const catalog =
-      /\b(coreEvents|coreEventEntry|sessionEvents|ticketEvents|environmentEvents|terminalEvents|fileEvents|extensionSwitchEvents)\b/
+      /\b(coreEvents|kernelEvents|coreEventEntry|sessionEvents|ticketEvents|environmentEvents|terminalEvents|fileEvents|extensionSwitchEvents)\b/
     const users = mainFiles.filter(({ path, text }) => path !== SINK && catalog.test(text)).map(({ path }) => path)
     expect(users).toEqual([])
   })
@@ -139,5 +156,10 @@ describe('Ereigniskatalog: jedes Ereignis an genau einer Stelle, über den Sink'
   it('eigene Ereignisse der Erweiterungen gibt nur der Katalog dem Sink (erweiterungen/16)', () => {
     const callers = mainFiles.filter(({ text }) => /\.publishOwn\(/.test(text)).map(({ path }) => path)
     expect(callers).toEqual(['src/main/ipc/plugins/extension-events.ts'])
+  })
+
+  it('Ereignisse der Kern-Erweiterungen gibt nur ihr Katalog dem Sink (architecture/123)', () => {
+    const callers = mainFiles.filter(({ text }) => /\.publishPlugin\(/.test(text)).map(({ path }) => path)
+    expect(callers).toEqual(['src/main/ipc/plugins/plugin-events.ts'])
   })
 })

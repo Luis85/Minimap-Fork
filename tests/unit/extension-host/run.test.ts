@@ -44,6 +44,8 @@ async function hosted(
         const [key = spec, uses = ''] = spec.split('>')
         return { key, manifest: manifest(key.split('.')[0] ?? key, uses ? uses.split(',') : []), code: key }
       }),
+    // Der Kern abonniert jeden Namen (architecture/123: eine Anfrage mit `refused`).
+    [events.subscribe.channel]: () => ({ refused: [] }),
     ...answers
   })
   const connected = await connectFrames(portStream(port2), { build: 'build-1' })

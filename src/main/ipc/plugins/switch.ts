@@ -22,6 +22,8 @@ interface SwitchOptions extends StartOptions {
 interface Switched extends Disposable {
   /** Je fehlgeschlagener Erweiterung ihr Grund. */
   failures(): ReadonlyMap<string, FailureReason>
+  /** Ob die Erweiterung `id` gerade läuft: an, gestartet, nicht fehlgeschlagen und nicht „braucht X“. */
+  running(id: string): boolean
 }
 
 export function switchMainPlugins<L extends readonly AnyMainPlugin[]>(
@@ -84,6 +86,7 @@ export function switchMainPlugins<L extends readonly AnyMainPlugin[]>(
   })
   return {
     failures: () => failures,
+    running: (id) => running.has(id),
     dispose() {
       ended = true
       unsubscribe()

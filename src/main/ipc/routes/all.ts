@@ -48,6 +48,7 @@ import { disposeAll } from '../../lifecycle'
 import { mainPlugins, type PluginPorts } from '../plugins'
 import type { PluginContributions } from '../plugins/contributions'
 import type { ExtensionTools } from '../plugins/extension-tools'
+import { pluginEventCatalog } from '../plugins/plugin-events'
 import { switchMainPlugins } from '../plugins/switch'
 import { createSwitchOff } from '../plugins/switch-off'
 import { routeEnvironments } from './environments'
@@ -271,8 +272,11 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
   const plugins = switchMainPlugins(mainPlugins, router, pluginParts, log, {
     contributions: parts.contributions,
-    settings: parts.settings
+    settings: parts.settings,
+    events: parts.ownEvents
   })
+  // Ereignisse der Kern-Erweiterungen gehören zum Katalog, solange sie laufen (architecture/123).
+  const pluginEvents = pluginEventCatalog(plugins.running)
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
   const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
   const runRoutes = routeWorkflowRuns(router, parts)
@@ -282,7 +286,10 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
-      routeEvents(router, parts.liveEvents, parts.eventJournal, extensionEvents),
+      routeEvents(router, parts.liveEvents, parts.eventJournal, {
+        accepts: (event) => extensionEvents.accepts(event) && pluginEvents.accepts(event),
+        refusal: pluginEvents.refusal
+      }),
       routeExtensionEvents(router, extensionEvents),
       // Die API v1 der Erweiterungen, für Fenster und Erweiterungs-Host (erweiterungen/09).
       routeExtensionApi(router, extensionApiParts(parts)),

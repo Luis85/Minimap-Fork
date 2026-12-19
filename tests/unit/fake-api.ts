@@ -82,6 +82,8 @@ export type FakeApiOverrides = {
 
 export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   const fake = createFakeTransport()
+  // Ohne Vorgabe abonniert der Kern jeden Namen des Katalogs (architecture/123).
+  fake.answer(contract.events.subscribe, () => ({ refused: [] }))
   // Die Einstellungen liest fast jedes Fenster; ohne Vorgabe des Tests gelten die Vorgaben der Liste.
   fake.answer(contract.workflow.beginAssignment, () => true)
   fake.answer(contract.workflow.returnHistory, () => ({ entries: [] }))

@@ -7,14 +7,17 @@
  *
  * Jeder Teil läuft in einem eigenen Kind-`Scope`: Abschalten (`dispose`) gibt frei, was er angemeldet hat (Q11).
  */
-import type { Plugin } from '../../../shared/plugins/define'
+import type { CoreEventEntry } from '../../../shared/contract/events/define'
+import type { EventsOf, Plugin } from '../../../shared/plugins/define'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import { startOrder } from '../../../shared/plugins/order'
 import { Scope, type ParentScope } from '../../lifecycle'
 import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
+import type { OwnEventSink } from '../../page/event-sink'
 import type { AppRouter } from '../sender'
 import type { MainContributions } from './contributions'
+import { publishPluginEvent, type PluginPublishResult } from './plugin-events'
 
 /** Die Erweiterungen, die `P` in seinen Daten nutzt (`uses`). */
 type UsesOf<P extends Plugin> = NonNullable<P['uses']>[number]
@@ -43,12 +46,21 @@ interface Closable {
   close(): Promise<void>
 }
 
+/** Die Nutzlast des Ereignisses `N` der Erweiterung `P`. */
+type EventPayloadOf<P extends Plugin, N> =
+  Extract<EventsOf<P>, { name: N }> extends CoreEventEntry<string, infer Payload> ? Payload : never
+
 /**
  * Der Bereich der Erweiterung für ihre Dienste: Was `own` bekommt, endet mit ihr. Was `closes` bekommt, schließt
  * mit ihr; eingeschaltet startet sie erst wieder, wenn das fertig ist, sonst öffnete sie es zweimal (erweiterungen/08).
  */
-export interface PluginScope extends Pick<Scope, 'own'> {
+export interface PluginScope<P extends Plugin = Plugin> extends Pick<Scope, 'own'> {
   closes<T extends Closable>(resource: T): T
+  /**
+   * Meldet ein Ereignis aus `events` der Erweiterung (architecture/123, `./plugin-events.ts`): Zurück kommt seine
+   * `id`, oder ein Grund. Endet ihr Bereich, meldet sie nichts mehr (`not-running`).
+   */
+  publish<N extends EventsOf<P>['name']>(name: N, payload: EventPayloadOf<P, N>): PluginPublishResult
 }
 
 interface MainPlugin<P extends Plugin, Parts, Provided, U> {
@@ -62,7 +74,7 @@ interface MainPlugin<P extends Plugin, Parts, Provided, U> {
    * Baut die Dienste der Erweiterung, bevor ihre Routen und die Erweiterungen starten, die sie nutzen. Was
    * `scope.own` bekommt, endet mit der Erweiterung, auch beim Abschalten (Q11).
    */
-  provides?(parts: Parts, used: UsedOf<U>, scope: PluginScope): Provided
+  provides?(parts: Parts, used: UsedOf<U>, scope: PluginScope<P>): Provided
   /**
    * @unstable `parts` reicht Ports und Dienste des Kerns durch, bis API v1 (erweiterungen/09) ein Kontextobjekt
    * bringt; nur für Kern-Erweiterungen (`docs/breaking-changes.md`, erweiterungen/04).
@@ -120,6 +132,8 @@ type ContributionSink = { add(id: string, contributions: MainContributions): Dis
 export interface StartOptions {
   parent?: ParentScope | undefined
   contributions?: ContributionSink | undefined
+  /** Wohin die Ereignisse der Erweiterungen gehen (architecture/123); ohne ihn meldet keine etwas. */
+  events?: Pick<OwnEventSink, 'publishPlugin'> | undefined
 }
 
 /** Gestartet mit seinem Bereich, oder fehlgeschlagen mit Grund: Ein Start, der wirft, gibt seinen Bereich frei. */
@@ -137,7 +151,7 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
   router: AppRouter,
   parts: PartsOf<L>,
   log: Pick<Logger, 'error'>,
-  { parent, contributions }: StartOptions = {}
+  { parent, contributions, events }: StartOptions = {}
 ) {
   // Je Teil mit seinen eigenen Typen; hier zählt nur, dass `parts` allen genügt (geprüft an der Signatur).
   type Runnable = MainPlugin<Plugin, PartsOf<L>, unknown, Readonly<Record<string, unknown>>>
@@ -156,6 +170,9 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
   function pluginScope(id: string, scope: Scope): PluginScope {
     return {
       own: scope.own,
+      // An die `id` gebunden: Sie meldet nur ihre eigenen, und nur, solange ihr Bereich lebt.
+      publish: (name, payload) =>
+        scope.alive && events ? publishPluginEvent(events, id, name, payload) : { reason: 'not-running' },
       closes(resource) {
         scope.own({
           dispose: () =>

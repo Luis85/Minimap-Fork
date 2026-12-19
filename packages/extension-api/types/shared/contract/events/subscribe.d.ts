@@ -8,6 +8,10 @@
  * Kern schickt ihn ab dann über `evt` im Strom der Verbindung, bis ihr Bereich
  * endet (Schließen, Neuladen, Absturz). Abmelden wirkt nur hier: Der Kern hört
  * erst mit dem Bereich auf, Ereignisse sind selten (Q34).
+ *
+ * Ein Ereignis einer Kern-Erweiterung, die gerade nicht läuft (abgeschaltet,
+ * fehlgeschlagen, „braucht X“), abonniert der Kern nicht still: Die Antwort nennt
+ * den Namen mit Grund (`refused`, architecture/123). Eine spätere Anmeldung fragt neu.
  */
 import * as v from 'valibot';
 import { type EventId } from '../../brands';
@@ -17,12 +21,23 @@ import { type CoreEventName, type CoreEventOf } from './index';
 import { sinceOutput } from './since';
 /** Ein Name, den eine Verbindung abonnieren kann: aus dem Katalog des Kerns oder `ext.<id>.*`. */
 export type EventName = CoreEventName | ExtEventName;
+/** Warum ein Name nicht abonniert ist: Die Kern-Erweiterung, der das Ereignis gehört, läuft nicht. */
+declare const SUBSCRIBE_REASONS: readonly ["not-running"];
+export type SubscribeReason = (typeof SUBSCRIBE_REASONS)[number];
 /** Abo und Nachlesen der Ereignisse des Katalogs, für jede Art von Verbindung. */
 export declare const events: {
-    /** Die Nachricht, mit der eine Verbindung Namen des Katalogs abonniert. */
-    subscribe: import("../define").MessageEntry<v.ObjectSchema<{
+    /**
+     * Die Anfrage, mit der eine Verbindung Namen des Katalogs abonniert. `refused` nennt, was der Kern nicht abonniert
+     * hat, mit Grund; die übrigen Namen gelten.
+     */
+    subscribe: import("../define").RequestEntry<v.ObjectSchema<{
         readonly names: v.SchemaWithPipe<readonly [v.ArraySchema<v.UnionSchema<[v.PicklistSchema<["environment.opened" | "environment.closed" | "extension.enabled" | "extension.disabled" | "files.changed" | "session.status-changed" | "session.ended" | "terminal.ended" | "ticket.created" | "ticket.moved" | "ticket.changed", ...("environment.opened" | "environment.closed" | "extension.enabled" | "extension.disabled" | "files.changed" | "session.status-changed" | "session.ended" | "terminal.ended" | "ticket.created" | "ticket.moved" | "ticket.changed")[]], undefined>, v.GenericSchema<unknown, `ext.${string}.${string}`>], undefined>, undefined>, v.MaxLengthAction<("environment.opened" | "environment.closed" | "extension.enabled" | "extension.disabled" | "files.changed" | "session.status-changed" | "session.ended" | "terminal.ended" | "ticket.created" | "ticket.moved" | "ticket.changed" | `ext.${string}.${string}`)[], 200, undefined>]>;
-    }, undefined>, "local" | "window" | "extension-host">;
+    }, undefined>, {
+        refused: {
+            name: "environment.opened" | "environment.closed" | "extension.enabled" | "extension.disabled" | "files.changed" | "session.status-changed" | "session.ended" | "terminal.ended" | "ticket.created" | "ticket.moved" | "ticket.changed";
+            reason: "not-running";
+        }[];
+    }, "local" | "window" | "extension-host">;
     /**
      * Die Quittung (erweiterungen/15): Der Client hat alles bis zum Ereignis `id`
      * verarbeitet. Wer zu viele offen hat, wird mit `slow-consumer` getrennt.
@@ -44,6 +59,8 @@ export declare const events: {
 };
 /** Die Antwort von `events.since`: Ereignisse nach dem Cursor, oder `expired`. */
 type EventsSince = v.InferOutput<typeof sinceOutput>;
+/** Die Antwort von `events.subscribe`: was nicht abonniert ist, mit Grund. */
+export type Subscribed = v.InferOutput<typeof events.subscribe.output>;
 /** Was ein Client von den Ereignissen des Katalogs sieht. */
 export interface EventsApi {
     /** Meldet `handler` für das Ereignis `name` an; gibt das Abmelden zurück. */
@@ -60,7 +77,7 @@ export interface EventsApi {
 interface EventsArea {
     subscribe(input: {
         names: EventName[];
-    }): void;
+    }): Promise<Subscribed>;
     ack(input: {
         id: EventId;
     }): void;
