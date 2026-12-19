@@ -33,7 +33,7 @@ import { createLayoutStore, createLeave, createWorkspaceLibrary } from '../windo
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
-import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
+import { ownQuitDrain } from './quit-drain'
 import { nothingToAsk, quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
 import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
@@ -405,13 +405,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: browser.isGuest }))
   // Beim Beenden: Terminals trennen, währenddessen die Aufzeichnung speichern,
   // dann höchstens `quitWaitMs` auf die Terminals warten.
-  const drain = terminalDrain({
-    pty,
-    detachAll: terminals.detachAllTerminals,
-    pendingExits: terminals.pendingTerminalExits,
-    waitMs: quitWaitMs(platform.id)
-  })
-  ownTerminalDrain(own, drain, [{ name: 'diagnostics.stop', shutdown: diagnostics.finishDiagnostics }])
+  const meanwhile = [{ name: 'diagnostics.stop', shutdown: diagnostics.finishDiagnostics }]
+  ownQuitDrain(own, { pty, terminals, platform: platform.id }, meanwhile)
   // Ein Ablauf für das Beenden: Rückfrage, Schritte aus der Liste, genau ein app.quit() (reliability/08).
   const quitting = quitFlow(
     { on, quit: shell.quit.bind(shell) },
