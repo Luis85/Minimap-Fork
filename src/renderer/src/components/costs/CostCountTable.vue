@@ -4,6 +4,7 @@
  * und Fehlern, Subagenten je Typ, Skills. Namen stehen in Festbreitenschrift.
  */
 import { formatCount } from '../../costs/format'
+import CostTitledTable from './CostTitledTable.vue'
 import './cost-page.css'
 
 defineProps<{
@@ -17,25 +18,17 @@ defineProps<{
 </script>
 
 <template>
-  <div>
-    <h3>{{ title }}</h3>
-    <table class="cost-table">
-      <thead>
-        <tr>
-          <th scope="col">{{ column }}</th>
-          <th scope="col" class="end">{{ countLabel }}</th>
-          <th v-if="failedLabel" scope="col" class="end">{{ failedLabel }}</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="row in rows" :key="row.name">
-          <td class="mono name">{{ row.name }}</td>
-          <td class="end">{{ formatCount(row.count) }}</td>
-          <td v-if="failedLabel" class="end">{{ formatCount(row.failed ?? 0) }}</td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
+  <CostTitledTable :title="title" :column="column">
+    <template #head>
+      <th scope="col" class="end">{{ countLabel }}</th>
+      <th v-if="failedLabel" scope="col" class="end">{{ failedLabel }}</th>
+    </template>
+    <tr v-for="row in rows" :key="row.name">
+      <td class="mono name">{{ row.name }}</td>
+      <td class="end">{{ formatCount(row.count) }}</td>
+      <td v-if="failedLabel" class="end">{{ formatCount(row.failed ?? 0) }}</td>
+    </tr>
+  </CostTitledTable>
 </template>
 
 <style scoped>

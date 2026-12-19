@@ -10,8 +10,7 @@ import { lastActiveDayOf } from '../../costs/cost-totals'
 import { withoutTicketPage } from '../../costs/scope-pages'
 import { useCostsStore } from '../../stores/costs'
 import CostPageFrame from './CostPageFrame.vue'
-import CostSessionTable from './CostSessionTable.vue'
-import CostSum from './CostSum.vue'
+import CostSessionsSection from './CostSessionsSection.vue'
 import './cost-page.css'
 
 defineProps<{ scope: { kind: 'without-ticket' } }>()
@@ -38,12 +37,12 @@ const lastActive = computed(() => page.value && store.data && lastActiveDayOf(st
       <span>{{ t.costs.page.withoutTicket(page?.total.sum.sessions ?? 0) }}</span>
       <span aria-hidden="true">·</span>
     </template>
-    <template v-if="page">
-      <CostSum :total="page.total" />
-      <section class="cost-section" aria-labelledby="cost-sessions-title">
-        <div class="cost-section-head"><h2 id="cost-sessions-title">{{ t.costs.sections.sessions }}</h2></div>
-        <CostSessionTable :lines="page.lines" :total="page.total" :foot-label="t.costs.columns.sum" :link="true" />
-      </section>
-    </template>
+    <CostSessionsSection
+      v-if="page"
+      :lines="page.lines"
+      :total="page.total"
+      :foot-label="t.costs.columns.sum"
+      :link="true"
+    />
   </CostPageFrame>
 </template>

@@ -13,8 +13,7 @@ import { useWorkflowNavigationStore } from '../../stores/workflow-navigation'
 import AppIcon from '../ui/AppIcon.vue'
 import CostPageFrame from './CostPageFrame.vue'
 import CostScopeLink from './CostScopeLink.vue'
-import CostSessionTable from './CostSessionTable.vue'
-import CostSum from './CostSum.vue'
+import CostSessionsSection from './CostSessionsSection.vue'
 import './cost-page.css'
 
 const props = defineProps<{ scope: { kind: 'ticket'; id: string } }>()
@@ -52,13 +51,7 @@ const lastActive = computed(() => page.value && store.data && lastActiveDayOf(st
         <AppIcon name="ticket" /> {{ t.costs.actions.openTicket }}
       </button>
     </template>
-    <template v-if="page">
-      <CostSum :total="page.total" />
-      <section class="cost-section" aria-labelledby="cost-sessions-title">
-        <div class="cost-section-head"><h2 id="cost-sessions-title">{{ t.costs.sections.sessions }}</h2></div>
-        <CostSessionTable :lines="page.lines" :total="page.total" :foot-label="t.costs.columns.ticketSum" />
-      </section>
-    </template>
+    <CostSessionsSection v-if="page" :lines="page.lines" :total="page.total" :foot-label="t.costs.columns.ticketSum" />
   </CostPageFrame>
 </template>
 

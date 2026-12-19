@@ -7,6 +7,7 @@
  */
 import { nextTick, useTemplateRef } from 'vue'
 import { ariaSort, nextSort, sortMark, type SortColumn, type SortState } from '../../costs/table-sort'
+import './cost-page.css'
 
 defineProps<{ columns: readonly SortColumn<K>[]; sort: SortState<K> }>()
 const emit = defineEmits<{ sort: [state: SortState<K>] }>()
@@ -49,29 +50,7 @@ async function press(sort: SortState<K>, column: SortColumn<K>) {
 </template>
 
 <style scoped>
-th {
-  padding: 8px 12px;
-  color: var(--muted);
-  font-size: var(--text-s);
-  font-weight: 600;
-  text-align: left;
-  white-space: nowrap;
-  background: var(--sidebar);
-  border-bottom: 1px solid var(--line);
-}
-
-th.end {
-  text-align: right;
-}
-
-th:first-child {
-  border-top-left-radius: var(--radius-l);
-}
-
-th:last-child {
-  border-top-right-radius: var(--radius-l);
-}
-
+/* Die Köpfe selbst gestaltet `.cost-table thead th` in cost-page.css; hier nur der Knopf zum Sortieren. */
 .sort {
   display: inline-flex;
   gap: 4px;

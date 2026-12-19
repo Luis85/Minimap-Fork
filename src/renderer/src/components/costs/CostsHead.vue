@@ -87,24 +87,9 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
   </header>
 </template>
 
+<style scoped src="../workflow/feature-list-heading.css"></style>
+
 <style scoped>
-.heading {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-
 .root {
   font-family: var(--mono);
 }
