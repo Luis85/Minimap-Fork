@@ -1,6 +1,6 @@
 // Job 07 „Backlog steuern“, Use Case 11 (job.md): die Kosten des Ordners auf der Seite „Kosten“ (kosten/06)
 // und die Seiten für Feature, Ticket und Session (kosten/07); „Für das Team speichern“ (kosten/09).
-import { copyFile, readFile, rm, writeFile } from 'node:fs/promises'
+import { access, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { host } from '../../support/driver.mjs'
@@ -20,9 +20,32 @@ const csvFile = join(e2eRoot, 'kosten-export.csv')
 /** Die Momentaufnahme fürs Team; der Rechner heißt im E2E `E2E-Rechner.local` (`tests/fakes/platform.ts`). */
 const teamEntry = '.minimap/usage/e2e-rechner.json'
 const teamFile = join(project, ...teamEntry.split('/'))
+/** Die Ordner, die „Für das Team speichern“ anlegen kann, der äußere zuerst. */
+const teamFolders = [join(project, '.minimap'), join(project, '.minimap', 'usage')]
+
+/** @param {string} path */
+const exists = (path) =>
+  access(path).then(
+    () => true,
+    () => false
+  )
 
 const main = () => byRole('main', 'Hauptbereich')
 const costsPage = () => byRole('region', 'Features', main())
+
+/**
+ * Das Fixture mit dem Arbeitsordner Nordlicht in jeder Nachricht, wie Claude Code ihn schreibt: Ohne `cwd`
+ * gehört die Session zu keiner Umgebung, fehlt in der Session-Liste und hat auf den Kostenseiten keinen Titel.
+ * @param {string} file
+ */
+async function inNordlicht(file) {
+  const lines = (await readFile(file, 'utf8')).trimEnd().split('\n')
+  const placed = lines.map((line) => {
+    const entry = JSON.parse(line)
+    return JSON.stringify(entry.type === 'user' || entry.type === 'assistant' ? { ...entry, cwd: project } : entry)
+  })
+  return `${placed.join('\n')}\n`
+}
 
 /** Zurück im Verlauf über die Tastatur: Alt+← (unter macOS Cmd+[). */
 const historyBack = () => keys(...historyBackKeys)
@@ -31,20 +54,26 @@ nordlicht(({ openProject }) => {
   test.describe('Backlog steuern › Kosten überblicken', () => {
     useStartState()
 
+    /** Der äußerste Ordner, den der Test angelegt hat; ohne ihn gab es beide schon. */
+    let createdFolder = /** @type {string | undefined} */ (undefined)
+
     test.beforeEach(async () => {
-      await copyFile(fixture, transcript)
+      const existing = await Promise.all(teamFolders.map(exists))
+      createdFolder = teamFolders[existing.indexOf(false)]
+      await writeFile(transcript, await inNordlicht(fixture))
       // Die Session hängt an #02, wie nach „Session am Ticket starten“.
       await writeFile(ticket('02-zwei.md'), `---\nsessions: ["${costSession}"]\n---\n${ticketTwo}`)
     })
     test.afterEach(async () => {
       await rm(transcript, { force: true })
       await rm(csvFile, { force: true })
-      await rm(teamFile, { force: true })
+      // Nur, was der Test angelegt hat: gab es `.minimap/usage/` schon, nur die eigene Datei.
+      await rm(createdFolder ?? teamFile, { recursive: true, force: true })
     })
 
     // 1. Nordlicht öffnen, Feature Backlog, „Kosten“ → Überschrift „Kosten“, „Sessions dieses Rechners“.
     // 2. Zeitraum „Alles“ → Summe „0,07 $ geschätzt“ und „0,12 $ gemeldet“, Zeile Alpha mit „100 % des Ordners“.
-    // 3. Teuerste Sessions → „Kosten ansehen“ an „#02 · Alpha“.
+    // 3. Teuerste Sessions → „Kosten ansehen“ an „#02 · Alpha“, ohne die Sessions der Vorlage ohne Verbrauch.
     // 4. „CSV exportieren“, im Speichern-Dialog des Systems einen Ort wählen → „CSV gespeichert.“
     // 5. Die Datei auf der Platte: Kopfzeile, je Tag eine Zeile der Session mit Ticket, ohne Pfade.
     // 6. „Für das Team speichern“ → ruhiges Wort mit `.minimap/usage/e2e-rechner.json`; die Datei im Ordner nennt
@@ -76,10 +105,10 @@ nordlicht(({ openProject }) => {
         })
 
         await test.step('Die teuersten Sessions ansehen', async () => {
-          await expect(byRole('region', 'Teuerste Sessions', main())).toContainText(
-            /Kosten ansehen[\s\S]*#02 · Alpha/,
-            innerText
-          )
+          const top = byRole('region', 'Teuerste Sessions', main())
+          await expect(top).toContainText(/Kosten ansehen[\s\S]*#02 · Alpha/, innerText)
+          // Die Sessions der Vorlage haben keinen Verbrauch und gehören nicht dazu.
+          await expect(top).not.toContainText('Dateiliste überarbeiten')
         })
 
         await test.step('„CSV exportieren“ und im Dialog des Systems einen Ort wählen', async () => {
