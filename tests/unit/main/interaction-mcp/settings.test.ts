@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { APP_FILES } from '@src/main/ports/app-data'
-import { createInteractionSettings } from '@src/main/interaction-mcp'
+import { createInteractionSettings, interactionAccessOf } from '@src/main/interaction-mcp'
 import { memoryAppData } from '../../../fakes/app-data'
 
 describe('Einstellungen der Interaktionen je Umgebung (Ticket 10)', () => {
@@ -46,5 +46,45 @@ describe('Einstellungen der Interaktionen je Umgebung (Ticket 10)', () => {
     expect(settings.setChoice('/a', 'on')).toEqual({ reason: 'unsaved' })
     expect(settings.choice('/a')).toBe('default')
     expect(error).toHaveBeenCalledWith('interaction-settings.write', expect.any(Error))
+  })
+})
+
+describe('Stand für das Fenster (Ticket 10)', () => {
+  it('nennt Wahl, Vorgabe, was gilt und ob dieser Build Läufe vorbereiten kann; Wählen meldet die Änderung', () => {
+    const { appData } = memoryAppData()
+    const changed = vi.fn()
+    const settings = createInteractionSettings(appData, { error: vi.fn() }, 'posix', () => true)
+    const access = interactionAccessOf(settings, { available: true, globalDefault: () => true, changed })
+    expect(access.state('/a')).toEqual({
+      choice: 'default',
+      globalDefault: true,
+      active: true,
+      source: 'default',
+      available: true
+    })
+    expect(access.choose('/a', 'off')).toMatchObject({ choice: 'off', active: false, source: 'environment' })
+    expect(changed).toHaveBeenCalledOnce()
+  })
+
+  it('ohne Server in diesem Build gilt nichts als aktiv, auch wenn gewählt', () => {
+    const { appData } = memoryAppData()
+    const settings = createInteractionSettings(appData, { error: vi.fn() }, 'posix')
+    const access = interactionAccessOf(settings, { available: false, globalDefault: () => false, changed: vi.fn() })
+    expect(access.choose('/a', 'on')).toMatchObject({ choice: 'on', active: false, available: false })
+  })
+
+  it('eine nicht gespeicherte Wahl meldet `unsaved` und keine Änderung', () => {
+    const { appData } = memoryAppData()
+    const broken = {
+      ...appData,
+      update: () => {
+        throw new Error('voll')
+      }
+    }
+    const changed = vi.fn()
+    const settings = createInteractionSettings(broken, { error: vi.fn() }, 'posix')
+    const access = interactionAccessOf(settings, { available: true, globalDefault: () => false, changed })
+    expect(access.choose('/a', 'on')).toEqual({ reason: 'unsaved' })
+    expect(changed).not.toHaveBeenCalled()
   })
 })

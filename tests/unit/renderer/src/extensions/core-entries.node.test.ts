@@ -61,13 +61,22 @@ describe('Einträge der Kern-Erweiterungen für die Liste (erweiterungen/07)', (
         state: { kind: 'on' },
         parts: 'main'
       },
-      // Die Interaktionsseiten („Entscheidungen“) ebenso, abschaltbar wie die Inbox.
+      // Die Interaktionsseiten („Entscheidungen“) ebenso, abschaltbar wie die Inbox, mit der Vorgabe für alle
+      // Ordner (Ticket 10, Q75).
       {
         id: 'interactions',
         name: { de: 'Entscheidungen', en: 'Decisions' },
         origin: 'core',
         state: { kind: 'on' },
-        parts: 'main'
+        parts: 'main',
+        settings: [
+          {
+            key: 'interactionsDefault',
+            kind: 'boolean',
+            label: { de: 'Für alle Ordner ein', en: 'On for all folders' },
+            value: false
+          }
+        ]
       }
     ])
   })

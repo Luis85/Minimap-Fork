@@ -38,6 +38,7 @@ import { createDenyProxy } from '../adapters/electron/guest-proxy'
 import { createInteractionStore } from '../adapters/app-data/interaction-store'
 import { createInteractionPolicy } from '../adapters/electron/interaction-policy'
 import { interactionPackages, packageFiles } from '../adapters/node-files/interaction-packages'
+import { interactionFileCopies, readFileCopy } from '../adapters/node-files/interaction-file-copies'
 import { interactionsToolHost } from '../adapters/interactions-mcp/host'
 import { electronClipboard } from '../adapters/electron/clipboard'
 import { electronDialog } from '../adapters/electron/dialog'
@@ -78,6 +79,7 @@ import { installMenu } from '../menu'
 import type { AppShell } from '../ports/app-shell'
 import type { AppData } from '../ports/app-data'
 import type { BrowserHost } from '../ports/browser-host'
+import type { GuestCopies } from '../ports/interaction-packages'
 import type { AppTray } from '../ports/app-tray'
 import type { Logger } from '../ports/logger'
 import type { AppFiles } from '../host'
@@ -256,23 +258,32 @@ function interactionPorts(system: PlatformId, mainEntry: string) {
    */
   let guests: BrowserHost | undefined
   let current: Proposals = () => {}
+  let currentCopies: GuestCopies | undefined
   return {
     interactionStore: (appData: AppData, sameEnvironment: (stored: string, asked: string) => boolean) =>
       createInteractionStore(appData, Date.now, sameEnvironment),
     canonicalPath: (path: string) => realpath(path).catch(() => undefined),
-    interactionGuests(log: Pick<Logger, 'error'>, proposals: Proposals): BrowserHost {
+    interactionGuests(log: Pick<Logger, 'error'>, proposals: Proposals, copies?: GuestCopies): BrowserHost {
       current = proposals
+      currentCopies = copies
       guests ??= electronBrowserHost({
         log,
         policy: createInteractionPolicy({
           files: packageFiles,
           proxy: createDenyProxy(),
-          proposals: (instance, proposal) => current(instance, proposal)
+          proposals: (instance, proposal) => current(instance, proposal),
+          // Wie `proposals`: Nach einem Neustart der Erweiterung gilt der neue Zusammenbau.
+          copies: {
+            of: (instance) => currentCopies?.of(instance),
+            read: readFileCopy,
+            released: (instance) => currentCopies?.released(instance)
+          }
         })
       })
       return guests
     },
     interactionPackages: (appFiles: AppFiles) => interactionPackages(appFiles.file('interaction-packages')),
+    interactionFileCopies: (appFiles: AppFiles) => interactionFileCopies(appFiles.file('interaction-packages')),
     interactionsTool: (appFiles: AppFiles) =>
       interactionsToolHost({
         folder: appFiles.file('interactions-tool'),

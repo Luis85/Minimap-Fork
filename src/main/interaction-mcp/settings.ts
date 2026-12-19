@@ -15,6 +15,7 @@ import {
   type Activation,
   type ActivationChoice
 } from '../../shared/interactions/activation'
+import type { InteractionAccessState } from '../../shared/contract/interaction-access'
 import type { PathPlatform } from '../../shared/path-containment'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { Logger } from '../ports/logger'
@@ -56,3 +57,34 @@ export function createInteractionSettings(
     setEnabled: (environmentPath, enabled) => void setChoice(environmentPath, enabled ? 'on' : 'default')
   }
 }
+
+/**
+ * Der Stand für ein Fenster (`interactionAccess.state`) und das Wählen (`choose`): `available` sagt, ob dieser
+ * Build einen Lauf vorbereiten kann; ohne gilt keine Umgebung als aktiv. `changed` hört jede gespeicherte Wahl.
+ */
+export function interactionAccessOf(
+  settings: InteractionSettings,
+  parts: { available: boolean; globalDefault(): boolean; changed(): void }
+) {
+  function state(environmentPath: string): InteractionAccessState {
+    const { active, source } = settings.activation(environmentPath)
+    return {
+      choice: settings.choice(environmentPath),
+      globalDefault: parts.globalDefault(),
+      active: parts.available && active,
+      source,
+      available: parts.available
+    }
+  }
+  return {
+    state,
+    choose(environmentPath: string, choice: ActivationChoice): InteractionAccessState | { reason: 'unsaved' } {
+      const saved = settings.setChoice(environmentPath, choice)
+      if ('reason' in saved) return saved
+      parts.changed()
+      return state(environmentPath)
+    }
+  }
+}
+
+export type InteractionAccess = ReturnType<typeof interactionAccessOf>

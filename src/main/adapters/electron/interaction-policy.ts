@@ -29,13 +29,14 @@ import {
   PACKAGE_CSP,
   PACKAGE_FILE_BYTES,
   allowsPackageRequest,
+  grantedFileOf,
   interactionInstanceOf,
   interactionPartitionOf,
   isPackageDocument,
   packageFileOf,
   packageUrlOf
 } from '../../../shared/interactions/guest-package'
-import type { InteractionPackages } from '../../ports/interaction-packages'
+import type { GuestCopies, InteractionPackages } from '../../ports/interaction-packages'
 import { denyEverything, refuseDialogs, type GuestPolicy } from './guest-policy'
 import type { DenyProxy } from './guest-proxy'
 import { installBridge } from './interaction-bridge'
@@ -71,6 +72,17 @@ export async function packageResponse(files: PackageFiles, root: string, url: st
   })
 }
 
+/** Die Antwort für `minimap-interaction://files/<id>`: nur eine Kopie, die dieser Gast hat, sonst 404. */
+export async function copyResponse(copies: GuestCopies | undefined, instance: string, url: string): Promise<Response> {
+  const fileId = grantedFileOf(url)
+  const own = fileId && copies?.of(instance)
+  const type = fileId && own ? own.types.get(fileId) : undefined
+  if (!fileId || !own || !type || !copies) return new Response(null, { status: 404 })
+  const read = await copies.read(own.root, fileId, PACKAGE_FILE_BYTES)
+  if ('reason' in read) return new Response(null, { status: 404 })
+  return new Response(new Uint8Array(read), { status: 200, headers: { ...PACKAGE_HEADERS, 'Content-Type': type } })
+}
+
 /** Nachlesen an der Session: Schema da, flüchtig, ohne Preload, jede Adresse über den Proxy. */
 async function isolated(session: Session, port: number): Promise<boolean> {
   if (!session.protocol.isProtocolHandled(INTERACTION_SCHEME)) return false
@@ -87,9 +99,11 @@ interface InteractionPolicyParts {
   proxy: DenyProxy
   /** Was ein Gast meldet, mit seiner Instanz: ein Vorschlag, nie eine Antwort. */
   proposals(instance: string, proposal: GuestProposal): void
+  /** Die freigegebenen Dateikopien je Gast (Ticket 10); ohne gibt es keine. */
+  copies?: GuestCopies
 }
 
-export function createInteractionPolicy({ files, proxy, proposals }: InteractionPolicyParts): GuestPolicy {
+export function createInteractionPolicy({ files, proxy, proposals, copies }: InteractionPolicyParts): GuestPolicy {
   /** Gäste, deren Haken aus `prepareGuest` alle stehen. Nur ihre Anfragen gehen durch. */
   const guarded = new Set<number>()
   /** Instanz und Paketwurzel je Gast, gesetzt in `prepareGuest`. */
@@ -125,8 +139,10 @@ export function createInteractionPolicy({ files, proxy, proposals }: Interaction
     // Ein neuer Versuch nach einem Fehlschlag: Das Schema steht womöglich schon, ein zweites `handle` würfe.
     if (session.protocol.isProtocolHandled(INTERACTION_SCHEME)) session.protocol.unhandle(INTERACTION_SCHEME)
     session.protocol.handle(INTERACTION_SCHEME, (request) => {
-      const root = rootOf(partition)
-      return root === undefined ? new Response(null, { status: 404 }) : packageResponse(files, root, request.url)
+      const owner = taken.get(partition)
+      if (!owner) return new Response(null, { status: 404 })
+      if (grantedFileOf(request.url)) return copyResponse(copies, owner.instance, request.url)
+      return packageResponse(files, owner.root, request.url)
     })
     const port = await proxy.port()
     if (port === undefined) return false
@@ -183,6 +199,7 @@ export function createInteractionPolicy({ files, proxy, proposals }: Interaction
         () => false
       )
       assigned.delete(owner.instance)
+      copies?.released(owner.instance)
       // Ein Cache, der nicht leer wurde, bleibt belegt: Diese Partition vergibt der Vorrat nicht mehr.
       if (cleared) taken.delete(partition)
     },

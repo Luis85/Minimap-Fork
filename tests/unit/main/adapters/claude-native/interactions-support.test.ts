@@ -88,7 +88,7 @@ function provider(text: string, launch: InteractionLaunch | undefined, lines: ob
   return { run, native, feature }
 }
 
-function launchWith(report: PreparedInteractions['report']): InteractionLaunch {
+function launchWith(report: NonNullable<PreparedInteractions['report']>): InteractionLaunch {
   const prepared = { configPath: absolutePath('/daten/run.json'), servers, release: async () => {}, report }
   return { prepare: async () => prepared }
 }
