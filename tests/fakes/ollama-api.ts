@@ -3,6 +3,7 @@
  * wie `ollama-server.ts`, schon geprüft wie der Adapter, und besteht dieselbe Konformitätsprüfung
  * (`tests/agent-providers/ollama-conformance.ts`).
  */
+import { randomUUID } from 'node:crypto'
 import type {
   OllamaApi,
   OllamaChatDone,
@@ -35,15 +36,11 @@ function readLines(
   body: string,
   part: (chunk: OllamaChatPart) => void
 ): { done: OllamaChatDone | undefined } | { reason: OllamaReason } {
-  let calls = 0
   let done: OllamaChatDone | undefined
   for (const text of body.split('\n').filter((line) => line.trim())) {
-    const read = readChatLine(JSON.parse(text), () => calls)
+    const read = readChatLine(JSON.parse(text), () => `call-${randomUUID()}`)
     if (read.kind !== 'parts') return { reason: read.kind === 'refused' ? 'rejected' : 'invalid-reply' }
-    for (const chunk of read.parts) {
-      if (chunk.kind === 'tool-call') calls++
-      part(chunk)
-    }
+    for (const chunk of read.parts) part(chunk)
     done = read.done
   }
   return { done }

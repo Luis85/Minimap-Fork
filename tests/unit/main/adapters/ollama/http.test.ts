@@ -135,8 +135,20 @@ describe('Chat über HTTP', () => {
     expect(parts).toEqual([
       { kind: 'thinking', text: 'Hm' },
       { kind: 'text', text: 'Ja' },
-      { kind: 'tool-call', id: 'call-1', name: 'search', arguments: {} }
+      { kind: 'tool-call', id: expect.stringMatching(/^call-/), name: 'search', arguments: {} }
     ])
+  })
+
+  it('gibt Aufrufen ohne Kennung Kennungen, die sich über Antworten hinweg nie wiederholen', async () => {
+    const calls = [
+      { name: 'search', arguments: {} },
+      { name: 'search', arguments: {} }
+    ]
+    const first = await chat({ script: () => ({ lines: chatLines({ calls }) }) })
+    const second = await chat({ script: () => ({ lines: chatLines({ calls }) }) })
+    const ids = [...first.parts, ...second.parts].flatMap((part) => (part.kind === 'tool-call' ? [part.id] : []))
+    expect(ids).toHaveLength(4)
+    expect(new Set(ids).size).toBe(4)
   })
 
   it('entscheidet nach dem Status: 404 ist ein fehlendes Modell, 400 abgelehnt', async () => {

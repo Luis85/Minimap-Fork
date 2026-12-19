@@ -63,8 +63,8 @@ type ChatLine =
   | { kind: 'refused' }
   | { kind: 'invalid' }
 
-/** Eine Zeile des Streams. `calls` zählt die Aufrufe des Laufs: Ein Aufruf ohne `id` bekommt eine eigene. */
-export function readChatLine(value: unknown, calls: () => number): ChatLine {
+/** Eine Zeile des Streams. Ein Aufruf ohne `id` bekommt eine eigene von `newId`, die sich nie wiederholt. */
+export function readChatLine(value: unknown, newId: () => string): ChatLine {
   if (v.is(refusedLine, value)) return { kind: 'refused' }
   const parsed = v.safeParse(line, value)
   if (!parsed.success) return { kind: 'invalid' }
@@ -75,7 +75,7 @@ export function readChatLine(value: unknown, calls: () => number): ChatLine {
   for (const item of message?.tool_calls ?? [])
     parts.push({
       kind: 'tool-call',
-      id: item.id ?? `call-${calls() + 1}`,
+      id: item.id ?? newId(),
       name: item.function.name,
       arguments: item.function.arguments
     })

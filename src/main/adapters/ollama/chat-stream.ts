@@ -3,6 +3,7 @@
  * Verbindung, Ollama bricht dann selbst ab (Befund §4). Bricht der Server nach dem Aufbau weg (etwa beim
  * Speichermangel), kommt `server-gone`; ein Stream ohne Abschlusszeile ebenso. Entschieden wird nach dem Status.
  */
+import { randomUUID } from 'node:crypto'
 import { request, type IncomingMessage } from 'node:http'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import type { OllamaChatDone, OllamaChatPart, OllamaChatRequest, OllamaReply } from '../../ports/ollama-api'
@@ -18,16 +19,13 @@ type Reply = OllamaReply<OllamaChatDone>
 
 function lines(response: IncomingMessage, part: (chunk: OllamaChatPart) => void, finish: (reply: Reply) => void) {
   let rest = ''
-  let calls = 0
   let done: OllamaChatDone | undefined
   function take(text: string) {
     if (!text.trim() || done) return
-    const read = readChatLine(parsedJson(text), () => calls)
+    // Eine zufällige Kennung: Zähler je Stream wiederholten sich über die Runden eines Laufs.
+    const read = readChatLine(parsedJson(text), () => `call-${randomUUID()}`)
     if (read.kind !== 'parts') return finish({ reason: read.kind === 'refused' ? 'rejected' : 'invalid-reply' })
-    for (const chunk of read.parts) {
-      if (chunk.kind === 'tool-call') calls++
-      part(chunk)
-    }
+    for (const chunk of read.parts) part(chunk)
     done = read.done
   }
   response.setEncoding('utf8')
