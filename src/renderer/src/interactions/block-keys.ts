@@ -17,3 +17,10 @@ export function optionOfDigit<T>(event: DigitKey, options: readonly T[]): T | un
   if (!/^[1-9]$/.test(event.key)) return undefined
   return options[Number(event.key) - 1]
 }
+
+/** Alt+Pfeil hoch oder runter verschiebt einen Eintrag im Ranking um eine Stelle; sonst nichts. */
+export function moveOfKey(event: DigitKey): -1 | 1 | undefined {
+  if (event.isComposing || !event.altKey || event.ctrlKey || event.metaKey) return undefined
+  if (event.key === 'ArrowUp') return -1
+  return event.key === 'ArrowDown' ? 1 : undefined
+}

@@ -15,6 +15,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { askMessage, bindInChat, type ChatTarget } from '../../interactions/chat-binding'
 import { problemWordOf } from '../../interactions/frame-words'
+import { hasDraft } from '../../interactions/compose-view'
 import { useInteractionsStore } from '../../stores/interactions'
 import InteractionStatus from './InteractionStatus.vue'
 import QuickBlock from './QuickBlock.vue'
@@ -123,7 +124,7 @@ onMounted(() => {
     <p v-else-if="item.state === 'pending' && answerRefusal" class="refusal" role="status">{{ answerRefusal }}</p>
     <div class="actions">
       <button
-        v-if="item.draft && answerable"
+        v-if="hasDraft(item) && answerable"
         type="button"
         class="button primary small"
         :disabled="busy"

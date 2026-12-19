@@ -1,0 +1,69 @@
+/**
+ * Was der App-Rahmen an einem Baustein ableitet (agent-driven-interactions/11): ob ein Entwurf zum Senden reicht,
+ * wie eine Auswahl sofort aussieht, die Reihenfolge eines Rankings und ihre Verschiebung, der Schritt eines
+ * Schrittknotens und die Vorschau eines Compose-Entwurfs als Wörter.
+ */
+import type { InteractionMessages } from '../../../shared/i18n/de/interactions'
+import type { FrameItem } from '../../../shared/interactions/frame'
+import {
+  composePayloadOf,
+  leavesOf,
+  type ComposeLeaf,
+  type ComposeValue,
+  type ComposeValues
+} from '../../../shared/interactions/quick/compose-tree'
+
+/** Eine Auswahl im Baustein: eine Option, oder der Wert eines Blatts im Compose-Baum. */
+export type BlockChoice = { optionId: string } | { leafId: string; value: ComposeValue }
+
+/** Ob die Hauptaktion etwas zu senden hat: eine Option, oder bei Compose alle Pflichtblätter. */
+export const hasDraft = (item: FrameItem): boolean =>
+  item.compose ? composePayloadOf(item.compose, item.values ?? {}) !== undefined : Boolean(item.draft)
+
+/** Die Frage, wie sie nach der Auswahl aussieht, bevor der Hauptprozess sie bestätigt. */
+export function withChoice(item: FrameItem, choice: BlockChoice): FrameItem {
+  if ('optionId' in choice) return { ...item, draft: choice.optionId }
+  return { ...item, values: { ...item.values, [choice.leafId]: choice.value } }
+}
+
+/** Die gezeigte Reihenfolge eines Rankings: die gewählte, sonst die des Agenten (noch keine Antwort). */
+export function orderOf(leaf: ComposeLeaf & { kind: 'ranking' }, values: ComposeValues | undefined): string[] {
+  const chosen = values?.[leaf.id]
+  return Array.isArray(chosen) ? [...chosen] : leaf.items.map((entry) => entry.id)
+}
+
+/** Die Reihenfolge nach dem Verschieben des Eintrags an `index` um `delta`; am Rand bleibt sie, wie sie ist. */
+export function movedOrder(order: readonly string[], index: number, delta: -1 | 1): string[] | undefined {
+  const target = index + delta
+  if (target < 0 || target >= order.length) return undefined
+  const next = [...order]
+  const [moved] = next.splice(index, 1)
+  if (moved === undefined) return undefined
+  next.splice(target, 0, moved)
+  return next
+}
+
+/** Der Schlüssel des gezeigten Schritts: je Frage, Fassung und Schrittknoten. */
+export const stepKey = (item: FrameItem, stepsId: string): string => `${item.interactionId}:${item.version}:${stepsId}`
+
+/** Ein Wert als Wort: Option, Reihenfolge der Beschriftungen oder Zahl mit Einheit. */
+function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMessages): string {
+  if (leaf.kind === 'choice') return leaf.options.find((option) => option.id === value)?.label ?? ''
+  if (leaf.kind === 'slider') return words.compose.amount(Number(value), leaf.unit)
+  const order = Array.isArray(value) ? value : []
+  return words.listed(order.map((id) => leaf.items.find((entry) => entry.id === id)?.label ?? id))
+}
+
+/** Die Vorschau eines Compose-Entwurfs: Blatt und Wert je beantwortetem Blatt; ohne Werte `undefined`. */
+export function composePreviewOf(
+  item: FrameItem,
+  words: InteractionMessages,
+  values = item.values
+): string | undefined {
+  if (!item.compose || !values) return undefined
+  const parts = leavesOf(item.compose).flatMap((leaf) => {
+    const value = values[leaf.id]
+    return value === undefined ? [] : [words.field(leaf.label, valueWord(leaf, value, words))]
+  })
+  return parts.length ? words.listed(parts) : undefined
+}

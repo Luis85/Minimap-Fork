@@ -1,0 +1,46 @@
+<script setup lang="ts">
+/**
+ * Ein Blatt im Compose-Baum (agent-driven-interactions/11): Auswahl, Ranking oder Slider. Ein Wert geht nur als
+ * lokale Auswahl des Blatts an den Hauptprozess (`select` mit `leafId`); nichts sendet, nichts navigiert.
+ */
+import type { FrameItem } from '../../../../shared/interactions/frame'
+import type { ComposeLeaf, ComposeValue } from '../../../../shared/interactions/quick/compose-tree'
+import { useInteractionsStore } from '../../stores/interactions'
+import ChoiceField from './ChoiceField.vue'
+import RankingField from './RankingField.vue'
+import SliderField from './SliderField.vue'
+
+const props = defineProps<{ item: FrameItem; leaf: ComposeLeaf; disabled?: boolean }>()
+const store = useInteractionsStore()
+
+const pick = (value: ComposeValue) => void store.select(props.item, { leafId: props.leaf.id, value })
+const valueOf = () => props.item.values?.[props.leaf.id]
+</script>
+
+<template>
+  <ChoiceField
+    v-if="leaf.kind === 'choice'"
+    data-test="leaf-choice"
+    :legend="leaf.label"
+    :options="leaf.options"
+    :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
+    :recommended-id="leaf.recommendedId"
+    :optional="leaf.optional"
+    :disabled="disabled"
+    @pick="pick"
+  />
+  <RankingField
+    v-else-if="leaf.kind === 'ranking'"
+    :leaf="leaf"
+    :values="item.values"
+    :disabled="disabled"
+    @pick="pick"
+  />
+  <SliderField
+    v-else
+    :leaf="leaf"
+    :value="typeof valueOf() === 'number' ? Number(valueOf()) : undefined"
+    :disabled="disabled"
+    @pick="pick"
+  />
+</template>

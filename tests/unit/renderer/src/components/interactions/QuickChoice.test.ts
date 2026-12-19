@@ -51,7 +51,11 @@ afterEach(() => {
 function mountFrame(item: FrameItem = base) {
   const api = createFakeApi()
   api.answer(interactions.open, () => ({ local: true }))
-  api.answer(interactions.select, ({ optionId }) => ({ ...item, draft: optionId, shownHere: true }))
+  api.answer(interactions.select, (input) => ({
+    ...item,
+    ...('optionId' in input && { draft: input.optionId }),
+    shownHere: true
+  }))
   return mountWithApp(InteractionFrame, { props: { item }, attach: true, api })
 }
 
@@ -138,7 +142,7 @@ describe('Baustein choice im App-Rahmen', () => {
 describe('Baustein choice im nativen Chat', () => {
   it('wählt eine Option in der Karte, gesperrt, solange ein anderes Fenster die Frage zeigt', async () => {
     const api = createFakeApi()
-    api.answer(interactions.select, ({ optionId }) => ({ ...base, draft: optionId }))
+    api.answer(interactions.select, (input) => ({ ...base, ...('optionId' in input && { draft: input.optionId }) }))
     const { wrapper } = mountWithApp(NativeInteractionCard, { props: { item: base, kind: 'decision' }, api })
     useInteractionsStore().items = [base]
     await flushPromises()
