@@ -8,6 +8,7 @@
 import type { Component } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { QuickTypeName } from '../../../../shared/interactions/quick/index'
+import ApiBlock from './ApiBlock.vue'
 import ArchitectureBlock from './ArchitectureBlock.vue'
 import BatchBlock from './BatchBlock.vue'
 import BudgetBlock from './BudgetBlock.vue'
@@ -16,6 +17,7 @@ import MatrixBlock from './MatrixBlock.vue'
 import QuickChoice from './QuickChoice.vue'
 import QuickStyle from './QuickStyle.vue'
 import QuizBlock from './QuizBlock.vue'
+import ReportBlock from './ReportBlock.vue'
 import ScopeBlock from './ScopeBlock.vue'
 
 defineProps<{ item: FrameItem; block: QuickTypeName; locked?: boolean }>()
@@ -33,7 +35,10 @@ const blocks = {
   handoff: ComposeBlock,
   style: QuickStyle,
   architecture: ArchitectureBlock,
-  quiz: QuizBlock
+  quiz: QuizBlock,
+  api: ApiBlock,
+  // Ticket 30: Befunde, Belege und Prüfungen, nur zum Lesen.
+  report: ReportBlock
 } satisfies Record<QuickTypeName, Component>
 </script>
 

@@ -20,6 +20,7 @@ import { quizFrameSchema } from '../interactions/quick/quiz'
 import { quizActionSchema } from '../interactions/quiz-run'
 import { quizRunViewSchema } from '../interactions/quiz-run-view'
 import { composeNodesSchema, composeValuesSchema } from '../interactions/quick/compose-tree'
+import { reportFrameSchema } from '../interactions/quick/report'
 import { styleFrameSchema } from '../interactions/quick/style'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { event, message, none, request, schemaOf } from './define'
@@ -64,6 +65,7 @@ const item = schemaOf<FrameItem>()(
     architecture: v.exactOptional(c4ModelSchema),
     quiz: v.exactOptional(quizFrameSchema),
     quizRun: v.exactOptional(quizRunViewSchema),
+    report: v.exactOptional(reportFrameSchema),
     sent: v.exactOptional(sent),
     mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
     proposal: v.exactOptional(v.object({ action: localIdSchema, data: proposalData })),
