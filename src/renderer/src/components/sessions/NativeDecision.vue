@@ -30,6 +30,7 @@ const toolCall = computed(() => {
   const [first = '', ...input] = item.subject.split('\n')
   return { name: item.tool ?? first, input: input.join('\n') }
 })
+const subject = computed(() => (toolCall.value ? toolCall.value.input || '{}' : request.value?.subject))
 const warningId = useId()
 const description = computed(() => (command.value ? warningId : undefined))
 const folder = computed(() => active.value?.config.cwd)
@@ -122,11 +123,8 @@ function rejected(decision: string, reason: NativeReason) {
     <strong>{{ t.nativeDecision[request.kind] }}</strong>
     <div class="folder">{{ folder }}</div>
     <div>{{ details }}</div>
-    <template v-if="toolCall">
-      <code class="tool-name">{{ toolCall.name }}</code>
-      <pre v-if="toolCall.input" class="tool-input" tabindex="0">{{ toolCall.input }}</pre>
-    </template>
-    <pre v-else tabindex="0">{{ request.subject }}</pre>
+    <code v-if="toolCall" class="tool-name">{{ toolCall.name }}</code>
+    <pre tabindex="0">{{ subject }}</pre>
     <template v-if="request.change">
       <strong>{{ t.nativeOptions.change[request.change.operation] }}</strong>
       <pre class="preview" tabindex="0">{{ request.change.preview }}</pre>
@@ -134,7 +132,7 @@ function rejected(decision: string, reason: NativeReason) {
     <span :id="warningId" v-show="!question">{{ warning }}</span>
     <NativeQuestionInput v-if="question" v-model="text" :choices="request.choices" :locked="locked" />
     <div class="actions" @keydown.enter.space.capture="ignoreRepeat">
-      <span v-if="status" role="status">{{ status }}</span>
+      <span role="status">{{ status }}</span>
       <button class="button" type="button" :disabled="locked" @click="decide('deny')">
         {{ t.nativeDecision.deny }}
       </button>

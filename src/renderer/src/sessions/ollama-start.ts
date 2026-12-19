@@ -8,7 +8,7 @@ import type { OllamaModel, OllamaStatus } from '../../../shared/sessions/ollama'
 export type OllamaStartState = 'missing' | 'stopped' | 'empty' | 'no-tools' | 'ready'
 
 /** Das Modell für `ollama pull`, wenn keines mit Werkzeugen da ist (G19). */
-export const OLLAMA_SUGGESTED_MODEL = 'qwen3:1.7b'
+const OLLAMA_SUGGESTED_MODEL = 'qwen3:1.7b'
 
 export function ollamaStartState(status: OllamaStatus): OllamaStartState {
   const { availability, models } = status

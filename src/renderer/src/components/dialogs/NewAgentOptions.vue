@@ -6,6 +6,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useNativeStart } from '../../composables/use-native-start'
 import NativeStartPermissions from './NativeStartPermissions.vue'
 import OllamaStartOptions from './OllamaStartOptions.vue'
+import NativeStartAccess from './NativeStartAccess.vue'
 import { useOllamaStart } from '../../composables/use-ollama-start'
 import { targets } from '../../../../shared/provider-settings'
 import type { TemplateAgent } from '../../../../shared/workflow/template-agent'
@@ -45,6 +46,8 @@ const {
 const ollama = props.instanceId === targets.ollama.instanceId
 const { status: loaded, think, preferred, recheck } = useOllamaStart(ollama, { model, effort, check })
 const ollamaStatus = computed(() => (ollama ? loaded.value : undefined))
+/** Die allgemeine Modellwahl; bei Ollama wählt `OllamaStartOptions.vue` das Modell mit seiner Fähigkeit. */
+const anyModel = computed(() => connection.value === 'ready' && !ollamaStatus.value)
 const role = ref<DefaultAgent | ''>('')
 const agent = computed(() => (props.allowRoles && role.value ? t.value.inboxProfile.presets[role.value] : undefined))
 function start(name: string, prompt: string) {
@@ -71,6 +74,9 @@ const accessAction = computed(() => {
 })
 const showRoles = computed(() => props.allowRoles && connection.value === 'ready')
 const missingFolder = computed(() => connection.value === 'ready' && !folder.value)
+const alert = computed(() => (missingFolder.value ? words.value.missingFolder : error.value))
+const alertId = computed(() => (missingFolder.value ? 'missing-location' : undefined))
+const billing = computed(() => (claude ? words.value.claude.billing : undefined))
 const checkLocked = computed(() => accessAction.value?.method === 'connection' && locked.value)
 const canDisconnect = computed(
   () => !claude && authenticated.value && (connection.value === 'ready' || connection.value === 'unavailable')
@@ -88,32 +94,25 @@ defineExpose({ start, canStart, locked, accepted, profile })
       :locked="modelLocked"
       @recheck="recheck"
     />
-    <div v-else class="access">
-      <div class="provider-summary">
-        <span role="status" aria-atomic="true" :class="{ ready: connection === 'ready' }">{{ status }}</span>
-      </div>
-      <button
-        v-if="accessAction"
-        class="button"
-        :class="{ 'sign-in': accessAction.method === 'signIn' }"
-        type="button"
-        :disabled="checkLocked"
-        @click="check(accessAction.method)"
-      >
-        {{ accessAction.label }}
-      </button>
-      <button v-if="canDisconnect" class="button quiet sign-out" type="button" :disabled="locked" @click="disconnect">
-        {{ t.nativeChat.nativeManagement.disconnect }}
-      </button>
-    </div>
-    <small v-if="claude" class="claude-hint">{{ words.claude.billing }}</small>
+    <NativeStartAccess
+      v-else
+      :status="status"
+      :ready="connection === 'ready'"
+      :action="accessAction"
+      :check-locked="checkLocked"
+      :can-disconnect="canDisconnect"
+      :locked="locked"
+      :hint="billing"
+      @check="check"
+      @disconnect="disconnect"
+    />
+    <label v-if="anyModel" class="field">
+      <span class="caption">{{ modelLabel }}</span>
+      <select v-model="model" :disabled="modelLocked">
+        <option v-for="id in models" :key="id" :value="id">{{ id }}</option>
+      </select>
+    </label>
     <template v-if="connection === 'ready'">
-      <label v-if="!ollamaStatus" class="field">
-        <span class="caption">{{ modelLabel }}</span>
-        <select v-model="model" :disabled="modelLocked">
-          <option v-for="id in models" :key="id" :value="id">{{ id }}</option>
-        </select>
-      </label>
       <label class="field">
         <span class="caption">{{ words.folder }}</span>
         <select
@@ -139,8 +138,7 @@ defineExpose({ start, canStart, locked, accepted, profile })
       <NativeStartPermissions v-model="profile" :available="fileApproval" :coding="coding" :locked="locked" />
     </template>
     <DefaultAgentChoice v-if="showRoles" v-model="role" :disabled="locked" />
-    <p v-if="missingFolder" id="missing-location" role="alert">{{ words.missingFolder }}</p>
-    <p v-if="error" role="alert">{{ error }}</p>
+    <p v-if="alert" :id="alertId" role="alert">{{ alert }}</p>
   </div>
 </template>
 <style scoped>
@@ -148,33 +146,6 @@ defineExpose({ start, canStart, locked, accepted, profile })
   display: grid;
   gap: 12px;
   min-width: 0;
-}
-.access {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.provider-summary {
-  flex: 1 1 230px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
-}
-.claude-hint {
-  color: var(--muted);
-  font-size: var(--text-s);
-  line-height: 1.5;
-  grid-column: 1/-1;
-}
-[role='status'] {
-  color: var(--muted);
-  font-size: var(--text-m);
-}
-.ready {
-  margin-left: auto;
 }
 [role='alert'] {
   color: var(--red);
@@ -189,9 +160,7 @@ select {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: end;
   }
-  .agent-options > [role='alert'],
-  .agent-options > .ollama-options,
-  .access {
+  .agent-options > [role='alert'] {
     grid-column: 1/-1;
   }
 }

@@ -121,7 +121,7 @@ const notice = computed(() =>
     <p data-find-text>{{ event.text }}</p>
   </details>
   <p v-else-if="notice" role="status" data-find-text>{{ notice }}</p>
-  <NativeNewSession v-if="contextFull" />
+  <NativeNewSession v-if="contextFull" class="retry-task" />
   <button
     v-if="canRetry"
     class="button retry-task"

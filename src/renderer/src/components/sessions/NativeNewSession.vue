@@ -12,12 +12,3 @@ const sidebar = useSidebarActions()
     {{ messages.sessionDialogs.newSession.title }}
   </button>
 </template>
-
-<style scoped>
-.new-session {
-  align-self: flex-start;
-  font-size: var(--text-m);
-  min-height: 28px;
-  padding: 3px 8px;
-}
-</style>
