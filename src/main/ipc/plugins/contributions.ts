@@ -46,8 +46,11 @@ export interface MainContributions {
   trayArrived?(): void
   /** Stellt eine Nachricht des Workflows zu (Inbox: ein neues Gespräch, erweiterungen/18). */
   agentDelivery?(environment: AbsolutePath, message: AgentMessage): Promise<AgentDelivery>
-  /** Die Gespräche der Prüfung für den Workflow (Inbox: Lesemodell und Wurzel des Ordners). */
-  reviewInbox?: ReviewInbox
+  /**
+   * Die Gespräche der Prüfung für den Workflow (Inbox: Lesemodell und Wurzel des Ordners); `undefined`, wenn sie vor
+   * ihrem Start gefragt wird und keine bietet (erweiterungen/19).
+   */
+  reviewInbox?: ReviewInbox | undefined
 }
 
 /**
@@ -94,7 +97,8 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
      * `Disposable` nimmt sie heraus und gibt frei, was sie je offenem Ordner hielt; die Ordner bleiben offen.
      */
     add(id: string, contributions: MainContributions): Disposable {
-      const entry: Entry = { id, contributions: { ...contributions }, opened: new Map() }
+      // Nicht kopiert: Die Beiträge einer Erweiterung vor ihrem Start lesen erst beim Fragen (erweiterungen/19).
+      const entry: Entry = { id, contributions, opened: new Map() }
       all.add(entry)
       for (const root of roots) open(entry, root)
       return {

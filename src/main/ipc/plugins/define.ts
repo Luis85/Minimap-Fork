@@ -14,6 +14,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
 import type { AppRouter } from '../sender'
 import type { MainContributions } from './contributions'
+import { lazyContributions, proxyRoutes, recordingRouter, routedChannels } from './core-activation'
 
 /** Die Erweiterungen, die `P` in seinen Daten nutzt (`uses`). */
 type UsesOf<P extends Plugin> = NonNullable<P['uses']>[number]
@@ -63,8 +64,9 @@ interface MainPlugin<P extends Plugin, Parts, Provided, U> {
    */
   provides?(parts: Parts, used: UsedOf<U>, scope: PluginScope): Provided
   /**
-   * @unstable `parts` reicht Ports und Dienste des Kerns durch, bis API v1 (erweiterungen/09) ein Kontextobjekt
-   * bringt; nur für Kern-Erweiterungen (`docs/breaking-changes.md`, erweiterungen/04).
+   * @internal `parts` reicht Ports und Dienste des Kerns durch (nur Kern, nie im Typenpaket); welche Glieder je
+   * Erweiterung erlaubt sind, hält `tests/lint/core-glieder.test.ts` fest (erweiterungen/19). Gerufen beim ersten
+   * Gebrauch mit einem Router, der die Handler aufzeichnet (`./core-activation.ts`).
    */
   routes(
     router: AppRouter,
@@ -122,29 +124,40 @@ type ContributionSink = { add(id: string, contributions: MainContributions): Dis
 export interface StartOptions {
   parent?: ParentScope | undefined
   contributions?: ContributionSink | undefined
+  /** Ein Start beim ersten Gebrauch schlug fehl (erweiterungen/19): Der Schalter gleicht ab. */
+  onFailed?: ((id: string, failure: FailureReason) => void) | undefined
 }
 
-/** Gestartet mit seinem Bereich, oder fehlgeschlagen mit Grund: Ein Start, der wirft, gibt seinen Bereich frei. */
+/** Angemeldet mit seinem Bereich; gestartet wird beim ersten Gebrauch (`./core-activation.ts`). */
 type StartResult = { ok: true; scope: Scope } | { ok: false; failure: FailureReason }
 
+/** Was ein Start beim ersten Gebrauch ergibt: die echten Handler je Kanal und Beiträge. */
+interface Activated {
+  readonly handlers: ReadonlyMap<string, (input: unknown, sender: never) => unknown>
+  readonly contributed: MainContributions | undefined
+}
+
 /**
- * Startet einzelne Haupt-Teile der Liste, jeden in einem eigenen Kind-`Scope`: erst seine Dienste (`provides`), dann
- * seine Routen, dann seine Beiträge. Wer eine andere Erweiterung nutzt, bekommt deren Dienst vom letzten Start; die
- * Folge wählt der Aufrufer (`switchedOrder`). Je Erweiterung (`id`) ihr Bereich; er endet mit
- * `parent` oder vorher für sich, wenn sie abgeschaltet wird. Wirft ein Teil, endet sein Bereich sofort, er gilt als
- * fehlgeschlagen (`load-failed`), und die übrigen starten weiter. `closing` sagt, ob noch etwas von ihr schließt.
+ * Meldet einzelne Haupt-Teile der Liste an, jeden in einem eigenen Kind-`Scope`, und startet sie beim ersten Gebrauch
+ * (erweiterungen/19): Bis dahin stehen nur Stellvertreter ihrer Bereiche und ihrer Beiträge. Beim Start erst, was sie
+ * nutzt (`uses`), dann ihre Dienste (`provides`), dann ihre Routen, dann ihre Beiträge. Je Erweiterung (`id`) ihr
+ * Bereich; er endet mit `parent` oder vorher für sich, wenn sie abgeschaltet wird. Wirft ihr Start, endet ihr Bereich,
+ * die auslösende Anfrage bekommt `not-running`, und `onFailed` meldet `load-failed`. `closing` sagt, ob noch etwas von
+ * ihr schließt.
  */
 export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
   list: L,
   router: AppRouter,
   parts: PartsOf<L>,
   log: Pick<Logger, 'error'>,
-  { parent, contributions }: StartOptions = {}
+  { parent, contributions, onFailed }: StartOptions = {}
 ) {
   // Je Teil mit seinen eigenen Typen; hier zählt nur, dass `parts` allen genügt (geprüft an der Signatur).
   type Runnable = MainPlugin<Plugin, PartsOf<L>, unknown, Readonly<Record<string, unknown>>>
   const byId = new Map(list.map((part) => [part.plugin.id, part as unknown as Runnable] as const))
   const provided = new Map<string, unknown>()
+  /** Je angemeldeter Erweiterung ihr Start; `true`, wenn sie läuft. */
+  const activators = new Map<string, () => boolean>()
   const closing = new Map<string, Promise<void>>()
 
   /** Merkt, was von `id` noch schließt; fertig, nimmt es sich heraus. */
@@ -171,16 +184,19 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
     }
   }
 
-  function run(id: string, part: Runnable, scope: Scope): void {
+  /** Startet den Teil: erst, was er nutzt, dann Dienste, Routen (aufgezeichnet) und Beiträge. */
+  function run(id: string, part: Runnable, scope: Scope): Activated {
+    for (const name of part.plugin.uses ?? [])
+      if (!activators.get(name)?.()) throw new Error(`Erweiterung ${name} läuft nicht`)
     const used = Object.fromEntries((part.plugin.uses ?? []).map((name) => [name, provided.get(name)]))
     const own = { provided: part.provides?.(parts, used as never, pluginScope(id, scope)), used: used as never }
     provided.set(id, own.provided)
+    const recording = recordingRouter(routedChannels(part.plugin.contract))
     for (const area of Object.values<Disposable>(
-      part.routes(router, parts, ...([own] as OwnArgs<unknown, Readonly<Record<string, unknown>>>))
+      part.routes(recording.router, parts, ...([own] as OwnArgs<unknown, Readonly<Record<string, unknown>>>))
     ))
       scope.own(area)
-    const contributed = part.contributes?.(own)
-    if (contributed && contributions) scope.own(contributions.add(id, contributed))
+    return { handlers: recording.handlers, contributed: part.contributes?.(own) }
   }
 
   return {
@@ -189,15 +205,37 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
       const part = byId.get(id)
       if (!part) return undefined
       const scope = new Scope(log, `Erweiterung ${id}`, parent)
-      try {
-        run(id, part, scope)
-        return { ok: true, scope }
-      } catch (error) {
-        log.error(`Erweiterung ${id} starten`, error)
-        provided.delete(id)
-        scope.dispose()
-        return { ok: false, failure: 'load-failed' }
+      // Der Zustand gehört diesem Bereich: Aus und wieder an startet neu.
+      let state: 'idle' | 'starting' | 'failed' | Activated = 'idle'
+      const activate = (): Activated | undefined => {
+        if (state === 'idle') {
+          state = 'starting'
+          try {
+            state = run(id, part, scope)
+          } catch (error) {
+            log.error(`Erweiterung ${id} starten`, error)
+            state = 'failed'
+            provided.delete(id)
+            scope.dispose()
+            // Nach der laufenden Anfrage: Der Schalter gleicht ab, ohne in ihr zu enden.
+            queueMicrotask(() => onFailed?.(id, 'load-failed'))
+          }
+        }
+        return typeof state === 'object' ? state : undefined
       }
+      const activator = () => activate() !== undefined
+      activators.set(id, activator)
+      scope.own({ dispose: () => void (activators.get(id) === activator && activators.delete(id)) })
+      for (const area of proxyRoutes(router, part.plugin.contract, () => activate()?.handlers)) scope.own(area)
+      const started = () => (typeof state === 'object' ? state.contributed : undefined)
+      if (part.contributes && contributions)
+        scope.own(
+          contributions.add(
+            id,
+            lazyContributions(started, () => activate()?.contributed)
+          )
+        )
+      return { ok: true, scope }
     },
     /** Was von `id` beim letzten Abschalten noch schließt; nichts mehr: `undefined`. */
     closing: (id: string): Promise<void> | undefined => closing.get(id)

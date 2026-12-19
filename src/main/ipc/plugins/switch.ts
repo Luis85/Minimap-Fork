@@ -31,7 +31,15 @@ export function switchMainPlugins<L extends readonly AnyMainPlugin[]>(
   log: Pick<Logger, 'error'>,
   { settings, ...options }: SwitchOptions
 ): Switched {
-  const starter = mainPluginStarter(list, router, parts, log, options)
+  // Ein später Fehlschlag (beim ersten Gebrauch, erweiterungen/19) gilt wie einer beim Start.
+  const onFailed = (id: string, failure: FailureReason): void => {
+    const scope = running.get(id)
+    if (!scope) return
+    stop(id, scope)
+    failures.set(id, failure)
+    apply()
+  }
+  const starter = mainPluginStarter(list, router, parts, log, { ...options, onFailed })
   // In der Folge des Starts: Rückwärts enden Nutzer vor dem, was sie nutzen.
   const usesOf = (id: string): readonly string[] => starter.plugins.find((plugin) => plugin.id === id)?.uses ?? []
   const running = new Map<string, Scope>()

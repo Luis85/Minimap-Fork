@@ -14,9 +14,12 @@ import { contractOf } from '@src/shared/plugins/registry'
 import { routeHarness } from '@tests/support/route-harness'
 
 /** Die kleinsten Teile: Die Dienste halten sie nur, bis eine Anfrage kommt. */
+/** Das Journal der Inbox: geöffnet erst, wenn sie startet (erweiterungen/19). */
+const journal = vi.fn(() => async () => ({ reason: 'unavailable' as const }))
+
 function parts() {
   return {
-    ports: { inboxJournal: () => async () => ({ reason: 'unavailable' as const }) },
+    ports: { inboxJournal: journal },
     policy: {},
     platform: { id: 'linux' },
     agentProvider: {},
@@ -66,6 +69,7 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
         'environmentOpened',
         'keepsAlive',
         'ownSessions',
+        'reviewInbox',
         'running',
         'tray',
         'trayArrived'
@@ -78,8 +82,21 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     expect(given?.tray?.()).toBeUndefined()
   })
 
+  it('vor dem ersten Gebrauch baut sie keinen Dienst; ein auslösender Beitrag startet sie (erweiterungen/19)', async () => {
+    journal.mockClear()
+    const given = start().added.get('inbox')
+    expect(given?.running?.()).toBe(0)
+    expect(given?.keepsAlive?.()).toBe(false)
+    expect(journal).not.toHaveBeenCalled()
+    await given?.ownSessions?.()
+    expect(journal).toHaveBeenCalledOnce()
+    await given?.ownSessions?.()
+    expect(journal).toHaveBeenCalledOnce()
+  })
+
   it('abgeschaltet schließt sie ihre Zustellung; ein neuer Start wartet, bis die Journale zu sind (erweiterungen/08)', async () => {
-    const { scope, starter } = start()
+    const { scope, starter, added } = start()
+    await added.get('inbox')?.ownSessions?.()
     expect(starter.closing('inbox')).toBeUndefined()
     scope.dispose()
     const closing = starter.closing('inbox')
@@ -88,8 +105,9 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     expect(starter.closing('inbox')).toBeUndefined()
   })
 
-  it('nennt beim Beenden ihre laufenden Turns mit Texten aus ihrem Katalog (erweiterungen/08)', () => {
+  it('nennt beim Beenden ihre laufenden Turns mit Texten aus ihrem Katalog (erweiterungen/08)', async () => {
     const given = start().added.get('inbox')
+    await given?.ownSessions?.()
     expect(given?.closing?.(1)).toBe('1 Inbox-Turn wird beendet.')
     expect(given?.closing?.(3)).toBe('3 Inbox-Turns werden beendet.')
   })

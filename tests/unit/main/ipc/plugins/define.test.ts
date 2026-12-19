@@ -83,6 +83,8 @@ describe('Haupt-Teile der Erweiterungen (erweiterungen/03)', () => {
   it('Abschalten gibt alles frei, was die Erweiterung angemeldet hat, und nur das', async () => {
     released.mockClear()
     const { route, scopes } = started()
+    // Gestartet wird beim ersten Gebrauch (erweiterungen/19); erst dann hat sie etwas angemeldet.
+    expect(await route.call(ping, 'a', window)).toBe('pong:a')
     scopes.get('probe')?.dispose()
     expect(released).toHaveBeenCalledWith('probe')
     await expect(route.call(ping, 'a', window)).rejects.toThrow('Kein Handler für probe.ping.')
