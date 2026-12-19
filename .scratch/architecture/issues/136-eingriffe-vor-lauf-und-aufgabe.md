@@ -41,3 +41,9 @@ Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflo
 ## Comments
 
 2026-12-19 (Orchestrator): 128 hat die Stellen gebaut: `beforeTask` in `src/main/workflows/monitor/dispatch.ts:54` (abgewartet in Zeile 107) und `beforeRun` in `src/main/workflows/monitor/index.ts:98` (abgewartet in `index.ts:167`, `:201`, `triggers/index.ts:157`, `monitor/children.ts:77`). Nicht abgedeckt sind Neustart und Abzweig (`applyControl`, synchron). Sie müssen auch über `beforeRun` laufen, sonst umgeht ein Neustart den Eingriff (zusätzliches Kriterium). `task-ended` mit `rejected` gibt es schon im Katalog.
+
+2026-12-19 (Orchestrator): Gebaut in Welle 4 (e203154e1, 8ddc0768d, 56f48a997, 0e304e08a, 429564080). Die Prüfung folgt am Ende. Offen für die Durchsicht:
+1. **Lücke ohne Prüfung beim App-Start (P1, verletzt fail-closed):** Bevor der Host zum ersten Mal `refresh` gemacht hat, kennt die Kette die Nutzer-Eingreifer nicht.
+2. **Unvollständiges Journal nach einem Absturz:** Erlaubte und geänderte Eingriffe einer Aufgabe fehlen, wenn die App mitten in der Aufgabe abstürzt.
+3. **Reihenfolge der Nutzer-Erweiterungen:** Sie folgt dem Host (`hostOrder`), nicht der Installation; einen Installationszeitpunkt gibt es nicht.
+4. **Neue Felder** `by` und `reason` in `run-ended` und `task-ended`.
