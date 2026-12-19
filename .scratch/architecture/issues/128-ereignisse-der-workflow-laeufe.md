@@ -1,0 +1,37 @@
+# 128: Ereignisse der Workflow-Läufe
+
+**What to build:** Läufe melden ihre Übergänge als `workflow.*`, aus einer Stelle im Laufjournal, damit Erweiterungen, die CLI und andere Workflows darauf reagieren können, ohne das Journal der Läufe abzufragen.
+
+**Type:** task
+
+**Blocked by:** 123, 125
+
+**Status:** needs-triage
+
+Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflows-git.md) (E2, Offen 1), workflows/12 (Laufjournal), workflows/16 (Läufe überwachen), `src/shared/workflows/journal.ts`.
+
+## Entscheidungen
+
+Vorschlag, bei der Triage zu bestätigen:
+
+- `workflow.run-started`: `environment`, `workflow`, `run`, `trigger` (`manual`, `event`, `schedule`, `completion`), `source` (Lauf-ID des auslösenden Laufs; kann fehlen).
+- `workflow.run-waiting`: `run`, `for` (`human`, `event`, `timer`, `agent`). Das ist der Status „wartet auf dich“ als Wort, nicht als Meldung (keine Benachrichtigung).
+- `workflow.run-resumed`: `run`.
+- `workflow.run-ended`: `run`, `outcome` (`completed`, `failed`, `stopped`, `cancelled`).
+- `workflow.task-ended`: `run`, `task` (Kennung des Knotens), `outcome` (`completed`, `failed`, `skipped`). Nur für Aufgaben, nicht für Gateways oder Flüsse (Q34).
+- `workflow.activation-changed`: `environment`, `workflow`, `state` (`active`, `paused`, `off`), etwa wenn Q71 eine Aktivierung aussetzt.
+- Simulation und Testläufe (`testNodeId`) melden nichts.
+- Einzige Stelle: der Übergang, der den Prüfpunkt ins Laufjournal schreibt. Ereignis und Prüfpunkt kommen in derselben Reihenfolge.
+
+## Abnahmekriterien
+
+- [ ] Die bestätigten Ereignisse stehen im Katalog des Kerns (Bereich `workflow`, mit `coreEvent()`) und in `ORIGINS` mit genau einer Stelle.
+  - Prüfung: standard · Lint-Test grün · manual
+- [ ] Ein Lauf vom Start über Warten bis zum Ende meldet die Folge in der Reihenfolge seiner Prüfpunkte. Ein Neustart der App meldet keinen Übergang doppelt.
+  - Prüfung: review · Unit-Test über die Ablaufsteuerung mit Fake-Sink, auch nach Wiederaufnahme · manual
+- [ ] Simulationen und Testläufe melden nichts.
+  - Prüfung: standard · Unit-Test · manual
+- [ ] Die Doku der Workflows (`docs/workflows.md`) nennt die Ereignisse.
+  - Prüfung: standard · Abschnitt vorhanden · manual
+
+## Comments
