@@ -45,7 +45,9 @@ describe('Kurzformat choice über MCP', () => {
     expect(create.inputSchema.properties?.['content']).toEqual({
       type: 'object',
       required: ['type'],
-      properties: { type: { enum: ['custom', 'choice', 'compose', 'budget', 'scope', 'architecture'] } },
+      properties: {
+        type: { enum: ['custom', 'choice', 'compose', 'budget', 'scope', 'sources', 'bug', 'handoff', 'architecture'] }
+      },
       additionalProperties: true
     })
     expect(agent.client.getServerVersion()).toMatchObject({ name: 'minimap-interactions', version: '1.12.0' })
@@ -68,7 +70,7 @@ describe('Kurzformat choice über MCP', () => {
     })
     const capabilities = (await agent.call('get_capabilities')).structured
     expect(capabilities).toMatchObject({
-      contentTypes: ['custom', 'choice', 'compose', 'budget', 'scope', 'architecture'],
+      contentTypes: ['custom', 'choice', 'compose', 'budget', 'scope', 'sources', 'bug', 'handoff', 'architecture'],
       levels: ['quick', 'compose', 'custom']
     })
   })

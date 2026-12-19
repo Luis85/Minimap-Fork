@@ -66,6 +66,11 @@ function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> 
       : undefined
   }
   if (leaf.kind === 'text') return undefined
+  // Ticket 45: Mehrfach- und Einzelwahl prüfen ihre Optionen wie eine Auswahl.
+  if (leaf.kind === 'many' || leaf.kind === 'single') {
+    const repeat = firstRepeat(leaf.options.map((option) => option.id))
+    return repeat === undefined ? undefined : breach(`${path}/options/${repeat}/id`, 'unique_ids')
+  }
   const entries = leaf.kind === 'choice' ? leaf.options : leaf.items
   const field = leaf.kind === 'choice' ? 'options' : 'items'
   const twice = firstRepeat(entries.map((entry) => entry.id))

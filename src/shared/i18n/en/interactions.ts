@@ -92,6 +92,9 @@ export const interactions: InteractionMessages = {
     compose: 'Composition',
     budget: 'Day plan',
     scope: 'Task scope',
+    sources: 'Sources',
+    bug: 'Bug report',
+    handoff: 'Handoff',
     architecture: 'Architecture'
   },
   recommended: 'Recommended',
@@ -132,5 +135,17 @@ export const interactions: InteractionMessages = {
     acceptance: 'Done when',
     noBounds: 'No limits'
   },
-  nextVersion: { checking: 'Checking new version', blocked: 'New version blocked' }
+  nextVersion: { checking: 'Checking new version', blocked: 'New version blocked' },
+  fields: {
+    sourceIds: 'Sources',
+    platformId: 'Platform',
+    steps: 'Steps',
+    expected: 'Expected',
+    actual: 'Actual',
+    result: 'Result',
+    open: 'Open',
+    next: 'Next step',
+    owner: 'Owner',
+    picked: (count, total) => `${count} of ${total} selected`
+  }
 }
