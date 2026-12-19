@@ -21,6 +21,7 @@ import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WI
 import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
 import { BACKLOG_SECTIONS } from './workflow/backlog'
+import { MCP_ENDPOINT_DEFAULT_PORT, MCP_ENDPOINT_MAX_PORT, MCP_ENDPOINT_MIN_PORT } from './mcp/endpoint'
 import { corePlugins } from './plugins'
 import { CLI_NAME } from './plugins/define'
 import { settingsOf, withPlugins } from './plugins/registry'
@@ -215,7 +216,26 @@ const CORE_SETTINGS = {
    * Die abgeschalteten Erweiterungen, mit ihrer `id` (erweiterungen/07, Q11): Ohne Eintrag ist jede an. Eine
    * Kennung ohne Erweiterung bleibt stehen und zählt nicht (`switchedOrder`); eine, die keine sein kann, fällt weg.
    */
-  disabledPlugins: v.optional(listOf(v.pipe(v.string(), v.maxLength(100), v.regex(CLI_NAME))), (): string[] => [])
+  disabledPlugins: v.optional(listOf(v.pipe(v.string(), v.maxLength(100), v.regex(CLI_NAME))), (): string[] => []),
+  /** „Mit der App starten“ für den MCP-Endpunkt (mcp-server/03, Q3): ab Werk aus. */
+  mcpEndpointAutoStart: v.optional(v.boolean(), false),
+  /** Der feste Port des MCP-Endpunkts (Q10); die Oberfläche ändert ihn nur im gestoppten Zustand (Q26). */
+  mcpEndpointPort: v.optional(
+    v.pipe(v.number(), v.integer(), v.minValue(MCP_ENDPOINT_MIN_PORT), v.maxValue(MCP_ENDPOINT_MAX_PORT)),
+    MCP_ENDPOINT_DEFAULT_PORT
+  ),
+  /**
+   * Der Schalter des Servers „extensions“ am MCP-Endpunkt (mcp-server/04, Q5): an ab Werk, wirkt nur, solange der
+   * Endpunkt läuft. Aus antwortet `/mcp/extensions` mit `server-disabled`, und seine Verbindungen enden. Sessions, die
+   * Minimap startet, bekommen den Server weiter über stdio (Q6).
+   */
+  mcpServerExtensions: v.optional(v.boolean(), true),
+  /**
+   * Der Schalter der Inbox am MCP-Endpunkt (mcp-server/05, Q5): an ab Werk wie „extensions“, wirkt nur, solange der
+   * Endpunkt läuft. Aus antwortet `/mcp/inbox` mit `server-disabled`, und seine Verbindungen enden. Der stdio-Weg
+   * `minimap-inbox` bleibt davon unberührt (Q12, Q15).
+   */
+  mcpServerInbox: v.optional(v.boolean(), true)
 }
 
 /**

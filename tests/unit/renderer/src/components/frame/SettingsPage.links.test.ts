@@ -97,8 +97,8 @@ describe('Seite Einstellungen: Sprung zu einer Gruppe (app-rahmen/75)', () => {
     const providers = wrapper.get('#settings-providers').element
     providers.getBoundingClientRect = () => ({ ...new DOMRect(0, -300, 100, 100), toJSON: () => ({}) })
     await wrapper.get('.body').trigger('scroll')
-    // Die letzte Gruppe: seit erweiterungen/07 die Erweiterungen.
-    expect(store.visible).toBe('extensions')
+    // Die letzte Gruppe: seit mcp-server/07 die MCP-Server.
+    expect(store.visible).toBe('mcp-server')
   })
 
   it('ein Sprung vor dem Erscheinen gilt, sobald die Seite steht', async () => {

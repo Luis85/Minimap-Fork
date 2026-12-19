@@ -57,7 +57,8 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/75, Entscheidung 
       'Dokumente',
       'Anbieter',
       'Dieser Ordner',
-      'Erweiterungen'
+      'Erweiterungen',
+      'MCP-Server'
     ])
     expect(outline(wrapper).get('ul').attributes('aria-label')).toBe('Einstellungen')
   })
@@ -90,7 +91,7 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/75, Entscheidung 
 
   it('Tastatur: ein Tabstopp in der Gliederung, Pfeil runter wandert; der Fokus aus dem Ribbon landet dort', async () => {
     const wrapper = await panel()
-    expect(rows(wrapper).map((row) => row.attributes('tabindex'))).toEqual(['0', '-1', '-1', '-1', '-1'])
+    expect(rows(wrapper).map((row) => row.attributes('tabindex'))).toEqual(['0', '-1', '-1', '-1', '-1', '-1'])
     await (wrapper.vm as unknown as { focusCurrent(): Promise<void> }).focusCurrent()
     expect(document.activeElement).toBe(rows(wrapper)[0]!.element)
     await rows(wrapper)[0]!.trigger('keydown', { key: 'ArrowDown' })
@@ -115,7 +116,8 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/75, Entscheidung 
       'Documents',
       'Providers',
       'This folder',
-      'Extensions'
+      'Extensions',
+      'MCP servers'
     ])
   })
 })

@@ -20,7 +20,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/
 
 ## Project
 
-Minimap is an open-source desktop app (MIT) for macOS (Apple silicon), Windows x64 and, experimentally, Linux. One window shows an environment (Umgebung: a project folder) with its Claude Code sessions, a file explorer with preview and editing, and the workflow board for the Markdown tickets under `.scratch/`. It is for developers and teams who build with Claude Code agents. What matters most: restrained toward Claude Code (no hooks, no changes to its configuration), careful with running work (never two processes writing into one session), calm instead of intrusive, and status always also shown as a word. The UI is German and English; docs and tickets are mostly German. See `README.md`, `PRODUCT.md` and `GLOSSARY.md`.
+Minimap is an open-source desktop app (MIT) for macOS (Apple silicon), Windows x64 and, experimentally, Linux. One window shows an environment (Umgebung: a project folder) with its Claude Code sessions, a file explorer with preview and editing, and the workflow board for the Markdown tickets under `.scratch/`. It is for developers and teams who build with Claude Code agents. What matters most: restrained toward Claude Code (no hooks, no changes to its configuration except its own MCP entries in a project file, only on click; ADR 0028), careful with running work (never two processes writing into one session), calm instead of intrusive, and status always also shown as a word. The UI is German and English; docs and tickets are mostly German. See `README.md`, `PRODUCT.md` and `GLOSSARY.md`.
 
 ## Conventions
 

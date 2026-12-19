@@ -66,4 +66,16 @@ describe('Einrichtung und Verbindung', () => {
     expect(wrapper.text()).toContain('Coordinator verified · MCP executable found')
     wrapper.unmount()
   })
+  it('zeigt nur die MCP-Konfiguration; die Liste „Zugriffe“ bleibt in den Inbox-Einstellungen (mcp-server/09, Q28)', async () => {
+    const configuration = vi.fn().mockResolvedValue({
+      value: { configuration: '{}', environment: 'Test', version: 2, verified: false, installed: true }
+    })
+    const list = vi.fn().mockResolvedValue({ value: { grants: [], trust: 'approval' } })
+    const { wrapper } = mountWithApp(InboxConnections, { api: { inboxAccess: { configuration, list } } })
+    await flushPromises()
+    expect(wrapper.text()).toContain('MCP-Konfiguration')
+    expect(wrapper.text()).not.toContain('Zugriffe')
+    expect(list).not.toHaveBeenCalled()
+    wrapper.unmount()
+  })
 })
