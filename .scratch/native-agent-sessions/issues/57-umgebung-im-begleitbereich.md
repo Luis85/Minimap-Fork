@@ -1,26 +1,32 @@
-# 57: Umgebung und Hintergrundaufgaben in der Begleitfläche
+# 57: Umgebung und Dateien in der Begleitfläche
 
-**What to build:** Ein Reiter **Umgebung** in der Begleitfläche einer Agenten-Session (`NativeWorkspace.vue`, `NativeCompanions.vue`) nach Entscheidung 6 der [Spec](../spec.md): wo die Session arbeitet, was sie im Hintergrund laufen hat und welche Dateien sie erzeugt hat, wie die Seitenleiste der Claude-Desktop-App.
+**What to build:** Ein Reiter **Umgebung** in der Begleitfläche einer Agenten-Session (`NativeWorkspace.vue`, `NativeCompanions.vue`): wo die Session arbeitet und welche Dateien sie erzeugt hat, wie die Seitenleiste der Claude-Desktop-App. Die Hintergrundaufgaben folgen in 58.
 
-**Type:** feature
+**Plan:** Entscheidungen 6 und 7 der [Spec](../spec.md); Entwurf `NativeEnvironment.vue` im [Clickdummy](../prototype/umgebung/README.md), ohne den Abschnitt Hintergrundaufgaben.
 
-**Status:** needs-triage
+**Type:** task
+
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
-- [ ] Der Reiter **Umgebung** steht in der Begleitfläche neben Vorschau, Änderungen und Team; die Wahl bleibt je Session gespeichert wie bei den anderen Reitern (`nativeCompanions`).
-- [ ] Abschnitt **Umgebung**: Lokal, Ordner mit übergeordnetem Pfad, Branch, Repository, die übrigen Worktrees je eine Zeile mit Branch, **Anweisungen** (Datei öffnet sie, sonst **Hinzufügen**), **Gedächtnis**. Daten aus Environment-, Git-Branch- und Worktree-Store; ohne Git entfallen Branch, Repository und Worktrees.
-- [ ] Zeilen öffnen ihr Ziel: Ordner im Explorer, Branch in der Git-Leiste, Repository im Browser, Anweisungen und Gedächtnis als Datei.
-- [ ] Abschnitt **Hintergrundaufgaben**: Subagents und Befehle der Session, laufende zuerst mit Laufzeit und ■ zum Stoppen, beendete mit Statuswort (Fertig, Fehlgeschlagen, Gestoppt). Ohne Aufgaben kein Abschnitt.
-- [ ] Abschnitt **Dateien**: was die Session angelegt, geändert oder gelöscht hat, mit Name, Ordner, Statuswort (`nativeChanges.state`) und +/−-Zeilen, unter 420 px Breite ohne Zeilenzahlen. Ein Klick öffnet die Datei (gelöschte nicht), **Änderungen prüfen** wechselt zum Reiter Änderungen. Quelle wie der Umfang „Session“ der Änderungsprüfung. Ohne Dateien kein Abschnitt.
-- [ ] Alle Listen zeigen höchstens vier Einträge, den Rest hinter „n weitere anzeigen“. Lange Namen kürzen mit Auslassung; unter 820 px liegt die Begleitfläche über dem Chat.
-- [ ] Texte im Katalog (de, en) unter `nativeEnvironment`; Tests für Sortierung, Kürzung und die Fälle ohne Git, ohne Anweisungen, ohne Aufgaben, ohne Dateien.
-
-## Offene Fragen
-
-- Datenquelle der Hintergrundaufgaben: Welche Laufzeit meldet Subagents und Hintergrundbefehle (Claude Code, Codex App-Server), und wie wird Stoppen bestätigt?
-- Ort: Nur „Lokal“, solange Sessions nicht entfernt laufen?
+- [ ] Der Reiter **Umgebung** steht in der Begleitfläche neben Vorschau, Änderungen und Team (`Companion` in `use-native-desk.ts`); die Wahl bleibt je Session gespeichert wie bei den anderen Reitern (`nativeCompanions`).
+  - Prüfung: standard · Komponententest: Reiter wählen, Fläche neu einhängen, Reiter bleibt gewählt · studio
+- [ ] Abschnitt **Umgebung**: „Lokal“, Ordner mit übergeordnetem Pfad, Branch, Repository, die übrigen Worktrees je eine Zeile mit Branch, **Anweisungen**, **Gedächtnis**. Daten aus Environment-, Git-Branch- und Worktree-Store; ohne Git entfallen Branch, Repository und Worktrees.
+  - Prüfung: standard · Komponententests mit Fakes: mit Git, ohne Git, Session im Worktree · studio
+- [ ] **Anweisungen** zeigt die Datei `AGENTS.md` oder `CLAUDE.md` im Ordner der Session und öffnet sie; fehlt beides, öffnet **Hinzufügen** eine neue `AGENTS.md` im Editor, geschrieben erst beim Speichern. **Gedächtnis** steht nur, wenn der Anbieter einen Gedächtnisordner des Projekts hat (Claude Code), und öffnet dessen `MEMORY.md`; Minimap schreibt dort nichts.
+  - Prüfung: standard · Tests: Datei vorhanden, fehlend, Codex ohne Gedächtnis; kein Schreibzugriff ohne Speichern · studio
+- [ ] Zeilen öffnen ihr Ziel: Ordner im Explorer, Branch in der Git-Leiste, Repository im Browser.
+  - Prüfung: standard · Komponententest: Klick ruft die jeweilige Aktion · studio
+- [ ] Abschnitt **Dateien**: was die Session angelegt, geändert oder gelöscht hat, aus derselben Abfrage wie der Umfang „Session“ der Änderungsprüfung (`use-native-changes.ts`), mit Name, Ordner, Statuswort (`nativeChanges.state`) und +/−-Zeilen, unter 420 px Breite ohne Zeilenzahlen. Ein Klick öffnet die Datei (gelöschte nicht), **Änderungen prüfen** wechselt zum Reiter Änderungen. Ohne Dateien kein Abschnitt.
+  - Prüfung: standard · Komponententests: Liste, gelöschte Datei, leer, Wechsel zu Änderungen · studio
+- [ ] Beide Listen zeigen höchstens vier Einträge, den Rest hinter „n weitere anzeigen“. Lange Namen kürzen mit Auslassung; unter 820 px liegt die Begleitfläche über dem Chat.
+  - Prüfung: standard · Reine Logik als `*.node.test.ts` (Kürzung, Sortierung), Breiten mit `npm run live` · studio
+- [ ] Texte im Katalog (de, en) unter `nativeEnvironment`; keine erklärenden Sätze.
+  - Prüfung: standard · Lint-Test „feste Texte“ grün · studio
 
 ## Comments
 
-Clickdummy: [prototype/umgebung](../prototype/umgebung/README.md) (`npm run clickdummy -- native-agent-sessions/umgebung`).
+Clickdummy: [prototype/umgebung](../prototype/umgebung/README.md) (`npm run clickdummy -- native-agent-sessions/umgebung`), vom Nutzer am 2026-12-19 angenommen.
+
+2026-12-19: Übergabe an den Autopilot.
