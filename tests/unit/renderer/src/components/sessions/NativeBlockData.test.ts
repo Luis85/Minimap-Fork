@@ -120,6 +120,8 @@ describe('Datensicht im Verlauf', () => {
     expect(document.activeElement).toBe(link.element)
     expect(link.attributes('href')).toBe('blob:csv')
     expect(link.attributes('download')).toBe('Rückmeldungen je Thema · Pilotwoche 1.csv')
+    // Ein Byte-Order-Mark, damit Tabellenkalkulationen Umlaute als UTF-8 lesen.
+    expect([...new Uint8Array(await blobs[0]!.arrayBuffer()).slice(0, 3)]).toEqual([0xef, 0xbb, 0xbf])
     const lines = (await blobs[0]!.text()).replace(/^\uFEFF/, '').split('\r\n')
     expect(lines).toHaveLength(21)
     expect(lines.slice(0, 3)).toEqual(['Thema,Anzahl (Meldungen)', 'T44,44', 'T43,43'])
@@ -151,6 +153,23 @@ describe('Datensicht im Verlauf', () => {
 })
 
 describe('Datensicht im Transkript', () => {
+  it('kopiert einen Datenblock als Textalternative, nicht als zweiten Export', async () => {
+    const writeText = vi.fn().mockResolvedValue({ ok: true })
+    const row: NativeRow = {
+      id: 'b1',
+      kind: 'block',
+      sessionId: '75cc9116-cc41-48df-a12e-8daf5cd164a1',
+      runId: 'one',
+      block: read(data.pilot)
+    }
+    const { wrapper } = mountWithApp(NativeTranscript, {
+      props: { rows: [row], texts: new Map(), ready: true },
+      api: { clipboard: { writeText } }
+    })
+    await wrapper.get('section.native-block > .tools button').trigger('click')
+    expect(writeText).toHaveBeenCalledWith(data.pilot.alt)
+  })
+
   it('reicht den Bezug als Zitat an den Composer weiter', async () => {
     const row: NativeRow = {
       id: 'b1',

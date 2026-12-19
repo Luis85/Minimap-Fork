@@ -72,7 +72,7 @@ function cancelExport() {
 async function toggleExport() {
   if (exportUrl.value) return closeExport()
   const csv = dataCsv(props.block, rows.value)
-  exportUrl.value = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }))
+  exportUrl.value = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }))
   await nextTick()
   downloadLink.value?.focus()
 }
