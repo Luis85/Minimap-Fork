@@ -2,7 +2,7 @@
 /**
  * Inbox › Nachrichten auf der Seite Einstellungen (app-rahmen/87, Plan Entscheidungen 6, 8, 13 und 15; Entwurf
  * `AbschnittInbox.vue`): Dichte, Rückkehr, Desktop-Benachrichtigungen und der Hintergrundbetrieb als Zeilen. Ohne
- * Breitenregler, die Breiten entstehen beim Ziehen. Geschrieben wird erst, wenn das Gedächtnis der Inbox geladen ist,
+ * Breitenregler, die stehen unter „Ansicht und Filter“ der Inbox. Geschrieben wird erst, wenn das Gedächtnis der Inbox geladen ist,
  * sonst überschriebe der Anfangszustand die gespeicherten Vorlieben.
  */
 import { computed } from 'vue'
