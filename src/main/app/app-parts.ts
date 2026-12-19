@@ -141,4 +141,6 @@ interface LoggedParts extends SystemHost {
   sessionPreferences: SessionPreferences
   /** Zustand und Modelle von Ollama für die Einstellungen (ollama-integration/09); fehlt: „nicht installiert“. */
   ollama?: OllamaProbe
+  /** Die MCP-Server der Schleife von Ollama (ollama-integration/11); ihr Abbau mit der App beendet sie. */
+  localServers?: Disposable
 }

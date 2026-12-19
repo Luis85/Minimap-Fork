@@ -12,10 +12,12 @@ interface OllamaChatParts {
   /** Der Ordner der Kontextdateien unter den App-Daten (`ollama/`, G10). */
   folder: string
   files: Pick<EnvironmentFiles, 'readText'>
-  /** Das Werkzeugregister je Arbeitsordner (ollama-integration/05; die MCP-Werkzeuge folgen mit /10). */
+  /** Das Werkzeugregister je Arbeitsordner (ollama-integration/05, /10, /11). */
   tools: ConversationDeps['tools']
   /** `num_ctx` je Modell aus der Einstellung `ollamaContexts` (ollama-integration/09); Vorgabe 8192. */
   contextLength?: ((model: string) => number) | undefined
+  /** Das Ende einer Session; ihre MCP-Server enden mit ihr (ollama-integration/11). */
+  ended?: ConversationDeps['ended']
 }
 
 export function ollamaOn(system: PlatformId, port: () => number = () => OLLAMA_DEFAULT_PORT, chat?: OllamaChatParts) {
@@ -26,7 +28,8 @@ export function ollamaOn(system: PlatformId, port: () => number = () => OLLAMA_D
       store: contextStore(chat.folder),
       files: chat.files,
       tools: chat.tools,
-      contextLength: chat.contextLength ?? (() => OLLAMA_DEFAULT_CONTEXT)
+      contextLength: chat.contextLength ?? (() => OLLAMA_DEFAULT_CONTEXT),
+      ended: chat.ended
     }
   })
 }

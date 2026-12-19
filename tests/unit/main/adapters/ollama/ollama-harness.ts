@@ -57,18 +57,27 @@ export function provider(
   registry?: (run: ToolRun) => Promise<ToolRegistry>
 ) {
   const tools = fakeToolRegistry()
+  // Jeder Lauf, für den die Schleife ihr Register baut, und das Ende jeder Session (ollama-integration/11).
+  const runs: ToolRun[] = []
+  const ended = vi.fn()
   const made = ollamaProvider({
     api: ollamaHttp(() => port),
     installed: async () => true,
     chat: {
       store: contextStore(data),
       files: environmentFiles,
-      tools: registry ?? (async () => tools.registry),
-      contextLength: () => contextLength
+      tools:
+        registry ??
+        (async (run) => {
+          runs.push(run)
+          return tools.registry
+        }),
+      contextLength: () => contextLength,
+      ended
     }
   })
   cleanup.push(made.dispose)
-  return { ...made, native: made.instance.native!, tools }
+  return { ...made, native: made.instance.native!, tools, runs, ended }
 }
 
 export function newSession() {

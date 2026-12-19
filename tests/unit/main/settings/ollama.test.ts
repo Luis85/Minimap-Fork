@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest'
-import { createSettings, ollamaSettings } from '@src/main/settings'
+import { createSettings, ollamaMcpServers, ollamaSettings } from '@src/main/settings'
+import { absolutePath } from '@src/shared/brands'
 import { fakeAppData } from '@tests/fakes/app-data'
 
 function settings(stored: Record<string, unknown>) {
@@ -21,4 +22,15 @@ it('liest Port und Kontext je Modell bei jedem Aufruf neu (ollama-integration/09
 
 it('ein gespeicherter Port außerhalb der Grenzen gilt als 11434', () => {
   expect(ollamaSettings(() => settings({ ollamaPort: 0 })).port()).toBe(11434)
+})
+
+it('liest die MCP-Server je Ordner bei jedem Aufruf neu, nur aus den eigenen Einstellungen (ollama-integration/11)', () => {
+  const docs = { name: 'docs', transport: { type: 'http', url: 'http://127.0.0.1:3000/mcp' } }
+  const files = { name: 'files', transport: { type: 'stdio', command: 'node', args: [] } }
+  const store = settings({ ollamaMcpServers: [docs], ollamaFolderMcpServers: { '/repo': [files] } })
+  const servers = ollamaMcpServers(() => store)
+  expect(servers(absolutePath('/repo'))).toEqual([files, docs])
+  expect(servers(absolutePath('/anders'))).toEqual([docs])
+  store.set('ollamaMcpServers', [])
+  expect(servers(absolutePath('/anders'))).toEqual([])
 })

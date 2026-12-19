@@ -53,7 +53,11 @@ function failureOf(error: unknown, signal: AbortSignal | undefined, closed: bool
   return { reason: 'invalid-reply' }
 }
 
-function connectionOf(client: Client, times: McpClientTimes, state: { closed: boolean }): McpConnection {
+function connectionOf(
+  client: Client,
+  times: Required<{ [K in keyof McpClientTimes]: number }>,
+  state: { closed: boolean }
+): McpConnection {
   async function tools(): Promise<{ value: McpToolInfo[] } | { reason: McpReason }> {
     const all: McpToolInfo[] = []
     let cursor: string | undefined

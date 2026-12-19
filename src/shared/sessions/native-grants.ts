@@ -23,7 +23,7 @@ export function grantFor(request: Request): NativeGrant | undefined {
 }
 
 function sameGrant(one: NativeGrant, other: NativeGrant) {
-  if (one.kind === 'tool' || other.kind === 'tool') return one.kind === other.kind && one.name === other.name
+  if (one.kind === 'tool') return other.kind === 'tool' && one.name === other.name
   return one.kind === other.kind
 }
 
