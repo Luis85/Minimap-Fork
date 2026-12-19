@@ -31,6 +31,7 @@ import { databaseType } from './database'
 import { grillingType } from './grilling'
 import { failureType } from './failure'
 import { handoffType } from './handoff'
+import { impactType } from './impact'
 import { matrixType } from './matrix'
 import { reportType } from './report'
 import { scopeType } from './scope'
@@ -68,7 +69,9 @@ const QUICK_TYPES = {
   // Datenmodell und Migrationsvorschlag (Ticket 55): im Rahmen ein Compose-Baum aus Spalte, Datentyp und Pflicht.
   database: databaseType,
   // Ausfallstrategien (Ticket 56): im Rahmen ein Compose-Baum aus Strategie mit Zeitachse, Wiederholungen und Pause.
-  failure: failureType
+  failure: failureType,
+  // Änderungsfolgen (Ticket 58): Abhängigkeitsmodell, Ausgangspunkt und erreichbare Prüfbereiche.
+  impact: impactType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
 /** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */

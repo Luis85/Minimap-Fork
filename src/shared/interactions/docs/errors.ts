@@ -89,5 +89,21 @@ export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly Quick
     { path: '/payload/retries', rule: 'out_of_range', when: 'retries outside 1 to 10' },
     { path: '/payload/pauseMs', rule: 'invalid_value', when: 'pauseMs off the 10 ms grid (0 to 10000)' },
     { path: '/payload/retries', rule: 'unknown_field', when: 'abort or cache with retries or pauseMs' }
+  ],
+  // Ticket 58: Änderungsfolgen; Modell beim Anlegen, Antwort im Ereignis.
+  impact: [
+    { path: '/content/nodes/<i>/id', rule: 'unique_ids', when: 'two nodes share an id' },
+    { path: '/content/nodes/<i>/uses/<i>', rule: 'known_option', when: 'uses names a node that is not in nodes' },
+    { path: '/content/nodes/<i>/uses/<i>', rule: 'unique_ids', when: 'a node names the same use twice' },
+    { path: '/content/nodes', rule: 'too_few', when: 'no node' },
+    { path: '/content/nodes/<i>/uses', rule: 'required', when: 'node without a uses list (may be empty)' },
+    { path: '/payload/rootId', rule: 'known_option', when: 'answer names an unknown changed node' },
+    { path: '/payload/testIds', rule: 'too_few', when: 'answer without a test area' },
+    { path: '/payload/testIds/<i>', rule: 'unique_ids', when: 'answer names a test area twice' },
+    {
+      path: '/payload/testIds/<i>',
+      rule: 'known_option',
+      when: 'answer names a node that is not reachable from rootId'
+    }
   ]
 }

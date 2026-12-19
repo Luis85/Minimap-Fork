@@ -86,6 +86,9 @@ function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMes
     return reviewValueWord(leaf, value, words)
   if (leaf.kind === 'api') return policyWord(value, words.api)
   if (leaf.kind === 'database') return String(value).trim()
+  // Ticket 58: Ausgangspunkt mit Namen, Prüfbereiche als IDs; die eigene Vorschau steht in `impact-view.ts`.
+  if (leaf.kind === 'impact') return leaf.nodes.find((node) => node.id === value)?.label ?? ''
+  if (leaf.kind === 'impact-tests') return words.listed([value].flat().map(String))
   // Ticket 45: Die Mehrfachauswahl nennt ihre gewählten Einträge.
   if (leaf.kind === 'many')
     return words.listed(

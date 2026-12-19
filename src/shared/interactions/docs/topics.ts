@@ -71,6 +71,11 @@ export const COMPONENT_DOCS = {
     intent:
       'Explore retry timing with synthetic data: attempt duration and recovery time; the user picks retry, abort or a possibly stale local copy. Nothing waits or connects.',
     returns: '{strategy:"retry",retries,pauseMs} or {strategy:"abort"|"cache"}'
+  },
+  impact: {
+    intent:
+      'Trace a change backwards over uses: nodes with id, label and the ids they use; the user picks the changed node and test areas among its direct and indirect consumers (shortest distance, cycles end). Reachable means possibly affected, not a confirmed failure; the answer starts no tests.',
+    returns: '{rootId,testIds}'
   }
 } as const satisfies Record<QuickTypeName, ComponentDoc>
 

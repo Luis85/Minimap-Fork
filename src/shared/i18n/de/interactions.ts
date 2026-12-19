@@ -6,6 +6,7 @@ import type { QuickTypeName } from '../../interactions/quick/index'
 import { interactionApi } from './interaction-api'
 import { interactionDatabase } from './interaction-database'
 import { interactionChat } from './interaction-chat'
+import { interactionImpact } from './interaction-impact'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionQuiz } from './interaction-quiz'
 import { interactionQuizKinds } from './interaction-quiz-kinds'
@@ -115,6 +116,8 @@ export const interactions = {
   api: interactionApi,
   /** Datenmodell und Migrationsvorschlag (Ticket 55). */
   database: interactionDatabase,
+  /** Änderungsfolgen (Ticket 58). */
+  impact: interactionImpact,
   style: interactionStyle,
   grilling: interactionGrilling,
   /** Die Standardvorlagen unter „Komponenten“ (Ticket 13). */
@@ -156,7 +159,8 @@ export const interactions = {
     grilling: 'Fragerunde',
     report: 'Bericht',
     database: 'Datenmodell',
-    failure: 'Ausfallsimulation'
+    failure: 'Ausfallsimulation',
+    impact: 'Änderungsfolgen'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */

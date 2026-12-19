@@ -103,7 +103,8 @@ describe('get_capabilities', () => {
           'grilling',
           'report',
           'database',
-          'failure'
+          'failure',
+          'impact'
         ]
       }
     })

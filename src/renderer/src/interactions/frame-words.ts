@@ -14,6 +14,7 @@ import { composePreviewOf } from './compose-view'
 import { databasePreviewOf, isDatabaseBlock } from './database-view'
 import { roundPreviewOf, roundViewOf } from './grilling-view'
 import { failurePreviewOf, isFailureBlock } from './failure-view'
+import { impactPreviewOf, isImpactBlock } from './impact-view'
 import { isPlanBlock, planPreviewOf } from './plan-view'
 import { isReviewBlock, reviewPreviewOf } from './review-view'
 
@@ -53,6 +54,8 @@ function valuesPreviewOf(item: FrameItem, words: InteractionMessages, values = i
   if (isApiBlock(item)) return apiPreviewOf(item, words, values)
   // Ticket 55: Tabelle, Spalte, Typ, Pflicht und der Füllwert wie in der Antwort.
   if (isDatabaseBlock(item)) return databasePreviewOf(item, words, values)
+  // Ticket 58: Ausgangspunkt und nur die erreichbaren Prüfbereiche wie in der Antwort.
+  if (isImpactBlock(item)) return impactPreviewOf(item, words, values)
   return composePreviewOf(item, words, values)
 }
 
