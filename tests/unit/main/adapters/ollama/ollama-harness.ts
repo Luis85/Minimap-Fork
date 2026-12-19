@@ -17,6 +17,7 @@ import { absolutePath } from '@src/shared/brands'
 import type { NativeStart } from '@src/shared/sessions/native-provider'
 import type { NativeEvent, NativeSnapshot } from '@src/shared/sessions/native-session'
 import { accountId, nativeSessionId, runId } from '@src/shared/sessions/native-values'
+import type { ToolRegistry, ToolRun } from '@src/main/ports/local-tools'
 import { fakeToolRegistry } from '@tests/fakes/local-tools'
 import { startOllamaServer, type OllamaServerOptions } from '@tests/fakes/ollama-server'
 
@@ -45,8 +46,16 @@ export async function server(options: OllamaServerOptions = {}) {
   return started
 }
 
-/** Ein Anbieter mit Sitzungen; mehrere teilen sich Server und Ordner wie nach einem Neustart. */
-export function provider(port: number, data: string, contextLength = 8192) {
+/**
+ * Ein Anbieter mit Sitzungen; mehrere teilen sich Server und Ordner wie nach einem Neustart. `registry`: ein anderes
+ * Register je Lauf statt des Ersatzes (ollama-integration/10).
+ */
+export function provider(
+  port: number,
+  data: string,
+  contextLength = 8192,
+  registry?: (run: ToolRun) => Promise<ToolRegistry>
+) {
   const tools = fakeToolRegistry()
   const made = ollamaProvider({
     api: ollamaHttp(() => port),
@@ -54,7 +63,7 @@ export function provider(port: number, data: string, contextLength = 8192) {
     chat: {
       store: contextStore(data),
       files: environmentFiles,
-      tools: () => tools.registry,
+      tools: registry ?? (async () => tools.registry),
       contextLength: () => contextLength
     }
   })

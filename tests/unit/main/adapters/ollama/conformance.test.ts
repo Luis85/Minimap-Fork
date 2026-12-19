@@ -32,7 +32,7 @@ providerConformance(
       chat: {
         store: contextStore('/nicht-geschrieben'),
         files: { readText: async () => ({ reason: 'missing' }) },
-        tools: () => fakeToolRegistry().registry,
+        tools: async () => fakeToolRegistry().registry,
         contextLength: () => 8192
       }
     }).instance

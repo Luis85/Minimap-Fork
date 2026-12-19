@@ -2,11 +2,12 @@
  * Werkzeugaufrufe der eigenen Schleife als Ereignisse der nativen Session: welche Art (`read`, `file`, `other`),
  * welches Ziel, welche Ausgabe; und die Freigabe einer Dateiänderung als Anfrage `file` mit Vorschlag, im selben
  * Format wie bei Claude, damit Prüfstand und „Für diese Session erlauben“ (ollama-integration/07) gleich greifen.
+ * Ein Werkzeug ohne Diff fragt mit einer Anfrage `tool` (ollama-integration/10).
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
-import { actionId, nativeRequestId } from '../../../shared/sessions/native-values'
+import { actionId, identifier, nativeRequestId } from '../../../shared/sessions/native-values'
 import type { ChangePreview, ToolListing } from '../../ports/local-tools'
 import type { OllamaTool, OllamaToolCall } from '../../ports/ollama-api'
 
@@ -85,13 +86,26 @@ function changeOf(call: OllamaToolCall): RequestBody['change'] {
   return { operation: 'edit', preview: lines.join('\n') }
 }
 
-/** Die Anfrage zur Freigabe; ohne Vorschau oder zu groß keine (die Schleife lehnt dann ab). */
+/** Eine Anfrage `tool` ohne Diff: Werkzeug und Eingabe als Betreff; zu lang keine (die Schleife lehnt dann ab). */
+function toolRequest(call: OllamaToolCall, requestId: RequestBody['requestId']): RequestBody | undefined {
+  const name = v.safeParse(identifier, call.name)
+  const subject = v.safeParse(shortText, `${call.name}\n${JSON.stringify(call.arguments, null, 2)}`)
+  if (!name.success || !subject.success) return undefined
+  return { requestId, actionId: actionIdOf(call), kind: 'tool', tool: name.output, subject: subject.output }
+}
+
+/**
+ * Die Anfrage zur Freigabe: mit Vorschau eine Dateiänderung `file`, ohne (Minimaps eigene MCP-Werkzeuge,
+ * ollama-integration/10) eine Anfrage `tool`. Zu groß oder ungültig keine (die Schleife lehnt dann ab).
+ */
 export function approvalRequest(call: OllamaToolCall, preview: ChangePreview | undefined, requestId: string) {
-  const change = changeOf(call)
-  if (!preview || !change || change.preview.length > PREVIEW_LIMIT) return undefined
   const parsed = v.safeParse(nativeRequestId, requestId)
+  if (!parsed.success) return undefined
+  if (!preview) return toolRequest(call, parsed.output)
+  const change = changeOf(call)
+  if (!change || change.preview.length > PREVIEW_LIMIT) return undefined
   const subject = v.safeParse(shortText, preview.entry)
-  if (!parsed.success || !subject.success) return undefined
+  if (!subject.success) return undefined
   const request: RequestBody = {
     requestId: parsed.output,
     actionId: actionIdOf(call),

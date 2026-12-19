@@ -9,15 +9,21 @@ import type { SessionId } from '../../../shared/brands'
 import type { NativeOpen, NativeResume } from '../../../shared/sessions/native-provider'
 import type { NativeEvent, NativeSnapshot } from '../../../shared/sessions/native-session'
 import { threadId as threadSchema, type providerId } from '../../../shared/sessions/native-values'
-import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
+import type { MailToolHandler, NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
 import { ollamaConversation, type ConversationDeps, type OllamaConversation } from './conversation'
 import type { OllamaContext } from './context-store'
 
 type Emit = (event: NativeEvent) => void
-type Ports = Pick<NativeAgentProvider, 'open' | 'resume' | 'start' | 'interrupt' | 'answer' | 'close' | 'forget'>
+type Ports = Pick<
+  NativeAgentProvider,
+  'open' | 'resume' | 'start' | 'interrupt' | 'answer' | 'close' | 'forget' | 'bindMail' | 'supportsMail'
+>
 
-export function ollamaSessions(deps: ConversationDeps, id: v.InferOutput<typeof providerId>) {
+export function ollamaSessions(shared: Omit<ConversationDeps, 'mail'>, id: v.InferOutput<typeof providerId>) {
   const conversations = new Map<SessionId, OllamaConversation>()
+  // Die Mail-Werkzeuge (ollama-integration/10): derselbe Handler wie bei Codex, über `bindMail`.
+  let handler: MailToolHandler | undefined
+  const deps: ConversationDeps = { ...shared, mail: () => handler }
   const threadsInUse = () => new Set([...conversations.values()].map((item) => item.threadId))
 
   function bind(
@@ -70,6 +76,15 @@ export function ollamaSessions(deps: ConversationDeps, id: v.InferOutput<typeof 
       await conversation.close()
       return { value: true }
     },
+    bindMail(next) {
+      handler = next
+      return {
+        dispose() {
+          if (handler === next) handler = undefined
+        }
+      }
+    },
+    supportsMail: (sessionId) => !!handler && conversations.has(sessionId),
     async forget(sessionId, thread) {
       await conversations
         .get(sessionId)
