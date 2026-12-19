@@ -69,6 +69,7 @@ const paths = {
   inbox: 'M3 11.5 5 4.5h10l2 7v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4Zm0 0h4l1 2h4l1-2h4',
   workflow: 'M3.5 4h5v4h-5zM11.5 12h5v4h-5zM6 8v2.5a1.5 1.5 0 0 0 1.5 1.5h4',
   studio: 'M3 4h14v9.5H3zM7.5 16.5h5M10 13.5v3M7 9.5l2-2 1.5 1.5 2.5-2.5',
+  monitor: 'M2.5 10.5h3.2l2-4.5 3.4 8.5 2.1-4h4.3',
   // Filtern in Sessions (app-rahmen/72): Trichter aus dem Clickdummy der Seitenleiste.
   filter: 'M3.5 4.5h13l-5 6v4.5l-3 1.5v-6z',
   // Branch-Menü in der Git-Leiste (git-integration/11, I17, I19).

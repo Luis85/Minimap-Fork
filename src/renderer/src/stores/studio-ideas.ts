@@ -3,9 +3,11 @@ import { computed, reactive, ref, shallowRef, watch } from 'vue'
 import type { IdeaFailure, IdeaRequest, IdeaVersion } from '../../../shared/contract/ideation'
 import { api } from '../app/api'
 import { m } from '../composables/use-i18n'
+import { ideaDesignOptions, ideaDesignProblem, preselectedDesignSystem } from '../studio/idea-design-system'
 import { useBrowserTabsStore } from './browser-tabs'
 import { useEnvironmentStore } from './environment'
 import { useStudioStore } from './studio'
+import { useStudioDesignSystemsStore } from './studio-design-systems'
 
 type Reason = IdeaFailure['reason']
 type Research = { id: string; status: 'running' | 'done' | 'failed' | 'cancelled'; insights: string[] }
@@ -48,6 +50,18 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
     set: (text: string) => drafts.set(selected.value ?? '', text)
   })
   const includeResearch = ref(false)
+  const designSystems = useStudioDesignSystemsStore()
+  /** Die Wahl „Designsystem“ (D19); `undefined`: die Vorbelegung, `null`: „Keins“. */
+  const chosenDesign = ref<string | null>()
+  const designOptions = computed(() => ideaDesignOptions(designSystems.snapshot))
+  const designSystem = computed<string | null>({
+    get: () =>
+      chosenDesign.value === undefined
+        ? preselectedDesignSystem(designSystems.snapshot, current.value?.version)
+        : chosenDesign.value,
+    set: (value) => void (chosenDesign.value = value)
+  })
+  const designProblem = computed(() => ideaDesignProblem(designSystems.snapshot, designSystem.value))
   const studies = reactive(new Map<string, Research>())
   const research = computed(() => studies.get(current.value?.root ?? ''))
   const error = ref<Reason>()
@@ -100,6 +114,7 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
   function select(id?: string): void {
     selection.value = rows.value.find((row) => row.version.id === id)
     error.value = undefined
+    chosenDesign.value = undefined
   }
   async function show(): Promise<void> {
     visible.value = true
@@ -129,7 +144,9 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
 
   async function activate(row: Row, ticket: number): Promise<boolean> {
     const { version, number } = row
-    const opened = await studio.openFile(version.path, m().studio.ideas.prototype(number, version.idea))
+    const name = m().studio.ideas.prototype(number, version.idea)
+    // Die Fassung ist mit ihrem Designsystem verknüpft (D19); ältere ohne Angabe mit keinem (wie `preselectedDesignSystem`).
+    const opened = await studio.openFile(version.path, name, version.designSystem ?? null)
     if (ticket !== turn) return false
     pending.value = false
     if (opened) select(version.id)
@@ -175,9 +192,10 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
 
   function requestFor(text: string): IdeaRequest {
     const parent = current.value?.version
+    const chosen = { designSystem: designSystem.value }
     return parent
-      ? { idea: parent.idea, parent: parent.id, feedback: text, research: false }
-      : { idea: text, research: includeResearch.value }
+      ? { idea: parent.idea, parent: parent.id, feedback: text, research: false, ...chosen }
+      : { idea: text, research: includeResearch.value, ...chosen }
   }
 
   async function accept(version: IdeaVersion): Promise<void> {
@@ -193,7 +211,7 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
 
   async function submit(): Promise<void> {
     const text = current.value ? draft.value : draft.value.trim()
-    if (pending.value || !text.trim() || text.length > 4000) return
+    if (pending.value || !text.trim() || text.length > 4000 || designProblem.value) return
     if (selected.value && !listed.value) return
     initialPath = path.value
     const request = requestFor(text)
@@ -252,6 +270,9 @@ export const useStudioIdeasStore = defineStore('studio-ideas', () => {
     current,
     draft,
     includeResearch,
+    designOptions,
+    designSystem,
+    designProblem,
     research,
     pending,
     job,

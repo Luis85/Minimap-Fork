@@ -205,8 +205,11 @@ function followLink(event: MouseEvent): void {
   border-radius: var(--radius-m);
 }
 
-/* Die Nummern stehen im CSS, nicht im Text: Sie kommen nicht in die Zwischenablage. */
-.line-numbers :deep(pre) {
+/*
+ * Die Nummern stehen im CSS, nicht im Text: Sie kommen nicht in die Zwischenablage.
+ * Nur hervorgehobener Code ist in Zeilen geteilt (Lesesicht); Antworten im Chat nicht.
+ */
+.line-numbers :deep(pre:has(.line)) {
   padding-left: 0;
 }
 

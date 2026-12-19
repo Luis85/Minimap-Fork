@@ -114,7 +114,7 @@ export function useSessionTreeMenu(deps: TreeMenuDeps) {
     const fold = node.kind === 'fold' ? node : undefined
     return {
       fold,
-      sessions: fold ? sessionsUnder(fold).filter((session) => session.kind !== 'native') : [],
+      sessions: fold ? sessionsUnder(fold) : [],
       ticket: node.kind === 'ticket' ? node.ticket.path : undefined,
       feature: node.kind === 'feature' ? board.features.find(({ id }) => id === node.feature) : undefined
     }

@@ -6,7 +6,9 @@ import type { ProviderTarget } from '../../../shared/sessions/provider-offer'
 import type { TemplateAgent } from '../../../shared/workflow/template-agent'
 import type { SessionTemplate } from '../../../shared/workflow/templates'
 import type { Feature } from '../../../shared/workflow/model'
+import { MAX_DESIGN_SYSTEM_NAME } from '../../../shared/studio/design-system'
 import { m } from '../composables/use-i18n'
+import type { DesignSystemStart } from '../studio/design-system-start'
 import { anyLinkable } from '../workflow/link-ticket'
 import { NO_WORKTREE } from './worktree-choice'
 
@@ -65,6 +67,12 @@ export interface DialogPreset {
   /** Die Zuordnung beim Öffnen, auch wenn ein anderes Fenster sie während des Starts ändert. */
   expectedSession?: SessionId | null
   createPrototype?: true
+  /**
+   * Ein neues Designsystem (design-systems/06, D8, D21): Der Dialog zeigt die
+   * Beschreibung, und der Startauftrag folgt Name und Beschreibung, bis er von
+   * Hand geändert ist. Nur zusammen mit `prototype` und `createPrototype`.
+   */
+  designSystem?: DesignSystemStart | undefined
   /**
    * Die Vorlage „Neue Erweiterung“ (erweiterungen/13, Q25): Die Session baut diese Erweiterung und bekommt dafür den
    * Werkzeugsatz „extensions“. Nie zusammen mit `prototype`.
@@ -163,6 +171,8 @@ export interface StudioLaunch {
   prototype: string
   expected: SessionId | null
   create: boolean
+  /** Statt eines Prototyps entsteht ein Designsystem: Ordner `id`, Name aus dem Dialog (design-systems/06). */
+  designSystem?: { id: string; name: string }
 }
 
 export type LaunchRequest = NewSessionRequest & { studioLaunch?: StudioLaunch }
@@ -174,9 +184,16 @@ export function dialogRequest(request: NewSessionRequest, preset?: DialogPreset)
     id: crypto.randomUUID(),
     prototype: preset.prototype,
     expected: preset.expectedSession ?? null,
-    create: !!preset.createPrototype
+    create: !!preset.createPrototype,
+    ...(preset.designSystem && { designSystem: launchedDesignSystem(preset, request) })
   }
   return { ...request, studio: true, studioLaunch }
+}
+
+/** Der Name des neuen Designsystems: der der Session, sonst der vorbelegte, gekürzt. */
+function launchedDesignSystem(preset: DialogPreset, request: NewSessionRequest): { id: string; name: string } {
+  const name = (request.name.trim() || preset.name.trim()).replace(/\s+/gu, ' ').slice(0, MAX_DESIGN_SYSTEM_NAME)
+  return { id: preset.designSystem!.id, name }
 }
 
 /** Nur der Werkzeugwunsch geht über IPC. Die Zuordnung gehört diesem Fenster. */

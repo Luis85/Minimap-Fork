@@ -52,6 +52,16 @@ export const systemMonitor: SystemMonitorMessages = {
     none: 'not found',
     unavailable: 'not available'
   },
-  total: (cpu: string, memory: string) => `Total: ${cpu} CPU, ${memory} memory`,
+  resources: {
+    title: 'Resources',
+    memoryTotal: 'RAM total',
+    memoryUsed: 'RAM used',
+    memoryApp: 'RAM Minimap',
+    cpuApp: 'CPU Minimap',
+    share: (value: string, percent: string) => `${value} (${percent})`,
+    unavailable: 'not available'
+  },
+  outline: 'System monitor sections',
+  appTitle: 'Minimap',
   history: (peak: string) => `CPU over the last 60 s, at most ${peak}`
 }

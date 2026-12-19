@@ -25,10 +25,6 @@ export const autopilot = {
     'no-target': 'ohne Zielspalte',
     'no-fallback': 'ohne Auslöserspalte'
   },
-  tabs: {
-    tickets: 'Tickets',
-    settings: 'Einstellungen'
-  },
   tickets: {
     stuck: 'Hängengeblieben',
     working: 'In Arbeit',
@@ -82,6 +78,7 @@ export const autopilot = {
     bug: 'Bug',
     blockedBy: (blockers: string) => `blockiert durch ${blockers}`
   },
+  /** Die Zeilen des Abschnitts Autopilot der Seite Einstellungen (app-rahmen/89). */
   settings: {
     pick: 'Abholen',
     column: 'Aus Spalte',
@@ -102,7 +99,10 @@ export const autopilot = {
     effort: 'Aufwand (Effort)',
     permissionMode: 'Berechtigungsmodus',
     standard: 'Standard',
-    /** „Übernehmen“ lehnt die Vorlage ab (Q76, `TargetRefusal`); `column`: die Auslöserspalte. */
+    /**
+     * Der Abschnitt Autopilot der Einstellungen lehnt die Vorlage ab und schreibt nicht (Q76, `TargetRefusal`);
+     * `column`: die Auslöserspalte.
+     */
     targetRefused: {
       agent: () => 'Vorlage passt nicht zum Claude-Terminal, Modell oder Aufwand',
       stays: (column: string) => `bleibt in ${column}`,
@@ -114,8 +114,8 @@ export const autopilot = {
     switchOff: 'Ausschalten',
     resume: 'Fortsetzen',
     close: 'Schließen',
-    discard: 'Verwerfen',
-    apply: 'Übernehmen'
+    /** Im Kopf des Dialogs: öffnet die Seite Einstellungen beim Abschnitt Autopilot (app-rahmen/89). */
+    settings: 'Einstellungen'
   },
   failed: (error: string) => `Das ging nicht: ${error}`
 }

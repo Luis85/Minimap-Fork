@@ -10,7 +10,14 @@ import { studioHandoffs, type HandoffResult } from '../../../shared/contract/stu
 import { messages } from '../../../shared/i18n/current'
 import { LANGUAGES, messagesFor } from '../../../shared/i18n'
 import type { PathPlatform } from '../../../shared/path-containment'
-import { createHandoffJournal, createHandoffQueue, createHandoffResults, type StudioTool } from '../../studio'
+import {
+  applyFor,
+  createHandoffJournal,
+  createHandoffQueue,
+  createHandoffResults,
+  type HandoffsPending,
+  type StudioTool
+} from '../../studio'
 import type { Sessions } from '../../sessions'
 import type { Terminals } from '../../terminal'
 import { publish } from '../../page/publish'
@@ -34,6 +41,8 @@ interface StudioHandoffsParts {
   platform: PathPlatform
   /** Das Studio-Werkzeug (design-studio/24): Weg des Ergebnisses je Session, Abweisungen im Verlauf. */
   tool?: Pick<StudioTool, 'resultWay' | 'onChanged'> | undefined
+  /** Hier meldet die Warteschlange, was aussteht, für die Token-Blöcke der Designsysteme (D23). */
+  handoffs?: Pick<HandoffsPending, 'provide'> | undefined
   log: Pick<Logger, 'error'>
   /** Die Uhr beim Anlegen; im Test fest. */
   now?: () => Date
@@ -124,16 +133,25 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
     },
     send: ({ session, ...request }, sender) =>
       inEnvironment(sender, (environment) => queue.send(environment, request, session)),
+    // „Übernehmen“ (design-systems/09): Designsystem und Hash liest der Hauptprozess, die Anweisung kommt aus dem Katalog.
+    apply: ({ id, prototype, session }, sender) =>
+      inEnvironment(sender, async (environment) => {
+        const apply = await applyFor(parts.files, environment, prototype)
+        if ('reason' in apply) return apply
+        return queue.send(environment, { id, prototype, instruction: '', items: [], apply }, session)
+      }),
     deliver: ({ id }, sender) => inEnvironment(sender, (environment) => queue.deliver(environment, id)),
     hold: ({ id }, sender) => inEnvironment(sender, (environment) => queue.hold(environment, id)),
     discard: ({ id }, sender) => inEnvironment(sender, (environment) => queue.discard(environment, id))
   })
 
   const refusals = parts.tool?.onChanged(publishAll)
+  const provided = parts.handoffs?.provide(queue)
 
   return {
     dispose() {
       refusals?.dispose()
+      provided?.dispose()
       area.dispose()
       queue.dispose()
       results.dispose()

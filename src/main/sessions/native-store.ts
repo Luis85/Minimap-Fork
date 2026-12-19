@@ -23,6 +23,8 @@ export interface NativeSeed {
 }
 const entry = v.strictObject({
   mailTools: v.optional(v.literal(true)),
+  /** Archiviert (native-agent-sessions/56); ohne Angabe oder bei ungültiger Angabe nicht. */
+  archived: v.optional(v.fallback(v.optional(v.literal(true)), undefined)),
   mail: v.optional(v.fallback(v.optional(v.array(mailJob)), undefined)),
   kind: v.literal('native'),
   transfers: v.optional(transferState),

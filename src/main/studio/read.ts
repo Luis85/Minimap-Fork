@@ -18,7 +18,7 @@ import {
   type Clickdummy
 } from '../../shared/studio/clickdummy'
 import { isStudioId } from '../../shared/studio/ids'
-import { hasConflictMarkers, readPrototypeText } from '../../shared/studio/prototype-file'
+import { hasConflictMarkers, readPrototypeText, type Prototype } from '../../shared/studio/prototype-file'
 import type { StudioEntry, StudioProblem, StudioSnapshot } from '../../shared/studio/model'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
@@ -37,7 +37,7 @@ const MAX_FILES = 500
 
 /** Die Dateien eines Ordners mit Präfix und Endung, nach Namen sortiert; fehlt er, keine. */
 async function filesIn(
-  files: EnvironmentFiles,
+  files: Pick<EnvironmentFiles, 'list'>,
   environment: AbsolutePath,
   folder: EntryPath,
   pattern: RegExp
@@ -120,6 +120,24 @@ async function readEntry(
   }
   const { name: shown, schemaVersion } = parsed.preview
   return { kind: 'newer', id, name: shown, schemaVersion, ...shared }
+}
+
+/**
+ * Die gültigen Prototypen im Ordner des Fensters, nach Dateinamen; was
+ * ausfällt oder neuer ist, fehlt. Für Regeln, die nur die Dateien brauchen.
+ */
+export async function readPrototypes(
+  files: Pick<EnvironmentFiles, 'list' | 'readText'>,
+  environment: AbsolutePath
+): Promise<Prototype[]> {
+  const found: Prototype[] = []
+  for (const name of await filesIn(files, environment, PROTOTYPES_FOLDER, /^pr-.+\.json$/)) {
+    const read = await files.readText(environment, childEntry(PROTOTYPES_FOLDER, name)!)
+    const parsed = 'reason' in read ? undefined : readPrototypeText(read.text)
+    if (parsed && 'kind' in parsed && parsed.kind === 'ok' && name === `${parsed.prototype.id}.json`)
+      found.push(parsed.prototype)
+  }
+  return found
 }
 
 /** Der Stand des Studios im Ordner des Fensters, ohne Zähler. */

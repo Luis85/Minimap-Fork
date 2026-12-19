@@ -48,6 +48,8 @@ export const nativeChat = {
       'Minimap will permanently delete the session and its history on this device. No copy will remain in the archive. Provider data and working folder files will stay intact.',
     busy: 'End the session and close its chat panes in all windows.',
     failed: 'The action failed. Try again.',
+    archiveBusy: 'You can archive the session once it has ended.',
+    archiveGone: 'This session no longer exists.',
     disconnect: 'Sign out of Codex',
     disconnectHint:
       'Minimap will sign out of Codex in all windows. Local history will remain available. You will need the original account to resume a session.',
@@ -159,7 +161,13 @@ export const nativeChat = {
   completed: 'Task completed',
   interrupted: 'Task interrupted',
   failed: 'Task failed',
+  runEnds: {
+    'step-limit': 'Step limit reached',
+    'context-full': 'Context full',
+    'server-crashed': 'Ollama crashed (probably out of memory)'
+  },
   claudeExpired: 'Claude Code sign-in expired. Run “claude auth login --claudeai” in a terminal, then retry the task.',
+  thinking: 'Thinking',
   closed: 'Session ended',
   lost: 'Connection lost · outcome unknown',
   proposal: 'Proposal',

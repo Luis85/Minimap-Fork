@@ -17,7 +17,7 @@ const active = computed(() => mainView.isSplit && mainView.activePane === props.
       <h1 class="title truncate">
         <bdi>{{ title }}</bdi>
       </h1>
-      <p class="facts truncate">
+      <p class="facts inline-facts">
         <span v-for="(fact, i) in facts" :key="i" class="fact mono">{{ fact }}</span>
       </p>
     </div>

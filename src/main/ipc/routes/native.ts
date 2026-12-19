@@ -2,7 +2,7 @@ import { verifyPreview } from '../../sessions'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { LaunchTransfer } from './handoff-terminal'
 import { createHandoffs } from '../../sessions'
-import { native } from '../../../shared/contract/native'
+import { native, type NativeArchiveReply } from '../../../shared/contract/native'
 import { targets } from '../../../shared/provider-settings'
 import type { NativeConnection } from '../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
@@ -132,6 +132,11 @@ export function routeNative(
     return scope.alive && rootOf(page) === root ? result : missing
   }
 
+  /** Ein verlorenes Fenster oder eine andere Umgebung meldet die Session als weg. */
+  async function shelve(page: Connection, action: (root: AbsolutePath) => NativeArchiveReply) {
+    const done = await within(page, (root) => ({ value: action(root) }))
+    return 'reason' in done ? { reason: 'gone' as const } : done.value
+  }
   function run<T>(page: Connection, id: SessionId, action: (item: Item) => NativeReply<T> | Promise<NativeReply<T>>) {
     return within<T>(page, (root) => {
       const found = sessions.find(root, id)
@@ -252,7 +257,12 @@ export function routeNative(
       const folder = typeof input === 'string' ? undefined : input.folder
       return within(page, (root) => sessions.open(root, folder, id))
     },
-    resume: (id, page) => write(page, id, (item) => item.resume()),
+    resume: (id, page) =>
+      write(page, id, async (item) => {
+        const resumed = await item.resume()
+        if ('value' in resumed) sessions.revive(item)
+        return resumed
+      }),
     start: (draft, page) =>
       write(page, draft.sessionId, (item) => {
         const scope = scopeOf(page)
@@ -264,6 +274,8 @@ export function routeNative(
     answer: (input, page) => write(page, input.sessionId, (item) => item.answer(input)),
     close: (id, page) => write(page, id, (item) => item.close()),
     deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
+    archive: (id, page) => shelve(page, (root) => sessions.archive(root, id)),
+    unarchive: (id, page) => shelve(page, (root) => sessions.unarchive(root, id)),
     files: (id, page) => run(page, id, (item) => item.files()),
     inventory: (id, page) => write(page, id, (item) => sessions.inventory(item)),
     automations: (id, page) => write(page, id, (item) => jobs?.list(item) ?? missing),
@@ -274,6 +286,8 @@ export function routeNative(
         return jobs?.command(item, input, live) ?? missing
       }),
     skills: (id, page) => write(page, id, (item) => item.skills()),
+    folderFiles: (id, page) => within(page, (root) => sessions.folderFiles(root, id)),
+    folderSkills: (id, page) => within(page, (root) => sessions.folderSkills(root, id)),
     terminalSource: (id, page) => within(page, (root) => transfers.terminalSource(root, id)),
     saveTransfer: (input, page) =>
       write(page, input.sessionId, (item) => {
@@ -317,10 +331,11 @@ export function routeNative(
     snapshot: (id, page) =>
       run(page, id, (item) => {
         watch(page, item)
+        const grants = item.grants().length ? { grants: [...item.grants()] } : {}
         return {
           value: observing(page, id)
-            ? { ...item.entry.conversation, observing: true as const }
-            : { ...item.entry.conversation, ...(item.entry.draft ? { draft: item.entry.draft } : {}) }
+            ? { ...item.entry.conversation, ...grants, observing: true as const }
+            : { ...item.entry.conversation, ...grants, ...(item.entry.draft ? { draft: item.entry.draft } : {}) }
         }
       }),
     replay: ({ sessionId, after }, page) =>

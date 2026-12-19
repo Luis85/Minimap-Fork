@@ -6,11 +6,13 @@ import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeChatStore } from '../../stores/native-chat'
-
 import { useMessages } from '../../composables/use-i18n'
-import { useNativeReferences } from '../../composables/use-native-references'
+import { useNativeReferences, type ReferenceCatalog } from '../../composables/use-native-references'
 import NativeComposerContext from './NativeComposerContext.vue'
 import NativeContextMeter from './NativeContextMeter.vue'
+import NativeSessionWords from './NativeSessionWords.vue'
+import type { NativeGrant } from '../../../../shared/sessions/native-grants'
+import type { RunTokens } from '../../composables/use-native-stream'
 import NativeSkillText from './NativeSkillText.vue'
 import NativeQueue from './NativeQueue.vue'
 import NativeOptions from './NativeOptions.vue'
@@ -18,8 +20,10 @@ import NativeMailRecipients from './NativeMailRecipients.vue'
 import NativeMailButtons from './NativeMailButtons.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
 import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
+import NativePageContext from './NativePageContext.vue'
 import { imageFile } from '../../../../shared/sessions/native-context'
 import { composerKey, composerTexts } from '../../sessions/native-composer'
+import { sessionModel } from '../../sessions/native-options'
 
 const props = defineProps<{
   mail?: NativeMail
@@ -30,9 +34,12 @@ const props = defineProps<{
   capabilities: NativeCapabilities | undefined
   canSend: boolean
   busy: boolean
+  grants?: readonly NativeGrant[]
+  tokens?: RunTokens | undefined
+  draftProvider?: NativeSnapshot['providerId'] | undefined
+  catalog?: ReferenceCatalog | undefined
 }>()
 const draft = useNativeChatStore().draftFor(props.sessionId)
-
 const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElement] }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeReferences)
@@ -43,17 +50,27 @@ const sendLabel = computed(() => (draft.mail ? labels.value.preview : texts.valu
 const sendTitle = computed(() => (draft.mail ? labels.value.review : texts.value.send + ' · ' + t.value.keys))
 const recipients = computed(() => draft.mail && props.mail)
 const settings = computed(() => {
-  const { snapshot, capabilities } = props
+  const { capabilities, draftProvider } = props
+  const snapshot = props.snapshot ?? (draftProvider && { phase: 'draft' as const, providerId: draftProvider })
   if (snapshot && draft.options && capabilities && !draft.mail)
     return { snapshot, capabilities, modelValue: draft.options }
   return undefined
 })
+/** Was für die ganze Session gilt, unter den Knöpfen (`NativeSessionWords.vue`). */
+const sessionWords = computed(() => ({
+  grants: props.grants ?? [],
+  tokens: props.tokens,
+  providerId: props.snapshot?.providerId ?? props.draftProvider,
+  model: sessionModel(props.snapshot) ?? draft.options?.model
+}))
 const inputTitle = computed(() => (draft.mail ? labels.value.review : t.value.keys))
 const controls = computed(() => props.snapshot && props.mail)
+const page = useTemplateRef('page')
 function submit() {
   if (!sendable.value) return
-  if (draft.mail) props.mail?.open('review')
-  else emit('submit')
+  if (draft.mail) return props.mail?.open('review')
+  page.value?.attach()
+  emit('submit')
 }
 function address() {
   const range = query.value
@@ -75,29 +92,13 @@ const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !==
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
 /** Senden, Hinzufügen und Platzhalter, je nach Plan-Modus und Skills. */
 const texts = computed(() => composerTexts({ planning: !!draft.planning, skills: skills.value }, messages.value))
-const {
-  query,
-  active,
-  matches,
-  loading,
-  problem,
-  open,
-  update,
-  choose,
-  key,
-  remove,
-  drop,
-  dismiss,
-  moved,
-  insertPaths,
-  paste,
-  resolveCollision,
-  images
-} = useNativeReferences(props, draft, field, (range) => {
+const referenceInput = useNativeReferences(props, draft, field, (range) => {
   if (!allowed.value) return false
   props.mail?.open('targets', range)
   return true
 })
+const { query, active, matches, loading, problem, open, update, choose, key } = referenceInput
+const { remove, drop, dismiss, moved, insertPaths, paste, resolveCollision, images } = referenceInput
 const references = useTemplateRef('references')
 function openPicker(tab: 'files' | 'skills') {
   open(tab)
@@ -201,6 +202,14 @@ function leave(event: FocusEvent) {
         focus()
       "
     />
+    <NativePageContext
+      ref="page"
+      :session-id="sessionId"
+      :capabilities="capabilities"
+      :cwd="cwd"
+      :disabled="busy || lockedReview || snapshot?.phase === 'active'"
+      @send="submit"
+    />
     <div class="editor">
       <textarea
         ref="field"
@@ -281,6 +290,7 @@ function leave(event: FocusEvent) {
         <template v-if="draft.mail">{{ labels.preview }}</template><ArrowUp v-else aria-hidden="true" />
       </button>
     </div>
+    <NativeSessionWords v-bind="sessionWords" />
   </form>
 </template>
 <style scoped src="./native-composer.css"></style>

@@ -28,6 +28,7 @@ import { mcpEndpoint } from './mcp-endpoint'
 import { mcpProject } from './mcp-project'
 import { newSession } from './new-session'
 import { native } from './native'
+import { ollama } from './ollama'
 import { extensions } from './extensions'
 import { preview } from './preview'
 import { providers } from './providers'
@@ -41,10 +42,12 @@ import { studio } from './studio'
 import { studioNotes } from './studio-notes'
 import { studioHandoffs } from './studio-handoffs'
 import { studioCheck } from './studio-check'
+import { studioDesignSystems } from './studio-design-systems'
 import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
 import { workflow } from './workflow'
 import { workflowRuns } from './workflow-runs'
+import { workflowImport } from './workflow-import'
 import { workflows } from './workflows'
 
 const coreContract = {
@@ -60,6 +63,7 @@ const coreContract = {
   environments,
   sessions,
   native,
+  ollama,
   providers,
   newSession,
   terminal,
@@ -79,6 +83,7 @@ const coreContract = {
   workflow,
   workflows,
   workflowRuns,
+  workflowImport,
   setup,
   mcpEndpoint,
   mcpProject,
@@ -87,6 +92,7 @@ const coreContract = {
   studioNotes,
   studioHandoffs,
   studioCheck,
+  studioDesignSystems,
   autopilot,
   recent
 }

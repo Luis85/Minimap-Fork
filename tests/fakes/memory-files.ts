@@ -148,6 +148,7 @@ export function memoryFiles(
     createExclusive: unsupported('createExclusive'),
     makeFolder: unsupported('makeFolder'),
     remove: unsupported('remove'),
+    removeEmptyFolder: unsupported('removeEmptyFolder'),
     probeMove: unsupported('probeMove'),
     checkReference: unsupported('checkReference'),
     writing: unsupported('writing'),
