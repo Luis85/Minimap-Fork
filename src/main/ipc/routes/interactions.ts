@@ -64,6 +64,8 @@ export function routeInteractions(router: AppRouter, parts: InteractionRoutePart
       mine(sender, interactionId) ? frame.quizSharePreview(sender, interactionId, input) : refuse('unauthorized'),
     quizShare: ({ interactionId, ...input }, sender) =>
       mine(sender, interactionId) ? frame.quizShare(sender, interactionId, input) : refuse('unauthorized'),
+    quizObjection: ({ interactionId, ...input }, sender) =>
+      mine(sender, interactionId) ? frame.quizObjection(sender, interactionId, input) : refuse('unauthorized'),
     comment: ({ interactionId, ...comment }, sender) =>
       mine(sender, interactionId) ? frame.comment(sender, interactionId, comment) : refuse('unauthorized'),
     research: ({ interactionId, ...input }, sender) =>

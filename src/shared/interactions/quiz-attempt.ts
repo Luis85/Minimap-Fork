@@ -8,9 +8,12 @@
  * - `quiz.attempts` sind die abgegebenen Versuche mit ihrer Bewertung zum Zeitpunkt der Abgabe: Ein neuer Schlüssel
  *   ändert sie nie (fuehrung.md, Leitlinie 5). Eine Wiederholung ist ein eigener Versuch neben dem ersten.
  * - `quiz.shown` nennt den Versuch, dessen Auswertung offen ist; ohne steht der Start.
+ * - Ab 32 tragen Versuche optional den Samen ihres Pools, Beginn und Verlängerungen einer Zeitgrenze und, abgegeben,
+ *   Neubewertungen gegen spätere Fassungen. Alles optional ohne Vorgabe, damit ältere Stände gleich bleiben.
  */
 import * as v from 'valibot'
 import { counterSchema, localIdSchema } from './ids'
+import { MAX_EXTENSIONS } from './quiz-time'
 
 /** Höchstens so viele Einträge je Liste oder Zuordnung eines Versuchs. */
 const MAX_ITEMS = 200
@@ -23,6 +26,9 @@ const answers = v.pipe(
   v.check((value) => Object.keys(value).length <= MAX_ITEMS)
 )
 const points = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+const seed = v.pipe(v.string(), v.nonEmpty(), v.maxLength(64))
+/** Höchstens so viele Neubewertungen je Versuch. */
+export const MAX_REGRADES = 20
 
 /** Lernen zeigt Hinweis, Lösung und Erklärung nach der Aktion; der Selbsttest erst nach der Abgabe. */
 export const QUIZ_MODES = ['learn', 'test'] as const
@@ -52,7 +58,13 @@ export const quizAttemptSchema = v.strictObject({
   /** Die Übersicht vor der Abgabe ist offen. */
   review: v.optional(v.boolean()),
   /** Der Versuch, dessen Fehler dieser wiederholt. */
-  retryOf: v.optional(localIdSchema)
+  retryOf: v.optional(localIdSchema),
+  /** Der Samen, aus dem Auswahl und Reihenfolge des Pools folgen (Ticket 32). */
+  seed: v.optional(seed),
+  /** Beginn eines Selbsttests mit Zeitgrenze in Millisekunden seit 1970 (Ticket 32). */
+  startedAt: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  /** Wie oft der Nutzer die Zeitgrenze verlängert hat (Ticket 32). */
+  extensions: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(MAX_EXTENSIONS)))
 })
 
 const taskScoreSchema = v.strictObject({
@@ -79,11 +91,25 @@ export const quizScoreSchema = v.variant('state', [
 
 export type QuizScoreRecord = v.InferOutput<typeof quizScoreSchema>
 
+/**
+ * Eine Neubewertung (Ticket 32): dieselben Antworten gegen eine spätere Fassung und ihren Schlüssel. Sie steht neben
+ * der Bewertung bei der Abgabe, die unverändert bleibt; die Fassung nennt die Korrektur, die sie auslöste.
+ */
+export const quizRegradeSchema = v.strictObject({
+  quizVersion: counterSchema,
+  keyFingerprint: bound.keyFingerprint,
+  score: quizScoreSchema
+})
+
+export type QuizRegrade = v.InferOutput<typeof quizRegradeSchema>
+
 export const finishedAttemptSchema = v.strictObject({
   ...bound,
   mode: v.picklist(QUIZ_MODES),
   retryOf: v.optional(localIdSchema),
-  score: quizScoreSchema
+  seed: v.optional(seed),
+  score: quizScoreSchema,
+  regrades: v.optional(v.pipe(v.array(quizRegradeSchema), v.maxLength(MAX_REGRADES)))
 })
 
 export type FinishedAttempt = v.InferOutput<typeof finishedAttemptSchema>

@@ -8,23 +8,29 @@
  *   der Auswertung nach der Abgabe.
  * - Eine Auswertung zeigt Lösungen nur, solange der Schlüssel derselbe ist, gegen den der Versuch bewertet wurde.
  * - Punkte sind Hundertstel (`POINT_SCALE`).
+ * - Ab 32: die Frist eines Selbsttests mit Zeitgrenze (`time`), und in der Auswertung die Bewertung, die zur aktuellen
+ *   Fassung gilt. Ist der Versuch neu bewertet, stehen Lösungen der neuen Fassung, Punkte der Neubewertung, die
+ *   Bewertung bei der Abgabe (`original`) und je Aufgabe ihr früherer Stand (`before`) darin; ein Versuch einer
+ *   früheren Fassung ohne Neubewertung trägt `regradable`.
  */
 import * as v from 'valibot'
-import { filledText, localIdSchema } from './ids'
-import { QUIZ_MODES, QUIZ_TASK_STATUSES, type FinishedAttempt } from './quiz-attempt'
+import { counterSchema, filledText, localIdSchema } from './ids'
+import { QUIZ_MODES, QUIZ_TASK_STATUSES, type FinishedAttempt, type QuizScoreRecord } from './quiz-attempt'
 import type { Quiz, QuizTask } from './quiz-model'
 import {
   answerOf,
   currentAttempt,
-  failedTasks,
+  failedOf,
   historyOf,
   isEmptyAnswer,
   quizValueSchema,
   shownAttempt,
   type QuizRunState
 } from './quiz-run'
-import { activeTasks, quizKeyFingerprint, scoreAttempt } from './quiz-scoring'
+import { activeTasks, scoreAttempt } from './quiz-scoring'
 import type { QuizContent, QuizItem } from './quick/quiz-content'
+import { currentRegrade, regradable, scoreFor } from './quiz-regrade'
+import { quizTimeViewSchema, timeView } from './quiz-time'
 
 const ids = v.array(localIdSchema)
 const points = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
@@ -40,17 +46,25 @@ const feedbackSchema = v.object({
   /** Optionen, Folge, Zuordnung, Lücken, Wahrheitswert oder Text der Lösung; fehlt bei manuell bewertetem Freitext. */
   solution: v.exactOptional(value),
   explanation: v.exactOptional(text),
-  evidence: v.exactOptional(text)
+  evidence: v.exactOptional(text),
+  /** Der Stand bei der Abgabe, wenn eine Neubewertung ihn geändert hat (32). */
+  before: v.exactOptional(v.picklist(QUIZ_TASK_STATUSES))
 })
+
+const scoreFields = {
+  state: v.picklist(['no_scorable_tasks', 'provisional', 'final']),
+  score: v.exactOptional(points),
+  possible: v.exactOptional(points),
+  verdict: v.exactOptional(v.picklist(['passed', 'failed', 'no_threshold']))
+}
 
 const summary = {
   attemptId: localIdSchema,
   mode: v.picklist(QUIZ_MODES),
   retryOf: v.exactOptional(localIdSchema),
-  state: v.picklist(['no_scorable_tasks', 'provisional', 'final']),
-  score: v.exactOptional(points),
-  possible: v.exactOptional(points),
-  verdict: v.exactOptional(v.picklist(['passed', 'failed', 'no_threshold']))
+  ...scoreFields,
+  /** Die Fassung, gegen die der Versuch zuletzt neu bewertet wurde (32). */
+  regradedTo: v.exactOptional(counterSchema)
 }
 
 const attemptViewSchema = v.object({
@@ -64,6 +78,8 @@ const attemptViewSchema = v.object({
   marks: ids,
   /** Aktive Aufgaben ohne Antwort (Selbsttest) bzw. ohne Prüfung (Lernen); sie sperren die Abgabe. */
   missing: ids,
+  /** Die Zeitgrenze eines Selbsttests (32); fehlt ohne Grenze. */
+  time: v.exactOptional(quizTimeViewSchema),
   tasks: v.array(
     v.object({
       taskId: localIdSchema,
@@ -79,7 +95,27 @@ export const quizRunViewSchema = v.object({
   history: v.array(v.object(summary)),
   attempt: v.exactOptional(attemptViewSchema),
   result: v.exactOptional(
-    v.object({ ...summary, pending: v.exactOptional(ids), failed: ids, tasks: v.array(feedbackSchema) })
+    v.object({
+      ...summary,
+      pending: v.exactOptional(ids),
+      failed: ids,
+      tasks: v.array(feedbackSchema),
+      /** Der Versuch gehört zu einer früheren Fassung und lässt sich gegen die aktuelle neu bewerten (32). */
+      regradable: v.exactOptional(v.literal(true)),
+      /** Neu bewertet gegen die aktuelle Fassung: Fassung und Bewertung bei der Abgabe (32). */
+      original: v.exactOptional(v.object({ quizVersion: counterSchema, ...scoreFields }))
+    })
+  ),
+  /** Widersprüche, die der Nutzer zu Aufgaben gesendet hat (32), mit Zustellung. */
+  objections: v.exactOptional(
+    v.array(
+      v.object({
+        taskId: localIdSchema,
+        quizVersion: counterSchema,
+        about: v.picklist(['solution', 'evidence']),
+        delivery: v.picklist(['stored', 'delivered'])
+      })
+    )
   )
 })
 
@@ -136,15 +172,22 @@ function feedbackOf(
   }
 }
 
+/** Stand, Punkte und Aussage einer Bewertung. */
+const scoreSummary = (score: QuizScoreRecord) => ({
+  state: score.state,
+  ...(score.state !== 'no_scorable_tasks' && { score: score.score, possible: score.possible }),
+  ...(score.state === 'final' && { verdict: score.verdict })
+})
+
+/** Ein abgegebener Versuch in der Liste: mit der Bewertung bei der Abgabe und der Fassung der letzten Neubewertung. */
 function summaryOf(attempt: FinishedAttempt): Summary {
-  const { score } = attempt
+  const regradedTo = attempt.regrades?.at(-1)?.quizVersion
   return {
     attemptId: attempt.attemptId,
     mode: attempt.mode,
     ...(attempt.retryOf !== undefined && { retryOf: attempt.retryOf }),
-    state: score.state,
-    ...(score.state !== 'no_scorable_tasks' && { score: score.score, possible: score.possible }),
-    ...(score.state === 'final' && { verdict: score.verdict })
+    ...scoreSummary(attempt.score),
+    ...(regradedTo !== undefined && { regradedTo })
   }
 }
 
@@ -152,6 +195,8 @@ interface Sources {
   quiz: Quiz
   task: (id: string) => QuizTask | undefined
   item: (id: string) => QuizItem | undefined
+  timeLimit: QuizContent['timeLimit']
+  now: number | undefined
 }
 
 function attemptView(
@@ -172,6 +217,7 @@ function attemptView(
       : known !== undefined && !isEmptyAnswer(known, answerOf(attempt.answers, id))
   }
   const at = attempt.at !== undefined && order.includes(attempt.at) ? attempt.at : order[0]
+  const time = timeView(sources.timeLimit, { ...attempt, mode }, sources.now)
   return {
     attemptId: attempt.attemptId,
     mode,
@@ -181,6 +227,7 @@ function attemptView(
     review: attempt.review === true,
     marks: (attempt.marks ?? []).filter((id) => order.includes(id)),
     missing: order.filter((id) => !done(id)),
+    ...(time && { time }),
     tasks: order.map((id) => {
       const answer = shownValue(answerOf(attempt.answers, id))
       const hint = mode === 'learn' && hints.has(id) ? item(id)?.hint : undefined
@@ -196,30 +243,50 @@ function attemptView(
   }
 }
 
+/**
+ * Die Auswertung eines abgegebenen Versuchs. Lösungen zeigt sie nur zu der Bewertung, die zum aktuellen Schlüssel
+ * gehört: bei der Abgabe, sonst einer Neubewertung (32); ohne beide bleibt es bei Antwort und Stand.
+ */
 function resultView(sources: Sources, attempt: FinishedAttempt): NonNullable<QuizRunView['result']> {
   const { quiz, task, item } = sources
-  const sameKey = attempt.quizVersion === quiz.version && attempt.keyFingerprint === quizKeyFingerprint(quiz)
-  const { score } = attempt
+  const current = scoreFor(attempt, quiz)
+  const regraded = currentRegrade(attempt, quiz) !== undefined && current !== undefined
+  const score = current ?? attempt.score
   const tasks = score.state === 'no_scorable_tasks' ? [] : score.tasks
+  const earlier = attempt.score.state === 'no_scorable_tasks' ? [] : attempt.score.tasks
+  const beforeOf = (id: string, status: Feedback['status']) => {
+    const before = earlier.find((each) => each.taskId === id)?.status
+    return regraded && before !== undefined && before !== status ? { before } : {}
+  }
   return {
     ...summaryOf(attempt),
+    ...scoreSummary(score),
     ...(score.state === 'provisional' && { pending: score.pending }),
-    failed: failedTasks(attempt),
-    tasks: tasks.map((scored) =>
-      feedbackOf(
+    failed: failedOf(current),
+    tasks: tasks.map((scored) => ({
+      ...feedbackOf(
         scored,
         attempt.answers,
-        sameKey ? { task: task(scored.taskId), item: item(scored.taskId) } : undefined
-      )
-    )
+        current ? { task: task(scored.taskId), item: item(scored.taskId) } : undefined
+      ),
+      ...beforeOf(scored.taskId, scored.status)
+    })),
+    ...(regradable(attempt, quiz) && { regradable: true as const }),
+    ...(regraded && { original: { quizVersion: attempt.quizVersion, ...scoreSummary(attempt.score) } })
   }
 }
 
 /** Die Ansicht des Laufs zu Inhalt, Modell und gespeichertem Stand. */
-export function quizRunView(content: QuizContent, quiz: Quiz, state: QuizRunState): QuizRunView {
+export function quizRunView(content: QuizContent, quiz: Quiz, state: QuizRunState, now?: number): QuizRunView {
   const tasks = new Map(quiz.tasks.map((each) => [each.id, each]))
   const items = new Map(content.items.map((each) => [each.id, each]))
-  const sources: Sources = { quiz, task: (id) => tasks.get(id), item: (id) => items.get(id) }
+  const sources: Sources = {
+    quiz,
+    task: (id) => tasks.get(id),
+    item: (id) => items.get(id),
+    timeLimit: content.timeLimit,
+    now
+  }
   const history = historyOf(state).map(summaryOf)
   const attempt = currentAttempt(quiz, state)
   if (attempt) {
