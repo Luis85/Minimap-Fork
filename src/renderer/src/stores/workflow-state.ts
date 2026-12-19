@@ -25,6 +25,7 @@ import { errorText, fileProblemMessage } from '../errors/readable-error'
 import type { PendingChange } from '../workflow/ticket-view'
 import { useViewStore } from './view'
 import { epicActions } from './workflow-epics'
+import { priorityActions } from './workflow-priority'
 
 type WorkflowView = 'features' | 'board'
 
@@ -156,6 +157,8 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
     return api.workflow.beginAssignment({ path, hash: ticket.hash }).catch(() => false)
   }
   const epicWork = epicActions({ config: () => config.value, features: () => features.value, saveConfig })
+  /** Die Priorität im Feature Backlog ordnen (workflow-board/61). */
+  const priorityWork = priorityActions({ config: () => config.value, features: () => features.value, saveConfig })
 
   return {
     beginAssignment,
@@ -169,6 +172,7 @@ export const useWorkflowStateStore = defineStore('workflow-state', () => {
     saveConfig,
     storeConfigInRepo,
     epicWork,
+    priorityWork,
     tickets,
     reviewTickets,
     doneInMain,

@@ -85,7 +85,10 @@ const menuItems = computed<MenuItem[]>(() => {
     'feature-start-session': () => void workflow.startBoardSession(feature.id),
     'feature-edit': () => workflowDialogs.editFeature(feature.id),
     'feature-epic': () => workflowDialogs.openEpic({ kind: 'pick', feature: feature.id }),
-    'feature-remove-from-epic': () => {}
+    'feature-remove-from-epic': () => {},
+    // Ohne `place` im Zustand unsichtbar; der Entwurf hängt seine Einträge unten an.
+    'feature-move-up': () => void shift(feature.id, -1),
+    'feature-move-down': () => void shift(feature.id, 1)
   }).concat([
     {
       id: 'feature-move-up',

@@ -230,3 +230,17 @@ Andere Grenze: der gespeicherte Schalter in den App-Daten, gelesen beim Öffnen 
 2. → die Kopie im Worktree mit `stage: build` und der Session.
 3. → `02-zwei.md` im Hauptordner unverändert.
 4. `autopilot-runs.json` → ein Lauf für #02 mit der Session, „läuft“.
+
+## 10. Backlog ordnen
+
+Datei: `backlog-ordnen.e2e.mjs` (workflow-board/61)
+
+- **Auslöser:** eine Epic-Karte im Feature Backlog ziehen.
+- **Ergebnis:** Die Karte steht an der neuen Stelle, und die Liste `epics` in `.minimap/workflow.json` hat die neue Reihenfolge.
+- **Grenzen:** Ziehen im Fenster (HTML5), IPC, `.minimap/workflow.json` auf der Platte.
+
+### Journey: Die gezogene Reihenfolge der Epics steht in .minimap/workflow.json
+
+1. `.minimap/workflow.json` mit den Epics „Wegenetz“ und „Dorfleben“, Umgebung Nordlicht öffnen, „Feature Backlog“ → Wegenetz vor Dorfleben.
+2. „Dorfleben“ auf die obere Hälfte von „Wegenetz“ ziehen → Dorfleben vor Wegenetz.
+3. `workflow.json` → `epics` in der neuen Reihenfolge.
