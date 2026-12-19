@@ -14,7 +14,7 @@ import type { SearchTab } from '../search/app-search'
 
 /** Die Dialoge des Workflow-Boards (`workflow-dialogs.ts`); `epic` sind die zu Epics (workflow-board/50). */
 export type BoardDialog =
-  | { kind: 'config' | 'new-ticket' | 'new-bug' | 'sunset' | 'edit-feature' }
+  | { kind: 'new-ticket' | 'new-bug' | 'sunset' | 'edit-feature' }
   /** „Neues Feature“, in `epic` (⋯-Menü der Epic-Karte); sonst im geöffneten Epic. */
   | { kind: 'new-feature'; epic?: string | undefined }
   | { kind: 'epic'; epic: EpicDialog }

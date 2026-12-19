@@ -52,8 +52,8 @@ interface RendererPlugin<P extends Plugin = Plugin> {
   /** Wörter in der Fußzeile der Umgebung, hinter Ordner und Git (`EnvironmentStatusBar.vue`). */
   readonly statusItems?: readonly object[]
   /**
-   * Verweise in der Gruppe „Dieser Ordner“ der Einstellungen, je ein Listeneintrag; vor Autopilot und Workflow
-   * (`SettingsFolder.vue`).
+   * Verweise in der früheren Gruppe „Dieser Ordner“ der Einstellungen, je ein Listeneintrag. Seit app-rahmen/90 zeigt
+   * die Seite sie nicht mehr: Autopilot, Workflow und Inbox sind eigene Abschnitte.
    */
   readonly folderSettings?: readonly object[]
   /**

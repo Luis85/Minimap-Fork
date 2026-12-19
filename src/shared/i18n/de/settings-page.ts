@@ -70,18 +70,13 @@ export const settingsPage = {
   notSaved: 'Nicht gespeichert',
   saveFailed: (error: string) => `Nicht gespeichert: ${error}`,
   notLoaded: 'Nicht geladen',
-  /** Workflow (app-rahmen/90). */
-  workflowBase: 'Basisordner',
-  workflowColumns: 'Spalten',
-  edit: 'Bearbeiten',
-  /** Bis Welle 2 die Wörter der früheren Gruppen (`SettingsGeneral`, `SettingsDocuments`, `SettingsFolder`). */
+  /** Bis Welle 2 die Wörter der früheren Gruppen (`SettingsGeneral`, `SettingsDocuments`). */
   ribbonAreas: 'Bereiche in der Leiste',
   images: 'Freigaben externer Bilder',
   decisions: { allow: 'Erlaubt', block: 'Blockiert' },
   remove: 'Entfernen',
   removeHost: (host: string) => `Freigabe für ${host} entfernen`,
   noImages: 'Keine Freigaben',
-  autopilot: 'Autopilot-Einstellungen',
   closeButton: {
     label: 'Knopf Schließen',
     tray: 'In den Tray',

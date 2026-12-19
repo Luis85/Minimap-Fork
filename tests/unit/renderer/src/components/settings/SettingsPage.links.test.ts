@@ -3,14 +3,20 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mountWithApp } from '@tests/unit/mount'
 import { contract } from '@src/shared/contract'
-import { initialMemory } from '@src/shared/agent-inbox/view-memory'
+import { defaultConfig } from '@src/shared/workflow/config'
 import type { SectionId } from '@src/renderer/src/settings/settings-sections'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useSettingsPageStore } from '@src/renderer/src/stores/settings-page'
 import { useViewStore } from '@src/renderer/src/stores/view'
-import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import SettingsPage from '@src/renderer/src/components/settings/SettingsPage.vue'
+
+const config = defaultConfig(
+  { inbox: 'Inbox', clarify: 'Clarify', ready: 'Ready', build: 'Build', verify: 'Verify', closed: 'Closed' },
+  'P',
+  'F',
+  'B'
+)
 
 let mounted: { unmount(): void } | undefined
 afterEach(() => {
@@ -34,14 +40,15 @@ async function page(section: SectionId = 'workflow') {
   return result
 }
 
-describe('Seite Einstellungen: Workflow › Board bis Welle 2 (app-rahmen/84)', () => {
-  it('Workflow › Board zeigt die drei Verweise der früheren Gruppe „Dieser Ordner“, Wörter aus dem Katalog', async () => {
-    const { wrapper } = await page('workflow')
-    expect(wrapper.findAll('.settings-links button').map((button) => button.text())).toEqual([
-      'Inbox-Einstellungen',
-      'Autopilot-Einstellungen',
-      'Workflow konfigurieren'
-    ])
+describe('Seite Einstellungen: Autopilot und Workflow als Abschnitte (app-rahmen/89, 90)', () => {
+  it('Workflow › Board zeigt seinen Abschnitt statt der Verweise der früheren Gruppe „Dieser Ordner“', async () => {
+    await page('workflow')
+    useWorkflowStateStore().config = config
+    await settled()
+    const shown = document.querySelector('.settings-page')!
+    expect(shown.querySelector('.settings-links')).toBeNull()
+    expect(shown.querySelector('.settings-workflow')).not.toBeNull()
+    expect(shown.querySelector('[data-setting="base"]')).not.toBeNull()
   })
 
   it('Autopilot zeigt seit app-rahmen/89 seinen Abschnitt statt der Verweise', async () => {
@@ -50,49 +57,19 @@ describe('Seite Einstellungen: Workflow › Board bis Welle 2 (app-rahmen/84)', 
     expect(wrapper.find('.settings-autopilot').exists()).toBe(true)
   })
 
-  it('Workflow › Vorlagen zeigt bis app-rahmen/90 nur den Titel', async () => {
+  it('Workflow › Vorlagen zeigt Liste und Entwurf der Vorlagen', async () => {
     const { wrapper } = await page('workflow-templates')
-    expect(wrapper.get('h1').text()).toBe('Workflow / Vorlagen')
-    expect(wrapper.find('.settings-page-inner > :not(header)').exists()).toBe(false)
-  })
-
-  it('„Inbox-Einstellungen“ öffnet die Seite Inbox auf dem Reiter Einstellungen', async () => {
-    const { wrapper, api } = await page()
-    await wrapper.get('[data-link="inbox"]').trigger('click')
-    await flushPromises()
-    expect(useViewStore().page).toBe('inbox')
-    expect(api.inbox.updateView).toHaveBeenLastCalledWith({
-      kind: 'preferences',
-      value: { ...initialMemory().preferences, tab: 'settings' }
-    })
-  })
-
-  it('„Autopilot-Einstellungen“ zeigt den Abschnitt Autopilot, ohne Dialog (app-rahmen/89)', async () => {
-    const { wrapper } = await page()
-    await wrapper.get('[data-link="autopilot"]').trigger('click')
+    useWorkflowStateStore().config = config
     await settled()
-    expect(useSettingsPageStore().section).toBe('autopilot')
+    expect(wrapper.get('h1').text()).toBe('Workflow / Vorlagen')
+    expect(wrapper.find('[data-setting="templates"] .config-templates').exists()).toBe(true)
+  })
+
+  it('kein Dialog „Workflow konfigurieren“ mehr: Der Abschnitt öffnet keinen Dialog', async () => {
+    await page('workflow')
+    useWorkflowStateStore().config = config
+    await settled()
     expect(useDialogsStore().open).toBeUndefined()
-  })
-
-  it('„Workflow konfigurieren“ öffnet das Feature Backlog und den Dialog, sobald die Konfiguration geladen ist', async () => {
-    const { wrapper } = await page('workflow')
-    expect(wrapper.get('[data-link="workflow"]').attributes('aria-haspopup')).toBe('dialog')
-    await wrapper.get('[data-link="workflow"]').trigger('click')
-    await flushPromises()
-    expect(useViewStore().page).toBe('features')
-    expect(useWorkflowDialogsStore().current).toBeUndefined()
-    useWorkflowStateStore().config = {} as never
-    await flushPromises()
-    expect(useWorkflowDialogsStore().current).toEqual({ kind: 'config' })
-  })
-
-  it('mit schon geladener Konfiguration gleich der Dialog', async () => {
-    const { wrapper } = await page('workflow')
-    useWorkflowStateStore().config = {} as never
-    await wrapper.get('[data-link="workflow"]').trigger('click')
-    await flushPromises()
-    expect(useWorkflowDialogsStore().current).toEqual({ kind: 'config' })
   })
 })
 

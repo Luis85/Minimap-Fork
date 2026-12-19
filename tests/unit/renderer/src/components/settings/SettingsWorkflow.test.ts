@@ -1,10 +1,19 @@
-import { describe, expect, it, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { de } from '@src/shared/i18n/de'
+import type { RootProblem, WorkflowConfig } from '@src/shared/workflow/model'
+import SettingsWorkflow from '@src/renderer/src/components/settings/SettingsWorkflow.vue'
+import { SAVE_DELAY_MS } from '@src/renderer/src/composables/use-save-soon'
+import { settingEntries } from '@src/renderer/src/settings/setting-entries'
+import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { ticket } from '@tests/unit/builders'
 import { mountWithApp } from '@tests/unit/mount'
-import type { RootProblem, WorkflowConfig } from '@src/shared/workflow/model'
-import { useNoticesStore } from '@src/renderer/src/stores/notices'
-import { seedWorkflow, settle } from './test-support'
-import WorkflowConfigDialog from '@src/renderer/src/components/workflow/WorkflowConfigDialog.vue'
+import { seedWorkflow } from '../workflow/test-support'
+
+// Abschnitt „Workflow › Board“ der Einstellungen (app-rahmen/90): früher der Dialog „Workflow konfigurieren“.
+// Nur die Frist ist unecht; `flushPromises` wartet weiter mit `setImmediate`.
+beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }))
+afterEach(() => vi.useRealTimers())
 
 interface Options {
   checkRoot?: (relative: string) => Promise<RootProblem | null>
@@ -12,10 +21,13 @@ interface Options {
   tickets?: Parameters<typeof ticket>[0][]
 }
 
-async function mountDialog({ checkRoot, saveConfig, tickets = [] }: Options = {}) {
+const savedAs = (input: { config: WorkflowConfig }) =>
+  Promise.resolve({ kind: 'saved', state: { config: input.config, source: 'local' } })
+
+async function mountSection({ checkRoot, saveConfig, tickets = [] }: Options = {}) {
   const seeded = seedWorkflow({ snapshot: { tickets: tickets.map((fields) => ticket(fields)) } })
   const notice = vi.spyOn(useNoticesStore(seeded.pinia), 'showNotice').mockImplementation(() => undefined)
-  const mounted = mountWithApp(WorkflowConfigDialog, {
+  const mounted = mountWithApp(SettingsWorkflow, {
     pinia: seeded.pinia,
     api: {
       app: { environment: () => Promise.resolve({ name: 'Umgebung' } as never) },
@@ -23,34 +35,86 @@ async function mountDialog({ checkRoot, saveConfig, tickets = [] }: Options = {}
       git: { setupApproval: () => Promise.resolve({}) },
       workflow: {
         checkRoot: checkRoot ?? (() => Promise.resolve(null)),
-        saveConfig: (saveConfig ??
-          ((input: { config: WorkflowConfig }) =>
-            Promise.resolve({ kind: 'saved', state: { config: input.config, source: 'local' } }))) as never
+        saveConfig: (saveConfig ?? savedAs) as never
       }
     },
     attach: true
   })
-  await settle()
+  await flushPromises()
   return { ...mounted, ...seeded, notice }
 }
 
-type Mounted = Awaited<ReturnType<typeof mountDialog>>
+type Mounted = Awaited<ReturnType<typeof mountSection>>
 type Wrapper = Mounted['wrapper']
 const rows = (wrapper: Wrapper) => wrapper.findAll('li.column-row')
-const rootInput = (wrapper: Wrapper) => wrapper.get('#workflow-root')
+const rootInput = (wrapper: Wrapper) => wrapper.get('input.root-input')
 const rootState = (wrapper: Wrapper) => wrapper.get('#workflow-root-state').text()
-const save = (wrapper: Wrapper) => wrapper.get('button[type="submit"]')
+const stateWord = (wrapper: Wrapper) => wrapper.find('.settings-section-state')
 const named = (wrapper: Wrapper, text: string) => wrapper.findAll('button').find((b) => b.text().startsWith(text))
+const saves = (api: Mounted['api']) => api.workflow.saveConfig.mock.calls.map(([input]) => input.config)
 
-async function typeRoot(wrapper: Wrapper, value: string): Promise<void> {
+/** Den Pfad tippen und übernehmen, wie beim Verlassen des Feldes. */
+async function commitRoot(wrapper: Wrapper, value: string): Promise<void> {
   await rootInput(wrapper).setValue(value)
-  await settle()
+  await flushPromises()
 }
 
-describe('WorkflowConfigDialog: Spalten', () => {
+/** Die Frist ablaufen lassen und die Antwort des Hauptprozesses abwarten. */
+async function afterDelay(): Promise<void> {
+  vi.advanceTimersByTime(SAVE_DELAY_MS)
+  await flushPromises()
+}
+
+describe('Workflow › Board: Zeilen der Seite (app-rahmen/90)', () => {
+  it('jeder Eintrag des Filters findet seine Stelle im Abschnitt', async () => {
+    const { wrapper } = await mountSection()
+    const entries = settingEntries(de).filter((entry) => entry.section === 'workflow')
+    expect(entries.length).toBeGreaterThan(4)
+    for (const { setting } of entries) expect(wrapper.find(`[data-setting="${setting}"]`).exists(), setting).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('Zuordnung, Session-Start und Worktrees stehen in Zeilen, Haken rechts, ohne Hinweissätze und Tooltips', async () => {
+    const { wrapper } = await mountSection()
+    expect(wrapper.findAll('h2').map((one) => one.text())).toEqual([
+      'Spalten und Reihenfolge 6 von 12 Spalten',
+      'Status-Zuordnung',
+      'Session-Start',
+      'Worktrees'
+    ])
+    for (const control of wrapper.findAll('select, input[type="checkbox"]'))
+      expect(control.element.closest('.settings-row-control')).not.toBeNull()
+    for (const frame of ['.form-dialog', '.config-sections', '.hint', '.toggle-hint', '.intro', '.source-hint'])
+      expect(wrapper.find(frame).exists(), frame).toBe(false)
+    expect(wrapper.element.querySelectorAll('[title]:not(button)')).toHaveLength(0)
+    expect(wrapper.findAll('small').filter((one) => !one.classes('root-state'))).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('bietet in der Zuordnung offene Spalten an, für „resolved“ alle, und als Ziel „Spalte beibehalten“', async () => {
+    const { wrapper } = await mountSection()
+    const options = (setting: string) => wrapper.get(`[data-setting="${setting}"] select`).findAll('option')
+    expect(options('mapping-fallback')).toHaveLength(5)
+    expect(options('mapping-needs-triage')).toHaveLength(5)
+    expect(options('mapping-resolved')).toHaveLength(6)
+    expect(wrapper.get('[data-setting="mapping-needs-triage"]').text()).toContain('needs-triage')
+    expect(options('session-target')[0]!.text()).toBe('Spalte beibehalten')
+    expect(options('session-target')).toHaveLength(6)
+    wrapper.unmount()
+  })
+
+  it('„Ordner gefunden“ steht als Wort unter dem Pfad in der Klasse mit 12 px', async () => {
+    const { wrapper } = await mountSection()
+    const state = wrapper.get('small#workflow-root-state')
+    expect(state.classes()).toEqual(expect.arrayContaining(['root-state', 'ok']))
+    expect(state.text()).toBe('Ordner gefunden.')
+    wrapper.unmount()
+  })
+})
+
+describe('Workflow › Board: Spalten', () => {
   it('zeigt die sechs Spalten mit Kennung und nennt die Abschlussspalte mit Grund', async () => {
-    const { wrapper } = await mountDialog()
-    expect(rows(wrapper)).toHaveLength(6)
+    const { wrapper } = await mountSection()
     expect(rows(wrapper).map((row) => row.get('.column-id').text())).toEqual([
       'inbox',
       'clarify',
@@ -65,7 +129,7 @@ describe('WorkflowConfigDialog: Spalten', () => {
   })
 
   it('sperrt „Entfernen“ der Abschlussspalte per aria-disabled, nicht disabled: Die Tastatur erreicht den Knopf', async () => {
-    const { wrapper } = await mountDialog()
+    const { wrapper } = await mountSection()
     const remove = rows(wrapper)[5]!.get('button.remove')
     expect(remove.attributes('aria-disabled')).toBe('true')
     expect(remove.attributes('disabled')).toBeUndefined()
@@ -75,261 +139,208 @@ describe('WorkflowConfigDialog: Spalten', () => {
     wrapper.unmount()
   })
 
-  it('entfernt eine freie Spalte', async () => {
-    const { wrapper } = await mountDialog()
-    const remove = rows(wrapper)[1]!.get('button.remove')
-    expect(remove.attributes('aria-disabled')).toBe('false')
-    expect(remove.attributes('aria-label')).toBe('Klären entfernen')
-    await remove.trigger('click')
-    expect(rows(wrapper).map((row) => row.get('.column-id').text())).not.toContain('clarify')
-    wrapper.unmount()
-  })
-
   it('lässt eine Spalte mit offenen Tickets stehen und sagt warum', async () => {
-    const { wrapper } = await mountDialog({ tickets: [{ status: 'ready-for-agent', stage: 'ready' }] })
+    const { wrapper } = await mountSection({ tickets: [{ status: 'ready-for-agent', stage: 'ready' }] })
     const row = rows(wrapper)[2]!
     expect(row.text()).toContain('hat Tickets')
-    expect(row.get('button.remove').attributes('aria-label')).toBe(
-      'Bereit bleibt: Offene Tickets stehen per stage in dieser Spalte.'
-    )
     await row.get('button.remove').trigger('click')
     expect(rows(wrapper)).toHaveLength(6)
     wrapper.unmount()
   })
 
-  it('benennt, verschiebt und fügt Spalten hinzu', async () => {
-    const { wrapper } = await mountDialog()
+  it('benennt, verschiebt, entfernt und fügt Spalten hinzu, bis zwölf', async () => {
+    const { wrapper } = await mountSection()
     await wrapper.get('input[aria-label="Name der Spalte 4"]').setValue('Umsetzen')
-    expect(rows(wrapper)[3]!.get('input').element).toHaveProperty('value', 'Umsetzen')
     await rows(wrapper)[3]!.get('button[aria-label="Umsetzen nach rechts"]').trigger('click')
     expect(
       rows(wrapper)
         .map((row) => row.get('.column-id').text())
         .slice(3, 5)
     ).toEqual(['verify', 'build'])
-    expect(rows(wrapper)[0]!.get('button[aria-label="Eingang nach links"]').attributes('disabled')).toBeDefined()
-    await wrapper.get('button.add-column').trigger('click')
-    expect(rows(wrapper)).toHaveLength(7)
-    expect(rows(wrapper)[5]!.get('input').element).toHaveProperty('value', 'Neue Spalte')
-    expect(wrapper.get('.column-count').text()).toBe('7 von 12 Spalten')
-    wrapper.unmount()
-  })
-
-  it('sperrt „Spalte hinzufügen“ bei zwölf Spalten', async () => {
-    const { wrapper } = await mountDialog()
-    for (let index = 0; index < 6; index++) await wrapper.get('button.add-column').trigger('click')
+    await rows(wrapper)[1]!.get('button.remove').trigger('click')
+    expect(rows(wrapper).map((row) => row.get('.column-id').text())).not.toContain('clarify')
+    for (let index = 0; index < 7; index++) await wrapper.get('button.add-column').trigger('click')
     expect(rows(wrapper)).toHaveLength(12)
+    expect(wrapper.get('.column-count').text()).toBe('12 von 12 Spalten')
     expect(wrapper.get('button.add-column').attributes('disabled')).toBeDefined()
     wrapper.unmount()
   })
 })
 
-describe('WorkflowConfigDialog: Basisordner', () => {
-  it('sagt „ungültig“ ohne Anfrage, „gibt es nicht“ mit Hinweis, „gefunden“', async () => {
+describe('Workflow › Board: sofort speichern (Entscheidung 4)', () => {
+  it('eine gültige Änderung schreibt nach der Frist, still, ohne Meldung', async () => {
+    const { wrapper, api, notice } = await mountSection()
+    await wrapper.get('input[aria-label="Name der Spalte 4"]').setValue('Umsetzen')
+    await wrapper.get('[data-setting="session-ticket"] input').setValue(false)
+    await wrapper.get('.worktree-default').setValue(true)
+    await wrapper.get('.worktree-location').setValue('../trees')
+    await flushPromises()
+    expect(api.workflow.saveConfig).not.toHaveBeenCalled()
+    await afterDelay()
+    expect(saves(api)).toHaveLength(1)
+    const saved = saves(api)[0]!
+    expect(saved.columns[3]!.title).toBe('Umsetzen')
+    expect(saved.ticketSession).toBe(false)
+    expect([saved.worktreeDefault, saved.worktreeLocation]).toEqual([true, '../trees'])
+    expect(notice).not.toHaveBeenCalled()
+    expect(stateWord(wrapper).exists()).toBe(false)
+    // Der eigene geschriebene Stand ist kein Konflikt.
+    expect(wrapper.find('.config-notice').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('wer den Abschnitt vor der Frist verlässt, schreibt sofort', async () => {
+    const { wrapper, api } = await mountSection()
+    await wrapper.get('input[aria-label="Name der Spalte 2"]').setValue('Anders')
+    wrapper.unmount()
+    await flushPromises()
+    expect(saves(api).map((config) => config.columns[1]!.title)).toEqual(['Anders'])
+  })
+
+  it('eine Spalte ohne Namen schreibt nichts, auch beim Verlassen nicht, und der Abschnitt sagt „Nicht gespeichert“', async () => {
+    const { wrapper, api } = await mountSection()
+    await wrapper.get('input[aria-label="Name der Spalte 2"]').setValue('  ')
+    await afterDelay()
+    expect(stateWord(wrapper).text()).toBe('Nicht gespeichert')
+    expect(wrapper.get('input[aria-label="Name der Spalte 2"]').attributes('aria-invalid')).toBe('true')
+    wrapper.unmount()
+    await flushPromises()
+    expect(api.workflow.saveConfig).not.toHaveBeenCalled()
+  })
+
+  it('ein Fehler beim Schreiben steht als Zustandswort', async () => {
+    const { wrapper } = await mountSection({
+      saveConfig: () => Promise.resolve({ kind: 'failed', reason: 'no-space', entry: '.minimap/workflow.json' })
+    })
+    await wrapper.get('input[aria-label="Name der Spalte 2"]').setValue('Anders')
+    await afterDelay()
+    expect(stateWord(wrapper).classes()).toContain('error')
+    expect(stateWord(wrapper).text()).toContain('Es ist kein Speicherplatz mehr frei.')
+    wrapper.unmount()
+  })
+
+  it('nur die Epics änderten sich von außen: kein Konflikt, geschrieben werden die aktuellen Epics (workflow-board/50)', async () => {
+    const { wrapper, api, workflow } = await mountSection()
+    await wrapper.get('input[aria-label="Name der Spalte 2"]').setValue('Anders')
+    const fresh = [{ id: 'farm', title: 'Farm', description: '' }]
+    workflow.config = { ...workflow.config!, epics: fresh }
+    await flushPromises()
+    await afterDelay()
+    expect(wrapper.find('.config-notice').exists()).toBe(false)
+    expect(saves(api)[0]!.epics).toEqual(fresh)
+    expect(saves(api)[0]!.columns[1]!.title).toBe('Anders')
+    wrapper.unmount()
+  })
+})
+
+describe('Workflow › Board: Pfad im Ordner', () => {
+  it('prüft und schreibt den Pfad erst beim Verlassen des Feldes oder mit Enter, nicht bei Tipp-Pausen', async () => {
+    const checkRoot = vi.fn((): Promise<RootProblem | null> => Promise.resolve(null))
+    const { wrapper, api } = await mountSection({ checkRoot })
+    checkRoot.mockClear()
+    const input = rootInput(wrapper)
+    ;(input.element as HTMLInputElement).value = 'docs/fea'
+    await input.trigger('input')
+    await afterDelay()
+    vi.advanceTimersByTime(5 * SAVE_DELAY_MS)
+    await flushPromises()
+    expect(checkRoot).not.toHaveBeenCalled()
+    expect(api.workflow.saveConfig).not.toHaveBeenCalled()
+
+    ;(input.element as HTMLInputElement).value = ' docs/features/ '
+    await input.trigger('keydown', { key: 'Enter' })
+    await flushPromises()
+    expect(checkRoot).toHaveBeenLastCalledWith('docs/features')
+    await afterDelay()
+    expect(saves(api).map((config) => config.root)).toEqual(['docs/features'])
+    wrapper.unmount()
+  })
+
+  it('sagt „ungültig“ ohne Anfrage und schreibt nicht, „gibt es nicht“ hält das Speichern nicht auf', async () => {
     const checkRoot = vi.fn((relative: string): Promise<RootProblem | null> =>
       Promise.resolve(relative === 'docs/fehlt' ? 'missing' : null)
     )
-    const { wrapper } = await mountDialog({ checkRoot })
-    expect(rootState(wrapper)).toContain('Ordner gefunden.')
+    const { wrapper, api } = await mountSection({ checkRoot })
     checkRoot.mockClear()
 
-    await typeRoot(wrapper, '../außen')
+    await commitRoot(wrapper, '../außen')
     expect(rootState(wrapper)).toContain('ungültig')
     expect(wrapper.get('#workflow-root-state').classes()).toContain('error')
     expect(rootInput(wrapper).attributes('aria-invalid')).toBe('true')
     expect(checkRoot).not.toHaveBeenCalled()
-    expect(save(wrapper).attributes('disabled')).toBeDefined()
-    expect(wrapper.get('.footer-note').text()).toBe('Prüf den Basisordner, um zu speichern.')
+    await afterDelay()
+    expect(api.workflow.saveConfig).not.toHaveBeenCalled()
+    expect(stateWord(wrapper).text()).toBe('Nicht gespeichert')
 
-    await typeRoot(wrapper, 'docs/fehlt')
+    await commitRoot(wrapper, 'docs/fehlt')
     expect(rootState(wrapper)).toContain('gibt es nicht')
-    expect(rootState(wrapper)).toContain('„Neues Feature“ legt ihn an.')
-    // Einen fehlenden Ordner legt „Neues Feature“ an: Speichern geht trotzdem.
-    expect(save(wrapper).attributes('disabled')).toBeUndefined()
-
-    await typeRoot(wrapper, 'docs/features')
-    expect(rootState(wrapper)).toContain('Ordner gefunden.')
-    expect(checkRoot).toHaveBeenLastCalledWith('docs/features')
-    expect(wrapper.find('.footer-note').exists()).toBe(false)
-    wrapper.unmount()
-  })
-
-  it('meldet einen Fehler der Prüfung als nicht lesbar und lässt eine alte Antwort nicht gewinnen', async () => {
-    let slow: (value: RootProblem | null) => void = () => undefined
-    const checkRoot = vi.fn((relative: string) =>
-      relative === 'langsam' ? new Promise<RootProblem | null>((resolve) => (slow = resolve)) : Promise.resolve(null)
-    )
-    const { wrapper } = await mountDialog({ checkRoot })
-    await rootInput(wrapper).setValue('langsam')
-    await rootInput(wrapper).setValue('schnell')
-    await settle()
-    slow('not-folder')
-    await settle()
-    expect(rootState(wrapper)).toContain('Ordner gefunden.')
-
-    const failing = await mountDialog({ checkRoot: () => Promise.reject(new Error('x')) })
-    expect(failing.wrapper.get('#workflow-root-state').classes()).toContain('error')
-    wrapper.unmount()
-    failing.wrapper.unmount()
-  })
-})
-
-describe('WorkflowConfigDialog: Speichern', () => {
-  it('nur die Voreinstellung der Worktrees geändert: Speichern schreibt sie, Schließen fragt erst (worktree-management/05)', async () => {
-    const { wrapper, api } = await mountDialog()
-    await wrapper.get('.worktree-default').setValue(true)
-    await wrapper.get('button.close').trigger('click')
-    expect(wrapper.emitted('close')).toBeUndefined()
-    await wrapper.get('form').trigger('submit')
-    await settle()
-    expect(api.workflow.saveConfig.mock.calls[0]![0].config).toMatchObject({
-      worktreeDefault: true,
-      worktreeLocation: ''
-    })
-    wrapper.unmount()
-  })
-
-  it('speichert Basisordner, Spaltennamen und die Haken für den Session-Start', async () => {
-    const { wrapper, api, notice } = await mountDialog()
-    await typeRoot(wrapper, ' docs/features/ ')
-    await wrapper.get('input[aria-label="Name der Spalte 4"]').setValue('Umsetzen')
-    const boxes = wrapper.findAll('.toggle input')
-    expect(boxes).toHaveLength(3)
-    await boxes[0]!.setValue(false)
-    await boxes[1]!.setValue(false)
-    // Voreinstellung und Ort der Worktrees (worktree-management/05): ab Werk aus und leer.
-    expect((boxes[2]!.element as HTMLInputElement).checked).toBe(false)
-    await wrapper.get('.worktree-default').setValue(true)
-    await wrapper.get('.worktree-location').setValue('../trees')
-    expect(wrapper.findAll('#workflow-panel-workflow textarea')).toHaveLength(0)
-    await wrapper.get('form').trigger('submit')
-    await settle()
-    const saved = api.workflow.saveConfig.mock.calls[0]![0].config
-    expect(saved.root).toBe('docs/features')
-    expect(saved.columns[3]!.title).toBe('Umsetzen')
-    expect([saved.ticketSession, saved.featureSession]).toEqual([false, false])
-    expect([saved.worktreeDefault, saved.worktreeLocation]).toEqual([true, '../trees'])
-    expect(notice).toHaveBeenCalledWith('Workflow-Einstellungen gespeichert.')
-    expect(wrapper.emitted('close')).toHaveLength(1)
-    wrapper.unmount()
-  })
-
-  it('sperrt Speichern mit einer unbenannten Spalte und sagt warum', async () => {
-    const { wrapper } = await mountDialog()
-    await wrapper.get('input[aria-label="Name der Spalte 2"]').setValue('  ')
-    expect(save(wrapper).attributes('disabled')).toBeDefined()
-    expect(wrapper.get('.footer-note').text()).toBe('Jede Spalte braucht einen Namen.')
+    await afterDelay()
+    expect(saves(api).map((config) => config.root)).toEqual(['docs/fehlt'])
     wrapper.unmount()
   })
 
   it('zeigt einen abgewiesenen Ordner am Feld', async () => {
-    const { wrapper } = await mountDialog({
+    const { wrapper } = await mountSection({
       saveConfig: () => Promise.resolve({ kind: 'invalid', problem: 'outside' })
     })
-    await wrapper.get('form').trigger('submit')
-    await settle()
-    expect(wrapper.emitted('close')).toBeUndefined()
+    await commitRoot(wrapper, 'docs')
+    await afterDelay()
     expect(rootInput(wrapper).attributes('aria-invalid')).toBe('true')
     wrapper.unmount()
   })
 
-  it('zeigt einen Fehler im Fuß und bleibt offen', async () => {
-    const { wrapper } = await mountDialog({
-      saveConfig: () => Promise.resolve({ kind: 'failed', reason: 'no-space', entry: '.minimap/workflow.json' })
-    })
-    await wrapper.get('form').trigger('submit')
-    await settle()
-    expect(wrapper.get('.footer-note.error').text()).toContain('Es ist kein Speicherplatz mehr frei.')
-    expect(wrapper.emitted('close')).toBeUndefined()
-    wrapper.unmount()
-  })
-
-  it('zeigt einen geworfenen Fehler lesbar', async () => {
-    const { wrapper } = await mountDialog({ saveConfig: () => Promise.reject(new Error('Verbindung weg')) })
-    await wrapper.get('form').trigger('submit')
-    await settle()
-    expect(wrapper.get('.footer-note.error').text()).toContain('Verbindung weg')
+  it('lässt eine alte Antwort der Prüfung nicht gewinnen', async () => {
+    let slow: (value: RootProblem | null) => void = () => undefined
+    const checkRoot = vi.fn((relative: string) =>
+      relative === 'langsam' ? new Promise<RootProblem | null>((resolve) => (slow = resolve)) : Promise.resolve(null)
+    )
+    const { wrapper } = await mountSection({ checkRoot })
+    await commitRoot(wrapper, 'langsam')
+    await commitRoot(wrapper, 'schnell')
+    slow('not-folder')
+    await flushPromises()
+    expect(rootState(wrapper)).toContain('Ordner gefunden.')
     wrapper.unmount()
   })
 })
 
-describe('WorkflowConfigDialog: Schließen und Reiter', () => {
-  it('schließt ohne Änderung gleich', async () => {
-    const { wrapper } = await mountDialog()
-    await named(wrapper, 'Abbrechen')!.trigger('click')
-    expect(wrapper.emitted('close')).toHaveLength(1)
+describe('Workflow › Board: außen geänderte Konfiguration', () => {
+  it('zeigt die Wahl auf der Seite; bis dahin schreibt nichts, „Neu laden“ nimmt den neuen Stand', async () => {
+    const { wrapper, api, workflow } = await mountSection()
+    await wrapper.get('input[aria-label="Name der Spalte 2"]').setValue('Meins')
+    workflow.config = { ...workflow.config!, fallback: 'clarify' }
+    await flushPromises()
+    await afterDelay()
+    expect(wrapper.get('.config-notice').text()).toContain('Die Konfiguration wurde außerhalb geändert.')
+    expect(api.workflow.saveConfig).not.toHaveBeenCalled()
+    await named(wrapper, 'Neu laden')!.trigger('click')
+    await flushPromises()
+    expect(wrapper.find('.config-notice').exists()).toBe(false)
+    expect((wrapper.get('input[aria-label="Name der Spalte 2"]').element as HTMLInputElement).value).toBe('Kl\u00e4ren')
     wrapper.unmount()
+    await flushPromises()
+    expect(api.workflow.saveConfig).not.toHaveBeenCalled()
   })
 
-  it('fragt bei geändertem Entwurf erst nach und verwirft auf „Verwerfen“', async () => {
-    const { wrapper } = await mountDialog()
-    await wrapper.get('input[aria-label="Name der Spalte 2"]').setValue('Anders')
-    wrapper.get('dialog').element.dispatchEvent(new Event('cancel', { cancelable: true }))
-    await settle()
-    expect(wrapper.emitted('close')).toBeUndefined()
-    expect(wrapper.get('.discard-question').text()).toBe('Änderungen verwerfen?')
+  it('„Weiter bearbeiten“ behält den Entwurf und schreibt ihn über den neuen Stand', async () => {
+    const { wrapper, api, workflow } = await mountSection()
+    await wrapper.get('input[aria-label="Name der Spalte 2"]').setValue('Meins')
+    workflow.config = { ...workflow.config!, fallback: 'clarify' }
+    await flushPromises()
     await named(wrapper, 'Weiter bearbeiten')!.trigger('click')
-    expect(wrapper.find('.discard-question').exists()).toBe(false)
-    await named(wrapper, 'Abbrechen')!.trigger('click')
-    await named(wrapper, 'Verwerfen')!.trigger('click')
-    expect(wrapper.emitted('close')).toHaveLength(1)
+    await afterDelay()
+    expect(saves(api)).toHaveLength(1)
+    expect(saves(api)[0]!.columns[1]!.title).toBe('Meins')
+    expect(wrapper.find('.config-notice').exists()).toBe(false)
     wrapper.unmount()
   })
 
-  it('speichert nach einer Änderung der Epics von außen und „Weiter bearbeiten“ die aktuellen Epics, nicht die alten (workflow-board/50)', async () => {
-    const saveConfig = vi.fn((input: { config: WorkflowConfig }) =>
-      Promise.resolve({ kind: 'saved', state: { config: input.config, source: 'local' } })
-    )
-    const { wrapper, workflow } = await mountDialog({ saveConfig })
-    await wrapper.get('input[aria-label="Name der Spalte 2"]').setValue('Anders')
-    const fresh = [{ id: 'farm', title: 'Farm', description: '' }]
-    workflow.config = { ...workflow.config!, epics: fresh }
-    await settle()
-    // Nur die Epics änderten sich: kein Streit, der Entwurf bleibt.
-    expect(wrapper.find('.discard-question').exists()).toBe(false)
-    await wrapper.get('form').trigger('submit')
-    await settle()
-    expect(saveConfig).toHaveBeenCalledTimes(1)
-    expect(saveConfig.mock.calls[0]![0].config.epics).toEqual(fresh)
-    expect(saveConfig.mock.calls[0]![0].config.columns[1]!.title).toBe('Anders')
-    wrapper.unmount()
-  })
-
-  it('zählt eine Änderung nur der Epics nicht als Änderung des Entwurfs (workflow-board/50)', async () => {
-    const { wrapper, workflow } = await mountDialog()
-    workflow.config = { ...workflow.config!, epics: [{ id: 'farm', title: 'Farm', description: '' }] }
-    await settle()
-    await named(wrapper, 'Abbrechen')!.trigger('click')
-    expect(wrapper.emitted('close')).toHaveLength(1)
-    wrapper.unmount()
-  })
-
-  it('wechselt die Reiter mit Pfeiltasten, Pos1 und Ende und zeigt je einen Bereich', async () => {
-    const { wrapper } = await mountDialog()
-    const tabs = () => wrapper.findAll('[role="tab"]')
-    expect(tabs().map((tab) => [tab.text(), tab.attributes('aria-selected')])).toEqual([
-      ['Workflow', 'true'],
-      ['Vorlagen', 'false']
-    ])
-    expect(wrapper.get('#workflow-panel-templates').attributes('style')).toContain('display: none')
-    await wrapper.get('[role="tablist"]').trigger('keydown', { key: 'ArrowRight' })
-    expect(tabs().map((tab) => tab.attributes('aria-selected'))).toEqual(['false', 'true'])
-    expect(wrapper.get('#workflow-panel-workflow').attributes('style')).toContain('display: none')
-    expect(wrapper.get('#workflow-panel-templates').attributes('style') ?? '').not.toContain('display: none')
-    expect(document.activeElement?.id).toBe('workflow-tab-templates')
-    await wrapper.get('[role="tablist"]').trigger('keydown', { key: 'Home' })
-    expect(tabs()[0]!.attributes('aria-selected')).toBe('true')
-    await wrapper.get('[role="tablist"]').trigger('keydown', { key: 'End' })
-    expect(tabs()[1]!.attributes('aria-selected')).toBe('true')
-    wrapper.unmount()
-  })
-
-  it('zeigt im Reiter „Vorlagen“ den Fuß dieses Reiters', async () => {
-    const { wrapper } = await mountDialog()
-    await wrapper.findAll('[role="tab"]')[1]!.trigger('click')
-    expect(named(wrapper, 'Schließen')).toBeDefined()
-    expect(named(wrapper, 'Speichern')).toBeUndefined()
-    expect(wrapper.get('button[type="submit"]').text()).toMatch(/gespeichert|speichern/i)
+  it('ein unveränderter Entwurf lädt still neu', async () => {
+    const { wrapper, workflow } = await mountSection()
+    workflow.config = { ...workflow.config!, fallback: 'clarify' }
+    await flushPromises()
+    expect(wrapper.find('.config-notice').exists()).toBe(false)
+    expect((wrapper.get('[data-setting="mapping-fallback"] select').element as HTMLSelectElement).value).toBe('clarify')
     wrapper.unmount()
   })
 })

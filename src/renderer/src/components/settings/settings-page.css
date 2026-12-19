@@ -308,7 +308,7 @@
   color: var(--muted);
 }
 
-/* Bis Welle 2: die Felder der früheren Gruppen (`SettingsGeneral`, `SettingsDocuments`, `SettingsFolder`). */
+/* Bis Welle 2: die Felder der früheren Gruppen (`SettingsGeneral`, `SettingsDocuments`). */
 .settings-page .settings-fields {
   display: grid;
   gap: 12px;
@@ -340,8 +340,7 @@
   margin-top: 10px;
 }
 
-.settings-page .image-grants,
-.settings-page .settings-links {
+.settings-page .image-grants {
   display: grid;
   gap: 6px;
   margin: 0;
@@ -363,10 +362,6 @@
 
 .settings-page .image-grants .decision {
   color: var(--muted);
-}
-
-.settings-page .settings-links .button {
-  justify-content: flex-start;
 }
 
 /* Eine Zeile aus Name oder Zustand links und Knöpfen rechts; schmal bricht sie um (MCP-Server: Endpunkt, Im Projekt). */
@@ -421,4 +416,16 @@
   .settings-page .switch-list {
     grid-template-columns: minmax(0, 1fr) auto;
   }
+}
+
+/* Das Zustandswort eines Abschnitts über seinen Zeilen (Workflow › Board, app-rahmen/90); rot nur ein Fehler. */
+.settings-section-state {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
+}
+
+.settings-section-state.error {
+  color: var(--red);
 }
