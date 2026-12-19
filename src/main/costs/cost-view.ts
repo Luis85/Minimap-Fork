@@ -74,22 +74,20 @@ class CostsOfWindow implements Disposable {
 
 const emptyBoard = (root: string): WorkflowSnapshot => ({ root, features: [], tickets: [], unreadable: [] })
 
-/** Der Stand als Text ohne Zähler, je Stand einmal gerechnet: Der vorige wird so nicht bei jedem Lesen neu geschrieben. */
-const texts = new WeakMap<CostData, string>()
-function textOf(data: CostData): string {
-  let text = texts.get(data)
-  if (text === undefined) {
-    text = JSON.stringify({ ...data, revision: 0 })
-    texts.set(data, text)
-  }
-  return text
-}
-
-/** Gleich bis auf den Zähler. */
-const sameData = (a: CostData, b: CostData): boolean => textOf(a) === textOf(b)
-
 export function createCostView(parts: CostViewParts) {
   const { registry, scopeOf, log } = parts
+  /** Der Stand als Text ohne Zähler, je Stand einmal gerechnet: Der vorige wird so nicht bei jedem Lesen neu geschrieben. */
+  const texts = new WeakMap<CostData, string>()
+  function textOf(data: CostData): string {
+    let text = texts.get(data)
+    if (text === undefined) {
+      text = JSON.stringify({ ...data, revision: 0 })
+      texts.set(data, text)
+    }
+    return text
+  }
+  /** Gleich bis auf den Zähler. */
+  const sameData = (a: CostData, b: CostData): boolean => textOf(a) === textOf(b)
   const watchers = new WindowPart<CostsOfWindow>()
   /** Je Fenster mit Abo seine Seite: `touch` sucht die der Umgebung. */
   const pages = new Map<CostsOfWindow, WindowConnection>()

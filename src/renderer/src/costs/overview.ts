@@ -90,7 +90,7 @@ function rowOf(context: CostContext, whole: CostTotal, id: string, title: string
 
 /** Die Features `ids` mit Sessions im Zeitraum als Zeilen, die teuerste zuerst; der Anteil misst sich an `whole`. */
 export function featureRows(context: CostContext, whole: CostTotal, ids: readonly string[]): FeatureRow[] {
-  const { assignment, names, root } = context.data
+  const { assignment, root } = context.data
   const rows: FeatureRow[] = []
   for (const id of ids) {
     const node = assignment.features[id]
