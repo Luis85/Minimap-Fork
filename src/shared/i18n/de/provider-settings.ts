@@ -7,6 +7,8 @@ export const providerSettings = {
     account: 'CLI-Konto',
     chat: 'Letzte Chatmeldung',
     antigravity: 'Antigravity',
+    // Ollama läuft auf dem Rechner (G21): kein Konto, kein Kontingent, kein Preis.
+    local: 'lokal',
     failed: 'Kontingente nicht verfügbar',
     weekly: 'Wöchentlich',
     hours: (n: number) => `${n} Stunden`,
