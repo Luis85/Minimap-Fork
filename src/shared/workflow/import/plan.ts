@@ -148,6 +148,7 @@ function countOutcomes(outcomes: readonly { outcome: ImportOutcome }[]): Record<
     'parent-not-found': 0,
     'duplicate-name': 0,
     skipped: 0,
+    'invalid-frontmatter': 0,
     'already-imported': 0
   }
   for (const { outcome } of outcomes) counts[outcome]++

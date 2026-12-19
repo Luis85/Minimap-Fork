@@ -3,7 +3,8 @@
  * (.scratch/workflow-board/specs/anforderungen-importieren.md): Name, Frontmatter
  * und Text je Datei, ohne zu schreiben. Die Frontmatter liest YAML im
  * Failsafe-Schema, damit jeder Wert Text bleibt (`pbl-id: 007` behält die
- * Nullen, Daten bleiben wie geschrieben). Ungültige Frontmatter gilt als leer.
+ * Nullen, Daten bleiben wie geschrieben). Ungültige Frontmatter (YAML-Fehler,
+ * doppelte Schlüssel, zu groß) gilt als leer und ist markiert (`invalid`).
  */
 import * as v from 'valibot'
 import { parseDocument } from 'yaml'
@@ -31,6 +32,8 @@ export interface ImportEntry {
   name: string
   /** Die Felder der Frontmatter, leer ohne oder bei ungültiger Frontmatter. */
   data: Readonly<Record<string, unknown>>
+  /** `true`: Die Datei hat Frontmatter, die sich nicht lesen ließ; der Plan importiert sie nicht (`invalid-frontmatter`). */
+  invalid?: true
   /** Der Text ohne Frontmatter, mit LF, ohne Leerzeilen am Anfang und Leerraum am Ende. */
   body: string
 }
@@ -61,16 +64,18 @@ function fileName(path: string): string {
   return (path.split('/').at(-1) ?? '').replace(/\.md$/i, '')
 }
 
-function readData(yaml: string): Record<string, unknown> {
-  if (yaml.length > MAX_FRONTMATTER) return {}
+/** Die Felder der Frontmatter; `undefined`, wenn sie sich nicht lesen ließ. Leere Frontmatter ist gültig. */
+function readData(yaml: string): Record<string, unknown> | undefined {
+  if (yaml.length > MAX_FRONTMATTER) return undefined
+  if (!yaml.trim()) return {}
   try {
     const document = parseDocument(yaml, { schema: 'failsafe', uniqueKeys: true })
-    if (document.errors.length) return {}
+    if (document.errors.length) return undefined
     const parsed = v.safeParse(frontmatterSchema, document.toJS({ maxAliasCount: 0 }))
-    return parsed.success ? parsed.output : {}
+    return parsed.success ? parsed.output : undefined
   } catch {
-    // Aliase und Ähnliches: ungültig, also leer.
-    return {}
+    // Aliase und Ähnliches: ungültig.
+    return undefined
   }
 }
 
@@ -79,10 +84,12 @@ export function readImportEntry(file: ImportSourceFile): ImportEntry {
   const path = importPath(file.path)
   const text = toLf(stripBom(file.text))
   const head = splitHead(text)
+  const data = head ? readData(head.yaml) : {}
   return {
     path,
     name: fileName(path),
-    data: head ? readData(head.yaml) : {},
+    data: data ?? {},
+    ...(data ? {} : { invalid: true as const }),
     body: (head ? head.body : text).replace(/^(?:[ \t]*\n)+/, '').trimEnd()
   }
 }

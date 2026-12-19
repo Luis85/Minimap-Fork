@@ -124,9 +124,10 @@ function previewOf(mapping: ImportMapping): ImportPreview {
       'duplicate-name': listed['duplicate-name'].length,
       'without-feature': listed['without-feature'].length,
       skipped: sum('skip') + survey.withoutType,
+      'invalid-frontmatter': 0,
       'already-imported': already
     },
-    lists: { ...listed, skipped: [], 'already-imported': [] }
+    lists: { ...listed, skipped: [], 'invalid-frontmatter': [], 'already-imported': [] }
   }
 }
 

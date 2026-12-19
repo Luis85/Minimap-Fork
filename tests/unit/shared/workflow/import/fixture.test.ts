@@ -76,7 +76,8 @@ describe('Fixture: Stadtbibliothek', () => {
       'without-feature': 2,
       'parent-not-found': 3,
       'duplicate-name': 1,
-      skipped: 8,
+      skipped: 7,
+      'invalid-frontmatter': 1,
       'already-imported': 0
     })
     expect(Object.values(result.counts).reduce((a, b) => a + b, 0)).toBe(files.length)

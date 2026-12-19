@@ -52,20 +52,26 @@ markdownSourceConformance('node:fs', async (files) => {
 })
 
 describe('MarkdownSource (node:fs) mit Verweisen', () => {
-  it('folgt keinem Verweis auf eine Datei oder einen Ordner', async () => {
+  it('folgt keinem Verweis; ein Verweis namens *.md steht mit Grund link in skipped', async () => {
     const root = await tree({ 'src/a.md': 'A', 'draussen/geheim.md': 'G' })
+    await symlink(join(root, 'draussen'), join(root, 'src', 'link'), 'junction')
+    await symlink(join(root, 'draussen'), join(root, 'src', 'ordner.md'), 'junction')
+    let fileLink = true
     try {
-      await symlink(join(root, 'draussen'), join(root, 'src', 'link'), 'junction')
       await symlink(join(root, 'draussen', 'geheim.md'), join(root, 'src', 'datei.md'))
     } catch {
-      // Ohne Recht auf Verweise (Windows ohne Entwicklermodus) bleibt nur der Verweis auf den Ordner, oder keiner.
+      // Ohne Recht auf Verweise auf Dateien (Windows ohne Entwicklermodus) bleibt der Verweis auf den Ordner.
+      fileLink = false
     }
     const read = await nodeMarkdownSource.readMarkdown(join(root, 'src'), {
       maxFiles: 10,
       maxFileBytes: 100,
       maxTotalBytes: 1000
     })
-    expect(read).toEqual({ files: [{ path: 'a.md', text: 'A' }], skipped: [] })
+    expect(read).toEqual({
+      files: [{ path: 'a.md', text: 'A' }],
+      skipped: [...(fileLink ? [{ path: 'datei.md', reason: 'link' }] : []), { path: 'ordner.md', reason: 'link' }]
+    })
   })
 })
 

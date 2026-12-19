@@ -14,7 +14,7 @@ export const requirementsImport: Messages['workflow']['requirementsImport'] = {
     reading: 'Reading files …',
     read: (count: number) => `${files(count)} read`,
     unreadable: (count: number) => `${files(count)} not read`,
-    reasons: { 'too-large': 'too large', 'not-text': 'not text', failed: 'unreadable' }
+    reasons: { 'too-large': 'too large', 'not-text': 'not text', link: 'link', failed: 'unreadable' }
   },
   fields: {
     title: 'Fields',
@@ -60,6 +60,7 @@ export const requirementsImport: Messages['workflow']['requirementsImport'] = {
     parentMissing: (count: number) => `${count} parent not found`,
     duplicateNames: (count: number) => (count === 1 ? '1 duplicate name' : `${count} duplicate names`),
     withoutFeature: (count: number) => `${count} without feature`,
+    invalidFrontmatter: (count: number) => `${count} with invalid frontmatter`,
     more: (count: number) => `and ${count} more`
   },
   submit: 'Import',

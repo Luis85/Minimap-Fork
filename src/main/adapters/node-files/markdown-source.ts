@@ -52,6 +52,8 @@ async function walk(relative: string, disk: string, state: Walk): Promise<boolea
     const folder = entry.isDirectory() && !SKIPPED_SOURCE_FOLDERS.includes(entry.name)
     if (folder && !(await walk(path, at, state))) return false
     if (entry.isFile() && isSourceMarkdown(entry.name)) state.found.push({ path, disk: at })
+    // Einem Verweis folgt der Port nicht; heißt er wie eine Markdown-Datei, steht er mit Grund in der Liste.
+    else if (entry.isSymbolicLink() && isSourceMarkdown(entry.name)) state.skipped.push({ path, reason: 'link' })
     if (state.found.length > state.maxFiles) return false
   }
   return true

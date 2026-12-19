@@ -434,4 +434,19 @@ describe('Import-Plan', () => {
       { title: 'C', status: 'wontfix', sunsetFrom: undefined }
     ])
   })
+
+  it('ungültige Frontmatter ist ein eigener Ausgang, nicht „ohne Typ“; die Summe bleibt die Dateizahl', () => {
+    const files = [
+      sourceFile('gut.md', { type: 'PBI' }),
+      { path: 'doppelt.md', text: '---\ntype: PBI\ntype: Feature\n---\nText' },
+      { path: 'kaputt.md', text: '---\ntype: [PBI\n---\nText' },
+      { path: 'ohne.md', text: 'Nur Text' }
+    ]
+    const result = plan(files)
+    expect(outcome(result, 'doppelt.md')).toBe('invalid-frontmatter')
+    expect(outcome(result, 'kaputt.md')).toBe('invalid-frontmatter')
+    expect(outcome(result, 'ohne.md')).toBe('skipped')
+    expect(result.counts['invalid-frontmatter']).toBe(2)
+    expect(sum(result)).toBe(files.length)
+  })
 })

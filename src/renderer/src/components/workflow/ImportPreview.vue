@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * „Vorschau“: was „Importieren“ anlegt, als Zahl mit Wort (Spec Entscheidungen 6 und 10). Problemzeilen (Elternteil
- * nicht gefunden, doppelte Namen, ohne Feature) klappen ihre Dateien auf; lange Listen enden mit „und n weitere“.
+ * nicht gefunden, doppelte Namen, ohne Feature, ungültige Frontmatter) klappen ihre Dateien auf; lange Listen enden mit „und n weitere“.
  */
 import { computed, onMounted, useId, useTemplateRef } from 'vue'
 import type { ImportPreview } from '../../../../shared/workflow/import/preview'
@@ -23,7 +23,8 @@ onMounted(() => requestAnimationFrame(() => section.value?.scrollIntoView({ bloc
 const labels = computed((): Record<ProblemKind, (count: number) => string> => ({
   'parent-not-found': words.value.parentMissing,
   'duplicate-name': words.value.duplicateNames,
-  'without-feature': words.value.withoutFeature
+  'without-feature': words.value.withoutFeature,
+  'invalid-frontmatter': words.value.invalidFrontmatter
 }))
 const problems = computed(() =>
   previewProblems(props.preview).map((problem) => ({

@@ -15,7 +15,7 @@ export const requirementsImport = {
     read: (count: number) => `${files(count)} gelesen`,
     unreadable: (count: number) => `${files(count)} nicht gelesen`,
     /** Warum eine Datei der Quelle nicht gelesen wurde. */
-    reasons: { 'too-large': 'zu groß', 'not-text': 'kein Text', failed: 'nicht lesbar' }
+    reasons: { 'too-large': 'zu groß', 'not-text': 'kein Text', link: 'Verweis', failed: 'nicht lesbar' }
   },
   /** Die Felder der Frontmatter, aus denen der Import liest; Vorgaben siehe Spec. */
   fields: {
@@ -62,6 +62,7 @@ export const requirementsImport = {
     parentMissing: (count: number) => `${count} Elternteil nicht gefunden`,
     duplicateNames: (count: number) => (count === 1 ? '1 doppelter Name' : `${count} doppelte Namen`),
     withoutFeature: (count: number) => `${count} ohne Feature`,
+    invalidFrontmatter: (count: number) => `${count} mit ungültiger Frontmatter`,
     more: (count: number) => `und ${count} weitere`
   },
   submit: 'Importieren',

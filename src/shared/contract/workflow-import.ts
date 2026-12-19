@@ -45,6 +45,7 @@ const preview = schemaOf<ImportPreview>()(
       'parent-not-found': v.number(),
       'duplicate-name': v.number(),
       skipped: v.number(),
+      'invalid-frontmatter': v.number(),
       'already-imported': v.number()
     }),
     lists: v.object({
@@ -52,6 +53,7 @@ const preview = schemaOf<ImportPreview>()(
       'parent-not-found': paths,
       'duplicate-name': paths,
       skipped: paths,
+      'invalid-frontmatter': paths,
       'already-imported': paths
     })
   })
@@ -117,7 +119,9 @@ export const workflowImport = {
         token,
         name: v.string(),
         files: v.number(),
-        skipped: v.array(v.object({ path: v.string(), reason: v.picklist(['too-large', 'not-text', 'failed']) })),
+        skipped: v.array(
+          v.object({ path: v.string(), reason: v.picklist(['too-large', 'not-text', 'link', 'failed']) })
+        ),
         survey,
         mapping
       }),

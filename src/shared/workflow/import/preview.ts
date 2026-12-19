@@ -12,6 +12,7 @@ const listedOutcomes = [
   'parent-not-found',
   'duplicate-name',
   'skipped',
+  'invalid-frontmatter',
   'already-imported'
 ] as const satisfies readonly ImportOutcome[]
 type ListedOutcome = (typeof listedOutcomes)[number]
@@ -37,6 +38,7 @@ export function importPreview(plan: ImportPlan): ImportPreview {
     'parent-not-found': [],
     'duplicate-name': [],
     skipped: [],
+    'invalid-frontmatter': [],
     'already-imported': []
   }
   for (const { path, outcome } of plan.outcomes) {

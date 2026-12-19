@@ -33,9 +33,17 @@ export const importPreview = (over: Partial<ImportPreview> = {}): ImportPreview 
     'parent-not-found': 0,
     'duplicate-name': 0,
     skipped: 0,
+    'invalid-frontmatter': 0,
     'already-imported': 0
   },
-  lists: { 'without-feature': [], 'parent-not-found': [], 'duplicate-name': [], skipped: [], 'already-imported': [] },
+  lists: {
+    'without-feature': [],
+    'parent-not-found': [],
+    'duplicate-name': [],
+    skipped: [],
+    'invalid-frontmatter': [],
+    'already-imported': []
+  },
   ...over
 })
 

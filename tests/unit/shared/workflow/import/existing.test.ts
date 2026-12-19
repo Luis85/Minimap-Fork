@@ -73,7 +73,8 @@ describe('Rundlauf über die Fixture', () => {
     expect(second.features).toEqual([])
     // Epics tragen kein imported_from: Sie werden über ID und Titel wiederverwendet, nicht neu angelegt.
     expect(second.epics.map(({ id, isNew }) => [id, isNew])).toEqual(first.epics.map(({ id }) => [id, false]))
-    const imported = first.outcomes.filter(({ outcome }) => outcome !== 'skipped' && outcome !== 'epic').length
+    const dropped = new Set(['skipped', 'invalid-frontmatter', 'epic'])
+    const imported = first.outcomes.filter(({ outcome }) => !dropped.has(outcome)).length
     expect(second.counts['already-imported']).toBe(imported)
   })
 
@@ -157,12 +158,18 @@ describe('Vorschau', () => {
     expect(preview.epics).toEqual({ fresh: 3, reused: 0 })
     expect(preview.features).toBe(7)
     expect(preview.tickets).toBe(plan.features.reduce((sum, { tickets }) => sum + tickets.length, 0))
-    expect(preview.counts.skipped).toBe(68)
+    expect(preview.counts.skipped).toBe(67)
     expect(preview.lists.skipped).toHaveLength(MAX_PREVIEW_PATHS)
     expect(preview.lists['parent-not-found']).toEqual([
       'Backlog/PBI-120 Lesesaal buchen.md',
       'Backlog/PBI-130 Spielecke.md',
       'Fehler/Issue Ohne Zuhause.md'
     ])
+  })
+
+  it('listet Dateien mit ungültiger Frontmatter in einer eigenen Zeile', () => {
+    const broken = { path: 'x/kaputt.md', text: '---\ntype: PBI\ntype: PBI\n---\n' }
+    const plan = planImport({ files: [...files, broken], mapping, existing: noExisting, labels }) as ImportPlan
+    expect(importPreview(plan).lists['invalid-frontmatter']).toEqual(['Inbox/Kaputt.md', 'x/kaputt.md'])
   })
 })

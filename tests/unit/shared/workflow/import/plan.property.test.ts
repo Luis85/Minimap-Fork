@@ -80,7 +80,8 @@ describe('Import-Plan mit zufälliger Frontmatter', () => {
             ...tickets.map((ticket) => ticket.sourcePath)
           ])
         ]
-        const kept = result.outcomes.filter(({ outcome }) => outcome !== 'skipped' && outcome !== 'already-imported')
+        const dropped = new Set(['skipped', 'invalid-frontmatter', 'already-imported'])
+        const kept = result.outcomes.filter(({ outcome }) => !dropped.has(outcome))
         expect(planned.sort()).toEqual(kept.map(({ path }) => path).sort())
       }),
       params

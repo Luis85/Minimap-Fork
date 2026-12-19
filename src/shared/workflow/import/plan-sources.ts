@@ -15,16 +15,18 @@ import { fieldValue, importPath, originFields, type ImportEntry } from './source
 type Level = 'epic' | 'feature' | 'ticket'
 
 /**
- * Der Ausgang, der vor der Stufe feststeht: schon importiert, übersprungen,
+ * Der Ausgang, der vor der Stufe feststeht: schon importiert, ungültige Frontmatter, übersprungen,
  * doppelter Name, Elternteil nicht gefunden (ein Epic braucht keinen); sonst keiner.
  */
 function early(
   level: Level | 'skip',
   link: ParentLink,
   imported: boolean,
-  duplicate: boolean
+  duplicate: boolean,
+  invalid: boolean
 ): ImportOutcome | undefined {
   if (imported) return 'already-imported'
+  if (invalid) return 'invalid-frontmatter'
   if (level === 'skip') return 'skipped'
   if (duplicate) return 'duplicate-name'
   const lost = level !== 'epic' && (link.kind === 'missing' || link.kind === 'ambiguous')
@@ -54,7 +56,8 @@ export class Sources {
         level,
         link,
         importedFrom.has(entry.path) || this.place(entry) !== undefined,
-        (index.get(nameKey(entry.name))?.length ?? 0) > 1
+        (index.get(nameKey(entry.name))?.length ?? 0) > 1,
+        entry.invalid === true
       )
       if (outcome) this.outcome.set(entry, outcome)
     }

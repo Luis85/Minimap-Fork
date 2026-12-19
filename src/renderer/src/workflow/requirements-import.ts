@@ -77,7 +77,7 @@ type ImportPhase =
   | { kind: 'done'; result: ImportResultView }
 
 /** Problemzeilen der Vorschau, in dieser Reihenfolge. */
-const problemKinds = ['parent-not-found', 'duplicate-name', 'without-feature'] as const
+const problemKinds = ['parent-not-found', 'duplicate-name', 'without-feature', 'invalid-frontmatter'] as const
 export type ProblemKind = (typeof problemKinds)[number]
 
 /** Alles, was der Dialog zeigt; die Wahl geht als Ereignis zurück. */

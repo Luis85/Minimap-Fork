@@ -22,10 +22,11 @@ export interface MarkdownSourceLimits {
 
 /**
  * Warum eine einzelne Datei nicht gelesen wurde: größer als `maxFileBytes`
- * (`too-large`), kein UTF-8 oder mit Nullbyte (`not-text`), sonst `failed`
- * (auch ein Unterordner, der sich nicht lesen ließ).
+ * (`too-large`), kein UTF-8 oder mit Nullbyte (`not-text`), ein Verweis
+ * (Symlink, Junction) namens `*.md`, dem der Port nicht folgt (`link`), sonst
+ * `failed` (auch ein Unterordner, der sich nicht lesen ließ).
  */
-type MarkdownSkipReason = 'too-large' | 'not-text' | 'failed'
+type MarkdownSkipReason = 'too-large' | 'not-text' | 'link' | 'failed'
 
 /** Eine Datei oder ein Unterordner, relativ zur Quelle mit `/`, in NFC. */
 export interface MarkdownSourceFile {
