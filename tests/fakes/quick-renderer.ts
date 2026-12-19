@@ -35,6 +35,8 @@ export function quickRenderer(controller: Controller, id: InteractionId) {
       return { title, type: content.type, question: content['question'], options: content['options'] }
     },
     choose: (optionId: string) => act({ action: 'send', selection: { optionId } }),
+    /** Der Compose-Baum (Ticket 11): die Werte je Blatt-ID. */
+    compose: (values: Record<string, unknown>) => act({ action: 'send', selection: { values } }),
     decline: () => act({ action: 'decline' }),
     own: (text: string) => act({ action: 'own', text })
   }

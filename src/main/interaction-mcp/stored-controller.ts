@@ -23,7 +23,8 @@ import { createBookController } from './book-controller'
 import type { BookKeeping } from './book-keeping'
 
 /**
- * Was v1 umsetzt: eine Entscheidung als Custom-Seite im Gast oder als Kurztyp
+ * Was v1 umsetzt: eine Entscheidung als Custom-Seite im Gast, als Compose-Baum
+ * (Ticket 11) oder als Kurztyp
  * (`quick/index.ts`, agent-driven-interactions/42), dessen Baustein im
  * App-Rahmen rendert (Q89, Ticket 11), blockierend oder nicht blockierend.
  * Jeder registrierte Kurztyp braucht seinen Baustein (`frame` im Verzeichnis
@@ -32,7 +33,7 @@ import type { BookKeeping } from './book-keeping'
 const V1_SCOPE: CapabilityScope = {
   purposes: ['decision'],
   modes: ['blocking', 'non-blocking'],
-  levels: ['quick', 'custom'],
+  levels: ['quick', 'compose', 'custom'],
   contentTypes: CONTENT_TYPES
 }
 

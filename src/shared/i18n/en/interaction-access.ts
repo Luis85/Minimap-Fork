@@ -20,5 +20,21 @@ export const interactionAccess: typeof German = {
     target: { outside: 'Outside the folder', missing: 'Missing', 'too-large': 'Too large' },
     choice: { deny: 'Deny', once: 'Once', interaction: 'Until revoked', revoke: 'Revoke' },
     item: (path: string, purpose: string) => `${path}: ${purpose}`
+  },
+  network: {
+    heading: 'Network requests',
+    data: 'Data',
+    outcome: {
+      received: 'Fetched',
+      kept: 'Last state',
+      'blocked-target': 'Target blocked',
+      'blocked-redirect': 'Redirect blocked',
+      offline: 'Offline',
+      timeout: 'Timed out',
+      'too-large': 'Too large',
+      'unsupported-format': 'Unsupported format',
+      failed: 'Failed'
+    },
+    item: (method: string, url: string, purpose: string) => `${method} ${url}: ${purpose}`
   }
 }

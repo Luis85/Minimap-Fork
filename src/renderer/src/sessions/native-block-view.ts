@@ -24,6 +24,7 @@ function blockSource(block: NativeBlock): string | undefined {
       return fenced(block.source, block.syntax)
     case 'interaction':
     case 'data':
+    case 'media':
     case 'unsupported':
       return undefined
   }
@@ -42,6 +43,7 @@ export function blockText(block: NativeBlock): string {
       return block.source
     case 'interaction':
     case 'data':
+    case 'media':
     case 'unsupported':
       return block.alt
   }

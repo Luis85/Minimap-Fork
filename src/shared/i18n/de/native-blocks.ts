@@ -1,3 +1,5 @@
+import { nativeMedia } from './native-media'
+
 /** Inhaltsblöcke im nativen Verlauf (native-agent-sessions/46): Art, Status und Rückfall als Wort. */
 export const nativeBlocks = {
   kind: {
@@ -7,6 +9,7 @@ export const nativeBlocks = {
     diagram: 'Diagramm',
     interaction: 'Interaktion',
     data: 'Daten',
+    media: 'Medium',
     unsupported: 'Nicht unterstützter Inhalt'
   },
   status: {
@@ -42,5 +45,6 @@ export const nativeBlocks = {
     download: 'CSV speichern',
     cancel: 'Abbrechen',
     scope: (shown: number, total: number, columns: number) => `${shown} von ${total} Zeilen · ${columns} Spalten`
-  }
+  },
+  media: nativeMedia
 }

@@ -10,6 +10,7 @@ import { refuse, type Refusal } from './reasons'
 import { QUICK_TYPE_NAMES, type QuickTypeName } from './quick/index'
 import type { QuickFrame } from './quick/quick-type'
 import { quickFrameOf } from './quick/read'
+import { leafOf, valueFits, type ComposeValue } from './quick/compose-tree'
 
 export interface FrameQuestion extends QuickFrame {
   /** Der Baustein im Rahmen; fehlt bei einer Custom-Seite, die im Gast läuft. */
@@ -29,13 +30,18 @@ export function frameQuestionOf(interaction: Interaction): FrameQuestion | undef
   return quick && { ...quick, block }
 }
 
+/** Eine Auswahl im Baustein: eine Option (Custom-Form, choice) oder der Wert eines Blatts im Compose-Baum. */
+export type FrameSelection =
+  | { version: number; optionId: string }
+  | { version: number; leafId: string; value: ComposeValue }
+
 /**
  * Ob der Rahmen eine Auswahl im Baustein setzen darf (Ticket 11): nur bei einem Kurztyp, für die aktuelle Fassung
  * einer offenen Frage und mit einer angebotenen Option. Sonst der Grund; eine Custom-Seite wählt nur ihr Gast.
  */
 export function selectable(
   interaction: Interaction,
-  choice: { version: number; optionId: string },
+  choice: FrameSelection,
   now: number
 ): FrameQuestion | Refusal<'unauthorized' | 'unsupported' | 'expired' | 'closed' | 'conflict' | 'invalid_input'> {
   const shown = frameQuestionOf(interaction)
@@ -45,6 +51,11 @@ export function selectable(
   if (final) return final
   if (interaction.version !== choice.version) return refuse('conflict', '/version')
   if (interaction.state !== 'pending') return refuse('closed')
-  const offered = shown.question.options.some((option) => option.id === choice.optionId)
-  return offered ? shown : refuse('invalid_input', '/optionId')
+  if ('optionId' in choice) {
+    const offered = !shown.compose && shown.question.options.some((option) => option.id === choice.optionId)
+    return offered ? shown : refuse('invalid_input', '/optionId')
+  }
+  const leaf = shown.compose && leafOf(shown.compose, choice.leafId)
+  if (!leaf) return refuse('invalid_input', '/leafId')
+  return valueFits(leaf, choice.value) ? shown : refuse('invalid_input', '/value')
 }

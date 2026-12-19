@@ -12,6 +12,7 @@
 import type * as v from 'valibot'
 import type { AnswerSchema } from '../answer-schema'
 import type { Refusal } from '../reasons'
+import type { ComposeNode } from './compose-tree'
 
 export interface QuickType<T extends string = string, C extends { type: T } = { type: T }> {
   type: T
@@ -58,6 +59,8 @@ export interface QuickOption {
 export interface QuickFrame {
   question: { id: string; text?: string; options: QuickOption[] }
   recommendedId?: string
+  /** Der Baum eines Compose-Inhalts (Ticket 11); die Antwort ist dann ein Wert je Blatt-ID. */
+  compose?: ComposeNode[]
 }
 
 /** Ein Kurztyp ohne seine genaue Inhaltsform, wie das Verzeichnis ihn führt. */

@@ -15,6 +15,7 @@ import type { CheckpointView } from './checkpoint'
 import { answerOf, sentAnswerOf, type FrameAction, type SentAnswer } from './custom-page'
 import { frameQuestionOf, type FrameQuestion } from './frame-question'
 import type { QuickTypeName } from './quick/index'
+import { composeValuesSchema, type ComposeNode, type ComposeValues } from './quick/compose-tree'
 import type { InteractionEventId } from './ids'
 import { isFinal, type Interaction, type InteractionState } from './interaction'
 import type { Purpose } from './purposes'
@@ -35,6 +36,10 @@ export interface FrameItem {
   recommendedId?: string
   /** Die Option der lokalen Auswahl im Gast, nur für die gezeigte Fassung. */
   draft?: string
+  /** Die lokalen Werte eines Compose-Baums je Blatt-ID, nur für die gezeigte Fassung (Ticket 11). */
+  values?: ComposeValues
+  /** Der Compose-Baum, den der Baustein zeigt; fehlt bei Custom-Seite und Kurztyp. */
+  compose?: ComposeNode[]
   sent?: SentAnswer
   /** Die Beschriftung der Hauptaktion, die der Agent vorschlägt (Q54); ohne: die der App. */
   mainAction?: string
@@ -70,14 +75,14 @@ export interface GuestRequest {
 /** Was nur der Rahmen weiß: Vorschlag des Gastes, ob dieses Fenster den Gast hat, und wann der Stand gespeichert wurde. */
 type LocalParts = Pick<
   FrameItem,
-  'proposal' | 'shownHere' | 'guestReady' | 'changedAt' | 'pendingDelivery' | 'guestEnded'
+  'proposal' | 'shownHere' | 'guestReady' | 'changedAt' | 'pendingDelivery' | 'guestEnded' | 'values'
 >
 
 /** Die Frage im Rahmen oder `undefined`, wenn die Interaktion weder Custom-Seite noch Kurztyp mit Baustein ist. */
 export function frameItemOf(interaction: Interaction, draft?: string, local: LocalParts = {}): FrameItem | undefined {
   const shown = frameQuestionOf(interaction)
   if (!shown) return undefined
-  const sent = sentAnswerOf(interaction, shown.question.id)
+  const sent = sentAnswerOf(interaction, shown.compose ? undefined : shown.question.id)
   return {
     interactionId: interaction.id,
     version: interaction.version,
@@ -87,6 +92,7 @@ export function frameItemOf(interaction: Interaction, draft?: string, local: Loc
     question: shown.question,
     ...(shown.block && { block: shown.block }),
     ...(shown.recommendedId !== undefined && { recommendedId: shown.recommendedId }),
+    ...(shown.compose && { compose: shown.compose }),
     ...(draft !== undefined && { draft }),
     ...(sent && { sent }),
     ...(interaction.mainAction !== undefined && { mainAction: interaction.mainAction }),
@@ -98,18 +104,34 @@ export function frameItemOf(interaction: Interaction, draft?: string, local: Loc
 /** Die lokale Auswahl einer Fassung, wie sie im Checkpoint steht (Q33); nie an den Agenten. */
 export interface LocalDraft {
   version: number
-  optionId: string
+  /** Die eine Option einer Custom-Seite oder von choice. */
+  optionId?: string
+  /** Die Werte je Blatt eines Compose-Baums (Ticket 11); ein alter Entwurf hat nur `optionId`. */
+  values?: ComposeValues
 }
 
-const draftAnswersSchema = v.strictObject({
-  option: v.pipe(v.string(), v.regex(/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/)),
-  version: v.pipe(v.number(), v.safeInteger(), v.minValue(1))
-})
+const draftAnswersSchema = v.pipe(
+  v.strictObject({
+    option: v.exactOptional(v.pipe(v.string(), v.regex(/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/))),
+    values: v.exactOptional(composeValuesSchema),
+    version: v.pipe(v.number(), v.safeInteger(), v.minValue(1))
+  }),
+  v.check((answers) => answers.option !== undefined || answers.values !== undefined)
+)
 
 /** Die Ansicht mit der lokalen Auswahl als aktiver, unbestätigter Zweig der Frage. */
 export const draftView = (questionId: string, draft: LocalDraft): CheckpointView => ({
   branches: {
-    active: { [questionId]: { answers: { option: draft.optionId, version: draft.version }, confirmed: false } },
+    active: {
+      [questionId]: {
+        answers: {
+          ...(draft.optionId !== undefined && { option: draft.optionId }),
+          ...(draft.values && { values: draft.values }),
+          version: draft.version
+        },
+        confirmed: false
+      }
+    },
     inactive: {}
   }
 })
@@ -118,7 +140,9 @@ export const draftView = (questionId: string, draft: LocalDraft): CheckpointView
 export function draftOfView(view: CheckpointView | undefined, questionId: string): LocalDraft | undefined {
   const branch = view?.branches.active[questionId]
   const read = v.safeParse(draftAnswersSchema, branch?.answers)
-  return read.success && !branch?.confirmed ? { version: read.output.version, optionId: read.output.option } : undefined
+  if (!read.success || branch?.confirmed) return undefined
+  const { version, option, values } = read.output
+  return { version, ...(option !== undefined && { optionId: option }), ...(values && { values }) }
 }
 
 /** Ob der Rahmen die Frage zeigt: offen oder mit einer Antwort, deren Zustellung noch aussteht. */
@@ -134,6 +158,8 @@ export interface FrameSend {
   eventId: InteractionEventId
   /** Bei `send`: die Auswahl, die der Rahmen zeigte. */
   optionId?: string
+  /** Bei `send` eines Compose-Baums: die Werte, die der Rahmen zeigte (Ticket 11). */
+  values?: ComposeValues
   /** Nur bei `own`: der eigene Text. */
   text?: string
 }

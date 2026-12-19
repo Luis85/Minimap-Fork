@@ -85,6 +85,7 @@ import type { Logger } from '../ports/logger'
 import type { AppFiles } from '../host'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
 import type { GuestState } from '../../shared/interactions/guest-checkpoint'
+import type { NetworkResult } from '../../shared/interactions/network-access'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import type { AppParts } from './compose'
@@ -254,6 +255,10 @@ function pluginPortsOn(system: PlatformId, processList: SharedProcessList, mainE
 function interactionPorts(system: PlatformId, mainEntry: string) {
   type Proposals = (instance: string, proposal: GuestProposal) => void
   type Restore = (instance: string) => GuestState | undefined
+  type Network = {
+    of(instance: string): Readonly<Record<string, NetworkResult>> | undefined
+    released(instance: string): void
+  }
   /**
    * Ein Gast-Host je Prozess, auch wenn die Erweiterung aus- und wieder angeht: Sein Vorrat an Partitionen merkt sich,
    * welche noch geleert wird, und gibt sie erst danach wieder aus. Vorschläge gehen an den App-Rahmen, der gerade läuft.
@@ -262,6 +267,7 @@ function interactionPorts(system: PlatformId, mainEntry: string) {
   let current: Proposals = () => {}
   let currentCopies: GuestCopies | undefined
   let currentRestore: Restore = () => undefined
+  let currentNetwork: Network | undefined
   return {
     interactionStore: (appData: AppData, sameEnvironment: (stored: string, asked: string) => boolean) =>
       createInteractionStore(appData, Date.now, sameEnvironment),
@@ -270,11 +276,13 @@ function interactionPorts(system: PlatformId, mainEntry: string) {
       log: Pick<Logger, 'error'>,
       proposals: Proposals,
       copies?: GuestCopies,
-      restored?: Restore
+      restored?: Restore,
+      network?: Network
     ): BrowserHost {
       current = proposals
       currentCopies = copies
       currentRestore = restored ?? (() => undefined)
+      currentNetwork = network
       guests ??= electronBrowserHost({
         log,
         policy: createInteractionPolicy({
@@ -282,6 +290,10 @@ function interactionPorts(system: PlatformId, mainEntry: string) {
           proxy: createDenyProxy(),
           proposals: (instance, proposal) => current(instance, proposal),
           restored: (instance) => currentRestore(instance),
+          network: {
+            of: (instance) => currentNetwork?.of(instance),
+            released: (instance) => currentNetwork?.released(instance)
+          },
           // Wie `proposals`: Nach einem Neustart der Erweiterung gilt der neue Zusammenbau.
           copies: {
             of: (instance) => currentCopies?.of(instance),

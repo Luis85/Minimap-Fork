@@ -74,6 +74,7 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
       ...parts,
       access: provided.access,
       fileGrants: provided.fileGrants,
+      networkGrants: provided.networkGrants,
       interactionOf: (id) => provided.controller.book().interactions[id]
     })
   }),

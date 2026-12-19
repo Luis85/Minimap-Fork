@@ -13,10 +13,12 @@ import * as v from 'valibot'
 import type { InteractionEvent } from './events'
 import { checkAnswer, type AnswerSchema } from './answer-schema'
 import { fileRequestsSchema } from './file-access'
+import { networkRequestsSchema } from './network-access'
 import type { GuestProposal } from './guest-bridge'
 import { filledText, localIdSchema } from './ids'
 import type { Content, Interaction } from './interaction'
 import { invalidInput, refuse, type Refusal } from './reasons'
+import { composeValuesSchema, type ComposeValues } from './quick/compose-tree'
 
 /** Ein Name im Paketpfad: wie im Gastpaket, ohne Punktdatei, ohne `..`. */
 const SEGMENT = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/
@@ -60,7 +62,9 @@ const customPageSchema = v.strictObject({
   entry: v.optional(entrySchema, 'index.html'),
   question: questionSchema,
   /** Dateien der Umgebung, die die Seite als Kopie braucht; jede erst nach Freigabe im Rahmen (Ticket 10). */
-  files: v.exactOptional(fileRequestsSchema)
+  files: v.exactOptional(fileRequestsSchema),
+  /** Netzaufrufe, die der Host nach Freigabe im Rahmen für die Seite abruft (Ticket 35). */
+  network: v.exactOptional(networkRequestsSchema)
 })
 
 /** Der Inhalt einer Custom-Seite mit einer Auswahl. */
@@ -118,6 +122,8 @@ export type FrameAction = (typeof FRAME_ACTIONS)[number]
 export interface SentAnswer {
   kind: 'answer' | 'declined' | 'custom_answer'
   optionId?: string
+  /** Die gesendeten Werte eines Compose-Baums, je Blatt-ID (Ticket 11). */
+  values?: ComposeValues
   text?: string
   delivery: 'stored' | 'delivered'
 }
@@ -127,9 +133,10 @@ const SENT_KINDS: readonly InteractionEvent['kind'][] = ['answer', 'declined', '
 /**
  * Die letzte Antwort des Nutzers zur aktuellen Fassung: „Gespeichert“, bis
  * `ackThrough` ihre Sequenz erreicht, dann „Zugestellt“. `questionId` ist das
- * Feld der Antwort mit der gewählten Option (bei einem Kurztyp dessen Antwortfeld).
+ * Feld der Antwort mit der gewählten Option (bei einem Kurztyp dessen Antwortfeld);
+ * ohne `questionId` ist die ganze Antwort die Werte eines Compose-Baums.
  */
-export function sentAnswerOf(interaction: Interaction, questionId: string): SentAnswer | undefined {
+export function sentAnswerOf(interaction: Interaction, questionId?: string): SentAnswer | undefined {
   const event = interaction.events.findLast(
     (item) => item.version === interaction.version && SENT_KINDS.includes(item.kind)
   )
@@ -137,6 +144,10 @@ export function sentAnswerOf(interaction: Interaction, questionId: string): Sent
   const delivery = event.sequence <= interaction.acknowledged ? 'delivered' : 'stored'
   if (event.kind === 'custom_answer') return { kind: 'custom_answer', text: event.payload.text, delivery }
   if (event.kind !== 'answer') return { kind: 'declined', delivery }
+  if (questionId === undefined) {
+    const values = v.safeParse(composeValuesSchema, event.payload)
+    return { kind: 'answer', ...(values.success && { values: values.output }), delivery }
+  }
   const chosen = event.payload[questionId]
   return { kind: 'answer', ...(typeof chosen === 'string' && { optionId: chosen }), delivery }
 }

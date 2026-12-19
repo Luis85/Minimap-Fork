@@ -25,6 +25,9 @@ import { fakePage } from '@tests/fakes/connection'
 import { fakeLocalToolHost } from '@tests/fakes/local-tool-host'
 import { sid } from '@tests/fakes/session-id'
 import { routeHarness } from '@tests/support/route-harness'
+import { fakeBrowserHost } from '@tests/fakes/browser-host'
+import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
+import { fakeNetworkTransport } from '@tests/fakes/network-transport'
 
 const run = { cwd: at('/projekt'), sessionId: sid('11111111-1111-4111-8111-111111111111'), runId: 'r1' }
 
@@ -48,7 +51,7 @@ const question = {
  * Die Umgebung `/projekt` ist offen und für den MCP-Server eingeschaltet; der Speicher der Fragen ist der echte über
  * App-Daten im Speicher. Mit `tool` kann der Build den Server starten. Der Schalter der Liste wie im Zusammenbau.
  */
-function setUp({ tool = true, enabled = true } = {}) {
+function setUp({ tool = true, enabled = true, extra = {} as Record<string, unknown> } = {}) {
   const { appData, files } = memoryAppData({ [APP_FILES.interactionSettings]: { '/projekt': { enabled } } })
   const host = fakeLocalToolHost()
   const log = { error: vi.fn(), warn: vi.fn(), info: vi.fn() }
@@ -56,7 +59,8 @@ function setUp({ tool = true, enabled = true } = {}) {
     ports: {
       interactionStore: (data: AppData) => createInteractionStore(data),
       canonicalPath: async (path: string) => path,
-      ...(tool && { interactionsTool: () => host })
+      ...(tool && { interactionsTool: () => host }),
+      ...extra
     },
     platform: { id: 'linux' },
     appData,
@@ -82,7 +86,7 @@ function setUp({ tool = true, enabled = true } = {}) {
 }
 
 /** Ein Lauf mit Server: die Pipe, eingelöst mit dem Token aus seiner Datei für `--mcp-config`. */
-async function connectedRun(given: ReturnType<typeof setUp>) {
+async function connectedRun(given: ReturnType<typeof setUp>, asked: object = question) {
   const prepared = await given.contributions.interactionLaunch(run)
   const key = [...given.host.configs.keys()][0]!
   const config = JSON.parse(given.host.configs.get(key)!) as {
@@ -94,7 +98,7 @@ async function connectedRun(given: ReturnType<typeof setUp>) {
     id: 1,
     value: { bound: true }
   })
-  const ask = (id: number) => pipe.send({ id, op: 'call', tool: 'create_interaction', input: question })
+  const ask = (id: number) => pipe.send({ id, op: 'call', tool: 'create_interaction', input: asked })
   return { prepared, ask }
 }
 
@@ -185,5 +189,51 @@ describe('Haupt-Teil der Interaktionsseiten', () => {
     await prepared?.release()
     // Ein- und Ausschalten schreibt nur die App-Daten, nie eine Konfiguration von Claude.
     expect([...given.files.keys()].sort()).toEqual([APP_FILES.interactionSettings])
+  })
+
+  it('vermittelt mit Transport einen freigegebenen Netzaufruf beim Öffnen des Gastes, ohne Transport keinen (Ticket 35)', async () => {
+    const net = fakeNetworkTransport()
+    net.json('GET https://api.example.com/stand', { gruen: true })
+    const browser = fakeBrowserHost()
+    let network: { of(instance: string): unknown } | undefined
+    const given = setUp({
+      extra: {
+        networkTransport: () => net.transport,
+        interactionPackages: () => fakeInteractionPackages(),
+        interactionGuests: (...args: unknown[]) => {
+          network = args[4] as typeof network
+          return browser
+        }
+      }
+    })
+    const stand = { id: 'stand', purpose: 'Stand zeigen', method: 'GET', url: 'https://api.example.com/stand' }
+    const { prepared, ask } = await connectedRun(given, {
+      ...question,
+      content: { ...question.content, network: [stand] }
+    })
+    await ask(2)
+    const page = fakePage(1)
+    const [item] = await given.route.call(interactions.items, undefined, page)
+    const interactionId = item!.interactionId
+    expect(await given.route.call(interactionAccess.network, { interactionId }, page)).toEqual([
+      { ...stand, decision: 'ask' }
+    ])
+    const decide = { interactionId, version: 1, requestId: 'stand', choice: 'once' } as const
+    expect(await given.route.call(interactionAccess.decideNetwork, decide, page)).toMatchObject([{ decision: 'once' }])
+    const opened = await given.route.call(interactions.open, { interactionId }, page)
+    expect(net.sent.map((request) => request.url)).toEqual(['https://api.example.com/stand'])
+    expect('tabId' in opened && network?.of(opened.tabId)).toEqual({
+      stand: { ok: true, status: 200, format: 'json', body: '{"gruen":true}', stale: false }
+    })
+    await prepared?.release()
+
+    const without = setUp()
+    const other = await connectedRun(without, { ...question, content: { ...question.content, network: [stand] } })
+    await other.ask(2)
+    const [plain] = await without.route.call(interactions.items, undefined, page)
+    expect(await without.route.call(interactionAccess.network, { interactionId: plain!.interactionId }, page)).toEqual({
+      reason: 'unavailable'
+    })
+    await other.prepared?.release()
   })
 })

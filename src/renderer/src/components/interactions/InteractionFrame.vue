@@ -17,12 +17,12 @@ import { useMessages } from '../../composables/use-i18n'
 import { useGuestBounds } from '../../composables/use-guest-bounds'
 import { useInteractionGuest } from '../../composables/use-interaction-guest'
 import { appShortcut } from '../../app/shortcut'
-import { previewOf, problemWordOf, requestWordOf, technicalOf } from '../../interactions/frame-words'
+import { hasDraft, previewOf, problemWordOf, requestWordOf, technicalOf } from '../../interactions/frame-words'
 import { titleOf } from '../../sessions/status'
 import { useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
 import LoadingNotice from '../ui/LoadingNotice.vue'
-import InteractionFiles from './InteractionFiles.vue'
+import InteractionGrants from './InteractionGrants.vue'
 import InteractionFrameHead from './InteractionFrameHead.vue'
 import QuickBlock from './QuickBlock.vue'
 
@@ -84,7 +84,7 @@ const mainKey = computed(() => t.value.interactions.mainKey[appShortcut.modifier
 const ariaKey = appShortcut.modifier === 'metaKey' ? 'Meta+Enter' : 'Control+Enter'
 /** Gesperrt, solange eine Aktion läuft oder ein anderes Fenster die Frage zeigt; „Später“ und „Hier öffnen“ bleiben. */
 const locked = computed(() => busy.value || elsewhere.value)
-const canSend = computed(() => !locked.value && Boolean(props.item.draft))
+const canSend = computed(() => !locked.value && hasDraft(props.item))
 const canSendOwn = computed(() => !locked.value && Boolean(ownText.value.trim()))
 
 useGuestBounds(
@@ -196,14 +196,7 @@ function mainShortcut(event: KeyboardEvent): void {
     </div>
 
     <footer class="frame-foot">
-      <InteractionFiles
-        v-if="open"
-        class="files"
-        :item="item"
-        :locked="locked"
-        :guest="tabId"
-        @decided="reopen(true)"
-      />
+      <InteractionGrants v-if="open" :item="item" :locked="locked" :guest="tabId" @decided="reopen(true)" />
       <div class="preview" :aria-label="t.interactions.preview" role="group">
         <span class="preview-label" data-test="recipient">{{ recipient }}</span>
         <span class="preview-value" :data-test="preview.test">{{ preview.text }}</span>
@@ -324,10 +317,6 @@ function mainShortcut(event: KeyboardEvent): void {
   align-items: center;
   justify-content: space-between;
   gap: 8px 14px;
-}
-
-.files {
-  width: 100%;
 }
 
 .preview {

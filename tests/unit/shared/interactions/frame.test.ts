@@ -10,7 +10,7 @@ import {
 } from '@src/shared/interactions/custom-page'
 import type { GuestProposal } from '@src/shared/interactions/guest-bridge'
 import { acknowledge } from '@src/shared/interactions/delivery'
-import { frameItemOf, shownInFrame, submissionOf } from '@src/shared/interactions/frame'
+import { draftOfView, draftView, frameItemOf, shownInFrame, submissionOf } from '@src/shared/interactions/frame'
 import { reviseInteraction, type Content } from '@src/shared/interactions/interaction'
 import { submitResponse } from '@src/shared/interactions/responses'
 import { eid, ok, opened, T0 } from './interactions.testutil'
@@ -183,5 +183,22 @@ describe('Gesendete Antwort und Statuswort', () => {
     expect(frameItemOf(opened(args))).not.toHaveProperty('purpose')
     expect(frameItemOf({ ...opened(args), purpose: 'quiz' })?.purpose).toBe('quiz')
     expect(frameItemOf({ ...opened(args), purpose: 'report' })?.purpose).toBe('report')
+  })
+})
+
+describe('Lokaler Entwurf im Checkpoint (Ticket 11)', () => {
+  const view = (answers: Record<string, unknown>) => ({
+    branches: { active: { q: { answers, confirmed: false } }, inactive: {} }
+  })
+
+  it('liest einen gespeicherten Entwurf alter Form mit nur einer Option weiter', () => {
+    expect(draftOfView(view({ option: 'pilot', version: 2 }), 'q')).toEqual({ version: 2, optionId: 'pilot' })
+  })
+
+  it('schreibt und liest Werte je Blatt; leer oder fremd ergibt keinen Entwurf', () => {
+    const draft = { version: 1, values: { track: 'beta', platforms: ['win', 'mac'], share: 30 } }
+    expect(draftOfView(draftView('q', draft), 'q')).toEqual(draft)
+    expect(draftOfView(view({ version: 1 }), 'q')).toBeUndefined()
+    expect(draftOfView(view({ values: { 'a/b': 1 }, version: 1 }), 'q')).toBeUndefined()
   })
 })

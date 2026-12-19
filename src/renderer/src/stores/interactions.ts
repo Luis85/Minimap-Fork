@@ -12,6 +12,7 @@ import { readableFailure } from '../errors/readable-error'
 import { reportError } from '../errors/report-error'
 import { arrivalsOf, NO_FILTERS, openDecisions, type ListFilters } from '../interactions/decision-list'
 import { type SendProblem } from '../interactions/frame-words'
+import { withChoice, type BlockChoice } from '../interactions/compose-view'
 
 /**
  * Die Fragen der Custom-Seiten in der Umgebung dieses Fensters
@@ -112,13 +113,16 @@ export const useInteractionsStore = defineStore('interactions', () => {
   /** Senden, Ablehnen oder eigene Antwort für die gezeigte Fassung; `send` nimmt die Auswahl der Vorschau mit. */
   function act(item: FrameItem, action: FrameAction, text?: string): Promise<boolean> {
     const optionId = action === 'send' ? item.draft : undefined
-    return run(item, [action, text ?? null, optionId ?? null], (eventId) =>
+    const values = action === 'send' ? item.values : undefined
+    const shown = values ? JSON.stringify(values) : (optionId ?? null)
+    return run(item, [action, text ?? null, shown], (eventId) =>
       api.interactions.send({
         interactionId: item.interactionId,
         action,
         version: item.version,
         eventId,
         ...(optionId !== undefined && { optionId }),
+        ...(values && { values }),
         ...(text !== undefined && { text })
       })
     )
@@ -177,25 +181,39 @@ export const useInteractionsStore = defineStore('interactions', () => {
     }
   }
 
+  /** Je Frage die Nummer der letzten Auswahl: Eine ältere Antwort überschreibt keine neuere (Slider, Ranking). */
+  const selections = new Map<string, number>()
+
   /**
-   * Die lokale Auswahl im Baustein eines Kurztyps (Ticket 11) für die gezeigte Fassung; sie sendet nie. Weist der
-   * Hauptprozess sie ab, steht der Grund wie bei einer Aktion an der Frage.
+   * Die lokale Auswahl im Baustein (Ticket 11) für die gezeigte Fassung: eine Option oder der Wert eines Blatts im
+   * Compose-Baum; sie sendet nie. Sie steht sofort an der Frage; weist der Hauptprozess sie ab, steht der Grund wie
+   * bei einer Aktion an der Frage, und der Stand wird neu gelesen.
    */
-  async function select(item: FrameItem, optionId: string): Promise<void> {
-    if (sending.value === item.interactionId) return
-    forget(item.interactionId)
+  async function select(item: FrameItem, choice: BlockChoice): Promise<void> {
+    const { interactionId, version } = item
+    if (sending.value === interactionId) return
+    forget(interactionId)
+    const call = (selections.get(interactionId) ?? 0) + 1
+    selections.set(interactionId, call)
+    items.value = items.value.map((each) => (each.interactionId === interactionId ? withChoice(each, choice) : each))
     try {
-      const { interactionId, version } = item
-      const result = await api.interactions.select({ interactionId, version, optionId })
+      const result = await api.interactions.select({ interactionId, version, ...choice })
+      if (selections.get(interactionId) !== call) return
       if ('reason' in result) {
         problems.value = { ...problems.value, [interactionId]: result.reason }
-        if (result.reason === 'expired' || result.reason === 'conflict') void refresh()
+        void refresh()
         return
       }
       items.value = items.value.map((each) => (each.interactionId === result.interactionId ? result : each))
     } catch (error) {
-      problems.value = { ...problems.value, [item.interactionId]: readableFailure(error) }
+      problems.value = { ...problems.value, [interactionId]: readableFailure(error) }
     }
+  }
+
+  /** Der gezeigte Schritt je Schrittknoten (`stepKey`); übersteht den Wechsel der Frage wie der eigene Entwurf. */
+  const steps = ref<Record<string, number>>({})
+  function showStep(key: string, index: number): void {
+    steps.value = { ...steps.value, [key]: index }
   }
 
   /** Vergisst den Grund des letzten gescheiterten Versands einer Frage. */
@@ -226,6 +244,8 @@ export const useInteractionsStore = defineStore('interactions', () => {
     stopGuest,
     act,
     select,
+    steps,
+    showStep,
     confirm,
     forget
   }

@@ -41,7 +41,8 @@ function emptySlots() {
     dialogs: [],
     ticketHints: [],
     worktreeView: undefined,
-    nativeChat: undefined
+    nativeChat: undefined,
+    terminalSession: undefined
   }
 }
 
