@@ -1,17 +1,29 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
-import { SAVE_DELAY_MS, useSaveSoon, type SaveSoon } from '@src/renderer/src/composables/use-save-soon'
+import { flushPromises } from '@vue/test-utils'
+import {
+  SAVE_DELAY_MS,
+  useSaveSoon,
+  type LeaveReport,
+  type SaveSoon
+} from '@src/renderer/src/composables/use-save-soon'
+import { reportError } from '@src/renderer/src/errors/report-error'
 
-beforeEach(() => vi.useFakeTimers())
+vi.mock('@src/renderer/src/errors/report-error', () => ({ reportError: vi.fn() }))
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.mocked(reportError).mockClear()
+})
 afterEach(() => vi.useRealTimers())
 
 /** Ein Abschnitt, der nur speichert. */
-function section(write: () => void) {
+function section(write: (leaving: boolean) => unknown, leave?: LeaveReport) {
   let saver: SaveSoon | undefined
   const Probe = defineComponent({
     setup() {
-      saver = useSaveSoon(write)
+      saver = useSaveSoon(write, leave)
       return () => h('div')
     }
   })
@@ -63,5 +75,69 @@ describe('useSaveSoon: sofort speichern mit einer Frist (app-rahmen/84, Entschei
     wrapper.unmount()
     vi.advanceTimersByTime(SAVE_DELAY_MS)
     expect(write).toHaveBeenCalledOnce()
+  })
+})
+
+describe('useSaveSoon: ein Schreiben beim Verlassen meldet, was ungeschrieben bleibt (Review app-rahmen/90)', () => {
+  function deferred() {
+    let resolve: () => void = () => undefined
+    const promise = new Promise<void>((done) => (resolve = done))
+    return { promise, resolve }
+  }
+
+  it('beim Aushängen bekommt write „leaving“, nach der Frist nicht', () => {
+    const write = vi.fn()
+    const { wrapper, saver } = section(write)
+    saver.soon()
+    vi.advanceTimersByTime(SAVE_DELAY_MS)
+    saver.soon()
+    wrapper.unmount()
+    expect(write.mock.calls).toEqual([[false], [true]])
+  })
+
+  it('mit „leave“ schreibt das Verlassen auch ohne wartende Änderung; ein Grund danach geht einmal ins Protokoll', async () => {
+    const write = vi.fn(async () => undefined)
+    const { wrapper } = section(write, { operation: 'Probe speichern', unwritten: () => 'conflict' })
+    wrapper.unmount()
+    await flushPromises()
+    expect(write).toHaveBeenCalledExactlyOnceWith(true)
+    expect(reportError).toHaveBeenCalledExactlyOnceWith('Probe speichern', 'conflict')
+  })
+
+  it('ist alles geschrieben, bleibt das Protokoll leer', async () => {
+    const { wrapper } = section(async () => undefined, { operation: 'Probe speichern', unwritten: () => undefined })
+    wrapper.unmount()
+    await flushPromises()
+    expect(reportError).not.toHaveBeenCalled()
+  })
+
+  it('ein Schreiben, das vor dem Verlassen begann und danach scheitert, meldet sich, wenn alle fertig sind', async () => {
+    const first = deferred()
+    let reason: string | undefined
+    const write = vi.fn((leaving: boolean) => (leaving ? Promise.resolve() : first.promise))
+    const { wrapper, saver } = section(write, { operation: 'Probe speichern', unwritten: () => reason })
+    saver.soon()
+    vi.advanceTimersByTime(SAVE_DELAY_MS)
+    wrapper.unmount()
+    await flushPromises()
+    expect(reportError).not.toHaveBeenCalled()
+    reason = 'Platte voll'
+    first.resolve()
+    await flushPromises()
+    expect(reportError).toHaveBeenCalledExactlyOnceWith('Probe speichern', 'Platte voll')
+  })
+
+  it('während der Abschnitt zu sehen ist, meldet ein ungeschriebener Stand nichts: Das Zustandswort zeigt ihn', async () => {
+    const { wrapper, saver } = section(async () => undefined, {
+      operation: 'Probe speichern',
+      unwritten: () => 'invalid'
+    })
+    saver.soon()
+    vi.advanceTimersByTime(SAVE_DELAY_MS)
+    await flushPromises()
+    expect(reportError).not.toHaveBeenCalled()
+    wrapper.unmount()
+    await flushPromises()
+    expect(reportError).toHaveBeenCalledOnce()
   })
 })
