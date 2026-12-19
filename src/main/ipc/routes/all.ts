@@ -428,7 +428,13 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         scopes,
         log
       }),
-      ...routeStudioAreas(router, { ...parts, sessions: list, platform: pathPlatformFor(platform.id), scopeOf, dialog: system.dialog })
+      ...routeStudioAreas(router, {
+        ...parts,
+        sessions: list,
+        platform: pathPlatformFor(platform.id),
+        scopeOf,
+        dialog: system.dialog
+      })
     ],
     log
   )
