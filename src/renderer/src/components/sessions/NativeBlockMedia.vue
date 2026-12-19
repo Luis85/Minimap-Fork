@@ -27,7 +27,7 @@ const reason = computed(() => {
   if (still.value.phase === 'failed') return still.value.reason
   return target.value && 'reason' in target.value ? target.value.reason : undefined
 })
-/** Grund oder Laden als Wort, in einer Statuszeile; ohne beides bleibt sie leer. */
+/** Grund oder Laden als Wort, in einer Statuszeile; leer bleibt sie unsichtbar, aber für Ansagen bereit. */
 const state = computed(() => {
   if (reason.value) return t.value.reason[reason.value]
   return still.value.phase === 'loading' ? t.value.loading : ''
@@ -67,7 +67,7 @@ watch(
     {{ t.address }}: <span dir="ltr">{{ block.source.address }}</span>
   </p>
   <p :id="altId" class="alt" dir="auto" data-find-text>{{ block.alt }}</p>
-  <p class="note reason" role="status">{{ state }}</p>
+  <p class="note reason" :class="{ 'visually-hidden': !state }" role="status">{{ state }}</p>
   <template v-if="target && 'path' in target">
     <button
       v-if="still.phase === 'ready'"
@@ -107,9 +107,6 @@ header strong {
 }
 .alt {
   margin: 0;
-}
-.reason:empty {
-  display: none;
 }
 .still {
   justify-self: start;
