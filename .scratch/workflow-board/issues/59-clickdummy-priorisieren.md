@@ -4,21 +4,21 @@
 
 **Type:** prototype
 
-**Status:** ready-for-human
+**Status:** resolved
 
 Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/specs/rechneruebergreifend.md), Q87, Q93, Q104, Q105, Q111.
 
 ## Abnahmekriterien
 
-- [ ] Clickdummy unter `.scratch/workflow-board/prototype/priorisieren/` aus den echten Komponenten des Feature Backlogs.
+- [x] Clickdummy unter `.scratch/workflow-board/prototype/priorisieren/` aus den echten Komponenten des Feature Backlogs.
   - Prüfung: standard · Zustände per Panel „Prototyp“ erreichbar · studio
-- [ ] Ziehen von Epic-Karten, von Features im geöffneten Epic und unter „Weitere Features“; Seitenleiste folgt; bei Suche kein Ziehen.
+- [x] Ziehen von Epic-Karten, von Features im geöffneten Epic und unter „Weitere Features“; Seitenleiste folgt; bei Suche kein Ziehen.
   - Prüfung: standard · Ablegeposition eindeutig sichtbar · studio
-- [ ] „Nach oben“/„Nach unten“ im Kontextmenü und Alt+↑/↓ an der fokussierten Karte.
+- [x] „Nach oben“/„Nach unten“ im Kontextmenü und Alt+↑/↓ an der fokussierten Karte.
   - Prüfung: standard · Fokus bleibt auf der bewegten Karte · studio
-- [ ] Wort „Autopilot“ an Karte und Board-Kopf, „Autopilot an/aus“ im Kontextmenü und in „Feature bearbeiten“, „Alle Features des Epics“ am Epic; „lokal gespeichert“ ohne `.minimap/workflow.json`.
+- [x] Autopilot: Schalter an Feature- und Epic-Karten (Q116, statt Wort und Menüeintrag), Wort im Board-Kopf, Schalter in „Feature bearbeiten“; „lokal gespeichert“ ohne `.minimap/workflow.json`.
   - Prüfung: standard · leise, Zustand als Wort · studio
-- [ ] Keine erklärenden Hinweissätze oder Tooltips.
+- [x] Keine erklärenden Hinweissätze oder Tooltips.
   - Prüfung: review · keine Erklärtexte · studio
 
 ## Comments
@@ -30,3 +30,5 @@ Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/sp
 **2026-12-19, Runde 2:** Ziehen vom Nutzer bestätigt. Dazu: Wort „Autopilot“ im Kopf des Boards hinter den Zählern (am Namen hätte es den Titel bei 1030 px auf drei Zeilen gebrochen), Schalter „Autopilot“ in „Feature bearbeiten“ vor „Ordner“, gilt mit „Speichern“, auch als einzige Änderung. Durchgeklickt (Playwright): Schalter aus, Speichern, Dialog zu, Wort weg, `workflow.write-spec` im Protokoll. Zustände `#board`, `#bearbeiten`.
 
 **2026-12-19, Runde 3:** Auf Wunsch des Nutzers Schalter „Autopilot“ an jeder Feature- und Epic-Karte (Q116) statt Wort und Menüeintrag. Durchgeklickt (Playwright): Klick und Leertaste am Epic schalten alle Features, Klick an einer Feature-Zeile schaltet sie, die Seite bleibt. Bilder bei 1280, 1030 und 700 px.
+
+2026-12-19: Vom Nutzer abgenommen. Ticket geschlossen; 61 und 62 sind frei für den Autopilot.
