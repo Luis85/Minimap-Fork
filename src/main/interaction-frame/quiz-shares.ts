@@ -24,6 +24,9 @@ import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { StoredController } from '../interaction-mcp'
 import { quizOf, type createQuizRuns } from './quiz-runs'
 
+/** Lauf und Wege eines Quiz aus einer Hand für den Rahmen (`frame.ts`). */
+export { createQuizRuns } from './quiz-runs'
+
 /** Die Schritte des Rahmens, die das Teilen braucht (`frame.ts`). */
 interface FrameSteps<Owner, Item> {
   claimBlock(owner: Owner, id: InteractionId): void
