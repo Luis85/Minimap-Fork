@@ -34,7 +34,7 @@ const stdioTransport = v.object({
 
 const httpTransport = v.object({
   type: v.literal('http'),
-  url: v.pipe(v.string(), v.maxLength(2048), v.url(), v.regex(/^https?:\/\//i))
+  url: v.pipe(v.string(), v.maxLength(2048), v.url(), v.regex(/^[Hh][Tt][Tt][Pp][Ss]?:\/\//))
 })
 
 const mcpTransport = v.variant('type', [stdioTransport, httpTransport])
