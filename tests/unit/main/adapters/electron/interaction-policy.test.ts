@@ -369,6 +369,22 @@ describe('Dateien des Pakets über das eigene Schema', () => {
     expect(text).toContain('"step":"details"')
   })
 
+  it('gibt dem SDK die Antworten der freigegebenen Netzaufrufe der Instanz mit und vergisst sie mit ihr (Ticket 35)', async () => {
+    const files = fakeFiles(new TextEncoder().encode('<!doctype html><p>x</p>'))
+    const answer = { ok: true, status: 200, format: 'json', body: '{"a":1}', stale: false } as const
+    const network = { of: vi.fn(() => ({ stand: answer })), released: vi.fn() }
+    const policy = createInteractionPolicy({ files, proxy: { port: async () => 47_000 }, proposals: vi.fn(), network })
+    const { session, handlers } = fakeSession()
+    policy.partitionOf(owner, page)
+    await policy.prepareSession(session as never, page)
+    const serve = handlers['minimap-interaction'] as (request: { url: string }) => Promise<Response>
+    const text = await (await serve({ url: ENTRY_URL })).text()
+    expect(network.of).toHaveBeenCalledWith('int-1')
+    expect(text).toBe(`<!doctype html>${withGuestSdk('', undefined, { stand: answer })}<p>x</p>`)
+    await policy.released?.('interaction:p1')
+    expect(network.released).toHaveBeenCalledWith('int-1')
+  })
+
   it.each([
     ['zu groß', fakeFiles({ reason: 'too-large' })],
     ['fehlt, ein Verweis, ein harter Link oder ein Ordner', fakeFiles({ reason: 'missing' })]

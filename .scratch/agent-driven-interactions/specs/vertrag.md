@@ -90,7 +90,7 @@ await minimap.request({ action: 'refine', variant: 'side' })
 await minimap.submit({ variant: 'side' })
 ```
 
-Die letzten zwei Zeilen zeigen getrennte Nutzeraktionen. saveState speichert nur lokal, restoreState liest den eigenen Checkpoint. submit und request legen dem Host eine Aktion vor. Nur eine passende vertrauenswürdige Nutzerbestätigung darf sie senden. Der App-Rahmen kann eine vorab bereitgestellte Auswahl direkt bestätigen. Programmatische Aufrufe ohne Freigabe erzeugen höchstens einen Vorschlag. Das SDK meldet saved, pending, delivered oder einen geschlossenen Fehlergrund. on liefert eine Abmeldefunktion. Live-Freigabe umfasst nur vereinbarte Felder und endet bei Widerruf oder Versionswechsel.
+Die letzten zwei Zeilen zeigen getrennte Nutzeraktionen. saveState speichert nur lokal, restoreState liest den eigenen Checkpoint. submit und request legen dem Host eine Aktion vor. Nur eine passende vertrauenswürdige Nutzerbestätigung darf sie senden. Der App-Rahmen kann eine vorab bereitgestellte Auswahl direkt bestätigen. Programmatische Aufrufe ohne Freigabe erzeugen höchstens einen Vorschlag. Das SDK meldet saved, pending, delivered oder einen geschlossenen Fehlergrund. on liefert eine Abmeldefunktion. Live-Freigabe umfasst nur vereinbarte Felder und endet bei Widerruf oder Versionswechsel. `minimap.response(id)` (Ticket 35) gibt die Antwort auf die im Inhalt genannte Anfrage `id`, die der Host nach Freigabe vor dem Laden abrief: `{ ok: true, status, format, body, stale }` oder `{ ok: false, reason }`.
 
 ## Prüffälle
 

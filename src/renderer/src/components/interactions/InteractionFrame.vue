@@ -22,7 +22,7 @@ import { titleOf } from '../../sessions/status'
 import { useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
 import LoadingNotice from '../ui/LoadingNotice.vue'
-import InteractionFiles from './InteractionFiles.vue'
+import InteractionGrants from './InteractionGrants.vue'
 import InteractionFrameHead from './InteractionFrameHead.vue'
 import QuickBlock from './QuickBlock.vue'
 
@@ -196,14 +196,7 @@ function mainShortcut(event: KeyboardEvent): void {
     </div>
 
     <footer class="frame-foot">
-      <InteractionFiles
-        v-if="open"
-        class="files"
-        :item="item"
-        :locked="locked"
-        :guest="tabId"
-        @decided="reopen(true)"
-      />
+      <InteractionGrants v-if="open" :item="item" :locked="locked" :guest="tabId" @decided="reopen(true)" />
       <div class="preview" :aria-label="t.interactions.preview" role="group">
         <span class="preview-label" data-test="recipient">{{ recipient }}</span>
         <span class="preview-value" :data-test="preview.test">{{ preview.text }}</span>
@@ -324,10 +317,6 @@ function mainShortcut(event: KeyboardEvent): void {
   align-items: center;
   justify-content: space-between;
   gap: 8px 14px;
-}
-
-.files {
-  width: 100%;
 }
 
 .preview {

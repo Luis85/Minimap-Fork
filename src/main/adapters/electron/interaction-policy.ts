@@ -25,6 +25,7 @@ import type { Session, WebContents } from 'electron'
 import type { Refused } from '../../../shared/file-problem'
 import { withGuestSdk, type GuestProposal } from '../../../shared/interactions/guest-bridge'
 import type { GuestState } from '../../../shared/interactions/guest-checkpoint'
+import type { NetworkResult } from '../../../shared/interactions/network-access'
 import {
   INTERACTION_SCHEME,
   PACKAGE_CSP,
@@ -59,20 +60,22 @@ type PackageFiles = Pick<InteractionPackages, 'read'>
  * Pakets, `InteractionPackages.snapshot`), genau die geprüfte Datei ohne
  * Verweis und harten Link (`read`), höchstens `PACKAGE_FILE_BYTES`; alles
  * andere 404. Eine HTML-Datei bekommt das SDK als erstes Skript, mit dem Checkpoint `restored` des Gastes
- * (Ticket 09), den `minimap.restoreState` zurückgibt.
+ * (Ticket 09), den `minimap.restoreState` zurückgibt, und den Antworten der freigegebenen Netzaufrufe
+ * (`responses`, Ticket 35), die `minimap.response` zurückgibt.
  */
 export async function packageResponse(
   files: PackageFiles,
   root: string,
   url: string,
-  restored?: GuestState
+  restored?: GuestState,
+  responses?: Readonly<Record<string, NetworkResult>>
 ): Promise<Response> {
   const file = packageFileOf(url)
   if (!file) return new Response(null, { status: 404 })
   const read = await files.read(root, file.entry, PACKAGE_FILE_BYTES)
   if ('reason' in read) return new Response(null, { status: 404 })
   const html = file.type.startsWith('text/html')
-  const body = html ? new TextEncoder().encode(withGuestSdk(new TextDecoder().decode(read), restored)) : read
+  const body = html ? new TextEncoder().encode(withGuestSdk(new TextDecoder().decode(read), restored, responses)) : read
   return new Response(new Uint8Array(body), {
     status: 200,
     headers: { ...PACKAGE_HEADERS, 'Content-Type': file.type }
@@ -110,6 +113,14 @@ interface InteractionPolicyParts {
   copies?: GuestCopies
   /** Der Checkpoint, den ein neuer Gast dieser Instanz zurückbekommt (Ticket 09); ohne keiner. */
   restored?(instance: string): GuestState | undefined
+  /**
+   * Die Antworten der freigegebenen Netzaufrufe je Gast (Ticket 35), abgerufen vom Host vor dem Laden; ohne
+   * bekommt keine Seite eine. Endet der Gast, enden sie.
+   */
+  network?: {
+    of(instance: string): Readonly<Record<string, NetworkResult>> | undefined
+    released(instance: string): void
+  }
 }
 
 export function createInteractionPolicy(parts: InteractionPolicyParts): GuestPolicy {
@@ -152,7 +163,8 @@ export function createInteractionPolicy(parts: InteractionPolicyParts): GuestPol
       const owner = taken.get(partition)
       if (!owner) return new Response(null, { status: 404 })
       if (grantedFileOf(request.url)) return copyResponse(copies, owner.instance, request.url)
-      return packageResponse(files, owner.root, request.url, parts.restored?.(owner.instance))
+      const { instance } = owner
+      return packageResponse(files, owner.root, request.url, parts.restored?.(instance), parts.network?.of(instance))
     })
     const port = await proxy.port()
     if (port === undefined) return false
@@ -210,6 +222,7 @@ export function createInteractionPolicy(parts: InteractionPolicyParts): GuestPol
       )
       assigned.delete(owner.instance)
       copies?.released(owner.instance)
+      parts.network?.released(owner.instance)
       // Ein Cache, der nicht leer wurde, bleibt belegt: Diese Partition vergibt der Vorrat nicht mehr.
       if (cleared) taken.delete(partition)
     },

@@ -13,6 +13,7 @@ import * as v from 'valibot'
 import type { InteractionEvent } from './events'
 import { checkAnswer, type AnswerSchema } from './answer-schema'
 import { fileRequestsSchema } from './file-access'
+import { networkRequestsSchema } from './network-access'
 import type { GuestProposal } from './guest-bridge'
 import { filledText, localIdSchema } from './ids'
 import type { Content, Interaction } from './interaction'
@@ -60,7 +61,9 @@ const customPageSchema = v.strictObject({
   entry: v.optional(entrySchema, 'index.html'),
   question: questionSchema,
   /** Dateien der Umgebung, die die Seite als Kopie braucht; jede erst nach Freigabe im Rahmen (Ticket 10). */
-  files: v.exactOptional(fileRequestsSchema)
+  files: v.exactOptional(fileRequestsSchema),
+  /** Netzaufrufe, die der Host nach Freigabe im Rahmen für die Seite abruft (Ticket 35). */
+  network: v.exactOptional(networkRequestsSchema)
 })
 
 /** Der Inhalt einer Custom-Seite mit einer Auswahl. */

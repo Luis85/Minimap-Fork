@@ -4,6 +4,7 @@ import { computed, ref, shallowRef } from 'vue'
 import type { InteractionAccessState } from '../../../shared/contract/interaction-access'
 import type { FileAccessItem, FileDecision } from '../../../shared/interactions/file-access'
 import type { ActivationChoice } from '../../../shared/interactions/activation'
+import type { NetworkAccessItem } from '../../../shared/interactions/network-access'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { providerId } from '../../../shared/sessions/native-values'
 import { api } from '../app/api'
@@ -103,5 +104,58 @@ export const useInteractionAccessStore = defineStore('interaction-access', () =>
     }
   }
 
-  return { state, status, follow, choose, files, deciding, loadFiles, decideFile }
+  /** Die Netzaufrufe einer Custom-Seite je Frage mit Entscheidung und letztem Abruf (Ticket 35). */
+  const network = shallowRef<Record<string, NetworkAccessItem[]>>({})
+
+  /** Merkt die Netzaufrufe einer Frage; ein Grund (fremde Frage, ohne Transport) ändert nichts. */
+  const keepNetwork = (interactionId: string, read: NetworkAccessItem[] | { reason: string } | undefined): boolean => {
+    if (!Array.isArray(read)) return false
+    network.value = { ...network.value, [interactionId]: read }
+    return true
+  }
+
+  /** Liest die Netzaufrufe einer Frage; eine fremde oder unbekannte Frage hat keine. */
+  async function loadNetwork(interactionId: string): Promise<void> {
+    try {
+      const read = await api.interactionAccess.network({ interactionId })
+      if (!keepNetwork(interactionId, read)) keepNetwork(interactionId, [])
+    } catch (error) {
+      reportError('Netzaufrufe einer Entscheidung lesen', error)
+    }
+  }
+
+  /** Entscheidet für einen Netzaufruf der gezeigten Fassung; `true`, wenn es galt (dann lädt der Rahmen neu). */
+  async function decideNetwork(
+    interactionId: string,
+    version: number,
+    requestId: string,
+    choice: FileDecision | 'revoke'
+  ): Promise<boolean> {
+    deciding.value = `${interactionId}/network/${requestId}`
+    try {
+      return keepNetwork(
+        interactionId,
+        await api.interactionAccess.decideNetwork({ interactionId, version, requestId, choice })
+      )
+    } catch (error) {
+      reportError('Netzaufruf einer Entscheidung freigeben', error)
+      return false
+    } finally {
+      deciding.value = undefined
+    }
+  }
+
+  return {
+    state,
+    status,
+    follow,
+    choose,
+    files,
+    deciding,
+    loadFiles,
+    decideFile,
+    network,
+    loadNetwork,
+    decideNetwork
+  }
 })
