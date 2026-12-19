@@ -25,6 +25,8 @@ type ToolDefinition<I> = Origin & {
   name: string
   description: string
   input: v.GenericSchema<unknown, I>
+  /** Ein JSON Schema von Hand, wo es schon eines gibt (Studio, Mail); sonst aus `input`. */
+  schema?: object
   run(input: I, context: ToolContext): Promise<ToolStep>
 }
 
@@ -40,13 +42,19 @@ export type LocalTool = Origin & {
 /** Ein fertiger Schritt mit Ergebnis, und einer mit Grund. */
 export const resultStep = (result: ToolResult): ToolStep => ({ kind: 'result', result })
 export const refusedStep = (reason: ToolReason): ToolStep => resultStep({ reason })
+/** Ein Schritt, der auf die Freigabe wartet; ohne Diff (MCP-Werkzeuge), `apply` erst danach. */
+export const approvalStep = (apply: () => Promise<ToolResult>): ToolStep => ({
+  kind: 'approval',
+  preview: undefined,
+  apply
+})
 
 /** Macht aus einer Definition ein Werkzeug des Registers; die Eingabe wird vor `run` geprüft. */
 export function defineTool<I>(definition: ToolDefinition<I>): LocalTool {
-  const { input, run, ...rest } = definition
+  const { input, run, schema, ...rest } = definition
   return {
     ...rest,
-    inputSchema: toJsonSchema(input, { errorMode: 'ignore' }),
+    inputSchema: schema ?? toJsonSchema(input, { errorMode: 'ignore' }),
     call: async (value, context) => {
       const parsed = v.safeParse(input, value)
       return parsed.success ? run(parsed.output, context) : refusedStep('invalid-input')

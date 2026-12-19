@@ -3,12 +3,18 @@
  * Modells über ihre Werkzeuge weiß. Umgesetzt in `src/main/local-agent/` (`createToolRegistry`); der Adapter
  * `adapters/ollama/` ruft nur diese Typen. Nur Typen, ohne Dateisystem.
  */
-import type { AbsolutePath, EntryPath } from '../../shared/brands'
+import type { AbsolutePath, EntryPath, SessionId } from '../../shared/brands'
+import type { ExtensionToolAnswer, ExtensionToolName } from '../../shared/extension-tools/tools'
 import type { Refused } from '../../shared/file-problem'
 import type { ToolApproval, ToolReason, ToolSource } from '../../shared/local-agent/tools'
+import type { StudioRefusal } from '../../shared/studio/studio-refusal'
+import type { MailToolAction, NativeReply } from './native-agent-provider'
 
-/** Was ein Werkzeug ans Modell zurückgibt: Text, oder ein Grund. */
-export type ToolResult = { text: string } | Refused<ToolReason>
+/**
+ * Was ein Werkzeug ans Modell zurückgibt: Text, oder ein Grund. `failed`: Das Werkzeug lief und meldet einen Fehler
+ * als Text (wie `isError` bei MCP), etwa `refused: no-folder` aus dem Werkzeugsatz „extensions“.
+ */
+export type ToolResult = { text: string; failed?: true } | Refused<ToolReason>
 
 /** Was die Freigabe zeigt: die Datei und ihr Diff (G14, Clickdummy: Diff offen im Chat). */
 export interface ChangePreview {
@@ -31,6 +37,8 @@ export type ToolStep =
 export interface ToolContext {
   folder: AbsolutePath
   signal?: AbortSignal | undefined
+  /** Die Kennung des Aufrufs beim Modell; die Mail-Werkzeuge erkennen damit eine Wiederholung. */
+  callId?: string | undefined
 }
 
 /** Was die Schleife über ein Werkzeug weiß und dem Modell anbietet. */
@@ -48,4 +56,40 @@ export interface ToolRegistry {
   list(): ToolListing[]
   /** Prüft Namen und Eingabe und ruft das Werkzeug; nie eine Ausnahme. */
   call(name: string, input: unknown, context: ToolContext): Promise<ToolStep>
+}
+
+/**
+ * Ein Lauf, für den die Schleife ihr Register baut (ollama-integration/10): Arbeitsordner und Session, dazu die
+ * Mail-Werkzeuge der Session über `bindMail`, wenn ein Handler gebunden ist. Was die Session darf, bestimmt, welche
+ * Werkzeuge Minimaps eigener Quellen das Register anbietet (G28).
+ */
+export interface ToolRun {
+  folder: AbsolutePath
+  sessionId: SessionId
+  mail?: ((callId: string, action: MailToolAction) => Promise<NativeReply<string>>) | undefined
+}
+
+/**
+ * Der Werkzeugsatz „extensions“ im Prozess (G12): dieselben Werkzeuge wie am MCP-Endpunkt, für die eine Erweiterung
+ * der Umgebung, in der `folder` liegt. Nur, wenn ihr Ordner im Arbeitsordner der Session liegt (G28); sonst
+ * `not-granted`. Wirft nie.
+ */
+export interface ExtensionToolCalls {
+  available(folder: AbsolutePath): Promise<boolean>
+  call(folder: AbsolutePath, tool: ExtensionToolName, input: unknown): Promise<ExtensionToolAnswer>
+}
+
+/**
+ * Das Studio-Werkzeug `report_result` im Prozess (G12): nur für eine Session mit Grant des Studios aus diesem Lauf
+ * der App, mit denselben Prüfungen wie am Gateway. Wirft nie.
+ */
+export interface StudioToolCalls {
+  granted(session: SessionId): boolean
+  report(session: SessionId, input: unknown): Promise<{ ok: true; result?: unknown } | { reason: StudioRefusal }>
+}
+
+/** Minimaps eigene Quellen der Schleife; eine fehlende bietet keine Werkzeuge an. */
+export interface LocalToolSources {
+  extensions?: ExtensionToolCalls | undefined
+  studio?: StudioToolCalls | undefined
 }

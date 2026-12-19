@@ -9,10 +9,11 @@ import * as v from 'valibot'
 import { FILE_REASONS } from '../file-problem'
 
 /**
- * Woher ein Werkzeug kommt: `own` die eigenen Werkzeuge von Minimap, `minimap-mcp` die Werkzeuge der eigenen
- * MCP-Server (ollama-integration/10), `foreign-mcp` die eines fremden MCP-Servers (ollama-integration/11, G13).
+ * Woher ein Werkzeug kommt (G8, G12): `own` die eigenen Werkzeuge der Schleife; Minimaps eigene MCP-Werkzeuge direkt
+ * im Prozess (ollama-integration/10): `extensions` (Werkzeugsatz „extensions“), `studio` (`report_result`) und
+ * `mail` (Inbox-Mail über `bindMail`); `foreign-mcp` die eines fremden MCP-Servers (ollama-integration/11, G13).
  */
-export type ToolSource = 'own' | 'minimap-mcp' | 'foreign-mcp'
+export type ToolSource = 'own' | 'extensions' | 'studio' | 'mail' | 'foreign-mcp'
 
 /** Ob ein Aufruf vor dem Ausführen eine Freigabe braucht. Ein fremdes MCP-Werkzeug fragt immer (G13). */
 export type ToolApproval = 'none' | 'required'
@@ -29,6 +30,8 @@ export type OwnToolName = (typeof OWN_TOOL_NAMES)[number]
  * - `old-not-found`, `old-ambiguous`: `old` kommt in der Datei nicht oder mehr als einmal vor.
  * - `no-change`: `old` und `new` sind gleich.
  * - `search-unavailable`: Die Textsuche läuft auf diesem Rechner nicht (kein ripgrep).
+ * - `not-granted`: Die Session hat das Recht des Werkzeugs (nicht mehr), etwa keine Erweiterung im Arbeitsordner
+ *   oder kein Grant des Studios (G28: wirksam ist die Schnittmenge aus Werkzeug und Session).
  */
 export const TOOL_REASONS = [
   ...FILE_REASONS,
@@ -39,7 +42,8 @@ export const TOOL_REASONS = [
   'old-not-found',
   'old-ambiguous',
   'no-change',
-  'search-unavailable'
+  'search-unavailable',
+  'not-granted'
 ] as const
 export type ToolReason = (typeof TOOL_REASONS)[number]
 
@@ -136,7 +140,8 @@ const reasonMessages: Readonly<Record<ToolReason, string>> = {
   'old-not-found': 'old does not occur in the file. Read the file and copy the exact text.',
   'old-ambiguous': 'old occurs more than once in the file. Include more surrounding lines to make it unique.',
   'no-change': 'old and new are the same.',
-  'search-unavailable': 'Search is not available on this machine.'
+  'search-unavailable': 'Search is not available on this machine.',
+  'not-granted': 'This tool is not available in this session.'
 }
 
 /** Der Satz, mit dem ein Grund ans Modell zurückgeht (G14). */
