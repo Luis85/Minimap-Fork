@@ -4,6 +4,7 @@
  * ohne die eigene Datei. Eine Datei, die sich nicht lesen lässt oder dem Schema nicht genügt, fällt weg.
  * Das Format steht in `src/shared/costs/team-snapshot.ts` und `docs/agents/issue-tracker.md`.
  */
+import { join } from 'node:path'
 import { childEntry, type AbsolutePath } from '../../shared/brands'
 import { TEAM_SAVE_REASONS } from '../../shared/contract/costs'
 import type { CostData } from '../../shared/costs/cost-data'
@@ -15,7 +16,9 @@ import {
   teamSnapshotOf,
   type TeamSnapshot
 } from '../../shared/costs/team-snapshot'
+import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles, FileReason } from '../ports/environment-files'
+import type { FileWatcher } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 
 type TeamSaveReason = (typeof TEAM_SAVE_REASONS)[number]
@@ -91,3 +94,15 @@ export function createTeamFiles({ files, machineName, log, now }: TeamFileParts)
 }
 
 export type TeamFiles = ReturnType<typeof createTeamFiles>
+
+/** Beobachtet `.minimap/usage/` einer Umgebung; entsteht oder verschwindet der Ordner, meldet es das auch. */
+export function watchTeamFolder(watcher: FileWatcher, log: Pick<Logger, 'error'>) {
+  return (environment: AbsolutePath, onChange: () => void): Disposable => {
+    const folder = join(environment, ...TEAM_FOLDER.split('/'))
+    const watching = watcher.watch(folder, { depth: 0 }, (event) => {
+      if (event.kind === 'error') log.error(`Beobachten von ${folder}`, event.message)
+      if (event.kind !== 'ready') onChange()
+    })
+    return { dispose: () => watching.close() }
+  }
+}

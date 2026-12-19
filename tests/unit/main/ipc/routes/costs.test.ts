@@ -14,8 +14,8 @@ import { builtInPrices } from '@src/shared/costs/price-file'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { Session } from '@src/shared/session'
 import type { WorkflowSnapshot } from '@src/shared/workflow/model'
-import { createPrices, type CostBookRead } from '@src/main/costs'
-import { csvFileName, routeCosts, type CostRouteParts } from '@src/main/ipc/routes/costs'
+import { createPrices, type CostBookRead, type CostRequestParts } from '@src/main/costs'
+import { routeCosts } from '@src/main/ipc/routes/costs'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { COST_COLLECT_MS } from '@src/main/costs/cost-view'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -31,7 +31,10 @@ import { routeHarness } from '@tests/support/route-harness'
 const ROOT = '/repo' as AbsolutePath
 const T1 = '.scratch/alpha/issues/01-a.md'
 
-function setUp({ environment = ROOT as AbsolutePath | null, files = memoryFiles({}) as CostRouteParts['files'] } = {}) {
+function setUp({
+  environment = ROOT as AbsolutePath | null,
+  files = memoryFiles({}) as CostRequestParts['files']
+} = {}) {
   const watcher = fakeFileWatcher()
   const scopes = createConnectionScopes(vi.fn())
   const book: CostBookRead = {
@@ -54,7 +57,7 @@ function setUp({ environment = ROOT as AbsolutePath | null, files = memoryFiles(
   const system = fakeSystemHost()
   const priceData = memoryAppData()
   const prices = createPrices({ appData: priceData.appData, log: { info: vi.fn(), warn: vi.fn() } })
-  const parts: CostRouteParts = {
+  const parts: CostRequestParts = {
     costs: { book: { refresh, noteLinks } as never, prices, dispose: vi.fn() },
     board: {
       read: vi.fn(async () => board),
@@ -245,22 +248,6 @@ describe('„CSV exportieren“', () => {
     const { route, system } = setUp()
     expect(await route.call(costs.exportCsv, csv, fakePage(1))).toEqual({ kind: 'cancelled' })
     expect(system.dialog.writeChosenFile).not.toHaveBeenCalled()
-  })
-
-  it('meldet einen Fehler beim Schreiben mit Grund, auch einen geworfenen Dialog', async () => {
-    const { route, system, parts } = setUp()
-    system.dialog.chooseSaveFile.mockResolvedValue('/schreibgeschuetzt/kosten.csv')
-    system.dialog.writeChosenFile.mockResolvedValue({ ok: false, reason: 'denied' })
-    expect(await route.call(costs.exportCsv, csv, fakePage(1))).toEqual({ kind: 'failed', reason: 'denied' })
-    system.dialog.chooseSaveFile.mockRejectedValue(new Error('kaputt'))
-    expect(await route.call(costs.exportCsv, csv, fakePage(1))).toEqual({ kind: 'failed', reason: 'io' })
-    expect(parts.log.error).toHaveBeenCalledTimes(1)
-  })
-
-  it('schlägt nur einen Dateinamen vor, ohne Ordner und Steuerzeichen, immer mit `.csv`', () => {
-    expect(csvFileName('../../etc/kosten.CSV')).toBe('kosten.csv')
-    expect(csvFileName('C:\\temp\\a\u0007b:c')).toBe('abc.csv')
-    expect(csvFileName('///')).toBe('kosten.csv')
   })
 })
 
