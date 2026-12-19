@@ -13,6 +13,7 @@ import { runnableCommandIds } from '../app-menu-commands'
 import type { ContractApi } from '../contract'
 import { MAX_EXTENSION_TEXT } from '../contract/extension-api'
 import { ownerOf } from '../contract/events/extension'
+import { onceVia, type OnOptions } from '../contract/events/subscribe'
 import { sessionIdFrom, type EventId } from '../brands'
 import { environment as environmentSchema } from '../contract/events/define'
 import { filledEntry } from '../contract/values'
@@ -157,11 +158,17 @@ export function createExtensionApi(
     const owner = ownerOf(name)?.id
     return owner === undefined || owner === extension || (options.uses ?? []).includes(owner)
   }
-  const on = (name: string, handler: (event: never) => void): Unsubscribe => {
+  const on = (name: string, handler: (event: never) => void, filter?: OnOptions<unknown>): Unsubscribe => {
     const { enter } = options
     const entered = enter ? (event: never) => (enter(), handler(event)) : handler
     if (visible(name))
-      return own((client.events.on as (n: string, h: (event: never) => void) => Unsubscribe)(name, entered))
+      return own(
+        (client.events.on as (n: string, h: (event: never) => void, o?: OnOptions<unknown>) => Unsubscribe)(
+          name,
+          entered,
+          filter
+        )
+      )
     api.logger.warn(`events.on ${name}: ${ownerOf(name)?.id ?? ''} steht nicht in uses`)
     return () => {}
   }
@@ -178,6 +185,7 @@ export function createExtensionApi(
   }
   const events: ExtensionApi['events'] = {
     on: on as ExtensionApi['events']['on'],
+    once: onceVia(on as ExtensionApi['events']['on']),
     since,
     async publish(name, payload) {
       if (ownerOf(name)?.id !== extension) return { reason: 'not-own' }

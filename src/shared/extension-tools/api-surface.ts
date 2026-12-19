@@ -149,7 +149,11 @@ export const API_SURFACE: { readonly [A in Area]: AreaSpec<ExtensionApi[A]> } = 
   events: {
     about: 'Read core events and own ext.<id>.* (and those of extensions in uses); see list_events.',
     methods: {
-      on: all<Api<'events', 'on'>>()('on(name, handler(event)) → unsubscribe', []),
+      on: all<Api<'events', 'on'>>()(
+        'on(name, handler(event), { where }) → unsubscribe; where: payload fields, a word or { prefix }',
+        []
+      ),
+      once: all<Api<'events', 'once'>>()('once(name, handler(event), { where }) → unsubscribe; first match only', []),
       since: all<Api<'events', 'since'>>()('since(cursor) → { events, more }', ['expired']),
       publish: all<Api<'events', 'publish'>>()('publish(name, payload) → { id }; only own ext.<id>.*', [
         'not-own',
