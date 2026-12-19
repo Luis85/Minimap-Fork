@@ -22,3 +22,4 @@ stage: build
 ## Comments
 
 - 2026-12-19, Orchestrator: gebaut in Welle 5, Prüfung am Ende. Commits e90cab3cd, 6416bd816, 403461f63, 828060458, 34f8e4a55, Merge 8b7635c54. Neue Einstellungen `ollamaPort`, `ollamaModel`, `ollamaFolderModels`, `ollamaContexts`; Route `ollama.status`. Abweichungen: die Ollama-Felder speichern sofort (wie die MCP-Gruppe), nicht über „Speichern“; der Eintrag prüft Ollama beim Erscheinen (nur `/api/version` und Modellliste); Port 1–65535; ein Kontext außerhalb des Bereichs springt ohne Hinweis zurück. `setupPolicy` und der Router-Hinweis sind unverändert in eigene Dateien gezogen (max-lines).
+- 2026-12-19, Orchestrator: nach dem Merge von main (bf24c5784, Einstellungen neu gebaut) liegt der Eintrag als eigener Abschnitt „Anbieter › Ollama“ (`SETTINGS_GROUPS.providers`) in den Zeilen von main; Bereichswörter „Alle Ordner“ und „Dieser Ordner“; ungültige Zahlen werden wie in main markiert und nicht gespeichert (statt zurückzuspringen).
