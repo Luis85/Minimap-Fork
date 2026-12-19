@@ -35,7 +35,6 @@ export type OllamaAvailability = { state: 'ready'; version: string } | { state: 
 
 /** Warum ein bereiter Server keine Modelliste gab (ollama-integration/09): `unreadable`, die Liste scheiterte. */
 export const OLLAMA_MODELS_REASONS = ['unreadable'] as const
-export type OllamaModelsReason = (typeof OLLAMA_MODELS_REASONS)[number]
 
 /**
  * Was die Einstellungen unter Anbieter von Ollama zeigen (ollama-integration/09): Zustand und, wenn bereit, die
@@ -44,7 +43,7 @@ export type OllamaModelsReason = (typeof OLLAMA_MODELS_REASONS)[number]
 export interface OllamaStatus {
   availability: OllamaAvailability
   models: OllamaModel[]
-  modelsReason?: OllamaModelsReason | undefined
+  modelsReason?: (typeof OLLAMA_MODELS_REASONS)[number] | undefined
 }
 
 /** `num_ctx` für ein Modell: die eigene Einstellung, sonst 8192 (G7). */

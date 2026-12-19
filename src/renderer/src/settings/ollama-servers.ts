@@ -55,7 +55,7 @@ function envOf(text: string): Record<string, string> | undefined {
 }
 
 /** Das Feld des Formulars, das nicht zum Schema passt; eine Variable ohne `=` ist `env`. */
-export const DRAFT_FIELDS = ['name', 'command', 'args', 'env', 'url'] as const
+const DRAFT_FIELDS = ['name', 'command', 'args', 'env', 'url'] as const
 export type DraftField = (typeof DRAFT_FIELDS)[number]
 export type ServerFailure = { reason: 'invalid'; field: DraftField } | { reason: 'duplicate' }
 

@@ -225,15 +225,23 @@ function unanswered(setup: RunSetup, calls: readonly OllamaToolCall[], content: 
     setup.context.messages.push({ role: 'tool', content, toolCallId: call.id, toolName: call.name })
 }
 
+/** Das Ende einer Runde ohne Antwort: unterbrochen oder gescheitert, offene Aufrufe beantwortet (`unanswered`). */
+function brokenOff(
+  setup: RunSetup,
+  progress: Progress,
+  reason: OllamaReason,
+  calls: readonly OllamaToolCall[]
+): RunEnd {
+  const canceled = reason === 'canceled'
+  unanswered(setup, calls, canceled ? INTERRUPTED : BROKEN_OFF)
+  return canceled ? { kind: 'interrupted' } : { kind: 'failed', reason: failureOf(reason, setup, progress) }
+}
+
 /** Eine Runde: Antwort des Modells, Verbrauch, Werkzeuge. Ein Ende, oder `undefined` für die nächste Runde. */
 async function nextRound(setup: RunSetup, progress: Progress): Promise<RunEnd | undefined> {
   if (setup.signal.aborted) return { kind: 'interrupted' }
   const { reply, calls, chars } = await round(setup, progress.tools)
-  if ('reason' in reply) {
-    const canceled = reply.reason === 'canceled'
-    unanswered(setup, calls, canceled ? INTERRUPTED : BROKEN_OFF)
-    return canceled ? { kind: 'interrupted' } : { kind: 'failed', reason: failureOf(reply.reason, setup, progress) }
-  }
+  if ('reason' in reply) return brokenOff(setup, progress, reply.reason, calls)
   progress.answered = true
   // Ohne Verdichtung (G7): Voll ist voll, auch wenn die Antwort noch fertig wurde.
   if (account(setup, progress, reply.value, chars)) return { kind: 'failed', reason: 'context-full' }
