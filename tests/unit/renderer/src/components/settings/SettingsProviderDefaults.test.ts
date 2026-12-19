@@ -3,16 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import { targets } from '@src/shared/provider-settings'
 import { SAVE_DELAY_MS } from '@src/renderer/src/composables/use-save-soon'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
-import {
-  choose,
-  deadline,
-  extra,
-  row,
-  setup,
-  unmounted,
-  useProviderTimers,
-  type Wrapper
-} from './provider-defaults.testutil'
+import { choose, deadline, row, setup, unmounted, useProviderTimers, type Wrapper } from './provider-defaults.testutil'
 
 useProviderTimers()
 

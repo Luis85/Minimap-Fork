@@ -14,7 +14,7 @@ import { SAVE_DELAY_MS } from '@src/renderer/src/composables/use-save-soon'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
 import SettingsProviderDefaults from '@src/renderer/src/components/settings/SettingsProviderDefaults.vue'
 
-export const initial: ProviderPreferences = {
+const initial: ProviderPreferences = {
   primary: targets.background,
   folder: null,
   last: null,
@@ -24,9 +24,9 @@ export const initial: ProviderPreferences = {
   direct: false,
   disabled: []
 }
-export const extra = parse(providerTarget, { instanceId: 'extra', kind: 'terminal' })
+const extra = parse(providerTarget, { instanceId: 'extra', kind: 'terminal' })
 
-export type Reply = { value: ProviderPreferences } | { reason: 'stale' | 'confirm-disable' | 'invalid-options' }
+type Reply = { value: ProviderPreferences } | { reason: 'stale' | 'confirm-disable' | 'invalid-options' }
 
 let unmount: (() => void) | undefined
 /** Nur die Frist unecht; nach jedem Fall hängt der Abschnitt aus, wenn der Fall es nicht selbst tat. */
