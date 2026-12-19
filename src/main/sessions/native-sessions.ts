@@ -216,10 +216,12 @@ export function createNativeSessions(
     }
   }
 
+  const forgetThread = (provider: NativeAgentProvider, snapshot: NativeSnapshot) =>
+    provider.forget?.(snapshot.sessionId, snapshot.threadId)
   /** Ein geöffnetes Gespräch, das nie eine Session wurde: Was der Anbieter dazu schrieb, geht mit (G10). */
   async function abandon(provider: NativeAgentProvider, snapshot: NativeSnapshot) {
     await provider.close(snapshot.sessionId)
-    await provider.forget?.(snapshot.sessionId, snapshot.threadId)
+    await forgetThread(provider, snapshot)
   }
 
   async function openBound(
@@ -321,7 +323,7 @@ export function createNativeSessions(
     if ('reason' in saved) {
       all.delete(id)
       await item.close()
-      await provider.forget?.(id, snapshot.threadId)
+      await forgetThread(provider, snapshot)
       discard(item.entry)
       item.dispose()
       return saved

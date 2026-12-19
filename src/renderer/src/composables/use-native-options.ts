@@ -67,14 +67,21 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
         locked: props.snapshot.phase !== 'free' && props.snapshot.phase !== 'draft',
         hint: accessHint()
       }
-    const effort = kind === 'effort'
+    return kind === 'effort' ? effortMenu() : modelMenu()
+  }
+  function effortMenu() {
+    const selected = options.value.effort ?? ''
+    const items = effortOptions.value
+    return { kind: 'effort' as const, title: t.value.effort, items, selected, locked: false, hint: undefined }
+  }
+  function modelMenu() {
     return {
-      kind,
-      title: effort ? t.value.effort : t.value.model,
-      items: effort ? effortOptions.value : props.capabilities.models.map((item) => ({ key: item.id, label: item.id })),
-      selected: effort ? (options.value.effort ?? '') : options.value.model,
-      locked: !effort && fixedModel.value,
-      hint: !effort && fixedModel.value ? t.value.modelFixed : undefined
+      kind: 'selection' as const,
+      title: t.value.model,
+      items: props.capabilities.models.map((item) => ({ key: item.id, label: item.id })),
+      selected: options.value.model,
+      locked: fixedModel.value,
+      hint: fixedModel.value ? t.value.modelFixed : undefined
     }
   }
   function accessHint() {
@@ -108,6 +115,9 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
         options.value = { ...options.value, effort: key || null }
       return
     }
+    chooseModel(key)
+  }
+  function chooseModel(key: string) {
     const item = props.capabilities.models.find((entry) => entry.id === key)
     if (!item || fixedModel.value) return
     const selected = selectModel(item, options.value.effort)
