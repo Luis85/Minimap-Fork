@@ -9,8 +9,8 @@
  * der Liste eines anderen Epics zählt nicht, ein Feature, das sein Epic
  * gewechselt hat, steht deshalb am Ende seines neuen Epics.
  *
- * Feature Backlog, Seitenleiste und das Abholen des Autopiloten
- * (always-on-agents/21) ordnen mit diesen Funktionen.
+ * Feature Backlog und Seitenleiste ordnen mit diesen Funktionen; das Abholen
+ * des Autopiloten folgt ihnen mit always-on-agents/21 (bis dahin alphabetisch).
  */
 import * as v from 'valibot'
 import { compareText } from '../util/compare'
@@ -42,7 +42,7 @@ export interface Priority {
 
 /**
  * Alphabetisch nach Titel mit fester Sprache, damit jeder Rechner gleich ordnet
- * (der Autopilot holt danach ab); gleiche Titel nach ID.
+ * (mit always-on-agents/21 holt der Autopilot danach ab); gleiche Titel nach ID.
  */
 const collator = new Intl.Collator('en')
 const byTitle = (a: { id: string; title: string }, b: { id: string; title: string }): number =>
@@ -59,7 +59,7 @@ export function ordered<T extends { id: string; title: string }>(items: readonly
 }
 
 /** Die Liste, nach der die Features eines Epics stehen; `''` für die Features ohne Epic. */
-function listOf(epic: string, priority: Priority): readonly string[] {
+export function listOf(epic: string, priority: Priority): readonly string[] {
   if (!epic) return priority.looseFeatures
   return priority.epics.find(({ id }) => id === epic)?.features ?? []
 }
