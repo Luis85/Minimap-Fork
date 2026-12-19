@@ -10,7 +10,7 @@ afterEach(() => {
   mounted = undefined
 })
 
-// Bis app-rahmen/87 im Reiter Einstellungen der Inbox; ihre neue Stelle in der Inbox baut app-rahmen/88.
+// Den Einstieg gibt das Menü der Kopfzeile (app-rahmen/88, InboxToolbar.test.ts); hier Dialog und Ergebnis.
 it('übernimmt eine Migration nur nach einer ausdrücklichen Bestätigung', async () => {
   const token = 'c'.repeat(64)
   const preview = {
@@ -28,7 +28,7 @@ it('übernimmt eine Migration nur nach einer ausdrücklichen Bestätigung', asyn
   const migrate = vi.fn().mockResolvedValueOnce(preview).mockResolvedValueOnce({ state: 'migrated', token })
   const { wrapper } = mountWithApp(InboxMigration, { api: { inbox: { migrate } }, attach: true })
   mounted = wrapper
-  await wrapper.get('[data-preview-migration]').trigger('click')
+  await (wrapper.vm as unknown as { open(): Promise<void> }).open()
   await flushPromises()
   expect(migrate).toHaveBeenCalledExactlyOnceWith({ action: 'preview' })
   expect(wrapper.get('.migration').text()).toContain('Journal fehlt')
