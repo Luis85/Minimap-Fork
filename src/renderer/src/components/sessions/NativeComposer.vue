@@ -13,6 +13,7 @@ import NativeComposerContext from './NativeComposerContext.vue'
 import NativeContextMeter from './NativeContextMeter.vue'
 import NativeSessionWords from './NativeSessionWords.vue'
 import type { NativeGrant } from '../../../../shared/sessions/native-grants'
+import type { RunTokens } from '../../composables/use-native-stream'
 import NativeSkillText from './NativeSkillText.vue'
 import NativeQueue from './NativeQueue.vue'
 import NativeOptions from './NativeOptions.vue'
@@ -33,6 +34,7 @@ const props = defineProps<{
   canSend: boolean
   busy: boolean
   grants?: readonly NativeGrant[]
+  tokens?: RunTokens | undefined
 }>()
 const draft = useNativeChatStore().draftFor(props.sessionId)
 
@@ -284,7 +286,12 @@ function leave(event: FocusEvent) {
         <template v-if="draft.mail">{{ labels.preview }}</template><ArrowUp v-else aria-hidden="true" />
       </button>
     </div>
-    <NativeSessionWords :grants="grants ?? []" />
+    <NativeSessionWords
+      :grants="grants ?? []"
+      :tokens="tokens"
+      :provider-id="snapshot?.providerId"
+      :model="draft.options?.model"
+    />
   </form>
 </template>
 <style scoped src="./native-composer.css"></style>

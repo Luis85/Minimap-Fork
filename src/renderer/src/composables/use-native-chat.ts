@@ -20,7 +20,7 @@ import { api } from '../app/api'
 import { useNativeChatStore, type Draft } from '../stores/native-chat'
 import { useMarkdownHandoffStore } from '../stores/markdown-handoff'
 import { useNativeDraft, queueActions } from './use-native-draft'
-import { useNativeStream } from './use-native-stream'
+import { shownOf, useNativeStream } from './use-native-stream'
 
 type Conversation = InferOutput<typeof conversation>
 
@@ -393,8 +393,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     reason,
     contextProblem,
     status,
-    rows: feed.rows,
-    texts: feed.texts,
+    ...shownOf(feed),
     disconnected,
     refused,
     canSend,

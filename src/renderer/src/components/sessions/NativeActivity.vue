@@ -113,6 +113,11 @@ const notice = computed(() =>
     <NativeToolOutput v-if="output" :text="output" :copied="!!copied" @copy="$emit('copy', $event)" />
     <pre v-if="tool.diff" data-find-text>{{ tool.diff.text }}</pre>
   </details>
+  <!-- Denkschritte eines Modells, eingeklappt (ollama-integration/08, G20). -->
+  <details v-else-if="event.kind === 'thinking-delta'" class="thinking">
+    <summary data-find-text>{{ t.thinking }}</summary>
+    <p data-find-text>{{ event.text }}</p>
+  </details>
   <p v-else-if="notice" role="status" data-find-text>{{ notice }}</p>
   <button
     v-if="canRetry"
@@ -135,6 +140,9 @@ p {
 }
 summary {
   cursor: pointer;
+}
+.thinking p {
+  white-space: pre-wrap;
 }
 .retry-task {
   align-self: flex-start;

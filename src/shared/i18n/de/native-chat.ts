@@ -168,6 +168,8 @@ export const nativeChat = {
     'context-full': 'Kontext voll',
     'server-crashed': 'Ollama abgestürzt (vermutlich zu wenig Speicher)'
   },
+  /** Die eingeklappten Denkschritte eines Modells (ollama-integration/08, G20). */
+  thinking: 'Denken',
   closed: 'Session beendet',
   lost: 'Verbindung verloren · Ausgang unbekannt',
   proposal: 'Vorschlag',

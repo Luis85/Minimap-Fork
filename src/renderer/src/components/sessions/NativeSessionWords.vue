@@ -1,13 +1,50 @@
 <script setup lang="ts">
-// Ruhige Zeile unter den Knöpfen des Eingabefelds: was für die ganze Session gilt, als Wort (G15). Heute die
-// Erlaubnis „Für diese Session erlauben“; Ticket 08 ergänzt hier Tokens, „lokal“ und „Nur Chat“.
-import { computed } from 'vue'
+// Ruhige Zeile unter den Knöpfen des Eingabefelds: was für die ganze Session gilt, als Wort. Die Erlaubnis „Für diese
+// Session erlauben“ (G15), dazu bei Ollama (ollama-integration/08) „Nur Chat“ für ein Modell ohne Werkzeuge (G6), die
+// Tokens des letzten Laufs und „lokal“ statt Kosten (G21).
+import { computed, shallowRef, watch } from 'vue'
+import { targets } from '../../../../shared/provider-settings'
 import type { NativeGrant } from '../../../../shared/sessions/native-grants'
-import { useMessages } from '../../composables/use-i18n'
+import type { OllamaModel } from '../../../../shared/sessions/ollama'
+import { api } from '../../app/api'
+import { currentLocale, useMessages } from '../../composables/use-i18n'
+import type { RunTokens } from '../../composables/use-native-stream'
 
-const props = defineProps<{ grants: readonly NativeGrant[] }>()
+const props = defineProps<{
+  grants: readonly NativeGrant[]
+  tokens?: RunTokens | undefined
+  providerId?: string | undefined
+  model?: string | undefined
+}>()
 const messages = useMessages()
-const words = computed(() => props.grants.map((grant) => messages.value.nativeDecision.granted[grant.kind]))
+const ollama = computed(() => props.providerId === targets.ollama.instanceId)
+const models = shallowRef<readonly OllamaModel[]>([])
+watch(
+  ollama,
+  async (on) => {
+    if (!on) return
+    try {
+      models.value = (await api.ollama.status()).models
+    } catch {
+      models.value = []
+    }
+  },
+  { immediate: true }
+)
+const chatOnly = computed(
+  () => ollama.value && models.value.find((item) => item.name === props.model)?.tools === false
+)
+const count = (value: number) => value.toLocaleString(currentLocale())
+const words = computed(() => {
+  const facts = messages.value.nativeOptions.facts
+  const tokens = props.tokens && facts.tokens(count(props.tokens.inputTokens), count(props.tokens.outputTokens))
+  return [
+    chatOnly.value ? facts.chatOnly : '',
+    ...props.grants.map((grant) => messages.value.nativeDecision.granted[grant.kind]),
+    tokens ?? '',
+    ollama.value ? facts.local : ''
+  ].filter(Boolean)
+})
 </script>
 
 <template>
