@@ -68,9 +68,13 @@ describe('Gruppe Anbieter auf der Seite Einstellungen (app-rahmen/76)', () => {
     expect(wrapper.findAll('h3').map((heading) => heading.text())).toEqual([
       'Vorgaben',
       'Installationen',
-      'Regeln für diesen Ordner'
+      'Regeln für diesen Ordner',
+      // Der Eintrag Ollama nach „Speichern“, ohne Entwurf (ollama-integration/09).
+      'Ollama'
     ])
-    const captions = wrapper.findAll('label.field .caption').map((caption) => caption.text())
+    const captions = wrapper
+      .findAll('.provider-group > section:not(.ollama) label.field .caption')
+      .map((caption) => caption.text())
     expect(captions).toEqual(['Für alle Ordner', 'Für diesen Ordner'])
     const text = wrapper.text()
     expect(text).toContain('Letzte Auswahl pro Ordner merken')

@@ -92,6 +92,17 @@ export const providerSettings = {
     'not-running': 'Ollama is not running. Start the Ollama app and check again.',
     'not-installed': 'Ollama is not installed.'
   },
+  ollamaSettings: {
+    port: 'Port',
+    portRange: 'Port between 1 and 65535',
+    model: 'Default model',
+    none: 'No default',
+    contexts: 'Context per model',
+    context: (model: string) => `Context for ${model}`,
+    tools: 'Tools',
+    chatOnly: 'Chat only',
+    recheck: 'Check again'
+  },
   active: 'Enabled',
   inactive: 'Disabled',
   pathNote: 'A verified file selection applies immediately to new terminals.',

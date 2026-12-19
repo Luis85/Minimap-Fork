@@ -248,7 +248,10 @@ const CORE_SETTINGS = {
    */
   mcpServerInbox: v.optional(v.boolean(), true),
   /** Der Port des lokalen Ollama-Servers auf `127.0.0.1` (G5, ollama-integration/09), nur für alle Ordner. */
-  ollamaPort: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(OLLAMA_MAX_PORT)), OLLAMA_DEFAULT_PORT),
+  ollamaPort: v.optional(
+    v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(OLLAMA_MAX_PORT)),
+    OLLAMA_DEFAULT_PORT
+  ),
   /** Das Standardmodell für neue Ollama-Sessions, für alle Ordner (G23); `null`: keines gewählt. */
   ollamaModel: v.optional(v.nullable(ollamaModelName), null),
   /** Das Standardmodell je Ordner; vor `ollamaModel` (G23, `ollamaModelOf`). Ohne Eintrag gilt die globale Wahl. */
