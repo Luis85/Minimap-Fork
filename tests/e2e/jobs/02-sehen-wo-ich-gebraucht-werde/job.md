@@ -174,3 +174,21 @@ Datei: `sessions-filtern.e2e.mjs`. Übernommen aus 22f, 22h und 22i (testing/58)
 4. → `settings.json` merkt „flat“ für den Ordner.
 5. Minimap neu starten, Umgebung öffnen, Gehe zu › Sessions → weiter flach.
 6. „Filtern“ › „Gruppiert“ → die Ticketzeile ist zurück, `settings.json` merkt „grouped“.
+
+## 7. Offene Entscheidungen finden
+
+Datei: `entscheidungen-finden.e2e.mjs` (agent-driven-interactions/07). Abschnitte, Filter, Zähler und Fokus im Einzelnen prüfen `decision-list.node.test.ts`, `DecisionsList.test.ts` und `use-decision-entry.test.ts`. Die Fragen legt `seedDecisions` in `interactions.json` im Profil an; `afterAll` löscht die Datei und startet die App neu, weil der Speicher gelesene Fragen bis zum Ende der App hält.
+
+- **Auslöser:** „Gehe zu → Nächste Entscheidung“, Suche und „Komponenten“ auf der Seite „Entscheidungen“, der Sessionname an einem Eintrag.
+- **Ergebnis:** Über dem Raster zählen nur wartende Entscheidungen. Die Seite zeigt eine Liste mit den Abschnitten „Offen“, „Lernen und prüfen“ und „Informationen“; gleiche Fragen zweier Sessions unterscheiden sich am Sessionnamen, der zur Session führt. Nach „Komponenten“ und zurück bleibt dieselbe Frage gewählt.
+- **Grenzen:** `interactions.json` im Profil über Hauptprozess und IPC, Menü des Hauptprozesses, Fenster.
+
+### Journey: Die nächste Entscheidung öffnet sich per „Gehe zu“; die Liste trennt gleiche Fragen nach Session
+
+1. Nordlicht öffnen → über dem Raster „Entscheidungen · 2 offen“ (Quiz und Information zählen nicht).
+2. „Gehe zu → Nächste Entscheidung“ → Seite „Entscheidungen“, eine Frage gewählt.
+3. → zweimal „Navigation vergleichen“ unter „Offen“, je mit ihrer Session; Quiz unter „Lernen und prüfen“, die Information unter „Informationen“.
+4. Suche nach der laufenden Session → nur ihre Entscheidung und ihr Quiz.
+5. Suche ohne Treffer → „Keine Treffer“; „Filter löschen“ bringt alle zurück.
+6. „Komponenten“ → ihre Überschrift hat den Fokus; „Zu den Entscheidungen“ → dieselbe Frage gewählt.
+7. Sessionname der wartenden Session → die Session öffnet sich.
