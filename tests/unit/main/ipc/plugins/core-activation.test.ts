@@ -15,6 +15,7 @@ import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
 import { createSettings } from '@src/main/settings'
 import { fakeAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
+import { sid } from '@tests/fakes/session-id'
 import { routeHarness } from '@tests/support/route-harness'
 
 const get = request('store.get', { in: v.string(), out: v.string() })
@@ -112,6 +113,39 @@ describe('Start beim ersten Gebrauch (erweiterungen/19)', () => {
     const { settings } = switched(list)
     settings.set('pluginSwitches', { store: 'off' })
     expect(provided).not.toHaveBeenCalled()
+  })
+
+  it('startet die Zustellung nicht, gibt sie undefined: Der Workflow lehnt ab, statt „unsicher“ zu melden', async () => {
+    const deliver = vi.fn()
+    const broken = defineMainPlugin(store, {
+      provides: () => {
+        throw new Error('kaputt')
+      },
+      routes: (router) => ({ store: router.area(store.contract.store, { get: (input) => input }) }),
+      contributes: {
+        agentDelivery: (_own, ...args) => (deliver(...args), Promise.resolve({ ok: true, threadId: 't' }))
+      }
+    })
+    const { contributions, running } = switched([broken])
+    expect(contributions.agentDelivery(absolutePath('/eins'), { text: 'Hallo', target: 'human:local' })).toBeUndefined()
+    expect(deliver).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(running.failures()).toEqual(new Map([['store', 'load-failed']])))
+  })
+
+  it('mit einer Antwort vor dem Start (idle) liest ownSessions nur sie und startet nichts; gestartet fragt es den Teil', async () => {
+    const idle = vi.fn(async () => new Set([sid('vorher')]))
+    const reader = defineMainPlugin(store, {
+      provides: () => ({ ids: new Set([sid('nachher')]) }),
+      routes: (router) => ({ store: router.area(store.contract.store, { get: (input) => input }) }),
+      contributes: { ownSessions: ({ provided }) => Promise.resolve(provided.ids) },
+      idle: { ownSessions: idle }
+    })
+    const { contributions, route } = switched([reader])
+    expect(await contributions.ownSessions()).toEqual(new Set([sid('vorher')]))
+    expect(await contributions.ownSessions()).toEqual(new Set([sid('vorher')]))
+    expect(idle).toHaveBeenCalledOnce()
+    await route.call(get, 'a', window)
+    expect(await contributions.ownSessions()).toEqual(new Set([sid('nachher')]))
   })
 
   it('ein Kanal außerhalb des Vertrags ist load-failed: not-running, der Schalter gleicht ab', async () => {

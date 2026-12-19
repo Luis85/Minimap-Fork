@@ -17,7 +17,14 @@ import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
 import type { AppRouter } from '../sender'
 import type { MainContributions } from './contributions'
-import { lazyContributions, proxyRoutes, recordingRouter, routedChannels, type Contributes } from './core-activation'
+import {
+  lazyContributions,
+  proxyRoutes,
+  recordingRouter,
+  routedChannels,
+  type Contributes,
+  type IdleContributions
+} from './core-activation'
 import { coreContext, type CoreApiClient, type CoreContext, type PluginScope } from './core-context'
 
 /** Die Erweiterungen, die `P` in seinen Daten nutzt (`uses`). */
@@ -62,6 +69,10 @@ interface MainPlugin<P extends Plugin, Core, Provided, U> {
   ): { readonly [A in keyof P['contract']]: Disposable }
   /** Beiträge zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray (`./contributions.ts`), je Beitrag mit `own`. */
   readonly contributes?: Contributes<Own<Provided, U>>
+  /** Antworten vor dem Start aus den Teilen des Kerns, ohne zu starten (`./core-activation.ts`, erweiterungen/19). */
+  readonly idle?: {
+    readonly [K in keyof IdleContributions]?: (core: Core) => ReturnType<NonNullable<IdleContributions[K]>>
+  }
 }
 
 export function defineMainPlugin<
@@ -173,6 +184,12 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
     }
   }
 
+  /** Die Antworten des Teils vor seinem Start, mit den Teilen des Kerns. */
+  function idleOf(part: Runnable): IdleContributions {
+    const sessions = part.idle?.ownSessions
+    return sessions ? { ownSessions: () => sessions(parts) } : {}
+  }
+
   /** Startet den Teil: erst, was er nutzt, dann Dienste und Routen (aufgezeichnet) mit seinem Kontextobjekt. */
   function run(id: string, part: Runnable, scope: Scope): Activated {
     const uses = part.plugin.uses ?? []
@@ -229,7 +246,7 @@ export function mainPluginStarter<L extends readonly AnyMainPlugin[]>(
         scope.own(
           contributions.add(
             id,
-            lazyContributions(part.contributes, started, () => activate()?.own)
+            lazyContributions(part.contributes, started, () => activate()?.own, idleOf(part))
           )
         )
       return { ok: true, scope }

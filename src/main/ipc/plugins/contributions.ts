@@ -44,8 +44,11 @@ export interface MainContributions {
   tray?(): AppTraySection | undefined
   /** Das Symbol des Trays kam nach dem Start (Linux, app-rahmen/81). */
   trayArrived?(): void
-  /** Stellt eine Nachricht des Workflows zu (Inbox: ein neues Gespräch, erweiterungen/18). */
-  agentDelivery?(environment: AbsolutePath, message: AgentMessage): Promise<AgentDelivery>
+  /**
+   * Stellt eine Nachricht des Workflows zu (Inbox: ein neues Gespräch, erweiterungen/18); `undefined`, wenn die
+   * Erweiterung nicht startet: Der Workflow lehnt dann ab, wie ohne Inbox (erweiterungen/19).
+   */
+  agentDelivery?(environment: AbsolutePath, message: AgentMessage): Promise<AgentDelivery> | undefined
   /**
    * Die Gespräche der Prüfung für den Workflow (Inbox: Lesemodell und Wurzel des Ordners); `undefined`, wenn sie vor
    * ihrem Start gefragt wird und keine bietet (erweiterungen/19).

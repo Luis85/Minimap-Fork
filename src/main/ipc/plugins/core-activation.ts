@@ -7,7 +7,8 @@
  *
  * Beiträge (`lazyContributions`) stehen nur mit den Schlüsseln, die der Teil in `contributes` nennt. Was nur fragt, ob
  * etwas läuft (`running`, `keepsAlive`, `tray`, `trayArrived`), bleibt vor dem Start neutral; ohne Start läuft nichts.
- * Was Arbeit braucht (`environmentOpened`, `ownSessions`, `agentDelivery`, `reviewInbox`), startet sie.
+ * Was Arbeit braucht (`environmentOpened`, `ownSessions`, `agentDelivery`, `reviewInbox`), startet sie; nennt der
+ * Teil für `ownSessions` eine Antwort vor dem Start (`idle`), liest die nur und startet nichts.
  */
 import { Failed } from '../../../shared/failure'
 import type { Entry } from '../../../shared/contract/define'
@@ -86,15 +87,22 @@ export type Contributes<O> = {
   readonly [K in keyof MainContributions]?: Contribution<O, NonNullable<MainContributions[K]>>
 }
 
+/** Antworten eines Teils vor seinem Start, ohne ihn zu starten (die Startseite fragt die Sessions jedes Ordners). */
+export interface IdleContributions {
+  ownSessions?(): Promise<ReadonlySet<SessionId>>
+}
+
 /**
  * Die Beiträge einer Erweiterung vor und nach ihrem Start, als ein Eintrag im Behälter, nur mit den Schlüsseln aus
  * `contributes`: Neutrale Fragen lesen nur, was schon gestartet ist (`started`); auslösende starten sie
- * (`activate`). Startet sie nicht, antworten auch die auslösenden neutral.
+ * (`activate`), außer `idle` antwortet vorher. Startet sie nicht, antworten auch die auslösenden neutral; die
+ * Zustellung gibt dann `undefined`, damit der Workflow ablehnt.
  */
 export function lazyContributions<O>(
   contributes: Contributes<O>,
   started: () => O | undefined,
-  activate: () => O | undefined
+  activate: () => O | undefined,
+  idle: IdleContributions = {}
 ): MainContributions {
   const { running, closing, keepsAlive, tray, trayArrived } = contributes
   const { ownSessions, environmentOpened, agentDelivery, reviewInbox } = contributes
@@ -107,17 +115,23 @@ export function lazyContributions<O>(
   if (keepsAlive) facade.keepsAlive = () => ifStarted(started(), keepsAlive, false)
   if (tray) facade.tray = () => ifStarted(started(), tray, undefined)
   if (trayArrived) facade.trayArrived = () => ifStarted(started(), trayArrived, undefined)
-  if (ownSessions) facade.ownSessions = () => ifStarted(activate(), ownSessions, Promise.resolve(none))
+  if (ownSessions) {
+    /** Einmal gelesen, wie die laufende Zustellung ihre Journale einmal liest. */
+    let before: Promise<ReadonlySet<SessionId>> | undefined
+    const beforeStart = idle.ownSessions
+    facade.ownSessions = () => {
+      const own = started()
+      if (own) return ownSessions(own)
+      if (beforeStart) return (before ??= beforeStart())
+      return ifStarted(activate(), ownSessions, Promise.resolve(none))
+    }
+  }
   if (environmentOpened)
     facade.environmentOpened = (root) =>
       ifStarted(activate(), (own) => environmentOpened(own, root), { dispose: () => undefined })
   if (agentDelivery)
     facade.agentDelivery = (environment, message) =>
-      ifStarted(
-        activate(),
-        (own) => agentDelivery(own, environment, message),
-        Promise.resolve({ ok: false, failure: 'uncertain' } as const)
-      )
+      ifStarted(activate(), (own) => agentDelivery(own, environment, message), undefined)
   // Als Getter: Erst wer fragt, startet sie; ein Kopieren des Eintrags darf das nicht.
   if (reviewInbox)
     Object.defineProperty(facade, 'reviewInbox', {

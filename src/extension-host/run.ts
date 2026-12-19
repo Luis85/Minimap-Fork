@@ -66,8 +66,9 @@ async function within<T>(activating: Promise<T>): Promise<T | { readonly reason:
 
 /**
  * Legt die Haupt-Teile in der Folge des Kerns bereit, ohne sie zu starten (erweiterungen/19): je Teil seine API und
- * sein Bündel (`lazyExtension`); gestartet wird beim ersten Gebrauch (`./activation.ts`). Ein ungültiges Manifest ist
- * `load-failed`.
+ * sein Bündel (`lazyExtension`); gestartet wird beim ersten Gebrauch (`./activation.ts`). Was der Kern mit `start`
+ * schickt (lief vor dem Neustart, oder ihr `environment.opened` kam vor dem Host), startet gleich danach, in der
+ * Folge des Kerns. Ein ungültiges Manifest ist `load-failed`.
  */
 async function prepareAll(
   core: CoreApi,
@@ -83,6 +84,7 @@ async function prepareAll(
   }
   // Ein Fehlschlag bleibt bereitliegend, aber `false`: Wer sie nutzt, startet so auch nicht (Q22).
   const activation = hostActivation(events, fail)
+  const atOnce: string[] = []
   for (const part of await area.parts().catch(() => [])) {
     const read = readManifest(part.manifest)
     if ('reason' in read) {
@@ -108,7 +110,12 @@ async function prepareAll(
       },
       gate
     )
+    if (part.start) atOnce.push(part.key)
   }
+  // Der Reihe nach, ohne dass ein Aufruf darauf wartet: Ein hängendes `activate` hält nur die übrigen dieser Liste auf.
+  void (async () => {
+    for (const key of atOnce) await activation.activate(key)
+  })()
   return activation
 }
 

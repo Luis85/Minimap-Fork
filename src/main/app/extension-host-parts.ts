@@ -39,6 +39,7 @@ import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
 import type { Logger } from '../ports/logger'
+import type { WindowRegistry } from '../ports/window-registry'
 import type { StudioToolHost } from '../ports/studio-tool'
 import type { Settings } from '../settings'
 import type { Shutdown } from './lifecycle'
@@ -64,6 +65,8 @@ interface Options {
   appFiles: Pick<AppFiles, 'info' | 'file' | 'bundled'>
   /** Die Grants der Werkzeuge „extensions“ (`extension-tools.json`). */
   appData: Pick<AppData, 'read' | 'setKey'>
+  /** Die offenen Ordner: Wartet ein Haupt-Teil auf `environment.opened`, startet er dann gleich (erweiterungen/19). */
+  registry?: Pick<WindowRegistry, 'environmentPages'> | undefined
   /** Mit der Sprache, was der Host mit `welcome` bekommt (`Boot`); gelesen beim Start, wenn sie feststeht. */
   platform: Pick<HostInfo, 'id'>
   language: Pick<AppLanguage, 'chosenLanguage'>
@@ -123,6 +126,11 @@ export function extensionHostParts(options: Options): Disposable &
     safeMode: parts?.safeMode ?? false,
     // Was eine Nutzer-Erweiterung in `uses` nennen darf: die Kern-Erweiterungen nach dem Schalter (Q22).
     core: () => switchedOrder(corePlugins, switchedOff(corePlugins, settings.get('pluginSwitches'))).start,
+    environmentOpen(key) {
+      const pages = options.registry?.environmentPages() ?? []
+      const root = userExtensions.environmentOf(key)
+      return root ? pages.some((page) => page.environment.path === root) : pages.length > 0
+    },
     notify(key, reason) {
       options.broadcast(userExtensionsContract.disabled, { id: idOfInstance(key), key, reason })
       switchEvents.failed(key, reason)

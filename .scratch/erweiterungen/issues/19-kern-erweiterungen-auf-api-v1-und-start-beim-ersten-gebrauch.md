@@ -407,3 +407,56 @@ Prüfungen des Nachlaufs (`MINIMAP_TEST_WORKERS=2`): `tsc -p tsconfig.node.json`
 
 Nach Durchsicht: Canvas und Worktrees laufen in ihren Tests jetzt über den Schalter (Stellvertreter → aufzeichnender Router → echte Handler), wie Systemmonitor und Inbox. `core-glieder` scheitert, wenn `core` als Ganzes weitergeht und keine Schnittstelle hinter `CoreContext<Name>` in derselben Datei steht (Probe-Fall). Grep: keine E2E-Spec baut eine Erweiterung mit Haupt-Teil selbst. Offen bleiben: kein Kern-Teil liest `context.api` (die Verbindung öffnet sich in der App erst, wenn einer es tut; geprüft ist sie mit `MessageChannel` von Node, nicht mit `MessageChannelMain`), `reload_extension` aktiviert nicht sofort (Kriterium 3), kein Fall in `user-extensions-host.test.ts` (Kriterium 8). Web- und E2E-Typprüfung liefen vor dem späten `serve` in `extension-host-parts.ts` (nur Hauptprozess), die Typprüfung `node` danach.
 
+
+2026-12-19 (Durchsicht Runde 1, derselbe Subagent und Branch). Kriterien nicht abgehakt.
+
+- **Messweg (Kriterium 5):** `scripts/measure/measure-start.mjs` hat `--scenario=fresh|recent` und `--folder=<pfad>` (mehrfach). `recent` legt vor jedem Lauf `environments.json` mit zuletzt geöffneten Ordnern ins Profil (Vorgabe: das Repository); die Startseite fragt dann je Ordner `sessions.overviews` und damit `ownSessions`. `scenario` steht in `runs.jsonl` und `summary.json`. Nicht gemessen. Befehl: `node scripts/measure/measure-start.mjs --out=<abs>/out-19-vorher --out=<abs>/out-19-nachher --runs=5 --scenario=recent --name=19-recent`, daneben derselbe ohne `--scenario` (Startseite ohne Liste); Protokoll wie unter „Messweg Startzeit“, Punkte 1 bis 5.
+- **Inbox vor dem ersten Gebrauch:** Ein Haupt-Teil kann für `ownSessions` mit `idle` eine Antwort vor dem Start geben (`defineMainPlugin`, `IdleContributions` in `core-activation.ts`); die Fassade fragt sie, solange der Teil nicht läuft, einmal je Start, und startet nichts. Die Inbox liest dafür nur die Sessions aus ihren Journalen (`inspect` des Ports, `inspectSessionIds`), ohne Zustellung, Host oder offenes Journal. Prüfweg: `inbox.test.ts` „die Übersicht der Startseite fragt ihre Sessions, ohne dass sie startet“ (kein `inboxHost`, `inspect` einmal) und `core-activation.test.ts` „mit einer Antwort vor dem Start (idle) …“. Die übrigen Fälle der Inbox starten sie über den Getter `reviewInbox` statt über `ownSessions`.
+- **Zustellung, wenn die Inbox nicht startet:** `agentDelivery` gibt dann `undefined` (Typ `Promise<AgentDelivery> | undefined`), `localMessage` lehnt ab (`reject`) statt `unknown`. Prüfweg: `core-activation.test.ts` „startet die Zustellung nicht, gibt sie undefined …“.
+- **Auslöser beim (Neu-)Start des Hosts:** `extension-host.parts` hat je Teil `start` (optional). Die Aufsicht setzt es (`startsAtOnce`) für Instanzen, deren Code in einem Host dieses Laufs schon lief (`enter`), für eben neu geladene (`forget`) und für die mit `environment.opened` in `activation.events`, wenn ein Ordner, für den es gälte, offen ist (aus einem Ordner seiner, aus den Nutzerdaten irgendeiner; `environmentOpen` in `extension-host-parts.ts` über `registry.environmentPages()` und `userExtensions.environmentOf`). Der Host startet sie gleich nach dem Bereitlegen, der Reihe nach, ohne dass ein Aufruf darauf wartet. Ein `environment.opened` von vor dem Host kommt nicht nochmal (wie vor 19). Prüfweg: `extension-host.test.ts` „Gleich starten statt beim ersten Gebrauch“ (3 Fälle), `extension-host-parts.test.ts` „wartet ein Haupt-Teil auf environment.opened …“, `run.test.ts` „was der Kern mit start schickt, startet gleich, der Reihe nach …“. `docs/breaking-changes.md` und `docs/erweiterungs-api.md` sagen es.
+- **`reload_extension` (Q25):** Mit neuem Code startet der neue Host die Erweiterung gleich (`forget` merkt sie vor). Abweichung: Ohne neuen Code startet kein neuer Host; lief sie bis dahin nicht, startet sie erst beim ersten Gebrauch. Ein eigener Befehl „jetzt starten“ an den Host wäre eine weitere Nachricht im Vertrag; steht in beiden Dokus.
+- **Kern-Teile ohne Vertrag und ohne Beiträge starten nie:** steht in `docs/breaking-changes.md`.
+- **core-glieder:** zählt auch umbenannt Zerlegtes (`{ core: c }`, im Parameter und im Rumpf) und als Ganzes die Glieder aus `extends` derselben Datei; eine Basis aus einer anderen Datei gilt als unbegrenzt (`WHOLE`). Je ein Probe-Fall.
+- **Absturz-Probe und Journey:** Statt zweier Änderungen im Ordner wartet die Probe jetzt auf `environment.opened`. Nordlicht ist offen, wenn sie dazukommt: Der Host startet sie gleich, sie stürzt ab, der neue Host startet sie gleich wieder (sie lief vorher), zweiter Absturz. Die Journey schreibt keine Datei mehr und wartet nur auf den Hinweis (30 s). Sie prüft damit auch den Start beim Neustart des Hosts. `job.md` Schritt 1 und LIESMICH nachgezogen.
+- **Kriterium 8:** `user-extensions-host.test.ts` „schaltet auch den Haupt-Teil ab …“: echter Lader und echte Aufsicht, `canvas` aus den Nutzerdaten startet nicht, `notify('canvas', 'name-conflict')` (daraus `user-extensions.disabled` und `extension.disabled`), `user-extensions.list` zeigt `failed`/`name-conflict`.
+- **`PluginUiCommand.opens`:** kein Befehl der Oberfläche nutzte es, und niemand baute einen Handler; entfernt (mit dem Typparameter). `opensProblem` prüft nur Befehle des Menüs.
+- **Typprüfung `scripts/`:** `measure-start.mjs` hatte seit Phase f Typfehler (`results`, `summary`); mit JSDoc behoben.
+
+**Entfernte `expect`-Zeilen, je Zeile** (Zeilen der Basis `c88b12208`):
+
+| Stelle | Was wegfiel | Warum, und was jetzt prüft |
+|---|---|---|
+| `main/ipc/plugins/canvas.test.ts:35` | `mainPlugins.map(…)` enthält `canvas` | `mainPlugins` ist ein Satz nach `id`; dieselbe Aussage über `Object.values(mainPlugins)`. |
+| `main/ipc/plugins/inbox.test.ts:45` | dasselbe für `inbox` | wie oben. |
+| `main/ipc/plugins/system-monitor.test.ts:41` | dasselbe für `system-monitor` | wie oben. |
+| `main/ipc/plugins/worktrees.test.ts:36` | Folge der vier Haupt-Teile | Die Folge gibt jetzt `orderedMainPlugins` (`inPluginOrder`); dieselbe Erwartung daran. |
+| `renderer/…/inbox.node.test.ts:7` | `rendererPlugins` enthält den Teil | Satz nach `id`: über `Object.values(rendererPlugins)`. |
+| `renderer/…/inbox.node.test.ts:22` | `commands` ist `{}` | `commands` gibt es nicht mehr (Kriterium 2); geprüft wird, dass das Feld fehlt. |
+| `renderer/…/slots.node.test.ts:86` | `statusItems` leer, mit `commands: {}` | dieselbe Erwartung ohne das entfallene Feld. |
+| `renderer/…/slots.node.test.ts:88` | ein Eintrag in `statusItems` | dieselbe Erwartung über `Object.values(rendererPlugins)`. |
+| `renderer/…/system-monitor.node.test.ts:12` | Handler aus `commands` | Der Handler entsteht aus `opens` (`opensCommands`); geprüft: genau `system-monitor`, und `commands` fehlt. |
+| `renderer/…/worktrees.node.test.ts:8` | `rendererPlugins` enthält den Teil | wie `inbox.node.test.ts:7`. |
+| `renderer/…/worktrees.node.test.ts:10` | `commands` ist `{}` | wie `inbox.node.test.ts:22`. |
+| `renderer/…/worktrees.node.test.ts:29` | `worktreeView` aus den Slots | dieselbe Erwartung über `Object.values(rendererPlugins)`. |
+| `main/ipc/plugins/switch.test.ts:116` | `failures()` sofort `load-failed` | Der Start wirft erst bei der ersten Anfrage, der Schalter gleicht in einer Mikroaufgabe danach ab; dieselbe Erwartung in `vi.waitFor`, dazu `not-running` für die Anfrage und danach kein Kanal mehr. |
+| `main/ipc/plugins/switch.test.ts:173` | `built` zweimal (wieder an) | Wieder an baut erst die nächste Anfrage; die Erwartung wartet auf deren Antwort und prüft danach `built` zweimal. |
+| `main/ipc/plugins/uses.test.ts:52` | Folge `store`, `reader` beim Start | Vor dem ersten Gebrauch startet keiner (neu: `not.toHaveBeenCalled`); dieselbe Folge nach dem ersten Aufruf. |
+| `e2e/…/erweiterung-abgestuerzt.e2e.mjs:52` | Warten auf den Hinweis nach zwei Starts | Jetzt ohne Schreiben im Takt: Die Probe startet über `environment.opened` gleich und nach dem Neustart wieder (siehe oben); dieselbe Erwartung auf den Hinweis mit 30 s. |
+| `extension-host/run.test.ts:79-80` | exakte Folge `enter erste, enter kaputt, load-failed kaputt, enter zweite` | wiederhergestellt im neuen Fall „was der Kern mit `start` schickt …“ (dieselbe Folge, Teile mit `start`); der Fall „ohne Auslöser …“ ruft jetzt nacheinander und prüft die exakte Folge statt `arrayContaining`. |
+| `extension-host/run.test.ts:108` | exakte Folge im Fall mit `uses` | exakt geblieben, ein `enter allein` mehr (vor dem Handler des Aufrufs). |
+| `extension-host/run.test.ts:116` | exakte Folge im Fall „hängt“ | wieder exakt (`enter haengt, load-failed haengt, enter danach, enter danach`), ohne `arrayContaining`. |
+| `extension-host/run.test.ts:142` | `seen` und das Warten auf `enter zaehler` | wieder da, nach den Aufrufen exakt: dreimal `enter zaehler` (einmal vor `activate`, je Aufruf einmal). |
+| `extension-host/run.test.ts:148` | Folge `enter hoerer, enter andere, enter hoerer` | `andere` startet nicht mehr mit dem Host (ohne Auslöser); exakt `enter hoerer, enter hoerer`, dazu, dass der Handler genau das auslösende Ereignis bekommt. |
+
+Damit ist in `run.test.ts` kein `arrayContaining` über `seen` mehr; das eine verbliebene steht über `replies` und war schon in der Basis.
+
+Prüfungen der Runde (`MINIMAP_TEST_WORKERS=2`): `npm run typecheck` (vier Prüfungen) grün nach den Nachbesserungen unten. Unit `node`/`node-io` über `tests/unit/main/ipc`, `main/app`, `extension-host`, `main/agent-inbox`, `shared/plugins`, `main/page`: 2363 grün, 5 rot. Davon ist `extension-trust.test.ts` bekannt (EPERM symlink). `extension-api-store`, `research-pool` und `mcp-server-mode` hatten Zeitüberschreitungen unter Last und liefen danach einzeln grün. Lint `core-glieder`, `typenpaket`, `zone-der-erweiterungen` grün. oxlint und ESLint auf den geänderten Dateien ohne Befund. E2E: `npm run build:e2e`, dann `node tests/e2e/run.mjs --files=jobs/16-minimap-einstellen/erweiterung-abgestuerzt` grün (1 Fall, 1,6 min; zwei Abstürze 11 s auseinander, ohne Schreiben im Ordner).
+
+`npm run quality:change -- --base c88b12208` (nur dieser Branch) fand Befunde, die schon aus den Phasen vor dieser Runde stammten. Behoben:
+- Ungenutzte Typ-Exporte `Activatable`, `GatedEvents`, `UnregisteredReason`, `PluginOpens`, `InPluginOrder`: nicht mehr exportiert.
+- Grenzverletzungen von `core-connection.test.ts`: Der Test zog von `tests/unit/main/adapters/electron/` nach `tests/unit/main/ipc/`, weil er den Router und die Seite braucht.
+- Komplexität von `startLine` in `measure-start.mjs`: Das Lesen einer Zeile steht jetzt in `valuesIn`.
+
+Noch gemeldet:
+- `setSnapshot` in `src/main/agent-inbox/index.ts`: unverändert, CRAP nur geschätzt. Die Datei bekam einen Export (`inspectSessionIds`); nur über `index.ts` darf die Inbox-Erweiterung in die Zone `agent-inbox`.
+- Als Warnung ohne Sperre `visit` und `declares` in `tests/lint/core-glieder.test.ts`.

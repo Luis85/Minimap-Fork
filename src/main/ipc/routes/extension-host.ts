@@ -9,10 +9,16 @@ import type { AppRouter } from '../sender'
 
 export function routeExtensionHost(
   router: AppRouter,
-  host: Pick<ExtensionHost, 'parts' | 'cursor' | 'enter' | 'failed' | 'reply' | 'alive'>
+  host: Pick<ExtensionHost, 'parts' | 'startsAtOnce' | 'cursor' | 'enter' | 'failed' | 'reply' | 'alive'>
 ): Disposable {
   return router.area(extensionHost, {
-    parts: async () => (await host.parts()).map(({ key, manifest, code }) => ({ key, manifest, code })),
+    parts: async () =>
+      (await host.parts()).map((part) => ({
+        key: part.key,
+        manifest: part.manifest,
+        code: part.code,
+        start: host.startsAtOnce(part)
+      })),
     cursor: () => ({ cursor: host.cursor() ?? null }),
     enter: ({ key }) => host.enter(key),
     failed: ({ key, reason }) => host.failed(key, reason),

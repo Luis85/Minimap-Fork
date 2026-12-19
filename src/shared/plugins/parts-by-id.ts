@@ -13,7 +13,7 @@ type Identified = { readonly id: string }
 export type IdsOf<L extends readonly Identified[]> = L[number]['id']
 
 /** Die Teile des Satzes `S` in der Folge von `L`, mit ihren genauen Typen (ein Tupel wie `L`). */
-export type InPluginOrder<L extends readonly Identified[], S> = {
+type InPluginOrder<L extends readonly Identified[], S> = {
   readonly [I in keyof L]: L[I] extends { readonly id: infer Id } ? (Id extends keyof S ? S[Id] : never) : never
 }
 

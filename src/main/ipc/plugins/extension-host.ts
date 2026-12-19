@@ -17,6 +17,10 @@
  * (`slowConsumer`), der neue Host holt ihn einmal (`cursor`) und liest damit nach. Wiederholt es sich innerhalb von
  * `SLOW_LIMIT`, schaltet sie die zuletzt aktive Instanz mit `too-slow` ab, statt endlos neu zu starten.
  *
+ * Gestartet wird ein Haupt-Teil im Host beim ersten Gebrauch (erweiterungen/19). Gleich beim Start des Hosts
+ * (`startsAtOnce`) startet, was vor seinem Neustart lief (`enter`), was eben neu geladen wurde (`forget`, Q25), und was
+ * auf `environment.opened` wartet, wenn ein Ordner, für den es gälte, schon offen ist: Das Ereignis kam vor dem Host.
+ *
  * Aufrufe des eigenen Vertrags `ext.<id>.*` (Q20) reicht sie an den Host (`called`) und wartet auf `reply`. Im
  * abgesicherten Start (`safeMode`) startet sie nichts.
  */
@@ -63,6 +67,11 @@ interface Options {
   safeMode: boolean
   /** Die Kern-Erweiterungen, die laufen: Eine Nutzer-Erweiterung darf sie in `uses` nennen (Q22). */
   core?(): readonly string[]
+  /**
+   * Ein Ordner ist offen, für den `environment.opened` der Instanz `key` gälte: aus einem Ordner seiner, aus den
+   * Nutzerdaten irgendeiner. Ohne Angabe keiner.
+   */
+  environmentOpen?(key: string): boolean
   /** Meldet dem Fenster leise, dass eine Instanz (`<id>` oder `<id>.<scope>`) mit Grund abgeschaltet ist. */
   notify(key: string, reason: FailureReason): void
   log: Pick<Logger, 'error' | 'info'>
@@ -80,10 +89,15 @@ export interface ExtensionHost extends Disposable {
   slowConsumer(cursor: EventId | undefined): void
   /** Der Cursor zum Nachlesen für den Host, der gerade startet; einmal, danach keiner. */
   cursor(): EventId | undefined
-  /** Vergisst die Fehlschläge jeder Instanz von `id`: Neu laden im Entwicklermodus versucht es neu (erweiterungen/13). */
+  /**
+   * Vergisst die Fehlschläge jeder Instanz von `id`: Neu laden im Entwicklermodus versucht es neu (erweiterungen/13),
+   * und der nächste Host startet sie gleich (Q25, erweiterungen/19).
+   */
   forget(id: string): void
   /** Was der Host startet. */
   parts(): Promise<readonly MainPart[]>
+  /** Startet der Host `part` gleich statt beim ersten Gebrauch (erweiterungen/19)? */
+  startsAtOnce(part: MainPart): boolean
   enter(key: string): void
   failed(key: string, reason: 'load-failed'): void
   reply(call: number, answer: Answer): void
@@ -113,6 +127,10 @@ export function createExtensionHost(options: Options): ExtensionHost {
   const slow = recentTimes(SLOW_LIMIT.disconnects, SLOW_LIMIT.withinMs)
   let resume: EventId | undefined
   let lastEntered: string | undefined
+  /** Die Instanzen, deren Code in einem Host dieses Laufs schon lief: Nach einem Neustart starten sie gleich. */
+  const ran = new Set<string>()
+  /** Die Erweiterungen (`id`), die eben neu geladen wurden: Der nächste Host startet sie gleich (Q25). */
+  const reloaded = new Set<string>()
   let nextCall = 0
   let pinger: ReturnType<typeof setInterval> | undefined
   let silentSince: number | undefined
@@ -143,6 +161,8 @@ export function createExtensionHost(options: Options): ExtensionHost {
 
   /** Schaltet die Instanz `key` ab, mit Grund und dem Code, der scheiterte. */
   function fail(key: string, reason: FailureReason): void {
+    ran.delete(key)
+    reloaded.delete(idOfInstance(key))
     record(key, reason, current?.parts.find((one) => one.key === key)?.code)
     // Wer sie braucht, startete der Host nicht (Q22): ohne Neustart aus der Menge, wie sie jetzt gälte.
     if (current) current.parts = ordered(current.parts.filter((one) => one.key !== key))
@@ -213,6 +233,9 @@ export function createExtensionHost(options: Options): ExtensionHost {
     const parts = await wanted()
     if (disposed) return
     if (current && signature(current.parts) === signature(parts)) return
+    // Was nicht mehr dabei ist (aus, fehlgeschlagen, Ordner zu), startet beim nächsten Mal wieder erst bei Gebrauch.
+    for (const key of [...ran]) if (!parts.some((one) => one.key === key)) ran.delete(key)
+    for (const id of [...reloaded]) if (!parts.some((one) => one.id === id)) reloaded.delete(id)
     stop()
     if (parts.length > 0) start(parts)
   }
@@ -266,11 +289,18 @@ export function createExtensionHost(options: Options): ExtensionHost {
     },
     failures: () => new Map([...failures].map(([key, { reason }]) => [key, reason])),
     forget(id) {
+      reloaded.add(id)
       for (const key of [...failures.keys()]) if (idOfInstance(key) === id) failures.delete(key)
     },
     parts: async () => current?.parts ?? [],
+    startsAtOnce: (part) =>
+      ran.has(part.key) ||
+      reloaded.has(part.id) ||
+      (part.manifest.activation.events.includes('environment.opened') &&
+        (options.environmentOpen?.(part.key) ?? false)),
     enter(key) {
       lastEntered = key
+      ran.add(key)
     },
     failed: fail,
     reply(call, answer) {

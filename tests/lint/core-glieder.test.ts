@@ -72,8 +72,17 @@ const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
   ]
 }
 
-/** Die Glieder einer Schnittstelle; unter `ports` je Port, auch über eine Schnittstelle derselben Datei. */
-function membersOf(declaration: ts.InterfaceDeclaration, interfaces: ReadonlyMap<string, ts.InterfaceDeclaration>) {
+/** Steht für `core` als Ganzes ohne Schnittstelle hinter `CoreContext<Name>` in derselben Datei. */
+const WHOLE = 'core als Ganzes ohne erklärte Schnittstelle'
+
+/**
+ * Die Glieder einer Schnittstelle, auch aus `extends` derselben Datei; unter `ports` je Port, auch über eine
+ * Schnittstelle derselben Datei.
+ */
+function membersOf(
+  declaration: ts.InterfaceDeclaration,
+  interfaces: ReadonlyMap<string, ts.InterfaceDeclaration>
+): readonly string[] {
   const nameOf = (member: ts.TypeElement) => (member.name && ts.isIdentifier(member.name) ? member.name.text : '')
   const nested = (type: ts.TypeNode | undefined): readonly ts.TypeElement[] => {
     if (type && ts.isTypeLiteralNode(type)) return type.members
@@ -81,11 +90,19 @@ function membersOf(declaration: ts.InterfaceDeclaration, interfaces: ReadonlyMap
       return interfaces.get(type.typeName.text)?.members ?? []
     return []
   }
-  return declaration.members.flatMap((member) => {
+  const inherited = (declaration.heritageClauses ?? []).flatMap((clause) =>
+    clause.types.flatMap((type) => {
+      const base = ts.isIdentifier(type.expression) ? interfaces.get(type.expression.text) : undefined
+      // Aus einer anderen Datei nicht zu lesen: Dann gilt `core` als Ganzes ohne Grenze.
+      return base ? membersOf(base, interfaces) : [WHOLE]
+    })
+  )
+  const own = declaration.members.flatMap((member) => {
     const name = nameOf(member)
     if (name !== 'ports' || !ts.isPropertySignature(member)) return [name]
     return nested(member.type).map((port) => `ports.${nameOf(port)}`)
   })
+  return [...new Set([...inherited, ...own])]
 }
 
 /** Die Glieder der Schnittstelle, die der Teil mit `CoreContext<Name>` erklärt; für `core` als Ganzes. */
@@ -148,12 +165,28 @@ function declares(node: ts.Identifier): boolean {
   )
 }
 
-/** Steht für `core` als Ganzes ohne Schnittstelle hinter `CoreContext<Name>` in derselben Datei. */
-const WHOLE = 'core als Ganzes ohne erklärte Schnittstelle'
+/** Die Namen, unter denen `core` im Teil steht: `core` und jeder umbenannte (`{ core: c }`). */
+function coreNames(file: ts.SourceFile): ReadonlySet<string> {
+  const names = new Set(['core'])
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isBindingElement(node) &&
+      node.propertyName &&
+      ts.isIdentifier(node.propertyName) &&
+      node.propertyName.text === 'core' &&
+      ts.isIdentifier(node.name)
+    )
+      names.add(node.name.text)
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return names
+}
 
 /** Die Glieder von `core`, die der Haupt-Teil in `source` nutzt. */
 function coreMembers(source: string): readonly string[] {
   const file = ts.createSourceFile('index.ts', source, ts.ScriptTarget.Latest, true)
+  const names = coreNames(file)
   // Ohne erklärte Schnittstelle ist `core` als Ganzes nicht zu begrenzen: ein Glied, das nie erlaubt ist.
   const all = () => {
     const declared = declaredMembers(file)
@@ -168,7 +201,7 @@ function coreMembers(source: string): readonly string[] {
     }
     // `context.core` oder der Name `core`, wo er gelesen wird.
     if (ts.isPropertyAccessExpression(node) && node.name.text === 'core') used.push(...accessAt(node, all))
-    if (ts.isIdentifier(node) && node.text === 'core' && !declares(node)) used.push(...accessAt(node, all))
+    if (ts.isIdentifier(node) && names.has(node.text) && !declares(node)) used.push(...accessAt(node, all))
     ts.forEachChild(node, visit)
   }
   visit(file)
@@ -228,6 +261,42 @@ describe('Glieder von core je Kern-Erweiterung (erweiterungen/19)', () => {
       })
     `
     expect(check('system-monitor', coreMembers(undeclared)).forbidden).toEqual([WHOLE])
+  })
+
+  it('umbenannt zerlegt (`{ core: c }`) zählt jeder Zugriff über den neuen Namen (Probe)', () => {
+    const renamed = `
+      export const probe = defineMainPlugin(plugin, {
+        routes: (router, { core: c }: CoreContext<ProbeCore>) => ({ probe: route(c.registry, c.ports.pty) })
+      })
+    `
+    expect(check('system-monitor', coreMembers(renamed)).forbidden).toEqual(['ports.pty'])
+    const inBody = `
+      export const probe = defineMainPlugin(plugin, {
+        provides: (context: CoreContext<ProbeCore>) => {
+          const { core: kern } = context
+          return kern.shell
+        }
+      })
+    `
+    expect(check('system-monitor', coreMembers(inBody)).forbidden).toEqual(['shell'])
+  })
+
+  it('als Ganzes zählen auch die Glieder aus extends der Schnittstelle; aus einer fremden Datei ist es unbegrenzt (Probe)', () => {
+    const extended = `
+      interface Basis { shell: unknown }
+      interface ProbeCore extends Basis { registry: unknown }
+      export const probe = defineMainPlugin(plugin, {
+        provides: (context: CoreContext<ProbeCore>) => build(context.core)
+      })
+    `
+    expect(check('system-monitor', coreMembers(extended)).forbidden).toEqual(['shell'])
+    const foreign = `
+      interface ProbeCore extends Fremd { registry: unknown }
+      export const probe = defineMainPlugin(plugin, {
+        provides: (context: CoreContext<ProbeCore>) => build(context.core)
+      })
+    `
+    expect(check('system-monitor', coreMembers(foreign)).forbidden).toEqual([WHOLE])
   })
 
   it('jede Kern-Erweiterung mit Haupt-Teil steht in der Liste', () => {

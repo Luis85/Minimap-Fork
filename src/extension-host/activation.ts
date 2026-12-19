@@ -16,7 +16,7 @@ import type { HostEvents } from './events'
 type Handler = (event: CoreEvent) => void
 
 /** Was die Aktivierung von einem Haupt-Teil braucht; `activate` ruft `enter` und hält die Frist selbst. */
-export interface Activatable {
+interface Activatable {
   readonly key: string
   readonly manifest: ExtensionManifest
   /** Startet den Teil (Bündel laden, `activate`); `false`, wenn er nicht lädt oder hängt. */
@@ -65,7 +65,7 @@ function gatedEvents(events: HostEvents, triggers: ReadonlySet<string>) {
   }
 }
 
-export type GatedEvents = ReturnType<typeof gatedEvents>
+type GatedEvents = ReturnType<typeof gatedEvents>
 
 /** Die Gruppe eines Teils: leer für die Nutzerdaten, sonst sein Ordner (`<id>.<scope>`). */
 const scopeOf = ({ key, manifest }: Pick<Activatable, 'key' | 'manifest'>): string => key.slice(manifest.id.length + 1)

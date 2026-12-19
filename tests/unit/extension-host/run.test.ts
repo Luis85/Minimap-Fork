@@ -33,7 +33,7 @@ const count = { name: 'zaehlen', input: v.object({ von: v.number() }), output: v
 
 /**
  * Kern und Host über einen echten Port: `seen` hält, was der Host dem Kern sagt; `nutzer>basis` nutzt `basis`,
- * `hoerer@environment.opened` startet mit diesem Ereignis (erweiterungen/19).
+ * `hoerer@environment.opened` startet mit diesem Ereignis, `erste!` schickt der Kern mit `start` (erweiterungen/19).
  */
 async function hosted(
   modules: Record<string, unknown>,
@@ -47,11 +47,13 @@ async function hosted(
   cleanups.push(() => (port1.close(), port2.close()))
   const core = fakeCore(portStream(port1), {
     [extensionHost.parts.channel]: () =>
-      parts.map((spec) => {
+      parts.map((given) => {
+        const start = given.endsWith('!')
+        const spec = start ? given.slice(0, -1) : given
         const [head = spec, on = ''] = spec.split('@')
         const [key = head, uses = ''] = head.split('>')
         const list = (text: string) => (text ? text.split(',') : [])
-        return { key, manifest: manifest(key.split('.')[0] ?? key, list(uses), list(on)), code: key }
+        return { key, manifest: manifest(key.split('.')[0] ?? key, list(uses), list(on)), code: key, start }
       }),
     ...answers,
     [extensionHost.cursor.channel]: (input) => ((prepared = true), cursor(input))
@@ -90,13 +92,34 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
     )
     expect(order).toEqual([])
     expect(seen()).toEqual([])
+    // Einer nach dem anderen: So ist die Folge dessen, was der Host sagt, fest.
     call(1, 'zweite')
+    await vi.waitFor(() => expect(replies()).toHaveLength(1))
     call(2, 'kaputt')
+    await vi.waitFor(() => expect(replies()).toHaveLength(2))
     call(3, 'zweite')
     await vi.waitFor(() => expect(replies()).toHaveLength(3))
     expect(order).toEqual(['zweite'])
-    expect(seen()).toEqual(expect.arrayContaining(['enter zweite', 'enter kaputt', 'load-failed kaputt']))
-    expect(seen().filter((one) => one === 'load-failed kaputt')).toHaveLength(1)
+    // Je Aufruf vor dem Handler ein `enter`; vor `activate` eines; `kaputt` lädt nicht und startet nur einmal.
+    await vi.waitFor(() =>
+      expect(seen()).toEqual(['enter zweite', 'enter zweite', 'enter kaputt', 'load-failed kaputt', 'enter zweite'])
+    )
+  })
+
+  it('was der Kern mit start schickt, startet gleich, der Reihe nach; vor ihrem Code sagt er, wem ein Absturz gälte', async () => {
+    const order: string[] = []
+    const { seen } = await hosted(
+      {
+        erste: { activate: () => void order.push('erste') },
+        zweite: { activate: () => void order.push('zweite') },
+        spaeter: { activate: () => void order.push('spaeter') }
+      },
+      ['erste!', 'kaputt!', 'zweite!', 'spaeter']
+    )
+    await vi.waitFor(() => expect(order).toEqual(['erste', 'zweite']))
+    await vi.waitFor(() =>
+      expect(seen()).toEqual(['enter erste', 'enter kaputt', 'load-failed kaputt', 'enter zweite'])
+    )
   })
 
   it('lädt eine Voraussetzung nicht, startet nicht, wer sie braucht (Q22); die übrigen starten weiter', async () => {
@@ -128,10 +151,12 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
       call(1, 'haengt')
       await vi.waitFor(() => expect(seen()).toEqual(['enter haengt']))
       await vi.advanceTimersByTimeAsync(HOST_ACTIVATE_MS)
+      await vi.waitFor(() => expect(seen()).toEqual(['enter haengt', 'load-failed haengt']))
       call(2, 'danach')
       await vi.waitFor(() => expect(later).toHaveBeenCalledOnce())
+      // `danach`: einmal vor `activate`, einmal vor dem Handler des Aufrufs.
       await vi.waitFor(() =>
-        expect(seen()).toEqual(expect.arrayContaining(['enter haengt', 'load-failed haengt', 'enter danach']))
+        expect(seen()).toEqual(['enter haengt', 'load-failed haengt', 'enter danach', 'enter danach'])
       )
     } finally {
       vi.useRealTimers()
@@ -140,7 +165,7 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
 
   it('ein Aufruf des eigenen Vertrags geht an den Handler, geprüft mit den Schemas der Erweiterung', async () => {
     const handlers = { zaehlen: vi.fn(({ von }: { von: number }) => von + 1) }
-    const { replies, core } = await hosted({ zaehler: { contract: [count], handlers } })
+    const { replies, core, seen } = await hosted({ zaehler: { contract: [count], handlers } })
 
     core.send(extensionHost.called.channel, { call: 1, key: 'zaehler', name: 'zaehlen', input: { von: 2 } })
     core.send(extensionHost.called.channel, { call: 2, key: 'zaehler', name: 'zaehlen', input: { von: 'x' } })
@@ -156,6 +181,8 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
       )
     )
     expect(handlers.zaehlen).toHaveBeenCalledTimes(1)
+    // Einmal vor `activate`, je Aufruf an `zaehler` einmal vor dem Handler; `fremd` läuft nicht.
+    await vi.waitFor(() => expect(seen()).toEqual(['enter zaehler', 'enter zaehler', 'enter zaehler']))
   })
 
   it('ein Ereignis aus activation.events startet sie, und ihr Handler bekommt genau dieses (erweiterungen/19)', async () => {

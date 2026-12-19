@@ -9,6 +9,7 @@ import { messages } from '../../../../shared/i18n/current'
 import { inboxPlugin } from '../../../../shared/plugins/inbox'
 import {
   createInboxBackground,
+  inspectSessionIds,
   type AppTrayInbox,
   type InboxThreadWriter,
   type InboxTraySlot
@@ -224,5 +225,15 @@ export const inboxMain = defineMainPlugin(inboxPlugin, {
     trayArrived: ({ provided }) => provided.contributions.trayArrived(),
     agentDelivery: ({ provided }, environment, message) => provided.contributions.agentDelivery(environment, message),
     reviewInbox: ({ provided }) => provided.contributions.reviewInbox
-  }
+  },
+  // Vor dem Start liest die Startseite nur die Sessions aus den Journalen; die Inbox startet dafür nicht.
+  idle: { ownSessions: (core) => idleSessions(core.ports.inboxJournal(core.appFiles.file)) }
 })
+
+/** Die Sessions der Inbox aus allen Journalen, ohne Zustellung und ohne etwas zu öffnen. */
+async function idleSessions(openJournal: OpenInboxJournal): Promise<ReadonlySet<SessionId>> {
+  const ids = new Set<SessionId>()
+  const read = openJournal.inspect
+  if (read) await inspectSessionIds(read(), (id) => ids.add(id)).catch(() => undefined)
+  return ids
+}

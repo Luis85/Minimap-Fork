@@ -18,7 +18,7 @@ import { recordingEvents } from '@tests/fakes/event-sink'
 /** Der Ordner der einen Erweiterung im Repo `/projekt` (erweiterungen/13). */
 const zaehler = absolutePath('/projekt/.minimap/extensions/zaehler')
 
-function built(withParts = true) {
+function built(withParts = true, open: readonly string[] = []) {
   const serve = vi.fn(() => ({ dispose: vi.fn() }))
   const start = vi.fn(() => ({ dispose: vi.fn(), onExit: vi.fn() }))
   const relaunch = vi.fn()
@@ -50,7 +50,8 @@ function built(withParts = true) {
     mainParts: vi.fn(async () => [main]),
     readyManifests: () => [],
     release: vi.fn(),
-    environmentOf: () => undefined,
+    // Aus einem Ordner nur `<id>.f1`, aus dem Ordner `/projekt`.
+    environmentOf: (key: string) => (key.endsWith('.f1') ? absolutePath('/projekt') : undefined),
     development
   }
   let slow: Parameters<Parameters<typeof extensionHostParts>[0]['liveEvents']['onSlowConsumer']>[0] = () => {}
@@ -66,6 +67,7 @@ function built(withParts = true) {
     platform: { id: 'linux' },
     language: { chosenLanguage: () => 'de' },
     scopes: { endScopeOf: vi.fn() },
+    registry: { environmentPages: () => open.map((path) => ({ environment: { path } })) as never },
     userExtensions,
     settings: { get: () => [] as never, onSet: () => () => {} },
     liveEvents: {
@@ -127,6 +129,17 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     expect(made.host.cursor()).toBeUndefined()
     slow()(fakeConnection('host', 'extension-host'), eventIdOf('q', 4))
     expect(made.host.cursor()).toBe('q:4')
+  })
+
+  it('wartet ein Haupt-Teil auf environment.opened, startet der Host ihn gleich, wenn sein Ordner offen ist (erweiterungen/19)', () => {
+    const read = readManifest(probeManifest('team', { activation: { events: ['environment.opened'] } }))
+    if ('reason' in read) throw new Error('manifest')
+    const of = (key: string) => ({ key, id: 'team', manifest: read.manifest, code: '' })
+    // Aus einem Ordner zählt nur seiner; aus den Nutzerdaten irgendeiner.
+    expect(built(true, ['/projekt']).made.host.startsAtOnce(of('team.f1'))).toBe(true)
+    expect(built(true, ['/anderes']).made.host.startsAtOnce(of('team.f1'))).toBe(false)
+    expect(built(true, ['/anderes']).made.host.startsAtOnce(of('team'))).toBe(true)
+    expect(built(true, []).made.host.startsAtOnce(of('team'))).toBe(false)
   })
 
   it('ohne Adapter startet nie ein Host', async () => {

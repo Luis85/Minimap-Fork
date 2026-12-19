@@ -22,7 +22,7 @@ interface Instance {
 }
 
 /** Warum eine Instanz nicht eingetragen ist. */
-export type UnregisteredReason = 'invalid-manifest' | 'name-conflict'
+type UnregisteredReason = 'invalid-manifest' | 'name-conflict'
 
 interface UserRegister {
   /** Der Kern und danach die eingetragenen Instanzen, in der Folge der Eingabe (Nutzerdaten → Ordner, Q16). */
