@@ -1,7 +1,8 @@
 /**
  * Die plattformabhängigen Bausteine des Zusammenbaus (`host-parts.ts`): Codex im
  * Terminal nur unter Windows x64, die DBus-Prüfung des Trays nur unter Linux
- * (app-rahmen/81), PTY und Systemmonitor mit derselben Prozessliste.
+ * (app-rahmen/81), PTY und Systemmonitor mit derselben Prozessliste, eigene MCP-Server mit dem PATH der Login-Shell
+ * (ollama-integration/11).
  */
 import { describe, expect, it, vi } from 'vitest'
 import type { HostPlatform } from '@src/main/ports/host-platform'
@@ -15,7 +16,8 @@ const fake = vi.hoisted(() => ({
   windowsPty: vi.fn((..._args: unknown[]) => ({ kind: 'windows' })),
   jobObjectAddon: vi.fn(() => '/addon.node'),
   codexTerminal: vi.fn((..._args: unknown[]) => ({ kind: 'codex' })),
-  ollamaOn: vi.fn((..._args: unknown[]) => ({ kind: 'ollama' }))
+  ollamaOn: vi.fn((..._args: unknown[]) => ({ kind: 'ollama' })),
+  mcpClients: vi.fn((..._args: unknown[]) => ({ kind: 'mcp' }))
 }))
 // Electron gibt es im Test nicht; die Bausteine fassen es beim Laden nicht an.
 vi.mock('electron', () =>
@@ -48,8 +50,10 @@ vi.mock('@src/main/adapters/codex/terminal', () => ({
 }))
 
 vi.mock('@src/main/adapters/ollama', () => ({ ollamaOn: fake.ollamaOn }))
+vi.mock('@src/main/adapters/mcp-client', () => ({ mcpClients: fake.mcpClients }))
 
-const { directTerminalOn, ollamaParts, ptyOn, systemProcessesOn, trayOn } = await import('@src/main/app/host-parts')
+const { directTerminalOn, mcpClientsOn, ollamaParts, ptyOn, systemProcessesOn, trayOn } =
+  await import('@src/main/app/host-parts')
 const { noSystemProcesses } = await import('@src/main/adapters/node-pty/process-list')
 
 const log = {} as Logger
@@ -117,5 +121,19 @@ describe('Bausteine je Plattform', () => {
 
     ollamaParts('darwin', undefined, undefined, undefined, noForeign)
     expect(fake.ollamaOn).toHaveBeenLastCalledWith('darwin', undefined, undefined)
+  })
+
+  it('eigene MCP-Server bekommen unter macOS und Linux je Start den PATH der Login-Shell, unter Windows nicht', async () => {
+    const shellVariables = vi.fn(async (names: readonly string[]) => ({ [names[0] ?? '']: '/opt/homebrew/bin' }))
+    for (const id of ['darwin', 'linux'] as const) {
+      expect(mcpClientsOn({ id, shellVariables } as never)).toEqual({ kind: 'mcp' })
+      const [options] = fake.mcpClients.mock.calls.at(-1) as [{ loginPath: () => Promise<string | undefined> }]
+      await expect(options.loginPath()).resolves.toBe('/opt/homebrew/bin')
+      expect(shellVariables).toHaveBeenLastCalledWith(['PATH'])
+    }
+    shellVariables.mockClear()
+    mcpClientsOn({ id: 'win32', shellVariables } as never)
+    expect(fake.mcpClients).toHaveBeenLastCalledWith({})
+    expect(shellVariables).not.toHaveBeenCalled()
   })
 })

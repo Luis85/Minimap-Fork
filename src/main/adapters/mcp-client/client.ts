@@ -1,8 +1,9 @@
 /**
  * Der MCP-Client der eigenen Schleife (ollama-integration/11) mit dem MCP-SDK: stdio startet den Befehl mit seinen
- * Argumenten ohne Shell im Ordner der Session (die Umgebung ist die sichere Auswahl des SDK plus `env` des Eintrags),
- * HTTP spricht Streamable HTTP. Jeder Fehler wird ein geschlossener Grund; ein Fehler des Servers als JSON-RPC-Fehler
- * geht wie `isError` als gemeldeter Fehler ans Modell.
+ * Argumenten ohne Shell im Ordner der Session (die Umgebung ist die sichere Auswahl des SDK, mit dem PATH der
+ * Login-Shell, darüber `env` des Eintrags; siehe `environment.ts`), HTTP spricht Streamable HTTP. Jeder Fehler wird
+ * ein geschlossener Grund; ein Fehler des Servers als JSON-RPC-Fehler geht wie `isError` als gemeldeter Fehler ans
+ * Modell.
  */
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
@@ -12,6 +13,7 @@ import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { McpReason, McpServer } from '../../../shared/local-agent/mcp-servers'
 import type { McpCallResult, McpClients, McpConnection, McpToolInfo } from '../../ports/mcp-client'
+import { commandOnPath, stdioEnvironment } from './environment'
 import { callResultOf, MCP_TEXT_MAX, nextCursorOf, toolsOf } from './reply'
 
 interface McpClientTimes {
@@ -23,17 +25,28 @@ interface McpClientTimes {
   callTimeout?: number | undefined
 }
 
+interface McpClientOptions extends McpClientTimes {
+  /** Der PATH der Login-Shell (macOS, Linux), je Serverstart gelesen; ohne ihn oder bei einem Fehler die Vorgabe. */
+  loginPath?: (() => Promise<string | undefined>) | undefined
+}
+
 const CLIENT = { name: 'minimap', version: '1.0.0' }
 /** So viele Seiten von `tools/list` liest der Client höchstens. */
 const MAX_PAGES = 20
 
-function transportOf(server: McpServer, cwd: AbsolutePath): Transport {
+async function transportOf(
+  server: McpServer,
+  cwd: AbsolutePath,
+  loginPath: McpClientOptions['loginPath']
+): Promise<Transport> {
   const { transport } = server
   if (transport.type === 'http') return new StreamableHTTPClientTransport(new URL(transport.url))
+  const path = await loginPath?.().catch(() => undefined)
+  const env = stdioEnvironment(path, transport.env)
   return new StdioClientTransport({
-    command: transport.command,
+    command: await commandOnPath(transport.command, env?.['PATH']),
     args: [...transport.args],
-    ...(transport.env && { env: { ...transport.env } }),
+    ...(env && { env }),
     cwd,
     stderr: 'ignore'
   })
@@ -105,12 +118,15 @@ function connectionOf(
   }
 }
 
-/** Der Client mit den Fristen `times`; ohne Angabe 30 s für den Start, 15 s für die Liste, 120 s je Aufruf. */
-export function mcpClients(times: McpClientTimes = {}): McpClients {
+/**
+ * Der Client mit den Fristen aus `options`; ohne Angabe 30 s für den Start, 15 s für die Liste, 120 s je Aufruf.
+ * `loginPath` gibt stdio-Servern den PATH der Login-Shell.
+ */
+export function mcpClients(options: McpClientOptions = {}): McpClients {
   const resolved = {
-    connectTimeout: times.connectTimeout ?? 30_000,
-    listTimeout: times.listTimeout ?? 15_000,
-    callTimeout: times.callTimeout ?? 120_000
+    connectTimeout: options.connectTimeout ?? 30_000,
+    listTimeout: options.listTimeout ?? 15_000,
+    callTimeout: options.callTimeout ?? 120_000
   }
   return {
     async connect(server, cwd) {
@@ -120,7 +136,7 @@ export function mcpClients(times: McpClientTimes = {}): McpClients {
         state.closed = true
       }
       try {
-        await client.connect(transportOf(server, cwd), { timeout: resolved.connectTimeout })
+        await client.connect(await transportOf(server, cwd, options.loginPath), { timeout: resolved.connectTimeout })
       } catch {
         state.closed = true
         await client.close().catch(() => undefined)

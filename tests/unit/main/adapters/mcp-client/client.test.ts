@@ -1,5 +1,14 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { mkdtempSync, readFileSync, existsSync, realpathSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -87,6 +96,32 @@ describe('MCP-Client über stdio (ollama-integration/11)', () => {
     await connection.close()
     expect(connection.open()).toBe(false)
     expect(await connection.call('echo', {})).toEqual({ reason: 'server-exited' })
+  })
+})
+
+describe.skipIf(process.platform === 'win32')('MCP-Client mit dem PATH der Login-Shell (ollama-integration/11)', () => {
+  // Nur über den eingegebenen PATH zu finden: `fake-mcp` und das `fake-node`, das es aufruft.
+  const bin = join(folder, 'login-bin')
+  mkdirSync(bin)
+  symlinkSync(process.execPath, join(bin, 'fake-node'))
+  writeFileSync(join(bin, 'fake-mcp'), `#!/bin/sh\nexec fake-node "${script}" "$@"\n`)
+  chmodSync(join(bin, 'fake-mcp'), 0o755)
+  const bare: McpServer = { name: 'bloß', transport: { type: 'stdio', command: 'fake-mcp', args: [] } }
+
+  it('findet einen bloßen Befehl und seine Helfer im PATH der Login-Shell', async () => {
+    const reply = await mcpClients({ loginPath: async () => bin }).connect(bare, folder)
+    if ('reason' in reply) throw Error(reply.reason)
+    open.push(reply.value)
+    expect(await reply.value.call('echo', { text: 'gefunden' })).toEqual({ text: 'gefunden' })
+  })
+
+  it('ohne lesbaren PATH bleibt es bei der Vorgabe: der Befehl fehlt, ein absoluter Pfad startet', async () => {
+    const failing = mcpClients({ loginPath: () => Promise.reject(Error('keine Shell')) })
+    expect(await failing.connect(bare, folder)).toEqual({ reason: 'server-unavailable' })
+    const reply = await failing.connect(stdio(), folder)
+    if ('reason' in reply) throw Error(reply.reason)
+    open.push(reply.value)
+    expect(await reply.value.call('echo', { text: 'x' })).toEqual({ text: 'x' })
   })
 })
 

@@ -191,7 +191,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
       const gemini = geminiProvider(platform, fileWatcher, { environment })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
-      const foreign = foreignServers(mcpClients(), settings ? ollamaMcpServers(settings) : () => [])
+      const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
       const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign)
       return {
         agentProvider: claude,
@@ -205,6 +205,15 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       }
     }
   }
+}
+
+/**
+ * Der MCP-Client der eigenen Server (ollama-integration/11): Unter macOS und Linux bekommen sie je Start den PATH der
+ * Login-Shell, denn eine aus dem Finder gestartete App kennt nur den des Systems. Unter Windows stimmt der des Prozesses.
+ */
+export function mcpClientsOn(platform: Pick<HostPlatform, 'id' | 'shellVariables'>) {
+  if (platform.id === 'win32') return mcpClients({})
+  return mcpClients({ loginPath: () => platform.shellVariables(['PATH']).then((found) => found.PATH) })
 }
 
 /** Ollama nur als Chat (G1, ADR 0029); Port und `num_ctx` je Modell aus den Einstellungen (ollama-integration/09). */
