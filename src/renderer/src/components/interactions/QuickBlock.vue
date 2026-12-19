@@ -8,6 +8,7 @@
 import type { Component } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { QuickTypeName } from '../../../../shared/interactions/quick/index'
+import ApiBlock from './ApiBlock.vue'
 import BatchBlock from './BatchBlock.vue'
 import BudgetBlock from './BudgetBlock.vue'
 import ComposeBlock from './ComposeBlock.vue'
@@ -29,7 +30,8 @@ const blocks = {
   batch: BatchBlock,
   bug: ComposeBlock,
   handoff: ComposeBlock,
-  style: QuickStyle
+  style: QuickStyle,
+  api: ApiBlock
 } satisfies Record<QuickTypeName, Component>
 </script>
 

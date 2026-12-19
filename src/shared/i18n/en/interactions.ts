@@ -1,4 +1,5 @@
 import type { InteractionMessages } from '../de/interactions'
+import { interactionApi } from './interaction-api'
 import { interactionChat } from './interaction-chat'
 import { interactionCompare } from './interaction-compare'
 import { interactionReview } from './interaction-review'
@@ -81,6 +82,7 @@ export const interactions: InteractionMessages = {
   /** Der Vergleich zweier Fassungen im Compose-Baum (Ticket 36). */
   compare: interactionCompare,
   review: interactionReview,
+  api: interactionApi,
   style: interactionStyle,
   templates: interactionTemplates,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
@@ -100,7 +102,8 @@ export const interactions: InteractionMessages = {
     batch: 'Batch review',
     bug: 'Bug report',
     handoff: 'Handoff',
-    style: 'Style choice'
+    style: 'Style choice',
+    api: 'API comparison'
   },
   recommended: 'Recommended',
   /** Datenknoten im Compose-Baum (agent-driven-interactions/37): Stelle öffnen und Kommentar mit Anker. */

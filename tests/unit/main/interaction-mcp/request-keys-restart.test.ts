@@ -96,7 +96,8 @@ describe('get_capabilities', () => {
           'batch',
           'bug',
           'handoff',
-          'style'
+          'style',
+          'api'
         ]
       }
     })
