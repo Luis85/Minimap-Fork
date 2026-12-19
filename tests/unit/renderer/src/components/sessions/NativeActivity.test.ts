@@ -80,6 +80,7 @@ it('bietet nach „Kontext voll“ eine neue Session an (ollama-integration/08, 
 
 it.each([
   ['ollama', 'Datei · notiz.md · Geändert · abgeschlossen'],
+  ['claude', 'Datei · notiz.md · Geändert · abgeschlossen'],
   ['codex', 'Datei · notiz.md · Anbieterpatch · abgeschlossen']
 ])('nennt die abgeschlossene Dateiänderung bei %s passend zur Herkunft', (provider, line) => {
   const wrapper = activity({ action: 'file', target: 'notiz.md' }, provider)

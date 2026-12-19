@@ -176,6 +176,6 @@ export const nativeChat = {
   lost: 'Verbindung verloren · Ausgang unbekannt',
   proposal: 'Vorschlag',
   observed: 'Beobachtete Änderung',
-  /** Eine Dateiänderung, die Minimap für Ollama selbst ausgeführt hat (kein Anbieterpatch, ollama-integration/08). */
+  /** Eine abgeschlossene Dateiänderung ohne Patch des Anbieters: von Claude gemeldet oder von Minimap für Ollama ausgeführt. */
   changed: 'Geändert'
 }

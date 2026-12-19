@@ -53,8 +53,9 @@ const origin = computed(() => {
   const sources = {
     proposal: labels.proposal,
     observed: labels.observed,
-    // Bei Ollama führt Minimap die Änderung selbst aus: kein Patch des Anbieters, sondern ein schlichtes „Geändert“.
-    provider: props.provider === targets.ollama.instanceId ? labels.changed : labels.review.patch,
+    // Nur Codex meldet einen Patch; Claude meldet die fertige Änderung ohne Patch, bei Ollama führt Minimap sie
+    // selbst aus. Beide heißen schlicht „Geändert“.
+    provider: props.provider === targets.chat.instanceId ? labels.review.patch : labels.changed,
     unknown: labels.activity.unknown
   }
   return sources[tool.value?.provenance ?? 'unknown']
