@@ -4,13 +4,13 @@
 
 **Type:** task
 
-**Blocked by:** 02
+**Blocked by:** 02, 12
 
 **Status:** ready-for-agent
 
 ## Abnahmekriterien
 
-- [ ] Je Umgebung eine Datei im Benutzerdatenordner. Sie hält je Session die Summen aus 02 (je Provider, Modell, Effort, Art und Tag), Beginn und Ende, gemeldete Kosten (gesamt und je Modell), Laufzeit und Modellzeit, den Stand des Lesens (Datei, Größe, Position) und die zuletzt bekannten Tickets, Features und Epics.
+- [ ] Je Umgebung eine Datei im Benutzerdatenordner. Sie hält je Session die Summen aus 02 (je Provider, Modell, Effort, Art und Tag), Beginn und Ende, gemeldete Kosten (gesamt und je Modell), Laufzeit und Modellzeit, den Stand des Lesens (Datei, Größe, Position) die Kennzahlen aus 12 (mit den Pfaden der geänderten Dateien, nur lokal) und die zuletzt bekannten Tickets, Features und Epics.
 - [ ] Schlüssel ist die Session-ID, nicht der Pfad. Ein Transkript gilt erst als gelöscht, wenn es in keinem Projektordner der Umgebung und ihrer Worktrees mehr liegt; dann bleiben seine Summen mit „Transkript gelöscht“. Ein Transkript, das wieder erscheint oder wächst, wird ab der gespeicherten Stelle weitergelesen. Claude Code löscht Transkript und `subagents/` gemeinsam nach `cleanupPeriodDays` (Vorgabe 30 Tage).
 - [ ] Je Session stehen die gezählten `message.id`s oder die Herkunft einer Abzweigung im Kostenbuch, damit eine spätere Abzweigung ihre kopierten Antworten nicht noch einmal zählt. Gemeldete Kosten, die erst nach dem Lesen erscheinen, werden nachgetragen.
 - [ ] Beim Öffnen des Ordners liest Minimap nur, was seit dem letzten Stand dazugekommen ist. Wie lange der erste volle Lauf über alle Transkripte dauert, ist gemessen und unter Comments vermerkt.

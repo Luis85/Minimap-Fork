@@ -10,7 +10,7 @@
 
 ## Abnahmekriterien
 
-- [ ] `GLOSSARY.md` erklärt **Verbrauch** (Tokens einer Session), **Geschätzte Kosten**, **Gemeldete Kosten**, **Laufzeit**, **Modellzeit**, **Effort**, **Provider**, **Kostenbuch** und „Ohne Ticket“, mit Begriffen, die man vermeiden soll, und mit dem englischen Wort.
+- [ ] `GLOSSARY.md` erklärt **Verbrauch** (Tokens einer Session), **Geschätzte Kosten**, **Gemeldete Kosten**, **Laufzeit**, **Modellzeit**, **Effort**, **Provider**, **Kostenbuch**, **Kennzahlen** (einer Session) und „Ohne Ticket“, mit Begriffen, die man vermeiden soll, und mit dem englischen Wort.
 - [ ] Die README erklärt, woher die Zahlen kommen, dass Geld eine Schätzung nach API-Preisen ist, und wie man `prices.json` überschreibt. Deutsch und Englisch.
 - [ ] `docs/agents/issue-tracker.md` beschreibt die Momentaufnahme fürs Team, sobald 09 gebaut ist.
 

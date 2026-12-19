@@ -42,6 +42,7 @@ Wer mit Claude-Code-Agenten baut, weiß heute nicht, was ein Feature, ein Ticket
 - **Abzweigungen (2026-12-19):** Eine Session aus `--fork-session` kopiert die Antworten ihres Ursprungs; diese zählen nur beim Ursprung. Von ihren gemeldeten Kosten wird die letzte `cost-state` des Ursprungs abgezogen, wenn er bekannt ist, sonst steht „enthält Ursprung“ dabei.
 - **Verdichtungen (2026-12-19):** Aufrufe aus `model-calls/calls.jsonl.record` zählen nicht zur Schätzung. Sie stecken nur im gemeldeten Betrag, der darum höher liegt; die Ansicht sagt das.
 - **Momentaufnahme (2026-12-19):** eine Datei je Rechner unter `.minimap/usage/<Rechnername>.json`, nur auf Klick, nur Summen, gekennzeichnet nur mit dem Hostname (Ticket 09).
+- **Kennzahlen (2026-12-19):** Neben Tokens und Kosten zählt Minimap je Session, was das Transkript hergibt: Werkzeugaufrufe je Werkzeug und ihre Fehler, Subagenten je Typ, geänderte Dateien und Zeilen, Prompts, Turns, Verdichtungen, Skills, Websuchen, Werkzeugzeit, Pull Requests, Worktree (Ticket 12). Sie stehen überall, wo Kosten stehen. Die Pfade geänderter Dateien bleiben lokal im Kostenbuch; die Momentaufnahme fürs Team bekommt nur Zahlen.
 - **Ticket-Typ:** der Typ aus `**Type:**` im Ticket (task, bug, research, prototype, grilling, review; ohne Angabe `task`). Wo der Wunsch „Task“ sagte, ist dieser Typ gemeint, nicht nur der Wert `task`. Die Kosten lassen sich auch nach Typ aufschlüsseln; eine Session an Tickets verschiedener Typen zählt bei jedem Typ einmal (Ticket 04).
 
 ## Nicht im Umfang

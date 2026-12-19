@@ -11,7 +11,7 @@
 ## Abnahmekriterien
 
 - [ ] Die Momentaufnahme liegt unter `.minimap/usage/<Rechnername>.json`, eine Datei je Rechner (entschieden 2026-12-19). Der Rechnername ist der Hostname, in einen sicheren Dateinamen übersetzt.
-- [ ] Sie enthält nur Summen (je Ticket, Session, Modell und Tag), keine Prompts, Inhalte oder Pfade. Gekennzeichnet ist sie nur mit dem Rechnernamen, ohne Benutzername oder E-Mail.
+- [ ] Sie enthält nur Summen (je Ticket, Session, Modell und Tag), keine Prompts, Inhalte oder Pfade; die Kennzahlen aus 12 nur als Zahlen. Gekennzeichnet ist sie nur mit dem Rechnernamen, ohne Benutzername oder E-Mail.
 - [ ] Je Session steht die Zuordnung dabei (Tickets, Feature, Epic), auch die lokale Verknüpfung mit einem Epic aus Ticket 11, damit andere sie ohne die Datei dieses Rechners sehen.
 - [ ] Geschrieben wird nur auf ausdrücklichen Klick („Für das Team speichern“), nie im Hintergrund.
 - [ ] Die Ansicht „Kosten“ führt die Momentaufnahmen anderer mit den eigenen Summen zusammen, ohne Sessions doppelt zu zählen (Schlüssel: Session-ID). Wahlweise zeigt sie „nur ich“ oder „Team“.
