@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Blocked by:** 01
+**Blocked by:** 01, always-on-agents/22, always-on-agents/24, always-on-agents/26
 
-**Status:** ready-for-agent
+**Status:** needs-triage
 
 Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/specs/rechneruebergreifend.md), Q92, Q95; ADR 0030.
 

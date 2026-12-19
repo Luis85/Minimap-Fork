@@ -6,7 +6,7 @@
 
 **Blocked by:** 22
 
-**Status:** ready-for-agent
+**Status:** needs-triage
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q96.
 
@@ -14,7 +14,7 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q96.
 
 - [ ] Lokale Einstellung „Prüfbremse“, ab Werk 5, 0 = ohne Grenze.
   - Prüfung: standard · Unit-Test der Einstellungen · manual
-- [ ] Gezählt werden Tickets mit Autopilot-Worktree dieses Rechners in einer Prüfspalte, deren Branch nicht in den ausgecheckten Branch gemergt ist; bei erreichter Zahl kein Abholen und Zustand „wartet auf Prüfung (n)“.
+- [ ] Gezählt werden Tickets mit Autopilot-Worktree dieses Rechners in einer Prüfspalte, deren Branch nicht in den ausgecheckten Branch gemergt ist (Prüfung aus ADR 0016, auch Squash-Merge); bei erreichter Zahl kein Abholen und Zustand „wartet auf Prüfung (n)“.
   - Prüfung: standard · Unit-Tests der Zählung und des Wächters · manual
 
 ## Comments

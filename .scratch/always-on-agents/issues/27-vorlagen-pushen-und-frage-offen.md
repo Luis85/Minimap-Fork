@@ -4,7 +4,9 @@
 
 **Type:** task
 
-**Status:** ready-for-agent
+**Blocked by:** the-minimap-cli/01
+
+**Status:** needs-triage
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q90, Q99.
 

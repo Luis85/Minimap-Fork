@@ -6,7 +6,7 @@
 
 **Blocked by:** 18, 20, 22, 23, 24, 25, 26, 27
 
-**Status:** ready-for-agent
+**Status:** needs-triage
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q89, Q96, Q98, Q105, Q107, Q109.
 

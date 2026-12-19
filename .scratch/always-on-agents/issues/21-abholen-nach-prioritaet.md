@@ -6,7 +6,7 @@
 
 **Blocked by:** workflow-board/60
 
-**Status:** ready-for-agent
+**Status:** needs-triage
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q87, ändert Q9.
 

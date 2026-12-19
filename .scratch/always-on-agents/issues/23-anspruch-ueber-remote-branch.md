@@ -6,13 +6,17 @@
 
 **Blocked by:** 22
 
-**Status:** ready-for-agent
+**Status:** needs-triage
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q94, Q98, Q108; ADR 0029.
 
+## Offene Entscheidung
+
+Nach dem Aufgeben eines Tickets (Q37, Worktree entfernt) bleibt sein Remote-Branch; ohne Regel steht das Ticket danach auf jedem Rechner dauerhaft *auf anderem Rechner*.
+
 ## Abnahmekriterien
 
-- [ ] Remote-Branches des Autopilots werden nach dem Holen aus `refs/remotes/` gelesen und Tickets zugeordnet; fremd nur ohne lokalen Worktree und nicht in den ausgecheckten Branch gemergt.
+- [ ] Remote-Branches des Autopilots werden nach dem Holen aus `refs/remotes/` gelesen und Tickets zugeordnet; fremd nur ohne lokalen Worktree und nicht in den ausgecheckten Branch gemergt; „gemergt“ nach der Prüfung aus ADR 0016, auch nach Squash-Merge.
   - Prüfung: review · Unit-Tests der Regel, Integrationstest mit zwei Klonen · manual
 - [ ] Die Warteschlange führt solche Tickets als *auf anderem Rechner* mit Branch; nie *hängengeblieben*, nie abholbar, kein „Erneut starten“.
   - Prüfung: standard · Unit-Tests · manual

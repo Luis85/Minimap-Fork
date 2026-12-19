@@ -25,6 +25,6 @@ Entschieden im Grilling vom 19. Dezember 2026 (Q85–Q112, hier Q88, Q89, Q90, Q
 
 **Folgen.**
 
-- ADR 0017, 0022 und 0025 bekommen je einen Verweis auf diese Ausnahme.
+- ADR 0017, 0022 und 0025 bekommen je einen Verweis auf diese Ausnahme; `PRODUCT.md` („no fetch in the background“) nennt sie.
 - Der Git-Port bekommt benannte Operationen für Holen, Vorspulen und das Lesen von Remote-Branches; kein freier Git-Befehl.
 - Ein Rennen zweier Rechner im selben Augenblick bleibt möglich; das Ergebnis sind zwei PRs für ein Ticket, nichts geht verloren.

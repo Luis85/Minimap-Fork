@@ -4,9 +4,13 @@
 
 **Type:** task
 
-**Status:** ready-for-agent
+**Status:** needs-triage
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q88, Q89, Q94, Q97, Q107; ADR 0029.
+
+## Offene Entscheidung
+
+Ordner ohne Remote oder ohne Upstream: Nach Q107 holte der Wächter dort nie etwas ab, anders als heute.
 
 ## Abnahmekriterien
 
@@ -18,7 +22,7 @@ Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q88, Q8
   - Prüfung: review · Integrationstest mit echtem Git: sauber, geändert, auseinandergelaufen · manual
 - [ ] Vor jedem Abholen ein Holen; scheitert es, kein Start und Zustand *offline*; laufende Sessions unberührt.
   - Prüfung: standard · Unit-Test des Wächters mit scheiterndem Fake · manual
-- [ ] Wörter in beiden Katalogen; Verweis auf ADR 0029 in ADR 0017, 0022 und 0025.
+- [ ] Wörter in beiden Katalogen; Verweis auf ADR 0029 in ADR 0017, 0022 und 0025; `PRODUCT.md` („no fetch in the background“) nennt die Ausnahme; Glossar *Autopilot* (Auswahl jetzt im Repo) und *Wächter* (auch ohne Fenster) nachgezogen.
   - Prüfung: standard · Kataloge vollständig · manual
 
 ## Comments

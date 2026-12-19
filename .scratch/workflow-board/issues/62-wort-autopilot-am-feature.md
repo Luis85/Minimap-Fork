@@ -6,7 +6,7 @@
 
 **Blocked by:** 59, always-on-agents/20
 
-**Status:** ready-for-agent
+**Status:** needs-triage
 
 Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/specs/rechneruebergreifend.md), Q105.
 

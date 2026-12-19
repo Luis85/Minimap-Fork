@@ -6,7 +6,7 @@
 
 **Blocked by:** 22
 
-**Status:** ready-for-agent
+**Status:** needs-triage
 
 Plan: [specs/rechneruebergreifend.md](../specs/rechneruebergreifend.md), Q100, erweitert Q24.
 
