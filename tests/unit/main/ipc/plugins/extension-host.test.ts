@@ -12,12 +12,17 @@ import type { MainPart } from '@src/main/ipc/plugins/user-extensions'
 import { createExtensionHost, CRASH_LIMIT, HOST_TIMING, SLOW_LIMIT } from '@src/main/ipc/plugins/extension-host'
 import { eventIdOf } from '@src/shared/brands'
 import { fakeConnection, type FakeConnection } from '@tests/fakes/connection'
+import { readManifest } from '@src/shared/extension-api/manifest'
+import { probeManifest } from '@tests/support/user-probe'
 
 /** Ein Haupt-Teil; `nutzer>basis` nutzt `basis` (Manifest `uses`). */
 const part = (spec: string, code?: string): MainPart => {
   const [key = spec, uses = ''] = spec.split('>')
   const id = key.split('.')[0] ?? key
-  const manifest = { id, uses: uses ? uses.split(',') : [] } as unknown as MainPart['manifest']
+  // Ein gültiges Manifest: Die Aufsicht trägt es in das Register ein (erweiterungen/19).
+  const read = readManifest(probeManifest(id, { uses: uses ? uses.split(',') : [] }))
+  if ('reason' in read) throw new Error(`manifest:${read.issues.join(',')}`)
+  const { manifest } = read
   return { key, id, manifest, code: code ?? `code ${key}` }
 }
 
@@ -104,6 +109,17 @@ describe('Start des Erweiterungs-Hosts (erweiterungen/12)', () => {
     setParts([])
     await host.refresh()
     expect(hosts.started[1]?.dispose).toHaveBeenCalled()
+  })
+
+  it('ein Name, den schon der Kern trägt, startet nicht: name-conflict, leise gemeldet (erweiterungen/19)', async () => {
+    const { host, hosts, notify } = supervised(['canvas', 'zaehler'])
+    await host.refresh()
+    expect(hosts.start).toHaveBeenCalledOnce()
+    expect(await host.parts()).toEqual([expect.objectContaining({ key: 'zaehler' })])
+    expect(host.failures()).toEqual(new Map([['canvas', 'name-conflict']]))
+    expect(notify).toHaveBeenCalledWith('canvas', 'name-conflict')
+    await host.refresh()
+    expect(notify).toHaveBeenCalledOnce()
   })
 
   it('im abgesicherten Start startet nichts (Q23)', async () => {

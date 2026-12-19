@@ -30,6 +30,7 @@ import type { Connection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
 import type { Logger } from '../../ports/logger'
 import { hostOrder } from './host-order'
+import { registerUserExtensions } from './user-register'
 import type { MainPart } from './user-extensions'
 
 /** Fristen: Lebenszeichen erfragen, darauf warten, auf eine Antwort warten. */
@@ -163,12 +164,25 @@ export function createExtensionHost(options: Options): ExtensionHost {
       if (code.length > MAIN_PART_CHARS && !failures.has(key)) record(key, 'load-failed', code)
   }
 
+  /**
+   * Nicht im Register (erweiterungen/19, `registerUserExtensions`): Ein Name, den schon der Kern trägt, schaltet auch
+   * den Haupt-Teil ab, mit demselben Grund wie im Fenster.
+   */
+  function failUnregistered(parts: readonly MainPart[]): void {
+    const { failed } = registerUserExtensions(parts)
+    for (const { key, code } of parts) {
+      // Ein ungültiges Manifest meldet schon der Lader; neu ist hier nur die Kollision mit dem Kern.
+      if (failed.get(key) === 'name-conflict' && !failures.has(key)) record(key, 'name-conflict', code)
+    }
+  }
+
   async function wanted(): Promise<readonly MainPart[]> {
     if (safeMode || disposed) return []
     const off = new Set(options.disabled())
     const parts = await options.parts()
     forgetChanged(parts, off)
     failOversized(parts)
+    failUnregistered(parts.filter(({ id }) => !off.has(id)))
     return ordered(parts.filter(({ id, key }) => !off.has(id) && !failures.has(key)))
   }
 

@@ -5,8 +5,8 @@
  * Instanz nutzen kann: die laufenden Kern-Erweiterungen, die Nutzerdaten und Erweiterungen desselben Ordners
  * (`<id>.<scope>`), nie die eines anderen Ordners.
  *
- * Den Grund `name-conflict` kennt nur das Register im Fenster (`registerPlugins`, erweiterungen/25): Bis
- * erweiterungen/19 das Register auch hier baut und nur eingetragene starten lässt, startet ein Haupt-Teil trotzdem.
+ * Hierher kommen nur die eingetragenen: Wer nicht im Register steht (`registerUserExtensions`, `name-conflict`), hat
+ * die Aufsicht vorher mit Grund abgeschaltet (erweiterungen/19).
  */
 import { startOrder } from '../../../shared/plugins/order'
 import type { MainPart } from './user-extensions'
