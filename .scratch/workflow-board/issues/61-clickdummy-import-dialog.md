@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 61: Clickdummy Import-Dialog
 
 **What to build:** Ein Clickdummy unter `prototype/anforderungen-importieren/` mit dem Dialog „Anforderungen importieren“: Quelle wählen, Felder, Typ-Zuordnung, Status-Zuordnung, Vorschau mit Zählern und Ergebnis ([Spec](../specs/anforderungen-importieren.md), Entscheidungen 3, 4, 10, 12).
@@ -8,14 +12,18 @@
 
 ## Abnahmekriterien
 
-- [ ] Der Dialog zeigt je gefundenem Typ und Status die Anzahl und ein Auswahlfeld; die Vorschau zählt Epics, Features, Tickets, übersprungen, ohne Elternteil, nicht gefunden und doppelte Namen, jeweils als Wort.
+- [x] Der Dialog zeigt je gefundenem Typ und Status die Anzahl und ein Auswahlfeld; die Vorschau zählt Epics, Features, Tickets, übersprungen, ohne Elternteil, nicht gefunden und doppelte Namen, jeweils als Wort.
   - Prüfung: review · Durchgeklickt im Clickdummy · studio
-- [ ] Das Ergebnis nennt geschaffene und gescheiterte Dateien und führt zum Feature Backlog.
+  - Beleg: manuell · Clickdummy durchgeklickt (README, Zustände #zuordnung, #vorschau, #probleme)
+- [x] Das Ergebnis nennt geschaffene und gescheiterte Dateien und führt zum Feature Backlog.
   - Prüfung: review · Durchgeklickt im Clickdummy · studio
-- [ ] Keine erklärenden Hinweissätze; alle Texte aus dem Katalog, Deutsch und Englisch.
+  - Beleg: manuell · Zustand #ergebnis&teilfehler im Clickdummy
+- [x] Keine erklärenden Hinweissätze; alle Texte aus dem Katalog, Deutsch und Englisch.
   - Prüfung: review · Texte gelesen · studio
-- [ ] Der Nutzer hat den Clickdummy abgenommen; Änderungen stehen in der Spec.
+  - Beleg: manuell · Texte aus src/shared/i18n/*/workflow/requirements-import.ts, Lint-Test feste-texte grün
+- [x] Der Nutzer hat den Clickdummy abgenommen; Änderungen stehen in der Spec.
   - Prüfung: critical · Abnahme durch den Nutzer · manual
+  - Beleg: manuell · Nutzer hat den Clickdummy am 18.12.2026 abgenommen
 
 ## Comments
 
