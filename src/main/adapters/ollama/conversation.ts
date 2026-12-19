@@ -16,8 +16,10 @@ import type { ToolRegistry, ToolRun } from '../../ports/local-tools'
 import type { OllamaApi } from '../../ports/ollama-api'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { ContextStore, OllamaContext } from './context-store'
+import { chatModel } from './models'
 import { systemPrompt } from './prompt'
 import { runLoop, type RunBody } from './run'
+import { offeredTools } from './tool-events'
 
 type Emit = (event: NativeEvent) => void
 type Request = Extract<NativeEvent, { kind: 'requested' }>['request']
@@ -51,11 +53,8 @@ interface Active {
 async function modelOf(api: OllamaApi, name: string): Promise<NativeReply<OllamaModel>> {
   const show = await api.show(name)
   if ('reason' in show) return { reason: show.reason === 'model-missing' ? 'missing' : 'offline' }
-  const { capabilities, contextLength } = show.value
-  if (!capabilities.includes('completion')) return { reason: 'unsupported' }
-  const tools = capabilities.includes('tools')
-  const thinking = capabilities.includes('thinking')
-  return { value: { name, size: 0, tools, thinking, contextLength: contextLength ?? null } }
+  const model = chatModel({ name, size: 0, contextLength: show.value.contextLength ?? null }, show.value.capabilities)
+  return model ? { value: model } : { reason: 'unsupported' }
 }
 
 /** Bezüge wie bei Codex als JSON-Zeilen vor dem Auftrag; Bilder und Skills kann die Schleife nicht. */
@@ -130,10 +129,10 @@ export function ollamaConversation(
     const readOnly = input.config.profile === 'read-only'
     const registry = model.tools ? await registryFor(input, readOnly) : undefined
     if (closed) return false
-    const names = registry ? registry.list().filter((tool) => !readOnly || tool.approval === 'none') : []
+    const offered = registry ? offeredTools(registry.list(), readOnly) : []
     const system = await systemPrompt(deps.files, {
       cwd: input.config.cwd,
-      tools: names.map((tool) => tool.name),
+      tools: offered.map((tool) => tool.name),
       writes: !readOnly
     })
     if (closed) return false
@@ -253,8 +252,7 @@ export function ollamaConversation(
     answer,
     close,
     /** Der Systemprompt des letzten Laufs, für die Session-Details (G17, ollama-integration/08). */
-    prompt: () => prompt,
-    running: () => !!active || starting
+    prompt: () => prompt
   }
 }
 

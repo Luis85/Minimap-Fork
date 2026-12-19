@@ -3,22 +3,31 @@
  * es nichts Brauchbares, gilt der Eintrag aus `/api/tags`. Was dort fehlt, bleibt gesperrt.
  */
 import type { OllamaModel } from '../../../shared/sessions/ollama'
-import type { OllamaApi, OllamaReason, OllamaReply, OllamaShow, OllamaTag } from '../../ports/ollama-api'
+import type {
+  OllamaApi,
+  OllamaCapability,
+  OllamaReason,
+  OllamaReply,
+  OllamaShow,
+  OllamaTag
+} from '../../ports/ollama-api'
 
 // Ohne diese Gründe ist der Server selbst weg; dann gilt die ganze Liste nicht.
 const fatal: ReadonlySet<OllamaReason> = new Set(['server-unreachable', 'server-gone', 'timeout', 'canceled'])
 
+/** Das Modell mit seinen Fähigkeiten; ohne `completion` (etwa ein Embedding-Modell) keines, es kann nicht chatten. */
+export function chatModel(
+  model: Pick<OllamaModel, 'name' | 'size' | 'contextLength'>,
+  capabilities: readonly OllamaCapability[]
+): OllamaModel | undefined {
+  if (!capabilities.includes('completion')) return undefined
+  return { ...model, tools: capabilities.includes('tools'), thinking: capabilities.includes('thinking') }
+}
+
 function modelOf(tag: OllamaTag, show: OllamaShow | undefined): OllamaModel | undefined {
   const capabilities = show?.capabilities.length ? show.capabilities : (tag.capabilities ?? [])
-  // Ein Modell ohne `completion` (etwa ein Embedding-Modell) kann nicht chatten.
-  if (!capabilities.includes('completion')) return undefined
-  return {
-    name: tag.name,
-    size: tag.size,
-    tools: capabilities.includes('tools'),
-    thinking: capabilities.includes('thinking'),
-    contextLength: show?.contextLength ?? tag.contextLength ?? null
-  }
+  const contextLength = show?.contextLength ?? tag.contextLength ?? null
+  return chatModel({ name: tag.name, size: tag.size, contextLength }, capabilities)
 }
 
 export async function readModels(api: OllamaApi, signal?: AbortSignal): Promise<OllamaReply<OllamaModel[]>> {
