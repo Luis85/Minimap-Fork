@@ -1,5 +1,7 @@
 import { personaMessages } from './studio-personas'
 import { insight } from './studio-insight'
+import { designSystems } from './studio-design-systems'
+import { designSystemHandoffWords } from './studio-design-system-apply'
 import { interviewMessages } from './studio-interview'
 /** Der Reiter „Studio“ der Seitenleiste und seine Dialoge (design-studio/08, Q7, Q8, Q17). */
 import type { StudioWriteReason } from '../../studio/model'
@@ -13,6 +15,7 @@ import type { ApprovalEnd, ApproveReason, CHECK_OFF_REASONS, CheckScope } from '
 export const studio = {
   ...interviewMessages,
   insight,
+  designSystems,
   ideaConsent: {
     generate: 'Clickdummy erstellen?',
     both: 'Clickdummy und Recherche starten?',
@@ -90,7 +93,9 @@ export const studio = {
       missing: 'Ausgangsversion fehlt',
       sensitive: 'Vertrauliche Angaben entfernen',
       invalid: 'Ungültiger Entwurf oder ungültige Eingabe',
-      unavailable: 'Modell nicht verfügbar'
+      unavailable: 'Modell nicht verfügbar',
+      'design-system-too-large': 'Designsystem zu groß',
+      'design-system-invalid': 'Designsystem: Tokens ungültig'
     },
     prototype: (n: number, idea: string) => `v${n} · ${idea.replace(/\s+/gu, ' ')}`,
     version: (n: number) => `Version ${n}`,
@@ -118,6 +123,7 @@ export const studio = {
     assign: 'Session zuordnen …',
     change: 'Session wechseln …',
     newSession: 'Neue Session …',
+    chooseDesignSystem: 'Designsystem wählen …',
     remove: 'Entfernen',
     addDevUrl: 'Dev-URL hinzufügen …',
     create: 'Prototyp erstellen …'
@@ -307,6 +313,7 @@ export const studio = {
     },
     /** Der Text der Auftragsdatei und der getippte Verweis. */
     document: {
+      ...designSystemHandoffWords,
       title: (name: string) => `Auftrag: ${name}`,
       prototype: (name: string, source: string) => `Prototyp: ${name} (${source})`,
       prototypeWithout: (name: string) => `Prototyp: ${name}`,

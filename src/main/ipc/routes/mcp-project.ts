@@ -11,7 +11,7 @@ import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 
 interface ProjectRouteParts {
-  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'hash' | 'makeFolder'>
+  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'hash' | 'makeFolder' | 'removeEmptyFolder'>
   registry: Pick<WindowRegistry, 'environmentOf'>
   /** Der Port aus den Einstellungen, je Aufruf gefragt. */
   port: () => number

@@ -53,10 +53,10 @@ Datei: `session-im-eigenen-worktree.e2e.mjs`
 Datei: `worktree-im-blick.e2e.mjs`
 
 - **Auslöser:** Kachel, Bereich „Worktrees“ im Ribbon, Klick auf einen Worktree; ein Wechsel des Branches von außen.
-- **Ergebnis:** Kachel, Eintrag, Ansicht des Worktrees und Kopf der Session nennen den Worktree mit Zustand als Wort, Commits und geänderten Dateien; die Statusleiste nennt den Branch des Ordners.
+- **Ergebnis:** Kachel, Eintrag, Ansicht des Worktrees und Fußzeile der Session nennen den Worktree mit Zustand als Wort, Commits und geänderten Dateien; die Statusleiste nennt den Branch des Ordners.
 - **Grenzen:** git (Liste, Status, Log, Diff), IPC, Fenster. Abzweig: Dateiwächter auf `.git/HEAD`, ohne git.
 
-### Journey: Kachel, Reiter, Ansicht und Kopf der Session nennen den Worktree mit Zustand, Commits und Dateien
+### Journey: Kachel, Reiter, Ansicht und Fußzeile der Session nennen den Worktree mit Zustand, Commits und Dateien
 
 1. Session im Worktree `karte-12`, Umgebung Nordlicht öffnen → die Kachel „Karte im Worktree bauen“ nennt „Worktree karte-12“.
 2. Bereich „Worktrees“ → Eintrag „karte-12, 2 Commits voraus, …“.
@@ -65,7 +65,7 @@ Datei: `worktree-im-blick.e2e.mjs`
 5. → geänderte Datei `src/karte.ts`, „geändert“, 12 hinzugefügt, 3 entfernt.
 6. → im Raster der Ansicht nur die eine Kachel.
 7. „Karte im Worktree bauen“ im Eintrag → Vollbild der Session.
-8. → der Kopf nennt „Worktree karte-12“ und „2 Commits voraus“.
+8. → die Fußzeile nennt „Worktree karte-12“ und „2 Commits voraus“.
 9. Klick auf „Worktree karte-12“ → Ansicht des Worktrees.
 10. „Alle Sessions“ → Raster „Sessions“.
 

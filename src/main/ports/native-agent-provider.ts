@@ -1,5 +1,5 @@
 import type { RuntimeReport } from '../../shared/sessions/native-runtime'
-import type { SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import type { Refused } from '../../shared/file-problem'
 import type {
@@ -10,7 +10,7 @@ import type {
   NativeStart,
   NativeInterrupt,
   NativeSteer,
-  NativeAnswer
+  ProviderAnswer
 } from '../../shared/sessions/native-provider'
 import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeReason } from '../../shared/sessions/native-values'
@@ -59,6 +59,8 @@ export interface NativeAgentProvider {
   cancelSignIn(): Promise<NativeConnection>
   signOut(): Promise<NativeConnection>
   skills?(sessionId: SessionId): Promise<SkillCatalog>
+  /** Die Skills des Projekts ohne Session, für den Entwurf vor dem Start. Nur statische Dateien, kein Prozess. */
+  projectSkills?(cwd: AbsolutePath): Promise<SkillCatalog>
   capabilities(sessionId?: SessionId): Promise<NativeReply<NativeCapabilities>>
   open(input: NativeOpen, emit: Emit): Promise<NativeReply<NativeSnapshot>>
   /** Nur zum Nachweis des noch lebenden Laufs. Sendet keinen neuen Auftrag. */
@@ -67,6 +69,13 @@ export interface NativeAgentProvider {
   start(input: NativeStart): Acknowledgement
   steer?(input: NativeSteer): Acknowledgement
   interrupt(input: NativeInterrupt): Acknowledgement
-  answer(input: NativeAnswer): Acknowledgement
+  /** „Für diese Session erlauben“ hält der Hauptprozess; der Anbieter sieht nur „approve“. */
+  answer(input: ProviderAnswer): Acknowledgement
   close(sessionId: SessionId): Acknowledgement
+  /**
+   * Die Session wurde gelöscht: Der Anbieter entfernt, was er selbst zu ihr hält (bei Ollama den vollen Kontext,
+   * ollama-integration/06, G10). Endet nie mit einer Ausnahme. Anbieter, deren Verlauf der fremden Laufzeit gehört,
+   * haben das nicht.
+   */
+  forget?(sessionId: SessionId, threadId: NativeSnapshot['threadId']): Promise<void>
 }

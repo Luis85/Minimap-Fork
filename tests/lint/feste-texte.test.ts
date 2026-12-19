@@ -32,6 +32,9 @@ const allowed: { file: string; text: string; why: string }[] = [
   { file: '**/studio-handoffs.ts', text: 'Auftrag zurückhalten', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/studio-notes.ts', text: 'Löschen', why: 'Log: Name der Anfrage im Protokoll' },
   { file: '**/stores/studio.ts', text: 'Prototyp öffnen', why: 'Log: Name der Anfrage im Protokoll' },
+  { file: '**/studio-design-system-apply.ts', text: 'Übernehmen-Auftrag', why: 'Log: Name der Anfrage im Protokoll' },
+  { file: '**/studio-design-system-apply.ts', text: 'Hash zurücksetzen', why: 'Log: Name der Anfrage im Protokoll' },
+  { file: '**/studio-design-system-apply.ts', text: 'Verknüpfung ändern', why: 'Log: Name der Anfrage im Protokoll' },
   {
     file: 'src/main/adapters/app-data/inbox-key-format.ts',
     text: ':3: der',
@@ -127,6 +130,12 @@ const allowed: { file: string; text: string; why: string }[] = [
     text,
     why: 'Text für claude: Vorlage des Autopiloten, deutsche Fassung'
   })),
+  // „Knapp“ (session-templates/13) geht ebenso als erste Nachricht an `claude`.
+  {
+    file: '**/builtin-templates.ts',
+    text: 'Du arbeitest in einer Minimap-Umgebung',
+    why: 'Text für claude: Vorlage „Knapp“, deutsche Fassung'
+  },
   // Das erste Ticket eines neuen Features steht in seiner Datei, deutsch oder englisch.
   ...['Ziel, Nutzer, Umfang', 'Die Spezifikation beschreibt', 'Offene Fragen sind', 'Die ersten Tickets sind'].map(
     (text) => ({

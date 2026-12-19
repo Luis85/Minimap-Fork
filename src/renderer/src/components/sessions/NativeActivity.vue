@@ -6,6 +6,8 @@ import { useOpenFile } from '../../composables/use-open-file'
 import { useEnvironmentStore } from '../../stores/environment'
 import NativeElapsed from './NativeElapsed.vue'
 import NativeToolOutput from './NativeToolOutput.vue'
+import NativeNewSession from './NativeNewSession.vue'
+import NativeActivityNotice from './NativeActivityNotice.vue'
 import type { NativeEvent } from '../../../../shared/sessions/native-session'
 import { activityNotice } from '../../sessions/native-activity'
 import { useMessages } from '../../composables/use-i18n'
@@ -22,6 +24,7 @@ const emit = defineEmits<{
   restore: [source: EventTarget | null]
   copy: [text: string]
 }>()
+const contextFull = computed(() => props.event.kind === 'failed' && props.event.reason === 'context-full')
 const canRetry = computed(
   () => props.retryable && (props.event.kind === 'failed' || (props.event.kind === 'completed' && props.hadFailure))
 )
@@ -90,6 +93,8 @@ const patchDetails = computed(() => {
   return lines
 })
 const facts = computed(() => [...metadata.value, ...patchDetails.value])
+/** Ein Lauf ohne Fehler endet still: nur ein Haken, das Wort bleibt für Vorleser und Suche. */
+const quiet = computed(() => props.event.kind === 'completed' && !props.hadFailure && !props.recovered)
 const notice = computed(() =>
   activityNotice(props.event, messages.value, {
     provider: props.provider,
@@ -113,7 +118,13 @@ const notice = computed(() =>
     <NativeToolOutput v-if="output" :text="output" :copied="!!copied" @copy="$emit('copy', $event)" />
     <pre v-if="tool.diff" data-find-text>{{ tool.diff.text }}</pre>
   </details>
-  <p v-else-if="notice" role="status" data-find-text>{{ notice }}</p>
+  <!-- Denkschritte eines Modells, eingeklappt (ollama-integration/08, G20). -->
+  <details v-else-if="event.kind === 'thinking-delta'" class="thinking">
+    <summary data-find-text>{{ t.thinking }}</summary>
+    <p data-find-text>{{ event.text }}</p>
+  </details>
+  <NativeActivityNotice v-else :notice="notice" :quiet="quiet" />
+  <NativeNewSession v-if="contextFull" class="retry-task" />
   <button
     v-if="canRetry"
     class="button retry-task"
@@ -135,6 +146,9 @@ p {
 }
 summary {
   cursor: pointer;
+}
+.thinking p {
+  white-space: pre-wrap;
 }
 .retry-task {
   align-self: flex-start;

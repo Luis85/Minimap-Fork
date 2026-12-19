@@ -169,19 +169,20 @@ Andere Grenze: eine Session von außen (`claude agents`) und ihr Zustand nach f�
 
 Datei: `workflow-einrichten.e2e.mjs`
 
-- **Auslöser:** „Workflow konfigurieren“ im Feature Backlog: Basisordner und Spalten ändern, speichern.
+- **Auslöser:** „Workflow konfigurieren“ im Feature Backlog öffnet Einstellungen › Workflow › Board (app-rahmen/90): Basisordner und Spalten ändern; ohne Speichern gilt die Änderung kurz danach.
 - **Ergebnis:** Das Feature Backlog liest Features aus dem neuen Basisordner, die Spalte trägt den neuen Namen, auch nach dem Wiederöffnen der Umgebung.
 - **Grenzen:** Dateisystem (Basisordner, Konfiguration im Profil), IPC, Fenster schließen und wieder öffnen.
 
 ### Journey: Tickets aus dem eigenen Basisordner stehen in der umbenannten Spalte, auch nach dem Wiederöffnen
 
-1. `docs/features/gamma/issues/01-g.md` (claimed) anlegen, Umgebung Nordlicht öffnen, „Workflow konfigurieren“ → Dialog.
-2. Basisordner `docs/features` → „Ordner gefunden.“.
+1. `docs/features/gamma/issues/01-g.md` (claimed) anlegen, Umgebung Nordlicht öffnen, „Workflow konfigurieren“ → Abschnitt „Workflow / Board“ der Seite Einstellungen.
+2. Basisordner `docs/features`, Enter → „Ordner gefunden.“.
 3. Spalte 4 in „Umsetzen“ umbenennen → im Feld.
-4. Speichern → Zeile Gamma im Feature Backlog.
-5. Feature Gamma öffnen → „G“ in „Umsetzen“.
-6. Fenster schließen, Nordlicht wieder öffnen, Board Gamma → „G“ in „Umsetzen“.
-7. `profile/workflow.json` → `docs/features`.
+4. Ohne Speichern → `profile/workflow.json` mit `docs/features` und „Umsetzen“.
+5. Feature Backlog im Ribbon → Zeile Gamma.
+6. Feature Gamma öffnen → „G“ in „Umsetzen“.
+7. Fenster schließen, Nordlicht wieder öffnen, Board Gamma → „G“ in „Umsetzen“.
+8. `profile/workflow.json` → `docs/features`.
 
 ## 8. Ticket aus dem Session-Baum öffnen
 
@@ -230,3 +231,23 @@ Andere Grenze: der gespeicherte Schalter in den App-Daten, gelesen beim Öffnen 
 2. → die Kopie im Worktree mit `stage: build` und der Session.
 3. → `02-zwei.md` im Hauptordner unverändert.
 4. `autopilot-runs.json` → ein Lauf für #02 mit der Session, „läuft“.
+
+## 10. Anforderungen importieren
+
+Datei: `anforderungen-importieren.e2e.mjs` (workflow-board/62)
+
+- **Auslöser:** „⋯“ in der Kopfzeile des Feature Backlogs, „Anforderungen importieren …“, Quelle im Ordnerdialog des Systems wählen, „Vorschau“, „Importieren“.
+- **Ergebnis:** Epics, Features und Tickets aus der Quelle `fixtures/workflow-board/import/quelle/` stehen ohne Neuladen im Feature Backlog und im Board; die Zuordnung ist je Ordner gemerkt.
+- **Grenzen:** Ordnerdialog des Systems (ersetzt mit `withDialogs`), Lesen der Quelle außerhalb der Umgebung im Hauptprozess, Dateisystem (`.scratch/`, Konfiguration im Profil), Fortschritt als Ereignis, `settings.json`.
+
+`afterEach` setzt `requirementsImport` mit den übrigen Einstellungen zurück; `.scratch/` legt `beforeEach` neu an, die lokale Konfiguration mit den Epics löscht `afterEach`.
+
+### Journey: Die Anforderungen aus dem gewählten Ordner stehen als Epics, Features und Tickets im Feature Backlog
+
+1. Umgebung Nordlicht öffnen, im Feature Backlog „⋯“ und „Anforderungen importieren …“ → Dialog, „Importieren“ aus.
+2. „Ordner wählen …“, im Ordnerdialog die Quelle → „39 Dateien gelesen“, Zeile „PBI“ unter den Typen.
+3. „Vorschau“ → „3 Epics“, „7 Features“.
+4. „Importieren“ → „n Dateien angelegt“, „3 Epics“.
+5. „Zum Feature Backlog“ → der Dialog schließt sich, die Epics „Ausleihe digital“ und „Veranstaltungen“ stehen da.
+6. Feature „Online-Verlängerung“ in der Seitenleiste öffnen → Board mit der Karte „PBI-101 Verlängerung im Konto“.
+7. Dateien → `spec.md` mit `imported_from`, Ticket `02-…` mit `imported_from` und `## Herkunft`; `settings.json` → `requirementsImport` mit der Zuordnung von „PBI“.

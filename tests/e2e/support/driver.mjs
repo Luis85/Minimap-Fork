@@ -286,7 +286,7 @@ export const host = {
   tray: trayDriver(main),
 
   /**
-   * Ersetzt eine Methode des Ports `DialogHost` (`message`, `chooseFolder`, `fatal`).
+   * Ersetzt eine Methode des Ports `DialogHost` (`message`, `chooseFolder`, `chooseFile`, `fatal`).
    * `message` löst mit der Nummer des Knopfs auf, `chooseFolder` mit einem Pfad
    * oder `null`. Liefert `resolveWith`, `rejectWith`, `implement`, `calls` und `restore`.
    */

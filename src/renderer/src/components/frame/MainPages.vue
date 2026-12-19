@@ -19,7 +19,7 @@ import { useViewStore } from '../../stores/view'
 import ArchiveList from '../sessions/ArchiveList.vue'
 import EndedList from '../sessions/EndedList.vue'
 import PageLoading from './PageLoading.vue'
-import SettingsPage from './SettingsPage.vue'
+import SettingsPage from '../settings/SettingsPage.vue'
 import ExtensionPage from '../extensions/ExtensionPage.vue'
 import type { CorePlugins } from '../../../../shared/plugins'
 import type { PagesOf } from '../../../../shared/plugins/registry'
@@ -95,10 +95,17 @@ const pageProps = computed(() => {
   return pageWantsHidden(page.value) ? { hidden: props.hidden } : {}
 })
 
+/** Hat die Seite den Fokus schon oder setzt sie ihn selbst? */
+function keepsFocus(root: HTMLElement): boolean {
+  return (
+    root.contains(document.activeElement) || !!(current.value as { ownsFocus?: () => boolean } | null)?.ownsFocus?.()
+  )
+}
+
 /**
  * Zeigt sich eine Seite ohne Angaben, auch per Zurück und Vor, bekommt ihre Überschrift den
- * Fokus. Hat die Seite ihn schon selbst gesetzt (Einstellungen mit Sprung zu einer Gruppe,
- * app-rahmen/75), bleibt er dort.
+ * Fokus. Hat die Seite ihn schon selbst gesetzt oder setzt sie ihn selbst (`ownsFocus`: Einstellungen
+ * mit Strg+, im Filter der Seitenleiste, app-rahmen/84), bleibt er dort.
  */
 watch(
   () => mainView.page,
@@ -107,8 +114,8 @@ watch(
     await nextTick()
     if (mainView.page !== kind || props.hidden) return
     const root: unknown = current.value?.$el
-    if (root instanceof HTMLElement && root.contains(document.activeElement)) return
-    const heading = root instanceof HTMLElement ? root.querySelector<HTMLHeadingElement>('h1') : undefined
+    if (!(root instanceof HTMLElement) || keepsFocus(root)) return
+    const heading = root.querySelector<HTMLHeadingElement>('h1')
     if (heading) {
       heading.tabIndex = -1
       heading.focus({ preventScroll: true })

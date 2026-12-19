@@ -53,3 +53,20 @@ it.each([1, 2])('verwirft über mehrere Aufträge eine rückläufige oder doppel
   }
   expect(nativeStore({ readChecked: () => ({ ok: true, value }) })).toEqual({ reason: 'corrupt' })
 })
+it('liest das Archiv: ohne Angabe nicht archiviert, eine ungültige Angabe fällt auf die Vorgabe zurück', () => {
+  const sessionId = 'b26ed63f-8ae6-4daa-9320-9e234eacb754'
+  const snapshot = { sessionId, phase: 'ended', accountId: 'one', providerId: 'codex', threadId: sessionId }
+  const item = (extra: Record<string, unknown>) => ({
+    environment: '/repo',
+    cwd: '/repo',
+    kind: 'native',
+    conversation: { snapshot: { ...snapshot, sequence: 0, lastRun: null }, history: [] },
+    ...extra
+  })
+  const read = (extra: Record<string, unknown>) =>
+    nativeStore({ readChecked: () => ({ ok: true, value: { format: 1, entries: [item(extra)] } }) })
+  expect(read({})).toMatchObject({ value: [{ kind: 'native' }] })
+  expect(read({})).not.toHaveProperty('value.0.archived')
+  expect(read({ archived: true })).toHaveProperty('value.0.archived', true)
+  expect(read({ archived: 'ja' })).toHaveProperty('value.0.archived', undefined)
+})

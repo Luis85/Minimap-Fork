@@ -15,10 +15,6 @@ export const sessionDialogs = {
       newTerminalSession: 'Neue Terminal-Session',
       preference: 'Bevorzugte Session-Art',
       settings: 'Einstellungen',
-      save: 'Speichern',
-      nativeDescription:
-        'Wähle im Chat Claude Code mit deiner lokalen Anmeldung oder Codex. Codex benötigt Windows x64, eine kompatible Codex CLI und ein ChatGPT-Konto mit Codex-Zugang.',
-      terminalDescription: 'Du arbeitest im Terminal mit Claude Code. Dafür muss Claude Code installiert sein.',
       alternative: 'Du kannst unter „Session-Art“ eine Agenten-Session wählen.',
       chooseFolder: 'Arbeitsordner wählen',
       missingFolder: 'Der gewählte Worktree ist nicht verfügbar. Wähle einen vorhandenen Arbeitsordner.',
@@ -42,6 +38,8 @@ export const sessionDialogs = {
       },
       folder: 'Arbeitsordner',
       model: 'Modell',
+      /** Die Regeln des Ordners erlauben den Anbieter hier nicht (`permission-required`, ollama-integration/08). */
+      notPermitted: 'Für diesen Ordner nicht freigegeben',
       ready: 'Angemeldet',
       checking: 'Verbindung wird geprüft …',
       signIn: 'Im Browser anmelden',
@@ -64,6 +62,24 @@ export const sessionDialogs = {
       readOnly: 'Nur lesen',
       busy: 'Belegt',
       resumeFailed: 'Die Session konnte nicht fortgesetzt werden. Prüfe dein Konto und den Arbeitsordner.'
+    },
+    /** Ollama im Dialog (ollama-integration/08): Zustand als Wort (G19), Modell mit Fähigkeit (G6), Denken (G20). */
+    ollama: {
+      model: 'Modell',
+      think: 'Denken',
+      states: {
+        missing: 'Nicht installiert',
+        stopped: 'Läuft nicht',
+        empty: 'Keine Modelle',
+        'no-tools': 'Kein Modell mit Werkzeugen',
+        ready: 'Bereit'
+      },
+      abilities: { tools: 'Werkzeuge', chatOnly: 'Nur Chat' },
+      context: (tokens: string) => `Kontext ${tokens}`,
+      copy: 'Kopieren',
+      copied: 'Kopiert',
+      recheck: 'Erneut prüfen',
+      install: 'ollama.com/download'
     },
     title: 'Neue Session',
     folder: 'Startordner',

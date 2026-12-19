@@ -41,11 +41,6 @@ const status = computed(() => {
   const labels = { ...native.value, 'sign-in-required': native.value.login, 'signing-in': native.value.signingIn }
   return labels[state.state]
 })
-const advice = computed(() => {
-  if (store.connection && store.connection.state !== 'ready') return recovery(store.connection.reason)
-  if (store.capabilities && store.capabilities !== 'ready') return recovery(store.capabilities)
-  return undefined
-})
 onBeforeUnmount(() => {
   if (store.login) void store.access('cancelSignIn')
 })
@@ -59,7 +54,6 @@ onBeforeUnmount(() => {
       <span role="status"
         >{{ status }}<template v-if="store.version"> · {{ words.version }} {{ store.version }}</template></span
       >
-      <small v-if="advice && !store.login">{{ words[advice] }}</small>
       <div class="row">
         <button v-if="store.login" class="button" type="button" @click="store.access('cancelSignIn')">
           {{ native.cancel }}

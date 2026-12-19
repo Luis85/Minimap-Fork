@@ -97,7 +97,7 @@ function toggle(event: Event): void {
 </template>
 
 <style scoped>
-/* Zeile und Spalten setzt `switch-list` in settings.css: So stehen Status und Knöpfe aller Zeilen untereinander. */
+/* Zeile und Spalten setzt `switch-list` in settings-page.css: So stehen Status und Knöpfe aller Zeilen untereinander. */
 .extension-row > :deep(.extension-settings) {
   grid-column: 1 / -1;
 }

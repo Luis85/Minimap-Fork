@@ -49,6 +49,8 @@ export const nativeChat = {
       'Minimap löscht die Session und ihren Verlauf auf diesem Gerät endgültig. Es gibt keine Kopie im Archiv. Daten beim Anbieter und Dateien im Arbeitsordner bleiben erhalten.',
     busy: 'Beende die Session und schließe ihre Gesprächsfelder in allen Fenstern.',
     failed: 'Die Aktion ist fehlgeschlagen. Versuche es erneut.',
+    archiveBusy: 'Archivieren geht erst, wenn die Session beendet ist.',
+    archiveGone: 'Die Session gibt es nicht mehr.',
     disconnect: 'Codex abmelden',
     disconnectHint:
       'Minimap meldet Codex in allen Fenstern ab. Lokale Verläufe bleiben erhalten. Zum Fortsetzen brauchst du das ursprüngliche Konto.',
@@ -162,6 +164,14 @@ export const nativeChat = {
   claudeExpired:
     'Die Anmeldung bei Claude Code ist abgelaufen. Führe „claude auth login --claudeai“ im Terminal aus und versuche den Auftrag erneut.',
   failed: 'Auftrag fehlgeschlagen',
+  // Die Enden eines Laufs der eigenen Schleife von Ollama (ollama-integration/06, G7, G18, G27).
+  runEnds: {
+    'step-limit': 'Schrittgrenze erreicht',
+    'context-full': 'Kontext voll',
+    'server-crashed': 'Ollama abgestürzt (vermutlich zu wenig Speicher)'
+  },
+  /** Die eingeklappten Denkschritte eines Modells (ollama-integration/08, G20). */
+  thinking: 'Denken',
   closed: 'Session beendet',
   lost: 'Verbindung verloren · Ausgang unbekannt',
   proposal: 'Vorschlag',

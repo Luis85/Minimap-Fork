@@ -53,14 +53,16 @@ describe('EnvironmentView: Tastatur im Raster (sessions/40)', () => {
     expect(useDialogsStore().open).toMatchObject({ kind: 'new-session', preset: { target: targets.chat } })
   })
 
-  it('ein Kürzel mit der Aktion „Anbieter“ öffnet die Seite Einstellungen mit Fokus auf der Gruppe (app-rahmen/76)', async () => {
+  it('ein Kürzel mit der Aktion „Anbieter“ öffnet die Seite Einstellungen mit Fokus auf dem Abschnitt (app-rahmen/76, 84)', async () => {
     const { wrapper } = await view()
     useSettingsStore().set('providerActions', { 'provider-first': 'settings' })
     expect(press(wrapper.element, 'F6', { ctrlKey: true }).defaultPrevented).toBe(true)
     await flushPromises()
     expect(useDialogsStore().open).toBeFalsy()
     expect(useViewStore().page).toBe('settings')
-    expect(document.activeElement).toBe(wrapper.get('#settings-providers-heading').element)
+    const heading = wrapper.get('.settings-page[data-section="providers"] h1')
+    expect(heading.text()).toBe('Anbieter / Vorgaben')
+    expect(document.activeElement).toBe(heading.element)
   })
 
   // Welche Kachel jede Taste trifft, prüft `grid-navigation.node.test.ts`; hier je ein Zweig von `moveInRaster`.

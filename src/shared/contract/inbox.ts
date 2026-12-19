@@ -5,7 +5,6 @@ import * as v from 'valibot'
 import {
   deliveryCommandResultSchema,
   deliveryControlSchema,
-  deliveryProviderSchema,
   deliverySettingsSchema,
   deliverySnapshotSchema,
   manageChainSchema,
@@ -86,7 +85,6 @@ export const inbox = {
   list: request('inbox.list', { in: none, out: inboxSnapshotSchema, reads: true }),
   changed: event('inbox.changed', inboxSnapshotSchema),
   deliveries: request('inbox.deliveries', { in: none, out: deliverySnapshotSchema, reads: true }),
-  deliveryProvider: request('inbox.delivery-provider', { in: none, out: deliveryProviderSchema, reads: true }),
   deliveriesChanged: event('inbox.deliveries-changed', deliverySnapshotSchema),
   transcript: request('inbox.transcript', { in: sessionId, out: transcriptResult, reads: true }),
   controlDelivery: request('inbox.control-delivery', { in: deliveryControlSchema, out: deliveryCommandResultSchema }),

@@ -1,0 +1,23 @@
+/**
+ * Der Startauftrag eines neuen Designsystems im Dialog „Neue Session“
+ * (design-systems/06, D8, D21): Er folgt Name und Beschreibung, solange er
+ * so dasteht, wie sie ihn ergeben; von Hand geändert bleibt er und heißt
+ * „angepasst“. Ohne Designsystem in der Vorgabe: `undefined`.
+ */
+import { computed, ref, watch } from 'vue'
+import { designSystemRequest, type DesignSystemStart } from '../studio/design-system-start'
+import { useMessages } from './use-i18n'
+
+export function useDesignSystemRequest(start: DesignSystemStart | undefined, input: { name: string; prompt: string }) {
+  if (!start) return undefined
+  const t = useMessages()
+  const description = ref('')
+  const words = computed(() => t.value.studio.designSystems.start)
+  const generated = computed(() => designSystemRequest(start, input.name, description.value, words.value))
+  watch(generated, (next, before) => {
+    if (input.prompt === before) input.prompt = next
+  })
+  const edited = computed(() => input.prompt !== generated.value)
+  const subtitle = computed(() => (start.from === 'derive' ? words.value.deriveSubtitle : words.value.describeSubtitle))
+  return { description, edited, subtitle, describes: start.from === 'describe', words }
+}

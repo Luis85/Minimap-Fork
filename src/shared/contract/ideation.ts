@@ -1,21 +1,38 @@
 import * as v from 'valibot'
+import { isStudioId } from '../studio/ids'
 import { request, none, nothing } from './define'
 
 const id = v.pipe(v.string(), v.uuid())
 const text = v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(4000))
+const designSystemId = v.pipe(
+  v.string(),
+  v.check((value) => isStudioId('ds', value))
+)
 const requestFields = {
   idea: text,
   parent: v.optional(id),
-  feedback: v.optional(v.pipe(v.string(), v.regex(/\S/), v.maxLength(4000)))
+  feedback: v.optional(v.pipe(v.string(), v.regex(/\S/), v.maxLength(4000))),
+  /**
+   * Das Designsystem der Fassung (design-systems/11, D19); `null`: „Keins“.
+   * Ältere Fassungen ohne das Feld haben keins.
+   */
+  designSystem: v.optional(v.nullable(designSystemId))
 }
-const start = v.strictObject({ ...requestFields, research: v.boolean() })
-const job = v.strictObject({ id })
-export const ideaVersion = v.strictObject({
+/** Der Auftrag nennt die Wahl immer ausdrücklich: „Keins“ fällt nie still auf den Standard zurück. */
+const start = v.object({ ...requestFields, designSystem: v.nullable(designSystemId), research: v.boolean() })
+const job = v.object({ id })
+export const ideaVersion = v.object({
   ...requestFields,
   id,
   createdAt: v.pipe(v.string(), v.isoTimestamp()),
   path: v.pipe(v.string(), v.regex(/^\.minimap\/studio\/ideas\/[a-f0-9-]{36}\/index\.html$/))
 })
+/**
+ * Warum keine Fassung entsteht. Für das Designsystem (D12, D20):
+ * - `design-system-too-large`: seine `DESIGN.md` hat mehr als 24 KB.
+ * - `design-system-invalid`: seine Tokens gelten nicht, oder es liest sich nicht.
+ * - `missing`: auch, wenn es das gewählte Designsystem nicht gibt.
+ */
 const refused = v.object({
   reason: v.picklist([
     'denied',
@@ -27,7 +44,9 @@ const refused = v.object({
     'failed',
     'storage',
     'missing',
-    'busy'
+    'busy',
+    'design-system-too-large',
+    'design-system-invalid'
   ])
 })
 export type IdeaRequest = v.InferOutput<typeof start>

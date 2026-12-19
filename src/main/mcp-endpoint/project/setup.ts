@@ -7,7 +7,7 @@
  * Gründe als geschlossene Menge, keine Ausnahmen. Wann geschrieben wird, entscheidet nur der Klick in der Gruppe
  * „MCP-Server“ der Einstellungen; der Kern liest beim Zustand nur.
  */
-import type { AbsolutePath } from '../../../shared/brands'
+import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import type {
   ProjectFileStatus,
   ProjectSetupCommand,
@@ -28,7 +28,7 @@ const MAX_PROJECT_FILE_BYTES = 256_000
 const PROJECT_FILE_FORMATS: readonly ProjectFileFormat[] = [mcpJsonFormat, codexTomlFormat, geminiSettingsFormat]
 
 interface ProjectSetupSources {
-  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'hash' | 'makeFolder'>
+  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'hash' | 'makeFolder' | 'removeEmptyFolder'>
   /** Der Port aus den Einstellungen, je Aufruf gefragt. */
   context: () => ProjectFormatContext
   formats?: readonly ProjectFileFormat[]
@@ -106,28 +106,29 @@ export function createProjectSetup({
 
   /**
    * Eine neue Datei in `.codex/` oder `.gemini/` braucht ihren Ordner; `update` legt nur die Datei an. Erst nach der
-   * Prüfung des Stands gerufen: Ein veralteter Diff legt keinen leeren Ordner an.
+   * Prüfung des Stands gerufen: Ein veralteter Diff legt keinen leeren Ordner an. `created`: der Ordner, den die
+   * Einrichtung eben angelegt hat (mcp-server/13); ein vorhandener zählt nicht.
    */
   async function folderFor(
     environment: AbsolutePath,
     format: ProjectFileFormat,
     command: ProjectSetupCommand,
     missing: boolean
-  ): Promise<ProjectSetupReason | undefined> {
-    if (!format.folder || command.action !== 'set-up' || !missing) return undefined
+  ): Promise<{ created?: EntryPath } | { reason: ProjectSetupReason }> {
+    if (!format.folder || command.action !== 'set-up' || !missing) return {}
     const made = await files.makeFolder(environment, format.folder, { parents: true })
-    return typeof made === 'string' ? undefined : reasonOf(made.reason)
+    if (typeof made !== 'string') return { reason: reasonOf(made.reason) }
+    return made === 'created' ? { created: format.folder } : {}
   }
 
-  async function apply(environment: AbsolutePath, command: ProjectSetupCommand): Promise<ProjectSetupResult> {
-    const format = formats.find(({ file }) => file === command.file)
-    if (!format) return { reason: 'file-invalid' }
-    const now = context()
-    const before = await textOf(environment, format)
-    if (before === null) return { reason: 'file-invalid' }
-    if (versionOf(before, now) !== command.version) return { reason: 'file-changed' }
-    const folder = await folderFor(environment, format, command, before === undefined)
-    if (folder) return { reason: folder }
+  /** Schreibt die Datei gegen den Stand des Diffs; `missing`: Die Datei fehlte schon beim Diff. */
+  async function write(
+    environment: AbsolutePath,
+    format: ProjectFileFormat,
+    command: ProjectSetupCommand,
+    now: ProjectFormatContext,
+    missing: boolean
+  ): Promise<ProjectSetupResult> {
     let refused: ProjectSetupReason | undefined
     const refuse = (reason: ProjectSetupReason): undefined => {
       refused = reason
@@ -149,7 +150,23 @@ export function createProjectSetup({
       { create: command.action === 'set-up', maxBytes: MAX_PROJECT_FILE_BYTES }
     )
     if (refused) return { reason: refused }
-    return 'reason' in result ? refusedWrite(result.reason, command, before === undefined) : { ok: true }
+    return 'reason' in result ? refusedWrite(result.reason, command, missing) : { ok: true }
+  }
+
+  async function apply(environment: AbsolutePath, command: ProjectSetupCommand): Promise<ProjectSetupResult> {
+    const format = formats.find(({ file }) => file === command.file)
+    if (!format) return { reason: 'file-invalid' }
+    const now = context()
+    const before = await textOf(environment, format)
+    if (before === null) return { reason: 'file-invalid' }
+    if (versionOf(before, now) !== command.version) return { reason: 'file-changed' }
+    const folder = await folderFor(environment, format, command, before === undefined)
+    if ('reason' in folder) return folder
+    const written = await write(environment, format, command, now, before === undefined)
+    // Scheitert das Schreiben, bleibt kein leerer Ordner der Einrichtung zurück. Nur leer und nie rekursiv; scheitert
+    // auch das, zählt der erste Grund.
+    if ('reason' in written && folder.created) await files.removeEmptyFolder(environment, folder.created)
+    return written
   }
 
   return {
