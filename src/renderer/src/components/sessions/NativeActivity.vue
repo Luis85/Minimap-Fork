@@ -84,14 +84,14 @@ const summary = computed(() => {
     item.action === 'read' && item.exploration === 'search'
       ? messages.value.nativeExecution.search
       : t.value.tool[item.action]
-  return [action, item.target, label, state.value, exit, base.value].filter(Boolean).join(' · ')
+  const confirmation = exit ?? (unconfirmed.value ? t.value.review.unconfirmed : undefined)
+  return [action, item.target, label, t.value.activity[item.status], confirmation, base.value]
+    .filter(Boolean)
+    .join(' · ')
 })
-// Ein Befehl ohne bestätigten Exit-Code, etwa ein Build, gilt nie als abgeschlossen.
+// Ein beendeter Befehl ohne bestätigten Exit-Code, etwa ein Build, sagt das schon in der eingeklappten Zeile.
 const unconfirmed = computed(
-  () => tool.value?.action === 'command' && tool.value.status === 'completed' && tool.value.exitCode === undefined
-)
-const state = computed(() =>
-  unconfirmed.value ? t.value.review.unconfirmed : t.value.activity[tool.value?.status ?? 'unknown']
+  () => tool.value?.action === 'command' && tool.value.status !== 'running' && tool.value.exitCode === undefined
 )
 // Die Git-Basis eines Diffs bleibt auch eingeklappt sichtbar.
 const base = computed(() => {
@@ -105,12 +105,9 @@ const metadata = computed(() => {
   const lines: string[] = []
   if (item.cwd) lines.push(item.cwd)
   if (item.change) lines.push(labels.review[item.change])
-  // Ohne bestätigten Exit-Code nach dem Ende; steht er schon als Stand in der Zusammenfassung, nicht noch einmal.
-  if (item.action === 'command' && item.exitCode === undefined) {
-    if (item.status === 'running') {
-      if (!item.output?.text) lines.push(messages.value.nativeExecution.awaiting)
-    } else if (!unconfirmed.value) lines.push(labels.review.unconfirmed)
-  }
+  // Ohne bestätigten Exit-Code nach dem Ende steht das schon in der Zusammenfassung.
+  if (item.action === 'command' && item.status === 'running' && !item.output?.text)
+    lines.push(messages.value.nativeExecution.awaiting)
   if (item.output?.truncated) lines.push(labels.truncated)
   return lines
 })
@@ -142,14 +139,8 @@ const notice = computed(() =>
     <button v-if="reviewable" class="button" type="button" @click="open($event, event.sequence, changedLine)">
       {{ changedLine ? messages.nativeExecution.reviewLine(changedLine) : t.review.title }}
     </button>
-    <button
-      v-if="evidence"
-      class="button quiet"
-      type="button"
-      :title="evidence.path"
-      @click="open($event, evidence.sequence, evidence.line)"
-    >
-      {{ messages.nativeExecution.reviewLine(evidence.line) }}
+    <button v-if="evidence" class="button quiet" type="button" @click="open($event, evidence.sequence, evidence.line)">
+      <bdi>{{ evidence.path }}</bdi> · {{ messages.nativeExecution.reviewLine(evidence.line) }}
     </button>
     <button v-if="path" type="button" class="button quiet open-path" :title="path" @click="preview(path)">
       {{ messages.nativeExecution.open }}

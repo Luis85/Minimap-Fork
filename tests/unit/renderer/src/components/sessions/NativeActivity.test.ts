@@ -74,20 +74,20 @@ it('zeigt die Git-Basis eines Diffs schon eingeklappt und springt an die geände
   expect(wrapper.emitted('copy')?.[0]).toEqual([diff.text])
 })
 
-it('nennt eine unbekannte Basis und meldet einen Befehl ohne Exit-Code nie als abgeschlossen', () => {
+it('nennt eine unbekannte Basis und einen fehlenden Exit-Code schon eingeklappt', () => {
   const unknown = change({ action: 'file', target: 'a.ts', diff: { base: null, coverage: 'unknown', text: '+a' } })
   expect(unknown.get('summary').text()).toContain('Vom Anbieter gemeldete Basis · unbekannt')
   const build = change({ action: 'command', target: 'npm run build' })
-  expect(build.get('summary').text()).toContain('Kein bestätigter Exit-Code')
-  expect(build.get('summary').text()).not.toContain('abgeschlossen')
+  expect(build.get('summary').text()).toBe('Befehl · npm run build · abgeschlossen · Kein bestätigter Exit-Code')
+  const passed = change({ action: 'command', target: 'npm test', exitCode: 0 })
+  expect(passed.get('summary').text()).not.toContain('Kein bestätigter Exit-Code')
 })
 
 it('springt aus einer Testausgabe an die Fundstelle einer geänderten Datei', async () => {
   const output = { text: 'FAIL\n  at tests/parse.test.ts:12:5', truncated: false }
   const targets = [{ path: 'tests/parse.test.ts', sequence: 7 }]
   const wrapper = change({ action: 'command', target: 'npm test', status: 'failed', exitCode: 1, output }, { targets })
-  const jump = wrapper.findAll('button').find((button) => button.text() === 'Zeile 12 prüfen')!
-  expect(jump.attributes('title')).toBe('tests/parse.test.ts')
+  const jump = wrapper.findAll('button').find((button) => button.text() === 'tests/parse.test.ts · Zeile 12 prüfen')!
   await jump.trigger('click')
   expect(wrapper.emitted('review')?.[0]).toEqual([7, expect.any(HTMLElement), 12])
   expect(change({ action: 'command', target: 'npm test', output }).text()).not.toContain('Zeile 12 prüfen')

@@ -15,7 +15,7 @@ import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import NativeBlock from './NativeBlock.vue'
 import { inertHtml } from '../../sessions/native-block-view'
 import { useNativeBlockHtml } from '../../composables/use-native-block-html'
-import { reviewTargets } from '../../sessions/native-review-targets'
+import { reviewTargets, type ReviewTarget } from '../../sessions/native-review-targets'
 const props = defineProps<{
   mailJobs?: MailJob[] | undefined
   rows: NativeRow[]
@@ -67,7 +67,13 @@ const answers = computed<Answers>((previous) => {
 })
 const blockHtml = useNativeBlockHtml(() => props.rows)
 // Die geänderten Dateien dieser Session: Ziele für Belegsprünge aus Code, Diff und Testausgabe.
-const targets = computed(() => reviewTargets(props.rows))
+// Gleiche Ziele behalten ihr Array, damit nicht jede Zeile ihre Ausgabe bei jedem Fragment neu durchsucht.
+const targets = computed<ReviewTarget[]>((previous) => {
+  const next = reviewTargets(props.rows)
+  const same =
+    previous?.length === next.length && next.every((item, index) => item.sequence === previous[index]?.sequence)
+  return same && previous ? previous : next
+})
 const copied = ref<string>()
 const copyFailed = ref(false)
 const showIntro = computed(() => !props.rows.length && !props.mailJobs?.length && props.ready)

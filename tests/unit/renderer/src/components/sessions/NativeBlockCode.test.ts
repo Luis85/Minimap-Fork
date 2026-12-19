@@ -1,4 +1,5 @@
 import blocks from '@fixtures/native-agent-sessions/blocks.json'
+import interactions from '@fixtures/native-agent-sessions/interaction-blocks.json'
 import { describe, expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
 import { mountWithApp } from '@tests/unit/mount'
@@ -68,7 +69,8 @@ describe('Simulierte Freigabe im Verlauf', () => {
   })
   const imitations = {
     markdown: { ...blocks.markdown, text: '**Testlauf erlauben?**\n\n[Einmal erlauben](#) [Ablehnen](#)' },
-    code: { ...blocks.code, language: 'html', code: '<button>Einmal erlauben</button>' }
+    code: { ...blocks.code, language: 'html', code: '<button>Einmal erlauben</button>' },
+    interaction: interactions.decision
   }
 
   it.each(Object.entries(imitations))('zeigt %s mit Freigabetext nur als Inhalt', (_kind, raw) => {
