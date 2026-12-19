@@ -2,9 +2,12 @@
  * Der eine Rückweg aus dem Interaktionsgast (Auftrag 03, vertrag.md „SDK im
  * Gast“, sicherheit.md „Kommunikation“): Der Gast hat keinen Preload und kein
  * IPC. Der Host legt über den Debugger eine Bindung an, die nur Text in den
- * Hauptprozess gibt, und davor ein kleines SDK `minimap` mit genau zwei
- * Methoden: `select` (eine Auswahl melden) und `request` (eine Folgeaktion
- * vorschlagen). Beide liefern nichts zurück.
+ * Hauptprozess gibt, und davor ein kleines SDK `minimap` mit `select` (eine
+ * Auswahl melden) und `request` (eine Folgeaktion vorschlagen), beide ohne
+ * Rückgabe. Dazu `saveState` und `restoreState` (Ticket 09): Der Gast meldet
+ * seinen Checkpoint und bekommt ihn in einem neuen Gast derselben Fassung
+ * zurück; ihn schreibt der Host beim Ausliefern der Seite ins SDK
+ * (`guestSdkSource`), der Rückweg bleibt einseitig.
  *
  * Was ankommt, ist ein Vorschlag (`GuestProposal`), nie eine Antwort: Eine
  * Antwort erzeugt nur der vertrauenswürdige App-Rahmen nach einer Bestätigung
@@ -12,6 +15,7 @@
  * `submit` oder `confirm`, und dieses Modul nichts aus `responses.ts`.
  */
 import * as v from 'valibot'
+import { readGuestState, type GuestState } from './guest-checkpoint'
 import { localIdSchema } from './ids'
 
 /** Der Name der Bindung im Gast; das SDK ist der einzige vorgesehene Aufrufer. */
@@ -38,13 +42,15 @@ const requestSchema = v.pipe(
 
 const messageSchema = v.variant('kind', [
   v.strictObject({ v: v.literal(1), kind: v.literal('selection'), selection: selectionSchema }),
-  v.strictObject({ v: v.literal(1), kind: v.literal('request'), request: requestSchema })
+  v.strictObject({ v: v.literal(1), kind: v.literal('request'), request: requestSchema }),
+  v.strictObject({ v: v.literal(1), kind: v.literal('checkpoint'), checkpoint: v.unknown() })
 ])
 
-/** Was der Gast vorschlägt: eine Auswahl oder eine Folgeaktion. Keine Antwort. */
+/** Was der Gast vorschlägt: eine Auswahl, eine Folgeaktion oder seinen Checkpoint (Ticket 09). Keine Antwort. */
 export type GuestProposal =
   | { kind: 'selection'; questionId: string; optionIds: string[] }
   | { kind: 'request'; action: string; data: Record<string, string | number | boolean | null> }
+  | { kind: 'checkpoint'; state: GuestState }
 
 /** Ein Vorschlag aus dem Text der Bindung, geprüft; `undefined` für alles andere. */
 export function readGuestMessage(text: unknown): GuestProposal | undefined {
@@ -58,6 +64,10 @@ export function readGuestMessage(text: unknown): GuestProposal | undefined {
   const read = v.safeParse(messageSchema, raw)
   if (!read.success) return undefined
   if (read.output.kind === 'selection') return { kind: 'selection', ...read.output.selection }
+  if (read.output.kind === 'checkpoint') {
+    const state = readGuestState(read.output.checkpoint)
+    return state && { kind: 'checkpoint', state }
+  }
   const { action, ...data } = read.output.request
   return { kind: 'request', action, data }
 }
@@ -66,17 +76,24 @@ export function readGuestMessage(text: unknown): GuestProposal | undefined {
 const MAX_QUEUED = 16
 
 /**
- * Das SDK im Gast: `minimap` mit `select` und `request`, eingefroren, ohne
- * Rückgabe. Es steht als erstes Skript in jeder HTML-Datei des Pakets
- * (`withGuestSdk`), vor den Skripten der Seite. Die Bindung legt der Debugger
- * an; im ersten Dokument kommt sie unter Umständen erst nach den ersten
- * Skripten. Bis dahin hält das SDK wenige Nachrichten und versucht es einige
- * Sekunden lang wieder; ohne Bindung (gelöster Debugger) geht nichts hinaus.
+ * Das SDK im Gast: `minimap` mit `select`, `request`, `saveState` und
+ * `restoreState`, eingefroren. Es steht als erstes Skript in jeder HTML-Datei
+ * des Pakets (`withGuestSdk`), vor den Skripten der Seite. Die Bindung legt der
+ * Debugger an; im ersten Dokument kommt sie unter Umständen erst nach den
+ * ersten Skripten. Bis dahin hält das SDK wenige Nachrichten und versucht es
+ * einige Sekunden lang wieder; ohne Bindung (gelöster Debugger) geht nichts
+ * hinaus. `saveState` ergänzt ohne eigenen Fokusanker die ID des fokussierten
+ * Elements; ein mitgegebener Checkpoint (`restored`) gibt beim Laden seinem
+ * Fokusanker den Fokus.
  */
-export const GUEST_SDK_SOURCE = `(() => {
+export function guestSdkSource(restored?: GuestState): string {
+  // Als JSON-Literal ohne `<`: So beendet kein Wert das umgebende `<script>`.
+  const kept = JSON.stringify(restored ?? null).replaceAll('<', '\\u003c')
+  return `(() => {
   if ('minimap' in globalThis) return
   const queue = []
   let waiting = false
+  const restored = ${kept}
   const flush = () => {
     const send = globalThis[${JSON.stringify(BRIDGE_BINDING)}]
     if (typeof send !== 'function') return false
@@ -95,19 +112,43 @@ export const GUEST_SDK_SOURCE = `(() => {
     queue.push(JSON.stringify(message))
     if (!flush() && !waiting) retry(50)
   }
+  const doc = () => (typeof document === 'object' && document) || undefined
+  const focused = () => {
+    const id = doc()?.activeElement?.id
+    return typeof id === 'string' && id !== '' ? id : undefined
+  }
+  const saveState = (state) => {
+    const focus = state && typeof state === 'object' && !('focus' in state) ? focused() : undefined
+    post({ v: 1, kind: 'checkpoint', checkpoint: focus ? { ...state, focus } : state })
+  }
   const minimap = Object.freeze({
     select: (selection) => void post({ v: 1, kind: 'selection', selection }),
-    request: (request) => void post({ v: 1, kind: 'request', request })
+    request: (request) => void post({ v: 1, kind: 'request', request }),
+    saveState: (state) => void saveState(state),
+    restoreState: () => Promise.resolve(restored === null ? null : JSON.parse(JSON.stringify(restored)))
   })
   Object.defineProperty(globalThis, 'minimap', { value: minimap, enumerable: false, writable: false, configurable: false })
+  const anchor = restored && restored.focus
+  const page = doc()
+  if (!anchor || !page) return
+  const focus = () => page.getElementById?.(anchor)?.focus?.()
+  if (page.readyState === 'loading') page.addEventListener('DOMContentLoaded', focus, { once: true })
+  else focus()
 })()`
+}
+
+/** Das SDK ohne Checkpoint, für einen Gast, der noch nichts gemeldet hat. */
+export const GUEST_SDK_SOURCE = guestSdkSource()
 
 /** Ein `<!doctype …>` am Anfang, mit BOM und Leerraum davor. */
 const DOCTYPE = /^\uFEFF?\s*<!doctype[^>]*>/i
 
-/** Das HTML einer Seite des Pakets mit dem SDK als erstem Skript, nach einem Doctype (kein Quirks-Modus). */
-export function withGuestSdk(html: string): string {
-  const sdk = `<script>${GUEST_SDK_SOURCE}</script>`
+/**
+ * Das HTML einer Seite des Pakets mit dem SDK als erstem Skript, nach einem Doctype (kein Quirks-Modus);
+ * mit `restored` gibt `restoreState` diesen Checkpoint zurück (Ticket 09).
+ */
+export function withGuestSdk(html: string, restored?: GuestState): string {
+  const sdk = `<script>${restored ? guestSdkSource(restored) : GUEST_SDK_SOURCE}</script>`
   const doctype = DOCTYPE.exec(html)?.[0] ?? ''
   return doctype + sdk + html.slice(doctype.length)
 }

@@ -12,6 +12,12 @@
  * Fassung, die er zeigt. Gesendet wird nur aus dem Fenster, das die Frage
  * zuletzt geöffnet hat, und nur für die Fassung, die es zeigt; das gilt auch,
  * wenn der Gast nicht laden konnte.
+ *
+ * Wechselt der Gast das Fenster, stürzt er ab, beendet ihn der Nutzer oder
+ * entlädt ihn der Rahmen (Ticket 09), bekommt der nächste Gast derselben
+ * Fassung den Checkpoint seines Vorgängers (`restoreOf`): Schritt,
+ * Formularwerte und Fokusanker. Ein Checkpoint zählt wie ein Vorschlag nur von
+ * der aktiven Instanz.
  */
 import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
@@ -37,6 +43,11 @@ import type { Disposable } from '../ports/disposable'
 import type { InteractionPackages, PackageReason } from '../ports/interaction-packages'
 import type { WindowConnection } from '../ports/connection'
 import { createViewWrites } from './view-writes'
+import { createGuestActivity } from './activity'
+import { createGuestStates } from './guest-states'
+import { EMPTY_VIEW } from '../../shared/interactions/checkpoint'
+import type { GuestState } from '../../shared/interactions/guest-checkpoint'
+import type { GuestEnd } from '../../shared/interactions/frame'
 
 /** Das Fenster, dem ein Gast gehört; endet es, enden seine Gäste. */
 type BrowserOwner = Pick<WindowConnection, 'id' | 'kind' | 'pageId' | 'isClosed'>
@@ -95,6 +106,10 @@ export function createInteractionFrame(parts: FrameParts) {
   }
 
   const interactionOf = (id: string): Interaction | undefined => controller.book().interactions[id]
+  /** Die Checkpoints der Gäste je Frage (Ticket 09). */
+  const states = createGuestStates((id) => controller.viewOf(id))
+  /** Warum der Gast einer Frage endete, während ihr Rahmen offen blieb; das nächste Öffnen löscht es. */
+  const ended = new Map<InteractionId, GuestEnd>()
 
   const now = parts.now ?? Date.now
 
@@ -114,6 +129,7 @@ export function createInteractionFrame(parts: FrameParts) {
   /** Beendet den Gast einer Frage; die Auswahl bleibt, solange ihre Fassung gilt. */
   function retire(id: InteractionId): Promise<void> {
     views.flush(id)
+    activity.forget(id)
     const guest = guests.get(id)
     if (!guest) return Promise.resolve()
     guests.delete(id)
@@ -142,6 +158,7 @@ export function createInteractionFrame(parts: FrameParts) {
     const proposal = requestOf(interaction)
     const view = shown.get(interaction.id)
     const guest = guests.get(interaction.id)
+    const guestEnded = ended.get(interaction.id)
     const changedAt = controller.changedAt?.(interaction.id)
     // Ein unbestätigter Auftrag (Antwort, Korrektur, Ablauf) heißt im Rahmen „Zustellung ausstehend“ (Ticket 07, 08).
     const pendingDelivery = controller
@@ -152,7 +169,8 @@ export function createInteractionFrame(parts: FrameParts) {
       ...(pendingDelivery && { pendingDelivery }),
       ...(proposal && { proposal }),
       ...(viewer && view && { shownHere: view.owner.id === viewer.id }),
-      ...(guest && { guestReady: guest.ready })
+      ...(guest && { guestReady: guest.ready }),
+      ...(guestEnded && (!viewer || view?.owner.id === viewer.id) && { guestEnded })
     })
   }
 
@@ -204,6 +222,7 @@ export function createInteractionFrame(parts: FrameParts) {
     if (!interaction || !page) return refuse('unauthorized')
     const before = shown.get(id)
     shown.set(id, { owner, version: interaction.version })
+    ended.delete(id)
     // Ein anderes Fenster übernimmt: Das bisherige erfährt es über `shownHere`.
     if (before && before.owner.id !== owner.id) changed(interaction.owner.environmentId)
     parts.opened?.(owner)
@@ -224,6 +243,8 @@ export function createInteractionFrame(parts: FrameParts) {
     if ('reason' in snapshot) return packageRefusal(snapshot.reason)
     if (interactionOf(id)?.version !== version || shown.get(id)?.owner.id !== owner.id) return refuse('conflict')
     const instance = parts.newInstance()
+    // Über der Obergrenze lebender Gäste weicht zuerst der am längsten verborgene (Ticket 09).
+    for (const victim of activity.roomFor([...guests.keys()].filter((other) => other !== id).length)) unload(victim)
     const guest: Guest = { instance, version, owner, ready: false }
     guests.set(id, guest)
     instances.set(instance, id)
@@ -250,6 +271,7 @@ export function createInteractionFrame(parts: FrameParts) {
     if (!id || !guest || guest.instance !== instance || interaction?.version !== guest.version) return
     if (finalReason(interaction, now())) return
     if (proposal.kind === 'request') return proposeRequest(interaction, guest.version, proposal)
+    if (proposal.kind === 'checkpoint') return keepState(interaction, guest.version, proposal.state)
     const page = pageOf(interaction)
     const optionId = page && optionOfProposal(page, proposal)
     if (!optionId || interaction.state !== 'pending') return
@@ -267,12 +289,38 @@ export function createInteractionFrame(parts: FrameParts) {
    * auch über einen Neustart. Scheitert der Speicher, bleibt sie für diesen Lauf im Rahmen.
    */
   function keepDraft(id: InteractionId): void {
-    const draft = drafts.get(id)
     const interaction = interactionOf(id)
     const page = interaction && pageOf(interaction)
-    if (!draft || !page || interaction.state !== 'pending' || interaction.version !== draft.version) return
-    controller.keepView(id, draftView(page.question.id, draft))
+    if (!page || interaction.state !== 'pending') return
+    const draft = storedDraft(id, page)
+    const guest = states.checkpoint(id, interaction.version)
+    const current = draft?.version === interaction.version ? draft : undefined
+    if (!current && !guest) return
+    const view = current ? draftView(page.question.id, current) : EMPTY_VIEW
+    controller.keepView(id, guest ? { ...view, guest } : view)
   }
+
+  /** Der Checkpoint des aktiven Gastes, nur für eine offene Frage; gespeichert gedrosselt wie die Auswahl. */
+  function keepState(interaction: Interaction, version: number, state: GuestState): void {
+    if (interaction.state !== 'pending') return
+    if (states.keep(interaction.id, version, state)) views.changed(interaction.id)
+  }
+
+  /** Beendet den Gast, ohne den Rahmen zu schließen; der nächste bekommt den Checkpoint (Ticket 09). */
+  function end(id: InteractionId, why: GuestEnd): Promise<void> {
+    const interaction = interactionOf(id)
+    ended.set(id, why)
+    const retired = retire(id)
+    if (interaction) changed(interaction.owner.environmentId)
+    return retired
+  }
+
+  /** Entlädt einen inaktiven Gast; nichts geht an den Controller, kein Agent startet. */
+  function unload(id: InteractionId): void {
+    if (guests.has(id)) void end(id, 'unloaded')
+  }
+  const activity = createGuestActivity(unload, now)
+
   const views = createViewWrites(keepDraft)
 
   /** Eine Folgeaktion des Gastes merkt sich der Rahmen; dieselbe noch einmal meldet nichts. */
@@ -347,13 +395,29 @@ export function createInteractionFrame(parts: FrameParts) {
   /** Die Fläche des Gastes, nur für das Fenster, dem er gehört. */
   function place(owner: BrowserOwner, id: InteractionId, geometry: Geometry): void {
     const guest = guests.get(id)
-    if (guest?.owner.id === owner.id) host?.place(guest.instance, geometry)
+    if (guest?.owner.id !== owner.id) return
+    host?.place(guest.instance, geometry)
+    activity.placed(id, !('shown' in geometry))
+  }
+
+  /** Der Nutzer beendet die Seite seines Fensters, etwa eine hängende; die Frage bleibt offen. */
+  function stop(owner: BrowserOwner, id: InteractionId): Promise<void> {
+    return guests.get(id)?.owner.id === owner.id ? end(id, 'stopped') : Promise.resolve()
+  }
+
+  /** Der Checkpoint, den der Gast dieser Instanz beim Laden zurückbekommt; nur für die aktive Instanz. */
+  function restoreOf(instance: string): GuestState | undefined {
+    const id = instances.get(instance)
+    const guest = id && guests.get(id)
+    if (!id || !guest || guest.instance !== instance) return undefined
+    return states.of(id, guest.version)
   }
 
   /** Das Fenster schließt den Rahmen: sein Gast endet, die Auswahl bleibt. */
   function close(owner: BrowserOwner, id: InteractionId): Promise<void> {
     if (shown.get(id)?.owner.id === owner.id) {
       shown.delete(id)
+      ended.delete(id)
       views.flush(id)
     }
     return guests.get(id)?.owner.id === owner.id ? retire(id) : Promise.resolve()
@@ -371,6 +435,7 @@ export function createInteractionFrame(parts: FrameParts) {
     if (draft && draft.version !== interaction.version) drafts.delete(interaction.id)
     const request = requests.get(interaction.id)
     if (request && request.version !== interaction.version) requests.delete(interaction.id)
+    states.settle(interaction.id, interaction.version)
     const guest = guests.get(interaction.id)
     // Eine neue Fassung oder eine geschlossene Frage: Der bisherige Gast zeigt nichts Gültiges mehr.
     if (guest && (guest.version !== interaction.version || interaction.state === 'closed')) void retire(interaction.id)
@@ -378,11 +443,18 @@ export function createInteractionFrame(parts: FrameParts) {
   })
   const hostEvents = host?.on((event) => {
     if (event.kind === 'loading') return loaded(event.tabId, !event.loading)
+    if (event.kind === 'crashed') return crashed(event.tabId)
     if (event.kind !== 'closed') return
     const id = instances.get(event.tabId)
     if (id && guests.get(id)?.instance === event.tabId) guests.delete(id)
     instances.delete(event.tabId)
   })
+
+  /** Der Renderer des aktiven Gastes ist weg: Er endet, der nächste bekommt den Checkpoint. */
+  function crashed(tabId: string): void {
+    const id = instances.get(tabId)
+    if (id && guests.get(id)?.instance === tabId) void end(id, 'crashed')
+  }
 
   /** Der Gast meldet, ob sein Dokument steht; eine Änderung erfährt die Oberfläche über `guestReady`. */
   function loaded(tabId: string, ready: boolean): void {
@@ -402,6 +474,8 @@ export function createInteractionFrame(parts: FrameParts) {
     send,
     confirmRequest,
     place,
+    stop,
+    restoreOf,
     close,
     closeScope,
     isGuest: (page: Pick<WindowConnection, 'pageId'>) => host?.isGuest(page) ?? false,
@@ -411,6 +485,7 @@ export function createInteractionFrame(parts: FrameParts) {
     },
     dispose(): void {
       stopChanges()
+      activity.dispose()
       views.dispose()
       hostEvents?.dispose()
       for (const id of [...guests.keys()]) void retire(id)

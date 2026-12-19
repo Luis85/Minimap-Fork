@@ -20,6 +20,7 @@ import { titleOf } from '../../sessions/status'
 import { useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
 import LoadingNotice from '../ui/LoadingNotice.vue'
+import InteractionFiles from './InteractionFiles.vue'
 import InteractionFrameHead from './InteractionFrameHead.vue'
 
 const props = defineProps<{ item: FrameItem; hidden?: boolean }>()
@@ -36,15 +37,14 @@ const ownField = useTemplateRef<HTMLTextAreaElement>('ownField')
 const ownButton = useTemplateRef<HTMLButtonElement>('ownButton')
 const reopenButton = useTemplateRef<HTMLButtonElement>('reopenButton')
 
-const {
-  tabId,
-  failure: guestFailure,
-  open: openGuest,
-  lose: loseGuest
-} = useInteractionGuest(
+// Endet der Gast bei offenem Rahmen (Ticket 09), kommt ein entladener sichtbar von selbst zurück, mit Checkpoint.
+const life = { ended: () => props.item.guestEnded, hidden: () => props.hidden }
+const guest = useInteractionGuest(
   () => props.item.interactionId,
-  () => props.item.version
+  () => props.item.version,
+  life
 )
+const { tabId, failure: guestFailure, open: openGuest } = guest
 // Die eigene Antwort im Entwurf liegt im Store und übersteht so einen Wechsel der Frage (Ticket 07); steht dort ein
 // Text, auch ein leerer, wird geschrieben.
 const writing = computed(() => store.ownDrafts[props.item.interactionId] !== undefined)
@@ -96,10 +96,10 @@ useGuestBounds(
   ({ tabId: _tab, ...bounds }) => api.interactions.reportBounds({ interactionId: props.item.interactionId, ...bounds })
 )
 
-watch(elsewhere, async (lost) => {
-  if (!lost) return
-  loseGuest()
-  // Lag der Fokus auf einem Knopf, der jetzt gesperrt ist, geht er zu „Hier öffnen“.
+watch(elsewhere, (lost) => lost && guest.lose())
+// Ist der Gast weg und lag der Fokus auf einem Knopf, der jetzt gesperrt ist oder fehlt, geht er zu „Hier öffnen“.
+watch(tabId, async (id) => {
+  if (id !== false) return
   const active = document.activeElement
   if (!(active instanceof HTMLButtonElement) || !frame.value?.contains(active)) return
   await nextTick()
@@ -108,8 +108,9 @@ watch(elsewhere, async (lost) => {
 // Wieder hier offen (etwa nach einem Wechsel der Frage): Das alte „In anderem Fenster“ gilt nicht mehr.
 watch(tabId, (id) => id && elsewhere.value && store.forget(props.item.interactionId))
 
-/** Holt den Gast zurück in dieses Fenster. */
-function reopen(): void {
+/** Holt den Gast zurück in dieses Fenster; nach einer Dateifreigabe lädt er neu, mit seinem Checkpoint (Ticket 09). */
+function reopen(restart = false): void {
+  if (restart) store.stopGuest(props.item.interactionId)
   store.forget(props.item.interactionId)
   void openGuest()
 }
@@ -173,15 +174,29 @@ function mainShortcut(event: KeyboardEvent): void {
       </div>
       <div v-else-if="tabId === false" class="surface-notice">
         <p class="notice">
-          {{ elsewhere ? t.interactions.elsewhere : (guestFailure?.message ?? t.interactions.pageUnavailable) }}
+          {{
+            elsewhere
+              ? t.interactions.elsewhere
+              : item.guestEnded
+                ? t.interactions.pageEnded[item.guestEnded]
+                : (guestFailure?.message ?? t.interactions.pageUnavailable)
+          }}
         </p>
-        <button ref="reopenButton" type="button" class="button" data-test="reopen" @click="reopen">
+        <button ref="reopenButton" type="button" class="button" data-test="reopen" @click="reopen()">
           {{ elsewhere ? t.interactions.reopen : t.interactions.reload }}
         </button>
       </div>
     </div>
 
     <footer class="frame-foot">
+      <InteractionFiles
+        v-if="open"
+        class="files"
+        :item="item"
+        :locked="locked"
+        :guest="tabId"
+        @decided="reopen(true)"
+      />
       <div class="preview" :aria-label="t.interactions.preview" role="group">
         <span class="preview-label" data-test="recipient">{{ recipient }}</span>
         <span class="preview-value" :data-test="preview.test">{{ preview.text }}</span>
@@ -230,6 +245,15 @@ function mainShortcut(event: KeyboardEvent): void {
         </div>
       </form>
       <div v-else-if="open" class="actions">
+        <button
+          v-if="tabId && !elsewhere"
+          type="button"
+          class="button quiet"
+          data-test="stop-page"
+          @click="store.stopGuest(item.interactionId)"
+        >
+          {{ t.interactions.stopPage }}
+        </button>
         <button type="button" class="button quiet" @click="$emit('later')">{{ t.interactions.later }}</button>
         <button type="button" class="button quiet" :disabled="locked" @click="act('decline', $event)">
           {{ t.interactions.decline }}
@@ -287,6 +311,10 @@ function mainShortcut(event: KeyboardEvent): void {
   align-items: center;
   justify-content: space-between;
   gap: 8px 14px;
+}
+
+.files {
+  width: 100%;
 }
 
 .preview {

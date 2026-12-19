@@ -94,7 +94,7 @@ test.describe('Eigenschaft › Interaktionsgast abgeschottet', () => {
       expect(results['outside']).toBe('undefined')
     })
 
-    await test.step('Weder Node noch die App-Brücke; das SDK hat nur select und request', async () => {
+    await test.step('Weder Node noch die App-Brücke; das SDK hat nur select, request, saveState und restoreState', async () => {
       expect(await probe('gast-a', 'runtime')).toEqual({
         require: 'undefined',
         process: 'undefined',
@@ -102,7 +102,7 @@ test.describe('Eigenschaft › Interaktionsgast abgeschottet', () => {
         buffer: 'undefined',
         electron: 'undefined',
         ipcRenderer: 'undefined',
-        sdk: ['request', 'select'],
+        sdk: ['request', 'restoreState', 'saveState', 'select'],
         frozen: true,
         origin: 'null',
         alert: 'undefined'

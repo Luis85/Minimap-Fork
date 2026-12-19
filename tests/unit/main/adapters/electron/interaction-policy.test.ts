@@ -360,6 +360,15 @@ describe('Dateien des Pakets über das eigene Schema', () => {
     expect(text.indexOf('minimap')).toBeLessThan(text.indexOf('seite()'))
   })
 
+  it('gibt dem SDK den Checkpoint des Gastes mit (Ticket 09)', async () => {
+    const files = fakeFiles(new TextEncoder().encode('<!doctype html><p>x</p>'))
+    const restored = { step: 'details', values: { name: 'Ada' } }
+    const html = 'minimap-interaction://package/index.html'
+    const text = await (await packageResponse(files, 'C:/pakete/p1', html, restored)).text()
+    expect(text).toBe(`<!doctype html>${withGuestSdk('', restored)}<p>x</p>`)
+    expect(text).toContain('"step":"details"')
+  })
+
   it.each([
     ['zu groß', fakeFiles({ reason: 'too-large' })],
     ['fehlt, ein Verweis, ein harter Link oder ein Ordner', fakeFiles({ reason: 'missing' })]

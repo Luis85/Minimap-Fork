@@ -115,6 +115,32 @@ export function interactionDriver(main) {
 
     proposals: () => main(() => JSON.parse(JSON.stringify(globalThis.__minimapInteractionGuests.proposals))),
 
+    restore: (instance, state) =>
+      main(
+        (_electron, [instance, state]) => void globalThis.__minimapInteractionGuests.restored.set(instance, state),
+        [instance, state]
+      ),
+
+    memory: (instance) =>
+      main((electron, instance) => {
+        const name = globalThis.__minimapInteractionGuests.partitionOf(instance)
+        const partition = name && electron.session.fromPartition(name)
+        const contents = electron.webContents
+          .getAllWebContents()
+          .find((found) => !found.isDestroyed() && found.session === partition)
+        if (!contents) return undefined
+        const pid = contents.getOSProcessId()
+        const metric = electron.app.getAppMetrics().find((process) => process.pid === pid)
+        return metric && { pid, workingSetKb: metric.memory.workingSetSize, privateKb: metric.memory.privateBytes }
+      }, instance),
+
+    timedClose: (instance) =>
+      main(async (_electron, instance) => {
+        const started = Date.now()
+        await globalThis.__minimapInteractionGuests.host.close(`interaktion-${instance}`)
+        return Date.now() - started
+      }, instance),
+
     close: (instance) =>
       main(
         (_electron, instance) => globalThis.__minimapInteractionGuests.host.close(`interaktion-${instance}`),

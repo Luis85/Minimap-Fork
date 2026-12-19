@@ -14,6 +14,7 @@ import { sessionIdSchema } from '../brands'
 import { readAnswerSchema } from './answer-schema'
 import { jsonLength } from './canonical-json'
 import { readEvent, type InteractionEvent } from './events'
+import { guestCheckpointSchema } from './guest-checkpoint'
 import { counterSchema, cursorSchema, interactionIdSchema, localIdSchema } from './ids'
 import { INTERACTION_STATES, MAIN_ACTION_MAX, readContent, type Interaction } from './interaction'
 import { LEVELS, PURPOSES, WAIT_MODES } from './purposes'
@@ -72,7 +73,9 @@ const checkpointViewSchema = v.pipe(
     step: v.optional(localIdSchema),
     branches: v.strictObject({ active: entries(branchSchema), inactive: entries(branchSchema) }),
     attempt: v.optional(attemptSchema),
-    report: v.optional(reportSchema)
+    report: v.optional(reportSchema),
+    /** Der Checkpoint des Gastes einer Custom-Seite (Ticket 09): Schritt, Formularwerte, Fokusanker je Fassung. */
+    guest: v.optional(guestCheckpointSchema)
   }),
   v.check(({ branches }) => !Object.keys(branches.active).some((id) => Object.hasOwn(branches.inactive, id))),
   v.check((view) => jsonLength(view) <= MAX_VIEW_LENGTH)

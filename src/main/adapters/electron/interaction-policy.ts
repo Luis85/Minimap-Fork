@@ -24,6 +24,7 @@
 import type { Session, WebContents } from 'electron'
 import type { Refused } from '../../../shared/file-problem'
 import { withGuestSdk, type GuestProposal } from '../../../shared/interactions/guest-bridge'
+import type { GuestState } from '../../../shared/interactions/guest-checkpoint'
 import {
   INTERACTION_SCHEME,
   PACKAGE_CSP,
@@ -57,15 +58,21 @@ type PackageFiles = Pick<InteractionPackages, 'read'>
  * Die Antwort des Schemas: eine Datei des Pakets unter `root` (dem Stand des
  * Pakets, `InteractionPackages.snapshot`), genau die geprüfte Datei ohne
  * Verweis und harten Link (`read`), höchstens `PACKAGE_FILE_BYTES`; alles
- * andere 404. Eine HTML-Datei bekommt das SDK als erstes Skript.
+ * andere 404. Eine HTML-Datei bekommt das SDK als erstes Skript, mit dem Checkpoint `restored` des Gastes
+ * (Ticket 09), den `minimap.restoreState` zurückgibt.
  */
-export async function packageResponse(files: PackageFiles, root: string, url: string): Promise<Response> {
+export async function packageResponse(
+  files: PackageFiles,
+  root: string,
+  url: string,
+  restored?: GuestState
+): Promise<Response> {
   const file = packageFileOf(url)
   if (!file) return new Response(null, { status: 404 })
   const read = await files.read(root, file.entry, PACKAGE_FILE_BYTES)
   if ('reason' in read) return new Response(null, { status: 404 })
   const html = file.type.startsWith('text/html')
-  const body = html ? new TextEncoder().encode(withGuestSdk(new TextDecoder().decode(read))) : read
+  const body = html ? new TextEncoder().encode(withGuestSdk(new TextDecoder().decode(read), restored)) : read
   return new Response(new Uint8Array(body), {
     status: 200,
     headers: { ...PACKAGE_HEADERS, 'Content-Type': file.type }
@@ -101,9 +108,12 @@ interface InteractionPolicyParts {
   proposals(instance: string, proposal: GuestProposal): void
   /** Die freigegebenen Dateikopien je Gast (Ticket 10); ohne gibt es keine. */
   copies?: GuestCopies
+  /** Der Checkpoint, den ein neuer Gast dieser Instanz zurückbekommt (Ticket 09); ohne keiner. */
+  restored?(instance: string): GuestState | undefined
 }
 
-export function createInteractionPolicy({ files, proxy, proposals, copies }: InteractionPolicyParts): GuestPolicy {
+export function createInteractionPolicy(parts: InteractionPolicyParts): GuestPolicy {
+  const { files, proxy, proposals, copies } = parts
   /** Gäste, deren Haken aus `prepareGuest` alle stehen. Nur ihre Anfragen gehen durch. */
   const guarded = new Set<number>()
   /** Instanz und Paketwurzel je Gast, gesetzt in `prepareGuest`. */
@@ -142,7 +152,7 @@ export function createInteractionPolicy({ files, proxy, proposals, copies }: Int
       const owner = taken.get(partition)
       if (!owner) return new Response(null, { status: 404 })
       if (grantedFileOf(request.url)) return copyResponse(copies, owner.instance, request.url)
-      return packageResponse(files, owner.root, request.url)
+      return packageResponse(files, owner.root, request.url, parts.restored?.(owner.instance))
     })
     const port = await proxy.port()
     if (port === undefined) return false

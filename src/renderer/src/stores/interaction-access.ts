@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import * as v from 'valibot'
 import { computed, ref, shallowRef } from 'vue'
 import type { InteractionAccessState } from '../../../shared/contract/interaction-access'
+import type { FileAccessItem, FileDecision } from '../../../shared/interactions/file-access'
 import type { ActivationChoice } from '../../../shared/interactions/activation'
 import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { providerId } from '../../../shared/sessions/native-values'
@@ -60,5 +61,47 @@ export const useInteractionAccessStore = defineStore('interaction-access', () =>
     }
   }
 
-  return { state, status, follow, choose }
+  /** Die Dateien, die eine Custom-Seite als Kopie braucht, je Frage mit Entscheidung (Ticket 10, im Rahmen aus 09). */
+  const files = shallowRef<Record<string, FileAccessItem[]>>({})
+  /** Welche Datei gerade entschieden wird (`<Frage>/<Datei>`); solange sind ihre Knöpfe aus. */
+  const deciding = ref<string>()
+
+  /** Merkt die Dateien einer Frage; ein Grund (fremde Frage, ohne Kopien) ändert nichts. */
+  const keepFiles = (interactionId: string, read: FileAccessItem[] | { reason: string } | undefined): boolean => {
+    if (!Array.isArray(read)) return false
+    files.value = { ...files.value, [interactionId]: read }
+    return true
+  }
+
+  /** Liest die Dateien einer Frage; eine fremde oder unbekannte Frage hat keine. */
+  async function loadFiles(interactionId: string): Promise<void> {
+    try {
+      if (!keepFiles(interactionId, await api.interactionAccess.files({ interactionId }))) keepFiles(interactionId, [])
+    } catch (error) {
+      reportError('Dateien einer Entscheidung lesen', error)
+    }
+  }
+
+  /** Entscheidet für eine Datei der gezeigten Fassung; `true`, wenn es galt (dann lädt der Rahmen den Gast neu). */
+  async function decideFile(
+    interactionId: string,
+    version: number,
+    fileId: string,
+    choice: FileDecision | 'revoke'
+  ): Promise<boolean> {
+    deciding.value = `${interactionId}/${fileId}`
+    try {
+      return keepFiles(
+        interactionId,
+        await api.interactionAccess.decideFile({ interactionId, version, fileId, choice })
+      )
+    } catch (error) {
+      reportError('Datei einer Entscheidung freigeben', error)
+      return false
+    } finally {
+      deciding.value = undefined
+    }
+  }
+
+  return { state, status, follow, choose, files, deciding, loadFiles, decideFile }
 })
