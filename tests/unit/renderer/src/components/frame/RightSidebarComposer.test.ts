@@ -85,6 +85,12 @@ describe('RightSidebarComposer', () => {
     expect(wrapper.get('[role=status]').text()).toContain('nicht gestartet')
     expect(wrapper.get('textarea').element.value).toBe('Hallo')
     expect(useRightSidebarStore(pinia).sessionId).toBeUndefined()
+    const pending = () => useNativeChatStore(pinia).draftFor(useSidebarChatStore(pinia).draftId)
+    expect(pending().references).toEqual([{ kind: 'quote', text: 'Was ich gerade sehe:\nAlle Sessions' }])
+    await wrapper.get('.page-chip').trigger('click')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(pending().references).toEqual([])
     wrapper.unmount()
   })
 

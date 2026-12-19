@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, useTemplateRef, watch } from 'vue'
+import { computed, onMounted, provide, useTemplateRef, watch } from 'vue'
+import { pageAwareKey } from '../../composables/use-page-context'
 import { targets } from '../../../../shared/provider-settings'
 import { useMessages } from '../../composables/use-i18n'
 import { useEnvironmentStore } from '../../stores/environment'
@@ -7,12 +8,14 @@ import { useSidebarChatStore } from '../../stores/sidebar-chat'
 import NativeComposer from '../sessions/NativeComposer.vue'
 
 const chat = useSidebarChatStore()
+provide(pageAwareKey, true)
 const environment = useEnvironmentStore()
 const t = useMessages()
 const composer = useTemplateRef('composer')
 const words = computed(() => t.value.sessionDialogs.newSession.native)
 const status = computed(() => {
   if (chat.problem === 'start-failed') return words.value.startFailed
+  if (chat.problem === 'denied') return t.value.failures.common.executionDenied
   if (chat.problem === 'unavailable')
     return chat.provider === targets.claudeChat.instanceId ? words.value.claude.unavailable : words.value.unavailable
   if (chat.checking) return words.value.checking
@@ -28,7 +31,11 @@ defineExpose({ focus: () => composer.value?.focus() })
 </script>
 
 <template>
-  <div class="sidebar-composer">
+  <!-- War der Anbieter nicht erreichbar, prüft der nächste Fokus erneut. -->
+  <div
+    class="sidebar-composer"
+    @focusin="chat.problem && chat.problem !== 'start-failed' && !chat.checking && chat.prepare()"
+  >
     <p v-if="status" class="composer-status" role="status">{{ status }}</p>
     <NativeComposer
       :key="chat.draftId"
@@ -42,7 +49,6 @@ defineExpose({ focus: () => composer.value?.focus() })
       :busy="chat.starting"
       :draft-provider="chat.providerId"
       :catalog="chat.catalog"
-      page-aware
       @submit="chat.send()"
     />
   </div>

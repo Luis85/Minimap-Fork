@@ -20,7 +20,7 @@ import { useSessionsStore } from './sessions'
 const LIST_WAIT_MS = 10_000
 
 type Opened = { provider: string; id: SessionId }
-type SidebarChatProblem = 'unavailable' | 'start-failed'
+type SidebarChatProblem = 'unavailable' | 'denied' | 'start-failed'
 
 const draftKey = () => parse(nativeSessionId, crypto.randomUUID())
 
@@ -65,7 +65,8 @@ export const useSidebarChatStore = defineStore('sidebarChat', () => {
       const options = 'value' in result ? nextOptions(result.value, draft.value.options) : undefined
       if (!options || !('value' in result)) {
         capabilities.value = undefined
-        problem.value = 'unavailable'
+        // Die Regeln des Ordners erlauben keinen Agenten: ein anderes Wort als ein fehlendes Claude Code.
+        problem.value = 'reason' in result && result.reason === 'permission-required' ? 'denied' : 'unavailable'
         return
       }
       capabilities.value = result.value
@@ -127,7 +128,10 @@ export const useSidebarChatStore = defineStore('sidebarChat', () => {
       draftId.value = draftKey()
       opened = undefined
       void providers.remember(chosen)
-      await useRightSidebarStore().showSession(session)
+      const sidebar = useRightSidebarStore()
+      await sidebar.showSession(session)
+      // Zeigt die Leiste sie nicht, sendet ihr Chat den Auftrag auch später nicht von selbst.
+      if (sidebar.sessionId !== sessionId) chat.takeSendOnOpen(sessionId)
       void prepare()
     } catch {
       problem.value = 'start-failed'

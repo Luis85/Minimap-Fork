@@ -1,18 +1,35 @@
 <script setup lang="ts">
+import { inject, nextTick } from 'vue'
 import { Eye, EyeOff } from '@lucide/vue'
+import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
+import { attachPage, pageAwareKey, usePageContext } from '../../composables/use-page-context'
+import type { SessionId } from '../../../../shared/brands'
+import { useNativeChatStore } from '../../stores/native-chat'
 
-defineProps<{
-  label: string
-  included: boolean
-  actions: { key: string; title: string; prompt: string }[]
-  words: { chip: string; include: string; exclude: string; quickActions: string }
+const props = defineProps<{
+  sessionId: SessionId
+  capabilities: NativeCapabilities | undefined
+  cwd: string | undefined
   disabled: boolean
 }>()
-const emit = defineEmits<{ toggle: []; action: [prompt: string] }>()
+const emit = defineEmits<{ send: [] }>()
+/** Nur in der rechten Seitenleiste; sonst zeigt und sendet der Composer keine Seite. */
+const aware = inject(pageAwareKey, false)
+const { label, actions, included, words } = usePageContext()
+const draft = useNativeChatStore().draftFor(props.sessionId)
+
+/** Eine Schnellaktion setzt ihren Auftrag vor den Entwurf und sendet, sobald der Composer ihn kennt. */
+async function run(prompt: string) {
+  if (props.disabled) return
+  draft.text = [prompt, draft.text.trim()].filter(Boolean).join('\n\n')
+  await nextTick()
+  emit('send')
+}
+defineExpose({ attach: () => aware && attachPage(draft, props.capabilities, props.cwd) })
 </script>
 
 <template>
-  <div class="page-context">
+  <div v-if="aware" class="page-context">
     <button
       type="button"
       class="button quiet small page-chip"
@@ -21,7 +38,7 @@ const emit = defineEmits<{ toggle: []; action: [prompt: string] }>()
       :aria-label="(included ? words.exclude : words.include) + ' · ' + label"
       :title="label"
       @mousedown.prevent
-      @click="emit('toggle')"
+      @click="included = !included"
     >
       <Eye v-if="included" aria-hidden="true" /><EyeOff v-else aria-hidden="true" />
       <span class="truncate">{{ words.chip }} · <bdi>{{ label }}</bdi></span>
@@ -34,7 +51,7 @@ const emit = defineEmits<{ toggle: []; action: [prompt: string] }>()
         class="button quiet small quick-action"
         :disabled="disabled"
         @mousedown.prevent
-        @click="emit('action', action.prompt)"
+        @click="run(action.prompt)"
       >
         {{ action.title }}
       </button>
