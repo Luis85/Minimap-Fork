@@ -96,5 +96,6 @@ export const interactions: InteractionMessages = {
     keepOrder: 'Keep this order',
     orderOpen: 'Order not set',
     optional: 'Optional'
-  }
+  },
+  nextVersion: { checking: 'Checking new version', blocked: 'New version blocked' }
 }

@@ -1,4 +1,5 @@
 /** Der App-Rahmen der Interaktionsseiten (agent-driven-interactions/04, bedienung.md). */
+import type { NextVersion } from '../../interactions/frame'
 import type { InteractionState } from '../../interactions/interaction'
 import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
@@ -120,7 +121,12 @@ export const interactions = {
     keepOrder: 'Reihenfolge übernehmen',
     orderOpen: 'Reihenfolge offen',
     optional: 'Optional'
-  }
+  },
+  /** Eine neue Fassung in der Veröffentlichungsprüfung (Ticket 12); die gezeigte bleibt bis zum Wechsel bedienbar. */
+  nextVersion: { checking: 'Neue Fassung wird geprüft', blocked: 'Neue Fassung gesperrt' } satisfies Record<
+    NextVersion,
+    string
+  >
 }
 
 export type InteractionMessages = typeof interactions
