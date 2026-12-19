@@ -19,7 +19,7 @@ const source = v.strictObject({
   label: blockText(500),
   revision: v.optional(identifier),
   path: v.optional(entryPath),
-  address: v.optional(v.pipe(v.string(), v.maxLength(4096), v.regex(/^https?:\/\/\S+$/i)))
+  address: v.optional(v.pipe(v.string(), v.maxLength(4096), v.regex(/^https?:\/\/\S+$/)))
 })
 
 /** Ein Auszug statt des Originals: eine Seite oder ein Zeitabschnitt. Ohne Auszug gilt der Block als Original. */
