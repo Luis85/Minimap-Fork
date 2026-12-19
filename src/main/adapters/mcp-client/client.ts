@@ -14,7 +14,7 @@ import type { McpReason, McpServer } from '../../../shared/local-agent/mcp-serve
 import type { McpCallResult, McpClients, McpConnection, McpToolInfo } from '../../ports/mcp-client'
 import { callResultOf, MCP_TEXT_MAX, toolsOf } from './reply'
 
-export interface McpClientTimes {
+interface McpClientTimes {
   /** Frist für Start und Handschlag; `npx` lädt beim ersten Start oft noch. */
   connectTimeout?: number | undefined
   /** Frist für `tools/list`. */

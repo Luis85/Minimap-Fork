@@ -24,7 +24,7 @@ const TOOL_NAME_MAX = 64
 const SEPARATOR = '__'
 
 /** Der Name eines fremden Werkzeugs im Register. */
-export const foreignToolName = (server: string, tool: string): string =>
+const foreignToolName = (server: string, tool: string): string =>
   `${server}${SEPARATOR}${tool.replace(/[^A-Za-z0-9_-]/g, '_')}`.slice(0, TOOL_NAME_MAX)
 
 /** MCP verlangt ein Objekt als Eingabe; ohne Eingabe ein leeres. */

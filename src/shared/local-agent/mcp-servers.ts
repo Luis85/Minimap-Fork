@@ -7,15 +7,15 @@
 import * as v from 'valibot'
 
 /** Längster Name eines Servers; mit dem Werkzeugnamen bleibt der Name für das Modell kurz. */
-export const MCP_SERVER_NAME_MAX = 32
+const MCP_SERVER_NAME_MAX = 32
 /** So viele Server je Liste. */
-export const MCP_SERVERS_MAX = 50
+const MCP_SERVERS_MAX = 50
 
 /**
  * Buchstaben und Ziffern, einzeln durch `-` oder `_` getrennt: kein `__` und kein `_` am Ende. So ist der Name vor
  * `__` im Werkzeugnamen eindeutig (`<server>__<werkzeug>`, `foreignToolName`).
  */
-export const mcpServerName = v.pipe(
+const mcpServerName = v.pipe(
   v.string(),
   v.maxLength(MCP_SERVER_NAME_MAX),
   v.regex(/^[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)*$/)
@@ -37,8 +37,7 @@ const httpTransport = v.object({
   url: v.pipe(v.string(), v.maxLength(2048), v.url(), v.regex(/^https?:\/\//i))
 })
 
-export const mcpTransport = v.variant('type', [stdioTransport, httpTransport])
-export type McpTransport = v.InferOutput<typeof mcpTransport>
+const mcpTransport = v.variant('type', [stdioTransport, httpTransport])
 
 export const mcpServer = v.object({ name: mcpServerName, transport: mcpTransport })
 export type McpServer = v.InferOutput<typeof mcpServer>
