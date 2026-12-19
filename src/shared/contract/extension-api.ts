@@ -2,7 +2,8 @@
  * Die Einträge der API v1 für Erweiterungen (erweiterungen/09, Q21, Architektur §6): was ein Haupt-Teil im
  * Erweiterungs-Host und ein Renderer-Teil im Fenster über ihre Verbindung erreichen. Darum für `window` und
  * `extension-host` freigeschaltet (ADR 0024); `terminal.*`, `shell.*`, PTY, Agent-Provider und rohes Git gehören nicht
- * dazu (Q21). Die Fläche für Autoren baut `createExtensionApi` (`src/shared/extension-api/client.ts`) daraus.
+ * dazu (Q21); Git nur als benannte Lesefunktion (`gitState`, architecture/132). Die Fläche für Autoren baut
+ * `createExtensionApi` (`src/shared/extension-api/client.ts`) daraus.
  *
  * Jede Anfrage nennt ihre Umgebung (`environment`, den Ordner, wie `extension-api.active` oder ein Ereignis ihn
  * liefert); der Kern prüft, dass ein Fenster sie zeigt (`not-open`). Ergebnisse sind ein Wert oder `{ reason }` aus
@@ -15,6 +16,7 @@
 import * as v from 'valibot'
 import { runnableCommandIds, type RunnableCommandId } from '../app-menu-commands'
 import { FILE_REASONS } from '../file-problem'
+import { checkoutId, checkoutState } from '../git/checkout-ids'
 import { sessionStatuses } from '../session'
 import { environment } from './events/define'
 import { event, message, none, request, schemaOf } from './define'
@@ -54,6 +56,13 @@ const jsonObject = v.pipe(
 )
 
 const read = v.union([v.object({ text: v.string(), version: v.string() }), reason(READ_REASONS)])
+
+/**
+ * Warum `git.state` nichts liest (architecture/132): kein Fenster zeigt die Umgebung, kein nutzbares Git, kein
+ * Repository, keine solche Arbeitskopie, oder Git sagte gerade nichts Festes (Sperre des Index, Operation schreibt).
+ */
+const GIT_STATE_REASONS = ['unknown-environment', 'no-git', 'not-a-repository', 'unknown-checkout', 'failed'] as const
+
 const inEnvironment = { environment }
 
 export const extensionApi = {
@@ -154,6 +163,16 @@ export const extensionApi = {
   saveData: request('extension-api.save-data', {
     in: v.object({ extension, data: jsonObject }),
     out: v.union([v.object({ saved: v.literal(true) }), reason(['failed'])]),
+    ...both
+  }),
+  /**
+   * Der Stand einer Arbeitskopie der Umgebung (architecture/132, Q21): Branch, HEAD, Zustand und Upstream als Wörter
+   * wie in `git.*`; ohne `checkout` die Umgebung selbst. Nur Lesen, kein freier Git-Befehl.
+   */
+  gitState: request('extension-api.git-state', {
+    in: v.object({ ...inEnvironment, checkout: v.optional(checkoutId) }),
+    out: v.union([checkoutState, reason(GIT_STATE_REASONS)]),
+    reads: true,
     ...both
   }),
   /** Eine Zeile ins Protokoll der App, mit der Kennung der Erweiterung; ohne Antwort, Scheitern ist folgenlos. */

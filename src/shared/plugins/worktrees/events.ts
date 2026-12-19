@@ -1,36 +1,20 @@
 /**
  * Die Ereignisse der Verwaltung der Worktrees (architecture/127): aus der Liste der Worktrees, die der Wächter des
  * Kerns (`main/git/worktree-watch.ts`) je Umgebung meldet, also auch für Worktrees, die nicht die App anlegte oder
- * entfernte. Mit `coreEvent`, weil `environment` eine Marke braucht.
+ * entfernte. Mit `coreEvent`, weil `environment` eine Marke braucht. Ein Worktree heißt nach seiner Arbeitskopie
+ * (`checkout`, der Name unter `.git/worktrees/`) wie in den Ereignissen `git.*`, nie nach seinem Ordner: Der kann
+ * außerhalb der Umgebung liegen. Branch und Kennung haben die Schemas aus `../../git/checkout-ids.ts`.
  */
-import * as v from 'valibot'
 import { coreEvent, environment } from '../../contract/events/define'
-import { isSafeRefName } from '../../git/ref-name'
+import { branchName, checkoutId } from '../../git/checkout-ids'
 
-/**
- * Ein Branch, wie `git check-ref-format --branch` ihn annähme (`isSafeRefName`), höchstens 255 Zeichen; `''`:
- * losgelöster HEAD. Dieselbe Form wie `branchName` der Erweiterung Git (architecture/131).
- */
-export const worktreeBranch = v.pipe(
-  v.string(),
-  v.maxLength(255),
-  v.regex(/^[^\s~^:?*[\\]*$/),
-  v.check((name) => name === '' || isSafeRefName(name)),
-  v.brand('BranchName')
-)
-
-/** Der Ordner des Worktrees, wie `git worktree list` ihn nennt; ein absoluter Pfad wie die Umgebung. */
-const worktree = environment
+const worktree = { environment, checkout: checkoutId, branch: branchName }
 
 export const worktreeEvents = [
   coreEvent(
     'worktrees.added',
     'A linked worktree appeared in the worktree list of an environment, created by the app or anyone else.',
-    { environment, worktree, branch: worktreeBranch }
+    worktree
   ),
-  coreEvent('worktrees.removed', 'A linked worktree is gone from the worktree list of an environment.', {
-    environment,
-    worktree,
-    branch: worktreeBranch
-  })
+  coreEvent('worktrees.removed', 'A linked worktree is gone from the worktree list of an environment.', worktree)
 ] as const

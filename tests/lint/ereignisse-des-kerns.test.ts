@@ -22,7 +22,7 @@ import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { coreEvents, eventOwner, type CoreEventName } from '@src/shared/contract/events'
 import { CORE_EVENT_NAME, coreEvent } from '@src/shared/contract/events/define'
-import { branchName, checkoutId, commitHash } from '@src/shared/plugins/git/events'
+import { branchName, checkoutId, commitHash } from '@src/shared/git/checkout-ids'
 import { sources } from './quellen'
 
 /**
@@ -141,7 +141,8 @@ describe('Ereigniskatalog: Regeln für jeden Eintrag', () => {
       expect(accepts(commitHash, text), text).toBe(false)
     }
     for (const id of ['', 'board-2']) expect(accepts(checkoutId, id), id).toBe(true)
-    for (const path of ['/repo/wt', 'C:\\wt', '../wt', 'a\u0000b']) expect(accepts(checkoutId, path), path).toBe(false)
+    for (const path of ['/repo/wt', 'C:\\wt', '../wt', '.', '..', 'a\u0000b'])
+      expect(accepts(checkoutId, path), path).toBe(false)
   })
 
   it('die Regel der Sprache erkennt deutsche Sätze', () => {

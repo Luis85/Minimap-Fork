@@ -1,6 +1,8 @@
 /**
  * `worktrees.added` und `worktrees.removed` (architecture/127): aus der Liste, die die Wächter des Kerns je Umgebung
  * melden (`createWorktreeViews`, wie in `worktree-watch.ts`), über den Schalter der Liste und den Ersatz des Sinks.
+ * Der Worktree heißt wie in `git.*` nach seiner Arbeitskopie (`checkout`, der Name unter `.git/worktrees/`), nie nach
+ * seinem Pfad.
  */
 import { describe, expect, it, vi } from 'vitest'
 import { createWorktreeViews } from '@src/main/git/worktree-views'
@@ -8,6 +10,7 @@ import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import { defineMainPlugin } from '@src/main/ipc/plugins/define'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
 import { worktreesMain } from '@src/main/ipc/plugins/worktrees'
+import type { GitFiles } from '@src/main/ports/git-files'
 import { createSettings } from '@src/main/settings'
 import { absolutePath } from '@src/shared/brands'
 import { gitPlugin } from '@src/shared/plugins/git'
@@ -31,11 +34,53 @@ const view = (path: string, branch: string | null = `minimap/${path.split('/').p
   since: 0
 })
 
-function setUp() {
+/**
+ * Das Repository `/repo` mit seinen Worktrees unter `/w/<ordner>`: Jeder Ordner hat eine Datei `.git` mit `gitdir:`
+ * auf `/repo/.git/worktrees/<name>`, und dort zeigt `gitdir` zurück. Der Name ist der des Ordners, außer in `names`.
+ */
+function repository(names: Record<string, string> = {}) {
+  const state = { repo: true, folders: new Set<string>(), admins: new Set<string>() }
+  const nameOf = (folder: string) => names[folder] ?? folder
+  const folderOf = (name: string) => Object.entries(names).find(([, given]) => given === name)?.[0] ?? name
+  const files: Pick<GitFiles, 'kind' | 'readText'> = {
+    kind: async (entry) => {
+      if (/^[\\/]repo$/.test(entry)) return state.repo ? 'directory' : undefined
+      if (/^[\\/]repo[\\/]\.git$/.test(entry)) return state.repo ? 'directory' : undefined
+      const folder = /^[\\/]w[\\/]([^\\/]+)[\\/]\.git$/.exec(entry)?.[1]
+      return folder && state.folders.has(folder) ? 'file' : undefined
+    },
+    readText: async (entry) => {
+      const folder = /^[\\/]w[\\/]([^\\/]+)[\\/]\.git$/.exec(entry)?.[1]
+      if (folder && state.folders.has(folder)) return `gitdir: /repo/.git/worktrees/${nameOf(folder)}\n`
+      const admin = /^[\\/]repo[\\/]\.git[\\/]worktrees[\\/]([^\\/]+)[\\/]gitdir$/.exec(entry)?.[1]
+      return admin && state.repo && state.admins.has(admin) ? `/w/${folderOf(admin)}/.git\n` : undefined
+    }
+  }
+  return {
+    files,
+    state,
+    /** Legt Ordner und Eintrag im Git-Ordner an. */
+    add(...folders: string[]) {
+      for (const folder of folders) {
+        state.folders.add(folder)
+        state.admins.add(nameOf(folder))
+      }
+    }
+  }
+}
+
+/** Bis alle Blicke der Erweiterung durch sind: Die Kennung liest sie aus Dateien. */
+const settled = async () => {
+  for (let round = 0; round < 30; round++) await new Promise((done) => setImmediate(done))
+}
+
+function setUp(names: Record<string, string> = {}) {
   const lists = createWorktreeViews<string>()
+  const git = repository(names)
   const log = { error: vi.fn(), info: vi.fn() }
   const parts = {
     worktrees: lists as never,
+    gitFiles: git.files,
     registry: { environmentOf: () => ({ path: absolutePath(repo), name: 'repo' }) },
     system: { shell: { openPath: vi.fn() } },
     worktreeHolds: { held: {} as never }
@@ -46,54 +91,110 @@ function setUp() {
   routeHarness((router) =>
     switchMainPlugins([gitStandIn, worktreesMain], router, parts as never, log, { settings, events, contributions })
   )
-  /** Ein Fenster der Umgebung meldet seine Liste. */
-  const show = (...views: ViewWithChanges[]) => lists.setViews('fenster', repo, views)
-  return { lists, events, settings, contributions, show }
+  /** Ein Fenster der Umgebung meldet seine Liste; die Ordner der Worktrees gibt es dann. */
+  const show = async (...views: ViewWithChanges[]) => {
+    git.add(...views.map((shown) => shown.path.split('/').pop() ?? ''))
+    lists.setViews('fenster', repo, views)
+    await settled()
+  }
+  return { lists, events, settings, contributions, show, git }
 }
 
 describe('Ereignisse der Worktrees (architecture/127)', () => {
-  it('die erste Liste ist der Stand; danach je neuem Ordner added, je fehlendem removed', () => {
+  it('die erste Liste ist der Stand; danach je neuem Worktree added, je fehlendem removed, mit seiner Kennung', async () => {
     const { events, show } = setUp()
-    show(view('/w/a'))
+    await show(view('/w/a'))
     expect(events.events).toEqual([])
-    show(view('/w/a'), view('/w/b'))
-    expectEvent(events, 'worktrees.added', { environment: repo, worktree: '/w/b', branch: 'minimap/b' })
-    show(view('/w/b'))
-    expectEvent(events, 'worktrees.removed', { environment: repo, worktree: '/w/a', branch: 'minimap/a' })
+    await show(view('/w/a'), view('/w/b'))
+    expectEvent(events, 'worktrees.added', { environment: repo, checkout: 'b', branch: 'minimap/b' })
+    await show(view('/w/b'))
+    expectEvent(events, 'worktrees.removed', { environment: repo, checkout: 'a', branch: 'minimap/a' })
     expect(events.names()).toEqual(['worktrees.added', 'worktrees.removed'])
   })
 
-  it('ein anderer Branch oder Zustand im selben Ordner ist kein Ereignis; ohne Branch steht ein leerer', () => {
+  it('die Nutzlast nennt keinen Pfad: die Kennung ist der Name unter .git/worktrees/, wie in git.*', async () => {
+    const { events, show, git } = setUp({ b: 'b1' })
+    await show(view('/w/a'))
+    await show(view('/w/a'), view('/w/b'))
+    const [added] = expectEvent(events, 'worktrees.added', { checkout: 'b1' })
+    expect(added?.payload).toEqual({ environment: repo, checkout: 'b1', branch: 'minimap/b' })
+    // Der Ordner ist schon weg, wenn die Liste ihn nicht mehr nennt: Die Kennung bleibt die gesehene.
+    git.state.folders.delete('b')
+    git.state.admins.delete('b1')
+    await show(view('/w/a'))
+    const [removed] = expectEvent(events, 'worktrees.removed', { checkout: 'b1' })
+    expect(Object.keys(removed?.payload ?? {}).sort()).toEqual(['branch', 'checkout', 'environment'])
+  })
+
+  it('fehlt der Ordner eines neuen Worktrees schon, nennt der Git-Ordner seine Kennung; sonst kein Ereignis', async () => {
+    const { events, show, git, lists } = setUp()
+    await show(view('/w/a'))
+    git.state.admins.add('weg')
+    lists.setViews('fenster', repo, [view('/w/a'), view('/w/weg'), view('/w/fremd')])
+    await settled()
+    expectEvent(events, 'worktrees.added', { checkout: 'weg' })
+    expect(events.names()).toEqual(['worktrees.added'])
+  })
+
+  it('ein anderer Branch oder Zustand im selben Ordner ist kein Ereignis; ohne Branch steht ein leerer', async () => {
     const { events, show } = setUp()
-    show(view('/w/a'))
-    show(view('/w/a', 'anders'))
-    show({ ...view('/w/a', 'anders'), state: { kind: 'missing' } } as ViewWithChanges)
+    await show(view('/w/a'))
+    await show(view('/w/a', 'anders'))
+    await show({ ...view('/w/a', 'anders'), state: { kind: 'missing' } } as ViewWithChanges)
     expect(events.events).toEqual([])
-    show(view('/w/a', 'anders'), view('/w/c', null))
-    expectEvent(events, 'worktrees.added', { worktree: '/w/c', branch: '' })
+    await show(view('/w/a', 'anders'), view('/w/c', null))
+    expectEvent(events, 'worktrees.added', { checkout: 'c', branch: '' })
   })
 
-  it('schließt das letzte Fenster, vergisst sie den Stand: kein removed, das nächste Fenster setzt neu an', () => {
+  it('nennt die Liste einen Branch, den Git nicht annähme, bleibt der Worktree, wie er war: kein removed', async () => {
+    const { events, show } = setUp()
+    await show(view('/w/a'))
+    await show(view('/w/a', 'zwei Wörter'))
+    await show(view('/w/a', 'zwei Wörter'), view('/w/b'))
+    expect(events.names()).toEqual(['worktrees.added'])
+  })
+
+  it('schließt das letzte Fenster, vergisst sie den Stand: kein removed, das nächste Fenster setzt neu an', async () => {
     const { lists, events, show } = setUp()
-    show(view('/w/a'), view('/w/b'))
+    await show(view('/w/a'), view('/w/b'))
     lists.setViews('fenster', repo, undefined)
+    await settled()
     expectNoEvent(events, 'worktrees.removed')
-    show(view('/w/a'))
+    await show(view('/w/a'))
     expect(events.events).toEqual([])
   })
 
-  it('abgeschaltet meldet sie nichts; eingeschaltet ohne Nachmeldung, die nächste Änderung genau einmal', () => {
+  it('fehlt der Ordner der Umgebung, meldet die leere Liste kein removed; kommt er wieder, kein added', async () => {
+    const { lists, events, show, git } = setUp()
+    await show(view('/w/a'), view('/w/b'))
+    // So meldet der Wächter einen fehlenden Hauptordner (`readWorktrees`): eine leere Liste.
+    git.state.repo = false
+    lists.setViews('fenster', repo, [])
+    await settled()
+    lists.setViews('fenster', repo, [])
+    await settled()
+    expect(events.events).toEqual([])
+    git.state.repo = true
+    await show(view('/w/a'), view('/w/b'))
+    expect(events.events).toEqual([])
+    await show(view('/w/a'))
+    expect(events.names()).toEqual(['worktrees.removed'])
+    expectEvent(events, 'worktrees.removed', { checkout: 'b' })
+  })
+
+  it('abgeschaltet meldet sie nichts; eingeschaltet ohne Nachmeldung, die nächste Änderung genau einmal', async () => {
     const { events, settings, contributions, show } = setUp()
     contributions.environmentOpened(absolutePath(repo))
-    show(view('/w/a'))
+    await show(view('/w/a'))
     settings.set('disabledPlugins', ['worktrees'])
-    show(view('/w/a'), view('/w/b'))
+    await show(view('/w/a'), view('/w/b'))
     expect(events.events).toEqual([])
 
     settings.set('disabledPlugins', [])
+    await settled()
     expect(events.events).toEqual([])
-    show(view('/w/a'), view('/w/b'), view('/w/c'))
+    await show(view('/w/a'), view('/w/b'), view('/w/c'))
     expect(events.names()).toEqual(['worktrees.added'])
-    expectEvent(events, 'worktrees.added', { worktree: '/w/c' })
+    expectEvent(events, 'worktrees.added', { checkout: 'c' })
   })
 })

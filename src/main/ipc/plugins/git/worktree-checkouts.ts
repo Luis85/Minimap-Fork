@@ -4,15 +4,14 @@
  * Die Sicht nennt Branch und Commit; Zustand und Upstream eines Worktrees liest er nicht so, wie die Ereignisse sie
  * brauchen (Konflikt, laufende Operation), darum melden verknüpfte Worktrees nur `git.branch-changed` und
  * `git.head-moved`. Die Kennung ist der Name des Worktrees unter `.git/worktrees/`, nie sein Pfad: Der kann außerhalb
- * der Umgebung liegen.
+ * der Umgebung liegen. Dieselbe Ableitung wie `worktrees.*` (`checkoutIdOfFolder`).
  */
 import path from 'node:path'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { environment as environmentSchema } from '../../../../shared/contract/events/define'
-import { checkoutIdOf, type CheckoutFacts } from '../../../../shared/git/checkout-facts'
-import { locateGit } from '../../../../shared/git/git-location'
-import type { Worktrees } from '../../../git'
+import type { CheckoutFacts } from '../../../../shared/git/checkout-facts'
+import { checkoutIdOfFolder, type Worktrees } from '../../../git'
 import type { Disposable } from '../../../ports/disposable'
 import type { GitFiles } from '../../../ports/git-files'
 import type { GitEvents } from './events'
@@ -33,8 +32,8 @@ export function followLinkedCheckouts(
   const idOf = (folder: string): Promise<string> => {
     const known = ids.get(folder)
     if (known) return known
-    const read = locateGit(folder, files, path).then(
-      (found) => (found?.gitDir ? checkoutIdOf(found.gitDir) : ''),
+    const read = checkoutIdOfFolder(folder, files, path).then(
+      (id) => id ?? '',
       () => ''
     )
     ids.set(folder, read)

@@ -1,18 +1,20 @@
 /**
  * Baut aus dem Zusammenbau, was die Routen der API v1 brauchen (erweiterungen/09): Tickets lesen wie die Karten
  * (`board.read`), schreiben über `writeTicket` (`updateTicket`, mit dem Worktree der geltenden Fassung), danach den
- * Stand den Fenstern der Umgebung melden; Vorlagen aus Repository und lokalem Ordner zusammengeführt.
+ * Stand den Fenstern der Umgebung melden; Vorlagen aus Repository und lokalem Ordner zusammengeführt; Git lesen mit
+ * `readCheckoutState` (architecture/132).
  */
 import type { AbsolutePath } from '../../../shared/brands'
 import { processLanguage } from '../../../shared/i18n/current'
 import { mergeTemplates } from '../../../shared/workflow/templates'
+import { readCheckoutState } from '../../git'
 import { localTemplates, readTemplateLists, updateTicket, workflowConfigOf, type Board } from '../../workflow'
 import type { RouteDependencies } from './all'
 import type { ExtensionApiParts } from './extension-api'
 
 type Parts = Pick<
   RouteDependencies,
-  'registry' | 'files' | 'list' | 'board' | 'commands' | 'appData' | 'appFiles' | 'log'
+  'registry' | 'files' | 'list' | 'board' | 'commands' | 'appData' | 'appFiles' | 'log' | 'gitCli' | 'gitFiles'
 > & { board: Pick<Board, 'read' | 'state' | 'watch'> }
 
 export function extensionApiParts(parts: Parts): ExtensionApiParts {
@@ -41,6 +43,10 @@ export function extensionApiParts(parts: Parts): ExtensionApiParts {
     templates: async (environment) => {
       const lists = await readTemplateLists(files, environment, localTemplates(parts))
       return mergeTemplates(lists.repo, lists.local)
+    },
+    git: {
+      state: (environment, checkout) =>
+        readCheckoutState(environment, checkout, { cli: parts.gitCli, files: parts.gitFiles })
     },
     commands: parts.commands,
     appData,

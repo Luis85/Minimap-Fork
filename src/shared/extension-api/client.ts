@@ -17,6 +17,7 @@ import { onceVia, type OnOptions } from '../contract/events/subscribe'
 import { sessionIdFrom, type EventId } from '../brands'
 import { environment as environmentSchema } from '../contract/events/define'
 import { filledEntry } from '../contract/values'
+import { checkoutId } from '../git/checkout-ids'
 import type { Ticket, TicketWriteResult } from '../workflow/model'
 import type {
   ExtensionApi,
@@ -316,6 +317,15 @@ export function createExtensionApi(
       warn: (text) => area.log({ extension, level: 'warn', text }),
       info: (text) => area.log({ extension, level: 'info', text }),
       debug: (text) => area.log({ extension, level: 'debug', text })
+    },
+    git: {
+      async state(raw, rawCheckout) {
+        const environment = asEnvironment(raw)
+        if (!environment) return { reason: 'unknown-environment' }
+        if (rawCheckout === undefined) return area.gitState({ environment })
+        const checkout = branded(checkoutId, rawCheckout)
+        return checkout === undefined ? { reason: 'unknown-checkout' } : area.gitState({ environment, checkout })
+      }
     },
     events,
     workflows: {
