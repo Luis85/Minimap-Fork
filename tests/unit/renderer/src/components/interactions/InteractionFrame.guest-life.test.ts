@@ -103,11 +103,24 @@ describe('Dateien der Seite im Rahmen (Ticket 10)', () => {
     expect(row.findAll('button').map((button) => button.text())).toEqual(['Ablehnen', 'Einmal', 'Bis Widerruf'])
   })
 
+  /** Wie der Hauptprozess: Freigaben gelten bis zum Widerruf, eine einmalige verbraucht das nächste Öffnen. */
+  function grants(api: ReturnType<typeof mountFrame>['api']) {
+    let decision: FileAccessItem['decision'] = 'ask'
+    let guests = 0
+    api.answer(interactionAccess.files, () => [{ ...file, decision }])
+    api.answer(interactionAccess.decideFile, ({ choice }) => {
+      decision = choice === 'revoke' ? 'ask' : choice
+      return [{ ...file, decision }]
+    })
+    api.answer(interactions.open, () => {
+      if (decision === 'once') decision = 'ask'
+      return { tabId: `g${++guests}` }
+    })
+  }
+
   it('eine Freigabe gilt für die gezeigte Fassung, danach lädt die Seite neu; Widerrufen nimmt sie zurück', async () => {
     const { wrapper, api } = mountFrame(base, [file])
-    api.answer(interactionAccess.decideFile, ({ choice }) => [
-      { ...file, decision: choice === 'revoke' ? 'ask' : choice }
-    ])
+    grants(api)
     await flushPromises()
     await wrapper.get('[data-test="file-interaction"]').trigger('click')
     await flushPromises()
@@ -123,6 +136,16 @@ describe('Dateien der Seite im Rahmen (Ticket 10)', () => {
     await wrapper.get('[data-test="file-revoke"]').trigger('click')
     await flushPromises()
     expect(api.interactionAccess.decideFile).toHaveBeenLastCalledWith(expect.objectContaining({ choice: 'revoke' }))
+    expect(wrapper.get('[data-test="file-liste"] [role="status"]').text()).toBe('Nicht entschieden')
+  })
+
+  it('liest die Dateien nach dem Neuladen neu: eine einmalige Freigabe ist danach verbraucht', async () => {
+    const { wrapper, api } = mountFrame(base, [file])
+    grants(api)
+    await flushPromises()
+    await wrapper.get('[data-test="file-once"]').trigger('click')
+    await flushPromises()
+    expect(api.interactions.open).toHaveBeenCalledTimes(2)
     expect(wrapper.get('[data-test="file-liste"] [role="status"]').text()).toBe('Nicht entschieden')
   })
 

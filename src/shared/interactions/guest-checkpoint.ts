@@ -31,7 +31,8 @@ const primitive = v.union([v.pipe(v.string(), v.maxLength(GUEST_CHECKPOINT_MAX))
 
 const guestStateSchema = v.pipe(
   v.strictObject({
-    step: v.optional(localIdSchema),
+    /** Ein Schritt als ID oder Nummer, wie im Vertrag (`saveState({ step: 2 })`); andere Felder unter `values`. */
+    step: v.optional(v.union([localIdSchema, v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(10_000))])),
     values: v.optional(
       v.pipe(
         v.record(localIdSchema, v.union([primitive, v.pipe(v.array(primitive), v.maxLength(MAX_VALUES))])),

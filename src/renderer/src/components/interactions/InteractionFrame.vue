@@ -189,7 +189,14 @@ function mainShortcut(event: KeyboardEvent): void {
     </div>
 
     <footer class="frame-foot">
-      <InteractionFiles v-if="open" class="files" :item="item" :locked="locked" @decided="reopen(true)" />
+      <InteractionFiles
+        v-if="open"
+        class="files"
+        :item="item"
+        :locked="locked"
+        :guest="tabId"
+        @decided="reopen(true)"
+      />
       <div class="preview" :aria-label="t.interactions.preview" role="group">
         <span class="preview-label" data-test="recipient">{{ recipient }}</span>
         <span class="preview-value" :data-test="preview.test">{{ preview.text }}</span>

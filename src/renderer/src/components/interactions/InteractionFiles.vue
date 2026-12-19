@@ -12,7 +12,8 @@ import { useMessages } from '../../composables/use-i18n'
 import { fileChoicesOf, fileWordOf } from '../../interactions/file-words'
 import { useInteractionAccessStore } from '../../stores/interaction-access'
 
-const props = defineProps<{ item: FrameItem; locked: boolean }>()
+/** `guest`: der Gast des Rahmens; ein neuer kann eine einmalige Freigabe verbraucht haben, darum neu lesen. */
+const props = defineProps<{ item: FrameItem; locked: boolean; guest?: string | false | undefined }>()
 const emit = defineEmits<{ decided: [] }>()
 
 const t = useMessages()
@@ -24,7 +25,7 @@ const words = computed(() => ({
 }))
 
 watch(
-  () => [props.item.interactionId, props.item.version] as const,
+  () => [props.item.interactionId, props.item.version, props.guest] as const,
   ([id]) => void access.loadFiles(id),
   { immediate: true }
 )

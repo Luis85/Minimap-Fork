@@ -78,6 +78,10 @@ describe('Checkpoint des Gastes (agent-driven-interactions/09)', () => {
       kind: 'checkpoint',
       state
     })
+    expect(readGuestMessage(text({ v: 1, kind: 'checkpoint', checkpoint: { step: 2 } }))).toEqual({
+      kind: 'checkpoint',
+      state: { step: 2 }
+    })
     expect(readGuestMessage(text({ v: 1, kind: 'checkpoint', checkpoint: {} }))).toEqual({
       kind: 'checkpoint',
       state: {}
@@ -90,6 +94,9 @@ describe('Checkpoint des Gastes (agent-driven-interactions/09)', () => {
     expect(reject({ values: { nested: { a: 1 } } })).toBeUndefined()
     expect(reject({ values: { 'böse key': 1 } })).toBeUndefined()
     expect(reject({ step: '../x' })).toBeUndefined()
+    expect(reject({ step: 1.5 })).toBeUndefined()
+    // Freie Felder des Vertragsbeispiels gehören unter `values`.
+    expect(reject({ step: 2, variant: 'side' })).toBeUndefined()
     expect(reject({ focus: '' })).toBeUndefined()
     const many = Object.fromEntries(Array.from({ length: 65 }, (_, index) => [`f${index}`, index]))
     expect(reject({ values: many })).toBeUndefined()
