@@ -1,6 +1,6 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import type { Environment } from '@src/shared/environment'
 import { defaultConfig } from '@src/shared/workflow/config'
@@ -219,6 +219,10 @@ function altLeft(): void {
 const heading = () => document.querySelector('.costs-page h1')
 
 describe('EnvironmentView: Kostenseiten im Verlauf (kosten/07)', () => {
+  // Den Code der Kostenseite einmal vorab umwandeln: Unter Last in der CI brauchte das erste Laden mehr als die
+  // Sekunde von `vi.waitFor`. Die Seite lädt trotzdem erst beim Öffnen, über `defineAsyncComponent`.
+  beforeAll(() => import('@src/renderer/src/components/costs/CostsPage.vue'), 30_000)
+
   it('Kosten → Feature → Ticket; Alt+← und der Zurück-Link führen dorthin, woher man kam', async () => {
     const { mainView, history } = await costsView()
     await mainView.navigate({ type: 'costs' })
