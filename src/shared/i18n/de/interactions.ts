@@ -113,7 +113,10 @@ export const interactions = {
     choice: 'Auswahl',
     compose: 'Zusammenstellung',
     budget: 'Tagesplanung',
-    scope: 'Auftragsrahmen'
+    scope: 'Auftragsrahmen',
+    sources: 'Belege',
+    bug: 'Fehlerprotokoll',
+    handoff: 'Übergabe'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */
@@ -160,7 +163,20 @@ export const interactions = {
   nextVersion: { checking: 'Neue Fassung wird geprüft', blocked: 'Neue Fassung gesperrt' } satisfies Record<
     NextVersion,
     string
-  >
+  >,
+  /** Die Felder von sources, bug und handoff (Ticket 45), je Feld der Antwort; Mehrfachauswahl mit Zahl als Wort. */
+  fields: {
+    sourceIds: 'Quellen',
+    platformId: 'Plattform',
+    steps: 'Schritte',
+    expected: 'Erwartet',
+    actual: 'Tatsächlich',
+    result: 'Ergebnis',
+    open: 'Offen',
+    next: 'Nächster Schritt',
+    owner: 'Verantwortlich',
+    picked: (count: number, total: number) => `${count} von ${total} gewählt`
+  }
 }
 
 export type InteractionMessages = typeof interactions

@@ -85,7 +85,15 @@ export const interactions: InteractionMessages = {
   focusMode: 'Focus mode',
   focusModeEnd: 'Exit focus mode',
   notSentBecause: (reason) => `Not sent · ${reason}`,
-  block: { choice: 'Choice', compose: 'Composition', budget: 'Day plan', scope: 'Task scope' },
+  block: {
+    choice: 'Choice',
+    compose: 'Composition',
+    budget: 'Day plan',
+    scope: 'Task scope',
+    sources: 'Sources',
+    bug: 'Bug report',
+    handoff: 'Handoff'
+  },
   recommended: 'Recommended',
   /** Datenknoten im Compose-Baum (agent-driven-interactions/37): Stelle öffnen und Kommentar mit Anker. */
   composeData: {
@@ -124,5 +132,17 @@ export const interactions: InteractionMessages = {
     acceptance: 'Done when',
     noBounds: 'No limits'
   },
-  nextVersion: { checking: 'Checking new version', blocked: 'New version blocked' }
+  nextVersion: { checking: 'Checking new version', blocked: 'New version blocked' },
+  fields: {
+    sourceIds: 'Sources',
+    platformId: 'Platform',
+    steps: 'Steps',
+    expected: 'Expected',
+    actual: 'Actual',
+    result: 'Result',
+    open: 'Open',
+    next: 'Next step',
+    owner: 'Owner',
+    picked: (count, total) => `${count} of ${total} selected`
+  }
 }

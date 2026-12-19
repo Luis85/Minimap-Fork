@@ -5,12 +5,20 @@
  */
 import { budgetPayloadOf } from './budget'
 import { composePayloadOf, type ComposeNode } from './compose-tree'
+import { fieldPayloadOf } from './field-type'
 import { scopePayloadOf } from './scope'
 
 type PayloadOf = (nodes: readonly ComposeNode[], values: unknown) => Record<string, unknown> | undefined
 
 /** Kurztypen, deren Antwort nicht genau die Werte je Blatt sind. */
-const OWN_PAYLOAD: Readonly<Record<string, PayloadOf>> = { budget: budgetPayloadOf, scope: scopePayloadOf }
+const OWN_PAYLOAD: Readonly<Record<string, PayloadOf>> = {
+  budget: budgetPayloadOf,
+  scope: scopePayloadOf,
+  // Ticket 45: Felder unverändert, ein unberührtes optionales Textfeld als leerer Text.
+  sources: fieldPayloadOf,
+  bug: fieldPayloadOf,
+  handoff: fieldPayloadOf
+}
 
 /** Die Nutzlast zum Entwurf eines Bausteins; `undefined`, solange er nicht zum Senden reicht. */
 export const blockPayloadOf = (
