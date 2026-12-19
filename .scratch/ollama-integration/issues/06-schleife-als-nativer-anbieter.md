@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 06: Die Schleife als nativer Anbieter
 
@@ -20,7 +20,7 @@ stage: build
 - [x] Systemprompt nach G17 mit `AGENTS.md`; `num_ctx` aus den Einstellungen, Vorgabe 8192; Überlauf endet mit „Kontext voll“ (G7).
 - [x] Denken nur bei Modellen mit `thinking` und eingeschaltetem Schalter, als eigene Ereignisse (G20); Modelle ohne Werkzeuge laufen ohne Werkzeuge (G6).
 - [x] Unterbrechen nach G16; Absturz des Servers ohne Wiederholung mit dem Grund aus G18; Fehler aus HTTP-Status und Fähigkeiten, nicht aus Texten.
-- [ ] Tokens je Lauf und Kontextfüllung werden gemeldet (G21). Tests gegen den Fake decken Abbruch, Absturz, Reload und konkurrierende Fenster ab.
+- [x] Tokens je Lauf und Kontextfüllung werden gemeldet (G21). Tests gegen den Fake decken Abbruch, Absturz, Reload und konkurrierende Fenster ab.
 - [x] Nach 25 Werkzeugaufrufen in einem Lauf endet er mit „Schrittgrenze erreicht“ als Wort; eine neue Nachricht setzt fort (G27).
 
 ## Comments
@@ -34,3 +34,4 @@ stage: build
 - 2026-12-19, Writer: G37 gebaut (fed9ea41d): `abilities` (Werkzeuge, Denken) in der Konfiguration von `started`/`lastRun.config`; „Nur Chat“ liest sie zuerst, den Server nur vor dem ersten Lauf.
 - 2026-12-19, Writer: G33 gegen echtes Ollama 0.40.24 (gemma3:1b) gemessen: Mit Prompt-Cache zählt `prompt_eval_count` den ganzen Prompt (180 → 197 → 213), die Regel „weniger als die vorige Runde“ bleibt. Ein echter Überlauf (`num_ctx` 512, 3020 Zeichen) kürzte still auf 259 Tokens mit `done_reason` `stop`, vorige Runde 90 + 3: keine Regel griff. Neu (d84457ed7): weniger Prompt-Tokens als Zeichen / 8 der gesendeten Nachrichten endet mit `context-full`; Test mit den gemessenen Zahlen. Nur lokal geprüft, CI steht aus.
 - 2026-12-19, Orchestrator: PR #126 bereit; volle CI grün auf 5e869a7ab (Lauf 50491535187, https://github.com/MichaelKayos/Minimap/actions/runs/50491535187) mit macOS, Windows, Paket und allen E2E-Stufen. Davor Tests unter macOS und Windows auf aufgelöste Ordner umgestellt (9adc4664a); „ERR_FAILED (-2)“ beim Laden des Fensters ist ein Flake, der auch auf Branches ohne Ollama auftritt.
+- 2026-12-19, Orchestrator: Kriterium 6 abgehakt: Neuladen des Fensters während eines Laufs getestet (G30, aff7c6401), grün in Lauf 50491535187. Alle Kriterien erfüllt, in „Nachprüfen“.
