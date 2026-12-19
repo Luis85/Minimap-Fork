@@ -1,21 +1,15 @@
 /**
  * „Anforderungen importieren“ (workflow-board/60): Quelle wählen, Übersicht,
- * Vorschau und Import. Die Quelle bleibt hier im Hauptprozess, je Fenster eine;
- * ihre gelesenen Dateien hält der Import-Planer in seinem Worker (so rechnen
- * Übersicht, Vorschau und Plan auf denselben Einträgen, ohne die
- * Ereignisschleife zu blockieren). Das Fenster kennt nur das Token. Geschrieben wird nur über den Datei-Port der
- * Umgebung in deren Basisordner, nie in die Quelle.
+ * Vorschau und Import. Die Route hält nur die Wahl je Fenster (das Fenster
+ * kennt nur das Token) und „ein Lauf je Umgebung“; die Schritte stehen in
+ * `src/main/workflow/import-steps.ts`, gerechnet wird im Import-Planer.
  */
 import { randomUUID } from 'node:crypto'
 import { basename } from 'node:path'
 import type { AbsolutePath } from '../../../shared/brands'
 import { workflowImport } from '../../../shared/contract/workflow-import'
-import { messagesFor } from '../../../shared/i18n'
 import { processLanguage } from '../../../shared/i18n/current'
 import { pathPlatformFor } from '../../../shared/path-containment'
-import { fileHeadings } from '../../../shared/workflow/prompt'
-import type { ImportMapping } from '../../../shared/workflow/import/mapping'
-import { defaultImportMapping, surveyFits } from '../../../shared/workflow/import/survey-model'
 import { disposeAll } from '../../lifecycle'
 import { publish } from '../../page/publish'
 import { WindowPart, type ScopeOf } from '../../page/connection-scope'
@@ -25,15 +19,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { ImportPlanner, PlannerSource } from '../../ports/import-planner'
 import type { MarkdownSource } from '../../ports/markdown-source'
-import {
-  IMPORT_SOURCE_LIMITS,
-  importOverlap,
-  readImportExisting,
-  saveImportEpics,
-  workflowConfigOf,
-  writeImport,
-  type BoardWrite
-} from '../../workflow'
+import { openImportSource, previewImport, recountImportSource, runImport } from '../../workflow'
 import type { WorkflowParts } from './workflow'
 import type { AppRouter } from '../sender'
 
@@ -59,15 +45,6 @@ interface Selection {
   planned: PlannerSource
 }
 
-const texts = () => {
-  const language = processLanguage()
-  const words = messagesFor(language).workflow.requirementsImport
-  return {
-    withoutFeature: words.withoutFeature,
-    file: { criteria: fileHeadings[language].criteria, ...words.file }
-  }
-}
-
 export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportParts): Disposable {
   const { scopeOf } = parts.scopes
   const platform = pathPlatformFor(parts.platform.id)
@@ -88,71 +65,35 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
     const environment = parts.registry.environmentOf(sender)?.path
     return current?.token === token && current.environment === environment ? current : undefined
   }
-  const boardWrite = async (environmentPath: AbsolutePath): Promise<BoardWrite> => ({
-    state: parts.board.state,
-    files: parts.files,
-    environmentPath,
-    config: await workflowConfigOf(parts, environmentPath),
-    language: processLanguage()
-  })
-  const planFor = async (selection: Selection, mapping: ImportMapping) => {
-    const write = await boardWrite(selection.environment)
-    const existing = await readImportExisting(write)
-    return 'reason' in existing ? existing : { write, args: { mapping, existing, labels: texts() } }
-  }
-
-  /** Liegt der Basisordner in der Quelle oder sie in ihm, schriebe der Import in die Quelle; nicht auflösbar: `failed`. */
-  async function overlapReason(environment: AbsolutePath, source: string) {
-    const overlap = await importOverlap(parts, environment, source, platform)
-    if (overlap === 'unresolved') return { reason: 'failed' as const }
-    return overlap ? { reason: overlap } : undefined
-  }
-
   const area = router.area(workflowImport, {
     choose: async (_input, sender) => {
       const environment = parts.registry.environmentOf(sender)?.path
       if (!environment) return { reason: 'no-environment' as const }
       const chosen = await parts.system.dialog.chooseFolder(sender)
       if (chosen === null) return { reason: 'cancelled' as const }
-      const overlap = await overlapReason(environment, chosen)
-      if (overlap) return overlap
-      const read = await parts.markdownSource.readMarkdown(chosen, IMPORT_SOURCE_LIMITS)
-      if ('reason' in read) return read
-      if (!read.files.length) return { reason: 'no-files' as const }
-      const planned = await parts.importPlanner.open(read.files)
-      if ('reason' in planned) return planned
-      const survey = await planned.survey()
-      if ('reason' in survey || !surveyFits(survey)) {
-        planned.release()
-        return 'reason' in survey ? survey : { reason: 'too-many-values' as const }
-      }
-      const selection: Selection = { token: randomUUID(), environment, source: chosen, planned }
+      const opened = await openImportSource(parts, environment, chosen, platform)
+      if ('reason' in opened) return opened
+      const selection: Selection = { token: randomUUID(), environment, source: chosen, planned: opened.planned }
       const window = holder(sender)
       window.current?.planned.release()
       window.current = selection
       return {
         token: selection.token,
         name: basename(chosen),
-        files: read.files.length,
-        skipped: read.skipped,
-        survey,
-        mapping: defaultImportMapping(survey)
+        files: opened.read.files.length,
+        skipped: opened.read.skipped,
+        survey: opened.survey,
+        mapping: opened.mapping
       }
     },
     survey: async ({ token, fields }, sender) => {
       const selection = selected(sender, token)
-      if (!selection) return { reason: 'unknown-token' as const }
-      const survey = await selection.planned.survey(fields)
-      if ('reason' in survey) return survey
-      return surveyFits(survey)
-        ? { survey, mapping: defaultImportMapping(survey) }
-        : { reason: 'too-many-values' as const }
+      return selection ? recountImportSource(selection.planned, fields) : { reason: 'unknown-token' as const }
     },
     preview: async ({ token, mapping }, sender) => {
       const selection = selected(sender, token)
       if (!selection) return { reason: 'unknown-token' as const }
-      const planned = await planFor(selection, mapping)
-      return 'reason' in planned ? planned : selection.planned.preview(planned.args)
+      return previewImport(parts, selection.environment, selection.planned, mapping, processLanguage())
     },
     release: ({ token }, sender) => {
       const window = selections.find(scopeOf(sender))
@@ -167,21 +108,16 @@ export function routeWorkflowImport(router: AppRouter, parts: WorkflowImportPart
       if (running.has(selection.environment)) return { reason: 'busy' as const }
       running.add(selection.environment)
       try {
-        const overlap = await overlapReason(selection.environment, selection.source)
-        if (overlap) return overlap
-        const planned = await planFor(selection, mapping)
-        if ('reason' in planned) return planned
-        const { write, args } = planned
-        const plan = await selection.planned.plan(args)
-        if ('reason' in plan) return plan
-        const result = await writeImport(write, plan, texts().file, {
-          saveEpics: (epics) => saveImportEpics(parts, selection.environment, epics),
+        const ran = await runImport(parts, selection, mapping, {
+          platform,
+          language: processLanguage(),
           progress: (done, total) => publish(sender, workflowImport.progress, { token, done, total })
         })
+        if ('reason' in ran) return ran
         // Ein eben angelegter Basisordner braucht einen Wächter.
-        parts.board.watch.showWorkflow(selection.environment, write.config.root, sender)
+        parts.board.watch.showWorkflow(selection.environment, ran.root, sender)
         parts.board.watch.refreshWorkflow(sender)
-        return result
+        return ran.result
       } finally {
         running.delete(selection.environment)
       }
