@@ -41,6 +41,7 @@ export const nativeOptions = {
     'For one task, Claude can change files in the working folder without asking. Shell commands stay blocked.',
   bypassHint:
     'For one task, Claude makes changes and runs shell commands without asking. File tools stay limited to the working folder; commands run with your user rights and can reach beyond it. Only choose this in projects you trust.',
+  modelFixed: 'The model is fixed for this session. Another model means a new session.',
   locked: 'You can change permissions once the current task ends.',
   unavailable: 'The runtime has not confirmed the safeguards required for changes.',
   denied: 'The task could not start with the selected permissions. Confirmed permissions remain unchanged.',
