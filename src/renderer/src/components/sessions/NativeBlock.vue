@@ -11,6 +11,7 @@ import NativeBlockDiagram from './NativeBlockDiagram.vue'
 import NativeBlockInteraction from './NativeBlockInteraction.vue'
 import NativeBlockMarkdown from './NativeBlockMarkdown.vue'
 import NativeBlockMath from './NativeBlockMath.vue'
+import NativeBlockMedia from './NativeBlockMedia.vue'
 import NativeBlockUnsupported from './NativeBlockUnsupported.vue'
 
 const props = defineProps<{
@@ -45,6 +46,7 @@ const bound = computed(() => !('reason' in bindBlockAction(props.row, props.live
     <NativeBlockDiagram v-else-if="row.block.type === 'diagram'" :block="row.block" :html="html" />
     <NativeBlockInteraction v-else-if="row.block.type === 'interaction'" :block="row.block" />
     <NativeBlockData v-else-if="row.block.type === 'data'" :block="row.block" @quote="emit('quote', $event)" />
+    <NativeBlockMedia v-else-if="row.block.type === 'media'" :block="row.block" @quote="emit('quote', $event)" />
     <NativeBlockUnsupported v-else :block="row.block" />
     <div class="tools">
       <button class="button quiet small" type="button" @click="emit('copy', blockText(block))">{{ copyLabel }}</button>
