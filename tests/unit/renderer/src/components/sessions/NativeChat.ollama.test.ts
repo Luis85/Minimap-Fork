@@ -43,7 +43,7 @@ afterEach(() => {
 async function open() {
   const result = mountWithApp(NativeChat, {
     attach: true,
-    props: { sessionId, title: 'Ollama' },
+    props: { sessionId: stored.snapshot.sessionId, title: 'Ollama' },
     api: {
       native: {
         snapshot: vi.fn().mockResolvedValue({ value: stored }),

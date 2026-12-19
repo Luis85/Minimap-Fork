@@ -113,4 +113,8 @@ export function useNativeStream(threadId: string) {
 }
 
 /** Was der Chat aus dem Strom zeigt: Verlauf, Texte und die Tokens des letzten Laufs. */
-export const shownOf = ({ rows, texts, usage }: ReturnType<typeof useNativeStream>) => ({ rows, texts, usage })
+export const shownOf = ({
+  rows,
+  texts,
+  usage
+}: Pick<ReturnType<typeof useNativeStream>, 'rows' | 'texts' | 'usage'>) => ({ rows, texts, usage })

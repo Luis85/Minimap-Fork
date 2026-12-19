@@ -36,7 +36,7 @@ const branch = computed(() => {
 
 const references = computed(() => props.draft.references.map((item) => referenceName(item, messages.value)))
 const count = computed(() => references.value.length + Number(!!props.draft.quote))
-const ollama = computed(() => props.snapshot.providerId === targets.ollama.instanceId)
+const ollama = computed(() => String(props.snapshot.providerId) === targets.ollama.instanceId)
 </script>
 
 <template>

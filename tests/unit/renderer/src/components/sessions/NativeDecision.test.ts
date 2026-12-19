@@ -156,7 +156,7 @@ it('fragt vor einem Werkzeug ohne Diff mit Name und Eingabe, nur einmalig (ollam
     snapshot: parse(nativeSnapshot, {
       ...previous,
       providerId: 'ollama',
-      config: { ...previous.config, shell: undefined },
+      config: { cwd: 'C:/code', model: 'm', effort: null, profile: 'approval' },
       pending: [{ requestId: 'tool', actionId: 'call', kind: 'tool', tool: 'minimap_send', subject }]
     })
   })
