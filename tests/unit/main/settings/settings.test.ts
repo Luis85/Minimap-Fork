@@ -73,7 +73,9 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       ollamaPort: 11434,
       ollamaModel: null,
       ollamaFolderModels: {},
-      ollamaContexts: {}
+      ollamaContexts: {},
+      ollamaMcpServers: [],
+      ollamaFolderMcpServers: {}
     })
     expect(log.info).not.toHaveBeenCalled()
     expect(log.error).not.toHaveBeenCalled()
