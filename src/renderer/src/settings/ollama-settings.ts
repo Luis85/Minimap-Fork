@@ -1,6 +1,6 @@
 /**
  * Die reinen Teile des Eintrags „Ollama“ unter Anbieter (ollama-integration/09): die neuen Werte
- * der Einstellungen `ollamaPort`, `ollamaFolderModels` und `ollamaContexts` bilden.
+ * der Einstellung `ollamaContexts` bilden und die Wahl der Modelle.
  */
 import { OLLAMA_DEFAULT_CONTEXT, type OllamaModel } from '../../../shared/sessions/ollama'
 
@@ -8,12 +8,6 @@ import { OLLAMA_DEFAULT_CONTEXT, type OllamaModel } from '../../../shared/sessio
 export function withContext(contexts: Readonly<Record<string, number>>, model: string, value: number) {
   const next = Object.fromEntries(Object.entries(contexts).filter(([name]) => name !== model))
   return value === OLLAMA_DEFAULT_CONTEXT ? next : { ...next, [model]: value }
-}
-
-/** Das Standardmodell eines Ordners gesetzt; `null`: die Wahl für alle Ordner gilt. */
-export function withFolderModel(models: Readonly<Record<string, string>>, folder: string, model: string | null) {
-  const next = Object.fromEntries(Object.entries(models).filter(([name]) => name !== folder))
-  return model === null ? next : { ...next, [folder]: model }
 }
 
 /** Ein Eintrag der Auswahl; `tools: null`: gewählt, aber gerade nicht installiert oder nicht gemeldet. */

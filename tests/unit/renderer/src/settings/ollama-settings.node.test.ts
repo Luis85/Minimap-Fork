@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import type { OllamaModel } from '@src/shared/sessions/ollama'
-import { modelChoices, withContext, withFolderModel } from '@src/renderer/src/settings/ollama-settings'
+import { modelChoices, withContext } from '@src/renderer/src/settings/ollama-settings'
 
 const model = (name: string, tools: boolean): OllamaModel => ({
   name,
@@ -13,11 +13,6 @@ const model = (name: string, tools: boolean): OllamaModel => ({
 it('Kontext je Modell: die Vorgabe 8192 steht nicht in der Einstellung', () => {
   expect(withContext({ a: 4096 }, 'b', 16384)).toEqual({ a: 4096, b: 16384 })
   expect(withContext({ a: 4096, b: 16384 }, 'b', 8192)).toEqual({ a: 4096 })
-})
-
-it('Standardmodell je Ordner: ohne Wahl fällt der Eintrag weg, die anderen Ordner bleiben', () => {
-  expect(withFolderModel({ '/a': 'x' }, '/b', 'y')).toEqual({ '/a': 'x', '/b': 'y' })
-  expect(withFolderModel({ '/a': 'x', '/b': 'y' }, '/b', null)).toEqual({ '/a': 'x' })
 })
 
 it('Wahl des Modells: die installierten mit Fähigkeit, dazu gewählte, die gerade fehlen', () => {

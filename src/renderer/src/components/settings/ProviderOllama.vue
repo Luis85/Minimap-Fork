@@ -12,7 +12,7 @@ import { OLLAMA_MAX_PORT, type OllamaStatus } from '../../../../shared/sessions/
 import { api } from '../../app/api'
 import { useMessages } from '../../composables/use-i18n'
 import { ollamaCommand, ollamaStartState } from '../../sessions/ollama-start'
-import { modelChoices, withFolderModel } from '../../settings/ollama-settings'
+import { modelChoices } from '../../settings/ollama-settings'
 import { useEnvironmentStore } from '../../stores/environment'
 import { useSettingsStore } from '../../stores/settings'
 import OllamaCommand from '../sessions/OllamaCommand.vue'
@@ -82,9 +82,9 @@ const picked = (event: Event): string | null => (event.target as HTMLSelectEleme
 function chooseGlobal(event: Event): void {
   settings.set('ollamaModel', picked(event))
 }
+/** Nur der Eintrag dieses Ordners: Vor der ersten Antwort bleiben die anderen Ordner erhalten (`setEntry`). */
 function chooseFolder(event: Event): void {
-  if (folder.value)
-    settings.set('ollamaFolderModels', withFolderModel(settings.values.ollamaFolderModels, folder.value, picked(event)))
+  if (folder.value) settings.setEntry('ollamaFolderModels', folder.value, picked(event) ?? undefined)
 }
 </script>
 
