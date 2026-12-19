@@ -29,6 +29,7 @@ export const APP_FILES = {
   automaticSessions: 'automatic-sessions.json',
   /** Die Sessions je Umgebung und Epic, die „Neue Session in diesem Epic“ startete (kosten/11). */
   epicSessions: 'epic-sessions.json',
+  prices: 'prices.json',
   layouts: 'layouts.json',
   workspaceLibrary: 'workspace-library.json',
   worktrees: 'worktrees.json',
