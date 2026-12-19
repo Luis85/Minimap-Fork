@@ -22,10 +22,17 @@ import { nativeCheckpoints } from './native-persistence'
 import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
 import { nativeObservers } from './native-observer'
+import type { SessionEventSource } from './session-events'
 import { nativeStore, restored, saveNative, type NativeEntry, type NativeSeed } from './native-store'
 
 type Current = NativeEntry['conversation']
 type Registry = Map<SessionId, NativeConversation>
+/** Was nur der Zusammenbau und einzelne Tests mitgeben: Index, Inventar, die Quelle `session.*`. */
+interface NativeExtras {
+  index?: NativeIndex | undefined
+  readInventory?: InventoryReader | undefined
+  sessions?: Pick<SessionEventSource, 'watchNative'> | undefined
+}
 
 export function createNativeSessions(
   data: Pick<AppData, 'readChecked' | 'update'>,
@@ -35,8 +42,7 @@ export function createNativeSessions(
   allows?: (root: string, use: ProviderUse, cwd?: string) => boolean,
   ownership = createSessionOwnership(),
   others: NativeAgentProvider[] = [],
-  index?: NativeIndex,
-  readInventory?: InventoryReader
+  { index, readInventory, sessions }: NativeExtras = {}
 ) {
   const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
@@ -85,7 +91,8 @@ export function createNativeSessions(
           files,
           index,
           accessFor(entry.conversation.snapshot.providerId),
-          observers.notify
+          observers.notify,
+          sessions
         )
       )
     loaded = { value }
@@ -303,7 +310,9 @@ export function createNativeSessions(
       files,
       index,
       accessFor(provider.id),
-      observers.notify
+      observers.notify,
+      // Still bis `announce`: Scheitert das Speichern unten, kam nie ein Ereignis, auch kein `session.ended`.
+      sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') }
     )
     if (!item.attach(snapshot)) {
       await provider.close(id)
@@ -318,6 +327,7 @@ export function createNativeSessions(
       item.dispose()
       return saved
     }
+    item.announce()
     overview.changed(root)
     return { value: conversation }
   }

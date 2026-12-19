@@ -12,6 +12,7 @@ export {
 export { resumeSession, type ResumeDependencies } from './resume'
 export { historyInEnvironment } from './session-history'
 export { createSessions, type Sessions } from './sessions'
+export type { SessionEventSource } from './session-events'
 export { createHandoffs, type LaunchHandoff } from './native-handoff'
 export { createNativeSessions, type NativeSessions } from './native-sessions'
 // Mithören der technischen Ereignisse (M15, Ticket 62).

@@ -18,12 +18,16 @@ interface FakeWorktrees {
   sessionCwdsChanged?: (path: string) => void
   /** Der Sink der Ereignisse (erweiterungen/14, 20); ohne meldet die Abfrage nichts. */
   events?: Pick<EventSink, 'publish'>
+  /** Die Kennungen im Register der nativen Sessions (session-ereignisse/02, Q11). */
+  nativeClaudeIds?: () => SessionId[]
+  /** Die Sessions, die Erweiterungen selbst führen. */
+  pluginSessions?: () => Promise<ReadonlySet<SessionId>>
 }
 
 export function sessionsWithFakes(
   environmentPages: () => EnvironmentPage[] = () => [],
   listSessions: () => Promise<LocatedSession[]> = async () => [],
-  { roots = [], removed = [], sessionCwdsChanged, enabled = () => true, events }: FakeWorktrees = {}
+  { roots = [], removed = [], sessionCwdsChanged, enabled = () => true, events, ...ownedElsewhere }: FakeWorktrees = {}
 ) {
   const transcripts = fakeTranscriptIndex()
   const archive = fakeDesktopArchive()
@@ -50,6 +54,7 @@ export function sessionsWithFakes(
     worktreeRootsOf: () => roots,
     removedWorktreesOf: () => removed,
     ...(sessionCwdsChanged && { sessionCwdsChanged }),
+    ...ownedElsewhere,
     events,
     log: { error: vi.fn(), info: vi.fn() }
   })

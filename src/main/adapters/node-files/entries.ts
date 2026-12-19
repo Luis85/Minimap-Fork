@@ -26,7 +26,16 @@ import { kindOf, readBytesAt, readDir, type ReadResult } from './read'
 import { sha256OfBytes, sha256OfText } from '../node-hash'
 import { platform } from '../platform'
 import { checkReference, resolve } from './resolve'
-import { codeOf, createExclusiveAt, locked, makeFolderAt, marked, removeAt, writeUnlocked } from './write'
+import {
+  codeOf,
+  createExclusiveAt,
+  locked,
+  makeFolderAt,
+  marked,
+  removeAt,
+  removeEmptyFolderAt,
+  writeUnlocked
+} from './write'
 
 /** So groß darf ein Text ohne `maxBytes` sein. */
 const TEXT_BYTES = 1_000_000
@@ -225,6 +234,15 @@ export async function remove(
   // Der Eintrag selbst, bei einem Verweis der Verweis.
   const expected = options.expect && { sha256: options.expect.version }
   const result = await caught(() => removeAt(found.path, options.recursive ?? false, expected))
+  return typeof result === 'string' && result !== 'removed' ? { reason: result } : result
+}
+
+export async function removeEmptyFolder(environment: string, entry: string): Promise<'removed' | Refused> {
+  const found = await resolve(environment, entry)
+  // Ein Verweis ist kein Ordner der Umgebung: Ihn löscht nur `remove`.
+  if (found.kind === 'link') return { reason: 'not-a-file' }
+  if (found.kind !== 'entry') return notThere(found)
+  const result = await caught(() => removeEmptyFolderAt(found.path))
   return typeof result === 'string' && result !== 'removed' ? { reason: result } : result
 }
 
