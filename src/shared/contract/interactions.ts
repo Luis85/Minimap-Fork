@@ -11,6 +11,7 @@ import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import { browserReasonSchema } from '../browser'
 import { c4ModelSchema } from '../interactions/c4/model'
+import { jsonLength } from '../interactions/canonical-json'
 import { FRAME_ACTIONS, type SentAnswer } from '../interactions/custom-page'
 import { GUEST_ENDS, NEXT_VERSION_STEPS, type FrameItem } from '../interactions/frame'
 import { counterSchema, interactionEventIdSchema, interactionIdSchema, localIdSchema } from '../interactions/ids'
@@ -19,6 +20,7 @@ import { QUICK_TYPE_NAMES } from '../interactions/quick/index'
 import { quizFrameSchema } from '../interactions/quick/quiz'
 import { quizActionSchema } from '../interactions/quiz-run'
 import { quizRunViewSchema } from '../interactions/quiz-run-view'
+import { quizShareChoiceSchema, quizSharedSchema } from '../interactions/quiz-share'
 import { composeNodesSchema, composeValuesSchema } from '../interactions/quick/compose-tree'
 import { reportFrameSchema } from '../interactions/quick/report'
 import { styleFrameSchema } from '../interactions/quick/style'
@@ -46,6 +48,12 @@ const sent = schemaOf<SentAnswer>()(
 /** Die Daten einer vorgeschlagenen Folgeaktion, wie der Rahmen sie zeigt und bestätigt. */
 const proposalData = v.record(v.string(), v.union([text(1_024), v.number(), v.boolean(), v.null()]))
 
+/** Die gezeigte Nutzlast eines geteilten Quizversuchs; ihren Inhalt prüft der Hauptprozess gegen den Versuch. */
+const sharedPayload = v.pipe(
+  v.record(v.string(), v.unknown()),
+  v.check((payload) => jsonLength(payload) <= 64_000)
+)
+
 const item = schemaOf<FrameItem>()(
   v.object({
     interactionId: text(64),
@@ -67,6 +75,7 @@ const item = schemaOf<FrameItem>()(
     architecture: v.exactOptional(c4ModelSchema),
     quiz: v.exactOptional(quizFrameSchema),
     quizRun: v.exactOptional(quizRunViewSchema),
+    quizShared: v.exactOptional(quizSharedSchema),
     grilling: v.exactOptional(grillingFrameSchema),
     round: v.exactOptional(grillingDraftSchema),
     report: v.exactOptional(reportFrameSchema),
@@ -213,6 +222,40 @@ export const interactions = {
    */
   quiz: request('interactions.quiz', {
     in: v.object({ interactionId: interactionIdSchema, version: counterSchema, action: quizActionSchema }),
+    out: v.union([item, v.object({ ...refused.entries, path: v.exactOptional(v.string()) })])
+  }),
+  /**
+   * Die Vorschau zum Teilen eines abgegebenen Quizversuchs (Ticket 29): genau die Nutzlast, die `quizShare` senden
+   * würde, gebaut im Hauptprozess aus dem gespeicherten Versuch, und die Session, die sie bekäme. Sendet nichts.
+   */
+  quizSharePreview: request('interactions.quiz-share-preview', {
+    in: v.object({
+      interactionId: interactionIdSchema,
+      version: counterSchema,
+      attemptId: localIdSchema,
+      choice: quizShareChoiceSchema
+    }),
+    out: v.union([
+      v.object({ payload: v.record(v.string(), v.unknown()), sessionId: sessionIdSchema }),
+      v.object({ ...refused.entries, path: v.exactOptional(v.string()) })
+    ]),
+    reads: true
+  }),
+  /**
+   * Der Nutzer bestätigt die gezeigte Vorschau (Ticket 29): Erst das ergibt das Ereignis `quiz_result`. Eine andere
+   * Nutzlast oder Session als die, die der Hauptprozess jetzt baut, ist `conflict`; ein schon geteilter Versuch mit
+   * derselben Nutzlast ergibt kein zweites Ereignis.
+   */
+  quizShare: request('interactions.quiz-share', {
+    in: v.object({
+      interactionId: interactionIdSchema,
+      version: counterSchema,
+      eventId: interactionEventIdSchema,
+      attemptId: localIdSchema,
+      choice: quizShareChoiceSchema,
+      sessionId: sessionIdSchema,
+      payload: sharedPayload
+    }),
     out: v.union([item, v.object({ ...refused.entries, path: v.exactOptional(v.string()) })])
   }),
   /** Eine Frage hat sich geändert: Auswahl, Antwort, Fassung oder Zustellung. Ohne Pfad: Jedes Fenster liest seine Fragen neu. */

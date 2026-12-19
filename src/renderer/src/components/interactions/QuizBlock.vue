@@ -26,6 +26,10 @@ const t = useMessages()
 const store = useInteractionsStore()
 const run = computed(() => props.item.quizRun)
 const frame = computed(() => props.item.quiz)
+/** Die gezeigte Auswertung ist geteilt (Ticket 29): Dann ist sie nicht mehr nur lokal. */
+const sharedShown = computed(() =>
+  props.item.quizShared?.some((each) => each.attemptId === run.value?.result?.attemptId && run.value.stage === 'result')
+)
 /** Aufgaben mit Pflichtfehler; eine neue Eingabe an der Aufgabe nimmt ihn zurück. */
 const errors = ref<ReadonlySet<string>>(new Set())
 /** Aktionen laufen nacheinander: Eine Eingabe während einer laufenden Aktion geht nicht verloren. */
@@ -82,6 +86,7 @@ function flagMissing(ids: readonly string[]): void {
     />
     <QuizResult
       v-else-if="run.stage === 'result' && run.result"
+      :item="item"
       :frame="frame"
       :result="run.result"
       :history="run.history"
@@ -89,7 +94,7 @@ function flagMissing(ids: readonly string[]): void {
       @act="act"
     />
     <QuizHistory v-if="run.history.length" :history="run.history" />
-    <p class="local">{{ t.interactions.quiz.local }}</p>
+    <p v-if="!sharedShown" class="local">{{ t.interactions.quiz.local }}</p>
   </div>
 </template>
 
