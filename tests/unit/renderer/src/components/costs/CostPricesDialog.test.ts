@@ -5,6 +5,7 @@
  * Fokus nach dem Öffnen prüft happy-dom nur am `document.activeElement`, ohne `:modal`.
  */
 import { flushPromises } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
 import { describe, expect, it } from 'vitest'
 import { costs } from '@src/shared/contract/costs'
 import { builtInPricesOf } from '@src/shared/costs/price-edit'
@@ -12,6 +13,10 @@ import { BUILT_IN_PRICES, PRICES_AS_OF, PRICES_SOURCE, type PriceEntry } from '@
 import CostPricesDialog from '@src/renderer/src/components/costs/CostPricesDialog.vue'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
+import { folderData } from '@tests/fakes/cost-folder'
+import type { CostData } from '@src/shared/costs/cost-data'
+import { useCostsStore } from '@src/renderer/src/stores/costs'
+import { useFakeApi } from '@tests/unit/api-module'
 
 const opus = builtInPricesOf('claude-opus-5-5')!
 const ownOpus: PriceEntry = { model: 'claude-opus-5-5', prices: { ...opus, input: 3 }, own: true }
@@ -20,12 +25,24 @@ interface Options {
   model?: string
   own?: PriceEntry[]
   language?: 'de' | 'en'
+  /** Der Stoff der offenen Kostenseiten. */
+  data?: CostData
 }
 
-async function mountDialog({ model, own = [], language = 'de' }: Options = {}) {
+async function mountDialog({ model, own = [], language = 'de', data }: Options = {}) {
   const api = createFakeApi()
   api.answer(costs.prices, () => ({ own, invalid: false, builtInAsOf: PRICES_AS_OF }))
-  const mounted = mountWithApp(CostPricesDialog, { props: { model }, attach: true, api, language })
+  const pinia = createPinia()
+  if (data) {
+    // Die offene Kostenseite folgt dem Stoff schon, bevor der Dialog aufgeht.
+    api.answer(costs.watch, () => undefined)
+    api.answer(costs.snapshot, () => data)
+    useFakeApi(api)
+    setActivePinia(pinia)
+    useCostsStore().open()
+    await flushPromises()
+  }
+  const mounted = mountWithApp(CostPricesDialog, { props: { model }, attach: true, api, language, pinia })
   await flushPromises()
   const { wrapper } = mounted
   const row = (name: string) => wrapper.get(`tr[data-model="${name}"]`)
@@ -71,6 +88,22 @@ describe('CostPricesDialog', () => {
     const { wrapper, row, field } = await mountDialog({ model: 'claude-neu-1-20261201' })
     expect(row('claude-neu-1').classes()).toContain('highlighted')
     expect(row('claude-neu-1').get('.row-note').text()).toBe('Preis unbekannt')
+    expect(document.activeElement).toBe(field('claude-neu-1', 0).element)
+    wrapper.unmount()
+  })
+
+  it('über „Preise konfigurieren“: jedes Modell der Kosten ohne Preis als Zeile „Preis unbekannt“', async () => {
+    const { wrapper, row } = await mountDialog({ data: folderData() })
+    expect(wrapper.findAll('tbody tr')).toHaveLength(BUILT_IN_PRICES.length + 1)
+    expect(row('claude-neu-1').get('.row-note').text()).toBe('Preis unbekannt')
+    expect(wrapper.findAll('tr.highlighted')).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it('über „Preis eintragen“ mit den Kosten: die Zeile des Modells hervorgehoben und fokussiert, nicht doppelt', async () => {
+    const { wrapper, row, field } = await mountDialog({ data: folderData(), model: 'claude-neu-1' })
+    expect(wrapper.findAll('tr[data-model="claude-neu-1"]')).toHaveLength(1)
+    expect(row('claude-neu-1').classes()).toContain('highlighted')
     expect(document.activeElement).toBe(field('claude-neu-1', 0).element)
     wrapper.unmount()
   })
@@ -165,6 +198,12 @@ describe('CostPricesDialog', () => {
     expect(wrapper.get('[role="alert"]').text()).toBe(
       '1 field does not contain a valid number. Numbers from 0 are allowed, such as 3 or 0.30.'
     )
+    wrapper.unmount()
+  })
+
+  it('auf Englisch: Modelle der Kosten ohne Preis als „price unknown“', async () => {
+    const { wrapper, row } = await mountDialog({ data: folderData(), language: 'en' })
+    expect(row('claude-neu-1').get('.row-note').text()).toBe('price unknown')
     wrapper.unmount()
   })
 })

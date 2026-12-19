@@ -2,7 +2,7 @@
 /**
  * „Preise konfigurieren“ (kosten/08), geöffnet über `{ kind: 'cost-prices', model? }`: je
  * Modell die Preise je Million Tokens, eingebaut und eigene, mit Stand und Quelle der
- * eingebauten Tabelle. Mit `model` (aus „Preis eintragen“) ist diese Zeile hervorgehoben
+ * eingebauten Tabelle; dazu jedes Modell der Kosten ohne Preis als „Preis unbekannt“. Mit `model` (aus „Preis eintragen“) ist diese Zeile hervorgehoben
  * und ihr erstes Feld fokussiert; ein Modell ohne Zeile kommt als neue dazu.
  * „Übernehmen“ schreibt nur Geändertes (`price-form.ts`), gesperrt, solange eine Meldung steht.
  */
@@ -12,6 +12,7 @@ import { TOKEN_PRICE_KINDS, type TokenPriceKind } from '../../../../shared/costs
 import { PRICES_AS_OF } from '../../../../shared/costs/prices'
 import { useMessages } from '../../composables/use-i18n'
 import { formatDay } from '../../costs/format'
+import { unpricedModels } from '../../costs/money'
 import {
   builtInDraft,
   checkPrices,
@@ -22,6 +23,7 @@ import {
   type PriceRow
 } from '../../costs/price-form'
 import { useCostPricesStore, type PriceApplyFailure } from '../../stores/cost-prices'
+import { useCostsStore } from '../../stores/costs'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
 import CostPriceRow from './CostPriceRow.vue'
@@ -30,6 +32,7 @@ const props = defineProps<{ model?: string | undefined }>()
 const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
 const store = useCostPricesStore()
+const costs = useCostsStore()
 
 const rows = shallowRef<PriceRow[]>([])
 const draft = ref<PriceDraft>({})
@@ -50,7 +53,8 @@ const ready = computed(() => loaded.value && !pending.value && !message.value)
 
 onMounted(async () => {
   await store.load()
-  rows.value = priceRows(store.prices?.own ?? [], props.model)
+  const unpriced = costs.data ? unpricedModels(costs.data) : []
+  rows.value = priceRows(store.prices?.own ?? [], props.model, unpriced)
   draft.value = draftOf(rows.value)
   loaded.value = true
   await nextTick()

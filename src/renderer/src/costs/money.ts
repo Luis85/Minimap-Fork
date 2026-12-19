@@ -73,6 +73,15 @@ export function bucketMoney(table: PriceTable, bucket: UsageBucket, provider: st
   return money
 }
 
+/** Die Modelle ohne Preis in allen Summen des Stoffs (`modelKey`), für den Dialog „Preise konfigurieren“ (kosten/08). */
+export function unpricedModels(data: Pick<CostData, 'prices' | 'sessions'>): string[] {
+  const table = priceTableOf(data)
+  const money = noMoney()
+  for (const { own, subagents, route } of data.sessions)
+    for (const bucket of [...own, ...subagents]) addMoney(money, bucketMoney(table, bucket, route.provider))
+  return money.unknownModels
+}
+
 /** Zählt `added` zu `into` hinzu. */
 export function addMoney(into: CostMoney, added: CostMoney): void {
   into.usd += added.usd

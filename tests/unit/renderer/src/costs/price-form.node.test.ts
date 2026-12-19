@@ -72,6 +72,21 @@ describe('Zeilen je Modell', () => {
     expect(rows.at(-1)).toEqual({ model: 'claude-gibts-nicht', own: false })
   })
 
+  it('nimmt die Modelle ohne Preis aus dem Stoff dazu, jedes einmal und ohne Preis', () => {
+    const rows = priceRows([own('claude-neu-1', full)], 'claude-gesucht-1', [
+      'claude-opus-5-5',
+      'claude-neu-1',
+      'claude-alt-2-20250101',
+      'claude-alt-2'
+    ])
+    expect(rows.slice(BUILT_IN_PRICES.length).map(({ model }) => model)).toEqual([
+      'claude-neu-1',
+      'claude-alt-2',
+      'claude-gesucht-1'
+    ])
+    expect(rows.find((one) => one.model === 'claude-alt-2')).toEqual({ model: 'claude-alt-2', own: false })
+  })
+
   it('ein gesuchtes Modell, das es schon gibt, kommt nicht doppelt', () => {
     expect(form([], 'claude-opus-5-5').rows).toHaveLength(BUILT_IN_PRICES.length)
   })

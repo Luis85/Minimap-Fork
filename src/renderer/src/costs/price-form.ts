@@ -56,8 +56,11 @@ export function formatPrice(value: number | undefined): string {
 const tokenPrices = (prices: TokenPrices): TokenPrices =>
   Object.fromEntries(TOKEN_PRICE_KINDS.map((kind) => [kind, prices[kind]])) as TokenPrices
 
-/** Erst die eingebauten Modelle in der Folge der Tabelle, dann eigene, dann das gesuchte, wenn es fehlt. */
-export function priceRows(own: readonly PriceEntry[], wanted?: string): PriceRow[] {
+/**
+ * Erst die eingebauten Modelle in der Folge der Tabelle, dann eigene, dann die Modelle ohne Preis aus den Kosten
+ * (`unpriced`), dann das gesuchte; jedes einmal, ohne Preis als „Preis unbekannt“.
+ */
+export function priceRows(own: readonly PriceEntry[], wanted?: string, unpriced: readonly string[] = []): PriceRow[] {
   const rows = new Map<string, PriceRow>()
   for (const { model, prices } of BUILT_IN_PRICES)
     rows.set(model, { model, builtIn: tokenPrices(prices), initial: tokenPrices(prices), own: false })
@@ -70,8 +73,10 @@ export function priceRows(own: readonly PriceEntry[], wanted?: string): PriceRow
       own: true
     })
   }
-  const key = wanted === undefined ? '' : modelKey(wanted)
-  if (key && !rows.has(key)) rows.set(key, { model: key, own: false })
+  for (const model of [...unpriced, ...(wanted === undefined ? [] : [wanted])]) {
+    const key = modelKey(model)
+    if (key && !rows.has(key)) rows.set(key, { model: key, own: false })
+  }
   return [...rows.values()]
 }
 
