@@ -47,6 +47,16 @@ export const triggerSchema = v.variant('kind', [
 ])
 export const waitSchema = v.variant('kind', [...events, v.strictObject({ kind: v.literal('timer'), minutes })])
 export type Trigger = v.InferOutput<typeof triggerSchema>
+
+/** Die Frage eines Warteknotens an die Uhr oder an ein Ereignis, nicht an einen Menschen (`main/workflows/triggers/wait.ts`). */
+export const waitMarker = v.pipe(
+  v.string(),
+  v.parseJson(),
+  v.strictObject({ wait: v.literal(true), stamp: v.string(), due: v.number() })
+)
+export function automaticQuestion(text: string) {
+  return v.is(waitMarker, text)
+}
 export type WaitFor = v.InferOutput<typeof waitSchema>
 
 export function triggerOf(definition: WorkflowDefinition) {

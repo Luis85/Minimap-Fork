@@ -6,6 +6,8 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { EngineCommand, EngineReason } from '../../../shared/workflows/engine'
 import { restartedFrom, workflowRunSchema, type WorkflowRun } from '../../../shared/workflows/journal'
 import { APP_FILES, type AppData } from '../../ports/app-data'
+import type { EventSink } from '../../ports/event-sink'
+import { publishRunEvents, runEvents, type RunEvent } from './events'
 
 const journal = v.strictObject({ runs: v.array(v.strictObject({ environment: v.string(), run: workflowRunSchema })) })
 const file = APP_FILES.workflowRuns
@@ -44,7 +46,12 @@ function allowed(run: WorkflowRun, all: WorkflowRun[]) {
   return !caller(run) || !inheritedEnd(run, all)
 }
 
-export function createRunStorage(data: AppData, environment: AbsolutePath, containsSecret: ContainsSecret) {
+export function createRunStorage(
+  data: AppData,
+  environment: AbsolutePath,
+  containsSecret: ContainsSecret,
+  events?: Pick<EventSink, 'publish'>
+) {
   function list(): { runs: WorkflowRun[] } | Problem {
     const read = data.readChecked(file)
     if (!read.ok) return { reason: 'unavailable' }
@@ -63,7 +70,7 @@ export function createRunStorage(data: AppData, environment: AbsolutePath, conta
 
   // AppData.update liest und ersetzt in einem Zug. Erst nach erfolgreichem Ersetzen
   // erhält der Aufrufer die freizugebenden Aufträge. Ein neuerer Stand gewinnt immer.
-  function commit(change: Change, expected: number): Change {
+  function save(change: Change, expected: number, reports: RunEvent[]): Change {
     if ('reason' in change) return change
     let result: Change = { reason: 'unavailable' }
     try {
@@ -96,6 +103,7 @@ export function createRunStorage(data: AppData, environment: AbsolutePath, conta
           result = { reason: 'invalidTransition' }
           return undefined
         }
+        const known = new Map(local.map((item) => [item.runId, item.checkpoints.length]))
         const interrupted = interruptChildren(run, local)
         if (!interrupted) {
           result = { reason: 'invalidState' }
@@ -105,12 +113,22 @@ export function createRunStorage(data: AppData, environment: AbsolutePath, conta
         if (index < 0) entries.push(entry)
         else entries[index] = entry
         result = { run, commands: change.commands, ...(interrupted.length ? { interrupted } : {}) }
+        // Erst der Lauf selbst, dann die Aufgerufenen, die mit ihm endeten; nur neue Prüfpunkte melden.
+        for (const item of [run, ...local.filter((other) => interrupted.includes(other.runId))])
+          reports.push(...runEvents(environment, item, item === run ? expected : (known.get(item.runId) ?? 0)))
         return { runs: entries }
       })
       return result
     } catch {
       return { reason: 'unavailable' }
     }
+  }
+  function commit(change: Change, expected: number): Change {
+    const reports: RunEvent[] = []
+    const result = save(change, expected, reports)
+    // Nach dem Schreiben des Journals, in der Folge der Prüfpunkte (architecture/128).
+    if (events && 'run' in result) publishRunEvents(events, reports)
+    return result
   }
   return { list, get, commit }
 }

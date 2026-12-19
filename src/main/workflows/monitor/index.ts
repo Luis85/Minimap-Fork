@@ -2,17 +2,20 @@ import { createServiceTests } from './service-tests'
 import { runningReview, type RepeatInput } from '../../../shared/workflow/repeat-check'
 import { createTriggers, assigned } from '../triggers'
 import { createActivations } from '../triggers/storage'
-import { automaticQuestion, waitExecutor } from '../triggers/wait'
+import { waitExecutor } from '../triggers/wait'
+import { automaticQuestion } from '../../../shared/workflows/triggers'
 import type { TriggerSources } from '../triggers/sources'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { RunControl, RunStart, RunReason, MonitoredRun } from '../../../shared/contract/workflow-runs'
 import type { EffectPlan } from '../../../shared/workflows/effects'
+import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import { inputs } from './inputs'
 import { ruleBasis } from './rule-basis'
 import { createChildCalls } from './children'
 import type { EngineEvent } from '../../../shared/workflows/engine'
 import type { WindowConnection } from '../../ports/connection'
 import type { AppData } from '../../ports/app-data'
+import type { EventSink } from '../../ports/event-sink'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
 import type { PrepareWorkspace, WorkflowExecutor } from '../executor'
 import type { createWorkflowLibrary } from '../library'
@@ -35,6 +38,8 @@ interface Parts {
   prepareWorkspace?: PrepareWorkspace | undefined
   executors: WorkflowExecutor[]
   changed: (runId: string) => void
+  /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */
+  events?: Pick<EventSink, 'publish'> | undefined
 }
 type Problem = { reason: RunReason }
 type Changed = { runId: string } | Problem
@@ -73,7 +78,7 @@ export function createRunMonitor(parts: Parts) {
   const executors = [waitExecutor(source), ...parts.executors]
   const actors = createActivations(data, environment)
   const secrets = createSecretGuard(data, environment, parts.cipher)
-  const runs = createWorkflowRuns(data, environment, { containsSecret: secrets.contains })
+  const runs = createWorkflowRuns(data, environment, { containsSecret: secrets.contains, events: parts.events })
   const policy = createWorkflowPolicy({
     ...parts,
     runs,
@@ -85,11 +90,21 @@ export function createRunMonitor(parts: Parts) {
         : { allowed: false, connected: false, level: 'read-only' }
   })
   const rules = ruleBasis(environment, runs, library, policy)
+  /**
+   * Die eine Stelle vor dem Start eines Laufs, nach allen Prüfungen und vor dem ersten Prüfpunkt (architecture/128):
+   * Start, Wiederholung einer Prüfung, Auslöser und Aufruf aus einem anderen Lauf warten hierauf. Ein späterer
+   * Abfangpunkt kann hier mit `await` den Start anhalten; heute lässt sie jeden durch.
+   */
+  const beforeRun = (definition: WorkflowDefinition): Promise<void> => {
+    void definition
+    return Promise.resolve()
+  }
   const children = createChildCalls({
     library,
     policy,
     runs,
     fields: inputs,
+    beforeRun,
     accept: (result, page) => delivery.accept(result, page)
   })
   const delivery: ReturnType<typeof createDispatch> = createDispatch({
@@ -149,6 +164,7 @@ export function createRunMonitor(parts: Parts) {
     if (sensitive(fields, secrets.contains)) return { reason: 'sensitive' }
     const grant = await policy.approve(ready.plan, input.keys)
     if ('reason' in grant) return grant
+    await beforeRun(doc.definition)
     return delivery.accept(runs.start(doc.definition, crypto.randomUUID(), fields, undefined, ready.plan), page)
   }
 
@@ -182,6 +198,7 @@ export function createRunMonitor(parts: Parts) {
     const fields = inputs(doc.definition, {})
     if (!fields) return { reason: 'inputs' }
     if (sensitive(fields, secrets.contains)) return { reason: 'sensitive' }
+    await beforeRun(doc.definition)
     if (!(await current())) return { reason: 'changed' }
     if (!policy.granted(plan)) return { reason: 'denied' }
     // Lesen und Reservieren im selben synchronen Abschnitt, auch über Fenster hinweg.
@@ -243,7 +260,16 @@ export function createRunMonitor(parts: Parts) {
     }
     return changed
   }
-  const triggers = createTriggers({ ...parts, source, runs, preview, policy, accept: delivery.accept, ready })
+  const triggers = createTriggers({
+    ...parts,
+    source,
+    runs,
+    preview,
+    policy,
+    accept: delivery.accept,
+    ready,
+    beforeRun
+  })
   return {
     triggers,
     ready,

@@ -4,6 +4,7 @@ import type { EffectPlan } from '../../../shared/workflows/effects'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import { triggerOf } from '../../../shared/workflows/triggers'
 import type { AppData } from '../../ports/app-data'
+import type { EventSink } from '../../ports/event-sink'
 import type { WindowConnection } from '../../ports/connection'
 import type { createWorkflowLibrary } from '../library'
 import type { createWorkflowRuns } from '../runs'
@@ -30,6 +31,9 @@ interface Parts {
   preview: (target: { id: string; version: string; file: string }) => Promise<{ plan: EffectPlan } | Failure>
   source: TriggerSources
   changed: (runId: string) => void
+  events?: Pick<EventSink, 'publish'> | undefined
+  /** Vor dem Start eines Laufs (`beforeRun` in `monitor/index.ts`). */
+  beforeRun?: ((definition: WorkflowDefinition) => Promise<void>) | undefined
 }
 
 export function assigned(doc: WorkflowDefinition, actor: string | undefined) {
@@ -39,7 +43,7 @@ export function assigned(doc: WorkflowDefinition, actor: string | undefined) {
 
 export function createTriggers(parts: Parts) {
   const { data, environment, source, runs, policy, accept } = parts
-  const storage = createActivations(data, environment)
+  const storage = createActivations(data, environment, parts.events)
 
   function status() {
     const state = storage.identify()
@@ -149,9 +153,10 @@ export function createTriggers(parts: Parts) {
     for (const event of update.events) {
       const current = await verify(reserved)
       if (!current) return pause(reserved)
+      const { definition, fields, plan } = current
+      await parts.beforeRun?.(definition)
       if (!storage.read()?.entries.some((e) => e.nonce === reserved.nonce) || (parts.owns && !parts.owns(page)))
         return { reason: 'conflict' }
-      const { definition, fields, plan } = current
       const result = accept(
         runs.start(definition, crypto.randomUUID(), fields, undefined, plan, undefined, event),
         page

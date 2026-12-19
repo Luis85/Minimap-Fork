@@ -14,11 +14,14 @@ import {
 import type { WorkflowRun, WorkflowCheckpoint, HoldReason } from '../../../shared/workflows/journal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { AppData } from '../../ports/app-data'
+import type { EventSink } from '../../ports/event-sink'
 import { createRunStorage, type Change, type ContainsSecret, type Problem } from './storage'
 
 interface Options {
   now?: () => number
   containsSecret?: ContainsSecret
+  /** Meldet die Übergänge der Läufe nach jedem Prüfpunkt (architecture/128); ohne ihn meldet nichts. */
+  events?: Pick<EventSink, 'publish'> | undefined
 }
 type Step =
   | EngineEvent
@@ -101,7 +104,7 @@ function uncertain(previous: EngineState, runId: string): EngineState {
 
 export function createWorkflowRuns(data: AppData, environment: AbsolutePath, options: Options = {}) {
   const now = options.now ?? Date.now
-  const storage = createRunStorage(data, environment, options.containsSecret ?? (() => false))
+  const storage = createRunStorage(data, environment, options.containsSecret ?? (() => false), options.events)
 
   function start(
     definition: WorkflowDefinition,

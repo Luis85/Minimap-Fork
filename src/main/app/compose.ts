@@ -353,6 +353,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       liveEvents,
       eventJournal,
       ownEvents,
+      events,
       userExtensions,
       ...hostProcess.routes,
       images,

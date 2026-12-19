@@ -1,20 +1,17 @@
 import * as v from 'valibot'
-import { waitSchema, detects, type WaitFor } from '../../../shared/workflows/triggers'
+import {
+  waitSchema,
+  waitMarker as marker,
+  automaticQuestion,
+  detects,
+  type WaitFor
+} from '../../../shared/workflows/triggers'
 import type { WorkflowExecutor } from '../executor'
 import type { TriggerSources } from './sources'
 import type { createWorkflowRuns } from '../runs'
 import type { createDispatch } from '../monitor/dispatch'
 import type { WindowConnection } from '../../ports/connection'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
-
-const marker = v.pipe(
-  v.string(),
-  v.parseJson(),
-  v.strictObject({ wait: v.literal(true), stamp: v.string(), due: v.number() })
-)
-export function automaticQuestion(text: string) {
-  return v.is(marker, text)
-}
 
 async function ready(sources: TriggerSources, wait: WaitFor, id: string) {
   const parsed = v.safeParse(marker, id)
