@@ -6,8 +6,9 @@
  * die Aktionen der Seite („Ticket öffnen“, „Session öffnen“) und der CSV-Knopf. Mit Momentaufnahmen anderer
  * Rechner auch „Nur ich“ oder „Team“ (kosten/09); im Team nennt die Metazeile die Zahl der Rechner.
  */
-import { onMounted, useTemplateRef } from 'vue'
+import { useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import { usePageHeading } from '../../composables/use-page-heading'
 import { rangeSpan, type CostRange } from '../../costs/range'
 import AppIcon from '../ui/AppIcon.vue'
 import type { CostPeople } from '../../costs/team'
@@ -36,8 +37,8 @@ defineSlots<{ title?(): unknown; meta?(): unknown; actions?(): unknown }>()
 const t = useMessages()
 const heading = useTemplateRef<HTMLHeadingElement>('heading')
 
-// Die Seite lädt erst beim Öffnen (`MainPages.vue`): Ist sie da, bekommt die Überschrift den Fokus.
-onMounted(() => heading.value?.focus({ preventScroll: true }))
+// Die Seite lädt erst beim Öffnen: Ist die Überschrift da, meldet sie sich; den Fokus setzt `MainPages.vue`.
+usePageHeading(heading)
 </script>
 
 <template>

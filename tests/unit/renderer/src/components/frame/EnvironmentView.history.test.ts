@@ -223,6 +223,8 @@ describe('EnvironmentView: Kostenseiten im Verlauf (kosten/07)', () => {
     const { mainView, history } = await costsView()
     await mainView.navigate({ type: 'costs' })
     await shown(() => heading()?.textContent?.trim() === 'Kosten')
+    // Der Code der Seite lädt erst jetzt; ist die Überschrift da, setzt `MainPages` den Fokus.
+    expect(document.activeElement).toBe(heading())
     await mainView.navigate({ type: 'costs', scope: { kind: 'feature', id: 'kosten' } })
     await shown(() => heading()?.textContent?.trim() === 'Kosten und Analytics')
     await mainView.navigate({ type: 'costs', scope: { kind: 'ticket', id: 'kosten/07.md' } })
