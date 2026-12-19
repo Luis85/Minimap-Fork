@@ -152,6 +152,12 @@ describe('Nativer Auftrag mit Grundkontext (Ticket 58)', () => {
     expect(links).toMatchObject({ value: { uses: [] } })
     if (!('value' in links)) throw new Error('nicht lesbar')
     expect(links.value.links[0]?.attached).toBeDefined()
+    // Kein Verbrauch: Nach der Reparatur trägt der nächste Auftrag den Anhang genau einmal.
+    saving.broken = false
+    expect(await call(native.start, { ...draft, commandId: 'two' }, a)).toMatchObject({ value: {} })
+    expect(start).toHaveBeenCalledOnce()
+    expect(start.mock.calls[0]![0].references).toEqual([{ kind: 'attachment', name: BASE_ATTACHMENT }])
+    expect(await store.sessionLinks(projectId)).toMatchObject({ value: { uses: [{ outcome: 'sent' }] } })
   })
 
   it('rechnet einen Auftrag, dessen Start wirft, als ungewiss ab statt ihn offen zu lassen', async () => {

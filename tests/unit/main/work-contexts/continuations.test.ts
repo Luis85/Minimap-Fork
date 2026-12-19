@@ -95,6 +95,27 @@ describe('Fortsetzung in einem neuen Chat beim Versand (Ticket 70)', () => {
     expect(next.draft.attachments).toBeUndefined()
   })
 
+  it('rechnet einen Speicherfehler vor dem Anbieter als abgelehnt ab: Der nächste Auftrag trägt den Text', async () => {
+    await bound('Kurz')
+    const prepared = await contexts.continuationGate.prepare(sending, draftOf('c1'))
+    if ('reason' in prepared) throw new Error(prepared.reason)
+    await prepared.settle({ reason: 'storage' }, false)
+    expect(valueOf(await contexts.continuations(root))[0]).not.toHaveProperty('outcome')
+    const retry = await contexts.continuationGate.prepare(sending, draftOf('c2'))
+    if ('reason' in retry) throw new Error(retry.reason)
+    expect(retry.draft.attachments).toEqual([{ name: CONTINUATION_ATTACHMENT, text: 'Kurz' }])
+    await retry.settle({ value: true })
+    expect(valueOf(await contexts.continuations(root))[0]?.outcome).toBe('sent')
+  })
+
+  it('rechnet einen Speicherfehler nach dem Anbieter als ungewiss ab', async () => {
+    await bound('Kurz')
+    const prepared = await contexts.continuationGate.prepare(sending, draftOf('c1'))
+    if ('reason' in prepared) throw new Error(prepared.reason)
+    await prepared.settle({ reason: 'storage' }, true)
+    expect(valueOf(await contexts.continuations(root))[0]?.outcome).toBe('unclear')
+  })
+
   it('lehnt nach zwischenzeitlichem Widerruf ab und verlangt eine neue Prüfung', async () => {
     await bound()
     valueOf(await contexts.setSectionRight(root, id, { ...read('decisions'), role: 'private' }))
