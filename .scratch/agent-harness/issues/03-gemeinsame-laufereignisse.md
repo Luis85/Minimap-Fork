@@ -4,7 +4,7 @@
 
 **Type:** research
 
-**Status:** needs-triage
+**Status:** resolved
 
 [B7 der Recherche](../research/freehand/uebernahme.md#übernahme-je-baustein) · ADR-Entwurf 0027 „Ereignisse als typisierter Strom mit Journal“ (Draft-PR #49) · M15-Ticket 62 (Draft-PR #100) · [workflows/12](../../workflows/issues/12-laufjournal-und-wiederaufnahme.md) · [always-on-agents/07](../../always-on-agents/issues/07-verlauf-der-laeufe.md) · [architecture/120](../../architecture/issues/120-logs-als-strom.md) · [ADR 0014](../../../docs/adr/0014-ausgaben-und-ereignisse-als-schemas.md)
 
@@ -19,8 +19,9 @@
 - [x] Der Ereignisstrom aus #49 und die Ereigniszuordnung aus M15-Ticket 62 sind aufeinander bezogen: ein Katalog, ein `EventSink`, oder ein benannter Grund für zwei.
   - Prüfung: review · Ergebnis als Kommentar für beide PRs vorbereitet · manual
   - Beleg: manuell · ein Katalog und ein `EventSink`; M15 hält nur ein Zuordnungsbuch. Kommentartexte für #49 und #100 in [Ergebnis, Abschnitt 4](../research/laufereignisse/ergebnis.md#4-ereignisstrom-49-und-m1562), nicht gepostet; Review steht aus
-- [ ] Ergebnis und offene Fragen stehen in der Spec. Eine entschiedene Umsetzung bekommt ein eigenes Bauticket im zuständigen Bereich.
+- [x] Ergebnis und offene Fragen stehen in der Spec. Eine entschiedene Umsetzung bekommt ein eigenes Bauticket im zuständigen Bereich.
   - Prüfung: standard · Link vom Ergebnis zum Bauticket · manual
+  - Beleg: manuell · Nutzer am 2026-12-19; Bauticket [native-agent-sessions/55](../../native-agent-sessions/issues/55-laeufe-nativer-sessions-als-ereignisse.md), Zeile unter „Pläne und Recherche“ in [spec.md](../spec.md)
 
 ## Comments
 
@@ -32,6 +33,15 @@
 4. Testergebnisse für M15/62: „unbekannt“ lassen oder einen Testbefehl im nativen Lauf erkennen?
 5. Ziehen architecture/127 bis 132 in ihre Bereiche? Davon hängt ab, wo die Bautickets stehen.
 6. Soll architecture/128 vor dem Bau `outcome: 'unknown'`, `for: 'limit'` mit Feld `limit` und `origin` bekommen? Das Ticket ist schon `ready-for-agent`.
+
+2026-12-19 (Nutzer): Entscheidungen zu den Fragen oben:
+
+1. **Schemaversion:** 1, nur im Manifest und in `list_events`, nicht in jeder Nutzlast.
+2. **Bereichsname:** neutral `agent.run-*` (nicht `native.run-*`): `agent.run-started`, `agent.run-waiting` (`for`), `agent.run-resumed`, `agent.run-ended` (`outcome` einschließlich `unknown`).
+3. **Grenze erreicht:** nur als `for: 'limit'` oder `outcome: 'stopped'` mit dem Feld `limit`, kein eigenes Ereignis.
+4. bis 6. nicht entschieden; sie gehören zum Bau und zu den Tickets architecture/127 bis 132.
+
+Bauticket: [native-agent-sessions/55 · Läufe nativer Sessions als Ereignisse (`agent.run-*`)](../../native-agent-sessions/issues/55-laeufe-nativer-sessions-als-ereignisse.md), blockiert von architecture/123, 125 und 128. Die Bautickets für Autopilot (`autopilot.run-*`) und für Schemaversion und Leseregel des Katalogs sind noch nicht angelegt. In der Antwort unten steht `native.run-*` als Vorschlag; maßgeblich ist `agent.run-*`.
 
 ## Answer
 

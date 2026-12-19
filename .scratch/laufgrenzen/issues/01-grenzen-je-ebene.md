@@ -15,20 +15,36 @@
 - [x] Die Grenzen Zeit, Turns, Kosten und Kontext sind je Ebene als durchsetzbar, nur beobachtbar oder nicht möglich eingestuft, mit Quelle im Code oder im Anbietervertrag.
   - Prüfung: review · Tabelle mit Verweisen · manual
   - Beleg: manuell · Tabelle „Grenzen je Ebene“ in der Antwort unten, Quellen auf `main@b81bb1bce` und `claude --help` 2.1.353 sowie CLI-Referenz von Claude Code
-- [ ] Für den Autopilot ist entschieden, welche Grenzen über den Stopp hinaus gelten (Q28 ist seit 2026-12-18 für unbeaufsichtigte Läufe wieder offen), ob sie ab Werk gelten oder zuzuschalten sind, wie sie zum Ausschluss von Budgets in `kosten` stehen, und was beim Erreichen passiert. Ein Lauf darf nie still abbrechen. Status und Grund stehen als Wort da.
+- [x] Für den Autopilot ist entschieden, welche Grenzen über den Stopp hinaus gelten (Q28 ist seit 2026-12-18 für unbeaufsichtigte Läufe wieder offen), ob sie ab Werk gelten oder zuzuschalten sind, wie sie zum Ausschluss von Budgets in `kosten` stehen, und was beim Erreichen passiert. Ein Lauf darf nie still abbrechen. Status und Grund stehen als Wort da.
   - Prüfung: critical · Nutzer bestätigt das Verhalten · manual
+  - Beleg: manuell · Nutzer am 2026-12-19: nur eine Zeitgrenze, ab Werk an, 120 Minuten, im Dialog änderbar; Wanduhr ab Start; gestoppt wird nur *läuft*, nie *braucht dich*; gelungener Stopp schreibt `limit-stopped` mit `limit: 'time'`; gescheiterter Stopp lässt den Lauf offen und zeigt „Grenze erreicht · Stopp gescheitert“ mit Grund, ohne automatischen neuen Versuch; nach 3 Grenzstopps in Folge hält der Autopilot an (wie Q14); keine Turn-, Kosten- oder Kontextgrenze (Kosten höchstens später als Opt-in, wenn `kosten` verlässlich misst)
 - [ ] Die Autopilot-Läufe auf dem Rechner des Maintainers sind ausgewertet (nur Ergebnis, Start, Ende und Ticket, nach Freigabe durch den Nutzer; Experiment EXP-01 der Recherche): Wie viele liefen länger als eine Dauerschwelle? *Hängengeblieben* (Worktree ohne lebende Session) wird getrennt gezählt; Kosten stehen nicht in der Historie.
   - Prüfung: review · Zählung ohne Inhalte der Läufe · manual
 - [x] Die Grenzen bauen auf den vorhandenen Budgetmodellen auf (Workflow-Budget, Freigabe-Budget aus #111) statt ein viertes einzuführen. Für Terminal-Sessions ist geprüft, was nur als Stopp von außen geht (Spike: `--max-turns`, `--max-budget-usd` und Abbruch je Session-Art, Experiment EXP-09).
   - Prüfung: review · Tabelle mit Verweisen · manual
   - Beleg: manuell · Abschnitte „Vorhandene Budgetmodelle“ und „Spike EXP-09“ in der Antwort unten; keine Session gestartet
-- [ ] Die Abgrenzung zu `kosten` (keine Budgets) und zu den M15-Hinweisen ist geklärt.
+- [x] Die Abgrenzung zu `kosten` (keine Budgets) und zu den M15-Hinweisen ist geklärt.
   - Prüfung: standard · Abschnitt in der Spec · manual
+  - Beleg: manuell · Nutzer am 2026-12-19 hat den Abschnitt aus der Antwort freigegeben; er steht als „Abgrenzung zu `kosten` und M15 (Laufgrenzen)“ in [spec.md](../spec.md)
 
-- [ ] Das Wort `limit-stopped` (DE „an Grenze gestoppt“, EN „stopped at limit“, Art der Grenze als Zusatz; entschieden in [03](03-laufende-zaehlen.md)) steht im Bauticket der Grenzen samt Katalogeintrag (`RUN_OUTCOMES`, Picklist, beide Kataloge).
+- [x] Das Wort `limit-stopped` (DE „an Grenze gestoppt“, EN „stopped at limit“, Art der Grenze als Zusatz; entschieden in [03](03-laufende-zaehlen.md)) steht im Bauticket der Grenzen samt Katalogeintrag (`RUN_OUTCOMES`, Picklist, beide Kataloge).
   - Prüfung: standard · Bauticket nennt den Eintrag · manual
+  - Beleg: manuell · [05 · Zeitgrenze für Autopilot-Läufe](05-zeitgrenze-fuer-autopilot-laeufe.md) nennt `RUN_OUTCOMES`, Picklist und beide Kataloge
 
 ## Comments
+
+### 2026-12-19 · Entscheidungen des Nutzers
+
+Antworten auf die Fragen oben (Nutzer, 2026-12-19):
+
+1. **Zeitgrenze (Frage 1):** Der Autopilot bekommt **nur** eine Zeitgrenze, ab Werk an, 120 Minuten, im Dialog änderbar.
+2. **Zeit (Frage 2):** Wanduhr ab Start. Gestoppt wird nur ein Lauf auf *läuft*, nie einer auf *braucht dich*. Bei Erfolg schreibt der Stopp `limit-stopped` mit `limit: 'time'`.
+3. **Turns, Kosten, Kontext (Frage 3):** keine Grenze. Kosten höchstens später als Opt-in, wenn `kosten` verlässlich misst. Q28 ist damit nur für die Zeit geöffnet.
+4. **Schutzschalter (Frage 4):** Nach 3 Grenzstopps in Folge hält der Autopilot an (wie Q14).
+5. **Stopp scheitert (Frage 6):** Der Lauf bleibt offen, der Dialog zeigt „Grenze erreicht · Stopp gescheitert“ mit Grund, kein automatischer neuer Versuch.
+6. **Spec und Bauticket (Frage 8, 9):** Abschnitt in die Spec übernommen, Bauticket [05](05-zeitgrenze-fuer-autopilot-laeufe.md) angelegt.
+7. **Farbe und Ort (Frage 5):** Nicht entschieden, nach Analogie als **Vorschlag** übernommen: *an Grenze gestoppt* in Rot wie die Fehlerwörter (Q34), die Warteschlange zeigt das Ticket unter „Hängengeblieben“ mit Grund „an Grenze gestoppt · Zeit“ (wie Q13), Verlauf und Zählung führen das Wort getrennt von *hängengeblieben*. Das Bauticket nennt es als Vorschlag, der Nutzer bestätigt oder ändert es beim Bau oder in der Review.
+8. **Offen, EXP-01 (Frage 7):** Die Datei `autopilot-runs.json` gibt es auf diesem Rechner nicht, Kriterium 3 bleibt offen. Offen ist nur noch dieses Kriterium; das Ticket bleibt deshalb `needs-triage`. Es braucht den Verlauf eines anderen Rechners oder Profils (Zählskript in [research/grenzen/ergebnis.md](../research/grenzen/ergebnis.md)). Bis dahin gilt die Schwelle 60 Minuten aus 03 und die Grenze von 120 Minuten ab Werk.
 
 ### 2026-12-19 · Fragen an den Nutzer
 

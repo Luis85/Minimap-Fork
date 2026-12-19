@@ -83,6 +83,8 @@ Das Gateway selbst hängt nicht vom Anbieter ab: Pipe, Token und Prüfung bleibe
 - Das ausgelieferte Paket kann kein Node-Skript als MCP-Prozess starten, weil die Fuse `runAsNode` aus ist. Eine echte Umsetzung bräuchte ein eigenes Programm wie `resources/bin/minimap-inbox(.exe)` aus `turn-settings.ts` oder einen Unterbefehl davon.
 - Das Werkzeug kann nur lesen. `write` ist in der Rechtesprache vorgesehen, aber nicht gebaut.
 
+**Entscheidung des Nutzers (2026-12-19): `--safe-mode` aufgeben.** Für native Sessions, denen Minimap Werkzeuge mitgibt, wird `--safe-mode` nicht mehr übergeben; die Rechte kommen über `--settings` mit `permissions.allow`. Das braucht eine eigene Sicherheitsprüfung (kritisches Kriterium in [04](issues/04-werkzeuge-in-nativen-sessions-ohne-safe-mode.md)). Kriterium 1 des Spikes bleibt offen, bis 04 gebaut ist. Die Sicherheitsfrage aus [02](issues/02-rechte-eines-werkzeugs-grillen.md) ist damit für diesen Punkt beantwortet.
+
 **Aufwand für eine echte Umsetzung** (grob, ein Aktionstyp `read-text`, ohne Register und ohne UI):
 
 | Teil | Aufwand |
@@ -106,3 +108,4 @@ Zusammen sind das etwa 12–19 Personentage. Jeder weitere Aktionstyp, etwa Schr
 - [01 · Spike: ein deklaratives Werkzeug hinter Minimaps Gateway](issues/01-spike-deklaratives-werkzeug.md)
 - [02 · Rechte eines Werkzeugs grillen](issues/02-rechte-eines-werkzeugs-grillen.md)
 - [03 · Ein Register für Agentenwerkzeuge](issues/03-werkzeugregister.md)
+- [04 · Werkzeuge in nativen Sessions ohne `--safe-mode`](issues/04-werkzeuge-in-nativen-sessions-ohne-safe-mode.md)

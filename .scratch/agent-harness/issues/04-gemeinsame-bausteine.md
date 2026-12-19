@@ -4,7 +4,7 @@
 
 **Type:** research
 
-**Status:** needs-triage
+**Status:** resolved
 
 [Bezug zu laufender Arbeit](../spec.md#bezug-zu-laufender-arbeit) · Draft-PRs #49, #61, #72, #75, #79, #100, #111 · Vorbild [always-on-agents/13](../../always-on-agents/issues/13-eine-regel-fuer-die-worktree-wahl.md) · [Ergebnis](../research/bausteine/ergebnis.md)
 
@@ -19,10 +19,13 @@
 - [x] Je Baustein gibt es eine Empfehlung mit einem zuständigen Bereich: gemeinsamer Port im Hauptprozess, gemeinsames Schema in `src/shared` oder getrennt lassen, jeweils mit Grund. Ein Ordner `src/main/harness` ist nicht vorgesehen.
   - Prüfung: review · Empfehlung berücksichtigt `docs/architecture.md` · manual
   - Beleg: manuell · Abschnitt 3 in [ergebnis.md](../research/bausteine/ergebnis.md), geprüft gegen `docs/architecture.md` und `.fallowrc.main.jsonc` auf `origin/main`
-- [ ] Die Verantwortlichen der PRs bekommen das Ergebnis als Kommentar. Kein PR wird von hier aus geändert.
+- [x] Die Verantwortlichen der PRs bekommen das Ergebnis als Kommentar. Kein PR wird von hier aus geändert. (Bedeutung am 2026-12-19 ersetzt: Folgetickets statt Kommentare; kein PR wird geändert, nichts auf GitHub gepostet.)
   - Prüfung: critical · Nutzer gibt die Kommentare frei · manual
+  - Beleg: manuell · Nutzer 2026-12-19: Folgetickets statt Kommentare: [workflows/27](../../workflows/issues/27-gemeinsames-schema-fuer-bestaetigung.md) (Bestätigung), [agent-inbox/49](../../agent-inbox/issues/49-gemeinsames-schema-fuer-kontextpaket.md) (Kontextpaket), [agent-inbox/50](../../agent-inbox/issues/50-gemeinsame-funktion-fuer-zustellung-genau-einmal.md) (genau einmal), [agents-actors-and-personas/68](../../agents-actors-and-personas/issues/68-gemeinsames-schema-fuer-identitaet.md) (Identität), Kommentar zu [workflows/24](../../workflows/issues/24-autopilot-auf-gemeinsamen-ablauf-abbilden.md) (Ticket belegen)
 
 ## Comments
+
+**2026-12-19 (Nutzer):** Keine PR-Kommentare, stattdessen Folgetickets je Empfehlung im zuständigen Bereich (Liste im Beleg von Kriterium 4). Nichts wurde auf GitHub gesendet. Die vorbereiteten Kommentartexte in [ergebnis.md](../research/bausteine/ergebnis.md), Abschnitt 5, bleiben als Material. Das Budget bleibt getrennt bei laufgrenzen ([01](../../laufgrenzen/issues/01-grenzen-je-ebene.md), entschieden).
 
 **2026-12-19:** Die Kommentartexte für alle sieben PRs stehen vorbereitet in [ergebnis.md](../research/bausteine/ergebnis.md), Abschnitt 5, und warten auf die Freigabe des Nutzers. Nichts ist auf GitHub gesendet, kein PR geändert. #49 und #111 sind seit dem 18.12.2026 gemergt; für sie kommt statt eines PR-Kommentars auch ein Folgeticket im Bereich in Frage. Der Status bleibt bis zur Freigabe `needs-triage`.
 

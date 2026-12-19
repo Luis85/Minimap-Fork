@@ -16,6 +16,14 @@ Der Autopilot setzt Tickets ohne Aufsicht um, Workflows sollen unbeaufsichtigt l
 - M15 (Draft-PR #100) plant Hinweise zur Kontextmessung bei 70, 85 und 95 % ohne automatische Aktion. Diese Linie bleibt der Maßstab für Hinweise.
 - Ein Worktree trennt die Dateien, aber nicht die Rechte des Prozesses ([worktree-management](../worktree-management/spec.md)).
 
+## Abgrenzung zu `kosten` und M15 (Laufgrenzen)
+
+Freigegeben vom Nutzer am 2026-12-19 ([01](issues/01-grenzen-je-ebene.md)).
+
+**Kosten.** `kosten` zeigt Verbrauch nach dem Lauf und kennt keine Budgets und Warnungen. Laufgrenzen beenden einen Lauf, sie rechnen kein Geld ab. Eine Kostengrenze für den Autopilot gibt es erst, wenn `kosten` den Verbrauch von Hintergrund-Sessions verlässlich misst, dann nur zuschaltbar und in der Form des Workflow-Budgets (`cost`, `tokens`). Die Zahlen liefert `kosten`, die Grenze und ihr Ergebniswort dieser Bereich.
+
+**M15.** Die Kontextmessung von M15 (#100, Ticket 52) zeigt Hinweise bei 70, 85 und 95 % und löst nichts aus. Dieser Bereich setzt keine Kontextgrenze und stoppt nie wegen einer Kontextschätzung. Hinweise sind keine Grenzen: Eine Grenze beendet den Lauf mit dem Wort *an Grenze gestoppt*, ein Hinweis lässt ihn laufen.
+
 ## Was je Ebene möglich ist
 
 | Ebene | Grenze |
@@ -35,3 +43,4 @@ Workflows behalten ihre Budgets ([workflows/14](../workflows/issues/14-lokale-re
 - [02 · Umgebung und Isolation gestarteter Sessions](issues/02-umgebung-und-isolation.md)
 - [03 · Zählen, wie unbeaufsichtigte Läufe enden](issues/03-laufende-zaehlen.md) (entschieden: Schwelle 60 Minuten, Maß ohne *Check rot*, Wort `limit-stopped`)
 - [04 · Zählprotokoll der Autopilot-Läufe](issues/04-zaehlprotokoll.md)
+- [05 · Zeitgrenze für Autopilot-Läufe](issues/05-zeitgrenze-fuer-autopilot-laeufe.md) (entschieden am 2026-12-19: nur Zeit, 120 Minuten ab Werk, Stopp nur auf *läuft*)

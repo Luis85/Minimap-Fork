@@ -68,20 +68,20 @@ Die Tabelle ordnet zu, wer heute zuständig ist. Jeder Bereich gehört zu genau 
 | Kontext und Gedächtnis über Sessions hinweg | native-agent-sessions M15 (Draft-PR #100) | — |
 | Kosten und Zähler für Menschen | [kosten](../kosten/spec.md), M15 ADR 0031 (Entwurf) | Zähler für das Modell nur auf N und M |
 | Verbesserung aus eigener Arbeit | [dreaming-and-agentic-improvement](../dreaming-and-agentic-improvement/spec.md) | keine Messung, siehe [harness-evaluation](../harness-evaluation/spec.md) |
-| Ereignisse und Journal | Erweiterungen, ADR 0027 (Entwurf, Draft-PR #49), [architecture](../architecture/spec.md) 120; Journale je Bereich (Autopilot, Workflows, Inbox, Studio, in #111 dazu `mail-journal`) | ein Katalog für alle Läufe, siehe [03](issues/03-gemeinsame-laufereignisse.md) |
-| Werkzeuge für Agenten (MCP) | Studio-Server (freigegeben); Draft-PRs #49, #75, #100 je mit eigenem Server; Host-Werkzeuge für Codex in #111 | Werkzeuge, die Agenten selbst bauen, Register und Rechte, siehe [agentenwerkzeuge](../agentenwerkzeuge/spec.md) |
+| Ereignisse und Journal | Erweiterungen, ADR 0027 (#49, gemergt am 18. Dezember 2026), [architecture](../architecture/spec.md) 120; Journale je Bereich (Autopilot, Workflows, Inbox, Studio, in #111 dazu `mail-journal`) | ein Katalog für alle Läufe, siehe [03](issues/03-gemeinsame-laufereignisse.md) |
+| Werkzeuge für Agenten (MCP) | Studio-Server (freigegeben); #49 (gemergt) sowie die Draft-PRs #75, #100 je mit eigenem Server; Host-Werkzeuge für Codex in #111 | Werkzeuge, die Agenten selbst bauen, Register und Rechte, siehe [agentenwerkzeuge](../agentenwerkzeuge/spec.md) |
 
 ## Bezug zu laufender Arbeit
 
-Gesichtet wurden am 18. Dezember 2026 sechs Draft-PRs: #49, #61, #72, #75, #79 und #100. Sie enthalten nur Pläne, Tickets, ADR-Entwürfe und Clickdummies, keinen Code unter `src/`. Alle sechs greifen in den Harness ein. In der Recherche kam PR #111 (gemergt am 18. Dezember 2026) dazu; er ändert `src/` (siehe unten). #110 ist kein Draft und betrifft den Harness nicht; #60 und #108 sind nur nach Dateipfaden gesichtet.
+Gesichtet wurden am 18. Dezember 2026 sechs Draft-PRs: #49, #61, #72, #75, #79 und #100. Sie enthielten nur Pläne, Tickets, ADR-Entwürfe und Clickdummies, keinen Code unter `src/`. Alle sechs greifen in den Harness ein. **#49 und #111 sind seit dem 18. Dezember 2026 gemergt**; #61, #72, #75, #79 und #100 sind offene Drafts. In der Recherche kam PR #111 dazu; er ändert `src/` (siehe unten). #110 ist kein Draft und betrifft den Harness nicht; #60 und #108 sind nur nach Dateipfaden gesichtet.
 
 - **#100 M15 Arbeitsstände.** Ein langlebiger Arbeitskontext je Projekt mit Rechten je Abschnitt, Vorschlag oder direktem Beitrag, Kontextmessung mit Hinweisen bei 70, 85 und 95 % und einem Dienst, der jede Operation prüft (ADR-Entwürfe 0027 bis 0032).
-- **#49 Erweiterungen.** Typisierter Ereignisstrom mit JSONL-Journal und Cursor. Ereignisse tragen nur IDs und verändern nichts (ADR-Entwurf 0027). Dazu MCP-Werkzeuge für Agenten.
+- **#49 Erweiterungen (gemergt am 18. Dezember 2026).** Typisierter Ereignisstrom mit JSONL-Journal und Cursor. Ereignisse tragen nur IDs und verändern nichts (ADR-Entwurf 0027). Dazu MCP-Werkzeuge für Agenten.
 - **#75 Agent Driven Interactions.** Rückfragen als typisierte Antworten über MCP. Freigaben bleiben bei der nativen Karte.
 - **#79 Whiteboards.** Board-Chat mit Modi, Actor-Rechte und eine automatische Übergabe, die genau einmal startet.
 - **#72 Multiplayer.** Tickets über Rechner hinweg belegen, Übergabepakete im Team.
 - **#61 Todos.** Assistent über die Agent Inbox mit fester Thread-Bindung.
-- **#111 Delegation über Sessions.** Drei feste Host-Werkzeuge für Codex (`dynamicTools`, nur mit Codex 0.175.0 und experimenteller API), eine Freigabe je Session mit Budget (10 Aktionen, 3 neue Sessions, 8 Stunden, Entwurfswerte) und ein eigenes Zustelljournal. Nichts davon ist freigegeben.
+- **#111 Delegation über Sessions (gemergt am 18. Dezember 2026).** Drei feste Host-Werkzeuge für Codex (`dynamicTools`, nur mit Codex 0.175.0 und experimenteller API), eine Freigabe je Session mit Budget (10 Aktionen, 3 neue Sessions, 8 Stunden) und ein eigenes Zustelljournal.
 
 Mehrere PRs legen dieselben Bausteine je für sich fest: Vorschlag und Bestätigung mit erneuter Prüfung, ein ausgewähltes Kontextpaket ohne Session und Konto, Zustellung genau einmal mit stabiler ID, Identität getrennt nach Agent, Rolle, Anbieter-Session und Konto, und je einen stdio-MCP-Server nach dem Studio-Muster. Diese Doppelungen sind der eigentliche Anlass für den Bereich ([04](issues/04-gemeinsame-bausteine.md)).
 
@@ -96,6 +96,7 @@ Der Begriff ist doppelt belegt: In Doku und Tests heißt die Testumgebung schon 
 ## Pläne und Recherche
 
 - [FreeHand: was Minimap übernehmen kann](research/freehand/uebernahme.md)
+- [Laufereignisse: Vergleich und Vorschlag](research/laufereignisse/ergebnis.md): ein Katalog und ein Sink, Wortschatz `run-*`, Journale bleiben, M15 führt nur ein Zuordnungsbuch.
 - Feature-Discovery-Recherche ITER-01 mit Dossier, Experimenten EXP-01 bis EXP-19 und Story-Vorschlägen (lokal unter `docs/research/feature-research/agent-harness/`, nicht versioniert)
 
 ## Tickets
