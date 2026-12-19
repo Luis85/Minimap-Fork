@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 55: Chat und Composer leiser und im Design-System
 
 **What to build:** Der Chat einer nativen Session endet ohne „Task completed“-Zeile, zeigt unter Nachrichten kleine Symbolknöpfe, setzt Codeblöcke kopierbar ab, hat keinen eigenen Hintergrund, und der Composer samt Menüs nimmt die Farben der Oberfläche.
@@ -33,11 +37,18 @@ Rückmeldung aus der Nutzung (18. Dezember 2026), mit zwei Bildern: „Task comp
 - [x] Composer und seine Menüs nehmen `--surface`, `--line`, `--muted` und `--hover` statt eigener Grautöne; der gewählte Menüeintrag `--selected`.
   - Prüfung: standard · Token-Diff · manual
   - Beleg: commit · `--composer-*` in `tokens.css` zeigen auf die Farben der Oberfläche · 1133b2146
-- [ ] Alles oben ist in der echten App mit einer nativen Session gesehen (`npm run live`), breit und in der Seitenleiste.
+- [x] Alles oben ist in der echten App mit einer nativen Session gesehen (`npm run live`), breit und in der Seitenleiste.
   - Prüfung: critical · Bilder aus der Live-App · manual
+  - Beleg: screenshot · ![Antwort mit Codeblöcken und Haken, breit](assets/55-chat-composer-leiser-7.png) · 33b68253e
+  - Beleg: screenshot · ![Leiste und Kopierknopf unter der Maus](assets/55-chat-composer-leiser-8.png) · 33b68253e
+  - Beleg: screenshot · ![Codeblock nach dem Kopieren](assets/55-chat-composer-leiser-9.png) · 33b68253e
+  - Beleg: screenshot · ![Berechtigungsmenü mit allen fünf Stufen](assets/55-chat-composer-leiser-10.png) · 33b68253e
+  - Beleg: screenshot · ![Chat in der rechten Seitenleiste](assets/55-chat-composer-leiser-11.png) · 33b68253e
+  - Beleg: befehl · in der Seitenleiste malt von `.history` aufwärts nur `.right-sidebar` (`rgb(21, 25, 31)`) · 33b68253e
 
 ## Comments
 
-- 2026-12-19: Umgesetzt in PR #117 (Branch `chat/composer-polish`). `vue-tsc` ohne neue Fehler, Unit-Tests der Sitzungskomponenten und `MarkdownView.*` grün, `npm run quality:change` ohne neue Befunde. CI grün auf 522e9d1ba (Lauf 50431825488, nach einer Wiederholung wegen testarchitektur/81). Für eccd08b17 (engere Leiste, Regel im Design-System) steht der CI-Lauf aus.
+- 2026-12-19: Umgesetzt in PR #117 (Branch `chat/composer-polish`). `vue-tsc` ohne neue Fehler, Unit-Tests der Sitzungskomponenten und `MarkdownView.*` grün, `npm run quality:change` ohne neue Befunde. CI grün auf 522e9d1ba (Lauf 50431825488, nach einer Wiederholung wegen testarchitektur/81). CI grün auch auf 33b68253e (Lauf 50438233740, mit eccd08b17).
 - 2026-12-19, offen: Das letzte Kriterium fehlt. Alle Bilder stammen aus `dev:web` mit Beispieldaten, nicht aus der Electron-App. `npm run live` lief schon für eine andere Session (pid 46308) und wurde nicht beendet. Darum bleibt das Ticket außerhalb der Prüfspalte.
 - 2026-12-19, Grenzen: Die Lesesicht teilt das Profil `chat` und behält ihre Zeilennummern (`pre:has(.line)`); die Regeln für Codeblöcke stehen nur in `NativeMessage.vue`. Code im Chat bleibt ohne Syntaxfarben, siehe 56. Der Haken ohne sichtbares Wort steht als „The Quiet End Rule“ in `DESIGN.md`.
+- 2026-12-19, Live-App: eigene Instanz (`npm run live` mit eigenem TEMP und Port 9444, frisches Profil, Testordner ohne Repo), eine neue native Session mit Claude Code in „Nur lesen“ und einer reinen Textantwort. Die fremde Live-App (pid 46308) blieb unberührt. Kopieren meldet im Hintergrundfenster „Kopieren fehlgeschlagen“, wie jeder Kopierknopf: Die Zwischenablage schreibt nur das Fenster mit Fokus (`routes/clipboard.ts`); mit Fokus „Kopiert“. Code erscheint in Cascadia Mono 400 bei 12 px; der kräftige Eindruck kommt von der Schrift selbst, nicht vom Gewicht.
