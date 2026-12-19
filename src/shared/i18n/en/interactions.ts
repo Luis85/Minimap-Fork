@@ -50,5 +50,28 @@ export const interactions: InteractionMessages = {
   sent: 'Sent',
   notSent: 'Not sent',
   outdated: 'Outdated',
+  nextDecision: 'Next decision',
+  search: 'Search title or session',
+  searchLabel: 'Search',
+  statusLabel: 'Status',
+  periodLabel: 'Period',
+  sessionLabel: 'Session',
+  statusFilter: { all: 'All statuses', open: 'Open', learn: 'Quizzes and reports', done: 'Completed' },
+  periodFilter: { all: 'Any time', day: 'Last 24 hours', week: 'Last 7 days' },
+  allSessions: 'All sessions',
+  section: {
+    open: 'Open',
+    learn: 'Learn and check',
+    info: 'Information',
+    done: 'Completed'
+  },
+  purpose: { quiz: 'Quiz', report: 'Report' },
+  noMatches: 'No matches',
+  clearFilters: 'Clear filters',
+  toSession: (name) => `Go to session ${name}`,
+  components: 'Components',
+  componentsEmpty: 'No components yet',
+  backToDecisions: 'Back to decisions',
+  backToList: 'Back to list',
   notSentBecause: (reason) => `Not sent · ${reason}`
 }
