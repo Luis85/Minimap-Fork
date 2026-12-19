@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/einstellungen-neu.md
   - .scratch/app-rahmen/prototype/einstellungen-neu/README.md
@@ -29,19 +29,21 @@ Plan: Entscheidungen 2, 3, 4, 7, 8, 16, 17. Entwürfe zum Umzug nach `src/` (wie
 
 ## Abnahmekriterien
 
-- [ ] Die Seite zeigt genau einen Abschnitt; `h1` als „Gruppe / Abschnitt“, für Abschnitte nur dieses Ordners „Dieser Ordner · <Name>“ rechts im Kopf (Unit-Test der Komponente)
-- [ ] Die Gliederung listet die Gruppen; die Gruppe des gezeigten Abschnitts klappt ihre Unterpunkte auf, der gezeigte trägt `aria-current="page"`; jeder Eintrag ist ein eigener Tab-Stopp (Unit-Test)
-- [ ] Ist die Gliederung nicht sichtbar, stehen Filter und ein Auswahlfeld mit „Gruppe › Abschnitt“ oben auf der Seite (Unit-Test)
-- [ ] Filter: findet Einstellungen nach der Beschriftung ihrer Zeile, Enter öffnet den ersten Treffer, Pfeiltasten wandern durch die Treffer, Esc leert erst den Filter, nach der Wahl ist er leer; ohne Treffer „Keine Einstellung“; der Treffer springt zur Zeile und markiert sie kurz (Unit-Tests der reinen Logik als `*.node.test.ts` und der Komponente)
-- [ ] Strg+, (macOS Cmd+,) öffnet die Seite und setzt den Fokus in den Filter, in jeder Ansicht eines geöffneten Ordners; das Kürzel steht im Register und im Menü (Unit-Test des Registers, bestehende Menütests grün)
-- [ ] `useSaveSoon`: eine Frist für alle Abschnitte, beim Aushängen schreibt eine wartende Änderung sofort; ein ungültiges Zahlenfeld trägt `aria-invalid`, die Zeile nennt den Bereich als Wort, geschrieben wird nichts (Unit-Tests)
+- [x] Die Seite zeigt genau einen Abschnitt; `h1` als „Gruppe / Abschnitt“, für Abschnitte nur dieses Ordners „Dieser Ordner · <Name>“ rechts im Kopf (Unit-Test der Komponente)
+- [x] Die Gliederung listet die Gruppen; die Gruppe des gezeigten Abschnitts klappt ihre Unterpunkte auf, der gezeigte trägt `aria-current="page"`; jeder Eintrag ist ein eigener Tab-Stopp (Unit-Test)
+- [x] Ist die Gliederung nicht sichtbar, stehen Filter und ein Auswahlfeld mit „Gruppe › Abschnitt“ oben auf der Seite (Unit-Test)
+- [x] Filter: findet Einstellungen nach der Beschriftung ihrer Zeile, Enter öffnet den ersten Treffer, Pfeiltasten wandern durch die Treffer, Esc leert erst den Filter, nach der Wahl ist er leer; ohne Treffer „Keine Einstellung“; der Treffer springt zur Zeile und markiert sie kurz (Unit-Tests der reinen Logik als `*.node.test.ts` und der Komponente)
+- [x] Strg+, (macOS Cmd+,) öffnet die Seite und setzt den Fokus in den Filter, in jeder Ansicht eines geöffneten Ordners; das Kürzel steht im Register und im Menü (Unit-Test des Registers, bestehende Menütests grün)
+- [x] `useSaveSoon`: eine Frist für alle Abschnitte, beim Aushängen schreibt eine wartende Änderung sofort; ein ungültiges Zahlenfeld trägt `aria-invalid`, die Zeile nennt den Bereich als Wort, geschrieben wird nichts (Unit-Tests)
 - [ ] Zeilen 44 px hoch, Bedienelement rechts, schmal (Container unter 520 px) gestapelt, ein Haken bleibt neben seiner Beschriftung (Unit-Test der Klassen oder E2E-Messung)
-- [ ] Gruppen Erweiterungen und MCP-Server als eigene Gruppen ohne Unterpunkte nach Workflow; `actions.settings(group)` öffnet für jede alte Gruppen-ID den passenden Abschnitt; die gelöschten Dateien sind weg, die Tests des Alten umgeschrieben (Unit-Tests, bestehende E2E in `jobs/16` angepasst)
-- [ ] Alle Texte aus dem Katalog de und en; keine erklärenden Sätze oder Tooltips
-- [ ] `docs/architecture.md` (Zeile Einstellungen) und `docs/user-flows.md` beschreiben die neue Seite
-- [ ] E2E in `tests/e2e/jobs/16-minimap-einstellen/`: Strg+, öffnen, Filter tippen, mit Enter zur Zeile springen; Gliederung zu einem Unterpunkt
-- [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
+- [x] Gruppen Erweiterungen und MCP-Server als eigene Gruppen ohne Unterpunkte nach Workflow; `actions.settings(group)` öffnet für jede alte Gruppen-ID den passenden Abschnitt; die gelöschten Dateien sind weg, die Tests des Alten umgeschrieben (Unit-Tests, bestehende E2E in `jobs/16` angepasst)
+- [x] Alle Texte aus dem Katalog de und en; keine erklärenden Sätze oder Tooltips
+- [x] `docs/architecture.md` (Zeile Einstellungen) und `docs/user-flows.md` beschreiben die neue Seite
+- [x] E2E in `tests/e2e/jobs/16-minimap-einstellen/`: Strg+, öffnen, Filter tippen, mit Enter zur Zeile springen; Gliederung zu einem Unterpunkt
+- [x] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
 
 ## Comments
 
 - 2026-12-18: Gebaut in Welle 1, Prüfung am Ende. Commits 007ab2eaf, e8b3eb2e6, 1a299d7bd, a04054b6b, 364866d7e, d17174695. `check:fast` grün bis auf `extension-trust.test.ts` (EPERM symlink, Windows-Konto, nicht 84). Neue Support-Funktion `pressSettingsKey` in `tests/e2e/support/system.mjs`. Abweichungen: Inbox-Abschnitte heißen `inbox-execution`, `inbox-communication`, `inbox-connections`; Seite unter `components/settings/`; Zeilenhöhe und Stapeln nur über Klassen geprüft.
+
+- 2026-12-19: CI grün auf 368087cbf (PR #121, alle Jobs). Review (Spec, Integration, Standards) ohne P0; P1 und P2 behoben. Offen von Hand: Zeilen 44 px hoch, Bedienelement rechts, schmal (Conta.

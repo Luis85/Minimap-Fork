@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/einstellungen-neu.md
   - .scratch/app-rahmen/prototype/einstellungen-neu/README.md
@@ -23,13 +23,15 @@ Plan: Entscheidungen 4, 8, 9, 16. Entwürfe: `AbschnittAnbieter.vue`, `Abschnitt
 
 ## Abnahmekriterien
 
-- [ ] Vorgaben ohne Knopf „Speichern“: eine Änderung schreibt nach der Frist, beim Verlassen sofort; ein neu geladener Entwurf löst kein Schreiben aus (Unit-Test)
-- [ ] Abschalten einer Installation: Rückfrage direkt unter ihrer Zeile mit ihrem Namen, Fokus auf „Abbrechen“; Abbrechen lädt den gespeicherten Stand, Bestätigen schreibt; Esc bricht ab; bis dahin „Wartet“ (Unit-Test)
-- [ ] „Standard-Anbieter“ zweimal mit „Alle Ordner“ und „Dieser Ordner“ an der Zeile; „Tastenkürzel“ und „Installationen“ mit „Alle Ordner“, „Regeln“ mit „Dieser Ordner“ an der Unterüberschrift (Unit-Test)
-- [ ] „Verbindungen und Diagnose“ zeigt Anmeldung, CLI-Status, Programmpfad, Chat-Verbindungen und Diagnose ohne erklärende Sätze (Unit-Test)
-- [ ] Texte aus dem Katalog de und en; kein Text unter 12 px
-- [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
+- [x] Vorgaben ohne Knopf „Speichern“: eine Änderung schreibt nach der Frist, beim Verlassen sofort; ein neu geladener Entwurf löst kein Schreiben aus (Unit-Test)
+- [x] Abschalten einer Installation: Rückfrage direkt unter ihrer Zeile mit ihrem Namen, Fokus auf „Abbrechen“; Abbrechen lädt den gespeicherten Stand, Bestätigen schreibt; Esc bricht ab; bis dahin „Wartet“ (Unit-Test)
+- [x] „Standard-Anbieter“ zweimal mit „Alle Ordner“ und „Dieser Ordner“ an der Zeile; „Tastenkürzel“ und „Installationen“ mit „Alle Ordner“, „Regeln“ mit „Dieser Ordner“ an der Unterüberschrift (Unit-Test)
+- [x] „Verbindungen und Diagnose“ zeigt Anmeldung, CLI-Status, Programmpfad, Chat-Verbindungen und Diagnose ohne erklärende Sätze (Unit-Test)
+- [x] Texte aus dem Katalog de und en; kein Text unter 12 px
+- [x] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
 
 ## Comments
 
 - 2026-12-19: Gebaut in Welle 2, Prüfung am Ende. Commits 73e942032, 7b5491655, 438a9520d, 96dd6a650, 0dbf19a1b, a05bbb94f (Merge 0e07520ef). Abweichungen: Verlassen bei offener Rückfrage schreibt nichts; bei zwei abgeschalteten Installationen nennt die Rückfrage die erste, Bestätigen schaltet beide ab; Beschreibung unter den Vorgaben als Hinweissatz entfallen.
+
+- 2026-12-19: CI grün auf 368087cbf (PR #121, alle Jobs). Review (Spec, Integration, Standards) ohne P0; P1 und P2 behoben. Offen von Hand: nichts außer Sichtprüfung der Seite.

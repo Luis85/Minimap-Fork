@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 references:
   - .scratch/app-rahmen/specs/einstellungen-neu.md
   - .scratch/app-rahmen/prototype/einstellungen-neu/README.md
@@ -23,15 +23,17 @@ Plan: Entscheidungen 2, 4, 10, 14, 16. Entwürfe: `AbschnittAllgemein.vue`, `Abs
 
 ## Abnahmekriterien
 
-- [ ] Allgemein zeigt Sprache, Fenster schließen (ohne Tray „Kein Tray“, Option gesperrt), Automatisch speichern; jede Änderung gilt sofort und folgt dem Menü (Unit-Test)
-- [ ] Ribbon: nach oben und nach unten setzen `ribbonOrder` wie Ziehen im Ribbon; der Haken blendet aus, ein ausgeblendeter Bereich sagt „Ausgeblendet“ und hat gesperrte Pfeile (Unit-Test)
-- [ ] „Austausch und globale Vorlagen“ steht in Allgemein mit „Alle Ordner“ und ist aus der Inbox entfernt (Unit-Test)
-- [ ] Dokumente: „Lesedarstellung zurücksetzen“ setzt die Vorgaben, danach „Zurückgesetzt“ und „Rückgängig“ für einige Sekunden; Rückgängig stellt den Stand davor her (Unit-Test)
-- [ ] Lokale Historie ohne „Übernehmen“; ein ungültiger Wert wird nicht geschrieben und nennt den Bereich (Unit-Test)
-- [ ] Bildfreigaben des geöffneten Ordners natürlich sortiert (bilder-2 vor bilder-10); „Dieser Ordner“ an ihrer Unterüberschrift, „Alle Ordner“ an Lesedarstellung und Historie (Unit-Test)
-- [ ] Texte aus dem Katalog de und en
-- [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
+- [x] Allgemein zeigt Sprache, Fenster schließen (ohne Tray „Kein Tray“, Option gesperrt), Automatisch speichern; jede Änderung gilt sofort und folgt dem Menü (Unit-Test)
+- [x] Ribbon: nach oben und nach unten setzen `ribbonOrder` wie Ziehen im Ribbon; der Haken blendet aus, ein ausgeblendeter Bereich sagt „Ausgeblendet“ und hat gesperrte Pfeile (Unit-Test)
+- [x] „Austausch und globale Vorlagen“ steht in Allgemein mit „Alle Ordner“ und ist aus der Inbox entfernt (Unit-Test)
+- [x] Dokumente: „Lesedarstellung zurücksetzen“ setzt die Vorgaben, danach „Zurückgesetzt“ und „Rückgängig“ für einige Sekunden; Rückgängig stellt den Stand davor her (Unit-Test)
+- [x] Lokale Historie ohne „Übernehmen“; ein ungültiger Wert wird nicht geschrieben und nennt den Bereich (Unit-Test)
+- [x] Bildfreigaben des geöffneten Ordners natürlich sortiert (bilder-2 vor bilder-10); „Dieser Ordner“ an ihrer Unterüberschrift, „Alle Ordner“ an Lesedarstellung und Historie (Unit-Test)
+- [x] Texte aus dem Katalog de und en
+- [x] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
 
 ## Comments
 
 - 2026-12-19: Gebaut in Welle 2, Prüfung am Ende. Commits 39bef2e96, fd689305a, 7ea70d0d9, e2f7d1a75, 72bfc689c, 95ba0163b (Merge ad3584177). Abweichungen: Austausch ausgeblendet, solange die Inbox-Erweiterung nicht läuft; InboxExchange als Zeilen umgebaut; E2E „Die Leiste anpassen“ um Schritt 6 erweitert.
+
+- 2026-12-19: CI grün auf 368087cbf (PR #121, alle Jobs). Review (Spec, Integration, Standards) ohne P0; P1 und P2 behoben. Offen von Hand: nichts außer Sichtprüfung der Seite.
