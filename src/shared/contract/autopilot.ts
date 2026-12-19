@@ -17,6 +17,7 @@ import {
   type FailedStart,
   type RetryOutcome
 } from '../autopilot/watch'
+import { ADOPT_REASONS, type AdoptOutcome } from '../autopilot/selection-offer'
 import { failureSchema } from '../failure'
 import { NEW_WORKTREE_REASONS } from '../git/worktree-preparation'
 import { efforts, sessionModelSchema } from '../new-session'
@@ -100,13 +101,21 @@ const autopilotState = schemaOf<AutopilotState>()(
     pickable: listed(v.object({ ticket: path, worktree: v.optional(path) })),
     held: listed(v.object({ ticket: path, reason: v.picklist(HOLD_REASONS) })),
     claimed: listed(v.object({ ticket: path, worktree: path })),
-    stuck: listed(v.object({ ticket: path, worktree: v.optional(path), failed: v.optional(failedStart) }))
+    stuck: listed(v.object({ ticket: path, worktree: v.optional(path), failed: v.optional(failedStart) })),
+    selectionOffer: v.optional(v.object({ features: listed(id) }))
   })
 )
 
 /** Der Stand mit den letzten Läufen des Ordners, die ältesten zuerst. */
 const autopilotView = schemaOf<AutopilotView>()(
   v.object({ ...autopilotState.entries, runs: v.pipe(v.array(autopilotRun), v.maxLength(MAX_RUNS)) })
+)
+
+const adoptOutcome = schemaOf<AdoptOutcome>()(
+  v.union([
+    v.object({ adopted: listed(id) }),
+    v.object({ reason: v.picklist(ADOPT_REASONS), features: v.optional(listed(id)) })
+  ])
 )
 
 const retryOutcome = schemaOf<RetryOutcome>()(
@@ -129,6 +138,12 @@ export const autopilot = {
   }),
   /** „Fortsetzen“: hebt „angehalten“ auf (Q14). */
   resume: request('autopilot.resume', { in: none, out: nothing }),
+  /**
+   * „Auswahl ins Repo übernehmen“ (always-on-agents/20, Q109): markiert die
+   * Features der lokalen Auswahl in ihrer `spec.md` und löscht danach die
+   * Auswahl; scheitert eine `spec.md`, bleibt die Auswahl (`write-failed`).
+   */
+  adoptSelection: request('autopilot.adopt-selection', { in: none, out: adoptOutcome }),
   /** Der Dialog „Autopilot“ ist auf oder zu (Q47): Solange er offen ist, liest der Wächter auch ausgeschaltet. */
   dialog: message('autopilot.dialog', { in: v.object({ open: v.boolean() }) })
 }

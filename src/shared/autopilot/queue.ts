@@ -1,6 +1,7 @@
 /**
- * Welche Tickets der Wächter holt (always-on-agents/02, Spec Q2, Q3, Q9, Q12,
- * Q13, Q24, Q35, Q37): aus Board, Worktrees und Sessions, welche Tickets
+ * Welche Tickets der Wächter holt (always-on-agents/02, Spec Q2, Q9, Q12,
+ * Q13, Q24, Q35, Q37; Markierung „Autopilot“ statt Geltungsbereich Q3:
+ * always-on-agents/20, Q86): aus Board, Worktrees und Sessions, welche Tickets
  * abholbar, zurückgehalten, beansprucht oder hängengeblieben sind, in der
  * Reihenfolge, in der der Wächter sie holt. Reine Funktion, kein Lesen von
  * Dateien oder Git; der Wächter (always-on-agents/04) gibt den Stand hinein.
@@ -30,7 +31,7 @@ import {
 } from '../workflow/board'
 import { unlistedEpicIds } from '../workflow/epics'
 import type { Feature, Ticket, WorkflowConfig } from '../workflow/model'
-import { isFeaturePicked, triggerColumn, type AutopilotConfig, type AutopilotScope, type TriggerColumn } from './config'
+import { triggerColumn, type AutopilotConfig, type TriggerColumn } from './config'
 import { autopilotEntryOf } from './unattended-start'
 
 /** Eine Session, wie die Regel sie braucht: ob sie lebt, unter welchen IDs, in welchem Worktree. */
@@ -42,10 +43,10 @@ type QueueWorktree = Pick<WorktreeView, 'path' | 'owner' | 'state' | 'since'>
 
 export interface QueueInput {
   workflow: WorkflowConfig
-  autopilot: Pick<AutopilotConfig, 'trigger' | 'scope'>
-  /** Für Epic, Einstellen und Geltungsbereich. */
-  features: readonly Pick<Feature, 'id' | 'epic' | 'sunset'>[]
-  /** Die geltenden Fassungen aller Tickets, auch außerhalb des Geltungsbereichs (für `Blocked by`). */
+  autopilot: Pick<AutopilotConfig, 'trigger'>
+  /** Für Epic, Einstellen und die Markierung „Autopilot“ (Q86). */
+  features: readonly Pick<Feature, 'id' | 'epic' | 'sunset' | 'autopilot'>[]
+  /** Die geltenden Fassungen aller Tickets, auch nicht markierter Features (für `Blocked by`). */
   tickets: readonly Ticket[]
   /**
    * Die Tickets aus einem Worktree, die im Hauptordner erledigt sind (`WorkflowSnapshot.doneInMain`): Nur sie
@@ -101,13 +102,14 @@ type UnpickedTicket = PickableTicket & { reason?: HoldReason }
 
 /**
  * Die Warteschlange, jede Liste in der Reihenfolge von Q9. Jedes Ticket steht
- * in höchstens einer Liste; eingestellte Features fehlen ganz. Der
- * Geltungsbereich begrenzt nur, was abgeholt wird (Q51): `pickable` und
- * `held` nennen nur Tickets der ausgewählten Features (außer `worktree-missing`),
- * `claimed` und `stuck` die aller Features.
+ * in höchstens einer Liste; eingestellte Features fehlen ganz. Die
+ * Markierung „Autopilot“ (Q86) begrenzt nur, was abgeholt wird (Q51):
+ * `pickable` und `held` nennen nur Tickets markierter Features (außer
+ * `worktree-missing`), `claimed` und `stuck` die aller Features. Ohne
+ * markiertes Feature holt der Wächter nichts.
  * - `pickable`: holt der Wächter, vorn zuerst.
  * - `held`: in der Auslöserspalte, aber nicht abholbar, mit Grund.
- * - `unpicked`: in der Auslöserspalte, das Feature nicht ausgewählt. Holt der
+ * - `unpicked`: in der Auslöserspalte, das Feature nicht markiert. Holt der
  *   Wächter nie; nur damit ein gescheiterter Start gemerkt bleibt (Q57).
  * - `stuck` (*hängengeblieben*, Q13): mit Worktree, ohne arbeitende Session
  *   (`isWorkingSession`: eine freie wartet nur, etwa nach rotem Check, Q7),
@@ -125,10 +127,8 @@ export interface AutopilotQueue {
 
 type FeatureFacts = QueueInput['features'][number]
 
-/** Holt der Autopilot aus diesem Feature (Q3, Q51)? */
-function inScope(feature: FeatureFacts | undefined, id: string, scope: AutopilotScope): boolean {
-  return isFeaturePicked(scope, { id, epic: feature?.epic ?? '' })
-}
+/** Holt der Autopilot aus diesem Feature (Q86, Q51)? Nur markiert; eins, das das Board nicht kennt, nie. */
+const isMarked = (feature: FeatureFacts | undefined): boolean => feature?.autopilot === true
 
 /**
  * Der Rang des Epics eines Features (Q9): die Epics in der Reihenfolge von
@@ -251,14 +251,14 @@ export function autopilotQueue(input: QueueInput): AutopilotQueue {
     .sort(byQueueOrder(epicRank(input.features, workflow)))
   for (const ticket of tickets) {
     const state = ticketState(ticket, input, column, find)
-    if (state) place(queue, ticket, state, inScope(features.get(ticket.feature), ticket.feature, autopilot.scope))
+    if (state) place(queue, ticket, state, isMarked(features.get(ticket.feature)))
   }
   return queue
 }
 
 /**
  * Trägt ein Ticket in seine Liste ein; aus der Auslöserspalte nach `pickable`
- * oder `held` nur, wenn sein Feature ausgewählt ist (`picked`, Q51), sonst
+ * oder `held` nur, wenn sein Feature markiert ist (`picked`, Q86, Q51), sonst
  * nach `unpicked` (Q57). Ein fehlender Worktree steht immer unter `held`: Der
  * Dialog zeigt ihn unter „Hängengeblieben“.
  */
