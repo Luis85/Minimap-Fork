@@ -16,6 +16,7 @@ import type { Refusal } from '../reasons'
 import type { ComposeNode, ComposeValues } from './compose-tree'
 import type { QuizFrame } from './quiz'
 import type { GrillingFrame } from './grilling-steps'
+import type { ReportFrame } from './report'
 import type { StyleFrame } from './style'
 
 export interface QuickType<T extends string = string, C extends { type: T } = { type: T }> {
@@ -83,6 +84,8 @@ export interface QuickFrame {
   quiz?: QuizFrame
   /** Die Schritte einer Fragerunde (Ticket 15); ihr Entwurf ist die Runde (`LocalDraft.round`), die Antwort `answers`. */
   grilling?: GrillingFrame
+  /** Befunde, Belege und Prüfungen eines Berichts (Ticket 30); er hat keine Antwort. */
+  report?: ReportFrame
 }
 
 /**

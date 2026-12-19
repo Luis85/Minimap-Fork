@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { draftOfView, draftView, frameItemOf, type LocalDraft } from '@src/shared/interactions/frame'
 import { selectable } from '@src/shared/interactions/frame-question'
 import { openInteraction, readCreateRequest } from '@src/shared/interactions/interaction'
+import { QUICK_ERRORS } from '@src/shared/interactions/docs/errors'
 import { checkQuestionModel } from '@src/shared/interactions/model-check'
 import { QUICK_TYPE_NAMES, quickTypeOf } from '@src/shared/interactions/quick'
 import { applyGrillingOp, EMPTY_ROUND, roundOf, type GrillingOp } from '@src/shared/interactions/quick/grilling-round'
@@ -174,5 +175,28 @@ describe('Kurztyp grilling: Rückfrage', () => {
     const raw = ok(researchSubmission(interaction, { version: 1, eventId: eid('f'), stepId: 'feedback' }))
     const after = ok(submitResponse(interaction, raw.submission, T0)).interaction
     expect(researchSubmission(after, { version: 1, eventId: eid('f'), stepId: 'other' })).toEqual(raw)
+  })
+})
+
+describe('Kurztyp grilling: Fehlerfälle in get_docs', () => {
+  // Die Doku sagt nichts anderes als die Prüfung: Jeder Fall zum Inhalt hat einen abgewiesenen Fall der Fixture.
+  it('nennt je Fall zum Inhalt Pfad und Regel einer echten Abweisung', () => {
+    const content = (QUICK_ERRORS.grilling ?? []).filter((error) => error.path.startsWith('/content'))
+    expect(content.length).toBeGreaterThan(0)
+    for (const error of content) {
+      const shape = new RegExp(`^${error.path.replaceAll('<i>', '\\d+')}$`)
+      expect(quick.invalid.some((row) => shape.test(row.path) && row.rule === error.rule)).toBe(true)
+    }
+  })
+
+  it('nennt die Fehlerfälle der Antwort, die die Prüfung meldet', () => {
+    const payload = (QUICK_ERRORS.grilling ?? []).filter((error) => error.path.startsWith('/payload'))
+    expect(payload.map((error) => error.rule)).toEqual([
+      'unique_ids',
+      'known_option',
+      'known_option',
+      'invalid_value',
+      'required'
+    ])
   })
 })

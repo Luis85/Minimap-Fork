@@ -8,6 +8,7 @@ import { interactionChat } from './interaction-chat'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionQuiz } from './interaction-quiz'
 import { interactionCompare } from './interaction-compare'
+import { interactionReport } from './interaction-report'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
 import { interactionGrilling } from './interaction-grilling'
@@ -117,6 +118,8 @@ export const interactions = {
   architecture: interactionArchitecture,
   /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */
   quiz: interactionQuiz,
+  /** Der Baustein `report` (Ticket 30): Befunde, Belege und Prüfungen. */
+  report: interactionReport,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Entscheidung', quiz: 'Quiz', report: 'Bericht', overview: 'Übersicht' },
   /** Beendet die Seite des Agenten, auch eine hängende; die Frage bleibt offen (Ticket 09). */
@@ -141,7 +144,8 @@ export const interactions = {
     architecture: 'Architektur',
     quiz: 'Quiz',
     api: 'API-Vergleich',
-    grilling: 'Fragerunde'
+    grilling: 'Fragerunde',
+    report: 'Bericht'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */

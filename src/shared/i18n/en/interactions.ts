@@ -4,6 +4,7 @@ import { interactionChat } from './interaction-chat'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionQuiz } from './interaction-quiz'
 import { interactionCompare } from './interaction-compare'
+import { interactionReport } from './interaction-report'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
 import { interactionGrilling } from './interaction-grilling'
@@ -92,6 +93,7 @@ export const interactions: InteractionMessages = {
   architecture: interactionArchitecture,
   /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */
   quiz: interactionQuiz,
+  report: interactionReport,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Decision', quiz: 'Quiz', report: 'Report', overview: 'Overview' },
   stopPage: 'Stop page',
@@ -113,7 +115,8 @@ export const interactions: InteractionMessages = {
     architecture: 'Architecture',
     quiz: 'Quiz',
     api: 'API comparison',
-    grilling: 'Question round'
+    grilling: 'Question round',
+    report: 'Report'
   },
   recommended: 'Recommended',
   /** Datenknoten im Compose-Baum (agent-driven-interactions/37): Stelle öffnen und Kommentar mit Anker. */

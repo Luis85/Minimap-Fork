@@ -26,5 +26,36 @@ export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly Quick
     { path: '/payload/changeIds', rule: 'too_few', when: 'answer misses a shown change' },
     { path: '/payload/changeIds/<i>', rule: 'unique_ids', when: 'answer names a change twice' },
     { path: '/payload/changeIds/<i>', rule: 'known_option', when: 'answer names an unknown change' }
+  ],
+  // Ticket 15: Fragerunde; Inhalt beim Anlegen, Antwort im Ereignis (nur aktive, bestätigte Schritte).
+  grilling: [
+    { path: '/content/steps', rule: 'too_few', when: 'no step' },
+    { path: '/content/steps/<i>/id', rule: 'unique_ids', when: 'two steps share an id' },
+    { path: '/content/steps/<i>/id', rule: 'invalid_value', when: 'step id is a built-in object member' },
+    { path: '/content/steps/<i>/options/<i>/id', rule: 'unique_ids', when: 'two options of a step share an id' },
+    { path: '/content/steps/<i>/recommendedId', rule: 'known_option', when: 'recommendation names no option' },
+    { path: '/content/steps/<i>/when/step', rule: 'earlier_step', when: 'condition names itself or a later step' },
+    { path: '/content/steps/<i>/when/equals', rule: 'known_option', when: 'condition names no option of that step' },
+    { path: '/content/steps/<i>/group', rule: 'invalid_value', when: 'steps of one group are not adjacent' },
+    { path: '/payload/answers/<i>/stepId', rule: 'unique_ids', when: 'answer names a step twice' },
+    { path: '/payload/answers/<i>/stepId', rule: 'known_option', when: 'answer names an unknown step' },
+    { path: '/payload/answers/<i>/optionId', rule: 'known_option', when: 'answer names an unknown option' },
+    { path: '/payload/answers/<i>/stepId', rule: 'invalid_value', when: 'answer for a step off the active path' },
+    { path: '/payload/answers', rule: 'required', when: 'a required active step has no answer' }
+  ],
+  // Ticket 30: Bericht; nur der Inhalt wird geprüft, eine Antwort gibt es nicht.
+  report: [
+    { path: '/content/findings', rule: 'too_few', when: 'no finding' },
+    { path: '/content/findings/<i>/source', rule: 'required', when: 'finding with neither source nor unverified' },
+    {
+      path: '/content/findings/<i>/unverified',
+      rule: 'invalid_value',
+      when: 'finding with both source and unverified'
+    },
+    { path: '/content/findings/<i>/id', rule: 'unique_ids', when: 'two findings share an id' },
+    { path: '/content/checks/<i>/id', rule: 'unique_ids', when: 'two checks share an id' },
+    { path: '/content/checks/<i>/test', rule: 'required', when: 'check result without a named test' },
+    { path: '/content/checks/<i>/findingIds/<i>', rule: 'known_option', when: 'check names an unknown finding' },
+    { path: '/payload', rule: 'invalid_value', when: 'any answer: a report has none' }
   ]
 }

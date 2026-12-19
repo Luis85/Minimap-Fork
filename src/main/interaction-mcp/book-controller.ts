@@ -250,7 +250,9 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     // Nach einer Neuzuordnung gehört die gemerkte Interaktion einer anderen Session.
     const mine = ownInteraction(book, ownerOf(caller), created.interaction.id)
     if ('reason' in mine) return mine
-    if (created.waitMs > 0) return waitFor(caller, created.interaction.id, 0, created.waitMs, signal)
+    // Eine Informationsseite wartet nie (specs/mcp/README.md, Betriebsregeln): Sie hat keine Antwort.
+    if (created.waitMs > 0 && created.interaction.mode !== 'informational')
+      return waitFor(caller, created.interaction.id, 0, created.waitMs, signal)
     return answer(nextView(created.interaction, 0))
   }
 

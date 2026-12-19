@@ -30,6 +30,7 @@ import { composeType } from './compose'
 import { grillingType } from './grilling'
 import { handoffType } from './handoff'
 import { matrixType } from './matrix'
+import { reportType } from './report'
 import { scopeType } from './scope'
 import { styleType } from './style'
 import type { AnyQuickType } from './quick-type'
@@ -59,7 +60,9 @@ const QUICK_TYPES = {
   // API-Vergleich (Ticket 54): im Rahmen ein Compose-Baum aus dem Vergleich mit Migrationsweg und einem Hinweis.
   api: apiType,
   // Fragerunde mit Empfehlungen (Ticket 15): geführte Ansicht und Übersicht auf demselben Entwurf (`grilling-round.ts`).
-  grilling: grillingType
+  grilling: grillingType,
+  // Bericht (Ticket 30): Befunde mit Beleg oder Lücke, nur informativ, ohne Antwort.
+  report: reportType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
 /** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */

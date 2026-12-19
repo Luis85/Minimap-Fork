@@ -20,6 +20,7 @@ import { quizFrameSchema } from '../interactions/quick/quiz'
 import { quizActionSchema } from '../interactions/quiz-run'
 import { quizRunViewSchema } from '../interactions/quiz-run-view'
 import { composeNodesSchema, composeValuesSchema } from '../interactions/quick/compose-tree'
+import { reportFrameSchema } from '../interactions/quick/report'
 import { styleFrameSchema } from '../interactions/quick/style'
 import { grillingDraftSchema, grillingOpSchema } from '../interactions/quick/grilling-round'
 import { grillingFrameSchema } from '../interactions/quick/grilling-steps'
@@ -68,6 +69,7 @@ const item = schemaOf<FrameItem>()(
     quizRun: v.exactOptional(quizRunViewSchema),
     grilling: v.exactOptional(grillingFrameSchema),
     round: v.exactOptional(grillingDraftSchema),
+    report: v.exactOptional(reportFrameSchema),
     sent: v.exactOptional(sent),
     mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
     proposal: v.exactOptional(v.object({ action: localIdSchema, data: proposalData })),

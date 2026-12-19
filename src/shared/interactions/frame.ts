@@ -22,6 +22,7 @@ import { composeValuesSchema, type ComposeNode, type ComposeValues } from './qui
 import { answersInValues } from './quick/quick-type'
 import type { GrillingAnswer, GrillingDraft } from './quick/grilling-round'
 import type { GrillingFrame } from './quick/grilling-steps'
+import type { ReportFrame } from './quick/report'
 import type { StyleFrame } from './quick/style'
 import type { InteractionEventId } from './ids'
 import { isFinal, type Interaction, type InteractionState } from './interaction'
@@ -59,6 +60,8 @@ export interface FrameItem {
   grilling?: GrillingFrame
   /** Der lokale Entwurf der Fragerunde, nur für die gezeigte Fassung; ohne beginnt die Runde leer. */
   round?: GrillingDraft
+  /** Befunde, Belege und Prüfungen eines Berichts (Ticket 30); nur zum Lesen, ohne Antwort. */
+  report?: ReportFrame
   sent?: SentAnswer
   /** Die Beschriftung der Hauptaktion, die der Agent vorschlägt (Q54); ohne: die der App. */
   mainAction?: string
@@ -134,6 +137,7 @@ export function frameItemOf(interaction: Interaction, draft?: string, local: Loc
     ...(shown.architecture && { architecture: shown.architecture }),
     ...(shown.quiz && { quiz: shown.quiz }),
     ...(shown.grilling && { grilling: shown.grilling }),
+    ...(shown.report && { report: shown.report }),
     ...(draft !== undefined && { draft }),
     ...(sent && { sent }),
     ...(interaction.mainAction !== undefined && { mainAction: interaction.mainAction }),
