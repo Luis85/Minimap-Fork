@@ -66,6 +66,8 @@ export function foreignServers(
   servers: (folder: AbsolutePath) => readonly McpServer[]
 ): ForeignServers {
   const sessions = new Map<SessionId, Running[]>()
+  /** Zählt je Session die Enden: Endete sie, während `running` wartete, nimmt der Lauf sie nicht wieder auf. */
+  const ends = new Map<SessionId, number>()
 
   const closeAll = (list: readonly Running[]) =>
     Promise.all(list.map(async (item) => (await item.connection)?.close())).then(() => undefined)
@@ -89,7 +91,9 @@ export function foreignServers(
     const wanted = servers(run.folder)
     const keys = new Set(wanted.map(keyOf))
     const before = sessions.get(run.sessionId) ?? []
+    const era = ends.get(run.sessionId)
     const alive = await Promise.all(before.map(async (item) => (await item.connection)?.open() ?? false))
+    if (ends.get(run.sessionId) !== era) return []
     const kept = before.filter((item, index) => alive[index] && keys.has(item.key))
     void closeAll(before.filter((item) => !kept.includes(item)))
     const known = new Set(kept.map((item) => item.key))
@@ -116,6 +120,7 @@ export function foreignServers(
     async end(sessionId) {
       const list = sessions.get(sessionId) ?? []
       sessions.delete(sessionId)
+      ends.set(sessionId, (ends.get(sessionId) ?? 0) + 1)
       await closeAll(list)
     },
     async dispose() {

@@ -122,15 +122,22 @@ export function ollamaConversation(
     return deps.tools({ folder: input.config.cwd, sessionId, readOnly, mail })
   }
 
-  async function begin(input: NativeStart, model: OllamaModel, text: string) {
+  /**
+   * Beginnt den Lauf; `false`, wenn die Session schloss, während Register oder Systemprompt warteten: Dann folgt kein
+   * Ereignis mehr nach `closed`, und das Ende der Session hat ihre Server schon geschlossen.
+   */
+  async function begin(input: NativeStart, model: OllamaModel, text: string): Promise<boolean> {
     const readOnly = input.config.profile === 'read-only'
     const registry = model.tools ? await registryFor(input, readOnly) : undefined
+    if (closed) return false
     const names = registry ? registry.list().filter((tool) => !readOnly || tool.approval === 'none') : []
-    prompt = await systemPrompt(deps.files, {
+    const system = await systemPrompt(deps.files, {
       cwd: input.config.cwd,
       tools: names.map((tool) => tool.name),
       writes: !readOnly
     })
+    if (closed) return false
+    prompt = system
     const run: Active = {
       runId: input.runId,
       controller: new AbortController(),
@@ -148,7 +155,7 @@ export function ollamaConversation(
         model,
         think: input.config.effort === 'high',
         contextLength: deps.contextLength(model.name),
-        system: prompt,
+        system,
         cwd: input.config.cwd,
         context,
         save: () => deps.store.write(threadId, context),
@@ -168,6 +175,7 @@ export function ollamaConversation(
       // Kam das Unterbrechen nach der letzten Antwort, gilt es trotzdem: Der Hauptprozess wartet auf „unterbrochen“.
       else send({ kind: run.controller.signal.aborted ? 'interrupted' : end.kind }, run.runId)
     })
+    return true
   }
 
   function blocked(input: NativeStart): NativeReason | undefined {
@@ -188,8 +196,7 @@ export function ollamaConversation(
       if ('reason' in model) return model
       const refused = refusal(input, context, model.value)
       if (refused) return { reason: refused }
-      if (closed) return { reason: 'connection-lost' }
-      await begin(input, model.value, text.value)
+      if (closed || !(await begin(input, model.value, text.value))) return { reason: 'connection-lost' }
       return { value: true }
     } finally {
       starting = false

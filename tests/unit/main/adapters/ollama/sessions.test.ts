@@ -3,6 +3,8 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { NativeEvent } from '@src/shared/sessions/native-session'
+import type { ToolRegistry } from '@src/main/ports/local-tools'
+import { fakeToolRegistry } from '@tests/fakes/local-tools'
 import { chatLines } from '@tests/fakes/ollama-server'
 import {
   chatBodies,
@@ -210,6 +212,24 @@ describe('Lauf und Ende der Session für die Werkzeugquellen (ollama-integration
       [sessionId, cwd, true],
       [sessionId, cwd, false]
     ])
+  })
+
+  it('endet still, wenn die Session schließt, während das Register noch startet', async () => {
+    const fake = await server()
+    const { data, cwd } = await folders()
+    let release: (registry: ToolRegistry) => void = () => {}
+    const registry = vi.fn(() => new Promise<ToolRegistry>((resolve) => (release = resolve)))
+    const made = provider(fake.port, data, 8192, registry)
+    const record = recorder()
+    const sessionId = newSession()
+    await made.native.open({ sessionId, accountId: local, cwd }, record.emit)
+    const started = made.native.start(startInput(sessionId, cwd, 'Hallo'))
+    await vi.waitFor(() => expect(registry).toHaveBeenCalledOnce())
+    await made.native.close(sessionId)
+    release(fakeToolRegistry().registry)
+    expect(await started).toEqual({ reason: 'connection-lost' })
+    expect(record.kinds()).toEqual(['closed'])
+    expect(chatBodies(fake.requests)).toHaveLength(0)
   })
 
   it('meldet das Ende der Session beim Schließen, beim Löschen und beim Ende der App je einmal', async () => {

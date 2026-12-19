@@ -104,6 +104,19 @@ describe('Fremde MCP-Werkzeuge im Register', () => {
     expect(fake.started).toEqual(['docs', 'web', 'docs', 'web'])
   })
 
+  it('nimmt eine Session nicht wieder auf, die während des Starts endete, und startet für sie keinen Server', async () => {
+    const { fake, foreign } = setup()
+    await foreign.tools({ folder, sessionId: two })
+    const first = foreign.tools({ folder, sessionId: one })
+    await foreign.end(one)
+    expect(await first).toEqual([])
+    const again = foreign.tools({ folder, sessionId: two })
+    await foreign.end(two)
+    expect(await again).toEqual([])
+    expect(fake.started).toEqual(['docs', 'web'])
+    expect(fake.openCount()).toBe(0)
+  })
+
   it('schließt einen Server, der nicht mehr eingetragen ist oder sich geändert hat', async () => {
     const { fake, foreign, servers } = setup()
     await foreign.tools({ folder, sessionId: one })
