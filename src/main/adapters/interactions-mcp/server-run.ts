@@ -73,9 +73,10 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.20: Quizaufgaben Zuordnung, Reihenfolge, Lückentext und Bildmarkierung (agent-driven-interactions/39);
  * 1.21: Kurztyp `report`, Befunde mit Beleg oder Lücke und Prüfungen (agent-driven-interactions/30);
  * 1.22: database, Datenmodell und Migrationsvorschlag (agent-driven-interactions/55);
- * 1.24: Kurztyp grilling, Fragerunde mit Empfehlungen und Rückfrage (agent-driven-interactions/15).
+ * 1.24: Kurztyp grilling, Fragerunde mit Empfehlungen und Rückfrage (agent-driven-interactions/15);
+ * 1.28: failure, Ausfallstrategien mit gerechneter Zeitachse (agent-driven-interactions/56).
  */
-const SERVER_VERSION = '1.24.0'
+const SERVER_VERSION = '1.28.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')
