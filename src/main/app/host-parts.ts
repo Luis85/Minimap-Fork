@@ -227,7 +227,7 @@ export function ptyOn(system: PlatformId, processList: SharedProcessList): AppPa
  */
 function pluginPortsOn(system: PlatformId, processList: SharedProcessList) {
   return {
-    processMetrics: electronProcessMetrics(),
+    processMetrics: electronProcessMetrics(system),
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,
     inboxHost,
