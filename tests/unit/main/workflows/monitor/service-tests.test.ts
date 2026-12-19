@@ -98,8 +98,8 @@ it('startet erst nach Bestätigung mit eingeschränkten Rechten und weder Vor- n
   )
   expect(result?.completed).toEqual([])
   expect(called.mock.calls).toEqual([['b', { 'start.branch': 'main' }]])
-  expect(monitor.control({ kind: 'restart', runId: started.runId, sequence: 2 })).toHaveProperty('reason')
-  expect(monitor.control({ kind: 'fork', runId: started.runId, sequence: 1 })).toHaveProperty('reason')
+  expect(await monitor.control({ kind: 'restart', runId: started.runId, sequence: 2 })).toHaveProperty('reason')
+  expect(await monitor.control({ kind: 'fork', runId: started.runId, sequence: 1 })).toHaveProperty('reason')
   // Ein Einzeltest meldet nichts, weder Lauf noch Aufgabe (architecture/128).
   expect(events.names()).toEqual([])
 })

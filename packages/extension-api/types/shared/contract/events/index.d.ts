@@ -58,19 +58,23 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     source?: (string & v.Brand<"RunId">) | undefined;
 }>, CoreEventEntry<"workflow.run-waiting", {
     run: string & v.Brand<"RunId">;
-    for: "human" | "event" | "limit" | "agent" | "timer";
+    for: "human" | "event" | "limit" | "agent" | "timer" | "interceptor";
     limit?: "steps" | "budget" | undefined;
 }>, CoreEventEntry<"workflow.run-resumed", {
     run: string & v.Brand<"RunId">;
 }>, CoreEventEntry<"workflow.run-ended", {
+    by?: (string & v.Brand<"InterceptorId">) | undefined;
+    reason?: (string & v.Brand<"RejectReason">) | undefined;
     run: string & v.Brand<"RunId">;
-    outcome: "unknown" | "failed" | "cancelled" | "stopped" | "completed";
+    outcome: "unknown" | "failed" | "cancelled" | "stopped" | "rejected" | "completed";
     limit?: "steps" | "budget" | undefined;
 }>, CoreEventEntry<"workflow.task-started", {
     run: string & v.Brand<"RunId">;
     task: string & v.Brand<"WorkflowTaskId">;
     kind: "prompt" | "human" | "agent" | "service" | "call";
 }>, CoreEventEntry<"workflow.task-ended", {
+    by?: (string & v.Brand<"InterceptorId">) | undefined;
+    reason?: (string & v.Brand<"RejectReason">) | undefined;
     run: string & v.Brand<"RunId">;
     task: string & v.Brand<"WorkflowTaskId">;
     outcome: "unknown" | "failed" | "rejected" | "completed" | "skipped";
@@ -142,19 +146,23 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     source?: (string & v.Brand<"RunId">) | undefined;
 }> | CoreEventEntry<"workflow.run-waiting", {
     run: string & v.Brand<"RunId">;
-    for: "human" | "event" | "limit" | "agent" | "timer";
+    for: "human" | "event" | "limit" | "agent" | "timer" | "interceptor";
     limit?: "steps" | "budget" | undefined;
 }> | CoreEventEntry<"workflow.run-resumed", {
     run: string & v.Brand<"RunId">;
 }> | CoreEventEntry<"workflow.run-ended", {
+    by?: (string & v.Brand<"InterceptorId">) | undefined;
+    reason?: (string & v.Brand<"RejectReason">) | undefined;
     run: string & v.Brand<"RunId">;
-    outcome: "unknown" | "failed" | "cancelled" | "stopped" | "completed";
+    outcome: "unknown" | "failed" | "cancelled" | "stopped" | "rejected" | "completed";
     limit?: "steps" | "budget" | undefined;
 }> | CoreEventEntry<"workflow.task-started", {
     run: string & v.Brand<"RunId">;
     task: string & v.Brand<"WorkflowTaskId">;
     kind: "prompt" | "human" | "agent" | "service" | "call";
 }> | CoreEventEntry<"workflow.task-ended", {
+    by?: (string & v.Brand<"InterceptorId">) | undefined;
+    reason?: (string & v.Brand<"RejectReason">) | undefined;
     run: string & v.Brand<"RunId">;
     task: string & v.Brand<"WorkflowTaskId">;
     outcome: "unknown" | "failed" | "rejected" | "completed" | "skipped";

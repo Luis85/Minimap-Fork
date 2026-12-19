@@ -18,10 +18,12 @@ type Waiting = PayloadOf<'workflow.run-waiting'>['for']
 type Limit = NonNullable<PayloadOf<'workflow.run-waiting'>['limit']>
 type Outcome = PayloadOf<'workflow.run-ended'>['outcome']
 type TaskOutcome = PayloadOf<'workflow.task-ended'>['outcome']
+/** Wer ablehnte und warum (architecture/136). */
+type Rejection = Pick<PayloadOf<'workflow.run-ended'>, 'by' | 'reason'>
 type Phase =
   | { kind: 'active' }
   | { kind: 'waiting'; for: Waiting; limit?: Limit | undefined }
-  | { kind: 'ended'; outcome: Outcome; limit?: Limit | undefined }
+  | { kind: 'ended'; outcome: Outcome; limit?: Limit | undefined; rejection?: Rejection }
 
 /** Was ein Lauf meldet, in der Reihenfolge seiner Prüfpunkte. */
 export type RunEvent =
@@ -54,6 +56,7 @@ function blocked(point: WorkflowCheckpoint, previous: Phase): Phase {
   if (point.kind === 'recover') return { kind: 'ended', outcome: 'unknown' }
   if (point.kind === 'blocked' && point.blockedBy === 'budget')
     return { kind: 'waiting', for: 'limit', limit: 'budget' }
+  if (point.kind === 'blocked' && point.blockedBy === 'interceptor') return { kind: 'waiting', for: 'interceptor' }
   const unknown = state.pending.some((pending) => pending.status === 'unknown')
   if (!unknown && state.tokens.length && state.steps >= state.limits.maxSteps)
     return { kind: 'waiting', for: 'limit', limit: 'steps' }
@@ -86,7 +89,23 @@ function phaseOf(run: WorkflowRun, point: WorkflowCheckpoint, previous: Phase): 
 
 const samePhase = (left: Phase, right: Phase) => JSON.stringify(left) === JSON.stringify(right)
 
-function trigger(run: WorkflowRun): PayloadOf<'workflow.run-started'>['trigger'] {
+/** Wer ablehnte und warum, aus den Eingriffen des Prüfpunkts (architecture/136). */
+function rejectionOf(point: WorkflowCheckpoint): Rejection {
+  const entry = point.interventions?.find((item) => item.result === 'rejected')
+  if (!entry) return {}
+  return { by: entry.interceptor, ...(entry.reason ? { reason: entry.reason } : {}) } as Rejection
+}
+
+/** Ein Lauf vor seinem Beginn: abgelehnt, oder er wartet, weil ein Eingreifer ausfiel. */
+function heldPhase(point: WorkflowCheckpoint): Phase {
+  if (point.state.status === 'rejected') return { kind: 'ended', outcome: 'rejected', rejection: rejectionOf(point) }
+  return { kind: 'waiting', for: 'interceptor' }
+}
+
+/** Wie ein Lauf ausgelöst wurde, als Wort; ein Lauf ohne Vorkommnis eines Auslösers ist `manual`. */
+export function trigger(
+  run: Pick<WorkflowRun, 'definition' | 'occurrence'>
+): PayloadOf<'workflow.run-started'>['trigger'] {
   if (!run.occurrence) return 'manual'
   const kind = triggerOf(run.definition)?.kind
   if (kind === 'schedule' || kind === 'completion') return kind
@@ -113,7 +132,8 @@ function started(environment: AbsolutePath, run: WorkflowRun): RunEvent {
 
 function phaseEvent(run: Run, phase: Phase, previous: Phase): RunEvent | undefined {
   const limit = phase.kind !== 'active' && phase.limit ? { limit: phase.limit } : {}
-  if (phase.kind === 'ended') return { name: 'workflow.run-ended', payload: { run, outcome: phase.outcome, ...limit } }
+  if (phase.kind === 'ended')
+    return { name: 'workflow.run-ended', payload: { run, outcome: phase.outcome, ...limit, ...phase.rejection } }
   if (phase.kind === 'waiting') return { name: 'workflow.run-waiting', payload: { run, for: phase.for, ...limit } }
   return previous.kind === 'active' ? undefined : { name: 'workflow.run-resumed', payload: { run } }
 }
@@ -130,10 +150,14 @@ const ENDINGS: Partial<Record<WorkflowCheckpoint['kind'], TaskOutcome>> = {
 /** Wie der Auftrag eines Prüfpunkts endet; ohne Wert endet er nicht (Frage, Wiederholung, Steuerung). */
 function taskOutcome(point: WorkflowCheckpoint): TaskOutcome | undefined {
   if (point.kind === 'reconcile') return point.outcome
+  // Ein Eingreifer fiel aus: Die Aufgabe endet nicht, sie wartet auf Wiederholen oder Überspringen (architecture/136).
+  if (point.kind === 'blocked' && point.blockedBy === 'interceptor') return undefined
   // Eine Prüfung vor der Ausführung hielt den Auftrag an; eine verweigerte Antwort wartet weiter.
   if (point.kind === 'blocked')
     return point.state.pending.some((p) => p.invocationId === point.invocationId && p.status === 'failed')
-      ? 'skipped'
+      ? point.blockedBy === 'rejected'
+        ? 'rejected'
+        : 'skipped'
       : undefined
   return ENDINGS[point.kind]
 }
@@ -142,7 +166,12 @@ function taskOutcome(point: WorkflowCheckpoint): TaskOutcome | undefined {
 function tasksEnded(run: WorkflowRun, before: WorkflowCheckpoint | undefined, point: WorkflowCheckpoint): RunEvent[] {
   const ended = (task: string, outcome: TaskOutcome): RunEvent => ({
     name: 'workflow.task-ended',
-    payload: { run: run.runId as Run, task: task as Task, outcome }
+    payload: {
+      run: run.runId as Run,
+      task: task as Task,
+      outcome,
+      ...(outcome === 'rejected' ? rejectionOf(point) : {})
+    }
   })
   const prior = before?.state.pending ?? []
   if (point.kind === 'recover')
@@ -152,15 +181,26 @@ function tasksEnded(run: WorkflowRun, before: WorkflowCheckpoint | undefined, po
   return outcome && node ? [ended(node, outcome)] : []
 }
 
-/** Was die Prüfpunkte ab `known` (Anzahl vor dem Schreiben) melden; ein neuer Lauf beginnt mit `run-started`. */
+/**
+ * Was die Prüfpunkte ab `known` (Anzahl vor dem Schreiben) melden; ein neuer Lauf beginnt mit `run-started`. Hielten
+ * die Eingreifer ihn vor dem Beginn an (`intercepted`, architecture/136), meldet er dort nur, dass er wartet oder
+ * abgelehnt endet; `run-started` kommt mit dem Prüfpunkt, mit dem er wirklich beginnt.
+ */
 export function runEvents(environment: AbsolutePath, run: WorkflowRun, known: number): RunEvent[] {
   if (run.testNodeId) return []
   const result: RunEvent[] = []
   let phase: Phase = { kind: 'active' }
+  let begun = false
   run.checkpoints.forEach((point, index) => {
-    const next = phaseOf(run, point, phase)
+    const held = point.kind === 'intercepted'
+    const first = !held && !begun
+    if (first) {
+      begun = true
+      phase = { kind: 'active' }
+    }
+    const next = held ? heldPhase(point) : phaseOf(run, point, phase)
     if (index >= known) {
-      if (index === 0) result.push(started(environment, run))
+      if (first) result.push(started(environment, run))
       result.push(...tasksEnded(run, run.checkpoints[index - 1], point))
       const event = samePhase(next, phase) ? undefined : phaseEvent(run.runId as Run, next, phase)
       if (event) result.push(event)

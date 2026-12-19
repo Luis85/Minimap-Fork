@@ -14,6 +14,7 @@ import {
   projectEvents,
   createRunMonitor,
   createWorkflowLibrary,
+  type Interceptors,
   type WorkflowExecutor,
   type WorkflowAuthority,
   type PrepareWorkspace
@@ -47,6 +48,8 @@ interface Options {
   events?: Pick<EventSink, 'publish'> | undefined
   /** Der Strom im Hauptprozess und das Journal: Auslöser und Warteknoten hören darauf (architecture/129). */
   feed?: TriggerFeed | undefined
+  /** Die Eingreifer der App vor Lauf und Aufgabe (architecture/136). */
+  interceptors?: Interceptors | undefined
 }
 
 /** Was die Auslöser vom Strom brauchen: jedes Ereignis und das Nachlesen, wie eine Verbindung es sieht. */
@@ -96,6 +99,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       manualRepeat: (ticket) => parts.board?.state.reviewHistory?.record(environment, ticket, 'repeat'),
       environment,
       events: parts.events,
+      interceptors: parts.interceptors,
       triggers: {
         ...projectEvents(environment, parts.files, parts.gitCli),
         latest: () => latest,

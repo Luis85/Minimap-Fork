@@ -33,7 +33,7 @@ const commands = computed(() => {
   return list
 })
 async function ask(input: RunControl) {
-  if (input.kind === 'answer') return
+  if (input.kind === 'answer' || input.kind === 'intercept') return
   const labels = l.value
   const action =
     input.kind === 'reconcile'

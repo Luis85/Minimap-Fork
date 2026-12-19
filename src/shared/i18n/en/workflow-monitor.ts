@@ -86,6 +86,7 @@ export const workflowMonitor = {
   retry: 'Retry',
   unknown: 'Unknown',
   kinds: {
+    intercepted: 'Intervention',
     compensate: 'Review compensation',
     start: 'Started',
     pause: 'Pause',
@@ -137,6 +138,8 @@ export const workflowMonitor = {
     secret: 'Secret'
   },
   errors: {
+    rejected: 'Rejected',
+    interceptor: 'Check failed',
     'checkout-busy': 'Another task is using this working directory. Retry the step when it is free.',
     profile: 'The agent profile is unavailable.',
     target: 'Configure the action and target.',

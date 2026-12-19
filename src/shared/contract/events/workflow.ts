@@ -9,6 +9,7 @@
  * (`testNodeId`) melden nichts.
  */
 import * as v from 'valibot'
+import { INTERCEPTOR_ID, REJECT_REASON } from '../../extension-api/intercept'
 import { coreEvent, environment } from './define'
 
 /** Die Kennung eines Laufs, gleich welcher Art (Workflow, Autopilot, Agent). */
@@ -18,14 +19,21 @@ export const workflowId = v.pipe(v.string(), v.regex(/^\S+$/), v.maxLength(4_096
 /** Die Kennung eines Knotens im Workflow (Aufgabe). */
 export const taskId = v.pipe(v.string(), v.regex(/^\S+$/), v.maxLength(4_096), v.brand('WorkflowTaskId'))
 
+/** Die Kennung eines Eingreifers (architecture/136): Kern-Erweiterung oder Instanz einer Nutzer-Erweiterung. */
+export const interceptorId = v.pipe(v.string(), v.regex(INTERCEPTOR_ID), v.maxLength(80), v.brand('InterceptorId'))
+/** Der Grund einer Ablehnung, ein Wort aus der Menge, die der Eingreifer erklärt. */
+export const rejectReason = v.pipe(v.string(), v.regex(REJECT_REASON), v.maxLength(64), v.brand('RejectReason'))
+
 export const RUN_TRIGGERS = ['manual', 'event', 'schedule', 'completion'] as const
-export const RUN_WAITS = ['human', 'event', 'timer', 'agent', 'limit'] as const
+/** `interceptor`: Ein Eingreifer fiel aus (Prüfung ausgefallen); eine Person wiederholt oder überspringt ihn. */
+export const RUN_WAITS = ['human', 'event', 'timer', 'agent', 'limit', 'interceptor'] as const
 /** Die Grenzen eines Laufs: Schritte (`maxSteps`) und Budget der Freigabe. */
 export const RUN_LIMITS = ['steps', 'budget'] as const
-export const RUN_OUTCOMES = ['completed', 'failed', 'stopped', 'cancelled', 'unknown'] as const
+/** `rejected`: Ein Eingreifer lehnte den Lauf ab, bevor er begann (architecture/136); er meldete kein `run-started`. */
+export const RUN_OUTCOMES = ['completed', 'failed', 'stopped', 'cancelled', 'unknown', 'rejected'] as const
 /**
- * Wie eine Aufgabe endet. `skipped`: lief nicht, weil eine Prüfung vor der Ausführung sie anhielt; `rejected`: für
- * einen späteren Abfangpunkt vor der Ausführung reserviert, heute nie gemeldet; `unknown`: Ausgang unklar.
+ * Wie eine Aufgabe endet. `skipped`: lief nicht, weil eine Prüfung vor der Ausführung sie anhielt; `rejected`: ein
+ * Eingreifer lehnte sie vor der Ausführung ab (architecture/136); `unknown`: Ausgang unklar.
  */
 export const TASK_OUTCOMES = ['completed', 'failed', 'skipped', 'rejected', 'unknown'] as const
 /** Die Arten der Knoten, die als Aufgabe laufen; Gateways, Start, Ende und Teilprozesse sind keine. */
@@ -33,6 +41,8 @@ export const TASK_KINDS = ['human', 'prompt', 'service', 'agent', 'call'] as con
 export const ACTIVATION_STATES = ['active', 'paused', 'off'] as const
 
 const limit = v.optional(v.picklist(RUN_LIMITS))
+/** Bei `outcome: 'rejected'`: wer ablehnte und warum. */
+const rejection = { by: v.optional(interceptorId), reason: v.optional(rejectReason) }
 
 export const workflowEvents = [
   coreEvent('workflow.run-started', 'A workflow run started and its first checkpoint is in the run journal.', {
@@ -42,17 +52,21 @@ export const workflowEvents = [
     trigger: v.picklist(RUN_TRIGGERS),
     source: v.optional(runId)
   }),
-  coreEvent('workflow.run-waiting', 'A workflow run waits: for you, an event, a timer, an agent or at a limit.', {
-    run: runId,
-    for: v.picklist(RUN_WAITS),
-    limit
-  }),
+  coreEvent(
+    'workflow.run-waiting',
+    'A workflow run waits: for you, an event, a timer, an agent, a limit or a failed check.',
+    {
+      run: runId,
+      for: v.picklist(RUN_WAITS),
+      limit
+    }
+  ),
   coreEvent('workflow.run-resumed', 'A workflow run that waited or had ended runs again.', { run: runId }),
-  coreEvent('workflow.run-ended', 'A workflow run came to an end, or its outcome is unclear after a restart.', {
-    run: runId,
-    outcome: v.picklist(RUN_OUTCOMES),
-    limit
-  }),
+  coreEvent(
+    'workflow.run-ended',
+    'A workflow run came to an end, was rejected before it began, or its outcome is unclear after a restart.',
+    { run: runId, outcome: v.picklist(RUN_OUTCOMES), limit, ...rejection }
+  ),
   coreEvent('workflow.task-started', 'A task of a workflow run is about to run.', {
     run: runId,
     task: taskId,
@@ -61,7 +75,8 @@ export const workflowEvents = [
   coreEvent('workflow.task-ended', 'A task of a workflow run came to an end, did not run, or has an unclear outcome.', {
     run: runId,
     task: taskId,
-    outcome: v.picklist(TASK_OUTCOMES)
+    outcome: v.picklist(TASK_OUTCOMES),
+    ...rejection
   }),
   coreEvent('workflow.activation-changed', 'The activation of a workflow trigger is now active, paused or off.', {
     environment,

@@ -130,7 +130,7 @@ it('verweigert die Übernahme eines Zeitereignisses durch eine manuelle Antwort'
   const pending = list()[0]?.run.checkpoints.at(-1)?.state.pending[0]
   if (!pending?.questionId) throw new Error('Zeitereignis fehlt')
   expect(
-    monitor.control({
+    await monitor.control({
       kind: 'answer',
       runId,
       sequence: 2,
