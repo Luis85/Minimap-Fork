@@ -50,6 +50,34 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     kind: "core" | "user";
     reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "switched-off";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+}>, CoreEventEntry<"workflow.run-started", {
+    environment: string & v.Brand<"AbsolutePath">;
+    workflow: string & v.Brand<"WorkflowId">;
+    run: string & v.Brand<"RunId">;
+    trigger: "manual" | "event" | "schedule" | "completion";
+    source?: (string & v.Brand<"RunId">) | undefined;
+}>, CoreEventEntry<"workflow.run-waiting", {
+    run: string & v.Brand<"RunId">;
+    for: "human" | "event" | "limit" | "agent" | "timer";
+    limit?: "steps" | "budget" | undefined;
+}>, CoreEventEntry<"workflow.run-resumed", {
+    run: string & v.Brand<"RunId">;
+}>, CoreEventEntry<"workflow.run-ended", {
+    run: string & v.Brand<"RunId">;
+    outcome: "unknown" | "failed" | "cancelled" | "stopped" | "completed";
+    limit?: "steps" | "budget" | undefined;
+}>, CoreEventEntry<"workflow.task-started", {
+    run: string & v.Brand<"RunId">;
+    task: string & v.Brand<"WorkflowTaskId">;
+    kind: "prompt" | "human" | "agent" | "service" | "call";
+}>, CoreEventEntry<"workflow.task-ended", {
+    run: string & v.Brand<"RunId">;
+    task: string & v.Brand<"WorkflowTaskId">;
+    outcome: "unknown" | "failed" | "rejected" | "completed" | "skipped";
+}>, CoreEventEntry<"workflow.activation-changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    workflow: string & v.Brand<"WorkflowId">;
+    state: "off" | "paused" | "active";
 }>];
 /** Der ganze Katalog: die Ereignisse des Kerns, dann die der Kern-Erweiterungen in der Folge von `corePlugins`. */
 export declare const coreEvents: (CoreEventEntry<"environment.opened", {
@@ -87,6 +115,34 @@ export declare const coreEvents: (CoreEventEntry<"environment.opened", {
 }> | CoreEventEntry<"ticket.changed", {
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
+}> | CoreEventEntry<"workflow.run-started", {
+    environment: string & v.Brand<"AbsolutePath">;
+    workflow: string & v.Brand<"WorkflowId">;
+    run: string & v.Brand<"RunId">;
+    trigger: "manual" | "event" | "schedule" | "completion";
+    source?: (string & v.Brand<"RunId">) | undefined;
+}> | CoreEventEntry<"workflow.run-waiting", {
+    run: string & v.Brand<"RunId">;
+    for: "human" | "event" | "limit" | "agent" | "timer";
+    limit?: "steps" | "budget" | undefined;
+}> | CoreEventEntry<"workflow.run-resumed", {
+    run: string & v.Brand<"RunId">;
+}> | CoreEventEntry<"workflow.run-ended", {
+    run: string & v.Brand<"RunId">;
+    outcome: "unknown" | "failed" | "cancelled" | "stopped" | "completed";
+    limit?: "steps" | "budget" | undefined;
+}> | CoreEventEntry<"workflow.task-started", {
+    run: string & v.Brand<"RunId">;
+    task: string & v.Brand<"WorkflowTaskId">;
+    kind: "prompt" | "human" | "agent" | "service" | "call";
+}> | CoreEventEntry<"workflow.task-ended", {
+    run: string & v.Brand<"RunId">;
+    task: string & v.Brand<"WorkflowTaskId">;
+    outcome: "unknown" | "failed" | "rejected" | "completed" | "skipped";
+}> | CoreEventEntry<"workflow.activation-changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    workflow: string & v.Brand<"WorkflowId">;
+    state: "off" | "paused" | "active";
 }>)[];
 type Catalog = (typeof coreEvents)[number];
 /** Der Name eines Ereignisses des Katalogs. */

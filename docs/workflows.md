@@ -20,6 +20,20 @@ Die Definitionen liegen unter `.minimap/workflows/`. Ein externer Versionswechse
 - Bei unklarem Ausgang zuerst die tatsächliche Wirkung prüfen. Das ist besonders wichtig bei Befehlen, Dateien und externen Diensten. Ein Prüfpunkt stellt den Laufstand wieder her, aber keine geänderten Dateien oder versendeten Anfragen. Stoppen und Abbrechen gelten auch für noch offene aufgerufene Teilprozesse. Abgezweigte oder neu gestartete Läufe bleiben eigenständig.
 - **Neu starten** beginnt einen eigenen Lauf. **Abzweigen** übernimmt einen geeigneten Prüfpunkt. Die Berichte stehen als JSON und Markdown zur Verfügung.
 
+## Ereignisse der Läufe
+
+Läufe melden ihre Übergänge als Ereignisse des Kerns (architecture/128, Katalog in [ereignisse.md](ereignisse.md)). Erweiterungen, die CLI und andere Workflows hören darauf, statt das Laufjournal abzufragen. Die Nutzlast nennt nur Kennungen und Wörter: Lauf, Workflow, Aufgabe (Knoten), nie Eingaben, Antworten oder Geheimnisse.
+
+- `workflow.run-started`: Umgebung, Workflow, Lauf, Auslöser (`manual`, `event`, `schedule`, `completion`) und bei Bedarf `source`, der auslösende Lauf (Aufrufer, Ursprung eines Neustarts oder einer Abzweigung, der beendete Lauf eines Abschluss-Auslösers). Aufrufe, Neustarts, Abzweigungen und Wiederholungen einer Prüfung zählen als `manual`.
+- `workflow.run-waiting`: worauf der Lauf wartet: `human` (Rückfrage, Pause, unklarer Ausgang, angehaltene Aufgabe), `event` oder `timer` (Warteknoten), `limit` mit `limit: 'steps'` oder `'budget'`. `agent` ist vorgesehen und wird noch nicht gemeldet. Eine Wartephase meldet sich einmal; ein Wechsel des Grunds meldet sie neu.
+- `workflow.run-resumed`: Der Lauf arbeitet wieder, nach Warten oder nach einem Ende, das sich fortsetzen lässt (Wiederholung nach `failed`, Abgleich nach `unknown`).
+- `workflow.run-ended`: `completed`, `failed`, `stopped`, `cancelled` oder `unknown`; nach einem Halt an einer Grenze mit `limit`. Stoppen und Abbrechen melden das Ende auch für jeden aufgerufenen Teilprozess, der dadurch endet.
+- `workflow.task-started`: direkt bevor eine Aufgabe ausgeführt wird, mit der Art des Knotens. Die Fortsetzung nach einer Antwort ist kein neuer Start.
+- `workflow.task-ended`: je Auftrag `completed`, `failed`, `skipped` (eine Prüfung vor der Ausführung hielt ihn an), `unknown` (Ausgang unklar; ein späterer Abgleich meldet `completed` oder `failed`). `rejected` ist für einen späteren Abfangpunkt vor der Ausführung reserviert. Gateways, Start, Ende und Flüsse melden nichts; eine Aufgabe mit Liste meldet jeden Eintrag.
+- `workflow.activation-changed`: eine Aktivierung ist `active`, `paused` oder `off`. Wartet ein Zeitplan auf die Entscheidung zum Nachholen, gilt sie als `paused`.
+
+Jedes Ereignis eines Laufs folgt dem Prüfpunkt, den es meldet, in derselben Reihenfolge. Ein Neustart der App meldet einen Lauf, dessen Arbeit beim Beenden noch lief, einmal mit `run-ended` und `outcome: 'unknown'`; danach nichts doppelt. Simulationen und Einzeltests einer Dienstaufgabe melden nichts.
+
 ## Grenzen und lokale Freigaben
 
 Automatische Auslöser werden je Projekt und Fassung lokal aktiviert. Minimap muss das Projekt geöffnet haben. Verpasste Zeitpunkte behandelt die gewählte Nachholregel. Ein persönlicher Auslöser kann auf mehreren Rechnern unabhängig laufen. Für einmalige Zuständigkeit die Zuweisung verwenden. Eine rechnerübergreifende Reservierung ist noch offen.
