@@ -7,6 +7,7 @@ import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { ComposeLeaf, ComposeValue } from '../../../../shared/interactions/quick/compose-tree'
 import { useInteractionsStore } from '../../stores/interactions'
 import ChoiceField from './ChoiceField.vue'
+import CompareField from './CompareField.vue'
 import RankingField from './RankingField.vue'
 import SliderField from './SliderField.vue'
 
@@ -33,6 +34,13 @@ const valueOf = () => props.item.values?.[props.leaf.id]
     v-else-if="leaf.kind === 'ranking'"
     :leaf="leaf"
     :values="item.values"
+    :disabled="disabled"
+    @pick="pick"
+  />
+  <CompareField
+    v-else-if="leaf.kind === 'compare'"
+    :leaf="leaf"
+    :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
     :disabled="disabled"
     @pick="pick"
   />
