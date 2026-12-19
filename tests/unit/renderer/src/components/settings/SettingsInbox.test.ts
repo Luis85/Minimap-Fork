@@ -209,9 +209,30 @@ describe('Inbox › Ausführung: Grenzen als Zahlenfelder (app-rahmen/87)', () =
     expect(api.inbox.configureDelivery).not.toHaveBeenCalled()
   })
 
-  it('bis die Zustellungen geladen sind, sind die Felder gesperrt', async () => {
+  it('bis die Zustellungen geladen sind, sind die Felder gesperrt und der Abschnitt sagt „Nicht geladen“', async () => {
     const { wrapper } = await page('inbox-execution', { loaded: false })
     expect(field(wrapper, 'concurrent').attributes('disabled')).toBeDefined()
+    expect(inner(wrapper).get('.settings-section-state').text()).toBe('Nicht geladen')
+  })
+
+  it('zwei schnelle Änderungen: Die zweite baut auf der ersten auf, nicht auf dem alten Stand', async () => {
+    const { wrapper, api } = await page('inbox-execution')
+    await field(wrapper, 'concurrent').setValue('5')
+    await field(wrapper, 'activations').setValue('7')
+    await flushPromises()
+    expect(api.inbox.configureDelivery).toHaveBeenLastCalledWith({
+      settings: { ...snapshot.settings, concurrent: 5, activations: 7 }
+    })
+  })
+
+  it('scheitert eine Änderung, baut die nächste wieder auf dem gespeicherten Stand auf', async () => {
+    const { wrapper, api } = await page('inbox-execution')
+    api.inbox.configureDelivery.mockResolvedValueOnce({ reason: 'unavailable' })
+    await field(wrapper, 'concurrent').setValue('5')
+    await flushPromises()
+    await field(wrapper, 'activations').setValue('7')
+    await flushPromises()
+    expect(api.inbox.configureDelivery).toHaveBeenLastCalledWith({ settings: { ...snapshot.settings, activations: 7 } })
   })
 })
 
