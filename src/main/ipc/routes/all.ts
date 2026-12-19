@@ -46,6 +46,7 @@ import { routeAutopilot } from './autopilot'
 import { routeClipboard } from './clipboard'
 import { disposeAll } from '../../lifecycle'
 import { orderedMainPlugins, type PluginPorts } from '../plugins'
+import type { Capabilities } from '../plugins/capabilities'
 import type { PluginContributions } from '../plugins/contributions'
 import type { ExtensionTools } from '../plugins/extension-tools'
 import type { CoreApiClient } from '../plugins/core-context'
@@ -209,11 +210,10 @@ export interface RouteDependencies {
   extensionTools?: Pick<ExtensionTools, 'start'>
   /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
   ports: PluginPorts
-  /**
-   * Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05), dazu die Zustellung
-   * für den Workflow (erweiterungen/18).
-   */
-  contributions?: Pick<PluginContributions, 'add' | 'agentDelivery' | 'runningWorkOf' | 'reviewInbox'>
+  /** Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05). */
+  contributions?: Pick<PluginContributions, 'add' | 'runningWorkOf' | 'reviewInbox'>
+  /** Die Fähigkeiten des Kerns mit ihren Anbietern (erweiterungen/26), etwa die Zustellung für den Workflow. */
+  capabilities?: Pick<Capabilities, 'add' | 'get'>
 }
 
 function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
@@ -268,11 +268,9 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).
   const switchOff = createSwitchOff({ ...parts, dialog: system.dialog })
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
-  const plugins = switchMainPlugins(orderedMainPlugins, router, pluginParts, log, {
-    contributions: parts.contributions,
-    settings: parts.settings,
-    coreApi: parts.coreApi
-  })
+  const { contributions, capabilities, settings, coreApi } = parts
+  const options = { contributions, capabilities, settings, coreApi }
+  const plugins = switchMainPlugins(orderedMainPlugins, router, pluginParts, log, options)
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
   const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
   const runRoutes = routeWorkflowRuns(router, parts)

@@ -1,25 +1,25 @@
 /**
  * Beiträge der Erweiterungen zu den Behältern des Rahmens (erweiterungen/05): Stores, die dem Hauptprozess folgen,
  * Quellen der Suche im Ordner, Wörter der Fußzeile, Verweise unter „Dieser Ordner“ in den Einstellungen, Listen und
- * Zähler ihrer Ribbon-Bereiche, Hinweise über „Alle Sessions“ und die Agenten der Workflows. Nur der Rahmen kennt
+ * Zähler ihrer Ribbon-Bereiche und Hinweise über „Alle Sessions“. Nur der Rahmen kennt
  * die Renderer-Teile (Zone `renderer-plugins`); er füllt diesen Store im Setup der Umgebung (`providePluginSlots`),
  * Rahmen, Composables und Komponenten lesen ihn. Ohne Erweiterung bleibt er leer.
  *
  * Gelesen wird nur, was von Erweiterungen kommt, die laufen (Schalter der Liste, erweiterungen/07, 08): Geht eine
  * aus, sind ihre Beiträge ohne Neustart weg, geht sie an, wieder da. Teile von Nutzer-Erweiterungen kommen in
  * derselben Form (`userParts`, erweiterungen/25) und folgen demselben Schalter, über das Register des Fensters
- * (Store `plugin-register`); wer sie füllt, legt erweiterungen/26 fest.
+ * (Store `plugin-register`); gefüllt nur über die Naht `userSlotOf` (`../extensions/user-slots.ts`, erweiterungen/26).
+ * Eine Nutzer-Erweiterung, die das Register nicht eintrug (`name-conflict`), trägt nichts bei, auch wenn eine
+ * Kern-Erweiterung derselben `id` läuft. Je Teil stehen auch seine Fähigkeiten hier; welche gilt, wählt der Store
+ * `capabilities`.
  */
 import { defineStore } from 'pinia'
 import { computed, shallowRef } from 'vue'
 import type { RibbonArea } from '../../../shared/ribbon-areas'
 import { usePluginStates } from '../composables/use-plugin-states'
 import { paneKindOf } from '../../../shared/plugins/registry'
-import { mergeSlots, type PaneKindView, type PluginSlots } from '../frame/plugin-slots'
+import { mergeSlots, type PaneKindView, type PluginPart } from '../frame/plugin-slots'
 import { usePluginRegisterStore } from './plugin-register'
-
-/** Die Beiträge einer Erweiterung (`id`), wie `slotsByPlugin` sie liefert. */
-type PluginPart = { readonly id: string; readonly slots: PluginSlots }
 
 export const usePluginSlotsStore = defineStore('plugin-slots', () => {
   const { running } = usePluginStates()
@@ -28,11 +28,15 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
   const parts = shallowRef<readonly PluginPart[]>([])
   /** Je Nutzer-Erweiterung ihre Beiträge, in derselben Form. */
   const userParts = shallowRef<readonly PluginPart[]>([])
-  const active = computed(() => [...parts.value, ...userParts.value].filter(({ id }) => running.value.has(id)))
+  /** Die Teile der Nutzer-Erweiterungen, die das Register eintrug. */
+  const registered = computed(() => userParts.value.filter(({ id }) => !register.failed.has(id)))
+  const active = computed(() => [...parts.value, ...registered.value].filter(({ id }) => running.value.has(id)))
   const slots = computed(() => mergeSlots(active.value.map((part) => part.slots)))
   return {
     parts,
     userParts,
+    /** Kern- und eingetragene Nutzer-Teile, ob sie laufen oder nicht (für die Fähigkeiten). */
+    known: computed(() => [...parts.value, ...registered.value]),
     /** Je laufender Erweiterung die Fabrik ihrer Stores; `useEnvironmentFollowers` lässt sie folgen. */
     followers: computed(() =>
       active.value.flatMap(({ id, slots: one }) =>
@@ -56,13 +60,8 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     dialogs: computed(() => slots.value.dialogs),
     /** Hinweise an einem Ticket (erweiterungen/08; die Worktrees). */
     ticketHints: computed(() => slots.value.ticketHints),
-    /** Kopf und Teil unter dem Raster in der Ansicht eines Worktrees (erweiterungen/08). */
-    worktreeView: computed(() => slots.value.worktreeView),
     /** Hinweise über dem Raster „Alle Sessions“ (erweiterungen/08). */
     sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
-    /** Woher die Agenten der Workflows kommen (erweiterungen/08); Workflows lesen `agentProfiles`. */
-    agentProfilesOf: computed(() => slots.value.agentProfiles),
-    agentProfiles: computed(() => slots.value.agentProfiles?.() ?? []),
     /**
      * Die eigene Ansicht für eine Datei (`paneKinds`, erweiterungen/08), solange ihre Erweiterung läuft; sonst
      * `undefined`, das Feld zeigt sie als Text.

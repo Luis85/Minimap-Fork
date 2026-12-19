@@ -22,7 +22,9 @@ const banner = (mode: string) => `Hinweis ${mode}`
 beforeEach(() => {
   setActivePinia(createPinia())
   const view = { load: () => Promise.resolve({ default: {} }), banner }
-  usePluginSlotsStore().parts = [{ id: 'canvas', slots: { ...emptySlots(), paneKinds: [['canvas', view]] } }]
+  usePluginSlotsStore().parts = [
+    { id: 'canvas', slots: { ...emptySlots(), paneKinds: [['canvas', view]] }, capabilities: {} }
+  ]
 })
 
 function emptySlots() {
@@ -34,11 +36,9 @@ function emptySlots() {
     sidebarLists: [],
     ribbonCounts: {},
     sessionOverviewItems: [],
-    agentProfiles: undefined,
     paneKinds: [],
     dialogs: [],
-    ticketHints: [],
-    worktreeView: undefined
+    ticketHints: []
   }
 }
 

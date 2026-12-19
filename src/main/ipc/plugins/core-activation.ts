@@ -7,12 +7,20 @@
  *
  * Beiträge (`lazyContributions`) stehen nur mit den Schlüsseln, die der Teil in `contributes` nennt. Was nur fragt, ob
  * etwas läuft (`running`, `keepsAlive`, `tray`, `trayArrived`), bleibt vor dem Start neutral; ohne Start läuft nichts.
- * Was Arbeit braucht (`environmentOpened`, `ownSessions`, `agentDelivery`, `reviewInbox`), startet sie; nennt der
- * Teil für `ownSessions` eine Antwort vor dem Start (`idle`), liest die nur und startet nichts.
+ * Was Arbeit braucht (`environmentOpened`, `ownSessions`, `reviewInbox`), startet sie.
+ *
+ * Fähigkeiten (erweiterungen/26) bekommen je Name einen Stellvertreter (`capabilityStandIn`): Sein erster Aufruf
+ * startet die Erweiterung und gibt an ihre Umsetzung weiter; startet sie nicht, antwortet er `unavailable`.
+ *
+ * Für Beiträge und Fähigkeiten gilt eine Regel vor dem Start (`beforeStart`): Läuft der Teil, antwortet er; sonst
+ * eine Antwort vor dem Start (`idle`), wenn er eine nennt, die nur liest und nichts startet; sonst startet die Frage
+ * ihn; startet er nicht, die neutrale Antwort.
  */
 import { Failed } from '../../../shared/failure'
 import type { Entry } from '../../../shared/contract/define'
 import type { SessionId } from '../../../shared/brands'
+import { capabilities, type ImplOf, type MainCapabilityName } from '../../../shared/capabilities'
+import type { CapabilitySpec } from '../../../shared/capabilities/define'
 import type { Disposable } from '../../ports/disposable'
 import type { AppRouter } from '../sender'
 import type { MainContributions } from './contributions'
@@ -93,10 +101,70 @@ export interface IdleContributions {
 }
 
 /**
+ * Die eine Regel für jede Frage an einen Teil vor seinem Start (erweiterungen/19, 26): Läuft er (`started`), antwortet
+ * er; nennt er eine Antwort vor dem Start (`idle`), gilt die, ohne zu starten; sonst startet die Frage ihn
+ * (`activate`); startet er nicht, die neutrale Antwort.
+ */
+function beforeStart<O, R>(
+  started: () => O | undefined,
+  activate: () => O | undefined,
+  call: (own: O) => R,
+  neutral: () => R,
+  idle?: () => R
+): R {
+  const own = started()
+  if (own) return call(own)
+  if (idle) return idle()
+  const now = activate()
+  return now ? call(now) : neutral()
+}
+
+/**
+ * Der Stellvertreter einer Haupt-Fähigkeit (erweiterungen/26): je Methode des Katalogs eine Funktion nach der Regel
+ * vor dem Start. Die Umsetzung (`make`) entsteht einmal je Start der Erweiterung; `idle` darf einzelne Methoden vor
+ * dem Start beantworten.
+ */
+export function capabilityStandIn<O extends object, N extends MainCapabilityName>(
+  name: N,
+  started: () => O | undefined,
+  activate: () => O | undefined,
+  make: (own: O) => ImplOf<N, 'main'>,
+  idle: () => Partial<ImplOf<N, 'main'>> | undefined = () => undefined
+): ImplOf<N, 'main'> {
+  const made = new WeakMap<O, Readonly<Record<string, (...args: unknown[]) => unknown>>>()
+  const implOf = (own: O) => {
+    let impl = made.get(own)
+    if (!impl) made.set(own, (impl = make(own) as unknown as Readonly<Record<string, (...args: unknown[]) => unknown>>))
+    return impl
+  }
+  const methods = (capabilities[name] as CapabilitySpec).main?.methods ?? {}
+  const unavailable = { reason: 'unavailable' } as const
+  const standIn = Object.fromEntries(
+    Object.entries(methods).map(([method, spec]) => {
+      const neutral = () => (spec.sync ? unavailable : Promise.resolve(unavailable))
+      const fn = (...args: unknown[]) => {
+        const before = (
+          idle() as Readonly<Record<string, ((...input: unknown[]) => unknown) | undefined>> | undefined
+        )?.[method]
+        return beforeStart(
+          started,
+          activate,
+          (own) => implOf(own)[method]?.(...args) ?? neutral(),
+          neutral,
+          before && (() => before(...args))
+        )
+      }
+      return [method, fn] as const
+    })
+  )
+  return standIn as ImplOf<N, 'main'>
+}
+
+/**
  * Die Beiträge einer Erweiterung vor und nach ihrem Start, als ein Eintrag im Behälter, nur mit den Schlüsseln aus
  * `contributes`: Neutrale Fragen lesen nur, was schon gestartet ist (`started`); auslösende starten sie
- * (`activate`), außer `idle` antwortet vorher. Startet sie nicht, antworten auch die auslösenden neutral; die
- * Zustellung gibt dann `undefined`, damit der Workflow ablehnt.
+ * (`activate`), außer `idle` antwortet vorher (`beforeStart`). Startet sie nicht, antworten auch die auslösenden
+ * neutral.
  */
 export function lazyContributions<O>(
   contributes: Contributes<O>,
@@ -105,7 +173,7 @@ export function lazyContributions<O>(
   idle: IdleContributions = {}
 ): MainContributions {
   const { running, closing, keepsAlive, tray, trayArrived } = contributes
-  const { ownSessions, environmentOpened, agentDelivery, reviewInbox } = contributes
+  const { ownSessions, environmentOpened, reviewInbox } = contributes
   const none: ReadonlySet<SessionId> = new Set()
   const facade: MainContributions = {}
   /** Mit `own` der laufenden Erweiterung, sonst die neutrale Antwort. */
@@ -118,20 +186,19 @@ export function lazyContributions<O>(
   if (ownSessions) {
     /** Einmal gelesen, wie die laufende Zustellung ihre Journale einmal liest. */
     let before: Promise<ReadonlySet<SessionId>> | undefined
-    const beforeStart = idle.ownSessions
-    facade.ownSessions = () => {
-      const own = started()
-      if (own) return ownSessions(own)
-      if (beforeStart) return (before ??= beforeStart())
-      return ifStarted(activate(), ownSessions, Promise.resolve(none))
-    }
+    const idleSessions = idle.ownSessions
+    facade.ownSessions = () =>
+      beforeStart(
+        started,
+        activate,
+        ownSessions,
+        () => Promise.resolve(none),
+        idleSessions && (() => (before ??= idleSessions()))
+      )
   }
   if (environmentOpened)
     facade.environmentOpened = (root) =>
       ifStarted(activate(), (own) => environmentOpened(own, root), { dispose: () => undefined })
-  if (agentDelivery)
-    facade.agentDelivery = (environment, message) =>
-      ifStarted(activate(), (own) => agentDelivery(own, environment, message), undefined)
   // Als Getter: Erst wer fragt, startet sie; ein Kopieren des Eintrags darf das nicht.
   if (reviewInbox)
     Object.defineProperty(facade, 'reviewInbox', {

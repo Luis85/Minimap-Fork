@@ -20,7 +20,9 @@ export const extensions = {
     needs: (name: string) => `braucht „${name}“`,
     failed: 'fehlgeschlagen',
     untrusted: 'nicht vertraut',
-    safeMode: 'aus'
+    safeMode: 'aus',
+    /** Bietet eine Fähigkeit an, die schon eine frühere der Liste anbietet (erweiterungen/26). */
+    standingBy: 'steht zurück'
   },
   reasons: {
     crashed: 'abgestürzt',

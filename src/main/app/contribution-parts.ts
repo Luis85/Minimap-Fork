@@ -2,10 +2,13 @@
  * Der Behälter für die Beiträge der Erweiterungen und der Tray der App im Zusammenbau (erweiterungen/05): Beenden,
  * Hintergrund, Sessions, offene Ordner und Tray fragen nur den Behälter. Die Haupt-Teile melden sich mit ihren
  * Routen an (`switchMainPlugins`), auch die Inbox (erweiterungen/08). Schließt ein Ordner, sagt `environmentOpened` es
- * auch dem Erweiterungs-Host (`folders`), damit Erweiterungen aus diesem Ordner enden (erweiterungen/12).
+ * auch dem Erweiterungs-Host (`folders`), damit Erweiterungen aus diesem Ordner enden (erweiterungen/12). Daneben
+ * die Fähigkeiten (erweiterungen/26), mit der Folge der Kern-Erweiterungen; Nutzer kommen mit erweiterungen/35.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { app } from '../../shared/contract/app'
+import { corePlugins } from '../../shared/plugins'
+import { createCapabilities } from '../ipc/plugins/capabilities'
 import { createPluginContributions } from '../ipc/plugins/contributions'
 import type { Broadcast } from '../page/publish'
 import type { AppTray } from '../ports/app-tray'
@@ -58,5 +61,6 @@ export function composeContributions(
       }
     }
   }
-  return { contributions, tray, environmentOpened }
+  const capabilities = createCapabilities(() => corePlugins.map(({ id }) => id))
+  return { contributions, capabilities, tray, environmentOpened }
 }

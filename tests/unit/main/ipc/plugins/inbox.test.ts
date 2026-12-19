@@ -97,12 +97,26 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     for (const channel of channels) expect(route.registered.get(channel)).toBe(1)
   })
 
-  it('reicht seine Beiträge in die Behälter: Tray, Beenden, Sessions, Hintergrund, Zustellung', async () => {
+  it('bietet die Zustellung als Fähigkeit message-delivery an, ohne dafür zu starten (erweiterungen/26)', () => {
+    inboxHost.mockClear()
+    const offered = new Map<string, object>()
+    const capabilities = {
+      add: (_id: string, name: string, impl: object) => (offered.set(name, impl), { dispose: vi.fn() })
+    }
+    routeHarness((router) => {
+      const starter = mainPluginStarter([inboxMain], router, parts(), { error: vi.fn() }, { capabilities })
+      starter.start('inbox')
+    })
+    expect([...offered.keys()]).toEqual(['message-delivery'])
+    expect(offered.get('message-delivery')).toEqual({ deliver: expect.any(Function) })
+    expect(inboxHost).not.toHaveBeenCalled()
+  })
+
+  it('reicht seine Beiträge in die Behälter: Tray, Beenden, Sessions, Hintergrund', async () => {
     const { added } = start()
     const given = added.get('inbox')
     expect(Object.keys(given ?? {}).sort()).toEqual(
       [
-        'agentDelivery',
         'closing',
         'environmentOpened',
         'keepsAlive',

@@ -1,10 +1,12 @@
 /**
  * Haupt-Teil der Agent Inbox (erweiterungen/08, vorher `app/inbox-lifecycle.ts`): `provides` baut ihre Dienste aus
  * ihren Ports und Teilen des Kerns (`core`, erweiterungen/19) beim ersten Gebrauch, `routes` meldet ihre fünf Bereiche an, `contributes` gibt ihre Beiträge zu
- * Beenden, Hintergrund, Sessions, offenen Ordnern, Tray und der Zustellung des Workflows. Der Zusammenbau kennt die
- * Inbox nicht mehr; was sie besitzt, endet mit ihrem Bereich (Abschalten, Q11).
+ * Beenden, Hintergrund, Sessions, offenen Ordnern und Tray, `capabilities` die Zustellung des Workflows
+ * (`message-delivery`, erweiterungen/26). Der Zusammenbau kennt die Inbox nicht mehr; was sie besitzt, endet mit ihrem
+ * Bereich (Abschalten, Q11).
  */
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
+import type { ImplOf } from '../../../../shared/capabilities'
 import { messages } from '../../../../shared/i18n/current'
 import { inboxPlugin } from '../../../../shared/plugins/inbox'
 import {
@@ -101,21 +103,21 @@ function traySection(entries: TrayEntries): AppTraySection {
 
 /**
  * Die Zustellung einer Nachricht des Workflows als neues Gespräch der Inbox (erweiterungen/18): Der Kern fragt sie
- * über den Behälter (`agentDelivery`), nicht über den Schreiber der Inbox.
+ * über die Fähigkeit `message-delivery` (erweiterungen/26), nicht über den Schreiber der Inbox.
  */
-export function inboxAgentDelivery(
-  writer: Pick<InboxThreadWriter, 'create'>
-): NonNullable<MainContributions['agentDelivery']> {
-  return async (environment, { text, target }) => {
-    const chat = await writer.create(environment, {
-      kind: 'message',
-      body: text,
-      to: [target],
-      mode: 'addressed',
-      expectsResponse: false,
-      references: []
-    })
-    return 'reason' in chat ? { ok: false, failure: 'uncertain' } : { ok: true, threadId: chat.id }
+export function inboxMessageDelivery(writer: Pick<InboxThreadWriter, 'create'>): ImplOf<'message-delivery', 'main'> {
+  return {
+    async deliver({ environment, text, target }) {
+      const chat = await writer.create(environment, {
+        kind: 'message',
+        body: text,
+        to: [target],
+        mode: 'addressed',
+        expectsResponse: false,
+        references: []
+      })
+      return 'reason' in chat ? { reason: 'uncertain' } : { value: { threadId: chat.id } }
+    }
   }
 }
 
@@ -176,7 +178,6 @@ function provideInbox(core: InboxCore, scope: PluginScope) {
     environmentOpened,
     tray: () => entries && traySection(entries),
     trayArrived: () => inboxBackground.trayArrived(),
-    agentDelivery: inboxAgentDelivery(services.inboxWriter),
     // Die Gespräche der Prüfung für den Workflow; ohne Koordinator keine, wie ohne Inbox.
     ...(inboxCoordinator && {
       reviewInbox: {
@@ -223,9 +224,10 @@ export const inboxMain = defineMainPlugin(inboxPlugin, {
     environmentOpened: ({ provided }, root) => provided.contributions.environmentOpened(root),
     tray: ({ provided }) => provided.contributions.tray(),
     trayArrived: ({ provided }) => provided.contributions.trayArrived(),
-    agentDelivery: ({ provided }, environment, message) => provided.contributions.agentDelivery(environment, message),
     reviewInbox: ({ provided }) => provided.contributions.reviewInbox
   },
+  // Die Fähigkeiten aus den Daten; der Stellvertreter startet die Inbox beim ersten Aufruf (erweiterungen/26).
+  capabilities: { 'message-delivery': ({ provided }) => inboxMessageDelivery(provided.inboxWriter) },
   // Vor dem Start liest die Startseite nur die Sessions aus den Journalen; die Inbox startet dafür nicht.
   idle: { ownSessions: (core) => idleSessions(core.ports.inboxJournal(core.appFiles.file), core.log) }
 })

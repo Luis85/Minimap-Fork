@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { rendererPlugins } from '@src/renderer/src/plugins'
-import { slotsOf } from '@src/renderer/src/plugins/define'
+import { slotsByPlugin, slotsOf } from '@src/renderer/src/plugins/define'
 import { worktreesRenderer } from '@src/renderer/src/plugins/worktrees'
 
 describe('Renderer-Teil der Worktrees (erweiterungen/08)', () => {
@@ -16,7 +16,10 @@ describe('Renderer-Teil der Worktrees (erweiterungen/08)', () => {
     expect(worktreesRenderer.searchSources).toBeTypeOf('function')
     expect(worktreesRenderer.dialogs).toHaveLength(1)
     expect(worktreesRenderer.ticketHints).toHaveLength(1)
-    expect(worktreesRenderer.worktreeView).toEqual({ top: expect.anything(), below: expect.anything() })
+    expect(worktreesRenderer.capabilities?.['worktree-view']).toEqual({
+      top: expect.anything(),
+      below: expect.anything()
+    })
   })
 
   it('ohne die Erweiterung sind Rückfragen, Hinweise und Ansicht leer', () => {
@@ -24,8 +27,11 @@ describe('Renderer-Teil der Worktrees (erweiterungen/08)', () => {
     const slots = slotsOf(others)
     expect(slots.dialogs).toEqual([])
     expect(slots.ticketHints).toEqual([])
-    expect(slots.worktreeView).toBeUndefined()
+    expect(slotsByPlugin(others).some(({ capabilities }) => 'worktree-view' in capabilities)).toBe(false)
     expect(slots.sidebarLists.map(([area]) => area)).not.toContain('worktrees')
-    expect(slotsOf(Object.values(rendererPlugins)).worktreeView).toBe(worktreesRenderer.worktreeView)
+    const all = slotsByPlugin(Object.values(rendererPlugins))
+    expect(all.find(({ id }) => id === 'worktrees')?.capabilities['worktree-view']).toBe(
+      worktreesRenderer.capabilities?.['worktree-view']
+    )
   })
 })

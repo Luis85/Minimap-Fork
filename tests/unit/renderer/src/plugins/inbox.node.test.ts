@@ -18,7 +18,7 @@ describe('Renderer-Teil der Inbox (erweiterungen/08)', () => {
     expect(inboxRenderer.statusItems).toHaveLength(1)
     expect(inboxRenderer.folderSettings).toHaveLength(1)
     expect(inboxRenderer.sessionOverviewItems).toHaveLength(1)
-    expect(inboxRenderer.agentProfiles).toBeTypeOf('function')
+    expect(inboxRenderer.capabilities?.['agent-directory']?.profiles).toBeTypeOf('function')
     expect('commands' in inboxRenderer).toBe(false)
   })
 })

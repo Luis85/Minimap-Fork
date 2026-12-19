@@ -156,7 +156,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die Beiträge der Erweiterungen zu Beenden, Hintergrund, Sessions, offenen Ordnern und Tray: Der Zusammenbau
   // fragt nur diesen Behälter (erweiterungen/05). Die Haupt-Teile melden sich mit ihren Routen an.
   // Dazu der Tray der App (ADR 0025), dem Erweiterungen Abschnitte zuliefern.
-  const { contributions, tray, environmentOpened } = composeContributions(
+  const { contributions, capabilities, tray, environmentOpened } = composeContributions(
     log,
     parts.appTray,
     { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot, folders: () => hostProcess },
@@ -385,6 +385,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       autopilot,
       ports: parts.pluginPorts,
       contributions,
+      capabilities,
       ...studio
     }
     own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))
