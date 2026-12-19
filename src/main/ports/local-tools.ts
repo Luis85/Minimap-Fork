@@ -66,6 +66,8 @@ export interface ToolRegistry {
 export interface ToolRun {
   folder: AbsolutePath
   sessionId: SessionId
+  /** Das Profil „nur lesen“: Es darf nichts freigeben, also bietet keine Quelle mit Pflicht zur Freigabe an (G28). */
+  readOnly?: boolean | undefined
   mail?: ((callId: string, action: MailToolAction) => Promise<NativeReply<string>>) | undefined
 }
 

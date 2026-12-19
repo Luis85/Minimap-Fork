@@ -196,3 +196,31 @@ describe('Gespräche mit Ollama', () => {
     expect(chatBodies(fake.requests)).toHaveLength(0)
   })
 })
+
+describe('Lauf und Ende der Session für die Werkzeugquellen (ollama-integration/11)', () => {
+  it('nennt dem Register, ob die Session nur lesen darf (G28)', async () => {
+    const { cwd, made, record, sessionId } = await opened()
+    const reading = startInput(sessionId, cwd, 'Lies', { profile: 'read-only' })
+    await made.native.start(reading)
+    await record.ended(reading.runId)
+    const writing = startInput(sessionId, cwd, 'Schreib')
+    await made.native.start(writing)
+    await record.ended(writing.runId)
+    expect(made.runs.map((run) => [run.sessionId, run.folder, run.readOnly])).toEqual([
+      [sessionId, cwd, true],
+      [sessionId, cwd, false]
+    ])
+  })
+
+  it('meldet das Ende der Session beim Schließen, beim Löschen und beim Ende der App je einmal', async () => {
+    const { made, sessionId, snapshot } = await opened()
+    expect(made.ended).not.toHaveBeenCalled()
+    await made.native.close(sessionId)
+    expect(made.ended).toHaveBeenCalledExactlyOnceWith(sessionId)
+    await made.native.forget?.(sessionId, snapshot.threadId)
+    expect(made.ended).toHaveBeenCalledOnce()
+    const other = await opened()
+    await other.made.dispose()
+    expect(other.made.ended).toHaveBeenCalledExactlyOnceWith(other.sessionId)
+  })
+})

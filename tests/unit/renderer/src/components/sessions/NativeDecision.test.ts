@@ -148,7 +148,7 @@ it('bietet die Erlaubnis für die Session nie für Befehle, Fragen oder ohne Fre
   })
   expect(asking.wrapper.text()).not.toContain('Für diese Session erlauben')
 })
-it('fragt vor einem Werkzeug ohne Diff mit Name und Eingabe, nur einmalig (ollama-integration/10)', async () => {
+it('fragt vor einem Werkzeug ohne Diff mit Name und Eingabe (ollama-integration/10)', async () => {
   const { wrapper, api } = setup('approval')
   const previous = wrapper.props('snapshot')
   const subject = 'minimap_send\n{\n  "text": "Bitte prüfen"\n}'
@@ -165,9 +165,49 @@ it('fragt vor einem Werkzeug ohne Diff mit Name und Eingabe, nur einmalig (ollam
   expect(wrapper.get('.tool-name').text()).toBe('minimap_send')
   expect(wrapper.get('pre').text()).toBe('{\n  "text": "Bitte prüfen"\n}')
   expect(wrapper.find('.preview').exists()).toBe(false)
-  expect(wrapper.findAll('button').map((button) => button.text())).toEqual(['Ablehnen', 'Einmal erlauben'])
   await wrapper.get('button.primary').trigger('click')
   expect(api.native.answer).toHaveBeenCalledWith(
     expect.objectContaining({ requestId: 'tool', subject, decision: 'approve' })
   )
+})
+
+function toolRequest(view: ReturnType<typeof setup>, tool?: string) {
+  return view.wrapper.setProps({
+    snapshot: parse(nativeSnapshot, {
+      ...view.wrapper.props('snapshot'),
+      providerId: 'ollama',
+      config: { cwd: 'C:/code', model: 'm', effort: null, profile: 'approval' },
+      pending: [
+        { requestId: 'tool', actionId: 'call', kind: 'tool', subject: 'docs__search\n{}', ...(tool && { tool }) }
+      ]
+    })
+  })
+}
+it('bietet „Für diese Session erlauben“ je Werkzeug an und nennt seinen Namen (ollama-integration/11)', async () => {
+  const view = setup('approval')
+  await toolRequest(view, 'docs__search')
+  const { wrapper, api } = view
+  const buttons = wrapper.findAll('.actions button')
+  expect(buttons.map((button) => button.text())).toEqual(['Ablehnen', 'Einmal erlauben', 'Für diese Session erlauben'])
+  expect(wrapper.text()).toContain('„Für diese Session erlauben“ für alle Aufrufe von docs__search')
+  await buttons[2]!.trigger('click')
+  expect(api.native.answer).toHaveBeenCalledWith(
+    expect.objectContaining({ requestId: 'tool', decision: 'approve-session' })
+  )
+})
+it('bietet ohne Werkzeugnamen und im Profil „nur lesen“ keine Erlaubnis für die Session an', async () => {
+  const unnamed = setup('approval')
+  await toolRequest(unnamed)
+  expect(unnamed.wrapper.findAll('.actions button').map((button) => button.text())).toEqual([
+    'Ablehnen',
+    'Einmal erlauben'
+  ])
+  const reading = setup('read-only')
+  await reading.wrapper.setProps({
+    snapshot: parse(nativeSnapshot, {
+      ...reading.wrapper.props('snapshot'),
+      pending: [{ requestId: 'tool', actionId: 'call', kind: 'tool', tool: 'docs__search', subject: 'docs__search' }]
+    })
+  })
+  expect(reading.wrapper.text()).not.toContain('Für diese Session erlauben')
 })

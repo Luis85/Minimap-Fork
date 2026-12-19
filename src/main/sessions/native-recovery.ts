@@ -87,6 +87,8 @@ export function checkedAnswer(state: NativeSnapshot, input: NativeAnswer): Nativ
   if (input.decision === 'reply' && pending.kind !== 'question') return { reason: 'unsupported' }
   return { value: pending }
 }
+// Ein Werkzeug der eigenen Schleife (`tool`, ollama-integration/10, /11) fragt wie eine Dateiänderung.
 function canGrant(config: Active['config'], kind: Active['pending'][number]['kind']) {
-  return config.profile === 'approval' && (kind === 'file' || (kind === 'command' && config.shell === true))
+  if (config.profile !== 'approval') return false
+  return kind === 'file' || kind === 'tool' || (kind === 'command' && config.shell === true)
 }

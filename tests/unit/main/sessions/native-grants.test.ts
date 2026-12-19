@@ -61,7 +61,7 @@ async function approvalRun(allows?: () => boolean) {
     })
     return { value: true }
   })
-  function request(id: string, kind: 'file' | 'command' = 'file') {
+  function request(id: string, kind: 'file' | 'command' | 'tool' = 'file', tool?: string) {
     const target = {
       requestId: parse(requestId, id),
       actionId: parse(actionId, 'act-' + id),
@@ -77,7 +77,7 @@ async function approvalRun(allows?: () => boolean) {
       } as const
       emit({ ...next(), kind: 'tool', tool })
     }
-    emit({ ...next(), kind: 'requested', request: { ...target, kind } })
+    emit({ ...next(), kind: 'requested', request: { ...target, kind, ...(tool && { tool }) } })
     return { ...run, ...target }
   }
   const settled = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -160,4 +160,31 @@ it('hält die Erlaubnis über das Laufende hinaus, speichert sie nie und verwirf
   if ('value' in restarted) expect(restarted.value.grants()).toEqual([])
   expect(await item.close()).toEqual({ value: true })
   expect(item.grants()).toEqual([])
+})
+
+it('erlaubt ein Werkzeug für die Session und gibt nur weitere Aufrufe desselben Werkzeugs frei (ollama-integration/11)', async () => {
+  const { item, answer, request, settled, decisions } = await approvalRun()
+  const first = request('a', 'tool', 'docs__search')
+  expect(await item.answer({ ...first, decision: 'approve' })).toEqual({ value: true })
+  expect(item.grants()).toEqual([])
+  const second = request('b', 'tool', 'docs__search')
+  expect(await item.answer({ ...second, decision: 'approve-session' })).toEqual({ value: true })
+  expect(answer).toHaveBeenLastCalledWith({ ...second, decision: 'approve' })
+  expect(item.grants()).toEqual([{ kind: 'tool', name: 'docs__search' }])
+  const third = request('c', 'tool', 'docs__search')
+  await settled()
+  expect(answer).toHaveBeenLastCalledWith({ ...third, decision: 'approve' })
+  request('d', 'tool', 'docs__fetch')
+  await settled()
+  expect(answer).toHaveBeenCalledTimes(3)
+  expect(item.snapshot).toMatchObject({ pending: [{ kind: 'tool', tool: 'docs__fetch' }] })
+  expect(decisions()).toEqual(['approve', 'approve-session', 'approve-session'])
+})
+
+it('verweigert „Für diese Session erlauben“ für ein Werkzeug ohne Namen', async () => {
+  const { item, answer, request } = await approvalRun()
+  expect(await item.answer({ ...request('a', 'tool'), decision: 'approve-session' })).toEqual({
+    reason: 'unsupported'
+  })
+  expect(answer).not.toHaveBeenCalled()
 })

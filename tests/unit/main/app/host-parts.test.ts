@@ -100,8 +100,9 @@ describe('Bausteine je Plattform', () => {
   it('Ollama liest Port und Kontext je Modell bei jedem Aufruf aus den Einstellungen, ohne sie mit den Vorgaben', () => {
     const values: Record<string, unknown> = { ollamaPort: 12345, ollamaContexts: { 'qwen3:1.7b': 16384 } }
     const settings = () => ({ get: (key: string) => values[key] }) as never
+    const noForeign = { tools: async () => [], end: async () => {}, dispose: async () => {} } as never
     const folder = { file: (...parts: string[]) => `/daten/${parts.join('/')}` }
-    expect(ollamaParts('linux', folder, settings, undefined)).toEqual({ kind: 'ollama' })
+    expect(ollamaParts('linux', folder, settings, undefined, noForeign)).toEqual({ kind: 'ollama' })
     const [system, port, chat] = fake.ollamaOn.mock.calls.at(-1) as [
       string,
       () => number,
@@ -114,7 +115,7 @@ describe('Bausteine je Plattform', () => {
     expect(chat.contextLength('qwen3:1.7b')).toBe(16384)
     expect(chat.contextLength('gemma3:1b')).toBe(8192)
 
-    ollamaParts('darwin', undefined, undefined, undefined)
+    ollamaParts('darwin', undefined, undefined, undefined, noForeign)
     expect(fake.ollamaOn).toHaveBeenLastCalledWith('darwin', undefined, undefined)
   })
 })

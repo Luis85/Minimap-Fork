@@ -41,11 +41,16 @@ const primary = computed(() => {
   return undefined
 })
 // „Für diese Session erlauben“ nur neben „Einmal erlauben“ und nur, wo die Anfrage eine Erlaubnis kennt (G3).
-const forSession = computed(() => primary.value?.decision === 'approve' && !!request.value && !!grantFor(request.value))
+// Ein Werkzeug je Name (ollama-integration/11): Der Hinweis nennt, für welches die Erlaubnis gilt.
+const grant = computed(() =>
+  primary.value?.decision === 'approve' && request.value ? grantFor(request.value) : undefined
+)
+const forSession = computed(() => !!grant.value)
 const warning = computed(() => {
   const labels = t.value.nativeOptions
   if (command.value) return labels.shellWarning
-  return forSession.value ? labels.sessionScope : labels.single
+  if (grant.value?.kind === 'tool') return labels.toolScope(grant.value.name)
+  return grant.value ? labels.sessionScope : labels.single
 })
 const details = computed(() => {
   const config = active.value?.config

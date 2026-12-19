@@ -7,6 +7,7 @@
  */
 import * as v from 'valibot'
 import { FILE_REASONS } from '../file-problem'
+import { MCP_REASONS } from './mcp-servers'
 
 /**
  * Woher ein Werkzeug kommt (G8, G12): `own` die eigenen Werkzeuge der Schleife; Minimaps eigene MCP-Werkzeuge direkt
@@ -32,6 +33,7 @@ export type OwnToolName = (typeof OWN_TOOL_NAMES)[number]
  * - `search-unavailable`: Die Textsuche läuft auf diesem Rechner nicht (kein ripgrep).
  * - `not-granted`: Die Session hat das Recht des Werkzeugs (nicht mehr), etwa keine Erweiterung im Arbeitsordner
  *   oder kein Grant des Studios (G28: wirksam ist die Schnittmenge aus Werkzeug und Session).
+ * - die Gründe eines fremden MCP-Servers (`MCP_REASONS`, ollama-integration/11).
  */
 export const TOOL_REASONS = [
   ...FILE_REASONS,
@@ -43,7 +45,8 @@ export const TOOL_REASONS = [
   'old-ambiguous',
   'no-change',
   'search-unavailable',
-  'not-granted'
+  'not-granted',
+  ...MCP_REASONS
 ] as const
 export type ToolReason = (typeof TOOL_REASONS)[number]
 
@@ -141,7 +144,12 @@ const reasonMessages: Readonly<Record<ToolReason, string>> = {
   'old-ambiguous': 'old occurs more than once in the file. Include more surrounding lines to make it unique.',
   'no-change': 'old and new are the same.',
   'search-unavailable': 'Search is not available on this machine.',
-  'not-granted': 'This tool is not available in this session.'
+  'not-granted': 'This tool is not available in this session.',
+  'server-unavailable': 'The MCP server of this tool could not be started or reached.',
+  'server-exited': 'The MCP server of this tool has stopped.',
+  aborted: 'The tool call was stopped.',
+  timeout: 'The MCP server did not answer in time.',
+  'invalid-reply': 'The MCP server sent a reply that could not be read.'
 }
 
 /** Der Satz, mit dem ein Grund ans Modell zurückgeht (G14). */

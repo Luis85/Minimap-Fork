@@ -22,7 +22,9 @@ import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { geminiProvider } from '../adapters/gemini-provider'
 import { ollamaOn } from '../adapters/ollama'
-import { createToolRegistry, minimapTools, ownTools } from '../local-agent'
+import { mcpClients } from '../adapters/mcp-client'
+import { createToolRegistry, foreignServers, minimapTools, ownTools, type ForeignServers } from '../local-agent'
+import type { SessionId } from '../../shared/brands'
 import type { LocalToolSources, ToolRun } from '../ports/local-tools'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { accountQuotas } from '../adapters/quota'
@@ -80,7 +82,7 @@ import type { AppShell } from '../ports/app-shell'
 import type { AppTray } from '../ports/app-tray'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
-import { ollamaSettings } from '../settings'
+import { ollamaMcpServers, ollamaSettings } from '../settings'
 import type { AppParts } from './compose'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
@@ -188,11 +190,14 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       const agents = withAgentEnvironment(platform, environment)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
       const gemini = geminiProvider(platform, fileWatcher, { environment })
-      const ollama = ollamaParts(platform.id, appFiles, settings, localTools)
+      // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
+      const foreign = foreignServers(mcpClients(), settings ? ollamaMcpServers(settings) : () => [])
+      const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign)
       return {
         agentProvider: claude,
         additionalProviders: [gemini, ollama.instance],
         ollama,
+        localServers: { dispose: () => void foreign.dispose() },
         sessionPreferences: data,
         dialog: electronDialog(windowOfPage),
         shell: electronShell,
@@ -207,21 +212,29 @@ export function ollamaParts(
   system: PlatformId,
   appFiles: { file(...parts: string[]): string } | undefined,
   settings: Parameters<typeof ollamaSettings>[0] | undefined,
-  localTools: (() => LocalToolSources) | undefined
+  localTools: (() => LocalToolSources) | undefined,
+  foreign: ForeignServers
 ) {
   const stored = settings && ollamaSettings(settings)
-  const chat = appFiles && { ...ollamaChatParts(appFiles, localTools), contextLength: stored?.contextLength }
+  const chat = appFiles && { ...ollamaChatParts(appFiles, localTools, foreign), contextLength: stored?.contextLength }
   return ollamaOn(system, stored?.port, chat)
 }
 
 /**
- * Kontextdateien, `AGENTS.md` und die Werkzeuge der Schleife von Ollama: die eigenen (ollama-integration/05, /06)
- * und Minimaps eigene MCP-Werkzeuge, die die Session gerade darf (ollama-integration/10, G12, G28).
+ * Kontextdateien, `AGENTS.md` und die Werkzeuge der Schleife von Ollama: die eigenen (ollama-integration/05, /06),
+ * Minimaps eigene MCP-Werkzeuge, die die Session gerade darf (ollama-integration/10, G12, G28), und zuletzt die
+ * selbst eingetragener MCP-Server (ollama-integration/11); deren Server enden mit der Session (`ended`).
  */
-function ollamaChatParts(appFiles: { file(...parts: string[]): string }, localTools?: () => LocalToolSources) {
+function ollamaChatParts(
+  appFiles: { file(...parts: string[]): string },
+  localTools: (() => LocalToolSources) | undefined,
+  foreign: ForeignServers
+) {
   const own = ownTools({ files: environmentFiles, search: ripgrepTextSearch })
-  const tools = async (run: ToolRun) => createToolRegistry([...own, ...(await minimapTools(localTools?.() ?? {}, run))])
-  return { folder: appFiles.file('ollama'), files: environmentFiles, tools }
+  const tools = async (run: ToolRun) =>
+    createToolRegistry([...own, ...(await minimapTools(localTools?.() ?? {}, run)), ...(await foreign.tools(run))])
+  const ended = (sessionId: SessionId) => void foreign.end(sessionId)
+  return { folder: appFiles.file('ollama'), files: environmentFiles, tools, ended }
 }
 
 /** Unter Windows x64 startet Codex direkt im Terminal (`directTerminal`), sonst gibt es den Baustein nicht. */

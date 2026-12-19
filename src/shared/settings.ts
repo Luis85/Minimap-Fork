@@ -29,6 +29,7 @@ import {
   OLLAMA_MIN_CONTEXT,
   OLLAMA_MODEL_NAME_MAX
 } from './sessions/ollama'
+import { mcpServerList } from './local-agent/mcp-servers'
 import { boundedImportMappingSchema } from './workflow/import/mapping'
 import { corePlugins } from './plugins'
 import { CLI_NAME } from './plugins/define'
@@ -262,7 +263,14 @@ const CORE_SETTINGS = {
   /** Das Standardmodell je Ordner; vor `ollamaModel` (G23, `ollamaModelOf`). Ohne Eintrag gilt die globale Wahl. */
   ollamaFolderModels: v.optional(perFolder(ollamaModelName), () => ({})),
   /** `num_ctx` je Modell, nur für alle Ordner (G7, G23); ohne Eintrag 8192 (`ollamaContextOf`). */
-  ollamaContexts: v.optional(v.pipe(v.record(ollamaModelName, ollamaContext), v.maxEntries(1000)), () => ({}))
+  ollamaContexts: v.optional(v.pipe(v.record(ollamaModelName, ollamaContext), v.maxEntries(1000)), () => ({})),
+  /**
+   * Eigene MCP-Server für die Schleife von Ollama (ollama-integration/11, G12), für alle Ordner; nur von hier, nie aus
+   * `.mcp.json`. Ein ungültiger Server fällt weg (`salvage`).
+   */
+  ollamaMcpServers: v.optional(mcpServerList, () => []),
+  /** Die Server je Ordner; vor denen für alle Ordner, ein gleicher Name verdeckt (`mcpServersFor`, G23). */
+  ollamaFolderMcpServers: v.optional(perFolder(mcpServerList), () => ({}))
 }
 
 /**

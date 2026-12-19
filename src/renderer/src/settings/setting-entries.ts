@@ -61,7 +61,8 @@ function providerEntries(t: Messages): SettingEntry[] {
     { label: p.ollama, section: 'ollama', setting: 'ollama-state' },
     { label: p.ollamaSettings.port, section: 'ollama', setting: 'ollama-port' },
     { label: p.ollamaSettings.model, section: 'ollama', setting: 'ollama-model' },
-    { label: p.ollamaSettings.contexts, section: 'ollama', setting: 'ollama-contexts' }
+    { label: p.ollamaSettings.contexts, section: 'ollama', setting: 'ollama-contexts' },
+    { label: p.ollamaSettings.servers, section: 'ollama', setting: 'ollama-servers' }
   ]
 }
 

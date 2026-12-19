@@ -5,6 +5,7 @@
  * Session und je Thread höchstens ein offenes Gespräch.
  */
 import * as v from 'valibot'
+import type { SessionId } from '../../../shared/brands'
 import { imageFile } from '../../../shared/sessions/native-context'
 import type { NativeStart, ProviderAnswer } from '../../../shared/sessions/native-provider'
 import { nativeEvent, type NativeEvent, type NativeSnapshot } from '../../../shared/sessions/native-session'
@@ -35,6 +36,8 @@ export interface ConversationDeps {
   tools: (run: ToolRun) => Promise<ToolRegistry>
   contextLength: (model: string) => number
   mail?: () => MailToolHandler | undefined
+  /** Das Ende der Session (Schließen, Löschen, Ende der App): Ihre MCP-Server enden mit ihr (ollama-integration/11). */
+  ended?: ((sessionId: SessionId) => void) | undefined
 }
 
 interface Active {
@@ -112,16 +115,16 @@ export function ollamaConversation(
   }
 
   /** Das Register des Laufs; die Mail-Werkzeuge rufen den Handler mit Session und Lauf (`bindMail`). */
-  function registryFor(input: NativeStart) {
+  function registryFor(input: NativeStart, readOnly: boolean) {
     const handler = deps.mail?.()
     const mail: ToolRun['mail'] =
       handler && ((callId, action) => handler({ sessionId, runId: input.runId, callId, action }))
-    return deps.tools({ folder: input.config.cwd, sessionId, mail })
+    return deps.tools({ folder: input.config.cwd, sessionId, readOnly, mail })
   }
 
   async function begin(input: NativeStart, model: OllamaModel, text: string) {
     const readOnly = input.config.profile === 'read-only'
-    const registry = model.tools ? await registryFor(input) : undefined
+    const registry = model.tools ? await registryFor(input, readOnly) : undefined
     const names = registry ? registry.list().filter((tool) => !readOnly || tool.approval === 'none') : []
     prompt = await systemPrompt(deps.files, {
       cwd: input.config.cwd,
@@ -230,6 +233,7 @@ export function ollamaConversation(
         await run.done
       }
       remove()
+      deps.ended?.(sessionId)
       send({ kind: 'closed' })
     })()
     return closed
