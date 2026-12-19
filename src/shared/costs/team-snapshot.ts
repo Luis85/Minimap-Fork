@@ -123,7 +123,10 @@ const sessionFields = v.object({
   links: linksSchema
 })
 
-const sessionSchema = v.pipe(sessionFields, v.check(saneNumbers))
+const sessionSchema = v.pipe(
+  sessionFields,
+  v.check((session) => saneNumbers(session))
+)
 
 export type SharedSession = v.InferOutput<typeof sessionSchema>
 
