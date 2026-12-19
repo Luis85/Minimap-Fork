@@ -6,6 +6,7 @@ import { useMessages } from '../../composables/use-i18n'
 import type { BlockRow } from '../../sessions/native-block-timeline'
 import { blockText } from '../../sessions/native-block-view'
 import NativeBlockCode from './NativeBlockCode.vue'
+import NativeBlockData from './NativeBlockData.vue'
 import NativeBlockDiagram from './NativeBlockDiagram.vue'
 import NativeBlockMarkdown from './NativeBlockMarkdown.vue'
 import NativeBlockMath from './NativeBlockMath.vue'
@@ -18,7 +19,7 @@ const props = defineProps<{
   /** Der Stand der Session; fehlt beim Beobachten. */
   live: NativeSnapshot | undefined
 }>()
-const emit = defineEmits<{ copy: [text: string] }>()
+const emit = defineEmits<{ copy: [text: string]; quote: [text: string] }>()
 
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat.blocks)
@@ -41,6 +42,7 @@ const bound = computed(() => !('reason' in bindBlockAction(props.row, props.live
     <NativeBlockCode v-else-if="row.block.type === 'code'" :block="row.block" :html="html" />
     <NativeBlockMath v-else-if="row.block.type === 'math'" :block="row.block" :html="html" />
     <NativeBlockDiagram v-else-if="row.block.type === 'diagram'" :block="row.block" :html="html" />
+    <NativeBlockData v-else-if="row.block.type === 'data'" :block="row.block" @quote="emit('quote', $event)" />
     <NativeBlockUnsupported v-else :block="row.block" />
     <div class="tools">
       <button class="button quiet small" type="button" @click="emit('copy', blockText(block))">{{ copyLabel }}</button>

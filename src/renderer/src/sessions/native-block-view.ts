@@ -1,4 +1,5 @@
 import type { NativeBlock } from '../../../shared/sessions/native-blocks'
+import { dataCsv } from './native-data-view'
 import type { NativeRow } from './native-timeline'
 
 /** Ein Zaun, der länger ist als jede Folge desselben Zeichens im Inhalt. */
@@ -22,6 +23,7 @@ function blockSource(block: NativeBlock): string | undefined {
       return `$$\n${block.tex}\n$$\n`
     case 'diagram':
       return fenced(block.source, block.syntax)
+    case 'data':
     case 'unsupported':
       return undefined
   }
@@ -38,6 +40,8 @@ export function blockText(block: NativeBlock): string {
       return block.tex
     case 'diagram':
       return block.source
+    case 'data':
+      return dataCsv(block, block.rows)
     case 'unsupported':
       return block.alt
   }
