@@ -13,6 +13,7 @@ import { reportError } from '../errors/report-error'
 import { arrivalsOf, NO_FILTERS, openDecisions, type ListFilters } from '../interactions/decision-list'
 import { type SendProblem } from '../interactions/frame-words'
 import { withChoice, type BlockChoice } from '../interactions/compose-view'
+import { roundViewOf } from '../interactions/grilling-view'
 
 /**
  * Die Fragen der Custom-Seiten in der Umgebung dieses Fensters
@@ -114,7 +115,9 @@ export const useInteractionsStore = defineStore('interactions', () => {
   function act(item: FrameItem, action: FrameAction, text?: string): Promise<boolean> {
     const optionId = action === 'send' ? item.draft : undefined
     const values = action === 'send' ? item.values : undefined
-    const shown = values ? JSON.stringify(values) : (optionId ?? null)
+    // Eine Fragerunde (Ticket 15) sendet die Antworten, die ihre Vorschau zeigt.
+    const answers = action === 'send' ? roundViewOf(item)?.round.answers : undefined
+    const shown = answers ? JSON.stringify(answers) : values ? JSON.stringify(values) : (optionId ?? null)
     return run(item, [action, text ?? null, shown], (eventId) =>
       api.interactions.send({
         interactionId: item.interactionId,
@@ -123,6 +126,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
         eventId,
         ...(optionId !== undefined && { optionId }),
         ...(values && { values }),
+        ...(answers && { answers }),
         ...(text !== undefined && { text })
       })
     )
@@ -141,6 +145,16 @@ export const useInteractionsStore = defineStore('interactions', () => {
         anchor,
         comment: text
       })
+    )
+  }
+
+  /**
+   * Eine Rückfrage zu einem Schritt der Fragerunde (Ticket 15): erst die Bestätigung mit Empfänger und Umfang ruft
+   * das. Es geht nur die Schritt-ID; Entwurf und Kommentare bleiben lokal.
+   */
+  function research(item: FrameItem, stepId: string): Promise<boolean> {
+    return run(item, ['research', stepId], (eventId) =>
+      api.interactions.research({ interactionId: item.interactionId, version: item.version, eventId, stepId })
     )
   }
 
@@ -264,6 +278,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     showStep,
     confirm,
     comment,
+    research,
     forget
   }
 })

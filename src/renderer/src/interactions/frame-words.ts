@@ -10,6 +10,7 @@ import type { InteractionMessages } from '../../../shared/i18n/de/interactions'
 import { stylePayloadOf } from '../../../shared/interactions/quick/style'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
 import { composePreviewOf } from './compose-view'
+import { roundPreviewOf, roundViewOf } from './grilling-view'
 import { isPlanBlock, planPreviewOf } from './plan-view'
 import { isReviewBlock, reviewPreviewOf } from './review-view'
 
@@ -39,6 +40,8 @@ export const byUrgency = (a: FrameItem, b: FrameItem): number => rankOf(a) - ran
 
 /** Die Vorschau von Werten je Blatt: Tagesplanung, Auftragsrahmen (Ticket 43), Matrix und Sammelreview (Ticket 44) mit eigenen Wörtern. */
 function valuesPreviewOf(item: FrameItem, words: InteractionMessages, values = item.values): string | undefined {
+  // Die Fragerunde (Ticket 15): ihre bestätigten Antworten, nach dem Senden die Werte je Schritt.
+  if (item.grilling) return roundPreviewOf(item, words, values)
   if (isPlanBlock(item)) return planPreviewOf(item, words, values)
   if (isReviewBlock(item)) return reviewPreviewOf(item, words, values)
   return composePreviewOf(item, words, values)
@@ -83,6 +86,11 @@ export function previewOf(item: FrameItem, words: InteractionMessages, own?: str
  */
 export function technicalOf(item: FrameItem, own?: string): string | undefined {
   const base = { version: item.version }
+  const round = roundViewOf(item)?.round
+  if (round && own === undefined)
+    return round.complete
+      ? JSON.stringify({ kind: 'answer', ...base, payload: { answers: round.answers } }, null, 2)
+      : undefined
   if (own !== undefined) {
     const text = own.trim()
     return text ? JSON.stringify({ kind: 'custom_answer', ...base, payload: { text } }, null, 2) : undefined

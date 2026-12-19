@@ -135,7 +135,7 @@ describe('Kurztyp grilling: Entwurf im App-Rahmen', () => {
 
   it('weist eine abweichende Vorschau und eine unvollständige Runde ab', () => {
     const interaction = open()
-    const send = { action: 'send', version: 1, eventId: eid('klick-1'), answers: [] } as const
+    const send = { action: 'send' as const, version: 1, eventId: eid('klick-1'), answers: [] }
     expect(quickFrameSubmission(interaction, send, finished)).toEqual({ reason: 'conflict', path: '/answers' })
     const partial = drafted({ op: 'choose', stepId: 'audience', optionId: 'pilot' }, { op: 'next', stepId: 'audience' })
     const shown = roundOf(frame, partial.round ?? EMPTY_ROUND).answers

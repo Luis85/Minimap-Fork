@@ -12,6 +12,7 @@ import ArchitectureBlock from './ArchitectureBlock.vue'
 import BatchBlock from './BatchBlock.vue'
 import BudgetBlock from './BudgetBlock.vue'
 import ComposeBlock from './ComposeBlock.vue'
+import GrillingBlock from './GrillingBlock.vue'
 import MatrixBlock from './MatrixBlock.vue'
 import QuickChoice from './QuickChoice.vue'
 import QuickStyle from './QuickStyle.vue'
@@ -31,7 +32,9 @@ const blocks = {
   bug: ComposeBlock,
   handoff: ComposeBlock,
   style: QuickStyle,
-  architecture: ArchitectureBlock
+  architecture: ArchitectureBlock,
+  // Ticket 15: Fragerunde, geführt und als Übersicht auf demselben lokalen Entwurf.
+  grilling: GrillingBlock
 } satisfies Record<QuickTypeName, Component>
 </script>
 

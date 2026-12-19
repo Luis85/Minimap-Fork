@@ -14,7 +14,8 @@
  */
 import * as v from 'valibot'
 import { isRecord } from '../../util/as-object'
-import { branchesSchema, type CheckpointView } from '../checkpoint'
+import { branchesSchema } from '../branches'
+import type { CheckpointView } from '../checkpoint'
 import { filledText, localIdSchema } from '../ids'
 import {
   activeQuestions,
@@ -183,10 +184,8 @@ export function roundOf(frame: GrillingFrame, draft: GrillingDraft): GrillingRou
 /** Setzt die Antwort einer Frage; ihr Kommentar bleibt, die Frage gilt nicht mehr als übersprungen. */
 function answered(frame: GrillingFrame, draft: GrillingDraft, id: string, answer: AnswerDraft): GrillingDraft {
   const { comment } = entryOf(draft, id)
-  const next = answerQuestion(modelOf(frame), viewOf(draft), id, {
-    ...answer,
-    ...(comment !== undefined && { comment })
-  } as AnswerDraft)
+  const kept: AnswerDraft = comment === undefined ? answer : { ...answer, comment }
+  const next = answerQuestion(modelOf(frame), viewOf(draft), id, kept)
   return { ...draft, branches: next.branches, skipped: draft.skipped.filter((each) => each !== id) }
 }
 
@@ -209,12 +208,17 @@ const isActive = (frame: GrillingFrame, draft: GrillingDraft, id: string): boole
 const unitOf = (frame: GrillingFrame, draft: GrillingDraft, id: string): string[] | undefined =>
   unitsOf(frame, activeQuestions(modelOf(frame), viewOf(draft)).active).find((unit) => unit.includes(id))
 
-/** Nach einer Einheit weiter: die erste aktive Einheit dahinter im neuen Pfad, sonst die Übersicht. */
+/**
+ * Nach einer Einheit weiter: die erste aktive Einheit dahinter im neuen Pfad, in der noch etwas offen ist, sonst die
+ * Übersicht. So führt eine geänderte Antwort aus der Übersicht direkt zu den neuen oder erneut zu prüfenden Fragen.
+ */
 function movedOn(frame: GrillingFrame, draft: GrillingDraft, unit: readonly string[]): GrillingDraft {
   const order = new Map(frame.steps.map((step, index) => [step.id, index]))
   const last = Math.max(...unit.map((id) => order.get(id) ?? -1))
-  const units = unitsOf(frame, activeQuestions(modelOf(frame), viewOf(draft)).active)
-  const next = units.find((each) => (order.get(each[0] ?? '') ?? -1) > last)
+  const { units, states } = roundOf(frame, draft)
+  const next = units.find(
+    (each) => (order.get(each[0] ?? '') ?? -1) > last && each.some((id) => states[id] !== 'confirmed')
+  )
   const { step: _step, overview: _overview, ...rest } = draft
   return next?.[0] === undefined ? { ...rest, overview: true } : { ...rest, step: next[0] }
 }

@@ -12,6 +12,7 @@ import * as v from 'valibot'
 import { parsedOr } from '../util/lenient'
 import { sessionIdSchema } from '../brands'
 import { readAnswerSchema } from './answer-schema'
+import { branchesSchema } from './branches'
 import { jsonLength } from './canonical-json'
 import { readEvent, type InteractionEvent } from './events'
 import { guestCheckpointSchema } from './guest-checkpoint'
@@ -31,28 +32,6 @@ const entries = <T extends v.GenericSchema>(item: T) =>
     v.record(localIdSchema, item),
     v.check((value) => Object.keys(value).length <= MAX_ITEMS)
   )
-
-/**
- * Wogegen eine Antwort bestätigt wurde: die verlangten Optionen ihrer
- * Voraussetzungen und die damals gezeigte Empfehlung (paths.ts).
- */
-const basisSchema = v.strictObject({
-  prerequisites: entries(localIdSchema),
-  recommendation: v.optional(localIdSchema)
-})
-
-/** Ein Zweig: die lokalen Antworten, ob der Nutzer sie bestätigt hat, und optional die Grundlage dazu. */
-const branchSchema = v.strictObject({
-  answers: entries(v.unknown()),
-  confirmed: v.boolean(),
-  basis: v.optional(basisSchema)
-})
-
-/** Aktive und inaktive Zweige je Frage-ID; eine ID steht nie in beiden (auch für die Fragerunde, Ticket 15). */
-export const branchesSchema = v.pipe(
-  v.strictObject({ active: entries(branchSchema), inactive: entries(branchSchema) }),
-  v.check(({ active, inactive }) => !Object.keys(active).some((id) => Object.hasOwn(inactive, id)))
-)
 
 /**
  * Was eine Fragerunde (Ticket 15) neben Schritt und Zweigen merkt: die Fassung des Entwurfs, die übersprungenen
