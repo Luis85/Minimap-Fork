@@ -155,3 +155,40 @@ describe('EditFeatureDialog', () => {
     wrapper.unmount()
   })
 })
+
+describe('EditFeatureDialog: Schalter „Autopilot“ (workflow-board/62)', () => {
+  const autopilot = (wrapper: Wrapper) => wrapper.get<HTMLInputElement>('[data-field="autopilot"] input')
+
+  it('steht vor „Ordner“ mit dem gespeicherten Wert', () => {
+    const { wrapper } = mountDialog({ autopilot: true })
+    expect(autopilot(wrapper).element.checked).toBe(true)
+    const field = wrapper.get('[data-field="autopilot"]')
+    expect(field.text()).toBe('Autopilot')
+    expect(field.element.nextElementSibling?.querySelector('.path')).not.toBeNull()
+  })
+
+  it('zählt als Änderung: Speichern geht, wenn er die einzige ist, und schreibt nur ihn dazu', async () => {
+    const { wrapper, api } = mountDialog()
+    expect(save(wrapper).attributes('disabled')).toBeDefined()
+    await autopilot(wrapper).setValue(true)
+    expect(save(wrapper).attributes('disabled')).toBeUndefined()
+    await autopilot(wrapper).setValue(false)
+    expect(save(wrapper).attributes('disabled')).toBeDefined()
+    await autopilot(wrapper).setValue(true)
+    await wrapper.get('form').trigger('submit')
+    await settle()
+    expect(api.workflow.editFeature).toHaveBeenCalledWith({
+      feature: 'alpha',
+      hash: 'h1',
+      title: 'Alpha',
+      description: 'Erstes Feature.',
+      autopilot: true
+    })
+    expect(wrapper.emitted('close')).toHaveLength(1)
+  })
+
+  it('fehlt bei einem eingestellten Feature', () => {
+    const { wrapper } = mountDialog({ sunset: true })
+    expect(wrapper.find('[data-field="autopilot"]').exists()).toBe(false)
+  })
+})
