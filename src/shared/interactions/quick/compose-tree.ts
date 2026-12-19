@@ -31,6 +31,7 @@ import {
   impactTestsFits,
   impactTestsLeafSchema
 } from './compose-impact'
+import { accessFits, accessLeafSchema } from './compose-access'
 
 /**
  * Eine ID, die als Schlüssel der Werte dient: kein Name, den jedes Objekt schon erbt (`__proto__`, `constructor`,
@@ -105,7 +106,9 @@ const leafSchema = v.variant('kind', [
   databaseLeafSchema(nodeId),
   // Änderungsfolgen (Ticket 58): nur im Baum des Kurztyps impact.
   impactLeafSchema(nodeId),
-  impactTestsLeafSchema(nodeId)
+  impactTestsLeafSchema(nodeId),
+  // Berechtigungsmatrix (Ticket 57): nur im Baum des Kurztyps access.
+  accessLeafSchema(nodeId)
 ])
 
 const stepsNode = v.strictObject({
@@ -164,6 +167,7 @@ export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'database') return columnFits(value)
   if (leaf.kind === 'impact') return impactRootFits(leaf.nodes, value)
   if (leaf.kind === 'impact-tests') return impactTestsFits(leaf.ids, value)
+  if (leaf.kind === 'access') return accessFits(leaf, value)
   if (leaf.kind === 'ranking')
     return (
       Array.isArray(value) &&

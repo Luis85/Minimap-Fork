@@ -5,6 +5,7 @@ import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
 import { interactionApi } from './interaction-api'
 import { interactionDatabase } from './interaction-database'
+import { interactionAccessMatrix } from './interaction-access-matrix'
 import { interactionChat } from './interaction-chat'
 import { interactionImpact } from './interaction-impact'
 import { interactionArchitecture } from './interaction-architecture'
@@ -119,6 +120,8 @@ export const interactions = {
   database: interactionDatabase,
   /** Änderungsfolgen (Ticket 58). */
   impact: interactionImpact,
+  /** Rechtevorschläge pro Rolle (Ticket 57). */
+  accessMatrix: interactionAccessMatrix,
   style: interactionStyle,
   grilling: interactionGrilling,
   /** Zusammenfassung der Fragerunde und Übernahme in die Spezifikation (Ticket 16). */
@@ -163,7 +166,8 @@ export const interactions = {
     report: 'Bericht',
     database: 'Datenmodell',
     failure: 'Ausfallsimulation',
-    impact: 'Änderungsfolgen'
+    impact: 'Änderungsfolgen',
+    access: 'Berechtigungen'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */
