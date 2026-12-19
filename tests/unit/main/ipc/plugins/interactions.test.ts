@@ -28,6 +28,7 @@ import { routeHarness } from '@tests/support/route-harness'
 import { fakeBrowserHost } from '@tests/fakes/browser-host'
 import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
 import { fakeNetworkTransport } from '@tests/fakes/network-transport'
+import { fakePackageDrafts } from '@tests/fakes/package-drafts'
 
 const run = { cwd: at('/projekt'), sessionId: sid('11111111-1111-4111-8111-111111111111'), runId: 'r1' }
 
@@ -199,7 +200,16 @@ describe('Haupt-Teil der Interaktionsseiten', () => {
     const given = setUp({
       extra: {
         networkTransport: () => net.transport,
-        interactionPackages: () => fakeInteractionPackages(),
+        // Seit Ticket 12 prüft die Veröffentlichung das Paket; die Entwürfe brauchen eine Seite mit Antwortweg.
+        interactionPackages: () => ({
+          ...fakeInteractionPackages(),
+          ...fakePackageDrafts({
+            fragen: {
+              'index.html':
+                '<meta name="viewport" content="width=device-width"><script>minimap.select(\'q\', [\'a\'])</script>'
+            }
+          })
+        }),
         interactionGuests: (...args: unknown[]) => {
           network = args[4] as typeof network
           return browser
