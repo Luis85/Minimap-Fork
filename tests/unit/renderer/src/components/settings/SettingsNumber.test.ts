@@ -58,3 +58,39 @@ describe('SettingsNumber: ungültige Zahlen als Wort (app-rahmen/84; Critique Ru
     expect(wrapper.emitted('update:modelValue')).toEqual([[7]])
   })
 })
+
+describe('SettingsNumber: freie Felder „Ohne Grenze“ (app-rahmen/87)', () => {
+  function free(modelValue: number | undefined) {
+    const result = mountWithApp(SettingsNumber, {
+      props: { label: 'Starts pro Stunde', setting: 'limit-hourly', modelValue, min: 1, max: 10000, optional: true },
+      attach: true
+    })
+    mounted = result.wrapper
+    return result.wrapper
+  }
+
+  it('ohne Wert leer mit „Ohne Grenze“; ein Wert gilt beim Verlassen', async () => {
+    const wrapper = free(undefined)
+    const field = wrapper.get<HTMLInputElement>('input[name=limit-hourly]')
+    expect(field.element.value).toBe('')
+    expect(field.attributes('placeholder')).toBe('Ohne Grenze')
+    await field.setValue('12')
+    expect(wrapper.emitted('update:modelValue')).toEqual([[12]])
+  })
+
+  it('geleert meldet es `clear`, ungültig nennt es den Bereich und meldet nichts', async () => {
+    const wrapper = free(12)
+    const field = wrapper.get<HTMLInputElement>('input[name=limit-hourly]')
+    await field.setValue('0')
+    expect(wrapper.get('.state.error').text()).toBe('1 bis 10000')
+    await field.setValue('')
+    expect(field.attributes('aria-invalid')).toBeUndefined()
+    expect(wrapper.emitted('clear')).toEqual([[]])
+    expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('ein Pflichtfeld hat keinen Platzhalter', () => {
+    const wrapper = number()
+    expect(wrapper.get('input').attributes('placeholder')).toBeUndefined()
+  })
+})

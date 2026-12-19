@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import { messagesFor } from '@src/shared/i18n'
-import { readSettingNumber, rangeWord, toggled } from '@src/renderer/src/settings/setting-number'
+import {
+  readOptionalSettingNumber,
+  readSettingNumber,
+  rangeWord,
+  toggled
+} from '@src/renderer/src/settings/setting-number'
 
 describe('Zahlenfelder der Seite Einstellungen (app-rahmen/84; Critique Runde 2, F3)', () => {
   it('eine ganze Zahl im Bereich gilt', () => {
@@ -12,6 +17,13 @@ describe('Zahlenfelder der Seite Einstellungen (app-rahmen/84; Critique Runde 2,
   it('außerhalb des Bereichs, leer, keine Zahl oder mit Komma: ungültig mit Grund, kein Wert', () => {
     for (const text of ['0', '33', '', 'abc', '2.5', '-1'])
       expect(readSettingNumber(text, 1, 32)).toEqual({ reason: 'range' })
+  })
+
+  it('ein freies Feld darf leer bleiben: „Ohne Grenze“ als undefined, sonst wie ein Pflichtfeld (app-rahmen/87)', () => {
+    expect(readOptionalSettingNumber('', 1, 100)).toEqual({ value: undefined })
+    expect(readOptionalSettingNumber('  ', 1, 100)).toEqual({ value: undefined })
+    expect(readOptionalSettingNumber('7', 1, 100)).toEqual({ value: 7 })
+    expect(readOptionalSettingNumber('0', 1, 100)).toEqual({ reason: 'range' })
   })
 
   it('der Bereich als Wort, deutsch und englisch', () => {
