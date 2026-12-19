@@ -60,7 +60,7 @@ Entwicklerinnen und Entwickler, die mit lokalen Modellen arbeiten wollen, ohne C
 - **G30 · Neuladen:** Ein Neuladen des Fensters während eines Laufs braucht einen eigenen Test: Der Chat hängt sich wieder an und zeigt den laufenden Stream (06).
 - **G31 · Live-Prüfung:** Der Chat wird mit `npm run live` gegen den Ollama-Ersatz geprüft; der Lauf mit echtem Modell gehört zur Abnahme in 12.
 - **G32 · Summen je Ticket:** Tokens von Ollama zählen in den Summen je Ticket, sobald das Kostenbuch (kosten/02–07) gemergt ist; eigenes Ticket 17.
-- **G33 · Stille Kürzung:** Fällt die Zahl der Prompt-Tokens unter das, was die vorige Runde gesendet hat, hat Ollama den Prompt gekürzt; der Lauf endet mit „Kontext voll“ (ergänzt G7).
+- **G33 · Stille Kürzung:** Fällt die Zahl der Prompt-Tokens unter das, was die vorige Runde gesendet hat, hat Ollama den Prompt gekürzt; der Lauf endet mit „Kontext voll“ (ergänzt G7). Ebenso, wenn die Prompt-Tokens unter einem Achtel der Zeichen aller gesendeten Nachrichten liegen: Echte Tokenizer geben etwa ein Token je 3 bis 4 Zeichen, also ist das eine sichere Untergrenze (Ollama 0.40.24 kürzte 3020 Zeichen still auf 259 Tokens, ohne `done_reason: length`).
 - **G34 · Dateifreigabe:** Die Freigabe für die Session gilt für Bearbeiten und Anlegen zusammen (ergänzt G15).
 - **G35 · Freigabe und Servereintrag:** Eine Werkzeugfreigabe fremder MCP-Server hängt am Eintrag des Servers; ändern sich Befehl, Argumente oder Adresse, erlischt sie.
 - **G36 · Systemprompt gespeichert:** Der letzte Systemprompt liegt mit im Kontext unter `ollama/<threadId>.json` und ist nach einem Neustart in den Session-Details sichtbar (ergänzt G17).

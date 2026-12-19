@@ -1,8 +1,9 @@
 /**
  * Prompt-Tokens wie bei Ollama: Ein Gespräch, das weitergeht, sendet nie weniger, als die vorige Runde gesendet hat
- * (Prompt und Antwort). Die Schleife deutet weniger als stille Kürzung (G33); darum hebt der Ersatz die Zahl der
- * Aufzeichnungen und der Vorgabe an, wenn dieselben Nachrichten schon einmal kamen. Eine im Skript genannte Zahl
- * bleibt, wie sie ist: So lässt sich die Kürzung gezielt spielen.
+ * (Prompt und Antwort), und nie weniger als ein Token je 4 gesendete Zeichen. Die Schleife deutet weniger als stille
+ * Kürzung (G33); darum hebt der Ersatz die Zahl der Aufzeichnungen und der Vorgabe an, wenn dieselben Nachrichten
+ * schon einmal kamen oder die Nachrichten lang sind. Eine im Skript genannte Zahl bleibt, wie sie ist: So lässt sich
+ * die Kürzung gezielt spielen.
  */
 
 interface Round {
@@ -13,6 +14,8 @@ interface Round {
 
 /** Ohne Angabe im Skript: so viele Prompt-Tokens wie bisher die Vorgabe von `chatLines`. */
 const DEFAULT_PROMPT = 100
+/** Zeichen je Token für die Untergrenze: dichter als echte Tokenizer, weit über der Grenze der Schleife (8). */
+const CHARS_PER_TOKEN = 4
 const memories = new WeakMap<object, Round[]>()
 
 function messagesOf(request: Record<string, unknown>): string[] {
@@ -21,6 +24,16 @@ function messagesOf(request: Record<string, unknown>): string[] {
   return messages
     .filter((item: unknown) => !(typeof item === 'object' && item !== null && 'role' in item && item.role === 'system'))
     .map((item: unknown) => JSON.stringify(item))
+}
+
+/** Die Zeichen aller gesendeten Inhalte, mit dem Systemprompt. */
+function charsOf(request: Record<string, unknown>): number {
+  const messages = request['messages']
+  if (!Array.isArray(messages)) return 0
+  return messages.reduce((sum: number, item: unknown) => {
+    const content = typeof item === 'object' && item !== null && 'content' in item ? item.content : undefined
+    return sum + (typeof content === 'string' ? content.length : 0)
+  }, 0)
 }
 
 /** Was die längste frühere Runde gesendet hat, deren Nachrichten diese Anfrage fortsetzt. */
@@ -45,7 +58,7 @@ export function growingPrompt(owner: object, request: Record<string, unknown>, b
   const rounds = memories.get(owner) ?? []
   memories.set(owner, rounds)
   const messages = messagesOf(request)
-  const floor = before(rounds, messages)
+  const floor = Math.max(before(rounds, messages), Math.ceil(charsOf(request) / CHARS_PER_TOKEN))
   return body
     .split('\n')
     .map((text) => {

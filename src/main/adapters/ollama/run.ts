@@ -12,12 +12,26 @@ import type { OllamaModel } from '../../../shared/sessions/ollama'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../shared/sessions/native-values'
 import type { ToolRegistry, ToolResult } from '../../ports/local-tools'
-import type { OllamaApi, OllamaChatDone, OllamaReason, OllamaTool, OllamaToolCall } from '../../ports/ollama-api'
+import type {
+  OllamaApi,
+  OllamaChatDone,
+  OllamaMessage,
+  OllamaReason,
+  OllamaTool,
+  OllamaToolCall
+} from '../../ports/ollama-api'
 import type { OllamaContext } from './context-store'
 import { approvalRequest, finishedTool, offeredTools, runningTool } from './tool-events'
 
 /** So viele Werkzeugaufrufe hat ein Lauf (G27); danach endet er mit „Schrittgrenze erreicht“. */
 export const STEP_LIMIT = 25
+
+/**
+ * Untergrenze der Prompt-Tokens (G33): höchstens so viele Zeichen der gesendeten Nachrichten je Token. Echte
+ * Tokenizer geben etwa ein Token je 3 bis 4 Zeichen, Werkzeugschemata kommen nur hinzu; 8 ist darum sicher.
+ * Zählt Ollama weniger, hat es den Prompt still gekürzt (gemessen mit 0.40.24: 3020 Zeichen, 259 Tokens).
+ */
+const MIN_CHARS_PER_TOKEN = 8
 
 type RunEvent = Extract<NativeEvent, { runId: unknown }>
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
@@ -78,10 +92,13 @@ async function round(setup: RunSetup, tools: readonly OllamaTool[]) {
   let text = ''
   let thinking = ''
   const calls: OllamaToolCall[] = []
+  const messages: OllamaMessage[] = [{ role: 'system', content: setup.system }, ...context.messages]
+  // Denkschritte gehen nicht mit (`chatBody`): Gezählt wird nur, was gesendet wird.
+  const chars = messages.reduce((sum, message) => sum + message.content.length, 0)
   const reply = await setup.api.chat(
     {
       model: setup.model.name,
-      messages: [{ role: 'system', content: setup.system }, ...context.messages],
+      messages,
       ...(tools.length && { tools: [...tools] }),
       // Nur an Modelle mit `thinking`: Sonst lehnt Ollama mit 400 ab (Befund §4). Aus ist die Vorgabe (G20).
       ...(setup.model.thinking && { think: setup.think }),
@@ -106,7 +123,7 @@ async function round(setup: RunSetup, tools: readonly OllamaTool[]) {
       ...(thinking && { thinking }),
       ...(calls.length && { toolCalls: calls })
     })
-  return { reply, calls }
+  return { reply, calls, chars }
 }
 
 /** Ein Grund oder ein gemeldeter Fehler des Werkzeugs (`failed`, wie `isError` bei MCP) gilt als gescheitert. */
@@ -174,16 +191,18 @@ async function callTools(setup: RunSetup, progress: Progress, calls: readonly Ol
 
 /**
  * Verbrauch und Füllung einer Antwort (G21); ob der Kontext voll ist (G7). Zählt der Prompt weniger Tokens, als die
- * vorige Runde gesendet hat, hat Ollama ihn still gekürzt (G33): Auch das ist voll. Ohne Zahl (0) kein Vergleich.
+ * vorige Runde gesendet hat oder als die gesendeten Zeichen mindestens ergeben (`MIN_CHARS_PER_TOKEN`), hat Ollama
+ * ihn still gekürzt (G33): Auch das ist voll. Ohne Zahl (0) kein Vergleich.
  */
-function account(setup: RunSetup, progress: Progress, done: OllamaChatDone): boolean {
+function account(setup: RunSetup, progress: Progress, done: OllamaChatDone, chars: number): boolean {
   const { promptTokens, outputTokens, doneReason } = done
   progress.usage.input += promptTokens
   progress.usage.output += outputTokens
   const used = promptTokens + outputTokens
   const limit = setup.contextLength
   setup.emit({ kind: 'context-usage', usage: { used: Math.min(used, limit), limit } })
-  const truncated = promptTokens > 0 && promptTokens < setup.sent.tokens
+  const floor = Math.max(setup.sent.tokens, chars / MIN_CHARS_PER_TOKEN)
+  const truncated = promptTokens > 0 && promptTokens < floor
   setup.sent.tokens = used
   return truncated || doneReason === 'length' || used >= limit
 }
@@ -191,14 +210,14 @@ function account(setup: RunSetup, progress: Progress, done: OllamaChatDone): boo
 /** Eine Runde: Antwort des Modells, Verbrauch, Werkzeuge. Ein Ende, oder `undefined` für die nächste Runde. */
 async function nextRound(setup: RunSetup, progress: Progress): Promise<RunEnd | undefined> {
   if (setup.signal.aborted) return { kind: 'interrupted' }
-  const { reply, calls } = await round(setup, progress.tools)
+  const { reply, calls, chars } = await round(setup, progress.tools)
   if ('reason' in reply)
     return reply.reason === 'canceled'
       ? { kind: 'interrupted' }
       : { kind: 'failed', reason: failureOf(reply.reason, setup, progress) }
   progress.answered = true
   // Ohne Verdichtung (G7): Voll ist voll, auch wenn die Antwort noch fertig wurde.
-  if (account(setup, progress, reply.value)) return { kind: 'failed', reason: 'context-full' }
+  if (account(setup, progress, reply.value, chars)) return { kind: 'failed', reason: 'context-full' }
   if (!calls.length) return { kind: 'completed' }
   const skipped = await callTools(setup, progress, calls)
   if (!(await setup.save())) return { kind: 'failed', reason: 'storage' }

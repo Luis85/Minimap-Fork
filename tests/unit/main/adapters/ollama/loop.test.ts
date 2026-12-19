@@ -196,6 +196,32 @@ describe('Die Schleife von Ollama', () => {
     expect(await record.ended(input.runId)).toMatchObject({ kind: 'completed' })
   })
 
+  // Gemessen mit Ollama 0.40.24 und gemma3:1b bei `num_ctx` 512: 3020 Zeichen ergaben 259 Prompt-Tokens, die vorige
+  // Runde 90 und 3; `done_reason` war `stop`. Erst die Untergrenze je Zeichen erkennt die Kürzung.
+  it('endet mit „Kontext voll“, wenn der Prompt weniger Tokens zählt, als seine Zeichen mindestens ergeben (G33)', async () => {
+    const { fake, cwd, made, record, sessionId } = await opened({
+      script: (_, count) => ({
+        lines: chatLines({
+          text: ['Hi!'],
+          promptTokens: count === 0 ? 90 : 259,
+          outputTokens: count === 0 ? 3 : 127
+        })
+      })
+    })
+    const first = startInput(sessionId, cwd, 'Hallo', { model: 'gemma3:1b' })
+    await made.native.start(first)
+    // Eine gewöhnliche Runde (rund 230 Zeichen, 90 Tokens) läuft durch.
+    expect(await record.ended(first.runId)).toMatchObject({ kind: 'completed' })
+    const sent = chatBodies(fake.requests)[0]!.messages.reduce((sum, message) => sum + message.content.length, 0)
+    expect(sent).toBeLessThan(90 * 8)
+    const long = 'x'.repeat(3020 - sent - 'Hi!'.length)
+    const second = startInput(sessionId, cwd, long, { model: 'gemma3:1b' })
+    await made.native.start(second)
+    expect(await record.ended(second.runId)).toMatchObject({ kind: 'failed', reason: 'context-full' })
+    const chars = chatBodies(fake.requests)[1]!.messages.reduce((sum, message) => sum + message.content.length, 0)
+    expect(chars).toBe(3020)
+  })
+
   it('wertet `done_reason: length` als „Kontext voll“', async () => {
     const { cwd, made, record, sessionId } = await opened({
       script: () => ({ lines: chatLines({ text: ['Abgeschn'], doneReason: 'length' }) })
