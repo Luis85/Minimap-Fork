@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { nativeBlock } from '@src/shared/sessions/native-blocks'
 import {
   assignment,
+  assignmentState,
   chartBars,
   columnTitle,
   csvName,
@@ -111,11 +112,13 @@ describe('Datensicht: Export', () => {
     expect(csvName(read({ ...data.pilot, title: '../a/b:c' }))).toBe('..-a-b-c.csv')
   })
 
-  it('entschärft Text, den eine Tabellenkalkulation als Formel läse', () => {
+  it('entschärft Text, den eine Tabellenkalkulation als Formel läse, auch im Kopf', () => {
     const block = read({
       ...data.pilot,
+      columns: [{ ...data.pilot.columns[0], label: '=Thema' }, ...data.pilot.columns.slice(1)],
       rows: [{ rowId: 'a', cells: ['=HYPERLINK("x")', -3, '@SUM(A1)'] }]
     })
+    expect(dataCsv(block, block.rows).split('\r\n')[0]).toBe("'=Thema,Anzahl (Meldungen),Aufgabe")
     expect(dataCsv(block, block.rows).split('\r\n')[1]).toBe(`"'=HYPERLINK(""x"")",-3,'@SUM(A1)`)
   })
 })
@@ -133,6 +136,15 @@ describe('Datensicht: Zuordnung zur Quelle', () => {
     expect(assignment(pilot, pilot.rows[3]!)).toEqual({ state: 'unchecked', reason: 'missing-source' })
     const dangling = read(data.danglingSource)
     expect(assignment(dangling, dangling.rows[0]!)).toEqual({ state: 'unchecked', reason: 'missing-source' })
+  })
+
+  it('nennt je Zeile ein kurzes Statuswort', () => {
+    expect(pilot.rows.map((row) => assignmentState(pilot, row, nativeBlocks.data))).toEqual([
+      'Zugeordnet',
+      'Zugeordnet',
+      'Ungeprüft',
+      'Ungeprüft'
+    ])
   })
 
   it('lässt eine Zuordnung ohne Revision auf einer Seite ungeprüft', () => {

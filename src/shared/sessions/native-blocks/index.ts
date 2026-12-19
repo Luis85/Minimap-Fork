@@ -11,7 +11,8 @@ import { unsupportedBlock } from './unsupported'
 /**
  * Je Blocktyp eine Datei und eine Zeile; der Rückfall steht zuletzt. Ein neuer Typ braucht außerdem seine
  * Ansicht `NativeBlock<Typ>.vue` mit einer Zeile in `NativeBlock.vue`, seinen Fall in
- * `sessions/native-block-view.ts` und sein Wort unter `nativeChat.blocks.kind` (de und en).
+ * `sessions/native-block-view.ts` und sein Wort unter `nativeChat.blocks.kind` (de und en). Eine Variante nimmt
+ * nur reine Objekte: Prüfungen über mehrere Felder eines Typs hängen am `v.check` von `known` (wie `dataFits`).
  */
 // prettier-ignore
 const registered = [

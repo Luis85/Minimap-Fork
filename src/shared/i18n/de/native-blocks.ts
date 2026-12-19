@@ -28,6 +28,8 @@ export const nativeBlocks = {
     revision: 'Revision',
     evidence: 'Beleg',
     assigned: 'Quelle zugeordnet',
+    assignedShort: 'Zugeordnet',
+    uncheckedShort: 'Ungeprüft',
     unchecked: {
       'missing-source': 'Ungeprüft · Quelle fehlt',
       'unknown-revision': 'Ungeprüft · Revision unbekannt',

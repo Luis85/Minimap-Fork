@@ -1,5 +1,5 @@
 import type { NativeBlock } from '../../../shared/sessions/native-blocks'
-import type { nativeBlocks } from '../../../shared/i18n/de/native-blocks'
+import type { Messages } from '../../../shared/i18n'
 import { exportTable } from '../preview/table-export'
 
 export type DataBlock = Extract<NativeBlock, { type: 'data' }>
@@ -7,7 +7,7 @@ type DataColumn = DataBlock['columns'][number]
 type DataRow = DataBlock['rows'][number]
 type DataSource = DataBlock['sources'][number]
 type Cell = DataRow['cells'][number]
-type Words = typeof nativeBlocks.data
+type Words = Messages['nativeChat']['blocks']['data']
 
 /** Sortierung nach einer Spalte; ohne sie gilt die Reihenfolge des Agenten. */
 export type DataOrder = { column: number; descending: boolean } | undefined
@@ -73,7 +73,7 @@ export function chartBars(block: DataBlock, rows: readonly DataRow[]): ChartBar[
 }
 
 /** Eine Tabellenkalkulation liest `=`, `+`, `-`, `@` und Steuerzeichen am Anfang als Formel. */
-function guarded(value: Cell) {
+function guarded(value: Cell): string {
   if (value === null) return ''
   if (typeof value === 'number') return String(value)
   return /^[=+\-@\t\r]/.test(value) ? "'" + value : value
@@ -81,7 +81,8 @@ function guarded(value: Cell) {
 
 /** Der Export: Kopf mit Einheiten und genau die angezeigten Zeilen in ihrer Reihenfolge. */
 export function dataCsv(block: DataBlock, rows: readonly DataRow[]) {
-  return exportTable([block.columns.map(columnTitle), ...rows.map((row) => row.cells.map(guarded))], 'csv')
+  const header = block.columns.map((column) => guarded(columnTitle(column)))
+  return exportTable([header, ...rows.map((row) => row.cells.map(guarded))], 'csv')
 }
 
 /** Der Dateiname des Exports aus dem Titel, ohne Zeichen, die ein Dateisystem nicht nimmt. */
@@ -110,6 +111,11 @@ export function assignment(block: DataBlock, row: DataRow): Assignment {
 
 export function assignmentWord(result: Assignment, words: Words) {
   return result.state === 'assigned' ? words.assigned : words.unchecked[result.reason]
+}
+
+/** Das kurze Statuswort je Zeile in Tabelle und Diagramm; der Grund steht am Beleg. */
+export function assignmentState(block: DataBlock, row: DataRow, words: Words) {
+  return assignment(block, row).state === 'assigned' ? words.assignedShort : words.uncheckedShort
 }
 
 /** Die Zeile als Bezug für die Rückfrage: Datensicht, Werte mit Einheit, Quelle, Stelle und Zuordnung. */

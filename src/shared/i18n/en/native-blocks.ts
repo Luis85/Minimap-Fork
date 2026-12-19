@@ -28,6 +28,8 @@ export const nativeBlocks = {
     revision: 'Revision',
     evidence: 'Evidence',
     assigned: 'Source assigned',
+    assignedShort: 'Assigned',
+    uncheckedShort: 'Unchecked',
     unchecked: {
       'missing-source': 'Unchecked · source missing',
       'unknown-revision': 'Unchecked · revision unknown',

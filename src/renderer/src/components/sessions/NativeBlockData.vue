@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import {
   DATA_PAGE,
   assignment,
+  assignmentState,
   assignmentWord,
   cellText,
   chartBars,
@@ -28,6 +29,8 @@ const selected = ref<string>()
 const exportUrl = ref<string>()
 const evidenceView = useTemplateRef<HTMLElement>('evidenceView')
 const downloadLink = useTemplateRef<HTMLAnchorElement>('downloadLink')
+const exportButton = useTemplateRef<HTMLButtonElement>('exportButton')
+const scopeId = useId()
 
 const rows = computed(() => shownRows(props.block, order.value, limit.value, currentLocale()))
 const bars = computed(() => chartBars(props.block, rows.value))
@@ -40,6 +43,9 @@ const origin = computed(() =>
 )
 const row = computed(() => props.block.rows.find((item) => item.rowId === selected.value))
 const result = computed(() => row.value && assignment(props.block, row.value))
+const states = computed(
+  () => new Map(rows.value.map((item) => [item.rowId, assignmentState(props.block, item, t.value)]))
+)
 
 function text(value: string | number | null) {
   return cellText(value, currentLocale())
@@ -61,8 +67,15 @@ function quote() {
 }
 
 function closeExport() {
-  if (exportUrl.value) URL.revokeObjectURL(exportUrl.value)
+  if (!exportUrl.value) return
+  URL.revokeObjectURL(exportUrl.value)
   exportUrl.value = undefined
+  // Der Fokus bleibt am Export, wenn sein Link verschwindet.
+  if (downloadLink.value && document.activeElement === downloadLink.value) exportButton.value?.focus()
+}
+function cancelExport() {
+  closeExport()
+  exportButton.value?.focus()
 }
 async function toggleExport() {
   if (exportUrl.value) return closeExport()
@@ -100,6 +113,7 @@ onBeforeUnmount(closeExport)
               }}<span v-if="sorted(index)" aria-hidden="true">{{ sorted(index) === 'ascending' ? ' ↑' : ' ↓' }}</span>
             </button>
           </th>
+          <th scope="col">{{ t.evidence }}</th>
         </tr>
       </thead>
       <tbody>
@@ -121,6 +135,7 @@ onBeforeUnmount(closeExport)
               ><template v-else>{{ text(value) }}</template>
             </td>
           </template>
+          <td class="state">{{ states.get(item.rowId) }}</td>
         </tr>
       </tbody>
     </table>
@@ -135,23 +150,38 @@ onBeforeUnmount(closeExport)
       >
         <span class="label">{{ bar.label }}</span
         ><span class="track" aria-hidden="true"><i :style="{ width: bar.share * 100 + '%' }" /></span
-        ><span class="value">{{ bar.value === null ? t.missing : text(bar.value) + (unit ? ' ' + unit : '') }}</span>
+        ><span class="value">{{ bar.value === null ? t.missing : text(bar.value) + (unit ? ' ' + unit : '') }}</span
+        ><span class="state">{{ states.get(bar.rowId) }}</span>
       </button>
     </li>
   </ul>
   <p class="origin">{{ origin ? `${t.origin}: ${origin}` : t.noSource }}</p>
   <div class="scope-row">
-    <span class="scope">{{ scope }}</span>
+    <span :id="scopeId" class="scope">{{ scope }}</span>
     <button v-if="rows.length < block.rows.length" class="button quiet small" type="button" @click="limit += DATA_PAGE">
       {{ t.more }}
     </button>
-    <button class="button quiet small" type="button" :aria-expanded="!!exportUrl" @click="toggleExport">
+    <button
+      ref="exportButton"
+      class="button quiet small"
+      type="button"
+      :aria-expanded="!!exportUrl"
+      :aria-describedby="scopeId"
+      @click="toggleExport"
+    >
       {{ t.export }}
     </button>
   </div>
   <div v-if="exportUrl" class="export">
-    <a ref="downloadLink" class="button small" :href="exportUrl" :download="csvName(block)">{{ t.download }}</a>
-    <button class="button quiet small" type="button" @click="closeExport">{{ t.cancel }}</button>
+    <a
+      ref="downloadLink"
+      class="button small"
+      :href="exportUrl"
+      :download="csvName(block)"
+      :aria-describedby="scopeId"
+      >{{ t.download }}</a
+    >
+    <button class="button quiet small" type="button" @click="cancelExport">{{ t.cancel }}</button>
   </div>
   <section v-if="row && result" ref="evidenceView" class="evidence" tabindex="-1" :aria-label="t.evidence">
     <strong>{{ text(row.cells[0] ?? null) ?? t.missing }}</strong>
@@ -203,6 +233,7 @@ tr[data-selected] {
   background: var(--selected);
 }
 .missing,
+.state,
 .origin,
 .scope,
 .meta {
@@ -218,7 +249,7 @@ tr[data-selected] {
 }
 .bars button {
   display: grid;
-  grid-template-columns: minmax(6ch, 14ch) 1fr auto;
+  grid-template-columns: minmax(6ch, 14ch) 1fr auto auto;
   align-items: center;
   gap: 8px;
   width: 100%;

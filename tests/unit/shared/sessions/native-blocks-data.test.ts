@@ -24,6 +24,15 @@ describe('Datenblock im nativen Verlauf', () => {
     expect(readNativeBlock({ ...data.pilot, rows })).toMatchObject({ type: 'unsupported', original: 'data' })
   })
 
+  it('fällt bei doppelten Zeilen-, Spalten- oder Quellen-IDs auf die Textalternative zurück', () => {
+    const rows = [data.pilot.rows[0], { ...data.pilot.rows[1], rowId: 'r-1' }]
+    expect(readNativeBlock({ ...data.pilot, rows })).toMatchObject({ type: 'unsupported' })
+    const sources = [...data.pilot.sources, { sourceId: 'pilot', label: 'andere.csv', revision: 'aaa' }]
+    expect(readNativeBlock({ ...data.pilot, sources })).toMatchObject({ type: 'unsupported' })
+    const columns = data.pilot.columns.map((column) => ({ ...column, key: 'x' }))
+    expect(readNativeBlock({ ...data.pilot, columns })).toMatchObject({ type: 'unsupported' })
+  })
+
   it('weist fremde Felder und unendliche Zahlen ab', () => {
     expect(readNativeBlock({ ...data.pilot, verified: true })).toMatchObject({ type: 'unsupported' })
     const rows = [{ ...data.pilot.rows[0], cells: ['Leere Felder', Infinity, 'Import prüfen'] }]

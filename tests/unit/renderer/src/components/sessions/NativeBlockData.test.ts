@@ -21,7 +21,18 @@ afterEach(() => vi.restoreAllMocks())
 describe('Datensicht im Verlauf', () => {
   it('zeigt Tabelle und Diagramm mit denselben Werten, Einheit und Herkunft', async () => {
     const wrapper = mount()
-    expect(wrapper.findAll('thead th').map((cell) => cell.text())).toEqual(['Thema', 'Anzahl (Meldungen)', 'Aufgabe'])
+    expect(wrapper.findAll('thead th').map((cell) => cell.text())).toEqual([
+      'Thema',
+      'Anzahl (Meldungen)',
+      'Aufgabe',
+      'Beleg'
+    ])
+    expect(wrapper.findAll('tbody td.state').map((cell) => cell.text())).toEqual([
+      'Zugeordnet',
+      'Zugeordnet',
+      'Ungeprüft',
+      'Ungeprüft'
+    ])
     expect(wrapper.findAll('tbody tr').map((row) => row.findAll('td')[0]!.text())).toEqual(['8', '5', '3', '2'])
     expect(wrapper.get('tbody tr:last-child').text()).toContain('Kein Wert')
     expect(wrapper.get('.origin').text()).toBe('Herkunft: pilot.csv · Revision c41a7e2')
@@ -30,10 +41,10 @@ describe('Datensicht im Verlauf', () => {
     expect(chart.attributes('aria-pressed')).toBe('true')
     expect(wrapper.find('table').exists()).toBe(false)
     expect(wrapper.findAll('.bars button').map((button) => button.text())).toEqual([
-      'Leere Felder8 Meldungen',
-      'Datum5 Meldungen',
-      'Tastatur3 Meldungen',
-      'Export2 Meldungen'
+      'Leere Felder8 MeldungenZugeordnet',
+      'Datum5 MeldungenZugeordnet',
+      'Tastatur3 MeldungenUngeprüft',
+      'Export2 MeldungenUngeprüft'
     ])
     expect(wrapper.get('.origin').text()).toBe('Herkunft: pilot.csv · Revision c41a7e2')
   })
@@ -113,6 +124,7 @@ describe('Datensicht im Verlauf', () => {
     expect(lines).toHaveLength(21)
     expect(lines.slice(0, 3)).toEqual(['Thema,Anzahl (Meldungen)', 'T44,44', 'T43,43'])
     expect(lines.at(-1)).toBe('T25,25')
+    expect(link.attributes('aria-describedby')).toBe(wrapper.get('.scope').attributes('id'))
     await wrapper
       .findAll('button')
       .find((button) => button.text() === 'Weitere Zeilen anzeigen')!
@@ -120,6 +132,21 @@ describe('Datensicht im Verlauf', () => {
     expect(wrapper.get('.scope').text()).toBe('40 von 45 Zeilen · 2 Spalten')
     expect(revoke).toHaveBeenCalledWith('blob:csv')
     expect(wrapper.find('a[download]').exists()).toBe(false)
+    expect(document.activeElement).toBe(exporting.element)
+  })
+
+  it('gibt beim Abbrechen des Exports den Fokus an seinen Knopf zurück', async () => {
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:csv')
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const wrapper = mount()
+    const exporting = wrapper.findAll('button').find((button) => button.text() === 'CSV exportieren')!
+    await exporting.trigger('click')
+    await wrapper
+      .findAll('.export button')
+      .find((button) => button.text() === 'Abbrechen')!
+      .trigger('click')
+    expect(wrapper.find('a[download]').exists()).toBe(false)
+    expect(document.activeElement).toBe(exporting.element)
   })
 })
 

@@ -50,14 +50,20 @@ export const dataBlock = defineBlock('data', {
   chart: v.optional(v.strictObject({ label: identifier, value: identifier }))
 })
 
-type DataShape = Pick<v.InferOutput<typeof dataBlock>, 'columns' | 'rows' | 'chart'>
+type DataShape = Pick<v.InferOutput<typeof dataBlock>, 'columns' | 'rows' | 'sources' | 'chart'>
 
 const fits = (value: unknown, kind: 'text' | 'number') =>
   value === null || typeof value === (kind === 'number' ? 'number' : 'string')
 
-/** Eindeutige Spalten, je Zeile eine Zelle der passenden Art je Spalte, das Diagramm über eine Zahlenspalte. */
-export function dataFits({ columns, rows, chart }: DataShape) {
-  if (new Set(columns.map((item) => item.key)).size !== columns.length) return false
+const unique = (ids: readonly string[]) => new Set(ids).size === ids.length
+
+/**
+ * Eindeutige Spalten, Zeilen und Quellen, je Zeile eine Zelle der passenden Art je Spalte, das Diagramm über
+ * eine Zahlenspalte.
+ */
+export function dataFits({ columns, rows, sources, chart }: DataShape) {
+  const ids = [columns.map((item) => item.key), rows.map((item) => item.rowId), sources.map((item) => item.sourceId)]
+  if (!ids.every(unique)) return false
   const kinds = columns.map((item) => item.kind)
   const wellFormed = (cells: readonly unknown[]) =>
     cells.length === kinds.length && cells.every((value, index) => fits(value, kinds[index]!))
