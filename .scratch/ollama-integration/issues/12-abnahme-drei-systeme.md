@@ -13,6 +13,7 @@
 ## Abnahmekriterien
 
 - [ ] Erkennen, Start, Werkzeug mit Freigabe, Unterbrechen, Fortsetzen nach Neustart und Absturz bei Speichermangel sind je System mit Ollama-Version belegt (G25).
+- [ ] Startdialog und Chat mit echtem Modell gegen den Clickdummy bei 1280 und 1030 px (G31), MCP-Server mit `npx` unter macOS aus dem Finder gestartet.
 - [ ] `.scratch/agent-providers/specs/kompatibilitaet.md` nennt Versionen, Systeme, Belege und Grenzen.
 
 ## Comments

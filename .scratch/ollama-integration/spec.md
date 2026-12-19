@@ -54,6 +54,20 @@ Entwicklerinnen und Entwickler, die mit lokalen Modellen arbeiten wollen, ohne C
 - **G27 · Schrittgrenze:** Ein Lauf endet nach 25 Werkzeugaufrufen mit dem Wort „Schrittgrenze erreicht“; eine neue Nachricht setzt fort. Später in den Einstellungen änderbar (Ebene M aus laufgrenzen, Draft-PR #115).
 - **G28 · Bezug zum Agent Harness (Draft-PR #115):** Ollama ist dort Ebene M und die Ausnahme zu Leitidee 1 (ADR 0029). Das Werkzeugregister gilt nur für die eigene Schleife und nimmt die offene Frage aus agentenwerkzeuge/03 (ein Register für alle Server) nicht vorweg. Für fremde Werkzeuge gilt dessen Regel: Das wirksame Recht ist die Schnittmenge aus Werkzeug und Session, nie mehr, als die Session schon darf.
 
+## Entschieden nach dem Bau am 19. Dezember 2026
+
+- **G29 · Nur als Chat registriert:** Ollama steht nicht in `AGENT_PROVIDER_IDS` (die Liste speist Terminal-Anbieter, Vorlagen, Autopilot und Startprüfung), sondern ist wie Codex eine `ProviderInstance` nur mit `native`, Ziel `targets.ollama` (Kriterium 1 von 04 angepasst).
+- **G30 · Neuladen:** Ein Neuladen des Fensters während eines Laufs braucht einen eigenen Test: Der Chat hängt sich wieder an und zeigt den laufenden Stream (06).
+- **G31 · Live-Prüfung:** Der Chat wird mit `npm run live` gegen den Ollama-Ersatz geprüft; der Lauf mit echtem Modell gehört zur Abnahme in 12.
+- **G32 · Summen je Ticket:** Tokens von Ollama zählen in den Summen je Ticket, sobald das Kostenbuch (kosten/02–07) gemergt ist; eigenes Ticket 17.
+- **G33 · Stille Kürzung:** Fällt die Zahl der Prompt-Tokens unter das, was die vorige Runde gesendet hat, hat Ollama den Prompt gekürzt; der Lauf endet mit „Kontext voll“ (ergänzt G7).
+- **G34 · Dateifreigabe:** Die Freigabe für die Session gilt für Bearbeiten und Anlegen zusammen (ergänzt G15).
+- **G35 · Freigabe und Servereintrag:** Eine Werkzeugfreigabe fremder MCP-Server hängt am Eintrag des Servers; ändern sich Befehl, Argumente oder Adresse, erlischt sie.
+- **G36 · Systemprompt gespeichert:** Der letzte Systemprompt liegt mit im Kontext unter `ollama/<threadId>.json` und ist nach einem Neustart in den Session-Details sichtbar (ergänzt G17).
+- **G37 · Fähigkeit in der Session:** Ob das Modell Werkzeuge und Denken kann, steht beim Start in der Laufkonfiguration der Session; „Nur Chat“ braucht danach keinen laufenden Server.
+- **G38 · Bekannte Grenzen:** Fremde MCP-Server laufen mit den Rechten des Nutzers und sind nicht auf den Arbeitsordner begrenzt; sie schützen Pflichtfreigabe je Aufruf und der Ausschluss im Nur-Lesen-Profil (G4 gilt für Minimaps eigene Werkzeuge). `report_result` des Studios bleibt verdrahtet und wird erreichbar, sobald das Studio Ollama-Sessions startet. `minimap_send` fragt je Aufruf zusätzlich zur Mail-Freigabe. Erweiterungswerkzeuge gibt es nur, wenn der Erweiterungsordner im Arbeitsordner liegt.
+- **G39 · Reihenfolge:** PR #126 wird bereit, sobald G30, G31, G33, G35, G36 und G37 gebaut sind und CI grün ist; zuerst wird #126 in `main` gemergt, danach zeigt PR #115 wieder auf `main`.
+
 ## Clickdummy
 
 Abgenommen am 19. Dezember 2026 in Runde 1: [Clickdummy und Hash-Links](prototype/ollama/README.md). Die dort unter „Abweichungen zur App“ genannten Punkte lösen die Tickets 04, 06 und 07.

@@ -24,3 +24,4 @@ Entschieden vom Nutzer am 19. Dezember 2026 für den Bereich [Ollama Integration
 - Minimap trägt erstmals selbst Verantwortung für Werkzeugausführung. Das Grilling vom 19. Dezember 2026 (ollama-integration/02, G1 bis G26 in der Spec) legt fest: nur nativer Chat, Werkzeuge nur im Arbeitsordner, Schreiben und Bearbeiten nur nach Freigabe mit Diff, keine Shell in der ersten Fassung, nur der lokale Server. „Nie zwei Schreiber“ sichert der vorhandene Besitzschutz.
 - Den vollen Modellkontext speichert der Adapter selbst je Gespräch in den App-Daten, weil Ollama keine Gespräche hält (G10).
 - Die Begriffsdefinition **Agentenanbieter** im `GLOSSARY.md` nennt diesen Fall.
+- Fremde MCP-Server, die der Nutzer einträgt, laufen mit seinen Rechten und sind nicht auf den Arbeitsordner begrenzt; sie schützen nur die Freigabe je Aufruf und der Ausschluss im Nur-Lesen-Profil (G38). Eine Sandbox braucht eine eigene Entscheidung.
