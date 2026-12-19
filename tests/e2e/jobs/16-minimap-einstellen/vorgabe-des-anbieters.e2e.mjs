@@ -40,7 +40,7 @@ nordlicht(({ openProject }) => {
       })
 
       await test.step('„Codex · Chat“ als Standard-Anbieter für alle Ordner', async () => {
-        await providers().locator('[data-setting="default-provider"] select').selectOption({ label: 'Codex · Chat' })
+        await selectNamed('Standard-Anbieter\\s*Alle Ordner', providers()).selectOption({ label: 'Codex · Chat' })
         await waitUntil(
           async () => {
             const primary = await storedPrimary()
