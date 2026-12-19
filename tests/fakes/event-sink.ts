@@ -82,6 +82,12 @@ export function recordingEvents(boot = 'test', now: () => number = () => 0): Rec
 /** Was `expectEvent` und `expectNoEvent` vom Sink lesen. */
 type Recorded = Pick<RecordingEvents, 'events' | 'rejected'>
 
+/** Ein Wert mit Marke (`v.brand`) als sein Text: Im Test steht `'build'`, nicht `v.parse(columnId, 'build')`. */
+type Unbranded<T> = T extends string ? (T extends v.Brand<infer _Name> ? string : T) : T
+
+/** Ein Teil der Nutzlast `P` zum Vergleich: jedes Feld frei, Marken als Text, Picklisten bleiben Picklisten. */
+export type PayloadPart<P> = { readonly [K in keyof P]?: Unbranded<P[K]> }
+
 /** Die Ereignisse `name`, deren Nutzlast `payload` enthält; zuvor: Keines scheiterte am Katalog. */
 function matching(sink: Recorded, name: string, payload: object | undefined): CoreEvent[] {
   const problems = sink.rejected.map(({ problem }) => problem).join('; ')
@@ -100,9 +106,9 @@ const seen = (sink: Recorded) => sink.events.map(({ name, payload }) => ({ name,
 export function expectEvent<N extends CoreEventName>(
   sink: Recorded,
   name: N,
-  payload?: Partial<PayloadOf<N>>
+  payload?: PayloadPart<PayloadOf<N>>
 ): CoreEventOf<N>[]
-export function expectEvent(sink: Recorded, name: ExtEventName, payload?: Partial<ExtPayload>): ExtEvent[]
+export function expectEvent(sink: Recorded, name: ExtEventName, payload?: PayloadPart<ExtPayload>): ExtEvent[]
 export function expectEvent(sink: Recorded, name: string, payload?: object): CoreEvent[] {
   const found = matching(sink, name, payload)
   if (found.length === 0) {
@@ -115,8 +121,12 @@ export function expectEvent(sink: Recorded, name: string, payload?: object): Cor
 }
 
 /** Prüft, dass der Sink kein Ereignis `name` aufzeichnete, dessen Nutzlast `payload` enthält; ohne `payload` keines. */
-export function expectNoEvent<N extends CoreEventName>(sink: Recorded, name: N, payload?: Partial<PayloadOf<N>>): void
-export function expectNoEvent(sink: Recorded, name: ExtEventName, payload?: Partial<ExtPayload>): void
+export function expectNoEvent<N extends CoreEventName>(
+  sink: Recorded,
+  name: N,
+  payload?: PayloadPart<PayloadOf<N>>
+): void
+export function expectNoEvent(sink: Recorded, name: ExtEventName, payload?: PayloadPart<ExtPayload>): void
 export function expectNoEvent(sink: Recorded, name: string, payload?: object): void {
   expect(
     matching(sink, name, payload).map(({ name: found, payload: body }) => ({ name: found, payload: body })),

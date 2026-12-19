@@ -4,8 +4,10 @@
  * wenn eine nicht passt, auch wenn die Stelle den Fehler fängt. `expectEvent` und `expectNoEvent` sind typisiert wie
  * `events.on`. Die Probe `probe.done` steht dafür in der Liste der Kern-Erweiterungen.
  */
+import * as v from 'valibot'
 import { describe, expect, expectTypeOf, it, vi } from 'vitest'
-import type { AbsolutePath } from '@src/shared/brands'
+import { entryPath, type AbsolutePath } from '@src/shared/brands'
+import { columnId } from '@src/shared/contract/events/ticket'
 import type { CoreEventOf } from '@src/shared/contract/events'
 import type { ExtEvent } from '@src/shared/contract/events/extension'
 import { defineMainPlugin, type PluginScope } from '@src/main/ipc/plugins/define'
@@ -32,7 +34,7 @@ describe('recordingEvents: Nutzlast gegen den Katalog', () => {
   it('nimmt ein Ereignis des Kerns, einer Kern-Erweiterung und ein eigenes mit Hülle, in einer Folge', () => {
     const events = recordingEvents('t', () => 9)
 
-    events.publish('files.changed', { environment, folder: 'src' })
+    events.publish('files.changed', { environment, folder: entryPath('src') })
     expect(events.publishPlugin('probe.done', { environment, result: 'passed' })).toEqual({ id: 't:2' })
     expect(events.publishOwn('ext.zaehler.gezaehlt', { art: 'offen' })).toEqual({ id: 't:3' })
 
@@ -94,7 +96,12 @@ describe('recordingEvents: Nutzlast gegen den Katalog', () => {
 describe('expectEvent und expectNoEvent', () => {
   function recorded() {
     const events = recordingEvents()
-    events.publish('ticket.moved', { environment, ticket: 'a.md' as never, from: 'ready', to: 'build' })
+    events.publish('ticket.moved', {
+      environment,
+      ticket: entryPath('a.md'),
+      from: v.parse(columnId, 'ready'),
+      to: v.parse(columnId, 'build')
+    })
     events.publishPlugin('probe.done', { environment, result: 'failed' })
     events.publishOwn('ext.zaehler.gezaehlt', { art: 'offen', ticket: 'a.md' })
     return events
@@ -104,7 +111,8 @@ describe('expectEvent und expectNoEvent', () => {
     const events = recorded()
 
     expect(expectEvent(events, 'ticket.moved', { to: 'build' })).toEqual([events.events[0]])
-    expect(expectEvent(events, 'probe.done', { result: 'failed' })).toHaveLength(1)
+    // Die Probe steht nur über vi.mock in der Liste, nicht in den Typen; eine echte Kern-Erweiterung braucht kein `as never`.
+    expect(expectEvent(events, 'probe.done' as never, { result: 'failed' } as never)).toHaveLength(1)
     expect(expectEvent(events, 'ext.zaehler.gezaehlt', { art: 'offen' })).toHaveLength(1)
     expect(expectEvent(events, 'ticket.moved')).toHaveLength(1)
   })
@@ -123,20 +131,26 @@ describe('expectEvent und expectNoEvent', () => {
     expectNoEvent(events, 'ticket.moved', { to: 'verify' })
     expectNoEvent(events, 'ext.zaehler.geleert')
     expect(() => expectNoEvent(events, 'ticket.moved', { from: 'ready' })).toThrow()
-    expect(() => expectNoEvent(events, 'probe.done')).toThrow()
+    expect(() => expectNoEvent(events, 'probe.done' as never)).toThrow()
   })
 
   it('Namen und Nutzlast sind typisiert wie events.on', () => {
     const events = recordingEvents()
+    // Marken als Text, jedes Feld frei.
     expectTypeOf(expectEvent<'ticket.moved'>)
       .parameter(2)
-      .toEqualTypeOf<Partial<CoreEventOf<'ticket.moved'>['payload']> | undefined>()
+      .toEqualTypeOf<
+        | { readonly environment?: string; readonly ticket?: string; readonly from?: string; readonly to?: string }
+        | undefined
+      >()
     expectTypeOf(() => expectEvent(events, 'ticket.moved')).returns.toEqualTypeOf<CoreEventOf<'ticket.moved'>[]>()
     expectTypeOf(() => expectEvent(events, 'ext.zaehler.gezaehlt')).returns.toEqualTypeOf<ExtEvent[]>()
     // @ts-expect-error: kein Name des Katalogs
     expectNoEvent(events, 'ticket.gibt-es-nicht')
-    // @ts-expect-error: Feld der Nutzlast mit falschem Typ
-    expectNoEvent(events, 'ticket.moved', { to: 'irgendwo' })
+    // @ts-expect-error: Wort außerhalb der Auswahl
+    expectNoEvent(events, 'extension.disabled', { reason: 'irgendwie' })
+    // @ts-expect-error: kein Feld der Nutzlast
+    expectNoEvent(events, 'ticket.moved', { spalte: 'build' })
   })
 })
 
@@ -158,6 +172,6 @@ describe('Haupt-Teil einer Kern-Erweiterung mit dem Ersatz', () => {
 
     expect(scope?.publish('probe.done', { environment, result: 'passed' })).toEqual({ id: 'test:1' })
 
-    expectEvent(events, 'probe.done', { result: 'passed' })
+    expectEvent(events, 'probe.done' as never, { result: 'passed' } as never)
   })
 })

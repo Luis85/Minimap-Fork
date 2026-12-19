@@ -53,7 +53,7 @@ Für alle drei: Name im Perfekt in kebab-case, ein Ereignis ist nur zum Lesen (k
    expect(events.names()).toEqual(['ticket.moved'])
    ```
 
-   `recordingEvents()` prüft jede Nutzlast gegen den Katalog: Eine falsche wirft und lässt `expectEvent`/`expectNoEvent` scheitern, auch wenn die Stelle den Fehler fängt. `expectEvent(sink, name, teil?)` sucht nach Name und einem Teil der Nutzlast (Teilvergleich) und gibt die passenden Ereignisse typisiert zurück; `expectNoEvent` ist das Gegenteil. Namen und Nutzlast sind typisiert wie `events.on`. Reihenfolge und Anzahl prüft `events.names()`, ein fehlendes Feld `toEqual` auf `payload` des Rückgabewerts. Beispiele: `tests/unit/main/workflow/ticket-events.test.ts`, `tests/unit/main/environment/environment-watch.test.ts`, `tests/unit/main/ipc/plugins/extension-switch-events.test.ts`. In der Oberfläche `fakeApi().emitEvent(name, nutzlast)`.
+   `recordingEvents()` prüft jede Nutzlast gegen den Katalog: Eine falsche wirft und lässt `expectEvent`/`expectNoEvent` scheitern, auch wenn die Stelle den Fehler fängt. `expectEvent(sink, name, teil?)` sucht nach Name und einem Teil der Nutzlast (Teilvergleich; Marken als Text, `{ to: 'build' }`) und gibt die passenden Ereignisse typisiert zurück; `expectNoEvent` ist das Gegenteil. Namen und Nutzlast sind typisiert wie `events.on`. Reihenfolge und Anzahl prüft `events.names()`, ein fehlendes Feld `toEqual` auf `payload` des Rückgabewerts. Beispiele: `tests/unit/main/workflow/ticket-events.test.ts`, `tests/unit/main/environment/environment-watch.test.ts`, `tests/unit/main/ipc/plugins/extension-switch-events.test.ts`. In der Oberfläche `fakeApi().emitEvent(name, nutzlast)`.
 4. **Doku:** eine Zeile in der Tabelle „Woher jedes Ereignis kommt“ in `docs/ereignisse.md` (Ereignis, Erweiterung `core`, Stelle mit Funktion, Wann). Dann den Katalog dort und das Typenpaket neu schreiben:
 
    ```sh
@@ -80,7 +80,7 @@ Hören: `api.events.on('bereich.was-geschah', (event) => …)` im Store; `event.
    expectEvent(events, '<id>.was-geschah', { feld: wert })
    ```
 
-   `mainPluginStarter(liste, router, parts, log, { events })` aus `src/main/ipc/plugins/define.ts` nimmt den Ersatz ebenso. Beispiel mit der Probe `tests/support/event-probe.ts` (Ereignis `probe.done`): `tests/unit/main/ports/event-sink.fake.test.ts`, „Haupt-Teil einer Kern-Erweiterung mit dem Ersatz“. Die Probe braucht `vi.mock('@src/shared/plugins', async () => (await import('@tests/support/event-probe')).withEventProbe())`; eine echte Kern-Erweiterung steht schon in `corePlugins` und braucht kein `vi.mock`.
+   `mainPluginStarter(liste, router, parts, log, { events })` aus `src/main/ipc/plugins/define.ts` nimmt den Ersatz ebenso. Beispiel mit der Probe `tests/support/event-probe.ts` (Ereignis `probe.done`): `tests/unit/main/ports/event-sink.fake.test.ts`, „Haupt-Teil einer Kern-Erweiterung mit dem Ersatz“. Die Probe braucht `vi.mock('@src/shared/plugins', async () => (await import('@tests/support/event-probe')).withEventProbe())`; weil sie nicht in den Typen des Katalogs steht, braucht `expectEvent` dort `'probe.done' as never`. Eine echte Kern-Erweiterung steht schon in `corePlugins` und braucht weder `vi.mock` noch `as never`.
 4. **Doku:** die Zeile in der Tabelle „Woher jedes Ereignis kommt“ in `docs/ereignisse.md` mit ihrer `id` in der Spalte „Erweiterung“; Katalog und Typenpaket neu schreiben, mit denselben zwei Befehlen wie beim Kern.
 5. **`docs/breaking-changes.md`:** ein Absatz unter „Erweiterungs-API“ wie beim Kern, mit der `id` der Erweiterung im Titel.
 

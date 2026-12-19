@@ -30,7 +30,9 @@ describe('Ereignisse des Schalters der Erweiterungen', () => {
     settings.set('disabledPlugins', ['system-monitor'])
 
     expect(events.names()).toEqual(['extension.disabled', 'extension.enabled'])
-    expectEvent(events, 'extension.disabled', { extension: 'system-monitor', kind: 'core', reason: 'switched-off' })
+    // Ausgeschaltet gilt überall: ohne Feld `environment`.
+    const [off] = expectEvent(events, 'extension.disabled', { extension: 'system-monitor' })
+    expect(off?.payload).toEqual({ extension: 'system-monitor', kind: 'core', reason: 'switched-off' })
     expectEvent(events, 'extension.enabled', { extension: 'zaehler', kind: 'user' })
   })
 
