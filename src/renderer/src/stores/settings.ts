@@ -77,7 +77,7 @@ export const useSettingsStore = defineStore('settings', () => {
   function writePending(): void {
     loading = false
     for (const [key, entries] of pending) {
-      const merged = Object.entries(entries).reduce(
+      const merged = Object.entries(entries).reduce<Record<string, unknown>>(
         (all, [folder, value]) => withEntry(all, folder, value),
         values.value[key]
       )
