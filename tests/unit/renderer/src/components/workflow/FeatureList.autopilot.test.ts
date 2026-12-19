@@ -214,20 +214,33 @@ describe('Schalter „Autopilot“ am Feature', () => {
     expect(checked(wrapper, 'Ideen')).toBe('false')
   })
 
-  it('zeigt bis zum neuen Stand den geschriebenen Wert, auch über einen Stand ohne Änderung der spec.md', async () => {
+  it('zeigt bis zum neuen Stand den geschriebenen Wert, auch über einen Stand ohne die Markierung', async () => {
     const { wrapper, workflow } = await mountList()
     await switchOf(wrapper, 'Ideen').trigger('click')
     await flushPromises()
     expect(checked(wrapper, 'Ideen')).toBe('true')
-    // Ein anderer Stand kommt (etwa ein anderes Ticket), die spec.md von Ideen ist dieselbe: Der Schalter bleibt.
+    // Ein anderer Stand kommt (etwa ein anderes Ticket), ohne die Markierung: Der Schalter bleibt.
     workflow.snapshot = snapshot({ features: [...features], tickets: gameTickets })
     await flushPromises()
     expect(checked(wrapper, 'Ideen')).toBe('true')
-    // Jemand anderes hat die spec.md danach geändert, ohne die Markierung: Dieser Stand gilt.
+  })
+
+  it('springt bei an und gleich wieder aus nicht zurück, wenn der Stand des ersten Schreibens dazwischen kommt', async () => {
+    const { wrapper, api, workflow } = await mountList()
+    const finishes: ((results: FeatureAutopilotResult[]) => void)[] = []
+    api.workflow.setFeatureAutopilot.mockImplementation(() => new Promise((resolve) => finishes.push(resolve)))
+    await switchOf(wrapper, 'Ideen').trigger('click')
+    await switchOf(wrapper, 'Ideen').trigger('click')
+    finishes[0]!(saved(['ideen']))
+    await flushPromises()
+    // Der Dateiwächter bringt den Stand des ersten Schreibens, mit neuer spec.md und Markierung.
     workflow.snapshot = snapshot({
-      features: features.map((one) => (one.id === 'ideen' ? { ...one, specHash: 'fremd' } : one)),
+      features: features.map((one) => (one.id === 'ideen' ? { ...one, autopilot: true, specHash: 'h1' } : one)),
       tickets: gameTickets
     })
+    await flushPromises()
+    expect(checked(wrapper, 'Ideen')).toBe('false')
+    finishes[1]!(saved(['ideen']))
     await flushPromises()
     expect(checked(wrapper, 'Ideen')).toBe('false')
   })

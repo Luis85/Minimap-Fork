@@ -13,8 +13,6 @@ import { fileProblemMessage } from '../errors/readable-error'
 /** Der gewollte Wert eines Features, bis das Board ihn zeigt. */
 export interface PendingAutopilot {
   on: boolean
-  /** Das Kennzeichen der `spec.md`, als das letzte Schreiben begann. */
-  base: string | undefined
 }
 
 /** Was ein Schreiben einem Feature brachte; `unreachable`: Die Anfrage selbst scheiterte. */
@@ -32,19 +30,17 @@ export const shownAutopilot = (pending: PendingAutopilot | undefined, stored: bo
 
 /**
  * Gilt der gewollte Wert noch? Ja, solange für das Feature geschrieben wird
- * (`writing`, auch ein wartendes Schreiben). Danach, bis das Board ihn zeigt;
- * ein Stand, in dem sich die `spec.md` seit Beginn des Schreibens geändert hat,
- * ohne ihn zu zeigen, gilt aber: Da hat jemand anderes danach geschrieben. Ein
- * Stand ohne das Feature beendet ihn.
+ * (`writing`, auch ein wartendes Schreiben), danach bis das Board ihn zeigt.
+ * Ein Stand ohne das Feature beendet ihn. Einen Stand, den jemand anderes
+ * danach schrieb, erkennt das nicht: Er gilt erst nach dem nächsten Klick.
  */
 export function keepsPending(
   pending: PendingAutopilot,
-  feature: Pick<Feature, 'autopilot' | 'specHash'> | undefined,
+  feature: Pick<Feature, 'autopilot'> | undefined,
   writing: boolean
 ): boolean {
   if (writing) return true
-  if (!feature || feature.autopilot === pending.on) return false
-  return feature.specHash === pending.base
+  return !!feature && feature.autopilot !== pending.on
 }
 
 /**
@@ -54,7 +50,7 @@ export function keepsPending(
 export function keepsAfterWrite(
   pending: PendingAutopilot,
   outcome: AutopilotOutcome,
-  feature: Pick<Feature, 'autopilot' | 'specHash'> | undefined,
+  feature: Pick<Feature, 'autopilot'> | undefined,
   writing: boolean
 ): boolean {
   if (writing) return true

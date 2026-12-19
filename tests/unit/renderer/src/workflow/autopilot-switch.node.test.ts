@@ -11,33 +11,29 @@ import {
 
 /** Der Schalter „Autopilot“ an Feature und Epic (workflow-board/62, Q116). */
 
-const wanted = { on: true, base: 'h0' }
+const wanted = { on: true }
 const saved: AutopilotOutcome = { kind: 'saved' }
 
 describe('shownAutopilot', () => {
   it('zeigt den gewollten Wert, ohne ihn den gespeicherten', () => {
     expect(shownAutopilot(wanted, false)).toBe(true)
-    expect(shownAutopilot({ on: false, base: 'h0' }, true)).toBe(false)
+    expect(shownAutopilot({ on: false }, true)).toBe(false)
     expect(shownAutopilot(undefined, true)).toBe(true)
   })
 })
 
 describe('keepsPending', () => {
   it('hält den Wert, solange geschrieben wird, auch wenn das Board anderes zeigt', () => {
-    expect(keepsPending(wanted, { autopilot: false, specHash: 'h9' }, true)).toBe(true)
+    expect(keepsPending(wanted, { autopilot: false }, true)).toBe(true)
     expect(keepsPending(wanted, undefined, true)).toBe(true)
   })
 
   it('gibt ihn ab, sobald das Board ihn zeigt', () => {
-    expect(keepsPending(wanted, { autopilot: true, specHash: 'h1' }, false)).toBe(false)
+    expect(keepsPending(wanted, { autopilot: true }, false)).toBe(false)
   })
 
-  it('hält ihn bei einem Stand, in dem sich die spec.md nicht geändert hat (etwa ein anderes Ticket)', () => {
-    expect(keepsPending(wanted, { autopilot: false, specHash: 'h0' }, false)).toBe(true)
-  })
-
-  it('folgt einem Stand, in dem jemand anderes die spec.md danach geändert hat', () => {
-    expect(keepsPending(wanted, { autopilot: false, specHash: 'h2' }, false)).toBe(false)
+  it('hält ihn bei einem Stand ohne ihn, auch einem mit neuer spec.md (etwa vom Schreiben davor)', () => {
+    expect(keepsPending(wanted, { autopilot: false }, false)).toBe(true)
   })
 
   it('gibt ihn ab, wenn es das Feature nicht mehr gibt', () => {
@@ -46,11 +42,11 @@ describe('keepsPending', () => {
 })
 
 describe('keepsAfterWrite', () => {
-  const stale = { autopilot: false, specHash: 'h0' }
+  const stale = { autopilot: false }
 
   it('hält den Wert nach dem Speichern, bis das Board ihn zeigt', () => {
     expect(keepsAfterWrite(wanted, saved, stale, false)).toBe(true)
-    expect(keepsAfterWrite(wanted, saved, { autopilot: true, specHash: 'h1' }, false)).toBe(false)
+    expect(keepsAfterWrite(wanted, saved, { autopilot: true }, false)).toBe(false)
   })
 
   it('gibt ihn ab, wenn das Schreiben scheitert: Dann gilt der gespeicherte', () => {

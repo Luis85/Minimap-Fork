@@ -7,7 +7,7 @@
  * Die Regeln stehen in `workflow/autopilot-switch.ts`.
  */
 import { shallowReactive, watch } from 'vue'
-import type { Feature } from '../../../shared/workflow/model'
+import type { Feature, FeatureAutopilotResult } from '../../../shared/workflow/model'
 import { epicAutopilot, epicFeatureIds } from '../../../shared/workflow/feature-autopilot'
 import { api } from '../app/api'
 import {
@@ -59,12 +59,12 @@ export function autopilotActions({ features }: Deps) {
   const epicCount = (epic: string): { on: number; of: number } => epicAutopilot(features(), epic, isOn)
 
   async function write(ids: readonly string[], on: boolean): Promise<Outcomes> {
-    // Ab hier zählt ein neuer Stand der `spec.md` als Änderung nach diesem Schreiben.
-    for (const id of ids) {
-      const entry = pending.get(id)
-      if (entry) pending.set(id, { ...entry, base: featureOf(id)?.specHash })
+    let results: FeatureAutopilotResult[] | undefined
+    try {
+      results = await api.workflow.setFeatureAutopilot({ autopilot: on, features: [...ids] })
+    } catch {
+      results = undefined
     }
-    const results = await api.workflow.setFeatureAutopilot({ autopilot: on, features: [...ids] }).catch(() => undefined)
     return ids.map((id) => ({
       feature: id,
       outcome: results?.find(({ feature }) => feature === id)?.result ?? { kind: 'unreachable' }
@@ -85,7 +85,7 @@ export function autopilotActions({ features }: Deps) {
   async function switchFeatures(ids: readonly string[], on: boolean): Promise<AutopilotSwitched> {
     if (!ids.length) return { ok: true }
     for (const id of ids) {
-      pending.set(id, { on, base: featureOf(id)?.specHash })
+      pending.set(id, { on })
       outstanding.set(id, (outstanding.get(id) ?? 0) + 1)
     }
     const done = queue
