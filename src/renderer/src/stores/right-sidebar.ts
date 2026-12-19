@@ -263,18 +263,26 @@ export const useRightSidebarStore = defineStore('rightSidebar', () => {
   async function restore(signal: AbortSignal): Promise<{ stored: StoredSidebarContent | null; sure: boolean }> {
     const stored = (await api.app.rightSidebar()) ?? null
     if (!stored) return { stored, sure: true }
+    const facts = await windowFacts(stored, signal)
+    if (!facts) return { stored, sure: false }
+    if (!selection.value) await apply(restoredSidebar(stored, facts), signal)
+    return { stored, sure: true }
+  }
+
+  /** Sessions und Shells des Fensters nach der Anordnung; `undefined`, solange das unklar bleibt. */
+  async function windowFacts(stored: StoredSidebarContent, signal: AbortSignal) {
     const [list, open] = await Promise.all([
       useWorkspaceSessionList()(stored.kind === 'session', signal),
       openShells(stored),
       arranged(signal)
     ])
-    if (signal.aborted || !list || !open) return { stored, sure: false }
-    if (selection.value) return { stored, sure: true }
-    const facts = { sessions: list, shells: open, openIds: terminals.openIds, readOnly: isReadOnly, inPane: placed }
-    const found = restoredSidebar(stored, facts)
-    if (!found || !(await belongsHere(found)) || signal.aborted || selection.value) return { stored, sure: true }
+    if (signal.aborted || !list || !open) return undefined
+    return { sessions: list, shells: open, openIds: terminals.openIds, readOnly: isReadOnly, inPane: placed }
+  }
+
+  async function apply(found: RestoredSidebar | undefined, signal: AbortSignal): Promise<void> {
+    if (!found || !(await belongsHere(found)) || signal.aborted || selection.value) return
     selection.value = found.kind === 'shell' ? found : terminals.contentFor(found.session)
-    return { stored, sure: true }
   }
 
   /**
