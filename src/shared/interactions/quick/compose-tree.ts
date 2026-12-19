@@ -15,6 +15,8 @@
 import * as v from 'valibot'
 import { filledText, localIdSchema } from '../ids'
 import { compareFits, compareLeafOf } from './compare-leaf'
+import { planDraftFits, planFits, planLeafSchema, planWithinLimit } from './compose-plan'
+import { textDraftFits, textFits, textLeafSchema } from './compose-text'
 
 /**
  * Eine ID, die als Schlüssel der Werte dient: kein Name, den jedes Objekt schon erbt (`__proto__`, `constructor`,
@@ -66,7 +68,15 @@ const sliderLeaf = v.strictObject({
 /** Zwei Fassungen im Vergleich (Ticket 36, `compare-leaf.ts`). */
 const compareLeaf = compareLeafOf(nodeId, label, optional)
 
-const leafSchema = v.variant('kind', [choiceLeaf, rankingLeaf, sliderLeaf, compareLeaf])
+const leafSchema = v.variant('kind', [
+  choiceLeaf,
+  rankingLeaf,
+  sliderLeaf,
+  compareLeaf,
+  // Text und Plan (Ticket 43): je eigene Datei.
+  textLeafSchema(nodeId),
+  planLeafSchema(nodeId)
+])
 
 const stepsNode = v.strictObject({
   kind: v.literal('steps'),
@@ -103,6 +113,8 @@ const isPermutation = (order: readonly string[], ids: readonly string[]): boolea
 
 /** Ob ein Wert zu diesem Blatt passt: eine angebotene Option, eine volle Reihenfolge, eine Zahl auf dem Raster. */
 export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
+  if (leaf.kind === 'text') return textFits(leaf, value)
+  if (leaf.kind === 'plan') return planFits(leaf, value)
   if (leaf.kind === 'choice') return leaf.options.some((option) => option.id === value)
   if (leaf.kind === 'compare') return compareFits(leaf, value)
   if (leaf.kind === 'ranking')
@@ -118,6 +130,16 @@ export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   return value >= leaf.min && value <= leaf.max && (value - leaf.min) % (leaf.step ?? 1) === 0
 }
 
+/**
+ * Ob ein Wert als Entwurf passt (lokale Auswahl, Ticket 43): Text und Plan nehmen auch Unfertiges an (leerer Text,
+ * keine Aufgabe), alle anderen Blätter dasselbe wie als Antwort.
+ */
+export function draftFits(leaf: ComposeLeaf, value: unknown): boolean {
+  if (leaf.kind === 'text') return textDraftFits(value)
+  if (leaf.kind === 'plan') return planDraftFits(leaf, value)
+  return valueFits(leaf, value)
+}
+
 /** Das Blatt zu einer ID; `undefined` ohne solches Blatt. */
 export const leafOf = (nodes: readonly ComposeNode[], id: string): ComposeLeaf | undefined =>
   leavesOf(nodes).find((leaf) => leaf.id === id)
@@ -130,7 +152,7 @@ export function answerPathProblem(
   nodes: readonly ComposeNode[],
   payload: Readonly<Record<string, unknown>>,
   base: string
-): { path: string; rule: 'required' | 'unknown_field' | 'invalid_value' } | undefined {
+): { path: string; rule: 'required' | 'unknown_field' | 'invalid_value' | 'too_many' } | undefined {
   const leaves = leavesOf(nodes)
   const extra = Object.keys(payload).find((key) => !leaves.some((leaf) => leaf.id === key))
   if (extra !== undefined) return { path: `${base}/${extra}`, rule: 'unknown_field' }
@@ -138,6 +160,7 @@ export function answerPathProblem(
     if (!Object.hasOwn(payload, leaf.id)) {
       if (!leaf.optional) return { path: `${base}/${leaf.id}`, rule: 'required' }
     } else if (!valueFits(leaf, payload[leaf.id])) return { path: `${base}/${leaf.id}`, rule: 'invalid_value' }
+    if (leaf.kind === 'plan' && !planWithinLimit(leaf, payload)) return { path: `${base}/${leaf.id}`, rule: 'too_many' }
   }
   return undefined
 }
