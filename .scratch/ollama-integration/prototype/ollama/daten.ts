@@ -7,8 +7,9 @@ import { conversation } from '@src/shared/contract/native'
 import { applyNativeEvent, nativeEvent } from '@src/shared/sessions/native-session'
 import { accountId } from '@src/shared/sessions/native-values'
 import { filledEntry } from '@src/shared/contract/values'
+import { sessionIdSchema } from '@src/shared/brands'
 
-export const sessionId = '7d1f3c52-0a4e-4b8e-9f61-2c9a5d0e8b17'
+export const sessionId = v.parse(sessionIdSchema, '7d1f3c52-0a4e-4b8e-9f61-2c9a5d0e8b17')
 export const cwd = '/Users/lea/code/minimap'
 export const title = 'Ollama als Anbieter'
 const file = 'src/shared/agent-provider.ts'
