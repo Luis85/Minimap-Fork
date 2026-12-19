@@ -133,6 +133,35 @@
   }
 }
 
+/* „Ohne Ticket“: Der Anteil zeigt nur die Zahl, damit „Mit Ticket verknüpfen“ je Zeile Platz hat. */
+.cost-sessions.linking .share {
+  width: auto;
+}
+
+.cost-sessions.linking .share-cell {
+  grid-template-columns: auto;
+}
+
+.cost-sessions.linking .share-cell .cost-bar {
+  display: none;
+}
+
+/* Schmal zeigt „Mit Ticket verknüpfen“ nur das Zeichen; der Name bleibt Name des Knopfs und Tooltip. */
+@container cost-page (max-width: 860px) {
+  .cost-sessions .link-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .cost-sessions.linking .title {
+    min-width: 6rem;
+  }
+}
+
 .cost-table .share-cell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

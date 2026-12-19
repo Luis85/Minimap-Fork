@@ -3,7 +3,8 @@
  * Sessions als sortierbare Tabelle einer Kostenseite (kosten/07): Session (führt zu ihrer Seite)
  * mit ihren Hinweisen, Status als Punkt und Wort, Beginn, Laufzeit, Tokens, Betrag und Anteil;
  * die Fußzeile nennt die Summe, in der jede Session einmal zählt. Mit `link` hat jede Zeile
- * „Mit Ticket verknüpfen“ („Ohne Ticket“); außerhalb der App gestartete Sessions tragen den Hinweis. Die Tabelle wird beim Sortieren nicht neu angelegt:
+ * „Mit Ticket verknüpfen“ („Ohne Ticket“), schmal nur als Zeichen mit Namen; der Anteil zeigt dann nur die Zahl.
+ * Außerhalb der App gestartete Sessions tragen den Hinweis. Die Tabelle wird beim Sortieren nicht neu angelegt:
  * Der Fokus bleibt auf dem gedrückten Kopf.
  */
 import { computed, ref } from 'vue'
@@ -14,6 +15,7 @@ import { sessionColumns, sortSessionLines, type SessionColumn, type SessionLine 
 import type { SortState } from '../../costs/table-sort'
 import { useDialogsStore } from '../../stores/dialogs'
 import { formatTime } from '../../util/format'
+import AppIcon from '../ui/AppIcon.vue'
 import CostAmount from './CostAmount.vue'
 import CostBar from './CostBar.vue'
 import CostScopeLink from './CostScopeLink.vue'
@@ -43,7 +45,7 @@ const runtime = (line: SessionLine) =>
 
 <template>
   <div class="cost-table-scroll">
-    <table class="cost-table cost-sessions">
+    <table class="cost-table cost-sessions" :class="{ linking: link }">
       <CostSortHeader :columns="columns" :sort="sort" @sort="sort = $event" />
       <tbody>
         <tr
@@ -72,11 +74,13 @@ const runtime = (line: SessionLine) =>
           <td v-if="link" class="narrow">
             <button
               type="button"
-              class="button quiet small"
+              class="button quiet small link-ticket"
               data-cost-link-ticket
+              :title="t.costs.actions.linkTicket"
               @click="dialogs.show({ kind: 'link', sessionId: line.id })"
             >
-              {{ t.costs.actions.linkTicket }}
+              <AppIcon name="link" />
+              <span class="link-label">{{ t.costs.actions.linkTicket }}</span>
             </button>
           </td>
         </tr>

@@ -148,7 +148,12 @@ describe('„Ohne Ticket“ (kosten/07)', () => {
     const row = wrapper.get('.cost-sessions tbody tr')
     expect(row.attributes('data-cost-outside')).toBe('true')
     expect(row.get('[data-cost-note="outside"]').text()).toBe('außerhalb der App gestartet')
-    await row.get('[data-cost-link-ticket]').trigger('click')
+    const link = row.get('[data-cost-link-ticket]')
+    // Schmal zeigt der Knopf nur das Zeichen: Name und Tooltip bleiben.
+    expect(link.text()).toBe('Mit Ticket verknüpfen')
+    expect(link.attributes('title')).toBe('Mit Ticket verknüpfen')
+    expect(wrapper.get('.cost-sessions').classes()).toContain('linking')
+    await link.trigger('click')
     expect(useDialogsStore().open).toEqual({ kind: 'link', sessionId: 'x' })
     expect(wrapper.get('[data-cost-csv]').text()).toBe('CSV dieser Liste')
   })
