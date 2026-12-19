@@ -15,12 +15,14 @@ npm run clickdummy:build -- workflow-board/priorisieren   # dist/clickdummy.html
 4. Tastatur: eine Karte fokussieren, Alt+↑/↓; der Fokus bleibt auf ihr.
 5. ⋯ oder Rechtsklick: „Nach oben“, „Nach unten“, „Autopilot an/aus“; an der Epic-Karte „Autopilot für alle Features an/aus“.
 6. Suche: Treffer wie heute, ziehen geht nicht.
+7. Board eines Features mit Autopilot: „Autopilot“ hinter den Zählern im Kopf (nicht am Namen, der bricht bei 1030 px schon um).
+8. Stift am Board: „Feature bearbeiten“ mit dem Schalter „Autopilot“ vor „Ordner“; er gilt erst mit „Speichern“, auch wenn er die einzige Änderung ist.
 
 ## Echt und erfunden
 
 - Echt: das Fenster der App (`App.vue`), Kopf, Suche, Abschnitte, Karten (`EpicCard`, `BacklogSection`), Seitenleiste, Board. Features und Tickets dieses Repos (`repo.json`, erzeugt am 2026-12-19 aus `.scratch/`, ohne eingestellte) und die Epics aus `.minimap/workflow.json`.
 - Erfunden: Autopilot an bei `always-on-agents`, `workflow-board`, `the-minimap-cli`; eine Session *braucht dich* im letzten Feature von „Software Design“, eine *läuft* in „Workflow-Board“. Lastdaten: erfundenes Repo, 7 Epics, 47 Features, eines mit zwölf.
-- Entwürfe, die beim Bau nach `src/` ziehen: `FeatureRow.vue` und `EpicRow.vue` (Kopien der echten mit dem Wort „Autopilot“ bzw. den neuen Menüeinträgen), `ZiehbareFeatures.vue` (statt `FeatureRows.vue`), `PrioritaetsListe.vue` (statt `EpicSections.vue` und `EpicMemberList.vue`), `reihenfolge.ts` (Ticket 60), `use-ziehen.ts`, `texte.ts` (in den Katalog).
+- Entwürfe, die beim Bau nach `src/` ziehen: `FeatureRow.vue` und `EpicRow.vue` (Kopien der echten mit dem Wort „Autopilot“ bzw. den neuen Menüeinträgen), `ZiehbareFeatures.vue` (statt `FeatureRows.vue`), `PrioritaetsListe.vue` (statt `EpicSections.vue` und `EpicMemberList.vue`), `reihenfolge.ts` (Ticket 60), `use-ziehen.ts`, `texte.ts` (in den Katalog), `AutopilotZusaetze.vue` (Wort im Kopf des Boards, gehört beim Bau in `BoardSummary.vue`; Schalter, gehört in `EditFeatureDialog.vue` und zählt dort zu `dirty`).
 - Geschrieben wird nichts. Das Protokoll zeigt `workflow.save-config` mit genau der Liste, die sich ändert (`epics`, `epics[<id>].features`, `looseFeatures`), und `workflow.write-spec` für die Markierung.
 
 ## Hash-Links
@@ -34,12 +36,11 @@ npm run clickdummy:build -- workflow-board/priorisieren   # dist/clickdummy.html
 | `#menue` | Kontextmenü eines Features unter „Weitere Features“ |
 | `#weitere` | „Weitere Features“ |
 | `#suche` | Suche „board“, ziehen aus |
+| `#board` | Board „Always on Agents“ mit Autopilot |
+| `#bearbeiten` | „Feature bearbeiten“ mit Schalter „Autopilot“ |
 | `&lokal` | ohne `.minimap/workflow.json`: „lokal gespeichert“ |
 | `&ohne-epics` | keine Epics: eine flache, ziehbare Liste |
 | `&lange-namen` | lange Namen |
 | `&last` | Lastdaten |
 | `&lang=en`, `&host=darwin` | Sprache, System |
 
-## Noch nicht gezeigt
-
-Das Wort „Autopilot“ im Kopf des Boards und der Schalter in „Feature bearbeiten“ (Q105) folgen in der nächsten Runde.

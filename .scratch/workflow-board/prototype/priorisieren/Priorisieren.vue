@@ -16,7 +16,9 @@ import { useWorkflowStateStore } from '@src/renderer/src/stores/workflow-state'
 import { useClickdummy } from '@clickdummy/kit'
 import { dataset } from './daten'
 import { init, syncOnce } from './prioritaet'
+import AutopilotZusaetze from './AutopilotZusaetze.vue'
 import PrioritaetsListe from './PrioritaetsListe.vue'
+import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 
 const { state, load, record } = useClickdummy()
 const actions = useSidebarActions()
@@ -26,6 +28,7 @@ const environments = useEnvironmentStore()
 const draft = useTemplateRef('draft')
 const sidebar = useSidebarStore()
 const sections = useBacklogSectionsStore()
+const workflowDialogs = useWorkflowDialogsStore()
 init(dataset(), record)
 
 const target = shallowRef<HTMLElement | null>(null)
@@ -40,6 +43,8 @@ watchEffect(() => document.body.classList.toggle('priorisieren-suche', searching
 
 /** Das Epic, an dem die Zustände spielen: viele Features, eines davon braucht dich. */
 const epic = load ? 'plattform' : 'software-design'
+/** Ein Feature mit Autopilot für Board und Dialog. */
+const boardFeature = load ? 'plattform-1' : 'always-on-agents'
 
 async function until(test: () => unknown): Promise<void> {
   for (let tries = 0; tries < 200 && !test(); tries++) await new Promise((resolve) => setTimeout(resolve, 25))
@@ -59,7 +64,14 @@ watch(
     await until(() => board.snapshot && board.config)
     syncOnce(board.features)
     if (name === 'epic' || name === 'feature-ziehen') navigation.showEpic(epic)
+    else if (name === 'board' || name === 'bearbeiten') navigation.showBoard(boardFeature)
     else navigation.showFeatures()
+    if (name === 'bearbeiten') {
+      await until(() => board.feature)
+      workflowDialogs.show({ kind: 'edit-feature' })
+      return
+    }
+    if (name === 'board') return
     navigation.featureQuery = name === 'suche' ? 'board' : ''
     await until(() => target.value)
     await nextTick()
@@ -88,6 +100,7 @@ watch(
 
 <template>
   <App />
+  <AutopilotZusaetze />
   <Teleport v-if="target" :to="target">
     <PrioritaetsListe ref="draft" :environment-path="environments.environment?.path" />
   </Teleport>

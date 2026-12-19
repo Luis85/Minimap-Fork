@@ -9,7 +9,9 @@ export const states: Record<string, string> = {
   'feature-ziehen': 'Feature im Epic mitten im Ziehen',
   menue: 'Kontextmenü eines Features',
   weitere: 'Weitere Features',
-  suche: 'Suche aktiv (ziehen aus)'
+  suche: 'Suche aktiv (ziehen aus)',
+  board: 'Board „Always on Agents“ (Autopilot)',
+  bearbeiten: '„Feature bearbeiten“ mit Schalter Autopilot'
 }
 
 /** Randfälle; ihre Daten setzt main.ts, die Schalter lesen `isOn`. */
