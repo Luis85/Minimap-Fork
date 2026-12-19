@@ -11,10 +11,11 @@ import type { Logger } from '../../../ports/logger'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import { routeCanvas } from './routes'
 import { createCanvasWatch } from './watch'
+import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
 
-/** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
-interface CanvasParts {
+/** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
+interface CanvasCore {
   files: EnvironmentFiles
   images: ImageResources
   registry: Pick<WindowRegistry, 'environmentOf'>
@@ -24,11 +25,9 @@ interface CanvasParts {
 
 export const canvasMain = defineMainPlugin(canvasPlugin, {
   // Die Wächter gehören dem Bereich der Erweiterung: Abgeschaltet enden sie in allen Fenstern (Q11).
-  provides: (parts: CanvasParts, _used, scope) =>
-    scope.own(
-      createCanvasWatch({ files: parts.files, images: parts.images, scopeOf: parts.scopes.scopeOf, log: parts.log })
-    ),
-  routes: (router, parts: CanvasParts, { provided }) => ({
-    canvas: routeCanvas(router, parts.files, parts.registry, parts.scopes.scopeOf, parts.log, provided)
+  provides: ({ core, own }: CoreContext<CanvasCore>) =>
+    own(createCanvasWatch({ files: core.files, images: core.images, scopeOf: core.scopes.scopeOf, log: core.log })),
+  routes: (router, { core }, { provided }) => ({
+    canvas: routeCanvas(router, core.files, core.registry, core.scopes.scopeOf, core.log, provided)
   })
 })

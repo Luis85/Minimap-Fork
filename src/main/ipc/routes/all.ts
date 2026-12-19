@@ -48,6 +48,7 @@ import { disposeAll } from '../../lifecycle'
 import { orderedMainPlugins, type PluginPorts } from '../plugins'
 import type { PluginContributions } from '../plugins/contributions'
 import type { ExtensionTools } from '../plugins/extension-tools'
+import type { CoreApiClient } from '../plugins/core-context'
 import { switchMainPlugins } from '../plugins/switch'
 import { createSwitchOff } from '../plugins/switch-off'
 import { routeEnvironments } from './environments'
@@ -108,6 +109,8 @@ export interface RouteDependencies {
   >
   /** Die Aufsicht über den Erweiterungs-Host-Prozess und der Neustart der App (erweiterungen/12). */
   extensionHost: HostRoutes & Parameters<typeof routeExtensionHost>[1]
+  /** Der Client der API v1 für die Kern-Erweiterungen (erweiterungen/19); ohne ihn scheitert erst ein Zugriff auf `api`. */
+  coreApi?: CoreApiClient | undefined
   extensions?: NativeExtensions | undefined
   preview: ChatPreview
   workflowActors?: RunActors | undefined
@@ -267,7 +270,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
   const plugins = switchMainPlugins(orderedMainPlugins, router, pluginParts, log, {
     contributions: parts.contributions,
-    settings: parts.settings
+    settings: parts.settings,
+    coreApi: parts.coreApi
   })
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
   const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }

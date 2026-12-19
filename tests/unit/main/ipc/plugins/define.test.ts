@@ -6,6 +6,7 @@ import { definePlugin } from '@src/shared/plugins/define'
 import { Scope } from '@src/main/lifecycle'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { mainPlugins } from '@src/main/ipc/plugins'
+import type { CoreContext } from '@src/main/ipc/plugins/core-context'
 import { defineMainPlugin, type MainPartsById } from '@src/main/ipc/plugins/define'
 import { inPluginOrder } from '@src/shared/plugins/parts-by-id'
 import type { AppRouter } from '@src/main/ipc/sender'
@@ -36,18 +37,18 @@ const other = definePlugin({
 
 const released = vi.fn<(what: string) => void>()
 const probeMain = defineMainPlugin(probe, {
-  routes: (router, parts: { answer: string }) => ({
+  routes: (router, { core }: CoreContext<{ answer: string }>) => ({
     probe: {
       dispose: ((area) => () => {
         area.dispose()
         released('probe')
-      })(router.area(probe.contract.probe, { ping: (input) => `${parts.answer}:${input}` }))
+      })(router.area(probe.contract.probe, { ping: (input) => `${core.answer}:${input}` }))
     }
   })
 })
 const otherMain = defineMainPlugin(other, {
-  routes: (router, parts: { prefix: string }) => ({
-    other: router.area(other.contract.other, { echo: (input) => `${parts.prefix}${input}` })
+  routes: (router, { core }: CoreContext<{ prefix: string }>) => ({
+    other: router.area(other.contract.other, { echo: (input) => `${core.prefix}${input}` })
   })
 })
 const list = inPluginOrder([probe, other], {

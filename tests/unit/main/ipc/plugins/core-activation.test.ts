@@ -31,18 +31,18 @@ function probes() {
   const opened = vi.fn<(root: string) => void>()
   const storeMain = defineMainPlugin(store, {
     provides: () => (provided('store'), { value: 'store:' }),
-    routes: (router, _parts, { provided: own }) => ({
+    routes: (router, _context, { provided: own }) => ({
       store: router.area(store.contract.store, { get: (input) => `${own.value}${input}` })
     }),
-    contributes: () => ({
+    contributes: {
       running: () => 2,
-      environmentOpened: (root) => (opened(root), { dispose: () => undefined })
-    })
+      environmentOpened: (_own, root) => (opened(root), { dispose: () => undefined })
+    }
   })
   const chatMain = defineMainPlugin(chat, {
     uses: { store: storeMain },
     provides: () => void provided('chat'),
-    routes: (router, _parts, { used }) => ({
+    routes: (router, _context, { used }) => ({
       chat: router.area(chat.contract.chat, { say: (input) => `${used.store.value}${input}` })
     })
   })
@@ -86,6 +86,15 @@ describe('Start beim ersten Gebrauch (erweiterungen/19)', () => {
     expect(opened.mock.calls).toEqual([['/eins'], ['/zwei']])
     expect(contributions.running()).toBe(2)
     first.dispose()
+  })
+
+  it('die Fassade bietet nur die Beiträge aus contributes: ohne agentDelivery startet die Zustellung nichts', async () => {
+    const { provided, list } = probes()
+    const { contributions } = switched(list)
+    expect(contributions.agentDelivery(absolutePath('/eins'), { text: 'Hallo', target: 'human:local' })).toBeUndefined()
+    expect(await contributions.ownSessions()).toEqual(new Set())
+    expect(contributions.reviewInbox()).toBeUndefined()
+    expect(provided).not.toHaveBeenCalled()
   })
 
   it('wieder eingeschaltet mit offenem Ordner startet sie neu und öffnet ihn genau einmal', async () => {

@@ -5,9 +5,9 @@
  * `provides` und `routes` mit einem Router, der die Handler nur aufzeichnet, dann gehen Stellvertreter und Beiträge an
  * die echten. Ein Kanal außerhalb des Vertrags ist ein Fehlschlag.
  *
- * Beiträge vor dem Start (`lazyContributions`): Was nur fragt, ob etwas läuft (`running`, `keepsAlive`, `tray`,
- * `trayArrived`), bleibt neutral; ohne Start läuft nichts. Was Arbeit braucht (`environmentOpened`, `ownSessions`,
- * `agentDelivery`, `reviewInbox`), startet sie.
+ * Beiträge (`lazyContributions`) stehen nur mit den Schlüsseln, die der Teil in `contributes` nennt. Was nur fragt, ob
+ * etwas läuft (`running`, `keepsAlive`, `tray`, `trayArrived`), bleibt vor dem Start neutral; ohne Start läuft nichts.
+ * Was Arbeit braucht (`environmentOpened`, `ownSessions`, `agentDelivery`, `reviewInbox`), startet sie.
  */
 import { Failed } from '../../../shared/failure'
 import type { Entry } from '../../../shared/contract/define'
@@ -73,27 +73,56 @@ export function proxyRoutes(
   })
 }
 
+/** Ein Beitrag mit `own` vorn; als Methode, damit ein Teil mit eigenem `own` in die Liste aller passt. */
+type Contribution<O, C> = C extends (...args: infer A) => infer R
+  ? { bivariant(own: O, ...args: A): R }['bivariant']
+  : { bivariant(own: O): C | undefined }['bivariant']
+
 /**
- * Die Beiträge einer Erweiterung vor ihrem Start, als ein Eintrag im Behälter: Neutrale Fragen lesen nur, was
- * schon gestartet ist (`started`); auslösende starten sie (`activate`). Danach gehen alle an die echten Beiträge.
+ * Die Beiträge eines Haupt-Teils als Satz von Funktionen mit `own` als erstem Argument (erweiterungen/19): Welche er
+ * bietet, steht ohne Code fest; `reviewInbox` gibt das Objekt.
  */
-export function lazyContributions(
-  started: () => MainContributions | undefined,
-  activate: () => MainContributions | undefined
+export type Contributes<O> = {
+  readonly [K in keyof MainContributions]?: Contribution<O, NonNullable<MainContributions[K]>>
+}
+
+/**
+ * Die Beiträge einer Erweiterung vor und nach ihrem Start, als ein Eintrag im Behälter, nur mit den Schlüsseln aus
+ * `contributes`: Neutrale Fragen lesen nur, was schon gestartet ist (`started`); auslösende starten sie
+ * (`activate`). Startet sie nicht, antworten auch die auslösenden neutral.
+ */
+export function lazyContributions<O>(
+  contributes: Contributes<O>,
+  started: () => O | undefined,
+  activate: () => O | undefined
 ): MainContributions {
+  const { running, closing, keepsAlive, tray, trayArrived } = contributes
+  const { ownSessions, environmentOpened, agentDelivery, reviewInbox } = contributes
   const none: ReadonlySet<SessionId> = new Set()
-  return {
-    running: () => started()?.running?.() ?? 0,
-    closing: (count) => started()?.closing?.(count) ?? '',
-    keepsAlive: () => started()?.keepsAlive?.() === true,
-    tray: () => started()?.tray?.(),
-    trayArrived: () => started()?.trayArrived?.(),
-    ownSessions: () => activate()?.ownSessions?.() ?? Promise.resolve(none),
-    environmentOpened: (root) => activate()?.environmentOpened?.(root) ?? { dispose: () => undefined },
-    agentDelivery: (environment, message) =>
-      activate()?.agentDelivery?.(environment, message) ?? Promise.resolve({ ok: false, failure: 'uncertain' }),
-    get reviewInbox() {
-      return activate()?.reviewInbox
-    }
-  }
+  const facade: MainContributions = {}
+  /** Mit `own` der laufenden Erweiterung, sonst die neutrale Antwort. */
+  const ifStarted = <R>(own: O | undefined, call: (own: O) => R, neutral: R): R => (own ? call(own) : neutral)
+  if (running) facade.running = () => ifStarted(started(), running, 0)
+  if (closing) facade.closing = (count) => ifStarted(started(), (own) => closing(own, count), '')
+  if (keepsAlive) facade.keepsAlive = () => ifStarted(started(), keepsAlive, false)
+  if (tray) facade.tray = () => ifStarted(started(), tray, undefined)
+  if (trayArrived) facade.trayArrived = () => ifStarted(started(), trayArrived, undefined)
+  if (ownSessions) facade.ownSessions = () => ifStarted(activate(), ownSessions, Promise.resolve(none))
+  if (environmentOpened)
+    facade.environmentOpened = (root) =>
+      ifStarted(activate(), (own) => environmentOpened(own, root), { dispose: () => undefined })
+  if (agentDelivery)
+    facade.agentDelivery = (environment, message) =>
+      ifStarted(
+        activate(),
+        (own) => agentDelivery(own, environment, message),
+        Promise.resolve({ ok: false, failure: 'uncertain' } as const)
+      )
+  // Als Getter: Erst wer fragt, startet sie; ein Kopieren des Eintrags darf das nicht.
+  if (reviewInbox)
+    Object.defineProperty(facade, 'reviewInbox', {
+      enumerable: true,
+      get: () => ifStarted(activate(), reviewInbox, undefined)
+    })
+  return facade
 }

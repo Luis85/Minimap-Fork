@@ -23,7 +23,9 @@ import { switchedOff, switchedOrder } from '../../shared/plugins/order'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { AppFiles } from '../host'
 import type { AppLanguage } from '../i18n'
+import type { CoreConnectionIpc } from '../adapters/electron/core-connection'
 import type { ExtensionHostIpc } from '../adapters/electron/extension-host-port'
+import { coreApiClient, type CoreApiClient } from '../ipc/plugins/core-context'
 import { createExtensionHost, type ExtensionHost } from '../ipc/plugins/extension-host'
 import { createExtensionSwitchEvents } from '../ipc/plugins/extension-switch-events'
 import { createExtensionTools, type ExtensionTools } from '../ipc/plugins/extension-tools'
@@ -55,6 +57,8 @@ export interface ExtensionHostAppParts {
 
 interface Options {
   parts: ExtensionHostAppParts | undefined
+  /** Die Verbindung der Kern-Erweiterungen im Prozess (erweiterungen/19, `AppParts.coreConnection`); ohne gibt es keine API. */
+  core?: CoreConnectionIpc | undefined
   router: AppRouter
   /** Kern und Host nennen denselben Build: die Version der App. */
   appFiles: Pick<AppFiles, 'info' | 'file' | 'bundled'>
@@ -83,14 +87,29 @@ interface Options {
 export function extensionHostParts(options: Options): Disposable &
   Shutdown & {
     host: ExtensionHost & HostRoutes
-    /** Was die Routen bekommen: die Aufsicht und die Werkzeuge „extensions“. */
-    routes: { extensionHost: ExtensionHost & HostRoutes; extensionTools: ExtensionTools }
+    /**
+     * Was die Routen bekommen: die Aufsicht, die Werkzeuge „extensions“ und der Client der API v1 für die
+     * Kern-Erweiterungen (`coreApi`, erweiterungen/19).
+     */
+    routes: { extensionHost: ExtensionHost & HostRoutes; extensionTools: ExtensionTools; coreApi: CoreApiClient }
     start(): void
     /** Das letzte Fenster der Umgebung `root` ist zu. */
     closed(root: AbsolutePath): void
   } {
-  const { parts, router, settings, userExtensions } = options
+  const { parts, router, settings, userExtensions, core } = options
   const build = options.appFiles.info().version
+  const boot = () => ({ host: { id: options.platform.id }, language: options.language.chosenLanguage() })
+  let coreServed: Disposable | undefined
+  /**
+   * Die Verbindung der Kern-Erweiterungen (erweiterungen/19): eigenes `serve` ohne `opened` (die Aufsicht hält sie nie
+   * für den Host), erst bei ihrer ersten Anfrage, auch im abgesicherten Start.
+   */
+  function connectCore() {
+    if (!core) return Promise.resolve({ reason: 'closed' as const })
+    coreServed ??= router.serve(core, { build, boot: boot(), scopes: options.scopes })
+    return core.connect(build)
+  }
+  const coreApi = coreApiClient(connectCore, boot)
   const switchEvents = createExtensionSwitchEvents({
     events: options.events,
     settings,
@@ -126,7 +145,8 @@ export function extensionHostParts(options: Options): Disposable &
     if (key === 'pluginSwitches') void host.refresh()
   })
   const unwatchSlow = options.liveEvents.onSlowConsumer((connection, cursor) => {
-    if (connection.kind === 'extension-host') host.slowConsumer(cursor)
+    // Die Kern-Verbindung hat dieselbe Art, wird aber nie getrennt; sie zählt nie für den Host.
+    if (connection.kind === 'extension-host' && !connection.core) host.slowConsumer(cursor)
   })
   let relaunch: boolean | undefined
   const routed: ExtensionHost & HostRoutes = {
@@ -139,11 +159,10 @@ export function extensionHostParts(options: Options): Disposable &
   }
   return {
     host: routed,
-    routes: { extensionHost: routed, extensionTools: tools },
+    routes: { extensionHost: routed, extensionTools: tools, coreApi },
     start() {
       if (!parts) return
-      const boot = { host: { id: options.platform.id }, language: options.language.chosenLanguage() }
-      served = router.serve(parts.ipc, { build, boot, scopes: options.scopes, opened: host.opened })
+      served = router.serve(parts.ipc, { build, boot: boot(), scopes: options.scopes, opened: host.opened })
       void userExtensions.list().then(() => host.refresh())
       void tools.resume()
     },
@@ -161,6 +180,7 @@ export function extensionHostParts(options: Options): Disposable &
       unsubscribe()
       unwatchSlow()
       served?.dispose()
+      coreServed?.dispose()
       host.dispose()
     }
   }

@@ -45,6 +45,8 @@ export function extensionEventsOf(
   const inWindow = (sender: Connection, id: string) =>
     userExtensions.manifestOf(id, registry.environmentOf(sender)?.path)
   const forSender = (sender: Connection, id: string) => {
+    // Die Kern-Erweiterungen (erweiterungen/19) haben keine eigenen Ereignisse im Manifest: nichts zu senden.
+    if (sender.core) return undefined
     if (sender.kind === 'extension-host') return inHost(id)
     return sender.kind === 'window' ? inWindow(sender, id) : undefined
   }

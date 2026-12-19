@@ -3,10 +3,11 @@
  * API v1 Teile des Kerns, die die API nicht deckt (Q21: PTY, Provider-Port, rohes Git, Fenster des Kerns). Damit das
  * nicht unbemerkt wächst, hält `ALLOWED` je Kern-Erweiterung fest, welche Glieder sie nutzen darf, jedes mit Grund.
  *
- * Gelesen wird je Haupt-Teil (`src/main/ipc/plugins/<id>/index.ts`) die Schnittstelle, die er als Teile des Kerns
- * erklärt (`parts: <Name>`): ihre Glieder, und unter `ports` je Port (`ports.<port>`). Mehr als sie erklärt, bekommt
- * er nicht (`switchMainPlugins` prüft die Typen). Ein neues Glied gibt es nur mit Eintrag und Grund hier; 30, 31, 32
- * und 36 pflegen ihre Einträge, 38 hebt Glieder in die API und baut Einträge ab.
+ * Gelesen werden je Haupt-Teil (`src/main/ipc/plugins/<id>/index.ts`) die Zugriffe auf `core`: `core.<glied>`, unter
+ * `ports` je Port (`core.ports.<port>`), auch zerlegt (`const { glied } = core`, `({ core: { glied } })`). Geht
+ * `core` als Ganzes weiter (Spread, Argument), zählt jedes Glied der Schnittstelle, die der Teil mit
+ * `CoreContext<Name>` erklärt. Ein neues Glied gibt es nur mit Eintrag und Grund hier; 30, 31, 32 und 36 pflegen ihre
+ * Einträge, 38 hebt Glieder in die API und baut Einträge ab.
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -87,21 +88,84 @@ function membersOf(declaration: ts.InterfaceDeclaration, interfaces: ReadonlyMap
   })
 }
 
-/** Die Glieder von `core`, die der Haupt-Teil in `source` erklärt: die Schnittstelle hinter `parts: <Name>`. */
-function coreMembers(source: string): readonly string[] {
-  const file = ts.createSourceFile('index.ts', source, ts.ScriptTarget.Latest, true)
+/** Die Glieder der Schnittstelle, die der Teil mit `CoreContext<Name>` erklärt; für `core` als Ganzes. */
+function declaredMembers(file: ts.SourceFile): readonly string[] {
   const interfaces = new Map(
     file.statements.filter(ts.isInterfaceDeclaration).map((declaration) => [declaration.name.text, declaration])
   )
-  const used = [...source.matchAll(/\b_?parts:\s*(\w+)/g)].map(([, name]) => name ?? '')
-  return [
-    ...new Set(
-      used.flatMap((name) => {
-        const declaration = interfaces.get(name)
-        return declaration ? membersOf(declaration, interfaces) : []
-      })
-    )
-  ]
+  const names: string[] = []
+  const visit = (node: ts.Node): void => {
+    if (ts.isTypeReferenceNode(node) && ts.isIdentifier(node.typeName) && node.typeName.text === 'CoreContext') {
+      const [first] = node.typeArguments ?? []
+      if (first && ts.isTypeReferenceNode(first) && ts.isIdentifier(first.typeName)) names.push(first.typeName.text)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return names.flatMap((name) => {
+    const declaration = interfaces.get(name)
+    return declaration ? membersOf(declaration, interfaces) : []
+  })
+}
+
+/** Die Namen in einem Muster wie `{ glied, ports: { port } }`; `ports` zerlegt je Port. */
+function patternMembers(pattern: ts.ObjectBindingPattern, all: () => readonly string[]): readonly string[] {
+  return pattern.elements.flatMap((element) => {
+    const key = element.propertyName ?? element.name
+    const name = ts.isIdentifier(key) ? key.text : ''
+    if (element.dotDotDotToken) return all()
+    if (name === 'ports' && ts.isObjectBindingPattern(element.name))
+      return patternMembers(element.name, all).map((port) => `ports.${port}`)
+    if (name === 'ports') return all().filter((member) => member.startsWith('ports.'))
+    return [name]
+  })
+}
+
+/** Was ein Zugriff auf `core` an `node` nutzt: ein Glied, ein Port oder, als Ganzes, alles Erklärte. */
+function accessAt(node: ts.Expression, all: () => readonly string[]): readonly string[] {
+  const parent = node.parent
+  if (ts.isPropertyAccessExpression(parent) && parent.expression === node) {
+    const name = parent.name.text
+    if (name !== 'ports') return [name]
+    const port = parent.parent
+    if (ts.isPropertyAccessExpression(port) && port.expression === parent) return [`ports.${port.name.text}`]
+    return all().filter((member) => member.startsWith('ports.'))
+  }
+  if (ts.isVariableDeclaration(parent) && parent.initializer === node && ts.isObjectBindingPattern(parent.name))
+    return patternMembers(parent.name, all)
+  return all()
+}
+
+/** Ist `node` die Stelle, an der ein Name nur erklärt wird (Parameter, Zerlegen, Eigenschaft), kein Zugriff? */
+function declares(node: ts.Identifier): boolean {
+  const parent = node.parent
+  return (
+    (ts.isParameter(parent) && parent.name === node) ||
+    (ts.isBindingElement(parent) && (parent.name === node || parent.propertyName === node)) ||
+    (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+    (ts.isPropertyAssignment(parent) && parent.name === node) ||
+    (ts.isPropertySignature(parent) && parent.name === node)
+  )
+}
+
+/** Die Glieder von `core`, die der Haupt-Teil in `source` nutzt. */
+function coreMembers(source: string): readonly string[] {
+  const file = ts.createSourceFile('index.ts', source, ts.ScriptTarget.Latest, true)
+  const all = () => declaredMembers(file)
+  const used: string[] = []
+  const visit = (node: ts.Node): void => {
+    // `({ core: { glied } })`: zerlegt schon im Parameter.
+    if (ts.isBindingElement(node) && ts.isIdentifier(node.propertyName ?? node.name)) {
+      const key = (node.propertyName ?? node.name) as ts.Identifier
+      if (key.text === 'core' && ts.isObjectBindingPattern(node.name)) used.push(...patternMembers(node.name, all))
+    }
+    // `context.core` oder der Name `core`, wo er gelesen wird.
+    if (ts.isPropertyAccessExpression(node) && node.name.text === 'core') used.push(...accessAt(node, all))
+    if (ts.isIdentifier(node) && node.text === 'core' && !declares(node)) used.push(...accessAt(node, all))
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return [...new Set(used)]
 }
 
 /** Was in `members` nicht erlaubt ist, und was erlaubt, aber nicht genutzt ist. */
@@ -130,12 +194,27 @@ describe('Glieder von core je Kern-Erweiterung (erweiterungen/19)', () => {
     expect(empty).toEqual([])
   })
 
-  it('ein Glied, das nicht erlaubt ist, lässt die Prüfung scheitern (Probe)', () => {
-    const probe = `
-      interface ProbeParts { ports: { processMetrics: unknown; pty: unknown }; registry: unknown; shell: unknown }
-      export const probe = defineMainPlugin(plugin, { routes: (router, parts: ProbeParts) => ({}) })
+  it('ein Glied, das nicht erlaubt ist, lässt die Prüfung scheitern: Zugriff, Zerlegen und Ganzes (Probe)', () => {
+    const access = `
+      export const probe = defineMainPlugin(plugin, {
+        provides: ({ core }: CoreContext<ProbeCore>) => core.ports.pty.spawn(core.shell),
+        routes: (router, { core }) => ({ probe: route(router, core.registry, core.ports.processMetrics) })
+      })
     `
-    expect(check('system-monitor', coreMembers(probe)).forbidden).toEqual(['ports.pty', 'shell'])
+    expect(check('system-monitor', coreMembers(access)).forbidden).toEqual(['ports.pty', 'shell'])
+    const destructured = `
+      export const probe = defineMainPlugin(plugin, {
+        routes: (router, { core: { registry, gitCli } }: CoreContext<ProbeCore>) => ({ probe: route(registry, gitCli) })
+      })
+    `
+    expect(check('system-monitor', coreMembers(destructured)).forbidden).toEqual(['gitCli'])
+    const whole = `
+      interface ProbeCore { ports: { processMetrics: unknown; pty: unknown }; registry: unknown }
+      export const probe = defineMainPlugin(plugin, {
+        provides: (context: CoreContext<ProbeCore>) => build({ ...context.core })
+      })
+    `
+    expect(check('system-monitor', coreMembers(whole)).forbidden).toEqual(['ports.pty'])
   })
 
   it('jede Kern-Erweiterung mit Haupt-Teil steht in der Liste', () => {

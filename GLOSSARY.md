@@ -451,7 +451,7 @@ _Avoid_: Plugin (in der Oberfläche, wegen der Plugins von Claude Code), Add-on,
 _English_: Extension. _Not_: Plugin, Add-on
 
 **Kern-Erweiterung**:
-Eine eingebaute Erweiterung, die mit Minimap kommt und in der festen Liste des Kerns steht, etwa die Inbox. Im Code `Plugin` aus `definePlugin` (nur Kern; Nutzer-Erweiterungen entstehen mit `manifestToPlugin`); ihr Haupt-Teil läuft im Hauptprozess, bekommt Teile des Kerns (`parts`, eine benannte Ausnahme von Q8 mit Erlaubnisliste, `tests/lint/core-glieder.test.ts`) und startet beim ersten Gebrauch; ihr Renderer-Teil hat keine Fabriken mehr, ein Befehl nennt mit `opens`, was er öffnet (erweiterungen/19). Optionale Kern-Erweiterungen lassen sich in den Einstellungen abschalten; Sessions, Terminal, Explorer, Board, Rahmen und Einrichtung gehören zum Kern selbst und sind keine.
+Eine eingebaute Erweiterung, die mit Minimap kommt und in der festen Liste des Kerns steht, etwa die Inbox. Im Code `Plugin` aus `definePlugin` (nur Kern; Nutzer-Erweiterungen entstehen mit `manifestToPlugin`); ihr Haupt-Teil läuft im Hauptprozess, nutzt die API v1 wie Nutzer-Erweiterungen und dazu intern `core` (`@internal`, eine benannte Ausnahme von Q8 mit Erlaubnisliste, `tests/lint/core-glieder.test.ts`) und startet beim ersten Gebrauch; ihr Renderer-Teil hat keine Fabriken mehr, ein Befehl nennt mit `opens`, was er öffnet (erweiterungen/19). Optionale Kern-Erweiterungen lassen sich in den Einstellungen abschalten; Sessions, Terminal, Explorer, Board, Rahmen und Einrichtung gehören zum Kern selbst und sind keine.
 _Avoid_: Core-Plugin, eingebautes Plugin
 _English_: Core extension
 

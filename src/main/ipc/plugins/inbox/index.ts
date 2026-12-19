@@ -1,6 +1,6 @@
 /**
  * Haupt-Teil der Agent Inbox (erweiterungen/08, vorher `app/inbox-lifecycle.ts`): `provides` baut ihre Dienste aus
- * ihren Ports und Teilen des Kerns, `routes` meldet ihre fünf Bereiche an, `contributes` gibt ihre Beiträge zu
+ * ihren Ports und Teilen des Kerns (`core`, erweiterungen/19) beim ersten Gebrauch, `routes` meldet ihre fünf Bereiche an, `contributes` gibt ihre Beiträge zu
  * Beenden, Hintergrund, Sessions, offenen Ordnern, Tray und der Zustellung des Workflows. Der Zusammenbau kennt die
  * Inbox nicht mehr; was sie besitzt, endet mit ihrem Bereich (Abschalten, Q11).
  */
@@ -38,7 +38,8 @@ import { routeInboxArtifacts } from '../../routes/inbox-artifacts'
 import { routeInboxExchange } from '../../routes/inbox-exchange'
 import { routeInboxJobs } from '../../routes/inbox-jobs'
 import type { MainContributions } from '../contributions'
-import { defineMainPlugin, type PluginScope } from '../define'
+import type { CoreContext, PluginScope } from '../core-context'
+import { defineMainPlugin } from '../define'
 
 /** Die Ports der Inbox: Nur sie braucht sie, darum stehen sie im Bündel der Erweiterungen (erweiterungen/05). */
 interface InboxPorts {
@@ -49,8 +50,8 @@ interface InboxPorts {
   autopilotQuestions?: AutopilotQuestionRuns
 }
 
-/** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
-interface InboxParts {
+/** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
+interface InboxCore {
   ports: InboxPorts
   policy: ProviderPolicy
   appData: AppData
@@ -122,43 +123,42 @@ export function inboxAgentDelivery(
  * schließt ihre Journale mit `closes`: Wieder eingeschaltet startet die Inbox erst danach, sonst schrieben zwei
  * Zustellungen in ein Journal (erweiterungen/08).
  */
-function provideInbox(parts: InboxParts, scope: PluginScope) {
+function provideInbox(core: InboxCore, scope: PluginScope) {
   const { own } = scope
-  const { ports, registry } = parts
-  const { file } = parts.appFiles
+  const { file } = core.appFiles
   let entries: TrayEntries | undefined
   const slot: InboxTraySlot = {
-    available: () => parts.tray.available(),
+    available: () => core.tray.available(),
     inbox(next) {
       entries = next
-      parts.tray.refresh()
+      core.tray.refresh()
     }
   }
   const { watchInbox, ...services } = createAppInbox(
     {
-      ...parts,
-      data: parts.appData,
-      platform: parts.platform.id,
-      wake: (id) => parts.studioTool.wake(id),
-      host: ports.inboxHost?.(file),
-      notify: ports.systemNotice && inboxNotice(ports.systemNotice),
+      ...core,
+      data: core.appData,
+      platform: core.platform.id,
+      wake: (id) => core.studioTool.wake(id),
+      host: core.ports.inboxHost?.(file),
+      notify: core.ports.systemNotice && inboxNotice(core.ports.systemNotice),
       focused: () => {
-        const page = registry.focusedPage()
-        return page ? registry.environmentOf(page)?.path : undefined
+        const page = core.registry.focusedPage()
+        return page ? core.registry.environmentOf(page)?.path : undefined
       }
     },
-    ports.inboxJournal(file),
-    () => parts.list,
-    ports.autopilotQuestions
+    core.ports.inboxJournal(file),
+    () => core.list,
+    core.ports.autopilotQuestions
   )
   const { inboxCoordinator, inboxDelivery } = services
   if (inboxCoordinator) own(inboxCoordinator)
   own(services.inbox)
   scope.closes({ close: async () => void (await inboxDelivery.shutdown()) })
-  const inboxBackground = own(createInboxBackground({ tray: slot, data: parts.appData, delivery: inboxDelivery }))
+  const inboxBackground = own(createInboxBackground({ tray: slot, data: core.appData, delivery: inboxDelivery }))
   function environmentOpened(root: AbsolutePath) {
     let active = true
-    const attention = watchInbox(root, (ids) => registry.showPluginAttention?.(root, ids))
+    const attention = watchInbox(root, (ids) => core.registry.showPluginAttention?.(root, ids))
     if (inboxCoordinator) void inboxBackground.change(inboxCoordinator, root, () => active)
     return {
       dispose() {
@@ -167,7 +167,7 @@ function provideInbox(parts: InboxParts, scope: PluginScope) {
       }
     }
   }
-  const contributions: MainContributions = {
+  const contributions = {
     running: () => inboxDelivery.runningCount(),
     closing: (count) => messages().inboxBackground.closing(count),
     keepsAlive: () => inboxBackground.active(),
@@ -179,29 +179,29 @@ function provideInbox(parts: InboxParts, scope: PluginScope) {
     // Die Gespräche der Prüfung für den Workflow; ohne Koordinator keine, wie ohne Inbox.
     ...(inboxCoordinator && {
       reviewInbox: {
-        current: (root) => services.inbox.current(root),
-        reviewRoot: (context) => inboxCoordinator.reviewRoot(context)
+        current: (root: AbsolutePath) => services.inbox.current(root),
+        reviewRoot: (context: Parameters<typeof inboxCoordinator.reviewRoot>[0]) => inboxCoordinator.reviewRoot(context)
       }
     })
-  }
+  } satisfies MainContributions
   return { ...services, inboxBackground, contributions }
 }
 
 export const inboxMain = defineMainPlugin(inboxPlugin, {
-  provides: (parts: InboxParts, _used, scope) => provideInbox(parts, scope),
-  routes: (router, parts: InboxParts, { provided }) => {
-    const services = { ...parts, ...provided }
+  provides: (context: CoreContext<InboxCore>) => provideInbox(context.core, context),
+  routes: (router, { core }, { provided }) => {
+    const services = { ...core, ...provided }
     return {
       inbox: routeInbox(
         router,
         provided.inbox,
-        parts.registry,
-        parts.scopes.scopeOf,
+        core.registry,
+        core.scopes.scopeOf,
         provided.inboxDelivery,
-        parts.files,
-        parts.appData,
+        core.files,
+        core.appData,
         provided.inboxWriter,
-        (id) => parts.list.sessionHistory(id),
+        (id) => core.list.sessionHistory(id),
         provided.autopilotInbox,
         provided.inboxCoordinator,
         provided.inboxAccess,
@@ -213,5 +213,16 @@ export const inboxMain = defineMainPlugin(inboxPlugin, {
       inboxJobs: routeInboxJobs(router, services)
     }
   },
-  contributes: ({ provided }) => provided.contributions
+  // Je Beitrag der Weg zu ihrem Dienst; welche es gibt, steht so ohne Start fest (erweiterungen/19).
+  contributes: {
+    running: ({ provided }) => provided.contributions.running(),
+    closing: ({ provided }, count) => provided.contributions.closing(count),
+    keepsAlive: ({ provided }) => provided.contributions.keepsAlive(),
+    ownSessions: ({ provided }) => provided.contributions.ownSessions(),
+    environmentOpened: ({ provided }, root) => provided.contributions.environmentOpened(root),
+    tray: ({ provided }) => provided.contributions.tray(),
+    trayArrived: ({ provided }) => provided.contributions.trayArrived(),
+    agentDelivery: ({ provided }, environment, message) => provided.contributions.agentDelivery(environment, message),
+    reviewInbox: ({ provided }) => provided.contributions.reviewInbox
+  }
 })

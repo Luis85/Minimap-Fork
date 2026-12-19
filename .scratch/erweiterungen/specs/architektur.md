@@ -44,12 +44,11 @@ export const inbox = definePlugin({
 })
 
 // src/main/ipc/plugins/inbox.ts: Haupt-Teil (Spike 02: nicht unter src/main/plugins/)
+// Form seit erweiterungen/19: Kontextobjekt { api, own, closes, used, core }, gestartet beim ersten Gebrauch.
 export const inboxMain = defineMainPlugin(inbox, {
-  start(api, scope) {                            // api: dieselbe Fläche wie für Nutzer (Q21)
-    const service = createAppInbox(api)
-    scope.own(service)
-    return { handlers: inboxHandlers(service) }
-  }
+  provides: ({ api, own, core }: CoreContext<InboxCore>) => own(createAppInbox(core)),  // api: dieselbe Fläche wie für Nutzer (Q21); core: intern (Ausnahme von Q8)
+  routes: (router, { core }, { provided }) => ({ inbox: routeInbox(router, provided, core.registry) }),
+  contributes: { running: ({ provided }) => provided.runningCount() }   // Satz von Funktionen, Schlüssel ohne Code (Q17)
 })
 
 // src/renderer/src/plugins/inbox.ts: Renderer-Teil
@@ -59,8 +58,8 @@ export const inboxRenderer = defineRendererPlugin(inbox, {
 })
 
 export const corePlugins = [systemMonitor, inbox, canvas, worktrees /* … */] as const
-// Spike 02: drei Listen derselben Reihenfolge (corePlugins in shared, mainPlugins, rendererPlugins),
-// Haupt- und Renderer-Teile je mit `satisfies MainPartsOf<…>` bzw. `RendererPartsOf<…>`.
+// erweiterungen/19: mainPlugins und rendererPlugins sind Sätze nach `id` (`satisfies MainPartsById<…>` bzw.
+// `RendererPartsById<…>`); die Folge gibt corePlugins (`inPluginOrder`).
 ```
 
 Abweichungen nach [Spike 02](../research/spike-02.md): `routes(router, parts)` liefert je Bereich ein `Disposable` statt `start(api, scope) → { handlers }` (die vorhandenen `route…`-Funktionen bleiben; die Form mit Handler-Objekt kommt mit API v1); Kern-Erweiterungen behalten ihre Bereiche, Kanäle, Befehls-IDs und Einstellungsschlüssel (`ext.<id>.*` und `<id>.<key>` nur für Nutzer-Erweiterungen); Befehlstitel lesen den eigenen Katalog; Seiten tragen `filter`, `hidden` und `component` oder `load`; ein Befehl nennt seinen Platz in Menü und Übersicht mit `before`; neue fallow-Zone `renderer-plugins`. Erste Kern-Erweiterung ist der Systemmonitor (04), die Inbox folgt in 08.

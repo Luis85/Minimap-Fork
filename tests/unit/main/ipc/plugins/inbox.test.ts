@@ -27,7 +27,7 @@ function parts() {
     scopes: createConnectionScopes(() => {}),
     tray: { available: () => false, refresh: vi.fn() },
     log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() }
-  } as unknown as Parameters<typeof inboxMain.routes>[1]
+  } as unknown as Parameters<typeof inboxMain.routes>[1]['core']
 }
 
 function start() {

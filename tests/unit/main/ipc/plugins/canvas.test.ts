@@ -10,6 +10,7 @@ import { absolutePath, entryPath } from '@src/shared/brands'
 import { canvas } from '@src/shared/contract/canvas'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
+import { coreContext } from '@src/main/ipc/plugins/core-context'
 
 const scopes = createConnectionScopes(vi.fn())
 afterEach(() => scopes.dispose())
@@ -24,9 +25,17 @@ function setUp() {
     scopes,
     log: { error: vi.fn() }
   }
-  const own = { scope: { own: vi.fn(<T>(resource: T) => resource) } }
-  const provided = canvasMain.provides!(parts, {} as never, own.scope as never)
-  const route = routeHarness((router) => canvasMain.routes(router, parts, { provided, used: {} as never }))
+  const scope = { own: vi.fn(<T>(resource: T) => resource), closes: vi.fn(<T>(resource: T) => resource) }
+  const context = coreContext({
+    id: 'canvas',
+    uses: [],
+    client: undefined,
+    scope: scope as never,
+    used: {},
+    core: parts
+  })
+  const provided = canvasMain.provides!(context)
+  const route = routeHarness((router) => canvasMain.routes(router, context, { provided, used: {} as never }))
   return { files, route }
 }
 

@@ -25,19 +25,19 @@ const chat = definePlugin({ id: 'chat', contract: { chat: { say } }, uses: ['sto
 
 const built = vi.fn<(what: string) => void>()
 const storeMain = defineMainPlugin(store, {
-  provides: (_parts, _used, scope) => {
+  provides: ({ own }) => {
     built('store')
     const prefix = { value: 'store:' }
-    scope.own({ dispose: () => built('store-ende') })
+    own({ dispose: () => built('store-ende') })
     return prefix
   },
-  routes: (router, _parts, { provided }) => ({
+  routes: (router, _context, { provided }) => ({
     store: router.area(store.contract.store, { get: (input) => `${provided.value}${input}` })
   })
 })
 const chatMain = defineMainPlugin(chat, {
   uses: { store: storeMain },
-  routes: (router, _parts, { used }) => ({
+  routes: (router, _context, { used }) => ({
     chat: router.area(chat.contract.chat, { say: (input) => `${used.store.value}${input}` })
   })
 })
@@ -107,7 +107,7 @@ describe('Schalter der Haupt-Teile (erweiterungen/07, Q11)', () => {
     const ended = vi.fn()
     const broken = definePlugin({ id: 'kaputt', contract: { kaputt: { ping: brokenPing } }, ...base })
     const brokenMain = defineMainPlugin(broken, {
-      provides: (_parts, _used, scope) => void scope.own({ dispose: ended }),
+      provides: ({ own }) => void own({ dispose: ended }),
       routes: () => {
         throw new Error('Routen kaputt')
       }
@@ -135,13 +135,13 @@ describe('Schalter der Haupt-Teile (erweiterungen/07, Q11)', () => {
         if (fail) throw new Error('Dienst kaputt')
         return { value: 'neu:' }
       },
-      routes: (router, _parts, { provided }) => ({
+      routes: (router, _context, { provided }) => ({
         store: router.area(store2.contract.store, { get: (input) => `${provided.value}${input}` })
       })
     })
     const user = defineMainPlugin(chat, {
       uses: { store: flaky },
-      routes: (router, _parts, { used }) => ({
+      routes: (router, _context, { used }) => ({
         chat: router.area(chat.contract.chat, { say: (input) => `${used.store.value}${input}` })
       })
     })
@@ -167,9 +167,9 @@ describe('Schalter der Haupt-Teile (erweiterungen/07, Q11)', () => {
     let finish = () => {}
     const slow = definePlugin({ id: 'langsam', contract: { langsam: { ping: slowPing } }, ...base })
     const slowMain = defineMainPlugin(slow, {
-      provides: (_parts, _used, scope) => {
+      provides: ({ closes }) => {
         built('langsam')
-        scope.closes({ close: () => new Promise<void>((done) => (finish = done)) })
+        closes({ close: () => new Promise<void>((done) => (finish = done)) })
       },
       routes: (router) => ({ langsam: router.area(slow.contract.langsam, { ping: (input) => input }) })
     })

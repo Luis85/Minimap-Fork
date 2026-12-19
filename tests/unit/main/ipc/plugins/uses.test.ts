@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { request } from '@src/shared/contract/define'
 import { definePlugin } from '@src/shared/plugins/define'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
+import type { CoreContext } from '@src/main/ipc/plugins/core-context'
 import { defineMainPlugin } from '@src/main/ipc/plugins/define'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { fakePage } from '@tests/fakes/connection'
@@ -19,24 +20,24 @@ const reader = definePlugin({ ...plugin('reader', ['store']), contract: { reader
 const started = vi.fn<(id: string) => void>()
 const ended = vi.fn<(id: string) => void>()
 const storeMain = defineMainPlugin(store, {
-  provides: (parts: { initial: number }, _used, scope) => {
+  provides: ({ core, own }: CoreContext<{ initial: number }>) => {
     started('store')
-    scope.own({ dispose: () => ended('store') })
-    const words = new Map<string, number>([['start', parts.initial]])
+    own({ dispose: () => ended('store') })
+    const words = new Map<string, number>([['start', core.initial]])
     return { lengthOf: (word: string) => words.get(word) ?? word.length }
   },
   routes: () => ({})
 })
 const readerMain = defineMainPlugin(reader, {
   uses: { store: storeMain },
-  provides: (_parts: unknown, used) => {
+  provides: ({ used }) => {
     started('reader')
     return { running: () => used.store.lengthOf('abc') }
   },
-  routes: (router, _parts, { used }) => ({
+  routes: (router, _context, { used }) => ({
     reader: router.area(reader.contract.reader, { count: (word) => used.store.lengthOf(word) })
   }),
-  contributes: ({ provided }) => ({ running: provided.running, keepsAlive: () => true })
+  contributes: { running: ({ provided }) => provided.running(), keepsAlive: () => true }
 })
 
 const log = { error: vi.fn() }
@@ -89,7 +90,7 @@ describe('Dienste zwischen Erweiterungen im Hauptprozess (erweiterungen/05)', ()
   it('die Typprüfung verlangt den genutzten Teil und kennt seinen Dienst', () => {
     defineMainPlugin(reader, {
       uses: { store: storeMain },
-      routes: (router, _parts: unknown, { used }) => ({
+      routes: (router, _context, { used }) => ({
         // @ts-expect-error Der Dienst von `store` kennt kein `size`.
         reader: router.area(reader.contract.reader, { count: () => used.store.size })
       })

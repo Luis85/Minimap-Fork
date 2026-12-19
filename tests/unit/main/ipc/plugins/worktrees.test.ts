@@ -9,6 +9,7 @@ import { absolutePath } from '@src/shared/brands'
 import { worktrees as area } from '@src/shared/contract/worktrees'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
+import { coreContext } from '@src/main/ipc/plugins/core-context'
 
 function setUp() {
   const environment = { path: absolutePath('/repo'), name: 'repo' }
@@ -26,7 +27,11 @@ function setUp() {
     worktreeHeld: held as never
   }
   const route = routeHarness((router) =>
-    worktreesMain.routes(router, parts, { provided: undefined, used: {} as never })
+    worktreesMain.routes(
+      router,
+      coreContext({ id: 'worktrees', uses: [], client: undefined, scope: {} as never, used: {}, core: parts }),
+      { provided: undefined, used: {} as never }
+    )
   )
   return { worktrees, held, shell, route }
 }

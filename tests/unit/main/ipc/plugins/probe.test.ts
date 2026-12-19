@@ -9,6 +9,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { request } from '@src/shared/contract/define'
 import { definePlugin } from '@src/shared/plugins/define'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
+import type { CoreContext } from '@src/main/ipc/plugins/core-context'
 import { defineMainPlugin, type PortsOf } from '@src/main/ipc/plugins/define'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { fakePage } from '@tests/fakes/connection'
@@ -25,24 +26,26 @@ const probe = definePlugin({
   pages: {}
 })
 
-/** Ein Port, den nur die Probe braucht: Er steht in ihren `Parts` unter `ports`. */
+/** Ein Port, den nur die Probe braucht: Er steht in ihrem `core` unter `ports`. */
 interface Gauge {
   read(): number
 }
 
 const closed = vi.fn<(root: string) => void>()
 const probeMain = defineMainPlugin(probe, {
-  provides: (parts: { ports: { gauge: Gauge } }) => ({ level: () => parts.ports.gauge.read() }),
-  routes: (router, _parts, { provided }) => ({ probe: router.area(probe.contract.probe, { level: provided.level }) }),
-  contributes: ({ provided }) => ({
-    running: provided.level,
-    closing: (count) => `${count} Proben enden.`,
-    keepsAlive: () => provided.level() > 0,
+  provides: ({ core }: CoreContext<{ ports: { gauge: Gauge } }>) => ({ level: () => core.ports.gauge.read() }),
+  routes: (router, _context, { provided }) => ({
+    probe: router.area(probe.contract.probe, { level: provided.level })
+  }),
+  contributes: {
+    running: ({ provided }) => provided.level(),
+    closing: (_own, count) => `${count} Proben enden.`,
+    keepsAlive: ({ provided }) => provided.level() > 0,
     ownSessions: async () => new Set(['probe-session' as never]),
-    environmentOpened: (root) => ({ dispose: () => closed(root) }),
-    tray: () => ({ status: `Probe · ${provided.level()}` }),
-    agentDelivery: async (root, { text }) => ({ ok: true, threadId: `${root}:${text}` })
-  })
+    environmentOpened: (_own, root) => ({ dispose: () => closed(root) }),
+    tray: ({ provided }) => ({ status: `Probe · ${provided.level()}` }),
+    agentDelivery: async (_own, root, { text }) => ({ ok: true, threadId: `${root}:${text}` })
+  }
 })
 
 const log = { error: vi.fn() }
