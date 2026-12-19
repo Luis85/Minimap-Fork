@@ -6,7 +6,15 @@ import { paneMenuCommands, type NativePaneMenu, type PaneMenuState } from '@src/
 const de = messagesFor('de')
 const ids = (entries: { id: string }[]): string[] => entries.map(({ id }) => id)
 
-const free: NativePaneMenu = { actions: true, desk: false, plan: false, viewOnly: false, ended: false, free: true }
+const free: NativePaneMenu = {
+  actions: true,
+  desk: false,
+  plan: false,
+  viewOnly: false,
+  ended: false,
+  archived: false,
+  free: true
+}
 function state(native: Partial<NativePaneMenu> = {}, fields: Partial<PaneMenuState> = {}): PaneMenuState {
   return {
     inPane: true,
@@ -100,9 +108,19 @@ describe('das ⋯-Menü einer Agenten-Session (native-agent-sessions/55)', () =>
       id: 'pane-native-delete-history',
       label: de.nativeChat.nativeManagement.deleteHistory,
       enabled: true,
-      danger: true,
-      separated: true
+      danger: true
     })
+  })
+
+  it('eine beendete Session lässt sich archivieren, eine archivierte wiederherstellen (native-agent-sessions/56)', () => {
+    const ended = menuEntries(paneMenuCommands, de, state({ ended: true, free: false }), 'win32')
+    expect(ids(ended).slice(-2)).toEqual(['pane-native-archive', 'pane-native-delete-history'])
+    expect(ended.at(-2)).toMatchObject({ label: de.sidebar.menu.archive, enabled: true, separated: true })
+    expect(ended.at(-2)).not.toHaveProperty('danger', true)
+    const archived = menuEntries(paneMenuCommands, de, state({ ended: true, archived: true, free: false }), 'win32')
+    expect(ids(archived).slice(-2)).toEqual(['pane-native-unarchive', 'pane-native-delete-history'])
+    expect(archived.at(-2)).toMatchObject({ label: de.sidebar.menu.unarchive })
+    expect(ids(menuEntries(paneMenuCommands, de, state({}), 'win32'))).not.toContain('pane-native-archive')
   })
 
   it('außerhalb der Anordnung nur, was die Session kann', () => {

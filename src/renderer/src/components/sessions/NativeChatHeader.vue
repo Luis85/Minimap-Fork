@@ -14,6 +14,7 @@ import { useSessionsStore } from '../../stores/sessions'
 import { useTerminalsStore } from '../../stores/terminals'
 import { deskKey } from '../../composables/use-native-desk'
 import { useNativeEnd } from '../../composables/use-native-end'
+import { useNativeArchive } from '../../composables/use-native-archive'
 import { nativeEnd } from '../../sessions/native-end'
 import MaximizeButton from '../frame/MaximizeButton.vue'
 import PaneCloseButton from '../frame/PaneCloseButton.vue'
@@ -69,12 +70,16 @@ const native = computed<NativePaneMenu>(() => {
     plan: !!props.draft.plan,
     viewOnly: !!props.viewOnly,
     ended: end.action === 'deleteHistory',
+    archived: !!session.value?.archived,
     free: !end.blocked
   }
 })
 const { submit } = useNativeEnd()
+const { toggle } = useNativeArchive()
 function choose(command: NativePaneCommand, trigger: HTMLElement | null) {
   if (command === 'close' || command === 'delete-history') return void submit(own.value)
+  if (command === 'archive' || command === 'unarchive')
+    return void toggle({ id: props.sessionId, archived: command === 'unarchive' })
   dialog.value?.open(command, trigger)
 }
 </script>

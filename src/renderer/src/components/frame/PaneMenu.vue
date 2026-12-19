@@ -99,6 +99,8 @@ const items = computed(() => {
     'pane-native-terminal': native('terminal'),
     'pane-native-plan': native('plan'),
     'pane-native-close': native('close'),
+    'pane-native-archive': native('archive'),
+    'pane-native-unarchive': native('unarchive'),
     'pane-native-delete-history': native('delete-history'),
     'pane-beside': () => pane !== undefined && drag.openPicker(pane),
     'pane-right-sidebar': () => {

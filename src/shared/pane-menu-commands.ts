@@ -12,6 +12,8 @@ export interface NativePaneMenu {
   viewOnly: boolean
   /** Beendet: „Verlauf lokal löschen“ statt Beenden. */
   ended: boolean
+  /** Archiviert: „Wiederherstellen“ statt „Archivieren“ (native-agent-sessions/56). */
+  archived: boolean
   /** Frei: Beenden geht; sonst nennt es den Grund. */
   free: boolean
 }
@@ -142,6 +144,16 @@ export const paneMenuCommands = {
     section: 'stop',
     danger: true
   },
+  'pane-native-archive': {
+    title: (m) => m.sidebar.menu.archive,
+    visible: (s) => !!s.native?.ended && !s.native.archived,
+    section: 'stop'
+  },
+  'pane-native-unarchive': {
+    title: (m) => m.sidebar.menu.unarchive,
+    visible: (s) => !!s.native?.ended && s.native.archived,
+    section: 'stop'
+  },
   'pane-native-delete-history': {
     title: (m) => m.nativeChat.nativeManagement.deleteHistory,
     visible: (s) => !!s.native?.ended,
@@ -156,5 +168,5 @@ export type NativePaneCommand = keyof typeof paneMenuCommands extends infer Id
     ? Name
     : never
   : never
-/** Die Aktionen der Agenten-Session im Menü: alles außer Beenden und Löschen. */
-export type NativeSessionAction = Exclude<NativePaneCommand, 'close' | 'delete-history'>
+/** Die Aktionen der Agenten-Session im Menü: alles außer Beenden, Löschen und Archiv. */
+export type NativeSessionAction = Exclude<NativePaneCommand, 'close' | 'delete-history' | 'archive' | 'unarchive'>

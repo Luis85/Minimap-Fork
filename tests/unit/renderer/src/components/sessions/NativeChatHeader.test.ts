@@ -31,7 +31,7 @@ afterEach(async () => {
   for (const wrapper of mounted.splice(0)) wrapper.unmount()
 })
 
-function header(status: SessionStatus = 'free', pane?: PaneId) {
+function header(status: SessionStatus = 'free', pane?: PaneId, archived = false) {
   const mountedHeader = mountWithApp(NativeChatHeader, {
     props: {
       pane,
@@ -48,7 +48,7 @@ function header(status: SessionStatus = 'free', pane?: PaneId) {
     attach: true
   })
   mounted.push(mountedHeader.wrapper)
-  useSessionsStore(mountedHeader.pinia).sessions = [{ ...agent, status }]
+  useSessionsStore(mountedHeader.pinia).sessions = [{ ...agent, status, archived }]
   return mountedHeader
 }
 const entries = (wrapper: ReturnType<typeof header>['wrapper']) =>
@@ -160,5 +160,22 @@ describe('Kopfzeile einer Agenten-Session (native-agent-sessions/55)', () => {
     dialogs.answer(true)
     await flushPromises()
     expect(api.native.deleteHistory).toHaveBeenCalledWith(sessionId)
+  })
+
+  it('archiviert eine beendete Session über ⋯ und stellt eine archivierte wieder her (native-agent-sessions/56)', async () => {
+    const { wrapper, api } = header('ended')
+    api.answer(native.archive, () => ({ value: true }))
+    await wrapper.get('button.pane-more').trigger('click')
+    await wrapper.get('[data-command=pane-native-archive]').trigger('click')
+    await flushPromises()
+    expect(api.native.archive).toHaveBeenCalledWith(sessionId)
+
+    const restored = header('ended', undefined, true)
+    restored.api.answer(native.unarchive, () => ({ value: true }))
+    await restored.wrapper.get('button.pane-more').trigger('click')
+    expect(entries(restored.wrapper)).not.toContain('pane-native-archive')
+    await restored.wrapper.get('[data-command=pane-native-unarchive]').trigger('click')
+    await flushPromises()
+    expect(restored.api.native.unarchive).toHaveBeenCalledWith(sessionId)
   })
 })
