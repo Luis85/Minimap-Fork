@@ -63,8 +63,7 @@ import { routeNative } from './native'
 import { routeBrowser } from './browser'
 import { scheduledChecks } from './native-automation'
 import { routePreview } from './preview'
-import { routeProviders } from './providers'
-import { routeOllama } from './ollama'
+import { routeProviderSection } from './provider-routes-parts'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
 import { routeRecent } from './recent'
 import { routeSearch } from './search'
@@ -307,17 +306,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         parts.preview,
         parts.extensions
       ),
-      routeProviders(
-        router,
-        parts.providers,
-        registry,
-        scopeOf,
-        parts.policy,
-        parts.preferences,
-        system.dialog,
-        list?.invalidateSessionMetadata
-      ),
-      routeOllama(router, parts.ollama),
+      ...routeProviderSection(router, parts, registry, scopeOf, system.dialog, list?.invalidateSessionMetadata),
       routeNewSession(router, { ...newSessionParts, checkout }),
       routeExplorer(router, {
         host: platform.id,
