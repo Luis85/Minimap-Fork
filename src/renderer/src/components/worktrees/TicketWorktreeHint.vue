@@ -18,7 +18,8 @@ const environment = useEnvironmentStore()
 const worktree = computed(() => {
   const root = shownRoot(props.ticket)
   const folder = environment.environment?.path
-  if (!root || (folder !== undefined && sameFolder(root, folder, pathPlatformFor(api.host.id)))) return undefined
+  if (!root || root === folder) return undefined
+  if (folder !== undefined && sameFolder(root, folder, pathPlatformFor(api.host.id))) return undefined
   return root
 })
 </script>

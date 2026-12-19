@@ -396,6 +396,7 @@
       "tests/unit/renderer/src/composables/use-step-announcer.test.ts",
       "tests/unit/renderer/src/components/frame/EnvironmentView.worktree*.test.ts",
       "tests/unit/renderer/src/components/frame/SidePanel.worktrees.test.ts",
+      "tests/unit/renderer/src/components/worktrees/**",
       "tests/unit/renderer/src/components/sessions/WorktreeCommitList.test.ts",
       "tests/unit/renderer/src/components/sessions/WorktreeDetails.test.ts",
       "tests/unit/renderer/src/components/sessions/WorktreeList.step.test.ts",
