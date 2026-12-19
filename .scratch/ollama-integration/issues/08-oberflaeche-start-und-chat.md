@@ -1,5 +1,5 @@
 ---
-stage: build
+stage: verify
 ---
 # 08: Oberfläche: Startdialog, Zustände und Chat
 
@@ -18,7 +18,7 @@ stage: build
 - [x] Startdialog nach dem Clickdummy; die gemeinsame Auswahl kommt ohne eigene Verzweigung aus.
 - [x] Zustände „nicht installiert“, „läuft nicht“, „Keine Modelle“, „Kein Modell mit Werkzeugen“ mit kopierbarem `ollama pull` (G19), jeweils als Wort.
 - [x] Im Chat Kontextfüllung, Tokens und „lokal“ statt Kosten (G21), „Nur Chat“ und erteilte Erlaubnisse als Wort.
-- [ ] Live-Prüfung mit `npm run live` und E2E-Journey gegen den Fake.
+- [x] Live-Prüfung mit `npm run live` und E2E-Journey gegen den Fake.
 
 ## Comments
 
@@ -26,3 +26,4 @@ stage: build
 - 2026-12-19, Orchestrator: Review-Befunde behoben (Commits 482f1b099 bis 1b0d55d7e): Fußzeile zeigt „Kontingente · Ollama · lokal“, Modell nach dem ersten Lauf gesperrt (G22), „Nur Chat“ aus dem Modell der Session. Tokens in den Summen je Ticket (G21) bleiben offen: Die Summen je Ticket gibt es noch für keinen Anbieter, sie kommen mit dem Kostenbuch (Branch `feature/kosten-fix1`, kosten/02–07); dann zählt eine Quelle für Ollama die `usage`-Ereignisse ohne Betrag.
 - 2026-12-19, Orchestrator: CI grün auf d4e48f047 (Lauf 50478208963, https://github.com/MichaelKayos/Minimap/actions/runs/50478208963), nach einem Wiederholungslauf: Beim ersten Versuch scheiterte `jobs/16-minimap-einstellen/leiste-anpassen.e2e.mjs` mit „Fenster laden: ERR_FAILED (-2)“ vor dem Fall, beim zweiten bestand er (Flake, nicht von diesem Branch). Die E2E-Journey `mit-ollama-arbeiten` bestand in CI. `quality:change -- --base origin/main` ohne neuen Befund. Haken gesetzt für 1, 2, 3 von 4. Bleibt in der Baustufe. Offen: Kriterium 4, die Live-Prüfung zeigte nur den Startdialog bei 1200 px, nicht den Chat (zu wenig Speicher für ein echtes Modell); die E2E-Journey bestand in CI. Tokens in den Summen je Ticket warten auf das Kostenbuch. Von Hand prüfen: Startdialog und Chat mit einem echten Modell gegen den Clickdummy.
 - 2026-12-19, Orchestrator: Kriterium 4 nach G31: Live-Prüfung des Chats gegen den Ollama-Ersatz; der Lauf mit echtem Modell wandert in 12.
+- 2026-12-19, Orchestrator: Live-Prüfung nach G31 gegen den Ollama-Ersatz bei 1280 und 1030 px (Startdialog, Freigabe mit Diff, Antwort, „328 ein · 34 aus“, „lokal“, Modell gesperrt, „Anbieter › Ollama“, Fußzeile „Kontingente · Ollama · lokal“): alles wie erwartet; E2E-Journey grün in CI (Lauf 50485641247 auf c2d513610). Kriterium 4 abgehakt, in „Nachprüfen“. Gesehene Abweichungen vom Clickdummy: „Denken“ bei Modellen ohne Denken ausgeblendet statt gesperrt (so gebaut); „Denken“ heißt im Chat „Aufwand“, der Tooltip des Modells nennt „ollama“ klein, die Werkzeugzeile sagt „Anbieterpatch“, die Einstellungen zeigen „läuft nicht“ als Satz statt als Wort (werden nachgezogen). Hinweis: Mit git unter 2.45 sagt der Dialog nur „Für diesen Ordner nicht freigegeben“.
