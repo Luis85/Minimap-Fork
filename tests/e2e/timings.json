@@ -86,5 +86,6 @@
   "jobs/14-ablaeufe-fuer-agenten-entwerfen/ablauf-freigeben-und-ausfuehren.e2e.mjs": 9.3,
   "jobs/15-tastenkuerzel-nachschlagen/uebersicht-oeffnen.e2e.mjs": 9.9,
   "jobs/16-minimap-einstellen/einstellungen-oeffnen.e2e.mjs": 5.1,
-  "jobs/16-minimap-einstellen/vorgabe-des-anbieters.e2e.mjs": 5.7
+  "jobs/16-minimap-einstellen/vorgabe-des-anbieters.e2e.mjs": 5.7,
+  "jobs/17-produkte-im-studio-entwickeln/designsystem-am-prototyp.e2e.mjs": 1.7
 }
