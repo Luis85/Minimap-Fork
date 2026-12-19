@@ -94,6 +94,9 @@ async function seeded(board?: BoardFeed) {
     undefined,
     true
   )
+  // Die Bindung selbst ist ein Fakt (62.1); die Fälle hier beginnen nach ihr.
+  await route.contexts.settled()
+  route.sent.splice(0)
   return { route, id }
 }
 
@@ -122,7 +125,13 @@ describe('Route der technischen Ereignisse (M15, Ticket 62)', () => {
       { page: 1, channel: 'work-contexts.changed', value: { id, revision: 2 } }
     ])
     expect(await route.call(workContextEvents.facts, { id }, page(1))).toMatchObject({
-      value: { facts: [{ kind: 'test', outcome: 'passed', state: 'applied', revision: 2 }], decisions: [] }
+      value: {
+        facts: [
+          { kind: 'session', source: 'minimap', state: 'recorded' },
+          { kind: 'test', outcome: 'passed', state: 'applied', revision: 2 }
+        ],
+        decisions: []
+      }
     })
     expect(await route.call(workContextEvents.facts, { id }, page(2))).toEqual({ reason: 'no-environment' })
   })
@@ -133,7 +142,12 @@ describe('Route der technischen Ereignisse (M15, Ticket 62)', () => {
     route.hear(passed)
     await route.contexts.settled()
     expect(await route.call(workContextEvents.facts, { id }, page(1))).toMatchObject({
-      value: { facts: [{ state: 'held' }] }
+      value: {
+        facts: [
+          { kind: 'session', state: 'recorded' },
+          { kind: 'test', state: 'held' }
+        ]
+      }
     })
     expect(await route.call(workContextEvents.settleHeld, { id, decision: 'take' }, page(1))).toMatchObject({
       value: { state: 'active', revision: 2 }
@@ -158,6 +172,6 @@ describe('Route der technischen Ereignisse (M15, Ticket 62)', () => {
     await route.contexts.settled()
     const facts = await route.call(workContextEvents.facts, { id }, page(1))
     if (!('value' in facts)) throw new Error('keine Fakten')
-    expect(facts.value.facts.map((fact) => fact.kind)).toEqual(['ticket', 'feature-done', 'ticket'])
+    expect(facts.value.facts.map((fact) => fact.kind)).toEqual(['session', 'ticket', 'feature-done', 'ticket'])
   })
 })
