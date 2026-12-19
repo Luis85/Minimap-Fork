@@ -29,12 +29,13 @@ describe('Ribbon-Bereiche aus der Liste (erweiterungen/18)', () => {
     expect(ribbonAreasOf([])).toEqual([])
   })
 
-  it('Inbox und Worktrees bringen als Kern-Erweiterungen ihre Bereiche mit (erweiterungen/08): dieselben sieben in derselben Folge', () => {
+  it('Inbox und Worktrees bringen als Kern-Erweiterungen ihre Bereiche mit (erweiterungen/08), der Systemmonitor seinen am Ende (systemmonitor/04)', () => {
     expect(pluginRibbonAreas.map(({ id, before }) => ({ id, before }))).toEqual([
+      { id: 'monitor', before: undefined },
       { id: 'inbox', before: 'workflows' },
       { id: 'worktrees', before: 'studio' }
     ])
-    expect(RIBBON_AREAS).toEqual(core)
+    expect(RIBBON_AREAS).toEqual([...core, 'monitor'])
   })
 
   it('der Platz im Ribbon: vor dem genannten Bereich des Kerns, ohne Angabe am Ende; ein unbekannter scheitert', () => {
