@@ -1,13 +1,20 @@
 /**
  * Die Priorität ändern (workflow-board/61, Q104 in
  * `.scratch/always-on-agents/specs/rechneruebergreifend.md`): Epics und Features
- * im Feature Backlog per Ziehen oder Tastatur ordnen. Eine Bewegung schreibt
- * genau eine Liste der Konfiguration: `epics`, die `features` eines Eintrags
+ * im Feature Backlog per Ziehen oder Tastatur ordnen. Eine Bewegung ordnet
+ * genau eine Liste der Konfiguration neu: `epics`, die `features` eines Eintrags
  * oder `looseFeatures`. Ein Epic ohne Eintrag (nur über `epic:` bekannt) hat
  * keine Liste und lässt sich nicht ordnen.
+ *
+ * IDs ohne Feature hier (auf einem anderen Zweig oder Rechner) bleiben stehen.
+ * Veraltete IDs fallen weg, aber nur, wenn das Feature hier bekannt ist und
+ * woanders hingehört: in der geschriebenen Liste die Features eines anderen
+ * Epics, in den anderen Listen die Features der geschriebenen. Das ändert keine
+ * gezeigte Folge; ein Feature, das in ein früheres Epic zurückkehrt, steht dort
+ * aber am Ende statt an seiner alten Stelle (workflow-board/60).
  */
 import type { Feature, WorkflowConfig } from './model'
-import { featuresInPriority, MAX_PRIORITY_FEATURES } from './priority'
+import { featuresInPriority, listOf, MAX_PRIORITY_FEATURES } from './priority'
 
 /** Welche Liste eine Bewegung schreibt; `epic` leer für die Features ohne Epic. */
 export type PriorityList = { kind: 'epics' } | { kind: 'features'; epic: string }
@@ -55,7 +62,8 @@ export function withEpicOrder(config: WorkflowConfig, next: readonly string[]): 
 /**
  * Neue Reihenfolge der Features eines Epics (`epic`) oder ohne Epic (`''`):
  * `shown` ist die gezeigte Folge; geschrieben wird die ganze Liste in der Folge
- * der Priorität, mit den ausgeblendeten Features an ihrem Platz.
+ * der Priorität, mit den ausgeblendeten Features und den hier unbekannten IDs an
+ * ihrem Platz. Die Features dieser Liste fallen aus den anderen Listen.
  */
 export function withFeatureOrder(
   config: WorkflowConfig,
@@ -64,13 +72,20 @@ export function withFeatureOrder(
   shown: readonly string[]
 ): { config: WorkflowConfig } | { reason: 'unlisted' } {
   if (epic && !config.epics.some((entry) => entry.id === epic)) return { reason: 'unlisted' }
-  const full = featuresInPriority(features, epic, config).map(({ id }) => id)
+  const known = new Set(features.map(({ id }) => id))
+  const members = featuresInPriority(features, epic, config).map(({ id }) => id)
+  const own = new Set(members)
+  const kept = listOf(epic, config).filter((id) => !known.has(id) || own.has(id))
+  const full = [...kept, ...members.filter((id) => !kept.includes(id))]
   const list = placed(full, shown).slice(0, MAX_PRIORITY_FEATURES)
-  if (!epic) return { config: { ...config, looseFeatures: list } }
+  const others = (ids: readonly string[]): string[] => ids.filter((id) => !own.has(id))
   return {
     config: {
       ...config,
-      epics: config.epics.map((entry) => (entry.id === epic ? { ...entry, features: list } : entry))
+      epics: config.epics.map((entry) =>
+        entry.id === epic ? { ...entry, features: list } : { ...entry, features: others(entry.features) }
+      ),
+      looseFeatures: epic ? others(config.looseFeatures) : list
     }
   }
 }

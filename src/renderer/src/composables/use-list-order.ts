@@ -37,6 +37,8 @@ export function useListOrder(options: ListOrderOptions) {
     const text = m().workflow.features.priority
     const result = await board.priorityWork.move(list, next)
     if (!result.ok) {
+      // Eine weggefallene Bewegung baute auf einer abgelehnten auf; deren Grund steht schon da.
+      if (result.reason === 'dropped') return false
       notices.show({ kind: 'window', tone: 'error', text: text.refused[result.reason], ttl: NOTICE_TTL.window })
       return false
     }

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { WorkflowConfig } from '@src/shared/workflow/model'
 import { moved, placed, shifted, withEpicOrder, withFeatureOrder } from '@src/shared/workflow/priority-moves'
+import { featuresInPriority } from '@src/shared/workflow/priority'
 import { feature } from '../../builders'
 
 const titles = { inbox: 'E', clarify: 'K', ready: 'B', build: 'A', verify: 'N', closed: 'G' }
@@ -102,5 +103,69 @@ describe('withFeatureOrder: schreibt genau die Liste eines Epics oder looseFeatu
 
   it('lehnt ein Epic ohne Eintrag ab: Es hat keine Liste', () => {
     expect(withFeatureOrder(config(), features, 'aussen', ['fremd'])).toEqual({ reason: 'unlisted' })
+  })
+})
+
+describe('withFeatureOrder: fremde und veraltete IDs (workflow-board/60, 61)', () => {
+  const features = [
+    feature({ id: 'dorf', title: 'Dorf', epic: 'welt' }),
+    feature({ id: 'karte', title: 'Karte', epic: 'welt' }),
+    feature({ id: 'tiere', title: 'Tiere', epic: 'farm' }),
+    feature({ id: 'ideen', title: 'Ideen' })
+  ]
+  const withLists = (welt: string[], farm: string[], loose: string[]): WorkflowConfig => ({
+    ...config(),
+    epics: [epic('welt', welt), epic('farm', farm), epic('leer')],
+    looseFeatures: loose
+  })
+  const order = (before: WorkflowConfig, list: string, shown: string[], known = features) => {
+    const result = withFeatureOrder(before, known, list, shown)
+    if ('reason' in result) throw new Error(result.reason)
+    return result.config
+  }
+  const listOf = (next: WorkflowConfig, id: string) =>
+    id ? next.epics.find((one) => one.id === id)!.features : next.looseFeatures
+
+  it('behält IDs ohne Feature hier (anderer Zweig, anderer Rechner) an ihrem Platz', () => {
+    const next = order(withLists(['karte', 'woanders', 'dorf', 'fern'], ['tiere'], []), 'welt', ['dorf', 'karte'])
+    expect(listOf(next, 'welt')).toEqual(['dorf', 'woanders', 'karte', 'fern'])
+  })
+
+  it('behält unbekannte IDs auch in looseFeatures', () => {
+    const next = order(withLists([], [], ['fremd', 'ideen']), '', ['ideen'])
+    expect(listOf(next, '')).toEqual(['fremd', 'ideen'])
+  })
+
+  it('nimmt eine ID heraus, deren Feature hier bekannt ist und zu einem anderen Epic gehört', () => {
+    const next = order(withLists(['tiere', 'karte', 'dorf'], ['tiere'], []), 'welt', ['dorf', 'karte'])
+    expect(listOf(next, 'welt')).toEqual(['dorf', 'karte'])
+    // Ein Feature mit Epic steht nicht in looseFeatures.
+    const loose = order(withLists([], [], ['dorf', 'ideen']), '', ['ideen'])
+    expect(listOf(loose, '')).toEqual(['ideen'])
+  })
+
+  it('A→B→A: nach einer Bewegung im neuen Epic steht das Feature zurück im alten am Ende', () => {
+    // `tiere` stand vorn in welt und gehört jetzt zu farm.
+    const before = withLists(['tiere', 'karte', 'dorf'], ['woanders'], [])
+    const moved = order(before, 'farm', ['tiere'])
+    expect(listOf(moved, 'farm')).toEqual(['woanders', 'tiere'])
+    expect(listOf(moved, 'welt')).toEqual(['karte', 'dorf'])
+    // `tiere` kehrt nach welt zurück: am Ende, nicht an der alten Stelle.
+    const back = features.map((one) => (one.id === 'tiere' ? { ...one, epic: 'welt' } : one))
+    const shown = featuresInPriority(back, 'welt', moved).map(({ id }) => id)
+    expect(shown).toEqual(['karte', 'dorf', 'tiere'])
+  })
+
+  it('A→ohne Epic→A: eine Bewegung in looseFeatures nimmt die alte Stelle im Epic heraus', () => {
+    const before = withLists(['ideen', 'karte'], [], [])
+    const moved = order(before, '', ['ideen'])
+    expect(listOf(moved, '')).toEqual(['ideen'])
+    expect(listOf(moved, 'welt')).toEqual(['karte'])
+  })
+
+  it('lässt unbekannte IDs in den anderen Listen stehen', () => {
+    const next = order(withLists(['fern', 'karte'], ['tiere', 'woanders'], ['fremd']), 'welt', ['karte', 'dorf'])
+    expect(listOf(next, 'farm')).toEqual(['tiere', 'woanders'])
+    expect(listOf(next, '')).toEqual(['fremd'])
   })
 })
