@@ -44,7 +44,7 @@ export type OllamaModelsReason = (typeof OLLAMA_MODELS_REASONS)[number]
 export interface OllamaStatus {
   availability: OllamaAvailability
   models: OllamaModel[]
-  modelsReason?: OllamaModelsReason
+  modelsReason?: OllamaModelsReason | undefined
 }
 
 /** `num_ctx` für ein Modell: die eigene Einstellung, sonst 8192 (G7). */
