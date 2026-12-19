@@ -58,8 +58,8 @@ it('prüft den zusätzlichen Chat getrennt und blockiert ihn ohne bestätigte Sa
   expect(open).not.toHaveBeenCalled()
 })
 
-// Die gemeinsame Prüfung für den Chat verlangt einen startbaren Weg; den bringt erst ollama-integration/06.
-// Probe, Modelle und Register prüft bis dahin `tests/agent-providers/ollama-conformance.ts`.
+// Hier nur die Aufnahme ins Register. Die gemeinsame Prüfung mit startbarem Chat (`providerConformance`) und die von
+// Probe und Modellen (`ollamaConformance`) laufen in `tests/unit/main/adapters/ollama/conformance.test.ts`.
 it('nimmt Ollama nur als Chat auf, ohne Terminal und ohne Startprüfung der Terminal-Anbieter (G1)', () => {
   const { instance } = ollamaOn('linux')
   expect(instance).toEqual({ instanceId: 'ollama', native: expect.objectContaining({ id: 'ollama' }) })
