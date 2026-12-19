@@ -122,7 +122,16 @@ export const providerSettings = {
     args: 'Argumente je Zeile',
     env: 'Variablen je Zeile (NAME=Wert)',
     url: 'URL',
-    failures: { invalid: 'Eintrag ungültig', duplicate: 'Name schon vergeben' }
+    failures: {
+      invalid: {
+        name: 'Name ungültig',
+        command: 'Befehl ungültig',
+        args: 'Argumente ungültig',
+        env: 'Variable ungültig',
+        url: 'Adresse ungültig'
+      },
+      duplicate: 'Name schon vergeben'
+    }
   },
   active: 'Aktiv',
   inactive: 'Deaktiviert',

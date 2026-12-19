@@ -17,6 +17,7 @@ import {
   withServer,
   withoutServer,
   type ServerDraft,
+  type ServerFailure,
   type ServerScope
 } from '../../settings/ollama-servers'
 import { useEnvironmentStore } from '../../stores/environment'
@@ -55,7 +56,7 @@ function write(scope: ServerScope, list: readonly McpServer[]): void {
 
 /** Was das Formular gerade bearbeitet: einen neuen Server, oder einen vorhandenen (`replacing`). */
 const editing = ref<{ draft: ServerDraft; replacing?: Listed }>()
-const failure = ref<'invalid' | 'duplicate'>()
+const failure = ref<ServerFailure>()
 const keyOf = (item: Listed) => `${item.scope}:${item.server.name}`
 const editingKey = computed(() => editing.value?.replacing && keyOf(editing.value.replacing))
 
@@ -70,14 +71,14 @@ const remove = (item: Listed) => write(item.scope, withoutServer(listOf(item.sco
 function save(draft: ServerDraft): void {
   const read = serverOf(draft)
   if ('reason' in read) {
-    failure.value = read.reason
+    failure.value = read
     return
   }
   const before = editing.value?.replacing
   const moved = before && before.scope !== draft.scope
   const next = withServer(listOf(draft.scope), read.value, moved ? undefined : before?.server.name)
   if ('reason' in next) {
-    failure.value = next.reason
+    failure.value = next
     return
   }
   if (before && moved) write(before.scope, withoutServer(listOf(before.scope), before.server.name))

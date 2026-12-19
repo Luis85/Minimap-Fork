@@ -118,7 +118,16 @@ export const providerSettings = {
     args: 'Arguments, one per line',
     env: 'Variables, one per line (NAME=value)',
     url: 'URL',
-    failures: { invalid: 'Invalid entry', duplicate: 'Name already in use' }
+    failures: {
+      invalid: {
+        name: 'Invalid name',
+        command: 'Invalid command',
+        args: 'Invalid arguments',
+        env: 'Invalid variable',
+        url: 'Invalid address'
+      },
+      duplicate: 'Name already in use'
+    }
   },
   active: 'Enabled',
   inactive: 'Disabled',

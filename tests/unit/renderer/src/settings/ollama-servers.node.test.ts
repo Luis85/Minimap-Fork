@@ -38,13 +38,16 @@ describe('MCP-Server im Eintrag Ollama (ollama-integration/11)', () => {
     })
   })
 
-  it('weist einen ungültigen Entwurf mit Grund ab', () => {
-    expect(serverOf({ ...emptyDraft('all'), name: 'x' })).toEqual({ reason: 'invalid' })
-    expect(serverOf({ ...emptyDraft('all'), name: 'mit leer', command: 'node' })).toEqual({ reason: 'invalid' })
-    expect(serverOf({ ...emptyDraft('all'), name: 'x', command: 'node', env: 'OHNE_WERT' })).toEqual({
-      reason: 'invalid'
-    })
-    expect(serverOf({ ...emptyDraft('all'), name: 'x', type: 'http', url: 'ftp://a' })).toEqual({ reason: 'invalid' })
+  it('weist einen ungültigen Entwurf mit Grund und dem falschen Feld ab', () => {
+    const invalid = (field: string) => ({ reason: 'invalid', field })
+    expect(serverOf({ ...emptyDraft('all'), name: 'x' })).toEqual(invalid('command'))
+    expect(serverOf({ ...emptyDraft('all'), name: 'mit leer', command: 'node' })).toEqual(invalid('name'))
+    expect(serverOf({ ...emptyDraft('all'), name: 'x', command: 'node', env: 'OHNE_WERT' })).toEqual(invalid('env'))
+    expect(serverOf({ ...emptyDraft('all'), name: 'x', command: 'node', env: '1A=b' })).toEqual(invalid('env'))
+    expect(serverOf({ ...emptyDraft('all'), name: 'x', command: 'node', args: 'a'.repeat(5000) })).toEqual(
+      invalid('args')
+    )
+    expect(serverOf({ ...emptyDraft('all'), name: 'x', type: 'http', url: 'ftp://a' })).toEqual(invalid('url'))
   })
 
   it('fügt hinzu, ersetzt unter altem Namen und lehnt einen vergebenen Namen ab', () => {
