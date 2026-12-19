@@ -12,7 +12,8 @@ export const interactionQuiz = {
   position: (mode: string, index: number, count: number, retry: boolean) =>
     `${retry ? `${mode} · Wiederholung` : mode} · ${index} von ${count}`,
   points: (points: string) => (points === '1' ? '1 Punkt' : `${points} Punkte`),
-  ofPoints: (score: string, possible: string) => `${score} von ${possible} Punkten`,
+  ofPoints: (score: string, possible: string) =>
+    possible === '1' ? `${score} von 1 Punkt` : `${score} von ${possible} Punkten`,
   answer: 'Antwort',
   yes: 'Wahr',
   no: 'Falsch',

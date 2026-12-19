@@ -58,7 +58,7 @@ describe('Quiz im App-Rahmen', () => {
     const [item] = frame.items(ENV)
     expect(item).toMatchObject({ block: 'quiz', purpose: 'quiz', state: 'published', quizRun: { stage: 'start' } })
     expect(item?.quiz?.tasks).toHaveLength(6)
-    expect(JSON.stringify(item)).not.toMatch(/explanation|evidence|Fristen/)
+    expect(JSON.stringify(item)).not.toMatch(/correct|accepted|explanation|evidence|solution|Fristen/)
     expect(await frame.open(page, I1)).toEqual({ local: true })
   })
 

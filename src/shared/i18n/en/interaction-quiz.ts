@@ -11,7 +11,8 @@ export const interactionQuiz: InteractionQuizMessages = {
   position: (mode: string, index: number, count: number, retry: boolean) =>
     `${retry ? `${mode} · Retry` : mode} · ${index} of ${count}`,
   points: (points: string) => (points === '1' ? '1 point' : `${points} points`),
-  ofPoints: (score: string, possible: string) => `${score} of ${possible} points`,
+  ofPoints: (score: string, possible: string) =>
+    possible === '1' ? `${score} of 1 point` : `${score} of ${possible} points`,
   answer: 'Answer',
   yes: 'True',
   no: 'False',

@@ -100,14 +100,14 @@ nordlicht(({ restartAndOpenProject }) => {
         await radio('Der Agent hat noch kein Ergebnis.').check()
         await button('Antwort prüfen').click()
         await button('Auswertung').click()
-        await expect(byRole('heading', '1 von 1 Punkten', quiz())).toBeVisible()
+        await expect(byRole('heading', '1 von 1 Punkt', quiz())).toBeVisible()
       })
 
       await test.step('Versuche: der erste steht unverändert neben seiner Wiederholung', async () => {
         await history().getByText('Versuche (2)').click()
         await expect(history().getByRole('listitem')).toHaveText([
           'Versuch 1 · Lernen · 1 von 2 Punkten · Bestanden',
-          'Versuch 2 · Wiederholung von Versuch 1 · 1 von 1 Punkten · Bestanden'
+          'Versuch 2 · Wiederholung von Versuch 1 · 1 von 1 Punkt · Bestanden'
         ])
       })
 

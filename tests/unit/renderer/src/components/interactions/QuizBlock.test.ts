@@ -5,7 +5,7 @@
 import quiz from '@fixtures/agent-driven-interactions/quick/quiz.json'
 import { flushPromises } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import QuickBlock from '@src/renderer/src/components/interactions/QuickBlock.vue'
 import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
 import { interactions } from '@src/shared/contract/interactions'
@@ -41,10 +41,12 @@ function itemOf(state: QuizRunState): FrameItem {
   }
 }
 
-function mount() {
+function mount({ slow = false } = {}) {
   let state: QuizRunState = {}
   const api = createFakeApi()
-  api.answer(interactions.quiz, ({ action }) => {
+  api.answer(interactions.quiz, async ({ action }) => {
+    // Langsamer Hauptprozess: Die Antwort kommt erst, wenn schon die nächste Eingabe da ist.
+    if (slow) await new Promise((done) => setTimeout(done, 5))
     const next = applyQuizAction(model, state, action, hinted)
     if ('reason' in next) return next
     state = next.run
@@ -106,6 +108,22 @@ describe('Baustein quiz: Lernmodus', () => {
   })
 })
 
+describe('Baustein quiz: schnelle Eingaben', () => {
+  it('verliert keine Eingabe, die während einer laufenden Aktion kommt; geprüft wird die letzte', async () => {
+    const mounted = mount({ slow: true })
+    const { wrapper } = mounted
+    await startIn(mounted, 'Lernen')
+    await vi.waitFor(() => expect(wrapper.find('[data-test="quiz-task"]').exists()).toBe(true))
+    const radios = wrapper.findAll('input[type="radio"]')
+    const option = (label: string) => radios.find((each) => each.element.closest('label')?.textContent?.includes(label))
+    await option('Die Frage ist abgelehnt.')!.setValue(true)
+    await option('Der Agent hat noch kein Ergebnis.')!.setValue(true)
+    await wrapper.get('[data-test="quiz-main"]').trigger('click')
+    await vi.waitFor(() => expect(wrapper.find('[data-test="quiz-status"]').exists()).toBe(true))
+    expect(wrapper.get('[data-test="quiz-status"]').text()).toBe('Richtig')
+  })
+})
+
 describe('Baustein quiz: Selbsttest und Wiederholung', () => {
   it('hält Lösungen bis zur Abgabe zurück, zeigt fehlende Antworten in der Übersicht und wiederholt Fehler', async () => {
     const mounted = mount()
@@ -144,14 +162,14 @@ describe('Baustein quiz: Selbsttest und Wiederholung', () => {
     await pick(mounted, 'Einen Kommentar tippen')
     await click(mounted, '[data-test="quiz-main"]')
     await click(mounted, '[data-test="quiz-submit"]')
-    expect(wrapper.get('[data-test="quiz-score"]').text()).toBe('1 von 1 Punkten')
+    expect(wrapper.get('[data-test="quiz-score"]').text()).toBe('1 von 1 Punkt')
     const history = wrapper
       .get('[data-test="quiz-history"]')
       .findAll('li')
       .map((row) => row.text())
     expect(history).toEqual([
       'Versuch 1 · Selbsttest · 3 von 4 Punkten · Bestanden',
-      'Versuch 2 · Wiederholung von Versuch 1 · 1 von 1 Punkten · Bestanden'
+      'Versuch 2 · Wiederholung von Versuch 1 · 1 von 1 Punkt · Bestanden'
     ])
     expect(mounted.api.interactions.send).not.toHaveBeenCalled()
   })

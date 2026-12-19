@@ -209,7 +209,7 @@ Datei: `quiz-ueben.e2e.mjs` (agent-driven-interactions/28). Wertung, Freigabe un
 4. „Hinweis anzeigen“ → der Hinweis, noch keine Erklärung.
 5. Falsche Antwort prüfen → „Falsch“ mit Lösung, Erklärung und Beleg.
 6. „Weiter“, „1“ prüfen, „Auswertung“ → „1 von 2 Punkten“, „Bestanden“.
-7. „Fehler wiederholen“ → „Lernen · Wiederholung · 1 von 1“; richtig beantwortet → „1 von 1 Punkten“.
+7. „Fehler wiederholen“ → „Lernen · Wiederholung · 1 von 1“; richtig beantwortet → „1 von 1 Punkt“.
 8. Versuche → der erste unverändert neben seiner Wiederholung.
 9. „Neuer Versuch“ im Selbsttest → kein Hinweis, keine Rückmeldung; „Weiter“ und „Zurück“ behalten die Antwort.
 10. Übersicht ohne zweite Antwort, „Abgeben“ → „Antwort fehlt“ an der Aufgabe; „Ändern“ führt hin.

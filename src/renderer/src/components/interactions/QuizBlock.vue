@@ -28,22 +28,24 @@ const run = computed(() => props.item.quizRun)
 const frame = computed(() => props.item.quiz)
 /** Aufgaben mit Pflichtfehler; eine neue Eingabe an der Aufgabe nimmt ihn zurück. */
 const errors = ref<ReadonlySet<string>>(new Set())
-const busy = ref(false)
+/** Aktionen laufen nacheinander: Eine Eingabe während einer laufenden Aktion geht nicht verloren. */
+let queue: Promise<unknown> = Promise.resolve()
 
-async function act(action: QuizAction): Promise<boolean> {
-  if (props.locked || busy.value) return false
-  busy.value = true
-  try {
-    const refused = await store.quiz(props.item, action)
-    const task = taskOfPath(refused?.path)
-    if ('taskId' in action && action.type === 'answer') errors.value = without(errors.value, action.taskId)
-    if (task) errors.value = new Set([...errors.value, task])
-    if (!refused && (action.type === 'start' || action.type === 'retry' || action.type === 'restart'))
-      errors.value = new Set()
-    return !refused
-  } finally {
-    busy.value = false
-  }
+function act(action: QuizAction): Promise<boolean> {
+  if (props.locked) return Promise.resolve(false)
+  const next = queue.then(() => perform(action))
+  queue = next.catch(() => undefined)
+  return next
+}
+
+async function perform(action: QuizAction): Promise<boolean> {
+  const refused = await store.quiz(props.item, action)
+  const task = taskOfPath(refused?.path)
+  if (action.type === 'answer') errors.value = without(errors.value, action.taskId)
+  if (task) errors.value = new Set([...errors.value, task])
+  if (!refused && (action.type === 'start' || action.type === 'retry' || action.type === 'restart'))
+    errors.value = new Set()
+  return !refused
 }
 
 function without(set: ReadonlySet<string>, id: string): ReadonlySet<string> {
