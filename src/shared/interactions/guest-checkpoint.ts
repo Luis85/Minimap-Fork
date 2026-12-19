@@ -1,0 +1,55 @@
+/**
+ * Der Checkpoint eines Interaktionsgastes (agent-driven-interactions/09,
+ * architektur.md „Speicher und Konflikte“, vertrag.md „SDK im Gast“): Schritt,
+ * Formularwerte und Fokusanker, die eine Seite mit `minimap.saveState` meldet.
+ * Ein neuer Gast derselben Fassung bekommt ihn mit `minimap.restoreState`
+ * zurück, nach Auslagern, Andocken, Fokusmodus, Entladen oder Gastverlust.
+ *
+ * Nur begrenzte, serialisierbare Daten: kein JS-Heap, keine verschachtelten
+ * Objekte, keine Freigaben (sicherheit.md „Lokaler Zustand“). Was nicht passt,
+ * fällt ganz weg; nichts wird stillschweigend übernommen.
+ */
+import * as v from 'valibot'
+import { jsonLength } from './canonical-json'
+import { counterSchema, localIdSchema } from './ids'
+
+/**
+ * Größter JSON-Text eines Checkpoints in UTF-16-Einheiten. Gemessen in
+ * agent-driven-interactions/09 (Kommentar im Ticket): Ein Formular mit 64
+ * Feldern zu je 100 Zeichen braucht rund 8 000; jede gespeicherte Änderung
+ * schreibt die Datei der Umgebung neu, darum nicht mehr.
+ */
+export const GUEST_CHECKPOINT_MAX = 8 * 1024
+
+/** Höchstens so viele Formularwerte und Einträge je Liste. */
+const MAX_VALUES = 64
+
+const primitive = v.union([v.pipe(v.string(), v.maxLength(GUEST_CHECKPOINT_MAX)), v.number(), v.boolean(), v.null()])
+
+const guestStateSchema = v.pipe(
+  v.strictObject({
+    step: v.optional(localIdSchema),
+    values: v.optional(
+      v.pipe(
+        v.record(localIdSchema, v.union([primitive, v.pipe(v.array(primitive), v.maxLength(MAX_VALUES))])),
+        v.check((values) => Object.keys(values).length <= MAX_VALUES)
+      )
+    ),
+    focus: v.optional(localIdSchema)
+  }),
+  v.check((state) => jsonLength(state) <= GUEST_CHECKPOINT_MAX)
+)
+
+/** Was der Gast sich merkt: Schritt, Formularwerte nach Feld-ID und das Element mit dem Fokus. */
+export type GuestState = v.InferOutput<typeof guestStateSchema>
+
+/** Ein Zustand aus einer Nachricht des Gastes; `undefined`, wenn er nicht passt. */
+export function readGuestState(raw: unknown): GuestState | undefined {
+  const read = v.safeParse(guestStateSchema, raw)
+  return read.success ? read.output : undefined
+}
+
+/** Der Checkpoint im gespeicherten Stand der Ansicht: gebunden an die Fassung, die der Gast zeigte. */
+export const guestCheckpointSchema = v.strictObject({ version: counterSchema, state: guestStateSchema })
+
+export type GuestCheckpoint = v.InferOutput<typeof guestCheckpointSchema>

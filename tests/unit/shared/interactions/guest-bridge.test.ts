@@ -1,19 +1,25 @@
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
-import { BRIDGE_BINDING, GUEST_SDK_SOURCE, readGuestMessage, withGuestSdk } from '@src/shared/interactions/guest-bridge'
+import {
+  BRIDGE_BINDING,
+  GUEST_SDK_SOURCE,
+  guestSdkSource,
+  readGuestMessage,
+  withGuestSdk
+} from '@src/shared/interactions/guest-bridge'
 
 const text = (value: unknown) => JSON.stringify(value)
 const selection = { questionId: 'q1', optionIds: ['a', 'b'] }
 
 /** Das SDK in einem leeren globalen Objekt, mit einer Bindung, die mitschreibt, und Zeitgebern von Hand. */
-function sdkWith(binding: boolean) {
+function sdkWith(binding: boolean, source = GUEST_SDK_SOURCE, extra: Record<string, unknown> = {}) {
   const sent: string[] = []
   const timers: (() => void)[] = []
   const bind = () => void (context[BRIDGE_BINDING] = (message: string) => void sent.push(message))
-  const context: Record<string, unknown> = { setTimeout: (run: () => void) => void timers.push(run) }
+  const context: Record<string, unknown> = { setTimeout: (run: () => void) => void timers.push(run), ...extra }
   if (binding) bind()
-  runInNewContext(GUEST_SDK_SOURCE, context)
+  runInNewContext(source, context)
   const tick = () => timers.splice(0).forEach((run) => run())
   return {
     sent,
@@ -64,10 +70,42 @@ describe('Nachrichten aus dem Gast (vertrag.md „SDK im Gast“)', () => {
   })
 })
 
+describe('Checkpoint des Gastes (agent-driven-interactions/09)', () => {
+  const state = { step: 's2', values: { name: 'Ada', size: 3, tags: ['a', 'b'], ok: true, none: null }, focus: 'name' }
+
+  it('liest Schritt, Formularwerte und Fokusanker als Checkpoint', () => {
+    expect(readGuestMessage(text({ v: 1, kind: 'checkpoint', checkpoint: state }))).toEqual({
+      kind: 'checkpoint',
+      state
+    })
+    expect(readGuestMessage(text({ v: 1, kind: 'checkpoint', checkpoint: {} }))).toEqual({
+      kind: 'checkpoint',
+      state: {}
+    })
+  })
+
+  it('verwirft fremde Felder, verschachtelte Werte, ungültige IDs und Übergröße', () => {
+    const reject = (checkpoint: unknown) => readGuestMessage(text({ v: 1, kind: 'checkpoint', checkpoint }))
+    expect(reject({ ...state, token: 'x' })).toBeUndefined()
+    expect(reject({ values: { nested: { a: 1 } } })).toBeUndefined()
+    expect(reject({ values: { 'böse key': 1 } })).toBeUndefined()
+    expect(reject({ step: '../x' })).toBeUndefined()
+    expect(reject({ focus: '' })).toBeUndefined()
+    const many = Object.fromEntries(Array.from({ length: 65 }, (_, index) => [`f${index}`, index]))
+    expect(reject({ values: many })).toBeUndefined()
+    expect(reject({ values: { note: 'a'.repeat(9_000) } })).toBeUndefined()
+  })
+})
+
 describe('Das SDK im Gast', () => {
-  it('bietet nur select und request, eingefroren und ohne Rückgabe', () => {
+  it('bietet select, request, saveState und restoreState, eingefroren; select und request ohne Rückgabe', () => {
     const { sent, minimap } = sdkWith(true)
-    expect(Object.keys(Object.getOwnPropertyDescriptors(minimap)).sort()).toEqual(['request', 'select'])
+    expect(Object.keys(Object.getOwnPropertyDescriptors(minimap)).sort()).toEqual([
+      'request',
+      'restoreState',
+      'saveState',
+      'select'
+    ])
     expect(Object.isFrozen(minimap)).toBe(true)
     expect(minimap?.['select']?.(selection)).toBeUndefined()
     expect(minimap?.['request']?.({ action: 'refine' })).toBeUndefined()
@@ -76,6 +114,33 @@ describe('Das SDK im Gast', () => {
       { kind: 'request', action: 'refine', data: {} }
     ])
     for (const name of ['submit', 'answer', 'confirm', 'send']) expect(minimap?.[name], name).toBeUndefined()
+  })
+
+  it('saveState meldet den Checkpoint; ohne Fokusanker nimmt es das fokussierte Element mit ID', () => {
+    const document = { activeElement: { id: 'feld-2' }, readyState: 'complete' }
+    const { sent, minimap } = sdkWith(true, GUEST_SDK_SOURCE, { document })
+    expect(minimap?.['saveState']?.({ step: 's1', values: { a: 1 } })).toBeUndefined()
+    minimap?.['saveState']?.({ step: 's1', focus: 'eigen' })
+    expect(sent.map((message) => readGuestMessage(message))).toEqual([
+      { kind: 'checkpoint', state: { step: 's1', values: { a: 1 }, focus: 'feld-2' } },
+      { kind: 'checkpoint', state: { step: 's1', focus: 'eigen' } }
+    ])
+  })
+
+  it('restoreState liefert den mitgegebenen Checkpoint, sonst null; der Fokusanker bekommt den Fokus', async () => {
+    const focused: string[] = []
+    const document = {
+      readyState: 'complete',
+      activeElement: null,
+      getElementById: (id: string) => ({ focus: () => void focused.push(id) })
+    }
+    const restored = { step: 's3', values: { name: '</script><b>' }, focus: 'name' }
+    const { minimap } = sdkWith(true, guestSdkSource(restored), { document })
+    await expect(minimap?.['restoreState']?.(undefined)).resolves.toEqual(restored)
+    expect(focused).toEqual(['name'])
+    const empty = sdkWith(true)
+    await expect(empty.minimap?.['restoreState']?.(undefined)).resolves.toBeNull()
+    expect(guestSdkSource(restored)).not.toContain('</script')
   })
 
   it('hält Nachrichten, bis die Bindung kommt, in der Reihenfolge und begrenzt', () => {

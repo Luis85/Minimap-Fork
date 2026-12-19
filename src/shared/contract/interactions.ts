@@ -11,7 +11,7 @@ import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import { browserReasonSchema } from '../browser'
 import { FRAME_ACTIONS, type SentAnswer } from '../interactions/custom-page'
-import type { FrameItem } from '../interactions/frame'
+import { GUEST_ENDS, type FrameItem } from '../interactions/frame'
 import { counterSchema, interactionEventIdSchema, interactionIdSchema, localIdSchema } from '../interactions/ids'
 import { INTERACTION_STATES, MAIN_ACTION_MAX } from '../interactions/interaction'
 import { INTERACTION_REASONS } from '../interactions/reasons'
@@ -55,7 +55,8 @@ const item = schemaOf<FrameItem>()(
     guestReady: v.exactOptional(v.boolean()),
     purpose: v.exactOptional(v.picklist(['quiz', 'report'])),
     changedAt: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
-    pendingDelivery: v.exactOptional(v.picklist(['outstanding', 'offered', 'waiting']))
+    pendingDelivery: v.exactOptional(v.picklist(['outstanding', 'offered', 'waiting'])),
+    guestEnded: v.exactOptional(v.picklist(GUEST_ENDS))
   })
 )
 
@@ -82,6 +83,11 @@ export const interactions = {
   }),
   /** Der Rahmen schließt: Der Gast endet, die lokale Auswahl bleibt. */
   close: message('interactions.close', { in: target }),
+  /**
+   * Beendet die Seite dieses Fensters, ohne ihre Mithilfe (eine hängende Seite, Ticket 09). Der Rahmen bleibt
+   * offen, die Frage auch; neu geladen bekommt die Seite ihren Checkpoint zurück.
+   */
+  stopGuest: message('interactions.stop-guest', { in: target }),
   /** Senden, Ablehnen oder eigene Antwort für die gezeigte Fassung; dieselbe `eventId` sendet einmal. */
   send: request('interactions.send', {
     in: v.object({

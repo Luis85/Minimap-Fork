@@ -8,6 +8,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { interactions } from '../../../../shared/contract/interactions'
 import type { GuestProposal } from '../../../../shared/interactions/guest-bridge'
+import type { GuestState } from '../../../../shared/interactions/guest-checkpoint'
 import * as v from 'valibot'
 import { interactionEventIdSchema, interactionIdSchema } from '../../../../shared/interactions/ids'
 import { pathPlatformFor, sameFolder } from '../../../../shared/path-containment'
@@ -62,7 +63,9 @@ export interface InteractionPorts {
   interactionGuests?(
     log: Pick<Logger, 'error'>,
     proposals: (instance: string, proposal: GuestProposal) => void,
-    copies?: GuestCopies
+    copies?: GuestCopies,
+    /** Der Checkpoint, den ein neuer Gast zurückbekommt (Ticket 09). */
+    restored?: (instance: string) => GuestState | undefined
   ): BrowserHost
   /** Die unveränderlichen Stände der Pakete in den App-Daten; ohne öffnet kein Gast. */
   interactionPackages?(appFiles: AppFiles): InteractionPackages
@@ -186,7 +189,12 @@ export const CHANGE_BATCH_MS = 100
 function composeInteractionFrame(sources: FrameSources): InteractionFrame {
   const { parts, controller, log, scopeOf, own, broadcast, packages, copies } = sources
   // Vorschläge kommen erst, wenn ein Gast lädt, also nach dem Anlegen des Rahmens.
-  const host = parts.interactionGuests?.(log, (instance, proposal) => frame.propose(instance, proposal), copies)
+  const host: BrowserHost | undefined = parts.interactionGuests?.(
+    log,
+    (instance, proposal) => frame.propose(instance, proposal),
+    copies,
+    (instance): GuestState | undefined => frame.restoreOf(instance)
+  )
   const tracked = new WeakSet<object>()
   const track = (owner: Pick<WindowConnection, 'id' | 'kind' | 'pageId' | 'isClosed'>) => {
     const scope = scopeOf(owner)

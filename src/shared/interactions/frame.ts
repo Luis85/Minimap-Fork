@@ -44,7 +44,16 @@ export interface FrameItem {
   changedAt?: number
   /** Ein unbestätigter Zustellauftrag der Frage (auch einer Korrektur) mit seinem Stand (Ticket 07, 08); fehlt ohne. */
   pendingDelivery?: DeliveryStatus
+  /** Warum der Gast dieses Fensters endete, ohne dass der Rahmen schloss (Ticket 09); fehlt, solange er lebt. */
+  guestEnded?: GuestEnd
 }
+
+/**
+ * Wie ein Gast endete, während sein Rahmen offen blieb (Ticket 09): abgestürzt, vom Nutzer beendet (hängende
+ * Seite) oder als inaktiv entladen. Der nächste Gast bekommt den Checkpoint zurück.
+ */
+export const GUEST_ENDS = ['crashed', 'stopped', 'unloaded'] as const
+export type GuestEnd = (typeof GUEST_ENDS)[number]
 
 /** Eine vorgeschlagene Folgeaktion des Gastes. */
 export interface GuestRequest {
@@ -53,7 +62,10 @@ export interface GuestRequest {
 }
 
 /** Was nur der Rahmen weiß: Vorschlag des Gastes, ob dieses Fenster den Gast hat, und wann der Stand gespeichert wurde. */
-type LocalParts = Pick<FrameItem, 'proposal' | 'shownHere' | 'guestReady' | 'changedAt' | 'pendingDelivery'>
+type LocalParts = Pick<
+  FrameItem,
+  'proposal' | 'shownHere' | 'guestReady' | 'changedAt' | 'pendingDelivery' | 'guestEnded'
+>
 
 /** Die Frage im Rahmen oder `undefined`, wenn die Interaktion keine Custom-Seite ist. */
 export function frameItemOf(interaction: Interaction, draft?: string, local: LocalParts = {}): FrameItem | undefined {

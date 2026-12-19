@@ -84,6 +84,7 @@ import type { AppTray } from '../ports/app-tray'
 import type { Logger } from '../ports/logger'
 import type { AppFiles } from '../host'
 import type { GuestProposal } from '../../shared/interactions/guest-bridge'
+import type { GuestState } from '../../shared/interactions/guest-checkpoint'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import type { AppParts } from './compose'
@@ -252,6 +253,7 @@ function pluginPortsOn(system: PlatformId, processList: SharedProcessList, mainE
 /** Die Interaktionsseiten (agent-driven-interactions/02–04): Speicher, eigener Gast-Host, eigene Pipe. */
 function interactionPorts(system: PlatformId, mainEntry: string) {
   type Proposals = (instance: string, proposal: GuestProposal) => void
+  type Restore = (instance: string) => GuestState | undefined
   /**
    * Ein Gast-Host je Prozess, auch wenn die Erweiterung aus- und wieder angeht: Sein Vorrat an Partitionen merkt sich,
    * welche noch geleert wird, und gibt sie erst danach wieder aus. Vorschläge gehen an den App-Rahmen, der gerade läuft.
@@ -259,19 +261,27 @@ function interactionPorts(system: PlatformId, mainEntry: string) {
   let guests: BrowserHost | undefined
   let current: Proposals = () => {}
   let currentCopies: GuestCopies | undefined
+  let currentRestore: Restore = () => undefined
   return {
     interactionStore: (appData: AppData, sameEnvironment: (stored: string, asked: string) => boolean) =>
       createInteractionStore(appData, Date.now, sameEnvironment),
     canonicalPath: (path: string) => realpath(path).catch(() => undefined),
-    interactionGuests(log: Pick<Logger, 'error'>, proposals: Proposals, copies?: GuestCopies): BrowserHost {
+    interactionGuests(
+      log: Pick<Logger, 'error'>,
+      proposals: Proposals,
+      copies?: GuestCopies,
+      restored?: Restore
+    ): BrowserHost {
       current = proposals
       currentCopies = copies
+      currentRestore = restored ?? (() => undefined)
       guests ??= electronBrowserHost({
         log,
         policy: createInteractionPolicy({
           files: packageFiles,
           proxy: createDenyProxy(),
           proposals: (instance, proposal) => current(instance, proposal),
+          restored: (instance) => currentRestore(instance),
           // Wie `proposals`: Nach einem Neustart der Erweiterung gilt der neue Zusammenbau.
           copies: {
             of: (instance) => currentCopies?.of(instance),
