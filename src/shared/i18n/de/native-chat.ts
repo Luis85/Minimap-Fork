@@ -175,5 +175,7 @@ export const nativeChat = {
   closed: 'Session beendet',
   lost: 'Verbindung verloren · Ausgang unbekannt',
   proposal: 'Vorschlag',
-  observed: 'Beobachtete Änderung'
+  observed: 'Beobachtete Änderung',
+  /** Eine Dateiänderung, die Minimap für Ollama selbst ausgeführt hat (kein Anbieterpatch, ollama-integration/08). */
+  changed: 'Geändert'
 }

@@ -11,6 +11,7 @@ import NativeActivityNotice from './NativeActivityNotice.vue'
 import type { NativeEvent } from '../../../../shared/sessions/native-session'
 import { activityNotice } from '../../sessions/native-activity'
 import { useMessages } from '../../composables/use-i18n'
+import { targets } from '../../../../shared/provider-settings'
 const props = defineProps<{
   event: NativeEvent
   provider?: string | undefined
@@ -52,7 +53,8 @@ const origin = computed(() => {
   const sources = {
     proposal: labels.proposal,
     observed: labels.observed,
-    provider: labels.review.patch,
+    // Bei Ollama führt Minimap die Änderung selbst aus: kein Patch des Anbieters, sondern ein schlichtes „Geändert“.
+    provider: props.provider === targets.ollama.instanceId ? labels.changed : labels.review.patch,
     unknown: labels.activity.unknown
   }
   return sources[tool.value?.provenance ?? 'unknown']

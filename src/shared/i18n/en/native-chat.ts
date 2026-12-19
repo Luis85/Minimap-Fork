@@ -171,5 +171,6 @@ export const nativeChat = {
   closed: 'Session ended',
   lost: 'Connection lost · outcome unknown',
   proposal: 'Proposal',
-  observed: 'Observed change'
+  observed: 'Observed change',
+  changed: 'Changed'
 }
