@@ -71,6 +71,8 @@ export const en: Messages = {
     file: 'Allow file change?',
     question: 'Question',
     approve: 'Allow once',
+    session: 'Allow for this session',
+    granted: { file: 'Edits allowed' },
     deny: 'Decline',
     reply: 'Reply',
     waiting: 'Waiting for confirmation…',

@@ -3,6 +3,7 @@ import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-s
 import { permittedNativeProfiles, type NativeAnswer } from '../../shared/sessions/native-provider'
 import type { NativeDraft } from '../../shared/contract/native'
 import type { NativeReason } from '../../shared/sessions/native-values'
+import { grantFor } from '../../shared/sessions/native-grants'
 
 // Eine belegte Ordnerbindung lässt einen neuen Versuch zu, eine bereits versandte Antwort nicht.
 export function claimReason(reason: NativeReason): NativeReason {
@@ -80,6 +81,9 @@ export function checkedAnswer(state: NativeSnapshot, input: NativeAnswer): Nativ
   if (input.decision === 'reply' && pending.choices && !pending.choices.includes(input.text))
     return { reason: 'invalid-input' }
   if (input.decision === 'approve' && !canGrant(state.config, pending.kind)) return { reason: 'unsupported' }
+  // Für die Session nur, was auch einmal erlaubt werden darf und eine Erlaubnis kennt: Befehle bleiben einmalig.
+  if (input.decision === 'approve-session' && (!canGrant(state.config, pending.kind) || !grantFor(pending)))
+    return { reason: 'unsupported' }
   if (input.decision === 'reply' && pending.kind !== 'question') return { reason: 'unsupported' }
   return { value: pending }
 }

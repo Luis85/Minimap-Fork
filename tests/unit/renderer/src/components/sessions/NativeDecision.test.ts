@@ -108,3 +108,43 @@ it('verhindert die automatische Wiederholung von Eingabe- und Leertaste', () => 
     expect(event.defaultPrevented).toBe(true)
   }
 })
+
+function fileRequest(view: ReturnType<typeof setup>) {
+  const previous = view.wrapper.props('snapshot')
+  return view.wrapper.setProps({
+    snapshot: parse(nativeSnapshot, {
+      ...previous,
+      pending: [{ requestId: 'edit', actionId: 'edit', kind: 'file', subject: 'src/a.ts' }]
+    })
+  })
+}
+it('bietet bei Dateiänderungen „Für diese Session erlauben“ nach „Einmal erlauben“ als normalen Knopf an', async () => {
+  const view = setup('approval')
+  await fileRequest(view)
+  const { wrapper, api } = view
+  const buttons = wrapper.findAll('.actions button')
+  expect(buttons.map((button) => button.text())).toEqual(['Ablehnen', 'Einmal erlauben', 'Für diese Session erlauben'])
+  expect(wrapper.findAll('button.primary')).toHaveLength(1)
+  expect(wrapper.text()).toContain('„Für diese Session erlauben“ für alle Dateiänderungen')
+  expect(wrapper.text()).not.toContain('gilt nur für die angezeigte Aktion.')
+  await buttons[2]!.trigger('click')
+  await buttons[1]!.trigger('click')
+  expect(api.native.answer).toHaveBeenCalledOnce()
+  expect(api.native.answer).toHaveBeenCalledWith(
+    expect.objectContaining({ requestId: 'edit', subject: 'src/a.ts', decision: 'approve-session' })
+  )
+})
+it('bietet die Erlaubnis für die Session nie für Befehle, Fragen oder ohne Freigabeprofil an', async () => {
+  expect(setup('approval').wrapper.text()).not.toContain('Für diese Session erlauben')
+  const reading = setup('read-only')
+  await fileRequest(reading)
+  expect(reading.wrapper.text()).not.toContain('Für diese Session erlauben')
+  const asking = setup('approval')
+  await asking.wrapper.setProps({
+    snapshot: parse(nativeSnapshot, {
+      ...asking.wrapper.props('snapshot'),
+      pending: [{ requestId: 'q', actionId: 'q', kind: 'question', subject: 'Weiter?' }]
+    })
+  })
+  expect(asking.wrapper.text()).not.toContain('Für diese Session erlauben')
+})

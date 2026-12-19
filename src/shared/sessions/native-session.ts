@@ -79,7 +79,7 @@ export const nativeEvent = v.variant('kind', [
   v.strictObject({
     ...runEvent,
     kind: v.literal('resolved'),
-    decision: v.picklist(['approve', 'deny', 'reply', 'unknown']),
+    decision: v.picklist(['approve', 'approve-session', 'deny', 'reply', 'unknown']),
     requestId,
     actionId
   }),
