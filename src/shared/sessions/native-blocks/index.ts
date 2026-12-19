@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { identifier } from '../native-values'
 import { blockEnvelope } from './envelope'
 import { codeBlock } from './code'
+import { dataBlock, dataFits } from './data'
 import { diagramBlock } from './diagram'
 import { markdownBlock } from './markdown'
 import { mathBlock } from './math'
@@ -18,10 +19,15 @@ const registered = [
   codeBlock,
   mathBlock,
   diagramBlock,
+  dataBlock,
   unsupportedBlock
 ] as const
 
-const known = v.variant('type', registered)
+const known = v.pipe(
+  v.variant('type', registered),
+  // Prüfungen über mehrere Felder eines Typs; ein unpassender Inhalt fällt auf die Textalternative zurück.
+  v.check((block) => block.type !== 'data' || dataFits(block))
+)
 export type NativeBlock = v.InferOutput<typeof known>
 
 /** Der Vertrag zwischen Hauptprozess, Speicher und Renderer: nur registrierte Typen. */
