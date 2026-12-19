@@ -65,6 +65,7 @@ interface RunSetup {
 const DECLINED = 'The user declined this change. Do not retry it unless asked.'
 const NOT_RUN = 'Not run: the step limit of this run was reached.'
 const INTERRUPTED = 'Not run: the user interrupted the run.'
+const BROKEN_OFF = 'Not run: the reply broke off before the run could call this tool.'
 const NOT_APPROVABLE = 'Error: this call cannot be approved in this session.'
 
 // Der Server brach weg (G18): kein Wiederholen, das eigene Wort statt „Verbindung verloren“.
@@ -212,14 +213,24 @@ function account(setup: RunSetup, progress: Progress, done: OllamaChatDone, char
   return truncated || doneReason === 'length' || used >= limit
 }
 
+/**
+ * Brach die Antwort ab, nachdem schon Werkzeugaufrufe kamen, bekommt jeder eine Antwort „nicht ausgeführt“: Sonst
+ * schickte die nächste Nachricht Aufrufe ohne Ergebnis.
+ */
+function unanswered(setup: RunSetup, calls: readonly OllamaToolCall[], content: string) {
+  for (const call of calls)
+    setup.context.messages.push({ role: 'tool', content, toolCallId: call.id, toolName: call.name })
+}
+
 /** Eine Runde: Antwort des Modells, Verbrauch, Werkzeuge. Ein Ende, oder `undefined` für die nächste Runde. */
 async function nextRound(setup: RunSetup, progress: Progress): Promise<RunEnd | undefined> {
   if (setup.signal.aborted) return { kind: 'interrupted' }
   const { reply, calls, chars } = await round(setup, progress.tools)
-  if ('reason' in reply)
-    return reply.reason === 'canceled'
-      ? { kind: 'interrupted' }
-      : { kind: 'failed', reason: failureOf(reply.reason, setup, progress) }
+  if ('reason' in reply) {
+    const canceled = reply.reason === 'canceled'
+    unanswered(setup, calls, canceled ? INTERRUPTED : BROKEN_OFF)
+    return canceled ? { kind: 'interrupted' } : { kind: 'failed', reason: failureOf(reply.reason, setup, progress) }
+  }
   progress.answered = true
   // Ohne Verdichtung (G7): Voll ist voll, auch wenn die Antwort noch fertig wurde.
   if (account(setup, progress, reply.value, chars)) return { kind: 'failed', reason: 'context-full' }
