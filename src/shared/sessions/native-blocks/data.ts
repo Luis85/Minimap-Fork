@@ -11,7 +11,15 @@ const column = v.strictObject({
 })
 
 /** Ein fehlender Wert ist `null`, nie ein Ersatzwert. */
-const cell = v.nullable(v.union([v.pipe(v.number(), v.check(Number.isFinite)), v.pipe(v.string(), v.maxLength(2000))]))
+const cell = v.nullable(
+  v.union([
+    v.pipe(
+      v.number(),
+      v.check((value: number) => Number.isFinite(value))
+    ),
+    v.pipe(v.string(), v.maxLength(2000))
+  ])
+)
 
 const source = v.strictObject({
   sourceId: identifier,
