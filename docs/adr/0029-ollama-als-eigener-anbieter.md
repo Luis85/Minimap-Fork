@@ -19,6 +19,6 @@ Entschieden vom Nutzer am 19. Dezember 2026 für den Bereich [Ollama Integration
 
 **Folgen.**
 
-- Minimap trägt erstmals selbst Verantwortung für Werkzeugausführung: Freigaben, Arbeitsordner, Abbruch und „nie zwei Schreiber in einer Session“ muss der Adapter selbst sichern. Das klärt das Grilling (ollama-integration/02), bevor gebaut wird.
-- Gespräche speichert Minimap selbst, weil Ollama keine Gespräche hält.
-- Die Begriffsdefinition **Agentenanbieter** im `GLOSSARY.md` wird nach dem Grilling um diesen Fall ergänzt.
+- Minimap trägt erstmals selbst Verantwortung für Werkzeugausführung. Das Grilling vom 19. Dezember 2026 (ollama-integration/02, G1 bis G26 in der Spec) legt fest: nur nativer Chat, Werkzeuge nur im Arbeitsordner, Schreiben und Bearbeiten nur nach Freigabe mit Diff, keine Shell in der ersten Fassung, nur der lokale Server. „Nie zwei Schreiber“ sichert der vorhandene Besitzschutz.
+- Den vollen Modellkontext speichert der Adapter selbst je Gespräch in den App-Daten, weil Ollama keine Gespräche hält (G10).
+- Die Begriffsdefinition **Agentenanbieter** im `GLOSSARY.md` nennt diesen Fall.

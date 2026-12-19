@@ -6,12 +6,12 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-human
+**Status:** resolved
 
 ## Abnahmekriterien
 
-- [ ] Jede Frage unter „Offen“ in `spec.md` ist entschieden oder ausdrücklich verschoben; die Spec führt die Entscheidungen.
-- [ ] ADR 0029 und der Begriff **Agentenanbieter** im `GLOSSARY.md` sind nachgezogen.
-- [ ] Die Umsetzungstickets sind angelegt (Fundament mit Anbieter-ID, Adapter mit Verfügbarkeit und Modellen, Schleife und Werkzeuge, Oberfläche, Einstellungen, Inbox/Autopilot nach Bedarf), mit Abhängigkeiten.
+- [x] Jede Frage unter „Offen“ in `spec.md` ist entschieden oder ausdrücklich verschoben; die Spec führt die Entscheidungen.
+- [x] ADR 0029 und der Begriff **Agentenanbieter** im `GLOSSARY.md` sind nachgezogen.
+- [x] Die Umsetzungstickets sind angelegt (Fundament mit Anbieter-ID, Adapter mit Verfügbarkeit und Modellen, Schleife und Werkzeuge, Oberfläche, Einstellungen, Inbox/Autopilot nach Bedarf), mit Abhängigkeiten.
 
 ## Comments
