@@ -80,7 +80,26 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     state: "off" | "paused" | "active";
 }>];
 /** Der ganze Katalog: die Ereignisse des Kerns, dann die der Kern-Erweiterungen in der Folge von `corePlugins`. */
-export declare const coreEvents: (CoreEventEntry<"environment.opened", {
+export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
+    from: string & v.Brand<"BranchName">;
+    to: string & v.Brand<"BranchName">;
+    environment: string & v.Brand<"AbsolutePath">;
+    checkout: string & v.Brand<"CheckoutId">;
+}> | CoreEventEntry<"git.head-moved", {
+    from: string & v.Brand<"CommitHash">;
+    to: string & v.Brand<"CommitHash">;
+    branch: string & v.Brand<"BranchName">;
+    environment: string & v.Brand<"AbsolutePath">;
+    checkout: string & v.Brand<"CheckoutId">;
+}> | CoreEventEntry<"git.status-changed", {
+    state: "conflict" | "changes" | "operation" | "clean";
+    environment: string & v.Brand<"AbsolutePath">;
+    checkout: string & v.Brand<"CheckoutId">;
+}> | CoreEventEntry<"git.upstream-changed", {
+    state: "ahead" | "behind" | "none" | "diverged" | "in-sync";
+    environment: string & v.Brand<"AbsolutePath">;
+    checkout: string & v.Brand<"CheckoutId">;
+}> | CoreEventEntry<"environment.opened", {
     environment: string & v.Brand<"AbsolutePath">;
 }> | CoreEventEntry<"environment.closed", {
     environment: string & v.Brand<"AbsolutePath">;

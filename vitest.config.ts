@@ -59,6 +59,7 @@ const ioSuites = [
   'agent-inbox/thread-writer',
   'app/session-migration',
   'explorer/watch',
+  'ipc/plugins/git/events.real-git',
   'ipc/routes/studio',
   'setup/setup',
   'studio/handoff-results',

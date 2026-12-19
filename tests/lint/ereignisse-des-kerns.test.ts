@@ -22,6 +22,7 @@ import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { coreEvents, eventOwner, type CoreEventName } from '@src/shared/contract/events'
 import { CORE_EVENT_NAME, coreEvent } from '@src/shared/contract/events/define'
+import { branchName, checkoutId, commitHash } from '@src/shared/plugins/git/events'
 import { sources } from './quellen'
 
 /**
@@ -46,7 +47,11 @@ const ORIGINS: Record<CoreEventName, readonly [extension: string, origin: string
   'workflow.run-ended': ['core', 'src/main/workflows/runs/events.ts'],
   'workflow.task-started': ['core', 'src/main/workflows/monitor/dispatch.ts'],
   'workflow.task-ended': ['core', 'src/main/workflows/runs/events.ts'],
-  'workflow.activation-changed': ['core', 'src/main/workflows/triggers/storage.ts']
+  'workflow.activation-changed': ['core', 'src/main/workflows/triggers/storage.ts'],
+  'git.branch-changed': ['git', 'src/main/ipc/plugins/git/events.ts'],
+  'git.head-moved': ['git', 'src/main/ipc/plugins/git/events.ts'],
+  'git.status-changed': ['git', 'src/main/ipc/plugins/git/events.ts'],
+  'git.upstream-changed': ['git', 'src/main/ipc/plugins/git/events.ts']
 }
 
 /**
@@ -113,6 +118,24 @@ describe('Ereigniskatalog: Regeln für jeden Eintrag', () => {
       'payload.count: number',
       'payload.nested.list[]: unknown'
     ])
+  })
+
+  it('Branch-Namen, Commit-Hashes und Arbeitskopien sind Kennungen mit eigenem Schema, kein freier Text (architecture/131)', () => {
+    for (const schema of [branchName, commitHash, checkoutId]) {
+      expect(violations(schema as unknown as Inspectable)).toEqual([])
+    }
+    const accepts = (schema: v.GenericSchema, value: string) => v.is(schema, value)
+    for (const name of ['main', 'feature/x', 'minimap/board-2', '']) expect(accepts(branchName, name), name).toBe(true)
+    for (const text of ['zwei Wörter', 'a..b', '-x', 'x.lock', 'a:b', 'x/', 'Fix: login\nmore', 'x'.repeat(256)]) {
+      expect(accepts(branchName, text), text).toBe(false)
+    }
+    expect(accepts(commitHash, 'a'.repeat(40))).toBe(true)
+    expect(accepts(commitHash, 'a'.repeat(64))).toBe(true)
+    for (const text of ['abc1234', 'A'.repeat(40), 'g'.repeat(40), 'a'.repeat(41)]) {
+      expect(accepts(commitHash, text), text).toBe(false)
+    }
+    for (const id of ['', 'board-2']) expect(accepts(checkoutId, id), id).toBe(true)
+    for (const path of ['/repo/wt', 'C:\\wt', '../wt', 'a\u0000b']) expect(accepts(checkoutId, path), path).toBe(false)
   })
 
   it('die Regel der Sprache erkennt deutsche Sätze', () => {

@@ -150,6 +150,8 @@ export interface RouteDependencies {
       | 'noteUsed'
       | 'ticketWorktree'
       | 'viewsOf'
+      | 'hasViews'
+      | 'onViewsChanged'
     > &
     Pick<WorktreePreparation, 'expectsSetup'>
   /** Die Zustimmungen zur Vorbereitung je Ordner (Q34), zum Sehen und Entziehen (worktree-management/19). */
