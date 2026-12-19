@@ -8,7 +8,6 @@ import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-na
 import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { useWorkflowBoardStore } from '@src/renderer/src/stores/workflow-board'
 import { useSettingsPageStore } from '@src/renderer/src/stores/settings-page'
-import { useViewStore } from '@src/renderer/src/stores/view'
 import FeatureList from '@src/renderer/src/components/workflow/FeatureList.vue'
 import { openBoard, standardTickets } from './workflow-fixture'
 
