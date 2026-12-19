@@ -16,10 +16,11 @@ import type { EventId } from '../../../shared/brands'
 import { eventOwner, type CoreEvent } from '../../../shared/contract/events'
 import type { SubscribeReason } from '../../../shared/contract/events/subscribe'
 import type { PublishReason } from '../../../shared/contract/extension-events'
+import type { Refused } from '../../../shared/file-problem'
 import type { OwnEventSink } from '../../page/event-sink'
 
 /** Gesendet mit seiner `id`, oder nicht mit Grund. */
-export type PluginPublishResult = { readonly id: EventId } | { readonly reason: PublishReason }
+export type PluginPublishResult = { readonly id: EventId } | Refused<PublishReason>
 
 /** Sendet `name` für die Kern-Erweiterung `owner`, wenn es ihr gehört und sie es erklärt. */
 export function publishPluginEvent(
