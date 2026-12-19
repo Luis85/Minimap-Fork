@@ -90,7 +90,7 @@ describe('Fragerunde im App-Rahmen', () => {
   it('eine Rückfrage sendet nur die Schritt-ID, die Frage bleibt offen', async () => {
     const app = await created()
     for (const op of flow) step(app, op)
-    const asked = app.frame.research(fakePage(1), I1, { version: 1, eventId: eid('r1'), stepId: 'feedback' })
+    const asked = app.frame.comment(fakePage(1), I1, { version: 1, eventId: eid('r1'), stepId: 'feedback' })
     expect(asked).toMatchObject({ state: 'pending' })
     const events = app.controller.book().interactions['i1']?.events ?? []
     expect(events.map((event) => [event.kind, event.payload])).toEqual([

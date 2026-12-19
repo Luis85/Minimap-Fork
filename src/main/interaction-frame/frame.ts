@@ -418,21 +418,15 @@ export function createInteractionFrame(parts: FrameParts) {
     return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
   }
 
-  /** Ein ausdrücklicher Kommentar zu einer Zeile (Ticket 37): wie eine Aktion nur aus dem Fenster und der Fassung. */
-  function comment(owner: BrowserOwner, id: InteractionId, input: FrameComment): FrameItem | FrameRefusal {
+  /**
+   * Ein ausdrücklicher Kommentar zu einer Zeile (Ticket 37) oder eine Rückfrage zu einem Schritt der Fragerunde
+   * (Ticket 15, mit `stepId`): wie eine Aktion nur aus dem Fenster und der Fassung.
+   */
+  function comment(owner: BrowserOwner, id: InteractionId, input: FrameComment | FrameResearch) {
     claimBlock(owner, id)
     const interaction = shownTo(owner, id, input.version)
     if ('reason' in interaction) return interaction
-    const raw = commentSubmission(interaction, input)
-    return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
-  }
-
-  /** Eine Rückfrage zu einem Schritt der Fragerunde (Ticket 15): wie ein Kommentar nur aus Fenster und Fassung. */
-  function research(owner: BrowserOwner, id: InteractionId, input: FrameResearch): FrameItem | FrameRefusal {
-    claimBlock(owner, id)
-    const interaction = shownTo(owner, id, input.version)
-    if ('reason' in interaction) return interaction
-    const raw = researchSubmission(interaction, input)
+    const raw = 'stepId' in input ? researchSubmission(interaction, input) : commentSubmission(interaction, input)
     return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
   }
 
@@ -543,7 +537,6 @@ export function createInteractionFrame(parts: FrameParts) {
     send,
     select,
     comment,
-    research,
     confirmRequest,
     place,
     stop,
