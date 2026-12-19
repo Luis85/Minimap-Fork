@@ -17,6 +17,9 @@
       }
     }
   },
+  "activation": {
+    "events": ["ticket.moved"]
+  },
   "settings": {
     "nurOffen": {
       "type": "boolean",

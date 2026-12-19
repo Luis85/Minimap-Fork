@@ -10,6 +10,8 @@ import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { fakeConnection } from '@tests/fakes/connection'
 import { userExtensions } from '@src/shared/contract/user-extensions'
 import { memoryAppData } from '@tests/fakes/app-data'
+import { readManifest } from '@src/shared/extension-api/manifest'
+import { probeManifest } from '@tests/support/user-probe'
 import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
 import { recordingEvents } from '@tests/fakes/event-sink'
 
@@ -28,7 +30,9 @@ function built(withParts = true) {
     relaunch,
     tools: () => tools
   }
-  const main = { key: 'zaehler', id: 'zaehler', manifest: {} as never, code: '' }
+  const read = readManifest(probeManifest('zaehler'))
+  if ('reason' in read) throw new Error('manifest')
+  const main = { key: 'zaehler', id: 'zaehler', manifest: read.manifest, code: '' }
   const appData = memoryAppData().appData
   const development = createExtensionDevelopment({
     data: appData,

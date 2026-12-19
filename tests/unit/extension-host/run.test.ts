@@ -112,7 +112,8 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
     await vi.waitFor(() => expect(replies()).toEqual([{ call: 1, answer: { reason: 'not-running' } }]))
     call(2, 'allein')
     await vi.waitFor(() => expect(started).toEqual(['allein']))
-    expect(seen()).toEqual(['enter basis', 'load-failed basis', 'enter allein', 'enter allein'])
+    // Was der Host sagt, kommt über den Port: erst abwarten.
+    await vi.waitFor(() => expect(seen()).toEqual(['enter basis', 'load-failed basis', 'enter allein', 'enter allein']))
   })
 
   it(`hängt activate länger als ${HOST_ACTIVATE_MS} ms, ist sie load-failed, und die übrigen starten`, async () => {
@@ -129,7 +130,9 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
       await vi.advanceTimersByTimeAsync(HOST_ACTIVATE_MS)
       call(2, 'danach')
       await vi.waitFor(() => expect(later).toHaveBeenCalledOnce())
-      expect(seen()).toEqual(expect.arrayContaining(['enter haengt', 'load-failed haengt', 'enter danach']))
+      await vi.waitFor(() =>
+        expect(seen()).toEqual(expect.arrayContaining(['enter haengt', 'load-failed haengt', 'enter danach']))
+      )
     } finally {
       vi.useRealTimers()
     }

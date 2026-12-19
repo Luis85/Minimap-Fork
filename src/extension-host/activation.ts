@@ -46,6 +46,12 @@ function gatedEvents(events: HostEvents, triggers: ReadonlySet<string>) {
     arrived(event: CoreEvent): void {
       if (!open) arrivals.push(event)
     },
+    /** Gescheitert oder blockiert: nichts mehr sammeln, was nie ankommt. */
+    close(): void {
+      open = true
+      arrivals.length = 0
+      waiting.clear()
+    },
     /** Nach `activate`: jedem Handler, was er verpasste, dann live. */
     flush(): void {
       open = true
@@ -87,12 +93,16 @@ export function hostActivation(events: HostEvents, failed: (key: string) => void
       // Was sie nutzt, läuft nicht: Sie startet nicht, wie beim Start des Hosts (Q22); kein eigener Fehlschlag.
       if (!(await activate(used))) {
         entry.state = false
+        entry.gate.close()
         return false
       }
     const ready = await entry.part.activate()
     entry.state = ready
     if (ready) entry.gate.flush()
-    else failed(key)
+    else {
+      entry.gate.close()
+      failed(key)
+    }
     return ready
   }
 

@@ -34,26 +34,12 @@ interface UserRegister {
 const unregistered = (reason: string): reason is UnregisteredReason =>
   reason === 'invalid-manifest' || reason === 'name-conflict'
 
-/** Die Erweiterung aus dem Manifest; ein Manifest, das nicht gelesen ist (fremde Daten), ergibt keine. */
-function pluginOf(manifest: ExtensionManifest): Plugin | undefined {
-  try {
-    return manifestToPlugin(manifest)
-  } catch {
-    return undefined
-  }
-}
-
 /** Trägt die Instanzen gegen den Kern ein; wirft nie. */
 export function registerUserExtensions(instances: readonly Instance[]): UserRegister {
   const plugins: Plugin[] = [...corePlugins]
   const failed = new Map<string, UnregisteredReason>()
   for (const { key, manifest } of instances) {
-    const plugin = pluginOf(manifest)
-    if (!plugin) {
-      failed.set(key, 'invalid-manifest')
-      continue
-    }
-    const register = registerPlugins(corePlugins, [plugin])
+    const register = registerPlugins(corePlugins, [manifestToPlugin(manifest)])
     const reason = register.failed.get(manifest.id)
     if (reason !== undefined && unregistered(reason)) failed.set(key, reason)
     else plugins.push(...register.plugins.slice(corePlugins.length))

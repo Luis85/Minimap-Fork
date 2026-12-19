@@ -73,8 +73,6 @@ export function proxyRoutes(
   })
 }
 
-const none: ReadonlySet<SessionId> = new Set()
-
 /**
  * Die Beiträge einer Erweiterung vor ihrem Start, als ein Eintrag im Behälter: Neutrale Fragen lesen nur, was
  * schon gestartet ist (`started`); auslösende starten sie (`activate`). Danach gehen alle an die echten Beiträge.
@@ -83,6 +81,7 @@ export function lazyContributions(
   started: () => MainContributions | undefined,
   activate: () => MainContributions | undefined
 ): MainContributions {
+  const none: ReadonlySet<SessionId> = new Set()
   return {
     running: () => started()?.running?.() ?? 0,
     closing: (count) => started()?.closing?.(count) ?? '',
