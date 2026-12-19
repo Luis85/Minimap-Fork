@@ -1,8 +1,7 @@
 /**
- * Regeln der Feature-Übersicht und von „Workflow konfigurieren“, ohne Vue:
- * warum eine Spalte bleiben muss, ob ein Entwurf geändert ist und Hinweistexte mit `Code`.
+ * Regeln der Feature-Übersicht und des Abschnitts „Workflow › Board“ der Einstellungen, ohne Vue:
+ * warum eine Spalte bleiben muss, ob ein Entwurf geändert ist und Texte mit `Code`.
  */
-import type { Messages } from '../../../shared/i18n'
 import type { WorkflowConfig } from '../../../shared/workflow/model'
 
 /** Warum eine Spalte nicht entfernt werden kann, oder `undefined`: Sie kann weg. */
@@ -17,7 +16,7 @@ export function keepReason(config: WorkflowConfig, id: string, usedStages: reado
 
 /**
  * Geändert gegenüber dem gespeicherten Stand? Beide sind reine Daten aus JSON.
- * `epics` zählt nicht: Der Dialog hat dafür keine Oberfläche, und Epics ändern
+ * `epics` zählt nicht: Der Abschnitt hat dafür keine Oberfläche, und Epics ändern
  * sich an anderer Stelle (beim Speichern gilt immer der aktuelle Stand).
  */
 export function isDirty(draft: WorkflowConfig | undefined, saved: WorkflowConfig | undefined): boolean {
@@ -37,28 +36,6 @@ export function codeParts(text: string): { text: string; code: boolean }[] {
         ? { text: part.slice(1, -1), code: true }
         : { text: part, code: /^\{\{[^}]+\}\}$/.test(part) }
     )
-}
-
-/**
- * Der Hinweis im Fuß von „Workflow konfigurieren“: ein Fehler beim Speichern
- * vor dem, was das Speichern aufhält. Ohne beides keiner.
- */
-export function footerNote(
-  failure: string | undefined,
-  blocker: string | undefined
-): { text: string; error: boolean } | undefined {
-  if (failure) return { text: failure, error: true }
-  if (blocker) return { text: blocker, error: false }
-  return undefined
-}
-
-/** Der Satz zum Grund, der das Speichern aufhält (`saveBlocker`); ohne Grund keiner (infrastructure/27). */
-export function blockerNote(
-  reason: 'root' | 'title' | undefined,
-  texts: Pick<Messages['workflow']['config'], 'blockedRoot' | 'blockedTitle'>
-): string | undefined {
-  if (reason === 'root') return texts.blockedRoot
-  return reason === 'title' ? texts.blockedTitle : undefined
 }
 
 /** Die erste nicht leere Zeile einer Vorlage, für die eingeklappte Ansicht. */
