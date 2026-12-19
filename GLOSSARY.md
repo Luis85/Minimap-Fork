@@ -255,7 +255,7 @@ _Avoid_: Cache, Datenbank, Log
 _English_: Cost ledger
 
 **Kennzahlen** (einer Session; _English_: metrics):
-Was eine Session außer Tokens messbar macht: Werkzeugaufrufe (davon fehlgeschlagen), Subagenten, geänderte Dateien, hinzugefügte und entfernte Zeilen, Prompts, Turns, Verdichtungen, Skills, Websuchen, Abrufe, Werkzeugzeit, Pull Requests. Sie stehen überall, wo Kosten stehen. Die Pfade der geänderten Dateien bleiben lokal; später geteilt werden nur Zahlen.
+Was eine Session außer Tokens messbar macht: Werkzeugaufrufe (davon fehlgeschlagen), Subagenten, geänderte Dateien, hinzugefügte und entfernte Zeilen, Prompts, Turns, Verdichtungen, Skills, Websuchen, Abrufe, Werkzeugzeit, Pull Requests. Sie stehen überall, wo Kosten stehen. Die Pfade der geänderten Dateien bleiben lokal; die *Momentaufnahme fürs Team* enthält nur Zahlen.
 _Avoid_: Statistik, Telemetrie
 _English_: Metrics
 
@@ -263,6 +263,11 @@ _English_: Metrics
 Die Gruppe der Sessions mit Verbrauch, die weder über `sessions:` eines Tickets, eines Features noch über einen Epic-Link (`epic-sessions.json`) noch geerbt von einer startenden Session einem Ticket, Feature oder Epic zugeordnet sind. Ihre Summe gehört zum Ordner, aber zu keinem Ticket. Dasselbe gilt für „Ohne Epic“.
 _Avoid_: Nicht zugeordnet, Sonstige
 _English_: Without ticket
+
+**Momentaufnahme fürs Team** (_English_: team snapshot):
+Die Summen der Sessions dieses Rechners, die „Für das Team speichern“ auf der Seite „Kosten“ nach `.minimap/usage/<Bezeichnung>.json` im Ordner schreibt, nur auf Klick und ohne Commit. Wer sie per Git teilt, lässt die anderen mit „Team“ die Kosten aller Rechner je Ticket und Feature sehen. Sie enthält Zahlen, keine Titel, Prompts oder Pfade. Die *Bezeichnung* des Rechners (vorgegeben sein Hostname, änderbar neben dem Knopf) steht im Dateinamen; die eigene Datei erkennt Minimap an einer zufälligen Kennung (`machineId`). Format in `docs/agents/issue-tracker.md`.
+_Avoid_: Export, Bericht, Sync
+_English_: Team snapshot. _Not_: Export, Report
 
 **Akteur** (Produktstudio):
 Ein Beteiligter mit eigener Identität, der in einem betrachteten System eine **Rolle** einnimmt. Das kann ein Mensch, ein KI-Teammitglied, ein anderes System oder eine Maschine sein.
