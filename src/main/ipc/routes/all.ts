@@ -92,6 +92,7 @@ import { routeUserExtensions, type HostRoutes } from './user-extensions'
 import { routeExtensionHost } from './extension-host'
 import type { UserExtensions } from '../plugins/user-extensions'
 import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
+import type { EventSink } from '../../ports/event-sink'
 import type { EventJournal } from '../../ports/event-journal'
 
 /** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
@@ -102,6 +103,8 @@ export interface RouteDependencies {
   eventJournal: Pick<EventJournal, 'since'>
   /** Der Sink für eigene Ereignisse der Erweiterungen (erweiterungen/16). */
   ownEvents: OwnEventSink
+  /** Der Sink für Ereignisse des Kerns, die eine Route selbst feststellt (Workflow-Läufe, architecture/128). */
+  events: Pick<EventSink, 'publish'>
   /** Der Lader der Nutzer-Erweiterungen (erweiterungen/10), mit dem Entwicklermodus (erweiterungen/13). */
   userExtensions: Pick<
     UserExtensions,

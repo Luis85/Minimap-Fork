@@ -39,7 +39,14 @@ const ORIGINS: Record<CoreEventName, readonly [extension: string, origin: string
   'terminal.ended': ['core', 'src/main/terminal/terminals.ts'],
   'files.changed': ['core', 'src/main/environment/environment-watch.ts'],
   'extension.enabled': ['core', 'src/main/ipc/plugins/extension-switch-events.ts'],
-  'extension.disabled': ['core', 'src/main/ipc/plugins/extension-switch-events.ts']
+  'extension.disabled': ['core', 'src/main/ipc/plugins/extension-switch-events.ts'],
+  'workflow.run-started': ['core', 'src/main/workflows/runs/events.ts'],
+  'workflow.run-waiting': ['core', 'src/main/workflows/runs/events.ts'],
+  'workflow.run-resumed': ['core', 'src/main/workflows/runs/events.ts'],
+  'workflow.run-ended': ['core', 'src/main/workflows/runs/events.ts'],
+  'workflow.task-started': ['core', 'src/main/workflows/monitor/dispatch.ts'],
+  'workflow.task-ended': ['core', 'src/main/workflows/runs/events.ts'],
+  'workflow.activation-changed': ['core', 'src/main/workflows/triggers/storage.ts']
 }
 
 /**
@@ -142,7 +149,7 @@ describe('Ereigniskatalog: jedes Ereignis an genau einer Stelle, über den Sink'
 
   it('die Einträge des Katalogs nimmt im Hauptprozess nur der Sink', () => {
     const catalog =
-      /\b(coreEvents|kernelEvents|coreEventEntry|sessionEvents|ticketEvents|environmentEvents|terminalEvents|fileEvents|extensionSwitchEvents)\b/
+      /\b(coreEvents|kernelEvents|coreEventEntry|sessionEvents|ticketEvents|environmentEvents|terminalEvents|fileEvents|extensionSwitchEvents|workflowEvents)\b/
     const users = mainFiles.filter(({ path, text }) => path !== SINK && catalog.test(text)).map(({ path }) => path)
     expect(users).toEqual([])
   })

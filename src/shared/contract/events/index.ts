@@ -20,6 +20,7 @@ import { fileEvents } from './files'
 import { sessionEvents } from './session'
 import { terminalEvents } from './terminal'
 import { ticketEvents } from './ticket'
+import { workflowEvents } from './workflow'
 
 /** Die Ereignisse des Kerns selbst; keine Erweiterung darf sie senden. */
 export const kernelEvents = [
@@ -28,7 +29,8 @@ export const kernelEvents = [
   ...environmentEvents,
   ...terminalEvents,
   ...fileEvents,
-  ...extensionSwitchEvents
+  ...extensionSwitchEvents,
+  ...workflowEvents
 ] as const
 
 /** Der ganze Katalog: die Ereignisse des Kerns, dann die der Kern-Erweiterungen in der Folge von `corePlugins`. */

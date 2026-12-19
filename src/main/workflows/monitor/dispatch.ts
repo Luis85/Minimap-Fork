@@ -2,8 +2,11 @@ import { caller, inheritedEnd, descendants } from '../runs/family'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { EngineCommand } from '../../../shared/workflows/engine'
 import type { WorkflowRun, HoldReason } from '../../../shared/workflows/journal'
+import type { WorkflowNode } from '../../../shared/workflows/model'
 import { taskEffect, type TaskEffect } from '../../../shared/workflows/effects'
 import type { WindowConnection } from '../../ports/connection'
+import type { EventSink } from '../../ports/event-sink'
+import type { PayloadOf } from '../../../shared/contract/events'
 import type { PrepareWorkspace, WorkflowExecutor, WorkflowOutcome, WorkflowExecution } from '../executor'
 import type { createWorkflowPolicy } from '../policy'
 import type { createWorkflowRuns } from '../runs'
@@ -21,6 +24,7 @@ interface Delivery {
   runs: ReturnType<typeof createWorkflowRuns>
   policy: ReturnType<typeof createWorkflowPolicy>
   changed: (runId: string) => void
+  events?: Pick<EventSink, 'publish'> | undefined
 }
 
 type Reply = { value: WorkflowOutcome } | { reason: HoldReason }
@@ -33,10 +37,25 @@ function localCost(effect: TaskEffect, command: EngineCommand) {
   return local || message || confirmation ? { estimate: { tokens: 0, cost: 0 } } : {}
 }
 
+type TaskKind = PayloadOf<'workflow.task-started'>['kind']
+const TASK_KINDS: ReadonlySet<string> = new Set<TaskKind>(['human', 'prompt', 'service', 'agent', 'call'])
+
 export function createDispatch(parts: Delivery) {
   const { environment, executors, runs, policy, changed } = parts
   const paused = new Map<string, EngineCommand[]>()
   const controllers = new Map<string, Set<AbortController>>()
+
+  /**
+   * Die eine Stelle direkt vor der Ausführung einer Aufgabe, nach allen Prüfungen (architecture/128). Hier kann
+   * ein späterer Abfangpunkt mit `await` die Aufgabe anhalten oder ändern. Heute meldet sie nur
+   * `workflow.task-started`, nur für den ersten Auftrag einer Aufgabe (eine Antwort setzt sie fort) und nie für
+   * Testläufe.
+   */
+  async function beforeTask(run: WorkflowRun, node: WorkflowNode, command: EngineCommand): Promise<void> {
+    if (run.testNodeId || command.kind !== 'execute' || !TASK_KINDS.has(node.kind)) return
+    const task = { run: run.runId, task: node.id, kind: node.kind } as PayloadOf<'workflow.task-started'>
+    parts.events?.publish('workflow.task-started', task)
+  }
 
   function accept(result: Change, page?: Owner) {
     if ('reason' in result) return result
@@ -85,6 +104,7 @@ export function createDispatch(parts: Delivery) {
           ('reason' in prepared || signal.aborted || !(await stillAllowed()) || (parts.owns && !parts.owns(page)))
         )
           return { value: { kind: 'unknown' } }
+        await beforeTask(run, node, command)
         return executor.execute({
           node,
           run,

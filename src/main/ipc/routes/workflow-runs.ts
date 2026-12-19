@@ -5,6 +5,7 @@ import { workflowRuns } from '../../../shared/contract/workflow-runs'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { Connection, WindowConnection } from '../../ports/connection'
 import type { AppData } from '../../ports/app-data'
+import type { EventSink } from '../../ports/event-sink'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
 import { publish } from '../../page/publish'
@@ -40,6 +41,8 @@ interface Options {
   registry: WindowRegistry
   workflowCipher?: WorkflowCipher | undefined
   workflowActors?: RunActors | undefined
+  /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */
+  events?: Pick<EventSink, 'publish'> | undefined
 }
 
 function validRequest(item: Ticket, input: RepeatInput) {
@@ -68,6 +71,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     const local = createRunMonitor({
       manualRepeat: (ticket) => parts.board?.state.reviewHistory?.record(environment, ticket, 'repeat'),
       environment,
+      events: parts.events,
       triggers: projectEvents(environment, parts.files, parts.gitCli),
       owns: (page) => !closed && !!page && !page.isClosed() && parts.registry.environmentOf(page)?.path === environment,
       data: parts.appData,

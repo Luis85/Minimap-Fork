@@ -15,6 +15,8 @@ interface Parts {
   runs: ReturnType<typeof createWorkflowRuns>
   accept: ReturnType<typeof createDispatch>['accept']
   fields: typeof inputs
+  /** Vor dem Start eines Laufs (`beforeRun` in `monitor/index.ts`). */
+  beforeRun: (definition: WorkflowRun['definition']) => Promise<void>
 }
 
 function finalOutcome(run: WorkflowRun): WorkflowOutcome | undefined {
@@ -72,6 +74,7 @@ export function createChildCalls(parts: Parts) {
     const approved = await parts.policy.preview(target)
     if ('reason' in approved || approved.plan.file !== doc.file || !parts.policy.granted(approved.plan))
       return { kind: 'reject' }
+    await parts.beforeRun(doc.definition)
     if (signal?.aborted || !input.stillAllowed || !(await input.stillAllowed())) return { kind: 'reject' }
     if (signal?.aborted || !parts.policy.granted(approved.plan)) return { kind: 'reject' }
     const runId = crypto.randomUUID()
