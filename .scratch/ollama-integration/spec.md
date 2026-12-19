@@ -51,6 +51,8 @@ Entwicklerinnen und Entwickler, die mit lokalen Modellen arbeiten wollen, ohne C
 - **G24 · Tests:** Ein Ollama-Fake unter `tests/fakes/` spielt bereinigte Aufzeichnungen aus `fixtures/ollama/` ab, für Unit-, Konformitäts- und E2E-Tests. Echtes Ollama nur in einer manuellen oder nächtlichen Prüfung.
 - **G25 · Plattformen:** macOS und Windows werden in Ticket 01 erforscht, bevor Ticket 04 gebaut wird. Abnahme nur nach Prüfung auf allen drei Systemen.
 - **G26 · Ticketschnitt:** siehe [Tickets](#tickets). 03 vor 08; 05 und 07 können sofort beginnen.
+- **G27 · Schrittgrenze:** Ein Lauf endet nach 25 Werkzeugaufrufen mit dem Wort „Schrittgrenze erreicht“; eine neue Nachricht setzt fort. Später in den Einstellungen änderbar (Ebene M aus laufgrenzen, Draft-PR #115).
+- **G28 · Bezug zum Agent Harness (Draft-PR #115):** Ollama ist dort Ebene M und die Ausnahme zu Leitidee 1 (ADR 0029). Das Werkzeugregister gilt nur für die eigene Schleife und nimmt die offene Frage aus agentenwerkzeuge/03 (ein Register für alle Server) nicht vorweg. Für fremde Werkzeuge gilt dessen Regel: Das wirksame Recht ist die Schnittmenge aus Werkzeug und Session, nie mehr, als die Session schon darf.
 
 ## Clickdummy
 

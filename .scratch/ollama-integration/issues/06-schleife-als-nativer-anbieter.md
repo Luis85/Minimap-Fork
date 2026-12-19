@@ -18,5 +18,6 @@
 - [ ] Denken nur bei Modellen mit `thinking` und eingeschaltetem Schalter, als eigene Ereignisse (G20); Modelle ohne Werkzeuge laufen ohne Werkzeuge (G6).
 - [ ] Unterbrechen nach G16; Absturz des Servers ohne Wiederholung mit dem Grund aus G18; Fehler aus HTTP-Status und Fähigkeiten, nicht aus Texten.
 - [ ] Tokens je Lauf und Kontextfüllung werden gemeldet (G21). Tests gegen den Fake decken Abbruch, Absturz, Reload und konkurrierende Fenster ab.
+- [ ] Nach 25 Werkzeugaufrufen in einem Lauf endet er mit „Schrittgrenze erreicht“ als Wort; eine neue Nachricht setzt fort (G27).
 
 ## Comments

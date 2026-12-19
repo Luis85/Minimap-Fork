@@ -15,5 +15,6 @@
 - [ ] Die Werkzeuge erscheinen im Register mit ihrer Quelle und werden ohne MCP-Client im Prozess aufgerufen (G12).
 - [ ] Mail-Werkzeuge laufen über `bindMail`; Freigaben folgen der Art des Werkzeugs.
 - [ ] Tests gegen den Fake mit einem Werkzeugaufruf je Quelle.
+- [ ] Ein Werkzeug gibt nie mehr Rechte, als die Session schon hat: wirksam ist die Schnittmenge (G28).
 
 ## Comments

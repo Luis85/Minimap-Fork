@@ -10,6 +10,8 @@ Entschieden vom Nutzer am 19. Dezember 2026 für den Bereich [Ollama Integration
 - **Minimap ist die Laufzeit.** Für diesen Anbieter führt Minimap die Agentenschleife selbst im Hauptprozess: Modellaufruf über die HTTP-API von Ollama, Werkzeugaufrufe, Freigaben, Verlauf. Kein eigener Daemon (ADR 0024).
 - **Q1 gilt weiter für fremde Laufzeiten.** Claude Code gegen ein Ollama-Modell bleibt Claude Code. Diese Ausnahme betrifft nur die Laufzeit, die Minimap selbst stellt.
 
+**Bezug zum Agent Harness (Draft-PR #115).** Dessen Leitidee 1 („Rund um die Schleife, nie in ihr“) schließt eine eigene Schleife für Code-Arbeit aus. Ollama ist die bewusste Ausnahme auf Ebene **M** (eigener Modellaufruf: Prompt, Werkzeuge, Kontext und Grenzen vollständig in Minimaps Hand). Für Claude Code, Codex und Gemini gilt die Leitidee unverändert. Das Grilling agent-harness/01 nimmt diese Ausnahme auf.
+
 **Warum.** Lokale Modelle brauchen andere Werkzeuge als Cloud-Agenten: kleinere Kontexte, Modelle mit schwacher oder fehlender Werkzeugunterstützung, Abläufe ohne Netz. Das kann Minimap nur gestalten, wenn ihm die Schleife gehört.
 
 **Verworfen.**
