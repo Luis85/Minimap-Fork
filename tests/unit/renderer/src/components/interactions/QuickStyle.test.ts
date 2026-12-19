@@ -146,7 +146,6 @@ describe('Baustein style im App-Rahmen', () => {
     await mounted.sync()
     const comment = mounted.wrapper.get('[data-test="style-comment"]')
     await comment.setValue('<b>ruhiger</b>')
-    await comment.trigger('change')
     await mounted.sync()
     expect(mounted.wrapper.get('[data-test="draft"]').text()).toBe(
       'Richtung: Journal · Aufbau: Magazin · Farbwelt: Papier (fixiert) · Schrift: Serif · Abstände: Luftig · ' +
@@ -162,6 +161,21 @@ describe('Baustein style im App-Rahmen', () => {
         action: 'send',
         values: expect.objectContaining({ locked: ['palette'], target: 'heading' })
       })
+    )
+  })
+
+  it('sendet einen eben getippten Kommentar mit Strg+Enter, ohne das Feld zu verlassen', async () => {
+    const mounted = mountFrame()
+    await flushPromises()
+    await direction(mounted, 'studio').setValue(true)
+    await mounted.sync()
+    const comment = mounted.wrapper.get('[data-test="style-comment"]')
+    await comment.setValue('Mehr Luft')
+    await mounted.sync()
+    await comment.trigger('keydown', { key: 'Enter', ctrlKey: true })
+    await flushPromises()
+    expect(mounted.api.interactions.send).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'send', values: expect.objectContaining({ comment: 'Mehr Luft' }) })
     )
   })
 

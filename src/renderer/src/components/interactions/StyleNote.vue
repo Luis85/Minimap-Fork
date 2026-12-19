@@ -1,8 +1,8 @@
 <script setup lang="ts">
 /**
  * Bezug und Kommentar der Stilauswahl (agent-driven-interactions/47): worauf sich der Kommentar bezieht und der
- * Kommentar selbst, reiner Text. Der Text geht erst beim Verlassen des Felds in den Entwurf; die Vorschau im Fuß
- * zeigt ihn mit seinem Bezug vor dem Senden.
+ * Kommentar selbst, reiner Text. Der Text geht mit jeder Eingabe in den Entwurf (auch Strg+Enter ohne Verlassen des
+ * Felds sendet ihn); die Vorschau im Fuß zeigt ihn mit seinem Bezug vor dem Senden.
  */
 import { computed, ref, useId, watch } from 'vue'
 import { STYLE_COMMENT_MAX, STYLE_TARGETS, type StyleTarget } from '../../../../shared/interactions/quick/style'
@@ -45,7 +45,7 @@ function commentDone(): void {
       :maxlength="STYLE_COMMENT_MAX"
       :disabled="disabled"
       data-test="style-comment"
-      @change="commentDone"
+      @input="commentDone"
     ></textarea>
   </div>
 </template>
