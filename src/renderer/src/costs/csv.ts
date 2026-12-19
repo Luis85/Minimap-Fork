@@ -18,6 +18,7 @@ import type { CostUsage } from '../../../shared/costs/cost-data'
 import { estimateBucket, modelKey } from '../../../shared/costs/estimate'
 import { m } from '../composables/use-i18n'
 import { bucketsInRange, type CostContext } from './cost-totals'
+import { changedFileCount } from './figures'
 
 export const CSV_COLUMNS = [
   'session_id',
@@ -128,7 +129,7 @@ function sessionCells(context: CostContext, session: CostUsage): SessionCells {
     tool_calls: total(metrics.tools),
     failed_tool_calls: total(metrics.failedTools),
     subagents: metrics.subagents,
-    changed_files: metrics.changedFiles.length,
+    changed_files: changedFileCount(metrics),
     outside_files: metrics.outsideFiles,
     lines_added: lines.linesAdded,
     lines_removed: lines.linesRemoved,

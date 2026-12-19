@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { contract } from '@src/shared/contract'
 import { useCostsStore } from '@src/renderer/src/stores/costs'
 import { emptyCostData } from '@tests/fakes/cost-data'
+import { teamFolderData } from '@tests/fakes/cost-folder'
 import { fakeApi } from '../../../api-module'
 
 let api: ReturnType<typeof fakeApi>
@@ -75,5 +76,43 @@ describe('Stand der Kostenseiten (kosten/06)', () => {
     await store.exportCsv('kosten.csv', '')
     expect(store.exportNotice).toEqual({ kind: 'failed', reason: 'denied' })
     expect(store.exporting).toBe(false)
+  })
+
+  it('zeigt mit Momentaufnahmen anderer wahlweise nur die eigenen oder alle Sessions (kosten/09)', async () => {
+    api.answer(contract.costs.snapshot, () => ({ ...teamFolderData(), revision: 5 }))
+    const store = useCostsStore()
+    store.open()
+    await flushPromises()
+    expect(store.hasTeam).toBe(true)
+    expect(store.people).toBe('me')
+    expect(store.data?.sessions).toHaveLength(4)
+    expect(store.machines).toBe(0)
+    store.people = 'team'
+    expect(store.data?.sessions).toHaveLength(5)
+    expect(store.context?.data.sessions).toHaveLength(5)
+    expect(store.machines).toBe(2)
+    api.emit('costs.changed', emptyCostData({ revision: 6 }))
+    expect(store.hasTeam).toBe(false)
+    expect(store.data?.sessions).toHaveLength(0)
+  })
+
+  it('speichert für das Team nur auf Aufruf und meldet das Ergebnis ruhig (kosten/09)', async () => {
+    const store = useCostsStore()
+    store.open()
+    await flushPromises()
+    expect(api.costs.saveTeamSnapshot).not.toHaveBeenCalled()
+    api.answer(contract.costs.saveTeamSnapshot, () => ({ kind: 'saved', file: '.minimap/usage/rechner.json' }))
+    await store.saveTeam()
+    expect(api.costs.saveTeamSnapshot).toHaveBeenCalledTimes(1)
+    expect(store.teamNotice).toEqual({ kind: 'saved', file: '.minimap/usage/rechner.json' })
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    api.answer(contract.costs.saveTeamSnapshot, () => {
+      throw new Error('kaputt')
+    })
+    await store.saveTeam()
+    expect(store.teamNotice).toEqual({ kind: 'failed', reason: 'unknown' })
+    expect(store.sharing).toBe(false)
+    store.close()
+    expect(store.teamNotice).toBeUndefined()
   })
 })

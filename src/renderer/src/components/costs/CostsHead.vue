@@ -3,13 +3,16 @@
  * Der Kopf einer Kostenseite (kosten/06, 07) im Muster der App: Zurück-Link, Überschrift, Metazeile
  * (Basisordner, was die Seite dazu sagt, Zeitraum, „Sessions dieses Rechners“, eigene Preise) und
  * rechts Zeitraum, „Preise konfigurieren“ (ruhig wie „Workflow konfigurieren“, nur mit `prices`),
- * die Aktionen der Seite („Ticket öffnen“, „Session öffnen“) und der CSV-Knopf.
+ * die Aktionen der Seite („Ticket öffnen“, „Session öffnen“) und der CSV-Knopf. Mit Momentaufnahmen anderer
+ * Rechner auch „Nur ich“ oder „Team“ (kosten/09); im Team nennt die Metazeile die Zahl der Rechner.
  */
 import { onMounted, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { rangeSpan, type CostRange } from '../../costs/range'
 import AppIcon from '../ui/AppIcon.vue'
+import type { CostPeople } from '../../costs/team'
 import CostRangeSwitch from './CostRangeSwitch.vue'
+import CostTeamSwitch from './CostTeamSwitch.vue'
 
 defineProps<{
   title: string
@@ -21,8 +24,13 @@ defineProps<{
   csv?: string | undefined
   prices: boolean
   exporting: boolean
+  /** Die Wahl „Nur ich“ oder „Team“ zeigen. */
+  teamSwitch?: boolean
+  /** Im Team die Zahl der Rechner, sonst 0. */
+  machines?: number
 }>()
 const range = defineModel<CostRange>('range', { required: true })
+const people = defineModel<CostPeople>('people', { default: 'me' })
 const emit = defineEmits<{ back: []; prices: []; csv: [] }>()
 defineSlots<{ title?(): unknown; meta?(): unknown; actions?(): unknown }>()
 const t = useMessages()
@@ -50,7 +58,7 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
           <slot name="meta" />
           <span>{{ rangeSpan(range) }}</span>
           <span aria-hidden="true">·</span>
-          <span>{{ t.costs.meta.thisMachine }}</span>
+          <span>{{ machines ? t.costs.meta.team(machines) : t.costs.meta.thisMachine }}</span>
           <template v-if="customPrices">
             <span aria-hidden="true">·</span>
             <span>{{ t.costs.meta.customPrices }}</span>
@@ -58,6 +66,7 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
         </p>
       </div>
       <div class="actions">
+        <CostTeamSwitch v-if="teamSwitch" v-model="people" />
         <CostRangeSwitch v-model="range" />
         <button v-if="prices" type="button" class="button quiet" data-cost-prices @click="emit('prices')">
           <AppIcon name="settings" /> {{ t.costs.actions.prices }}

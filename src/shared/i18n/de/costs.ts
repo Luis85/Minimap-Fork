@@ -8,6 +8,8 @@ export const costs = {
   title: 'Kosten',
   meta: {
     thisMachine: 'Sessions dieses Rechners',
+    /** „Team“ (kosten/09): mit den Momentaufnahmen anderer Rechner, dieser mitgezählt. */
+    team: (machines: number) => `Sessions des Teams (${machines} Rechner)`,
     customPrices: 'eigene Preise'
   },
   range: {
@@ -17,8 +19,14 @@ export const costs = {
     /** Der Zeitraum in der Metazeile und im Namen des Verlaufs. */
     span: { 7: 'letzte 7 Tage', 30: 'letzte 30 Tage', all: 'gesamter Zeitraum' }
   },
+  /** Wessen Sessions die Seiten zeigen (kosten/09); nur mit Momentaufnahmen anderer Rechner. */
+  people: {
+    label: 'Wessen Sessions',
+    choices: { me: 'Nur ich', team: 'Team' }
+  },
   actions: {
     prices: 'Preise konfigurieren',
+    shareTeam: 'Für das Team speichern',
     csv: 'CSV exportieren',
     csvEpic: 'CSV des Epics',
     csvFeature: 'CSV des Features',
@@ -253,6 +261,19 @@ export const costs = {
       saved: 'CSV gespeichert.',
       failed: { denied: 'Keine Rechte am gewählten Ort.', io: 'Die Datei ließ sich nicht schreiben.' },
       unknown: 'Der Export ist fehlgeschlagen.'
+    },
+    /** Nach „Für das Team speichern“ (kosten/09). */
+    team: {
+      saved: (file: string) => `Für das Team gespeichert unter ${file}. Mit Git teilen, damit andere es sehen.`,
+      failed: {
+        gone: 'Kein Ordner geöffnet.',
+        denied: 'Keine Rechte am Ordner .minimap/usage.',
+        'read-only': 'Der Ordner ist nur lesbar.',
+        'no-space': 'Auf dem Laufwerk ist kein Platz mehr.',
+        locked: 'Ein anderes Programm hält die Datei.',
+        io: 'Die Datei ließ sich nicht schreiben.'
+      },
+      unknown: 'Speichern für das Team ist fehlgeschlagen.'
     }
   }
 }

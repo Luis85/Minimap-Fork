@@ -40,7 +40,10 @@ const scope = computed(() => (view.view.kind === 'costs' ? view.view.scope : und
 // Der Hinweis zum Export gehört zur Seite, auf der man exportierte.
 watch(
   () => scopeKey(scope.value),
-  () => (store.exportNotice = undefined)
+  () => {
+    store.exportNotice = undefined
+    store.teamNotice = undefined
+  }
 )
 </script>
 

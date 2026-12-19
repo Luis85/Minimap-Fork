@@ -4,6 +4,7 @@ export const costs: CostsMessages = {
   title: 'Costs',
   meta: {
     thisMachine: 'Sessions on this computer',
+    team: (machines: number) => `Team sessions (${machines} computers)`,
     customPrices: 'custom prices'
   },
   range: {
@@ -11,8 +12,13 @@ export const costs: CostsMessages = {
     choices: { 7: '7 days', 30: '30 days', all: 'All' },
     span: { 7: 'last 7 days', 30: 'last 30 days', all: 'all time' }
   },
+  people: {
+    label: 'Whose sessions',
+    choices: { me: 'Only me', team: 'Team' }
+  },
   actions: {
     prices: 'Configure prices',
+    shareTeam: 'Save for the team',
     csv: 'Export CSV',
     csvEpic: 'CSV of the epic',
     csvFeature: 'CSV of the feature',
@@ -233,6 +239,18 @@ export const costs: CostsMessages = {
       saved: 'CSV saved.',
       failed: { denied: 'No permission at the chosen location.', io: 'The file could not be written.' },
       unknown: 'The export failed.'
+    },
+    team: {
+      saved: (file: string) => `Saved for the team as ${file}. Share it with Git so others see it.`,
+      failed: {
+        gone: 'No folder is open.',
+        denied: 'No permission for the folder .minimap/usage.',
+        'read-only': 'The folder is read-only.',
+        'no-space': 'There is no space left on the drive.',
+        locked: 'Another program holds the file.',
+        io: 'The file could not be written.'
+      },
+      unknown: 'Saving for the team failed.'
     }
   }
 }

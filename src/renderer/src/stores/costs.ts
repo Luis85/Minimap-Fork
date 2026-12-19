@@ -6,6 +6,9 @@
  * Fokus und Scrollstand bleiben. Zeitraum und Gruppierung bleiben über das
  * Verlassen hinaus, solange das Fenster lebt. „CSV exportieren“ schickt den
  * fertigen Text an den Speichern-Dialog des Systems.
+ *
+ * Team (kosten/09): `people` wählt „Nur ich“ oder „Team“ für alle Kostenseiten; `data` ist der Stoff, wie die
+ * Seiten ihn zeigen (`shownData`). „Für das Team speichern“ schreibt nur auf diesen Aufruf und meldet sich ruhig.
  */
 import { defineStore } from 'pinia'
 import { computed, ref, shallowRef } from 'vue'
@@ -15,10 +18,19 @@ import { api } from '../app/api'
 import { costContext } from '../costs/cost-totals'
 import type { CostExportNotice } from '../costs/csv'
 import type { CostRange } from '../costs/range'
+import { shownData, teamMachines, type CostPeople, type CostTeamNotice } from '../costs/team'
 import { reportError } from '../errors/report-error'
 
 export const useCostsStore = defineStore('costs', () => {
-  const data = shallowRef<CostData>()
+  /** Der Stand, wie er kam; die Seiten nehmen `data`. */
+  const received = shallowRef<CostData>()
+  const people = ref<CostPeople>('me')
+  const data = computed(() => shownData(received.value, people.value))
+  /** Es gibt Momentaufnahmen anderer Rechner: Erst dann gibt es die Wahl „Nur ich“ oder „Team“. */
+  const hasTeam = computed(() => !!received.value?.team)
+  const machines = computed(() => teamMachines(received.value, people.value))
+  const sharing = ref(false)
+  const teamNotice = ref<CostTeamNotice>()
   const failed = ref(false)
   const range = ref<CostRange>(30)
   const groupByEpic = ref(false)
@@ -37,7 +49,7 @@ export const useCostsStore = defineStore('costs', () => {
       // Erst anmelden, dann fragen: Was dazwischen geschieht, kommt als Ereignis.
       () => api.costs.watch().then(() => api.costs.snapshot()),
       (next) => {
-        data.value = next
+        received.value = next
         failed.value = false
       },
       {
@@ -59,6 +71,7 @@ export const useCostsStore = defineStore('costs', () => {
     stop?.()
     stop = undefined
     exportNotice.value = undefined
+    teamNotice.value = undefined
   }
 
   /** „Erneut versuchen“ nach einem Fehler beim Lesen. */
@@ -84,5 +97,38 @@ export const useCostsStore = defineStore('costs', () => {
     }
   }
 
-  return { data, context, failed, range, groupByEpic, exporting, exportNotice, open, close, retry, exportCsv }
+  /** „Für das Team speichern“: schreibt die Momentaufnahme dieses Rechners; das Ergebnis steht ruhig auf der Seite. */
+  async function saveTeam(): Promise<void> {
+    if (sharing.value) return
+    sharing.value = true
+    teamNotice.value = undefined
+    try {
+      teamNotice.value = await api.costs.saveTeamSnapshot()
+    } catch (error) {
+      teamNotice.value = { kind: 'failed', reason: 'unknown' }
+      reportError('Kosten für das Team speichern', error)
+    } finally {
+      sharing.value = false
+    }
+  }
+
+  return {
+    data,
+    context,
+    failed,
+    range,
+    groupByEpic,
+    exporting,
+    exportNotice,
+    people,
+    hasTeam,
+    machines,
+    sharing,
+    teamNotice,
+    open,
+    close,
+    retry,
+    exportCsv,
+    saveTeam
+  }
 })

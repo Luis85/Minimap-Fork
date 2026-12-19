@@ -10,7 +10,8 @@ import type { CostData } from '@src/shared/costs/cost-data'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useTerminalsStore } from '@src/renderer/src/stores/terminals'
-import { folderData } from '@tests/fakes/cost-folder'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { folderData, teamFolderData } from '@tests/fakes/cost-folder'
 import { session } from '@tests/unit/builders'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
@@ -148,5 +149,48 @@ describe('Seite „Kosten“ (kosten/06)', () => {
     expect(wrapper.get('h1').text()).toBe('Costs')
     expect(wrapper.get('[data-cost-notice="bookNewer"]').text()).toContain('newer version of Minimap')
     expect(wrapper.get('[data-cost-csv]').text()).toBe('Export CSV')
+  })
+
+  it('speichert nur auf Klick für das Team und sagt ruhig, wo; ohne andere Rechner keine Wahl (kosten/09)', async () => {
+    const { wrapper, api } = await mountPage()
+    expect(wrapper.find('[data-cost-people]').exists()).toBe(false)
+    expect(api.costs.saveTeamSnapshot).not.toHaveBeenCalled()
+    await wrapper.get('[data-cost-share]').trigger('click')
+    await flushPromises()
+    expect(api.costs.saveTeamSnapshot).toHaveBeenCalledTimes(1)
+    expect(wrapper.get('[data-cost-team-notice]').text()).toBe(
+      'Für das Team gespeichert unter .minimap/usage/rechner.json. Mit Git teilen, damit andere es sehen.'
+    )
+    api.answer(contract.costs.saveTeamSnapshot, () => ({ kind: 'failed', reason: 'denied' }))
+    await wrapper.get('[data-cost-share]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-cost-team-notice]').text()).toBe('Keine Rechte am Ordner .minimap/usage.')
+  })
+
+  it('führt im Team die Sessions anderer Rechner mit, ohne doppelt zu zählen, auch auf der Ticketseite (kosten/09)', async () => {
+    const { wrapper } = await mountPage(teamFolderData())
+    const people = wrapper.get('[data-cost-people]')
+    expect(people.findAll('button').map((one) => [one.text(), one.attributes('aria-pressed')])).toEqual([
+      ['Nur ich', 'true'],
+      ['Team', 'false']
+    ])
+    expect(plain(wrapper.get('.cost-sum').text())).toContain('10,90 $ + unbekannt geschätzt')
+    await people.findAll('button')[1]!.trigger('click')
+    expect(plain(wrapper.get('.cost-sum').text())).toContain('24,90 $ + unbekannt geschätzt')
+    expect(plain(wrapper.get('.cost-sum').text())).toContain('6 geänderte Dateien')
+    expect(wrapper.findAll('.cost-top tbody tr').map((row) => row.find('td').text())[0]).toBe('t')
+    expect(wrapper.get('.meta').text()).toContain('Sessions des Teams (2 Rechner)')
+    await useViewStore().navigate({ type: 'costs', scope: { kind: 'ticket', id: 'kosten/06.md' } })
+    await flushPromises()
+    expect(wrapper.get('[data-cost-people] [aria-pressed="true"]').text()).toBe('Team')
+    expect(plain(wrapper.get('.cost-sum').text())).toContain('3 Sessions')
+  })
+
+  it('spricht im Team Englisch (kosten/09)', async () => {
+    const { wrapper } = await mountPage(teamFolderData(), 'en')
+    expect(wrapper.get('[data-cost-share]').text()).toBe('Save for the team')
+    await wrapper.get('[data-cost-people]').findAll('button')[1]!.trigger('click')
+    expect(wrapper.get('[data-cost-people]').text()).toContain('Only me')
+    expect(wrapper.get('.meta').text()).toContain('Team sessions (2 computers)')
   })
 })

@@ -12,6 +12,7 @@ import { costsBackLink } from '../../costs/back-link'
 import { costsCsv, exportNoticeText } from '../../costs/csv'
 import { scopeTitle } from '../../costs/scope'
 import { costNotices } from '../../costs/summary'
+import { teamNoticeText } from '../../costs/team'
 import type { CostScope } from '../../frame/pages'
 import { useCostsStore } from '../../stores/costs'
 import { useDialogsStore } from '../../stores/dialogs'
@@ -50,6 +51,7 @@ const t = useMessages()
 const backLink = computed(() => costsBackLink(viewHistory.previous, { data: store.data, scope: props.scope }))
 const notices = computed(() => (store.data ? costNotices(store.data) : []))
 const exportText = computed(() => store.exportNotice && exportNoticeText(store.exportNotice))
+const teamText = computed(() => store.teamNotice && teamNoticeText(store.teamNotice))
 /** Bis der Stoff da ist „Kosten“; gibt es den Umfang nicht, „… nicht gefunden“ (`scopeTitle`). */
 const shownTitle = computed(() => {
   if (!store.context) return t.value.costs.title
@@ -74,6 +76,9 @@ function exportCsv(): void {
   <section class="page has-back costs-page">
     <CostsHead
       v-model:range="store.range"
+      v-model:people="store.people"
+      :team-switch="store.hasTeam"
+      :machines="store.machines"
       :title="shownTitle"
       :back="backLink.label"
       :root="root"
@@ -94,6 +99,7 @@ function exportCsv(): void {
         {{ notice.text }}
       </p>
       <p v-if="exportText" class="notice" role="status" data-cost-export>{{ exportText }}</p>
+      <p v-if="teamText" class="notice" role="status" data-cost-team-notice>{{ teamText }}</p>
       <div v-if="store.failed && !store.data" class="notice" role="alert">
         {{ t.costs.page.loadFailed }}
         <button type="button" class="button" @click="store.retry()">{{ t.costs.page.retry }}</button>

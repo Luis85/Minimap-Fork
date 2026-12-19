@@ -3,7 +3,7 @@
  * Die Übersicht „Kosten“ (kosten/06, Variante A des Klick-Dummys): die Summe des Ordners mit
  * ihrer Einordnung, der Verlauf je Tag, die Features, „Ohne Ticket“, die teuersten Sessions und
  * die Aufschlüsselungen. Jede Zeile führt zu ihrer Kostenseite (kosten/07). Nur hier gibt es
- * „Preise konfigurieren“.
+ * „Preise konfigurieren“ und „Für das Team speichern“ (kosten/09): Nur dieser Klick schreibt die Momentaufnahme.
  */
 import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -19,6 +19,7 @@ import CostFeatureList from './CostFeatureList.vue'
 import CostPageFrame from './CostPageFrame.vue'
 import CostSum from './CostSum.vue'
 import CostTopSessions from './CostTopSessions.vue'
+import AppIcon from '../ui/AppIcon.vue'
 
 const emit = defineEmits<{ back: [] }>()
 
@@ -57,6 +58,17 @@ function openSession(id: string): void {
     :prices="true"
     @back="emit('back')"
   >
+    <template #actions>
+      <button
+        type="button"
+        class="button quiet"
+        data-cost-share
+        :aria-disabled="store.sharing || undefined"
+        @click="store.sharing || store.saveTeam()"
+      >
+        <AppIcon name="push" /> {{ t.costs.actions.shareTeam }}
+      </button>
+    </template>
     <template v-if="overview">
       <CostSum :total="overview.total" />
       <section class="cost-history-section" :aria-label="t.costs.history.title">

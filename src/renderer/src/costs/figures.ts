@@ -25,6 +25,11 @@ export function amountFigure(amount: CostAmount, basis: AmountBasis): CostFigure
 
 const total = (counts: Record<string, number>): number => Object.values(counts).reduce((sum, count) => sum + count, 0)
 
+/** Geänderte Dateien und Pull Requests, mit denen aus Momentaufnahmen anderer Rechner, die nur als Zahl kommen (kosten/09). */
+export const changedFileCount = (sum: Pick<MetricsSum, 'changedFiles' | 'unlisted'>): number =>
+  sum.changedFiles.length + (sum.unlisted?.changedFiles ?? 0)
+const prCount = (sum: Pick<MetricsSum, 'prs' | 'unlisted'>): number => sum.prs.length + (sum.unlisted?.prs ?? 0)
+
 const figure = (value: string, label: string, note?: string): CostFigure =>
   note === undefined ? { value, label } : { value, label, note }
 
@@ -35,7 +40,7 @@ export function metricFigures(sum: MetricsSum): CostFigure[] {
     figure(formatCount(total(sum.tools)), words.toolCalls, failed ? words.failed(formatCount(failed)) : undefined),
     figure(formatCount(sum.subagents), words.subagents),
     figure(
-      formatCount(sum.changedFiles.length),
+      formatCount(changedFileCount(sum)),
       words.changedFiles,
       sum.outsideFiles ? words.outsideFiles(formatCount(sum.outsideFiles)) : undefined
     ),
@@ -85,7 +90,7 @@ export function sessionMetricFigures(sum: MetricsSum): CostFigure[] {
     figure(formatCount(sum.webSearches), words.webSearches),
     figure(formatCount(sum.webFetches), words.webFetches),
     figure(formatDuration(sum.reported.toolMs), words.toolTime),
-    figure(formatCount(sum.prs.length), words.pullRequests),
+    figure(formatCount(prCount(sum)), words.pullRequests),
     figure(sum.worktreeSessions ? words.worktree : words.notWorktree, '')
   ]
 }
