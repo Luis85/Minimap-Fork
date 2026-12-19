@@ -6,7 +6,7 @@
 
 **Blocked by:** 03, 06, 07
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 [Spec](../spec.md) · [ADR 0029](../../../docs/adr/0029-ollama-als-eigener-anbieter.md)
 
