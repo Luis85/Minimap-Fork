@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { autopilotSpec, epicAutopilot, epicFeatureIds, setSpecAutopilot } from '@src/shared/workflow/feature-autopilot'
-import { featureInfo } from '@src/shared/workflow/markdown'
+import { featureInfo, setSunset } from '@src/shared/workflow/markdown'
 import { feature } from '../../builders'
 
 /** Die Markierung „Autopilot“ in der `spec.md` eines Features (always-on-agents/20, Q86, Q93). */
@@ -27,9 +27,16 @@ describe('Markierung lesen', () => {
     ['autopilot: 1'],
     ['autopilot: truee'],
     ['autopilot:'],
-    ['autopilot:\n  - true']
+    ['autopilot:\n  - true'],
+    ['autopilot: true#notiz'],
+    ['autopilot: false # true']
   ])('ist bei ungültigem oder anderem Wert aus: %s', (line) => {
     expect(featureInfo('a', spec(line)).autopilot).toBe(false)
+  })
+
+  it('liest true mit einem YAML-Kommentar dahinter als an', () => {
+    expect(featureInfo('a', spec('autopilot: true # seit Montag')).autopilot).toBe(true)
+    expect(featureInfo('a', spec('autopilot: true\t#x')).autopilot).toBe(true)
   })
 
   it('liest auch die übrigen Schreibweisen von true in YAML', () => {
@@ -119,5 +126,25 @@ describe('Schalter am Epic (Q116)', () => {
   it('hat nichts zu schalten ohne Features oder nur mit eingestellten', () => {
     expect(epicAutopilot(features, 'wald', stored)).toEqual({ on: 0, of: 0 })
     expect(epicAutopilot([feature({ id: 'x', epic: 'alt', sunset: true })], 'alt', stored)).toEqual({ on: 0, of: 0 })
+  })
+})
+
+describe('Einstellen und die Markierung', () => {
+  const marked = '---\ntitle: A\nstatus: active\nautopilot: true\n---\n# A\n'
+
+  it('entfernt beim Einstellen autopilot: true in demselben Schreiben', () => {
+    const sunset = setSunset(marked, 'Weil.')
+    expect(sunset).toBe('---\ntitle: A\nstatus: sunset\nsunset_reason: Weil.\n---\n# A\n')
+    expect(featureInfo('a', sunset)).toMatchObject({ sunset: true, autopilot: false })
+  })
+
+  it('setzt die Markierung beim Wiederbeleben nicht wieder', () => {
+    const revived = setSunset(setSunset(marked, ''), undefined)
+    expect(featureInfo('a', revived)).toMatchObject({ sunset: false, autopilot: false })
+  })
+
+  it('lässt sie beim Wiederbeleben stehen, wenn sie (von Hand) dasteht', () => {
+    const handMarked = '---\ntitle: A\nstatus: sunset\nautopilot: true\n---\n# A\n'
+    expect(featureInfo('a', setSunset(handMarked, undefined)).autopilot).toBe(true)
   })
 })

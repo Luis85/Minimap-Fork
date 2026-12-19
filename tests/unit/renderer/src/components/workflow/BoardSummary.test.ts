@@ -6,10 +6,10 @@ import { seedWorkflow } from './test-support'
 
 /** Das Wort „Autopilot“ im Kopf des Boards (workflow-board/62, Q105): hinter den Zählern, nur bei markiertem Feature. */
 
-function mountSummary(autopilot: boolean) {
+function mountSummary(autopilot: boolean, sunset = false) {
   const { pinia } = seedWorkflow({
     featureId: 'alpha',
-    snapshot: { features: [feature({ id: 'alpha', autopilot })], tickets: [ticket()] }
+    snapshot: { features: [feature({ id: 'alpha', autopilot, sunset })], tickets: [ticket()] }
   })
   return mountWithApp(BoardSummary, {
     pinia,
@@ -28,5 +28,10 @@ describe('BoardSummary', () => {
     const wrapper = mountSummary(false)
     expect(wrapper.find('.autopilot-word').exists()).toBe(false)
     expect(wrapper.text()).not.toContain('Autopilot')
+  })
+
+  it('steht bei einem eingestellten Feature nicht da, auch wenn die Markierung noch dasteht', () => {
+    const wrapper = mountSummary(true, true)
+    expect(wrapper.find('.autopilot-word').exists()).toBe(false)
   })
 })
