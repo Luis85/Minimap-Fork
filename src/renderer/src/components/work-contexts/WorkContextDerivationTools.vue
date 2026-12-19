@@ -34,7 +34,7 @@ const store = useWorkContextDerivationsStore()
     :disabled="store.busy"
     @click="store.release(id, item)"
   >
-    {{ words.release }}
+    {{ item.status.state === 'unconfirmed' ? words.confirmOrigin : words.release }}
   </button>
   <button type="button" class="button small quiet" :disabled="store.busy" @click="store.discard(id, item.id)">
     {{ words.discard }}

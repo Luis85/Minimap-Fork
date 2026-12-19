@@ -33,9 +33,16 @@ export const workContextDerivations = {
     in: v.object({ ...derivation.entries, text: derivationTextSchema }),
     out: one
   }),
-  /** Gibt genau den gesehenen Text frei (Prüfsumme); Quellrechte bleiben unverändert. */
+  /**
+   * Gibt genau den gesehenen Text frei (Prüfsumme); Quellrechte bleiben unverändert. `confirmOrigin`
+   * bestätigt bei unklarer Herkunft auch diese (S-38).
+   */
   release: request('work-context-derivations.release', {
-    in: v.object({ ...derivation.entries, digest: v.pipe(v.string(), v.regex(/^[0-9a-f]{16}$/)) }),
+    in: v.object({
+      ...derivation.entries,
+      digest: v.pipe(v.string(), v.regex(/^[0-9a-f]{16}$/)),
+      confirmOrigin: v.optional(v.literal(true))
+    }),
     out: one
   }),
   discard: request('work-context-derivations.discard', { in: derivation, out: access<true>(v.literal(true)) })

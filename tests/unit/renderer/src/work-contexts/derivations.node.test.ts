@@ -34,6 +34,9 @@ describe('Zeilen der Ableitungen (Ticket 64)', () => {
       'Gesperrt · Kein Zugriff · Veraltet'
     )
     expect(derivationState(item({ status: { state: 'unclear', stale: false } }), words)).toBe('Herkunft unklar')
+    expect(derivationState(item({ status: { state: 'unconfirmed', stale: false } }), words)).toBe(
+      'Gesperrt bis geprüft'
+    )
   })
 
   it('zeigt die Herkunft aus Ersteller, Zweck und Fassung der Quelle', () => {
@@ -46,6 +49,8 @@ describe('Zeilen der Ableitungen (Ticket 64)', () => {
     expect(canRecreate(item({ kind: 'redacted' }))).toBe(false)
     expect(canRelease(item({ kind: 'redacted' }))).toBe(true)
     expect(canRelease(item({ kind: 'redacted', status: { state: 'released', stale: false } }))).toBe(false)
+    // Gesperrt bis geprüft: Dieselbe Freigabe bestätigt nun auch die Herkunft (S-38).
+    expect(canRelease(item({ kind: 'redacted', status: { state: 'unconfirmed', stale: false } }))).toBe(true)
     expect(canRelease(item())).toBe(false)
   })
 })

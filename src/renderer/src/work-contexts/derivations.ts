@@ -30,7 +30,10 @@ export function derivationOrigin(item: DerivationView, words: Words): string | u
   return [creator, words.purposes[origin.purpose], ...sources].join(' · ')
 }
 
-/** Neu erstellen lässt sich, was nicht der Nutzer selbst redigiert hat; Freigeben nur ein redigierter Text. */
+/**
+ * Neu erstellen lässt sich, was nicht der Nutzer selbst redigiert hat; Freigeben nur ein redigierter Text,
+ * gesperrt bis geprüft auch noch einmal mit Bestätigung der Herkunft.
+ */
 export const canRecreate = (item: DerivationView): boolean => item.kind !== 'redacted'
 export const canRelease = (item: DerivationView): boolean =>
   item.kind === 'redacted' && item.status.state !== 'released'

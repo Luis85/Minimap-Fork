@@ -10,7 +10,8 @@ export const workContextDerivations = {
     stale: 'Veraltet',
     locked: 'Gesperrt',
     unclear: 'Herkunft unklar',
-    released: 'Freigegeben'
+    released: 'Freigegeben',
+    unconfirmed: 'Gesperrt bis geprüft'
   },
   causes: {
     private: 'Quelle privat',
@@ -28,6 +29,7 @@ export const workContextDerivations = {
   redact: 'Redigieren',
   saveRedacted: 'Redigiert sichern',
   release: 'Freigeben',
+  confirmOrigin: 'Herkunft bestätigen',
   discard: 'Verwerfen',
   cancel: 'Abbrechen',
   text: 'Text',
