@@ -3,6 +3,7 @@
  * Kurztypen mit eigener Rechnung (budget: Budget des Agenten als Vorgabe; scope: getrimmt, Grenzen auch leer)
  * deren Nutzlast. Dieselbe Rechnung wie im Host; Rahmen und Vorschau zeigen so, was gesendet würde.
  */
+import { apiPayloadOf } from './api'
 import { batchPayloadOf } from './batch'
 import { budgetPayloadOf } from './budget'
 import { composePayloadOf, type ComposeNode } from './compose-tree'
@@ -24,6 +25,8 @@ const OWN_PAYLOAD: Readonly<Record<string, PayloadOf>> = {
   batch: batchPayloadOf,
   bug: fieldPayloadOf,
   handoff: fieldPayloadOf,
+  // Ticket 54: alle gezeigten Änderungen mit Weg und Hinweis.
+  api: apiPayloadOf,
   // Ticket 56: retries und pauseMs nur bei retry, auch wenn der Entwurf sie noch hält.
   failure: failurePayloadOf
 }

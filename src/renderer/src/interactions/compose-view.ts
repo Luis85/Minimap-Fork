@@ -14,6 +14,7 @@ import {
 import { stylePayloadOf } from '../../../shared/interactions/quick/style'
 import { stylePreviewOf } from './style-view'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
+import { policyWord } from './api-view'
 import { strategyWord } from './failure-view'
 import { fieldLabelOf } from './field-labels'
 import { planWord } from './plan-view'
@@ -66,6 +67,7 @@ function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMes
   if (leaf.kind === 'slider') return words.compose.amount(Number(value), leaf.unit)
   if (leaf.kind === 'weights' || leaf.kind === 'matrix' || leaf.kind === 'batch')
     return reviewValueWord(leaf, value, words)
+  if (leaf.kind === 'api') return policyWord(value, words.api)
   // Ticket 45: Die Mehrfachauswahl nennt ihre gewählten Einträge.
   if (leaf.kind === 'many')
     return words.listed(

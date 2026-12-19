@@ -99,6 +99,7 @@ describe('get_capabilities', () => {
           'style',
           'architecture',
           'quiz',
+          'api',
           'failure'
         ]
       }

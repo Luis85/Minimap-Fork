@@ -69,7 +69,8 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.12: Kurztyp architecture, Zweck report und Modus informational (agent-driven-interactions/50);
  * 1.13: get_docs und der Skill minimap-interactions (agent-driven-interactions/14);
  * 1.14: Inhaltstyp quiz mit Zweck quiz, Modus informational im Umfang (agent-driven-interactions/28);
- * 1.18: failure, Ausfallstrategien mit gerechneter Zeitachse, und get_docs errors/failure (agent-driven-interactions/56).
+ * 1.16: api, API-Verträge und Verbraucher vergleichen (agent-driven-interactions/54);
+ * 1.18: failure, Ausfallstrategien mit gerechneter Zeitachse (agent-driven-interactions/56).
  */
 const SERVER_VERSION = '1.18.0'
 

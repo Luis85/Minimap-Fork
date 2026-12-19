@@ -9,6 +9,7 @@ import { shownInFrame, type FrameItem } from '../../../shared/interactions/frame
 import type { InteractionMessages } from '../../../shared/i18n/de/interactions'
 import { stylePayloadOf } from '../../../shared/interactions/quick/style'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
+import { apiPreviewOf, isApiBlock } from './api-view'
 import { composePreviewOf } from './compose-view'
 import { failurePreviewOf, isFailureBlock } from './failure-view'
 import { isPlanBlock, planPreviewOf } from './plan-view'
@@ -44,6 +45,8 @@ function valuesPreviewOf(item: FrameItem, words: InteractionMessages, values = i
   if (isFailureBlock(item)) return failurePreviewOf(item, words, values)
   if (isPlanBlock(item)) return planPreviewOf(item, words, values)
   if (isReviewBlock(item)) return reviewPreviewOf(item, words, values)
+  // Ticket 54: Weg, alle Änderungs-IDs und Hinweis wie in der Antwort.
+  if (isApiBlock(item)) return apiPreviewOf(item, words, values)
   return composePreviewOf(item, words, values)
 }
 

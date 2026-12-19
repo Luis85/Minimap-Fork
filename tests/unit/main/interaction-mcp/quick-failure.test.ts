@@ -88,7 +88,13 @@ describe('failure über MCP', () => {
     expect(tools.find((tool) => tool.name === 'create_interaction')?.description).toContain(
       '{strategy:"retry",retries,pauseMs} or {strategy:"abort"|"cache"}'
     )
-    const docs = await agent.call('get_docs', { path: 'errors/failure' })
-    expect(docs).toMatchObject({ isError: false, structured: { path: 'errors/failure' } })
+    const docs = await agent.call('get_docs', { path: 'quick/failure' })
+    expect(docs).toMatchObject({
+      isError: false,
+      structured: {
+        path: 'quick/failure',
+        errors: expect.arrayContaining([expect.objectContaining({ path: '/payload/retries', rule: 'unknown_field' })])
+      }
+    })
   })
 })

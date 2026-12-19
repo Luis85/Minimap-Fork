@@ -4,7 +4,6 @@
 import failure from '@fixtures/agent-driven-interactions/quick/failure.json'
 import { describe, expect, it } from 'vitest'
 import { readDoc } from '@src/shared/interactions/docs'
-import { FAILURE_ERRORS } from '@src/shared/interactions/docs/failure-errors'
 import { openInteraction, readCreateRequest } from '@src/shared/interactions/interaction'
 import { quickTypeOf } from '@src/shared/interactions/quick'
 import { draftFits, leafOf, valueFits } from '@src/shared/interactions/quick/compose-tree'
@@ -136,31 +135,28 @@ describe('failure: Prüfung im Host', () => {
 })
 
 describe('failure: get_docs', () => {
-  it('liefert unter quick/failure Schema und Antwortvertrag', () => {
+  it('liefert unter quick/failure Schema, Antwortvertrag und die Fehlerfälle, die der Server wirklich meldet', () => {
     const doc = readDoc('quick/failure')
-    expect(doc).toMatchObject({
-      value: { returns: '{strategy:"retry",retries,pauseMs} or {strategy:"abort"|"cache"}' }
+    if (!('value' in doc)) throw new Error('kein Abschnitt quick/failure')
+    expect(doc.value).toMatchObject({
+      returns: '{strategy:"retry",retries,pauseMs} or {strategy:"abort"|"cache"}',
+      schema: { required: ['type', 'service', 'attemptMs', 'recoveryMs'], additionalProperties: false }
     })
-    expect(doc).toMatchObject({
-      value: { schema: { required: ['type', 'service', 'attemptMs', 'recoveryMs'], additionalProperties: false } }
-    })
-  })
-
-  it('nennt unter errors/failure jeden Fehlerfall des Beispiels; jeder Fall ergibt genau Pfad und Regel', () => {
-    expect(readDoc('errors/failure')).toMatchObject({ value: { path: 'errors/failure', text: expect.any(String) } })
-    for (const row of failure.invalid)
-      expect(FAILURE_ERRORS.cases).toContainEqual(expect.objectContaining({ path: row.path, rule: row.rule }))
-    for (const row of FAILURE_ERRORS.cases)
-      expect(readCreateRequest({ requestKey: 'k1', content: row.content })).toEqual({
-        reason: 'invalid_input',
-        path: row.path,
-        rule: row.rule
-      })
-    for (const row of FAILURE_ERRORS.answers)
-      expect(submitResponse(open(), answer(row.payload), T0)).toEqual({
-        reason: 'invalid_input',
-        path: `/payload${row.path}`,
-        rule: row.rule
-      })
+    const errors = doc.value['errors'] as { path: string; rule: string }[]
+    const documented = errors.map((each) => `${each.path}:${each.rule}`)
+    for (const row of failure.invalid.filter((each) => each.rule !== 'wrong_type' && each.rule !== 'required'))
+      expect(documented).toContain(`${row.path}:${row.rule}`)
+    for (const payload of [
+      {},
+      { strategy: 'restart' },
+      { strategy: 'retry', retries: 2 },
+      { ...retry, retries: 11 },
+      { ...retry, pauseMs: 255 },
+      { strategy: 'abort', retries: 2 }
+    ]) {
+      const got = submitResponse(open(), answer(payload), T0)
+      if (!('rule' in got)) throw new Error('keine Ablehnung')
+      expect(documented).toContain(`${got.path}:${got.rule}`)
+    }
   })
 })

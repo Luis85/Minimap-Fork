@@ -71,6 +71,8 @@ function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> 
   // Gewichte, Matrix und Sammelreview (Ticket 44) gehören zu den Kurztypen matrix und batch, nicht in einen freien Baum.
   if (leaf.kind === 'weights' || leaf.kind === 'matrix' || leaf.kind === 'batch')
     return breach(`${path}/kind`, 'allowed_value')
+  // Der API-Vergleich (Ticket 54) gehört zum Kurztyp api.
+  if (leaf.kind === 'api') return breach(`${path}/kind`, 'allowed_value')
   // Ticket 45: Mehrfach- und Einzelwahl prüfen ihre Optionen wie eine Auswahl.
   if (leaf.kind === 'many' || leaf.kind === 'single') {
     const repeat = firstRepeat(leaf.options.map((option) => option.id))

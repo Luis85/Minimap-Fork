@@ -46,9 +46,14 @@ export const COMPONENT_DOCS = {
       'Informational quiz with purpose quiz: items with options and correct ids (kind from correct), hint, explanation, evidence; learn mode and self-test run locally.',
     returns: 'no answer'
   },
+  api: {
+    intent:
+      'Compare contract changes (before/after as text) with the consumers you assign; an empty list means no known consumers, not compatibility. Changes no contract and calls no endpoint.',
+    returns: '{policy:"preserve"|"version"|"defer",changeIds,note}'
+  },
   failure: {
     intent:
-      'Explore retry timing with synthetic data: attempt duration and recovery time; the user picks retry, abort or a possibly stale local copy. Nothing waits or connects. Errors: errors/failure.',
+      'Explore retry timing with synthetic data: attempt duration and recovery time; the user picks retry, abort or a possibly stale local copy. Nothing waits or connects.',
     returns: '{strategy:"retry",retries,pauseMs} or {strategy:"abort"|"cache"}'
   }
 } as const satisfies Record<QuickTypeName, ComponentDoc>

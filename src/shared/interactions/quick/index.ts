@@ -20,6 +20,7 @@
  * Zweck und Modus folgen aus `purposes.ts`; ein eigener Zweck gehört dort hin.
  * Nichts sonst ändern: Werkzeugliste, Fähigkeiten und der Rahmen lesen dieses Verzeichnis.
  */
+import { apiType } from './api'
 import { architectureType } from './architecture'
 import { batchType } from './batch'
 import { budgetType } from './budget'
@@ -55,6 +56,8 @@ const QUICK_TYPES = {
   architecture: architectureType,
   // Lernmodus und Selbsttest (Ticket 28): informativ, lokal ausgewertet, ohne Antwort an den Agenten.
   quiz: quizType,
+  // API-Vergleich (Ticket 54): im Rahmen ein Compose-Baum aus dem Vergleich mit Migrationsweg und einem Hinweis.
+  api: apiType,
   // Ausfallstrategien (Ticket 56): im Rahmen ein Compose-Baum aus Strategie mit Zeitachse, Wiederholungen und Pause.
   failure: failureType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
