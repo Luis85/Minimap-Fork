@@ -38,6 +38,7 @@ import StudioDesignSystemDeleteDialog from '../studio/StudioDesignSystemDeleteDi
 import { useStudioDesignSystemApplyStore } from '../../stores/studio-design-system-apply'
 import { useStudioDesignSystemsStore } from '../../stores/studio-design-systems'
 import ExtensionTrustQuestion from '../extensions/ExtensionTrustQuestion.vue'
+import CostPricesWindowDialog from '../costs/CostPricesWindowDialog.vue'
 import TemplatePicker from '../workflow/TemplatePicker.vue'
 import type { NewSessionRequest } from '../../../../shared/new-session'
 import { dialogRequest, presetSubject, templatePreset, type SessionLink } from '../../sessions/dialog-preset'
@@ -45,8 +46,6 @@ import { dialogRequest, presetSubject, templatePreset, type SessionLink } from '
 const ShellRenameDialog = defineAsyncComponent(() => import('./ShellRenameDialog.vue'))
 // Der Dialog „Autopilot“ (always-on-agents/08): erst beim ersten Öffnen.
 const AutopilotDialog = defineAsyncComponent(() => import('./AutopilotDialog.vue'))
-// „Preise konfigurieren“ der Kostenseiten (kosten/08): erst beim ersten Öffnen.
-const CostPricesDialog = defineAsyncComponent(() => import('../costs/CostPricesDialog.vue'))
 
 const store = useSessionsStore()
 const dialogs = useDialogsStore()
@@ -157,11 +156,6 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
     @close="dialogs.close('rename-shell')"
   />
   <AutopilotDialog v-else-if="open?.kind === 'autopilot'" @close="dialogs.close('autopilot')" />
-  <CostPricesDialog
-    v-else-if="open?.kind === 'cost-prices'"
-    :model="open.model"
-    @close="dialogs.close('cost-prices')"
-  />
   <StudioDevUrlDialog
     v-if="studio.dialog?.kind === 'dev-url'"
     :key="studio.dialog.id"
@@ -193,4 +187,5 @@ function startFromDialog(request: NewSessionRequest, link?: SessionLink): void {
   />
   <EnvironmentQuestions />
   <ExtensionTrustQuestion />
+  <CostPricesWindowDialog />
 </template>
