@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveActivation, storedChoiceOf } from '../../../../src/shared/interactions/activation'
+import { resolveActivation, storedChoiceOf } from '@src/shared/interactions/activation'
 
 describe('Aktivierung der Interaktionen (Q75, Q92)', () => {
   it.each([

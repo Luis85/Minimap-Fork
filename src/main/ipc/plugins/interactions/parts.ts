@@ -16,7 +16,6 @@ import {
   createFileGrants,
   createGuestCopies,
   createInteractionFrame,
-  type FileGrants,
   type InteractionFrame
 } from '../../../interaction-frame'
 import {
