@@ -1,5 +1,5 @@
 // Ticket 07: Die Liste „Entscheidungen“ filtert nach Zeitraum; jede Frage im Rahmen trägt die Zeit ihrer letzten
-// gespeicherten Änderung, auch nach einem Neustart (aus dem Speicher).
+// gespeicherten Änderung, auch nach einem Neustart (aus dem Speicher), und einen unbestätigten Zustellauftrag.
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { createInteractionFrame } from '@src/main/interaction-frame'
@@ -64,6 +64,8 @@ describe('Zeit der letzten Änderung im Rahmen', () => {
     })
     expect(sent).toHaveProperty('state')
     expect(frame.items(ENV)[0]?.changedAt).toBe(T0 + 60_000)
+    // Der Auftrag der Ablehnung ist noch unbestätigt: „Zustellung ausstehend“ (Ticket 07 mit 08).
+    expect(frame.items(ENV)[0]?.pendingDelivery).toBe('outstanding')
   })
 
   it('liest die Zeit nach einem Neustart aus dem Speicher', async () => {

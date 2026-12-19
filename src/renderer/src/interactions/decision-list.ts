@@ -49,9 +49,10 @@ const awaitsDecision = (item: FrameItem): boolean => isDecision(item) && awaitsU
 
 /** Der Abschnitt einer Frage. Quiz und Bericht bleiben unter „Lernen und prüfen“, bis sie erledigt sind. */
 export function sectionOf(item: FrameItem): DecisionSection {
-  const live = item.state === 'published' || shownInFrame(item)
+  const live = item.state === 'published' || shownInFrame(item) || item.pendingDelivery !== undefined
   if (!isDecision(item) && live) return 'learn'
-  if (shownInFrame(item)) return 'open'
+  // Auch eine Antwort oder Korrektur, deren Zustellung aussteht, bleibt unter „Offen“, bis der Agent sie bestätigt.
+  if (shownInFrame(item) || item.pendingDelivery !== undefined) return 'open'
   return item.state === 'published' ? 'info' : 'done'
 }
 

@@ -43,7 +43,7 @@ type BrowserOwner = Pick<WindowConnection, 'id' | 'kind' | 'pageId' | 'isClosed'
 
 interface FrameParts {
   controller: Pick<StoredController, 'book' | 'submit' | 'interactionsOf' | 'onChange' | 'viewOf' | 'keepView'> &
-    Partial<Pick<StoredController, 'changedAt'>>
+    Partial<Pick<StoredController, 'changedAt' | 'deliveries'>>
   /** Der eigene Browser-Host der Interaktionsseiten (`createInteractionPolicy`); ohne öffnet kein Gast. */
   host?: BrowserHost
   /** Die Stände der Pakete (`InteractionPackages`); ohne öffnet kein Gast. */
@@ -141,8 +141,13 @@ export function createInteractionFrame(parts: FrameParts) {
     const view = shown.get(interaction.id)
     const guest = guests.get(interaction.id)
     const changedAt = controller.changedAt?.(interaction.id)
+    // Ein unbestätigter Auftrag (Antwort, Korrektur, Ablauf) heißt im Rahmen „Zustellung ausstehend“ (Ticket 07, 08).
+    const pendingDelivery = controller
+      .deliveries?.(interaction.owner.environmentId)
+      .find((delivery) => delivery.interactionId === interaction.id)?.status
     return frameItemOf(interaction, draftOf(interaction), {
       ...(changedAt !== undefined && { changedAt }),
+      ...(pendingDelivery && { pendingDelivery }),
       ...(proposal && { proposal }),
       ...(viewer && view && { shownHere: view.owner.id === viewer.id }),
       ...(guest && { guestReady: guest.ready })

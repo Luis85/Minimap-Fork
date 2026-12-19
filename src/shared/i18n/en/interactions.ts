@@ -71,6 +71,7 @@ export const interactions: InteractionMessages = {
   toSession: (name) => `Go to session ${name}`,
   components: 'Components',
   componentsEmpty: 'No components yet',
+  deliveryPending: 'Delivery pending',
   backToDecisions: 'Back to decisions',
   notSentBecause: (reason) => `Not sent · ${reason}`
 }

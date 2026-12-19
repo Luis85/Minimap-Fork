@@ -16,6 +16,7 @@ import { answerOf, pageOf, sentAnswerOf, type FrameAction, type PageQuestion, ty
 import type { InteractionEventId } from './ids'
 import { isFinal, type Interaction, type InteractionState } from './interaction'
 import type { Purpose } from './purposes'
+import type { DeliveryStatus } from './delivery'
 import { refuse, type Refusal } from './reasons'
 
 /** Eine Frage im App-Rahmen, wie die Oberfläche sie zeigt; nie der Inhalt des Gastes. */
@@ -41,6 +42,8 @@ export interface FrameItem {
   purpose?: Exclude<Purpose, 'decision'>
   /** Die letzte gespeicherte Änderung in ms seit der Epoche (Zeitfilter der Liste, 07); fehlt, solange unbekannt. */
   changedAt?: number
+  /** Ein unbestätigter Zustellauftrag der Frage (auch einer Korrektur) mit seinem Stand (Ticket 07, 08); fehlt ohne. */
+  pendingDelivery?: DeliveryStatus
 }
 
 /** Eine vorgeschlagene Folgeaktion des Gastes. */
@@ -50,7 +53,7 @@ export interface GuestRequest {
 }
 
 /** Was nur der Rahmen weiß: Vorschlag des Gastes, ob dieses Fenster den Gast hat, und wann der Stand gespeichert wurde. */
-type LocalParts = Pick<FrameItem, 'proposal' | 'shownHere' | 'guestReady' | 'changedAt'>
+type LocalParts = Pick<FrameItem, 'proposal' | 'shownHere' | 'guestReady' | 'changedAt' | 'pendingDelivery'>
 
 /** Die Frage im Rahmen oder `undefined`, wenn die Interaktion keine Custom-Seite ist. */
 export function frameItemOf(interaction: Interaction, draft?: string, local: LocalParts = {}): FrameItem | undefined {

@@ -89,6 +89,8 @@ export const interactions = {
   toSession: (name: string) => `Zur Session ${name}`,
   components: 'Komponenten',
   componentsEmpty: 'Noch keine Komponenten',
+  /** Neben dem Statuswort, solange ein Zustellauftrag der Frage (auch eine Korrektur) unbestätigt ist. */
+  deliveryPending: 'Zustellung ausstehend',
   backToDecisions: 'Zu den Entscheidungen'
 }
 

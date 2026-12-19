@@ -105,6 +105,9 @@ const knownSession = (id: SessionId): boolean => sessions.sessions?.some((row) =
               <span class="question-facts">
                 <span v-if="item.purpose" class="question-purpose">{{ t.interactions.purpose[item.purpose] }} · </span>
                 <InteractionStatus :item="item" class="question-state" />
+                <span v-if="item.pendingDelivery" class="question-delivery" data-test="delivery-pending">
+                  · {{ t.interactions.deliveryPending }}</span
+                >
               </span>
             </button>
             <button

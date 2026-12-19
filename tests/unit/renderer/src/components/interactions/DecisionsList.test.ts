@@ -171,6 +171,18 @@ describe('Liste der Seite „Entscheidungen“', () => {
     expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe('Oben')
   })
 
+  it('nennt „Zustellung ausstehend“, solange ein Auftrag der Frage unbestätigt ist', async () => {
+    const corrected = item('i8', {
+      title: 'Korrigiert',
+      state: 'answered',
+      sent: { kind: 'answer', optionId: 'side', delivery: 'delivered' },
+      pendingDelivery: 'outstanding'
+    })
+    const { wrapper } = await mountView([corrected])
+    expect(wrapper.get('[data-section="open"]').text()).toContain('Korrigiert')
+    expect(wrapper.get('[data-test="delivery-pending"]').text()).toBe('· Zustellung ausstehend')
+  })
+
   it('führt über den Sessionnamen zur Session', async () => {
     const { wrapper } = await mountView([r3c])
     const link = wrapper.get('[data-test="decision-session-link"]')

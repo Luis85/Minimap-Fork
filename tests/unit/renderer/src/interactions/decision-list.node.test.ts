@@ -91,6 +91,12 @@ describe('Abschnitte der Liste', () => {
     ])
   })
 
+  it('lässt eine zugestellte Antwort mit ausstehender Korrektur unter „Offen“, ohne sie zu zählen', () => {
+    const corrected = { ...finished, pendingDelivery: 'offered' as const }
+    expect(sectionOf(corrected)).toBe('open')
+    expect(openDecisions([corrected])).toBe(0)
+  })
+
   it('lässt leere Abschnitte weg', () => {
     expect(decisionSections([decision], NO_FILTERS, { now: NOW, nameOf }).map(({ id }) => id)).toEqual(['open'])
   })

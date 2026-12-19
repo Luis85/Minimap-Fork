@@ -54,7 +54,8 @@ const item = schemaOf<FrameItem>()(
     shownHere: v.exactOptional(v.boolean()),
     guestReady: v.exactOptional(v.boolean()),
     purpose: v.exactOptional(v.picklist(['quiz', 'report'])),
-    changedAt: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(0)))
+    changedAt: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+    pendingDelivery: v.exactOptional(v.picklist(['outstanding', 'offered', 'waiting']))
   })
 )
 
