@@ -92,7 +92,7 @@ const autosave = reactive(useTemplateAutosave(raw))
         <div v-if="drafts.seedAsk" class="note" role="alert" aria-labelledby="templates-seed-ask">
           <span id="templates-seed-ask">{{ drafts.seedAskText }}</span>
           <span class="note-actions">
-            <button type="button" class="button quiet" :disabled="drafts.busy" @click="drafts.seedAsk = undefined">
+            <button type="button" class="button quiet" :disabled="drafts.busy" @click="autosave.decline">
               {{ drafts.words.seedAskCancel }}
             </button>
             <button type="button" class="button" :disabled="drafts.busy" @click="autosave.answer('no')">
