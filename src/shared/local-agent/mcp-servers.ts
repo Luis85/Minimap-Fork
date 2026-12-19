@@ -61,11 +61,20 @@ interface StoredServers {
   ollamaFolderMcpServers: Readonly<Record<string, readonly McpServer[]>>
 }
 
-/** Ob `folder` der Ordner `key` ist oder darin liegt (ein Worktree im Repo), unter Windows auch mit `\`. */
+/** Ob `folder` der Ordner `base` ist oder darin liegt, unter Windows auch mit `\`. */
+const inside = (folder: string, base: string) =>
+  folder === base || folder.startsWith(base + '/') || folder.startsWith(base + '\\')
+
+/**
+ * Ob `folder` zum Ordner `key` gehört: der Ordner selbst, darin (ein Worktree im Repo) oder ein Worktree am Ort ab
+ * Werk neben ihm (`<Ordner>.worktrees/<Name>`, `worktreeLocation`). Ein eigener Ort aus „Workflow konfigurieren“
+ * gehört nicht dazu.
+ */
 function within(folder: string, key: string): boolean {
-  if (folder === key) return true
   const base = key.replace(/[\\/]+$/, '')
-  return folder.startsWith(base + '/') || folder.startsWith(base + '\\')
+  if (folder === key || inside(folder, base)) return true
+  const sibling = `${base}.worktrees`
+  return folder !== sibling && inside(folder, sibling)
 }
 
 /**
