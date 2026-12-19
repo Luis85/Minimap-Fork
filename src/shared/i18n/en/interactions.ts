@@ -75,6 +75,8 @@ export const interactions: InteractionMessages = {
   deliveryPending: 'Delivery pending',
   backToDecisions: 'Back to decisions',
   chat: interactionChat,
+  /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
+  terminalEntry: { decision: 'Decision', quiz: 'Quiz', report: 'Report', overview: 'Overview' },
   stopPage: 'Stop page',
   pageEnded: { crashed: 'Page crashed', stopped: 'Page stopped', unloaded: 'Page unloaded' },
   focusMode: 'Focus mode',

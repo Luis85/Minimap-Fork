@@ -94,6 +94,8 @@ export const interactions = {
   deliveryPending: 'Zustellung ausstehend',
   backToDecisions: 'Zu den Entscheidungen',
   chat: interactionChat,
+  /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
+  terminalEntry: { decision: 'Entscheidung', quiz: 'Quiz', report: 'Bericht', overview: 'Übersicht' },
   /** Beendet die Seite des Agenten, auch eine hängende; die Frage bleibt offen (Ticket 09). */
   stopPage: 'Seite beenden',
   /** Wie die Seite endete, während der Rahmen offen blieb (Ticket 09). */
