@@ -42,51 +42,53 @@ const runtime = (line: SessionLine) =>
 </script>
 
 <template>
-  <table class="cost-table cost-sessions">
-    <CostSortHeader :columns="columns" :sort="sort" @sort="sort = $event" />
-    <tbody>
-      <tr
-        v-for="line in rows"
-        :key="line.id"
-        :data-cost-session="line.id"
-        :data-cost-outside="line.outside || undefined"
-      >
-        <td>
-          <CostScopeLink :scope="{ kind: 'session', id: line.id }">{{ line.title }}</CostScopeLink>
-          {{ ' ' }}
-          <span v-if="line.notes.length" class="cost-notes">
-            <span v-for="note in line.notes" :key="note.key" class="cost-note" :data-cost-note="note.key">
-              {{ note.text }}
+  <div class="cost-table-scroll">
+    <table class="cost-table cost-sessions">
+      <CostSortHeader :columns="columns" :sort="sort" @sort="sort = $event" />
+      <tbody>
+        <tr
+          v-for="line in rows"
+          :key="line.id"
+          :data-cost-session="line.id"
+          :data-cost-outside="line.outside || undefined"
+        >
+          <td class="title">
+            <CostScopeLink :scope="{ kind: 'session', id: line.id }">{{ line.title }}</CostScopeLink>
+            {{ ' ' }}
+            <span v-if="line.notes.length" class="cost-notes">
+              <span v-for="note in line.notes" :key="note.key" class="cost-note" :data-cost-note="note.key">
+                {{ note.text }}
+              </span>
             </span>
-          </span>
-        </td>
-        <td class="narrow"><CostSessionStatus :status="line.status" /></td>
-        <td class="narrow">{{ start(line) }}</td>
-        <td class="end">{{ runtime(line) }}</td>
-        <td class="end">{{ formatTokens(line.total.money.tokens) }}</td>
-        <td class="end"><CostAmount :amount="line.total.amount" /></td>
-        <td class="share">
-          <span class="share-cell"><CostBar :ratio="line.share" />{{ formatShare(line.share) }}</span>
-        </td>
-        <td v-if="link" class="narrow">
-          <button
-            type="button"
-            class="button quiet small"
-            data-cost-link-ticket
-            @click="dialogs.show({ kind: 'link', sessionId: line.id })"
-          >
-            {{ t.costs.actions.linkTicket }}
-          </button>
-        </td>
-      </tr>
-    </tbody>
-    <tfoot>
-      <tr>
-        <td colspan="4">{{ footLabel }}</td>
-        <td class="end">{{ formatTokens(total.money.tokens) }}</td>
-        <td class="end"><CostAmount :amount="total.amount" /></td>
-        <td :colspan="link ? 2 : 1"></td>
-      </tr>
-    </tfoot>
-  </table>
+          </td>
+          <td class="narrow"><CostSessionStatus :status="line.status" /></td>
+          <td class="narrow start">{{ start(line) }}</td>
+          <td class="end runtime">{{ runtime(line) }}</td>
+          <td class="end">{{ formatTokens(line.total.money.tokens) }}</td>
+          <td class="end"><CostAmount :amount="line.total.amount" /></td>
+          <td class="share">
+            <span class="share-cell"><CostBar :ratio="line.share" />{{ formatShare(line.share) }}</span>
+          </td>
+          <td v-if="link" class="narrow">
+            <button
+              type="button"
+              class="button quiet small"
+              data-cost-link-ticket
+              @click="dialogs.show({ kind: 'link', sessionId: line.id })"
+            >
+              {{ t.costs.actions.linkTicket }}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="4">{{ footLabel }}</td>
+          <td class="end">{{ formatTokens(total.money.tokens) }}</td>
+          <td class="end"><CostAmount :amount="total.amount" /></td>
+          <td :colspan="link ? 2 : 1"></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
 </template>

@@ -33,7 +33,7 @@ const view = useViewStore()
   background: none;
   border: 0;
   cursor: pointer;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .cost-link:hover {

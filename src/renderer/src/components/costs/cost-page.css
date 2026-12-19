@@ -89,6 +89,50 @@
   width: 120px;
 }
 
+/* Der Titel einer Session bricht nur zwischen Wörtern; schmal rollt die Tabelle selbst, nicht die Seite. */
+.cost-table .title {
+  min-width: 8rem;
+}
+
+.cost-table .runtime {
+  white-space: normal;
+}
+
+.cost-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Schmal brechen Köpfe und Beginn um, der Anteil an Sessions zeigt nur die Zahl: So passt die Tabelle meist ohne Rollen. */
+.costs-page > .body {
+  container: cost-page / inline-size;
+}
+
+@container cost-page (max-width: 760px) {
+  .cost-table thead th,
+  .cost-table thead .sort,
+  .cost-table .start {
+    white-space: normal;
+  }
+
+  .cost-table thead .sort {
+    display: inline;
+    text-align: inherit;
+  }
+
+  .cost-sessions .share {
+    width: auto;
+  }
+
+  .cost-sessions .share-cell {
+    grid-template-columns: auto;
+  }
+
+  .cost-sessions .share-cell .cost-bar {
+    display: none;
+  }
+}
+
 .cost-table .share-cell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

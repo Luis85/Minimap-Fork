@@ -29,49 +29,50 @@ const t = useMessages()
       <h2 id="cost-top-title">{{ t.costs.sections.topSessions }}</h2>
       <span class="muted">{{ rangeSpan(range) }} · {{ t.costs.page.topNote }}</span>
     </div>
-    <table class="cost-table">
-      <thead>
-        <tr>
-          <th scope="col">{{ t.costs.columns.session }}</th>
-          <th scope="col">{{ t.costs.columns.ticket }}</th>
-          <th scope="col" class="narrow">{{ t.costs.columns.status }}</th>
-          <th scope="col" class="end">{{ t.costs.columns.tokens }}</th>
-          <th scope="col" class="end">{{ t.costs.columns.amount }}</th>
-          <th scope="col" class="narrow"><span class="visually-hidden">{{ t.costs.columns.action }}</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="row in rows" :key="row.id">
-          <td class="title">
-            <CostScopeLink :scope="{ kind: 'session', id: row.id }">{{ row.title }}</CostScopeLink>
-          </td>
-          <td class="place">{{ row.place }}</td>
-          <td class="narrow">
-            <CostSessionStatus :status="row.status" />
-          </td>
-          <td class="end">{{ formatTokens(row.total.money.tokens) }}</td>
-          <td class="end"><CostAmount :amount="row.total.amount" /></td>
-          <td class="narrow">
-            <button
-              v-if="openable.has(row.id)"
-              type="button"
-              class="button quiet small"
-              data-cost-open-session
-              @click="emit('open', row.id)"
-            >
-              {{ t.costs.actions.openSession }}
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <div class="cost-table-scroll">
+      <table class="cost-table">
+        <thead>
+          <tr>
+            <th scope="col">{{ t.costs.columns.session }}</th>
+            <th scope="col">{{ t.costs.columns.ticket }}</th>
+            <th scope="col" class="narrow">{{ t.costs.columns.status }}</th>
+            <th scope="col" class="end">{{ t.costs.columns.tokens }}</th>
+            <th scope="col" class="end">{{ t.costs.columns.amount }}</th>
+            <th scope="col" class="narrow"><span class="visually-hidden">{{ t.costs.columns.action }}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in rows" :key="row.id">
+            <td class="title">
+              <CostScopeLink :scope="{ kind: 'session', id: row.id }">{{ row.title }}</CostScopeLink>
+            </td>
+            <td class="place">{{ row.place }}</td>
+            <td class="narrow">
+              <CostSessionStatus :status="row.status" />
+            </td>
+            <td class="end">{{ formatTokens(row.total.money.tokens) }}</td>
+            <td class="end"><CostAmount :amount="row.total.amount" /></td>
+            <td class="narrow">
+              <button
+                v-if="openable.has(row.id)"
+                type="button"
+                class="button quiet small"
+                data-cost-open-session
+                @click="emit('open', row.id)"
+              >
+                {{ t.costs.actions.openSession }}
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .title {
   font-weight: 600;
-  overflow-wrap: anywhere;
 }
 
 .place {
