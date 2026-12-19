@@ -27,6 +27,8 @@ describe('Worktrees im Rahmen (erweiterungen/08)', () => {
     expect(planGo('worktrees', state())).toEqual({ do: 'area', area: 'worktrees', overview: false, focus: true })
     expect(appMenuKeys('win32', 'go-worktrees')).toBe('')
     expect(appMenuKeys('darwin', 'go-worktrees')).toBe('')
+    // Ein Dialog oder die Suche behält die Tastatur: nichts geschieht.
+    expect(planGo('worktrees', { ...state(), covered: true })).toEqual({ do: 'nothing' })
   })
 
   it('der Bereich bleibt stehen, wenn die Seite wechselt; ein Klick zeigt ihn ohne Übersicht', () => {
