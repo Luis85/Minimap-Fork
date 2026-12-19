@@ -262,7 +262,11 @@ describe('Dateien in einem Ordner des Agenten', () => {
   it('fehlt der Ordner trotzdem, meldet Einrichten kein ok, sondern einen Grund', async () => {
     const files = memoryFiles({})
     const project = createProjectSetup({
-      files: { ...files, makeFolder: async () => 'created' as const },
+      files: {
+        ...files,
+        makeFolder: async () => 'created' as const,
+        removeEmptyFolder: async () => 'removed' as const
+      },
       context: () => ({ port: 47615 })
     })
     const result = await project.apply(ROOT, {
@@ -272,6 +276,80 @@ describe('Dateien in einem Ordner des Agenten', () => {
       replace: false
     })
     expect(result).toEqual({ reason: 'file-changed' })
+  })
+
+  /**
+   * Ein Fake mit Ordnern (mcp-server/13): `makeFolder` legt an oder meldet einen vorhandenen, das Schreiben scheitert
+   * (`read-only`), `removeEmptyFolder` löscht nur einen leeren Ordner; `full` legt eine Datei hinein.
+   */
+  function failingWrite(
+    folder: string,
+    { existing = false, full = false, cleanup = 'works' as 'works' | 'fails' } = {}
+  ) {
+    const files = memoryFiles({})
+    const folders = new Set(existing ? [folder] : [])
+    const makeFolder = vi.fn(async (_root: unknown, entry: string) => {
+      if (folders.has(entry)) return 'exists' as const
+      folders.add(entry)
+      return 'created' as const
+    })
+    const update = vi.fn(async () => ({ reason: 'read-only' as const }))
+    const removeEmptyFolder = vi.fn(async (_root: unknown, entry: string) => {
+      if (cleanup === 'fails') return { reason: 'denied' as const }
+      if (full) return { reason: 'exists' as const }
+      folders.delete(entry)
+      return 'removed' as const
+    })
+    const project = createProjectSetup({
+      files: { ...files, makeFolder, update, removeEmptyFolder },
+      context: () => ({ port: 47615 })
+    })
+    return { project, folders, removeEmptyFolder }
+  }
+
+  async function setUpMissing(project: ReturnType<typeof setup>['project'], file: ProjectFileStatus['file']) {
+    const status = (await project.status(ROOT)).find((one) => one.file === file)
+    if (status?.state !== 'ready' || status.exists) throw new Error('Datei sollte fehlen')
+    return project.apply(ROOT, { file, action: 'set-up', version: status.version, replace: false })
+  }
+
+  it.for([
+    ['.codex', '.codex/config.toml'],
+    ['.gemini', '.gemini/settings.json']
+  ] as const)(
+    'scheitert das Schreiben nach dem Anlegen von %s/, ist der Ordner wieder weg; der Grund bleibt',
+    async ([folder, file]) => {
+      const { project, folders, removeEmptyFolder } = failingWrite(folder)
+      expect(await setUpMissing(project, file)).toEqual({ reason: 'write-failed' })
+      expect(removeEmptyFolder).toHaveBeenCalledWith(ROOT, folder)
+      expect(folders.has(folder)).toBe(false)
+    }
+  )
+
+  it.for(['.codex', '.gemini'] as const)(
+    'ein schon vorhandener leerer Ordner %s/ bleibt, auch wenn das Schreiben scheitert',
+    async (folder) => {
+      const file = folder === '.codex' ? '.codex/config.toml' : '.gemini/settings.json'
+      const { project, folders, removeEmptyFolder } = failingWrite(folder, { existing: true })
+      expect(await setUpMissing(project, file)).toEqual({ reason: 'write-failed' })
+      expect(removeEmptyFolder).not.toHaveBeenCalled()
+      expect(folders.has(folder)).toBe(true)
+    }
+  )
+
+  it('liegt nach dem Fehlschlag etwas im Ordner, bleibt er; gelöscht wird nie rekursiv', async () => {
+    // `remove` (auch rekursiv) steht der Einrichtung gar nicht zur Verfügung (`ProjectSetupSources.files`); dass
+    // `removeEmptyFolder` keinen vollen Ordner löscht, prüft der Test des Adapters (`text-files.test.ts`).
+    const { project, folders, removeEmptyFolder } = failingWrite('.codex', { full: true })
+    expect(await setUpMissing(project, '.codex/config.toml')).toEqual({ reason: 'write-failed' })
+    expect(removeEmptyFolder).toHaveBeenCalledWith(ROOT, '.codex')
+    expect(folders.has('.codex')).toBe(true)
+  })
+
+  it('scheitert das Aufräumen selbst, bleibt der erste Grund das Ergebnis', async () => {
+    const { project, folders } = failingWrite('.gemini', { cleanup: 'fails' })
+    expect(await setUpMissing(project, '.gemini/settings.json')).toEqual({ reason: 'write-failed' })
+    expect(folders.has('.gemini')).toBe(true)
   })
 
   it('eine vorhandene Datei braucht keinen neuen Ordner', async () => {
