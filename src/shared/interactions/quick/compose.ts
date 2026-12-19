@@ -60,8 +60,12 @@ function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> 
   }
   // Ticket 45: Ein Textfeld hat keine Einträge; die Mehrfachauswahl prüft ihre Optionen wie eine Auswahl.
   if (leaf.kind === 'text') return undefined
-  const entries = leaf.kind === 'ranking' ? leaf.items : leaf.options
-  const field = leaf.kind === 'ranking' ? 'items' : 'options'
+  if (leaf.kind === 'many') {
+    const repeat = firstRepeat(leaf.options.map((option) => option.id))
+    return repeat === undefined ? undefined : breach(`${path}/options/${repeat}/id`, 'unique_ids')
+  }
+  const entries = leaf.kind === 'choice' ? leaf.options : leaf.items
+  const field = leaf.kind === 'choice' ? 'options' : 'items'
   const twice = firstRepeat(entries.map((entry) => entry.id))
   if (twice !== undefined) return breach(`${path}/${field}/${twice}/id`, 'unique_ids')
   if (leaf.kind === 'choice' && leaf.recommendedId !== undefined)

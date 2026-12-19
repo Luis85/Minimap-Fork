@@ -126,9 +126,6 @@ export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
 export const leafOf = (nodes: readonly ComposeNode[], id: string): ComposeLeaf | undefined =>
   leavesOf(nodes).find((leaf) => leaf.id === id)
 
-/** Die Regeln, die eine Antwort auf einen Baum brechen kann. */
-type AnswerRule = 'required' | 'unknown_field' | 'invalid_value' | 'not_empty' | 'too_few'
-
 /**
  * Was ein Rückweg mit dieser Antwort falsch macht: der Pfad des ersten fehlenden, unbekannten oder unpassenden
  * Werts relativ zu `base` (Feld der Antwort), sonst `undefined`.
@@ -137,25 +134,25 @@ export function answerPathProblem(
   nodes: readonly ComposeNode[],
   payload: Readonly<Record<string, unknown>>,
   base: string
-): { path: string; rule: AnswerRule } | undefined {
+): { path: string; rule: 'required' | 'unknown_field' | 'invalid_value' | 'not_empty' | 'too_few' } | undefined {
   const leaves = leavesOf(nodes)
   const extra = Object.keys(payload).find((key) => !leaves.some((leaf) => leaf.id === key))
   if (extra !== undefined) return { path: `${base}/${extra}`, rule: 'unknown_field' }
   for (const leaf of leaves) {
-    const rule = leafRule(leaf, payload)
-    if (rule) return { path: `${base}/${leaf.id}`, rule }
+    if (!Object.hasOwn(payload, leaf.id)) {
+      if (!leaf.optional) return { path: `${base}/${leaf.id}`, rule: 'required' }
+    } else if (!valueFits(leaf, payload[leaf.id])) return { path: `${base}/${leaf.id}`, rule: 'invalid_value' }
+    const blank = blankRuleOf(leaf, payload)
+    if (blank) return { path: `${base}/${leaf.id}`, rule: blank }
   }
   return undefined
 }
 
-/** Die Regel, die der Wert eines Blatts in der Antwort bricht; `undefined`, wenn er passt oder optional fehlt. */
-function leafRule(leaf: ComposeLeaf, payload: Readonly<Record<string, unknown>>): AnswerRule | undefined {
-  if (!Object.hasOwn(payload, leaf.id)) return leaf.optional ? undefined : 'required'
-  const value = payload[leaf.id]
-  if (!valueFits(leaf, value)) return 'invalid_value'
-  // Ticket 45: Ein Text- oder Mehrfachfeld darf im Entwurf leer sein, als Pflichtantwort nicht.
-  return leaf.kind === 'text' || leaf.kind === 'many' ? blankFieldRule(leaf, value) : undefined
-}
+/** Ticket 45: Ein Text- oder Mehrfachfeld darf im Entwurf leer sein, als Pflichtantwort nicht. */
+const blankRuleOf = (leaf: ComposeLeaf, payload: Readonly<Record<string, unknown>>) =>
+  (leaf.kind === 'text' || leaf.kind === 'many') && Object.hasOwn(payload, leaf.id)
+    ? blankFieldRule(leaf, payload[leaf.id])
+    : undefined
 
 /**
  * Die Antwort zu einem Entwurf: ein Wert je beantwortetem Blatt in der Reihenfolge des Baums; `undefined`, solange

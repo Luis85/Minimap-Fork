@@ -5,7 +5,11 @@ import bug from '@fixtures/agent-driven-interactions/quick/bug.json'
 import handoff from '@fixtures/agent-driven-interactions/quick/handoff.json'
 import sources from '@fixtures/agent-driven-interactions/quick/sources.json'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { defineComponent, h, provide, ref, type PropType } from 'vue'
 import InteractionFrame from '@src/renderer/src/components/interactions/InteractionFrame.vue'
+import NativeInteractionCard from '@src/renderer/src/components/interactions/NativeInteractionCard.vue'
+import { chatBridgeKey } from '@src/renderer/src/composables/use-chat-bridge'
+import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
 import { interactions } from '@src/shared/contract/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
 import { QUICK_TYPE_NAMES } from '@src/shared/interactions/quick'
@@ -143,6 +147,8 @@ describe.each(CASES)('Baustein $name im App-Rahmen', ({ fixture, words, preview,
     await first.sync()
     const kept = first.values()
     first.wrapper.unmount()
+    // Abbruch durch Verlassen: Nichts wurde gesendet.
+    expect(first.api.interactions.send).not.toHaveBeenCalled()
     // Zurück: Der Hauptprozess liefert den gemerkten Entwurf, der Baustein zeigt ihn wieder.
     const again = mountFrame({ ...base, values: kept })
     await flushPromises()
@@ -196,5 +202,38 @@ describe('Baustein bug: Eingaben bleiben Text', () => {
     await steps.trigger('blur')
     await wrapper.setProps({ item: { ...item, values: { steps: '1. Öffnen\n2. Import' } } })
     expect(steps.element).toHaveProperty('value', '1. Öffnen\n2. Import')
+  })
+})
+
+describe('Baustein bug in der Karte im nativen Chat', () => {
+  /** Die Karte in einem freien Chat derselben Session, wie im Verlauf. */
+  const InChat = defineComponent({
+    props: { item: { type: Object as PropType<FrameItem>, required: true } },
+    setup(props) {
+      provide(chatBridgeKey, { sessionId: sid('s1'), state: ref('free'), begin: () => {}, sendText: async () => true })
+      return () => h(NativeInteractionCard, { item: props.item, kind: 'decision' })
+    }
+  })
+
+  it('zeigt dieselben Felder und setzt beim Tippen nur die lokale Auswahl', async () => {
+    const item = itemOf(bug)
+    const api = createFakeApi()
+    api.answer(interactions.select, (input) => ({
+      ...item,
+      values: 'leafId' in input ? { [input.leafId]: input.value } : {}
+    }))
+    const { wrapper } = mountWithApp(InChat, { props: { item }, api })
+    useInteractionsStore().items = [item]
+    await flushPromises()
+    for (const word of ['Plattform', 'Schritte', 'Erwartet', 'Tatsächlich']) expect(wrapper.text()).toContain(word)
+    await field(wrapper, 'actual').setValue('0 Zeilen')
+    await flushPromises()
+    expect(api.interactions.select).toHaveBeenCalledWith({
+      interactionId: 'i1',
+      version: 1,
+      leafId: 'actual',
+      value: '0 Zeilen'
+    })
+    expect(api.interactions.send).not.toHaveBeenCalled()
   })
 })
