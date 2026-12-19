@@ -1,3 +1,5 @@
+import { nativeMedia } from './native-media'
+
 /** Content blocks in the native transcript (native-agent-sessions/46). */
 export const nativeBlocks = {
   kind: {
@@ -7,6 +9,7 @@ export const nativeBlocks = {
     diagram: 'Diagram',
     interaction: 'Interaction',
     data: 'Data',
+    media: 'Media',
     unsupported: 'Unsupported content'
   },
   status: {
@@ -42,5 +45,6 @@ export const nativeBlocks = {
     download: 'Save CSV',
     cancel: 'Cancel',
     scope: (shown: number, total: number, columns: number) => `${shown} of ${total} rows · ${columns} columns`
-  }
+  },
+  media: nativeMedia
 }

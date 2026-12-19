@@ -14,6 +14,7 @@
  */
 import * as v from 'valibot'
 import { filledText, localIdSchema } from '../ids'
+import { compareFits, compareLeafOf } from './compare-leaf'
 import { composeDataNode } from './compose-data'
 
 /**
@@ -63,7 +64,10 @@ const sliderLeaf = v.strictObject({
   optional
 })
 
-const leafSchema = v.variant('kind', [choiceLeaf, rankingLeaf, sliderLeaf])
+/** Zwei Fassungen im Vergleich (Ticket 36, `compare-leaf.ts`). */
+const compareLeaf = compareLeafOf(nodeId, label, optional)
+
+const leafSchema = v.variant('kind', [choiceLeaf, rankingLeaf, sliderLeaf, compareLeaf])
 
 const stepsNode = v.strictObject({
   kind: v.literal('steps'),
@@ -109,6 +113,7 @@ const isPermutation = (order: readonly string[], ids: readonly string[]): boolea
 /** Ob ein Wert zu diesem Blatt passt: eine angebotene Option, eine volle Reihenfolge, eine Zahl auf dem Raster. */
 export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'choice') return leaf.options.some((option) => option.id === value)
+  if (leaf.kind === 'compare') return compareFits(leaf, value)
   if (leaf.kind === 'ranking')
     return (
       Array.isArray(value) &&

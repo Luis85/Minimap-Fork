@@ -6,6 +6,7 @@
  */
 import * as v from 'valibot'
 import type { Refused } from '../file-problem'
+import type { PublicationReport } from './publication-report'
 
 export const INTERACTION_REASONS = [
   /** Die Eingabe passt nicht zum Vertrag: Form, Muster, Grenzen oder Nutzschema. */
@@ -75,6 +76,8 @@ export type InputRule = (typeof INPUT_RULES)[number]
 export interface Refusal<R extends InteractionReason = InteractionReason> extends Refused<R> {
   path?: string
   rule?: InputRule
+  /** Bei `check_failed` der Bericht der Veröffentlichungsprüfung (Ticket 12): was sperrt und was nur Hinweis ist. */
+  check?: PublicationReport
 }
 
 export function refuse<R extends InteractionReason>(reason: R, path?: string): Refusal<R> {

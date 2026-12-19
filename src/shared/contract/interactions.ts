@@ -11,7 +11,7 @@ import * as v from 'valibot'
 import { sessionIdSchema } from '../brands'
 import { browserReasonSchema } from '../browser'
 import { FRAME_ACTIONS, type SentAnswer } from '../interactions/custom-page'
-import { GUEST_ENDS, type FrameItem } from '../interactions/frame'
+import { GUEST_ENDS, NEXT_VERSION_STEPS, type FrameItem } from '../interactions/frame'
 import { counterSchema, interactionEventIdSchema, interactionIdSchema, localIdSchema } from '../interactions/ids'
 import { INTERACTION_STATES, MAIN_ACTION_MAX } from '../interactions/interaction'
 import { QUICK_TYPE_NAMES } from '../interactions/quick/index'
@@ -63,7 +63,8 @@ const item = schemaOf<FrameItem>()(
     purpose: v.exactOptional(v.picklist(['quiz', 'report'])),
     changedAt: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
     pendingDelivery: v.exactOptional(v.picklist(['outstanding', 'offered', 'waiting'])),
-    guestEnded: v.exactOptional(v.picklist(GUEST_ENDS))
+    guestEnded: v.exactOptional(v.picklist(GUEST_ENDS)),
+    nextVersion: v.exactOptional(v.picklist(NEXT_VERSION_STEPS))
   })
 )
 

@@ -1,5 +1,6 @@
 import type { InteractionMessages } from '../de/interactions'
 import { interactionChat } from './interaction-chat'
+import { interactionCompare } from './interaction-compare'
 
 export const interactions: InteractionMessages = {
   heading: 'Decisions',
@@ -75,6 +76,8 @@ export const interactions: InteractionMessages = {
   deliveryPending: 'Delivery pending',
   backToDecisions: 'Back to decisions',
   chat: interactionChat,
+  /** Der Vergleich zweier Fassungen im Compose-Baum (Ticket 36). */
+  compare: interactionCompare,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Decision', quiz: 'Quiz', report: 'Report', overview: 'Overview' },
   stopPage: 'Stop page',
@@ -106,5 +109,6 @@ export const interactions: InteractionMessages = {
     keepOrder: 'Keep this order',
     orderOpen: 'Order not set',
     optional: 'Optional'
-  }
+  },
+  nextVersion: { checking: 'Checking new version', blocked: 'New version blocked' }
 }

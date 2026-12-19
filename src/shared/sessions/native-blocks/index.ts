@@ -9,6 +9,7 @@ import { markdownBlock } from './markdown'
 import { mathBlock } from './math'
 import { unsupportedBlock } from './unsupported'
 import { interactionBlock } from './interaction'
+import { mediaBlock, mediaFits } from './media'
 
 /**
  * Je Blocktyp eine Datei und eine Zeile; der Rückfall steht zuletzt. Ein neuer Typ braucht außerdem seine
@@ -24,13 +25,15 @@ const registered = [
   diagramBlock,
   interactionBlock,
   dataBlock,
+  mediaBlock,
   unsupportedBlock
 ] as const
 
 const known = v.pipe(
   v.variant('type', registered),
   // Prüfungen über mehrere Felder eines Typs; ein unpassender Inhalt fällt auf die Textalternative zurück.
-  v.check((block) => block.type !== 'data' || datasetFits(block))
+  v.check((block) => block.type !== 'data' || datasetFits(block)),
+  v.check((block) => block.type !== 'media' || mediaFits(block))
 )
 export type NativeBlock = v.InferOutput<typeof known>
 

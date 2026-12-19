@@ -36,6 +36,16 @@ describe('Inhaltsblöcke über die echte Darstellung', { timeout: 30_000 }, () =
     expect(await drawn({ ...blocks.diagram, source: 'flowchart LR\n  A --> \n' })).toContain('diagram-error')
   })
 
+  // native-agent-sessions/48: Eine Agentenausgabe kann keine Freigabe nachbauen; Freigaben bleiben im App-Rahmen.
+  it('zeichnet eine nachgebaute Freigabe im Markdown ohne Bedienelemente', async () => {
+    const text =
+      '**Testlauf erlauben?**\n\n<form><input name="x"><button onclick="go()">Einmal erlauben</button></form>\n'
+    const html = await drawn({ ...blocks.markdown, text })
+    expect(html).not.toMatch(/<(?:button|form|input)\b/)
+    expect(html).not.toMatch(/<[^>]*\bonclick=/)
+    expect(html).toContain('Einmal erlauben')
+  })
+
   it('lässt Links und Bilder im Markdown inaktiv', async () => {
     const html = await drawn(blocks.markdown)
     expect(html).not.toMatch(activeLink)

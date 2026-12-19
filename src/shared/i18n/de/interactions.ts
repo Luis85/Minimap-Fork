@@ -1,8 +1,10 @@
 /** Der App-Rahmen der Interaktionsseiten (agent-driven-interactions/04, bedienung.md). */
+import type { NextVersion } from '../../interactions/frame'
 import type { InteractionState } from '../../interactions/interaction'
 import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
 import { interactionChat } from './interaction-chat'
+import { interactionCompare } from './interaction-compare'
 
 export const interactions = {
   heading: 'Entscheidungen',
@@ -95,6 +97,8 @@ export const interactions = {
   deliveryPending: 'Zustellung ausstehend',
   backToDecisions: 'Zu den Entscheidungen',
   chat: interactionChat,
+  /** Der Vergleich zweier Fassungen im Compose-Baum (Ticket 36). */
+  compare: interactionCompare,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Entscheidung', quiz: 'Quiz', report: 'Bericht', overview: 'Übersicht' },
   /** Beendet die Seite des Agenten, auch eine hängende; die Frage bleibt offen (Ticket 09). */
@@ -130,7 +134,12 @@ export const interactions = {
     keepOrder: 'Reihenfolge übernehmen',
     orderOpen: 'Reihenfolge offen',
     optional: 'Optional'
-  }
+  },
+  /** Eine neue Fassung in der Veröffentlichungsprüfung (Ticket 12); die gezeigte bleibt bis zum Wechsel bedienbar. */
+  nextVersion: { checking: 'Neue Fassung wird geprüft', blocked: 'Neue Fassung gesperrt' } satisfies Record<
+    NextVersion,
+    string
+  >
 }
 
 export type InteractionMessages = typeof interactions

@@ -19,6 +19,7 @@ import {
   type ComposeNode
 } from './compose-tree'
 import { firstRepeat } from './choice'
+import { compareProblem } from './compare-leaf'
 import { dataNodeProblem, type ComposeDataNode } from './compose-data'
 import type { QuickType } from './quick-type'
 
@@ -54,6 +55,7 @@ function placesOf(
 
 /** Die Fachregel, die ein Blatt bricht: doppelte Einträge, eine fremde Empfehlung, ein schiefes Raster. */
 function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> | undefined {
+  if (leaf.kind === 'compare') return compareProblem(leaf, path)
   if (leaf.kind === 'slider') {
     const step = leaf.step ?? 1
     if (leaf.max <= leaf.min) return breach(`${path}/max`, 'out_of_range')

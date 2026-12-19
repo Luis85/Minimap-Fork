@@ -26,7 +26,7 @@
  */
 import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
-import { optionOfProposal, pageOf } from '../../shared/interactions/custom-page'
+import { optionOfProposal, pageOf, pageSourceOf } from '../../shared/interactions/custom-page'
 import { frameQuestionOf, selectable, type FrameSelection } from '../../shared/interactions/frame-question'
 import { createLocalDrafts } from './local-drafts'
 import { quickFrameSubmission } from '../../shared/interactions/quick/submission'
@@ -54,7 +54,7 @@ import { createGuestActivity } from './activity'
 import { createGuestStates } from './guest-states'
 import { EMPTY_VIEW } from '../../shared/interactions/checkpoint'
 import type { GuestState } from '../../shared/interactions/guest-checkpoint'
-import type { GuestEnd } from '../../shared/interactions/frame'
+import type { GuestEnd, NextVersion } from '../../shared/interactions/frame'
 
 /** Das Fenster, dem ein Gast gehört; endet es, enden seine Gäste. */
 type BrowserOwner = Pick<WindowConnection, 'id' | 'kind' | 'pageId' | 'isClosed'>
@@ -74,6 +74,11 @@ interface FrameParts {
   opened?(owner: BrowserOwner): void
   /** Die Uhr für das Ablaufdatum; ohne `Date.now`. */
   now?(): number
+  /**
+   * Der Fortschritt neuer Fassungen in der Veröffentlichungsprüfung (Ticket 12); ohne zeigt der Rahmen keinen.
+   * Änderungen meldet die Veröffentlichung selbst an die Fenster (`parts.ts`).
+   */
+  publication?: { progressOf(id: InteractionId): NextVersion | undefined }
 }
 
 /** Warum das Paket keinen Stand bekam, als Grund des Rahmens. */
@@ -158,6 +163,8 @@ export function createInteractionFrame(parts: FrameParts) {
     const guest = guests.get(interaction.id)
     const guestEnded = ended.get(interaction.id)
     const changedAt = controller.changedAt?.(interaction.id)
+    // Prüfung oder Sperre einer neuen Fassung (Ticket 12); eine beantwortete oder beendete Frage bekommt keine mehr.
+    const nextVersion = finalReason(interaction, now()) ? undefined : parts.publication?.progressOf(interaction.id)
     // Ein unbestätigter Auftrag (Antwort, Korrektur, Ablauf) heißt im Rahmen „Zustellung ausstehend“ (Ticket 07, 08).
     const pendingDelivery = controller
       .deliveries?.(interaction.owner.environmentId)
@@ -170,7 +177,8 @@ export function createInteractionFrame(parts: FrameParts) {
       ...(proposal && { proposal }),
       ...(viewer && view && { shownHere: view.owner.id === viewer.id }),
       ...(guest && { guestReady: guest.ready }),
-      ...(guestEnded && (!viewer || view?.owner.id === viewer.id) && { guestEnded })
+      ...(guestEnded && (!viewer || view?.owner.id === viewer.id) && { guestEnded }),
+      ...(nextVersion && { nextVersion })
     })
   }
 
@@ -237,7 +245,7 @@ export function createInteractionFrame(parts: FrameParts) {
       interactionId: id,
       version,
       workdir,
-      packagePath: page.package,
+      ...pageSourceOf(page),
       entry: page.entry
     })
     if ('reason' in snapshot) return packageRefusal(snapshot.reason)
