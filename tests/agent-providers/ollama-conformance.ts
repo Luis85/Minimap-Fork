@@ -17,8 +17,8 @@ const gemma = { name: 'gemma3:1b', size: 806067407, tools: false, thinking: fals
 
 /**
  * Dieselben Fälle für den Adapter gegen den Fake-Server und für den Port-Ersatz (Rezept „Port mit Adapter“).
- * Die allgemeine Prüfung `providerConformance` verlangt einen startbaren Chat; den gibt es erst mit
- * ollama-integration/06. Bis dahin prüft dieser Teil Probe, Modelle und Register.
+ * Die allgemeine Prüfung `providerConformance` mit startbarem Chat steht in
+ * `tests/unit/main/adapters/ollama/conformance.test.ts`; dieser Teil prüft Probe, Modelle und Register.
  */
 export function ollamaConformance(name: string, setup: Setup) {
   async function using<T>(options: Parameters<Setup>[0], run: (api: OllamaApi) => Promise<T>) {
@@ -77,7 +77,7 @@ export function ollamaConformance(name: string, setup: Setup) {
         })
       ))
 
-    it('steht nur als Chat im Register und bietet vor ollama-integration/06 keinen Start an', () =>
+    it('steht nur als Chat im Register und bietet ohne Gesprächsteile keinen Start an', () =>
       using({}, async (api) => {
         const { instance } = ollamaProvider({ api, installed: async () => true })
         const native = instance.native!

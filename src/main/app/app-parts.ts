@@ -102,9 +102,10 @@ export interface AppParts extends StudioAppParts {
   /**
    * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
    * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80). `environment`: die
-   * Variablen des MCP-Endpunkts für die Turns ohne Terminal (mcp-server/03, Q9).
+   * Variablen des MCP-Endpunkts für die Turns ohne Terminal (mcp-server/03, Q9). `appFiles`: die Ordner der App,
+   * etwa für die Kontextdateien von Ollama (ollama-integration/06).
    */
-  logged(log: Logger, environment?: EndpointVariables): LoggedParts
+  logged(log: Logger, environment?: EndpointVariables, appFiles?: Pick<AppFiles, 'file'>): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (performance/03). */
   startClock?: StartClock
   /** Nur für den E2E-Einstieg. */

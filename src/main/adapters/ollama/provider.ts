@@ -1,10 +1,11 @@
 /**
  * Anbieter „Ollama“ (ADR 0029): nur nativer Chat (G1), festes Konto „local“ (G11). Dieses Modul liefert Verbindung,
- * Verfügbarkeit, Modelle und Fähigkeiten. Öffnen, Start, Resume und Antworten folgen mit ollama-integration/06; bis
- * dahin lehnen sie mit `unsupported` ab und `capabilities` bestätigt keinen Weg, also bietet das Register keinen
- * Start an.
+ * Verfügbarkeit, Modelle und Fähigkeiten; die Gespräche mit der eigenen Schleife stehen in `sessions.ts`
+ * (ollama-integration/06). Ohne `chat` (nur Probe) lehnen Öffnen und Start mit `unsupported` ab, und `capabilities`
+ * bestätigt keinen Weg.
  */
 import * as v from 'valibot'
+import type { SessionId } from '../../../shared/brands'
 import { targets } from '../../../shared/provider-settings'
 import type { NativeCapabilities, NativeConnection } from '../../../shared/sessions/native-provider'
 import { accountId, providerId, type NativeReason } from '../../../shared/sessions/native-values'
@@ -13,6 +14,8 @@ import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-
 import type { OllamaApi, OllamaReason } from '../../ports/ollama-api'
 import type { ProviderInstance } from '../../ports/provider-instance'
 import { readModels } from './models'
+import type { ConversationDeps } from './conversation'
+import { ollamaSessions } from './sessions'
 
 const id = v.parse(providerId, targets.ollama.instanceId)
 const local = v.parse(accountId, 'local')
@@ -51,13 +54,35 @@ function connectionOf(availability: OllamaAvailability): NativeConnection {
   return { state: 'unavailable', subscription: false, reason: 'offline' }
 }
 
+/**
+ * Was die Fähigkeiten bestätigen (G2, G3): Stream, Unterbrechen und Fortsetzen; Werkzeuge nur im Arbeitsordner
+ * (G4, im Prozess statt Sandbox, ohne Shell), Dateiänderungen nur mit Einzelfreigabe. Befehle gibt es nicht.
+ */
+const features: NativeCapabilities['features'] = {
+  stream: 'confirmed',
+  interrupt: 'confirmed',
+  resume: 'confirmed',
+  sandbox: 'confirmed',
+  'file-approval': 'confirmed',
+  diff: 'confirmed',
+  output: 'confirmed',
+  'command-approval': 'unsupported',
+  'workspace-write': 'unsupported',
+  bypass: 'unsupported',
+  steer: 'unsupported',
+  skills: 'unsupported',
+  attachments: 'unsupported'
+}
+
 interface OllamaDeps {
   api: OllamaApi
   /** Ob Ollama an einem bekannten Ort liegt; nur gefragt, wenn der Server nicht antwortet. */
   installed: () => Promise<boolean>
+  /** Kontextdateien, `AGENTS.md`, Werkzeuge und `num_ctx` für die Gespräche; ohne nur die Probe. */
+  chat?: Omit<ConversationDeps, 'api'> | undefined
 }
 
-export function ollamaProvider({ api, installed }: OllamaDeps) {
+export function ollamaProvider({ api, installed, chat }: OllamaDeps) {
   const availability = (signal?: AbortSignal) => ollamaAvailability(api, installed, signal)
   const models = (signal?: AbortSignal) => readModels(api, signal)
   // Anmelden und Abmelden tun nichts und liefern nur den Zustand (G11).
@@ -68,10 +93,19 @@ export function ollamaProvider({ api, installed }: OllamaDeps) {
     if (state.state !== 'ready') return { reason: state.state === 'not-installed' ? 'not-installed' : 'offline' }
     const found = await models()
     if ('reason' in found) return { reason: nativeReasonOf(found.reason) }
-    // Aufwand, Profile und Funktionen bestätigt erst die Schleife aus ollama-integration/06.
-    const listed = found.value.map((model) => ({ id: model.name, efforts: [], defaultEffort: null }))
-    return { value: { version: state.version, models: listed, profiles: [], features: {} } }
+    if (!chat) {
+      const listed = found.value.map((model) => ({ id: model.name, efforts: [], defaultEffort: null }))
+      return { value: { version: state.version, models: listed, profiles: [], features: {} } }
+    }
+    // „Denken“ (G20) als Aufwand `high`, nur bei Modellen mit `thinking`; aus ist die Vorgabe.
+    const listed = found.value.map((model) => ({
+      id: model.name,
+      efforts: model.thinking ? ['high'] : [],
+      defaultEffort: null
+    }))
+    return { value: { version: state.version, models: listed, profiles: ['read-only', 'approval'], features } }
   }
+  const sessions = chat && ollamaSessions({ api, ...chat }, id)
   const native: NativeAgentProvider = {
     id,
     connection,
@@ -79,13 +113,23 @@ export function ollamaProvider({ api, installed }: OllamaDeps) {
     cancelSignIn: connection,
     signOut: connection,
     capabilities,
-    open: unsupported,
-    resume: unsupported,
-    start: unsupported,
-    interrupt: unsupported,
-    answer: unsupported,
-    close: unsupported
+    ...(sessions
+      ? sessions.ports
+      : {
+          open: unsupported,
+          resume: unsupported,
+          start: unsupported,
+          interrupt: unsupported,
+          answer: unsupported,
+          close: unsupported
+        })
   }
   const instance: ProviderInstance = { instanceId: id, native }
-  return { instance, availability, models }
+  return {
+    instance,
+    availability,
+    models,
+    prompt: (sessionId: SessionId) => sessions?.prompt(sessionId),
+    dispose: () => sessions?.dispose() ?? Promise.resolve()
+  }
 }

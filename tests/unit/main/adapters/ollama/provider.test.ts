@@ -1,4 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { assert, describe, expect, it } from 'vitest'
+import { contextStore } from '@src/main/adapters/ollama/context-store'
+import { permittedNativeProfiles } from '@src/shared/sessions/native-provider'
+import { fakeToolRegistry } from '@tests/fakes/local-tools'
 import { readModels } from '@src/main/adapters/ollama/models'
 import { nativeReasonOf, ollamaProvider } from '@src/main/adapters/ollama/provider'
 import type { OllamaApi, OllamaReason } from '@src/main/ports/ollama-api'
@@ -7,7 +10,31 @@ import { fakeOllamaApi } from '@tests/fakes/ollama-api'
 const installed = async () => true
 
 describe('Ollama als Anbieter', () => {
-  it('meldet die Modelle als Chat-Fähigkeiten, bestätigt vor ollama-integration/06 aber keinen Weg', async () => {
+  it('bestätigt mit der Schleife Stream und Profile; „Denken“ ist der Aufwand `high` nur bei `thinking` (G20)', async () => {
+    const chat = {
+      store: contextStore('/nicht-geschrieben'),
+      files: { readText: async () => ({ reason: 'missing' as const }) },
+      tools: () => fakeToolRegistry().registry,
+      contextLength: () => 8192
+    }
+    const { instance } = ollamaProvider({ api: fakeOllamaApi(), installed, chat })
+    const reply = await instance.native?.capabilities()
+    expect(reply).toMatchObject({
+      value: {
+        models: [
+          { id: 'gemma3:1b', efforts: [], defaultEffort: null },
+          { id: 'llama3.2:1b', efforts: [], defaultEffort: null },
+          { id: 'qwen3:1.7b', efforts: ['high'], defaultEffort: null }
+        ],
+        profiles: ['read-only', 'approval'],
+        features: { stream: 'confirmed', 'file-approval': 'confirmed', 'command-approval': 'unsupported' }
+      }
+    })
+    assert(reply && 'value' in reply)
+    expect(permittedNativeProfiles(reply.value)).toEqual(['read-only', 'approval'])
+  })
+
+  it('meldet ohne Gesprächsteile nur die Modelle und bestätigt keinen Weg', async () => {
     const { instance } = ollamaProvider({ api: fakeOllamaApi(), installed })
     expect(await instance.native?.capabilities()).toEqual({
       value: {
