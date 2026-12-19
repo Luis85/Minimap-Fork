@@ -66,6 +66,8 @@ function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> 
       : undefined
   }
   if (leaf.kind === 'text') return undefined
+  // Der Ausfall (Ticket 56) gehört zum Kurztyp failure.
+  if (leaf.kind === 'failure') return breach(`${path}/kind`, 'allowed_value')
   // Gewichte, Matrix und Sammelreview (Ticket 44) gehören zu den Kurztypen matrix und batch, nicht in einen freien Baum.
   if (leaf.kind === 'weights' || leaf.kind === 'matrix' || leaf.kind === 'batch')
     return breach(`${path}/kind`, 'allowed_value')
@@ -73,6 +75,8 @@ function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> 
   if (leaf.kind === 'api') return breach(`${path}/kind`, 'allowed_value')
   // Das Datenmodell (Ticket 55) gehört zum Kurztyp database.
   if (leaf.kind === 'database') return breach(`${path}/kind`, 'allowed_value')
+  // Die Änderungsfolgen (Ticket 58) gehören zum Kurztyp impact.
+  if (leaf.kind === 'impact' || leaf.kind === 'impact-tests') return breach(`${path}/kind`, 'allowed_value')
   // Die Berechtigungsmatrix (Ticket 57) gehört zum Kurztyp access.
   if (leaf.kind === 'access') return breach(`${path}/kind`, 'allowed_value')
   // Ticket 45: Mehrfach- und Einzelwahl prüfen ihre Optionen wie eine Auswahl.

@@ -7,12 +7,16 @@ import { interactionApi } from './interaction-api'
 import { interactionDatabase } from './interaction-database'
 import { interactionAccessMatrix } from './interaction-access-matrix'
 import { interactionChat } from './interaction-chat'
+import { interactionImpact } from './interaction-impact'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionQuiz } from './interaction-quiz'
+import { interactionQuizKinds } from './interaction-quiz-kinds'
 import { interactionCompare } from './interaction-compare'
 import { interactionReport } from './interaction-report'
+import { interactionFailure } from './interaction-failure'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
+import { interactionGrilling } from './interaction-grilling'
 import { interactionTemplates } from './interaction-templates'
 
 export const interactions = {
@@ -113,17 +117,24 @@ export const interactions = {
   api: interactionApi,
   /** Datenmodell und Migrationsvorschlag (Ticket 55). */
   database: interactionDatabase,
+  /** Änderungsfolgen (Ticket 58). */
+  impact: interactionImpact,
   /** Rechtevorschläge pro Rolle (Ticket 57). */
   accessMatrix: interactionAccessMatrix,
   style: interactionStyle,
+  grilling: interactionGrilling,
   /** Die Standardvorlagen unter „Komponenten“ (Ticket 13). */
   templates: interactionTemplates,
   /** Der Baustein `architecture` (Ticket 50): C4-Sichten mit Navigation und Textalternative. */
   architecture: interactionArchitecture,
   /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */
   quiz: interactionQuiz,
+  /** Zuordnung, Reihenfolge, Lückentext und Bildmarkierung im Quiz (Ticket 39). */
+  quizKinds: interactionQuizKinds,
   /** Der Baustein `report` (Ticket 30): Befunde, Belege und Prüfungen. */
   report: interactionReport,
+  /** Ausfallstrategien mit gerechneter Zeitachse (Ticket 56). */
+  failure: interactionFailure,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Entscheidung', quiz: 'Quiz', report: 'Bericht', overview: 'Übersicht' },
   /** Beendet die Seite des Agenten, auch eine hängende; die Frage bleibt offen (Ticket 09). */
@@ -148,8 +159,11 @@ export const interactions = {
     architecture: 'Architektur',
     quiz: 'Quiz',
     api: 'API-Vergleich',
+    grilling: 'Fragerunde',
     report: 'Bericht',
     database: 'Datenmodell',
+    failure: 'Ausfallsimulation',
+    impact: 'Änderungsfolgen',
     access: 'Berechtigungen'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',

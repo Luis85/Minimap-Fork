@@ -3,12 +3,16 @@ import { interactionApi } from './interaction-api'
 import { interactionDatabase } from './interaction-database'
 import { interactionAccessMatrix } from './interaction-access-matrix'
 import { interactionChat } from './interaction-chat'
+import { interactionImpact } from './interaction-impact'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionQuiz } from './interaction-quiz'
+import { interactionQuizKinds } from './interaction-quiz-kinds'
 import { interactionCompare } from './interaction-compare'
 import { interactionReport } from './interaction-report'
+import { interactionFailure } from './interaction-failure'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
+import { interactionGrilling } from './interaction-grilling'
 import { interactionTemplates } from './interaction-templates'
 
 export const interactions: InteractionMessages = {
@@ -89,13 +93,18 @@ export const interactions: InteractionMessages = {
   review: interactionReview,
   api: interactionApi,
   database: interactionDatabase,
+  impact: interactionImpact,
   accessMatrix: interactionAccessMatrix,
   style: interactionStyle,
+  grilling: interactionGrilling,
   templates: interactionTemplates,
   architecture: interactionArchitecture,
   /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */
   quiz: interactionQuiz,
+  /** Zuordnung, Reihenfolge, Lückentext und Bildmarkierung im Quiz (Ticket 39). */
+  quizKinds: interactionQuizKinds,
   report: interactionReport,
+  failure: interactionFailure,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Decision', quiz: 'Quiz', report: 'Report', overview: 'Overview' },
   stopPage: 'Stop page',
@@ -117,8 +126,11 @@ export const interactions: InteractionMessages = {
     architecture: 'Architecture',
     quiz: 'Quiz',
     api: 'API comparison',
+    grilling: 'Question round',
     report: 'Report',
     database: 'Data model',
+    failure: 'Failure simulation',
+    impact: 'Change impact',
     access: 'Permissions'
   },
   recommended: 'Recommended',

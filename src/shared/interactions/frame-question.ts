@@ -11,6 +11,7 @@ import { QUICK_TYPE_NAMES, quickTypeOf, type QuickTypeName } from './quick/index
 import type { QuickFrame } from './quick/quick-type'
 import { quickFrameOf } from './quick/read'
 import { draftFits, leafOf, type ComposeValue, type ComposeValues } from './quick/compose-tree'
+import type { GrillingOp } from './quick/grilling-round'
 
 export interface FrameQuestion extends QuickFrame {
   /** Der Baustein im Rahmen; fehlt bei einer Custom-Seite, die im Gast läuft. */
@@ -38,6 +39,8 @@ export type FrameSelection =
   | { version: number; optionId: string }
   | { version: number; leafId: string; value: ComposeValue }
   | { version: number; values: ComposeValues }
+  /** Ein lokaler Schritt der Fragerunde (Ticket 15): wählen, kommentieren, weiter, überspringen, zeigen. */
+  | { version: number; grilling: GrillingOp }
 
 /**
  * Ob der Rahmen eine Auswahl im Baustein setzen darf (Ticket 11): nur bei einem Kurztyp, für die aktuelle Fassung
@@ -55,6 +58,7 @@ export function selectable(
   if (final) return final
   if (interaction.version !== choice.version) return refuse('conflict', '/version')
   if (interaction.state !== 'pending') return refuse('closed')
+  if ('grilling' in choice) return shown.grilling ? shown : refuse('invalid_input', '/grilling')
   if ('values' in choice) {
     const fits = quickTypeOf(interaction.content.type)?.fitsValues?.(interaction.content, choice.values)
     return fits ? shown : refuse('invalid_input', '/values')

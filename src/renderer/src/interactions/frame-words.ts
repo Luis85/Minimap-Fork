@@ -13,6 +13,9 @@ import { accessPreviewOf, isAccessBlock } from './access-matrix-view'
 import { apiPreviewOf, isApiBlock } from './api-view'
 import { composePreviewOf } from './compose-view'
 import { databasePreviewOf, isDatabaseBlock } from './database-view'
+import { roundPreviewOf, roundViewOf } from './grilling-view'
+import { failurePreviewOf, isFailureBlock } from './failure-view'
+import { impactPreviewOf, isImpactBlock } from './impact-view'
 import { isPlanBlock, planPreviewOf } from './plan-view'
 import { isReviewBlock, reviewPreviewOf } from './review-view'
 
@@ -42,12 +45,18 @@ export const byUrgency = (a: FrameItem, b: FrameItem): number => rankOf(a) - ran
 
 /** Die Vorschau von Werten je Blatt: Tagesplanung, Auftragsrahmen (Ticket 43), Matrix und Sammelreview (Ticket 44) mit eigenen Wörtern. */
 function valuesPreviewOf(item: FrameItem, words: InteractionMessages, values = item.values): string | undefined {
+  // Die Fragerunde (Ticket 15): ihre bestätigten Antworten, nach dem Senden die Werte je Schritt.
+  if (item.grilling) return roundPreviewOf(item, words, values)
+  // Ticket 56: nur die Werte der gewählten Strategie, wie in der Antwort.
+  if (isFailureBlock(item)) return failurePreviewOf(item, words, values)
   if (isPlanBlock(item)) return planPreviewOf(item, words, values)
   if (isReviewBlock(item)) return reviewPreviewOf(item, words, values)
   // Ticket 54: Weg, alle Änderungs-IDs und Hinweis wie in der Antwort.
   if (isApiBlock(item)) return apiPreviewOf(item, words, values)
   // Ticket 55: Tabelle, Spalte, Typ, Pflicht und der Füllwert wie in der Antwort.
   if (isDatabaseBlock(item)) return databasePreviewOf(item, words, values)
+  // Ticket 58: Ausgangspunkt und nur die erreichbaren Prüfbereiche wie in der Antwort.
+  if (isImpactBlock(item)) return impactPreviewOf(item, words, values)
   // Ticket 57: die Stufen gezählt und die Begründung wie in der Antwort.
   if (isAccessBlock(item)) return accessPreviewOf(item, words, values)
   return composePreviewOf(item, words, values)
@@ -92,6 +101,11 @@ export function previewOf(item: FrameItem, words: InteractionMessages, own?: str
  */
 export function technicalOf(item: FrameItem, own?: string): string | undefined {
   const base = { version: item.version }
+  const round = roundViewOf(item)?.round
+  if (round && own === undefined)
+    return round.complete
+      ? JSON.stringify({ kind: 'answer', ...base, payload: { answers: round.answers } }, null, 2)
+      : undefined
   if (own !== undefined) {
     const text = own.trim()
     return text ? JSON.stringify({ kind: 'custom_answer', ...base, payload: { text } }, null, 2) : undefined

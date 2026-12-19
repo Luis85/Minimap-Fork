@@ -9,7 +9,9 @@ import { batchPayloadOf } from './batch'
 import { budgetPayloadOf } from './budget'
 import { composePayloadOf, type ComposeNode } from './compose-tree'
 import { databasePayloadOf } from './database'
+import { failurePayloadOf } from './failure'
 import { fieldPayloadOf } from './field-type'
+import { impactPayloadOf } from './impact'
 import { matrixPayloadOf } from './matrix'
 import { scopePayloadOf } from './scope'
 
@@ -30,6 +32,10 @@ const OWN_PAYLOAD: Readonly<Record<string, PayloadOf>> = {
   api: apiPayloadOf,
   // Ticket 55: der Vorschlag mit erster Tabelle und dem Füllwert aus Typ und Pflicht.
   database: databasePayloadOf,
+  // Ticket 56: retries und pauseMs nur bei retry, auch wenn der Entwurf sie noch hält.
+  failure: failurePayloadOf,
+  // Ticket 58: Ausgangspunkt und nur die von ihm aus erreichbaren Prüfbereiche.
+  impact: impactPayloadOf,
   // Ticket 57: jede Zelle der Matrix und die Begründung, sobald ein Zugriff vorgeschlagen ist.
   access: accessPayloadOf
 }

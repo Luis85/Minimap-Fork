@@ -27,6 +27,22 @@ export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly Quick
     { path: '/payload/changeIds/<i>', rule: 'unique_ids', when: 'answer names a change twice' },
     { path: '/payload/changeIds/<i>', rule: 'known_option', when: 'answer names an unknown change' }
   ],
+  // Ticket 15: Fragerunde; Inhalt beim Anlegen, Antwort im Ereignis (nur aktive, bestätigte Schritte).
+  grilling: [
+    { path: '/content/steps', rule: 'too_few', when: 'no step' },
+    { path: '/content/steps/<i>/id', rule: 'unique_ids', when: 'two steps share an id' },
+    { path: '/content/steps/<i>/id', rule: 'invalid_value', when: 'step id is a built-in object member' },
+    { path: '/content/steps/<i>/options/<i>/id', rule: 'unique_ids', when: 'two options of a step share an id' },
+    { path: '/content/steps/<i>/recommendedId', rule: 'known_option', when: 'recommendation names no option' },
+    { path: '/content/steps/<i>/when/step', rule: 'earlier_step', when: 'condition names itself or a later step' },
+    { path: '/content/steps/<i>/when/equals', rule: 'known_option', when: 'condition names no option of that step' },
+    { path: '/content/steps/<i>/group', rule: 'invalid_value', when: 'steps of one group are not adjacent' },
+    { path: '/payload/answers/<i>/stepId', rule: 'unique_ids', when: 'answer names a step twice' },
+    { path: '/payload/answers/<i>/stepId', rule: 'known_option', when: 'answer names an unknown step' },
+    { path: '/payload/answers/<i>/optionId', rule: 'known_option', when: 'answer names an unknown option' },
+    { path: '/payload/answers/<i>/stepId', rule: 'invalid_value', when: 'answer for a step off the active path' },
+    { path: '/payload/answers', rule: 'required', when: 'a required active step has no answer' }
+  ],
   // Ticket 30: Bericht; nur der Inhalt wird geprüft, eine Antwort gibt es nicht.
   report: [
     { path: '/content/findings', rule: 'too_few', when: 'no finding' },
@@ -58,6 +74,36 @@ export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly Quick
       path: '/payload/fill',
       rule: 'invalid_value',
       when: 'fill does not match type and required ("" for TEXT, 0 for INTEGER, null if optional)'
+    }
+  ],
+  // Ticket 56: Ausfallsimulation; Wartewerte nur synthetisch, retries und pauseMs nur bei retry.
+  failure: [
+    { path: '/content/service', rule: 'not_empty', when: 'service without visible text' },
+    { path: '/content/attemptMs', rule: 'out_of_range', when: 'attemptMs outside 1 to 60000' },
+    { path: '/content/recoveryMs', rule: 'out_of_range', when: 'recoveryMs outside 0 to 600000' },
+    { path: '/content/recoveryMs', rule: 'whole_number', when: 'recoveryMs with a fraction' },
+    { path: '/content/retries', rule: 'unknown_field', when: 'retries or pauseMs in the content: the user picks them' },
+    { path: '/payload/strategy', rule: 'required', when: 'answer without a strategy' },
+    { path: '/payload/strategy', rule: 'allowed_value', when: 'strategy other than retry, abort or cache' },
+    { path: '/payload/pauseMs', rule: 'required', when: 'retry without pauseMs' },
+    { path: '/payload/retries', rule: 'out_of_range', when: 'retries outside 1 to 10' },
+    { path: '/payload/pauseMs', rule: 'invalid_value', when: 'pauseMs off the 10 ms grid (0 to 10000)' },
+    { path: '/payload/retries', rule: 'unknown_field', when: 'abort or cache with retries or pauseMs' }
+  ],
+  // Ticket 58: Änderungsfolgen; Modell beim Anlegen, Antwort im Ereignis.
+  impact: [
+    { path: '/content/nodes/<i>/id', rule: 'unique_ids', when: 'two nodes share an id' },
+    { path: '/content/nodes/<i>/uses/<i>', rule: 'known_option', when: 'uses names a node that is not in nodes' },
+    { path: '/content/nodes/<i>/uses/<i>', rule: 'unique_ids', when: 'a node names the same use twice' },
+    { path: '/content/nodes', rule: 'too_few', when: 'no node' },
+    { path: '/content/nodes/<i>/uses', rule: 'required', when: 'node without a uses list (may be empty)' },
+    { path: '/payload/rootId', rule: 'known_option', when: 'answer names an unknown changed node' },
+    { path: '/payload/testIds', rule: 'too_few', when: 'answer without a test area' },
+    { path: '/payload/testIds/<i>', rule: 'unique_ids', when: 'answer names a test area twice' },
+    {
+      path: '/payload/testIds/<i>',
+      rule: 'known_option',
+      when: 'answer names a node that is not reachable from rootId'
     }
   ],
   // Ticket 57: Rechtevorschläge pro Rolle; Inhalt beim Anlegen, Antwort im Ereignis.

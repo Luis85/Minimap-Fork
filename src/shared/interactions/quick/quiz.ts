@@ -10,6 +10,7 @@ import * as v from 'valibot'
 import { filledText, localIdSchema } from '../ids'
 import { breach } from '../reasons'
 import { kindOf, quizContentProblem, quizContentSchema, QUIZ_TASK_KINDS, type QuizContent } from './quiz-content'
+import { extendedFrameFields, extendedFrameOf } from './quiz-frame-kinds'
 import type { QuickType } from './quick-type'
 
 const frameTaskSchema = v.object({
@@ -22,7 +23,8 @@ const frameTaskSchema = v.object({
   /** Erlaubte Einheiten einer Zahl; die erste steht am Feld. */
   units: v.exactOptional(v.array(filledText(20))),
   /** Ob es einen Hinweis gibt; sein Text kommt erst mit der Aktion „Hinweis“. */
-  hint: v.boolean()
+  hint: v.boolean(),
+  ...extendedFrameFields
 })
 
 /** Was der Rahmen zu einem Quiz zeigt: Lernziel, Grenze und die Aufgaben ohne Lösung. */
@@ -49,7 +51,8 @@ export function quizFrameOf(content: QuizContent): QuizFrame {
         points: item.points ?? 1,
         ...(item.options && { options: item.options.map(({ id, label }) => ({ id, label })) }),
         ...(units?.length && { units }),
-        hint: item.hint !== undefined
+        hint: item.hint !== undefined,
+        ...extendedFrameOf(item)
       }
     })
   }

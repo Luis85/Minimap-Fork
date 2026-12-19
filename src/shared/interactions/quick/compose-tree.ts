@@ -19,10 +19,18 @@ import { fieldDraftFits, fieldFits, manyLeafSchema, singleLeafSchema } from './c
 import { planDraftFits, planFits, planLeafSchema, planWithinLimit } from './compose-plan'
 import { textDraftFits, textFits, textLeafSchema } from './compose-text'
 import { composeDataNode } from './compose-data'
+import { failureFits, failureLeafSchema } from './compose-failure'
 import { batchDraftFits, batchFits, batchLeafSchema } from './compose-batch'
 import { matrixFits, matrixLeafSchema, weightsDraftFits, weightsFits, weightsLeafSchema } from './compose-matrix'
 import { apiFits, apiLeafSchema } from './compose-api'
 import { columnDraftFits, columnFits, databaseLeafSchema } from './compose-database'
+import {
+  impactLeafSchema,
+  impactRootFits,
+  impactTestsDraftFits,
+  impactTestsFits,
+  impactTestsLeafSchema
+} from './compose-impact'
 import { accessFits, accessLeafSchema } from './compose-access'
 
 /**
@@ -86,6 +94,8 @@ const leafSchema = v.variant('kind', [
   // Mehrfach- und Einzelwahl mit den Grenzen des Kurzformats (Ticket 45, `compose-fields.ts`).
   manyLeafSchema,
   singleLeafSchema,
+  // Ausfall mit gerechneter Zeitachse (Ticket 56): nur im Baum des Kurztyps failure.
+  failureLeafSchema(nodeId),
   // Gewichte, Matrix und Sammelreview (Ticket 44): nur in den Bäumen der Kurztypen matrix und batch.
   weightsLeafSchema(nodeId),
   matrixLeafSchema(nodeId),
@@ -94,6 +104,9 @@ const leafSchema = v.variant('kind', [
   apiLeafSchema(nodeId),
   // Datenmodell (Ticket 55): nur im Baum des Kurztyps database.
   databaseLeafSchema(nodeId),
+  // Änderungsfolgen (Ticket 58): nur im Baum des Kurztyps impact.
+  impactLeafSchema(nodeId),
+  impactTestsLeafSchema(nodeId),
   // Berechtigungsmatrix (Ticket 57): nur im Baum des Kurztyps access.
   accessLeafSchema(nodeId)
 ])
@@ -146,11 +159,14 @@ export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'many' || leaf.kind === 'single') return fieldFits(leaf, value)
   if (leaf.kind === 'choice') return leaf.options.some((option) => option.id === value)
   if (leaf.kind === 'compare') return compareFits(leaf, value)
+  if (leaf.kind === 'failure') return failureFits(value)
   if (leaf.kind === 'weights') return weightsFits(leaf, value)
   if (leaf.kind === 'matrix') return matrixFits(leaf, value)
   if (leaf.kind === 'batch') return batchFits(leaf, value)
   if (leaf.kind === 'api') return apiFits(value)
   if (leaf.kind === 'database') return columnFits(value)
+  if (leaf.kind === 'impact') return impactRootFits(leaf.nodes, value)
+  if (leaf.kind === 'impact-tests') return impactTestsFits(leaf.ids, value)
   if (leaf.kind === 'access') return accessFits(leaf, value)
   if (leaf.kind === 'ranking')
     return (
@@ -177,6 +193,7 @@ export function draftFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'batch') return batchDraftFits(leaf, value)
   // Ticket 55: Ein halb getippter Spaltenname bleibt im Entwurf; die Übernahme sperrt er.
   if (leaf.kind === 'database') return columnDraftFits(value)
+  if (leaf.kind === 'impact-tests') return impactTestsDraftFits(leaf.ids, value)
   return valueFits(leaf, value)
 }
 
