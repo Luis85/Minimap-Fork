@@ -2,7 +2,8 @@
 /**
  * Die Features der Übersicht „Kosten“ (kosten/06): Zeilen nach Betrag, auf Wunsch nach Epic
  * gruppiert mit einer Summe je Epic (jede Session einmal) und „Ohne Epic“; „Ohne Ticket“
- * steht abgesetzt darunter. Bei jeder Summe leise die Kennzahlen aus kosten/12.
+ * steht abgesetzt darunter. Bei jeder Summe leise die Kennzahlen aus kosten/12. Jede Zeile führt
+ * zu ihrer Kostenseite (kosten/07): Feature, Epic, „Ohne Ticket“.
  */
 import { useMessages } from '../../composables/use-i18n'
 import type { CostRow, EpicGroup, FeatureRow } from '../../costs/overview'
@@ -39,6 +40,7 @@ const t = useMessages()
         <CostRowItem
           class="epic-sum"
           :row="epic"
+          :scope="epic.id ? { kind: 'epic', id: epic.id } : undefined"
           :detail="t.costs.page.epicSessions(epic.total.sum.sessions)"
           :metrics="metricsText(epic.total.sum.metrics)"
         />
@@ -47,6 +49,7 @@ const t = useMessages()
             v-for="feature in epic.features"
             :key="feature.id"
             :row="feature"
+            :scope="{ kind: 'feature', id: feature.id }"
             :detail="t.costs.page.tickets(feature.tickets)"
             :path="feature.path"
             :metrics="metricsText(feature.total.sum.metrics)"
@@ -59,6 +62,7 @@ const t = useMessages()
         v-for="feature in features"
         :key="feature.id"
         :row="feature"
+        :scope="{ kind: 'feature', id: feature.id }"
         :detail="t.costs.page.tickets(feature.tickets)"
         :path="feature.path"
         :metrics="metricsText(feature.total.sum.metrics)"
@@ -67,6 +71,7 @@ const t = useMessages()
     <div v-if="withoutTicket" class="rows apart">
       <CostRowItem
         :row="withoutTicket"
+        :scope="{ kind: 'without-ticket' }"
         :detail="t.costs.page.withoutTicket(withoutTicket.total.sum.sessions)"
         :metrics="metricsText(withoutTicket.total.sum.metrics)"
       />

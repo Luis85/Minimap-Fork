@@ -1,8 +1,9 @@
 <script setup lang="ts">
 /**
- * Der Kopf einer Kostenseite (kosten/06) im Muster der App: Zurück-Link, Überschrift, Metazeile
- * (Basisordner, Zeitraum, „Sessions dieses Rechners“, eigene Preise) und rechts Zeitraum,
- * „Preise konfigurieren“ (ruhig wie „Workflow konfigurieren“, nur mit `prices`) und der CSV-Knopf.
+ * Der Kopf einer Kostenseite (kosten/06, 07) im Muster der App: Zurück-Link, Überschrift, Metazeile
+ * (Basisordner, was die Seite dazu sagt, Zeitraum, „Sessions dieses Rechners“, eigene Preise) und
+ * rechts Zeitraum, „Preise konfigurieren“ (ruhig wie „Workflow konfigurieren“, nur mit `prices`),
+ * die Aktionen der Seite („Ticket öffnen“, „Session öffnen“) und der CSV-Knopf.
  */
 import { onMounted, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -23,6 +24,7 @@ defineProps<{
 }>()
 const range = defineModel<CostRange>('range', { required: true })
 const emit = defineEmits<{ back: []; prices: []; csv: [] }>()
+defineSlots<{ title?(): unknown; meta?(): unknown; actions?(): unknown }>()
 const t = useMessages()
 const heading = useTemplateRef<HTMLHeadingElement>('heading')
 
@@ -37,12 +39,15 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
     </button>
     <div class="title-row">
       <div class="heading">
-        <h1 ref="heading" tabindex="-1" class="page-title">{{ title }}</h1>
+        <h1 ref="heading" tabindex="-1" class="page-title">
+          <slot name="title">{{ title }}</slot>
+        </h1>
         <p class="meta">
           <template v-if="root !== undefined">
             <code class="root">{{ root }}/</code>
             <span aria-hidden="true">·</span>
           </template>
+          <slot name="meta" />
           <span>{{ rangeSpan(range) }}</span>
           <span aria-hidden="true">·</span>
           <span>{{ t.costs.meta.thisMachine }}</span>
@@ -57,6 +62,7 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
         <button v-if="prices" type="button" class="button quiet" data-cost-prices @click="emit('prices')">
           <AppIcon name="settings" /> {{ t.costs.actions.prices }}
         </button>
+        <slot name="actions" />
         <button
           v-if="csv"
           type="button"

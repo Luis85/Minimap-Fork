@@ -1,15 +1,16 @@
 <script setup lang="ts">
 /**
  * Die fünf teuersten Sessions der Übersicht (kosten/06): Session, wo sie zählt, Status als
- * Punkt und Wort, Tokens und geschätzter Betrag. Die Seite einer Session baut kosten/07;
- * bis dahin öffnet „Session öffnen“ die Session selbst, wenn die Session-Liste sie kennt.
+ * Punkt und Wort, Tokens und geschätzter Betrag. Der Titel führt zur Kostenseite der Session
+ * (kosten/07); „Session öffnen“ öffnet die Session selbst, wenn die Session-Liste sie kennt.
  */
 import { useMessages } from '../../composables/use-i18n'
 import { formatTokens } from '../../costs/format'
 import type { SessionRow } from '../../costs/overview'
 import { rangeSpan, type CostRange } from '../../costs/range'
-import { sessionStatusWord, statusClass } from '../../sessions/status'
 import CostAmount from './CostAmount.vue'
+import CostScopeLink from './CostScopeLink.vue'
+import CostSessionStatus from './CostSessionStatus.vue'
 import './cost-page.css'
 
 defineProps<{
@@ -41,12 +42,12 @@ const t = useMessages()
       </thead>
       <tbody>
         <tr v-for="row in rows" :key="row.id">
-          <td class="title">{{ row.title }}</td>
+          <td class="title">
+            <CostScopeLink :scope="{ kind: 'session', id: row.id }">{{ row.title }}</CostScopeLink>
+          </td>
           <td class="place">{{ row.place }}</td>
           <td class="narrow">
-            <span v-if="row.status" class="state" :class="statusClass(row.status)">
-              <span class="status-dot" aria-hidden="true"></span> {{ sessionStatusWord(row.status) }}
-            </span>
+            <CostSessionStatus :status="row.status" />
           </td>
           <td class="end">{{ formatTokens(row.total.money.tokens) }}</td>
           <td class="end"><CostAmount :amount="row.total.amount" /></td>
@@ -75,11 +76,5 @@ const t = useMessages()
 
 .place {
   color: var(--muted);
-}
-
-.state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }
 </style>

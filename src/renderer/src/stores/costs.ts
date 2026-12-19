@@ -8,10 +8,11 @@
  * fertigen Text an den Speichern-Dialog des Systems.
  */
 import { defineStore } from 'pinia'
-import { ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 import { followValue } from '../../../shared/contract/follow-value'
 import type { CostData } from '../../../shared/costs/cost-data'
 import { api } from '../app/api'
+import { costContext } from '../costs/cost-totals'
 import type { CostExportNotice } from '../costs/csv'
 import type { CostRange } from '../costs/range'
 import { reportError } from '../errors/report-error'
@@ -24,6 +25,8 @@ export const useCostsStore = defineStore('costs', () => {
   const exporting = ref(false)
   const exportNotice = ref<CostExportNotice>()
   let stop: (() => void) | undefined
+  /** Der Stoff im gewählten Zeitraum, für die Seiten aus kosten/07; neu je Stand und Zeitraum. */
+  const context = computed(() => data.value && costContext(data.value, range.value))
 
   /** Die Seite erscheint: anmelden, den Stand holen und ihm folgen. Zweimal ist einmal. */
   function open(): void {
@@ -81,5 +84,5 @@ export const useCostsStore = defineStore('costs', () => {
     }
   }
 
-  return { data, failed, range, groupByEpic, exporting, exportNotice, open, close, retry, exportCsv }
+  return { data, context, failed, range, groupByEpic, exporting, exportNotice, open, close, retry, exportCsv }
 })

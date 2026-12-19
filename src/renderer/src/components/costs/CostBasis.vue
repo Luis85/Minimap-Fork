@@ -7,6 +7,7 @@
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { basisLines, type BasisFlags } from '../../costs/basis'
+import './cost-page.css'
 
 const props = defineProps<{ flags: BasisFlags }>()
 const emit = defineEmits<{ enterPrice: [model: string] }>()
@@ -33,21 +34,5 @@ const lines = computed(() => basisLines(props.flags))
 
 .cost-basis + .cost-basis {
   margin-top: 2px;
-}
-
-.enter-price {
-  padding: 0;
-  color: var(--accent);
-  font: inherit;
-  background: none;
-  border: 0;
-  cursor: pointer;
-  text-decoration: underline;
-  text-decoration-color: var(--line-accent);
-  text-underline-offset: 3px;
-}
-
-.enter-price:hover {
-  text-decoration-color: currentColor;
 }
 </style>
