@@ -14,6 +14,7 @@ import { finalReason, type Interaction } from '../../shared/interactions/interac
 import { quizContentSchema, quizModelOf } from '../../shared/interactions/quick/quiz-content'
 import { applyQuizAction, type QuizAction, type QuizRunState } from '../../shared/interactions/quiz-run'
 import { quizRunView, type QuizRunView } from '../../shared/interactions/quiz-run-view'
+import { quizSharedOf, type QuizShared } from '../../shared/interactions/quiz-share'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { StoredController } from '../interaction-mcp'
 import { createViewWrites } from './view-writes'
@@ -29,7 +30,7 @@ interface FrameSteps<Owner, Item> {
 }
 
 /** Inhalt und Modell, wenn die Interaktion ein Quiz ist. */
-function quizOf(interaction: Interaction) {
+export function quizOf(interaction: Interaction) {
   if (interaction.content.type !== 'quiz') return undefined
   const read = v.safeParse(quizContentSchema, interaction.content)
   const quiz = read.success ? quizModelOf(read.output) : undefined
@@ -78,10 +79,12 @@ export function createQuizRuns(controller: Controller, now: () => number) {
     return undefined
   }
 
-  /** Der Teil des Rahmeneintrags: `{ quizRun }` bei einem Quiz, sonst nichts. */
-  function partOf(interaction: Interaction): { quizRun?: QuizRunView } {
+  /** Der Teil des Rahmeneintrags: `{ quizRun }` bei einem Quiz, dazu die geteilten Versuche (Ticket 29). */
+  function partOf(interaction: Interaction): { quizRun?: QuizRunView; quizShared?: QuizShared } {
     const quizRun = viewOf(interaction)
-    return quizRun ? { quizRun } : {}
+    if (!quizRun) return {}
+    const quizShared = quizSharedOf(interaction)
+    return quizShared.length ? { quizRun, quizShared } : { quizRun }
   }
 
   /**
@@ -100,5 +103,5 @@ export function createQuizRuns(controller: Controller, now: () => number) {
     }
   }
 
-  return { viewOf, partOf, act, route, flush: writes.flush, dispose: writes.dispose }
+  return { viewOf, partOf, act, route, stateOf, flush: writes.flush, dispose: writes.dispose }
 }

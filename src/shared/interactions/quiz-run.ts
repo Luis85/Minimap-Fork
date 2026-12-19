@@ -22,24 +22,35 @@ import { MAX_ATTEMPTS, QUIZ_MODES, type FinishedAttempt, type QuizScoreRecord } 
 import type { Quiz, QuizTask } from './quiz-model'
 import { activeTasks, quizKeyFingerprint, scoreAttempt, type QuizScore } from './quiz-scoring'
 import { breach, refuse, type Refusal } from './reasons'
+import { isRecord } from '../util/as-object'
 
 /** Der Teil der Ansicht, den ein Quiz führt. */
 export type QuizRunState = Pick<CheckpointView, 'attempt' | 'quiz'>
 type RunAttempt = NonNullable<CheckpointView['attempt']>
 
 const taskId = localIdSchema
-const answerValue = v.union([
+
+/**
+ * Ein Antwortwert: Text, Wahrheitswert, IDs (Mehrfachwahl, Reihenfolge, Bildmarkierung) oder je Vorgabe bzw. Lücke
+ * ein Text (Zuordnung, Lückentext; Ticket 39). Dieselbe Form gilt für Antworten und Lösungen in der Ansicht.
+ */
+export const quizValueSchema = v.union([
   v.pipe(v.string(), v.maxLength(2_000)),
   v.boolean(),
-  v.pipe(v.array(localIdSchema), v.maxLength(50))
+  v.pipe(v.array(localIdSchema), v.maxLength(50)),
+  v.pipe(
+    v.record(localIdSchema, v.pipe(v.string(), v.maxLength(2_000))),
+    v.check((entries) => Object.keys(entries).length <= 50)
+  )
 ])
+const answerValue = quizValueSchema
 
 /** Eine Aktion des Nutzers im Quiz; die Oberfläche schickt sie, der Hauptprozess wendet sie an. */
 export const quizActionSchema = v.variant('type', [
   v.object({ type: v.literal('start'), mode: v.picklist(QUIZ_MODES) }),
   v.object({ type: v.literal('retry') }),
   v.object({ type: v.literal('restart') }),
-  /** `null`, leerer Text oder leere Auswahl nehmen die Antwort zurück. */
+  /** `null`, leerer Text, leere Auswahl oder eine Zuordnung ohne gefüllten Eintrag nehmen die Antwort zurück. */
   v.object({ type: v.literal('answer'), taskId, value: v.nullable(answerValue) }),
   v.object({ type: v.literal('hint'), taskId }),
   v.object({ type: v.literal('check'), taskId }),
@@ -166,26 +177,55 @@ function submit(quiz: Quiz, state: QuizRunState, attempt: RunAttempt): QuizRunSt
   return { quiz: { attempts: [...historyOf(state), finished], shown: attemptId } }
 }
 
-/** Ob ein Wert zur Art der Aufgabe passt: Option, Optionen, Wahrheitswert oder Text. */
-function fits(task: QuizTask, value: string | boolean | string[]): boolean {
-  if (task.kind === 'true_false') return typeof value === 'boolean'
-  if (task.kind === 'single') return typeof value === 'string' && task.options.some((option) => option.id === value)
-  if (task.kind === 'multiple')
-    return (
-      Array.isArray(value) &&
-      new Set(value).size === value.length &&
-      value.every((id) => task.options.some((option) => option.id === id))
-    )
-  return typeof value === 'string'
+type QuizValue = v.InferOutput<typeof quizValueSchema>
+
+/** Ob ein Wert zur Art der Aufgabe passt: Option, Optionen, Folge, Zuordnung, Lücken, Wahrheitswert oder Text. */
+function fits(task: QuizTask, value: QuizValue): boolean {
+  switch (task.kind) {
+    case 'true_false':
+      return typeof value === 'boolean'
+    case 'single':
+      return typeof value === 'string' && task.options.some((option) => option.id === value)
+    case 'multiple':
+      return knownIds(value, task.options)
+    case 'hotspot':
+      return knownIds(value, task.regions)
+    case 'ordering':
+      return knownIds(value, task.items) && Array.isArray(value) && value.length === task.items.length
+    case 'matching':
+      return (
+        isRecord(value) &&
+        Object.entries(value).every(
+          ([id, target]) => task.prompts.some((prompt) => prompt.id === id) && task.options.some((o) => o.id === target)
+        )
+      )
+    case 'cloze':
+      return isRecord(value) && Object.keys(value).every((id) => task.gaps.some((gap) => gap.id === id))
+    case 'short_text':
+    case 'number':
+    case 'free_text':
+      return typeof value === 'string'
+  }
+}
+
+/** Eine Liste verschiedener IDs aus `known`. */
+const knownIds = (value: QuizValue, known: readonly { id: string }[]): boolean =>
+  Array.isArray(value) && new Set(value).size === value.length && value.every((id) => known.some((k) => k.id === id))
+
+/** Der Wert ohne leere Einträge (Zuordnung, Lücken); `undefined`, wenn nichts bleibt. */
+function withoutBlanks(value: QuizValue | null): QuizValue | undefined {
+  if (value === null || value === '' || (Array.isArray(value) && value.length === 0)) return undefined
+  if (!isRecord(value)) return value
+  const filled = Object.entries(value).filter(([, text]) => typeof text === 'string' && /\S/u.test(text))
+  return filled.length ? Object.fromEntries(filled) : undefined
 }
 
 /** Eine Antwort setzen oder zurücknehmen; eine geprüfte Antwort steht fest. */
 function answer(task: QuizTask, attempt: RunAttempt, value: TaskAction & { type: 'answer' }): RunAttempt | RunRefusal {
   if (attempt.checked?.includes(task.id)) return refuse('conflict', '/taskId')
   const { [task.id]: _old, ...rest } = attempt.answers
-  const given = value.value
-  if (given === null || given === '' || (Array.isArray(given) && given.length === 0))
-    return { ...attempt, answers: rest }
+  const given = withoutBlanks(value.value)
+  if (given === undefined) return { ...attempt, answers: rest }
   if (!fits(task, given)) return breach('/value', 'known_option')
   return { ...attempt, answers: { ...rest, [task.id]: given } }
 }

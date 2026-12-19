@@ -14,6 +14,7 @@ import type { SessionId } from '../brands'
 import type { C4Model } from './c4/model'
 import type { QuizFrame } from './quick/quiz'
 import type { QuizRunView } from './quiz-run-view'
+import type { QuizShared } from './quiz-share'
 import type { CheckpointView } from './checkpoint'
 import { answerOf, sentAnswerOf, type FrameAction, type SentAnswer } from './custom-page'
 import { frameQuestionOf, type FrameQuestion } from './frame-question'
@@ -56,6 +57,8 @@ export interface FrameItem {
   quiz?: QuizFrame
   /** Der lokale Lauf eines Quiz: Start, Aufgabe, Übersicht oder Auswertung, berechnet im Hauptprozess (Ticket 28). */
   quizRun?: QuizRunView
+  /** Die geteilten Versuche eines Quiz mit Umfang und Zustellung (Ticket 29); fehlt, solange keiner geteilt ist. */
+  quizShared?: QuizShared
   /** Die Schritte einer Fragerunde (Ticket 15); fehlt bei jedem anderen Baustein. */
   grilling?: GrillingFrame
   /** Der lokale Entwurf der Fragerunde, nur für die gezeigte Fassung; ohne beginnt die Runde leer. */
@@ -115,6 +118,7 @@ type LocalParts = Pick<
   | 'values'
   | 'nextVersion'
   | 'quizRun'
+  | 'quizShared'
   | 'round'
 >
 

@@ -2,10 +2,13 @@ import type { InteractionMessages } from '../de/interactions'
 import { interactionApi } from './interaction-api'
 import { interactionDatabase } from './interaction-database'
 import { interactionChat } from './interaction-chat'
+import { interactionImpact } from './interaction-impact'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionQuiz } from './interaction-quiz'
+import { interactionQuizKinds } from './interaction-quiz-kinds'
 import { interactionCompare } from './interaction-compare'
 import { interactionReport } from './interaction-report'
+import { interactionFailure } from './interaction-failure'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
 import { interactionGrilling } from './interaction-grilling'
@@ -90,6 +93,7 @@ export const interactions: InteractionMessages = {
   review: interactionReview,
   api: interactionApi,
   database: interactionDatabase,
+  impact: interactionImpact,
   style: interactionStyle,
   grilling: interactionGrilling,
   adoption: interactionAdoption,
@@ -97,7 +101,10 @@ export const interactions: InteractionMessages = {
   architecture: interactionArchitecture,
   /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */
   quiz: interactionQuiz,
+  /** Zuordnung, Reihenfolge, Lückentext und Bildmarkierung im Quiz (Ticket 39). */
+  quizKinds: interactionQuizKinds,
   report: interactionReport,
+  failure: interactionFailure,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Decision', quiz: 'Quiz', report: 'Report', overview: 'Overview' },
   stopPage: 'Stop page',
@@ -121,7 +128,9 @@ export const interactions: InteractionMessages = {
     api: 'API comparison',
     grilling: 'Question round',
     report: 'Report',
-    database: 'Data model'
+    database: 'Data model',
+    failure: 'Failure simulation',
+    impact: 'Change impact'
   },
   recommended: 'Recommended',
   /** Datenknoten im Compose-Baum (agent-driven-interactions/37): Stelle öffnen und Kommentar mit Anker. */

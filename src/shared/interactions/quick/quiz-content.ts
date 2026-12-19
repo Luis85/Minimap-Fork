@@ -10,6 +10,8 @@
  * - Einzelwahl nennt ihre Lösung wie Mehrfachwahl als Liste, mit genau einer ID.
  * - Vorgaben: ein Punkt, Kurztext ohne Groß- und Kleinschreibung mit zusammengefasstem Leerraum, Zahl ohne
  *   Toleranz mit Punkt oder Komma und ohne Pflicht zur Einheit.
+ * - Zuordnung, Reihenfolge, Lückentext und Bildmarkierung (Ticket 39) nennen ihre Art immer in `kind`; ihre Felder
+ *   und Regeln stehen in `quiz-content-kinds.ts`.
  * - Felder einer anderen Art sind `unknown_field`; Regeln des Modells (Bedingungen, Muster der Zahlen,
  *   Normalisierung, Teilpunkte) prüft `readQuiz`, ihr Pfad zeigt auf die Aufgabe unter `/content/items`.
  */
@@ -18,8 +20,25 @@ import { counterSchema, filledText, localIdSchema } from '../ids'
 import { readQuiz, type Quiz } from '../quiz-model'
 import { breach, type Refusal } from '../reasons'
 import { firstRepeat } from './choice'
+import {
+  EXTENDED_FIELDS,
+  EXTENDED_QUIZ_KINDS,
+  EXTENDED_REQUIRED,
+  extendedItemFields,
+  extendedItemProblem,
+  extendedModelFields,
+  isExtendedKind
+} from './quiz-content-kinds'
 
-export const QUIZ_TASK_KINDS = ['single', 'multiple', 'true_false', 'short_text', 'number', 'free_text'] as const
+export const QUIZ_TASK_KINDS = [
+  'single',
+  'multiple',
+  'true_false',
+  'short_text',
+  'number',
+  'free_text',
+  ...EXTENDED_QUIZ_KINDS
+] as const
 export type QuizTaskKind = (typeof QUIZ_TASK_KINDS)[number]
 
 const integer = (min: number, max: number) => v.pipe(v.number(), v.safeInteger(), v.minValue(min), v.maxValue(max))
@@ -37,7 +56,8 @@ const KIND_FIELDS: Readonly<Record<QuizTaskKind, readonly string[]>> = {
   true_false: ['correct'],
   short_text: ['accepted', 'normalize'],
   number: ['value', 'tolerance', 'units', 'unitRequired', 'decimalSeparator'],
-  free_text: []
+  free_text: [],
+  ...EXTENDED_FIELDS
 }
 
 /** Pflichtfelder je Art. */
@@ -47,7 +67,8 @@ const REQUIRED: Readonly<Record<QuizTaskKind, readonly string[]>> = {
   true_false: ['correct'],
   short_text: ['accepted'],
   number: ['value', 'units'],
-  free_text: []
+  free_text: [],
+  ...EXTENDED_REQUIRED
 }
 
 const MODEL_FIELDS = [...new Set(Object.values(KIND_FIELDS).flat())]
@@ -72,7 +93,8 @@ const itemSchema = v.strictObject({
   explanation: v.optional(filledText(2_000)),
   /** Ein Beleg als Text, etwa Datei und Abschnitt; er gewährt keinen Zugriff (sicherheit.md). */
   evidence: v.optional(filledText(500)),
-  when: v.optional(v.unknown())
+  when: v.optional(v.unknown()),
+  ...extendedItemFields
 })
 
 export const quizContentSchema = v.strictObject({
@@ -104,6 +126,7 @@ const present = (item: QuizItem, keys: readonly string[]): Record<string, unknow
 
 /** Die Felder des Modells zu einer Aufgabe, mit den Vorgaben ihrer Art. */
 function modelFields(item: QuizItem, kind: QuizTaskKind): Record<string, unknown> {
+  if (isExtendedKind(kind)) return extendedModelFields(item, kind, DEFAULT_NORMALIZE)
   const given = present(item, KIND_FIELDS[kind])
   const ids = (item.options ?? []).map(({ id }) => ({ id }))
   if (kind === 'single') return { ...given, options: ids, correct: Array.isArray(item.correct) && item.correct[0] }
@@ -140,6 +163,7 @@ function itemProblem(item: QuizItem, at: string): Refusal<'invalid_input'> | und
   if (foreign) return breach(`${at}/${foreign}`, 'unknown_field')
   const missing = REQUIRED[kind].find((key) => item[key as keyof QuizItem] === undefined)
   if (missing) return breach(`${at}/${missing}`, 'required')
+  if (isExtendedKind(kind)) return extendedItemProblem(item, kind, at)
   if (kind === 'true_false')
     return typeof item.correct === 'boolean' ? undefined : breach(`${at}/correct`, 'wrong_type')
   if (kind !== 'single' && kind !== 'multiple') return undefined

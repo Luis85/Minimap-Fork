@@ -1,5 +1,6 @@
 /** Der Baustein `quiz` (agent-driven-interactions/28): Lernmodus, Selbsttest, Übersicht, Auswertung und Versuche. */
 import type { QuizMode, QuizTaskStatus } from '../../interactions/quiz-attempt'
+import type { QuizShareScope } from '../../interactions/quiz-share'
 
 export const interactionQuiz = {
   mode: { learn: 'Lernen', test: 'Selbsttest' } satisfies Record<QuizMode, string>,
@@ -54,7 +55,18 @@ export const interactionQuiz = {
   retry: 'Fehler wiederholen',
   restart: 'Neuer Versuch',
   attempts: (count: number) => `Versuche (${count})`,
-  local: 'Nur lokal'
+  local: 'Nur lokal',
+  /** Teilen eines abgegebenen Versuchs (agent-driven-interactions/29). */
+  share: 'Ergebnis teilen',
+  shareScope: 'Umfang',
+  shareScopes: { aggregate: 'Nur Punktestand', selected: 'Ausgewählte Antworten' } satisfies Record<
+    QuizShareScope,
+    string
+  >,
+  shareFields: 'Übermittelte Felder',
+  shareConfirm: 'Teilen',
+  shareCancel: 'Abbrechen',
+  shared: (scope: string, delivery: string) => `Geteilt · ${scope} · ${delivery}`
 }
 
 export type InteractionQuizMessages = typeof interactionQuiz

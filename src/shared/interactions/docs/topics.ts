@@ -49,8 +49,9 @@ export const COMPONENT_DOCS = {
   },
   quiz: {
     intent:
-      'Informational quiz with purpose quiz: items with options and correct ids (kind from correct), hint, explanation, evidence; learn mode and self-test run locally.',
-    returns: 'no answer'
+      'Informational quiz with purpose quiz: items with options and correct ids (kind from correct), hint, explanation, evidence; learn mode and self-test run locally. With an explicit kind also matching {prompts:[{id,label,match}],options}, ordering {options in shown order,correct:[all ids, not the shown order]}, cloze {text with [[gapId]],gaps:[{id,accepted}]} and hotspot {image:{path relative to the project,alt},regions:[{id,label,x,y,width,height in 0-1000}],correct}; optional partial scoring for these.',
+    returns:
+      'nothing unless the user shares a submitted attempt: then one quiz_result event {quizId,quizVersion,attemptId,scope:"aggregate",score,possible,provisional?} or {quizId,quizVersion,attemptId,scope:"selected",answers:[{itemId,answer}]} where answer has the shape of the item value (text, boolean, id list, or object id to text); never solutions or unshared items'
   },
   api: {
     intent:
@@ -66,6 +67,16 @@ export const COMPONENT_DOCS = {
     intent:
       'Preview a migration without executing SQL: tables (at least two) and the row count of the first. Every table has primary key id; the new column goes into the first table, every other table references its id (one to many). Column names match ^[a-z][a-z0-9_]{0,62}$ and must not be id. No database connection.',
     returns: '{tableId,column,type:"TEXT"|"INTEGER",required,fill:""|0|null}'
+  },
+  failure: {
+    intent:
+      'Explore retry timing with synthetic data: attempt duration and recovery time; the user picks retry, abort or a possibly stale local copy. Nothing waits or connects.',
+    returns: '{strategy:"retry",retries,pauseMs} or {strategy:"abort"|"cache"}'
+  },
+  impact: {
+    intent:
+      'Trace a change backwards over uses: nodes with id, label and the ids they use; the user picks the changed node and test areas among its direct and indirect consumers (shortest distance, cycles end). Reachable means possibly affected, not a confirmed failure; the answer starts no tests.',
+    returns: '{rootId,testIds}'
   }
 } as const satisfies Record<QuickTypeName, ComponentDoc>
 
@@ -79,6 +90,7 @@ More: get_docs {"path":"events"}, {"path":"components"}, {"path":"examples"}, {"
 export const EVENTS = `Every event has contract, interactionId, version (the content version the user saw), sequence, eventId, kind and payload.
 Kinds: ${EVENT_KINDS.join(', ')}.
 answer carries the structured payload of the content type (see components). custom_answer carries text: it never satisfies a required choice and never releases a branch on its own.
+quiz_result arrives only after the user explicitly shared one submitted quiz attempt, at most once per attemptId; a score or a pass never shares anything by itself.
 request is a follow-up the user asked for with an action and data; the question stays open. feedback carries an anchor and a comment. correction names the event it supersedes; nothing is undone automatically.
 declined, expired and closed end the question without consent. Closing reasons: ${CLOSE_REASONS.join(', ')}.
 Sequences start at 1; cursor 0 means nothing processed. Acknowledge only contiguous sequences with get_response ackThrough; store eventId to drop duplicates. A transport timeout is not a user decision.`

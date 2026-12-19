@@ -4,6 +4,7 @@ import { canonicalJson } from '../../../shared/interactions/canonical-json'
 import type { FrameAction } from '../../../shared/interactions/custom-page'
 import type { FrameItem } from '../../../shared/interactions/frame'
 import type { QuizAction } from '../../../shared/interactions/quiz-run'
+import type { QuizShareChoice } from '../../../shared/interactions/quiz-share'
 import type { InteractionRefusalReason } from '../../../shared/contract/interactions'
 import type { Failure } from '../../../shared/failure'
 import type { SessionId } from '../../../shared/brands'
@@ -24,6 +25,12 @@ import { roundViewOf } from '../interactions/grilling-view'
  * `eventId` einmal; scheitert die Anfrage, nimmt der nächste Versuch derselben
  * Aktion dieselbe ID, damit ein zweiter Klick nie ein zweites Ereignis ergibt.
  */
+/** Was die Vorschau zum Teilen zeigt: die Nutzlast und die Session, die sie bekäme (Ticket 29). */
+export interface QuizSharePreview {
+  payload: Record<string, unknown>
+  sessionId: SessionId
+}
+
 export const useInteractionsStore = defineStore('interactions', () => {
   const items = shallowRef<FrameItem[]>([])
   /** Welche Frage gerade sendet; solange ist jede Aktion an ihr aus. */
@@ -265,6 +272,41 @@ export const useInteractionsStore = defineStore('interactions', () => {
   }
 
   /**
+   * Die Vorschau zum Teilen eines abgegebenen Quizversuchs (Ticket 29): die Nutzlast, die der Hauptprozess bauen würde,
+   * und die Session, die sie bekäme. Sendet nichts.
+   */
+  async function quizSharePreview(
+    item: FrameItem,
+    attemptId: string,
+    choice: QuizShareChoice
+  ): Promise<QuizSharePreview | { reason: string; path?: string }> {
+    const { interactionId, version } = item
+    try {
+      return await api.interactions.quizSharePreview({ interactionId, version, attemptId, choice })
+    } catch (error) {
+      problems.value = { ...problems.value, [interactionId]: readableFailure(error) }
+      return { reason: 'unavailable' }
+    }
+  }
+
+  /**
+   * Bestätigt die gezeigte Vorschau; erst das sendet `quiz_result`. Dieselbe Vorschau noch einmal nimmt dieselbe
+   * `eventId`; ein schon geteilter Versuch ergibt im Hauptprozess kein zweites Ereignis.
+   */
+  function quizShare(item: FrameItem, attemptId: string, choice: QuizShareChoice, shown: QuizSharePreview) {
+    return run(item, ['quiz-share', attemptId, canonicalJson(shown.payload)], (eventId) =>
+      api.interactions.quizShare({
+        interactionId: item.interactionId,
+        version: item.version,
+        eventId,
+        attemptId,
+        choice,
+        ...shown
+      })
+    )
+  }
+
+  /**
    * Übernimmt eine beantwortete Fragerunde nach ihrer Vorschau in die Spezifikation (Ticket 16), nur gegen den
    * gezeigten Stand der Datei (`fileVersion`). Ein Wurf der Brücke kommt weiter; den Ablauf hält
    * `use-grilling-adoption.ts`.
@@ -308,6 +350,8 @@ export const useInteractionsStore = defineStore('interactions', () => {
     act,
     select,
     quiz,
+    quizSharePreview,
+    quizShare,
     steps,
     showStep,
     confirm,
