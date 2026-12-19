@@ -3,6 +3,7 @@
  * Verbrauch (`SessionUsage`) und ein leerer Stand (`CostData`) für die Fake-API.
  * Den vollen Stand baut `costDataOf`, wie im Hauptprozess.
  */
+import { entryPath } from '../../src/shared/brands'
 import type { SessionMetrics } from '../../src/shared/claude-data/session-metrics'
 import type { SessionUsage } from '../../src/shared/claude-data/usage-session'
 import { addBucket, noTokens, type TokenCounts, type UsageBuckets } from '../../src/shared/claude-data/usage-sums'
@@ -130,7 +131,7 @@ export function costDataWith(
   const assignment = assignCosts({
     sessions: sessions.map(({ sessionId }) => sessionId),
     tickets: tickets.map(({ path, feature, type = '', sessions: ids }) => ({
-      path,
+      path: entryPath(path),
       feature,
       type,
       sessions: sids(...ids)

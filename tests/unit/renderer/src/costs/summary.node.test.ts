@@ -8,7 +8,7 @@ import { sid } from '@tests/fakes/session-id'
 
 afterEach(() => setLanguage('de'))
 
-const plain = (text: string) => text.replace(/ /g, ' ')
+const plain = (text: string) => text.replace(/\u00a0/g, ' ')
 
 describe('Summenzeile des Ordners (kosten/06)', () => {
   it('zeigt geschätzten und gemeldeten Betrag, Tokens getrennt, Dauern, Sessions und Kennzahlen', () => {

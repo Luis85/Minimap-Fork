@@ -9,7 +9,7 @@ import type { CostRow } from '../../costs/overview'
 import CostRowFigures from './CostRowFigures.vue'
 
 defineProps<{
-  row: CostRow
+  row: Pick<CostRow, 'title' | 'total' | 'share'>
   detail?: string | undefined
   path?: string | undefined
   metrics?: string | undefined

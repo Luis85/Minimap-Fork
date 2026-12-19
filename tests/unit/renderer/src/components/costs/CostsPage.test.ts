@@ -20,7 +20,11 @@ afterEach(() => {
   for (const wrapper of mounted.splice(0)) wrapper.unmount()
 })
 
-const plain = (text: string) => text.replace(/ /g, ' ').replace(/\s+/g, ' ').trim()
+const plain = (text: string) =>
+  text
+    .replace(/\u00a0/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 
 async function mountPage(data: CostData = folderData(), language: 'de' | 'en' = 'de') {
   const api = createFakeApi()
@@ -83,7 +87,7 @@ describe('Seite „Kosten“ (kosten/06)', () => {
     data.today = '2027-03-01'
     const { wrapper } = await mountPage(data)
     const week = wrapper.findAll('.cost-range button').at(0)!
-    week.element.focus()
+    ;(week.element as HTMLElement).focus()
     await week.trigger('click')
     const empty = wrapper.get('.cost-empty')
     expect(empty.get('strong').text()).toBe('Keine Tokens in den letzten 7 Tagen')
