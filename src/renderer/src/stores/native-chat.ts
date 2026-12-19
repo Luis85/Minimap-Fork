@@ -45,6 +45,19 @@ export const useNativeChatStore = defineStore('native-chat', () => {
   function discardDraft(id: SessionId) {
     drafts.delete(id)
   }
+  /** Sessions, deren übernommener Entwurf gleich nach dem Öffnen abgeht (rechte Seitenleiste). */
+  const sendOnOpen = new Set<SessionId>()
+  /** Der Entwurf vor dem Start wird zum Entwurf der neuen Session und geht ab, sobald ihr Chat bereit ist. */
+  function handOver(from: SessionId, to: SessionId) {
+    const draft = drafts.get(from)
+    if (!draft) return
+    drafts.delete(from)
+    drafts.set(to, draft)
+    sendOnOpen.add(to)
+  }
+  function takeSendOnOpen(id: SessionId) {
+    return sendOnOpen.delete(id)
+  }
   return {
     mailCommand: api.native.mailCommand,
     verifyPreview: api.native.verifyPreview,
@@ -58,6 +71,8 @@ export const useNativeChatStore = defineStore('native-chat', () => {
     draftFor,
     existing,
     discardDraft,
+    handOver,
+    takeSendOnOpen,
     start,
     resume,
     interrupt,

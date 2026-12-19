@@ -7,7 +7,7 @@ import { useDrawerStore } from '../stores/drawer'
 import { useNewSessionStore } from '../stores/new-session'
 import { useRecentItemsStore } from '../stores/recent-items'
 import { useSettingsPageStore } from '../stores/settings-page'
-import type { SettingsGroup } from '../settings/settings-groups'
+import { sectionFor, type SettingsTarget } from '../settings/settings-sections'
 import { useSessionsStore } from '../stores/sessions'
 import { useTerminalsStore } from '../stores/terminals'
 import { useViewStore } from '../stores/view'
@@ -104,17 +104,20 @@ export function useSidebarActions() {
       return mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
     },
     /**
-     * Die Seite „Einstellungen“ aus dem Ribbon und „Gehe zu“ (app-rahmen/65, 75); mit `group`
-     * rollt sie zu dieser Gruppe und gibt ihrem `h2` den Fokus. Steht die Seite schon, ist der
-     * Sprung kein neuer Schritt für Zurück und Vor.
+     * Die Seite „Einstellungen“ aus dem Ribbon und „Gehe zu“ (app-rahmen/65, 84). Mit `target` zeigt sie diesen
+     * Abschnitt; alte Gruppen-IDs der Aufrufer bilden auf Abschnitte ab (`sectionFor`). `filter` (Strg+, bzw. Cmd+,)
+     * setzt den Fokus in den Filter, der zu sehen ist. Steht die Seite schon, ist der Wechsel kein neuer Schritt für
+     * Zurück und Vor.
      */
-    async settings(group?: SettingsGroup): Promise<void> {
+    async settings(target?: SettingsTarget, options: { filter?: boolean } = {}): Promise<void> {
       drawer.close()
       drag.closePicker()
+      if (options.filter) settingsPage.requestFilter()
       const shown =
         mainView.page === 'settings' ||
         (await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'settings' }]))
-      if (shown && group) settingsPage.jumpTo(group)
+      if (!shown) settingsPage.takeFilter()
+      else if (target) settingsPage.open(sectionFor(target))
     },
     /**
      * Eine Seite ohne Angaben aus einem Befehl, etwa „Systemmonitor“ aus dem Menü „Diagnose“ (systemmonitor/01); die

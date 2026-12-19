@@ -1,5 +1,6 @@
 import { permittedNativeProfiles, type NativeCapabilities } from '../../../shared/sessions/native-provider'
 import type { NativeDraft } from '../../../shared/contract/native'
+import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import { m } from '../composables/use-i18n'
 
 /** Ein Eintrag in einem Menü der Optionen einer nativen Session. */
@@ -81,6 +82,9 @@ function nextProfile(
   if (previous.shell && data.features['command-approval'] === 'confirmed') return { profile: 'approval', shell: true }
   return { profile: 'approval' }
 }
+/** Was das Optionsmenü vom Gespräch braucht; vor dem Start (rechte Seitenleiste) gibt es nur den Anbieter. */
+export type OptionsState = NativeSnapshot | { phase: 'draft'; providerId: NativeSnapshot['providerId'] }
+
 export function nextOptions(data: NativeCapabilities, previous?: NativeDraft['options']) {
   const model = data.models.find((item) => item.id === previous?.model) ?? data.models[0]
   if (!model || !data.profiles.includes('read-only')) return

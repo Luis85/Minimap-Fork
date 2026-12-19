@@ -93,7 +93,7 @@ async function copy(): Promise<void> {
       <span>{{ words.endpoint.address }}</span>
       <code class="value">http://{{ MCP_ENDPOINT_HOST }}:{{ endpoint.port }}</code>
     </div>
-    <label class="check"
+    <label class="check" data-setting="mcp-with-app"
       ><input
         type="checkbox"
         name="mcp-with-app"
@@ -101,7 +101,7 @@ async function copy(): Promise<void> {
         @change="emit('update:withApp', ($event.target as HTMLInputElement).checked)"
       />{{ words.endpoint.withApp }}</label
     >
-    <div class="settings-line">
+    <div class="settings-line" data-setting="mcp-port">
       <label :for="portId">{{ words.endpoint.port }}</label>
       <input
         :id="portId"
@@ -116,7 +116,7 @@ async function copy(): Promise<void> {
       />
     </div>
     <small v-if="!valid" :id="hintId" class="field-hint" role="status">{{ words.endpoint.portRange }}</small>
-    <div class="token">
+    <div class="token" data-setting="mcp-token">
       <span>{{ words.endpoint.token }}</span>
       <code class="token-line">{{ shown }}</code>
       <span class="control-row">

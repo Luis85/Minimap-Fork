@@ -305,6 +305,7 @@ export function nativeClaudeProvider(
       if (runtime.protocol === 'blocked' || !runtime.version) return { reason: runtime.reason ?? 'incompatible' }
       return { value: capabilities(!!files, runtime.version, runtime.protocol === 'approval', runtime.modes) }
     },
+    projectSkills: (cwd) => projectSkills(cwd, files).list(),
     async skills(sessionId) {
       const session = sessions.get(sessionId)
       if (!session) return { reason: 'wrong-session' }

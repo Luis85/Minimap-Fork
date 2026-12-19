@@ -71,7 +71,20 @@ const history = v.array(
 export const conversation = v.strictObject({ snapshot: nativeSnapshot, history })
 const current = reply(conversation)
 const accepted = reply(v.literal(true))
+/** Archivieren und Wiederherstellen (native-agent-sessions/56): eine geschlossene, eigene Liste der Gründe. */
+const shelved = v.union([
+  v.strictObject({ value: v.literal(true) }),
+  v.strictObject({ reason: v.picklist(['busy', 'gone', 'storage']) })
+])
+export type NativeArchiveReply = v.InferOutput<typeof shelved>
 const access = { in: providerId, out: nativeConnection }
+const skillCatalog = v.union([
+  v.strictObject({
+    value: v.array(skillId),
+    versions: v.optional(v.array(v.strictObject({ id: skillId, version: identifier })))
+  }),
+  v.strictObject({ reason: nativeReason })
+])
 const overview = v.object({ ...sessionList.entries, reason: v.optional(nativeReason) })
 // Der Arbeitsordner, das Konto und die Thread-Bindung kommen aus dem Hauptprozess.
 const draft = v.strictObject({
@@ -118,17 +131,10 @@ export const native = {
   automations: request('native.automations', { in: sessionId, out: reply(automationList), reads: true }),
   automation: request('native.automation', { in: automationCommand, out: reply(automationList) }),
   automationNotice: event('native.automation-notice', automationNotice),
-  skills: request('native.skills', {
-    in: sessionId,
-    out: v.union([
-      v.strictObject({
-        value: v.array(skillId),
-        versions: v.optional(v.array(v.strictObject({ id: skillId, version: identifier })))
-      }),
-      v.strictObject({ reason: nativeReason })
-    ]),
-    reads: true
-  }),
+  skills: request('native.skills', { in: sessionId, out: skillCatalog, reads: true }),
+  /** Vor dem Start einer Session (rechte Seitenleiste): Dateien und Skills des Projekts im Ordner der Umgebung. */
+  folderFiles: request('native.folder-files', { in: providerId, out: reply(v.array(filledEntry)), reads: true }),
+  folderSkills: request('native.folder-skills', { in: providerId, out: skillCatalog, reads: true }),
   list: request('native.list', { in: none, out: reply(v.array(nativeSnapshot)), reads: true }),
   folders: request('native.folders', {
     in: none,
@@ -169,6 +175,9 @@ export const native = {
   answer: request('native.answer', { in: nativeAnswer, out: accepted }),
   close: request('native.close', { in: sessionId, out: accepted }),
   deleteHistory: request('native.delete-history', { in: sessionId, out: accepted }),
+  /** Nur eine beendete Session; `busy` sonst, `gone`, wenn es sie in dieser Umgebung nicht gibt. */
+  archive: request('native.archive', { in: sessionId, out: shelved }),
+  unarchive: request('native.unarchive', { in: sessionId, out: shelved }),
   changes: request('native.changes', { in: changeQuery, out: reply(nativeChangesResult), reads: true }),
   team: request('native.team', { in: sessionId, out: reply(teamState), reads: true }),
   teamEvidence: request('native.team-evidence', { in: changeQuery, out: reply(teamEvidence), reads: true }),

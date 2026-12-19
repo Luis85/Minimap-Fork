@@ -12,6 +12,7 @@ import { useNativeMail } from '../../composables/use-native-mail'
 import { useFollowEnd } from '../../composables/use-follow-end'
 import { useNativeReview } from '../../composables/use-native-review'
 import { useViewStore } from '../../stores/view'
+import { useSendOnOpen } from '../../composables/use-send-on-open'
 import AppIcon from '../ui/AppIcon.vue'
 import NativeDecision from './NativeDecision.vue'
 import NativeComposer from './NativeComposer.vue'
@@ -24,7 +25,6 @@ import NativeChatHeader from './NativeChatHeader.vue'
 import ProfileHistory from './ProfileHistory.vue'
 import NativeChanges from './NativeChanges.vue'
 import NativeWorkspace from './NativeWorkspace.vue'
-import NativeActions from './NativeActions.vue'
 import NativeFind from './NativeFind.vue'
 import NativePromptRestore from './NativePromptRestore.vue'
 import NativeQueue from './NativeQueue.vue'
@@ -135,6 +135,7 @@ async function leaveHistory() {
   await nextTick()
   browseButton.value?.focus()
 }
+useSendOnOpen(props.sessionId, canSend, submit)
 watch([() => props.sessionId, () => snapshot.value?.phase, disconnected], () => {
   browsing.value = false
 })
@@ -175,6 +176,9 @@ function quote(text: string) {
         :observing="observing"
         :draft="draft"
         :cwd="cwd"
+        :rows="rows"
+        :texts="texts"
+        @focus="focusField()"
       >
         <button
           v-if="canBrowse"
@@ -188,19 +192,7 @@ function quote(text: string) {
         >
           <AppIcon name="history" />
         </button>
-        <template v-if="snapshot"
-          ><NativeChanges :snapshot="snapshot" :disabled="viewOnly" @focus="focusField()" />
-          <NativeActions
-            :snapshot="snapshot"
-            :draft="draft"
-            :title="title"
-            :rows="rows"
-            :texts="texts"
-            :cwd="cwd"
-            :disabled="viewOnly"
-            :capabilities="capabilities"
-            @focus="focusField()"
-        /></template>
+        <NativeChanges v-if="snapshot" :snapshot="snapshot" :disabled="viewOnly" @focus="focusField()" />
         <button
           ref="findButton"
           type="button"

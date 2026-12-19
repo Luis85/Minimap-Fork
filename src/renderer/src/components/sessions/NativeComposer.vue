@@ -6,8 +6,7 @@ import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeChatStore } from '../../stores/native-chat'
-
-import { useNativeReferences } from '../../composables/use-native-references'
+import { useNativeReferences, type ReferenceCatalog } from '../../composables/use-native-references'
 import NativeComposerContext from './NativeComposerContext.vue'
 import NativeContextMeter from './NativeContextMeter.vue'
 import NativeSkillText from './NativeSkillText.vue'
@@ -17,11 +16,10 @@ import NativeMailRecipients from './NativeMailRecipients.vue'
 import NativeMailButtons from './NativeMailButtons.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
 import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
-import SessionFolder from './SessionFolder.vue'
-import NativeWorkContext from './NativeWorkContext.vue'
-import NativeContinuationDraft from './NativeContinuationDraft.vue'
+import NativeComposerWork from './NativeComposerWork.vue'
+import NativePageContext from './NativePageContext.vue'
 import { imageFile } from '../../../../shared/sessions/native-context'
-import { composerKey } from '../../sessions/native-composer'
+import { composerKey, composerSettings } from '../../sessions/native-composer'
 import { useNativeComposerTexts } from '../../composables/use-native-composer-texts'
 
 const props = defineProps<{
@@ -33,26 +31,24 @@ const props = defineProps<{
   capabilities: NativeCapabilities | undefined
   canSend: boolean
   busy: boolean
+  draftProvider?: NativeSnapshot['providerId'] | undefined
+  catalog?: ReferenceCatalog | undefined
 }>()
 const draft = useNativeChatStore().draftFor(props.sessionId)
-
 const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElement] }>()
-/** Noch kein Auftrag in dieser Session. */
-const fresh = computed(() => props.snapshot?.phase === 'free' && !props.snapshot.lastRun)
 const allowed = computed(() => !!props.mail && !!props.snapshot && !props.busy && !props.mail.blocked.value)
 const sendable = computed(() => (draft.mail ? allowed.value && props.mail?.valid.value : props.canSend))
 const recipients = computed(() => draft.mail && props.mail)
-const settings = computed(() => {
-  const { snapshot, capabilities } = props
-  if (snapshot && draft.options && capabilities && !draft.mail)
-    return { snapshot, capabilities, modelValue: draft.options }
-  return undefined
-})
+const settings = computed(() =>
+  composerSettings(props.snapshot, props.draftProvider, draft.options, props.capabilities, !!draft.mail)
+)
 const controls = computed(() => props.snapshot && props.mail)
+const page = useTemplateRef('page')
 function submit() {
   if (!sendable.value) return
-  if (draft.mail) props.mail?.open('review')
-  else emit('submit')
+  if (draft.mail) return props.mail?.open('review')
+  page.value?.attach()
+  emit('submit')
 }
 function address() {
   const range = query.value
@@ -70,6 +66,7 @@ const activeOption = computed(() => (matches.value.length ? listId + '-' + activ
 const imageWarning = computed(() => !images.value && draft.attachments.some((file) => imageFile.test(file.name)))
 const discardBlocked = computed(() => props.busy || draft.review?.state === 'pending')
 const lockedReview = computed(() => !!draft.review && (discardBlocked.value || !!draft.review.commandId))
+const pageLocked = computed(() => props.busy || lockedReview.value || props.snapshot?.phase === 'active')
 const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !== 'active' || !!props.snapshot.control)
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
 const { messages, t, labels, texts, sendLabel, sendTitle, inputTitle } = useNativeComposerTexts(
@@ -196,14 +193,7 @@ function leave(event: FocusEvent) {
     />
     <NativeComposerContext :session-id="sessionId" :discard-blocked="discardBlocked" @remove="remove" @focus="focus" />
     <NativeQueue :session-id="sessionId" :snapshot="snapshot" :busy="busy" :capabilities="capabilities" />
-    <NativeWorkContext :session-id="sessionId" :fresh="fresh" />
-    <NativeContinuationDraft
-      v-if="snapshot"
-      :session-id="sessionId"
-      :provider-id="snapshot.providerId"
-      :phase="snapshot.phase"
-    />
-    <SessionFolder v-if="cwd" :cwd="cwd" />
+    <NativeComposerWork :session-id="sessionId" :snapshot="snapshot" :cwd="cwd" />
     <NativeMailRecipients
       v-if="recipients"
       :mail="recipients"
@@ -211,6 +201,14 @@ function leave(event: FocusEvent) {
         draft.mail = undefined;
         focus()
       "
+    />
+    <NativePageContext
+      ref="page"
+      :session-id="sessionId"
+      :capabilities="capabilities"
+      :cwd="cwd"
+      :disabled="pageLocked"
+      @send="submit"
     />
     <div class="editor">
       <textarea

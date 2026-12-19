@@ -18,6 +18,8 @@ import type { NativeIndex } from '../ports/native-index'
 import type { AppData } from '../ports/app-data'
 import type { HistoryQuery, HistoryPage } from '../../shared/sessions/provider-history'
 import { nativeOverview } from './native-overview'
+import { nativeArchive } from './native-archive'
+import { nativeFolderCatalog } from './native-folder-catalog'
 import { nativeCheckpoints } from './native-persistence'
 import { createSessionOwnership } from '../providers'
 import { createNativeConversation, type NativeConversation } from './native-conversation'
@@ -108,6 +110,8 @@ export function createNativeSessions(
     unsaved
   )
 
+  const shelf = nativeArchive(registry, save, (root) => overview.changed(root))
+
   function list(root: AbsolutePath): NativeReply<NativeSnapshot[]> {
     const entries = relations(root)
     return 'reason' in entries ? entries : { value: entries.value.map((entry) => entry.conversation.snapshot) }
@@ -184,23 +188,6 @@ export function createNativeSessions(
     if ('reason' in result) entry.draft = previous
     else if (previous?.items.length || previous?.plan || previous?.review) overview.changed(root)
     return result
-  }
-
-  function deleteHistory(root: AbsolutePath, id: SessionId): NativeReply<true> {
-    const all = registry()
-    if ('reason' in all) return all
-    const item = all.value.get(id)
-    if (!item || item.entry.environment !== root) return { reason: 'missing' }
-    if (!item.canDelete()) return { reason: 'busy' }
-    all.value.delete(id)
-    const saved = save()
-    if ('reason' in saved) {
-      all.value.set(id, item)
-      return saved
-    }
-    item.dispose()
-    overview.changed(root)
-    return saved
   }
 
   function claudeIds(): SessionId[] {
@@ -372,6 +359,7 @@ export function createNativeSessions(
     runningCount,
     ...history,
     canProbe: (root: AbsolutePath, id: NativeSnapshot['providerId']) => !!providerFor(id) && accessFor(id)(root, root),
+    ...nativeFolderCatalog(providers, accessFor, files),
     overview,
     providerFor,
     mailProviders: Array.from(providers.values()),
@@ -382,7 +370,7 @@ export function createNativeSessions(
     inventory,
     gitAllowed,
     find,
-    deleteHistory,
+    ...shelf,
     fork,
     saveDraft,
     open,

@@ -18,12 +18,18 @@ import {
 } from '../sessions/native-references'
 import type { Draft } from '../stores/native-chat'
 
+/** Woher Dateien und Skills kommen, solange es noch keine Session gibt (rechte Seitenleiste). */
+export interface ReferenceCatalog {
+  files(): ReturnType<typeof api.native.files>
+  skills(): ReturnType<typeof api.native.skills>
+}
 interface Input {
   busy: boolean
   sessionId: SessionId
   cwd: string | undefined
   activePane: boolean
   capabilities: NativeCapabilities | undefined
+  catalog?: ReferenceCatalog | undefined
 }
 export function useNativeReferences(
   props: Input,
@@ -47,12 +53,20 @@ export function useNativeReferences(
   })
   const loading = computed(() => !problem.value && (query.value?.tab === 'files' ? !files.value : !skills.value))
   const pending = new Set<Tab>()
+  /** Vor dem Start aus dem Ordner (rechte Seitenleiste), sonst aus der Session. */
+  function fetchList(tab: Tab) {
+    const source: ReferenceCatalog = props.catalog ?? {
+      files: () => api.native.files(props.sessionId),
+      skills: () => api.native.skills(props.sessionId)
+    }
+    return source[tab]()
+  }
   async function load(tab: Tab) {
     const list = tab === 'files' ? files : skills
     if (list.value || pending.has(tab)) return
     pending.add(tab)
     try {
-      const result = await (tab === 'files' ? api.native.files(props.sessionId) : api.native.skills(props.sessionId))
+      const result = await fetchList(tab)
       if (tab === 'skills')
         versions = new Map('versions' in result ? result.versions?.map((item) => [item.id, item.version]) : [])
       list.value = 'value' in result ? result.value : undefined

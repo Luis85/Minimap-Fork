@@ -21,8 +21,6 @@ import WorkflowBoard from './WorkflowBoard.vue'
 
 defineProps<{ environmentPath?: string | undefined }>()
 
-// Erst beim Öffnen der Konfiguration.
-const WorkflowConfigDialog = defineAsyncComponent(() => import('./WorkflowConfigDialog.vue'))
 // Erst beim Öffnen von „Anforderungen importieren …“ (workflow-board/62).
 const RequirementsImport = defineAsyncComponent(() => import('./RequirementsImport.vue'))
 
@@ -59,8 +57,7 @@ watch(
       <WorkflowBoard />
       <TicketDetails />
     </template>
-    <WorkflowConfigDialog v-if="dialog === 'config'" @close="workflowDialogs.close" />
-    <NewFeatureDialog v-else-if="dialog === 'new-feature'" @close="workflowDialogs.close" />
+    <NewFeatureDialog v-if="dialog === 'new-feature'" @close="workflowDialogs.close" />
     <NewTicketDialog v-else-if="dialog === 'new-ticket'" @close="workflowDialogs.close" />
     <NewTicketDialog v-else-if="dialog === 'new-bug'" bug @close="workflowDialogs.close" />
     <SunsetFeatureDialog v-else-if="dialog === 'sunset'" @close="workflowDialogs.close" />
