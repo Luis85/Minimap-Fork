@@ -126,6 +126,19 @@ describe('Gespräche mit Ollama', () => {
     expect(chatBodies(fake.requests)).toHaveLength(1)
   })
 
+  it('meldet einen Server, der zwischen zwei Runden verschwindet, als abgestürzt, nicht als offline (G18)', async () => {
+    const { fake, cwd, made, record, sessionId } = await opened({
+      script: () => ({ lines: chatLines({ calls: [edit] }) })
+    })
+    const input = startInput(sessionId, cwd, 'Ändere')
+    await made.native.start(input)
+    const { request } = await requested(record.events)
+    await fake.close()
+    const { requestId, actionId, subject } = request
+    await made.native.answer({ sessionId, runId: input.runId, requestId, actionId, subject, decision: 'deny' })
+    expect(await record.ended(input.runId)).toMatchObject({ kind: 'failed', reason: 'server-crashed' })
+  })
+
   it('setzt nach einem Neustart aus der eigenen Kontextdatei fort; das Modell bleibt fest (G22)', async () => {
     const { fake, data, cwd, made, record, sessionId, snapshot } = await opened()
     const first = startInput(sessionId, cwd, 'Erste Frage', { model: 'gemma3:1b' })

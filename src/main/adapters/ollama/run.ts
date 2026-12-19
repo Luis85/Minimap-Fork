@@ -57,10 +57,14 @@ const failures: Partial<Record<OllamaReason, NativeReason>> = {
   'invalid-reply': 'invalid-result'
 }
 
-/** Ein Grund der API als Ende des Laufs. Ein 400 heißt, was die Fähigkeiten des Modells sagen, nie der Text. */
-function failureOf(reason: OllamaReason, setup: RunSetup, tools: readonly OllamaTool[]): NativeReason {
-  const lacking = (tools.length > 0 && !setup.model.tools) || (setup.think && !setup.model.thinking)
+/**
+ * Ein Grund der API als Ende des Laufs. Ein 400 heißt, was die Fähigkeiten des Modells sagen, nie der Text. Nicht
+ * erreichbar nach einer Antwort dieses Laufs heißt: Der Server brach zwischen zwei Runden weg (G18).
+ */
+function failureOf(reason: OllamaReason, setup: RunSetup, progress: Progress): NativeReason {
+  const lacking = (progress.tools.length > 0 && !setup.model.tools) || (setup.think && !setup.model.thinking)
   if (reason === 'rejected' && lacking) return 'unsupported'
+  if (reason === 'server-unreachable' && progress.answered) return 'server-crashed'
   return failures[reason] ?? 'failed'
 }
 
@@ -144,6 +148,8 @@ interface Progress {
   offered: ReadonlySet<string>
   usage: { input: number; output: number }
   steps: number
+  /** Ob der Server in diesem Lauf schon antwortete. */
+  answered: boolean
 }
 
 /** Die Aufrufe einer Antwort. Jeder bekommt eine Antwort, auch ein nicht ausgeführter: So bleibt der Kontext für
@@ -183,7 +189,8 @@ async function nextRound(setup: RunSetup, progress: Progress): Promise<RunEnd | 
   if ('reason' in reply)
     return reply.reason === 'canceled'
       ? { kind: 'interrupted' }
-      : { kind: 'failed', reason: failureOf(reply.reason, setup, progress.tools) }
+      : { kind: 'failed', reason: failureOf(reply.reason, setup, progress) }
+  progress.answered = true
   // Ohne Verdichtung (G7): Voll ist voll, auch wenn die Antwort noch fertig wurde.
   if (account(setup, progress, reply.value)) return { kind: 'failed', reason: 'context-full' }
   if (!calls.length) return { kind: 'completed' }
@@ -201,7 +208,8 @@ export async function runLoop(setup: RunSetup, prompt: string): Promise<RunEnd> 
     tools,
     offered: new Set(tools.map((tool) => tool.name)),
     usage: { input: 0, output: 0 },
-    steps: 0
+    steps: 0,
+    answered: false
   }
   setup.context.messages.push({ role: 'user', content: prompt })
   let end: RunEnd | undefined
