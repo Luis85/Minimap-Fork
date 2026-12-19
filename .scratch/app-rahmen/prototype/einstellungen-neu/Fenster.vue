@@ -12,7 +12,6 @@ import App from '@src/renderer/src/App.vue'
 import { api } from '@src/renderer/src/app/api'
 import { useSidebarActions } from '@src/renderer/src/composables/use-sidebar-actions'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
-import { useWorkflowDialogsStore } from '@src/renderer/src/stores/workflow-dialogs'
 import { useClickdummy } from '@clickdummy/kit'
 import { useSettingsDraft } from './abschnitte'
 import Gliederung from './Gliederung.vue'
@@ -63,17 +62,6 @@ async function inboxTab(event: MouseEvent): Promise<void> {
 }
 const onClick = (event: MouseEvent): void => void inboxTab(event)
 
-/** „Workflow konfigurieren“ führt zum Abschnitt Workflow › Board (Entscheidung 11); beim Bau entfällt der Dialog. */
-const workflowDialogs = useWorkflowDialogsStore()
-watch(
-  () => workflowDialogs.current,
-  async (dialog) => {
-    if (dialog?.kind !== 'config') return
-    workflowDialogs.close()
-    await actions.settings()
-    draft.open('workflow')
-  }
-)
 window.addEventListener('click', onClick, { capture: true })
 onBeforeUnmount(() => window.removeEventListener('click', onClick, { capture: true }))
 window.addEventListener('keydown', onKey, { capture: true })

@@ -42,10 +42,10 @@ const SECTIONS: Record<SectionId, Component | null> = {
   autopilot: lazy(() => import('./SettingsAutopilot.vue')),
 
   // Workflow › Board (app-rahmen/90)
-  workflow: lazy(() => import('./SettingsFolder.vue')),
+  workflow: lazy(() => import('./SettingsWorkflow.vue')),
 
   // Workflow › Vorlagen (app-rahmen/90)
-  'workflow-templates': null,
+  'workflow-templates': lazy(() => import('./SettingsTemplates.vue')),
 
   // Erweiterungen
   extensions: lazy(() => import('./SettingsExtensionsGroup.vue')),

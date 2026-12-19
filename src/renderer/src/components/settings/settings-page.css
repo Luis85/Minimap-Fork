@@ -315,7 +315,7 @@
   color: var(--muted);
 }
 
-/* Felder untereinander (`settings-fields`: Erweiterungen, MCP-Server) und bis Welle 2 die Verweise von `SettingsFolder`. */
+/* Felder untereinander (`settings-fields`: Erweiterungen, MCP-Server). */
 .settings-page .settings-fields {
   display: grid;
   gap: 12px;
@@ -341,18 +341,6 @@
 .settings-page .settings-fields select {
   width: min(100%, 190px);
   margin: 0;
-}
-
-.settings-page .settings-links {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.settings-page .settings-links .button {
-  justify-content: flex-start;
 }
 
 /* Eine Zeile aus Name oder Zustand links und Knöpfen rechts; schmal bricht sie um (MCP-Server: Endpunkt, Im Projekt). */
@@ -407,4 +395,16 @@
   .settings-page .switch-list {
     grid-template-columns: minmax(0, 1fr) auto;
   }
+}
+
+/* Das Zustandswort eines Abschnitts über seinen Zeilen (Workflow › Board, app-rahmen/90); rot nur ein Fehler. */
+.settings-section-state {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: var(--text-s);
+  overflow-wrap: anywhere;
+}
+
+.settings-section-state.error {
+  color: var(--red);
 }
