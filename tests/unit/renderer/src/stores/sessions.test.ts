@@ -8,6 +8,7 @@ import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { session } from '../../../builders'
 import { fakeApi } from '../../../api-module'
 import { native } from '@src/shared/contract/native'
+import { sid } from '@tests/fakes/session-id'
 import { de as messages } from '@src/shared/i18n/de'
 
 beforeEach(() => {
@@ -137,7 +138,7 @@ it('zeigt native Sessions auch bei ausgefallener Terminal-Liste und behält beid
 
 // native-agent-sessions/56: Archivieren und Wiederherstellen gehen je nach Art an ihre Route.
 describe('Archiv je Art', () => {
-  const nativeId = 'c80d23f9-41e1-46e6-9375-bdf46fff93be'
+  const nativeId = sid('c80d23f9-41e1-46e6-9375-bdf46fff93be')
   it('schickt eine Agenten-Session an das native Archiv, eine Terminal-Session an das Agent SDK', async () => {
     const api = fakeApi()
     const shelved: string[] = []
@@ -151,7 +152,7 @@ describe('Archiv je Art', () => {
     ]
     expect(await store.archive(nativeId)).toEqual({ ok: true })
     expect(await store.unarchive(nativeId)).toEqual({ ok: true })
-    expect(await store.archive('t')).toEqual({ ok: true })
+    expect(await store.archive(sid('t'))).toEqual({ ok: true })
     expect(shelved).toEqual([`archive ${nativeId}`, `unarchive ${nativeId}`])
     expect(api.sessions.archive).toHaveBeenCalledExactlyOnceWith('t')
   })

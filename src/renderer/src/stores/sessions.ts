@@ -151,7 +151,7 @@ export const useSessionsStore = defineStore('sessions', () => {
     ]
   })
 
-  const isNative = (id: SessionId) => !!sessions.value?.some((item) => item.id === id && item.kind === 'native')
+  const isNative = (id: string) => !!sessions.value?.some((item) => item.id === id && item.kind === 'native')
   type Shelved = Awaited<ReturnType<typeof api.native.archive>>
   /** Das Ergebnis des nativen Archivs in der Form der Terminal-Sessions, mit Text aus dem Katalog. */
   function shelved(result: Shelved): Awaited<ReturnType<typeof api.sessions.archive>> {
