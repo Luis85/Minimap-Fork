@@ -59,6 +59,7 @@ Am Ende des Laufs nutzt jeder Verbraucher von Git eine Schnittstelle der Erweite
 | 131 | [Ereignisse von Git](../issues/131-ereignisse-von-git.md) | 125, 130 |
 | 132 | [Benannte Git-Lesefunktionen in der API v1](../issues/132-git-lesen-in-der-api-v1.md) | 130 |
 | 133 | [Journey: Git-Ereignis startet Workflow, Lauf meldet sich](../issues/133-journey-ereignis-workflow-git.md) | 127, 129, 131, 134, 135, 136 |
+| 134 | [Eine Git-Schnittstelle für alle Verbraucher](../issues/134-eine-git-schnittstelle-fuer-alle.md) | 130, 131, 132 |
 | 136 | [Eingriffe vor Lauf und Aufgabe](../issues/136-eingriffe-vor-lauf-und-aufgabe.md) | 124, 128 |
 
 Am 19. Dezember 2026 hat der Nutzer die Blocker aus der Erweiterungs-Architektur (erweiterungen/19, 25, 37) gelockert: gebaut wird auf `main`, die parallele Sitzung zieht nach.
