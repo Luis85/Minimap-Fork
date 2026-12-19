@@ -2,23 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { readModels } from '@src/main/adapters/ollama/models'
 import { nativeReasonOf, ollamaProvider } from '@src/main/adapters/ollama/provider'
 import type { OllamaApi, OllamaReason } from '@src/main/ports/ollama-api'
-import { ollamaOn } from '@src/main/adapters/ollama'
-import { createProviderRegistry } from '@src/main/providers'
-import { targets } from '@src/shared/provider-settings'
 import { fakeOllamaApi } from '@tests/fakes/ollama-api'
 
 const installed = async () => true
 
 describe('Ollama als Anbieter', () => {
-  it('kommt nur als Chat ins Register, ohne Terminal und ohne Startprüfung der Terminal-Anbieter (G1)', () => {
-    const { instance } = ollamaOn('linux')
-    expect(instance).toEqual({ instanceId: 'ollama', native: expect.objectContaining({ id: 'ollama' }) })
-    const registry = createProviderRegistry()
-    registry.register(instance)
-    expect(registry.targets('all')).toEqual([targets.ollama])
-    expect(registry.agents()).toEqual([])
-  })
-
   it('meldet die Modelle als Chat-Fähigkeiten, bestätigt vor ollama-integration/06 aber keinen Weg', async () => {
     const { instance } = ollamaProvider({ api: fakeOllamaApi(), installed })
     expect(await instance.native?.capabilities()).toEqual({

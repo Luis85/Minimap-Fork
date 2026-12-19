@@ -50,39 +50,50 @@ function capabilitiesOf(model: string): string[] {
   return file ? (JSON.parse(ollamaFixture(file)) as { capabilities: string[] }).capabilities : []
 }
 
-function chat(response: ServerResponse, request: Record<string, unknown>, options: OllamaServerOptions) {
+// Wie Ollama: Werkzeuge oder Denken ohne die Fähigkeit lehnt der Server mit 400 ab, ein unbekanntes Modell mit 404.
+function refusal(request: Record<string, unknown>): [number, string] | undefined {
   const model = String(request['model'])
-  if (!showFiles[model]) return send(response, 404, ollamaFixture('error-model-missing.json'))
+  if (!showFiles[model]) return [404, 'error-model-missing.json']
   const capabilities = capabilitiesOf(model)
-  if (request['tools'] && !capabilities.includes('tools'))
-    return send(response, 400, ollamaFixture('error-no-tools.json'))
-  if (request['think'] === true && !capabilities.includes('thinking'))
-    return send(response, 400, ollamaFixture('error-no-thinking.json'))
+  if (request['tools'] && !capabilities.includes('tools')) return [400, 'error-no-tools.json']
+  if (request['think'] === true && !capabilities.includes('thinking')) return [400, 'error-no-thinking.json']
+}
+
+function streamFile(request: Record<string, unknown>): string {
+  if (request['think'] === true) return ollamaFixture('think.ndjson')
+  if (request['tools']) return ollamaFixture('chat-tool.ndjson')
+  return JSON.stringify(JSON.parse(ollamaFixture('roundtrip.json'))) + '\n'
+}
+
+function chat(response: ServerResponse, request: Record<string, unknown>, options: OllamaServerOptions) {
+  const refused = refusal(request)
+  if (refused) return send(response, refused[0], ollamaFixture(refused[1]))
   response.writeHead(200, { 'content-type': 'application/x-ndjson' })
-  if (options.crash) {
-    response.write(ollamaFixture('abort.ndjson'), () => response.socket?.destroy())
-    return
-  }
-  const file = request['think'] === true ? 'think.ndjson' : request['tools'] ? 'chat-tool.ndjson' : 'roundtrip.json'
-  const text = ollamaFixture(file)
-  response.end(file.endsWith('.json') ? JSON.stringify(JSON.parse(text)) + '\n' : text)
+  if (!options.crash) return response.end(streamFile(request))
+  response.write(ollamaFixture('abort.ndjson'), () => response.socket?.destroy())
+}
+
+function show(response: ServerResponse, request: Record<string, unknown>, options: OllamaServerOptions) {
+  if (options.crashShow) return response.socket?.destroy()
+  const file = showFiles[String(request['model'])]
+  if (!file) return send(response, 404, ollamaFixture('error-model-missing.json'))
+  send(response, 200, ollamaFixture(file))
+}
+
+type Handler = (response: ServerResponse, request: Record<string, unknown>, options: OllamaServerOptions) => void
+const routes: Record<string, Handler> = {
+  'GET /api/version': (response, _, options) =>
+    send(response, 200, options.foreign ? '{"status":"ok"}' : ollamaFixture('version.json')),
+  'GET /api/tags': (response, _, options) => send(response, 200, tagsFor(options.models ?? 'all')),
+  'POST /api/show': show,
+  'POST /api/chat': chat
 }
 
 function route(seen: Seen, response: ServerResponse, options: OllamaServerOptions) {
-  const body = (seen.body ?? {}) as Record<string, unknown>
-  if (seen.method === 'GET' && seen.path === '/api/version')
-    return send(response, 200, options.foreign ? '{"status":"ok"}' : ollamaFixture('version.json'))
-  if (options.foreign) return send(response, 404, 'not found', 'text/plain')
-  if (seen.method === 'GET' && seen.path === '/api/tags') return send(response, 200, tagsFor(options.models ?? 'all'))
-  if (seen.method === 'POST' && seen.path === '/api/show') {
-    if (options.crashShow) return response.socket?.destroy()
-    const file = showFiles[String(body['model'])]
-    return file
-      ? send(response, 200, ollamaFixture(file))
-      : send(response, 404, ollamaFixture('error-model-missing.json'))
-  }
-  if (seen.method === 'POST' && seen.path === '/api/chat') return chat(response, body, options)
-  send(response, 404, '404 page not found', 'text/plain')
+  const key = `${seen.method} ${seen.path}`
+  const handler = options.foreign && key !== 'GET /api/version' ? undefined : routes[key]
+  if (!handler) return send(response, 404, '404 page not found', 'text/plain')
+  handler(response, (seen.body ?? {}) as Record<string, unknown>, options)
 }
 
 function readBody(request: IncomingMessage): Promise<unknown> {

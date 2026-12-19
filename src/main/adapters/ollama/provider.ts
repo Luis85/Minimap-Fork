@@ -35,7 +35,7 @@ export function nativeReasonOf(reason: OllamaReason): NativeReason {
 }
 
 /** Erst HTTP, dann die Installation (Befund §6). Antwortet ein fremder Dienst, gilt Ollama als nicht bereit. */
-export async function ollamaAvailability(
+async function ollamaAvailability(
   api: Pick<OllamaApi, 'version'>,
   installed: () => Promise<boolean>,
   signal?: AbortSignal
@@ -45,7 +45,7 @@ export async function ollamaAvailability(
   return (await installed()) ? { state: 'not-running' } : { state: 'not-installed' }
 }
 
-export function connectionOf(availability: OllamaAvailability): NativeConnection {
+function connectionOf(availability: OllamaAvailability): NativeConnection {
   if (availability.state === 'ready') return { state: 'ready', subscription: true, accountId: local }
   if (availability.state === 'not-installed') return { state: 'missing', subscription: false, reason: 'not-installed' }
   return { state: 'unavailable', subscription: false, reason: 'offline' }
