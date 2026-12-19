@@ -33,7 +33,7 @@ const link = parse(destination, {
 })
 const envelope = { messageId: 'm-1', author: 'agent', origin: 'provider', status: 'complete', order: 1, version: 1 }
 const row = (raw: Record<string, unknown>): BlockRow => ({
-  id: 'r-' + String(raw['blockId']),
+  id: String(raw['blockId']),
   kind: 'block',
   sessionId: snapshot.sessionId,
   runId: 'run',
@@ -67,13 +67,21 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-async function setup(rows: NativeRow[] = blocks) {
+async function setup(rows: NativeRow[] = blocks, sequence = 3) {
   const draft = newDraft()
   draft.text = 'Entwurf'
   const recipient = testRecipient()
   const { wrapper, api } = mountWithApp(NativeHandoff, {
     attach: true,
-    props: { snapshot, draft, title: 'Test', cwd: '/repo', disabled: false, rows, texts: new Map() },
+    props: {
+      snapshot: { ...snapshot, sequence },
+      draft,
+      title: 'Test',
+      cwd: '/repo',
+      disabled: false,
+      rows,
+      texts: new Map()
+    },
     api: {
       providers: { targets: vi.fn().mockResolvedValue(Object.values(targets)) },
       native: {
@@ -150,6 +158,8 @@ it('Abbrechen in Formular und Vorschau sendet nichts und lässt Verlauf und Entw
   expect(second.wrapper.emitted('close')).toHaveLength(1)
   expect(recipient.transfer).not.toHaveBeenCalled()
   expect(second.recipient.transfer).not.toHaveBeenCalled()
+  // Prüfen merkt den Entwurf an der Quelle vor („Übergabeentwurf laden“); das ändert weder Verlauf noch Empfänger.
+  expect(second.api.native.saveTransfer).toHaveBeenCalledTimes(1)
   expect(rows).toEqual(blocks)
   expect(draft.text).toBe('Entwurf')
   expect(second.draft.text).toBe('Entwurf')
@@ -173,4 +183,25 @@ it('verlangt nach einer neuen Fassung eines gewählten Blocks eine erneute Prüf
   await flushPromises()
   expect(recipient.received).toHaveLength(1)
   expect(recipient.received[0]!.text).toContain('Befund: neu')
+})
+
+it('sperrt nach einem neuen Stand der Session und prüft nach dem erneuten Öffnen die neue Fassung', async () => {
+  const { wrapper, recipient, choose, prepare } = await setup()
+  await choose(['n-1'])
+  await prepare()
+  const newer = { ...note, block: { ...note.block, version: 2, text: 'Befund: neu' } } as BlockRow
+  const rows = [newer, row(data.pilot), quiz]
+  await wrapper.setProps({ snapshot: { ...snapshot, sequence: 4 }, rows })
+  expect(wrapper.get('.confirm').attributes('disabled')).toBeDefined()
+  expect(wrapper.get('[role=alert]').text()).toContain('Session geändert')
+  await wrapper.findAll('.buttons button')[1]!.trigger('click')
+  expect(wrapper.get('.prepare').attributes('disabled')).toBeDefined()
+  expect(recipient.transfer).not.toHaveBeenCalled()
+  const again = await setup(rows, 4)
+  await again.choose(['n-1'])
+  await again.prepare()
+  expect(again.wrapper.get('.chosen').text()).toContain('Block n-1 · Fassung 2')
+  await again.wrapper.get('.confirm').trigger('click')
+  await flushPromises()
+  expect(again.recipient.received.map((item) => item.text)).toEqual([expect.stringContaining('Befund: neu')])
 })

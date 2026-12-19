@@ -16,7 +16,14 @@ import { api } from '../app/api'
 import { useNativeHandoffStore } from '../stores/native-handoff'
 import { providerName } from '../sessions/session-identity'
 import { MAX_PROMPT } from '../../../shared/contract/values'
-import { pinScope, scopeCandidates, scopeChanged, scopeText, type ScopeItem } from '../sessions/native-handoff-scope'
+import {
+  pinScope,
+  restoreScope,
+  scopeCandidates,
+  scopeChanged,
+  scopeText,
+  type ScopeItem
+} from '../sessions/native-handoff-scope'
 
 type Entry = HandoffRequest['files'][number]
 export type HandoffProps = {
@@ -97,12 +104,13 @@ export function useNativeHandoff(props: HandoffProps, close: () => void) {
     const pending = info.value?.pending
     if (!pending) return
     const data = pending.request
-    text.value = data.text
-    scope.value = []
+    const restored = restoreScope(candidates.value, data.text, words.value)
+    text.value = restored.text
+    scope.value = restored.keys
     files.value = [...data.files]
     choice.value = data.kind + ':' + data.providerId
     folder.value = folders.value.find((item) => item.path === data.folder.path)?.key ?? ''
-    failure.value = pending.unclear ? t.value.unclear : ''
+    failure.value = pending.unclear ? t.value.unclear : restored.changed ? t.value.scopeChanged : ''
   }
   async function load() {
     try {

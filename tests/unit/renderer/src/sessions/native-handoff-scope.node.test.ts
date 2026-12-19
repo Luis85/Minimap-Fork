@@ -4,14 +4,20 @@ import { describe, expect, it } from 'vitest'
 import { nativeBlock, type NativeBlock } from '@src/shared/sessions/native-blocks'
 import type { BlockRow } from '@src/renderer/src/sessions/native-block-timeline'
 import type { NativeRow } from '@src/renderer/src/sessions/native-timeline'
-import { scopeCandidates, scopeChanged, scopeText, pinScope } from '@src/renderer/src/sessions/native-handoff-scope'
+import {
+  pinScope,
+  restoreScope,
+  scopeCandidates,
+  scopeChanged,
+  scopeText
+} from '@src/renderer/src/sessions/native-handoff-scope'
 import { nativeBlocks } from '@src/shared/i18n/de/native-blocks'
 import { nativeHandoff } from '@src/shared/i18n/de/native-handoff'
 
 const words = { blocks: nativeBlocks, handoff: nativeHandoff }
 const envelope = { messageId: 'm-1', author: 'agent', origin: 'provider', status: 'complete' } as const
 const row = (raw: Record<string, unknown>): BlockRow => ({
-  id: 'r-' + String(raw['blockId']),
+  id: String(raw['blockId']),
   kind: 'block',
   sessionId: 's',
   runId: 'run',
@@ -96,5 +102,30 @@ describe('Übergabe im Gespräch: Text und Prüfung', () => {
     expect(scopeChanged(pinned, scopeCandidates([note], words, 'de'))).toBe(true)
     const other = { ...decision, block: { ...decision.block, version: 3 } } as BlockRow
     expect(scopeChanged(pinned, scopeCandidates([note, pilot, other], words, 'de'))).toBe(false)
+  })
+
+  it('unterscheidet gleiche Block-IDs aus zwei Läufen über ihre Zeile im Verlauf', () => {
+    const later = { ...note, id: 'b9', runId: 'run-2', block: { ...note.block, text: 'Zweiter Lauf' } } as BlockRow
+    const items = scopeCandidates([note, later], words, 'de')
+    expect(keysOf(items)).toEqual(['n-1', 'b9'])
+    const text = scopeText(items, ['b9'], words)
+    expect(text).toContain('Zweiter Lauf')
+    expect(text).not.toContain('Der Import verliert Spalten.')
+  })
+
+  it('wählt beim Laden eines gespeicherten Texts die unveränderten Einträge wieder', () => {
+    const items = scopeCandidates(rows, words, 'de')
+    const stored = ['Bitte prüfen', scopeText(items, ['n-1', 'd-1/r-2'], words)].join('\n\n')
+    expect(restoreScope(items, stored, words)).toEqual({
+      text: 'Bitte prüfen',
+      keys: ['n-1', 'd-1/r-2'],
+      changed: false
+    })
+    const newer = { ...note, block: { ...note.block, version: 2 } } as BlockRow
+    const now = scopeCandidates([newer, pilot], words, 'de')
+    const restored = restoreScope(now, stored, words)
+    expect(restored.keys).toEqual(['d-1/r-2'])
+    expect(restored.changed).toBe(true)
+    expect(restored.text).toContain('Block n-1 · Fassung 1')
   })
 })

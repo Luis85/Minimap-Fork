@@ -13,7 +13,7 @@ import { assignment, assignmentWord, cellText, evidenceQuote, type DataBlock } f
 
 type Words = { blocks: Messages['nativeChat']['blocks']; handoff: Messages['nativeHandoff'] }
 
-export type ScopeSource = {
+type ScopeSource = {
   sourceId: string
   label: string
   revision?: string | undefined
@@ -23,7 +23,10 @@ export type ScopeSource = {
 }
 
 export type ScopeItem = {
-  /** Block-ID oder Block-ID und Zeile, getrennt durch einen Schrägstrich. */
+  /**
+   * Die Zeile im Verlauf oder sie und die Datenzeile, getrennt durch einen Schrägstrich. Die Zeile im Verlauf bleibt
+   * über Fassungen gleich und ist anders als die Block-ID auch über Läufe eindeutig.
+   */
   key: string
   blockId: string
   version: number
@@ -36,7 +39,7 @@ export type ScopeItem = {
 }
 
 /** Was eine geprüfte Vorschau festhält: die gewählten Einträge in der Fassung, die sie zeigt. */
-export type PinnedScope = readonly Pick<ScopeItem, 'key' | 'version'>[]
+type PinnedScope = readonly Pick<ScopeItem, 'key' | 'version'>[]
 
 const LABEL = 80
 
@@ -46,11 +49,11 @@ function firstLine(text: string) {
   return trimmed.length > LABEL ? trimmed.slice(0, LABEL - 1) + '…' : trimmed
 }
 
-function dataItems(block: DataBlock, words: Words, locale: string): ScopeItem[] {
+function dataItems(id: string, block: DataBlock, words: Words, locale: string): ScopeItem[] {
   const base = { blockId: block.blockId, version: block.version, kind: block.type }
   const table: ScopeItem = {
     ...base,
-    key: block.blockId,
+    key: id,
     evidence: false,
     label: block.title,
     text: block.alt,
@@ -71,7 +74,7 @@ function dataItems(block: DataBlock, words: Words, locale: string): ScopeItem[] 
     return [
       {
         ...base,
-        key: block.blockId + '/' + row.rowId,
+        key: id + '/' + row.rowId,
         evidence: true,
         label: block.title + ' · ' + name,
         text: evidenceQuote(block, row, words.blocks.data, locale),
@@ -82,10 +85,10 @@ function dataItems(block: DataBlock, words: Words, locale: string): ScopeItem[] 
   return [table, ...rows]
 }
 
-function blockItems(block: NativeBlock, words: Words, locale: string): ScopeItem[] {
+function blockItems(id: string, block: NativeBlock, words: Words, locale: string): ScopeItem[] {
   switch (block.type) {
     case 'data':
-      return dataItems(block, words, locale)
+      return dataItems(id, block, words, locale)
     case 'unsupported':
       return []
     case 'interaction':
@@ -101,7 +104,7 @@ function blockItems(block: NativeBlock, words: Words, locale: string): ScopeItem
   const reference = block.type === 'interaction' ? [`${block.interactionId} · ${block.interactionVersion}`] : []
   return [
     {
-      key: block.blockId,
+      key: id,
       blockId: block.blockId,
       version: block.version,
       kind: block.type,
@@ -117,7 +120,7 @@ function blockItems(block: NativeBlock, words: Words, locale: string): ScopeItem
 export function scopeCandidates(rows: readonly NativeRow[], words: Words, locale: string): ScopeItem[] {
   return rows.flatMap((row) =>
     row.kind === 'block' && row.block.author === 'agent' && row.block.status === 'complete'
-      ? blockItems(row.block, words, locale)
+      ? blockItems(row.id, row.block, words, locale)
       : []
   )
 }
@@ -161,4 +164,23 @@ export const pinScope = (items: readonly ScopeItem[], keys: readonly string[]): 
 /** Eine Vorschau gilt nicht mehr, sobald ein gewählter Eintrag fehlt oder eine andere Fassung hat. */
 export function scopeChanged(pinned: PinnedScope, items: readonly ScopeItem[]): boolean {
   return pinned.some((entry) => items.find((item) => item.key === entry.key)?.version !== entry.version)
+}
+
+/**
+ * Liest einen gespeicherten Übergabetext zurück: Jeder Eintrag, dessen Text unverändert darin steht, ist wieder
+ * gewählt und verlässt den freien Text. Steht danach noch ein Eintrag des Verlaufs in anderer Fassung darin, meldet
+ * `changed` das; dieser Teil bleibt sichtbar im freien Text.
+ */
+export function restoreScope(items: readonly ScopeItem[], stored: string, words: Words) {
+  let text = stored
+  const keys: string[] = []
+  for (const item of items) {
+    const chunk = scopeText(items, [item.key], words)
+    if (!text.includes(chunk)) continue
+    keys.push(item.key)
+    text = text.replace(chunk, '')
+  }
+  const { block, version } = words.handoff
+  const changed = items.some((item) => text.includes(`${block} ${item.blockId} · ${version} `))
+  return { text: text.trimEnd(), keys, changed }
 }
