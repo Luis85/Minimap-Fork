@@ -108,7 +108,7 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
 
   it('was der Kern mit start schickt, startet gleich, der Reihe nach; vor ihrem Code sagt er, wem ein Absturz gälte', async () => {
     const order: string[] = []
-    const { seen } = await hosted(
+    const { seen, ready } = await hosted(
       {
         erste: { activate: () => void order.push('erste') },
         zweite: { activate: () => void order.push('zweite') },
@@ -120,6 +120,11 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
     await vi.waitFor(() =>
       expect(seen()).toEqual(['enter erste', 'enter kaputt', 'load-failed kaputt', 'enter zweite'])
     )
+    // Nach den gleich zu startenden fragt er nach dem Cursor; `spaeter` ohne `start` hat bis dahin nicht begonnen.
+    await ready()
+    await new Promise((done) => setTimeout(done, 50))
+    expect(order).toEqual(['erste', 'zweite'])
+    expect(seen()).not.toContain('enter spaeter')
   })
 
   it('lädt eine Voraussetzung nicht, startet nicht, wer sie braucht (Q22); die übrigen starten weiter', async () => {
@@ -239,13 +244,16 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
   it('nach slow-consumer: was gleich startet (start), bekommt die Lücke auch für Ereignisse ohne Auslöser (erweiterungen/19)', async () => {
     const changed = (n: number) => ({ name: 'files.changed', id: `b:${n}`, at: n, payload: { environment: '/p' } })
     const heard: string[] = []
+    let registered = () => {}
+    const listening = new Promise<void>((done) => (registered = done))
     const { core } = await hosted(
       {
         hoerer: {
           activate: async ({ api }: { api: { events: { on(n: string, h: (e: { id: string }) => void): void } } }) => {
+            api.events.on('files.changed', ({ id }) => void heard.push(id))
+            registered()
             // Ein `activate`, das dauert: Das Nachlesen wartet trotzdem auf sie.
             await new Promise((done) => setTimeout(done, 50))
-            api.events.on('files.changed', ({ id }) => void heard.push(id))
           }
         }
       },
@@ -255,7 +263,12 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
         [events.since.channel]: () => ({ events: [changed(4), changed(5)] })
       }
     )
+    // Live während `activate`: Das Nachlesen bringt b:4 auch; der Handler bekommt es genau einmal.
+    await listening
+    core.send('files.changed', changed(4))
     await vi.waitFor(() => expect(heard).toEqual(['b:4', 'b:5']))
+    await new Promise((done) => setTimeout(done, 100))
+    expect(heard).toEqual(['b:4', 'b:5'])
     core.send('files.changed', changed(6))
     await vi.waitFor(() => expect(heard).toEqual(['b:4', 'b:5', 'b:6']))
   })

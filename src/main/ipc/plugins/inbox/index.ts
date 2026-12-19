@@ -227,13 +227,20 @@ export const inboxMain = defineMainPlugin(inboxPlugin, {
     reviewInbox: ({ provided }) => provided.contributions.reviewInbox
   },
   // Vor dem Start liest die Startseite nur die Sessions aus den Journalen; die Inbox startet dafür nicht.
-  idle: { ownSessions: (core) => idleSessions(core.ports.inboxJournal(core.appFiles.file)) }
+  idle: { ownSessions: (core) => idleSessions(core.ports.inboxJournal(core.appFiles.file), core.log) }
 })
 
 /** Die Sessions der Inbox aus allen Journalen, ohne Zustellung und ohne etwas zu öffnen. */
-async function idleSessions(openJournal: OpenInboxJournal): Promise<ReadonlySet<SessionId>> {
+async function idleSessions(
+  openJournal: OpenInboxJournal,
+  log: Pick<Logger, 'error'>
+): Promise<ReadonlySet<SessionId>> {
   const ids = new Set<SessionId>()
   const read = openJournal.inspect
-  if (read) await inspectSessionIds(read(), (id) => ids.add(id)).catch(() => undefined)
+  // Gemeldet wie in der laufenden Zustellung (`delivery-service.ts`, `knownSessionIds`).
+  if (read)
+    await inspectSessionIds(read(), (id) => ids.add(id)).catch((error: unknown) =>
+      log.error('Inbox-Sessions aus Journalen lesen', error)
+    )
   return ids
 }

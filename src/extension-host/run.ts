@@ -144,10 +144,13 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
 
   const { activation, atOnce } = await prepared
   // Gleich zu starten (`start`) der Reihe nach und vor dem Nachlesen: Ihre Handler aus `activate` bekommen die Lücke.
-  // Aufrufe warten darauf nicht; ein hängendes `activate` hält nur die übrigen dieser Liste auf.
+  // Was solange live kommt, wartet (`hold`), sonst brächte das Nachlesen es ein zweites Mal. Aufrufe warten darauf
+  // nicht; ein hängendes `activate` hält nur die übrigen dieser Liste auf.
+  events.hold()
   for (const key of atOnce) await activation.activate(key)
   const resume = await area.cursor().catch(() => undefined)
   if (resume?.cursor) await events.catchUp(resume.cursor)
+  else events.release()
 
   const reason = await session.closed
   for (const one of running.values()) one.dispose()

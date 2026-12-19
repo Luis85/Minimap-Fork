@@ -232,7 +232,11 @@ export function createExtensionHost(options: Options): ExtensionHost {
   async function apply(): Promise<void> {
     const parts = await wanted()
     if (disposed) return
-    if (current && signature(current.parts) === signature(parts)) return
+    if (current && signature(current.parts) === signature(parts)) {
+      // Kein neuer Host: Das Neuladen gilt nicht für einen späteren Neustart aus anderem Grund.
+      reloaded.clear()
+      return
+    }
     // Was nicht mehr dabei ist (aus, fehlgeschlagen, Ordner zu), startet beim nächsten Mal wieder erst bei Gebrauch.
     for (const key of [...ran]) if (!parts.some((one) => one.key === key)) ran.delete(key)
     for (const id of [...reloaded]) if (!parts.some((one) => one.id === id)) reloaded.delete(id)

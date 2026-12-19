@@ -378,6 +378,21 @@ describe('Gleich starten statt beim ersten Gebrauch (erweiterungen/19)', () => {
   })
 })
 
+describe('Neu laden ohne neuen Code (erweiterungen/19)', () => {
+  it('startet keinen neuen Host; ein späterer Neustart aus anderem Grund startet sie nicht gleich', async () => {
+    const { host, hosts, setParts } = supervised(['zaehler'])
+    await host.refresh()
+    host.forget('zaehler')
+    await host.refresh()
+    expect(hosts.start).toHaveBeenCalledOnce()
+    setParts(['zaehler', 'neu'])
+    await host.refresh()
+    expect(hosts.start).toHaveBeenCalledTimes(2)
+    const zaehler = (await host.parts()).find((one) => one.key === 'zaehler')
+    expect(zaehler && host.startsAtOnce(zaehler)).toBe(false)
+  })
+})
+
 describe('Abgleich der Reihe nach (erweiterungen/12)', () => {
   it('ein älterer Abgleich, der später fertig wird, überschreibt keinen neueren', async () => {
     const { host, hosts, setRead } = supervised([])

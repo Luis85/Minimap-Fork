@@ -58,6 +58,8 @@ Stand 2026-12-18, Planungs-Subagent, am Code geprüft. Baut auf den Plänen von 
 
 Den Teil von 19, in dem `agentDelivery` den Start auslöst, übernimmt hier der Stellvertreter einer Fähigkeit.
 
+Notiz aus 19 (Durchsicht, 2026-12-19): `idle` gehört zum Beitragsmechanismus. `defineMainPlugin` hat `idle: { ownSessions(core) }`, eine Antwort vor dem Start, die nichts startet (Inbox: Sessions nur aus den Journalen, für die Startseite; `IdleContributions` in `core-activation.ts`). 26 soll „Antwort vor dem Start“ als eine allgemeine Regel für Fähigkeiten fassen, statt nur für `ownSessions`.
+
 ### Befunde am Code, die den Plan tragen
 
 - **Agenten-Vorgaben heute:** `defaultAgents` (`chiefOfStaff`, `orchestrator`) steht in `src/shared/agent-inbox/profile-presets.ts:15-16`, neben den übrigen Presets der Inbox (`profilePresets`, `presetRights`), die nur die Inbox liest (`main/agent-inbox/setup-content.ts`, `renderer/src/agent-inbox/{profiles,team}.ts`, `InboxProfilePreset.vue`, `use-inbox-profile-editor.ts`).

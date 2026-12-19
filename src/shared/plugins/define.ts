@@ -59,8 +59,10 @@ interface PluginMenuCommand<M, Pages extends string = string> {
  * Ein Befehl der Oberfläche (erweiterungen/05): Knopf oder Kürzel in einer Ansicht, im Register `uiCommands`
  * (`src/shared/commands.ts`). Wie beim App-Menü liest der Titel nur den eigenen Katalog.
  */
-interface PluginUiCommand<M> {
+interface PluginUiCommand<M, Pages extends string = string> {
   title(m: M): string
+  /** Was er öffnet; der Rahmen baut daraus den Handler (für Befehle der Oberfläche erst mit erweiterungen/32). */
+  opens?: PluginOpens<Pages>
   keys?: KeySpec
   /** Wo die Taste gilt (`Command.scope`); zwei Befehle im selben Bereich teilen keine Taste. */
   scope?: string
@@ -125,7 +127,9 @@ interface PluginSpec<
   Cmd extends Readonly<Record<string, PluginMenuCommand<M, keyof P & string>>>,
   P extends Readonly<Record<string, PluginPage>>,
   U extends readonly string[] = readonly string[],
-  UI extends Readonly<Record<string, PluginUiCommand<M>>> = Readonly<Record<string, PluginUiCommand<M>>>,
+  UI extends Readonly<Record<string, PluginUiCommand<M, keyof P & string>>> = Readonly<
+    Record<string, PluginUiCommand<M, keyof P & string>>
+  >,
   R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>> = Readonly<
     Record<string, PluginRibbonArea<M, keyof P & string>>
   >
@@ -203,7 +207,7 @@ export function definePlugin<
   const S extends Readonly<Record<string, v.GenericSchema>>,
   const Cmd extends Readonly<Record<string, PluginMenuCommand<M, keyof P & string>>>,
   const P extends Readonly<Record<string, PluginPage>>,
-  const UI extends Readonly<Record<string, PluginUiCommand<M>>>,
+  const UI extends Readonly<Record<string, PluginUiCommand<M, keyof P & string>>>,
   const R extends Readonly<Record<string, PluginRibbonArea<M, keyof P & string>>>,
   const U extends readonly string[] = readonly []
 >(
@@ -257,8 +261,8 @@ export function pluginProblem(plugin: Plugin): string | undefined {
  * Abschnitt der Einstellungen aus erweiterungen/29; bis dahin ist es ein Befund.
  */
 function opensProblem(plugin: Plugin): string | undefined {
-  // Nur Befehle des Menüs öffnen etwas (`opensCommands` im Renderer); Befehle der Oberfläche haben kein `opens`.
-  const wrong = Object.entries(plugin.menuCommands).find(
+  const commands = { ...plugin.menuCommands, ...plugin.uiCommands }
+  const wrong = Object.entries(commands).find(
     ([, { opens }]) => opens !== undefined && (typeof opens !== 'string' || !Object.hasOwn(plugin.pages, opens))
   )
   return wrong && `plugin-opens:${plugin.id}:${wrong[0]}`

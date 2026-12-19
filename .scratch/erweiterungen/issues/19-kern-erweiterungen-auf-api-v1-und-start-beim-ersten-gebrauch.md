@@ -19,6 +19,7 @@ Plan: [spec.md](../spec.md) (Q1, Q12, Q17, Q22, Q30), [Architektur](../specs/arc
 2. Die Startfolge nach `uses` im Host ist schon gebaut (Lauf PR #49); offen ist nur die lazy Aktivierung (Nutzerentscheidung 2026-12-18).
 3. 16 blockiert nicht mehr (Review vom 2026-12-18): Kriterium 1 von 16 ist für Kern-Erweiterungen genau das vierte Kriterium hier und geht in diesem Ticket auf; der Rest von 16 ist gebaut. Neu hier aus dem Review: Haupt- und Renderer-Teile passen nach `id` statt nach Index zu `corePlugins` (bisher Ticket 23, Entscheidung 6), wenn es nach dem Ende von `parts` die drei Listen noch gibt. **Entschieden (Nutzer, 2026-12-18):** so übernommen; die Listen bleiben (Prozessgrenze), `mainPlugins` und `rendererPlugins` werden Sätze nach `id` (Kriterium 6, Plan Schritt 1).
 4. **Entschieden (Nutzer, 2026-12-18):** Die offenen Fragen des Plans sind nach Empfehlung entschieden (siehe „Entschiedene Fragen“ im Plan): `core` als benannte Ausnahme von Q8 mit Erlaubnisliste (Kriterium 7), `activation.events` (a), keine Trennung wegen `slow-consumer`, `name-conflict` im Hauptprozess in 19, Kontext für Renderer-Teile erst bei Bedarf.
+5. **Entschieden (Nutzer, 2026-12-19, nach dem Review):** Der Rückfall `idle.ownSessions` bleibt: Die Inbox liest für die Übersicht der Startseite nur ihre Journale und startet nicht. 26 fasst „Antwort vor dem Start“ als allgemeine Regel.
 
 ## Abnahmekriterien
 
@@ -440,10 +441,10 @@ Nach Durchsicht: Canvas und Worktrees laufen in ihren Tests jetzt über den Scha
 | `renderer/…/worktrees.node.test.ts:8` | `rendererPlugins` enthält den Teil | wie `inbox.node.test.ts:7`. |
 | `renderer/…/worktrees.node.test.ts:10` | `commands` ist `{}` | wie `inbox.node.test.ts:22`. |
 | `renderer/…/worktrees.node.test.ts:29` | `worktreeView` aus den Slots | dieselbe Erwartung über `Object.values(rendererPlugins)`. |
+| `main/ipc/plugins/inbox.test.ts:77` | `ownSessions` vor dem Start gleich `[]` | Seit Runde 2 hat das Journal des Tests eine Zeile mit Session; vor dem Start kommt sie über `idle` (`['inbox-session']`), und nach dem Start antwortet die Zustellung mit derselben Menge. |
 | `main/ipc/plugins/switch.test.ts:116` | `failures()` sofort `load-failed` | Der Start wirft erst bei der ersten Anfrage, der Schalter gleicht in einer Mikroaufgabe danach ab; dieselbe Erwartung in `vi.waitFor`, dazu `not-running` für die Anfrage und danach kein Kanal mehr. |
 | `main/ipc/plugins/switch.test.ts:173` | `built` zweimal (wieder an) | Wieder an baut erst die nächste Anfrage; die Erwartung wartet auf deren Antwort und prüft danach `built` zweimal. |
 | `main/ipc/plugins/uses.test.ts:52` | Folge `store`, `reader` beim Start | Vor dem ersten Gebrauch startet keiner (neu: `not.toHaveBeenCalled`); dieselbe Folge nach dem ersten Aufruf. |
-| `e2e/…/erweiterung-abgestuerzt.e2e.mjs:52` | Warten auf den Hinweis nach zwei Starts | Jetzt ohne Schreiben im Takt: Die Probe startet über `environment.opened` gleich und nach dem Neustart wieder (siehe oben); dieselbe Erwartung auf den Hinweis mit 30 s. |
 | `renderer/…/define.node.test.ts:49` | `@ts-expect-error`: ein Befehl ans Fenster braucht einen Handler | Kein Laufzeit-`expect`. Mit `commands` (Kriterium 2) fiel die Pflicht weg; den Handler baut der Rahmen aus `opens`. |
 | `e2e/…/erweiterung-abgestuerzt.e2e.mjs:52-53` | Kommentar und `expect(notice(crashNotice)).toBeVisible({ timeout: 30_000 })` | Wieder da, wörtlich wie in der Basis (Zeile 56 des neuen Stands). Nur der Kommentar sagt jetzt, warum der zweite Start ohne Zutun kommt. |
 | `extension-host/run.test.ts:77` | `expect(order).toEqual(['erste', 'zweite'])` | Wiederhergestellt im neuen Fall „was der Kern mit start schickt …“ (Teile mit `start`). Im Fall „ohne Auslöser …“ steht dafür `order` gleich `['zweite']`. |
@@ -454,7 +455,7 @@ Nach Durchsicht: Canvas und Worktrees laufen in ihren Tests jetzt über den Scha
 | `extension-host/run.test.ts:142-144` | `andere: {}` im Aufbau und `seen()` gleich `['enter hoerer', 'enter andere']` beim Start | Ohne Auslöser startet `andere` nicht mehr mit dem Host. Jetzt: `seen()` vor dem Ereignis leer. |
 | `extension-host/run.test.ts:148` | `seen()` gleich `['enter hoerer', 'enter andere', 'enter hoerer']` | Exakt `['enter hoerer', 'enter hoerer']` (vor `activate`, vor dem Handler). Dazu bekommt der Handler genau das auslösende Ereignis. |
 
-Gezählt mit `git diff -U0 c88b12208 -- tests`: Vor dieser Runde hatte das Diff 25 entfernte Zeilen mit `expect`, darunter der Import der E2E-Spec und das `@ts-expect-error`. Jetzt sind es 21. Die Tabelle nennt jede Stelle der Liste aus der Durchsicht und dazu `define.node.test.ts:49`. Damit ist in `run.test.ts` kein `arrayContaining` über `seen` mehr; das eine verbliebene steht über `replies` und war schon in der Basis.
+Gezählt mit `git diff -U0 c88b12208 -- tests`: Vor dieser Runde hatte das Diff 25 entfernte Zeilen mit `expect`, darunter der Import der E2E-Spec und das `@ts-expect-error`. Nach Runde 2 sind es 22: die Stellen der Liste ohne die wiederhergestellten (`run.test.ts:77,79`, E2E), dazu `define.node.test.ts:49` und `inbox.test.ts:77`. Jede steht in der Tabelle. Damit ist in `run.test.ts` kein `arrayContaining` über `seen` mehr; das eine verbliebene steht über `replies` und war schon in der Basis.
 
 Prüfungen der Runde (`MINIMAP_TEST_WORKERS=2`): `npm run typecheck` (vier Prüfungen) grün nach den Nachbesserungen unten. Unit `node`/`node-io` über `tests/unit/main/ipc`, `main/app`, `extension-host`, `main/agent-inbox`, `shared/plugins`, `main/page`: 2363 grün, 5 rot. Davon ist `extension-trust.test.ts` bekannt (EPERM symlink). `extension-api-store`, `research-pool` und `mcp-server-mode` hatten Zeitüberschreitungen unter Last und liefen danach einzeln grün. Lint `core-glieder`, `typenpaket`, `zone-der-erweiterungen` grün. oxlint und ESLint auf den geänderten Dateien ohne Befund. E2E: `npm run build:e2e`, dann `node tests/e2e/run.mjs --files=jobs/16-minimap-einstellen/erweiterung-abgestuerzt` grün (1 Fall, 1,6 min; zwei Abstürze 11 s auseinander, ohne Schreiben im Ordner).
 
@@ -466,3 +467,17 @@ Prüfungen der Runde (`MINIMAP_TEST_WORKERS=2`): `npm run typecheck` (vier Prüf
 Auf `9736e0f00` endet `npm run quality:change -- --base c88b12208` mit Exit-Code 0: kein toter Code, keine Grenzverletzung. Noch gemeldet, aber nicht sperrend:
 - `setSnapshot` in `src/main/agent-inbox/index.ts`: unverändert, CRAP nur geschätzt. Die Datei bekam einen Export (`inspectSessionIds`); nur über `index.ts` darf die Inbox-Erweiterung in die Zone `agent-inbox`.
 - Als Warnung ohne Sperre `visit` und `declares` in `tests/lint/core-glieder.test.ts`.
+
+2026-12-19 (Durchsicht Runde 2, derselbe Subagent und Branch). Kriterien nicht abgehakt.
+
+- **Rückfall `idle` für die Startseite:** Vom Orchestrator nach Review beauftragt; der Nutzer hat entschieden, dass er bleibt (Entscheidung 5). Im Plan von 26 steht eine Notiz: `idle` gehört zum Beitragsmechanismus, und 26 soll „Antwort vor dem Start“ als allgemeine Regel fassen.
+- **`PluginUiCommand.opens` wieder da** (Rücknahme aus Runde 1, 32 braucht `opens: { settings: true }` an Befehlen der Oberfläche):
+  - `opensProblem` prüft wieder Befehle des Menüs und der Oberfläche; `{ settings: true }` bleibt bis 29 ein Befund.
+  - `opensCommands` baut für Befehle der Oberfläche bis 32 keinen Handler (Kommentar).
+  - `PluginOpens` bleibt intern; `breaking-changes.md` nennt es als internen Typ in `src/shared/plugins/define.ts`. Ein Export ohne Nutzer wäre ein Befund von fallow.
+- **Keine doppelten Ereignisse beim Nachlesen:** `hostEvents` hat `hold`/`release`. Der Host hält Live-Ereignisse ab dem Bereitlegen, startet die Teile mit `start` und liest dann nach (`catchUp` übernimmt das Gehaltene); ohne Cursor gibt `release` es weiter. Prüfweg: `run.test.ts` „nach slow-consumer: was gleich startet …“: b:4 live während `activate`, `since` liefert b:4 und b:5, `heard` genau `['b:4','b:5']`. Ohne `hold` ist der Fall rot (geprüft).
+- **`reloaded`:** wird geleert, wenn ein Abgleich keinen neuen Host startet. Prüfweg: `extension-host.test.ts` „Neu laden ohne neuen Code …“. Doku: „Neu laden“ gestrichen (der Weg im Fenster ruft `forget` nicht). Die Ausnahme gilt nur für eine Erweiterung, die nicht fehlschlug: Lief sie, läuft sie weiter, sonst Start beim ersten Gebrauch.
+- **`core-glieder`:** Der erste Parameter jeder Funktion unter `idle` zählt als `core`, auch umbenannt oder zerlegt; Probe `idle: { ownSessions: (kern) => kern.ports.pty }` fällt auf.
+- **Inbox:** Ein Lesefehler in `idle` geht an `core.log` (wie `knownSessionIds`). `inbox.test.ts` hat ein Journal mit einer Zeile mit Session; die Antwort vor dem Start gleicht der nach dem Start.
+- **`run.test.ts`** „was der Kern mit start schickt …“: Nach der Frage nach dem Cursor und einer weiteren Runde kam kein `enter spaeter`.
+- **Doku:** `docs/howto/neue-kern-erweiterung.md` nennt die Ausnahme `idle` bei `ownSessions`.

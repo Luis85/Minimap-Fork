@@ -165,9 +165,31 @@ function declares(node: ts.Identifier): boolean {
   )
 }
 
-/** Die Namen, unter denen `core` im Teil steht: `core` und jeder umbenannte (`{ core: c }`). */
+/** Der erste Parameter jeder Funktion unter `idle` (`idle: { ownSessions: (core) => … }`): Er ist `core`. */
+function idleParameters(file: ts.SourceFile): readonly ts.ParameterDeclaration[] {
+  const found: ts.ParameterDeclaration[] = []
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isPropertyAssignment(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === 'idle' &&
+      ts.isObjectLiteralExpression(node.initializer)
+    )
+      for (const entry of node.initializer.properties) {
+        const fn = ts.isPropertyAssignment(entry) ? entry.initializer : entry
+        const first = ts.isFunctionLike(fn) ? fn.parameters[0] : undefined
+        if (first) found.push(first)
+      }
+    ts.forEachChild(node, visit)
+  }
+  visit(file)
+  return found
+}
+
+/** Die Namen, unter denen `core` im Teil steht: `core`, jeder umbenannte (`{ core: c }`) und der unter `idle`. */
 function coreNames(file: ts.SourceFile): ReadonlySet<string> {
   const names = new Set(['core'])
+  for (const parameter of idleParameters(file)) if (ts.isIdentifier(parameter.name)) names.add(parameter.name.text)
   const visit = (node: ts.Node): void => {
     if (
       ts.isBindingElement(node) &&
@@ -193,6 +215,9 @@ function coreMembers(source: string): readonly string[] {
     return declared.length > 0 ? declared : [WHOLE]
   }
   const used: string[] = []
+  // `idle: { ownSessions: ({ ports }) => … }`: zerlegt schon im Parameter.
+  for (const parameter of idleParameters(file))
+    if (ts.isObjectBindingPattern(parameter.name)) used.push(...patternMembers(parameter.name, all))
   const visit = (node: ts.Node): void => {
     // `({ core: { glied } })`: zerlegt schon im Parameter.
     if (ts.isBindingElement(node) && ts.isIdentifier(node.propertyName ?? node.name)) {
@@ -279,6 +304,21 @@ describe('Glieder von core je Kern-Erweiterung (erweiterungen/19)', () => {
       })
     `
     expect(check('system-monitor', coreMembers(inBody)).forbidden).toEqual(['shell'])
+  })
+
+  it('unter idle ist der erste Parameter jeder Funktion core, auch umbenannt oder zerlegt (Probe)', () => {
+    const renamed = `
+      export const probe = defineMainPlugin(plugin, {
+        idle: { ownSessions: (kern) => kern.ports.pty }
+      })
+    `
+    expect(check('system-monitor', coreMembers(renamed)).forbidden).toEqual(['ports.pty'])
+    const destructured = `
+      export const probe = defineMainPlugin(plugin, {
+        idle: { ownSessions: ({ shell }) => shell }
+      })
+    `
+    expect(check('system-monitor', coreMembers(destructured)).forbidden).toEqual(['shell'])
   })
 
   it('als Ganzes zählen auch die Glieder aus extends der Schnittstelle; aus einer fremden Datei ist es unbegrenzt (Probe)', () => {

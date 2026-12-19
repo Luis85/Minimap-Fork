@@ -3,6 +3,7 @@
  * meldet seine fünf Vertragsbereiche an und reicht seine Beiträge (Tray, Beenden, Sessions, Hintergrund,
  * Zustellung) in die Behälter; mit dem Bereich der Erweiterung enden ihre Routen.
  */
+import { randomUUID } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import { mainPlugins } from '@src/main/ipc/plugins'
 import { mainPluginStarter } from '@src/main/ipc/plugins/define'
@@ -14,8 +15,30 @@ import { contractOf } from '@src/shared/plugins/registry'
 import { routeHarness } from '@tests/support/route-harness'
 
 /** Die kleinsten Teile: Die Dienste halten sie nur, bis eine Anfrage kommt. */
-/** Die Zeilen in den Journalen; wie sie zu Sessions werden, prüft `agent-inbox/delivery.test.ts`. */
-const lines = ['{"version":1}']
+/** Eine Zeile im Journal: eine Zustellung mit ihrer Session (wie `agent-inbox/claims.test.ts`). */
+const line = JSON.stringify({
+  version: 1,
+  deliveries: [
+    {
+      id: randomUUID(),
+      threadId: randomUUID(),
+      messageId: randomUUID(),
+      recipient: 'reviewer',
+      status: 'completed',
+      attempt: 1,
+      updatedAt: 10,
+      sessionId: 'inbox-session',
+      correlationId: randomUUID(),
+      responseId: randomUUID(),
+      fingerprint: 'f',
+      checkout: null,
+      delegated: false,
+      round: false,
+      approved: true
+    }
+  ]
+})
+const lines = [line]
 /** Das Journal der Inbox: Vor dem Start liest sie es nur (`inspect`), geöffnet wird es erst, wenn sie startet (erweiterungen/19). */
 const journal = vi.fn(() =>
   Object.assign(async () => ({ reason: 'unavailable' as const }), {
@@ -90,10 +113,10 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
         'trayArrived'
       ].sort()
     )
-    // Ohne laufende Zustellung hält die Inbox nichts auf, hat keine eigenen Sessions und noch keinen Tray-Abschnitt.
+    // Ohne laufende Zustellung hält die Inbox nichts auf und hat noch keinen Tray-Abschnitt; ihre Sessions stehen im Journal.
     expect(given?.running?.()).toBe(0)
     expect(given?.keepsAlive?.()).toBe(false)
-    expect([...((await given?.ownSessions?.()) ?? [])]).toEqual([])
+    expect([...((await given?.ownSessions?.()) ?? [])]).toEqual(['inbox-session'])
     expect(given?.tray?.()).toBeUndefined()
   })
 
@@ -114,12 +137,17 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     journal.mockClear()
     const given = start().added.get('inbox')
     // Die Startseite fragt je zuletzt geöffnetem Ordner (`sessions.overviews` → `hiddenSessionIds`).
-    expect([...((await given?.ownSessions?.()) ?? [])]).toEqual([])
-    expect([...((await given?.ownSessions?.()) ?? [])]).toEqual([])
+    const before = [...((await given?.ownSessions?.()) ?? [])]
+    expect(before).toEqual(['inbox-session'])
+    expect([...((await given?.ownSessions?.()) ?? [])]).toEqual(before)
     expect(inboxHost).not.toHaveBeenCalled()
     const opened = journal.mock.results[0]?.value as ReturnType<typeof journal> | undefined
     expect(opened?.inspect).toHaveBeenCalledOnce()
     expect(given?.running?.()).toBe(0)
+    // Gestartet antwortet die Zustellung selbst, mit denselben Sessions.
+    activate(given)
+    expect(inboxHost).toHaveBeenCalledOnce()
+    expect([...((await given?.ownSessions?.()) ?? [])]).toEqual(before)
   })
 
   it('abgeschaltet schließt sie ihre Zustellung; ein neuer Start wartet, bis die Journale zu sind (erweiterungen/08)', async () => {
