@@ -1,0 +1,205 @@
+/**
+ * Die Seiten „Kosten“ (kosten/06) und die Kostenseiten für Epic, Feature, Ticket und Session (kosten/07):
+ * Kopf, Zeitraum, Summenzeile mit ihrer Einordnung, Verlauf je Tag, Tabellen und Kennzahlen (kosten/12).
+ * Die Wörter der Ticket-Typen stehen in `workflow.types`.
+ */
+export const costs = {
+  /** Die Überschrift der Übersicht und der Knopf, der sie öffnet. */
+  title: 'Kosten',
+  meta: {
+    thisMachine: 'Sessions dieses Rechners',
+    customPrices: 'eigene Preise'
+  },
+  range: {
+    label: 'Zeitraum',
+    /** Die Wahl im Kopf. */
+    choices: { 7: '7 Tage', 30: '30 Tage', all: 'Alles' },
+    /** Der Zeitraum in der Metazeile und im Namen des Verlaufs. */
+    span: { 7: 'letzte 7 Tage', 30: 'letzte 30 Tage', all: 'gesamter Zeitraum' }
+  },
+  actions: {
+    prices: 'Preise konfigurieren',
+    csv: 'CSV exportieren',
+    csvEpic: 'CSV des Epics',
+    csvFeature: 'CSV des Features',
+    csvTicket: 'CSV des Tickets',
+    csvSession: 'CSV der Session',
+    csvList: 'CSV dieser Liste',
+    enterPrice: 'Preis eintragen',
+    showAll: 'Alles anzeigen',
+    openTicket: 'Ticket öffnen',
+    openSession: 'Session öffnen',
+    linkTicket: 'Mit Ticket verknüpfen'
+  },
+  amount: {
+    estimated: 'geschätzt',
+    reported: 'gemeldet',
+    unknown: 'Preis unbekannt',
+    plusUnknown: '+ unbekannt',
+    /** Ein bekannter Betrag unter einem Cent. */
+    belowCent: (cent: string) => `< ${cent}`,
+    /** Ein Wert, den es nicht gibt, etwa die Modellzeit ohne `cost-state`. */
+    missing: '–'
+  },
+  duration: {
+    hours: (hours: number, minutes: number) => (minutes ? `${hours} h ${minutes} min` : `${hours} h`),
+    minutes: (minutes: number) => `${minutes} min`,
+    seconds: (seconds: number) => `${seconds} s`,
+    belowSecond: '< 1 s',
+    fromTimestamps: (duration: string) => `${duration}, aus Zeitstempeln`
+  },
+  share: {
+    belowOne: '< 1 %',
+    ofFolder: (share: string) => `${share} des Ordners`,
+    ofEpic: (share: string) => `${share} des Epics`,
+    ofFeature: (share: string) => `${share} des Features`
+  },
+  /** Die Werte der Summenzeile; die Zahl steht davor. */
+  figures: {
+    tokens: 'Tokens',
+    input: 'Eingabe',
+    output: 'Ausgabe',
+    runtime: 'Laufzeit',
+    modelTime: 'Modellzeit',
+    sessions: (count: number) => (count === 1 ? 'Session' : 'Sessions'),
+    subagents: 'Subagenten, enthalten'
+  },
+  /** Was unter der Summe steht, sichtbar und nicht im Tooltip. */
+  basis: {
+    estimated: (prices: string, asOf: string) => `Geschätzt nach ${prices}, Stand ${asOf}.`,
+    apiPrices: 'API-Preisen',
+    customPrices: 'eigenen Preisen',
+    subscription: 'Mit einem Abo zahlst du diesen Betrag nicht.',
+    reported: (count: number) =>
+      count === 1
+        ? 'Gemeldet: was Claude Code für 1 Session selbst angibt, mit Verdichtungen.'
+        : `Gemeldet: was Claude Code für ${count} Sessions selbst angibt, mit Verdichtungen.`,
+    includesOrigin: (count: number) =>
+      count === 1 ? '1 Abzweigung enthält ihren Ursprung.' : `${count} Abzweigungen enthalten ihren Ursprung.`,
+    unknownPart: (tokens: string, models: string) => `Ohne ${tokens} Tokens von ${models}: Preis unbekannt.`,
+    unknownAll: (tokens: string, models: string) => `${tokens} Tokens von ${models} haben keinen Preis.`,
+    running: 'Die Session läuft noch; die Summe wächst.',
+    runningOne: (title: string) => `„${title}“ läuft noch; die Summe wächst.`,
+    runningMany: (count: number) => `${count} Sessions laufen noch; die Summe wächst.`
+  },
+  history: {
+    title: 'Verlauf je Tag',
+    label: {
+      amount: (span: string) => `Geschätzte Kosten je Tag, ${span}`,
+      tokens: (span: string) => `Tokens je Tag, ${span}`
+    },
+    /** Der Name eines Balkens. */
+    day: (day: string, amount: string, tokens: string) => `${day}: ${amount}, ${tokens} Tokens`,
+    noTokens: (day: string) => `${day}: keine Tokens`,
+    withoutPrice: (tokens: string) => `davon ${tokens} ohne Preis`,
+    peak: (day: string, value: string) => `Höchster Tag: ${day}, ${value}`,
+    unknownOnly: 'Für diese Tage ist kein Preis bekannt.'
+  },
+  /** Ein Zeitraum ohne Tokens. */
+  empty: {
+    title: {
+      7: 'Keine Tokens in den letzten 7 Tagen',
+      30: 'Keine Tokens in den letzten 30 Tagen',
+      all: 'Noch keine Tokens'
+    },
+    lastActive: (day: string) => `Zuletzt aktiv am ${day}.`
+  },
+  sections: {
+    features: 'Features',
+    featuresNote: 'jede Session zählt im Ordner einmal',
+    epics: 'Epics',
+    topSessions: 'Teuerste Sessions',
+    byTicketType: 'Nach Ticket-Typ',
+    byProvider: 'Nach Provider',
+    byModel: 'Nach Modell',
+    byEffort: 'Nach Effort',
+    byTokenKind: 'Nach Art der Tokens',
+    byTool: 'Nach Werkzeug',
+    bySubagentType: 'Subagenten nach Typ',
+    changedFiles: 'Geänderte Dateien',
+    started: 'Gestartete Sessions',
+    startedNote: 'eigene Summen, oben nicht enthalten'
+  },
+  groups: {
+    noTicket: 'Ohne Ticket',
+    noEpic: 'Ohne Epic',
+    subagents: 'Subagenten'
+  },
+  columns: {
+    epic: 'Epic',
+    feature: 'Feature',
+    ticket: 'Ticket',
+    ticketType: 'Ticket-Typ',
+    session: 'Session',
+    status: 'Status',
+    sessions: 'Sessions',
+    start: 'Beginn',
+    end: 'Ende',
+    runtime: 'Laufzeit',
+    tokens: 'Tokens',
+    amount: 'Betrag (geschätzt)',
+    reported: 'Betrag (gemeldet)',
+    share: 'Anteil',
+    shareOfFeature: 'Anteil am Feature',
+    shareOfAmount: 'Anteil am Betrag',
+    provider: 'Provider',
+    model: 'Modell',
+    requestedModel: 'angefragt',
+    effort: 'Effort',
+    tokenKind: 'Art',
+    tool: 'Werkzeug',
+    calls: 'Aufrufe',
+    errors: 'Fehler',
+    action: 'Aktion',
+    sum: 'Summe',
+    featureSum: 'Feature, jede Session einmal',
+    startedSum: 'Summe der gestarteten Sessions'
+  },
+  tokenKinds: {
+    input: 'Eingabe',
+    output: 'Ausgabe',
+    cacheWrite5m: 'Cache schreiben (5 min)',
+    cacheWrite1h: 'Cache schreiben (1 h)',
+    cacheRead: 'Cache lesen'
+  },
+  /** Die Kennzahlen je Session (kosten/12); die Zahl steht davor. */
+  metrics: {
+    toolCalls: 'Werkzeugaufrufe',
+    failed: (count: string) => `davon ${count} fehlgeschlagen`,
+    subagents: 'Subagenten',
+    changedFiles: 'geänderte Dateien',
+    outsideFiles: (count: string) => `${count} außerhalb`,
+    linesAdded: 'Zeilen hinzugefügt',
+    linesRemoved: 'Zeilen entfernt',
+    linesMissing: 'Zeilen unbekannt',
+    prompts: 'Prompts',
+    turns: 'Turns',
+    compactions: 'Verdichtungen',
+    skills: 'Skills',
+    webSearches: 'Websuchen',
+    webFetches: 'Abrufe',
+    toolTime: 'Werkzeugzeit',
+    pullRequests: 'Pull Requests',
+    worktree: 'im Worktree'
+  },
+  /** Hinweise an einer Session oder einem Ticket (kosten/07). */
+  notes: {
+    shared: (count: number) => `geteilt mit ${count} Tickets`,
+    startedFrom: (title: string) => `gestartet aus „${title}“`,
+    subagents: (count: number) => (count === 1 ? '1 Subagent' : `${count} Subagenten`),
+    transcriptGone: 'Transkript gelöscht',
+    reported: 'Betrag gemeldet',
+    includesOrigin: 'enthält Ursprung',
+    outside: 'außerhalb der App gestartet',
+    sharedSum:
+      'Eine Session an mehreren Tickets zählt bei jedem Ticket voll, im Feature einmal. Darum ergeben die Zeilen mehr als die Summe.'
+  },
+  notFound: {
+    epic: 'Epic nicht gefunden',
+    feature: 'Feature nicht gefunden',
+    ticket: 'Ticket nicht gefunden',
+    session: 'Session nicht gefunden'
+  }
+}
+
+export type CostsMessages = typeof costs
