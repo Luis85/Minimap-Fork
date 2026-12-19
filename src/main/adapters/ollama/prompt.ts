@@ -1,7 +1,8 @@
 /**
  * Der Systemprompt der eigenen Schleife (G17): ein kurzer eingebauter Teil (Werkzeuge, Arbeitsordner, Sprache) und
  * `AGENTS.md` des Arbeitsordners, falls vorhanden; nie `CLAUDE.md`. Englisch wie die Werkzeugbeschreibungen: Er ist
- * kein Text der Oberfläche, sondern geht ans Modell. Er wird je Lauf neu gebaut und nicht im Kontext gespeichert.
+ * kein Text der Oberfläche, sondern geht ans Modell. Er wird je Lauf neu gebaut; der letzte liegt mit im Kontext
+ * (`ollama/<threadId>.json`, G36), damit die Session-Details ihn nach einem Neustart zeigen.
  */
 import { entryPath, type AbsolutePath } from '../../../shared/brands'
 import type { EnvironmentFiles } from '../../ports/environment-files'
