@@ -44,6 +44,14 @@ describe('Wörter der Session unter dem Eingabefeld (ollama-integration/08)', ()
     expect(api.ollama.status).not.toHaveBeenCalled()
   })
 
+  it('nennt jedes für die Session erlaubte Werkzeug mit Namen (ollama-integration/11)', async () => {
+    const grants = [{ kind: 'file' }, { kind: 'tool', name: 'docs__search' }, { kind: 'tool', name: 'report_result' }]
+    const { text } = await words({ providerId: 'codex', model: 'gpt', grants })
+    expect(text()).toEqual(['Bearbeiten erlaubt', 'docs__search erlaubt', 'report_result erlaubt'])
+    const english = await words({ providerId: 'codex', model: 'gpt', grants: grants.slice(1, 2) }, 'en')
+    expect(english.text()).toEqual(['docs__search allowed'])
+  })
+
   it('Englisch aus dem Katalog', async () => {
     const { text } = await words(
       { providerId: 'ollama', model: 'gemma3:1b', tokens: { inputTokens: 1234, outputTokens: 5 } },

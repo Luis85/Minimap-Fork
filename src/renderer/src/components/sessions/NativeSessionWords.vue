@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Ruhige Zeile unter den Knöpfen des Eingabefelds: was für die ganze Session gilt, als Wort. Die Erlaubnis „Für diese
-// Session erlauben“ (G15), dazu bei Ollama (ollama-integration/08) „Nur Chat“ für ein Modell ohne Werkzeuge (G6), die
-// Tokens des letzten Laufs und „lokal“ statt Kosten (G21).
+// Session erlauben“ (G15), je Werkzeug mit seinem Namen (ollama-integration/11), dazu bei Ollama
+// (ollama-integration/08) „Nur Chat“ für ein Modell ohne Werkzeuge (G6), die Tokens des letzten Laufs und „lokal“ statt
+// Kosten (G21).
 import { computed, shallowRef, watch } from 'vue'
 import { targets } from '../../../../shared/provider-settings'
 import type { NativeGrant } from '../../../../shared/sessions/native-grants'
@@ -32,13 +33,18 @@ watch(
   { immediate: true }
 )
 const chatOnly = computed(() => ollama.value && models.value.find((item) => item.name === props.model)?.tools === false)
+// Ein erlaubtes Werkzeug mit seinem Namen (ollama-integration/11).
+function grantWord(grant: NativeGrant): string {
+  const granted = messages.value.nativeDecision.granted
+  return grant.kind === 'tool' ? granted.tool(grant.name) : granted[grant.kind]
+}
 const count = (value: number) => value.toLocaleString(currentLocale())
 const words = computed(() => {
   const facts = messages.value.nativeOptions.facts
   const tokens = props.tokens && facts.tokens(count(props.tokens.inputTokens), count(props.tokens.outputTokens))
   return [
     chatOnly.value ? facts.chatOnly : '',
-    ...props.grants.map((grant) => messages.value.nativeDecision.granted[grant.kind]),
+    ...props.grants.map((grant) => grantWord(grant)),
     tokens ?? '',
     ollama.value ? facts.local : ''
   ].filter(Boolean)

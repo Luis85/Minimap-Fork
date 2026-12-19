@@ -59,6 +59,37 @@ describe('Erlaubnis für die Session', () => {
     expect(v.is(nativeGrant, { kind: 'command' })).toBe(false)
   })
 
+  it('erteilt Werkzeuge je Name, nie ohne Namen (ollama-integration/11)', () => {
+    expect(grantFor({ kind: 'tool', tool: 'docs__search' })).toEqual({ kind: 'tool', name: 'docs__search' })
+    expect(grantFor({ kind: 'tool' })).toBeUndefined()
+    expect(v.is(nativeGrant, { kind: 'tool', name: 'docs__search' })).toBe(true)
+    expect(v.is(nativeGrant, { kind: 'tool' })).toBe(false)
+    const grants = [{ kind: 'tool' as const, name: 'docs__search' }]
+    expect(granted(grants, { kind: 'tool', tool: 'docs__search' })).toBe(true)
+    expect(granted(grants, { kind: 'tool', tool: 'docs__fetch' })).toBe(false)
+    expect(granted(grants, { kind: 'tool' })).toBe(false)
+    expect(granted(grants, { kind: 'file' })).toBe(false)
+    expect(granted([{ kind: 'file' }], { kind: 'tool', tool: 'docs__search' })).toBe(false)
+  })
+
+  it('merkt je Werkzeug eine eigene Erlaubnis nach bestätigtem Ende', () => {
+    const tool = { requestId: 't', actionId: 'call', kind: 'tool', tool: 'docs__search', subject: 'docs__search\n{}' }
+    const asked = step(waiting, { ...run, kind: 'requested', request: tool })
+    const resolved = event(asked, {
+      ...run,
+      kind: 'resolved',
+      decision: 'approve-session',
+      requestId: 't',
+      actionId: 'call'
+    })
+    const grants = nextGrants([{ kind: 'tool', name: 'other' }], asked, resolved)
+    expect(grants).toEqual([
+      { kind: 'tool', name: 'other' },
+      { kind: 'tool', name: 'docs__search' }
+    ])
+    expect(nextGrants(grants, asked, resolved)).toBe(grants)
+  })
+
   it('gilt nach bestätigtem Ende mit der neuen Entscheidung für weitere Dateiänderungen', () => {
     const resolved = event(waiting, {
       ...run,

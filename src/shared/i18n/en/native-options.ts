@@ -55,6 +55,8 @@ export const nativeOptions = {
   single: 'This decision applies only to the action shown.',
   sessionScope:
     '“Allow once” applies only to the action shown, “Allow for this session” to all file changes until the session closes.',
+  toolScope: (name: string) =>
+    `“Allow once” applies only to the action shown, “Allow for this session” to all calls of ${name} until the session closes.`,
   systemPrompt: 'System prompt',
   facts: {
     local: 'local',
