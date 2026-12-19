@@ -241,3 +241,30 @@ Keine. `src/main/ipc/routes/all.ts`, `compose.ts`, `contributions.ts`, `plugin-s
 ## Comments
 
 2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag): Probe „Entfernen“ (M8) ist Teil der Notiz; `core` aus 19 entschieden, mit Erlaubnisliste und Folgeticket 38.
+
+2026-12-19, Klärung (Branch `erweiterungen/33-klaerung-autopilot`, gemessen am Commit `f570e68e4`). Die Notiz steht in [research/spike-33.md](../research/spike-33.md). Kriterien nicht abgehakt, `stage` unverändert.
+
+**Messung:**
+- 44 eigene Dateien (6025 Zeilen).
+- 13 fremde Dateien importieren Eigenes, nicht 20: 8 der 20 sind Inbox-Dateien mit ihren eigenen `autopilot-questions`.
+- Eigen → fremd: 192 Kanten. In Funktionsordner des Hauptprozesses gehen nur 3 Importe.
+- 1 Feld in `RouteDependencies`, 1 Feld in `AppParts`, 4 Stellen in `compose.ts`.
+- **40 eingespritzte Glieder:** 22 nur für den Start, 9 nur für den Wächter, 9 für beide.
+- Tests: 40 eigene Unit-Tests, 31 fremde mit dem Wort, 12 E2E-Dateien.
+- Probe „Entfernen“ in zwei Stufen: **16 fremde Dateien unter `src/` und 9 fremde Tests** (Inbox vor dem Umzug: 12 und 13).
+- Der Port `autopilotQuestions` der Inbox hat im Produkt keinen Adapter.
+
+**Empfehlung:** (b) unter zwei Bedingungen, sonst (c). Ein Wortlaut für Q11 steht in der Notiz.
+- **Bedingung 1:** Die API bekommt `sessions.startTicket` mit Zustimmung je Ordner und Erweiterung, gleich für Nutzer.
+- **Bedingung 2:** Der Dialog wird Seite oder Einstellungsabschnitt, der Knopf kommt über einen allgemeinen Behälter.
+- **Begründung:** Der Start ohne Klick hat schon eine geschlossene Menge von Gründen und liefert die Kennung. Er bleibt mit etwa 19 % der Zeilen im Kern, 81 % ziehen um.
+- **Folgetickets:** fünf, nur als Vorschlag in der Notiz.
+
+**Abweichungen vom Plan:**
+- Der „Start ohne Fenster“ ist keine Anforderung (always-on-agents/09, ADR 0025).
+- M8 lief im Arbeitsordner und ohne `plugin-removal.mjs`, danach `git reset --hard HEAD`.
+
+**Prüfungen:**
+- Die Typprüfungen liefen nur als Teil der Probe.
+- `npm run check` und `npm run quality:change` entfallen, weil kein Code geändert ist.
+- Offene Fragen an den Nutzer: siehe Notiz.
