@@ -48,7 +48,7 @@ Minimap is an open-source desktop app (MIT license). Version 1 began as a privat
 
 ### Principles
 
-- **Restrained toward Claude Code:** no hooks and no changes to the Claude configuration.
+- **Restrained toward Claude Code:** no hooks and no changes to the Claude configuration, except Minimap's own MCP entries in a project file such as `.mcp.json`, written only on click after showing the diff and removable again ([ADR 0028](docs/adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md)).
 - **Careful with running work:** if you close a window or the app, attached sessions keep running in the background. The app is meant to prevent two processes from writing into the same session.
 - **Calm instead of intrusive:** notices appear in the window, without notifications and without sound. If a session needs you while Minimap is not in front, the window title carries the count, and on Windows the taskbar button flashes. On macOS the Dock icon bounces once and carries the count. Status is always also shown as a word, never as color alone.
 

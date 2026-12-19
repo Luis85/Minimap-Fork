@@ -1,7 +1,7 @@
 /**
  * Beiträge der Erweiterungen zu den Behältern des Rahmens (erweiterungen/05): Stores, die dem Hauptprozess folgen,
- * Quellen der Suche im Ordner, Wörter der Fußzeile, Verweise unter „Dieser Ordner“ in den Einstellungen, Listen und
- * Zähler ihrer Ribbon-Bereiche, Hinweise über „Alle Sessions“ und die Agenten der Workflows. Nur der Rahmen kennt
+ * Quellen der Suche im Ordner, Wörter der Fußzeile, Verweise unter „Dieser Ordner“ und Teile des Abschnitts stdio in
+ * den Einstellungen, Listen und Zähler ihrer Ribbon-Bereiche, Hinweise über „Alle Sessions“ und die Agenten der Workflows. Nur der Rahmen kennt
  * die Renderer-Teile (Zone `renderer-plugins`); er füllt diesen Store im Setup der Umgebung (`providePluginSlots`),
  * Rahmen, Composables und Komponenten lesen ihn. Ohne Erweiterung bleibt er leer.
  *
@@ -36,6 +36,8 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     statusItems: computed(() => slots.value.statusItems),
     /** Komponenten, je ein Listeneintrag. */
     folderSettings: computed(() => slots.value.folderSettings),
+    /** Komponenten im Abschnitt *Ohne laufende App (stdio)* der Gruppe „MCP-Server“ (mcp-server/09). */
+    stdioSettings: computed(() => slots.value.stdioSettings),
     /** Je Ribbon-Bereich einer Erweiterung seine Liste (erweiterungen/18, `SidePanel.vue`). */
     // Der Name ist ein Bereich der Liste (`nameIn`), wie `RIBBON_AREAS` ihn kennt.
     sidebarLists: computed(() => slots.value.sidebarLists as readonly (readonly [area: RibbonArea, list: object])[]),

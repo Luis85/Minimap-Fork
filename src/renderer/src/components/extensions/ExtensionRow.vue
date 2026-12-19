@@ -8,6 +8,7 @@
 import { computed, useId } from 'vue'
 import { currentLanguage, useMessages } from '../../composables/use-i18n'
 import { isEnabled, isSwitchable, localized, stateWord, type ExtensionEntry } from '../../extensions/extension-view'
+import StatusParts from '../ui/StatusParts.vue'
 import ExtensionSettingsFields from './ExtensionSettingsFields.vue'
 
 const props = defineProps<{ entry: ExtensionEntry; open: boolean; developer?: boolean }>()
@@ -42,8 +43,8 @@ function toggle(event: Event): void {
 </script>
 
 <template>
-  <li class="extension-row" :data-extension="entry.id" :data-state="entry.state.kind">
-    <div class="line">
+  <li class="extension-row switch-row" :data-extension="entry.id" :data-state="entry.state.kind">
+    <div class="line switch-line">
       <label class="who inline-content">
         <input
           v-if="isSwitchable(entry.state)"
@@ -60,11 +61,8 @@ function toggle(event: Event): void {
         </span>
       </label>
       <span :id="statusId" class="state" :class="{ failed: entry.state.kind === 'failed' }"
-        ><template v-for="(part, index) in status" :key="index"
-          >{{ index ? ' ' : ''
-          }}<span class="state-part">{{ part }}{{ index < status.length - 1 ? ' ·' : '' }}</span></template
-        ></span
-      >
+        ><StatusParts :parts="status"
+      /></span>
       <span class="actions">
         <button
           v-if="developer && entry.development"
@@ -99,25 +97,7 @@ function toggle(event: Event): void {
 </template>
 
 <style scoped>
-/* Die Spalten setzt die Liste (SettingsExtensions.vue): So stehen Status und Knöpfe aller Zeilen untereinander. */
-.extension-row,
-.line {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: subgrid;
-}
-
-.extension-row + .extension-row {
-  border-top: 1px solid var(--line);
-}
-
-.line {
-  align-items: center;
-  row-gap: 4px;
-  min-height: 44px;
-  padding: 4px 0;
-}
-
+/* Zeile und Spalten setzt `switch-list` in settings.css: So stehen Status und Knöpfe aller Zeilen untereinander. */
 .extension-row > :deep(.extension-settings) {
   grid-column: 1 / -1;
 }
@@ -139,10 +119,6 @@ function toggle(event: Event): void {
   color: var(--muted);
   text-align: right;
   overflow-wrap: anywhere;
-}
-
-.state-part {
-  display: inline-block;
 }
 
 .state.failed {
@@ -168,4 +144,4 @@ function toggle(event: Event): void {
   }
 }
 </style>
-<style scoped src="./extension-names.css"></style>
+<style scoped src="../ui/item-names.css"></style>

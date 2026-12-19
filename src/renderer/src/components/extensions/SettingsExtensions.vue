@@ -103,7 +103,7 @@ const sections = computed(() =>
           {{ t[trust] }}
         </button>
       </div>
-      <ul v-if="list.length" class="extension-list">
+      <ul v-if="list.length" class="switch-list">
         <ExtensionRow
           v-for="entry in list"
           :key="entry.id"
@@ -170,22 +170,6 @@ const sections = computed(() =>
 /* Der Abstand steht am Kopf; `h3` bringt aus settings.css eigene Ränder mit. */
 .section-head h3 {
   margin: 0;
-}
-
-.extension-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  column-gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  border-block: 1px solid var(--line);
-}
-
-@container (max-width: 520px) {
-  .extension-list {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
 }
 
 .fixed {

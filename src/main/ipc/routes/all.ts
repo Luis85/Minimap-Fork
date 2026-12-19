@@ -70,6 +70,8 @@ import { routeRecent } from './recent'
 import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
+import { routeMcpEndpoint } from './mcp-endpoint'
+import { routeMcpProject } from './mcp-project'
 import { routeSetup } from './setup'
 import { routeShell } from './shell'
 import { routePersonas } from './personas'
@@ -83,6 +85,7 @@ import { routeWorkflow, type WorkflowParts } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
 import { routeWorkflowImport, type ImportSources } from './workflow-import'
+import { setupPolicy } from './setup-policy'
 import { routeEvents } from './events'
 import { extensionEventsOf, routeExtensionEvents } from './extension-events'
 import { routeExtensionApi } from './extension-api'
@@ -191,6 +194,8 @@ export interface RouteDependencies extends ImportSources {
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */
   settings: Settings
+  /** Der MCP-Endpunkt (mcp-server/03). */
+  mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1] & Pick<import('../../mcp-endpoint').McpEndpoint, 'mount'>
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
   workspaceLibrary: WorkspaceLibraryStore
@@ -215,17 +220,6 @@ export interface RouteDependencies extends ImportSources {
    * für den Workflow (erweiterungen/18).
    */
   contributions?: Pick<PluginContributions, 'add' | 'agentDelivery' | 'runningWorkOf' | 'reviewInbox'>
-}
-
-function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
-  const trusted = (root: string, folder: string) => parts.policy.setup(root) && parts.policy.setup(folder)
-  const registered = (id: string) => !!parts.providers.resolve(id)?.native
-  return (root: string, folder: string, instanceId?: string) => {
-    if (!trusted(root, folder)) return false
-    if (instanceId === undefined) return true
-    if (!registered(instanceId)) return false
-    return parts.policy.allows(root, { instanceId, kind: 'native', preview: true }, folder)
-  }
 }
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
@@ -403,6 +397,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         setupAllowed: parts.policy?.setup
       }),
       routeSettings(router, parts.settings),
+      routeMcpEndpoint(router, parts.mcpEndpoint),
+      routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeRecent(router, appData, files, registry, log),
       routeAutopilot(router, parts.autopilot, registry),
       routeTerminal(router, {

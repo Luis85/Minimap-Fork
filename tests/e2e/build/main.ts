@@ -65,8 +65,8 @@ compose(
     // Ohne Tray schließt Schließen wie bisher (Ticket 81); darauf bauen die übrigen Fälle. Mit
     // `MINIMAP_E2E_TRAY=1` ein Tray, den der Treiber bedient (`host.tray`, app-rahmen/79).
     appTray: process.env['MINIMAP_E2E_TRAY'] === '1' ? exposedAppTray() : () => undefined,
-    logged: (log) => {
-      const services = parts.logged(log)
+    logged: (log, environment) => {
+      const services = parts.logged(log, environment)
       const system = replaceableSystemHost(log, files)
       const fakeClaude = { ...services.agentProvider, turns }
       return { ...services, ...system, agentProvider: fakeClaude, additionalProviders: [] }

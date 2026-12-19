@@ -352,6 +352,14 @@ _Avoid_: Bereich (allein), Reiter (so hießen die vier Einträge des früheren U
 Die Seite im Hauptbereich hinter **Einstellungen** unten im Ribbon und „Gehe zu“: Gruppen Allgemein (Sprache, Automatisch speichern), Dokumente (Lesedarstellung, Lokale Historie, Freigaben externer Bilder), Anbieter (Vorgaben „Für alle Ordner“ und „Für diesen Ordner“, Tastenkürzel, Installationen, Regeln für diesen Ordner; mit **Speichern**, app-rahmen/76) und Dieser Ordner (Verweise auf Inbox, Autopilot und Workflow). Allgemein und Dokumente gelten für alle Ordner, Dieser Ordner und die Freigaben für den geöffneten. Solange sie steht, zeigt die Seitenleiste ihre **Gliederung**: je Gruppe ein Sprungziel, die sichtbare markiert. Innerer Zustand (Breiten, gemerkte Bereiche, Darstellungsumschalter) steht nicht darauf. Die Gruppen in `src/renderer/src/settings/settings-groups.ts`, die Seite `SettingsPage.vue`.
 _Avoid_: Präferenzen, Optionen, Einstellungsdialog
 
+**MCP-Endpunkt** (_English_: MCP endpoint):
+Der lokale HTTP-Zugang zu Minimaps eigenen MCP-Servern für Clients von außen (Claude Code im eigenen Terminal, Codex, Gemini CLI): ein Port auf `127.0.0.1` (Vorgabe 47615), ein Pfad je Server (`/mcp/extensions`, `/mcp/inbox`), nur mit dem Token des Rechners. Ab Werk aus, gestartet in der Gruppe „MCP-Server“ der Seite Einstellungen, endet immer mit der App. Sein Zustand als Wort: *aus*, *startet*, *läuft auf Port n*, *Port belegt*, *gestoppt*. Sessions, die Minimap startet, bekommen ihre Server weiter über stdio, nicht über den Endpunkt. Plan in `.scratch/mcp-server/spec.md`.
+_Avoid_: MCP-Dienst, Daemon, Gateway, Server (allein, für den Endpunkt)
+
+**Projekteintrag** (_English_: project entry):
+Ein Eintrag mit Minimaps eigenem Namen (`minimap-extensions`, `minimap-inbox`) in einer Projektdatei eines Agenten wie `.mcp.json`, der auf den MCP-Endpunkt zeigt: nur HTTP, Port, Token und Ordner über Variablen, kein Pfad, kein Geheimnis. Minimap schreibt ihn nur auf Klick nach einem Diff und entfernt nur ihn wieder ([ADR 0028](docs/adr/0028-eigene-eintraege-in-projektdateien-von-agenten.md)). Sein Zustand als Wort: *nicht eingerichtet*, *eingerichtet*, *abweichend*.
+_Avoid_: Installation, MCP-Konfiguration (für die ganze Datei)
+
 **Suche** (_English_: Search):
 Das Overlay für die ganze App, geöffnet mit Mod+K oder der Lupe in der Titelzeile: findet Sessions, Tickets, Dateien, Aktionen, Chats und Text im offenen Ordner und führt Befehle aus. Mod+F öffnet sie mit „Sessions“, `/` im Session-Baum ebenso; die Seitenleiste hat kein eigenes Suchfeld mehr. Filter auf Board, Feature Backlog und Inbox sind keine Suche, sie grenzen eine Ansicht ein; dort fokussiert Mod+F den Filter. Plan in `.scratch/suche/specs/app-suche.md`.
 _Avoid_: Befehlspalette, Command Palette, Quick Open (in der Oberfläche), Dateisuche für das Ganze
