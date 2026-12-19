@@ -9,6 +9,7 @@ import { defineComponent, h, provide, ref, type PropType } from 'vue'
 import InteractionFrame from '@src/renderer/src/components/interactions/InteractionFrame.vue'
 import NativeInteractionCard from '@src/renderer/src/components/interactions/NativeInteractionCard.vue'
 import { chatBridgeKey } from '@src/renderer/src/composables/use-chat-bridge'
+import type { ChatState } from '@src/renderer/src/sessions/composer-intent'
 import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
 import { interactions } from '@src/shared/contract/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
@@ -210,7 +211,12 @@ describe('Baustein bug in der Karte im nativen Chat', () => {
   const InChat = defineComponent({
     props: { item: { type: Object as PropType<FrameItem>, required: true } },
     setup(props) {
-      provide(chatBridgeKey, { sessionId: sid('s1'), state: ref('free'), begin: () => {}, sendText: async () => true })
+      provide(chatBridgeKey, {
+        sessionId: sid('s1'),
+        state: ref<ChatState>('free'),
+        begin: () => {},
+        sendText: async () => true
+      })
       return () => h(NativeInteractionCard, { item: props.item, kind: 'decision' })
     }
   })
@@ -226,7 +232,7 @@ describe('Baustein bug in der Karte im nativen Chat', () => {
     useInteractionsStore().items = [item]
     await flushPromises()
     for (const word of ['Plattform', 'Schritte', 'Erwartet', 'Tatsächlich']) expect(wrapper.text()).toContain(word)
-    await field(wrapper, 'actual').setValue('0 Zeilen')
+    await wrapper.get('[data-field="actual"] textarea').setValue('0 Zeilen')
     await flushPromises()
     expect(api.interactions.select).toHaveBeenCalledWith({
       interactionId: 'i1',
