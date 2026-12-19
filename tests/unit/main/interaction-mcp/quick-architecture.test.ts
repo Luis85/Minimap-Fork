@@ -78,4 +78,32 @@ describe('architecture über MCP', () => {
     })
     expect((await agent.call('list_interactions')).structured).toEqual({ interactions: [] })
   })
+
+  it('gilt nur als informierender Bericht; der Zweck Bericht bleibt für andere Typen unsupported', async () => {
+    const agent = await harness.agent()
+    const refused = async (input: Record<string, unknown>) =>
+      (await agent.call('create_interaction', { ...example, ...input })).structured
+    expect(await refused({ requestKey: 'k-decision', purpose: 'decision' })).toEqual({
+      reason: 'unsupported',
+      path: '/purpose'
+    })
+    expect(await refused({ requestKey: 'k-blocking', mode: 'blocking' })).toEqual({
+      reason: 'unsupported',
+      path: '/mode'
+    })
+    const choice = {
+      type: 'choice',
+      question: 'Welche Sicht?',
+      options: [
+        { id: 'a', label: 'A' },
+        { id: 'b', label: 'B' }
+      ]
+    }
+    expect(await refused({ requestKey: 'k-report', purpose: 'report', content: choice })).toEqual({
+      reason: 'unsupported',
+      path: '/purpose'
+    })
+    expect((await agent.call('get_capabilities')).structured).toMatchObject({ purposes: ['decision'] })
+    expect((await agent.call('list_interactions')).structured).toEqual({ interactions: [] })
+  })
 })

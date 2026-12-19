@@ -126,8 +126,8 @@ describe('Custom-Frage über die echte Pipe, den Rahmen und den Speicher', () =>
     const agent = await harness.agent()
     const capabilities = await agent.call('get_capabilities')
     expect(capabilities.structured).toMatchObject({
-      purposes: ['decision', 'report'],
-      modes: ['blocking', 'non-blocking', 'informational'],
+      purposes: ['decision'],
+      modes: ['blocking', 'non-blocking'],
       levels: ['quick', 'compose', 'custom'],
       contentTypes: [
         'custom',

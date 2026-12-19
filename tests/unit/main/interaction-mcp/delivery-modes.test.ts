@@ -26,7 +26,7 @@ const content = {
     ]
   }
 }
-/** Alle drei Modi für die Entscheidung als Custom-Seite; v1 der App bietet informational seit Ticket 50 an (Bericht architecture). */
+/** Alle drei Modi; v1 der App bietet informational noch nicht allgemein an, nur für architecture als Bericht (Ticket 50). */
 const ALL_MODES = {
   purposes: ['decision'],
   modes: [...WAIT_MODES],
