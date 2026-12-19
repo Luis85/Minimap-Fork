@@ -9,11 +9,10 @@
 import { useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { usePageHeading } from '../../composables/use-page-heading'
-import { rangeSpan, type CostRange } from '../../costs/range'
+import { COST_RANGES, rangeChoice, rangeSpan, type CostRange } from '../../costs/range'
+import { COST_PEOPLE, peopleChoice, type CostPeople } from '../../costs/team'
 import AppIcon from '../ui/AppIcon.vue'
-import type { CostPeople } from '../../costs/team'
-import CostRangeSwitch from './CostRangeSwitch.vue'
-import CostTeamSwitch from './CostTeamSwitch.vue'
+import CostSegmented from './CostSegmented.vue'
 
 defineProps<{
   title: string
@@ -67,8 +66,22 @@ usePageHeading(heading)
         </p>
       </div>
       <div class="actions">
-        <CostTeamSwitch v-if="teamSwitch" v-model="people" />
-        <CostRangeSwitch v-model="range" />
+        <CostSegmented
+          v-if="teamSwitch"
+          v-model="people"
+          class="cost-people"
+          data-cost-people
+          :choices="COST_PEOPLE"
+          :choice-label="peopleChoice"
+          :label="t.costs.people.label"
+        />
+        <CostSegmented
+          v-model="range"
+          class="cost-range"
+          :choices="COST_RANGES"
+          :choice-label="rangeChoice"
+          :label="t.costs.range.label"
+        />
         <button v-if="prices" type="button" class="button quiet" data-cost-prices @click="emit('prices')">
           <AppIcon name="settings" /> {{ t.costs.actions.prices }}
         </button>

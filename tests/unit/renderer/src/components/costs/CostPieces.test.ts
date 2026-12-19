@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import CostAmount from '@src/renderer/src/components/costs/CostAmount.vue'
 import CostBasis from '@src/renderer/src/components/costs/CostBasis.vue'
-import CostRangeSwitch from '@src/renderer/src/components/costs/CostRangeSwitch.vue'
+import CostSegmented from '@src/renderer/src/components/costs/CostSegmented.vue'
 import CostSumLine from '@src/renderer/src/components/costs/CostSumLine.vue'
 import { amountFigure } from '@src/renderer/src/costs/figures'
-import type { CostRange } from '@src/renderer/src/costs/range'
+import { COST_RANGES, rangeChoice, type CostRange } from '@src/renderer/src/costs/range'
 import { mountWithApp } from '@tests/unit/mount'
 
 const plain = (text: string) =>
@@ -74,12 +74,15 @@ describe('Summenzeile', () => {
   })
 })
 
-describe('Zeitraum', () => {
+describe('Wahl im Kopf (Zeitraum)', () => {
   it('ist eine Gruppe aus drei Knöpfen, der gewählte gedrückt; der Fokus bleibt nach dem Wechsel', async () => {
-    const { wrapper } = mountWithApp(CostRangeSwitch, {
+    const { wrapper } = mountWithApp(CostSegmented, {
       props: {
+        choices: COST_RANGES,
+        choiceLabel: (choice: string | number) => rangeChoice(choice as CostRange),
+        label: 'Zeitraum',
         modelValue: 7 as CostRange,
-        'onUpdate:modelValue': (range: CostRange) => wrapper.setProps({ modelValue: range })
+        'onUpdate:modelValue': (range: string | number): void => void wrapper.setProps({ modelValue: range } as never)
       },
       attach: true
     })
