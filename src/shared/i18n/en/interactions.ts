@@ -72,6 +72,5 @@ export const interactions: InteractionMessages = {
   components: 'Components',
   componentsEmpty: 'No components yet',
   backToDecisions: 'Back to decisions',
-  backToList: 'Back to list',
   notSentBecause: (reason) => `Not sent · ${reason}`
 }

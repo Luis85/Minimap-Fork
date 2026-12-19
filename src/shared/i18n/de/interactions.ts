@@ -89,9 +89,7 @@ export const interactions = {
   toSession: (name: string) => `Zur Session ${name}`,
   components: 'Komponenten',
   componentsEmpty: 'Noch keine Komponenten',
-  backToDecisions: 'Zu den Entscheidungen',
-  /** Auf schmalen Flächen: von der gewählten Frage zurück zur Liste. */
-  backToList: 'Zur Liste'
+  backToDecisions: 'Zu den Entscheidungen'
 }
 
 export type InteractionMessages = typeof interactions
