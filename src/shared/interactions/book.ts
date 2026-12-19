@@ -169,3 +169,20 @@ export function closeInBook(
     return 'reason' in closed ? closed : closed.interaction
   })
 }
+
+/**
+ * Ob ein Schreibaufruf die Wiederholung eines schon ausgeführten mit denselben Nutzdaten ist: Der Controller
+ * gibt dann den Stand zurück, ohne neu zu schreiben. Die Veröffentlichungsprüfung lässt solche Aufrufe durch,
+ * statt ein inzwischen geändertes Paket neu zu prüfen (Ticket 12).
+ */
+export function repeatsInBook(
+  book: InteractionBook,
+  scope: Omit<RequestScope, 'tool'>,
+  tool: 'create_interaction' | 'update_interaction',
+  raw: unknown
+): boolean {
+  const request = tool === 'create_interaction' ? readCreateRequest(raw) : readRevisionRequest(raw)
+  if ('reason' in request) return false
+  const found = lookupRequest(book.requests, { ...scope, tool }, request.requestKey, requestFingerprint({ ...request }))
+  return !('reason' in found) && found.kind === 'repeat'
+}

@@ -2,7 +2,8 @@
 /**
  * Der Kopf des App-Rahmens (agent-driven-interactions/04, bedienung.md): Titel, Herkunft
  * mit Symbol und Namen der Session, das Statuswort und die Version in einer Zeile,
- * darunter der Fragetext, wenn der Titel ihn nicht schon nennt.
+ * darunter der Fragetext, wenn der Titel ihn nicht schon nennt. Eine neue Fassung in der
+ * Veröffentlichungsprüfung steht als eigenes Wort daneben (Ticket 12); die gezeigte bleibt bedienbar.
  */
 import { computed, useTemplateRef } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
@@ -37,6 +38,9 @@ defineExpose({ focus: () => title.value?.focus() })
           ><AppIcon v-if="sessionIcon" :name="sessionIcon" class="small" />{{ sessionName }}</span
         >
         <InteractionStatus :item="item" badge role="status" data-test="status-word" />
+        <span v-if="item.nextVersion" class="next-version" role="status" data-test="next-version">{{
+          t.interactions.nextVersion[item.nextVersion]
+        }}</span>
       </p>
     </div>
     <span class="frame-version">{{ t.interactions.version(item.version) }}</span>

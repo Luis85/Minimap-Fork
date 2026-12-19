@@ -7,7 +7,7 @@
  * Die Frage steht im Inhalt des Agenten, nicht im Gast: Der App-Rahmen zeigt
  * Frage, Option und Vorschau aus diesem Inhalt. Der Gast meldet nur, welche
  * Option gewählt ist (`GuestProposal`); daraus wird hier die Antwort. Inline-HTML
- * und geprüfte Pakete folgen mit Ticket 12.
+ * (`html`) geht seit Ticket 12 denselben Weg wie ein Paket (`pageSourceOf`).
  */
 import * as v from 'valibot'
 import type { InteractionEvent } from './events'
@@ -56,16 +56,26 @@ const questionSchema = v.pipe(
   v.check(({ options }) => new Set(options.map((option) => option.id)).size === options.length)
 )
 
-const customPageSchema = v.strictObject({
-  type: v.literal('custom'),
-  package: packageSchema,
-  entry: v.optional(entrySchema, 'index.html'),
-  question: questionSchema,
-  /** Dateien der Umgebung, die die Seite als Kopie braucht; jede erst nach Freigabe im Rahmen (Ticket 10). */
-  files: v.exactOptional(fileRequestsSchema),
-  /** Netzaufrufe, die der Host nach Freigabe im Rahmen für die Seite abruft (Ticket 35). */
-  network: v.exactOptional(networkRequestsSchema)
-})
+/** Höchstens so lang ist Inline-HTML (Ticket 12); größere Seiten kommen als Paket. */
+const INLINE_MAX = 256 * 1024
+
+const customPageSchema = v.pipe(
+  v.strictObject({
+    type: v.literal('custom'),
+    /** Der Paketordner relativ zur Umgebung; oder `html` (Ticket 12), genau eines von beiden. */
+    package: v.exactOptional(packageSchema),
+    /** Inline-HTML (Ticket 12): wird als `index.html` zum Stand, wie ein Paket mit nur dieser Datei. */
+    html: v.exactOptional(v.pipe(v.string(), v.nonEmpty(), v.maxLength(INLINE_MAX))),
+    entry: v.optional(entrySchema, 'index.html'),
+    question: questionSchema,
+    /** Dateien der Umgebung, die die Seite als Kopie braucht; jede erst nach Freigabe im Rahmen (Ticket 10). */
+    files: v.exactOptional(fileRequestsSchema),
+    /** Netzaufrufe, die der Host nach Freigabe im Rahmen für die Seite abruft (Ticket 35). */
+    network: v.exactOptional(networkRequestsSchema)
+  }),
+  v.check((page) => (page.package === undefined) !== (page.html === undefined), 'Genau eines von package und html.'),
+  v.check((page) => page.html === undefined || page.entry === 'index.html', 'Inline-HTML ist index.html.')
+)
 
 /** Der Inhalt einer Custom-Seite mit einer Auswahl. */
 export type CustomPage = v.InferOutput<typeof customPageSchema>
@@ -88,6 +98,10 @@ export function readCustomPage(
   const rejected = schema && question.options.some((option) => checkAnswer(schema, { [question.id]: option.id }))
   return rejected ? refuse('invalid_input', '/schema') : read.output
 }
+
+/** Woher der Stand der Seite kommt (Ticket 12): ihr Paketordner oder ihr Inline-HTML. */
+export const pageSourceOf = (page: CustomPage): { packagePath: string } | { inline: string } =>
+  page.package === undefined ? { inline: page.html ?? '' } : { packagePath: page.package }
 
 /** Die Seite einer gespeicherten Interaktion oder `undefined`, wenn sie keine ist. */
 export function pageOf(interaction: Interaction): CustomPage | undefined {

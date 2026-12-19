@@ -174,12 +174,21 @@ export function pathModelOf(quiz: Quiz): QuestionModel {
   }
 }
 
+/**
+ * Nur die Form eines Quiz aus fremden Daten, ohne Prüfung der Bedingungen: für die Veröffentlichungsprüfung
+ * (Ticket 12), die Kreise und fehlende Ziele als Befunde meldet statt als ersten Abweis.
+ */
+export function readQuizForm(raw: unknown): { quiz: Quiz } | Refusal<'invalid_input'> {
+  const read = v.safeParse(quizSchema, raw)
+  return read.success ? { quiz: read.output } : invalidInput(read.issues)
+}
+
 /** Ein Quiz aus fremden Daten; Bedingungen ohne Ziel oder im Kreis sind `invalid_input` mit Pfad. */
 export function readQuiz(raw: unknown): { quiz: Quiz } | Refusal<'invalid_input'> {
-  const read = v.safeParse(quizSchema, raw)
-  if (!read.success) return invalidInput(read.issues)
-  const [problem] = resolveActive(pathModelOf(read.output), () => undefined).problems
-  if (!problem) return { quiz: read.output }
-  const index = read.output.tasks.findIndex((task) => task.id === problem.questionId)
+  const read = readQuizForm(raw)
+  if ('reason' in read) return read
+  const [problem] = resolveActive(pathModelOf(read.quiz), () => undefined).problems
+  if (!problem) return read
+  const index = read.quiz.tasks.findIndex((task) => task.id === problem.questionId)
   return refuse('invalid_input', `/tasks/${index}/when`)
 }

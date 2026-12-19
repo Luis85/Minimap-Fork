@@ -52,6 +52,7 @@ function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMes
   if (leaf.kind === 'text') return String(value).trim()
   if (leaf.kind === 'plan') return planWord(leaf, value, words)
   if (leaf.kind === 'choice') return leaf.options.find((option) => option.id === value)?.label ?? ''
+  if (leaf.kind === 'compare') return leaf.versions.find((entry) => entry.id === value)?.label ?? ''
   if (leaf.kind === 'slider') return words.compose.amount(Number(value), leaf.unit)
   const order = Array.isArray(value) ? value : []
   return words.listed(order.map((id) => leaf.items.find((entry) => entry.id === id)?.label ?? id))

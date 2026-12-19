@@ -14,6 +14,7 @@
  */
 import * as v from 'valibot'
 import { filledText, localIdSchema } from '../ids'
+import { compareFits, compareLeafOf } from './compare-leaf'
 import { planDraftFits, planFits, planLeafSchema, planWithinLimit } from './compose-plan'
 import { textDraftFits, textFits, textLeafSchema } from './compose-text'
 
@@ -64,10 +65,14 @@ const sliderLeaf = v.strictObject({
   optional
 })
 
+/** Zwei Fassungen im Vergleich (Ticket 36, `compare-leaf.ts`). */
+const compareLeaf = compareLeafOf(nodeId, label, optional)
+
 const leafSchema = v.variant('kind', [
   choiceLeaf,
   rankingLeaf,
   sliderLeaf,
+  compareLeaf,
   // Text und Plan (Ticket 43): je eigene Datei.
   textLeafSchema(nodeId),
   planLeafSchema(nodeId)
@@ -111,6 +116,7 @@ export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'text') return textFits(leaf, value)
   if (leaf.kind === 'plan') return planFits(leaf, value)
   if (leaf.kind === 'choice') return leaf.options.some((option) => option.id === value)
+  if (leaf.kind === 'compare') return compareFits(leaf, value)
   if (leaf.kind === 'ranking')
     return (
       Array.isArray(value) &&

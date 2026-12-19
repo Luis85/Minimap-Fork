@@ -45,10 +45,11 @@ export const SERVER_INSTRUCTIONS =
   "this run's access is used up: do not retry, ask the user in the conversation; the next run gets access again."
 
 /**
- * Steigt mit jeder Erweiterung der Werkzeuge (Q90); 1.1: Kurzformat (agent-driven-interactions/42); 1.3: budget,
- * scope und die Blätter text und plan (agent-driven-interactions/43).
+ * Steigt mit jeder Erweiterung der Werkzeuge (Q90); 1.1: Kurzformat (agent-driven-interactions/42);
+ * 1.3: Blatt `compare` im Compose-Baum (agent-driven-interactions/36).
+ * 1.6: budget, scope und die Blätter text und plan (agent-driven-interactions/43).
  */
-const SERVER_VERSION = '1.3.0'
+const SERVER_VERSION = '1.6.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')
@@ -60,9 +61,10 @@ interface Gateway {
 }
 
 /** Ein Grund des Gateways mit Feldpfad und Korrekturregel, ohne weitere Felder. */
-const refusalOf = ({ reason, path, rule }: Extract<InteractionPipeReply, { reason: unknown }>): Refusal => ({
+const refusalOf = ({ reason, path, rule, check }: Extract<InteractionPipeReply, { reason: unknown }>): Refusal => ({
   ...refuse(reason, path),
-  ...(rule !== undefined && { rule })
+  ...(rule !== undefined && { rule }),
+  ...(check !== undefined && { check })
 })
 
 function parsedReply(line: string): InteractionPipeReply | undefined {

@@ -20,6 +20,7 @@ import {
   type ComposeNode
 } from './compose-tree'
 import { firstRepeat } from './choice'
+import { compareProblem } from './compare-leaf'
 import type { QuickType } from './quick-type'
 
 const composeContent = v.strictObject({
@@ -51,6 +52,7 @@ function placesOf(nodes: readonly ComposeNode[]): { id: string; path: string; le
 
 /** Die Fachregel, die ein Blatt bricht: doppelte Einträge, eine fremde Empfehlung, ein schiefes Raster. */
 function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> | undefined {
+  if (leaf.kind === 'compare') return compareProblem(leaf, path)
   if (leaf.kind === 'slider') {
     const step = leaf.step ?? 1
     if (leaf.max <= leaf.min) return breach(`${path}/max`, 'out_of_range')
