@@ -166,7 +166,7 @@ export function composeProviders(
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)
   registerAdditional(providers, configuredProviders)
-  // Die MCP-Server der Schleife von Ollama enden mit der App (ollama-integration/11).
+  // Gespräche und MCP-Server der Schleife von Ollama enden mit der App, nach den nativen Sessions (später angemeldet).
   if (localServers) own(localServers)
   const ownership = createSessionOwnership()
   const session = composeSessionParts(agentProvider, providers, sessionPreferences, appData, ownership)

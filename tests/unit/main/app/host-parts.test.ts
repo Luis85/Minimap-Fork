@@ -52,7 +52,7 @@ vi.mock('@src/main/adapters/codex/terminal', () => ({
 vi.mock('@src/main/adapters/ollama', () => ({ ollamaOn: fake.ollamaOn }))
 vi.mock('@src/main/adapters/mcp-client', () => ({ mcpClients: fake.mcpClients }))
 
-const { directTerminalOn, mcpClientsOn, ollamaParts, ptyOn, systemProcessesOn, trayOn } =
+const { directTerminalOn, localAgentEnd, mcpClientsOn, ollamaParts, ptyOn, systemProcessesOn, trayOn } =
   await import('@src/main/app/host-parts')
 const { noSystemProcesses } = await import('@src/main/adapters/node-pty/process-list')
 
@@ -135,5 +135,19 @@ describe('Bausteine je Plattform', () => {
     mcpClientsOn({ id: 'win32', shellVariables } as never)
     expect(fake.mcpClients).toHaveBeenLastCalledWith({})
     expect(shellVariables).not.toHaveBeenCalled()
+  })
+
+  it('beendet mit der App erst die Gespräche von Ollama, danach die eigenen MCP-Server', async () => {
+    const order: string[] = []
+    let closed: () => void = () => {}
+    const ollama = {
+      dispose: vi.fn(() => new Promise<void>((resolve) => (closed = resolve)).then(() => void order.push('ollama')))
+    }
+    const foreign = { dispose: vi.fn(async () => void order.push('server')) }
+    localAgentEnd(ollama, foreign).dispose()
+    expect(ollama.dispose).toHaveBeenCalledOnce()
+    expect(foreign.dispose).not.toHaveBeenCalled()
+    closed()
+    await vi.waitFor(() => expect(order).toEqual(['ollama', 'server']))
   })
 })

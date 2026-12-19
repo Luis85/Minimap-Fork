@@ -24,6 +24,7 @@ import { geminiProvider } from '../adapters/gemini-provider'
 import { ollamaOn } from '../adapters/ollama'
 import { mcpClients } from '../adapters/mcp-client'
 import { createToolRegistry, foreignServers, minimapTools, ownTools, type ForeignServers } from '../local-agent'
+import type { Disposable } from '../ports/disposable'
 import type { SessionId } from '../../shared/brands'
 import type { LocalToolSources, ToolRun } from '../ports/local-tools'
 import { nativeClaudeProvider } from '../adapters/claude-native'
@@ -197,7 +198,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         agentProvider: claude,
         additionalProviders: [gemini, ollama.instance],
         ollama,
-        localServers: { dispose: () => void foreign.dispose() },
+        localServers: localAgentEnd(ollama, foreign),
         sessionPreferences: data,
         dialog: electronDialog(windowOfPage),
         shell: electronShell,
@@ -205,6 +206,17 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       }
     }
   }
+}
+
+/**
+ * Das Ende der Schleife von Ollama mit der App: erst die Gespräche (ein Lauf endet, sein Werkzeug läuft zu Ende), dann
+ * die MCP-Server, die ihre Werkzeuge noch brauchten (ollama-integration/11).
+ */
+export function localAgentEnd(
+  ollama: { dispose(): Promise<void> },
+  foreign: Pick<ForeignServers, 'dispose'>
+): Disposable {
+  return { dispose: () => void ollama.dispose().then(async () => foreign.dispose()) }
 }
 
 /**
