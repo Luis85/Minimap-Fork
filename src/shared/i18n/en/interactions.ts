@@ -2,6 +2,7 @@ import type { InteractionMessages } from '../de/interactions'
 import { interactionChat } from './interaction-chat'
 import { interactionCompare } from './interaction-compare'
 import { interactionStyle } from './interaction-style'
+import { interactionTemplates } from './interaction-templates'
 
 export const interactions: InteractionMessages = {
   heading: 'Decisions',
@@ -73,13 +74,13 @@ export const interactions: InteractionMessages = {
   clearFilters: 'Clear filters',
   toSession: (name) => `Go to session ${name}`,
   components: 'Components',
-  componentsEmpty: 'No components yet',
   deliveryPending: 'Delivery pending',
   backToDecisions: 'Back to decisions',
   chat: interactionChat,
   /** Der Vergleich zweier Fassungen im Compose-Baum (Ticket 36). */
   compare: interactionCompare,
   style: interactionStyle,
+  templates: interactionTemplates,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Decision', quiz: 'Quiz', report: 'Report', overview: 'Overview' },
   stopPage: 'Stop page',
