@@ -66,6 +66,8 @@ describe('list_templates', () => {
     expect(all.map((entry) => entry['id'])).toEqual(STANDARD_TEMPLATES.map((template) => template.id))
     expect(all.every((entry) => (entry['returns'] as { fields: string }).fields.length > 0)).toBe(true)
     expect(all.filter((entry) => entry['available']).map((entry) => entry['goal'])).toEqual(Array(9).fill('decision'))
+    const vague = await agent.call('list_templates', { query: 'UI' })
+    expect(vague.structured).not.toHaveProperty('recommended')
     const reports = await agent.call('list_templates', { goal: 'report' })
     expect((reports.structured['templates'] as unknown[]).length).toBe(1)
     expect(reports.structured).not.toHaveProperty('recommended')

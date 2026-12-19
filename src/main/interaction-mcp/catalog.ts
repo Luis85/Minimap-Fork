@@ -20,7 +20,7 @@ import { resolveFraming } from '../../shared/interactions/purposes'
 import { inputBreach, refuse } from '../../shared/interactions/reasons'
 import { STANDARD_TEMPLATES, templateOf, type InteractionTemplate } from '../../shared/interactions/templates'
 import { instantiateTemplate, pathInData } from '../../shared/interactions/templates/instantiate'
-import { searchTemplates } from '../../shared/interactions/templates/search'
+import { hasSearchWords, searchTemplates } from '../../shared/interactions/templates/search'
 import type { InteractionAnswer, InteractionCaller, InteractionController } from '../ports/interaction-controller'
 
 /** Was der Controller laut get_capabilities umsetzt; fehlt etwas, gilt nichts als umgesetzt. */
@@ -82,7 +82,7 @@ export function createCatalog({ controller }: { controller: InteractionControlle
     if (input.majorVersion !== undefined && input.majorVersion !== 1) return refuse('unsupported', '/majorVersion')
     const scope = await scopeOf(caller, signal)
     const found = searchTemplates(STANDARD_TEMPLATES, input)
-    const best = input.query === undefined ? undefined : found[0]
+    const best = hasSearchWords(input.query) ? found[0] : undefined
     return {
       value: {
         templates: found.map((template) => summaryOf(template, availableIn(scope, template))),

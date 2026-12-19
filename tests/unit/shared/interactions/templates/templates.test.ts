@@ -78,13 +78,16 @@ describe('Standardvorlagen', () => {
   it('das Quiz besteht die Modellprüfung aus 12 und zeigt dieselben Aufgaben und Optionen', () => {
     const quiz = STANDARD_TEMPLATES.find((template) => template.id === 'quiz')!
     expect(checkQuiz(quiz.quiz)).toEqual([])
-    const tasks = (quiz.quiz?.['tasks'] ?? []) as { id: string; options?: { id: string }[] }[]
-    const leaves = quiz.content['children'] as { id: string; options: { id: string }[] }[]
+    const tasks = (quiz.quiz?.['tasks'] ?? []) as { id: string; kind: string; options?: { id: string }[] }[]
+    const leaves = quiz.content['children'] as { id: string; kind: string; options?: { id: string }[] }[]
     expect(leaves.map((leaf) => leaf.id)).toEqual(tasks.map((task) => task.id))
+    // Einzelwahl als choice, Mehrfachwahl als many, Zahl als slider, Kurztext als text; Optionen mit denselben IDs.
+    const leafKind = { single: 'choice', multiple: 'many', number: 'slider', short_text: 'text' }
     for (const [index, task] of tasks.entries()) {
-      const expected = task.options?.map((option) => option.id) ?? ['true', 'false']
-      expect(leaves[index]?.options.map((option) => option.id)).toEqual(expected)
+      expect(leaves[index]?.kind).toBe(leafKind[task.kind as keyof typeof leafKind])
+      expect(leaves[index]?.options?.map((option) => option.id)).toEqual(task.options?.map((option) => option.id))
     }
+    expect(tasks.map((task) => task.kind)).toEqual(['single', 'multiple', 'number', 'short_text'])
   })
 
   it('ein Quiz mit Lösung außerhalb der Optionen fällt durch die Modellprüfung', () => {

@@ -20,14 +20,22 @@ const wordsOf = (text: string): string[] =>
     .split(/[^\p{L}\p{N}]+/u)
     .filter((word) => word.length >= MIN_WORD)
 
+/** Erst ab so vielen Zeichen zählt ein Wortanfang; kürzere Wörter („and“, „des“, „vor“) müssen genau passen. */
+const MIN_PREFIX = 4
+
+const prefixOf = (prefix: string, word: string): boolean => prefix.length >= MIN_PREFIX && word.startsWith(prefix)
+
 const hits = (word: string, terms: readonly string[]): boolean =>
-  terms.some((term) => term.startsWith(word) || word.startsWith(term))
+  terms.some((term) => term === word || prefixOf(word, term) || prefixOf(term, word))
 
 /** Wie viele Wörter der Anfrage diese Vorlage treffen. */
 function scoreOf(template: InteractionTemplate, words: readonly string[]): number {
   const terms = [...template.keywords, ...wordsOf(template.title), template.id]
   return words.filter((word) => hits(word, terms)).length
 }
+
+/** Ob die Anfrage ein Wort enthält, das zählt; ohne eines gibt es keine Empfehlung. */
+export const hasSearchWords = (query: string | undefined): boolean => wordsOf(query ?? '').length > 0
 
 export interface TemplateSearch {
   query?: string | undefined

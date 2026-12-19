@@ -99,7 +99,7 @@ async function connectedRun(given: ReturnType<typeof setUp>, asked: object = que
     value: { bound: true }
   })
   const ask = (id: number) => pipe.send({ id, op: 'call', tool: 'create_interaction', input: asked })
-  return { prepared, ask }
+  return { prepared, ask, pipe }
 }
 
 describe('Haupt-Teil der Interaktionsseiten', () => {
@@ -120,11 +120,14 @@ describe('Haupt-Teil der Interaktionsseiten', () => {
 
   it('bereitet eingeschaltet einen Lauf vor; seine Frage steht im Fenster der Umgebung', async () => {
     const given = setUp()
-    const { prepared, ask } = await connectedRun(given)
+    const { prepared, ask, pipe } = await connectedRun(given)
     expect(prepared?.configPath).toBeTruthy()
     expect(await ask(2)).toMatchObject({ id: 2, value: expect.any(Object) })
     const items = await given.route.call(interactions.items, undefined, fakePage(1))
     expect(items.map((item) => item.state)).toEqual(['pending'])
+    // Der Katalog (Ticket 13) steht im Zusammenbau vor dem Controller.
+    const found = await pipe.send({ id: 3, op: 'call', tool: 'list_templates', input: { query: 'quiz' } })
+    expect(found).toMatchObject({ id: 3, value: { recommended: { id: 'quiz' } } })
     await prepared?.release()
   })
 

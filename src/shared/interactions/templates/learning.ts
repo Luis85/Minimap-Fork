@@ -4,8 +4,10 @@
  * und Selbsttest baut 28, Befunde und Belege 30. Bis dahin setzt der Controller die Zwecke `quiz` und `report`
  * nicht um, eine Anlage aus diesen Vorlagen ist `unsupported` (die Suche nennt das als `available: false`).
  *
- * Das Quiz trägt sein Modell aus 27 (`quiz`, geprüft mit `checkQuiz` aus 12); der Compose-Baum zeigt dieselben
- * Aufgaben mit denselben IDs. Wie die Aufgaben endgültig dargestellt werden, legt 28 fest (Q92).
+ * Die Daten folgen den Beispielen des Clickdummys (`prototype/auswahlseiten/quiz.js`, `report.js`): vier
+ * Aufgaben zum Agentenwissen (Einzelwahl, Mehrfachwahl, Zahl, Kurztext) und drei Befunde einer Revision, einer
+ * davon ohne Beleg. Das Quiz trägt sein Modell aus 27 (`quiz`, geprüft mit `checkQuiz` aus 12); der Compose-Baum
+ * zeigt dieselben Aufgaben mit denselben IDs. Wie die Aufgaben endgültig dargestellt werden, legt 28 fest (Q92).
  */
 import type { InteractionTemplate } from './template'
 
@@ -24,44 +26,75 @@ const quiz: InteractionTemplate = {
     children: [
       {
         kind: 'choice',
-        id: 'cursor',
-        label: 'Which cursor resumes waiting after a timeout?',
+        id: 'delivery',
+        label: 'A wait call ends without an answer. What happened?',
         options: [
-          { id: 'same', label: 'The same cursor as before' },
-          { id: 'next', label: 'The cursor plus one' }
+          { id: 'declined', label: 'The question was declined.' },
+          { id: 'pending', label: 'The agent has no result yet.' },
+          { id: 'confirmed', label: 'The recommendation is confirmed.' }
         ]
       },
       {
-        kind: 'choice',
-        id: 'read',
-        label: 'Does reading an event confirm its delivery?',
+        kind: 'many',
+        id: 'privacy',
+        label: 'What stays in the local draft without live sharing?',
         options: [
-          { id: 'true', label: 'True' },
-          { id: 'false', label: 'False' }
+          { id: 'pick', label: 'Picking a variant' },
+          { id: 'send', label: 'Sending answers' },
+          { id: 'comment', label: 'Typing a comment' }
         ]
-      }
+      },
+      {
+        kind: 'slider',
+        id: 'status',
+        label: 'Three questions are open, one gets answered, two reports need no answer. What does the counter show?',
+        min: 0,
+        max: 5
+      },
+      { kind: 'text', id: 'protocol', label: 'Which protocol connects the agent with the interaction server?' }
     ]
   },
   fields: ['title', 'children'],
   quiz: {
     quizId: 'agent-knowledge',
     version: 1,
-    passPercent: 50,
+    passPercent: 75,
     tasks: [
       {
-        id: 'cursor',
+        id: 'delivery',
         kind: 'single',
         points: 1,
-        options: [{ id: 'same' }, { id: 'next' }],
-        correct: 'same',
-        explanation: 'pending does not end the question; wait again with the unchanged cursor.'
+        options: [{ id: 'declined' }, { id: 'pending' }, { id: 'confirmed' }],
+        correct: 'pending',
+        hint: 'Question and transport have different deadlines.',
+        explanation: 'An expired wait call leaves the decision open.'
       },
       {
-        id: 'read',
-        kind: 'true_false',
+        id: 'privacy',
+        kind: 'multiple',
         points: 1,
-        correct: false,
-        explanation: 'Only get_response with ackThrough confirms a delivery.'
+        options: [{ id: 'pick' }, { id: 'send' }, { id: 'comment' }],
+        correct: ['pick', 'comment'],
+        explanation: 'Choice and comment belong to the draft; only sending transmits confirmed data.'
+      },
+      {
+        id: 'status',
+        kind: 'number',
+        points: 1,
+        value: '2',
+        tolerance: '0',
+        units: ['questions'],
+        unitRequired: false,
+        decimalSeparator: 'either',
+        explanation: 'Two questions stay open; reports do not raise the counter.'
+      },
+      {
+        id: 'protocol',
+        kind: 'short_text',
+        points: 1,
+        accepted: ['MCP', 'Model Context Protocol'],
+        normalize: { locale: 'en', case: 'ignore', whitespace: 'collapse', diacritics: 'ignore' },
+        explanation: 'The Model Context Protocol carries requests and results.'
       }
     ]
   },
@@ -73,8 +106,8 @@ const quiz: InteractionTemplate = {
       quizVersion: 1,
       attemptId: 'try-1',
       scope: 'aggregate',
-      score: 2,
-      possible: 2
+      score: 3,
+      possible: 4
     }
   }
 }
@@ -90,25 +123,47 @@ const report: InteractionTemplate = {
   mode: 'informational',
   content: {
     type: 'compose',
-    title: 'MCP review of revision r12',
+    title: 'Check MCP in the code',
     children: [
       {
         kind: 'data',
         id: 'findings',
-        title: 'Findings',
+        title: 'Findings of revision 97a83bd4b',
         columns: [
           { key: 'finding', label: 'Finding', kind: 'text' },
-          { key: 'impact', label: 'Impact', kind: 'text' }
+          { key: 'state', label: 'State', kind: 'text' },
+          { key: 'task', label: 'Next step', kind: 'text' }
         ],
         rows: [
           {
-            rowId: 'f1',
-            cells: ['Waiting has no upper limit', 'A run can hang'],
-            evidence: { sourceId: 'server', revision: 'r12', line: 42 }
+            rowId: 'server',
+            cells: ['The server is missing at start', 'Evidenced', 'Pass the server only to enabled test runs'],
+            evidence: { sourceId: 'request', revision: '97a83bd4b', line: 54 }
           },
-          { rowId: 'f2', cells: ['Retry keys are not stored', 'Unverified: no test covers it'] }
+          {
+            rowId: 'init',
+            cells: ['Initialization checks the server list', 'Evidenced', 'Reject a foreign server in a test'],
+            evidence: { sourceId: 'activities', revision: '97a83bd4b', line: 21 }
+          },
+          {
+            rowId: 'return',
+            cells: ['Return path to the agent', 'Not checked', 'Prove delivery with two isolated test sessions']
+          }
         ],
-        sources: [{ sourceId: 'server', label: 'src/server.ts', revision: 'r12', path: 'src/server.ts' }]
+        sources: [
+          {
+            sourceId: 'request',
+            label: 'request.ts',
+            revision: '97a83bd4b',
+            path: 'src/main/adapters/claude-native/request.ts'
+          },
+          {
+            sourceId: 'activities',
+            label: 'activities.ts',
+            revision: '97a83bd4b',
+            path: 'src/main/adapters/claude-native/activities.ts'
+          }
+        ]
       },
       {
         kind: 'choice',
@@ -125,8 +180,8 @@ const report: InteractionTemplate = {
   fields: ['title', 'children'],
   returns: {
     kind: 'request',
-    fields: 'action and the selected finding ids; only after an explicit user action',
-    example: { action: 'follow_up', data: { revision: 'r12', findingIds: ['f1'] } }
+    fields: 'action and the selected finding ids of the revision; only after an explicit user action',
+    example: { action: 'follow_up', data: { revision: '97a83bd4b', findingIds: ['server', 'return'] } }
   }
 }
 

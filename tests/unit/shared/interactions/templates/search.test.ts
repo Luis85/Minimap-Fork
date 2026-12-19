@@ -2,7 +2,7 @@
 // Bericht, Entscheiden die Entscheidungsvorlagen; das Ziel filtert, Umlaute und Groß-/Kleinschreibung zählen nicht.
 import { describe, expect, it } from 'vitest'
 import { STANDARD_TEMPLATES } from '@src/shared/interactions/templates'
-import { normalizeSearch, searchTemplates } from '@src/shared/interactions/templates/search'
+import { hasSearchWords, normalizeSearch, searchTemplates } from '@src/shared/interactions/templates/search'
 
 const ids = (query?: string, goal?: 'decision' | 'quiz' | 'report') =>
   searchTemplates(STANDARD_TEMPLATES, { query, goal }).map((template) => template.id)
@@ -35,6 +35,18 @@ describe('searchTemplates', () => {
 
   it('lässt Vorlagen ohne Treffer weg', () => {
     expect(ids('xylophon')).toEqual([])
+  })
+
+  it('kurze Wörter zählen nur genau, nicht als Wortanfang', () => {
+    expect(ids('pros and cons')).toEqual([])
+    expect(ids('des ein vor')).toEqual([])
+    expect(ids('Vor- und Nachteile abwägen')[0]).toBe('matrix')
+  })
+
+  it('erkennt, ob eine Anfrage ein zählendes Wort hat', () => {
+    expect(hasSearchWords('UI')).toBe(false)
+    expect(hasSearchWords(undefined)).toBe(false)
+    expect(hasSearchWords('Quiz')).toBe(true)
   })
 
   it('normalisiert Umlaute, ß und Großschreibung', () => {
