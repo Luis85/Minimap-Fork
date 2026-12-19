@@ -12,6 +12,8 @@
 import * as v from 'valibot'
 import type { SessionId } from '../brands'
 import type { C4Model } from './c4/model'
+import type { QuizFrame } from './quick/quiz'
+import type { QuizRunView } from './quiz-run-view'
 import type { CheckpointView } from './checkpoint'
 import { answerOf, sentAnswerOf, type FrameAction, type SentAnswer } from './custom-page'
 import { frameQuestionOf, type FrameQuestion } from './frame-question'
@@ -48,6 +50,10 @@ export interface FrameItem {
   style?: StyleFrame
   /** Das C4-Modell, das der Baustein `architecture` zeigt (Ticket 50); fehlt bei jedem anderen. */
   architecture?: C4Model
+  /** Die Aufgaben eines Quiz ohne Lösung (Ticket 28); fehlt bei jedem anderen Baustein. */
+  quiz?: QuizFrame
+  /** Der lokale Lauf eines Quiz: Start, Aufgabe, Übersicht oder Auswertung, berechnet im Hauptprozess (Ticket 28). */
+  quizRun?: QuizRunView
   /** Befunde, Belege und Prüfungen eines Berichts (Ticket 30); nur zum Lesen, ohne Antwort. */
   report?: ReportFrame
   sent?: SentAnswer
@@ -94,7 +100,15 @@ export interface GuestRequest {
 /** Was nur der Rahmen weiß: Vorschlag des Gastes, ob dieses Fenster den Gast hat, und wann der Stand gespeichert wurde. */
 type LocalParts = Pick<
   FrameItem,
-  'proposal' | 'shownHere' | 'guestReady' | 'changedAt' | 'pendingDelivery' | 'guestEnded' | 'values' | 'nextVersion'
+  | 'proposal'
+  | 'shownHere'
+  | 'guestReady'
+  | 'changedAt'
+  | 'pendingDelivery'
+  | 'guestEnded'
+  | 'values'
+  | 'nextVersion'
+  | 'quizRun'
 >
 
 /** Die Frage im Rahmen oder `undefined`, wenn die Interaktion weder Custom-Seite noch Kurztyp mit Baustein ist. */
@@ -114,6 +128,7 @@ export function frameItemOf(interaction: Interaction, draft?: string, local: Loc
     ...(shown.compose && { compose: shown.compose }),
     ...(shown.style && { style: shown.style }),
     ...(shown.architecture && { architecture: shown.architecture }),
+    ...(shown.quiz && { quiz: shown.quiz }),
     ...(shown.report && { report: shown.report }),
     ...(draft !== undefined && { draft }),
     ...(sent && { sent }),

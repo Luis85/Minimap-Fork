@@ -1,6 +1,7 @@
 import type { InteractionMessages } from '../de/interactions'
 import { interactionChat } from './interaction-chat'
 import { interactionArchitecture } from './interaction-architecture'
+import { interactionQuiz } from './interaction-quiz'
 import { interactionCompare } from './interaction-compare'
 import { interactionReport } from './interaction-report'
 import { interactionReview } from './interaction-review'
@@ -86,6 +87,8 @@ export const interactions: InteractionMessages = {
   style: interactionStyle,
   templates: interactionTemplates,
   architecture: interactionArchitecture,
+  /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */
+  quiz: interactionQuiz,
   report: interactionReport,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Decision', quiz: 'Quiz', report: 'Report', overview: 'Overview' },
@@ -106,6 +109,7 @@ export const interactions: InteractionMessages = {
     handoff: 'Handoff',
     style: 'Style choice',
     architecture: 'Architecture',
+    quiz: 'Quiz',
     report: 'Report'
   },
   recommended: 'Recommended',

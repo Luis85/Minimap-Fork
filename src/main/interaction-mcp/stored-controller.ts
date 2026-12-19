@@ -27,13 +27,14 @@ import type { BookKeeping } from './book-keeping'
  * Was v1 umsetzt: eine Entscheidung als Custom-Seite im Gast, als Compose-Baum
  * (Ticket 11) oder als Kurztyp
  * (`quick/index.ts`, agent-driven-interactions/42), dessen Baustein im
- * App-Rahmen rendert (Q89, Ticket 11), blockierend oder nicht blockierend.
+ * App-Rahmen rendert (Q89, Ticket 11), blockierend, nicht blockierend oder informierend; dazu Quiz (`quiz`,
+ * Ticket 28) und Bericht (`report`, Ticket 30; `architecture`, Ticket 50) mit eigenem Zweck, nur informierend
+ * (`framingProblem`).
  * Jeder registrierte Kurztyp braucht seinen Baustein (`frame` im Verzeichnis
  * und eine Zeile in den Bausteinen der Oberfläche); ein Test hält das fest.
  */
 const V1_SCOPE: CapabilityScope = {
-  // Bericht (Ticket 30): Zweck und Modus angeboten; welcher Typ welchen Zweck braucht, regelt `framingProblem`.
-  purposes: ['decision', 'report'],
+  purposes: ['decision', 'quiz', 'report'],
   modes: ['blocking', 'non-blocking', 'informational'],
   levels: ['quick', 'compose', 'custom'],
   contentTypes: CONTENT_TYPES
@@ -44,10 +45,10 @@ const reasonOf = ({ reason }: { reason: InteractionStoreReason }): Refusal<'conf
   reason === 'conflict' ? refuse('conflict') : refuse('unavailable')
 
 /**
- * Zweck und Modus: Ein Kurztyp mit eigenem Zweck (`architecture` ist ein Bericht, `purposes.ts`) gilt nur mit diesem
- * Zweck und informierend, denn Betrachten braucht keine Antwort (agent-driven-interactions/50). Er gilt, auch wenn
- * der Umfang den Zweck allgemein noch nicht anbietet (Bericht als Vorlage: Ticket 30). Jeder andere Typ folgt dem
- * Umfang.
+ * Zweck und Modus, eine Regel für alle Typen: Ein Inhaltstyp mit eigenem Zweck (`purposes.ts`: `quiz` ist ein Quiz,
+ * `report` und `architecture` sind Berichte) gilt nur mit diesem Zweck und informierend, denn Lesen, Üben und
+ * Betrachten brauchen keine Antwort (Tickets 28, 30, 50). Jeder andere Typ ist eine Entscheidung und folgt dem Umfang
+ * bei Modus und Zweck; Quiz oder Bericht wird er nicht.
  */
 function framingProblem(scope: CapabilityScope, { content, purpose, mode }: Interaction): Refusal | undefined {
   const own = defaultPurpose(content.type)
@@ -55,10 +56,10 @@ function framingProblem(scope: CapabilityScope, { content, purpose, mode }: Inte
     if (purpose !== own) return refuse('unsupported', '/purpose')
     return mode === 'informational' ? undefined : refuse('unsupported', '/mode')
   }
-  // Ein Bericht hat seinen eigenen Typ (report, Ticket 30; architecture, Ticket 50): Eine Frage anderen Typs mit
-  // diesem Zweck wäre eine wartende Seite, die kein Zähler zeigt.
-  if (purpose === 'report') return refuse('unsupported', '/purpose')
-  if (!scope.purposes.includes(purpose)) return refuse('unsupported', '/purpose')
+  // Quiz und Bericht haben ihren eigenen Inhaltstyp (quiz, Ticket 28; report, Ticket 30; architecture, Ticket 50):
+  // Eine Frage anderen Typs mit diesem Zweck wäre eine wartende Seite, die kein Zähler zeigt und die keinen
+  // Lösungsschlüssel trägt.
+  if (purpose !== 'decision' || !scope.purposes.includes(purpose)) return refuse('unsupported', '/purpose')
   if (!scope.modes.includes(mode)) return refuse('unsupported', '/mode')
   return undefined
 }

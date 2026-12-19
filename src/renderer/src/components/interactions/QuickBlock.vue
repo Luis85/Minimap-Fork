@@ -15,6 +15,7 @@ import ComposeBlock from './ComposeBlock.vue'
 import MatrixBlock from './MatrixBlock.vue'
 import QuickChoice from './QuickChoice.vue'
 import QuickStyle from './QuickStyle.vue'
+import QuizBlock from './QuizBlock.vue'
 import ReportBlock from './ReportBlock.vue'
 import ScopeBlock from './ScopeBlock.vue'
 
@@ -33,6 +34,7 @@ const blocks = {
   handoff: ComposeBlock,
   style: QuickStyle,
   architecture: ArchitectureBlock,
+  quiz: QuizBlock,
   // Ticket 30: Befunde, Belege und Prüfungen, nur zum Lesen.
   report: ReportBlock
 } satisfies Record<QuickTypeName, Component>

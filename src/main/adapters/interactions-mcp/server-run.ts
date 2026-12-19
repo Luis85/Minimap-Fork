@@ -68,6 +68,7 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.11: matrix und batch (agent-driven-interactions/44);
  * 1.12: Kurztyp architecture, Zweck report und Modus informational (agent-driven-interactions/50);
  * 1.13: get_docs und der Skill minimap-interactions (agent-driven-interactions/14);
+ * 1.14: Inhaltstyp quiz mit Zweck quiz, Modus informational im Umfang (agent-driven-interactions/28);
  * 1.15: Kurztyp `report`, Befunde mit Beleg oder Lücke und Prüfungen (agent-driven-interactions/30).
  */
 const SERVER_VERSION = '1.15.0'

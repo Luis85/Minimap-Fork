@@ -41,6 +41,11 @@ export const COMPONENT_DOCS = {
     intent: 'Show a C4 model as an informational report; viewing and navigating send nothing.',
     returns: 'no answer'
   },
+  quiz: {
+    intent:
+      'Informational quiz with purpose quiz: items with options and correct ids (kind from correct), hint, explanation, evidence; learn mode and self-test run locally.',
+    returns: 'no answer'
+  },
   report: {
     intent:
       'Publish findings of one revision as an informational report; each finding names a source or is marked unverified, checks name their test.',

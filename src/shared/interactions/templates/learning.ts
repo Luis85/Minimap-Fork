@@ -1,19 +1,19 @@
 /**
  * Die Vorlagen für Lernen und Prüfen (E2, E3): das Quiz „Agentenwissen“ und der interaktive Bericht. Beide sind
- * informativ und erhöhen keinen Zähler offener Entscheidungen. Hier stehen nur geprüfte Beispieldaten; Lernmodus
- * und Selbsttest baut 28, Befunde und Belege 30. Bis dahin setzt der Controller die Zwecke `quiz` und `report`
- * nicht um, eine Anlage aus diesen Vorlagen ist `unsupported` (die Suche nennt das als `available: false`).
+ * informativ und erhöhen keinen Zähler offener Entscheidungen. Hier stehen nur geprüfte Beispieldaten; beide sind ab
+ * Fassung 2 ihr eigener Inhaltstyp: `quiz` mit Lernmodus und Selbsttest aus 28 (Texte und Modell aus 27 in derselben
+ * Aufgabe, `quick/quiz-content.ts`), `report` mit Befunden, Belegen und Prüfungen aus 30.
  *
  * Die Daten folgen den Beispielen des Clickdummys (`prototype/auswahlseiten/quiz.js`, `report.js`): vier
- * Aufgaben zum Agentenwissen (Einzelwahl, Mehrfachwahl, Zahl, Kurztext) und drei Befunde einer Revision, einer
- * davon ohne Beleg. Das Quiz trägt sein Modell aus 27 (`quiz`, geprüft mit `checkQuiz` aus 12); der Compose-Baum
- * zeigt dieselben Aufgaben mit denselben IDs. Wie die Aufgaben endgültig dargestellt werden, legt 28 fest (Q92).
+ * Aufgaben zum Agentenwissen (Einzelwahl, Mehrfachwahl, Zahl, Kurztext) mit Hinweis, Erklärung und Beleg und drei
+ * Befunde einer Revision, einer davon ohne Beleg.
  */
 import type { InteractionTemplate } from './template'
 
 const quiz: InteractionTemplate = {
   id: 'quiz',
-  version: 1,
+  // Fassung 2 (Ticket 28): der echte Inhaltstyp `quiz` statt der Näherung als Compose-Baum mit getrenntem Modell.
+  version: 2,
   origin: 'app',
   goal: 'quiz',
   title: 'Knowledge quiz',
@@ -21,83 +21,63 @@ const quiz: InteractionTemplate = {
   keywords: ['quiz', 'learn', 'practice', 'test', 'exercise', 'onboarding', 'lern', 'ubung', 'uben', 'selbsttest'],
   mode: 'informational',
   content: {
-    type: 'compose',
+    type: 'quiz',
     title: 'Agent knowledge',
-    children: [
+    quizId: 'agent-knowledge',
+    version: 1,
+    goal: 'Tell delivery, privacy and the open counter apart',
+    passPercent: 75,
+    items: [
       {
-        kind: 'choice',
         id: 'delivery',
-        label: 'A wait call ends without an answer. What happened?',
+        question: 'A wait call ends without an answer. What happened?',
         options: [
           { id: 'declined', label: 'The question was declined.' },
           { id: 'pending', label: 'The agent has no result yet.' },
           { id: 'confirmed', label: 'The recommendation is confirmed.' }
-        ]
-      },
-      {
-        kind: 'many',
-        id: 'privacy',
-        label: 'What stays in the local draft without live sharing?',
-        options: [
-          { id: 'pick', label: 'Picking a variant' },
-          { id: 'send', label: 'Sending answers' },
-          { id: 'comment', label: 'Typing a comment' }
-        ]
-      },
-      {
-        kind: 'slider',
-        id: 'status',
-        label: 'Three questions are open, one gets answered, two reports need no answer. What does the counter show?',
-        min: 0,
-        max: 5
-      },
-      { kind: 'text', id: 'protocol', label: 'Which protocol connects the agent with the interaction server?' }
-    ]
-  },
-  fields: ['title', 'children'],
-  quiz: {
-    quizId: 'agent-knowledge',
-    version: 1,
-    passPercent: 75,
-    tasks: [
-      {
-        id: 'delivery',
-        kind: 'single',
-        points: 1,
-        options: [{ id: 'declined' }, { id: 'pending' }, { id: 'confirmed' }],
-        correct: 'pending',
+        ],
+        correct: ['pending'],
         hint: 'Question and transport have different deadlines.',
-        explanation: 'An expired wait call leaves the decision open.'
+        explanation: 'An expired wait call leaves the decision open.',
+        evidence: 'specs/vertrag.md, core tools: wait_for_response'
       },
       {
         id: 'privacy',
         kind: 'multiple',
-        points: 1,
-        options: [{ id: 'pick' }, { id: 'send' }, { id: 'comment' }],
+        question: 'What stays in the local draft without live sharing?',
+        options: [
+          { id: 'pick', label: 'Picking a variant' },
+          { id: 'send', label: 'Sending answers' },
+          { id: 'comment', label: 'Typing a comment' }
+        ],
         correct: ['pick', 'comment'],
-        explanation: 'Choice and comment belong to the draft; only sending transmits confirmed data.'
+        hint: 'Editing differs from sending.',
+        explanation: 'Choice and comment belong to the draft; only sending transmits confirmed data.',
+        evidence: 'specs/sicherheit.md, live sharing'
       },
       {
         id: 'status',
         kind: 'number',
-        points: 1,
+        question:
+          'Three questions are open, one gets answered, two reports need no answer. How many questions does the counter show?',
         value: '2',
-        tolerance: '0',
         units: ['questions'],
-        unitRequired: false,
-        decimalSeparator: 'either',
-        explanation: 'Two questions stay open; reports do not raise the counter.'
+        hint: 'Which entries need a decision?',
+        explanation: 'Two questions stay open; reports do not raise the counter.',
+        evidence: 'specs/bedienung.md, counter'
       },
       {
         id: 'protocol',
         kind: 'short_text',
-        points: 1,
+        question: 'Which protocol connects the agent with the interaction server?',
         accepted: ['MCP', 'Model Context Protocol'],
-        normalize: { locale: 'en', case: 'ignore', whitespace: 'collapse', diacritics: 'ignore' },
-        explanation: 'The Model Context Protocol carries requests and results.'
+        hint: 'An abbreviation with three letters.',
+        explanation: 'The Model Context Protocol carries requests and results.',
+        evidence: 'specs/vertrag.md, MCP and SDK'
       }
     ]
   },
+  fields: ['title', 'quizId', 'version', 'goal', 'passPercent', 'items'],
   returns: {
     kind: 'quiz_result',
     fields: 'quizId, quizVersion, attemptId, scope, score and possible; only after the user shares the attempt',

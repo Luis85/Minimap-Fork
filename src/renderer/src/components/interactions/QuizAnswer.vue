@@ -1,0 +1,187 @@
+<script setup lang="ts">
+/**
+ * Das Antwortfeld einer Quizaufgabe (agent-driven-interactions/28) nach ihrer Art: Einzelwahl und Wahr/Falsch als
+ * Optionsfelder, Mehrfachwahl als Kontrollkästchen, Kurztext, Zahl mit Einheit und Freitext als Textfeld. Der Wert
+ * liegt im Lauf des Hauptprozesses; Text hält das Feld während des Tippens selbst, damit eine spätere Antwort des
+ * Hauptprozesses keine Eingabe überschreibt. Eine fehlende Antwort steht als Fehler am Feld (`errorId`).
+ */
+import { computed, ref, useId, watch } from 'vue'
+import type { QuizFrameTask } from '../../../../shared/interactions/quick/quiz'
+import { useMessages } from '../../composables/use-i18n'
+import type { QuizValue } from '../../interactions/quiz-view'
+import ChoiceField from './ChoiceField.vue'
+
+const props = defineProps<{
+  task: QuizFrameTask
+  value?: QuizValue | undefined
+  disabled?: boolean
+  errorId?: string | undefined
+}>()
+const emit = defineEmits<{ answer: [value: QuizValue | null] }>()
+
+const t = useMessages()
+const fieldId = useId()
+const unitId = useId()
+const words = computed(() => t.value.interactions.quiz)
+const trueFalse = computed(() => [
+  { id: 'true', label: words.value.yes },
+  { id: 'false', label: words.value.no }
+])
+const picked = computed(() => (Array.isArray(props.value) ? props.value : []))
+
+/** Der Text im Feld; er folgt dem Lauf nur beim Wechsel der Aufgabe. */
+const draft = ref(typeof props.value === 'string' ? props.value : '')
+watch(
+  () => props.task.id,
+  () => (draft.value = typeof props.value === 'string' ? props.value : '')
+)
+
+function typed(event: Event): void {
+  if (!(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) return
+  draft.value = event.target.value
+  emit('answer', draft.value.trim() ? draft.value : null)
+}
+
+function toggle(optionId: string, event: Event): void {
+  const on = event.target instanceof HTMLInputElement && event.target.checked
+  const next = (props.task.options ?? [])
+    .map((option) => option.id)
+    .filter((id) => (id === optionId ? on : picked.value.includes(id)))
+  emit('answer', next.length ? next : null)
+}
+</script>
+
+<template>
+  <ChoiceField
+    v-if="task.kind === 'single'"
+    :legend="task.question"
+    legend-hidden
+    :options="task.options ?? []"
+    :value="typeof value === 'string' ? value : undefined"
+    :disabled="disabled"
+    :aria-describedby="errorId"
+    data-test="quiz-answer"
+    @pick="(optionId) => emit('answer', optionId)"
+  />
+  <ChoiceField
+    v-else-if="task.kind === 'true_false'"
+    :legend="task.question"
+    legend-hidden
+    :options="trueFalse"
+    :value="typeof value === 'boolean' ? String(value) : undefined"
+    :disabled="disabled"
+    :aria-describedby="errorId"
+    data-test="quiz-answer"
+    @pick="(optionId) => emit('answer', optionId === 'true')"
+  />
+  <fieldset
+    v-else-if="task.kind === 'multiple'"
+    class="quiz-many"
+    :disabled="disabled"
+    :aria-describedby="errorId"
+    data-test="quiz-answer"
+  >
+    <legend class="visually-hidden">{{ task.question }}</legend>
+    <label
+      v-for="option in task.options ?? []"
+      :key="option.id"
+      class="option"
+      :class="{ chosen: picked.includes(option.id) }"
+    >
+      <input
+        type="checkbox"
+        :value="option.id"
+        :checked="picked.includes(option.id)"
+        @change="toggle(option.id, $event)"
+      />
+      <span dir="auto">{{ option.label }}</span>
+    </label>
+  </fieldset>
+  <div v-else class="quiz-text">
+    <label class="label" :for="fieldId">{{ words.answer }}</label>
+    <span class="row">
+      <textarea
+        v-if="task.kind === 'free_text'"
+        :id="fieldId"
+        :value="draft"
+        rows="4"
+        maxlength="2000"
+        :disabled="disabled"
+        :aria-describedby="errorId"
+        data-test="quiz-answer"
+        @input="typed"
+      />
+      <input
+        v-else
+        :id="fieldId"
+        type="text"
+        :inputmode="task.kind === 'number' ? 'decimal' : 'text'"
+        :value="draft"
+        maxlength="2000"
+        :disabled="disabled"
+        :aria-describedby="[errorId, task.units?.length ? unitId : undefined].filter(Boolean).join(' ') || undefined"
+        data-test="quiz-answer"
+        @input="typed"
+      />
+      <span v-if="task.units?.length" :id="unitId" class="unit">{{ task.units[0] }}</span>
+    </span>
+  </div>
+</template>
+
+<style scoped>
+.quiz-many {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.option {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-m);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.option:hover {
+  border-color: var(--line-hover);
+}
+
+.option.chosen {
+  border-color: var(--line-accent);
+  background: var(--selected);
+}
+
+.option input {
+  margin: 2px 0 0;
+}
+
+.quiz-text {
+  display: grid;
+  gap: 4px;
+}
+
+.label,
+.unit {
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.row input,
+.row textarea {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+}
+</style>
