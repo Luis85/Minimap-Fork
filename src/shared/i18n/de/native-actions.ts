@@ -1,5 +1,4 @@
 export const nativeActions = {
-  title: 'Session-Aktionen',
   preview: 'App-Vorschau',
   handoff: 'Arbeit übergeben …',
   team: 'Agententeam',

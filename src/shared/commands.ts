@@ -119,7 +119,12 @@ export const sessionMenuCommands = {
     section: 'stop',
     danger: true
   },
-  'session-archive': { title: (m) => m.sidebar.menu.archive, visible: (s) => inTree(s) && !s.native, section: 'stop' }
+  // Eine Agenten-Session nur beendet (native-agent-sessions/56).
+  'session-archive': {
+    title: (m) => m.sidebar.menu.archive,
+    visible: (s) => inTree(s) && (!s.native || s.ended),
+    section: 'stop'
+  }
 } as const satisfies Group<string, SessionMenuState>
 
 export type SessionMenuCommandId = keyof typeof sessionMenuCommands

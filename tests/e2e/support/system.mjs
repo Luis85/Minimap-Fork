@@ -35,6 +35,14 @@ export const toggleKeyOverview = () =>
   isMac ? host.menu.clickIdOnPage('key-overview', page()) : host.window.pressKey(projectName, 'F1', [])
 
 /**
+ * Öffnet die Seite Einstellungen wie ihr Kürzel (app-rahmen/84). Unter macOS ist es Cmd+, im Menü des Systems, das
+ * echte Tasten im Test nicht erreichen: Der Treiber wählt den Menüeintrag. Sonst Strg+, im Fenster
+ * (`host.window.pressKey`: erst an die Seite, nur wenn sie sie nicht abfängt, ans Menü).
+ */
+export const pressSettingsKey = () =>
+  isMac ? host.menu.clickIdOnPage('go-settings', page()) : host.window.pressKey(projectName, ',', ['control'])
+
+/**
  * Bestätigt die Rückfrage „„<title>“ beenden?“, wo die App sie stellt. Unter Windows fragt sie vor dem
  * Trennen eines offenen Terminals auch bei einer wartenden Session; sonst nur bei *läuft* (geprüft in den
  * Unit-Tests der Rückfrage).

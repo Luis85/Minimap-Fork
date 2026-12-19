@@ -79,7 +79,7 @@ function disconnect(id: McpServerRowId): void {
 
 <template>
   <div class="mcp-server">
-    <section :aria-labelledby="`${headingId}-endpoint`" data-section="endpoint">
+    <section :aria-labelledby="`${headingId}-endpoint`" data-section="endpoint" data-setting="mcp-endpoint">
       <h3 :id="`${headingId}-endpoint`">{{ words.endpoint }}</h3>
       <McpEndpoint
         :endpoint="endpoint"
@@ -133,7 +133,7 @@ function disconnect(id: McpServerRowId): void {
 </template>
 
 <style scoped>
-/* Schmale Seiten stellen Zustand und Knöpfe unter den Namen (`switch-list` in settings.css, McpServerRow.vue). */
+/* Schmale Seiten stellen Zustand und Knöpfe unter den Namen (`switch-list` in settings-page.css, McpServerRow.vue). */
 .mcp-server {
   container-type: inline-size;
 }

@@ -214,6 +214,7 @@ export const sidebar: SidebarMessages = {
     beside: 'Open beside',
     rename: 'Rename …',
     archive: 'Archive',
+    unarchive: 'Restore',
     archiveAll: (count) => (count === 1 ? 'Archive 1 session' : `Archive all ${count}`),
     openTicket: 'Open ticket',
     link: 'Link …',
