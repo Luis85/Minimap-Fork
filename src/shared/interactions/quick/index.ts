@@ -28,6 +28,7 @@ import { composeType } from './compose'
 import { handoffType } from './handoff'
 import { matrixType } from './matrix'
 import { scopeType } from './scope'
+import { styleType } from './style'
 import type { AnyQuickType } from './quick-type'
 import { sourcesType } from './sources'
 
@@ -44,7 +45,9 @@ const QUICK_TYPES = {
   matrix: matrixType,
   batch: batchType,
   bug: bugType,
-  handoff: handoffType
+  handoff: handoffType,
+  // Stilauswahl (Ticket 47): Richtungen an denselben Beispieldaten, Entwurf als Ganzes in `values`.
+  style: styleType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
 /** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */

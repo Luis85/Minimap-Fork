@@ -47,7 +47,19 @@ describe('Kurzformat choice über MCP', () => {
       required: ['type'],
       properties: {
         type: {
-          enum: ['custom', 'choice', 'compose', 'budget', 'scope', 'sources', 'matrix', 'batch', 'bug', 'handoff']
+          enum: [
+            'custom',
+            'choice',
+            'compose',
+            'budget',
+            'scope',
+            'sources',
+            'matrix',
+            'batch',
+            'bug',
+            'handoff',
+            'style'
+          ]
         }
       },
       additionalProperties: true
@@ -72,7 +84,19 @@ describe('Kurzformat choice über MCP', () => {
     })
     const capabilities = (await agent.call('get_capabilities')).structured
     expect(capabilities).toMatchObject({
-      contentTypes: ['custom', 'choice', 'compose', 'budget', 'scope', 'sources', 'matrix', 'batch', 'bug', 'handoff'],
+      contentTypes: [
+        'custom',
+        'choice',
+        'compose',
+        'budget',
+        'scope',
+        'sources',
+        'matrix',
+        'batch',
+        'bug',
+        'handoff',
+        'style'
+      ],
       levels: ['quick', 'compose', 'custom']
     })
   })
