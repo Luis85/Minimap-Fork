@@ -28,6 +28,8 @@ export const APP_FILES = {
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
   layouts: 'layouts.json',
+  /** Die Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53, D50). */
+  rightSidebar: 'right-sidebar.json',
   workspaceLibrary: 'workspace-library.json',
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',

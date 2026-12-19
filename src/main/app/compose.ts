@@ -29,7 +29,7 @@ import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
 import { pathPlatformFor } from '../../shared/path-containment'
-import { createLayoutStore, createLeave, createWorkspaceLibrary } from '../windows'
+import { createLayoutStore, createLeave, createRightSidebarStore, createWorkspaceLibrary } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
@@ -368,6 +368,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       settings,
       mcpEndpoint,
       layouts: createLayoutStore(appData, log),
+      rightSidebars: createRightSidebarStore(appData, log),
       workspaceLibrary: createWorkspaceLibrary(appData, log),
       log,
       startReport,

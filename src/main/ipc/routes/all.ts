@@ -30,7 +30,7 @@ import type { NativeSessions, Sessions } from '../../sessions'
 import type { Settings } from '../../settings'
 import type { Board } from '../../workflow'
 import type { Autopilot } from '../../autopilot'
-import type { LayoutStore, Leave, WorkspaceLibraryStore } from '../../windows'
+import type { LayoutStore, Leave, RightSidebarStore, WorkspaceLibraryStore } from '../../windows'
 import type { Quit } from '../../quit'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
@@ -195,6 +195,8 @@ export interface RouteDependencies extends ImportSources {
   mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1] & Pick<import('../../mcp-endpoint').McpEndpoint, 'mount'>
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
+  /** Die Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53). */
+  rightSidebars: RightSidebarStore
   workspaceLibrary: WorkspaceLibraryStore
   /** Das Protokoll des Prozesses (architecture/80). */
   log: FolderLog
