@@ -181,5 +181,45 @@ export const costs: CostsMessages = {
     feature: 'Feature not found',
     ticket: 'Ticket not found',
     session: 'Session not found'
+  },
+  page: {
+    back: 'Back',
+    loading: 'Reading costs …',
+    loadFailed: 'The costs could not be read.',
+    retry: 'Try again',
+    unknown: 'unknown',
+    providers: { anthropic: 'Anthropic', bedrock: 'Amazon Bedrock', vertex: 'Google Vertex AI' } as Record<
+      string,
+      string
+    >,
+    efforts: { low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra high', max: 'Maximum' } as Record<
+      string,
+      string
+    >,
+    fromTimestamps: (count: number) =>
+      count === 1 ? '1 session from timestamps' : `${count} sessions from timestamps`,
+    groupByEpic: 'Group by epic',
+    tickets: (count: number) => (count === 1 ? '1 ticket with sessions' : `${count} tickets with sessions`),
+    withoutTicket: (count: number) =>
+      count === 1
+        ? '1 session without a linked ticket, including ones started outside the app'
+        : `${count} sessions without a linked ticket, including ones started outside the app`,
+    epicSessions: (count: number) => (count === 1 ? '1 session, each once' : `${count} sessions, each once`),
+    topNote: 'by estimated amount',
+    breakdowns: 'Breakdown',
+    overlapNote: 'A session on tickets of several types counts for each type.',
+    notices: {
+      bookUnavailable:
+        'The cost book cannot be read right now. The figures come from the transcripts only; deleted ones are missing.',
+      bookNewer: 'The cost book comes from a newer version of Minimap and stays unchanged.',
+      bookRebuilt: (day: string) => `The cost book was rebuilt from the transcripts on ${day}.`,
+      pricesInvalid: 'Some custom prices are invalid; the built-in prices apply to those models.'
+    },
+    export: {
+      fileName: (day: string) => `costs-${day}.csv`,
+      saved: 'CSV saved.',
+      failed: { denied: 'No permission at the chosen location.', io: 'The file could not be written.' },
+      unknown: 'The export failed.'
+    }
   }
 }

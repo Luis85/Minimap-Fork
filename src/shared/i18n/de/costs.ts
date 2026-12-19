@@ -199,6 +199,48 @@ export const costs = {
     feature: 'Feature nicht gefunden',
     ticket: 'Ticket nicht gefunden',
     session: 'Session nicht gefunden'
+  },
+  /** Die Seite „Kosten“ (kosten/06): Zurück-Link, Hinweise, Aufschlüsselungen, Export. */
+  page: {
+    back: 'Zurück',
+    loading: 'Kosten werden gelesen …',
+    loadFailed: 'Die Kosten ließen sich nicht lesen.',
+    retry: 'Erneut versuchen',
+    /** Ein Wert, den das Transkript nicht nennt (Provider, Effort). */
+    unknown: 'unbekannt',
+    providers: { anthropic: 'Anthropic', bedrock: 'Amazon Bedrock', vertex: 'Google Vertex AI' } as Record<
+      string,
+      string
+    >,
+    efforts: { low: 'Niedrig', medium: 'Mittel', high: 'Hoch', xhigh: 'Sehr hoch', max: 'Maximal' } as Record<
+      string,
+      string
+    >,
+    fromTimestamps: (count: number) =>
+      count === 1 ? '1 Session aus Zeitstempeln' : `${count} Sessions aus Zeitstempeln`,
+    groupByEpic: 'Nach Epic gruppieren',
+    tickets: (count: number) => (count === 1 ? '1 Ticket mit Sessions' : `${count} Tickets mit Sessions`),
+    withoutTicket: (count: number) =>
+      count === 1
+        ? '1 Session ohne verknüpftes Ticket, auch außerhalb der App gestartete'
+        : `${count} Sessions ohne verknüpftes Ticket, auch außerhalb der App gestartete`,
+    epicSessions: (count: number) => (count === 1 ? '1 Session, jede einmal' : `${count} Sessions, jede einmal`),
+    topNote: 'nach geschätztem Betrag',
+    breakdowns: 'Aufschlüsselung',
+    overlapNote: 'Eine Session an Tickets mehrerer Typen zählt bei jedem Typ.',
+    notices: {
+      bookUnavailable:
+        'Das Kostenbuch ist gerade nicht lesbar. Die Zahlen kommen nur aus den Transkripten; gelöschte fehlen.',
+      bookNewer: 'Das Kostenbuch stammt von einer neueren Fassung von Minimap und bleibt unverändert.',
+      bookRebuilt: (day: string) => `Das Kostenbuch wurde am ${day} aus den Transkripten neu aufgebaut.`,
+      pricesInvalid: 'Einige eigene Preise sind ungültig; für diese Modelle gelten die eingebauten.'
+    },
+    export: {
+      fileName: (day: string) => `kosten-${day}.csv`,
+      saved: 'CSV gespeichert.',
+      failed: { denied: 'Keine Rechte am gewählten Ort.', io: 'Die Datei ließ sich nicht schreiben.' },
+      unknown: 'Der Export ist fehlgeschlagen.'
+    }
   }
 }
 

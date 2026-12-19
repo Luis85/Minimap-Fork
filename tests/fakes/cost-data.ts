@@ -6,9 +6,10 @@
 import type { SessionMetrics } from '../../src/shared/claude-data/session-metrics'
 import type { SessionUsage } from '../../src/shared/claude-data/usage-session'
 import { addBucket, noTokens, type TokenCounts, type UsageBuckets } from '../../src/shared/claude-data/usage-sums'
-import type { CostData } from '../../src/shared/costs/cost-data'
+import { assignCosts } from '../../src/shared/costs/assignment'
+import type { CostData, CostSession } from '../../src/shared/costs/cost-data'
 import { PRICES_AS_OF } from '../../src/shared/costs/prices'
-import { sid } from './session-id'
+import { sid, sids } from './session-id'
 
 export function costMetrics(fields: Partial<SessionMetrics> = {}): SessionMetrics {
   return {
@@ -89,6 +90,69 @@ export function emptyCostData(fields: Partial<CostData> = {}): CostData {
     },
     names: { features: {}, tickets: {}, epics: {}, sessions: {} },
     running: [],
+    ...fields
+  }
+}
+
+/** Eine Session des Stoffs (`CostSession`) mit Summen nur aus ihrem Transkript. */
+export function costSession(
+  id: string,
+  fields: Partial<Omit<CostSession, 'sessionId' | 'own'>> & { own?: UsageBuckets } = {}
+): CostSession {
+  const { own = {}, ...rest } = fields
+  return {
+    subagents: [],
+    reported: { kind: 'missing' },
+    route: { provider: 'anthropic', credential: 'login' },
+    transcriptMissing: false,
+    metrics: costMetrics(),
+    ...rest,
+    sessionId: sid(id),
+    own: Object.values(own)
+  }
+}
+
+export interface CostBoard {
+  tickets?: { path: string; feature: string; type?: string; sessions: string[]; title?: string; number?: string }[]
+  features?: { id: string; epic?: string; sessions?: string[]; title?: string }[]
+  epics?: { id: string; title: string }[]
+}
+
+/** Der Stoff der Ansicht mit einer Zuordnung wie im Hauptprozess (`assignCosts`) über ein kleines Board. */
+export function costDataWith(
+  sessions: CostSession[],
+  board: CostBoard = {},
+  fields: Partial<Omit<CostData, 'sessions' | 'assignment'>> = {}
+): CostData {
+  const tickets = board.tickets ?? []
+  const features = board.features ?? []
+  const epics = board.epics ?? []
+  const assignment = assignCosts({
+    sessions: sessions.map(({ sessionId }) => sessionId),
+    tickets: tickets.map(({ path, feature, type = '', sessions: ids }) => ({
+      path,
+      feature,
+      type,
+      sessions: sids(...ids)
+    })),
+    features: features.map(({ id, epic = '', sessions: ids = [] }) => ({ id, epic, sessions: sids(...ids) })),
+    epics: epics.map(({ id, title }) => ({ id, title, description: '' })),
+    epicLinks: {},
+    startedFrom: {}
+  })
+  const base = emptyCostData()
+  return {
+    ...base,
+    sessions,
+    assignment,
+    names: {
+      features: Object.fromEntries(features.map(({ id, title = id }) => [id, { title }])),
+      tickets: Object.fromEntries(
+        tickets.map(({ path, title = path, number = '01' }) => [path, { title, number, status: 'open' }])
+      ),
+      epics: Object.fromEntries(epics.map(({ id, title }) => [id, { title }])),
+      sessions: {}
+    },
     ...fields
   }
 }

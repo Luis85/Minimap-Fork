@@ -1,0 +1,95 @@
+/**
+ * Die Summe einer Menge von Sessions im gewählten Zeitraum (kosten/06, 07): die
+ * Summe aus `sumSessions` (Tokens, gemeldete Kosten, Dauern, Kennzahlen aus 12),
+ * dazu Geld und Tokens aus `money.ts` und die Sessions, die gezählt haben. Jede
+ * Session zählt einmal. Eine Session ohne Tokens im Zeitraum fällt weg, wie in
+ * `sumSessions`; gemeldete Kosten, Dauern und Kennzahlen zählen dann ganz, denn
+ * es gibt sie nicht je Tag.
+ */
+import type { SessionId } from '../../../shared/brands'
+import type { UsageBucket } from '../../../shared/claude-data/usage-sums'
+import { costUsageOf, type CostData, type CostUsage } from '../../../shared/costs/cost-data'
+import { sumSessions, type CostSum } from '../../../shared/costs/cost-sum'
+import type { PriceTable } from '../../../shared/costs/estimate'
+import { addMoney, bucketMoney, moneyAmount, noMoney, priceTableOf, type CostMoney } from './money'
+import type { CostAmount } from './format'
+import { lastDays } from './day-history'
+import type { CostRange } from './range'
+
+/** Was jede Summe einer Seite braucht: der Stoff, die Sessions nach ID, die Preise und der Zeitraum. */
+export interface CostContext {
+  data: CostData
+  usage: ReadonlyMap<string, CostUsage>
+  table: PriceTable
+  range: CostRange
+  /** Nur diese Tage; ohne alle. */
+  days?: (day: string) => boolean
+}
+
+export interface CostTotal {
+  sum: CostSum
+  money: CostMoney
+  amount: CostAmount
+  /** Die Sessions, die gezählt haben, jede einmal. */
+  ids: SessionId[]
+}
+
+/** Die Tage des Zeitraums als Prüfung; „Alles“ prüft nichts. */
+export function rangeDays(range: CostRange, today: string): ((day: string) => boolean) | undefined {
+  if (range === 'all') return undefined
+  const days = new Set(lastDays(today, range))
+  return (day) => days.has(day)
+}
+
+export function costContext(data: CostData, range: CostRange): CostContext {
+  const days = rangeDays(range, data.today)
+  const context: CostContext = { data, usage: costUsageOf(data), table: priceTableOf(data), range }
+  if (days) context.days = days
+  return context
+}
+
+/** Die Summen der Session im Zeitraum. */
+export function bucketsInRange(context: CostContext, session: CostUsage): UsageBucket[] {
+  const all = Object.values(session.buckets)
+  const { days } = context
+  return days ? all.filter((bucket) => days(bucket.day)) : all
+}
+
+/** Geld und Tokens einer Session im Zeitraum. */
+export function sessionMoney(context: CostContext, session: CostUsage): CostMoney {
+  const money = noMoney()
+  for (const bucket of bucketsInRange(context, session))
+    addMoney(money, bucketMoney(context.table, bucket, session.route.provider))
+  return money
+}
+
+/** Die Summe der Sessions `ids` im Zeitraum. */
+export function totalOf(context: CostContext, ids: Iterable<SessionId>): CostTotal {
+  const unique = [...new Set(ids)]
+  const sum = sumSessions(unique, context.usage, context.days ? { days: context.days } : {})
+  const money = noMoney()
+  const counted: SessionId[] = []
+  for (const id of unique) {
+    const session = context.usage.get(id)
+    if (!session) continue
+    const buckets = bucketsInRange(context, session)
+    if (context.days && !buckets.length) continue
+    counted.push(id)
+    addMoney(money, sessionMoney(context, session))
+  }
+  return { sum, money, amount: moneyAmount(money), ids: counted }
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/
+
+/** Der erste und der letzte Kalendertag mit Tokens über alle Sessions; ohne Tokens fehlen beide. */
+export function activeDays(data: Pick<CostData, 'sessions'>): { first?: string; last?: string } {
+  const days: { first?: string; last?: string } = {}
+  for (const session of data.sessions)
+    for (const { day } of [...session.own, ...session.subagents]) {
+      if (!DAY.test(day)) continue
+      if (days.first === undefined || day < days.first) days.first = day
+      if (days.last === undefined || day > days.last) days.last = day
+    }
+  return days
+}
