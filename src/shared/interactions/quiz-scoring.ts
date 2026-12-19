@@ -96,7 +96,8 @@ function roundDiv(num: number, den: number, rounding: 'down' | 'half_up' | 'up')
 
 const EXACT = { rounding: 'down', minPercent: 0, maxPercent: 100 } as const
 
-const ruleOf = (task: QuizTask) => (task.kind === 'multiple' && task.partial) || EXACT
+/** Teilpunkte gelten für jede Art, die sie trägt (Mehrfachwahl, ab 39 auch Zuordnung, Reihenfolge, Lücken, Markierung). */
+const ruleOf = (task: QuizTask) => ('partial' in task && task.partial) || EXACT
 
 const statusOf = (num: number, den: number): TaskStatus => {
   if (num >= den) return 'correct'
