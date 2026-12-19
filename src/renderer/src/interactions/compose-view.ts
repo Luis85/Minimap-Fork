@@ -12,6 +12,7 @@ import {
   type ComposeValue,
   type ComposeValues
 } from '../../../shared/interactions/quick/compose-tree'
+import { fieldLabelOf } from './field-labels'
 
 /** Eine Auswahl im Baustein: eine Option, oder der Wert eines Blatts im Compose-Baum. */
 export type BlockChoice = { optionId: string } | { leafId: string; value: ComposeValue }
@@ -50,6 +51,12 @@ export const stepKey = (item: FrameItem, stepsId: string): string => `${item.int
 function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMessages): string {
   if (leaf.kind === 'choice') return leaf.options.find((option) => option.id === value)?.label ?? ''
   if (leaf.kind === 'slider') return words.compose.amount(Number(value), leaf.unit)
+  // Ticket 45: Text steht, wie er geschrieben ist; die Mehrfachauswahl nennt ihre gewählten Einträge.
+  if (leaf.kind === 'text') return String(value)
+  if (leaf.kind === 'many')
+    return words.listed(
+      leaf.options.filter((option) => [value].flat().includes(option.id)).map((option) => option.label)
+    )
   const order = Array.isArray(value) ? value : []
   return words.listed(order.map((id) => leaf.items.find((entry) => entry.id === id)?.label ?? id))
 }
@@ -63,7 +70,7 @@ export function composePreviewOf(
   if (!item.compose || !values) return undefined
   const parts = leavesOf(item.compose).flatMap((leaf) => {
     const value = values[leaf.id]
-    return value === undefined ? [] : [words.field(leaf.label, valueWord(leaf, value, words))]
+    return value === undefined ? [] : [words.field(fieldLabelOf(item, leaf, words), valueWord(leaf, value, words))]
   })
   return parts.length ? words.listed(parts) : undefined
 }

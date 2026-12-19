@@ -1,27 +1,40 @@
 <script setup lang="ts">
 /**
- * Ein Blatt im Compose-Baum (agent-driven-interactions/11): Auswahl, Ranking oder Slider. Ein Wert geht nur als
+ * Ein Blatt im Compose-Baum (agent-driven-interactions/11): Auswahl, Ranking oder Slider; seit Ticket 45 auch Text
+ * und Mehrfachauswahl. Ein Wert geht nur als
  * lokale Auswahl des Blatts an den Hauptprozess (`select` mit `leafId`); nichts sendet, nichts navigiert.
  */
+import { computed } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { ComposeLeaf, ComposeValue } from '../../../../shared/interactions/quick/compose-tree'
+import { useMessages } from '../../composables/use-i18n'
+import { fieldLabelOf } from '../../interactions/field-labels'
 import { useInteractionsStore } from '../../stores/interactions'
 import ChoiceField from './ChoiceField.vue'
+import ManyField from './ManyField.vue'
 import RankingField from './RankingField.vue'
 import SliderField from './SliderField.vue'
+import TextField from './TextField.vue'
 
 const props = defineProps<{ item: FrameItem; leaf: ComposeLeaf; disabled?: boolean }>()
 const store = useInteractionsStore()
 
 const pick = (value: ComposeValue) => void store.select(props.item, { leafId: props.leaf.id, value })
 const valueOf = () => props.item.values?.[props.leaf.id]
+const idsOf = (): string[] | undefined => {
+  const value = valueOf()
+  return Array.isArray(value) ? value : undefined
+}
+/** Ticket 45: Die Felder von sources, bug und handoff heißen nach dem Katalog. */
+const t = useMessages()
+const label = computed(() => fieldLabelOf(props.item, props.leaf, t.value.interactions))
 </script>
 
 <template>
   <ChoiceField
     v-if="leaf.kind === 'choice'"
     data-test="leaf-choice"
-    :legend="leaf.label"
+    :legend="label"
     :options="leaf.options"
     :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
     :recommended-id="leaf.recommendedId"
@@ -33,6 +46,22 @@ const valueOf = () => props.item.values?.[props.leaf.id]
     v-else-if="leaf.kind === 'ranking'"
     :leaf="leaf"
     :values="item.values"
+    :disabled="disabled"
+    @pick="pick"
+  />
+  <TextField
+    v-else-if="leaf.kind === 'text'"
+    :leaf="leaf"
+    :label="label"
+    :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
+    :disabled="disabled"
+    @pick="pick"
+  />
+  <ManyField
+    v-else-if="leaf.kind === 'many'"
+    :leaf="leaf"
+    :label="label"
+    :value="idsOf()"
     :disabled="disabled"
     @pick="pick"
   />

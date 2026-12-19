@@ -82,7 +82,7 @@ export const interactions: InteractionMessages = {
   focusMode: 'Focus mode',
   focusModeEnd: 'Exit focus mode',
   notSentBecause: (reason) => `Not sent · ${reason}`,
-  block: { choice: 'Choice', compose: 'Composition' },
+  block: { choice: 'Choice', compose: 'Composition', sources: 'Sources', bug: 'Bug report', handoff: 'Handoff' },
   recommended: 'Recommended',
   compose: {
     amount: (value, unit) => (unit ? `${value} ${unit}` : String(value)),
@@ -96,5 +96,17 @@ export const interactions: InteractionMessages = {
     keepOrder: 'Keep this order',
     orderOpen: 'Order not set',
     optional: 'Optional'
+  },
+  fields: {
+    sourceIds: 'Sources',
+    platformId: 'Platform',
+    steps: 'Steps',
+    expected: 'Expected',
+    actual: 'Actual',
+    result: 'Result',
+    open: 'Open',
+    next: 'Next step',
+    owner: 'Owner',
+    picked: (count, total) => `${count} of ${total} selected`
   }
 }

@@ -105,7 +105,13 @@ export const interactions = {
   focusMode: 'Fokusmodus',
   focusModeEnd: 'Fokusmodus beenden',
   /** Die Bausteine im Rahmen (Ticket 11, Q89): ihr Name als Bereich und das Wort an einer empfohlenen Option. */
-  block: { choice: 'Auswahl', compose: 'Zusammenstellung' } satisfies Record<QuickTypeName, string>,
+  block: {
+    choice: 'Auswahl',
+    compose: 'Zusammenstellung',
+    sources: 'Belege',
+    bug: 'Fehlerprotokoll',
+    handoff: 'Übergabe'
+  } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */
   compose: {
@@ -120,6 +126,19 @@ export const interactions = {
     keepOrder: 'Reihenfolge übernehmen',
     orderOpen: 'Reihenfolge offen',
     optional: 'Optional'
+  },
+  /** Die Felder von sources, bug und handoff (Ticket 45), je Feld der Antwort; Mehrfachauswahl mit Zahl als Wort. */
+  fields: {
+    sourceIds: 'Quellen',
+    platformId: 'Plattform',
+    steps: 'Schritte',
+    expected: 'Erwartet',
+    actual: 'Tatsächlich',
+    result: 'Ergebnis',
+    open: 'Offen',
+    next: 'Nächster Schritt',
+    owner: 'Verantwortlich',
+    picked: (count: number, total: number) => `${count} von ${total} gewählt`
   }
 }
 

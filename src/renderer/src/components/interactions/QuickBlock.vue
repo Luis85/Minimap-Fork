@@ -13,7 +13,14 @@ import QuickChoice from './QuickChoice.vue'
 
 defineProps<{ item: FrameItem; block: QuickTypeName; locked?: boolean }>()
 
-const blocks = { choice: QuickChoice, compose: ComposeBlock } satisfies Record<QuickTypeName, Component>
+const blocks = {
+  choice: QuickChoice,
+  compose: ComposeBlock,
+  // Ticket 45: Felder als flacher Compose-Baum (`field-type.ts`), Wörter aus dem Katalog.
+  sources: ComposeBlock,
+  bug: ComposeBlock,
+  handoff: ComposeBlock
+} satisfies Record<QuickTypeName, Component>
 </script>
 
 <template>
