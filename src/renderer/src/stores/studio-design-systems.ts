@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref, shallowRef } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import type {
   ChooseFileResult,
   CreateDesignSystemResult,
@@ -84,6 +84,11 @@ export const useStudioDesignSystemsStore = defineStore('studio-design-systems', 
     }
   })
   const dialog = ref<DesignSystemDialogRequest>()
+  // Ein Dialog gehört zur Umgebung, in der er aufging; mit dem Wechsel endet er.
+  watch(
+    () => environment.environment?.path,
+    () => closeDialog()
+  )
 
   function apply(next: DesignSystemsSnapshot): void {
     if (next.revision > snapshot.value.revision) snapshot.value = next
@@ -95,10 +100,12 @@ export const useStudioDesignSystemsStore = defineStore('studio-design-systems', 
 
   /** „Standard für neue Prototypen“ aus dem Menü: setzt und meldet eine Ablehnung mit ihrem Grund. */
   async function makeDefault(id: string): Promise<boolean> {
+    const here = environment.staysHere()
     const result = await setDefault(id).catch((error: unknown) => {
       reportError('Designsystem als Standard setzen', error)
       return undefined
     })
+    if (!here()) return false
     if (!result || 'ok' in result) return !!result
     const words = m().studio
     const reasons: Partial<Record<string, string>> = words.reasons
@@ -146,13 +153,18 @@ export const useStudioDesignSystemsStore = defineStore('studio-design-systems', 
   const requestDelete = (id: string): void => show({ kind: 'delete', id })
   const closeDialog = (): void => void (dialog.value = undefined)
 
-  /** Nach dem Anlegen schließt der Dialog und das neue Designsystem öffnet; sonst der Grund. */
-  async function finish(request: Promise<CreateDesignSystemResult>): Promise<CreateFailure | undefined> {
+  /**
+   * Nach dem Anlegen schließt der Dialog und das neue Designsystem öffnet;
+   * sonst der Grund. Zeigt das Fenster inzwischen eine andere Umgebung, nichts.
+   */
+  async function finish(request: () => Promise<CreateDesignSystemResult>): Promise<CreateFailure | undefined> {
     const { id, record } = ids
-    const result = await request.catch((error: unknown) => {
+    const here = environment.staysHere()
+    const result = await request().catch((error: unknown) => {
       reportError('Designsystem anlegen', error)
       return { reason: 'failed' as const }
     })
+    if (!here()) return undefined
     if ('reason' in result) return result.reason
     closeDialog()
     useStudioStore().open(record, { kind: 'file', path: designSystemPreviewPath(id) })
@@ -161,36 +173,42 @@ export const useStudioDesignSystemsStore = defineStore('studio-design-systems', 
 
   /** „DESIGN.md importieren“ und „Als Kopie importieren“ (D8, D13): eine Kopie, ohne Session (D29). */
   const importDesign = (source: ImportSource, name: string) =>
-    finish(api.studioDesignSystems.import({ ...ids, name, source }))
+    finish(() => api.studioDesignSystems.import({ ...ids, name, source }))
   /** „Duplizieren“ (D29): Kopie von `DESIGN.md` und Musterseite, ohne Session. */
-  const duplicate = (from: string, name: string) => finish(api.studioDesignSystems.duplicate({ ...ids, name, from }))
+  const duplicate = (from: string, name: string) =>
+    finish(() => api.studioDesignSystems.duplicate({ ...ids, name, from }))
   /** „Am Ort verknüpfen“ (D13): nur der Verweis, ohne Session. */
-  const linkInPlace = (path: string, name: string) => finish(api.studioDesignSystems.link({ ...ids, name, path }))
+  const linkInPlace = (path: string, name: string) => finish(() => api.studioDesignSystems.link({ ...ids, name, path }))
 
   /**
    * „Löschen“ (design-systems/12, D15, D34): hängt die verknüpften Prototypen
    * auf `target` um (`null`: „Keins“) und entfernt das Designsystem, alles
    * gegen den gelesenen Stand der Liste. Gut: Der Dialog schließt; sonst der
-   * Grund. Die Session bleibt, nur ihre Zuordnung fällt weg.
+   * Grund. Die Session bleibt, nur ihre Zuordnung fällt weg. Antwortet es
+   * nach einem Wechsel der Umgebung, bleibt der Dialog dort unberührt.
    */
   async function remove(id: string, target: string | null): Promise<DeleteFailure | undefined> {
     const { record, affected } = deletePlan(useStudioStore().prototypes, id)
     const prototypes = affected.map(({ prototype, version }) => ({ prototype, version }))
+    const here = environment.staysHere()
     const result = await api.studioDesignSystems.delete({ id, record, target, prototypes }).catch((error: unknown) => {
       reportError('Designsystem löschen', error)
       return { reason: 'failed' as const }
     })
+    if (!here()) return undefined
     if ('reason' in result) return result.reason
     closeDialog()
     return undefined
   }
 
-  /** „Andere Datei …“: die Dateiwahl des Systems; abgebrochen `undefined`. */
+  /** „Andere Datei …“: die Dateiwahl des Systems; abgebrochen oder nach einem Wechsel der Umgebung `undefined`. */
   async function chooseFile(): Promise<Exclude<ChooseFileResult, { reason: 'cancelled' }> | undefined> {
+    const here = environment.staysHere()
     const result = await api.studioDesignSystems.chooseFile().catch((error: unknown) => {
       reportError('Datei wählen', error)
       return undefined
     })
+    if (!here()) return undefined
     return result && 'reason' in result && result.reason === 'cancelled' ? undefined : result
   }
 

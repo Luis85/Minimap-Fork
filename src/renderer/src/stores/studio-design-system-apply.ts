@@ -19,6 +19,7 @@ import {
   type ApplyTally
 } from '../studio/design-system-apply'
 import { useBrowserTabsStore } from './browser-tabs'
+import { useEnvironmentStore } from './environment'
 import { useSessionsStore } from './sessions'
 import { useStudioStore } from './studio'
 import { useStudioDesignSystemTabStore } from './studio-design-system-tab'
@@ -50,6 +51,7 @@ export const useStudioDesignSystemApplyStore = defineStore('studio-design-system
   const designSystems = useStudioDesignSystemsStore()
   const tab = useStudioDesignSystemTabStore()
   const handoffs = useStudioHandoffsStore()
+  const environment = useEnvironmentStore()
   /** Die offene Vorschau: das Designsystem, seine Prototypen und je einer die ID ihres Auftrags. */
   const preview = ref<{ system: string; ids: string[]; requests: Record<string, string> }>()
   /** Die Ergebniszeile nach dem Senden, je Designsystem. */
@@ -151,28 +153,34 @@ export const useStudioDesignSystemApplyStore = defineStore('studio-design-system
     return delivered && !('reason' in delivered) ? outcomeOf(delivered.state) : 'failed'
   }
 
-  /** „n Aufträge senden“: Erst das stellt zu (D27); danach die Ergebniszeile. */
+  /** „n Aufträge senden“: Erst das stellt zu (D27); danach die Ergebniszeile, nur in derselben Umgebung. */
   async function confirm(): Promise<void> {
     const open = preview.value
     if (!open || pending.value) return
     pending.value = true
+    const here = environment.staysHere()
     try {
       const outcomes: ApplyOutcome[] = []
-      for (const id of open.ids) outcomes.push(await sendOne(id, open.requests[id] ?? newId()))
+      for (const id of open.ids) if (here()) outcomes.push(await sendOne(id, open.requests[id] ?? newId()))
       preview.value = undefined
-      result.value = { system: open.system, ...applyTally(outcomes) }
+      if (here()) result.value = { system: open.system, ...applyTally(outcomes) }
     } finally {
       pending.value = false
     }
   }
 
-  /** Eine Schreibanfrage an der Verknüpfung; `true`, wenn sie ging. */
+  /**
+   * Eine Schreibanfrage an der Verknüpfung; `true`, wenn sie ging. Antwortet
+   * sie nach einem Wechsel der Umgebung, zählt sie dort nicht: `undefined`.
+   */
   async function write(request: () => Promise<LinkWriteResult>, what: string): Promise<LinkWriteResult | undefined> {
     if (pending.value) return undefined
     pending.value = true
     problem.value = undefined
+    const here = environment.staysHere()
     try {
       const written = await run(request, what)
+      if (!here()) return undefined
       if (written && 'reason' in written) problem.value = problemOf(written.reason)
       return written
     } finally {

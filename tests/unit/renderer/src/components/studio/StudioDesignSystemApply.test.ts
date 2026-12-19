@@ -6,11 +6,13 @@ import StudioDesignSystemBar from '@src/renderer/src/components/studio/StudioDes
 import StudioDesignSystemChooseDialog from '@src/renderer/src/components/studio/StudioDesignSystemChooseDialog.vue'
 import StudioDesignSystemPrototypes from '@src/renderer/src/components/studio/StudioDesignSystemPrototypes.vue'
 import { useBrowserTabsStore } from '@src/renderer/src/stores/browser-tabs'
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useStudioStore } from '@src/renderer/src/stores/studio'
 import { useStudioDesignSystemApplyStore } from '@src/renderer/src/stores/studio-design-system-apply'
 import { useStudioDesignSystemsStore } from '@src/renderer/src/stores/studio-design-systems'
 import { useStudioHandoffsStore } from '@src/renderer/src/stores/studio-handoffs'
+import { absolutePath } from '@src/shared/brands'
 import { contract } from '@src/shared/contract'
 import { emptyDesignSystems } from '@src/shared/studio/design-systems-model'
 import { emptyHandoffs, type HandoffRecord } from '@src/shared/studio/handoff'
@@ -315,5 +317,31 @@ describe('„Designsystem wählen“ (D11, D28)', () => {
       version: `v-${rechnungen}`,
       designSystem: null
     })
+  })
+})
+
+describe('Wechsel der Umgebung während einer Anfrage', () => {
+  it('Wählen und Ignorieren, die nach dem Wechsel antworten, zeigen dort weder Grund noch „Ignoriert“', async () => {
+    const { api } = await mountOn(StudioDesignSystemBar)
+    useEnvironmentStore().environment = { name: 'hier', path: absolutePath('/hier') }
+    let refuse!: (value: { reason: 'changed' }) => void
+    let accept!: (value: { ok: true; version: string }) => void
+    api.answer(contract.studioDesignSystems.choose, () => new Promise((resolve) => (refuse = resolve)))
+    api.answer(contract.studioDesignSystems.ignore, () => new Promise((resolve) => (accept = resolve)))
+    const store = useStudioDesignSystemApplyStore()
+    const choosing = store.choose(rechnungen, marketing)
+    await flushPromises()
+    useEnvironmentStore().environment = { name: 'dort', path: absolutePath('/dort') }
+    refuse({ reason: 'changed' })
+    expect(await choosing).toBe(false)
+    expect(store.problem).toBeUndefined()
+    useEnvironmentStore().environment = { name: 'hier', path: absolutePath('/hier') }
+    const ignoring = store.ignore(rechnungen)
+    await flushPromises()
+    useEnvironmentStore().environment = { name: 'dort', path: absolutePath('/dort') }
+    accept({ ok: true, version: 'v-nach' })
+    await ignoring
+    expect(store.ignored).toBeUndefined()
+    expect(store.pending).toBe(false)
   })
 })

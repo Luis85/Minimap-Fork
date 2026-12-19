@@ -1,10 +1,13 @@
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { effectScope, type EffectScope } from 'vue'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { studioDesignSystems } from '@src/shared/contract/studio-design-systems'
+import { absolutePath } from '@src/shared/brands'
 import { emptyDesignSystems, type DesignSystemsSnapshot } from '@src/shared/studio/design-systems-model'
+import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
+import { useStudioStore } from '@src/renderer/src/stores/studio'
 import { useStudioDesignSystemsStore } from '@src/renderer/src/stores/studio-design-systems'
 import { fakeApi } from '../../../api-module'
 import type { FakeApi } from '../../../fake-api'
@@ -77,5 +80,63 @@ describe('Designsysteme in der Oberfläche (design-systems/03)', () => {
     api.answer(studioDesignSystems.setDefault, () => ({ ok: true, version: 'v2' }))
     expect(await store.makeDefault(other)).toBe(true)
     expect(useNoticesStore().items).toEqual([])
+  })
+
+  describe('Wechsel der Umgebung während einer Anfrage', () => {
+    const here = { name: 'hier', path: absolutePath('/hier') }
+    const there = { name: 'dort', path: absolutePath('/dort') }
+    /** Eine Antwort, die erst kommt, wenn der Test sie freigibt. */
+    function later<T>() {
+      let release!: (value: T) => void
+      const promise = new Promise<T>((resolve) => (release = resolve))
+      return { promise, release }
+    }
+
+    beforeEach(() => {
+      useEnvironmentStore().environment = here
+    })
+
+    it('ein Dialog endet mit dem Wechsel', async () => {
+      const store = useStudioDesignSystemsStore()
+      store.requestDelete(id)
+      useEnvironmentStore().environment = there
+      await flushPromises()
+      expect(store.dialog).toBeUndefined()
+    })
+
+    it('ein Anlegen, das nach dem Wechsel antwortet, öffnet nichts und schließt den neuen Dialog nicht', async () => {
+      const store = useStudioDesignSystemsStore()
+      const answer = later<{ ok: true }>()
+      api.answer(studioDesignSystems.duplicate, () => answer.promise)
+      const open = vi.spyOn(useStudioStore(), 'open')
+      store.requestDuplicate(id)
+      const created = store.duplicate(id, 'Kopie')
+      useEnvironmentStore().environment = there
+      await flushPromises()
+      store.requestAdd('import')
+      answer.release({ ok: true })
+      expect(await created).toBeUndefined()
+      expect(open).not.toHaveBeenCalled()
+      expect(store.dialog).toEqual({ kind: 'add', from: 'import' })
+    })
+
+    it('ein Löschen und eine Dateiwahl, die nach dem Wechsel antworten, ändern nichts', async () => {
+      const store = useStudioDesignSystemsStore()
+      const deleted = later<{ reason: 'changed' }>()
+      const chosen = later<{ path: string; name: string }>()
+      api.answer(studioDesignSystems.delete, () => deleted.promise)
+      api.answer(studioDesignSystems.chooseFile, () => chosen.promise)
+      store.requestDelete(id)
+      const removing = store.remove(id, null)
+      const choosing = store.chooseFile()
+      useEnvironmentStore().environment = there
+      await flushPromises()
+      store.requestAdd('import')
+      deleted.release({ reason: 'changed' })
+      chosen.release({ path: '/hier/DESIGN.md', name: 'DESIGN.md' })
+      expect(await removing).toBeUndefined()
+      expect(await choosing).toBeUndefined()
+      expect(store.dialog).toEqual({ kind: 'add', from: 'import' })
+    })
   })
 })
