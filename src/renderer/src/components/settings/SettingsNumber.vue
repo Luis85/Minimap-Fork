@@ -4,7 +4,8 @@
  * des Feldes oder mit Enter, wenn er eine ganze Zahl im Bereich ist. Sonst trägt das Feld `aria-invalid`, die Zeile
  * nennt den Bereich als Wort, und `update:modelValue` bleibt aus: Geschrieben wird nichts. Eine Änderung von außen
  * nimmt das Feld an und gilt wieder als gültig. Ein freies Feld (`optional`, app-rahmen/87) darf leer bleiben: Es heißt
- * „Ohne Grenze“, und `clear` meldet das Leeren.
+ * „Ohne Grenze“, und `clear` meldet das Leeren. Unlesbares wie „5e“ (`validity.badInput`) ist nicht leer: Es nennt den
+ * Bereich und schreibt oder löscht nichts.
  */
 import { computed, ref, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
@@ -38,11 +39,13 @@ watch(
   }
 )
 
-function commit(): void {
+function commit(event: Event): void {
   const typed = String(text.value)
+  // „5e“ liest das Feld als leer; nur `validity.badInput` sagt, dass es nicht leer ist.
+  const badInput = (event.target as HTMLInputElement).validity?.badInput ?? false
   const read = props.optional
-    ? readOptionalSettingNumber(typed, props.min, props.max)
-    : readSettingNumber(typed, props.min, props.max)
+    ? readOptionalSettingNumber(typed, props.min, props.max, badInput)
+    : readSettingNumber(typed, props.min, props.max, badInput)
   invalid.value = 'reason' in read
   if ('reason' in read || read.value === props.modelValue) return
   if (read.value === undefined) emit('clear')

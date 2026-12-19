@@ -196,6 +196,57 @@ describe('Abschnitt Autopilot: abgelehnte Vorlage (Q76)', () => {
   })
 })
 
+describe('Abschnitt Autopilot: was beim Verlassen ungeschrieben bleibt, steht im Protokoll (Review)', () => {
+  /** Die Einträge, die `reportError` über `console.error` schreibt. */
+  const logs = (spy: ReturnType<typeof vi.spyOn>) => spy.mock.calls.map((call: unknown[]) => call.map(String).join(' '))
+
+  it('eine abgelehnte Vorlage verwirft den Entwurf beim Verlassen nicht still: ein Eintrag', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { wrapper } = await mountSection()
+    useWorkflowTemplatesStore().templateLists = { repo: [taskTemplate('')], local: [], invalid: [] }
+    await wrapper.get('select.concurrency').setValue('2')
+    await afterDelay()
+    expect(logged).not.toHaveBeenCalled()
+    wrapper.unmount()
+    await flushPromises()
+    expect(logs(logged)).toEqual(['Autopilot-Einstellungen speichern: refused'])
+    logged.mockRestore()
+  })
+
+  it('ohne Änderung schreibt und meldet das Verlassen nichts, auch mit abgelehnter gespeicherter Vorlage', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { wrapper, api } = await mountSection()
+    useWorkflowTemplatesStore().templateLists = { repo: [taskTemplate('')], local: [], invalid: [] }
+    await flushPromises()
+    wrapper.unmount()
+    await flushPromises()
+    expect(api.autopilot.saveConfig).not.toHaveBeenCalled()
+    expect(logged).not.toHaveBeenCalled()
+    logged.mockRestore()
+  })
+
+  it('scheitert das Schreiben beim Verlassen, steht es genau einmal im Protokoll', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const { wrapper, api } = await mountSection()
+    api.answer(contract.autopilot.saveConfig, () => Promise.reject(new Error('Platte voll')))
+    await wrapper.get('select.concurrency').setValue('2')
+    wrapper.unmount()
+    await flushPromises()
+    expect(logged).toHaveBeenCalledOnce()
+    expect(logs(logged)[0]).toMatch(/^Autopilot-Einstellungen speichern: /)
+    logged.mockRestore()
+  })
+
+  it('ohne Konfiguration des Workflows steht „Nicht geladen“ in der gemeinsamen Klasse', async () => {
+    const { wrapper } = await mountSection()
+    useWorkflowStateStore().config = undefined
+    await flushPromises()
+    const state = wrapper.get('[role="status"]')
+    expect(state.text()).toBe('Nicht geladen')
+    expect(state.classes()).toContain('settings-section-state')
+  })
+})
+
 it('Englisch aus dem Katalog', async () => {
   const api = createFakeApi()
   api.answer(contract.autopilot.config, () => DEFAULT_AUTOPILOT)

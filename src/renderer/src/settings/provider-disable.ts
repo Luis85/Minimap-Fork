@@ -18,3 +18,13 @@ export function disables(draft: Draft, stored: Stored): boolean {
   if (!stored) return false
   return newlyDisabled(draft, stored).length > 0 || (stored.direct && !draft.direct)
 }
+
+/**
+ * Der Entwurf ohne das unbestätigte Abschalten (Review app-rahmen/86): Was gespeichert an ist, bleibt an; jede andere
+ * Änderung bleibt, wie sie ist. Für „Abbrechen“ auf die Rückfrage und für das Verlassen bei offener Rückfrage.
+ */
+export function withoutDisabling<T extends Draft>(draft: T, stored: Stored): T {
+  if (!stored) return draft
+  const disabled = draft.disabled.filter((id) => stored.disabled.includes(id))
+  return { ...draft, disabled, direct: draft.direct || stored.direct }
+}

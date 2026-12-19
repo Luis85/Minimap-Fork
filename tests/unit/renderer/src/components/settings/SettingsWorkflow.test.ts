@@ -4,6 +4,7 @@ import { de } from '@src/shared/i18n/de'
 import type { RootProblem, WorkflowConfig } from '@src/shared/workflow/model'
 import SettingsWorkflow from '@src/renderer/src/components/settings/SettingsWorkflow.vue'
 import { SAVE_DELAY_MS } from '@src/renderer/src/composables/use-save-soon'
+import { reportError } from '@src/renderer/src/errors/report-error'
 import { settingEntries } from '@src/renderer/src/settings/setting-entries'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { ticket } from '@tests/unit/builders'
@@ -12,20 +13,27 @@ import { seedWorkflow } from '../workflow/test-support'
 
 // Abschnitt „Workflow › Board“ der Einstellungen (app-rahmen/90): früher der Dialog „Workflow konfigurieren“.
 // Nur die Frist ist unecht; `flushPromises` wartet weiter mit `setImmediate`.
-beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }))
+vi.mock('@src/renderer/src/errors/report-error', () => ({ reportError: vi.fn() }))
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.mocked(reportError).mockClear()
+})
 afterEach(() => vi.useRealTimers())
 
 interface Options {
   checkRoot?: (relative: string) => Promise<RootProblem | null>
   saveConfig?: (input: { config: WorkflowConfig }) => Promise<unknown>
   tickets?: Parameters<typeof ticket>[0][]
+  /** Ohne Konfiguration des Workflows. */
+  noConfig?: boolean
 }
 
 const savedAs = (input: { config: WorkflowConfig }) =>
   Promise.resolve({ kind: 'saved', state: { config: input.config, source: 'local' } })
 
-async function mountSection({ checkRoot, saveConfig, tickets = [] }: Options = {}) {
+async function mountSection({ checkRoot, saveConfig, tickets = [], noConfig }: Options = {}) {
   const seeded = seedWorkflow({ snapshot: { tickets: tickets.map((fields) => ticket(fields)) } })
+  if (noConfig) seeded.workflow.config = undefined
   const notice = vi.spyOn(useNoticesStore(seeded.pinia), 'showNotice').mockImplementation(() => undefined)
   const mounted = mountWithApp(SettingsWorkflow, {
     pinia: seeded.pinia,
@@ -229,6 +237,66 @@ describe('Workflow › Board: sofort speichern (Entscheidung 4)', () => {
     expect(wrapper.find('.config-notice').exists()).toBe(false)
     expect(saves(api)[0]!.epics).toEqual(fresh)
     expect(saves(api)[0]!.columns[1]!.title).toBe('Anders')
+    wrapper.unmount()
+  })
+})
+
+describe('Workflow › Board: was beim Verlassen ungeschrieben bleibt, steht im Protokoll (Review)', () => {
+  it('scheitert das Schreiben beim Verlassen, steht es einmal im Protokoll', async () => {
+    const { wrapper } = await mountSection({
+      saveConfig: () => Promise.resolve({ kind: 'failed', reason: 'no-space', entry: '.minimap/workflow.json' })
+    })
+    await wrapper.get('input[aria-label="Name der Spalte 2"]').setValue('Anders')
+    wrapper.unmount()
+    await flushPromises()
+    expect(reportError).toHaveBeenCalledOnce()
+    expect(vi.mocked(reportError).mock.calls[0]![0]).toBe('Workflow-Konfiguration speichern')
+    expect(String(vi.mocked(reportError).mock.calls[0]![1])).toContain('Es ist kein Speicherplatz mehr frei.')
+  })
+
+  it('ein ungültiger Wert, der eine Änderung aufhält, steht beim Verlassen im Protokoll', async () => {
+    const { wrapper } = await mountSection()
+    await wrapper.get('input[aria-label="Name der Spalte 2"]').setValue('  ')
+    await afterDelay()
+    expect(reportError).not.toHaveBeenCalled()
+    wrapper.unmount()
+    await flushPromises()
+    expect(reportError).toHaveBeenCalledExactlyOnceWith('Workflow-Konfiguration speichern', 'invalid')
+  })
+
+  it('ohne Änderung schreibt und meldet das Verlassen nichts', async () => {
+    const { wrapper, api } = await mountSection()
+    wrapper.unmount()
+    await flushPromises()
+    expect(api.workflow.saveConfig).not.toHaveBeenCalled()
+    expect(reportError).not.toHaveBeenCalled()
+  })
+
+  it('Pfad mit Enter, sofort verlassen, während ein anderes Schreiben läuft: Der Pfad wird danach geschrieben', async () => {
+    let release: () => void = () => undefined
+    const saveConfig = vi.fn(
+      (input: { config: WorkflowConfig }) => new Promise((resolve) => (release = () => resolve(savedAs(input))))
+    )
+    // Die Prüfung des neuen Pfads kommt nicht mehr an: Nur das Verlassen lässt ihn ungeprüft schreiben.
+    const checkRoot = (relative: string): Promise<RootProblem | null> =>
+      relative === 'docs/neu' ? new Promise(() => undefined) : Promise.resolve(null)
+    const { wrapper, api } = await mountSection({ saveConfig, checkRoot })
+    await wrapper.get('input[aria-label="Name der Spalte 2"]').setValue('Anders')
+    await afterDelay()
+    expect(saveConfig).toHaveBeenCalledOnce()
+    await rootInput(wrapper).setValue('docs/neu')
+    await rootInput(wrapper).trigger('keydown', { key: 'Enter' })
+    wrapper.unmount()
+    release()
+    await flushPromises()
+    release()
+    await flushPromises()
+    expect(saves(api).map((config) => config.root)).toEqual(['.scratch', 'docs/neu'])
+  })
+
+  it('ohne Konfiguration des Workflows steht „Nicht geladen“ statt nur des Titels', async () => {
+    const { wrapper } = await mountSection({ noConfig: true })
+    expect(stateWord(wrapper).text()).toBe('Nicht geladen')
     wrapper.unmount()
   })
 })

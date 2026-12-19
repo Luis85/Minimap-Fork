@@ -1,86 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
-import { createPinia, setActivePinia } from 'pinia'
-import { parse } from 'valibot'
-import { mountWithApp } from '@tests/unit/mount'
-import { targets, type ProviderPreferences } from '@src/shared/provider-settings'
-import { providerTarget } from '@src/shared/sessions/provider-offer'
-import type { SettingValues } from '@src/shared/settings'
+import { targets } from '@src/shared/provider-settings'
 import { SAVE_DELAY_MS } from '@src/renderer/src/composables/use-save-soon'
 import { useSettingsStore } from '@src/renderer/src/stores/settings'
-import SettingsProviderDefaults from '@src/renderer/src/components/settings/SettingsProviderDefaults.vue'
+import { choose, deadline, row, setup, unmounted, useProviderTimers, type Wrapper } from './provider-defaults.testutil'
 
-const initial: ProviderPreferences = {
-  primary: targets.background,
-  folder: null,
-  last: null,
-  policy: null,
-  file: null,
-  remember: false,
-  direct: false,
-  disabled: []
-}
-const extra = parse(providerTarget, { instanceId: 'extra', kind: 'terminal' })
-
-type Reply = { value: ProviderPreferences } | { reason: 'stale' | 'confirm-disable' | 'invalid-options' }
-
-let unmount: (() => void) | undefined
-beforeEach(() => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }))
-afterEach(() => {
-  unmount?.()
-  unmount = undefined
-  vi.useRealTimers()
-})
-
-async function setup(
-  options: {
-    stored?: Partial<ProviderPreferences>
-    replies?: Reply[]
-    language?: 'de' | 'en'
-    choices?: (typeof extra)[]
-    shortcuts?: SettingValues['providerActions']
-  } = {}
-) {
-  const stored = { ...initial, ...options.stored }
-  const replies = [...(options.replies ?? [])]
-  const preferences = vi.fn(async () => ({ value: stored }))
-  const savePreferences = vi.fn(
-    async ({ expected: _expected, confirm: _confirm, ...input }: Record<string, unknown>) =>
-      replies.shift() ?? { value: { ...initial, ...input, last: null, file: null } }
-  )
-  const pinia = createPinia()
-  setActivePinia(pinia)
-  const settings = useSettingsStore(pinia)
-  settings.values = { ...settings.values, providerActions: options.shortcuts ?? {} }
-  const mounted = mountWithApp(SettingsProviderDefaults, {
-    pinia,
-    attach: true,
-    language: options.language ?? 'de',
-    api: {
-      providers: {
-        preferences,
-        targets: async () => options.choices ?? [...Object.values(targets), extra],
-        savePreferences
-      }
-    }
-  })
-  unmount = () => mounted.wrapper.unmount()
-  await flushPromises()
-  return { ...mounted, preferences, savePreferences }
-}
-
-type Wrapper = Awaited<ReturnType<typeof setup>>['wrapper']
-/** Die Frist des Speicherns ablaufen lassen. */
-async function deadline(): Promise<void> {
-  vi.advanceTimersByTime(SAVE_DELAY_MS)
-  await flushPromises()
-}
-const row = (wrapper: Wrapper, setting: string) => wrapper.get(`[data-setting="${setting}"]`)
-async function choose(wrapper: Wrapper, setting: string, text: string): Promise<void> {
-  const select = row(wrapper, setting).get<HTMLSelectElement>('select')
-  select.element.selectedIndex = select.findAll('option').findIndex((option) => option.text() === text)
-  await select.trigger('change')
-}
+useProviderTimers()
 
 describe('Anbieter › Vorgaben in Zeilen (app-rahmen/86, Entscheidungen 9 und 16)', () => {
   it('„Standard-Anbieter“ zweimal mit der Geltung an der Zeile, Tastenkürzel, Installationen und Regeln an der Unterüberschrift', async () => {
@@ -169,8 +94,7 @@ describe('Anbieter › Vorgaben sofort gespeichert (app-rahmen/86, Entscheidung 
   it('wer den Abschnitt verlässt, schreibt eine wartende Änderung sofort', async () => {
     const { wrapper, savePreferences } = await setup()
     await row(wrapper, 'remember').get('input').setValue(true)
-    wrapper.unmount()
-    unmount = undefined
+    unmounted(wrapper)
     await flushPromises()
     expect(savePreferences).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ remember: true }))
   })
@@ -199,8 +123,7 @@ describe('Anbieter › Vorgaben sofort gespeichert (app-rahmen/86, Entscheidung 
     await deadline()
     await choose(wrapper, 'default-provider', 'Codex · Chat')
     await deadline()
-    wrapper.unmount()
-    unmount = undefined
+    unmounted(wrapper)
     finish()
     await flushPromises()
     expect(savePreferences).toHaveBeenCalledTimes(2)
@@ -279,7 +202,7 @@ describe('Anbieter › Vorgaben: Rückfrage beim Abschalten in der Zeile (app-ra
     expect(api.native.signIn).not.toHaveBeenCalled()
   })
 
-  it('„Abbrechen“ lädt den gespeicherten Stand, schreibt nichts und gibt den Fokus dem Haken zurück', async () => {
+  it('„Abbrechen“ nimmt das Abschalten zurück, schreibt ohne andere Änderung nichts und gibt den Fokus dem Haken zurück', async () => {
     const { wrapper, savePreferences, preferences } = await setup()
     await instance(wrapper, 'claude').get('input').setValue(false)
     await flushPromises()
@@ -287,7 +210,7 @@ describe('Anbieter › Vorgaben: Rückfrage beim Abschalten in der Zeile (app-ra
     await flushPromises()
     await deadline()
     expect(wrapper.find('.settings-confirm').exists()).toBe(false)
-    expect(preferences).toHaveBeenCalledTimes(2)
+    expect(preferences).toHaveBeenCalledOnce()
     expect(savePreferences).not.toHaveBeenCalled()
     const box = instance(wrapper, 'claude').get<HTMLInputElement>('input')
     expect(box.element.checked).toBe(true)
@@ -371,16 +294,5 @@ describe('Anbieter › Vorgaben: Rückfrage beim Abschalten in der Zeile (app-ra
     await flushPromises()
     expect(savePreferences).toHaveBeenLastCalledWith(expect.objectContaining({ confirm: true }))
     expect(wrapper.find('.settings-confirm').exists()).toBe(false)
-  })
-
-  it('wer den Abschnitt mit offener Rückfrage verlässt, schreibt nichts: nichts schaltet ohne Bestätigung ab', async () => {
-    const { wrapper, savePreferences } = await setup()
-    await row(wrapper, 'remember').get('input').setValue(true)
-    await instance(wrapper, 'claude').get('input').setValue(false)
-    await flushPromises()
-    wrapper.unmount()
-    unmount = undefined
-    await flushPromises()
-    expect(savePreferences).not.toHaveBeenCalled()
   })
 })

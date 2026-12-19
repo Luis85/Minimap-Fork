@@ -34,8 +34,9 @@ export interface ConfigDraftServices {
  * (`shouldWrite`). Ändert sich der Stand, während der Abschnitt zu sehen ist (von außen oder beim Speichern bemerkt),
  * lädt ein unveränderter Entwurf still neu; ein geänderter bleibt, bis du wählst (`conflict`, dann `reload` oder
  * `keepEditing`). Solange die Wahl offen ist, schreibt `save` nichts. Der eigene geschriebene Stand gilt nicht als
- * Änderung von außen. Wer `save` ruft, während ein Schreiben läuft, bekommt danach ein weiteres. Der Basisordner wird
- * geprüft, sobald er sich im Entwurf ändert; nur die letzte Prüfung zählt.
+ * Änderung von außen. Wer `save` ruft, während ein Schreiben läuft, bekommt danach ein weiteres; kam dabei das
+ * Verlassen, gilt es auch für das weitere. Der Basisordner wird geprüft, sobald er sich im Entwurf ändert; nur die
+ * letzte Prüfung zählt. `unwritten` nennt, was ungeschrieben blieb.
  */
 export function useConfigDraft(services: ConfigDraftServices) {
   const t = useMessages()
@@ -53,6 +54,8 @@ export function useConfigDraft(services: ConfigDraftServices) {
   let writing = false
   /** `save` wurde gerufen, während ein Schreiben lief. */
   let again = false
+  /** Der Abschnitt wird verlassen: gilt für jedes weitere Schreiben (Review: sonst vergäße es das zweite). */
+  let left = false
 
   function change(next: WorkflowConfig): void {
     draft.value = next
@@ -137,10 +140,11 @@ export function useConfigDraft(services: ConfigDraftServices) {
 
   /** Schreibt den Entwurf, wenn er es soll (`shouldWrite`); `leaving`: Der Abschnitt wird gerade verlassen. */
   async function save(leaving = false): Promise<void> {
+    left ||= leaving
     if (busy.value) return void (again = true)
     const config = draft.value
     const state = { base: base.value, conflict: !!conflict.value, problem: rootProblem.value }
-    if (!config || !shouldWrite({ ...state, draft: config, rootChecked: rootChecked.value, leaving })) return
+    if (!config || !shouldWrite({ ...state, draft: config, rootChecked: rootChecked.value, leaving: left })) return
     failure.value = undefined
     try {
       await run(() => write(config))
@@ -151,7 +155,14 @@ export function useConfigDraft(services: ConfigDraftServices) {
     }
     if (!again) return
     again = false
-    await save(leaving)
+    await save()
+  }
+
+  /** Was nach dem letzten Schreiben ungeschrieben blieb: der Fehler, eine offene Wahl oder ein ungültiger Wert. */
+  function unwritten(): string | undefined {
+    if (!dirty.value) return undefined
+    if (failure.value) return failure.value
+    return conflict.value ? 'conflict' : 'invalid'
   }
 
   return {
@@ -168,6 +179,7 @@ export function useConfigDraft(services: ConfigDraftServices) {
     reload,
     keepEditing,
     addColumn,
-    save
+    save,
+    unwritten
   }
 }

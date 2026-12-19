@@ -34,3 +34,4 @@ Plan: Entscheidungen 4, 8, 11. Entwürfe: `AbschnittWorkflow.vue`, `AbschnittVor
 ## Comments
 
 - 2026-12-19: Gebaut in Welle 2, Prüfung am Ende. Commits bd61b1696, f21231bf0, 93c20108a, daf38d1cf, 2e9f7fd12, 3d9f43077, 60a03f2a7, 6d428442a (Merge b9cee0c85). Abweichungen: Einen Befehl „Workflow konfigurieren“ im Register gibt es nicht, nur der Knopf im Feature Backlog führt zur Seite. Verlassen bei offener Frage nach den Vorgaben antwortet „Ja, mit anlegen“ (zur Bestätigung beim Produktverantwortlichen). Plugin-Slot `folderSettings` bleibt ohne Anzeige.
+- 2026-12-19: Entscheidung des Produktverantwortlichen (Plan, Entscheidung 18): Verlassen bei offener Frage nach den Vorgaben speichert nur diese Vorlage („Nein“), nicht mehr „Ja, mit anlegen“. Nach „Abbrechen“ speichert das Verlassen nichts und legt keine Vorgaben an. Umgesetzt im Review-Fix (`use-template-autosave.ts`).

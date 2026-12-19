@@ -3,8 +3,8 @@
  * Abschnitt „Workflow › Board“ der Seite Einstellungen (app-rahmen/90, Entscheidungen 4, 8 und 11; Entwurf
  * `AbschnittWorkflow.vue` aus app-rahmen/83): Ort der Konfiguration, Pfad im Ordner, Spalten, Status-Zuordnung,
  * Session-Start und Worktrees in Zeilen, mit den Teilen des früheren Dialogs „Workflow konfigurieren“. Laden, Schreiben
- * nach der Frist, Pfad beim Verlassen des Feldes und das Zustandswort: `composables/use-board-section.ts`. Die Geltung
- * „Dieser Ordner“ steht im Kopf der Seite.
+ * nach der Frist, Pfad beim Verlassen des Feldes und das Zustandswort: `composables/use-board-section.ts`; ohne
+ * Konfiguration steht nur das Zustandswort. Die Geltung „Dieser Ordner“ steht im Kopf der Seite.
  */
 import { MAX_COLUMNS } from '../../../../shared/workflow/config'
 import { useBoardSection } from '../../composables/use-board-section'
@@ -67,4 +67,5 @@ const committed = (event: Event): void => commitRoot((event.target as HTMLInputE
     <ConfigSessionSection :config="draft" @change="change" />
     <ConfigWorktreeSection :config="draft" :environment-name="environmentName" @change="change" />
   </div>
+  <p v-else-if="state" class="settings-section-state" role="status">{{ state.word }}</p>
 </template>

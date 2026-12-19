@@ -59,7 +59,7 @@ describe('ConfigTemplatesTab: sofort speichern (app-rahmen/90, Entscheidung 4)',
     wrapper.unmount()
   })
 
-  it('verlässt man den Abschnitt, solange die Frage offen ist, geht die Änderung nicht verloren: „Ja, mit anlegen“', async () => {
+  it('verlässt man den Abschnitt, solange die Frage offen ist, speichert es nur diese Vorlage (Entscheidung 18)', async () => {
     const { wrapper, api, files } = mountTab()
     await itemNamed(wrapper, 'Grilling').trigger('click')
     await prompt(wrapper).setValue('Grilling, aber gründlich')
@@ -69,18 +69,32 @@ describe('ConfigTemplatesTab: sofort speichern (app-rahmen/90, Entscheidung 4)',
     await settle()
     expect(api.workflow.saveTemplate).toHaveBeenCalledTimes(1)
     expect([...files.values()].find(({ prompt: text }) => text === 'Grilling, aber gründlich')).toBeDefined()
-    // Die vorgeschlagene Antwort: Die übrigen Vorgaben kommen mit, kein Einstieg verliert etwas.
-    expect(api.workflow.seedTemplates).toHaveBeenCalledWith({ origin: 'local' })
+    // „Nein, nur diese Vorlage“: Die übrigen Vorgaben legt nur an, wer es ausdrücklich wählt.
+    expect(api.workflow.seedTemplates).not.toHaveBeenCalled()
   })
 
-  it('verlässt man den Abschnitt vor der Frist bei der ersten Datei, fragt niemand mehr: auch dann „Ja, mit anlegen“', async () => {
+  it('verlässt man den Abschnitt vor der Frist bei der ersten Datei, fragt niemand mehr: auch dann nur diese Vorlage', async () => {
     const { wrapper, api } = mountTab()
     await itemNamed(wrapper, 'Grilling').trigger('click')
     await prompt(wrapper).setValue('Grilling, sofort')
     wrapper.unmount()
     await settle()
     expect(api.workflow.saveTemplate).toHaveBeenCalledTimes(1)
-    expect(api.workflow.seedTemplates).toHaveBeenCalledWith({ origin: 'local' })
+    expect(api.workflow.seedTemplates).not.toHaveBeenCalled()
+  })
+
+  it('nach „Abbrechen“ speichert das Verlassen nichts und legt keine Vorgaben an (Entscheidung 18)', async () => {
+    const { wrapper, api } = mountTab()
+    await itemNamed(wrapper, 'Grilling').trigger('click')
+    await prompt(wrapper).setValue('Grilling, aber gründlich')
+    await afterDelay()
+    await named(wrapper, 'Abbrechen')!.trigger('click')
+    expect(wrapper.find('#templates-seed-ask').exists()).toBe(false)
+    await prompt(wrapper).setValue('Grilling, doch anders')
+    wrapper.unmount()
+    await settle()
+    expect(api.workflow.saveTemplate).not.toHaveBeenCalled()
+    expect(api.workflow.seedTemplates).not.toHaveBeenCalled()
   })
 
   it('was während des Schreibens getippt wird, bleibt und schreibt danach', async () => {

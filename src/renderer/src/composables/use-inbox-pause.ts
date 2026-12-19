@@ -7,7 +7,8 @@ import { useInboxDelivery } from '../stores/inbox-delivery'
 /**
  * Pausieren, Notstopp und Pause je Agent der Inbox (app-rahmen/88, Plan Entscheidung 12): Kopfzeile und
  * Agentenverzeichnis lösen dieselben Befehle aus. Solange einer läuft, sperrt `busy` die Knöpfe; scheitert er,
- * steht `failed`.
+ * steht `failed`. Bis die Zustellungen geladen sind, sperrt `blocked` Pausieren und Notstopp: Pausieren schreibt die
+ * ganzen Einstellungen und schriebe sonst die Platzhalter über die gespeicherten Grenzen.
  */
 export function useInboxPause() {
   const delivery = useInboxDelivery()
@@ -16,23 +17,30 @@ export function useInboxPause() {
   const busy = ref(false)
   const failed = ref(false)
   const paused = computed(() => delivery.snapshot.settings.paused)
+  const blocked = computed(() => busy.value || !delivery.loaded)
 
   async function run(command: () => Promise<DeliveryCommandResult>): Promise<void> {
+    if (busy.value) return
     busy.value = true
-    failed.value = 'reason' in (await command())
-    busy.value = false
+    try {
+      failed.value = 'reason' in (await command())
+    } finally {
+      busy.value = false
+    }
   }
   function agentPaused(id: string): boolean {
     return !!delivery.snapshot.pausedAgents?.includes(id)
   }
-  function toggle(): Promise<void> {
-    return run(() => delivery.configure({ ...delivery.snapshot.settings, paused: !paused.value }))
+  async function toggle(): Promise<void> {
+    if (blocked.value) return
+    await run(() => delivery.configure({ ...delivery.snapshot.settings, paused: !paused.value }))
   }
   function toggleAgent(id: string): Promise<void> {
     return run(() => delivery.manage({ action: 'agent', recipient: id, paused: !agentPaused(id) }))
   }
   /** Der Notstopp wirkt erst nach der Rückfrage. */
   async function stop(): Promise<void> {
+    if (blocked.value) return
     const labels = t.value.inbox.delivery.settings
     const confirmed = await dialogs.confirm({
       title: labels.emergency,
@@ -42,5 +50,5 @@ export function useInboxPause() {
     })
     if (confirmed) await run(() => delivery.manage({ action: 'emergency' }))
   }
-  return { busy, failed, paused, agentPaused, toggle, toggleAgent, stop }
+  return { busy, blocked, failed, paused, agentPaused, toggle, toggleAgent, stop }
 }

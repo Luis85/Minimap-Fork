@@ -24,11 +24,12 @@ afterEach(() => {
   mounted = undefined
 })
 
-function show(
-  options: { snapshot?: Partial<DeliverySnapshot>; ready?: boolean; action?: string; language?: Language } = {}
-) {
+type ShowOptions = { snapshot?: Partial<DeliverySnapshot>; ready?: boolean; action?: string; language?: Language }
+
+/** `unloaded`: Die Zustellungen sind noch nicht geladen, es gelten nur die Platzhalter des Stores. */
+function show(options: ShowOptions & { unloaded?: boolean } = {}) {
   const pinia = createPinia()
-  useInboxDelivery(pinia).snapshot = { ...base, ...options.snapshot }
+  if (!options.unloaded) useInboxDelivery(pinia).snapshot = { ...base, ...options.snapshot }
   const result = mountWithApp(InboxToolbar, {
     pinia,
     attach: true,
@@ -135,6 +136,12 @@ describe('Menü der Kopfzeile', () => {
     const { wrapper } = show({ ready: false })
     for (const name of ['data-inbox-pause', 'data-inbox-stop', 'data-inbox-more'])
       expect(wrapper.get(`[${name}]`).attributes('disabled')).toBeDefined()
+  })
+
+  it('bis die Zustellungen geladen sind, sind Pausieren, Notstopp und Menü gesperrt: Platzhalter schreiben nichts', () => {
+    const { wrapper } = show({ unloaded: true })
+    for (const name of ['data-inbox-pause', 'data-inbox-stop', 'data-inbox-more'])
+      expect(wrapper.get(`[${name}]`).attributes('disabled'), name).toBeDefined()
   })
 
   it('die Aktion des Reiters steht vor den Aktionen der Inbox und bleibt kein Primärknopf', () => {

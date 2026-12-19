@@ -6,9 +6,10 @@
  * Wahl zwischen „Neu laden“ und „Weiter bearbeiten“ hält das Schreiben auf; „Weiter bearbeiten“ schreibt danach.
  *
  * Das Zustandswort: der Fehler des letzten Schreibens, sonst „Nicht gespeichert“, solange ein ungültiger Wert eine
- * Änderung aufhält. Ein Fehlschlag beim Verlassen, den kein Abschnitt mehr zeigt, steht im Protokoll.
+ * Änderung aufhält, und „Nicht geladen“ ohne Konfiguration. Was beim Verlassen ungeschrieben bleibt (Fehlschlag,
+ * offene Wahl, ungültiger Wert), zeigt kein Abschnitt mehr: Es steht im Protokoll (`useSaveSoon`).
  */
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import { useEnvironmentStore } from '../stores/environment'
@@ -17,6 +18,8 @@ import { boardStateOf } from '../workflow/config-dialog'
 import { useConfigDraft } from './use-config-draft'
 import { useMessages } from './use-i18n'
 import { useSaveSoon } from './use-save-soon'
+
+const OPERATION = 'Workflow-Konfiguration speichern'
 
 export function useBoardSection() {
   const board = useWorkflowStateStore()
@@ -28,14 +31,15 @@ export function useBoardSection() {
     saveConfig: (config) => board.saveConfig(config)
   })
 
-  // Vor `useSaveSoon`: Dessen Schreiben beim Aushängen weiß so, dass der Abschnitt verlassen wird.
-  let leaving = false
-  onBeforeUnmount(() => (leaving = true))
-  const saver = useSaveSoon(() => void form.save(leaving))
+  const saver = useSaveSoon((leaving) => form.save(leaving), {
+    operation: OPERATION,
+    unwritten: form.unwritten
+  })
   watch(form.draft, () => saver.soon())
   // Kam die Frist vor dem Ende der Prüfung des Ordners, schreibt die Prüfung nach.
   watch(form.rootChecked, (checked) => checked && form.dirty.value && saver.soon())
-  watch(form.failure, (failure) => failure && reportError('Workflow-Konfiguration speichern', failure))
+  // Solange der Abschnitt zu sehen ist; danach meldet `useSaveSoon`.
+  watch(form.failure, (failure) => failure && reportError(OPERATION, failure))
 
   function keepEditing(): void {
     form.keepEditing()
@@ -55,16 +59,18 @@ export function useBoardSection() {
     .then((environment) => (environmentName.value = environment?.name ?? ''))
 
   const state = computed(() =>
-    boardStateOf(
-      {
-        failure: form.failure.value,
-        dirty: form.dirty.value,
-        draft: form.draft.value,
-        rootChecked: form.rootChecked.value,
-        problem: form.rootProblem.value
-      },
-      t.value.settingsPage
-    )
+    form.draft.value === undefined
+      ? { word: t.value.settingsPage.notLoaded, failed: false }
+      : boardStateOf(
+          {
+            failure: form.failure.value,
+            dirty: form.dirty.value,
+            draft: form.draft.value,
+            rootChecked: form.rootChecked.value,
+            problem: form.rootProblem.value
+          },
+          t.value.settingsPage
+        )
   )
 
   return { ...form, keepEditing, commitRoot, environmentName, state }
