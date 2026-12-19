@@ -101,6 +101,7 @@ function blockItems(id: string, block: NativeBlock, words: Words, locale: string
     case 'code':
     case 'math':
     case 'diagram':
+    case 'media':
       break
   }
   const text = blockText(block)

@@ -14,6 +14,7 @@ import {
   COMPOSE_LIMITS,
   composeNodesSchema,
   composePayloadOf,
+  leafOf,
   leavesOf,
   type ComposeLeaf,
   type ComposeNode
@@ -64,6 +65,7 @@ function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> 
       ? breach(`${path}/step`, 'too_many')
       : undefined
   }
+  if (leaf.kind === 'text') return undefined
   const entries = leaf.kind === 'choice' ? leaf.options : leaf.items
   const field = leaf.kind === 'choice' ? 'options' : 'items'
   const twice = firstRepeat(entries.map((entry) => entry.id))
@@ -72,6 +74,13 @@ function leafProblem(leaf: ComposeLeaf, path: string): Refusal<'invalid_input'> 
     if (!leaf.options.some((option) => option.id === leaf.recommendedId))
       return breach(`${path}/recommendedId`, 'known_option')
   return undefined
+}
+
+/** Der Zeitrahmen eines Plans (Ticket 43) nennt, wenn überhaupt, ein Slider-Blatt desselben Baums. */
+function limitProblem(nodes: readonly ComposeNode[], leaf: ComposeLeaf, path: string) {
+  const from = leaf.kind === 'plan' ? leaf.limit?.leafId : undefined
+  if (from === undefined || leafOf(nodes, from)?.kind === 'slider') return undefined
+  return breach(`${path}/limit/leafId`, 'known_option')
 }
 
 /**
@@ -84,9 +93,11 @@ function leafCountProblem(children: readonly ComposeNode[]): Refusal<'invalid_in
   return count > COMPOSE_LIMITS.leaves ? breach('/content/children', 'too_many') : undefined
 }
 
-/** Die Fachregel, die ein Blatt oder ein Datenknoten (Ticket 37) an seiner Stelle bricht. */
-const placeProblem = ({ leaf, data, path }: ReturnType<typeof placesOf>[number]) =>
-  leaf ? leafProblem(leaf, path) : data && dataNodeProblem(data, path)
+/** Die Fachregel, die ein Blatt (auch der Zeitrahmen eines Plans) oder ein Datenknoten (Ticket 37) bricht. */
+const placeProblem =
+  (nodes: readonly ComposeNode[]) =>
+  ({ leaf, data, path }: ReturnType<typeof placesOf>[number]) =>
+    leaf ? (leafProblem(leaf, path) ?? limitProblem(nodes, leaf, path)) : data && dataNodeProblem(data, path)
 
 export const composeType: QuickType<'compose', ComposeContent> = {
   type: 'compose',
@@ -97,7 +108,7 @@ export const composeType: QuickType<'compose', ComposeContent> = {
     if (twice !== undefined) return breach(places[twice]?.path ?? '/content/children', 'unique_ids')
     const counted = leafCountProblem(children)
     if (counted) return counted
-    return places.map(placeProblem).find((problem) => problem !== undefined)
+    return places.map(placeProblem(children)).find((problem) => problem !== undefined)
   },
   title: (content) => content.title,
   checkAnswer(content, payload, base) {
