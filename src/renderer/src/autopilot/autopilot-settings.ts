@@ -1,9 +1,10 @@
 /**
- * Der Reiter „Einstellungen“ im Dialog „Autopilot“ (always-on-agents/08, Spec
- * Q3, Q15, Q16, Q26, Q31, Q35, Q39): der Entwurf, der erst mit „Übernehmen“
- * gilt, die Auswahl der Auslöserspalte, Features und Epics, Vorlagen und der
+ * Der Abschnitt Autopilot der Seite Einstellungen (always-on-agents/08, Spec
+ * Q3, Q15, Q16, Q26, Q35, Q39; app-rahmen/89, früher der Reiter „Einstellungen“
+ * im Dialog): der Entwurf, den der Abschnitt nach der Frist schreibt, die
+ * Auswahl der Auslöserspalte, Features und Epics, Vorlagen und der
  * Berechtigungsmodus. Der Schalter gehört nicht zum Entwurf: „Einschalten“ und
- * „Ausschalten“ wirken sofort (Q39), und „Übernehmen“ ändert ihn nie.
+ * „Ausschalten“ im Dialog wirken sofort (Q39), und der Abschnitt ändert ihn nie.
  * Reine Funktionen.
  */
 import {
@@ -29,7 +30,7 @@ import { templateOrigins, type SessionTemplate, type TemplateOrigin } from '../.
 import { m } from '../composables/use-i18n'
 import { columnTitleOf } from './autopilot-view'
 
-/** Alles, was der Reiter „Einstellungen“ einstellt: die Konfiguration ohne Schalter. */
+/** Alles, was der Abschnitt Autopilot einstellt: die Konfiguration ohne Schalter. */
 export type AutopilotDraft = Omit<AutopilotConfig, 'on'>
 
 export function draftOf({ on: _on, ...settings }: AutopilotConfig): AutopilotDraft {
@@ -58,7 +59,7 @@ export function isDraftDirty(draft: AutopilotDraft, saved: AutopilotConfig): boo
   return normalized(draft) !== normalized(draftOf(saved))
 }
 
-/** Was „Übernehmen“ speichert: der Entwurf mit dem Schalter, wie er gespeichert ist. */
+/** Was der Abschnitt speichert: der Entwurf mit dem Schalter, wie er gespeichert ist. */
 export function appliedConfig(draft: AutopilotDraft, saved: AutopilotConfig): AutopilotConfig {
   return { ...draft, on: saved.on }
 }

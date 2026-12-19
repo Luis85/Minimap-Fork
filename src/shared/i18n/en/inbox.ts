@@ -36,7 +36,6 @@ export const inbox: typeof German = {
   },
   title: 'Inbox',
   agents: 'Agents',
-  settings: 'Settings',
   newChat: 'New conversation',
   newAgent: 'Create agent',
   filters: {

@@ -15,10 +15,6 @@ export const sessionDialogs = {
       newTerminalSession: 'Neue Terminal-Session',
       preference: 'Bevorzugte Session-Art',
       settings: 'Einstellungen',
-      save: 'Speichern',
-      nativeDescription:
-        'Wähle im Chat Claude Code mit deiner lokalen Anmeldung oder Codex. Codex benötigt Windows x64, eine kompatible Codex CLI und ein ChatGPT-Konto mit Codex-Zugang.',
-      terminalDescription: 'Du arbeitest im Terminal mit Claude Code. Dafür muss Claude Code installiert sein.',
       alternative: 'Du kannst unter „Session-Art“ eine Agenten-Session wählen.',
       chooseFolder: 'Arbeitsordner wählen',
       missingFolder: 'Der gewählte Worktree ist nicht verfügbar. Wähle einen vorhandenen Arbeitsordner.',

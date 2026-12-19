@@ -9,7 +9,7 @@
  * (`SidebarFeatureList.vue`, app-rahmen/70; `SidebarWorkflowList.vue`, app-rahmen/71). Jeder Bereich beginnt mit seiner
  * Kopfzeile (`SidebarHeading.vue`, app-rahmen/66): Name und Aktionen; die Region heißt
  * nach ihr. Solange die Seite Einstellungen steht, zeigt sie deren Gliederung
- * (`SettingsOutline.vue`, app-rahmen/75). Was Baum und Explorer auslösen, führt sie selbst aus
+ * (`SettingsNavigation.vue`, app-rahmen/84). Was Baum und Explorer auslösen, führt sie selbst aus
  * (`use-sidebar-actions.ts`, app-rahmen/51). Am rechten Rand lässt sich die Breite
  * ändern, außer im schmalen Fenster: Dort ist sie eine Schublade. `/` öffnet im Session-Baum
  * die Suche mit „Sessions“, in Dateien mit „Dateien“ (suche/07, app-rahmen/63). Ein Ribbon-Bereich einer
@@ -32,7 +32,7 @@ import { useSidebarStore } from '../../stores/sidebar'
 import { useViewStore } from '../../stores/view'
 import FileExplorer from '../explorer/FileExplorer.vue'
 import SessionTree from '../sessions/SessionTree.vue'
-import SettingsOutline from '../settings/SettingsOutline.vue'
+import SettingsNavigation from '../settings/SettingsNavigation.vue'
 import StudioPanel from '../studio/StudioPanel.vue'
 import SidebarFeatureList from './SidebarFeatureList.vue'
 import SidebarHeading from './SidebarHeading.vue'
@@ -232,7 +232,7 @@ defineExpose({ reveal, focusCurrent })
       aria-labelledby="sidebar-heading-name-settings"
     >
       <SidebarHeading area="settings" />
-      <SettingsOutline ref="settingsOutline" />
+      <SettingsNavigation ref="settingsOutline" />
     </div>
     <SidebarResizer
       v-if="!drawer.narrow"
