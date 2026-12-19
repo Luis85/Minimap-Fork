@@ -37,7 +37,7 @@ export function headerTarget(
 }
 
 /** Die Art im Sessionkopf: Quiz und Bericht nach ihrem Zweck, eine reine Information als „Übersicht“. */
-export type EntryKind = 'decision' | 'quiz' | 'report' | 'overview'
+type EntryKind = 'decision' | 'quiz' | 'report' | 'overview'
 
 export const entryKindOf = (item: FrameItem): EntryKind =>
   item.purpose ?? (item.state === 'published' ? 'overview' : 'decision')
