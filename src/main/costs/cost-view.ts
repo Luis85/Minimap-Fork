@@ -74,9 +74,19 @@ class CostsOfWindow implements Disposable {
 
 const emptyBoard = (root: string): WorkflowSnapshot => ({ root, features: [], tickets: [], unreadable: [] })
 
+/** Der Stand als Text ohne Zähler, je Stand einmal gerechnet: Der vorige wird so nicht bei jedem Lesen neu geschrieben. */
+const texts = new WeakMap<CostData, string>()
+function textOf(data: CostData): string {
+  let text = texts.get(data)
+  if (text === undefined) {
+    text = JSON.stringify({ ...data, revision: 0 })
+    texts.set(data, text)
+  }
+  return text
+}
+
 /** Gleich bis auf den Zähler. */
-const sameData = (a: CostData, b: CostData): boolean =>
-  JSON.stringify({ ...a, revision: 0 }) === JSON.stringify({ ...b, revision: 0 })
+const sameData = (a: CostData, b: CostData): boolean => textOf(a) === textOf(b)
 
 export function createCostView(parts: CostViewParts) {
   const { registry, scopeOf, log } = parts
@@ -96,10 +106,12 @@ export function createCostView(parts: CostViewParts) {
   }
 
   async function read(environment: AbsolutePath): Promise<CostData> {
-    const config = await orElse(() => parts.configOf(environment), { root: '', epics: [] }, 'Konfiguration')
-    const [bookRead, board, sessions, others] = await Promise.all([
+    // Nur das Board braucht die Konfiguration; die Transkripte liest das Kostenbuch derweil schon.
+    const configRead = orElse(() => parts.configOf(environment), { root: '', epics: [] }, 'Konfiguration')
+    const [config, bookRead, board, sessions, others] = await Promise.all([
+      configRead,
       parts.book.refresh(environment),
-      orElse(() => parts.boardOf(environment, config.root), emptyBoard(config.root), 'Board'),
+      configRead.then(({ root }) => orElse(() => parts.boardOf(environment, root), emptyBoard(root), 'Board')),
       orElse(() => parts.sessionsOf(environment), [], 'Sessions'),
       orElse(() => parts.team.others(environment), [], 'Momentaufnahmen')
     ])

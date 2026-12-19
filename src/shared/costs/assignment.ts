@@ -182,11 +182,17 @@ export function assignCosts(input: AssignmentInput): CostAssignment {
     result.folder.push(id)
     count(result, id, place)
   }
+  // Die Sessions je kanonischer Kennung, einmal gerechnet statt je gestarteter Session über alle.
+  const byCanonical = new Map<string, SessionId[]>()
+  for (const id of sessions) {
+    const key = canonical(id)
+    byCanonical.set(key, [...(byCanonical.get(key) ?? []), id])
+  }
   for (const id of sessions) {
     const parent = result.sessions[id]?.startedFrom
     if (!parent) continue
-    for (const starter of sessions)
-      if (starter !== id && canonical(starter) === canonical(parent)) result.sessions[starter]?.started.push(id)
+    for (const starter of byCanonical.get(canonical(parent)) ?? [])
+      if (starter !== id) result.sessions[starter]?.started.push(id)
   }
   return result
 }
