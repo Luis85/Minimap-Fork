@@ -5,6 +5,7 @@ import { useNativeHandoff, type HandoffProps } from '../../composables/use-nativ
 import NativeHandoffForm from './NativeHandoffForm.vue'
 import NativeHandoffLinks from './NativeHandoffLinks.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import { scopeHeading, scopeSourceLine } from '../../sessions/native-handoff-scope'
 const props = defineProps<HandoffProps>()
 const emit = defineEmits<{ close: [] }>()
 const messages = useMessages()
@@ -28,12 +29,19 @@ const {
   failure,
   label,
   prepare,
-  confirm
+  confirm,
+  pinned,
+  changed,
+  words
 } = form
 const links = computed(() => (created.value ? [created.value] : (info.value?.links ?? [])))
 const reviewing = computed(() => !!preview.value && !created.value)
 const paused = computed(() => props.snapshot.phase === 'active')
-const problem = computed(() => (stale.value ? t.value.changed : long.value ? t.value.tooLong : failure.value))
+const problem = computed(() => {
+  if (stale.value) return t.value.changed
+  if (changed.value) return t.value.scopeChanged
+  return long.value ? t.value.tooLong : failure.value
+})
 const name = computed(() => target.value && label(target.value))
 const description = computed(() => (terminal.value ? t.value.cli : t.value.mode))
 const action = computed(() => (terminal.value ? t.value.send : t.value.confirm))
@@ -46,6 +54,12 @@ const action = computed(() => (terminal.value ? t.value.send : t.value.confirm))
       <strong>{{ name }}</strong>
       <code>{{ place?.path }}</code>
       <p>{{ description }}</p>
+      <ul v-if="pinned.length" class="chosen" :aria-label="t.chosen">
+        <li v-for="item in pinned" :key="item.key">
+          <strong>{{ scopeHeading(item, words) }}</strong>
+          <span v-for="source in item.sources" :key="source.sourceId">{{ scopeSourceLine(source, words) }}</span>
+        </li>
+      </ul>
       <pre>{{ content }}</pre>
       <p v-if="!terminal">{{ files.join(' · ') }}</p>
       <p>{{ t.sensitive }}</p>
@@ -105,6 +119,21 @@ p {
 }
 .buttons {
   justify-content: flex-end;
+}
+.chosen {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chosen li {
+  display: grid;
+  gap: 2px;
+}
+.chosen span {
+  color: var(--muted);
+  font-size: var(--text-s);
 }
 [role='alert'] {
   color: var(--red);

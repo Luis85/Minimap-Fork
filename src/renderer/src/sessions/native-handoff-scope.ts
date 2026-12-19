@@ -1,0 +1,164 @@
+/**
+ * Übergabe im Gespräch (native-agent-sessions/52): welche Ergebnisse und Belege aus dem Verlauf wählbar sind, wie
+ * die gewählten in den Übergabetext kommen und wann eine geprüfte Vorschau nicht mehr gilt. Gewählt wird je Block
+ * oder je Beleg einer Datenzeile; jeder Eintrag trägt Block-ID und Fassung, ein Beleg Quelle, Revision und Stelle.
+ * Ein Quiz ist nie wählbar: Seine Antworten sind privat (chatverlauf.md, Rendervertrag), und aus einem
+ * Interaktionsblock geht nur, was er selbst zeigt (Textalternative, ID, Fassung), nie eine Auswahl oder Antwort.
+ */
+import type { Messages } from '../../../shared/i18n'
+import type { NativeBlock } from '../../../shared/sessions/native-blocks'
+import type { NativeRow } from './native-timeline'
+import { blockText } from './native-block-view'
+import { assignment, assignmentWord, cellText, evidenceQuote, type DataBlock } from './native-data-view'
+
+type Words = { blocks: Messages['nativeChat']['blocks']; handoff: Messages['nativeHandoff'] }
+
+export type ScopeSource = {
+  sourceId: string
+  label: string
+  revision?: string | undefined
+  location?: string | undefined
+  /** Die Zuordnung als Wort; fehlt bei einer Quelle ohne Zeilenbezug. */
+  state?: string | undefined
+}
+
+export type ScopeItem = {
+  /** Block-ID oder Block-ID und Zeile, getrennt durch einen Schrägstrich. */
+  key: string
+  blockId: string
+  version: number
+  kind: NativeBlock['type']
+  evidence: boolean
+  label: string
+  /** Was der Empfänger liest: der Inhalt des Blocks oder der Beleg der Zeile. */
+  text: string
+  sources: ScopeSource[]
+}
+
+/** Was eine geprüfte Vorschau festhält: die gewählten Einträge in der Fassung, die sie zeigt. */
+export type PinnedScope = readonly Pick<ScopeItem, 'key' | 'version'>[]
+
+const LABEL = 80
+
+function firstLine(text: string) {
+  const line = text.split('\n').find((item) => item.trim()) ?? text
+  const trimmed = line.replace(/^[#>\s-]+/, '').trim()
+  return trimmed.length > LABEL ? trimmed.slice(0, LABEL - 1) + '…' : trimmed
+}
+
+function dataItems(block: DataBlock, words: Words, locale: string): ScopeItem[] {
+  const base = { blockId: block.blockId, version: block.version, kind: block.type }
+  const table: ScopeItem = {
+    ...base,
+    key: block.blockId,
+    evidence: false,
+    label: block.title,
+    text: block.alt,
+    sources: block.sources.map(({ sourceId, label, revision }) => ({ sourceId, label, revision }))
+  }
+  const rows = block.rows.flatMap((row): ScopeItem[] => {
+    const evidence = row.evidence
+    if (!evidence) return []
+    const result = assignment(block, row)
+    const name = cellText(row.cells[0] ?? null, locale) ?? words.blocks.data.missing
+    const source: ScopeSource = {
+      sourceId: evidence.sourceId,
+      label: 'source' in result ? result.source.label : evidence.sourceId,
+      revision: evidence.revision,
+      location: evidence.location,
+      state: assignmentWord(result, words.blocks.data)
+    }
+    return [
+      {
+        ...base,
+        key: block.blockId + '/' + row.rowId,
+        evidence: true,
+        label: block.title + ' · ' + name,
+        text: evidenceQuote(block, row, words.blocks.data, locale),
+        sources: [source]
+      }
+    ]
+  })
+  return [table, ...rows]
+}
+
+function blockItems(block: NativeBlock, words: Words, locale: string): ScopeItem[] {
+  switch (block.type) {
+    case 'data':
+      return dataItems(block, words, locale)
+    case 'unsupported':
+      return []
+    case 'interaction':
+      if (block.kind === 'quiz') return []
+      break
+    case 'markdown':
+    case 'code':
+    case 'math':
+    case 'diagram':
+      break
+  }
+  const text = blockText(block)
+  const reference = block.type === 'interaction' ? [`${block.interactionId} · ${block.interactionVersion}`] : []
+  return [
+    {
+      key: block.blockId,
+      blockId: block.blockId,
+      version: block.version,
+      kind: block.type,
+      evidence: false,
+      label: firstLine(block.type === 'interaction' ? block.alt : text),
+      text: [text, ...reference].join('\n'),
+      sources: []
+    }
+  ]
+}
+
+/** Die wählbaren Einträge in der Reihenfolge des Verlaufs: nur fertige Blöcke des Agenten. */
+export function scopeCandidates(rows: readonly NativeRow[], words: Words, locale: string): ScopeItem[] {
+  return rows.flatMap((row) =>
+    row.kind === 'block' && row.block.author === 'agent' && row.block.status === 'complete'
+      ? blockItems(row.block, words, locale)
+      : []
+  )
+}
+
+const chosen = (items: readonly ScopeItem[], keys: readonly string[]) => items.filter((item) => keys.includes(item.key))
+
+export function scopeSourceLine(source: ScopeSource, words: Words) {
+  const data = words.blocks.data
+  return [
+    `${data.source}: ${source.label}`,
+    source.revision ? `${data.revision} ${source.revision}` : undefined,
+    source.location,
+    source.state
+  ]
+    .filter((part) => part !== undefined)
+    .join(' · ')
+}
+
+/** Der Kopf eines Eintrags: Art, Name, Block und Fassung. */
+export function scopeHeading(item: ScopeItem, words: Words) {
+  const { block, version } = words.handoff
+  return `${words.blocks.kind[item.kind]} · ${item.label} · ${block} ${item.blockId} · ${version} ${item.version}`
+}
+
+/**
+ * Der Teil des Übergabetexts aus den gewählten Einträgen, in der Reihenfolge des Verlaufs. Ein Beleg nennt seine
+ * Quelle schon im Text; eine Datensicht hängt ihre Quellen an.
+ */
+export function scopeText(items: readonly ScopeItem[], keys: readonly string[], words: Words): string {
+  return chosen(items, keys)
+    .map((item) => {
+      const sources = item.evidence ? [] : item.sources.map((source) => scopeSourceLine(source, words))
+      return [scopeHeading(item, words), item.text, ...sources].join('\n')
+    })
+    .join('\n\n')
+}
+
+/** Hält die gewählten Einträge in ihrer Fassung für die Vorschau fest. */
+export const pinScope = (items: readonly ScopeItem[], keys: readonly string[]): ScopeItem[] => chosen(items, keys)
+
+/** Eine Vorschau gilt nicht mehr, sobald ein gewählter Eintrag fehlt oder eine andere Fassung hat. */
+export function scopeChanged(pinned: PinnedScope, items: readonly ScopeItem[]): boolean {
+  return pinned.some((entry) => items.find((item) => item.key === entry.key)?.version !== entry.version)
+}

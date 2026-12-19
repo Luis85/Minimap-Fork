@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { useNativeHandoff } from '../../composables/use-native-handoff'
+import { scopeHeading } from '../../sessions/native-handoff-scope'
 const props = defineProps<{ form: ReturnType<typeof useNativeHandoff> }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeHandoff)
@@ -19,7 +20,10 @@ const {
   label,
   snippets,
   append,
-  restore
+  restore,
+  scope,
+  candidates,
+  words
 } = props.form
 const search = ref('')
 const matches = computed(() =>
@@ -49,6 +53,14 @@ const matches = computed(() =>
       </button>
     </div>
     <label>{{ t.text }}<textarea v-model="text" rows="5" /></label>
+    <details v-if="candidates.length" class="scope">
+      <summary>{{ t.scope }} ({{ scope.length }})</summary>
+      <div class="list">
+        <label v-for="item in candidates" :key="item.key"
+          ><input type="checkbox" v-model="scope" :value="item.key" />{{ scopeHeading(item, words) }}</label
+        >
+      </div>
+    </details>
     <details>
       <summary>{{ t.files }} ({{ files.length }})</summary>
       <p>{{ t.paths }}</p>

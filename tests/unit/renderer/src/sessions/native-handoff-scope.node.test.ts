@@ -1,0 +1,100 @@
+import data from '@fixtures/native-agent-sessions/data-pilot.json'
+import { parse } from 'valibot'
+import { describe, expect, it } from 'vitest'
+import { nativeBlock, type NativeBlock } from '@src/shared/sessions/native-blocks'
+import type { BlockRow } from '@src/renderer/src/sessions/native-block-timeline'
+import type { NativeRow } from '@src/renderer/src/sessions/native-timeline'
+import { scopeCandidates, scopeChanged, scopeText, pinScope } from '@src/renderer/src/sessions/native-handoff-scope'
+import { nativeBlocks } from '@src/shared/i18n/de/native-blocks'
+import { nativeHandoff } from '@src/shared/i18n/de/native-handoff'
+
+const words = { blocks: nativeBlocks, handoff: nativeHandoff }
+const envelope = { messageId: 'm-1', author: 'agent', origin: 'provider', status: 'complete' } as const
+const row = (raw: Record<string, unknown>): BlockRow => ({
+  id: 'r-' + String(raw['blockId']),
+  kind: 'block',
+  sessionId: 's',
+  runId: 'run',
+  block: parse(nativeBlock, { ...envelope, order: 1, version: 1, ...raw }) as NativeBlock
+})
+const note = row({ blockId: 'n-1', type: 'markdown', alt: 'Befund', text: 'Befund\n\nDer Import verliert Spalten.' })
+const pilot = row(data.pilot)
+const quiz = row({
+  blockId: 'q-1',
+  type: 'interaction',
+  alt: 'Quiz zur Pilotwoche',
+  kind: 'quiz',
+  interactionId: 'pilot-quiz',
+  interactionVersion: 1
+})
+const decision = row({
+  blockId: 'i-1',
+  type: 'interaction',
+  alt: 'Entscheidung: Import zuerst',
+  kind: 'decision',
+  interactionId: 'pilot-plan',
+  interactionVersion: 2
+})
+const rows: NativeRow[] = [{ kind: 'user', id: 'u1', text: 'Frage' }, note, pilot, quiz, decision]
+const keysOf = (items: readonly { key: string }[]) => items.map((item) => item.key)
+
+describe('Übergabe im Gespräch: wählbare Ergebnisse und Belege', () => {
+  it('bietet fertige Agentenblöcke und Belege je Zeile an, ohne Quiz', () => {
+    const items = scopeCandidates(rows, words, 'de')
+    expect(keysOf(items)).toEqual(['n-1', 'd-1', 'd-1/r-1', 'd-1/r-2', 'd-1/r-3', 'i-1'])
+    expect(items.find((item) => item.key === 'n-1')?.label).toBe('Befund')
+  })
+
+  it('lässt laufende, fehlgeschlagene und eigene Blöcke weg', () => {
+    const running = row({ blockId: 'x', type: 'markdown', alt: 'x', text: 'x', status: 'streaming' })
+    const failed = row({ blockId: 'y', type: 'markdown', alt: 'y', text: 'y', status: 'failed' })
+    const own = row({ blockId: 'z', type: 'markdown', alt: 'z', text: 'z', author: 'user' })
+    expect(scopeCandidates([running, failed, own], words, 'de')).toEqual([])
+  })
+
+  it('nennt je Beleg Quelle, Revision, Stelle und Zuordnung als Wort', () => {
+    const items = scopeCandidates(rows, words, 'de')
+    const evidence = items.find((item) => item.key === 'd-1/r-3')
+    expect(evidence?.sources).toEqual([
+      expect.objectContaining({ sourceId: 'pilot', revision: '9b0d311', location: 'Zeilen 17–19' })
+    ])
+    expect(evidence?.sources[0]?.state).toBe('Ungeprüft · andere Revision')
+    const table = items.find((item) => item.key === 'd-1')
+    expect(table?.sources.map((source) => source.sourceId)).toEqual(data.pilot.sources.map((source) => source.sourceId))
+  })
+})
+
+describe('Übergabe im Gespräch: Text und Prüfung', () => {
+  it('überträgt nur gewählte Inhalte mit Block, Fassung und Quelle', () => {
+    const items = scopeCandidates(rows, words, 'de')
+    const text = scopeText(items, ['d-1/r-1', 'n-1'], words)
+    expect(text).toContain('Der Import verliert Spalten.')
+    expect(text).toContain('Block n-1 · Fassung 1')
+    expect(text).toContain('Vier Zeilen verlieren beim Einlesen eine Spalte.')
+    expect(text).toContain('Revision c41a7e2')
+    expect(text).not.toContain('Format ergänzen')
+    expect(text).not.toContain('Entscheidung')
+    expect(text.indexOf('Befund')).toBeLessThan(text.indexOf('Vier Zeilen'))
+  })
+
+  it('überträgt keine Quizantwort und kein Quiz, auch wenn danach gefragt wird', () => {
+    const items = scopeCandidates(rows, words, 'de')
+    const text = scopeText(items, ['q-1', 'i-1'], words)
+    expect(text).not.toContain('pilot-quiz')
+    expect(text).not.toContain('Quiz')
+    expect(text).toContain('Entscheidung: Import zuerst')
+    expect(text).toContain('pilot-plan')
+    expect(scopeText(items, [], words)).toBe('')
+  })
+
+  it('verlangt eine neue Prüfung, wenn sich ein gewählter Block geändert hat oder fehlt', () => {
+    const items = scopeCandidates(rows, words, 'de')
+    const pinned = pinScope(items, ['n-1', 'd-1/r-2'])
+    expect(scopeChanged(pinned, items)).toBe(false)
+    const newer = { ...note, block: { ...note.block, version: 2 } } as BlockRow
+    expect(scopeChanged(pinned, scopeCandidates([newer, pilot], words, 'de'))).toBe(true)
+    expect(scopeChanged(pinned, scopeCandidates([note], words, 'de'))).toBe(true)
+    const other = { ...decision, block: { ...decision.block, version: 3 } } as BlockRow
+    expect(scopeChanged(pinned, scopeCandidates([note, pilot, other], words, 'de'))).toBe(false)
+  })
+})

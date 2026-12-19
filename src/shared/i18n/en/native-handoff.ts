@@ -45,5 +45,10 @@ export const nativeHandoff = {
   reply: 'Add a note or paste a result from this terminal. Nothing will be sent automatically.',
   replyButton: 'Open source chat',
   replyFailed: 'Source chat is unavailable or busy. Reopen it from the project list.',
-  targetLabel: 'Handoff'
+  targetLabel: 'Handoff',
+  scope: 'Results and evidence',
+  block: 'Block',
+  version: 'Version',
+  chosen: 'Selected scope',
+  scopeChanged: 'Selected scope changed. Review the handoff again.'
 }

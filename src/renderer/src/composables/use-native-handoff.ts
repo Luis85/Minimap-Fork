@@ -11,11 +11,12 @@ import {
 } from '../../../shared/sessions/native-handoff'
 import type { Draft } from '../sessions/native-queue'
 import type { NativeRow } from '../sessions/native-timeline'
-import { useMessages } from './use-i18n'
+import { currentLocale, useMessages } from './use-i18n'
 import { api } from '../app/api'
 import { useNativeHandoffStore } from '../stores/native-handoff'
 import { providerName } from '../sessions/session-identity'
 import { MAX_PROMPT } from '../../../shared/contract/values'
+import { pinScope, scopeCandidates, scopeChanged, scopeText, type ScopeItem } from '../sessions/native-handoff-scope'
 
 type Entry = HandoffRequest['files'][number]
 export type HandoffProps = {
@@ -46,6 +47,15 @@ export function useNativeHandoff(props: HandoffProps, close: () => void) {
   const folder = ref('')
   const failure = ref('')
   const busy = ref(false)
+  // Gewählte Ergebnisse und Belege aus dem Verlauf (native-agent-sessions/52); die Vorschau hält ihre Fassung fest.
+  const scope = ref<string[]>([])
+  const pinned = shallowRef<ScopeItem[]>([])
+  const words = computed(() => ({ blocks: messages.value.nativeChat.blocks, handoff: t.value }))
+  const candidates = computed(() => scopeCandidates(props.rows, words.value, currentLocale()))
+  const body = computed(() =>
+    [text.value, scopeText(candidates.value, scope.value, words.value)].filter((part) => part.trim()).join('\n\n')
+  )
+  const changed = computed(() => !!preview.value && scopeChanged(pinned.value, candidates.value))
   let disposed = false
   onScopeDispose(() => {
     disposed = true
@@ -61,12 +71,12 @@ export function useNativeHandoff(props: HandoffProps, close: () => void) {
   const target = computed(() => choices.value.find((item) => key(item) === choice.value))
   const place = computed(() => folders.value.find((item) => item.key === folder.value))
   const terminal = computed(() => target.value?.kind === 'terminal')
-  const content = computed(() => (terminal.value ? terminalPrompt(text.value, files.value) : text.value))
+  const content = computed(() => (terminal.value ? terminalPrompt(body.value, files.value) : body.value))
   const long = computed(() => content.value.length > (terminal.value ? 30000 : MAX_PROMPT))
   const stale = computed(() => props.snapshot.sequence !== sequence || sessionId !== props.snapshot.sessionId)
-  const blocked = computed(() => props.disabled || props.snapshot.phase === 'active' || stale.value)
+  const blocked = computed(() => props.disabled || props.snapshot.phase === 'active' || stale.value || changed.value)
   const ready = computed(
-    () => !blocked.value && !busy.value && !!target.value && !!place.value && !!text.value.trim() && !long.value
+    () => !blocked.value && !busy.value && !!target.value && !!place.value && !!body.value.trim() && !long.value
   )
   function latest(kind: 'assistant' | 'user') {
     const row = props.rows.findLast((item) => item.kind === kind)
@@ -88,6 +98,7 @@ export function useNativeHandoff(props: HandoffProps, close: () => void) {
     if (!pending) return
     const data = pending.request
     text.value = data.text
+    scope.value = []
     files.value = [...data.files]
     choice.value = data.kind + ':' + data.providerId
     folder.value = folders.value.find((item) => item.path === data.folder.path)?.key ?? ''
@@ -119,6 +130,7 @@ export function useNativeHandoff(props: HandoffProps, close: () => void) {
     const { key, path } = place.value
     busy.value = true
     failure.value = ''
+    const shown = pinScope(candidates.value, scope.value)
     try {
       const result = safeParse(handoffDraft, {
         id: crypto.randomUUID(),
@@ -127,7 +139,7 @@ export function useNativeHandoff(props: HandoffProps, close: () => void) {
         kind,
         providerId: instanceId,
         folder: { key, path },
-        text: text.value,
+        text: body.value,
         files: [...files.value],
         name: (t.value.targetLabel + ' · ' + props.title).slice(0, 1000)
       })
@@ -140,8 +152,9 @@ export function useNativeHandoff(props: HandoffProps, close: () => void) {
         failure.value = t.value.missing
         return
       }
-      if (!disposed && !blocked.value)
-        preview.value = { ...result.output, ...(account ? { accountId: account.accountId } : {}), confirmed: true }
+      if (disposed || blocked.value) return
+      pinned.value = shown
+      preview.value = { ...result.output, ...(account ? { accountId: account.accountId } : {}), confirmed: true }
     } catch {
       failure.value = t.value.unavailable
     } finally {
@@ -194,6 +207,11 @@ export function useNativeHandoff(props: HandoffProps, close: () => void) {
     confirm,
     snippets,
     append,
-    restore
+    restore,
+    scope,
+    candidates,
+    pinned,
+    changed,
+    words
   }
 }
