@@ -4,8 +4,9 @@
  * eigenen, nur solange sie läuft), dass der Kern seine eigenen nicht über diesen Weg und fremde nicht über `publish`
  * nimmt, und wie Abo und Nachlesen eine abgeschaltete behandeln.
  */
-import { describe, expect, it, vi } from 'vitest'
-import type { CoreEvent } from '@src/shared/contract/events'
+import type * as v from 'valibot'
+import { describe, expect, expectTypeOf, it, vi } from 'vitest'
+import { kernelEvents, type CoreEvent, type KernelEventName } from '@src/shared/contract/events'
 import { defineMainPlugin, type PluginScope } from '@src/main/ipc/plugins/define'
 import { pluginEventCatalog, publishPluginEvent } from '@src/main/ipc/plugins/plugin-events'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
@@ -134,6 +135,19 @@ describe('Haupt-Teil: PluginScope.publish mit dem Schalter der Liste', () => {
       return scope.publish('probe.done', done)
     }
     expect(typed).toBeTypeOf('function')
+  })
+})
+
+describe('Statische Typen des Katalogs mit einer Kern-Erweiterung, die meldet', () => {
+  it('dieselbe Vereinigung wie `coreEvents` kennt Namen und Nutzlast der Probe', () => {
+    // Wie `coreEvents` in `src/shared/contract/events/index.ts`, mit der Probe statt `corePlugins`.
+    const catalog = [...kernelEvents, ...[eventProbe].flatMap((plugin) => plugin.events ?? [])]
+    type Entry = (typeof catalog)[number]
+    expectTypeOf<Entry['name']>().toEqualTypeOf<KernelEventName | 'probe.done'>()
+    expectTypeOf<v.InferOutput<Extract<Entry, { name: 'probe.done' }>['payload']>['result']>().toEqualTypeOf<
+      'passed' | 'failed'
+    >()
+    expect(catalog.map(({ name }) => name)).toContain('probe.done')
   })
 })
 
