@@ -40,3 +40,5 @@ Mit eingeschaltetem Endpunkt endet die App unter Windows wie ohne ihn: der Proze
   - Prüfung: standard · Diff von `tests/e2e` · manual
 
 ## Comments
+
+- 2026-12-19: Teil 1, die Folgefehler: `shutdown()` in `tests/e2e/support/harness.mjs` beendete die App nach 15 s nur mit `process.kill()` und startete sofort neu. Jetzt beendet `killHard` unter Windows den ganzen Prozessbaum (`taskkill /T /F`) und wartet bis zu 10 s auf das Ende des Hauptprozesses, bevor neu gestartet wird. Noch offen ist die eigentliche Ursache: warum die App unter Windows mit eingeschaltetem Endpunkt nicht binnen 15 s endet. Lokal nicht nachgestellt; der Rechner hatte nur 1,4 GB frei, ein E2E-Lauf braucht etwa 4 GB. Nächster Schritt: Schritte zum Nachstellen unter Windows, mit Protokoll des Beendens (`quit-flow.ts`, `mcp-endpoint.stop`).

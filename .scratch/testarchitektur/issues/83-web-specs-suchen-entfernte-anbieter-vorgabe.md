@@ -27,3 +27,5 @@ Die drei Specs finden die Vorgabe des Anbieters über die Beschriftung, die die 
   - Prüfung: standard · Diff von `tests/web` · manual
 
 ## Comments
+
+- 2026-12-19: Umgesetzt. Die drei Specs wählen die Vorgabe über die Zeile `[data-setting="default-provider"] select`; Speichern und `.saved` entfallen, weil die Seite seit app-rahmen/86 sofort speichert. `native-overview` prüft den Programmpfad im Abschnitt `connections`. Lokal (Windows, chromium, eigener Server auf Port 5199): `gemini-provider`, `native-overview` (2) und `native-worktree` (2) grün. WebKit nur in der CI.

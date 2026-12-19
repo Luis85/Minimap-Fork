@@ -30,3 +30,5 @@ Bei 380 px passt der Verlauf in seine Spalte, ohne waagerecht zu scrollen.
   - Prüfung: standard · Bildschirmfoto unter `## Comments` · manual
 
 ## Comments
+
+- 2026-12-19: Ursache: `.tools` unter jeder Nachricht hatte `margin-inline: -4px` (seit `1133b2146`); nach rechts gezogen ragte die Leiste 4 px aus `.transcript`. Jetzt nur noch `margin-inline-start: -4px`, bei Nutzernachrichten (rechtsbündig) keiner. In der Seitenleiste bei 380 px: `.transcript` 350/350 statt 354/350. Lokal alle sechs Fälle von `native-sidebar.web.mjs` grün (chromium; ein Fall lud beim ersten Lauf unter Last nicht und lief allein grün). WebKit und `npm run live` stehen aus.

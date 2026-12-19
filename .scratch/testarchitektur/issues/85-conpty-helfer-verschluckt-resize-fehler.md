@@ -27,3 +27,5 @@ Ein `resize` auf eine ConPTY, die gerade neu angebunden wird, ist kein Fehler im
   - Prüfung: critical · Link auf den grünen Lauf unter `## Comments` · manual
 
 ## Comments
+
+- 2026-12-19: Umgesetzt in `src/main/adapters/node-pty/win32/host.ts`: Ein gescheitertes `resize` zählt nicht mehr als verschluckter Fehler. node-pty wirft es unter Windows nur für eine schon beendete ConPTY (`Cannot resize a pty that has already exited`), und dabei geht nichts verloren; verlorene `write`, `kill` und andere zählen weiter. Unit-Test in `host.test.ts` (30/30 grün). Der E2E-Lauf unter Windows steht aus (CI).
