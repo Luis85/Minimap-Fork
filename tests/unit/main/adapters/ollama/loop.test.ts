@@ -178,8 +178,9 @@ describe('Die Schleife von Ollama', () => {
     expect(await record.ended(input.runId)).toMatchObject({ kind: 'failed', reason: 'context-full' })
   })
 
-  it('erkennt die stille Kürzung auch in der nächsten Nachricht eines Chats ohne Werkzeuge (G33)', async () => {
-    const { cwd, made, record, sessionId } = await opened({
+  // Systemprompt und Werkzeuge entstehen je Lauf neu: Nur lesen bietet weniger Werkzeuge an, der Prompt schrumpft.
+  it('vergleicht die Prompt-Tokens nur innerhalb eines Laufs, nie mit dem vorigen Lauf (G33)', async () => {
+    const { fake, cwd, made, record, sessionId } = await opened({
       script: (_, count) => ({
         lines: chatLines({ text: ['Antwort'], promptTokens: count === 0 ? 500 : 120, outputTokens: 40 })
       })
@@ -187,9 +188,11 @@ describe('Die Schleife von Ollama', () => {
     const first = startInput(sessionId, cwd, 'Erste')
     await made.native.start(first)
     expect(await record.ended(first.runId)).toMatchObject({ kind: 'completed' })
-    const second = startInput(sessionId, cwd, 'Zweite')
+    const second = startInput(sessionId, cwd, 'Zweite', { profile: 'read-only' })
     await made.native.start(second)
-    expect(await record.ended(second.runId)).toMatchObject({ kind: 'failed', reason: 'context-full' })
+    expect(await record.ended(second.runId)).toMatchObject({ kind: 'completed' })
+    const [before, after] = chatBodies(fake.requests)
+    expect((after!['tools'] as unknown[]).length).toBeLessThan((before!['tools'] as unknown[]).length)
   })
 
   it('läuft weiter, solange der Prompt mindestens so lang ist wie die vorige Runde (G33)', async () => {

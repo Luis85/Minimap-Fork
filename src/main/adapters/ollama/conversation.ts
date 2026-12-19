@@ -94,8 +94,6 @@ export function ollamaConversation(
   let closed: Promise<void> | undefined
   // Nach einem Neustart der gespeicherte des letzten Laufs (G36).
   let prompt = context.system
-  // Die Prompt-Tokens der vorigen Runde, für das Erkennen stiller Kürzung (G33).
-  const sent = { tokens: 0 }
 
   function send(body: RunBody | { kind: 'closed' }, runId?: NativeStart['runId']) {
     const event = v.safeParse(nativeEvent, { ...body, sessionId, sequence: sequence + 1, ...(runId && { runId }) })
@@ -163,7 +161,6 @@ export function ollamaConversation(
         system,
         cwd: input.config.cwd,
         context,
-        sent,
         save: () => deps.store.write(threadId, context),
         emit: (body) => send(body, run.runId),
         ask: (request) =>

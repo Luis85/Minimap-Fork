@@ -50,11 +50,6 @@ interface RunSetup {
   system: string
   cwd: AbsolutePath
   context: OllamaContext
-  /**
-   * Die Prompt-Tokens der vorigen Runde des Gesprächs (G33), auch über Läufe hinweg; die Schleife schreibt sie nach
-   * jeder Antwort fort. Nur im Speicher: Nach einem Neustart beginnt der Vergleich neu.
-   */
-  sent: { tokens: number }
   save(): Promise<boolean>
   emit(body: RunBody): void
   /** Wartet auf die Antwort; beim Unterbrechen gilt sie als abgelehnt (G16). */
@@ -172,6 +167,11 @@ interface Progress {
   steps: number
   /** Ob der Server in diesem Lauf schon antwortete. */
   answered: boolean
+  /**
+   * Die Prompt-Tokens der vorigen Runde dieses Laufs (G33), 0 vor der ersten. Nur innerhalb eines Laufs: Systemprompt
+   * und Werkzeuge entstehen je Lauf neu, im Profil „nur lesen“ etwa ohne die schreibenden; der Prompt darf schrumpfen.
+   */
+  previousPrompt: number
 }
 
 /** Die Aufrufe einer Antwort. Jeder bekommt eine Antwort, auch ein nicht ausgeführter: So bleibt der Kontext für
@@ -211,8 +211,8 @@ function account(setup: RunSetup, progress: Progress, done: OllamaChatDone, char
   const used = promptTokens + outputTokens
   const limit = setup.contextLength
   setup.emit({ kind: 'context-usage', usage: { used: Math.min(used, limit), limit } })
-  const truncated = silentlyTruncated(setup.sent.tokens, promptTokens, chars)
-  setup.sent.tokens = promptTokens
+  const truncated = silentlyTruncated(progress.previousPrompt, promptTokens, chars)
+  progress.previousPrompt = promptTokens
   return truncated || doneReason === 'length' || used >= limit
 }
 
@@ -261,7 +261,8 @@ export async function runLoop(setup: RunSetup, prompt: string): Promise<RunEnd> 
     offered: new Set(tools.map((tool) => tool.name)),
     usage: { input: 0, output: 0 },
     steps: 0,
-    answered: false
+    answered: false,
+    previousPrompt: 0
   }
   setup.context.messages.push({ role: 'user', content: prompt })
   let end: RunEnd | undefined
