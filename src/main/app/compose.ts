@@ -113,7 +113,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Der Abbau beendet jedes Terminal (und unter Windows den Helfer).
   // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY und jeder Agent bekommt MINIMAP_MCP_TOKEN und _PORT (Q9).
   const { mcpEndpoint, pty } = composeMcpEndpoint(parts, { appFiles, log, own }, () => ({ settings, broadcast }))
-  const loggedParts = logged(log, mcpEndpoint.environment)
+  const loggedParts = logged(log, mcpEndpoint.environment, appFiles)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))

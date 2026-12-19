@@ -70,4 +70,10 @@ export interface NativeAgentProvider {
   /** „Für diese Session erlauben“ hält der Hauptprozess; der Anbieter sieht nur „approve“. */
   answer(input: ProviderAnswer): Acknowledgement
   close(sessionId: SessionId): Acknowledgement
+  /**
+   * Die Session wurde gelöscht: Der Anbieter entfernt, was er selbst zu ihr hält (bei Ollama den vollen Kontext,
+   * ollama-integration/06, G10). Endet nie mit einer Ausnahme. Anbieter, deren Verlauf der fremden Laufzeit gehört,
+   * haben das nicht.
+   */
+  forget?(sessionId: SessionId, threadId: NativeSnapshot['threadId']): Promise<void>
 }

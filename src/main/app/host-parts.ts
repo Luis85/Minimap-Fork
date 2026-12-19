@@ -22,6 +22,7 @@ import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { geminiProvider } from '../adapters/gemini-provider'
 import { ollamaOn } from '../adapters/ollama'
+import { createToolRegistry, ownTools } from '../local-agent'
 import { nativeClaudeProvider } from '../adapters/claude-native'
 import { accountQuotas } from '../adapters/quota'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
@@ -170,14 +171,14 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         execPath: process.execPath,
         entry: mainEntry
       }),
-    logged: (log, environment = noEndpointVariables) => {
+    logged: (log, environment = noEndpointVariables, appFiles) => {
       const data = claudeData(platform, log, fileWatcher)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
       const agents = withAgentEnvironment(platform, environment)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
       const gemini = geminiProvider(platform, fileWatcher, { environment })
-      // Nur als Chat (G1, ADR 0029); den Port stellt ab ollama-integration/09 die Einstellung.
-      const ollama = ollamaOn(platform.id)
+      // Nur als Chat (G1, ADR 0029); den Port und `num_ctx` stellt ab ollama-integration/09 die Einstellung.
+      const ollama = ollamaOn(platform.id, undefined, appFiles && ollamaChatParts(appFiles))
       return {
         agentProvider: claude,
         additionalProviders: [gemini, ollama.instance],
@@ -188,6 +189,12 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       }
     }
   }
+}
+
+/** Kontextdateien, `AGENTS.md` und die eigenen Werkzeuge der Schleife von Ollama (ollama-integration/05, /06). */
+function ollamaChatParts(appFiles: { file(...parts: string[]): string }) {
+  const tools = () => createToolRegistry(ownTools({ files: environmentFiles, search: ripgrepTextSearch }))
+  return { folder: appFiles.file('ollama'), files: environmentFiles, tools }
 }
 
 /** Unter Windows x64 startet Codex direkt im Terminal (`directTerminal`), sonst gibt es den Baustein nicht. */

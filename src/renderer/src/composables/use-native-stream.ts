@@ -59,7 +59,7 @@ export function useNativeStream(threadId: string) {
   let messageId: string | undefined
   const timeline = createTimeline(rows)
   function append(event: NativeEvent) {
-    if (event.kind === 'context-usage') return
+    if (event.kind === 'context-usage' || event.kind === 'thinking-delta' || event.kind === 'usage') return
     if (event.kind === 'text-delta') {
       if (!messageId) {
         messageId = 'a' + event.sequence

@@ -196,6 +196,9 @@ export function createNativeSessions(
       return saved
     }
     item.dispose()
+    // Was der Anbieter selbst zur Session hält, geht mit ihr (Ollama: der volle Kontext, G10).
+    const { providerId, threadId } = item.entry.conversation.snapshot
+    void providerFor(providerId)?.forget?.(id, threadId)
     overview.changed(root)
     return saved
   }

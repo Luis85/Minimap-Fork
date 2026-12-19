@@ -40,33 +40,52 @@ export interface OllamaShow {
   contextLength?: number
 }
 
-/** Geplant für ollama-integration/06: eine Nachricht im Verlauf, den Minimap selbst hält (G10). */
-interface OllamaMessage {
-  role: 'system' | 'user' | 'assistant' | 'tool'
-  content: string
-  thinking?: string
-  toolCalls?: { id: string; name: string; arguments: Record<string, unknown> }[]
-  toolCallId?: string
-  toolName?: string
+/** Ein Werkzeugaufruf des Modells: vollständig in einem Stück, `arguments` als Objekt (Befund §3). */
+export interface OllamaToolCall {
+  id: string
+  name: string
+  arguments: Record<string, unknown>
 }
 
-/** Geplant für ollama-integration/06: `POST /api/chat` mit `stream: true`. */
-interface OllamaChatRequest {
+/** Eine Nachricht im Verlauf, den Minimap selbst hält (G10). */
+export interface OllamaMessage {
+  role: 'system' | 'user' | 'assistant' | 'tool'
+  content: string
+  thinking?: string | undefined
+  toolCalls?: OllamaToolCall[] | undefined
+  toolCallId?: string | undefined
+  toolName?: string | undefined
+}
+
+/** Ein Werkzeug für das Modell, als `{type: 'function', function}` gesendet. */
+export interface OllamaTool {
+  name: string
+  description: string
+  parameters: object
+}
+
+/** `POST /api/chat` mit `stream: true`. Ohne `tools` gehen keine Werkzeuge mit (G6), ohne `think` kein Feld. */
+export interface OllamaChatRequest {
   model: string
   messages: OllamaMessage[]
-  tools?: { name: string; description: string; parameters: Record<string, unknown> }[]
+  tools?: OllamaTool[]
   think?: boolean
-  contextLength?: number
+  /** Als `options.num_ctx`: Ohne lädt Ollama oft nur 4096 (Befund §2, G7). */
+  contextLength: number
 }
 
 /** Ein Stück des NDJSON-Streams. Ein Werkzeugaufruf kommt vollständig in einem Stück (Befund §3). */
-type OllamaChatPart =
+export type OllamaChatPart =
   | { kind: 'text'; text: string }
   | { kind: 'thinking'; text: string }
-  | { kind: 'tool-call'; id: string; name: string; arguments: Record<string, unknown> }
+  | ({ kind: 'tool-call' } & OllamaToolCall)
 
-interface OllamaChatDone {
-  doneReason: string
+/**
+ * Der Abschluss des Streams. `length`: Die Antwort stieß an `num_ctx` (Ollama meldet `done_reason: "length"`);
+ * jeder andere Grund des Servers zählt als `stop`.
+ */
+export interface OllamaChatDone {
+  doneReason: 'stop' | 'length'
   promptTokens: number
   outputTokens: number
 }
@@ -79,10 +98,12 @@ export interface OllamaApi {
   /** `POST /api/show`. Lädt kein Modell. */
   show(model: string, signal?: AbortSignal): Promise<OllamaReply<OllamaShow>>
   /**
-   * Folgt mit ollama-integration/06, hier nur die vorgesehene Form: streamt die Antwort Stück für Stück an `part`
-   * und endet mit dem Abschluss oder einem Grund. `signal` schließt die Verbindung, Ollama bricht dann ab.
+   * `POST /api/chat`: streamt die Antwort Stück für Stück an `part` und endet mit dem Abschluss oder einem Grund.
+   * `signal` schließt die Verbindung, Ollama bricht dann ab (`canceled`). Bricht die Verbindung mitten im Stream,
+   * kommt `server-gone` (Befund §4). Ein HTTP-Fehler außer 404 ist `rejected`; was er heißt, entscheidet der Aufrufer
+   * nach den Fähigkeiten des Modells, nie nach dem Text.
    */
-  chat?(
+  chat(
     request: OllamaChatRequest,
     signal: AbortSignal,
     part: (chunk: OllamaChatPart) => void

@@ -20,6 +20,60 @@ export interface OllamaServerOptions {
   crash?: boolean
   /** Bricht `/api/show` mit einem Verbindungsabbruch ab. */
   crashShow?: boolean
+  /**
+   * Die Antwort auf die `count`-te Anfrage an `/api/chat` (ab 0), statt der Aufzeichnung. `hold`: Der Stream bleibt
+   * nach den Zeilen offen, bis der Client schließt (zum Unterbrechen); `crash`: Der Server bricht danach ab.
+   */
+  script?: (request: Record<string, unknown>, count: number) => ChatScript | undefined
+}
+
+export interface ChatScript {
+  lines: string[]
+  hold?: boolean
+  crash?: boolean
+}
+
+/** Eine Antwort als NDJSON-Zeilen, im Format der Aufzeichnungen (für `script`). */
+export function chatLines(reply: {
+  text?: string[]
+  thinking?: string[]
+  calls?: { id?: string; name: string; arguments: Record<string, unknown> }[]
+  promptTokens?: number
+  outputTokens?: number
+  doneReason?: string
+  done?: boolean
+}): string[] {
+  const line = (message: object, done = false) =>
+    JSON.stringify({
+      model: 'qwen3:1.7b',
+      created_at: '2026-12-19T05:04:27Z',
+      message: { role: 'assistant', ...message },
+      done
+    })
+  const lines = [
+    ...(reply.thinking ?? []).map((thinking) => line({ content: '', thinking })),
+    ...(reply.text ?? []).map((content) => line({ content })),
+    ...(reply.calls ?? []).map((call, index) =>
+      line({
+        content: '',
+        tool_calls: [
+          { ...(call.id && { id: call.id }), function: { index, name: call.name, arguments: call.arguments } }
+        ]
+      })
+    )
+  ]
+  if (reply.done === false) return lines
+  return [
+    ...lines,
+    JSON.stringify({
+      model: 'qwen3:1.7b',
+      message: { role: 'assistant', content: '' },
+      done: true,
+      done_reason: reply.doneReason ?? 'stop',
+      prompt_eval_count: reply.promptTokens ?? 100,
+      eval_count: reply.outputTokens ?? 10
+    })
+  ]
 }
 
 interface Seen {
@@ -59,18 +113,40 @@ function refusal(request: Record<string, unknown>): [number, string] | undefined
   if (request['think'] === true && !capabilities.includes('thinking')) return [400, 'error-no-thinking.json']
 }
 
+function lastRole(request: Record<string, unknown>): unknown {
+  const messages = request['messages']
+  const last: unknown = Array.isArray(messages) ? messages.at(-1) : undefined
+  return typeof last === 'object' && last !== null && 'role' in last ? last.role : undefined
+}
+
+// Wie aufgezeichnet: nach einem Werkzeugergebnis die Antwort mit Text, sonst mit Werkzeugen der Aufruf.
 function streamFile(request: Record<string, unknown>): string {
   if (request['think'] === true) return ollamaFixture('think.ndjson')
-  if (request['tools']) return ollamaFixture('chat-tool.ndjson')
+  if (request['tools'] && lastRole(request) !== 'tool') return ollamaFixture('chat-tool.ndjson')
   return JSON.stringify(JSON.parse(ollamaFixture('roundtrip.json'))) + '\n'
 }
 
-function chat(response: ServerResponse, request: Record<string, unknown>, options: OllamaServerOptions) {
+/** Was `/api/chat` antwortet: Status und Körper, für den Fake-Server und den Port-Ersatz. */
+export function chatReply(
+  request: Record<string, unknown>,
+  options: OllamaServerOptions,
+  count: number
+): { status: number; body: string; hold?: boolean; crash?: boolean } {
   const refused = refusal(request)
-  if (refused) return send(response, refused[0], ollamaFixture(refused[1]))
+  if (refused) return { status: refused[0], body: ollamaFixture(refused[1]) }
+  const scripted = options.script?.(request, count)
+  if (scripted) return { status: 200, body: scripted.lines.map((line) => line + '\n').join(''), ...scripted }
+  if (options.crash) return { status: 200, body: ollamaFixture('abort.ndjson'), crash: true }
+  return { status: 200, body: streamFile(request) }
+}
+
+function chat(response: ServerResponse, request: Record<string, unknown>, options: OllamaServerOptions, count = 0) {
+  const reply = chatReply(request, options, count)
+  if (reply.status !== 200) return send(response, reply.status, reply.body)
   response.writeHead(200, { 'content-type': 'application/x-ndjson' })
-  if (!options.crash) return response.end(streamFile(request))
-  response.write(ollamaFixture('abort.ndjson'), () => response.socket?.destroy())
+  if (reply.crash) return response.write(reply.body, () => response.socket?.destroy())
+  if (reply.hold) return response.write(reply.body)
+  response.end(reply.body)
 }
 
 function show(response: ServerResponse, request: Record<string, unknown>, options: OllamaServerOptions) {
@@ -80,7 +156,12 @@ function show(response: ServerResponse, request: Record<string, unknown>, option
   send(response, 200, ollamaFixture(file))
 }
 
-type Handler = (response: ServerResponse, request: Record<string, unknown>, options: OllamaServerOptions) => void
+type Handler = (
+  response: ServerResponse,
+  request: Record<string, unknown>,
+  options: OllamaServerOptions,
+  count?: number
+) => void
 const routes: Record<string, Handler> = {
   'GET /api/version': (response, _, options) =>
     send(response, 200, options.foreign ? '{"status":"ok"}' : ollamaFixture('version.json')),
@@ -89,11 +170,11 @@ const routes: Record<string, Handler> = {
   'POST /api/chat': chat
 }
 
-function route(seen: Seen, response: ServerResponse, options: OllamaServerOptions) {
+function route(seen: Seen, response: ServerResponse, options: OllamaServerOptions, count: number) {
   const key = `${seen.method} ${seen.path}`
   const handler = options.foreign && key !== 'GET /api/version' ? undefined : routes[key]
   if (!handler) return send(response, 404, '404 page not found', 'text/plain')
-  handler(response, (seen.body ?? {}) as Record<string, unknown>, options)
+  handler(response, (seen.body ?? {}) as Record<string, unknown>, options, count)
 }
 
 function readBody(request: IncomingMessage): Promise<unknown> {
@@ -116,8 +197,9 @@ export async function startOllamaServer(options: OllamaServerOptions = {}) {
   const server = createServer((request, response) => {
     void readBody(request).then((body) => {
       const seen = { method: request.method ?? '', path: request.url ?? '', body }
+      const count = requests.filter((item) => item.path === '/api/chat').length
       requests.push(seen)
-      route(seen, response, options)
+      route(seen, response, options, count)
     })
   })
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))

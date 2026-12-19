@@ -3,11 +3,21 @@
  * wie `ollama-server.ts`, schon geprüft wie der Adapter, und besteht dieselbe Konformitätsprüfung
  * (`tests/agent-providers/ollama-conformance.ts`).
  */
-import type { OllamaApi, OllamaReason, OllamaShow, OllamaTag } from '../../src/main/ports/ollama-api'
+import type {
+  OllamaApi,
+  OllamaChatDone,
+  OllamaChatPart,
+  OllamaChatRequest,
+  OllamaReason,
+  OllamaReply,
+  OllamaShow,
+  OllamaTag
+} from '../../src/main/ports/ollama-api'
+import { chatBody, readChatLine } from '../../src/main/adapters/ollama/chat-wire'
 import { parseShow, parseTags } from '../../src/main/adapters/ollama/parse'
-import { ollamaFixture, type OllamaServerOptions } from './ollama-server'
+import { chatReply, ollamaFixture, type OllamaServerOptions } from './ollama-server'
 
-export interface FakeOllamaOptions extends Pick<OllamaServerOptions, 'models'> {
+export interface FakeOllamaOptions extends Pick<OllamaServerOptions, 'models' | 'script' | 'crash'> {
   /** `stopped`: Verbindung abgelehnt wie bei einem Server, der nicht läuft. */
   state?: 'running' | 'stopped'
   /** Bricht `show` mit diesem Grund ab. */
@@ -20,7 +30,36 @@ const shows: Record<string, string> = {
   'gemma3:1b': 'show-gemma3_1b.json'
 }
 
+/** Wie der Adapter: dieselbe Antwort des Fake-Servers, Zeile für Zeile gelesen, ohne Netz. */
+async function replay(
+  options: FakeOllamaOptions,
+  request: OllamaChatRequest,
+  count: number,
+  signal: AbortSignal,
+  part: (chunk: OllamaChatPart) => void
+): Promise<OllamaReply<OllamaChatDone>> {
+  if (signal.aborted) return { reason: 'canceled' }
+  const reply = chatReply(JSON.parse(JSON.stringify(chatBody(request))), options, count)
+  if (reply.status !== 200) return { reason: reply.status === 404 ? 'model-missing' : 'rejected' }
+  let calls = 0
+  let done: OllamaChatDone | undefined
+  for (const text of reply.body.split('\n').filter((line) => line.trim())) {
+    const read = readChatLine(JSON.parse(text), () => calls)
+    if (read.kind !== 'parts') return { reason: read.kind === 'refused' ? 'rejected' : 'invalid-reply' }
+    for (const chunk of read.parts) {
+      if (chunk.kind === 'tool-call') calls++
+      part(chunk)
+    }
+    done = read.done
+  }
+  if (reply.crash) return { reason: 'server-gone' }
+  if (reply.hold)
+    return new Promise((resolve) => signal.addEventListener('abort', () => resolve({ reason: 'canceled' })))
+  return done ? { value: done } : { reason: 'server-gone' }
+}
+
 export function fakeOllamaApi(options: FakeOllamaOptions = {}): OllamaApi & { state: 'running' | 'stopped' } {
+  let chats = 0
   const tags = (): OllamaTag[] => {
     const all = parseTags(JSON.parse(ollamaFixture('tags.json'))) ?? []
     if (options.models === 'none') return []
@@ -40,6 +79,10 @@ export function fakeOllamaApi(options: FakeOllamaOptions = {}): OllamaApi & { st
       const file = shows[model]
       const value: OllamaShow | undefined = file ? parseShow(JSON.parse(ollamaFixture(file))) : undefined
       return value ? { value } : ({ reason: 'model-missing' } as const)
+    },
+    async chat(request: OllamaChatRequest, signal: AbortSignal, part: (chunk: OllamaChatPart) => void) {
+      if (fake.state !== 'running') return { reason: 'server-unreachable' } as const
+      return replay(options, request, chats++, signal, part)
     }
   }
   return fake

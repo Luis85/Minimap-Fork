@@ -89,7 +89,8 @@ export function createTimeline(rows: NativeRow[]) {
     rows[index] = { id: previous?.id ?? 'e' + event.sequence, kind: 'event', event, ...results.result() }
   }
   function activity(event: NativeEvent) {
-    if (event.kind === 'context-usage') return
+    // Denkschritte und Verbrauch zeigt die Oberfläche von ollama-integration/08; bis dahin keine Zeile.
+    if (event.kind === 'context-usage' || event.kind === 'thinking-delta' || event.kind === 'usage') return
     if (event.kind === 'started') {
       reset()
       cwd = event.config.cwd
