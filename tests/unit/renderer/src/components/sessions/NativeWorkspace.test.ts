@@ -8,9 +8,9 @@ import { useRightSidebarStore } from '@src/renderer/src/stores/right-sidebar'
 import { newDraft } from '@src/renderer/src/sessions/native-queue'
 import NativeWorkspace from '@src/renderer/src/components/sessions/NativeWorkspace.vue'
 import NativeVerification from '@src/renderer/src/components/sessions/NativeVerification.vue'
-import NativeActionDialog from '@src/renderer/src/components/sessions/NativeActionDialog.vue'
+import NativeChatHeader from '@src/renderer/src/components/sessions/NativeChatHeader.vue'
 import type { NativeSessionAction } from '@src/shared/pane-menu-commands'
-import { h, ref } from 'vue'
+import { h } from 'vue'
 const snapshot = parse(nativeSnapshot, {
   sessionId: '027b2e9a-bffc-4d8c-89e2-10665685212b',
   providerId: 'claude',
@@ -30,19 +30,28 @@ function desk() {
   const draft = newDraft()
   draft.text = 'Behalten'
   const props = { draft, snapshot, cwd: '/local', title: 'Chat', capabilities: undefined, disabled: false }
-  const host = ref<InstanceType<typeof NativeActionDialog>>()
   const { wrapper } = mountWithApp(NativeWorkspace, {
     props: { ...props, busy: false, sessionId, planPanel: undefined },
-    slots: { default: () => h(NativeActionDialog, { ...props, rows: [], texts: new Map(), ref: host }) },
-    stubs: { NativeChangesDialog: true, NativeTeam: true, NativePreview: true },
+    slots: {
+      default: () =>
+        h(NativeChatHeader, { ...props, sessionId, status: 'free', viewOnly: false, rows: [], texts: new Map() })
+    },
+    stubs: {
+      NativeChangesDialog: true,
+      NativeTeam: true,
+      NativePreview: true,
+      NativeContext: true,
+      NativeChatIdentity: true
+    },
     attach: true
   })
   mounted.push(wrapper)
   const settings = useSettingsStore()
   const sidebar = useRightSidebarStore()
-  // Was das ⋯ des Feldes wählt (NativeChatHeader.test.ts), öffnet die Aktion hier.
+  // Über das ⋯ des Feldes in der Kopfzeile (native-agent-sessions/55).
   async function show(name: NativeSessionAction) {
-    host.value?.open(name, null)
+    await wrapper.get('button.pane-more').trigger('click')
+    await wrapper.get('[data-command=pane-native-' + name + ']').trigger('click')
     await flushPromises()
   }
   return { settings, wrapper, sidebar, show, draft }

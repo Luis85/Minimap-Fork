@@ -55,7 +55,12 @@ defineExpose({ showContext: (button: HTMLElement) => context.value?.show(button)
 const handle = usePaneHandle(() => props.pane)
 const highlighted = computed(() => view.isSplit && view.activePane === props.pane)
 const session = computed(() => sessions.sessions?.find(({ id }) => id === props.sessionId))
-const own = computed(() => ({ id: props.sessionId, title: props.title, status: props.status }))
+/** Die Rückfrage nennt den Titel der Session wie auf der Kachel, nicht den Ersatz der Kopfzeile. */
+const own = computed(() => ({
+  id: props.sessionId,
+  title: session.value ? session.value.title : props.title,
+  status: props.status
+}))
 const native = computed<NativePaneMenu>(() => {
   const end = nativeEnd(props.status)
   return {

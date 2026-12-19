@@ -7,6 +7,9 @@ import type { SessionStatus } from '@src/shared/session'
 import { newDraft } from '@src/renderer/src/sessions/native-queue'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import { useViewStore } from '@src/renderer/src/stores/view'
+import { single } from '@src/renderer/src/frame/layout'
+import type { PaneId } from '@src/shared/pane'
 import NativeChatHeader from '@src/renderer/src/components/sessions/NativeChatHeader.vue'
 import { mountWithApp } from '@tests/unit/mount'
 import { session } from '@tests/unit/builders'
@@ -28,9 +31,10 @@ afterEach(async () => {
   for (const wrapper of mounted.splice(0)) wrapper.unmount()
 })
 
-function header(status: SessionStatus = 'free') {
+function header(status: SessionStatus = 'free', pane?: PaneId) {
   const mountedHeader = mountWithApp(NativeChatHeader, {
     props: {
+      pane,
       sessionId,
       title: 'Chat',
       status,
@@ -62,6 +66,32 @@ describe('Kopfzeile einer Agenten-Session (native-agent-sessions/55)', () => {
       'pane-native-handoff',
       'pane-native-team',
       'pane-native-automation',
+      'pane-native-close'
+    ])
+  })
+
+  it('im Feld: dazu die Einträge des Feldes, Beenden bleibt am Ende', async () => {
+    const { wrapper, pinia } = header('free', 'p1' as PaneId)
+    const view = useViewStore(pinia)
+    await view.switchWorkspace(single('a' as PaneId, { kind: 'session', id: sessionId, reading: false }))
+    await wrapper.setProps({ pane: view.panes[0]!.id })
+    await wrapper.get('button.pane-more').trigger('click')
+    // Wie bei einer Terminal-Session auch „In die rechte Seitenleiste“.
+    expect(entries(wrapper)).toEqual([
+      'pane-rename',
+      'pane-native-preview',
+      'pane-native-handoff',
+      'pane-native-team',
+      'pane-native-automation',
+      'pane-beside',
+      'pane-right-sidebar',
+      'pane-split-right',
+      'pane-split-down',
+      'pane-maximize',
+      'pane-move',
+      'pane-balance',
+      'pane-close',
+      'pane-lock',
       'pane-native-close'
     ])
   })
