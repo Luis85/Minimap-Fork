@@ -2,7 +2,8 @@
 /**
  * Der Baustein `failure` im App-Rahmen (agent-driven-interactions/56, Q89): Dienst, Versuchsdauer und Erholung als
  * Fakten, darunter die Strategie ohne Vorauswahl; bei „Wiederholen“ die zusätzlichen Versuche und die Pause als
- * Zahlenfelder (Pfeiltasten ändern sie), ebenfalls ohne Vorgabe. Sobald der Entwurf vollständig ist, zeigt die
+ * Zahlenfelder (Pfeiltasten ändern sie), ebenfalls ohne Vorgabe; daneben steht der gewählte Wert als Wort, denn eine
+ * ungültige Eingabe wählt nichts. Sobald der Entwurf vollständig ist, zeigt die
  * Datensicht aus 37 die gerechnete Zeitachse mit dem Ausgang jedes Versuchs als Wort und darunter das Ende des
  * Ablaufs. Nichts wartet und nichts verbindet sich mit dem Dienst; gesendet wird über die Aktionen des Rahmens.
  */
@@ -97,8 +98,8 @@ const pick = (value: string) => void store.select(props.item, { leafId: FAILURE_
           :disabled="disabled"
           @input="typed(field, $event)"
         />
-        <output v-if="numberOf(field.id) === undefined" :for="field.inputId" class="quiet">
-          {{ t.interactions.compose.unset }}
+        <output :for="field.inputId" :class="{ quiet: numberOf(field.id) === undefined }">
+          {{ numberOf(field.id) ?? t.interactions.compose.unset }}
         </output>
       </div>
     </div>
@@ -164,6 +165,10 @@ const pick = (value: string) => void store.select(props.item, { leafId: FAILURE_
 
 .outcome {
   margin: 0;
+}
+
+.wait output {
+  font-variant-numeric: tabular-nums;
 }
 
 .quiet {

@@ -97,6 +97,8 @@ describe('Baustein failure im App-Rahmen', () => {
     await wrapper.get('[data-test="failure-pauseMs"]').setValue('255')
     await sync()
     expect(fake.interactions.select.mock.lastCall?.[0]).toMatchObject({ leafId: 'retries', value: 2 })
+    // 255 liegt nicht im Raster: nichts gewählt, daneben steht weiter „Nicht gesetzt“.
+    expect(wrapper.findAll('.wait output').map((output) => output.text())).toEqual(['2', 'Nicht gesetzt'])
     await wrapper.get('[data-test="failure-pauseMs"]').setValue('250')
     await sync()
     const rows = wrapper.findAll('[data-test="failure-timeline"] tbody tr').map((row) => row.text())
