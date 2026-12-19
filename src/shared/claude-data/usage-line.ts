@@ -96,6 +96,14 @@ export interface UsageFacts {
 
 const MESSAGE_TYPES = new Set(['user', 'assistant'])
 
+/** Zeilen ohne Nachricht, die Claude Code am Ende eines Laufs oder beim Abzweigen schreibt. */
+const METADATA = new Map<string, (json: Json) => UsageFacts>([
+  ['cost-state', (json) => costOf(json)],
+  ['api-request-route', (json) => routeOf(json)],
+  ['derived-from', (json) => forkOf(json)],
+  ['worktree-state', (json) => worktreeOf(json)]
+])
+
 /** Eine gelesene Zeile: das ganze Objekt für weitere Teile des Lesens (kosten/12), dazu was sie zum Verbrauch beiträgt. */
 export interface ParsedLine {
   json: Json
@@ -121,16 +129,8 @@ export function usageFactsOf(line: string): UsageFacts {
 }
 
 function factsOf(json: Json, entry: v.InferOutput<typeof lineSchema>, copied: boolean): UsageFacts {
-  switch (entry.type) {
-    case 'cost-state':
-      return costOf(json)
-    case 'api-request-route':
-      return routeOf(json)
-    case 'derived-from':
-      return forkOf(json)
-    case 'worktree-state':
-      return worktreeOf(json)
-  }
+  const metadata = entry.type === undefined ? undefined : METADATA.get(entry.type)
+  if (metadata) return metadata(json)
   const facts: UsageFacts = {}
   if (entry.cwd) facts.cwd = entry.cwd
   // Kopierte Zeilen einer Abzweigung zählen beim Ursprung, auch mit ihrem Zeitstempel.
