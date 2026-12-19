@@ -1,3 +1,6 @@
+---
+stage: build
+---
 # 09: Einstellungen für Ollama
 
 **What to build:** Unter Einstellungen → Anbieter einen Eintrag für Ollama mit Zustand, Version, Port, Standardmodell und Kontextgröße je Modell.
@@ -17,3 +20,5 @@
 - [ ] Deutsche und englische Texte; Komponententests.
 
 ## Comments
+
+- 2026-12-19, Orchestrator: gebaut in Welle 5, Prüfung am Ende. Commits e90cab3cd, 6416bd816, 403461f63, 828060458, 34f8e4a55, Merge 8b7635c54. Neue Einstellungen `ollamaPort`, `ollamaModel`, `ollamaFolderModels`, `ollamaContexts`; Route `ollama.status`. Abweichungen: die Ollama-Felder speichern sofort (wie die MCP-Gruppe), nicht über „Speichern“; der Eintrag prüft Ollama beim Erscheinen (nur `/api/version` und Modellliste); Port 1–65535; ein Kontext außerhalb des Bereichs springt ohne Hinweis zurück. `setupPolicy` und der Router-Hinweis sind unverändert in eigene Dateien gezogen (max-lines).
