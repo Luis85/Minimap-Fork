@@ -155,6 +155,11 @@ interface PluginSpec<
    * nicht, die `id` nennt den Dienst.
    */
   readonly uses?: U
+  /**
+   * Der Schalter ohne Wahl (erweiterungen/37): ohne Angabe an. Nur Kern-Erweiterungen erklären ihn, `manifestToPlugin`
+   * setzt ihn nie; ein gesetzter Eintrag in `pluginSwitches` überschreibt ihn (`switchedOff` in `./order.ts`).
+   */
+  readonly defaultSwitch?: 'on' | 'off'
   /** Ribbon-Bereiche (erweiterungen/18); bei Nutzer-Erweiterungen mit der ID `<id>.<bereich>`. */
   readonly ribbonAreas?: R
   /** Inhaltsarten der Felder (erweiterungen/08): je Art die Endungen ihrer Dateien. */

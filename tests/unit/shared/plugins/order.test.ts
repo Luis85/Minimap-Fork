@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { definePlugin } from '@src/shared/plugins/define'
-import { startOrder, switchedOrder } from '@src/shared/plugins/order'
+import { startOrder, switchedOff, switchedOrder } from '@src/shared/plugins/order'
 
 // Probe-Erweiterungen nur mit dem, was die Folge braucht (erweiterungen/05, Q22).
 const plugin = <const Id extends string, const U extends readonly string[]>(id: Id, uses: U) =>
@@ -58,5 +58,38 @@ describe('Abgeschaltete Erweiterungen (erweiterungen/07, Q11)', () => {
 
   it('unbekannte Kennungen in der Liste der abgeschalteten stören nicht', () => {
     expect(switchedOrder([plugin('a', [])], ['weg']).start).toEqual(['a'])
+  })
+})
+
+describe('Schalter mit Vorgabe (erweiterungen/37)', () => {
+  const probe = (defaultSwitch: 'on' | 'off') =>
+    definePlugin({
+      id: 'probe',
+      defaultSwitch,
+      contract: {},
+      messages: { de: {}, en: {} },
+      settings: {},
+      menuCommands: {},
+      pages: {}
+    })
+
+  it('Vorgabe aus: nie gesetzt aus, ausdrücklich an läuft', () => {
+    expect(switchedOff([probe('off')], {})).toEqual(['probe'])
+    expect(switchedOff([probe('off')], { probe: 'on' })).toEqual([])
+    expect(switchedOrder([probe('off')], switchedOff([probe('off')], {})).states.get('probe')).toEqual({ state: 'off' })
+  })
+
+  it('ohne Vorgabe an; ausdrücklich aus ist aus', () => {
+    expect(switchedOff([plugin('a', [])], {})).toEqual([])
+    expect(switchedOff([plugin('a', [])], { a: 'off' })).toEqual(['a'])
+  })
+
+  it('eine geänderte Vorgabe erreicht einen nie gesetzten Schalter, ein gesetzter bleibt', () => {
+    expect(switchedOff([probe('on')], {})).toEqual([])
+    expect(switchedOff([probe('on')], { probe: 'off' })).toEqual(['probe'])
+  })
+
+  it('Kennungen ohne Erweiterung in der Liste (Nutzer) zählen nur mit ausdrücklichem „aus“', () => {
+    expect(switchedOff([probe('off')], { zaehler: 'off', andere: 'on' })).toEqual(['zaehler', 'probe'])
   })
 })
