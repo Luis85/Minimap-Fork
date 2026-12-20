@@ -28,9 +28,10 @@ import {
   type InteractionTool
 } from '../../shared/interactions/mcp'
 import { inputBreach, refuse, type Refusal } from '../../shared/interactions/reasons'
-import { containsPath, type PathPlatform } from '../../shared/path-containment'
+import { containsPath, sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { InteractionAnswer, InteractionCaller, InteractionController } from '../ports/interaction-controller'
 import type { StudioPipePeer } from '../ports/studio-tool'
+import { agentRefusal } from './app-only'
 
 /** So lange gilt ein Token, bis es eingelöst sein muss. */
 const REDEEM_WINDOW_MS = 5 * 60_000
@@ -153,6 +154,8 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
       if (bound?.state !== 'bound') return refuse('unauthorized')
       const request = readRequest(message.tool, message.input)
       if ('reason' in request) return request
+      const appOnly = agentRefusal(request)
+      if (appOnly) return appOnly
       const stop = new AbortController()
       open.set(message.id, stop)
       try {
@@ -197,6 +200,24 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
       return { token, grant: issued }
     },
     revoke,
+    /**
+     * Die aktuelle Bindung einer Session in einer Umgebung (agent-driven-interactions/20): der jüngste eingelöste
+     * Grant als Aufrufer mit seinem Arbeitsordner, sonst `undefined`. Für Anlagen der App im Namen der Session, etwa
+     * einen Studio-Stand zur Entscheidung; ein bloß ausgegebenes Token zählt nicht.
+     */
+    boundCaller(
+      environmentId: string,
+      sessionId: SessionId
+    ): { caller: InteractionCaller; root: AbsolutePath } | undefined {
+      const bound = [...grants.values()].filter(
+        (grant) =>
+          grant.state === 'bound' &&
+          grant.sessionId === sessionId &&
+          sameFolder(grant.environmentId, environmentId, parts.platform)
+      )
+      const newest = bound.at(-1)
+      return newest && { caller: callerOf(newest), root: newest.root }
+    },
     /** Die Läufe, die gerade einen Grant halten: ausgegeben oder eingelöst, bis zum Widerruf. */
     live: (): number => grants.size,
     /**

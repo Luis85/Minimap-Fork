@@ -25,8 +25,10 @@ import type { Settings } from '../../../settings'
 import { routeInteractionAccess } from '../../routes/interaction-access'
 import { routeInteractionLinks } from '../../routes/interaction-links'
 import { routeInteractions } from '../../routes/interactions'
+import { routeStudioExchange } from '../../routes/studio-exchange'
 import { defineMainPlugin, type PluginScope } from '../define'
 import { composeInteractions, placesOf, type InteractionPorts } from './parts'
+import { studioExchangeOf } from './studio-exchange'
 
 /** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
 interface InteractionParts {
@@ -41,8 +43,11 @@ interface InteractionParts {
   scopes: Pick<ConnectionScopes, 'scopeOf'>
   /** Die globale Vorgabe `interactionsDefault` (Ticket 10) und der Skill `interactionsSkill` (Ticket 14). */
   settings: Pick<Settings, 'get' | 'onSet'>
-  /** Die Dateien der Umgebung: Lesen und Schreiben der Spezifikation bei der Übernahme (Ticket 16). */
-  files: Pick<EnvironmentFiles, 'readText' | 'update'>
+  /**
+   * Die Dateien der Umgebung: Lesen und Schreiben der Spezifikation bei der Übernahme (Ticket 16); Ordner und
+   * Dateien der Kopie ins Studio anlegen und den Stand eines Prototyps lesen (Ticket 20).
+   */
+  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder' | 'createExclusive' | 'remove'>
 }
 
 /** Baut die Dienste; was sie besitzen, endet mit dem Bereich der Erweiterung (`scope.own`). */
@@ -77,10 +82,11 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   })
   // Versionshistorie (Ticket 17): Liste und Vergleich lesen, Wiederherstellen schreibt über den Controller.
   const history = createVersionHistory(core.controller)
+  const exchange = studioExchangeOf(parts, core)
   // Verknüpfungen von Hand mit Feature und Ticket (Ticket 19): nur in den App-Daten, nie im Projekt.
   const links = createManualLinks(parts.appData)
   const linksChanged = () => broadcast(interactionLinks.changed, {})
-  return { ...core, frame, access, adoption, history, links, linksChanged }
+  return { ...core, frame, access, adoption, history, exchange, links, linksChanged }
 }
 
 export const interactionsMain = defineMainPlugin(interactionsPlugin, {
@@ -92,6 +98,11 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
       adoption: provided.adoption,
       history: provided.history,
       reviseModel: (id, model, expected) => provided.controller.reviseModel(id, model, expected),
+      interactionOf: (id) => provided.controller.book().interactions[id]
+    }),
+    studioExchange: routeStudioExchange(router, {
+      ...parts,
+      exchange: provided.exchange,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionAccess: routeInteractionAccess(router, {

@@ -11,6 +11,7 @@ import {
   type NativeChatParts,
   type PaneKindView,
   type PluginSlots,
+  type StudioOfferPart,
   type TerminalSessionParts,
   type WorktreeViewParts
 } from '../frame/plugin-slots'
@@ -132,6 +133,8 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * gilt die erste Erweiterung, die welche bietet.
    */
   readonly terminalSession?: TerminalSessionParts
+  /** Der Austausch mit dem Studio (agent-driven-interactions/20): „Zur Entscheidung stellen“ an einem Prototyp. */
+  readonly studioOffer?: StudioOfferPart
 }
 
 export function defineRendererPlugin<P extends Plugin>(
@@ -162,6 +165,7 @@ type SlotPart = Pick<
   | 'worktreeView'
   | 'nativeChat'
   | 'terminalSession'
+  | 'studioOffer'
 >
 
 /** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
@@ -191,7 +195,8 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   featureHints: orEmpty(one.featureHints),
   worktreeView: one.worktreeView,
   nativeChat: one.nativeChat,
-  terminalSession: one.terminalSession
+  terminalSession: one.terminalSession,
+  studioOffer: one.studioOffer
 })
 
 /**

@@ -10,19 +10,22 @@ import * as v from 'valibot'
 import { interactionAccess } from '../../contract/interaction-access'
 import { interactionLinks } from '../../contract/interaction-links'
 import { interactions } from '../../contract/interactions'
+import { studioExchange } from '../../contract/studio-exchange'
 import { interactionAccess as accessDe } from '../../i18n/de/interaction-access'
 import { interactionAccess as accessEn } from '../../i18n/en/interaction-access'
 import { interactions as de } from '../../i18n/de/interactions'
 import { interactions as en } from '../../i18n/en/interactions'
+import { studioExchange as exchangeDe } from '../../i18n/de/studio-exchange'
+import { studioExchange as exchangeEn } from '../../i18n/en/studio-exchange'
 import { definePlugin } from '../define'
 
 export const interactionsPlugin = definePlugin({
   id: 'interactions',
   title: (m) => m.interactions.heading,
-  contract: { interactions, interactionAccess, interactionLinks },
+  contract: { interactions, interactionAccess, interactionLinks, studioExchange },
   messages: {
-    de: { interactions: de, interactionAccess: accessDe },
-    en: { interactions: en, interactionAccess: accessEn }
+    de: { interactions: de, interactionAccess: accessDe, studioExchange: exchangeDe },
+    en: { interactions: en, interactionAccess: accessEn, studioExchange: exchangeEn }
   },
   // Die globale Vorgabe der Aktivierung (Q75); eine Umgebung kann sie überschreiben (Ticket 10, Q92).
   // Der Skill `minimap-interactions` (Ticket 14, Q49): ausdrücklich einzuschalten, wirkt ab dem nächsten Lauf.

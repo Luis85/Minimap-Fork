@@ -70,11 +70,12 @@ describe('Versionshistorie im Kopf', () => {
     wrapper.unmount()
   })
 
-  it('zeigt bei einer Custom-Seite nur die Version', () => {
+  it('zeigt bei einer Custom-Seite nur die Version und „Im Studio öffnen“ (Ticket 20)', () => {
     const { block: _block, ...custom } = item
     const { wrapper } = mountWithApp(InteractionVersions, { props: { item: custom }, api: createFakeApi() })
     expect(wrapper.find('[data-test="version-history"]').exists()).toBe(false)
-    expect(wrapper.text()).toBe('Version 2')
+    expect(wrapper.get('.frame-version').text()).toBe('Version 2')
+    expect(wrapper.get('[data-test="to-studio"]').text()).toBe('Im Studio öffnen')
   })
 })
 

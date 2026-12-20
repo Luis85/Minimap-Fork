@@ -32,7 +32,7 @@ function gatewayWith(canonical = async (path: string) => REAL[path]) {
   })
   const redeem = (cwd: string, value = token) =>
     gateway.connect().receive({ id: 1, op: 'redeem', token: value, pid: 9, ppid: 8, cwd })
-  return { redeem }
+  return { redeem, gateway }
 }
 
 const bound = { id: 1, value: { bound: true } }
@@ -58,5 +58,26 @@ describe('Einlösen mit Arbeitsordner', () => {
     const replies = await Promise.all([redeem('/link/projekt'), redeem('/echt/projekt')])
     expect(replies).toContainEqual(bound)
     expect(replies).toContainEqual({ id: 1, reason: 'unavailable' })
+  })
+})
+
+describe('Aktuelle Bindung einer Session (agent-driven-interactions/20)', () => {
+  it('nennt nur einen eingelösten Grant als Aufrufer, nie ein bloß ausgegebenes Token oder einen widerrufenen', async () => {
+    const { redeem, gateway } = gatewayWith()
+    expect(gateway.boundCaller('/link/projekt', sessionA)).toBeUndefined()
+    await redeem('/link/projekt')
+    expect(gateway.boundCaller('/link/projekt', sessionA)).toEqual({
+      caller: {
+        environmentId: '/link/projekt',
+        workdir: '/link/projekt',
+        principal: 'claude',
+        sessionId: sessionA,
+        runId: 'run-1'
+      },
+      root: '/link/projekt'
+    })
+    expect(gateway.boundCaller('/anders', sessionA)).toBeUndefined()
+    gateway.dispose()
+    expect(gateway.boundCaller('/link/projekt', sessionA)).toBeUndefined()
   })
 })

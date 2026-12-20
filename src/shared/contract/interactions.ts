@@ -96,7 +96,8 @@ const item = schemaOf<FrameItem>()(
     nextVersion: v.exactOptional(v.picklist(NEXT_VERSION_STEPS)),
     recheck: v.exactOptional(v.pipe(v.array(text(128)), v.maxLength(200))),
     annotations: v.exactOptional(annotationsSchema),
-    live: v.exactOptional(v.pipe(v.array(text(128)), v.maxLength(200)))
+    live: v.exactOptional(v.pipe(v.array(text(128)), v.maxLength(200))),
+    frameAnswer: v.exactOptional(v.literal(true))
   })
 )
 

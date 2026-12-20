@@ -27,6 +27,7 @@ import type { EntryPath } from '../../../shared/brands'
 import type { Refused } from '../../../shared/file-problem'
 import { PACKAGE_FILE_BYTES, packageEntryOf } from '../../../shared/interactions/guest-package'
 import type {
+  FrozenStands,
   InteractionPackages,
   PackageDrafts,
   PackageReason,
@@ -309,5 +310,25 @@ export function interactionPackages(folder: string): InteractionPackages & Packa
     },
     read: readChecked,
     ...packageDrafts(folder, binding)
+  }
+}
+
+/** Die eingefrorenen Stände unter `folder` nur lesen (Ticket 20): kein Stand, keine Dateien. */
+export function frozenStands(folder: string): FrozenStands {
+  return {
+    async files(interactionId, version) {
+      if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/.test(interactionId) || interactionId.startsWith('.'))
+        return refused('missing')
+      const known = await existing(join(folder, interactionId, `v${version}`))
+      if (!known) return refused('missing')
+      try {
+        const files = new Map<EntryPath, Uint8Array>()
+        const budget: Budget = { bytes: 0, skipped: [] }
+        if ((await collect(known.root, [], files, budget)) === 'too-large') return refused('too-large')
+        return files.size ? files : refused('missing')
+      } catch {
+        return refused('failed')
+      }
+    }
   }
 }

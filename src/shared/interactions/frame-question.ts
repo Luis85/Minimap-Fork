@@ -4,7 +4,7 @@
  * Baustein im Rahmen selbst rendert (`block`). `question.id` ist in beiden Fällen das Feld, unter dem die
  * Antwort die gewählte Option trägt; Auswahl im Checkpoint, Vorschau und gesendete Antwort lesen es so.
  */
-import { pageOf } from './custom-page'
+import { answersInFrame, pageOf } from './custom-page'
 import { finalReason, type Interaction } from './interaction'
 import { refuse, type Refusal } from './reasons'
 import { QUICK_TYPE_NAMES, quickTypeOf, type QuickTypeName } from './quick/index'
@@ -45,6 +45,13 @@ export type FrameSelection =
   | { version: number; reviewed: true }
 
 /**
+ * Ob der Rahmen diese Art Auswahl überhaupt setzt: bei einem Kurztyp jede; „Geprüft“ (Ticket 17) auch bei einer
+ * Custom-Seite, deren Auswahl sonst nur ihr Gast wählt; `optionId` bei einer Seite mit Antwort im Rahmen (Ticket 20).
+ */
+const frameMaySet = (shown: FrameQuestion, interaction: Interaction, choice: FrameSelection): boolean =>
+  !!shown.block || 'reviewed' in choice || ('optionId' in choice && answersInFrame(interaction))
+
+/**
  * Ob der Rahmen eine Auswahl im Baustein setzen darf (Ticket 11): nur bei einem Kurztyp, für die aktuelle Fassung
  * einer offenen Frage und mit einer angebotenen Option. Sonst der Grund; eine Custom-Seite wählt nur ihr Gast.
  */
@@ -55,8 +62,7 @@ export function selectable(
 ): FrameQuestion | Refusal<'unauthorized' | 'unsupported' | 'expired' | 'closed' | 'conflict' | 'invalid_input'> {
   const shown = frameQuestionOf(interaction)
   if (!shown) return refuse('unauthorized')
-  // „Geprüft“ (Ticket 17) setzt auch der Rahmen einer Custom-Seite; ihre Auswahl selbst wählt nur ihr Gast.
-  if (!shown.block && !('reviewed' in choice)) return refuse('unsupported', '/interactionId')
+  if (!frameMaySet(shown, interaction, choice)) return refuse('unsupported', '/interactionId')
   const final = finalReason(interaction, now)
   if (final) return final
   if (interaction.version !== choice.version) return refuse('conflict', '/version')

@@ -16,7 +16,7 @@ import type { QuizFrame } from './quick/quiz'
 import type { QuizRunView } from './quiz-run-view'
 import type { QuizShared } from './quiz-share'
 import type { CheckpointView } from './checkpoint'
-import { answerOf, sentAnswerOf, type FrameAction, type SentAnswer } from './custom-page'
+import { answerOf, answersInFrame, sentAnswerOf, type FrameAction, type SentAnswer } from './custom-page'
 import { frameQuestionOf, type FrameQuestion } from './frame-question'
 import type { QuickTypeName } from './quick/index'
 import { composeValuesSchema, type ComposeNode, type ComposeValues } from './quick/compose-tree'
@@ -94,6 +94,8 @@ export interface FrameItem {
   annotations?: Annotation[]
   /** Die Felder der gezeigten Fassung, die der Agent live liest (Ticket 18); fehlt ohne Freigabe. */
   live?: string[]
+  /** Die Option dieser Custom-Seite wählt der Rahmen, nicht ihr Gast (Ticket 20, Studio-Stand); fehlt sonst. */
+  frameAnswer?: true
 }
 
 /** Der Stand einer neuen Fassung in der Veröffentlichungsprüfung (Ticket 12). */
@@ -156,6 +158,7 @@ export function frameItemOf(interaction: Interaction, draft?: string, local: Loc
     ...(sent && { sent }),
     ...(interaction.mainAction !== undefined && { mainAction: interaction.mainAction }),
     ...(interaction.purpose !== 'decision' && { purpose: interaction.purpose }),
+    ...(answersInFrame(interaction) && { frameAnswer: true as const }),
     ...local
   }
 }

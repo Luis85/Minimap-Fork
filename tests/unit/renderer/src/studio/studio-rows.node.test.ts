@@ -83,3 +83,15 @@ describe('Vorschlag in „Session zuordnen …“ (Q8)', () => {
     expect(suggestedSession(entry({ session: sid('weg') }), [], [], [])).toBeUndefined()
   })
 })
+
+describe('Herkunft aus einer Interaktion (agent-driven-interactions/20)', () => {
+  it('nennt Version und Zeitpunkt der Kopie; ohne Herkunft keine Zeile', () => {
+    const origin = { interactionId: 'i1', version: 3, copiedAt: '2026-12-20T09:00:00.000Z' }
+    const row = studioRow(entry({ origin }), [])
+    expect(row.origin).toMatch(/^Aus Version 3, /)
+    expect(row.fileSource).toBe(true)
+    expect(studioRow(entry(), []).origin).toBeUndefined()
+    const url = entry({ source: { kind: 'url', origin: 'http://localhost:5173', route: '/' } })
+    expect(studioRow(url, []).fileSource).toBe(false)
+  })
+})
