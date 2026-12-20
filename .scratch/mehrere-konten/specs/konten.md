@@ -78,6 +78,14 @@ Minimap bleibt neutral (Q19). Es verwaltet Konten, aber es bündelt nichts, schl
 
 **Q20 · Clickdummy:** Er kommt als eigenes Ticket vom Typ `prototype` (Ticket 05), bevor die Oberfläche gebaut wird.
 
+**R1 · Sessions je Ordner lesen** (Übergabe vom 20. Dezember 2026): SDK-Aufrufe je Konto in einem Worker-Thread mit eigener Umgebung; nie `process.env` zur Laufzeit ändern (Ticket 01).
+
+**R2 · Prüftiefe:** Wie in den Tickets vorgeschlagen; critical nur für Anmeldedaten, anderen Zugang, kein Ausweichen, kein Kontingentvergleich, kein erneutes Senden und die Abnahme.
+
+**R3 · Fragen an die Anbieter:** Offene Frage 1 und 2 klärt der Nutzer beim Anbieter. Der Bau wartet nicht darauf, weil Minimap neutral bleibt.
+
+**R4 · Übergabe:** 02, 03, 04, 07, 09, 10, 11 an den Autopilot; 05, 12, 13 an den Nutzer; 06 und 08 warten auf den Clickdummy.
+
 ## Kontozustände
 
 Die Kontozustände sind keine Sessionstatus. Eine Session behält ihre vier Statuswörter, und der Kontozustand erscheint dort nur als Grund. Die Wörter gelten in den Einstellungen und im Startdialog:
@@ -97,12 +105,14 @@ Die Kontozustände sind keine Sessionstatus. Eine Session behält ihre vier Stat
 - Gemini, entfernte Ollama-Hosts und Ollama-Cloud gehören nicht dazu.
 - Es gibt kein Gesamtkontingent, keinen Vorschlag für ein freies Konto, keine Übergabe eines Gesprächs an ein anderes Konto und kein Kopieren von Einstellungen zwischen Ordnern.
 
-## Offene Fragen
+## Beim Anbieter offen
+
+Die Fragen 1 und 2 klärt der Nutzer beim Anbieter (R3), Frage 3 klärt Ticket 12, Frage 4 ist mit R1 entschieden.
 
 1. Darf eine Person mehrere private Claude-Abos halten, nur um mehr Kontingent zu haben? Das muss der Nutzer mit Anthropic klären, Minimap bleibt neutral.
 2. Fallen die Anzeige des Abo-Kontingents je Konto und der native Claude-Chat unter die Klausel zum Agent SDK („claude.ai login or rate limits“)? Beides gibt es schon heute. Bei Bedarf fragt der Nutzer bei Anthropic nach.
 3. Die eigene ChatGPT-Anmeldung von Minimap im Codex-Chat widerspricht Q6 und ist in den Bedingungen von OpenAI nicht geregelt. Ticket 12 entscheidet, ob mehrere Codex-Konten über die CLI-Anmeldung je `CODEX_HOME` laufen und ob der Chat dorthin wechselt.
-4. Kann das Agent SDK Sessions eines anderen Konfigurationsordners lesen, umbenennen und archivieren, ohne die Umgebung des Hauptprozesses zu ändern? Das klärt Ticket 01.
+4. Kann das Agent SDK Sessions eines anderen Konfigurationsordners lesen, umbenennen und archivieren, ohne die Umgebung des Hauptprozesses zu ändern? Entschieden mit R1: nein, daher je Konto ein Worker-Thread mit eigener Umgebung.
 
 ## Tickets
 

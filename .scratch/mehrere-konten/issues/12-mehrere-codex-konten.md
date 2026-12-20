@@ -9,9 +9,9 @@ description: "Klären, wie mehrere Codex-Konten je CODEX_HOME laufen und ob der 
 
 **Blocked by:** 11
 
-**Status:** needs-triage
+**Status:** ready-for-human
 
-[Entwurf](../specs/konten.md) · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
+**Plan:** [Entwurf](../specs/konten.md) Q12, Offene Frage 3 · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
 
 Die Chat-Anmeldung von Minimap legt ChatGPT-Tokens verschlüsselt in den App-Daten ab (`src/main/adapters/codex/credentials.ts`). Das widerspricht ADR 0037 und ist in den Bedingungen von OpenAI nicht geregelt. Das App-Server-Protokoll kennt experimentell `accountSession/add`.
 
@@ -23,3 +23,5 @@ Die Chat-Anmeldung von Minimap legt ChatGPT-Tokens verschlüsselt in den App-Dat
   - Prüfung: critical · Bestätigung durch den Nutzer · manual
 
 ## Comments
+
+2026-12-20: Grilling mit dem Nutzer.

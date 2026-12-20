@@ -6,9 +6,9 @@
 
 **Blocked by:** 04, 06
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-[Entwurf](../specs/konten.md) · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
+**Plan:** [Entwurf](../specs/konten.md) Q6, Q17, Q18 · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
 
 ## Abnahmekriterien
 
@@ -20,3 +20,5 @@
   - Prüfung: critical · Review des Ablaufs und der Protokolle · manual
 
 ## Comments
+
+2026-12-20: Übergabe an den Autopilot.

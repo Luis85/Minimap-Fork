@@ -6,9 +6,9 @@
 
 **Blocked by:** 03, 06, 07, 08, 10
 
-**Status:** needs-triage
+**Status:** ready-for-human
 
-[Entwurf](../specs/konten.md) · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
+**Plan:** [Entwurf](../specs/konten.md) Q1 bis Q19 · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
 
 ## Abnahmekriterien
 
@@ -24,3 +24,5 @@
   - Prüfung: critical · Sichtung der Belege · manual
 
 ## Comments
+
+2026-12-20: Abnahme mit echten Konten durch den Nutzer.

@@ -6,9 +6,9 @@
 
 **Blocked by:** 02, 05
 
-**Status:** needs-triage
+**Status:** needs-info
 
-[Entwurf](../specs/konten.md) · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
+**Plan:** [Entwurf](../specs/konten.md) Q1, Q2, Q7, Q9, Q13, Kontozustände · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
 
 ## Abnahmekriterien
 
@@ -24,3 +24,5 @@
   - Prüfung: standard · Katalogtest · manual
 
 ## Comments
+
+2026-12-20: Wartet auf den Clickdummy (05). Nach dessen Abnahme Kriterien abgleichen und an den Autopilot übergeben.

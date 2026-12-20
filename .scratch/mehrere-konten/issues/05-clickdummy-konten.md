@@ -7,9 +7,9 @@ description: "Clickdummy für die Kontenliste in den Einstellungen und die Konto
 
 **Type:** prototype
 
-**Status:** needs-triage
+**Status:** ready-for-human
 
-[Entwurf](../specs/konten.md) · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
+**Plan:** [Entwurf](../specs/konten.md) Q7, Q13, Q20, Kontozustände · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
 
 ## Abnahmekriterien
 
@@ -25,3 +25,5 @@ description: "Clickdummy für die Kontenliste in den Einstellungen und die Konto
   - Prüfung: review · Sichtung durch den Nutzer · manual
 
 ## Comments
+
+2026-12-20: Prototyp, der Nutzer sichtet ihn; der Autopilot nimmt nur task und bug.

@@ -6,9 +6,11 @@
 
 **Blocked by:** 01, 02
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
-[Entwurf](../specs/konten.md) · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
+**Plan:** [Entwurf](../specs/konten.md) Q7, Q8, Q13 · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
+
+Weg nach [01](01-sessions-je-konfigurationsordner.md) und R1: SDK-Aufrufe je Konto in einem Worker-Thread mit eigener Umgebung; eigene Leser bekommen die Wurzel als Parameter. `process.env` wird zur Laufzeit nie geändert.
 
 ## Abnahmekriterien
 
@@ -24,3 +26,5 @@
   - Prüfung: standard · Test entfernen und hinzufügen · manual
 
 ## Comments
+
+2026-12-20: Übergabe an den Autopilot.
