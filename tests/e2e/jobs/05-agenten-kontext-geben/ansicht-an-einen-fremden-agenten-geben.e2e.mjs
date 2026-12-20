@@ -87,7 +87,7 @@ nordlicht(({ openProject }) => {
           ok: true,
           result: { subject: { kind: 'file', entry: 'README.md' }, visibility: 'shown' }
         })
-        expect(answer.structured.result.text).toContain('Datei · README.md')
+        expect(answer.structured).toHaveProperty('result.text', expect.stringContaining('Datei · README.md'))
       })
 
       await test.step('Statusleiste öffnen, „Beenden“: kein Zugriff mehr', async () => {
