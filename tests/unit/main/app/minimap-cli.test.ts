@@ -118,7 +118,9 @@ describe('minimap', () => {
       exitCode: 3,
       stderr: 'Zugriff angefragt (access-pending)\n'
     })
-    expect((await run(door, ['demo', 'peek'])).exitCode).toBe(4)
+    // „nicht da“ erst mit Zugriff: ohne ihn verrät das Tor nicht, ob es das Fenster gibt.
+    expect((await run(door, ['demo', 'peek'])).exitCode).toBe(3)
+    expect((await run((await withApp()).door, ['demo', 'peek'])).exitCode).toBe(4)
   })
 
   it('ohne Token no-caller, mit Client-Token der fremde Client', async () => {

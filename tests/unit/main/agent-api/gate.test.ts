@@ -64,7 +64,15 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
     }
   )
 
-  it('Reihenfolge: Operation, Aufrufer, Eingabe, Ziel, Zugriff; keiner davon ruft den Handler', async () => {
+  it('ohne Zugriff in der eigenen Umgebung erfährt der Aufrufer nicht, ob es das Fenster gibt', async () => {
+    const { gate, ran } = setup({ reason: 'access-pending', askable: false })
+    await expect(gate.answer({ operation: 'demo.peek', caller: codex, input: { window: 'weg' } })).resolves.toEqual({
+      reason: 'access-pending'
+    })
+    expect(ran).toEqual([])
+  })
+
+  it('Reihenfolge: Operation, Aufrufer, Eingabe, Zugriff, Ziel, Zugriff auf das Ziel; keiner davon ruft den Handler', async () => {
     const { gate, check, ran } = setup()
     const nobody = { reason: 'no-caller' } as const
     await expect(gate.answer({ operation: 'demo.nichts', caller: nobody, input: {} })).resolves.toEqual({
@@ -77,7 +85,8 @@ describe('Tor der Agenten-API (agenten-zugriff/14)', () => {
     await expect(gate.answer({ operation: 'demo.peek', caller: codex, input: { window: 'weg' } })).resolves.toEqual({
       reason: 'no-window'
     })
-    expect(check).not.toHaveBeenCalled()
+    expect(check).toHaveBeenCalledOnce()
+    expect(check).toHaveBeenCalledWith({ caller: codex, required: 'see', environment: U, pageIncluded: true })
     expect(ran).toEqual([])
   })
 

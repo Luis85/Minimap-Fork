@@ -93,7 +93,9 @@ describe('Lokale Tür der Agenten-API', () => {
     expect(await door(frame({ operation: 'demo.weg' }))).toMatchObject({ reason: 'unknown-operation' })
     expect(await door(frame({ input: { text: 1 } }))).toMatchObject({ reason: 'invalid-input' })
     expect(await door(frame())).toMatchObject({ reason: 'access-pending' })
-    expect(await door(frame({ operation: 'demo.peek', input: {} }))).toMatchObject({ reason: 'no-window' })
+    expect(await door(frame({ operation: 'demo.peek', input: {} }))).toMatchObject({ reason: 'access-pending' })
+    const granted = setup(() => ({ ok: true, level: 'see' }))
+    expect(await granted.door(frame({ operation: 'demo.peek', input: {} }))).toMatchObject({ reason: 'no-window' })
   })
 
   it('wirft nie: ein Wurf der Erkennung wird operation-failed', async () => {

@@ -108,6 +108,10 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   }
 
   async function run(operation: AgentOperation, handler: OperationHandler, caller: Caller, input: unknown) {
+    // Erst der Zugriff in der Umgebung des Aufrufers, der einzigen, die er ansprechen kann: Wer die Stufe dort nicht
+    // hat, erfährt nicht, ob es Fenster gibt (`no-window`, `outside-scope` kämen sonst vor `no-access`).
+    const held = parts.access.check({ caller, required: operation.access, ...(await callerScope({ caller })) })
+    if ('reason' in held) return { reason: held.reason }
     const scope = await handler.scope({ caller, input })
     if ('reason' in scope) return scope
     const verdict = parts.access.check({ caller, required: operation.access, ...scope })
