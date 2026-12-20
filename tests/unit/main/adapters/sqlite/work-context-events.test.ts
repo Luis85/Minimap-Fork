@@ -60,7 +60,8 @@ async function listed(store: WorkContextStore, projectId: string, id: string) {
   return reply.value
 }
 
-describe('Technische Ereignisse im Bestand (Ticket 62)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Technische Ereignisse im Bestand (Ticket 62)', { timeout: 30_000 }, () => {
   it('schreibt einen Testlauf in den aktiven Stand, mit Herkunft system', async () => {
     const { store, projectId, a } = await seeded()
     const reply = await store.recordFact(projectId, test('r1'))

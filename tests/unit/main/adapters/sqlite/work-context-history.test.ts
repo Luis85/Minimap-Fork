@@ -32,7 +32,8 @@ function value<T>(reply: { value: T } | { reason: string }): T {
 const edit = (id: string, text: string): EntryChange => ({ kind: 'edit', id, text })
 const texts = (entries: { section: string; text: string }[]) => entries.map(({ section, text }) => `${section}:${text}`)
 
-describe('Versionen vergleichen und wiederherstellen (Ticket 56)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Versionen vergleichen und wiederherstellen (Ticket 56)', { timeout: 30_000 }, () => {
   let directory: string
   let path: string
   let store: WorkContextStore

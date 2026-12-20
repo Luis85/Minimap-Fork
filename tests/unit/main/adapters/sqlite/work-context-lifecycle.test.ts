@@ -45,7 +45,8 @@ const edit = (base: number, text: string, origin: 'user' | 'agent' | 'system' = 
   provenance: { origin }
 })
 
-describe('Lebenszyklus und Verknüpfungen im Bestand (Ticket 57)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Lebenszyklus und Verknüpfungen im Bestand (Ticket 57)', { timeout: 30_000 }, () => {
   let directory: string
   let path: string
   beforeEach(async () => {
