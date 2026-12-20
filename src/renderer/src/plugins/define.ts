@@ -10,6 +10,7 @@ import {
   mergeSlots,
   type PaneKindView,
   type PluginSlots,
+  type PluginPanes,
   type RightBar,
   type WorktreeViewParts
 } from '../frame/plugin-slots'
@@ -109,6 +110,11 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    * Stores), steht ihre Komponente statt des Inhalts der Seitenleiste (`RightSidebarContent.vue`).
    */
   readonly rightBars?: readonly RightBar[]
+  /**
+   * Was ein Feld aus der Erweiterung zeigt (architecture/134; Git: `worktreeReview`, `gitDiff`, `gitRemote`), als
+   * Komponente mit `defineAsyncComponent`, damit sie erst lädt, wenn es ein solches Feld gibt.
+   */
+  readonly panes?: PluginPanes
 }
 
 export function defineRendererPlugin<P extends Plugin>(
@@ -135,6 +141,7 @@ type SlotPart = Pick<
   | 'ticketHints'
   | 'worktreeView'
   | 'rightBars'
+  | 'panes'
 >
 
 /** Je Bereich oder Inhaltsart der Beitrag eines Teils, mit seinem Namen im Register (`nameIn`). */
@@ -160,7 +167,8 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   dialogs: orEmpty(one.dialogs),
   ticketHints: orEmpty(one.ticketHints),
   worktreeView: one.worktreeView,
-  rightBars: orEmpty(one.rightBars)
+  rightBars: orEmpty(one.rightBars),
+  panes: one.panes ?? {}
 })
 
 /**

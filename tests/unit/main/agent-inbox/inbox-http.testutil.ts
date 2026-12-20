@@ -24,7 +24,7 @@ import {
 import { createMcpEndpoint } from '@src/main/mcp-endpoint'
 import type { GitFiles } from '@src/main/ports/git-files'
 import type { InboxIdentity, InboxFile } from '@src/main/ports/inbox-host'
-import type { GitCli } from '@src/main/ports/git-cli'
+import type { GitInbox } from '@src/main/ports/git'
 import type { AbsolutePath } from '@src/shared/brands'
 import { pathPlatformFor } from '@src/shared/path-containment'
 import { isRecord } from '@src/shared/util/as-object'
@@ -35,14 +35,14 @@ export const TOKEN = 'mm_' + 'Q'.repeat(43)
 /** Ohne Git: Die Ordner über dem Testordner spielen keine Rolle. */
 const noGit = {
   gitFiles: { kind: async () => undefined, readText: async () => undefined } as GitFiles,
-  listWorktrees: (async () => ({ reason: 'missing' })) as GitCli['listWorktrees']
+  listWorktrees: (async () => ({ reason: 'missing' })) as GitInbox['listWorktrees']
 }
 
 /** Ein Koordinator mit Kern der Inbox wie in der App (`desktop`) oder im stdio-Programm. */
 export function inboxStack(
   file: InboxFile,
   desktop: boolean,
-  git: { gitFiles: GitFiles; listWorktrees: GitCli['listWorktrees'] } = noGit
+  git: { gitFiles: GitFiles; listWorktrees: GitInbox['listWorktrees'] } = noGit
 ) {
   const coordinator = createInboxCoordinator({
     host: inboxHost(file),

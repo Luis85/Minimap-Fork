@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pathRulesFor } from '@src/main/git/path-rules'
+import { pathRulesFor } from '@src/main/platform/path-rules'
 
 describe('Pfadregeln je System, unabhängig vom Rechner (testing/64)', () => {
   it('nimmt unter Windows `\\` und Laufwerke', () => {

@@ -29,8 +29,15 @@ describe('Renderer-Teil von Git (architecture/130)', () => {
     expect(bar?.open()).toBe(true)
   })
 
-  it('ohne die Erweiterung gibt es weder Eintrag noch Leiste', () => {
+  it('meldet die Felder aus Git an, statt dass der Rahmen sie importiert (architecture/134)', () => {
+    const { panes } = slotsOf(rendererPlugins)
+    expect(Object.keys(panes).sort()).toEqual(['gitDiff', 'gitRemote', 'ticketChanges', 'worktreeReview'])
+    expect(panes).toEqual(gitRenderer.panes)
+  })
+
+  it('ohne die Erweiterung gibt es weder Eintrag noch Leiste noch Felder', () => {
     const slots = slotsOf(rendererPlugins.filter((part) => part !== gitRenderer))
+    expect(slots.panes).toEqual({})
     expect(slots.rightBars).toEqual([])
     expect(slots.statusItems).not.toContain(gitRenderer.statusItems?.[0])
   })

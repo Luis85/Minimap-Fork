@@ -93,7 +93,7 @@ describe('Postfächer über das lokale Inbox-MCP', { timeout: 60000 }, () => {
       // Der Teststamm ist kein Repository. Bei jedem Auftrag bis zum Laufwerksstamm
       // nach .git zu suchen, würde die Laufzeit vom Inhalt des Testrechners abhängig machen.
       gitFiles: { kind: async () => undefined, readText: async () => undefined },
-      listWorktrees: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
+      listWorktrees: async () => ({ value: '' }),
       writer: createInboxThreadWriter(files)
     })
     const data = createAppData(file)

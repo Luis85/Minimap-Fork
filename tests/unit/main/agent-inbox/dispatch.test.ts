@@ -57,9 +57,9 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
       gitFiles,
       listWorktrees: async () =>
         repository
-          ? { stdout: `worktree ${root}\nHEAD ${'a'.repeat(40)}\nbranch refs/heads/main\n\n`, exitCode: 0, stderr: '' }
+          ? { value: `worktree ${root}\nHEAD ${'a'.repeat(40)}\nbranch refs/heads/main\n\n` }
           : { reason: 'missing' },
-      trackedInbox: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
+      trackedInbox: async () => ({ value: '' }),
       writer: createInboxThreadWriter(files)
     })
     const entry = await coordinator.resolve(root)

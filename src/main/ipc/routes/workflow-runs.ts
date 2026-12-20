@@ -1,6 +1,5 @@
 import { poll } from '../../../shared/util/follow'
 import { asObject } from '../../../shared/util/as-object'
-import type { GitCli } from '../../ports/git-cli'
 import type { AbsolutePath, EventId } from '../../../shared/brands'
 import { workflowRuns } from '../../../shared/contract/workflow-runs'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -22,11 +21,10 @@ import {
 import type { AppRouter } from '../sender'
 import { environmentPathIn } from './window'
 import { createBackgroundChecks, workflowConfigOf, type Board } from '../../workflow'
-import type { Worktrees } from '../../git'
+import type { GitReview, GitWorkflow, GitWorktrees } from '../../ports/git'
 import { planIndexes, matchesRepeat, type RepeatInput } from '../../../shared/workflow/repeat-check'
 import type { Ticket } from '../../../shared/workflow/model'
 import { columnOf, isReviewColumn } from '../../../shared/workflow/board'
-import { reviewHead } from '../../git'
 import { runningInJournal, type JournalPage } from '../../workflows'
 import type { CoreEvent } from '../../../shared/contract/events'
 
@@ -37,8 +35,9 @@ export interface RunActors {
 }
 interface Options {
   board?: Board
-  worktrees?: Pick<Worktrees, 'details' | 'ticketWorktree'> & Partial<Pick<Worktrees, 'onViewsChanged'>>
-  gitCli: Pick<GitCli, 'head'>
+  worktrees?: Pick<GitWorktrees, 'details' | 'ticketWorktree'> & Partial<Pick<GitWorktrees, 'onViewsChanged'>>
+  /** HEAD für die Auslöser auf Git und der geprüfte Commit eines Tickets (Port `Git`, architecture/134). */
+  git: { workflow: Pick<GitWorkflow, 'head'>; review?: Pick<GitReview, 'head'> | undefined }
   files: EnvironmentFiles
   appData: AppData
   registry: WindowRegistry
@@ -69,7 +68,13 @@ async function currentReview(parts: Options, environment: AbsolutePath, input: R
   const item = snapshot.tickets.find((t) => t.path === input.path && isReviewColumn(columnOf(t, config), config))
   if (!item) return false
   if (!validRequest(item, input)) return false
-  return (await reviewHead(parts.worktrees, environment, item)) === input.head
+  return (await reviewedHead(parts, environment, item)) === input.head
+}
+
+/** Der geprüfte Commit im Worktree des Tickets; nichts ohne Lesung. */
+async function reviewedHead(parts: Options, environment: AbsolutePath, item: Ticket) {
+  const head = await parts.git.review?.head(environment, item)
+  return head && 'value' in head ? head.value : undefined
 }
 
 export function routeWorkflowRuns(router: AppRouter, parts: Options) {
@@ -112,7 +117,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       events: parts.events,
       interceptors: parts.interceptors,
       triggers: {
-        ...projectEvents(environment, parts.files, parts.gitCli),
+        ...projectEvents(environment, parts.files, parts.git.workflow),
         latest: () => latest,
         since: parts.feed?.since
       },
@@ -159,7 +164,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
   }
   const checks = createBackgroundChecks({
     original: (root, ticket) => parts.board?.state.assignments?.read(root, ticket),
-    head: async (root, item) => (await reviewHead(parts.worktrees, root, item)) ?? undefined,
+    head: (root, item) => reviewedHead(parts, root, item),
     start: (root, page, input) => repeat(root, page, input, true),
     // Die Prüfläufe stehen in derselben Liste wie die Läufe.
     changed: (root) => changed(root, 'runs')

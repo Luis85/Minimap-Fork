@@ -20,7 +20,7 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { Logger } from '../../ports/logger'
 import type { AppCommands } from '../../ports/menu-host'
 import type { WindowRegistry } from '../../ports/window-registry'
-import type { CheckoutStateRead } from '../../git'
+import type { GitCheckout } from '../../ports/git'
 import type { AppRouter } from '../sender'
 import { extensionSessions, type ExtensionSessionSources } from './extension-api-sessions'
 import { extensionStore } from './extension-api-store'
@@ -40,10 +40,10 @@ export interface ExtensionApiParts {
   /** Die Session-Vorlagen der Umgebung, Repository und lokal zusammengeführt. */
   templates(environment: AbsolutePath): Promise<readonly SessionTemplate[]>
   /**
-   * Git nur lesen (architecture/132): der Stand einer Arbeitskopie, ohne `checkout` der Umgebung selbst. Heute
-   * `readCheckoutState` aus `src/main/git`; architecture/134 gibt hier den Port `Git`.
+   * Git nur lesen (architecture/132): der Stand einer Arbeitskopie, ohne `checkout` der Umgebung selbst; die Gruppe
+   * `checkout` des Ports `Git` (architecture/134).
    */
-  git: { state(environment: AbsolutePath, checkout: string | undefined): Promise<CheckoutStateRead> }
+  git: Pick<GitCheckout, 'state'>
   commands: Pick<AppCommands, 'run'>
   appData: AppData
   log: Logger

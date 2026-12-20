@@ -53,7 +53,17 @@
         "publicFiles": ["src/main/environment/index.ts"]
       },
       { "name": "explorer", "patterns": ["src/main/explorer/**"], "publicFiles": ["src/main/explorer/index.ts"] },
-      { "name": "git", "patterns": ["src/main/git/**"], "publicFiles": ["src/main/git/index.ts"] },
+      // `port-commands.ts` auch einzeln: Die stdio-Inbox bündelt nur ihn, nicht den ganzen Einstieg (architecture/134).
+      {
+        "name": "git",
+        "patterns": ["src/main/git/**"],
+        "publicFiles": ["src/main/git/index.ts", "src/main/git/port-commands.ts"]
+      },
+      // Die rohen Git-Ports (architecture/134): Nur `src/main/git` und die Erweiterung Git importieren sie; die Adapter
+      // und die übrigen Ports haben hier keine Zone und regelt .fallowrc.jsonc.
+      { "name": "git-ports", "patterns": ["src/main/ports/git-cli.ts", "src/main/ports/git-write.ts"] },
+      // Die Pfadregeln zu einer `PathPlatform` (architecture/134): keine Git-Funktion.
+      { "name": "platform", "patterns": ["src/main/platform/**"], "publicFiles": ["src/main/platform/index.ts"] },
       { "name": "host", "patterns": ["src/main/host/**"], "publicFiles": ["src/main/host/index.ts"] },
       { "name": "i18n", "patterns": ["src/main/i18n/**"], "publicFiles": ["src/main/i18n/index.ts"] },
       {
@@ -91,7 +101,10 @@
       },
       // Was der Hauptprozess von einer Seite weiß: keine Funktion, jede Datei darf importiert werden.
       { "name": "page", "patterns": ["src/main/page/**"] },
-      // Zusammenbau, IPC und der Einstieg src/main/index.ts: kennen jede Funktion über ihren Einstieg.
+      // Die feste Erweiterung Git (architecture/134): Ihr Haupt-Teil mit seiner Zusammenbau-Datei `service.ts` ist der
+      // einzige Teil des Zusammenbaus, der `src/main/git` und die rohen Git-Ports kennt.
+      { "name": "git-plugin", "patterns": ["src/main/ipc/plugins/git/**"] },
+      // Zusammenbau, IPC und der Einstieg src/main/index.ts: kennen jede Funktion über ihren Einstieg, außer Git.
       { "name": "assembly", "patterns": ["src/main/app/**", "src/main/ipc/**", "src/main/*.ts"] }
     ],
     "rules": [
@@ -111,12 +124,13 @@
       // Die Browser-Tabs des Studios melden ihren Stand über `publish` und schließen mit dem Fensterbereich.
       { "from": "browser", "allow": ["page", "terminal"] },
       { "from": "environment", "allow": ["page"] },
-      { "from": "git", "allow": ["page", "terminal"] },
+      { "from": "platform", "allow": [] },
+      { "from": "git", "allow": ["git-ports", "page", "platform", "terminal"] },
       { "from": "settings", "allow": ["page"] },
       { "from": "i18n", "allow": ["settings"] },
       { "from": "workflows", "allow": ["providers"] },
       // Rückgabe, schnelle Abnahme und Hintergrundprüfungen lesen Worktrees, Laufjournal und Chat der Prüfung.
-      { "from": "workflow", "allow": ["agent-inbox", "git", "lifecycle", "page", "workflows"] },
+      { "from": "workflow", "allow": ["agent-inbox", "lifecycle", "page", "workflows"] },
       // Arbeitsstände (M15): nur Ports, kein anderer Ordner.
       { "from": "work-contexts", "allow": [] },
       { "from": "studio", "allow": ["page", "providers"] },
@@ -137,15 +151,16 @@
       { "from": "quit", "allow": ["page", "terminal", "windows"] },
       { "from": "sessions", "allow": ["environment", "page", "providers", "quit", "rename", "terminal"] },
       // Die automatische unabhängige Review (verified-delivery/09): Material aus dem Worktree, Lauf über die Sessions.
-      { "from": "independent-review", "allow": ["git", "sessions"] },
+      { "from": "independent-review", "allow": ["sessions"] },
       // Der Start ohne Klick (always-on-agents/03): der Start der Sessions und das Schreiben ins Ticket.
       { "from": "autopilot", "allow": ["sessions", "workflow"] },
       {
         "from": "menu",
         "allow": ["claude-check", "environment", "explorer", "host", "i18n", "page", "settings", "windows"]
       },
+      // Die Erweiterung Git: was der Zusammenbau kennt, dazu `src/main/git` und die rohen Git-Ports.
       {
-        "from": "assembly",
+        "from": "git-plugin",
         "allow": [
           "agent-inbox",
           "agent-profiles",
@@ -156,7 +171,6 @@
           "diagnostics",
           "environment",
           "explorer",
-          "git",
           "host",
           "i18n",
           "independent-review",
@@ -176,7 +190,47 @@
           "workflow",
           "workflows",
           "work-contexts",
-          "page"
+          "page",
+          "platform",
+          "assembly",
+          "git",
+          "git-ports"
+        ]
+      },
+      {
+        "from": "assembly",
+        "allow": [
+          "agent-inbox",
+          "agent-profiles",
+          "browser",
+          "autopilot",
+          "claude-check",
+          "costs",
+          "diagnostics",
+          "environment",
+          "explorer",
+          "host",
+          "i18n",
+          "independent-review",
+          "lifecycle",
+          "mcp-endpoint",
+          "menu",
+          "providers",
+          "quit",
+          "rename",
+          "sessions",
+          "settings",
+          "setup",
+          "studio",
+          "system-monitor",
+          "terminal",
+          "windows",
+          "workflow",
+          "workflows",
+          "work-contexts",
+          "page",
+          "git-plugin",
+          "platform"
         ]
       }
     ],

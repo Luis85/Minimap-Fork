@@ -17,19 +17,24 @@ import { expectEvent, recordingEvents } from '@tests/fakes/event-sink'
 import { fakeGitCli, gitOutput } from '@tests/fakes/git-cli'
 import { routeHarness } from '@tests/support/route-harness'
 
-function setUp(overrides: Record<string, unknown> = {}, publish: unknown = vi.fn()) {
+function setUp({ gitCli = {}, gitFiles = {}, ...overrides }: Record<string, unknown> = {}, publish: unknown = vi.fn()) {
   const environment = { path: absolutePath('/repo'), name: 'repo' }
   const approvals = { commandsOf: vi.fn(() => ['npm ci']), revoke: vi.fn(() => true) }
+  // Was der Haupt-Teil aus seiner Zusammenbau-Datei bekommt (architecture/134).
+  const gitInternals = {
+    cli: gitCli,
+    files: gitFiles,
+    worktrees: { onViewsChanged: () => ({ dispose: vi.fn() }), viewsOf: () => [], hasViews: () => false },
+    setupApprovals: approvals,
+    reviews: {}
+  } as never
   const parts = {
-    gitFiles: {} as never,
-    gitCli: {} as never,
+    gitInternals,
     pty: {} as never,
     platform: { id: 'linux' } as never,
     registry: { environmentOf: () => environment, environmentPages: () => [], pages: () => [] } as never,
     scopes: { scopeOf: vi.fn() } as never,
     appData: {} as never,
-    worktrees: { onViewsChanged: () => ({ dispose: vi.fn() }), viewsOf: () => [], hasViews: () => false } as never,
-    setupApprovals: approvals,
     setupAllowed: () => false,
     previews: {} as never,
     system: { shell: { openPath: vi.fn() }, dialog: { message: vi.fn() } },

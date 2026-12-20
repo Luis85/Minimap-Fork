@@ -1,7 +1,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { terminalOccupancy } from '../../shared/sessions/checkout-occupancy'
-import type { PathPlatform } from '../../shared/path-containment'
-import { createNativeFolders, type createWorktrees } from '../git'
+import { pathPlatformFor, type PathPlatform } from '../../shared/path-containment'
+import type { HostPlatform } from '../ports/host-platform'
 import type { WindowConnection } from '../ports/connection'
 import type { DialogHost } from '../ports/host-dialog'
 import { runningShells, type Quit } from '../quit'
@@ -11,7 +11,7 @@ import { createNativeSessions, type SessionEventSource, type Sessions } from '..
 import type { SessionOwnership } from '../providers'
 import type { registeredChat } from './provider-registry'
 import type { AppData } from '../ports/app-data'
-import type { NativeFolders } from '../ports/native-folders'
+import type { CheckoutWriter, NativeFolders } from '../ports/native-folders'
 import type { createTerminals } from '../terminal'
 import type { AppParts } from './app-parts'
 import { createChatPreview } from '../browser'
@@ -179,32 +179,24 @@ export function nativeHistoryGuard(
   }
 }
 
-export function nativeFoldersFor(
-  platform: PathPlatform,
-  worktrees: Pick<ReturnType<typeof createWorktrees>, 'linkedFolders' | 'reserveShellFolder' | 'previousWriter'>,
-  gitFiles: Pick<AppParts['gitFiles'], 'realPath' | 'directoryId'>,
-  sessions: Pick<Sessions, 'environmentSessions'>,
+/** Wer in einem Ordner der Umgebung gerade arbeitet (ADR 0024), für die Gruppe `nativeFolders` des Ports `Git`. */
+export function nativeOccupancy(
+  host: Pick<HostPlatform, 'id'> | PathPlatform,
+  sessions: () => Pick<Sessions, 'environmentSessions'>,
   terminals: Pick<ReturnType<typeof createTerminals>, 'isStartingIn' | 'isResuming' | 'isStopping'>
 ) {
-  return createNativeFolders({
-    platform,
-    linked: worktrees.linkedFolders,
-    previousWriter: worktrees.previousWriter,
-    realPath: gitFiles.realPath,
-    directoryId: gitFiles.directoryId,
-    reserve: worktrees.reserveShellFolder,
-    async occupied(root) {
-      const active = await sessions.environmentSessions(root, { fresh: true })
-      return (path, owner) => {
-        // Der manuelle Terminalstart hat bereits beginStart durchlaufen.
-        const starting = (owner?.kind !== 'terminal' || !!owner.reuse) && terminals.isStartingIn(path)
-        const rows = active.map((item) => ({
-          ...item,
-          resuming: terminals.isResuming(item.id),
-          stopping: terminals.isStopping(item.id)
-        }))
-        return terminalOccupancy(platform, path, rows, starting, owner?.reuse)
-      }
+  const platform = typeof host === 'string' ? host : pathPlatformFor(host.id)
+  return async (root: AbsolutePath) => {
+    const active = await sessions().environmentSessions(root, { fresh: true })
+    return (path: string, owner?: CheckoutWriter) => {
+      // Der manuelle Terminalstart hat bereits beginStart durchlaufen.
+      const starting = (owner?.kind !== 'terminal' || !!owner.reuse) && terminals.isStartingIn(path)
+      const rows = active.map((item) => ({
+        ...item,
+        resuming: terminals.isResuming(item.id),
+        stopping: terminals.isStopping(item.id)
+      }))
+      return terminalOccupancy(platform, path, rows, starting, owner?.reuse)
     }
-  })
+  }
 }

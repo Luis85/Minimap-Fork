@@ -26,7 +26,7 @@ import type { AppTraySection } from '../../../ports/app-tray'
 import type { AutopilotQuestionRuns } from '../../../ports/autopilot-questions'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
-import type { GitCli } from '../../../ports/git-cli'
+import type { Git } from '../../../ports/git'
 import type { GitFiles } from '../../../ports/git-files'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type { InboxHost, InboxHttpParts, InboxHttpServer } from '../../../ports/inbox-host'
@@ -64,7 +64,8 @@ interface InboxParts {
   appFiles: AppFiles
   files: EnvironmentFiles
   gitFiles: GitFiles
-  gitCli: GitCli
+  /** Was die Inbox von Git liest: Stand des Ordners, verfolgte Dateien, Worktrees (Port `Git`, architecture/134). */
+  git: Pick<Git, 'inbox' | 'checkout'>
   watcher: FileWatcher
   log: Logger
   agentProvider: AgentProvider

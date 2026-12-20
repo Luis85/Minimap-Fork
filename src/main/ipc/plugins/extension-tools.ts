@@ -44,7 +44,7 @@ import {
 import { samePath, type PathPlatform } from '../../../shared/path-containment'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import { APP_FILES, type AppData } from '../../ports/app-data'
-import { pathRulesFor } from '../../git'
+import { pathRulesFor } from '../../platform'
 import type { Disposable } from '../../ports/disposable'
 import type { EventJournal } from '../../ports/event-journal'
 import type { StudioPipeListener, StudioToolHost } from '../../ports/studio-tool'

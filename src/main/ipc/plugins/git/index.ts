@@ -8,7 +8,7 @@
  */
 import { pathPlatformFor } from '../../../../shared/path-containment'
 import { gitPlugin } from '../../../../shared/plugins/git'
-import { createBranchWatch, createCheckoutWatch, type Worktrees } from '../../../git'
+import { createBranchWatch, createCheckoutWatch } from '../../../git'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { DialogHost } from '../../../ports/host-dialog'
 import type { ShellHost } from '../../../ports/host-shell'
@@ -16,25 +16,24 @@ import type { HostPlatform } from '../../../ports/host-platform'
 import type { NativeFolders } from '../../../ports/native-folders'
 import type { StopDependencies } from '../../../quit'
 import type { Sessions } from '../../../sessions'
-import { routeGit, type WorktreeRouteParts } from '../../routes/git'
-import { routeGitBarAreas, type GitBarRouteParts } from '../../routes/git-bar-routes'
-import { gitWriterAuthorization } from '../../routes/git-writer'
+import { routeGit, type WorktreeRouteParts } from './routes/git'
+import { routeGitBarAreas, type GitBarRouteParts } from './routes/git-bar-routes'
+import { gitWriterAuthorization } from './routes/git-writer'
 import type { WorktreeHoldChecks } from '../../routes/worktree-holds'
 import { defineMainPlugin } from '../define'
 import { createGitEvents } from './events'
+import type { GitInternals } from './service'
 import { followLinkedCheckouts } from './worktree-checkouts'
 
 /** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass es da ist. */
 interface GitParts {
-  gitFiles: GitBarRouteParts['gitFiles']
-  gitCli: GitBarRouteParts['gitCli']
+  /** Die rohen Ports und die Worktrees aus dem Zusammenbau des Ports `Git` (`./service.ts`, architecture/134). */
+  gitInternals: GitInternals
   pty: GitBarRouteParts['pty']
   platform: GitBarRouteParts['platform'] & Pick<HostPlatform, 'id'>
   registry: GitBarRouteParts['registry'] & Parameters<typeof routeGit>[3]
   scopes: Pick<ConnectionScopes, 'scopeOf'>
   appData: WorktreeRouteParts['appData']
-  worktrees: WorktreeRouteParts['worktrees'] & Pick<Worktrees, 'viewsOf' | 'hasViews' | 'onViewsChanged'>
-  setupApprovals: WorktreeRouteParts['approvals']
   /** Darf eine Vorbereitung Befehle aus dem Repo ausführen (Q34); `routeAll` gibt die Richtlinie der Anbieter. */
   setupAllowed: NonNullable<WorktreeRouteParts['setupAllowed']>
   previews: WorktreeRouteParts['previews']
@@ -52,12 +51,13 @@ export const gitMain = defineMainPlugin(gitPlugin, {
   // Beobachter der Worktrees sehen, meldet sie als `git.*` (architecture/131).
   provides: (parts: GitParts, _used, scope) => {
     const events = scope.own(createGitEvents(scope))
-    scope.own(followLinkedCheckouts(parts.worktrees, parts.gitFiles, events))
+    scope.own(followLinkedCheckouts(parts.gitInternals.worktrees, parts.gitInternals.files, events))
     const checkouts = scope.own(createCheckoutWatch(events))
     return { checkouts, branches: scope.own(createBranchWatch(checkouts)) }
   },
   routes: (router, parts, { provided }) => {
-    const { gitFiles, gitCli, registry, system } = parts
+    const { files: gitFiles, cli: gitCli, worktrees, setupApprovals } = parts.gitInternals
+    const { registry, system } = parts
     const { scopeOf } = parts.scopes
     const pathPlatform = pathPlatformFor(parts.platform.id)
     const { gitActions, gitBar } = routeGitBarAreas(router, {
@@ -75,14 +75,14 @@ export const gitMain = defineMainPlugin(gitPlugin, {
     return {
       git: routeGit(router, gitFiles, gitCli, registry, scopeOf, provided.branches, provided.checkouts, {
         appData: parts.appData,
-        worktrees: parts.worktrees,
+        worktrees,
         platform: pathPlatform,
         shell: system.shell,
         sessions: parts.list,
         terminals: parts.terminals,
         stop: parts.sessions.stop,
         holds: parts.worktreeHolds,
-        approvals: parts.setupApprovals,
+        approvals: setupApprovals,
         setupAllowed: parts.setupAllowed,
         previews: parts.previews
       }),

@@ -8,7 +8,6 @@ import type { AppFiles, SystemHost } from '../../host'
 import type { BrowserStudio, ChatPreview } from '../../browser'
 import type { CheckApprovals, StudioTool } from '../../studio'
 import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
-import type { SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
 import type { EnvironmentOpener } from '../../environment'
@@ -17,7 +16,7 @@ import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { FileWatcher } from '../../ports/file-watcher'
-import type { GitCli } from '../../ports/git-cli'
+import type { Git } from '../../ports/git'
 import type { GitFiles } from '../../ports/git-files'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { AppCommands, MenuHost } from '../../ports/menu-host'
@@ -26,7 +25,7 @@ import type { PtyPort } from '../../ports/pty'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, Sessions } from '../../sessions'
 import type { Settings } from '../../settings'
-import type { Board } from '../../workflow'
+import { reviewTreesOf, type Board } from '../../workflow'
 import type { Autopilot } from '../../autopilot'
 import type { LayoutStore, Leave, RightSidebarStore, WorkspaceLibraryStore } from '../../windows'
 import type { Quit } from '../../quit'
@@ -46,6 +45,7 @@ import { costRequestsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
 import { disposeAll } from '../../lifecycle'
 import { mainPlugins, type PluginPorts } from '../plugins'
+import type { GitInternals } from '../plugins/git/service'
 import type { PluginContributions } from '../plugins/contributions'
 import type { ExtensionTools } from '../plugins/extension-tools'
 import { pluginEventCatalog } from '../plugins/plugin-events'
@@ -53,9 +53,7 @@ import { switchMainPlugins } from '../plugins/switch'
 import { createSwitchOff } from '../plugins/switch-off'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
-import type { WorktreeRouteParts } from './git'
 import { worktreeHoldChecks } from './worktree-holds'
-import type { WorktreeManagementParts } from './worktrees'
 import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
@@ -142,27 +140,12 @@ export interface RouteDependencies extends ImportSources {
   /** Kostenbuch (kosten/05) und Preise (kosten/03) für die Ansicht „Kosten“ (kosten/06). */
   costs: import('../../costs').CostParts
   gitFiles: GitFiles
-  /** `git` für den Zustand des Checkouts (ADR 0017); Port des Kerns, den die Erweiterung Git verdrahtet. */
-  gitCli: GitCli
-  /** Die Worktrees der Umgebungen (worktree-management/08), auch für die Erweiterung Worktrees (erweiterungen/08). */
-  worktrees: WorktreeRouteParts['worktrees'] &
-    WorktreeManagementParts['worktrees'] &
-    Pick<
-      Worktrees,
-      | 'reserveShellFolder'
-      | 'reserveWorktreeShell'
-      | 'create'
-      | 'form'
-      | 'locationFolderOf'
-      | 'noteUsed'
-      | 'ticketWorktree'
-      | 'viewsOf'
-      | 'hasViews'
-      | 'onViewsChanged'
-    > &
-    Pick<WorktreePreparation, 'expectsSetup'>
-  /** Die Zustimmungen zur Vorbereitung je Ordner (Q34), zum Sehen und Entziehen (worktree-management/19). */
-  setupApprovals: Pick<SetupApprovals, 'commandsOf' | 'revoke'>
+  /** Der eine Weg zu Git (Port `Git`, architecture/134), gebaut in der festen Erweiterung Git. */
+  git: Git
+  /** Was nur der Haupt-Teil der Erweiterung Git bekommt: die rohen Ports und die Worktrees mit allem, was sie können. */
+  gitInternals: GitInternals
+  /** Die Worktrees der Umgebungen (worktree-management/08), die Gruppe `worktrees` des Ports `Git`. */
+  worktrees: Git['worktrees']
   files: EnvironmentFiles
   /** Der Wächter der App (Port `FileWatcher`, architecture/91). */
   watcher: FileWatcher
@@ -241,7 +224,7 @@ export interface RouteDependencies extends ImportSources {
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
 export function routeAll(router: AppRouter, parts: RouteDependencies): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
-  const { gitFiles, gitCli, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
+  const { gitFiles, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
@@ -264,9 +247,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const jobs = scheduledChecks(parts)
   // Was Worktrees hält, mit einer laufenden Vorbereitung: für die Erweiterungen Git und Worktrees (architecture/130).
   const worktreeHolds = worktreeHoldChecks({
-    worktrees: parts.worktrees,
-    files: gitFiles,
-    platform: pathPlatformFor(platform.id),
+    prepareAgain: parts.worktrees.prepareAgain,
     sessions: list,
     terminals,
     stop: sessions.stop
@@ -381,8 +362,16 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeWorkflowImport(router, parts),
       routeWorkflow(router, {
         returnSources: {
-          git: gitCli,
-          trees: parts.worktrees,
+          // Der Port `Git` erst bei der Frage gelesen, wie jede Abhängigkeit der Routen (architecture/134).
+          get git() {
+            return parts.git.workflow
+          },
+          get trees() {
+            return reviewTreesOf(parts.git)
+          },
+          get review() {
+            return parts.git.review
+          },
           sessions: (root) => list.environmentSessions(root),
           // Die Inbox ist eine Erweiterung: Ihre Gespräche kommen aus dem Behälter, abgeschaltet keine (erweiterungen/18).
           inbox: { current: (root) => parts.contributions?.reviewInbox()?.current(root) }

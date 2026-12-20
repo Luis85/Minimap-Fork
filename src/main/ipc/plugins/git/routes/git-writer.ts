@@ -1,11 +1,11 @@
-import { gitFolder } from '../../../shared/git/worktrees'
-import { needsSessionGuard, type GitAction } from '../../../shared/git/git-actions'
-import { messages } from '../../../shared/i18n/current'
-import type { DialogHost } from '../../ports/host-dialog'
-import type { NativeFolders } from '../../ports/native-folders'
+import { gitFolder } from '../../../../../shared/git/worktrees'
+import { needsSessionGuard, type GitAction } from '../../../../../shared/git/git-actions'
+import { messages } from '../../../../../shared/i18n/current'
+import type { DialogHost } from '../../../../ports/host-dialog'
+import type { NativeFolders } from '../../../../ports/native-folders'
 import type { GitActionsRouteParts } from './git-actions'
-import type { GitCli } from '../../ports/git-cli'
-import type { CheckoutLease } from '../../ports/native-folders'
+import type { GitCli } from '../../../../ports/git-cli'
+import type { CheckoutLease } from '../../../../ports/native-folders'
 
 /** Wie die Leiste selbst nennt die Rückfrage den konkreten Git-Schritt. */
 function operation(action: GitAction) {

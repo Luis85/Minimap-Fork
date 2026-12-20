@@ -12,6 +12,7 @@ import { useTicketChanges } from './use-ticket-changes'
 import { useGuidedReview, withConfirmations } from './use-guided-review'
 import { useRepeatChecks } from './use-repeat-checks'
 import { useRecheck } from './use-recheck'
+import { usePluginSlotsStore } from '../stores/plugin-slots'
 
 type AssignmentView = Awaited<ReturnType<typeof api.workflow.assignment>>
 export function useReviewOverview(
@@ -89,5 +90,21 @@ export function useReviewOverview(
       ? scope.value
       : { original: recheck.original, current: scope.value?.current ?? null }
   )
-  return { scope: shownScope, differences, model, changes, waiting, question, extras, notes, repeats, guide, recheck }
+  // Die Änderungen des Tickets zeigt die Erweiterung Git (`panes`, architecture/134); ohne sie fehlt die Ansicht.
+  const slots = usePluginSlotsStore()
+  const changesView = computed(() => slots.panes.ticketChanges)
+  return {
+    scope: shownScope,
+    differences,
+    model,
+    changes,
+    waiting,
+    question,
+    extras,
+    notes,
+    repeats,
+    guide,
+    recheck,
+    changesView
+  }
 }

@@ -6,6 +6,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { createWorktreeViews } from '@src/main/git/worktree-views'
+import { checkoutIdOfWorktree } from '@src/main/git/checkout-ids'
 import { createPluginContributions } from '@src/main/ipc/plugins/contributions'
 import { defineMainPlugin } from '@src/main/ipc/plugins/define'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
@@ -81,6 +82,15 @@ function setUp(names: Record<string, string> = {}) {
   const parts = {
     worktrees: lists as never,
     gitFiles: git.files,
+    // Die Kennung der Arbeitskopie aus dem Port `Git`, wie `createGit` sie aus den Dateien liest (architecture/134).
+    git: {
+      checkout: {
+        async idOfWorktree(environment: string, folder: string) {
+          const id = await checkoutIdOfWorktree(environment, folder, git.files)
+          return id === undefined ? { reason: 'unknown-checkout' } : { value: id }
+        }
+      }
+    },
     registry: { environmentOf: () => ({ path: absolutePath(repo), name: 'repo' }) },
     system: { shell: { openPath: vi.fn() } },
     worktreeHolds: { held: {} as never }

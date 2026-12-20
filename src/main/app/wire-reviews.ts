@@ -1,4 +1,4 @@
-import type { Worktrees } from '../git'
+import type { GitReview, GitWorkflow, GitWorktrees } from '../ports/git'
 import type { NativeSessions } from '../sessions'
 import type { AppParts } from './app-parts'
 import type { ScopeOf } from '../page/connection-scope'
@@ -49,7 +49,8 @@ interface Parts {
   appData: AppData
   files: EnvironmentFiles
   registry: WindowRegistry
-  worktrees: Worktrees
+  /** Die eigene Lesung des Worktrees für das Material der Review (Port `Git`, architecture/134). */
+  git: { review: Pick<GitReview, 'read'>; worktrees: Pick<GitWorktrees, 'ticketWorktree' | 'onViewsChanged'> }
   nativeSessions: NativeSessions
   /** Der Sink: Ein neuer Stand eines Reviews ist `ticket.review-changed` (architecture/135). */
   events: Pick<EventSink, 'publish'>
@@ -58,9 +59,10 @@ interface Parts {
 
 /** Das Board und das Gedächtnis des vereinbarten Auftrags lesen dieselben Dateien. */
 export function createReviewBoard(
-  { files, watcher, gitCli }: Pick<AppParts, 'files' | 'watcher' | 'gitCli'>,
+  { files, watcher }: Pick<AppParts, 'files' | 'watcher'>,
   { appData, scopeOf, log }: Pick<Parts, 'appData' | 'log'> & { scopeOf: ScopeOf },
-  worktreesOf: Worktrees['viewsOf']
+  /** Der Port `Git` entsteht nach dem Board; es fragt Worktrees und HEAD erst beim Lesen (architecture/134). */
+  git: () => { worktrees: Pick<GitWorktrees, 'viewsOf'>; workflow: Pick<GitWorkflow, 'head'> }
 ): Board {
   return createBoard({
     appData,
@@ -68,13 +70,14 @@ export function createReviewBoard(
     watcher,
     scopeOf,
     log,
-    worktreesOf,
-    assignments: createAssignments(files, appData, gitCli)
+    worktreesOf: (path) => git().worktrees.viewsOf(path),
+    assignments: createAssignments(files, appData, { head: (repo) => git().workflow.head(repo) })
   })
 }
 
 export function wireReviews(parts: Parts) {
-  const { board, worktrees, appData, nativeSessions, registry, events, log } = parts
+  const { board, git, appData, nativeSessions, registry, events, log } = parts
+  const { worktrees } = git
   const service = createAutomaticReview({
     appData,
     review: nativeSessions.review,
@@ -86,7 +89,7 @@ export function wireReviews(parts: Parts) {
       if (!original) return
       const path = item.worktree ?? (await worktrees.ticketWorktree(root, item.path))
       if (typeof path !== 'string') return
-      return reviewMaterial(root, { ...item, worktree: path }, original, worktrees)
+      return reviewMaterial(root, { ...item, worktree: path }, original, { reviewRead: git.review.read })
     },
     notify(root, path) {
       // Leer heißt: jedes Ticket der Umgebung, etwa nach dem Schalter.
