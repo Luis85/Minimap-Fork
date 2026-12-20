@@ -4,8 +4,14 @@
 // gesetzt; dass eine Probe in ihrer Breite nicht überläuft, misst die Komponente erst in der echten App.
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
+import StyleCheckReport from '@src/renderer/src/components/interactions/StyleCheckReport.vue'
 import StyleStage from '@src/renderer/src/components/interactions/StyleStage.vue'
-import { STYLE_STATES, STYLE_WIDTH_NAMES, STYLE_WIDTHS } from '@src/renderer/src/interactions/style-checks'
+import {
+  STYLE_STATES,
+  STYLE_WIDTH_NAMES,
+  STYLE_WIDTHS,
+  styleCheckOf
+} from '@src/renderer/src/interactions/style-checks'
 import { de } from '@src/shared/i18n/de'
 import { mountWithApp } from '@tests/unit/mount'
 
@@ -71,5 +77,30 @@ describe('Stilauswahl: Zustände und Breiten', () => {
     await wrapper.get('[data-test="style-width-narrow"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('[data-test="style-check"]').exists()).toBe(false)
+  })
+})
+
+describe('Stilauswahl: Bericht der Prüfung', () => {
+  // Gemessene Maße von Hand, denn happy-dom misst keine Breiten.
+  const report = (measures: { scrollWidth: number; clientWidth: number }[]) =>
+    mountWithApp(StyleCheckReport, {
+      props: { check: styleCheckOf(look, { state: 'long', width: 'narrow' }, measures) }
+    })
+      .wrapper.get('[data-test="style-overflow"]')
+      .text()
+
+  it('meldet „Kein Überlauf“ nur mit gemessenen Elementen, sonst Anzahl und Breite', () => {
+    expect(
+      report([
+        { scrollWidth: 320, clientWidth: 320 },
+        { scrollWidth: 100, clientWidth: 100 }
+      ])
+    ).toContain(words.noOverflow)
+    const wide = report([
+      { scrollWidth: 320, clientWidth: 320 },
+      { scrollWidth: 400, clientWidth: 200 }
+    ])
+    expect(wide).toContain(words.overflowing(1))
+    expect(wide).toContain(words.measured(320, 2))
   })
 })

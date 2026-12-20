@@ -14,6 +14,7 @@ import { interactions } from '@src/shared/contract/interactions'
 import { styleRules } from '@src/shared/contract/style-rules'
 import type { FrameItem } from '@src/shared/interactions/frame'
 import type { ComposeValues } from '@src/shared/interactions/quick/compose-tree'
+import { quickTypeOf } from '@src/shared/interactions/quick'
 import { styleFrameSchema } from '@src/shared/interactions/quick/style'
 import { lineDiff } from '@src/shared/util/line-diff'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -133,6 +134,33 @@ describe('Stilauswahl: Abweichungen und Stände', () => {
     expect(again.wrapper.findAll('[data-test^="style-round-"]')).toHaveLength(2)
     // Eine neue Fassung (Vorschlag des Agenten oder Wiederherstellung) übernimmt das Gemerkte.
     expect(useStyleMemoryStore(again.pinia).memoryOf('i48', 2, base.style)).toEqual(before)
+  })
+})
+
+describe('Stilauswahl: Vorschlag ohne die gewählte Richtung', () => {
+  it('zeigt den umgesetzten Entwurf: erste Richtung, fixierte Farbwelt und „neu prüfen“ als Wort', async () => {
+    const content = {
+      ...quick.example.content,
+      directions: quick.example.content.directions.filter((direction) => direction.id !== 'journal')
+    }
+    // Derselbe Übertrag wie im Hauptprozess (draft-carry), damit Hauptprozess und Oberfläche zusammen geprüft sind.
+    const values = quickTypeOf('style')?.carryValues?.(content as never, quick.answer as ComposeValues)
+    expect(values).toMatchObject({ directionId: 'studio', palette: 'ink', locked: ['palette'] })
+    const second: FrameItem = {
+      ...base,
+      version: 2,
+      style: v.parse(styleFrameSchema, content),
+      values: values!,
+      recheck: ['values']
+    }
+    const mounted = mountFrame(second)
+    await flushPromises()
+    expect(mounted.wrapper.get<HTMLInputElement>('[data-test="style-direction-studio"] input').element.checked).toBe(
+      true
+    )
+    expect(mounted.wrapper.find('[data-test="style-direction-journal"]').exists()).toBe(false)
+    expect(property(mounted, 'palette').get('[data-test="style-lock-state"]').text()).toBe('Fixiert')
+    expect(mounted.wrapper.get('[data-test="recheck"]').text()).toMatch(/prüfen/i)
   })
 })
 

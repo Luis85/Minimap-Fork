@@ -4,7 +4,9 @@
  * Weg für jeden Baustein, verglichen am Modell des Rahmens (`frameQuestionOf`), nicht am Typ:
  *
  * - Ein Wert bleibt, solange die neue Fassung ihn annimmt (dieselben Prüfungen wie beim Wählen: Option angeboten,
- *   Blatt vorhanden und `draftFits`, ganzer Entwurf `fitsValues`); sonst fällt er weg.
+ *   Blatt vorhanden und `draftFits`, ganzer Entwurf `fitsValues`); sonst fällt er weg. Ein ganzer Entwurf darf sich
+ *   vorher umsetzen lassen (`carryValues`, Ticket 48: eine Stilauswahl ohne ihre Richtung wechselt auf die erste,
+ *   fixierte Werte bleiben); er ist dann zur erneuten Prüfung markiert.
  * - Ein Wert, dessen Abschnitt sich änderte, ist zur erneuten Prüfung markiert (`recheck`): das Blatt oder die
  *   Option selbst, ein Abschnitt darüber (etwa der Schritt) oder ein Abschnitt ohne Eingabe daneben (Quellen,
  *   Daten), dazu eine geänderte Empfehlung. Ein Entwurf ohne eigene Abschnitte (Stilauswahl) gilt als ein Ganzes.
