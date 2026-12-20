@@ -6,7 +6,7 @@
  * eines, bleibt es, wie es war, und das andere ist davon unberührt.
  */
 import type { AbsolutePath } from '../../../shared/brands'
-import { checkSkill, verifySkill } from '../../../shared/workflows/skill'
+import { checkSkill, verifySkill, type WorkflowSkill } from '../../../shared/workflows/skill'
 import {
   readSkillMarker,
   type SkillStatus,
@@ -115,21 +115,25 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
     })
   }
 
-  /** Nach einer Umbenennung (S5): der Skill unter dem neuen Namen, dann der alte Ordner weg; scheitert das, auch der neue. */
+  /** Der Skill unter dem neuen Namen, dann der alte Ordner weg; scheitert das, auch der neue. */
+  async function moveFolder(view: TargetView, renamed: WorkflowSkill): Promise<SkillWriteReason | undefined> {
+    const written = await writeSkillFolder(files, environment, view.target, view.derived, [], renamed.files)
+    if (written) return written
+    const old = folderEntry(view.target, view.folder)
+    const removed = old ? await removeSkillFolder(files, environment, old) : 'write-failed'
+    if (!removed) return undefined
+    const fresh = folderEntry(view.target, view.derived)
+    const undone = fresh && !(await removeSkillFolder(files, environment, fresh))
+    return undone ? removed : 'rollback-failed'
+  }
+
+  /** Nach einer Umbenennung des Workflows (S5), nur auf ausdrückliche Anfrage. */
   function rename(command: SkillCommand): Promise<SkillWriteResult> {
     return perTarget(command, async (view) => {
       const refused = renameRefusal(view, command.replace)
       if (refused || !view.renamed) return refused ?? 'not-renamed'
-      if (!checkSkill({ files: view.renamed.files, target: view.target, folder: view.derived }).writable)
-        return 'skill-invalid'
-      const written = await writeSkillFolder(files, environment, view.target, view.derived, [], view.renamed.files)
-      if (written) return written
-      const old = folderEntry(view.target, view.folder)
-      const removed = old ? await removeSkillFolder(files, environment, old) : 'write-failed'
-      if (!removed) return undefined
-      const fresh = folderEntry(view.target, view.derived)
-      const undone = fresh && !(await removeSkillFolder(files, environment, fresh))
-      return undone ? removed : 'rollback-failed'
+      const check = checkSkill({ files: view.renamed.files, target: view.target, folder: view.derived })
+      return check.writable ? moveFolder(view, view.renamed) : 'skill-invalid'
     })
   }
 

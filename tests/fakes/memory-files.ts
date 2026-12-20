@@ -105,6 +105,19 @@ export function memoryFiles(
     if (expect === 'any') return undefined
     return current !== undefined && sha256OfBytes(current) === expect.version ? undefined : { reason: 'changed' }
   }
+  const removeFile = (path: string, expect: { version: string } | undefined): 'removed' | Refused => {
+    const data = files.get(path)
+    if (data && expect && sha256OfBytes(data) !== expect.version) return { reason: 'changed' }
+    files.delete(path)
+    keepParent(path)
+    return 'removed'
+  }
+  const removeFolder = (path: string): 'removed' => {
+    for (const key of [...files.keys()]) if (key.startsWith(`${path}/`)) files.delete(key)
+    for (const key of [...folders]) if (key === path || key.startsWith(`${path}/`)) folders.delete(key)
+    keepParent(path)
+    return 'removed'
+  }
   const unsupported = (name: string) => (): never => {
     throw new Error(`memoryFiles: ${name} fehlt im Fake.`)
   }
@@ -209,19 +222,9 @@ export function memoryFiles(
     async remove(_environment, entry, options) {
       const path = normalized(entry)
       if (!path) return outside
-      const data = files.get(path)
-      if (data !== undefined) {
-        if (options?.expect && sha256OfBytes(data) !== options.expect.version) return { reason: 'changed' }
-        files.delete(path)
-        keepParent(path)
-        return 'removed'
-      }
+      if (files.has(path)) return removeFile(path, options?.expect)
       if (!isFolder(path)) return missing
-      if (!options?.recursive) return { reason: 'not-a-file' }
-      for (const key of [...files.keys()]) if (key.startsWith(`${path}/`)) files.delete(key)
-      for (const key of [...folders]) if (key === path || key.startsWith(`${path}/`)) folders.delete(key)
-      keepParent(path)
-      return 'removed'
+      return options?.recursive ? removeFolder(path) : { reason: 'not-a-file' }
     },
     async removeEmptyFolder(_environment, entry) {
       const path = normalized(entry)
