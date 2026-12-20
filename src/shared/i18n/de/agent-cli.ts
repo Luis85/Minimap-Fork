@@ -2,8 +2,19 @@
  * Die Wörter des Programms `minimap` (agenten-zugriff/16): Hilfe und Gründe als Wort, wenn `--json` fehlt. Die
  * Beschreibungen der Befehle kommen aus dem Katalog der Agenten-API (englisch, für das Modell), nicht von hier.
  */
-/** Je Grund ein Wort: die allgemeinen (`AGENT_API_REASONS`) und die der Operationen; ein fehlendes zeigt die Kennung. */
-const reasons: Readonly<Record<string, string>> = {
+import type { AgentCatalogReason } from '../../agent-api/catalog'
+
+/**
+ * Die Gründe der CLI: die des Katalogs, `out-failed` (das Bild ließ sich nicht schreiben) und die Gründe der Klassen
+ * „nicht da“ und „Konflikt“, die erst Operationen späterer Anwendungsfälle geben (`not-found`, `revision-changed`).
+ */
+type AgentCliReason = AgentCatalogReason | 'out-failed' | 'not-found' | 'revision-changed'
+
+/**
+ * Je Grund ein Wort: die allgemeinen (`AGENT_API_REASONS`) und die der Operationen. Die Schlüssel sind geschlossen,
+ * damit der englische Katalog dieselben nennt; ein Grund einer neueren App ohne Wort zeigt die Kennung.
+ */
+const reasons: Readonly<Record<AgentCliReason, string>> = {
   'unknown-operation': 'Befehl unbekannt',
   'invalid-input': 'Eingabe ungültig',
   'no-caller': 'Aufrufer unbekannt',

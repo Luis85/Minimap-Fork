@@ -239,10 +239,8 @@ describe('Ausgabe', () => {
 
   it('jeder allgemeine Grund und jeder Grund einer Operation hat ein Wort in beiden Sprachen', () => {
     const reasons = new Set<string>([...AGENT_API_REASONS, ...REAL.flatMap((operation) => [...operation.reasons])])
-    for (const reason of reasons) {
-      expect(de.reasons[reason], reason).toBeTruthy()
-      expect(en.reasons[reason], reason).toBeTruthy()
-    }
+    const words: readonly Readonly<Partial<Record<string, string>>>[] = [de.reasons, en.reasons]
+    for (const reason of reasons) for (const language of words) expect(language[reason], reason).toBeTruthy()
     expect(Object.keys(en.reasons).sort()).toEqual(Object.keys(de.reasons).sort())
   })
 })

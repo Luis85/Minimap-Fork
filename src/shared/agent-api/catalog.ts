@@ -6,10 +6,13 @@
  * Anwendungsfall 1: `view.windows` und `view.show` (agenten-zugriff/08), `view.capture` (agenten-zugriff/09). Eine neue
  * Operation folgt dem Rezept `docs/howto/neue-operation-der-agenten-api.md`.
  */
-import type { AgentOperation } from './define-operation'
+import type { AgentOperation, ReasonOf } from './define-operation'
 import { viewCapture, viewShow, viewWindows } from './operations/see-what-the-human-sees'
 
 /** Alle Operationen; die Reihenfolge ist die von `tools/list`. */
 export const AGENT_OPERATIONS = [viewWindows, viewShow, viewCapture] as const satisfies readonly AgentOperation[]
 
 export type AgentOperations = typeof AGENT_OPERATIONS
+
+/** Jeder Grund, den eine Operation des Katalogs geben kann: ihre eigenen und die allgemeinen. */
+export type AgentCatalogReason = ReasonOf<AgentOperations[number]>

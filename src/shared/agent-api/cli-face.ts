@@ -203,7 +203,7 @@ interface CliWords {
   readonly options: string
   readonly none: string
   readonly fixed: { readonly json: string; readonly folder: string; readonly out: string; readonly help: string }
-  readonly reasons: Readonly<Record<string, string>>
+  readonly reasons: Readonly<Partial<Record<string, string>>>
 }
 
 /** Der Exitcode einer Antwort: 0, sonst nach der Klasse des Grundes. */
