@@ -1,6 +1,8 @@
 // Startet die Echtprüfung aus Ticket 25: bündelt codex-real.ts mit Vite (Aliasse wie vitest.config.ts) nach
 // artifacts/spike-25/ im Worktree (Abhängigkeiten aus node_modules) und führt das Bündel mit TMP/TEMP im
 // angegebenen Scratch-Ordner aus. Aufruf: node run.mjs <scratch-ordner> [--turn]
+// Ohne --turn antwortet ein lokales Skriptmodell (kein Netz); mit --turn geht ein Zug mit Platzhalter-Token an
+// api.openai.com und scheitert ohne Anmeldung.
 // Schreibt den Beleg nach evidence/codex-real.json (mit --turn: codex-real-zug.json) (ohne Tokens, Pipe-Namen und Benutzerpfade).
 import { spawnSync } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
@@ -20,7 +22,13 @@ await build({
   configFile: false,
   logLevel: 'warn',
   root: repo,
-  resolve: { alias: Object.fromEntries(['src', 'tests', 'fixtures'].map((dir) => [`@${dir}`, join(repo, dir)])) },
+  resolve: {
+    alias: [
+      ...['src', 'tests', 'fixtures'].map((dir) => ({ find: `@${dir}`, replacement: join(repo, dir) })),
+      // Lokales Skriptmodell statt api.openai.com (nur mit SPIKE25_MODEL_URL, siehe child-process-shim.mjs).
+      { find: /^node:child_process$/, replacement: join(here, 'child-process-shim.mjs') }
+    ]
+  },
   build: {
     ssr: join(here, 'codex-real.ts'),
     outDir: out,

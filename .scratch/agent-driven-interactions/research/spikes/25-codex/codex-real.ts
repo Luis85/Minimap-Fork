@@ -4,12 +4,16 @@
  * mit dem echten Zusammenbau der Interaktionen (Gateway, Pipe, Controller, gebündelter MCP-Prozess) aus
  * `parts.testutil.ts`. Kein `~/.codex`, kein Login, kein Zugang: Das ACCESS_TOKEN ist ein Platzhalter, der Katalog
  * der Modelle ein fester Eintrag. Die Werkzeuge ruft dieses Skript über `mcpServer/tool/call` desselben
- * App-Servers wie ein Modell im Zug; einen echten Modellzug gibt es nur mit `SPIKE25_TURN=1` (er scheitert ohne
+ * App-Servers wie ein Modell im Zug, und in Schritt 4L ruft ein lokales Skriptmodell (Responses-Endpunkt auf
+ * 127.0.0.1, wie `local-runtime.test.ts`) sie im echten Zug über `functions.exec` auf. Einen Zug an api.openai.com
+ * gibt es nur mit `SPIKE25_TURN=1` (er scheitert ohne
  * Anmeldung und wird nur so festgehalten).
  *
  * Aufruf über `run.mjs` (bündelt mit Vite und startet mit TMP/TEMP im Scratchpad).
  */
 import { execFileSync } from 'node:child_process'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as v from 'valibot'
@@ -160,8 +164,64 @@ function leaks(folder: string) {
   return { files, found }
 }
 
+/**
+ * Ein Skriptmodell als Responses-Endpunkt: Jede Anfrage bekommt den nächsten Eintrag der Liste als `exec`-Aufruf
+ * (JavaScript im Code-Modus von Codex 0.175.0), ohne Eintrag eine Schlussnachricht. Die Anfragen werden gemerkt.
+ */
+function localModel() {
+  const bodies: string[] = []
+  const script: string[] = []
+  let count = 0
+  const http = createServer((req, res) => {
+    let body = ''
+    req.setEncoding('utf8')
+    req.on('data', (part: string) => (body += part))
+    req.on('end', () => {
+      if (!req.url?.endsWith('/responses')) {
+        res.writeHead(404).end()
+        return
+      }
+      bodies.push(body)
+      const id = 'resp_' + ++count
+      const code = script.shift()
+      const item = code
+        ? { type: 'custom_tool_call', id: 'ctc_' + count, call_id: 'exec_' + count, name: 'exec', input: code, status: 'completed' }
+        : { type: 'message', role: 'assistant', id: 'msg_' + count, content: [{ type: 'output_text', text: 'FERTIG', annotations: [] }] }
+      const chunks = [
+        { type: 'response.created', response: { id, status: 'in_progress', output: [] } },
+        { type: 'response.output_item.added', output_index: 0, item },
+        { type: 'response.output_item.done', output_index: 0, item },
+        { type: 'response.completed', response: { id, status: 'completed', output: [item] } }
+      ]
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' })
+      res.end(chunks.map((chunk) => 'event: ' + chunk.type + '\ndata: ' + JSON.stringify(chunk) + '\n\n').join(''))
+    })
+  })
+  return { http, bodies, push: (code: string) => script.push(code) }
+}
+
+/** Das `exec`-Skript: anlegen, begrenzt warten, abrufen und bestätigen, alles über `tools` von Codex. */
+function execScript(input: unknown) {
+  return `// @exec: {"yield_time_ms": 90000}
+const names = ALL_TOOLS.map((t) => t.name).filter((n) => n.includes('minimap'))
+const find = (tool) => names.find((n) => n.endsWith(tool))
+const data = (r) => (typeof r === 'string' ? JSON.parse(r) : r?.structuredContent ?? JSON.parse(r?.content?.[0]?.text ?? '{}'))
+const created = data(await tools[find('create_interaction')](${JSON.stringify(input)}))
+const waited = data(await tools[find('wait_for_response')]({ interactionId: created.interactionId, afterSequence: 0, waitMs: 25000 }))
+const read = data(await tools[find('get_response')]({ interactionId: created.interactionId, afterSequence: 0, ackThrough: 1 }))
+text(JSON.stringify({ names, created: created.interactionId, waited: { state: waited.state, cursor: waited.cursor, event: waited.event }, acknowledged: read.acknowledged }))`
+}
+
 async function main() {
   mkdirSync(home, { recursive: true })
+  const model = process.env['SPIKE25_TURN'] === '1' ? undefined : localModel()
+  if (model) {
+    model.http.listen(0, '127.0.0.1')
+    await once(model.http, 'listening')
+    const address = model.http.address()
+    if (!address || typeof address === 'string') throw new Error('Port fehlt')
+    process.env['SPIKE25_MODEL_URL'] = `http://127.0.0.1:${address.port}/v1`
+  }
   // Wie `bundleServer()`, nur mit dem Einstieg aus dem Worktree (das Bündel liegt nicht neben tests/).
   await build({
     configFile: false,
@@ -326,6 +386,64 @@ async function main() {
     })
   }
 
+  // 4L. Echter Zug mit lokalem Skriptmodell: Quick und Custom über `functions.exec` unter approvalPolicy untrusted
+  if (model) {
+    for (const [name, input, optionId] of [
+      ['Quick', { ...choice, requestKey: 'modell-quick' }, 'all'],
+      ['Custom', { ...sameQuestion, requestKey: 'modell-custom' }, 'top']
+    ] as const) {
+      events.length = 0
+      const known = new Set(Object.keys(app.controller.book().interactions))
+      const requestsBefore = first.incoming.filter((each) => each['method'] && each['id'] !== undefined).length
+      const sentBefore = first.outgoing.length
+      const bodiesBefore = model.bodies.length
+      model.push(execScript(input))
+      at = Date.now()
+      const runId = `modell-${name.toLowerCase()}`
+      const started = await provider.start(
+        v.parse(nativeStart, {
+          sessionId: SESSION,
+          runId,
+          prompt: 'Frag den Nutzer über minimap-interactions.',
+          references: [],
+          config: { cwd: app.projects.eins, model: MODEL, profile: 'read-only', effort: 'low' }
+        })
+      )
+      const waiting = await until(() => app.calls.running(SESSION, 'wait_for_response') === 1, 60_000).then(
+        () => true,
+        () => false
+      )
+      const id = Object.keys(app.controller.book().interactions).find((each) => !known.has(each))
+      const sent = id && waiting
+        ? name === 'Quick'
+          ? await app.answerQuick(interactionId({ isError: false, structured: { interactionId: id } }), optionId, `modell-${name}`)
+          : await app.answer(interactionId({ isError: false, structured: { interactionId: id } }), optionId, `modell-${name}`)
+        : undefined
+      await until(() => events.some((e) => e.kind === 'completed' || e.kind === 'failed'), 90_000).catch(() => undefined)
+      const turnStart = first.outgoing.slice(sentBefore).find((each) => each.method === 'turn/start')?.params as Record<string, unknown> | undefined
+      const output = model.bodies.slice(bodiesBefore + 1).map((body) => {
+        const input = (JSON.parse(body) as { input?: { type?: string; output?: unknown }[] }).input ?? []
+        return input.filter((each) => each.type === 'custom_tool_call_output').map((each) => each.output).at(-1)
+      })
+      note(`4L Modellzug ${name}`, {
+        ms: Date.now() - at,
+        started,
+        approvalPolicy: turnStart?.['approvalPolicy'],
+        sandboxPolicy: turnStart?.['sandboxPolicy'],
+        waitingSeen: waiting,
+        owner: id ? app.controller.book().interactions[id as keyof ReturnType<typeof app.controller.book>['interactions']]?.owner : undefined,
+        sent: sent && 'sent' in sent ? sent.sent : sent,
+        modelRequests: model.bodies.length - bodiesBefore,
+        execOutput: output,
+        serverRequests: first.incoming
+          .filter((each) => each['method'] && each['id'] !== undefined)
+          .slice(requestsBefore)
+          .map((each) => each['method']),
+        events: events.map((e) => ({ kind: e.kind, ...('reason' in e && { reason: e.reason }), ...('tool' in e && { tool: e.tool }) }))
+      })
+    }
+  }
+
   // 5. Zweiter Schreiber: ein zweiter Adapter will denselben Thread
   const second = createCodex(backend(ACCOUNT), launch)
   const runsBefore = prepared.length
@@ -436,6 +554,7 @@ async function main() {
   await new Promise((done) => setTimeout(done, 1500))
   note('10 Ende', { processes: processes() })
   await app.dispose()
+  model?.http.close()
 }
 
 /** Wo der Profilserver (ohne `cwd` im Eintrag) lief: im Ordner des Threads, im Home des App-Servers oder anderswo. */
