@@ -330,6 +330,17 @@ export const interactions = {
     in: v.object({ interactionId: interactionIdSchema, version: counterSchema, expected: counterSchema }),
     out: v.union([v.object({ version: counterSchema }), refused])
   }),
+  /**
+   * Übernimmt einen Vorschlag zum C4-Modell als neue Fassung (Ticket 51). `expected` ist die Fassung, gegen die der
+   * Vorschlag gilt; eine neuere ist `conflict` und ändert nichts. Nur der Kurztyp `architecture`, sonst `unsupported`.
+   */
+  reviseModel: request('interactions.revise-model', {
+    in: v.object({ interactionId: interactionIdSchema, model: c4ModelSchema, expected: counterSchema }),
+    out: v.union([
+      v.object({ version: counterSchema }),
+      v.object({ ...refused.entries, path: v.exactOptional(v.string()) })
+    ])
+  }),
   /** Eine Frage hat sich geändert: Auswahl, Antwort, Fassung oder Zustellung. Ohne Pfad: Jedes Fenster liest seine Fragen neu. */
   changed: event('interactions.changed', v.object({}))
 }
