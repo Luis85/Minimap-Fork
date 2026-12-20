@@ -8,10 +8,9 @@ import type { AppRouter } from '@src/main/ipc/sender'
 import { createExtensionDevelopment } from '@src/main/ipc/plugins/extension-development'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { fakeConnection } from '@tests/fakes/connection'
-import { userExtensions } from '@src/shared/contract/user-extensions'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
-import { recordingEvents } from '@tests/fakes/event-sink'
+import { expectEvent, recordingEvents } from '@tests/fakes/event-sink'
 import { emptyToolServer } from '@tests/fakes/mcp-endpoint'
 
 /** Der Ordner der einen Erweiterung im Repo `/projekt` (erweiterungen/13). */
@@ -43,7 +42,7 @@ function built(withParts = true) {
     userFolder: absolutePath('/daten/extensions'),
     platform: 'posix'
   })
-  const broadcast = vi.fn()
+  const events = recordingEvents()
   const listed = [{ id: 'zaehler', place: 'folder' as const, state: { kind: 'ready' as const } }]
   const userExtensions = {
     list: vi.fn(async () => listed),
@@ -74,8 +73,7 @@ function built(withParts = true) {
         return () => {}
       }
     },
-    broadcast,
-    events: recordingEvents(),
+    events,
     log: { error: vi.fn(), info: vi.fn() },
     quit: () => ({ request: quit }),
     mcpEndpoint: { mount },
@@ -89,7 +87,7 @@ function built(withParts = true) {
     quit,
     tools,
     development,
-    broadcast,
+    events,
     userExtensions,
     mount,
     httpServer,
@@ -175,7 +173,7 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
   })
 
   it('Neuladen über die Werkzeuge gilt im Entwicklungsordner des Entwicklermodus; die Fenster erfahren es (erweiterungen/13)', async () => {
-    const { made, tools, development, broadcast } = built()
+    const { made, tools, development, events } = built()
     await made.routes.extensionTools.start(absolutePath('/projekt'), { id: 'zaehler', place: 'folder' })
     const grant = [...tools.configs.entries()].find(([key]) => key.endsWith('-grant'))?.[1] ?? '{}'
     const { token } = JSON.parse(grant) as { token: string }
@@ -187,7 +185,7 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     expect(await reload()).toEqual({ reason: 'not-development-folder' })
     development.setOn(true)
     expect(await reload()).toMatchObject({ ok: true, result: { id: 'zaehler' } })
-    expect(broadcast).toHaveBeenCalledWith(userExtensions.reloaded, { id: 'zaehler' })
+    expectEvent(events, 'extension.reloaded', { extension: 'zaehler', kind: 'user' })
   })
 
   it('ohne Adapter bekommt keine Session die Werkzeuge', async () => {

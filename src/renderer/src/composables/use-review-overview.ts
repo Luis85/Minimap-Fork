@@ -24,7 +24,7 @@ export function useReviewOverview(
   const refresh = ref(0)
   if (mode === 'preview')
     onScopeDispose(
-      api.workflow.onIndependentReviewChanged((path) => {
+      independent.onChanged((path) => {
         if (!path || path === props.ticket.path) refresh.value++
       })
     )

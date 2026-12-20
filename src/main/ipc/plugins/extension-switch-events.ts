@@ -6,6 +6,8 @@
  *   Start meldet nichts; er gilt für alle Instanzen, darum ohne `environment`.
  * - die Aufsicht des Erweiterungs-Hosts, wenn sie eine Instanz nach Fehlschlägen abschaltet (`failed`, Grund aus
  *   `FAILURE_REASONS`), mit der Umgebung, aus deren Ordner die Instanz stammt; aus den Nutzerdaten ohne.
+ * - das Werkzeug `reload_extension` (erweiterungen/13): `extension.reloaded` (architecture/135; vorher ein Kanal
+ *   nur für Fenster). Jedes Fenster liest die Liste neu und lädt das Bündel beim nächsten Gebrauch frisch.
  *
  * Eine ID, die keine Erweiterung sein kann (nicht wie ein Name der CLI), meldet nichts.
  */
@@ -70,6 +72,11 @@ export function createExtensionSwitchEvents({ events, settings, isCore, isFixed,
       const id = asExtensionId(idOfInstance(key))
       if (!id) return
       disabled(id, reason, environmentOf(key))
+    },
+    /** Ein Agent hat die Erweiterung `id` aus dem Entwicklungsordner neu geladen. */
+    reloaded(id: string): void {
+      const extension = asExtensionId(id)
+      if (extension) events.publish('extension.reloaded', { extension, kind: kindOf(extension) })
     },
     dispose(): void {
       unsubscribe()

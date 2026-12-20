@@ -39,7 +39,18 @@ describe('Ereignisse der Kern-Erweiterungen: Regeln für jeden Eintrag von coreP
 
   it('die vergebenen ids kommen aus dem Katalog des Kerns', () => {
     expect(RESERVED.sort()).toEqual(
-      ['core', 'environment', 'ext', 'extension', 'files', 'session', 'terminal', 'ticket', 'workflow'].sort()
+      [
+        'core',
+        'environment',
+        'ext',
+        'extension',
+        'files',
+        'mcp-endpoint',
+        'session',
+        'terminal',
+        'ticket',
+        'workflow'
+      ].sort()
     )
   })
 })

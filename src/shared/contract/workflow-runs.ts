@@ -110,5 +110,15 @@ export const workflowRuns = {
   activate: request('workflow-runs.activate', { in: start, out: ok }),
   deactivate: request('workflow-runs.deactivate', { in: v.object({ file: key }), out: ok }),
   catchUp: request('workflow-runs.catch-up', { in: catchUp, out: ok }),
-  changed: event('workflow-runs.changed', v.string(), { role: 'command' })
+  /**
+   * Die Revision eines Teils der Ansicht dieser Umgebung (architecture/135): `runs` die Liste der Läufe mit ihren
+   * Prüfpunkten und Prüfläufen, `triggers` die Aktivierungen. Die Ansicht liest den Teil neu, dessen Revision kam. Die
+   * Tatsachen der Läufe stehen im Katalog (`workflow.*`); sie decken nicht jeden Prüfpunkt, keine Testläufe und keine
+   * Prüfläufe im Hintergrund, darum bleibt dieser Zustand.
+   */
+  changed: event(
+    'workflow-runs.changed',
+    v.object({ part: v.picklist(['runs', 'triggers']), revision: v.pipe(v.number(), v.integer(), v.minValue(1)) }),
+    { role: 'state' }
+  )
 }

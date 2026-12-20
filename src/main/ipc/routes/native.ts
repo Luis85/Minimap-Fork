@@ -56,10 +56,13 @@ export function routeNative(
   const controls = new Map<SessionId, Connection>()
   const observing = (page: Connection, id: SessionId) => controls.has(id) && controls.get(id) !== page
   const rootOf = (page: Connection) => (page.isClosed() ? undefined : registry.environmentOf(page)?.path)
+  // Der neue Stand der Post an das Fenster, das die Session bedient, wie es ihn mit `mail` läse (architecture/135).
   const mail = createNativeMail(sessions, (id) => {
     const page = controls.get(id)
     const root = page && rootOf(page)
-    if (page && root && 'value' in sessions.find(root, id)) publish(page, native.mailChanged, id)
+    const found = page && root ? sessions.find(root, id) : undefined
+    if (!page || !found || !('value' in found)) return
+    publish(page, native.mailChanged, { sessionId: id, mail: mail.state(found.value, mailOwner(page, found.value)) })
   })
   function mailOwner(page: Connection, item: Item) {
     const scope = scopeOf(page)

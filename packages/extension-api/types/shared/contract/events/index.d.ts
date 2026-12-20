@@ -28,6 +28,9 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     ticket: string & v.Brand<"EntryPath">;
     from: string & v.Brand<"ColumnId">;
     to: string & v.Brand<"ColumnId">;
+}>, CoreEventEntry<"ticket.review-changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    ticket?: (string & v.Brand<"EntryPath">) | undefined;
 }>, CoreEventEntry<"ticket.changed", {
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
@@ -50,6 +53,9 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     kind: "core" | "user";
     reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "switched-off";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+}>, CoreEventEntry<"extension.reloaded", {
+    extension: string & v.Brand<"ExtensionId">;
+    kind: "core" | "user";
 }>, CoreEventEntry<"workflow.run-started", {
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
@@ -82,7 +88,7 @@ export declare const kernelEvents: readonly [CoreEventEntry<"session.status-chan
     environment: string & v.Brand<"AbsolutePath">;
     workflow: string & v.Brand<"WorkflowId">;
     state: "off" | "paused" | "active";
-}>];
+}>, ...CoreEventEntry<"mcp-endpoint.token-renewed", Record<never, never>>[]];
 /** Der ganze Katalog: die Ereignisse des Kerns, dann die der Kern-Erweiterungen in der Folge von `corePlugins`. */
 export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     from: string & v.Brand<"BranchName">;
@@ -135,10 +141,13 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     kind: "core" | "user";
     reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "switched-off";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+}> | CoreEventEntry<"extension.reloaded", {
+    extension: string & v.Brand<"ExtensionId">;
+    kind: "core" | "user";
 }> | CoreEventEntry<"files.changed", {
     environment: string & v.Brand<"AbsolutePath">;
     folder: string & v.Brand<"EntryPath">;
-}> | CoreEventEntry<"session.status-changed", {
+}> | CoreEventEntry<"mcp-endpoint.token-renewed", Record<never, never>> | CoreEventEntry<"session.status-changed", {
     sessionId: string & v.Brand<"SessionId">;
     status: "running" | "needs-you" | "free";
 }> | CoreEventEntry<"session.ended", {
@@ -155,6 +164,9 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     ticket: string & v.Brand<"EntryPath">;
     from: string & v.Brand<"ColumnId">;
     to: string & v.Brand<"ColumnId">;
+}> | CoreEventEntry<"ticket.review-changed", {
+    environment: string & v.Brand<"AbsolutePath">;
+    ticket?: (string & v.Brand<"EntryPath">) | undefined;
 }> | CoreEventEntry<"ticket.changed", {
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;

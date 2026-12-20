@@ -1,7 +1,8 @@
 /**
  * Ereignisse des Schalters der Erweiterungen (erweiterungen/20, Q29): Ursprung ist
- * `main/ipc/plugins/extension-switch-events.ts`, gespeist vom Schalter der Liste (`disabledPlugins`) und von der
- * Aufsicht des Erweiterungs-Hosts, wenn sie eine Instanz nach Fehlschlägen abschaltet.
+ * `main/ipc/plugins/extension-switch-events.ts`, gespeist vom Schalter der Liste (`disabledPlugins`), von der
+ * Aufsicht des Erweiterungs-Hosts, wenn sie eine Instanz nach Fehlschlägen abschaltet, und vom Werkzeug
+ * `reload_extension` (erweiterungen/13, `extension.reloaded`, architecture/135).
  */
 import * as v from 'valibot'
 import { CLI_NAME } from '../../plugins/define'
@@ -28,5 +29,9 @@ export const extensionSwitchEvents = [
     reason: v.picklist(OFF_REASONS),
     /** Nur eine Instanz aus dem Ordner dieser Umgebung; ohne gilt es für die Erweiterung überall. */
     environment: v.optional(environment)
+  }),
+  coreEvent('extension.reloaded', 'An agent reloaded an extension from the development folder.', {
+    extension: extensionId,
+    kind
   })
 ] as const

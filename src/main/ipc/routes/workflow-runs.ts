@@ -81,6 +81,17 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     parts.registry.environmentPages().find((item) => item.environment.path === environment)?.page
   /** Das neueste Ereignis, das der Hauptprozess sah: Cursor neuer Aktivierungen und Warteknoten. */
   let latest: EventId | undefined
+  /** Je Umgebung die Revision jedes Teils ihrer Ansicht (`workflow-runs.changed`, architecture/135). */
+  const revisions = new Map<AbsolutePath, { runs: number; triggers: number }>()
+  /** Ein Teil der Ansicht der Umgebung ist anders: seine nächste Revision an jedes ihrer Fenster. */
+  function changed(environment: AbsolutePath, part: 'runs' | 'triggers') {
+    const current = revisions.get(environment) ?? { runs: 0, triggers: 0 }
+    const revision = current[part] + 1
+    revisions.set(environment, { ...current, [part]: revision })
+    for (const item of parts.registry.environmentPages()) {
+      if (item.environment.path === environment) publish(item.page, workflowRuns.changed, { part, revision })
+    }
+  }
   // Ein Ereignis weckt die Auslöser jeder Umgebung mit Fenster; ein Fenster, das eine Umgebung zeigt, holt nach.
   const listening = parts.feed?.every((event) => {
     latest = event.id
@@ -112,11 +123,8 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       prepareWorkspace: parts.workflowActors?.prepareWorkspace,
       executors: parts.workflowActors?.executors ?? [],
       authority: parts.workflowActors?.authority ?? (() => ({ allowed: false, connected: false, level: 'read-only' })),
-      changed(runId) {
-        for (const item of parts.registry.environmentPages()) {
-          if (item.environment.path === environment) publish(item.page, workflowRuns.changed, runId)
-        }
-      }
+      // Ohne Lauf meldet der Monitor die Aktivierungen.
+      changed: (runId) => changed(environment, runId ? 'runs' : 'triggers')
     })
     monitors.set(environment, local)
     // Das erste Fenster seit dem Start der App: nachlesen und einmal vergleichen.
@@ -153,11 +161,8 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
     original: (root, ticket) => parts.board?.state.assignments?.read(root, ticket),
     head: async (root, item) => (await reviewHead(parts.worktrees, root, item)) ?? undefined,
     start: (root, page, input) => repeat(root, page, input, true),
-    changed(root) {
-      for (const { page, environment } of parts.registry.environmentPages()) {
-        if (environment.path === root) publish(page, workflowRuns.changed, 'review')
-      }
-    }
+    // Die Prüfläufe stehen in derselben Liste wie die Läufe.
+    changed: (root) => changed(root, 'runs')
   })
   const board = parts.board
   // Das Board meldet je Verbindung; Prüfläufe starten nur aus einem Fenster dieser Umgebung.

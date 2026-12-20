@@ -1,10 +1,9 @@
-import { workflow } from '../../shared/contract/workflow'
 import type { Worktrees } from '../git'
 import type { NativeSessions } from '../sessions'
 import type { AppParts } from './app-parts'
 import type { ScopeOf } from '../page/connection-scope'
 import { createAssignments, createBoard, workflowConfigOf, type Board } from '../workflow'
-import { publish } from '../page/publish'
+import type { EventSink } from '../ports/event-sink'
 import type { AppData } from '../ports/app-data'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Logger } from '../ports/logger'
@@ -13,6 +12,7 @@ import { createAutomaticReview, reviewMaterial } from '../independent-review'
 import type { AbsolutePath } from '../../shared/brands'
 import { providerId } from '../../shared/sessions/native-values'
 import * as v from 'valibot'
+import { entry } from '../../shared/contract/values'
 
 const claude = v.parse(providerId, 'claude')
 
@@ -32,6 +32,8 @@ interface Parts {
   registry: WindowRegistry
   worktrees: Worktrees
   nativeSessions: NativeSessions
+  /** Der Sink: Ein neuer Stand eines Reviews ist `ticket.review-changed` (architecture/135). */
+  events: Pick<EventSink, 'publish'>
   log: Logger
 }
 
@@ -53,7 +55,7 @@ export function createReviewBoard(
 }
 
 export function wireReviews(parts: Parts) {
-  const { board, worktrees, appData, nativeSessions, registry, log } = parts
+  const { board, worktrees, appData, nativeSessions, registry, events, log } = parts
   const service = createAutomaticReview({
     appData,
     review: nativeSessions.review,
@@ -67,9 +69,12 @@ export function wireReviews(parts: Parts) {
       return reviewMaterial(root, { ...item, worktree: path }, original, worktrees)
     },
     notify(root, path) {
-      for (const { page, environment } of registry.environmentPages()) {
-        if (environment.path === root) publish(page, workflow.independentReviewChanged, path)
-      }
+      // Leer heißt: jedes Ticket der Umgebung, etwa nach dem Schalter.
+      const ticket = v.safeParse(entry, path)
+      events.publish('ticket.review-changed', {
+        environment: root,
+        ...(path && ticket.success && { ticket: ticket.output })
+      })
     }
   })
   const boardWatch = board.watch.onSnapshot((root, page, snapshot) => {

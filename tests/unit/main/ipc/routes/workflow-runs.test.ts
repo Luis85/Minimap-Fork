@@ -128,8 +128,8 @@ it('teilt einen Monitor je Projekt, trennt fremde Fenster und meldet gemessene l
     usage: [{ estimate: { cost: 0, tokens: 0 }, measured: { cost: 0.1, tokens: 2 } }]
   })
   expect(await items(other)).toEqual([])
-  expect(sender.send).toHaveBeenCalledWith(workflowRuns.changed.channel, runId)
-  expect(peer.send).toHaveBeenCalledWith(workflowRuns.changed.channel, runId)
+  expect(sender.send).toHaveBeenCalledWith(workflowRuns.changed.channel, { part: 'runs', revision: 1 })
+  expect(peer.send).toHaveBeenCalledWith(workflowRuns.changed.channel, { part: 'runs', revision: 1 })
   expect(other.send).not.toHaveBeenCalled()
   expect(await call(workflowRuns.control, { runId, sequence: 2, kind: 'restart' }, other)).toEqual({
     reason: 'missing'

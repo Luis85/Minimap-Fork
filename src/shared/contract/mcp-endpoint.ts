@@ -87,11 +87,6 @@ export const mcpEndpoint = {
     in: none,
     out: v.union([v.object({ ok: v.literal(true) }), v.object({ reason: v.literal('write-failed') })])
   }),
-  /**
-   * Der Token wurde erneuert (in irgendeinem Fenster): Jedes Fenster, das ihn zeigt, liest ihn mit `token` neu. Das
-   * Ereignis trägt ihn nicht, damit er nur auf Anfrage über die Leitung geht.
-   */
-  tokenChanged: event('mcp-endpoint.token-changed', v.strictObject({}), { role: 'command' }),
   /** Verbundene Clients und die letzten Aufrufe je Server; das Protokoll bleibt nach einem Stopp lesbar. */
   monitor: request('mcp-endpoint.monitor', { in: none, out: monitor, reads: true }),
   /** Das neue Bild nach Änderungen an Clients und Aufrufen, höchstens alle 250 ms, an alle Fenster. */

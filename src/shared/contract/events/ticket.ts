@@ -21,6 +21,15 @@ export const ticketEvents = [
     from: columnId,
     to: columnId
   }),
+  /**
+   * Das unabhängige Review eines Tickets hat einen neuen Stand (architecture/135, vorher der Kanal
+   * `workflow.independent-review-changed`); ohne `ticket` das jedes Tickets der Umgebung, etwa nach dem Schalter.
+   */
+  coreEvent(
+    'ticket.review-changed',
+    'The independent review of a ticket has a new state; without a ticket, of every ticket in the environment.',
+    { environment, ticket: v.optional(entry) }
+  ),
   coreEvent('ticket.changed', 'A ticket file changed and the ticket stays in its column.', {
     environment,
     ticket: entry

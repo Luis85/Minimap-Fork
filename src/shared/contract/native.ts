@@ -88,7 +88,11 @@ export type NativeDraft = v.InferOutput<typeof draft>
 export const native = {
   mail: request('native.mail', { in: sessionId, out: reply(mailState), reads: true }),
   mailCommand: request('native.mail-command', { in: mailCommand, out: reply(mailState) }),
-  mailChanged: event('native.mail-changed', sessionId, { role: 'state' }),
+  /**
+   * Der neue Stand der Post einer Session, an das Fenster, das sie bedient (architecture/135: der Stand, nicht nur
+   * „lies neu“). Ein anderes Fenster liest ihn mit `mail`.
+   */
+  mailChanged: event('native.mail-changed', v.object({ sessionId, mail: reply(mailState) }), { role: 'state' }),
   verifyPreview: request('native.verify-preview', { in: verificationRequest, out: reply(verificationOutcome) }),
   preview: request('native.preview', { in: previewRequest, out: reply(previewState) }),
   discover: request('native.discover', {

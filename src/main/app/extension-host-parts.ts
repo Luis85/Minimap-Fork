@@ -8,15 +8,13 @@
  *   (Tests) startet nie einer.
  * - Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): ihr Gateway fragt Lader und Aufsicht; nach dem Start
  *   bekommen gespeicherte Grants die Pipe dieses Laufs (`resume`). `reload` und `status` gelten für die Erweiterung, deren
- *   Ordner der Entwicklungsordner des Entwicklermodus ist (erweiterungen/13); nach `reload` erfahren es die Fenster (`user-extensions.reloaded`).
+ *   Ordner der Entwicklungsordner des Entwicklermodus ist (erweiterungen/13); nach `reload` erfahren es die Fenster (`extension.reloaded`).
  * - Schließt das letzte Fenster einer Umgebung (`closed`), vergisst der Lader ihren Ordner, und der Host gleicht ab:
  *   Haupt-Teile aus diesem Ordner enden. Der Host startet nur neu, wenn sich die Menge der Haupt-Teile ändert.
  * - Neu starten (Q23): Der Neustart ist ein Schritt beim Beenden (`Shutdown`), damit er nur kommt, wenn die App über
  *   den Ablauf zum Beenden wirklich endet (Rückfrage bei laufenden Sessions).
  */
 import type { AbsolutePath } from '../../shared/brands'
-import { userExtensions as userExtensionsContract } from '../../shared/contract/user-extensions'
-import { idOfInstance } from '../../shared/extension-api/discover'
 import type { HostInfo } from '../../shared/host'
 import { corePlugins } from '../../shared/plugins'
 import { switchedOrder } from '../../shared/plugins/order'
@@ -32,7 +30,6 @@ import type { HostRoutes } from '../ipc/routes/user-extensions'
 import type { AppRouter } from '../ipc/sender'
 import type { McpEndpoint } from '../mcp-endpoint'
 import type { LiveEvents } from '../page/event-sink'
-import type { Broadcast } from '../page/publish'
 import type { ConnectionScopes } from '../page/connection-scope'
 import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
@@ -79,7 +76,6 @@ interface Options {
   liveEvents: Pick<LiveEvents, 'onSlowConsumer'>
   /** Der Sink: Erweiterung an oder aus (erweiterungen/20, `extension-switch-events.ts`). */
   events: Pick<EventSink, 'publish'>
-  broadcast: Broadcast
   log: Pick<Logger, 'error' | 'info'>
   /** Der MCP-Endpunkt: Die Werkzeuge „extensions“ hängen sich unter `/mcp/extensions` ein (mcp-server/04). */
   mcpEndpoint: Pick<McpEndpoint, 'mount'>
@@ -115,10 +111,8 @@ export function extensionHostParts(options: Options): Disposable &
     safeMode: parts?.safeMode ?? false,
     // Was eine Nutzer-Erweiterung in `uses` nennen darf: die Kern-Erweiterungen nach dem Schalter (Q22).
     core: () => switchedOrder(corePlugins, settings.get('disabledPlugins')).start,
-    notify(key, reason) {
-      options.broadcast(userExtensionsContract.disabled, { id: idOfInstance(key), key, reason })
-      switchEvents.failed(key, reason)
-    },
+    // Die Fenster hören auf `extension.disabled` (architecture/135); kein eigener Kanal daneben.
+    notify: (key, reason) => switchEvents.failed(key, reason),
     log: options.log
   })
   const tools = createExtensionTools({
@@ -129,7 +123,7 @@ export function extensionHostParts(options: Options): Disposable &
     supervisor: host,
     // Den Entwicklungsordner wählt der Nutzer im Entwicklermodus (erweiterungen/13); nur solange er an ist.
     developmentFolder: () => userExtensions.development.folder(),
-    reloaded: (id) => options.broadcast(userExtensionsContract.reloaded, { id }),
+    reloaded: (id) => switchEvents.reloaded(id),
     platform: pathPlatformFor(options.platform.id)
   })
   const httpServer = parts?.httpServer

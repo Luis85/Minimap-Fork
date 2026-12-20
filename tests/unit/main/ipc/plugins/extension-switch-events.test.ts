@@ -1,4 +1,7 @@
-/** `extension.enabled` und `extension.disabled` (erweiterungen/20, Q29): Schalter der Liste und Aufsicht des Hosts. */
+/**
+ * `extension.enabled`, `extension.disabled` (erweiterungen/20, Q29) und `extension.reloaded` (architecture/135): Schalter
+ * der Liste, Aufsicht des Hosts und `reload_extension`.
+ */
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { createSettings } from '@src/main/settings'
@@ -67,6 +70,17 @@ describe('Ereignisse des Schalters der Erweiterungen', () => {
     // Ohne Ordner der Instanz fehlt das Feld ganz.
     const [anderer] = expectEvent(events, 'extension.disabled', { extension: 'anderer' })
     expect(anderer?.payload).toEqual({ extension: 'anderer', kind: 'user', reason: 'too-slow' })
+  })
+
+  it('lädt ein Agent eine Erweiterung neu, kommt extension.reloaded; eine ungültige ID meldet nichts (architecture/135)', () => {
+    const { switchEvents, events } = setup()
+
+    switchEvents.reloaded('zaehler')
+    switchEvents.reloaded('Kein Name')
+
+    expect(events.names()).toEqual(['extension.reloaded'])
+    const [reloaded] = expectEvent(events, 'extension.reloaded', { extension: 'zaehler' })
+    expect(reloaded?.payload).toEqual({ extension: 'zaehler', kind: 'user' })
   })
 
   it('nach dispose meldet der Schalter nichts mehr', () => {
