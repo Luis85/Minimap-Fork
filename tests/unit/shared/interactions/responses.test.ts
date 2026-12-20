@@ -116,7 +116,8 @@ describe('Korrektur', () => {
   it('prüft die korrigierte Antwort gegen das Nutzschema', () => {
     expect(submitResponse(answered(), correction('e1', 'e2', { answer: { optionId: 'none' } }), T0)).toEqual({
       reason: 'invalid_input',
-      path: '/payload/answer/optionId'
+      path: '/payload/answer/optionId',
+      rule: 'invalid_value'
     })
   })
 
@@ -136,7 +137,8 @@ describe('eigene Antwort', () => {
     expect(submitted.interaction.state).toBe('pending')
     expect(interaction.schema && checkAnswer(interaction.schema, submitted.event.payload)).toEqual({
       reason: 'invalid_input',
-      path: '/optionId'
+      path: '/optionId',
+      rule: 'invalid_value'
     })
   })
 
@@ -165,7 +167,8 @@ describe('Antworten und Nutzschema', () => {
   it('weist eine Antwort außerhalb des Schemas mit Feldpfad ab, ohne ihren Inhalt zu spiegeln', () => {
     expect(submitResponse(opened(), answer('bottom'), T0)).toEqual({
       reason: 'invalid_input',
-      path: '/payload/optionId'
+      path: '/payload/optionId',
+      rule: 'invalid_value'
     })
   })
 
@@ -214,19 +217,25 @@ describe('begrenztes Nutzschema', () => {
     const schema = ok(read(choiceArgs.schema))
     expect(checkAnswer(schema, { optionId: 'pilot', constructor: 'x' })).toEqual({
       reason: 'invalid_input',
-      path: '/constructor'
+      path: '/constructor',
+      rule: 'invalid_value'
     })
     expect(checkAnswer(schema, { optionId: 'pilot', toString: 'x' })).toEqual({
       reason: 'invalid_input',
-      path: '/toString'
+      path: '/toString',
+      rule: 'invalid_value'
     })
     const open = ok(read({ type: 'object', properties: { a: { type: 'string' } }, required: ['a'] }))
-    expect(checkAnswer(open, JSON.parse('{"__proto__": {"a": "x"}}'))).toEqual({ reason: 'invalid_input', path: '/a' })
+    expect(checkAnswer(open, JSON.parse('{"__proto__": {"a": "x"}}'))).toEqual({
+      reason: 'invalid_input',
+      path: '/a',
+      rule: 'invalid_value'
+    })
   })
 
   it('weist geerbte Namen in required und Feldnamen wie __proto__ ab', () => {
     const inherited = { type: 'object', properties: { a: { type: 'string' } }, required: ['toString'] }
-    expect(read(inherited)).toEqual({ reason: 'invalid_input', path: '/schema/required' })
+    expect(read(inherited)).toEqual({ reason: 'invalid_input', path: '/schema/required', rule: 'known_option' })
     for (const name of ['__proto__', 'constructor', 'prototype']) {
       const schema = JSON.parse(`{"type":"object","properties":{"${name}":{"type":"string"}}}`)
       expect(read(schema)).toMatchObject({ reason: 'invalid_input' })
@@ -250,16 +259,48 @@ describe('begrenztes Nutzschema', () => {
     )
     const valid = { ids: ['a', 'b'], weight: 5, share: 0.5, locked: true, mode: 'fast' }
     expect(checkAnswer(schema, valid)).toBeUndefined()
-    expect(checkAnswer(schema, { ...valid, ids: [] })).toEqual({ reason: 'invalid_input', path: '/ids' })
-    expect(checkAnswer(schema, { ...valid, ids: ['a', 'a'] })).toEqual({ reason: 'invalid_input', path: '/ids' })
-    expect(checkAnswer(schema, { ...valid, ids: [''] })).toEqual({ reason: 'invalid_input', path: '/ids/0' })
-    expect(checkAnswer(schema, { ...valid, weight: 2.5 })).toEqual({ reason: 'invalid_input', path: '/weight' })
-    expect(checkAnswer(schema, { ...valid, share: 2 })).toEqual({ reason: 'invalid_input', path: '/share' })
-    expect(checkAnswer(schema, { ...valid, locked: 'yes' })).toEqual({ reason: 'invalid_input', path: '/locked' })
-    expect(checkAnswer(schema, { ...valid, mode: 'slow' })).toEqual({ reason: 'invalid_input', path: '/mode' })
-    expect(checkAnswer(schema, { ...valid, extra: 1 })).toEqual({ reason: 'invalid_input', path: '/extra' })
-    expect(checkAnswer(schema, { weight: 1 })).toEqual({ reason: 'invalid_input', path: '/ids' })
-    expect(checkAnswer(schema, [valid])).toEqual({ reason: 'invalid_input', path: '' })
+    expect(checkAnswer(schema, { ...valid, ids: [] })).toEqual({
+      reason: 'invalid_input',
+      path: '/ids',
+      rule: 'invalid_value'
+    })
+    expect(checkAnswer(schema, { ...valid, ids: ['a', 'a'] })).toEqual({
+      reason: 'invalid_input',
+      path: '/ids',
+      rule: 'invalid_value'
+    })
+    expect(checkAnswer(schema, { ...valid, ids: [''] })).toEqual({
+      reason: 'invalid_input',
+      path: '/ids/0',
+      rule: 'invalid_value'
+    })
+    expect(checkAnswer(schema, { ...valid, weight: 2.5 })).toEqual({
+      reason: 'invalid_input',
+      path: '/weight',
+      rule: 'invalid_value'
+    })
+    expect(checkAnswer(schema, { ...valid, share: 2 })).toEqual({
+      reason: 'invalid_input',
+      path: '/share',
+      rule: 'invalid_value'
+    })
+    expect(checkAnswer(schema, { ...valid, locked: 'yes' })).toEqual({
+      reason: 'invalid_input',
+      path: '/locked',
+      rule: 'invalid_value'
+    })
+    expect(checkAnswer(schema, { ...valid, mode: 'slow' })).toEqual({
+      reason: 'invalid_input',
+      path: '/mode',
+      rule: 'invalid_value'
+    })
+    expect(checkAnswer(schema, { ...valid, extra: 1 })).toEqual({
+      reason: 'invalid_input',
+      path: '/extra',
+      rule: 'invalid_value'
+    })
+    expect(checkAnswer(schema, { weight: 1 })).toEqual({ reason: 'invalid_input', path: '/ids', rule: 'invalid_value' })
+    expect(checkAnswer(schema, [valid])).toEqual({ reason: 'invalid_input', path: '', rule: 'invalid_value' })
   })
 
   it('lässt weitere Felder ohne additionalProperties wie in JSON Schema zu', () => {
@@ -297,10 +338,18 @@ describe('begrenztes Nutzschema', () => {
 
   it('weist mehr als 50 Felder und falsche Grenzen mit invalid_input ab', () => {
     const many = Object.fromEntries(Array.from({ length: 51 }, (_, index) => [`p${index}`, { type: 'boolean' }]))
-    expect(read({ type: 'object', properties: many })).toEqual({ reason: 'invalid_input', path: '/schema/properties' })
+    expect(read({ type: 'object', properties: many })).toEqual({
+      reason: 'invalid_input',
+      path: '/schema/properties',
+      rule: 'invalid_value'
+    })
     const negative = { type: 'object', properties: { a: { type: 'string', minLength: -1 } } }
-    expect(read(negative)).toEqual({ reason: 'invalid_input', path: '/schema/properties/a/minLength' })
-    expect(read('object')).toEqual({ reason: 'invalid_input', path: '/schema' })
-    expect(read({ type: 7 })).toEqual({ reason: 'invalid_input', path: '/schema/type' })
+    expect(read(negative)).toEqual({
+      reason: 'invalid_input',
+      path: '/schema/properties/a/minLength',
+      rule: 'out_of_range'
+    })
+    expect(read('object')).toEqual({ reason: 'invalid_input', path: '/schema', rule: 'wrong_type' })
+    expect(read({ type: 7 })).toEqual({ reason: 'invalid_input', path: '/schema/type', rule: 'wrong_type' })
   })
 })

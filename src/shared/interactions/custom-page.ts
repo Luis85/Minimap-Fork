@@ -17,7 +17,7 @@ import { networkRequestsSchema } from './network-access'
 import type { GuestProposal } from './guest-bridge'
 import { filledText, localIdSchema } from './ids'
 import type { Content, Interaction } from './interaction'
-import { invalidInput, refuse, type Refusal } from './reasons'
+import { breach, inputBreach, refuse, type Refusal } from './reasons'
 import { composeValuesSchema, type ComposeValues } from './quick/compose-tree'
 import { quickSentValuesOf } from './quick/read'
 
@@ -94,10 +94,10 @@ export function readCustomPage(
 ): CustomPage | Refusal<'unsupported' | 'invalid_input'> {
   if (content.type !== 'custom') return refuse('unsupported', '/content/type')
   const read = v.safeParse(customPageSchema, content)
-  if (!read.success) return invalidInput(read.issues, '/content')
+  if (!read.success) return inputBreach(read.issues, '/content')
   const { question } = read.output
   const rejected = schema && question.options.some((option) => checkAnswer(schema, { [question.id]: option.id }))
-  return rejected ? refuse('invalid_input', '/schema') : read.output
+  return rejected ? breach('/schema', 'schema_mismatch') : read.output
 }
 
 /** Woher der Stand der Seite kommt (Ticket 12): ihr Paketordner oder ihr Inline-HTML. */

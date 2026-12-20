@@ -73,7 +73,7 @@ describe('Kurzformat choice über MCP', () => {
       },
       additionalProperties: true
     })
-    expect(agent.client.getServerVersion()).toMatchObject({ name: 'minimap-interactions', version: '1.37.0' })
+    expect(agent.client.getServerVersion()).toMatchObject({ name: 'minimap-interactions', version: '1.38.0' })
   })
 
   it('legt aus nur requestKey und content eine blockierende Entscheidung an und meldet die Typen mit Handler', async () => {
@@ -211,7 +211,12 @@ describe('Fehler und Ereignisse ohne Auswahl', () => {
     const agent = await harness.agent()
     const schema = { type: 'object', properties: { layout: { type: 'integer' } }, required: ['layout'] }
     const refused = await agent.call('create_interaction', { ...quick.example, schema })
-    expect(refused.structured).toEqual({ reason: 'invalid_input', path: '/schema', rule: 'schema_mismatch' })
+    expect(refused.structured).toEqual({
+      reason: 'invalid_input',
+      path: '/schema',
+      rule: 'schema_mismatch',
+      docs: 'quick/choice'
+    })
     expect((await agent.call('create_interaction', quick.example)).isError).toBe(false)
   })
 
@@ -226,7 +231,13 @@ describe('Fehler und Ereignisse ohne Auswahl', () => {
       requestKey: 'k2',
       content: { type: 'choice', question: secret, options }
     })
-    const expected = { reason: 'invalid_input', path: '/content/options/1/id', rule: 'unique_ids' }
+    // Ticket 46: Der Fehler nennt zusätzlich den Abschnitt von get_docs, der den Typ beschreibt.
+    const expected = {
+      reason: 'invalid_input',
+      path: '/content/options/1/id',
+      rule: 'unique_ids',
+      docs: 'quick/choice'
+    }
     expect(broken).toEqual({ isError: true, structured: expected, text: JSON.stringify(expected) })
     expect(broken.text).not.toContain(secret)
     const fixed = { type: 'choice', question: secret, options: [options[0], { id: 'top', label: 'B' }] }

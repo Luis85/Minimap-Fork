@@ -3,12 +3,14 @@
  * Dokumentation für Agenten, gezielt je Pfad statt als ein großer Text. Rein, ohne Dateisystem und ohne Modell.
  *
  * Pfade: `index` (ohne Pfad), `quickstart`, `events`, `components`, `quick/<typ>` je registriertem Kurztyp
- * (Schema des Inhalts und Rückgabe), `security`, `examples` und `examples/<stufe>` (ein ausführbares Beispiel je
+ * (Schema des Inhalts, ein kopierbarer Aufruf mit Antwort, Rückgabe und typische Fehler; bei `compose` dazu jeder
+ * Knoten des Baums mit Beispiel, 46), `security`, `examples` und `examples/<stufe>` (ein ausführbares Beispiel je
  * Stufe) und `skill` (der Skill `minimap-interactions` als SKILL.md mit seinen Prüffällen).
  *
  * Ablauf „Thema ergänzen“ (46, 54–58): Text in `topics.ts` oder eigener Datei, Pfad in `DOC_TOPICS` (`paths.ts`), Eintrag in
- * `topicOf`. Ein neuer Kurztyp bekommt seinen Pfad von selbst, braucht aber eine Zeile in `COMPONENT_DOCS`; seine
- * Fehlerfälle stehen in `QUICK_ERRORS` (`errors.ts`) und erscheinen unter `quick/<typ>`.
+ * `topicOf`. Ein neuer Kurztyp bekommt seinen Pfad von selbst, braucht aber eine Zeile in `COMPONENT_DOCS`, ein
+ * Beispiel (`quick-examples-*.ts`) und seine Fehlerfälle in `QUICK_ERRORS` (`errors.ts`); sonst bricht die Typprüfung.
+ * Ändert sich ein Text bei gleicher Vertragsversion, steigt `DOCS_VERSION` (`paths.ts`).
  */
 import { toJsonSchema } from '@valibot/to-json-schema'
 import { CONTRACT_VERSION } from '../events'
@@ -16,12 +18,11 @@ import { QUICK_TYPE_NAMES, quickTypeOf, type QuickTypeName } from '../quick'
 import { refuse, type Refusal } from '../reasons'
 import { QUICK_ERRORS } from './errors'
 import { LEVEL_EXAMPLES } from './examples'
-import { DOC_PATHS, DOC_TOPICS, type DocTopic } from './paths'
+import { composeNodesDoc } from './compose-leaves'
+import { DOC_PATHS, DOC_TOPICS, DOCS_VERSION, type DocTopic } from './paths'
+import { quickExampleOf } from './quick-example'
 import { SKILL_CASES, SKILL_RULES, skillText } from './skill'
 import { COMPONENT_DOCS, EVENTS, QUICKSTART, SECURITY } from './topics'
-
-/** Die Fassung der Doku; steigt, wenn sich ein Text bei gleicher Vertragsversion ändert. */
-export const DOCS_VERSION = 1
 
 const TITLES: Readonly<Record<DocTopic, string>> = {
   index: 'Minimap interactions documentation',
@@ -48,9 +49,15 @@ function contentSchemaOf(type: QuickTypeName) {
 
 function quickDoc(type: QuickTypeName) {
   const { intent, returns } = COMPONENT_DOCS[type]
-  // Fehlerfälle je Typ (54–58, `errors.ts`), wenn er welche einträgt.
-  const errors = QUICK_ERRORS[type]
-  return { title: `content.type ${type}`, intent, returns, schema: contentSchemaOf(type), ...(errors && { errors }) }
+  return {
+    title: `content.type ${type}`,
+    intent,
+    returns,
+    schema: contentSchemaOf(type),
+    example: quickExampleOf(type),
+    errors: QUICK_ERRORS[type],
+    ...(type === 'compose' && { nodes: composeNodesDoc() })
+  }
 }
 
 function topicOf(path: string): Record<string, unknown> | undefined {
