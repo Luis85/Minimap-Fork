@@ -7,6 +7,7 @@
 import { ref } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import { useMessages } from '../../composables/use-i18n'
+import InteractionToStudio from './InteractionToStudio.vue'
 import InteractionVersionsDialog from './InteractionVersionsDialog.vue'
 
 defineProps<{ item: FrameItem }>()
@@ -27,6 +28,8 @@ const shown = ref(false)
     {{ t.interactions.version(item.version) }}
   </button>
   <span v-else class="frame-version">{{ t.interactions.version(item.version) }}</span>
+  <!-- Eine Custom-Seite lässt sich in einer gewählten Version im Studio öffnen (Ticket 20). -->
+  <InteractionToStudio v-if="!item.block" :item="item" />
   <InteractionVersionsDialog v-if="shown" :item="item" @close="shown = false" />
 </template>
 

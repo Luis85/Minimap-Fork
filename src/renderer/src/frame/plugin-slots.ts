@@ -49,6 +49,14 @@ export interface TerminalSessionParts {
   readonly openLink: (sessionId: SessionId, uri: string) => void
 }
 
+/**
+ * Der Austausch mit dem Studio (agent-driven-interactions/20): `offer` öffnet den Dialog „Zur Entscheidung stellen“
+ * für einen Prototyp. Ohne ihn fehlt der Eintrag im Menü eines Prototyps.
+ */
+export interface StudioOfferPart {
+  readonly offer: (prototypeId: string) => void
+}
+
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */
 export interface PluginSlots {
   /** Je Erweiterung die Fabrik ihrer Stores, die dem Hauptprozess folgen. */
@@ -80,6 +88,8 @@ export interface PluginSlots {
   readonly nativeChat: NativeChatParts | undefined
   /** Die Teile einer Terminal-Session: die der ersten Erweiterung, die welche bietet. */
   readonly terminalSession: TerminalSessionParts | undefined
+  /** Der Austausch mit dem Studio: der der ersten Erweiterung, die ihn bietet. */
+  readonly studioOffer?: StudioOfferPart | undefined
 }
 
 /** Die Beiträge mehrerer Erweiterungen in einem, in ihrer Folge. */
@@ -100,6 +110,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     ticketHints: list.flatMap((one) => one.ticketHints),
     worktreeView: list.find((one) => one.worktreeView)?.worktreeView,
     nativeChat: list.find((one) => one.nativeChat)?.nativeChat,
-    terminalSession: list.find((one) => one.terminalSession)?.terminalSession
+    terminalSession: list.find((one) => one.terminalSession)?.terminalSession,
+    studioOffer: list.find((one) => one.studioOffer)?.studioOffer
   }
 }

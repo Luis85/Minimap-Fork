@@ -47,10 +47,10 @@ function stand() {
       }
     }
   })
-  if ('reason' in request) throw new Error(request.reason)
+  if ('reason' in request) throw new Error(String(request.reason))
   const owner = { environmentId: ENV, principal: 'claude', sessionId: sid('session-a') }
   const opened = openInteraction(iid('i7'), owner, request)
-  if ('reason' in opened) throw new Error(opened.reason)
+  if ('reason' in opened) throw new Error(String(opened.reason))
   return opened
 }
 

@@ -13,6 +13,7 @@ import { Scope } from '@src/main/lifecycle'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { FrozenStands, InteractionFileCopies } from '@src/main/ports/interaction-packages'
 import { absolutePath, type EntryPath, type SessionId } from '@src/shared/brands'
+import { interactionIdFrom } from '@src/shared/interactions/ids'
 import type { Interaction } from '@src/shared/interactions/interaction'
 import { studioId } from '@src/shared/studio/ids'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -140,7 +141,7 @@ export async function exchangeSetup(options: { stand?: FrozenStands } = {}) {
   const input = { requestKey: 'k1', title: 'Layout', content: page }
   const created = await peer.receive({ id: 2, op: 'call', tool: 'create_interaction', input })
   if (!('value' in created)) throw new Error(JSON.stringify(created))
-  const sourceId = (created as { value: { interactionId: string } }).value.interactionId
+  const sourceId = interactionIdFrom((created as { value: { interactionId: string } }).value.interactionId)!
   const project = projectFiles()
   const assigned = new Map<string, SessionId>()
   const live = createLiveGrants()

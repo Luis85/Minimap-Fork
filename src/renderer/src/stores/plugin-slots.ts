@@ -55,6 +55,8 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     nativeChat: computed(() => slots.value.nativeChat),
     /** Eintrag im Sessionkopf und Verweise in die App aus dem Terminal (agent-driven-interactions/34). */
     terminalSession: computed(() => slots.value.terminalSession),
+    /** „Zur Entscheidung stellen“ an einem Prototyp des Studios (agent-driven-interactions/20). */
+    studioOffer: computed(() => slots.value.studioOffer),
     /** Hinweise über dem Raster „Alle Sessions“ (erweiterungen/08). */
     sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
     /** Knöpfe über dem Raster (`OverviewTop.vue`). */

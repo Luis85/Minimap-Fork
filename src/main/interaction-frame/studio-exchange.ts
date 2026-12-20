@@ -14,6 +14,7 @@
 import * as v from 'valibot'
 import { absolutePath, childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
+import { interactionIdSchema, type InteractionId } from '../../shared/interactions/ids'
 import type { Interaction } from '../../shared/interactions/interaction'
 import { interactionRequestSchema } from '../../shared/interactions/mcp'
 import {
@@ -49,7 +50,7 @@ interface StudioExchangeParts {
   files: Pick<EnvironmentFiles, 'makeFolder' | 'createExclusive' | 'remove' | 'readText'>
   stands: FrozenStands
   /** Die gemerkten Fassungen einer Frage (Ticket 17). */
-  versions(id: string): readonly StoredVersion[]
+  versions(id: InteractionId): readonly StoredVersion[]
   /** Die Session eines Prototyps aus den App-Daten (N14); nie aus der Datei. */
   sessionOf(environment: AbsolutePath, prototypeId: string): SessionId | undefined
   /** Die aktuelle Bindung der Session (`InteractionGateway.boundCaller`). */
@@ -157,11 +158,12 @@ export function createStudioExchange(parts: StudioExchangeParts) {
     const stand = { folder: segments.slice(0, -1).join('/'), entry: segments.at(-1) ?? '' }
     const words = parts.words()
     const packaged = offerContentOf(stand, undefined, words)
-    if (packaged) return packaged
+    if (packaged) return { content: packaged }
     const entry = childEntry(ROOT_ENTRY, ...segments)
     const read = entry && (await parts.files.readText(workdir, entry, { maxBytes: INLINE_BYTES }))
     if (!read || 'reason' in read) return fail(read?.reason === 'too-large' ? 'too-large' : 'missing')
-    return offerContentOf(stand, read.text, words) ?? fail('too-large')
+    const inline = offerContentOf(stand, read.text, words)
+    return inline ? { content: inline } : fail('too-large')
   }
 
   /** Stellt den Stand des Prototyps `prototypeId` als neue Frage seiner Session zur Entscheidung. */
@@ -169,7 +171,7 @@ export function createStudioExchange(parts: StudioExchangeParts) {
     environment: AbsolutePath,
     prototypeId: string,
     requestKey: string
-  ): Promise<{ interactionId: string } | Failed> {
+  ): Promise<{ interactionId: InteractionId } | Failed> {
     const prototype = await prototypeOf(environment, prototypeId)
     if ('reason' in prototype) return prototype
     if (prototype.source?.kind !== 'file') return fail('unsupported')
@@ -177,8 +179,9 @@ export function createStudioExchange(parts: StudioExchangeParts) {
     const caller = session && parts.boundCaller(environment, session)
     if (!caller) return fail('unauthorized')
     // Die Quelle gilt im Arbeitsordner der Session (S12), wie in der Vorschau des Studios.
-    const content = await contentOf(absolutePath(caller.workdir ?? caller.environmentId), prototype.source.path)
-    if ('reason' in content) return content
+    const read = await contentOf(absolutePath(caller.workdir ?? caller.environmentId), prototype.source.path)
+    if ('reason' in read) return read
+    const { content } = read
     const request = v.safeParse(interactionRequestSchema, {
       tool: 'create_interaction',
       input: { requestKey, content, title: prototype.name, level: 'custom', mode: 'non-blocking' }
@@ -186,7 +189,7 @@ export function createStudioExchange(parts: StudioExchangeParts) {
     if (!request.success) return fail('failed')
     const answer = await parts.create(caller, request.output)
     if ('reason' in answer) return fail(reasonOf(answer.reason))
-    const created = v.safeParse(v.object({ interactionId: v.string() }), answer.value)
+    const created = v.safeParse(v.object({ interactionId: interactionIdSchema }), answer.value)
     return created.success ? { interactionId: created.output.interactionId } : fail('failed')
   }
 

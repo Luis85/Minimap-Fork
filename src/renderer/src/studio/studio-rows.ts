@@ -27,12 +27,21 @@ export interface StudioRow {
   /** Mit neuerer Version gespeichert: nur lesen. */
   readOnly: boolean
   hasSession: boolean
+  /** Die Quelle ist eine Datei: Nur ein fester Stand lässt sich zur Entscheidung stellen (Ticket 20). */
+  fileSource: boolean
+  /** Woher der Prototyp kopiert wurde (Ticket 20); fehlt ohne Herkunft. */
+  origin?: string | undefined
 }
 
 /** Die Quelle als Text: Pfad, Adresse oder „ohne Quelle“. */
 function sourceText(source: PrototypeSource | null): string {
   if (!source) return m().studio.noSource
   return source.kind === 'file' ? source.path : sourceUrl(source)
+}
+
+/** Die Herkunft als Text: Version und Zeitpunkt der Kopie. */
+function originText({ version, copiedAt }: { version: number; copiedAt: string }): string {
+  return m().studioExchange.origin(version, new Date(copiedAt).toLocaleString())
 }
 
 export function studioRow(entry: StudioEntry, sessions: readonly Session[]): StudioRow {
@@ -49,7 +58,9 @@ export function studioRow(entry: StudioEntry, sessions: readonly Session[]): Stu
     statusWord: session ? sessionStatusWord(session.status) : undefined,
     openNotes: entry.openNotes ? words.openNotes(entry.openNotes) : '',
     readOnly,
-    hasSession: !!session
+    hasSession: !!session,
+    fileSource: entry.kind === 'editable' && entry.source?.kind === 'file',
+    origin: entry.kind === 'editable' && entry.origin ? originText(entry.origin) : undefined
   }
 }
 
