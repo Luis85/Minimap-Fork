@@ -53,6 +53,11 @@ export interface QuickType<T extends string = string, C extends { type: T } = { 
    */
   fitsValues?(content: C, values: ComposeValues): boolean
   /**
+   * Ein ganzer Entwurf für eine neue Fassung (Ticket 48), wenn er so nicht mehr passt: etwa auf eine andere Richtung
+   * umgesetzt, wobei fixierte Werte bleiben. `undefined`, wenn nichts davon passt. Ohne gilt nur `fitsValues`.
+   */
+  carryValues?(content: C, values: ComposeValues): ComposeValues | undefined
+  /**
    * Die Nutzlast zu einer Auswahl im Baustein, mit eigenem Nutzschema in dessen
    * Form; `undefined`, wenn die Auswahl nicht zum Inhalt oder Schema passt.
    */

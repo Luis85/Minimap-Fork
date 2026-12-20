@@ -22,6 +22,7 @@ import type { RecordWords } from '../../shared/interactions/quick/grilling-summa
 import type { TicketWords } from '../../shared/interactions/report-ticket'
 import type { AdrRecordWords } from '../../shared/interactions/adr-record'
 import { lineDiff } from '../../shared/util/line-diff'
+import type { StyleRuleWords } from '../../shared/interactions/quick/style-rules'
 import type { EnvironmentFiles, FileReason } from '../ports/environment-files'
 import { draftOf, type DraftRefusal, type PlacedDraft } from './document-drafts'
 
@@ -32,6 +33,8 @@ interface AdoptionParts {
   files: Pick<EnvironmentFiles, 'readText' | 'update'>
   /** Die Wörter des Abschnitts in der Sprache der App, je Aufruf gefragt. */
   words(): RecordWords
+  /** Die Wörter der Designregeln einer Stilauswahl (Ticket 48); ohne übernimmt die App keine. */
+  styleWords?(): StyleRuleWords
   /** Die Wörter des Folgeauftrags aus einem Bericht (Ticket 31), je Aufruf gefragt. */
   reportWords?(): TicketWords
   /** Die Wörter des ADR-Abschnitts (Ticket 53), je Aufruf gefragt. */
@@ -55,10 +58,27 @@ function afterOf(text: string | undefined, { draft }: PlacedDraft): string | Dra
   return typeof after === 'string' ? after : refuse('unsupported', '/document/path')
 }
 
-export function createDocumentAdoption({ files, words, reportWords, adrWords, interactionOf }: AdoptionParts) {
+export function createDocumentAdoption({
+  files,
+  words,
+  styleWords,
+  reportWords,
+  adrWords,
+  interactionOf
+}: AdoptionParts) {
   const adr = () => adrWords && interactionOf && { adr: { record: adrWords(), modelOf: interactionOf } }
   const placed = (interaction: Interaction, version: number, link: LinkTarget | undefined) =>
-    draftOf(interaction, version, { record: words(), ...(reportWords && { report: reportWords() }), ...adr() }, link)
+    draftOf(
+      interaction,
+      version,
+      {
+        record: words(),
+        ...(styleWords && { style: styleWords() }),
+        ...(reportWords && { report: reportWords() }),
+        ...adr()
+      },
+      link
+    )
 
   /** Der Text der Datei; `undefined`, wenn sie fehlt. */
   async function textOf({

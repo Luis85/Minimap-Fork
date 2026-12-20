@@ -125,7 +125,7 @@ describe('Stilauswahl: Vorschau vor dem Senden', () => {
     const values = valuesOf({ ...fixed, target: 'heading', comment: 'Ruhiger' })
     expect(stylePreviewOf(frame, words, values)).toBe(
       'Richtung: Journal · Aufbau: Magazin · Farbwelt: Papier (fixiert) · Schrift: Serif · Abstände: Luftig · ' +
-        'Kommentar zu Überschrift: Ruhiger'
+        'Keine Abweichungen · Kommentar zu Überschrift: Ruhiger'
     )
   })
 

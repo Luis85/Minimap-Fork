@@ -28,6 +28,7 @@ import {
   createInteractionHandover,
   createWorkflowDecisions,
   createManualLinks,
+  createStyleRules,
   createReportFollowUp,
   createVersionHistory
 } from '../../../interaction-frame'
@@ -43,6 +44,7 @@ import type { PluginContributions } from '../contributions'
 import { releasedGrants } from './handover'
 import { routeInteractions } from '../../routes/interactions'
 import { routeStudioExchange } from '../../routes/studio-exchange'
+import { routeStyleRules } from '../../routes/style-rules'
 import { defineMainPlugin, type PluginScope } from '../define'
 import { composeInteractions, placesOf, type InteractionPorts } from './parts'
 import { studioExchangeOf } from './studio-exchange'
@@ -107,6 +109,7 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   const adoption = createDocumentAdoption({
     files: parts.files,
     words: () => messages().interactions.adoption.record,
+    styleWords: () => messages().interactions.styleChecks.rules,
     reportWords: () => messages().interactions.report.record,
     // Ticket 53: ADR-Entwurf gegen den Modellstand der Architekturseite, je Vorschau und Schreiben gelesen.
     adrWords: () => messages().interactions.adr.record,
@@ -115,6 +118,8 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   // Versionshistorie (Ticket 17): Liste und Vergleich lesen, Wiederherstellen schreibt über den Controller.
   const history = createVersionHistory(core.controller)
   const exchange = studioExchangeOf(parts, core)
+  // Designregeln einer Stilauswahl ins Studio (Ticket 48), nur nach Vorschau; ins Projekt über `adoption`.
+  const rules = createStyleRules({ studio: exchange, words: () => messages().interactions.styleChecks.rules })
   // Verknüpfungen von Hand mit Feature und Ticket (Ticket 19): nur in den App-Daten, nie im Projekt.
   const links = createManualLinks(parts.appData)
   const linksChanged = () => broadcast(interactionLinks.changed, {})
@@ -147,7 +152,8 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
     linksChanged,
     pinsChanged,
     handover,
-    followUp
+    followUp,
+    rules
   }
 }
 
@@ -165,6 +171,11 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
     studioExchange: routeStudioExchange(router, {
       ...parts,
       exchange: provided.exchange,
+      interactionOf: (id) => provided.controller.book().interactions[id]
+    }),
+    styleRules: routeStyleRules(router, {
+      ...parts,
+      rules: provided.rules,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionAccess: routeInteractionAccess(router, {

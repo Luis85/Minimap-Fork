@@ -3,16 +3,28 @@
  * Eine Probe der Stilauswahl (agent-driven-interactions/47): dieselben lokalen Beispieldaten in einer Richtung.
  * Aufbau, Farbwelt, Schrift und Abstände sind nur Schlüssel in feste Klassen; Farben und Schriften kommen aus den
  * Variablen in `tokens.css`. Nichts aus dem Inhalt des Agenten wird hier zu CSS. Die Probe ist Bild, nicht
- * Bedienung: Sie nimmt keinen Fokus und nennt ihre Daten als Text.
+ * Bedienung: Sie nimmt keinen Fokus und nennt ihre Daten als Text. Ticket 48: dieselben Daten auch leer, ladend,
+ * mit Fehler oder mit langen Texten, damit jede Richtung in jedem Zustand geprüft werden kann.
  */
 import { computed } from 'vue'
 import { STYLE_VALUES, type StyleLook } from '../../../../shared/interactions/quick/style'
 import { useMessages } from '../../composables/use-i18n'
+import type { StyleState } from '../../interactions/style-checks'
 
-const props = defineProps<{ look: StyleLook; small?: boolean }>()
+const props = withDefaults(defineProps<{ look: StyleLook; small?: boolean; state?: StyleState }>(), {
+  state: 'ready'
+})
 
 const t = useMessages()
 const sample = computed(() => t.value.interactions.style.sample)
+const states = computed(() => t.value.interactions.styleChecks.sample)
+/** Der Text eines Zustands ohne Zahlen; mit Daten und mit langen Texten keiner. */
+const stateText = computed(() =>
+  props.state === 'empty' || props.state === 'loading' || props.state === 'error'
+    ? states.value[props.state]
+    : undefined
+)
+const long = computed(() => props.state === 'long')
 
 /** Die Zahlen der Beispieldaten: gleich in jeder Richtung. */
 const ROWS = [
@@ -40,19 +52,20 @@ const classes = computed(() => [
 </script>
 
 <template>
-  <div class="style-specimen" :class="classes" data-test="style-specimen">
+  <div class="style-specimen" :class="classes" :data-state="state" data-test="style-specimen">
     <div class="head">
       <b>{{ sample.brand }}</b>
       <span>{{ sample.period }}</span>
     </div>
-    <div class="body">
+    <p v-if="stateText" class="state" :class="state" data-test="style-state">{{ stateText }}</p>
+    <div v-else class="body">
       <div class="total">
         <b>{{ TOTAL }}</b>
-        <span>{{ sample.total }}</span>
+        <span>{{ long ? states.longTitle : sample.total }}</span>
       </div>
       <div class="rows">
         <div v-for="[key, count] in ROWS" :key="key" class="row" :style="{ '--share': `${(count / MOST) * 100}%` }">
-          <span class="name">{{ sample.rows[key] }}</span>
+          <span class="name">{{ long && key === 'date' ? states.longRow : sample.rows[key] }}</span>
           <i class="bar" aria-hidden="true"></i>
           <strong>{{ count }}</strong>
         </div>
@@ -112,6 +125,14 @@ const classes = computed(() => [
   --pad: 10px;
   --gap: 6px;
   font-size: var(--text-s);
+}
+.state {
+  margin: 0;
+  padding-block: var(--gap);
+}
+.state.error {
+  color: var(--mark);
+  font-weight: 600;
 }
 .head {
   display: flex;

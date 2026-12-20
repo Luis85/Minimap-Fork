@@ -15,6 +15,7 @@ import { interactionHandover } from '../../contract/interaction-handover'
 import { interactionReport } from '../../contract/interaction-report'
 import { interactions } from '../../contract/interactions'
 import { studioExchange } from '../../contract/studio-exchange'
+import { styleRules } from '../../contract/style-rules'
 import { interactionAccess as accessDe } from '../../i18n/de/interaction-access'
 import { interactionAccess as accessEn } from '../../i18n/en/interaction-access'
 import { interactions as de } from '../../i18n/de/interactions'
@@ -34,7 +35,8 @@ export const interactionsPlugin = definePlugin({
     interactionLibrary,
     interactionHandover,
     interactionReport,
-    studioExchange
+    studioExchange,
+    styleRules
   },
   messages: {
     de: { interactions: de, interactionAccess: accessDe, studioExchange: exchangeDe },

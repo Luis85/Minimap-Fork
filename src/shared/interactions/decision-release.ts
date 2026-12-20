@@ -24,7 +24,7 @@ export interface DecisionRelease {
 export type DecisionVerdict =
   | { kind: 'released'; eventId: InteractionEventId; version: number }
   | { kind: 'refused'; cause: 'declined' | 'expired' | 'closed' | 'other_choice' | 'not_decision' }
-  | { kind: 'open'; cause: 'missing' | 'pending' | 'custom_answer' | 'other_version' }
+  | { kind: 'open'; cause: 'missing' | 'pending' | 'custom_answer' | 'other_version' | 'spent' }
 
 const RESULTS: readonly InteractionEvent['kind'][] = ['answer', 'custom_answer', 'correction']
 
@@ -63,4 +63,12 @@ export function decisionVerdict(
   const value = payload[release.field]
   if (typeof value !== 'string' || !release.values.includes(value)) return { kind: 'refused', cause: 'other_choice' }
   return { kind: 'released', eventId: result.eventId, version: result.version }
+}
+
+/**
+ * Eine Freigabe gilt je Lauf einmal: Ein Ergebnis, das schon galt, als das Warten begann, oder das ein früherer
+ * Durchlauf verbraucht hat (`spent`), lässt den Lauf weiter warten, bis eine neue Antwort oder Korrektur kommt.
+ */
+export function unspent(verdict: DecisionVerdict, spent: readonly string[]): DecisionVerdict {
+  return verdict.kind === 'released' && spent.includes(verdict.eventId) ? { kind: 'open', cause: 'spent' } : verdict
 }

@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import * as v from 'valibot'
 import { ref } from 'vue'
-import { interactionIdSchema, requestKeySchema } from '../../../shared/interactions/ids'
+import { interactionIdSchema, requestKeySchema, type InteractionId } from '../../../shared/interactions/ids'
 import type { StudioExchangeReason } from '../../../shared/interactions/studio-exchange'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
@@ -39,6 +39,14 @@ export const useStudioExchangeStore = defineStore('studio-exchange', () => {
     }
   }
 
+  /**
+   * Legt nach „Übergeben“ die Designregeln einer beantworteten Stilauswahl als neuen Prototyp ohne Quelle an
+   * (Ticket 48); den Text baut der Hauptprozess aus der gesendeten Antwort.
+   */
+  function rulesToStudio(interactionId: InteractionId, version: number) {
+    return api.styleRules.toStudio({ interactionId, version, confirmed: true })
+  }
+
   /** Öffnet den Dialog für einen Prototyp; der Schlüssel gilt für diesen Dialog. */
   function showOffer(prototypeId: string): void {
     const requestKey = v.parse(requestKeySchema, `studio-${crypto.randomUUID()}`)
@@ -68,5 +76,5 @@ export const useStudioExchangeStore = defineStore('studio-exchange', () => {
     if (!busy.value) offering.value = undefined
   }
 
-  return { offering, busy, problem, offered, toStudio, showOffer, offer, closeOffer }
+  return { offering, busy, problem, offered, toStudio, rulesToStudio, showOffer, offer, closeOffer }
 })
