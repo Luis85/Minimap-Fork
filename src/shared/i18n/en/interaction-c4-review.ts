@@ -3,7 +3,6 @@ import type { InteractionC4ReviewMessages } from '../de/interaction-c4-review'
 
 export const interactionC4Review: InteractionC4ReviewMessages = {
   open: 'Review',
-  heading: 'Review',
   loading: 'Checking …',
   count: (count: number) => (count === 1 ? '1 finding' : `${count} findings`),
   revisions: (model: string, copy: string | undefined) =>
@@ -37,7 +36,6 @@ export const interactionC4Review: InteractionC4ReviewMessages = {
   upstream: 'Reached from',
   none: 'None',
   steps: (count: number) => (count === 1 ? '1 step' : `${count} steps`),
-  pick: 'Select',
   note: 'Note',
   orderText: 'Request',
   prepare: 'Review request',

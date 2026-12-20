@@ -5,7 +5,6 @@ import type { INTERACTION_REASONS } from '../../interactions/reasons'
 
 export const interactionC4Review = {
   open: 'Prüfung',
-  heading: 'Prüfung',
   loading: 'Wird geprüft …',
   count: (count: number) => (count === 1 ? '1 Hinweis' : `${count} Hinweise`),
   revisions: (model: string, copy: string | undefined) =>
@@ -39,7 +38,6 @@ export const interactionC4Review = {
   upstream: 'Erreicht von',
   none: 'Keine',
   steps: (count: number) => (count === 1 ? '1 Schritt' : `${count} Schritte`),
-  pick: 'Auswählen',
   note: 'Anmerkung',
   orderText: 'Auftrag',
   prepare: 'Auftrag prüfen',
