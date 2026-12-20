@@ -6,19 +6,21 @@
  * eines, bleibt es, wie es war, und das andere ist davon unberührt.
  */
 import type { AbsolutePath } from '../../../shared/brands'
-import { checkSkill, verifySkill, type WorkflowSkill } from '../../../shared/workflows/skill'
 import {
+  checkSkill,
   readSkillMarker,
+  SKILL_FILE,
+  verifySkill,
   type SkillStatus,
-  type SkillTargetResult,
+  type SkillTarget,
+  type SkillTargetOutcome,
   type SkillWriteReason,
-  type SkillWriteResult
-} from '../../../shared/workflows/skill/install'
-import { SKILL_FILE } from '../../../shared/workflows/skill/document'
-import type { SkillTarget } from '../../../shared/workflows/skill/types'
+  type SkillWriteResult,
+  type WorkflowSkill
+} from '../../../shared/workflows/skill'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import { folderEntry, readSkillFolder, type DiskRead } from './read'
-import { removeTokenOf, targetStatus, targetViews, type SkillRequest, type TargetView } from './view'
+import { removableFolders, removeTokenOf, targetStatus, targetViews, type SkillRequest, type TargetView } from './view'
 import { removeSkillFolder, writeSkillFolder } from './write'
 
 type SkillFiles = Pick<
@@ -87,7 +89,7 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
 
   async function status(request: SkillRequest): Promise<SkillStatus> {
     const found = await views(request)
-    if (!found?.[0]) return notPublished
+    if (!found?.[0]) return { ...notPublished, removable: await removableFolders(files, environment, request.id) }
     return { name: found[0].derived, targets: found.map(targetStatus) }
   }
 
@@ -96,7 +98,7 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
     command: SkillRequest & { targets: readonly TargetToken[] },
     run: (view: TargetView) => Promise<SkillWriteReason | undefined>
   ): Promise<SkillWriteResult> {
-    const results: SkillTargetResult[] = []
+    const results: SkillTargetOutcome[] = []
     for (const { target, token } of command.targets) {
       const view = (await views(command))?.find((item) => item.target === target)
       if (!view) return notPublished
@@ -115,16 +117,17 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
     })
   }
 
-  /** Der Skill unter dem neuen Namen, dann der alte Ordner weg; scheitert das, auch der neue. */
+  /**
+   * Der Skill unter dem neuen Namen, dann der alte Ordner weg. Scheitert das Löschen des alten, bleibt der
+   * neue: Er ist vollständig, ein halb gelöschter alter ließe sich nicht wiederherstellen. Der Rest des
+   * alten bleibt unter seinem Namen und lässt sich einzeln entfernen (`rename-incomplete`).
+   */
   async function moveFolder(view: TargetView, renamed: WorkflowSkill): Promise<SkillWriteReason | undefined> {
     const written = await writeSkillFolder(files, environment, view.target, view.derived, [], renamed.files)
     if (written) return written
     const old = folderEntry(view.target, view.folder)
-    const removed = old ? await removeSkillFolder(files, environment, old) : 'write-failed'
-    if (!removed) return undefined
-    const fresh = folderEntry(view.target, view.derived)
-    const undone = fresh && !(await removeSkillFolder(files, environment, fresh))
-    return undone ? removed : 'rollback-failed'
+    const failed = old ? await removeSkillFolder(files, environment, old) : 'write-failed'
+    return failed ? 'rename-incomplete' : undefined
   }
 
   /** Nach einer Umbenennung des Workflows (S5), nur auf ausdrückliche Anfrage. */
@@ -138,7 +141,7 @@ export function createWorkflowSkills({ files, published }: SkillSources, environ
   }
 
   async function remove(command: SkillRemoval): Promise<SkillWriteResult> {
-    const results: SkillTargetResult[] = []
+    const results: SkillTargetOutcome[] = []
     for (const { target, folder, token } of command.targets) {
       const read = await readSkillFolder(files, environment, target, folder)
       const path = folderEntry(target, folder)

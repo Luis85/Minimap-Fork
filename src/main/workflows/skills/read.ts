@@ -4,9 +4,7 @@
  * wird nie gelesen, geschrieben oder entfernt. Liest nur, schreibt nie.
  */
 import { childEntry, entryPath, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../shared/brands'
-import { SKILL_FILE } from '../../../shared/workflows/skill/document'
-import { readSkillMarker, SKILL_ROOTS } from '../../../shared/workflows/skill/install'
-import type { SkillTarget } from '../../../shared/workflows/skill/types'
+import { readSkillMarker, SKILL_FILE, SKILL_ROOTS, type SkillTarget } from '../../../shared/workflows/skill'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 
 /** Mehr Dateien liest Minimap in einem Skill-Ordner nicht (`unreadable`); ein erzeugter hat eine Handvoll. */

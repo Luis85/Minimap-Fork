@@ -28,7 +28,24 @@ export {
   type SkillHint,
   type SkillLookup
 } from './check'
-export { assembleSkill, verifySkill, type SkillFile, type SkillParts } from './document'
+export { assembleSkill, SKILL_FILE, verifySkill, type SkillFile, type SkillParts } from './document'
+export {
+  FOREIGN_REASONS,
+  MODIFIED_REASONS,
+  readSkillMarker,
+  SKILL_ROOTS,
+  SKILL_TARGETS,
+  SKILL_WRITE_REASONS,
+  skillInstallState,
+  type SkillFileChange,
+  type SkillInstallState,
+  type SkillRemovable,
+  type SkillStatus,
+  type SkillTargetOutcome,
+  type SkillTargetStatus,
+  type SkillWriteReason,
+  type SkillWriteResult
+} from './install'
 
 /** Ein Prompt oder Inhalt ab dieser Länge steht in `references/` (S9). */
 export const REFERENCE_CHARS = 1500

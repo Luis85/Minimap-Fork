@@ -5,17 +5,17 @@
  */
 import * as v from 'valibot'
 import { LANGUAGES } from '../i18n'
-import type { SkillError, SkillHint } from '../workflows/skill'
 import {
   FOREIGN_REASONS,
   MODIFIED_REASONS,
-  SKILL_STATUS_REASONS,
   SKILL_TARGETS,
   SKILL_WRITE_REASONS,
+  type SkillError,
+  type SkillHint,
   type SkillInstallState,
   type SkillStatus,
   type SkillWriteResult
-} from '../workflows/skill/install'
+} from '../workflows/skill'
 import { schemaOf } from './define'
 import { diffView } from './git'
 import { name } from './values'
@@ -93,11 +93,18 @@ const skillHint = schemaOf<SkillHint>()(
 
 const change = v.object({ path: v.string(), change: v.picklist(['added', 'changed', 'removed']), diff: diffView })
 
-const statusReason = v.object({ reason: v.picklist(SKILL_STATUS_REASONS) })
+const notOpen = v.object({ reason: v.literal('folder-not-open') })
+const removable = v.object({
+  target,
+  folder: v.string(),
+  removeToken: v.string(),
+  removes: v.array(v.string())
+})
 
 export const skillStatus = schemaOf<SkillStatus>()(
   v.union([
-    statusReason,
+    notOpen,
+    v.object({ reason: v.literal('not-published'), removable: v.array(removable) }),
     v.object({
       name: v.string(),
       targets: v.array(
@@ -120,7 +127,8 @@ export const skillStatus = schemaOf<SkillStatus>()(
 
 export const skillWriteResult = schemaOf<SkillWriteResult>()(
   v.union([
-    statusReason,
+    notOpen,
+    v.object({ reason: v.literal('not-published') }),
     v.object({
       results: v.array(
         v.union([

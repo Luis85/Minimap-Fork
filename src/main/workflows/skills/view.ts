@@ -7,19 +7,18 @@ import type { Language } from '../../../shared/i18n'
 import { lineDiff } from '../../../shared/util/line-diff'
 import {
   checkSkill,
+  SKILL_TARGETS,
+  skillInstallState,
   workflowSkill,
   type SkillCheck,
   type SkillFile,
-  type WorkflowSkill
-} from '../../../shared/workflows/skill'
-import {
-  SKILL_TARGETS,
-  skillInstallState,
   type SkillFileChange,
   type SkillInstallState,
-  type SkillTargetStatus
-} from '../../../shared/workflows/skill/install'
-import type { SkillTarget } from '../../../shared/workflows/skill/types'
+  type SkillRemovable,
+  type SkillTarget,
+  type SkillTargetStatus,
+  type WorkflowSkill
+} from '../../../shared/workflows/skill'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import { readSkillFolder, scanSkills, type DiskFile, type DiskRead, type ReadFiles } from './read'
 
@@ -180,6 +179,23 @@ export async function targetViews(
     views.push(view)
   }
   return views
+}
+
+/** Die eigenen Ordner einer Workflow-ID je Ziel, für das Entfernen ohne gültige Fassung. */
+export async function removableFolders(
+  files: ReadFiles & Pick<EnvironmentFiles, 'hash'>,
+  environment: AbsolutePath,
+  id: string
+): Promise<SkillRemovable[]> {
+  const removable: SkillRemovable[] = []
+  for (const target of SKILL_TARGETS) {
+    for (const folder of ownedBy(await scanSkills(files, environment, target), id)) {
+      const read = await readSkillFolder(files, environment, target, folder)
+      const removes = diskFiles(read).map((file) => file.path)
+      removable.push({ target, folder, removeToken: removeTokenOf(files, target, folder, read), removes })
+    }
+  }
+  return removable
 }
 
 /** Der Stand eines Ziels für den Dialog. */

@@ -71,7 +71,10 @@ describe('Skills (workflows/31)', () => {
       page
     )
     expect(published).not.toHaveProperty('reason')
-    expect(await call(workflows.skillState, { id: 'wf-lang', version: '9' }, page)).toEqual({ reason: 'not-published' })
+    expect(await call(workflows.skillState, { id: 'wf-lang', version: '9' }, page)).toEqual({
+      reason: 'not-published',
+      removable: []
+    })
     const state = await call(workflows.skillState, { id: 'wf-lang', version: '3' }, page)
     if ('reason' in state) throw new Error(state.reason)
     expect(state.targets.map((target) => target.status.state)).toEqual(['missing', 'missing'])

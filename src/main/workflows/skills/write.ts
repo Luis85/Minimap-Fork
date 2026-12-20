@@ -7,10 +7,7 @@
  * Ordner, die es selbst angelegt hat, und nur leer.
  */
 import { childEntry, entryPath, type AbsolutePath, type EntryPath } from '../../../shared/brands'
-import type { SkillFile } from '../../../shared/workflows/skill'
-import { SKILL_FILE } from '../../../shared/workflows/skill/document'
-import type { SkillWriteReason } from '../../../shared/workflows/skill/install'
-import type { SkillTarget } from '../../../shared/workflows/skill/types'
+import { SKILL_FILE, type SkillFile, type SkillTarget, type SkillWriteReason } from '../../../shared/workflows/skill'
 import type { EnvironmentFiles, FileReason } from '../../ports/environment-files'
 import { folderEntry, type DiskFile } from './read'
 

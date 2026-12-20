@@ -4,6 +4,7 @@
  * und Schreiben stehen in `src/main/workflows/skills/`; hier die geschlossenen Mengen, die Hauptprozess
  * und Oberfläche teilen.
  */
+import type { Refused } from '../../file-problem'
 import type { DiffView } from '../../git/diff-lines'
 import type { SkillError, SkillHint } from './check'
 import { normalised, SKILL_FILE, verifySkill, type SkillFile } from './document'
@@ -110,6 +111,8 @@ export function skillInstallState(input: SkillStateInput): SkillInstallState {
  * - `name-taken`: Unter dem neuen Namen liegt schon etwas.
  * - `write-failed`: Das Schreiben ging nicht; der Ordner ist wieder, wie er war.
  * - `rollback-failed`: Das Schreiben ging nicht, und auch das Zurücknehmen nicht ganz.
+ * - `rename-incomplete`: Der Skill steht vollständig unter dem neuen Namen, der alte Ordner ließ sich
+ *   nicht (ganz) löschen; er bleibt unter seinem Namen und lässt sich einzeln entfernen.
  */
 export const SKILL_WRITE_REASONS = [
   'foreign',
@@ -120,13 +123,13 @@ export const SKILL_WRITE_REASONS = [
   'not-renamed',
   'name-taken',
   'write-failed',
-  'rollback-failed'
+  'rollback-failed',
+  'rename-incomplete'
 ] as const
 export type SkillWriteReason = (typeof SKILL_WRITE_REASONS)[number]
 
 /** Warum es gar keinen Zustand gibt: kein Ordner offen, oder die Fassung ist nicht (mehr) veröffentlicht. */
-export const SKILL_STATUS_REASONS = ['folder-not-open', 'not-published'] as const
-type SkillStatusReason = (typeof SKILL_STATUS_REASONS)[number]
+type SkillStatusReason = 'folder-not-open' | 'not-published'
 
 /** Eine Datei, die sich ändert, mit ihrem Diff. */
 export interface SkillFileChange {
@@ -153,9 +156,24 @@ export interface SkillTargetStatus {
   hints: SkillHint[]
 }
 
-export type SkillStatus = { name: string; targets: SkillTargetStatus[] } | { reason: SkillStatusReason }
+/** Ein eigener Ordner, den Entfernen löschen kann, auch ohne gültige veröffentlichte Fassung. */
+export interface SkillRemovable {
+  target: SkillTarget
+  folder: string
+  removeToken: string
+  removes: string[]
+}
+
+/**
+ * Der Zustand je Ziel, oder warum es keinen gibt. Ohne gültige Fassung (archiviert, gelöscht) bleiben
+ * die eigenen Ordner entfernbar (`removable`), damit ein Skill nie ohne Weg zurück im Projekt liegt.
+ */
+export type SkillStatus =
+  | { name: string; targets: SkillTargetStatus[] }
+  | Refused<'folder-not-open'>
+  | (Refused<'not-published'> & { removable: SkillRemovable[] })
 
 /** Das Ergebnis je Ziel; die Ziele laufen einzeln, eines kann gelingen, während das andere scheitert. */
-export type SkillTargetResult = { target: SkillTarget; ok: true } | { target: SkillTarget; reason: SkillWriteReason }
+export type SkillTargetOutcome = { target: SkillTarget; ok: true } | { target: SkillTarget; reason: SkillWriteReason }
 
-export type SkillWriteResult = { results: SkillTargetResult[] } | { reason: SkillStatusReason }
+export type SkillWriteResult = { results: SkillTargetOutcome[] } | Refused<SkillStatusReason>
