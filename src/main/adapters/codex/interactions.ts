@@ -10,6 +10,10 @@
  * wenn `mcpServerStatus/list` den Server mit genau seinen Werkzeugen nennt; sonst nicht unterstützt, und das Token
  * endet sofort (`report`). Der Status wird nur mit `serverName` und erst nach dem Binden gefragt: Eine frühe Abfrage
  * ohne Namen startet einen zweiten Serverprozess (Spike 06).
+ *
+ * Form von `config` und Statusantwort wie im Spike (`spikes/design-studio-06/codex-app-server.mjs`, Beleg
+ * `evidence/codex-app-server.json`, Commit b31c2e377): `config.mcp_servers.<Name>` verschachtelt, der Status mit
+ * `detail: 'toolsAndAuthOnly'`, je Server `name`, `runtimeStatus` und `tools` als Objekt nach Werkzeugnamen.
  */
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
@@ -37,41 +41,50 @@ export const offeredBy = (server: { interactions?: boolean; version: string }, q
   server.interactions === true && server.version === qualified
 
 /**
- * Der Eintrag für `config` in `thread/start` und `thread/resume`: nur dieser Server, nur seine Werkzeuge, jedes ohne
- * Rückfrage in Codex (die Freigabe liegt in Minimap); das Token steht nur in `env`.
+ * Der Eintrag für `config` in `thread/start` und `thread/resume`: nur dieser Server, jedes seiner Werkzeuge ohne
+ * Rückfrage in Codex (die Freigabe liegt in Minimap); das Token steht nur in `env`. `cwd`: der Ordner der Session;
+ * der App-Server selbst läuft im Profil unter den App-Daten, das Gateway löst ein Token aber nur aus einem Ordner
+ * der Umgebung ein.
  */
-export function threadConfig(servers: InteractionsMcpServers): Record<string, unknown> | undefined {
+export function threadConfig(servers: InteractionsMcpServers, cwd: AbsolutePath): Record<string, unknown> | undefined {
   const entry = servers[INTERACTIONS_SERVER]
   if (!entry) return undefined
   const tools = Object.fromEntries(INTERACTION_TOOLS.map((tool) => [tool, { approval_mode: 'approve' }]))
   return {
-    [`mcp_servers.${INTERACTIONS_SERVER}`]: {
-      command: entry.command,
-      args: [...entry.args],
-      env: { ...entry.env },
-      enabled_tools: [...INTERACTION_TOOLS],
-      default_tools_approval_mode: 'approve',
-      tools
+    mcp_servers: {
+      [INTERACTIONS_SERVER]: {
+        command: entry.command,
+        args: [...entry.args],
+        env: { ...entry.env },
+        cwd,
+        default_tools_approval_mode: 'approve',
+        tools
+      }
     }
   }
 }
 
-const serverStatus = v.object({
-  data: v.array(v.looseObject({ name: v.string(), tools: v.optional(v.record(v.string(), v.unknown()), {}) }))
+const serverEntry = v.looseObject({
+  name: v.string(),
+  runtimeStatus: v.optional(v.string()),
+  tools: v.optional(v.record(v.string(), v.unknown()), {})
 })
+const serverStatus = v.object({ data: v.array(serverEntry) })
 
 /**
- * Was der Thread über den Server meldet: `connected` nur mit genau einem Eintrag und ausschließlich bekannten
- * Werkzeugen; ohne Eintrag `missing`; eine Abweisung oder eine unlesbare Antwort `refused`.
+ * Was der Thread über den Server meldet: `connected` nur mit genau einem verbundenen Eintrag und ausschließlich
+ * bekannten Werkzeugen; ohne Eintrag oder nicht verbunden `missing`; eine Abweisung oder unlesbare Antwort `refused`.
  */
 export async function serverOutcome(rpc: Pick<Rpc, 'call'>, threadId: string): Promise<InteractionServerOutcome> {
-  const reply = await rpc.call('mcpServerStatus/list', { threadId, serverName: INTERACTIONS_SERVER }, true)
+  const params = { threadId, serverName: INTERACTIONS_SERVER, detail: 'toolsAndAuthOnly' }
+  const reply = await rpc.call('mcpServerStatus/list', params, true)
   if ('reason' in reply) return 'refused'
   const parsed = v.safeParse(serverStatus, reply.value)
   if (!parsed.success) return 'refused'
   const own = parsed.output.data.filter((server) => server.name === INTERACTIONS_SERVER)
-  if (own.length !== 1) return 'missing'
-  const tools = Object.keys(own[0]?.tools ?? {})
+  const [entry] = own
+  if (own.length !== 1 || entry?.runtimeStatus !== 'connected') return 'missing'
+  const tools = Object.keys(entry.tools)
   return tools.length > 0 && tools.every(isInteractionTool) ? 'connected' : 'missing'
 }
 
@@ -88,8 +101,11 @@ export function interactionsSupport(offered: boolean, outcome: InteractionServer
 export function codexInteractions(launch: InteractionLaunch | undefined, cwd: AbsolutePath, sessionId: SessionId) {
   let prepared: PreparedInteractions | undefined
   let outcome: InteractionServerOutcome | undefined
+  /** Zählt die Entzüge: Endet die Unterhaltung, während eine Vorbereitung läuft, gilt deren Grant nicht mehr. */
+  let releases = 0
 
   async function release() {
+    releases++
     const previous = prepared
     prepared = undefined
     await previous?.release()
@@ -106,8 +122,14 @@ export function codexInteractions(launch: InteractionLaunch | undefined, cwd: Ab
       await release()
       outcome = undefined
       if (!offered || !launch) return undefined
-      prepared = await launch.prepare({ cwd, sessionId, runId: randomUUID(), principal: CODEX_PRINCIPAL })
-      return prepared && threadConfig(prepared.servers)
+      const asked = releases
+      const next = await launch.prepare({ cwd, sessionId, runId: randomUUID(), principal: CODEX_PRINCIPAL })
+      if (asked !== releases) {
+        await next?.release()
+        return undefined
+      }
+      prepared = next
+      return next && threadConfig(next.servers, cwd)
     },
     /** Nach dem Binden: fragt den Status und entzieht das Token, wenn der Thread den Server nicht bekam. */
     async confirm(rpc: Pick<Rpc, 'call'>, threadId: string): Promise<void> {

@@ -10,6 +10,7 @@
  */
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
+import { tmpdir } from 'node:os'
 import * as v from 'valibot'
 import type { Backend } from '@src/main/adapters/codex/runtime'
 import type { Pipe } from '@src/main/adapters/codex/process'
@@ -19,7 +20,12 @@ import { asObject } from '@src/shared/util/as-object'
 
 export const FAKE_CODEX_MODEL = 'gpt-test'
 
-const serverEntry = v.object({ command: v.string(), args: v.array(v.string()), env: v.record(v.string(), v.string()) })
+const serverEntry = v.object({
+  command: v.string(),
+  args: v.array(v.string()),
+  env: v.record(v.string(), v.string()),
+  cwd: v.optional(v.string())
+})
 const replySchema = v.object({ isError: v.optional(v.boolean()), structuredContent: v.record(v.string(), v.unknown()) })
 
 export interface FakeCodexOptions {
@@ -63,6 +69,9 @@ function threadReply(cwd: unknown, id: string) {
   }
 }
 
+/** Der Ordner, in dem der simulierte App-Server läuft: außerhalb jeder Umgebung. */
+const home = tmpdir()
+
 function appServer(options: FakeCodexOptions, claims: Set<string>, owned: Set<string>, next: () => string) {
   const methods: string[] = []
   const received: FakeAppServer['received'] = []
@@ -75,12 +84,16 @@ function appServer(options: FakeCodexOptions, claims: Set<string>, owned: Set<st
   let turns = 0
   let stopped: Promise<void> = Promise.resolve()
 
-  /** Startet den Server aus `config`, wenn der Thread ihn nicht übergeht. */
-  async function connect(config: unknown, cwd: string) {
-    const raw = asObject(config)[`mcp_servers.${INTERACTIONS_SERVER}`]
+  /**
+   * Startet den Server aus `config`, wenn der Thread ihn nicht übergeht. Ohne `cwd` im Eintrag im Ordner des
+   * App-Servers (wie Codex im Profil unter den App-Daten), nicht im Ordner des Threads.
+   */
+  async function connect(config: unknown) {
+    const raw = asObject(asObject(config)['mcp_servers'])[INTERACTIONS_SERVER]
     const entry = v.safeParse(serverEntry, raw)
     if (!entry.success || options.ignoresServers) return
-    const transport = new StdioClientTransport({ ...entry.output, cwd, stderr: 'pipe' })
+    const { cwd = home, ...command } = entry.output
+    const transport = new StdioClientTransport({ ...command, cwd, stderr: 'pipe' })
     const opened = new Client({ name: 'simulierter-codex', version: qualified })
     await opened.connect(transport)
     client = opened
@@ -90,7 +103,7 @@ function appServer(options: FakeCodexOptions, claims: Set<string>, owned: Set<st
     if (!client) return { data: [] }
     const listed = await client.listTools()
     const tools = Object.fromEntries(listed.tools.map((tool) => [tool.name, { name: tool.name }]))
-    return { data: [{ name: INTERACTIONS_SERVER, tools, authStatus: 'unsupported' }] }
+    return { data: [{ name: INTERACTIONS_SERVER, runtimeStatus: 'connected', tools, authStatus: 'unsupported' }] }
   }
 
   async function answer(method: string, params: Record<string, unknown>): Promise<unknown> {
@@ -109,11 +122,11 @@ function appServer(options: FakeCodexOptions, claims: Set<string>, owned: Set<st
         }
       case 'thread/start':
         threadId = next()
-        await connect(params['config'], String(params['cwd']))
+        await connect(params['config'])
         return threadReply(params['cwd'], threadId)
       case 'thread/resume':
         threadId = String(params['threadId'])
-        await connect(params['config'], String(params['cwd']))
+        await connect(params['config'])
         return threadReply(params['cwd'], threadId)
       case 'mcpServerStatus/list':
         return status()

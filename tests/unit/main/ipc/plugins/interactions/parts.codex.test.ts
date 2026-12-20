@@ -115,7 +115,7 @@ describe.each([
       const server = one.fake.latest()!
       const start = server.received.find((each) => each.method === 'thread/start')
       // Nur dieser Server, nur seine Werkzeuge, Token nur in env; Status erst nach dem Binden und mit Namen.
-      expect(Object.keys((start?.params['config'] as object) ?? {})).toEqual([`mcp_servers.${INTERACTIONS_SERVER}`])
+      expect(start?.params['config']).toEqual({ mcp_servers: { [INTERACTIONS_SERVER]: expect.any(Object) } })
       expect(JSON.stringify(start?.params['config'])).toContain('"default_tools_approval_mode":"approve"')
       expect(server.methods.slice(-2)).toEqual(['thread/start', 'mcpServerStatus/list'])
       expect(server.received.at(-1)?.params).toMatchObject({ serverName: INTERACTIONS_SERVER })

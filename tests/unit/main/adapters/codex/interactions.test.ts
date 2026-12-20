@@ -30,26 +30,29 @@ function statusRpc(reply: NativeReply<unknown>) {
   const call = vi.fn(async () => reply)
   return { rpc: { call } as unknown as Pick<Rpc, 'call'>, call }
 }
-const listed = (tools: string[], name = INTERACTIONS_SERVER) => ({
-  value: { data: [{ name, tools: Object.fromEntries(tools.map((tool) => [tool, { name: tool }])) }] }
+const listed = (tools: string[], name = INTERACTIONS_SERVER, runtimeStatus = 'connected') => ({
+  value: { data: [{ name, runtimeStatus, tools: Object.fromEntries(tools.map((tool) => [tool, { name: tool }])) }] }
 })
 
 describe('config des Threads', () => {
   it('nennt nur minimap-interactions mit genau seinen Werkzeugen, jedes ohne Rückfrage in Codex', () => {
-    const config = threadConfig(servers)
-    expect(Object.keys(config ?? {})).toEqual([`mcp_servers.${INTERACTIONS_SERVER}`])
-    expect(config?.[`mcp_servers.${INTERACTIONS_SERVER}`]).toEqual({
-      command: 'node',
-      args: ['server.mjs'],
-      env: expect.objectContaining({ MINIMAP_INTERACTIONS_TOKEN: 'geheim' }),
-      enabled_tools: [...INTERACTION_TOOLS],
-      default_tools_approval_mode: 'approve',
-      tools: Object.fromEntries(INTERACTION_TOOLS.map((tool) => [tool, { approval_mode: 'approve' }]))
+    const config = threadConfig(servers, open.cwd)
+    expect(config).toEqual({
+      mcp_servers: {
+        [INTERACTIONS_SERVER]: {
+          command: 'node',
+          args: ['server.mjs'],
+          env: expect.objectContaining({ MINIMAP_INTERACTIONS_TOKEN: 'geheim' }),
+          cwd: open.cwd,
+          default_tools_approval_mode: 'approve',
+          tools: Object.fromEntries(INTERACTION_TOOLS.map((tool) => [tool, { approval_mode: 'approve' }]))
+        }
+      }
     })
   })
 
   it('ohne Eintrag des Servers kein config', () => {
-    expect(threadConfig({})).toBeUndefined()
+    expect(threadConfig({}, open.cwd)).toBeUndefined()
   })
 })
 
@@ -57,7 +60,11 @@ describe('Status des Servers im Thread', () => {
   it('fragt mit Thread und Servername, ohne die Verbindung bei Zeitablauf zu schließen', async () => {
     const { rpc, call } = statusRpc(listed(['create_interaction']))
     expect(await serverOutcome(rpc, 't1')).toBe('connected')
-    expect(call).toHaveBeenCalledWith('mcpServerStatus/list', { threadId: 't1', serverName: INTERACTIONS_SERVER }, true)
+    expect(call).toHaveBeenCalledWith(
+      'mcpServerStatus/list',
+      { threadId: 't1', serverName: INTERACTIONS_SERVER, detail: 'toolsAndAuthOnly' },
+      true
+    )
   })
 
   it.each([
@@ -65,6 +72,7 @@ describe('Status des Servers im Thread', () => {
     ['nur ein fremder Server', listed(['create_interaction'], 'fremd'), 'missing'],
     ['ein fremdes Werkzeug unter dem Namen', listed(['create_interaction', 'shell']), 'missing'],
     ['ohne Werkzeuge', listed([]), 'missing'],
+    ['nicht verbunden', listed(['create_interaction'], INTERACTIONS_SERVER, 'starting'), 'missing'],
     ['eine Abweisung', { reason: 'failed' }, 'refused'],
     ['eine unlesbare Antwort', { value: { servers: [] } }, 'refused']
   ] as const)('%s: %s', async (_name, reply, outcome) => {
@@ -122,7 +130,7 @@ describe('Grant je App-Server-Instanz', () => {
   it('bereitet als codex vor, meldet den Status und entzieht beim nächsten Start und am Ende', async () => {
     const { launch, prepare, released, reported } = launched()
     const tools = codexInteractions(launch, open.cwd, open.sessionId)
-    expect(await tools.config(true)).toHaveProperty(`mcp_servers.${INTERACTIONS_SERVER}`)
+    expect(await tools.config(true)).toHaveProperty(['mcp_servers', INTERACTIONS_SERVER])
     expect(prepare).toHaveBeenCalledWith(
       expect.objectContaining({ cwd: open.cwd, sessionId: open.sessionId, principal: 'codex' })
     )
@@ -141,6 +149,25 @@ describe('Grant je App-Server-Instanz', () => {
     await tools.release()
     await tools.release()
     expect(released).toEqual(['lauf-1', 'lauf-2'])
+  })
+
+  it('endet die Unterhaltung während der Vorbereitung, wird der neue Grant sofort entzogen', async () => {
+    const { launch, prepare, released } = launched()
+    let finish!: () => void
+    const gate = new Promise<void>((done) => (finish = done))
+    const real = prepare.getMockImplementation()!
+    prepare.mockImplementationOnce(async () => {
+      await gate
+      return real()
+    })
+    const tools = codexInteractions(launch, open.cwd, open.sessionId)
+    const pending = tools.config(true)
+    await vi.waitFor(() => expect(prepare).toHaveBeenCalled())
+    await tools.release()
+    finish()
+    expect(await pending).toBeUndefined()
+    expect(released).toEqual(['lauf-1'])
+    expect(tools.support(true)).toBe('unconfirmed')
   })
 
   it('nicht angeboten oder ohne Vorbereitung: kein Grant, kein config, keine Statusfrage', async () => {
