@@ -13,8 +13,14 @@
  */
 import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason, ViewportSize } from '../../shared/browser'
-import { anchorText, annotationProblem, type AnnotationAnchor } from '../../shared/interactions/annotations'
-import { frameItemOf } from '../../shared/interactions/frame'
+import {
+  anchorText,
+  annotationProblem,
+  annotationsOf,
+  type Annotation,
+  type AnnotationAnchor
+} from '../../shared/interactions/annotations'
+import { frameItemOf, type LocalDraft } from '../../shared/interactions/frame'
 import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
 import { finalReason, type Interaction } from '../../shared/interactions/interaction'
 import { liveFieldsOf } from '../../shared/interactions/live-fields'
@@ -23,21 +29,25 @@ import type { StoredController } from '../interaction-mcp'
 import type { BrowserHost } from '../ports/browser-host'
 import type { LiveGrants } from './live-grants'
 
+export type { LiveGrants }
+
 /** Die Schritte des Rahmens, die die Rückmeldung braucht (`frame.ts`). */
 interface FrameSteps<Owner, Item> {
   claimBlock(owner: Owner, id: InteractionId): void
   shownTo(owner: Owner, id: InteractionId, version: number): Interaction | Refusal
   itemAfter(owner: Owner, id: InteractionId): Item | Refusal
   changed(environmentId: string): void
-  /** Die Instanz des Gastes dieses Fensters; fehlt ohne Gast. */
-  guestOf(owner: Owner, id: InteractionId): string | undefined
 }
 
-interface Parts {
-  controller: Pick<StoredController, 'submit'>
+interface Parts<Owner extends { id: string }> {
+  controller: Pick<StoredController, 'submit' | 'onChange'>
   live?: LiveGrants | undefined
   host?: Pick<BrowserHost, 'freeze' | 'hide' | 'thaw'> | undefined
   now: () => number
+  /** Der lokale Entwurf der Frage; nur aus ihm liest eine Live-Freigabe. */
+  draftOf(interaction: Interaction): LocalDraft | undefined
+  /** Die aktiven Gäste des Rahmens mit dem Fenster, dem sie gehören. */
+  guests: ReadonlyMap<InteractionId, { instance: string; owner: Owner }>
 }
 
 /** Eine Markierung im Rahmen, mit der Fassung, die der Nutzer sah. */
@@ -54,10 +64,29 @@ export interface FrozenGuest {
   viewport: ViewportSize
 }
 
-export function feedbackRoutes(parts: Parts) {
-  const { controller, live, host, now } = parts
+/**
+ * Die Rückmeldung eines Rahmens: Teile der Frage für das Fenster (`partOf`), die Aktionen (`routes`) und das Ende.
+ * Eine neue Fassung oder das Ende der Frage beendet ihre Live-Freigabe (`settle`).
+ */
+export function createFrameFeedback<Owner extends { id: string }>(parts: Parts<Owner>) {
+  const { controller, live, host, now, guests } = parts
+  const source = live?.attach(parts.draftOf)
+  const stopChanges = controller.onChange((interaction) => live?.settle(interaction))
 
-  return <Owner, Item>(frame: FrameSteps<Owner, Item>) => {
+  /** Die Instanz des Gastes dieses Fensters; fehlt ohne Gast. */
+  function guestOf(owner: Owner, id: InteractionId): string | undefined {
+    const guest = guests.get(id)
+    return guest?.owner.id === owner.id ? guest.instance : undefined
+  }
+
+  /** Markierungen jeder Fassung und die freigegebenen Felder der gezeigten. */
+  function partOf(interaction: Interaction): { annotations?: Annotation[]; live?: string[] } {
+    const annotations = annotationsOf(interaction)
+    const fields = live?.fieldsOf(interaction)
+    return { ...(annotations.length > 0 && { annotations }), ...(fields && { live: fields }) }
+  }
+
+  const routes = <Item>(frame: FrameSteps<Owner, Item>) => {
     /** Eine Markierung mit Kommentar: das Ereignis `feedback`; dieselbe `eventId` noch einmal sendet nichts Neues. */
     function annotate(owner: Owner, id: InteractionId, input: FrameAnnotation): Item | Refusal {
       frame.claimBlock(owner, id)
@@ -95,7 +124,7 @@ export function feedbackRoutes(parts: Parts) {
       owner: Owner,
       id: InteractionId
     ): Promise<FrozenGuest | Refusal | Refused<BrowserReason>> {
-      const instance = frame.guestOf(owner, id)
+      const instance = guestOf(owner, id)
       if (!instance || !host) return refuse('unavailable')
       const frozen = await host.freeze(instance)
       if ('reason' in frozen) return frozen
@@ -105,10 +134,19 @@ export function feedbackRoutes(parts: Parts) {
 
     /** Zeigt den Gast dieses Fensters wieder. */
     function thawGuest(owner: Owner, id: InteractionId): void {
-      const instance = frame.guestOf(owner, id)
+      const instance = guestOf(owner, id)
       if (instance) host?.thaw(instance)
     }
 
     return { annotate, release, freezeGuest, thawGuest }
+  }
+
+  return {
+    partOf,
+    routes,
+    dispose(): void {
+      stopChanges()
+      source?.dispose()
+    }
   }
 }
