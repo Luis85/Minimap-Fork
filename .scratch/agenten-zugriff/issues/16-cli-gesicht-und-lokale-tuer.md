@@ -24,3 +24,5 @@
   - Prüfung: standard · Verweis vorhanden · manual
 
 ## Comments
+
+- 2026-12-20 (Prüfung, Integrationsreview P2-8): Offen: Die Adresse der Tür kann Sessions fehlen, die früh starten. `MINIMAP_AGENT_DOOR` kommt aus `door.variables()`, und die Tür öffnet asynchron; eine Session, deren Prozess vor dem Öffnen startet, bekommt die Variable nicht, und ihr Server `minimap` (stdio) sowie die CLI antworten dann `app-not-running`, bis die Session neu startet. Nicht in diesem Ticket behoben.
