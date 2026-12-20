@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 32: „Als Skill speichern …“ in der Bibliothek
 
 **What to build:** Das Menü einer Definition bietet „Als Skill speichern …“, „Skill aktualisieren …“ und „Skill entfernen …“ mit Dialog (Ziele, Sprache, Diff, Befunde), und die Zeile zeigt den Zustand als Wort.
@@ -26,3 +30,5 @@ Plan: [workflows-als-skills](../specs/workflows-als-skills.md) · S10, S12, S15�
 ## Comments
 
 20.12.2026 · Übergabe an den Autopilot.
+
+20.12.2026 · Gebaut in Welle 4 (`bc367d808` … `b11376b1b`), Prüfung am Ende. Neueste Fassung nach Versionsname (Zahlen numerisch); Wort und Menü nur an der neuesten veröffentlichten, nicht archivierten Fassung. „Verbunden“ heißt aktive Anbieterinstanz (`providers.targets`). Das Zeilenwort wird in der App-Sprache gelesen, ein Skill in der anderen Sprache gilt dort als veraltet. Offen: kein `check:fast` auf dem letzten Commit (gemeinsames `node_modules` defekt), Screenshots je Zustand bei 1280 und 1030 px.

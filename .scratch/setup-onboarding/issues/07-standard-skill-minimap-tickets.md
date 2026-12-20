@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 07: Standard-Skill `minimap-tickets` in „Projekt einrichten …“
 
 **What to build:** „Projekt einrichten …“ bietet mit einem nicht vorbelegten Haken den Skill `minimap-tickets` an, der Tickets unter `.scratch/`, Status, Prüfspalte und Abnahme für Agenten ohne Minimap erklärt.
@@ -24,3 +28,5 @@ Plan: [workflows-als-skills](../../workflows/specs/workflows-als-skills.md) · S
 20.12.2026 · Manuelle Prüfung (Person, Prüftiefe critical): „Projekt einrichten …“ ohne Haken ausführen und sehen, dass `.claude/` und `.agents/` unberührt bleiben.
 
 20.12.2026 · Übergabe an den Autopilot.
+
+20.12.2026 · Gebaut in Welle 4 (`99776dd65` … `ad2028acf`), Prüfung am Ende. Die Einrichtung legt einen Ordner nur im Zustand `missing` an, jeder andere bleibt unberührt (`skip`). Nur mit `CLAUDE.md` verweist der Skill auf `CLAUDE.md`. Der Router reicht `standardSkillFolders` herein, weil `.fallowrc.main.jsonc` `setup → workflow` sonst nicht erlaubt. Offen: `ad2028acf` ohne Format, Tests und fallow (gemeinsames `node_modules` defekt), keine Oberfläche für Zustand oder Entfernen nach der Einrichtung.
