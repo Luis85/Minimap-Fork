@@ -36,6 +36,8 @@ Nachtrag vom 20.12.2026, nach der Freigabe: Hinter den fünf Beispielen stehen e
 | [Produkt-Intelligence](clickdummy.html#de&edit=15) | `continuous-product-intelligence` | Entwurf, Modusweiche am Anfang |
 | [Von der Idee zum gemergten PR](clickdummy.html#de&edit=16) | Ablauf aus `AGENTS.md` und `docs/agents/issue-tracker.md` | Grilling, Clickdummy nur bei Oberfläche, Übergabe an den Autopilot, Bau im Worktree, Draft-PR mit CI, Review-Session, Abnahme und Merge durch dich; rotes CI und „zurückgeben“ führen zurück in den Bau |
 
+[Review der Projekt-Skills mit Editor-Bedarf](review-projekt-skills.md) (20.12.2026, 22/40).
+
 `testing` ist Wissen, kein Ablauf: Es steht wie die übrigen Skills in der Auswahl „Skill“ einer Aufgabe. Zum Durchspielen: [UI-Clickdummy mit Rückfrage simulieren](clickdummy.html#de&sim=5&scenario=1), an der Abnahme „Überarbeiten“ wählen, der Lauf springt zurück zu „Entwurf bauen“.
 
 ## Weitere Einstiege
