@@ -33,8 +33,10 @@ const rows = computed((): SetupRow[] => props.items.map((item) => ({ kind: 'item
 
 <style scoped>
 .tickets-skill {
+  /* Hält die verborgenen Zustandstexte der Ordnerzeilen (absolut gesetzt) im Dialog. */
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 </style>

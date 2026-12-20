@@ -4,7 +4,7 @@ defineProps<{ title: string; items: readonly string[]; code?: boolean; error?: b
 </script>
 <template>
   <div v-if="items.length" class="findings" :class="{ error }">
-    <strong>{{ title }}</strong>
+    <span class="caption">{{ title }}</span>
     <ul>
       <li v-for="(item, i) in items" :key="i">
         <code v-if="code">{{ item }}</code>

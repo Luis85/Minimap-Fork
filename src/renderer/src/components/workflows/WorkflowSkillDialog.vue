@@ -116,6 +116,8 @@ form {
   overflow-wrap: anywhere;
 }
 .content {
+  /* Hält die verborgenen Zeilentexte des Diffs (absolut gesetzt) im eigenen Scrollbereich. */
+  position: relative;
   padding: 14px;
   min-height: 0;
   display: flex;
