@@ -28,7 +28,7 @@ interface AgentDoorWiring {
   onFailed?: () => void
 }
 
-export interface AgentDoorParts extends Disposable {
+interface AgentDoorParts extends Disposable {
   /** Die Adresse, sobald die Tür offen ist. */
   address(): string | undefined
   /** Die Variable für Sessions, die Minimap startet; leer, solange die Tür nicht offen ist. */

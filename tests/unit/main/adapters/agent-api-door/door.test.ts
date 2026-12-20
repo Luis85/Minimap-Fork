@@ -63,7 +63,7 @@ describe('agentDoorHost', () => {
     const listener = await openDoor(async () => ({}))
     expect(await doorAddressOf(doorFile())).toBe(listener.address)
     listener.dispose()
-    await expect.poll(() => doorAddressOf(doorFile())).toBeUndefined()
+    expect(await doorAddressOf(doorFile())).toBeUndefined()
   })
 
   it('wählt je Start eine neue Adresse', async () => {
@@ -105,7 +105,6 @@ describe('agentDoorHost', () => {
     const listener = await openDoor(async () => ({}))
     await writeFile(doorFile(), JSON.stringify({ address: 'später' }))
     listener.dispose()
-    await new Promise((resolve) => setTimeout(resolve, 20))
     expect(await readFile(doorFile(), 'utf8')).toBe(JSON.stringify({ address: 'später' }))
   })
 })

@@ -35,7 +35,7 @@ import { tokensFromEnvironment } from '../agent-api'
 import type { AgentDoorClient } from '../ports/agent-api-door'
 
 /** Eine Operation, die das Programm ohne App beantwortet (`needsApp: false`). */
-export type LocalOperation = (input: unknown, folder: string) => Promise<AgentApiAnswer>
+type LocalOperation = (input: unknown, folder: string) => Promise<AgentApiAnswer>
 
 export interface MinimapCliRun {
   /** Die Argumente ohne Programmnamen. */

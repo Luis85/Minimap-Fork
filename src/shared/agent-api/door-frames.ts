@@ -28,13 +28,13 @@ export const AGENT_DOOR_FILE = ['agent-api', 'door.json'] as const
 export const AGENT_DOOR_MAX_LINE = 8 * 1024 * 1024
 
 /** Die Hauptnummer einer Fassung, oder `undefined`, wenn der Text keine Fassung ist. */
-export function majorOf(version: string): number | undefined {
+function majorOf(version: string): number | undefined {
   const match = /^(\d+)\.\d+$/.exec(version)
   return match ? Number(match[1]) : undefined
 }
 
 /** Spricht die Gegenseite dieselbe Hauptnummer wie diese Fassung? */
-export function sameMajor(version: string): boolean {
+function sameMajor(version: string): boolean {
   const theirs = majorOf(version)
   return theirs !== undefined && theirs === majorOf(AGENT_API_VERSION)
 }
@@ -42,14 +42,14 @@ export function sameMajor(version: string): boolean {
 const token = v.optional(v.pipe(v.string(), v.maxLength(256)))
 
 /** Eine Anfrage an der Tür. */
-export const doorRequestSchema = v.object({
+const doorRequestSchema = v.object({
   apiVersion: v.string(),
   operation: v.pipe(v.string(), v.maxLength(128)),
   input: v.unknown(),
   tokens: v.optional(v.object({ agent: token, client: token }), {}),
   folder: v.optional(v.pipe(v.string(), v.maxLength(4096)))
 })
-export type DoorRequest = v.InferOutput<typeof doorRequestSchema>
+type DoorRequest = v.InferOutput<typeof doorRequestSchema>
 
 /** Nur die Fassung: Sie wird vor dem Rest gelesen. */
 const versionOnly = v.object({ apiVersion: v.string() })
@@ -81,7 +81,7 @@ export const doorReplySchema = v.variant('ok', [
 export type DoorReply = v.InferOutput<typeof doorReplySchema>
 
 /** Die Hülle allein, wie `--json` sie ausgibt: ohne Textfassung und Bilder. */
-export type AgentApiEnvelope =
+type AgentApiEnvelope =
   | { apiVersion: string; ok: true; result: unknown }
   | { apiVersion: string; ok: false; reason: string }
 

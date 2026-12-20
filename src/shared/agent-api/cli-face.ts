@@ -22,9 +22,9 @@ import { envelopeOfReply, type DoorReply } from './door-frames'
 export const CLI_FIXED_FLAGS = ['json', 'folder', 'out', 'help'] as const
 
 /** Wie ein Flag seinen Wert liest. */
-export type CliFlagKind = 'string' | 'number' | 'integer' | 'boolean' | 'json'
+type CliFlagKind = 'string' | 'number' | 'integer' | 'boolean' | 'json'
 
-export interface CliFlag {
+interface CliFlag {
   /** Der Name ohne `--`, in Kebab-Schreibweise. */
   readonly name: string
   /** Das Feld der Eingabe. */
@@ -35,14 +35,14 @@ export interface CliFlag {
   readonly choices?: readonly string[]
 }
 
-export interface CliCommand {
+interface CliCommand {
   readonly words: readonly [string, string]
   readonly operation: AgentOperation
   readonly flags: readonly CliFlag[]
 }
 
 /** Die Wörter eines Befehls: `view.show` → `['view', 'show']`. */
-export function commandWordsOf(id: string): [string, string] {
+function commandWordsOf(id: string): [string, string] {
   const [area = '', verb = ''] = id.split('.')
   return [area, verb]
 }
@@ -60,7 +60,7 @@ function flagOf(key: string, schema: unknown, required: boolean): CliFlag {
 }
 
 /** Die Flags einer Operation aus ihrem Eingabeschema. */
-export function flagsOf(operation: AgentOperation): CliFlag[] {
+function flagsOf(operation: AgentOperation): CliFlag[] {
   const schema = toJsonSchema(operation.input, { errorMode: 'ignore' })
   const properties = isRecord(schema.properties) ? schema.properties : {}
   const required = new Set(Array.isArray(schema.required) ? schema.required : [])
@@ -77,7 +77,7 @@ export function cliCommands(catalog: OperationCatalog): CliCommand[] {
 }
 
 /** Was eine Kommandozeile verlangt. */
-export type CliRequest =
+type CliRequest =
   | { kind: 'help'; command?: CliCommand }
   | { kind: 'run'; command: CliCommand; input: Record<string, unknown>; json: boolean; folder?: string; out?: string }
   | { kind: 'refused'; reason: 'unknown-operation' | 'invalid-input'; json: boolean }
@@ -168,7 +168,7 @@ export function parseCli(catalog: OperationCatalog, argv: readonly string[]): Cl
 }
 
 /** Die Wörter der CLI aus dem Katalog `src/shared/i18n/` (`agentCli`). */
-export interface CliWords {
+interface CliWords {
   readonly usage: string
   readonly commands: string
   readonly options: string
@@ -190,7 +190,7 @@ export interface CliOutput {
 }
 
 /** Ein Grund als Wort; fehlt eines im Katalog, die Kennung selbst. */
-export const reasonWord = (words: CliWords, reason: string): string => words.reasons[reason] ?? reason
+const reasonWord = (words: CliWords, reason: string): string => words.reasons[reason] ?? reason
 
 /** Die Ausgabe einer Antwort: mit `--json` die Hülle als eine Zeile, sonst die Textfassung oder das Wort. */
 export function cliOutput(reply: DoorReply, json: boolean, words: CliWords): CliOutput {

@@ -13,7 +13,8 @@
  * Wer etwas darf, sagen die Tokens in der Anfrage, nicht die Tür (`src/main/agent-api/door.ts`).
  */
 import { randomUUID } from 'node:crypto'
-import { chmod, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { readFileSync, rmSync } from 'node:fs'
+import { chmod, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { createServer, type Server, type Socket } from 'node:net'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -21,7 +22,7 @@ import { AGENT_DOOR_MAX_LINE } from '../../../shared/agent-api/door-frames'
 import type { AgentDoorAnswer, AgentDoorHost, AgentDoorListener } from '../../ports/agent-api-door'
 import type { PlatformId } from '../../ports/host-platform'
 
-export interface AgentDoorHostOptions {
+interface AgentDoorHostOptions {
   /** Die Datei der Tür (`userData/agent-api/door.json`). */
   file: string
   system: PlatformId
@@ -96,11 +97,15 @@ async function writeDoorFile(file: string, address: string): Promise<boolean> {
   }
 }
 
-/** Löscht die Datei nur, wenn sie noch diese Tür nennt (ein späterer Start hat sie vielleicht neu geschrieben). */
-async function removeDoorFile(file: string, address: string): Promise<void> {
-  const text = await readFile(file, 'utf8').catch(() => undefined)
-  if (text === JSON.stringify({ address })) {
-    await rm(file, { force: true }).catch(() => undefined)
+/**
+ * Löscht die Datei nur, wenn sie noch diese Tür nennt (ein späterer Start hat sie vielleicht neu geschrieben).
+ * Synchron: Beim Beenden endet der Prozess gleich danach.
+ */
+function removeDoorFile(file: string, address: string): void {
+  try {
+    if (readFileSync(file, 'utf8') === JSON.stringify({ address })) rmSync(file, { force: true })
+  } catch {
+    // Keine Datei, oder sie ist schon weg.
   }
 }
 
@@ -135,7 +140,7 @@ export function agentDoorHost({ file, system }: AgentDoorHostOptions): AgentDoor
         address,
         dispose() {
           close()
-          void removeDoorFile(file, address)
+          removeDoorFile(file, address)
         }
       }
     }

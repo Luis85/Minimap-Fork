@@ -30,7 +30,7 @@ export interface AgentDoorHost {
 }
 
 /** Warum der Client keine Antwort hat: keine App da, oder die App antwortete nicht in der Frist. */
-export type AgentDoorClientReason = 'app-not-running' | 'no-answer'
+type AgentDoorClientReason = 'app-not-running' | 'no-answer'
 
 export interface AgentDoorClient {
   /** Schickt eine Zeile und liest die eine Antwort; was sie bedeutet, prüft der Aufrufer. */

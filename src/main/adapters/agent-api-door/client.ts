@@ -47,7 +47,7 @@ export async function doorAddressOf(file: string): Promise<string | undefined> {
   }
 }
 
-export interface AgentDoorClientOptions {
+interface AgentDoorClientOptions {
   /** Die Adresse selbst (`MINIMAP_AGENT_DOOR`), oder die Datei, aus der sie kommt. */
   address?: string | undefined
   file?: string | undefined
