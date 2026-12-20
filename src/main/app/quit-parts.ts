@@ -17,7 +17,7 @@ import type { WindowRegistry } from '../ports/window-registry'
 import type { AppIpcEvent } from '../ipc/sender'
 import type { createLifecycle, Shutdown } from './lifecycle'
 import type { nativeHistoryGuard } from './native-lifecycle'
-import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
+import { ownQuitDrain } from './quit-drain'
 import { nothingToAsk, quitFlow, quitTimeouts } from './quit-flow'
 import { quitsWhenAllClosed } from './window-lifecycle'
 
@@ -50,13 +50,8 @@ export function composeQuitting(parts: QuittingParts) {
   const { own, on, shell, pty, terminals, log, registry, contributions, nativeSessions, historyGuard } = parts
   // Beim Beenden: Terminals trennen, währenddessen die Aufzeichnung speichern,
   // dann höchstens `quitWaitMs` auf die Terminals warten.
-  const drain = terminalDrain({
-    pty,
-    detachAll: terminals.detachAllTerminals,
-    pendingExits: terminals.pendingTerminalExits,
-    waitMs: quitWaitMs(parts.platform)
-  })
-  ownTerminalDrain(own, drain, [{ name: 'diagnostics.stop', shutdown: parts.diagnostics.finishDiagnostics }])
+  const meanwhile = [{ name: 'diagnostics.stop', shutdown: parts.diagnostics.finishDiagnostics }]
+  ownQuitDrain(own, { pty, terminals, platform: parts.platform }, meanwhile)
   // Ein Ablauf für das Beenden: Rückfrage, Schritte aus der Liste, genau ein app.quit() (reliability/08).
   const quitting = quitFlow(
     { on, quit: shell.quit.bind(shell) },

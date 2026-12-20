@@ -2,7 +2,8 @@
 /**
  * Abschnitt „Allgemein“ der Seite Einstellungen (app-rahmen/85, Entwurf aus app-rahmen/83), für alle Ordner und
  * sofort: Sprache, Fenster schließen und Automatisch speichern, die alle der Wahl im Menü folgen; darunter das Ribbon
- * (`SettingsRibbonRows.vue`) und, solange die Inbox läuft, „Austausch und globale Vorlagen“ (Entscheidung 14).
+ * (`SettingsRibbonRows.vue`), die Kontexthinweise des nativen Chats (`SettingsContextHints.vue`, M15, D41) und,
+ * solange die Inbox läuft, „Austausch und globale Vorlagen“ (Entscheidung 14).
  */
 import { computed, onBeforeUnmount, ref, useId } from 'vue'
 import { followValue } from '../../../../shared/contract/follow-value'
@@ -16,6 +17,7 @@ import { shownCloseButton } from '../../settings/close-button'
 import { useSettingsStore } from '../../stores/settings'
 import InboxExchange from '../agent-inbox/InboxExchange.vue'
 import SettingsRibbonRows from './SettingsRibbonRows.vue'
+import SettingsContextHints from './SettingsContextHints.vue'
 import SettingsRow from './SettingsRow.vue'
 
 const t = useMessages()
@@ -85,6 +87,8 @@ const closeButton = computed({
   </SettingsRow>
 
   <SettingsRibbonRows />
+
+  <SettingsContextHints />
 
   <template v-if="running.has('inbox')">
     <h2 class="with-action" data-setting="inbox-exchange">

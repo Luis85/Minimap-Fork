@@ -164,7 +164,7 @@ export const useSessionsStore = defineStore('sessions', () => {
 
   /**
    * Archiviert eine Session, je nach Art über das Register der Agenten-Sessions oder das Agent SDK
-   * (native-agent-sessions/56); Fehler und Hinweis behandelt der Aufrufer.
+   * (native-agent-sessions/81); Fehler und Hinweis behandelt der Aufrufer.
    */
   function archive(sessionId: SessionId): ReturnType<typeof api.sessions.archive> {
     return isNative(sessionId) ? api.native.archive(sessionId).then(shelved) : api.sessions.archive(sessionId)

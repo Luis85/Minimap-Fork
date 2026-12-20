@@ -67,7 +67,7 @@ describe('ArchiveList', () => {
     expect(wrapper.emitted('back')).toHaveLength(1)
   })
 
-  // native-agent-sessions/56: Agenten-Sessions kommen aus dem Archiv zurück; ihr Verlauf bleibt löschbar.
+  // native-agent-sessions/81: Agenten-Sessions kommen aus dem Archiv zurück; ihr Verlauf bleibt löschbar.
   it('bietet an einer archivierten Agenten-Session Wiederherstellen und Verlauf lokal löschen', async () => {
     const { wrapper, api, store } = mountList([
       archived(AGENT, { kind: 'native', status: 'ended' }),

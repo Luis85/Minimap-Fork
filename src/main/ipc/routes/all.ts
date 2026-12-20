@@ -4,7 +4,6 @@
  * Routen gibt, steht in `route-dependencies.ts`.
  */
 import { pathPlatformFor } from '../../../shared/path-containment'
-import { createAssignmentChanges, createHandoffsPending } from '../../studio'
 import type { AppRouter } from '../sender'
 import type { Disposable } from '../../ports/disposable'
 import type { Terminals } from '../../terminal'
@@ -30,11 +29,11 @@ import { routeNewSession, type NewSessionRouteDependencies } from './new-session
 import { gitWriterAuthorization } from './git-writer'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
-import { routeBrowser } from './browser'
 import { scheduledChecks } from './native-automation'
 import { routePreview } from './preview'
 import { routeProviders } from './providers'
 import { routeRecent } from './recent'
+import { routeWorkContextAreas } from './work-context-areas'
 import { routeSearch } from './search'
 import { routeSessions } from './sessions'
 import { routeSettings } from './settings'
@@ -43,14 +42,10 @@ import { routeAgentAccess } from './agent-access'
 import { routeClientTokens } from './client-tokens'
 import { routeMcpProject } from './mcp-project'
 import { routeSetup } from './setup'
+import { routeStudioAreas } from './studio-areas'
 import { routeShell } from './shell'
 import { routePersonas } from './personas'
 import { routeResearchPool } from './research-pool'
-import { routeStudio } from './studio'
-import { routeStudioNotes } from './studio-notes'
-import { routeStudioHandoffs } from './studio-handoffs'
-import { routeStudioCheck } from './studio-check'
-import { routeStudioDesignSystems } from './studio-design-systems'
 import { routeTerminal } from './terminal'
 import { routeWorkflow } from './workflow'
 import { routeWorkflowRuns } from './workflow-runs'
@@ -72,14 +67,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { gitFiles, gitCli, files, watcher, registry, system, appData, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
-  const studioFiles = { files, watcher, appData, registry, log }
-  const studioParts = {
-    ...studioFiles,
-    scopeOf,
-    sessionsOf: (...args: Parameters<typeof list.environmentSessions>) => list.environmentSessions(...args),
-    assignmentChanges: createAssignmentChanges(),
-    handoffs: createHandoffsPending()
-  }
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
   const newSessionParts: NewSessionRouteDependencies = {
@@ -145,7 +132,10 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         chatTerminal(newSessionParts, shellParts),
         jobs,
         parts.preview,
-        parts.extensions
+        parts.extensions,
+        // Erst beim Versand: Die Route meldet sich auch ohne Bestand der Arbeitsstände an.
+        { prepare: (item, draft) => parts.workContexts.gate.prepare(item, draft) },
+        { prepare: (item, draft) => parts.workContexts.sourceGate.prepare(item, draft) }
       ),
       routeProviders(
         router,
@@ -256,6 +246,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeClientTokens(router, parts.clientTokens, registry, parts.platform.id),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeRecent(router, appData, files, registry, log),
+      ...routeWorkContextAreas(router, parts),
       routeAutopilot(router, parts.autopilot, registry),
       routeTerminal(router, {
         data,
@@ -280,18 +271,13 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         scopes,
         log
       }),
-      routeBrowser(router, parts.browser, registry),
-      routeStudio(router, studioParts),
-      routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: parts.browser }),
-      routeStudioDesignSystems(router, { ...studioParts, sessions: list, terminals, dialog: system.dialog }),
-      routeStudioHandoffs(router, {
-        ...studioParts,
+      ...routeStudioAreas(router, {
+        ...parts,
         sessions: list,
-        terminals,
         platform: pathPlatformFor(platform.id),
-        tool: parts.studioTool
-      }),
-      routeStudioCheck(router, () => parts.studioTool.checks, registry)
+        scopeOf,
+        dialog: system.dialog
+      })
     ],
     log
   )

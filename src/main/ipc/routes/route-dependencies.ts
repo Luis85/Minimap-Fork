@@ -27,7 +27,8 @@ import type { NativeSessions, Sessions } from '../../sessions'
 import type { Settings } from '../../settings'
 import type { Board } from '../../workflow'
 import type { Autopilot } from '../../autopilot'
-import type { LayoutStore, Leave, WorkspaceLibraryStore } from '../../windows'
+import type { LayoutStore, Leave, RightSidebarStore, WorkspaceLibraryStore } from '../../windows'
+import type { McpAccess, WorkContexts } from '../../work-contexts'
 import type { Quit } from '../../quit'
 import type { ImageResources } from '../../page/image-resources'
 import type { ConnectionScopes } from '../../page/connection-scope'
@@ -166,6 +167,12 @@ export interface RouteDependencies extends ImportSources, AgentAccessDependencie
   tray: { available(): boolean; refresh(): void }
   /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
   autopilot: Autopilot
+  /** Die Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53). */
+  rightSidebars: RightSidebarStore
+  /** Die Arbeitsstände je Projekt (M15, Ticket 49). */
+  workContexts: WorkContexts
+  /** Der optionale lokale MCP-Zugang der Arbeitsstände (M15, Ticket 69). */
+  workContextMcp: McpAccess
   /** Die Browser-Tabs des Studios (design-studio/09). */
   browser: BrowserStudio
   /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */

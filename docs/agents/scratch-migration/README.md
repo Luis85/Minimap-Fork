@@ -8,6 +8,8 @@ Erzeugt von `scripts/scratch-migration/mapping.mjs` vor dem Verschieben (`move.m
 
 **Nachtrag 2026-12-18:** Das Epic „Software Design“ fasst die acht Bausteine der Architektur zusammen (`prozesse-und-zusammenbau`, `vertrag-und-ipc`, `kern-und-ports`, `agenten-anbindung`, `oberflaechen-architektur`, `geteilte-domaene`, `daten-und-persistenz`, `testarchitektur`), dazu `architecture`, `quality`, `testing` und `infrastructure`. Offene technische Tickets, die klar zu einem Baustein gehören, zogen dorthin und bekamen eine neue Nummer; die alte steht vorn in ihrer Zeile **Früher:**, die ganze Zuordnung in [software-design.tsv](software-design.tsv).
 
+**Nachtrag 2026-12-20:** Das Epic „Autopilot“ fasst drei Features zusammen: `always-on-agents` (jetzt „Autopilot: Abholen und Starten“, Ordner und Nummern bleiben), `autopilot-dialog` und `autopilot-ohne-fenster`. Die Tickets 01, 06, 07, 08 und 15 zogen nach `autopilot-dialog/01`–`05`, 09 nach `autopilot-ohne-fenster/01`, der Clickdummy nach `autopilot-dialog/prototype/autopilot/`; die alte Nummer steht vorn in ihrer Zeile **Früher:**, die ganze Zuordnung in [autopilot.tsv](autopilot.tsv). Kommentare im Code nennen weiter `always-on-agents/NN`; man schlägt sie dort nach.
+
 | Bereich | Tickets | offen | davon Blocker in anderem Bereich |
 |---|---|---|---|
 | `sessions` | 39 | 4 | 7 |
