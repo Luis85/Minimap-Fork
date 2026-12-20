@@ -116,7 +116,7 @@ describe('Standard-Skill in der Einrichtung (setup-onboarding/07)', () => {
     )
     expect(result).toEqual({
       created: [],
-      failed: { path: CLAUDE, reason: 'error', message: 'skill write-failed' }
+      failed: { path: CLAUDE, reason: 'error', skill: 'write-failed' }
     })
     expect(paths()).toEqual(before)
   })

@@ -115,7 +115,11 @@ const notice = computed(() => configuredNotice(plan.value, result.value))
 const finished = computed(() => isFinished(result.value))
 const failure = computed(() => failureOf(result.value))
 const failureText = computed(() =>
-  setupFailureText(failure.value, { dialog: t.value.setup.dialog, file: t.value.failures.file })
+  setupFailureText(failure.value, {
+    dialog: t.value.setup.dialog,
+    file: t.value.failures.file,
+    skill: t.value.workflows.skillDialog.reasons
+  })
 )
 const canSubmit = computed(() =>
   canSubmitNow({ plan: plan.value, checking: checking.value, busy: busy.value, result: result.value })

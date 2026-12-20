@@ -240,11 +240,14 @@ describe('Einrichtungs-Session und Fehlertext (infrastructure/27)', () => {
     expect(setupSessionStarts(true, 'gemini', undefined, 'claudeUnavailable')).toBe(true)
   })
 
-  it('übersetzt einen Grund des Datei-Ports, sonst nimmt es den Text des Fehlers; ohne Fehler leer', () => {
-    const texts = { dialog: de.setup.dialog, file: de.failures.file }
+  it('übersetzt einen Grund des Datei-Ports oder des Skills, sonst nimmt es den Text des Fehlers; ohne Fehler leer', () => {
+    const texts = { dialog: de.setup.dialog, file: de.failures.file, skill: de.workflows.skillDialog.reasons }
     const failed = { path: 'AGENTS.md', reason: 'error' as const }
     expect(setupFailureText({ ...failed, fileReason: 'no-space' }, texts)).toBe(
       de.setup.dialog.failed('AGENTS.md', 'error', de.failures.file.noSpace)
+    )
+    expect(setupFailureText({ ...failed, skill: 'write-failed' }, texts)).toBe(
+      de.setup.dialog.failed('AGENTS.md', 'error', de.workflows.skillDialog.reasons['write-failed'])
     )
     expect(setupFailureText({ ...failed, message: 'kaputt' }, texts)).toBe(
       de.setup.dialog.failed('AGENTS.md', 'error', 'kaputt')

@@ -129,13 +129,24 @@ export const setupSessionStarts = (
   legacyBlock: Parameters<typeof providerAvailability>[2]
 ): boolean => wanted && !isProviderBlocked(providerAvailability(provider, state, legacyBlock))
 
-/** Der Satz zum Fehler: ein Grund des Datei-Ports übersetzt (reliability/09), sonst der Text des Fehlers; ohne Fehler leer. */
+/**
+ * Der Satz zum Fehler: ein Grund des Datei-Ports (reliability/09) oder der Skill-Ordner
+ * (setup-onboarding/07) übersetzt, sonst der Text des Fehlers; ohne Fehler leer.
+ */
 export function setupFailureText(
-  failure: Pick<FailedResult, 'path' | 'reason' | 'fileReason' | 'message'> | undefined,
-  texts: { dialog: Messages['setup']['dialog']; file: Messages['failures']['file'] }
+  failure: Pick<FailedResult, 'path' | 'reason' | 'fileReason' | 'skill' | 'message'> | undefined,
+  texts: {
+    dialog: Messages['setup']['dialog']
+    file: Messages['failures']['file']
+    skill: Messages['workflows']['skillDialog']['reasons']
+  }
 ): string {
   if (!failure) return ''
-  const detail = failure.fileReason ? fileReasonText(failure.fileReason, texts.file) : failure.message
+  const detail = failure.fileReason
+    ? fileReasonText(failure.fileReason, texts.file)
+    : failure.skill
+      ? texts.skill[failure.skill]
+      : failure.message
   return texts.dialog.failed(failure.path, failure.reason, detail)
 }
 

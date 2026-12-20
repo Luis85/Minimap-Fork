@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { FILE_REASONS } from '../file-problem'
 import type { Language } from '../i18n'
 import { setupTemplateIds, type SetupPlan, type SetupResult, type SetupStatus } from '../setup/model'
+import { SKILL_WRITE_REASONS } from '../workflows/skill'
 import { event, message, none, request, schemaOf } from './define'
 import { path } from './values'
 
@@ -64,6 +65,7 @@ const setupResult = schemaOf<SetupResult>()(
       path: v.string(),
       reason: v.picklist(['outside', 'changed', 'exists', 'error']),
       fileReason: v.optional(v.picklist(FILE_REASONS)),
+      skill: v.optional(v.picklist(SKILL_WRITE_REASONS)),
       message: v.optional(v.string()),
       created: v.array(v.string())
     })

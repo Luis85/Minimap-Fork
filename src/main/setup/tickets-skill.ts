@@ -78,17 +78,20 @@ export async function writeTicketsSkill(
   environment: AbsolutePath,
   choice: TicketsSkillChoice,
   plan: PlanValues
-): Promise<{ created: string[]; failed?: Pick<Failed, 'path' | 'reason' | 'message'> }> {
+): Promise<{ created: string[]; failed?: Pick<Failed, 'path' | 'reason' | 'skill'> }> {
   if (!choice.ticketsSkill || !choice.standardSkills) return { created: [] }
   const outcomes = await choice.standardSkills.write(environment, skillOf(environment, choice.language, plan))
   const created = outcomes.flatMap(({ path, outcome }) => (outcome === 'written' ? [path] : []))
-  const failed = outcomes.find(({ outcome }) => outcome !== 'written' && outcome !== 'skipped')
+  const failed = outcomes.find(
+    (entry): entry is { path: string; outcome: SkillWriteReason } =>
+      entry.outcome !== 'written' && entry.outcome !== 'skipped'
+  )
   if (!failed) return { created }
   return {
     created,
     failed:
       failed.outcome === 'file-changed'
         ? { path: failed.path, reason: 'changed' }
-        : { path: failed.path, reason: 'error', message: `skill ${failed.outcome}` }
+        : { path: failed.path, reason: 'error', skill: failed.outcome }
   }
 }
