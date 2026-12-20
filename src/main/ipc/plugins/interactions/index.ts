@@ -18,6 +18,8 @@ import type { Logger } from '../../../ports/logger'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { EnvironmentOpener } from '../../../environment'
 import { interactionAccessOf } from '../../../interaction-mcp'
+import { createDocumentAdoption } from '../../../interaction-frame/document-adoption'
+import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { Settings } from '../../../settings'
 import { routeInteractionAccess } from '../../routes/interaction-access'
 import { routeInteractions } from '../../routes/interactions'
@@ -37,6 +39,8 @@ interface InteractionParts {
   scopes: Pick<ConnectionScopes, 'scopeOf'>
   /** Die globale Vorgabe `interactionsDefault` (Ticket 10) und der Skill `interactionsSkill` (Ticket 14). */
   settings: Pick<Settings, 'get' | 'onSet'>
+  /** Die Dateien der Umgebung: Lesen und Schreiben der Spezifikation bei der Übernahme (Ticket 16). */
+  files: Pick<EnvironmentFiles, 'readText' | 'update'>
 }
 
 /** Baut die Dienste; was sie besitzen, endet mit dem Bereich der Erweiterung (`scope.own`). */
@@ -64,13 +68,23 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   })
   own({ dispose: unlisten })
   const access = interactionAccessOf(core.settings, { available: !!core.launch, globalDefault, changed })
-  return { ...core, frame, access }
+  // Die Übernahme in die Spezifikation schreibt nur nach Bestätigung im Rahmen (Ticket 16).
+  const adoption = createDocumentAdoption({
+    files: parts.files,
+    words: () => messages().interactions.adoption.record
+  })
+  return { ...core, frame, access, adoption }
 }
 
 export const interactionsMain = defineMainPlugin(interactionsPlugin, {
   provides: (parts: InteractionParts, _used, scope) => provideInteractions(parts, scope),
   routes: (router, parts: InteractionParts, { provided }) => ({
-    interactions: routeInteractions(router, { ...parts, interactionFrame: provided.frame }),
+    interactions: routeInteractions(router, {
+      ...parts,
+      interactionFrame: provided.frame,
+      adoption: provided.adoption,
+      interactionOf: (id) => provided.controller.book().interactions[id]
+    }),
     interactionAccess: routeInteractionAccess(router, {
       ...parts,
       access: provided.access,

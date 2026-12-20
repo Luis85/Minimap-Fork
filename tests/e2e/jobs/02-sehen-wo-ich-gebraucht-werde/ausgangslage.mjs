@@ -160,4 +160,45 @@ export async function seedQuiz() {
   await writeDecisions({ 'quiz-28': { ...record, revisions } })
 }
 
+/** Die Feature-Spezifikation „Release“ (Use Case 9); `afterEach` der Journey nimmt den Ordner weg. */
+export const releaseSpec = join(project, '.scratch', 'release', 'spec.md')
+
+/**
+ * Eine Fragerunde der wartenden Session (Use Case 9, agent-driven-interactions/16) als Kurztyp `grilling`, wie der
+ * Speicher sie nach `create_interaction` hält; mit `answers` schon beantwortet, aber vom Agenten noch nicht gelesen.
+ */
+export function grillingRound(id, content, answers) {
+  const record = storedQuestion(id, sessionId(1), { title: content.title, state: answers ? 'answered' : 'pending' })
+  const events = answers
+    ? [
+        {
+          contract: 1,
+          interactionId: id,
+          version: 1,
+          sequence: 1,
+          eventId: `${id}-senden`,
+          kind: 'answer',
+          payload: { answers }
+        }
+      ]
+    : []
+  const revisions = record.revisions.map((revision) => ({
+    ...revision,
+    interaction: { ...revision.interaction, level: 'quick', content, events, revision: answers ? 2 : 1 }
+  }))
+  return { ...record, revisions }
+}
+
+/** Die Fragerunden in `interactions.json`, wie ein Agent sie anlegte; ersetzt den Speicher von Nordlicht. */
+export const seedGrilling = (records) => writeDecisions(records)
+
+/** Legt die Spezifikation „Release“ mit `text` an. */
+export async function seedReleaseSpec(text) {
+  await mkdir(join(project, '.scratch', 'release'), { recursive: true })
+  await writeFile(releaseSpec, text)
+}
+
+/** Nimmt die Spezifikation „Release“ wieder weg. */
+export const removeReleaseSpec = () => rm(join(project, '.scratch', 'release'), { recursive: true, force: true })
+
 export { removeDecisions }

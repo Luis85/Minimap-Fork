@@ -43,7 +43,7 @@ export const COMPONENT_DOCS = {
   },
   grilling: {
     intent:
-      'Ask linked questions one at a time with a recommendation; steps[].when names an earlier step and one of its options.',
+      'Ask linked questions one at a time with a recommendation; steps[].when names an earlier step and one of its options. Optional document {path:"<relative>.md"} names the feature spec: after sending, the user may adopt the summary there after a diff preview; you get no write access.',
     returns:
       '{answers:[{stepId,optionId|text,comment?}]} with active confirmed answers only; request {action:"research",data:{stepId}} asks you for background'
   },
@@ -77,6 +77,11 @@ export const COMPONENT_DOCS = {
     intent:
       'Trace a change backwards over uses: nodes with id, label and the ids they use; the user picks the changed node and test areas among its direct and indirect consumers (shortest distance, cycles end). Reachable means possibly affected, not a confirmed failure; the answer starts no tests.',
     returns: '{rootId,testIds}'
+  },
+  access: {
+    intent:
+      'Propose permissions without granting them: roles and resources (1 to 50 each, unique ids; the full answer must fit into one event, about 30 × 30 cells with short ids), one level per role and resource, default none. Any level above none needs a reason. Changes no real permission and no provider configuration.',
+    returns: '{grants:[{roleId,resourceId,access:"none"|"read"|"write"}] (every cell once, role by role),reason}'
   }
 } as const satisfies Record<QuickTypeName, ComponentDoc>
 

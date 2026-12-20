@@ -49,6 +49,13 @@ export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly Quick
     { path: '/content/steps/<i>/when/step', rule: 'earlier_step', when: 'condition names itself or a later step' },
     { path: '/content/steps/<i>/when/equals', rule: 'known_option', when: 'condition names no option of that step' },
     { path: '/content/steps/<i>/group', rule: 'invalid_value', when: 'steps of one group are not adjacent' },
+    // Ticket 16: Das Dokument der Übernahme ist ein Markdown-Pfad im Arbeitsordner.
+    {
+      path: '/content/document/path',
+      rule: 'pattern',
+      when: 'document path is absolute, leaves the folder or uses \\'
+    },
+    { path: '/content/document/path', rule: 'invalid_value', when: 'document is not a .md file' },
     { path: '/payload/answers/<i>/stepId', rule: 'unique_ids', when: 'answer names a step twice' },
     { path: '/payload/answers/<i>/stepId', rule: 'known_option', when: 'answer names an unknown step' },
     { path: '/payload/answers/<i>/optionId', rule: 'known_option', when: 'answer names an unknown option' },
@@ -117,5 +124,31 @@ export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly Quick
       rule: 'known_option',
       when: 'answer names a node that is not reachable from rootId'
     }
+  ],
+  // Ticket 57: Rechtevorschläge pro Rolle; Inhalt beim Anlegen, Antwort im Ereignis.
+  access: [
+    { path: '/content/roles', rule: 'too_few', when: 'no role' },
+    { path: '/content/resources', rule: 'too_few', when: 'no resource' },
+    { path: '/content/roles', rule: 'too_many', when: 'more than 50 roles' },
+    { path: '/content/resources', rule: 'too_many', when: 'more than 50 resources' },
+    {
+      path: '/content',
+      rule: 'too_many',
+      when: 'roles × resources too large: the full answer must fit into one event (64,000 characters)'
+    },
+    { path: '/content/roles/<i>/id', rule: 'unique_ids', when: 'two roles share an id' },
+    { path: '/content/resources/<i>/id', rule: 'unique_ids', when: 'two resources share an id' },
+    { path: '/content/roles/<i>/label', rule: 'not_empty', when: 'role name without visible text' },
+    {
+      path: '/content/grants',
+      rule: 'unknown_field',
+      when: 'content carries permissions; it only names roles and resources'
+    },
+    { path: '/payload/grants', rule: 'too_few', when: 'answer misses a cell' },
+    { path: '/payload/grants/<i>', rule: 'unique_ids', when: 'answer names a cell twice' },
+    { path: '/payload/grants/<i>/roleId', rule: 'known_option', when: 'answer names an unknown role' },
+    { path: '/payload/grants/<i>/resourceId', rule: 'known_option', when: 'answer names an unknown resource' },
+    { path: '/payload/grants/<i>/access', rule: 'allowed_value', when: 'level other than none, read or write' },
+    { path: '/payload/reason', rule: 'required', when: 'a level above none without a reason' }
   ]
 }

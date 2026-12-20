@@ -20,6 +20,7 @@ import {
 } from '../../../shared/interactions/quick/grilling-round'
 import { stylePreviewOf } from './style-view'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
+import { accessCountsWord } from './access-matrix-view'
 import { policyWord } from './api-view'
 import { strategyWord } from './failure-view'
 import { fieldLabelOf } from './field-labels'
@@ -89,6 +90,7 @@ function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMes
   // Ticket 58: Ausgangspunkt mit Namen, Prüfbereiche als IDs; die eigene Vorschau steht in `impact-view.ts`.
   if (leaf.kind === 'impact') return leaf.nodes.find((node) => node.id === value)?.label ?? ''
   if (leaf.kind === 'impact-tests') return words.listed([value].flat().map(String))
+  if (leaf.kind === 'access') return accessCountsWord(leaf, value, words.accessMatrix, words.listed)
   // Ticket 45: Die Mehrfachauswahl nennt ihre gewählten Einträge.
   if (leaf.kind === 'many')
     return words.listed(

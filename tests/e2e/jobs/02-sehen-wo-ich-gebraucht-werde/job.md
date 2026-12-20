@@ -215,3 +215,31 @@ Datei: `quiz-ueben.e2e.mjs` (agent-driven-interactions/28). Wertung, Freigabe un
 10. Übersicht ohne zweite Antwort, „Abgeben“ → „Antwort fehlt“ an der Aufgabe; „Ändern“ führt hin.
 11. „1“, „Zur Übersicht“, „Abgeben“ → „1 von 2 Punkten“, jetzt mit Lösung.
 12. Im Profil drei Versuche; nach dem Neustart steht die Auswertung mit „Versuche (3)“.
+
+## 9. Eine Fragerunde abschließen und übernehmen
+
+Datei: `fragerunde-uebernehmen.e2e.mjs` (agent-driven-interactions/16). Der Test spielt den Agenten über `interactions.json` im Profil: `seedGrilling` legt eine Fragerunde (Kurztyp `grilling`) der wartenden Session an, der Test liest die Antwort dort und legt danach die zweite Runde an; dazwischen startet die App neu, weil der Speicher die Datei beim Start liest. Den Weg über den echten MCP-Prozess prüft `grilling-agent.test.ts`, Diff, Konflikt und Dopplung im Einzelnen `document-adoption.test.ts`. Die Spezifikation `.scratch/release/spec.md` in Nordlicht legt `seedReleaseSpec` an, `afterEach` nimmt sie weg; `afterAll` löscht `interactions.json` und startet die App neu.
+
+- **Auslöser:** Auf der Seite „Entscheidungen“ eine Fragerunde wählen, beantworten, „Senden“; nach dem Senden „Übernahme prüfen“ und „Übernehmen“.
+- **Ergebnis:** Folgefragen erscheinen lokal ohne Übermittlung; die Zusammenfassung trennt Annahmen, Abweichungen und offene Punkte und nennt nur den aktiven Zweig. Jede Runde übermittelt genau einmal und nur aktive Antworten. Die Übernahme zeigt den Diff der Spezifikation; Abbrechen und eine zwischenzeitlich geänderte Datei schreiben nichts, Bestätigen schreibt einen Abschnitt, Wiederholen keinen zweiten.
+- **Grenzen:** `interactions.json` im Profil über Hauptprozess und IPC, die Datei `.scratch/release/spec.md` in Nordlicht, Fenster, Neustart der App.
+
+### Journey: Zwei Runden vom Agenten bis zur Zusammenfassung; jede Runde übermittelt einmal und nur aktive Antworten
+
+1. Der Agent stellt Runde 1 → die erste Frage ohne Vorauswahl.
+2. „Pilotteam“, „Weiter“, „Wöchentliches Review“ → Zusammenfassung mit „Annahmen · 1“ und der Abweichung samt Empfehlung.
+3. „Senden“ → im Profil genau eine Antwort mit beiden Schritten.
+4. Der Agent bestätigt Runde 1 und stellt Runde 2 → ihre erste Frage.
+5. „In Stufen“ → die Folgefrage erscheint lokal; „Zwei Wochen“ mit Kommentar.
+6. „Ändern“, „Auf einmal“ → statt der Stufendauer der Starttag; „Montag“.
+7. Zusammenfassung → nur der aktive Zweig, ohne Stufendauer und Kommentar; im Profil noch kein Ereignis.
+8. „Senden“ → genau eine Übermittlung ohne den inaktiven Zweig; danach Zusammenfassung und „Übernahme prüfen“.
+
+### Journey: Die Übernahme zeigt den Diff; Abbrechen und eine geänderte Datei schreiben nichts, Wiederholen dupliziert nicht
+
+1. Beantwortete Runde wählen → Ziel `.scratch/release/spec.md`.
+2. „Übernahme prüfen“ → der Diff mit dem neuen Abschnitt, die Datei unverändert.
+3. „Abbrechen“ → nichts geschrieben.
+4. Datei ändert sich nach der Vorschau, „Übernehmen“ → „Datei geändert, Vorschau neu berechnet“, der neue Stand im Diff, nichts geschrieben.
+5. „Übernehmen“ → „Übernommen“, ein Abschnitt unter dem geänderten Text.
+6. Erneut öffnen, „Übernahme prüfen“ → „Bereits übernommen“, kein zweiter Abschnitt.
