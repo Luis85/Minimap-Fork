@@ -5,7 +5,7 @@
  */
 import { randomBytes } from 'node:crypto'
 import { messages } from '../../../../shared/i18n/current'
-import { createStudioExchange } from '../../../interaction-frame/studio-exchange'
+import { createStudioExchange } from '../../../interaction-frame'
 import type { AppFiles } from '../../../host'
 import type { AppData } from '../../../ports/app-data'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
