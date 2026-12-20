@@ -132,9 +132,9 @@ describe('Kommunikationsleiste', () => {
 
 describe('Rückfrage mit Fundstelle', () => {
   it('nennt Frage, Fassung und Fundstelle', () => {
-    const text = askMessage(words.chat, item(), 'Warum so?', 'Fassung 2 · Seitenleiste')
+    const text = askMessage(words.chat, item(), 'Warum so?', 'Version 2 · Seitenleiste')
     expect(text).toContain('Interaktion i1, Fassung 2')
-    expect(text).toContain('Fundstelle: Fassung 2 · Seitenleiste')
+    expect(text).toContain('Fundstelle: Version 2 · Seitenleiste')
   })
 
   it('trägt keine anderen lokalen Antworten, Entwürfe, Markierungen oder Live-Werte', () => {

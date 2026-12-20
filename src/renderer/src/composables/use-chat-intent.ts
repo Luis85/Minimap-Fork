@@ -10,8 +10,9 @@ import { chatBridgeKey } from './use-chat-bridge'
 
 /**
  * Die Brücke des nativen Chats zu den Teilen aus Erweiterungen (native-agent-sessions/47): Stand der Session, Absicht
- * im Composer und Gesprächsbeitrag ohne den Entwurf, auch für die Kommunikationsleiste (Ticket 18). Dazu die IDs der Interaktionsblöcke im Verlauf, damit jede
- * Interaktion einmal erscheint, und das Verlassen einer Absicht mit dem Fokus zurück im Nachrichtenfeld.
+ * im Composer und Gesprächsbeitrag ohne den Entwurf, auch für die Kommunikationsleiste (Ticket 18). Dazu die IDs der
+ * Interaktionsblöcke im Verlauf, damit jede Interaktion einmal erscheint, und das Verlassen einer Absicht mit dem
+ * Fokus zurück im Nachrichtenfeld.
  */
 export function useChatIntent(
   sessionId: SessionId,

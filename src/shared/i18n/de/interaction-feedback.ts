@@ -11,7 +11,7 @@ export const interactionFeedback = {
   markers: 'Markierungen',
   mark: 'Markieren',
   /** Die Überschrift des Formulars: die Fassung, zu der die Markierung gehört. */
-  markHeading: (version: number) => `Feedback zu Fassung ${version}`,
+  markHeading: (version: number) => `Feedback zu Version ${version}`,
   place: 'Bereich',
   wholePage: 'Ganze Seite',
   onPage: 'Stelle auf der Seite',
@@ -22,7 +22,7 @@ export const interactionFeedback = {
   send: 'Feedback senden',
   cancel: 'Abbrechen',
   close: 'Schließen',
-  version: (version: number) => `Fassung ${version}`,
+  version: (version: number) => `Version ${version}`,
   /** Die Gruppe der Markierungen, deren Ziel die gezeigte Fassung nicht mehr hat. */
   orphaned: (count: number) => `Ohne Ziel · ${count}`,
   orphanedWord: 'Ohne Ziel',

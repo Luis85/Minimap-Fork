@@ -36,7 +36,8 @@ const shown = computed(() =>
 
 onMounted(async () => {
   const frozen = await feedback.freeze(props.item.interactionId)
-  if (!alive) return
+  // Schon geschlossen: Das Auftauen kam vor dem Einfrieren an, darum hier noch einmal.
+  if (!alive) return feedback.thaw(props.item.interactionId)
   if ('reason' in frozen) {
     failed.value = true
     return

@@ -134,7 +134,7 @@ describe('Markieren und Live', () => {
     await wrapper.get('[data-test="bar"]').trigger('submit')
     await flushPromises()
     const text = (sendText.mock.calls[0] as unknown as [string])[0]
-    expect(text).toContain('Fundstelle: Fassung 2 · Ganze Seite')
+    expect(text).toContain('Fundstelle: Version 2 · Ganze Seite')
     expect(text).not.toContain('Zu dunkel')
   })
 })
@@ -157,7 +157,7 @@ describe('Verwaiste Markierungen', () => {
     const { wrapper } = mountFeedback('native', 'free', marked)
     await flushPromises()
     expect(wrapper.get('[data-test="orphaned"]').text()).toBe('Ohne Ziel · 1')
-    expect(wrapper.get('[data-event="e1"]').text()).toContain('Fassung 1 · Ohne Ziel')
+    expect(wrapper.get('[data-event="e1"]').text()).toContain('Version 1 · Ohne Ziel')
     expect(wrapper.get('[data-test="markers"]').text()).toContain('Da')
   })
 })

@@ -33,8 +33,12 @@ const labels = computed(() =>
   released.value.map((id) => fields.value.find((field) => field.id === id)?.label ?? id).join(', ')
 )
 
-// Was freigegeben ist, steht beim Öffnen gewählt; eine neue Fassung beginnt ohne Freigabe.
-watch(released, (now) => (chosen.value = [...now]))
+// Was freigegeben ist, steht gewählt; ändert es sich (Freigabe, Widerruf, neue Fassung), folgt die Wahl. Ein neuer
+// Stand der Frage mit denselben Feldern lässt angekreuzte Felder stehen.
+watch(
+  () => released.value.join('\n'),
+  () => (chosen.value = [...released.value])
+)
 
 async function apply(next: string[]): Promise<void> {
   if (await feedback.release(props.item, next)) open.value = false
