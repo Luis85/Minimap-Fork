@@ -5,6 +5,7 @@
 // Ein Worker teilt sich eine App über alle Spec-Dateien; scheitert ein Fall, startet Playwright
 // einen neuen Worker und damit die App neu (siehe docs/electron-testing.md).
 import { _electron, expect, test as base } from '@playwright/test'
+import { execFile } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -121,7 +122,22 @@ async function shutdown() {
   const inTime = await Promise.race([closed, new Promise((done) => setTimeout(() => done(false), 15_000))])
   if (inTime || process.exitCode !== null) return
   console.warn('[harness] Die App endete nicht binnen 15 s und wird hart beendet.')
-  process.kill()
+  await killHard(process, ended)
+}
+
+/**
+ * Beendet die App samt ihren Kindprozessen und wartet, bis der Hauptprozess wirklich fort ist. Erst dann gibt er die
+ * Sperre auf das Profil frei; ein früherer Start endete sofort mit Code 0 (`compose.ts`), und unter Windows schied
+ * so jeder weitere Fall des Teils aus (testarchitektur/82).
+ */
+async function killHard(process, ended) {
+  const exited = new Promise((done) => process.once('exit', () => done(true)))
+  if (globalThis.process.platform === 'win32' && process.pid)
+    await new Promise((done) => execFile('taskkill', ['/PID', String(process.pid), '/T', '/F'], () => done(undefined)))
+  else process.kill('SIGKILL')
+  if (ended()) return
+  const gone = await Promise.race([exited, new Promise((done) => setTimeout(() => done(false), 10_000))])
+  if (!gone) console.warn('[harness] Der Hauptprozess lebt auch 10 s nach dem harten Beenden noch.')
 }
 
 /**

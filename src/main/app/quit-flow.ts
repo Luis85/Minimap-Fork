@@ -207,7 +207,10 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
     // angehaltene `will-quit`, und die App liefe ohne Fenster weiter.
     void waiting.then(() => {
       phase = 'done'
-      setImmediate(quit)
+      // In einer neuen Aufgabe, nicht in der Kette des letzten Schritts: Unter Windows überging Electron ein
+      // app.quit() aus der Kette, die das Schließen des HTTP-Servers des MCP-Endpunkts erfüllt; ohne Fenster blieb
+      // der Prozess stehen und hielt die Sperre aufs Profil (testarchitektur/82).
+      setTimeout(quit, 0)
     })
     return true
   }

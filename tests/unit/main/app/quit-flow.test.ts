@@ -287,9 +287,10 @@ describe('Der Ablauf beim Beenden: die Schritte nach der Frage', () => {
       await vi.advanceTimersByTimeAsync(9_999)
       expect(quitted()).toBe(false)
       await vi.advanceTimersByTimeAsync(1)
+      // Das Beenden selbst kommt in einer späteren Aufgabe (testarchitektur/82).
+      await vi.runOnlyPendingTimersAsync()
+      expect(quitted()).toBe(true)
       expect(log).toContain('danach')
-      // Das Beenden kommt eine Runde nach dem letzten Schritt (quit-flow-will-quit.test.ts).
-      await vi.waitFor(() => expect(quitted()).toBe(true))
       expect(options.log.error).toHaveBeenCalledWith('hängt', expect.stringContaining('10000 ms'))
     } finally {
       vi.useRealTimers()
