@@ -13,7 +13,8 @@ import type { Session } from '../session'
 import type { ResultWay } from './handoff'
 import { isStudioId } from './ids'
 
-export const DEV_TOOL_NAMES = ['open_dev_browser', 'dev_status', 'dev_close'] as const
+// `dev_feedback` (agent-driven-interactions/63): Abruf der gesendeten Hinweise, ohne Prüffreigabe.
+export const DEV_TOOL_NAMES = ['open_dev_browser', 'dev_status', 'dev_close', 'dev_feedback'] as const
 export type DevTool = (typeof DEV_TOOL_NAMES)[number]
 
 export const isDevTool = (name: string): name is DevTool => (DEV_TOOL_NAMES as readonly string[]).includes(name)
@@ -31,7 +32,12 @@ const prototype = v.pipe(
 export const devInputSchemas = {
   open_dev_browser: v.strictObject({ sessionId, prototype: v.optional(prototype) }),
   dev_status: v.strictObject({ sessionId }),
-  dev_close: v.strictObject({ sessionId, view: v.optional(v.pipe(v.string(), v.regex(VIEW_ID))) })
+  dev_close: v.strictObject({ sessionId, view: v.optional(v.pipe(v.string(), v.regex(VIEW_ID))) }),
+  dev_feedback: v.strictObject({
+    sessionId,
+    view: v.optional(v.pipe(v.string(), v.regex(VIEW_ID))),
+    after: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(999_999_999)), 0)
+  })
 } satisfies Record<DevTool, v.GenericSchema>
 export type DevInput<T extends DevTool> = v.InferOutput<(typeof devInputSchemas)[T]>
 
@@ -63,6 +69,20 @@ export const devToolList = [
     inputSchema: {
       type: 'object',
       properties: { ...own, view: { type: 'string', description: 'The view ID (dv-…) from open_dev_browser.' } },
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'dev_feedback',
+    description:
+      'Lists the notes the user explicitly sent to your session for this prototype, oldest first, at most 20. Pass after as the last ID you processed; IDs stay the same on repeated calls.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ...own,
+        view: { type: 'string', description: 'The view ID (dv-…); needed with several views.' },
+        after: { type: 'integer', minimum: 0, description: 'The last note ID you processed, 0 at first.' }
+      },
       additionalProperties: false
     }
   }

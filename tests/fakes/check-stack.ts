@@ -2,12 +2,17 @@
  * Der Prüfweg ganz (agent-driven-interactions/62): echtes Gateway mit Testuhr, echte Prüftab-Freigaben, echtes
  * Browser-Studio mit dem Fake-Host (anhaltbar über `host.hold()`), ein Prüftab `c1` und eine Nutzeransicht `u1`
  * im Fenster 1. Nur isolierte Testdaten: keine Session, kein Konto, kein Netz.
+ *
+ * Für `dev_refresh` (agent-driven-interactions/63) zeigen Prüftab und Nutzeransicht wahlweise eine Datei
+ * (`source: 'file'`, Prototyp `PROTO`); ihr Stand kommt aus `setStamp` (`undefined`: nicht lesbar), und der Stand
+ * kann sich beim Neuladen ändern (`onReload`). Die neue Fassung an das Fenster steht in `announced`.
  */
 import { vi } from 'vitest'
 import { createBrowserStudio, createSourceResolver } from '../../src/main/browser'
 import { createConnectionScopes } from '../../src/main/page/connection-scope'
 import type { AppData } from '../../src/main/ports/app-data'
 import { createCheckApprovals } from '../../src/main/studio/check-approvals'
+import { createDevVersions } from '../../src/main/studio/dev-versions'
 import { createToolGateway } from '../../src/main/studio/tool-gateway'
 import type { AbsolutePath, SessionId } from '../../src/shared/brands'
 import { pathPlatformFor } from '../../src/shared/path-containment'
@@ -46,8 +51,13 @@ export const CHECK_FIELDS: readonly FakeElement[] = [
   { backendNodeId: 5, role: 'list', name: 'Verlauf', box: { x: 0, y: 2000, width: 390, height: 400 } }
 ]
 
-export async function checkStack(session: SessionId, env: AbsolutePath) {
+/** Der Prototyp von Prüftab und Nutzeransicht. */
+export const PROTO = 'pr-01m9fht620fjwa6c2v'
+
+export async function checkStack(session: SessionId, env: AbsolutePath, options: { source?: 'file' | 'url' } = {}) {
   let now = 1_000
+  let stamp: string | null | undefined = options.source === 'file' ? 'sha-1' : null
+  let onReload: (() => void) | undefined
   const host = fakeBrowserHost()
   host.setPage(CHECK_FIELDS)
   const studio = createBrowserStudio({
@@ -64,12 +74,18 @@ export async function checkStack(session: SessionId, env: AbsolutePath) {
     })
   })
   const owner = fakePage(1)
-  const dev = { kind: 'url', origin: 'http://localhost:5173', route: '/kunden' } as const
-  await studio.openTab(owner, { tabId: 'c1', source: dev, check: true })
+  const dev =
+    options.source === 'file'
+      ? ({ kind: 'file', path: 'proto/index.html' } as const)
+      : ({ kind: 'url', origin: 'http://localhost:5173', route: '/kunden' } as const)
+  await studio.openTab(owner, { tabId: 'c1', source: dev, check: true, prototypeId: PROTO })
   studio.place(owner, 'c1', { generation: 1, rect: { x: 0, y: 0, width: 390, height: 844 } })
-  await studio.openTab(owner, { tabId: 'u1', source: dev })
+  await studio.openTab(owner, { tabId: 'u1', source: dev, prototypeId: PROTO })
   studio.place(owner, 'u1', { generation: 1, rect: { x: 400, y: 0, width: 800, height: 600 } })
   const recordCheck = vi.fn()
+  const versions = createDevVersions(() => now)
+  const announced: { pageId: number; prototypeId: string; version: number }[] = []
+  const discarded: string[] = []
   const gateway = createToolGateway({
     now: () => now,
     token: () => `token-${now}`,
@@ -106,7 +122,20 @@ export async function checkStack(session: SessionId, env: AbsolutePath) {
     onHostEvent: (listener) => host.on(listener),
     onScopeEnd: () => {},
     timer: () => ({ dispose() {} }),
-    now: () => now
+    now: () => now,
+    versions,
+    refresh: {
+      stamp: async (tab) => (tab.source ? stamp : undefined),
+      async reload(tab, allowed) {
+        const view = studio.checkTab(tab.tabId)
+        if (!view || !allowed()) return false
+        onReload?.()
+        const loaded = await studio.navigate(view.owner, tab.tabId, { kind: 'reload' })
+        return !('reason' in loaded)
+      }
+    },
+    announce: (to, change) => announced.push({ pageId: to.pageId, ...change }),
+    discard: async (_root, captureId) => void discarded.push(captureId)
   })
   return {
     host,
@@ -119,6 +148,13 @@ export async function checkStack(session: SessionId, env: AbsolutePath) {
     approve: (scope: CheckScope, who: SessionId = session) =>
       approvals.approve(owner, { session: who, tabId: 'c1', scope }, env),
     advance: (ms: number) => (now += ms),
+    versions,
+    announced,
+    discarded,
+    /** Der Stand der Quelle ab jetzt; `undefined`: nicht lesbar. */
+    setStamp: (next: string | null | undefined) => void (stamp = next),
+    /** Läuft beim Neuladen des Prüftabs, vor dem Laden (etwa: der Stand ändert sich dazwischen). */
+    onReload: (run: (() => void) | undefined) => void (onReload = run),
     /** Was als Eingabe die Seite erreichte. */
     inputs: () => host.calls.filter((call) => call.startsWith('interact') || call.startsWith('press'))
   }

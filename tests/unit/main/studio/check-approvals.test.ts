@@ -5,6 +5,8 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { createCheckApprovals } from '@src/main/studio/check-approvals'
+
+type CheckApprovalRun = Parameters<typeof createCheckApprovals>[0]['run']
 import { createToolGateway } from '@src/main/studio/tool-gateway'
 import type { AbsolutePath } from '@src/shared/brands'
 import type { BrowserHostEvent } from '@src/shared/browser'
@@ -41,7 +43,8 @@ async function setup() {
   const hostListeners = new Set<(event: BrowserHostEvent) => void>()
   const scopeEnds: (() => void)[] = []
   const recordCheck = vi.fn()
-  const run = vi.fn(async () => ({ ok: true as const, result: { passed: true }, evidence }))
+  const run = vi.fn<CheckApprovalRun>(async () => ({ ok: true as const, result: { passed: true }, evidence }))
+  const discard = vi.fn(async () => {})
   const approvals = createCheckApprovals({
     tool: {
       grantOf: (id, environment) => (id === session && environment === env ? grant.id : undefined),
@@ -55,7 +58,8 @@ async function setup() {
       return { dispose: () => hostListeners.delete(listener) }
     },
     onScopeEnd: (_owner, done) => scopeEnds.push(done),
-    timer: () => ({ dispose() {} })
+    timer: () => ({ dispose() {} }),
+    discard
   })
   const owner = fakePage(1)
   const states = () =>
@@ -69,6 +73,7 @@ async function setup() {
     states,
     call,
     run,
+    discard,
     recordCheck,
     hostEvent: (event: BrowserHostEvent) => hostListeners.forEach((listener) => listener(event)),
     endScope: () => scopeEnds.forEach((done) => done()),
@@ -98,7 +103,8 @@ describe('Prüftab-Freigaben je Fenster (design-studio/20)', () => {
     const task = 'ho-01m9j8wh4r6m9wcn36'
     expect(await call('check_expect', { kind: 'route', route: '/', task })).toMatchObject({ ok: true })
     expect(run).toHaveBeenCalledWith('c1', env, 'check_expect', expect.anything(), expect.any(Function))
-    expect(recordCheck).toHaveBeenCalledWith(expect.objectContaining({ session }), task, evidence)
+    // Der Beleg trägt die geprüfte Fassung (agent-driven-interactions/63).
+    expect(recordCheck).toHaveBeenCalledWith(expect.objectContaining({ session }), task, { ...evidence, version: 1 })
   })
 
   it('Widerrufen, Prüftab zu: Ende als Wort, danach keine Schritte; neue Freigabe mit anderem Umfang', async () => {
@@ -350,5 +356,27 @@ describe('Bindung je Aufruf: Verweis, Sitzung, Dokumentstand, Freigabe (agent-dr
     stack.approvals.close(grant.id)
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(stack.host.tabs().map(({ tabId }) => tabId)).toEqual(['c1', 'u1'])
+  })
+})
+
+describe('Verspätete Aufnahme (agent-driven-interactions/62, 63)', () => {
+  it('eine Aufnahme nach dem Widerruf geht nicht hinaus und wird aus der Ablage gelöscht', async () => {
+    const rig = await setup()
+    rig.approvals.approve(rig.owner, { session, tabId: 'c1', scope: 'observe' }, env)
+    let finish!: () => void
+    const captured = { ...evidence, finding: { kind: 'capture' as const, capture: 'cp-01maa520dt8p3krkkp' } }
+    rig.run.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () => resolve({ ok: true, result: { capture: 'cp-01maa520dt8p3krkkp' }, evidence: captured })
+        })
+    )
+    const capturing = rig.call('check_capture')
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    rig.approvals.revoke(rig.owner)
+    finish()
+    expect(await capturing).toEqual({ id: 2, reason: 'approval-revoked' })
+    expect(rig.recordCheck).not.toHaveBeenCalled()
+    expect(rig.discard).toHaveBeenCalledWith(env, 'cp-01maa520dt8p3krkkp')
   })
 })

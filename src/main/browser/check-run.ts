@@ -39,6 +39,9 @@ export interface CheckTabView {
   owner: Owner
   guest: GuestState
   source: TabSource | undefined
+  /** Der Prototyp und die Wurzel seiner Datei (agent-driven-interactions/63: Fassung und Stand). */
+  prototypeId?: string | undefined
+  root?: string | undefined
 }
 
 /** Was die Schritte vom Browser-Studio brauchen. */

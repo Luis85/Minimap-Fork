@@ -35,6 +35,8 @@ export const STUDIO_REFUSALS = [
   'ambiguous-prototype',
   'no-window',
   'draft-open',
-  'view-failed'
+  'view-failed',
+  // agent-driven-interactions/63: `dev_feedback` ohne eigene offene Ansicht.
+  'no-view'
 ] as const
 export type StudioRefusal = (typeof STUDIO_REFUSALS)[number]
