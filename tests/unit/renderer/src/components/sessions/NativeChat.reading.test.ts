@@ -298,3 +298,56 @@ it('bedient „Zur Nachricht“ auch während einer Absicht und behält nach „
   expect(wrapper.find('.latest').exists()).toBe(false)
   notSent()
 })
+
+it('setzt beim Streamen fertige Blöcke, ohne Folgen ans Ende, Auswahl, Suche oder Ansage zu ändern', async () => {
+  conversations[first] = silent
+  const wrapper = await open()
+  const said: string[] = []
+  const stop = watch(liveText, (text) => text && said.push(text))
+  const history = wrapper.get('.history')
+  const grow = (height: number) =>
+    Object.defineProperty(history.element, 'scrollHeight', { value: height, configurable: true })
+  grow(3000)
+  history.element.scrollTop = 3000
+  await history.trigger('scroll')
+  const fragments = ['# Plan\n\nEins ', 'und Zwei\n\n- a\n', '- b\n\n```ts\nconst Zwei = 2\n', '```\n\nZwei']
+  for (const [index, text] of fragments.entries()) {
+    grow(4000 + index * 100)
+    emit({ ...delta, text, sequence: 2 + index })
+    await flushPromises()
+    // Wer unten liest, bleibt unten, auch wenn ein Block fertig wird.
+    expect(history.element.scrollTop).toBe(4000 + index * 100)
+  }
+  const answer = history.get('article.assistant')
+  expect(answer.get('h1').text()).toBe('Plan')
+  expect(answer.findAll('li').map((item) => item.text())).toEqual(['a', 'b'])
+  expect(answer.get('pre code').text()).toContain('const Zwei = 2')
+  expect(answer.get('.rest').text()).toBe('Zwei')
+  expect(said).toEqual([])
+
+  // Eine Auswahl im gesetzten Teil hält den Verlauf fest.
+  const text = answer.get('h1').element.firstChild!
+  const selection = vi
+    .spyOn(document, 'getSelection')
+    .mockReturnValue({ isCollapsed: false, anchorNode: text, focusNode: text } as unknown as Selection)
+  grow(5000)
+  emit({ ...delta, text: ' und mehr\n\nNoch', sequence: 6 })
+  await flushPromises()
+  expect(history.element.scrollTop).toBe(4300)
+  selection.mockRestore()
+
+  // Die Suche findet Treffer in gesetzten Blöcken wie im offenen Rest.
+  await wrapper.get('.find-button').trigger('click')
+  await wrapper.get('.find input').setValue('Zwei')
+  await flushPromises()
+  expect(wrapper.get('.find [role="status"]').text()).toBe('1 / 3')
+  emit({ ...delta, text: ' Zwei', sequence: 7 })
+  await flushPromises()
+  expect(wrapper.get('.find [role="status"]').text()).toBe('1 / 4')
+
+  emit({ ...run, kind: 'completed', sequence: 8 })
+  await flushPromises()
+  stop()
+  expect(answer.find('.rest').exists()).toBe(false)
+  expect(said).toEqual(['Neuer Beitrag'])
+})
