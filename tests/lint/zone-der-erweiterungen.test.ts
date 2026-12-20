@@ -24,6 +24,13 @@ const host = {
   renderer: 'src/renderer/src/plugins/define.ts'
 }
 const frame = 'src/renderer/src/components/frame/Probe.vue'
+/** Die feste Erweiterung Git (architecture/134): Logik, rohe Ports und die eine Zusammenbau-Datei. */
+const git = {
+  logic: 'src/main/git/index.ts',
+  cli: 'src/main/ports/git-cli.ts',
+  service: 'src/main/ipc/plugins/git/service.ts',
+  part: 'src/main/ipc/plugins/git/index.ts'
+}
 
 /** [Richtung, Datei, Ziel] */
 const forbidden: [string, string, string][] = [
@@ -56,7 +63,18 @@ const forbidden: [string, string, string][] = [
   ['Haupt-Teil → Renderer-Teil', part.main('probe'), part.renderer('probe')],
   ['Renderer-Teil → Haupt-Teil', part.renderer('probe'), part.main('probe')],
   ['Renderer-Teil → Rahmen', part.renderer('probe'), frame],
-  ['Renderer-Teil → Hauptprozess', part.renderer('probe'), probe.environment]
+  ['Renderer-Teil → Hauptprozess', part.renderer('probe'), probe.environment],
+  // Ein Weg zu Git (architecture/134): Logik und rohe Ports nur in der Erweiterung Git, ihre Zusammenbau-Datei nur
+  // für den Zusammenbau.
+  ['Funktion → Logik von Git', probe.main, git.logic],
+  ['Route → Logik von Git', probe.ipcRoute, git.logic],
+  ['Zusammenbau → Logik von Git', probe.app, git.logic],
+  ['Haupt-Teil einer anderen → Logik von Git', part.main('probe'), git.logic],
+  ['Funktion → roher Git-Port', probe.main, git.cli],
+  ['Route → roher Git-Port', probe.ipcRoute, git.cli],
+  ['Zusammenbau → roher Git-Port', probe.app, git.cli],
+  ['Haupt-Teil einer anderen → Zusammenbau-Datei von Git', part.main('probe'), git.service],
+  ['Route → Zusammenbau-Datei von Git', probe.ipcRoute, git.service]
 ]
 
 const allowed: [string, string][] = [
@@ -92,6 +110,16 @@ const allowed: [string, string][] = [
   [part.renderer('probe'), probe.store],
   [part.renderer('probe'), probe.language],
   [part.renderer('probe'), probe.renderer],
+  // Git
+  [probe.app, git.service],
+  [git.service, git.logic],
+  [git.service, git.cli],
+  [git.part, git.logic],
+  [git.part, git.service],
+  [list.main, git.part],
+  ['src/main/git/probe.ts', git.cli],
+  [probe.platformAdapter, git.cli],
+  [probe.ports, git.cli],
   // Tests
   [probe.rendererUnitTest, part.renderer('probe')],
   ['tests/unit/main/ipc/plugins/probe.test.ts', part.main('probe')],

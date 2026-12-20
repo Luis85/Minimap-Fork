@@ -16,12 +16,14 @@ import { nodeGitFiles as gitFiles } from '../adapters/node-files/git-files'
 import { platform } from '../adapters/platform'
 import { serveInbox } from '../adapters/inbox-stdio/transport'
 import { readLaunch, standaloneGit } from '../adapters/inbox-stdio/launch'
+import { standaloneGitInbox } from '../ipc/plugins/git/service'
 
 export async function runInboxStdio(): Promise<boolean> {
   const launch = await readLaunch(platform.id)
   if (!launch) return false
   const { file, root, client, turn } = launch
-  const { listWorktrees, trackedInbox } = standaloneGit(platform.id)
+  // Dieselbe Gruppe `inbox` des Ports `Git` wie in der App, über ein eigenes `git` (architecture/134).
+  const { listWorktrees, trackedInbox } = standaloneGitInbox(standaloneGit(platform.id))
   const coordinator = createInboxCoordinator({
     host: inboxHost(file),
     desktop: false,

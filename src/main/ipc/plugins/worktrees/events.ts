@@ -1,10 +1,10 @@
 /**
  * `worktrees.added` und `worktrees.removed` (architecture/127): Die Erweiterung vergleicht je Umgebung die Liste, die
- * die Wächter des Kerns melden (`viewsOf`, `onViewsChanged` aus `main/git/worktree-watch.ts`), mit der vorigen,
+ * die Wächter des Kerns melden (`viewsOf`, `onViewsChanged` aus der Gruppe `worktrees` des Ports `Git`), mit der vorigen,
  * nach dem Ordner des Worktrees. So melden sie auch Worktrees, die ein Terminal oder ein Agent anlegte.
  *
  * - Ein Worktree heißt nach seiner Arbeitskopie (`checkout`), wie in `git.*`: dem Namen unter `.git/worktrees/`,
- *   gelesen mit `checkoutIdOfWorktree` beim ersten Blick auf ihn und gemerkt, denn beim Entfernen ist der Ordner
+ *   gelesen mit `checkout.idOfWorktree` des Ports `Git` beim ersten Blick auf ihn und gemerkt, denn beim Entfernen ist der Ordner
  *   schon weg. Sein Pfad geht nicht hinaus. Lässt sich die Kennung nicht lesen, meldet er nichts und gilt als noch
  *   nicht gesehen.
  * - Die erste Liste einer Umgebung ist der Stand, keine Meldung. Beobachtet kein Fenster mehr (`hasViews` falsch),
@@ -21,15 +21,18 @@ import { environment as environmentSchema } from '../../../../shared/contract/ev
 import { branchName, checkoutId } from '../../../../shared/git/checkout-ids'
 import type { worktreesPlugin } from '../../../../shared/plugins/worktrees'
 import type { ViewWithChanges } from '../../../../shared/workflow/worktree-tickets'
-import { checkoutIdOfWorktree, type Worktrees } from '../../../git'
+import type { GitCheckout, GitWorktrees } from '../../../ports/git'
 import type { GitFiles } from '../../../ports/git-files'
 import type { PluginScope } from '../define'
 
 /** Was die Ereignisse von den Worktrees des Kerns lesen. */
-export type WorktreeLists = Pick<Worktrees, 'viewsOf' | 'hasViews' | 'onViewsChanged'>
+export type WorktreeLists = Pick<GitWorktrees, 'viewsOf' | 'hasViews' | 'onViewsChanged'>
 
-/** Was sie im Git-Ordner lesen: die Kennung eines Worktrees, ob der Ordner der Umgebung da ist. */
-export type WorktreeGitFiles = Pick<GitFiles, 'kind' | 'readText'>
+/** Was sie von Git lesen: die Kennung eines Worktrees (Port `Git`), ob der Ordner der Umgebung da ist. */
+export interface WorktreeGitFiles {
+  files: Pick<GitFiles, 'kind'>
+  checkout: Pick<GitCheckout, 'idOfWorktree'>
+}
 
 interface Seen {
   checkout: v.InferOutput<typeof checkoutId>
@@ -41,7 +44,7 @@ type Listed = ReadonlyMap<string, Seen>
 
 export function createWorktreeEvents(
   worktrees: WorktreeLists,
-  files: WorktreeGitFiles,
+  { files, checkout: checkouts }: WorktreeGitFiles,
   scope: PluginScope<typeof worktreesPlugin>
 ) {
   /** Der zuletzt gesehene Stand je Umgebung. */
@@ -49,6 +52,10 @@ export function createWorktreeEvents(
   /** Je Umgebung ein Blick nach dem anderen: Das Lesen der Kennungen ist asynchron. */
   const queues = new Map<string, Promise<void>>()
   let disposed = false
+  const idOf = async (environment: string, folder: string) => {
+    const read = await checkouts.idOfWorktree(environment, folder)
+    return 'value' in read ? read.value : undefined
+  }
 
   async function listOf(environment: string, views: readonly ViewWithChanges[], before: Listed | undefined) {
     const listed = new Map<string, Seen>()
@@ -60,10 +67,7 @@ export function createWorktreeEvents(
         listed.set(view.path, seen)
         continue
       }
-      const checkout = v.safeParse(
-        checkoutId,
-        seen?.checkout ?? (await checkoutIdOfWorktree(environment, view.path, files))
-      )
+      const checkout = v.safeParse(checkoutId, seen?.checkout ?? (await idOf(environment, view.path)))
       // `''` wäre der Hauptordner, kein verknüpfter Worktree; ohne Kennung gilt er als noch nicht gesehen.
       if (branch.success && checkout.success && checkout.output !== '')
         listed.set(view.path, { checkout: checkout.output, branch: branch.output })

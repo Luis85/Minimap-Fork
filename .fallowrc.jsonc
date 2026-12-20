@@ -157,8 +157,17 @@
       { "name": "shared-plugin-list", "patterns": ["src/shared/plugins/index.ts"] },
       { "name": "core-plugin-shared", "patterns": ["src/shared/plugins/*/**"], "autoDiscover": ["src/shared/plugins"] },
       { "name": "shared", "patterns": ["src/shared/**"] },
+      // Ein Weg zu Git (architecture/134, Plan E6): Die rohen Ports `GitCli` (mit `GitBarCli`) und `GitWriteCommands`
+      // kennen nur `src/main/git`, die Adapter, andere Ports und die Erweiterung Git. Jeder andere Verbraucher nimmt
+      // den Port `Git` (`src/main/ports/git.ts`).
+      { "name": "git-ports", "patterns": ["src/main/ports/git-cli.ts", "src/main/ports/git-write.ts"] },
       { "name": "ports", "patterns": ["src/main/ports/**"] },
       { "name": "adapters", "patterns": ["src/main/adapters/**"] },
+      // Die feste Erweiterung Git (architecture/130, 134): ihre eine Zusammenbau-Datei, die der Zusammenbau der App
+      // kennt (`createGit`), und ihr Haupt-Teil. Nur sie importieren `src/main/git` und die rohen Git-Ports. Eine
+      // eigene Zone statt der entdeckten `core-plugin-main/git`, damit die Regeln auch im Stand ohne den Ordner gelten.
+      { "name": "git-service", "patterns": ["src/main/ipc/plugins/git/service.ts"] },
+      { "name": "git-plugin-main", "patterns": ["src/main/ipc/plugins/git/**"] },
       // Haupt-Teile der Kern-Erweiterungen (siehe oben) und der Host, der sie startet, mit der Liste `mainPlugins`.
       {
         "name": "core-plugin-main",
@@ -169,6 +178,8 @@
       { "name": "ipc", "patterns": ["src/main/ipc/**"] },
       // Der Einstieg src/main/index.ts gehört zum Zusammenbau und darf alles kennen.
       { "name": "app", "patterns": ["src/main/app/**", "src/main/index.ts"] },
+      // Die Logik von Git (architecture/108, 134): Innenleben der Erweiterung Git.
+      { "name": "main-git", "patterns": ["src/main/git/**"] },
       // Funktionen und der übrige Hauptprozess importieren nichts aus src/main/ipc: Was sie von einer Seite
       // wissen, steht in src/main/page (architecture/74).
       { "name": "main", "patterns": ["src/main/**"] },
@@ -227,13 +238,23 @@
       { "from": "shared", "allow": ["shared-plugin-list"] },
       { "from": "shared-plugin-list", "allow": ["core-plugin-shared", "shared"] },
       { "from": "core-plugin-shared", "allow": ["shared"] },
-      { "from": "ports", "allow": ["shared"] },
-      { "from": "adapters", "allow": ["ports", "shared"] },
+      { "from": "git-ports", "allow": ["shared"] },
+      { "from": "ports", "allow": ["git-ports", "shared"] },
+      { "from": "adapters", "allow": ["ports", "git-ports", "shared"] },
       { "from": "ipc", "allow": ["plugin-host-main", "main", "ports", "shared", "shared-plugin-list"] },
       // Der Host der Haupt-Teile: startet die Teile aus der Liste und kennt die Routen.
       {
         "from": "plugin-host-main",
-        "allow": ["core-plugin-main", "ipc", "main", "ports", "shared", "shared-plugin-list"]
+        "allow": [
+          "core-plugin-main",
+          "git-plugin-main",
+          "git-service",
+          "ipc",
+          "main",
+          "ports",
+          "shared",
+          "shared-plugin-list"
+        ]
       },
       // Ein Haupt-Teil nutzt bis zur API v1 im Kern noch `parts` (@unstable) und die Funktionen, Ports und Routen des
       // Hauptprozesses (erweiterungen/09); keine andere Erweiterung, nicht den Zusammenbau.
@@ -241,10 +262,33 @@
         "from": "core-plugin-main",
         "allow": ["plugin-host-main", "ipc", "main", "ports", "adapters", "shared", "core-plugin-shared"]
       },
+      // Die Erweiterung Git: was jeder Haupt-Teil darf, dazu die Logik von Git, die rohen Git-Ports und ihre
+      // Zusammenbau-Datei (architecture/134).
+      {
+        "from": "git-plugin-main",
+        "allow": [
+          "plugin-host-main",
+          "git-service",
+          "ipc",
+          "main",
+          "main-git",
+          "ports",
+          "git-ports",
+          "adapters",
+          "shared",
+          "core-plugin-shared"
+        ]
+      },
+      {
+        "from": "git-service",
+        "allow": ["ipc", "main", "main-git", "ports", "git-ports", "adapters", "shared", "core-plugin-shared"]
+      },
+      // Der Zusammenbau baut den Port `Git` mit der Zusammenbau-Datei der Erweiterung Git (`createGit`).
       {
         "from": "app",
-        "allow": ["plugin-host-main", "main", "ipc", "ports", "adapters", "shared", "shared-plugin-list"]
+        "allow": ["plugin-host-main", "git-service", "main", "ipc", "ports", "adapters", "shared", "shared-plugin-list"]
       },
+      { "from": "main-git", "allow": ["main", "ports", "git-ports", "adapters", "shared", "shared-plugin-list"] },
       { "from": "main", "allow": ["ports", "adapters", "shared", "shared-plugin-list"] },
       { "from": "preload", "allow": ["shared"] },
       { "from": "extension-host", "allow": ["shared"] },
@@ -360,12 +404,19 @@
       { "from": "renderer", "allow": ["renderer-app", "renderer-language", "shared", "shared-plugin-list"] },
       // Tests: was ihr Ordner darf, dazu die Tests derselben Zonen und die Testhilfen.
       { "from": "test-shared", "allow": ["shared", "shared-plugin-list", "core-plugin-shared", "tests"] },
-      { "from": "test-ports", "allow": ["ports", "shared", "test-shared", "tests"] },
-      { "from": "test-adapters", "allow": ["adapters", "ports", "shared", "test-ports", "test-shared", "tests"] },
+      { "from": "test-ports", "allow": ["ports", "git-ports", "shared", "test-shared", "tests"] },
+      {
+        "from": "test-adapters",
+        "allow": ["adapters", "ports", "git-ports", "shared", "test-ports", "test-shared", "tests"]
+      },
       // Tests der IPC-Schicht bauen Routen mit echten Adaptern auf.
       {
         "from": "test-ipc",
         "allow": [
+          "main-git",
+          "git-ports",
+          "git-service",
+          "git-plugin-main",
           "ipc",
           "main",
           "ports",
@@ -385,6 +436,10 @@
       {
         "from": "test-app",
         "allow": [
+          "main-git",
+          "git-ports",
+          "git-service",
+          "git-plugin-main",
           "app",
           "main",
           "ipc",
@@ -406,6 +461,8 @@
       {
         "from": "test-main",
         "allow": [
+          "main-git",
+          "git-ports",
           "main",
           "ports",
           "adapters",

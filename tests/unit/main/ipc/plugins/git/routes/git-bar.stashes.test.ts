@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import table from '@fixtures/git/stashes.json'
-import { routeGitBar } from '@src/main/ipc/routes/git-bar'
+import { routeGitBar } from '@src/main/ipc/plugins/git/routes/git-bar'
 import type { GitRun } from '@src/main/ports/git-cli'
 import type { GitFiles } from '@src/main/ports/git-files'
 import type { WindowConnection as Page } from '@src/main/ports/connection'

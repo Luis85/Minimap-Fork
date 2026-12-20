@@ -1,5 +1,5 @@
 /** Anfragen der Git-Leiste (git/06, ADR 0022): nur lesend, immer für die Umgebung des Fensters. */
-import { gitBar } from '../../../shared/contract/git-bar'
+import { gitBar } from '../../../../../shared/contract/git-bar'
 import {
   readBranches,
   readCommit,
@@ -10,10 +10,10 @@ import {
   readSyncInfo,
   readWorkingState,
   type GitBarSources
-} from '../../git'
-import type { Disposable } from '../../ports/disposable'
-import type { WindowRegistry } from '../../ports/window-registry'
-import type { AppRouter } from '../sender'
+} from '../../../../git'
+import type { Disposable } from '../../../../ports/disposable'
+import type { WindowRegistry } from '../../../../ports/window-registry'
+import type { AppRouter } from '../../../sender'
 
 const unknown = { ok: false, reason: 'unknown' } as const
 

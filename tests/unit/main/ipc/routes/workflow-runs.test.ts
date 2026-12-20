@@ -98,7 +98,7 @@ async function bind(kind: 'human' | 'prompt' | 'wait') {
       registry,
       files,
       appData: createAppData((name) => join(folder, name)),
-      gitCli: { head: async () => ({ reason: 'failed' }) },
+      git: { workflow: { head: async () => ({ reason: 'failed' }) } },
       workflowActors:
         kind === 'wait' ? undefined : { executors: [{ available: () => true, execute }], authority: () => authority }
     })

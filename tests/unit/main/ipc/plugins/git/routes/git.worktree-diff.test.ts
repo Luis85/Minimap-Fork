@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { createBranchWatch, createCheckoutWatch } from '@src/main/git'
-import { routeGit } from '@src/main/ipc/routes/git'
+import { routeGit } from '@src/main/ipc/plugins/git/routes/git'
 import { routeWorktrees } from '@src/main/ipc/routes/worktrees'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { WindowConnection as Page } from '@src/main/ports/connection'

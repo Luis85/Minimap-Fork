@@ -24,6 +24,7 @@ import { gitMessageOf } from '../../shared/git/git-message'
 import { commitCountOf, currentBranchOf } from '../../shared/git/worktree-output'
 import { worktreeName } from '../../shared/git/worktrees'
 import type { NewWorktreeFailure, TicketCopy } from '../../shared/git/worktree-preparation'
+import type { NewWorktreeResult } from '../ports/git-worktrees'
 import type { WorktreeForm, WorktreeRequest } from '../../shared/new-session'
 import { isRelativeInside, sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { GitCli, GitRun } from '../ports/git-cli'
@@ -49,10 +50,9 @@ export interface NewWorktreeSources {
 
 /**
  * Ein neuer Worktree mit Branch und Basis (für `worktreeEnvironment`,
- * worktree-management/06), sonst wie es scheiterte. `ticket`: Die Datei des
- * Tickets musste mit und ließ sich kopieren oder nicht (worktree-management/25).
+ * worktree-management/06), sonst wie es scheiterte; der Typ steht im Port `Git` (architecture/134).
  */
-export type NewWorktreeResult = { path: string; branch: string; base: string; ticket?: TicketCopy } | NewWorktreeFailure
+export type { NewWorktreeResult } from '../ports/git-worktrees'
 
 /** Vier Zeichen aus `0-9a-f`. */
 const randomShort = (): string =>

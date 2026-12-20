@@ -60,7 +60,7 @@ describe('routeWorkflowRuns mit dem Strom der Ereignisse', () => {
         feed,
         appData: fakeAppData(),
         files: {} as never,
-        gitCli: { head: vi.fn() }
+        git: { workflow: { head: vi.fn() } }
       })
     })
     await harness.call(workflowRuns.triggers, undefined, page)

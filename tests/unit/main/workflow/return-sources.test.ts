@@ -4,6 +4,12 @@ import { ticket } from '@tests/unit/builders'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { captureCode, changedSinceReturn } from '@src/main/workflow/return-sources'
 import { gitOutput } from '@tests/fakes/git-cli'
+import { acceptedReview, fileReviews, gitWorkflow } from '@src/main/git'
+
+/** Die Abnahmen aus `file-reviews.json`, wie der Port `Git` sie liest. */
+const noReviews = () => acceptedReview(fileReviews(memoryAppData().appData))
+/** Der Port aus den Antworten von `git`. */
+const workflowOf = (cli: object) => gitWorkflow(cli as Parameters<typeof gitWorkflow>[0])
 
 const root = absolutePath('/test')
 const item = ticket({ worktree: '/tree' })
@@ -37,7 +43,7 @@ function setup(uncommitted: Open[] = [file]) {
 }
 it('sichert den offenen Patch und den vollständigen Inhalt neuer Dateien im gewählten Worktree', async () => {
   const trees = setup()
-  const captured = await captureCode(root, item, choice, trees, [], memoryAppData().appData)
+  const captured = await captureCode(root, item, choice, trees, [], noReviews())
   expect(captured).toMatchObject({
     head,
     worktree: '/tree',
@@ -46,7 +52,7 @@ it('sichert den offenen Patch und den vollständigen Inhalt neuer Dateien im gew
 })
 it('ersetzt einen verschwundenen oder fremden Worktree nie durch eine andere Kopie', async () => {
   const trees = setup()
-  const data = memoryAppData().appData
+  const data = noReviews()
   expect(await captureCode(root, item, { ...choice, worktree: '/other' }, trees, [], data)).toBeNull()
   expect(trees.details).not.toHaveBeenCalled()
   const gone = { ...trees, details: async () => ({ ok: false as const, reason: 'unknown' as const }) }
@@ -55,7 +61,7 @@ it('ersetzt einen verschwundenen oder fremden Worktree nie durch eine andere Kop
 })
 it('kennzeichnet eine nicht mehr vollständig lesbare neue Datei als fehlend', async () => {
   const trees = { ...setup(), reviewText: async () => ({ reason: 'unreadable' as const }) }
-  const result = await captureCode(root, item, choice, trees, [], memoryAppData().appData)
+  const result = await captureCode(root, item, choice, trees, [], noReviews())
   expect(result).toMatchObject({ open: [{ path: 'a.ts', text: null }], complete: false })
 })
 
@@ -68,7 +74,8 @@ it('vergleicht Commits und offene Patches und weist fremde Historien ab', async 
     changedFiles: vi.fn(async () => gitOutput(':100644 100644 abc def M\0b.ts\0' + '1\t1\tb.ts\0'))
   }
   const sources = {
-    git,
+    git: workflowOf(git),
+    review: noReviews(),
     trees: { ...trees, reviewDiff: async () => ({ ...(await trees.reviewDiff()), stamp: 'a'.repeat(64) }) },
     inbox: { current: () => undefined },
     sessions: async () => []
@@ -85,7 +92,7 @@ it.each(['binary', 'too-large', 'unreadable'] as const)(
   'bescheinigt bei %s keinen vollständigen Inhaltsvergleich',
   async (reason) => {
     const trees = { ...setup(), reviewDiff: async () => ({ reason }) }
-    const code = await captureCode(root, item, choice, trees, [], memoryAppData().appData)
+    const code = await captureCode(root, item, choice, trees, [], noReviews())
     expect(code?.complete).toBe(false)
     expect(code?.fingerprint).toBeUndefined()
     expect(code?.partialFingerprint).toMatch(/^[a-f0-9]{64}$/)
@@ -110,7 +117,7 @@ function withArtifacts() {
 
 it('nennt den Code trotz Urteil und Belegordner im Worktree vollständig und sauber, behält aber alle offenen Dateien', async () => {
   const trees = withArtifacts()
-  const code = await captureCode(root, item, choice, trees, [], memoryAppData().appData)
+  const code = await captureCode(root, item, choice, trees, [], noReviews())
   expect(code).toMatchObject({ complete: true, open: [{ path: item.path }, { path: artifacts[1]!.path }] })
   expect(code?.fingerprint).toBeUndefined()
   expect(code?.partialFingerprint).toBeUndefined()
@@ -120,6 +127,12 @@ it('zählt Prüfartefakte seit der Rückgabe nicht als geänderte Dateien', asyn
   const trees = withArtifacts()
   const code = { ...choice, files: [], open: [], accepted: [], complete: true }
   const git = { isMerged: vi.fn(async () => gitOutput('')), changedFiles: vi.fn(async () => gitOutput('')) }
-  const sources = { git, trees, inbox: { current: () => undefined }, sessions: async () => [] }
+  const sources = {
+    git: workflowOf(git),
+    review: noReviews(),
+    trees,
+    inbox: { current: () => undefined },
+    sessions: async () => []
+  }
   expect(await changedSinceReturn(sources, root, { code, ticket: item }, head)).toEqual([])
 })

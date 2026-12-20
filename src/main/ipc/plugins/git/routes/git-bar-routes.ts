@@ -3,11 +3,11 @@
  * das Lesen. Neue Dateien liest die Leiste nur innerhalb des Checkouts ohne Verknüpfung.
  * Je Bereich ein `Disposable` für den Haupt-Teil der Erweiterung Git (architecture/130).
  */
-import { gitActions } from '../../../shared/contract/git-actions'
-import { broadcaster } from '../../page/publish'
-import type { WindowRegistry } from '../../ports/window-registry'
-import type { Disposable } from '../../ports/disposable'
-import type { AppRouter } from '../sender'
+import { gitActions } from '../../../../../shared/contract/git-actions'
+import { broadcaster } from '../../../../page/publish'
+import type { WindowRegistry } from '../../../../ports/window-registry'
+import type { Disposable } from '../../../../ports/disposable'
+import type { AppRouter } from '../../../sender'
 import { routeGitActions, type GitActionsRouteParts } from './git-actions'
 import { routeGitBar } from './git-bar'
 

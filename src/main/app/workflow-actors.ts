@@ -1,6 +1,5 @@
 import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorktreeFiles } from '../ports/git-files'
-import { readCheckout } from '../git'
 import { permitsSessionReuse } from '../../shared/workflows/effects'
 import { gitAction } from '../../shared/workflows/git'
 import { writesCheckout } from '../../shared/workflows/checkout'
@@ -46,12 +45,15 @@ function localAuthority(parts: RouteDependencies): WorkflowAuthority {
 }
 
 function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPath'>) {
-  const { gitCli: cli, worktrees, list, terminals } = parts
+  const { git, worktrees, list, terminals } = parts
   return createWorkflowGit({
-    cli,
+    git: git.workflow,
     data: parts.appData,
     hash: (text) => parts.files.hash.sha256OfText(text),
-    status: (folder) => readCheckout(folder, { cli, files: parts.gitFiles }),
+    async status(folder) {
+      const status = await git.checkout.status(folder)
+      return 'value' in status ? status.value : null
+    },
     real: (path) => gitFiles.realPath(path),
     async create(root, base, short, signal) {
       const tree = await worktrees.create(root, { kind: 'new', base, short }, signal)

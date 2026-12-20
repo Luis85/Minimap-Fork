@@ -1,11 +1,11 @@
 import { memoryAppData } from '@tests/fakes/app-data'
 import { absolutePath, type AbsolutePath, type EntryPath } from '@src/shared/brands'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createBranchWatch, createCheckoutWatch } from '@src/main/git'
+import { createBranchWatch, createCheckoutWatch, createPrepareAgain } from '@src/main/git'
 import { holdsIn, type WorktreeActivity } from '@src/main/git/worktree-holds'
 import { stop, sessions } from './git-stop'
 import { blocked } from '@src/shared/git/worktree-holds'
-import { routeGit } from '@src/main/ipc/routes/git'
+import { routeGit } from '@src/main/ipc/plugins/git/routes/git'
 import { worktreeHoldChecks } from '@src/main/ipc/routes/worktree-holds'
 import { routeWorktrees } from '@src/main/ipc/routes/worktrees'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
@@ -96,7 +96,13 @@ function routeWith(
 ) {
   const checkouts = createCheckoutWatch()
   // Die Verwaltung meldet die Erweiterung Worktrees an, mit demselben, was Worktrees hält (erweiterungen/08).
-  const holds = worktreeHoldChecks({ worktrees, files, platform: 'posix', sessions, terminals, stop })
+  const prepareAgain = createPrepareAgain({
+    worktrees,
+    prepare: (...args) => worktrees.prepare(...args),
+    files,
+    platform: 'posix'
+  })
+  const holds = worktreeHoldChecks({ prepareAgain, sessions, terminals, stop })
   routeWorktrees(router, { worktrees, registry: routeRegistry, shell, held: holds.held })
   return routeGit(router, files, cli, routeRegistry, scopes.scopeOf, createBranchWatch(checkouts), checkouts, {
     appData: memoryAppData().appData,

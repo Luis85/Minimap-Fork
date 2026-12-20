@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { routeGitActions, type GitActionsRouteParts } from '@src/main/ipc/routes/git-actions'
+import { routeGitActions, type GitActionsRouteParts } from '@src/main/ipc/plugins/git/routes/git-actions'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import type { GitFiles } from '@src/main/ports/git-files'
 import type { OpenEnvironment } from '@src/main/ports/window-registry'

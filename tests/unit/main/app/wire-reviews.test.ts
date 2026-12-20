@@ -37,7 +37,8 @@ function setup() {
         { page: other, environment: { path: '/andere' } }
       ]
     },
-    worktrees,
+    // Der Port `Git` (architecture/134): Worktrees und die eigene Lesung des Worktrees.
+    git: { worktrees, review: { read: worktrees.reviewRead } },
     nativeSessions: { review: vi.fn() },
     log: { error: vi.fn() }
   } as never)

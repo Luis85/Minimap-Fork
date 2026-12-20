@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { routeGitBar } from '@src/main/ipc/routes/git-bar'
+import { routeGitBar } from '@src/main/ipc/plugins/git/routes/git-bar'
 import type { GitFiles } from '@src/main/ports/git-files'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { absolutePath } from '@src/shared/brands'

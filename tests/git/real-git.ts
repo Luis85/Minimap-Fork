@@ -1,0 +1,68 @@
+/**
+ * Die echte Umsetzung des Ports `Git` (`createGit` aus der Erweiterung Git, architecture/134) über Ersätze der rohen
+ * Ports: Eine Lage der Konformitätssuite wird zu Antworten von `GitCli`, so wie `git` sie gäbe. Liegt unter `tests/`,
+ * weil die Spiegel der Unit-Tests die Erweiterung nicht importieren dürfen.
+ */
+import { createGit } from '../../src/main/ipc/plugins/git/service'
+import type { Git } from '../../src/main/ports/git'
+import type { GitRun } from '../../src/main/ports/git-cli'
+import type { GitFiles, PreparationFiles, WorktreeFiles } from '../../src/main/ports/git-files'
+import { memoryAppData } from '../fakes/app-data'
+import { fakeFileWatcher } from '../fakes/file-watcher'
+import { fakeGitCli, gitOutput } from '../fakes/git-cli'
+import { memoryFiles } from '../fakes/memory-files'
+import { fakeSetupShell } from '../fakes/setup-shell'
+import { fakeWorktreeFiles } from '../fakes/worktree-files'
+import type { GitScene } from './conformance'
+
+const missing: GitRun = { reason: 'missing' }
+const exit = (code: number): GitRun => gitOutput('', code)
+
+/** Die Ausgabe von `git diff -z --raw --numstat` für neue Dateien. */
+function rawDiff(paths: readonly string[]): string {
+  return (
+    paths.map((path) => `:000000 100644 0000000 1111111 A\0${path}\0`).join('') +
+    paths.map((path) => `1\t0\t${path}\0`).join('')
+  )
+}
+
+/** Die Antworten von `git` zu einer Lage; ohne `git` fehlt jeder Befehl. */
+export function cliOf(scene: GitScene) {
+  if (scene.installed === false) return fakeGitCli()
+  const { head, branch, changed } = scene
+  return fakeGitCli({
+    head: head === undefined ? missing : head === null ? exit(1) : gitOutput(head + '\n'),
+    currentBranch: branch === undefined ? missing : branch === null ? exit(1) : gitOutput(branch + '\n'),
+    workflowSafe: scene.safe === undefined ? missing : scene.safe ? exit(1) : gitOutput('core.hooksPath\n', 0),
+    isMerged: scene.merged === undefined ? missing : exit(scene.merged ? 0 : 1),
+    changedFiles: changed === undefined ? missing : gitOutput(changed === 'garbage' ? 'kaputt\0' : rawDiff(changed)),
+    trackedInbox: scene.tracked ? gitOutput(scene.tracked.map((path) => path + '\0').join('')) : missing,
+    workflowMerge: scene.conflict === undefined ? missing : scene.conflict ? exit(1) : gitOutput(''),
+    workflowRebase: scene.conflict === undefined ? missing : scene.conflict ? exit(1) : gitOutput('')
+  })
+}
+
+/** Der Git-Ordner ohne jede Datei: kein Repository über keinem Ordner. */
+function emptyGitFiles(): GitFiles & WorktreeFiles & PreparationFiles {
+  return {
+    ...fakeWorktreeFiles([]),
+    kind: async () => undefined,
+    readText: async () => undefined
+  } as unknown as GitFiles & WorktreeFiles & PreparationFiles
+}
+
+/** Der Port, wie die App ihn baut, über die Antworten der Lage. */
+export function realGit(scene: GitScene, cli = cliOf(scene)): Git {
+  return createGit({
+    gitCli: cli,
+    gitFiles: emptyGitFiles(),
+    setupShell: fakeSetupShell(),
+    platform: { id: 'linux' },
+    files: memoryFiles({}),
+    watcher: fakeFileWatcher(),
+    appData: memoryAppData().appData,
+    log: { info: () => undefined, warn: () => undefined, error: () => undefined } as never,
+    rootsChanged: () => undefined,
+    occupied: async () => () => false
+  }).git
+}

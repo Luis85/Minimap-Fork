@@ -1,28 +1,28 @@
 /** Anfragen der schreibenden Aktionen der Git-Leiste (ADR 0022, git-integration/04). */
-import type { AbsolutePath } from '../../../shared/brands'
-import { gitActions } from '../../../shared/contract/git-actions'
-import { needsSessionGuard } from '../../../shared/git/git-actions'
-import { sessionsInMainFolder } from '../../../shared/git/main-folder-sessions'
-import { sameFolder, type PathPlatform } from '../../../shared/path-containment'
+import type { AbsolutePath } from '../../../../../shared/brands'
+import { gitActions } from '../../../../../shared/contract/git-actions'
+import { needsSessionGuard } from '../../../../../shared/git/git-actions'
+import { sessionsInMainFolder } from '../../../../../shared/git/main-folder-sessions'
+import { sameFolder, type PathPlatform } from '../../../../../shared/path-containment'
 import {
   createCommitSuggest,
   createGitActions,
   inspectRepository,
   type GitAuthorization,
   type GitCheckoutWatch
-} from '../../git'
-import { windowQuestions } from '../../page/window-question'
-import { publish } from '../../page/publish'
-import { WindowPart, type ScopeOf } from '../../page/connection-scope'
-import type { Disposable } from '../../ports/disposable'
-import type { GitCli } from '../../ports/git-cli'
-import type { GitFiles } from '../../ports/git-files'
-import type { HostPlatform } from '../../ports/host-platform'
-import type { WindowConnection } from '../../ports/connection'
-import type { PtyPort } from '../../ports/pty'
-import type { WindowRegistry } from '../../ports/window-registry'
-import type { Sessions } from '../../sessions'
-import type { AppRouter } from '../sender'
+} from '../../../../git'
+import { windowQuestions } from '../../../../page/window-question'
+import { publish } from '../../../../page/publish'
+import { WindowPart, type ScopeOf } from '../../../../page/connection-scope'
+import type { Disposable } from '../../../../ports/disposable'
+import type { GitCli } from '../../../../ports/git-cli'
+import type { GitFiles } from '../../../../ports/git-files'
+import type { HostPlatform } from '../../../../ports/host-platform'
+import type { WindowConnection } from '../../../../ports/connection'
+import type { PtyPort } from '../../../../ports/pty'
+import type { WindowRegistry } from '../../../../ports/window-registry'
+import type { Sessions } from '../../../../sessions'
+import type { AppRouter } from '../../../sender'
 
 export interface GitActionsRouteParts {
   authorize?: (...args: [...Parameters<GitAuthorization>, WindowConnection]) => ReturnType<GitAuthorization>

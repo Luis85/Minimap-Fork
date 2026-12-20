@@ -1,6 +1,7 @@
 /** Anfragen des Bereichs Git; die Verwaltung der Worktrees meldet die Kern-Erweiterung Worktrees an (erweiterungen/08). */
-import { git } from '../../../shared/contract/git'
+import { git } from '../../../../../shared/contract/git'
 import {
+  createPrepareAgain,
   fileReviews,
   readMarkdownHead,
   type BranchWatch,
@@ -8,24 +9,24 @@ import {
   type SetupApprovals,
   type WorktreePreparation,
   type Worktrees
-} from '../../git'
-import type { PathPlatform } from '../../../shared/path-containment'
-import type { StopDependencies } from '../../quit'
-import type { Sessions } from '../../sessions'
-import type { Terminals } from '../../terminal'
-import { publish } from '../../page/publish'
-import { startCancels } from './start-cancels'
-import { worktreeHoldChecks, type WorktreeHoldChecks } from './worktree-holds'
-import type { AppData } from '../../ports/app-data'
-import type { GitCli } from '../../ports/git-cli'
-import type { GitFiles } from '../../ports/git-files'
-import type { ShellHost } from '../../ports/host-shell'
-import type { WindowRegistry } from '../../ports/window-registry'
-import type { AppRouter } from '../sender'
-import type { Disposable } from '../../ports/disposable'
-import type { ScopeOf } from '../../page/connection-scope'
-import type { PreviewWatch } from '../../explorer'
-import { gitFolder } from '../../../shared/git/worktrees'
+} from '../../../../git'
+import type { PathPlatform } from '../../../../../shared/path-containment'
+import type { StopDependencies } from '../../../../quit'
+import type { Sessions } from '../../../../sessions'
+import type { Terminals } from '../../../../terminal'
+import { publish } from '../../../../page/publish'
+import { startCancels } from '../../../routes/start-cancels'
+import { worktreeHoldChecks, type WorktreeHoldChecks } from '../../../routes/worktree-holds'
+import type { AppData } from '../../../../ports/app-data'
+import type { GitCli } from '../../../../ports/git-cli'
+import type { GitFiles } from '../../../../ports/git-files'
+import type { ShellHost } from '../../../../ports/host-shell'
+import type { WindowRegistry } from '../../../../ports/window-registry'
+import type { AppRouter } from '../../../sender'
+import type { Disposable } from '../../../../ports/disposable'
+import type { ScopeOf } from '../../../../page/connection-scope'
+import type { PreviewWatch } from '../../../../explorer'
+import { gitFolder } from '../../../../../shared/git/worktrees'
 
 /** Was die Anfragen zu den Worktrees brauchen (worktree-management/08, 09, 16, 17, 20, 30). */
 export interface WorktreeRouteParts {
@@ -76,7 +77,20 @@ export function routeGit(
   checkouts: GitCheckoutWatch,
   { appData, worktrees, holds, shell, approvals, previews, setupAllowed, ...activityParts }: WorktreeRouteParts
 ): Disposable {
-  const { activity, prepareAgain, held } = holds ?? worktreeHoldChecks({ ...activityParts, worktrees, files: gitFiles })
+  const { sessions, terminals, stop, platform } = activityParts
+  const { activity, prepareAgain, held } =
+    holds ??
+    worktreeHoldChecks({
+      prepareAgain: createPrepareAgain({
+        worktrees,
+        prepare: (...args) => worktrees.prepare(...args),
+        files: gitFiles,
+        platform
+      }),
+      sessions,
+      terminals,
+      stop
+    })
   const preparations = startCancels()
   const reviews = fileReviews(appData)
   return router.area(git, {

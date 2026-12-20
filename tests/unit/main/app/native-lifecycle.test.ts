@@ -1,6 +1,7 @@
 import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { allowClose, confirmHistory, nativeHistoryGuard, nativeFoldersFor } from '@src/main/app/native-lifecycle'
+import { allowClose, confirmHistory, nativeHistoryGuard, nativeOccupancy } from '@src/main/app/native-lifecycle'
+import { nativeFoldersOf } from '@src/main/ipc/plugins/git/service'
 import { session } from '../../builders'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { fakePage } from '@tests/fakes/connection'
@@ -18,12 +19,11 @@ it('prüft vor und nach der Zustimmung auch Terminal-Sessions im Unterordner', a
   const child = session({ cwd: '/repo/src', location: 'app', status: 'running' })
   const rows = [child]
   const terminals = { isStartingIn: vi.fn(() => false), isResuming: () => false, isStopping: vi.fn(() => false) }
-  const folders = nativeFoldersFor(
+  const folders = nativeFoldersOf(
     'posix',
     { linkedFolders: async () => ['/other'], reserveShellFolder: () => ({ dispose: vi.fn() }) },
     { realPath: async (path) => path, directoryId: async (path) => path },
-    { environmentSessions: async () => rows },
-    terminals
+    nativeOccupancy('posix', () => ({ environmentSessions: async () => rows }), terminals)
   )
   expect(await folders.list(root)).toMatchObject({ value: [{ busy: true }, { busy: false }] })
   terminals.isStopping.mockReturnValueOnce(true)

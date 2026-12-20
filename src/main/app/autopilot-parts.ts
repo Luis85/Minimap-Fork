@@ -9,7 +9,7 @@ import type { AbsolutePath } from '../../shared/brands'
  * davor den Start ohne Klick (always-on-agents/03, `unattended-start-parts.ts`).
  */
 import { createAutopilot, createAutopilotStore, createRunsStore, type UnattendedStart } from '../autopilot'
-import type { Worktrees } from '../git'
+import type { GitWorktrees } from '../ports/git'
 import type { NativeSessions, Sessions } from '../sessions'
 import { ticketClaim } from '../../shared/autopilot/queue'
 import { sessionLookup } from '../../shared/workflow/board'
@@ -32,7 +32,7 @@ interface AutopilotParts {
   files: EnvironmentFiles
   start: UnattendedStart
   board: Pick<Board, 'read' | 'watch'>
-  worktrees: Pick<Worktrees, 'viewsOf' | 'hasViews' | 'onViewsChanged' | 'ticketWorktree'>
+  worktrees: Pick<GitWorktrees, 'viewsOf' | 'hasViews' | 'onViewsChanged' | 'ticketWorktree'>
   sessions: Pick<Sessions, 'markAutomatic'>
   activity: ReturnType<typeof autopilotSessions>
   scopeOf: ScopeOf
