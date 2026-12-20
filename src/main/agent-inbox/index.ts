@@ -339,6 +339,7 @@ export {
   type AutopilotQuestions,
   type AutopilotQuestionSessions
 } from './autopilot-questions'
+export { createAutopilotDecisions, type AutopilotDecisions } from './autopilot-decisions'
 export { createInboxAccess, type InboxAccess } from './access'
 
 export { createInboxCoordinator, type InboxCoordinator } from './coordinator'
