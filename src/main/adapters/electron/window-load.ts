@@ -1,22 +1,26 @@
 /**
- * Das Laden der Oberfläche eines Fensters (testarchitektur/81). Schließt das Fenster, bevor `loadURL` fertig ist,
- * lehnt Chromium das Laden ab (`ERR_FAILED`, `ERR_ABORTED`): Das ist kein Fehler, nur eine Zeile `info`. Sonst landete
- * er verspätet im Protokoll, etwa beim Beenden der App, und die Prüfung unerwarteter Fehler der E2E schlug in einem
- * unbeteiligten Fall an. Ein Scheitern bei offenem Fenster bleibt ein Fehler.
+ * Das Laden der Seite eines Fensters (`windows.ts`). Geht das Fenster zu, solange
+ * seine Seite noch lädt, etwa wenn die App gleich nach dem Start endet, lehnt
+ * Electron `loadURL` mit `ERR_FAILED (-2)` ab, oft noch bevor das Fenster als
+ * zerstört gilt. Das ist gewollt und kein Fehler; jedes andere Scheitern steht im
+ * Protokoll.
  */
 import type { Logger } from '../../ports/logger'
 
-/** Wie `BrowserWindow`, soweit das Laden es braucht. */
-interface LoadingWindow {
+/** Das Fenster, soweit es ums Laden seiner Seite geht. */
+interface LoadingPage {
+  loadURL(url: string): Promise<void>
   isDestroyed(): boolean
-  once(event: 'close', listener: () => void): unknown
+  on(event: 'close', listener: () => void): unknown
 }
 
-export function watchLoad(loaded: Promise<unknown>, window: LoadingWindow, log: Pick<Logger, 'error' | 'info'>): void {
+/** Lädt `url` in die Seite; scheitert das Laden, steht es im Protokoll, außer das Fenster geht zu oder ist fort. */
+export function loadPage(page: LoadingPage, url: string, log: Pick<Logger, 'error'>): void {
   let closing = false
-  window.once('close', () => (closing = true))
-  loaded.catch((error: unknown) => {
-    if (closing || window.isDestroyed()) log.info('Fenster laden abgebrochen', { reason: 'Fenster geschlossen' })
-    else log.error('Fenster laden', error)
+  page.on('close', () => {
+    closing = true
+  })
+  page.loadURL(url).catch((error: unknown) => {
+    if (!closing && !page.isDestroyed()) log.error('Fenster laden', error)
   })
 }

@@ -58,5 +58,7 @@ export const settingsPage: SettingsPageMessages = {
   decisions: { allow: 'Allowed', block: 'Blocked' },
   remove: 'Remove',
   removeHost: (host: string) => `Remove permission for ${host}`,
-  noImages: 'No permissions'
+  noImages: 'No permissions',
+  contextHints: 'Context alerts',
+  contextHint: { 0: 'Subtle (%)', 1: 'Offer handoff (%)', 2: 'Prominent (%)' }
 }

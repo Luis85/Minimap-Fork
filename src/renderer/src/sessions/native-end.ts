@@ -6,7 +6,7 @@ type NativeEndAction = 'close' | 'deleteHistory'
 
 /**
  * Beenden einer Agenten-Session (Kachel, „Beendet“, Kopfzeile und ⋯ des Feldes,
- * native-agent-sessions/55). Gesperrt, solange sie nicht frei ist; eine beendete
+ * native-agent-sessions/80). Gesperrt, solange sie nicht frei ist; eine beendete
  * bietet stattdessen „Verlauf lokal löschen“, das nie gesperrt ist.
  */
 export function nativeEnd(status: SessionStatus | undefined): { action: NativeEndAction; blocked: boolean } {

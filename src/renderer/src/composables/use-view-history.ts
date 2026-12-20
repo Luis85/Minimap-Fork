@@ -19,6 +19,7 @@ import { useViewStore, type ViewChange } from '../stores/view'
 import { useViewHistoryStore } from '../stores/view-history'
 import { useWorkflowStateStore } from '../stores/workflow-state'
 import { useWorktreesStore } from '../stores/worktrees'
+import { useWorkContextsStore } from '../stores/work-contexts'
 import { contentsOf, historyView, viewKey, type ViewHistoryEntry, type View } from '../frame/view-history'
 import { useDomEvent } from './use-dom-event'
 import { useKeys, type KeyContext } from './use-keys'
@@ -32,6 +33,7 @@ export function useViewHistory(): void {
   const shown = useViewStore()
   const history = useViewHistoryStore()
   const worktrees = useWorktreesStore()
+  const workContexts = useWorkContextsStore()
   const costs = useCostsStore()
 
   const current = computed(() => historyView(shown.view))
@@ -72,7 +74,14 @@ export function useViewHistory(): void {
   const sessionExists = (id: string): boolean =>
     !costs.data || costs.data.sessions.some(({ sessionId }) => sessionId === id)
 
-  const facts: PageFacts = { featureExists, epicExists, ticketExists, sessionExists }
+  // Ein Arbeitsstand nur aus dem Projekt dieses Fensters (M15, D50).
+  const facts: PageFacts = {
+    featureExists,
+    epicExists,
+    ticketExists,
+    sessionExists,
+    workContextExists: (id) => workContexts.exists(id)
+  }
 
   /** Einen aufgeräumten Worktree gibt es nicht mehr; der Hauptordner bleibt (worktree-management/09). */
   const worktreeExists = (shown: string | null): boolean =>

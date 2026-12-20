@@ -1,63 +1,58 @@
-/**
- * Das Laden der Oberfläche eines Fensters (testarchitektur/81): Schließt das Fenster, bevor `loadURL` fertig ist,
- * lehnt Chromium das Laden ab (`ERR_FAILED`, `ERR_ABORTED`). Das ist kein Fehler; ein Scheitern bei offenem Fenster
- * bleibt einer.
- */
-import { EventEmitter } from 'node:events'
 import { describe, expect, it, vi } from 'vitest'
-import { watchLoad } from '@src/main/adapters/electron/window-load'
+import { loadPage } from '@src/main/adapters/electron/window-load'
 
-/** Wie `BrowserWindow`, soweit `watchLoad` es braucht. */
-class FakeWindow extends EventEmitter {
-  destroyed = false
-  isDestroyed = () => this.destroyed
+/** Ein Fenster, dessen `close` der Test auslöst. */
+function windowWith(loadURL: () => Promise<void>, destroyed = false) {
+  let close = () => {}
+  const page = {
+    loadURL: vi.fn(loadURL),
+    isDestroyed: () => destroyed,
+    on: (_event: 'close', listener: () => void) => {
+      close = listener
+    }
+  }
+  return { page, close: () => close() }
 }
 
-function setup() {
-  const window = new FakeWindow()
-  const log = { error: vi.fn(), info: vi.fn() }
-  let reject!: (error: unknown) => void
-  const loaded = new Promise<void>((_, fail) => (reject = fail))
-  watchLoad(loaded, window, log)
-  return { window, log, reject }
+/** Ein Fenster, dessen Laden der Test scheitern lässt; `destroyed` wie nach dem Schließen des Fensters. */
+function failingPage(destroyed: boolean) {
+  const error = new Error("ERR_FAILED (-2) loading 'app://minimap/index.html'")
+  return { error, ...windowWith(() => Promise.reject(error), destroyed) }
 }
 
-const failed = new Error("ERR_FAILED (-2) loading 'app://minimap/index.html'")
-const settle = () => new Promise((done) => setTimeout(done, 0))
-
-describe('Laden der Oberfläche eines Fensters (testarchitektur/81)', () => {
-  it('scheitert das Laden bei offenem Fenster, steht es als Fehler im Protokoll', async () => {
-    const { log, reject } = setup()
-    reject(failed)
-    await settle()
-    expect(log.error).toHaveBeenCalledExactlyOnceWith('Fenster laden', failed)
-    expect(log.info).not.toHaveBeenCalled()
+describe('Laden der Seite eines Fensters', () => {
+  it('lädt die Adresse in die Seite', async () => {
+    const log = { error: vi.fn() }
+    const { page } = windowWith(() => Promise.resolve())
+    loadPage(page, 'app://minimap/index.html', log)
+    await vi.waitFor(() => expect(page.loadURL).toHaveBeenCalledWith('app://minimap/index.html'))
+    expect(log.error).not.toHaveBeenCalled()
   })
 
-  it('schließt das Fenster während des Ladens, ist das abgebrochene Laden nur eine Zeile `info`', async () => {
-    const { window, log, reject } = setup()
-    window.emit('close')
-    reject(failed)
-    await settle()
-    expect(log.error).not.toHaveBeenCalled()
-    expect(log.info).toHaveBeenCalledExactlyOnceWith('Fenster laden abgebrochen', { reason: 'Fenster geschlossen' })
+  it('ein Scheitern bei offener Seite steht im Protokoll', async () => {
+    const log = { error: vi.fn() }
+    const { page, error } = failingPage(false)
+    loadPage(page, 'app://minimap/index.html', log)
+    await vi.waitFor(() => expect(log.error).toHaveBeenCalledWith('Fenster laden', error))
   })
 
-  it('ist das Fenster schon fort, wenn die Ablehnung kommt, gilt dasselbe', async () => {
-    const { window, log, reject } = setup()
-    window.destroyed = true
-    reject(failed)
-    await settle()
+  it('geht das Fenster zu, während die Seite noch lädt, ist das kein Fehler (App endet gleich nach dem Start)', async () => {
+    const log = { error: vi.fn() }
+    const { page } = failingPage(true)
+    loadPage(page, 'app://minimap/index.html', log)
+    await vi.waitFor(() => expect(page.loadURL).toHaveBeenCalled())
+    await new Promise((done) => setImmediate(done))
     expect(log.error).not.toHaveBeenCalled()
-    expect(log.info).toHaveBeenCalledOnce()
   })
 
-  it('ein gelungenes Laden schreibt nichts', async () => {
-    const window = new FakeWindow()
-    const log = { error: vi.fn(), info: vi.fn() }
-    watchLoad(Promise.resolve(), window, log)
-    await settle()
+  it('scheitert das Laden, nachdem das Fenster zu gehen begann, aber bevor es zerstört ist, ist das kein Fehler', async () => {
+    const log = { error: vi.fn() }
+    let fail = (_error: Error) => {}
+    const { page, close } = windowWith(() => new Promise((_done, reject) => (fail = reject)))
+    loadPage(page, 'app://minimap/index.html', log)
+    close()
+    fail(new Error("ERR_FAILED (-2) loading 'app://minimap/index.html'"))
+    await new Promise((done) => setImmediate(done))
     expect(log.error).not.toHaveBeenCalled()
-    expect(log.info).not.toHaveBeenCalled()
   })
 })

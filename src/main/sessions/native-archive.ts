@@ -19,7 +19,7 @@ function mark(entry: ArchiveItem['entry'], archived: boolean) {
 }
 
 /**
- * Was mit einer beendeten Agenten-Session geschieht (native-agent-sessions/56): archivieren,
+ * Was mit einer beendeten Agenten-Session geschieht (native-agent-sessions/81): archivieren,
  * wiederherstellen, den Verlauf lokal löschen. Jede Änderung gilt erst mit gespeichertem
  * Register; scheitert das Speichern, bleibt der vorige Stand.
  */

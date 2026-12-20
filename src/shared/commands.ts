@@ -119,7 +119,7 @@ export const sessionMenuCommands = {
     section: 'stop',
     danger: true
   },
-  // Eine Agenten-Session nur beendet (native-agent-sessions/56).
+  // Eine Agenten-Session nur beendet (native-agent-sessions/81).
   'session-archive': {
     title: (m) => m.sidebar.menu.archive,
     visible: (s) => inTree(s) && (!s.native || s.ended),

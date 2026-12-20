@@ -13,13 +13,13 @@ import { readEnv } from '../../../shared/env-catalog'
 import type { AppWindow, WindowHost } from '../../ports/app-windows'
 import type { PlatformId } from '../../ports/host-platform'
 import type { Logger } from '../../ports/logger'
-import { watchLoad } from './window-load'
 import type { WindowConnection } from '../../ports/connection'
 import { pathPlatform } from '../platform'
 import { appPageMatcher } from './app-page'
 import { APP_CONTENT_SECURITY_POLICY, APP_PAGE_URL, APP_SCHEME, appFileOf } from './app-protocol'
 import { dotImage } from './attention-dot'
 import { pageOf } from './window-connection'
+import { loadPage } from './window-load'
 import { changeZoom, fitTitleBarOverlay, frameOptions } from './title-bar'
 
 /**
@@ -129,7 +129,7 @@ interface WindowHostOptions {
   host: PlatformId
   /** Im Paket lädt die Seite über `app://`, beim Entwickeln vom Dev-Server. */
   packaged: boolean
-  log: Pick<Logger, 'error' | 'info'>
+  log: Pick<Logger, 'error'>
 }
 
 export function electronWindowHost({ host, packaged, log }: WindowHostOptions): WindowHost {
@@ -190,7 +190,7 @@ export function electronWindowHost({ host, packaged, log }: WindowHostOptions): 
         protocol.handle(APP_SCHEME, serveAppFile)
         serving = true
       }
-      watchLoad(window.loadURL(devServerUrl ?? APP_PAGE_URL), window, log)
+      loadPage(window, devServerUrl ?? APP_PAGE_URL, log)
       return appWindowOf(window)
     },
 
