@@ -3,7 +3,7 @@
  * wartet, hört auf das Ereignis (`api.events.on`, `localEvents.on`). Erlaubt sind Zeitgeber, die Uhr, Zeitplan oder
  * Lebenszeichen sind, eine Quelle eines Ereignisses selbst, oder die etwas ansehen, das der Katalog nicht meldet. Jede
  * Datei mit `setInterval(`, `useInterval(` oder `poll` aus `src/shared/util/follow.ts` steht hier mit Grund; eine neue
- * scheitert, eine überholte auch. Dieselbe Liste steht in docs/ereignisse.md („Zeitgeber mit Grund“).
+ * scheitert, eine überholte auch. Die Regel beschreibt docs/ereignisse.md („Zeitgeber mit Grund“).
  */
 import { describe, expect, it } from 'vitest'
 import { sources } from './quellen'

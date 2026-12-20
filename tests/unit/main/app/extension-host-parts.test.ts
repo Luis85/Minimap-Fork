@@ -45,6 +45,13 @@ function built(withParts = true) {
   })
   const events = recordingEvents()
   const local = localEvents(vi.fn())
+  // Wie im Sink: Was veröffentlicht wird, erreicht danach die Abonnenten im Hauptprozess (architecture/135).
+  const publish: typeof events.publish = (name, payload) => {
+    const before = events.events.length
+    events.publish(name, payload)
+    for (const event of events.events.slice(before)) local.deliver(event)
+  }
+  const switchList = { off: [] as string[], listeners: new Set<(key: string) => void>() }
   const listed = [{ id: 'zaehler', place: 'folder' as const, state: { kind: 'ready' as const } }]
   const userExtensions = {
     list: vi.fn(async () => listed),
@@ -68,14 +75,20 @@ function built(withParts = true) {
     language: { chosenLanguage: () => 'de' },
     scopes: { endScopeOf: vi.fn() },
     userExtensions,
-    settings: { get: () => [] as never, onSet: () => () => {} },
+    settings: {
+      get: ((key: string) => (key === 'disabledPlugins' ? switchList.off : [])) as never,
+      onSet: (listener) => {
+        switchList.listeners.add(listener)
+        return () => void switchList.listeners.delete(listener)
+      }
+    },
     liveEvents: {
       onSlowConsumer: (listener) => {
         slow = listener
         return () => {}
       }
     },
-    events,
+    events: { publish },
     localEvents: local,
     log: { error: vi.fn(), info: vi.fn() },
     quit: () => ({ request: quit }),
@@ -91,7 +104,7 @@ function built(withParts = true) {
     tools,
     development,
     events,
-    local,
+    switchList,
     userExtensions,
     mount,
     httpServer,
@@ -154,16 +167,14 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
   })
 
   it('schaltet die Liste eine Erweiterung aus, gleicht der Host über den Katalog ab (architecture/135)', async () => {
-    const { made, start, userExtensions, local } = built()
+    const { made, start, userExtensions, switchList, events } = built()
     made.start()
     await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(1))
     userExtensions.mainParts.mockResolvedValue([])
-    local.deliver({
-      name: 'extension.disabled',
-      id: eventIdOf('test', 1),
-      at: 0,
-      payload: { extension: 'zaehler', kind: 'user', reason: 'switched-off' }
-    })
+    // Der Weg wie in der App: Einstellung → extension.disabled → localEvents → Abgleich des Hosts.
+    switchList.off = ['zaehler']
+    for (const listener of switchList.listeners) listener('disabledPlugins')
+    expectEvent(events, 'extension.disabled', { extension: 'zaehler', reason: 'switched-off' })
     await vi.waitFor(() => expect(start.mock.results[0]?.value.dispose).toHaveBeenCalled())
   })
 
