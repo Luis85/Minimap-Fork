@@ -7,7 +7,7 @@
  *   schließt die niedrigeren ein.
  * - Eigene Agenten haben „Ansicht“ ohne Erteilung, außer „Seite mitsenden“ ist im Fenster aus; dann liest kein
  *   eigener Agent dessen Ansicht, auch nicht mit erteiltem Zugriff (Q2). Fremde Aufrufer haben ohne Erteilung nichts.
- * - Ein Fenster einer anderen Umgebung ist `outside-scope`, gleich, was freigegeben ist.
+ * - Ein Fenster einer anderen Umgebung ist `outside-scope`, gleich, was erteilt ist.
  * - Erteilte Zugriffe, offene Anfragen und beendete Zugriffe kommen als Liste `records` aus dem Register
  *   (`src/main/agent-api/access-register.ts`); ein Zugriff, dessen Frist um ist, gilt als abgelaufen, auch
  *   wenn das Register sie noch nicht beendet hat.
