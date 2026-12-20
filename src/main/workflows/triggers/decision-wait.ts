@@ -1,0 +1,116 @@
+/**
+ * Ein Workflow-Zweig wartet auf eine benannte Entscheidung der Interaktionsseiten (agent-driven-interactions/22, Q47).
+ * Der Schritt ist eine Menschaufgabe mit `wait: { kind: 'decision' }`: Beim Ausführen hält er die Interaktions-ID im
+ * Journal fest (die Frage-ID), und nur dieser Zweig wartet; andere Zweige plant die Engine weiter ein. Der Abgleich
+ * im Takt des Monitors fragt den Port und antwortet höchstens einmal je wartendem Aufruf, mit der erwarteten
+ * Journalfolge: Eine zweite Zustellung, ein zweites Fenster oder ein Neustart finden den Aufruf nicht mehr wartend.
+ *
+ * Ablehnung, Ablauf, Schließen und eine andere Option lehnen den Schritt ab (`reject`); eigener Text, eine fehlende
+ * Interaktion und eine ausstehende Antwort lassen ihn warten. Eine Hand-Antwort im Monitor nimmt `monitor.control`
+ * nicht an. Vor dem Abschluss liest der Ausführer die Freigabe erneut; ohne Port gibt nichts frei.
+ */
+import * as v from 'valibot'
+import type { AbsolutePath } from '../../../shared/brands'
+import { templateReferences } from '../../../shared/workflows/bindings'
+import type { WorkflowRun } from '../../../shared/workflows/journal'
+import type { WorkflowNode } from '../../../shared/workflows/model'
+import { waitSchema, type DecisionWait } from '../../../shared/workflows/triggers'
+import type { WindowConnection } from '../../ports/connection'
+import type { WorkflowDecisions } from '../../ports/workflow-decisions'
+import type { WorkflowExecutor } from '../executor'
+import type { createDispatch } from '../monitor/dispatch'
+import type { createWorkflowRuns } from '../runs'
+
+const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/
+const marker = v.pipe(
+  v.string(),
+  v.parseJson(),
+  v.strictObject({ decision: v.literal(true), interactionId: v.pipe(v.string(), v.regex(ID_PATTERN)) })
+)
+type Marker = v.InferOutput<typeof marker>
+const RELEASED = 'released'
+const REFUSED = 'refused'
+
+export type DecisionSource = () => WorkflowDecisions | undefined
+
+/** Die Frage-ID eines Entscheidungsschritts; eine Hand-Antwort darf sie nicht beantworten. */
+export function decisionQuestion(text: string) {
+  return v.is(marker, text)
+}
+
+function decisionWaitOf(node: WorkflowNode | undefined): DecisionWait | undefined {
+  if (node?.kind !== 'human') return undefined
+  const parsed = v.safeParse(waitSchema, node.settings?.['wait'])
+  return parsed.success && parsed.output.kind === 'decision' ? parsed.output : undefined
+}
+
+export function waitsForDecision(node: WorkflowNode) {
+  return decisionWaitOf(node) !== undefined
+}
+
+const releaseOf = (wait: DecisionWait) => ({
+  field: wait.field ?? 'optionId',
+  values: wait.approve,
+  ...(wait.version !== undefined && { version: wait.version })
+})
+
+/** Die feste ID oder genau ein Verweis `{{knoten.feld}}` auf einen Wert des Laufs. */
+function interactionIdOf(wait: DecisionWait, run: WorkflowRun): string | undefined {
+  const names = templateReferences(wait.interactionId)
+  const values = run.checkpoints.at(-1)?.state.values ?? {}
+  const name = names?.[0]
+  const resolved = names?.length === 1 && name ? values[name] : names?.length === 0 ? wait.interactionId : undefined
+  return typeof resolved === 'string' && ID_PATTERN.test(resolved) ? resolved : undefined
+}
+
+function markerOf(questionId: string | undefined): Marker | undefined {
+  const parsed = v.safeParse(marker, questionId)
+  return parsed.success ? parsed.output : undefined
+}
+
+export function decisionExecutor(decisions: DecisionSource): WorkflowExecutor {
+  return {
+    available: waitsForDecision,
+    async execute({ node, run, command, questionId, environment }) {
+      const wait = decisionWaitOf(node)
+      const port = decisions()
+      if (!wait || !port) return { value: { kind: 'reject' } }
+      if (command.kind === 'resume') {
+        const asked = markerOf(questionId)
+        if (!asked || command.answer !== RELEASED) return { value: { kind: 'reject' } }
+        // Erneut lesen: Zwischen Abgleich und Ausführung kann eine Korrektur oder ein Ablauf liegen.
+        const verdict = await port.verdict(environment, asked.interactionId, releaseOf(wait))
+        return { value: { kind: verdict.kind === 'released' ? 'complete' : 'reject' } }
+      }
+      const interactionId = interactionIdOf(wait, run)
+      if (!interactionId) return { value: { kind: 'fail' } }
+      return { value: { kind: 'ask', questionId: JSON.stringify({ decision: true, interactionId }) } }
+    }
+  }
+}
+
+/** Antwortet einem wartenden Entscheidungsschritt, sobald die Entscheidung freigibt oder ablehnt; einer je Takt. */
+export async function resumeDecisions(
+  decisions: DecisionSource,
+  environment: AbsolutePath,
+  run: WorkflowRun,
+  runs: ReturnType<typeof createWorkflowRuns>,
+  accept: ReturnType<typeof createDispatch>['accept'],
+  page?: WindowConnection
+) {
+  const port = decisions()
+  const last = run.checkpoints.at(-1)
+  if (!port || !last || ['paused', 'stopped', 'cancelled', 'completed'].includes(last.state.status)) return
+  for (const pending of last.state.pending) {
+    const asked = pending.status === 'waiting' ? markerOf(pending.questionId) : undefined
+    const wait = decisionWaitOf(run.definition.nodes.find((n) => n.id === pending.nodeId))
+    if (!asked || !wait || !pending.questionId) continue
+    const verdict = await port.verdict(environment, asked.interactionId, releaseOf(wait))
+    if (verdict.kind === 'open') continue
+    const { runId, revision, invocationId, questionId } = pending
+    const answer = verdict.kind === 'released' ? RELEASED : REFUSED
+    accept(runs.apply({ kind: 'answer', runId, revision, invocationId, questionId, answer }, last.sequence), page)
+    // Der nächste Takt liest den neuen Prüfpunkt, bevor ein weiterer Zweig antwortet.
+    return
+  }
+}

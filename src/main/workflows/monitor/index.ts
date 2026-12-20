@@ -3,6 +3,7 @@ import { runningReview, type RepeatInput } from '../../../shared/workflow/repeat
 import { createTriggers, assigned } from '../triggers'
 import { createActivations } from '../triggers/storage'
 import { automaticQuestion, waitExecutor } from '../triggers/wait'
+import { decisionExecutor, decisionQuestion, waitsForDecision, type DecisionSource } from '../triggers/decision-wait'
 import type { TriggerSources } from '../triggers/sources'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { RunControl, RunStart, RunReason, MonitoredRun } from '../../../shared/contract/workflow-runs'
@@ -26,6 +27,8 @@ import { createDispatch } from './dispatch'
 interface Parts {
   manualRepeat?: (path: string) => void
   triggers?: TriggerSources
+  /** Die Entscheidungen der Interaktionsseiten (agent-driven-interactions/22); abgeschaltet keine. */
+  decisions?: DecisionSource | undefined
   data: AppData
   environment: AbsolutePath
   owns?: (page: WindowConnection | undefined) => boolean
@@ -70,7 +73,8 @@ function controlEvent(input: RunControl, revision: number): EngineEvent | undefi
 export function createRunMonitor(parts: Parts) {
   const { data, environment, library } = parts
   const source = parts.triggers ?? { now: Date.now, read: async () => undefined }
-  const executors = [waitExecutor(source), ...parts.executors]
+  const decisions: DecisionSource = () => parts.decisions?.()
+  const executors = [decisionExecutor(decisions), waitExecutor(source), ...parts.executors]
   const actors = createActivations(data, environment)
   const secrets = createSecretGuard(data, environment, parts.cipher)
   const runs = createWorkflowRuns(data, environment, { containsSecret: secrets.contains })
@@ -133,6 +137,7 @@ export function createRunMonitor(parts: Parts) {
         executors.some((e) => e.available(n))
     )
     if (!executable) return { reason: 'unavailable' }
+    if (!decisions() && doc.definition.nodes.some(waitsForDecision)) return { reason: 'unavailable' }
     return policy.preview({ ...version, file: doc.file })
   }
 
@@ -213,7 +218,7 @@ export function createRunMonitor(parts: Parts) {
     if (!secrets.available()) return { reason: 'unavailable' }
     if (input.kind === 'answer') {
       if (secrets.contains(input.answer)) return { reason: 'sensitive' }
-      if (automaticQuestion(input.questionId)) return { reason: 'denied' }
+      if (automaticQuestion(input.questionId) || decisionQuestion(input.questionId)) return { reason: 'denied' }
     }
     return applyControl(input, page)
   }
@@ -243,7 +248,16 @@ export function createRunMonitor(parts: Parts) {
     }
     return changed
   }
-  const triggers = createTriggers({ ...parts, source, runs, preview, policy, accept: delivery.accept, ready })
+  const triggers = createTriggers({
+    ...parts,
+    source,
+    decisions,
+    runs,
+    preview,
+    policy,
+    accept: delivery.accept,
+    ready
+  })
   return {
     triggers,
     ready,

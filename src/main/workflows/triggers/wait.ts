@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { waitSchema, detects, type WaitFor } from '../../../shared/workflows/triggers'
 import type { WorkflowExecutor } from '../executor'
 import type { TriggerSources } from './sources'
+import { waitsForDecision } from './decision-wait'
 import type { createWorkflowRuns } from '../runs'
 import type { createDispatch } from '../monitor/dispatch'
 import type { WindowConnection } from '../../ports/connection'
@@ -20,17 +21,20 @@ async function ready(sources: TriggerSources, wait: WaitFor, id: string) {
   const parsed = v.safeParse(marker, id)
   if (!parsed.success) return false
   if (wait.kind === 'timer') return sources.now() >= parsed.output.due
+  // Eine Entscheidung liest `decision-wait.ts` über den Port der Interaktionsseiten.
+  if (wait.kind === 'decision') return false
   const current = await sources.read(wait)
   return current !== undefined && detects(wait.kind, parsed.output.stamp, current)
 }
 
 export function waitExecutor(sources: TriggerSources): WorkflowExecutor {
   return {
-    available: (node) => node.kind === 'human' && node.settings?.['wait'] !== undefined,
+    available: (node) => node.kind === 'human' && node.settings?.['wait'] !== undefined && !waitsForDecision(node),
     async execute({ node, command, questionId }) {
       const parsed = v.safeParse(waitSchema, node.settings?.['wait'])
       if (!parsed.success) return { value: { kind: 'reject' } }
       const wait = parsed.output
+      if (wait.kind === 'decision') return { value: { kind: 'reject' } }
       if (command.kind === 'resume') {
         if (!questionId || !automaticQuestion(questionId) || command.answer !== 'observed')
           return { value: { kind: 'reject' } }

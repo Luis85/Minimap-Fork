@@ -1,0 +1,230 @@
+// Ein Workflow-Zweig wartet auf eine benannte Entscheidung (agent-driven-interactions/22, Q47) – mit dem lokalen
+// Fake der Interaktionsseiten, ohne echte Hintergrundaufträge oder Sessions. Ablauf:
+// start → split → [gate (wartet auf release-1) → next] ∥ [other] → end.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createAppData } from '@src/main/adapters/app-data'
+import {
+  createRunMonitor,
+  createWorkflowRuns,
+  type WorkflowExecution,
+  type WorkflowExecutor
+} from '@src/main/workflows'
+import { absolutePath } from '@src/shared/brands'
+import type { WorkflowDefinition, WorkflowNode } from '@src/shared/workflows/model'
+import { createFakeDecisions, type FakeDecisions } from '@tests/fakes/workflow-decisions'
+
+const box = { x: 1, y: 1, width: 20, height: 30 }
+const version = { id: 'def', version: '1' }
+const environment = absolutePath('/projekt')
+let directory = ''
+beforeEach(() => {
+  directory = mkdtempSync(join(tmpdir(), 'decision-wait-'))
+})
+afterEach(() => rmSync(directory, { recursive: true, force: true }))
+
+function ok<T extends object>(result: T): Exclude<T, { reason: string }>
+function ok(result: object) {
+  if ('reason' in result) throw new Error(String(result.reason))
+  return result
+}
+
+function definition(wait: Record<string, unknown>, prep: boolean): WorkflowDefinition {
+  const task = (id: string): WorkflowNode => ({ ...box, id, kind: 'human', settings: { completion: 'confirmation' } })
+  const nodes: WorkflowNode[] = [
+    { ...box, id: 'start', kind: 'start', settings: { trigger: { kind: 'manual' } } },
+    { ...box, id: 'split', kind: 'parallel' },
+    { ...box, id: 'gate', kind: 'human', settings: { completion: 'result', wait } },
+    task('next'),
+    task('other'),
+    { ...box, id: 'end', kind: 'end' },
+    ...(prep ? [{ ...box, id: 'prep', kind: 'human' as const, settings: { completion: 'result', outputs } }] : [])
+  ]
+  const pairs = [
+    ['start', 'split'],
+    ...(prep
+      ? ([
+          ['split', 'prep'],
+          ['prep', 'gate']
+        ] as const)
+      : ([['split', 'gate']] as const)),
+    ['split', 'other'],
+    ['gate', 'next'],
+    ['next', 'end'],
+    ['other', 'end']
+  ] as const
+  return {
+    ...version,
+    name: 'Freigabe',
+    nodes,
+    lanes: [],
+    flows: pairs.map(([sourceId, targetId], index) => ({ id: 'f' + String(index), sourceId, targetId }))
+  }
+}
+
+const gate = { kind: 'decision', interactionId: 'release-1', approve: ['yes'] }
+const outputs = [{ name: 'id', type: 'string' }]
+
+function setup(wait: Record<string, unknown> = gate, withPort = true, prep = false) {
+  const document = {
+    definition: definition(wait, prep),
+    file: 'file',
+    revision: 'one',
+    metadata: { targetNamespace: 'test' }
+  }
+  const decisions: FakeDecisions = createFakeDecisions(String(environment))
+  const ran: string[] = []
+  const actor: WorkflowExecutor = {
+    available: () => true,
+    execute: vi.fn(async ({ node }: WorkflowExecution) => {
+      ran.push(node.id)
+      return { value: { kind: 'complete' as const, ...(node.id === 'prep' && { outputs: { id: 'release-1' } }) } }
+    })
+  }
+  const fresh = () =>
+    createRunMonitor({
+      data: createAppData((name) => join(directory, name)),
+      environment,
+      library: { version: async () => document },
+      executors: [actor],
+      authority: () => ({ allowed: true, level: 'full', connected: true, fingerprint: 'allowed' }),
+      changed: vi.fn(),
+      decisions: () => (withPort ? decisions.port : undefined)
+    })
+  const monitor = fresh()
+  const list = () => ok(monitor.list()).items
+  const last = () => list()[0]?.run.checkpoints.at(-1)
+  async function start() {
+    const p = ok(await monitor.preview(version)).plan
+    return ok(await monitor.start({ plan: p, keys: p.permissions.map((row) => row.key), values: {} }))
+  }
+  const gatePending = () => last()?.state.pending.find((p) => p.nodeId === 'gate')
+  return { monitor, fresh, decisions, ran, list, last, start, gatePending }
+}
+
+describe('Warten auf eine benannte Entscheidung', () => {
+  it('lässt nur den betroffenen Zweig warten, der unabhängige läuft weiter', async () => {
+    const { monitor, ran, start, gatePending, last } = setup()
+    await start()
+    await vi.waitFor(() => expect(ran).toEqual(['other']))
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
+    expect(gatePending()?.questionId).toBe(JSON.stringify({ decision: true, interactionId: 'release-1' }))
+    await monitor.tick()
+    expect(ran).toEqual(['other'])
+    expect(last()?.state.status).toBe('waiting')
+    expect(last()?.state.completed).toContain('other')
+  })
+
+  it.each([
+    ['ausstehende Antwort', (_: FakeDecisions): void => undefined, 'waiting'],
+    ['eigener Text', (d: FakeDecisions): void => d.custom('Ja, aber erst morgen'), 'waiting'],
+    ['Übergabe an einen anderen Agenten', (d: FakeDecisions): void => d.handOver(), 'waiting'],
+    ['Ablehnung', (d: FakeDecisions): void => d.decline(), 'rejected'],
+    ['andere Option', (d: FakeDecisions): void => d.answer('no'), 'rejected'],
+    ['Ablauf', (d: FakeDecisions): void => d.expire(), 'rejected'],
+    ['Schließen', (d: FakeDecisions): void => d.close(), 'rejected']
+  ] as const)('gibt bei %s nicht frei', async (_, change, status) => {
+    const { monitor, decisions, ran, start, gatePending } = setup()
+    await start()
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
+    change(decisions)
+    for (let i = 0; i < 3; i++) await monitor.tick()
+    await vi.waitFor(() => expect(gatePending()?.status).toBe(status))
+    expect(ran).toEqual(['other'])
+  })
+
+  it('nimmt keine Hand-Antwort im Monitor als Freigabe an', async () => {
+    const { monitor, ran, start, gatePending, last } = setup()
+    const { runId } = await start()
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
+    const pending = gatePending()
+    if (!pending?.questionId) throw new Error('Frage fehlt')
+    const answer = JSON.stringify({ questionId: pending.questionId, choice: 'accept', evidence: 'ok', values: {} })
+    const manual = {
+      kind: 'answer' as const,
+      runId,
+      sequence: last()?.sequence ?? 0,
+      invocationId: pending.invocationId,
+      questionId: pending.questionId,
+      answer
+    }
+    expect(monitor.control(manual)).toEqual({ reason: 'denied' })
+    expect(monitor.control({ ...manual, answer: 'released' })).toEqual({ reason: 'denied' })
+    expect(ran).toEqual(['other'])
+  })
+
+  it('startet ohne den Port der Interaktionsseiten nicht', async () => {
+    const { monitor } = setup(gate, false)
+    expect(await monitor.preview(version)).toEqual({ reason: 'unavailable' })
+  })
+
+  it('führt den nächsten Schritt nach Freigabe, Neustart und wiederholter Zustellung genau einmal aus', async () => {
+    const { monitor, fresh, decisions, ran, start, gatePending, last } = setup()
+    await start()
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
+    // Neustart vor der Antwort: Der Zweig wartet weiter, ohne erneut zu fragen.
+    const restarted = fresh()
+    await restarted.tick()
+    expect(gatePending()?.status).toBe('waiting')
+    decisions.answer('yes')
+    // Zwei Fenster, derselbe Takt: Nur einer schreibt die Antwort ins Journal.
+    await Promise.all([monitor.tick(), restarted.tick()])
+    await vi.waitFor(() => expect(last()?.state.status).toBe('completed'))
+    // Wiederholte Zustellung und weitere Neustarts finden keinen wartenden Aufruf mehr.
+    for (let i = 0; i < 3; i++) {
+      await fresh().tick()
+      await monitor.tick()
+    }
+    expect(ran.filter((id) => id === 'next')).toEqual(['next'])
+    expect(ran.filter((id) => id === 'other')).toEqual(['other'])
+    const answers = ok(monitor.list()).items[0]?.run.checkpoints.filter((point) => point.kind === 'answer')
+    expect(answers).toHaveLength(1)
+  })
+
+  it('wiederholt nach einem Absturz zwischen Antwort und Fortsetzung nichts, sondern verlangt den Abgleich', async () => {
+    const { fresh, decisions, ran, start, gatePending, last } = setup()
+    const { runId } = await start()
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
+    decisions.answer('yes')
+    // Die Antwort steht im Journal, die Fortsetzung lief nie: wie ein Absturz direkt nach dem Schreiben.
+    const pending = gatePending()
+    const point = last()
+    if (!pending?.questionId || !point) throw new Error('Frage fehlt')
+    const journal = createWorkflowRuns(
+      createAppData((name) => join(directory, name)),
+      environment
+    )
+    const { revision, invocationId, questionId } = pending
+    ok(journal.apply({ kind: 'answer', runId, revision, invocationId, questionId, answer: 'released' }, point.sequence))
+    const restarted = fresh()
+    await restarted.tick()
+    await restarted.tick()
+    expect(last()?.state.status).toBe('blocked')
+    expect(gatePending()?.status).toBe('unknown')
+    expect(ran).toEqual(['other'])
+  })
+
+  it('löst die Interaktions-ID aus einem Wert eines früheren Schritts auf', async () => {
+    const { decisions, monitor, ran, start, gatePending, last } = setup(
+      { ...gate, interactionId: '{{prep.id}}' },
+      true,
+      true
+    )
+    await start()
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
+    expect(gatePending()?.questionId).toBe(JSON.stringify({ decision: true, interactionId: 'release-1' }))
+    decisions.answer('yes')
+    await monitor.tick()
+    await vi.waitFor(() => expect(last()?.state.status).toBe('completed'))
+    expect(ran.toSorted()).toEqual(['next', 'other', 'prep'])
+  })
+
+  it('wartet nicht auf eine Entscheidung, deren ID der Lauf nicht kennt', async () => {
+    const { ran, start, gatePending } = setup({ ...gate, interactionId: '{{missing.id}}' })
+    await start()
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('failed'))
+    expect(ran).toEqual(['other'])
+  })
+})

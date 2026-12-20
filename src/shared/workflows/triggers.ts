@@ -45,7 +45,24 @@ export const triggerSchema = v.variant('kind', [
   schedule,
   v.strictObject({ kind: v.literal('completion'), owner, workflowId: v.pipe(v.string(), v.regex(/^\S+$/)) })
 ])
-export const waitSchema = v.variant('kind', [...events, v.strictObject({ kind: v.literal('timer'), minutes })])
+/**
+ * Warten auf eine benannte Entscheidung der Interaktionsseiten (agent-driven-interactions/22, Q47): `interactionId`
+ * fest oder als `{{knoten.feld}}` aus einem früheren Schritt; frei gibt nur eine Antwort mit einer der Optionen
+ * `approve` im Feld `field` (Vorgabe `optionId`), mit `version` nur auf dieser Fassung.
+ */
+const decisionWait = v.strictObject({
+  kind: v.literal('decision'),
+  interactionId: v.pipe(v.string(), v.trim(), v.nonEmpty(), v.maxLength(200)),
+  field: v.optional(v.pipe(v.string(), v.regex(/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/))),
+  approve: v.pipe(v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))), v.minLength(1), v.maxLength(20)),
+  version: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1)))
+})
+export type DecisionWait = v.InferOutput<typeof decisionWait>
+export const waitSchema = v.variant('kind', [
+  ...events,
+  v.strictObject({ kind: v.literal('timer'), minutes }),
+  decisionWait
+])
 export type Trigger = v.InferOutput<typeof triggerSchema>
 export type WaitFor = v.InferOutput<typeof waitSchema>
 
