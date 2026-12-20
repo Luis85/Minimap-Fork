@@ -39,7 +39,8 @@ function emptySlots() {
     dialogs: [],
     ticketHints: [],
     worktreeView: undefined,
-    rightBars: []
+    rightBars: [],
+    panes: {}
   }
 }
 

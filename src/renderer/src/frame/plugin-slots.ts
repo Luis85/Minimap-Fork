@@ -36,6 +36,14 @@ export interface RightBar {
   readonly component: object
 }
 
+/**
+ * Was ein Feld aus einer Erweiterung zeigt (architecture/134; Git: die Prüfung einer Datei im Worktree, der Diff der
+ * Git-Leiste, die Remote-Branches, dazu die Änderungen eines Tickets in seiner Prüfung). `LayoutPane.vue` und die
+ * Prüfung eines Tickets importieren diese Komponenten nicht selbst.
+ */
+export type PluginPaneKind = 'worktreeReview' | 'gitDiff' | 'gitRemote' | 'ticketChanges'
+export type PluginPanes = Readonly<Partial<Record<PluginPaneKind, object>>>
+
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */
 export interface PluginSlots {
   /** Je Erweiterung die Fabrik ihrer Stores, die dem Hauptprozess folgen. */
@@ -62,6 +70,8 @@ export interface PluginSlots {
   readonly worktreeView: WorktreeViewParts | undefined
   /** Leisten der rechten Seitenleiste. */
   readonly rightBars: readonly RightBar[]
+  /** Je Art eines Feldes die Komponente der ersten Erweiterung, die eine bietet. */
+  readonly panes: PluginPanes
 }
 
 /** Die Beiträge mehrerer Erweiterungen in einem, in ihrer Folge. */
@@ -79,6 +89,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     dialogs: list.flatMap((one) => one.dialogs),
     ticketHints: list.flatMap((one) => one.ticketHints),
     worktreeView: list.find((one) => one.worktreeView)?.worktreeView,
-    rightBars: list.flatMap((one) => one.rightBars)
+    rightBars: list.flatMap((one) => one.rightBars),
+    panes: Object.assign({}, ...list.map((one) => one.panes).reverse()) as PluginPanes
   }
 }

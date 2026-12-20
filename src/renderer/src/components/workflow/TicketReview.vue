@@ -9,7 +9,7 @@ import { useMessages } from '../../composables/use-i18n'
 import type { ExtraChange } from '../../../../shared/workflow/extra-changes'
 import ReviewCoverage from './ReviewCoverage.vue'
 import { useReviewOverview } from '../../composables/use-review-overview'
-import TicketChanges from '../git-bar/TicketChanges.vue'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import QuickUndo from './QuickUndo.vue'
 import GuidedReview from './GuidedReview.vue'
 import RecheckPanel from './RecheckPanel.vue'
@@ -56,6 +56,8 @@ const comparing = ref(false)
 const head = computed(() => changes.details?.head ?? null)
 const counts = computed(() => model.value.decision.counts)
 const guideStore = useGuideStore()
+/** Die Änderungen des Tickets zeigt die Erweiterung Git (architecture/134). */
+const pluginSlots = usePluginSlotsStore()
 watch(
   counts,
   ({ verified }, _, cleanup) => {
@@ -232,14 +234,20 @@ function focusCriterion(index: number | undefined) {
         <button v-if="extraFile" type="button" class="button quiet" @click="tab = 'overview'">
           {{ t.workflow.extraChanges.back }}
         </button>
-        <TicketChanges :ticket="ticket" :changes="changes" :notes="notes" v-bind="selectedFile"
+        <component
+          :is="pluginSlots.panes.ticketChanges"
+          v-if="pluginSlots.panes.ticketChanges"
+          :ticket="ticket"
+          :changes="changes"
+          :notes="notes"
+          v-bind="selectedFile"
           ><template #line="data"><slot name="line" v-bind="data" :notes="notes" /></template>
           <template #unavailable>
             <button type="button" class="button quiet inspect-criteria" @click="inspectCriterion()">
               {{ words.showCriteria }}
             </button>
           </template>
-        </TicketChanges>
+        </component>
       </div>
       <div v-else class="body">
         <div class="review-content"><slot :name="tab" v-bind="context" /></div>

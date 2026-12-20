@@ -51,6 +51,8 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     worktreeView: computed(() => slots.value.worktreeView),
     /** Die offene Leiste der rechten Seitenleiste (architecture/130; Git); keine offen: `undefined`. */
     openRightBar: computed(() => slots.value.rightBars.find((bar) => bar.open())),
+    /** Was ein Feld aus einer Erweiterung zeigt (architecture/134). */
+    panes: computed(() => slots.value.panes),
     /** Hinweise über dem Raster „Alle Sessions“ (erweiterungen/08). */
     sessionOverviewItems: computed(() => slots.value.sessionOverviewItems),
     /** Woher die Agenten der Workflows kommen (erweiterungen/08); Workflows lesen `agentProfiles`. */
