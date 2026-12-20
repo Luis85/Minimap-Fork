@@ -117,4 +117,33 @@ describe('Client-Tokens', () => {
     expect(clients.recognize(token + 'x')).toBeUndefined()
     expect(clients.recognize('mm_' + token.slice(4))).toBeUndefined()
   })
+
+  it('ein Widerruf während eines Anlegens geht nicht verloren, zwei Anlegen auch nicht', async () => {
+    const { clients, file } = tokens()
+    await clients.load()
+    const first = await created(clients)
+    const pendingTwo = clients.create('Zwei', U)
+    const pendingThree = clients.create('Drei', U)
+    const revoked = clients.revoke(first.entry.clientId)
+    expect(clients.recognize(first.token)).toBeUndefined()
+    const two = await pendingTwo
+    const three = await pendingThree
+    await revoked
+    if ('reason' in two || 'reason' in three) throw new Error('nicht angelegt')
+    expect(clients.list().map((entry) => entry.name)).toEqual(['Zwei', 'Drei'])
+    expect(clients.recognize(first.token)).toBeUndefined()
+    expect(clients.recognize(two.token)?.name).toBe('Zwei')
+    const names = [...(file.written() ?? '').matchAll(/"name":"([^"]+)"/g)].map((match) => match[1])
+    expect(names).toEqual(['Zwei', 'Drei'])
+  })
+
+  it('scheitert das Schreiben beim Widerruf, bleibt das Token in diesem Lauf widerrufen', async () => {
+    const { clients, file, ended } = tokens()
+    await clients.load()
+    const { token, entry } = await created(clients)
+    file.failWrites = true
+    expect(await clients.revoke(entry.clientId)).toEqual({ reason: 'write-failed' })
+    expect(clients.recognize(token)).toBeUndefined()
+    expect(ended).toEqual([{ kind: 'client', clientId: entry.clientId }])
+  })
 })

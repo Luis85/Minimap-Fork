@@ -45,11 +45,18 @@ export function createClientTokens(parts: ClientTokenParts) {
   const random = parts.random ?? (() => randomBytes(32).toString('base64url'))
   const newClientId = parts.newClientId ?? (() => randomBytes(12).toString('base64url'))
   let entries: StoredClientToken[] | undefined
-  /** Schreibt der Reihe nach, damit sich zwei Änderungen nicht überholen. */
+  /**
+   * Schreibt der Reihe nach, und jedes Schreiben nimmt die Liste, wie sie in dem Moment im Speicher steht, mit dem
+   * Neuen dazu: Ein Widerruf, der während eines Anlegens kommt, geht so nicht verloren, und zwei Anlegen auch nicht.
+   */
   let writing: Promise<unknown> = Promise.resolve()
 
-  function persist(next: StoredClientToken[]): Promise<{ ok: true } | { reason: 'write-failed' }> {
-    const written = writing.then(() => parts.file.write(next))
+  function persist(added?: StoredClientToken): Promise<{ ok: true } | { reason: 'write-failed' }> {
+    const written = writing.then(async () => {
+      const result = await parts.file.write([...(entries ?? []), ...(added ? [added] : [])])
+      if (added && !('reason' in result)) entries = [...(entries ?? []), added]
+      return result
+    })
     writing = written
     return written
   }
@@ -82,10 +89,8 @@ export function createClientTokens(parts: ClientTokenParts) {
         hint: shortToken(token),
         createdAt: parts.now()
       }
-      const next = [...entries, stored]
-      const written = await persist(next)
+      const written = await persist(stored)
       if ('reason' in written) return written
-      entries = next
       return { token, entry: withoutHash(stored) }
     },
 
@@ -94,12 +99,15 @@ export function createClientTokens(parts: ClientTokenParts) {
       return (entries ?? []).map(withoutHash)
     },
 
-    /** Widerruft ein Token: ab sofort ungültig, jede Freigabe des Clients endet. */
+    /**
+     * Widerruft ein Token: ab sofort ungültig, im Speicher sofort, jede Freigabe des Clients endet. Scheitert das
+     * Schreiben (`write-failed`), bleibt es in diesem Lauf widerrufen; das nächste Schreiben nimmt es mit.
+     */
     async revoke(clientId: ClientId): Promise<{ ok: true } | { reason: ClientTokenReason }> {
       if (!entries) return { reason: 'not-loaded' }
       if (!entries.some((entry) => entry.clientId === clientId)) return { reason: 'unknown-client' }
       entries = entries.filter((entry) => entry.clientId !== clientId)
-      const written = await persist(entries)
+      const written = await persist()
       parts.endAllOf({ kind: 'client', clientId })
       return written
     },
