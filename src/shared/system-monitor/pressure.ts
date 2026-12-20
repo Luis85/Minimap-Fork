@@ -3,19 +3,15 @@
  * ist, als Wort einer kleinen Menge, nie als Zahl. Nur für das Ereignis; die Seite des Monitors zeigt weiter keine
  * Schwelle und keine Farbe für „hoch“ (systemmonitor Q27).
  *
- * Belegt ist, was das System nicht frei machen kann (`1 - verfügbar / gesamt`); Speicher für Dateien, den es bei
- * Bedarf freigibt, zählt als verfügbar (Adapter `adapters/electron/process-metrics.ts`). Ab
- * `HIGH` ist die Stufe `high`, ab `CRITICAL` `critical`. Zurück geht es erst `RELIEF` darunter: So springt die
+ * Belegt ist, was das System nicht frei machen kann (`usedBytes / totalBytes` aus `SystemMemory`, systemmonitor/04);
+ * Speicher für Dateien, den es bei Bedarf freigibt, zählt als verfügbar (Adapter `adapters/electron/process-metrics.ts`).
+ * Ab `HIGH` ist die Stufe `high`, ab `CRITICAL` `critical`. Zurück geht es erst `RELIEF` darunter: So springt die
  * Stufe an einer Schwelle nicht je Messung hin und her (Q34).
  */
+import type { SystemMemory } from './snapshot'
+
 export const PRESSURE_LEVELS = ['normal', 'high', 'critical'] as const
 export type PressureLevel = (typeof PRESSURE_LEVELS)[number]
-
-/** Der Arbeitsspeicher des Systems in Byte. */
-export interface SystemMemory {
-  readonly totalBytes: number
-  readonly availableBytes: number
-}
 
 const HIGH = 0.85
 const CRITICAL = 0.95
@@ -30,8 +26,8 @@ function rank(used: number, lowered = 0): number {
 
 /** Die Stufe zur Messung `memory`, nach der vorigen Stufe `previous`; ohne brauchbare Messung keine. */
 export function pressureLevel(memory: SystemMemory | undefined, previous?: PressureLevel): PressureLevel | undefined {
-  if (!memory || !(memory.totalBytes > 0) || !(memory.availableBytes >= 0)) return undefined
-  const used = Math.min(1, 1 - memory.availableBytes / memory.totalBytes)
+  if (!memory || !(memory.totalBytes > 0) || !(memory.usedBytes >= 0)) return undefined
+  const used = Math.min(1, memory.usedBytes / memory.totalBytes)
   const now = rank(used)
   const before = previous === undefined ? now : PRESSURE_LEVELS.indexOf(previous)
   // Steigen sofort, sinken erst mit Abstand zur Schwelle.

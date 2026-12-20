@@ -138,8 +138,8 @@ describe('Routen der API v1 (erweiterungen/09, Q21)', () => {
     const { route } = setup()
     expect(await route.call(extensionApi.sessions, { environment: root }, host)).toEqual({
       sessions: [
-        { id: sid('a'), status: 'needs-you', title: 'A' },
-        { id: sid('b'), status: 'unknown' }
+        { id: sid('a'), kind: 'cli', provider: 'claude', status: 'needs-you', title: 'A' },
+        { id: sid('b'), kind: 'cli', provider: 'claude', status: 'unknown' }
       ]
     })
   })

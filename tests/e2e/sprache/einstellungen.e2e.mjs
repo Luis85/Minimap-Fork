@@ -16,12 +16,12 @@ test.describe('Sprache auf der Seite Einstellungen', () => {
     await openProject()
 
     await find('#ribbon-settings').click()
-    await expect(find('.settings-page h1')).toHaveText('Einstellungen')
-    await find('#settings-general select[name="language"]').selectOption('en')
+    await expect(find('.settings-page h1')).toHaveText('Allgemein')
+    await find('.settings-page[data-section="general"] select[name="language"]').selectOption('en')
 
-    await expect(find('.settings-page h1')).toHaveText('Settings')
+    await expect(find('.settings-page h1')).toHaveText('General')
     await expect(find('#ribbon-settings')).toHaveAttribute('aria-label', 'Settings')
-    await expect(find('#settings-general select[name="language"]')).toHaveValue('en')
+    await expect(find('.settings-page[data-section="general"] select[name="language"]')).toHaveValue('en')
     expect(await host.menu.radioChecked('English')).toBe(true)
     expect(JSON.parse(await readFile(settingsFile, 'utf8')).language).toBe('en')
 

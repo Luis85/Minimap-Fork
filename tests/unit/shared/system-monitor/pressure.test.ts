@@ -4,7 +4,7 @@ import { pressureLevel } from '@src/shared/system-monitor/pressure'
 
 const GB = 1024 ** 3
 /** Belegt `percent` Prozent von 16 GB. */
-const used = (percent: number) => ({ totalBytes: 16 * GB, availableBytes: 16 * GB * (1 - percent / 100) })
+const used = (percent: number) => ({ totalBytes: 16 * GB, usedBytes: (16 * GB * percent) / 100 })
 
 describe('Stufe der Last', () => {
   it('ohne vorige Stufe: normal, ab 85 % high, ab 95 % critical', () => {
@@ -25,7 +25,7 @@ describe('Stufe der Last', () => {
 
   it('ohne brauchbare Messung keine Stufe', () => {
     expect(pressureLevel(undefined)).toBeUndefined()
-    expect(pressureLevel({ totalBytes: 0, availableBytes: 0 })).toBeUndefined()
-    expect(pressureLevel({ totalBytes: GB, availableBytes: Number.NaN })).toBeUndefined()
+    expect(pressureLevel({ totalBytes: 0, usedBytes: 0 })).toBeUndefined()
+    expect(pressureLevel({ totalBytes: GB, usedBytes: Number.NaN })).toBeUndefined()
   })
 })

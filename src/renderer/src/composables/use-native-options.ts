@@ -2,15 +2,14 @@ import { computed, type Ref } from 'vue'
 import type { Draft } from '../sessions/native-queue'
 import type { NativeDraft } from '../../../shared/contract/native'
 import { permittedNativeProfiles, type NativeCapabilities } from '../../../shared/sessions/native-provider'
-import type { NativeSnapshot } from '../../../shared/sessions/native-session'
-import { accessOf, permissionItems, selectModel, type OptionItem } from '../sessions/native-options'
+import { accessOf, permissionItems, selectModel, type OptionItem, type OptionsState } from '../sessions/native-options'
 import { useMessages } from './use-i18n'
 import { NOTICE_TTL, useNoticesStore } from '../stores/notices'
 
 export type OptionKind = 'selection' | 'effort' | 'access'
 export type { OptionItem }
 type Options = NativeDraft['options']
-type Source = { capabilities: NativeCapabilities; snapshot: NativeSnapshot; draft: Draft; busy: boolean }
+type Source = { capabilities: NativeCapabilities; snapshot: OptionsState; draft: Draft; busy: boolean }
 export function useNativeOptions(props: Source, options: Ref<Options>) {
   const messages = useMessages()
   const t = computed(() => messages.value.nativeOptions)
@@ -53,7 +52,7 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
         title: t.value.access,
         items: permissions.value,
         selected: access.value,
-        locked: props.snapshot.phase !== 'free',
+        locked: props.snapshot.phase !== 'free' && props.snapshot.phase !== 'draft',
         hint: accessHint()
       }
     const effort = kind === 'effort'
@@ -77,7 +76,7 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
     return (key === 'workspace' || key === 'bypass') && profiles.value.includes(key)
   }
   function changeAccess(key: string) {
-    if (props.snapshot.phase !== 'free') return
+    if (props.snapshot.phase !== 'free' && props.snapshot.phase !== 'draft') return
     const { model, effort } = options.value
     if (key === 'plan') {
       if (!planAvailable.value) return

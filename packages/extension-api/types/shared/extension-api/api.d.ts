@@ -19,6 +19,7 @@ import type { PayloadOf } from '../contract/events';
 import type { ExtPayload } from '../contract/events/extension';
 import type { EventsApi } from '../contract/events/subscribe';
 import type { PublishReason } from '../contract/extension-events';
+import type { NativeReason } from '../sessions/native-reason';
 import type { TicketChange } from '../workflow/model';
 import type { Expectation } from './guards';
 import type { InterceptHandler, InterceptLevel, InterceptReason } from './intercept';
@@ -65,12 +66,39 @@ export interface FilesApi {
 }
 /** Der Status einer Session als Wort (Q6: Status immer als Wort). */
 export type SessionWord = 'needs-you' | 'free' | 'running' | 'ended' | 'unknown';
-export interface SessionInfo {
+/** Wie der letzte Lauf einer nativen Session ausging, wie `result` in `session.run-finished`. */
+export type RunOutcome = 'completed' | 'interrupted' | 'failed' | 'unknown';
+/**
+ * Der letzte Lauf einer nativen Session (session-ereignisse/07, Q15). `reason` steht nur bei `failed`: ein Wort aus
+ * einer geschlossenen Liste des Kerns (`nativeReason`), kein Text, keine Zahl.
+ */
+export type LastRunInfo = {
+    readonly result: 'failed';
+    readonly reason: NativeReason;
+} | {
+    readonly result: Exclude<RunOutcome, 'failed'>;
+};
+interface SessionInfoBase {
     readonly id: string;
     readonly status: SessionWord;
     /** Vom Modell oder Nutzer, nur als Text zeigen. */
     readonly title?: string | undefined;
 }
+/** Eine Session aus `claude agents`; ihr Anbieter ist immer `claude`. */
+export interface CliSessionInfo extends SessionInfoBase {
+    readonly kind: 'cli';
+    readonly provider: 'claude';
+}
+/** Eine native Session aus dem Register der App (Claude oder Codex), wie `kind: 'native'` in `session.*`. */
+export interface NativeSessionInfo extends SessionInfoBase {
+    readonly kind: 'native';
+    /** Der Anbieter, wie `provider` in `session.*`. */
+    readonly provider: string;
+    /** Fehlt, solange die Session keinen Lauf beendet hat. */
+    readonly lastRun?: LastRunInfo | undefined;
+}
+/** Ein Eintrag von `sessions.list`: `kind` und `provider` wie in `session.*` (Q14). */
+export type SessionInfo = CliSessionInfo | NativeSessionInfo;
 export interface SessionsApi {
     list(environment: string): Promise<{
         readonly sessions: readonly SessionInfo[];

@@ -10,6 +10,7 @@ import { useViewStore } from '../../stores/view'
 import { statusClass } from '../../sessions/status'
 import { sessionOf } from '../../sessions/session-facts'
 import SessionHeader from './SessionHeader.vue'
+import SessionFooter from './SessionFooter.vue'
 import ErrorDetails from '../ui/ErrorDetails.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import SubagentStrip from './SubagentStrip.vue'
@@ -110,6 +111,8 @@ useWindowKey(onKeydown)
         {{ t.files.reading.toEnd }}
       </button>
     </div>
+    <!-- Dieselbe Fußzeile wie unter dem Terminal; die Subagents stehen hier in eigener Zeile oben. -->
+    <SessionFooter :session-id="sessionId" :sessions="sessions" reading />
   </div>
 </template>
 

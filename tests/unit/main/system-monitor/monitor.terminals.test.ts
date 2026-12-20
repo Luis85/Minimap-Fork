@@ -39,8 +39,11 @@ function setUp(trees: TerminalTree[], shown?: TerminalToShow, system: SystemProc
     focusPage: vi.fn(),
     pageShown: () => true
   }
+  // Ohne Arbeitsspeicher: Der Stand trägt dann kein `memory` (systemmonitor/04).
+  const metrics = fakeProcessMetrics([])
+  metrics.memory = undefined
   const systemMonitor = createSystemMonitor({
-    metrics: fakeProcessMetrics([]),
+    metrics,
     system: { list: async () => system },
     terminals,
     registry,

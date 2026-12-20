@@ -86,9 +86,13 @@ export const API_SURFACE: { readonly [A in Area]: AreaSpec<ExtensionApi[A]> } = 
     }
   },
   sessions: {
-    about: 'Claude Code sessions of an environment, status as a word; start opens the "New session" dialog.',
+    about:
+      'Sessions of an environment, CLI and native (Claude, Codex), status as a word; start opens the "New session" dialog.',
     methods: {
-      list: all<Api<'sessions', 'list'>>()('list(environment) → { sessions: { id, status, title? }[] }', ['not-open']),
+      list: all<Api<'sessions', 'list'>>()(
+        'list(environment) → { sessions: { id, kind, provider, status, title?, lastRun? }[] }',
+        ['not-open']
+      ),
       status: all<Api<'sessions', 'status'>>()('status(environment, sessionId) → { status }', ['not-open', 'unknown']),
       start: all<Api<'sessions', 'start'>>()('start(environment, { template }) → { asked: true }', [
         'not-open',

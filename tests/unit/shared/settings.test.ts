@@ -41,8 +41,10 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       sessionsLayout: 'cards',
       backlogCollapsed: {},
       gitBar: {},
+      requirementsImport: {},
       sessionTreeCollapsed: {},
       sessionTreeGrouping: {},
+      studioDesignSystemsCollapsed: {},
       worktreeSections: {},
       workflowOpenOnly: false,
       workflowLibraryLayout: 'gallery',
@@ -52,6 +54,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       setupHintDismissed: [],
       setupOffered: [],
       setupAutoOffer: true,
+      contextThresholds: [70, 85, 95],
       closeHintShown: false,
       closeButton: 'tray',
       disabledPlugins: [],
@@ -186,9 +189,21 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       expect(values).toMatchObject({ sidebarTabs: { '/b': 'inbox' }, ribbonOrder: ['studio'], ribbonHidden: [] })
     })
 
-    it('nimmt jeden der sieben Ribbon-Bereiche und das frühere „sessions“ an', () => {
+    it('nimmt jeden der sieben Ribbon-Bereiche und die früheren „worktrees“ und „sessions“ an', () => {
       const stored = Object.fromEntries(STORED_RIBBON_AREAS.map((area) => [`/projekte/${area}`, area]))
       expect(readSettings({ sidebarTabs: stored }).values.sidebarTabs).toEqual(stored)
+    })
+
+    it('Arbeitsstände (M15, 53) lassen sich merken; ein gemerktes „worktrees“ bleibt in allen drei Werten lesbar (74)', () => {
+      const { values, invalid } = readSettings({
+        sidebarTabs: { '/a': 'workContexts', '/b': 'worktrees' },
+        ribbonOrder: ['workspace', 'features', 'inbox', 'workflows', 'explorer', 'workContexts', 'worktrees', 'studio'],
+        ribbonHidden: ['worktrees']
+      })
+      expect(invalid).toEqual([])
+      expect(values.sidebarTabs).toEqual({ '/a': 'workContexts', '/b': 'worktrees' })
+      expect(values.ribbonOrder).toHaveLength(8)
+      expect(values.ribbonHidden).toEqual(['worktrees'])
     })
   })
 
@@ -198,6 +213,11 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
     })
     expect(values.sessionTreeGrouping).toEqual({ '/a': 'flat', '/b': 'grouped' })
     expect(invalid).toEqual([])
+  })
+
+  it('Abschnitt „Designsysteme“ je Ordner (design-systems/05): nur ein Wahrheitswert gilt', () => {
+    const { values } = readSettings({ studioDesignSystemsCollapsed: { '/a': true, '/b': false, '/c': 'ja' } })
+    expect(values.studioDesignSystemsCollapsed).toEqual({ '/a': true, '/b': false })
   })
 
   it('Abschnitte der Ansicht eines Worktrees (worktree-management/29): ein fremder fällt weg, die anderen bleiben', () => {

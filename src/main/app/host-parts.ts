@@ -18,6 +18,8 @@ import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { fileEventJournal } from '../adapters/event-journal'
 import { studioCaptures } from '../adapters/app-data/studio-captures'
 import { createAppData } from '../adapters/app-data'
+import { createSqliteWorkContexts } from '../adapters/sqlite/work-contexts'
+import { workContextMcpHost } from '../adapters/work-context-mcp/host'
 import { claudeCli } from '../adapters/claude-cli'
 import { claudeProvider, claudeTurnSettings } from '../adapters/claude-provider'
 import { geminiProvider } from '../adapters/gemini-provider'
@@ -41,12 +43,14 @@ import { electronProcessMetrics } from '../adapters/electron/process-metrics'
 import { electronMenuHost } from '../adapters/electron/menus'
 import { electronShell } from '../adapters/electron/shell'
 import { electronWindowHost, windowOfPage } from '../adapters/electron/windows'
-import { claudeData } from '../adapters/claude-data'
+import { claudeData, usageTranscripts } from '../adapters/claude-data'
 import { fileWatcher } from '../adapters/chokidar/file-watcher'
 import { gitCliOn } from '../adapters/git-cli/git-cli'
 import { nativeIndex } from '../adapters/git-cli/native-index'
 import { nodeGitFiles } from '../adapters/node-files/git-files'
 import { environmentFiles } from '../adapters/node-files/text-files'
+import { nodeMarkdownSource } from '../adapters/node-files/markdown-source'
+import { createImportPlanner } from '../adapters/import-planner'
 import {
   listProcesses,
   noSystemProcesses,
@@ -74,7 +78,8 @@ import type { AppShell } from '../ports/app-shell'
 import type { AppTray } from '../ports/app-tray'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
-import type { AppParts } from './compose'
+import type { AppParts } from './app-parts'
+import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
 
@@ -99,6 +104,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       accountQuotas: (configured: () => string | undefined) => accountQuotas(platform, configured)
     }),
     imageNetwork,
+    costs: (needs) => costParts({ usageTranscripts: usageTranscripts(() => platform.claudeDir()), platform }, needs),
     files: environmentFiles,
     browserHost: (log, consoleLine) =>
       electronBrowserHost({
@@ -114,6 +120,16 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     setupShell: setupShellOn(platform),
     pty: ptyOn(platform.id, processList),
     appData: createAppData,
+    workContexts: (file) => createSqliteWorkContexts(file('work-contexts.sqlite')),
+    // Der optionale MCP-Zugang (M15, Ticket 69): Pipe und Dateien erst nach ausdrücklicher Aktivierung.
+    workContextMcp: (appFiles) =>
+      workContextMcpHost({
+        folder: appFiles.file('work-context-mcp'),
+        packaged: appFiles.info().packaged,
+        system: platform.id,
+        execPath: process.execPath,
+        entry: mainEntry
+      }),
     eventJournal: (folder, log) => fileEventJournal({ folder, log }),
     // Der MCP-Endpunkt (mcp-server/03): ab Werk aus; die Token-Datei liegt unter den Nutzerdaten.
     mcpEndpoint: (appFiles) => ({ http: nodeMcpHttpHost(), tokenFile: nodeMcpTokenFile(mcpTokenPath(appFiles)) }),
@@ -128,7 +144,11 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         nativeClaudeProvider(withAgentEnvironment(platform, environment), undefined, environmentFiles, owners)
     },
     workflowHttp,
-    workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
+    workflowPorts: {
+      workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
+      markdownSource: nodeMarkdownSource,
+      importPlanner: createImportPlanner()
+    },
     // Der Erweiterungs-Host-Prozess (erweiterungen/12): gebaut neben `index.js` (`mainInputs` in
     // `electron.vite.config.ts`); `--safe-mode` startet ohne ihn (Q23).
     extensionHost: {
@@ -221,7 +241,7 @@ export function ptyOn(system: PlatformId, processList: SharedProcessList): AppPa
  */
 function pluginPortsOn(system: PlatformId, processList: SharedProcessList) {
   return {
-    processMetrics: electronProcessMetrics(),
+    processMetrics: electronProcessMetrics(system),
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,
     inboxHost,

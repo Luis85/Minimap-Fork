@@ -10,8 +10,9 @@ import type { CoreEventName } from '@src/shared/contract/events'
  * steht in docs/ereignisse.md.
  */
 export const ORIGINS: Record<CoreEventName, readonly [extension: string, origin: string]> = {
-  'session.status-changed': ['core', 'src/main/sessions/activity.ts'],
-  'session.ended': ['core', 'src/main/sessions/activity.ts'],
+  'session.status-changed': ['core', 'src/main/sessions/session-events.ts'],
+  'session.ended': ['core', 'src/main/sessions/session-events.ts'],
+  'session.run-finished': ['core', 'src/main/sessions/session-events.ts'],
   'ticket.created': ['core', 'src/main/workflow/ticket-events.ts'],
   'ticket.moved': ['core', 'src/main/workflow/ticket-events.ts'],
   'ticket.changed': ['core', 'src/main/workflow/ticket-events.ts'],

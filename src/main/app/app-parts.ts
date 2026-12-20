@@ -10,6 +10,8 @@ import type { ProviderInstance } from '../ports/provider-instance'
 import type { MenuParts } from '../menu'
 import type { Diagnostics } from '../ports/diagnostics'
 import type { TextSearch } from '../ports/text-search'
+import type { MarkdownSource } from '../ports/markdown-source'
+import type { ImportPlanner } from '../ports/import-planner'
 import type { PluginPorts } from '../ipc/plugins'
 import type { AppTray } from '../ports/app-tray'
 import type { AppCommands, MenuHost } from '../ports/menu-host'
@@ -22,6 +24,8 @@ import type { NativeExtensions } from '../ports/native-extensions'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ImageNetwork } from '../ports/image-network'
 import type { AppData } from '../ports/app-data'
+import type { CostParts } from '../costs'
+import type { CostBookNeeds } from './cost-parts'
 import type { EventJournal } from '../ports/event-journal'
 import type { AgentProvider, AgentSessions } from '../ports/agent-provider'
 import type { SessionPreferences } from '../ports/claude-data'
@@ -34,6 +38,8 @@ import type { HostPlatform } from '../ports/host-platform'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
 import type { Disposable } from '../ports/disposable'
+import type { WorkContextStore } from '../ports/work-context-store'
+import type { WorkContextMcpHost } from '../ports/work-context-mcp'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
 import type { AbsolutePath } from '../../shared/brands'
 import type { EndpointVariables } from '../mcp-endpoint'
@@ -41,10 +47,19 @@ import type { EndpointVariables } from '../mcp-endpoint'
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends StudioAppParts {
   workflowHttp?: WorkflowHttp
-  workflowCipher?: WorkflowCipher
+  /**
+   * Die Ports des Workflows, wie sie die Routen nehmen: Verschlüsselung der Geheimnisse, dazu Quelle
+   * (nur lesend) sowie Übersicht und Plan außerhalb der Ereignisschleife eines Imports (workflow-board/60).
+   */
+  workflowPorts: { workflowCipher?: WorkflowCipher; markdownSource: MarkdownSource; importPlanner: ImportPlanner }
   resolveCodex?: ResolveExecutable
   directTerminal?: (settings: () => { enabled: boolean; file?: string }) => NonNullable<ProviderInstance['terminal']>
   imageNetwork: ImageNetwork
+  /**
+   * Das lokale Kostenbuch (kosten/05) über den Verbrauch aus den Transkripten von Claude Code (kosten/02,
+   * `cost-parts.ts`); App-Daten und Worktrees gibt der Zusammenbau.
+   */
+  costs(needs: CostBookNeeds): CostParts
   platform: HostPlatform
   accountQuotas?: (configured: () => string | undefined) => import('../ports/account-quota').AccountQuota[]
   files: EnvironmentFiles
@@ -63,6 +78,10 @@ export interface AppParts extends StudioAppParts {
   pty(log: Logger, appFiles: AppFiles): PtyPort
   /** Die Dateien der App im Ordner `userData`; den Ordner kennt erst die Hülle. */
   appData(file: AppFiles['file'], log: Logger): AppData
+  /** Der private Bestand der Arbeitsstände im Ordner `userData` (M15, Ticket 49). */
+  workContexts(file: AppFiles['file']): WorkContextStore
+  /** Pipe und Dateien des optionalen MCP-Zugangs (M15, Ticket 69); ohne bleibt der Textweg. */
+  workContextMcp?(appFiles: AppFiles): WorkContextMcpHost
   /** Das Journal der Ereignisse im Ordner `userData/events` (erweiterungen/15). */
   eventJournal(folder: AbsolutePath, log: Logger['error']): EventJournal
   /** Der MCP-Endpunkt (mcp-server/03): HTTP-Host auf 127.0.0.1 und die Token-Datei unter den Nutzerdaten. */

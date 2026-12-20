@@ -10,7 +10,6 @@ import { relative, sep } from 'node:path'
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import { extensionApi } from '../../../shared/contract/extension-api'
 import { allowedCommand, blockedWrite, updateRefusal } from '../../../shared/extension-api/guards'
-import type { Session } from '../../../shared/session'
 import type { TicketChange, Ticket, TicketWriteResult } from '../../../shared/workflow/model'
 import type { SessionTemplate } from '../../../shared/workflow/templates'
 import { publish } from '../../page/publish'
@@ -22,15 +21,16 @@ import type { Logger } from '../../ports/logger'
 import type { AppCommands } from '../../ports/menu-host'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { CheckoutStateRead } from '../../git'
-import type { Sessions } from '../../sessions'
 import type { AppRouter } from '../sender'
+import { extensionSessions, type ExtensionSessionSources } from './extension-api-sessions'
 import { extensionStore } from './extension-api-store'
 
 /** Was die Routen der API brauchen; `extensionApiParts` baut Tickets und Vorlagen aus dem Board. */
 export interface ExtensionApiParts {
   registry: Pick<WindowRegistry, 'environmentOf' | 'focusedPage' | 'environmentPages'>
   files: EnvironmentFiles
-  sessions: Pick<Sessions, 'environmentList'>
+  /** CLI- und native Sessions der Umgebung, ohne die der Erweiterungen (`./extension-api-sessions.ts`). */
+  sessions: ExtensionSessionSources
   tickets: {
     /** Die Tickets des Boards, wie die Karten sie zeigen. */
     read(environment: AbsolutePath): Promise<readonly Ticket[]>
@@ -64,9 +64,6 @@ async function blockedTarget(files: EnvironmentFiles, environment: AbsolutePath,
   return target !== undefined && blockedWrite(relative(environment, target).split(sep).join('/'))
 }
 
-/** Der Status einer Session als Wort der API; ohne festgestellten Status `unknown`. */
-const statusOf = (session: Pick<Session, 'status'>) => session.status ?? 'unknown'
-
 export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): Disposable {
   const { registry, files, log } = parts
   const store = extensionStore(parts)
@@ -93,17 +90,8 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
       const result = await files.update(environment, entry, () => text, options)
       return 'reason' in result ? result : { version: result.version }
     },
-    sessions: async ({ environment }) => {
-      if (!pageOf(environment)) return notOpen
-      const { sessions } = await parts.sessions.environmentList(environment)
-      return {
-        sessions: sessions.map((session) => ({
-          id: session.id,
-          status: statusOf(session),
-          ...(session.title === undefined ? {} : { title: session.title })
-        }))
-      }
-    },
+    sessions: async ({ environment }) =>
+      pageOf(environment) ? { sessions: await extensionSessions(parts.sessions, environment) } : notOpen,
     startSession: async ({ environment, template: id }) => {
       const page = pageOf(environment)
       if (!page) return notOpen

@@ -3,6 +3,8 @@ import { computed, nextTick, useTemplateRef, watch } from 'vue'
 import type { Session } from '../../../../shared/session'
 import { useItemDetail } from '../../composables/use-item-detail'
 import { useMessages } from '../../composables/use-i18n'
+import { useRightDraft } from '../../composables/use-right-draft'
+import { useShownBuild } from '../../composables/use-shown-build'
 import { startSessionDrag, startShellDrag } from '../../explorer/file-drag'
 import { startTitle } from '../../sessions/session-facts'
 import { sessionStatusWord } from '../../sessions/status'
@@ -15,11 +17,15 @@ import { useStudioSidebarStore } from '../../stores/studio-sidebar'
 import { useTerminalsStore } from '../../stores/terminals'
 import { shellStateWord } from '../../terminal/shell-facts'
 import { useStudioNotesStore } from '../../stores/studio-notes'
+import { useStudioDesignSystemTabStore } from '../../stores/studio-design-system-tab'
 import StudioSidebarTabs from '../studio/StudioSidebarTabs.vue'
 import StudioSidebarCard from '../studio/StudioSidebarCard.vue'
+import StartOverlay from '../sessions/StartOverlay.vue'
 import AppIcon from '../ui/AppIcon.vue'
 import RightSidebarEmpty from './RightSidebarEmpty.vue'
 import RightSidebarReading from './RightSidebarReading.vue'
+import WorkContextBrief from '../work-contexts/WorkContextBrief.vue'
+import { useViewStore } from '../../stores/view'
 
 const props = defineProps<{ sessions: Session[] }>()
 const sidebar = useRightSidebarStore()
@@ -28,13 +34,19 @@ const drawer = useDrawerStore()
 const slots = usePluginSlotsStore()
 const bar = computed(() => slots.openRightBar)
 const notes = useStudioNotesStore()
-const showStandard = computed(() => !bar.value && !notes.notesInSidebar)
+const designSystem = useStudioDesignSystemTabStore()
+const showStandard = computed(() => !bar.value && !notes.notesInSidebar && !designSystem.prototypesInSidebar)
 const drag = useDragStore()
 const shells = useShellsStore()
 const terminals = useTerminalsStore()
 const studioSidebar = useStudioSidebarStore()
 const { focus } = useItemDetail()
 const t = useMessages()
+// Auch geschlossen eingehängt: Die Titelzeile zeigt dann einen Entwurf hier am Schalter (M15, D53).
+useRightDraft()
+// Der offene Arbeitsstand im Hauptbereich: Seine Kurzansicht steht im freien rechten Bereich (M15, Ticket 54).
+const mainView = useViewStore()
+const briefId = computed(() => (mainView.view.kind === 'workContext' ? mainView.view.id : undefined))
 const stage = useTemplateRef<HTMLElement>('stage')
 const returnButton = useTemplateRef('returnButton')
 const empty = useTemplateRef('empty')
@@ -56,6 +68,18 @@ const status = computed(() =>
       ? sessionStatusWord(session.value.status)
       : t.value.environment.common.starting
 )
+/** Der Aufbau des Terminals der Session hier, wie im Feld (`LayoutPane.vue`): Bis sein Bild steht, die Schritte. */
+const { build } = useShownBuild(() => sidebar.terminalId)
+
+function retry(): void {
+  if (sidebar.terminalId) terminals.retryAttach(sidebar.terminalId)
+}
+
+/** Tasten während des Aufbaus gehen an das Terminal, sobald es steht. */
+function typeAhead(event: KeyboardEvent): void {
+  terminals.typeAhead(event, sidebar.terminalId)
+}
+
 watch(
   () => sidebar.sessionId,
   () => {
@@ -135,11 +159,17 @@ defineExpose({ stage })
         :session="readable"
         :sessions="sessions"
       />
-      <div v-else ref="stage" class="sidebar-terminal"></div>
+      <div v-else class="sidebar-terminal-frame">
+        <div ref="stage" class="sidebar-terminal"></div>
+        <StartOverlay :build="build" fade="steps" @retry="retry" @key="typeAhead" />
+      </div>
     </div>
     <!-- Im Studio: die Session des Tabs als Feld oder ohne Session (design-studio/16). -->
     <StudioSidebarCard v-else-if="showStandard && studioSidebar.card" />
-    <RightSidebarEmpty v-else-if="showStandard && drawer.rightExpanded" ref="empty" :sessions="sessions" />
+    <template v-else-if="showStandard && drawer.rightExpanded">
+      <WorkContextBrief v-if="briefId" :id="briefId" />
+      <RightSidebarEmpty ref="empty" :sessions="sessions" />
+    </template>
   </div>
 </template>
 
@@ -203,6 +233,7 @@ defineExpose({ stage })
 }
 
 .sidebar-reading,
+.sidebar-terminal-frame,
 .sidebar-terminal {
   flex: 1;
   min-height: 0;
@@ -212,10 +243,16 @@ defineExpose({ stage })
   --reading-inline: 12px;
 }
 
-.sidebar-terminal {
+/* Wie der Rahmen im Feld (PaneTerminal.vue): die Schritte des Aufbaus liegen über dem Terminal. */
+.sidebar-terminal-frame {
   position: relative;
+  display: flex;
   margin: 8px;
   overflow: hidden;
+}
+
+.sidebar-terminal {
+  position: relative;
   background: var(--base);
 }
 </style>

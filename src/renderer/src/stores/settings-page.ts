@@ -1,29 +1,43 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import type { SettingsGroup } from '../settings/settings-groups'
+import type { SectionId } from '../settings/settings-sections'
 
 /**
- * Die Seite „Einstellungen“ (app-rahmen/75): zu welcher Gruppe sie rollen soll und welche
- * gerade sichtbar ist. Der Sprung ist kein Teil der Ansicht und kein Schritt für Zurück
- * und Vor; die Seite löst ihn ein (`take`). Die sichtbare Gruppe markiert die Gliederung
- * in der Seitenleiste.
+ * Die Seite „Einstellungen“ (app-rahmen/84): welcher Abschnitt gezeigt wird, was im Filter steht, zu welcher Zeile ein
+ * Treffer springt und ob der Fokus in den Filter soll (Strg+, bzw. Cmd+,). Gliederung, Auswahlfeld und Seite lesen und
+ * setzen den Abschnitt hier; er ist kein Schritt für Zurück und Vor und bleibt für das nächste Öffnen.
  */
 export const useSettingsPageStore = defineStore('settings-page', () => {
-  const jump = ref<SettingsGroup>()
-  const visible = ref<SettingsGroup>('general')
+  const section = ref<SectionId>('general')
+  const query = ref('')
+  /** Die Zeile (`data-setting`), zu der der letzte Treffer springt; die Seite löst sie einmal ein. */
+  const target = ref<{ setting: string }>()
+  /** Der Fokus soll in den Filter; der sichtbare Filter löst das einmal ein. */
+  const filterFocus = ref(false)
 
-  /** Merkt den Sprung; die Gruppe gilt gleich als sichtbar, auch wenn die Seite sie nicht ganz nach oben rollen kann. */
-  function jumpTo(group: SettingsGroup): void {
-    jump.value = group
-    visible.value = group
+  /** Zeigt einen Abschnitt; mit `setting` springt die Seite zu dieser Zeile und markiert sie kurz. */
+  function open(next: SectionId, setting?: string): void {
+    section.value = next
+    target.value = setting === undefined ? undefined : { setting }
   }
 
-  /** Der offene Sprung, nur einmal. */
-  function take(): SettingsGroup | undefined {
-    const group = jump.value
-    jump.value = undefined
-    return group
+  /** Die offene Zeile, nur einmal. */
+  function takeTarget(): string | undefined {
+    const setting = target.value?.setting
+    target.value = undefined
+    return setting
   }
 
-  return { jump, visible, jumpTo, take }
+  function requestFilter(): void {
+    filterFocus.value = true
+  }
+
+  /** Ob der Fokus in den Filter soll, nur einmal. */
+  function takeFilter(): boolean {
+    const wanted = filterFocus.value
+    filterFocus.value = false
+    return wanted
+  }
+
+  return { section, query, target, filterFocus, open, takeTarget, requestFilter, takeFilter }
 })

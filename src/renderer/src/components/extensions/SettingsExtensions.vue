@@ -79,7 +79,7 @@ const sections = computed(() =>
 </script>
 
 <template>
-  <div class="extensions">
+  <div class="extensions" data-setting="extensions">
     <p v-if="safeMode" class="safe-mode" role="status">
       <strong>{{ t.safeMode.title }}</strong>
       <button type="button" class="button" @click="emit('restart')">{{ t.safeMode.restart }}</button>
@@ -167,7 +167,7 @@ const sections = computed(() =>
   margin: 16px 0 4px;
 }
 
-/* Der Abstand steht am Kopf; `h3` bringt aus settings.css eigene Ränder mit. */
+/* Der Abstand steht am Kopf; `h3` bringt aus settings-page.css eigene Ränder mit. */
 .section-head h3 {
   margin: 0;
 }

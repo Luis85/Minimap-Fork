@@ -22,7 +22,7 @@ export function ownJournalEvent(boot: string, n: number, owner = 'zaehler'): Cor
 
 /** Das `n`-te Ereignis des Starts `boot`, zur Zeit `at`. */
 export function journalEvent(boot: string, n: number, at = START): CoreEvent {
-  return { name: 'session.ended', id: eventIdOf(boot, n), at, payload: { sessionId: `s${n}` } }
+  return { name: 'session.ended', id: eventIdOf(boot, n), at, payload: { sessionId: `s${n}`, kind: 'cli' } }
 }
 
 export function eventJournalConformance(name: string, open: () => Promise<EventJournal> | EventJournal): void {

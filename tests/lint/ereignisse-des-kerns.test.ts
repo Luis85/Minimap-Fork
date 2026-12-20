@@ -128,7 +128,7 @@ describe('Ereigniskatalog: Regeln für jeden Eintrag', () => {
   })
 
   it('die Regel der Sprache erkennt deutsche Sätze', () => {
-    expect(englishSentence('A running session has a different status.')).toBe(true)
+    expect(englishSentence('A session has a different status.')).toBe(true)
     expect(englishSentence('Eine laufende Session hat einen anderen Status.')).toBe(false)
     expect(englishSentence('Ein Ordner wurde geändert.')).toBe(false)
     expect(englishSentence('no capital letter.')).toBe(false)
