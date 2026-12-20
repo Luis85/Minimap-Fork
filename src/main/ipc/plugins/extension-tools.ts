@@ -78,7 +78,7 @@ interface EndpointTarget {
 }
 
 /** Liest das Journal nach dem Cursor (ohne: ab dem ältesten), nur was zum Katalog zur Laufzeit gehört und `keep` will. */
-export type ReadEvents = (
+type ReadEvents = (
   cursor: EventId | undefined,
   keep: (event: CoreEvent) => boolean
 ) => ReturnType<EventJournal['since']>

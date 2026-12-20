@@ -10,6 +10,7 @@
  */
 import * as v from 'valibot'
 import { eventIdSchema } from '../brands'
+import { CORE_EVENT_NAME } from '../contract/events/define'
 import { whereSchema } from '../contract/events/where'
 
 /** So viele Namen nimmt eine Frage höchstens, wie `events.subscribe`. */
@@ -18,14 +19,24 @@ const SINCE_NAMES = 200
 /** Die größte Seite: `JOURNAL_PAGE` (`../contract/events/since.ts`, ein Test hält beide gleich). */
 export const SINCE_LIMIT = 500
 
-/** Ein Name des Katalogs `<bereich>.<was-geschah>` oder ein eigener `ext.<id>.<was-geschah>`, nur der Form nach. */
-const EVENT_NAME = /^(?:ext\.[a-z0-9][a-z0-9-]*\.[a-z0-9][a-z0-9-]*|[a-z]+(?:-[a-z]+)*\.[a-z]+(?:-[a-z]+)*)$/
+/**
+ * Ein eigener Name `ext.<id>.<was-geschah>`, beide Teile wie `CLI_NAME` (`../plugins/define.ts`, hier nicht geladen;
+ * ein Test hält beide gleich).
+ */
+const EXT_NAME = /^ext\.[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/
+
+/** Ein Name des Katalogs (`CORE_EVENT_NAME`) oder ein eigener, nur der Form nach. */
+const isEventName = (name: string): boolean => CORE_EVENT_NAME.test(name) || EXT_NAME.test(name)
 
 /** Die Eingabe von `events_since`. */
 export const eventsSinceInput = v.strictObject({
   cursor: v.optional(eventIdSchema),
   names: v.optional(
-    v.pipe(v.array(v.pipe(v.string(), v.maxLength(140), v.regex(EVENT_NAME))), v.minLength(1), v.maxLength(SINCE_NAMES))
+    v.pipe(
+      v.array(v.pipe(v.string(), v.maxLength(140), v.check(isEventName))),
+      v.minLength(1),
+      v.maxLength(SINCE_NAMES)
+    )
   ),
   where: v.optional(whereSchema),
   limit: v.optional(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(SINCE_LIMIT)))

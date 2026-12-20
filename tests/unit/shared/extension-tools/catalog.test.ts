@@ -1,12 +1,14 @@
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { coreEvents } from '@src/shared/contract/events'
+import { coreEventNames, coreEvents } from '@src/shared/contract/events'
 import { contractManifest } from '@src/shared/contract/manifest'
 import { createExtensionApi, type ExtensionApiClient } from '@src/shared/extension-api/client'
 import type { ExtensionManifest } from '@src/shared/extension-api/manifest'
 import { coreEventCatalog, describeApi, eventDescriptions, ownEventCatalog } from '@src/shared/extension-tools/catalog'
 import { JOURNAL_PAGE } from '@src/shared/contract/events/since'
-import { SINCE_LIMIT } from '@src/shared/extension-tools/events-since'
+import { eventsSinceInput, SINCE_LIMIT } from '@src/shared/extension-tools/events-since'
+import { sinceFits } from '@src/shared/extension-tools/events-since-page'
+import { isExtEventName } from '@src/shared/contract/events/extension'
 import { corePlugins } from '@src/shared/plugins'
 
 /** Eine API ohne Verbindung: Nur ihre Bereiche und Methoden zählen hier. */
@@ -92,4 +94,19 @@ describe('list_events beschreibt jedes Ereignis mit Erweiterung, Schema und Beis
 
 it('events_since nimmt höchstens eine Seite des Journals (architecture/126)', () => {
   expect(SINCE_LIMIT).toBe(JOURNAL_PAGE)
+})
+
+it('events_since nimmt jeden Namen des Katalogs und jeden eigenen, den isExtEventName nimmt (architecture/126)', () => {
+  expect(v.is(eventsSinceInput, { names: coreEventNames })).toBe(true)
+  const own = ['ext.a.b', `ext.${'z'.repeat(64)}.${'x-1'.repeat(21)}`, 'ext.my-ext2.count-9']
+  for (const name of own) {
+    expect(isExtEventName(name), name).toBe(true)
+    expect(v.is(eventsSinceInput, { names: [name] }), name).toBe(true)
+  }
+  for (const name of ['ext.1a.b', 'Ticket.created', 'ticket', '../x']) {
+    expect(v.is(eventsSinceInput, { names: [name] }), name).toBe(false)
+  }
+  // Der Form nach ein Name des Katalogs, aber keiner: Der Werkzeugsatz weist ihn ab.
+  expect(sinceFits({ names: ['ext.a'] })).toBe(false)
+  expect(sinceFits({ names: ['ticket.created', 'ext.zaehler.gezaehlt'] })).toBe(true)
 })
