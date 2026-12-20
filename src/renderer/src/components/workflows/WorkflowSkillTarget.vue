@@ -17,6 +17,7 @@ import {
   type SkillMode
 } from '../../workflows/skill-dialog'
 import DiffBody from '../ui/DiffBody.vue'
+import WorkflowSkillList from './WorkflowSkillList.vue'
 
 const props = defineProps<{ target: SkillTargetStatus; mode: SkillMode; checked: boolean; busy: boolean }>()
 defineEmits<{ toggle: [on: boolean] }>()
@@ -27,6 +28,12 @@ const locked = computed(() => targetLocked(props.target, props.mode))
 const rename = computed(() => (renamesFolder(props.target) ? props.target.rename : null))
 const changes = computed(() => rename.value?.changes ?? props.target.changes)
 const writing = computed(() => props.mode !== 'remove' && !locked.value)
+const renameTo = computed(() =>
+  writing.value && rename.value ? l.value.renameTo(skillFolderPath(props.target.target, rename.value.folder)) : ''
+)
+const errors = computed(() => (writing.value ? props.target.errors.map((error) => errorText(error, l.value)) : []))
+const hints = computed(() => (writing.value ? props.target.hints.map((hint) => hintText(hint, l.value)) : []))
+const removes = computed(() => (props.mode === 'remove' && !locked.value ? props.target.removes : []))
 </script>
 <template>
   <div class="skill-target" role="group" :aria-label="path" :data-target="target.target">
@@ -37,21 +44,11 @@ const writing = computed(() => props.mode !== 'remove' && !locked.value)
       </label>
       <span class="state" :class="target.status.state">{{ stateWords(target.status, l) }}</span>
     </div>
-    <p v-if="writing && rename" class="rename">
-      <code>{{ l.renameTo(skillFolderPath(target.target, rename.folder)) }}</code>
+    <p v-if="renameTo" class="rename">
+      <code>{{ renameTo }}</code>
     </p>
-    <div v-if="writing && target.errors.length" class="findings error">
-      <strong>{{ l.errors }}</strong>
-      <ul>
-        <li v-for="(error, i) in target.errors" :key="i">{{ errorText(error, l) }}</li>
-      </ul>
-    </div>
-    <div v-if="writing && target.hints.length" class="findings">
-      <strong>{{ l.hints }}</strong>
-      <ul>
-        <li v-for="(hint, i) in target.hints" :key="i">{{ hintText(hint, l) }}</li>
-      </ul>
-    </div>
+    <WorkflowSkillList :title="l.errors" :items="errors" error />
+    <WorkflowSkillList :title="l.hints" :items="hints" />
     <template v-if="writing">
       <p v-if="!changes.length" class="quiet">{{ l.noChanges }}</p>
       <div v-for="change in changes" :key="change.path" class="file">
@@ -66,14 +63,7 @@ const writing = computed(() => props.mode !== 'remove' && !locked.value)
         />
       </div>
     </template>
-    <div v-else-if="mode === 'remove' && !locked" class="findings">
-      <strong>{{ l.removes }}</strong>
-      <ul>
-        <li v-for="file in target.removes" :key="file">
-          <code>{{ file }}</code>
-        </li>
-      </ul>
-    </div>
+    <WorkflowSkillList :title="l.removes" :items="removes" code />
   </div>
 </template>
 <style scoped>
@@ -120,10 +110,6 @@ code {
 .quiet,
 .file-name {
   margin: 0;
-}
-.findings ul {
-  margin: 4px 0 0;
-  padding-left: 18px;
 }
 .file .diff {
   max-height: min(320px, 40vh);

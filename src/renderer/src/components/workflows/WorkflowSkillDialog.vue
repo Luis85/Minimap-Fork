@@ -5,12 +5,12 @@
  * Ein abweichender Ordner wird nur mit „Ersetzen“ überschrieben. Geschrieben wird erst auf Klick.
  */
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
-import { LANGUAGES, languageNames } from '../../../../shared/i18n'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowSkillDialog } from '../../composables/use-workflow-skill-dialog'
 import { confirmText, reasonText, skillFolderPath, type SkillMode } from '../../workflows/skill-dialog'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import WorkflowSkillLanguage from './WorkflowSkillLanguage.vue'
 import WorkflowSkillTarget from './WorkflowSkillTarget.vue'
 
 const props = defineProps<{ mode: SkillMode; id: string; version: string; name: string }>()
@@ -31,13 +31,15 @@ const notice = computed(() => {
   return ''
 })
 const danger = computed(() => props.mode === 'remove' || plan.value.replace)
-const failureTexts = computed(() =>
-  failures.value.map((item) => {
+const alerts = computed(() => [
+  ...(lost.value ? [l.value.reasons['write-failed']] : []),
+  ...failures.value.map((item) => {
     const target = targets.value.find((entry) => entry.target === item.target)
     const path = target ? skillFolderPath(target.target, target.folder) : item.target
     return path + ' · ' + reasonText(item.reason, l.value)
   })
-)
+])
+const blocked = computed(() => !plan.value.ready || busy.value || loading.value)
 const content = useTemplateRef('content')
 const stop = watch(loading, async (now) => {
   if (now) return
@@ -65,22 +67,7 @@ const stop = watch(loading, async (now) => {
         </button>
       </header>
       <div ref="content" class="content">
-        <div v-if="mode !== 'remove'" class="field">
-          <span id="workflow-skill-language" class="caption">{{ l.language }}</span>
-          <div class="segmented" role="group" aria-labelledby="workflow-skill-language">
-            <button
-              v-for="option in LANGUAGES"
-              :key="option"
-              type="button"
-              :lang="option"
-              :aria-pressed="language === option"
-              :disabled="busy"
-              @click="language = option"
-            >
-              {{ languageNames[option] }}
-            </button>
-          </div>
-        </div>
+        <WorkflowSkillLanguage v-if="mode !== 'remove'" v-model="language" :caption="l.language" :busy="busy" />
         <p v-if="notice" role="status" class="notice">{{ notice }}</p>
         <p v-if="changed" role="status" class="notice">{{ l.changed }}</p>
         <fieldset v-if="targets.length" class="targets" :aria-busy="loading">
@@ -95,21 +82,13 @@ const stop = watch(loading, async (now) => {
             @toggle="toggle(target.target, $event)"
           />
         </fieldset>
-        <div v-if="failureTexts.length || lost" role="alert" class="error">
-          <p v-if="lost">{{ l.reasons['write-failed'] }}</p>
-          <ul v-if="failureTexts.length">
-            <li v-for="text in failureTexts" :key="text">{{ text }}</li>
-          </ul>
-        </div>
+        <ul v-if="alerts.length" role="alert" class="error">
+          <li v-for="text in alerts" :key="text">{{ text }}</li>
+        </ul>
       </div>
       <footer class="dialog-actions">
         <button class="button quiet" type="button" :disabled="busy" @click="emit('close')">{{ l.cancel }}</button>
-        <button
-          type="submit"
-          class="button"
-          :class="danger ? 'danger' : 'primary'"
-          :disabled="!plan.ready || busy || loading"
-        >
+        <button type="submit" class="button" :class="danger ? 'danger' : 'primary'" :disabled="blocked">
           {{ confirmText(mode, plan.replace, l) }}
         </button>
       </footer>
@@ -152,8 +131,8 @@ form {
   border: 0;
   min-width: 0;
 }
-.error ul {
-  margin: 4px 0 0;
+ul.error {
+  margin: 0;
   padding-left: 18px;
 }
 </style>
