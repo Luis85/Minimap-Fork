@@ -21,13 +21,16 @@
  * (`startsAtOnce`) startet, was vor seinem Neustart lief (`enter`), was eben neu geladen wurde (`forget`, Q25), und was
  * auf `environment.opened` wartet, wenn ein Ordner, für den es gälte, schon offen ist: Das Ereignis kam vor dem Host.
  *
- * Aufrufe des eigenen Vertrags `ext.<id>.*` (Q20) reicht sie an den Host (`called`) und wartet auf `reply`. Im
- * abgesicherten Start (`safeMode`) startet sie nichts.
+ * Aufrufe des eigenen Vertrags `ext.<id>.*` (Q20) reicht sie an den Host (`called`) und wartet auf `reply`; ebenso
+ * Aufrufe einer Fähigkeit, die ein Haupt-Teil anbietet (`callCapability`, erweiterungen/35, Stellvertreter in
+ * `./host-capabilities.ts`). Wer die laufende Menge braucht, hört `onParts`. Im abgesicherten Start (`safeMode`)
+ * startet sie nichts.
  */
 import type { EventId } from '../../../shared/brands'
+import type { CapabilityName } from '../../../shared/capabilities/names'
 import type { CallReason } from '../../../shared/extension-api/own-contract'
 import { idOfInstance } from '../../../shared/extension-api/discover'
-import { SLOW_CONSUMER_EXIT } from '../../../shared/extension-api/host-process'
+import { HOST_ACTIVATE_MS, SLOW_CONSUMER_EXIT } from '../../../shared/extension-api/host-process'
 import { extensionHost, MAIN_PART_CHARS } from '../../../shared/contract/extension-host'
 import type { FailureReason } from '../../../shared/plugins/failure'
 import type { Connection } from '../../ports/connection'
@@ -50,6 +53,8 @@ export const CRASH_LIMIT = { crashes: 2, withinMs: 60_000 } as const
 export const SLOW_LIMIT = { disconnects: 2, withinMs: 60_000 } as const
 
 type Answer = { readonly output: unknown } | { readonly reason: CallReason }
+/** Der Aufruf erreichte den Host nie (erweiterungen/35): keine Instanz, keine Verbindung in der Frist. */
+type NotSent = { readonly reason: 'not-sent' }
 
 /** Ein laufender Host-Prozess, wie der Adapter ihn gibt (`HostHandle` in `adapters/electron/extension-host-port.ts`). */
 interface HostProcess extends Disposable {
@@ -104,9 +109,24 @@ export interface ExtensionHost extends Disposable {
   alive(): void
   /** Ruft `name` des eigenen Vertrags der Instanz `key`; ohne Instanz oder Host `not-running`. */
   call(key: string | undefined, name: string, input: unknown): Promise<Answer>
+  /**
+   * Ruft `method` der Fähigkeit `capability` bei der Instanz `key` (erweiterungen/35). Läuft die Instanz, aber der
+   * Host ist noch nicht verbunden, wartet es darauf, höchstens `HOST_ACTIVATE_MS`. `not-sent`, wenn der Aufruf den
+   * Host nie erreichte; danach `timeout` (`HOST_ACTIVATE_MS` ab dem Senden, auch wenn der Aufruf erst aktiviert) oder
+   * `not-running` (Absturz, Abbau).
+   */
+  callCapability(
+    key: string | undefined,
+    capability: CapabilityName,
+    method: string,
+    input: unknown
+  ): Promise<Answer | NotSent>
+  /** Meldet jede Änderung der Haupt-Teile, die laufen sollen: Start, Ende, Fehlschlag, Abschalten, Ordner zu. */
+  onParts(listener: (parts: readonly MainPart[]) => void): Disposable
 }
 
 const notRunning = { reason: 'not-running' } as const
+const notSent: NotSent = { reason: 'not-sent' }
 const signature = (parts: readonly MainPart[]) => parts.map(({ key, code }) => `${key}\n${code}`).join('\0')
 
 /** Ein Fehlschlag einer Instanz, mit dem Code, der scheiterte: Neuer Code versucht es neu. */
@@ -135,6 +155,51 @@ export function createExtensionHost(options: Options): ExtensionHost {
   let pinger: ReturnType<typeof setInterval> | undefined
   let silentSince: number | undefined
   let disposed = false
+  /** Wer auf die Verbindung des Hosts wartet (`callCapability`), und wer die laufende Menge hört (`onParts`). */
+  const awaiting = new Set<() => void>()
+  const partsListeners = new Set<(parts: readonly MainPart[]) => void>()
+
+  function partsChanged(): void {
+    for (const listener of [...partsListeners]) listener(current?.parts ?? [])
+    // Erst nach dem Abgleich: Ein Neustart (`stop`, dann `start`) lässt eine Instanz, die bleibt, weiter warten.
+    queueMicrotask(() => {
+      for (const check of [...awaiting]) check()
+    })
+  }
+
+  /**
+   * Die Verbindung des Hosts, höchstens `ms` gewartet, solange `wanted` gilt; ohne bis dahin, nach dem Abbau oder wenn
+   * `wanted` nicht mehr gilt, `undefined`.
+   */
+  function connected(ms: number, wanted: () => boolean): Promise<Connection | undefined> {
+    if (connection || disposed) return Promise.resolve(connection)
+    return new Promise((resolve) => {
+      const done = (to: Connection | undefined) => {
+        clearTimeout(timer)
+        awaiting.delete(check)
+        resolve(to)
+      }
+      const check = () => {
+        if (disposed || !wanted()) done(undefined)
+        else if (connection) done(connection)
+      }
+      const timer = setTimeout(() => done(undefined), ms)
+      awaiting.add(check)
+    })
+  }
+
+  /** Gibt den Aufruf an den Port und wartet höchstens `ms` auf `reply`; `settleAll` beendet ihn mit `not-running`. */
+  function sent(to: Connection, channel: string, payload: (call: number) => unknown, ms: number): Promise<Answer> {
+    const call = nextCall++
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        pending.delete(call)
+        resolve({ reason: 'timeout' })
+      }, ms)
+      pending.set(call, { resolve, timer })
+      to.send(channel, payload(call))
+    })
+  }
 
   function settleAll(): void {
     for (const [call, { resolve, timer }] of pending) {
@@ -151,6 +216,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
     current?.handle.dispose()
     current = undefined
     settleAll()
+    partsChanged()
   }
 
   /** Merkt den Fehlschlag der Instanz `key` mit dem Code, der scheiterte; das Fenster erfährt es leise. */
@@ -166,6 +232,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
     record(key, reason, current?.parts.find((one) => one.key === key)?.code)
     // Wer sie braucht, startete der Host nicht (Q22): ohne Neustart aus der Menge, wie sie jetzt gälte.
     if (current) current.parts = ordered(current.parts.filter((one) => one.key !== key))
+    partsChanged()
   }
 
   const ordered = (parts: readonly MainPart[]) => hostOrder(parts, options.core?.() ?? [])
@@ -211,6 +278,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
     const handle = options.start()
     const started = { handle, parts }
     current = started
+    partsChanged()
     handle.onExit((code, stderr) => {
       if (current !== started) return
       log.error('Erweiterungs-Host beendet', `Code ${code}${stderr ? `, stderr: ${stderr}` : ''}`)
@@ -282,6 +350,7 @@ export function createExtensionHost(options: Options): ExtensionHost {
       if (opened.kind !== 'extension-host' || !current) return
       connection = opened
       watch()
+      for (const check of [...awaiting]) check()
     },
     slowConsumer(cursor) {
       resume = cursor
@@ -319,16 +388,20 @@ export function createExtensionHost(options: Options): ExtensionHost {
     },
     call(key, name, input) {
       if (!connection || !key || !current?.parts.some((one) => one.key === key)) return Promise.resolve(notRunning)
-      const call = nextCall++
-      const sent = connection
-      return new Promise((resolve) => {
-        const timer = setTimeout(() => {
-          pending.delete(call)
-          resolve({ reason: 'timeout' })
-        }, HOST_TIMING.callMs)
-        pending.set(call, { resolve, timer })
-        sent.send(extensionHost.called.channel, { call, key, name, input })
-      })
+      return sent(connection, extensionHost.called.channel, (call) => ({ call, key, name, input }), HOST_TIMING.callMs)
+    },
+    async callCapability(key, capability, method, input) {
+      const runs = () => key !== undefined && (current?.parts.some((one) => one.key === key) ?? false)
+      if (!runs()) return notSent
+      const to = await connected(HOST_ACTIVATE_MS, runs)
+      // Während des Wartens kann die Instanz aus der Menge gefallen sein (aus, fehlgeschlagen, Ordner zu).
+      if (!to || !runs()) return notSent
+      const payload = (call: number) => ({ call, key, capability, method, input })
+      return sent(to, extensionHost.capability.channel, payload, HOST_ACTIVATE_MS)
+    },
+    onParts(listener) {
+      partsListeners.add(listener)
+      return { dispose: () => void partsListeners.delete(listener) }
     },
     dispose() {
       disposed = true

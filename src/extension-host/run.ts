@@ -6,7 +6,8 @@
  * Absturz gälte (`enter`); ein Bündel, das nicht lädt oder dessen `activate` länger als `HOST_ACTIVATE_MS` braucht,
  * meldet er (`failed`), und wer es nutzt, startet nicht (Q22); die übrigen starten weiter. Aufrufe des eigenen
  * Vertrags (`called`) beantwortet er mit `reply`, nach den Schemas der Erweiterung (`lazyExtension.handle`); auf
- * `ping` antwortet er mit `alive`, solange keine Endlosschleife ihn hält.
+ * `ping` antwortet er mit `alive`, solange keine Endlosschleife ihn hält. Aufrufe einer Fähigkeit des Kerns, die ein
+ * Haupt-Teil anbietet (`capability`, erweiterungen/35), beantwortet `./capabilities.ts` nach den Schemas des Kerns.
  *
  * Nach einer Trennung wegen `slow-consumer` (ADR 0027) gibt der Kern einen Cursor (`extension-host.cursor`): Sind alle
  * bereitgelegt, liest der Host damit nach (`./events.ts`): Handler bekommen, was dazwischen kam, und Auslöser starten.
@@ -24,6 +25,7 @@ import { HOST_ACTIVATE_MS } from '../shared/extension-api/host-process'
 import { lazyExtension } from '../shared/extension-api/lazy'
 import { readManifest } from '../shared/extension-api/manifest'
 import { hostActivation } from './activation'
+import { capabilityAnswers } from './capabilities'
 import { hostEvents, type HostEvents } from './events'
 
 /** Eine begrüßte Verbindung, wie `connectToCore` sie gibt. */
@@ -42,6 +44,9 @@ type CoreApi = ReturnType<typeof createApi>
 
 interface Running {
   readonly extension: ReturnType<typeof lazyExtension>
+  /** Die Fähigkeiten aus ihrem Manifest (erweiterungen/35) und ihr Protokoll. */
+  readonly offers: readonly string[]
+  readonly log: { error(message: string): void }
   dispose(): void
 }
 
@@ -97,7 +102,8 @@ async function prepareAll(
     const client = { extensionApi: core.extensionApi, extensionEvents: core.extensionEvents, events: gate }
     const made = createExtensionApi(client, { ...manifest, enter }, repeat)
     const extension = lazyExtension(() => load(part), made.api)
-    running.set(part.key, { extension, dispose: () => (extension.dispose(), made.dispose()) })
+    const dispose = () => (extension.dispose(), made.dispose())
+    running.set(part.key, { extension, offers: manifest.capabilities, log: made.api.logger, dispose })
     activation.add(
       {
         key: part.key,
@@ -140,6 +146,20 @@ export async function runHost(session: HostSession, load: (part: MainPart) => Pr
   area.onCalled((raw) => {
     const call = v.safeParse(extensionHost.called.value, raw)
     if (call.success) void answer(call.output.call, call.output.key, call.output.name, call.output.input)
+  })
+  const capability = capabilityAnswers({
+    async instance(key) {
+      await prepared
+      const one = running.get(key)
+      return one && { offers: one.offers, part: (name) => one.extension.part('capabilities', name), log: one.log }
+    },
+    activate: async (key) => (await prepared).activation.activate(key),
+    enter: (key) => area.enter({ key }),
+    reply: (call, answer) => area.reply({ call, answer })
+  })
+  area.onCapability((raw) => {
+    const call = v.safeParse(extensionHost.capability.value, raw)
+    if (call.success) capability(call.output)
   })
 
   const { activation, atOnce } = await prepared

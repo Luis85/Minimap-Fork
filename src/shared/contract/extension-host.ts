@@ -3,13 +3,15 @@
  * Verbindung der Art `extension-host` darf rufen, nie ein Fenster. Der Host holt die Haupt-Teile mit ihrem geprüften
  * Code (`parts`) und den Cursor zum Nachlesen (`cursor`), sagt vor dem Code einer Erweiterung, wem ein Absturz gilt (`enter`), meldet ein Bündel, das nicht
  * lädt (`failed`), beantwortet Aufrufe des eigenen Vertrags `ext.<id>.*` (`reply`) und Lebenszeichen (`alive`).
- * Vom Kern kommen die Aufrufe (`called`) und die Frage nach einem Lebenszeichen (`ping`).
+ * Vom Kern kommen die Aufrufe (`called`), die Aufrufe einer Fähigkeit des Kerns, die ein Haupt-Teil anbietet
+ * (`capability`, erweiterungen/35, Antwort ebenso über `reply`), und die Frage nach einem Lebenszeichen (`ping`).
  *
  * Eine Instanz heißt wie die Adresse ihrer Dateien: `<id>` aus den Nutzerdaten, `<id>.<scope>` aus einem vertrauten
  * Ordner (erweiterungen/11).
  */
 import * as v from 'valibot'
 import { eventIdSchema } from '../brands'
+import { CAPABILITY_NAMES } from '../capabilities/names'
 import { CALL_REASONS } from '../extension-api/own-contract'
 import { event, message, none, request } from './define'
 import { cliName } from './values'
@@ -71,6 +73,22 @@ export const extensionHost = {
   called: event(
     'extension-host.called',
     v.object({ call: callId, key: instanceKey, name: cliName, input: v.unknown() }),
+    host
+  ),
+  /**
+   * Ein Aufruf einer Methode der Fähigkeit `capability` (Seite `main`) bei der Instanz `key` (erweiterungen/35). Ein
+   * eigener Eintrag, damit er nie mit einem Namen des eigenen Vertrags zusammenfällt. Die Eingabe prüft der Host mit
+   * dem Schema der Fähigkeit; die Antwort kommt als `output` (ein Ergebnis der Fähigkeit) über `reply`.
+   */
+  capability: event(
+    'extension-host.capability',
+    v.object({
+      call: callId,
+      key: instanceKey,
+      capability: v.picklist(CAPABILITY_NAMES),
+      method: v.pipe(v.string(), v.maxLength(64), v.regex(/^[a-z][A-Za-z0-9]*$/)),
+      input: v.unknown()
+    }),
     host
   ),
   /** Ein Lebenszeichen, bitte: Bleibt `alive` aus, gilt der Host als hängend (Endlosschleife). */

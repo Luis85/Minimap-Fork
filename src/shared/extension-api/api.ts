@@ -13,7 +13,7 @@
  * oder eine Seite öffnet, und gibt ihr dann das Kontextobjekt (`ExtensionContext`) statt Composables im Setup
  * (`./lazy.ts`).
  */
-import type { EventId } from '../brands'
+import type { AbsolutePath, EventId } from '../brands'
 import type { ExtPayload } from '../contract/events/extension'
 import type { EventsApi } from '../contract/events/subscribe'
 import type { PublishReason } from '../contract/extension-events'
@@ -255,6 +255,19 @@ export interface ExtensionContext {
   own(dispose: () => void): void
 }
 
+/**
+ * `message-delivery` aus dem Haupt-Teil (erweiterungen/35): stellt eine Nachricht des Workflows einem Menschen zu.
+ * `uncertain`: vielleicht zugestellt (der Workflow meldet `unknown`); `unavailable`: sicher nicht (wie ohne Anbieter).
+ * Der Kern prüft Eingabe und Antwort mit den Schemas der Fähigkeit; eine ungültige Antwort gilt als `unavailable`.
+ */
+export interface MessageDeliveryOffer {
+  deliver(input: {
+    readonly environment: AbsolutePath
+    readonly text: string
+    readonly target: string
+  }): Promise<{ readonly value: { readonly threadId: string } } | Refusal<'uncertain' | 'unavailable'>>
+}
+
 /** Was ein Bündel einer Erweiterung exportiert (`export default defineExtension({ … })`). */
 export interface ExtensionModule {
   /** Läuft einmal beim ersten Gebrauch, vor dem ersten Befehl. */
@@ -274,11 +287,12 @@ export interface ExtensionModule {
   readonly contract?: readonly ExtensionEntry[]
   readonly handlers?: Readonly<Record<string, (input: never, context: ExtensionContext) => unknown>>
   /**
-   * Nur im Renderer-Teil: je Fähigkeit des Kerns aus `capabilities` des Manifests ihre Umsetzung (erweiterungen/26),
-   * etwa `'agent-directory'` mit `profiles()` und `defaults()`. Der Kern lädt das Bündel beim ersten Gebrauch und
-   * prüft jede Antwort mit den Schemas der Fähigkeit; die Typen der Umsetzungen folgen mit erweiterungen/35.
+   * Je Fähigkeit des Kerns aus `capabilities` des Manifests ihre Umsetzung, im Bündel der Seite der Fähigkeit: im
+   * Renderer-Teil etwa `'agent-directory'` mit `profiles()` und `defaults()` (erweiterungen/26), im Haupt-Teil
+   * `'message-delivery'` mit `deliver` (erweiterungen/35, über den Erweiterungs-Host). Der Kern lädt das Bündel beim
+   * ersten Gebrauch und prüft Eingabe und Antwort mit den Schemas der Fähigkeit.
    */
-  readonly capabilities?: Readonly<Record<string, object>>
+  readonly capabilities?: Readonly<Record<string, object>> & { readonly 'message-delivery'?: MessageDeliveryOffer }
   /** Läuft beim Abschalten, nach allem, was `own` bekam. */
   deactivate?(): void
 }

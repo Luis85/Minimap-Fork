@@ -1,0 +1,62 @@
+/**
+ * Fähigkeiten des Kerns, die ein Haupt-Teil anbietet, im Erweiterungs-Host (erweiterungen/35): Der Kern ruft über
+ * `extension-host.capability`, der Host antwortet über `reply` wie beim eigenen Vertrag. Geprüft wird mit den
+ * Schemas des Kerns (`checkedImpl`, `src/shared/capabilities/`), nicht mit denen des Bündels; der Hauptprozess prüft
+ * die Antwort mit denselben noch einmal (`src/main/ipc/plugins/host-capabilities.ts`).
+ *
+ * Was nie den Code der Methode erreicht, antwortet `unavailable` als Ergebnis der Fähigkeit: ein Name, den das Manifest
+ * der Instanz nicht nennt oder den nur der Kern anbietet (`userMayOffer`), eine Methode, die es nicht gibt, ein
+ * Bündel ohne Umsetzung; scheitert der Start (`activate`), ist das `load-failed`. Ungültige Eingabe, ungültige Antwort
+ * und ein Wurf werden in `checkedImpl` zu `unavailable`, nie zu einem Wurf. Der erste Aufruf startet die Instanz
+ * (erweiterungen/19); vor ihrem Code sagt der Host, wem ein Absturz gälte (`enter`).
+ *
+ * Ohne Node und Electron.
+ */
+import type * as v from 'valibot'
+import { checkedImpl } from '../shared/capabilities/checked'
+import { userMayOffer } from '../shared/capabilities/names'
+import type { callAnswer, extensionHost } from '../shared/contract/extension-host'
+
+type Call = v.InferOutput<typeof extensionHost.capability.value>
+type Answer = v.InferOutput<typeof callAnswer>
+
+/** Eine bereitgelegte Instanz, so weit eine Fähigkeit sie braucht. */
+interface Offering {
+  /** `capabilities` aus ihrem Manifest, wie der Host es las. */
+  readonly offers: readonly string[]
+  /** Die Umsetzung der Fähigkeit `name` aus ihrem Bündel (`lazyExtension.part`). */
+  part(name: string): Promise<{ readonly impl: unknown } | { readonly reason: string }>
+  readonly log: { error(message: string): void }
+}
+
+interface Options {
+  /** Die Instanz `key`, sobald alle bereitliegen; sonst `undefined`. */
+  instance(key: string): Promise<Offering | undefined>
+  /** Startet sie beim ersten Gebrauch (`hostActivation`); `false`, wenn sie nicht lädt oder hängt. */
+  activate(key: string): Promise<boolean>
+  enter(key: string): void
+  reply(call: number, answer: Answer): void
+}
+
+const unavailable: Answer = { output: { reason: 'unavailable' } }
+
+/** Beantwortet einen Aufruf `extension-host.capability`; wirft nie. */
+export function capabilityAnswers(options: Options): (call: Call) => void {
+  async function answer({ key, capability, method, input }: Call): Promise<Answer> {
+    const offering = await options.instance(key)
+    if (!offering || !offering.offers.includes(capability) || !userMayOffer(capability)) return unavailable
+    if (!(await options.activate(key))) return { reason: 'load-failed' }
+    options.enter(key)
+    const part = await offering.part(capability)
+    if ('reason' in part) return part.reason === 'disposed' ? { reason: 'not-running' } : unavailable
+    const impl: Readonly<Record<string, unknown>> | undefined = checkedImpl(capability, 'main', part.impl, offering.log)
+    // Nur eigene Methoden der Seite: `toString` und Verwandte aus dem Prototyp sind keine.
+    const run = impl && Object.hasOwn(impl, method) ? impl[method] : undefined
+    if (typeof run !== 'function') return unavailable
+    return { output: await (run as (input: unknown) => Promise<unknown>)(input) }
+  }
+  return (call) =>
+    void answer(call)
+      .catch((): Answer => ({ reason: 'failed' }))
+      .then((answered) => options.reply(call.call, answered))
+}

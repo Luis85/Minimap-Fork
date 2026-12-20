@@ -56,6 +56,7 @@ function built(withParts = true, open: readonly string[] = []) {
     release: vi.fn(),
     // Aus einem Ordner nur `<id>.f1`, aus dem Ordner `/projekt`.
     environmentOf: (key: string) => (key.endsWith('.f1') ? absolutePath('/projekt') : undefined),
+    keyOf: (id: string) => id,
     development
   }
   let slow: Parameters<Parameters<typeof extensionHostParts>[0]['liveEvents']['onSlowConsumer']>[0] = () => {}

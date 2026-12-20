@@ -9,86 +9,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { extensionHost as contract, MAIN_PART_CHARS } from '@src/shared/contract/extension-host'
 import { SLOW_CONSUMER_EXIT } from '@src/shared/extension-api/host-process'
 import type { MainPart } from '@src/main/ipc/plugins/user-extensions'
-import { createExtensionHost, CRASH_LIMIT, HOST_TIMING, SLOW_LIMIT } from '@src/main/ipc/plugins/extension-host'
+import { CRASH_LIMIT, HOST_TIMING, SLOW_LIMIT } from '@src/main/ipc/plugins/extension-host'
 import { eventIdOf } from '@src/shared/brands'
-import { fakeConnection, type FakeConnection } from '@tests/fakes/connection'
-import { readManifest } from '@src/shared/extension-api/manifest'
-import { probeManifest } from '@tests/support/user-probe'
-
-/** Ein Haupt-Teil; `nutzer>basis` nutzt `basis` (Manifest `uses`). */
-const part = (spec: string, code?: string, extra: Record<string, unknown> = {}): MainPart => {
-  const [key = spec, uses = ''] = spec.split('>')
-  const id = key.split('.')[0] ?? key
-  // Ein gültiges Manifest: Die Aufsicht trägt es in das Register ein (erweiterungen/19).
-  const read = readManifest(probeManifest(id, { uses: uses ? uses.split(',') : [], ...extra }))
-  if ('reason' in read) throw new Error(`manifest:${read.issues.join(',')}`)
-  const { manifest } = read
-  return { key, id, manifest, code: code ?? `code ${key}` }
-}
-
-/** Ein Host-Prozess zum Nachspielen: `exit` beendet ihn von selbst, wie ein Absturz. */
-function fakeHosts() {
-  const started: Array<{ dispose: ReturnType<typeof vi.fn>; exit(code: number): void }> = []
-  const start = vi.fn(() => {
-    let listener: ((code: number, stderr: string) => void) | undefined
-    const handle = {
-      dispose: vi.fn(),
-      onExit: (next: (code: number, stderr: string) => void) => void (listener = next),
-      exit: (code: number) => listener?.(code, 'stderr am Ende')
-    }
-    started.push(handle)
-    return handle
-  })
-  return { start, started }
-}
-
-function supervised(
-  keys: string[],
-  {
-    safeMode = false,
-    disabled = [] as string[],
-    core = [] as string[],
-    environmentOpen = (_key: string): boolean => false
-  } = {}
-) {
-  let off = disabled
-  const hosts = fakeHosts()
-  const notify = vi.fn()
-  const log = { error: vi.fn(), info: vi.fn() }
-  let parts = keys.map((key) => part(key))
-  let reads = async (): Promise<readonly MainPart[]> => parts
-  const host = createExtensionHost({
-    start: hosts.start,
-    parts: () => reads(),
-    disabled: () => off,
-    safeMode,
-    core: () => core,
-    environmentOpen,
-    notify,
-    log
-  })
-  let connection: FakeConnection | undefined
-  /** Der zuletzt gestartete Host verbindet sich. */
-  const connect = () => {
-    connection = fakeConnection(`extension-host:${hosts.started.length}`, 'extension-host')
-    host.opened(connection)
-    return connection
-  }
-  return {
-    host,
-    hosts,
-    notify,
-    log,
-    connect,
-    connection: () => connection,
-    setParts: (next: string[]) => void (parts = next.map((key) => part(key))),
-    setCode: (key: string, code: string) =>
-      void (parts = parts.map((one) => (one.key === key ? part(key, code) : one))),
-    setDisabled: (next: string[]) => void (off = next),
-    /** Die Haupt-Teile liefert ab jetzt `read`, etwa ein Versprechen, das der Test später erfüllt. */
-    setRead: (read: () => Promise<readonly MainPart[]>) => void (reads = read)
-  }
-}
+import { part, supervised } from '@tests/fakes/extension-host'
 
 beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
