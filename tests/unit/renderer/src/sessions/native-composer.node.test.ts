@@ -41,6 +41,13 @@ describe('Tasten im Feld (infrastructure/27)', () => {
     expect(composerKey({ ...enter, isComposing: true }, true, true)).toBe('none')
   })
 
+  it('Enter während einer Eingabemethode sendet nie: isComposing oder keyCode 229 (native-agent-sessions/59)', () => {
+    expect(composerKey({ ...enter, isComposing: true }, false, true)).toBe('none')
+    expect(composerKey({ ...enter, keyCode: 229 }, false, true)).toBe('none')
+    expect(composerKey({ ...enter, keyCode: 229 }, false, false)).toBe('none')
+    expect(composerKey({ ...enter, keyCode: 13 }, false, true)).toBe('send')
+  })
+
   it('ist die Auswahl nach @ offen, gehört ihr jede Taste', () => {
     expect(composerKey(enter, true, true)).toBe('picker')
     expect(composerKey({ ...enter, key: 'ArrowDown' }, true, false)).toBe('picker')
