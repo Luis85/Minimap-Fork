@@ -24,9 +24,9 @@ Nachtrag vom 20.12.2026, nach der Freigabe: Hinter den fünf Beispielen stehen e
 | Workflow | Skill | Was er zeigt |
 |---|---|---|
 | [UI-Clickdummy](clickdummy.html#de&edit=5) | `ui-clickdummy` | parallele Prüfung, Abnahme mit Rücksprung, Teilprozess „Feature umsetzen“ |
-| [Ticket umsetzen](clickdummy.html#de&edit=6) | `implement-ticket` | Worktree-Befehl, zwei Writer parallel, Schleife bei offenen Befunden |
+| [Ticket umsetzen](clickdummy.html#de&edit=6) | `implement-ticket` | Worktree-Befehl, zwei Writer parallel, offene Befunde gehen über „Befunde beheben“ zurück ins Review |
 | [Feature umsetzen](clickdummy.html#de&edit=7) | `implement-feature` | Wellen als Teilprozess, drei Reviewer parallel, [laufend als #35](clickdummy.html#de&run=35) |
-| [An Autopilot übergeben](clickdummy.html#de&edit=8) | `ready-for-orchestrator` | Bestätigung mit Rücksprung, Commit, Merge-Frage |
+| [An Autopilot übergeben](clickdummy.html#de&edit=8) | `ready-for-orchestrator` | Bestätigung mit Rücksprung, Commit, „Merge entscheiden“ |
 | [Produktreview](clickdummy.html#de&edit=9) | `product-review` | drei Perspektiven, zwei Enden („Nur Bericht“) |
 | [Integrationsreview](clickdummy.html#de&edit=10) | `integration-review` | nur lesend, Gegenprüfung nach der Parallelphase, [abgeschlossen als #34](clickdummy.html#de&run=34) |
 | [Fundament-Review](clickdummy.html#de&edit=11) | `foundation-review` | Baseline-Befehl, Recherche neben Reviewern, Teilprozess „Plan umsetzen“ |
@@ -48,7 +48,7 @@ Nachtrag vom 20.12.2026, nach der Freigabe: Hinter den fünf Beispielen stehen e
 
 [Änderungen](clickdummy.html#de&dialog=proposal) · [Version vergleichen](clickdummy.html#de&dialog=diff) · [Agenten](clickdummy.html#de&dialog=agents) · [Aufgabentest](clickdummy.html#de&dialog=test) · [Wiederherstellung](clickdummy.html#de&run=42&dialog=respond:7) · [Abbruch](clickdummy.html#de&run=42&dialog=cancelrun) · [Bericht](clickdummy.html#de&run=42&dialog=report) · [Archiv statt Löschen](clickdummy.html#de&dialog=remove)
 
-Direkte Einstiege erzeugen jeweils frische Beispieldaten. Antworten zum Abgleich und zur Freigabe erfordern eine bewusste Auswahl. Esc schließt den Dialog. In schmalen Fenstern lässt sich der Inspektor mit dem Kreuz ausblenden.
+Direkte Einstiege erzeugen jeweils frische Beispieldaten. Breite Workflows öffnen ohne Inspektor, damit sie lesbar eingepasst sind; das Symbol rechts in der zweiten Leiste blendet ihn ein. Antworten zum Abgleich und zur Freigabe erfordern eine bewusste Auswahl. Esc schließt den Dialog. In schmalen Fenstern lässt sich der Inspektor mit dem Kreuz ausblenden.
 
 ## Grenzen der Simulation
 

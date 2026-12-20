@@ -4,6 +4,13 @@ Stand 20.12.2026 · `impeccable critique`, zwei getrennte Prüfungen (A: Designr
 
 **Ergebnis: 22/40, „Acceptable“.** Die Bibliothek, die Dialoge und der Entscheidungsdialog halten das Designsystem. Auf der Arbeitsfläche liest man einen Skill-Workflow aber nur als Folge gleicher Kästen: Typ, Agent, Skill, Befehl und Bedingungen verschwinden bei der Zoomstufe, auf die die Ansicht einpasst. Die wichtigsten Lücken liegen im Editor selbst (Abschnitt [Editor-Bedarf](#editor-bedarf)): Aufrufe anderer Workflows, Parallelität über eine Liste, menschliche Aufgaben mit benannten Ausgängen und typisierte Eingaben.
 
+**Nachtrag 20.12.2026:** Die Befunde des Clickdummys F1, F3, F5, F12, F13 (Daten), F14, F15, F16, F23, F26, F28, F29, F31 und F33 sind im Clickdummy behoben (Commit „Clickdummy poliert nach Review“). Offen bleiben:
+- Bei kompaktem Zoom brechen lange Einzelwörter mitten im Wort um („Kundensti-mme“).
+- In Eintrag 15 kreuzt bei 1030 px im Simulationsmodus eine Linie die Beschriftung „Aufteilen“.
+- Im Kompaktmodus fehlen Agentzeile und Befehlskopf.
+
+Die Befunde der Art EDITOR stehen als Tickets 37–50 im Backlog.
+
 ## Gesehen und abgeleitet
 
 - **Gerendert (A):**
