@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 31: Skill-Ordner schreiben, Zustände und Entfernen
 
 **What to build:** Der Hauptprozess liest den Zustand jedes Ziels (`.claude/skills/<name>/`, `.agents/skills/<name>/`), schreibt nach bestätigtem Diff und entfernt nur Ordner mit Marker, nach ADR 0035.
@@ -26,6 +30,8 @@ Plan: [workflows-als-skills](../specs/workflows-als-skills.md) · S1, S4, S5, S1
   - Prüfung: standard · Umbenennung, dann Zustand und Umbenennen nach Klick · manual
 
 ## Comments
+
+20.12.2026 · Gebaut in Welle 3 (`4dced1be5` … `4d523abb8`), Prüfung am Ende. `outdated` heißt: Markerfassung weicht von der angefragten Fassung ab; der Dialog (32) übergibt die neueste veröffentlichte Fassung und immer die Sprache. Ein Ordner mit Binärdatei oder Link gilt als fremd. Ohne gültige Fassung liefert der Zustand `not-published` mit `removable`.
 
 20.12.2026 · Manuelle Prüfung (Person, Prüftiefe critical): in der App eine Skill-Datei zwischen Diff und Bestätigung ändern und sehen, dass nichts geschrieben wird; danach prüfen, dass unter `.claude/` und `.agents/` nur die eigenen Ordner neu sind.
 
