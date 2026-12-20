@@ -234,7 +234,8 @@ describe('Ableitungen im Bestand (Ticket 64)', () => {
     await restarted.close()
   })
 
-  it('hebt einen Bestand der vorigen Fassung an', async () => {
+  // Mehrere Bestände nacheinander anlegen und öffnen dauert unter Windows in CI länger als 5 s.
+  it('hebt einen Bestand der vorigen Fassung an', { timeout: 30_000 }, async () => {
     const step = SCHEMA_STEPS.findIndex((statements) =>
       statements.some((sql) => sql.includes('CREATE TABLE derivations'))
     )

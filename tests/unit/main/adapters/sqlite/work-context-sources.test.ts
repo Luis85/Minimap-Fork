@@ -311,21 +311,26 @@ describe('Wissensquellen im Bestand (Ticket 63)', () => {
     await store.close()
   })
 
-  it('hebt einen Bestand der vorigen Fassung an und hält Quellen über einen Neustart', async () => {
-    // Der Bestand vor dem Schritt der Wissensquellen, wo immer er nach weiteren Schritten steht.
-    const step = SCHEMA_STEPS.findIndex((statements) =>
-      statements.some((sql) => sql.includes('CREATE TABLE session_sources'))
-    )
-    const { projectId, id } = legacyStore(path, SCHEMA_STEPS.slice(0, step), here, [])
-    const store = storeAt(path)
-    expect(await projectOf(store, here)).toBe(projectId)
-    valueOf(await store.linkSource(projectId, 's1', id))
-    await store.close()
-    const check = new DatabaseSync(path, { readOnly: true })
-    expect(check.prepare('PRAGMA user_version').get()).toEqual({ user_version: SCHEMA_STEPS.length })
-    check.close()
-    const restarted = storeAt(path)
-    expect((await view(restarted, projectId)).sources).toMatchObject([{ contextId: id, mode: 'dynamic' }])
-    await restarted.close()
-  })
+  // Mehrere Bestände nacheinander anlegen und öffnen dauert unter Windows in CI länger als 5 s.
+  it(
+    'hebt einen Bestand der vorigen Fassung an und hält Quellen über einen Neustart',
+    { timeout: 30_000 },
+    async () => {
+      // Der Bestand vor dem Schritt der Wissensquellen, wo immer er nach weiteren Schritten steht.
+      const step = SCHEMA_STEPS.findIndex((statements) =>
+        statements.some((sql) => sql.includes('CREATE TABLE session_sources'))
+      )
+      const { projectId, id } = legacyStore(path, SCHEMA_STEPS.slice(0, step), here, [])
+      const store = storeAt(path)
+      expect(await projectOf(store, here)).toBe(projectId)
+      valueOf(await store.linkSource(projectId, 's1', id))
+      await store.close()
+      const check = new DatabaseSync(path, { readOnly: true })
+      expect(check.prepare('PRAGMA user_version').get()).toEqual({ user_version: SCHEMA_STEPS.length })
+      check.close()
+      const restarted = storeAt(path)
+      expect((await view(restarted, projectId)).sources).toMatchObject([{ contextId: id, mode: 'dynamic' }])
+      await restarted.close()
+    }
+  )
 })
