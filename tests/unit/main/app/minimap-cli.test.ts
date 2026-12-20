@@ -4,7 +4,14 @@
  */
 import { resolve } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { callerScope, createAgentApiGate, createAgentDoor, type OperationHandlers } from '@src/main/agent-api'
+import {
+  callerScope,
+  createAgentApiGate,
+  createAgentDoor,
+  type DoorCallerOf,
+  type OperationHandlers
+} from '@src/main/agent-api'
+import type { AccessVerdict } from '@src/shared/agent-api/access'
 import { runMinimapCli, type MinimapCliRun } from '@src/main/app/minimap-cli'
 import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
@@ -25,10 +32,13 @@ async function withApp(verdict: 'ok' | 'pending' = 'ok') {
   const gate = createAgentApiGate({
     operations: EXAMPLE_OPERATIONS,
     handlers,
-    access: { check: () => (verdict === 'ok' ? { ok: true, level: 'see' } : { reason: 'access-pending' }) }
+    access: {
+      check: (): AccessVerdict =>
+        verdict === 'ok' ? { ok: true, level: 'see' } : { reason: 'access-pending', askable: true }
+    }
   })
-  const callerOf = vi.fn(({ agentToken, clientToken }: { agentToken?: string; clientToken?: string }) =>
-    agentToken === 'mma_gut' ? ownAgent : clientToken === 'mmc_gut' ? codex : ({ reason: 'no-caller' } as const)
+  const callerOf = vi.fn<DoorCallerOf>(({ agentToken, clientToken }) =>
+    agentToken === 'mma_gut' ? ownAgent : clientToken === 'mmc_gut' ? codex : { reason: 'no-caller' }
   )
   const asked: object[] = []
   const answer = createAgentDoor({ gate, callerOf })

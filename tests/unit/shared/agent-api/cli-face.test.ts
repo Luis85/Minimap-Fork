@@ -15,7 +15,12 @@ import {
   kebabOf,
   parseCli
 } from '@src/shared/agent-api/cli-face'
-import { AGENT_API_REASONS, AGENT_API_VERSION, defineOperation } from '@src/shared/agent-api/define-operation'
+import {
+  AGENT_API_REASONS,
+  AGENT_API_VERSION,
+  defineOperation,
+  type AgentOperation
+} from '@src/shared/agent-api/define-operation'
 import { refusedReply } from '@src/shared/agent-api/door-frames'
 import { messagesFor } from '@src/shared/i18n'
 import { EXAMPLE_OPERATIONS } from '@tests/support/agent-api-example'
@@ -40,6 +45,7 @@ const shown = defineOperation({
   description: 'Shows more.'
 })
 const CATALOG = [...EXAMPLE_OPERATIONS, shown] as const
+const REAL: readonly AgentOperation[] = AGENT_OPERATIONS
 
 describe('Befehle aus dem Katalog', () => {
   for (const [name, catalog] of [
@@ -204,10 +210,7 @@ describe('Ausgabe', () => {
   })
 
   it('jeder allgemeine Grund und jeder Grund einer Operation hat ein Wort in beiden Sprachen', () => {
-    const reasons = new Set<string>([
-      ...AGENT_API_REASONS,
-      ...AGENT_OPERATIONS.flatMap((operation) => [...operation.reasons])
-    ])
+    const reasons = new Set<string>([...AGENT_API_REASONS, ...REAL.flatMap((operation) => [...operation.reasons])])
     for (const reason of reasons) {
       expect(de.reasons[reason], reason).toBeTruthy()
       expect(en.reasons[reason], reason).toBeTruthy()

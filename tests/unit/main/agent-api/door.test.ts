@@ -89,10 +89,10 @@ describe('Lokale Tür der Agenten-API', () => {
   })
 
   it('reicht die Gründe des Tors weiter: unbekannte Operation, Eingabe, Zugriff, Fach', async () => {
-    const { door } = setup(() => ({ reason: 'access-pending' }))
+    const { door } = setup(() => ({ reason: 'access-pending', askable: true }))
     expect(await door(frame({ operation: 'demo.weg' }))).toMatchObject({ reason: 'unknown-operation' })
     expect(await door(frame({ input: { text: 1 } }))).toMatchObject({ reason: 'invalid-input' })
-    expect(await door(frame())).toMatchObject({ reason: 'access-pending' })
+    expect(await door(frame())).toMatchObject({ reason: 'access-pending', askable: true })
     expect(await door(frame({ operation: 'demo.peek', input: {} }))).toMatchObject({ reason: 'no-window' })
   })
 
@@ -112,7 +112,7 @@ describe('Lokale Tür der Agenten-API', () => {
   })
 
   it('kein Token steht in einer Antwort', async () => {
-    const { door } = setup(() => ({ reason: 'no-access' }))
+    const { door } = setup(() => ({ reason: 'no-access', askable: false }))
     expect(JSON.stringify(await door(frame()))).not.toContain('mma_gut')
   })
 

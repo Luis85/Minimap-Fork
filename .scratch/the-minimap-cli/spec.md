@@ -19,6 +19,15 @@ Aus der Produktrecherche vom 2026-12-10 (lokal unter `docs/research/`, nicht ver
 
 Die CLI ist ein Gesicht der Agenten-API: ein Katalog von Operationen nach Anwendungsfällen, aus dem CLI-Befehle und MCP-Werkzeuge abgeleitet werden. Entwurf, Exitcodes, JSON-Hülle und offene Entscheidungen D1–D7 in [agenten-zugriff/specs/agenten-api.md](../agenten-zugriff/specs/agenten-api.md), Bau in [agenten-zugriff/16](../agenten-zugriff/issues/16-cli-gesicht-und-lokale-tuer.md).
 
+## Gebaut: CLI-Gesicht und lokale Tür (2026-12-20)
+
+Das Programm `minimap` und die lokale Tür sind gebaut ([agenten-zugriff/16](../agenten-zugriff/issues/16-cli-gesicht-und-lokale-tuer.md)).
+- **Entwurf:** [agenten-api.md](../agenten-zugriff/specs/agenten-api.md), Abschnitte „Schichten“ (CLI-Gesicht), „Lokale Tür für die CLI“ und „Abbildung der Gründe“.
+- **Entscheidungen:** Q4 und Q5 in [agenten-zugriff/spec.md](../agenten-zugriff/spec.md#entscheidungen-grilling-2026-12-20). Die Tür spricht nur den Katalog, mit eigener Fassung. Das Programm ist ein eigenes Node-SEA-Programm.
+- **ADR:** [ADR 0034](../../docs/adr/0034-agenten-api-nach-anwendungsfaellen.md) und der Nachtrag „Die lokale Tür der Agenten-API“ in [ADR 0024](../../docs/adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md).
+
+Offen bleiben die Operationen ohne App (`needsApp: false`) und das Lesen und Schreiben von Features, Tickets und Sessions aus den Hinweisen oben. Dazu gehört je ein Anwendungsfall im Katalog.
+
 ## Tickets
 
 [issues/](issues/)

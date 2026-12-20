@@ -103,3 +103,23 @@ Der Abschnitt „Auth“ schloss TCP im ausgelieferten Build aus („Kein TCP im
 **Warum.** Claude Code, Codex und Gemini CLI sprechen MCP nur über stdio oder HTTP, nicht über Pipe oder Socket. Ein Eintrag im Projekt (ADR 0028) muss auf jedem Rechner derselben Mannschaft gelten, ohne Pfad zu einem Programm; dafür taugt nur eine Adresse mit einem Wert aus der Umgebung. Ein Token je Start würde die Konfiguration jedes Clients bei jedem Start der App brechen, und die Einträge ließen sich nicht ins Repository legen. Das Geheimnis liegt darum auf dem Rechner, der Eintrag im Projekt nennt nur die Variable.
 
 **Grenze.** Jedes Programm desselben Betriebssystemkontos kann die Tokendatei lesen, wie es die Pipe des Studios und die Dateien der Inbox auch lesen können (dieselbe lokale Vertrauensgrenze). Fernzugriff bleibt kein Ziel.
+
+## Nachtrag vom 20. Dezember 2026: Die lokale Tür der Agenten-API
+
+[ADR 0034](0034-agenten-api-nach-anwendungsfaellen.md) (agenten-zugriff Q4, D4) beantwortet architecture/116 für die CLI. Gebaut mit agenten-zugriff/16. Der lokale Client aus dem Abschnitt „Auth“ ist damit **keine** Verbindung des internen Vertrags. Er ist eine eigene Tür, die nur den Katalog der Agenten-API spricht.
+
+- **Was sie spricht.** Eine Zeile JSON je Anfrage, `{ apiVersion, operation, input, tokens: { agent?, client? }, folder? }`. Zurück kommt eine Zeile, die Hülle `{ apiVersion, ok, result | reason }` mit Textfassung (`src/shared/agent-api/door-frames.ts`). Es gibt kein `hello`, kein `build` und keinen Kanal des Vertrags. Die Fassung ist `AGENT_API_VERSION`. Eine andere Hauptnummer ergibt `api-version-mismatch`, bevor der Rest des Rahmens zählt. Hinter der Tür liegt dasselbe Tor wie am MCP-Endpunkt (`src/main/agent-api/door.ts`, `gate.ts`): Operation, Aufrufer, Eingabe, Ziel und Zugriff.
+- **Wann sie offen ist.** Immer, solange die App läuft, auch wenn der MCP-Endpunkt aus ist. Die Tür endet mit der App. Ohne laufende App antwortet die CLI sofort `app-not-running` (Exitcode 5) und startet die App nie.
+- **Adresse.** Bei jedem Start gibt es eine neue zufällige Adresse. Sie steht in `userData/agent-api/door.json` (Ordner 0700, Datei 0600). Sessions, die Minimap startet, bekommen sie zusätzlich als `MINIMAP_AGENT_DOOR`.
+  - Windows: eine benannte Pipe `\\.\pipe\minimap-agent-api-<uuid>`.
+  - macOS und Linux: ein Socket 0600 in einem neuen Ordner 0700 unter dem Temp-Ordner (Grenze der Pfadlänge von Sockets).
+
+  Beim Beenden löscht die App die Datei, aber nur, wenn sie noch diese Tür nennt. Eine liegen gebliebene Datei nach einem Absturz ergibt `app-not-running`.
+- **Auth, ehrlich gesagt.** Die Tür selbst gibt keinen Zugriff. Wer etwas darf, sagen allein die vorgelegten Tokens.
+  - Das Token je Session (`MINIMAP_AGENT_TOKEN`) und das Client-Token (`MINIMAP_CLIENT_TOKEN`) erkennt dieselbe Funktion wie bei MCP (`callerOfTokens`, Weg `cli`). Danach prüft das Register der Zugriffe.
+  - Ein Ordner in der Anfrage (`--folder`) ändert die Umgebung des Aufrufers nicht.
+  - Ein eigenes Token der Tür, wie es der Abschnitt „Auth“ vorsah, entfällt. Die Tokens der Agenten-API tragen die Berechtigung schon.
+  - Unix: Socket und Ordner gehören nur dem Nutzer.
+  - Windows: Node kann die Zugriffsliste der Pipe nicht enger setzen, es gilt die Vorgabe von Windows (andere Konten nur lesen, also keine Anfrage). Der zufällige Name steht nur in der Datei unter `%APPDATA%`, die nur dem Nutzer gehört. libuv legt die erste Instanz mit `FILE_FLAG_FIRST_PIPE_INSTANCE` an, ein anderer Prozess kann den Namen darum nicht vorher belegen.
+  - Eine DACL nur für den Nutzer, wie im Abschnitt „Auth“ verlangt, ist das nicht. Die Grenze bleibt dieselbe wie bei der Pipe des Studios und der Tokendatei des Endpunkts: das eigene Betriebssystemkonto.
+- **Programm.** `minimap` ist ein eigenes Node-SEA-Programm wie `inbox` (`npm run build:cli`, `bin/minimap` im Paket). Es kennt Katalog, Tür und Wörter. Befehle, Flags und Hilfe leitet es aus dem Katalog ab (`src/shared/agent-api/cli-face.ts`, `src/main/app/minimap-cli.ts`).
