@@ -15,6 +15,8 @@ export interface OutputHooks {
   quota?(data: unknown): void
   control(data: unknown): void
   activity(item: Tool): void
+  /** Überlegung des Modells (native-agent-sessions/56): leerer Text heißt Beginn oder Ende. */
+  reasoning?(text: string, redacted?: true): void
   usage?(value: { used: number; limit: number } | null): void
   settled?(actionId: string): void
   denied?(actionId: string): boolean

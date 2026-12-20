@@ -1,6 +1,7 @@
 import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { createBlockPlacement, type BlockRow } from './native-block-timeline'
+import { createReasoningPlacement, type ReasoningRow } from './native-reasoning-timeline'
 
 type ToolEvent = Extract<NativeEvent, { kind: 'tool' }>
 type Tool = ToolEvent['tool']
@@ -15,6 +16,7 @@ export type NativeRow =
     }
   | EventRow
   | BlockRow
+  | ReasoningRow
 
 // Nur eine bestätigte Wiederholung desselben Befehls im selben Ordner kann dessen Fehler aufheben.
 function checks() {
@@ -54,8 +56,10 @@ export function createTimeline(rows: NativeRow[]) {
   let cwd: Extract<NativeEvent, { kind: 'started' }>['config']['cwd'] | undefined
   let results = checks()
   const blocks = createBlockPlacement(rows)
+  const reasoning = createReasoningPlacement(rows)
   function reset() {
     blocks.reset()
+    reasoning.reset()
     positions.clear()
     running.clear()
     results = checks()
@@ -94,6 +98,9 @@ export function createTimeline(rows: NativeRow[]) {
   }
   function activity(event: NativeEvent) {
     if (event.kind === 'context-usage') return
+    if (event.kind === 'reasoning') return reasoning.place(event)
+    reasoning.close(ended(event) && event.kind !== 'completed' ? 'interrupted' : 'done')
+    if (event.kind === 'text-delta') return
     if (event.kind === 'started') {
       reset()
       blocks.start(event)

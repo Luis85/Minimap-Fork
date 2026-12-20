@@ -4,6 +4,9 @@ import type { contextUsage } from './context-usage'
 
 const block = v.object({ type: v.string() })
 const textBlock = v.object({ text: v.string() })
+const thinkingText = v.object({ thinking: v.string() })
+/** Empfängt die Überlegung: leerer Text heißt Beginn oder Ende, `redacted` eine verschlüsselte Überlegung. */
+export type Think = (text: string, redacted?: true) => void
 const streaming = v.object({
   uuid: v.optional(v.string()),
   event: v.object({
@@ -20,9 +23,15 @@ const message = v.object({
 type Actions = ReturnType<typeof activities>
 
 /** Textdeltas sofort zeigen. Die CLI sendet denselben Block danach nochmals als assistant. */
-export function messages(actions: Actions, send: (text: string) => void, context: ReturnType<typeof contextUsage>) {
+export function messages(
+  actions: Actions,
+  send: (text: string) => void,
+  context: ReturnType<typeof contextUsage>,
+  think: Think = () => undefined
+) {
   let partial = ''
   let answered = false
+  const thought = thinking(think)
   const received = new Set<string>()
   function duplicate(role: string, uuid: string | undefined) {
     if (!uuid) return false
@@ -49,11 +58,13 @@ export function messages(actions: Actions, send: (text: string) => void, context
   function start(data: unknown) {
     const read = v.safeParse(block, data)
     if (!read.success) return false
+    thought.close()
     switch (read.output.type) {
       case 'tool_use':
         return actions.use(data, true)
       case 'thinking':
       case 'redacted_thinking':
+        thought.open(read.output.type === 'redacted_thinking')
         return true
       case 'text':
         return text(data, true)
@@ -68,10 +79,12 @@ export function messages(actions: Actions, send: (text: string) => void, context
     const event = read.output.event
     if (event.type === 'message_start' || event.type === 'message_delta') context.partial(data)
     if (event.type === 'content_block_start') return start(event.content_block)
+    if (event.type === 'content_block_stop') thought.close()
     // message_delta enthält z.B. nur stop_reason, ohne delta.type.
     if (event.type !== 'content_block_delta') return true
     const delta = v.safeParse(block, event.delta)
     if (!delta.success) return false
+    if (delta.output.type === 'thinking_delta') return thought.delta(event.delta)
     return delta.output.type !== 'text_delta' || text(event.delta, true)
   }
   function complete(data: unknown, user: boolean, rawOutput: unknown) {
@@ -90,6 +103,7 @@ export function messages(actions: Actions, send: (text: string) => void, context
         return user || text(data, false)
       case 'thinking':
       case 'redacted_thinking':
+        if (!user) thought.complete(data, read.output.type === 'redacted_thinking')
         return !user
       default:
         return false
@@ -110,4 +124,39 @@ export function messages(actions: Actions, send: (text: string) => void, context
     return content.every((item) => complete(item, user, rawOutput))
   }
   return { stream, accept, answered: () => answered }
+}
+
+/**
+ * Die CLI sendet einen gestreamten Block danach nochmals vollständig; nur ein ungestreamter Block zählt dann.
+ * Die Signatur bleibt beim Anbieter.
+ */
+function thinking(think: Think) {
+  let open: { redacted: boolean } | undefined
+  let streamed = 0
+  const emit = (text: string, redacted: boolean) => (redacted ? think(text, true) : think(text))
+  return {
+    open(redacted: boolean) {
+      open = { redacted }
+      streamed++
+      emit('', redacted)
+    },
+    delta(data: unknown) {
+      const read = v.safeParse(thinkingText, data)
+      if (!read.success) return false
+      if (open && !open.redacted && read.output.thinking) emit(read.output.thinking, false)
+      return true
+    },
+    close() {
+      if (open) emit('', open.redacted)
+      open = undefined
+    },
+    complete(data: unknown, redacted: boolean) {
+      if (streamed > 0) {
+        streamed--
+        return
+      }
+      const read = v.safeParse(thinkingText, data)
+      emit(!redacted && read.success ? read.output.thinking : '', redacted)
+    }
+  }
 }

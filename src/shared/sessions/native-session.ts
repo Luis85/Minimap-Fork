@@ -74,6 +74,15 @@ export const nativeEvent = v.variant('kind', [
     kind: v.literal('text-delta'),
     text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(100000))
   }),
+  // Überlegung des Modells (native-agent-sessions/56): leerer Text markiert Beginn oder Ende, `redacted` eine
+  // verschlüsselte Überlegung, die nur als Wort und Dauer erscheint. Die Grenze gleicht der des Antworttexts.
+  v.strictObject({
+    ...runEvent,
+    kind: v.literal('reasoning'),
+    text: v.pipe(v.string(), v.maxLength(100000)),
+    observedAt: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+    redacted: v.optional(v.literal(true))
+  }),
   v.strictObject({ ...runEvent, kind: v.literal('tool'), tool }),
   v.strictObject({ ...runEvent, kind: v.literal('block'), block: nativeBlock }),
   v.strictObject({ ...runEvent, kind: v.literal('unknown-message'), interactive: v.boolean() }),
@@ -156,6 +165,7 @@ function applyRunEvent(state: Active, update: RunEvent, next: Omit<NativeSnapsho
     update.kind === 'tool' ||
     update.kind === 'block' ||
     update.kind === 'text-delta' ||
+    update.kind === 'reasoning' ||
     update.kind === 'unknown-message'
   )
     return { ...state, sequence: update.sequence }
