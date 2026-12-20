@@ -61,7 +61,7 @@ const monitor = schemaOf<McpMonitorSnapshot>()(
         calls: count
       })
     ),
-    servers: v.object({ extensions: activity, inbox: activity })
+    servers: v.object({ extensions: activity, inbox: activity, minimap: activity })
   })
 )
 

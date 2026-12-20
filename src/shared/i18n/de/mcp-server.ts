@@ -95,7 +95,7 @@ export const mcpServer = {
     empty: 'Keine Änderung'
   },
   /** Die Namen der Server sind ihre Pfade am Endpunkt (Q1, Q2) und werden nicht übersetzt. */
-  servers: { extensions: 'extensions', inbox: 'inbox', studio: 'studio' } satisfies Record<
+  servers: { extensions: 'extensions', inbox: 'inbox', minimap: 'minimap', studio: 'studio' } satisfies Record<
     McpServerName | 'studio',
     string
   >,
@@ -159,7 +159,18 @@ export const mcpServer = {
       busy: 'beschäftigt',
       expired: 'abgelaufen',
       limit_reached: 'Grenze erreicht',
-      uncertain: 'unsicher'
+      uncertain: 'unsicher',
+      'unknown-operation': 'Operation unbekannt',
+      'no-caller': 'Aufrufer unbekannt',
+      'no-access': 'kein Zugriff',
+      'access-pending': 'Zugriff angefragt',
+      'access-expired': 'Zugriff abgelaufen',
+      'access-revoked': 'Zugriff beendet',
+      'outside-scope': 'andere Umgebung',
+      'user-active': 'Nutzer arbeitet',
+      'api-version-mismatch': 'Fassung passt nicht',
+      'reply-too-large': 'Antwort zu groß',
+      'operation-failed': 'fehlgeschlagen'
     } satisfies Record<McpCallOutcome, string>
   }
 }
