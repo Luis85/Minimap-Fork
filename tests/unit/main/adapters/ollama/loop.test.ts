@@ -181,7 +181,7 @@ describe('Die Schleife von Ollama', () => {
   })
 
   // Systemprompt und Werkzeuge entstehen je Lauf neu: Nur lesen bietet weniger Werkzeuge an, der Prompt schrumpft.
-  it('vergleicht die Prompt-Tokens nur innerhalb eines Laufs, nie mit dem vorigen Lauf (G33)', async () => {
+  it('läuft weiter, wenn der nächste Lauf weniger Werkzeuge anbietet und der Prompt schrumpft (G33)', async () => {
     const { fake, cwd, made, record, sessionId } = await opened({
       script: (_, count) => ({
         lines: chatLines({ text: ['Antwort'], promptTokens: count === 0 ? 500 : 120, outputTokens: 40 })
@@ -197,7 +197,7 @@ describe('Die Schleife von Ollama', () => {
     expect((after!['tools'] as unknown[]).length).toBeLessThan((before!['tools'] as unknown[]).length)
   })
 
-  it('läuft weiter, solange der Prompt mindestens so lang ist wie die vorige Runde (G33)', async () => {
+  it('läuft weiter, solange der Prompt unter der Füllung des Fensters bleibt (G33)', async () => {
     const call = { id: 'call_1', name: 'read_file', arguments: { path: 'README.md' } }
     const { cwd, made, record, sessionId } = await opened({
       script: (_, count) =>
@@ -216,10 +216,13 @@ describe('Die Schleife von Ollama', () => {
     expect(windowFull(1790, 2048)).toBe(true)
     expect(windowFull(1800, 2048)).toBe(true)
     expect(windowFull(1204, 2048)).toBe(false)
+    // Die Grenze selbst: 85 % von 2048 sind 1740,8.
+    expect(windowFull(1741, 2048)).toBe(true)
+    expect(windowFull(1740, 2048)).toBe(false)
     expect(windowFull(0, 2048)).toBe(false)
   })
 
-  it('läuft nach einer Runde mit Denken weiter, obwohl der nächste Prompt unter Prompt und Ausgabe liegt (G33)', async () => {
+  it('zählt das Denken nicht zur Füllung, die nächste Runde läuft weiter (G33)', async () => {
     const call = { id: 'call_1', name: 'read_file', arguments: { path: 'README.md' } }
     // Die gemessenen Zahlen um den Systemprompt der Schleife erhöht (rund 100 Tokens), den die Messung nicht hatte.
     const { cwd, made, record, sessionId } = await opened({
