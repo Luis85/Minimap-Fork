@@ -35,7 +35,7 @@ function mountVersions(restore: () => { version: number } | { reason: 'conflict'
   api.answer(interactions.compareVersion, () => ({ diff: lineDiff('"label": "Alle"', '"label": "Alle Nutzer"') }))
   const restoreCall = vi.fn(restore)
   api.answer(interactions.restoreVersion, restoreCall)
-  const mounted = mountWithApp(InteractionVersions, { props: { item }, api, attachTo: document.body })
+  const mounted = mountWithApp(InteractionVersions, { props: { item }, api, attach: true })
   const click = async (test: string) => {
     await mounted.wrapper.get(`[data-test="${test}"]`).trigger('click')
     await flushPromises()

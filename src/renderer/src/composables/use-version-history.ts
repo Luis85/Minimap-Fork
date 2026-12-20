@@ -8,6 +8,7 @@ import type { DiffView } from '../../../shared/git/diff-lines'
 import type { FrameItem } from '../../../shared/interactions/frame'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
+import { useInteractionsStore } from '../stores/interactions'
 
 type Entries = Extract<Awaited<ReturnType<typeof api.interactions.versions>>, unknown[]>
 export type VersionProblem = 'conflict' | 'closed' | 'unsupported' | 'other'
@@ -16,6 +17,7 @@ const problemOf = (reason: string): VersionProblem =>
   reason === 'conflict' || reason === 'closed' || reason === 'unsupported' ? reason : 'other'
 
 export function useVersionHistory(item: () => FrameItem) {
+  const store = useInteractionsStore()
   const entries = shallowRef<Entries>()
   const loading = ref(false)
   /** Die Fassung im Vergleich mit ihrem Diff zur gezeigten. */
@@ -51,9 +53,8 @@ export function useVersionHistory(item: () => FrameItem) {
 
   async function restore(version: number): Promise<void> {
     problem.value = undefined
-    const { interactionId, version: expected } = item()
     try {
-      const result = await api.interactions.restoreVersion({ interactionId, version, expected })
+      const result = await store.restoreVersion(item(), version)
       if ('reason' in result) {
         problem.value = problemOf(result.reason)
         return

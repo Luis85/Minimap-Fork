@@ -9,10 +9,10 @@ import { reviseInteraction, type Interaction } from '@src/shared/interactions/in
 import { evaluatePath } from '@src/shared/interactions/paths'
 import { modelOf } from '@src/shared/interactions/quick/grilling-steps'
 import { frameQuestionOf } from '@src/shared/interactions/frame-question'
-import compose from '../../../../fixtures/agent-driven-interactions/quick/compose.json'
-import composeData from '../../../../fixtures/agent-driven-interactions/quick/compose-data.json'
-import grilling from '../../../../fixtures/agent-driven-interactions/quick/grilling.json'
-import style from '../../../../fixtures/agent-driven-interactions/quick/style.json'
+import compose from '@fixtures/agent-driven-interactions/quick/compose.json'
+import composeData from '@fixtures/agent-driven-interactions/quick/compose-data.json'
+import grilling from '@fixtures/agent-driven-interactions/quick/grilling.json'
+import style from '@fixtures/agent-driven-interactions/quick/style.json'
 import { choiceArgs, ok, opened, T0 } from './interactions.testutil'
 
 type Json = Record<string, unknown>
