@@ -346,6 +346,16 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
       expect(ask(access, codex())).toEqual({ ok: true, level: 'see' })
     })
 
+    it('vorab auf „Aus“ gesetzt beendet den laufenden Zugriff des Halters in der Umgebung, nicht in anderen', () => {
+      const access = register()
+      access.grant(client, U, 'see')
+      access.grant(client, V, 'see')
+      access.preGrant(client, U, 'off')
+      expect(ask(access, codex())).toEqual({ reason: 'access-revoked', askable: false })
+      expect(access.overview(V).grants).toHaveLength(1)
+      expect(written).toEqual([['/u', 'codex-1', 'off']])
+    })
+
     it('vorab erteilt, was offen angefragt ist: die Anfrage geht', () => {
       const access = register()
       ask(access, codex(), 'see')

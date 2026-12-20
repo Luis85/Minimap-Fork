@@ -273,7 +273,9 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       // Die Stufe deckt die offene Anfrage: Die Karte geht.
       if (slot.pending && covers(level, slot.pending)) slot.pending = undefined
       parts.writePreGrant?.(slot.environment, holder, level)
-      changed()
+      // „Aus“ heißt auch: Was gerade läuft, endet (wie „Beenden“, nur ohne die Einstellung zu sperren).
+      if (level === 'off' && slot.grant) end(slot, 'revoked', slot.grant.level)
+      else changed()
     },
 
     /** „Beenden“: Der Zugriff des Halters in der Umgebung endet sofort, auch ein vorab erteilter. */
