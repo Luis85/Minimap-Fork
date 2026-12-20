@@ -23,7 +23,8 @@ export type OperationEffect = 'read' | 'navigate' | 'write'
  * - `unknown-operation`, `invalid-input`: keine solche Operation, oder die Eingabe passt nicht zum Schema.
  * - `no-caller`: Minimap erkennt den Aufrufer nicht (kein gültiges Token, Ticket 15).
  * - die Gründe des Zugriffs (`ACCESS_REASONS`, Ticket 07).
- * - `app-not-running`, `api-version-mismatch`: für die CLI und die lokale Tür (Ticket 16).
+ * - `app-not-running`, `api-version-mismatch`: für die CLI und die lokale Tür (Ticket 16); `server-disabled`: Der
+ *   Schalter `mcpServerMinimap` ist aus, auch für laufende Sessions (Ticket 14).
  * - `reply-too-large`: Die Antwort wäre größer als `MCP_REPLY_MAX_BYTES`.
  * - `operation-failed`: Der Handler warf, oder sein Wert passt nicht zum Ausgabeschema.
  */

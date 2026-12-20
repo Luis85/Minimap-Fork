@@ -21,11 +21,12 @@ export type OperationEffect = 'read' | 'navigate' | 'write';
  * - `unknown-operation`, `invalid-input`: keine solche Operation, oder die Eingabe passt nicht zum Schema.
  * - `no-caller`: Minimap erkennt den Aufrufer nicht (kein gültiges Token, Ticket 15).
  * - die Gründe des Zugriffs (`ACCESS_REASONS`, Ticket 07).
- * - `app-not-running`, `api-version-mismatch`: für die CLI und die lokale Tür (Ticket 16).
+ * - `app-not-running`, `api-version-mismatch`: für die CLI und die lokale Tür (Ticket 16); `server-disabled`: Der
+ *   Schalter `mcpServerMinimap` ist aus, auch für laufende Sessions (Ticket 14).
  * - `reply-too-large`: Die Antwort wäre größer als `MCP_REPLY_MAX_BYTES`.
  * - `operation-failed`: Der Handler warf, oder sein Wert passt nicht zum Ausgabeschema.
  */
-export declare const AGENT_API_REASONS: readonly ["unknown-operation", "invalid-input", "no-caller", "no-access", "access-pending", "access-expired", "access-revoked", "outside-scope", "user-active", "app-not-running", "api-version-mismatch", "reply-too-large", "operation-failed"];
+export declare const AGENT_API_REASONS: readonly ["unknown-operation", "invalid-input", "no-caller", "no-access", "access-pending", "access-expired", "access-revoked", "outside-scope", "user-active", "app-not-running", "server-disabled", "api-version-mismatch", "reply-too-large", "operation-failed"];
 export type AgentApiReason = (typeof AGENT_API_REASONS)[number];
 /** Die Klassen der Gründe mit dem Exitcode der CLI (Spec „Abbildung der Gründe“). */
 export declare const REASON_EXIT_CODES: {

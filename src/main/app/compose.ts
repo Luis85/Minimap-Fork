@@ -134,7 +134,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       {
         ...endpointParts,
         // `--safe-mode` der Turns nimmt `minimap` heute aus `--mcp-config` (agentenwerkzeuge/04 in #115 ändert das).
-        serverMissing: () => log.warn('Server minimap im Turn', { reason: 'agent-api-server-missing' })
+        serverMissing: () => log.warn('agent-api.session-server', { reason: 'agent-api-server-missing' })
       }
     )
   const { cli, data: claudeData, attach } = session
