@@ -19,6 +19,13 @@ function generalEntries(t: Messages): SettingEntry[] {
     { label: w.closeChoices.tray, section: 'general', setting: 'close-button' },
     { label: t.menu.file.autoSave, section: 'general', setting: 'auto-save' },
     { label: w.ribbon, section: 'general', setting: 'ribbon' },
+    // Die Kontexthinweise im nativen Chat (M15, D41).
+    { label: w.contextHints, section: 'general', setting: 'context-hints' },
+    ...([0, 1, 2] as const).map((index) => ({
+      label: w.contextHint[index],
+      section: 'general' as const,
+      setting: `context-threshold-${index}`
+    })),
     { label: t.inboxExchange.heading, section: 'general', setting: 'inbox-exchange', plugin: 'inbox' }
   ]
 }

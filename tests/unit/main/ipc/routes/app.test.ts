@@ -34,6 +34,7 @@ const dependencies = (windows: AppRouteDependencies['windows']): AppRouteDepende
   plugins: { failures: () => new Map([['inbox', 'load-failed' as const]]) },
   language: { chosenLanguage: vi.fn(), setLanguageSetting: vi.fn() },
   layouts: { remembered: vi.fn(), writer: vi.fn() },
+  rightSidebars: { remembered: vi.fn(() => null), remember: vi.fn() },
   workspaceLibrary: { read: vi.fn(), change: vi.fn() },
   files: { kind: vi.fn() },
   log,
@@ -78,6 +79,24 @@ it.each([true, false])('meldet, ob ein Tray steht: %s (app-rahmen/81)', async (a
   deps.tray.available = vi.fn(() => available)
   const route = routeHarness<WindowConnection>((router) => routeApp(router, deps))
   await expect(route.call(app.trayAvailable, undefined, page())).resolves.toBe(available)
+})
+
+it('liest und merkt die rechte Seitenleiste nur für die Umgebung des Absenders (D50)', async () => {
+  const deps = dependencies({ showStartPage: vi.fn(), showMenu: vi.fn() })
+  const route = routeHarness<WindowConnection>((router) => routeApp(router, deps))
+  const sender = page()
+  const shell = { kind: 'shell', shell: 'shell-1' } as const
+  await expect(route.call(app.rightSidebar, undefined, sender)).resolves.toBeNull()
+  await route.send(app.setRightSidebar, shell, sender)
+  expect(deps.rightSidebars.remember).not.toHaveBeenCalled()
+
+  const path = absolutePath('/nordlicht')
+  vi.mocked(deps.registry.environmentOf).mockReturnValue({ path, name: 'Nordlicht' })
+  vi.mocked(deps.rightSidebars.remembered).mockReturnValue(shell)
+  await expect(route.call(app.rightSidebar, undefined, sender)).resolves.toEqual(shell)
+  await route.send(app.setRightSidebar, null, sender)
+  expect(deps.rightSidebars.remembered).toHaveBeenCalledWith(path)
+  expect(deps.rightSidebars.remember).toHaveBeenCalledWith(path, null)
 })
 
 it('liest und ändert die Workspace-Bibliothek nur für die Umgebung des Absenders', async () => {

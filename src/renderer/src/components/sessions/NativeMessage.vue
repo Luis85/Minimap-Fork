@@ -186,6 +186,7 @@ textarea {
 }
 .user .tools {
   justify-content: flex-end;
+  margin-inline-start: 0;
 }
 /* Kleine Symbolknöpfe unter der Nachricht, mit Abstand zur letzten Zeile. */
 .tools {
@@ -197,7 +198,8 @@ textarea {
   opacity: 0;
   pointer-events: none;
   flex-wrap: wrap;
-  margin-inline: -4px;
+  /* Nur zur Seite hin bündig, an der die Knöpfe stehen: nach rechts gezogen liefe der Verlauf in schmalen Feldern über (testarchitektur/84). */
+  margin-inline-start: -4px;
 }
 .tools .icon-button,
 .tools :slotted(.icon-button) {

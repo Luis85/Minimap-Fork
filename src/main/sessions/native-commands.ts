@@ -19,13 +19,13 @@ export async function steerTurn(
   if (!connected || state.control || state.pending.length) return { reason: 'busy' }
   return provider.steer?.(input) ?? { reason: 'unsupported' }
 }
-/** Unterbrechen meldet erst den laufenden Abbruch; ein verlorener Kontakt beendet die Bindung (`lost`). */
+/** Unterbricht den laufenden Auftrag; eine Ablehnung hebt die Markierung wieder auf, ein Verlust beendet. */
 export async function interruptRun(
   provider: NativeAgentProvider,
-  input: NativeInterrupt,
   current: () => Conversation['snapshot'],
   refresh: (state: Conversation['snapshot']) => void,
-  lost: () => void
+  lost: () => void,
+  input: NativeInterrupt
 ): Promise<NativeReply<true>> {
   const state = current()
   if (state.phase !== 'active' || input.runId !== state.runId) return { reason: 'wrong-run' }

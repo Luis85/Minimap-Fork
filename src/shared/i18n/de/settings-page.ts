@@ -77,7 +77,9 @@ export const settingsPage = {
   decisions: { allow: 'Erlaubt', block: 'Blockiert' },
   remove: 'Entfernen',
   removeHost: (host: string) => `Freigabe für ${host} entfernen`,
-  noImages: 'Keine Freigaben'
+  noImages: 'Keine Freigaben',
+  contextHints: 'Kontexthinweise',
+  contextHint: { 0: 'Dezent (%)', 1: 'Übergabe anbieten (%)', 2: 'Deutlich (%)' }
 }
 
 export type SettingsPageMessages = typeof settingsPage

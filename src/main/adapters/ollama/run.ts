@@ -206,7 +206,7 @@ function account(setup: RunSetup, progress: Progress, done: OllamaChatDone, char
   progress.usage.output += outputTokens
   const used = promptTokens + outputTokens
   const limit = setup.contextLength
-  setup.emit({ kind: 'context-usage', usage: { used: Math.min(used, limit), limit } })
+  setup.emit({ kind: 'context-usage', usage: { used: Math.min(used, limit), limit, origin: 'reported' } })
   return silentlyTruncated(promptTokens, chars) || doneReason === 'length' || used >= limit
 }
 
