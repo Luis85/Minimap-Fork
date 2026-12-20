@@ -20,6 +20,7 @@ Vom Nutzer am 2026-12-18 abgenommen.
 1. Der Weg ist derselbe wie für den eigenen Vertrag `ext.<id>.*` (erweiterungen/12): Der Kern ruft, der Host leitet an den Haupt-Teil, beide Seiten prüfen mit denselben Schemas.
 2. Was gilt, wenn der Anbieter im Host nicht rechtzeitig antwortet oder der Host abstürzt? **Entschieden (Nutzer, 2026-12-18):** (a) ein Ergebnis mit Grund aus der geschlossenen Menge der Fähigkeit, mit derselben Frist wie `activate`. Nach dem Review der Pläne (Nutzer, 2026-12-18) genauer:
    - `unavailable` gilt nur, wenn der Aufruf den Host nie erreichte (keine Instanz, keine Verbindung in der Frist, ungültige Eingabe). Dann verhält sich der Kern wie ohne Anbieter.
+   - **Entschieden (Nutzer, 2026-12-20):** `unavailable` gilt nur, wenn der Aufruf den Host nie erreichte oder der Host meldet, dass der Code der Methode sicher nicht lief (z. B. `load-failed`, Teil vor dem Aufruf abgeschaltet).
    - Lief die Frist *nach* dem Senden ab oder stürzte der Host danach ab, liefert eine Methode, die schreibt (Marke `writes`, heute nur `deliver`), ihren eigenen Grund für „vielleicht“: `uncertain`, im Workflow `unknown`. So kommt keine Nachricht doppelt. Methoden, die nur lesen, liefern auch dann `unavailable`.
    - Für `review-threads.root` gilt weiter die Regel aus 27 (`unavailable` wirkt wie eine gescheiterte Zuordnung); über den Host läuft `review-threads` nach Entscheidung 3 nicht.
    Verworfen: (b) Warten bis zum Neustart des Hosts; immer `unavailable` auch nach dem Senden (Offen 1 a).
@@ -31,7 +32,7 @@ Vom Nutzer am 2026-12-18 abgenommen.
 - [ ] Eine Probe-Nutzer-Erweiterung bietet `message-delivery` aus ihrem Haupt-Teil an, und der Workflow stellt darüber zu. Prüfweg: Unit-Test mit Fake-Host unter `tests/unit/main/ipc/plugins/`.
 - [ ] Nur `message-delivery` ist für Nutzer geöffnet (Entscheidung 3): `review-threads` bleibt `OFFERED_BY: 'core'`; bietet eine Nutzer-Erweiterung `review-threads` an, ist ihr Manifest `invalid-manifest` mit Pfad `capabilities`. Prüfweg: Unit-Tests `tests/unit/shared/capabilities/catalog.test.ts` (`userMayOffer('review-threads') === false`) und `tests/unit/shared/extension-api/manifest.test.ts`.
 - [ ] Eingabe und Antwort werden auf beiden Seiten mit den Schemas der Fähigkeit geprüft; eine ungültige Antwort ist ein Ergebnis mit Grund, kein Wurf. Prüfweg: Unit-Test.
-- [ ] Erreicht ein Aufruf den Host nicht (keine Instanz, keine Verbindung in der Frist von `activate`, ungültige Eingabe), ist das `unavailable`, und der Kern verhält sich wie ohne Anbieter. Läuft die Frist nach dem Senden ab oder stürzt der Host danach ab, liefert `deliver` (`writes`) `uncertain` und der Workflow `unknown`; eine Methode, die nur liest, liefert `unavailable` (Entscheidung 2). Prüfweg: Unit-Test mit einem Host, der nicht antwortet, je vor und nach dem Senden.
+- [ ] Erreicht ein Aufruf den Host nicht (keine Instanz, keine Verbindung in der Frist von `activate`, ungültige Eingabe), ist das `unavailable`, und der Kern verhält sich wie ohne Anbieter. **Entschieden (Nutzer, 2026-12-20):** `unavailable` gilt nur, wenn der Aufruf den Host nie erreichte oder der Host meldet, dass der Code der Methode sicher nicht lief (z. B. `load-failed`, Teil vor dem Aufruf abgeschaltet). Läuft die Frist nach dem Senden ab oder stürzt der Host danach ab, liefert `deliver` (`writes`) `uncertain` und der Workflow `unknown`; eine Methode, die nur liest, liefert `unavailable` (Entscheidung 2). Prüfweg: Unit-Test mit einem Host, der nicht antwortet, je vor und nach dem Senden.
 - [ ] `docs/erweiterungs-api.md` und `docs/breaking-changes.md` nennen den Weg. Prüfweg: Grep nach „Fähigkeit“ in beiden.
 
 ## Plan
@@ -361,3 +362,9 @@ Prüfungen Runde 1 (`MINIMAP_TEST_WORKERS=2`):
 - **`order` aus `readyManifests`:** neuer Fall in `tests/unit/main/app/extension-host-parts.test.ts`; dort wurde `readyManifests` in der Hilfe `built` zu `vi.fn` (gleicher Rückgabewert, keine `expect`-Zeile geändert; die Datei steht auf `main`). Mit `order: () => []` fällt er (gegengeprüft).
 - **Geschlossene Verbindung:** `callCapability` sendet nicht an eine Verbindung, die `isClosed()` meldet, sondern gibt `not-sent`; neuer Fall in `extension-host-capability.test.ts` (ohne die Abfrage fällt er nach der Frist).
 - Testregel: keine `expect`-Zeile geändert oder entfernt.
+
+2026-12-20: Entscheidung des Nutzers zur offenen Frage „`load-failed` nach dem Senden“ (Abweichungen der Umsetzung oben). Entscheidung 2 und Kriterium 5 sind im Wortlaut ergänzt: `unavailable` gilt nur, wenn der Aufruf den Host nie erreichte oder der Host meldet, dass der Code der Methode sicher nicht lief (z. B. `load-failed`, Teil vor dem Aufruf abgeschaltet). Damit ist die Umsetzung bestätigt:
+- `load-failed` und ein vor dem Aufruf abgeschalteter Teil (`disposed`) → `unavailable`;
+- endet die Sitzung des Hosts, während ein Aufruf offen ist → `uncertain`.
+
+Kriterien nicht abgehakt, `stage` unverändert.
