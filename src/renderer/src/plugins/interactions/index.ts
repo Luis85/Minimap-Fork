@@ -19,6 +19,8 @@ import { useDecisionEntry } from '../../composables/use-decision-entry'
 import { openTerminalLink } from '../../composables/use-terminal-decisions'
 import { useInteractionsStore } from '../../stores/interactions'
 import { useInteractionLinksStore } from '../../stores/interaction-links'
+import { useInteractionPinsStore } from '../../stores/interaction-pins'
+import { useInteractionLibraryStore } from '../../stores/interaction-library'
 import { useStudioExchangeStore } from '../../stores/studio-exchange'
 import { defineRendererPlugin } from '../define'
 
@@ -28,8 +30,13 @@ export const interactionsRenderer = defineRendererPlugin(interactionsPlugin, {
   // eintreffende Entscheidungen der aktiven Session (`useDecisionEntry`).
   commands: { 'next-decision': () => useDecisionEntry().next },
   // Die Custom-Fragen der Umgebung für die Übersicht und „Entscheidungen“, dazu ihre Verknüpfungen von Hand mit
-  // Feature und Ticket (Ticket 19).
-  followers: () => [useInteractionsStore(), useInteractionLinksStore()],
+  // Feature und Ticket (Ticket 19) die angehefteten Favoriten und Werkzeuge und die eigenen Vorlagen (Ticket 23).
+  followers: () => [
+    useInteractionsStore(),
+    useInteractionLinksStore(),
+    useInteractionPinsStore(),
+    useInteractionLibraryStore()
+  ],
   overviewButtons: [DecisionsButton],
   // Interaktionen im nativen Chat und „Interaktiv darstellen“ im Plus-Menü (native-agent-sessions/47).
   nativeChat: { block: NativeInteractionBlock, items: NativeInteractionList, composer: NativeInteractionRequest },

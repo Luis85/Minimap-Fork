@@ -4,7 +4,8 @@
  * Suche über Titel, Fragetext und Session, Filter nach Status, Zeitraum und Session, die Abschnitte offen,
  * Lernen und prüfen, Informationen und abgeschlossen. Jeder Eintrag nennt seine Session; ihr Name führt zu ihr,
  * so unterscheiden sich gleichnamige Fragen zweier Sessions. Ganz unten, nach allen Einträgen, „Komponenten“.
- * Anheften und Favoriten kommen mit Ticket 23.
+ * Angeheftete Favoriten und Werkzeuge (Ticket 23, Q59) stehen ganz oben, unabhängig von Status und Zeitraum; die
+ * Liste zeigt sie aus dem gespeicherten Stand, ohne einen Gast zu öffnen.
  */
 import { computed } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
@@ -21,9 +22,11 @@ import {
 } from '../../interactions/decision-list'
 import { titleOf } from '../../sessions/status'
 import { useInteractionsStore } from '../../stores/interactions'
+import { useInteractionPinsStore } from '../../stores/interaction-pins'
 import { useSessionsStore } from '../../stores/sessions'
 import AppIcon from '../ui/AppIcon.vue'
 import InteractionStatus from './InteractionStatus.vue'
+import PinnedToolWord from './PinnedToolWord.vue'
 
 /** `current`: die gezeigte Frage; fehlt, wenn die Komponenten offen sind. */
 defineProps<{ current?: string | undefined }>()
@@ -39,7 +42,10 @@ const nameOf = (item: FrameItem): string => {
   const session = sessionOf(item)
   return session ? titleOf(session) : t.value.interactions.unknownSession
 }
-const sections = computed(() => decisionSections(store.items, store.filters, { now: Date.now(), nameOf }))
+const pins = useInteractionPinsStore()
+const sections = computed(() =>
+  decisionSections(store.items, store.filters, { now: Date.now(), nameOf, pinned: pins.pinned })
+)
 const choices = computed(() => sessionChoices(store.items, nameOf))
 /** Der Name einer Frage in der Liste: Titel, sonst Fragetext, sonst „Frage“. */
 const titleOfItem = (item: FrameItem): string => t.value.interactions.questionName(item.title, item.question.text)
@@ -105,6 +111,7 @@ const knownSession = (id: SessionId): boolean => sessions.sessions?.some((row) =
               <span class="question-facts">
                 <span v-if="item.purpose" class="question-purpose">{{ t.interactions.purpose[item.purpose] }} · </span>
                 <InteractionStatus :item="item" class="question-state" />
+                <PinnedToolWord :item="item" />
                 <span v-if="item.pendingDelivery" class="question-delivery" data-test="delivery-pending">
                   · {{ t.interactions.deliveryPending }}</span
                 >

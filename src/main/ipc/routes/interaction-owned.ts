@@ -27,3 +27,22 @@ export function ownedInteractions(parts: OwnedParts) {
     return here ? interaction : undefined
   }
 }
+
+export interface OwnedListParts extends Omit<OwnedParts, 'interactionOf'> {
+  /** Alle gespeicherten Interaktionen. */
+  interactions(): readonly Interaction[]
+}
+
+/** Die IDs der Fragen in der Umgebung des Fensters mit ihren Worktrees (Ticket 23); ohne Umgebung keine. */
+export function ownedIds(parts: OwnedListParts) {
+  const pathPlatform = pathPlatformFor(parts.platform.id)
+  return (sender: WindowConnection): string[] => {
+    const environment = parts.registry.environmentOf(sender)?.path
+    if (!environment) return []
+    const roots = [environment, ...(parts.worktrees?.rootsOf(environment) ?? [])]
+    return parts
+      .interactions()
+      .filter((interaction) => roots.some((root) => sameFolder(root, interaction.owner.environmentId, pathPlatform)))
+      .map((interaction) => interaction.id)
+  }
+}

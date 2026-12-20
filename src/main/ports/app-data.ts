@@ -41,6 +41,8 @@ export const APP_FILES = {
   workflowTriggers: 'workflow-triggers.json',
   autopilot: 'autopilot.json',
   autopilotRuns: 'autopilot-runs.json',
+  /** Die Autopilot-Läufe, die auf eine benannte Entscheidung warten (agent-driven-interactions/22, Q47). */
+  autopilotDecisions: 'autopilot-decisions.json',
   inboxDeferrals: 'inbox-deferrals.json',
   inboxBackground: 'inbox-background.json',
   inboxView: 'inbox-view.json',
@@ -64,6 +66,10 @@ export const APP_FILES = {
   interactions: 'interactions.json',
   /** Die Verknüpfungen von Hand einer Interaktion mit Feature und Ticket (agent-driven-interactions/19, Q44). */
   interactionLinks: 'interaction-links.json',
+  /** Angeheftete Favoriten und gespeicherte Werkzeuge der Interaktionen (agent-driven-interactions/23, Q59, Q69). */
+  interactionPins: 'interaction-pins.json',
+  /** Persönliche und Projektvorlagen der Interaktionen, bereinigt gespeichert (agent-driven-interactions/23, Q41). */
+  interactionTemplates: 'interaction-templates.json',
   /** Vertrauen je Ordner in seine Erweiterungen, mit Hash je Erweiterung (erweiterungen/11, Q7). */
   extensionTrust: 'extension-trust.json',
   /** Die Grants der Werkzeuge „extensions“: welche Erweiterung welcher Umgebung eine Session baut (erweiterungen/17). */

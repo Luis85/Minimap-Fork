@@ -8,7 +8,10 @@
  */
 import { interactionAccess } from '../../../../shared/contract/interaction-access'
 import { interactionLinks } from '../../../../shared/contract/interaction-links'
+import { interactionPins } from '../../../../shared/contract/interaction-pins'
+import { interactionLibrary } from '../../../../shared/contract/interaction-library'
 import { messages } from '../../../../shared/i18n/current'
+import { interactions } from '../../../../shared/contract/interactions'
 import { interactionsPlugin } from '../../../../shared/plugins/interactions'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
@@ -18,12 +21,14 @@ import type { HostPlatform } from '../../../ports/host-platform'
 import type { Logger } from '../../../ports/logger'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { EnvironmentOpener } from '../../../environment'
-import { interactionAccessOf } from '../../../interaction-mcp'
+import { createTemplateLibrary, interactionAccessOf } from '../../../interaction-mcp'
+import { pathPlatformFor, sameFolder } from '../../../../shared/path-containment'
 import {
   createDocumentAdoption,
   createInteractionHandover,
   createWorkflowDecisions,
   createManualLinks,
+  createStyleRules,
   createReportFollowUp,
   createVersionHistory
 } from '../../../interaction-frame'
@@ -31,12 +36,15 @@ import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { Settings } from '../../../settings'
 import { routeInteractionAccess } from '../../routes/interaction-access'
 import { routeInteractionLinks } from '../../routes/interaction-links'
+import { routeInteractionPins } from '../../routes/interaction-pins'
+import { routeInteractionLibrary } from '../../routes/interaction-library'
 import { routeInteractionHandover } from '../../routes/interaction-handover'
 import { routeInteractionReport } from '../../routes/interaction-report'
 import type { PluginContributions } from '../contributions'
 import { releasedGrants } from './handover'
 import { routeInteractions } from '../../routes/interactions'
 import { routeStudioExchange } from '../../routes/studio-exchange'
+import { routeStyleRules } from '../../routes/style-rules'
 import { defineMainPlugin, type PluginScope } from '../define'
 import { composeInteractions, placesOf, type InteractionPorts } from './parts'
 import { studioExchangeOf } from './studio-exchange'
@@ -56,9 +64,10 @@ interface InteractionParts {
   settings: Pick<Settings, 'get' | 'onSet'>
   /**
    * Die Dateien der Umgebung: Lesen und Schreiben der Spezifikation bei der Übernahme (Ticket 16); Ordner und
-   * Dateien der Kopie ins Studio anlegen und den Stand eines Prototyps lesen (Ticket 20).
+   * Dateien der Kopie ins Studio anlegen und den Stand eines Prototyps lesen (Ticket 20); Teamvorlagen unter
+   * `.minimap/templates/` auflisten, lesen und nach der Bereinigungsvorschau anlegen (Ticket 23).
    */
-  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder' | 'createExclusive' | 'remove'>
+  files: Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder' | 'createExclusive' | 'remove' | 'list'>
   /** Die Übergabe über die Inbox (Ticket 21): ein Beitrag der Erweiterung Inbox, abgeschaltet keiner. */
   contributions?: Pick<PluginContributions, 'handoverInbox'> | undefined
 }
@@ -67,6 +76,13 @@ interface InteractionParts {
 function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   const { registry } = parts
   const globalDefault = () => parts.settings.get('interactionsDefault')
+  // Eigene Vorlagen (Ticket 23): persönlich und je Projekt in den App-Daten, Team im Repository; jedes Lesen prüft.
+  const pathPlatform = pathPlatformFor(parts.platform.id)
+  const library = createTemplateLibrary({
+    appData: parts.appData,
+    files: parts.files,
+    sameEnvironment: (stored, asked) => sameFolder(stored, asked, pathPlatform)
+  })
   const core = composeInteractions(
     { ...parts.ports, platform: parts.platform },
     {
@@ -76,7 +92,8 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
       own,
       places: () => placesOf(parts),
       globalDefault,
-      skill: () => parts.settings.get('interactionsSkill')
+      skill: () => parts.settings.get('interactionsSkill'),
+      library
     }
   )
   const broadcast = broadcaster(() => registry.pages())
@@ -92,6 +109,7 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   const adoption = createDocumentAdoption({
     files: parts.files,
     words: () => messages().interactions.adoption.record,
+    styleWords: () => messages().interactions.styleChecks.rules,
     reportWords: () => messages().interactions.report.record,
     // Ticket 53: ADR-Entwurf gegen den Modellstand der Architekturseite, je Vorschau und Schreiben gelesen.
     adrWords: () => messages().interactions.adr.record,
@@ -100,9 +118,17 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   // Versionshistorie (Ticket 17): Liste und Vergleich lesen, Wiederherstellen schreibt über den Controller.
   const history = createVersionHistory(core.controller)
   const exchange = studioExchangeOf(parts, core)
+  // Designregeln einer Stilauswahl ins Studio (Ticket 48), nur nach Vorschau; ins Projekt über `adoption`.
+  const rules = createStyleRules({ studio: exchange, words: () => messages().interactions.styleChecks.rules })
   // Verknüpfungen von Hand mit Feature und Ticket (Ticket 19): nur in den App-Daten, nie im Projekt.
   const links = createManualLinks(parts.appData)
   const linksChanged = () => broadcast(interactionLinks.changed, {})
+  // Angeheftet (Ticket 23): Eine gelöste geschlossene Frage verschwindet aus der Liste, darum liest jedes Fenster
+  // auch seine Fragen neu.
+  const pinsChanged = () => {
+    broadcast(interactionPins.changed, {})
+    broadcast(interactions.changed, {})
+  }
   // Übergabe an einen Agenten der Inbox (Ticket 21): Empfänger und Nachricht über den Beitrag der Inbox.
   const handover = createInteractionHandover({
     controller: core.controller,
@@ -113,7 +139,22 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   })
   // Vergleich und Folgeauftrag eines Berichts (Ticket 31): schreibt nur über die Übernahme, nach Bestätigung.
   const followUp = createReportFollowUp({ adoption, controller: core.controller, now: Date.now })
-  return { ...core, frame, access, adoption, history, exchange, links, linksChanged, handover, followUp }
+  return {
+    ...core,
+    library,
+    broadcast,
+    frame,
+    access,
+    adoption,
+    history,
+    exchange,
+    links,
+    linksChanged,
+    pinsChanged,
+    handover,
+    followUp,
+    rules
+  }
 }
 
 export const interactionsMain = defineMainPlugin(interactionsPlugin, {
@@ -130,6 +171,11 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
     studioExchange: routeStudioExchange(router, {
       ...parts,
       exchange: provided.exchange,
+      interactionOf: (id) => provided.controller.book().interactions[id]
+    }),
+    styleRules: routeStyleRules(router, {
+      ...parts,
+      rules: provided.rules,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionAccess: routeInteractionAccess(router, {
@@ -154,6 +200,18 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
       links: provided.links,
       interactions: () => Object.values(provided.controller.book().interactions),
       changed: provided.linksChanged
+    }),
+    interactionPins: routeInteractionPins(router, {
+      ...parts,
+      pins: provided.pins,
+      interactions: () => Object.values(provided.controller.book().interactions),
+      changed: provided.pinsChanged
+    }),
+    interactionLibrary: routeInteractionLibrary(router, {
+      ...parts,
+      library: provided.library,
+      interactionOf: (id) => provided.controller.book().interactions[id],
+      changed: () => provided.broadcast(interactionLibrary.changed, {})
     })
   }),
   contributes: ({ provided: { launch, frame, gateway, controller } }) => ({

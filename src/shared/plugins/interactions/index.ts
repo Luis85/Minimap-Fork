@@ -9,10 +9,13 @@
 import * as v from 'valibot'
 import { interactionAccess } from '../../contract/interaction-access'
 import { interactionLinks } from '../../contract/interaction-links'
+import { interactionPins } from '../../contract/interaction-pins'
+import { interactionLibrary } from '../../contract/interaction-library'
 import { interactionHandover } from '../../contract/interaction-handover'
 import { interactionReport } from '../../contract/interaction-report'
 import { interactions } from '../../contract/interactions'
 import { studioExchange } from '../../contract/studio-exchange'
+import { styleRules } from '../../contract/style-rules'
 import { interactionAccess as accessDe } from '../../i18n/de/interaction-access'
 import { interactionAccess as accessEn } from '../../i18n/en/interaction-access'
 import { interactions as de } from '../../i18n/de/interactions'
@@ -28,9 +31,12 @@ export const interactionsPlugin = definePlugin({
     interactions,
     interactionAccess,
     interactionLinks,
+    interactionPins,
+    interactionLibrary,
     interactionHandover,
     interactionReport,
-    studioExchange
+    studioExchange,
+    styleRules
   },
   messages: {
     de: { interactions: de, interactionAccess: accessDe, studioExchange: exchangeDe },

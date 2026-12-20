@@ -2,7 +2,7 @@
 // auswahlseiten.md): nur eine strukturierte Antwort mit einer freigebenden Option auf der gezeigten Fassung.
 // Ablehnung, eigener Text, Ablauf, Schließen und eine ausstehende Antwort geben nicht frei.
 import { describe, expect, it } from 'vitest'
-import { decisionVerdict, type DecisionRelease } from '@src/shared/interactions/decision-release'
+import { decisionVerdict, unspent, type DecisionRelease } from '@src/shared/interactions/decision-release'
 import { handOver } from '@src/shared/interactions/handover'
 import { closeInteraction, expireIfDue, reviseInteraction } from '@src/shared/interactions/interaction'
 import { submitResponse } from '@src/shared/interactions/responses'
@@ -90,5 +90,12 @@ describe('Freigabe einer Entscheidung', () => {
   it('nimmt nur Entscheidungen, keine Berichte', () => {
     const report = { ...answer('pilot'), purpose: 'report' as const }
     expect(decisionVerdict(report, release, T0)).toEqual({ kind: 'refused', cause: 'not_decision' })
+  })
+
+  it('zählt eine verbrauchte Freigabe nicht noch einmal', () => {
+    const released = decisionVerdict(answer('pilot'), release, T0)
+    expect(unspent(released, ['e1'])).toEqual({ kind: 'open', cause: 'spent' })
+    expect(unspent(released, ['e0'])).toEqual(released)
+    expect(unspent({ kind: 'open', cause: 'pending' }, ['e1'])).toEqual({ kind: 'open', cause: 'pending' })
   })
 })

@@ -12,5 +12,7 @@ export const inboxBackground: typeof German = {
   cancel: 'Cancel',
   closing: (count) => (count === 1 ? '1 inbox turn will stop.' : `${count} inbox turns will stop.`),
   emergency: 'Emergency stop',
-  failure: 'Some inboxes could not be paused. Check execution in Minimap.'
+  failure: 'Some inboxes could not be paused. Check execution in Minimap.',
+  decisionReleased: (interactionId, version) =>
+    'Decision ' + interactionId + ' is approved (version ' + version + '). Continue working on the ticket.'
 }

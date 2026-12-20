@@ -4,7 +4,9 @@
  * Weg für jeden Baustein, verglichen am Modell des Rahmens (`frameQuestionOf`), nicht am Typ:
  *
  * - Ein Wert bleibt, solange die neue Fassung ihn annimmt (dieselben Prüfungen wie beim Wählen: Option angeboten,
- *   Blatt vorhanden und `draftFits`, ganzer Entwurf `fitsValues`); sonst fällt er weg.
+ *   Blatt vorhanden und `draftFits`, ganzer Entwurf `fitsValues`); sonst fällt er weg. Ein ganzer Entwurf darf sich
+ *   vorher umsetzen lassen (`carryValues`, Ticket 48: eine Stilauswahl ohne ihre Richtung wechselt auf die erste,
+ *   fixierte Werte bleiben); er ist dann zur erneuten Prüfung markiert.
  * - Ein Wert, dessen Abschnitt sich änderte, ist zur erneuten Prüfung markiert (`recheck`): das Blatt oder die
  *   Option selbst, ein Abschnitt darüber (etwa der Schritt) oder ein Abschnitt ohne Eingabe daneben (Quellen,
  *   Daten), dazu eine geänderte Empfehlung. Ein Entwurf ohne eigene Abschnitte (Stilauswahl) gilt als ein Ganzes.
@@ -91,7 +93,12 @@ function affectedInputs(before: FrameQuestion, after: FrameQuestion, keys: reado
 
 /** Die Werte eines Baums, die die neue Fassung annimmt. */
 function keptValues(after: Interaction, shown: FrameQuestion, values: ComposeValues): ComposeValues | undefined {
-  if (!shown.compose) return quickTypeOf(after.content.type)?.fitsValues?.(after.content, values) ? values : undefined
+  if (!shown.compose) {
+    const type = quickTypeOf(after.content.type)
+    if (type?.fitsValues?.(after.content, values)) return values
+    // Ein ganzer Entwurf, der so nicht mehr passt, darf sich umsetzen lassen (Stilauswahl, Ticket 48).
+    return type?.carryValues?.(after.content, values)
+  }
   const compose = shown.compose
   const kept = Object.entries(values).filter(([id, value]) => {
     const leaf = leafOf(compose, id)

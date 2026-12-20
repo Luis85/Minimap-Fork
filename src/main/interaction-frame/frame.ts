@@ -83,6 +83,8 @@ interface FrameParts {
   publication?: { progressOf(id: InteractionId): NextVersion | undefined }
   /** Die Live-Freigaben einzelner Felder (Ticket 18), nur im Speicher; ohne gibt der Rahmen keine frei. */
   live?: LiveGrants
+  /** Angeheftet bleibt eine Frage auch geschlossen in der Liste (Ticket 23, Q59). */
+  pinned?(id: string): boolean
 }
 
 /** Warum das Paket keinen Stand bekam, als Grund des Rahmens. */
@@ -118,9 +120,7 @@ export function createInteractionFrame(parts: FrameParts) {
   /** Die zuletzt vorgeschlagene Folgeaktion je Frage und Fassung; erst die Bestätigung im Rahmen sendet sie. */
   const requests = new Map<InteractionId, { version: number; request: GuestRequest }>()
   const listeners = new Set<(environmentId: string) => void>()
-  const changed = (environmentId: string) => {
-    for (const listener of [...listeners]) listener(environmentId)
-  }
+  const changed = (environmentId: string): void => [...listeners].forEach((listener) => listener(environmentId))
 
   const interactionOf = (id: string): Interaction | undefined => controller.book().interactions[id]
   /** Die Checkpoints der Gäste je Frage (Ticket 09). */
@@ -149,12 +149,12 @@ export function createInteractionFrame(parts: FrameParts) {
   }
 
   /**
-   * Die Fragen einer Umgebung im Rahmen, ohne geschlossene. Eine abgelaufene
+   * Die Fragen einer Umgebung im Rahmen, ohne geschlossene, außer angeheftete (Ticket 23). Eine abgelaufene
    * bleibt mit ihrem Zustand sichtbar, zählt aber nicht als offen (`shownInFrame`).
    */
   const listed = (interactions: readonly Interaction[], viewer?: Pick<BrowserOwner, 'id'>): FrameItem[] =>
     interactions
-      .filter((interaction) => interaction.state !== 'closed')
+      .filter((interaction) => interaction.state !== 'closed' || parts.pinned?.(interaction.id) === true)
       .flatMap((interaction) => itemOf(interaction, viewer) ?? [])
 
   /** Die offene Folgeaktion der gezeigten Fassung, solange die Frage offen ist. */
