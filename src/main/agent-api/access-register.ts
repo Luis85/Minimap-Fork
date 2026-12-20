@@ -138,6 +138,18 @@ export function createAccessRegister(parts: AccessRegisterParts) {
     events.publish('access.requested', { environment: slot.environment, ...holderFields(slot.holder), level })
   }
 
+  /** „Beenden“; dabei fällt auch eine offene Anfrage weg. */
+  function revoke(holder: AccessHolder, environment: AbsolutePath): void {
+    const slot = slotOf(holder, environment)
+    slot.pending = undefined
+    if (slot.grant) end(slot, 'revoked', slot.grant.level)
+    const key = slotKey(holder, environment)
+    const preGranted = preGrantedRecords().find((record) => slotKey(record.holder, record.environment) === key)
+    if (!preGranted) return
+    slot.preGrantRevoked = true
+    end(slot, 'revoked', preGranted.level)
+  }
+
   return {
     /** Fragt `accessFor` und legt bei fehlender Stufe die offene Anfrage an; antwortet sofort. */
     check(question: AccessCheck): AccessVerdict {
@@ -168,16 +180,7 @@ export function createAccessRegister(parts: AccessRegisterParts) {
     },
 
     /** „Beenden“: Die Freigabe des Halters in der Umgebung endet sofort, auch eine vorab erteilte. */
-    revoke(holder: AccessHolder, environment: AbsolutePath): void {
-      const slot = slotOf(holder, environment)
-      slot.pending = undefined
-      if (slot.grant) end(slot, 'revoked', slot.grant.level)
-      const key = slotKey(holder, environment)
-      const preGranted = preGrantedRecords().find((record) => slotKey(record.holder, record.environment) === key)
-      if (!preGranted) return
-      slot.preGrantRevoked = true
-      end(slot, 'revoked', preGranted.level)
-    },
+    revoke,
 
     /** Beendet alles des Halters in jeder Umgebung, auch offene Anfragen (Widerruf eines Tokens, Ticket 15). */
     endAllOf(holder: AccessHolder): void {
@@ -187,7 +190,7 @@ export function createAccessRegister(parts: AccessRegisterParts) {
           .filter((record) => sameHolder(record.holder, holder))
           .map((record) => record.environment)
       ])
-      for (const environment of environments) this.revoke(holder, environment)
+      for (const environment of environments) revoke(holder, environment)
     },
 
     /** Was gerade gilt und offen ist, für die Oberfläche (Ticket 17); beendete Freigaben stehen nicht darin. */
