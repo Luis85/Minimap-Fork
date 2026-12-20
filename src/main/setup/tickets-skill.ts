@@ -25,7 +25,7 @@ interface StandardSkill {
 }
 
 /** Die Skill-Ordner der Workflows für einen Standard-Skill (`standardSkillFolders` aus `src/main/workflows`). */
-export interface StandardSkillFolders {
+interface StandardSkillFolders {
   plan(environment: AbsolutePath, skill: StandardSkill): Promise<Array<{ path: string; status: SkillInstallState }>>
   write(
     environment: AbsolutePath,

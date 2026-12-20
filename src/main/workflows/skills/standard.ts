@@ -24,7 +24,7 @@ type StandardFiles = Pick<
   'kind' | 'list' | 'readText' | 'update' | 'createExclusive' | 'makeFolder' | 'remove' | 'removeEmptyFolder'
 >
 
-export interface StandardSkill {
+interface StandardSkill {
   /** Die ID im Marker `minimap-workflow`. */
   id: string
   /** Die Fassung im Marker `minimap-version`. */
@@ -34,14 +34,14 @@ export interface StandardSkill {
 }
 
 /** Ein Ziel: der Ordner relativ zum Projekt (ohne `/` am Ende) und sein Zustand. */
-export interface StandardTarget {
+interface StandardTarget {
   target: SkillTarget
   path: string
   status: SkillInstallState
 }
 
 /** `written`: angelegt; `skipped`: lag schon da und bleibt; sonst der Grund, warum es nicht ging. */
-export type StandardOutcome = { target: SkillTarget; path: string; outcome: 'written' | 'skipped' | SkillWriteReason }
+type StandardOutcome = { target: SkillTarget; path: string; outcome: 'written' | 'skipped' | SkillWriteReason }
 
 export function standardSkillFolders(files: StandardFiles) {
   async function stateOf(environment: AbsolutePath, skill: StandardSkill, target: SkillTarget) {
