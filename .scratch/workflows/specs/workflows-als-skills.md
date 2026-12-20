@@ -42,7 +42,7 @@ Minimap ist an keinen Anbieter gebunden (Stand `claude/produktwissen-anbieter`, 
   | menschliche Aufgabe | „Halte an und frage den Nutzer“, mit den Entscheidungsoptionen |
   | exklusives Gateway | Entscheidungsschritt mit ausgeschriebenen Bedingungen |
   | paralleles Gateway | unabhängige Schritte („dürfen parallel laufen, mit Subagenten, wenn dein Agent welche hat“) |
-  | Abschlussregel | Checkliste „Fertig, wenn“ |
+  | Abschlussregel | Checkliste „Fertig, wenn“: Schritte des Hauptwegs Pflicht, Zweige „falls ausgeführt“, Schritte nur bei Fehler oder Abbruch fehlen |
   | Rechte, Budget, Isolation | genannte Grenzen („arbeite in einem Worktree“, „nur lesen“) |
   | Kompensation | „Wenn du abbrichst“ |
   | Fehler- und Zeitpfade | Abschnitt „Wenn es scheitert“ |

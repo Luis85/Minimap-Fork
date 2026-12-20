@@ -68,7 +68,7 @@ const stop = watch(loading, async (now) => {
       <header class="dialog-heading">
         <div>
           <h1 id="workflow-skill-title">{{ l.titles[mode] }}</h1>
-          <p class="subtitle">{{ name }} · {{ version }}</p>
+          <p class="subtitle">{{ version ? name + ' · ' + version : name }}</p>
         </div>
         <button class="button quiet close" type="button" :disabled="busy" :aria-label="l.close" @click="emit('close')">
           <AppIcon name="close" />
@@ -113,25 +113,15 @@ form {
   max-height: calc(100vh - 36px);
 }
 .subtitle {
-  margin: 2px 0 0;
-  color: var(--muted);
   overflow-wrap: anywhere;
 }
 .content {
-  padding: 16px;
+  padding: 14px;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 14px;
   overflow: auto;
-}
-.segmented {
-  display: inline-flex;
-  align-self: flex-start;
-}
-.segmented button {
-  min-height: 30px;
-  padding: 0 14px;
 }
 .targets {
   margin: 0;
@@ -141,6 +131,6 @@ form {
 }
 ul.error {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 12px;
 }
 </style>

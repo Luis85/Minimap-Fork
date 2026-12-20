@@ -71,7 +71,7 @@ const removes = computed(() => (props.mode === 'remove' && !locked.value ? props
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px 0 14px;
+  padding: 8px 0 12px;
   border-bottom: 1px solid var(--line);
 }
 .head {

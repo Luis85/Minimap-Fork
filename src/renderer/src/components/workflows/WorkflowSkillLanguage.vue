@@ -23,3 +23,8 @@ const language = defineModel<Language>({ required: true })
     </div>
   </div>
 </template>
+<style scoped>
+.segmented {
+  align-self: flex-start;
+}
+</style>

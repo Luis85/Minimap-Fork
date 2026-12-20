@@ -16,7 +16,7 @@ defineProps<{ title: string; items: readonly string[]; code?: boolean; error?: b
 <style scoped>
 ul {
   margin: 4px 0 0;
-  padding-left: 18px;
+  padding-left: 12px;
 }
 code {
   font: var(--text-s) var(--mono);

@@ -48,7 +48,8 @@ export function skillEntries(items: readonly Entry[]): Entry[] {
   return [...ids].flatMap((id) => newestPublished(items, id) ?? [])
 }
 
-const own = (status: SkillInstallState) => status.state !== 'missing' && status.state !== 'foreign'
+const own = (status: SkillInstallState): status is Extract<SkillInstallState, { state: SkillRowWord }> =>
+  status.state !== 'missing' && status.state !== 'foreign'
 const RANK: Record<SkillRowWord, number> = { current: 0, outdated: 1, modified: 2 }
 
 /**
@@ -61,7 +62,7 @@ export function skillRow(status: SkillStatus | undefined): SkillRow | undefined 
   const languages = new Set<Language>()
   for (const { status: state, language } of status.targets) {
     if (!own(state)) continue
-    const next = state.state as SkillRowWord
+    const next = state.state
     if (!word || RANK[next] > RANK[word]) word = next
     if (language) languages.add(language)
   }
