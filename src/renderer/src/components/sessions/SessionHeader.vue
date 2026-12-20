@@ -32,6 +32,7 @@ import ResumeButton from './ResumeButton.vue'
 import SplitSessionButton from './SplitSessionButton.vue'
 import SessionWorktree from './SessionWorktree.vue'
 import SessionPluginEntry from './SessionPluginEntry.vue'
+import DevBrowserEntry from '../studio/DevBrowserEntry.vue'
 import ProviderBadge from './ProviderBadge.vue'
 import type { SessionId } from '../../../../shared/brands'
 
@@ -158,6 +159,7 @@ const active = computed(() => mainView.isSplit && props.pane !== undefined && ma
       </div>
       <div class="actions">
         <SessionPluginEntry v-if="sessionId && !reading" :session-id="sessionId" />
+        <DevBrowserEntry v-if="sessionId && !reading" :session-id="sessionId" />
         <NativeTerminalLink :id="sessionId" />
         <button v-if="takeOver" type="button" class="button" @click="$emit('take-over')">
           {{ t.environment.sessionHeader.takeOver }}
