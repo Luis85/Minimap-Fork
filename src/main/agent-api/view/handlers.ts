@@ -14,7 +14,7 @@ import type { AbsolutePath } from '../../../shared/brands'
 import type { WindowCapture } from '../../ports/window-capture'
 import type { ViewState, Views } from '../../view'
 import { callerScope, type OperationHandler } from '../gate'
-import { captureHandler } from './capture'
+import { captureHandler, windowScope } from './capture'
 
 export interface ViewHandlerParts {
   views: Pick<Views, 'snapshotOf' | 'windowsOf' | 'windowFor' | 'pageOf'>
@@ -55,11 +55,7 @@ export function viewHandlers({ views, capture, words = appWords, now = () => new
   }
 
   const show: OperationHandler<typeof viewShow> = {
-    async scope({ caller, input }) {
-      const state = stateFor(caller.environment, input.window)
-      if ('reason' in state) return state
-      return { environment: state.environment, pageIncluded: state.included }
-    },
+    scope: windowScope(stateFor),
     async run({ caller, input }) {
       const state = stateFor(caller.environment, input.window)
       if ('reason' in state) return state

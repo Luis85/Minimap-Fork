@@ -13,8 +13,9 @@
 import { composeGuests, fitLongEdge, GLANCE_LONG_EDGE, type Glance } from '../../../shared/agent-api/glance'
 import type { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
 import type { ViewSnapshot } from '../../../shared/agent-api/view'
+import type { Caller } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
-import type { WindowCapture } from '../../ports/window-capture'
+import type { WindowCapture, WindowShot } from '../../ports/window-capture'
 import type { ViewState, Views } from '../../view'
 import type { OperationHandler } from '../gate'
 import { imageAnswer } from '../images'
@@ -31,13 +32,37 @@ interface CaptureParts {
   now: () => Date
 }
 
+type StateFor = CaptureParts['stateFor']
+
+/** Das Ziel für das Tor: die Umgebung des gemeinten Fensters und sein Schalter „Seite mitsenden“ (`view.show` wie hier). */
+export function windowScope(stateFor: StateFor) {
+  return async ({
+    caller,
+    input
+  }: {
+    caller: Caller
+    input: { window?: string | undefined }
+  }): Promise<{ environment: AbsolutePath; pageIncluded: boolean } | { reason: 'no-window' | 'outside-scope' }> => {
+    const state = stateFor(caller.environment, input.window)
+    if ('reason' in state) return state
+    return { environment: state.environment, pageIncluded: state.included }
+  }
+}
+
+/** Gäste dazu, verkleinert, als PNG; die Maße aus dem Kopf des PNG. */
+async function glanceImage(capture: WindowCapture, shot: WindowShot) {
+  const { missing } = composeGuests(shot.window, shot.guests, shot.scale)
+  const encoded = await capture.encodePng(shot.window, fitLongEdge(shot.window))
+  if ('reason' in encoded) return encoded
+  // Verkleinerte der Adapter nicht wie verlangt, geht kein zu großes Bild hinaus.
+  if (Math.max(encoded.size.width, encoded.size.height) > GLANCE_LONG_EDGE) return { reason: 'capture-failed' as const }
+  const image = imageAnswer(encoded.png, encoded.size)
+  return 'reason' in image ? image : { ...image, missing }
+}
+
 export function captureHandler({ views, capture, stateFor, snapshotOf, now }: CaptureParts) {
   const handler: OperationHandler<typeof viewCapture> = {
-    async scope({ caller, input }) {
-      const state = stateFor(caller.environment, input.window)
-      if ('reason' in state) return state
-      return { environment: state.environment, pageIncluded: state.included }
-    },
+    scope: windowScope(stateFor),
     async run({ caller, input }) {
       const state = stateFor(caller.environment, input.window)
       if ('reason' in state) return state
@@ -47,15 +72,15 @@ export function captureHandler({ views, capture, stateFor, snapshotOf, now }: Ca
       const capturedAt = now().toISOString()
       const shot = await capture.shoot(pageId)
       if ('reason' in shot) return shot
-      const { missing } = composeGuests(shot.window, shot.guests, shot.scale)
-      const encoded = await capture.encodePng(shot.window, fitLongEdge(shot.window))
-      if ('reason' in encoded) return encoded
-      // Die Maße aus dem Kopf des PNG: Verkleinerte der Adapter nicht wie verlangt, geht kein zu großes Bild hinaus.
-      if (Math.max(encoded.size.width, encoded.size.height) > GLANCE_LONG_EDGE) return { reason: 'capture-failed' }
-      const image = imageAnswer(encoded.png, encoded.size)
+      const image = await glanceImage(capture, shot)
       if ('reason' in image) return image
       const snapshot = snapshotOf(state)
-      const value: Glance = { ...snapshot, capturedAt, image: image.info, ...(missing && { partial: ['studio'] }) }
+      const value: Glance = {
+        ...snapshot,
+        capturedAt,
+        image: image.info,
+        ...(image.missing && { partial: ['studio'] })
+      }
       return { ok: true, value, text: snapshot.text, images: image.images }
     }
   }

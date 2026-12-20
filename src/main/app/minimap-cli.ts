@@ -102,24 +102,33 @@ interface ImageTarget {
   write: (path: string, bytes: Uint8Array) => Promise<void>
 }
 
+/** Das erste Bild der Antwort als Bytes; eine Antwort ohne Bild wird `operation-failed`. */
+function imageOf(reply: DoorReply): { answer: DoorReply; bytes?: Uint8Array } {
+  const image = reply.ok ? reply.images?.[0] : undefined
+  if (image) return { answer: reply, bytes: new Uint8Array(Buffer.from(image.data, 'base64')) }
+  return { answer: reply.ok ? refusedReply('operation-failed') : reply }
+}
+
+async function written(write: ImageTarget['write'], path: string, bytes: Uint8Array): Promise<boolean> {
+  try {
+    await write(path, bytes)
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** Die Antwort einer Operation mit Bild: das Bild an den Ort aus `--out`, dazu Text oder Hülle. */
 async function imageOutput(
   reply: DoorReply,
   { out, cwd, json, write }: ImageTarget,
   words: Parameters<typeof cliOutput>[2]
 ): Promise<CliOutput> {
-  const image = reply.ok ? reply.images?.[0] : undefined
-  const answer = reply.ok && !image ? refusedReply('operation-failed') : reply
-  const bytes = image && new Uint8Array(Buffer.from(image.data, 'base64'))
+  const { answer, bytes } = imageOf(reply)
   if (out === '-') {
     const said = cliOutput(answer, json, words)
     return { stdout: bytes ?? '', stderr: `${String(said.stdout)}${said.stderr}`, exitCode: said.exitCode }
   }
-  if (!bytes) return cliOutput(answer, json, words)
-  try {
-    await write(resolve(cwd, out), bytes)
-  } catch {
-    return cliOutput(refusedReply('out-failed'), json, words)
-  }
-  return cliOutput(answer, json, words)
+  if (!bytes || (await written(write, resolve(cwd, out), bytes))) return cliOutput(answer, json, words)
+  return cliOutput(refusedReply('out-failed'), json, words)
 }
