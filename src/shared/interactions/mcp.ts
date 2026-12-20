@@ -19,7 +19,7 @@ import { DOC_PATHS } from './docs/paths'
 import { componentDefinitionSchema } from './components/definition'
 
 /** Was list_templates und get_template lesen: Vorlagen (Standard) oder Definitionen eigener Komponenten (59). */
-export const CATALOG_KINDS = ['template', 'component'] as const
+const CATALOG_KINDS = ['template', 'component'] as const
 
 /** Der Name des Servers in der Konfiguration und im Werkzeugnamen; Claude nennt die Werkzeuge `mcp__<Server>__<Werkzeug>`. */
 export const INTERACTIONS_SERVER = 'minimap-interactions'

@@ -63,27 +63,23 @@ function quickDoc(type: QuickTypeName) {
   }
 }
 
+/** Die Themen mit festem Pfad, je eins ihr Inhalt; erst beim Lesen gebaut. */
+const TOPICS: Readonly<Record<DocTopic, () => Record<string, unknown>>> = {
+  index: () => ({ paths: DOC_PATHS }),
+  quickstart: () => ({ text: QUICKSTART }),
+  events: () => ({ text: EVENTS }),
+  components: () => ({
+    components: QUICK_TYPE_NAMES.map((type) => ({ type, ...COMPONENT_DOCS[type], docs: `quick/${type}` }))
+  }),
+  security: () => ({ text: SECURITY }),
+  examples: () => ({ examples: LEVEL_EXAMPLES }),
+  skill: () => ({ text: skillText(), rules: SKILL_RULES, cases: SKILL_CASES }),
+  definitions: definitionsDoc
+}
+
 function topicOf(path: string): Record<string, unknown> | undefined {
-  switch (path) {
-    case 'index':
-      return { paths: DOC_PATHS }
-    case 'quickstart':
-      return { text: QUICKSTART }
-    case 'events':
-      return { text: EVENTS }
-    case 'components':
-      return {
-        components: QUICK_TYPE_NAMES.map((type) => ({ type, ...COMPONENT_DOCS[type], docs: `quick/${type}` }))
-      }
-    case 'security':
-      return { text: SECURITY }
-    case 'examples':
-      return { examples: LEVEL_EXAMPLES }
-    case 'skill':
-      return { text: skillText(), rules: SKILL_RULES, cases: SKILL_CASES }
-    case 'definitions':
-      return definitionsDoc()
-  }
+  const named = DOC_TOPICS.find((each) => each === path)
+  if (named) return TOPICS[named]()
   const example = LEVEL_EXAMPLES.find((each) => path === `examples/${each.level}`)
   if (example) return { title: `Level ${example.level}: ${example.title}`, example }
   const type = QUICK_TYPE_NAMES.find((name) => path === `quick/${name}`)

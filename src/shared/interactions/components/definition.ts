@@ -16,14 +16,11 @@ import * as v from 'valibot'
 import { counterSchema, filledText } from '../ids'
 import { breach, inputBreach, type Refusal } from '../reasons'
 
-/** Die fünf Feldarten; Pflicht ist Standard, `optional: true` macht ein Feld verzichtbar. */
-export const COMPONENT_FIELD_KINDS = ['text', 'notes', 'number', 'choice', 'many'] as const
-
 /** Grenzen einer Definition (komponenten.md): Felder, Optionen je Auswahl, Länge der Anzeigenamen. */
 export const COMPONENT_LIMITS = { fields: 20, options: 20, minOptions: 2, label: 120, idLength: 48 } as const
 
 /** Kleinbuchstabe vorn, danach höchstens 47 aus Kleinbuchstaben, Ziffern, `.`, `-` und `_`. */
-export const COMPONENT_ID_PATTERN = /^[a-z][a-z0-9._-]{0,47}$/
+const COMPONENT_ID_PATTERN = /^[a-z][a-z0-9._-]{0,47}$/
 
 /** Eine ID der Definition, eines Felds oder einer Option; kein geerbtes Glied, sonst läse `values[id]` es. */
 const partId = v.pipe(
