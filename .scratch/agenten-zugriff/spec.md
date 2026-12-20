@@ -37,6 +37,18 @@ Festgehalten in [ADR 0034](../../docs/adr/0034-agenten-api-nach-anwendungsfaelle
 - **Q16 Agenten aus Projektdateien:** untätig, bis der Nutzer sie auf diesem Rechner für eine Revision aktiviert (Minimap-Agenten M10).
 - **Q17 Studio-Server:** abgeleitet, nicht gefragt: mcp-server Q2 bleibt unverändert, der Server „studio“ bleibt intern.
 
+### Abnahme des Clickdummys (2026-12-20)
+
+Clickdummy [04](issues/04-clickdummy-zugriff.md) wie gebaut abgenommen. Dazu gilt:
+
+- Die Karte der Anfrage wählt die erbetene Stufe vor. Der Nutzer kann eine niedrigere erteilen.
+- „fragt an“ steht in der Statusleiste als Wort ohne Farbe.
+- Eine Vorab-Freigabe aus den Einstellungen gilt, bis der Nutzer sie widerruft. Die Frist gilt nur für Freigaben aus einer Anfrage.
+- Der Rahmen von 1 px, während ein Agent steuert, bleibt (Anwendungsfall 2).
+- Die Frist gilt nur für Sehen und Steuern.
+- Fremde mit „Ansicht“ stehen in der Statusleiste („liest mit“), die automatische Ansicht eigener Agenten nicht.
+- Anfragen und Vorschläge teilen den Stapel unten rechts mit den Hinweisen des Fensters.
+
 ## Anforderungen (vom Nutzer, verdichtet)
 
 1. Native Sessions bekommen schon die Seite, die der Nutzer sieht. Zusätzlich soll der Agent ein Bild davon aufnehmen können.
