@@ -87,7 +87,7 @@ async function mountView(items: FrameItem[], pinned: Record<string, PinKind>) {
   }))
   const mounted = mountWithApp(DecisionsView, { api, attach: true })
   // Die Session des Werkzeugs gibt es nicht mehr: kein Agent erreichbar.
-  useSessionsStore().sessions = [session({ id: 's1', title: 'Planung' })]
+  useSessionsStore().sessions = [session({ id: 's1', title: 'Planung', status: 'free' })]
   useInteractionsStore().follow()
   useInteractionPinsStore().follow()
   useInteractionLibraryStore().follow()
@@ -149,6 +149,13 @@ describe('„Komponenten“ mit Werkzeugen, Vorlagen und Bausteinen (Ticket 23)'
     // Der Baustein rendert im Rahmen aus dem gespeicherten Stand; ein Gast öffnet dafür nicht.
     expect(wrapper.find('[data-test="block-choice"]').exists()).toBe(true)
     expect(wrapper.get('[data-test="block-choice"]').text()).toContain('Seitenleiste')
+  })
+
+  it('nennt die Verbindung als Wort, wenn die Session des Werkzeugs läuft', async () => {
+    const { wrapper } = await mountView([{ ...tool, sessionId: sid('s1') }], { i3: 'tool' })
+    await wrapper.get('[data-test="components"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-tool="i3"] [data-test="tool-connection"]').text()).toBe('Agent verbunden')
   })
 
   it('trennt Vorlagen nach Herkunft und nennt abgewiesene Teamdateien als gesperrt', async () => {

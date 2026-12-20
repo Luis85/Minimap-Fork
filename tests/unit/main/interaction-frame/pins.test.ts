@@ -20,6 +20,18 @@ describe('Angeheftete Interaktionen (Ticket 23)', () => {
     expect(files.get(APP_FILES.interactionPins)).toEqual({ 'int-1': { kind: 'tool' } })
   })
 
+  it('liest den Speicher beim Auflisten einmal und nach dem Schreiben neu', () => {
+    const { appData } = memoryAppData({ [APP_FILES.interactionPins]: { 'int-1': { kind: 'favorite' } } })
+    let reads = 0
+    const counted = { ...appData, read: (file: Parameters<typeof appData.read>[0]) => (reads++, appData.read(file)) }
+    const pins = createInteractionPins(counted)
+    expect(['int-1', 'int-2', 'int-3'].map((id) => pins.has(id))).toEqual([true, false, false])
+    expect(reads).toBe(1)
+    pins.set('int-2', 'tool')
+    expect(pins.has('int-2')).toBe(true)
+    expect(reads).toBe(2)
+  })
+
   it('liest nur gültige Einträge und lässt fremde stehen', () => {
     const { appData, files } = memoryAppData({
       [APP_FILES.interactionPins]: { 'int-1': { kind: 'favorite' }, 'int-2': { kind: 'altar' }, other: 'kaputt' }

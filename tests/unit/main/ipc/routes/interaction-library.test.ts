@@ -18,9 +18,9 @@ import { opened, owner } from '../../../shared/interactions/interactions.testuti
 const here = fakePage(1)
 const elsewhere = fakePage(2)
 
-function setup() {
+function setup(repository: Record<string, string> = {}) {
   const { appData } = memoryAppData()
-  const disk = memoryFiles({})
+  const disk = memoryFiles(repository)
   const files = {
     list: disk.list.bind(disk),
     readText: disk.readText.bind(disk)
@@ -66,6 +66,15 @@ describe('Routen der eigenen Vorlagen (Ticket 23)', () => {
     expect((await route.call(interactionLibrary.list, undefined, elsewhere)).templates).toEqual([])
     expect(await route.call(interactionLibrary.remove, { id: 'project.pilot' }, here)).toEqual({ id: 'project.pilot' })
     expect((await route.call(interactionLibrary.list, undefined, here)).templates).toEqual([])
+  })
+
+  // Ohne Agent: Das Fenster liest die Teamvorlagen selbst; eine manipulierte Datei steht nur mit Grund da.
+  it('listet eine manipulierte Teamdatei im Fenster als abgewiesen, ohne Session', async () => {
+    const { route } = setup({ '.minimap/templates/boese.json': JSON.stringify({ id: 'team.boese', version: 1 }) })
+    expect(await route.call(interactionLibrary.list, undefined, here)).toEqual({
+      templates: [],
+      rejected: [{ file: 'boese.json', reason: 'invalid_input', path: '/origin' }]
+    })
   })
 
   it('eine neuere Fassung als die gezeigte ist conflict', async () => {

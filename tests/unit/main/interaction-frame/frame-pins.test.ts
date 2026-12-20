@@ -7,6 +7,7 @@ import { createStoredController } from '@src/main/interaction-mcp'
 import { eventIdFrom, interactionIdFrom } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import { fakeBrowserHost } from '../../../fakes/browser-host'
+import { fakePage } from '../../../fakes/connection'
 import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { sessionA } from '../interaction-mcp/harness'
@@ -58,6 +59,15 @@ describe('Angeheftete Fragen im Rahmen (Ticket 23)', () => {
   it('angeheftet bleibt sie mit ihrem Zustand in der Liste, ohne dass ein Gast öffnet', async () => {
     const { frame, host } = await closedFrame(new Set(['i1']))
     expect(frame.items(ENV)).toMatchObject([{ interactionId: 'i1', state: 'closed' }])
+    expect(host.tabs()).toEqual([])
+  })
+
+  // Q69: Ein gespeichertes Werkzeug ist ein Baustein im App-Rahmen; es öffnet aus dem gespeicherten Stand, auch
+  // wenn die Session längst geschlossen ist, ohne Gast und ohne Paket.
+  it('ein angeheftetes Werkzeug öffnet geschlossen im Rahmen selbst, ohne Gast', async () => {
+    const { frame, host } = await closedFrame(new Set(['i1']))
+    expect(frame.items(ENV)).toMatchObject([{ interactionId: 'i1', state: 'closed', block: 'choice' }])
+    expect(await frame.open(fakePage(1), interactionIdFrom('i1')!)).toEqual({ local: true })
     expect(host.tabs()).toEqual([])
   })
 })

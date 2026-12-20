@@ -19,10 +19,16 @@ function readSafely(appData: Pick<AppData, 'read'>): unknown {
 }
 
 export function createInteractionPins(appData: Pick<AppData, 'read' | 'update'>) {
-  /** Der gespeicherte Stand; ein unlesbarer gilt als leer. */
+  /**
+   * Der gespeicherte Stand, einmal gelesen und nach jedem Schreiben neu: Nur dieses Modul schreibt die Datei, und
+   * der Rahmen fragt beim Auflisten je geschlossener Frage (`has`). Ein unlesbarer Stand gilt als leer.
+   */
+  let cached: Record<string, unknown> | undefined
   const stored = (): Record<string, unknown> => {
+    if (cached) return cached
     const raw = readSafely(appData)
-    return isRecord(raw) ? raw : {}
+    cached = isRecord(raw) ? raw : {}
+    return cached
   }
 
   /** Die Art je angehefteter Interaktion, nur für die genannten IDs. */
@@ -59,6 +65,8 @@ export function createInteractionPins(appData: Pick<AppData, 'read' | 'update'>)
       })
     } catch {
       return refuse('unavailable')
+    } finally {
+      cached = undefined
     }
     return result
   }
