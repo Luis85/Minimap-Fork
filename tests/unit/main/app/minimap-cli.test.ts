@@ -14,6 +14,8 @@ import {
 import type { AccessVerdict } from '@src/shared/agent-api/access'
 import { runMinimapCli, type MinimapCliRun } from '@src/main/app/minimap-cli'
 import type { AgentDoorClient } from '@src/main/ports/agent-api-door'
+import * as v from 'valibot'
+import { defineOperation } from '@src/shared/agent-api/define-operation'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { codex, EXAMPLE_OPERATIONS, ownAgent } from '@tests/support/agent-api-example'
 
@@ -163,5 +165,32 @@ describe('minimap', () => {
     const result = await run(memoryAgentDoor().client, [], { env: { LANG: 'en_US.UTF-8' } })
     expect(result.exitCode).toBe(0)
     expect(result.stdout).toContain('Commands:\n  demo echo  Echoes the text.')
+  })
+
+  it('ein eigener Grund der Operation, revision-changed, kommt als Konflikt mit Exitcode 6 an', async () => {
+    const draft = defineOperation({
+      id: 'demo.save',
+      useCase: 'test',
+      access: 'view',
+      effect: 'write',
+      needsApp: true,
+      input: v.object({}),
+      output: v.object({}),
+      reasons: ['revision-changed'],
+      description: 'Saves a draft.'
+    })
+    const operations = [draft] as const
+    const gate = createAgentApiGate({
+      operations,
+      handlers: { 'demo.save': { scope: callerScope, run: async () => ({ reason: 'revision-changed' }) } },
+      access: { check: () => ({ ok: true, level: 'see' }) }
+    })
+    const door = memoryAgentDoor()
+    await door.host.open(createAgentDoor({ gate, callerOf: () => ownAgent }))
+    expect(await run(door.client, ['demo', 'save'], { operations })).toEqual({
+      stdout: '',
+      stderr: 'Konflikt (revision-changed)\n',
+      exitCode: 6
+    })
   })
 })

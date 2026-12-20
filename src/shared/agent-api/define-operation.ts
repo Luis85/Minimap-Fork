@@ -44,9 +44,11 @@ const ABSENT_REASONS: readonly string[] = ['no-window', 'window-hidden', 'not-fo
 const INPUT_REASONS: readonly string[] = ['unknown-operation', 'invalid-input']
 const ACCESS_CLASS: readonly string[] = ['no-caller', ...ACCESS_REASONS]
 const APP_REASONS: readonly string[] = ['app-not-running', 'api-version-mismatch']
+/** Gründe des Fachs für einen Konflikt: Der Stand hat sich seit dem Lesen geändert (etwa Entwürfe von `workflows.*`). */
+const CONFLICT_REASONS: readonly string[] = ['revision-changed']
 
 /** Die Klassen der Gründe mit dem Exitcode der CLI (Spec „Abbildung der Gründe“). */
-export const REASON_EXIT_CODES = { input: 2, access: 3, absent: 4, app: 5, other: 1 } as const
+export const REASON_EXIT_CODES = { input: 2, access: 3, absent: 4, app: 5, conflict: 6, other: 1 } as const
 export type ReasonClass = keyof typeof REASON_EXIT_CODES
 
 export function reasonClass(reason: string): ReasonClass {
@@ -54,6 +56,7 @@ export function reasonClass(reason: string): ReasonClass {
   if (ACCESS_CLASS.includes(reason)) return 'access'
   if (ABSENT_REASONS.includes(reason)) return 'absent'
   if (APP_REASONS.includes(reason)) return 'app'
+  if (CONFLICT_REASONS.includes(reason)) return 'conflict'
   return 'other'
 }
 

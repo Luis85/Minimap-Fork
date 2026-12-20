@@ -20,7 +20,8 @@ const reasons: Readonly<Record<string, string>> = {
   'no-window': 'kein Fenster',
   'window-hidden': 'Fenster verborgen',
   'not-found': 'nicht gefunden',
-  'capture-failed': 'Aufnahme fehlgeschlagen'
+  'capture-failed': 'Aufnahme fehlgeschlagen',
+  'revision-changed': 'Konflikt'
 }
 
 export const agentCli = {

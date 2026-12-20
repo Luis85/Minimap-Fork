@@ -69,6 +69,19 @@ async function listenOn(server: Server, address: string): Promise<boolean> {
   })
 }
 
+/** Windows weist `rename` ab (EPERM, EBUSY), solange ein anderer die Datei gerade liest; dann kurz erneut. */
+async function renameWithRetry(from: string, to: string): Promise<void> {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await rename(from, to)
+      return
+    } catch (error) {
+      if (attempt >= 5) throw error
+      await new Promise((resolve) => setTimeout(resolve, 20 * attempt))
+    }
+  }
+}
+
 /** Schreibt die Datei der Tür neu, über eine Zwischendatei; Ordner 0700, Datei 0600. */
 async function writeDoorFile(file: string, address: string): Promise<boolean> {
   try {
@@ -76,7 +89,7 @@ async function writeDoorFile(file: string, address: string): Promise<boolean> {
     const partial = `${file}.part`
     await writeFile(partial, JSON.stringify({ address }), { mode: 0o600 })
     await chmod(partial, 0o600)
-    await rename(partial, file)
+    await renameWithRetry(partial, file)
     return true
   } catch {
     return false

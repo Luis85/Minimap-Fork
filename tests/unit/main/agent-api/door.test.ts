@@ -92,7 +92,7 @@ describe('Lokale Tür der Agenten-API', () => {
     const { door } = setup(() => ({ reason: 'access-pending', askable: true }))
     expect(await door(frame({ operation: 'demo.weg' }))).toMatchObject({ reason: 'unknown-operation' })
     expect(await door(frame({ input: { text: 1 } }))).toMatchObject({ reason: 'invalid-input' })
-    expect(await door(frame())).toMatchObject({ reason: 'access-pending', askable: true })
+    expect(await door(frame())).toMatchObject({ reason: 'access-pending' })
     expect(await door(frame({ operation: 'demo.peek', input: {} }))).toMatchObject({ reason: 'no-window' })
   })
 

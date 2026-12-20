@@ -172,10 +172,11 @@ describe('Ausgabe', () => {
     expect(cliOutput(refusedReply('app-not-running'), false, en).stderr).toBe(
       'Minimap is not running (app-not-running)\n'
     )
+    expect(cliOutput(refusedReply('revision-changed'), false, de).stderr).toBe('Konflikt (revision-changed)\n')
     expect(cliOutput(refusedReply('ganz-neu'), false, de).stderr).toBe('ganz-neu (ganz-neu)\n')
   })
 
-  it('Exitcode je Klasse: 0, 1 sonst, 2 Eingabe, 3 Zugriff, 4 nicht da, 5 App', () => {
+  it('Exitcode je Klasse: 0, 1 sonst, 2 Eingabe, 3 Zugriff, 4 nicht da, 5 App, 6 Konflikt', () => {
     const codes = Object.fromEntries(
       [
         'invalid-input',
@@ -189,7 +190,8 @@ describe('Ausgabe', () => {
         'api-version-mismatch',
         'reply-too-large',
         'capture-failed',
-        'operation-failed'
+        'operation-failed',
+        'revision-changed'
       ].map((reason) => [reason, exitCodeOf(refusedReply(reason))])
     )
     expect(exitCodeOf(ok)).toBe(0)
@@ -205,7 +207,8 @@ describe('Ausgabe', () => {
       'api-version-mismatch': 5,
       'reply-too-large': 1,
       'capture-failed': 1,
-      'operation-failed': 1
+      'operation-failed': 1,
+      'revision-changed': 6
     })
   })
 

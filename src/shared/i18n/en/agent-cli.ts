@@ -27,6 +27,7 @@ export const agentCli: Messages['agentCli'] = {
     'no-window': 'No window',
     'window-hidden': 'Window hidden',
     'not-found': 'Not found',
-    'capture-failed': 'Capture failed'
+    'capture-failed': 'Capture failed',
+    'revision-changed': 'Conflict'
   }
 }
