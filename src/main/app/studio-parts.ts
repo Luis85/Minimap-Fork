@@ -3,6 +3,7 @@ import type { BrowserHost } from '../ports/browser-host'
 import type { CaptureStore } from '../ports/capture-store'
 import type { Logger } from '../ports/logger'
 import type { LocalToolHost } from '../ports/studio-tool'
+import type { WindowRegistry } from '../ports/window-registry'
 
 import { browserTabsOf } from './browser-sources'
 import type { createLifecycle } from './lifecycle'
@@ -19,7 +20,9 @@ type ToolParts = Omit<Parameters<typeof createAppStudioTool>[0], 'host' | 'brows
 export function createAppStudio(
   sources: TabParts &
     ToolParts & { parts: StudioAppParts; appFiles: AppFiles; own: ReturnType<typeof createLifecycle>['own'] },
-  later: Parameters<typeof browserTabsOf>[1]
+  later: () => ReturnType<Parameters<typeof browserTabsOf>[1]> & {
+    registry: Pick<WindowRegistry, 'environmentPages' | 'focusedPage'>
+  }
 ) {
   const guests = sources.own(browserTabsOf(sources, later))
   const browser = guests.studio
@@ -28,6 +31,7 @@ export function createAppStudio(
     createAppStudioTool({
       ...sources,
       host,
+      windows: later,
       browser: { ...browser, checkTab: (id) => (guests.isChat(id) ? undefined : browser.checkTab(id)) }
     })
   )

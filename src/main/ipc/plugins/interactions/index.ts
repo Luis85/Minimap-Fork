@@ -24,6 +24,7 @@ import {
   createInteractionHandover,
   createWorkflowDecisions,
   createManualLinks,
+  createReportFollowUp,
   createVersionHistory
 } from '../../../interaction-frame'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
@@ -31,6 +32,7 @@ import type { Settings } from '../../../settings'
 import { routeInteractionAccess } from '../../routes/interaction-access'
 import { routeInteractionLinks } from '../../routes/interaction-links'
 import { routeInteractionHandover } from '../../routes/interaction-handover'
+import { routeInteractionReport } from '../../routes/interaction-report'
 import type { PluginContributions } from '../contributions'
 import { releasedGrants } from './handover'
 import { routeInteractions } from '../../routes/interactions'
@@ -89,7 +91,8 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   // Die Übernahme in die Spezifikation schreibt nur nach Bestätigung im Rahmen (Ticket 16).
   const adoption = createDocumentAdoption({
     files: parts.files,
-    words: () => messages().interactions.adoption.record
+    words: () => messages().interactions.adoption.record,
+    reportWords: () => messages().interactions.report.record
   })
   // Versionshistorie (Ticket 17): Liste und Vergleich lesen, Wiederherstellen schreibt über den Controller.
   const history = createVersionHistory(core.controller)
@@ -105,7 +108,9 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
     release: (interaction) => core.live.release(interaction, []),
     words: () => ({ notice: messages().interactions.handover.notice, headings: messages().inbox.handoffHeadings })
   })
-  return { ...core, frame, access, adoption, history, exchange, links, linksChanged, handover }
+  // Vergleich und Folgeauftrag eines Berichts (Ticket 31): schreibt nur über die Übernahme, nach Bestätigung.
+  const followUp = createReportFollowUp({ adoption, controller: core.controller, now: Date.now })
+  return { ...core, frame, access, adoption, history, exchange, links, linksChanged, handover, followUp }
 }
 
 export const interactionsMain = defineMainPlugin(interactionsPlugin, {
@@ -134,6 +139,11 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
     interactionHandover: routeInteractionHandover(router, {
       ...parts,
       handover: provided.handover,
+      interactionOf: (id) => provided.controller.book().interactions[id]
+    }),
+    interactionReport: routeInteractionReport(router, {
+      ...parts,
+      followUp: provided.followUp,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionLinks: routeInteractionLinks(router, {

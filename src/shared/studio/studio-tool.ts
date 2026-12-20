@@ -12,6 +12,7 @@ import { redeemEntries } from '../mcp-pipe'
 import { containsPath, type PathPlatform } from '../path-containment'
 import { MAX_AGENT_FIELD } from './handoff-result'
 import { CHECK_TOOL_NAMES } from './check-tab'
+import { DEV_TOOL_NAMES } from './dev-browser'
 import { MAX_HANDOFF_ITEMS } from './handoff'
 import { isStudioId } from './ids'
 import { STUDIO_REFUSALS, type StudioRefusal } from './studio-refusal'
@@ -53,11 +54,15 @@ export function studioMcpConfig(server: StudioServerCommand, pipe: string, token
 
 /**
  * Alle Werkzeuge des Servers für `--allowedTools`, einzeln genannt wie gemessen:
- * `report_result` und die des Prüftabs (design-studio/20). Die gespeicherten
+ * `report_result`, die des Prüftabs (design-studio/20) und die des Dev-Browsers
+ * (agent-driven-interactions/61). Die gespeicherten
  * Optionen einer Session gelten ab dem ersten Start; ob ein Prüftab-Werkzeug
  * etwas darf, entscheidet allein die Freigabe am Gateway.
  */
-const STUDIO_TOOLS = [REPORT_RESULT_TOOL, ...CHECK_TOOL_NAMES.map((name) => `mcp__${STUDIO_SERVER}__${name}`)]
+const STUDIO_TOOLS = [
+  REPORT_RESULT_TOOL,
+  ...[...CHECK_TOOL_NAMES, ...DEV_TOOL_NAMES].map((name) => `mcp__${STUDIO_SERVER}__${name}`)
+]
 
 /**
  * Die Schalter für den ersten Start einer Session, die das Studio startet

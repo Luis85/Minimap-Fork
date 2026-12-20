@@ -12,20 +12,28 @@
  *
  * Ein Test ohne Ergebnis lief nicht, eine Anforderung ohne Test ist ungeprüft; „bestanden“ geht nur mit genanntem
  * Test (Regel unten), damit ein fehlender Test nie als bestanden erscheint.
+ *
+ * Für den Vergleich zweier Stände und den Folgeauftrag (agent-driven-interactions/31): `rechecked` nennt Befunde eines
+ * früheren Stands, die der Agent erneut geprüft und nicht mehr gefunden hat, optional mit der Prüfung dieses Stands,
+ * die die Behebung belegen soll (`report-compare.ts` entscheidet, ob sie es tut). `ticket` ist der Pfad des Tickets,
+ * in das ein Folgeauftrag aus gewählten Befunden gehen darf (Art `ticket` aus `document-target.ts`); geschrieben
+ * wird erst nach Vorschau und Bestätigung des Nutzers.
  */
 import * as v from 'valibot'
+import { fitsDocument, lockedTarget } from '../document-target'
 import { filledText, localIdSchema } from '../ids'
 import { breach, type Refusal } from '../reasons'
 import { firstRepeat } from './choice'
+import { projectPath } from './compose-data'
 import type { QuickType } from './quick-type'
 
 /** Höchstens so viele Befunde und Prüfungen hat ein Bericht (Liste im Kurzformat). */
-const REPORT_LIMITS = { findings: 50, checks: 50 } as const
+const REPORT_LIMITS = { findings: 50, checks: 50, rechecked: 50 } as const
 
 /** Die Ergebnisse eines gelaufenen Tests. */
 const CHECK_RESULTS = ['passed', 'failed', 'skipped'] as const
 
-const finding = v.strictObject({
+export const reportFindingSchema = v.strictObject({
   id: localIdSchema,
   text: filledText(2_000),
   /** Die Quelle: ein Pfad im Projekt, optional mit `:Zeile`; anderes bleibt als nicht prüfbar stehen. */
@@ -50,13 +58,18 @@ const check = v.strictObject({
   findingIds: v.exactOptional(v.pipe(v.array(localIdSchema), v.maxLength(REPORT_LIMITS.findings)))
 })
 
+/** Ein Befund eines früheren Stands, erneut geprüft und nicht mehr gefunden; `check`: die Prüfung dieses Stands. */
+const recheck = v.strictObject({ id: localIdSchema, check: v.exactOptional(localIdSchema) })
+
 /** Die Felder eines Berichts; der Inhalt trägt dazu `type`, der Rahmen zeigt genau diese. */
 const reportEntries = {
   title: filledText(300),
   revision: localIdSchema,
   summary: v.exactOptional(filledText(2_000)),
-  findings: v.pipe(v.array(finding), v.minLength(1), v.maxLength(REPORT_LIMITS.findings)),
-  checks: v.exactOptional(v.pipe(v.array(check), v.maxLength(REPORT_LIMITS.checks)))
+  findings: v.pipe(v.array(reportFindingSchema), v.minLength(1), v.maxLength(REPORT_LIMITS.findings)),
+  checks: v.exactOptional(v.pipe(v.array(check), v.maxLength(REPORT_LIMITS.checks))),
+  rechecked: v.exactOptional(v.pipe(v.array(recheck), v.maxLength(REPORT_LIMITS.rechecked))),
+  ticket: v.exactOptional(projectPath)
 }
 
 const reportContent = v.strictObject({ type: v.literal('report'), ...reportEntries })
@@ -66,6 +79,8 @@ export const reportFrameSchema = v.object(reportEntries)
 export type ReportFrame = v.InferOutput<typeof reportFrameSchema>
 export type ReportFinding = ReportFrame['findings'][number]
 export type ReportCheck = NonNullable<ReportFrame['checks']>[number]
+
+type ReportRecheck = NonNullable<ReportFrame['rechecked']>[number]
 
 type ReportContent = v.InferOutput<typeof reportContent>
 
@@ -86,8 +101,38 @@ function checkProblem(
   return unknown < 0 ? undefined : breach(`${at}/findingIds/${unknown}`, 'known_option')
 }
 
+/**
+ * Was die erneut geprüften Befunde falsch machen: eine ID zweimal, ein Befund, der in diesem Stand noch steht (er ist
+ * dann nicht verschwunden), eine unbekannte Prüfung.
+ */
+function recheckProblem(
+  rechecked: readonly ReportRecheck[],
+  findings: ReadonlySet<string>,
+  checks: ReadonlySet<string>
+): Refusal<'invalid_input'> | undefined {
+  const twice = firstRepeat(rechecked.map((item) => item.id))
+  if (twice !== undefined) return breach(`/content/rechecked/${twice}/id`, 'unique_ids')
+  for (const [index, item] of rechecked.entries()) {
+    if (findings.has(item.id)) return breach(`/content/rechecked/${index}/id`, 'invalid_value')
+    if (item.check !== undefined && !checks.has(item.check))
+      return breach(`/content/rechecked/${index}/check`, 'known_option')
+  }
+  return undefined
+}
+
+/** Ein Ticketpfad, wie die Übernahme ihn annimmt: unter `issues/` mit Nummer und nicht gesperrt. */
+const ticketProblem = (ticket: string | undefined): Refusal<'invalid_input'> | undefined =>
+  ticket === undefined || (fitsDocument('ticket', ticket) && !lockedTarget(ticket))
+    ? undefined
+    : breach('/content/ticket', 'invalid_value')
+
 /** Die erste Fachregel, die ein Bericht bricht; Pfad ab `/content`. */
-function contentProblem({ findings, checks = [] }: ReportContent): Refusal<'invalid_input'> | undefined {
+function contentProblem({
+  findings,
+  checks = [],
+  rechecked = [],
+  ticket
+}: ReportContent): Refusal<'invalid_input'> | undefined {
   const twice = firstRepeat(findings.map((item) => item.id))
   if (twice !== undefined) return breach(`/content/findings/${twice}/id`, 'unique_ids')
   for (const [index, item] of findings.entries()) {
@@ -101,7 +146,8 @@ function contentProblem({ findings, checks = [] }: ReportContent): Refusal<'inva
     const problem = checkProblem(item, `/content/checks/${index}`, known)
     if (problem) return problem
   }
-  return undefined
+  const checkIds = new Set(checks.map((item) => item.id))
+  return recheckProblem(rechecked, known, checkIds) ?? ticketProblem(ticket)
 }
 
 const frameOf = ({ type: _type, ...report }: ReportContent): ReportFrame => report
