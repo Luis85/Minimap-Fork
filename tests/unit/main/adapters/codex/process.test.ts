@@ -111,6 +111,12 @@ it('lässt eine neuere Version nach Prüfung ausschließlich lesend zu', async (
   })
 })
 
+it('bietet minimap-interactions auch bei qualifizierter Version und Freigabeprotokoll nicht an (Ticket 25: Modellzug ohne Nachweis)', async () => {
+  const checked = await localServer('win32', root, 'workspace')()
+  expect(checked).toMatchObject({ version: '0.175.0', verified: true, approval: true })
+  expect(checked).not.toHaveProperty('interactions')
+})
+
 it('übernimmt bei Änderungen der Datei keinen alten Protokollnachweis', async () => {
   const inspect = localServer('win32', root)
   expect(await inspect()).toMatchObject({ verified: true })

@@ -5,7 +5,9 @@
  * aus `claude agents`. Dazu die Prüftab-Freigaben (design-studio/20): Die
  * Schritte laufen im Prüftab des Browser-Studios, das Ende eines Fensters
  * beendet seine Freigabe, nicht die Identität der Session (S10). Dazu der Dev-Browser
- * (agent-driven-interactions/61): Ziel aus dem Register, Ansicht im Fenster der Umgebung.
+ * (agent-driven-interactions/61): Ziel aus dem Register, Ansicht im Fenster der Umgebung. Dazu Hinweise und neue
+ * Fassungen (agent-driven-interactions/63): gesendete Rückmeldungen aus Journal und Notizen, `dev_refresh` über das
+ * Neuladen des Prüftabs, die neue Fassung an sein Fenster und das Ende einer Bindung an die Fenster der Umgebung.
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { Session } from '../../shared/session'
@@ -22,8 +24,16 @@ import type { BrowserStudio } from '../browser'
 import type { ConnectionScope } from '../page/connection-scope'
 import type { Connection } from '../ports/connection'
 import type { WindowRegistry } from '../ports/window-registry'
+import { studioDev } from '../../shared/contract/studio-dev'
+import { publish } from '../page/publish'
 import {
   createCheckApprovals,
+  createDevFeedback,
+  createDevVersions,
+  versionKey,
+  createHandoffJournal,
+  createNotesReader,
+  sourceStamp,
   createDevBrowser,
   createDevViews,
   createStudioAssignments,
@@ -42,7 +52,7 @@ interface StudioToolSources {
   platform: { id: string }
   cli: Pick<ClaudeCli, 'listAgents'>
   log: Pick<Logger, 'error'>
-  browser: Pick<BrowserStudio, 'checkTab' | 'closeTab' | 'runCheck' | 'onHostEvent'>
+  browser: Pick<BrowserStudio, 'checkTab' | 'closeTab' | 'runCheck' | 'onHostEvent' | 'navigate' | 'discardCapture'>
   scopeOf(page: Pick<Connection, 'id' | 'isClosed'>): ConnectionScope
   /** Sessions und Fenster entstehen nach dem Studio; erst bei einem Aufruf gefragt. */
   windows?: () => {
@@ -69,11 +79,19 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
     assignments: createStudioAssignments(appData),
     sessionsOf: async (environment) => (await sources.windows?.().sessions.environmentSessions(environment)) ?? []
   })
+  const pagesOf = (environment: AbsolutePath) =>
+    (sources.windows?.().registry.environmentPages() ?? [])
+      .filter((one) => sameFolder(one.environment.path, environment, pathPlatform))
+      .map(({ page }) => page)
+  const versions = createDevVersions()
+  const notes = createNotesReader({ files })
+  const feedback = createDevFeedback({
+    journal: createHandoffJournal(appData),
+    notes: async (environment) => (await notes.read(environment)).notes,
+    versions
+  })
   const devViews = createDevViews({
-    pagesOf: (environment) =>
-      (sources.windows?.().registry.environmentPages() ?? [])
-        .filter((one) => sameFolder(one.environment.path, environment, pathPlatform))
-        .map(({ page }) => page),
+    pagesOf,
     focused: () => sources.windows?.().registry.focusedPage()?.pageId
   })
   const tool: StudioTool = createStudioTool({
@@ -91,14 +109,21 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
     check: (grant, name, input, serial) => checks.check(grant, name, input, serial),
     approvalEnded: (grant) => checks.ended(grant),
     dev: (grant, name, input) => dev.call(grant, name, input),
-    connectionEnded: (grant) => dev.ended(grant)
+    connectionEnded: (grant) => dev.ended(grant),
+    checkedVersion: (grantId, prototype) => versions.checked(versionKey(grantId, prototype)).version
   })
   const dev = createDevBrowser({
     sources: devSources,
     show: devViews.show,
     approvals: tool.approvals,
     // Erst beim Schließen gefragt: `checks` steht dann.
-    closeCheck: (grantId) => checks.close(grantId)
+    closeCheck: (grantId) => checks.close(grantId),
+    feedback,
+    versions,
+    released: (environment, prototypeId, view) => {
+      for (const page of pagesOf(environment))
+        if (!page.isClosed()) publish(page, studioDev.released, { view, prototypeId })
+    }
   })
   const checks = createCheckApprovals({
     tool,
@@ -106,6 +131,18 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
     closeTab: (owner, tabId) => browser.closeTab(owner, tabId),
     run: (tabId, root, name, input, allowed) => browser.runCheck(tabId, root, name, input as never, allowed),
     onHostEvent: (listener) => browser.onHostEvent(listener),
+    versions,
+    refresh: {
+      stamp: (tab) => sourceStamp(files, tab),
+      async reload(tab, allowed) {
+        const view = browser.checkTab(tab.tabId)
+        if (!view || !allowed()) return false
+        const loaded = await browser.navigate(view.owner, tab.tabId, { kind: 'reload' })
+        return !('reason' in loaded)
+      }
+    },
+    announce: (owner, change) => publish(owner, studioDev.version, change),
+    discard: (root, captureId) => browser.discardCapture(root, captureId),
     onScopeEnd: (owner, done) => {
       const scope = sources.scopeOf(owner)
       scope.own({ dispose: done })

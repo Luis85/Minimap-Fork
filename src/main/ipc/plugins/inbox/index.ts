@@ -41,7 +41,9 @@ import { routeInboxAccess } from '../../routes/inbox-access'
 import { routeInboxArtifacts } from '../../routes/inbox-artifacts'
 import { routeInboxExchange } from '../../routes/inbox-exchange'
 import { routeInboxJobs } from '../../routes/inbox-jobs'
+import type { Autopilot } from '../../../autopilot'
 import type { MainContributions, PluginContributions } from '../contributions'
+import { autopilotDecisionWaits } from './decision-waits'
 import { defineMainPlugin, type PluginScope } from '../define'
 
 /** Die Ports der Inbox: Nur sie braucht sie, darum stehen sie im Bündel der Erweiterungen (erweiterungen/05). */
@@ -82,6 +84,8 @@ interface InboxParts {
   settings: Pick<Settings, 'get' | 'onSet'>
   /** Die Entscheidungen der Interaktionsseiten (`workflowDecisions`), bei jedem Takt neu: abgeschaltet keine. */
   contributions?: Pick<PluginContributions, 'workflowDecisions'> | undefined
+  /** Die Läufe des Autopiloten je Umgebung: Wessen Session wartet auf eine Entscheidung (Q94)? */
+  autopilot?: Pick<Autopilot, 'stateOf'> | undefined
 }
 
 type TrayEntries = AppTrayInbox & { emergency(): Promise<boolean> }
@@ -202,6 +206,14 @@ function provideInbox(parts: InboxParts, scope: PluginScope) {
       deliveries: (root) => inboxDelivery.read(root),
       ...(inboxCoordinator && { writable: (context: AbsolutePath) => inboxCoordinator.writable(context) }),
       writer: services.inboxWriter
+    }),
+    // Die blockierende Frage eines Autopilot-Laufs meldet den Lauf an (agent-driven-interactions/22, Q94).
+    ...(services.autopilotDecisions && {
+      decisionWaits: autopilotDecisionWaits({
+        coordinator: services.autopilotDecisions,
+        runsOf: (root) => parts.autopilot?.stateOf(root).runs ?? [],
+        log: parts.log
+      })
     }),
     // Die Gespräche der Prüfung für den Workflow; ohne Koordinator keine, wie ohne Inbox.
     ...(inboxCoordinator && {

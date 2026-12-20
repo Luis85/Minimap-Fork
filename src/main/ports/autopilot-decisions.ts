@@ -9,7 +9,16 @@ import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { AttachId } from '../../shared/claude/claude-cli'
 import type { DecisionRelease } from '../../shared/interactions/decision-release'
 
-type AutopilotDecisionPhase = 'active' | 'holding' | 'waiting' | 'resuming' | 'resumed' | 'refused' | 'uncertain'
+/** `delivered`: Der Agent bekam die Antwort selbst, im offenen `wait_for_response`; kein Anhalten, kein Fortsetzen. */
+type AutopilotDecisionPhase =
+  | 'active'
+  | 'holding'
+  | 'waiting'
+  | 'resuming'
+  | 'resumed'
+  | 'delivered'
+  | 'refused'
+  | 'uncertain'
 
 export interface AutopilotDecisionRun {
   ticket: string

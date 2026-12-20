@@ -20,7 +20,7 @@ type Server = {
   workspace?: boolean
   /**
    * Bietet `minimap-interactions` an (agent-driven-interactions/41). Nur ein separat qualifizierter Server; die
-   * Erkennung der echten CLI setzt es nicht, bis Ticket 25 den Weg nachweist.
+   * Erkennung der echten CLI setzt es nicht: Ticket 25 wies den Weg ohne Modell nach, der Modellzug fehlt noch.
    */
   interactions?: boolean
   connect(account: string, token: string): Promise<Pipe | undefined>

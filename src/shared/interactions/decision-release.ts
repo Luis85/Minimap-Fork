@@ -14,12 +14,14 @@ import type { InteractionEventId } from './ids'
 import { isDue, isOpen, type Interaction } from './interaction'
 import type { InteractionEvent } from './events'
 
-/** Was ein Workflow als Freigabe gelten lässt: die Optionen eines Antwortfelds, optional nur für eine Fassung. */
-export interface DecisionRelease {
-  field: string
-  values: readonly string[]
-  version?: number
-}
+/**
+ * Was als Freigabe gilt: die Optionen eines Antwortfelds (Workflow), optional nur für eine Fassung, oder jede
+ * gesendete Antwort der gezeigten Fassung, auch eigener Text (`anyAnswer`, die blockierende Frage eines
+ * Autopilot-Laufs, Q94). Eine Ablehnung, ein Ablauf und das Schließen geben auch dann nicht frei.
+ */
+export type DecisionRelease =
+  | { field: string; values: readonly string[]; version?: number }
+  | { anyAnswer: true; version?: number }
 
 export type DecisionVerdict =
   | { kind: 'released'; eventId: InteractionEventId; version: number }
@@ -58,6 +60,7 @@ export function decisionVerdict(
     return { kind: 'open', cause: 'other_version' }
   const result = interaction.events.findLast((event) => RESULTS.includes(event.kind))
   if (!result || result.version !== interaction.version) return { kind: 'open', cause: 'pending' }
+  if ('anyAnswer' in release) return { kind: 'released', eventId: result.eventId, version: result.version }
   const payload = answerOf(result)
   if (!payload) return { kind: 'open', cause: 'custom_answer' }
   const value = payload[release.field]

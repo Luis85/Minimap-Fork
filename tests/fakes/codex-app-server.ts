@@ -85,14 +85,14 @@ function appServer(options: FakeCodexOptions, claims: Set<string>, owned: Set<st
   let stopped: Promise<void> = Promise.resolve()
 
   /**
-   * Startet den Server aus `config`, wenn der Thread ihn nicht übergeht. Ohne `cwd` im Eintrag im Ordner des
-   * App-Servers (wie Codex im Profil unter den App-Daten), nicht im Ordner des Threads.
+   * Startet den Server aus `config`, wenn der Thread ihn nicht übergeht. Ohne `cwd` im Eintrag im Ordner des Threads
+   * (`threadCwd`), wie Codex 0.175.0 in der Echtprüfung aus Ticket 25; ein `cwd` im Eintrag gilt vor dem des Threads.
    */
-  async function connect(config: unknown) {
+  async function connect(config: unknown, threadCwd: unknown) {
     const raw = asObject(asObject(config)['mcp_servers'])[INTERACTIONS_SERVER]
     const entry = v.safeParse(serverEntry, raw)
     if (!entry.success || options.ignoresServers) return
-    const { cwd = home, ...command } = entry.output
+    const { cwd = typeof threadCwd === 'string' ? threadCwd : home, ...command } = entry.output
     const transport = new StdioClientTransport({ ...command, cwd, stderr: 'pipe' })
     const opened = new Client({ name: 'simulierter-codex', version: qualified })
     await opened.connect(transport)
@@ -122,11 +122,11 @@ function appServer(options: FakeCodexOptions, claims: Set<string>, owned: Set<st
         }
       case 'thread/start':
         threadId = next()
-        await connect(params['config'])
+        await connect(params['config'], params['cwd'])
         return threadReply(params['cwd'], threadId)
       case 'thread/resume':
         threadId = String(params['threadId'])
-        await connect(params['config'])
+        await connect(params['config'], params['cwd'])
         return threadReply(params['cwd'], threadId)
       case 'mcpServerStatus/list':
         return status()

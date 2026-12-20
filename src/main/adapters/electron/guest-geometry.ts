@@ -99,3 +99,13 @@ export function shownPart(
   const height = Math.min(image.height, Math.round(view.height * pixelsPerDip))
   return width < image.width || height < image.height ? { x: 0, y: 0, width, height } : undefined
 }
+
+/**
+ * Die Emulation für eine Breite aus `dev_resize` in einer View der Größe `view` (agent-driven-interactions/62, 63):
+ * dieselbe Layoutgröße, der Maßstab passt die ganze Seite in die View, wie beim Größenwechsel selbst
+ * (`createGuestControl`). So hält die Breite, wenn das Fenster den Prüftab neu platziert.
+ */
+export function resizedMetrics(layout: ViewportSize, view: { width: number; height: number }): DeviceMetrics {
+  const scale = view.width > 0 && view.height > 0 ? Math.min(view.width / layout.width, view.height / layout.height) : 1
+  return { width: layout.width, height: layout.height, deviceScaleFactor: 0, mobile: false, scale }
+}

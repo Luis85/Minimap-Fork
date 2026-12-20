@@ -6,10 +6,12 @@
  * mit dem Ende der Instanz oder der Unterhaltung entzogen.
  *
  * Die Fähigkeit bietet nur ein separat qualifizierter Server an (`offered`, wie Schreib- und Freigabeprofil); die
- * echte Erkennung setzt das nie, bis Ticket 25 den Weg mit der echten `codex`-CLI nachweist. Bestätigt ist sie erst,
- * wenn `mcpServerStatus/list` den Server mit genau seinen Werkzeugen nennt; sonst nicht unterstützt, und das Token
- * endet sofort (`report`). Der Status wird nur mit `serverName` und erst nach dem Binden gefragt: Eine frühe Abfrage
- * ohne Namen startet einen zweiten Serverprozess (Spike 06).
+ * echte Erkennung setzt das nie. Ticket 25 wies den Weg mit der echten `codex`-CLI 0.175.0 in einem isolierten
+ * `CODEX_HOME` ohne Modell nach (`.scratch/agent-driven-interactions/research/spikes/25-codex/`); der Modellzug
+ * selbst braucht eine Anmeldung und ist offen. Bestätigt ist sie erst, wenn `mcpServerStatus/list` den Server mit
+ * genau seinen Werkzeugen nennt; sonst nicht unterstützt, und das Token endet sofort (`report`). Der Status wird nur
+ * mit `serverName` und erst nach dem Binden gefragt: Eine frühe Abfrage ohne Namen startete in Spike 06 einen
+ * zweiten Serverprozess; nach dem Binden startete sie in Ticket 25 keinen, nannte aber auch die Server des Profils.
  *
  * Form von `config` und Statusantwort wie im Spike (`spikes/design-studio-06/codex-app-server.mjs`, Beleg
  * `evidence/codex-app-server.json`, Commit b31c2e377): `config.mcp_servers.<Name>` verschachtelt, der Status mit
@@ -35,16 +37,18 @@ const CODEX_PRINCIPAL = 'codex'
 
 /**
  * Bietet dieser Server die Fähigkeit an? Nur ein separat qualifizierter (`interactions`, wie Schreib- und
- * Freigabeprofil) in der qualifizierten Version; die echte Erkennung setzt das Flag nicht, bis Ticket 25 es nachweist.
+ * Freigabeprofil) in der qualifizierten Version; die echte Erkennung setzt das Flag nicht, solange der Modellzug unbelegt ist (Ticket 25).
  */
 export const offeredBy = (server: { interactions?: boolean; version: string }, qualified: string): boolean =>
   server.interactions === true && server.version === qualified
 
 /**
  * Der Eintrag für `config` in `thread/start` und `thread/resume`: nur dieser Server, jedes seiner Werkzeuge ohne
- * Rückfrage in Codex (die Freigabe liegt in Minimap); das Token steht nur in `env`. `cwd`: der Ordner der Session;
- * der App-Server selbst läuft im Profil unter den App-Daten, das Gateway löst ein Token aber nur aus einem Ordner
- * der Umgebung ein.
+ * Rückfrage in Codex (die Freigabe liegt in Minimap); das Token steht nur in `env`. Der Eintrag ergänzt die Server
+ * aus `config.toml` des Profils, ersetzt sie nicht (Ticket 25); das isolierte Profil unter den App-Daten hat keine.
+ * `cwd`: der Ordner der Session, denn das Gateway löst ein Token nur aus einem Ordner der Umgebung ein. Codex 0.175.0
+ * startet einen Server ohne `cwd` im Ordner des Threads und hält sich an ein angegebenes (Ticket 25); der Eintrag
+ * macht den Start davon unabhängig.
  */
 export function threadConfig(servers: InteractionsMcpServers, cwd: AbsolutePath): Record<string, unknown> | undefined {
   const entry = servers[INTERACTIONS_SERVER]

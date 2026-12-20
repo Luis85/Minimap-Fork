@@ -15,7 +15,8 @@ export function forkSeed(
 ): string {
   const parts: string[] = []
   for (const row of rows) {
-    if (row.kind === 'event') continue
+    // Die Überlegung des Modells bleibt im Verlauf und geht in keine Abzweigung mit (native-agent-sessions/56).
+    if (row.kind === 'event' || row.kind === 'reasoning') continue
     // Ein Inhaltsblock geht mit seiner Textalternative mit, nie mit Rohdaten.
     const body = row.kind === 'block' ? row.block.alt : (row.text ?? texts.get(row.id) ?? '')
     if (row.id === 'u' + commandId) return [...parts, body].join('\n\n')

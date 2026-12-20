@@ -74,6 +74,8 @@ interface StudioToolParts {
   dev?: ToolGatewayParts['dev']
   /** Die letzte Verbindung eines Grants ist zu. */
   connectionEnded?: ToolGatewayParts['connectionEnded']
+  /** Die zuletzt geprüfte Fassung eines Prototyps unter einem Grant (agent-driven-interactions/63). */
+  checkedVersion?: (grantId: string, prototype: string) => number | undefined
 }
 
 export function createStudioTool(parts: StudioToolParts) {
@@ -91,7 +93,12 @@ export function createStudioTool(parts: StudioToolParts) {
     token: parts.token ?? (() => randomBytes(32).toString('base64url')),
     platform: parts.platform,
     pidOf: parts.pidOf,
-    report: (grant, input) => reportResult({ files: parts.files, journal, words: parts.words, log }, grant, input),
+    report: (grant, input) =>
+      reportResult(
+        { files: parts.files, journal, words: parts.words, log, checkedVersion: parts.checkedVersion },
+        grant,
+        input
+      ),
     // Nach dem Einlösen braucht die Datei das Token nicht mehr; vor dem nächsten Wecken kommt ein neues.
     redeemed: (grant) => {
       const still = (): boolean => current.get(grant.key) === grant

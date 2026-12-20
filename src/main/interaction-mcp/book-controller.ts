@@ -37,8 +37,6 @@ import {
   deliveryStatus,
   nextView,
   readEvents,
-  waitDeadline,
-  waitStep,
   type InteractionView,
   type OutstandingDelivery
 } from '../../shared/interactions/delivery'
@@ -66,10 +64,15 @@ import { submitResponse } from '../../shared/interactions/responses'
 import { restoreFromHistory, type StoredVersion } from '../../shared/interactions/versions'
 import type { C4Model } from '../../shared/interactions/c4/model'
 import { reviseArchitecture } from '../../shared/interactions/c4/revision'
-import type { InteractionAnswer, InteractionCaller, InteractionController } from '../ports/interaction-controller'
+import type {
+  InteractionAnswer,
+  InteractionCaller,
+  InteractionController,
+  InteractionWait
+} from '../ports/interaction-controller'
 import { memoryKeeping, type BookKeeping } from './book-keeping'
+import { waitListeners, waitOnBook } from './book-wait'
 import { isCoreRequest } from './core-request'
-import { nextChange } from './book-wait'
 import { createExpiryTimer } from './expiry-timer'
 
 interface BookControllerParts {
@@ -94,6 +97,8 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
   /** Offene wait_for_response je Interaktion: Sie erhalten ein neues Ereignis sofort. */
   const waiting = new Map<InteractionId, number>()
   const listeners = new Set<(interaction: Interaction, before?: Interaction) => void>()
+  /** Wer erfährt, dass eine Session wartet oder eine Antwort bekam (Q94). */
+  const waits = waitListeners()
   /** Meldet eine gespeicherte Änderung, bei einem Schreibschritt mit dem Stand davor (neue Fassung, Ticket 17). */
   const changed = (interaction: Interaction, before?: Interaction) => {
     if (interaction.expiresAt !== undefined) queueMicrotask(schedule)
@@ -193,33 +198,19 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     return 'reason' in interaction ? interaction : expire(interaction)
   }
 
-  /**
-   * wait_for_response: höchstens `waitMs`. Ein Abbruch endet wie das Ende der
-   * Frist mit `pending` und unverändertem Cursor; nichts am Buch ändert sich.
-   */
-  async function waitFor(
-    caller: InteractionCaller,
-    id: InteractionId,
-    afterSequence: number,
-    waitMs: number,
-    signal: AbortSignal
-  ): Promise<InteractionAnswer> {
-    const deadline = waitDeadline(parts.now(), waitMs)
-    for (;;) {
-      const interaction = own(caller, id)
-      if ('reason' in interaction) return interaction
-      const now = signal.aborted ? deadline : parts.now()
-      const step = waitStep(interaction, afterSequence, { now, deadline })
-      if ('reason' in step) return step
-      if (step.kind !== 'waiting') return offer(interaction, step.view)
-      waiting.set(id, (waiting.get(id) ?? 0) + 1)
-      await nextChange(watchers, deadline - now, signal).finally(() => {
-        const left = (waiting.get(id) ?? 1) - 1
-        if (left > 0) waiting.set(id, left)
-        else waiting.delete(id)
-      })
-    }
-  }
+  /** wait_for_response am Buch (`book-wait.ts`); meldet Beginn und Antwort (Q94). */
+  const waitFor = (caller: InteractionCaller, id: InteractionId, after: number, waitMs: number, signal: AbortSignal) =>
+    waitOnBook(
+      {
+        now: parts.now,
+        own: () => own(caller, id),
+        offer,
+        watchers,
+        waiting,
+        announce: waits.announcer(ownerOf(caller))
+      },
+      { id, afterSequence: after, waitMs, signal }
+    )
 
   /** Ein Ergebnis mit Ereignis ist ein Zustellversuch. */
   function offer(interaction: Interaction, view: InteractionView): InteractionAnswer {
@@ -463,6 +454,8 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     interactionsOf(environmentId: string): Interaction[]
     /** Meldet jede gespeicherte Änderung einer Interaktion, nach einem Schreibschritt mit dem Stand davor. */
     onChange(listener: (interaction: Interaction, before?: Interaction) => void): () => void
+    /** Meldet Beginn und Antwort jedes `wait_for_response` (Q94). */
+    onWait(listener: (wait: InteractionWait) => void): () => void
     /** Hält den Zeitgeber des Ablaufs an. */
     dispose(): void
     /** Die gespeicherte Ansicht einer Interaktion. */
@@ -497,7 +490,8 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     onChange(listener) {
       listeners.add(listener)
       return () => void listeners.delete(listener)
-    }
+    },
+    onWait: waits.listen
   }
   return controller
 }

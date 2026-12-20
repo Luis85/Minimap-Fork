@@ -69,7 +69,7 @@ interface InteractionParts {
    */
   files: Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder' | 'createExclusive' | 'remove' | 'list'>
   /** Die Übergabe über die Inbox (Ticket 21): ein Beitrag der Erweiterung Inbox, abgeschaltet keiner. */
-  contributions?: Pick<PluginContributions, 'handoverInbox'> | undefined
+  contributions?: Pick<PluginContributions, 'handoverInbox' | 'decisionWaits'> | undefined
 }
 
 /** Baut die Dienste; was sie besitzen, endet mit dem Bereich der Erweiterung (`scope.own`). */
@@ -137,6 +137,8 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
     release: (interaction) => core.live.release(interaction, []),
     words: () => ({ notice: messages().interactions.handover.notice, headings: messages().inbox.handoffHeadings })
   })
+  // Jedes Warten einer Session auf ihre Seite geht an den Behälter: die blockierende Frage eines Autopilot-Laufs (Q94).
+  own({ dispose: core.controller.onWait((wait) => parts.contributions?.decisionWaits(wait)) })
   // Vergleich und Folgeauftrag eines Berichts (Ticket 31): schreibt nur über die Übernahme, nach Bestätigung.
   const followUp = createReportFollowUp({ adoption, controller: core.controller, now: Date.now })
   return {

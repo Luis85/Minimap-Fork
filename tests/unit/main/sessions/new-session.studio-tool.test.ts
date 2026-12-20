@@ -46,9 +46,11 @@ describe('Start aus dem Studio (design-studio/24)', () => {
       'mcp__studio__check_select',
       'mcp__studio__check_scroll',
       'mcp__studio__dev_resize',
+      'mcp__studio__dev_refresh',
       'mcp__studio__open_dev_browser',
       'mcp__studio__dev_status',
       'mcp__studio__dev_close',
+      'mcp__studio__dev_feedback',
       '--',
       'Baue den Prototyp'
     ])

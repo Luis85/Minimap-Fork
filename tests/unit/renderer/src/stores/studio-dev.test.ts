@@ -88,3 +88,63 @@ describe('Dev-Browser im Fenster (agent-driven-interactions/61)', () => {
     })
   })
 })
+
+describe('Neue Fassung und Übernahme in die Nutzeransicht (agent-driven-interactions/63)', () => {
+  async function bound() {
+    vi.spyOn(useViewStore(), 'navigate').mockResolvedValue(true)
+    api.browser.navigate.mockResolvedValue({ documentEpoch: 2 })
+    const dev = useStudioDevStore()
+    const tabs = useBrowserTabsStore()
+    dev.follow()
+    tabs.follow()
+    api.emit('studioDev.show', { view: 'dv-1', prototypeId, source })
+    await flushPromises()
+    const tabId = tabs.tabs[0]!.id
+    const reloads = () =>
+      api.browser.navigate.mock.calls.filter(([input]) => input.tabId === tabId && input.action.kind === 'reload')
+    return { dev, tabs, tabId, reloads }
+  }
+
+  it('Speichern der Datei lädt die Nutzeransicht nicht; dev_refresh bietet die Fassung an', async () => {
+    const { dev, tabs, tabId, reloads } = await bound()
+    api.emit('browser.sourceChanged', { tabId })
+    await flushPromises()
+    expect(reloads()).toEqual([])
+    expect(tabs.tabs[0]).toMatchObject({ newVersion: true })
+    api.emit('studioDev.version', { prototypeId, version: 2 })
+    expect(dev.candidates.get(prototypeId)).toBe(2)
+  })
+
+  it('Übernehmen fragt erst nach; ist die Fassung nicht mehr die geprüfte, bleibt die Ansicht mit Grund als Wort', async () => {
+    const { dev, tabs, tabId, reloads } = await bound()
+    api.emit('studioDev.version', { prototypeId, version: 2 })
+    dev.askAdopt(prototypeId)
+    expect(dev.confirming).toBe(prototypeId)
+    dev.cancelAdopt()
+    expect(api.studioDev.adopt).not.toHaveBeenCalled()
+    dev.askAdopt(prototypeId)
+    api.studioDev.adopt.mockResolvedValueOnce({ reason: 'changed' })
+    await dev.adopt()
+    expect(api.studioDev.adopt).toHaveBeenCalledWith({ prototypeId, version: 2 })
+    expect(reloads()).toEqual([])
+    expect(dev.adoptProblem).toBe('changed')
+    expect(dev.candidates.get(prototypeId)).toBe(2)
+    // Ein anderer Tab ist vorn: Übernehmen lädt trotzdem genau die Nutzeransicht des Prototyps.
+    await tabs.openTab({ kind: 'file', path: 'docs/b.html' })
+    expect(tabs.active?.id).not.toBe(tabId)
+    dev.askAdopt(prototypeId)
+    api.studioDev.adopt.mockResolvedValueOnce({ ok: true })
+    await dev.adopt()
+    expect(reloads()).toHaveLength(1)
+    expect(api.browser.navigate.mock.calls.filter(([input]) => input.action.kind === 'reload')).toHaveLength(1)
+    expect(dev.candidates.has(prototypeId)).toBe(false)
+  })
+
+  it('nach dem Ende der Bindung lädt die Ansicht beim Speichern wieder selbst', async () => {
+    const { tabId, reloads } = await bound()
+    api.emit('studioDev.released', { view: 'dv-1', prototypeId })
+    api.emit('browser.sourceChanged', { tabId })
+    await flushPromises()
+    expect(reloads()).toHaveLength(1)
+  })
+})

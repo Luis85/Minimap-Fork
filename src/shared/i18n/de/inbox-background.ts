@@ -13,7 +13,11 @@ export const inboxBackground = {
   closing: (count: number) => (count === 1 ? '1 Inbox-Turn wird beendet.' : `${count} Inbox-Turns werden beendet.`),
   emergency: 'Notstopp',
   failure: 'Nicht alle Inboxen konnten angehalten werden. Prüfe die Ausführung in Minimap.',
-  /** Der Auftrag, mit dem ein angehaltener Autopilot-Lauf nach der Freigabe einer Entscheidung weiterläuft. */
-  decisionReleased: (interactionId: string, version: number) =>
-    'Die Entscheidung ' + interactionId + ' ist freigegeben (Fassung ' + version + '). Setze die Arbeit am Ticket fort.'
+  /** Der Auftrag, mit dem ein angehaltener Autopilot-Lauf weiterläuft, sobald seine Entscheidung beantwortet ist (Q94). */
+  decisionAnswered: (interactionId: string, version: number) =>
+    'Die Entscheidung ' +
+    interactionId +
+    ' ist beantwortet (Fassung ' +
+    version +
+    '). Lies die Antwort mit get_response und setze die Arbeit am Ticket fort.'
 }

@@ -300,7 +300,8 @@ export const studio = {
       'ambiguous-prototype': 'mehrere Prototypen, keiner gewählt',
       'no-window': 'kein Fenster der Umgebung offen',
       'draft-open': 'Entwurf im Studio offen',
-      'view-failed': 'Ansicht nicht geöffnet'
+      'view-failed': 'Ansicht nicht geöffnet',
+      'no-view': 'keine Ansicht offen'
     } satisfies Record<StudioRefusal, string>,
     missingFile: 'Datei nicht gefunden',
     state: { waiting: 'Wartet', sent: 'Gesendet', held: 'Zurückgehalten', discarded: 'Verworfen' },

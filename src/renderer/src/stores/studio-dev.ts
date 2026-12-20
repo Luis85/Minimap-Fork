@@ -1,7 +1,8 @@
 import { defineStore } from 'pinia'
-import { reactive } from 'vue'
+import { reactive, ref } from 'vue'
 import type { SessionId } from '../../../shared/brands'
 import type { DEV_SHOWN } from '../../../shared/contract/studio-dev'
+import type { DevAdoptReason } from '../../../shared/studio/dev-feedback'
 import type { PrototypeSource } from '../../../shared/studio/source'
 import type { DevTargetProblem } from '../../../shared/studio/dev-browser'
 import type { ResultWay } from '../../../shared/studio/handoff'
@@ -21,10 +22,69 @@ type Shown = (typeof DEV_SHOWN)[number]
  * schon zeigt. Ein offener Entwurf im Studio verdrängt nichts: keine Rückfrage, kein Wechsel, Antwort `draft-open`.
  * Gespräch, Composer mit Anhängen und Leseposition der Session gehören anderen Stores und bleiben, wie sie sind.
  * Der Einstieg des Nutzers (`openFor`) fragt das Ziel im Hauptprozess, aus demselben Register.
+ *
+ * Neue Fassungen (agent-driven-interactions/63): Solange eine Bindung besteht, lädt keine Ansicht des Prototyps von
+ * selbst neu. Nach `dev_refresh` zeigt die Nutzeransicht „Neue Version verfügbar“ mit der Fassung; „Übernehmen“ fragt
+ * erst nach und lädt dann nur, wenn der Hauptprozess die Fassung noch als geprüft bestätigt. Sonst bleibt die Ansicht
+ * mit ihren Eingaben, und der Grund steht als Wort da.
  */
 export const useStudioDevStore = defineStore('studio-dev', () => {
   /** Je Session, ob ihr Agent das Werkzeug hat, wie der letzte Einstieg es erfuhr. */
   const via = reactive(new Map<SessionId, ResultWay>())
+  /** Je Prototyp mit Bindung die neue geprüfte Fassung, die die Nutzeransicht noch nicht hat. */
+  const candidates = reactive(new Map<string, number>())
+  /** Der Prototyp, dessen Übernahme gerade nachgefragt wird. */
+  const confirming = ref<string>()
+  const adoptProblem = ref<DevAdoptReason>()
+  const adopting = ref(false)
+
+  function held(prototypeId: string): void {
+    useBrowserTabsStore().hold(prototypeId, true)
+  }
+
+  function offered(prototypeId: string, version: number): void {
+    candidates.set(prototypeId, version)
+    adoptProblem.value = undefined
+    useBrowserTabsStore().offerVersion(prototypeId)
+  }
+
+  function released(prototypeId: string): void {
+    candidates.delete(prototypeId)
+    if (confirming.value === prototypeId) confirming.value = undefined
+    useBrowserTabsStore().hold(prototypeId, false)
+  }
+
+  /** „Übernehmen“: erst die Rückfrage. */
+  function askAdopt(prototypeId: string): void {
+    adoptProblem.value = undefined
+    confirming.value = prototypeId
+  }
+
+  function cancelAdopt(): void {
+    confirming.value = undefined
+  }
+
+  /** Bestätigt: Der Hauptprozess prüft die Fassung, erst dann lädt die Nutzeransicht neu. */
+  async function adopt(): Promise<void> {
+    const prototypeId = confirming.value
+    const version = prototypeId && candidates.get(prototypeId)
+    if (!prototypeId || !version || adopting.value) return
+    adopting.value = true
+    try {
+      const result = await api.studioDev.adopt({ prototypeId, version })
+      confirming.value = undefined
+      if ('reason' in result) {
+        adoptProblem.value = result.reason
+        return
+      }
+      candidates.delete(prototypeId)
+      await useBrowserTabsStore().reloadViews(prototypeId)
+    } catch (error) {
+      reportError('Fassung übernehmen', error)
+    } finally {
+      adopting.value = false
+    }
+  }
 
   async function show(prototypeId: string, source: PrototypeSource): Promise<Shown> {
     const tabs = useBrowserTabsStore()
@@ -64,10 +124,28 @@ export const useStudioDevStore = defineStore('studio-dev', () => {
           reportError('Dev-Browser zeigen', error)
           return 'failed'
         })
-        .then((outcome) => api.studioDev.shown({ view, outcome }))
+        .then((outcome) => {
+          // Erst eine gezeigte Ansicht hält ihre Fassung; ohne Ansicht käme kein „released“.
+          if (outcome === 'shown') held(prototypeId)
+          return api.studioDev.shown({ view, outcome })
+        })
         .catch((error: unknown) => reportError('Dev-Browser melden', error))
-    })
+    }),
+    api.studioDev.onVersion(({ prototypeId, version }) => offered(prototypeId, version)),
+    api.studioDev.onReleased(({ prototypeId }) => released(prototypeId))
   ])
 
-  return { via, show, openFor, follow }
+  return {
+    via,
+    candidates,
+    confirming,
+    adoptProblem,
+    adopting,
+    show,
+    openFor,
+    askAdopt,
+    cancelAdopt,
+    adopt,
+    follow
+  }
 })
