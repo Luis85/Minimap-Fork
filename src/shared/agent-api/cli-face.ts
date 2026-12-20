@@ -90,44 +90,70 @@ interface Scanned {
   broken: boolean
 }
 
+/** Ein Flag ab der Stelle `at`: Name, Wert und wie viele Argumente es belegt (`--name wert` belegt zwei). */
+function flagAt(
+  argv: readonly string[],
+  at: number,
+  booleans: (name: string) => boolean
+): { name: string; value: string | true; used: number } {
+  const [name = '', value] = (argv[at] ?? '').slice(2).split(/=(.*)/s, 2)
+  if (value !== undefined) return { name, value, used: 1 }
+  const next = argv[at + 1]
+  if (booleans(name) || next === undefined || next.startsWith('--')) return { name, value: true, used: 1 }
+  return { name, value: next, used: 2 }
+}
+
 /** Trennt Wörter und Flags; `--name wert`, `--name=wert` und Schalter ohne Wert. */
 function scan(argv: readonly string[], booleans: (name: string) => boolean): Scanned {
   const scanned: Scanned = { words: [], options: new Map(), broken: false }
-  for (let at = 0; at < argv.length; at += 1) {
+  for (let at = 0; at < argv.length;) {
     const argument = argv[at] ?? ''
-    if (argument === '-h') scanned.options.set('help', true)
-    else if (!argument.startsWith('--')) scanned.words.push(argument)
-    else {
-      const [name = '', value] = argument.slice(2).split(/=(.*)/s, 2)
-      if (scanned.options.has(name)) scanned.broken = true
-      if (value !== undefined) scanned.options.set(name, value)
-      else if (booleans(name) || argv[at + 1] === undefined || argv[at + 1]?.startsWith('--')) {
-        scanned.options.set(name, true)
-      } else {
-        scanned.options.set(name, argv[at + 1] ?? '')
-        at += 1
-      }
+    if (!argument.startsWith('--')) {
+      if (argument === '-h') scanned.options.set('help', true)
+      else scanned.words.push(argument)
+      at += 1
+      continue
     }
+    const flag = flagAt(argv, at, booleans)
+    if (scanned.options.has(flag.name)) scanned.broken = true
+    scanned.options.set(flag.name, flag.value)
+    at += flag.used
   }
   return scanned
 }
 
 const SWITCHES = new Set(['json', 'help'])
 
-/** Der Wert eines Flags nach seiner Art, oder `undefined`, wenn er nicht passt. */
-function valueOf(flag: CliFlag, raw: string | true): unknown {
-  if (flag.kind === 'boolean') return raw === true || raw === 'true' ? true : raw === 'false' ? false : undefined
-  if (raw === true) return undefined
-  if (flag.kind === 'string') return raw
-  if (flag.kind === 'number' || flag.kind === 'integer') {
-    const number = raw.trim() === '' ? Number.NaN : Number(raw)
-    return Number.isFinite(number) ? number : undefined
-  }
+function booleanOf(raw: string | true): boolean | undefined {
+  if (raw === true || raw === 'true') return true
+  return raw === 'false' ? false : undefined
+}
+
+function numberOf(raw: string): number | undefined {
+  const number = raw.trim() === '' ? Number.NaN : Number(raw)
+  return Number.isFinite(number) ? number : undefined
+}
+
+function jsonOf(raw: string): unknown {
   try {
     return JSON.parse(raw) as unknown
   } catch {
     return undefined
   }
+}
+
+/** Wie ein Flag mit Wert seinen Text liest, je Art. */
+const TEXT_VALUES: Record<Exclude<CliFlagKind, 'boolean'>, (raw: string) => unknown> = {
+  string: (raw) => raw,
+  number: numberOf,
+  integer: numberOf,
+  json: jsonOf
+}
+
+/** Der Wert eines Flags nach seiner Art, oder `undefined`, wenn er nicht passt. */
+function valueOf(flag: CliFlag, raw: string | true): unknown {
+  if (flag.kind === 'boolean') return booleanOf(raw)
+  return raw === true ? undefined : TEXT_VALUES[flag.kind](raw)
 }
 
 function inputOf(command: CliCommand, options: Map<string, string | true>): Record<string, unknown> | undefined {
