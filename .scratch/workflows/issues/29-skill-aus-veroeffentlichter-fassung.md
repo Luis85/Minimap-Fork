@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-[Plan](../specs/workflows-als-skills.md) · S2, S3, S5–S11 · Einstieg `src/shared/workflows/skill/`, aufgebaut auf `portable()` und `requirements()` in `src/shared/workflows/portable.ts`
+[Plan](../specs/workflows-als-skills.md) · S2, S3, S5–S11, S20 · Einstieg `src/shared/workflows/skill/`, aufgebaut auf `portable()` und `requirements()` in `src/shared/workflows/portable.ts`
 
 ## Abnahmekriterien
 
@@ -18,6 +18,8 @@
   - Prüfung: standard · Grenzfälle mit Umlauten, Leerzeichen und nur Sonderzeichen · manual
 - [ ] Jedes Element wird nach der Tabelle in S9 abgebildet: Schritte, „Halte an und frage“, Entscheidungen mit Bedingungen, parallele Schritte, „Fertig, wenn“, Grenzen, „Wenn du abbrichst“, „Wenn es scheitert“, Verweise auf Skills mit Pfad.
   - Prüfung: review · Fixture je Elementart unter `fixtures/workflows/` mit erwarteter Ausgabe; Texte des Nutzers erscheinen escaped als Daten · manual
+- [ ] Auch `wait`, `timeout`, `retries`, `taskList`, `dependsOn`, `maxParallel`, Bahnen mit `suggestedAgentId`, `agentId` und Flüsse zurück werden nach S9 abgebildet; `model` und `effort` fallen weg und ergeben einen Hinweis, Agentenadressen erscheinen nur als Rolle.
+  - Prüfung: review · Fixture je Element, Schleife mit und ohne Grenze · manual
 - [ ] Eingebettete Teilprozesse stehen im Skill; ein `call` ergibt einen Verweis auf den Skill des aufgerufenen Workflows.
   - Prüfung: standard · Fixture mit Teilprozess und Aufruf · manual
 - [ ] Lange Prompts landen unter `references/<aufgabe>.md`, eine Ebene tief; `SKILL.md` beginnt mit Zweck, Eingaben und Schritten.

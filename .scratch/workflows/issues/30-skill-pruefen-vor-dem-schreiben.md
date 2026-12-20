@@ -12,11 +12,11 @@
 
 ## Abnahmekriterien
 
-- [ ] Formfehler aus geschlossener Menge sperren: Name ungültig oder ungleich dem Ordner, `description` leer oder über 1024 Zeichen, unbekannter Schlüssel in der Frontmatter, `SKILL.md` über 500 Zeilen, Verweis tiefer als eine Ebene.
+- [ ] Formfehler aus geschlossener Menge sperren: Name ungültig oder ungleich dem Ordner, `description` leer oder über 1024 Zeichen, Schlüssel der Frontmatter außerhalb der erlaubten Menge des Ziels (überall `name`, `description`, `metadata`; im Ziel `claude` zusätzlich `disable-model-invocation`), `SKILL.md` über 500 Zeilen, Verweis tiefer als eine Ebene.
   - Prüfung: standard · je Fehler ein Fall, der genau diesen Grund liefert · manual
-- [ ] Hinweise sperren nicht: fehlende verlinkte Datei im Projekt, fehlender Skill eines aufgerufenen Workflows oder eines `skill:`-Verweises.
+- [ ] Hinweise sperren nicht: fehlende verlinkte Datei im Projekt, fehlender Skill eines aufgerufenen Workflows oder eines `skill:`-Verweises, weggelassenes `model` oder `effort`, Schleife ohne Grenze.
   - Prüfung: standard · Hinweis erscheint, Schreiben bleibt erlaubt · manual
-- [ ] Ein Skill, den 29 erzeugt, besteht die Prüfung ohne Formfehler für alle Fixtures.
+- [ ] Ein Skill, den 29 erzeugt, besteht die Prüfung ohne Formfehler für alle Fixtures und beide Ziele, auch mit `disable-model-invocation` im Ziel `claude`.
   - Prüfung: standard · Eigenschaftstest über die Fixtures aus 29 · manual
 
 ## Comments

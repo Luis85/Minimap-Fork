@@ -6,7 +6,7 @@
 
 **Blocked by:** 31
 
-**Status:** ready-for-agent — nach dem Merge von `claude/produktwissen-anbieter` (`bbe0014e8`), dessen Wortlaut der Zusage hier ergänzt wird
+**Status:** needs-info — wartet auf den Merge von `claude/produktwissen-anbieter` (`bbe0014e8`), dessen Wortlaut der Zusage hier ergänzt wird
 
 [Plan](../specs/workflows-als-skills.md) · S1 · ADR 0035
 

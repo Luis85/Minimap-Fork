@@ -1,6 +1,6 @@
 # Workflows als Skills
 
-Stand 20.12.2026 · Grilling abgeschlossen (S1–S19), nicht gebaut. Entscheidung, die schwer rückgängig zu machen ist: [ADR 0035](../../../docs/adr/0035-eigene-skill-ordner-fuer-workflows.md). Recherche mit Primärquellen: [agent-skills.md](../research/workflows-als-skills/agent-skills.md). Tickets: [29](../issues/29-skill-aus-veroeffentlichter-fassung.md) bis [36](../issues/36-evals-fuer-workflow-skills.md) und [setup-onboarding/06](../../setup-onboarding/issues/06-standard-skill-minimap-tickets.md).
+Stand 20.12.2026 · Grilling abgeschlossen (S1–S20), nicht gebaut. Entscheidung, die schwer rückgängig zu machen ist: [ADR 0035](../../../docs/adr/0035-eigene-skill-ordner-fuer-workflows.md). Recherche mit Primärquellen: [agent-skills.md](../research/workflows-als-skills/agent-skills.md). Tickets: [29](../issues/29-skill-aus-veroeffentlichter-fassung.md) bis [36](../issues/36-evals-fuer-workflow-skills.md) und [setup-onboarding/06](../../setup-onboarding/issues/06-standard-skill-minimap-tickets.md).
 
 ## Worum es geht
 
@@ -47,6 +47,13 @@ Minimap ist an keinen Anbieter gebunden (Stand `claude/produktwissen-anbieter`, 
   | Kompensation | „Wenn du abbrichst“ |
   | Fehler- und Zeitpfade | Abschnitt „Wenn es scheitert“ |
   | `skill:`-Verweise | „Nutze den Skill `x` (`.agents/skills/x/SKILL.md`)“ |
+  | Warten (`wait`) | „Warte hier, bis X eintritt, dann weiter; kannst du nicht warten, frage den Nutzer“ |
+  | `timeout`, `retries` | Zeile in „Wenn es scheitert“ („bis zu n Versuche, nach t aufgeben“) |
+  | `taskList`, `dependsOn` | Schritte in Reihenfolge der Abhängigkeiten, markiert „nach Schritt k“ |
+  | `maxParallel` | Hinweis bei den parallelen Schritten („höchstens n gleichzeitig“) |
+  | `model`, `effort` | weggelassen, weil anbieterabhängig; ein Hinweis, kein Fehler |
+  | Bahn mit `suggestedAgentId`, `agentId` einer Aufgabe | „Rolle: reviewer“ als Text, nie die Adresse `agent:x` |
+  | Fluss zurück (Korrekturschleife) | „Geh zurück zu Schritt k“ mit der Bedingung zum Verlassen; ohne Grenze der Hinweis „Grenze setzen“ |
 
   Lange Prompts kommen nach `references/<aufgabe>.md` (eine Ebene tief), damit `SKILL.md` kurz bleibt. Das Wichtigste steht vorn, denn Claude Code behält nach einer Verdichtung nur die ersten 5.000 Tokens.
 - **S10 Sprache (Q10):** Gerüsttexte wie Überschriften und „Halte an und frage“ kommen aus dem Katalog. Die Sprache wählt der Dialog, vorbelegt mit der Sprache der App, wie bei der Einrichtung (setup-onboarding/05). Prompts des Nutzers bleiben, wie sie geschrieben sind.
@@ -54,7 +61,7 @@ Minimap ist an keinen Anbieter gebunden (Stand `claude/produktwissen-anbieter`, 
 
 ### Ablage
 
-- **S12 Zwei echte Kopien, kein Symlink (Q12):** Kein Ordner erreicht alle Agenten. Claude Code liest nur `.claude/skills/`. Codex liest nur `.agents/skills/`. Gemini CLI, Copilot und Cursor lesen `.agents/skills/`, die beiden letzten auch `.claude/skills/`. Minimap schreibt denselben Skill darum nach `.claude/skills/<name>/` und `.agents/skills/<name>/`, und jede Kopie hat ihren eigenen Zustand. Symlinks scheiden aus, weil Git sie unter Windows ohne `core.symlinks` als Textdateien auscheckt. Der Dialog wählt die Ziele nach den verbundenen Anbietern vor, und jedes lässt sich abwählen. Copilot und Cursor sehen damit zweimal denselben Skill mit gleichem Namen und Inhalt; das ist bekannt und hingenommen.
+- **S12 Zwei echte Kopien, kein Symlink (Q12):** Kein Ordner erreicht alle Agenten. Claude Code liest nur `.claude/skills/`. Codex liest nur `.agents/skills/`. Gemini CLI, Copilot und Cursor lesen `.agents/skills/`, die beiden letzten auch `.claude/skills/`. Minimap schreibt denselben Skill darum nach `.claude/skills/<name>/` und `.agents/skills/<name>/`, und jede Kopie hat ihren eigenen Zustand. Symlinks scheiden aus, weil Git sie unter Windows ohne `core.symlinks` als Textdateien auscheckt. Der Dialog wählt die Ziele nach den verbundenen Anbietern vor, und jedes lässt sich abwählen. Copilot und Cursor sehen damit zweimal denselben Skill mit gleichem Namen und Inhalt; das nimmt der Nutzer hin (S20, Q21), ohne Hinweis im Dialog. Belegt sind Claude Code (nur `.claude/skills/`) und Gemini CLI (`.agents/skills/` vor `.gemini/skills/`) im Wortlaut; die Angaben zu Codex stammen aus einer Zusammenfassung der Seite und die zu Cursor von einer umgeleiteten Seite, siehe Recherche, „Offene oder unbestätigte Punkte“.
 - **S13 Kein Eintrag in `AGENTS.md` (Q14):** Die Agenten finden Skills selbst. Eine Liste in `AGENTS.md` wäre noch eine Datei, die mitlaufen müsste.
 
 ### Einrichtung eines geklonten Projekts
@@ -67,7 +74,11 @@ Minimap ist an keinen Anbieter gebunden (Stand `claude/produktwissen-anbieter`, 
 
 - **S15 Einstieg (Q16):** Das Menü einer Definition in der Bibliothek bekommt „Als Skill speichern …“, „Skill aktualisieren …“ und „Skill entfernen …“. Die Zeile zeigt den Zustand des Skills als Wort (*aktuell*, *veraltet*, *abweichend*), ohne erklärenden Satz.
 - **S16 Entfernen (Q17):** „Skill entfernen …“ zeigt, was wegfällt, und löscht nur Ordner mit dem Marker von Minimap, in jedem Ziel.
-- **S17 Prüfung vor dem Schreiben (Q18):** Formfehler sperren das Schreiben: Name, Länge des `description` (1–1024), Regeln der Frontmatter, `SKILL.md` über 500 Zeilen. Fehlende verlinkte Dateien oder Skills sind Hinweise; trotz ihnen darf geschrieben werden.
+- **S17 Prüfung vor dem Schreiben (Q18):** Formfehler sperren das Schreiben: Name, Länge des `description` (1–1024), Schlüssel der Frontmatter außerhalb der erlaubten Menge des Ziels (überall `name`, `description`, `metadata`; im Ziel `claude` zusätzlich `disable-model-invocation`), `SKILL.md` über 500 Zeilen. Fehlende verlinkte Dateien oder Skills sind Hinweise; trotz ihnen darf geschrieben werden.
+
+- **S20 Doppelt bei Copilot und Cursor (Q21):** hingenommen, siehe S12.
+- **Kein Clickdummy (Q22):** Der Dialog folgt dem Diff-Dialog aus ADR 0028 und der Exportvorschau.
+- **Prüftiefen:** Die Zeilen `Prüfung:` in den Tickets sind Vorschläge; der Nutzer kann die Tiefe je Kriterium ändern.
 
 ### Später
 
