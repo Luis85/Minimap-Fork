@@ -22,4 +22,3 @@ export const mainPlugins = [
 /** Die Ports, die nur Erweiterungen brauchen; die Adapter baut `app/host-parts.ts` (erweiterungen/05). */
 export type PluginPorts = PortsOf<typeof mainPlugins>
 /** Was nur der Haupt-Teil der Erweiterung Git aus dem Zusammenbau bekommt (architecture/134). */
-export type { GitInternals } from './git/service'

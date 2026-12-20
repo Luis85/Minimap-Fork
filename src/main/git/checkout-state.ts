@@ -15,7 +15,7 @@ type CheckoutState = v.InferOutput<typeof checkoutState>
 /** Warum der Stand fehlt; `unknown-environment` prüft die Route, bevor sie liest. */
 type CheckoutStateReason = 'no-git' | 'not-a-repository' | 'unknown-checkout' | 'failed'
 
-export type CheckoutStateRead = { value: CheckoutState } | { reason: CheckoutStateReason }
+type CheckoutStateRead = { value: CheckoutState } | { reason: CheckoutStateReason }
 
 /**
  * Liest die Arbeitskopie `checkout` des Repositorys der Umgebung, ohne `checkout` die Umgebung selbst. `failed`, wenn

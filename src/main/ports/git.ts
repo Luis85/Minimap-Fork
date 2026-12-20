@@ -23,7 +23,7 @@ import type { InferOutput } from 'valibot'
 import type { GitWorktrees } from './git-worktrees'
 import type { NativeFolders } from './native-folders'
 
-export type { GitWorktrees, PrepareAgain, PrepareReport, TicketWorktree, WorktreeActivity } from './git-worktrees'
+export type { GitWorktrees, PrepareAgain } from './git-worktrees'
 
 /** Warum ein Befehl keinen Wert gab: die Gründe von `GitRun`, dazu `exit`, wenn `git` mit einem anderen Code endete. */
 export type GitReason = GitRunReason | 'exit'

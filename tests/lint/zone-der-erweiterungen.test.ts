@@ -65,7 +65,7 @@ const forbidden: [string, string, string][] = [
   ['Renderer-Teil → Rahmen', part.renderer('probe'), frame],
   ['Renderer-Teil → Hauptprozess', part.renderer('probe'), probe.environment],
   // Ein Weg zu Git (architecture/134): Logik und rohe Ports nur in der Erweiterung Git, ihre Zusammenbau-Datei nur
-  // für den Zusammenbau.
+  // für den Zusammenbau und `routeAll`.
   ['Funktion → Logik von Git', probe.main, git.logic],
   ['Route → Logik von Git', probe.ipcRoute, git.logic],
   ['Zusammenbau → Logik von Git', probe.app, git.logic],
@@ -73,8 +73,7 @@ const forbidden: [string, string, string][] = [
   ['Funktion → roher Git-Port', probe.main, git.cli],
   ['Route → roher Git-Port', probe.ipcRoute, git.cli],
   ['Zusammenbau → roher Git-Port', probe.app, git.cli],
-  ['Haupt-Teil einer anderen → Zusammenbau-Datei von Git', part.main('probe'), git.service],
-  ['Route → Zusammenbau-Datei von Git', probe.ipcRoute, git.service]
+  ['Haupt-Teil einer anderen → Zusammenbau-Datei von Git', part.main('probe'), git.service]
 ]
 
 const allowed: [string, string][] = [
@@ -112,6 +111,8 @@ const allowed: [string, string][] = [
   [part.renderer('probe'), probe.renderer],
   // Git
   [probe.app, git.service],
+  // `routeAll` reicht `GitInternals` an den Haupt-Teil weiter.
+  [probe.ipcRoute, git.service],
   [git.service, git.logic],
   [git.service, git.cli],
   [git.part, git.logic],

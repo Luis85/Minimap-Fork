@@ -47,7 +47,7 @@ export interface WorktreeActivity {
 }
 
 /** Wohin die Vorbereitung eines neuen Worktrees berichtet (worktree-management/06, 19, 25). */
-export interface PrepareReport {
+interface PrepareReport {
   /** Bindung an Fenster, Zielordner und aktuelle Ausführungsrichtlinie. */
   permitted?: ((folder: string) => boolean) | undefined
   phase(step: 'copying' | 'setup'): void
@@ -84,7 +84,7 @@ type Failed<R extends string> = { ok: false; reason: R; gitMessage?: string }
 type Details = ({ ok: true } & WorktreeDetails) | { ok: false; reason: WorktreeDetailsReason }
 
 /** Der Worktree eines Tickets aus einem frischen `git worktree list` (always-on-agents/03), oder warum nicht. */
-export type TicketWorktree = string | { reason: 'worktree-missing' | 'git-unavailable' } | undefined
+type TicketWorktree = string | { reason: 'worktree-missing' | 'git-unavailable' } | undefined
 
 export interface GitWorktrees {
   /** Die Ordner der Worktrees der Umgebung, solange ein Fenster sie beobachtet, dazu gerade angelegte. */

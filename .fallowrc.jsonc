@@ -244,20 +244,16 @@
       { "from": "git-ports", "allow": ["shared"] },
       { "from": "ports", "allow": ["git-ports", "shared"] },
       { "from": "adapters", "allow": ["ports", "git-ports", "shared"] },
-      { "from": "ipc", "allow": ["plugin-host-main", "main", "ports", "shared", "shared-plugin-list"] },
+      // `routeAll` reicht das Innenleben der Erweiterung Git (`GitInternals` aus ihrer Zusammenbau-Datei) an ihren
+      // Haupt-Teil weiter (architecture/134).
+      {
+        "from": "ipc",
+        "allow": ["plugin-host-main", "git-service", "main", "ports", "shared", "shared-plugin-list"]
+      },
       // Der Host der Haupt-Teile: startet die Teile aus der Liste und kennt die Routen.
       {
         "from": "plugin-host-main",
-        "allow": [
-          "core-plugin-main",
-          "git-plugin-main",
-          "git-service",
-          "ipc",
-          "main",
-          "ports",
-          "shared",
-          "shared-plugin-list"
-        ]
+        "allow": ["core-plugin-main", "git-plugin-main", "ipc", "main", "ports", "shared", "shared-plugin-list"]
       },
       // Ein Haupt-Teil nutzt bis zur API v1 im Kern noch `parts` (@unstable) und die Funktionen, Ports und Routen des
       // Hauptprozesses (erweiterungen/09); keine andere Erweiterung, nicht den Zusammenbau.
