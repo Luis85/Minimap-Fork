@@ -53,6 +53,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       sessionTreeGrouping: {},
       studioDesignSystemsCollapsed: {},
       worktreeSections: {},
+      agentApiAccess: {},
       nativeCompanions: {},
       defaultProvider: 'claude',
       preferredSessionKind: 'terminal',

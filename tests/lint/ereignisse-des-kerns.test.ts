@@ -33,7 +33,10 @@ const ORIGINS: Record<CoreEventName, string> = {
   'terminal.ended': 'src/main/terminal/terminals.ts',
   'files.changed': 'src/main/environment/environment-watch.ts',
   'extension.enabled': 'src/main/ipc/plugins/extension-switch-events.ts',
-  'extension.disabled': 'src/main/ipc/plugins/extension-switch-events.ts'
+  'extension.disabled': 'src/main/ipc/plugins/extension-switch-events.ts',
+  'access.requested': 'src/main/agent-api/access-register.ts',
+  'access.granted': 'src/main/agent-api/access-register.ts',
+  'access.ended': 'src/main/agent-api/access-register.ts'
 }
 
 /**
@@ -126,7 +129,7 @@ describe('Ereigniskatalog: jedes Ereignis an genau einer Stelle, über den Sink'
 
   it('die Einträge des Katalogs nimmt im Hauptprozess nur der Sink', () => {
     const catalog =
-      /\b(coreEvents|coreEventEntry|sessionEvents|ticketEvents|environmentEvents|terminalEvents|fileEvents|extensionSwitchEvents)\b/
+      /\b(coreEvents|coreEventEntry|sessionEvents|ticketEvents|environmentEvents|terminalEvents|fileEvents|extensionSwitchEvents|accessEvents)\b/
     const users = mainFiles.filter(({ path, text }) => path !== SINK && catalog.test(text)).map(({ path }) => path)
     expect(users).toEqual([])
   })

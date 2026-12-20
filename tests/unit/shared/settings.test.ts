@@ -60,8 +60,21 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
       mcpEndpointAutoStart: false,
       mcpEndpointPort: 47615,
       mcpServerExtensions: true,
-      mcpServerInbox: true
+      mcpServerInbox: true,
+      agentApiAccess: {}
     })
+  })
+
+  it('vorab erteilte Freigaben der Agenten-API (agenten-zugriff/07): ungültige Teile fallen weg und gelten als Aus', () => {
+    const { values, invalid } = readSettings({
+      agentApiAccess: {
+        '/u': { 'agent:minimap': 'see', 'client:codex-1': 'admin', 'human:owner': 'view', 'client:c2': 'off' },
+        '/v': 'see'
+      }
+    })
+    expect(invalid).toEqual([])
+    expect(values.agentApiAccess).toEqual({ '/u': { 'agent:minimap': 'see', 'client:c2': 'off' } })
+    expect(readSettings({ agentApiAccess: ['see'] })).toMatchObject({ values: { agentApiAccess: {} } })
   })
 
   it('Port des MCP-Endpunkts (mcp-server/03): außerhalb von 1024 bis 65535 gilt die Vorgabe', () => {
