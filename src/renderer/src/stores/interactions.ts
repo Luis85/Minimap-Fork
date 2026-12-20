@@ -3,6 +3,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { canonicalJson } from '../../../shared/interactions/canonical-json'
 import type { FrameAction } from '../../../shared/interactions/custom-page'
 import type { FrameItem } from '../../../shared/interactions/frame'
+import type { C4Model } from '../../../shared/interactions/c4/model'
 import type { QuizAction } from '../../../shared/interactions/quiz-run'
 import type { QuizShareChoice } from '../../../shared/interactions/quiz-share'
 import type { QuizObjectionTarget } from '../../../shared/interactions/quiz-objection'
@@ -338,6 +339,14 @@ export const useInteractionsStore = defineStore('interactions', () => {
     return api.interactions.restoreVersion({ interactionId: item.interactionId, version, expected: item.version })
   }
 
+  /**
+   * Übernimmt einen Vorschlag zum C4-Modell als neue Fassung (Ticket 51), nur gegen die Fassung, an die er gebunden
+   * ist (`expected`); eine neuere ist `conflict`. Die neue Fassung kommt über `interactions.changed`.
+   */
+  function reviseModel(item: FrameItem, model: C4Model, expected: number) {
+    return api.interactions.reviseModel({ interactionId: item.interactionId, model, expected })
+  }
+
   /** Der gezeigte Schritt je Schrittknoten (`stepKey`); übersteht den Wechsel der Frage wie der eigene Entwurf. */
   const steps = ref<Record<string, number>>({})
   function showStep(key: string, index: number): void {
@@ -383,6 +392,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     research,
     adopt,
     restoreVersion,
+    reviseModel,
     forget
   }
 })

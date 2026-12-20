@@ -65,6 +65,8 @@ import {
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import { submitResponse } from '../../shared/interactions/responses'
 import { restoreFromHistory, type StoredVersion } from '../../shared/interactions/versions'
+import type { C4Model } from '../../shared/interactions/c4/model'
+import { reviseArchitecture } from '../../shared/interactions/c4/revision'
 import type { InteractionAnswer, InteractionCaller, InteractionController } from '../ports/interaction-controller'
 import { memoryKeeping, type BookKeeping } from './book-keeping'
 import { nextChange } from './book-wait'
@@ -424,6 +426,22 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     })
   }
 
+  /**
+   * Übernimmt einen Vorschlag zum C4-Modell als neue Fassung (Ticket 51, `c4/revision.ts`): eine Aktion des Nutzers.
+   * Wie die Wiederherstellung erst gespeichert, dann im Buch; eine veraltete `expected` ist `conflict`.
+   */
+  function reviseModel(id: InteractionId, model: C4Model, expected: number): InteractionAnswer {
+    return withCurrent(id, (current) => {
+      const revised = reviseArchitecture(current, model, expected, parts.now())
+      if ('reason' in revised) return revised
+      const refused = keeping.refuses(revised) ?? kept(keeping.save(current, revised))
+      if (refused) return refused
+      book = storeInteraction(book, revised)
+      changed(revised, current)
+      return { value: stateView(revised) }
+    })
+  }
+
   /** Die unbestätigten Aufträge der Umgebung für die Session, der die Seite jetzt gehört (Q28). */
   function deliveries(environmentId: string): OutstandingDelivery[] {
     if (!restore(environmentId)) return []
@@ -444,6 +462,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     reassign: typeof reassign
     versions: typeof versions
     restoreVersion: typeof restoreVersion
+    reviseModel: typeof reviseModel
     deliveries: typeof deliveries
     book(): typeof book
     /** Die Interaktionen einer Umgebung, mit den gespeicherten. */
@@ -462,6 +481,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     reassign,
     versions,
     restoreVersion,
+    reviseModel,
     deliveries,
     book: () => book,
     interactionsOf(environmentId) {

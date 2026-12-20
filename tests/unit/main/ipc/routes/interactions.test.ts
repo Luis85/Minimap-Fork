@@ -5,6 +5,7 @@ import { createInteractionFrame } from '@src/main/interaction-frame'
 import { createDocumentAdoption } from '@src/main/interaction-frame/document-adoption'
 import { createVersionHistory } from '@src/main/interaction-frame/version-history'
 import { de } from '@src/shared/i18n/de'
+import { startC4Model } from '@src/shared/interactions/c4/start'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { createStoredController } from '@src/main/interaction-mcp'
 import { routeInteractions } from '@src/main/ipc/routes/interactions'
@@ -77,6 +78,7 @@ async function setup(cwd = ENV, { windows, system = 'linux' }: Places = {}) {
       platform: { id: system },
       adoption: createDocumentAdoption({ files: memoryFiles({}), words: () => de.interactions.adoption.record }),
       history: createVersionHistory(controller),
+      reviseModel: (id, model, expected) => controller.reviseModel(id, model, expected),
       interactionOf: (id) => controller.book().interactions[id]
     })
   )
@@ -106,6 +108,13 @@ describe('Routen des App-Rahmens', () => {
     expect(await route.call(interactions.versions, target, here)).toMatchObject([{ version: 1, current: true }])
     // Das Paket einer Custom-Seite bleibt nicht im Verlauf: Sie lässt sich nicht wiederherstellen.
     expect(await route.call(interactions.restoreVersion, restore, here)).toMatchObject({ reason: 'unsupported' })
+  })
+
+  it('übernimmt ein C4-Modell nur für ein Fenster der eigenen Umgebung und nur beim Kurztyp architecture (Ticket 51)', async () => {
+    const { route } = await setup()
+    const revise = { interactionId: 'i1', model: startC4Model(de.interactions.c4Editor.start), expected: 1 }
+    expect(await route.call(interactions.reviseModel, revise, elsewhere)).toEqual({ reason: 'unauthorized' })
+    expect(await route.call(interactions.reviseModel, revise, here)).toMatchObject({ reason: 'unsupported' })
   })
 
   it('liefert die Fragen der Umgebung des Fensters', async () => {
