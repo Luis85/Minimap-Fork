@@ -12,7 +12,7 @@ import AccessRequest from './AccessRequest.vue'
 
 const store = useAgentAccessStore()
 const environments = useEnvironmentStore()
-useFollowers([store])
+useFollowers([{ follow: () => store.follow() }])
 
 const first = computed(() => store.access.requests[0])
 const folder = computed(() => environments.environment?.name ?? '')

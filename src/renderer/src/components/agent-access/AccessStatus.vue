@@ -20,7 +20,7 @@ import AccessList from './AccessList.vue'
 const store = useAgentAccessStore()
 const environments = useEnvironmentStore()
 const actions = useSidebarActions()
-useFollowers([store])
+useFollowers([{ follow: () => store.follow() }])
 const t = useMessages()
 const now = useNow()
 const id = useId()

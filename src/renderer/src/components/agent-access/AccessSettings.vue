@@ -20,7 +20,7 @@ import AccessList from './AccessList.vue'
 
 const store = useAgentAccessStore()
 const environments = useEnvironmentStore()
-useFollowers([store])
+useFollowers([{ follow: () => store.follow() }])
 onBeforeUnmount(store.showPreGrants())
 const t = useMessages()
 const now = useNow()

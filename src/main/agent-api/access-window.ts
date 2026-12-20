@@ -25,7 +25,7 @@ interface WindowAccessParts {
   platform: PathPlatform
 }
 
-export type GrantResult = { ok: true } | { reason: GrantReason }
+type GrantResult = { ok: true } | { reason: GrantReason }
 
 /** Die Kennung als Name, solange niemand einen Namen vergibt (Ticket 15 für Clients). */
 export const holderId = (holder: AccessHolder): string => (holder.kind === 'agent' ? holder.agentId : holder.clientId)

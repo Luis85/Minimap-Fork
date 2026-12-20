@@ -33,7 +33,7 @@ const windowNotices = computed(() =>
   })
 )
 const access = useAgentAccessStore()
-useFollowers([access])
+useFollowers([{ follow: () => access.follow() }])
 const shown = computed(() => notices.stackShown || access.access.requests.length > 0)
 const stopResult = computed(() =>
   notices.stopNotice?.success ? t.value.environment.view.stopped : t.value.environment.view.stopFailed

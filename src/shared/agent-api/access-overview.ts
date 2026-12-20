@@ -9,7 +9,7 @@ import { ACCESS_DURATIONS, ACCESS_LEVELS, GRANT_LEVELS, type AccessDuration, typ
 import { agentIdSchema, clientIdSchema, type AccessHolder } from './caller'
 
 /** Eine laufende Freigabe; `preGranted`: aus der Einstellung, gilt ohne Frist, bis der Nutzer sie widerruft. */
-export interface AccessGrantView {
+interface AccessGrantView {
   holder: AccessHolder
   level: GrantLevel
   until: number | 'app'
@@ -17,7 +17,7 @@ export interface AccessGrantView {
 }
 
 /** Eine offene Anfrage; `since`: seit wann sie offen ist (Zeit der Anfrage, nicht des Verbindens). */
-export interface AccessRequestView {
+interface AccessRequestView {
   holder: AccessHolder
   level: GrantLevel
   since: number
