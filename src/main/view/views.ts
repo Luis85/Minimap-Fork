@@ -5,7 +5,7 @@
  * Bereich der Verbindung endet der Stand. `view.show` und `view.windows` (Ticket 08) lesen hier.
  */
 import type { AbsolutePath } from '../../shared/brands'
-import type { ViewReport, ViewSubject, Visibility, WindowRef } from '../../shared/agent-api/view'
+import type { ViewReport, ViewSubject, Visibility, WindowReference } from '../../shared/agent-api/view'
 import { whichWindow, type WhichWindow } from '../../shared/agent-api/which-window'
 import type { WindowConnection } from '../ports/connection'
 import type { WindowRegistry } from '../ports/window-registry'
@@ -14,7 +14,7 @@ import { visibilityOf } from './visibility'
 
 /** Der letzte Stand eines Fensters, wie `view.show` ihn braucht. */
 export interface ViewState {
-  window: WindowRef
+  window: WindowReference
   environment: AbsolutePath
   visibility: Visibility
   /** ISO-Zeit der letzten Meldung der Oberfläche. */

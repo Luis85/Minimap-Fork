@@ -1,4 +1,3 @@
-import * as v from 'valibot'
 import { describe, expect, expectTypeOf, it } from 'vitest'
 import { AGENT_OPERATIONS } from '@src/shared/agent-api/catalog'
 import {
@@ -22,20 +21,11 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     expect(findOperation(EXAMPLE_OPERATIONS, 'demo.nichts')).toBeUndefined()
   })
 
-  it('verweigert eine Kennung, die nicht <bereich>.<verb> ist', () => {
-    const base = {
-      useCase: 'x',
-      access: 'view',
-      effect: 'read',
-      needsApp: true,
-      input: v.object({}),
-      output: v.object({}),
-      reasons: [],
-      description: 'x'
-    } as const
-    expect(() => defineOperation({ ...base, id: 'View.Show' })).toThrow()
-    expect(() => defineOperation({ ...base, id: 'view.show.more' })).toThrow()
-    expect(() => defineOperation({ ...base, id: 'view.show' })).not.toThrow()
+  it('jede Kennung im Katalog ist <bereich>.<verb>, klein geschrieben', () => {
+    const operationId = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/
+    for (const operation of [...AGENT_OPERATIONS, ...EXAMPLE_OPERATIONS]) expect(operation.id).toMatch(operationId)
+    expect('View.Show').not.toMatch(operationId)
+    expect('view.show.more').not.toMatch(operationId)
   })
 
   it('Typen: Kennungen und Gründe kommen aus dem Katalog', () => {

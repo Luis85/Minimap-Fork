@@ -62,7 +62,6 @@ export function reasonClass(reason: string): ReasonClass {
 
 /** Kennung einer Operation: Bereich und Verb, durch einen Punkt getrennt. */
 type OperationIdText = `${string}.${string}`
-const OPERATION_ID = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/
 
 type AnySchema = v.GenericSchema
 
@@ -95,14 +94,16 @@ export interface AgentOperation<
   readonly image?: boolean
 }
 
-/** Wirft beim Laden des Katalogs, nie bei einem Aufruf: Eine falsche Kennung ist ein Fehler im Code. */
+/**
+ * Legt eine Operation an. Die Form der Kennung (`<bereich>.<verb>`, klein) prüft der Test über `AGENT_OPERATIONS`
+ * (`tests/unit/shared/agent-api/define-operation.test.ts`), nicht das Laden.
+ */
 export function defineOperation<
   const Id extends OperationIdText,
   Input extends AnySchema,
   Output extends AnySchema,
   const Reason extends string
 >(operation: AgentOperation<Id, Input, Output, Reason>): AgentOperation<Id, Input, Output, Reason> {
-  if (!OPERATION_ID.test(operation.id)) throw new Error(`Kennung „${operation.id}“ ist nicht <bereich>.<verb>`)
   return operation
 }
 

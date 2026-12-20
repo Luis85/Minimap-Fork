@@ -2,7 +2,7 @@
  * Welches Fenster ein Aufruf meint (agenten-zugriff/05, Q11 und E6): ein genanntes Fenster, sonst das
  * zuletzt fokussierte der Umgebung des Aufrufers. Rein; die Liste der Fenster gibt der Hauptprozess.
  */
-import type { WindowRef } from './view'
+import type { WindowReference } from './view'
 
 /** Ein offenes Fenster mit seiner Umgebung; `focusedAt` wächst mit jedem Fokus, 0: nie fokussiert. */
 export interface WindowCandidate {
@@ -14,7 +14,7 @@ export interface WindowCandidate {
 /** Kein Fenster der Umgebung, oder das genannte gehört zu einer anderen. */
 type WhichWindowReason = 'no-window' | 'outside-scope'
 
-export type WhichWindow = { window: WindowRef } | { reason: WhichWindowReason }
+export type WhichWindow = { window: WindowReference } | { reason: WhichWindowReason }
 
 /**
  * | Angabe | Ergebnis |

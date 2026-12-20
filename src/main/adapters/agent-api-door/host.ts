@@ -16,7 +16,7 @@ import { readFileSync, rmSync } from 'node:fs'
 import { chmod, mkdir, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { AGENT_DOOR_MAX_LINE } from '../../../shared/agent-api/door-frames'
-import type { AgentDoorAnswer, AgentDoorHost, AgentDoorListener } from '../../ports/agent-api-door'
+import type { AgentDoorHost, AgentDoorListener } from '../../ports/agent-api-door'
 import type { PlatformId } from '../../ports/host-platform'
 import { listenForLines } from '../pipe-lines'
 

@@ -7,26 +7,30 @@
  */
 import type { Refused } from '../file-problem';
 import type { DiffView } from '../git/diff-lines';
-import { type McpServerName } from './endpoint';
 /**
  * Die Projektdateien, in die Minimap einrichtet, in der Reihenfolge der Anzeige; je Datei ein Format im Hauptprozess:
  * `.mcp.json` für Claude Code (08), `.codex/config.toml` für Codex (10), `.gemini/settings.json` für Gemini CLI (11).
  */
 export declare const PROJECT_AGENT_FILES: readonly [".mcp.json", ".codex/config.toml", ".gemini/settings.json"];
 export type ProjectAgentFile = (typeof PROJECT_AGENT_FILES)[number];
-/** Die Server mit einem Eintrag im Projekt (Q2, Q13), in der Reihenfolge der Anzeige. */
-export declare const PROJECT_SERVERS: readonly McpServerName[];
+/**
+ * Die Server mit einem Eintrag im Projekt (Q2, Q13), in der Reihenfolge der Anzeige. Eine eigene Liste neben
+ * `MCP_SERVER_NAMES`: `minimap` (Agenten-API) geht über den Endpunkt hinaus, kommt aber erst mit agenten-zugriff/12 in
+ * die Projektdateien (ADR 0028, geschlossene Liste der eigenen Namen).
+ */
+export declare const PROJECT_SERVERS: readonly ["extensions", "inbox"];
+export type ProjectServerName = (typeof PROJECT_SERVERS)[number];
 /** Der Name des eigenen Eintrags eines Servers in einer Projektdatei (Q13). */
-export declare const projectEntryName: (server: McpServerName) => string;
+export declare const projectEntryName: (server: ProjectServerName) => string;
 /**
  * Zustand eines eigenen Eintrags (Q13): `missing` *nicht eingerichtet* (kein Eintrag mit dem Namen), `configured`
  * *eingerichtet* (gleich dem erzeugten), `modified` *abweichend* (Name da, Inhalt anders).
  */
 export declare const PROJECT_ENTRY_STATES: readonly ["missing", "configured", "modified"];
 export type ProjectEntryState = (typeof PROJECT_ENTRY_STATES)[number];
-export type ProjectEntries = Record<McpServerName, ProjectEntryState>;
+export type ProjectEntries = Record<ProjectServerName, ProjectEntryState>;
 /** Der Zustand je Server aus einer Regel. */
-export declare const projectEntries: (stateOf: (server: McpServerName) => ProjectEntryState) => ProjectEntries;
+export declare const projectEntries: (stateOf: (server: ProjectServerName) => ProjectEntryState) => ProjectEntries;
 /**
  * Warum Minimap nicht schreibt, als geschlossene Menge:
  * - `folder-not-open`: Das Fenster zeigt keine Umgebung.

@@ -7,7 +7,7 @@
 import * as v from 'valibot'
 import { defineOperation } from '../define-operation'
 import { glanceSchema } from '../glance'
-import { viewSnapshotSchema, viewWindowSchema, windowRefSchema } from '../view'
+import { viewSnapshotSchema, viewWindowSchema, windowReferenceSchema } from '../view'
 
 /** Die eigenen Gründe des Anwendungsfalls; `outside-scope` ist ein allgemeiner (Zugriff). */
 export const VIEW_REASONS = ['no-window'] as const
@@ -15,7 +15,7 @@ export const VIEW_REASONS = ['no-window'] as const
 /** Die Gründe nur des Blicks: Fenster im Tray oder minimiert, oder die Aufnahme scheiterte. */
 export const GLANCE_REASONS = ['window-hidden', 'capture-failed'] as const
 
-const windowId = windowRefSchema.entries.windowId
+const windowId = windowReferenceSchema.entries.windowId
 
 export const viewWindows = defineOperation({
   id: 'view.windows',

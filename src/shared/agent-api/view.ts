@@ -67,11 +67,11 @@ const VISIBILITIES = ['shown', 'unfocused', 'minimized', 'tray'] as const
 export type Visibility = (typeof VISIBILITIES)[number]
 const visibilitySchema = v.picklist(VISIBILITIES)
 
-export const windowRefSchema = v.strictObject({
+export const windowReferenceSchema = v.strictObject({
   kind: v.literal('window'),
   windowId: v.pipe(v.string(), v.nonEmpty(), v.maxLength(64))
 })
-export type WindowRef = v.InferOutput<typeof windowRefSchema>
+export type WindowReference = v.InferOutput<typeof windowReferenceSchema>
 
 /**
  * Was die Oberfläche je Fenster meldet (`view.changed`): die Ansicht, weitere sichtbare Felder
@@ -103,7 +103,7 @@ export const MAX_VIEW_TEXT = 4096
  * kein Feld für Dateiinhalte, Terminalausgaben oder Verläufe.
  */
 export const viewSnapshotSchema = v.strictObject({
-  window: windowRefSchema,
+  window: windowReferenceSchema,
   environment: path,
   visibility: visibilitySchema,
   /** ISO-Zeit der letzten Meldung der Oberfläche. */
@@ -117,7 +117,7 @@ export type ViewSnapshot = v.InferOutput<typeof viewSnapshotSchema>
 
 /** Ein Fenster in `view.windows`: Verweis, Sichtbarkeit und Zeit der letzten Meldung, nie was es zeigt. */
 export const viewWindowSchema = v.strictObject({
-  window: windowRefSchema,
+  window: windowReferenceSchema,
   visibility: visibilitySchema,
   observedAt: v.pipe(v.string(), v.isoTimestamp())
 })
