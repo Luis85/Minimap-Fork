@@ -93,10 +93,19 @@ describe('report_result: Prüfnachweis je Fassung (agent-driven-interactions/63)
   it('nennt die geprüfte Fassung und zählt nur ihre Belege; ältere bürgen nicht für die neue', async () => {
     const old = { ...evidence, version: 1 }
     const fresh = { ...evidence, version: 2 }
-    expect(await answer([old], 2)).toMatchObject({ result: { check: 'unchecked', version: 2, evidence: 0 } })
+    expect(await answer([old], 2)).toMatchObject({ result: { check: 'unchecked', version: 2, passed: 0, failed: 0 } })
     expect(await answer([old, fresh, fresh], 2)).toMatchObject({
-      result: { check: 'checked', version: 2, evidence: 2 }
+      result: { check: 'checked', version: 2, passed: 2, failed: 0 }
     })
+  })
+
+  it('ein gescheiterter Beleg derselben Fassung lässt sie „nicht geprüft“; ein Beleg ohne Fassung zählt nie', async () => {
+    const fresh = { ...evidence, version: 2 }
+    const failing = { ...fresh, passed: false }
+    expect(await answer([fresh, failing], 2)).toMatchObject({
+      result: { check: 'unchecked', version: 2, passed: 1, failed: 1 }
+    })
+    expect(await answer([evidence], 1)).toMatchObject({ result: { check: 'unchecked', passed: 0, failed: 0 } })
   })
 
   it('ohne Fassung bleibt es beim bisherigen „nicht geprüft“', async () => {

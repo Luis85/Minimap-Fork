@@ -60,12 +60,15 @@ function fileRefusal(reason: FileReason): StudioRefusal {
   return reason === 'changed' || reason === 'locked' ? 'busy' : 'failed'
 }
 
-/** Was die App für die geprüfte Fassung belegt hat: die Fassung, die Zahl ihrer Belege und „geprüft“ nur mit Beleg. */
+/** Was die App für die geprüfte Fassung belegt hat: die Fassung, bestandene und gescheiterte Belege. */
 function proof(parts: ReportParts, grant: { id?: string | undefined }, record: HandoffRecord) {
   const version = grant.id === undefined ? undefined : parts.checkedVersion?.(grant.id, record.prototype)
   if (version === undefined) return { check: 'unchecked' as const }
-  const evidence = (record.checks ?? []).filter((check) => check.version === version).length
-  return { check: evidence ? ('checked' as const) : ('unchecked' as const), version, evidence }
+  const ofVersion = (record.checks ?? []).filter((check) => check.version === version)
+  const passed = ofVersion.filter((check) => check.passed).length
+  const failed = ofVersion.length - passed
+  // „geprüft“ nur mit bestandenem Beleg und ohne gescheiterten in derselben Fassung.
+  return { check: passed && !failed ? ('checked' as const) : ('unchecked' as const), version, passed, failed }
 }
 
 export async function reportResult(

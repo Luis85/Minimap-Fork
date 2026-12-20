@@ -382,10 +382,16 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     if (on) held.add(prototypeId)
     else held.delete(prototypeId)
   }
+  /** Die Nutzeransichten des Prototyps (ohne Prüftab). */
+  const userViews = (prototypeId: string) => tabs.value.filter((tab) => tab.prototypeId === prototypeId && !tab.check)
   /** Eine neue geprüfte Fassung: Die Nutzeransichten des Prototyps zeigen „Neue Version verfügbar“. */
   function offerVersion(prototypeId: string): void {
-    for (const tab of tabs.value)
-      if (tab.prototypeId === prototypeId && !tab.check) patch(tab.id, (item) => ({ ...item, newVersion: true }))
+    for (const tab of userViews(prototypeId)) patch(tab.id, (item) => ({ ...item, newVersion: true }))
+  }
+  /** Die übernommene Fassung: genau die Nutzeransichten des Prototyps laden neu, gleich welcher Tab vorn ist. */
+  async function reloadViews(prototypeId: string): Promise<void> {
+    for (const tab of userViews(prototypeId))
+      if (tab.opened) settle(tab.id, await api.browser.navigate({ tabId: tab.id, action: { kind: 'reload' } }))
   }
 
   /**
@@ -459,6 +465,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     openCheckTab,
     hold,
     offerVersion,
+    reloadViews,
     newTab,
     closeTab,
     load,

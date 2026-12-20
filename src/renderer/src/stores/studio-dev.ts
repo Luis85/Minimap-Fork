@@ -78,7 +78,7 @@ export const useStudioDevStore = defineStore('studio-dev', () => {
         return
       }
       candidates.delete(prototypeId)
-      await useBrowserTabsStore().reload()
+      await useBrowserTabsStore().reloadViews(prototypeId)
     } catch (error) {
       reportError('Fassung übernehmen', error)
     } finally {
@@ -119,13 +119,16 @@ export const useStudioDevStore = defineStore('studio-dev', () => {
 
   const follow = followOnce(() => [
     api.studioDev.onShow(({ view, prototypeId, source }) => {
-      held(prototypeId)
       void show(prototypeId, source)
         .catch((error: unknown): Shown => {
           reportError('Dev-Browser zeigen', error)
           return 'failed'
         })
-        .then((outcome) => api.studioDev.shown({ view, outcome }))
+        .then((outcome) => {
+          // Erst eine gezeigte Ansicht hält ihre Fassung; ohne Ansicht käme kein „released“.
+          if (outcome === 'shown') held(prototypeId)
+          return api.studioDev.shown({ view, outcome })
+        })
         .catch((error: unknown) => reportError('Dev-Browser melden', error))
     }),
     api.studioDev.onVersion(({ prototypeId, version }) => offered(prototypeId, version)),

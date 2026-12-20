@@ -174,7 +174,8 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
 
   /** Der Beleg an den Auftrag, mit der Fassung, in der er entstand. */
   function record(grant: ToolGrant, entry: Entry, input: unknown, evidence: CheckEvidence): void {
-    tool.recordCheck(grant, taskIn(input), { ...evidence, version: versions.checked(keyOf(grant, entry)).version })
+    const version = versions.evidenced(keyOf(grant, entry))
+    tool.recordCheck(grant, taskIn(input), version === undefined ? evidence : { ...evidence, version })
   }
 
   /** `dev_refresh`: laden, dann erst nach der letzten Prüfung die neue Fassung zählen und dem Fenster nennen. */
@@ -186,7 +187,11 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
     const allowed = () => tool.approvals.stepRefusal(grant.id, 'dev_refresh', serial) === undefined
     const step = await refreshStep(parts.refresh, versions, key, view, expectIn(input), allowed)
     const late = lateRefusal(grant, 'dev_refresh', serial, entry)
-    if (late) return { reason: late }
+    if (late) {
+      // Geladen, aber nicht gezählt: Bis zur nächsten gültigen Fassung belegt der Prüftab nichts.
+      if ('next' in step) versions.unsettle(key)
+      return { reason: late }
+    }
     if (!('next' in step)) return step
     // Ein neues Dokument: Kein Verweis des alten gilt weiter.
     entry.refs = new Set()

@@ -67,14 +67,14 @@ describe('dev_refresh: neue Fassung nur im Prüftab (agent-driven-interactions/6
     })
   })
 
-  it('unveränderte Datei: keine neue Fassung', async () => {
+  it('gleiche Einstiegsdatei: trotzdem eine neue Fassung, denn CSS und Skripte haben keinen Stand', async () => {
     const stack = await checkStack(session, env, { source: 'file' })
     const { call } = await stack.start()
     stack.approve('test')
     stack.setStamp('sha-2')
     await call('dev_refresh')
-    expect(await call('dev_refresh')).toMatchObject({ result: { version: 2, unchanged: true } })
-    expect(stack.announced).toHaveLength(1)
+    expect(await call('dev_refresh')).toMatchObject({ result: { version: 3, previous: 2, sameEntry: true } })
+    expect(stack.announced.map(({ version }) => version)).toEqual([2, 3])
   })
 })
 
@@ -131,6 +131,43 @@ describe('dev_refresh: die letzte gültige Fassung bleibt (agent-driven-interact
     expect(await call('dev_refresh')).toEqual({ id: 1, reason: 'approval-revoked' })
     expect(stack.announced).toEqual([])
     expect(userCalls(stack.host.calls)).toEqual([])
+  })
+})
+
+describe('Belege nach gescheitertem Neuladen (agent-driven-interactions/63)', () => {
+  const versionsOf = (stack: Awaited<ReturnType<typeof checkStack>>) =>
+    stack.recordCheck.mock.calls.map(([, , evidence]) => (evidence as { version?: number }).version)
+
+  it('nach Ladefehler, Wechsel während des Ladens oder Widerruf trägt kein Beleg die alte Fassung, bis eine gültige kommt', async () => {
+    const stack = await checkStack(session, env, { source: 'file' })
+    const { call } = await stack.start()
+    stack.approve('test')
+    stack.setStamp('sha-2')
+    stack.onReload(() => stack.setStamp('sha-3'))
+    expect(await call('dev_refresh')).toMatchObject({ result: { failed: 'version-changed', version: 1 } })
+    await call('check_expect', { kind: 'visible', name: 'Speichern', task })
+    expect(versionsOf(stack)).toEqual([undefined])
+    stack.onReload(() => {})
+    expect(await call('dev_refresh')).toMatchObject({ result: { version: 2 } })
+    await call('check_expect', { kind: 'visible', name: 'Speichern', task })
+    expect(versionsOf(stack)).toEqual([undefined, 2])
+    stack.host.reject((address) => address.isolation === 'c1', 'failed')
+    expect(await call('dev_refresh')).toMatchObject({ result: { failed: 'load-failed', version: 2 } })
+    await call('check_expect', { kind: 'visible', name: 'Speichern', task })
+    expect(versionsOf(stack)).toEqual([undefined, 2, undefined])
+  })
+
+  it('Widerruf nach dem Laden: Die neue Freigabe belegt die alte Fassung nicht', async () => {
+    const stack = await checkStack(session, env, { source: 'file' })
+    const { call } = await stack.start()
+    stack.approve('test')
+    stack.setStamp('sha-2')
+    stack.onReload(() => stack.approvals.revoke(stack.owner))
+    await call('dev_refresh')
+    stack.onReload(() => {})
+    stack.approve('test')
+    await call('check_expect', { kind: 'visible', name: 'Speichern', task })
+    expect(versionsOf(stack)).toEqual([undefined])
   })
 })
 

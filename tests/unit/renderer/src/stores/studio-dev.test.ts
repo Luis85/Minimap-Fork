@@ -116,7 +116,7 @@ describe('Neue Fassung und Übernahme in die Nutzeransicht (agent-driven-interac
   })
 
   it('Übernehmen fragt erst nach; ist die Fassung nicht mehr die geprüfte, bleibt die Ansicht mit Grund als Wort', async () => {
-    const { dev, reloads } = await bound()
+    const { dev, tabs, tabId, reloads } = await bound()
     api.emit('studioDev.version', { prototypeId, version: 2 })
     dev.askAdopt(prototypeId)
     expect(dev.confirming).toBe(prototypeId)
@@ -129,10 +129,14 @@ describe('Neue Fassung und Übernahme in die Nutzeransicht (agent-driven-interac
     expect(reloads()).toEqual([])
     expect(dev.adoptProblem).toBe('changed')
     expect(dev.candidates.get(prototypeId)).toBe(2)
+    // Ein anderer Tab ist vorn: Übernehmen lädt trotzdem genau die Nutzeransicht des Prototyps.
+    await tabs.openTab({ kind: 'file', path: 'docs/b.html' })
+    expect(tabs.active?.id).not.toBe(tabId)
     dev.askAdopt(prototypeId)
     api.studioDev.adopt.mockResolvedValueOnce({ ok: true })
     await dev.adopt()
     expect(reloads()).toHaveLength(1)
+    expect(api.browser.navigate.mock.calls.filter(([input]) => input.action.kind === 'reload')).toHaveLength(1)
     expect(dev.candidates.has(prototypeId)).toBe(false)
   })
 

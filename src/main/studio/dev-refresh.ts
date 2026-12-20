@@ -72,7 +72,7 @@ function failed(failure: RefreshFailure, version: number, source: TabSource | un
 /** Der Schritt bis zum Laden; die neue Fassung zählt `finishRefresh` nach der Prüfung vor der Rückgabe. */
 export async function refreshStep(
   parts: RefreshParts,
-  versions: Pick<DevVersions, 'checked'>,
+  versions: Pick<DevVersions, 'checked' | 'unsettle'>,
   key: string,
   tab: RefreshTab,
   expect: number | undefined,
@@ -83,15 +83,12 @@ export async function refreshStep(
   const before = await parts.stamp(tab)
   if (before === undefined) return failed('invalid-version', current.version, tab.source)
   if (!allowed()) return { reason: 'approval-revoked' }
-  if (!(await parts.reload(tab, allowed))) return failed('load-failed', current.version, tab.source)
-  const after = await parts.stamp(tab)
-  if (after !== before) return failed('version-changed', current.version, tab.source)
-  if (typeof before === 'string' && before === current.stamp)
-    return {
-      ok: true,
-      result: { version: current.version, unchanged: true, check: 'loaded', limits: limitsOf(tab.source) }
-    }
-  return { next: { stamp: before } }
+  const loaded = await parts.reload(tab, allowed)
+  const after = loaded ? await parts.stamp(tab) : undefined
+  if (loaded && after === before) return { next: { stamp: before } }
+  // Das Neuladen begann: Der Prüftab zeigt womöglich weder die alte noch eine festgehaltene Fassung.
+  versions.unsettle(key)
+  return failed(loaded ? 'version-changed' : 'load-failed', current.version, tab.source)
 }
 
 /** Die neue Fassung zählen und ihr Ergebnis. */
@@ -101,7 +98,7 @@ export function finishRefresh(
   tab: RefreshTab,
   stamp: string | null
 ): { version: number; result: unknown } {
-  const previous = versions.checked(key).version
+  const { version: previous, stamp: before } = versions.checked(key)
   const version = versions.advance(key, stamp)
   return {
     version,
@@ -110,6 +107,8 @@ export function finishRefresh(
       previous,
       shown: versions.shown(key),
       stamp: stamp === null ? null : stamp.slice(0, 12),
+      // Nur die Einstiegsdatei hat einen Stand: Gleicher Stand heißt nicht gleiche Seite, die Fassung zählt trotzdem.
+      ...(typeof stamp === 'string' && stamp === before ? { sameEntry: true } : {}),
       check: 'loaded',
       limits: limitsOf(tab.source)
     }

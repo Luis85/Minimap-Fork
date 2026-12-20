@@ -12,6 +12,8 @@ interface Versions {
   checked: number
   /** Ihr Stand; `undefined`, solange ihn kein `dev_refresh` las, `null` ohne festhaltbaren Stand. */
   stamp: string | null | undefined
+  /** Der Prüftab lud nach einem gescheiterten `dev_refresh` womöglich ein anderes Dokument: kein Beleg zählt. */
+  unsettled: boolean
   /** Die Übernahmen der Nutzeransicht, älteste zuerst; die Fassung 1 gilt von Anfang an. */
   adopted: { version: number; at: number }[]
 }
@@ -25,7 +27,12 @@ export function createDevVersions(now: () => number = Date.now) {
   function of(key: string): Versions {
     let found = byKey.get(key)
     if (!found) {
-      found = { checked: 1, stamp: undefined, adopted: [{ version: 1, at: Number.NEGATIVE_INFINITY }] }
+      found = {
+        checked: 1,
+        stamp: undefined,
+        unsettled: false,
+        adopted: [{ version: 1, at: Number.NEGATIVE_INFINITY }]
+      }
       byKey.set(key, found)
     }
     return found
@@ -37,16 +44,22 @@ export function createDevVersions(now: () => number = Date.now) {
       const { checked, stamp } = of(key)
       return { version: checked, stamp }
     },
+    /** Die Fassung, der ein Beleg jetzt gilt; keine, solange der Prüftab ein ungeklärtes Dokument zeigt. */
+    evidenced(key: string): number | undefined {
+      const versions = of(key)
+      return versions.unsettled ? undefined : versions.checked
+    },
+    /** Ein Neuladen scheiterte, nachdem es begann: Bis zur nächsten gültigen Fassung belegt nichts. */
+    unsettle(key: string): void {
+      of(key).unsettled = true
+    },
     /** Eine neue gültige Fassung im Prüftab. */
     advance(key: string, stamp: string | null): number {
       const versions = of(key)
       versions.checked += 1
       versions.stamp = stamp
+      versions.unsettled = false
       return versions.checked
-    },
-    /** Den Stand der geprüften Fassung zum ersten Mal festhalten, ohne neue Fassung. */
-    pin(key: string, stamp: string | null): void {
-      of(key).stamp = stamp
     },
     /** Die Fassung der Nutzeransicht jetzt. */
     shown(key: string): number {
