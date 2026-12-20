@@ -31,6 +31,8 @@ import { interactionLibrary } from './interaction-library'
 import { interactionExport } from './interaction-export'
 
 export const interactions = {
+  /** Export als HTML, PDF, PNG oder JSON (Ticket 24). */
+  export: interactionExport,
   heading: 'Entscheidungen',
   /** Der Knopf über dem Raster: die Zahl der offenen Fragen mit ihrem Wort, ohne offene nur der Name. */
   open: (count: number) => (count ? `Entscheidungen · ${count} offen` : 'Entscheidungen'),
@@ -151,8 +153,6 @@ export const interactions = {
   templates: interactionTemplates,
   /** Anheften, Werkzeuge, eigene Vorlagen und der Katalog der Bausteine (Ticket 23). */
   library: interactionLibrary,
-  /** Export als HTML, PDF, PNG oder JSON (Ticket 24). */
-  export: interactionExport,
   /** Der Baustein `architecture` (Ticket 50): C4-Sichten mit Navigation und Textalternative. */
   architecture: interactionArchitecture,
   /** Bearbeitung des C4-Modells (Ticket 51): Vorschlag, Formulare und Gründe. */

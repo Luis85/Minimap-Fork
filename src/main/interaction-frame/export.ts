@@ -21,10 +21,9 @@ import {
   EXPORT_EXTENSIONS,
   NOTHING_PRIVATE,
   type ExportFormat,
-  type ExportOffer,
+  type ExportPreview,
   type ExportReason,
-  type ExportSelection,
-  type OfflineLimit
+  type ExportSelection
 } from '../../shared/interactions/export/document'
 import { exportHtml, type ExportDocumentWords } from '../../shared/interactions/export/html'
 import type { InteractionId } from '../../shared/interactions/ids'
@@ -46,13 +45,6 @@ interface ExportParts<Page> {
   chooseTarget?: ((page: Page, suggestion: { name: string; extension: string }) => Promise<string | null>) | undefined
   words(): ExportDocumentWords
   now(): number
-}
-
-interface ExportPreview {
-  offer: ExportOffer
-  limits: OfflineLimit[]
-  active?: 'embedded_code'
-  formats: ExportFormat[]
 }
 
 interface ExportRequest {

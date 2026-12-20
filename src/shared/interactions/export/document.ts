@@ -64,7 +64,7 @@ export const NOTHING_PRIVATE: ExportSelection = { answers: false, quizKey: false
 
 /** Der Name des Formats in der JSON-Datei und im HTML (`<meta name="minimap-export">`). */
 export const EXPORT_FORMAT_NAME = 'minimap-interaction-export'
-export const EXPORT_FORMAT_VERSION = 1
+const EXPORT_FORMAT_VERSION = 1
 
 /** Ein abgegebener Quizversuch im Export: Antworten und Bewertung, ohne Samen, Schlüsselabdruck und Hinweise. */
 interface ExportedAttempt {
@@ -123,6 +123,14 @@ export interface ExportOffer {
   answers: boolean
   quizKey: boolean
   quizAttempts: boolean
+}
+
+/** Was die Vorschau vor dem Export nennt: Auswahl, aktiver Inhalt, Grenzen ohne App und mögliche Formate. */
+export interface ExportPreview {
+  offer: ExportOffer
+  limits: OfflineLimit[]
+  active?: 'embedded_code'
+  formats: ExportFormat[]
 }
 
 /** Die Felder einer Custom-Seite, die nie in den Export gehen: Code, Paket, Freigabewünsche, App-Antwort. */

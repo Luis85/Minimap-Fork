@@ -27,6 +27,7 @@ import { interactionLibrary } from './interaction-library'
 import { interactionExport } from './interaction-export'
 
 export const interactions: InteractionMessages = {
+  export: interactionExport,
   heading: 'Decisions',
   open: (count) => (count ? `Decisions · ${count} open` : 'Decisions'),
   /** Vor dem Abschalten: verbundene Sessions, die getrennt werden (Satz der Rückfrage wie bei der Inbox). */
@@ -122,7 +123,6 @@ export const interactions: InteractionMessages = {
   templates: interactionTemplates,
   /** Anheften, Werkzeuge, eigene Vorlagen und der Katalog der Bausteine (Ticket 23). */
   library: interactionLibrary,
-  export: interactionExport,
   architecture: interactionArchitecture,
   c4Editor: interactionC4Editor,
   /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */
