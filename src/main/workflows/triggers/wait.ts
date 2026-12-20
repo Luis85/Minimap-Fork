@@ -1,7 +1,8 @@
 import * as v from 'valibot'
-import { waitSchema, detects, type WaitFor } from '../../../shared/workflows/triggers'
+import { observedWaitSchema, detects, type ObservedWait } from '../../../shared/workflows/triggers'
 import type { WorkflowExecutor } from '../executor'
 import type { TriggerSources } from './sources'
+import { waitsForDecision } from './decision-wait'
 import type { createWorkflowRuns } from '../runs'
 import type { createDispatch } from '../monitor/dispatch'
 import type { WindowConnection } from '../../ports/connection'
@@ -16,7 +17,7 @@ export function automaticQuestion(text: string) {
   return v.is(marker, text)
 }
 
-async function ready(sources: TriggerSources, wait: WaitFor, id: string) {
+async function ready(sources: TriggerSources, wait: ObservedWait, id: string) {
   const parsed = v.safeParse(marker, id)
   if (!parsed.success) return false
   if (wait.kind === 'timer') return sources.now() >= parsed.output.due
@@ -24,11 +25,12 @@ async function ready(sources: TriggerSources, wait: WaitFor, id: string) {
   return current !== undefined && detects(wait.kind, parsed.output.stamp, current)
 }
 
+/** Eine Entscheidung (`decision-wait.ts`) liest der Port der Interaktionsseiten, nicht dieser Ausführer. */
 export function waitExecutor(sources: TriggerSources): WorkflowExecutor {
   return {
-    available: (node) => node.kind === 'human' && node.settings?.['wait'] !== undefined,
+    available: (node) => node.kind === 'human' && node.settings?.['wait'] !== undefined && !waitsForDecision(node),
     async execute({ node, command, questionId }) {
-      const parsed = v.safeParse(waitSchema, node.settings?.['wait'])
+      const parsed = v.safeParse(observedWaitSchema, node.settings?.['wait'])
       if (!parsed.success) return { value: { kind: 'reject' } }
       const wait = parsed.output
       if (command.kind === 'resume') {
@@ -56,7 +58,7 @@ export async function resumeWaits(
   for (const pending of last.state.pending) {
     if (pending.status !== 'waiting' || !pending.questionId || !automaticQuestion(pending.questionId)) continue
     const node = run.definition.nodes.find((n) => n.id === pending.nodeId)
-    const parsed = v.safeParse(waitSchema, node?.settings?.['wait'])
+    const parsed = v.safeParse(observedWaitSchema, node?.settings?.['wait'])
     if (!parsed.success || !(await ready(sources, parsed.output, pending.questionId))) continue
     const { runId, revision, invocationId, questionId } = pending
     accept(

@@ -19,6 +19,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { HandoverInbox } from '../../ports/handover-inbox'
 import type { InteractionLaunch, InteractionRun, PreparedInteractions } from '../../ports/interaction-launch'
 import type { Logger } from '../../ports/logger'
+import type { WorkflowDecisions } from '../../ports/workflow-decisions'
 import type { ReviewParts, ReturnSources } from '../../workflow'
 
 /** Eine Nachricht des Workflows an einen Menschen (Dienst `message`, etwa an `human:local`). */
@@ -61,6 +62,8 @@ export interface MainContributions {
   reviewInbox?: ReviewInbox
   /** Empfänger und Zustellung einer Übergabe der Interaktionsseiten (Inbox, agent-driven-interactions/21). */
   handoverInbox?: HandoverInbox
+  /** Der Stand benannter Entscheidungen für wartende Workflow-Zweige (Interaktionsseiten, agent-driven-interactions/22). */
+  workflowDecisions?: WorkflowDecisions
   /**
    * Bereitet einen nativen Claude-Lauf für den MCP-Server `minimap-interactions` vor (Interaktionsseiten); ohne
    * Beitrag startet der Lauf ohne ihn.
@@ -168,6 +171,9 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
     reviewInbox: (): ReviewInbox | undefined => each().find((one) => one.reviewInbox)?.reviewInbox,
     /** Die Übergabe über die Inbox der ersten Erweiterung, die sie bietet; ohne eine `undefined`. */
     handoverInbox: (): HandoverInbox | undefined => each().find((one) => one.handoverInbox)?.handoverInbox,
+    /** Die Entscheidungen der ersten Erweiterung, die sie bietet; ohne eine `undefined`: Kein Zweig rückt vor. */
+    workflowDecisions: (): WorkflowDecisions | undefined =>
+      each().find((one) => one.workflowDecisions)?.workflowDecisions,
     /**
      * Die Vorbereitung eines Laufs der ersten Erweiterung, die eine bietet; ohne eine `undefined`, der Lauf startet
      * ohne MCP-Server wie vorher.
@@ -182,3 +188,9 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
 }
 
 export type PluginContributions = ReturnType<typeof createPluginContributions>
+
+/** Was die Routen des Kerns vom Behälter nutzen (`RouteDependencies.contributions`). */
+export type CoreContributions = Pick<
+  PluginContributions,
+  'add' | 'agentDelivery' | 'runningWorkOf' | 'reviewInbox' | 'handoverInbox' | 'workflowDecisions'
+>

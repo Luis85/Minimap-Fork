@@ -22,6 +22,7 @@ import { interactionAccessOf } from '../../../interaction-mcp'
 import {
   createDocumentAdoption,
   createInteractionHandover,
+  createWorkflowDecisions,
   createManualLinks,
   createStyleRules,
   createVersionHistory
@@ -152,9 +153,11 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
       changed: provided.linksChanged
     })
   }),
-  contributes: ({ provided: { launch, frame, gateway } }) => ({
+  contributes: ({ provided: { launch, frame, gateway, controller } }) => ({
     ...(launch && { interactionLaunch: (run) => launch.prepare(run) }),
     isGuest: (page) => frame.isGuest(page),
+    // Wartende Workflow-Zweige lesen benannte Entscheidungen, nie den Speicher (Ticket 22).
+    workflowDecisions: createWorkflowDecisions({ interactionsOf: (id) => controller.interactionsOf(id) }),
     // Vor dem Abschalten fragen, solange eine Session über das Gateway verbunden ist (wie die Inbox mit ihren Turns);
     // nicht beim Beenden: Dort fragt der Kern schon nach den laufenden Sessions selbst.
     switchOffWork: () => gateway.live(),

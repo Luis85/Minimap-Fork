@@ -13,6 +13,7 @@ import { inputs } from '../monitor/inputs'
 import type { TriggerSources } from './sources'
 import { createActivations, type Activation } from './storage'
 import { resumeWaits } from './wait'
+import { resumeDecisions, type DecisionSource } from './decision-wait'
 import { circular } from './cycles'
 import { baseline, collectEvents } from './events'
 
@@ -29,6 +30,7 @@ interface Parts {
   accept: ReturnType<typeof createDispatch>['accept']
   preview: (target: { id: string; version: string; file: string }) => Promise<{ plan: EffectPlan } | Failure>
   source: TriggerSources
+  decisions: DecisionSource
   changed: (runId: string) => void
 }
 
@@ -174,6 +176,7 @@ export function createTriggers(parts: Parts) {
     for (const run of all.runs) {
       if (parts.owns && !parts.owns(page)) return
       await resumeWaits(source, run, runs, accept, page)
+      await resumeDecisions(parts.decisions, environment, run, runs, accept, page)
     }
   }
 
