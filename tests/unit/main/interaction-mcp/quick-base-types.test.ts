@@ -127,6 +127,13 @@ describe('Die 13 Basistypen gegen get_docs, Chat und Terminal-Link', () => {
     expect(Array.isArray(doc.structured['errors']) && doc.structured['errors'].length > 0, type).toBe(true)
   })
 
+  it('architecture nennt den Auftrag aus bestätigten Hinweisen als einzige Rückmeldung', async () => {
+    const agent = await harness.agent()
+    const returns = String((await agent.call('get_docs', { path: 'quick/architecture' })).structured['returns'])
+    expect(returns).toContain('architecture_order')
+    for (const field of ['revision', 'version', 'viewId', 'findings', 'text']) expect(returns).toContain(field)
+  })
+
   it.each(BASE_TYPES)('%s: das Beispiel legt eine Seite an, die Chat und Terminal-Link gleich zeigen', async (type) => {
     const agent = await harness.agent()
     const created = await agent.call('create_interaction', await exampleCall(agent, type))

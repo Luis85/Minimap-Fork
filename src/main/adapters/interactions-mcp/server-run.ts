@@ -99,9 +99,11 @@ const serverInstructions = (skill: boolean): string =>
  * 1.53: eigene Vorlagen im Katalog, `origin` und `scope` personal, project und team; Teamvorlagen aus
  *   `.minimap/templates/` bei jedem Lesen geprüft (agent-driven-interactions/23);
  * 1.58: define_component mit validate und save, unveränderliche Versionen je Umgebung, list_templates und
- *   get_template mit `kind: "component"` (agent-driven-interactions/59).
+ *   get_template mit `kind: "component"` (agent-driven-interactions/59);
+ * 1.60: architecture mit Prüfung der Belege und dem Ereignis request architecture_order aus bestätigten Hinweisen
+ *   nach Vorschau, höchstens einmal je Bestätigung (agent-driven-interactions/52).
  */
-const SERVER_VERSION = '1.58.0'
+const SERVER_VERSION = '1.60.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')
