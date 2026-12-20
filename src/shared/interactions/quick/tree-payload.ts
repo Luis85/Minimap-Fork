@@ -37,7 +37,9 @@ const OWN_PAYLOAD: Readonly<Record<string, PayloadOf>> = {
   // Ticket 58: Ausgangspunkt und nur die von ihm aus erreichbaren Prüfbereiche.
   impact: impactPayloadOf,
   // Ticket 57: jede Zelle der Matrix und die Begründung, sobald ein Zugriff vorgeschlagen ist.
-  access: accessPayloadOf
+  access: accessPayloadOf,
+  // Ticket 53: optionId, reason und revisit, eine unberührte Wiedervorlage als leerer Text.
+  adr: fieldPayloadOf
 }
 
 /** Die Nutzlast zum Entwurf eines Bausteins; `undefined`, solange er nicht zum Senden reicht. */

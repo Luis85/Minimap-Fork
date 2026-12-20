@@ -4,6 +4,7 @@
 // Weicht die Doku vom Server ab, scheitert der Test.
 import c4 from '@fixtures/agent-driven-interactions/c4/architecture.json'
 import access from '@fixtures/agent-driven-interactions/quick/access.json'
+import adr from '@fixtures/agent-driven-interactions/quick/adr.json'
 import api from '@fixtures/agent-driven-interactions/quick/api.json'
 import batch from '@fixtures/agent-driven-interactions/quick/batch.json'
 import budget from '@fixtures/agent-driven-interactions/quick/budget.json'
@@ -96,7 +97,8 @@ const SOURCES = {
   },
   failure: { request: failure.example, answer: failure.answer, invalid: failure.invalid },
   impact: { request: impact.example, answer: impact.answer, invalid: impact.invalid },
-  access: { request: access.example, answer: access.answer, invalid: access.invalid }
+  access: { request: access.example, answer: access.answer, invalid: access.invalid },
+  adr: { request: adr.example, answer: adr.answer, invalid: adr.invalid }
 } satisfies Record<QuickTypeName, Source>
 
 const sourceOf = (type: QuickTypeName): Source => SOURCES[type]

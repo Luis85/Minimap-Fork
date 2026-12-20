@@ -20,6 +20,7 @@ import type { LinkTarget } from '../../shared/interactions/links'
 import { refuse } from '../../shared/interactions/reasons'
 import type { RecordWords } from '../../shared/interactions/quick/grilling-summary'
 import type { TicketWords } from '../../shared/interactions/report-ticket'
+import type { AdrRecordWords } from '../../shared/interactions/adr-record'
 import { lineDiff } from '../../shared/util/line-diff'
 import type { StyleRuleWords } from '../../shared/interactions/quick/style-rules'
 import type { EnvironmentFiles, FileReason } from '../ports/environment-files'
@@ -36,6 +37,10 @@ interface AdoptionParts {
   styleWords?(): StyleRuleWords
   /** Die Wörter des Folgeauftrags aus einem Bericht (Ticket 31), je Aufruf gefragt. */
   reportWords?(): TicketWords
+  /** Die Wörter des ADR-Abschnitts (Ticket 53), je Aufruf gefragt. */
+  adrWords?(): AdrRecordWords
+  /** Die gespeicherte Frage zu einer ID, für den Modellstand eines ADR (Ticket 53). */
+  interactionOf?(interactionId: string): Interaction | undefined
 }
 
 /** Ein Grund des Ports in den Worten des Vertrags. */
@@ -53,12 +58,25 @@ function afterOf(text: string | undefined, { draft }: PlacedDraft): string | Dra
   return typeof after === 'string' ? after : refuse('unsupported', '/document/path')
 }
 
-export function createDocumentAdoption({ files, words, styleWords, reportWords }: AdoptionParts) {
+export function createDocumentAdoption({
+  files,
+  words,
+  styleWords,
+  reportWords,
+  adrWords,
+  interactionOf
+}: AdoptionParts) {
+  const adr = () => adrWords && interactionOf && { adr: { record: adrWords(), modelOf: interactionOf } }
   const placed = (interaction: Interaction, version: number, link: LinkTarget | undefined) =>
     draftOf(
       interaction,
       version,
-      { record: words(), ...(styleWords && { style: styleWords() }), ...(reportWords && { report: reportWords() }) },
+      {
+        record: words(),
+        ...(styleWords && { style: styleWords() }),
+        ...(reportWords && { report: reportWords() }),
+        ...adr()
+      },
       link
     )
 

@@ -26,6 +26,7 @@ import { quizShareChoiceSchema, quizSharedSchema } from '../interactions/quiz-sh
 import { objectionTextSchema, QUIZ_OBJECTION_TARGETS } from '../interactions/quiz-objection'
 import { composeNodesSchema, composeValuesSchema } from '../interactions/quick/compose-tree'
 import { reportFrameSchema } from '../interactions/quick/report'
+import { adrFrameSchema } from '../interactions/quick/adr'
 import { styleFrameSchema } from '../interactions/quick/style'
 import { grillingDraftSchema, grillingOpSchema } from '../interactions/quick/grilling-round'
 import { grillingFrameSchema } from '../interactions/quick/grilling-steps'
@@ -84,6 +85,7 @@ const item = schemaOf<FrameItem>()(
     grilling: v.exactOptional(grillingFrameSchema),
     round: v.exactOptional(grillingDraftSchema),
     report: v.exactOptional(reportFrameSchema),
+    adr: v.exactOptional(adrFrameSchema),
     sent: v.exactOptional(sent),
     mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
     proposal: v.exactOptional(v.object({ action: localIdSchema, data: proposalData })),
@@ -111,6 +113,8 @@ const versionEntry = v.object({
 })
 
 const refused = v.object({ reason: v.union([v.picklist(INTERACTION_REASONS), browserReasonSchema]) })
+/** Der Grund einer Übernahme mit der Stelle, etwa `/model` für einen veralteten Modellstand (Ticket 53). */
+const refusedAt = v.object({ ...refused.entries, path: v.exactOptional(text(200)) })
 /** Warum der Hauptprozess Öffnen oder eine Aktion abwies: ein Grund des Interaktionsvertrags oder des Gastes. */
 export type InteractionRefusalReason = v.InferOutput<typeof refused>['reason']
 const target = v.object({ interactionId: interactionIdSchema })
@@ -283,7 +287,7 @@ export const interactions = {
         diff: diffView,
         adopted: v.boolean()
       }),
-      refused
+      refusedAt
     ]),
     reads: true
   }),
@@ -332,7 +336,7 @@ export const interactions = {
       fileVersion: v.nullable(text(200)),
       target: v.exactOptional(linkTargetSchema)
     }),
-    out: v.union([v.object({ written: v.boolean() }), refused])
+    out: v.union([v.object({ written: v.boolean() }), refusedAt])
   }),
   /** Die gemerkten Fassungen einer Frage, die neueste zuerst (Ticket 17, Q34); liest nur. */
   versions: request('interactions.versions', {
