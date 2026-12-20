@@ -4,7 +4,7 @@
  */
 import { absolutePath } from '@src/shared/brands'
 import type { ViewReport } from '@src/shared/agent-api/view'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FakeWindow } from '../../fake-window'
 import { type Windows, environment, loaderFor, mayCloseShells, scopes } from './windows.testutil'
 
@@ -29,6 +29,9 @@ const created = (): FakeWindow[] => electron.created as FakeWindow[]
 const windowOf = (page: { pageId: number }): FakeWindow =>
   created().find((window) => window.webContents.id === page.pageId)!
 const report: ViewReport = { subject: { kind: 'file', entry: 'src/a.ts' }, included: false }
+
+// Das erste Laden der Fenster übersetzt auch den Katalog der Texte; das braucht unter Last länger als ein Hook.
+beforeAll(async () => void (await import('@src/main/windows/windows')), 60_000)
 
 beforeEach(async () => {
   electron.created.length = 0
