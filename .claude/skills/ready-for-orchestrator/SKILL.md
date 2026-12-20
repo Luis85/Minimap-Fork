@@ -52,7 +52,7 @@ If the tickets belong to a pull request (the branch they landed on is its head b
 
 ```bash
 gh pr list --head <branch> --json number,url   # or the PR the spec names
-gh label create autopilot --description "Tickets dieses PRs liegen beim Autopilot" --color 5319E7 2>/dev/null
+gh label create autopilot --description "Tickets dieses PRs liegen beim Autopilot" --color 006B75 2>/dev/null
 gh pr edit <pr> --add-label autopilot
 ```
 
