@@ -10,7 +10,16 @@ import {
   rebaseProposal,
   withEdit
 } from '@src/shared/interactions/c4/proposal'
+import type { C4Edit } from '@src/shared/interactions/c4/edit'
+import type { C4Proposal } from '@src/shared/interactions/c4/proposal'
 import { exampleModel } from './c4.testutil'
+
+/** Der Vorschlag mit der Änderung; scheitert der Test, wenn sie abgewiesen wird. */
+function accepted(proposal: C4Proposal, edit: C4Edit): C4Proposal {
+  const next = withEdit(proposal, edit)
+  if ('refusal' in next) throw new Error(`abgewiesen: ${next.refusal.rule}`)
+  return next
+}
 
 describe('Sichten ableiten', () => {
   it('schlägt je System Kontext und Container, je Container Komponenten und je Komponente Code vor', () => {
@@ -61,7 +70,7 @@ describe('Vorschlag gegen die gebundene Fassung', () => {
   it('bleibt an Fassung und Ausgangsmodell gebunden und sammelt Änderungen', () => {
     const base = exampleModel()
     const user = base.elements[0]!
-    const proposal = withEdit(proposalOf(3, base), { op: 'element', element: { ...user, label: 'Nutzerin' } })
+    const proposal = accepted(proposalOf(3, base), { op: 'element', element: { ...user, label: 'Nutzerin' } })
     expect(proposal).toMatchObject({ baseVersion: 3, edits: [{ op: 'element' }] })
     const state = proposalState(proposal, 3)
     expect(state).toMatchObject({ stale: false, affected: ['context', 'container', 'landscape'] })
@@ -79,7 +88,7 @@ describe('Vorschlag gegen die gebundene Fassung', () => {
 
   it('ist veraltet, sobald eine neuere Fassung gezeigt wird, und gleicht erst auf Wunsch neu ab', () => {
     const base = exampleModel()
-    const proposal = withEdit(proposalOf(1, base), {
+    const proposal = accepted(proposalOf(1, base), {
       op: 'element',
       element: { ...base.elements[0]!, label: 'Nutzerin' }
     })
@@ -93,7 +102,7 @@ describe('Vorschlag gegen die gebundene Fassung', () => {
 
   it('meldet beim Abgleich die erste Änderung, die auf der neuen Fassung nicht mehr passt', () => {
     const base = exampleModel()
-    const proposal = withEdit(proposalOf(1, base), { op: 'remove_view', id: 'code' })
+    const proposal = accepted(proposalOf(1, base), { op: 'remove_view', id: 'code' })
     const newer = { ...base, views: base.views.filter((view) => view.id !== 'code') }
     expect(rebaseProposal(proposal, 2, newer)).toEqual({
       refusal: { reason: 'invalid_input', path: '/views', rule: 'unknown_target' },

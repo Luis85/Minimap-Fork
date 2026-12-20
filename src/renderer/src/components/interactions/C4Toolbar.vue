@@ -106,6 +106,7 @@ function choose(event: Event): void {
         {{ t.text }}
       </button>
     </div>
+    <slot />
     <span class="revision" data-test="c4-revision">{{ t.revision(model.revision) }}</span>
   </div>
 </template>

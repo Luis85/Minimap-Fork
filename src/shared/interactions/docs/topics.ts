@@ -38,7 +38,8 @@ export const COMPONENT_DOCS = {
     returns: '{directionId,layout,palette,typeface,density,locked,target,comment?}'
   },
   architecture: {
-    intent: 'Show a C4 model as an informational report; viewing and navigating send nothing.',
+    intent:
+      'Show a C4 model as an informational report; viewing and navigating send nothing. The user may edit the model into a new version: update_interaction with an older baseVersion is conflict, so read get_state first.',
     returns: 'no answer'
   },
   grilling: {
