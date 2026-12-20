@@ -1,18 +1,20 @@
-# 08: Server „minimap-app“ am Endpunkt: Ansicht lesen
+# 08: Anwendungsfall 1: Ansicht lesen (`view.windows`, `view.show`)
 
-**What to build:** Ein neuer Werkzeugsatz `minimap-app` am Pfad `/mcp/app` mit `list_windows` und `get_view`, hinter dem Zugriff aus 07, eine Quelle für HTTP und stdio.
+**What to build:** Die Operationen `view.windows` und `view.show` im Katalog der Agenten-API mit ihren Handlern, über MCP (`view_windows`, `view_show`) und CLI (`minimap view windows|show`), hinter dem Zugriff aus 07 ([Entwurf](../specs/agenten-api.md#anwendungsfall-1-sehen-was-der-mensch-sieht)).
 
 **Type:** task
 
-**Blocked by:** 05, 06, 07
+**Blocked by:** 05, 07, 14, 15, 16
 
 **Status:** needs-triage
 
 ## Abnahmekriterien
 
-- [ ] `MCP_SERVER_NAMES` enthält `app` mit Pfad `/mcp/app`; der Server ist in der Gruppe „MCP-Server“ abschaltbar wie die anderen.
-  - Prüfung: standard · Test von `serverOfPath` und dem Schalter · manual
-- [ ] `get_view` gibt die Ansicht strukturiert und als Text (wie `pageQuote`) für das Fenster aus `whichWindow`; ohne Fenster `no-window`, im Tray mit Sichtbarkeit `tray`.
+- [ ] `ViewSnapshot` mit typisiertem `subject` (Datei mit Eintrag und Zeile, Session mit Kennung und Status als Wort, Board mit Feature und Ticket …) als Valibot-Schema im Katalog; `text` ist dieselbe Fassung wie das Zitat im Composer (eine Projektion für beide).
+  - Prüfung: standard · Test: Zitat des Composers und `text` gleich für jede Art · manual
+- [ ] `view.show` gibt keine Dateiinhalte, Terminalausgaben oder Verläufe heraus, nur Verweise.
+  - Prüfung: review · Schema enthält kein Inhaltsfeld · manual
+- [ ] `view.show` gibt die Ansicht strukturiert und als Text (wie `pageQuote`) für das Fenster aus `whichWindow`; ohne Fenster `no-window`, im Tray mit Sichtbarkeit `tray`.
   - Prüfung: standard · Test mit Fake-Fenstern für jede Sichtbarkeit · manual
 - [ ] Beide Werkzeuge tragen `readOnlyHint: true`. Gemessen und festgehalten, ob Codex im Modus `writes` dafür nachfragt.
   - Prüfung: review · Live mit Codex CLI, Ergebnis mit Version im Ticket · manual

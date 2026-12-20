@@ -4,6 +4,8 @@
 
 **Type:** research
 
+**Blocked by:** 14
+
 **Status:** needs-triage — braucht ein Konto mit Skydive (Pro oder Business Premium, außerhalb von EWR, UK, CH)
 
 Bezug: [Recherche](../research/skydive/README.md).

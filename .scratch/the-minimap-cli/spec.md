@@ -15,6 +15,10 @@ Aus der Produktrecherche vom 2026-12-10 (lokal unter `docs/research/`, nicht ver
 - **Autorisierung:** Schreibende Befehle brauchen eine klare Regel, wer sie aufrufen darf; Repo-Inhalte und Agentenausgaben gelten als nicht vertrauenswürdig (Recherche 5.2).
 - **Verwandt:** Der Autopilot (`always-on-agents`) und ein Betrieb ohne Fenster (`always-on-agents/09`) würden davon profitieren.
 
+## Entwurf der Agenten-API (2026-12-20, nicht entschieden)
+
+Die CLI ist ein Gesicht der Agenten-API: ein Katalog von Operationen nach Anwendungsfällen, aus dem CLI-Befehle und MCP-Werkzeuge abgeleitet werden. Entwurf, Exitcodes, JSON-Hülle und offene Entscheidungen D1–D7 in [agenten-zugriff/specs/agenten-api.md](../agenten-zugriff/specs/agenten-api.md), Bau in [agenten-zugriff/16](../agenten-zugriff/issues/16-cli-gesicht-und-lokale-tuer.md).
+
 ## Tickets
 
 [issues/](issues/)

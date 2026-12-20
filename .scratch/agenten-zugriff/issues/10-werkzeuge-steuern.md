@@ -1,10 +1,10 @@
-# 10: Steuern: geschlossene Aktionsmenge
+# 10: Anwendungsfall 2: Dem Menschen etwas zeigen
 
 **What to build:** Die Aktionen `open_view`, `open_file`, `open_session`, `open_ticket`, `go_back` und `highlight` mit der Stufe „Steuern“, über eine Vertragsnachricht vom Hauptprozess in die Oberfläche, wechselnd oder als Vorschlag nach E5.
 
 **Type:** task
 
-**Blocked by:** 04, 08
+**Blocked by:** 04, 08, 14
 
 **Status:** needs-triage
 

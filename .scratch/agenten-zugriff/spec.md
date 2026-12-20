@@ -8,10 +8,12 @@ epic: "integrations"
 
 Stand: 2026-12-20 · Recherche und Entwurf, nichts gebaut · Entscheidungen offen (unten, E1–E10)
 
+**Leitbild seit 2026-12-20:** Der Composer ist die Oberfläche des Menschen zu Minimap-Agenten. Ein Minimap-Agent ist eine Abstraktion über Sessions. Agenten arbeiten mit Minimap über eine nach Anwendungsfällen gegliederte API, mit zwei Gesichtern: CLI und MCP. Fremde Agenten nutzen dieselbe API. Zuerst kommen diese API und ihr Anbindungssystem, und der erste Anwendungsfall ist „Sehen, was der Mensch sieht“. Entwurf: [specs/agenten-api.md](specs/agenten-api.md). Er geht dem Entwurf unten vor. Wo beide sich widersprechen, gilt die API: Werkzeuge heißen `view_show`, `view_capture` und so weiter, und eigene Sessions erkennt Minimap am Token je Session (`MINIMAP_AGENT_TOKEN`).
+
 Minimap soll ein gemeinsames Werkzeug für drei Arten von Beteiligten sein: den Menschen, Agenten in Minimap (native Sessions und von Minimap gestartete Terminal-Sessions) und Agenten außerhalb (Claude Code im eigenen Terminal, Codex, andere Clients am MCP-Endpunkt). Dieser Bereich beschreibt, wie Agenten sehen, was der Nutzer sieht, ein Bild davon aufnehmen und die App bedienen. Ohne Freigabe dürfen sie nichts davon.
 
 - Recherche zu OpenAI Skydive: [research/skydive/README.md](research/skydive/README.md)
-- Tickets: [issues/](issues/), zuerst 01 (Grilling), 02 (ADR), 03 (Spike) und 04 (Clickdummy); die Bau-Tickets warten auf sie.
+- Tickets: [issues/](issues/), zuerst 01 (Grilling, mit D1–D7 der API), 02 (ADR), 03 (Spike) und 04 (Clickdummy). Danach kommt die Grundlage der API: 14 (Katalog und MCP), 15 (Aufrufer) und 16 (CLI). Anwendungsfall 1 sind 05–09 und 11. „Zeigen“ (10), die Einrichtung (12) und Skydive (13) warten auf die API.
 
 ## Anforderungen (vom Nutzer, verdichtet)
 
@@ -71,13 +73,13 @@ Minimap soll ein gemeinsames Werkzeug für drei Arten von Beteiligten sein: den 
 
 ### Ein Server „app“ am Endpunkt und in eigenen Sessions
 
-Ein neuer Werkzeugsatz `minimap-app` am Pfad `/mcp/app`, eine Quelle für beide Wege wie bei „extensions“ (`toolset.ts`). Agenten außen erreichen ihn über HTTP. Eigene Sessions bekommen ihn mit einem Token je Session wie „studio“: Claude nativ und Terminal über `--mcp-config`, Codex über die Konfiguration seines App Servers. Ohne laufende App lautet der Grund `app-not-running`.
+Ein neuer Werkzeugsatz `minimap` am Pfad `/mcp/minimap`, eine Quelle für beide Wege wie bei „extensions“ (`toolset.ts`). Agenten außen erreichen ihn über HTTP. Eigene Sessions bekommen ihn mit einem Token je Session wie „studio“: Claude nativ und Terminal über `--mcp-config`, Codex über die Konfiguration seines App Servers. Ohne laufende App lautet der Grund `app-not-running`.
 
 | Werkzeug | Stufe | Annotation | Was es tut |
 | --- | --- | --- | --- |
-| `list_windows` | Ansicht | `readOnlyHint` | Fenster der Umgebung mit Kennung, Sichtbarkeit und Ansicht in einer Zeile |
-| `get_view` | Ansicht | `readOnlyHint` | Ansicht eines Fensters (Vorgabe: zuletzt fokussiertes der Umgebung), strukturiert und als Text wie `pageQuote` |
-| `capture_view` | Sehen | `readOnlyHint` | Blick als Bild (`image/png` oder `image/webp`, längste Kante höchstens 1568 px), dazu Ansicht, Zeit und Maße |
+| `view_windows` | Ansicht | `readOnlyHint` | Fenster der Umgebung mit Kennung, Sichtbarkeit und Ansicht in einer Zeile |
+| `view_show` | Ansicht | `readOnlyHint` | Ansicht eines Fensters (Vorgabe: zuletzt fokussiertes der Umgebung), strukturiert und als Text wie `pageQuote` |
+| `view_capture` | Sehen | `readOnlyHint` | Blick als Bild (`image/png` oder `image/webp`, längste Kante höchstens 1568 px), dazu Ansicht, Zeit und Maße |
 | `open_view` | Steuern | `destructiveHint: false`, `idempotentHint: true` | Seite öffnen: `grid`, `board` (Feature), `features` (Epic), `workflows`, `review`, `worktree`, `costs`, einfache Seiten |
 | `open_file` | Steuern | wie oben | Datei der Umgebung im Feld öffnen, optional Zeile; `EntryPath`, nichts außerhalb |
 | `open_session` | Steuern | wie oben | Session oder Terminal **zeigen** (nicht anhängen, nicht tippen) |
@@ -116,9 +118,9 @@ In nativen Sessions gibt es zusätzlich den Weg des Nutzers: Ein Knopf im Compos
 
 Stufen, jede schließt die vorige ein:
 
-1. **Aus** (Vorgabe): kein Werkzeug von `minimap-app` antwortet anders als mit `no-access`.
-2. **Ansicht:** `list_windows`, `get_view`.
-3. **Sehen:** dazu `capture_view`.
+1. **Aus** (Vorgabe): kein Werkzeug von `minimap` antwortet anders als mit `no-access`.
+2. **Ansicht:** `view_windows`, `view_show`.
+3. **Sehen:** dazu `view_capture`.
 4. **Steuern:** dazu die Aktionen.
 
 Regeln (Vorbild Prüftab, design-studio/20):
@@ -142,7 +144,7 @@ Regeln (Vorbild Prüftab, design-studio/20):
 - Ein Blick kann Geheimnisse zeigen: Terminalausgaben, Umgebungsvariablen, Inhalte anderer Sessions, den gekürzten Token in den Einstellungen. Darum ist Sehen eine eigene Stufe mit Frist. Minimap speichert Blicke nicht: Es nimmt sie auf, schickt sie und vergisst sie. Im Verlauf steht nur, dass ein Blick aufgenommen wurde.
 - Der Token des Rechners ist kein Zugriff: Er steht in jedem Minimap-Terminal. Erst die Freigabe durch den Nutzer gibt Sehen oder Steuern.
 - `X-Minimap-Folder` und `clientInfo` bestimmen nur, welche Umgebung gemeint ist und wie der Client heißt; beides behauptet der Client. Ein Zugriff gilt nur für die Umgebung, für die der Nutzer ihn erteilt hat (`outside-scope`).
-- Der Server „studio“ bleibt intern (Q2). `minimap-app` ist ein neuer Name in der geschlossenen Liste von ADR 0028 (E8).
+- Der Server „studio“ bleibt intern (Q2). `minimap` ist ein neuer Name in der geschlossenen Liste von ADR 0028 (E8).
 
 ## OpenAI Skydive (Kurzfassung)
 
@@ -157,8 +159,8 @@ Skydive ist eine Funktion der ChatGPT-Desktop-App, beschrieben in den Codex-Doku
 - **E5 Ansicht unter dem Nutzer wechseln:** Darf `open_*` die Ansicht direkt wechseln oder immer nur vorschlagen? Oder öffnet der Agent ein eigenes Feld oder Fenster?
 - **E6 Welches Fenster:** Ist bei mehreren Fenstern derselben Umgebung das zuletzt fokussierte richtig? Gilt es für Clients ohne `X-Minimap-Folder` (Grund oder fokussiertes Fenster)?
 - **E7 Blick vom Studio-Browser:** Gehört der Inhalt der Studio-Gäste in den Blick (setzt Spike 03 voraus), oder bleibt dafür `check_capture` mit seiner eigenen Freigabe?
-- **E8 Name und ADR 0028:** neuer Server `minimap-app` am Endpunkt und in der Einrichtung der Projektdateien?
-- **E9 Native Sessions:** Bekommen native Sessions den Server über eine Ausnahme von der leeren `--mcp-config`, oder reicht der Bildverweis, den der Nutzer anhängt?
+- **E8 Name und ADR 0028:** neuer Server `minimap` am Endpunkt und in der Einrichtung der Projektdateien?
+- **E9 Native Sessions:** Die Richtung ist durch das Leitbild entschieden: Minimap-Agenten nutzen die API, also bekommen ihre Sessions sie. Offen bleibt nur der Weg: Ausnahme von der leeren `--mcp-config` oder die CLI mit Token je Session.
 - **E10 Skydive und Geheimnisse:** Soll Minimap einen Schalter „Fenster vor Aufnahmen schützen“ (`setContentProtection`) anbieten? Er sperrt auch Skydive, Bildschirmfreigaben und Screenshots des Nutzers. Vorschlag: nicht als Vorgabe, höchstens als Einstellung.
 
 ## Nicht im Umfang

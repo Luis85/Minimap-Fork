@@ -1,10 +1,10 @@
-# 09: Werkzeug `capture_view`: Blick als Bild
+# 09: Anwendungsfall 1: Blick als Bild (`view.capture`)
 
-**What to build:** `capture_view` nimmt das gemeinte Fenster auf, verkleinert und kodiert das Bild nach den Messungen aus 03 und gibt es mit Ansicht, Zeit und Maßen zurück, nur mit der Stufe „Sehen“.
+**What to build:** `view.capture` (MCP `view_capture`, CLI `minimap view capture --out <datei>|-`) nimmt das gemeinte Fenster auf, verkleinert und kodiert das Bild nach den Messungen aus 03 und gibt es mit Ansicht, Zeit und Maßen zurück, nur mit der Stufe „Sehen“.
 
 **Type:** task
 
-**Blocked by:** 03, 08
+**Blocked by:** 03, 06, 08
 
 **Status:** needs-triage
 
@@ -12,6 +12,8 @@
 
 - [ ] Port für die Aufnahme des Fensters (Adapter unter `src/main/adapters/electron/`, Fake unter `tests/fakes/`), mit Frist; Fehler sind `capture-failed`, nie eine Ausnahme.
   - Prüfung: standard · Konformitätstest für Fake und Adapter · manual
+- [ ] Die CLI schreibt das Bild nur an den Ort aus `--out` (`-` heißt stdout, die Hülle dann auf stderr); ohne `--out` Grund `invalid-input`.
+  - Prüfung: standard · Test beider Wege · manual
 - [ ] Nicht sichtbares Fenster (minimiert, Tray) antwortet `window-hidden` ohne Aufnahme.
   - Prüfung: standard · Test · manual
 - [ ] Längste Kante höchstens 1568 px, Format nach 03; Bild bleibt unter der Grenze aus 06.
