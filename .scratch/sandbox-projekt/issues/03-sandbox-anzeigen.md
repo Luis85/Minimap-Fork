@@ -1,0 +1,22 @@
+# 03: Sandbox-Projekt erkennbar anzeigen
+
+**What to build:** Eine Sandbox trägt überall, wo ein Ordner genannt wird, den Chip „Sandbox“ und wird nie mit einem echten Projekt verwechselt.
+
+**Type:** task
+
+**Blocked by:** 02
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Karte in „Zuletzt geöffnet“ mit dem Chip „Sandbox“ in der Zeile der Angaben, dazu „Unverändert“ oder „n Änderungen“; Form wie im Clickdummy, aus `RecentCard.vue` heraus, ohne Erklärsatz
+  - Prüfung: standard · Komponententest der Karte; Screenshot mit `npm run live` · studio
+- [ ] Chip „Sandbox“ neben dem Namen im Ordnerumschalter und in der Statusleiste
+  - Prüfung: standard · Komponententests; Screenshot bei 700 px Breite ohne Umbruch des Namens · studio
+- [ ] Der Eintrag in `environments.json` trägt, dass er eine Sandbox ist (Schema erweitert, alte Einträge bleiben gültig); verschwindet mit dem Löschen der Sandbox
+  - Prüfung: standard · Unit-Test des Schemas mit altem und neuem Eintrag · manual
+- [ ] „Änderungen“ nach Entscheidung 9: Commit nach dem ersten, nicht committete Änderung oder Worktree; Sessions zählen nicht
+  - Prüfung: standard · Unit-Test über einen Git-Fake für jeden der drei Fälle · manual
+
+## Comments

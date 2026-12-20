@@ -1,0 +1,23 @@
+# Sandbox-Projekte liegen im eigenen Ordner von Minimap und nur Minimap löscht sie
+
+20. Dezember 2026 · Entschieden im Grilling des Bereichs [Sandbox-Projekt](../../.scratch/sandbox-projekt/specs/sandbox-projekt.md) (Entscheidungen 4, 7, 8, 11, 12, 13). Noch nicht umgesetzt.
+
+## Anlass
+
+Ein Sandbox-Projekt ist ein Wegwerf-Projekt, das Minimap anlegt und beim Beenden der App löscht. Löschen ist nicht umkehrbar, und Minimap verspricht, nie die Arbeit eines anderen zu verlieren und nie zwei Prozesse in eine Session schreiben zu lassen. Der naheliegende Ort, der Temp-Ordner des Systems, wird vom System selbst geräumt (macOS nach etwa drei Tagen ohne Zugriff, Windows mit der Speicheroptimierung, Linux beim Neustart), auch unter einer laufenden Session. Und die Agenten führen Daten je Pfad außerhalb des Ordners.
+
+## Entscheidung
+
+- **Eigener Ort.** Sandboxes liegen im Sandbox-Ordner von Minimap, lokal und je Profil (Windows `%LOCALAPPDATA%\Minimap\Sandboxes\`, macOS `~/Library/Application Support/Minimap/Sandboxes/`, Linux `~/.local/share/minimap/sandboxes/`), nie im Temp-Ordner des Systems. Ihre Worktrees liegen daneben, im selben Ordner.
+- **Markierung.** Eine Sandbox trägt `.minimap/sandbox.json` (gelesen mit Valibot). Minimap löscht nur, was im Sandbox-Ordner des eigenen Profils liegt und eine gültige Markierung trägt.
+- **Löschen ohne Verfolgen.** Das Löschen entfernt Verknüpfungen und Junctions, folgt ihnen aber nie aus dem Ordner heraus.
+- **Nur ohne fremden Schreiber.** Minimap stoppt vor dem Löschen nur Sessions, die es selbst gestartet hat. Schreibt ein Prozess außerhalb von Minimap im Ordner, löscht es nicht.
+- **Nicht ohne Frage, was Änderungen hat.** Ohne Änderungen löscht Minimap beim Beenden still; mit Änderungen oder laufender Session fragt es je Sandbox nach Löschen oder Behalten. Nach einem Absturz gilt dasselbe beim nächsten Start: unveränderte still, geänderte nur auf Klick.
+- **Eigene Daten mit, fremde nicht.** Mit der Sandbox gehen Minimaps eigene Daten zu ihrem Pfad im Benutzerdatenordner. Die Daten der Anbieter (Transkripte und Vertrauen bei Claude Code, Sitzungen und Vertrauen bei Codex) bleiben unberührt ([ADR 0028](0028-eigene-eintraege-in-projektdateien-von-agenten.md)).
+
+## Folgen
+
+- Eine Sandbox überlebt Tage und Neustarts, bis Minimap sie löscht oder der Nutzer sie behält.
+- Jede neue Sandbox fragt beim Agenten nach Vertrauen und hinterlässt bei den Anbietern einen Eintrag; die Doku nennt das, die Oberfläche nicht.
+- Ausgeschlossen: Sandboxes im Temp-Ordner; Löschen außerhalb des Sandbox-Ordners oder ohne Markierung; Löschen, während ein fremder Prozess schreibt; Aufräumen in `~/.claude`, `~/.claude.json` oder `~/.codex`; Löschen mit Änderungen ohne Rückfrage.
+- Offen: ob eine spätere Fassung eine Kopie eines echten Projekts als Inhalt erlaubt (Geheimnisse, `.env`).
