@@ -2,17 +2,18 @@
 /**
  * „Komponenten“ auf der Seite „Entscheidungen“ (agent-driven-interactions/07, bedienung.md „Übersicht und Rahmen“):
  * die Testseite statt der gewählten Frage. Die Frage bleibt im Store gewählt und ihr Entwurf erhalten; „Zu den
- * Entscheidungen“ führt dorthin zurück. Darunter die Standardvorlagen des Katalogs (Ticket 13) mit Name und Ziel;
- * Favoriten und eigene Vorlagen bringt die Bibliothek (23).
+ * Entscheidungen“ führt dorthin zurück. Darunter die gespeicherten Werkzeuge, die Vorlagen nach Herkunft (13, 23)
+ * und die Bausteine mit ihrem MCP-Beispiel (23): was Agenten zur Verfügung steht.
  */
-import { computed, onMounted, useTemplateRef } from 'vue'
+import { onMounted, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import { templateRows } from '../../interactions/template-rows'
 import { useInteractionsStore } from '../../stores/interactions'
 import AppIcon from '../ui/AppIcon.vue'
+import BlockCatalog from './BlockCatalog.vue'
+import TemplateShelf from './TemplateShelf.vue'
+import ToolShelf from './ToolShelf.vue'
 
 const t = useMessages()
-const rows = computed(() => templateRows(t.value.interactions.templates))
 const store = useInteractionsStore()
 const heading = useTemplateRef<HTMLHeadingElement>('heading')
 
@@ -28,12 +29,9 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
         <AppIcon name="back" /> {{ t.interactions.backToDecisions }}
       </button>
     </div>
-    <ul class="templates" :aria-label="t.interactions.templates.list" data-test="templates">
-      <li v-for="row in rows" :key="row.id" :data-template="row.id">
-        <span class="name">{{ row.name }}</span>
-        <span class="goal">{{ row.goal }}</span>
-      </li>
-    </ul>
+    <ToolShelf />
+    <TemplateShelf />
+    <BlockCatalog />
   </section>
 </template>
 
@@ -54,27 +52,5 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
 
 h2 {
   margin: 0;
-}
-
-.templates {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.templates li {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 12px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.goal {
-  color: var(--text-muted);
 }
 </style>
