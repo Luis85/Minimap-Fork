@@ -36,6 +36,7 @@ export const interactionStyleChecks: InteractionStyleCheckMessages = {
   ratio: (ratio) => `${ratio.toFixed(2)} : 1`,
   passes: (min) => `at least ${min}`,
   fails: (min) => `below ${min}`,
+  notMeasured: 'Not measured',
   overflow: 'Overflow',
   noOverflow: 'No overflow',
   overflowing: (count) => (count === 1 ? '1 element wider than the area' : `${count} elements wider`),

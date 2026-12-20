@@ -54,6 +54,8 @@ describe('Stilauswahl: Zustände und Breiten', () => {
     expect(wrapper.get('[data-test="style-contrast-text"]').text()).toContain('mindestens 4,5')
     expect(wrapper.find('[data-test="style-contrast-accent"]').exists()).toBe(true)
     expect(wrapper.get('[data-test="style-overflow"]').text()).toMatch(/px · \d+ Elemente/)
+    // happy-dom misst keine Breiten: Das Ergebnis sagt das, statt „Kein Überlauf“ zu melden.
+    expect(wrapper.get('[data-test="style-overflow"]').text()).toContain('Nicht gemessen')
     expect(wrapper.get('[data-test="style-check-scope"]').text()).toBe(
       'Umfang2 Farbpaare · aktuelle Probe · Langer Text · Schmal'
     )

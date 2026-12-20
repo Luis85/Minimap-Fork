@@ -42,6 +42,7 @@ export const interactionStyleChecks = {
   ratio: (ratio: number) => `${ratio.toFixed(2).replace('.', ',')} : 1`,
   passes: (min: number) => `mindestens ${String(min).replace('.', ',')}`,
   fails: (min: number) => `unter ${String(min).replace('.', ',')}`,
+  notMeasured: 'Nicht gemessen',
   overflow: 'Überlauf',
   noOverflow: 'Kein Überlauf',
   overflowing: (count: number) => (count === 1 ? '1 Element breiter als die Fläche' : `${count} Elemente breiter`),

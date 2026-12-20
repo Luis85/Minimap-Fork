@@ -13,8 +13,11 @@ const props = defineProps<{ check: StyleCheck }>()
 
 const t = useMessages()
 const words = computed(() => t.value.interactions.styleChecks)
+// Ohne gemessenes Element (keine Breite, etwa verborgen) gibt es kein Ergebnis, auch kein „Kein Überlauf“.
 const overflow = computed(() =>
-  props.check.overflow.overflowing === 0
+  props.check.overflow.checked === 0
+    ? words.value.notMeasured
+    : props.check.overflow.overflowing === 0
     ? words.value.noOverflow
     : words.value.overflowing(props.check.overflow.overflowing)
 )

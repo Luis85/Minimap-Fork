@@ -91,7 +91,12 @@ function affectedInputs(before: FrameQuestion, after: FrameQuestion, keys: reado
 
 /** Die Werte eines Baums, die die neue Fassung annimmt. */
 function keptValues(after: Interaction, shown: FrameQuestion, values: ComposeValues): ComposeValues | undefined {
-  if (!shown.compose) return quickTypeOf(after.content.type)?.fitsValues?.(after.content, values) ? values : undefined
+  if (!shown.compose) {
+    const type = quickTypeOf(after.content.type)
+    if (type?.fitsValues?.(after.content, values)) return values
+    // Ein ganzer Entwurf, der so nicht mehr passt, darf sich umsetzen lassen (Stilauswahl, Ticket 48).
+    return type?.carryValues?.(after.content, values)
+  }
   const compose = shown.compose
   const kept = Object.entries(values).filter(([id, value]) => {
     const leaf = leafOf(compose, id)

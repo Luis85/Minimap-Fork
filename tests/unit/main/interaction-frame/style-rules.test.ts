@@ -206,6 +206,24 @@ describe('Stilauswahl im Verlauf (Ticket 17)', () => {
   })
 })
 
+describe('Stilauswahl: Vorschlag ohne die gewählte Richtung', () => {
+  it('setzt den Entwurf auf die erste Richtung um; die fixierte Farbwelt bleibt, der Entwurf ist neu zu prüfen', async () => {
+    const app = await started()
+    app.frame.select(fakePage(1), I1, { version: 1, values: style.answer })
+    const without = {
+      ...style.example.content,
+      directions: style.example.content.directions.filter((direction) => direction.id !== 'journal')
+    }
+    const update = { requestKey: 'u2', interactionId: 'i1', baseVersion: 1, content: without }
+    expect(await app.tool({ tool: 'update_interaction', input: update })).toMatchObject({ value: { version: 2 } })
+    expect(app.frame.items(ENV)[0]).toMatchObject({
+      version: 2,
+      values: { directionId: 'studio', layout: 'dashboard', palette: 'ink', locked: ['palette'], target: 'heading' },
+      recheck: ['values']
+    })
+  })
+})
+
 describe('Farben der Designregeln und der Prüfung', () => {
   const tokens = readFileSync('src/renderer/src/styles/tokens.css', 'utf8')
 
