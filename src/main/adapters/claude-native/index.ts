@@ -125,6 +125,11 @@ async function run(
         sequence: ++session.state.sequence
       })
     },
+    reasoning(text, redacted) {
+      const observedAt = Date.now()
+      const event = { kind: 'reasoning', text, observedAt, runId, sessionId } as const
+      session.emit({ ...event, ...(redacted ? { redacted } : {}), sequence: ++session.state.sequence })
+    },
     quota,
     usage(usage) {
       session.emit({ kind: 'context-usage', usage, runId, sessionId, sequence: ++session.state.sequence })

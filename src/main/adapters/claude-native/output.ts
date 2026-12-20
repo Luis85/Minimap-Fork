@@ -54,7 +54,8 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
   let streamed = 0
   const actions = activities(extra)
   const context = contextUsage(extra?.usage)
-  const content = messages(actions, delta, context)
+  let pondered = 0
+  const content = messages(actions, delta, context, reasoning)
 
   function invalidate() {
     invalid = true
@@ -65,6 +66,15 @@ export function readOutput(id: SessionId, send: (text: string) => void, stop: ()
     streamed += text.length
     if (streamed > replyLimit) return invalidate()
     for (let i = 0; i < text.length; i += 100000) send(text.slice(i, i + 100000))
+  }
+  /** Dieselbe Grenze wie der Antworttext; darüber hinaus fällt die Überlegung weg, der Lauf geht weiter. */
+  function reasoning(text: string, redacted?: true) {
+    const hook = extra?.reasoning
+    if (!hook) return
+    if (!text) return redacted ? hook('', true) : hook('')
+    const kept = text.slice(0, Math.max(0, replyLimit - pondered))
+    pondered += kept.length
+    for (let i = 0; i < kept.length; i += 100000) hook(kept.slice(i, i + 100000))
   }
   function initialize(data: unknown, key: string | undefined) {
     if (bound || key !== id || !actions.initialize(data)) return invalidate()

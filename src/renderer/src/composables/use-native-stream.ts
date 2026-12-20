@@ -65,6 +65,8 @@ export function useNativeStream(threadId: string) {
   function append(event: NativeEvent) {
     if (event.kind === 'context-usage') return
     if (event.kind === 'text-delta') {
+      // Schließt eine laufende Überlegung; der Text selbst bleibt bei useChat.
+      timeline.activity(event)
       if (!messageId) {
         messageId = 'a' + event.sequence
         rows.push({ id: messageId, kind: 'assistant' })
@@ -99,6 +101,7 @@ export function useNativeStream(threadId: string) {
       messages.push({ id, role: 'user', content: turn.prompt })
       for (const event of turn.events) {
         if (event.kind === 'text-delta') {
+          timeline.activity(event)
           const previous = messages.at(-1)
           if (previous && rows.at(-1)?.kind === 'assistant') previous.content += event.text
           else {

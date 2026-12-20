@@ -10,6 +10,7 @@ import { approvals } from './approvals'
 import { classify, type Message, type Rpc } from './rpc'
 import type { MailToolHandler } from '../../ports/native-agent-provider'
 import { mailRequests } from './mail-tools'
+import { reasoningStream } from './reasoning'
 
 const tokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const reading = v.object({
@@ -54,6 +55,7 @@ export function createTurn(
   const decisions = approvals(input, rpc, emit)
   const handleMail = mailRequests(input, rpc, mail)
   const tools = createToolStream((tool) => emit({ kind: 'tool', tool }))
+  const reasoning = reasoningStream(emit)
   function completed(turn: Record<string, unknown>) {
     if (turn['error']) failure = classify(turn['error'])
     const status = turn['status']
@@ -107,6 +109,7 @@ export function createTurn(
         emit({ kind: 'text-delta', text: params['delta'] })
         break
       case 'item/started':
+        reasoning.started(params['item'])
         decisions.proposal(params['item'])
         tools.start(params['item'])
         break
@@ -118,13 +121,18 @@ export function createTurn(
         break
       case 'item/completed':
         if (v.is(compaction, params['item'])) emit({ kind: 'context-usage', usage: null })
+        reasoning.completed(params['item'])
         tools.complete(params['item'])
+        break
+      case 'item/reasoning/summaryTextDelta':
+        reasoning.delta(params)
+        break
+      case 'item/reasoning/summaryPartAdded':
+        reasoning.part()
         break
       case 'turn/started':
       case 'turn/diff/updated':
       case 'item/reasoning/textDelta':
-      case 'item/reasoning/summaryTextDelta':
-      case 'item/reasoning/summaryPartAdded':
         break
       default:
         emit({ kind: 'unknown-message', interactive: false })
