@@ -141,7 +141,10 @@ describe('Gateway des Studio-Werkzeugs (Spike 06, negative.mjs)', () => {
       'check_expect',
       'check_capture',
       'check_open',
-      'check_click'
+      'check_click',
+      'open_dev_browser',
+      'dev_status',
+      'dev_close'
     ])
     expect(await a.call('report_result')).toBe('ok')
     expect(a.env['MINIMAP_STUDIO_TOKEN']).toBeUndefined()

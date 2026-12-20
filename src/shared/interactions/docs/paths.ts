@@ -11,9 +11,10 @@ import { QUICK_TYPE_NAMES } from '../quick'
  * get_capabilities sie nennen kann, ohne die Doku zu laden. 2: Beispiel und Fehlerfälle je Kurztyp (46);
  * 3: Teilersetzungen mit update_interaction im Einstieg (17); 4: architecture nennt die Fassung aus dem Editor (51);
  * 5: Markierungen und Live-Felder in events (18); 6: Projektinhalte als Kopie über `minimap.file` in security (19);
- * 9: Übernahme der Fragerunde in Ticket, ADR, Konfiguration und Entscheidungsprotokoll (`document.kind`, 38).
+ * 9: Übernahme der Fragerunde in Ticket, ADR, Konfiguration und Entscheidungsprotokoll (`document.kind`, 38);
+ * 12: report mit `rechecked`, `ticket` und dem Ereignis request report_ticket (31).
  */
-export const DOCS_VERSION = 9
+export const DOCS_VERSION = 12
 
 export const DOC_TOPICS = ['index', 'quickstart', 'events', 'components', 'security', 'examples', 'skill'] as const
 export type DocTopic = (typeof DOC_TOPICS)[number]

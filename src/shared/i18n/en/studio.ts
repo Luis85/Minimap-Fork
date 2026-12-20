@@ -283,7 +283,12 @@ export const studio: StudioMessages = {
       'approval-expired': 'approval expired',
       'approval-revoked': 'approval ended',
       'outside-scope': 'needs “Read and test”',
-      'no-check-tab': 'no check tab open'
+      'no-check-tab': 'no check tab open',
+      'no-prototype': 'no prototype of the session',
+      'ambiguous-prototype': 'several prototypes, none chosen',
+      'no-window': 'no window of the environment open',
+      'draft-open': 'draft open in the studio',
+      'view-failed': 'view not opened'
     },
     missingFile: 'File not found',
     state: { waiting: 'Waiting', sent: 'Sent', held: 'Held back', discarded: 'Discarded' },

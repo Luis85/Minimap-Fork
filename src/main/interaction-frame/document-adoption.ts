@@ -19,6 +19,7 @@ import type { Interaction } from '../../shared/interactions/interaction'
 import type { LinkTarget } from '../../shared/interactions/links'
 import { refuse } from '../../shared/interactions/reasons'
 import type { RecordWords } from '../../shared/interactions/quick/grilling-summary'
+import type { TicketWords } from '../../shared/interactions/report-ticket'
 import { lineDiff } from '../../shared/util/line-diff'
 import type { EnvironmentFiles, FileReason } from '../ports/environment-files'
 import { draftOf, type DraftRefusal, type PlacedDraft } from './document-drafts'
@@ -30,6 +31,8 @@ interface AdoptionParts {
   files: Pick<EnvironmentFiles, 'readText' | 'update'>
   /** Die Wörter des Abschnitts in der Sprache der App, je Aufruf gefragt. */
   words(): RecordWords
+  /** Die Wörter des Folgeauftrags aus einem Bericht (Ticket 31), je Aufruf gefragt. */
+  reportWords?(): TicketWords
 }
 
 /** Ein Grund des Ports in den Worten des Vertrags. */
@@ -47,9 +50,9 @@ function afterOf(text: string | undefined, { draft }: PlacedDraft): string | Dra
   return typeof after === 'string' ? after : refuse('unsupported', '/document/path')
 }
 
-export function createDocumentAdoption({ files, words }: AdoptionParts) {
+export function createDocumentAdoption({ files, words, reportWords }: AdoptionParts) {
   const placed = (interaction: Interaction, version: number, link: LinkTarget | undefined) =>
-    draftOf(interaction, version, { record: words() }, link)
+    draftOf(interaction, version, { record: words(), ...(reportWords && { report: reportWords() }) }, link)
 
   /** Der Text der Datei; `undefined`, wenn sie fehlt. */
   async function textOf({

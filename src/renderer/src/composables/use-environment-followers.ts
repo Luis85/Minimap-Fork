@@ -22,6 +22,7 @@ import { useStudioNotesStore } from '../stores/studio-notes'
 import { useStudioAnchoringStore } from '../stores/studio-anchoring'
 import { useStudioHandoffsStore } from '../stores/studio-handoffs'
 import { useStudioCheckStore } from '../stores/studio-check'
+import { useStudioDevStore } from '../stores/studio-dev'
 import { useTerminalsStore } from '../stores/terminals'
 import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
@@ -97,6 +98,8 @@ function laterFollowers() {
     useStudioHandoffsStore(),
     // Der Prüftab und seine Freigabe (design-studio/20).
     useStudioCheckStore(),
+    // Der Dev-Browser aus der Session: Ansicht auf Bitte des Hauptprozesses (agent-driven-interactions/61).
+    useStudioDevStore(),
     // Ihre Ziele auf dem Dokument des aktiven Tabs wiederfinden (design-studio/19).
     useStudioAnchoringStore()
   ]

@@ -152,6 +152,66 @@
       },
       "path": "/content/findings/0/verified",
       "rule": "unknown_field"
+    },
+    {
+      "name": "ein erneut geprüfter Befund steht noch im Bericht",
+      "content": {
+        "type": "report",
+        "title": "Bericht",
+        "revision": "97a83bd4b",
+        "findings": [{ "id": "a", "text": "Eins", "source": "src/a.ts" }],
+        "rechecked": [{ "id": "a" }]
+      },
+      "path": "/content/rechecked/0/id",
+      "rule": "invalid_value"
+    },
+    {
+      "name": "ein erneut geprüfter Befund zweimal",
+      "content": {
+        "type": "report",
+        "title": "Bericht",
+        "revision": "97a83bd4b",
+        "findings": [{ "id": "a", "text": "Eins", "source": "src/a.ts" }],
+        "rechecked": [{ "id": "b" }, { "id": "b" }]
+      },
+      "path": "/content/rechecked/1/id",
+      "rule": "unique_ids"
+    },
+    {
+      "name": "ein erneut geprüfter Befund nennt eine unbekannte Prüfung",
+      "content": {
+        "type": "report",
+        "title": "Bericht",
+        "revision": "97a83bd4b",
+        "findings": [{ "id": "a", "text": "Eins", "source": "src/a.ts" }],
+        "rechecked": [{ "id": "b", "check": "c" }]
+      },
+      "path": "/content/rechecked/0/check",
+      "rule": "known_option"
+    },
+    {
+      "name": "ein Ticket außerhalb von issues",
+      "content": {
+        "type": "report",
+        "title": "Bericht",
+        "revision": "97a83bd4b",
+        "findings": [{ "id": "a", "text": "Eins", "source": "src/a.ts" }],
+        "ticket": "docs/notes.md"
+      },
+      "path": "/content/ticket",
+      "rule": "invalid_value"
+    },
+    {
+      "name": "ein Ticket unter .claude",
+      "content": {
+        "type": "report",
+        "title": "Bericht",
+        "revision": "97a83bd4b",
+        "findings": [{ "id": "a", "text": "Eins", "source": "src/a.ts" }],
+        "ticket": ".claude/issues/01-x.md"
+      },
+      "path": "/content/ticket",
+      "rule": "invalid_value"
     }
   ]
 }

@@ -44,5 +44,46 @@ export const interactionReport: InteractionReportMessages = {
     not_run: 'Not run',
     untested: 'No test'
   },
-  requirementState: { checked: 'Checked', unchecked: 'Unchecked' }
+  requirementState: { checked: 'Checked', unchecked: 'Unchecked' },
+  compare: {
+    title: 'Comparison',
+    with: 'Compare with',
+    none: 'No earlier version',
+    version: (version) => `Version ${version}`,
+    loading: 'Computing comparison',
+    states: (earlier, later) => `${earlier} → ${later}`,
+    state: {
+      new: 'New',
+      unchanged: 'Unchanged',
+      fixed: 'Proven fixed',
+      not_reproducible: 'No longer reproducible',
+      not_rechecked: 'Not rechecked'
+    },
+    revised: 'Revised',
+    provenBy: (check) => `Proven by ${check}`,
+    sameScope: 'Same check scope',
+    scope: {
+      earlierOnly: 'Checked only in the earlier state',
+      laterOnly: 'Checked only in the new state',
+      ranEarlierOnly: 'Test ran only in the earlier state',
+      ranLaterOnly: 'Test ran only in the new state'
+    },
+    failed: 'Comparison not possible'
+  },
+  pick: 'Pick for ticket',
+  note: 'Note',
+  shareNote: 'Note in ticket',
+  picked: (count, hidden) => (hidden === 0 ? `${count} picked` : `${count} picked · ${hidden} hidden`),
+  ticket: 'Follow-up',
+  ticketReview: 'Review ticket draft',
+  ticketNone: 'No finding picked',
+  record: {
+    heading: (title) => `Follow-up from report “${title}”`,
+    origin: (version, revision) => `From version ${version}, revision ${revision}`,
+    revision: (revision) => `revision ${revision}`,
+    source: (source) => `Source: ${source}`,
+    unverified: 'Unverified, no evidence',
+    next: (text) => `Next step: ${text}`,
+    note: (text) => `Note: ${text}`
+  }
 }
