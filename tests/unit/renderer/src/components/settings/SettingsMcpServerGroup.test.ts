@@ -66,7 +66,8 @@ describe('Einstellungen › MCP-Server (mcp-server/07)', () => {
       clients: [{ id: 1, server: 'inbox', name: 'claude-code', version: null, since: 0, calls: 1 }],
       servers: {
         extensions: { mounted: true, tools: [], callCount: 0, calls: [] },
-        inbox: { mounted: true, tools: [], callCount: 1, calls: [] }
+        inbox: { mounted: true, tools: [], callCount: 1, calls: [] },
+        minimap: { mounted: true, tools: [], callCount: 0, calls: [] }
       }
     })
     await flushPromises()
@@ -109,7 +110,8 @@ describe('Einstellungen › MCP-Server (mcp-server/07)', () => {
       clients: [{ id: 4, server: 'extensions', name: null, version: null, since: 0, calls: 0 }],
       servers: {
         extensions: { mounted: true, tools: [], callCount: 0, calls: [] },
-        inbox: { mounted: true, tools: [], callCount: 0, calls: [] }
+        inbox: { mounted: true, tools: [], callCount: 0, calls: [] },
+        minimap: { mounted: true, tools: [], callCount: 0, calls: [] }
       }
     })
     await flushPromises()

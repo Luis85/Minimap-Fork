@@ -18,7 +18,10 @@ import { useNoticesStore } from './notices'
 const idle = (): McpServerActivity => ({ mounted: false, tools: [], callCount: 0, calls: [] })
 
 /** Das Bild, bis die erste Antwort kommt: keine Clients, keine Aufrufe. */
-const emptyMonitor = (): McpMonitorSnapshot => ({ clients: [], servers: { extensions: idle(), inbox: idle() } })
+const emptyMonitor = (): McpMonitorSnapshot => ({
+  clients: [],
+  servers: { extensions: idle(), inbox: idle(), minimap: idle() }
+})
 
 export const useMcpEndpointStore = defineStore('mcp-endpoint', () => {
   const state = shallowRef<McpEndpointState>({ state: 'off' })

@@ -341,7 +341,7 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   // Der MCP-Endpunkt ab Werk aus, ohne Clients (mcp-server/07); der Clickdummy mcp-server/einstellungen ersetzt das.
   const idle = { mounted: false, tools: [], callCount: 0, calls: [] }
   answer(contract.mcpEndpoint.state, same({ state: 'off' }))
-  answer(contract.mcpEndpoint.monitor, same({ clients: [], servers: { extensions: idle, inbox: idle } }))
+  answer(contract.mcpEndpoint.monitor, same({ clients: [], servers: { extensions: idle, inbox: idle, minimap: idle } }))
   answer(contract.mcpEndpoint.token, same({ token: `mm_${'S'.repeat(43)}` }))
   answer(contract.mcpEndpoint.startupHint, same(null))
   // Die Einrichtung im Projekt (mcp-server/08): `.mcp.json` fehlt, Einrichten legt sie an (Diff ohne Hauptprozess).

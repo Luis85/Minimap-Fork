@@ -1,4 +1,4 @@
-/** Einstieg von src/main/agent-api (agenten-zugriff/07, architecture/108): nur, was andere Ordner brauchen. */
+/** Einstieg von src/main/agent-api (agenten-zugriff/07, 14, architecture/108): nur, was andere Ordner brauchen. */
 export { createAccessRegister, type AccessRegister, type PreGrantedAccess } from './access-register'
 export {
   callerOfTokens,
@@ -6,7 +6,6 @@ export {
   innermostEnvironment,
   minimapAgentCaller,
   tokensFromEnvironment,
-  type CallerOf,
   type PresentedTokens
 } from './callers'
 export {
@@ -16,3 +15,14 @@ export {
   type ClientTokens
 } from './callers-client-tokens'
 export { createSessionTokens, sessionVariables, type SessionTokens } from './callers-session-tokens'
+export {
+  callerScope,
+  createAgentApiGate,
+  type AccessScope,
+  type AgentApiGate,
+  type CallerOf,
+  type OperationHandler,
+  type OperationHandlers
+} from './gate'
+export { agentApiHandlers } from './handlers'
+export { minimapMcpServer } from './mcp-server'

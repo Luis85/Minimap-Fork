@@ -2,7 +2,7 @@
 /**
  * Gruppe „MCP-Server“ der Seite Einstellungen, direkt nach „Erweiterungen“ (mcp-server/07): verbindet die Gruppe
  * (`SettingsMcpServer.vue`) mit dem Store `mcp-endpoint` und den Einstellungen `mcpEndpointPort`,
- * `mcpEndpointAutoStart`, `mcpServerExtensions` und `mcpServerInbox`. Nur hier folgt das Fenster dem Endpunkt, und nur
+ * `mcpEndpointAutoStart`, `mcpServerExtensions`, `mcpServerInbox` und `mcpServerMinimap`. Nur hier folgt das Fenster dem Endpunkt, und nur
  * solange die Seite zu sehen ist (Q20: kein Zeichen außerhalb der Einstellungen). Die Einrichtung im Projekt (Store
  * `mcp-project`, Ticket 08) liest sie beim Erscheinen und wenn die Umgebung des Fensters wechselt; schreiben tut nur
  * die Bestätigung im Diff. Den Abschnitt *Ohne laufende App (stdio)* füllen die Erweiterungen, die laufen
@@ -34,12 +34,13 @@ watch(
   { immediate: true }
 )
 
-const switchKeys = { extensions: 'mcpServerExtensions', inbox: 'mcpServerInbox' } as const
+const switchKeys = { extensions: 'mcpServerExtensions', inbox: 'mcpServerInbox', minimap: 'mcpServerMinimap' } as const
 
 const servers = computed(() =>
   serverRows(endpoint.monitor, {
     extensions: settings.values.mcpServerExtensions,
-    inbox: settings.values.mcpServerInbox
+    inbox: settings.values.mcpServerInbox,
+    minimap: settings.values.mcpServerMinimap
   })
 )
 

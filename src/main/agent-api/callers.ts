@@ -18,9 +18,8 @@ import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import type { McpToolCall } from '../ports/mcp-endpoint'
 import type { ClientTokens } from './callers-client-tokens'
 import type { SessionTokens } from './callers-session-tokens'
+import type { CallerOf } from './gate'
 
-/** Die Naht zum Tor (Ticket 14): wer einen Werkzeugaufruf stellt, oder dass niemand erkannt ist. */
-export type CallerOf = (call: McpToolCall) => Caller | { reason: 'no-caller' }
 
 /** Was ein Aufruf vorlegt, roh aus Kopfzeile oder Umgebung. */
 export interface PresentedTokens {

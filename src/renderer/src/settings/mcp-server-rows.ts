@@ -18,7 +18,7 @@ import {
 } from '../../../shared/mcp/endpoint'
 import type { McpCallEntry, McpCallOutcome, McpClientEntry, McpMonitorSnapshot } from '../../../shared/mcp/monitor'
 
-/** Die Zeilen: die beiden Server am Endpunkt und `studio`, der intern bleibt und nur lesend dasteht (Q2). */
+/** Die Zeilen: die Server am Endpunkt (auch `minimap`, agenten-zugriff/14) und `studio`, der intern bleibt und nur lesend dasteht (Q2). */
 export type McpServerRowId = McpServerName | 'studio'
 
 export interface McpServerRowView {

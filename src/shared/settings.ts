@@ -244,6 +244,12 @@ const CORE_SETTINGS = {
    */
   mcpServerInbox: v.optional(v.boolean(), true),
   /**
+   * Der Schalter des Servers `minimap` (Agenten-API, agenten-zugriff/14) am MCP-Endpunkt: an ab Werk wie die anderen,
+   * wirkt nur, solange der Endpunkt läuft. Aus antwortet `/mcp/minimap` mit `server-disabled`, und seine Verbindungen
+   * enden. Zugriff gibt der Schalter nicht: Den prüft das Tor je Aufrufer.
+   */
+  mcpServerMinimap: v.optional(v.boolean(), true),
+  /**
    * Vorab erteilte Freigaben der Agenten-API (agenten-zugriff/07, Q9): je Umgebung Halter (`agent:<id>` oder
    * `client:<id>`) → Stufe; sie gelten ohne Frist, bis der Nutzer sie hier ändert. Ein ungültiger Halter oder eine
    * unbekannte Stufe fällt beim Lesen weg und gilt damit als „Aus“.

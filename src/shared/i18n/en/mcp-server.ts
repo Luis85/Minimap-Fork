@@ -72,7 +72,7 @@ export const mcpServer: McpServerMessages = {
     label: 'Change',
     empty: 'No change'
   },
-  servers: { extensions: 'extensions', inbox: 'inbox', studio: 'studio' },
+  servers: { extensions: 'extensions', inbox: 'inbox', minimap: 'minimap', studio: 'studio' },
   server: {
     on: 'on',
     off: 'off',
@@ -129,7 +129,18 @@ export const mcpServer: McpServerMessages = {
       busy: 'busy',
       expired: 'expired',
       limit_reached: 'limit reached',
-      uncertain: 'uncertain'
+      uncertain: 'uncertain',
+      'unknown-operation': 'unknown operation',
+      'no-caller': 'unknown caller',
+      'no-access': 'no access',
+      'access-pending': 'access requested',
+      'access-expired': 'access expired',
+      'access-revoked': 'access ended',
+      'outside-scope': 'other environment',
+      'user-active': 'user is working',
+      'api-version-mismatch': 'version mismatch',
+      'reply-too-large': 'reply too large',
+      'operation-failed': 'failed'
     }
   }
 }

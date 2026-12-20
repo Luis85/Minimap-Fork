@@ -136,7 +136,8 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
     clients: [],
     servers: {
       extensions: { mounted: false, tools: [], callCount: 0, calls: [] },
-      inbox: { mounted: false, tools: [], callCount: 0, calls: [] }
+      inbox: { mounted: false, tools: [], callCount: 0, calls: [] },
+      minimap: { mounted: false, tools: [], callCount: 0, calls: [] }
     }
   }))
   fake.answer(contract.mcpEndpoint.token, () => ({ token: `mm_${'A'.repeat(43)}` }))

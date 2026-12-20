@@ -62,7 +62,7 @@ describe('Store des MCP-Endpunkts (mcp-server/07)', () => {
     api.emit('mcpEndpoint.stateChanged', { state: 'starting', port: 47615 })
     api.emit('mcpEndpoint.monitorChanged', {
       clients: [{ id: 1, server: 'inbox', name: null, version: null, since: 0, calls: 0 }],
-      servers: { extensions: idle, inbox: idle }
+      servers: { extensions: idle, inbox: idle, minimap: idle }
     })
     answer({ state: 'off' })
     await flushPromises()
