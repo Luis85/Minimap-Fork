@@ -22,7 +22,7 @@ import { folderEntries } from '../folder-entries'
 
 /** So viele beendete Läufe behält der Speicher je Umgebung; offene bleiben immer. */
 const MAX_FINISHED = 50
-const FINISHED: readonly AutopilotDecisionRun['phase'][] = ['resumed', 'refused', 'uncertain']
+const FINISHED: readonly AutopilotDecisionRun['phase'][] = ['resumed', 'delivered', 'refused', 'uncertain']
 
 const text = (max: number) => v.pipe(v.string(), v.nonEmpty(), v.maxLength(max))
 const pathSchema = v.pipe(text(4_096), v.brand('AbsolutePath'))
@@ -41,12 +41,15 @@ const runSchema = v.object({
   sessionId: sessionIdSchema,
   actor: text(200),
   interactionId: text(200),
-  release: v.object({
-    field: text(200),
-    values: v.pipe(v.array(text(200)), v.minLength(1), v.maxLength(20)),
-    version: v.exactOptional(v.number())
-  }),
-  phase: v.picklist(['active', 'holding', 'waiting', 'resuming', 'resumed', 'refused', 'uncertain']),
+  release: v.union([
+    v.object({
+      field: text(200),
+      values: v.pipe(v.array(text(200)), v.minLength(1), v.maxLength(20)),
+      version: v.exactOptional(v.number())
+    }),
+    v.object({ anyAnswer: v.literal(true), version: v.exactOptional(v.number()) })
+  ]),
+  phase: v.picklist(['active', 'holding', 'waiting', 'resuming', 'resumed', 'delivered', 'refused', 'uncertain']),
   stoppedId: v.optional(attachSchema),
   spent: v.optional(v.array(text(200))),
   released: v.optional(v.object({ eventId: text(200), version: v.number() })),

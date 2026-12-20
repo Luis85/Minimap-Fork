@@ -145,7 +145,7 @@ export function appAutopilotQuestions(parts: Parts) {
 
 /** Der Auftrag nach der Freigabe einer Entscheidung, aus dem Katalog der Inbox. */
 export const decisionBody = (run: AutopilotDecisionRun, released: NonNullable<AutopilotDecisionRun['released']>) =>
-  messages().inboxBackground.decisionReleased(run.interactionId, released.version)
+  messages().inboxBackground.decisionAnswered(run.interactionId, released.version)
 
 type DecisionParts = SessionParts &
   Pick<Parts, 'providerSessions' | 'wake'> & {
