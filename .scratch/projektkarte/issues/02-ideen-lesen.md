@@ -4,6 +4,8 @@
 
 **Type:** task
 
+**Plan:** Entscheidungen 7, 12, 13 und 24 der [Spec](../spec.md); [ADR 0036](../../../docs/adr/0036-ideen-und-pull-requests-in-markdown.md).
+
 **Status:** ready-for-agent
 
 ## Abnahmekriterien
@@ -24,3 +26,4 @@
 ## Comments
 
 - 2026-12-20: Aus dem Grilling (Entscheidungen 7, 12, 13; [ADR 0036](../../../docs/adr/0036-ideen-und-pull-requests-in-markdown.md)).
+- 2026-12-20: Übergabe an den Autopilot.

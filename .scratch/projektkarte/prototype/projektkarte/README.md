@@ -11,7 +11,7 @@ npm run clickdummy:build -- projektkarte/projektkarte   # dist/clickdummy.html, 
 
 | Hash | Was |
 |---|---|
-| `#uebersicht` | Übersicht: Spalten Idee, Feature, Stand; das Feature trägt „n braucht dich“ oder „n offen“ |
+| `#uebersicht` | Weit: Spalten Idee, Feature, Stand; das Feature trägt „n braucht dich“ oder „n offen“ |
 | `#nah` | Nah: Idee als Kopf ihrer Bahn, Spalten Feature, Ticket, Session, Worktree, Pull Request |
 | `#herkunft` | Nah mit gewählter abgezweigter Codex-Session: Herkunft und Folgen hell, Rest leiser, Linien nur dafür, Details rechts |
 | `#braucht-dich` | Nah, gewählt die erste Session, die dich braucht |

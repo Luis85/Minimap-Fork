@@ -8,7 +8,7 @@ import type { Column, IdeaStatus, PrState, Provider, Stage } from './daten'
 const de = {
   title: 'Projektkarte',
   views: { map: 'Karte', list: 'Liste' },
-  zoom: { label: 'Zoom', out: 'Übersicht', in: 'Nah' },
+  zoom: { label: 'Zoom', out: 'Weit', in: 'Nah' },
   needsYou: (count: number): string => (count === 1 ? '1 braucht dich' : `${count} brauchen dich`),
   noneNeedsYou: 'Keine braucht dich',
   stages: {
@@ -72,7 +72,7 @@ export type MapTexts = typeof de
 const en: MapTexts = {
   title: 'Project map',
   views: { map: 'Map', list: 'List' },
-  zoom: { label: 'Zoom', out: 'Overview', in: 'Detail' },
+  zoom: { label: 'Zoom', out: 'Wide', in: 'Detail' },
   needsYou: (count) => (count === 1 ? '1 needs you' : `${count} need you`),
   noneNeedsYou: 'None needs you',
   stages: { idea: 'Idea', feature: 'Feature', ticket: 'Ticket', session: 'Session', worktree: 'Worktree', pr: 'Pull request' },

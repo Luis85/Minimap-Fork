@@ -4,6 +4,8 @@
 
 **Type:** task
 
+**Plan:** Entscheidungen 12–14 der [Spec](../spec.md); ADR 0036.
+
 **Blocked by:** 02
 
 **Status:** ready-for-agent
@@ -22,3 +24,4 @@
 ## Comments
 
 - 2026-12-20: Aus dem Grilling (Entscheidung 14).
+- 2026-12-20: Übergabe an den Autopilot.

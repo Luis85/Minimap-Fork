@@ -8,16 +8,17 @@ description: "Clickdummy der Projektkarte: Übersicht, Nah, Herkunft einer Auswa
 
 **Type:** prototype
 
-**Status:** claimed
+**Status:** resolved
 
 ## Abnahmekriterien
 
-- [ ] Übersicht, Nah, Herkunft, „braucht dich“ und Liste sind als Zustände erreichbar.
+- [x] Übersicht, Nah, Herkunft, „braucht dich“ und Liste sind als Zustände erreichbar.
   - Prüfung: standard · Jeder Hash zeigt seinen Zustand · manual
-- [ ] Der Nutzer hat den Clickdummy angesehen und die Runden sind als Entscheidungen in der Spec.
+- [x] Der Nutzer hat den Clickdummy angesehen und die Runden sind als Entscheidungen in der Spec.
   - Prüfung: critical · Nutzer nimmt ab · manual
 
 ## Comments
 
 - 2026-12-20: Runde 1 gebaut, [prototype/projektkarte/](../prototype/projektkarte/README.md).
 - 2026-12-20: Runde 2 nach Critique mit zwei Agenten (20/32 Heuristiken), Verbesserung und Feinschliff; vorher und nachher in [research/projektkarte/critique-runde-1.md](../research/projektkarte/critique-runde-1.md).
+- 2026-12-20: Vom Nutzer angenommen; Übergabe der Tickets 02–08 an den Autopilot.

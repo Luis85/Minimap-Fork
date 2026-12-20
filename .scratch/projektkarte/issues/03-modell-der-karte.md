@@ -4,6 +4,8 @@
 
 **Type:** task
 
+**Plan:** Entscheidungen 2, 9, 15, 16, 18, 22, 23 der [Spec](../spec.md); ADR 0036; Logik als Vorlage in `prototype/projektkarte/karte.ts`; Quellen in `research/projektkarte/bestand-verknuepfungen.md`.
+
 **Blocked by:** 02
 
 **Status:** ready-for-agent
@@ -26,3 +28,4 @@
 ## Comments
 
 - 2026-12-20: Aus dem Grilling (Entscheidungen 2, 9, 15, 16, 18; Bestand in [research/projektkarte/bestand-verknuepfungen.md](../research/projektkarte/bestand-verknuepfungen.md)). Logik des Clickdummys in `prototype/projektkarte/karte.ts` als Vorlage.
+- 2026-12-20: Übergabe an den Autopilot.

@@ -4,6 +4,8 @@
 
 **Type:** task
 
+**Plan:** Entscheidungen 8–10 der [Spec](../spec.md); ADR 0036; Quellen `pr-link` in `src/shared/claude-data/usage-metrics-parts.ts`, CI in `src/shared/work-contexts/ci-facts.ts`.
+
 **Blocked by:** 03
 
 **Status:** ready-for-agent
@@ -20,3 +22,4 @@
 ## Comments
 
 - 2026-12-20: Aus dem Grilling (Entscheidungen 8–10; [ADR 0036](../../../docs/adr/0036-ideen-und-pull-requests-in-markdown.md)). Ein Knopf „Von GitHub aktualisieren“ folgt später im Bereich `github`.
+- 2026-12-20: Übergabe an den Autopilot.
