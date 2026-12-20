@@ -42,7 +42,7 @@ const groups = computed(() => {
   <section class="template-shelf" :aria-label="t.interactions.templates.list" data-test="templates">
     <section v-for="group in groups" :key="group.origin" :data-origin="group.origin">
       <h3>{{ words.origins[group.origin] }}</h3>
-      <ul>
+      <ul class="compact-list">
         <li v-for="row in group.rows" :key="row.id" :data-template="row.id">
           <span class="name">{{ row.name }}</span>
           <span class="goal">{{ row.goal }}</span>
@@ -61,7 +61,7 @@ const groups = computed(() => {
     </section>
     <section v-if="library.rejected.length" data-test="rejected">
       <h3>{{ words.rejected }}</h3>
-      <ul>
+      <ul class="compact-list">
         <li v-for="file in library.rejected" :key="file.file">
           <span class="name">{{ file.file }}</span>
           <span class="goal">{{ words.blocked }}</span>
@@ -81,14 +81,6 @@ const groups = computed(() => {
 h3 {
   margin: 0;
   font-size: var(--text-m);
-}
-
-ul {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 li {

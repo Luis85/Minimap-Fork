@@ -19,13 +19,27 @@ const store = useInteractionsStore()
 const pins = useInteractionPinsStore()
 const sessions = useSessionsStore()
 
-const tools = computed(() => store.items.filter((item) => pins.kinds[item.interactionId] === 'tool'))
-
 /** Verbunden heißt: Die Session der Frage ist bekannt und läuft noch; sonst geht nur, was lokal ist. */
 function connected(item: FrameItem): boolean {
   const session = sessions.sessions?.find((one) => one.id === item.sessionId)
   return session?.status !== undefined && session.status !== 'ended'
 }
+
+/** Je Werkzeug Name, Verbindung als Wort und seine Funktionen, jede mit „Lokal“ oder „Braucht Agent“. */
+const tools = computed(() =>
+  store.items
+    .filter((item) => pins.kinds[item.interactionId] === 'tool')
+    .map((item) => ({
+      item,
+      name: t.value.interactions.questionName(item.title, item.question.text),
+      connection: connected(item) ? words.value.connected : words.value.offline,
+      functions: toolFunctions(item).map((fn) => ({
+        fn,
+        agent: needsAgent(fn) ? 'needs' : 'local',
+        text: `${words.value.functions[fn]} · ${needsAgent(fn) ? words.value.needsAgent : words.value.local}`
+      }))
+    }))
+)
 
 function open(item: FrameItem): void {
   store.components = false
@@ -37,24 +51,17 @@ function open(item: FrameItem): void {
   <section v-if="tools.length" class="tool-shelf" aria-labelledby="decision-tools" data-test="tools">
     <h3 id="decision-tools">{{ words.tools }}</h3>
     <ul>
-      <li v-for="item in tools" :key="item.interactionId" :data-tool="item.interactionId">
+      <li v-for="tool in tools" :key="tool.item.interactionId" :data-tool="tool.item.interactionId">
         <div class="tool-head">
-          <span class="tool-name">{{ t.interactions.questionName(item.title, item.question.text) }}</span>
-          <span class="tool-connection" data-test="tool-connection">
-            {{ connected(item) ? words.connected : words.offline }}
-          </span>
-          <button type="button" class="button quiet small" data-test="tool-open" @click="open(item)">
+          <span class="tool-name">{{ tool.name }}</span>
+          <span class="tool-connection" data-test="tool-connection">{{ tool.connection }}</span>
+          <button type="button" class="button quiet small" data-test="tool-open" @click="open(tool.item)">
             {{ words.openTool }}
           </button>
         </div>
         <ul class="tool-functions">
-          <li
-            v-for="fn in toolFunctions(item)"
-            :key="fn"
-            :data-function="fn"
-            :data-agent="needsAgent(fn) ? 'needs' : 'local'"
-          >
-            {{ words.functions[fn] }} · {{ needsAgent(fn) ? words.needsAgent : words.local }}
+          <li v-for="one in tool.functions" :key="one.fn" :data-function="one.fn" :data-agent="one.agent">
+            {{ one.text }}
           </li>
         </ul>
       </li>

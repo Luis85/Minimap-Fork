@@ -26,6 +26,7 @@ import { useInteractionPinsStore } from '../../stores/interaction-pins'
 import { useSessionsStore } from '../../stores/sessions'
 import AppIcon from '../ui/AppIcon.vue'
 import InteractionStatus from './InteractionStatus.vue'
+import PinnedToolWord from './PinnedToolWord.vue'
 
 /** `current`: die gezeigte Frage; fehlt, wenn die Komponenten offen sind. */
 defineProps<{ current?: string | undefined }>()
@@ -46,9 +47,6 @@ const sections = computed(() =>
   decisionSections(store.items, store.filters, { now: Date.now(), nameOf, pinned: pins.pinned })
 )
 const choices = computed(() => sessionChoices(store.items, nameOf))
-/** Das Wort „Werkzeug“ für ein gespeichertes Werkzeug (Ticket 23), sonst keins. */
-const toolWord = (item: FrameItem): string[] =>
-  pins.kinds[item.interactionId] === 'tool' ? [t.value.interactions.library.tool] : []
 /** Der Name einer Frage in der Liste: Titel, sonst Fragetext, sonst „Frage“. */
 const titleOfItem = (item: FrameItem): string => t.value.interactions.questionName(item.title, item.question.text)
 
@@ -113,9 +111,7 @@ const knownSession = (id: SessionId): boolean => sessions.sessions?.some((row) =
               <span class="question-facts">
                 <span v-if="item.purpose" class="question-purpose">{{ t.interactions.purpose[item.purpose] }} · </span>
                 <InteractionStatus :item="item" class="question-state" />
-                <span v-for="word in toolWord(item)" :key="word" class="question-tool" data-test="pinned-tool">
-                  · {{ word }}</span
-                >
+                <PinnedToolWord :item="item" />
                 <span v-if="item.pendingDelivery" class="question-delivery" data-test="delivery-pending">
                   · {{ t.interactions.deliveryPending }}</span
                 >

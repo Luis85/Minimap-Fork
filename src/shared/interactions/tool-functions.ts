@@ -8,22 +8,20 @@
  */
 import type { FrameItem } from './frame'
 
-const TOOL_FUNCTIONS = [
-  'view',
-  'draft',
-  'learn',
-  'selftest',
-  'navigate',
-  'versions',
-  'send',
-  'research',
-  'share',
-  'objection',
-  'followup',
-  'comment',
-  'live'
-] as const
-export type ToolFunction = (typeof TOOL_FUNCTIONS)[number]
+export type ToolFunction =
+  | 'view'
+  | 'draft'
+  | 'learn'
+  | 'selftest'
+  | 'navigate'
+  | 'versions'
+  | 'send'
+  | 'research'
+  | 'share'
+  | 'objection'
+  | 'followup'
+  | 'comment'
+  | 'live'
 
 /** Was nur mit einer Verbindung zum Agenten geht: Ereignisse an ihn oder Lesen durch ihn. */
 const AGENT_FUNCTIONS: ReadonlySet<ToolFunction> = new Set([
