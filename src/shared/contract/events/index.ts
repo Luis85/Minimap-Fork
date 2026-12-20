@@ -5,6 +5,7 @@
  * `docs/breaking-changes.md`.
  */
 import * as v from 'valibot'
+import { accessEvents } from './access'
 import type { CoreEvent, CoreEventEntry } from './define'
 import { environmentEvents } from './environment'
 import { extensionSwitchEvents } from './extension-switch'
@@ -19,7 +20,8 @@ export const coreEvents = [
   ...environmentEvents,
   ...terminalEvents,
   ...fileEvents,
-  ...extensionSwitchEvents
+  ...extensionSwitchEvents,
+  ...accessEvents
 ] as const
 
 type Catalog = (typeof coreEvents)[number]

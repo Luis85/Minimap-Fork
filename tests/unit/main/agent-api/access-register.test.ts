@@ -1,0 +1,233 @@
+import * as v from 'valibot'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { createAccessRegister, type PreGrantedAccess } from '@src/main/agent-api'
+import { agentIdSchema, clientIdSchema, type AccessHolder, type Caller } from '@src/shared/agent-api/caller'
+import { absolutePath, sessionIdSchema } from '@src/shared/brands'
+import { recordingEvents, type RecordingEvents } from '@tests/fakes/event-sink'
+
+const U = absolutePath('/u')
+const V = absolutePath('/v')
+const agentId = v.parse(agentIdSchema, 'minimap')
+const clientId = v.parse(clientIdSchema, 'codex-1')
+const agent: AccessHolder = { kind: 'agent', agentId }
+const client: AccessHolder = { kind: 'client', clientId }
+const ownAgent = (environment = U): Caller => ({ kind: 'minimap-agent', agentId, environment })
+const codex = (environment = U): Caller => ({ kind: 'external', client: clientId, connection: 'cli', environment })
+const MINUTE = 60_000
+
+let now = 1_000
+let timers: { at: number; done: () => void; disposed: boolean }[] = []
+let preGranted: PreGrantedAccess = {}
+let events: RecordingEvents
+
+/** Die Uhr läuft weiter; fällige Zeitgeber feuern. */
+function advance(ms: number): void {
+  now += ms
+  for (const timer of timers.filter((one) => one.at <= now && !one.disposed)) {
+    timer.disposed = true
+    timer.done()
+  }
+}
+
+function register() {
+  return createAccessRegister({
+    now: () => now,
+    timer: (ms, done) => {
+      const timer = { at: now + ms, done, disposed: false }
+      timers.push(timer)
+      return { dispose: () => (timer.disposed = true) }
+    },
+    events,
+    platform: 'posix',
+    preGranted: () => preGranted
+  })
+}
+
+const ask = (access: ReturnType<typeof register>, caller: Caller, required: 'view' | 'see' | 'control' = 'see') =>
+  access.check({ caller, required, environment: U, pageIncluded: true })
+
+beforeEach(() => {
+  now = 1_000
+  timers = []
+  preGranted = {}
+  events = recordingEvents('test', () => now)
+})
+
+describe('Register der Zugriffe (agenten-zugriff/07)', () => {
+  it('eigener Agent hat Ansicht ohne Freigabe und ohne Anfrage', () => {
+    const access = register()
+    expect(ask(access, ownAgent(), 'view')).toEqual({ ok: true, level: 'view' })
+    expect(events.names()).toEqual([])
+  })
+
+  it('über der Stufe: sofort access-pending, eine offene Anfrage, die zweite zählt nicht doppelt', () => {
+    const access = register()
+    expect(ask(access, codex())).toEqual({ reason: 'access-pending', askable: false })
+    expect(ask(access, codex())).toEqual({ reason: 'access-pending', askable: false })
+    expect(ask(access, codex(), 'view')).toEqual({ reason: 'access-pending', askable: false })
+    expect(access.current()).toEqual([{ state: 'pending', holder: client, environment: U, level: 'see' }])
+    expect(events.events.map(({ name, payload }) => [name, payload])).toEqual([
+      ['access.requested', { environment: U, holder: 'client', client: clientId, level: 'see' }]
+    ])
+  })
+
+  it('eine Anfrage für eine höhere Stufe hebt die offene an', () => {
+    const access = register()
+    ask(access, codex(), 'view')
+    ask(access, codex(), 'control')
+    expect(access.current()).toEqual([{ state: 'pending', holder: client, environment: U, level: 'control' }])
+    expect(events.names()).toEqual(['access.requested', 'access.requested'])
+  })
+
+  it('kein Eintrag für ein Fenster einer anderen Umgebung und bei „Seite mitsenden“ aus', () => {
+    const access = register()
+    expect(access.check({ caller: codex(V), required: 'see', environment: U, pageIncluded: true })).toEqual({
+      reason: 'outside-scope',
+      askable: false
+    })
+    expect(access.check({ caller: ownAgent(), required: 'view', environment: U, pageIncluded: false })).toEqual({
+      reason: 'no-access',
+      askable: false
+    })
+    expect(access.current()).toEqual([])
+  })
+
+  it('erteilt für 15 Minuten (Vorgabe): erledigt die Anfrage, gilt bis zur Frist, dann access-expired und neue Anfrage', () => {
+    const access = register()
+    ask(access, codex())
+    access.grant(client, U, 'see')
+    expect(access.current()).toEqual([
+      { state: 'granted', holder: client, environment: U, level: 'see', until: 1_000 + 15 * MINUTE }
+    ])
+    expect(ask(access, codex())).toEqual({ ok: true, level: 'see' })
+    advance(15 * MINUTE - 1)
+    expect(ask(access, codex())).toEqual({ ok: true, level: 'see' })
+    advance(1)
+    expect(events.names()).toEqual(['access.requested', 'access.granted', 'access.ended'])
+    expect(events.events[2]!.payload).toEqual({
+      environment: U,
+      holder: 'client',
+      client: clientId,
+      level: 'see',
+      ending: 'expired'
+    })
+    expect(ask(access, codex())).toEqual({ reason: 'access-expired', askable: true })
+    expect(ask(access, codex())).toEqual({ reason: 'access-pending', askable: false })
+    expect(events.names().at(-1)).toBe('access.requested')
+  })
+
+  it('kommt der Zeitgeber zu spät, beendet der nächste Aufruf die Freigabe selbst, und nur einmal', () => {
+    const access = register()
+    access.grant(client, U, 'see', '1h')
+    now += 60 * MINUTE
+    expect(ask(access, codex())).toEqual({ reason: 'access-expired', askable: true })
+    advance(0)
+    expect(events.names().filter((name) => name === 'access.ended')).toHaveLength(1)
+  })
+
+  it('bis zum Ende der App: kein Zeitgeber, gilt auch nach Tagen', () => {
+    const access = register()
+    access.grant(client, U, 'control', 'app')
+    expect(timers).toEqual([])
+    advance(72 * 60 * MINUTE)
+    expect(ask(access, codex())).toEqual({ ok: true, level: 'control' })
+    expect(events.events[0]!.payload).toMatchObject({ duration: 'app', level: 'control' })
+  })
+
+  it('Widerruf sofort: access-revoked, keine Anfrage von selbst, bis der Nutzer neu erteilt', () => {
+    const access = register()
+    access.grant(client, U, 'see', '1h')
+    access.revoke(client, U)
+    expect(timers[0]!.disposed).toBe(true)
+    expect(ask(access, codex())).toEqual({ reason: 'access-revoked', askable: false })
+    expect(access.current()).toEqual([])
+    expect(events.names()).toEqual(['access.granted', 'access.ended'])
+    expect(events.events[1]!.payload).toMatchObject({ ending: 'revoked' })
+    access.grant(client, U, 'see')
+    expect(ask(access, codex())).toEqual({ ok: true, level: 'see' })
+  })
+
+  it('eine Freigabe des Agenten gilt in jeder seiner Sessions und endet mit dem Widerruf in allen', () => {
+    const access = register()
+    access.grant(agent, U, 'see')
+    const sessions = ['s-1', 's-2'].map((id): Caller => ({ ...ownAgent(), sessionId: v.parse(sessionIdSchema, id) }))
+    for (const caller of sessions) expect(ask(access, caller)).toEqual({ ok: true, level: 'see' })
+    access.revoke(agent, U)
+    for (const caller of sessions) expect(ask(access, caller)).toEqual({ reason: 'access-revoked', askable: false })
+    expect(ask(access, sessions[0]!, 'view')).toEqual({ ok: true, level: 'view' })
+  })
+
+  it('Freigaben hängen an der Umgebung', () => {
+    const access = register()
+    access.grant(client, V, 'see')
+    expect(ask(access, codex())).toEqual({ reason: 'access-pending', askable: false })
+  })
+
+  it('endAllOf beendet alles des Halters in jeder Umgebung, auch offene Anfragen, und nichts der anderen', () => {
+    const access = register()
+    access.grant(client, U, 'see')
+    access.grant(client, V, 'view', 'app')
+    access.grant(agent, U, 'see')
+    access.check({ caller: codex(V), required: 'control', environment: V, pageIncluded: true })
+    access.endAllOf(client)
+    expect(access.current()).toEqual([
+      { state: 'granted', holder: agent, environment: U, level: 'see', until: 1_000 + 15 * MINUTE }
+    ])
+    expect(events.names().filter((name) => name === 'access.ended')).toHaveLength(2)
+  })
+
+  describe('vorab erteilt (Einstellung agentApiAccess)', () => {
+    it('gilt ohne Anfrage und ohne Frist; „Aus“ und fremde Halter zählen nicht', () => {
+      preGranted = { '/u': { 'client:codex-1': 'see', 'agent:minimap': 'off', 'kein-halter': 'control' } }
+      const access = register()
+      expect(ask(access, codex())).toEqual({ ok: true, level: 'see' })
+      expect(ask(access, ownAgent())).toEqual({ reason: 'access-pending', askable: false })
+      advance(24 * 60 * MINUTE)
+      expect(ask(access, codex())).toEqual({ ok: true, level: 'see' })
+    })
+
+    it('wird bei jedem Aufruf neu gelesen', () => {
+      const access = register()
+      preGranted = { '/u': { 'client:codex-1': 'control' } }
+      expect(ask(access, codex(), 'control')).toEqual({ ok: true, level: 'control' })
+      preGranted = {}
+      expect(ask(access, codex(), 'control')).toEqual({ reason: 'access-pending', askable: false })
+    })
+
+    it('ein Widerruf beendet sie bis zum Ende der App', () => {
+      preGranted = { '/u': { 'client:codex-1': 'see' } }
+      const access = register()
+      access.revoke(client, U)
+      expect(ask(access, codex())).toEqual({ reason: 'access-revoked', askable: false })
+      expect(events.events.map(({ payload }) => payload)).toEqual([
+        { environment: U, holder: 'client', client: clientId, level: 'see', ending: 'revoked' }
+      ])
+      access.revoke(client, U)
+      expect(events.names()).toHaveLength(1)
+    })
+
+    it('endAllOf beendet auch vorab erteilte', () => {
+      preGranted = { '/v': { 'client:codex-1': 'view' } }
+      const access = register()
+      access.endAllOf(client)
+      expect(access.check({ caller: codex(V), required: 'view', environment: V, pageIncluded: true })).toEqual({
+        reason: 'access-revoked',
+        askable: false
+      })
+    })
+  })
+
+  it('dispose hält die Zeitgeber an, ohne Ereignisse', () => {
+    const access = register()
+    access.grant(client, U, 'see')
+    access.dispose()
+    expect(timers[0]!.disposed).toBe(true)
+    expect(events.names()).toEqual(['access.granted'])
+  })
+
+  it('antwortet sofort, ohne auf den Nutzer zu warten', () => {
+    const access = register()
+    const verdict = ask(access, codex())
+    expect(verdict).not.toBeInstanceOf(Promise)
+  })
+})

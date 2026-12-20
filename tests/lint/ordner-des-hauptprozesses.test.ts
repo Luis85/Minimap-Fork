@@ -25,7 +25,10 @@ const forbidden: [string, string, string][] = [
   ['page → Funktion außer diagnostics und lifecycle', 'src/main/page/probe.ts', entry('sessions')],
   // Board und Einrichtung nichts aus dem Explorer (architecture/37)
   ['workflow → explorer', inside('workflow'), entry('explorer')],
-  ['setup → explorer', inside('setup'), entry('explorer')]
+  ['setup → explorer', inside('setup'), entry('explorer')],
+  // Die Agenten-API (agenten-zugriff/07): nur über ihren Einstieg, und sie kennt keine andere Funktion
+  ['app → Inneres der Agenten-API', 'src/main/app/probe.ts', 'src/main/agent-api/access-register.ts'],
+  ['agent-api → sessions', inside('agent-api'), entry('sessions')]
 ]
 
 const allowed: [string, string][] = [
@@ -40,6 +43,8 @@ const allowed: [string, string][] = [
   ['src/main/ipc/routes/probe.ts', entry('sessions')],
   ['src/main/app/probe.ts', entry('explorer')],
   ['src/main/index.ts', entry('menu')],
+  ['src/main/app/probe.ts', entry('agent-api')],
+  [inside('agent-api'), 'src/main/ports/probe.ts'],
   // Ports, Adapter und shared regelt .fallowrc.jsonc.
   [inside('workflow'), 'src/main/ports/probe.ts'],
   [inside('workflow'), 'src/shared/probe.ts'],
