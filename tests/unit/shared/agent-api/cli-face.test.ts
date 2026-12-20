@@ -113,6 +113,16 @@ describe('parseCli', () => {
     })
   })
 
+  it('ein Schalter des Befehls vor dem Befehl nimmt das nächste Wort nicht als Wert, auch nach einem Flag mit Wert', () => {
+    for (const argv of [
+      ['--full', 'view', 'show-more'],
+      ['--folder', 'sub', '--full', 'view', 'show-more'],
+      ['--json', '--folder', 'sub', '--full', 'view', 'show-more', '--window-id', 'w1']
+    ]) {
+      expect(parseCli(CATALOG, argv), argv.join(' ')).toMatchObject({ kind: 'run', input: { full: true } })
+    }
+  })
+
   it('ein unbekannter Befehl ist unknown-operation, eine falsche Eingabe invalid-input', () => {
     expect(parseCli(CATALOG, ['demo', 'weg', '--json'])).toEqual({
       kind: 'refused',

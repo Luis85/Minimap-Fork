@@ -178,7 +178,10 @@ export function parseCli(catalog: OperationCatalog, argv: readonly string[]): Cl
   const commands = cliCommands(catalog)
   const find = (words: readonly string[]) =>
     commands.find((command) => command.words[0] === words[0] && command.words[1] === words[1])
-  const guess = find(argv.filter((argument) => !argument.startsWith('-')).slice(0, 2))
+  // Vor dem Scannen ist offen, welche Wörter Werte von Flags sind (`--folder sub`): Der Befehl ist das erste Paar
+  // nebeneinander stehender Wörter, das einer ist. Erst mit ihm sind seine Schalter bekannt, die keinen Wert nehmen.
+  const bare = argv.filter((argument) => !argument.startsWith('-'))
+  const guess = bare.map((_word, at) => find(bare.slice(at, at + 2))).find((command) => command !== undefined)
   const booleans = (name: string) =>
     SWITCHES.has(name) || guess?.flags.some((flag) => flag.name === name && flag.kind === 'boolean') === true
   const { words, options, broken } = scan(argv, booleans)
