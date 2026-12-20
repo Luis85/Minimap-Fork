@@ -6,9 +6,9 @@
 
 **Blocked by:** 32
 
-**Status:** needs-triage — zurückgestellt (S19)
+**Status:** needs-info — zurückgestellt (S19).
 
-[Plan](../specs/workflows-als-skills.md) · S19 · [Recherche](../research/workflows-als-skills/agent-skills.md) Abschnitt 1.5
+Plan: [workflows-als-skills](../specs/workflows-als-skills.md) · S19 · [Recherche](../research/workflows-als-skills/agent-skills.md) Abschnitt 1.5
 
 ## Abnahmekriterien
 
@@ -16,3 +16,5 @@
   - Prüfung: review · Anfragen mit dem Workflow vergleichen · manual
 
 ## Comments
+
+20.12.2026 · Nicht an den Autopilot übergeben: zurückgestellt (S19).

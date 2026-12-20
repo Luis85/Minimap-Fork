@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-[Plan](../specs/workflows-als-skills.md) · S2, S3, S5–S11, S20 · Einstieg `src/shared/workflows/skill/`, aufgebaut auf `portable()` und `requirements()` in `src/shared/workflows/portable.ts`
+Plan: [workflows-als-skills](../specs/workflows-als-skills.md) · S2, S3, S5–S11, S20 · Einstieg `src/shared/workflows/skill/`, aufgebaut auf `portable()` und `requirements()` in `src/shared/workflows/portable.ts`
 
 ## Abnahmekriterien
 
@@ -30,3 +30,5 @@
   - Prüfung: standard · Workflow mit Git-Aufgabe und einer ohne Wirkung · manual
 
 ## Comments
+
+20.12.2026 · Übergabe an den Autopilot.

@@ -6,9 +6,9 @@
 
 **Blocked by:** 32, agenten-zugriff/14
 
-**Status:** needs-triage — zurückgestellt, bis die Agenten-API (ADR 0034) gebaut ist
+**Status:** needs-info — zurückgestellt (S18), wartet auf die Agenten-API (agenten-zugriff/14).
 
-[Plan](../specs/workflows-als-skills.md) · S6, S18 · ADR 0034
+Plan: [workflows-als-skills](../specs/workflows-als-skills.md) · S6, S18 · ADR 0034
 
 ## Abnahmekriterien
 
@@ -16,3 +16,5 @@
   - Prüfung: review · Skill mit und ohne laufende App ausführen · manual
 
 ## Comments
+
+20.12.2026 · Nicht an den Autopilot übergeben: zurückgestellt (S18), wartet auf die Agenten-API (agenten-zugriff/14).

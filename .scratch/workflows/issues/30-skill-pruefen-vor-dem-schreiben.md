@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-[Plan](../specs/workflows-als-skills.md) · S17 · Einstieg `src/shared/workflows/skill/check.ts`
+Plan: [workflows-als-skills](../specs/workflows-als-skills.md) · S17 · Einstieg `src/shared/workflows/skill/check.ts`
 
 ## Abnahmekriterien
 
@@ -20,3 +20,5 @@
   - Prüfung: standard · Eigenschaftstest über die Fixtures aus 29 · manual
 
 ## Comments
+
+20.12.2026 · Übergabe an den Autopilot.

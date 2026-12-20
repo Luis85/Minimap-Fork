@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-[Plan](../specs/workflows-als-skills.md) · S10, S12, S15–S17 · Einstieg `src/renderer/src/components/workflows/` (Library), `src/renderer/src/workflows/library.ts`, Texte in `src/shared/i18n/de/` und `en/`
+Plan: [workflows-als-skills](../specs/workflows-als-skills.md) · S10, S12, S15–S17 · Einstieg `src/renderer/src/components/workflows/` (Library), `src/renderer/src/workflows/library.ts`, Texte in `src/shared/i18n/de/` und `en/`
 
 ## Abnahmekriterien
 
@@ -24,3 +24,5 @@
   - Prüfung: review · Journey nach `docs/howto/e2e-journey.md`, Fake-Anbieter · manual
 
 ## Comments
+
+20.12.2026 · Übergabe an den Autopilot.
