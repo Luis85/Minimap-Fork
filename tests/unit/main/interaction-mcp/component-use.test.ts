@@ -80,6 +80,24 @@ describe('Verwendung einer eigenen Komponente (Ticket 60)', () => {
     expect(state.structured).not.toHaveProperty('content')
   })
 
+  // Der Teil, den die E2E-Journey über die App-Daten spielt: derselbe gespeicherte Inhalt, bis zum bestätigten Ereignis.
+  it('von define_component bis zur bestätigten Antwort; gespeichert ist der Aufruf mit der Definition', async () => {
+    const agent = await harness.agent()
+    await agent.call('define_component', release)
+    const created = await agent.call('create_interaction', use('pilot-montag-1', 'Pilotstart am Montag'))
+    const id = String(created.structured['interactionId'])
+    expect(controller.book().interactions[id]?.content).toEqual({
+      ...use('', 'Pilotstart am Montag').content,
+      definition: release.definition
+    })
+    const payload = { componentId: 'release.check', version: 1, values: { decision: 'hold', reason: 'Test fehlt' } }
+    const sent = controller.submit(interactionIdFrom(id)!, { eventId: 'e-senden', version: 1, kind: 'answer', payload })
+    expect(sent).toMatchObject({ value: { payload } })
+    const read = await agent.call('get_response', { interactionId: id, afterSequence: 0, ackThrough: 1 })
+    expect(read.structured).toMatchObject({ acknowledged: 1, events: [{ kind: 'answer', payload }] })
+    expect(controller.book().interactions[id]).toMatchObject({ acknowledged: 1, events: [{ payload }] })
+  })
+
   it('die ursprüngliche Fassung bleibt nach einer neuen Version verfügbar, ohne stille Umstellung', async () => {
     const agent = await harness.agent()
     await agent.call('define_component', release)
