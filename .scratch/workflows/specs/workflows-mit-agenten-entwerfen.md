@@ -1,6 +1,6 @@
 # Workflows mit Agenten entwerfen
 
-Stand 20.12.2026 · Entwurf, **nicht gegrillt** (Vorschläge W1–W12, offen bis zur Grilling-Runde) · nichts gebaut · Tickets [51](../issues/51-entwurfszustand-sichtbar.md) bis [57](../issues/57-clickdummy-entwerfen-mit-agent.md) · abgestimmt mit [agenten-zugriff](../../agenten-zugriff/spec.md) (Branch `claude/dazzling-khorana-679877`, [ADR 0034](../../../docs/adr/0034-agenten-api-nach-anwendungsfaellen.md) dort)
+Stand 20.12.2026 · gegrillt (W1–W12 als Plan, O1–O5 entschieden am 20.12.2026) · nichts gebaut · Tickets [51](../issues/51-entwurfszustand-sichtbar.md) bis [57](../issues/57-clickdummy-entwerfen-mit-agent.md) · abgestimmt mit [agenten-zugriff](../../agenten-zugriff/spec.md) (Branch `claude/dazzling-khorana-679877`, [ADR 0034](../../../docs/adr/0034-agenten-api-nach-anwendungsfaellen.md) dort)
 
 ## Wunsch des Nutzers (20.12.2026)
 
@@ -101,13 +101,13 @@ Stand 20.12.2026 · Entwurf, **nicht gegrillt** (Vorschläge W1–W12, offen bis
 - **W12 Keine Erklärsätze, Status als Wort.**
   - Was Agenten ändern, zeigt der Canvas mit Wort und Markierung („geändert von Reviewer · vor 2 Min.“), nicht mit Hinweistexten.
 
-## Offene Fragen für das Grilling
+## Entscheidungen (20.12.2026, Empfehlungen angenommen)
 
-- **O1:** Zugriffsklasse `files` ohne Freigabe für Lesen und Schreiben von Entwürfen (W8, Empfehlung von agenten-zugriff), oder Schreiben nur nach Freigabe wie „Sehen“? CLI-Fehlercode für `revision-changed`: allgemeine Klasse „1 sonstiges“ oder eine eigene Klasse „Konflikt“?
-- **O2:** Soll Minimap eine WASM-Abhängigkeit (`@resvg/resvg-wasm`, etwa 2,5 MB) für PNG aufnehmen? Die Alternative ist, ohne App nur SVG zu liefern und PNG nur mit laufender App über `capturePage`.
-- **O3:** Soll der Skill `workflow-entwerfen` mit „Projekt einrichten …“ (ADR 0035) kommen oder nur in der Doku stehen?
-- **O4:** Varianten als eigene Entwürfe (W2) oder mehrere Ideen als Vorschau-Änderungen ohne Datei?
-- **O5:** Darf ein Agent einen Entwurf aus einer veröffentlichten Fassung anlegen („Entwurf seit v1.2“), oder nur der Mensch?
+- **O1 Zugriff:** Entwürfe lesen und schreiben geht mit der Zugriffsklasse `files` ohne Freigabe, mit und ohne App gleich (W8). Die CLI meldet `revision-changed` mit einer eigenen Fehlerklasse „Konflikt“, nicht mit „1 sonstiges“.
+- **O2 PNG ohne App:** Minimap nimmt `@resvg/resvg-wasm` (etwa 2,5 MB) auf. PNG entsteht überall gleich, ohne App und ohne `capturePage`.
+- **O3 Skill:** `workflow-entwerfen` kommt mit „Projekt einrichten …“ nach ADR 0035, nur auf Klick mit Diff.
+- **O4 Varianten:** Varianten sind eigene Entwurfsdateien mit `derivedFrom` (W2).
+- **O5 Entwurf aus Fassung:** Ein Agent darf aus einer veröffentlichten Fassung einen Entwurf anlegen („Entwurf seit v1.2“). Veröffentlichen bleibt ein Klick des Menschen.
 
 ## Abhängigkeiten
 

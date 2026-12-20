@@ -29,4 +29,6 @@ Plan: [Workflows mit Agenten entwerfen](../specs/workflows-mit-agenten-entwerfen
 
 20.12.2026 · Aus dem Wunsch „Workflows mit Agenten entwerfen“; abgestimmt mit agenten-zugriff (Session „Agent access to Minimap“). Offen vor dem Bau: O1 (Zugriff ohne App, mit agenten-zugriff abzustimmen). Prüftiefen sind Vorschläge.
 
-20.12.2026 · Antwort von agenten-zugriff: Zugriffsklasse `files` statt Stufe „Entwerfen“; Bild als `McpImage` aus `src/shared/mcp/tool-content.ts`; `revision-changed` in den `reasons` der Operation, Fehlercode der CLI offen (O1); `minimap mcp` in der SEA-CLI gehört hierher. Zu lesen nach dem Merge: `define-operation.ts`, `catalog.ts`, `mcp-face.ts`, `docs/howto/neue-operation-der-agenten-api.md`. Use case 8 dort im Rückstand (`da2472c0c`).
+20.12.2026 · Antwort von agenten-zugriff: Zugriffsklasse `files` statt Stufe „Entwerfen“; Bild als `McpImage` aus `src/shared/mcp/tool-content.ts`; `revision-changed` in den `reasons` der Operation, Fehlercode der CLI „Konflikt“ (O1); `minimap mcp` in der SEA-CLI gehört hierher. Zu lesen nach dem Merge: `define-operation.ts`, `catalog.ts`, `mcp-face.ts`, `docs/howto/neue-operation-der-agenten-api.md`. Use case 8 dort im Rückstand (`da2472c0c`).
+
+20.12.2026 · Grilling: Empfehlungen O1–O5 angenommen. O1 entschieden: Zugriffsklasse `files` ohne Freigabe; die CLI meldet `revision-changed` mit eigener Fehlerklasse „Konflikt“ (an agenten-zugriff/16 weitergeben).

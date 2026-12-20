@@ -24,3 +24,5 @@ Plan: [Workflows mit Agenten entwerfen](../specs/workflows-mit-agenten-entwerfen
 ## Comments
 
 20.12.2026 · Aus dem Wunsch „Workflows mit Agenten entwerfen“; abgestimmt mit agenten-zugriff (Session „Agent access to Minimap“). Offen vor dem Bau: O2 (WASM-Abhängigkeit für PNG oder ohne App nur SVG). Prüftiefen sind Vorschläge.
+
+20.12.2026 · Grilling: Empfehlungen O1–O5 angenommen. O2 entschieden: `@resvg/resvg-wasm` für PNG ohne App.

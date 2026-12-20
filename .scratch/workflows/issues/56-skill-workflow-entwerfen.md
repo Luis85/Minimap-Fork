@@ -22,3 +22,5 @@ Plan: [Workflows mit Agenten entwerfen](../specs/workflows-mit-agenten-entwerfen
 ## Comments
 
 20.12.2026 · Aus dem Wunsch „Workflows mit Agenten entwerfen“; abgestimmt mit agenten-zugriff (Session „Agent access to Minimap“). Offen vor dem Bau: O3 (mit „Projekt einrichten …“ oder nur in der Doku). Prüftiefen sind Vorschläge.
+
+20.12.2026 · Grilling: Empfehlungen O1–O5 angenommen. O3 entschieden: der Skill kommt mit „Projekt einrichten …“, nur auf Klick mit Diff.
