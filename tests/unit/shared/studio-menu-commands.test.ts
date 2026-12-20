@@ -22,7 +22,7 @@ describe('Menü eines Prototyps im Reiter „Studio“', () => {
   })
 
   it('bietet „Zur Entscheidung stellen …“ nur mit laufenden Entscheidungen und Dateiquelle, wählbar mit Session', () => {
-    const labels = (state: Parameters<typeof menuEntries<typeof studioMenuCommands>>[2]) =>
+    const labels = (state: { editable: boolean; hasSession: boolean; offer?: boolean }) =>
       menuEntries(studioMenuCommands, de, state, 'win32').map(({ label, enabled }) => `${label}:${enabled}`)
     expect(labels({ editable: true, hasSession: true })).not.toContain('Zur Entscheidung stellen …:true')
     expect(labels({ editable: true, hasSession: true, offer: true })).toContain('Zur Entscheidung stellen …:true')
