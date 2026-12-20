@@ -29,8 +29,7 @@ export const clientIdSchema = v.pipe(
 export type ClientId = v.InferOutput<typeof clientIdSchema>
 
 /** Über welchen Weg ein fremder Client kam; für die Anzeige, nicht für den Zugriff. */
-export const CALLER_CONNECTIONS = ['cli', 'mcp-stdio', 'mcp-http'] as const
-export type CallerConnection = (typeof CALLER_CONNECTIONS)[number]
+type CallerConnection = 'cli' | 'mcp-stdio' | 'mcp-http'
 
 export type Caller =
   | { kind: 'minimap-agent'; agentId: AgentId; sessionId?: SessionId; environment: AbsolutePath }

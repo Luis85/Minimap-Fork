@@ -6,12 +6,14 @@ import {
   holderFromKey,
   holderKey,
   holderKeySchema,
-  holderOf
+  holderOf,
+  type AgentId,
+  type ClientId
 } from '@src/shared/agent-api/caller'
 import { absolutePath } from '@src/shared/brands'
 
-const agentId = v.parse(agentIdSchema, 'reviewer')
-const clientId = v.parse(clientIdSchema, 'c_7f3A-x')
+const agentId: AgentId = v.parse(agentIdSchema, 'reviewer')
+const clientId: ClientId = v.parse(clientIdSchema, 'c_7f3A-x')
 
 describe('Aufrufer und Halter einer Freigabe', () => {
   it('ein eigener Agent hält über seine agentId, gleich in welcher Session', () => {

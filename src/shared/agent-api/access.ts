@@ -32,7 +32,7 @@ export function covers(held: AccessLevel, required: AccessLevel): boolean {
 }
 
 /** Die höhere von zwei Stufen. */
-export function higher(a: AccessLevel, b: AccessLevel): AccessLevel {
+function higher(a: AccessLevel, b: AccessLevel): AccessLevel {
   return covers(a, b) ? a : b
 }
 

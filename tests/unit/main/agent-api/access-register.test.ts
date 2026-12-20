@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createAccessRegister, type PreGrantedAccess } from '@src/main/agent-api'
+import { createAccessRegister, type AccessRegister, type PreGrantedAccess } from '@src/main/agent-api'
 import { agentIdSchema, clientIdSchema, type AccessHolder, type Caller } from '@src/shared/agent-api/caller'
 import { absolutePath, sessionIdSchema } from '@src/shared/brands'
 import { recordingEvents, type RecordingEvents } from '@tests/fakes/event-sink'
@@ -29,7 +29,7 @@ function advance(ms: number): void {
   }
 }
 
-function register() {
+function register(): AccessRegister {
   return createAccessRegister({
     now: () => now,
     timer: (ms, done) => {
@@ -43,7 +43,7 @@ function register() {
   })
 }
 
-const ask = (access: ReturnType<typeof register>, caller: Caller, required: 'view' | 'see' | 'control' = 'see') =>
+const ask = (access: AccessRegister, caller: Caller, required: 'view' | 'see' | 'control' = 'see') =>
   access.check({ caller, required, environment: U, pageIncluded: true })
 
 beforeEach(() => {

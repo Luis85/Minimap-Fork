@@ -7,6 +7,8 @@ import {
   accessFor,
   covers,
   untilOf,
+  type AccessDuration,
+  type AccessReason,
   type AccessRecord,
   type GrantLevel
 } from '@src/shared/agent-api/access'
@@ -55,7 +57,8 @@ describe('Zugriff je Aufrufer (fixtures/agenten-zugriff)', () => {
   })
 
   it('die Tabelle nennt jeden Grund mindestens einmal', () => {
-    const reasons = new Set(table.cases.map((entry) => ('reason' in entry.expect ? entry.expect.reason : 'ok')))
+    const found = table.cases.map((entry) => ('reason' in entry.expect ? entry.expect.reason : 'ok'))
+    const reasons = new Set(found as (AccessReason | 'ok')[])
     for (const reason of ACCESS_REASONS) expect(reasons, reason).toContain(reason)
   })
 })
@@ -69,9 +72,12 @@ describe('Stufen und Fristen', () => {
   })
 
   it('15 Minuten, 1 Stunde, bis zum Ende der App', () => {
-    expect(untilOf('15m', 1_000)).toBe(1_000 + 15 * 60_000)
-    expect(untilOf('1h', 1_000)).toBe(1_000 + 60 * 60_000)
-    expect(untilOf('app', 1_000)).toBe('app')
+    const durations: AccessDuration[] = ['15m', '1h', 'app']
+    expect(durations.map((duration) => untilOf(duration, 1_000))).toEqual([
+      1_000 + 15 * 60_000,
+      1_000 + 60 * 60_000,
+      'app'
+    ])
   })
 })
 

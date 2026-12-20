@@ -36,7 +36,7 @@ import type { EventSink } from '../ports/event-sink'
 /** Vorab erteilte Freigaben, wie die Einstellung `agentApiAccess` sie hält: Umgebung → Halter → Stufe. */
 export type PreGrantedAccess = Readonly<Record<string, Readonly<Record<string, AccessLevel>>>>
 
-export interface AccessRegisterParts {
+interface AccessRegisterParts {
   now: () => number
   /** Zeitgeber für das Ende einer Freigabe; im Test von Hand. */
   timer: (ms: number, done: () => void) => Disposable
@@ -47,7 +47,7 @@ export interface AccessRegisterParts {
 }
 
 /** Was das Tor fragt: Aufrufer, Stufe der Operation und das Fenster, auf das sie zielt. */
-export type AccessCheck = Omit<AccessQuestion, 'records' | 'now' | 'platform'>
+type AccessCheck = Omit<AccessQuestion, 'records' | 'now' | 'platform'>
 
 interface Grant {
   level: GrantLevel
@@ -205,10 +205,3 @@ export function createAccessRegister(parts: AccessRegisterParts) {
 }
 
 export type AccessRegister = ReturnType<typeof createAccessRegister>
-
-/** Der Zeitgeber der App: hält den Prozess nicht am Leben. */
-export function appTimer(ms: number, done: () => void): Disposable {
-  const handle = setTimeout(done, ms)
-  handle.unref?.()
-  return { dispose: () => clearTimeout(handle) }
-}
