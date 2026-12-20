@@ -53,7 +53,7 @@ function setup() {
   ])
   const sessions: AutopilotQuestionSessions = {
     lease: async (_id, work) => work(),
-    inspect: vi.fn(async (_root, run) => states.get(run.sessionId) ?? { state: 'busy' }),
+    inspect: vi.fn(async (_root, run) => states.get(run.sessionId) ?? ({ state: 'busy' } as const)),
     stop: vi.fn(async (run, attachId) => {
       states.set(run.sessionId, { state: 'stopped', attachId })
       return true

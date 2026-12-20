@@ -288,6 +288,30 @@ describe('Warten auf eine benannte Entscheidung', () => {
     expect(ran.toSorted()).toEqual(['next', 'other', 'other2', 'prep'])
   })
 
+  it('nimmt bei einer ID aus dem Lauf eine Freigabe an, die vor dem Erreichen des Schritts kam', async () => {
+    const { decisions, monitor, ran, start, gatePending, last } = setup(
+      { ...gate, interactionId: '{{prep.id}}' },
+      true,
+      true
+    )
+    decisions.answer('yes')
+    await start()
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
+    await monitor.tick()
+    await vi.waitFor(() => expect(last()?.state.status).toBe('completed'))
+    expect(ran).toContain('next')
+  })
+
+  it('hält bei fester ID eine Freigabe zurück, die vor dem Erreichen des Schritts schon galt', async () => {
+    const { decisions, monitor, ran, start, gatePending } = setup()
+    decisions.answer('yes')
+    await start()
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
+    for (let i = 0; i < 3; i++) await monitor.tick()
+    expect(gatePending()?.status).toBe('waiting')
+    expect(ran).not.toContain('next')
+  })
+
   it('wartet nicht auf eine Entscheidung, deren ID der Lauf nicht kennt', async () => {
     const { ran, start, gatePending } = setup({ ...gate, interactionId: '{{missing.id}}' })
     await start()

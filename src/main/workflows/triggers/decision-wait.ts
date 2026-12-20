@@ -94,8 +94,10 @@ export function decisionExecutor(decisions: DecisionSource): WorkflowExecutor {
       }
       const interactionId = interactionIdOf(wait, run)
       if (!interactionId) return { value: { kind: 'fail' } }
-      const before = await port.verdict(environment, interactionId, releaseOf(wait))
-      const spent = before.kind === 'released' ? { spent: before.eventId } : {}
+      // Nur bei fester ID: Eine Freigabe von vorher gehört einem früheren Lauf. Eine ID aus dem Lauf gehört ihm selbst.
+      const fixed = templateReferences(wait.interactionId)?.length === 0
+      const before = fixed ? await port.verdict(environment, interactionId, releaseOf(wait)) : undefined
+      const spent = before?.kind === 'released' ? { spent: before.eventId } : {}
       return { value: { kind: 'ask', questionId: JSON.stringify({ decision: true, interactionId, ...spent }) } }
     }
   }
