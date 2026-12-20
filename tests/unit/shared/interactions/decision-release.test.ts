@@ -98,4 +98,17 @@ describe('Freigabe einer Entscheidung', () => {
     expect(unspent(released, ['e0'])).toEqual(released)
     expect(unspent({ kind: 'open', cause: 'pending' }, ['e1'])).toEqual({ kind: 'open', cause: 'pending' })
   })
+
+  it('gibt bei jeder gesendeten Antwort der gezeigten Fassung frei, nicht bei Ablehnung (Q94)', () => {
+    const any: DecisionRelease = { anyAnswer: true }
+    expect(decisionVerdict(opened(), any, T0)).toEqual({ kind: 'open', cause: 'pending' })
+    expect(decisionVerdict(answer('all'), any, T0)).toEqual({ kind: 'released', eventId: 'e1', version: 1 })
+    const custom = submit({ eventId: 'e1', version: 1, kind: 'custom_answer', payload: { text: 'Erst morgen' } })
+    expect(decisionVerdict(custom, any, T0)).toEqual({ kind: 'released', eventId: 'e1', version: 1 })
+    const declined = submit({ eventId: 'e1', version: 1, kind: 'declined', payload: {} })
+    expect(decisionVerdict(declined, any, T0)).toEqual({ kind: 'refused', cause: 'declined' })
+    const content = { ...choiceArgs.content, question: 'Wer testet jetzt zuerst?' }
+    const revised = ok(reviseInteraction(answer('pilot'), { baseVersion: 1, content }, T0))
+    expect(decisionVerdict(revised, any, T0)).toEqual({ kind: 'open', cause: 'pending' })
+  })
 })

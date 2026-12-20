@@ -17,6 +17,7 @@ import type { AppTraySection } from '../../ports/app-tray'
 import type { WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
 import type { HandoverInbox } from '../../ports/handover-inbox'
+import type { InteractionWait } from '../../ports/interaction-controller'
 import type { InteractionLaunch, InteractionRun, PreparedInteractions } from '../../ports/interaction-launch'
 import type { Logger } from '../../ports/logger'
 import type { WorkflowDecisions } from '../../ports/workflow-decisions'
@@ -64,6 +65,8 @@ export interface MainContributions {
   handoverInbox?: HandoverInbox
   /** Der Stand benannter Entscheidungen für wartende Workflow-Zweige (Interaktionsseiten, agent-driven-interactions/22). */
   workflowDecisions?: WorkflowDecisions
+  /** Erfährt jedes Warten einer Session auf ihre Seite (Inbox: Autopilot-Läufe, agent-driven-interactions/22, Q94). */
+  decisionWaits?(wait: InteractionWait): void
   /**
    * Bereitet einen nativen Claude-Lauf für den MCP-Server `minimap-interactions` vor (Interaktionsseiten); ohne
    * Beitrag startet der Lauf ohne ihn.
@@ -174,6 +177,8 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
     /** Die Entscheidungen der ersten Erweiterung, die sie bietet; ohne eine `undefined`: Kein Zweig rückt vor. */
     workflowDecisions: (): WorkflowDecisions | undefined =>
       each().find((one) => one.workflowDecisions)?.workflowDecisions,
+    /** Meldet ein Warten auf eine Seite an jede Erweiterung, die davon erfahren will. */
+    decisionWaits: (wait: InteractionWait): void => each().forEach((one) => one.decisionWaits?.(wait)),
     /**
      * Die Vorbereitung eines Laufs der ersten Erweiterung, die eine bietet; ohne eine `undefined`, der Lauf startet
      * ohne MCP-Server wie vorher.
@@ -192,5 +197,5 @@ export type PluginContributions = ReturnType<typeof createPluginContributions>
 /** Was die Routen des Kerns vom Behälter nutzen (`RouteDependencies.contributions`). */
 export type CoreContributions = Pick<
   PluginContributions,
-  'add' | 'agentDelivery' | 'runningWorkOf' | 'reviewInbox' | 'handoverInbox' | 'workflowDecisions'
+  'add' | 'agentDelivery' | 'runningWorkOf' | 'reviewInbox' | 'handoverInbox' | 'workflowDecisions' | 'decisionWaits'
 >
