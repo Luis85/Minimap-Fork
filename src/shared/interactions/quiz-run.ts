@@ -13,14 +13,19 @@
  *   Auswertung (falsch, teilweise, leer). Er hat seinen eigenen Nenner; der wiederholte Versuch bleibt, wie er war.
  * - Ein laufender Versuch gilt nur für die Fassung und den Schlüssel, an die er gebunden ist; nach einer neuen
  *   Fassung des Inhalts steht wieder der Start, abgegebene Versuche bleiben.
+ * - Ab 32: Ein neuer Versuch zieht seine Aufgaben mit einem Samen aus dem Pool (`QuizRunContext.startOrder`), ein
+ *   Selbsttest mit Zeitgrenze hält Beginn und Verlängerungen (`quiz-time.ts`), und „Neu bewerten“ legt neben die
+ *   gezeigte Auswertung eine Neubewertung gegen die aktuelle Fassung (`quiz-regrade.ts`).
  */
 import * as v from 'valibot'
 import type { CheckpointView } from './checkpoint'
 import { localIdSchema } from './ids'
 import { judge } from './quiz-answers'
-import { MAX_ATTEMPTS, QUIZ_MODES, type FinishedAttempt, type QuizScoreRecord } from './quiz-attempt'
+import { MAX_ATTEMPTS, QUIZ_MODES, type FinishedAttempt, type QuizMode, type QuizScoreRecord } from './quiz-attempt'
 import type { Quiz, QuizTask } from './quiz-model'
-import { activeTasks, quizKeyFingerprint, scoreAttempt, type QuizScore } from './quiz-scoring'
+import { recordOf, regrade, scoreFor } from './quiz-regrade'
+import { activeTasks, quizKeyFingerprint, scoreAttempt } from './quiz-scoring'
+import { timedMode, timeIsUp, MAX_EXTENSIONS, type QuizTimeLimit } from './quiz-time'
 import { breach, refuse, type Refusal } from './reasons'
 import { isRecord } from '../util/as-object'
 
@@ -57,13 +62,28 @@ export const quizActionSchema = v.variant('type', [
   v.object({ type: v.literal('mark'), taskId }),
   v.object({ type: v.literal('go'), taskId }),
   v.object({ type: v.literal('review') }),
-  v.object({ type: v.literal('submit') })
+  v.object({ type: v.literal('submit') }),
+  /** Die Zeitgrenze des laufenden Selbsttests verlängern (Ticket 32). */
+  v.object({ type: v.literal('extend') }),
+  /** Die gezeigte Auswertung gegen die aktuelle Fassung neu bewerten (Ticket 32). */
+  v.object({ type: v.literal('regrade') })
 ])
 
 export type QuizAction = v.InferOutput<typeof quizActionSchema>
 type TaskAction = Extract<QuizAction, { taskId: string }>
 
-type RunRefusal = Refusal<'invalid_input' | 'conflict'>
+type RunRefusal = Refusal<'invalid_input' | 'conflict' | 'expired'>
+
+/**
+ * Was ein Schritt außer dem Modell braucht (Ticket 32), vom Hauptprozess hereingegeben: die Uhr, den Samen eines
+ * neuen Versuchs, seine Aufgabenfolge zum Samen (Pool) und die Zeitgrenze des Inhalts. Ohne gilt alles wie in 28.
+ */
+export interface QuizRunContext {
+  now?: number
+  seed?: string
+  startOrder?: (seed: string) => string[]
+  timeLimit?: QuizTimeLimit
+}
 
 /** Der laufende Versuch, wenn er zu Fassung und Schlüssel des Quiz gehört. */
 export function currentAttempt(quiz: Quiz, state: QuizRunState): RunAttempt | undefined {
@@ -97,22 +117,26 @@ export const answerOf = (answers: Readonly<Record<string, unknown>>, id: string)
 function begin(
   quiz: Quiz,
   state: QuizRunState,
-  fields: { mode: RunAttempt['mode']; order: string[]; retryOf?: string }
+  fields: { mode: NonNullable<RunAttempt['mode']>; order: (attemptId: string) => string[]; retryOf?: string },
+  context: QuizRunContext
 ): QuizRunState | RunRefusal {
   if (currentAttempt(quiz, state)) return refuse('conflict', '/type')
   if (historyOf(state).length >= MAX_ATTEMPTS) return breach('/type', 'too_many')
+  const attemptId = nextAttemptId(state)
+  const timed = timedMode(context.timeLimit, fields.mode) && context.now !== undefined
   const attempt: RunAttempt = {
-    attemptId: nextAttemptId(state),
+    attemptId,
     quizVersion: quiz.version,
     keyFingerprint: quizKeyFingerprint(quiz),
-    order: fields.order,
+    order: fields.order(attemptId),
     hints: [],
     answers: {},
     mode: fields.mode,
     marks: [],
     checked: [],
     review: false,
-    ...(fields.retryOf !== undefined && { retryOf: fields.retryOf })
+    ...(fields.retryOf !== undefined && { retryOf: fields.retryOf }),
+    ...(timed && { startedAt: context.now, extensions: 0 })
   }
   const first = activeTasks(quiz, attempt)[0]
   return { attempt: first ? { ...attempt, at: first } : attempt, quiz: { attempts: historyOf(state) } }
@@ -121,27 +145,31 @@ function begin(
 /** Nicht richtig gelöst: falsch, teilweise oder leer; offene manuelle Bewertung ist kein Fehler. */
 const FAILED: ReadonlySet<string> = new Set(['wrong', 'partial', 'empty'])
 
-/** Die Aufgaben einer Auswertung, die eine Wiederholung übt. */
-export const failedTasks = (attempt: FinishedAttempt): string[] =>
-  attempt.score.state === 'no_scorable_tasks'
+/** Die nicht gelösten Aufgaben einer Bewertung. */
+export const failedOf = (score: QuizScoreRecord | undefined): string[] =>
+  !score || score.state === 'no_scorable_tasks'
     ? []
-    : attempt.score.tasks.filter((task) => FAILED.has(task.status)).map((task) => task.taskId)
+    : score.tasks.filter((task) => FAILED.has(task.status)).map((task) => task.taskId)
 
-function retry(quiz: Quiz, state: QuizRunState): QuizRunState | RunRefusal {
+/** Die Aufgaben einer Auswertung, die eine Wiederholung übt. */
+export const failedTasks = (attempt: FinishedAttempt): string[] => failedOf(attempt.score)
+
+/** Die Wiederholung übt die Fehler der Bewertung, die zum Quiz gilt: bei der Abgabe oder neu bewertet (32). */
+function retry(quiz: Quiz, state: QuizRunState, context: QuizRunContext): QuizRunState | RunRefusal {
   const shown = shownAttempt(state)
-  if (!shown || shown.keyFingerprint !== quizKeyFingerprint(quiz)) return refuse('conflict', '/type')
-  const order = failedTasks(shown)
-  if (order.length === 0) return refuse('conflict', '/type')
-  return begin(quiz, state, { mode: shown.mode, order, retryOf: shown.attemptId })
+  const order = shown ? failedOf(scoreFor(shown, quiz)) : []
+  if (!shown || order.length === 0) return refuse('conflict', '/type')
+  return begin(quiz, state, { mode: shown.mode, order: () => order, retryOf: shown.attemptId }, context)
 }
 
-/** Die Bewertung ohne die Bindung, die der Versuch selbst trägt. */
-function recordOf(score: QuizScore): QuizScoreRecord {
-  if (score.state === 'no_scorable_tasks') return { state: score.state }
-  const { score: points, possible, tasks } = score
-  return score.state === 'provisional'
-    ? { state: 'provisional', score: points, possible, pending: score.pending, tasks }
-    : { state: 'final', score: points, possible, verdict: score.verdict, tasks }
+/** Die gezeigte Auswertung mit einer Neubewertung gegen die aktuelle Fassung (32). */
+function regradeShown(quiz: Quiz, state: QuizRunState): QuizRunState | RunRefusal {
+  const shown = shownAttempt(state)
+  if (!shown) return refuse('conflict', '/type')
+  const next = regrade(quiz, shown)
+  if ('reason' in next) return next
+  const attempts = historyOf(state).map((each) => (each.attemptId === shown.attemptId ? next : each))
+  return { ...state, quiz: { ...state.quiz, attempts } }
 }
 
 /** Die erste aktive Aufgabe, die `done` nicht erfüllt, als Pflichtfehler an ihr. */
@@ -150,7 +178,12 @@ function missing(active: readonly string[], done: (id: string) => boolean): RunR
   return open === undefined ? undefined : breach(`/tasks/${open}`, 'required')
 }
 
-function submit(quiz: Quiz, state: QuizRunState, attempt: RunAttempt): QuizRunState | RunRefusal {
+function submit(
+  quiz: Quiz,
+  state: QuizRunState,
+  attempt: RunAttempt,
+  context: QuizRunContext
+): QuizRunState | RunRefusal {
   const byId = new Map(quiz.tasks.map((task) => [task.id, task]))
   const active = activeTasks(quiz, attempt)
   const checked = new Set(attempt.checked)
@@ -158,11 +191,13 @@ function submit(quiz: Quiz, state: QuizRunState, attempt: RunAttempt): QuizRunSt
     const task = byId.get(id)
     return task !== undefined && !isEmptyAnswer(task, answerOf(attempt.answers, id))
   }
-  const gap = missing(active, attempt.mode === 'learn' ? (id) => checked.has(id) : answered)
+  // Nach Ablauf der Zeit lässt sich der Selbsttest auch mit fehlenden Antworten abgeben (32).
+  const late = timeIsUp(context.timeLimit, attempt, context.now)
+  const gap = late ? undefined : missing(active, attempt.mode === 'learn' ? (id) => checked.has(id) : answered)
   if (gap) return gap
   const score = scoreAttempt(quiz, attempt)
   if ('reason' in score) return score
-  const { attemptId, quizVersion, keyFingerprint, order, hints, answers, retryOf } = attempt
+  const { attemptId, quizVersion, keyFingerprint, order, hints, answers, retryOf, seed } = attempt
   const finished: FinishedAttempt = {
     attemptId,
     quizVersion,
@@ -172,6 +207,7 @@ function submit(quiz: Quiz, state: QuizRunState, attempt: RunAttempt): QuizRunSt
     answers,
     mode: attempt.mode ?? 'test',
     ...(retryOf !== undefined && { retryOf }),
+    ...(seed !== undefined && { seed }),
     score: recordOf(score)
   }
   return { quiz: { attempts: [...historyOf(state), finished], shown: attemptId } }
@@ -238,11 +274,15 @@ function onTask(
   quiz: Quiz,
   attempt: RunAttempt,
   action: TaskAction,
-  hinted: (id: string) => boolean
+  hinted: (id: string) => boolean,
+  context: QuizRunContext
 ): RunAttempt | RunRefusal {
   const task = quiz.tasks.find((each) => each.id === action.taskId)
   if (!task || !activeTasks(quiz, attempt).includes(task.id)) return breach('/taskId', 'known_option')
   const learn = attempt.mode === 'learn'
+  // Nach Ablauf der Zeit bleiben Antworten und Markierungen, wie sie sind; Ansehen geht weiter (32).
+  if ((action.type === 'answer' || action.type === 'mark') && timeIsUp(context.timeLimit, attempt, context.now))
+    return refuse('expired', '/type')
   switch (action.type) {
     case 'answer':
       return answer(task, attempt, action)
@@ -271,19 +311,41 @@ export function applyQuizAction(
   quiz: Quiz,
   state: QuizRunState,
   action: QuizAction,
-  hinted: (id: string) => boolean = () => false
+  hinted: (id: string) => boolean = () => false,
+  context: QuizRunContext = {}
 ): { run: QuizRunState } | RunRefusal {
   const attempt = currentAttempt(quiz, state)
   const done = (next: QuizRunState | RunRefusal) => ('reason' in next ? next : { run: next })
-  if (action.type === 'start')
-    return done(begin(quiz, state, { mode: action.mode, order: quiz.tasks.map((t) => t.id) }))
-  if (action.type === 'retry') return done(retry(quiz, state))
+  if (action.type === 'start') return done(start(quiz, state, action.mode, context))
+  if (action.type === 'retry') return done(retry(quiz, state, context))
+  if (action.type === 'regrade') return attempt ? refuse('conflict', '/type') : done(regradeShown(quiz, state))
   if (action.type === 'restart')
     return attempt ? refuse('conflict', '/type') : { run: { quiz: { attempts: historyOf(state) } } }
   if (!attempt) return refuse('conflict', '/type')
   const keep = (next: RunAttempt | RunRefusal) => ('reason' in next ? next : { run: { ...state, attempt: next } })
   if (action.type === 'review')
     return attempt.mode === 'learn' ? refuse('conflict', '/type') : keep({ ...attempt, review: true })
-  if (action.type === 'submit') return done(submit(quiz, state, attempt))
-  return keep(onTask(quiz, attempt, action, hinted))
+  if (action.type === 'submit') return done(submit(quiz, state, attempt, context))
+  if (action.type === 'extend') return keep(extend(attempt, context))
+  return keep(onTask(quiz, attempt, action, hinted, context))
+}
+
+/** Ein neuer Versuch: Aufgaben aus dem Pool zum Samen (32), ohne Pool alle in Autorenreihenfolge. */
+function start(quiz: Quiz, state: QuizRunState, mode: QuizMode, context: QuizRunContext) {
+  const all = () => quiz.tasks.map((task) => task.id)
+  const order = (attemptId: string) => {
+    const seed = context.seed ?? attemptId
+    return context.startOrder ? context.startOrder(seed) : all()
+  }
+  const begun = begin(quiz, state, { mode, order }, context)
+  if ('reason' in begun || !begun.attempt || !context.startOrder) return begun
+  return { ...begun, attempt: { ...begun.attempt, seed: context.seed ?? begun.attempt.attemptId } }
+}
+
+/** Verlängert die Zeitgrenze des laufenden Selbsttests, auch nach Ablauf (32). */
+function extend(attempt: RunAttempt, context: QuizRunContext): RunAttempt | RunRefusal {
+  if (attempt.startedAt === undefined || !context.timeLimit) return refuse('conflict', '/type')
+  const extensions = attempt.extensions ?? 0
+  if (extensions >= MAX_EXTENSIONS) return breach('/type', 'too_many')
+  return { ...attempt, extensions: extensions + 1 }
 }

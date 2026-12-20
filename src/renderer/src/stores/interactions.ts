@@ -5,6 +5,7 @@ import type { FrameAction } from '../../../shared/interactions/custom-page'
 import type { FrameItem } from '../../../shared/interactions/frame'
 import type { QuizAction } from '../../../shared/interactions/quiz-run'
 import type { QuizShareChoice } from '../../../shared/interactions/quiz-share'
+import type { QuizObjectionTarget } from '../../../shared/interactions/quiz-objection'
 import type { InteractionRefusalReason } from '../../../shared/contract/interactions'
 import type { Failure } from '../../../shared/failure'
 import type { SessionId } from '../../../shared/brands'
@@ -307,6 +308,23 @@ export const useInteractionsStore = defineStore('interactions', () => {
   }
 
   /**
+   * Ein Widerspruch gegen Lösung oder Beleg einer Quizaufgabe (Ticket 32): erst die Bestätigung im Baustein ruft das.
+   * Es gehen Aufgabe, Gegenstand und Text; Antworten und Punkte bleiben lokal.
+   */
+  function quizObjection(item: FrameItem, taskId: string, about: QuizObjectionTarget, text: string) {
+    return run(item, ['quiz-objection', taskId, about, text], (eventId) =>
+      api.interactions.quizObjection({
+        interactionId: item.interactionId,
+        version: item.version,
+        eventId,
+        taskId,
+        about,
+        comment: text
+      })
+    )
+  }
+
+  /**
    * Übernimmt eine beantwortete Fragerunde nach ihrer Vorschau in die Spezifikation (Ticket 16), nur gegen den
    * gezeigten Stand der Datei (`fileVersion`). Ein Wurf der Brücke kommt weiter; den Ablauf hält
    * `use-grilling-adoption.ts`.
@@ -352,6 +370,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     quiz,
     quizSharePreview,
     quizShare,
+    quizObjection,
     steps,
     showStep,
     confirm,

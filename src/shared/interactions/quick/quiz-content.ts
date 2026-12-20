@@ -14,12 +14,16 @@
  *   und Regeln stehen in `quiz-content-kinds.ts`.
  * - Felder einer anderen Art sind `unknown_field`; Regeln des Modells (Bedingungen, Muster der Zahlen,
  *   Normalisierung, Teilpunkte) prüft `readQuiz`, ihr Pfad zeigt auf die Aufgabe unter `/content/items`.
+ * - Lernziele, Schwierigkeitsgrad und Pool (Ticket 32, `quiz-pool.ts`) sowie die Zeitgrenze (`quiz-time.ts`) stehen
+ *   nur im Inhalt, nie im Modell: Sie ändern weder Bewertung noch Schlüssel.
  */
 import * as v from 'valibot'
 import { counterSchema, filledText, localIdSchema } from '../ids'
 import { readQuiz, type Quiz } from '../quiz-model'
 import { breach, type Refusal } from '../reasons'
 import { firstRepeat } from './choice'
+import { poolContentFields, poolItemFields, poolProblem } from './quiz-pool'
+import { quizTimeLimitSchema } from '../quiz-time'
 import {
   EXTENDED_FIELDS,
   EXTENDED_QUIZ_KINDS,
@@ -94,7 +98,8 @@ const itemSchema = v.strictObject({
   /** Ein Beleg als Text, etwa Datei und Abschnitt; er gewährt keinen Zugriff (sicherheit.md). */
   evidence: v.optional(filledText(500)),
   when: v.optional(v.unknown()),
-  ...extendedItemFields
+  ...extendedItemFields,
+  ...poolItemFields
 })
 
 export const quizContentSchema = v.strictObject({
@@ -104,7 +109,10 @@ export const quizContentSchema = v.strictObject({
   version: v.optional(counterSchema),
   goal: v.optional(filledText(500)),
   passPercent: v.optional(integer(0, 100)),
-  items: v.pipe(v.array(itemSchema), v.minLength(1), v.maxLength(50))
+  items: v.pipe(v.array(itemSchema), v.minLength(1), v.maxLength(50)),
+  ...poolContentFields,
+  /** Zeitgrenze je Selbsttest (Ticket 32). */
+  timeLimit: v.optional(quizTimeLimitSchema)
 })
 
 export type QuizContent = v.InferOutput<typeof quizContentSchema>
@@ -191,7 +199,9 @@ export function quizContentProblem(content: QuizContent): Refusal<'invalid_input
     if (problem) return problem
   }
   const read = readQuiz(rawModelOf(content))
-  return 'reason' in read ? breach(contentPath(read.path), read.rule ?? 'invalid_value') : undefined
+  return 'reason' in read
+    ? breach(contentPath(read.path), read.rule ?? 'invalid_value')
+    : poolProblem(content, read.quiz)
 }
 
 /** Das geprüfte Modell aus 27 zu einem Inhalt; `undefined`, wenn der Inhalt die Regeln verletzt. */
