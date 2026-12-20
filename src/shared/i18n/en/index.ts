@@ -44,6 +44,7 @@ import { search } from './search'
 import { keyOverview } from './key-overview'
 import { mcpServer } from './mcp-server'
 import { agentAccess } from './agent-access'
+import { clientTokens } from './client-tokens'
 import { costs } from './costs'
 import { costPrices } from './cost-prices'
 import { corePlugins } from '../../plugins'
@@ -103,6 +104,7 @@ export const en: Messages = {
   keyOverview,
   mcpServer,
   agentAccess,
+  clientTokens,
   costs,
   costPrices,
   autopilot,
