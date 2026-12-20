@@ -148,22 +148,42 @@ function addForPr(ctx, number, name, install) {
   return create(ctx, head.head, undefined, install)
 }
 
-/** @param {Context} ctx @param {string | undefined} branch @param {string | undefined} from @param {boolean} install */
-function create(ctx, branch, from, install) {
+/**
+ * Ordner unter `.claude/worktrees/` des Hauptcheckouts für einen neuen Worktree; abgelehnt, wenn es ihn schon gibt.
+ * @param {Context} ctx @param {string | undefined} branch
+ */
+function placeFor(ctx, branch) {
   const folder = branch && worktreeFolder(branch)
   if (!branch || !folder) return fail(USAGE_ADD)
   const list = worktrees(ctx)
   if (!list.ok) return list
   const path = join(list.main, '.claude', 'worktrees', folder)
-  if (ctx.fs.exists(path)) return fail(`${path} gibt es schon`)
+  return ctx.fs.exists(path)
+    ? fail(`${path} gibt es schon`)
+    : { ok: /** @type {const} */ (true), branch, path, main: list.main }
+}
+
+/**
+ * `git worktree add` für einen vorhandenen Branch oder einen neuen von `from` (sonst HEAD).
+ * @param {Context} ctx @param {string} branch @param {string} path @param {string | undefined} from
+ */
+function addTree(ctx, branch, path, from) {
   const exists = branchExists(ctx, branch)
   if (exists && from) return fail(`Branch ${branch} gibt es schon; --from gilt nur für einen neuen Branch`)
   const made = ctx.git(
     exists ? ['worktree', 'add', path, branch] : ['worktree', 'add', '-b', branch, path, from ?? 'HEAD']
   )
-  if (!made.ok) return fail(made.err)
-  ctx.log(`Worktree ${path} (Branch ${branch})`)
-  const modules = linkModules(ctx, path, list.main, install)
+  return made.ok ? done() : fail(made.err)
+}
+
+/** @param {Context} ctx @param {string | undefined} branch @param {string | undefined} from @param {boolean} install */
+function create(ctx, branch, from, install) {
+  const place = placeFor(ctx, branch)
+  if (!place.ok) return place
+  const made = addTree(ctx, place.branch, place.path, from)
+  if (!made.ok) return made
+  ctx.log(`Worktree ${place.path} (Branch ${place.branch})`)
+  const modules = linkModules(ctx, place.path, place.main, install)
   if (!modules.ok) return modules
   ctx.log(`node_modules ${modules.message}`)
   return done('Agenten wechseln mit EnterWorktree (path) hinein; jeder Shell-Aufruf beginnt mit cd in diesen Ordner.')
