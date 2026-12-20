@@ -8,7 +8,7 @@
  * Route der Oberfläche, nie ein Aufruf der Agenten-API. Ein Widerruf nimmt das Token sofort aus dem Speicher,
  * schreibt die Liste und beendet dann jeden Zugriff des Clients (`endAllOf` des Registers).
  */
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import * as v from 'valibot'
 import { clientIdSchema, type AccessHolder, type ClientId } from '../../shared/agent-api/caller'
 import {
@@ -115,11 +115,17 @@ export function createClientTokens(parts: ClientTokenParts) {
     /** Der Eintrag zu einem gültigen Token; ein widerrufenes, fremdes oder falsch geformtes ergibt nichts. */
     recognize(token: string): ClientTokenEntry | undefined {
       if (!entries || !CLIENT_TOKEN_PATTERN.test(token)) return undefined
-      const hash = hashOf(token)
-      const found = entries.find((entry) => entry.hash === hash)
+      const hash = Buffer.from(hashOf(token), 'hex')
+      const found = entries.find((entry) => sameHash(entry.hash, hash))
       return found && withoutHash(found)
     }
   }
 }
 
 export type ClientTokens = ReturnType<typeof createClientTokens>
+
+/** Vergleicht Hashes in fester Zeit, damit die Dauer des Vergleichs nichts über den gespeicherten Hash verrät. */
+function sameHash(stored: string, hash: Buffer): boolean {
+  const other = Buffer.from(stored, 'hex')
+  return other.length === hash.length && timingSafeEqual(other, hash)
+}

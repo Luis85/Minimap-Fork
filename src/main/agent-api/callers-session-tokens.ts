@@ -68,6 +68,9 @@ export function createSessionTokens(random: () => string = randomBody) {
     issue,
     /** Die Bindung eines gültigen Tokens; ein beendetes, fremdes oder falsch geformtes ergibt nichts. */
     recognize(token: string): SessionBinding | undefined {
+      // Die Map sucht über den sha256-Hash des Tokens, nie über den Klartext: Wie lange die Suche dauert, hängt nur
+      // vom Hash ab, und aus ihm lässt sich kein gültiges Token zurückrechnen. Ein Vergleich in fester Zeit wie bei den
+      // Client-Tokens (`timingSafeEqual`) brächte hier nichts dazu.
       return SESSION_TOKEN_PATTERN.test(token) ? byHash.get(hashOf(token)) : undefined
     },
     /** Galt das Token einmal und endete (Session beendet oder gewechselt)? */
