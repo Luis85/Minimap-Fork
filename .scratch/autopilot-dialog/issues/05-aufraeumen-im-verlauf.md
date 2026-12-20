@@ -1,14 +1,16 @@
-# 15: Aufräumen im Verlauf
+# 05: Aufräumen im Verlauf
+
+**Früher:** `always-on-agents/15`
 
 **What to build:** Die Ausgabe eines gescheiterten Starts wird nur einmal gespeichert, und ein Nachtrag im Verlauf liest die Datei nicht jedes Mal neu.
 
 **Type:** task
 
-**Blocked by:** 07
+**Blocked by:** 03
 
 **Status:** ready-for-agent
 
-Plan: [spec.md](../spec.md), Q70.
+Plan: [spec.md](../../always-on-agents/spec.md), Q70.
 
 ## Abnahmekriterien
 

@@ -1,16 +1,18 @@
 # 01: Clickdummy: Knopf und Dialog „Autopilot“
 
+**Früher:** `always-on-agents/01`
+
 **What to build:** Ein klickbarer Clickdummy (Skill `ui-clickdummy`) zeigt den Knopf „Autopilot“ im Kopf von „Alle Sessions“ in seinen Zuständen, den Dialog „Autopilot“ und eine automatisch gestartete Session im Raster.
 
 **Type:** prototype
 
 **Status:** resolved
 
-Plan: [spec.md](../spec.md), Abschnitte „Entscheidungen“ und „Dialog ‚Autopilot‘“.
+Plan: [spec.md](../../always-on-agents/spec.md), Abschnitte „Entscheidungen“ und „Dialog ‚Autopilot‘“.
 
 ## Abnahmekriterien
 
-- [x] Clickdummy unter `.scratch/always-on-agents/prototype/autopilot/` im echten Stil der App, mit echten Daten dieses Repos.
+- [x] Clickdummy unter `.scratch/autopilot-dialog/prototype/autopilot/` im echten Stil der App, mit echten Daten dieses Repos.
 - [x] Knopf vor „Beendet (n)“ mit den Zuständen „Autopilot aus“, „Autopilot · 1 läuft · 4 bereit“ und „Autopilot angehalten“ (Q20).
 - [x] Dialog mit Ein/Aus, Auslöserspalte, Features oder Epics, Gleichzeitigkeit (1–4), Vorlage je Einstieg (`auto-ticket`, `auto-bug-ticket`), Modell, Effort und Berechtigungsmodus ohne „Alles erlauben“ (Q15, Q16, Q26).
 - [x] Im Dialog die laufenden, wartenden und hängengebliebenen Tickets, bei hängengebliebenen „Erneut starten“ (Q13), und die letzten Läufe mit Ergebnis als Wort (Q21).
