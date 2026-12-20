@@ -12,7 +12,7 @@
  *   entstehen an der neuen Frage neu. Die Herkunft in der Datei zählt dafür nicht: Sie ist nur Anzeige.
  */
 import * as v from 'valibot'
-import { absolutePath, childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
+import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import { interactionIdSchema, type InteractionId } from '../../shared/interactions/ids'
 import type { Interaction } from '../../shared/interactions/interaction'
@@ -54,7 +54,10 @@ interface StudioExchangeParts {
   /** Die Session eines Prototyps aus den App-Daten (N14); nie aus der Datei. */
   sessionOf(environment: AbsolutePath, prototypeId: string): SessionId | undefined
   /** Die aktuelle Bindung der Session (`InteractionGateway.boundCaller`). */
-  boundCaller(environment: AbsolutePath, session: SessionId): InteractionCaller | undefined
+  boundCaller(
+    environment: AbsolutePath,
+    session: SessionId
+  ): { caller: InteractionCaller; root: AbsolutePath } | undefined
   /** `create_interaction` über Veröffentlichungsprüfung und Controller. */
   create(caller: InteractionCaller, request: v.InferOutput<typeof interactionRequestSchema>): Promise<InteractionAnswer>
   words(): OfferWords & { untitled: string }
@@ -176,10 +179,11 @@ export function createStudioExchange(parts: StudioExchangeParts) {
     if ('reason' in prototype) return prototype
     if (prototype.source?.kind !== 'file') return fail('unsupported')
     const session = parts.sessionOf(environment, prototypeId)
-    const caller = session && parts.boundCaller(environment, session)
-    if (!caller) return fail('unauthorized')
+    const bound = session && parts.boundCaller(environment, session)
+    if (!bound) return fail('unauthorized')
+    const { caller, root } = bound
     // Die Quelle gilt im Arbeitsordner der Session (S12), wie in der Vorschau des Studios.
-    const read = await contentOf(absolutePath(caller.workdir ?? caller.environmentId), prototype.source.path)
+    const read = await contentOf(root, prototype.source.path)
     if ('reason' in read) return read
     const { content } = read
     const request = v.safeParse(interactionRequestSchema, {

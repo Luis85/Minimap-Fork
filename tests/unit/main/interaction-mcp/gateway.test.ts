@@ -67,11 +67,14 @@ describe('Aktuelle Bindung einer Session (agent-driven-interactions/20)', () => 
     expect(gateway.boundCaller('/link/projekt', sessionA)).toBeUndefined()
     await redeem('/link/projekt')
     expect(gateway.boundCaller('/link/projekt', sessionA)).toEqual({
-      environmentId: '/link/projekt',
-      workdir: '/link/projekt',
-      principal: 'claude',
-      sessionId: sessionA,
-      runId: 'run-1'
+      caller: {
+        environmentId: '/link/projekt',
+        workdir: '/link/projekt',
+        principal: 'claude',
+        sessionId: sessionA,
+        runId: 'run-1'
+      },
+      root: '/link/projekt'
     })
     expect(gateway.boundCaller('/anders', sessionA)).toBeUndefined()
     gateway.dispose()

@@ -202,10 +202,13 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
     revoke,
     /**
      * Die aktuelle Bindung einer Session in einer Umgebung (agent-driven-interactions/20): der jüngste eingelöste
-     * Grant als Aufrufer, sonst `undefined`. Für Anlagen der App im Namen der Session, etwa einen Studio-Stand zur
-     * Entscheidung; ein bloß ausgegebenes Token zählt nicht.
+     * Grant als Aufrufer mit seinem Arbeitsordner, sonst `undefined`. Für Anlagen der App im Namen der Session, etwa
+     * einen Studio-Stand zur Entscheidung; ein bloß ausgegebenes Token zählt nicht.
      */
-    boundCaller(environmentId: string, sessionId: SessionId): InteractionCaller | undefined {
+    boundCaller(
+      environmentId: string,
+      sessionId: SessionId
+    ): { caller: InteractionCaller; root: AbsolutePath } | undefined {
       const bound = [...grants.values()].filter(
         (grant) =>
           grant.state === 'bound' &&
@@ -213,7 +216,7 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
           sameFolder(grant.environmentId, environmentId, parts.platform)
       )
       const newest = bound.at(-1)
-      return newest && callerOf(newest)
+      return newest && { caller: callerOf(newest), root: newest.root }
     },
     /** Die Läufe, die gerade einen Grant halten: ausgegeben oder eingelöst, bis zum Widerruf. */
     live: (): number => grants.size,
