@@ -24,6 +24,7 @@ export function routeEnvironmentFile(
       const environment = registry.environmentOf(sender)?.path
       if (environment) environmentFile.watch(environment, sender)
     },
+    unwatch: (_input, sender) => environmentFile.unwatch(sender),
     proposal: async (_input, sender) => {
       const environment = registry.environmentOf(sender)?.path
       return environment ? environmentFile.proposal(environment) : notOpen

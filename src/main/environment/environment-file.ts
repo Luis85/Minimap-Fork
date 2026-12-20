@@ -11,6 +11,8 @@ import {
   type DocKey,
   type EnvironmentFields,
   type EnvironmentFileState,
+  type EnvironmentProblem,
+  type FieldKey,
   type EnvironmentWriteReason
 } from '../../shared/environment-file/model'
 import { fieldsValid, readEnvironmentText } from '../../shared/environment-file/read'
@@ -30,7 +32,10 @@ const COLLECT_MS = 100
 
 type Files = Pick<EnvironmentFiles, 'readText' | 'kind' | 'update'>
 
-/** Der Stand der Datei mit ihrem Text; ein Verweis an ihrer Stelle, der nicht liest, zählt als `outside`. */
+/** Warum die Datei nicht zu lesen ist; ein Verweis an ihrer Stelle zählt als `outside`. */
+const READ_PROBLEMS: Partial<Record<string, EnvironmentProblem>> = { outside: 'outside', 'too-large': 'too-large' }
+
+/** Der Stand der Datei mit ihrem Text. */
 async function readFile(
   files: Files,
   environment: AbsolutePath
@@ -38,7 +43,9 @@ async function readFile(
   const read = await files.readText(environment, ENVIRONMENT_FILE)
   if ('reason' in read) {
     const there = typeof (await files.kind(environment, ENVIRONMENT_FILE, { follow: false })) === 'string'
-    return { state: there ? { state: 'invalid', problem: 'outside', version: null } : { state: 'missing' } }
+    if (!there) return { state: { state: 'missing' } }
+    const problem = READ_PROBLEMS[read.reason] ?? (read.reason === 'missing' ? 'outside' : 'unreadable')
+    return { state: { state: 'invalid', problem, version: null } }
   }
   const parsed = readEnvironmentText(read.text)
   const state: EnvironmentFileState =
@@ -61,6 +68,17 @@ const BACKLOG = childEntry(ROOT_ENTRY, '.scratch')
 const folderName = (environment: AbsolutePath): string => environment.split(/[\\/]/).filter(Boolean).at(-1) ?? ''
 
 type Change = { fields: EnvironmentFields; version: string | null }
+
+/** Ungültig gelesene Felder, die der Entwurf leer lässt: Sie bleiben in der Datei, wie sie stehen. */
+function untouched(invalid: readonly FieldKey[], fields: EnvironmentFields): FieldKey[] {
+  const empty: Record<FieldKey, boolean> = {
+    name: fields.name === null,
+    backlog: fields.backlog === null,
+    setup: fields.setup.length === 0,
+    docs: Object.values(fields.docs).every((value) => !value)
+  }
+  return invalid.filter((key) => empty[key])
+}
 type Written = { text: string } | { reason: EnvironmentWriteReason }
 
 /** Der Text nach dem Schreiben, gegen den gelesenen Stand, ohne zu schreiben. */
@@ -70,7 +88,10 @@ function nextText(current: string | undefined, change: Change, title: string): W
     return current === undefined ? { text: newEnvironmentText(change.fields, title) } : { reason: 'exists' }
   }
   if (current === undefined) return { reason: 'changed' }
-  const text = withFields(current, change.fields)
+  // Eine ungültige Datei schreibt Minimap nicht, auch wenn das Fenster es versucht (ADR 0038).
+  const read = readEnvironmentText(current)
+  if (read.kind === 'problem') return { reason: 'invalid-head' }
+  const text = withFields(current, change.fields, untouched(read.invalid, change.fields))
   return text === undefined ? { reason: 'invalid-head' } : { text }
 }
 
@@ -124,6 +145,11 @@ export function createEnvironmentFile({ files, watcher, scopeOf, log }: Environm
     void follower.refresh()
   }
 
+  /** Das Fenster zeigt die Datei nicht mehr: Wächter und Lesen enden. */
+  function unwatch(connection: Connection): void {
+    windows.of(scopeOf(connection), () => new FileOfWindow()).dispose()
+  }
+
   /** Die Felder einer neuen Datei aus dem, was im Ordner liegt. */
   async function proposal(environment: AbsolutePath): Promise<EnvironmentFields> {
     const kinds = await Promise.all(DOC_GUESSES.map(([, entry]) => files.kind(environment, entry)))
@@ -168,7 +194,7 @@ export function createEnvironmentFile({ files, watcher, scopeOf, log }: Environm
     return { ok: true }
   }
 
-  return { watch, proposal, preview, save }
+  return { watch, unwatch, proposal, preview, save }
 }
 
 export type EnvironmentFile = ReturnType<typeof createEnvironmentFile>

@@ -49,6 +49,7 @@ const reason = v.object({ reason: v.picklist(ENVIRONMENT_WRITE_REASONS) })
 export const environmentFile = {
   /** Ab jetzt meldet `state` den Stand der Datei der Umgebung dieses Fensters, sofort und nach jeder Änderung. */
   watch: message('environment-file.watch', { in: none, reads: true }),
+  unwatch: message('environment-file.unwatch', { in: none, reads: true }),
   state: event('environment-file.state', v.object({ revision: v.number(), state })),
   /** Die Felder einer neuen Datei aus dem, was im Ordner liegt. Liest nur. */
   proposal: request('environment-file.proposal', { in: none, out: v.union([fields, reason]), reads: true }),

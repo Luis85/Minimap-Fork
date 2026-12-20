@@ -41,14 +41,14 @@ export const useEnvironmentFileStore = defineStore('environment-file', () => {
       if (--users === 0) {
         stop?.()
         stop = undefined
+        api.environmentFile.unwatch()
       }
     }
   }
 
-  async function proposal(): Promise<EnvironmentFields | undefined> {
+  async function proposal(): Promise<EnvironmentFields | { reason: EnvironmentWriteReason } | undefined> {
     try {
-      const result = await api.environmentFile.proposal()
-      return 'reason' in result ? undefined : result
+      return await api.environmentFile.proposal()
     } catch (error) {
       reportError('ENVIRONMENT.md vorschlagen', error)
       return undefined

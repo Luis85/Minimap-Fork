@@ -98,6 +98,45 @@ describe('Einstellungen › Ordner › ENVIRONMENT.md', () => {
     expect(wrapper.get<HTMLInputElement>('input[name="name"]').element.value).toBe('Nordlicht')
   })
 
+  it('ein geänderter Entwurf speichert gegen seinen eigenen Stand, nicht gegen einen neueren von außen', async () => {
+    const { wrapper, api } = await section(VALID)
+    await wrapper.get('input[name="backlog"]').setValue('tickets')
+    api.emit('environmentFile.state', {
+      revision: 2,
+      state: { ...VALID, fields: { ...VALID.fields, name: 'Anders' }, version: 'v2' }
+    })
+    await flushPromises()
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(api.environmentFile.preview).toHaveBeenCalledWith({
+      fields: { ...VALID.fields, backlog: 'tickets' },
+      version: 'v1'
+    })
+  })
+
+  it('ein Stand, der dem Entwurf entspricht, wird sein neuer Stand (nach dem eigenen Speichern)', async () => {
+    const { wrapper, api } = await section(VALID)
+    await wrapper.get('input[name="backlog"]').setValue('tickets')
+    api.emit('environmentFile.state', {
+      revision: 2,
+      state: { ...VALID, fields: { ...VALID.fields, backlog: 'tickets' }, version: 'v2' }
+    })
+    await flushPromises()
+    await wrapper.get('input[name="name"]').setValue('Polarlicht')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(api.environmentFile.preview).toHaveBeenLastCalledWith({
+      fields: { ...VALID.fields, backlog: 'tickets', name: 'Polarlicht' },
+      version: 'v2'
+    })
+  })
+
+  it('beim Verschwinden meldet der Abschnitt die Beobachtung ab', async () => {
+    const { wrapper, api } = await section(VALID)
+    wrapper.unmount()
+    expect(api.environmentFile.unwatch).toHaveBeenCalledTimes(1)
+  })
+
   it('ohne offenen Ordner nur das Wort', async () => {
     const api = createFakeApi()
     const pinia = createPinia()

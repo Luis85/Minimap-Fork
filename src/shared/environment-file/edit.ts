@@ -5,7 +5,7 @@
  */
 import { isMap, isSeq, parseDocument, type Document } from 'yaml'
 import { splitHead } from '../frontmatter'
-import { DOC_KEYS, ENVIRONMENT_VERSION, type EnvironmentFields } from './model'
+import { DOC_KEYS, ENVIRONMENT_VERSION, type EnvironmentFields, type FieldKey } from './model'
 
 const eolOf = (source: string): string => (source.includes('\r\n') ? '\r\n' : '\n')
 
@@ -23,11 +23,11 @@ function put(document: Document, path: string[], value: unknown): void {
 }
 
 /** Wo jedes Feld im Dokument steht und welchen Wert es bekommt. */
-const placed = (fields: EnvironmentFields): [string[], unknown][] => [
-  [['name'], fields.name],
-  [['backlog'], fields.backlog],
-  [['setup'], fields.setup],
-  ...DOC_KEYS.map((key): [string[], unknown] => [['docs', key], fields.docs[key] ?? null])
+const placed = (fields: EnvironmentFields): [FieldKey, string[], unknown][] => [
+  ['name', ['name'], fields.name],
+  ['backlog', ['backlog'], fields.backlog],
+  ['setup', ['setup'], fields.setup],
+  ...DOC_KEYS.map((key): [FieldKey, string[], unknown] => ['docs', ['docs', key], fields.docs[key] ?? null])
 ]
 
 /** Das Dokument, wenn es sich lesen lässt und ein Abschnitt (oder leer) ist. */
@@ -37,14 +37,28 @@ function documentOf(yaml: string): Document | undefined {
   return document.contents === null || isMap(document.contents) ? document : undefined
 }
 
-/** Die Felder im YAML-Text. `undefined`, wenn der Text sich nicht als Dokument lesen lässt. */
-function editedYaml(yaml: string, fields: EnvironmentFields): string | undefined {
+/** Ein `docs`, das kein Abschnitt ist (leer oder ein Wort), weicht den Pfaden, die der Nutzer setzt. */
+function dropUnlessMap(document: Document): void {
+  if (document.has('docs') && !isMap(document.get('docs', true))) document.delete('docs')
+}
+
+/** Ein `docs` ohne Einträge fällt weg. */
+function dropEmptyDocs(document: Document): void {
+  const docs: unknown = document.get('docs', true)
+  if (isMap(docs) && docs.items.length === 0) document.delete('docs')
+}
+
+/**
+ * Die Felder im YAML-Text. `undefined`, wenn der Text sich nicht als Dokument lesen lässt. Felder in `keep` bleiben,
+ * wie sie stehen: ein ungültig gelesenes Feld, das der Nutzer nicht gesetzt hat, löscht Minimap nicht.
+ */
+function editedYaml(yaml: string, fields: EnvironmentFields, keep: readonly FieldKey[] = []): string | undefined {
   const document = documentOf(yaml)
   if (!document) return undefined
   if (!document.has('version')) document.set('version', ENVIRONMENT_VERSION)
-  for (const [path, value] of placed(fields)) put(document, path, value)
-  const docs: unknown = document.get('docs', true)
-  if (isMap(docs) && docs.items.length === 0) document.delete('docs')
+  if (!keep.includes('docs')) dropUnlessMap(document)
+  for (const [key, path, value] of placed(fields)) if (!keep.includes(key)) put(document, path, value)
+  dropEmptyDocs(document)
   return document.toString({ lineWidth: 0 }).replace(/\n$/, '')
 }
 
@@ -52,10 +66,14 @@ function editedYaml(yaml: string, fields: EnvironmentFields): string | undefined
  * Der Text der Datei mit diesen Feldern. `undefined`, wenn ihre Frontmatter fehlt oder sich nicht lesen lässt:
  * Dann schreibt Minimap nicht, damit nichts verloren geht.
  */
-export function withFields(source: string, fields: EnvironmentFields): string | undefined {
+export function withFields(
+  source: string,
+  fields: EnvironmentFields,
+  keep: readonly FieldKey[] = []
+): string | undefined {
   const head = splitHead(source)
   if (!head) return undefined
-  const yaml = editedYaml(head.yaml, fields)
+  const yaml = editedYaml(head.yaml, fields, keep)
   if (yaml === undefined) return undefined
   const eol = eolOf(source)
   const bom = source.startsWith('\uFEFF') ? '\uFEFF' : ''

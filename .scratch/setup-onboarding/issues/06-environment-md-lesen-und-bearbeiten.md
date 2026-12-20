@@ -38,3 +38,15 @@ Behoben in `47e550bfd` (Vorlage mit `satisfies`). Danach lokal: `npm run typeche
 **20. Dezember 2026, CI auf `9c768d2b3` rot:** „Unit-Tests (Linux, 2/3)“, „Plattform (macos)“ und „Plattform-Tests (windows, 2/2)“, je vier Fälle in `SidePanel.settings.test.ts` (die Liste der Gruppen kannte „Ordner“ nicht: `expected … to have a length of 8 but got 9`, `aria-expanded` an der falschen Gruppe). Die Liste und die Stellen der Gruppen sind nachgezogen; lokal 11 von 11 grün.
 
 **20. Dezember 2026, CI auf `4e0252fe5` rot:** nur „Plattform-Tests (windows, 1/2)“, `work-context-events.test.ts` › „hebt eine Datei der Fassung vor Ticket 62 an …“: `TestTimeoutError: Test timed out in 5000ms` (8076 ms). Nicht von dieser Änderung; der Fall bekommt wie sein Geschwister in `work-context-sources.test.ts` 30 s.
+
+**20. Dezember 2026, Review vor dem Merge:** Behoben, je mit Test:
+
+- Ein leeres oder einfaches `docs` warf beim Speichern (`Expected YAML collection at docs`); jetzt weicht es den gesetzten Pfaden.
+- Ein geänderter Entwurf speicherte gegen den neueren Stand von außen und nahm dessen Änderung still zurück; jetzt speichert er gegen den Stand, auf dem er beruht, und bekommt `changed`.
+- Ein ungültig gelesenes Feld, das der Entwurf leer lässt, löschte das Speichern; jetzt bleibt es in der Datei.
+- Der Abschnitt meldete die Beobachtung beim Verschwinden nur im Fenster ab; jetzt endet sie auch im Hauptprozess (`environment-file.unwatch`).
+- Der Hauptprozess schrieb in eine ungültige Datei (Alias, andere Fassung), wenn das Fenster es versuchte; jetzt `invalid-head`.
+- Jeder Lesefehler hieß „Verweis nach außen“; jetzt `too-large` oder `unreadable`, `outside` nur für Verweise.
+- Eine Frontmatter nur mit Kommentaren gilt als leer und gültig; „Anlegen …“ ohne Ordner nennt den Grund.
+
+Offen und klein: `eolOf` macht eine LF-Frontmatter zu CRLF, wenn nur der Text CRLF hat.

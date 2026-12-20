@@ -119,6 +119,27 @@ Text, der bleibt.
   })
 })
 
+describe('withFields bei ungültigen Feldern', () => {
+  it('ein leeres oder einfaches docs weicht gesetzten Pfaden, statt zu werfen', () => {
+    for (const docs of ['docs:\n', 'docs: wiki\n']) {
+      const source = '---\nversion: 1\n' + docs + '---\n'
+      const fields = { ...EMPTY_FIELDS, docs: { product: 'PRODUCT.md' } }
+      expect(withFields(source, fields)).toBe('---\nversion: 1\ndocs:\n  product: PRODUCT.md\n---\n')
+    }
+  })
+
+  it('Felder in keep bleiben, wie sie stehen', () => {
+    const source = '---\nversion: 1\nname: /absolut\ndocs: wiki\n---\n'
+    expect(withFields(source, { ...EMPTY_FIELDS, backlog: '.scratch' }, ['name', 'docs'])).toBe(
+      '---\nversion: 1\nname: /absolut\ndocs: wiki\nbacklog: .scratch\n---\n'
+    )
+  })
+
+  it('eine Frontmatter nur mit Kommentaren ist leer und gültig', () => {
+    expect(readEnvironmentText('---\n# nur ein Kommentar\n---\n')).toMatchObject({ kind: 'ok', invalid: [] })
+  })
+})
+
 describe('fieldsValid', () => {
   it('prüft mit denselben Schemas wie das Lesen', () => {
     expect(fieldsValid({ ...EMPTY_FIELDS, name: 'A', backlog: '.scratch' })).toBe(true)

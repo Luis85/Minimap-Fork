@@ -41,6 +41,8 @@ function headData(source: string): { data: Record<string, unknown> } | { problem
     const document = parseDocument(head.yaml, { uniqueKeys: true })
     if (document.errors.length) return { problem: 'unreadable' }
     const data: unknown = document.toJS({ maxAliasCount: 0 })
+    // Nur Kommentare ergeben `null`: eine leere Frontmatter, wie beim Schreiben.
+    if (data === null || data === undefined) return { data: {} }
     return isRecord(data) ? { data } : { problem: 'unreadable' }
   } catch {
     return { problem: 'unreadable' }

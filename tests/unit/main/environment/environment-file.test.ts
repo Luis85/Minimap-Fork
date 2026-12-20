@@ -64,6 +64,15 @@ describe('ENVIRONMENT.md beobachten', () => {
     expect(parts.watcher.watches.map((watch) => watch.closed)).toEqual([true, false])
     await vi.waitFor(() => expect(parts.states.at(-1)?.state).toEqual({ state: 'missing' }), settle)
   })
+
+  it('unwatch beendet Wächter und Lesen des Fensters', async () => {
+    const parts = setUp({})
+    ended = parts.page
+    parts.environmentFile.watch(ROOT, parts.page)
+    await vi.waitFor(() => expect(parts.states).toHaveLength(1), settle)
+    parts.environmentFile.unwatch(parts.page)
+    expect(parts.watcher.watches.map((watch) => watch.closed)).toEqual([true])
+  })
 })
 
 describe('ENVIRONMENT.md schreiben', () => {
@@ -124,5 +133,35 @@ describe('ENVIRONMENT.md schreiben', () => {
       reason: 'invalid-head'
     })
     expect(parts.text()).toBe('# Nur Text\n')
+  })
+
+  /** Liest den Stand des Fensters und gibt seine Fassung. */
+  async function versionOf(parts: ReturnType<typeof setUp>): Promise<string | null> {
+    ended = parts.page
+    parts.environmentFile.watch(ROOT, parts.page)
+    await vi.waitFor(() => expect(parts.states).toHaveLength(1), settle)
+    const read = parts.states[0]?.state
+    return read && read.state !== 'missing' ? read.version : null
+  }
+
+  it('eine ungültige Datei (Alias, andere Fassung) schreibt es nicht, auch mit ihrer Fassung', async () => {
+    for (const head of ['name: &a Nord\nbacklog: *a\n', 'version: 2\nname: Nord\n']) {
+      const file = '---\n' + head + '---\n'
+      const parts = setUp({ 'ENVIRONMENT.md': file })
+      const version = await versionOf(parts)
+      const change = { fields: { ...EMPTY_FIELDS, name: 'Süd' }, version }
+      expect(await parts.environmentFile.save(ROOT, change)).toEqual({ reason: 'invalid-head' })
+      expect(parts.text()).toBe(file)
+      scopes.endScopeOf(parts.page)
+    }
+  })
+
+  it('ein ungültig gelesenes Feld, das der Entwurf leer lässt, bleibt in der Datei', async () => {
+    const long = 'x'.repeat(250)
+    const parts = setUp({ 'ENVIRONMENT.md': '---\nversion: 1\nname: ' + long + '\n---\n' })
+    const version = await versionOf(parts)
+    const change = { fields: { ...EMPTY_FIELDS, setup: ['npm install'] }, version }
+    expect(await parts.environmentFile.save(ROOT, change)).toEqual({ ok: true })
+    expect(parts.text()).toBe('---\nversion: 1\nname: ' + long + '\nsetup:\n  - npm install\n---\n')
   })
 })
