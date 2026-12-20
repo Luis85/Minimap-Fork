@@ -42,7 +42,8 @@ export const systemMonitorPlugin = definePlugin({
   events: defineEvents('system-monitor', {
     'pressure-changed': {
       summary: 'The memory pressure of the system changed to normal, high or critical.',
-      payload: { level: { type: 'choice', options: PRESSURE_LEVELS } }
+      payload: { level: { type: 'choice', options: PRESSURE_LEVELS } },
+      example: { level: 'high' }
     }
   }),
   // Ein eigener Knopf im Ribbon, am Ende (systemmonitor/04): Seine Seite ist die Übersicht, ohne Liste und ohne

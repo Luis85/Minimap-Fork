@@ -30,7 +30,8 @@ function problems(plugin: { readonly id: string; readonly events?: readonly { re
 }
 
 const base = { contract: {}, messages: { de: {}, en: {} }, settings: {}, menuCommands: {}, pages: {} }
-const event = <const N extends string>(name: N) => coreEvent(name, 'Something happened.', { result: v.picklist(['a']) })
+const event = <const N extends string>(name: N) =>
+  coreEvent(name, 'Something happened.', { result: v.picklist(['a']) }, { result: 'a' })
 
 describe('Ereignisse der Kern-Erweiterungen: Regeln für jeden Eintrag von corePlugins', () => {
   it.each(corePlugins.map((plugin) => [plugin.id, plugin] as const))('%s', (_id, plugin) => {

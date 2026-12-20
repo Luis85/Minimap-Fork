@@ -18,11 +18,13 @@ export const inboxEvents = [
   coreEvent(
     'inbox.message-received',
     'A new message arrived in the inbox of an environment, from an agent, a human or a workflow.',
-    { environment, message, from: v.picklist(INBOX_SENDERS) }
+    { environment, message, from: v.picklist(INBOX_SENDERS) },
+    { environment: '/projects/demo', message: '0b6f3d2e-8a41-4c5d-9e7f-1a2b3c4d5e6f', from: 'agent' }
   ),
   coreEvent(
     'inbox.message-answered',
     'A question or decision request in the inbox of an environment got its answer; message names the question.',
-    { environment, message }
+    { environment, message },
+    { environment: '/projects/demo', message: '0b6f3d2e-8a41-4c5d-9e7f-1a2b3c4d5e6f' }
   )
 ] as const

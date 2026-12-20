@@ -32,10 +32,24 @@ export interface CoreEventEntry<Name extends string = string, Payload = unknown>
   /** Ein Satz, was geschah; er steht im Manifest als `description` und daraus im Katalog der Doku. */
   readonly summary: string
   readonly payload: v.GenericSchema<unknown, Payload>
+  /**
+   * Eine Nutzlast als Beispiel (architecture/126): Sie steht in `list_events` und im Katalog der Doku, und
+   * `tests/lint/ereignisse-des-kerns.test.ts` prüft sie gegen `payload`, damit sie nicht veraltet.
+   */
+  readonly example: Readonly<Record<string, unknown>>
 }
 
 /** Ein Name `<bereich>.<was-geschah>`, beide Teile in kebab-case. */
 export const CORE_EVENT_NAME = /^[a-z]+(?:-[a-z]+)*\.[a-z]+(?:-[a-z]+)*$/
+
+/**
+ * Ein Feld der Nutzlast heißt wie die des Kerns: klein beginnend, Buchstaben und Ziffern (`sessionId`). Hier und nicht
+ * in `./extension.ts`, damit der Filter `where` (`./where.ts`) ohne den Katalog auskommt (architecture/126).
+ */
+export const PAYLOAD_KEY = /^[a-z][A-Za-z0-9]{0,39}$/
+
+/** So viele Felder hat eine Nutzlast höchstens. */
+export const PAYLOAD_FIELDS = 20
 
 /** Ein Steuerzeichen (C0 und C1, auch Zeilenumbrüche). */
 const isControl = (code: number): boolean => code < 0x20 || (code >= 0x7f && code <= 0x9f)
@@ -58,12 +72,14 @@ export const eventTime = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 /**
  * Ein Ereignis des Kerns. Der Kanal ist sein Name; alle Arten von Verbindungen
  * dürfen es abonnieren (Q30). `summary` ist ein englischer Satz (erweiterungen/20): Er steht im Manifest, in `list_events`
- * und im Katalog der Doku, wie die Beschreibungen der MCP-Werkzeuge.
+ * und im Katalog der Doku, wie die Beschreibungen der MCP-Werkzeuge. `example` ist eine Nutzlast, wie sie vorkommen
+ * kann (architecture/126): erfundene Kennungen, kein Pfad eines echten Rechners; Marken schreibt man als Text.
  */
 export function coreEvent<const Name extends string, const Entries extends v.ObjectEntries>(
   name: Name,
   summary: string,
-  entries: Entries
+  entries: Entries,
+  example: v.InferInput<v.ObjectSchema<Entries, undefined>>
 ): CoreEventEntry<Name, v.InferOutput<v.ObjectSchema<Entries, undefined>>> {
   const payload = v.object(entries)
   const value = v.pipe(
@@ -79,7 +95,8 @@ export function coreEvent<const Name extends string, const Entries extends v.Obj
     role: undefined,
     name,
     summary,
-    payload
+    payload,
+    example: example as Readonly<Record<string, unknown>>
   }
 }
 

@@ -16,10 +16,15 @@ export const eventProbe = definePlugin({
   menuCommands: {},
   pages: {},
   events: [
-    coreEvent('probe.done', 'A probe finished its work.', {
-      environment,
-      result: v.picklist(['passed', 'failed'])
-    })
+    coreEvent(
+      'probe.done',
+      'A probe finished its work.',
+      {
+        environment,
+        result: v.picklist(['passed', 'failed'])
+      },
+      { environment: '/projects/demo', result: 'passed' }
+    )
   ]
 })
 
