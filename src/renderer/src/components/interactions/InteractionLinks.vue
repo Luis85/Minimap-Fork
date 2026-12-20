@@ -8,10 +8,9 @@ import { computed, ref } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { LinkTarget } from '../../../../shared/interactions/links'
 import { useMessages } from '../../composables/use-i18n'
+import { useLinkBoard } from '../../composables/use-link-board'
 import { linksOfItem, targetLabel } from '../../interactions/board-links'
 import { useInteractionLinksStore } from '../../stores/interaction-links'
-import { useSessionsStore } from '../../stores/sessions'
-import { useWorkflowStateStore } from '../../stores/workflow-state'
 import AppIcon from '../ui/AppIcon.vue'
 import InteractionLinkDialog from './InteractionLinkDialog.vue'
 
@@ -19,10 +18,7 @@ const props = defineProps<{ item: FrameItem; locked?: boolean }>()
 
 const t = useMessages()
 const store = useInteractionLinksStore()
-const workflow = useWorkflowStateStore()
-const sessions = useSessionsStore()
-// Mit den Sessions zählt eine frühere ID der Session (`replaces`) wie die heutige.
-const board = computed(() => ({ tickets: workflow.tickets, features: workflow.features, sessions: sessions.sessions }))
+const board = useLinkBoard()
 const picking = ref(false)
 
 const links = computed(() => linksOfItem(props.item, store.manual[props.item.interactionId], board.value))
