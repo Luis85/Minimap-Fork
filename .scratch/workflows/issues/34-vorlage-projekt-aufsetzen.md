@@ -17,6 +17,8 @@ Plan: [workflows-als-skills](../specs/workflows-als-skills.md) · S14 (a) · Ein
 
 ## Comments
 
+20.12.2026 · Entscheidung S23 im Plan: Dienstaufgaben mit `<Platzhalter>`-Befehlen und Abschluss „Befehlsresultat“.
+
 20.12.2026 · Manuelle Prüfung nach workflows/29 und 32 (Person, nicht Abnahmekriterium): die Vorlage veröffentlichen, als Skill speichern und ihm in einem frischen Klon mit einem Agenten ohne Minimap folgen.
 
 20.12.2026 · Übergabe an den Autopilot.

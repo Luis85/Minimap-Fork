@@ -31,4 +31,6 @@ Plan: [workflows-als-skills](../specs/workflows-als-skills.md) · S2, S3, S5–S
 
 ## Comments
 
+20.12.2026 · Entscheidungen S21 (Schleife: immer Hinweis „Grenze setzen“, Fall „mit Grenze“ entfällt) und S22 (Optionen: annehmen, ablehnen, überarbeiten, Felder) im Plan. Gerüsttexte des Skills kommen bewusst aus dem Katalog (S10), als Ausnahme zur Regel, dass an Agenten gesendeter Text nicht aus dem Katalog stammt (`.scratch/app-rahmen/specs/i18n.md` Abschnitt 3).
+
 20.12.2026 · Übergabe an den Autopilot.
