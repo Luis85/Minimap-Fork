@@ -6,6 +6,10 @@
  *
  * Ob eine genannte Datei in der Umgebung liegt, fragt die Ansicht einmal je Fassung beim Hauptprozess
  * (`explorer.existingFiles`, nur Vorhandensein, kein Inhalt); bis zur Antwort heißt der Beleg „Wird geprüft“.
+ *
+ * Ticket 31: Vergleich mit einer früheren Fassung (`ReportCompare`) und, wenn der Bericht ein Ticket nennt, Auswahl und
+ * Anmerkungen für den Folgeauftrag. Die Auswahl (`picks`) hängt am Befund und bleibt bei jedem Filterwechsel; die
+ * Vorschau nimmt alle gewählten, auch ausgeblendete. Eine neue Fassung behält die Auswahl je ID.
  */
 import { computed, nextTick, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import type { EntryPath } from '../../../../shared/brands'
@@ -20,10 +24,21 @@ import {
   stateCounts,
   type FoundFiles
 } from '../../interactions/report-view'
+import {
+  hiddenPicks,
+  pickOf,
+  ticketPicks,
+  withPick,
+  type FindingPick,
+  type Picks
+} from '../../interactions/report-picks'
 import ReportChart from './ReportChart.vue'
 import ReportChecks from './ReportChecks.vue'
+import ReportCompare from './ReportCompare.vue'
 import ReportEvidence from './ReportEvidence.vue'
+import ReportPick from './ReportPick.vue'
 import ReportTable from './ReportTable.vue'
+import ReportTicket from './ReportTicket.vue'
 
 const props = defineProps<{ item: FrameItem; locked?: boolean }>()
 
@@ -41,6 +56,20 @@ const shown = computed(() => rows.value.filter((row) => matchesFilter(row, filte
 const groups = computed(() => stateCounts(shown.value))
 const row = computed(() => rows.value.find((each) => each.finding.id === selected.value))
 const evidenced = computed(() => rows.value.filter((each) => each.state === 'evidenced').length)
+const picks = shallowRef<Picks>(new Map())
+const ticket = computed(() => report.value?.ticket)
+const chosen = computed(() => (report.value ? ticketPicks(picks.value, report.value) : []))
+const hidden = computed(() =>
+  report.value
+    ? hiddenPicks(
+        picks.value,
+        report.value,
+        shown.value.map((each) => each.finding.id)
+      )
+    : 0
+)
+
+const change = (id: string, next: Partial<FindingPick>) => (picks.value = withPick(picks.value, id, next))
 
 /** Fragt je Fassung, welche genannten Dateien in der Umgebung liegen; eine spätere Fassung verwirft die Antwort. */
 watch(
@@ -101,10 +130,20 @@ async function select(id: string, focus = true): Promise<void> {
       </div>
     </div>
     <p v-if="!shown.length" class="note">{{ t.noneShown }}</p>
-    <ReportTable v-else-if="view === 'table'" :rows="shown" :selected="selected" @select="select" />
+    <ReportTable
+      v-else-if="view === 'table'"
+      :rows="shown"
+      :selected="selected"
+      :picks="ticket ? picks : undefined"
+      @select="select"
+      @pick="(id, picked) => change(id, { picked })"
+    />
     <ReportChart v-else :groups="groups" :rows="shown" :selected="selected" @select="select" />
     <ReportEvidence v-if="row" ref="evidence" :row="row" />
+    <ReportPick v-if="row && ticket" :id="row.finding.id" :pick="pickOf(picks, row.finding.id)" @change="change" />
     <ReportChecks v-if="report.checks?.length" :checks="report.checks" :rows="rows" @select="select" />
+    <ReportCompare :item="item" />
+    <ReportTicket v-if="ticket" :item="item" :path="ticket" :picks="chosen" :hidden="hidden" />
   </section>
 </template>
 
