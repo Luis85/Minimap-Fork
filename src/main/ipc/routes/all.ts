@@ -46,7 +46,7 @@ import { routeAutopilot } from './autopilot'
 import { routeClipboard } from './clipboard'
 import { disposeAll } from '../../lifecycle'
 import { mainPlugins, type PluginPorts } from '../plugins'
-import type { PluginContributions } from '../plugins/contributions'
+import type { CoreContributions } from '../plugins/contributions'
 import type { ExtensionTools } from '../plugins/extension-tools'
 import { switchMainPlugins } from '../plugins/switch'
 import { createSwitchOff } from '../plugins/switch-off'
@@ -214,7 +214,7 @@ export interface RouteDependencies {
    * Der Behälter für die Beiträge der Erweiterungen zu Diensten des Kerns (erweiterungen/05), dazu die Zustellung
    * für den Workflow (erweiterungen/18).
    */
-  contributions?: Pick<PluginContributions, 'add' | 'agentDelivery' | 'runningWorkOf' | 'reviewInbox' | 'handoverInbox'>
+  contributions?: CoreContributions
 }
 
 function setupPolicy(parts: Pick<RouteDependencies, 'providers' | 'policy'>) {
