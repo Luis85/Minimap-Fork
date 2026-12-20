@@ -17,6 +17,7 @@
  */
 import type { EntryPath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
+import type { SharedCopy } from '../../shared/interactions/project-content'
 
 export type PackageReason = 'missing' | 'outside' | 'too-large' | 'failed'
 
@@ -122,6 +123,8 @@ export interface InteractionFileCopies {
 /** Die freigegebenen Kopien je Gast für das Schema der Gäste (Ticket 10): Ordner und je Datei-ID der Typ. */
 export interface GuestCopies {
   of(instance: string): { root: string; types: ReadonlyMap<string, string> } | undefined
+  /** Die Projektinhalte mit Art (Ticket 19), die die Seite über `minimap.file(id)` bekommt; ohne keine. */
+  shared?(instance: string): Readonly<Record<string, SharedCopy>> | undefined
   read: InteractionFileCopies['read']
   /** Der Gast der Instanz ist weg: Seine Kopien enden. */
   released(instance: string): void

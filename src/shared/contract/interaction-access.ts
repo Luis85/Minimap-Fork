@@ -10,6 +10,7 @@ import { ACTIVATION_CHOICES } from '../interactions/activation'
 import { FILE_DECISIONS, type FileAccessItem } from '../interactions/file-access'
 import { counterSchema, interactionIdSchema, localIdSchema } from '../interactions/ids'
 import { NETWORK_FAILURES, NETWORK_METHODS, type NetworkAccessItem } from '../interactions/network-access'
+import { PROJECT_CONTENT_KINDS } from '../interactions/project-content'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { event, none, request, schemaOf } from './define'
 
@@ -28,6 +29,7 @@ const refused = v.object({ reason: v.picklist(['no-environment', 'unsaved']) })
 const fileItem = schemaOf<FileAccessItem>()(
   v.object({
     id: localIdSchema,
+    kind: v.exactOptional(v.picklist(PROJECT_CONTENT_KINDS)),
     path: v.pipe(v.string(), v.maxLength(1_024)),
     purpose: v.pipe(v.string(), v.maxLength(200)),
     decision: v.picklist([...FILE_DECISIONS, 'ask']),

@@ -105,9 +105,10 @@ describe('Checkpoint des Gastes (agent-driven-interactions/09)', () => {
 })
 
 describe('Das SDK im Gast', () => {
-  it('bietet select, request, saveState, restoreState und response, eingefroren; select und request ohne Rückgabe', () => {
+  it('bietet select, request, saveState, restoreState, response und file, eingefroren; select und request ohne Rückgabe', () => {
     const { sent, minimap } = sdkWith(true)
     expect(Object.keys(Object.getOwnPropertyDescriptors(minimap)).sort()).toEqual([
+      'file',
       'request',
       'response',
       'restoreState',
@@ -165,6 +166,25 @@ describe('Das SDK im Gast', () => {
     }
     const withAnswer = `<script>${guestSdkSource(undefined, { stand: answer })}</script><p>x</p>`
     expect(withGuestSdk('<p>x</p>', undefined, { stand: answer })).toBe(withAnswer)
+  })
+
+  it('file gibt einen freigegebenen Projektinhalt als Kopie, sonst not-granted (Ticket 19)', async () => {
+    const ticket = { kind: 'ticket', path: '.scratch/a/issues/19-a.md', text: '# 19\n</script><b>' } as const
+    const image = { kind: 'image', path: 'docs/a.png', url: 'minimap-interaction://files/bild' } as const
+    const source = guestSdkSource(undefined, undefined, { ticket, bild: image })
+    expect(source).not.toContain('</script')
+    const { minimap } = sdkWith(true, source)
+    const first = await minimap?.['file']?.('ticket')
+    expect(first).toEqual({ ok: true, ...ticket })
+    expect(first).not.toBe(await minimap?.['file']?.('ticket'))
+    await expect(minimap?.['file']?.('bild')).resolves.toEqual({ ok: true, ...image })
+    for (const id of ['erfunden', 'toString', '__proto__', 42]) {
+      await expect(minimap?.['file']?.(id), String(id)).resolves.toEqual({ ok: false, reason: 'not-granted' })
+    }
+    const empty = sdkWith(true)
+    await expect(empty.minimap?.['file']?.('ticket')).resolves.toEqual({ ok: false, reason: 'not-granted' })
+    const withFile = `<script>${guestSdkSource(undefined, undefined, { ticket })}</script><p>x</p>`
+    expect(withGuestSdk('<p>x</p>', undefined, undefined, { ticket })).toBe(withFile)
   })
 
   it('hält Nachrichten, bis die Bindung kommt, in der Reihenfolge und begrenzt', () => {

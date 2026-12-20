@@ -385,6 +385,27 @@ describe('Dateien des Pakets über das eigene Schema', () => {
     expect(network.released).toHaveBeenCalledWith('int-1')
   })
 
+  it('gibt dem SDK die freigegebenen Projektinhalte der Instanz mit, sonst keine (Ticket 19)', async () => {
+    const files = fakeFiles(new TextEncoder().encode('<!doctype html><p>x</p>'))
+    const ticket = { kind: 'ticket', path: '.scratch/a/issues/19-a.md', text: '# 19' } as const
+    const copies = {
+      of: () => undefined,
+      shared: vi.fn((instance: string) => (instance === 'int-1' ? { ticket } : undefined)),
+      read: vi.fn(),
+      released: vi.fn()
+    }
+    const policy = createInteractionPolicy({ files, proxy: { port: async () => 47_000 }, proposals: vi.fn(), copies })
+    const { session, handlers } = fakeSession()
+    policy.partitionOf(owner, page)
+    await policy.prepareSession(session as never, page)
+    const serve = handlers['minimap-interaction'] as (request: { url: string }) => Promise<Response>
+    const text = await (await serve({ url: ENTRY_URL })).text()
+    expect(copies.shared).toHaveBeenCalledWith('int-1')
+    expect(text).toBe(`<!doctype html>${withGuestSdk('', undefined, undefined, { ticket })}<p>x</p>`)
+    const plain = await packageResponse(files, 'C:/pakete/p1', 'minimap-interaction://package/index.html')
+    expect(await plain.text()).not.toContain('19-a.md')
+  })
+
   it.each([
     ['zu groß', fakeFiles({ reason: 'too-large' })],
     ['fehlt, ein Verweis, ein harter Link oder ein Ordner', fakeFiles({ reason: 'missing' })]

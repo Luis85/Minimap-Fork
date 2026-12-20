@@ -52,11 +52,12 @@ export function createFileGrants(copies: Pick<InteractionFileCopies, 'locate' | 
   async function items(interaction: Interaction): Promise<FileAccessItem[]> {
     const workdir = workdirOf(interaction)
     return Promise.all(
-      filesOf(interaction).map(async ({ id, path, purpose }) => {
+      filesOf(interaction).map(async ({ id, kind, path, purpose }) => {
         const located = await copies.locate(workdir, path)
         const target = typeof located === 'string' ? located : undefined
         const decision = validGrant(interaction, id, target)?.decision ?? 'ask'
-        return { id, path, purpose, decision, target: typeof located === 'string' ? 'ok' : located.reason }
+        const state = typeof located === 'string' ? 'ok' : located.reason
+        return { id, ...(kind && { kind }), path, purpose, decision, target: state }
       })
     )
   }
