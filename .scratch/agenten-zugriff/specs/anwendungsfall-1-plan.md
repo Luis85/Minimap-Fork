@@ -12,15 +12,14 @@ Am Ende kann:
 
 Nichts davon schreibt in eine Session. Kein Blick wird gespeichert.
 
-**Journey (E2E):** neuer Job `tests/e2e/jobs/18-agenten-sehen-lassen/` nach [docs/howto/e2e-journey.md](../../../docs/howto/e2e-journey.md):
+**Journey (E2E):** im bestehenden Job `tests/e2e/jobs/05-agenten-kontext-geben/` („Agenten Kontext geben“) als neuer Use Case nach [docs/e2e-teststrategie.md](../../../docs/e2e-teststrategie.md) und [docs/howto/e2e-journey.md](../../../docs/howto/e2e-journey.md):
 
 1. Ordner öffnen, Datei öffnen.
-2. Ein Fake-Client fragt `view_show` und bekommt Datei und Zeile.
-3. `view_capture` ergibt `access-pending`.
-4. Der Nutzer erteilt „Sehen“ für 15 Minuten.
-5. `view_capture` liefert ein Bild.
-6. Der Nutzer beendet den Zugriff.
-7. `view_capture` ergibt `access-revoked`.
+2. Ein Fake-Client mit benanntem Client-Token fragt `view_show` und bekommt `access-pending`, weil Fremde immer fragen (Q2).
+3. Der Nutzer erteilt „Sehen“ für 15 Minuten; das schließt „Ansicht“ ein.
+4. `view_show` liefert Datei und Zeile, `view_capture` ein Bild.
+5. Der Nutzer beendet den Zugriff.
+6. `view_capture` ergibt `access-revoked`.
 
 ## Wellen
 
@@ -31,7 +30,7 @@ Nichts davon schreibt in eine Session. Kein Blick wird gespeichert.
 | 2 | [14](../issues/14-katalog-und-mcp-gesicht.md) Katalog und MCP-Server `minimap`, [15](../issues/15-aufrufer-und-token-je-session.md) Aufrufer und Tokens | Tor, Register der Handler, Server; Token je Session, Client-Tokens | 14 und 15 parallel; beide brauchen 07 |
 | 3 | [08](../issues/08-server-app-ansicht.md) `view.windows`, `view.show`, [17](../issues/17-oberflaeche-des-zugriffs.md) Oberfläche des Zugriffs | erste Operationen; Anfrage, Statusleiste, Liste | parallel; 17 braucht 04 |
 | 4 | [09](../issues/09-werkzeug-blick.md) `view.capture`, [16](../issues/16-cli-gesicht-und-lokale-tuer.md) CLI und lokale Tür | Blick; `minimap view …` | parallel; 09 braucht 03 |
-| 5 | [11](../issues/11-native-sessions-blick-und-werkzeuge.md) native Sessions, Journey 18 | API in eigenen Sessions, Bildverweis im Composer; Ende-zu-Ende | danach Prüfung des Ganzen |
+| 5 | [11](../issues/11-native-sessions-blick-und-werkzeuge.md) native Sessions, Journey in Job 05 | API in eigenen Sessions, Bildverweis im Composer; Ende-zu-Ende | danach Prüfung des Ganzen |
 
 Danach kommen, nicht Teil dieses Plans:
 
@@ -55,6 +54,12 @@ Danach kommen, nicht Teil dieses Plans:
 | 09 | Port für die Aufnahme (`src/main/ports/`), Adapter `src/main/adapters/electron/` mit `capturePage`, Frist wie `browser-guest.ts:341` | Rezept [port-mit-adapter.md](../../../docs/howto/port-mit-adapter.md) |
 | 16 | Programm wie `build:inbox` (`scripts/package/inbox-bundle.mjs`, `inbox-sea.mjs`); Tür als Adapter mit Rahmen wie `src/shared/contract/frames.ts`, aber eigene Fassung; Nachtrag zu ADR 0024 | Konformitätssuite der Tür |
 | 11 | `src/renderer/src/sessions/native-references.ts` (Bildverweis), `src/main/adapters/claude-native/request.ts` (`--mcp-config` mit `minimap`) | Studio-Muster für `--mcp-config` |
+
+## Vor dem Start
+
+- **Abschluss der Vorbereitung:** 01 (Grilling) und 02 (ADR) stehen in der Prüfspalte. Erst wenn der Nutzer beide abnimmt und schließt, sind die Bau-Tickets frei.
+- **Spike 03** braucht Windows, macOS und Linux. **Clickdummy 04** braucht die Abnahme des Nutzers. Beide stehen auf `ready-for-human`.
+- **Abhängigkeiten installieren:** Im Worktree dieses Entwurfs fehlte `node_modules`, darum scheiterte `npm run check` gleich am ersten Schritt (siehe Kommentare in 01 und 02). Vor dem Bau: `npm install` im Worktree der Umsetzung, unter Windows mit Junction nach der Regel im Gedächtnis des Projekts.
 
 ## Regeln für die Umsetzung
 

@@ -31,3 +31,4 @@ stage: verify
 ## Comments
 
 - 2026-12-20: Gegrillt, alle Vorschläge angenommen; Q3 (Client-Token) und Q12 (Studio nach Spike) wie vorgeschlagen. Ergebnis in [ADR 0034](../../../docs/adr/0034-agenten-api-nach-anwendungsfaellen.md).
+- 2026-12-20: `npm run check` (mit `MINIMAP_TEST_WORKERS=4`) scheiterte am ersten Schritt (Abhängigkeiten): In diesem Worktree fehlt `node_modules`, `npm error missing: happy-dom@21.0.4 … vue@3.5.47`, Exitcode 1. Die Änderung ist nur Markdown; die Kriterien sind manuell belegt. Kein CI-Lauf, nichts gepusht.

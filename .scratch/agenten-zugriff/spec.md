@@ -20,7 +20,7 @@ Minimap soll ein gemeinsames Werkzeug für drei Arten von Beteiligten sein: den 
 Festgehalten in [ADR 0034](../../docs/adr/0034-agenten-api-nach-anwendungsfaellen.md). Ticket [01](issues/01-grilling-zugriff.md).
 
 - **Q1 Wörter (D1):** Ein Minimap-Agent ist eine stabile Identität. Der Chat ist das Gespräch zwischen Mensch und Agent in der Oberfläche. Eine Session ist die technische Ausführung beim Anbieter, und ein Chat kann mehrere haben. Der Faden der Inbox geht im Chat auf.
-- **Q2 Ansicht ohne Rückfrage (D2, E3):** Eigene Agenten lesen die Ansicht ohne Frage. Ist „Seite mitsenden“ aus, ist auch `view.show` für diesen Chat aus. Fremde Agenten fragen immer.
+- **Q2 Ansicht ohne Rückfrage (D2, E3):** Eigene Agenten lesen die Ansicht ohne Frage. Ist „Seite mitsenden“ in einem Fenster aus, liest kein eigener Agent dessen Ansicht. Der Schalter gilt je Fenster, wie heute (Nachfrage). Fremde Agenten fragen immer.
 - **Q3 Fremde Agenten (D3):** Ein benanntes Client-Token, das der Nutzer einmal erteilt und einzeln widerruft (`minimap auth`). Es gilt für CLI und MCP.
 - **Q4 Lokale Tür (D4):** eine eigene versionierte Tür (Socket oder Named Pipe nur für den Nutzer). Sie spricht nur den Katalog mit `AGENT_API_VERSION` und läuft unabhängig vom Endpunkt. Das beantwortet architecture/116 für die CLI.
 - **Q5 Programm der CLI (D5):** ein eigenes schlankes Programm (Node SEA).
@@ -32,10 +32,10 @@ Festgehalten in [ADR 0034](../../docs/adr/0034-agenten-api-nach-anwendungsfaelle
 - **Q11 Fenster (E6):** das zuletzt fokussierte Fenster der Umgebung des Aufrufers. `view.windows` nennt alle. Ohne Umgebung `no-window`.
 - **Q12 Studio im Blick (E7):** nach Spike 03. Fehlt der Inhalt des Studios, kommt der Blick erst ohne ihn und mit einem Vermerk im Ergebnis. `check_capture` bleibt.
 - **Q13 Name (E8):** `minimap` (Q6).
-- **Q14 Native Sessions (E9):** bekommen die API über MCP und CLI mit dem Token je Session.
+- **Q14 Native Sessions (E9, Nachfrage):** bekommen die API über MCP und CLI mit dem Token je Session. Claude bekommt den Server `minimap` über `--mcp-config`, wobei `--strict-mcp-config` bleibt; Codex über die Konfiguration seines App Servers. Dazu `MINIMAP_AGENT_TOKEN` in der Umgebung.
 - **Q15 Schutz vor Aufnahmen (E10):** keiner.
 - **Q16 Agenten aus Projektdateien:** untätig, bis der Nutzer sie auf diesem Rechner für eine Revision aktiviert (Minimap-Agenten M10).
-- **Q17 Studio-Server:** bleibt intern (mcp-server Q2 unverändert).
+- **Q17 Studio-Server:** abgeleitet, nicht gefragt: mcp-server Q2 bleibt unverändert, der Server „studio“ bleibt intern.
 
 ## Anforderungen (vom Nutzer, verdichtet)
 

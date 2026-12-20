@@ -18,6 +18,8 @@
   - Prüfung: standard · Test über alle drei Wege · manual
 - [ ] Benannte Client-Tokens: anlegen (Name, Umgebung), auflisten, widerrufen; gespeichert nur als Hash unter den Nutzerdaten (0600); der Token des Rechners allein ergibt keinen Aufrufer mit Zugriff. Anlegen geht nur in der Oberfläche oder mit Bestätigung dort, nie still aus der CLI.
   - Prüfung: review · Test: widerrufenes Token wird abgewiesen, zwei Clients gleichen Namens bleiben getrennt · manual
+- [ ] Ein fremder Client reicht sein Client-Token als Kopfzeile `X-Minimap-Client: ${MINIMAP_CLIENT_TOKEN}` neben dem Token des Rechners; die CLI liest `MINIMAP_CLIENT_TOKEN` aus der Umgebung. Der Eintrag in `.mcp.json` bleibt ohne Geheimnis (ADR 0028), nur mit Variablen.
+  - Prüfung: standard · Test beider Wege, Format-Test des Eintrags · manual
 - [ ] Das Token erscheint nie in Protokoll, Überwachung oder Oberfläche, nur gekürzt.
   - Prüfung: standard · Test der Ausgaben · manual
 

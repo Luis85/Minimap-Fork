@@ -179,7 +179,7 @@ type Glance = ViewSnapshot & { image: { mimeType: 'image/png' | 'image/webp'; wi
 
 ### Zugriff in diesem Anwendungsfall
 
-- **Minimap-Agent:** „Ansicht“ gilt nach E3 ohne Rückfrage, so wie heute die Seite beim Senden mitgeht. Für „Sehen“ fragt Minimap einmal je Agent und Umgebung, dann gilt die Frist. Der Schalter „Seite mitsenden“ im Composer schaltet für den Agenten dieses Chats auch `view.show` ab (Entscheidung D2).
+- **Minimap-Agent:** „Ansicht“ gilt nach E3 ohne Rückfrage, so wie heute die Seite beim Senden mitgeht. Für „Sehen“ fragt Minimap einmal je Agent und Umgebung, dann gilt die Frist. Der Schalter „Seite mitsenden“ gilt je Fenster: Ist er aus, liest kein eigener Agent die Ansicht dieses Fensters (Q2).
 - **Fremder Agent:** jede Stufe nur nach Freigabe, nach D3.
 - **Anzeige:** In der Statusleiste steht als Wort, wer zuletzt gesehen hat („Codex sah vor 1 Min.“), solange eine Freigabe läuft. Ein Klick zeigt die Liste mit „Beenden“ (Ticket 07).
 

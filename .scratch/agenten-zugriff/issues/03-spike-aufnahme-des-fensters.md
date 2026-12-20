@@ -4,7 +4,7 @@
 
 **Type:** research
 
-**Status:** ready-for-agent
+**Status:** ready-for-human — braucht Rechner mit Windows, macOS und Linux
 
 ## Abnahmekriterien
 

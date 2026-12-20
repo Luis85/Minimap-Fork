@@ -6,7 +6,7 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** ready-for-human — Abnahme durch den Nutzer
 
 ## Abnahmekriterien
 

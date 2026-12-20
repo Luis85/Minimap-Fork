@@ -291,7 +291,7 @@ Das Verhalten eines **Minimap-Agenten**: ein Behavior Tree aus Daten mit festem 
 _English_: mini-brain
 
 **Big-Brain** (Agents):
-Das angebundene Sprachmodell eines **Minimap-Agenten**: die Session eines Anbieters (Claude, Codex, Ollama) oder ein kurzer eigener Modellaufruf. Ein Aufruf heißt **Gedanke**.
+Das angebundene Sprachmodell eines **Minimap-Agenten**: die Session eines Anbieters (Claude, Codex; Ollama über Minimaps eigene Schleife nach ADR 0029) oder ein kurzer eigener Modellaufruf. Ein Aufruf heißt **Gedanke**.
 _English_: big-brain
 
 **Gedanke** (Agents):
