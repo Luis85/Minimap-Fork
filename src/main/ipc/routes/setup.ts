@@ -9,6 +9,7 @@ import type { AppFiles } from '../../host'
 import type { Settings } from '../../settings'
 import type { Logger } from '../../ports/logger'
 import { sessionTemplateSeeder, planSetup, runSetup, setupState, type SetupContext } from '../../setup'
+import { standardSkillFolders } from '../../workflows'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { publish } from '../../page/publish'
 import type { EnvironmentFiles } from '../../ports/environment-files'
@@ -39,12 +40,21 @@ function addFolder({ settings }: Pick<SetupParts, 'settings'>, key: FolderKey, e
   if (!folders.includes(environmentPath)) settings.set(key, [...folders, environmentPath])
 }
 
-/** Die Dateien entstehen in der Sprache, die der Dialog wählt; ohne Wahl in der der Oberfläche (setup-onboarding/05). */
-const context = ({ files, appFiles }: SetupParts, language: Language = processLanguage()): SetupContext => ({
+/**
+ * Die Dateien entstehen in der Sprache, die der Dialog wählt; ohne Wahl in der der Oberfläche (setup-onboarding/05).
+ * Den Skill `minimap-tickets` nur mit Haken (setup-onboarding/07).
+ */
+const context = (
+  { files, appFiles }: SetupParts,
+  language: Language = processLanguage(),
+  ticketsSkill = false
+): SetupContext => ({
   userTemplatePath: (name) => appFiles.file(USER_SETUP_TEMPLATES_FOLDER, name),
   appVersion: appFiles.info().version,
   language,
-  sessionTemplates: sessionTemplateSeeder(files, language)
+  sessionTemplates: sessionTemplateSeeder(files, language),
+  ticketsSkill,
+  standardSkills: standardSkillFolders(files)
 })
 
 async function statusOf(parts: SetupParts, environmentPath: AbsolutePath): Promise<SetupStatus> {
@@ -74,8 +84,9 @@ export function routeSetup(router: AppRouter, parts: SetupParts): Disposable {
   const environmentPathOf = environmentPathIn(parts.registry)
   return router.area(setup, {
     status: (_input, sender) => statusOf(parts, environmentPathOf(sender)),
-    plan: ({ root, language }, sender) => planSetup(files, environmentPathOf(sender), root, context(parts, language)),
-    run: async ({ root, language }, sender) => {
+    plan: ({ root, language, ticketsSkill }, sender) =>
+      planSetup(files, environmentPathOf(sender), root, context(parts, language, ticketsSkill)),
+    run: async ({ root, language, ticketsSkill }, sender) => {
       const environmentPath = environmentPathOf(sender)
       if (parts.setupAllowed && !parts.setupAllowed(environmentPath))
         return {
@@ -85,7 +96,7 @@ export function routeSetup(router: AppRouter, parts: SetupParts): Disposable {
           fileReason: 'denied' as const,
           created: []
         }
-      const result = await runSetup(files, environmentPath, root, context(parts, language))
+      const result = await runSetup(files, environmentPath, root, context(parts, language, ticketsSkill))
       if (result.kind === 'failed') reportFailure(parts.log, result)
       await publishStatus(parts, environmentPath)
       return result
