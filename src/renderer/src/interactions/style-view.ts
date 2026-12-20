@@ -27,7 +27,7 @@ export interface StyleDraft extends StyleLook {
 }
 
 /** Ein gemerkter Stand zum Vergleich mit dem aktuellen Entwurf. */
-export interface StylePin extends StyleLook {
+interface StylePin extends StyleLook {
   directionId: string
 }
 
