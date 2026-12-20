@@ -15,7 +15,7 @@ import * as v from 'valibot'
 import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import { interactionIdSchema, type InteractionId } from '../../shared/interactions/ids'
-import type { Interaction } from '../../shared/interactions/interaction'
+import type { Content, Interaction } from '../../shared/interactions/interaction'
 import { interactionRequestSchema } from '../../shared/interactions/mcp'
 import {
   copyablePage,
@@ -108,6 +108,35 @@ async function writeStand(
   return true
 }
 
+/** Die gewählte Fassung mit ihrem eingefrorenen Stand und dessen Einstieg, sonst warum nicht. */
+async function standOf(parts: StudioExchangeParts, interaction: Interaction, version: number) {
+  const chosen = versionOf(parts, interaction, version)
+  if (!chosen) return fail('gone')
+  const page = copyablePage(chosen.content)
+  if ('reason' in page) return page
+  const files = await parts.stands.files(interaction.id, version)
+  if ('reason' in files) return files
+  const entry = page.html === undefined ? page.entry : 'index.html'
+  return [...files.keys()].includes(entry as EntryPath) ? { chosen, files, entry } : fail('missing')
+}
+
+/** Legt die Frage zur Entscheidung im Namen der Session an; ihre ID oder der Grund. */
+async function createOffer(
+  parts: StudioExchangeParts,
+  caller: InteractionCaller,
+  input: { requestKey: string; content: Content; title: string }
+): Promise<{ interactionId: InteractionId } | Failed> {
+  const request = v.safeParse(interactionRequestSchema, {
+    tool: 'create_interaction',
+    input: { ...input, level: 'custom', mode: 'non-blocking' }
+  })
+  if (!request.success) return fail('failed')
+  const answer = await parts.create(caller, request.output)
+  if ('reason' in answer) return fail(reasonOf(answer.reason))
+  const created = v.safeParse(v.object({ interactionId: interactionIdSchema }), answer.value)
+  return created.success ? { interactionId: created.output.interactionId } : fail('failed')
+}
+
 export function createStudioExchange(parts: StudioExchangeParts) {
   /** Kopiert die Fassung `version` einer Frage als neuen Prototyp ins Studio des Fensters. */
   async function toStudio(
@@ -115,14 +144,9 @@ export function createStudioExchange(parts: StudioExchangeParts) {
     interaction: Interaction,
     version: number
   ): Promise<{ prototypeId: string; source: PrototypeSource } | Failed> {
-    const chosen = versionOf(parts, interaction, version)
-    if (!chosen) return fail('gone')
-    const page = copyablePage(chosen.content)
-    if ('reason' in page) return page
-    const files = await parts.stands.files(interaction.id, version)
-    if ('reason' in files) return files
-    const entry = page.html === undefined ? page.entry : 'index.html'
-    if (![...files.keys()].includes(entry as EntryPath)) return fail('missing')
+    const stand = await standOf(parts, interaction, version)
+    if ('reason' in stand) return stand
+    const { chosen, files, entry } = stand
     const at = parts.now()
     const place = await freeFolder(parts, environment, at)
     if ('reason' in place) return place
@@ -185,16 +209,7 @@ export function createStudioExchange(parts: StudioExchangeParts) {
     // Die Quelle gilt im Arbeitsordner der Session (S12), wie in der Vorschau des Studios.
     const read = await contentOf(root, prototype.source.path)
     if ('reason' in read) return read
-    const { content } = read
-    const request = v.safeParse(interactionRequestSchema, {
-      tool: 'create_interaction',
-      input: { requestKey, content, title: prototype.name, level: 'custom', mode: 'non-blocking' }
-    })
-    if (!request.success) return fail('failed')
-    const answer = await parts.create(caller, request.output)
-    if ('reason' in answer) return fail(reasonOf(answer.reason))
-    const created = v.safeParse(v.object({ interactionId: interactionIdSchema }), answer.value)
-    return created.success ? { interactionId: created.output.interactionId } : fail('failed')
+    return createOffer(parts, caller, { requestKey, content: read.content, title: prototype.name })
   }
 
   return { toStudio, offer }

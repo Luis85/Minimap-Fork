@@ -17,7 +17,7 @@ const store = useInteractionsStore()
 <template>
   <div
     v-if="item.frameAnswer && item.state === 'pending'"
-    class="frame-options"
+    class="control-row"
     role="radiogroup"
     :aria-label="item.question.text ?? t.interactions.preview"
     data-test="frame-options"
@@ -41,13 +41,6 @@ const store = useInteractionsStore()
 </template>
 
 <style scoped>
-.frame-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px 10px;
-}
-
 .frame-options-question {
   font-weight: 600;
 }

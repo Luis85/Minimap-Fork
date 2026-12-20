@@ -72,7 +72,7 @@ function close(): void {
     </header>
     <form @submit.prevent="open()">
       <LoadingNotice v-if="!versions" :label="t.studioExchange.loading" />
-      <ul v-else class="choices" role="radiogroup" aria-labelledby="to-studio-title">
+      <ul v-else class="compact-list" role="radiogroup" aria-labelledby="to-studio-title">
         <li v-for="version in versions" :key="version">
           <label class="choice">
             <input v-model="chosen" type="radio" name="to-studio" :value="version" :disabled="busy" />
@@ -96,14 +96,6 @@ function close(): void {
 </template>
 
 <style scoped>
-.choices {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .choice {
   display: flex;
   gap: 8px;

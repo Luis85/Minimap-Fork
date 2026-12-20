@@ -2,7 +2,7 @@
 // create_interaction und update_interaction `unsupported`, und nichts ändert sich.
 import { describe, expect, it } from 'vitest'
 import { canonicalJson } from '@src/shared/interactions/canonical-json'
-import { ENV, SESSION, exchangeSetup, prototypeFile } from '../ipc/plugins/interactions/studio-exchange.testutil'
+import { ENV, SESSION, exchangeSetup, prototypeFile } from './studio-exchange.testutil'
 
 const question = {
   id: 'stand',
