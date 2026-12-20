@@ -5,9 +5,10 @@
  * und Oberfläche teilen.
  */
 import type { Refused } from '../../file-problem'
+import type { Language } from '../../i18n'
 import type { DiffView } from '../../git/diff-lines'
 import type { SkillError, SkillHint } from './check'
-import { normalised, SKILL_FILE, verifySkill, type SkillFile } from './document'
+import { disableLine, normalised, SKILL_FILE, verifySkill, type SkillFile } from './document'
 import { readFrontmatter } from './frontmatter'
 import type { SkillTarget } from './types'
 
@@ -29,8 +30,9 @@ export const MODIFIED_REASONS = ['edited', 'renamed'] as const
 type ModifiedReason = (typeof MODIFIED_REASONS)[number]
 
 /**
- * Zustand eines Ziels: `missing` *nicht eingerichtet*, `current` *aktuell*, `outdated` *veraltet* (eine
- * andere Fassung, oder dieselbe Fassung ergäbe andere Bytes, etwa in einer anderen Sprache), `modified`
+ * Zustand eines Ziels: `missing` *nicht eingerichtet*, `current` *aktuell* (die Bytes dieser Fassung, in
+ * einer der Sprachen), `outdated` *veraltet* (eine andere Fassung, oder dieselbe ergäbe in keiner Sprache
+ * diese Bytes), `modified`
  * *abweichend*, `foreign` ein Ordner gleichen Namens, der Minimap nicht gehört; er wird nie geschrieben
  * oder entfernt.
  */
@@ -57,7 +59,7 @@ export function readSkillMarker(skillMd: string): { workflow: string; version: s
   return { workflow, version: typeof version === 'string' ? version : undefined }
 }
 
-const sameFiles = (a: readonly SkillFile[], b: readonly SkillFile[]) => {
+export const sameSkillFiles = (a: readonly SkillFile[], b: readonly SkillFile[]) => {
   const key = (files: readonly SkillFile[]) =>
     JSON.stringify([...files].map((file) => [file.path, normalised(file.text)]).sort())
   return key(a) === key(b)
@@ -67,6 +69,8 @@ export interface SkillStateInput {
   workflowId: string
   /** Die gewählte veröffentlichte Fassung. */
   version: string
+  /** Das Ziel des Ordners: nur `claude` bekommt je nach Workflow die Zeile `disable-model-invocation`. */
+  target: SkillTarget
   /** Der Ordner (Name) des Skills in diesem Ziel: der gemerkte oder der abgeleitete. */
   folder: string
   /** Der Name, den der Workflow-Name heute ergäbe (S5). */
@@ -74,6 +78,24 @@ export interface SkillStateInput {
   read: SkillFolderRead
   /** Was Minimap in den Ordner schreiben würde. */
   expected: readonly SkillFile[]
+  /** Dieselbe Fassung in den anderen Sprachen (S10): gleiche Bytes in einer davon sind auch aktuell. */
+  others?: readonly (readonly SkillFile[])[]
+}
+
+const disableOf = (files: readonly SkillFile[]) => {
+  const skillMd = files.find((file) => file.path === SKILL_FILE)
+  return skillMd && disableLine(skillMd.text)
+}
+
+/**
+ * Hat jemand die Zeile `disable-model-invocation` von Hand gesetzt, gelöscht oder geändert? Der
+ * Fingerabdruck übergeht sie, damit beide Ziele ihn teilen. Bei gleicher Fassung zählt die Zeile, die
+ * Minimap schriebe; bei einer anderen Fassung nur eine Zeile unter `.agents/skills/`, wo Minimap sie nie schreibt.
+ */
+function disableEdited(input: SkillStateInput, files: readonly SkillFile[], version: string | undefined): boolean {
+  const installed = disableOf(files)
+  if (version === input.version) return installed !== disableOf(input.expected)
+  return input.target === 'agents' && installed !== undefined
 }
 
 /**
@@ -88,10 +110,12 @@ export function skillInstallState(input: SkillStateInput): SkillInstallState {
   const marker = skillMd && readSkillMarker(skillMd.text)
   if (!marker) return { state: 'foreign', reason: 'unmarked' }
   if (marker.workflow !== input.workflowId) return { state: 'foreign', reason: 'other-workflow' }
-  if (!verifySkill(read.files)) return { state: 'modified', reason: 'edited' }
+  if (!verifySkill(read.files) || disableEdited(input, read.files, marker.version))
+    return { state: 'modified', reason: 'edited' }
   if (input.folder !== input.derived) return { state: 'modified', reason: 'renamed' }
   if (marker.version !== input.version) return { state: 'outdated', installed: marker.version ?? '' }
-  return sameFiles(read.files, input.expected) ? { state: 'current' } : { state: 'outdated', installed: marker.version }
+  const same = [input.expected, ...(input.others ?? [])].some((files) => sameSkillFiles(read.files, files))
+  return same ? { state: 'current' } : { state: 'outdated', installed: marker.version }
 }
 
 /**
@@ -148,12 +172,21 @@ export interface SkillTargetStatus {
   rename: { folder: string; changes: SkillFileChange[] } | null
   errors: SkillError[]
   hints: SkillHint[]
+  /**
+   * Die Sprache, in der der eigene Ordner geschrieben ist, wenn Minimap sie an den Bytes erkennt (diese
+   * oder die eingerichtete Fassung); sonst `null`. Der Dialog belegt damit seine Sprache vor (S10).
+   */
+  language: Language | null
+  /** Schreiben in der gewählten Sprache änderte nichts: aktuell und in dieser Sprache. */
+  unchanged: boolean
 }
 
 /** Ein eigener Ordner, den Entfernen löschen kann, auch ohne gültige veröffentlichte Fassung. */
 export interface SkillRemovable {
   target: SkillTarget
   folder: string
+  /** `modified` (von Hand geändert, Entfernen nur nach Bestätigung) oder `outdated` mit der eingerichteten Fassung. */
+  status: SkillInstallState
   removeToken: string
   removes: string[]
 }

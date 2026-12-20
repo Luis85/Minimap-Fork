@@ -97,6 +97,7 @@ const notOpen = v.object({ reason: v.literal('folder-not-open') })
 const removable = v.object({
   target,
   folder: v.string(),
+  status: installState,
   removeToken: v.string(),
   removes: v.array(v.string())
 })
@@ -118,7 +119,9 @@ export const skillStatus = schemaOf<SkillStatus>()(
           removes: v.array(v.string()),
           rename: v.nullable(v.object({ folder: v.string(), changes: v.array(change) })),
           errors: v.array(skillError),
-          hints: v.array(skillHint)
+          hints: v.array(skillHint),
+          language: v.nullable(v.picklist(LANGUAGES)),
+          unchanged: v.boolean()
         })
       )
     })

@@ -16,7 +16,9 @@ import {
   skillMenu,
   skillPlan,
   skillRow,
-  stateWords
+  stateWords,
+  targetLocked,
+  targetWords
 } from '@src/renderer/src/workflows/skill-dialog'
 
 const l = de.workflows.skillDialog
@@ -43,6 +45,8 @@ function target(target: 'claude' | 'agents', status: SkillInstallState, more: Pa
     rename: null,
     errors: [],
     hints: [],
+    language: status.state === 'current' ? ('de' as const) : null,
+    unchanged: status.state === 'current',
     ...more
   } satisfies SkillTargetStatus
 }
@@ -71,18 +75,31 @@ describe('Zeile und Menü', () => {
   it('zeigt das ungünstigere Wort und übergeht nicht eingerichtete und fremde Ziele', () => {
     const row = (a: SkillInstallState, b: SkillInstallState) =>
       skillRow({ name: 'x', targets: [target('claude', a), target('agents', b)] })
-    expect(row(current, missing)).toEqual({ word: 'current', installed: true })
+    expect(row(current, missing)).toEqual({ word: 'current', installed: true, language: 'de' })
     expect(row(current, outdated)?.word).toBe('outdated')
     expect(row(edited, outdated)?.word).toBe('modified')
-    expect(row(missing, foreign)).toEqual({ word: undefined, installed: false })
+    expect(row(missing, foreign)).toEqual({ word: undefined, installed: false, language: undefined })
     expect(skillRow(undefined)).toBeUndefined()
     expect(skillRow({ reason: 'folder-not-open' })).toBeUndefined()
   })
 
-  it('bietet Speichern ohne Skill, Aktualisieren und Entfernen mit Skill', () => {
-    expect(skillMenu(undefined)).toEqual(['save'])
-    expect(skillMenu({ word: undefined, installed: false })).toEqual(['save'])
-    expect(skillMenu({ word: 'outdated', installed: true })).toEqual(['update', 'remove'])
+  it('ein Skill in der anderen Sprache ist aktuell und nennt seine Sprache; uneinig keine', () => {
+    const english = { language: 'en' as const, unchanged: false }
+    const row = (a: Partial<SkillTargetStatus>, b: Partial<SkillTargetStatus>) =>
+      skillRow({ name: 'x', targets: [target('claude', current, a), target('agents', current, b)] })
+    expect(row(english, english)).toEqual({ word: 'current', installed: true, language: 'en' })
+    expect(row(english, {})?.language).toBeUndefined()
+    const old = skillRow({
+      name: 'x',
+      targets: [target('claude', outdated, { language: 'en' }), target('agents', missing)]
+    })
+    expect(old).toEqual({ word: 'outdated', installed: true, language: 'en' })
+  })
+
+  it('bietet Speichern ohne Skill, Aktualisieren und Entfernen mit Skill; ohne gelesene Zeile nichts', () => {
+    expect(skillMenu(undefined)).toEqual([])
+    expect(skillMenu({ word: undefined, installed: false, language: undefined })).toEqual(['save'])
+    expect(skillMenu({ word: 'outdated', installed: true, language: undefined })).toEqual(['update', 'remove'])
   })
 })
 
@@ -106,6 +123,15 @@ describe('Vorwahl der Ziele', () => {
     const targets = [target('claude', outdated), target('agents', missing)]
     expect(preselect(targets, [], 'update')).toEqual(['claude'])
     expect(preselect([target('claude', edited), target('agents', foreign)], [], 'remove')).toEqual(['claude'])
+  })
+
+  it('ein aktuelles Ziel in der anderen Sprache bleibt wählbar, wird aber nie vorgewählt', () => {
+    const english = target('agents', current, { language: 'en', unchanged: false })
+    expect(targetLocked(english, 'update')).toBe(false)
+    expect(targetLocked(target('claude', current), 'update')).toBe(true)
+    expect(preselect([target('claude', outdated), english], ['claude', 'agents'], 'update')).toEqual(['claude'])
+    expect(targetWords(english, l)).toBe('aktuell · English')
+    expect(targetWords(target('claude', current), l)).toBe('aktuell')
   })
 
   it('behält nach einer neuen Lesung nur, was noch wählbar ist', () => {

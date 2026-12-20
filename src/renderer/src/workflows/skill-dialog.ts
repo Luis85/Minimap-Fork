@@ -3,7 +3,7 @@
  * Wort sie zeigt, welche Einträge das Menü bietet, welche Ziele der Dialog vorwählt und was „Speichern“
  * schickt. Rein; den Stand je Ziel liefert `workflows.skillState`.
  */
-import type { Messages } from '../../../shared/i18n'
+import { languageNames, type Language, type Messages } from '../../../shared/i18n'
 import type {
   SkillError,
   SkillHint,
@@ -20,10 +20,12 @@ type Labels = Messages['workflows']['skillDialog']
 export type SkillMode = 'save' | 'update' | 'remove'
 /** Das Wort an der Zeile: nur, wenn ein eigener Skill liegt. */
 export type SkillRowWord = 'current' | 'outdated' | 'modified'
-/** Was die Bibliothek je Workflow weiß: das Wort und ob es etwas zu entfernen gibt. */
+/** Was die Bibliothek je Workflow weiß: das Wort, ob es etwas zu entfernen gibt, und die Sprache des Skills (S10). */
 export interface SkillRow {
   word: SkillRowWord | undefined
   installed: boolean
+  /** Die Sprache der eigenen Ordner, wenn sie sich erkennen lässt und alle sie teilen; sonst `undefined`. */
+  language: Language | undefined
 }
 
 /** Die Ordner der Ziele im Projekt (S12). */
@@ -49,21 +51,31 @@ export function skillEntries(items: readonly Entry[]): Entry[] {
 const own = (status: SkillInstallState) => status.state !== 'missing' && status.state !== 'foreign'
 const RANK: Record<SkillRowWord, number> = { current: 0, outdated: 1, modified: 2 }
 
-/** Das ungünstigere Wort über die Ziele; nicht eingerichtete und fremde zählen nicht. */
+/**
+ * Das ungünstigere Wort über die Ziele; nicht eingerichtete und fremde zählen nicht. Ein Skill in der
+ * anderen Sprache derselben Fassung ist aktuell (S4, S10).
+ */
 export function skillRow(status: SkillStatus | undefined): SkillRow | undefined {
   if (!status || 'reason' in status) return undefined
   let word: SkillRowWord | undefined
-  for (const { status: state } of status.targets) {
+  const languages = new Set<Language>()
+  for (const { status: state, language } of status.targets) {
     if (!own(state)) continue
     const next = state.state as SkillRowWord
     if (!word || RANK[next] > RANK[word]) word = next
+    if (language) languages.add(language)
   }
-  return word ? { word, installed: true } : { word: undefined, installed: false }
+  const language = languages.size === 1 ? [...languages][0] : undefined
+  return { word, installed: !!word, language }
 }
 
-/** Die Einträge im Menü der neuesten Fassung (S15): speichern ohne Skill, sonst aktualisieren und entfernen. */
+/**
+ * Die Einträge im Menü der neuesten Fassung (S15): speichern ohne Skill, sonst aktualisieren und entfernen.
+ * Solange die Zeile nicht gelesen ist oder das Lesen scheiterte, keine.
+ */
 export function skillMenu(row: SkillRow | undefined): SkillMode[] {
-  return row?.installed ? ['update', 'remove'] : ['save']
+  if (!row) return []
+  return row.installed ? ['update', 'remove'] : ['save']
 }
 
 /** Welche Anbieter welches Ziel lesen (S12): Claude Code nur `.claude/skills/`, alle anderen `.agents/skills/`. */
@@ -72,23 +84,26 @@ export function connectedTargets(instanceIds: readonly string[]): SkillTarget[] 
   return (['claude', 'agents'] as const).filter((target) => targets.has(target))
 }
 
-/** Ein Ziel, das sich in diesem Modus nicht wählen lässt: fremd, schon aktuell, oder nichts zu entfernen. */
+/**
+ * Ein Ziel, das sich in diesem Modus nicht wählen lässt: fremd, schon aktuell in der gewählten Sprache, oder
+ * nichts zu entfernen. Aktuell in der anderen Sprache bleibt wählbar, um die Sprache zu wechseln (S10).
+ */
 export function targetLocked(target: SkillTargetStatus, mode: SkillMode): boolean {
   if (target.status.state === 'foreign') return true
   if (mode === 'remove') return !own(target.status)
-  return target.status.state === 'current'
+  return target.unchanged
 }
 
 /**
  * Die Vorwahl (S12): beim Speichern die Ziele der verbundenen Anbieter; beim Aktualisieren dazu jedes veraltete.
- * Abweichende und umzubenennende Ordner wählt nur der Nutzer, Entfernen nimmt jeden eigenen.
+ * Abweichende, umzubenennende und aktuelle in der anderen Sprache wählt nur der Nutzer, Entfernen nimmt jeden eigenen.
  */
 export function preselect(targets: readonly SkillTargetStatus[], connected: readonly SkillTarget[], mode: SkillMode) {
   return targets
     .filter((item) => {
       if (targetLocked(item, mode)) return false
       if (mode === 'remove') return true
-      if (item.status.state === 'modified') return false
+      if (item.status.state === 'modified' || item.status.state === 'current') return false
       return connected.includes(item.target) || (mode === 'update' && item.status.state === 'outdated')
     })
     .map((item) => item.target)
@@ -146,6 +161,13 @@ export function stateWords(status: SkillInstallState, labels: Labels): string {
   if (status.state === 'modified') return word + ' · ' + labels.modified[status.reason]
   if (status.state === 'foreign') return word + ' · ' + labels.foreign[status.reason]
   return word
+}
+
+/** Das Wort eines Ziels im Dialog; aktuell in der anderen Sprache nennt die Sprache. */
+export function targetWords(target: SkillTargetStatus, labels: Labels): string {
+  const word = stateWords(target.status, labels)
+  const other = target.status.state === 'current' && !target.unchanged && target.language
+  return other ? word + ' · ' + languageNames[other] : word
 }
 
 export function errorText(error: SkillError, labels: Labels): string {

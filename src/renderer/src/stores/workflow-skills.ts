@@ -24,8 +24,9 @@ async function settle<T>(run: () => Promise<T>): Promise<T | undefined> {
 
 /**
  * Workflows als Skill (workflows/32, ADR 0035): der Zustand je Workflow für die Zeilen der Bibliothek, gelesen in
- * der Sprache der App für die neueste veröffentlichte Fassung, und die Schreibwege des Dialogs. Nur die letzte
- * Lesung der Zeilen zählt.
+ * der Sprache der App für die neueste veröffentlichte Fassung (ein Skill in der anderen Sprache meldet der
+ * Hauptprozess trotzdem als aktuell, mit seiner Sprache), und die Schreibwege des Dialogs. Nur die letzte Lesung
+ * der Zeilen zählt.
  */
 export const useWorkflowSkillsStore = defineStore('workflow-skills', () => {
   const rows = shallowRef<Record<string, SkillRow>>({})

@@ -11,6 +11,7 @@ import WorkflowSkillDialog from './WorkflowSkillDialog.vue'
 import type { SkillMode } from '../../workflows/skill-dialog'
 import { useWorkflowSkillsStore } from '../../stores/workflow-skills'
 import { currentLanguage } from '../../composables/use-i18n'
+import type { Language } from '../../../../shared/i18n'
 
 const props = defineProps<{ environmentPath: string }>()
 const emit = defineEmits<{ back: [] }>()
@@ -31,11 +32,13 @@ watch([() => store.listing.items, currentLanguage], ([items, language]) => void 
   immediate: true
 })
 /** Der Dialog des Skills öffnet aus dem Menü einer veröffentlichten Fassung (workflows/32). */
-const skill = ref<{ mode: SkillMode; id: string; version: string; name: string }>()
+const skill = ref<{ mode: SkillMode; id: string; version: string; name: string; language: Language | undefined }>()
 function openSkill(mode: SkillMode) {
   const definition = store.base?.definition
   close()
-  if (definition?.version) skill.value = { mode, id: definition.id, version: definition.version, name: definition.name }
+  if (!definition?.version) return
+  const { id, version, name } = definition
+  skill.value = { mode, id, version, name, language: skills.rows[id]?.language }
 }
 const editorActive = computed(() => !action.value && !transfer.value && !skill.value)
 const heading = useTemplateRef('pageHeader')
@@ -94,6 +97,7 @@ function back() {
       :id="skill.id"
       :version="skill.version"
       :name="skill.name"
+      :language="skill.language"
       @close="skill = undefined"
     />
   </section>

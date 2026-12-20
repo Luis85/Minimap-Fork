@@ -49,6 +49,7 @@ export function standardSkillFolders(files: StandardFiles) {
     const status = skillInstallState({
       workflowId: skill.id,
       version: skill.version,
+      target,
       folder: skill.name,
       derived: skill.name,
       read,

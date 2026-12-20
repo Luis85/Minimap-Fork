@@ -17,16 +17,19 @@ interface SkillSubject {
   mode: SkillMode
   id: string
   version: string
+  /** Die Sprache des eingerichteten Skills, wenn bekannt; sonst die der App (S10). */
+  language?: Language | undefined
 }
 
 /**
- * Der Dialog „Als Skill speichern …“ (workflows/32): liest den Stand je Ziel in der gewählten Sprache, wählt einmal
+ * Der Dialog „Als Skill speichern …“ (workflows/32): liest den Stand je Ziel in der gewählten Sprache (vorbelegt mit
+ * der des eingerichteten Skills, sonst der App), wählt einmal
  * vor, schreibt nach Bestätigung und bleibt bei `file-changed` mit dem neuen Stand offen. Nur die letzte Lesung
  * zählt; Schreiben nimmt genau die Anfrage, deren Stand der Dialog zeigt.
  */
 export function useWorkflowSkillDialog(subject: () => SkillSubject, done: () => void) {
   const store = useWorkflowSkillsStore()
-  const language = ref<Language>(currentLanguage())
+  const language = ref<Language>(subject().language ?? currentLanguage())
   const status = shallowRef<SkillStatus>()
   const shown = shallowRef<{ id: string; version: string; language: Language }>()
   const loading = ref(true)

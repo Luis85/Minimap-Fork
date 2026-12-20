@@ -57,7 +57,7 @@ const notPublished = { reason: 'not-published' } as const
 function writeRefusal(view: TargetView, replace: boolean): SkillWriteReason | 'none' | undefined {
   const { status } = view
   if (status.state === 'foreign') return 'foreign'
-  if (status.state === 'current') return 'none'
+  if (view.unchanged) return 'none'
   if (status.state === 'modified' && !replace) return 'skill-modified'
   return view.check.writable ? undefined : 'skill-invalid'
 }
@@ -84,7 +84,8 @@ function removeRefusal(read: DiskRead, id: string, replace: boolean): SkillWrite
 export function createWorkflowSkills({ files, published }: SkillSources, environment: AbsolutePath) {
   async function views(request: SkillRequest): Promise<TargetView[] | undefined> {
     const definition = await published(request.id, request.version)
-    return definition === undefined ? undefined : targetViews(files, environment, request, definition)
+    if (definition === undefined) return undefined
+    return targetViews(files, environment, request, definition, (version) => published(request.id, version))
   }
 
   async function status(request: SkillRequest): Promise<SkillStatus> {
