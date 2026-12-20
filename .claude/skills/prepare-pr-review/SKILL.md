@@ -56,7 +56,7 @@ Rewrite the description in the sections of `PULL_REQUEST_TEMPLATE.md` in the rep
 gh pr edit <pr> --body-file <file>
 gh label create ready-for-review --color 5319E7 --description "Done and checked, waiting for review"   # once per repository
 gh pr ready <pr>
-gh pr edit <pr> --add-label ready-for-review --remove-label ready-for-dev
+gh pr edit <pr> --add-label ready-for-review --remove-label ready-for-dev --remove-label in-development
 ```
 
 Refresh the record (`pr-record.mjs --sync`, see `sync-prs`), commit and push it.

@@ -30,7 +30,14 @@ Done when: the user has answered both; these answers stand for the whole run.
 
 ## 3. Feature worktree
 
-Create the feature worktree with `npm run worktree:add -- feature/<area> --from <base>` (folder named after the branch, `node_modules` linked from the main checkout; `--install` for its own install), merge in the design branch if the tickets live only there, push it and open the draft pull request the user chose in step 2 (`gh pr create --draft`). Note the branch start commit: it is the baseline for step 5, checked only if something fails there. Start a survey per wave-1 ticket in parallel (`Explore`, `sonnet`): entry points with file:line, behaviour that must stay, tests that assert the old behaviour.
+Create the feature worktree with `npm run worktree:add -- feature/<area> --from <base>` (folder named after the branch, `node_modules` linked from the main checkout; `--install` for its own install), merge in the design branch if the tickets live only there, push it and open the draft pull request the user chose in step 2 (`gh pr create --draft`). Label the pull request the run builds on, the feature PR or the design PR, `in-development` while the run lasts:
+
+```bash
+gh label create in-development --color FBCA04 --description "Wird gerade gebaut (implement-feature)" 2>/dev/null
+gh pr edit <pr> --add-label in-development
+```
+
+Note the branch start commit: it is the baseline for step 5, checked only if something fails there. Start a survey per wave-1 ticket in parallel (`Explore`, `sonnet`): entry points with file:line, behaviour that must stay, tests that assert the old behaviour.
 
 Done when: the worktree builds and every wave-1 ticket has its survey.
 
@@ -87,6 +94,6 @@ Done when: the pass is committed and pushed, and its CI run (or, without CI, `np
 
 ## 8. Hand over
 
-Tick the met criteria of each ticket, set `stage` to the review column, keep the status, and add a comment with the final command results, flakes and what to check by hand. Commit. Merge only as the user decided in step 2.
+Tick the met criteria of each ticket, set `stage` to the review column, keep the status, and add a comment with the final command results, flakes and what to check by hand. Commit and push. Remove the label `in-development` from the pull request (`gh pr edit <pr> --remove-label in-development`); `prepare-pr-review` takes it to review. Merge only as the user decided in step 2.
 
 Report one table: ticket, wave, result (review column or parked, with reason), writer model, commits. Then the branch and worktree path, the final command results, the P2 findings left open, what to check by hand (flows no test covers, screens against the clickdummy), and the next step: a review session per ticket, then the merge.
