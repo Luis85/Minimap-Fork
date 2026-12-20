@@ -3,6 +3,7 @@
   { "name": "claimed", "color": "FBCA04", "description": "Someone is actively working on this PR" },
   { "name": "in-development", "color": "FBCA04", "description": "Wird gerade gebaut (implement-feature)" },
   { "name": "autopilot", "color": "006B75", "description": "Tickets dieses PRs liegen beim Autopilot" },
+  { "name": "ready-for-feedback", "color": "C5DEF5", "description": "Zwischenstand: Rückmeldung erwünscht" },
   { "name": "ready-for-review", "color": "5319E7", "description": "Done and checked, waiting for review" },
   { "name": "done", "color": "1D76DB", "description": "Proven done, ready to merge" }
 ]
