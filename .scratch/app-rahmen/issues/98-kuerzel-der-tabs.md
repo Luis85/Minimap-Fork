@@ -26,9 +26,11 @@ Plan: Entscheidung 10, Risiken „Mod+W“ und „Ctrl+Tab“. Register in `src/
   - Prüfung: critical · Nutzer bestätigt in der echten App unter Windows und macOS · manual
 - [ ] Ctrl+Tab unter macOS, Windows und Linux geprüft; ein Konflikt mit dem System steht mit Ersatzvorschlag im Kommentar
   - Prüfung: critical · Nutzer prüft auf den drei Systemen · manual
+- [ ] Vorher nachgeschlagen: welche Strg-Tasten Claude Code, Codex und Gemini im Terminal nutzen; Mod+Alt+T gegen AltGr (Windows) und Strg+Alt+T (GNOME) geprüft, Ersatz im Kommentar
+  - Prüfung: critical · Liste im Kommentar, Nutzer entscheidet einen Ersatz · manual
 - [ ] Alle Befehle stehen unter „Gehe zu“ und in der Übersicht der Tastenkürzel; `docs/user-flows.md` nennt sie
   - Prüfung: standard · Inhalt verglichen · manual
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
-  - Prüfung: standard · CI grün auf dem Commit · workflow:ci
+  - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments

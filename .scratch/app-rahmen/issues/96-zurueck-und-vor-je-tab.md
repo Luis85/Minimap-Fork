@@ -27,6 +27,6 @@ Plan: Entscheidung 8. Heute ein Verlauf je Fenster (`stores/view-history.ts`, `u
 - [ ] Workspace-Wahl setzt keinen fremden Verlauf mehr zurück; höchstens 50 Einträge je Tab
   - Prüfung: standard · Unit-Test · manual
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
-  - Prüfung: standard · CI grün auf dem Commit · workflow:ci
+  - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments

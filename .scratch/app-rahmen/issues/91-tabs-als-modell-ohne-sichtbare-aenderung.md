@@ -25,6 +25,6 @@ Plan: [Tabs im Hauptbereich](../specs/tabs.md), Entscheidungen 1, 3, 5, 15, Absc
 - [ ] Schließen des letzten Tabs ergibt die Session-Übersicht im losen Tab (Entscheidung 16)
   - Prüfung: standard · Unit-Test · manual
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
-  - Prüfung: standard · CI grün auf dem Commit · workflow:ci
+  - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments

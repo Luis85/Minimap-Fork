@@ -49,6 +49,12 @@ export function homeOf(tabs: Tabs, view: View, except?: number): Tab | undefined
   return others.find((tab) => contentsOf(tab.view).some((content) => wanted.has(contentKey(content))))
 }
 
+/** Der Tab außer `except`, in dem ein Inhalt schon steht. */
+export function homeOfContent(tabs: Tabs, content: Content, except: number): Tab | undefined {
+  const key = contentKey(content)
+  return tabs.list.find(({ id, view }) => id !== except && contentsOf(view).some((other) => contentKey(other) === key))
+}
+
 /** Der Workspace-Tab, dessen Anordnung `view` wieder zeigt (etwa nach „Workspace“ im Ribbon). */
 export function workspaceShowing(tabs: Tabs, view: View): Tab | undefined {
   if (view.kind !== 'open') return undefined

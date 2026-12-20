@@ -31,6 +31,6 @@ Plan: Entscheidung 6. Heute `stores/workspace-library.ts` (`select`, `capture`, 
 - [ ] Seitenleiste und Umschalter zeigen offene Workspaces als offen; „Aktuelle Anordnung“ gibt es nicht mehr; Umbenennen, Duplizieren und Löschen wirken auf den Tab mit
   - Prüfung: standard · Komponententest · studio
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
-  - Prüfung: standard · CI grün auf dem Commit · workflow:ci
+  - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments

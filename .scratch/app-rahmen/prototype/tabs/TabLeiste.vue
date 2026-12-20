@@ -95,10 +95,11 @@ function onKey(event: KeyboardEvent, tab: Tab): void {
   else if (event.key === 'End') go(list.length - 1)
   else if (event.key === 'Enter' || event.key === ' ') {
     event.preventDefault()
-    void show(tab.id)
+    // Der Fokus bleibt in der Leiste (das Feld nähme ihn sonst); Tab führt weiter in den Inhalt.
+    void show(tab.id).then(() => focusTab(tab.id))
   } else if (event.key === 'Delete') {
     event.preventDefault()
-    void close(tab.id)
+    void close(tab.id).then(() => focusTab(tabs.value.active))
   } else if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) {
     event.preventDefault()
     openMenu(tab, event.currentTarget as HTMLElement)
@@ -136,9 +137,10 @@ function menuKey(event: KeyboardEvent): void {
     items[(at + (event.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length]?.focus()
   }
 }
-function act(run: () => unknown): void {
+function act(run: (tab: Tab) => unknown): void {
+  const tab = menu.value?.tab
   menu.value = undefined
-  void run()
+  if (tab) void run(tab)
 }
 
 /* Benennen eines Workspace-Tabs in der Leiste. */
@@ -354,14 +356,14 @@ watch(
       @keydown="menuKey"
       @focusout="(event) => !menuElement?.contains(event.relatedTarget as Node) && (menu = undefined)"
     >
-      <button v-if="menu.tab.kind === 'loose'" type="button" role="menuitem" @click="act(() => keep(menu!.tab.id))">
+      <button v-if="menu.tab.kind === 'loose'" type="button" role="menuitem" @click="act((tab) => keep(tab.id))">
         {{ w.keep }}
       </button>
       <button
         v-if="menu.tab.kind === 'workspace' && !menu.tab.saved"
         type="button"
         role="menuitem"
-        @click="act(() => startNaming(menu!.tab))"
+        @click="act(startNaming)"
       >
         {{ w.saveAs }}
       </button>
@@ -369,12 +371,12 @@ watch(
         v-if="menu.tab.kind === 'workspace' && menu.tab.saved"
         type="button"
         role="menuitem"
-        @click="act(() => startNaming(menu!.tab))"
+        @click="act(startNaming)"
       >
         {{ w.rename }}
       </button>
-      <button type="button" role="menuitem" @click="act(() => closeOthers(menu!.tab.id))">{{ w.closeOthers }}</button>
-      <button type="button" role="menuitem" @click="act(() => close(menu!.tab.id))">{{ w.close }}</button>
+      <button type="button" role="menuitem" @click="act((tab) => closeOthers(tab.id))">{{ w.closeOthers }}</button>
+      <button type="button" role="menuitem" @click="act((tab) => close(tab.id))">{{ w.close }}</button>
     </div>
 
     <div class="visually-hidden" role="status" aria-live="polite">{{ announcement }}</div>

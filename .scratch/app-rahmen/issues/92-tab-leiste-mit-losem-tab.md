@@ -35,9 +35,9 @@ Plan: Entscheidungen 1, 2, 5, 12, 13, 15, 16; Clickdummy [`prototype/tabs/`](../
 - [ ] `parked`, `detail` als eigene `View`-Art und die Detailfläche sind entfernt; Overlays aus der Git-Leiste öffnen im losen Tab
   - Prüfung: review · Code-Review, keine Verweise mehr · manual
 - [ ] Texte aus dem Katalog de und en; keine erklärenden Sätze oder Tooltips; DESIGN.md-Regeln (kein Schatten, Wort neben Farbe)
-  - Prüfung: standard · `impeccable detect` ohne Befund · studio
+  - Prüfung: standard · Sichtprüfung gegen DESIGN.md, Detektor ohne Befund · studio
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
-  - Prüfung: standard · CI grün auf dem Commit · workflow:ci
+  - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments
 - 2026-12-20: Clickdummy [`prototype/tabs/`](../prototype/tabs/README.md) im echten Fenster der App: Leiste, loser Tab, ein Zuhause, Workspace-Tab durch Teilen, braucht dich, Überlauf und „Alle Tabs“. Ungeprüft vom Nutzer.

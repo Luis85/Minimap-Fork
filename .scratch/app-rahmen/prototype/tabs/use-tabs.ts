@@ -29,11 +29,12 @@ export function useTabs() {
     return (sessions.sessions ?? []).filter((s) => ids.has(s.id) && s.status === 'needs-you').length
   }
 
-  async function restore(target: View): Promise<void> {
-    if (viewKey(target) === viewKey(view.view)) return
+  /** `false`, wenn ein Wächter den Wechsel abgelehnt hat (etwa „Abbrechen“ bei ungespeicherter Datei). */
+  async function restore(target: View): Promise<boolean> {
+    if (viewKey(target) === viewKey(view.view)) return true
     applying++
     try {
-      await view.navigate({ type: 'restore', view: target })
+      return (await view.navigate({ type: 'restore', view: target })) !== false
     } finally {
       applying--
     }
@@ -46,13 +47,12 @@ export function useTabs() {
     const target = tabs.value.list.find((tab) => tab.id === id)
     if (!target) return
     tabs.value = { ...tabs.value, active: id }
-    await restore(target.view)
+    if (!(await restore(target.view)) && leaving) tabs.value = { ...tabs.value, active: leaving.id }
   }
 
   /** Bringt den Tab nach vorn, in dem ein Inhalt der Ansicht schon steht, und macht dort sein Feld aktiv. */
-  async function showHome(home: Tab, wanted: View): Promise<void> {
+  async function showHome(home: Tab, wanted: View, content = contentsOf(wanted)[0]): Promise<void> {
     await show(home.id, false)
-    const content = contentsOf(wanted)[0]
     if (!content) return
     const pane =
       content.kind === 'session' ? view.paneOfSession(content.id) : content.kind === 'file' ? view.paneOfFile(content.path) : undefined
@@ -77,6 +77,23 @@ export function useTabs() {
     const isLayout = after.kind === 'open'
     if (current.kind === 'workspace') {
       if (isLayout) {
+        // Zurück und Vor laufen im Clickdummy noch über alle Tabs (96 nicht gezeigt): Zeigt der Schritt die Anordnung
+        // eines anderen Workspace-Tabs, kommt dieser nach vorn, statt sie in den vorderen zu schreiben.
+        const shown = model.workspaceShowing(tabs.value, after)
+        if (shown && shown.id !== current.id) {
+          tabs.value = { ...model.withView(tabs.value, current.id, before), active: shown.id }
+          return
+        }
+        // Ein Zuhause: Kommt ins Feld, was schon in einem anderen Tab steht (leeres Feld füllen, an den Rand ziehen),
+        // bleibt der vordere Tab, wie er war, und der andere kommt nach vorn.
+        const known = new Set(contentsOf(before).map(model.contentKey))
+        const added = contentsOf(after).find((content) => !known.has(model.contentKey(content)))
+        const elsewhere = added && model.homeOfContent(tabs.value, added, current.id)
+        if (added && elsewhere) {
+          tabs.value = model.withView(tabs.value, current.id, before)
+          setTimeout(() => void showHome(elsewhere, after, added))
+          return
+        }
         tabs.value = model.withView(tabs.value, current.id, after)
         return
       }
@@ -127,7 +144,8 @@ export function useTabs() {
 
   async function newWorkspace(): Promise<void> {
     tabs.value = model.withView(tabs.value, active.value.id, view.view)
-    const layout = { root: { kind: 'pane' as const, id: 'p999' }, active: 'p999' }
+    const id = `p-neu-${tabs.value.next}`
+    const layout = { root: { kind: 'pane' as const, id }, active: id }
     tabs.value = model.openWorkspace(tabs.value, { kind: 'open', layout })
     await restore(active.value.view)
   }

@@ -19,7 +19,7 @@
 
 1. **Ein Tab hält eine Ansicht des Hauptbereichs**: einen Workspace (Anordnung von Feldern) oder eine Seite, auch eine Session oder Datei allein. Keine Tabs innerhalb eines Felds; ein Feld zeigt weiter genau eins.
 2. **Reihenfolge der Ziele:** (1) aus dem Workspace zu einer Seite und zurück ohne behaltene Anordnung und ohne Zurück; (2) mehrere Workspaces nebeneinander offen statt umschalten; (3) sehen, was in einem anderen Tab dich braucht; (4) nach dem Neustart weiter wie zuvor. Die Leiste löst die behaltene Anordnung und die Detailansicht als eigene Betriebsart ab; der Umschalter bleibt als Bibliothek der Workspaces und Vorlagen.
-3. **Ein Zuhause je Session und Datei über alle Tabs.** Öffnet man, was schon in einem Tab steht, kommt dieser Tab nach vorn. Nur der vordere Tab wird gezeichnet; Sessions in Tabs dahinter laufen weiter, ihre Terminals hängen wie heute an Kachel oder Seitenleiste (`targetOf`).
+3. **Ein Zuhause je Session und Datei über alle Tabs.** Öffnet man, was schon in einem Tab steht, kommt dieser Tab nach vorn. Nur der vordere Tab wird gezeichnet; Sessions in Tabs dahinter laufen weiter, ihre Terminals hängen wie heute an Kachel oder Seitenleiste (`targetOf`). **Vorschlag zur Bestätigung** (beim Schreiben ergänzt, siehe „Offen“): Der zuletzt gezeigte Workspace-Tab bleibt hinter einem Tab mit Seite montiert und `inert`, wie heute die behaltene Anordnung (app-rahmen/43); neu aufgebaut wird nur beim Wechsel zwischen zwei Workspace-Tabs.
 4. **Tabs gehören zum Fenster des Ordners** und werden je Ordner gemerkt; es gibt keine Tabs für die ganze App und keine Gruppen über Ordner.
 5. **Öffnen:**
    - Workspace-Tabs bleiben, bis man sie schließt; nichts ersetzt ihren Inhalt.
@@ -41,8 +41,8 @@
 9. **Status im Tab:**
    - Nur „braucht dich“ steht am Tab: Punkt in Amber und Wort („braucht dich“, „2 brauchen dich“). Läuft und frei zeigen nichts.
    - Kein fünfter Zustand „fertig, ungesehen“.
-   - Ist der Tab schmal, stehen Punkt und Zahl; das Wort bleibt im Namen für Vorleser und im Tooltip, die Summe in der Titelzeile bleibt (wie Entscheidung 13 in `seitenleiste.md`).
-   - Beginnt ein Tab im Hintergrund dich zu brauchen, sagt die App das einmal leise an (`role=status`, `polite`).
+   - Ist der Tab schmal (Vorschlag aus dem Clickdummy: unter 200 px), stehen Punkt und Zahl; das Wort bleibt im Namen für Vorleser und im Tooltip, die Summe in der Titelzeile bleibt (wie Entscheidung 13 in `seitenleiste.md`).
+   - Beginnt ein Tab im Hintergrund dich zu brauchen, sagt die App das einmal leise an (`role=status`, `polite`); mehrere Wechsel kurz hintereinander werden zu einer Ansage gebündelt.
 10. **Kürzel:**
     - Ctrl+Tab und Ctrl+Shift+Tab (auch Ctrl+PageDown und Ctrl+PageUp): nächster und voriger Tab in der Reihenfolge der Leiste, nicht nach letzter Benutzung.
     - Mod+1 bis Mod+8: Tab 1 bis 8; Mod+9: letzter Tab.
@@ -91,7 +91,8 @@ Reihenfolge: 91 baut nur um. Dann 92; danach 93 und 94 parallel, dann 95. 91 bis
 
 ### Zeichnen
 
-- Nur der vordere Tab ist montiert. Ein Wechsel des Tabs ist ein `navigate` auf die `View` des Ziels mit `adoptIds`, wie Zurück und Vor; ungespeicherte Dateien fragen dabei nicht, denn sie verlassen ihr Feld nicht (der Entwurf bleibt je Pfad in `editing.ts`).
+- Gezeichnet wird der vordere Tab; der zuletzt gezeigte Workspace-Tab bleibt hinter einer Seite montiert (Entscheidung 3, Vorschlag). Ein Wechsel zwischen Workspace-Tabs ist ein `navigate` auf die `View` des Ziels mit `adoptIds`, wie Zurück und Vor.
+- **Entwürfe:** Heute fragt der Wächter je Feld (`leave-guards.ts`, `editing.ts`: `EditGuard` je `PaneId`), sobald ein Feld mit ungespeicherter Datei oder Canvas die Anordnung verlässt; ein Wechsel zwischen Workspace-Tabs löst das aus. Ein Tab-Wechsel ist kein Verlassen und darf nicht fragen. 94 muss dafür den Entwurf beim Abhängen des Felds erhalten (je Pfad statt je Feld, wie `DraftReference` beim Schließen des Fensters) und beim Wiederaufbau zurückgeben; erst das Schließen des Tabs fragt.
 - Terminals in Tabs dahinter hängen an Kachel oder rechter Seitenleiste (`targetOf`), ohne neues `attach`.
 
 ### Schließen
@@ -120,9 +121,17 @@ Reihenfolge: 91 baut nur um. Dann 92; danach 93 und 94 parallel, dann 95. 91 bis
 
 Bleibt: eine Session nur einmal, Esc im Terminal gehört der CLI, ein Feld zeigt genau eins, der Umschalter als Bibliothek (Mod+Shift+L), Raster und Übersichten als Seiten.
 
+## Offen
+
+- **Montiert lassen (Entscheidung 3):** Bestätigen, dass der zuletzt gezeigte Workspace-Tab hinter einer Seite montiert bleibt wie heute. Sonst baut der Weg Workspace → Board → zurück seine Felder neu auf, schlechter als heute.
+- **Entwürfe beim Wechsel:** wie oben unter „Zeichnen“; Teil von 94, mit Vorschau- und Canvas-Slots (`shared/contract/preview.ts`, `canvas.ts`) je Feld.
+- **Wege, die die Spezifikation noch nicht verteilt:** neue Session und neues Terminal (heute neues Feld rechts neben dem aktiven, `felder.md`), Cmd+P, „Daneben öffnen“, Session aus einem Ticket starten, Navigation in einem festen Tab. Vorschlag: Was ein Feld bekommt, kommt in den vorderen Workspace-Tab, sonst in den losen Tab, der dabei zum Workspace-Tab wird; Navigation in einem festen Tab geht in den losen Tab.
+- **Mod+Alt+T:** Strg+Alt ist unter Windows AltGr und geht heute an die CLI; unter GNOME öffnet Strg+Alt+T ein Terminal. Ersatz in 98 prüfen.
+- **Kürzel der CLIs:** Welche Strg-Tasten Claude Code, Codex und Gemini im Terminal nutzen, ist nicht nachgeschlagen; 98 prüft das, bevor Strg+Tab, Strg+Bild↑/↓ und Strg+Ziffer der App gehören.
+
 ## Risiken
 
-- **Neuaufbau beim Wechsel:** Ein Workspace-Tab mit acht Terminals baut bei jedem Wechsel seine Felder neu auf. Mit `adoptIds` und den umgehängten xterms in 94 messen; ist der Wechsel spürbar langsam, die zuletzt benutzten zwei Tabs montiert lassen (eigene Entscheidung).
+- **Neuaufbau beim Wechsel:** Ein Workspace-Tab mit acht Terminals baut beim Wechsel zu einem anderen Workspace-Tab seine Felder neu auf. In 94 messen; die Grenze legt der Nutzer nach der Messung fest.
 - **Mod+W:** Wer gewohnt ist, dass Ctrl+W das Fenster schließt, schließt jetzt einen Tab. In 98 in der echten App bestätigen lassen.
 - **Ctrl+Tab unter macOS und Linux:** Fenstermanager und Terminal nutzen es teils; in 98 auf allen drei Systemen prüfen.
 - **Nummern:** Tickets 91 bis 100 und ADR 0033 sind beim Schreiben frei; parallele Zweige können dieselben Nummern vergeben. Vor dem Zusammenführen prüfen.

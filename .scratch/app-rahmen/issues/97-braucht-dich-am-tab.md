@@ -22,13 +22,13 @@ Plan: Entscheidung 9; Regeln „The Word Beside the Colour“ in DESIGN.md, Ents
 
 - [ ] Ein Tab zählt die Sessions in seinen Feldern mit Status „braucht dich“ und zeigt Punkt und Wort; läuft, frei und beendet zeigen nichts
   - Prüfung: standard · Komponententest · studio
-- [ ] Unter etwa 160 px Breite stehen Punkt und Zahl; Name und Tooltip nennen das Wort; die Summe in der Titelzeile bleibt unverändert
+- [ ] Unter 200 px Breite des Tabs (Vorschlag aus dem Clickdummy) stehen Punkt und Zahl; Name und Tooltip nennen das Wort; die Summe in der Titelzeile bleibt unverändert
   - Prüfung: standard · Komponententest bei schmaler Breite · studio
-- [ ] Wird ein Tab im Hintergrund zu „braucht dich“, gibt es genau eine Ansage über eine `role=status`-Region (`polite`, gebündelt über 2 s); der vordere Tab sagt nichts
+- [ ] Wird ein Tab im Hintergrund zu „braucht dich“, gibt es genau eine Ansage über eine `role=status`-Region (`polite`; mehrere Wechsel kurz hintereinander gebündelt); der vordere Tab sagt nichts
   - Prüfung: standard · Unit-Test der Bündelung · manual
 - [ ] Kein Ton, keine Bewegung außer dem ruhigen Rahmen der App; bei reduzierter Bewegung keine
   - Prüfung: standard · Sichtprüfung im Clickdummy · studio
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
-  - Prüfung: standard · CI grün auf dem Commit · workflow:ci
+  - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments

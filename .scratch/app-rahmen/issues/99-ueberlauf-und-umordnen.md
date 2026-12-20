@@ -29,6 +29,6 @@ Plan: Entscheidungen 11, 12. Vorbild für Liste mit Suche: `WorkspaceSwitcher.vu
 - [ ] Keine Grenze der Zahl, kein selbsttätiges Schließen
   - Prüfung: standard · Unit-Test · manual
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
-  - Prüfung: standard · CI grün auf dem Commit · workflow:ci
+  - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments

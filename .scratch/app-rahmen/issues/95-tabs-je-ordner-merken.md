@@ -29,6 +29,6 @@ Plan: Entscheidungen 7, 17. Heute `layouts.json` (`src/main/windows/layout-store
 - [ ] Mit zwei Fenstern eines Ordners gilt der Stand des zuletzt geschlossenen; Schreibfehler behalten den letzten gültigen Stand (wie app-rahmen/55)
   - Prüfung: review · Unit-Test mit falschem `AppData` · manual
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
-  - Prüfung: standard · CI grün auf dem Commit · workflow:ci
+  - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments

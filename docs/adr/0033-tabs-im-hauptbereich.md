@@ -8,12 +8,12 @@ Entschieden im Grilling vom 20. Dezember 2026 (Fragen 1 bis 19). Plan und Ticket
 
 - Über dem Hauptbereich steht eine Leiste mit Tabs. Ein Tab hält eine Ansicht des Hauptbereichs: einen Workspace oder eine Seite, auch eine Session oder Datei allein. Innerhalb eines Felds gibt es keine Tabs.
 - Workspace-Tabs bleiben, bis man sie schließt. Höchstens ein loser Tab nimmt auf, was Ribbon, Seitenleiste, Suche, Kacheln und Explorer öffnen, und ersetzt dabei seinen Inhalt; er tritt an die Stelle der Detailansicht.
-- Jede Session, Datei und Seite hat ein Zuhause über alle Tabs; erneutes Öffnen bringt ihren Tab nach vorn. Nur der vordere Tab wird gezeichnet.
+- Jede Session, Datei und Seite hat ein Zuhause über alle Tabs; erneutes Öffnen bringt ihren Tab nach vorn. Gezeichnet wird der vordere Tab; der zuletzt gezeigte Workspace-Tab bleibt hinter einer Seite montiert wie heute (zur Bestätigung offen, siehe Plan).
 - Tabs gehören zum Fenster des Ordners und werden je Ordner gemerkt; nach dem Neustart startet nichts von selbst.
 - Am Tab steht nur „braucht dich“, als Punkt und Wort. Kein neuer Zustand.
 - Mod+W schließt den Tab, beim letzten Tab das Fenster.
 
-**Warum.** Die Leiste ist nicht um ihrer selbst willen da: Sie ersetzt drei Wege, die heute nebeneinander bestehen (behaltene Anordnung, Detailansicht, Wechsel über den Umschalter), durch einen. Sie macht sichtbar, was dich in einer gerade nicht gezeigten Ansicht braucht, ohne laut zu werden. Ein Zuhause je Inhalt hält die Regel, dass nie zwei Ansichten in dieselbe Session schreiben (ein `claude attach` je Session) und eine Datei nur einen Entwurf hat. Nur den vorderen Tab zu zeichnen hält die Zahl der WebGL-Flächen und PTY-Größen wie heute.
+**Warum.** Die Leiste ist nicht um ihrer selbst willen da: Sie ersetzt drei Wege, die heute nebeneinander bestehen (behaltene Anordnung, Detailansicht, Wechsel über den Umschalter), durch einen. Sie macht sichtbar, was dich in einer gerade nicht gezeigten Ansicht braucht, ohne laut zu werden. Ein Zuhause je Inhalt hält die Regel, dass nie zwei Ansichten in dieselbe Session schreiben (ein `claude attach` je Session) und eine Datei nur einen Entwurf hat. Höchstens den vorderen Tab und den zuletzt gezeigten Workspace zu zeichnen hält die Zahl der WebGL-Flächen und PTY-Größen wie heute.
 
 **Verworfen.**
 
@@ -26,6 +26,7 @@ Entschieden im Grilling vom 20. Dezember 2026 (Fragen 1 bis 19). Plan und Ticket
 
 **Folgen.**
 
+- Entwürfe in Dateien und Canvas hängen heute am Feld (`EditGuard` je `PaneId`); damit ein Wechsel zwischen Workspace-Tabs nicht fragt, müssen sie das Abhängen eines Felds überstehen (app-rahmen/94).
 - `parked` und die Detailansicht als eigene Art entfallen im Modell (`main-view.ts`, `stores/view.ts`, `use-item-detail.ts`); der Verlauf wird je Tab geführt.
 - `layouts.json` wird zu einem gemerkten Satz Tabs je Ordner; ein alter Eintrag liest sich als ein unbenannter Workspace-Tab.
 - „Aktuelle Anordnung“ ist kein eigener Eintrag mehr in Seitenleiste und Umschalter.

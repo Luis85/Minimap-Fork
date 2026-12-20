@@ -27,6 +27,6 @@ Plan: Tickets, Entscheidung 18 (zuletzt). Vorbild: „Feld verschieben …“ (a
 - [ ] Die Session behält ihr Terminal ohne neues `attach`, eine Datei ihre ungespeicherten Änderungen; ein leer gewordener unbenannter Workspace-Tab schließt sich
   - Prüfung: standard · Store-Test · manual
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün
-  - Prüfung: standard · CI grün auf dem Commit · workflow:ci
+  - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments
