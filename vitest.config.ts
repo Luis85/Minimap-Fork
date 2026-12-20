@@ -61,6 +61,7 @@ const ioSuites = [
   'app/session-migration',
   'explorer/watch',
   'interaction-frame/document-adoption-io',
+  'ipc/plugins/interactions/parts.codex',
   'ipc/plugins/interactions/parts.two-sessions',
   'ipc/routes/studio',
   'setup/setup',

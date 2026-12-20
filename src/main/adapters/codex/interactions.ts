@@ -1,0 +1,116 @@
+/**
+ * Der Server `minimap-interactions` für Codex (agent-driven-interactions/41, Q6): derselbe Vertrag wie für Claude,
+ * nur ein anderer Weg in den Lauf. Codex hält einen App-Server je Unterhaltung; die Server eines Threads stehen
+ * im `config` von `thread/start` und `thread/resume` (Spike design-studio/06, Codex 0.175.0). Darum gilt ein Grant
+ * hier je App-Server-Instanz, nicht je Zug: vor `thread/start` oder nach dem Anspruch auf den Thread vorbereitet,
+ * mit dem Ende der Instanz oder der Unterhaltung entzogen.
+ *
+ * Die Fähigkeit bietet nur ein separat qualifizierter Server an (`offered`, wie Schreib- und Freigabeprofil); die
+ * echte Erkennung setzt das nie, bis Ticket 25 den Weg mit der echten `codex`-CLI nachweist. Bestätigt ist sie erst,
+ * wenn `mcpServerStatus/list` den Server mit genau seinen Werkzeugen nennt; sonst nicht unterstützt, und das Token
+ * endet sofort (`report`). Der Status wird nur mit `serverName` und erst nach dem Binden gefragt: Eine frühe Abfrage
+ * ohne Namen startet einen zweiten Serverprozess (Spike 06).
+ */
+import { randomUUID } from 'node:crypto'
+import * as v from 'valibot'
+import type { AbsolutePath, SessionId } from '../../../shared/brands'
+import {
+  INTERACTION_TOOLS,
+  INTERACTIONS_SERVER,
+  isInteractionTool,
+  type InteractionsMcpServers
+} from '../../../shared/interactions/mcp'
+import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
+import type { InteractionLaunch, InteractionServerOutcome, PreparedInteractions } from '../../ports/interaction-launch'
+import type { Rpc } from './rpc'
+
+type Support = NonNullable<NativeCapabilities['features']['interactions']>
+
+/** Wer über diesen Adapter aufruft; Empfänger und Besitz heißen `codex:<Session>`. */
+export const CODEX_PRINCIPAL = 'codex'
+
+/**
+ * Der Eintrag für `config` in `thread/start` und `thread/resume`: nur dieser Server, nur seine Werkzeuge, jedes ohne
+ * Rückfrage in Codex (die Freigabe liegt in Minimap); das Token steht nur in `env`.
+ */
+export function threadConfig(servers: InteractionsMcpServers): Record<string, unknown> | undefined {
+  const entry = servers[INTERACTIONS_SERVER]
+  if (!entry) return undefined
+  const tools = Object.fromEntries(INTERACTION_TOOLS.map((tool) => [tool, { approval_mode: 'approve' }]))
+  return {
+    [`mcp_servers.${INTERACTIONS_SERVER}`]: {
+      command: entry.command,
+      args: [...entry.args],
+      env: { ...entry.env },
+      enabled_tools: [...INTERACTION_TOOLS],
+      default_tools_approval_mode: 'approve',
+      tools
+    }
+  }
+}
+
+const serverStatus = v.object({
+  data: v.array(v.looseObject({ name: v.string(), tools: v.optional(v.record(v.string(), v.unknown()), {}) }))
+})
+
+/**
+ * Was der Thread über den Server meldet: `connected` nur mit genau einem Eintrag und ausschließlich bekannten
+ * Werkzeugen; ohne Eintrag `missing`; eine Abweisung oder eine unlesbare Antwort `refused`.
+ */
+export async function serverOutcome(rpc: Pick<Rpc, 'call'>, threadId: string): Promise<InteractionServerOutcome> {
+  const reply = await rpc.call('mcpServerStatus/list', { threadId, serverName: INTERACTIONS_SERVER }, true)
+  if ('reason' in reply) return 'refused'
+  const parsed = v.safeParse(serverStatus, reply.value)
+  if (!parsed.success) return 'refused'
+  const own = parsed.output.data.filter((server) => server.name === INTERACTIONS_SERVER)
+  if (own.length !== 1) return 'missing'
+  const tools = Object.keys(own[0]?.tools ?? {})
+  return tools.length > 0 && tools.every(isInteractionTool) ? 'connected' : 'missing'
+}
+
+/**
+ * Die Fähigkeit: nicht angeboten oder ohne Server im letzten Thread nicht unterstützt; angeboten unbestätigt, bis
+ * der Status den Server nennt.
+ */
+export function interactionsSupport(offered: boolean, outcome: InteractionServerOutcome | undefined): Support {
+  if (!offered || (outcome !== undefined && outcome !== 'connected')) return 'unsupported'
+  return outcome === 'connected' ? 'confirmed' : 'unconfirmed'
+}
+
+/** Der Server einer Unterhaltung: ein Grant je App-Server-Instanz, entzogen bei neuem Start und am Ende. */
+export function codexInteractions(launch: InteractionLaunch | undefined, cwd: AbsolutePath, sessionId: SessionId) {
+  let prepared: PreparedInteractions | undefined
+  let outcome: InteractionServerOutcome | undefined
+
+  async function release() {
+    const previous = prepared
+    prepared = undefined
+    await previous?.release()
+  }
+
+  return {
+    /** Die Fähigkeit dieser Unterhaltung, gemessen am letzten Thread. */
+    support: (offered: boolean) => interactionsSupport(offered && !!launch, outcome),
+    /**
+     * Unmittelbar vor `thread/start` oder nach dem Anspruch auf den Thread, vor `thread/resume`: entzieht den Grant
+     * einer früheren Instanz und gibt das `config` für diese, falls die Umgebung den Server bekommt.
+     */
+    async config(offered: boolean): Promise<Record<string, unknown> | undefined> {
+      await release()
+      outcome = undefined
+      if (!offered || !launch) return undefined
+      prepared = await launch.prepare({ cwd, sessionId, runId: randomUUID(), principal: CODEX_PRINCIPAL })
+      return prepared && threadConfig(prepared.servers)
+    },
+    /** Nach dem Binden: fragt den Status und entzieht das Token, wenn der Thread den Server nicht bekam. */
+    async confirm(rpc: Pick<Rpc, 'call'>, threadId: string): Promise<void> {
+      const current = prepared
+      if (!current) return
+      const seen = await serverOutcome(rpc, threadId)
+      if (current !== prepared) return
+      outcome = seen
+      current.report?.(seen)
+    },
+    release
+  }
+}

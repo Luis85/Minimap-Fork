@@ -17,6 +17,11 @@ type Server = {
   version: string
   approval?: boolean
   workspace?: boolean
+  /**
+   * Bietet `minimap-interactions` an (agent-driven-interactions/41). Nur ein separat qualifizierter Server; die
+   * Erkennung der echten CLI setzt es nicht, bis Ticket 25 den Weg nachweist.
+   */
+  interactions?: boolean
   connect(account: string, token: string): Promise<Pipe | undefined>
 }
 export interface Backend {
@@ -54,7 +59,7 @@ export async function status(backend: Backend, login?: () => boolean): Promise<N
 }
 
 function accessKey(server: Server) {
-  return JSON.stringify([server.identity, server.version, server.approval, server.workspace])
+  return JSON.stringify([server.identity, server.version, server.approval, server.workspace, server.interactions])
 }
 export async function inspectRuntime(backend: Backend): Promise<RuntimeReport> {
   const server = await backend.server()
@@ -74,7 +79,8 @@ const initialized = v.object({
 })
 type State = { server: Server; token: string; account: string; models: string[] }
 type Refusal = { reason: NativeReason }
-type Instance = { key: string; rpc: Rpc; token: string; capabilities: NativeCapabilities }
+/** `interactions`: Diese Instanz darf `minimap-interactions` im `config` des Threads bekommen. */
+type Instance = { key: string; rpc: Rpc; token: string; capabilities: NativeCapabilities; interactions: boolean }
 async function launch(state: State, backend: Backend, observe: Observer, mail = false): Promise<Instance | Refusal> {
   const { server, account, token, models } = state
   const pipe = await server.connect(account, token).catch(() => undefined)
@@ -108,7 +114,9 @@ async function launch(state: State, backend: Backend, observe: Observer, mail = 
     data.value.features['file-approval'] = 'confirmed'
     data.value.features['command-approval'] = 'confirmed'
   }
-  return { key: accessKey(server), rpc, token, capabilities: data.value }
+  const interactions = server.interactions === true && server.version === qualified
+  if (interactions) data.value.features.interactions = 'unconfirmed'
+  return { key: accessKey(server), rpc, token, capabilities: data.value, interactions }
 }
 
 export async function available(backend: Backend) {
@@ -134,14 +142,26 @@ const idle = v.object({
     turns: v.array(v.object({ status: v.picklist(['completed', 'failed', 'interrupted']) }))
   })
 })
+/**
+ * `servers`: das `config` des Threads mit `minimap-interactions` (41); gefragt erst nach dem Anspruch auf einen
+ * bestehenden Thread, damit ein abgewiesener zweiter Schreiber keinen Grant bekommt.
+ */
 export async function bind(
   rpc: Rpc,
   cwd: string,
   id?: string,
-  mail = false
+  mail = false,
+  servers: () => Promise<Record<string, unknown> | undefined> = async () => undefined
 ): Promise<NativeReply<v.InferOutput<typeof threadId>>> {
   if (id && !(await rpc.claim(id))) return { reason: 'busy' }
-  const params = { sandbox: 'read-only', approvalPolicy: 'never', cwd, modelProvider: 'openai_chatgpt_plan' }
+  const config = await servers()
+  const params = {
+    sandbox: 'read-only',
+    approvalPolicy: 'never',
+    cwd,
+    modelProvider: 'openai_chatgpt_plan',
+    ...(config && { config })
+  }
   const result = id
     ? await rpc.call('thread/resume', { ...params, threadId: id })
     : await rpc.call('thread/start', { ...params, ...(mail && { dynamicTools: mailTools }) })
