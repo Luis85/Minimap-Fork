@@ -30,7 +30,12 @@ import { monitor } from '../../shared/contract/monitor'
 import { shell } from '../../shared/contract/shell'
 import { terminal } from '../../shared/contract/terminal'
 import { pressureLevel, type PressureLevel } from '../../shared/system-monitor/pressure'
-import { PROCESS_COMMAND_MAX, type MonitoredTerminal, type MonitorSnapshot } from '../../shared/system-monitor/snapshot'
+import {
+  PROCESS_COMMAND_MAX,
+  type MonitoredTerminal,
+  type MonitorSnapshot,
+  type SystemMemory
+} from '../../shared/system-monitor/snapshot'
 import { poll } from '../../shared/util/follow'
 import { outsideRequests } from '../diagnostics'
 import { publish } from '../page/publish'
@@ -100,8 +105,8 @@ export function createSystemMonitor(parts: SystemMonitorParts) {
   /** Die Stufe der Last nach der letzten Messung, gleich aus welchem Fenster. */
   let pressure: PressureLevel | undefined
 
-  function observePressure(): void {
-    const next = pressureLevel(metrics.systemMemory(), pressure)
+  function observePressure(memory: SystemMemory | undefined): void {
+    const next = pressureLevel(memory, pressure)
     if (next === undefined || next === pressure) return
     const known = pressure !== undefined
     pressure = next
@@ -110,7 +115,8 @@ export function createSystemMonitor(parts: SystemMonitorParts) {
 
   async function measure(): Promise<MonitorSnapshot> {
     const app = metrics.appProcesses()
-    observePressure()
+    const memory = metrics.systemMemory()
+    observePressure(memory)
     // Zugleich gefragt: Unter Unix teilen sich beide ein `ps` (terminal/74).
     const [trees, all] = await Promise.all([terminals.processTrees(), system.list()])
     const minimap = new Set([
@@ -119,6 +125,7 @@ export function createSystemMonitor(parts: SystemMonitorParts) {
     ])
     return {
       app,
+      ...(memory && { memory }),
       terminals: trees.map((tree) => monitoredOf(tree, registry)),
       claudeCode: claudeCodeEstimate(all, minimap)
     }

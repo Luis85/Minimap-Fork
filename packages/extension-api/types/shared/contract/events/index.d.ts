@@ -16,10 +16,22 @@ import * as v from 'valibot';
 import type { CoreEvent, CoreEventEntry } from './define';
 /** Die Ereignisse des Kerns selbst; keine Erweiterung darf sie senden. */
 export declare const kernelEvents: readonly [CoreEventEntry<"session.status-changed", {
-    sessionId: string & v.Brand<"SessionId">;
     status: "running" | "needs-you" | "free";
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    parent?: (string & v.Brand<"SessionId">) | undefined;
+    sessionId: string & v.Brand<"SessionId">;
+    kind: "native" | "cli";
+    provider?: (string & v.Brand<"NativeProviderId">) | undefined;
+}>, CoreEventEntry<"session.run-finished", {
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    result: "unknown" | "failed" | "completed" | "interrupted";
+    sessionId: string & v.Brand<"SessionId">;
+    kind: "native" | "cli";
+    provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }>, CoreEventEntry<"session.ended", {
     sessionId: string & v.Brand<"SessionId">;
+    kind: "native" | "cli";
+    provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }>, CoreEventEntry<"ticket.created", {
     environment: string & v.Brand<"AbsolutePath">;
     ticket: string & v.Brand<"EntryPath">;
@@ -139,10 +151,22 @@ export declare const coreEvents: (CoreEventEntry<"git.branch-changed", {
     environment: string & v.Brand<"AbsolutePath">;
     folder: string & v.Brand<"EntryPath">;
 }> | CoreEventEntry<"session.status-changed", {
-    sessionId: string & v.Brand<"SessionId">;
     status: "running" | "needs-you" | "free";
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    parent?: (string & v.Brand<"SessionId">) | undefined;
+    sessionId: string & v.Brand<"SessionId">;
+    kind: "native" | "cli";
+    provider?: (string & v.Brand<"NativeProviderId">) | undefined;
+}> | CoreEventEntry<"session.run-finished", {
+    environment?: (string & v.Brand<"AbsolutePath">) | undefined;
+    result: "unknown" | "failed" | "completed" | "interrupted";
+    sessionId: string & v.Brand<"SessionId">;
+    kind: "native" | "cli";
+    provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }> | CoreEventEntry<"session.ended", {
     sessionId: string & v.Brand<"SessionId">;
+    kind: "native" | "cli";
+    provider?: (string & v.Brand<"NativeProviderId">) | undefined;
 }> | CoreEventEntry<"terminal.ended", {
     terminalId: string & v.Brand<"TerminalId">;
     kind: "shell" | "start" | "attach" | "direct";

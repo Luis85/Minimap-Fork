@@ -70,7 +70,7 @@ describe('Der Sink trennt Kern und Kern-Erweiterungen', () => {
     events.publish('probe.done' as never, done as never)
     expect(delivered).toEqual([])
     expect(log).toHaveBeenCalledWith('Ereignis melden', new Error('not-kernel:probe.done'))
-    events.publish('session.ended', { sessionId: 's' as never })
+    events.publish('session.ended', { sessionId: 's' as never, kind: 'cli' })
     expect(delivered.map(({ name }) => name)).toEqual(['session.ended'])
   })
 

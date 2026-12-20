@@ -4,13 +4,13 @@ import { ShieldCheck } from '@lucide/vue'
 import type { Draft } from '../../sessions/native-queue'
 import type { NativeDraft } from '../../../../shared/contract/native'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
-import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
+import type { OptionsState } from '../../sessions/native-options'
 import { useNativeOptions, type OptionKind } from '../../composables/use-native-options'
 import { useMessages } from '../../composables/use-i18n'
 import { menuToggleKey } from '../../menus/menu-keyboard'
 import NativeProviderMark from './NativeProviderMark.vue'
 import NativeOptionMenu from './NativeOptionMenu.vue'
-const props = defineProps<{ capabilities: NativeCapabilities; snapshot: NativeSnapshot; draft: Draft; busy: boolean }>()
+const props = defineProps<{ capabilities: NativeCapabilities; snapshot: OptionsState; draft: Draft; busy: boolean }>()
 const emit = defineEmits<{ opening: [] }>()
 const options = defineModel<NativeDraft['options']>({ required: true })
 const messages = useMessages()

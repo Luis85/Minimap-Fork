@@ -10,6 +10,7 @@ import {
   UI_ERRORS_PER_WINDOW,
   type LayoutStore,
   type LayoutWriter,
+  type RightSidebarStore,
   type WorkspaceLibraryStore,
   type Leave
 } from '../../windows'
@@ -57,6 +58,8 @@ export interface AppRouteDependencies {
   language: Pick<AppLanguage, 'chosenLanguage' | 'setLanguageSetting'>
   /** Die Anordnung je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
+  /** Die Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53, D50). */
+  rightSidebars: Pick<RightSidebarStore, 'remembered' | 'remember'>
   workspaceLibrary: WorkspaceLibraryStore
   /** Ob die Dateien einer gemerkten Anordnung noch da sind. */
   files: Pick<EnvironmentFiles, 'kind'>
@@ -97,6 +100,15 @@ export function routeApp(router: AppRouter, dependencies: AppRouteDependencies):
       const references = await missingFiles(files, environment.path, layout)
       if (!scope.alive || registry.environmentOf(sender)?.path !== environment.path) return 'unavailable'
       return { layout, ...references }
+    },
+    // Der Pfad kommt aus dem Fenster: Ein Projekt sieht nie die Wahl eines anderen.
+    rightSidebar: (_input, sender) => {
+      const environment = registry.environmentOf(sender)
+      return environment ? dependencies.rightSidebars.remembered(environment.path) : null
+    },
+    setRightSidebar: (content, sender) => {
+      const environment = registry.environmentOf(sender)
+      if (environment) dependencies.rightSidebars.remember(environment.path, content)
     },
     workspaceLibrary: (_input, sender) => {
       const environment = registry.environmentOf(sender)

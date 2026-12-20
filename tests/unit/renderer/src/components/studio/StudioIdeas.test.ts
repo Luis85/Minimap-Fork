@@ -60,7 +60,7 @@ it('öffnet beide Stände, auch bei laufender Recherche, und folgt dem aktiven T
   )
   await wrapper.get('[data-idea-research]').setValue(true)
   await submit(idea)
-  expect(api.ideation.start).toHaveBeenCalledWith({ idea, research: true })
+  expect(api.ideation.start).toHaveBeenCalledWith({ idea, research: true, designSystem: null })
   expect(wrapper.get('[data-idea-research-status]').text()).toContain('läuft')
   const tabs = useBrowserTabsStore()
   expect(tabs.active?.source).toEqual({ kind: 'file', path: first.path })
@@ -70,6 +70,7 @@ it('öffnet beide Stände, auch bei laufender Recherche, und folgt dem aktiven T
   expect(api.ideation.start).toHaveBeenLastCalledWith({
     idea,
     research: false,
+    designSystem: null,
     parent: first.id,
     feedback: second.feedback
   })
@@ -98,6 +99,13 @@ it('öffnet gespeicherte Stände und behält Feedback nach einem Fehler je Versi
   expect(input().element.value).toBe('Buchung abschließen')
   await click('submit')
   expect(rows()[1]!.attributes('aria-current')).toBe('true')
+})
+
+it('verknüpft einen älteren Stand ohne Designsystem beim Öffnen mit keinem, nicht mit dem Standard', async () => {
+  const { api, rows } = await setup([first])
+  await rows()[0]!.trigger('click')
+  await flushPromises()
+  expect(api.studio.create).toHaveBeenCalledWith(expect.objectContaining({ designSystem: null }))
 })
 
 it('bricht beide Aufträge ab und verwirft verspätete Ergebnisse', async () => {
@@ -342,6 +350,7 @@ it('übernimmt nur den bestätigten eigenen Text und startet erst nach dem Sende
     idea,
     parent: first.id,
     research: false,
+    designSystem: null,
     feedback: 'Vorher\n' + text
   })
 })
@@ -401,7 +410,13 @@ it('begrenzt die Übergabe auf den bestätigten Interviewausschnitt und lässt i
   expect(api.ideation.start).toHaveBeenCalledTimes(1)
   await input().setValue('Vorher')
   await click('submit')
-  expect(api.ideation.start).toHaveBeenLastCalledWith({ idea, parent: first.id, research: false, feedback: 'Vorher' })
+  expect(api.ideation.start).toHaveBeenLastCalledWith({
+    idea,
+    parent: first.id,
+    research: false,
+    designSystem: null,
+    feedback: 'Vorher'
+  })
 })
 
 it('bietet für eine Beobachtung kein Originalzitat an', async () => {
@@ -420,6 +435,7 @@ it('sendet nach Freigabe ausschließlich den markierten Originalwortlaut als Erg
     idea,
     parent: first.id,
     research: false,
+    designSystem: null,
     feedback: 'Vorher\n' + quote
   })
 })

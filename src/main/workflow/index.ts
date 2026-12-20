@@ -11,9 +11,10 @@ export { createAssignments } from './assignment'
 export { reportReviewBug } from './review-bug'
 export { createPointEvidence } from './point-evidence'
 export { createReviewNotes } from './review-notes'
+export { createEpicSessions } from './epic-sessions'
 export { createBoard, createSerially, type Board, type BoardWrite } from './board'
 export { createTicketEventSource } from './ticket-events'
-export { saveWorkflowConfig, storedWorkflowEntry, workflowDefaults } from './config-store'
+export { storedWorkflowEntry, workflowDefaults } from './config-store'
 export { readTicketImage, ticketImageToOpen } from './images'
 export {
   followWorkflow,
@@ -26,6 +27,7 @@ export {
 } from './follow'
 export { checkRoot, resolveRoot } from './read'
 export { readRepoConfig, writeRepoConfig } from './repo-config'
+export { keepsConfigPrompts, saveConfigState } from './save-config'
 export {
   deleteTemplate,
   planBuiltinTemplates,
@@ -35,6 +37,7 @@ export {
   type TemplateStore
 } from './templates'
 export { createFeature } from './write-feature'
+export { openImportSource, previewImport, recountImportSource, runImport } from './import-steps'
 export { checkReference, existingEntries } from './entries'
 export { assignEpic, editFeature, linkFeatureSession, unlinkFeatureSession } from './write-spec'
 export { setFeatureSunset } from './write-sunset'

@@ -17,6 +17,9 @@ export const primaryModifier = isMac ? 'meta' : 'control'
 /** Die Tasten, die gewählte Einträge im Explorer löschen: Cmd+Rückschritt unter macOS, sonst Entf. */
 export const deleteKeys = isMac ? [Key.Meta, Key.Backspace] : [Key.Delete]
 
+/** Zurück im Verlauf der Ansichten (`history-back`, app-rahmen/30): Cmd+[ unter macOS, sonst Alt+←. */
+export const historyBackKeys = isMac ? [Key.Meta, '['] : [Key.Alt, Key.ArrowLeft]
+
 /**
  * Kopiert die Markierung im Terminal mit dem Fokus. Unter macOS kopiert Cmd+C über das Menü des Systems,
  * das echte Tasten im Test nicht erreichen; dort löst der Treiber dasselbe Kopieren aus. Sonst Strg+C.
@@ -33,6 +36,14 @@ export async function copyTerminalSelection() {
  */
 export const toggleKeyOverview = () =>
   isMac ? host.menu.clickIdOnPage('key-overview', page()) : host.window.pressKey(projectName, 'F1', [])
+
+/**
+ * Öffnet die Seite Einstellungen wie ihr Kürzel (app-rahmen/84). Unter macOS ist es Cmd+, im Menü des Systems, das
+ * echte Tasten im Test nicht erreichen: Der Treiber wählt den Menüeintrag. Sonst Strg+, im Fenster
+ * (`host.window.pressKey`: erst an die Seite, nur wenn sie sie nicht abfängt, ans Menü).
+ */
+export const pressSettingsKey = () =>
+  isMac ? host.menu.clickIdOnPage('go-settings', page()) : host.window.pressKey(projectName, ',', ['control'])
 
 /**
  * Bestätigt die Rückfrage „„<title>“ beenden?“, wo die App sie stellt. Unter Windows fragt sie vor dem

@@ -7,11 +7,12 @@
  * Die Werte von Electron gelten als fremd und werden mit Valibot gelesen; ein
  * unbrauchbarer Eintrag fällt weg, ein unbrauchbarer Wert gilt als 0.
  */
+import { freemem, totalmem } from 'node:os'
 import { app, BrowserWindow } from 'electron'
 import * as v from 'valibot'
+import type { PlatformId } from '../../ports/host-platform'
 import type { ProcessMetrics } from '../../ports/process-metrics'
-import type { SystemMemory } from '../../../shared/system-monitor/pressure'
-import type { AppProcess, AppProcessKind } from '../../../shared/system-monitor/snapshot'
+import type { AppProcess, AppProcessKind, SystemMemory } from '../../../shared/system-monitor/snapshot'
 import { orUndefined } from '../../../shared/util/lenient'
 
 /** Der Dienst, unter dem `utilityProcess.fork` läuft: ein Hilfsprozess der App. */
@@ -66,32 +67,34 @@ function windowTitles(): Map<number, string> {
   return titles
 }
 
-/**
- * Was `process.getSystemMemoryInfo()` nennt, in Kilobyte. `free` hält weder Anwendungen noch Dateien; unter Windows
- * ist es der verfügbare Speicher samt Standby. Unter Linux schätzt `available` (`MemAvailable`), was ohne Auslagern
- * frei würde; unter macOS kommen Speicher für Dateien (`fileBacked`) und `purgeable` dazu, beides gibt das System
- * bei Bedarf frei.
- */
-const memorySchema = v.object({
-  total: v.pipe(finite, v.minValue(1)),
+/** Was macOS über `process.getSystemMemoryInfo()` mehr nennt, in Kilobyte: Zwischenspeicher, den es freigibt. */
+const macMemorySchema = v.object({
   free: finite,
-  available: orUndefined(finite),
   fileBacked: orUndefined(finite),
   purgeable: orUndefined(finite)
 })
 
-/** Der Arbeitsspeicher des Systems aus der Angabe von Electron: verfügbar ist, was das System frei machen kann. */
-export function systemMemoryFrom(raw: unknown): SystemMemory | undefined {
-  const read = v.safeParse(memorySchema, raw)
-  if (!read.success) return undefined
-  const { total, free, available, fileBacked = 0, purgeable = 0 } = read.output
-  const reclaimable = available ?? free + fileBacked + purgeable
-  return { totalBytes: total * 1024, availableBytes: Math.min(reclaimable, total) * 1024 }
+/**
+ * Der Arbeitsspeicher des Rechners (systemmonitor/04): belegt ist, was nicht verfügbar ist. Unter Windows und Linux
+ * nennt `os.freemem()` das Verfügbare (Linux: `MemAvailable`). Unter macOS nennt es nur die ganz freien Seiten; dort
+ * zählen Dateien im Zwischenspeicher und löschbarer Speicher dazu, wie in der Aktivitätsanzeige. `mac`: die Werte von
+ * `process.getSystemMemoryInfo()`, nur unter macOS.
+ */
+export function systemMemoryFrom(total: number, free: number, mac?: unknown): SystemMemory | undefined {
+  if (!Number.isFinite(total) || total <= 0 || !Number.isFinite(free)) return undefined
+  const read = mac === undefined ? undefined : v.safeParse(macMemorySchema, mac)
+  // Electron nennt Kilobyte.
+  const available = read?.success
+    ? (read.output.free + (read.output.fileBacked ?? 0) + (read.output.purgeable ?? 0)) * 1024
+    : free
+  return { totalBytes: total, usedBytes: Math.min(total, Math.max(0, total - available)) }
 }
 
-export function electronProcessMetrics(): ProcessMetrics {
+/** `system`: das System der App aus `hostParts`, nicht `process.platform`. */
+export function electronProcessMetrics(system: PlatformId): ProcessMetrics {
   return {
     appProcesses: () => appProcessesFrom(app.getAppMetrics(), windowTitles()),
-    systemMemory: () => systemMemoryFrom(process.getSystemMemoryInfo())
+    systemMemory: () =>
+      systemMemoryFrom(totalmem(), freemem(), system === 'darwin' ? process.getSystemMemoryInfo() : undefined)
   }
 }

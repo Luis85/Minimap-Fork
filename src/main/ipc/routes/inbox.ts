@@ -222,10 +222,6 @@ export function routeInbox(
       if (!readHistory || !(await ownsTranscript(root, id))) return { reason: 'missing' }
       return readTranscript(sender, root, id, readHistory)
     },
-    deliveryProvider: async (_input, sender) => {
-      const root = await followDelivery(sender)
-      return root && delivery ? delivery.probeProvider() : { authStatus: 'unknown' as const }
-    },
     controlDelivery: async (command, sender) => {
       const root = await followDelivery(sender)
       return root && delivery ? delivery.control(root, command) : unavailable
