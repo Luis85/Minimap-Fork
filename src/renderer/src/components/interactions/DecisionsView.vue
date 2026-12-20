@@ -19,6 +19,7 @@ import { useOpenSession } from '../../composables/use-sidebar-actions'
 import AppIcon from '../ui/AppIcon.vue'
 import DecisionsComponents from './DecisionsComponents.vue'
 import DecisionsList from './DecisionsList.vue'
+import InteractionFeedback from './InteractionFeedback.vue'
 import InteractionFrame from './InteractionFrame.vue'
 
 /** `hidden`: Die Seite steht unter einem Vollbild; die native Ansicht des Gastes muss dann weg. */
@@ -105,6 +106,12 @@ function leaveFocus(event: KeyboardEvent): void {
           :hidden="props.hidden"
           @later="back"
         />
+        <!-- Markierungen, Live-Übertragung und Kommunikationsleiste (Ticket 18), unter dem Rahmen. -->
+        <InteractionFeedback
+          v-if="current && !store.components"
+          :key="`feedback-${current.interactionId}`"
+          :item="current"
+        />
       </div>
     </div>
   </div>
@@ -141,6 +148,14 @@ function leaveFocus(event: KeyboardEvent): void {
 .detail {
   display: flex;
   flex-direction: column;
+  gap: 12px;
+}
+
+/* Der Rahmen nimmt die Höhe, die die Rückmeldung darunter übrig lässt. */
+.detail > .frame {
+  flex: 1;
+  height: auto;
+  min-height: 0;
 }
 
 /* Schmal: die Liste über der Frage, begrenzt, damit der Rahmen sichtbar bleibt. */

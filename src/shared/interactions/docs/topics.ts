@@ -98,7 +98,7 @@ export const EVENTS = `Every event has contract, interactionId, version (the con
 Kinds: ${EVENT_KINDS.join(', ')}.
 answer carries the structured payload of the content type (see components). custom_answer carries text: it never satisfies a required choice and never releases a branch on its own.
 quiz_result arrives only after the user explicitly shared one submitted quiz attempt, at most once per attemptId; a score or a pass never shares anything by itself. A regrade after your corrected version stays local; quiz_result keeps the score at submission.
-request is a follow-up the user asked for with an action and data; the question stays open. feedback carries an anchor and a comment. correction names the event it supersedes; nothing is undone automatically.
+request is a follow-up the user asked for with an action and data; the question stays open. feedback is a marker the user set on the version they saw: anchor page, section:<id> (an object with that unique id) or point:<x>,<y>@<w>x<h> (CSS pixels of the visible custom page), and a comment; a marker whose target your new version lacks stays listed for the user, nothing moves it. get_state shows live {version, fields} only for fields the user released, never other inputs. correction names the event it supersedes; nothing is undone automatically.
 declined, expired and closed end the question without consent. Closing reasons: ${CLOSE_REASONS.join(', ')}.
 Sequences start at 1; cursor 0 means nothing processed. Acknowledge only contiguous sequences with get_response ackThrough; store eventId to drop duplicates. A transport timeout is not a user decision.`
 

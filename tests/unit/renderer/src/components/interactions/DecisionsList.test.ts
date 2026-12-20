@@ -141,7 +141,7 @@ describe('Liste der Seite „Entscheidungen“', () => {
     await flushPromises()
     const own = wrapper.findAll('button').find((button) => button.text() === 'Eigene Antwort')!
     await own.trigger('click')
-    await wrapper.get('textarea').setValue('Beides')
+    await wrapper.get('.frame textarea').setValue('Beides')
     await wrapper.get('[data-test="components"]').trigger('click')
     await flushPromises()
     expect(wrapper.find('.frame').exists()).toBe(false)
@@ -157,7 +157,7 @@ describe('Liste der Seite „Entscheidungen“', () => {
     await flushPromises()
     expect(wrapper.get('.frame h2').text()).toBe('Navigation vergleichen')
     expect(wrapper.get('[data-test="recipient"]').text()).toBe('An R3c')
-    expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe('Beides')
+    expect((wrapper.get('.frame textarea').element as HTMLTextAreaElement).value).toBe('Beides')
   })
 
   it('behält die eigene Antwort auch beim Wechsel zu einer anderen Frage', async () => {
@@ -168,13 +168,13 @@ describe('Liste der Seite „Entscheidungen“', () => {
       .findAll('button')
       .find((button) => button.text() === 'Eigene Antwort')!
       .trigger('click')
-    await wrapper.get('textarea').setValue('Oben')
+    await wrapper.get('.frame textarea').setValue('Oben')
     await wrapper.get('[data-interaction="i2"]').trigger('click')
     await flushPromises()
-    expect(wrapper.find('textarea').exists()).toBe(false)
+    expect(wrapper.find('.frame textarea').exists()).toBe(false)
     await wrapper.get('[data-interaction="i1"]').trigger('click')
     await flushPromises()
-    expect((wrapper.get('textarea').element as HTMLTextAreaElement).value).toBe('Oben')
+    expect((wrapper.get('.frame textarea').element as HTMLTextAreaElement).value).toBe('Oben')
   })
 
   it('nennt „Zustellung ausstehend“, solange ein Auftrag der Frage unbestätigt ist', async () => {
