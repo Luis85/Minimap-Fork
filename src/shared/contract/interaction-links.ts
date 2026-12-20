@@ -14,7 +14,6 @@ const entry = v.object({
   interactionId: v.pipe(v.string(), v.maxLength(64)),
   targets: v.pipe(v.array(linkTargetSchema), v.maxLength(MAX_MANUAL_LINKS))
 })
-export type ManualLinkEntry = v.InferOutput<typeof entry>
 
 const refused = v.object({ reason: v.picklist(INTERACTION_REASONS) })
 

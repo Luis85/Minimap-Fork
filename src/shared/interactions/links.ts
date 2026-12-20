@@ -38,7 +38,7 @@ export const linkTargetSchema = v.variant('kind', [
 export type LinkTarget = v.InferOutput<typeof linkTargetSchema>
 
 /** Wie eine Verknüpfung entstand: über die Session (`auto`) oder im Rahmen (`manual`). */
-export type LinkSource = 'auto' | 'manual'
+type LinkSource = 'auto' | 'manual'
 
 export interface InteractionLink {
   target: LinkTarget
