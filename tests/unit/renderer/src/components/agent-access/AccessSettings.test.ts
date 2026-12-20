@@ -4,7 +4,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { agentAccess } from '@src/shared/contract/agent-access'
 import AccessSettings from '@src/renderer/src/components/agent-access/AccessSettings.vue'
-import { codex, grantOf, reviewer } from './access-fixtures'
+import { codex, grantOf, reviewer } from './access-builders'
 
 it('zeigt Aktiv und Vorab erteilt je Agent und Client; eigene Agenten ohne „Aus“; Ändern schreibt vorab', async () => {
   const api = createFakeApi()

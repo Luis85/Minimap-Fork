@@ -4,7 +4,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { agentAccess } from '@src/shared/contract/agent-access'
 import OperationStack from '@src/renderer/src/components/frame/OperationStack.vue'
-import { codex, requestOf } from './access-fixtures'
+import { codex, requestOf } from './access-builders'
 
 function mountStack(requests = [requestOf()]) {
   const api = createFakeApi()

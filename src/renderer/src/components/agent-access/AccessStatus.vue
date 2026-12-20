@@ -48,7 +48,7 @@ function settings(): void {
 
 <template>
   <div v-if="word || asking" class="access-status" data-access-status>
-    <button v-if="asking" type="button" class="asking" :title="asking" @click="showRequest">
+    <button v-if="asking" type="button" class="asking" @click="showRequest">
       <span class="text">{{ asking }}</span>
     </button>
     <template v-if="word">

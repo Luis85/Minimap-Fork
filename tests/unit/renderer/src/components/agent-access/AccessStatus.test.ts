@@ -4,7 +4,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { agentAccess } from '@src/shared/contract/agent-access'
 import AccessStatus from '@src/renderer/src/components/agent-access/AccessStatus.vue'
-import { codex, grantOf, requestOf, reviewer } from './access-fixtures'
+import { codex, grantOf, requestOf, reviewer } from './access-builders'
 
 it('ohne Zugriff und ohne Anfrage steht nichts da; die Ansicht eigener Agenten zählt nicht', async () => {
   const api = createFakeApi()
