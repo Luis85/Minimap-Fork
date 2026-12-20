@@ -6,7 +6,7 @@
  */
 import { agentProfileDir } from '../../shared/agent-profiles/files'
 import type { AccessLevel } from '../../shared/agent-api/access'
-import { agentIdSchema, holderKey, type AccessHolder, type AgentId } from '../../shared/agent-api/caller'
+import { agentIdSchema, holderKey, type AccessHolder, type AgentId, type ClientId } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import { agentAccess as contract } from '../../shared/contract/agent-access'
 import { pathPlatformFor, sameFolder, type PathPlatform } from '../../shared/path-containment'
@@ -30,6 +30,8 @@ interface AccessSources {
   own: <R extends Disposable>(resource: R) => R
   /** Der Name eines Halters; Ticket 15 setzt für Clients den Namen des Client-Tokens ein. Vorgabe: die Kennung. */
   nameOf?: ((holder: AccessHolder) => string) | undefined
+  /** Die Clients mit Client-Token für eine Umgebung (Ticket 15): Sie stehen unter „Vorab erteilt“. */
+  clientsIn?: ((environment: AbsolutePath) => readonly ClientId[]) | undefined
 }
 
 /** Zeitgeber, der das Beenden der App nicht aufhält. */
@@ -66,9 +68,25 @@ async function agentsIn(files: AccessSources['files'], environment: AbsolutePath
   })
 }
 
+/** Nimmt jede Vorab-Freigabe eines Clients aus der Einstellung, in jedem Ordner (sein Client-Token ist widerrufen). */
+function forgetClientIn(settings: AccessSources['settings'], clientId: ClientId): void {
+  const key = holderKey({ kind: 'client', clientId })
+  const all = settings.get('agentApiAccess')
+  if (!Object.values(all).some((byHolder) => key in byHolder)) return
+  const kept = Object.entries(all).flatMap(([folder, byHolder]) => {
+    const rest = Object.entries(byHolder).filter(([one]) => one !== key)
+    return rest.length ? [[folder, Object.fromEntries(rest)] as const] : []
+  })
+  settings.set('agentApiAccess', Object.fromEntries(kept))
+}
+
 export function composeAccess(sources: AccessSources): {
   access: AccessRegister
   agentAccess: AgentAccessRouteParts
+  /** Schickt jedem Fenster den Stand seiner Umgebung neu, etwa nach einem neuen Client-Token. */
+  refresh(): void
+  /** Ein Client-Token ist widerrufen: Seine Vorab-Freigaben fallen aus der Einstellung. */
+  forgetClient(clientId: ClientId): void
 } {
   const { settings, registry, own } = sources
   const platform = pathPlatformFor(sources.platform)
@@ -86,19 +104,24 @@ export function composeAccess(sources: AccessSources): {
     nameOf: sources.nameOf ?? holderId,
     preGranted: () => settings.get('agentApiAccess'),
     agentsIn: (environment) => agentsIn(sources.files, environment),
+    clientsIn: sources.clientsIn,
     platform
   })
-  own(
-    access.onChange(() => {
-      for (const page of registry.pages()) {
-        const environment = registry.environmentOf(page)?.path
-        if (environment) publish(page, contract.changed, window.list(environment))
-      }
-    })
-  )
+  const refresh = (): void => {
+    for (const page of registry.pages()) {
+      const environment = registry.environmentOf(page)?.path
+      if (environment) publish(page, contract.changed, window.list(environment))
+    }
+  }
+  own(access.onChange(refresh))
   const stop = settings.onSet((key) => {
     if (key === 'agentApiAccess') access.preGrantsChanged()
   })
   own({ dispose: stop })
-  return { access, agentAccess: { register: access, window } }
+  return {
+    access,
+    agentAccess: { register: access, window },
+    refresh,
+    forgetClient: (clientId) => forgetClientIn(settings, clientId)
+  }
 }

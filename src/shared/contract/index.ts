@@ -10,6 +10,7 @@ import { interviews } from './interviews'
 import { ideation } from './ideation'
 import { personas } from './personas'
 import { researchPool } from './research-pool'
+import { clientTokens } from './client-tokens'
 import { clipboard } from './clipboard'
 import { costs } from './costs'
 import { entriesOf, type ApiOf } from './define'
@@ -98,7 +99,8 @@ const coreContract = {
   autopilot,
   recent,
   view,
-  agentAccess
+  agentAccess,
+  clientTokens
 }
 
 /** Der Vertrag: der Kern und die Bereiche der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */

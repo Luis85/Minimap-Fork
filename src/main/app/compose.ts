@@ -381,6 +381,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       settings,
       mcpEndpoint,
       agentAccess: agentApi.agentAccess,
+      clientTokens: agentApi.clientTokens,
       layouts: createLayoutStore(appData, log),
       workspaceLibrary: createWorkspaceLibrary(appData, log),
       log,

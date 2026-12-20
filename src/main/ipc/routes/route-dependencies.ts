@@ -47,6 +47,7 @@ import type { NewSessionRouteDependencies } from './new-session'
 import type { SessionsDependencies } from './sessions'
 import type { routeMcpEndpoint } from './mcp-endpoint'
 import type { AgentAccessDependencies } from './agent-access'
+import type { ClientTokensDependencies } from './client-tokens'
 import type { WorkflowParts } from './workflow'
 import type { RunActors } from './workflow-runs'
 import type { ImportSources } from './workflow-import'
@@ -57,7 +58,7 @@ import type { routeExtensionHost } from './extension-host'
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil.
  * `ImportSources`: Quelle und Planer von „Anforderungen importieren“ (workflow-board/60).
  */
-export interface RouteDependencies extends ImportSources, AgentAccessDependencies {
+export interface RouteDependencies extends ImportSources, AgentAccessDependencies, ClientTokensDependencies {
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
