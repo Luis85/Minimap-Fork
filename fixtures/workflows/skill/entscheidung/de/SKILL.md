@@ -4,7 +4,7 @@ description: "Führt den Workflow „Fehler einordnen“ aus. Verwenden, wenn de
 metadata:
   minimap-workflow: "wf-entscheidung"
   minimap-version: "3"
-  minimap-fingerprint: "8b4b7fa1ee9948ab"
+  minimap-fingerprint: "01e60e0067bffa52"
 ---
 
 # Fehler einordnen
@@ -56,9 +56,9 @@ Danach ist der Ablauf fertig.
 
 ## Fertig, wenn
 
-- [ ] Schritt 2: der Nutzer hat das Ergebnis bestätigt
-- [ ] Schritt 3: der Nutzer hat das Ergebnis bestätigt
-- [ ] Schritt 4: der Nutzer hat das Ergebnis bestätigt
+- [ ] Schritt 2, falls ausgeführt: der Nutzer hat das Ergebnis bestätigt
+- [ ] Schritt 3, falls ausgeführt: der Nutzer hat das Ergebnis bestätigt
+- [ ] Schritt 4, falls ausgeführt: der Nutzer hat das Ergebnis bestätigt
 
 ## Wenn es scheitert
 

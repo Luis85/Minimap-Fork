@@ -195,3 +195,34 @@ describe('Referenzen', () => {
     ])
   })
 })
+
+/** Die Zeilen der Checkliste „Fertig, wenn“. */
+const doneLines = (skill: WorkflowSkill) =>
+  (/## Fertig, wenn\n\n([\s\S]*?)(?:\n\n## |\n?$)/.exec(text(skill))?.[1] ?? '').split('\n').filter(Boolean)
+
+describe('Fertig, wenn', () => {
+  it('Zweige einer Entscheidung sind nur Pflicht, falls sie ausgeführt werden', () => {
+    expect(doneLines(build({ definition: fixture('entscheidung') }))).toEqual([
+      '- [ ] Schritt 2, falls ausgeführt: der Nutzer hat das Ergebnis bestätigt',
+      '- [ ] Schritt 3, falls ausgeführt: der Nutzer hat das Ergebnis bestätigt',
+      '- [ ] Schritt 4, falls ausgeführt: der Nutzer hat das Ergebnis bestätigt'
+    ])
+  })
+
+  it('ein Schritt nur auf dem Fehlerpfad steht nicht in der Checkliste', () => {
+    const lines = doneLines(build({ definition: fixture('dienste') }))
+    expect(lines.some((line) => line.includes('Schritt 12'))).toBe(false)
+    expect(lines.filter((line) => line.includes('falls ausgeführt'))).toEqual([])
+    expect(lines).toHaveLength(11)
+  })
+
+  it('parallele Zweige und ein Fluss zurück bleiben Pflicht', () => {
+    for (const name of ['parallel', 'rueckfrage', 'teilablauf'])
+      expect(doneLines(build({ definition: fixture(name) })).filter((line) => line.includes('falls'))).toEqual([])
+  })
+
+  it('Englisch: „if run“', () => {
+    const skill = build({ definition: fixture('entscheidung'), language: 'en' })
+    expect(text(skill)).toContain('- [ ] Step 2, if run: the user has confirmed the result')
+  })
+})
