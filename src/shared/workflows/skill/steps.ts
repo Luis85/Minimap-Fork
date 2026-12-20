@@ -1,9 +1,10 @@
+import { limitItems } from './sections'
 import { decisionFields } from '../decision'
 import type { WorkflowNode } from '../model'
 import { longText, serviceLines } from './actions'
 import type { PlannedStep } from './plan'
 import { condition, field, skillLine, stepList, targetPhrase } from './phrases'
-import { taskSettings, type TaskSettings } from './read'
+import { taskSettings, type SkillTaskSettings } from './read'
 import { code, inline, quote } from './text'
 import type { Render } from './types'
 
@@ -15,16 +16,12 @@ function role(r: Render, node: WorkflowNode): string | undefined {
   return address ? r.t.role(code(address.replace(/^agent:/, ''))) : undefined
 }
 
-function limits(r: Render, settings: TaskSettings): string | undefined {
-  const items: string[] = []
-  if (settings.rights) items.push(r.t.rights[settings.rights])
-  if (settings.isolation) items.push(r.t.isolation[settings.isolation])
-  if (settings.budget?.tokens !== undefined) items.push(r.t.tokens(settings.budget.tokens))
-  if (settings.budget?.cost !== undefined) items.push(r.t.cost(settings.budget.cost))
+function limits(r: Render, settings: SkillTaskSettings): string | undefined {
+  const items = limitItems(r, settings)
   return items.length ? r.t.stepLimits(items.join('; ')) : undefined
 }
 
-function after(r: Render, settings: TaskSettings): string | undefined {
+function after(r: Render, settings: SkillTaskSettings): string | undefined {
   const numbers = settings.dependsOn.flatMap((id) => r.plan.numberOf(id) ?? [])
   return numbers.length ? r.t.after(stepList(r, numbers)) : undefined
 }
@@ -35,7 +32,7 @@ function marker(r: Render, step: PlannedStep): string | undefined {
   return step.reach === 'other' ? r.t.onlyReferenced : undefined
 }
 
-function references(r: Render, node: WorkflowNode, settings: TaskSettings): string[] {
+function references(r: Render, node: WorkflowNode, settings: SkillTaskSettings): string[] {
   const lines: string[] = []
   if (settings.skill) {
     r.note({ kind: 'skill', elementId: node.id, skill: settings.skill })
@@ -52,7 +49,7 @@ function list(title: string, items: string[]): string[] {
   return items.length ? [title + '\n\n' + items.map((item) => '- ' + item).join('\n')] : []
 }
 
-function dataLines(r: Render, node: WorkflowNode, settings: TaskSettings): string[] {
+function dataLines(r: Render, node: WorkflowNode, settings: SkillTaskSettings): string[] {
   const inputs = settings.inputs.map((item) =>
     item.binding ? r.t.bound(code(item.name), code(item.binding)) : field(r, item)
   )
@@ -62,7 +59,7 @@ function dataLines(r: Render, node: WorkflowNode, settings: TaskSettings): strin
 }
 
 /** Teilaufgaben in Reihenfolge der Abhängigkeiten, als k.1, k.2 … mit „nach k.1“. */
-function taskList(r: Render, number: number, settings: TaskSettings): string[] {
+function taskList(r: Render, number: number, settings: SkillTaskSettings): string[] {
   const items = settings.taskList
   if (!items.length) return []
   const labels = new Map(items.map((item, i) => [item.id, number + '.' + (i + 1)]))
@@ -76,7 +73,7 @@ function taskList(r: Render, number: number, settings: TaskSettings): string[] {
 }
 
 /** „Halte an und frage“ mit genau den Antworten des Modells (S22): annehmen, ablehnen, überarbeiten. */
-function humanLines(r: Render, step: PlannedStep, settings: TaskSettings): string[] {
+function humanLines(r: Render, step: PlannedStep, settings: SkillTaskSettings): string[] {
   const { node, number } = step
   if (settings.wait) return [r.t.wait(waitEvent(r, settings.wait))]
   const lines = [r.t.ask]
@@ -96,13 +93,13 @@ function humanLines(r: Render, step: PlannedStep, settings: TaskSettings): strin
   return lines
 }
 
-function waitEvent(r: Render, wait: NonNullable<TaskSettings['wait']>): string {
+function waitEvent(r: Render, wait: NonNullable<SkillTaskSettings['wait']>): string {
   if (wait.kind === 'timer') return r.t.events.timer(wait.minutes)
   if (wait.kind === 'git') return r.t.events.git
   return r.t.events[wait.kind](code(wait.path))
 }
 
-function bodyLines(r: Render, step: PlannedStep, settings: TaskSettings): string[] {
+function bodyLines(r: Render, step: PlannedStep, settings: SkillTaskSettings): string[] {
   const { node } = step
   switch (node.kind) {
     case 'prompt':

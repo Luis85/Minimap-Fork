@@ -4,7 +4,7 @@ import { gitAction } from '../git'
 import type { WorkflowNode } from '../model'
 import { serviceAction, workflowCall, type ServiceAction } from '../service'
 import { skillLine } from './phrases'
-import type { TaskSettings } from './read'
+import type { SkillTaskSettings } from './read'
 import { code, exact, inline, quote } from './text'
 import type { Render } from './types'
 
@@ -71,7 +71,7 @@ function httpLines(r: Render, node: WorkflowNode): string[] | undefined {
 }
 
 /** Dienst und Aufruf: was der Agent unter seinen eigenen Rechten tut (S7). */
-export function serviceLines(r: Render, node: WorkflowNode, settings: TaskSettings): string[] {
+export function serviceLines(r: Render, node: WorkflowNode, settings: SkillTaskSettings): string[] {
   if (node.kind === 'call') return [calledSkill(r, node, node.calledWorkflowId ?? '')]
   const action = serviceAction(node)
   const lines = gitLines(r, node) ?? httpLines(r, node) ?? (action ? actionLines(r, node, action) : [])
@@ -82,7 +82,7 @@ export function serviceLines(r: Render, node: WorkflowNode, settings: TaskSettin
 /** Der lange Text eines Knotens, der in eine Referenzdatei wandern kann, und wie er steht. */
 export function mainText(
   node: WorkflowNode,
-  settings: TaskSettings
+  settings: SkillTaskSettings
 ): { text: string; kind: 'quote' | 'exact' } | undefined {
   if (node.kind === 'prompt' || node.kind === 'agent' || node.kind === 'human')
     return settings.prompt ? { text: settings.prompt, kind: 'quote' } : undefined

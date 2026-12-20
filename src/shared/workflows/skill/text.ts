@@ -17,7 +17,7 @@ function control(char: string): boolean {
   return (unit < 32 && unit !== 9 && unit !== 10) || unit === 127
 }
 
-export function neutralise(text: string): string {
+function neutralise(text: string): string {
   return text.replace(/!(?=`)/g, '! ').replace(/(`{3,}|~{3,})!/g, '$1 !')
 }
 

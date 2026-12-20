@@ -4,7 +4,7 @@ import { serviceAction } from '../service'
 
 /** Wie ein Schritt erreicht wird: im normalen Fluss, nur über einen Fehlerpfad, nur beim Abbrechen
  * (Kompensation) oder gar nicht über einen Fluss. */
-export type Reach = 'flow' | 'error' | 'cancel' | 'other'
+type Reach = 'flow' | 'error' | 'cancel' | 'other'
 
 export interface PlannedStep {
   node: WorkflowNode

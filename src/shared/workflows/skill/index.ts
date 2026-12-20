@@ -18,9 +18,7 @@ import { renderStep } from './steps'
 import { code, exact, inline, quote } from './text'
 import type { Render, SkillNote, SkillRefusal, SkillSource, WorkflowSkill } from './types'
 
-export type { SkillNote, SkillRefusal, SkillSource, SkillTarget, WorkflowSkill } from './types'
-export { skillPath } from './types'
-export { isSkillName, skillName } from './name'
+export type { SkillNote, SkillSource, SkillTarget, WorkflowSkill } from './types'
 export {
   checkSkill,
   MAX_SKILL_LINES,
@@ -30,21 +28,11 @@ export {
   type SkillHint,
   type SkillLookup
 } from './check'
-export {
-  assembleSkill,
-  skillFingerprint,
-  storedFingerprint,
-  verifySkill,
-  yamlString,
-  FINGERPRINT_KEY,
-  SKILL_FILE,
-  type SkillFile,
-  type SkillParts
-} from './document'
+export { assembleSkill, verifySkill, type SkillFile, type SkillParts } from './document'
 
 /** Ein Prompt oder Inhalt ab dieser Länge steht in `references/` (S9). */
 export const REFERENCE_CHARS = 1500
-export const REFERENCE_LINES = 20
+const REFERENCE_LINES = 20
 /** Wird `SKILL.md` ohne Frontmatter länger, wandern weitere Texte, die längsten zuerst (Grenze 500, S17). */
 export const MAX_BODY_LINES = 450
 

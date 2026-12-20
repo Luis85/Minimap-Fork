@@ -29,12 +29,12 @@ const taskSchema = v.looseObject({
 })
 const definitionSchema = v.looseObject({ ...definitionSettingsSchema.entries, ...shared })
 
-export type TaskSettings = v.InferOutput<typeof taskSchema>
+export type SkillTaskSettings = v.InferOutput<typeof taskSchema>
 export type DefinitionSettings = v.InferOutput<typeof definitionSchema>
 
 /** Was der Skill aus den Einstellungen einer Aufgabe braucht. `portable()` hat sie schon geprüft;
  * passt etwas trotzdem nicht, gelten die Vorgaben. */
-export function taskSettings(node: WorkflowNode): TaskSettings {
+export function taskSettings(node: WorkflowNode): SkillTaskSettings {
   const read = v.safeParse(taskSchema, node.settings ?? {})
   return read.success ? read.output : v.parse(taskSchema, {})
 }
@@ -45,7 +45,7 @@ export function definitionSettings(doc: WorkflowDefinition): DefinitionSettings 
 }
 
 /** Die Regeln des Abschlusses als Liste. */
-export function completionRules(settings: TaskSettings) {
+export function completionRules(settings: SkillTaskSettings) {
   const rule = settings.completion
   return rule === undefined ? [] : Array.isArray(rule) ? rule : [rule]
 }

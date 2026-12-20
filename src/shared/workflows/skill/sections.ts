@@ -3,7 +3,13 @@ import { MAX_DESCRIPTION_CHARS } from './check'
 import { triggerOf } from '../triggers'
 import { compensatedBy } from './plan'
 import { field, targetPhrase } from './phrases'
-import { completionRules, definitionSettings, taskSettings, type DefinitionSettings, type TaskSettings } from './read'
+import {
+  completionRules,
+  definitionSettings,
+  taskSettings,
+  type DefinitionSettings,
+  type SkillTaskSettings
+} from './read'
 import { code, plain } from './text'
 import type { Render } from './types'
 
@@ -40,7 +46,8 @@ export function inputsSection(r: Render): string | undefined {
   return ['## ' + r.t.inputs, r.t.inputsIntro, fields.map((item) => '- ' + item).join('\n')].join('\n\n')
 }
 
-function limitItems(r: Render, settings: DefinitionSettings): string[] {
+/** Rechte, Isolation und Budget als Grenzen (S9), für den Ablauf und für einen Schritt. */
+export function limitItems(r: Render, settings: DefinitionSettings | SkillTaskSettings): string[] {
   const items: string[] = []
   if (settings.rights) items.push(r.t.rights[settings.rights])
   if (settings.isolation) items.push(r.t.isolation[settings.isolation])
@@ -53,7 +60,7 @@ export function limitsSection(r: Render): string | undefined {
   return bullets(r.t.limits, limitItems(r, definitionSettings(r.doc)))
 }
 
-function rulesText(r: Render, step: Render['plan']['steps'][number], settings: TaskSettings): string | undefined {
+function rulesText(r: Render, step: Render['plan']['steps'][number], settings: SkillTaskSettings): string | undefined {
   const action = step.node.kind === 'service' ? serviceAction(step.node) : undefined
   const rules = completionRules(settings).map((rule) =>
     rule === 'artifact' && action?.kind === 'file' ? r.t.artifactAt(code(action.target)) : r.t.rules[rule]
@@ -70,7 +77,7 @@ export function doneSection(r: Render): string | undefined {
   return bullets(r.t.done, items)
 }
 
-function failureRules(r: Render, settings: TaskSettings | DefinitionSettings, own?: TaskSettings): string[] {
+function failureRules(r: Render, settings: SkillTaskSettings | DefinitionSettings, own?: SkillTaskSettings): string[] {
   const rules: string[] = []
   if (settings.retries) rules.push(r.t.retries(settings.retries))
   if (settings.timeout) rules.push(r.t.timeout(settings.timeout))
