@@ -8,7 +8,14 @@ import type { AbsolutePath } from '../../shared/brands'
  * seines Ordners am Leben, bis es schließt oder neu lädt. `autopilotWiring` baut
  * davor den Start ohne Klick (always-on-agents/03, `unattended-start-parts.ts`).
  */
-import { createAutopilot, createAutopilotStore, createRunsStore, type UnattendedStart } from '../autopilot'
+import {
+  createAutopilot,
+  createAutopilotDecisionStore,
+  createAutopilotStore,
+  createRunsStore,
+  decidingSessions,
+  type UnattendedStart
+} from '../autopilot'
 import type { Worktrees } from '../git'
 import type { NativeSessions, Sessions } from '../sessions'
 import { ticketClaim } from '../../shared/autopilot/queue'
@@ -56,6 +63,8 @@ function autopilotOf({
   changed
 }: AutopilotParts) {
   const pathPlatform = pathPlatformFor(platform.id)
+  // Dieselbe Datei wie der Koordinator der Inbox, nur lesend: Wessen Session wartet auf eine Entscheidung (Q94)?
+  const decisions = createAutopilotDecisionStore(appData, log, pathPlatform)
   const autopilot = createAutopilot({
     start: start.start,
     store: createAutopilotStore(appData, log, pathPlatform),
@@ -67,6 +76,7 @@ function autopilotOf({
     sessionsOf: activity.sessionsOf,
     ticketWorktree: (environmentPath, ticket) => worktrees.ticketWorktree(environmentPath, ticket),
     markAutomatic: (sessionId) => sessions.markAutomatic(sessionId),
+    decidingSessions: (environmentPath) => decidingSessions(decisions, environmentPath),
     publish: (page, state) => {
       publish(page, contract.changed, state)
       changed?.()
