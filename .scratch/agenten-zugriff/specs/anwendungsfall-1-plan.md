@@ -59,7 +59,7 @@ Danach kommen, nicht Teil dieses Plans:
 
 - **Abschluss der Vorbereitung:** 01 (Grilling) und 02 (ADR) stehen in der Prüfspalte. Erst wenn der Nutzer beide abnimmt und schließt, sind die Bau-Tickets frei.
 - **Spike 03** braucht Windows, macOS und Linux. **Clickdummy 04** braucht die Abnahme des Nutzers. Beide stehen auf `ready-for-human`.
-- **Abhängigkeiten installieren:** Im Worktree dieses Entwurfs fehlte `node_modules`, darum scheiterte `npm run check` gleich am ersten Schritt (siehe Kommentare in 01 und 02). Vor dem Bau: `npm install` im Worktree der Umsetzung, unter Windows mit Junction nach der Regel im Gedächtnis des Projekts.
+- **Abhängigkeiten installieren:** Im Worktree dieses Entwurfs fehlte `node_modules`, darum scheiterte `npm run check` gleich am ersten Schritt (siehe Kommentare in 01 und 02). Vor dem Bau: `npm install` im Worktree der Umsetzung. Unter Windows eine Junction auf `node_modules` vor `git worktree remove` erst mit `rmdir` lösen.
 
 ## Regeln für die Umsetzung
 
