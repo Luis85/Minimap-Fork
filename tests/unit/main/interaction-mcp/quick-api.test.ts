@@ -4,6 +4,7 @@
 import api from '@fixtures/agent-driven-interactions/quick/api.json'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createStoredController, type StoredController } from '@src/main/interaction-mcp'
+import { readDoc } from '@src/shared/interactions/docs'
 import { eventIdFrom, interactionIdFrom, type InteractionId } from '@src/shared/interactions/ids'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { quickRenderer } from '../../../fakes/quick-renderer'
@@ -69,13 +70,14 @@ describe('api über MCP', () => {
     expect((await agent.call('create_interaction', { ...api.example, requestKey: 'k1' })).isError).toBe(false)
   })
 
-  it('nennt api in den Fähigkeiten und im Werkzeugtext', async () => {
+  it('nennt api in den Fähigkeiten, im Werkzeugtext und die Antwort in get_docs', async () => {
     const agent = await harness.agent()
     const capabilities = await agent.call('get_capabilities')
     expect(capabilities.structured).toMatchObject({ contentTypes: expect.arrayContaining(['api']) })
     const { tools } = await agent.client.listTools()
-    expect(tools.find((tool) => tool.name === 'create_interaction')?.description).toContain(
-      '{policy:"preserve"|"version"|"defer",changeIds:[all change ids],note}'
-    )
+    expect(tools.find((tool) => tool.name === 'create_interaction')?.description).toContain('api (')
+    expect(readDoc('quick/api')).toMatchObject({
+      value: { returns: '{policy:"preserve"|"version"|"defer",changeIds:[all change ids],note}' }
+    })
   })
 })

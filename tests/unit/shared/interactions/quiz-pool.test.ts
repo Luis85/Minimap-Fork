@@ -4,6 +4,7 @@ import fixture from '@fixtures/agent-driven-interactions/quick/quiz-pool.json'
 import quizFixture from '@fixtures/agent-driven-interactions/quick/quiz.json'
 import { describe, expect, it } from 'vitest'
 import { QUICK_ERRORS } from '@src/shared/interactions/docs/errors'
+import { BASE_ERRORS } from '@src/shared/interactions/docs/errors-base'
 import { readCreateRequest } from '@src/shared/interactions/interaction'
 import { quizFrameOf } from '@src/shared/interactions/quick/quiz'
 import { quizModelOf, type QuizContent } from '@src/shared/interactions/quick/quiz-content'
@@ -112,7 +113,8 @@ describe('Pool: Vorabprüfung beim Anlegen', () => {
 
 describe('Fehlerfälle in get_docs', () => {
   it('nennt nur Fehlerfälle des Pools, die die Prüfung wirklich meldet', () => {
-    const errors = QUICK_ERRORS.quiz ?? []
+    // Die allgemeinen Quizfälle aus 46 (`errors-base.ts`) prüft der Vertragstest gegen ihre eigene Fixture.
+    const errors = QUICK_ERRORS.quiz.filter((error) => !BASE_ERRORS.quiz.some((base) => base === error))
     expect(errors.length).toBeGreaterThan(0)
     for (const error of errors) {
       const shape = new RegExp(`^${error.path.replaceAll('<i>', '\\d+')}$`)

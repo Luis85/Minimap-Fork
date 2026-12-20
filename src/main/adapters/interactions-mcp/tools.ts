@@ -7,11 +7,50 @@
 import { toJsonSchema } from '@valibot/to-json-schema'
 import { INTERACTION_TOOLS, interactionInputSchemas, type InteractionTool } from '../../../shared/interactions/mcp'
 import { CONTENT_TYPES } from '../../../shared/interactions/mcp-results'
+import type { QuickTypeName } from '../../../shared/interactions/quick'
+
+/**
+ * Je Inhaltstyp eine knappe Zeile für die Werkzeugliste (46): wozu der Typ dient, ohne Form und Regeln. Die
+ * Einzelheiten (Schema, kopierbarer Aufruf, Antwort, Fehlerfälle) liefert get_docs `quick/<typ>`; ein neuer Kurztyp
+ * ohne Zeile bricht die Typprüfung.
+ */
+const TYPE_LINES = {
+  choice: 'one option',
+  compose: 'several leaves on one page (choice, ranking, slider, compare, text, plan, many, single, steps, data)',
+  budget: 'order tasks within minutes',
+  scope: 'agree on scope, exclusions, acceptance',
+  sources: 'pick sources, grants no access',
+  matrix: 'weigh variants against criteria',
+  batch: 'accept, defer or reject each suggestion',
+  bug: 'collect steps, expected and actual behaviour',
+  handoff: 'prepare a handoff, sends nothing',
+  style: 'compare visual directions',
+  architecture: 'show a C4 model, informational',
+  quiz: 'practice locally, informational',
+  api: 'compare contract changes and consumers',
+  grilling: 'linked questions one at a time',
+  report: 'publish findings with evidence, informational',
+  database: 'preview a new column in a target table with optional columns and keys, runs no SQL',
+  failure: 'explore retry timing, synthetic',
+  impact: 'pick test areas after a change',
+  access: 'propose permissions per role, grants nothing'
+} as const satisfies Record<QuickTypeName, string>
+
+function createDescription(): string {
+  const types = Object.entries(TYPE_LINES).map(([type, line]) => `${type} (${line})`)
+  return [
+    'Ask in the current Minimap session with requestKey and content {type,…}.',
+    'A choice needs no other call: {type:"choice",question,options:[{id,label},…]}; the answer event payload is {optionId}.',
+    `Types: ${types.join('; ')}; custom (own isolated page).`,
+    'For any other type read get_docs {path:"quick/<type>"} first: schema, a copyable call, the payload and typical errors (custom: examples/custom).',
+    'Reuse the key on retry. With waitMs (0 to 30000) the first answer may come back directly; pending means wait_for_response with the same cursor, never ask twice.',
+    'Errors carry reason, path, rule and docs: fix the field and call again with the same key.'
+  ].join(' ')
+}
 
 const DESCRIPTIONS: Readonly<Record<InteractionTool, string>> = {
   get_capabilities: 'Purposes, modes, levels, limits and tools this Minimap supports. Call once before the first page.',
-  create_interaction:
-    'Ask in the current Minimap session. For a choice send requestKey and content {type:"choice",question,options:[{id,label},…]}; the answer event payload is {optionId}. To combine several inputs send {type:"compose",title,children:[…]} with leaves {kind:"choice"|"ranking"|"slider",id,label,…}, {kind:"text",id,label,singleLine?,optional?}, {kind:"many"|"single",id,label,options:[{id,label}]} (value: chosen ids, or one id), {kind:"compare",id,label,versions:[{id,label,text},{id,label,text}]} (value: the chosen version id) and {kind:"steps",id,steps:[{id,label,children:[leaves]}]}; the answer payload has one value per leaf id. To show local data add {kind:"data",id,title,columns:[{key,label,kind:"text"|"number",unit?}],rows:[{rowId,cells,evidence?:{sourceId,revision?,location?,line?,excerpt?}}],sources:[{sourceId,label,revision?,path?}],chart?:{label,value}} at the top level next to at least one leaf (path relative to the project root): table, chart and evidence share one dataset, it adds no answer value, and a comment on a row arrives as a feedback event {anchor:"<data id>/<rowId>",comment}. To plan a day send {type:"budget",minutes,tasks:[{id,label,minutes}]}; the payload is {minutes,taskIds} in the order the user chose. To agree on the scope of a task send {type:"scope",subject}; the payload is {include,exclude,acceptance} as text and grants nothing. {type:"sources",options:[{id,label,detail?}]} answers {sourceIds}, {type:"bug",subject,platforms:[{id,label}]} answers {platformId,steps,expected,actual}, {type:"handoff",subject} answers {result,open,next,owner}; none of them grants access or sends anything. To compare style directions on the same sample content send {type:"style",subject,directions:[{id,label,layout:"dashboard"|"editorial"|"ledger",palette:"ink"|"paper"|"mint",typeface:"sans"|"serif"|"mono",density:"normal"|"airy"|"compact"},…]} (at least two); the payload is {directionId,layout,palette,typeface,density,locked:[property names],target:"page"|"heading"|"chart"|"figures",comment?}, a preference that changes no file. To weigh alternatives send {type:"matrix",criteria:[{id,label,weight 0-5}],variants:[{id,label,scores:[0-5 per criterion in order]}]}; the user picks any variant, not necessarily the top one, and the payload is {variantId,weights:[{id,weight}]} with one weight per criterion. To review several suggestions send {type:"batch",items:[{id,label}]}; the payload is {decisions:[{id,action:"accept"|"defer"|"reject"}]} once per id, an intent only that writes no files. To show a C4 architecture send {type:"architecture",title,revision,elements:[{id,label,kind,description,technology?,parent?,source?:"src/…:line",ref?}],relations:[{id,from,to,label,protocol}],views:[{id,kind,title,scope?,environment?,members,links}]}; it is an informational report: viewing and navigating send nothing and it needs no answer. To compare contract changes and their consumers send {type:"api",endpoint,changes:[{id,before,after,clients:[names]}]} (before/after as text, clients may be empty: no known consumers, not proof of compatibility); the payload is {policy:"preserve"|"version"|"defer",changeIds:[all change ids],note} (note may be empty), an intent that changes no contract and calls no endpoint. To publish findings of one revision send {type:"report",title,revision,findings:[{id,text,source:"path:line"|unverified:true,revision?,excerpt?,impact?,uncertainty?,next?}],checks?:[{id,requirement,test?,result?:"passed"|"failed"|"skipped",findingIds?}]} (mode informational, the default): it never waits, raises no counter and has no answer; name each source or mark the claim unverified, a check without a test stays unchecked. To propose a new column send {type:"database",tables:[{id,label,columns?:[{name,type,primaryKey?,references?:{tableId,column}}]},…],targetTableId?,rows} (at least two tables; rows = existing rows of the target table; with columns or targetTableId only the given keys and references are shown and the new name must not be a column of the target, otherwise every table has primary key id, the first gets the column and the others reference its id); the payload is {tableId,column,type:"TEXT"|"INTEGER",required,fill} with fill "" or 0 for a required column and null otherwise, a proposal only: no SQL runs and no database is contacted. To explore retry timing send {type:"failure",service,attemptMs 1-60000,recoveryMs 0-600000} (synthetic values; Minimap only computes the timeline and never waits or connects); the payload is {strategy:"retry",retries,pauseMs} or {strategy:"abort"|"cache"}, retries and pauseMs only with retry. To choose test areas after a change send {type:"impact",nodes:[{id,label,uses:[ids it uses]}]} (every id in uses must be a node, cycles are fine); the user picks the changed node and test areas among the nodes that use it directly or indirectly, and the payload is {rootId,testIds} with reachable ids only, possibly affected and not a confirmed failure, an intent that starts no tests. To propose permissions send {type:"access",roles:[{id,label}],resources:[{id,label}]} (unique ids; the full answer must fit one event, about 30×30 cells); the payload is {grants:[{roleId,resourceId,access:"none"|"read"|"write"}] with every role and resource once, reason} (default none; any level above none needs a reason), a plan only that grants nothing and changes no configuration. Reuse the key on retry. With waitMs (0 to 30000) the first answer may come back directly; pending means wait_for_response with the same cursor, never ask twice.',
+  create_interaction: createDescription(),
   update_interaction:
     'Publish a new version of your interaction, based on the version you showed (baseVersion): either a full content, or sections:[{sectionId,content}] to replace only objects with that unique id (a leaf, step, option or data node) and keep the rest; the result is checked like a full content. The user keeps inputs the new version still accepts; changed parts are marked for review. A changed version needs a new confirmation. The user can restore an earlier version as a new one; then your baseVersion is stale (conflict) and get_state shows the current version.',
   wait_for_response:

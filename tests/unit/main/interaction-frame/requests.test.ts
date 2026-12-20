@@ -152,6 +152,6 @@ describe('Nutzschema und Seite (Q24)', () => {
   it('weist eine Seite ab, deren Optionen das Nutzschema nicht annimmt', async () => {
     const schema = { type: 'object', properties: { layout: { enum: ['side'] } } }
     const { created } = await setup({ schema })
-    expect(created).toEqual({ reason: 'invalid_input', path: '/schema' })
+    expect(created).toEqual({ reason: 'invalid_input', path: '/schema', rule: 'schema_mismatch' })
   })
 })

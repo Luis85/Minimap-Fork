@@ -9,6 +9,7 @@
  * Regel eine Prüfung bereit, die an den Fällen scheitert, wenn die Regel nicht mehr stimmt.
  */
 import type { DocCall } from './examples'
+import { ENGINEERING_EXAMPLES } from './quick-examples-engineering'
 
 /** Die Regeln des Skills mit stabiler ID; die ID nennt den Prüffall im Test. */
 export const SKILL_RULES = {
@@ -62,22 +63,8 @@ export const SKILL_CASES: readonly SkillCase[] = [
       arguments: {
         requestKey: 'report-style-1',
         mode: 'non-blocking',
-        content: {
-          type: 'style',
-          subject: 'Weekly report of the pilot team',
-          directions: [
-            { id: 'studio', label: 'Studio', layout: 'dashboard', palette: 'ink', typeface: 'sans', density: 'normal' },
-            {
-              id: 'journal',
-              label: 'Journal',
-              layout: 'editorial',
-              palette: 'paper',
-              typeface: 'serif',
-              density: 'airy'
-            },
-            { id: 'grid', label: 'Grid', layout: 'ledger', palette: 'mint', typeface: 'mono', density: 'compact' }
-          ]
-        }
+        // Dieselben Richtungen wie das Beispiel in get_docs quick/style (46).
+        content: ENGINEERING_EXAMPLES.style.content
       }
     }
   },

@@ -15,7 +15,7 @@
 import * as v from 'valibot'
 import { isRecord } from '../util/as-object'
 import { canonicalJson } from './canonical-json'
-import { invalidInput, refuse, type Refusal } from './reasons'
+import { breach, inputBreach, refuse, type Refusal } from './reasons'
 
 const ANSWER_SCHEMA_LIMITS = {
   depth: 6,
@@ -117,7 +117,7 @@ type Read = AnswerSchema | Refusal<'invalid_input' | 'unsupported' | 'limit_exce
 /** Die Knotenart oder der Grund, warum `type` keine ist. */
 function nodeType(raw: Record<string, unknown>, path: string): NodeType | Refusal<'invalid_input' | 'unsupported'> {
   if (raw['type'] === undefined) return 'none'
-  if (typeof raw['type'] !== 'string') return refuse('invalid_input', path + '/type')
+  if (typeof raw['type'] !== 'string') return breach(path + '/type', 'wrong_type')
   return isNodeType(raw['type']) ? raw['type'] : refuse('unsupported', path + '/type')
 }
 
@@ -127,7 +127,7 @@ interface Walk {
 }
 
 function readNode(raw: unknown, path: string, depth: number, walk: Walk): Read {
-  if (!isRecord(raw)) return refuse('invalid_input', path)
+  if (!isRecord(raw)) return breach(path, 'wrong_type')
   walk.nodes += 1
   if (depth > ANSWER_SCHEMA_LIMITS.depth || walk.nodes > ANSWER_SCHEMA_LIMITS.nodes)
     return refuse('limit_exceeded', path)
@@ -137,7 +137,7 @@ function readNode(raw: unknown, path: string, depth: number, walk: Walk): Read {
   const unknown = Object.keys(raw).find((key) => !allowed.includes(key))
   if (unknown !== undefined) return refuse('unsupported', path + '/' + unknown)
   const shape = v.safeParse(shapes[type], raw)
-  if (!shape.success) return invalidInput(shape.issues, path)
+  if (!shape.success) return inputBreach(shape.issues, path)
   return readChildren(raw, path, depth, walk)
 }
 
@@ -151,7 +151,7 @@ function readProperties(
   const fields: [string, AnswerSchema][] = []
   for (const [name, child] of Object.entries(raw)) {
     // Valibot überspringt `__proto__` in einem Record; hier wird er abgewiesen, nicht übergangen.
-    if (!v.is(propertyName, name)) return refuse('invalid_input', `${path}/properties/${name}`)
+    if (!v.is(propertyName, name)) return breach(`${path}/properties/${name}`, 'invalid_value')
     const read = readNode(child, `${path}/properties/${name}`, depth + 1, walk)
     if ('reason' in read) return read
     fields.push([name, read])
@@ -169,14 +169,13 @@ function readChildren(raw: Record<string, unknown>, path: string, depth: number,
   }
   const required = Array.isArray(raw['required']) ? raw['required'] : []
   const declared = isRecord(raw['properties']) ? raw['properties'] : {}
-  if (required.some((name) => !Object.hasOwn(declared, String(name))))
-    return refuse('invalid_input', path + '/required')
+  if (required.some((name) => !Object.hasOwn(declared, String(name)))) return breach(path + '/required', 'known_option')
   if (raw['items'] !== undefined) {
     const items = readNode(raw['items'], path + '/items', depth + 1, walk)
     if ('reason' in items) return items
     node['items'] = items
   }
-  return v.is(checkedNode, node) ? node : refuse('invalid_input', path)
+  return v.is(checkedNode, node) ? node : breach(path, 'invalid_value')
 }
 
 /**
@@ -219,12 +218,13 @@ const checkedNode: v.GenericSchema<AnswerSchema> = v.lazy(() => {
 export function readAnswerSchema(raw: unknown, base = '/schema'): Read {
   const read = readNode(raw, base, 1, { nodes: 0 })
   if ('reason' in read) return read
-  return read.type === 'object' ? read : refuse('invalid_input', base + '/type')
+  return read.type === 'object' ? read : breach(base + '/type', 'allowed_value')
 }
 
 type Problem = Refusal<'invalid_input'> | undefined
 
-const wrong = (path: string): Refusal<'invalid_input'> => refuse('invalid_input', path)
+/** Eine Antwort, die das eigene Nutzschema ablehnt (46: mit Regel wie jeder Fehler des Kurzformats). */
+const wrong = (path: string): Refusal<'invalid_input'> => breach(path, 'invalid_value')
 
 function checkObject(schema: Extract<AnswerSchema, { type: 'object' }>, value: unknown, path: string): Problem {
   if (!isRecord(value)) return wrong(path)

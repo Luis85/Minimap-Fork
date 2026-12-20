@@ -56,7 +56,7 @@ export const COMPONENT_DOCS = {
   api: {
     intent:
       'Compare contract changes (before/after as text) with the consumers you assign; an empty list means no known consumers, not compatibility. Changes no contract and calls no endpoint.',
-    returns: '{policy:"preserve"|"version"|"defer",changeIds,note}'
+    returns: '{policy:"preserve"|"version"|"defer",changeIds:[all change ids],note}'
   },
   report: {
     intent:
@@ -89,7 +89,8 @@ export const QUICKSTART = `Ask in one call: create_interaction with requestKey a
 Minimap adds title, purpose, mode and level and binds the page to this session. waitMs (0 to ${MAX_WAIT_MS}) waits for the first answer; without it you get the id at once.
 state pending means the user has not answered yet: call wait_for_response with the same interactionId and cursor. Never create the same question again; reuse the requestKey only to retry the same call.
 After you processed an event, call get_response with ackThrough set to its sequence. Reading alone confirms nothing.
-Errors are tool errors {reason,path,rule?}; fix the field under path and call again with the same requestKey.
+Errors are tool errors {reason,path,rule?,docs?}; fix the field under path (docs names the part of get_docs that describes it) and call again with the same requestKey.
+Other types: get_docs {"path":"quick/<type>"} gives the schema, a copyable call, the payload and typical errors. A type missing from get_capabilities, or no Minimap server at all, means: ask in the conversation as text.
 To change part of a page, call update_interaction with baseVersion and sections:[{sectionId,content}]: each replaces the object with that unique id and keeps the rest; the user keeps inputs the new version still accepts, changed parts are marked for review. A stale baseVersion is conflict: read get_state first.
 More: get_docs {"path":"events"}, {"path":"components"}, {"path":"examples"}, {"path":"security"}, {"path":"skill"}.`
 

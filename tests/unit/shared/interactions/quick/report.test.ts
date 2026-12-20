@@ -9,7 +9,8 @@ import { frameItemOf } from '@src/shared/interactions/frame'
 import { openInteraction, readCreateRequest } from '@src/shared/interactions/interaction'
 import { quickTypeOf } from '@src/shared/interactions/quick'
 import { quickAnswerProblem, quickFrameOf } from '@src/shared/interactions/quick/read'
-import { iid, ok, owner } from '../interactions.testutil'
+import { submitResponse } from '@src/shared/interactions/responses'
+import { iid, ok, owner, T0 } from '../interactions.testutil'
 
 const open = (args: unknown = report.example) => openInteraction(iid('i30'), owner, ok(readCreateRequest(args)))
 
@@ -58,8 +59,11 @@ describe('report: Fehlerfälle in get_docs', () => {
     }
   })
 
-  it('nennt die abgewiesene Antwort', () => {
-    expect(QUICK_ERRORS.report).toContainEqual(expect.objectContaining({ path: '/payload', rule: 'invalid_value' }))
+  // Ticket 46: Ein Bericht hat keine Antwort; der Host weist jede schon an der Ereignisart ab, nicht an der Nutzlast.
+  it('nennt keine Fehlerfälle einer Antwort, denn der Host nimmt keine an', () => {
+    expect(QUICK_ERRORS.report.filter((error) => error.path.startsWith('/payload'))).toEqual([])
+    const sent = { eventId: 'e1', version: 1, kind: 'answer', payload: { findingIds: ['server'] } }
+    expect(submitResponse(open(), sent, T0)).toEqual({ reason: 'unsupported', path: '/kind' })
   })
 })
 

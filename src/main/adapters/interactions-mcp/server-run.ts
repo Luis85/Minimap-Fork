@@ -26,6 +26,7 @@ import {
   isInteractionTool,
   type InteractionPipeReply
 } from '../../../shared/interactions/mcp'
+import { docsPathOf } from '../../../shared/interactions/docs/paths'
 import { refuse, type Refusal } from '../../../shared/interactions/reasons'
 import { interactionToolDescriptors } from './tools'
 
@@ -81,6 +82,8 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.33: grilling mit Dokument der Übernahme `document.path` (agent-driven-interactions/16);
  * 1.34: Quizpool, Zeitgrenze, Widerspruch als request quiz_objection und Neubewertung (agent-driven-interactions/32);
  * 1.37: database mit Spalten, Schlüsseln und Zieltabelle `targetTableId` (agent-driven-interactions/55);
+ * 1.38: Beispiel und Fehlerfälle je Kurztyp in get_docs, `docs` in get_capabilities und Toolfehlern, knappe
+ *   Werkzeugbeschreibung (agent-driven-interactions/46);
  * 1.39: update_interaction mit Teilersetzungen `sections`, Versionshistorie (agent-driven-interactions/17).
  */
 const SERVER_VERSION = '1.39.0'
@@ -151,7 +154,7 @@ function gatewayAt(address: string): Promise<Gateway | undefined> {
 }
 
 /** Ergebnis oder Werkzeugfehler: `structuredContent` und derselbe JSON-Text. */
-function toolResult(reply: Reply) {
+function toolResult(reply: Reply | (Refusal & { docs: string })) {
   const data = 'reason' in reply ? reply : reply.value
   return {
     isError: 'reason' in reply,
@@ -189,7 +192,10 @@ export async function runInteractionsServer(io: ServerIo): Promise<void> {
     const { gateway, bound } = await redeemed
     if (!gateway || 'reason' in bound) return toolResult(bound)
     const input = params.arguments ?? {}
-    return toolResult(await gateway.send({ op: 'call', tool: params.name, input }, extra.signal))
+    const reply = await gateway.send({ op: 'call', tool: params.name, input }, extra.signal)
+    // Ein abgewiesener Inhalt nennt den Abschnitt von get_docs, der ihn beschreibt (46).
+    const docs = 'reason' in reply ? docsPathOf(params.name, input, reply) : undefined
+    return toolResult(docs && 'reason' in reply ? { ...reply, docs } : reply)
   })
   const closed = new Promise<void>((done) => {
     server.onclose = done
