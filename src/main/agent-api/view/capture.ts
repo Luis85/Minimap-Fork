@@ -7,6 +7,9 @@
  *    Kante 1568 px verkleinern (`shared/agent-api/glance.ts`). Fehlt ein Gast, nennt der Wert `partial: ['studio']`.
  * 3. PNG, im Wert nur Format und Maße, die Bytes als Bild daneben (`imageAnswer`).
  *
+ * Denselben Blick hängt der Nutzer im Composer an (agenten-zugriff/11, `ownWindowGlance`): auf das eigene Fenster,
+ * ohne Tor, weil der Mensch ihn selbst anhängt, mit denselben Schritten 1 bis 3.
+ *
  * Das Bild bleibt nur im Speicher dieses Aufrufs: Nichts hier schreibt auf die Platte, und der Verlauf der Aufrufe am
  * Endpunkt (`McpCallEntry`) kennt nur Werkzeug, Zeit, Dauer und Ergebnis.
  */
@@ -60,19 +63,46 @@ async function glanceImage(capture: WindowCapture, shot: WindowShot) {
   return 'reason' in image ? image : { ...image, missing }
 }
 
+/** Schritte 1 bis 3 für ein Fenster mit Stand: verborgen, Aufnahme, Gäste, Verkleinerung, PNG. */
+async function glanceOf(views: Pick<Views, 'pageOf'>, capture: WindowCapture, state: ViewState) {
+  if (state.visibility === 'tray' || state.visibility === 'minimized') return { reason: 'window-hidden' as const }
+  const pageId = views.pageOf(state.window.windowId)
+  if (pageId === undefined) return { reason: 'no-window' as const }
+  const shot = await capture.shoot(pageId)
+  if ('reason' in shot) return shot
+  return glanceImage(capture, shot)
+}
+
+/**
+ * Der Blick auf das eigene Fenster für den Composer (agenten-zugriff/11): das PNG als `data:`-URL, wie ein
+ * angehängtes Bild, oder der Grund. `windowId` ist die Kennung der Verbindung des Fensters.
+ */
+export function ownWindowGlance({
+  views,
+  capture
+}: {
+  views: Pick<Views, 'pageOf' | 'snapshotOf'>
+  capture: WindowCapture
+}) {
+  return async (windowId: string) => {
+    const state = views.snapshotOf(windowId)
+    if (!state) return { reason: 'no-window' as const }
+    const image = await glanceOf(views, capture, state)
+    if ('reason' in image) return image
+    const [first] = image.images
+    if (!first) return { reason: 'capture-failed' as const }
+    return { value: `data:${first.mimeType};base64,${first.data}` }
+  }
+}
+
 export function captureHandler({ views, capture, stateFor, snapshotOf, now }: CaptureParts) {
   const handler: OperationHandler<typeof viewCapture> = {
     scope: windowScope(stateFor),
     async run({ caller, input }) {
       const state = stateFor(caller.environment, input.window)
       if ('reason' in state) return state
-      if (state.visibility === 'tray' || state.visibility === 'minimized') return { reason: 'window-hidden' }
-      const pageId = views.pageOf(state.window.windowId)
-      if (pageId === undefined) return { reason: 'no-window' }
       const capturedAt = now().toISOString()
-      const shot = await capture.shoot(pageId)
-      if ('reason' in shot) return shot
-      const image = await glanceImage(capture, shot)
+      const image = await glanceOf(views, capture, state)
       if ('reason' in image) return image
       const snapshot = snapshotOf(state)
       const value: Glance = {

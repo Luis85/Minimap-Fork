@@ -194,3 +194,17 @@ it('verweigert fremde URLs, falsche Signaturen, ungültiges Base64 und zu große
     )
   ).toBeUndefined()
 })
+
+it('gibt den Blick (Verweis glance) als PNG-Quelle weiter, wie ein angehängtes Bild (agenten-zugriff/11)', () => {
+  const references = [{ kind: 'glance' }]
+  const line = promptText(input({ references, contents: [{ index: 0, text: 'data:image/png;base64,iVBORw0KGgo=' }] }))!
+  expect(JSON.parse(line).message.content).toEqual([
+    { type: 'text', text: '{"kind":"glance"}' },
+    { type: 'image', source: { type: 'base64', media_type: 'image/png', data: 'iVBORw0KGgo=' } },
+    { type: 'text', text: prompt }
+  ])
+  expect(promptText(input({ references }))).toBeUndefined()
+  expect(
+    promptText(input({ references, contents: [{ index: 0, text: 'data:image/png;base64,/9j/' }] }))
+  ).toBeUndefined()
+})

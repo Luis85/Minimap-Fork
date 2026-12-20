@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { win32 } from 'node:path'
-import { imageFile, skillId } from '../../../shared/sessions/native-context'
+import { imageNameOf, skillId } from '../../../shared/sessions/native-context'
 import type { NativeStart } from '../../../shared/sessions/native-provider'
 import type { NativeReply } from '../../ports/native-agent-provider'
 import type { Rpc } from './rpc'
@@ -43,7 +43,7 @@ function contextInputs(input: NativeStart): NativeReply<Input[]> {
     if (ref.kind === 'skill') continue
     const text = contents.get(index)
     if (ref.kind !== 'quote' && ref.kind !== 'review-line' && text === undefined) return { reason: 'invalid-input' }
-    if (ref.kind === 'attachment' && imageFile.test(ref.name) && text) {
+    if (imageNameOf(ref) !== undefined && text) {
       value.push({ type: 'text', text: JSON.stringify(ref) + '\n' }, { type: 'image', url: text })
     } else value.push({ type: 'text', text: JSON.stringify(text === undefined ? ref : { ...ref, text }) + '\n' })
   }

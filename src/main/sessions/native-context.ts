@@ -1,6 +1,6 @@
 import type { NativeDraft } from '../../shared/contract/native'
 import { ROOT_ENTRY, childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
-import { imageFile, maxContextBytes } from '../../shared/sessions/native-context'
+import { imageNameOf, maxContextBytes } from '../../shared/sessions/native-context'
 import { relativePath } from '../../shared/workflow/paths'
 import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-provider'
 import type { EnvironmentFiles, FolderEntry } from '../ports/environment-files'
@@ -8,6 +8,11 @@ import type { EnvironmentFiles, FolderEntry } from '../ports/environment-files'
 type Ref = NativeDraft['references'][number]
 type Checked = { index: number; text: string }
 type Valid = (reference: Extract<Ref, { kind: 'review-line' }>) => Promise<boolean>
+/**
+ * Der Blick des Fensters, aus dem die Nachricht kam (agenten-zugriff/11): beim Senden aufgenommen, als PNG in einer
+ * `data:`-URL, wie ein angehängtes Bild; ohne Fenster oder ohne Aufnahme der Grund.
+ */
+export type GlanceSource = () => Promise<NativeReply<string>>
 export type ContextFiles = Pick<EnvironmentFiles, 'readText'> &
   Partial<Pick<EnvironmentFiles, 'list' | 'resolve' | 'update' | 'remove'>>
 
@@ -68,8 +73,8 @@ async function permitted(provider: NativeAgentProvider, { references: refs, opti
   const images = reply.value.models.find((item) => item.id === options.model)?.images
   return refs.every((item) => {
     if (item.kind === 'skill') return features.skills === 'confirmed'
-    if (item.kind === 'attachment')
-      return features.attachments === 'confirmed' && (!imageFile.test(item.name) || images === true)
+    if (item.kind === 'attachment' || item.kind === 'glance')
+      return features.attachments === 'confirmed' && (imageNameOf(item) === undefined || images === true)
     return item.kind === 'quote' || item.kind === 'review-line' || features.references === 'confirmed'
   })
 }
@@ -79,9 +84,11 @@ async function resolveContext(
   cwd: AbsolutePath,
   files: ContextFiles | undefined,
   external: Map<string, string>,
-  valid: Valid
+  valid: Valid,
+  glance?: GlanceSource
 ): Promise<NativeReply<string | undefined>> {
   if (ref.kind === 'review-line' && !(await valid(ref))) return { reason: 'invalid-input' }
+  if (ref.kind === 'glance') return glance ? glance() : { reason: 'unsupported' }
   if (ref.kind === 'file' || ref.kind === 'lines') return fileContent(cwd, files, ref)
   if (ref.kind !== 'attachment') return { value: undefined }
   const text = external.get(ref.name)
@@ -116,7 +123,8 @@ export async function prepareContext(
   cwd: AbsolutePath,
   files: ContextFiles | undefined,
   draft: NativeDraft,
-  valid: Valid
+  valid: Valid,
+  glance?: GlanceSource
 ): Promise<NativeReply<Checked[]>> {
   const refs = draft.references
   if (!(await permitted(provider, draft))) return { reason: 'unsupported' }
@@ -125,11 +133,12 @@ export async function prepareContext(
   const value: Checked[] = []
   let bytes = 0
   for (const [index, ref] of refs.entries()) {
-    const read = await resolveContext(ref, cwd, files, external, valid)
+    const read = await resolveContext(ref, cwd, files, external, valid, glance)
     if ('reason' in read) return read
     if (read.value === undefined) continue
     value.push({ index, text: read.value })
-    if (ref.kind === 'attachment' && imageFile.test(ref.name)) bytes += imageSize(ref.name, read.value)
+    const imageName = imageNameOf(ref)
+    if (imageName !== undefined) bytes += imageSize(imageName, read.value)
     else bytes += Buffer.byteLength(read.value)
     if (bytes > maxContextBytes) return { reason: 'invalid' }
   }

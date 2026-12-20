@@ -18,6 +18,7 @@ import type { AppRouter } from '../sender'
 import type { ChatPreview } from '../../browser'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
+import type { NativeGlance } from './agent-access'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
 type ProviderId = NativeSnapshot['providerId']
@@ -46,7 +47,8 @@ export function routeNative(
   launchTransfer?: LaunchTransfer,
   jobs?: NativeAutomations,
   preview?: ChatPreview,
-  extensions?: NativeExtensions
+  extensions?: NativeExtensions,
+  glance?: NativeGlance
 ) {
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
@@ -64,6 +66,14 @@ export function routeNative(
   function mailOwner(page: Connection, item: Item) {
     const scope = scopeOf(page)
     return (id: SessionId) => scope.alive && rootOf(page) === item.entry.environment && !observing(page, id)
+  }
+  /** Der Blick des Fensters, aus dem die Nachricht kommt, nur für einen Verweis „Bild“; ohne Aufnahme `unavailable`. */
+  function glanceFor(page: Connection, draft: { references: readonly { kind: string }[] }) {
+    if (!glance || !draft.references.some((ref) => ref.kind === 'glance')) return undefined
+    return async () => {
+      const shot = await glance(page.id)
+      return 'reason' in shot ? ({ reason: 'unavailable' } as const) : shot
+    }
   }
   function capabilities(page: Connection, id: ProviderId) {
     const root = rootOf(page)
@@ -268,7 +278,7 @@ export function routeNative(
         const scope = scopeOf(page)
         const alive = async () =>
           scope.alive && rootOf(page) === item.entry.environment && !observing(page, draft.sessionId)
-        return item.start(draft, alive, !draft.after)
+        return item.start(draft, alive, !draft.after, undefined, glanceFor(page, draft))
       }),
     interrupt: (input, page) => write(page, input.sessionId, (item) => item.interrupt(input)),
     answer: (input, page) => write(page, input.sessionId, (item) => item.answer(input)),

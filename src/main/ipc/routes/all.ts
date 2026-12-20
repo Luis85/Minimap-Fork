@@ -145,7 +145,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         chatTerminal(newSessionParts, shellParts),
         jobs,
         parts.preview,
-        parts.extensions
+        parts.extensions,
+        parts.agentAccess?.glance
       ),
       routeProviders(
         router,

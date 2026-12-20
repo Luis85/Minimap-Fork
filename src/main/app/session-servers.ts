@@ -27,3 +27,12 @@ export function sessionServers(parts: SessionServerParts): { claude: SessionAgen
     }
   }
 }
+
+/** Die Server für den Zusammenbau: ohne Befehl (etwa im E2E-Ersatz der Teile) keine. */
+export function sessionServersOf(
+  server: SessionServerCommand | undefined,
+  endpoint: Pick<SessionServerParts, 'inEnvironment' | 'tokenOfSession'>,
+  on: () => boolean
+) {
+  return server && sessionServers({ server, on, ...endpoint })
+}

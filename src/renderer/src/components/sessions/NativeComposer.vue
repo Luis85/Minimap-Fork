@@ -18,6 +18,7 @@ import NativeMailButtons from './NativeMailButtons.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
 import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
 import NativePageContext from './NativePageContext.vue'
+import NativeGlanceButton from './NativeGlanceButton.vue'
 import { imageFile } from '../../../../shared/sessions/native-context'
 import { composerKey, composerTexts } from '../../sessions/native-composer'
 
@@ -254,6 +255,12 @@ function leave(event: FocusEvent) {
       >
         <Plus aria-hidden="true" />
       </button>
+      <NativeGlanceButton
+        v-if="!draft.mail"
+        :capabilities="capabilities"
+        :model="draft.options?.model"
+        :references="draft.references"
+      />
       <NativeMailButtons v-if="controls" :mail="controls" :allowed="allowed" @dismiss="dismiss" />
       <NativeOptions
         v-if="settings"

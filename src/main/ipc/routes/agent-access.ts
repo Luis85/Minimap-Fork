@@ -10,7 +10,12 @@ import type { AppRouter } from '../sender'
 export interface AgentAccessRouteParts {
   register: Pick<AccessRegister, 'decline' | 'revoke' | 'revokeAllIn' | 'preGrant'>
   window: WindowAccessService
+  /** Der Blick des Fensters mit dieser Kennung als `data:`-URL, für den Verweis „Bild“ im Composer (agenten-zugriff/11). */
+  glance?: NativeGlance
 }
+
+/** Der Blick eines Fensters (`ownWindowGlance`), oder warum es keinen gibt. */
+export type NativeGlance = (windowId: string) => Promise<{ value: string } | { reason: string }>
 
 /** Was `RouteDependencies` dafür bekommt. */
 export interface AgentAccessDependencies {

@@ -7,7 +7,7 @@ import { runId } from '../../shared/sessions/native-values'
 import type { NativeAgentProvider, NativeReply, SkillCatalog } from '../ports/native-agent-provider'
 import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
-import { workspaceFiles, prepareContext, type ContextFiles } from './native-context'
+import { workspaceFiles, prepareContext, type ContextFiles, type GlanceSource } from './native-context'
 import { acceptsPlan, providerPrompt, checkCommand, refusedStart, steerTurn } from './native-commands'
 import { createReview } from './native-review'
 import { nativeChanges } from './native-changes'
@@ -251,7 +251,8 @@ export function createNativeConversation(
     draft: NativeDraft,
     guard?: () => Promise<boolean>,
     attended = false,
-    currentPermission?: () => boolean
+    currentPermission?: () => boolean,
+    glance?: GlanceSource
   ): Promise<NativeReply<Conversation>> {
     const previous = checkCommand(entry, draft)
     if (previous) return previous
@@ -275,30 +276,27 @@ export function createNativeConversation(
         release()
         return { reason: 'permission-required' }
       }
-      return await send(draft, currentPermission)
+      return await send(draft, currentPermission, glance)
     } finally {
       starting = false
     }
   }
-  async function send(draft: NativeDraft, currentPermission?: () => boolean): Promise<NativeReply<Conversation>> {
+  async function send(draft: NativeDraft, currentPermission?: () => boolean, glance?: GlanceSource) {
     const { commandId, sessionId, options, references, prompt } = draft
     const { history } = entry.conversation
-    const context = await prepareContext(provider, entry.cwd, contextFiles, draft, inspection.valid)
+    const context = await prepareContext(provider, entry.cwd, contextFiles, draft, inspection.valid, glance)
     if ('reason' in context) {
       release()
       return context
     }
     if (!attached || closing) {
       release()
-      return { reason: 'connection-lost' }
+      return { reason: 'connection-lost' } as const
     }
-    if (currentPermission && !currentPermission()) {
+    const permitted = !currentPermission || currentPermission()
+    if (!permitted || !acceptsPlan(entry, draft) || (allowed && !allowed(entry.environment, entry.cwd, options))) {
       release()
-      return { reason: 'permission-required' }
-    }
-    if (!acceptsPlan(entry, draft) || (allowed && !allowed(entry.environment, entry.cwd, options))) {
-      release()
-      return { reason: 'permission-required' }
+      return { reason: 'permission-required' } as const
     }
     expected = parse(runId, randomUUID())
     history.push({ commandId, prompt, references, events: [] })

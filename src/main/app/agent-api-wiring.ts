@@ -18,6 +18,7 @@ import {
   createClientTokens,
   holderId,
   holderNameOf,
+  ownWindowGlance,
   type AgentApiGate,
   type ClientTokens,
   type SessionTokens
@@ -114,5 +115,13 @@ export function composeAgentApiWiring(
       onFailed: () => api.log.error('agent-api.door', 'open-failed')
     })
   )
-  return { ...composed, gate, clientTokens: announced(clients, composed), doorVariables: () => door.variables() }
+  // Der Blick des eigenen Fensters für den Verweis „Bild“ im Composer (agenten-zugriff/11), ohne Tor.
+  const glance = ownWindowGlance({ views: api.views, capture: api.capture })
+  return {
+    ...composed,
+    agentAccess: { ...composed.agentAccess, glance },
+    gate,
+    clientTokens: announced(clients, composed),
+    doorVariables: () => door.variables()
+  }
 }
