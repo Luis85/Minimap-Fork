@@ -7,6 +7,7 @@ import { accessPayloadOf } from './access'
 import { apiPayloadOf } from './api'
 import { batchPayloadOf } from './batch'
 import { budgetPayloadOf } from './budget'
+import { componentValuesOf } from './component'
 import { composePayloadOf, type ComposeNode } from './compose-tree'
 import { databasePayloadOf } from './database'
 import { failurePayloadOf } from './failure'
@@ -39,7 +40,9 @@ const OWN_PAYLOAD: Readonly<Record<string, PayloadOf>> = {
   // Ticket 57: jede Zelle der Matrix und die Begründung, sobald ein Zugriff vorgeschlagen ist.
   access: accessPayloadOf,
   // Ticket 53: optionId, reason und revisit, eine unberührte Wiedervorlage als leerer Text.
-  adr: fieldPayloadOf
+  adr: fieldPayloadOf,
+  // Ticket 60: die Werte der Felder, leere optionale entfallen; Komponente und Version legt der Typ darum.
+  component: componentValuesOf
 }
 
 /** Die Nutzlast zum Entwurf eines Bausteins; `undefined`, solange er nicht zum Senden reicht. */

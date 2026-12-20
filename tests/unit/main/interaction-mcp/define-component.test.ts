@@ -278,7 +278,8 @@ describe('Suche und Abruf eigener Komponenten (Ticket 59)', () => {
           origin: 'own',
           version: 2,
           versions: [1, 2],
-          available: false
+          // Ticket 60: Der Controller rendert den Typ component; ohne ihn bliebe es `false` (siehe unten).
+          available: true
         }
       ]
     })

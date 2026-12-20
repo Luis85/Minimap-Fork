@@ -221,5 +221,19 @@ export const QUICK_ERRORS: Readonly<Record<QuickTypeName, readonly QuickError[]>
     { path: '/payload/optionId', rule: 'invalid_value', when: 'answer names no offered option' },
     { path: '/payload/reason', rule: 'required', when: 'answer without a reason' },
     { path: '/payload/reason', rule: 'invalid_value', when: 'reason without visible text' }
+  ],
+  // Ticket 60: Verwendung einer eigenen Komponente; Inhalt beim Anlegen, Antwort im Ereignis.
+  component: [
+    { path: '/content/componentId', rule: 'pattern', when: 'componentId is not a definition id' },
+    { path: '/content/inputs/subject', rule: 'required', when: 'use without a subject' },
+    { path: '/content/<id>', rule: 'unknown_field', when: 'fields, definition, answers or HTML sent with the use' },
+    { path: '/payload/values/<id>', rule: 'unknown_field', when: 'answer carries a field the definition lacks' },
+    { path: '/payload/values/<id>', rule: 'required', when: 'answer misses a required field' },
+    {
+      path: '/payload/values/<id>',
+      rule: 'invalid_value',
+      when: 'unknown option id, number not finite or empty value'
+    },
+    { path: '/payload/version', rule: 'invalid_value', when: 'answer names another version' }
   ]
 }

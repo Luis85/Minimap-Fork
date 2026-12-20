@@ -21,7 +21,9 @@ const TEXT = [
   'underscore, unique per list. Labels are plain text. No scripts, expressions, permissions, paths, answers or',
   'default values: any other field is unknown_field. Errors carry path and rule; fix that field and call again.',
   'list_templates {kind:"component"} lists your saved definitions of this project with id, title, origin, latest',
-  'version and versions; get_template {kind:"component", id, version} returns one exact version without answers.'
+  'version and versions; get_template {kind:"component", id, version} returns one exact version without answers.',
+  'To ask the user, call create_interaction with content {type:"component",componentId,version,inputs:{subject}}',
+  '(see quick/component); available in list_templates says whether this Minimap renders it.'
 ].join(' ')
 
 const EXAMPLE = {

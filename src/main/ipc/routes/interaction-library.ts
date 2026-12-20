@@ -7,7 +7,7 @@
 import { interactionLibrary } from '../../../shared/contract/interaction-library'
 import { refuse } from '../../../shared/interactions/reasons'
 import { cleanPreview, cleanTemplate } from '../../../shared/interactions/templates/clean'
-import type { TemplateLibrary } from '../../interaction-mcp'
+import type { ComponentLibrary, TemplateLibrary } from '../../interaction-mcp'
 import type { WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
 import type { AppRouter } from '../sender'
@@ -15,8 +15,21 @@ import { ownedInteractions, type OwnedParts } from './interaction-owned'
 
 interface LibraryRouteParts extends OwnedParts {
   library: TemplateLibrary
+  /** Die Definitionen eigener Komponenten (Ticket 59, 60); ohne zeigt der Katalog keine. */
+  components?: Pick<ComponentLibrary, 'definitionsOf'> | undefined
   /** Eine eigene Vorlage kam dazu oder ging weg. */
   changed(): void
+}
+
+/** Je ID alle Versionen aufsteigend, Titel der neuesten, in der Reihenfolge des ersten Speicherns (Q95: `own`). */
+function componentRows(library: Pick<ComponentLibrary, 'definitionsOf'>, environment: string) {
+  const rows = new Map<string, ReturnType<ComponentLibrary['definitionsOf']>>()
+  for (const definition of library.definitionsOf(environment))
+    rows.set(definition.id, [...(rows.get(definition.id) ?? []), definition])
+  return [...rows].map(([id, definitions]) => {
+    const sorted = definitions.toSorted((a, b) => a.version - b.version)
+    return { id, title: sorted.at(-1)?.title ?? id, origin: 'own' as const, definitions: sorted }
+  })
 }
 
 export function routeInteractionLibrary(router: AppRouter, parts: LibraryRouteParts): Disposable {
@@ -39,6 +52,10 @@ export function routeInteractionLibrary(router: AppRouter, parts: LibraryRoutePa
         })),
         rejected: listing.rejected
       }
+    },
+    components: (_input, sender) => {
+      const environment = environmentOf(sender)
+      return { components: environment && parts.components ? componentRows(parts.components, environment) : [] }
     },
     preview: ({ interactionId }, sender) => {
       const interaction = owned(sender, interactionId)

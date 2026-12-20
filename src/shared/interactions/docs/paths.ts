@@ -15,9 +15,10 @@ import { QUICK_TYPE_NAMES } from '../quick'
  * 12: report mit `rechecked`, `ticket` und dem Ereignis request report_ticket (31);
  * 15: Kurztyp adr mit Modellstand und ADR-Datei (53);
  * 16: eigene Vorlagen mit Herkunft personal, project und team in security (23);
- * 21: eigene Komponenten mit define_component unter `definitions` (59).
+ * 21: eigene Komponenten mit define_component unter `definitions` (59);
+ * 22: Kurztyp component, eine gespeicherte Definition mit neuem Gegenstand verwenden; Herkunft own (60, Q95).
  */
-export const DOCS_VERSION = 21
+export const DOCS_VERSION = 22
 
 export const DOC_TOPICS = [
   'index',

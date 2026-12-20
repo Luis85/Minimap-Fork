@@ -18,6 +18,7 @@ import { compareFits, compareLeafOf } from './compare-leaf'
 import { fieldDraftFits, fieldFits, manyLeafSchema, singleLeafSchema } from './compose-fields'
 import { planDraftFits, planFits, planLeafSchema, planWithinLimit } from './compose-plan'
 import { textDraftFits, textFits, textLeafSchema } from './compose-text'
+import { numberDraftFits, numberFits, numberLeafSchema } from './compose-number'
 import { composeDataNode } from './compose-data'
 import { failureFits, failureLeafSchema } from './compose-failure'
 import { batchDraftFits, batchFits, batchLeafSchema } from './compose-batch'
@@ -108,7 +109,9 @@ const leafSchema = v.variant('kind', [
   impactLeafSchema(nodeId),
   impactTestsLeafSchema(nodeId),
   // Berechtigungsmatrix (Ticket 57): nur im Baum des Kurztyps access.
-  accessLeafSchema(nodeId)
+  accessLeafSchema(nodeId),
+  // Endliche Zahl (Ticket 60): nur im Baum des Kurztyps component.
+  numberLeafSchema(nodeId)
 ])
 
 const stepsNode = v.strictObject({
@@ -168,6 +171,7 @@ export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'impact') return impactRootFits(leaf.nodes, value)
   if (leaf.kind === 'impact-tests') return impactTestsFits(leaf.ids, value)
   if (leaf.kind === 'access') return accessFits(leaf, value)
+  if (leaf.kind === 'number') return numberFits(value)
   if (leaf.kind === 'ranking')
     return (
       Array.isArray(value) &&
@@ -194,6 +198,8 @@ export function draftFits(leaf: ComposeLeaf, value: unknown): boolean {
   // Ticket 55: Ein halb getippter Spaltenname bleibt im Entwurf; die Übernahme sperrt er.
   if (leaf.kind === 'database') return columnDraftFits(value)
   if (leaf.kind === 'impact-tests') return impactTestsDraftFits(leaf.ids, value)
+  // Ticket 60: Der Entwurf einer Zahl ist ihr getippter Text.
+  if (leaf.kind === 'number') return numberDraftFits(value)
   return valueFits(leaf, value)
 }
 

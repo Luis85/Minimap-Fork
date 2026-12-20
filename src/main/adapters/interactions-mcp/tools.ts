@@ -35,7 +35,8 @@ const TYPE_LINES = {
   failure: 'explore retry timing, synthetic',
   impact: 'pick test areas after a change',
   access: 'propose permissions per role, grants nothing',
-  adr: 'record an architecture decision with drawbacks and reason, writes no file'
+  adr: 'record an architecture decision with drawbacks and reason, writes no file',
+  component: 'use your saved definition by componentId and version with a new subject'
 } as const satisfies Record<QuickTypeName, string>
 
 function createDescription(): string {

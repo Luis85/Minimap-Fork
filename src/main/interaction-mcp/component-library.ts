@@ -79,6 +79,8 @@ interface ComponentLibraryParts {
 }
 
 export function createComponentLibrary(parts: ComponentLibraryParts) {
+  /** Wer erfahren will, dass eine neue Definition gespeichert ist (Katalog „Komponenten“, Ticket 60). */
+  const listeners = new Set<() => void>()
   const keyOf = (all: Stored, environment: string): string =>
     Object.keys(all).find((key) => parts.sameEnvironment(key, environment)) ?? environment
 
@@ -113,6 +115,7 @@ export function createComponentLibrary(parts: ComponentLibraryParts) {
     definition: ComponentDefinition
   ): true | Refusal<'conflict' | 'limit_exceeded' | 'unavailable'> {
     let result: true | Refusal<'conflict' | 'limit_exceeded'> = true
+    let written = false
     try {
       parts.appData.update(FILE, (current) => {
         const all = readStored(current)
@@ -127,15 +130,23 @@ export function createComponentLibrary(parts: ComponentLibraryParts) {
           result = refuse('limit_exceeded')
           return undefined
         }
+        written = true
         return { environments: { ...all, [key]: [...raw, { requestKey, definition }] } }
       })
     } catch {
       return refuse('unavailable')
     }
+    if (written) for (const listener of listeners) listener()
     return result
   }
 
-  return { definitionsOf, check, save }
+  /** Meldet jede neu gespeicherte Definition; eine Wiederholung meldet nichts. */
+  function onSaved(listener: () => void): () => void {
+    listeners.add(listener)
+    return () => listeners.delete(listener)
+  }
+
+  return { definitionsOf, check, save, onSaved }
 }
 
 export type ComponentLibrary = ReturnType<typeof createComponentLibrary>

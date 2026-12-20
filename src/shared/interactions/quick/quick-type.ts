@@ -19,6 +19,7 @@ import type { GrillingFrame } from './grilling-steps'
 import type { ReportFrame } from './report'
 import type { AdrFrame } from './adr'
 import type { StyleFrame } from './style'
+import type { ComponentFrame } from './component'
 
 export interface QuickType<T extends string = string, C extends { type: T } = { type: T }> {
   type: T
@@ -94,6 +95,8 @@ export interface QuickFrame {
   report?: ReportFrame
   /** Modellstand und Ziel der Übernahme einer Architekturentscheidung (Ticket 53); fehlt bei jedem anderen. */
   adr?: AdrFrame
+  /** Komponente und Version einer eigenen Komponente (Ticket 60); die Antwort trägt sie mit `values`. */
+  component?: ComponentFrame
 }
 
 /**

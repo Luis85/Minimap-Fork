@@ -6,6 +6,7 @@
  * den App-Daten.
  */
 import * as v from 'valibot'
+import { componentDefinitionSchema } from '../interactions/components/definition'
 import { counterSchema, filledText, interactionIdSchema } from '../interactions/ids'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { REMOVED_PARTS } from '../interactions/templates/clean'
@@ -22,6 +23,14 @@ const row = v.object({
   goal: v.picklist(TEMPLATE_GOALS),
   title: text(200),
   contentType: text(64)
+})
+
+/** Eine eigene Komponente des Agenten (Ticket 59, Q95): Herkunft `own`, alle Versionen aufsteigend. */
+const component = v.object({
+  id: text(64),
+  title: text(200),
+  origin: v.literal('own'),
+  definitions: v.array(componentDefinitionSchema)
 })
 
 const rejected = v.object({
@@ -71,6 +80,15 @@ export const interactionLibrary = {
     in: v.object({ id: text(64) }),
     out: v.union([v.object({ id: text(64) }), refused])
   }),
-  /** Eine eigene Vorlage kam dazu oder ging weg; jedes Fenster liest neu. */
+  /**
+   * Die Definitionen, die Agenten in der Umgebung dieses Fensters mit define_component gespeichert haben (Ticket 60),
+   * je ID mit allen Versionen; geprüft bei jedem Lesen. Zum Ansehen im Katalog, nichts sendet.
+   */
+  components: request('interaction-library.components', {
+    in: none,
+    out: v.object({ components: v.array(component) }),
+    reads: true
+  }),
+  /** Eine eigene Vorlage oder Komponente kam dazu oder ging weg; jedes Fenster liest neu. */
   changed: event('interaction-library.changed', v.object({}))
 }

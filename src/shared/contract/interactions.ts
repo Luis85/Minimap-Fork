@@ -27,6 +27,7 @@ import { objectionTextSchema, QUIZ_OBJECTION_TARGETS } from '../interactions/qui
 import { composeNodesSchema, composeValuesSchema } from '../interactions/quick/compose-tree'
 import { reportFrameSchema } from '../interactions/quick/report'
 import { adrFrameSchema } from '../interactions/quick/adr'
+import { componentFrameSchema } from '../interactions/quick/component'
 import { styleFrameSchema } from '../interactions/quick/style'
 import { grillingDraftSchema, grillingOpSchema } from '../interactions/quick/grilling-round'
 import { grillingFrameSchema } from '../interactions/quick/grilling-steps'
@@ -86,6 +87,7 @@ const item = schemaOf<FrameItem>()(
     round: v.exactOptional(grillingDraftSchema),
     report: v.exactOptional(reportFrameSchema),
     adr: v.exactOptional(adrFrameSchema),
+    component: v.exactOptional(componentFrameSchema),
     sent: v.exactOptional(sent),
     mainAction: v.exactOptional(text(MAIN_ACTION_MAX)),
     proposal: v.exactOptional(v.object({ action: localIdSchema, data: proposalData })),
