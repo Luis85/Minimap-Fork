@@ -6,7 +6,7 @@ const block = v.object({ type: v.string() })
 const textBlock = v.object({ text: v.string() })
 const thinkingText = v.object({ thinking: v.string() })
 /** Empfängt die Überlegung: leerer Text heißt Beginn oder Ende, `redacted` eine verschlüsselte Überlegung. */
-export type Think = (text: string, redacted?: true) => void
+type Think = (text: string, redacted?: true) => void
 const streaming = v.object({
   uuid: v.optional(v.string()),
   event: v.object({
@@ -79,13 +79,15 @@ export function messages(
     const event = read.output.event
     if (event.type === 'message_start' || event.type === 'message_delta') context.partial(data)
     if (event.type === 'content_block_start') return start(event.content_block)
-    if (event.type === 'content_block_stop') thought.close()
+    thought.stop(event.type)
     // message_delta enthält z.B. nur stop_reason, ohne delta.type.
-    if (event.type !== 'content_block_delta') return true
-    const delta = v.safeParse(block, event.delta)
+    return event.type !== 'content_block_delta' || streamDelta(event.delta)
+  }
+  function streamDelta(data: unknown) {
+    const delta = v.safeParse(block, data)
     if (!delta.success) return false
-    if (delta.output.type === 'thinking_delta') return thought.delta(event.delta)
-    return delta.output.type !== 'text_delta' || text(event.delta, true)
+    if (delta.output.type === 'thinking_delta') return thought.delta(data)
+    return delta.output.type !== 'text_delta' || text(data, true)
   }
   function complete(data: unknown, user: boolean, rawOutput: unknown) {
     const read = v.safeParse(block, data)
@@ -134,6 +136,10 @@ function thinking(think: Think) {
   let open: { redacted: boolean } | undefined
   let streamed = 0
   const emit = (text: string, redacted: boolean) => (redacted ? think(text, true) : think(text))
+  function close() {
+    if (open) emit('', open.redacted)
+    open = undefined
+  }
   return {
     open(redacted: boolean) {
       open = { redacted }
@@ -146,9 +152,9 @@ function thinking(think: Think) {
       if (open && !open.redacted && read.output.thinking) emit(read.output.thinking, false)
       return true
     },
-    close() {
-      if (open) emit('', open.redacted)
-      open = undefined
+    close,
+    stop(type: string) {
+      if (type === 'content_block_stop') close()
     },
     complete(data: unknown, redacted: boolean) {
       if (streamed > 0) {

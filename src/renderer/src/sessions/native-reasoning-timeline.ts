@@ -1,6 +1,8 @@
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 
 type ReasoningEvent = Extract<NativeEvent, { kind: 'reasoning' }>
+/** Ein Lauf, der so endet, hat seine Überlegung nicht abgeschlossen. */
+const aborted = new Set<NativeEvent['kind']>(['interrupted', 'failed', 'connection-lost', 'closed'])
 /** Eine Überlegung des Modells (native-agent-sessions/56): eingeklappt, mit Stand und Dauer. */
 export type ReasoningRow = {
   id: string
@@ -45,8 +47,15 @@ export function createReasoningPlacement<Row>(rows: (Row | ReasoningRow)[]) {
     open = undefined
   }
   return {
-    place,
-    close,
+    /** Nimmt eine Überlegung auf oder schließt die offene; `true`, wenn das Ereignis damit erledigt ist. */
+    observe(event: NativeEvent) {
+      if (event.kind === 'reasoning') {
+        place(event)
+        return true
+      }
+      close(aborted.has(event.kind) ? 'interrupted' : 'done')
+      return event.kind === 'text-delta'
+    },
     reset() {
       open = undefined
     }

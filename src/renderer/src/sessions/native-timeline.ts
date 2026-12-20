@@ -97,10 +97,8 @@ export function createTimeline(rows: NativeRow[]) {
     rows[index] = { id: previous?.id ?? 'e' + event.sequence, kind: 'event', event, ...results.result() }
   }
   function activity(event: NativeEvent) {
-    if (event.kind === 'context-usage') return
-    if (event.kind === 'reasoning') return reasoning.place(event)
-    reasoning.close(ended(event) && event.kind !== 'completed' ? 'interrupted' : 'done')
-    if (event.kind === 'text-delta') return
+    // Eine Überlegung oder ein Textfragment ist hier erledigt; der Text selbst bleibt bei useChat.
+    if (event.kind === 'context-usage' || reasoning.observe(event)) return
     if (event.kind === 'started') {
       reset()
       blocks.start(event)
