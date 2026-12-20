@@ -13,7 +13,7 @@ import type { FrameItem } from '../../../../shared/interactions/frame'
 import { resolveC4View } from '../../../../shared/interactions/c4/resolve'
 import { useC4Proposal } from '../../composables/use-c4-proposal'
 import { useMessages } from '../../composables/use-i18n'
-import { layoutC4View } from '../../interactions/c4-layout'
+import { layoutC4View } from '../../../../shared/interactions/c4/layout'
 import {
   backView,
   childViewOf,

@@ -7,7 +7,7 @@
  */
 import { computed, useId } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import type { C4Rect } from '../../interactions/c4-layout'
+import type { C4Rect } from '../../../../shared/interactions/c4/layout'
 import { impactLayoutOf, impactRows, type ImpactLeaf } from '../../interactions/impact-view'
 
 const props = defineProps<{ leaf: ImpactLeaf; rootId?: string | undefined; disabled?: boolean }>()

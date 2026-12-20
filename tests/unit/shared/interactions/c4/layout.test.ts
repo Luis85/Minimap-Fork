@@ -2,12 +2,12 @@
 // Beschriftungen der Verbindungen und Gruppenköpfen; parallele und gegenläufige Verbindungen bekommen eigene Linien.
 // Lange Namen ändern die Geometrie nicht, sie werden in der Oberfläche gekürzt und stehen ganz im Text.
 import { describe, expect, it } from 'vitest'
-import { layoutC4View, type C4Layout, type C4Rect } from '@src/renderer/src/interactions/c4-layout'
-import { blockedBy } from '@src/renderer/src/interactions/c4-route'
+import { layoutC4View, type C4Layout, type C4Rect } from '@src/shared/interactions/c4/layout'
+import { blockedBy } from '@src/shared/interactions/c4/route'
 import { readC4Model } from '@src/shared/interactions/c4/read'
 import { resolveC4View } from '@src/shared/interactions/c4/resolve'
 import type { C4Model } from '@src/shared/interactions/c4/model'
-import { changed, exampleModel } from '../../../shared/interactions/c4/c4.testutil'
+import { changed, exampleModel } from './c4.testutil'
 
 const overlaps = (a: C4Rect, b: C4Rect): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height

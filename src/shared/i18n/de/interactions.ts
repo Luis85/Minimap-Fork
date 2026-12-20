@@ -12,6 +12,7 @@ import { interactionLinks } from './interaction-links'
 import { interactionHandover } from './interaction-handover'
 import { interactionImpact } from './interaction-impact'
 import { interactionArchitecture } from './interaction-architecture'
+import { interactionC4Review } from './interaction-c4-review'
 import { interactionC4Editor } from './interaction-c4-editor'
 import { interactionQuiz } from './interaction-quiz'
 import { interactionQuizKinds } from './interaction-quiz-kinds'
@@ -152,6 +153,8 @@ export const interactions = {
   library: interactionLibrary,
   /** Der Baustein `architecture` (Ticket 50): C4-Sichten mit Navigation und Textalternative. */
   architecture: interactionArchitecture,
+  /** Prüfung der Architekturansicht und Auftrag an die Session (Ticket 52). */
+  architectureReview: interactionC4Review,
   /** Bearbeitung des C4-Modells (Ticket 51): Vorschlag, Formulare und Gründe. */
   c4Editor: interactionC4Editor,
   /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */

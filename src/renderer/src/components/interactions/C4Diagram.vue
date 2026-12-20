@@ -9,7 +9,7 @@ import { computed, useId } from 'vue'
 import type { C4Model } from '../../../../shared/interactions/c4/model'
 import type { C4ResolvedView } from '../../../../shared/interactions/c4/resolve'
 import { useMessages } from '../../composables/use-i18n'
-import type { C4Layout, C4Rect } from '../../interactions/c4-layout'
+import type { C4Layout, C4Rect } from '../../../../shared/interactions/c4/layout'
 
 const props = defineProps<{
   model: C4Model

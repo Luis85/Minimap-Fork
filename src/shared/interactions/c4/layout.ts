@@ -8,11 +8,11 @@
  * Beschriftung sucht entlang ihrer Linie eine freie Stelle, die weder einen Kasten, einen Gruppenkopf noch eine
  * andere Beschriftung deckt; findet sie keine, steht sie in einer Reihe unter der Zeichnung.
  */
-import type { C4Element, C4Model } from '../../../shared/interactions/c4/model'
-import type { C4ResolvedView } from '../../../shared/interactions/c4/resolve'
-import { center, overlaps, routeOf, type C4Point, type C4Rect } from './c4-route'
+import type { C4Element, C4Model } from './model'
+import type { C4ResolvedView } from './resolve'
+import { center, overlaps, routeOf, type C4Point, type C4Rect } from './route'
 
-export type { C4Rect } from './c4-route'
+export type { C4Rect } from './route'
 
 interface C4Box extends C4Rect {
   id: string

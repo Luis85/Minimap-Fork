@@ -8,6 +8,7 @@ import { interactionLinks } from './interaction-links'
 import { interactionHandover } from './interaction-handover'
 import { interactionImpact } from './interaction-impact'
 import { interactionArchitecture } from './interaction-architecture'
+import { interactionC4Review } from './interaction-c4-review'
 import { interactionC4Editor } from './interaction-c4-editor'
 import { interactionQuiz } from './interaction-quiz'
 import { interactionQuizKinds } from './interaction-quiz-kinds'
@@ -122,6 +123,7 @@ export const interactions: InteractionMessages = {
   /** Anheften, Werkzeuge, eigene Vorlagen und der Katalog der Bausteine (Ticket 23). */
   library: interactionLibrary,
   architecture: interactionArchitecture,
+  architectureReview: interactionC4Review,
   c4Editor: interactionC4Editor,
   /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */
   quiz: interactionQuiz,

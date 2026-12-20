@@ -9,7 +9,10 @@ export const interactionExport = {
   versionLabel: 'Version',
   version: (version: number, current: boolean) => (current ? `Version ${version} · gezeigt` : `Version ${version}`),
   formatLabel: 'Format',
-  formats: { html: 'HTML', pdf: 'PDF', png: 'PNG', json: 'JSON' } satisfies Record<ExportFormat, string>,
+  formats: { html: 'HTML', pdf: 'PDF', png: 'PNG', json: 'JSON', svg: 'SVG', model: 'Modell-JSON' } satisfies Record<
+    ExportFormat,
+    string
+  >,
   includeLabel: 'Mitnehmen',
   include: { answers: 'Antworten', quizKey: 'Lösungsschlüssel', quizAttempts: 'Quizversuche' },
   limitsLabel: 'Ohne App',
