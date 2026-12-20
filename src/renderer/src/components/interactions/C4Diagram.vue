@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Die Zeichnung einer C4-Sicht (agent-driven-interactions/50) nach dem festen Layout aus `c4-layout.ts`: Grenzen als
+ * Die Zeichnung einer C4-Sicht (agent-driven-interactions/50) nach dem festen Layout aus `shared/interactions/c4/layout.ts`: Grenzen als
  * gestrichelte Kästen mit Kopf, Elemente als Knöpfe mit Art, Name, Technik und Aufgabe, gerichtete Verbindungen mit
  * Aktion und Protokoll, im Ablauf mit Schritt. Lange Texte kürzt die Zeichnung; ganz stehen sie in Auswahl und Text.
  * Zoom skaliert die Zeichnung, Verschieben ist Rollen in der Fläche.
