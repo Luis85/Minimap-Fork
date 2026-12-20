@@ -27,6 +27,7 @@ import { interactionGrilling } from './interaction-grilling'
 import { interactionAdoption } from './interaction-adoption'
 import { interactionVersions } from './interaction-versions'
 import { interactionTemplates } from './interaction-templates'
+import { interactionLibrary } from './interaction-library'
 
 export const interactions = {
   heading: 'Entscheidungen',
@@ -103,6 +104,7 @@ export const interactions = {
   periodFilter: { all: 'Alle Zeiträume', day: 'Letzte 24 Stunden', week: 'Letzte 7 Tage' },
   allSessions: 'Alle Sessions',
   section: {
+    pinned: 'Angeheftet',
     open: 'Offen',
     learn: 'Lernen und prüfen',
     info: 'Informationen',
@@ -146,6 +148,8 @@ export const interactions = {
   versions: interactionVersions,
   /** Die Standardvorlagen unter „Komponenten“ (Ticket 13). */
   templates: interactionTemplates,
+  /** Anheften, Werkzeuge, eigene Vorlagen und der Katalog der Bausteine (Ticket 23). */
+  library: interactionLibrary,
   /** Der Baustein `architecture` (Ticket 50): C4-Sichten mit Navigation und Textalternative. */
   architecture: interactionArchitecture,
   /** Bearbeitung des C4-Modells (Ticket 51): Vorschlag, Formulare und Gründe. */

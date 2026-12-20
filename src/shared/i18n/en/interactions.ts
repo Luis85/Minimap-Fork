@@ -23,6 +23,7 @@ import { interactionGrilling } from './interaction-grilling'
 import { interactionAdoption } from './interaction-adoption'
 import { interactionVersions } from './interaction-versions'
 import { interactionTemplates } from './interaction-templates'
+import { interactionLibrary } from './interaction-library'
 
 export const interactions: InteractionMessages = {
   heading: 'Decisions',
@@ -84,6 +85,7 @@ export const interactions: InteractionMessages = {
   periodFilter: { all: 'Any time', day: 'Last 24 hours', week: 'Last 7 days' },
   allSessions: 'All sessions',
   section: {
+    pinned: 'Pinned',
     open: 'Open',
     learn: 'Learn and check',
     info: 'Information',
@@ -117,6 +119,8 @@ export const interactions: InteractionMessages = {
   /** Versionshistorie und erneute Prüfung (Ticket 17). */
   versions: interactionVersions,
   templates: interactionTemplates,
+  /** Anheften, Werkzeuge, eigene Vorlagen und der Katalog der Bausteine (Ticket 23). */
+  library: interactionLibrary,
   architecture: interactionArchitecture,
   c4Editor: interactionC4Editor,
   /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */

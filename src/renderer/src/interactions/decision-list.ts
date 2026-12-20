@@ -36,6 +36,8 @@ export const NO_FILTERS: ListFilters = { search: '', status: 'all', period: 'all
 interface FilterContext {
   now: number
   nameOf(item: FrameItem): string | undefined
+  /** Die angehefteten Interaktionen (Ticket 23): Sie stehen oben, unabhängig von Status und Zeitraum. */
+  pinned?: ReadonlySet<string>
 }
 
 const DAY_MS = 24 * 60 * 60_000
@@ -84,16 +86,32 @@ export const filtered = (filters: ListFilters): boolean =>
   filters.search.trim() !== '' || filters.status !== 'all' || filters.period !== 'all' || filters.session !== undefined
 
 export interface Section {
-  id: DecisionSection
+  /** Ein Abschnitt nach Status oder `pinned`, die angehefteten ganz oben (Ticket 23). */
+  id: DecisionSection | 'pinned'
   items: FrameItem[]
 }
 
-/** Die Abschnitte mit ihren passenden Fragen, dringende zuerst; leere fallen weg. */
+/**
+ * Passt eine angeheftete Frage? Status und Zeitraum zählen nicht (Q59: unabhängig vom Status erreichbar); Session
+ * und Suche gelten wie für alle.
+ */
+const matchesPinned = (item: FrameItem, filters: ListFilters, context: FilterContext): boolean =>
+  (filters.session === undefined || item.sessionId === filters.session) &&
+  matchesSearch(item, filters.search, context.nameOf(item))
+
+/**
+ * Die Abschnitte mit ihren passenden Fragen, dringende zuerst; leere fallen weg. Angeheftete stehen nur oben im
+ * Abschnitt `pinned` (Ticket 23).
+ */
 export function decisionSections(items: readonly FrameItem[], filters: ListFilters, context: FilterContext): Section[] {
-  const shown = items.filter((item) => matchesFilters(item, filters, context)).sort(byUrgency)
-  return SECTIONS.map((id) => ({ id, items: shown.filter((item) => sectionOf(item) === id) })).filter(
-    ({ items: rows }) => rows.length > 0
-  )
+  const isPinned = (item: FrameItem): boolean => context.pinned?.has(item.interactionId) === true
+  const pinned = items.filter((item) => isPinned(item) && matchesPinned(item, filters, context)).sort(byUrgency)
+  const shown = items.filter((item) => !isPinned(item) && matchesFilters(item, filters, context)).sort(byUrgency)
+  const sections: Section[] = [
+    { id: 'pinned', items: pinned },
+    ...SECTIONS.map((id) => ({ id, items: shown.filter((item) => sectionOf(item) === id) }))
+  ]
+  return sections.filter(({ items: rows }) => rows.length > 0)
 }
 
 /** Die Sessions der Liste für den Filter, jede einmal, nach Namen. */
