@@ -41,7 +41,7 @@ import { routeInboxAccess } from '../../routes/inbox-access'
 import { routeInboxArtifacts } from '../../routes/inbox-artifacts'
 import { routeInboxExchange } from '../../routes/inbox-exchange'
 import { routeInboxJobs } from '../../routes/inbox-jobs'
-import type { MainContributions } from '../contributions'
+import type { MainContributions, PluginContributions } from '../contributions'
 import { defineMainPlugin, type PluginScope } from '../define'
 
 /** Die Ports der Inbox: Nur sie braucht sie, darum stehen sie im Bündel der Erweiterungen (erweiterungen/05). */
@@ -80,6 +80,8 @@ interface InboxParts {
   /** Der MCP-Endpunkt und der Schalter `mcpServerInbox` (mcp-server/05). */
   mcpEndpoint: Pick<McpEndpoint, 'mount'>
   settings: Pick<Settings, 'get' | 'onSet'>
+  /** Die Entscheidungen der Interaktionsseiten (`workflowDecisions`), bei jedem Takt neu: abgeschaltet keine. */
+  contributions?: Pick<PluginContributions, 'workflowDecisions'> | undefined
 }
 
 type TrayEntries = AppTrayInbox & { emergency(): Promise<boolean> }
@@ -149,6 +151,7 @@ function provideInbox(parts: InboxParts, scope: PluginScope) {
       data: parts.appData,
       platform: parts.platform.id,
       wake: (id) => parts.studioTool.wake(id),
+      decisions: () => parts.contributions?.workflowDecisions(),
       host: ports.inboxHost?.(file),
       notify: ports.systemNotice && inboxNotice(ports.systemNotice),
       focused: () => {
@@ -173,11 +176,14 @@ function provideInbox(parts: InboxParts, scope: PluginScope) {
   function environmentOpened(root: AbsolutePath) {
     let active = true
     const attention = watchInbox(root, (ids) => registry.showPluginAttention?.(root, ids))
+    // Ticketläufe der Umgebung, die auf eine benannte Entscheidung warten (agent-driven-interactions/22).
+    const decisions = services.autopilotDecisions?.follow(root)
     if (inboxCoordinator) void inboxBackground.change(inboxCoordinator, root, () => active)
     return {
       dispose() {
         active = false
         attention.dispose()
+        decisions?.dispose()
       }
     }
   }

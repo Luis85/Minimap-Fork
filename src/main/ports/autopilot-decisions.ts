@@ -32,9 +32,23 @@ export interface AutopilotDecisionRun {
 
 type Change = Pick<Partial<AutopilotDecisionRun>, 'phase' | 'stoppedId' | 'released' | 'refused'>
 
+/** Was der Autopilot beim Anmelden nennt; Phase und verbrauchte Ergebnisse setzt der Speicher. */
+export type AutopilotDecisionRequest = Pick<
+  AutopilotDecisionRun,
+  'ticket' | 'startedAt' | 'checkout' | 'cwd' | 'sessionId' | 'actor' | 'interactionId' | 'release'
+>
+
+/** `known`: Derselbe Lauf (Session, Interaktion, Start) war schon angemeldet; sein Stand bleibt, wie er ist. */
+export type AutopilotDecisionRegistration = 'registered' | 'known' | 'unavailable'
+
 export interface AutopilotDecisionRuns {
   /** Die bekannten Entscheidungsläufe der Umgebung. */
   list(root: AbsolutePath): Promise<readonly AutopilotDecisionRun[]>
   /** Atomar nur, wenn der gespeicherte Lauf noch genau `expected` ist. */
   update(root: AbsolutePath, expected: AutopilotDecisionRun, change: Change): Promise<boolean>
+  /**
+   * Meldet einen Lauf an, atomar und wiederholbar: Ein schon bekannter Lauf bleibt unverändert, ein neuer beginnt
+   * in `active` und übernimmt als `spent` jede Freigabe, die frühere Läufe derselben Interaktion verbraucht haben.
+   */
+  register(root: AbsolutePath, request: AutopilotDecisionRequest): Promise<AutopilotDecisionRegistration>
 }

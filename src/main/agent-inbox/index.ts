@@ -340,6 +340,7 @@ export {
   type AutopilotQuestionSessions
 } from './autopilot-questions'
 export { createAutopilotDecisions } from './autopilot-decisions'
+export { createAutopilotDecisionStore } from './autopilot-decision-store'
 export { createInboxAccess, type InboxAccess } from './access'
 
 export { createInboxCoordinator, type InboxCoordinator } from './coordinator'

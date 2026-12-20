@@ -2,7 +2,8 @@
  * Ein Ticketlauf des Autopiloten wartet auf eine benannte Entscheidung (agent-driven-interactions/22, Q47): das
  * Gegenstück zu `autopilot-questions.ts` mit denselben Schritten und derselben Session-Steuerung.
  *
- * - `active`: Sobald der Zug der Session endet (frei), merkt der Koordinator den Halt vor und stoppt sie (`holding`).
+ * - `active`: Gibt es die Entscheidung (Port da, Interaktion bekannt) und endet der Zug der Session (frei), merkt der
+ *   Koordinator den Halt vor und stoppt sie (`holding`). Ohne die Entscheidung arbeitet die Session ungestört weiter.
  * - `holding` → `waiting`, wenn der Stopp bestätigt ist.
  * - `waiting`: Erst eine Freigabe (`decisionVerdict`, ohne verbrauchte Ergebnisse) setzt den Lauf fort; sie steht vor
  *   dem Prozessstart im Speicher (`resuming`), ein Neustart setzt darum höchstens einmal fort. Ablehnung, Ablauf,
@@ -15,7 +16,11 @@
 import { unspent } from '../../shared/interactions/decision-release'
 import type { AbsolutePath } from '../../shared/brands'
 import type { AttachId } from '../../shared/claude/claude-cli'
-import type { AutopilotDecisionRun, AutopilotDecisionRuns } from '../ports/autopilot-decisions'
+import type {
+  AutopilotDecisionRequest,
+  AutopilotDecisionRun,
+  AutopilotDecisionRuns
+} from '../ports/autopilot-decisions'
 import type { AutopilotQuestionRun } from '../ports/autopilot-questions'
 import type { Disposable } from '../ports/disposable'
 import type { WorkflowDecisions } from '../ports/workflow-decisions'
@@ -97,7 +102,14 @@ export function createAutopilotDecisions(deps: Dependencies) {
     else await resume(root, run, { eventId: verdict.eventId, version: verdict.version }, live)
   }
 
+  /** Angehalten wird nur für eine Entscheidung, die es gibt: ohne Port oder Interaktion arbeitet die Session weiter. */
+  async function exists(root: AbsolutePath, run: AutopilotDecisionRun) {
+    const verdict = await deps.decisions()?.verdict(root, run.interactionId, run.release)
+    return verdict !== undefined && !(verdict.kind === 'open' && verdict.cause === 'missing')
+  }
+
   async function advance(root: AbsolutePath, run: AutopilotDecisionRun, live: () => boolean) {
+    if (run.phase === 'active' && !(await exists(root, run))) return
     const observed = await sessions.inspect(root, asQuestion(run))
     if (!live()) return
     if (run.phase === 'active' && observed.state === 'free') await holdFree(root, run, observed.attachId, live)
@@ -119,6 +131,8 @@ export function createAutopilotDecisions(deps: Dependencies) {
 
   return {
     tick,
+    /** Meldet einen Ticketlauf auf eine benannte Entscheidung an (wiederholbar, siehe `AutopilotDecisionRuns`). */
+    wait: (root: AbsolutePath, request: AutopilotDecisionRequest) => runs.register(root, request),
     /** Folgt den Läufen der Umgebung im Takt von 1,5 s, bis das `Disposable` endet. */
     follow(root: AbsolutePath): Disposable {
       let live = true

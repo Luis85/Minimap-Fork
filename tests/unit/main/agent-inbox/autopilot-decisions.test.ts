@@ -1,12 +1,17 @@
 // Ein Ticketlauf des Autopiloten wartet auf eine benannte Entscheidung (agent-driven-interactions/22, Q47): mit dem
-// lokalen Fake der Interaktionsseiten und einer Ersatz-Session-Steuerung, ohne echte Hintergrundaufträge.
+// lokalen Fake der Interaktionsseiten, dem echten Speicher über App-Daten im Speicher und einer Ersatz-Session-Steuerung,
+// ohne echte Hintergrundaufträge.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createAutopilotDecisions, type AutopilotQuestionSessions } from '@src/main/agent-inbox'
-import type { AutopilotDecisionRun } from '@src/main/ports/autopilot-decisions'
+import type { AutopilotDecisionRequest, AutopilotDecisionRun } from '@src/main/ports/autopilot-decisions'
 import type { WorkflowDecisions } from '@src/main/ports/workflow-decisions'
 import { absolutePath, type SessionId } from '@src/shared/brands'
 import { attachIdFrom, type AttachId } from '@src/shared/claude/claude-cli'
-import { fakeAutopilotDecisionRuns } from '@tests/fakes/autopilot-decisions'
+import { createAutopilotDecisionStore } from '@src/main/agent-inbox/autopilot-decision-store'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { folderKey } from '@src/shared/path-containment'
+import { asObject } from '@src/shared/util/as-object'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { sid } from '@tests/fakes/session-id'
 import { createFakeDecisions, type FakeDecisions } from '@tests/fakes/workflow-decisions'
 
@@ -21,8 +26,8 @@ function attach(text: string): AttachId {
   return id
 }
 
-function decisionRun(sessionId: SessionId, interactionId: string, extra: Partial<AutopilotDecisionRun> = {}) {
-  const run: AutopilotDecisionRun = {
+function requestOf(sessionId: SessionId, interactionId: string): AutopilotDecisionRequest {
+  return {
     ticket: '.scratch/feature/issues/0' + interactionId.slice(-1) + '.md',
     startedAt: 1000,
     checkout: 'main',
@@ -30,17 +35,38 @@ function decisionRun(sessionId: SessionId, interactionId: string, extra: Partial
     sessionId,
     actor: 'agent:orchestrator',
     interactionId,
-    release: { field: 'optionId', values: ['yes'] },
-    phase: 'active',
-    ...extra
+    release: { field: 'optionId', values: ['yes'] }
   }
-  return run
+}
+
+function decisionRun(
+  sessionId: SessionId,
+  interactionId: string,
+  extra: Partial<AutopilotDecisionRun> = {}
+): AutopilotDecisionRun {
+  return { ...requestOf(sessionId, interactionId), phase: 'active', ...extra }
 }
 
 type State = Awaited<ReturnType<AutopilotQuestionSessions['inspect']>>
 
+/** Der echte Speicher; `add` legt einen Lauf so ab, wie ihn ein früherer Prozess hinterließ. */
+function realStore() {
+  const data = memoryAppData()
+  const runs = createAutopilotDecisionStore(data.appData, { error: vi.fn() }, 'posix')
+  const key = folderKey(root, 'posix')
+  const stored = (): AutopilotDecisionRun[] => {
+    const entry = asObject(data.files.get(APP_FILES.autopilotDecisions))[key]
+    return Array.isArray(entry) ? entry : []
+  }
+  return Object.assign(runs, {
+    add: (_root: string, run: AutopilotDecisionRun) =>
+      data.files.set(APP_FILES.autopilotDecisions, { [key]: [...stored(), run] }),
+    all: (_root: string) => stored()
+  })
+}
+
 function setup() {
-  const store = fakeAutopilotDecisionRuns()
+  const store = realStore()
   const books = new Map<string, FakeDecisions>([
     ['release-1', createFakeDecisions(String(root), 'release-1')],
     ['release-2', createFakeDecisions(String(root), 'release-2')]
@@ -219,6 +245,38 @@ describe('Autopilot-Lauf wartet auf eine benannte Entscheidung', () => {
     expect(phase(first)).toBe('uncertain')
     expect(sessions.stop).toHaveBeenCalledTimes(1)
     expect(sessions.resume).not.toHaveBeenCalled()
+  })
+
+  it('hält eine Session nicht an, solange es die benannte Entscheidung nicht gibt', async () => {
+    const { store, sessions, make, free, phase } = setup()
+    store.add(String(root), decisionRun(first, 'release-9'))
+    free(first)
+    for (let i = 0; i < 3; i++) await make().tick(root)
+    expect(phase(first)).toBe('active')
+    expect(sessions.inspect).not.toHaveBeenCalled()
+    expect(sessions.stop).not.toHaveBeenCalled()
+  })
+
+  it('meldet wiederholt an, ohne einen fortgesetzten Lauf zurückzusetzen, und verbraucht seine Freigabe', async () => {
+    const { store, sessions, book, make, free, phase } = setup()
+    const service = make()
+    const asked = requestOf(first, 'release-1')
+    expect(await service.wait(root, asked)).toBe('registered')
+    free(first)
+    await untilWaiting(service)
+    book('release-1').answer('yes')
+    await service.tick(root)
+    expect(phase(first)).toBe('resumed')
+    // Nach einem Neustart meldet der Autopilot denselben Lauf erneut an: Er bleibt fortgesetzt.
+    expect(await make().wait(root, asked)).toBe('known')
+    expect(phase(first)).toBe('resumed')
+    // Ein neuer Lauf derselben Interaktion übernimmt die verbrauchte Freigabe und wartet auf eine neue.
+    expect(await service.wait(root, { ...asked, sessionId: second, startedAt: 2000 })).toBe('registered')
+    expect(store.all(String(root)).find((run) => run.sessionId === second)?.spent).toEqual(['e1'])
+    free(second)
+    for (let i = 0; i < 4; i++) await service.tick(root)
+    expect(phase(second)).toBe('waiting')
+    expect(sessions.resume).toHaveBeenCalledOnce()
   })
 
   it('folgt der Umgebung im Takt und endet mit dem Disposable', async () => {
