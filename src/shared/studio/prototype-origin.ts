@@ -16,7 +16,7 @@ export interface PrototypeOrigin {
 }
 
 /** Die Herkunft, wie sie in der Datei und im Vertrag steht. */
-export const originFileSchema = v.object({
+const originFileSchema = v.object({
   interaction_id: v.pipe(v.string(), v.regex(ID_PATTERN)),
   version: counterSchema,
   copied_at: v.pipe(v.string(), v.isoTimestamp())

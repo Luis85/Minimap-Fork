@@ -56,13 +56,13 @@ export interface OfferWords {
 }
 
 /** Der Ort eines Studio-Stands relativ zum Arbeitsordner der Session: Ordner und HTML-Datei des Einstiegs. */
-export interface StandFile {
+interface StandFile {
   folder: string
   entry: string
 }
 
 /** Die Optionen der Frage; ihre IDs sind fest, damit die Antwort ohne Text auskommt. */
-export const OFFER_OPTIONS = ['adopt', 'discard'] as const
+const OFFER_OPTIONS = ['adopt', 'discard'] as const
 
 /**
  * Der Inhalt der neuen Interaktion: Liegt die Datei in einem Ordner, den ein Paket nennen darf (keine Punktordner),
