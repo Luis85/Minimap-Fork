@@ -9,6 +9,7 @@ import { shownInFrame, type FrameItem } from '../../../shared/interactions/frame
 import type { InteractionMessages } from '../../../shared/i18n/de/interactions'
 import { stylePayloadOf } from '../../../shared/interactions/quick/style'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
+import { componentPayloadOf } from '../../../shared/interactions/quick/component'
 import { accessPreviewOf, isAccessBlock } from './access-matrix-view'
 import { apiPreviewOf, isApiBlock } from './api-view'
 import { composePreviewOf } from './compose-view'
@@ -113,7 +114,9 @@ export function technicalOf(item: FrameItem, own?: string): string | undefined {
   if (item.style || item.compose) {
     const payload = item.style
       ? stylePayloadOf(item.style, item.values)
-      : blockPayloadOf(item.block, item.compose ?? [], item.values ?? {})
+      : item.component
+        ? componentPayloadOf(item.component, item.compose ?? [], item.values ?? {})
+        : blockPayloadOf(item.block, item.compose ?? [], item.values ?? {})
     return payload && JSON.stringify({ kind: 'answer', ...base, payload }, null, 2)
   }
   if (!item.draft) return undefined

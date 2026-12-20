@@ -2,11 +2,12 @@
 /**
  * Die Bausteine unter „Komponenten“ (agent-driven-interactions/23; Q70, Q79): jede Interaktionsmöglichkeit für
  * Agenten mit ihrem Namen und dem Beispiel aus get_docs, aufklappbar: der Aufruf von create_interaction und die
- * Antwort, die der Agent bekäme. Die Ansicht sendet nichts.
+ * Antwort, die der Agent bekäme; darunter die eigenen Komponenten der Agenten (Ticket 60). Die Ansicht sendet nichts.
  */
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { blockRows } from '../../interactions/block-rows'
+import ComponentShelf from './ComponentShelf.vue'
 
 const t = useMessages()
 const words = computed(() => t.value.interactions.library)
@@ -29,6 +30,8 @@ const rows = computed(() => blockRows(t.value.interactions))
         </details>
       </li>
     </ul>
+    <!-- Ticket 60: die Definitionen der Agenten dieser Umgebung, Herkunft „Eigene“ (Q95). -->
+    <ComponentShelf />
   </section>
 </template>
 

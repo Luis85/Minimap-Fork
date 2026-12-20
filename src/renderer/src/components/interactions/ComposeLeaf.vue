@@ -12,6 +12,7 @@ import { useInteractionsStore } from '../../stores/interactions'
 import ChoiceField from './ChoiceField.vue'
 import CompareField from './CompareField.vue'
 import ManyField from './ManyField.vue'
+import NumberField from './NumberField.vue'
 import PlanField from './PlanField.vue'
 import RankingField from './RankingField.vue'
 import SliderField from './SliderField.vue'
@@ -39,6 +40,15 @@ const label = computed(() => fieldLabelOf(props.item, props.leaf, t.value.intera
     :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
     :optional="leaf.optional"
     :single-line="leaf.singleLine"
+    :disabled="disabled"
+    @pick="pick"
+  />
+  <NumberField
+    v-else-if="leaf.kind === 'number'"
+    :data-field="leaf.id"
+    :label="label"
+    :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
+    :optional="leaf.optional"
     :disabled="disabled"
     @pick="pick"
   />
