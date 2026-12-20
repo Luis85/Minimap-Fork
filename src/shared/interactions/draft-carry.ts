@@ -107,6 +107,28 @@ function keysOf(draft: LocalDraft, shown: FrameQuestion): string[] {
   return shown.compose ? Object.keys(draft.values) : [shown.question.id]
 }
 
+/** Die Option des Entwurfs, wenn die neue Fassung sie noch zeigt. */
+function keptOption(shown: FrameQuestion, optionId: string | undefined): string | undefined {
+  if (optionId === undefined || shown.compose) return undefined
+  return shown.question.options.some(({ id }) => id === optionId) ? optionId : undefined
+}
+
+/** Was die neue Fassung vom Entwurf annimmt, ohne Markierungen. */
+function keptDraft(after: Interaction, shown: FrameQuestion, draft: LocalDraft): LocalDraft {
+  const optionId = keptOption(shown, draft.optionId)
+  const values = draft.values && keptValues(after, shown, draft.values)
+  return { version: after.version, ...(optionId !== undefined && { optionId }), ...(values && { values }) }
+}
+
+/** Die Kennungen, die die neue Fassung zur erneuten Prüfung markiert: Abschnitt, Quelle oder Empfehlung geändert. */
+function changedKeys(old: FrameQuestion, shown: FrameQuestion, carried: LocalDraft, keys: string[]): string[] {
+  const option = old.recommendedId !== shown.recommendedId ? carried.optionId : undefined
+  // Ein ganzer Entwurf ohne Abschnitte (Stilauswahl) hängt am ganzen Modell.
+  const whole = carried.values !== undefined && !shown.compose
+  const affected = whole ? (sameJson(old, shown) ? [] : keys) : affectedInputs(old, shown, keys)
+  return option === undefined ? affected : [...affected, option]
+}
+
 /**
  * Der Entwurf von `before` für die Fassung von `after`; `undefined`, wenn nichts davon passt. Markierungen einer
  * früheren Übernahme bleiben, solange ihr Wert bleibt.
@@ -116,24 +138,12 @@ export function carryDraft(before: Interaction, after: Interaction, draft: Local
   const shown = frameQuestionOf(after)
   if (!old || !shown || draft.version !== before.version) return undefined
   if (draft.round) return shown.grilling ? { version: after.version, round: draft.round } : undefined
-  const optionId =
-    draft.optionId !== undefined && !shown.compose && shown.question.options.some(({ id }) => id === draft.optionId)
-      ? draft.optionId
-      : undefined
-  const values = draft.values && keptValues(after, shown, draft.values)
-  const carried: LocalDraft = {
-    version: after.version,
-    ...(optionId !== undefined && { optionId }),
-    ...(values && { values })
-  }
+  const carried = keptDraft(after, shown, draft)
   const keys = keysOf(carried, shown)
   if (keys.length === 0) return undefined
-  const recommendation = old.recommendedId !== shown.recommendedId && optionId !== undefined ? [optionId] : []
-  // Ein ganzer Entwurf ohne Abschnitte (Stilauswahl) hängt am ganzen Modell.
-  const whole = values !== undefined && !shown.compose
-  const affected = whole ? (sameJson(old, shown) ? [] : keys) : affectedInputs(old, shown, keys)
-  const marked = new Set([...(draft.recheck ?? []).filter((key) => keys.includes(key)), ...affected, ...recommendation])
-  return marked.size > 0 ? { ...carried, recheck: keys.filter((key) => marked.has(key)) } : carried
+  const marked = new Set([...(draft.recheck ?? []), ...changedKeys(old, shown, carried, keys)])
+  const recheck = keys.filter((key) => marked.has(key))
+  return recheck.length > 0 ? { ...carried, recheck } : carried
 }
 
 /**
