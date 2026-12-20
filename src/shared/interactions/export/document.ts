@@ -20,7 +20,7 @@
 import * as v from 'valibot'
 import type { AnswerSchema } from '../answer-schema'
 import type { InteractionEvent } from '../events'
-import type { InteractionId } from '../ids'
+import type { InteractionEventId, InteractionId } from '../ids'
 import type { Interaction, InteractionState } from '../interaction'
 import type { Level, Purpose, WaitMode } from '../purposes'
 import type { CheckpointView } from '../checkpoint'
@@ -159,7 +159,7 @@ function answersOf(events: readonly InteractionEvent[], version: number): Export
     ofVersion.flatMap((event) => (event.kind === 'correction' ? [[event.supersedes, event] as const] : []))
   )
   /** Die letzte Korrektur in der Kette, die bei `eventId` beginnt. */
-  const lastCorrection = (eventId: string) => {
+  const lastCorrection = (eventId: InteractionEventId) => {
     let found = corrections.get(eventId)
     for (let next = found && corrections.get(found.eventId); next; next = corrections.get(next.eventId)) found = next
     return found
