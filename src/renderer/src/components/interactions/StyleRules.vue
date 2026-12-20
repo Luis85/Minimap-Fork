@@ -26,7 +26,7 @@ const t = useMessages()
 const words = computed(() => t.value.interactions.styleChecks)
 const open = ref(false)
 const target = ref<StyleRuleTarget>('project')
-const { phase, preview, problem, written, review, cancel, confirm } = useStyleRules(() => props.item)
+const { phase, preview, problem, written, location, review, cancel, confirm } = useStyleRules(() => props.item)
 
 /** Der gesendete Stand, sonst der Entwurf; ohne vollständigen Stand kein Text. */
 const answered = computed(() => props.item.state === 'answered' && props.item.sent?.kind === 'answer')
@@ -89,6 +89,7 @@ function choose(next: StyleRuleTarget): void {
           </button>
         </div>
         <span v-if="status" class="status" role="status" data-test="style-rules-status">{{ status }}</span>
+        <code v-if="status && location" class="status" dir="ltr" data-test="style-rules-location">{{ location }}</code>
       </div>
       <p v-if="problem" class="problem" role="alert" data-test="style-rules-problem">{{ problemWord(problem) }}</p>
       <LoadingNotice v-if="phase === 'loading'" :label="words.loading" />

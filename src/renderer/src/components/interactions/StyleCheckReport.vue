@@ -18,8 +18,8 @@ const overflow = computed(() =>
   props.check.overflow.checked === 0
     ? words.value.notMeasured
     : props.check.overflow.overflowing === 0
-    ? words.value.noOverflow
-    : words.value.overflowing(props.check.overflow.overflowing)
+      ? words.value.noOverflow
+      : words.value.overflowing(props.check.overflow.overflowing)
 )
 </script>
 

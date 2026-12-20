@@ -200,6 +200,7 @@ describe('Stilauswahl: Designregeln', () => {
     expect(api.styleRules.toStudio).not.toHaveBeenCalled()
     await click('style-rules-confirm')
     expect(api.styleRules.toStudio).toHaveBeenCalledWith({ interactionId: 'i48', version: 1, confirmed: true })
+    expect(wrapper.get('[data-test="style-rules-location"]').text()).toBe('.minimap/studio/imports/pr-1/DESIGN.md')
     expect(api.interactions.adopt).not.toHaveBeenCalled()
   })
 

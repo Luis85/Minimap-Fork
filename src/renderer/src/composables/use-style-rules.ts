@@ -10,7 +10,8 @@ import type { InteractionRefusalReason } from '../../../shared/contract/interact
 import type { DiffView } from '../../../shared/git/diff-lines'
 import { interactionIdFrom } from '../../../shared/interactions/ids'
 import type { FrameItem } from '../../../shared/interactions/frame'
-import type { StyleRuleTarget } from '../../../shared/interactions/quick/style-rules'
+import { DESIGN_FILE, type StyleRuleTarget } from '../../../shared/interactions/quick/style-rules'
+import { importPathOf } from '../../../shared/interactions/studio-exchange'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import { useInteractionsStore } from '../stores/interactions'
@@ -38,6 +39,8 @@ export function useStyleRules(item: () => FrameItem) {
   const problem = ref<RulesProblem>()
   /** Ob geschrieben wurde; `false`: Der Abschnitt stand schon so da. */
   const written = ref<boolean>()
+  /** Wo die Designregeln nach der Übergabe ins Studio liegen, relativ zur Umgebung. */
+  const location = ref<string>()
 
   const targetOf = () => {
     const interactionId = interactionIdFrom(item().interactionId)
@@ -80,6 +83,7 @@ export function useStyleRules(item: () => FrameItem) {
   }
 
   function cancel(): void {
+    location.value = undefined
     preview.value = undefined
     problem.value = undefined
     phase.value = 'idle'
@@ -91,7 +95,9 @@ export function useStyleRules(item: () => FrameItem) {
     if (!input) return { reason: 'unavailable' as const }
     if (shown.target === 'project') return store.adopt(item(), shown.fileVersion)
     const result = await exchange.rulesToStudio(input.interactionId, input.version)
-    return 'reason' in result ? result : { written: true }
+    if ('reason' in result) return result
+    location.value = importPathOf(result.prototypeId, DESIGN_FILE)
+    return { written: true }
   }
 
   async function confirm(): Promise<void> {
@@ -120,5 +126,5 @@ export function useStyleRules(item: () => FrameItem) {
     }
   }
 
-  return { phase, preview, problem, written, review, cancel, confirm }
+  return { phase, preview, problem, written, location, review, cancel, confirm }
 }
