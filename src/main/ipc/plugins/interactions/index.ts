@@ -10,6 +10,7 @@ import { interactionAccess } from '../../../../shared/contract/interaction-acces
 import { interactionLinks } from '../../../../shared/contract/interaction-links'
 import { interactionPins } from '../../../../shared/contract/interaction-pins'
 import { interactionLibrary } from '../../../../shared/contract/interaction-library'
+import type { SystemHost } from '../../../host'
 import { messages } from '../../../../shared/i18n/current'
 import { interactions } from '../../../../shared/contract/interactions'
 import { interactionsPlugin } from '../../../../shared/plugins/interactions'
@@ -40,6 +41,8 @@ import { routeInteractionPins } from '../../routes/interaction-pins'
 import { routeInteractionLibrary } from '../../routes/interaction-library'
 import { routeInteractionHandover } from '../../routes/interaction-handover'
 import { routeInteractionReport } from '../../routes/interaction-report'
+import { routeInteractionExport } from '../../routes/interaction-export'
+import { interactionExportOf } from './export'
 import type { PluginContributions } from '../contributions'
 import { releasedGrants } from './handover'
 import { routeInteractions } from '../../routes/interactions'
@@ -70,6 +73,8 @@ interface InteractionParts {
   files: Pick<EnvironmentFiles, 'readText' | 'update' | 'makeFolder' | 'createExclusive' | 'remove' | 'list'>
   /** Die Übergabe über die Inbox (Ticket 21): ein Beitrag der Erweiterung Inbox, abgeschaltet keiner. */
   contributions?: Pick<PluginContributions, 'handoverInbox' | 'decisionWaits'> | undefined
+  /** Der Speicherdialog des Exports (Ticket 24). */
+  system?: { dialog: Pick<SystemHost['dialog'], 'chooseSaveFile'> } | undefined
 }
 
 /** Baut die Dienste; was sie besitzen, endet mit dem Bereich der Erweiterung (`scope.own`). */
@@ -141,6 +146,8 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   own({ dispose: core.controller.onWait((wait) => parts.contributions?.decisionWaits(wait)) })
   // Vergleich und Folgeauftrag eines Berichts (Ticket 31): schreibt nur über die Übernahme, nach Bestätigung.
   const followUp = createReportFollowUp({ adoption, controller: core.controller, now: Date.now })
+  // Export einer gemerkten Fassung (Ticket 24): schreibt nur nach dem Speicherdialog, atomar.
+  const exporter = interactionExportOf(parts, core)
   return {
     ...core,
     library,
@@ -155,7 +162,8 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
     pinsChanged,
     handover,
     followUp,
-    rules
+    rules,
+    exporter
   }
 }
 
@@ -195,6 +203,11 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
     interactionReport: routeInteractionReport(router, {
       ...parts,
       followUp: provided.followUp,
+      interactionOf: (id) => provided.controller.book().interactions[id]
+    }),
+    interactionExport: routeInteractionExport(router, {
+      ...parts,
+      exporter: provided.exporter,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionLinks: routeInteractionLinks(router, {
