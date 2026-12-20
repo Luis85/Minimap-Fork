@@ -196,6 +196,46 @@ describe('Referenzen', () => {
   })
 })
 
+/** Entwurf, Prüfung, Entscheidung: freigegeben zu „publish“, sonst zu „rework“, das nach `rework` weiterführt. */
+function graph(...extra: [string, string][]) {
+  const task = (id: string, kind = 'prompt') => ({
+    ...box,
+    id,
+    kind,
+    name: id,
+    settings: { completion: kind === 'human' ? 'confirmation' : 'result', prompt: id }
+  })
+  const flows: [string, string, string?][] = [
+    ['s', 'draft'],
+    ['draft', 'check'],
+    ['x', 'publish', 'check.ok == true'],
+    ['x', 'rework'],
+    ['publish', 'e'],
+    ...extra
+  ]
+  return {
+    id: 'wf-g',
+    name: 'Überarbeiten',
+    version: '1',
+    lanes: [],
+    nodes: [
+      { ...box, id: 's', kind: 'start' },
+      task('draft'),
+      task('check', 'human'),
+      { ...box, id: 'x', kind: 'exclusive' },
+      task('publish'),
+      task('rework'),
+      { ...box, id: 'e', kind: 'end' }
+    ],
+    flows: flows.map(([sourceId, targetId, condition], i) => ({
+      id: 'f' + i,
+      sourceId,
+      targetId,
+      ...(condition ? { condition } : {})
+    }))
+  }
+}
+
 /** Die Zeilen der Checkliste „Fertig, wenn“. */
 const doneLines = (skill: WorkflowSkill) =>
   (/## Fertig, wenn\n\n([\s\S]*?)(?:\n\n## |\n?$)/.exec(text(skill))?.[1] ?? '').split('\n').filter(Boolean)
@@ -219,6 +259,22 @@ describe('Fertig, wenn', () => {
   it('parallele Zweige und ein Fluss zurück bleiben Pflicht', () => {
     for (const name of ['parallel', 'rueckfrage', 'teilablauf'])
       expect(doneLines(build({ definition: fixture(name) })).filter((line) => line.includes('falls'))).toEqual([])
+  })
+
+  it('eine Überarbeitung über eine eigene Aufgabe ist ein Zweig, der Schritt danach bleibt Pflicht', () => {
+    const lines = doneLines(build({ definition: graph(['check', 'x'], ['rework', 'check']) }))
+    expect(lines).toEqual([
+      '- [ ] Schritt 1: das Ergebnis liegt vor',
+      '- [ ] Schritt 2: der Nutzer hat das Ergebnis bestätigt',
+      '- [ ] Schritt 4: das Ergebnis liegt vor',
+      '- [ ] Schritt 5, falls ausgeführt: das Ergebnis liegt vor'
+    ])
+  })
+
+  it('nach dem Zusammenführen der Zweige ist der gemeinsame Schritt wieder Pflicht', () => {
+    const lines = doneLines(build({ definition: graph(['check', 'x'], ['rework', 'publish']) }))
+    expect(lines).toContain('- [ ] Schritt 4, falls ausgeführt: das Ergebnis liegt vor')
+    expect(lines).toContain('- [ ] Schritt 5: das Ergebnis liegt vor')
   })
 
   it('Englisch: „if run“', () => {

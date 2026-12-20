@@ -148,7 +148,8 @@ function canAvoid(g: Graph, node: WorkflowNode, exits: WorkflowFlow[], avoids: S
   const forward = exits.filter((f) => !g.back.has(f.id))
   if (decides(node, exits))
     return forward.some((f) => avoids.has(f.targetId)) || exits.every((f) => f.condition !== undefined)
-  return forward.every((f) => avoids.has(f.targetId))
+  // Nur Flüsse zurück: eine Schleife, kein Ende.
+  return (forward.length > 0 || exits.length === 0) && forward.every((f) => avoids.has(f.targetId))
 }
 
 /** Ob jeder Durchlauf eines Bereichs ohne Fehler über `avoided` führt (kleinster Fixpunkt). */
