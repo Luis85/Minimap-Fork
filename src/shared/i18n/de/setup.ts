@@ -64,6 +64,7 @@ export const setup = {
       'Dieser Ordner wurde mit einer neueren Version von Minimap eingerichtet. Minimap lässt .minimap/setup.json unverändert.',
     submit: 'Einrichten',
     submitAndStart: 'Einrichten und Session starten',
+    ticketsSkill: 'Skill minimap-tickets für Agenten anlegen',
     later: 'Später über „Datei“ → „Projekt einrichten …“ oder den Hinweis oben.',
     running: 'Wird eingerichtet …',
     cancel: 'Abbrechen',

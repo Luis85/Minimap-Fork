@@ -51,7 +51,12 @@ const rank = (item: SetupPlanItem): number =>
 
 const changes = (item: SetupPlanItem): boolean => item.action === 'create' || item.action === 'section'
 
-export function groupPlan(items: readonly SetupPlanItem[]): SetupGroups {
+/** Die Ordner des Standard-Skills stehen beim Haken, nicht in den Gruppen (setup-onboarding/07). */
+export const skillItems = (items: readonly SetupPlanItem[]): SetupPlanItem[] =>
+  items.filter((item) => item.kind === 'skill')
+
+export function groupPlan(all: readonly SetupPlanItem[]): SetupGroups {
+  const items = all.filter((item) => item.kind !== 'skill')
   const changing = ORDER.map((id): SetupGroup => {
     const mine = items.filter((item) => changes(item) && groupOf(item) === id)
     const templates = mine.filter((item) => item.kind === 'template')
@@ -98,6 +103,10 @@ export function rowsOf(items: readonly SetupPlanItem[]): SetupRow[] {
 export function splitPath(item: SetupPlanItem): { folder: string; name: string } {
   const path = shownPath(item)
   if (item.kind === 'folder') return { folder: '', name: path }
+  if (item.kind === 'skill') {
+    const cut = item.path.lastIndexOf('/') + 1
+    return { folder: item.path.slice(0, cut), name: `${item.path.slice(cut)}/` }
+  }
   const cut = path.lastIndexOf('/') + 1
   return { folder: path.slice(0, cut), name: path.slice(cut) }
 }

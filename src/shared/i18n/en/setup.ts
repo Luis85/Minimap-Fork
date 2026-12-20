@@ -62,6 +62,7 @@ export const setup: Messages['setup'] = {
     newer: 'This folder was set up with a newer version of Minimap. Minimap leaves .minimap/setup.json unchanged.',
     submit: 'Set Up',
     submitAndStart: 'Set Up and Start Session',
+    ticketsSkill: 'Add the minimap-tickets skill for agents',
     later: 'Later via "File" → "Set Up Project …" or the hint above.',
     running: 'Setting up …',
     cancel: 'Cancel',

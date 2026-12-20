@@ -94,6 +94,12 @@ describe('Dialog: Sprache der Dateien', () => {
     expect(planInput(undefined, 'de')).toEqual({ language: 'de' })
     expect(planInput('tickets', 'en')).toEqual({ root: 'tickets', language: 'en' })
   })
+  it('schickt den Haken für den Standard-Skill nur mit, wenn er gesetzt ist (setup-onboarding/07)', () => {
+    expect(planInput(undefined, 'de', false)).toEqual({ language: 'de' })
+    expect(planInput(undefined, 'de', true)).toEqual({ language: 'de', ticketsSkill: true })
+    expect(runInput(true, 'tickets', 'de', true)).toEqual({ language: 'de', ticketsSkill: true })
+    expect(runInput(false, 'tickets', 'en', false)).toEqual({ root: 'tickets', language: 'en' })
+  })
   it('plant bei neuer Sprache keinen Ordner, der feststeht oder noch leer ist', () => {
     expect(rootToPlan(true, 'tickets')).toBeUndefined()
     expect(rootToPlan(false, '')).toBeUndefined()

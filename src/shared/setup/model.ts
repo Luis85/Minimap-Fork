@@ -70,8 +70,11 @@ export interface SetupRecord {
  */
 export type SetupAction = 'create' | 'section' | 'skip' | 'done'
 
-/** Welche Art Eintrag: eine Inhaltsdatei, der Ticket-Ordner, die Workflow-Konfiguration, eine Startvorlage, `setup.json`. */
-type SetupItemKind = 'content' | 'folder' | 'workflow' | 'template' | 'record'
+/**
+ * Welche Art Eintrag: eine Inhaltsdatei, der Ticket-Ordner, die Workflow-Konfiguration, eine Startvorlage,
+ * `setup.json` oder ein Ordner des Standard-Skills `minimap-tickets` (setup-onboarding/07, nur mit Haken).
+ */
+type SetupItemKind = 'content' | 'folder' | 'workflow' | 'template' | 'record' | 'skill'
 
 export interface SetupPlanItem {
   path: string

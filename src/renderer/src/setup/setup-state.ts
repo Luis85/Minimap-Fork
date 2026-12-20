@@ -50,19 +50,30 @@ export function configuredNotice(
   return known.newer ? 'newer' : 'configured'
 }
 
-/** Ordner enden in der Liste mit einem Schrägstrich. */
-export const shownPath = (item: SetupPlanItem): string => (item.kind === 'folder' ? `${item.path}/` : item.path)
+/** Ordner (auch die des Standard-Skills) enden in der Liste mit einem Schrägstrich. */
+export const shownPath = (item: SetupPlanItem): string =>
+  item.kind === 'folder' || item.kind === 'skill' ? `${item.path}/` : item.path
+
+/** Was Planen und Einrichten mitbekommen; den Haken für den Standard-Skill nur, wenn er gesetzt ist (setup-onboarding/07). */
+interface SetupInput {
+  root?: string
+  language: Language
+  ticketsSkill?: true
+}
+
+const withSkill = (input: SetupInput, ticketsSkill: boolean): SetupInput =>
+  ticketsSkill ? { ...input, ticketsSkill: true } : input
 
 /**
  * Was Planen und Einrichten mitbekommen: die Sprache der Dateien immer, den Ticket-Ordner nur, wenn er nicht
  * festliegt (sonst gilt der aus `.minimap/workflow.json`).
  */
-export const runInput = (locked: boolean, root: string, language: Language): { root?: string; language: Language } =>
-  locked ? { language } : { root, language }
+export const runInput = (locked: boolean, root: string, language: Language, ticketsSkill = false): SetupInput =>
+  withSkill(locked ? { language } : { root, language }, ticketsSkill)
 
 /** Was die Prüfung des Plans mitbekommt: die Sprache immer, den Ordner nur, wenn einer gewünscht ist. */
-export const planInput = (wanted: string | undefined, language: Language): { root?: string; language: Language } =>
-  wanted === undefined ? { language } : { root: wanted, language }
+export const planInput = (wanted: string | undefined, language: Language, ticketsSkill = false): SetupInput =>
+  withSkill(wanted === undefined ? { language } : { root: wanted, language }, ticketsSkill)
 
 /**
  * Was ein angekommener Plan ändert (infrastructure/27, aus `use-setup-plan.ts`): Nur ein tauglicher
