@@ -282,6 +282,19 @@ export const host = {
       )
   },
 
+  /**
+   * Die Client-Tokens fremder Clients (agenten-zugriff/15), die der E2E-Einstieg unter
+   * `globalThis.__minimapClientTokens` ablegt (`AppParts.exposeClientTokens`).
+   */
+  clientTokens: {
+    create: (name, environment) =>
+      main((_electron, { name, environment }) => globalThis.__minimapClientTokens.create(name, environment), {
+        name,
+        environment
+      }),
+    revoke: (clientId) => main((_electron, clientId) => globalThis.__minimapClientTokens.revoke(clientId), clientId)
+  },
+
   /** Der Tray der App, nur nach einem Neustart mit `MINIMAP_E2E_TRAY=1` (app-rahmen/79). */
   tray: trayDriver(main),
 
