@@ -131,7 +131,8 @@ describe('Seite Einstellungen: ein Abschnitt zur Zeit (app-rahmen/84, Entscheidu
         'mcp-with-app',
         'mcp-port',
         'mcp-server-extensions',
-        'mcp-server-inbox'
+        'mcp-server-inbox',
+        'mcp-server-minimap'
       ].sort()
     )
   })
