@@ -186,6 +186,14 @@ describe('Umgebung eines Laufs', () => {
     launch.dispose()
   })
 
+  it('ein Lauf, der seinen Aufrufer nennt (Codex, Ticket 41), bekommt den Grant unter diesem Namen', async () => {
+    const { launch, issue } = launchWith(true, { places })
+    await launch.prepare({ cwd: at('/projekt/src'), sessionId, runId: 'L1', principal: 'codex' })
+    await launch.prepare({ cwd: at('/projekt/src'), sessionId, runId: 'L2' })
+    expect(issue.mock.calls.map(([grant]) => grant.principal)).toEqual(['codex', 'claude'])
+    launch.dispose()
+  })
+
   it('außerhalb jeder Umgebung oder in einer nicht aktivierten: kein Server', async () => {
     const { launch, issue } = launchWith(true, { places, enabledPaths: ['/projekt/innen'] })
     expect(await launch.prepare({ cwd: at('/anders'), sessionId, runId: 'L1' })).toBeUndefined()

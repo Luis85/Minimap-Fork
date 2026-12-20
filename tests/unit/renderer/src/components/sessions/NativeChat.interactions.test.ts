@@ -72,7 +72,12 @@ afterEach(() => {
   for (const mount of mounts.splice(0)) mount.unmount()
 })
 
-async function open(value = free, items: FrameItem[] = [decision], observing = false) {
+async function open(
+  value = free,
+  items: FrameItem[] = [decision],
+  observing = false,
+  interactions: 'confirmed' | 'unconfirmed' | 'unsupported' = 'unconfirmed'
+) {
   const start = vi.fn().mockResolvedValue({ value: free })
   const result = mountWithApp(NativeChat, {
     attach: true,
@@ -85,7 +90,7 @@ async function open(value = free, items: FrameItem[] = [decision], observing = f
           value: {
             models: [{ id: 'm', efforts: [], defaultEffort: null }],
             profiles: ['read-only', 'workspace'],
-            features: { stream: 'confirmed', references: 'confirmed' },
+            features: { stream: 'confirmed', references: 'confirmed', interactions },
             version: '1'
           }
         })
@@ -135,6 +140,15 @@ it('zeigt ohne laufende Erweiterung nur die Textalternative und kein „Interakt
   await flushPromises()
   expect(wrapper.find('.picker').exists()).toBe(true)
   expect(button(wrapper, 'Interaktiv darstellen …')).toBeUndefined()
+})
+
+it('bietet kein „Interaktiv darstellen“, wenn der Anbieter den Server nicht annimmt (Codex, Ticket 41)', async () => {
+  const { wrapper } = await open(free, [decision], false, 'unsupported')
+  await wrapper.get('.add').trigger('click')
+  await flushPromises()
+  expect(wrapper.find('.picker').exists()).toBe(true)
+  expect(button(wrapper, 'Interaktiv darstellen …')).toBeUndefined()
+  expect(wrapper.find('[data-interaction="layout-choice"]').exists()).toBe(true)
 })
 
 it('stellt nach einer Rückfrage mit Escape den alten Entwurf samt Anhängen wieder her', async () => {

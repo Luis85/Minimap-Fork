@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { messagesFor } from '@src/shared/i18n'
-import { composerKey, composerTexts } from '@src/renderer/src/sessions/native-composer'
+import { composerKey, composerTexts, offersInteractions } from '@src/renderer/src/sessions/native-composer'
 
 const words = messagesFor('de')
 
@@ -44,5 +44,22 @@ describe('Tasten im Feld (infrastructure/27)', () => {
   it('ist die Auswahl nach @ offen, gehört ihr jede Taste', () => {
     expect(composerKey(enter, true, true)).toBe('picker')
     expect(composerKey({ ...enter, key: 'ArrowDown' }, true, false)).toBe('picker')
+  })
+})
+
+describe('„Interaktiv darstellen“ nach Fähigkeit (agent-driven-interactions/41)', () => {
+  const read = (interactions?: 'confirmed' | 'unconfirmed' | 'unsupported') => ({
+    version: '1',
+    models: [],
+    profiles: [],
+    features: interactions ? { interactions } : {}
+  })
+
+  it('nur, wenn der Anbieter den Server annehmen kann', () => {
+    expect(offersInteractions(read('confirmed'))).toBe(true)
+    expect(offersInteractions(read('unconfirmed'))).toBe(true)
+    expect(offersInteractions(read('unsupported'))).toBe(false)
+    expect(offersInteractions(read())).toBe(false)
+    expect(offersInteractions(undefined)).toBe(false)
   })
 })
