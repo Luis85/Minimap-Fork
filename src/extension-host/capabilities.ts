@@ -40,20 +40,28 @@ interface Options {
 
 const unavailable: Answer = { output: { reason: 'unavailable' } }
 
+/** Nennt das Manifest der Instanz die Fähigkeit, und dürfen Nutzer sie anbieten? */
+const offered = (offering: Offering | undefined, capability: Call['capability']): offering is Offering =>
+  offering !== undefined && offering.offers.includes(capability) && userMayOffer(capability)
+
+/** Die Methode der Umsetzung, geprüft mit den Schemas des Kerns; nur eigene Methoden der Seite, nicht `toString`. */
+function methodOf(capability: Call['capability'], impl: unknown, method: string, log: Offering['log']) {
+  const checked: Readonly<Record<string, unknown>> | undefined = checkedImpl(capability, 'main', impl, log)
+  const run = checked && Object.hasOwn(checked, method) ? checked[method] : undefined
+  return typeof run === 'function' ? (run as (input: unknown) => Promise<unknown>) : undefined
+}
+
 /** Beantwortet einen Aufruf `extension-host.capability`; wirft nie. */
 export function capabilityAnswers(options: Options): (call: Call) => void {
   async function answer({ key, capability, method, input }: Call): Promise<Answer> {
     const offering = await options.instance(key)
-    if (!offering || !offering.offers.includes(capability) || !userMayOffer(capability)) return unavailable
+    if (!offered(offering, capability)) return unavailable
     if (!(await options.activate(key))) return { reason: 'load-failed' }
     options.enter(key)
     const part = await offering.part(capability)
     if ('reason' in part) return part.reason === 'disposed' ? { reason: 'not-running' } : unavailable
-    const impl: Readonly<Record<string, unknown>> | undefined = checkedImpl(capability, 'main', part.impl, offering.log)
-    // Nur eigene Methoden der Seite: `toString` und Verwandte aus dem Prototyp sind keine.
-    const run = impl && Object.hasOwn(impl, method) ? impl[method] : undefined
-    if (typeof run !== 'function') return unavailable
-    return { output: await (run as (input: unknown) => Promise<unknown>)(input) }
+    const run = methodOf(capability, part.impl, method, offering.log)
+    return run ? { output: await run(input) } : unavailable
   }
   return (call) =>
     void answer(call)
