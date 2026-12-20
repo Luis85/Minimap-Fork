@@ -28,6 +28,7 @@ import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorktreesStore } from '../stores/worktrees'
 import { useWorktreePreparationStore } from '../stores/worktree-preparation'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
+import { usePageContextStore } from '../stores/page-context'
 import { followOnce, switchedFollowers, useFollowers } from './use-followers'
 import { recentOpensFollower } from './use-recent-opens'
 
@@ -101,6 +102,8 @@ function laterFollowers() {
     // Der Prüftab und seine Freigabe (design-studio/20).
     useStudioCheckStore(),
     // Ihre Ziele auf dem Dokument des aktiven Tabs wiederfinden (design-studio/19).
-    useStudioAnchoringStore()
+    useStudioAnchoringStore(),
+    // Die Ansicht des Fensters für die Agenten-API (agenten-zugriff/05).
+    usePageContextStore()
   ]
 }
