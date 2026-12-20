@@ -15,7 +15,7 @@ import { absolutePath } from '@src/shared/brands'
 const agentId: AgentId = v.parse(agentIdSchema, 'reviewer')
 const clientId: ClientId = v.parse(clientIdSchema, 'c_7f3A-x')
 
-describe('Aufrufer und Halter einer Freigabe', () => {
+describe('Aufrufer und Halter eines Zugriffs', () => {
   it('ein eigener Agent hält über seine agentId, gleich in welcher Session', () => {
     const environment = absolutePath('/u')
     expect(holderOf({ kind: 'minimap-agent', agentId, environment })).toEqual({ kind: 'agent', agentId })

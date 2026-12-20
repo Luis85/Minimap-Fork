@@ -3,7 +3,7 @@
  * Abschnitt *Zugriff* der Gruppe „MCP-Server“ der Einstellungen (agenten-zugriff/17, Q2, Q3, Q9, Clickdummy 04), nach
  * *Server*: oben dieselbe Liste wie in der Statusleiste, darunter „Vorab erteilt“ je Minimap-Agent der Umgebung und je
  * bekanntem Client. Eigene Agenten haben kein „Aus“: Sie lesen die Ansicht immer (Q2), abschalten geht nur mit
- * „Seite mitsenden“ je Fenster. Eine Vorab-Freigabe gilt, bis der Nutzer sie ändert oder beendet.
+ * „Seite mitsenden“ je Fenster. Ein vorab erteilter Zugriff gilt, bis der Nutzer ihn ändert oder beendet.
  */
 import { computed, onBeforeUnmount, useId } from 'vue'
 import { ACCESS_LEVELS, type AccessLevel } from '../../../../shared/agent-api/access'

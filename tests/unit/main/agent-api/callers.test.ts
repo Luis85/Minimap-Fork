@@ -107,7 +107,7 @@ describe('Token je Session', () => {
     expect(callerOf(call({ agentToken: tokenOf(second) }))).toMatchObject({ kind: 'minimap-agent' })
   })
 
-  it('eine Freigabe des Agenten gilt in zwei Sessions und endet mit dem Widerruf in beiden', () => {
+  it('ein Zugriff des Agenten gilt in zwei Sessions und endet mit dem Widerruf in beiden', () => {
     const { variables, callerOf, access } = parts()
     const one = callerOf(call({ agentToken: tokenOf(variables({ cwd: '/u', sessionId: sid('a') })) }))
     const two = callerOf(call({ agentToken: tokenOf(variables({ cwd: '/u', sessionId: sid('b') })) }))

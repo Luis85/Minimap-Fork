@@ -10,7 +10,7 @@ import { reportError } from '../errors/report-error'
 const EMPTY: WindowAccess = { grants: [], requests: [] }
 
 /**
- * Der Zugriff der Agenten-API in diesem Fenster (agenten-zugriff/17): Freigaben und offene Anfragen seiner Umgebung,
+ * Der Zugriff der Agenten-API in diesem Fenster (agenten-zugriff/17): erteilte Zugriffe und offene Anfragen seiner Umgebung,
  * „Erteilen“, „Ablehnen“, „Beenden“, „Alle beenden“ und „Vorab erteilt“. Entschieden wird im Hauptprozess; jede
  * Änderung kommt mit dem neuen Stand (`agent-access.changed`).
  */
@@ -23,7 +23,7 @@ export const useAgentAccessStore = defineStore('agent-access', () => {
   async function loadPreGrants(): Promise<void> {
     if (preGrantsShown > 0)
       preGrants.value = await api.agentAccess.preGrants().catch((error: unknown) => {
-        reportError('Vorab-Freigaben lesen', error)
+        reportError('Vorab erteilte Zugriffe lesen', error)
         return preGrants.value
       })
   }

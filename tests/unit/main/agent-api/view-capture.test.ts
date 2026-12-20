@@ -55,7 +55,7 @@ function setup(windows: Record<number, FakeWindow> = { 1: hiDpi }) {
 const decoded = (data: string) => new Uint8Array(Buffer.from(data, 'base64'))
 
 describe('view.capture (agenten-zugriff/09)', () => {
-  it('nur mit „Sehen“: ohne Freigabe fragt das Register an, mit nur „Ansicht“ no-access, aufgenommen wird nichts', async () => {
+  it('nur mit „Sehen“: ohne Erteilung fragt das Register an, mit nur „Ansicht“ no-access, aufgenommen wird nichts', async () => {
     const { views, open, glance, shots, access } = setup()
     views.changed(open(1, U), file)
     await expect(glance()).resolves.toEqual({ reason: 'access-pending' })

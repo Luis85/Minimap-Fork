@@ -90,7 +90,7 @@ Datei: `ansicht-an-einen-fremden-agenten-geben.e2e.mjs` (agenten-zugriff/08)
 - **Ergebnis:** Erst `access-pending`, nach „Erteilen“ die Ansicht des Fensters mit Datei als Verweis, nach „Beenden“ `access-revoked`.
 - **Grenzen:** MCP-Endpunkt über HTTP (`/mcp/minimap`), Tor und Register der Zugriffe im Hauptprozess, Anfrage und Statusleiste im Fenster. Das Client-Token legt der Treiber an (`host.clientTokens`), bis die Oberfläche es kann (agenten-zugriff/15b); den Blick (`view_capture`) ergänzt agenten-zugriff/09.
 
-### Journey: Ein fremder Client liest nach der Freigabe Datei und Zeile, nach dem Beenden access-revoked
+### Journey: Ein fremder Client liest nach der Erteilung Datei und Zeile, nach dem Beenden access-revoked
 
 1. Nordlicht öffnen, Endpunkt auf einem freien Port starten, `README.md` öffnen → die Vorschau zeigt die Datei.
 2. Client-Token „E2E-Client“ für Nordlicht anlegen → ein Token.

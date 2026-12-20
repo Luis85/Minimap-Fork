@@ -85,7 +85,7 @@ describe('Anwendungsfall 1 über MCP (agenten-zugriff/08)', () => {
     for (const tool of tools) expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false })
   })
 
-  it('fremder Client: erst access-pending, nach der Freigabe die Ansicht, nach dem Widerruf access-revoked', async () => {
+  it('fremder Client: erst access-pending, nach der Erteilung die Ansicht, nach dem Widerruf access-revoked', async () => {
     const { client, views, open, access, clientTokens, clientId } = await setup()
     views.changed(open(1, U, { focused: true }), {
       subject: { kind: 'file', entry: 'README.md', line: 2 },

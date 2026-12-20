@@ -1,8 +1,8 @@
 {
-  "about": "Fälle für accessFor() aus src/shared/agent-api/access.ts (agenten-zugriff/07). Ein Aufrufer ist ein eigener Agent (minimap-agent mit agentId) oder ein fremder Client (external mit client); jede Freigabe hängt an agent:<id> oder client:<id> und an einer Umgebung. required ist die Stufe der Operation, environment die Umgebung des Fensters, pageIncluded der Schalter „Seite mitsenden“ dieses Fensters. Zeiten in Millisekunden, until 'app' heißt bis zum Ende der App. Pfade nach POSIX. expect ist entweder { ok: true, level } oder { reason, askable }; askable heißt, das Register legt eine offene Anfrage an.",
+  "about": "Fälle für accessFor() aus src/shared/agent-api/access.ts (agenten-zugriff/07). Ein Aufrufer ist ein eigener Agent (minimap-agent mit agentId) oder ein fremder Client (external mit client); jeder Zugriff hängt an agent:<id> oder client:<id> und an einer Umgebung. required ist die Stufe der Operation, environment die Umgebung des Fensters, pageIncluded der Schalter „Seite mitsenden“ dieses Fensters. Zeiten in Millisekunden, until 'app' heißt bis zum Ende der App. Pfade nach POSIX. expect ist entweder { ok: true, level } oder { reason, askable }; askable heißt, das Register legt eine offene Anfrage an.",
   "cases": [
     {
-      "note": "Eigener Agent liest die Ansicht ohne Freigabe (Q2)",
+      "note": "Eigener Agent liest die Ansicht ohne Erteilung (Q2)",
       "caller": { "kind": "minimap-agent", "agentId": "minimap", "environment": "/u" },
       "required": "view",
       "environment": "/u",
@@ -32,7 +32,7 @@
       "expect": { "reason": "no-access", "askable": false }
     },
     {
-      "note": "„Seite mitsenden“ aus gilt auch mit Freigabe für Sehen",
+      "note": "„Seite mitsenden“ aus gilt auch mit erteiltem Sehen",
       "caller": { "kind": "minimap-agent", "agentId": "minimap", "environment": "/u" },
       "required": "see",
       "environment": "/u",
@@ -44,7 +44,7 @@
       "expect": { "reason": "no-access", "askable": false }
     },
     {
-      "note": "Fremder Client hat ohne Freigabe nichts, auch keine Ansicht (Q2); eine Anfrage hilft",
+      "note": "Fremder Client hat ohne Erteilung nichts, auch keine Ansicht (Q2); eine Anfrage hilft",
       "caller": { "kind": "external", "client": "codex-1", "connection": "cli", "environment": "/u" },
       "required": "view",
       "environment": "/u",
@@ -54,7 +54,7 @@
       "expect": { "reason": "no-access", "askable": true }
     },
     {
-      "note": "„Seite mitsenden“ betrifft nur eigene Agenten: fremder Client mit Freigabe liest weiter",
+      "note": "„Seite mitsenden“ betrifft nur eigene Agenten: fremder Client mit erteiltem Zugriff liest weiter",
       "caller": { "kind": "external", "client": "codex-1", "connection": "mcp-http", "environment": "/u" },
       "required": "view",
       "environment": "/u",
@@ -66,7 +66,7 @@
       "expect": { "ok": true, "level": "view" }
     },
     {
-      "note": "Eigener Agent braucht für Sehen eine Freigabe",
+      "note": "Eigener Agent braucht für Sehen eine Erteilung",
       "caller": { "kind": "minimap-agent", "agentId": "minimap", "environment": "/u" },
       "required": "see",
       "environment": "/u",
@@ -112,7 +112,7 @@
       "expect": { "reason": "no-access", "askable": true }
     },
     {
-      "note": "Fenster einer anderen Umgebung: outside-scope, auch mit Freigabe dort",
+      "note": "Fenster einer anderen Umgebung: outside-scope, auch mit erteiltem Zugriff dort",
       "caller": { "kind": "external", "client": "codex-1", "connection": "cli", "environment": "/u" },
       "required": "view",
       "environment": "/v",
@@ -124,7 +124,7 @@
       "expect": { "reason": "outside-scope", "askable": false }
     },
     {
-      "note": "Eigener Agent sieht auch ohne Freigabe kein Fenster einer anderen Umgebung",
+      "note": "Eigener Agent sieht auch ohne Erteilung kein Fenster einer anderen Umgebung",
       "caller": { "kind": "minimap-agent", "agentId": "minimap", "environment": "/u" },
       "required": "view",
       "environment": "/v",
@@ -134,7 +134,7 @@
       "expect": { "reason": "outside-scope", "askable": false }
     },
     {
-      "note": "Freigabe in einer anderen Umgebung gilt hier nicht",
+      "note": "Ein Zugriff in einer anderen Umgebung gilt hier nicht",
       "caller": { "kind": "external", "client": "codex-1", "connection": "cli", "environment": "/u" },
       "required": "view",
       "environment": "/u",
@@ -146,7 +146,7 @@
       "expect": { "reason": "no-access", "askable": true }
     },
     {
-      "note": "Freigabe eines anderen Clients gilt nicht, auch nicht bei gleichem Namen in der Oberfläche",
+      "note": "Der Zugriff eines anderen Clients gilt nicht, auch nicht bei gleichem Namen in der Oberfläche",
       "caller": { "kind": "external", "client": "codex-2", "connection": "cli", "environment": "/u" },
       "required": "view",
       "environment": "/u",
@@ -158,7 +158,7 @@
       "expect": { "reason": "no-access", "askable": true }
     },
     {
-      "note": "Freigabe eines Agenten gilt nicht für einen Client mit derselben Kennung",
+      "note": "Der Zugriff eines Agenten gilt nicht für einen Client mit derselben Kennung",
       "caller": { "kind": "external", "client": "minimap", "connection": "cli", "environment": "/u" },
       "required": "view",
       "environment": "/u",
@@ -202,7 +202,7 @@
       "expect": { "reason": "access-expired", "askable": true }
     },
     {
-      "note": "Eine Millisekunde vor der Frist gilt die Freigabe noch",
+      "note": "Eine Millisekunde vor der Frist gilt der Zugriff noch",
       "caller": { "kind": "external", "client": "codex-1", "connection": "cli", "environment": "/u" },
       "required": "see",
       "environment": "/u",
@@ -262,7 +262,7 @@
       "expect": { "reason": "no-access", "askable": true }
     },
     {
-      "note": "Nach dem Widerruf neu erteilt: die laufende Freigabe gilt",
+      "note": "Nach dem Widerruf neu erteilt: der laufende Zugriff gilt",
       "caller": { "kind": "external", "client": "codex-1", "connection": "cli", "environment": "/u" },
       "required": "see",
       "environment": "/u",
@@ -339,7 +339,7 @@
       "expect": { "ok": true, "level": "control" }
     },
     {
-      "note": "Steuern ohne Freigabe bei aktivem Nutzer: zuerst fehlt die Freigabe",
+      "note": "Steuern ohne Erteilung bei aktivem Nutzer: zuerst fehlt die Erteilung",
       "caller": { "kind": "minimap-agent", "agentId": "minimap", "environment": "/u" },
       "required": "control",
       "environment": "/u",

@@ -268,7 +268,7 @@ const CORE_SETTINGS = {
    */
   mcpServerMinimap: v.optional(v.boolean(), true),
   /**
-   * Vorab erteilte Freigaben der Agenten-API (agenten-zugriff/07, Q9): je Umgebung Halter (`agent:<id>` oder
+   * Vorab erteilte Zugriffe der Agenten-API (agenten-zugriff/07, Q9): je Umgebung Halter (`agent:<id>` oder
    * `client:<id>`) → Stufe; sie gelten ohne Frist, bis der Nutzer sie hier ändert. Ein ungültiger Halter oder eine
    * unbekannte Stufe fällt beim Lesen weg und gilt damit als „Aus“.
    */

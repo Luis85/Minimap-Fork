@@ -1,5 +1,5 @@
 /**
- * Was die Oberfläche aus dem Zugriff des Fensters macht (agenten-zugriff/17, Clickdummy 04): welche Freigaben die
+ * Was die Oberfläche aus dem Zugriff des Fensters macht (agenten-zugriff/17, Clickdummy 04): welche Zugriffe die
  * Statusleiste und die Liste nennen, in welcher Ordnung, das Wort dazu, die Restzeit und die Stufen der Karte.
  * Eigene Agenten mit „Ansicht“ stehen nirgends: Sie lesen die Ansicht immer (Q2, Abnahme des Clickdummys).
  */
@@ -9,7 +9,7 @@ import { m } from '../composables/use-i18n'
 
 const MINUTE = 60_000
 
-/** Die Freigaben, die die Oberfläche nennt: höchste Stufe zuerst, bei gleicher die mit Frist vor den übrigen. */
+/** Die Zugriffe, die die Oberfläche nennt: höchste Stufe zuerst, bei gleicher die mit Frist vor den übrigen. */
 export function shownGrants(grants: readonly WindowGrant[]): WindowGrant[] {
   return grants
     .filter((grant) => grant.holder.kind !== 'agent' || grant.level !== 'view')

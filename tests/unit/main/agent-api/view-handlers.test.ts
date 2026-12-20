@@ -95,7 +95,7 @@ describe('view.show (agenten-zugriff/08)', () => {
     await expect(show(ownAgent, { window: 'window-2' })).resolves.toMatchObject({ ok: true })
   })
 
-  it('ein fremder Client fragt erst an, mit Freigabe liest er auch bei „Seite mitsenden“ aus', async () => {
+  it('ein fremder Client fragt erst an, mit erteiltem Zugriff liest er auch bei „Seite mitsenden“ aus', async () => {
     const { views, open, show, access } = setup()
     views.changed(open(1, U), { ...file, included: false })
     await expect(show(codex)).resolves.toEqual({ reason: 'access-pending' })

@@ -3,10 +3,10 @@
  * `access-parts.ts`), die Client-Tokens fremder Clients (Ticket 15), die Erkennung der Aufrufer aus Tokens je Session
  * und Client-Tokens, und das Tor mit dem Server `minimap` (Ticket 14, `agent-api-parts.ts`).
  *
- * Ein widerrufenes Client-Token beendet jede Freigabe seines Clients (`access.endAllOf`). Endet das Token einer
- * Session (die Session endet oder wechselt), endet keine Freigabe: Das Token gilt nicht mehr (`access-revoked`,
+ * Ein widerrufenes Client-Token beendet jeden Zugriff seines Clients (`access.endAllOf`). Endet das Token einer
+ * Session (die Session endet oder wechselt), endet kein Zugriff: Das Token gilt nicht mehr (`access-revoked`,
  * agenten-zugriff/11), und alle Sessions teilen bisher denselben Agenten (`SESSION_AGENT_ID`), sein Ende beendete
- * sonst die Freigaben aller.
+ * sonst die Zugriffe aller.
  *
  * Hinter dem Tor liegt auch die lokale Tür der CLI (Ticket 16, `agent-door-parts.ts`); sie endet mit der App.
  * `doorVariables` nennt ihre Adresse für die Sessions, die Minimap startet, neben ihrem Token je Session.
@@ -47,7 +47,7 @@ interface AgentApiSources {
 
 /**
  * Die Client-Tokens, wie Route und Treiber sie bedienen: Nach Anlegen und Widerruf bekommen die Fenster den neuen
- * Stand (Zeilen „Vorab erteilt“); ein Widerruf nimmt dazu die Vorab-Freigaben des Clients aus der Einstellung.
+ * Stand (Zeilen „Vorab erteilt“); ein Widerruf nimmt dazu die vorab erteilten Zugriffe des Clients aus der Einstellung.
  */
 function announced(clients: ClientTokens, access: ReturnType<typeof composeAccess>): ClientTokens {
   return {

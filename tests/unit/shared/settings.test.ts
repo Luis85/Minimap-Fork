@@ -73,7 +73,7 @@ describe('Liste der Einstellungen (app-rahmen/50)', () => {
     })
   })
 
-  it('vorab erteilte Freigaben der Agenten-API (agenten-zugriff/07): ungültige Teile fallen weg und gelten als Aus', () => {
+  it('vorab erteilte Zugriffe der Agenten-API (agenten-zugriff/07): ungültige Teile fallen weg und gelten als Aus', () => {
     const { values, invalid } = readSettings({
       agentApiAccess: {
         '/u': { 'agent:minimap': 'see', 'client:codex-1': 'admin', 'human:owner': 'view', 'client:c2': 'off' },

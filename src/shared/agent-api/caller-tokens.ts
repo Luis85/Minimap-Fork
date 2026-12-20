@@ -43,7 +43,7 @@ export function clientTokenOf(random: string): string {
 
 /**
  * Der Agent, als der eine Session gilt, die Minimap startet, solange es keine eigenen Minimap-Agenten gibt
- * (agents-actors-and-personas): eine Kennung für alle Sessions, damit eine Freigabe in allen gilt.
+ * (agents-actors-and-personas): eine Kennung für alle Sessions, damit ein erteilter Zugriff in allen gilt.
  */
 export const SESSION_AGENT_ID = v.parse(agentIdSchema, 'minimap')
 

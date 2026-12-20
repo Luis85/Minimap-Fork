@@ -1,5 +1,5 @@
 /**
- * Der Zugriff, wie ihn ein Fenster sieht und bedient (agenten-zugriff/17): Liste der Freigaben und Anfragen seiner
+ * Der Zugriff, wie ihn ein Fenster sieht und bedient (agenten-zugriff/17): Liste der erteilten Zugriffe und Anfragen seiner
  * Umgebung mit Namen, „Erteilen“ höchstens bis zur erbetenen Stufe, und die Zeilen „Vorab erteilt“ der
  * Einstellungen. Die Umgebung kommt immer vom Fenster, nie aus der Eingabe; entschieden wird im Register.
  */

@@ -6,7 +6,7 @@
  *
  * Anlegen geht nur aus der Oberfläche oder mit Bestätigung dort, nie still aus der CLI: Wer `create` ruft, ist eine
  * Route der Oberfläche, nie ein Aufruf der Agenten-API. Ein Widerruf nimmt das Token sofort aus dem Speicher,
- * schreibt die Liste und beendet dann jede Freigabe des Clients (`endAllOf` des Registers).
+ * schreibt die Liste und beendet dann jeden Zugriff des Clients (`endAllOf` des Registers).
  */
 import { createHash, randomBytes } from 'node:crypto'
 import * as v from 'valibot'
@@ -100,7 +100,7 @@ export function createClientTokens(parts: ClientTokenParts) {
     },
 
     /**
-     * Widerruft ein Token: ab sofort ungültig, im Speicher sofort, jede Freigabe des Clients endet. Scheitert das
+     * Widerruft ein Token: ab sofort ungültig, im Speicher sofort, jeder Zugriff des Clients endet. Scheitert das
      * Schreiben (`write-failed`), bleibt es in diesem Lauf widerrufen; das nächste Schreiben nimmt es mit.
      */
     async revoke(clientId: ClientId): Promise<{ ok: true } | { reason: ClientTokenReason }> {

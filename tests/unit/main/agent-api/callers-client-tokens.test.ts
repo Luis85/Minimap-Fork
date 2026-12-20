@@ -65,7 +65,7 @@ describe('Client-Tokens', () => {
     expect(clients.recognize(second.token)?.clientId).toBe('client-2')
   })
 
-  it('ein widerrufenes Token wird abgewiesen; erst gespeichert, dann enden die Freigaben', async () => {
+  it('ein widerrufenes Token wird abgewiesen; erst gespeichert, dann enden die Zugriffe', async () => {
     const { clients, ended, order } = tokens()
     await clients.load()
     const { token, entry } = await created(clients)

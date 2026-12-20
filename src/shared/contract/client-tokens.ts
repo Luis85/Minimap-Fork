@@ -38,7 +38,7 @@ export const clientTokens = {
       v.object({ reason: v.picklist(CREATE_CLIENT_TOKEN_REASONS) })
     ])
   }),
-  /** „Widerrufen“: ab sofort ungültig, jede Freigabe des Clients endet. */
+  /** „Widerrufen“: ab sofort ungültig, jeder Zugriff des Clients endet. */
   revoke: request('client-tokens.revoke', {
     in: v.object({ clientId: clientIdSchema }),
     out: v.union([v.object({ ok: v.literal(true) }), v.object({ reason: v.picklist(REVOKE_CLIENT_TOKEN_REASONS) })])

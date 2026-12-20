@@ -1,5 +1,5 @@
 /**
- * Vertrag für den Zugriff der Agenten-API im Fenster (agenten-zugriff/17, Q9, Q10): die Freigaben und offenen
+ * Vertrag für den Zugriff der Agenten-API im Fenster (agenten-zugriff/17, Q9, Q10): die erteilten Zugriffe und offenen
  * Anfragen der Umgebung des Fensters, „Erteilen“ mit Stufe und Frist, „Ablehnen“, „Beenden“, „Alle beenden“ und
  * „Vorab erteilt“ der Einstellungen. Die Umgebung ist immer die des rufenden Fensters; entschieden wird im
  * Hauptprozess (`src/main/agent-api/`). Jede Änderung kommt über `changed` mit dem neuen Stand.
@@ -28,9 +28,9 @@ export const agentAccess = {
   }),
   /** „Ablehnen“: Die Anfrage geht; der Aufrufer fragt nicht von selbst neu an. */
   decline: request('agent-access.decline', { in: holderInput, out: nothing }),
-  /** „Beenden“: Die Freigabe endet sofort, eine vorab erteilte auch in den Einstellungen. */
+  /** „Beenden“: Der Zugriff endet sofort, ein vorab erteilter auch in den Einstellungen. */
   revoke: request('agent-access.revoke', { in: holderInput, out: nothing }),
-  /** „Alle beenden“: jede Freigabe der Umgebung dieses Fensters. */
+  /** „Alle beenden“: jeder Zugriff der Umgebung dieses Fensters. */
   revokeAll: request('agent-access.revoke-all', { in: none, out: nothing }),
   /** Die Zeilen „Vorab erteilt“: Agenten der Umgebung und bekannte Clients mit gespeicherter Stufe. */
   preGrants: request('agent-access.pre-grants', { in: none, out: preGrantRowsSchema, reads: true }),

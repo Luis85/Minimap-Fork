@@ -60,7 +60,7 @@ beforeEach(() => {
 })
 
 describe('Register der Zugriffe (agenten-zugriff/07)', () => {
-  it('eigener Agent hat Ansicht ohne Freigabe und ohne Anfrage', () => {
+  it('eigener Agent hat Ansicht ohne Erteilung und ohne Anfrage', () => {
     const access = register()
     expect(ask(access, ownAgent(), 'view')).toEqual({ ok: true, level: 'view' })
     expect(events.names()).toEqual([])
@@ -123,7 +123,7 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
     expect(events.names().at(-1)).toBe('access.requested')
   })
 
-  it('kommt der Zeitgeber zu spät, beendet der nächste Aufruf die Freigabe selbst, und nur einmal', () => {
+  it('kommt der Zeitgeber zu spät, beendet der nächste Aufruf den Zugriff selbst, und nur einmal', () => {
     const access = register()
     access.grant(client, U, 'see', '1h')
     now += 60 * MINUTE
@@ -154,7 +154,7 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
     expect(ask(access, codex())).toEqual({ ok: true, level: 'see' })
   })
 
-  it('eine Freigabe des Agenten gilt in jeder seiner Sessions und endet mit dem Widerruf in allen', () => {
+  it('ein Zugriff des Agenten gilt in jeder seiner Sessions und endet mit dem Widerruf in allen', () => {
     const access = register()
     access.grant(agent, U, 'see')
     const sessions = ['s-1', 's-2'].map((id): Caller => ({
@@ -189,7 +189,7 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
     expect(access.current()).toEqual([])
   })
 
-  it('Freigaben hängen an der Umgebung', () => {
+  it('Zugriffe hängen an der Umgebung', () => {
     const access = register()
     access.grant(client, V, 'see')
     expect(ask(access, codex())).toEqual({ reason: 'access-pending', askable: false })
@@ -281,7 +281,7 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
       expect(events.names().filter((name) => name === 'access.ended')).toHaveLength(1)
     })
 
-    it('Ablehnen einer höheren Anfrage lässt die laufende Freigabe stehen', () => {
+    it('Ablehnen einer höheren Anfrage lässt den laufenden Zugriff stehen', () => {
       const access = register()
       access.grant(client, U, 'see')
       ask(access, codex(), 'control')
@@ -300,7 +300,7 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
       expect(events.names()).toEqual(['access.requested', 'access.granted'])
     })
 
-    it('overview nennt Freigaben und Anfragen der Umgebung mit der Zeit der Anfrage', () => {
+    it('overview nennt Zugriffe und Anfragen der Umgebung mit der Zeit der Anfrage', () => {
       preGranted = { '/u': { 'agent:minimap': 'control' } }
       const access = register()
       advance(500)
@@ -326,7 +326,7 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
       expect(access.overview(U).grants).toEqual([{ holder: client, level: 'control', until: 'app', preGranted: true }])
     })
 
-    it('ein Widerruf einer Vorab-Freigabe nimmt sie aus der Einstellung; neu vorab erteilt gilt sie wieder', () => {
+    it('ein Widerruf eines vorab erteilten Zugriffs nimmt ihn aus der Einstellung; neu vorab erteilt gilt er wieder', () => {
       preGranted = { '/u': { 'client:codex-1': 'see' } }
       const access = register()
       access.revoke(client, U)
@@ -356,7 +356,7 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
       expect(access.holdersIn(V)).toEqual([])
     })
 
-    it('Alle beenden beendet jede Freigabe der Umgebung und keine der anderen', () => {
+    it('Alle beenden beendet jeden Zugriff der Umgebung und keinen der anderen', () => {
       preGranted = { '/u': { 'agent:minimap': 'see' } }
       const access = register()
       access.grant(client, U, 'control')
@@ -367,7 +367,7 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
       expect(written).toEqual([['/u', 'minimap', undefined]])
     })
 
-    it('onChange hört Anfrage, Erteilen, Ablehnen, Ende nach Frist und Vorab-Freigabe; abgemeldet nichts mehr', () => {
+    it('onChange hört Anfrage, Erteilen, Ablehnen, Ende nach Frist und vorab erteiltem Zugriff; abgemeldet nichts mehr', () => {
       const access = register()
       const stop = access.onChange(() => changes++)
       ask(access, codex())

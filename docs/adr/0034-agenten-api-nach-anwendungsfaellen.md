@@ -19,8 +19,8 @@ Entschieden im Grilling vom 20. Dezember 2026 (agenten-zugriff Q1–Q17, agents-
   - `minimap-agent` mit `agentId` und optional `sessionId`, erkannt am Token je Session `MINIMAP_AGENT_TOKEN` oder direkt am Tor für das Mini-Brain;
   - `external` mit einem benannten Client-Token, das der Nutzer einmal erteilt und einzeln widerruft.
 
-  Der Token des Rechners (`MINIMAP_MCP_TOKEN`) öffnet nur die Tür, er ist kein Zugriff. Die Stufen sind Aus, Ansicht, Sehen und Steuern. Eine reine Funktion prüft vor jedem Handler. Eine Freigabe hängt am Agenten (oder Client) und an der Umgebung.
-- **Freigabe ohne Blockieren.** Ein Aufruf über der Stufe antwortet sofort `access-pending`. Die Oberfläche zeigt die Anfrage leise, ohne Systemdialog. Der Nutzer kann Freigaben auch vorab in den Einstellungen erteilen. Die Frist für „Sehen“ ist wählbar, Vorgabe 15 Minuten. Eigene Agenten haben „Ansicht“ ohne Rückfrage. Der Schalter „Seite mitsenden“ im Composer gilt auch für sie.
+  Der Token des Rechners (`MINIMAP_MCP_TOKEN`) öffnet nur die Tür, er ist kein Zugriff. Die Stufen sind Aus, Ansicht, Sehen und Steuern. Eine reine Funktion prüft vor jedem Handler. Ein Zugriff hängt am Agenten (oder Client) und an der Umgebung.
+- **Erteilung ohne Blockieren.** Ein Aufruf über der Stufe antwortet sofort `access-pending`. Die Oberfläche zeigt die Anfrage leise, ohne Systemdialog. Der Nutzer kann Zugriffe auch vorab in den Einstellungen erteilen. Die Frist für „Sehen“ ist wählbar, Vorgabe 15 Minuten. Eigene Agenten haben „Ansicht“ ohne Rückfrage. Der Schalter „Seite mitsenden“ im Composer gilt auch für sie.
 - **Nie zwei Schreiber, nur Verweise.** Keine Operation schreibt in ein Terminal oder eine Session. `view.show` liefert Verweise, keine Inhalte. Minimap speichert keinen Blick.
 - **Minimap-Agenten aus Projektdateien sind untätig, bis der Nutzer sie aktiviert.** Die Aktivierung gilt auf diesem Rechner für eine Revision von Profil und Baum.
 
@@ -35,7 +35,7 @@ Entschieden im Grilling vom 20. Dezember 2026 (agenten-zugriff Q1–Q17, agents-
 
 - **CLI über den internen Vertrag:** braucht gleiches `build`, ist keine öffentliche API.
 - **CLI nur über den HTTP-Endpunkt:** geht dann nur bei eingeschaltetem Endpunkt.
-- **Freigabe an Ordner und Frist für alle Fremden:** Clients wären nicht zu unterscheiden.
+- **Zugriff an Ordner und Frist für alle Fremden:** Clients wären nicht zu unterscheiden.
 - **Beliebige Klicks und Tastendrücke als Steuerung:** Dafür gibt es Bildschirm-Agenten wie OpenAI Skydive. Steuern bleibt eine geschlossene Menge (Navigation, Zeigen, Markieren); bei Eingabe des Nutzers nur als Vorschlag.
 - **Schutz des Fensters vor Aufnahmen:** sperrt auch Skydive, Bildschirmfreigaben und eigene Screenshots.
 

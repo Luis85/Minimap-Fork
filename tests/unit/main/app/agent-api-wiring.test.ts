@@ -1,6 +1,6 @@
 /**
  * Die Agenten-API im Zusammenbau (agenten-zugriff/08): Client-Tokens mit Namen im Fenster des Zugriffs, unter
- * „Vorab erteilt“ je Umgebung, und ein Widerruf, der Freigaben beendet und die Vorab-Freigabe aus der Einstellung nimmt.
+ * „Vorab erteilt“ je Umgebung, und ein Widerruf, der Zugriffe beendet und den vorab erteilten Zugriff aus der Einstellung nimmt.
  */
 import { describe, expect, it, vi } from 'vitest'
 import { composeAgentApiWiring } from '@src/main/app/agent-api-wiring'
@@ -74,7 +74,7 @@ describe('composeAgentApiWiring', () => {
     )
   })
 
-  it('Widerruf: der Zugriff endet, die Vorab-Freigabe fällt aus der Einstellung, das Tor erkennt niemanden', async () => {
+  it('Widerruf: der Zugriff endet, der vorab erteilte Zugriff fällt aus der Einstellung, das Tor erkennt niemanden', async () => {
     const { api, values, clientId } = await setup()
     api.agentAccess.register.preGrant({ kind: 'client', clientId }, U, 'view')
     expect(values.agentApiAccess).toEqual({ [U]: { [`client:${clientId}`]: 'view' } })

@@ -1,6 +1,6 @@
 /**
  * Das Register der Zugriffe im Zusammenbau (agenten-zugriff/17): eine Instanz je Start mit Uhr, Zeitgeber, Sink der
- * Ereignisse und den Vorab-Freigaben aus der Einstellung `agentApiAccess`. Jede Änderung geht mit dem neuen Stand an
+ * Ereignisse und den vorab erteilten Zugriffen aus der Einstellung `agentApiAccess`. Jede Änderung geht mit dem neuen Stand an
  * die Fenster der betroffenen Umgebung (`agent-access.changed`). Das Tor der Agenten-API (Ticket 14) bekommt
  * dieselbe Instanz (`access`).
  */
@@ -41,7 +41,7 @@ function timer(ms: number, done: () => void): Disposable {
   return { dispose: () => clearTimeout(handle) }
 }
 
-/** Schreibt eine Vorab-Freigabe; der Ordner der Einstellung zählt nach denselben Regeln wie im Register. */
+/** Schreibt einen vorab erteilten Zugriff; der Ordner der Einstellung zählt nach denselben Regeln wie im Register. */
 function preGrantWriter(settings: AccessSources['settings'], platform: PathPlatform) {
   return (environment: AbsolutePath, holder: AccessHolder, level: AccessLevel | undefined): void => {
     const all = settings.get('agentApiAccess')
@@ -68,7 +68,7 @@ async function agentsIn(files: AccessSources['files'], environment: AbsolutePath
   })
 }
 
-/** Nimmt jede Vorab-Freigabe eines Clients aus der Einstellung, in jedem Ordner (sein Client-Token ist widerrufen). */
+/** Nimmt jeden vorab erteilten Zugriff eines Clients aus der Einstellung, in jedem Ordner (sein Client-Token ist widerrufen). */
 function forgetClientIn(settings: AccessSources['settings'], clientId: ClientId): void {
   const key = holderKey({ kind: 'client', clientId })
   const all = settings.get('agentApiAccess')
@@ -85,7 +85,7 @@ export function composeAccess(sources: AccessSources): {
   agentAccess: AgentAccessRouteParts
   /** Schickt jedem Fenster den Stand seiner Umgebung neu, etwa nach einem neuen Client-Token. */
   refresh(): void
-  /** Ein Client-Token ist widerrufen: Seine Vorab-Freigaben fallen aus der Einstellung. */
+  /** Ein Client-Token ist widerrufen: Seine vorab erteilten Zugriffe fallen aus der Einstellung. */
   forgetClient(clientId: ClientId): void
 } {
   const { settings, registry, own } = sources

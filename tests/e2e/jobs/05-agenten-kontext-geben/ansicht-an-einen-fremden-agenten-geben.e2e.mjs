@@ -42,7 +42,7 @@ nordlicht(({ openProject }) => {
       await setSettings({ mcpEndpointPort: 47615 }).catch(() => undefined)
     })
 
-    test('Ein fremder Client liest nach der Freigabe Datei und Zeile, nach dem Beenden access-revoked', async () => {
+    test('Ein fremder Client liest nach der Erteilung Datei und Zeile, nach dem Beenden access-revoked', async () => {
       const port = await freePort()
       let token = ''
 

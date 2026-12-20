@@ -4,11 +4,11 @@
  *
  * - Stufen in ihrer Ordnung: Aus, Ansicht (`view`), Sehen (`see`), Steuern (`control`). Eine höhere Stufe
  *   schließt die niedrigeren ein.
- * - Eigene Agenten haben „Ansicht“ ohne Freigabe, außer „Seite mitsenden“ ist im Fenster aus; dann liest kein
- *   eigener Agent dessen Ansicht, auch nicht mit Freigabe (Q2). Fremde Aufrufer haben ohne Freigabe nichts.
+ * - Eigene Agenten haben „Ansicht“ ohne Erteilung, außer „Seite mitsenden“ ist im Fenster aus; dann liest kein
+ *   eigener Agent dessen Ansicht, auch nicht mit erteiltem Zugriff (Q2). Fremde Aufrufer haben ohne Erteilung nichts.
  * - Ein Fenster einer anderen Umgebung ist `outside-scope`, gleich, was freigegeben ist.
- * - Freigaben, offene Anfragen und beendete Freigaben kommen als Liste `records` aus dem Register
- *   (`src/main/agent-api/access-register.ts`); eine Freigabe, deren Frist um ist, gilt als abgelaufen, auch
+ * - Erteilte Zugriffe, offene Anfragen und beendete Zugriffe kommen als Liste `records` aus dem Register
+ *   (`src/main/agent-api/access-register.ts`); ein Zugriff, dessen Frist um ist, gilt als abgelaufen, auch
  *   wenn das Register sie noch nicht beendet hat.
  *
  * Das Ergebnis ist erlaubt oder ein Grund aus `ACCESS_REASONS`; `askable` sagt dem Register, ob es dafür eine
@@ -22,7 +22,7 @@ import { holderOf, sameHolder, type AccessHolder, type Caller } from './caller'
 export const ACCESS_LEVELS = ['off', 'view', 'see', 'control'] as const
 export type AccessLevel = (typeof ACCESS_LEVELS)[number]
 
-/** Was eine Operation verlangt, eine Freigabe erteilt oder eine Anfrage erbittet: jede Stufe außer Aus. */
+/** Was eine Operation verlangt, eine Erteilung gibt oder eine Anfrage erbittet: jede Stufe außer Aus. */
 export const GRANT_LEVELS = ['view', 'see', 'control'] as const
 export type GrantLevel = (typeof GRANT_LEVELS)[number]
 
@@ -47,7 +47,7 @@ export const ACCESS_REASONS = [
 ] as const
 export type AccessReason = (typeof ACCESS_REASONS)[number]
 
-/** Die Fristen einer Freigabe (Q10): 15 Minuten, 1 Stunde, bis zum Ende der App. */
+/** Die Fristen eines Zugriffs (Q10): 15 Minuten, 1 Stunde, bis zum Ende der App. */
 export const ACCESS_DURATIONS = ['15m', '1h', 'app'] as const
 export type AccessDuration = (typeof ACCESS_DURATIONS)[number]
 export const DEFAULT_ACCESS_DURATION: AccessDuration = '15m'
@@ -55,13 +55,13 @@ export const DEFAULT_ACCESS_DURATION: AccessDuration = '15m'
 const MINUTE = 60_000
 const DURATION_MS: Record<Exclude<AccessDuration, 'app'>, number> = { '15m': 15 * MINUTE, '1h': 60 * MINUTE }
 
-/** Bis wann eine Freigabe ab `now` gilt; `'app'`: bis zum Ende der App. */
+/** Bis wann ein Zugriff ab `now` gilt; `'app'`: bis zum Ende der App. */
 export function untilOf(duration: AccessDuration, now: number): number | 'app' {
   return duration === 'app' ? 'app' : now + DURATION_MS[duration]
 }
 
 /**
- * Warum eine Freigabe endete: Frist um, widerrufen, oder die Anfrage abgelehnt (agenten-zugriff/17). Abgelehnt gilt
+ * Warum ein Zugriff endete: Frist um, widerrufen, oder die Anfrage abgelehnt (agenten-zugriff/17). Abgelehnt gilt
  * wie widerrufen bis zum nächsten Erteilen, antwortet aber `no-access`: Ohne Ja bleibt es bei keinem Zugriff (Q9).
  */
 export const ACCESS_ENDINGS = ['expired', 'revoked', 'declined'] as const
@@ -73,7 +73,7 @@ interface RecordBase {
   level: GrantLevel
 }
 
-/** Ein Eintrag des Registers: laufende Freigabe, offene Anfrage oder beendete Freigabe. */
+/** Ein Eintrag des Registers: laufender Zugriff, offene Anfrage oder beendeter Zugriff. */
 export type AccessRecord =
   | (RecordBase & { state: 'granted'; until: number | 'app' })
   | (RecordBase & { state: 'pending' })
@@ -96,15 +96,15 @@ export interface AccessQuestion {
 
 export type AccessVerdict =
   | { ok: true; level: AccessLevel }
-  /** `askable`: Eine Freigabe könnte helfen, das Register legt eine offene Anfrage an. */
+  /** `askable`: Eine Erteilung könnte helfen, das Register legt eine offene Anfrage an. */
   | { reason: AccessReason; askable: boolean }
 
-/** Läuft die Freigabe zu `now` noch? */
+/** Läuft der Zugriff zu `now` noch? */
 export function isRunning(record: AccessRecord, now: number): boolean {
   return record.state === 'granted' && (record.until === 'app' || record.until > now)
 }
 
-/** Die Stufe, die der Aufrufer in der Umgebung hält: aus laufenden Freigaben, bei eigenen Agenten mindestens Ansicht. */
+/** Die Stufe, die der Aufrufer in der Umgebung hält: aus laufenden Zugriffen, bei eigenen Agenten mindestens Ansicht. */
 function heldLevel(caller: Caller, mine: readonly AccessRecord[], now: number): AccessLevel {
   const own: AccessLevel = caller.kind === 'minimap-agent' ? 'view' : 'off'
   return mine.filter((record) => isRunning(record, now)).reduce<AccessLevel>((held, r) => higher(held, r.level), own)

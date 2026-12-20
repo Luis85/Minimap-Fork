@@ -1,10 +1,10 @@
 /**
  * Wer eine Operation der Agenten-API ruft, so wie Minimap ihn erkennt (agenten-zugriff/07, ADR 0034,
  * `.scratch/agenten-zugriff/specs/agenten-api.md` „Aufrufer“). Erkannt wird er am Tor (Ticket 15); hier stehen
- * nur die Formen und die Kennung, an der eine Freigabe hängt.
+ * nur die Formen und die Kennung, an der ein Zugriff hängt.
  *
  * - `minimap-agent`: ein eigener Agent mit stabiler Kennung (`agentId`, das Agentenprofil der Inbox, M9), mit
- *   Session oder ohne (das Mini-Brain ruft das Tor direkt). Eine Freigabe hängt am Agenten und an der Umgebung,
+ *   Session oder ohne (das Mini-Brain ruft das Tor direkt). Ein Zugriff hängt am Agenten und an der Umgebung,
  *   alle seine Sessions erben sie.
  * - `external`: ein fremder Client mit einem benannten Client-Token (Q3). `client` ist die Kennung dieses
  *   Tokens, die Minimap vergibt; den Namen, den der Nutzer ihm gibt, zeigt nur die Oberfläche. Zwei Clients
@@ -32,7 +32,7 @@ export type Caller =
   | { kind: 'minimap-agent'; agentId: AgentId; sessionId?: SessionId; environment: AbsolutePath }
   | { kind: 'external'; client: ClientId; connection: string; environment: AbsolutePath }
 
-/** Woran eine Freigabe hängt: der Agent oder das Client-Token, nie eine Session. */
+/** Woran ein Zugriff hängt: der Agent oder das Client-Token, nie eine Session. */
 export type AccessHolder = { kind: 'agent'; agentId: AgentId } | { kind: 'client'; clientId: ClientId }
 
 export function holderOf(caller: Caller): AccessHolder {
