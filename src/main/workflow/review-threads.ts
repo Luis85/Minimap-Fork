@@ -13,6 +13,7 @@ import {
 import type { AppData } from '../ports/app-data'
 import type { Connection } from '../ports/connection'
 import type { WindowRegistry } from '../ports/window-registry'
+import type { ReviewNotes } from '../../shared/workflow/review-notes'
 import { createReviewNotes } from './review-notes'
 
 /** Die Haupt-Seite der Fähigkeit, wie sie der Workflow nutzt. */
@@ -43,6 +44,10 @@ async function linksOf(threads: ReviewThreadsMain, id: string): Promise<Map<stri
   return 'value' in read ? new Map(read.value.map(({ path, link }) => [path, link])) : undefined
 }
 
+/** Das Gespräch eines Tickets aus seinem Journal und seiner Verknüpfung. */
+const threadAt = (id: string, path: string, journal: ReviewNotes['journal'], links: Map<string, ReviewLink>) =>
+  linkedThread(id, path, projectReviewThread(id, path, journal), links.get(path))
+
 /** Der Verlauf der Prüfung je Ticket und seine Verknüpfung mit dem Chat. */
 export function createReviewThreads(registry: Registry, data: AppData | undefined, threads: ReviewThreadsMain) {
   const notes = data && createReviewNotes(data)
@@ -60,13 +65,7 @@ export function createReviewThreads(registry: Registry, data: AppData | undefine
       if (!links) return unavailable
       const journals = new Map(result.entries.map((entry) => [entry.path, entry.journal]))
       const all = [...new Set([...journals.keys(), ...links.keys()])].flatMap(
-        (path) =>
-          linkedThread(
-            binding.id,
-            path,
-            projectReviewThread(binding.id, path, journals.get(path) ?? []),
-            links.get(path)
-          ) ?? []
+        (path) => threadAt(binding.id, path, journals.get(path) ?? [], links) ?? []
       )
       return { threads: all }
     },
@@ -78,12 +77,7 @@ export function createReviewThreads(registry: Registry, data: AppData | undefine
       if ('reason' in state) return unavailable
       const links = await linksOf(threads, binding.id)
       if (!links) return unavailable
-      const thread = linkedThread(
-        binding.id,
-        path,
-        projectReviewThread(binding.id, path, state.journal),
-        links.get(path)
-      )
+      const thread = threadAt(binding.id, path, state.journal, links)
       if (reference && reference.threadId !== thread?.reference.threadId) return unavailable
       return thread ? { thread } : { reason: 'missing' as const }
     }
