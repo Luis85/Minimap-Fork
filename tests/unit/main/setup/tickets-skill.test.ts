@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { readSkillMarker } from '@src/shared/workflows/skill'
-import { TICKETS_SKILL_ID } from '@src/shared/setup/tickets-skill'
+import { TICKETS_SKILL_ID, ticketsSkill } from '@src/shared/setup/tickets-skill'
 import { createWorkflowSkills, standardSkillFolders } from '@src/main/workflows'
 import { ticketsSkillItems, writeTicketsSkill } from '@src/main/setup/tickets-skill'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -55,7 +55,8 @@ describe('Standard-Skill in der Einrichtung (setup-onboarding/07)', () => {
       id: TICKETS_SKILL_ID,
       version: '1',
       name: 'minimap-tickets',
-      files: [{ path: 'SKILL.md', text: text(`${CLAUDE}/SKILL.md`) ?? '' }]
+      // Neu erzeugt, nicht von der Platte: aktuell heißt gleiche Bytes wie das, was Minimap schreiben würde.
+      files: ticketsSkill('de', { project: 'projekt', tickets: '.scratch', agentFile: 'AGENTS.md' })
     })
     expect(states.map(({ status }) => status)).toEqual([{ state: 'current' }, { state: 'current' }])
     // Ein zweiter Lauf findet sie aktuell, lässt sie (`skip`) und schreibt nichts.

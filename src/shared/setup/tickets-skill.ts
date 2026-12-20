@@ -15,8 +15,9 @@ import { content, fillPlaceholders } from './templates'
 export const TICKETS_SKILL_NAME = 'minimap-tickets'
 
 /**
- * Der Marker `minimap-workflow` des Skills (S4). Kein Workflow hat diese ID: Minimap vergibt sie
- * nur hier, und so gelten Zustände und Entfernen aus workflows/31 unverändert.
+ * Der Marker `minimap-workflow` des Skills (S4), damit Zustände und Entfernen aus workflows/31
+ * unverändert gelten. Die Bibliothek vergibt `workflow-<uuid>`; nur eine von Hand gesetzte ID
+ * gleich dieser träfe denselben Ordner.
  */
 export const TICKETS_SKILL_ID = 'minimap:tickets'
 
