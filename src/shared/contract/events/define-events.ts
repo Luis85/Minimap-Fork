@@ -16,10 +16,15 @@ export type EventField =
   | { readonly type: 'id' }
   | { readonly type: 'choice'; readonly options: readonly [string, ...string[]] }
 
-/** Ein Ereignis: ein englischer Satz, was geschah (erweiterungen/20), und die Felder seiner Nutzlast. */
+/**
+ * Ein Ereignis: ein englischer Satz, was geschah (erweiterungen/20), die Felder seiner Nutzlast und eine Nutzlast als
+ * Beispiel (architecture/126). Ohne Beispiel nimmt `defineEvents` je Kennung `example-<feld>` und je Auswahl ihr
+ * erstes Wort; so hat auch ein Ereignis aus einem Manifest eines, ohne dass `extension.json` es nennen muss.
+ */
 export interface EventSpec {
   readonly summary: string
   readonly payload?: Readonly<Record<string, EventField>>
+  readonly example?: Readonly<Record<string, string>>
 }
 
 /** Der Wert eines Felds: Text für eine Kennung, die Wörter für eine Auswahl. */
@@ -45,6 +50,16 @@ function fieldSchema(field: EventField): v.GenericSchema<unknown, string> {
   return field.type === 'id' ? eventWord : v.picklist(field.options)
 }
 
+/** Das Beispiel aus den Feldern, wenn die Erklärung keines nennt. */
+function exampleOf(payload: EventSpec['payload']): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(payload ?? {}).map(([field, kind]) => [
+      field,
+      kind.type === 'choice' ? kind.options[0] : `example-${field}`
+    ])
+  )
+}
+
 /** Die Einträge des Katalogs für die Ereignisse `specs` im Bereich `area` (die Kennung der Erweiterung). */
 export function defineEvents<const Area extends string, const S extends Readonly<Record<string, EventSpec>>>(
   area: Area,
@@ -54,7 +69,8 @@ export function defineEvents<const Area extends string, const S extends Readonly
     coreEvent(
       `${area}.${name}`,
       spec.summary,
-      Object.fromEntries(Object.entries(spec.payload ?? {}).map(([field, kind]) => [field, fieldSchema(kind)]))
+      Object.fromEntries(Object.entries(spec.payload ?? {}).map(([field, kind]) => [field, fieldSchema(kind)])),
+      spec.example ?? exampleOf(spec.payload)
     )
   ) as EntriesOf<Area, S>[]
 }

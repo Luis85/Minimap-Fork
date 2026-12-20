@@ -22,6 +22,13 @@ export const canvasPlugin = definePlugin({
   settings: {},
   menuCommands: {},
   pages: {},
-  events: [coreEvent('canvas.saved', 'The app saved a canvas file of an environment.', { environment, canvas: entry })],
+  events: [
+    coreEvent(
+      'canvas.saved',
+      'The app saved a canvas file of an environment.',
+      { environment, canvas: entry },
+      { environment: '/projects/demo', canvas: 'docs/flow.canvas' }
+    )
+  ],
   paneKinds: { canvas: { files: ['.canvas'] } }
 })

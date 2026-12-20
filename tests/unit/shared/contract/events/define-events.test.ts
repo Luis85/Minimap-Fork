@@ -80,7 +80,7 @@ describe('defineEvents', () => {
     expect(received?.kind).toBe('event')
     expect(received?.channel).toBe('inbox-probe.message-received')
     expect(shape(received!).accepts).toEqual([true, false, false, false, false, false])
-    const plain = coreEvent('inbox-probe.cleared', 'The inbox is empty.', {})
+    const plain = coreEvent('inbox-probe.cleared', 'The inbox is empty.', {}, {})
     expect(shape(defineEvents('inbox-probe', specs)[1]!)).toEqual(shape(plain))
   })
 

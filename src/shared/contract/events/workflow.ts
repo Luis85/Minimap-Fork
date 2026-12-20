@@ -45,13 +45,18 @@ const limit = v.optional(v.picklist(RUN_LIMITS))
 const rejection = { by: v.optional(interceptorId), reason: v.optional(rejectReason) }
 
 export const workflowEvents = [
-  coreEvent('workflow.run-started', 'A workflow run started and its first checkpoint is in the run journal.', {
-    environment,
-    workflow: workflowId,
-    run: runId,
-    trigger: v.picklist(RUN_TRIGGERS),
-    source: v.optional(runId)
-  }),
+  coreEvent(
+    'workflow.run-started',
+    'A workflow run started and its first checkpoint is in the run journal.',
+    {
+      environment,
+      workflow: workflowId,
+      run: runId,
+      trigger: v.picklist(RUN_TRIGGERS),
+      source: v.optional(runId)
+    },
+    { environment: '/projects/demo', workflow: 'release-check', run: 'run-20261220-0001', trigger: 'event' }
+  ),
   coreEvent(
     'workflow.run-waiting',
     'A workflow run waits: for you, an event, a timer, an agent, a limit or a failed check.',
@@ -59,28 +64,50 @@ export const workflowEvents = [
       run: runId,
       for: v.picklist(RUN_WAITS),
       limit
-    }
+    },
+    { run: 'run-20261220-0001', for: 'human' }
   ),
-  coreEvent('workflow.run-resumed', 'A workflow run that waited or had ended runs again.', { run: runId }),
+  coreEvent(
+    'workflow.run-resumed',
+    'A workflow run that waited or had ended runs again.',
+    { run: runId },
+    { run: 'run-20261220-0001' }
+  ),
   coreEvent(
     'workflow.run-ended',
     'A workflow run came to an end, was rejected before it began, or its outcome is unclear after a restart.',
-    { run: runId, outcome: v.picklist(RUN_OUTCOMES), limit, ...rejection }
+    { run: runId, outcome: v.picklist(RUN_OUTCOMES), limit, ...rejection },
+    { run: 'run-20261220-0001', outcome: 'rejected', by: 'git', reason: 'dirty-worktree' }
   ),
-  coreEvent('workflow.task-started', 'A task of a workflow run is about to run.', {
-    run: runId,
-    task: taskId,
-    kind: v.picklist(TASK_KINDS)
-  }),
-  coreEvent('workflow.task-ended', 'A task of a workflow run came to an end, did not run, or has an unclear outcome.', {
-    run: runId,
-    task: taskId,
-    outcome: v.picklist(TASK_OUTCOMES),
-    ...rejection
-  }),
-  coreEvent('workflow.activation-changed', 'The activation of a workflow trigger is now active, paused or off.', {
-    environment,
-    workflow: workflowId,
-    state: v.picklist(ACTIVATION_STATES)
-  })
+  coreEvent(
+    'workflow.task-started',
+    'A task of a workflow run is about to run.',
+    {
+      run: runId,
+      task: taskId,
+      kind: v.picklist(TASK_KINDS)
+    },
+    { run: 'run-20261220-0001', task: 'write-tests', kind: 'agent' }
+  ),
+  coreEvent(
+    'workflow.task-ended',
+    'A task of a workflow run came to an end, did not run, or has an unclear outcome.',
+    {
+      run: runId,
+      task: taskId,
+      outcome: v.picklist(TASK_OUTCOMES),
+      ...rejection
+    },
+    { run: 'run-20261220-0001', task: 'write-tests', outcome: 'completed' }
+  ),
+  coreEvent(
+    'workflow.activation-changed',
+    'The activation of a workflow trigger is now active, paused or off.',
+    {
+      environment,
+      workflow: workflowId,
+      state: v.picklist(ACTIVATION_STATES)
+    },
+    { environment: '/projects/demo', workflow: 'release-check', state: 'active' }
+  )
 ] as const

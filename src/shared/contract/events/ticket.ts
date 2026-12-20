@@ -11,18 +11,27 @@ import { coreEvent, environment } from './define'
 export const columnId = v.pipe(v.string(), v.regex(COLUMN_ID), v.brand('ColumnId'))
 
 export const ticketEvents = [
-  coreEvent('ticket.created', 'A ticket file appeared on the board, written by the app or by anyone else.', {
-    environment,
-    ticket: entry
-  }),
-  coreEvent('ticket.moved', 'A ticket changed and now stands in a different board column.', {
-    environment,
-    ticket: entry,
-    from: columnId,
-    to: columnId
-  }),
-  coreEvent('ticket.changed', 'A ticket file changed and the ticket stays in its column.', {
-    environment,
-    ticket: entry
-  })
+  coreEvent(
+    'ticket.created',
+    'A ticket file appeared on the board, written by the app or by anyone else.',
+    { environment, ticket: entry },
+    { environment: '/projects/demo', ticket: '.scratch/board/issues/12-login.md' }
+  ),
+  coreEvent(
+    'ticket.moved',
+    'A ticket changed and now stands in a different board column.',
+    {
+      environment,
+      ticket: entry,
+      from: columnId,
+      to: columnId
+    },
+    { environment: '/projects/demo', ticket: '.scratch/board/issues/12-login.md', from: 'backlog', to: 'in-progress' }
+  ),
+  coreEvent(
+    'ticket.changed',
+    'A ticket file changed and the ticket stays in its column.',
+    { environment, ticket: entry },
+    { environment: '/projects/demo', ticket: '.scratch/board/issues/12-login.md' }
+  )
 ] as const

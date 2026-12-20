@@ -9,12 +9,19 @@ import { coreEvent, environment } from '../../contract/events/define'
 import { branchName, checkoutId } from '../../git/checkout-ids'
 
 const worktree = { environment, checkout: checkoutId, branch: branchName }
+const example = { environment: '/projects/demo', checkout: 'board-2', branch: 'minimap/board-2' }
 
 export const worktreeEvents = [
   coreEvent(
     'worktrees.added',
     'A linked worktree appeared in the worktree list of an environment, created by the app or anyone else.',
-    worktree
+    worktree,
+    example
   ),
-  coreEvent('worktrees.removed', 'A linked worktree is gone from the worktree list of an environment.', worktree)
+  coreEvent(
+    'worktrees.removed',
+    'A linked worktree is gone from the worktree list of an environment.',
+    worktree,
+    example
+  )
 ] as const

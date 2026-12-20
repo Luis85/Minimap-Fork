@@ -6,8 +6,10 @@
  * - Nutzlast nur aus Kennungen und Marken (Text nur mit `v.brand`), Picklisten
  *   und festen Werten; kein freier Text, keine Zahl, kein Inhalt.
  * - Nichts Hochfrequentes: keine Ausgabe, keine Eingabe, keine Tasten.
+ * - Jedes Ereignis hat ein Beispiel (`example`, architecture/126), das sein Schema besteht.
  * - Jedes Ereignis entsteht an genau einer Stelle in `src/main`, über den Port
- *   `EventSink` (`.publish('<name>', …)`), in der Datei, die `ORIGINS` nennt.
+ *   `EventSink` (`.publish('<name>', …)`), in der Datei, die `ORIGINS` nennt
+ *   (`tests/support/event-origins.ts`, auch Quelle der Herkunft im Katalog der Doku).
  *   Die Einträge des Katalogs selbst (zum Senden mit `publish` oder `broadcast`)
  *   nimmt nur der Sink `src/main/page/event-sink.ts`: Keine Route sendet am Sink vorbei.
  * - Eigene Ereignisse der Erweiterungen `ext.<id>.*` (erweiterungen/16) gibt nur
@@ -20,45 +22,11 @@
  */
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { coreEvents, eventOwner, type CoreEventName } from '@src/shared/contract/events'
+import { coreEvents, eventOwner } from '@src/shared/contract/events'
 import { CORE_EVENT_NAME, coreEvent } from '@src/shared/contract/events/define'
 import { branchName, checkoutId, commitHash } from '@src/shared/git/checkout-ids'
+import { ORIGINS } from '@tests/support/event-origins'
 import { sources } from './quellen'
-
-/**
- * Ereignis → Erweiterung, der es gehört (`core` für den Kern), und Stelle, an der es entsteht; dieselbe Tabelle
- * steht in docs/ereignisse.md.
- */
-const ORIGINS: Record<CoreEventName, readonly [extension: string, origin: string]> = {
-  'session.status-changed': ['core', 'src/main/sessions/activity.ts'],
-  'session.ended': ['core', 'src/main/sessions/activity.ts'],
-  'ticket.created': ['core', 'src/main/workflow/ticket-events.ts'],
-  'ticket.moved': ['core', 'src/main/workflow/ticket-events.ts'],
-  'ticket.changed': ['core', 'src/main/workflow/ticket-events.ts'],
-  'environment.opened': ['core', 'src/main/windows/windows.ts'],
-  'environment.closed': ['core', 'src/main/windows/windows.ts'],
-  'terminal.ended': ['core', 'src/main/terminal/terminals.ts'],
-  'files.changed': ['core', 'src/main/environment/environment-watch.ts'],
-  'extension.enabled': ['core', 'src/main/ipc/plugins/extension-switch-events.ts'],
-  'extension.disabled': ['core', 'src/main/ipc/plugins/extension-switch-events.ts'],
-  'workflow.run-started': ['core', 'src/main/workflows/runs/events.ts'],
-  'workflow.run-waiting': ['core', 'src/main/workflows/runs/events.ts'],
-  'workflow.run-resumed': ['core', 'src/main/workflows/runs/events.ts'],
-  'workflow.run-ended': ['core', 'src/main/workflows/runs/events.ts'],
-  'workflow.task-started': ['core', 'src/main/workflows/monitor/dispatch.ts'],
-  'workflow.task-ended': ['core', 'src/main/workflows/runs/events.ts'],
-  'workflow.activation-changed': ['core', 'src/main/workflows/triggers/storage.ts'],
-  'git.branch-changed': ['git', 'src/main/ipc/plugins/git/events.ts'],
-  'git.head-moved': ['git', 'src/main/ipc/plugins/git/events.ts'],
-  'git.status-changed': ['git', 'src/main/ipc/plugins/git/events.ts'],
-  'git.upstream-changed': ['git', 'src/main/ipc/plugins/git/events.ts'],
-  'system-monitor.pressure-changed': ['system-monitor', 'src/main/ipc/plugins/system-monitor/index.ts'],
-  'inbox.message-received': ['inbox', 'src/main/ipc/plugins/inbox/events.ts'],
-  'inbox.message-answered': ['inbox', 'src/main/ipc/plugins/inbox/events.ts'],
-  'canvas.saved': ['canvas', 'src/main/ipc/plugins/canvas/index.ts'],
-  'worktrees.added': ['worktrees', 'src/main/ipc/plugins/worktrees/events.ts'],
-  'worktrees.removed': ['worktrees', 'src/main/ipc/plugins/worktrees/events.ts']
-}
 
 /**
  * Ein Satz des Katalogs ist englisch (erweiterungen/20), wie die Beschreibungen der MCP-Werkzeuge: nur druckbare
@@ -113,12 +81,26 @@ describe('Ereigniskatalog: Regeln für jeden Eintrag', () => {
     expect(Object.keys(envelope.entries ?? {})).toEqual(['name', 'id', 'at', 'payload'])
   })
 
+  it.each(coreEvents.map((entry) => [entry.name, entry] as const))(
+    '%s hat ein Beispiel, das sein Schema besteht (architecture/126)',
+    (name, entry) => {
+      expect(entry.example, name).toBeDefined()
+      const parsed = v.safeParse(entry.payload, entry.example)
+      expect(parsed.issues?.map((issue) => v.getDotPath(issue) ?? issue.message) ?? [], name).toEqual([])
+    }
+  )
+
   it('die Regel erkennt freien Text, Zahlen und Inhalte', () => {
-    const probe = coreEvent('probe.done', 'A probe is done.', {
-      text: v.string(),
-      count: v.number(),
-      nested: v.object({ list: v.array(v.unknown()) })
-    })
+    const probe = coreEvent(
+      'probe.done',
+      'A probe is done.',
+      {
+        text: v.string(),
+        count: v.number(),
+        nested: v.object({ list: v.array(v.unknown()) })
+      },
+      { text: 'done', count: 1, nested: { list: [] } }
+    )
     expect(violations(probe.payload as unknown as Inspectable)).toEqual([
       'payload.text: Text ohne Marke',
       'payload.count: number',
