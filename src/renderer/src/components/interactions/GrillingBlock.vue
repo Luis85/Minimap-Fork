@@ -48,7 +48,12 @@ const research = (stepId: string): Promise<boolean> => store.research(props.item
   <div v-if="view" class="grilling" data-test="block-grilling">
     <template v-if="sent">
       <GrillingSummary :frame="view.frame" :answers="sent" />
-      <GrillingAdoption v-if="view.frame.document" :item="item" :path="view.frame.document.path" />
+      <GrillingAdoption
+        v-if="view.frame.document"
+        :item="item"
+        :kind="view.frame.document.kind ?? 'spec'"
+        :path="view.frame.document.path"
+      />
     </template>
     <GrillingGuide
       v-else-if="view.round.current"

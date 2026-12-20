@@ -13,6 +13,7 @@ import { browserReasonSchema } from '../browser'
 import { c4ModelSchema } from '../interactions/c4/model'
 import { jsonLength } from '../interactions/canonical-json'
 import { FRAME_ACTIONS, type SentAnswer } from '../interactions/custom-page'
+import { DOCUMENT_KINDS } from '../interactions/document-target'
 import { GUEST_ENDS, NEXT_VERSION_STEPS, type FrameItem } from '../interactions/frame'
 import { counterSchema, interactionEventIdSchema, interactionIdSchema, localIdSchema } from '../interactions/ids'
 import { INTERACTION_STATES, MAIN_ACTION_MAX } from '../interactions/interaction'
@@ -259,14 +260,22 @@ export const interactions = {
     reads: true
   }),
   /**
-   * Die Änderungsvorschau der Übernahme einer beantworteten Fragerunde in ihre Spezifikation (Ticket 16, Q45): Ziel,
-   * gelesener Stand (`null`: die Datei entsteht neu), Diff und ob der Abschnitt schon so dasteht. Liest nur; ohne
-   * gesendete Antwort der Fassung `conflict`, ohne Dokument `unsupported`.
+   * Die Änderungsvorschau der Übernahme einer beantworteten Frage in ihr Dokument (Ticket 16, 38, Q45): Art und Ziel,
+   * die Fassung der Frage, gelesener Stand (`null`: die Datei entsteht neu), Diff und ob der Entwurf schon so
+   * dasteht. Liest nur; ohne gesendete Antwort der Fassung `conflict`, ohne Dokument `unsupported`, ein gesperrtes
+   * Ziel `unauthorized`.
    */
   adoptionPreview: request('interactions.adoption-preview', {
     in: v.object({ interactionId: interactionIdSchema, version: counterSchema }),
     out: v.union([
-      v.object({ path: text(500), fileVersion: v.nullable(text(200)), diff: diffView, adopted: v.boolean() }),
+      v.object({
+        kind: v.picklist(DOCUMENT_KINDS),
+        path: text(500),
+        version: counterSchema,
+        fileVersion: v.nullable(text(200)),
+        diff: diffView,
+        adopted: v.boolean()
+      }),
       refused
     ]),
     reads: true

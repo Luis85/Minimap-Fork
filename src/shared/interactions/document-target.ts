@@ -1,0 +1,98 @@
+/**
+ * Das Ziel einer geprüften Übernahme in ein Projektdokument (agent-driven-interactions/38, Q45, sicherheit.md „Bei
+ * einer Übernahme in die Projektdateien prüft die App Quelle, Ziel und Diff erneut“): Art und Pfad relativ zum
+ * Arbeitsordner, bei einer Konfiguration dazu die Stelle im JSON. Die Art legt fest, welche Dateien sie meint und wie
+ * die App dort schreibt:
+ *
+ * - `spec` (Feature-Spezifikation, Ticket 16), `decision_log` (Entscheidungsprotokoll): eine Markdown-Datei.
+ * - `ticket`: ein Ticket unter `issues/` mit Nummer (`docs/agents/issue-tracker.md`); der Abschnitt kommt ans Ende.
+ * - `adr`: eine Markdown-Datei in einem Ordner `adr/` (`docs/adr/` aus `docs/agents/domain.md`).
+ * - `config`: eine JSON-Datei; die App setzt genau ein Mitglied (`pointer`), alles andere bleibt.
+ *
+ * Gesperrt sind bei jeder Art die Konfiguration von Claude Code (`.mcp.json`, alles unter `.claude/`, ADR 0028), das
+ * Git-Verzeichnis und `node_modules`: Diese Ziele weist die Übernahme ab (`unauthorized`), auch wenn ein Agent sie
+ * nennt. Rein, ohne Dateisystem; ob der Pfad im Arbeitsordner bleibt, prüft zusätzlich der Datei-Port.
+ */
+import * as v from 'valibot'
+import { projectPath } from './quick/compose-data'
+
+export const DOCUMENT_KINDS = ['spec', 'ticket', 'adr', 'config', 'decision_log'] as const
+export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
+
+/** Wie die App in die Datei schreibt: ein markierter Markdown-Abschnitt oder ein Mitglied eines JSON-Objekts. */
+export type DocumentFormat = 'section' | 'json'
+
+export const formatOf = (kind: DocumentKind): DocumentFormat => (kind === 'config' ? 'json' : 'section')
+
+/** Ein Ticket liegt unter `issues/` und beginnt mit seiner Nummer. */
+const TICKET_FILE = /(?:^|\/)issues\/\d{2,}-[^/]+\.md$/
+/** Eine Architekturentscheidung liegt in einem Ordner `adr/`. */
+const ADR_FILE = /(?:^|\/)adr\/[^/]+\.md$/
+
+const KIND_PATHS: Readonly<Record<DocumentKind, (path: string) => boolean>> = {
+  spec: (path) => path.endsWith('.md'),
+  decision_log: (path) => path.endsWith('.md'),
+  ticket: (path) => TICKET_FILE.test(path),
+  adr: (path) => ADR_FILE.test(path),
+  config: (path) => path.endsWith('.json')
+}
+
+/** Namen, unter denen die App nie schreibt, in jeder Tiefe und ohne Rücksicht auf Groß- und Kleinschreibung. */
+const LOCKED_FOLDERS = new Set(['.claude', '.git', 'node_modules'])
+const LOCKED_FILES = new Set(['.mcp.json'])
+
+/** Ein gesperrtes Ziel: Konfiguration von Claude Code, Git oder Abhängigkeiten. */
+export function lockedTarget(path: string): boolean {
+  const segments = path.toLowerCase().split('/')
+  const name = segments.at(-1) ?? ''
+  return LOCKED_FILES.has(name) || segments.slice(0, -1).some((segment) => LOCKED_FOLDERS.has(segment))
+}
+
+/** Passt der Pfad zur Art? Die Endung zählt ohne Rücksicht auf Groß- und Kleinschreibung. */
+export const fitsDocument = (kind: DocumentKind, path: string): boolean => KIND_PATHS[kind](path.toLowerCase())
+
+/** Höchstens so viele Namen hat die Stelle in einer Konfiguration. */
+const MAX_POINTER_DEPTH = 8
+
+/** Ein Name, den jedes Objekt schon erbt, taugt nicht als Mitglied. */
+const plainMember = (name: string): boolean => !(name in Object.prototype) && name !== '__proto__'
+
+/**
+ * Die Stelle in einer JSON-Konfiguration als JSON-Pointer aus einfachen Namen (`/notifications/digest`): 1 bis 8
+ * Namen aus Buchstaben, Ziffern, `_`, `-` und `.`, ohne Escapes.
+ */
+export const configPointerSchema = v.pipe(
+  v.string(),
+  v.maxLength(400),
+  v.regex(/^(?:\/[A-Za-z0-9_.-]+)+$/),
+  v.check((pointer) => pointer.split('/').length - 1 <= MAX_POINTER_DEPTH),
+  v.check((pointer) => pointer.split('/').slice(1).every(plainMember))
+)
+
+/** Die Namen der Stelle, ohne den führenden leeren. */
+export const pointerNames = (pointer: string): string[] => pointer.split('/').slice(1)
+
+/** Das Ziel, wie ein Inhalt es nennt; ohne Art die Feature-Spezifikation (Ticket 16). */
+export const documentTargetSchema = v.pipe(
+  v.strictObject({
+    kind: v.exactOptional(v.picklist(DOCUMENT_KINDS)),
+    path: projectPath,
+    pointer: v.exactOptional(configPointerSchema)
+  }),
+  v.forward(
+    v.check((target) => fitsDocument(target.kind ?? 'spec', target.path)),
+    ['path']
+  ),
+  v.forward(
+    v.check((target) => !lockedTarget(target.path)),
+    ['path']
+  ),
+  v.forward(
+    v.check((target) => (target.kind === 'config') === (target.pointer !== undefined)),
+    ['pointer']
+  )
+)
+
+export type DocumentTarget = v.InferOutput<typeof documentTargetSchema>
+
+export const kindOf = (target: Pick<DocumentTarget, 'kind'>): DocumentKind => target.kind ?? 'spec'

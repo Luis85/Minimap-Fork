@@ -5,7 +5,7 @@
  * und die Vorschau zeigt den neuen Stand; nichts wurde geschrieben.
  */
 import { ref, shallowRef } from 'vue'
-import type { AdoptionPreview } from '../../../shared/interactions/document-section'
+import type { AdoptionPreview } from '../../../shared/interactions/document-draft'
 import type { FrameItem } from '../../../shared/interactions/frame'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'

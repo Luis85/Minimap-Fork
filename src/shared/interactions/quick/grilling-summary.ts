@@ -97,3 +97,24 @@ export function grillingRecordOf(
   }
   return lines
 }
+
+/**
+ * Die Werte einer Runde für eine Konfiguration (Ticket 38): je aktiver beantworteter Frage ihre Option als ID, eigener
+ * Text als Text. Offene Fragen, Kommentare und Antworten auf einem inaktiven Zweig fehlen; Reihenfolge der Schritte.
+ */
+export function grillingValuesOf(
+  frame: Pick<GrillingFrame, 'steps'>,
+  answers: readonly GrillingAnswer[]
+): Record<string, string> {
+  const summary = grillingSummaryOf(frame, answers)
+  const chosen = new Map<string, string>()
+  for (const group of SUMMARY_GROUPS)
+    for (const { stepId, answer } of summary[group])
+      if (answer) chosen.set(stepId, 'optionId' in answer ? answer.optionId : answer.text)
+  const values: Record<string, string> = {}
+  for (const step of frame.steps) {
+    const value = chosen.get(step.id)
+    if (value !== undefined) values[step.id] = value
+  }
+  return values
+}

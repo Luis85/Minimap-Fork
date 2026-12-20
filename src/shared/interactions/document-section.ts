@@ -4,8 +4,6 @@
  * Abschnitt, statt ihn ein zweites Mal anzuhängen; fremder Text davor und danach bleibt Zeichen für Zeichen. Rein,
  * ohne Dateisystem; geschrieben wird nur nach der Änderungsvorschau (`main/interaction-frame/document-adoption.ts`).
  */
-import type { DiffView } from '../git/diff-lines'
-
 const startOf = (key: string): string => `<!-- minimap:${key} -->`
 const endOf = (key: string): string => `<!-- /minimap:${key} -->`
 
@@ -32,20 +30,4 @@ export function withSection(text: string | undefined, key: string, lines: readon
   const startAt = endAt < 0 ? -1 : text.lastIndexOf(start, endAt)
   if (startAt >= 0) return text.slice(0, startAt) + block + text.slice(endAt + end.length)
   return text.replace(/(?:\r?\n)+$/, '') + eol + eol + block + eol
-}
-
-/**
- * Die Änderungsvorschau einer Übernahme: Ziel relativ zum Arbeitsordner, der gelesene Stand (`null`: Datei fehlt
- * und entsteht neu), der Diff und ob der Abschnitt schon so dasteht (dann gibt es nichts zu schreiben).
- */
-export interface AdoptionPreview {
-  path: string
-  fileVersion: string | null
-  diff: DiffView
-  adopted: boolean
-}
-
-/** Nach dem Bestätigen: ob die Datei geschrieben wurde; `false`, wenn der Abschnitt schon so dastand. */
-export interface AdoptionDone {
-  written: boolean
 }

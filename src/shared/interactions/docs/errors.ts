@@ -53,6 +53,27 @@ export const QUICK_ERRORS: Readonly<Record<QuickTypeName, readonly QuickError[]>
       when: 'document path is absolute, leaves the folder or uses \\'
     },
     { path: '/content/document/path', rule: 'invalid_value', when: 'document is not a .md file' },
+    // Ticket 38: Art und Pfad passen zusammen; gesperrte Ziele und die Stelle einer Konfiguration.
+    {
+      path: '/content/document/path',
+      rule: 'invalid_value',
+      when: 'path does not fit kind (ticket issues/NN-*.md, adr adr/*.md, config .json) or is .mcp.json, .claude/, .git/'
+    },
+    {
+      path: '/content/document/kind',
+      rule: 'allowed_value',
+      when: 'kind is not spec, ticket, adr, config, decision_log'
+    },
+    {
+      path: '/content/document/pointer',
+      rule: 'invalid_value',
+      when: 'config without pointer, or pointer on another kind'
+    },
+    {
+      path: '/content/document/pointer',
+      rule: 'pattern',
+      when: 'pointer is not /name/name with letters, digits, _ . -'
+    },
     { path: '/payload/answers/<i>/stepId', rule: 'unique_ids', when: 'answer names a step twice' },
     { path: '/payload/answers/<i>/stepId', rule: 'known_option', when: 'answer names an unknown step' },
     { path: '/payload/answers/<i>/optionId', rule: 'known_option', when: 'answer names an unknown option' },

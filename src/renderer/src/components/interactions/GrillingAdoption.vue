@@ -1,10 +1,12 @@
 <script setup lang="ts">
 /**
- * Die Übernahme einer beantworteten Fragerunde in ihre Spezifikation (agent-driven-interactions/16, Q45), getrennt
- * vom Senden: Ziel als Pfad, „Übernahme prüfen“ zeigt den Diff, erst „Übernehmen“ schreibt. „Abbrechen“ schreibt
- * nichts. Der Stand steht als Wort da (Übernommen, Bereits übernommen), ein Problem als Meldung an der Vorschau.
+ * Die Übernahme einer beantworteten Fragerunde in ihr Dokument (agent-driven-interactions/16, 38, Q45), getrennt vom
+ * Senden: Art und Pfad des Ziels, „Übernahme prüfen“ zeigt Fassung und Diff, erst „Übernehmen“ schreibt.
+ * „Abbrechen“ schreibt nichts. Der Stand steht als Wort da (Übernommen, Bereits übernommen), ein Problem als Meldung
+ * an der Vorschau.
  */
 import { computed } from 'vue'
+import type { DocumentKind } from '../../../../shared/interactions/document-target'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import { useGrillingAdoption } from '../../composables/use-grilling-adoption'
 import { useMessages } from '../../composables/use-i18n'
@@ -12,7 +14,7 @@ import { adoptionProblemWord } from '../../interactions/adoption-view'
 import DiffBody from '../ui/DiffBody.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 
-const props = defineProps<{ item: FrameItem; path: string }>()
+const props = defineProps<{ item: FrameItem; kind: DocumentKind; path: string }>()
 
 const t = useMessages()
 const words = computed(() => t.value.interactions.adoption)
@@ -26,9 +28,9 @@ const shown = computed(() => (phase.value === 'review' || phase.value === 'writi
 </script>
 
 <template>
-  <section class="adoption" :aria-label="words.target" data-test="grilling-adoption">
+  <section class="adoption" :aria-label="words.kinds[kind]" data-test="grilling-adoption">
     <div class="head">
-      <span class="label">{{ words.target }}</span>
+      <span class="label">{{ words.kinds[kind] }}</span>
       <code class="path" dir="ltr">{{ path }}</code>
       <span v-if="status" class="status" role="status" data-test="adoption-status">{{ status }}</span>
     </div>
@@ -37,7 +39,9 @@ const shown = computed(() => (phase.value === 'review' || phase.value === 'writi
     </p>
     <LoadingNotice v-if="phase === 'loading'" :label="words.loading" />
     <template v-else-if="shown">
-      <p v-if="shown.fileVersion === null" class="muted">{{ words.newFile }}</p>
+      <p class="muted" data-test="adoption-version">
+        {{ shown.fileVersion === null ? words.draftNew(shown.version) : words.draft(shown.version) }}
+      </p>
       <DiffBody
         :label="words.diff(shown.path)"
         :view="shown.diff"
