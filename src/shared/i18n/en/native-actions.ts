@@ -1,6 +1,7 @@
 export const nativeActions = {
   preview: 'Preview app',
   handoff: 'Hand off work…',
+  excerpts: 'Work context from chat…',
   team: 'Agent team',
   automation: 'Automations',
   example: 'http://localhost:3000',

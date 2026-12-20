@@ -37,7 +37,7 @@ const t = useMessages()
           <!-- Ein Klick öffnet die Leseansicht: der Pfeil sagt es (F19). -->
           <svg class="line-icon small row-arrow" viewBox="0 0 16 16" aria-hidden="true"><path d="m6 4 4 4-4 4" /></svg>
         </button>
-        <!-- Nur Agenten-Sessions kommen aus dem Archiv zurück (native-agent-sessions/56). -->
+        <!-- Nur Agenten-Sessions kommen aus dem Archiv zurück (native-agent-sessions/81). -->
         <template v-if="session.kind === 'native'">
           <NativeArchiveButton :session="session" />
           <NativeManagement :session="session" />

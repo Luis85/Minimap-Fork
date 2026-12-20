@@ -33,6 +33,8 @@ export const APP_FILES = {
   /** Bezeichnung und Kennung dieses Rechners für die Momentaufnahme fürs Team (kosten/09). */
   machineLabel: 'machine-label.json',
   layouts: 'layouts.json',
+  /** Die Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53, D50). */
+  rightSidebar: 'right-sidebar.json',
   workspaceLibrary: 'workspace-library.json',
   worktrees: 'worktrees.json',
   worktreeSetup: 'worktree-setup.json',

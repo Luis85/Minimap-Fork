@@ -16,6 +16,7 @@ import { nativeDesk } from './native-desk'
 import { nativeActions } from './native-actions'
 import { browser } from './browser'
 import { nativeHandoff } from './native-handoff'
+import { nativeExcerpts } from './native-excerpts'
 import { nativeFork } from './native-fork'
 import { nativeExecution } from './native-execution'
 import { nativeInventory } from './native-inventory'
@@ -41,6 +42,7 @@ import { workflows } from './workflows'
 import { workspace } from './workspace'
 import { search } from './search'
 import { keyOverview } from './key-overview'
+import { workContextsDe } from './work-context-catalog'
 import { mcpServer } from './mcp-server'
 import { costs } from './costs'
 import { costPrices } from './cost-prices'
@@ -63,6 +65,7 @@ const coreDe = {
   nativeDesk,
   browser,
   nativeHandoff,
+  nativeExcerpts,
   nativeFork,
   nativeExecution,
   nativeInventory,
@@ -105,7 +108,8 @@ const coreDe = {
   mcpServer,
   costs,
   costPrices,
-  autopilot
+  autopilot,
+  ...workContextsDe
 }
 
 /** Der Katalog: der Kern und die Teile der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */

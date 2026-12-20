@@ -175,6 +175,7 @@ function quote(text: string) {
         :snapshot="snapshot"
         :capabilities="capabilities"
         :view-only="viewOnly"
+        :observing="observing"
         :draft="draft"
         :cwd="cwd"
         :rows="rows"
