@@ -45,6 +45,12 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    */
   readonly folderSettings?: readonly object[]
   /**
+   * Teile des Abschnitts *Ohne laufende App (stdio)*, zuletzt in der Gruppe „MCP-Server“ der Einstellungen
+   * (mcp-server/09, Q19, Q28; die Inbox: ihre MCP-Konfiguration zum Kopieren und Prüfen). Ohne Teil fehlt der
+   * Abschnitt (`SettingsMcpServer.vue`).
+   */
+  readonly stdioSettings?: readonly object[]
+  /**
    * Je Ribbon-Bereich der Erweiterung seine Liste in der Seitenleiste (erweiterungen/18), unter der Kopfzeile mit
    * dem Namen aus den Daten (`SidePanel.vue`). Die Komponente bietet `focusList()` für „Gehe zu“ und die Schublade.
    */
@@ -106,6 +112,7 @@ type SlotPart = Pick<
   | 'searchSources'
   | 'statusItems'
   | 'folderSettings'
+  | 'stdioSettings'
   | 'sidebarLists'
   | 'ribbonCount'
   | 'sessionOverviewItems'
@@ -130,6 +137,7 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   searchSources: listOf(one.searchSources),
   statusItems: orEmpty(one.statusItems),
   folderSettings: orEmpty(one.folderSettings),
+  stdioSettings: orEmpty(one.stdioSettings),
   sidebarLists: perName<object>(one, byName(one.sidebarLists)),
   ribbonCounts: Object.fromEntries(perName<() => PluginAreaCount>(one, byName(one.ribbonCount))),
   sessionOverviewItems: orEmpty(one.sessionOverviewItems),

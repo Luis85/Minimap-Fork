@@ -17,6 +17,9 @@ import {
   type InboxTraySlot
 } from '../../../agent-inbox'
 import { createAppInbox } from './parts'
+import { serveInboxOverHttp } from './http'
+import type { McpEndpoint } from '../../../mcp-endpoint'
+import type { Settings } from '../../../settings'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { AgentProvider } from '../../../ports/agent-provider'
@@ -28,7 +31,7 @@ import type { FileWatcher } from '../../../ports/file-watcher'
 import type { GitCli } from '../../../ports/git-cli'
 import type { GitFiles } from '../../../ports/git-files'
 import type { HostPlatform } from '../../../ports/host-platform'
-import type { InboxHost } from '../../../ports/inbox-host'
+import type { InboxHost, InboxHttpParts, InboxHttpServer } from '../../../ports/inbox-host'
 import type { OpenInboxJournal } from '../../../ports/inbox-journal'
 import type { Logger } from '../../../ports/logger'
 import type { WindowRegistry } from '../../../ports/window-registry'
@@ -51,6 +54,8 @@ interface InboxPorts {
   inboxHost?(file: AppFiles['file']): InboxHost
   inboxJournal(file: AppFiles['file']): OpenInboxJournal
   autopilotQuestions?: AutopilotQuestionRuns
+  /** Der Server `/mcp/inbox` am MCP-Endpunkt (mcp-server/05); ohne gibt es die Inbox nur über stdio. */
+  inboxHttpServer?(parts: InboxHttpParts): InboxHttpServer
 }
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
@@ -75,6 +80,9 @@ interface InboxCore {
   scopes: Pick<ConnectionScopes, 'scopeOf'>
   /** Der eine Tray der App (ADR 0025); die Inbox liefert ihm ihren Abschnitt zu. */
   tray: { available(): boolean; refresh(): void }
+  /** Der MCP-Endpunkt und der Schalter `mcpServerInbox` (mcp-server/05). */
+  mcpEndpoint: Pick<McpEndpoint, 'mount'>
+  settings: Pick<Settings, 'get' | 'onSet'>
 }
 
 type TrayEntries = AppTrayInbox & { emergency(): Promise<boolean> }
@@ -156,6 +164,11 @@ function provideInbox(core: InboxCore, scope: PluginScope) {
   )
   const { inboxCoordinator, inboxDelivery } = services
   if (inboxCoordinator) own(inboxCoordinator)
+  const server = ports.inboxHttpServer?.bind(ports)
+  if (inboxCoordinator && server) {
+    const wiring = { server, coordinator: inboxCoordinator, endpoint: parts.mcpEndpoint, settings: parts.settings }
+    own(serveInboxOverHttp({ ...wiring, registry, platform: parts.platform.id }))
+  }
   own(services.inbox)
   scope.closes({ close: async () => void (await inboxDelivery.shutdown()) })
   const inboxBackground = own(createInboxBackground({ tray: slot, data: core.appData, delivery: inboxDelivery }))

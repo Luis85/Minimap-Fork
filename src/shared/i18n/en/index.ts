@@ -43,6 +43,7 @@ import { workflows } from './workflows'
 import { workspace } from './workspace'
 import { search } from './search'
 import { keyOverview } from './key-overview'
+import { mcpServer } from './mcp-server'
 import { corePlugins } from '../../plugins'
 import { messagesOf } from '../../plugins/registry'
 
@@ -99,6 +100,7 @@ export const en: Messages = {
   studio,
   search,
   keyOverview,
+  mcpServer,
   autopilot,
   // Die Teile der Kern-Erweiterungen (erweiterungen/03); dass sie keinen Namen des Kerns tragen, prüft `de`.
   ...messagesOf(corePlugins, 'en')

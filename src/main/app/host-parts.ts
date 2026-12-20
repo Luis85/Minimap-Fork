@@ -12,6 +12,7 @@ import { appTray } from '../adapters/electron/app-tray'
 import { statusNotifierWatched } from '../adapters/platform/status-notifier'
 import { showSystemNotice } from '../adapters/electron/system-notice'
 import { inboxHost } from '../adapters/app-data/inbox-host'
+import { inboxHttpServer } from '../adapters/inbox-stdio/http-server'
 import { imageNetwork } from '../adapters/node-https/image'
 import { inboxJournal } from '../adapters/app-data/inbox-journal'
 import { fileEventJournal } from '../adapters/event-journal'
@@ -61,6 +62,11 @@ import { platform as systemPlatform } from '../adapters/platform'
 import { withRequiredGit } from '../adapters/platform/required-git'
 import { setupShellOn } from '../adapters/setup-shell/setup-shell'
 import { extensionToolsHost } from '../adapters/extension-tools/host'
+import { extensionToolsHttpServer } from '../adapters/extension-tools/http-server'
+import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
+import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
+import { mcpTokenPath } from './mcp-endpoint-parts'
+import { noEndpointVariables, withAgentEnvironment } from '../mcp-endpoint'
 import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
@@ -110,13 +116,17 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     pty: ptyOn(platform.id, processList),
     appData: createAppData,
     eventJournal: (folder, log) => fileEventJournal({ folder, log }),
+    // Der MCP-Endpunkt (mcp-server/03): ab Werk aus; die Token-Datei liegt unter den Nutzerdaten.
+    mcpEndpoint: (appFiles) => ({ http: nodeMcpHttpHost(), tokenFile: nodeMcpTokenFile(mcpTokenPath(appFiles)) }),
     native: {
       inventory: nativeInventory(platform, environmentFiles),
       extensions: nativeExtensions(platform, environmentFiles),
       index: nativeIndex(platform),
       owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
-      codex: (appFiles, owners) => codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners),
-      claude: (owners) => nativeClaudeProvider(platform, undefined, environmentFiles, owners)
+      codex: (appFiles, owners, environment) =>
+        codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment),
+      claude: (owners, environment = noEndpointVariables) =>
+        nativeClaudeProvider(withAgentEnvironment(platform, environment), undefined, environmentFiles, owners)
     },
     workflowHttp,
     workflowCipher: electronWorkflowCipher(safeStorage, platform.id),
@@ -126,6 +136,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       ipc: extensionHostIpc(electronHostSpawn(join(import.meta.dirname, 'extension-host.js'))),
       safeMode: process.argv.includes(SAFE_MODE_SWITCH),
       relaunch: relaunchApp,
+      // Dieselben Werkzeuge am MCP-Endpunkt unter `/mcp/extensions` (mcp-server/04).
+      httpServer: extensionToolsHttpServer,
       // Die Werkzeuge „extensions“ für Agenten (erweiterungen/17): Pipe, Dateien für `--mcp-config` unter den
       // Nutzerdaten und die Vorlage aus dem Typenpaket (erweiterungen/09).
       tools: (appFiles) =>
@@ -160,10 +172,12 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         execPath: process.execPath,
         entry: mainEntry
       }),
-    logged: (log) => {
+    logged: (log, environment = noEndpointVariables) => {
       const data = claudeData(platform, log, fileWatcher)
-      const claude = claudeProvider(platform, claudeCli(platform), data, claudeTurnSettings(platform))
-      const gemini = geminiProvider(platform, fileWatcher)
+      // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
+      const agents = withAgentEnvironment(platform, environment)
+      const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
+      const gemini = geminiProvider(platform, fileWatcher, { environment })
       return {
         agentProvider: claude,
         additionalProviders: [gemini],
@@ -214,6 +228,7 @@ function pluginPortsOn(system: PlatformId, processList: SharedProcessList) {
     systemProcesses: systemProcessesOn(system, processList),
     inboxJournal,
     inboxHost,
+    inboxHttpServer,
     systemNotice: showSystemNotice
   }
 }

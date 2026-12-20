@@ -91,7 +91,7 @@ Die Journey startet die App mit dem Ersatz des Trays neu, stellt danach „in de
 
 Datei: `erweiterung-abschalten.e2e.mjs` (erweiterungen/07)
 
-- **Auslöser:** Der Schalter einer Kern-Erweiterung in der Gruppe „Erweiterungen“ am Ende der Seite Einstellungen.
+- **Auslöser:** Der Schalter einer Kern-Erweiterung in der Gruppe „Erweiterungen“ der Seite Einstellungen.
 - **Ergebnis:** Abschalten wirkt sofort und ohne Neustart: Status „aus“, ihr Eintrag im Menü ist aus. Der Zustand bleibt über einen Neustart; Einschalten bringt die Erweiterung samt Menü und Seite zurück. Hat sie laufende Arbeit (Inbox: Turns), fragt das Fenster vorher wie beim Beenden; „Abbrechen“ lässt sie an (erweiterungen/08).
 - **Grenzen:** Menü des Hauptprozesses, die Routen der Erweiterung im Hauptprozess (`switchMainPlugins`), `settings.json` über einen Neustart; für die laufende Arbeit die Zustellung der Inbox mit der Ersatz-CLI (`INBOX_WAIT`; Profil, Chats, `.gitignore` und `agents.json` stellt `useInboxTurnState` in `ausgangslage.mjs` zurück).
 
@@ -149,3 +149,36 @@ Die Journey legt die Probe (`fixtures/erweiterungen/absturz-probe`) nach dem Öf
 3. „Dokumente“ in der Gliederung → das Fenster ist bedienbar, die Überschrift „Dokumente“ hat den Fokus.
 4. Minimap mit --safe-mode neu starten, Nordlicht öffnen → in der Statusleiste „ohne Erweiterungen“, einmal der Hinweis „Gestartet ohne Erweiterungen von Nutzern“; „Hilfe › Ohne Erweiterungen neu starten“ steht im Menü.
 5. „Einstellungen“, „Erweiterungen“ → die Zeile „Abgesicherter Start“ mit „Normal neu starten“, die Probe steht als „aus“.
+
+## 8. Den MCP-Endpunkt starten und stoppen
+
+Datei: `mcp-endpunkt-starten.e2e.mjs` (mcp-server/07)
+
+- **Auslöser:** In der Gruppe „MCP-Server“ (direkt nach „Erweiterungen“) einen Port wählen, „Starten“, danach „Stoppen“.
+- **Ergebnis:** Der Zustand steht als Wort da: „aus“, „läuft auf Port n“ mit der Adresse, „gestoppt“. Solange er läuft, nimmt der Hauptprozess auf `127.0.0.1` und dem Port Verbindungen an und das Feld „Port“ ist gesperrt; gestoppt ist der Port frei.
+- **Grenzen:** Der Hauptprozess bindet und gibt frei (TCP auf `127.0.0.1`), der Port aus `settings.json` über IPC, der gemeldete Zustand.
+
+Die Journey nimmt einen freien Port des Systems, damit parallele Teile nicht auf denselben treffen; `afterEach` stoppt den Endpunkt und stellt den Port auf die Vorgabe 47615. Was darunter liegt: Zustände, Knöpfe, Port, Token und Rückfrage (`tests/unit/renderer/src/components/mcp-server/McpEndpoint.test.ts`), Server, Clients und die letzten 200 Aufrufe (`tests/unit/renderer/src/components/mcp-server/SettingsMcpServer.test.ts`), Store, Einstellungen und Ruhe außerhalb der Gruppe (`tests/unit/renderer/src/components/settings/SettingsMcpServerGroup.test.ts`), Binden, Token und Überwachung im Hauptprozess (`tests/unit/main/mcp-endpoint/endpoint.test.ts`, `tests/unit/main/ipc/routes/mcp-endpoint.test.ts`).
+
+### Journey: Gestartet läuft der Endpunkt auf dem gewählten Port, gestoppt ist der Port wieder frei
+
+1. Umgebung Nordlicht öffnen, „Einstellungen“ im Ribbon, „MCP-Server“ in der Gliederung → die Überschrift „MCP-Server“ hat den Fokus, der Endpunkt steht als „aus“.
+2. Einen freien Port ins Feld „Port“ → der Port ist gemerkt, der Zustand bleibt „aus“.
+3. „Starten“ → „läuft auf Port n“ mit der Adresse; auf dem Port nimmt der Hauptprozess Verbindungen an.
+4. „Stoppen“ → „gestoppt“; der Port ist wieder frei, das Feld wieder änderbar.
+
+## 9. Den MCP-Eintrag im Projekt einrichten und entfernen
+
+Datei: `mcp-projekt-einrichten.e2e.mjs` (mcp-server/08)
+
+- **Auslöser:** In der Gruppe „MCP-Server“ unter „Im Projekt“ „Einrichten …“, den Diff bestätigen; danach „Entfernen …“ und bestätigen.
+- **Ergebnis:** Jeder eigene Eintrag steht mit seinem Zustand als Wort da: „nicht eingerichtet“, „eingerichtet“. Geschrieben wird erst nach der Bestätigung im Diff; `.mcp.json` enthält danach genau `minimap-extensions` und `minimap-inbox` (nur HTTP, Port, Token und Ordner über Variablen). Entfernen lässt ein leeres `mcpServers` stehen und die Datei selbst.
+- **Grenzen:** Der Hauptprozess liest und schreibt die Datei im Ordner der Umgebung (atomar, über den Port der Umgebungsdateien), die Umgebung des Fensters als Ordner, der Diff aus dem Hauptprozess.
+
+Die Journey löscht `.mcp.json` vorher und danach. Was darunter liegt: Eintrag, Zustände, Byte für Byte mit Tabs, CRLF und fremden Servern (`tests/unit/main/mcp-endpoint/project/mcp-json.test.ts`), `entry-modified`, `file-changed`, `file-invalid`, `write-failed` (`tests/unit/main/mcp-endpoint/project/setup.test.ts`), `folder-not-open` (`tests/unit/main/ipc/routes/mcp-project.test.ts`), Dialog, Abbrechen und neuer Diff nach einer Änderung (`tests/unit/renderer/src/components/mcp-server/McpProject.test.ts`, `tests/unit/renderer/src/components/settings/SettingsMcpServerGroup.project.test.ts`).
+
+### Journey: Eingerichtet nach dem Diff steht der Eintrag in .mcp.json, entfernt bleibt ein leeres mcpServers
+
+1. Umgebung Nordlicht öffnen, „Einstellungen“, „MCP-Server“ → unter „Im Projekt“ steht „.mcp.json“ mit „Datei fehlt“, beide Einträge „nicht eingerichtet“.
+2. „Einrichten …“ → der Diff „„.mcp.json“ anlegen?“; „Einrichten“ → beide „eingerichtet“, `.mcp.json` enthält genau die beiden Einträge.
+3. „Entfernen …“ → der Diff; „Entfernen“ → beide „nicht eingerichtet“, `.mcp.json` bleibt mit leerem `mcpServers`.

@@ -23,12 +23,14 @@ const follow = vi.fn()
 const source = { id: 'chats', search: () => [], open: () => undefined } satisfies SearchSource
 const status = { name: 'ProbeStatus' }
 const link = { name: 'ProbeLink' }
+const stdio = { name: 'ProbeStdio' }
 const probeRenderer = defineRendererPlugin(probe, {
   pages: {},
   followers: () => [{ follow }],
   searchSources: () => [source],
   statusItems: [status],
-  folderSettings: [link]
+  folderSettings: [link],
+  stdioSettings: [stdio]
 })
 
 describe('Behälter des Rahmens (erweiterungen/05)', () => {
@@ -41,6 +43,7 @@ describe('Behälter des Rahmens (erweiterungen/05)', () => {
     expect(slots.searchSources.flatMap((make) => make())).toEqual([source])
     expect(slots.statusItems).toEqual([status])
     expect(slots.folderSettings).toEqual([link])
+    expect(slots.stdioSettings).toEqual([stdio])
   })
 
   it('aus der Liste genommen: jeder Behälter ist leer', () => {
@@ -49,6 +52,7 @@ describe('Behälter des Rahmens (erweiterungen/05)', () => {
     expect(slots.searchSources).toEqual([])
     expect(slots.statusItems).toEqual([])
     expect(slots.folderSettings).toEqual([])
+    expect(slots.stdioSettings).toEqual([])
     expect(slots.sidebarLists).toEqual([])
     expect(slots.ribbonCounts).toEqual({})
   })

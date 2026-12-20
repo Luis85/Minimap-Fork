@@ -164,9 +164,9 @@ const prepareAgainAnswer = schemaOf<PrepareAgainAnswer>()(
   ])
 )
 
-export const reviewView = schemaOf<DiffView & { stamp?: string }>()(
+/** Die Zeilen eines Diffs; auch der Diff vor dem Schreiben einer Projektdatei (mcp-server/08). */
+export const diffView = schemaOf<DiffView>()(
   v.object({
-    stamp: v.exactOptional(patchStamp),
     binary: v.boolean(),
     hunks: v.array(
       v.object({
@@ -182,6 +182,10 @@ export const reviewView = schemaOf<DiffView & { stamp?: string }>()(
       })
     )
   })
+)
+
+export const reviewView = schemaOf<DiffView & { stamp?: string }>()(
+  v.object({ stamp: v.exactOptional(patchStamp), ...diffView.entries })
 )
 
 const reviewRequest = schemaOf<ReviewDiffRequest>()(

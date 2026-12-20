@@ -10,13 +10,14 @@ describe('Renderer-Teil der Inbox (erweiterungen/08)', () => {
     expect(page && 'load' in page).toBe(true)
   })
 
-  it('trägt in die Behälter des Rahmens bei: Liste, Zahl, Suche, Statusleiste, Ordner, Sessions, Profile', () => {
+  it('trägt in die Behälter des Rahmens bei: Liste, Zahl, Suche, Statusleiste, Ordner, stdio, Sessions, Profile', () => {
     expect(Object.keys(inboxRenderer.sidebarLists ?? {})).toEqual(['inbox'])
     expect(Object.keys(inboxRenderer.ribbonCount ?? {})).toEqual(['inbox'])
     expect(inboxRenderer.searchSources).toBeTypeOf('function')
     expect(inboxRenderer.followers).toBeTypeOf('function')
     expect(inboxRenderer.statusItems).toHaveLength(1)
     expect(inboxRenderer.folderSettings).toHaveLength(1)
+    expect(inboxRenderer.stdioSettings).toHaveLength(1)
     expect(inboxRenderer.sessionOverviewItems).toHaveLength(1)
     expect(inboxRenderer.capabilities?.['agent-directory']?.profiles).toBeTypeOf('function')
     expect('commands' in inboxRenderer).toBe(false)

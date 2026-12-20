@@ -33,6 +33,7 @@ function emptySlots() {
     searchSources: [],
     statusItems: [],
     folderSettings: [],
+    stdioSettings: [],
     sidebarLists: [],
     ribbonCounts: {},
     sessionOverviewItems: [],

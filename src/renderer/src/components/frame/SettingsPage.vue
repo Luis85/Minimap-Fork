@@ -16,6 +16,7 @@ import SettingsDocuments from '../settings/SettingsDocuments.vue'
 import SettingsExtensionsGroup from '../settings/SettingsExtensionsGroup.vue'
 import SettingsFolder from '../settings/SettingsFolder.vue'
 import SettingsGeneral from '../settings/SettingsGeneral.vue'
+import SettingsMcpServerGroup from '../settings/SettingsMcpServerGroup.vue'
 import SettingsProviders from '../settings/SettingsProviders.vue'
 import '../settings/settings.css'
 
@@ -29,7 +30,8 @@ const groups: Record<SettingsGroup, Component> = {
   documents: SettingsDocuments,
   providers: SettingsProviders,
   folder: SettingsFolder,
-  extensions: SettingsExtensionsGroup
+  extensions: SettingsExtensionsGroup,
+  'mcp-server': SettingsMcpServerGroup
 }
 </script>
 

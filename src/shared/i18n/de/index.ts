@@ -42,6 +42,7 @@ import { workflows } from './workflows'
 import { workspace } from './workspace'
 import { search } from './search'
 import { keyOverview } from './key-overview'
+import { mcpServer } from './mcp-server'
 import { corePlugins } from '../../plugins'
 import { messagesOf, withPlugins } from '../../plugins/registry'
 
@@ -98,6 +99,7 @@ const coreDe = {
   studio,
   search,
   keyOverview,
+  mcpServer,
   autopilot
 }
 
