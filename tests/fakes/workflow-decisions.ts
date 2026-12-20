@@ -4,7 +4,7 @@
  * Funktionen wie im Controller (`submitResponse`, `expireIfDue`, `closeInteraction`, `handOver`), das Urteil aus
  * dem echten Adapter `createWorkflowDecisions`.
  *
- * Steuerung: `answer(optionId)`, `custom(text)`, `decline()`, `close()`, `handOver()`, `expire()` (die Uhr springt
+ * Steuerung: `answer(optionId)`, `correct(optionId)` (ersetzt das jüngste Ergebnis), `custom(text)`, `decline()`, `close()`, `handOver()`, `expire()` (die Uhr springt
  * auf das Ablaufdatum), `calls` zählt die Abfragen.
  */
 import * as v from 'valibot'
@@ -26,6 +26,7 @@ export interface FakeDecisions {
   port: WorkflowDecisions
   calls: number
   answer(optionId: string): void
+  correct(optionId: string): void
   custom(text: string): void
   decline(): void
   close(): void
@@ -55,8 +56,8 @@ export function createFakeDecisions(environmentId: string, id = 'release-1'): Fa
   const owner = { environmentId, principal: 'claude:run-1', sessionId: sid('session-a') }
   let interaction = openInteraction(v.parse(interactionIdSchema, id), owner, request)
   const eventId = () => v.parse(interactionEventIdSchema, 'e' + String(++events))
-  function submit(kind: string, payload: Record<string, unknown>) {
-    const raw = { eventId: eventId(), version: interaction.version, kind, payload }
+  function submit(kind: string, payload: Record<string, unknown>, supersedes?: string) {
+    const raw = { eventId: eventId(), version: interaction.version, kind, payload, ...(supersedes && { supersedes }) }
     const result = submitResponse(interaction, raw, clock)
     if ('reason' in result) throw new Error('Antwort abgewiesen: ' + result.reason)
     interaction = result.interaction
@@ -70,6 +71,13 @@ export function createFakeDecisions(environmentId: string, id = 'release-1'): Fa
     },
     calls: 0,
     answer: (optionId) => submit('answer', { optionId }),
+    correct(optionId) {
+      const last = interaction.events.findLast((event) =>
+        ['answer', 'correction', 'custom_answer'].includes(event.kind)
+      )
+      if (!last) throw new Error('Kein Ergebnis zum Korrigieren')
+      submit('correction', { answer: { optionId } }, last.eventId)
+    },
     custom: (text) => submit('custom_answer', { text }),
     decline: () => submit('declined', {}),
     close() {

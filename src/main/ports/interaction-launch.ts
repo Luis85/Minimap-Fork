@@ -16,6 +16,11 @@ export interface InteractionRun {
   cwd: AbsolutePath
   sessionId: SessionId
   runId: string
+  /**
+   * Wer aufruft (agent-driven-interactions/41): `codex` für den Codex-Adapter, damit Empfänger und Besitz
+   * `codex:<Session>` heißen. Ohne Angabe der Aufrufer der Vorbereitung (native Claude-Läufe: `claude`).
+   */
+  principal?: string
 }
 
 /**

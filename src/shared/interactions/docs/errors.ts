@@ -202,5 +202,24 @@ export const QUICK_ERRORS: Readonly<Record<QuickTypeName, readonly QuickError[]>
     { path: '/payload/grants/<i>/resourceId', rule: 'known_option', when: 'answer names an unknown resource' },
     { path: '/payload/grants/<i>/access', rule: 'allowed_value', when: 'level other than none, read or write' },
     { path: '/payload/reason', rule: 'required', when: 'a level above none without a reason' }
+  ],
+  // Ticket 53: Architekturentscheidung; Inhalt beim Anlegen, Antwort im Ereignis.
+  adr: [
+    { path: '/content/subject', rule: 'required', when: 'no subject' },
+    { path: '/content/options', rule: 'too_few', when: 'fewer than two options: a decision needs an alternative' },
+    { path: '/content/options/<i>/id', rule: 'unique_ids', when: 'two options share an id' },
+    { path: '/content/options/<i>/cost', rule: 'required', when: 'option without its drawback' },
+    { path: '/content/options/<i>/cost', rule: 'not_empty', when: 'drawback without visible text' },
+    { path: '/content/model/version', rule: 'required', when: 'model without the version of its architecture page' },
+    {
+      path: '/content/document/path',
+      rule: 'invalid_value',
+      when: 'document outside an adr/ folder or a locked target'
+    },
+    { path: '/content/<id>', rule: 'unknown_field', when: 'a prefilled reason: the user gives it' },
+    { path: '/payload/optionId', rule: 'required', when: 'answer without a chosen option' },
+    { path: '/payload/optionId', rule: 'invalid_value', when: 'answer names no offered option' },
+    { path: '/payload/reason', rule: 'required', when: 'answer without a reason' },
+    { path: '/payload/reason', rule: 'invalid_value', when: 'reason without visible text' }
   ]
 }

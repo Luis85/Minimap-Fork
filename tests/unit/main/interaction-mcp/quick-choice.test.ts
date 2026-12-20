@@ -67,13 +67,14 @@ describe('Kurzformat choice über MCP', () => {
             'database',
             'failure',
             'impact',
-            'access'
+            'access',
+            'adr'
           ]
         }
       },
       additionalProperties: true
     })
-    expect(agent.client.getServerVersion()).toMatchObject({ name: 'minimap-interactions', version: '1.49.0' })
+    expect(agent.client.getServerVersion()).toMatchObject({ name: 'minimap-interactions', version: '1.52.0' })
   })
 
   it('legt aus nur requestKey und content eine blockierende Entscheidung an und meldet die Typen mit Handler', async () => {
@@ -113,7 +114,8 @@ describe('Kurzformat choice über MCP', () => {
         'database',
         'failure',
         'impact',
-        'access'
+        'access',
+        'adr'
       ],
       levels: ['quick', 'compose', 'custom']
     })

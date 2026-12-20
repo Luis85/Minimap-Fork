@@ -3,7 +3,8 @@
  * gezeigten Fassung baut eine Quelle Ziel und Inhalt, nie aus einem Entwurf im Rahmen und nie aus Text des Agenten,
  * den der Nutzer nicht gesehen hat. Heute die Fragerunde (Ticket 16): Markdown-Arten bekommen ihren Abschnitt aus
  * Schritten, Antworten und Katalogwörtern (`grilling-summary.ts`), eine Konfiguration die Werte der aktiven Antworten.
- * Weitere Quellen (Bericht 31, ADR 53, Stil 48) kommen als eigener Eintrag in `DRAFT_SOURCES` dazu.
+ * Weitere Quellen (Bericht 31, ADR 53) kommen als eigener Eintrag in `DRAFT_SOURCES` dazu; die Stilauswahl (48)
+ * schreibt ihre Designregeln nach `DESIGN.md`.
  *
  * Statt des Dokuments, das der Inhalt nennt, darf der Nutzer ein verknüpftes Ticket wählen (Ticket 19, 38): Dessen
  * Pfad gilt relativ zur Umgebung wie auf dem Board, nicht zum Arbeitsordner des Laufs. Ein Feature ist kein Ziel.
@@ -12,7 +13,7 @@
  * wenn der Inhalt schon beim Anlegen geprüft wurde.
  */
 import * as v from 'valibot'
-import type { AbsolutePath } from '../../shared/brands'
+import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../shared/brands'
 import type { DocumentDraft } from '../../shared/interactions/document-draft'
 import {
   fitsDocument,
@@ -27,8 +28,15 @@ import type { LinkTarget } from '../../shared/interactions/links'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import { grillingAnswersOf } from '../../shared/interactions/quick/grilling'
 import { grillingRecordOf, grillingValuesOf, type RecordWords } from '../../shared/interactions/quick/grilling-summary'
+import {
+  DESIGN_FILE,
+  sentStyleOf,
+  styleRuleLines,
+  type StyleRuleWords
+} from '../../shared/interactions/quick/style-rules'
 import type { TicketWords } from '../../shared/interactions/report-ticket'
 import { reportDraft } from './report-draft'
+import { adrDraft, type AdrDraftParts } from './adr-draft'
 
 export type DraftRefusal = Refusal<'unsupported' | 'conflict' | 'unauthorized' | 'unavailable'>
 
@@ -41,8 +49,12 @@ export interface PlacedDraft {
 /** Was eine Quelle braucht, um ihren Entwurf zu bauen. */
 interface DraftWords {
   record: RecordWords
+  /** Die Wörter der Designregeln einer Stilauswahl (Ticket 48); ohne nimmt die Quelle keine an. */
+  style?: StyleRuleWords
   /** Die Wörter des Folgeauftrags aus einem Bericht (Ticket 31). */
   report?: TicketWords
+  /** Wörter und Modellabfrage einer Architekturentscheidung (Ticket 53). */
+  adr?: AdrDraftParts
 }
 
 /**
@@ -77,7 +89,23 @@ const grillingDraft: DraftSource = (interaction, version, words, target) => {
   return { kind, path: document.path, key, lines: grillingRecordOf(frame, answers, words.record) }
 }
 
-const DRAFT_SOURCES: readonly DraftSource[] = [grillingDraft, reportDraft]
+/**
+ * Die beantwortete Stilauswahl (Ticket 48): ihre Designregeln als markierter Abschnitt in `DESIGN.md` des
+ * Arbeitsordners, oder im gewählten verknüpften Ticket. Das Ziel ist fest, nie ein Pfad des Agenten.
+ */
+const styleDraft: DraftSource = (interaction, version, words, target) => {
+  const sent = sentStyleOf(interaction, version)
+  if (sent === undefined) return undefined
+  if (sent === null) return refuse('conflict', '/version')
+  const path = target?.path ?? childEntry(ROOT_ENTRY, DESIGN_FILE)
+  if (!path || !words.style) return refuse('unavailable')
+  const kind = target ? kindOf(target) : 'spec'
+  if (kind === 'config') return refuse('unsupported', '/target')
+  const lines = styleRuleLines(sent.frame, sent.answer, words.style)
+  return { kind, path, key: `interaction:${interaction.id}`, lines }
+}
+
+const DRAFT_SOURCES: readonly DraftSource[] = [grillingDraft, reportDraft, adrDraft, styleDraft]
 
 /** Das Ziel noch einmal gegen Art und Sperrliste. */
 function targetProblem(draft: DocumentDraft): DraftRefusal | undefined {
