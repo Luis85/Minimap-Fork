@@ -74,6 +74,9 @@ const placeOf = (one: Annotation) => `${words.value.version(one.version)} · ${l
   display: grid;
   gap: 6px;
   min-width: 0;
+  /* Viele Markierungen drücken den Rahmen nicht weg: die Liste rollt selbst. */
+  max-height: 14rem;
+  overflow-y: auto;
 }
 
 .markers-title {
