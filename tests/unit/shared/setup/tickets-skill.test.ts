@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { LANGUAGES } from '@src/shared/i18n'
 import { checkSkill, readSkillMarker, SKILL_TARGETS, verifySkill } from '@src/shared/workflows/skill'
+import { readFrontmatter } from '@src/shared/workflows/skill/frontmatter'
 import { TICKETS_SKILL_ID, TICKETS_SKILL_NAME, ticketsSkill } from '@src/shared/setup/tickets-skill'
 
 const values = { project: 'Beispiel', tickets: '.scratch', agentFile: 'AGENTS.md' } as const
@@ -51,4 +52,20 @@ describe('Standard-Skill minimap-tickets (setup-onboarding/07)', () => {
     for (const text of [de, en]) expect(text).toContain('  - Beleg: <art> · <text> · <commit>')
     expect(de).not.toBe(en)
   })
+
+  it.each(LANGUAGES)(
+    'verträgt Anführungszeichen und Backslash im Ticket-Ordner und Zeilenumbrüche im Namen (%s)',
+    (language) => {
+      const odd = { project: 'Pro\nje"kt', tickets: 'ti"ck\\ets', agentFile: 'AGENTS.md' } as const
+      const files = ticketsSkill(language, odd)
+      const text = skillMd(files)
+      const description = readFrontmatter(text)?.entries.get('description')
+      expect(typeof description === 'string' && description.includes('ti"ck\\ets/')).toBe(true)
+      expect(text).toContain('`ti"ck\\ets/`')
+      expect(text).toContain('# Tickets in Pro je"kt\n')
+      expect(verifySkill(files)).toBe(true)
+      for (const target of SKILL_TARGETS)
+        expect(checkSkill({ files, target, folder: TICKETS_SKILL_NAME }).errors).toEqual([])
+    }
+  )
 })

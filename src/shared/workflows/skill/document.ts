@@ -28,7 +28,7 @@ const DISABLE_LINE = new RegExp('^' + DISABLE_KEY + ':')
  * werden Zeichen escaped, die YAML 1.1 als Zeilenumbruch liest oder nicht druckbar nennt, und ein `!`
  * neben einem Backtick, damit kein Befehlseinschub entsteht. Der gelesene Wert bleibt derselbe.
  */
-function yamlString(value: string): string {
+export function yamlString(value: string): string {
   return JSON.stringify(value).replace(
     /[\u007f-\u009f\u2028\u2029\ufeff]|!(?=`)|(?<=`{3}|~{3})!/g,
     (char) => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0')

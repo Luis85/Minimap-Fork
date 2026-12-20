@@ -7,7 +7,7 @@
  * gleiche Bytes.
  */
 import type { Language } from '../i18n'
-import { assembleSkill, splitFrontmatter, type SkillFile } from '../workflows/skill/document'
+import { assembleSkill, splitFrontmatter, yamlString, type SkillFile } from '../workflows/skill/document'
 import { readFrontmatter } from '../workflows/skill/frontmatter'
 import { content, fillPlaceholders } from './templates'
 
@@ -33,22 +33,34 @@ interface TicketsSkillValues {
   agentFile: 'AGENTS.md' | 'CLAUDE.md'
 }
 
-/** Die Dateien des Skills in der gewählten Sprache; beide Ziele bekommen dieselben Bytes. */
-export function ticketsSkill(language: Language, values: TicketsSkillValues): SkillFile[] {
-  const text = fillPlaceholders(content(language, TICKETS_SKILL_NAME), values).replace(
+/** Ein Wert innerhalb eines YAML-Strings in doppelten Anführungszeichen: `"` und `\` escaped, eine Zeile. */
+const inYamlString = (value: string): string => yamlString(value).slice(1, -1)
+
+/** Ein Wert im Text: eine Zeile, damit er keine Überschrift oder Liste zerreißt. */
+const inLine = (value: string): string => value.replace(/[\r\n\u2028\u2029]+/g, ' ')
+
+const filled = (text: string, values: TicketsSkillValues, escape: (value: string) => string): string =>
+  fillPlaceholders(text, { project: escape(values.project), tickets: escape(values.tickets) }).replace(
     /\{\{agentFile\}\}/g,
     values.agentFile
   )
-  const split = splitFrontmatter(text)
-  const description = readFrontmatter(text)?.entries.get('description')
+
+/**
+ * Die Dateien des Skills in der gewählten Sprache; beide Ziele bekommen dieselben Bytes. Die Werte
+ * kommen aus dem Ordner und dem Dialog: In der Frontmatter stehen sie escaped, im Text auf einer Zeile.
+ */
+export function ticketsSkill(language: Language, values: TicketsSkillValues): SkillFile[] {
+  const template = splitFrontmatter(content(language, TICKETS_SKILL_NAME))
+  const head = template && ['---', ...template.head, '---', ''].join('\n')
+  const description = head && readFrontmatter(filled(head, values, inYamlString))?.entries.get('description')
   // Eingebauter Inhalt: Fehlt die Beschreibung, ist die Datei kaputt, kein Fall zur Laufzeit.
-  if (!split || typeof description !== 'string') throw new Error(`tickets skill invalid: ${language}`)
+  if (!template || typeof description !== 'string') throw new Error(`tickets skill invalid: ${language}`)
   return assembleSkill({
     name: TICKETS_SKILL_NAME,
     description,
     metadata: { 'minimap-workflow': TICKETS_SKILL_ID, 'minimap-version': TICKETS_SKILL_VERSION },
     disableModelInvocation: false,
-    body: split.rest.replace(/^\n+/, ''),
+    body: filled(template.rest, values, inLine).replace(/^\n+/, ''),
     references: []
   })
 }
