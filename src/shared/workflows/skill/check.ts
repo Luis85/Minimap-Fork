@@ -4,7 +4,7 @@
  * (`minimap-tickets`, setup-onboarding/06). Die Hinweise entstehen aus den Notizen beim Erzeugen (29)
  * und einer Nachschau, was im Projekt da ist. Gründe aus geschlossenen Mengen, den Text bringt der Katalog.
  */
-import { normalised, SKILL_FILE, type SkillFile } from './document'
+import { normalised, SKILL_FILE, splitFrontmatter, type SkillFile } from './document'
 import { readFrontmatter, type Frontmatter } from './frontmatter'
 import { isSkillName } from './name'
 import type { SkillNote, SkillTarget } from './types'
@@ -115,8 +115,9 @@ const tooDeep = (path: string) => path.split('/').length > 2
  * Nutzers (Prompts, Befehle, S9); ein Link darin ist kein Verweis des Skills.
  */
 function linkTargets(skillMd: string): string[] {
+  const text = normalised(skillMd)
   let fence: string | undefined
-  return normalised(skillMd)
+  return (splitFrontmatter(text)?.rest ?? text)
     .split('\n')
     .filter((line) => {
       const next = fenceAfter(fence, line)
@@ -135,10 +136,10 @@ function fenceAfter(fence: string | undefined, line: string): string | undefined
   return marker[0] === fence[0] && marker.length >= fence.length ? undefined : fence
 }
 
-/** Die Linkziele einer Zeile außerhalb von Code in Backticks. */
+/** Die Linkziele einer Zeile außerhalb von Code in Backticks; `\]` (maskiert) schließt keinen Linktext. */
 function linksIn(line: string): string[] {
   const text = line.replace(/(`+).*?(?<!`)\1(?!`)/g, '')
-  return [...text.matchAll(/\]\(\s*(?:<([^>]*)>|([^)\s]+))/g)].map((link) => link[1] ?? link[2] ?? '')
+  return [...text.matchAll(/(?<!\\)(?:\\\\)*\]\(\s*(?:<([^>]*)>|([^)\s]+))/g)].map((link) => link[1] ?? link[2] ?? '')
 }
 
 function depthErrors(files: readonly SkillFile[], skillMd: string): SkillError[] {

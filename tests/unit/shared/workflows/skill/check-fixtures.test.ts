@@ -23,6 +23,18 @@ describe('Eigenschaft: was 29 erzeugt, besteht die Prüfung', () => {
     expect(check.writable).toBe(true)
   })
 
+  it('Links im Namen und in der Beschreibung des Workflows sperren nicht', () => {
+    const [, definition] = skillCases[0] ?? ['', {}]
+    const record = definition as { name: string; settings?: Record<string, unknown> }
+    const link = '[x](docs/a/b/c.md)'
+    const changed = { ...record, name: 'Name ' + link, settings: { ...record.settings, description: 'Prüft ' + link } }
+    for (const target of targets) {
+      const skill = build(changed, 'de', target)
+      expect(skill.files[0]?.text).toContain('docs/a/b/c.md')
+      expect(checkSkill({ files: skill.files, target, folder: skill.name }).errors).toEqual([])
+    }
+  })
+
   it('mindestens ein Skill im Ziel claude trägt disable-model-invocation', () => {
     const marked = skillCases.filter(([, definition]) =>
       build(definition, 'de', 'claude').files[0]?.text.includes('\ndisable-model-invocation: true\n')

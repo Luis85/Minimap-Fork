@@ -160,6 +160,13 @@ describe('checkSkill: Formfehler', () => {
     expect(checkSkill(input(assembleSkill(parts({ body })))).errors).toEqual([])
   })
 
+  it('Links in der Frontmatter und maskierte Klammern gelten nicht als Verweis', () => {
+    const files = assembleSkill(
+      parts({ description: 'Prüft [Doku](docs/a/b/c.md).', body: '# \\[x\\](docs/a/b/c.md)\n' })
+    )
+    expect(checkSkill(input(files)).errors).toEqual([])
+  })
+
   it('meldet mehrere Fehler zugleich', () => {
     const files = withHead(['name: "beispiel"', 'description: ""', 'hooks: "x"'])
     expect(reasons(checkSkill(input(files, { folder: 'anders' })))).toEqual([
