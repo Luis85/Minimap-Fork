@@ -1,6 +1,7 @@
 // Erzeugt aus src/shared/ (scripts/lib/extension-api-types.mjs); nicht von Hand ändern.
 import type { FileReason } from '../file-problem';
 import type { Language } from '../i18n';
+import type { SkillWriteReason } from '../workflows/skill/install';
 /** Das Kennzeichen der Einrichtung im Ordner. */
 export declare const SETUP_PATH: import("../brands").EntryPath;
 /** Die Fassung des Formats von `.minimap/setup.json`. */
@@ -87,8 +88,9 @@ export type SetupResult = {
 }
 /**
  * Ein Schritt schlug fehl. `created`: was schon angelegt ist. Es gibt keine
- * `setup.json`. Bei `error` entweder `fileReason`, der Grund des Datei-Ports
- * (die Oberfläche übersetzt ihn), oder `message`, der Text eines unerwarteten
+ * `setup.json`. Bei `error` entweder `fileReason`, der Grund des Datei-Ports,
+ * oder `skill`, der Grund der Skill-Ordner (setup-onboarding/07; beide
+ * übersetzt die Oberfläche), oder `message`, der Text eines unerwarteten
  * Fehlers (steht auch im Protokoll).
  */
  | {
@@ -96,6 +98,7 @@ export type SetupResult = {
     path: string;
     reason: SetupFailure;
     fileReason?: FileReason | undefined;
+    skill?: SkillWriteReason | undefined;
     message?: string | undefined;
     created: string[];
 };
