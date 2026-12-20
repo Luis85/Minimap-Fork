@@ -102,7 +102,8 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
     expect(ask(access, codex())).toEqual({ ok: true, level: 'see' })
     advance(15 * MINUTE - 1)
     expect(ask(access, codex())).toEqual({ ok: true, level: 'see' })
-    advance(1)
+    // Der Zeitgeber steht eine Millisekunde nach der Frist: Ein früher setTimeout beendet so nichts zu früh.
+    advance(2)
     expect(events.names()).toEqual(['access.requested', 'access.granted', 'access.ended'])
     expect(events.events[2]!.payload).toEqual({
       environment: U,
@@ -160,6 +161,26 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
     access.revoke(agent, U)
     for (const caller of sessions) expect(ask(access, caller)).toEqual({ reason: 'access-revoked', askable: false })
     expect(ask(access, sessions[0]!, 'view')).toEqual({ ok: true, level: 'view' })
+  })
+
+  it('derselbe Ordner in anderer Schreibweise ist derselbe Eintrag: Widerruf trifft ihn', () => {
+    preGranted = { '/v/': { 'client:codex-1': 'see' } }
+    const access = register()
+    access.grant(client, absolutePath('/u/'), 'see')
+    access.revoke(client, U)
+    access.revoke(client, V)
+    expect(ask(access, codex())).toEqual({ reason: 'access-revoked', askable: false })
+    expect(access.check({ caller: codex(V), required: 'see', environment: V, pageIncluded: true })).toEqual({
+      reason: 'access-revoked',
+      askable: false
+    })
+    expect(access.current()).toEqual([])
+  })
+
+  it('ein Ordner der Einstellung, der keiner ist, zählt nicht', () => {
+    preGranted = { '': { 'client:codex-1': 'see' } }
+    const access = register()
+    expect(access.current()).toEqual([])
   })
 
   it('Freigaben hängen an der Umgebung', () => {

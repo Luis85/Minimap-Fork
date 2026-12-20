@@ -28,12 +28,9 @@ export const clientIdSchema = v.pipe(
 )
 export type ClientId = v.InferOutput<typeof clientIdSchema>
 
-/** Über welchen Weg ein fremder Client kam; für die Anzeige, nicht für den Zugriff. */
-type CallerConnection = 'cli' | 'mcp-stdio' | 'mcp-http'
-
 export type Caller =
   | { kind: 'minimap-agent'; agentId: AgentId; sessionId?: SessionId; environment: AbsolutePath }
-  | { kind: 'external'; client: ClientId; connection: CallerConnection; environment: AbsolutePath }
+  | { kind: 'external'; client: ClientId; connection: string; environment: AbsolutePath }
 
 /** Woran eine Freigabe hängt: der Agent oder das Client-Token, nie eine Session. */
 export type AccessHolder = { kind: 'agent'; agentId: AgentId } | { kind: 'client'; clientId: ClientId }
