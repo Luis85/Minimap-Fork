@@ -32,3 +32,4 @@ Plan: Entscheidungen 7, 17. Heute `layouts.json` (`src/main/windows/layout-store
   - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments
+- 2026-12-20: Übergabe an den Autopilot.

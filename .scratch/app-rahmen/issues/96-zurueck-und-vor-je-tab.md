@@ -30,3 +30,4 @@ Plan: Entscheidung 8. Heute ein Verlauf je Fenster (`stores/view-history.ts`, `u
   - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments
+- 2026-12-20: Übergabe an den Autopilot.

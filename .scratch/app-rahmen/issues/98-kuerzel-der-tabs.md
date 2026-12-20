@@ -27,9 +27,7 @@ Plan: Entscheidungen 10, 24 und 25, Risiken „Mod+W“ und „Ctrl+Tab“. Regi
 - [ ] Cmd+T (macOS) bzw. Ctrl+T außerhalb des Terminals (Windows, Linux) öffnet einen neuen Workspace-Tab; im Terminal geht Ctrl+T an die CLI (Entscheidung 24)
   - Prüfung: standard · Unit-Test von `terminal-keys.ts` · manual
 - [ ] Mod+W schließt den aktiven Tab mit denselben Rückfragen wie ✕; beim letzten Tab verbirgt bzw. schließt es das Fenster wie heute
-  - Prüfung: critical · Nutzer bestätigt in der echten App unter Windows und macOS · manual
-- [ ] Ctrl+Tab unter macOS, Windows und Linux geprüft; ein Konflikt mit dem System steht mit Ersatzvorschlag im Kommentar
-  - Prüfung: critical · Nutzer prüft auf den drei Systemen · manual
+  - Prüfung: critical · Unit-Test der Menüvorlage und E2E für Tab und Fenster · manual
 - [ ] Vorher nachgeschlagen: welche Strg-Tasten Claude Code, Codex und Gemini im Terminal nutzen (Liste im Kommentar); ist eine der App-Tasten dort belegt, geht sie bei Fokus im Terminal an die CLI (Entscheidung 25)
   - Prüfung: standard · Liste im Kommentar mit Quellen · manual
 - [ ] Alle Befehle stehen unter „Gehe zu“ und in der Übersicht der Tastenkürzel; `docs/user-flows.md` nennt sie
@@ -38,3 +36,5 @@ Plan: Entscheidungen 10, 24 und 25, Risiken „Mod+W“ und „Ctrl+Tab“. Regi
   - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments
+- 2026-12-20: Prüfung von Hand nach dem Bau (Nutzer): Ctrl+Tab unter macOS, Windows und Linux (Fenstermanager), Mod+W am letzten Tab unter Windows und macOS. Ein Konflikt geht als neues Ticket zurück.
+- 2026-12-20: Übergabe an den Autopilot.

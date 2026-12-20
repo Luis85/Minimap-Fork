@@ -10,7 +10,7 @@ references:
 
 **Type:** task
 
-**Blocked by:** 93
+**Blocked by:** 93, 94
 
 **Status:** ready-for-agent
 
@@ -30,3 +30,4 @@ Plan: Tickets, Entscheidung 18 (zuletzt). Vorbild: „Feld verschieben …“ (a
   - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments
+- 2026-12-20: Übergabe an den Autopilot.

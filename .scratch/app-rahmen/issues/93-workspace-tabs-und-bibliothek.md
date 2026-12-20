@@ -34,3 +34,4 @@ Plan: Entscheidung 6. Heute `stores/workspace-library.ts` (`select`, `capture`, 
   - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments
+- 2026-12-20: Übergabe an den Autopilot.

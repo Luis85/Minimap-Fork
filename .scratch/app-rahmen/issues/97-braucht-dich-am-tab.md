@@ -32,3 +32,4 @@ Plan: Entscheidung 9; Regeln „The Word Beside the Colour“ in DESIGN.md, Ents
   - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments
+- 2026-12-20: Übergabe an den Autopilot.

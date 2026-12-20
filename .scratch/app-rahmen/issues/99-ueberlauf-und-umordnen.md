@@ -32,3 +32,4 @@ Plan: Entscheidungen 11, 12. Vorbild für Liste mit Suche: `WorkspaceSwitcher.vu
   - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments
+- 2026-12-20: Übergabe an den Autopilot.

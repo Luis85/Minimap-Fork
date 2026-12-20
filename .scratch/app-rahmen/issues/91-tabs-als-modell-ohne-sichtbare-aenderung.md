@@ -28,3 +28,4 @@ Plan: [Tabs im Hauptbereich](../specs/tabs.md), Entscheidungen 1, 3, 5, 15, Absc
   - Prüfung: standard · CI grün auf dem Commit · manual
 
 ## Comments
+- 2026-12-20: Übergabe an den Autopilot.
