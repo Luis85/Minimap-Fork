@@ -109,8 +109,9 @@
       { "from": "settings", "allow": ["page"] },
       { "from": "i18n", "allow": ["settings"] },
       { "from": "workflows", "allow": ["providers"] },
-      // Rückgabe, schnelle Abnahme und Hintergrundprüfungen lesen Worktrees, Laufjournal und Chat der Prüfung.
-      { "from": "workflow", "allow": ["agent-inbox", "git", "lifecycle", "page", "workflows"] },
+      // Rückgabe, schnelle Abnahme und Hintergrundprüfungen lesen Worktrees und Laufjournal; die Gespräche der Prüfung
+      // kommen über die Fähigkeit `review-threads`, nicht aus der Inbox (erweiterungen/27).
+      { "from": "workflow", "allow": ["git", "lifecycle", "page", "workflows"] },
       { "from": "studio", "allow": ["page", "providers"] },
       // Der Systemmonitor schickt seinen Stand über `publish` und endet mit dem Fensterbereich (systemmonitor/01);
       // die Terminals nennen ihm ihre Prozessbäume und wohin „Zeigen“ führt (systemmonitor/02). Sein Messen

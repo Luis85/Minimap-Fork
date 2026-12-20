@@ -36,6 +36,7 @@
       "src/renderer/src/agent-inbox/**",
       "src/renderer/src/components/agent-inbox/**",
       "src/renderer/src/composables/use-inbox-*.ts",
+      "src/renderer/src/stores/inbox.ts",
       "src/renderer/src/stores/inbox-*.ts",
       "tests/unit/shared/plugins/inbox.test.ts",
       "tests/unit/main/ipc/plugins/inbox.test.ts",
@@ -51,58 +52,6 @@
       "tests/web/plugins/inbox.ts"
     ],
     "except": [
-      {
-        "pattern": "src/renderer/src/agent-inbox/delivery-state.ts",
-        "why": "Zustellung einer Nachricht des Workflows liest der Kern (bis 27)"
-      },
-      {
-        "pattern": "src/renderer/src/agent-inbox/ipc.ts",
-        "why": "Store `inbox` des Kerns liest die Antworten (bis 27)"
-      },
-      {
-        "pattern": "src/renderer/src/agent-inbox/profiles.ts",
-        "why": "Agentenprofile für den Workflow-Inspektor (bis 27)"
-      },
-      {
-        "pattern": "src/renderer/src/agent-inbox/threads.ts",
-        "why": "Rückfragen und Prüf-Chats des Workflows (bis 27)"
-      },
-      {
-        "pattern": "src/renderer/src/components/agent-inbox/InboxAgentMark.vue",
-        "why": "Zeichen eines Agenten, auch im Workflow"
-      },
-      {
-        "pattern": "src/renderer/src/components/agent-inbox/InboxDeliveryDialog.vue",
-        "why": "Zustellung einer Nachricht des Workflows (bis 27)"
-      },
-      {
-        "pattern": "src/renderer/src/components/agent-inbox/InboxDeliveryStatus.vue",
-        "why": "Zustellung einer Nachricht des Workflows (bis 27)"
-      },
-      {
-        "pattern": "src/renderer/src/components/agent-inbox/InboxMessageDeliveries.vue",
-        "why": "Zustellung einer Nachricht des Workflows (bis 27)"
-      },
-      {
-        "pattern": "src/renderer/src/components/agent-inbox/InboxTranscriptDialog.vue",
-        "why": "Verlauf eines Prüf-Chats des Workflows (bis 27)"
-      },
-      {
-        "pattern": "src/renderer/src/stores/inbox-access.ts",
-        "why": "Zugang der Agenten, den der Kern liest (bis 27)"
-      },
-      {
-        "pattern": "src/renderer/src/stores/inbox-deferrals.ts",
-        "why": "Zurückgestellte Fragen, die der Kern liest (bis 27)"
-      },
-      {
-        "pattern": "src/renderer/src/stores/inbox-delivery.ts",
-        "why": "Zustellung einer Nachricht des Workflows (bis 27)"
-      },
-      {
-        "pattern": "src/renderer/src/stores/inbox-view.ts",
-        "why": "Ansicht der Chats, die der Kern liest (bis 27)"
-      },
       {
         "pattern": "tests/unit/main/app/workflow-actors.test.ts",
         "why": "Ersatz-Port der Inbox für die Zustellung des Workflows",

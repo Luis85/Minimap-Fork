@@ -11,12 +11,14 @@ import { agentDirectory } from './agent-directory'
 import type { CapabilitySpec, SideImpl } from './define'
 import { messageDelivery } from './message-delivery'
 import type { CapabilityName } from './names'
+import { reviewThreads } from './review-threads'
 import { worktreeView } from './worktree-view'
 
 export const capabilities = {
   'message-delivery': messageDelivery,
   'agent-directory': agentDirectory,
-  'worktree-view': worktreeView
+  'worktree-view': worktreeView,
+  'review-threads': reviewThreads
 } as const satisfies { readonly [N in CapabilityName]: CapabilitySpec<N> }
 
 type Catalog = typeof capabilities

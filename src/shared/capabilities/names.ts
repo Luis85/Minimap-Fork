@@ -6,7 +6,7 @@
  * diese Kern-Erweiterung die Fähigkeit liest (geplant: `design-studio.tabs`, erweiterungen/36); Nutzer-Erweiterungen
  * erklären keine eigenen (erweiterungen/38).
  */
-export const CAPABILITY_NAMES = ['message-delivery', 'agent-directory', 'worktree-view'] as const
+export const CAPABILITY_NAMES = ['message-delivery', 'agent-directory', 'worktree-view', 'review-threads'] as const
 
 export type CapabilityName = (typeof CAPABILITY_NAMES)[number]
 
@@ -17,7 +17,9 @@ export type CapabilityName = (typeof CAPABILITY_NAMES)[number]
 export const OFFERED_BY = {
   'message-delivery': 'core',
   'agent-directory': 'any',
-  'worktree-view': 'any'
+  'worktree-view': 'any',
+  // Nur Kern, auch nach erweiterungen/35 (erweiterungen/27, Entscheidung 5).
+  'review-threads': 'core'
 } as const satisfies Readonly<Record<CapabilityName, 'any' | 'core'>>
 
 export const isCapabilityName = (name: string): name is CapabilityName =>

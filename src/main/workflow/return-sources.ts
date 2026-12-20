@@ -90,14 +90,14 @@ async function captureChat(
   root: AbsolutePath,
   path: string
 ): Promise<ReturnSnapshot['chat']> {
-  const api = createReviewThreads(parts.registry, parts.appData, parts.inboxCoordinator)
-  const found = await api.reviewThread({ path }, sender)
+  const threads = parts.reviewThreads?.()
+  if (!threads) return null
+  const found = await createReviewThreads(parts.registry, parts.appData, threads).reviewThread({ path }, sender)
   if ('reason' in found) return null
   const { thread } = found
-  const messages = thread.chatId
-    ? (parts.returnSources?.inbox.current(root)?.threads.find((t) => t.id === thread.chatId)?.messages ?? null)
-    : []
-  return { ...thread, messages }
+  if (!thread.chatId) return { ...thread, messages: [] }
+  const read = await threads.messages({ root, chatId: thread.chatId }).catch(() => ({ reason: 'unavailable' as const }))
+  return { ...thread, messages: 'value' in read ? read.value : null }
 }
 
 export function returnSources(

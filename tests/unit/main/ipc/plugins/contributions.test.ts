@@ -66,18 +66,4 @@ describe('Beiträge je offenem Ordner beim Schalten (erweiterungen/07)', () => {
     expect(all.runningWorkOf('still')).toEqual([])
     expect(all.runningWorkOf('unbekannt')).toEqual([])
   })
-
-  it('die Gespräche der Prüfung kommen von der Erweiterung, die sie bietet; abgeschaltet keine', () => {
-    const all = createPluginContributions({ error: vi.fn() })
-    expect(all.reviewInbox()).toBeUndefined()
-    const reviewInbox = {
-      current: () => undefined,
-      reviewRoot: async () => ({ reason: 'unavailable' as const })
-    }
-    const added = all.add('inbox', { reviewInbox })
-
-    expect(all.reviewInbox()).toBe(reviewInbox)
-    added.dispose()
-    expect(all.reviewInbox()).toBeUndefined()
-  })
 })

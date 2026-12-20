@@ -34,6 +34,7 @@ import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import { inboxViewRoutes } from './inbox-view'
 import { createReviewThreads } from '../../workflow'
+import { inboxReviewRoutes, inboxReviewThreads } from './inbox-review'
 import type { AppRouter } from '../sender'
 
 function draftKey(root: AbsolutePath, threadId: string): string {
@@ -133,9 +134,12 @@ export function routeInbox(
     return postFromInbox({ context, snapshot: model.current(root), writer, coordinator, live, appData }, input)
   }
   const views = inboxViewRoutes(rootOf, registry, appData)
+  // Dieselbe Umsetzung, die die Inbox dem Workflow anbietet (erweiterungen/27).
+  const threads = inboxReviewThreads({ coordinator, model, data: appData })
   return router.area(inbox, {
     ...views,
-    ...createReviewThreads(registry, appData, coordinator, post),
+    ...createReviewThreads(registry, appData, threads),
+    ...inboxReviewRoutes(registry, appData, threads, post),
     async reviewRoles({ decision }, sender) {
       const context = registry.environmentOf(sender)?.path
       const failed = { reason: 'unavailable' } as const

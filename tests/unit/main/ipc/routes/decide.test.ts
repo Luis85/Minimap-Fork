@@ -10,9 +10,7 @@ import { routeWorkflow, type WorkflowParts } from '@src/main/ipc/routes/workflow
 import { createWorkflowReader } from '@src/main/workflow/read'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
-import { reviewLinks } from '@src/main/agent-inbox'
-import { createSerially } from '@src/main/workflow/board'
-import { message, snapshot, uid } from '@tests/fakes/inbox-snapshot'
+import { fakeReviewThreads, message, uid } from '@tests/fakes/review-threads'
 
 it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählte Entwürfe', async () => {
   const root = absolutePath('/test')
@@ -76,17 +74,14 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
   const prior = await history()
   if ('reason' in prior) throw Error(prior.reason)
   expect(prior.entries).toHaveLength(1)
-  const inbox = snapshot([message(1)])
+  // Ein gesendeter Prüfchat: Verknüpfung des Tickets mit dem Chat und seine Nachrichten (erweiterungen/27).
+  const chatMessages = [message(1)]
   const id = uid(2)
-  await reviewLinks(appData, id, createSerially()).send(
-    { path, recipient: 'agent:tester', body: 'Frage', requestId: uid(3) },
-    notes[0]!.id,
-    async () => ({ ok: true, id: message(1).threadId })
-  )
-  parts.inboxCoordinator = { reviewRoot: async () => ({ value: { root, id, context: root, checkout: null } }) }
+  const link = { threadId: notes[0]!.id, chatId: message(1).threadId }
+  const threads = fakeReviewThreads({ root, id, links: [{ path, link }], messages: { [link.chatId]: chatMessages } })
+  parts.reviewThreads = () => threads
   parts.returnSources = {
     sessions: async () => [],
-    inbox: { current: () => inbox },
     trees: { viewsOf: () => [], details: vi.fn(), reviewDiff: vi.fn(), reviewText: vi.fn() }
   }
   const next = text + '\n- [x] Dialog\n  - Beleg: test · OK · 123abcd\n'
@@ -133,7 +128,7 @@ it('verweigert fremde Notizen und veraltete Fassungen, übergibt nur ausgewählt
   expect(linked.text).toContain('(minimap-review:')
   expect(linked.text).not.toContain('Bitte nachsehen.')
   expect(linked.text).not.toContain('/test/')
-  inbox.threads[0]!.messages.push(message(4))
+  chatMessages.push(message(4))
   expect(await history()).toMatchObject({
     entries: [
       prior.entries[0],

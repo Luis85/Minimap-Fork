@@ -2,7 +2,7 @@
  * Haupt-Teil der Agent Inbox (erweiterungen/08, vorher `app/inbox-lifecycle.ts`): `provides` baut ihre Dienste aus
  * ihren Ports und Teilen des Kerns (`core`, erweiterungen/19) beim ersten Gebrauch, `routes` meldet ihre fünf Bereiche an, `contributes` gibt ihre Beiträge zu
  * Beenden, Hintergrund, Sessions, offenen Ordnern und Tray, `capabilities` die Zustellung des Workflows
- * (`message-delivery`, erweiterungen/26). Der Zusammenbau kennt die Inbox nicht mehr; was sie besitzt, endet mit ihrem
+ * (`message-delivery`, erweiterungen/26) und die Gespräche der Prüfung (`review-threads`, erweiterungen/27). Der Zusammenbau kennt die Inbox nicht mehr; was sie besitzt, endet mit ihrem
  * Bereich (Abschalten, Q11).
  */
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
@@ -20,6 +20,7 @@ import { createAppInbox } from './parts'
 import { serveInboxOverHttp } from './http'
 import type { McpEndpoint } from '../../../mcp-endpoint'
 import type { Settings } from '../../../settings'
+import { inboxReviewThreads } from '../../routes/inbox-review'
 import type { AppFiles } from '../../../host'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { AgentProvider } from '../../../ports/agent-provider'
@@ -190,16 +191,11 @@ function provideInbox(core: InboxCore, scope: PluginScope) {
     ownSessions: () => inboxDelivery.knownSessionIds(),
     environmentOpened,
     tray: () => entries && traySection(entries),
-    trayArrived: () => inboxBackground.trayArrived(),
-    // Die Gespräche der Prüfung für den Workflow; ohne Koordinator keine, wie ohne Inbox.
-    ...(inboxCoordinator && {
-      reviewInbox: {
-        current: (root: AbsolutePath) => services.inbox.current(root),
-        reviewRoot: (context: Parameters<typeof inboxCoordinator.reviewRoot>[0]) => inboxCoordinator.reviewRoot(context)
-      }
-    })
+    trayArrived: () => inboxBackground.trayArrived()
   } satisfies MainContributions
-  return { ...services, inboxBackground, contributions }
+  // Die Gespräche der Prüfung für den Workflow; ohne Koordinator führt die Inbox keine (`root` → `none`).
+  const reviewThreads = inboxReviewThreads({ coordinator: inboxCoordinator, model: services.inbox, data: core.appData })
+  return { ...services, inboxBackground, contributions, reviewThreads }
 }
 
 export const inboxMain = defineMainPlugin(inboxPlugin, {
@@ -236,11 +232,13 @@ export const inboxMain = defineMainPlugin(inboxPlugin, {
     ownSessions: ({ provided }) => provided.contributions.ownSessions(),
     environmentOpened: ({ provided }, root) => provided.contributions.environmentOpened(root),
     tray: ({ provided }) => provided.contributions.tray(),
-    trayArrived: ({ provided }) => provided.contributions.trayArrived(),
-    reviewInbox: ({ provided }) => provided.contributions.reviewInbox
+    trayArrived: ({ provided }) => provided.contributions.trayArrived()
   },
   // Die Fähigkeiten aus den Daten; der Stellvertreter startet die Inbox beim ersten Aufruf (erweiterungen/26).
-  capabilities: { 'message-delivery': ({ provided }) => inboxMessageDelivery(provided.inboxWriter) },
+  capabilities: {
+    'message-delivery': ({ provided }) => inboxMessageDelivery(provided.inboxWriter),
+    'review-threads': ({ provided }) => provided.reviewThreads
+  },
   // Vor dem Start liest die Startseite nur die Sessions aus den Journalen; die Inbox startet dafür nicht.
   idle: { ownSessions: (core) => idleSessions(core.ports.inboxJournal(core.appFiles.file), core.log) }
 })

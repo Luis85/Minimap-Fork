@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import { randomUUID } from 'node:crypto'
 import { inboxIdSchema } from '../../shared/agent-inbox/model'
-import { reviewQuestion, type ReviewQuestion } from '../../shared/agent-inbox/review-thread'
+import { reviewLink, type ReviewQuestion } from '../../shared/workflow/review-thread'
 import type {
   NewChatInput,
   SendChatMessage,
@@ -12,12 +12,8 @@ import { APP_FILES, type AppData } from '../ports/app-data'
 import { ticketLocation } from '../../shared/workflow/markdown'
 import { relativePath } from '../../shared/workflow/paths'
 
-const link = v.object({
-  threadId: inboxIdSchema,
-  chatId: v.optional(inboxIdSchema),
-  pending: v.optional(reviewQuestion),
-  last: v.optional(inboxIdSchema)
-})
+/** Die Verknüpfung des Workflows (`reviewLink`) und die zuletzt gesendete Nachricht. */
+const link = v.object({ ...reviewLink.entries, last: v.optional(inboxIdSchema) })
 type Link = v.InferOutput<typeof link>
 type Post = (input: NewChatInput | SendChatMessage) => Promise<ChatWriteResult>
 const file = APP_FILES.reviewChatLinks
