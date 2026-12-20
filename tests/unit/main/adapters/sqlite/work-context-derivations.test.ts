@@ -56,7 +56,8 @@ const rightOf = (section: string, role: 'private' | 'read', exported: boolean) =
 })
 const scope = (recipient: AgentRecipient | typeof user, at = 5000) => ({ recipient, at })
 
-describe('Ableitungen im Bestand (Ticket 64)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Ableitungen im Bestand (Ticket 64)', { timeout: 30_000 }, () => {
   let directory: string
   let path: string
   beforeEach(async () => {

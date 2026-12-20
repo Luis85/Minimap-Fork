@@ -3,6 +3,7 @@
  * (`ipc/routes/all.ts`). Jedes Teil hält seinen Zustand je Fenster und endet mit dessen Bereich.
  */
 import { createExplorerWatch, createFileSearch, createPreviewWatch, createTextSearch } from '../explorer'
+import { createEnvironmentFile } from '../environment'
 import { createBranchWatch, createCheckoutWatch } from '../git'
 import type { TextSearch } from '../ports/text-search'
 
@@ -14,6 +15,7 @@ export function explorerParts({ files, watcher, scopeOf, log, images, previewTic
   const checkouts = createCheckoutWatch()
   return {
     explorers: createExplorerWatch({ files, watcher, scopeOf, log }),
+    environmentFile: createEnvironmentFile({ files, watcher, scopeOf, log }),
     previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
     searches: createFileSearch(),
     texts: createTextSearch(textSearch),
