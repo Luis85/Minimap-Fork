@@ -164,7 +164,7 @@ export function valueFits(leaf: ComposeLeaf, value: unknown): boolean {
   if (leaf.kind === 'matrix') return matrixFits(leaf, value)
   if (leaf.kind === 'batch') return batchFits(leaf, value)
   if (leaf.kind === 'api') return apiFits(value)
-  if (leaf.kind === 'database') return columnFits(value)
+  if (leaf.kind === 'database') return columnFits(leaf, value)
   if (leaf.kind === 'impact') return impactRootFits(leaf.nodes, value)
   if (leaf.kind === 'impact-tests') return impactTestsFits(leaf.ids, value)
   if (leaf.kind === 'access') return accessFits(leaf, value)

@@ -53,6 +53,8 @@ interface Source {
   shape?: Json
   answer?: Json
   invalid: readonly unknown[]
+  /** Weitere Aufrufe der Fixture, die eine Zeile aus contract.json über `from` wachsen lassen kann. */
+  variants?: Readonly<Record<string, Source['request']>>
 }
 
 const architecture = { requestKey: 'example-architecture-1', content: { type: 'architecture', ...c4.model } }
@@ -86,7 +88,12 @@ const SOURCES = {
     invalid: grilling.invalid
   },
   report: { request: report.example, shape: report.short.content, invalid: report.invalid },
-  database: { request: database.example, answer: database.answer, invalid: database.invalid },
+  database: {
+    request: database.example,
+    answer: database.answer,
+    invalid: database.invalid,
+    variants: { declared: database.declared }
+  },
   failure: { request: failure.example, answer: failure.answer, invalid: failure.invalid },
   impact: { request: impact.example, answer: impact.answer, invalid: impact.invalid },
   access: { request: access.example, answer: access.answer, invalid: access.invalid }
@@ -110,18 +117,36 @@ function skeleton(value: unknown): unknown {
   return value
 }
 
-/** Füllt jede Liste am Pointer auf `count` Einträge; Kopien des ersten bekommen eine neue ID. */
-function grown(request: Source['request'], grow: Json): Json {
+/** Füllt jede Liste am Pointer auf `count` Einträge; Kopien des letzten bekommen eine neue ID oder einen neuen Namen. */
+function copyOf(entry: unknown, index: number): unknown {
+  if (!isRecord(entry)) return `${String(entry)}${index}`
+  const key = 'id' in entry ? 'id' : 'name'
+  return { ...entry, [key]: `${String(entry[key])}_${index}` }
+}
+
+/** Der Wert am Pointer ab `/content`. */
+const at = (content: Json, pointer: string): unknown =>
+  pointer
+    .split('/')
+    .slice(2)
+    .reduce<unknown>(
+      (into, key) => (Array.isArray(into) ? into[Number(key)] : isRecord(into) ? into[key] : undefined),
+      content
+    )
+
+/** Ein Inhalt aus contract.json: `grow` füllt Listen auf, `put` setzt einen Wert am Pointer. */
+function grown(request: Source['request'], grow: Json, put: Json): Json {
   const content: Json = structuredClone(request.content)
   for (const [pointer, count] of Object.entries(grow)) {
-    const list = pointer
-      .split('/')
-      .slice(2)
-      .reduce<unknown>((at, key) => (Array.isArray(at) ? at[Number(key)] : isRecord(at) ? at[key] : undefined), content)
+    const list = at(content, pointer)
     if (!Array.isArray(list) || typeof count !== 'number') throw new Error(`kein Pointer ${pointer}`)
-    const first: unknown = list[0]
-    for (let index = list.length; index < count; index++)
-      list.push(isRecord(first) ? { ...first, id: `${String(first['id'])}${index}` } : `${String(first)}${index}`)
+    const last: unknown = list.at(-1)
+    for (let index = list.length; index < count; index++) list.push(copyOf(last, index))
+  }
+  for (const [pointer, value] of Object.entries(put)) {
+    const parent = at(content, pointer.slice(0, pointer.lastIndexOf('/')))
+    if (!isRecord(parent)) throw new Error(`kein Pointer ${pointer}`)
+    parent[pointer.slice(pointer.lastIndexOf('/') + 1)] = value
   }
   return content
 }
@@ -133,7 +158,11 @@ function contentRows(type: QuickTypeName): Refused[] {
     .map((row) => ({ name: String(row['name']), sent: row['content'], path: String(row['path']), rule: '' }))
   const extra = rowsOf(extraOf(type)['invalid']).map((row) => ({
     name: String(row['name']),
-    sent: grown(sourceOf(type).request, isRecord(row['grow']) ? row['grow'] : {}),
+    sent: grown(
+      sourceOf(type).variants?.[String(row['from'])] ?? sourceOf(type).request,
+      isRecord(row['grow']) ? row['grow'] : {},
+      isRecord(row['put']) ? row['put'] : {}
+    ),
     path: String(row['path']),
     rule: ''
   }))

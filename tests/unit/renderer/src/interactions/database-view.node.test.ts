@@ -72,7 +72,7 @@ describe('Datenmodell im Rahmen', () => {
     ['Source', 'Ungültig'],
     ['1st', 'Ungültig']
   ])('nennt den Zustand des Namens %j als Wort', (name, word) => {
-    expect(columnStateWord(name, de.database)).toBe(word)
+    expect(columnStateWord(leaf, name, de.database)).toBe(word)
   })
 
   it('bietet TEXT und INTEGER sowie Pflicht und optional an, ohne Empfehlung', () => {
@@ -87,19 +87,22 @@ describe('Datenmodell im Rahmen', () => {
   })
 
   it('zeigt Beispieldaten mit dem Füllwert des Typs und ohne Pflicht NULL', () => {
-    expect(sampleDataset(proposalOf(chosen), 1240, de.database).rows).toEqual([
+    expect(sampleDataset(proposalOf(chosen), leaf, de.database).rows).toEqual([
       { rowId: '1', cells: [1, "''"] },
       { rowId: '2', cells: [2, "''"] },
       { rowId: '3', cells: [3, "''"] }
     ])
-    expect(sampleDataset(proposalOf({ ...chosen, type: 'INTEGER' }), 2, de.database).rows).toEqual([
+    expect(sampleDataset(proposalOf({ ...chosen, type: 'INTEGER' }), { ...leaf, rows: 2 }, de.database).rows).toEqual([
       { rowId: '1', cells: [1, '0'] },
       { rowId: '2', cells: [2, '0'] }
     ])
     const optional = proposalOf({ ...chosen, required: 'optional' })
     expect(fillWord(optional.fill)).toBe('NULL')
-    expect(sampleDataset(optional, 0, de.database).rows).toEqual([])
-    expect(sampleDataset(optional, 5, de.database).columns.map((column) => column.label)).toEqual(['id', 'source_name'])
+    expect(sampleDataset(optional, { ...leaf, rows: 0 }, de.database).rows).toEqual([])
+    expect(sampleDataset(optional, { ...leaf, rows: 5 }, de.database).columns.map((column) => column.label)).toEqual([
+      'id',
+      'source_name'
+    ])
   })
 
   it('sendet erst mit gültigem Namen, Typ und Pflicht; ein belegter Name sperrt', () => {

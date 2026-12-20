@@ -81,10 +81,11 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.32: access, Rechtevorschläge pro Rolle ohne Rechtevergabe (agent-driven-interactions/57);
  * 1.33: grilling mit Dokument der Übernahme `document.path` (agent-driven-interactions/16);
  * 1.34: Quizpool, Zeitgrenze, Widerspruch als request quiz_objection und Neubewertung (agent-driven-interactions/32);
- * 1.35: Beispiel und Fehlerfälle je Kurztyp in get_docs, `docs` in get_capabilities und Toolfehlern, knappe
+ * 1.37: database mit Spalten, Schlüsseln und Zieltabelle `targetTableId` (agent-driven-interactions/55);
+ * 1.38: Beispiel und Fehlerfälle je Kurztyp in get_docs, `docs` in get_capabilities und Toolfehlern, knappe
  *   Werkzeugbeschreibung (agent-driven-interactions/46).
  */
-const SERVER_VERSION = '1.35.0'
+const SERVER_VERSION = '1.38.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')

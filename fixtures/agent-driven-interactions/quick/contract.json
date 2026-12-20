@@ -1,5 +1,5 @@
 {
-  "_": "Vertragstest get_docs (agent-driven-interactions/46): je Kurztyp abgewiesene Antworten zum Beispiel der Fixture des Typs (Nutzlast = Antwort der Fixture mit `set` überschrieben und ohne `omit`) und weitere abgewiesene Inhalte, die die Fixture des Typs nicht hat (`grow`: Liste am Pointer auf so viele Einträge auffüllen).",
+  "_": "Vertragstest get_docs (agent-driven-interactions/46): je Kurztyp abgewiesene Antworten zum Beispiel der Fixture des Typs (Nutzlast = Antwort der Fixture mit `set` überschrieben und ohne `omit`) und weitere abgewiesene Inhalte, die die Fixture des Typs nicht hat (`grow`: Liste am Pointer auf so viele Einträge auffüllen, ausgehend vom Aufruf `from` der Fixture, sonst ihrem Beispiel; `put`: Wert am Pointer setzen).",
   "choice": {
     "answer": { "optionId": "pilot" },
     "invalidAnswers": [
@@ -156,7 +156,23 @@
       { "name": "fremder Datentyp", "set": { "type": "REAL" }, "path": "/payload/type", "rule": "allowed_value" },
       { "name": "Füllwert passt nicht", "set": { "fill": 0 }, "path": "/payload/fill", "rule": "invalid_value" }
     ],
-    "invalid": [{ "name": "51 Tabellen", "grow": { "/content/tables": 51 }, "path": "/content/tables", "rule": "too_many" }]
+    "invalid": [
+      { "name": "51 Tabellen", "grow": { "/content/tables": 51 }, "path": "/content/tables", "rule": "too_many" },
+      {
+        "name": "51 Spalten",
+        "from": "declared",
+        "grow": { "/content/tables/0/columns": 51 },
+        "path": "/content/tables/0/columns",
+        "rule": "too_many"
+      },
+      {
+        "name": "Spaltentyp über 63 Zeichen",
+        "from": "declared",
+        "put": { "/content/tables/0/columns/1/type": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT" },
+        "path": "/content/tables/0/columns/1/type",
+        "rule": "too_long"
+      }
+    ]
   },
   "failure": {
     "invalidAnswers": [
