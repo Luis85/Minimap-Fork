@@ -444,30 +444,3 @@ it('liefert bei abgebrochener CLI einen geschlossenen Fehlergrund', async () => 
   })
   await expect(run()).resolves.toEqual({ reason: 'unavailable' })
 })
-it('meldet die Überlegung vor dem Text als eigene Ereignisse mit Zeitpunkt (native-agent-sessions/56)', async () => {
-  const thinking = (event: object) => ({ type: 'stream_event', session_id: sessionId, event })
-  const { provider, connect, events } = setup(async (_args, _options, stdout) => {
-    stdout(
-      line(init) +
-        line(thinking({ type: 'content_block_start', content_block: { type: 'thinking', thinking: '' } })) +
-        line(thinking({ type: 'content_block_delta', delta: { type: 'thinking_delta', thinking: 'Plan' } })) +
-        line(thinking({ type: 'content_block_stop' })) +
-        line(delta) +
-        JSON.stringify(result)
-    )
-    return exit
-  })
-  await connect()
-  await provider.start(request)
-  await vi.waitFor(() => expect(events.at(-1)?.kind).toBe('completed'))
-  expect(events.map((e) => (e.kind === 'reasoning' ? 'reasoning:' + e.text : e.kind))).toEqual([
-    'started',
-    'reasoning:',
-    'reasoning:Plan',
-    'reasoning:',
-    'text-delta',
-    'completed'
-  ])
-  expect(events[1]).toMatchObject({ observedAt: expect.any(Number), runId: 'one' })
-  provider.dispose()
-})

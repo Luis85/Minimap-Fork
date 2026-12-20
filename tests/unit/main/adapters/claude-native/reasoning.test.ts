@@ -1,7 +1,12 @@
 import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { readOutput } from '@src/main/adapters/claude-native/output'
+import { nativeClaudeProvider } from '@src/main/adapters/claude-native'
+import type { Print } from '@src/main/adapters/claude-native/access'
 import { nativeSessionId } from '@src/shared/sessions/native-values'
+import { nativeOpen, nativeStart } from '@src/shared/sessions/native-provider'
+import { nativeEvent, type NativeEvent } from '@src/shared/sessions/native-session'
+import { help, probe } from './test-protocol'
 
 // Überlegung aus der Claude-CLI (native-agent-sessions/56). Der vollständige Block `thinking` mit
 // `signature` ist in fixtures/claude-data/lines.json belegt; `thinking_delta` folgt dem Streamingformat
@@ -92,4 +97,59 @@ describe('Überlegung der Claude-CLI', () => {
     for (const item of [init, thinkingStart, thinkingDelta('a'), stop, terminal]) output.read(line(item))
     expect(output.end(exit)).toEqual({ kind: 'completed' })
   })
+})
+
+it('meldet die Überlegung über den Anbieter als eigene Ereignisse mit Zeitpunkt vor dem Text', async () => {
+  const sessionId = session_id
+  const cli = { version: '2.1.346', help }
+  const auth = {
+    loggedIn: true,
+    email: 'user@example.org',
+    orgId: 'org',
+    authMethod: 'claude.ai',
+    apiProvider: 'firstParty',
+    subscriptionType: 'pro'
+  }
+  const turn = [
+    init,
+    thinkingStart,
+    thinkingDelta('Plan'),
+    stop,
+    textDelta('Antwort'),
+    { ...terminal, result: 'Antwort' }
+  ]
+  const print = vi.fn<Print>(async (args, _options, stdout) => {
+    if (probe(args, stdout, cli.version, cli.help)) return exit
+    stdout(args.includes('auth') ? JSON.stringify(auth) : turn.map(line).join(''))
+    return exit
+  })
+  const provider = nativeClaudeProvider(
+    {
+      id: 'linux',
+      printClaude: print,
+      claudeDir: () => '',
+      managedSettingsDir: () => '',
+      shellVariables: async () => ({})
+    },
+    { available: async () => true, permissions: async () => ({}) }
+  )
+  const events: NativeEvent[] = []
+  const connected = await provider.connection()
+  if (connected.state !== 'ready') throw new Error(connected.state)
+  await provider.open(v.parse(nativeOpen, { sessionId, accountId: connected.accountId, cwd: '/repo' }), (event) =>
+    events.push(v.parse(nativeEvent, event))
+  )
+  const config = { cwd: '/repo', model: 'sonnet', effort: null, profile: 'read-only' }
+  await provider.start(v.parse(nativeStart, { sessionId, runId: 'one', config, prompt: 'Text', references: [] }))
+  await vi.waitFor(() => expect(events.at(-1)?.kind).toBe('completed'))
+  expect(events.map((e) => (e.kind === 'reasoning' ? 'reasoning:' + e.text : e.kind))).toEqual([
+    'started',
+    'reasoning:',
+    'reasoning:Plan',
+    'reasoning:',
+    'text-delta',
+    'completed'
+  ])
+  expect(events[1]).toMatchObject({ observedAt: expect.any(Number), runId: 'one' })
+  provider.dispose()
 })
