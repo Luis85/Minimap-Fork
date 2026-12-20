@@ -176,4 +176,12 @@ describe('Gespräch der Prüfung über die Fähigkeit review-threads (erweiterun
     expect(result.chat).toMatchObject({ chatId, messages: null })
     expect(result.missing).toContain('chat')
   })
+
+  it('wirft der Anbieter beim Lesen des Chats, bleibt das Gespräch mit messages: null', async () => {
+    const threads = fakeReviewThreads({ root, links: [{ path: item.path, link }] })
+    const throwing = { ...threads, messages: () => Promise.reject(new Error('weg')) }
+    const result = await chatOf(partsWith(() => throwing))
+    expect(result.chat).toMatchObject({ chatId, messages: null })
+    expect(result.missing).toContain('chat')
+  })
 })

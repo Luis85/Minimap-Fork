@@ -45,7 +45,9 @@ async function chatClear({ parts, sender, root, ticket }: Verification) {
   if ('reason' in reply) return reply.reason === 'missing'
   if (reply.thread.pending) return false
   if (!reply.thread.chatId) return true
-  const read = await threads.messages({ root, chatId: reply.thread.chatId })
+  const read = await threads
+    .messages({ root, chatId: reply.thread.chatId })
+    .catch(() => ({ reason: 'unavailable' as const }))
   const messages = 'value' in read ? read.value : null
   if (!messages) return false
   const recipients = new Set(messages.flatMap((row) => row.to))

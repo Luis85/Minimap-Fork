@@ -317,3 +317,11 @@ Geändert:
 - `src/main/agent-inbox/{delivery-turn,handoff,jobs,mcp-write}.ts`
 
 Sie lesen den Katalog der Inbox (`t.inbox`, `t.inboxJobs`). Der Workflow importiert sie nicht. Der Kern bindet `src/main/agent-inbox/**` über `src/main/app/inbox-stdio.ts` ein, das Einzelprogramm `inbox` aus `scripts/package/inbox-entry.mjs`. Diese Dateien bekommt die Probe erst grün, wenn der Kern umgebaut wird, und dieser Umbau gehört nicht zu 27: Entweder zieht die Domäne der Inbox im Hauptprozess samt Adaptern in die Erweiterung, oder ihre Texte bleiben im Kern. `worktrees` und `system-monitor` sind grün.
+
+**Nacharbeit nach dem unabhängigen Review (Runde 1):**
+- `tests/lint/workflow-ohne-inbox.test.ts` löst jeden Import zum Pfad auf, relativ zur Datei. Das gilt für statische, Seiteneffekt- und dynamische Importe, auch in `defineAsyncComponent`. Damit fällt `from './inbox'` in `stores/review-chat.ts` auf. Der Katalog-Test fängt zusätzlich `m().inbox` und `messages().inbox`. Jede neue Form hat einen Probe-Fall. Die Datei ist in 27 neu und lag auf der Basis nicht, deshalb greift die Testregel hier nicht. Ihre `expect`-Zeilen rufen `broken` jetzt mit Datei auf.
+- Neu: `tests/unit/main/ipc/routes/review-root.test.ts` testet Offen 1 (a) und 2 (a) über die Routen. Ohne Anbieter und bei `none` liegen die Notizen im Fensterordner. Bei `unavailable` und `unresolved` landet keine Notiz im Fensterordner, und `reviewNotes`, `changeReviewNotes` und `returnHistory` antworten `unavailable`.
+- `quick-accept.test.ts`: Ohne Anbieter gibt die Schnellabnahme nicht frei (`confirm`). Wirft der Anbieter beim Lesen des Chats, bleibt es ebenfalls bei `confirm`. Auch ohne das neue `.catch` endet die Route bei `confirm`, der Fall unterscheidet also nicht. Unterscheiden tut der neue Fall in `return-sources.test.ts`: Dort bleibt das Gespräch mit `messages: null` stehen.
+- `quick-check.ts` und `return-sources.ts`: Ein Wurf von `threads.messages` zählt als `unavailable`.
+- `review-inbox.test.ts`: Ein Fall mit dem echten Anbieter und `snapshot([message(1)])` zeigt, dass die Nachrichten der Inbox im Chat der Rückgabe landen. Dafür bekommt `setup` den optionalen Parameter `current`; keine `expect`-Zeile ist geändert.
+- `inbox-review.ts`: Der Kopfkommentar sagt jetzt, dass die Datei zur Inbox gehört und kein Routen-Modul des Kerns ist.

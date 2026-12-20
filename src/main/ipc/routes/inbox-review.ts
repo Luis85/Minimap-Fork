@@ -7,6 +7,10 @@
  * `inboxReviewRoutes`: Rückfragen aus dem Prüfchat senden und verwerfen, Kanäle der Inbox (`inbox.ask-review`,
  * `inbox.discard-review`), die über ihre Verknüpfungen (`reviewLinks`) in ihre Chats schreiben. Der Workflow liest
  * nur; Wurzel und Kennung kommen aus derselben Umsetzung der Fähigkeit.
+ *
+ * Die Datei gehört zur Inbox (`scripts/quality/plugin-removal.json`, Muster `src/main/ipc/routes/inbox*.ts`) und ist
+ * kein Routen-Modul des Kerns. Sie liegt hier, weil die fallow-Grenze `ipc` nicht auf `core-plugin-main` zugreifen
+ * lässt; in den Teil-Ordner der Inbox zieht sie erst später.
  */
 import type { ChatWriteResult, NewChatInput, SendChatMessage } from '../../../shared/agent-inbox/chat-writes'
 import type { ImplOf } from '../../../shared/capabilities'

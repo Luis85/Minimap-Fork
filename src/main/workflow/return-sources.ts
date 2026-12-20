@@ -96,7 +96,7 @@ async function captureChat(
   if ('reason' in found) return null
   const { thread } = found
   if (!thread.chatId) return { ...thread, messages: [] }
-  const read = await threads.messages({ root, chatId: thread.chatId })
+  const read = await threads.messages({ root, chatId: thread.chatId }).catch(() => ({ reason: 'unavailable' as const }))
   return { ...thread, messages: 'value' in read ? read.value : null }
 }
 

@@ -219,3 +219,21 @@ it('übersieht Minimaps eigene Prüfartefakte im Worktree, aber keinen offenen C
   details.mockResolvedValue({ ...info, uncommitted: artifacts })
   expect(await route.call(workflow.quickAccept, request, sender)).toMatchObject({ ticket: { status: 'resolved' } })
 })
+
+it('gibt die Schnellabnahme ohne Anbieter der Gespräche nicht frei (erweiterungen/27)', async () => {
+  const { route, request, finish, sender, parts } = setup()
+  finish()
+  parts.reviewThreads = () => undefined
+  expect(await route.call(workflow.quickAccept, request, sender)).toEqual({ reason: 'confirm' })
+  parts.reviewThreads = () => fakeReviewThreads({ root, id: uid(1) })
+  expect(await route.call(workflow.quickAccept, request, sender)).toMatchObject({ ticket: { status: 'resolved' } })
+})
+
+it('wirft der Anbieter beim Lesen des Chats, bleibt die Schnellabnahme beim Dialog (erweiterungen/27)', async () => {
+  const { route, request, finish, sender, parts } = setup()
+  finish()
+  const link = { threadId: uid(3), chatId: uid(900) }
+  const threads = fakeReviewThreads({ root, id: uid(1), links: [{ path, link }] })
+  parts.reviewThreads = () => ({ ...threads, messages: () => Promise.reject(new Error('weg')) })
+  expect(await route.call(workflow.quickAccept, request, sender)).toEqual({ reason: 'confirm' })
+})
