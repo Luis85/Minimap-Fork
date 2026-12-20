@@ -68,6 +68,10 @@ describe('Architekturentscheidung im Rahmen', () => {
     const technical = JSON.parse(technicalOf(itemOf(adr.bound.content, adr.answer))!)
     expect(technical).toEqual({ kind: 'answer', version: 1, payload: adr.answer })
   })
+  it('zeigt eine unberührte Wiedervorlage in den technischen Daten als leeren Text, wie der Host sie bekommt', () => {
+    const technical = JSON.parse(technicalOf(itemOf(adr.bound.content, { optionId: 'lib', reason: 'Weil' }))!)
+    expect(technical.payload).toEqual({ optionId: 'lib', reason: 'Weil', revisit: '' })
+  })
 
   it('beschriftet die Felder aus dem Katalog', () => {
     const item = itemOf(adr.bound.content)
