@@ -74,6 +74,8 @@ export interface PluginSlots {
   readonly dialogs: readonly object[]
   /** Hinweise an einem Ticket in Board, Details und Kopie; sie bekommen `ticket` mit `worktree`. */
   readonly ticketHints: readonly object[]
+  /** Hinweise an einem Feature im Kopf seines Boards; sie bekommen `feature` mit `id`. */
+  readonly featureHints: readonly object[]
   /** Die Ansicht eines Worktrees: die der ersten Erweiterung, die eine bietet. */
   readonly worktreeView: WorktreeViewParts | undefined
   /** Die Teile des nativen Chats: die der ersten Erweiterung, die welche bietet. */
@@ -98,6 +100,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     paneKinds: list.flatMap((one) => one.paneKinds),
     dialogs: list.flatMap((one) => one.dialogs),
     ticketHints: list.flatMap((one) => one.ticketHints),
+    featureHints: list.flatMap((one) => one.featureHints),
     worktreeView: list.find((one) => one.worktreeView)?.worktreeView,
     nativeChat: list.find((one) => one.nativeChat)?.nativeChat,
     terminalSession: list.find((one) => one.terminalSession)?.terminalSession

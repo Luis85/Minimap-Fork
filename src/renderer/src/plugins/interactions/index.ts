@@ -12,9 +12,12 @@ import NativeInteractionList from '../../components/interactions/NativeInteracti
 import NativeInteractionRequest from '../../components/interactions/NativeInteractionRequest.vue'
 import InteractionsFolderSetting from '../../components/interactions/InteractionsFolderSetting.vue'
 import TerminalDecisionEntry from '../../components/interactions/TerminalDecisionEntry.vue'
+import TicketDecisionsHint from '../../components/interactions/TicketDecisionsHint.vue'
+import FeatureDecisionsHint from '../../components/interactions/FeatureDecisionsHint.vue'
 import { useDecisionEntry } from '../../composables/use-decision-entry'
 import { openTerminalLink } from '../../composables/use-terminal-decisions'
 import { useInteractionsStore } from '../../stores/interactions'
+import { useInteractionLinksStore } from '../../stores/interaction-links'
 import { defineRendererPlugin } from '../define'
 
 export const interactionsRenderer = defineRendererPlugin(interactionsPlugin, {
@@ -22,13 +25,17 @@ export const interactionsRenderer = defineRendererPlugin(interactionsPlugin, {
   // „Gehe zu → Nächste Entscheidung“ (Ticket 07); dieselbe Fabrik hört im Bereich der Erweiterung auf neu
   // eintreffende Entscheidungen der aktiven Session (`useDecisionEntry`).
   commands: { 'next-decision': () => useDecisionEntry().next },
-  // Die Custom-Fragen der Umgebung für die Übersicht und „Entscheidungen“.
-  followers: () => [useInteractionsStore()],
+  // Die Custom-Fragen der Umgebung für die Übersicht und „Entscheidungen“, dazu ihre Verknüpfungen von Hand mit
+  // Feature und Ticket (Ticket 19).
+  followers: () => [useInteractionsStore(), useInteractionLinksStore()],
   overviewButtons: [DecisionsButton],
   // Interaktionen im nativen Chat und „Interaktiv darstellen“ im Plus-Menü (native-agent-sessions/47).
   nativeChat: { block: NativeInteractionBlock, items: NativeInteractionList, composer: NativeInteractionRequest },
   // Ein, Aus oder wie für alle Ordner, in „Dieser Ordner“ der Einstellungen (Ticket 10).
   folderSettings: [InteractionsFolderSetting],
+  // Die Entscheidungen an Ticket und Feature im Board (Ticket 19).
+  ticketHints: [TicketDecisionsHint],
+  featureHints: [FeatureDecisionsHint],
   // Verweise im Terminal und der Eintrag im Sessionkopf einer Terminal-Session (Ticket 34).
   terminalSession: { header: TerminalDecisionEntry, openLink: openTerminalLink }
 })

@@ -62,7 +62,8 @@ describe('Verknüpfungen mit Feature und Ticket (Ticket 19)', () => {
 
   it('nimmt ein Feature nur als Ordnernamen an', () => {
     expect(v.is(linkTargetSchema, { kind: 'feature', feature: 'agent-driven-interactions' })).toBe(true)
-    for (const feature of ['', '..', 'a/b', 'a\\b']) expect(v.is(linkTargetSchema, { kind: 'feature', feature })).toBe(false)
+    for (const feature of ['', '..', 'a/b', 'a\\b'])
+      expect(v.is(linkTargetSchema, { kind: 'feature', feature })).toBe(false)
   })
 
   it('liest Gespeichertes geprüft: Ungültiges und Doppeltes fällt weg, höchstens die Obergrenze', () => {
