@@ -9,6 +9,7 @@
  */
 import * as v from 'valibot'
 import { checkCapability, type CheckScope } from './check-tab'
+import type { Session } from '../session'
 import { isStudioId } from './ids'
 
 export const DEV_TOOL_NAMES = ['open_dev_browser', 'dev_status', 'dev_close'] as const
@@ -77,5 +78,24 @@ export interface DevView {
   expiresAt?: string | undefined
 }
 
-/** Der Dev-Browser je Anbieter: dieselbe Fähigkeit „MCP“ wie der Prüftab (N15), mit demselben Grund. */
-export const devBrowserCapability = checkCapability
+/** Warum der Einstieg des Nutzers (Terminal, Interaktionsrahmen) kein Ziel hat. */
+export const DEV_TARGET_REASONS = ['no-prototype', 'ambiguous-prototype', 'foreign-session', 'no-environment'] as const
+export type DevTargetProblem = (typeof DEV_TARGET_REASONS)[number]
+
+/**
+ * Ob der Agent der Session den Dev-Browser über den Server „studio“ bedienen kann, nach seinem Anbieter: dieselbe
+ * Fähigkeit „MCP“ wie der Prüftab (N15), mit demselben Grund. Ob die Session aus dem Studio gestartet ist, weiß erst
+ * das Gateway; ohne Werkzeug fehlt es dem Agenten einfach. Claude nativ hat die eigene Vorschau (N47).
+ */
+export function devProviderCapability(session: Partial<Pick<Session, 'kind' | 'providerId'>>) {
+  const instance = session.providerId ?? 'claude'
+  const provider =
+    instance === 'antigravity'
+      ? 'antigravity'
+      : session.kind === 'native'
+        ? 'claude-native'
+        : instance === 'claude'
+          ? 'claude-terminal'
+          : 'codex'
+  return checkCapability(provider, { kind: 'tool' })
+}

@@ -5,6 +5,7 @@
  * `target` ist der Einstieg des Nutzers aus Terminal und Interaktionsrahmen: dasselbe Ziel aus dem Register.
  */
 import * as v from 'valibot'
+import { DEV_TARGET_REASONS } from '../studio/dev-browser'
 import { isStudioId } from '../studio/ids'
 import { prototypeSourceSchema } from '../studio/source'
 import { event, nothing, request } from './define'
@@ -18,9 +19,6 @@ const prototypeId = v.pipe(
 
 /** Was das Fenster auf `show` meldet. */
 export const DEV_SHOWN = ['shown', 'draft-open', 'failed'] as const
-
-/** Warum der Einstieg des Nutzers kein Ziel hat. */
-export const DEV_TARGET_REASONS = ['no-prototype', 'ambiguous-prototype', 'foreign-session', 'no-environment'] as const
 
 export const studioDev = {
   show: event('studio-dev.show', v.object({ view, prototypeId, source: prototypeSourceSchema })),
