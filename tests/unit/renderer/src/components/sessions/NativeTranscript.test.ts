@@ -104,3 +104,18 @@ it('zeigt HTML als Text und lädt weder Bilder noch aktiviert es Links', async (
   expect(api.preview.documentImage).not.toHaveBeenCalled()
   wrapper.unmount()
 })
+
+it('hält auch beim Streamen angehängte Blöcke inert (native-agent-sessions/55)', async () => {
+  const first = '![Foto](https://example.org/a) [Web](https://example.org)\n\nmehr'
+  const { wrapper, api } = mountWithApp(NativeTranscript, {
+    props: { rows: [{ id: 'a', kind: 'assistant' }], texts: new Map([['a', first]]), ready: false }
+  })
+  await wrapper.setProps({ texts: new Map([['a', first + '\n\n[Zwei](https://example.net) ![Bild](x.png)\n\nnoch']]) })
+  await flushPromises()
+  expect(wrapper.findAll('.answer a').map((link) => link.text())).toEqual(['Web', 'Zwei'])
+  expect(wrapper.find('img, [href], [data-image-source]').exists()).toBe(false)
+  expect(wrapper.get('.rest').text()).toBe('noch')
+  expect(api.preview.externalImage).not.toHaveBeenCalled()
+  expect(api.preview.documentImage).not.toHaveBeenCalled()
+  wrapper.unmount()
+})

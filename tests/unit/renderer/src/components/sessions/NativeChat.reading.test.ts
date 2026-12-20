@@ -351,3 +351,28 @@ it('setzt beim Streamen fertige Blöcke, ohne Folgen ans Ende, Auswahl, Suche od
   expect(answer.find('.rest').exists()).toBe(false)
   expect(said).toEqual(['Neuer Beitrag'])
 })
+
+it('merkt den Lesepunkt in einer laufenden Antwort an ihrer Zeile, auch wenn Blöcke darin fertig werden', async () => {
+  const layout: Record<string, number> = { a2: 110 }
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const row = this.dataset['row']
+    const top = row ? (layout[row] ?? -1000) - (this.closest('.history')?.scrollTop ?? 0) : 0
+    return { top, bottom: top + 290, left: 0, right: 0, width: 0, height: 290, x: 0, y: top } as DOMRect
+  })
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(3000)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+  conversations[first] = running
+  let wrapper = await open()
+  const history = wrapper.get('.history')
+  history.element.scrollTop = 160
+  await history.trigger('scroll')
+  emit({ ...delta, text: '\n\n# Titel\n\n- eins\n\nWeiter', sequence: 3 })
+  await flushPromises()
+  expect(history.get('article.assistant h1').text()).toBe('Titel')
+  expect(history.element.scrollTop).toBe(160)
+  close()
+
+  layout['a2'] = 300
+  wrapper = await open()
+  expect(wrapper.get('.history').element.scrollTop).toBe(350)
+})
