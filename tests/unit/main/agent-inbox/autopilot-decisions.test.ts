@@ -66,7 +66,7 @@ function setup() {
   const port: WorkflowDecisions = {
     verdict: vi.fn(
       async (environment, id, release) =>
-        (await books.get(id)?.port.verdict(environment, id, release)) ?? { kind: 'open', cause: 'missing' }
+        (await books.get(id)?.port.verdict(environment, id, release)) ?? ({ kind: 'open', cause: 'missing' } as const)
     )
   }
   let available = true
@@ -207,6 +207,18 @@ describe('Autopilot-Lauf wartet auf eine benannte Entscheidung', () => {
     await service.tick(root)
     expect(phase(first)).toBe('resumed')
     expect(sessions.resume).toHaveBeenCalledOnce()
+  })
+
+  it('versucht nach einem unbestätigten Stoppen nichts weiter', async () => {
+    const { store, sessions, book, make, free, phase } = setup()
+    store.add(String(root), decisionRun(first, 'release-1'))
+    vi.mocked(sessions.stop).mockResolvedValue(false)
+    free(first)
+    book('release-1').answer('yes')
+    for (let i = 0; i < 3; i++) await make().tick(root)
+    expect(phase(first)).toBe('uncertain')
+    expect(sessions.stop).toHaveBeenCalledTimes(1)
+    expect(sessions.resume).not.toHaveBeenCalled()
   })
 
   it('folgt der Umgebung im Takt und endet mit dem Disposable', async () => {

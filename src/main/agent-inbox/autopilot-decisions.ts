@@ -66,39 +66,35 @@ function confirmedStop(run: AutopilotDecisionRun, observed: BackgroundState): bo
 export function createAutopilotDecisions(deps: Dependencies) {
   const { runs, sessions } = deps
 
+  /** Merkt den Halt vor und stoppt die Session nur, wenn sie danach noch frei ist; sonst zurück nach `active`. */
   async function holdFree(root: AbsolutePath, run: AutopilotDecisionRun, attachId: AttachId, live: () => boolean) {
-    if (!(await runs.update(root, run, { phase: 'holding', stoppedId: attachId }))) return
     const holding = { ...run, phase: 'holding' as const, stoppedId: attachId }
-    const fresh = await sessions.inspect(root, asQuestion(holding))
-    if (!live() || fresh.state !== 'free' || fresh.attachId !== attachId) {
-      await runs.update(root, holding, { phase: 'active', stoppedId: undefined })
-      return
-    }
-    if (!(await sessions.stop(asQuestion(holding), attachId).catch(() => false)))
-      await runs.update(root, holding, { phase: 'uncertain' })
+    if (!(await runs.update(root, run, { phase: holding.phase, stoppedId: attachId }))) return
+    const observed = await sessions.inspect(root, asQuestion(holding))
+    const stillFree = live() && observed.state === 'free' && observed.attachId === attachId
+    const stopped = stillFree && (await sessions.stop(asQuestion(holding), attachId).catch(() => false))
+    if (!stopped)
+      await runs.update(root, holding, stillFree ? { phase: 'uncertain' } : { phase: 'active', stoppedId: undefined })
+  }
+
+  /** Setzt mit der Freigabe fort; sie steht vor dem Prozessstart im Speicher (`resuming`). */
+  async function resume(root: AbsolutePath, run: AutopilotDecisionRun, released: Released, live: () => boolean) {
+    const resuming = { ...run, phase: 'resuming' as const, released }
+    if (!(await runs.update(root, run, { phase: resuming.phase, released }))) return
+    const sending = asQuestion(resuming, deps.body(run, released))
+    const observed = await sessions.inspect(root, sending)
+    const ready = live() && confirmedStop(run, observed)
+    const continued = ready && (await sessions.resume(root, sending, live).catch(() => false))
+    await runs.update(root, resuming, { phase: continued ? 'resumed' : 'uncertain' })
   }
 
   async function decide(root: AbsolutePath, run: AutopilotDecisionRun, live: () => boolean) {
     const port = deps.decisions()
     if (!port) return
-    const read = await port.verdict(root, run.interactionId, run.release)
-    const verdict = unspent(read, run.spent ?? [])
+    const verdict = unspent(await port.verdict(root, run.interactionId, run.release), run.spent ?? [])
     if (!live() || verdict.kind === 'open') return
-    if (verdict.kind === 'refused') {
-      await runs.update(root, run, { phase: 'refused', refused: verdict.cause })
-      return
-    }
-    const released = { eventId: verdict.eventId, version: verdict.version }
-    // Vor dem Prozessstart speichern: Ein Absturz darf den Lauf kein zweites Mal fortsetzen.
-    if (!(await runs.update(root, run, { phase: 'resuming', released }))) return
-    const sending = asQuestion({ ...run, phase: 'resuming', released }, deps.body(run, released))
-    const fresh = await sessions.inspect(root, sending)
-    const continued =
-      live() &&
-      fresh.state === 'stopped' &&
-      fresh.attachId === run.stoppedId &&
-      (await sessions.resume(root, sending, live).catch(() => false))
-    await runs.update(root, { ...run, phase: 'resuming', released }, { phase: continued ? 'resumed' : 'uncertain' })
+    if (verdict.kind === 'refused') await runs.update(root, run, { phase: 'refused', refused: verdict.cause })
+    else await resume(root, run, { eventId: verdict.eventId, version: verdict.version }, live)
   }
 
   async function advance(root: AbsolutePath, run: AutopilotDecisionRun, live: () => boolean) {
@@ -145,5 +141,3 @@ export function createAutopilotDecisions(deps: Dependencies) {
     }
   }
 }
-
-export type AutopilotDecisions = ReturnType<typeof createAutopilotDecisions>
