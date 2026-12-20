@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { effectScope, isReactive, isRef, watch } from 'vue'
 import { parse } from 'valibot'
 import { useNativeStream } from '@src/renderer/src/composables/use-native-stream'
-import { nativeEvent, type NativeEvent } from '@src/shared/sessions/native-session'
+import { nativeEvent } from '@src/shared/sessions/native-session'
 
 const sessionId = '75cc9116-cc41-48df-a12e-8daf5cd164a1'
 const config = { cwd: '/repo', model: 'm', profile: 'read-only', effort: null }
