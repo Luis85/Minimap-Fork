@@ -126,11 +126,17 @@ describe('Stilauswahl über eine neue Fassung (Lücke aus 47)', () => {
     expect(carryDraft(first, changed, { version: 1, values })).toEqual({ version: 2, values, recheck: ['values'] })
   })
 
-  it('verwirft den Entwurf, wenn seine Richtung fehlt', () => {
+  // Ticket 48: Statt den Entwurf samt Fixierungen zu verwerfen, wechselt er auf die erste Richtung; fixierte Werte,
+  // Bezug und Kommentar bleiben, und der Entwurf ist zur erneuten Prüfung markiert.
+  it('setzt den Entwurf auf die erste Richtung um, wenn seine Richtung fehlt, und behält die Fixierungen', () => {
     const changed = next(first, (content) => {
       content['directions'] = (content['directions'] as Json[]).filter((item) => item['id'] !== 'journal')
     })
-    expect(carryDraft(first, changed, { version: 1, values })).toBeUndefined()
+    expect(carryDraft(first, changed, { version: 1, values })).toEqual({
+      version: 2,
+      values: { ...style.answer, directionId: 'studio', layout: 'dashboard', typeface: 'sans', density: 'normal' },
+      recheck: ['values']
+    })
   })
 })
 
