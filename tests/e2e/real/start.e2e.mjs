@@ -8,7 +8,6 @@ import { byRole, expect, find, inPage, Key, keys, restartApp, test, waitUntil, e
 import { host } from '../support/driver.mjs'
 import { expectMainError } from '../support/logged-errors.mjs'
 import { openProject } from '../support/project-window.mjs'
-import { expectMainError } from '../support/logged-errors.mjs'
 
 const claudeDir = join(e2eRoot, 'claude')
 
