@@ -9,8 +9,13 @@ Die Oberfläche gibt es auf Deutsch und Englisch (`src/shared/i18n/`). `_English
 **Umgebung**:
 Ein einzelner Projektordner, den die App öffnet. Ein App-Fenster zeigt genau eine Umgebung.
 Im sichtbaren Text der Oberfläche heißt sie überall **Ordner** (_English_: folder), denn so sieht der Nutzer sie. „Umgebung“ bleibt das Wort für Code, Doku und Tickets.
-_Avoid_: Workspace, Projekt, Repo
+_Avoid_: Workspace, Projekt (das ist, was im Ordner liegt, siehe *Projekt*), Repo
 _English_: Environment (im Code). _Not_: Workspace, Project
+
+**Projekt** (_English_: project):
+Alles, was in einer Umgebung zusammengehört, um ein Produkt mit Agenten zu entwickeln: die nötige Dokumentation (Produkt, Glossar, Entscheidungen, Specs, Tickets unter `.scratch/`) und die Werkzeuge (Skills, Workflows, Agenten, MCP-Einträge, Skripte). Sein Zweck: alle Tätigkeiten sammeln und ordnen, die es braucht, um ein Produkt zu erforschen, zu entwickeln und auszuliefern. Ein Projekt lebt in genau einem Ordner, der Umgebung: Die Umgebung ist der Ort, das Projekt ihr Inhalt und sein Zweck.
+_Avoid_: Projekt für den Ordner allein (das ist die *Umgebung*), für einen Bereich oder ein Epic
+_English_: Project. _Not_: Workspace, Repo
 
 **Arbeitsstand** (M15, _English_ Work Context)
 Ein benannter, lokal versionierter und bearbeitbarer Bestand zu einem Vorhaben. Er gehört zum Projekt und überdauert einzelne Sessions. Eindeutig zusammengehörige Worktrees teilen das Projekt. Die jeweilige Arbeitskopie bleibt als Herkunft erkennbar. Siehe [M15](.scratch/native-agent-sessions/spec.md#m15--dauerhaft-bearbeitbare-arbeitsstände).
