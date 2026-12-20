@@ -48,7 +48,6 @@ const {
   contextProblem,
   status,
   rows,
-  texts,
   disconnected,
   refused,
   canSend,
@@ -145,7 +144,7 @@ async function leaveHistory() {
 watch([() => props.sessionId, () => snapshot.value?.phase, disconnected], () => {
   browsing.value = false
 })
-const reading = useNativeReading(props.sessionId, history, { searching, snapshot, rows, texts, activePane, mail })
+const reading = useNativeReading(props.sessionId, history, { searching, snapshot, rows, activePane, mail })
 
 function quote(text: string) {
   draft.quote = text
@@ -201,7 +200,6 @@ function quote(text: string) {
             :draft="draft"
             :title="title"
             :rows="rows"
-            :texts="texts"
             :cwd="cwd"
             :disabled="viewOnly"
             :capabilities="capabilities"
@@ -226,7 +224,7 @@ function quote(text: string) {
         ref="search"
         :history="history"
         :count="findCount"
-        :texts="texts"
+        :rows="rows"
         :session-id="sessionId"
         @close="closeFind"
       />
@@ -240,7 +238,6 @@ function quote(text: string) {
           :ended="ended"
           :observing="observing"
           :rows="reading.rows"
-          :texts="reading.texts"
           :ready="ready"
           :provider="provider"
           :live="unavailable ? undefined : snapshot"
@@ -252,7 +249,7 @@ function quote(text: string) {
         <component :is="chatParts.items" v-if="chatParts" :session-id="sessionId" :anchored="anchored" />
         <NativeMailSurface v-if="hasMail" :mail="mail" :disabled="mailDisabled" :dialog="mailDialog" :cwd="cwd" />
       </div>
-      <NativeFork v-if="fork" v-bind="fork" :rows="rows" :texts="texts" :title="title" @close="branch = undefined" />
+      <NativeFork v-if="fork" v-bind="fork" :rows="rows" :title="title" @close="branch = undefined" />
       <footer>
         <div class="column">
           <div v-if="!reading.atEnd || reading.canHold" class="reading">

@@ -26,7 +26,7 @@ type Conversation = InferOutput<typeof conversation>
 
 function useConversation(sessionId: SessionId, observed: (event?: NativeEvent) => void, pane?: PaneId) {
   const persisted = useNativeDraft(sessionId, pane)
-  const stream = useNativeStream(sessionId)
+  const stream = useNativeStream()
   const store = useNativeChatStore()
   const plans = planMonitor(store.draftFor(sessionId))
   const snapshot = shallowRef<NativeSnapshot>()
@@ -140,7 +140,7 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
   const refused = ref(false)
   const reason = ref<NativeReason>()
   const status = computed(() => snapshot.value && nativeStatus(snapshot.value))
-  const disconnected = computed(() => feed.disconnected.value || !!feed.error.value)
+  const disconnected = computed(() => feed.disconnected.value)
   const available = () =>
     !disposed &&
     !feed.observing.value &&
@@ -393,7 +393,6 @@ export function useNativeChat(sessionId: SessionId, pane?: PaneId) {
     contextProblem,
     status,
     rows: feed.rows,
-    texts: feed.texts,
     disconnected,
     refused,
     canSend,

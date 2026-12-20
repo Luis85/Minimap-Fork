@@ -12,10 +12,12 @@ import {
 } from '../../sessions/native-find'
 import AppIcon from '../ui/AppIcon.vue'
 import { useNativeReadingStore } from '../../stores/native-reading'
+import type { NativeRow } from '../../sessions/native-timeline'
 
 const props = defineProps<{
   history: HTMLElement | null
-  texts: Map<string, string>
+  /** Der Verlauf, dessen Zeilen durchsucht werden: Eine neue oder gewachsene Zeile sucht neu. */
+  rows: readonly NativeRow[]
   count: number
   /** Suchtext und Treffer gehören zu dieser Session und kommen beim nächsten Öffnen wieder (native-agent-sessions/53). */
   sessionId?: string
@@ -49,7 +51,7 @@ function enter(event: KeyboardEvent) {
   if (!event.isComposing) step(event.shiftKey ? -1 : 1)
 }
 watch(
-  [query, () => props.texts, () => props.count, t],
+  [query, () => [...props.rows], () => props.count, t],
   ([value], [old]) => {
     matches = props.history ? conversationMatches(props.history, value) : []
     total.value = matches.length
