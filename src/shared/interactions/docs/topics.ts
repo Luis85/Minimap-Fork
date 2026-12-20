@@ -62,8 +62,9 @@ export const COMPONENT_DOCS = {
   },
   report: {
     intent:
-      'Publish findings of one revision as an informational report; each finding names a source or is marked unverified, checks name their test.',
-    returns: 'no answer'
+      'Publish findings of one revision as an informational report; each finding names a source or is marked unverified, checks name their test. In a newer version list earlier findings you rechecked and no longer found under rechecked:[{id,check?}]; only a named check with result passed proves a fix, a missing finding proves nothing. ticket names issues/NN-name.md for a follow-up the user may write from picked findings after a preview.',
+    returns:
+      'no answer; request {action:"report_ticket",data:{revision,path,findings:[{id,revision,note?}]}} after the user confirmed a follow-up ticket draft, once per selection'
   },
   database: {
     intent:

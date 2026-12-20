@@ -43,7 +43,7 @@ watch(
     chosen.value = undefined
     const listed = await api.interactions.versions({ interactionId }).catch(() => [])
     if (version !== props.item.version) return
-    earlier.value = 'reason' in listed ? [] : listed.filter((entry) => !entry.current).map((entry) => entry.version)
+    earlier.value = Array.isArray(listed) ? listed.filter((entry) => !entry.current).map((entry) => entry.version) : []
   },
   { immediate: true }
 )
