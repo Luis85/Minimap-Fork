@@ -21,7 +21,9 @@ const rows = computed(() =>
         ? words.value.mode[entry.mode]
         : words.value.retryOf(attemptNumber(entry.retryOf, props.history)),
     score: scoreText(entry, words.value, currentLocale()),
-    verdict: verdictText(entry, words.value)
+    verdict: verdictText(entry, words.value),
+    // Ticket 32: Ein neu bewerteter Versuch zeigt hier die Bewertung bei der Abgabe und dass es eine neue gibt.
+    regraded: entry.regradedTo === undefined ? '' : ` · ${t.value.interactions.quizPool.regradedTo(entry.regradedTo)}`
   }))
 )
 </script>
@@ -31,7 +33,7 @@ const rows = computed(() =>
     <summary>{{ words.attempts(history.length) }}</summary>
     <ol>
       <li v-for="row in rows" :key="row.id" :data-attempt="row.id">
-        {{ row.name }} · {{ row.kind }} · {{ row.score }} · {{ row.verdict }}
+        {{ row.name }} · {{ row.kind }} · {{ row.score }} · {{ row.verdict }}{{ row.regraded }}
       </li>
     </ol>
   </details>

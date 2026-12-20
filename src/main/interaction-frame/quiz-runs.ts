@@ -6,12 +6,19 @@
  *
  * Geübt wird nur an einer veröffentlichten Fassung (`published`); eine abgelaufene oder geschlossene Frage zeigt
  * ihren letzten Stand weiter, nimmt aber keine Aktion mehr an.
+ *
+ * Ab Ticket 32 gibt der Lauf Uhr, Samen und Pool herein: Ein neuer Versuch bekommt einen zufälligen Samen
+ * (`newSeed`), aus dem `drawOrder` Auswahl und Reihenfolge reproduzierbar ableitet; ein Selbsttest mit Zeitgrenze
+ * misst gegen `now`. Gesendete Widersprüche stehen in der Ansicht (`objections`).
  */
 import * as v from 'valibot'
 import { EMPTY_VIEW, type CheckpointView } from '../../shared/interactions/checkpoint'
 import type { InteractionId } from '../../shared/interactions/ids'
 import { finalReason, type Interaction } from '../../shared/interactions/interaction'
+import { randomUUID } from 'node:crypto'
 import { quizContentSchema, quizModelOf } from '../../shared/interactions/quick/quiz-content'
+import { drawOrder } from '../../shared/interactions/quick/quiz-pool'
+import { quizObjectionsOf } from '../../shared/interactions/quiz-objection'
 import { applyQuizAction, type QuizAction, type QuizRunState } from '../../shared/interactions/quiz-run'
 import { quizRunView, type QuizRunView } from '../../shared/interactions/quiz-run-view'
 import { quizSharedOf, type QuizShared } from '../../shared/interactions/quiz-share'
@@ -42,7 +49,10 @@ const runOf = (view: CheckpointView | undefined): QuizRunState => ({
   ...(view?.quiz && { quiz: view.quiz })
 })
 
-export function createQuizRuns(controller: Controller, now: () => number) {
+/** Ein neuer Samen je Versuch; ein Test gibt einen festen herein. */
+const randomSeed = (): string => randomUUID()
+
+export function createQuizRuns(controller: Controller, now: () => number, newSeed: () => string = randomSeed) {
   /** Der Stand je Frage, solange er noch nicht geschrieben ist oder seit diesem Lauf gilt. */
   const runs = new Map<InteractionId, QuizRunState>()
   const stateOf = (id: InteractionId): QuizRunState => runs.get(id) ?? runOf(controller.viewOf(id))
@@ -59,7 +69,10 @@ export function createQuizRuns(controller: Controller, now: () => number) {
   /** Was der Rahmen vom Lauf zeigt; `undefined`, wenn die Interaktion kein Quiz ist. */
   function viewOf(interaction: Interaction): QuizRunView | undefined {
     const read = quizOf(interaction)
-    return read && quizRunView(read.content, read.quiz, stateOf(interaction.id))
+    if (!read) return undefined
+    const view = quizRunView(read.content, read.quiz, stateOf(interaction.id), now())
+    const objections = quizObjectionsOf(interaction)
+    return objections.length ? { ...view, objections } : view
   }
 
   /** Wendet eine Aktion an der gezeigten Fassung an; danach steht der Stand sofort im Rahmen. */
@@ -70,7 +83,12 @@ export function createQuizRuns(controller: Controller, now: () => number) {
     if (final) return final
     if (interaction.state !== 'published') return refuse('closed')
     const hinted = (id: string) => read.content.items.some((item) => item.id === id && item.hint !== undefined)
-    const next = applyQuizAction(read.quiz, stateOf(interaction.id), action, hinted)
+    const next = applyQuizAction(read.quiz, stateOf(interaction.id), action, hinted, {
+      now: now(),
+      seed: newSeed(),
+      startOrder: (seed) => drawOrder(read.content, read.quiz, seed),
+      ...(read.content.timeLimit && { timeLimit: read.content.timeLimit })
+    })
     if ('reason' in next) return next
     runs.set(interaction.id, next.run)
     // Eine Abgabe oder ein neuer Versuch geht sofort in den Speicher, Eingaben gedrosselt.
@@ -104,4 +122,15 @@ export function createQuizRuns(controller: Controller, now: () => number) {
   }
 
   return { viewOf, partOf, act, route, stateOf, flush: writes.flush, dispose: writes.dispose }
+}
+
+/** Ob der Rahmen die Lösung einer Aufgabe schon zeigt: in der Auswertung oder nach „Prüfen“ im Lernmodus. */
+export function revealedIn(view: QuizRunView | undefined): (taskId: string) => boolean {
+  const feedback = [
+    ...(view?.result?.tasks ?? []),
+    ...(view?.attempt?.tasks.flatMap((task) => task.feedback ?? []) ?? [])
+  ]
+  const shown = (each: (typeof feedback)[number]) =>
+    each.solution !== undefined || each.explanation !== undefined || each.evidence !== undefined
+  return (taskId) => feedback.some((each) => each.taskId === taskId && shown(each))
 }

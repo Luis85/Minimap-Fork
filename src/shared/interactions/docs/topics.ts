@@ -49,9 +49,9 @@ export const COMPONENT_DOCS = {
   },
   quiz: {
     intent:
-      'Informational quiz with purpose quiz: items with options and correct ids (kind from correct), hint, explanation, evidence; learn mode and self-test run locally. With an explicit kind also matching {prompts:[{id,label,match}],options}, ordering {options in shown order,correct:[all ids, not the shown order]}, cloze {text with [[gapId]],gaps:[{id,accepted}]} and hotspot {image:{path relative to the project,alt},regions:[{id,label,x,y,width,height in 0-1000}],correct}; optional partial scoring for these.',
+      'Informational quiz with purpose quiz: items with options and correct ids (kind from correct), hint, explanation, evidence; learn mode and self-test run locally. With an explicit kind also matching {prompts:[{id,label,match}],options}, ordering {options in shown order,correct:[all ids, not the shown order]}, cloze {text with [[gapId]],gaps:[{id,accepted}]} and hotspot {image:{path relative to the project,alt},regions:[{id,label,x,y,width,height in 0-1000}],correct}; optional partial scoring for these. Pool: objectives:[{id,label}], per item objective and difficulty "basic"|"intermediate"|"advanced", pool:{objectives?,difficulties?,draw?,shuffle?} draws draw groups (an item without when plus the items whose conditions lead to it) per attempt, reproducible from a stored seed; the pool is checked before publishing: every pooled item reachable, conditions only inside the pool (rule in_pool), draw not above the groups. timeLimit:{minutes,extendMinutes?} limits a self-test; the user can extend it and is never submitted automatically. None of these change scoring or the key. To fix a solution or evidence publish a new version; the user can regrade an older attempt against it.',
     returns:
-      'nothing unless the user shares a submitted attempt: then one quiz_result event {quizId,quizVersion,attemptId,scope:"aggregate",score,possible,provisional?} or {quizId,quizVersion,attemptId,scope:"selected",answers:[{itemId,answer}]} where answer has the shape of the item value (text, boolean, id list, or object id to text); never solutions or unshared items'
+      'request {action:"quiz_objection",data:{quizId,quizVersion,taskId,about:"solution"|"evidence",evidence?,comment}} when the user objects to a shown solution or evidence (never answers or points); otherwise nothing unless the user shares a submitted attempt: then one quiz_result event {quizId,quizVersion,attemptId,scope:"aggregate",score,possible,provisional?} or {quizId,quizVersion,attemptId,scope:"selected",answers:[{itemId,answer}]} where answer has the shape of the item value (text, boolean, id list, or object id to text); never solutions or unshared items'
   },
   api: {
     intent:
@@ -65,7 +65,7 @@ export const COMPONENT_DOCS = {
   },
   database: {
     intent:
-      'Preview a migration without executing SQL: tables (at least two) and the row count of the first. Every table has primary key id; the new column goes into the first table, every other table references its id (one to many). Column names match ^[a-z][a-z0-9_]{0,62}$ and must not be id. No database connection.',
+      'Preview a migration without executing SQL: tables (at least two), optional targetTableId for the table that gets the new column, and rows, the existing rows of that table. Give each table columns:[{name,type,primaryKey?,references?:{tableId,column}}] (1 to 50, at most one primary key, type as short display text) and only these keys and relations are shown; a reference must name a listed table and one of its columns. Without columns and targetTableId a fixed rule applies: every table has primary key id, the first gets the column, every other references its id (one to many). Column names match ^[a-z][a-z0-9_]{0,62}$; the new one must not be taken in the target (its columns, or id under the fixed rule). No database connection.',
     returns: '{tableId,column,type:"TEXT"|"INTEGER",required,fill:""|0|null}'
   },
   failure: {
@@ -96,7 +96,7 @@ More: get_docs {"path":"events"}, {"path":"components"}, {"path":"examples"}, {"
 export const EVENTS = `Every event has contract, interactionId, version (the content version the user saw), sequence, eventId, kind and payload.
 Kinds: ${EVENT_KINDS.join(', ')}.
 answer carries the structured payload of the content type (see components). custom_answer carries text: it never satisfies a required choice and never releases a branch on its own.
-quiz_result arrives only after the user explicitly shared one submitted quiz attempt, at most once per attemptId; a score or a pass never shares anything by itself.
+quiz_result arrives only after the user explicitly shared one submitted quiz attempt, at most once per attemptId; a score or a pass never shares anything by itself. A regrade after your corrected version stays local; quiz_result keeps the score at submission.
 request is a follow-up the user asked for with an action and data; the question stays open. feedback carries an anchor and a comment. correction names the event it supersedes; nothing is undone automatically.
 declined, expired and closed end the question without consent. Closing reasons: ${CLOSE_REASONS.join(', ')}.
 Sequences start at 1; cursor 0 means nothing processed. Acknowledge only contiguous sequences with get_response ackThrough; store eventId to drop duplicates. A transport timeout is not a user decision.`

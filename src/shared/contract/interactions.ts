@@ -21,6 +21,7 @@ import { quizFrameSchema } from '../interactions/quick/quiz'
 import { quizActionSchema } from '../interactions/quiz-run'
 import { quizRunViewSchema } from '../interactions/quiz-run-view'
 import { quizShareChoiceSchema, quizSharedSchema } from '../interactions/quiz-share'
+import { objectionTextSchema, QUIZ_OBJECTION_TARGETS } from '../interactions/quiz-objection'
 import { composeNodesSchema, composeValuesSchema } from '../interactions/quick/compose-tree'
 import { reportFrameSchema } from '../interactions/quick/report'
 import { styleFrameSchema } from '../interactions/quick/style'
@@ -281,6 +282,22 @@ export const interactions = {
       choice: quizShareChoiceSchema,
       sessionId: sessionIdSchema,
       payload: sharedPayload
+    }),
+    out: v.union([item, v.object({ ...refused.entries, path: v.exactOptional(v.string()) })])
+  }),
+  /**
+   * Ein Widerspruch gegen Lösung oder Beleg einer Quizaufgabe (Ticket 32) für die gezeigte Fassung: ergibt das Ereignis
+   * `request` mit `action: quiz_objection`, nie Antworten oder Punkte. Nur zu einer Aufgabe, deren Lösung der Rahmen
+   * zeigt, sonst `conflict`. Dieselbe `eventId` sendet einmal.
+   */
+  quizObjection: request('interactions.quiz-objection', {
+    in: v.object({
+      interactionId: interactionIdSchema,
+      version: counterSchema,
+      eventId: interactionEventIdSchema,
+      taskId: localIdSchema,
+      about: v.picklist(QUIZ_OBJECTION_TARGETS),
+      comment: objectionTextSchema
     }),
     out: v.union([item, v.object({ ...refused.entries, path: v.exactOptional(v.string()) })])
   }),

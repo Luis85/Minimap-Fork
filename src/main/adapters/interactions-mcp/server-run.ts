@@ -79,6 +79,8 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.29: Kurztyp `impact`, Änderungsfolgen und Testumfang (agent-driven-interactions/58);
  * 1.32: access, Rechtevorschläge pro Rolle ohne Rechtevergabe (agent-driven-interactions/57);
  * 1.33: grilling mit Dokument der Übernahme `document.path` (agent-driven-interactions/16);
+ * 1.34: Quizpool, Zeitgrenze, Widerspruch als request quiz_objection und Neubewertung (agent-driven-interactions/32);
+ * 1.37: database mit Spalten, Schlüsseln und Zieltabelle `targetTableId` (agent-driven-interactions/55);
  * 1.39: update_interaction mit Teilersetzungen `sections`, Versionshistorie (agent-driven-interactions/17).
  */
 const SERVER_VERSION = '1.39.0'
