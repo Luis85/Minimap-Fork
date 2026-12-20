@@ -14,12 +14,12 @@ import { lineDiff } from '@src/shared/util/line-diff'
 import SettingsEnvironmentFile from '@src/renderer/src/components/environment-file/SettingsEnvironmentFile.vue'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 
-const VALID: EnvironmentFileState = {
+const VALID = {
   state: 'valid',
   fields: { name: 'Nordlicht', docs: { product: 'PRODUCT.md' }, backlog: '.scratch', setup: ['npm install'] },
   invalid: [],
   version: 'v1'
-}
+} satisfies EnvironmentFileState
 
 async function section(state: EnvironmentFileState) {
   const api = createFakeApi()
