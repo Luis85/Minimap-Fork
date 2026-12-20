@@ -10,7 +10,7 @@ import type { FrameItem } from '../../../shared/interactions/frame'
 import type { LinkTarget } from '../../../shared/interactions/links'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
-import type { AdoptionProblem } from '../interactions/adoption-view'
+import { adoptionProblemOf, type AdoptionProblem } from '../interactions/adoption-view'
 import { useInteractionsStore } from '../stores/interactions'
 
 /** Wo die Übernahme steht: nichts gezeigt, Vorschau wird gelesen, Vorschau offen, wird geschrieben, übernommen. */
@@ -37,7 +37,7 @@ export function useGrillingAdoption(item: () => FrameItem, link: () => LinkTarge
     try {
       const result = await api.interactions.adoptionPreview(target())
       if ('reason' in result) {
-        problem.value = result.reason
+        problem.value = adoptionProblemOf(result)
         preview.value = undefined
         phase.value = 'idle'
         return
@@ -68,6 +68,13 @@ export function useGrillingAdoption(item: () => FrameItem, link: () => LinkTarge
         written.value = result.written
         problem.value = undefined
         phase.value = 'done'
+        return
+      }
+      if (adoptionProblemOf(result) === 'model') {
+        // Ticket 53: Das Modell hat eine neuere Fassung; dieser Entwurf lässt sich nicht mehr schreiben.
+        problem.value = 'model'
+        preview.value = undefined
+        phase.value = 'idle'
         return
       }
       if (result.reason !== 'conflict') {
