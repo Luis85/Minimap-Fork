@@ -4,7 +4,7 @@
  * Abschnitte (etwa `metadata:`) mit Kindern, eingerückt um zwei Leerzeichen. Werte in doppelten
  * Anführungszeichen (JSON), in einfachen, ohne Anführungszeichen, `true` und `false`. Alles andere
  * (Blockwerte, Listen, tiefere Ebenen, doppelte Schlüssel) gilt als unlesbar: lieber sperren als raten.
- * Bewusst ohne `yaml`: Die Bibliothek nähme Blockwerte, Listen und Tags an, die `checkSkill` absichtlich sperrt.
+ * Bewusst ohne `yaml`: Nach dem Parsen sieht ein Schema Blockwerte, Tags und erratene Typen nicht mehr.
  */
 import { normalised, splitFrontmatter } from './document'
 
