@@ -26,6 +26,7 @@ import type { Refused } from '../../../shared/file-problem'
 import { withGuestSdk, type GuestProposal } from '../../../shared/interactions/guest-bridge'
 import type { GuestState } from '../../../shared/interactions/guest-checkpoint'
 import type { NetworkResult } from '../../../shared/interactions/network-access'
+import type { SharedCopy } from '../../../shared/interactions/project-content'
 import {
   INTERACTION_SCHEME,
   PACKAGE_CSP,
@@ -61,21 +62,25 @@ type PackageFiles = Pick<InteractionPackages, 'read'>
  * Verweis und harten Link (`read`), höchstens `PACKAGE_FILE_BYTES`; alles
  * andere 404. Eine HTML-Datei bekommt das SDK als erstes Skript, mit dem Checkpoint `restored` des Gastes
  * (Ticket 09), den `minimap.restoreState` zurückgibt, und den Antworten der freigegebenen Netzaufrufe
- * (`responses`, Ticket 35), die `minimap.response` zurückgibt.
+ * (`responses`, Ticket 35), die `minimap.response` zurückgibt, und den freigegebenen Projektinhalten (`shared`,
+ * Ticket 19), die `minimap.file` zurückgibt.
  */
 export async function packageResponse(
   files: PackageFiles,
   root: string,
   url: string,
   restored?: GuestState,
-  responses?: Readonly<Record<string, NetworkResult>>
+  responses?: Readonly<Record<string, NetworkResult>>,
+  shared?: Readonly<Record<string, SharedCopy>>
 ): Promise<Response> {
   const file = packageFileOf(url)
   if (!file) return new Response(null, { status: 404 })
   const read = await files.read(root, file.entry, PACKAGE_FILE_BYTES)
   if ('reason' in read) return new Response(null, { status: 404 })
   const html = file.type.startsWith('text/html')
-  const body = html ? new TextEncoder().encode(withGuestSdk(new TextDecoder().decode(read), restored, responses)) : read
+  const body = html
+    ? new TextEncoder().encode(withGuestSdk(new TextDecoder().decode(read), restored, responses, shared))
+    : read
   return new Response(new Uint8Array(body), {
     status: 200,
     headers: { ...PACKAGE_HEADERS, 'Content-Type': file.type }
@@ -164,7 +169,15 @@ export function createInteractionPolicy(parts: InteractionPolicyParts): GuestPol
       if (!owner) return new Response(null, { status: 404 })
       if (grantedFileOf(request.url)) return copyResponse(copies, owner.instance, request.url)
       const { instance } = owner
-      return packageResponse(files, owner.root, request.url, parts.restored?.(instance), parts.network?.of(instance))
+      const shared = copies?.shared(instance)
+      return packageResponse(
+        files,
+        owner.root,
+        request.url,
+        parts.restored?.(instance),
+        parts.network?.of(instance),
+        shared
+      )
     })
     const port = await proxy.port()
     if (port === undefined) return false

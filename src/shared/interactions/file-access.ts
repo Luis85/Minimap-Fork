@@ -9,22 +9,31 @@
 import * as v from 'valibot'
 import { grantedFileType } from './guest-package'
 import { filledText, localIdSchema } from './ids'
+import { fitsKind, PROJECT_CONTENT_KINDS, type ProjectContentKind } from './project-content'
 
 /** Höchstens so viele Dateien nennt eine Seite. */
 const MAX_FILE_REQUESTS = 8
 
 /**
- * Ein Dateipfad relativ zur Umgebung, aus einfachen Namen mit `/`, nie absolut, nie `..`, und mit einer Endung,
- * die das Schema der Gäste ausliefert (`grantedFileType`): Eine Kopie, die der Gast nie laden könnte, wäre ein
+ * Ein Dateipfad relativ zum Arbeitsordner, aus einfachen Namen mit `/`, nie absolut, nie `..`, und mit einer
+ * Endung, die der Gast laden kann (siehe `fileRequestSchema`): Eine Kopie, die der Gast nie laden könnte, wäre ein
  * verbrauchtes Recht ohne Nutzen.
  */
-const relativeFile = v.pipe(
-  v.string(),
-  v.maxLength(1_024),
-  v.check((path) => grantedFileType(path) !== undefined)
-)
+const relativeFile = v.pipe(v.string(), v.maxLength(1_024))
 
-const fileRequestSchema = v.strictObject({ id: localIdSchema, path: relativeFile, purpose: filledText(200) })
+/**
+ * Eine Datei der Seite. Mit Art (Ticket 19, `project-content.ts`) gilt der Pfad, wenn er zur Art passt; ohne Art
+ * muss ihn das Schema der Gäste ausliefern (Ticket 10).
+ */
+const fileRequestSchema = v.pipe(
+  v.strictObject({
+    id: localIdSchema,
+    kind: v.exactOptional(v.picklist(PROJECT_CONTENT_KINDS)),
+    path: relativeFile,
+    purpose: filledText(200)
+  }),
+  v.check(({ kind, path }) => (kind ? fitsKind(kind, path) : grantedFileType(path) !== undefined))
+)
 export type FileRequest = v.InferOutput<typeof fileRequestSchema>
 
 /** Die Dateien einer Seite: eindeutige IDs, höchstens `MAX_FILE_REQUESTS`. */
@@ -46,6 +55,8 @@ export type FileDecision = (typeof FILE_DECISIONS)[number]
  */
 export interface FileAccessItem {
   id: string
+  /** Die Art des Projektinhalts (Ticket 19), wenn die Seite sie nennt. */
+  kind?: ProjectContentKind
   path: string
   purpose: string
   decision: FileDecision | 'ask'

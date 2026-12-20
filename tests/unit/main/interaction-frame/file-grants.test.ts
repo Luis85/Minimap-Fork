@@ -168,4 +168,74 @@ describe('Kopien je Gast', () => {
     expect(guests.of('g1')).toBeUndefined()
     expect(drop).toHaveBeenCalledWith('g1')
   })
+
+  it('gibt Projektinhalte mit Art als Text aus der Kopie in die Seite, Bilder als Adresse (Ticket 19)', async () => {
+    const { copies, targets } = fakeCopies()
+    targets.set('.scratch/a/issues/19-a.md', 'env-1/.scratch/a/issues/19-a.md#1:4')
+    targets.set('docs/bild.png', 'env-1/docs/bild.png#1:5')
+    targets.set('docs/kaputt.md', 'env-1/docs/kaputt.md#1:6')
+    const grants = createFileGrants(copies)
+    const interaction = opened({
+      ...page,
+      content: {
+        ...page.content,
+        files: [
+          { id: 'ticket', kind: 'ticket', path: '.scratch/a/issues/19-a.md', purpose: 'Auftrag' },
+          { id: 'bild', kind: 'image', path: 'docs/bild.png', purpose: 'Skizze' },
+          { id: 'kaputt', kind: 'document', path: 'docs/kaputt.md', purpose: 'Kein UTF-8' },
+          { id: 'plan', path: 'docs/plan.json', purpose: 'Plan' }
+        ]
+      }
+    })
+    const bytes: Record<string, Uint8Array> = {
+      ticket: new TextEncoder().encode('# 19\nInhalt'),
+      kaputt: new Uint8Array([0xff, 0xfe, 0x00])
+    }
+    const read = vi.fn(async (_root: string, fileId: string) => bytes[fileId] ?? { reason: 'missing' as const })
+    const guests = createGuestCopies({ read, drop: async () => {} }, grants)
+    for (const id of ['ticket', 'bild', 'kaputt', 'plan']) await grants.decide(interaction, 1, id, 'interaction')
+    await guests.provide(interaction, 'g1')
+    expect(guests.shared('g1')).toEqual({
+      ticket: { kind: 'ticket', path: '.scratch/a/issues/19-a.md', text: '# 19\nInhalt' },
+      bild: { kind: 'image', path: 'docs/bild.png', url: 'minimap-interaction://files/bild' }
+    })
+    expect(read).toHaveBeenCalledWith('/kopien/g1', 'ticket', 1024 * 1024)
+    expect(guests.of('g1')?.types.get('ticket')).toBe('text/markdown; charset=utf-8')
+    expect(await grants.items(interaction)).toContainEqual(
+      expect.objectContaining({ id: 'ticket', kind: 'ticket', decision: 'interaction' })
+    )
+    guests.released('g1')
+    expect(guests.shared('g1')).toBeUndefined()
+  })
+
+  it('ohne Freigabe bekommt die Seite keinen Projektinhalt; abgelehnt und widerrufen ebenso (Ticket 19)', async () => {
+    const { copies, targets, copied } = fakeCopies()
+    targets.set('daten/umsatz.csv', 'env-1/daten/umsatz.csv#1:7')
+    const grants = createFileGrants(copies)
+    const interaction = opened({
+      ...page,
+      content: { ...page.content, files: [{ id: 'csv', kind: 'csv', path: 'daten/umsatz.csv', purpose: 'Zahlen' }] }
+    })
+    const read = vi.fn(async () => new TextEncoder().encode('a,b'))
+    const guests = createGuestCopies({ read, drop: async () => {} }, grants)
+    await guests.provide(interaction, 'g1')
+    await grants.decide(interaction, 1, 'csv', 'deny')
+    await guests.provide(interaction, 'g2')
+    await grants.decide(interaction, 1, 'csv', 'interaction')
+    await grants.decide(interaction, 1, 'csv', 'revoke')
+    await guests.provide(interaction, 'g3')
+    for (const instance of ['g1', 'g2', 'g3']) expect(guests.shared(instance), instance).toBeUndefined()
+    expect(copied).toEqual([])
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('sucht die Datei im Arbeitsordner des Laufs, nicht in der Umgebung (Ticket 19, Worktree)', async () => {
+    const locate = vi.fn(async () => 'wt/docs/plan.json#1:1')
+    const grants = createFileGrants({ locate, copy: async () => ({ root: '/kopien/g1' }) })
+    const interaction = opened(page)
+    const inWorktree = { ...interaction, owner: { ...interaction.owner, workdir: '/projekt.worktrees/19' } }
+    await grants.items(inWorktree)
+    expect(locate).toHaveBeenCalledWith('/projekt.worktrees/19', 'docs/plan.json')
+    expect(locate).not.toHaveBeenCalledWith(interaction.owner.environmentId, expect.anything())
+  })
 })

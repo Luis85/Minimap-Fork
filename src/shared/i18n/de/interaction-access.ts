@@ -19,6 +19,17 @@ export const interactionAccess = {
   /** Die Dateien, die eine eigene Seite als Kopie braucht, im Rahmen der Frage (Ticket 10, gebaut in 09). */
   files: {
     heading: 'Dateien',
+    /** Die Art eines Projektinhalts (Ticket 19). */
+    kind: {
+      document: 'Dokument',
+      ticket: 'Ticket',
+      csv: 'CSV',
+      json: 'JSON',
+      diff: 'Diff',
+      image: 'Bild',
+      research: 'Recherche',
+      answer: 'Agentenantwort'
+    },
     decision: {
       ask: 'Nicht entschieden',
       deny: 'Abgelehnt',

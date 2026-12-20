@@ -23,7 +23,7 @@ describe('Renderer-Teil der Worktrees (erweiterungen/08)', () => {
     const others = rendererPlugins.filter((part) => part !== worktreesRenderer)
     const slots = slotsOf(others)
     expect(slots.dialogs).toEqual([])
-    expect(slots.ticketHints).toEqual([])
+    expect(slots.ticketHints.filter((hint) => worktreesRenderer.ticketHints?.includes(hint))).toEqual([])
     expect(slots.worktreeView).toBeUndefined()
     expect(slots.sidebarLists.map(([area]) => area)).not.toContain('worktrees')
     expect(slotsOf(rendererPlugins).worktreeView).toBe(worktreesRenderer.worktreeView)

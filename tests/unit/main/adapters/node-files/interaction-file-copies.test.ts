@@ -1,6 +1,18 @@
 // Dateikopien für einen Interaktionsgast (Ticket 10, Q17): nur eine normale Datei ohne Verweis auf dem Weg und
 // mit einem harten Link, gebunden an Pfad und Identität; ein Zielwechsel kopiert nichts.
-import { link, mkdir, mkdtemp, readdir, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises'
+import {
+  link,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  realpath,
+  rename,
+  rm,
+  stat,
+  symlink,
+  writeFile
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -41,6 +53,24 @@ describe('Dateikopien', () => {
     expect(await copies().read(copied.root, 'anders', 1024)).toEqual({ reason: 'missing' })
     await copies().drop('g1')
     expect(await readdir(join(appData, '.copies'))).toEqual([])
+  })
+
+  it('kopiert ein Ticket unter .scratch und lässt die Datei im Projekt unverändert (Ticket 19)', async () => {
+    const ticketPath = '.scratch/bereich/issues/19-projekt.md'
+    const original = join(workdir, ...ticketPath.split('/'))
+    await mkdir(join(workdir, '.scratch', 'bereich', 'issues'), { recursive: true })
+    await writeFile(original, '# 19: Projekt')
+    const before = await stat(original)
+    const target = await copies().locate(workdir, ticketPath)
+    if (typeof target !== 'string') throw new Error(target.reason)
+    const copied = await copies().copy({ instance: 'g1', fileId: 'ticket', workdir, path: ticketPath, target })
+    if ('reason' in copied) throw new Error(copied.reason)
+    const read = await copies().read(copied.root, 'ticket', 1024)
+    expect('reason' in read ? read : new TextDecoder().decode(read)).toBe('# 19: Projekt')
+    const after = await stat(original)
+    expect(await readFile(original, 'utf8')).toBe('# 19: Projekt')
+    expect([after.mtimeMs, after.size, after.ino, after.nlink]).toEqual([before.mtimeMs, before.size, before.ino, 1])
+    expect(copied.root.startsWith(appData)).toBe(true)
   })
 
   it('Zielwechsel: eine ersetzte Datei passt nicht mehr zur Freigabe, nichts wird kopiert', async () => {

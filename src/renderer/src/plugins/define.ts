@@ -111,6 +111,11 @@ interface RendererPlugin<P extends Plugin = Plugin> {
    */
   readonly ticketHints?: readonly object[]
   /**
+   * Hinweise an einem Feature im Kopf seines Boards (agent-driven-interactions/19; die Interaktionsseiten: ihre
+   * Entscheidungen am Feature); die Komponente bekommt `feature` (`{ id: string }`).
+   */
+  readonly featureHints?: readonly object[]
+  /**
    * Die Ansicht eines Worktrees (`{ type: 'worktree' }`, erweiterungen/08): Kopf über dem gefilterten Raster und
    * der Teil darunter (`WorktreeViewParts`). Ohne sie zeigt die Ansicht nur das Raster; geht die Erweiterung aus,
    * schließt eine offene Ansicht zum Raster. Es gilt die erste Erweiterung, die eine bietet.
@@ -156,6 +161,7 @@ type SlotPart = Pick<
   | 'paneKinds'
   | 'dialogs'
   | 'ticketHints'
+  | 'featureHints'
   | 'worktreeView'
   | 'nativeChat'
   | 'terminalSession'
@@ -186,6 +192,7 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   paneKinds: perName<PaneKindView>(one, byName(one.paneKinds)),
   dialogs: orEmpty(one.dialogs),
   ticketHints: orEmpty(one.ticketHints),
+  featureHints: orEmpty(one.featureHints),
   worktreeView: one.worktreeView,
   nativeChat: one.nativeChat,
   terminalSession: one.terminalSession,
