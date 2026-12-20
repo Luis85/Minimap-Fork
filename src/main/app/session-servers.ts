@@ -14,12 +14,18 @@ interface SessionServerParts {
   /** Liegt der Ordner in einer offenen Umgebung (dann bekommt die Session ein Token)? */
   inEnvironment(cwd: string): boolean
   tokenOfSession: SessionVariables
+  /** Claude nennt `minimap` im init nicht, obwohl die Session ihn bekam; einmal je Session. */
+  serverMissing?(): void
 }
 
 export function sessionServers(parts: SessionServerParts): { claude: SessionAgentApi; codex: SessionServerFor } {
   const enabled = (cwd: string) => parts.on() && parts.inEnvironment(cwd)
   return {
-    claude: { server: parts.server, enabled },
+    claude: {
+      server: parts.server,
+      enabled,
+      ...(parts.serverMissing && { missing: () => parts.serverMissing?.() })
+    },
     codex(session) {
       if (!enabled(session.cwd)) return undefined
       const issued = parts.tokenOfSession(session)
@@ -31,7 +37,7 @@ export function sessionServers(parts: SessionServerParts): { claude: SessionAgen
 /** Die Server für den Zusammenbau: ohne Befehl (etwa im E2E-Ersatz der Teile) keine. */
 export function sessionServersOf(
   server: SessionServerCommand | undefined,
-  endpoint: Pick<SessionServerParts, 'inEnvironment' | 'tokenOfSession'>,
+  endpoint: Pick<SessionServerParts, 'inEnvironment' | 'tokenOfSession' | 'serverMissing'>,
   on: () => boolean
 ) {
   return server && sessionServers({ server, on, ...endpoint })

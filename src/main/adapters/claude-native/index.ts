@@ -37,6 +37,8 @@ interface Session {
   resume: boolean
   previous: NativeStart['runId'] | undefined
   pending: boolean
+  /** Das Fehlen von `minimap` im init ist für diese Session schon gemeldet. */
+  serverMissingReported?: boolean
   active?:
     | {
         input: NativeStart
@@ -45,6 +47,8 @@ interface Session {
         answers: ReturnType<typeof decisions>
         /** Der Server `minimap` für diesen Turn (agenten-zugriff/11), wenn die Session ihn bekommt. */
         server?: SessionServerCommand | undefined
+        /** Meldet, dass `minimap` im init fehlt (`SessionAgentApi.missing`). */
+        missing?: (() => void) | undefined
       }
     | undefined
 }
@@ -104,6 +108,11 @@ async function run(
     profile: config.profile,
     shell: config.shell === true,
     agentApi: active.server !== undefined,
+    serverMissing() {
+      if (session.serverMissingReported) return
+      session.serverMissingReported = true
+      active.missing?.()
+    },
     initialized() {
       bound = true
       session.resume = true
@@ -223,7 +232,8 @@ export function nativeClaudeProvider(
     }
     // Vor dem ersten Ereignis ist der Schreibplatz reserviert, auch bei synchroner Test-CLI.
     const server = agentApi?.enabled(input.config.cwd) ? agentApi.server : undefined
-    const active = { input, stop, answers, done: Promise.resolve(), server }
+    const missing = server && agentApi?.missing?.bind(agentApi)
+    const active = { input, stop, answers, done: Promise.resolve(), server, missing }
     session.active = active
     active.done = Promise.resolve()
       .then(() => run(print, session, active, stdin, accept, reports.fromClaude, owners))

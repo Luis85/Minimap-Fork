@@ -151,7 +151,7 @@ export function composeProviders(
    * Das Token je Session (agenten-zugriff/15) und ob ein Ordner in einer offenen Umgebung liegt: daraus der Server
    * `minimap` für eigene Sessions (agenten-zugriff/11, `session-servers.ts`).
    */
-  endpoint?: { tokenOfSession: SessionVariables; inEnvironment(cwd: string): boolean }
+  endpoint?: { tokenOfSession: SessionVariables; inEnvironment(cwd: string): boolean; serverMissing?(): void }
 ) {
   const sessionTokens = endpoint?.tokenOfSession
   const agentApis =

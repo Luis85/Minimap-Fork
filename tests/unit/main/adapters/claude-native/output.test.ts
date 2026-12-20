@@ -45,12 +45,14 @@ function setup(profile: 'read-only' | 'approval' = 'read-only', shell = false, a
     trace.push('result')
   })
   const denied = vi.fn((_id: string) => false)
+  const serverMissing = vi.fn()
   const send = vi.fn()
   const stop = vi.fn()
   const output = readOutput(session_id, send, stop, {
     profile,
     shell,
     agentApi,
+    serverMissing,
     initialized,
     control,
     result,
@@ -64,7 +66,7 @@ function setup(profile: 'read-only' | 'approval' = 'read-only', shell = false, a
   function write(...items: unknown[]) {
     for (const item of items) output.read(line(item))
   }
-  return { output, write, send, stop, initialized, control, result, calls, trace, denied }
+  return { output, write, send, stop, initialized, control, result, calls, trace, denied, serverMissing }
 }
 const bashInit = { ...editInit, tools: [...editInit.tools, 'Bash'] }
 it('erkennt die abgelaufene Anmeldung nur bei einem bestätigten CLI-Fehler', () => {
@@ -240,6 +242,18 @@ it('mit dem Server minimap: nur er und seine Werkzeuge beim init, ein Aufruf als
   const without = setup()
   without.write(minimapInit, terminal)
   expect(without.initialized).not.toHaveBeenCalled()
+})
+it('fehlt minimap im init (etwa unter --safe-mode), läuft der Turn und meldet das Fehlen (agenten-zugriff/11)', () => {
+  const missing = setup('read-only', false, true)
+  missing.write(init, terminal)
+  expect(missing.initialized).toHaveBeenCalledOnce()
+  expect(missing.serverMissing).toHaveBeenCalledOnce()
+  const present = setup('read-only', false, true)
+  present.write({ ...init, mcp_servers: [{ name: 'minimap', status: 'connected' }] }, terminal)
+  expect(present.serverMissing).not.toHaveBeenCalled()
+  const without = setup()
+  without.write(init, terminal)
+  expect(without.serverMissing).not.toHaveBeenCalled()
 })
 it('verknüpft Aufrufe und Antworten über die Werkzeug-ID und überträgt keinen gelesenen Inhalt', () => {
   const { write, output, calls, trace } = setup()

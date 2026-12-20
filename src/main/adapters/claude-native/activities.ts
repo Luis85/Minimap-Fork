@@ -11,6 +11,8 @@ export interface OutputHooks {
   shell?: boolean
   /** Der Turn hat den Server `minimap` der Agenten-API (agenten-zugriff/11): er allein darf im init stehen. */
   agentApi?: boolean
+  /** Der Turn hat `minimap` bekommen, das init nennt ihn aber nicht. */
+  serverMissing?(): void
   initialized(): void
   quota?(data: unknown): void
   control(data: unknown): void
@@ -30,10 +32,14 @@ const initialization = v.object({
 })
 const namedServer = v.object({ name: v.string() })
 
-/** Ohne Agenten-API kein MCP-Server; mit ihr genau `minimap`, gleich in welchem Zustand er verbunden ist. */
+/**
+ * Ohne Agenten-API kein MCP-Server; mit ihr höchstens `minimap`, gleich in welchem Zustand er verbunden ist. Fehlt er,
+ * läuft der Turn weiter (ohne die Werkzeuge der Agenten-API), meldet es aber (`serverMissing`).
+ */
 function expectedServers(servers: unknown[], hooks: OutputHooks | undefined) {
   if (!hooks?.agentApi) return servers.length === 0
   if (servers.length > 1) return false
+  if (servers.length === 0) hooks.serverMissing?.()
   return servers.every((server) => v.is(namedServer, server) && server.name === AGENT_API_SERVER.name)
 }
 const call = v.object({ id: actionId, name: v.string(), input: v.optional(v.unknown()) })

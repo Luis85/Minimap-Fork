@@ -39,4 +39,18 @@ describe('Server minimap für eigene Sessions', () => {
     expect(setup(false).servers.codex({ cwd: '/u/work', sessionId: sid('s3') })).toBeUndefined()
     expect(tokenOfSession).toHaveBeenCalledOnce()
   })
+
+  it('Claude nativ: das Fehlen von minimap im init geht an serverMissing, ohne es gibt es keine Meldung', () => {
+    const serverMissing = vi.fn()
+    const servers = sessionServers({
+      server,
+      on: () => true,
+      inEnvironment: () => true,
+      tokenOfSession: vi.fn(),
+      serverMissing
+    })
+    servers.claude.missing?.()
+    expect(serverMissing).toHaveBeenCalledOnce()
+    expect(setup().servers.claude.missing).toBeUndefined()
+  })
 })

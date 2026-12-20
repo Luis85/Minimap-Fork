@@ -131,7 +131,11 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       () => settings,
       () => claudeStatus.status(),
       mcpEndpoint.environment,
-      endpointParts
+      {
+        ...endpointParts,
+        // `--safe-mode` der Turns nimmt `minimap` heute aus `--mcp-config` (agentenwerkzeuge/04 in #115 ändert das).
+        serverMissing: () => log.warn('Server minimap im Turn', { reason: 'agent-api-server-missing' })
+      }
     )
   const { cli, data: claudeData, attach } = session
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
