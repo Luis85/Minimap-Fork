@@ -12,6 +12,10 @@
  *   die Veröffentlichungsprüfung (12) zum Controller; Form, Fachregeln, Umfang und Idempotenz prüfen dort dieselben
  *   Regeln. Ein Fehler im Inhalt zeigt auf `/data/…`.
  *
+ * Eigene Vorlagen (Ticket 23, Q48): persönliche, Projekt- und Teamvorlagen der Umgebung des Aufrufers kommen aus
+ * der Bibliothek (`template-library.ts`), geprüft bei jedem Lesen, und stehen nach denen der App; `scope` filtert nach
+ * Herkunft. Sie laufen über denselben Weg wie die der App, ohne Sonderrechte.
+ *
  * Alle übrigen Werkzeuge gehen unverändert an den Controller.
  */
 import * as v from 'valibot'
@@ -22,6 +26,7 @@ import { STANDARD_TEMPLATES, templateOf, type InteractionTemplate } from '../../
 import { instantiateTemplate, pathInData } from '../../shared/interactions/templates/instantiate'
 import { hasSearchWords, searchTemplates } from '../../shared/interactions/templates/search'
 import type { InteractionAnswer, InteractionCaller, InteractionController } from '../ports/interaction-controller'
+import type { TemplateLibrary } from './template-library'
 
 /** Was der Controller laut get_capabilities umsetzt; fehlt etwas, gilt nichts als umgesetzt. */
 const scopeSchema = v.object({
@@ -66,7 +71,28 @@ const sampleData = (template: InteractionTemplate): Record<string, unknown> =>
     template.fields.flatMap((field) => (field in template.content ? [[field, template.content[field]]] : []))
   )
 
-export function createCatalog({ controller }: { controller: InteractionController }) {
+interface CatalogParts {
+  controller: InteractionController
+  /** Die eigenen Vorlagen je Umgebung (Ticket 23); ohne kennt der Katalog nur die der App. */
+  library?: Pick<TemplateLibrary, 'list' | 'versionsOf'> | undefined
+}
+
+export function createCatalog({ controller, library }: CatalogParts) {
+  /** Alle Vorlagen, die der Aufrufer sehen darf: die der App, dann die eigenen seiner Umgebung (neueste Fassung). */
+  async function templatesOf(caller: InteractionCaller): Promise<readonly InteractionTemplate[]> {
+    if (!library) return STANDARD_TEMPLATES
+    return [...STANDARD_TEMPLATES, ...(await library.list(caller.environmentId)).templates]
+  }
+
+  /** Die Vorlage mit genau dieser Fassung; eigene liest die Bibliothek neu und prüft sie dabei. */
+  async function exactOf(caller: InteractionCaller, id: string, version: number) {
+    const app = templateOf(id, version)
+    if (!('reason' in app) || !library || app.path === '/version') return app
+    const own = (await library.versionsOf(caller.environmentId)).filter((template) => template.id === id)
+    if (own.length === 0) return app
+    return own.find((template) => template.version === version) ?? refuse('unsupported', '/version')
+  }
+
   async function scopeOf(caller: InteractionCaller, signal: AbortSignal): Promise<Scope> {
     const answer = await controller.call(caller, { tool: 'get_capabilities', input: {} }, signal)
     if ('reason' in answer) return NOTHING
@@ -81,7 +107,8 @@ export function createCatalog({ controller }: { controller: InteractionControlle
   ): Promise<InteractionAnswer> {
     if (input.majorVersion !== undefined && input.majorVersion !== 1) return refuse('unsupported', '/majorVersion')
     const scope = await scopeOf(caller, signal)
-    const found = searchTemplates(STANDARD_TEMPLATES, input)
+    const all = (await templatesOf(caller)).filter((template) => !input.scope || template.origin === input.scope)
+    const found = searchTemplates(all, input)
     const best = hasSearchWords(input.query) ? found[0] : undefined
     return {
       value: {
@@ -96,7 +123,7 @@ export function createCatalog({ controller }: { controller: InteractionControlle
     input: InteractionInput<'get_template'>,
     signal: AbortSignal
   ): Promise<InteractionAnswer> {
-    const template = templateOf(input.id, input.version)
+    const template = await exactOf(caller, input.id, input.version)
     if ('reason' in template) return template
     const scope = await scopeOf(caller, signal)
     const { id, version } = template
@@ -120,7 +147,7 @@ export function createCatalog({ controller }: { controller: InteractionControlle
     input: InteractionInput<'create_from_template'>,
     signal: AbortSignal
   ): Promise<InteractionAnswer> {
-    const template = templateOf(input.id, input.version)
+    const template = await exactOf(caller, input.id, input.version)
     if ('reason' in template) return template
     const made = instantiateTemplate(template, input)
     if ('reason' in made) return made
