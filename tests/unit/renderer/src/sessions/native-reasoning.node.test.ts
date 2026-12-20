@@ -23,7 +23,7 @@ const think = (text: string, observedAt: number, extra: object = {}) => ({
 
 function stream() {
   const scope = effectScope()
-  const result = scope.run(() => useNativeStream('thread'))!
+  const result = scope.run(() => useNativeStream())!
   return { ...result, stop: () => scope.stop() }
 }
 function both(recorded: NativeEvent[]) {

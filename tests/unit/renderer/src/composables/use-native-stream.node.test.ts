@@ -29,7 +29,7 @@ function events() {
 
 function stream() {
   const scope = effectScope()
-  const result = scope.run(() => useNativeStream('thread'))!
+  const result = scope.run(() => useNativeStream())!
   return { ...result, stop: () => scope.stop() }
 }
 const shape = (rows: { id: string; kind: string }[]) => rows.map(({ id, kind }) => ({ id, kind }))

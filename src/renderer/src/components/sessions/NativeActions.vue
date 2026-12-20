@@ -15,7 +15,6 @@ const props = defineProps<{
   draft: Draft
   title: string
   rows: NativeRow[]
-  texts: Map<string, string>
   cwd?: string | undefined
   disabled: boolean
   capabilities: NativeCapabilities | undefined
@@ -52,8 +51,8 @@ const list = useTemplateRef('list')
 const open = ref(false)
 const chosen = ref<Choice>()
 const bindings = computed(() => {
-  const { capabilities, rows, texts, cwd, ...base } = props
-  if (chosen.value === 'handoff') return { ...base, rows, texts, cwd }
+  const { capabilities, rows, cwd, ...base } = props
+  if (chosen.value === 'handoff') return { ...base, rows, cwd }
   return chosen.value === 'preview' ? { ...base, capabilities } : { ...base, cwd }
 })
 function toggle(event: MouseEvent | KeyboardEvent) {

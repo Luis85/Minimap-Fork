@@ -163,7 +163,7 @@ describe('Datensicht im Transkript', () => {
       block: read(data.pilot)
     }
     const { wrapper } = mountWithApp(NativeTranscript, {
-      props: { rows: [row], texts: new Map(), ready: true },
+      props: { rows: [row], ready: true },
       api: { clipboard: { writeText } }
     })
     await wrapper.get('section.native-block > .tools button').trigger('click')
@@ -178,7 +178,7 @@ describe('Datensicht im Transkript', () => {
       runId: 'one',
       block: read(data.pilot)
     }
-    const { wrapper } = mountWithApp(NativeTranscript, { props: { rows: [row], texts: new Map(), ready: true } })
+    const { wrapper } = mountWithApp(NativeTranscript, { props: { rows: [row], ready: true } })
     expect(wrapper.get('section.native-block').attributes('aria-label')).toBe('Daten')
     await wrapper.findAll('tbody th button')[0]!.trigger('click')
     await wrapper.get('.evidence button').trigger('click')

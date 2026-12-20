@@ -2,21 +2,20 @@ import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import { createBlockPlacement, type BlockRow } from './native-block-timeline'
 import { createReasoningPlacement, type ReasoningRow } from './native-reasoning-timeline'
+import type { AnswerRow } from './native-answer-timeline'
 
 type ToolEvent = Extract<NativeEvent, { kind: 'tool' }>
 type Tool = ToolEvent['tool']
 type EventRow = { id: string; kind: 'event'; event: NativeEvent; hadFailure: boolean; recovered?: boolean }
-export type NativeRow =
-  | {
-      id: string
-      kind: 'user' | 'assistant'
-      references?: NativeDraft['references']
-      cwd?: string | undefined
-      text?: string
-    }
-  | EventRow
-  | BlockRow
-  | ReasoningRow
+/** Eine Frage oder ein Nachsteuern des Nutzers, mit dem Text, den der Verlauf zeigt. */
+type UserRow = {
+  id: string
+  kind: 'user'
+  text: string
+  references?: NativeDraft['references']
+  cwd?: string | undefined
+}
+export type NativeRow = UserRow | AnswerRow | EventRow | BlockRow | ReasoningRow
 
 // Nur eine bestätigte Wiederholung desselben Befehls im selben Ordner kann dessen Fehler aufheben.
 function checks() {
@@ -97,7 +96,7 @@ export function createTimeline(rows: NativeRow[]) {
     rows[index] = { id: previous?.id ?? 'e' + event.sequence, kind: 'event', event, ...results.result() }
   }
   function activity(event: NativeEvent) {
-    // Eine Überlegung oder ein Textfragment ist hier erledigt; der Text selbst bleibt bei useChat.
+    // Eine Überlegung oder ein Textfragment ist hier erledigt; den Text schreibt die Antwort (native-answer-timeline).
     if (event.kind === 'context-usage' || reasoning.observe(event)) return
     if (event.kind === 'started') {
       reset()
