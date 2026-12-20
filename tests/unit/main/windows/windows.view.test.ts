@@ -52,9 +52,9 @@ describe('Ansicht je Fenster (agenten-zugriff/05)', () => {
     })
     window.focused = false
     expect(windows.views.snapshotOf(page.id)?.visibility).toBe('unfocused')
-    window.minimized = true
+    Object.assign(window, { minimized: true })
     expect(windows.views.snapshotOf(page.id)?.visibility).toBe('minimized')
-    window.minimized = false
+    Object.assign(window, { minimized: false })
     window.hide()
     expect(windows.views.snapshotOf(page.id)?.visibility).toBe('tray')
   })
