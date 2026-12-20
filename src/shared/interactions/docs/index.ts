@@ -42,7 +42,7 @@ function contentSchemaOf(type: QuickTypeName) {
   const quick = quickTypeOf(type)
   return (
     quick &&
-    toJsonSchema(quick.content, {
+    toJsonSchema(quick.sent ?? quick.content, {
       typeMode: 'input',
       errorMode: 'ignore',
       ignoreActions: ['brand', 'check', 'safe_integer', 'iso_timestamp']

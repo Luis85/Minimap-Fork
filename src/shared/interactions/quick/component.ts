@@ -144,6 +144,7 @@ function draftValuesOf(content: ComponentContent, payload: Readonly<Record<strin
 export const componentType: QuickType<'component', ComponentContent> = {
   type: 'component',
   content: componentContent,
+  sent: v.strictObject(componentUseEntries),
   rules(content) {
     // Die Definition kommt vom Host; sie muss trotzdem dieselbe Prüfung bestehen und zur Verwendung passen.
     const read = readDefinition(content.definition, '/content/definition')

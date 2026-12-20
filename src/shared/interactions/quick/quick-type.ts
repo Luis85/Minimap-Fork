@@ -25,6 +25,11 @@ export interface QuickType<T extends string = string, C extends { type: T } = { 
   type: T
   /** Die Form des Inhalts; fremde Felder sind `invalid_input` mit `unknown_field`. */
   content: v.GenericSchema<unknown, C>
+  /**
+   * Was der Agent schickt, wenn der Host den Inhalt vor dem Speichern ergänzt (component, Ticket 60: die Definition
+   * aus dem Katalog); `get_docs` zeigt dann diese Form statt `content`.
+   */
+  sent?: v.GenericSchema
   /** Fachliche Regeln nach der Form, etwa eindeutige IDs; Pfad ab `/content`, Regel aus `INPUT_RULES`. */
   rules(content: C): Refusal<'invalid_input'> | undefined
   /** Der Titel, wenn der Aufruf keinen nennt: aus dem Inhalt (question, subject, title), sonst keiner. */

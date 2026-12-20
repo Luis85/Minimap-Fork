@@ -4,6 +4,7 @@
 import fixture from '@fixtures/agent-driven-interactions/quick/component.json'
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
+import { readDoc } from '@src/shared/interactions/docs'
 import { readCreateRequest } from '@src/shared/interactions/interaction'
 import { numberOfText } from '@src/shared/interactions/quick/compose-number'
 import { componentLeaves, componentType, componentValuesOf } from '@src/shared/interactions/quick/component'
@@ -129,5 +130,15 @@ describe('Kurztyp component: Antwortprüfung des Hosts', () => {
       path: '/payload/componentId',
       rule: 'invalid_value'
     })
+  })
+})
+
+describe('Kurztyp component: Auskunft', () => {
+  // Wie `quick.mjs component`: Der Agent schickt ID, Version und Gegenstand; die Definition ergänzt der Host.
+  it('get_docs zeigt die Form des Aufrufs ohne Definition', () => {
+    const doc = readDoc('quick/component')
+    const schema = 'value' in doc ? (doc.value['schema'] as { required: string[]; properties: object }) : undefined
+    expect(schema?.required).toEqual(['type', 'componentId', 'version', 'inputs'])
+    expect(Object.keys(schema?.properties ?? {})).toEqual(['type', 'componentId', 'version', 'inputs'])
   })
 })
