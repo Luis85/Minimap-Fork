@@ -10,6 +10,7 @@ import { useMessages } from '../../composables/use-i18n'
 import {
   errorText,
   hintText,
+  renamesFolder,
   skillFolderPath,
   stateWords,
   targetLocked,
@@ -23,7 +24,7 @@ const t = useMessages()
 const l = computed(() => t.value.workflows.skillDialog)
 const path = computed(() => skillFolderPath(props.target.target, props.target.folder))
 const locked = computed(() => targetLocked(props.target, props.mode))
-const rename = computed(() => (props.target.status.state === 'modified' ? props.target.rename : null))
+const rename = computed(() => (renamesFolder(props.target) ? props.target.rename : null))
 const changes = computed(() => rename.value?.changes ?? props.target.changes)
 const writing = computed(() => props.mode !== 'remove' && !locked.value)
 </script>

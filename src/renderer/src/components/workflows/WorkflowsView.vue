@@ -9,6 +9,8 @@ import WorkflowTransferDialog from './transfer/WorkflowTransferDialog.vue'
 import WorkflowActionDialog from './WorkflowActionDialog.vue'
 import WorkflowSkillDialog from './WorkflowSkillDialog.vue'
 import type { SkillMode } from '../../workflows/skill-dialog'
+import { useWorkflowSkillsStore } from '../../stores/workflow-skills'
+import { currentLanguage } from '../../composables/use-i18n'
 
 const props = defineProps<{ environmentPath: string }>()
 const emit = defineEmits<{ back: [] }>()
@@ -23,6 +25,11 @@ function imported(file: string) {
   transfer.value = undefined
   void go(file)
 }
+/** Der Zustand der Skills für Zeilen und Menü, auch wenn eine Fassung direkt geöffnet ist (workflows/32). */
+const skills = useWorkflowSkillsStore()
+watch([() => store.listing.items, currentLanguage], ([items, language]) => void skills.refreshRows(items, language), {
+  immediate: true
+})
 /** Der Dialog des Skills öffnet aus dem Menü einer veröffentlichten Fassung (workflows/32). */
 const skill = ref<{ mode: SkillMode; id: string; version: string; name: string }>()
 function openSkill(mode: SkillMode) {

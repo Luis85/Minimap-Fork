@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { currentLanguage, useMessages } from '../../composables/use-i18n'
+import { useMessages } from '../../composables/use-i18n'
 import { filteredEntries, libraryTemplates, type LibraryFilter, type Entry } from '../../workflows/library'
 import { workflowPreview } from '../../../../shared/workflows/preview'
 import { useSettingsStore } from '../../stores/settings'
@@ -16,9 +16,6 @@ const l = computed(() => t.value.workflows.library)
 const settings = useSettingsStore()
 const skills = useWorkflowSkillsStore()
 const newest = computed(() => new Set(skillEntries(props.items).map((entry) => entry.file)))
-watch([() => props.items, currentLanguage], ([items, language]) => void skills.refreshRows(items, language), {
-  immediate: true
-})
 const skillOf = (entry: Entry) => (newest.value.has(entry.file) ? skills.rows[entry.id]?.word : undefined)
 const layout = computed(() => settings.values.workflowLibraryLayout)
 const query = ref('')

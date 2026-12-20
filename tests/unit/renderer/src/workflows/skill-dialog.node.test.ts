@@ -10,6 +10,7 @@ import {
   keepSelection,
   newestPublished,
   preselect,
+  renamesFolder,
   skillEntries,
   skillFailures,
   skillMenu,
@@ -128,6 +129,12 @@ describe('Was Speichern schickt', () => {
       replace: false,
       ready: true
     })
+  })
+
+  it('überschreibt einen von Hand geänderten Ordner an Ort und Stelle, auch wenn der Name nicht mehr passt', () => {
+    const changed = target('claude', edited, { rename: { folder: 'neu', changes: [] } })
+    expect(renamesFolder(changed)).toBe(false)
+    expect(skillPlan([changed], ['claude'], 'update')).toMatchObject({ renames: [], replace: true })
   })
 
   it('ersetzt einen abweichenden Ordner nur mit „Ersetzen“', () => {

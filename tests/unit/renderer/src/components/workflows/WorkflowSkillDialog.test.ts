@@ -234,6 +234,20 @@ describe('Als Skill speichern in der Bibliothek', () => {
     wrapper.unmount()
   })
 
+  it('bietet Aktualisieren und Entfernen auch im Menü einer direkt geöffneten Fassung', async () => {
+    const { wrapper, main, next } = setup(() => ({ name: 'review', targets: [target('claude', missing)] }))
+    await main.navigate({ type: 'workflows', definition: 'b.published.bpmn' })
+    await flushPromises()
+    // Von außen eingerichtet; die Bibliothek ist nicht zu sehen, die Fassung liest beim Fokus des Fensters neu.
+    next(() => ({ name: 'review', targets: [target('claude', { state: 'current' })] }))
+    window.dispatchEvent(new Event('focus'))
+    await flushPromises()
+    await wrapper.get('header .actions button[aria-label]').trigger('click')
+    await flushPromises()
+    expect(actions(wrapper)).toEqual(['Skill aktualisieren …', 'Skill entfernen …'])
+    wrapper.unmount()
+  })
+
   it('bleibt bei einem geänderten Ordner offen und zeigt den neuen Stand', async () => {
     const { wrapper, api, main } = setup(() => ({ name: 'review', targets: [target('claude', missing)] }))
     api.answer(workflows.skillWrite, () => ({ results: [{ target: 'claude', reason: 'file-changed' }] }))

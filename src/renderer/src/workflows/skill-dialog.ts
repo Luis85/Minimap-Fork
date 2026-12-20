@@ -108,13 +108,14 @@ export function dialogTargets(status: SkillStatus | undefined): SkillTargetStatu
   return status && !('reason' in status) ? status.targets : []
 }
 
-const renames = (item: SkillTargetStatus) =>
+/** Ein Ziel, das „Speichern“ umbenennt (S5): nur nach einer Umbenennung, nicht bei einem von Hand geänderten Ordner. */
+export const renamesFolder = (item: SkillTargetStatus) =>
   item.status.state === 'modified' && item.status.reason === 'renamed' && !!item.rename
 
 /** Was „Speichern“ schickt und ob es darf: Formfehler sperren, Hinweise nicht (S17). */
 export function skillPlan(targets: readonly SkillTargetStatus[], selected: readonly SkillTarget[], mode: SkillMode) {
   const chosen = targets.filter((item) => selected.includes(item.target) && !targetLocked(item, mode))
-  const writes = chosen.filter((item) => !renames(item))
+  const writes = chosen.filter((item) => !renamesFolder(item))
   const replace =
     mode === 'remove'
       ? chosen.some((item) => item.status.state === 'modified')
@@ -122,7 +123,7 @@ export function skillPlan(targets: readonly SkillTargetStatus[], selected: reado
   const blocked = mode !== 'remove' && chosen.some((item) => item.errors.length > 0)
   return {
     writes: mode === 'remove' ? [] : writes.map(({ target, token }) => ({ target, token })),
-    renames: mode === 'remove' ? [] : chosen.filter(renames).map(({ target, token }) => ({ target, token })),
+    renames: mode === 'remove' ? [] : chosen.filter(renamesFolder).map(({ target, token }) => ({ target, token })),
     removes:
       mode === 'remove'
         ? chosen.map(({ target, folder, removeToken }) => ({ target, folder, token: removeToken }))
