@@ -372,7 +372,10 @@ export function ptyHost(dependencies: PtyHostDependencies): { handle(request: Pt
         const act = actions[request.kind] as (terminal: Running, request: PtyRequest) => void
         act(terminal, request)
       } catch {
-        // Der Prozess kann zwischen Nachricht und Verarbeitung beendet worden sein.
+        // Der Prozess kann zwischen Nachricht und Verarbeitung beendet worden sein. Eine Größe für ein
+        // beendetes Terminal geht ohne Verlust verloren (node-pty: „Cannot resize a pty that has already
+        // exited“), darum zählt sie nicht (testarchitektur/85); eine verlorene Eingabe zählt.
+        if (request.kind === 'resize') return
         terminal.swallowed[request.kind] = (terminal.swallowed[request.kind] ?? 0) + 1
       }
     }

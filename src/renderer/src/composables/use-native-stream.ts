@@ -15,7 +15,8 @@ export function useNativeStream() {
   const timeline = createTimeline(rows)
   const answers = createAnswerPlacement(rows)
   function append(event: NativeEvent) {
-    if (event.kind === 'context-usage') return
+    // Kontext und Tokens stehen unter dem Eingabefeld (ollama-integration/08); die Tokens hält `use-native-conversation`.
+    if (event.kind === 'context-usage' || event.kind === 'usage') return
     if (event.kind === 'text-delta') {
       // Schließt eine laufende Überlegung; den Text schreibt die Antwort.
       timeline.activity(event)

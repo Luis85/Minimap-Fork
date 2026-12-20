@@ -15,6 +15,7 @@ Der Bereich sammelt die Tickets mehrerer früherer Features. Jedes Ticket nennt 
 Dazu:
 
 - [ai-workflow-map.md](specs/ai-workflow-map.md) (früher `ai-workflow/map.md`)
+- [Anforderungen importieren](specs/anforderungen-importieren.md): Ein einmaliger Import übernimmt Anforderungen aus Markdown mit Frontmatter und ordnet ihre Typen Epic, Feature und Ticket zu.
 
 ## Epics (Ticket 48)
 

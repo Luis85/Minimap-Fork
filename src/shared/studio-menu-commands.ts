@@ -29,6 +29,12 @@ export const studioMenuCommands = {
     enabled: (s) => s.editable,
     reason: (m, s) => (s.editable ? undefined : m.studio.newer)
   },
+  // D6a, D11: auch eine Dev-URL bekommt ihr Designsystem hier, im Dialog „Designsystem wählen“.
+  'studio-choose-design-system': {
+    title: (m) => m.studio.menu.chooseDesignSystem,
+    enabled: (s) => s.editable,
+    reason: (m, s) => (s.editable ? undefined : m.studio.newer)
+  },
   'studio-offer': {
     title: (m) => m.studioExchange.offer,
     visible: (s) => !!s.offer,
@@ -52,3 +58,44 @@ export const studioAddCommands = {
 } as const satisfies Group<string, void>
 
 export type StudioAddCommandId = keyof typeof studioAddCommands
+
+/** Was das Menü eines Designsystems weiß (design-systems/05, D14, D15). */
+interface DesignSystemMenuState {
+  /** Das Designsystem ist der Standard: kein zweites Mal setzen, nicht löschen. */
+  isDefault: boolean
+  /** Es hat seine Datei unter `prototypes/` (D9) und lässt sich öffnen. */
+  canOpen: boolean
+}
+
+/** Das Menü ⋯ eines Designsystems im Abschnitt „Designsysteme“. */
+export const designSystemMenuCommands = {
+  'design-system-open': { title: (m) => m.studio.designSystems.menu.open, enabled: (s) => s.canOpen },
+  'design-system-default': {
+    title: (m) => m.studio.designSystems.menu.makeDefault,
+    enabled: (s) => !s.isDefault
+  },
+  'design-system-duplicate': { title: (m) => m.studio.designSystems.menu.duplicate },
+  'design-system-delete': {
+    title: (m) => m.studio.designSystems.menu.remove,
+    enabled: (s) => !s.isDefault,
+    reason: (m, s) => (s.isDefault ? m.studio.designSystems.menu.defaultLocked : undefined),
+    section: 'remove',
+    danger: true
+  }
+} as const satisfies Group<string, DesignSystemMenuState>
+
+export type DesignSystemMenuCommandId = keyof typeof designSystemMenuCommands
+
+/** Das Plus im Abschnitt „Designsysteme“; Duplizieren erst, wenn es eines gibt. */
+export const designSystemAddCommands = {
+  'design-system-describe': { title: (m) => m.studio.designSystems.create.describe },
+  'design-system-derive': { title: (m) => m.studio.designSystems.create.derive },
+  'design-system-import': { title: (m) => m.studio.designSystems.create.import },
+  'design-system-duplicate-default': {
+    title: (m) => m.studio.designSystems.create.duplicate,
+    enabled: (s) => s.hasSystems,
+    section: 'copy'
+  }
+} as const satisfies Group<string, { hasSystems: boolean }>
+
+export type DesignSystemAddCommandId = keyof typeof designSystemAddCommands

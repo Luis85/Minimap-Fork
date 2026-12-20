@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { actionId, subject, type NativeProfile, type tool } from '../../../shared/sessions/native-values'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import { INTERACTION_TOOL_NAMES, INTERACTIONS_SERVER } from '../../../shared/interactions/mcp'
+import type { ContextReading } from '../../../shared/sessions/native-context-usage'
 
 type Tool = v.InferOutput<typeof tool>
 export interface OutputHooks {
@@ -17,7 +18,9 @@ export interface OutputHooks {
   activity(item: Tool): void
   /** Überlegung des Modells (native-agent-sessions/56): leerer Text heißt Beginn oder Ende. */
   reasoning?(text: string, redacted?: true): void
-  usage?(value: { used: number; limit: number } | null): void
+  usage?(value: ContextReading | null): void
+  /** Der Hauptlauf meldet eine Verdichtung (compact_boundary); vor dem Zurücksetzen der Messung. */
+  compacted?(): void
   settled?(actionId: string): void
   denied?(actionId: string): boolean
   result?(): void

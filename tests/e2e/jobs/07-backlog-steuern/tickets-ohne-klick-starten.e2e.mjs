@@ -54,7 +54,7 @@ nordlicht(({ openProject, restartAndOpenProject, startPage }) => {
       })
 
       await test.step('„Einschalten“', async () => {
-        // Sofort, ohne „Übernehmen“ (Q39); der Schalter steht in den App-Daten.
+        // Sofort (Q39); der Schalter steht in den App-Daten.
         await byRole('button', 'Einschalten', dialog()).click()
         await expect.poll(autopilotSavedOn).toBe(true)
       })

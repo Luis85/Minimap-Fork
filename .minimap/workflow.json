@@ -46,6 +46,7 @@
   "sessionTarget": "build",
   "ticketSession": true,
   "featureSession": true,
+  "worktreeDefault": true,
   "epics": [
     {
       "id": "cross-cutting-concerns",
@@ -56,6 +57,11 @@
       "id": "agentic-development",
       "title": "Agentic Development",
       "description": "watching agents, managing worktrees, session live scrolling"
+    },
+    {
+      "id": "autopilot",
+      "title": "Autopilot",
+      "description": "Freigegebene Tickets ohne Klick umsetzen lassen: Der Wächter holt sie, ein Orchestrator setzt sie im Worktree bis in die Prüfspalte um, ohne Merge."
     },
     {
       "id": "pruefen-und-abnehmen",

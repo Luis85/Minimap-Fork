@@ -44,6 +44,7 @@ export interface ShownPage {
  */
 const PAGE_AREAS: Partial<Record<string, RibbonArea>> = {
   workflows: 'workflows',
+  workContext: 'workContexts',
   studio: 'studio',
   review: 'features',
   ...Object.fromEntries(pluginRibbonAreas.flatMap(({ id, page }) => (page ? [[page, id as RibbonArea]] : [])))
@@ -53,25 +54,29 @@ const PAGE_AREAS: Partial<Record<string, RibbonArea>> = {
  * Der Bereich, dessen Übersicht der Hauptbereich zeigt: das Raster gehört zum Workspace,
  * dessen Seitenleiste den Session-Baum trägt,
  * Feature Backlog und Board zum Feature Backlog, Workflows (auch ein Lauf) und
- * Studio zu sich. Eine Session oder Datei in Feldern, ein Worktree, Archiv, Beendete und
- * Einstellungen gehören zu keinem: Dann bleibt der gewählte Bereich, wie er ist. Den
+ * Studio zu sich. Eine Session oder Datei in Feldern, ein Worktree, Archiv, Beendete, Kosten (kosten/06,
+ * aus dem Raster wie aus dem Feature Backlog) und Einstellungen gehören zu keinem: Dann bleibt der gewählte Bereich, wie er ist. Den
  * Workspace wählt nur das Ribbon oder „Gehe zu“, denn auch eine Session aus dem Baum kann
  * in der Anordnung aufgehen.
  */
 export function areaOfPage(shown: ShownPage): RibbonArea | undefined {
   const own = shown.page && PAGE_AREAS[shown.page]
   if (own) return own
-  if (shown.fullscreen || isSimplePage(shown.page) || shown.kind === 'worktree') return undefined
+  if (shown.fullscreen || isSimplePage(shown.page) || shown.page === 'costs' || shown.kind === 'worktree')
+    return undefined
   return shown.workflowView ? 'features' : 'workspace'
 }
 
 /**
  * Öffnet der Hauptbereich die Seite eines anderen Bereichs (Gehe zu, Suche, Zurück), folgt
- * der gewählte Bereich, solange er selbst eine Seite hat; Dateien und Worktrees bleiben stehen.
+ * der gewählte Bereich, solange er selbst eine Seite hat; Dateien bleibt stehen. Arbeitsstände
+ * bleiben bei Sessions und Raster stehen, wie früher Worktrees: Eine Session aus der Gruppe
+ * Worktrees nimmt sie nicht weg (M15, Ticket 74). Andere Seiten wählen ihren Bereich.
  * Gibt den neuen Bereich oder `undefined` (nichts ändern).
  */
 export function followedArea(current: RibbonArea, shown: RibbonArea | undefined): RibbonArea | undefined {
-  return shown && shown !== current && hasOverview(current) ? shown : undefined
+  if (!shown || shown === current || !hasOverview(current)) return undefined
+  return current === 'workContexts' && shown === 'workspace' ? undefined : shown
 }
 
 /** Was ein Klick auf einen Bereich im Ribbon tut. */

@@ -34,8 +34,6 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     searchSources: computed(() => slots.value.searchSources),
     /** Komponenten in der Fußzeile. */
     statusItems: computed(() => slots.value.statusItems),
-    /** Komponenten, je ein Listeneintrag. */
-    folderSettings: computed(() => slots.value.folderSettings),
     /** Komponenten im Abschnitt *Ohne laufende App (stdio)* der Gruppe „MCP-Server“ (mcp-server/09). */
     stdioSettings: computed(() => slots.value.stdioSettings),
     /** Je Ribbon-Bereich einer Erweiterung seine Liste (erweiterungen/18, `SidePanel.vue`). */

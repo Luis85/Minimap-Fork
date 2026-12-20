@@ -24,12 +24,25 @@ function send(conversation: Conversation, fields: object) {
   conversation.emit(event)
 }
 
+/**
+ * Wie der Fake einen Auftrag zur Verdichtung beantwortet (Ticket 71); ohne Angabe kann er keine.
+ * `complete` und `twice` bestätigen ihn (einmal oder doppelt), `interrupt` meldet einen Abbruch,
+ * `silent` nimmt ihn an und meldet nichts, `refuse` lehnt ab, `unclear` antwortet ungewiss.
+ */
+export type FakeCompaction = 'complete' | 'twice' | 'interrupt' | 'silent' | 'refuse' | 'unclear'
+
+/** Antwortet selbst auf einen Turn; `finish` beendet ihn mit Text. */
+type FakeResponder = (input: NativeStart, finish: (text: string) => void) => void
+
 export function fakeNativeProvider(
   /** `thinking`: nur eine Überlegung, dann wartet der Lauf (native-agent-sessions/56). */
   mode: 'question' | 'complete' | 'wait' | 'thinking' = 'question',
   name = 'fake',
-  respond?: (input: NativeStart, finish: (text: string) => void) => void
-): NativeAgentProvider {
+  /** Eine Art des Verdichtens (M15) oder eine eigene Antwort auf jeden Turn (Mail). */
+  option?: FakeCompaction | FakeResponder
+): NativeAgentProvider & { report(sessionId: SessionId, fields: object): void } {
+  const compaction = typeof option === 'string' ? option : undefined
+  const respond = typeof option === 'function' ? option : undefined
   const conversations = new Map<SessionId, Conversation>()
   const id = v.parse(providerId, name)
   const account = v.parse(accountId, 'local')
@@ -56,6 +69,11 @@ export function fakeNativeProvider(
   }
   return {
     id,
+    /** Meldet ein Ereignis wie der Anbieter, mit fortlaufender Nummer (nur für Tests). */
+    report(sessionId: SessionId, fields: object) {
+      const conversation = conversations.get(sessionId)
+      if (conversation) send(conversation, fields)
+    },
     async connection() {
       return connection
     },
@@ -82,7 +100,12 @@ export function fakeNativeProvider(
             interrupt: 'confirmed',
             resume: 'confirmed',
             history: 'confirmed',
-            skills: 'unconfirmed'
+            skills: 'unconfirmed',
+            ...(compaction && {
+              'compaction-observe': 'confirmed',
+              'compaction-request': 'confirmed',
+              'compaction-completion': 'confirmed'
+            })
           }
         }
       }
@@ -149,6 +172,19 @@ export function fakeNativeProvider(
       send(conversation, { kind: 'completed', runId })
       return { value: true }
     },
+    ...(compaction && {
+      async compact({ sessionId, requestId }: { sessionId: SessionId; requestId: string }) {
+        const conversation = conversations.get(sessionId)
+        if (!conversation) return { reason: 'wrong-session' as const }
+        if (compaction === 'refuse') return { reason: 'unsupported' as const }
+        if (compaction === 'unclear') return { reason: 'unclear' as const }
+        const report = (outcome: string) => send(conversation, { kind: 'compacted', requestId, outcome })
+        if (compaction === 'interrupt') report('interrupted')
+        if (compaction === 'complete' || compaction === 'twice') report('completed')
+        if (compaction === 'twice') report('completed')
+        return { value: true as const }
+      }
+    }),
     async close(sessionId) {
       const conversation = conversations.get(sessionId)
       if (!conversation) return { reason: 'wrong-session' }

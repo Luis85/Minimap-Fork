@@ -1,6 +1,6 @@
 # Minimap
 
-Minimap (working name: Session-App) is an open-source desktop app for macOS and Windows for viewing, starting, and working with local Claude Code sessions inside one project folder.
+Minimap (working name: Session-App) is an open-source desktop app for macOS and Windows for viewing, starting, and working with local agent sessions of several providers (Claude Code, Codex, Gemini, Ollama) inside one project folder.
 
 ## Language
 
@@ -9,8 +9,29 @@ Die Oberfläche gibt es auf Deutsch und Englisch (`src/shared/i18n/`). `_English
 **Umgebung**:
 Ein einzelner Projektordner, den die App öffnet. Ein App-Fenster zeigt genau eine Umgebung.
 Im sichtbaren Text der Oberfläche heißt sie überall **Ordner** (_English_: folder), denn so sieht der Nutzer sie. „Umgebung“ bleibt das Wort für Code, Doku und Tickets.
-_Avoid_: Workspace, Projekt, Repo
+_Avoid_: Workspace, Projekt (das ist, was im Ordner liegt, siehe *Projekt*), Repo
 _English_: Environment (im Code). _Not_: Workspace, Project
+
+**Projekt** (_English_: project):
+Alles, was in einer Umgebung zusammengehört, um ein Produkt mit Agenten zu entwickeln: die nötige Dokumentation (Produkt, Glossar, Entscheidungen, Specs, Tickets unter `.scratch/`) und die Werkzeuge (Skills, Workflows, Agenten, MCP-Einträge, Skripte). Sein Zweck: alle Tätigkeiten sammeln und ordnen, die es braucht, um ein Produkt zu erforschen, zu entwickeln und auszuliefern. Ein Projekt lebt in einem Ordner, der Umgebung; seine Worktrees sind weitere Arbeitskopien desselben Projekts ([ADR 0027](docs/adr/0027-arbeitsstand-und-projekt.md)). Die Umgebung ist der Ort, das Projekt ihr Inhalt und sein Zweck. Seine Umgebung beschreibt und konfiguriert es in *ENVIRONMENT.md*.
+_Avoid_: Projekt für den Ordner allein (das ist die *Umgebung*), für einen Bereich oder ein Epic
+_English_: Project. _Not_: Workspace, Repo
+
+**ENVIRONMENT.md**:
+Die Datei im Wurzelordner eines Projekts, die seine Umgebung beschreibt und konfiguriert: Frontmatter für das, was Minimap liest (`version`, `name`, `docs`, `backlog`, `setup`), der Text darunter für Menschen und Agenten. Einstieg, kein Ersatz für Dateien mit eigenem Zweck wie `.minimap/workflow.json`; keine Geheimnisse ([ADR 0038](docs/adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md)). Minimap zeigt und bearbeitet sie unter Einstellungen › Ordner; ihr Stand als Wort: *fehlt*, *gültig*, *teilweise ungültig*, *ungültig*.
+_Avoid_: Projektkonfiguration (für `.minimap/`), Einstellungen (das sind die der App)
+
+**Arbeitsstand** (M15, _English_ Work Context)
+Ein benannter, lokal versionierter und bearbeitbarer Bestand zu einem Vorhaben. Er gehört zum Projekt und überdauert einzelne Sessions. Eindeutig zusammengehörige Worktrees teilen das Projekt. Die jeweilige Arbeitskopie bleibt als Herkunft erkennbar. Siehe [M15](.scratch/native-agent-sessions/spec.md#m15--dauerhaft-bearbeitbare-arbeitsstände).
+
+**Schreibziel** (einer Session in M15)
+Höchstens ein ausgewählter Arbeitsstand, an dem der Agent gemäß Zustand und Freigabe Änderungen vornehmen darf. Mehrere Sessions können denselben Arbeitsstand bearbeiten.
+
+**Wissensquelle** (M15)
+Ein zusätzlich ausgewählter Arbeitsstand, den die Session nur lesen darf. Die Fassung kann fest gewählt sein oder dynamisch zum Nachladen bereitstehen.
+
+**Grundkontext** (M15)
+Bestätigte Auswahl aus Ziel, Prioritäten, verbindlichen Entscheidungen, offenen Aufgaben und Kurzfortschritt für den nächsten ausdrücklich gesendeten Auftrag. Details können später gezielt nachgeladen werden.
 
 **Session**:
 Eine dauerhaft identifizierbare Arbeitseinheit in Minimap. Sie kann von außerhalb stammen und mehrere Prozesse überleben. Bisherige Claude-Sessions behalten ihre Verweise.
@@ -18,7 +39,7 @@ _Avoid_: Agent, Chat, Konversation
 _English_: Session. _Not_: Chat, Conversation
 
 **Agentenanbieter** (_English_: provider):
-Agentenlaufzeit wie Claude Code oder Codex. Eine **Instanz** bezeichnet eine konfigurierte Installation oder ein Profil. Das **Konto** bezeichnet die angemeldete Identität. Der **Speicherbereich** bestimmt, in welchem Datenbestand ein Gespräch liegt.
+Agentenlaufzeit wie Claude Code, Codex, Gemini oder ein lokales Modell über Ollama; Minimap soll alle großen Anbieter unterstützen. Bei Ollama stellt Minimap selbst die Laufzeit ([ADR 0029](docs/adr/0029-ollama-als-eigener-anbieter.md)). Eine **Instanz** bezeichnet eine konfigurierte Installation oder ein Profil. Das **Konto** bezeichnet die angemeldete Identität. Der **Speicherbereich** bestimmt, in welchem Datenbestand ein Gespräch liegt.
 
 **Gespräch** (_English_: conversation):
 Verlauf beim Anbieter, etwa ein Codex-Thread. Seine externe Kennung ist von der Minimap-ID getrennt. Die **Bindung** hält die Zuordnung fest.
@@ -164,6 +185,11 @@ Eine Datei `issues/NN-slug.md` in einem Feature, im Format des lokalen Trackers 
 _Avoid_: Issue (in der Oberfläche), Karte (das ist nur seine Darstellung im Board), Aufgabe
 _English_: Ticket
 
+**Import** (Anforderungen):
+Das einmalige Übernehmen fremder Anforderungen aus einem Ordner mit Markdown-Dateien (etwa einem Obsidian-Vault) in den Basisordner, über „Anforderungen importieren …“ im *Feature Backlog*. Je gefundenem Typ wählt der Nutzer Epic, Feature, Ticket oder „Nicht importieren“; der Elternteil kommt aus einem Feld der Frontmatter, nicht aus Ordnern. Der Import schreibt nur neue Dateien und neue Epics, nie in die Quelle, und gleicht danach nichts mehr ab. Was er anlegt, trägt in der Frontmatter `imported_from` (Pfad der Quelldatei relativ zur Quelle), Tickets dazu `source_id`; ein zweiter Import derselben Quelle überspringt diese Dateien und legt nichts doppelt an. Die übrige Frontmatter der Quelle steht im Abschnitt `## Herkunft` der Datei; das ist nicht die *Herkunft* einer Session. Spec `.scratch/workflow-board/specs/anforderungen-importieren.md`.
+_Avoid_: Synchronisation, Abgleich, Migration
+_English_: Import (requirements)
+
 **Session-Baum**:
 Der Abschnitt „Sessions“ in der Seitenleiste des **Ribbon-Bereichs** Workspace, unter der Liste der Workspaces (früher ein eigener Bereich Sessions, davor der Reiter „Work“); sein Name führt zu „Alle Sessions“, „Gehe zu › Sessions“ (Strg+Umschalt+S) bringt den Fokus hinein. Er zeigt die Sessions des Ordners unter Feature und Ticket, gestartete unter ihrer startenden Session, beendete je Ebene zu „n beendet“ zusammengefasst. Sessions am Feature selbst (`sessions:` in seiner `spec.md`) stehen direkt unter seiner Überschrift vor den Tickets; hängt eine Session an Ticket und Feature, steht sie beim Ticket. Jede oberste Session lässt sich auf eine Feature- oder Ticket-Zeile ziehen und hängt danach nur noch dort; auf „Ohne Ticket“ gezogen ist sie gelöst. Dasselbe über „Verknüpfen …“ bzw. „Verknüpfung ändern …“ im Kontextmenü und neben dem Chip an Kachel und Kopf; eine neue Session schon beim Start über „Verknüpfen mit“ im Dialog „Neue Session“. Die *Anzeige* im Menü Filtern wählt je Ordner **Gruppiert** (so) oder **Ohne Gruppierung**: eine flache Liste nach Status und jüngster Aktivität, ohne Feature- und Ticketzeilen, hinter dem Titel leise „Feature › Ticketnummer“ (app-rahmen/73; im Code `sessionTreeGrouping`, `flatSessionList`). Daneben der Bereich des Ribbons **Dateien** mit dem Explorer.
 _Avoid_: Session-Liste, Sidebar (in der Oberfläche heißt sie „Seitenleiste“)
@@ -208,6 +234,61 @@ _English_: Trigger column
 Ein Ticket mit Worktree des *Autopilots*, an dem keine Session lebt und das weder in der Auslöserspalte noch in einer Prüfspalte steht, etwa nach einem Absturz oder einem gescheiterten Start. Der Wächter startet es nie von selbst neu; der Dialog „Autopilot“ bietet „Erneut starten“.
 _Avoid_: verwaist, kaputt
 _English_: Stuck
+
+**Verbrauch** (_English_: usage):
+Die Tokens einer Session, gelesen aus ihrem Transkript von Claude Code auf diesem Rechner, je Modell, Effort und Tag, jede Antwort einmal. Der Verbrauch ist die Grundlage der *Geschätzten Kosten*; Minimap hält ihn nur im Hauptprozess und schreibt nichts in die Transkripte.
+_Avoid_: Nutzung, Konsum
+_English_: Usage. _Not_: Consumption
+
+**Geschätzte Kosten** (_English_: estimated cost):
+Der Verbrauch mal die Preise der Tabelle (eingebaut oder aus `prices.json`), in US-Dollar, mit Stand der Preise. Es ist eine Schätzung nach API-Listenpreisen: Wer ein Abo hat, zahlt diesen Betrag nicht. Hat ein Modell keinen Preis, steht dort „Preis unbekannt“, nie 0.
+_Avoid_: Kosten (allein), Rechnung, Ausgaben
+_English_: Estimated cost. _Not_: Cost (alone), Bill
+
+**Gemeldete Kosten** (_English_: reported cost):
+Der Betrag, den Claude Code selbst für eine Session angibt (`cost-state`). Er enthält auch Aufrufe im Hintergrund wie Verdichtungen, die im Verbrauch fehlen, und bei einer Abzweigung (`--fork-session`) den Ursprung, falls er sich nicht abziehen lässt. Beide Beträge stehen nebeneinander und werden nie vermischt.
+_Avoid_: tatsächliche Kosten, echte Kosten
+_English_: Reported cost. _Not_: Actual cost
+
+**Laufzeit** (_English_: runtime):
+Die Dauer einer Session, wie Claude Code sie meldet; ohne Meldung die Spanne der Zeitstempel, dann mit dem Hinweis „aus Zeitstempeln“. Nicht zu verwechseln mit der *Laufzeit* einer Session-Art (siehe **Session-Art**), die ist die konkrete Ausführung.
+_Avoid_: Dauer (in der Kostenansicht)
+_English_: Runtime
+
+**Modellzeit** (_English_: model time):
+Die Zeit, in der Modelle antworteten, summiert über Session und Subagenten; sie kann größer sein als die *Laufzeit*, weil Subagenten parallel laufen. Gibt es sie nicht (ohne `cost-state`), steht „–“.
+_Avoid_: API-Zeit, Rechenzeit
+_English_: Model time
+
+**Effort** (_English_: effort):
+Die Stufe, mit der Claude Code eine Antwort anforderte (aus dem Transkript); die Kosten lassen sich danach aufteilen. Das Wort bleibt in beiden Sprachen Effort. Ohne Angabe: unbekannt.
+_Avoid_: Denktiefe, Aufwand
+_English_: Effort
+
+**Provider** (der Kosten):
+Der Weg zum Modell, über den eine Session lief: Anthropic (Claude API oder Abo), Bedrock oder Vertex. Er bestimmt, welcher Preis gilt; eigene Preise in `prices.json` können je Provider gelten. Nicht zu verwechseln mit dem *Agentenanbieter* (Claude Code oder Codex), dessen englisches Wort auch „provider“ ist: dort steht „Provider“ in der Kostenansicht nur für den Weg zum Modell.
+_Avoid_: Anbieter (das ist der *Agentenanbieter*), Cloud
+_English_: Provider
+
+**Kostenbuch** (_English_: cost ledger):
+Die lokale Datei je Umgebung im Benutzerdatenordner, in der Minimap die Summen je Session festhält (Schlüssel: die Session-ID). Die Summen bleiben, wenn Claude Code ein altes Transkript löscht; die Session steht dann mit „Transkript gelöscht“. Sie gehört dem Rechner und kommt nicht ins Repository.
+_Avoid_: Cache, Datenbank, Log
+_English_: Cost ledger
+
+**Kennzahlen** (einer Session; _English_: metrics):
+Was eine Session außer Tokens messbar macht: Werkzeugaufrufe (davon fehlgeschlagen), Subagenten, geänderte Dateien, hinzugefügte und entfernte Zeilen, Prompts, Turns, Verdichtungen, Skills, Websuchen, Abrufe, Werkzeugzeit, Pull Requests. Sie stehen überall, wo Kosten stehen. Die Pfade der geänderten Dateien bleiben lokal; die *Momentaufnahme fürs Team* enthält nur Zahlen.
+_Avoid_: Statistik, Telemetrie
+_English_: Metrics
+
+**Ohne Ticket** (_English_: Without ticket):
+Die Gruppe der Sessions mit Verbrauch, die weder über `sessions:` eines Tickets, eines Features noch über einen Epic-Link (`epic-sessions.json`) noch geerbt von einer startenden Session einem Ticket, Feature oder Epic zugeordnet sind. Ihre Summe gehört zum Ordner, aber zu keinem Ticket. Dasselbe gilt für „Ohne Epic“.
+_Avoid_: Nicht zugeordnet, Sonstige
+_English_: Without ticket
+
+**Momentaufnahme fürs Team** (_English_: team snapshot):
+Die Summen der Sessions dieses Rechners, die „Für das Team speichern“ auf der Seite „Kosten“ nach `.minimap/usage/<Bezeichnung>.json` im Ordner schreibt, nur auf Klick und ohne Commit. Wer sie per Git teilt, lässt die anderen mit „Team“ die Kosten aller Rechner je Ticket und Feature sehen. Sie enthält Zahlen, keine Titel, Prompts oder Pfade. Die *Bezeichnung* des Rechners (vorgegeben sein Hostname, änderbar neben dem Knopf) steht im Dateinamen; die eigene Datei erkennt Minimap an einer zufälligen Kennung (`machineId`). Format in `docs/agents/issue-tracker.md`.
+_Avoid_: Export, Bericht, Sync
+_English_: Team snapshot. _Not_: Export, Report
 
 **Akteur** (Produktstudio):
 Ein Beteiligter mit eigener Identität, der in einem betrachteten System eine **Rolle** einnimmt. Das kann ein Mensch, ein KI-Teammitglied, ein anderes System oder eine Maschine sein.
@@ -344,7 +425,7 @@ Ein Eintrag des Ribbons, ohne eigene Wahl in dieser Reihenfolge: Workspace, Feat
 _Avoid_: Bereich (allein), Reiter (so hießen die vier Einträge des früheren Umschalters), Tab, Ort
 
 **Seite Einstellungen** (_English_: Settings page):
-Die Seite im Hauptbereich hinter **Einstellungen** unten im Ribbon und „Gehe zu“: Gruppen Allgemein (Sprache, Automatisch speichern), Dokumente (Lesedarstellung, Lokale Historie, Freigaben externer Bilder), Anbieter (Vorgaben „Für alle Ordner“ und „Für diesen Ordner“, Tastenkürzel, Installationen, Regeln für diesen Ordner; mit **Speichern**, app-rahmen/76) und Dieser Ordner (Verweise auf Inbox, Autopilot und Workflow). Allgemein und Dokumente gelten für alle Ordner, Dieser Ordner und die Freigaben für den geöffneten. Solange sie steht, zeigt die Seitenleiste ihre **Gliederung**: je Gruppe ein Sprungziel, die sichtbare markiert. Innerer Zustand (Breiten, gemerkte Bereiche, Darstellungsumschalter) steht nicht darauf. Die Gruppen in `src/renderer/src/settings/settings-groups.ts`, die Seite `SettingsPage.vue`.
+Die Seite im Hauptbereich hinter **Einstellungen** unten im Ribbon und „Gehe zu“ (Cmd+, bzw. Strg+,). Sie zeigt genau einen **Abschnitt**; die Gruppen Allgemein, Dokumente, Anbieter, Inbox (solange die Erweiterung läuft), Autopilot, Workflow, Erweiterungen und MCP-Server haben je einen oder mehrere Abschnitte (Anbieter: Vorgaben, Verbindungen und Diagnose; Workflow: Board, Vorlagen). Der Titel nennt „Gruppe / Abschnitt“, ein Abschnitt nur für den geöffneten Ordner trägt „Dieser Ordner · <Name>“. Solange sie steht, zeigt die Seitenleiste den Filter und ihre **Gliederung**: die Gruppen, die des gezeigten Abschnitts mit ihren Unterpunkten; ohne Gliederung stehen Filter und Auswahlfeld oben auf der Seite. Innerer Zustand (Breiten, gemerkte Bereiche, Darstellungsumschalter) steht nicht darauf. Gruppen und Abschnitte in `src/renderer/src/settings/settings-sections.ts`, die Seite `src/renderer/src/components/settings/SettingsPage.vue` (app-rahmen/84).
 _Avoid_: Präferenzen, Optionen, Einstellungsdialog
 
 **MCP-Endpunkt** (_English_: MCP endpoint):
@@ -366,6 +447,24 @@ _Avoid_: Design Studio (in der Oberfläche), Browser (allein), Workspace
 **Prototyp** (_English_: Prototype):
 Etwas, das im Studio geöffnet wird: Name, Quelle (eine HTML-Datei im Projekt oder eine lokale Dev-URL) und genau eine zugehörige Session. Abgelegt in `.minimap/studio/prototypes/`. Ein Clickdummy unter `.scratch/<bereich>/prototype/` wird beim ersten Öffnen zum Prototyp.
 _Avoid_: Design, Variante, Preview
+
+**Designsystem** (_English_: Design system):
+Die verbindliche Gestaltung, nach der Prototypen im Studio entstehen: eine `DESIGN.md` (Tokens im Frontmatter, Leitlinien als Text) mit erzeugter `tokens.css` und einer Musterseite `preview.html`, abgelegt unter `.minimap/studio/design-systems/ds-<id>/` oder mit einer vorhandenen `DESIGN.md` verknüpft. Im Studio ein Prototyp der Art `design-system` mit eigener Session. Eines ist der *Standard* des Projekts; jeder Prototyp ist mit höchstens einem verknüpft. Plan in `.scratch/design-systems/spec.md`.
+_Avoid_: Theme, Styleguide, Vorlage
+
+**Token-Block** (_English_: Token block):
+Der Block `<style data-design-system="ds-…">` mit den `--ds-*`-Variablen eines **Designsystems** in der Quelle eines damit verknüpften Prototyps. Er gehört Minimap: Es ersetzt nur seinen Inhalt, deterministisch und ohne Auftrag, und schreibt ihn nur ohne Session oder bei *frei*, mit `expect` auf den gelesenen Stand; alles außerhalb bleibt, wie es war. Bis dahin steht der Prototyp auf **Tokens warten**. Im Code `src/shared/studio/token-block.ts`, `src/main/studio/token-blocks.ts`.
+_Avoid_: Theme-Block, Stilblock
+
+**Tokens warten** (_English_: Tokens waiting):
+Das Zustandswort eines Prototyps, dessen **Token-Block** nicht den gültigen Tokens seines **Designsystems** gleicht, weil seine Session nicht *frei* ist oder das Schreiben abgelehnt wurde. Es wird aus der Datei abgeleitet, nicht gespeichert, und endet beim nächsten *frei*. Ungültige Tokens lassen niemanden warten.
+
+**Designsystem geändert** (_English_: Design system changed):
+Das Zustandswort an einem Prototyp, wenn die Leitlinien (der Text der `DESIGN.md`) seines **Designsystems** nicht mehr dem Stand entsprechen, den ein „Übernehmen“-Auftrag zuletzt übernahm (der gespeicherte `guidanceHash`); ein eben verknüpfter Prototyp hat noch keinen. „Übernehmen“ stellt dem Agenten die Änderung zu, „Ignorieren“ lässt den Stand gelten. Die Tokens bringt Minimap selbst nach, siehe **Token-Block**.
+
+**Musterseite** (_English_: Preview page):
+Die `preview.html` eines **Designsystems**: eine Seite aus seinen Tokens und Komponenten, die das Studio als Prototyp der Art `design-system` zeigt, damit man die Gestaltung sieht, bevor ein Prototyp sie trägt.
+_Avoid_: Vorschau (die Vorschau einer Datei), Styleguide
 
 **Rückmeldung** (_English_: Note):
 Ein Kommentar zu 1–8 markierten Elementen oder einem Bereich einer Seite im Studio, mit Route, Viewport und Revision. Ihr Review-Status (*offen*, *zur Prüfung*, *erledigt*) gehört dem Nutzer. Eine Datei je Rückmeldung unter `.minimap/studio/notes/`.

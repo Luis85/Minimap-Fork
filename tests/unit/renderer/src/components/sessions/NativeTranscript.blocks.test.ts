@@ -122,7 +122,9 @@ describe('Inhaltsblöcke im Verlauf', () => {
       { ended: false }
     )
     expect(wrapper.find('.fork').exists()).toBe(true)
-    expect(wrapper.findAll('article.assistant .tools button').map((item) => item.text())).toContain('Antworten')
+    // Die Knöpfe sind Zeichen; ihr Name steht im `aria-label`.
+    const labels = wrapper.findAll('article.assistant .tools button').map((item) => item.attributes('aria-label'))
+    expect(labels).toContain('Antworten')
     wrapper.unmount()
   })
 })

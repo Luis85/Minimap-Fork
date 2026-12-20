@@ -95,9 +95,19 @@ export function createTimeline(rows: NativeRow[]) {
     positions.set(key, index)
     rows[index] = { id: previous?.id ?? 'e' + event.sequence, kind: 'event', event, ...results.result() }
   }
+  // Denkschritte eines Laufs in einer Zeile, eingeklappt im Chat (ollama-integration/08, G20).
+  function think(event: Extract<NativeEvent, { kind: 'thinking-delta' }>) {
+    const last = rows.at(-1)
+    if (last?.kind === 'event' && last.event.kind === 'thinking-delta' && last.event.runId === event.runId)
+      rows[rows.length - 1] = { ...last, event: { ...last.event, text: last.event.text + event.text } }
+    else rows.push({ id: 'e' + event.sequence, kind: 'event', event, ...results.result() })
+  }
   function activity(event: NativeEvent) {
+    // Kontext und Tokens stehen unter dem Eingabefeld, nicht im Verlauf (ollama-integration/08, G21).
+    if (event.kind === 'context-usage' || event.kind === 'usage') return
     // Eine Überlegung oder ein Textfragment ist hier erledigt; den Text schreibt die Antwort (native-answer-timeline).
-    if (event.kind === 'context-usage' || reasoning.observe(event)) return
+    if (reasoning.observe(event)) return
+    if (event.kind === 'thinking-delta') return think(event)
     if (event.kind === 'started') {
       reset()
       blocks.start(event)

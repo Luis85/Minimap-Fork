@@ -28,10 +28,29 @@ it('setzt abgeschlossene Antworten als Markdown und bewahrt den Originaltext fü
   expect(wrapper.get('.user p').text()).toBe(source)
   expect(wrapper.get('.assistant strong').text()).toBe('Hallo')
   expect(wrapper.get('pre code').text()).toBe('const a = 1')
-  await wrapper.get('.assistant button:first-child').trigger('click')
+  await wrapper.get('.assistant .tools .copy').trigger('click')
   expect(writeText).toHaveBeenCalledWith(source)
-  await wrapper.get('.assistant button:last-child').trigger('click')
+  await wrapper.get('.assistant .tools button:last-child').trigger('click')
   expect(wrapper.emitted('quote')).toEqual([[source]])
+  wrapper.unmount()
+})
+
+it('kopiert einen Codeblock der Antwort über seinen eigenen Knopf, ohne den Rest der Nachricht', async () => {
+  const writeText = vi.fn().mockResolvedValue({ ok: true })
+  const source = 'Vorher\n\n```sh\nnpm test\n```'
+  const { wrapper } = mountWithApp(NativeTranscript, {
+    props: { rows: [{ id: 'a', kind: 'assistant', text: source, state: 'done' }], ready: true },
+    api: { clipboard: { writeText } }
+  })
+  await flushPromises()
+  // Der Rahmen um den Block nimmt den Knopf auf; die Tests ersetzen Teleport durch einen Stub.
+  expect(wrapper.find('.chat-code > pre + .chat-code-copy').exists()).toBe(true)
+  const button = wrapper.get('.answer-host teleport-stub button')
+  expect(button.attributes('aria-label')).toBe('Kopieren')
+  await button.trigger('click')
+  await flushPromises()
+  expect(writeText).toHaveBeenCalledWith('npm test\n')
+  expect(wrapper.get('.answer-host teleport-stub button').attributes('aria-label')).toBe('Kopiert')
   wrapper.unmount()
 })
 

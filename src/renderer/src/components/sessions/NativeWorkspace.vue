@@ -121,7 +121,6 @@ watch([active, collapsed], () => {
   min-height: 0;
   flex: 1;
   container: workspace / inline-size;
-  background: var(--base);
 }
 .lane {
   display: flex;

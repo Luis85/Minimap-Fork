@@ -50,5 +50,14 @@ export const nativeHandoff = {
   block: 'Block',
   version: 'Version',
   chosen: 'Selected scope',
-  scopeChanged: 'Selected scope changed. Review the handoff again.'
+  scopeChanged: 'Selected scope changed. Review the handoff again.',
+  workContext: 'Work context',
+  withoutContext: 'No work context',
+  contextModes: { attach: 'Attachment · Not sent yet', text: 'No attachment at destination · Text only' },
+  contextText: 'Insert as text',
+  contextEmpty: 'No base context',
+  contextVersion: (title: string, revision: number) => `${title} · V${revision}`,
+  ownAccount: 'Own account',
+  contextChanged: 'Work context changed. Review the handoff again.',
+  contextFailed: 'Chat created, work context not attached.'
 }

@@ -8,13 +8,13 @@
 .preview-bar {
   display: flex;
   flex-shrink: 0;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
-  gap: 7px 12px;
-  min-height: var(--header-height, 62px);
+  gap: 12px;
+  min-height: var(--header-height, 40px);
   box-sizing: border-box;
-  padding: 9px 15px;
+  padding: 0 15px;
   white-space: nowrap;
   background: var(--sidebar);
   border-bottom: 1px solid var(--line);
@@ -25,13 +25,37 @@
   box-shadow: inset 0 2px var(--accent);
 }
 
+/*
+ * Die Angaben hinter dem Titel einer einzeiligen Kopfzeile (Felder, Shell, native Session): eigene
+ * Glieder der Zeile mit deren Abstand. Eine `.fact` kürzt zuerst und trägt den Punkt davor; ein
+ * Statuswort ist keine `.fact` oder steht mit `flex: none` und kürzt nie.
+ */
+.inline-facts {
+  display: contents;
+  color: var(--muted);
+  font-size: var(--text-s);
+  white-space: nowrap;
+}
+
+.inline-facts > .fact {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.inline-facts > * + .fact::before {
+  margin-inline-end: 6px;
+  content: '·';
+}
+
 /* Der Name der Datei in dieser Kopfzeile, mit ihrem Zeichen davor. */
 .preview-name {
   display: flex;
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: var(--text-l);
+  font-size: var(--text-base);
   font-weight: 670;
 }
 
@@ -366,9 +390,12 @@
   right: auto;
   bottom: 4px;
   left: 4px;
-  /* Die Kachel zeigt einen Ausschnitt eines Terminals in Vollbildgröße. */
+  /*
+   * Die Kachel zeigt einen Ausschnitt eines Terminals in Vollbildgröße: im Feld ohne Kopfzeile,
+   * bei einer Session auch ohne ihre Fußzeile (`--terminal-footer-height`, SessionTile.vue).
+   */
   width: calc(100cqw - var(--terminal-frame-inset, 40px));
-  height: calc(100cqh - var(--header-height) - var(--terminal-frame-inset, 40px));
+  height: calc(100cqh - var(--header-height) - var(--terminal-footer-height, 0px) - var(--terminal-frame-inset, 40px));
   transform: scale(var(--terminal-preview-scale, 0.64));
   transform-origin: left bottom;
 }

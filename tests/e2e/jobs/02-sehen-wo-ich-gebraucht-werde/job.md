@@ -48,19 +48,19 @@ Grenzen dazu: Tastatur am Knopf (Enter, Leertaste), Terminal einer Kachel (xterm
 Datei: `subagents-verfolgen.e2e.mjs`
 
 - **Auslöser:** Eine Session startet Subagents oder beendet sie (Dateien von außen: `subagents/agent-*.meta.json`, Transkript).
-- **Ergebnis:** Die Kachel nennt live Zahl und laufende, Namen im Tooltip; die Kopfzeile im Vollbild nennt die Zahl. Das Terminal behält Element und Größe.
+- **Ergebnis:** Die Kachel nennt live Zahl und laufende, Namen im Tooltip; die Fußzeile im Vollbild nennt die Zahl. Das Terminal behält Element und Größe.
 - **Grenzen:** Dateiwächter des Hauptprozesses, IPC, Layout im Fenster.
 
-### Journey: Kachel und Kopfzeile nennen die Subagents live, das Terminal bleibt, wie es war
+### Journey: Kachel und Fußzeile nennen die Subagents live, das Terminal bleibt, wie es war
 
 1. Beendete Session im Hintergrund, Umgebung öffnen → ihre Kachel zeigt das Terminal.
 2. Zwei Subagents anlegen → Kachel „2 Subagents · 1 läuft“.
 3. Tooltip der Zeile → „Explore · Dateien suchen · läuft“, „Prüfen · fertig“.
 4. Transkript meldet den laufenden als beendet → „2 Subagents · fertig“.
 5. Dreißig weitere → „32 Subagents · 1 läuft“, das Terminal ist dasselbe Element in derselben Größe, die Fußzeile bleibt in der Kachel.
-6. Kachel öffnen → Kopfzeile „32 Subagents“.
+6. Kachel öffnen → Fußzeile unter dem Terminal „32 Subagents“, das Terminal hat dieselben Spalten und Zeilen wie in der Kachel.
 7. Vollbild → keine Zeile zwischen Kopfzeile und Terminal, das Terminal passt in sein Feld.
-8. Ordner `subagents` löschen → die Kopfzeile nennt keine Subagents mehr.
+8. Ordner `subagents` löschen → die Fußzeile nennt keine Subagents mehr.
 
 ## 3. Über den Session-Baum zur Session springen
 

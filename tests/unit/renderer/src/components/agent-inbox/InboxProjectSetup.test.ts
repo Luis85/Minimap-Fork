@@ -18,13 +18,15 @@ describe('Einrichtung und Verbindung', () => {
   it('sendet nur die ausgewählten Komponenten mit dem Stand der Vorschau', async () => {
     const setup = vi.fn().mockResolvedValueOnce(preview).mockResolvedValueOnce({ state: 'done', count: 1 })
     const { wrapper } = mountWithApp(InboxProjectSetup, { api: { inboxAccess: { setup } } })
-    await wrapper.get('button').trigger('click')
+    // Den Einstieg gibt das Menü der Kopfzeile der Inbox (app-rahmen/88, InboxToolbar.test.ts).
+    await (wrapper.vm as unknown as { open(): Promise<void> }).open()
     await flushPromises()
     expect(setup).toHaveBeenCalledWith({ action: 'preview' })
     expect(wrapper.text()).toContain('Bleibt erhalten')
     await wrapper.get('[data-install]').trigger('click')
     await flushPromises()
     expect(setup).toHaveBeenLastCalledWith({ action: 'install', token, groups: ['skill'] })
+    expect(wrapper.get('[role=status]').text()).not.toBe('')
     wrapper.unmount()
   })
   it('bestätigt bei fehlendem Programm nur die Antwort des Koordinators', async () => {

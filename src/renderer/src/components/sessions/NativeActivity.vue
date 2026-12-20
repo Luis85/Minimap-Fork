@@ -6,11 +6,14 @@ import { useOpenFile } from '../../composables/use-open-file'
 import { useEnvironmentStore } from '../../stores/environment'
 import NativeElapsed from './NativeElapsed.vue'
 import NativeToolOutput from './NativeToolOutput.vue'
+import NativeNewSession from './NativeNewSession.vue'
+import NativeActivityNotice from './NativeActivityNotice.vue'
 import type { NativeEvent } from '../../../../shared/sessions/native-session'
 import { activityNotice } from '../../sessions/native-activity'
 import { useMessages } from '../../composables/use-i18n'
 import { firstChangedLine, outputEvidence, type ReviewTarget } from '../../sessions/native-review-targets'
 import { languageName, languageOf } from '../../preview/language'
+import { targets as providerTargets } from '../../../../shared/provider-settings'
 // Die Kennung der Zeile (native-agent-sessions/53) gehört an den Eintrag, nicht an den Knopf daneben.
 defineOptions({ inheritAttrs: false })
 const props = defineProps<{
@@ -28,6 +31,7 @@ const emit = defineEmits<{
   restore: [source: EventTarget | null]
   copy: [text: string]
 }>()
+const contextFull = computed(() => props.event.kind === 'failed' && props.event.reason === 'context-full')
 const canRetry = computed(
   () => props.retryable && (props.event.kind === 'failed' || (props.event.kind === 'completed' && props.hadFailure))
 )
@@ -72,7 +76,9 @@ const origin = computed(() => {
   const sources = {
     proposal: labels.proposal,
     observed: labels.observed,
-    provider: labels.review.patch,
+    // Nur Codex meldet einen Patch; Claude meldet die fertige Änderung ohne Patch, bei Ollama führt Minimap sie
+    // selbst aus. Beide heißen schlicht „Geändert“.
+    provider: props.provider === providerTargets.chat.instanceId ? labels.review.patch : labels.changed,
     unknown: labels.activity.unknown
   }
   return sources[tool.value?.provenance ?? 'unknown']
@@ -124,6 +130,8 @@ const patchDetails = computed(() => {
   return lines
 })
 const facts = computed(() => [...metadata.value, ...patchDetails.value])
+/** Ein Lauf ohne Fehler endet still: nur ein Haken, das Wort bleibt für Vorleser und Suche. */
+const quiet = computed(() => props.event.kind === 'completed' && !props.hadFailure && !props.recovered)
 const notice = computed(() =>
   activityNotice(props.event, messages.value, {
     provider: props.provider,
@@ -156,7 +164,13 @@ const notice = computed(() =>
       @copy="$emit('copy', $event)"
     />
   </details>
-  <p v-else-if="notice" v-bind="$attrs" role="status" data-find-text>{{ notice }}</p>
+  <!-- Denkschritte eines Modells, eingeklappt (ollama-integration/08, G20). -->
+  <details v-else-if="event.kind === 'thinking-delta'" v-bind="$attrs" class="thinking">
+    <summary data-find-text>{{ t.thinking }}</summary>
+    <p data-find-text>{{ event.text }}</p>
+  </details>
+  <NativeActivityNotice v-else v-bind="$attrs" :notice="notice" :quiet="quiet" />
+  <NativeNewSession v-if="contextFull" class="retry-task" />
   <button
     v-if="canRetry"
     class="button retry-task"
@@ -178,6 +192,9 @@ p {
 }
 summary {
   cursor: pointer;
+}
+.thinking p {
+  white-space: pre-wrap;
 }
 .retry-task {
   align-self: flex-start;

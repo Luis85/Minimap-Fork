@@ -481,7 +481,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
         )
       ),
     configOf: (environmentPath: AbsolutePath): AutopilotConfig => store.config(environmentPath),
-    /** „Übernehmen“ im Dialog (Q31): speichert, der Wächter liest neu und holt danach. */
+    /** Dialog und Abschnitt Autopilot (app-rahmen/89): speichert, der Wächter liest neu und holt danach. */
     saveConfig(environmentPath: AbsolutePath, config: AutopilotConfig): void {
       store.saveConfig(environmentPath, config)
       const folder = folders.get(keyOf(environmentPath))

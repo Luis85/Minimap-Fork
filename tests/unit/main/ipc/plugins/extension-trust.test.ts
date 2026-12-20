@@ -4,7 +4,7 @@
  * nichts mehr, und die Liste fragt erneut („neu“, „geändert“). Vertrauen gilt je Umgebung, steht in den Nutzerdaten
  * und lässt sich zurücknehmen. Mit dem echten Datei-Port in einem Temp-Ordner.
  */
-import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -148,11 +148,30 @@ describe('Ändert sich der Inhalt, startet sie nicht, bis erneut vertraut wurde'
   it('Verweise im Ordner einer Erweiterung zählen nicht und werden nicht geliefert', async ({ skip }) => {
     const extensions = loader()
     await writeFile(join(temp, 'draussen.js'), 'export default {}')
+    // Datei-Links legt Windows ohne Entwicklermodus nicht an (EPERM); dort prüft der Ordner-Verweis darunter.
     if (!(await tryFileSymlink(join(temp, 'draussen.js'), join(first, '.minimap/extensions/team/dist/link.js'))))
       skip('Datei-Symlinks sind ohne zusätzliche Rechte nicht verfügbar.')
     await extensions.trust(first, hashes(await extensions.list(first)))
     const scope = (await extensions.list(first)).find(({ id }) => id === 'team')?.scope
     expect((await extensions.respond(extensionUrl('team', 'dist/link.js', scope))).status).toBe(404)
+  })
+
+  it('ein Ordner-Verweis wird nicht geliefert, ein echter Unterordner schon', async () => {
+    const extensions = loader()
+    await mkdir(join(first, '.minimap/extensions/team/dist/echt'))
+    await writeFile(join(first, '.minimap/extensions/team/dist/echt/teil.js'), 'export default {}')
+    await mkdir(join(temp, 'draussen'))
+    await writeFile(join(temp, 'draussen', 'link.js'), 'export default {}')
+    // Unter Windows ein Junction: Das darf jeder Nutzer anlegen.
+    await symlink(
+      join(temp, 'draussen'),
+      join(first, '.minimap/extensions/team/dist/verweis'),
+      process.platform === 'win32' ? 'junction' : 'dir'
+    )
+    await extensions.trust(first, hashes(await extensions.list(first)))
+    const scope = (await extensions.list(first)).find(({ id }) => id === 'team')?.scope
+    expect((await extensions.respond(extensionUrl('team', 'dist/echt/teil.js', scope))).status).toBe(200)
+    expect((await extensions.respond(extensionUrl('team', 'dist/verweis/link.js', scope))).status).toBe(404)
   })
 })
 

@@ -197,5 +197,12 @@ export type PluginContributions = ReturnType<typeof createPluginContributions>
 /** Was die Routen des Kerns vom Behälter nutzen (`RouteDependencies.contributions`). */
 export type CoreContributions = Pick<
   PluginContributions,
-  'add' | 'agentDelivery' | 'runningWorkOf' | 'reviewInbox' | 'handoverInbox' | 'workflowDecisions' | 'decisionWaits'
+  | 'add'
+  | 'agentDelivery'
+  | 'runningWorkOf'
+  | 'reviewInbox'
+  | 'ownSessions'
+  | 'handoverInbox'
+  | 'workflowDecisions'
+  | 'decisionWaits'
 >

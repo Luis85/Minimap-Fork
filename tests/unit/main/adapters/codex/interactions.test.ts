@@ -3,7 +3,7 @@
 // App-Server-Instanz.
 import { describe, expect, it, vi } from 'vitest'
 import * as v from 'valibot'
-import { capabilities } from '@src/main/adapters/codex/catalogue'
+import { codexCapabilities } from '@src/main/adapters/codex/catalogue'
 import {
   codexInteractions,
   interactionsSupport,
@@ -87,7 +87,7 @@ describe('Fähigkeit', () => {
         value: { data: [{ model: 'm', supportedReasoningEfforts: [{ reasoningEffort: 'low' }] }] }
       })
     } as unknown as Rpc
-    const read = await capabilities(rpc, '0.175.0', ['m'])
+    const read = await codexCapabilities(rpc, '0.175.0', ['m'])
     expect('value' in read && read.value.features.interactions).toBe('unsupported')
   })
 

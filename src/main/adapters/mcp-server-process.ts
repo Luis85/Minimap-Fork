@@ -1,6 +1,7 @@
 /**
- * Ein MCP-Prozess „studio“, „extensions“ oder „interactions“ an stdin und stdout dieses Prozesses (Spec-Review P1-9), mit seiner
- * Umgebung aus der Datei für `--mcp-config`. Gestartet vom Server-Modus der App (`src/main/app/mcp-server-mode.ts`).
+ * Ein MCP-Prozess „studio“, „extensions“, „interactions“ oder „work-contexts“ an stdin und stdout dieses Prozesses
+ * (Spec-Review P1-9), mit seiner Umgebung aus der Datei für `--mcp-config`. Gestartet vom Server-Modus der App
+ * (`src/main/app/mcp-server-mode.ts`).
  */
 import { PassThrough, type Readable } from 'node:stream'
 import type { McpServerKind } from '../../shared/mcp/server-switch'
@@ -47,6 +48,16 @@ export async function serveMcpOnProcess(kind: McpServerKind): Promise<void> {
       ...io,
       transport,
       input: stdin,
+      pid: process.pid,
+      ppid: process.ppid,
+      cwd: process.cwd()
+    })
+  } else if (kind === 'work-contexts') {
+    const { runWorkContextServer } = await import('./work-context-mcp/server-run')
+    await runWorkContextServer({
+      env: process.env,
+      stdin,
+      stdout: process.stdout,
       pid: process.pid,
       ppid: process.ppid,
       cwd: process.cwd()

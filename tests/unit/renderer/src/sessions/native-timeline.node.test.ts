@@ -128,3 +128,18 @@ it('fasst eine Gruppe nie als erledigt zusammen, solange ein Fehler oder Unbekan
   expect(groupSummary(group.items.slice(0, 1))).toEqual({ total: 1, done: 1, state: 'completed', issues: [] })
   expect(groupSummary([group.items[0]!, group.items[2]!])).toEqual({ total: 2, done: 1, state: 'running', issues: [] })
 })
+
+it('fasst die Denkschritte eines Laufs in einer Zeile zusammen; Tokens bekommen keine (ollama-integration/08)', () => {
+  const { rows, record } = setup()
+  record({ kind: 'thinking-delta', text: 'Hm, ' })
+  record({ kind: 'thinking-delta', text: 'erst lesen.' })
+  record({ kind: 'usage', inputTokens: 146, outputTokens: 21 })
+  expect(rows).toMatchObject([{ id: 'e2', kind: 'event', event: { kind: 'thinking-delta', text: 'Hm, erst lesen.' } }])
+  record({ kind: 'failed', reason: 'step-limit', reusable: true })
+  record({ kind: 'thinking-delta', text: 'Neu' })
+  expect(rows.map((row) => row.kind === 'event' && row.event.kind)).toEqual([
+    'thinking-delta',
+    'failed',
+    'thinking-delta'
+  ])
+})

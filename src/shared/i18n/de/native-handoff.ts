@@ -50,5 +50,15 @@ export const nativeHandoff = {
   block: 'Block',
   version: 'Fassung',
   chosen: 'Gewählter Umfang',
-  scopeChanged: 'Gewählter Umfang geändert. Prüfe die Übergabe erneut.'
+  scopeChanged: 'Gewählter Umfang geändert. Prüfe die Übergabe erneut.',
+  /** Arbeitsstand in der Übergabe (M15, Ticket 59). */
+  workContext: 'Arbeitsstand',
+  withoutContext: 'Ohne Arbeitsstand',
+  contextModes: { attach: 'Anhang · Noch nicht gesendet', text: 'Kein Anhang beim Ziel · Nur als Text' },
+  contextText: 'Als Text einfügen',
+  contextEmpty: 'Kein Grundkontext',
+  contextVersion: (title: string, revision: number) => `${title} · V${revision}`,
+  ownAccount: 'Eigenes Konto',
+  contextChanged: 'Arbeitsstand geändert. Prüfe die Übergabe erneut.',
+  contextFailed: 'Chat erstellt, Arbeitsstand nicht angehängt.'
 }

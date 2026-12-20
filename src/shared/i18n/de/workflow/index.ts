@@ -13,6 +13,7 @@ import { guide } from './guide'
 import { pointEvidence } from './point-evidence'
 import { reviewBug } from './review-bug'
 import { quickAccept } from './quick-accept'
+import { requirementsImport } from './requirements-import'
 import { board } from './board'
 import { ticket } from './ticket'
 import { dialogs } from './dialogs'
@@ -34,6 +35,7 @@ export const workflow = {
   pointEvidence,
   reviewBug,
   quickAccept,
+  requirementsImport,
   ...board,
   ...ticket,
   ...dialogs,

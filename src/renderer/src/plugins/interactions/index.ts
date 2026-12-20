@@ -1,8 +1,9 @@
 /**
  * Renderer-Teil der Interaktionsseiten (agent-driven-interactions/04, als Erweiterung wie die Inbox): die Seite
  * „Entscheidungen“ (erst beim Öffnen geladen), der Store der Custom-Fragen, der dem Hauptprozess folgt, der
- * Knopf „Entscheidungen“ über dem Raster, „Gehe zu → Nächste Entscheidung“ (Ticket 07) und die Aktivierung unter
- * „Dieser Ordner“ der Einstellungen (Ticket 10). Geht die Erweiterung aus, schließt die offene Seite zum Raster,
+ * Knopf „Entscheidungen“ über dem Raster und „Gehe zu → Nächste Entscheidung“ (Ticket 07). Die Aktivierung je Ordner
+ * (Ticket 10) steht in der Gruppe „Entscheidungen“ der Seite Einstellungen, die nur erscheint, solange die
+ * Erweiterung läuft (`settings/settings-sections.ts`). Geht die Erweiterung aus, schließt die offene Seite zum Raster,
  * der Store meldet sich ab, Knopf und Aktivierung sind weg.
  */
 import { interactionsPlugin } from '../../../../shared/plugins/interactions'
@@ -10,7 +11,6 @@ import DecisionsButton from '../../components/interactions/DecisionsButton.vue'
 import NativeInteractionBlock from '../../components/interactions/NativeInteractionBlock.vue'
 import NativeInteractionList from '../../components/interactions/NativeInteractionList.vue'
 import NativeInteractionRequest from '../../components/interactions/NativeInteractionRequest.vue'
-import InteractionsFolderSetting from '../../components/interactions/InteractionsFolderSetting.vue'
 import TerminalDecisionEntry from '../../components/interactions/TerminalDecisionEntry.vue'
 import StudioOfferDialog from '../../components/interactions/StudioOfferDialog.vue'
 import TicketDecisionsHint from '../../components/interactions/TicketDecisionsHint.vue'
@@ -40,8 +40,6 @@ export const interactionsRenderer = defineRendererPlugin(interactionsPlugin, {
   overviewButtons: [DecisionsButton],
   // Interaktionen im nativen Chat und „Interaktiv darstellen“ im Plus-Menü (native-agent-sessions/47).
   nativeChat: { block: NativeInteractionBlock, items: NativeInteractionList, composer: NativeInteractionRequest },
-  // Ein, Aus oder wie für alle Ordner, in „Dieser Ordner“ der Einstellungen (Ticket 10).
-  folderSettings: [InteractionsFolderSetting],
   // Die Entscheidungen an Ticket und Feature im Board (Ticket 19).
   ticketHints: [TicketDecisionsHint],
   featureHints: [FeatureDecisionsHint],

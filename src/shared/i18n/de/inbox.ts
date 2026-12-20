@@ -34,7 +34,6 @@ export const inbox = {
   },
   title: 'Inbox',
   agents: 'Agenten',
-  settings: 'Einstellungen',
   newChat: 'Neue Unterhaltung',
   newAgent: 'Agent anlegen',
   filters: {

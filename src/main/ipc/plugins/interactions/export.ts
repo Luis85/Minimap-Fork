@@ -18,7 +18,10 @@ interface ExportSources {
 
 export function interactionExportOf(parts: ExportSources, core: ReturnType<typeof composeInteractions>) {
   const dialog = parts.system?.dialog
-  const chooseTarget = dialog?.chooseSaveFile?.bind(dialog)
+  const chooseTarget = dialog
+    ? (page: WindowConnection, { name, extension }: { name: string; extension: string }) =>
+        dialog.chooseSaveFile(page, { suggestedName: name, extension })
+    : undefined
   return createInteractionExport<WindowConnection>({
     versions: (id) => core.controller.versions(id),
     viewOf: (id) => core.controller.viewOf(id),

@@ -47,7 +47,13 @@ const feature = v.picklist([
   'output',
   'exit-code',
   // Der MCP-Server `minimap-interactions` (agent-driven-interactions/10); nur der native Claude-Adapter.
-  'interactions'
+  'interactions',
+  // Werkzeuge für Arbeitsstände im laufenden Auftrag (M15, Ticket 66); fehlt der Nachweis, bleibt der Textweg.
+  'work-context-tools',
+  // Native Verdichtung (M15, Ticket 71): Beobachtung, Auftrag und korrelierter Abschluss getrennt nachgewiesen.
+  'compaction-observe',
+  'compaction-request',
+  'compaction-completion'
 ])
 const model = v.pipe(
   v.strictObject({
@@ -127,8 +133,23 @@ export const nativeStart = v.strictObject({ ...nativeInterrupt.entries, config, 
 export type NativeStart = v.InferOutput<typeof nativeStart>
 
 const target = { ...nativeInterrupt.entries, requestId, actionId, subject }
+const replied = v.strictObject({ ...target, decision: v.literal('reply'), text: subject })
+const decided = v.strictObject({ ...target, decision: v.picklist(['approve', 'deny']) })
+/**
+ * Die Antwort auf eine Anfrage. „approve-session“ (Für diese Session erlauben) prüft der Hauptprozess wie „approve“
+ * und hält die Erlaubnis selbst; der Anbieter bekommt nur ein „approve“ (`ProviderAnswer`).
+ */
 export const nativeAnswer = v.variant('decision', [
-  v.strictObject({ ...target, decision: v.picklist(['approve', 'deny']) }),
-  v.strictObject({ ...target, decision: v.literal('reply'), text: subject })
+  v.strictObject({ ...target, decision: v.picklist(['approve', 'approve-session', 'deny']) }),
+  replied
 ])
 export type NativeAnswer = v.InferOutput<typeof nativeAnswer>
+/** Was ein Anbieter als Antwort bekommt: ohne „approve-session“. */
+export const providerAnswer = v.variant('decision', [decided, replied])
+export type ProviderAnswer = v.InferOutput<typeof providerAnswer>
+
+/** Die Antwort für den Anbieter: „Für diese Session erlauben“ ist dort ein einfaches „approve“. */
+export function providerDecision(input: NativeAnswer): ProviderAnswer {
+  if (input.decision === 'reply') return input
+  return { ...input, decision: input.decision === 'deny' ? 'deny' : 'approve' }
+}

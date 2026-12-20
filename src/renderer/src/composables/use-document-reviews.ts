@@ -60,7 +60,7 @@ export function useDocumentReviews(doc: { path: string; source: string | undefin
     locations.value = empty || source !== before ? new Map() : kept(items, previous ?? [])
     if (empty) return
     let stale = false
-    const locate = async () => {
+    const locate = async (): Promise<void> => {
       const index = await reviewLocations(source).catch(() => undefined)
       if (stale) return
       if (!index) {

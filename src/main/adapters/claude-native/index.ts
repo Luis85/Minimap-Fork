@@ -4,7 +4,7 @@ import { pathPlatformFor } from '../../../shared/path-containment'
 import type { NativeEvent, NativeSnapshot } from '../../../shared/sessions/native-session'
 import {
   nativeStart,
-  type NativeAnswer,
+  type ProviderAnswer,
   type NativeOpen,
   type NativeResume,
   type NativeStart,
@@ -132,7 +132,11 @@ async function run(
     },
     quota,
     usage(usage) {
-      session.emit({ kind: 'context-usage', usage, runId, sessionId, sequence: ++session.state.sequence })
+      const stamped = usage && { ...usage, measuredAt: Date.now() }
+      session.emit({ kind: 'context-usage', usage: stamped, runId, sessionId, sequence: ++session.state.sequence })
+    },
+    compacted() {
+      session.emit({ kind: 'compacted', outcome: 'completed', runId, sessionId, sequence: ++session.state.sequence })
     },
     settled: answers.settled,
     denied: answers.denied,
@@ -351,12 +355,13 @@ export function nativeClaudeProvider(
       const feature = interactionsFeature(runtime.interactions && !!interactions, serverSeen)
       return { value: capabilities(!!files, runtime.version, approval, runtime.modes, feature) }
     },
+    projectSkills: (cwd) => projectSkills(cwd, files).list(),
     async skills(sessionId) {
       const session = sessions.get(sessionId)
       if (!session) return { reason: 'wrong-session' }
       return session.skills.list()
     },
-    async answer(answer: NativeAnswer) {
+    async answer(answer: ProviderAnswer) {
       const active = sessions.get(answer.sessionId)?.active
       if (!active || active.stop.signal.aborted) return { reason: 'wrong-run' }
       return active.answers.answer(answer)

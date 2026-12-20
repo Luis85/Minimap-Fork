@@ -1,6 +1,6 @@
 /**
- * Aktivierung der Entscheidungen unter „Dieser Ordner“ (agent-driven-interactions/10): ein Beitrag der Erweiterung
- * (`folderSettings`). Wahl mit drei Werten, Zustand als Wort, gesperrt ohne Fähigkeit.
+ * Aktivierung der Entscheidungen in diesem Ordner (agent-driven-interactions/10), die Zeile des Abschnitts
+ * „Entscheidungen“ der Seite Einstellungen. Wahl mit drei Werten, Zustand als Wort, gesperrt ohne Fähigkeit.
  */
 import { flushPromises } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'

@@ -57,10 +57,11 @@
   --sidebar: #15191f;
   --surface: #1a1f27;
   --inset: #13171d;
-  --composer-background: #181818;
-  --composer-edge: #343434;
-  --composer-label: #afafaf;
-  --composer-control: #262626;
+  /* Das Eingabefeld im Chat: dieselben Flächen und Linien wie der Rest der Oberfläche. */
+  --composer-background: var(--surface);
+  --composer-edge: var(--line);
+  --composer-label: var(--muted);
+  --composer-control: var(--hover);
   --composer-radius: var(--radius-l);
   --hover: #242c36;
   --line: #2b333e;

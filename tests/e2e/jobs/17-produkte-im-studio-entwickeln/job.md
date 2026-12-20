@@ -8,6 +8,8 @@
 
 Aus Nordlicht (`seedFixtures`): Umgebung Nordlicht ohne `.minimap/studio/`.
 
+Die Journey zu Use Case 10 kopiert Designsysteme und einen verknüpften Prototyp aus `fixtures/design-systems/` nach `.minimap/studio/`; das Aufräumen ist dasselbe.
+
 `ausgangslage.mjs` löscht vor und nach jeder Journey `.minimap/studio/` in Nordlicht (Ideen mit ihren Versionen, Personas) und die Studio-Dateien im Profil der App (`studio.json`, `studio-handoffs.json`, `research-pool.json`, `persona-evidence.json`, `persona-drafts.json`, `studio-interviews.json`, `browser-tabs.json`) und stellt die Seitenleiste wieder auf „Dateien“. `placePersona(id, name)` legt eine Persona im ersten Format (`schema: 1`) von außen an.
 
 Ersatzteile: Der Clickdummy entsteht mit der Ersatz-CLI; die Rückfrage zur Freigabe des Anbieters ist ein Dialog des Systems, den `withDialogs` beantwortet.
@@ -181,3 +183,21 @@ Datei: `persona-belege.e2e.mjs`
 6. App neu starten, Personas, „Mira“, „Versionen vergleichen“ → „B-05“ je Version, „Widerspricht“ und „Kontext“.
 7. Die Quellen im Vergleich aufklappen → der Wortlaut in beiden Versionen.
 8. Miras Datei → ohne Quelle, Wortlaut, Einschätzung, Testidee und Bezug.
+
+## 10. Designsystem am Prototyp halten
+
+Datei: `designsystem-am-prototyp.e2e.mjs`
+
+- **Auslöser:** Ein Designsystem als Standard und ein mit ihm verknüpfter Prototyp im Projekt (aus `fixtures/design-systems/valid` und `fixtures/design-systems/prototype`), das Studio öffnen, „Ignorieren“ in der Leiste am Prototyp, die DESIGN.md von außen ändern.
+- **Ergebnis:** Minimap schreibt den Token-Block `<style data-design-system="ds-…">` selbst in die Quelle des Prototyps; „Designsystem geändert“ steht an der Zeile, bis „Ignorieren“ den Hash in die Prototyp-Datei schreibt, und kommt mit geänderten Leitlinien wieder (design-systems/08, 09, D17, D28).
+- **Grenzen:** Dateisystem (Quelle und Datei des Prototyps, DESIGN.md von außen geändert), Beobachtung der Dateien, IPC.
+
+### Journey: Minimap schreibt die Tokens in den Prototyp und meldet geänderte Leitlinien bis zum Ignorieren
+
+1. Designsystem und verknüpften Prototyp von außen anlegen, Nordlicht öffnen, Studio → „Kundenportal“ mit „Standard“.
+2. Die Quelle des Prototyps → Minimap hat den Block `<style data-design-system="ds-…">` mit den Tokens geschrieben.
+3. Die Zeile „Rechnungen“ → „Designsystem geändert“ (verknüpft ohne Hash, D28).
+4. „Rechnungen“ öffnen, „Ignorieren“ in der Leiste → „Ignoriert“; die Zeile ohne Wort, der Hash steht in der Datei.
+5. Die Leitlinien der DESIGN.md auf der Platte ändern → die Zeile zeigt wieder „Designsystem geändert“.
+
+„Übernehmen“ mit Vorschau und Auftrag an die Session prüfen die Komponenten- und Hauptprozesstests (`tests/unit/renderer/src/components/studio/StudioDesignSystemApply.test.ts`, `tests/unit/main/studio/design-system-prototype.test.ts`).

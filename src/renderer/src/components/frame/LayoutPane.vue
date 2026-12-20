@@ -8,8 +8,7 @@
  */
 import { computed, defineAsyncComponent, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue'
 import type { Session } from '../../../../shared/session'
-import { announce, buildAnnouncement } from '../../composables/use-announcer'
-import { useMessages } from '../../composables/use-i18n'
+import { useShownBuild } from '../../composables/use-shown-build'
 import type { Pane } from '../../frame/layout'
 import { worktreeFileOf, fileOf, readingOf, shellOf, terminalOf } from '../../frame/main-view'
 import { paneElementId } from '../../frame/pane-element'
@@ -18,7 +17,6 @@ import { boxStyle, type Box } from '../../sessions/split-view'
 import { useDragStore } from '../../stores/drag'
 import { useTerminalsStore } from '../../stores/terminals'
 import { useViewStore } from '../../stores/view'
-import { unfinishedBuild } from '../../frame/workspace-view'
 import FilePreview from '../preview/FilePreview.vue'
 import PaneDropZones from './PaneDropZones.vue'
 import PaneTerminal from '../terminal/PaneTerminal.vue'
@@ -47,7 +45,6 @@ const emit = defineEmits<{ back: []; stage: [pane: string, stage: HTMLElement | 
 const terminals = useTerminalsStore()
 const mainView = useViewStore()
 const drag = useDragStore()
-const t = useMessages()
 const terminal = useTemplateRef('terminal')
 
 const terminalId = computed(() => terminalOf(props.pane.content))
@@ -77,11 +74,8 @@ const fadeMode = computed(() => (fade.value ? 'steps' : 'steps-switch'))
 const showDropZones = computed(() => drag.zonesShown && drag.draggedPane !== props.pane.id)
 const showEmptyDropZone = computed(() => drag.centerShown && !props.pane.content && !props.pane.locked)
 
-const shownBuild = computed(() => (terminalId.value ? terminals.builds.get(terminalId.value) : undefined))
 /** Der Aufbau, solange er läuft oder scheiterte. Danach ist das Terminal zu sehen. */
-const build = computed(() => unfinishedBuild(shownBuild.value))
-// Jeder sichtbare Aufbau sagt Schritte, Abschluss und Fehler im Live-Bereich an (T17).
-watch(shownBuild, (next, previous) => announce(buildAnnouncement(previous, next, t.value)))
+const { build } = useShownBuild(() => terminalId.value)
 
 /**
  * Die Schritte blenden nur über dem Terminal ihrer eigenen Session aus. Wechselt
