@@ -12,6 +12,7 @@
  * `unsupported` und fehlt in get_capabilities. Die Ansicht (lokale Auswahl, Q33) geht mit jedem Stand in
  * den Speicher und überlebt einen Neustart.
  */
+import { carryView } from '../../shared/interactions/draft-carry'
 import { EMPTY_VIEW, type CheckpointView } from '../../shared/interactions/checkpoint'
 import { readCustomPage } from '../../shared/interactions/custom-page'
 import { quickSchemaProblem } from '../../shared/interactions/quick/read'
@@ -118,8 +119,16 @@ function storeKeeping(
     },
     save(before, after) {
       const base = before?.revision ?? 0
-      const saved = store.save(after.owner.environmentId, { interaction: after, view: viewOf(after.id), base })
+      // Eine neue Fassung trägt Entwurf und Leseposition weiter (Ticket 17); gemerkt erst, wenn der Speicher sie hat.
+      const view =
+        before && before.version !== after.version ? carryView(before, after, viewOf(after.id)) : viewOf(after.id)
+      const saved = store.save(after.owner.environmentId, { interaction: after, view, base })
+      if (!('reason' in saved)) views.set(after.id, view)
       return touch(after.id, 'reason' in saved ? reasonOf(saved) : undefined)
+    },
+    versions(interaction) {
+      const versions = store.versions(interaction.owner.environmentId, interaction.id)
+      return 'reason' in versions ? undefined : versions
     },
     viewOf: (id) => views.get(id),
     keepView(interaction, view) {

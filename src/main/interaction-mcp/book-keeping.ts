@@ -11,6 +11,9 @@ import type { Interaction } from '../../shared/interactions/interaction'
 import type { CapabilityScope } from '../../shared/interactions/mcp-results'
 import type { Refusal } from '../../shared/interactions/reasons'
 import type { Submitted } from '../../shared/interactions/responses'
+import { carryView } from '../../shared/interactions/draft-carry'
+import { EMPTY_VIEW } from '../../shared/interactions/checkpoint'
+import { withVersion, type StoredVersion } from '../../shared/interactions/versions'
 
 /**
  * Wo das Buch dauerhaft liegt. Jeder Schreibschritt gibt `undefined`, wenn
@@ -45,15 +48,24 @@ export interface BookKeeping {
   viewOf(id: InteractionId): CheckpointView | undefined
   /** Speichert nur die Ansicht zum aktuellen Stand; Anlage, Fassung und Antwort behalten sie. */
   keepView(interaction: Interaction, view: CheckpointView): Refusal | undefined
+  /** Die gemerkten Fassungen (Ticket 17), die älteste zuerst; `undefined`, wenn der Speicher sie nicht lesen kann. */
+  versions(interaction: Interaction): readonly StoredVersion[] | undefined
 }
 
 /** Nur im Speicher: alles erlaubt, nichts zu schreiben. */
 export function memoryKeeping(): BookKeeping {
   const views = new Map<InteractionId, CheckpointView>()
+  const history = new Map<InteractionId, StoredVersion[]>()
   return {
     refuses: () => undefined,
     restore: () => [],
-    save: () => undefined,
+    save(before, after) {
+      if (before && before.version !== after.version)
+        views.set(after.id, carryView(before, after, views.get(after.id) ?? EMPTY_VIEW))
+      history.set(after.id, withVersion(history.get(after.id) ?? [], after, 0))
+      return undefined
+    },
+    versions: (interaction) => history.get(interaction.id),
     commit: () => undefined,
     acknowledge: (interaction, through) => acknowledge(interaction, through),
     pending: () => [],

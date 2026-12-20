@@ -64,6 +64,7 @@ import {
 } from '../../shared/interactions/mcp-results'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import { submitResponse } from '../../shared/interactions/responses'
+import { restoreFromHistory, type StoredVersion } from '../../shared/interactions/versions'
 import type { InteractionAnswer, InteractionCaller, InteractionController } from '../ports/interaction-controller'
 import { memoryKeeping, type BookKeeping } from './book-keeping'
 import { nextChange } from './book-wait'
@@ -90,11 +91,12 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
   const watchers = new Set<() => void>()
   /** Offene wait_for_response je Interaktion: Sie erhalten ein neues Ereignis sofort. */
   const waiting = new Map<InteractionId, number>()
-  const listeners = new Set<(interaction: Interaction) => void>()
-  const changed = (interaction: Interaction) => {
+  const listeners = new Set<(interaction: Interaction, before?: Interaction) => void>()
+  /** Meldet eine gespeicherte Änderung, bei einem Schreibschritt mit dem Stand davor (neue Fassung, Ticket 17). */
+  const changed = (interaction: Interaction, before?: Interaction) => {
     if (interaction.expiresAt !== undefined) queueMicrotask(schedule)
     for (const watcher of [...watchers]) watcher()
-    for (const listener of [...listeners]) listener(interaction)
+    for (const listener of [...listeners]) listener(interaction, before)
   }
   /** Wie oft der Speicher eine veraltete Basis meldete; `synced` liest dann neu. */
   let conflicts = 0
@@ -230,7 +232,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     const refused = keeping.refuses(written.interaction) ?? kept(keeping.save(before, written.interaction))
     if (refused) return refused
     book = written.book
-    changed(written.interaction)
+    changed(written.interaction, before)
     return undefined
   }
 
@@ -392,6 +394,36 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     })
   }
 
+  /** Die gemerkten Fassungen einer Interaktion (Ticket 17), die älteste zuerst; leer, solange der Speicher sie nicht hat. */
+  function versions(id: InteractionId): readonly StoredVersion[] {
+    const interaction = book.interactions[id]
+    return (interaction && keeping.versions(interaction)) ?? []
+  }
+
+  /**
+   * Stellt eine frühere Fassung aus dem Verlauf als neue her (Q34, Ticket 17): eine Aktion des Nutzers im Rahmen,
+   * nie des Agenten. `expected` ist die Fassung, die der Nutzer sah; erst gespeichert, dann im Buch. Der Agent sieht
+   * die neue Fassung über get_state; sein nächstes update_interaction auf der alten ist `conflict`.
+   */
+  function restoreVersion(id: InteractionId, version: number, expected: number): InteractionAnswer {
+    const environmentId = book.interactions[id]?.owner.environmentId
+    if (environmentId === undefined) return refuse('unauthorized', '/interactionId')
+    return synced(environmentId, () => {
+      const known = book.interactions[id]
+      if (!known) return refuse('unauthorized', '/interactionId')
+      const current = expire(known)
+      const stored = keeping.versions(current)?.find((item) => item.version === version)
+      if (!stored) return refuse('invalid_input', '/version')
+      const restored = restoreFromHistory(current, stored, expected, parts.now())
+      if ('reason' in restored) return restored
+      const refused = keeping.refuses(restored) ?? kept(keeping.save(current, restored))
+      if (refused) return refused
+      book = storeInteraction(book, restored)
+      changed(restored, current)
+      return { value: stateView(restored) }
+    })
+  }
+
   /** Die unbestätigten Aufträge der Umgebung für die Session, der die Seite jetzt gehört (Q28). */
   function deliveries(environmentId: string): OutstandingDelivery[] {
     if (!restore(environmentId)) return []
@@ -410,12 +442,14 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
   const controller: InteractionController & {
     submit: typeof submit
     reassign: typeof reassign
+    versions: typeof versions
+    restoreVersion: typeof restoreVersion
     deliveries: typeof deliveries
     book(): typeof book
     /** Die Interaktionen einer Umgebung, mit den gespeicherten. */
     interactionsOf(environmentId: string): Interaction[]
-    /** Meldet jede gespeicherte Änderung einer Interaktion. */
-    onChange(listener: (interaction: Interaction) => void): () => void
+    /** Meldet jede gespeicherte Änderung einer Interaktion, nach einem Schreibschritt mit dem Stand davor. */
+    onChange(listener: (interaction: Interaction, before?: Interaction) => void): () => void
     /** Hält den Zeitgeber des Ablaufs an. */
     dispose(): void
     /** Die gespeicherte Ansicht einer Interaktion. */
@@ -426,6 +460,8 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     call,
     submit,
     reassign,
+    versions,
+    restoreVersion,
     deliveries,
     book: () => book,
     interactionsOf(environmentId) {

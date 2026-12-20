@@ -41,6 +41,8 @@ export type FrameSelection =
   | { version: number; values: ComposeValues }
   /** Ein lokaler Schritt der Fragerunde (Ticket 15): wählen, kommentieren, weiter, überspringen, zeigen. */
   | { version: number; grilling: GrillingOp }
+  /** Die Werte, die eine neue Fassung zur erneuten Prüfung markierte, sind geprüft (Ticket 17). */
+  | { version: number; reviewed: true }
 
 /**
  * Ob der Rahmen eine Auswahl im Baustein setzen darf (Ticket 11): nur bei einem Kurztyp, für die aktuelle Fassung
@@ -53,11 +55,13 @@ export function selectable(
 ): FrameQuestion | Refusal<'unauthorized' | 'unsupported' | 'expired' | 'closed' | 'conflict' | 'invalid_input'> {
   const shown = frameQuestionOf(interaction)
   if (!shown) return refuse('unauthorized')
-  if (!shown.block) return refuse('unsupported', '/interactionId')
+  // „Geprüft“ (Ticket 17) setzt auch der Rahmen einer Custom-Seite; ihre Auswahl selbst wählt nur ihr Gast.
+  if (!shown.block && !('reviewed' in choice)) return refuse('unsupported', '/interactionId')
   const final = finalReason(interaction, now)
   if (final) return final
   if (interaction.version !== choice.version) return refuse('conflict', '/version')
   if (interaction.state !== 'pending') return refuse('closed')
+  if ('reviewed' in choice) return shown
   if ('grilling' in choice) return shown.grilling ? shown : refuse('invalid_input', '/grilling')
   if ('values' in choice) {
     const fits = quickTypeOf(interaction.content.type)?.fitsValues?.(interaction.content, choice.values)

@@ -131,17 +131,17 @@ describe.each([
     })
   })
 
-  it('eine neue Fassung des Agenten behält die Ansicht, gilt aber nicht für die neue Fassung', async () => {
+  it('eine neue Fassung des Agenten trägt die Auswahl weiter, solange sie die Option anbietet (Ticket 17)', async () => {
     const { tool, store, frame } = await picked()
     await tool({
       tool: 'update_interaction',
       input: { requestKey: 'u1', interactionId: 'i1', baseVersion: 1, content }
     })
     expect(store.latest(ENV, iid('i1'))).toMatchObject({
-      view: { branches: { active: { layout: { answers: { option: 'top', version: 1 } } } } }
+      view: { branches: { active: { layout: { answers: { option: 'top', version: 2 } } } } }
     })
-    expect(frame.items(ENV)[0]).toMatchObject({ version: 2 })
-    expect(frame.items(ENV)[0]).not.toHaveProperty('draft')
+    expect(frame.items(ENV)[0]).toMatchObject({ version: 2, draft: 'top' })
+    expect(frame.items(ENV)[0]).not.toHaveProperty('recheck')
   })
 
   it('das Senden des Nutzers setzt die gespeicherte Ansicht nicht zurück', async () => {

@@ -15,6 +15,7 @@ import {
   readCloseRequest,
   readCreateRequest,
   readRevisionRequest,
+  revisedContent,
   reviseInteraction,
   staleExpiry,
   type Interaction,
@@ -141,15 +142,17 @@ export function createInBook(
   return 'reason' in result ? result : { ...result, waitMs: request.waitMs }
 }
 
-/** update_interaction mit vollständigem Inhalt und Idempotenz. */
+/** update_interaction mit vollständigem Inhalt oder Teilersetzungen (Ticket 17) und Idempotenz. */
 export function reviseInBook(book: InteractionBook, caller: Owner, raw: unknown, now: number): Written | Refusal {
   const request = readRevisionRequest(raw)
   if ('reason' in request) return request
   const interaction = ownInteraction(book, caller, request.interactionId)
   if ('reason' in interaction) return interaction
-  return once(book, { ...caller, tool: 'update_interaction' }, { ...request }, () =>
-    reviseInteraction(interaction, request, now)
-  )
+  return once(book, { ...caller, tool: 'update_interaction' }, { ...request }, () => {
+    // Teilersetzungen (Ticket 17) entstehen am Inhalt der gezeigten Fassung und werden dann wie ein ganzer geprüft.
+    const next = revisedContent(interaction, request)
+    return 'reason' in next ? next : reviseInteraction(interaction, { ...request, content: next.content }, now)
+  })
 }
 
 /** close_interaction mit festem Grund und Idempotenz; `eventId` gehört zum Ereignis `closed`. */

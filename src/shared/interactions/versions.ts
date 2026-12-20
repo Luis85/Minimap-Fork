@@ -10,7 +10,8 @@ import * as v from 'valibot'
 import { readAnswerSchema, type AnswerSchema } from './answer-schema'
 import { jsonLength } from './canonical-json'
 import { counterSchema } from './ids'
-import { MAIN_ACTION_MAX, readContent, type Content, type Interaction } from './interaction'
+import { isOpen, MAIN_ACTION_MAX, readContent, reviseInteraction, type Content, type Interaction } from './interaction'
+import { refuse, type Refusal } from './reasons'
 
 /** So viele Fassungen merkt eine Interaktion höchstens. */
 export const MAX_VERSIONS = 20
@@ -87,4 +88,33 @@ export function withVersion(
 ): StoredVersion[] {
   if (versions.some((item) => item.version === interaction.version)) return [...versions]
   return boundedVersions([...versions, versionOf(interaction, savedAt)])
+}
+
+/**
+ * Stellt eine frühere Fassung als neuen Stand her (Q34, bedienung.md „Wiederherstellung aus dem Verlauf erzeugt eine
+ * neue Fassung“): Inhalt, Titel, Hauptaktion und Nutzschema genau wie damals, Fassung und Revision plus eins.
+ * `expected` ist die Fassung, die der Nutzer sah; eine inzwischen neuere ist `conflict` und verlangt eine erneute
+ * Prüfung. Nur eine offene Frage; die gezeigte Fassung selbst ist `invalid_input`, eine Custom-Seite `unsupported`.
+ */
+export function restoreFromHistory(
+  interaction: Interaction,
+  stored: StoredVersion,
+  expected: number,
+  now: number
+): Interaction | Refusal<'conflict' | 'closed' | 'expired' | 'invalid_input' | 'unsupported'> {
+  if (expected !== interaction.version) return refuse('conflict', '/version')
+  // Das Paket einer Custom-Seite gehört zu ihrer Fassung (Ticket 12) und bleibt nicht im Verlauf.
+  if (interaction.content.type === 'custom') return refuse('unsupported', '/restore')
+  if (stored.version === interaction.version) return refuse('invalid_input', '/restore')
+  const revised = reviseInteraction(interaction, { baseVersion: expected, content: stored.content }, now)
+  if ('reason' in revised) return revised
+  if (!isOpen(interaction.state)) return refuse('closed')
+  const { title: _title, mainAction: _mainAction, schema: _schema, ...rest } = revised
+  return {
+    ...rest,
+    ...(stored.title !== undefined && { title: stored.title }),
+    ...(stored.mainAction !== undefined && { mainAction: stored.mainAction }),
+    ...(stored.schema && { schema: stored.schema }),
+    restoredFrom: stored.version
+  }
 }
