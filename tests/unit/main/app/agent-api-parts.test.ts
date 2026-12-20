@@ -63,7 +63,10 @@ describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', ()
   it('an ab Werk: /mcp/minimap ist eingehängt, mit den Werkzeugen des Katalogs', async () => {
     const { admit, endpoint } = await setup()
     expect(admit()).toMatchObject({ server: 'minimap' })
-    expect(endpoint.monitor().servers.minimap).toMatchObject({ mounted: true, tools: ['view_windows', 'view_show'] })
+    expect(endpoint.monitor().servers.minimap).toMatchObject({
+      mounted: true,
+      tools: ['view_windows', 'view_show', 'view_capture']
+    })
   })
 
   it('aus: server-disabled, offene Verbindungen enden; an wieder eingehängt; der Abbau hängt aus', async () => {
