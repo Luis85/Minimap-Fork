@@ -168,6 +168,7 @@ export const mcpServer = {
       'access-revoked': 'Zugriff beendet',
       'outside-scope': 'andere Umgebung',
       'user-active': 'Nutzer arbeitet',
+      'server-disabled': 'Server aus',
       'api-version-mismatch': 'Fassung passt nicht',
       'reply-too-large': 'Antwort zu groß',
       'operation-failed': 'fehlgeschlagen',

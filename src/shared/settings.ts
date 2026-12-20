@@ -264,7 +264,8 @@ const CORE_SETTINGS = {
   /**
    * Der Schalter des Servers `minimap` (Agenten-API, agenten-zugriff/14) am MCP-Endpunkt: an ab Werk wie die anderen,
    * wirkt nur, solange der Endpunkt läuft. Aus antwortet `/mcp/minimap` mit `server-disabled`, und seine Verbindungen
-   * enden. Zugriff gibt der Schalter nicht: Den prüft das Tor je Aufrufer.
+   * enden; über die lokale Tür (CLI, `minimap` über stdio) antwortet jeder Aufruf `server-disabled`, auch in
+   * laufenden Sessions. Zugriff gibt der Schalter nicht: Den prüft das Tor je Aufrufer.
    */
   mcpServerMinimap: v.optional(v.boolean(), true),
   /**

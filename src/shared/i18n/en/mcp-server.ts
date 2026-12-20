@@ -138,6 +138,7 @@ export const mcpServer: McpServerMessages = {
       'access-revoked': 'access ended',
       'outside-scope': 'other environment',
       'user-active': 'user is working',
+      'server-disabled': 'server off',
       'api-version-mismatch': 'version mismatch',
       'reply-too-large': 'reply too large',
       'operation-failed': 'failed',

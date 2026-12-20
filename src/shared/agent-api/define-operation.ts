@@ -33,6 +33,7 @@ export const AGENT_API_REASONS = [
   'no-caller',
   ...ACCESS_REASONS,
   'app-not-running',
+  'server-disabled',
   'api-version-mismatch',
   'reply-too-large',
   'operation-failed'
@@ -43,7 +44,7 @@ export type AgentApiReason = (typeof AGENT_API_REASONS)[number]
 const ABSENT_REASONS: readonly string[] = ['no-window', 'window-hidden', 'not-found']
 const INPUT_REASONS: readonly string[] = ['unknown-operation', 'invalid-input']
 const ACCESS_CLASS: readonly string[] = ['no-caller', ...ACCESS_REASONS]
-const APP_REASONS: readonly string[] = ['app-not-running', 'api-version-mismatch']
+const APP_REASONS: readonly string[] = ['app-not-running', 'server-disabled', 'api-version-mismatch']
 /** Gründe des Fachs für einen Konflikt: Der Stand hat sich seit dem Lesen geändert (etwa Entwürfe von `workflows.*`). */
 const CONFLICT_REASONS: readonly string[] = ['revision-changed']
 

@@ -22,6 +22,7 @@ export const agentCli: Messages['agentCli'] = {
     'outside-scope': 'Other environment',
     'user-active': 'User is working',
     'app-not-running': 'Minimap is not running',
+    'server-disabled': 'Server minimap off',
     'api-version-mismatch': 'Version does not match',
     'reply-too-large': 'Answer too large',
     'operation-failed': 'Failed',

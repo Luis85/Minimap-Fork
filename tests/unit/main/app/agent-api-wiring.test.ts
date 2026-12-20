@@ -111,4 +111,14 @@ describe('composeAgentApiWiring', () => {
     const stranger = await door.client.ask(doorRequest({ operation: 'view.windows', input: {}, tokens: {} }))
     expect(stranger).toMatchObject({ reply: { ok: false, reason: 'no-caller' } })
   })
+
+  it('Schalter mcpServerMinimap aus: die Tür antwortet server-disabled, auch für eine laufende Session; an wieder das Tor', async () => {
+    const { api, door, token, values } = await setup()
+    await vi.waitFor(() => expect(api.doorVariables()).toHaveProperty('MINIMAP_AGENT_DOOR'))
+    const ask = () => door.client.ask(doorRequest({ operation: 'view.windows', input: {}, tokens: { client: token } }))
+    values.mcpServerMinimap = false
+    expect(await ask()).toMatchObject({ reply: { ok: false, reason: 'server-disabled' } })
+    values.mcpServerMinimap = true
+    expect(await ask()).toMatchObject({ reply: { ok: false, reason: 'access-pending' } })
+  })
 })

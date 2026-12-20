@@ -34,6 +34,14 @@ interface AgentApiWiring {
   capture: AgentApiHandlerParts['capture']
 }
 
+/**
+ * Das Tor, wie die lokale Tür es fragt (CLI und der Server `minimap` über stdio): Ist der Schalter `mcpServerMinimap`
+ * aus, antwortet jeder Aufruf sofort `server-disabled`, auch in Sessions, die schon laufen (agenten-zugriff/14).
+ */
+export function gateWhileOn(gate: AgentApiGate, on: () => boolean): AgentApiGate {
+  return { ...gate, answer: async (call) => (on() ? gate.answer(call) : { reason: 'server-disabled' }) }
+}
+
 /** Das Tor für andere Gesichter (lokale Tür der CLI, Mini-Brain) und der eingehängte Server. */
 export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } & Disposable {
   const gate = createAgentApiGate({

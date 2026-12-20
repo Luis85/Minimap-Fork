@@ -25,6 +25,7 @@ const reasons: Readonly<Record<AgentCliReason, string>> = {
   'outside-scope': 'andere Umgebung',
   'user-active': 'Nutzer arbeitet',
   'app-not-running': 'Minimap läuft nicht',
+  'server-disabled': 'Server minimap aus',
   'api-version-mismatch': 'Fassung passt nicht',
   'reply-too-large': 'Antwort zu groß',
   'operation-failed': 'fehlgeschlagen',
