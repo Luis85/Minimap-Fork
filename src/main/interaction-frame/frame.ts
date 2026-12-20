@@ -28,7 +28,7 @@ import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
 import { optionOfProposal, pageOf, pageSourceOf } from '../../shared/interactions/custom-page'
 import { frameQuestionOf, selectable, type FrameSelection } from '../../shared/interactions/frame-question'
-import { createLocalDrafts } from './local-drafts'
+import { createLocalDrafts, draftParts } from './local-drafts'
 import { createQuizRuns, quizRoutes } from './quiz-shares'
 import { frameSubmission } from '../../shared/interactions/frame-send'
 import { commentSubmission, type FrameComment } from '../../shared/interactions/quick/compose-comment'
@@ -175,9 +175,7 @@ export function createInteractionFrame(parts: FrameParts) {
     const draft = drafts.current(interaction)
     return frameItemOf(interaction, draft?.optionId, {
       ...quizRuns.partOf(interaction),
-      ...(draft?.values && { values: draft.values }),
-      ...(draft?.round && { round: draft.round }),
-      ...(draft?.recheck && { recheck: draft.recheck }),
+      ...draftParts(draft),
       ...(changedAt !== undefined && { changedAt }),
       ...(pendingDelivery && { pendingDelivery }),
       ...(proposal && { proposal }),

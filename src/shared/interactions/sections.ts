@@ -14,7 +14,7 @@ import { breach, type Refusal } from './reasons'
 import { isRecord } from '../util/as-object'
 
 /** So viele Abschnitte ersetzt ein Aufruf höchstens. */
-export const MAX_SECTIONS = 20
+const MAX_SECTIONS = 20
 
 export const sectionsSchema = v.pipe(
   v.array(v.strictObject({ sectionId: localIdSchema, content: v.record(v.string(), v.unknown()) })),

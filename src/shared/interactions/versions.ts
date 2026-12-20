@@ -14,9 +14,9 @@ import { isOpen, MAIN_ACTION_MAX, readContent, reviseInteraction, type Content, 
 import { refuse, type Refusal } from './reasons'
 
 /** So viele Fassungen merkt eine Interaktion höchstens. */
-export const MAX_VERSIONS = 20
+const MAX_VERSIONS = 20
 /** So viele Zeichen JSON hält die Historie einer Interaktion höchstens; die gezeigte Fassung zählt immer. */
-export const MAX_HISTORY_LENGTH = 1_000_000
+const MAX_HISTORY_LENGTH = 1_000_000
 
 export interface StoredVersion {
   version: number
@@ -55,7 +55,7 @@ export function readStoredVersion(raw: unknown): StoredVersion | undefined {
 }
 
 /** Der Schnappschuss der gezeigten Fassung einer Interaktion. */
-export function versionOf(interaction: Interaction, savedAt: number): StoredVersion {
+function versionOf(interaction: Interaction, savedAt: number): StoredVersion {
   const { version, content, title, mainAction, schema, restoredFrom } = interaction
   return {
     version,

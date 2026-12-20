@@ -65,7 +65,7 @@ const inputsOf = (shown: FrameQuestion): string[] =>
   shown.compose ? leavesOf(shown.compose).map(({ id }) => id) : shown.question.options.map(({ id }) => id)
 
 /** Welche der Kennungen `keys` sich zwischen den Fassungen so änderten, dass ihr Wert neu zu prüfen ist. */
-export function affectedInputs(before: FrameQuestion, after: FrameQuestion, keys: readonly string[]): string[] {
+function affectedInputs(before: FrameQuestion, after: FrameQuestion, keys: readonly string[]): string[] {
   const old = sectionsOf(before)
   const next = sectionsOf(after)
   const inputs = new Set(inputsOf(after))

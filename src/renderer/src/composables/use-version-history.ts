@@ -11,7 +11,7 @@ import { reportError } from '../errors/report-error'
 import { useInteractionsStore } from '../stores/interactions'
 
 type Entries = Extract<Awaited<ReturnType<typeof api.interactions.versions>>, unknown[]>
-export type VersionProblem = 'conflict' | 'closed' | 'unsupported' | 'other'
+type VersionProblem = 'conflict' | 'closed' | 'unsupported' | 'other'
 
 const problemOf = (reason: string): VersionProblem =>
   reason === 'conflict' || reason === 'closed' || reason === 'unsupported' ? reason : 'other'
@@ -68,11 +68,5 @@ export function useVersionHistory(item: () => FrameItem) {
     }
   }
 
-  function reset(): void {
-    compared.value = undefined
-    problem.value = undefined
-    restored.value = undefined
-  }
-
-  return { entries, loading, compared, problem, restored, load, compare, restore, reset }
+  return { entries, loading, compared, problem, restored, load, compare, restore }
 }

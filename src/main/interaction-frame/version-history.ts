@@ -14,7 +14,7 @@ import { lineDiff } from '../../shared/util/line-diff'
 import type { StoredController } from '../interaction-mcp'
 
 /** Eine Fassung in der Liste: Nummer, Zeitpunkt, ob sie gezeigt ist und woraus sie wiederhergestellt wurde. */
-export interface VersionEntry {
+interface VersionEntry {
   version: number
   savedAt: number
   current: boolean

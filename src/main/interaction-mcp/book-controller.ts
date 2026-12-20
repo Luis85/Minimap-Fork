@@ -372,18 +372,23 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     return { value: submitted.event }
   }
 
+  /** Eine Aktion des Nutzers auf dem aktuellen Stand einer Interaktion, im Takt ihrer Umgebung (Q36, Ticket 17). */
+  function withCurrent(id: InteractionId, act: (current: Interaction) => InteractionAnswer): InteractionAnswer {
+    const environmentId = book.interactions[id]?.owner.environmentId
+    if (environmentId === undefined) return refuse('unauthorized', '/interactionId')
+    return synced(environmentId, () => {
+      const known = book.interactions[id]
+      return known ? act(expire(known)) : refuse('unauthorized', '/interactionId')
+    })
+  }
+
   /**
    * Ordnet eine Seite ausdrücklich einer anderen Session derselben Umgebung zu
    * (Q36, `handover.ts`): erst gespeichert, dann im Buch; weckt wartende
    * Aufrufe, die alte Session ist danach `unauthorized`.
    */
   function reassign(id: InteractionId, sessionId: SessionId, carry: boolean): InteractionAnswer {
-    const environmentId = book.interactions[id]?.owner.environmentId
-    if (environmentId === undefined) return refuse('unauthorized', '/interactionId')
-    return synced(environmentId, () => {
-      const known = book.interactions[id]
-      if (!known) return refuse('unauthorized', '/interactionId')
-      const current = expire(known)
+    return withCurrent(id, (current) => {
       const handed = handOver(current, sessionId, carry)
       if ('reason' in handed) return handed
       const refused = kept(keeping.save(current, handed))
@@ -406,12 +411,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
    * die neue Fassung über get_state; sein nächstes update_interaction auf der alten ist `conflict`.
    */
   function restoreVersion(id: InteractionId, version: number, expected: number): InteractionAnswer {
-    const environmentId = book.interactions[id]?.owner.environmentId
-    if (environmentId === undefined) return refuse('unauthorized', '/interactionId')
-    return synced(environmentId, () => {
-      const known = book.interactions[id]
-      if (!known) return refuse('unauthorized', '/interactionId')
-      const current = expire(known)
+    return withCurrent(id, (current) => {
       const stored = keeping.versions(current)?.find((item) => item.version === version)
       if (!stored) return refuse('invalid_input', '/version')
       const restored = restoreFromHistory(current, stored, expected, parts.now())
