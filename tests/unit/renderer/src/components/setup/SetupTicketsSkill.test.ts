@@ -14,7 +14,7 @@ const skill: SetupPlanItem[] = [
   { path: '.claude/skills/minimap-tickets', kind: 'skill', action: 'create' },
   { path: '.agents/skills/minimap-tickets', kind: 'skill', action: 'skip' }
 ]
-const plan = (input: { ticketsSkill?: boolean }): SetupPlan => ({
+const plan = (input: { ticketsSkill?: boolean | undefined }): SetupPlan => ({
   kind: 'ready',
   root: '.scratch',
   rootLocked: false,

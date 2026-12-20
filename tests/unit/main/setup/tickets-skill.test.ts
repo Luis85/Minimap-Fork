@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { readSkillMarker } from '@src/shared/workflows/skill'
 import { TICKETS_SKILL_ID } from '@src/shared/setup/tickets-skill'
-import { standardSkillFolders } from '@src/main/workflows'
+import { createWorkflowSkills, standardSkillFolders } from '@src/main/workflows'
 import { ticketsSkillItems, writeTicketsSkill } from '@src/main/setup/tickets-skill'
 import { memoryFiles } from '@tests/fakes/memory-files'
 
@@ -75,6 +75,28 @@ describe('Standard-Skill in der Einrichtung (setup-onboarding/07)', () => {
     expect(await writeTicketsSkill(ROOT, choice(true), PLAN)).toEqual({ created: [AGENTS] })
     expect(text(`${CLAUDE}/SKILL.md`)).toBe(FOREIGN)
     expect(text(`${CLAUDE}/notes.md`)).toBe('Notiz\n')
+  })
+
+  it('entfernt sich wie ein Workflow-Skill (workflows/31): nur die Ordner mit seinem Marker', async () => {
+    const { files, choice, text } = setup({ '.claude/skills/eigener/SKILL.md': FOREIGN })
+    await writeTicketsSkill(ROOT, choice(true), PLAN)
+    const skills = createWorkflowSkills({ files, published: () => Promise.resolve(undefined) }, ROOT)
+    const status = await skills.status({ id: TICKETS_SKILL_ID, version: '1', language: 'de' })
+    const removable = 'removable' in status ? status.removable : []
+    expect(removable.map(({ target, folder }) => [target, folder])).toEqual([
+      ['claude', 'minimap-tickets'],
+      ['agents', 'minimap-tickets']
+    ])
+    const targets = removable.map(({ target, folder, removeToken }) => ({ target, folder, token: removeToken }))
+    expect(await skills.remove({ id: TICKETS_SKILL_ID, targets, replace: false })).toEqual({
+      results: [
+        { target: 'claude', ok: true },
+        { target: 'agents', ok: true }
+      ]
+    })
+    expect(text(`${CLAUDE}/SKILL.md`)).toBeUndefined()
+    expect(text(`${AGENTS}/SKILL.md`)).toBeUndefined()
+    expect(text('.claude/skills/eigener/SKILL.md')).toBe(FOREIGN)
   })
 
   it('meldet einen Fehler beim Schreiben mit dem Ordner; das Ziel bleibt, wie es war', async () => {
