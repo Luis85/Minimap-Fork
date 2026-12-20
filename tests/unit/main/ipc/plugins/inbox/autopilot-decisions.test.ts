@@ -27,7 +27,7 @@ describe('Fortsetzen eines freigegebenen Autopilot-Laufs über die Inbox', () =>
     const background: BackgroundTurnControl = {
       stop: vi.fn(async () => {
         state = { state: 'stopped', attachId: stoppedId }
-        return { value: true }
+        return { value: true as const }
       }),
       resume: vi.fn<BackgroundTurnControl['resume']>(async (_id, _job, _cwd, _body, stillStopped) => {
         if (!(await stillStopped())) return { reason: 'unavailable' }

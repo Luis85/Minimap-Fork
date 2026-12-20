@@ -44,7 +44,7 @@ const runSchema = v.object({
   release: v.object({
     field: text(200),
     values: v.pipe(v.array(text(200)), v.minLength(1), v.maxLength(20)),
-    version: v.optional(v.number())
+    version: v.exactOptional(v.number())
   }),
   phase: v.picklist(['active', 'holding', 'waiting', 'resuming', 'resumed', 'refused', 'uncertain']),
   stoppedId: v.optional(attachSchema),
