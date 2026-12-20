@@ -64,7 +64,7 @@ const snapshot = (read: DiskRead | undefined) =>
   read?.kind === 'folder' ? read.files.map((file) => [file.path, file.text]) : (read ?? null)
 
 /** Was Schreiben an den Dateien änderte, je Datei mit Diff; gleiche Dateien fehlen. */
-export function changesOf(before: readonly DiskFile[], next: readonly SkillFile[]): SkillFileChange[] {
+function changesOf(before: readonly DiskFile[], next: readonly SkillFile[]): SkillFileChange[] {
   const changes: SkillFileChange[] = []
   for (const file of next) {
     const old = before.find((item) => item.path === file.path)

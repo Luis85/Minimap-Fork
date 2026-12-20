@@ -32,7 +32,7 @@ export type DiskRead =
 const blocked = (reason: 'link' | 'unreadable'): DiskRead => ({ kind: 'blocked', reason })
 
 /** Der Ordner der Skills eines Ziels als Eintrag. */
-export const rootEntry = (target: SkillTarget): EntryPath => entryPath(...SKILL_ROOTS[target])
+const rootEntry = (target: SkillTarget): EntryPath => entryPath(...SKILL_ROOTS[target])
 
 /** Der Ordner eines Skills; `undefined` für einen Namen, der keine Stufe ist. */
 export const folderEntry = (target: SkillTarget, name: string): EntryPath | undefined =>

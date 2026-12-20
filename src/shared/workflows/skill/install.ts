@@ -27,11 +27,11 @@ export const SKILL_ROOTS: Readonly<Record<SkillTarget, readonly [string, string]
  * - `unreadable`: Eine Datei im Ordner ist kein Text, zu groß, oder der Ordner hat zu viele Dateien.
  */
 export const FOREIGN_REASONS = ['unmarked', 'other-workflow', 'link', 'unreadable'] as const
-export type ForeignReason = (typeof FOREIGN_REASONS)[number]
+type ForeignReason = (typeof FOREIGN_REASONS)[number]
 
 /** Warum ein eigener Ordner *abweichend* ist: von Hand geändert (`edited`) oder der Workflow ist umbenannt (`renamed`, S5). */
 export const MODIFIED_REASONS = ['edited', 'renamed'] as const
-export type ModifiedReason = (typeof MODIFIED_REASONS)[number]
+type ModifiedReason = (typeof MODIFIED_REASONS)[number]
 
 /**
  * Zustand eines Ziels: `missing` *nicht eingerichtet*, `current` *aktuell*, `outdated` *veraltet* (eine
@@ -47,7 +47,7 @@ export type SkillInstallState =
   | { state: 'foreign'; reason: ForeignReason }
 
 /** Was auf der Platte liegt: nichts, ein Ordner mit seinen Dateien (Text wie gelesen) oder ein gesperrter Ordner. */
-export type SkillFolderRead =
+type SkillFolderRead =
   | { kind: 'missing' }
   | { kind: 'folder'; files: readonly SkillFile[] }
   | { kind: 'blocked'; reason: 'link' | 'unreadable' }
@@ -60,13 +60,6 @@ export function readSkillMarker(skillMd: string): { workflow: string; version: s
   const version: unknown = metadata.get('minimap-version')
   if (typeof workflow !== 'string' || !workflow) return undefined
   return { workflow, version: typeof version === 'string' ? version : undefined }
-}
-
-/** Der Workflow, dem ein gelesener Ordner gehört; `undefined` ohne lesbaren Marker. */
-export function folderOwner(read: SkillFolderRead): string | undefined {
-  if (read.kind !== 'folder') return undefined
-  const skillMd = read.files.find((file) => file.path === SKILL_FILE)
-  return skillMd && readSkillMarker(skillMd.text)?.workflow
 }
 
 const sameFiles = (a: readonly SkillFile[], b: readonly SkillFile[]) => {
@@ -106,10 +99,6 @@ export function skillInstallState(input: SkillStateInput): SkillInstallState {
   return sameFiles(read.files, input.expected) ? { state: 'current' } : { state: 'outdated', installed: marker.version }
 }
 
-/** Ob Minimap den Ordner anfassen darf: nur mit eigenem Marker für diesen Workflow. */
-export const ownedState = (state: SkillInstallState) =>
-  state.state === 'current' || state.state === 'outdated' || state.state === 'modified'
-
 /**
  * Warum Minimap einen Skill-Ordner nicht schreibt, umbenennt oder entfernt, als geschlossene Menge:
  * - `foreign`: Der Ordner gehört Minimap nicht (`SkillInstallState` `foreign`).
@@ -137,7 +126,7 @@ export type SkillWriteReason = (typeof SKILL_WRITE_REASONS)[number]
 
 /** Warum es gar keinen Zustand gibt: kein Ordner offen, oder die Fassung ist nicht (mehr) veröffentlicht. */
 export const SKILL_STATUS_REASONS = ['folder-not-open', 'not-published'] as const
-export type SkillStatusReason = (typeof SKILL_STATUS_REASONS)[number]
+type SkillStatusReason = (typeof SKILL_STATUS_REASONS)[number]
 
 /** Eine Datei, die sich ändert, mit ihrem Diff. */
 export interface SkillFileChange {

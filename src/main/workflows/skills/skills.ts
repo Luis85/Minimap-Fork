@@ -21,30 +21,30 @@ import { folderEntry, readSkillFolder, type DiskRead } from './read'
 import { removeTokenOf, targetStatus, targetViews, type SkillRequest, type TargetView } from './view'
 import { removeSkillFolder, writeSkillFolder } from './write'
 
-export type SkillFiles = Pick<
+type SkillFiles = Pick<
   EnvironmentFiles,
   'kind' | 'list' | 'readText' | 'update' | 'createExclusive' | 'makeFolder' | 'remove' | 'removeEmptyFolder' | 'hash'
 >
 
-export interface SkillSources {
+interface SkillSources {
   files: SkillFiles
   /** Die veröffentlichte Fassung (wie gespeichert) oder `undefined`, wenn es sie nicht gibt. */
   published: (id: string, version: string) => Promise<unknown>
 }
 
 /** Ein Ziel mit dem Stand, den der Dialog zeigte. */
-export interface TargetToken {
+interface TargetToken {
   target: SkillTarget
   token: string
 }
 
-export interface SkillCommand extends SkillRequest {
+interface SkillCommand extends SkillRequest {
   targets: readonly TargetToken[]
   /** Der Nutzer hat bestätigt, einen *abweichenden* Ordner zu ersetzen. */
   replace: boolean
 }
 
-export interface SkillRemoval {
+interface SkillRemoval {
   id: string
   targets: readonly (TargetToken & { folder: string })[]
   replace: boolean

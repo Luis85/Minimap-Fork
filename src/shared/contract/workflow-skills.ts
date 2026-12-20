@@ -64,10 +64,11 @@ const installState = schemaOf<SkillInstallState>()(
 )
 
 const skillError = schemaOf<SkillError>()(
-  v.union([
-    v.object({
-      reason: v.picklist(['skill-file-missing', 'frontmatter-invalid', 'name-invalid', 'description-empty'])
-    }),
+  v.variant('reason', [
+    v.object({ reason: v.literal('skill-file-missing') }),
+    v.object({ reason: v.literal('frontmatter-invalid') }),
+    v.object({ reason: v.literal('name-invalid') }),
+    v.object({ reason: v.literal('description-empty') }),
     v.object({ reason: v.literal('name-not-folder'), name: v.string(), folder: v.string() }),
     v.object({ reason: v.literal('description-too-long'), length: v.number() }),
     v.object({ reason: v.literal('key-not-allowed'), key: v.string() }),

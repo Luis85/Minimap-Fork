@@ -14,7 +14,7 @@ import type { SkillTarget } from '../../../shared/workflows/skill/types'
 import type { EnvironmentFiles, FileReason } from '../../ports/environment-files'
 import { folderEntry, type DiskFile } from './read'
 
-export type WriteFiles = Pick<
+type WriteFiles = Pick<
   EnvironmentFiles,
   'kind' | 'update' | 'createExclusive' | 'makeFolder' | 'remove' | 'removeEmptyFolder'
 >

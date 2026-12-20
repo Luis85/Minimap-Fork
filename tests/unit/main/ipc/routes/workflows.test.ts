@@ -7,6 +7,8 @@ import { workflows } from '@src/shared/contract/workflows'
 import { routeWorkflows } from '@src/main/ipc/routes/workflows'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
 import lang from '../../../../../fixtures/workflows/skill/lang/definition.json'
+import * as v from 'valibot'
+import { workflowDefinitionSchema } from '@src/shared/workflows/model'
 
 it('bindet die Projektdateien an das anfragende Fenster und prüft das Ergebnis', async () => {
   const files = memoryFiles({ '.minimap/workflows/README.md': 'Dokumentation' })
@@ -60,7 +62,7 @@ describe('Skills (workflows/31)', () => {
     const files = memoryFiles({ '.minimap/workflows/README.md': 'Dokumentation' })
     const { call } = routeHarness<Page>((router) => routeWorkflows(router, files, registry))
     const page = fakePage(1)
-    const { version: _version, ...draft } = lang
+    const { version: _version, ...draft } = v.parse(workflowDefinitionSchema, lang)
     const created = await call(workflows.create, { file: 'Lang.bpmn', definition: draft }, page)
     if ('reason' in created) throw new Error(created.reason)
     const published = await call(

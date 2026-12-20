@@ -4,12 +4,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { assembleSkill, type SkillFile } from '@src/shared/workflows/skill'
-import {
-  folderOwner,
-  readSkillMarker,
-  skillInstallState,
-  type SkillStateInput
-} from '@src/shared/workflows/skill/install'
+import { readSkillMarker, skillInstallState, type SkillStateInput } from '@src/shared/workflows/skill/install'
 
 function skill(version = 'v1', name = 'review', workflow = 'wf-review'): SkillFile[] {
   return assembleSkill({
@@ -103,7 +98,5 @@ describe('Marker', () => {
     expect(readSkillMarker(skillMd!.text)).toEqual({ workflow: 'wf-review', version: 'v2' })
     expect(readSkillMarker('---\nname: x\nmetadata:\n  minimap-workflow: ""\n---\n')).toBeUndefined()
     expect(readSkillMarker('kein Frontmatter')).toBeUndefined()
-    expect(folderOwner(folder(skill()))).toBe('wf-review')
-    expect(folderOwner({ kind: 'missing' })).toBeUndefined()
   })
 })
