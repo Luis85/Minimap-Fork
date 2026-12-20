@@ -1,4 +1,4 @@
-# Minimap-Agenten: Mini-Brain, Big-Brain, Laufzeit und Harness
+# Minimap-Agenten: Mini-Brain, Big-Brain, Laufzeit und Gedankenaufbau
 
 Stand: 2026-12-20 · gegrillt (M1–M11), nichts gebaut · Grilling: [69](../issues/69-grilling-minimap-agenten.md) · API und Anbindung: [agenten-zugriff/specs/agenten-api.md](../../agenten-zugriff/specs/agenten-api.md)
 
@@ -6,7 +6,7 @@ Stand: 2026-12-20 · gegrillt (M1–M11), nichts gebaut · Grilling: [69](../iss
 
 Ticket [69](../issues/69-grilling-minimap-agenten.md), [ADR 0034](../../../docs/adr/0034-agenten-api-nach-anwendungsfaellen.md). Wo diese Entscheidungen PR #115 widersprechen, gelten sie. Nach dem Merge von #115 bekommt dessen Spec einen Nachtrag.
 
-- **M1 Modul (Z1, B1):** ein eigenes Modul nur für Minimap-Agenten (`src/shared/agents/`, `src/main/agents/`) mit Laufzeit und Harness. Autopilot, Workflows, Inbox und Studio bleiben Besitzer ihrer Läufe.
+- **M1 Modul (Z1, B1):** ein eigenes Modul nur für Minimap-Agenten (`src/shared/agents/`, `src/main/agents/`) mit Laufzeit und Gedankenaufbau. Autopilot, Workflows, Inbox und Studio bleiben Besitzer ihrer Läufe.
 - **M2 Mini-Brain (Z2, B2, B10):** jetzt, als Behavior Tree aus Daten mit festem Knotensatz, ohne GOAP. Das schließt Ticket 49 zugunsten des Behavior Trees.
 - **M3 Big-Brain (Z3, B3):** eine Session eines Anbieters (Claude, Codex …), dazu kurze eigene Modellaufrufe auf Ebene M zum Einordnen und Zusammenfassen. Eine eigene Werkzeugschleife gibt es nicht, H1 aus #115 bleibt. Die Ausnahme ist Ollama: Es darf Big-Brain über seine eigene Schleife aus #126 sein, wie in ADR 0029 (Nachfrage). Der Nutzer hatte zuerst „eigene Schleife“ gewählt. Nach dem Hinweis, dass Abos von Claude und ChatGPT nur in deren unveränderten Programmen gelten, hat er umentschieden.
 - **M4 Aktionsraum (Z4, B4):** Das Mini-Brain führt lesende Operationen und Antworten aus Vorlagen selbst aus. Operationen mit Wirkung führt es nur bis zur erteilten Stufe aus, sonst stellt es eine Anfrage. Nie Freigaben, nie Eingriffe in einen Turn, und Grenzen werden nur enger.
@@ -68,7 +68,7 @@ flowchart TB
   end
   subgraph main["src/main"]
     RT["agents/: Laufzeit · Journal · Ausführer der Wirkungen"]
-    HN["agents/harness: Kontextpaket, Werkzeuge, Grenzen für Gedanken"]
+    HN["agents/thought: Kontextpaket, Werkzeuge, Grenzen für Gedanken"]
     GATE["agent-api/: Tor · Aufrufer · Zugriff · Handler"]
     PORTS["Ports: AgentProvider, EventSink, Clock, EnvironmentFiles …"]
   end
@@ -93,7 +93,8 @@ flowchart TB
 Daraus folgt:
 - **Die Laufzeit nutzt die API wie jeder Agent.** Das Mini-Brain ruft dieselben Operationen wie ein fremder Agent, mit dem Aufrufer `minimap-agent`. Es gibt keinen Seitenweg.
 - **Andere Bereiche erfahren von Agenten nur über Ereignisse** (ADR 0027, Katalog `agent.*`). Sie importieren nichts aus dem Agenten-Modul.
-- **Der Harness ist im Agenten-Modul**, nicht ein Rahmen um alles (Z1). Er stellt zusammen, was ein Gedanke bekommt: Kontextpaket, Werkzeuge (Agenten-API über MCP mit `MINIMAP_AGENT_TOKEN`), Grenzen (laufgrenzen in #115) und die erste Nachricht.
+- **Der Gedankenaufbau (`agents/thought`) ist im Agenten-Modul**, kein eigener Harness-Rahmen (Z1); „Harness“ behält die Bedeutung aus #115 (das Ganze um die Schleifen der Anbieter). Er stellt zusammen, was ein Gedanke bekommt: Kontextpaket, Werkzeuge (Agenten-API über MCP mit `MINIMAP_AGENT_TOKEN`), Grenzen (laufgrenzen in #115) und die erste Nachricht.
+- **Abgrenzung zu #115:** Das Schema des Kontextpakets gehört agent-inbox/51, die Laufereignisse gehören native-agent-sessions/57 und agent-harness/03; das Journal der Agenten liest nur den Katalog (ADR 0027). Die Wahl per Baum statt GOAP ist in M2 entschieden; agents-actors-and-personas/49 geht im Spike 70 auf. Die Erweiterung des Aktionsraums (M4) über H2 aus agent-harness hinaus braucht die Bestätigung in aap/69.
 
 ## Deterministisch und ereignisgetrieben
 
@@ -143,7 +144,7 @@ Ein unbekannter Knoten oder ein Fehler im Schema ist ein sichtbarer Fehler im Ag
 ### Ein Gedanke (Big-Brain-Aufruf)
 
 1. `think` plant die Wirkung `start-thought` mit `chatId`, Denken (Anbieter, Modell, Aufwand), Aufgabe, Kontext (etwa `view.show`, die letzten Nachrichten des Chats, Verweise), erlaubten Operationen und Grenzen.
-2. Der Harness setzt die erste Nachricht zusammen und startet die Session des Chats oder setzt sie fort. Er gibt ihr `MINIMAP_AGENT_TOKEN`. Die Session nutzt die Agenten-API über MCP oder CLI mit genau den erlaubten Operationen. Ihre eigenen Werkzeuge im Projekt laufen über die Freigaben des Anbieters wie heute.
+2. Der Gedankenaufbau setzt die erste Nachricht zusammen und startet die Session des Chats oder setzt sie fort. Er gibt ihr `MINIMAP_AGENT_TOKEN`. Die Session nutzt die Agenten-API über MCP oder CLI mit genau den erlaubten Operationen. Ihre eigenen Werkzeuge im Projekt laufen über die Freigaben des Anbieters wie heute.
 3. **Ein Chat hat höchstens einen laufenden Gedanken** (nie zwei Schreiber). Kommt eine neue Nachricht, während er läuft, merkt das Mini-Brain sie vor (`wait`). Lenken und Unterbrechen bleiben beim Menschen im Composer.
 4. Das Ende kommt als `agent.thought-ended` mit Ergebniswort und Verweis auf die Antwort. Das Mini-Brain wertet am nächsten Takt aus.
 
@@ -183,7 +184,7 @@ Der Entwurf muss die zehn Fälle aus #115 `research/waehlen/ergebnis.md` tragen:
 
 ## Entscheidungsfragen (beantwortet in M1–M11)
 
-- **B1 Modul (Z1):** eigenes Agenten-Modul mit Laufzeit und Harness nur für Minimap-Agenten, gegen „kein Laufzeitkern“ aus #115?
+- **B1 Modul (Z1):** eigenes Agenten-Modul mit Laufzeit und Gedankenaufbau nur für Minimap-Agenten, gegen „kein Laufzeitkern“ aus #115?
 - **B2 Zeitpunkt (Z2):** Mini-Brain zuerst, mit festem kleinem Knotensatz und ohne GOAP?
 - **B3 Big-Brain (Z3):** nur Anbieter-Sessions (N), oder auch eigene Modellaufrufe (M) für kleine Aufgaben, etwa Zusammenfassen und Einordnen?
 - **B4 Aktionsraum (Z4):** Darf das Mini-Brain lesende Operationen und Vorlagen-Antworten selbst ausführen, und Operationen mit Wirkung bis zur erteilten Stufe?

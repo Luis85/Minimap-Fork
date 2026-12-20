@@ -45,3 +45,4 @@ Entschieden im Grilling vom 20. Dezember 2026 (agenten-zugriff Q1–Q17, agents-
 - ADR 0024 bekommt mit agenten-zugriff/16 einen Nachtrag zur lokalen Tür.
 - Neue Zonen für fallow: `agent-api` (shared und main) und `agents` (shared und main).
 - Jede neue Operation folgt dem Rezept „Neue Operation der Agenten-API“ (agenten-zugriff/14).
+- Bezug zu #115 (Epic Agent Harness): Minimaps eigene Werkzeuge stehen in diesem Katalog und im einen Server `minimap`; agentenwerkzeuge/03 behandelt nur von Agenten gebaute und fremde Werkzeuge, agentenwerkzeuge/02 rechnet mit der Stufe des Aufrufers als dessen Recht. Claude nativ bekommt `minimap` erst wirklich, wenn agentenwerkzeuge/04 über `--safe-mode` entscheidet (Spike agentenwerkzeuge/01: `--safe-mode` lässt Server aus `--mcp-config` weg). Die Erweiterung von H2 (M4) braucht die Bestätigung in aap/69.
