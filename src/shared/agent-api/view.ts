@@ -36,7 +36,7 @@ const countsSchema = v.strictObject({
   unknown: v.optional(count)
 })
 
-const viewSubjectSchema = v.variant('kind', [
+export const viewSubjectSchema = v.variant('kind', [
   v.strictObject({ kind: v.literal('grid'), counts: countsSchema }),
   v.strictObject({
     kind: v.literal('file'),
@@ -94,3 +94,30 @@ export function viewPath(text: string): string | undefined {
   if (!text) return undefined
   return text.length > MAX_VIEW_PATH ? text.slice(0, MAX_VIEW_PATH) : text
 }
+
+/** Höchstlänge des Textes einer Ansicht, wie ein Zitat im Composer (`viewText`). */
+export const MAX_VIEW_TEXT = 4096
+
+/**
+ * Was `view.show` antwortet (agenten-zugriff/08): die Ansicht eines Fensters, strukturiert und als Text. Nur Verweise,
+ * kein Feld für Dateiinhalte, Terminalausgaben oder Verläufe.
+ */
+export const viewSnapshotSchema = v.strictObject({
+  window: windowRefSchema,
+  environment: path,
+  visibility: visibilitySchema,
+  /** ISO-Zeit der letzten Meldung der Oberfläche. */
+  observedAt: v.pipe(v.string(), v.isoTimestamp()),
+  subject: viewSubjectSchema,
+  panes: v.optional(v.pipe(v.array(viewSubjectSchema), v.maxLength(MAX_VIEW_PANES))),
+  /** Dieselbe Fassung wie das Zitat im Composer. */
+  text: v.pipe(v.string(), v.maxLength(MAX_VIEW_TEXT))
+})
+export type ViewSnapshot = v.InferOutput<typeof viewSnapshotSchema>
+
+/** Ein Fenster in `view.windows`: Verweis, Sichtbarkeit und Zeit der letzten Meldung, nie was es zeigt. */
+export const viewWindowSchema = v.strictObject({
+  window: windowRefSchema,
+  visibility: visibilitySchema,
+  observedAt: v.pipe(v.string(), v.isoTimestamp())
+})

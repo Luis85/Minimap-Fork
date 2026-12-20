@@ -36,6 +36,7 @@ import { memoryImportPlanner } from '@tests/fakes/import-planner'
 import { fakeProcessMetrics } from '@tests/fakes/process-metrics'
 import { memoryJournal } from '@tests/fakes/event-journal'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
+import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 
 /** Was beim Start geschieht, in dieser Reihenfolge: Hülle, Fenster, Menü und die Prüfung von Claude Code. */
 export const started = { order: [] as string[], pages: [] as unknown[], visible: true }
@@ -260,6 +261,7 @@ export function parts(id: PlatformId = 'linux') {
     appData: createAppData,
     eventJournal: () => memoryJournal(),
     mcpEndpoint: () => ({ http: fakeMcpHttpHost(), tokenFile: memoryTokenFile() }),
+    clientTokenFile: () => memoryClientTokenFile(),
     browserHost: () => fakeBrowserHost(),
     native: { codex: () => ({ ...fakeNativeProvider(), dispose: vi.fn() }) },
     windows: fakeWindows,

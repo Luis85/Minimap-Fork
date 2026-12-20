@@ -1,6 +1,6 @@
 /**
  * Die Agenten-API im Zusammenbau (agenten-zugriff/14): Der Schalter `mcpServerMinimap` hängt den Server `minimap`
- * unter `/mcp/minimap` ein und aus wie die anderen Server. Der Katalog ist noch leer; ohne Erkennung der Aufrufer
+ * unter `/mcp/minimap` ein und aus wie die anderen Server. Ohne Erkennung der Aufrufer
  * (Ticket 15) erkennt `nobodyCalls` niemanden. Die Überwachung führt den Grund.
  */
 import { describe, expect, it, vi } from 'vitest'
@@ -10,6 +10,7 @@ import type { McpHttpRequest } from '@src/main/ports/mcp-endpoint'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import type { SettingKey } from '@src/shared/settings'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
+import { noViews } from '@tests/fakes/views'
 
 const VALID = 'mm_' + 'Q'.repeat(43)
 
@@ -44,17 +45,17 @@ async function setup(on = true) {
     for (const listener of listeners) listener('mcpServerMinimap')
   }
   const check = vi.fn(() => ({ ok: true, level: 'view' }) as const)
-  const api = composeAgentApi({ endpoint, settings, access: { check }, callerOf: nobodyCalls })
+  const api = composeAgentApi({ endpoint, settings, access: { check }, callerOf: nobodyCalls, views: noViews })
   await endpoint.start()
   const admit = () => http.handlers()!.admit(request)
   return { api, endpoint, http, set, admit, check }
 }
 
 describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', () => {
-  it('an ab Werk: /mcp/minimap ist eingehängt, noch ohne Werkzeuge', async () => {
+  it('an ab Werk: /mcp/minimap ist eingehängt, mit den Werkzeugen des Katalogs', async () => {
     const { admit, endpoint } = await setup()
     expect(admit()).toMatchObject({ server: 'minimap' })
-    expect(endpoint.monitor().servers.minimap).toMatchObject({ mounted: true, tools: [] })
+    expect(endpoint.monitor().servers.minimap).toMatchObject({ mounted: true, tools: ['view_windows', 'view_show'] })
   })
 
   it('aus: server-disabled, offene Verbindungen enden; an wieder eingehängt; der Abbau hängt aus', async () => {
@@ -70,13 +71,15 @@ describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', ()
     expect((await setup(false)).admit()).toEqual({ reason: 'server-disabled' })
   })
 
-  it('ohne Operationen im Katalog antwortet jeder Aufruf unknown-operation mit Fassung, ohne Frage nach dem Zugriff', async () => {
+  it('ohne Erkennung antwortet view_show no-caller, ein unbekanntes Werkzeug unknown-operation, ohne Frage nach dem Zugriff', async () => {
     const { admit, endpoint, check, api } = await setup()
     const admitted = admit()
     if ('reason' in admitted) throw new Error(admitted.reason)
     const client = { session: 's', server: 'minimap' as const, name: 'codex', version: '1' }
     const reply = await admitted.handler.call({ tool: 'view_show', arguments: {}, client, folder: '/u' })
-    expect(reply).toMatchObject({
+    expect(reply).toMatchObject({ isError: true, structured: { apiVersion: AGENT_API_VERSION, reason: 'no-caller' } })
+    const unknown = await admitted.handler.call({ tool: 'view_nope', arguments: {}, client, folder: '/u' })
+    expect(unknown).toMatchObject({
       isError: true,
       structured: { apiVersion: AGENT_API_VERSION, reason: 'unknown-operation' }
     })
@@ -85,6 +88,9 @@ describe('Schalter des Servers minimap am MCP-Endpunkt (agenten-zugriff/14)', ()
     })
     expect(nobodyCalls({ tool: 'view_show', arguments: {}, client, folder: '/u' })).toEqual({ reason: 'no-caller' })
     expect(check).not.toHaveBeenCalled()
-    expect(endpoint.monitor().servers.minimap.calls.map(({ outcome }) => outcome)).toEqual(['unknown-operation'])
+    expect(endpoint.monitor().servers.minimap.calls.map(({ outcome }) => outcome)).toEqual([
+      'unknown-operation',
+      'no-caller'
+    ])
   })
 })

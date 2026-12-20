@@ -40,7 +40,9 @@ import type { PtyPort } from '../ports/pty'
 import type { Disposable } from '../ports/disposable'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
 import type { AbsolutePath } from '../../shared/brands'
-import type { EndpointVariables } from '../mcp-endpoint'
+import type { EndpointVariables, SessionVariables } from '../mcp-endpoint'
+import type { ClientTokenFile } from '../ports/client-tokens'
+import type { ClientTokens } from '../agent-api'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends StudioAppParts {
@@ -80,6 +82,8 @@ export interface AppParts extends StudioAppParts {
   eventJournal(folder: AbsolutePath, log: Logger['error']): EventJournal
   /** Der MCP-Endpunkt (mcp-server/03): HTTP-Host auf 127.0.0.1 und die Token-Datei unter den Nutzerdaten. */
   mcpEndpoint(appFiles: AppFiles): McpEndpointHostParts
+  /** Die Datei der Client-Tokens fremder Clients unter den Nutzerdaten (agenten-zugriff/15). */
+  clientTokenFile(appFiles: AppFiles): ClientTokenFile
   native: {
     index?: NativeIndex
     inventory?: InventoryReader
@@ -91,7 +95,12 @@ export interface AppParts extends StudioAppParts {
       owners?: CheckoutOwners,
       environment?: EndpointVariables
     ): NativeAgentProvider & Disposable
-    claude?(owners?: CheckoutOwners, environment?: EndpointVariables): NativeAgentProvider & Disposable
+    /** `sessionTokens`: das Token je Session für jeden Turn (agenten-zugriff/15). */
+    claude?(
+      owners?: CheckoutOwners,
+      environment?: EndpointVariables,
+      sessionTokens?: SessionVariables
+    ): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
   windows(parts: WindowParts): AppWindows
@@ -115,13 +124,16 @@ export interface AppParts extends StudioAppParts {
   /**
    * Die Teile, die ins Protokoll schreiben. Den Ordner der Protokolle kennt erst
    * die Hülle; `compose` legt das Protokoll an und baut damit diese Teile (architecture/80). `environment`: die
-   * Variablen des MCP-Endpunkts für die Turns ohne Terminal (mcp-server/03, Q9).
+   * Variablen des MCP-Endpunkts für die Turns ohne Terminal (mcp-server/03, Q9), `sessionTokens` das Token je Session
+   * für Turns mit `claude -p` (agenten-zugriff/15).
    */
-  logged(log: Logger, environment?: EndpointVariables): LoggedParts
+  logged(log: Logger, environment?: EndpointVariables, sessionTokens?: SessionVariables): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (performance/03). */
   startClock?: StartClock
   /** Nur für den E2E-Einstieg. */
   exposeUnattendedStart?: (start: UnattendedStart) => void
+  /** Nur für den E2E-Einstieg: Client-Tokens anlegen und widerrufen (agenten-zugriff/15). */
+  exposeClientTokens?: (tokens: Pick<ClientTokens, 'create' | 'revoke'>) => void
   /** Die Variablen `MINIMAP_*`, einmal am Start gelesen (architecture/119); fehlt: keine Zeile im Protokoll. */
   env?: EnvReading
   /** `MINIMAP_LANGUAGE`, bei jeder Frage gelesen: Die E2E-Suite ändert sie im laufenden Prozess (`shared/env-catalog.ts`). */

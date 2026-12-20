@@ -24,6 +24,6 @@ export {
   type OperationHandler,
   type OperationHandlers
 } from './gate'
-export { agentApiHandlers } from './handlers'
+export { agentApiHandlers, type AgentApiHandlerParts } from './handlers'
 export { minimapMcpServer } from './mcp-server'
 export { createWindowAccess, holderId, type WindowAccessService } from './access-window'

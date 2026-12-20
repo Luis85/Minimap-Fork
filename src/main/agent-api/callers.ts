@@ -20,7 +20,6 @@ import type { ClientTokens } from './callers-client-tokens'
 import type { SessionTokens } from './callers-session-tokens'
 import type { CallerOf } from './gate'
 
-
 /** Was ein Aufruf vorlegt, roh aus Kopfzeile oder Umgebung. */
 export interface PresentedTokens {
   readonly agentToken?: string | undefined
