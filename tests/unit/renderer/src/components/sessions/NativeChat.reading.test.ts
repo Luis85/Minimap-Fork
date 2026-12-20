@@ -298,3 +298,116 @@ it('bedient „Zur Nachricht“ auch während einer Absicht und behält nach „
   expect(wrapper.find('.latest').exists()).toBe(false)
   notSent()
 })
+
+it('setzt beim Streamen fertige Blöcke, ohne Folgen ans Ende, Auswahl, Suche oder Ansage zu ändern', async () => {
+  conversations[first] = silent
+  const wrapper = await open()
+  const said: string[] = []
+  const stop = watch(liveText, (text) => text && said.push(text))
+  const history = wrapper.get('.history')
+  const grow = (height: number) =>
+    Object.defineProperty(history.element, 'scrollHeight', { value: height, configurable: true })
+  grow(3000)
+  history.element.scrollTop = 3000
+  await history.trigger('scroll')
+  const fragments = ['# Plan\n\nEins ', 'und Zwei\n\n- a\n', '- b\n\n```ts\nconst Zwei = 2\n', '```\n\nZwei']
+  for (const [index, text] of fragments.entries()) {
+    grow(4000 + index * 100)
+    emit({ ...delta, text, sequence: 2 + index })
+    await flushPromises()
+    // Wer unten liest, bleibt unten, auch wenn ein Block fertig wird.
+    expect(history.element.scrollTop).toBe(4000 + index * 100)
+  }
+  const answer = history.get('article.assistant')
+  expect(answer.get('h1').text()).toBe('Plan')
+  expect(answer.findAll('li').map((item) => item.text())).toEqual(['a', 'b'])
+  expect(answer.get('pre code').text()).toContain('const Zwei = 2')
+  expect(answer.get('.rest').text()).toBe('Zwei')
+  expect(said).toEqual([])
+
+  // Eine Auswahl im gesetzten Teil hält den Verlauf fest.
+  const text = answer.get('h1').element.firstChild!
+  const selection = vi
+    .spyOn(document, 'getSelection')
+    .mockReturnValue({ isCollapsed: false, anchorNode: text, focusNode: text } as unknown as Selection)
+  grow(5000)
+  emit({ ...delta, text: ' und mehr\n\nNoch', sequence: 6 })
+  await flushPromises()
+  expect(history.element.scrollTop).toBe(4300)
+  selection.mockRestore()
+
+  // Die Suche findet Treffer in gesetzten Blöcken wie im offenen Rest.
+  await wrapper.get('.find-button').trigger('click')
+  await wrapper.get('.find input').setValue('Zwei')
+  await flushPromises()
+  expect(wrapper.get('.find [role="status"]').text()).toBe('1 / 3')
+  emit({ ...delta, text: ' Zwei', sequence: 7 })
+  await flushPromises()
+  expect(wrapper.get('.find [role="status"]').text()).toBe('1 / 4')
+
+  emit({ ...run, kind: 'completed', sequence: 8 })
+  await flushPromises()
+  stop()
+  expect(answer.find('.rest').exists()).toBe(false)
+  expect(said).toEqual(['Neuer Beitrag'])
+})
+
+it('merkt den Lesepunkt in einer laufenden Antwort an ihrer Zeile, auch wenn Blöcke darin fertig werden', async () => {
+  const layout: Record<string, number> = { a2: 110 }
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+    const row = this.dataset['row']
+    const top = row ? (layout[row] ?? -1000) - (this.closest('.history')?.scrollTop ?? 0) : 0
+    return { top, bottom: top + 290, left: 0, right: 0, width: 0, height: 290, x: 0, y: top } as DOMRect
+  })
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(3000)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(400)
+  conversations[first] = running
+  let wrapper = await open()
+  const history = wrapper.get('.history')
+  history.element.scrollTop = 160
+  await history.trigger('scroll')
+  emit({ ...delta, text: '\n\n# Titel\n\n- eins\n\nWeiter', sequence: 3 })
+  await flushPromises()
+  expect(history.get('article.assistant h1').text()).toBe('Titel')
+  expect(history.element.scrollTop).toBe(160)
+  close()
+
+  layout['a2'] = 300
+  wrapper = await open()
+  expect(wrapper.get('.history').element.scrollTop).toBe(350)
+})
+
+it('zeigt die Überlegung eingeklappt, sagt sie nicht an und lässt Lesepunkt und Folgen unverändert (56)', async () => {
+  conversations[first] = silent
+  const wrapper = await open()
+  const history = wrapper.get('.history')
+  Object.defineProperty(history.element, 'scrollHeight', { value: 3000, configurable: true })
+  Object.defineProperty(history.element, 'clientHeight', { value: 500, configurable: true })
+  history.element.scrollTop = 1000
+  await history.trigger('scroll')
+  const said: string[] = []
+  const stop = watch(liveText, (text) => text && said.push(text))
+  const think = (text: string, sequence: number) => ({
+    ...run,
+    kind: 'reasoning',
+    text,
+    observedAt: sequence,
+    sequence
+  })
+  emit(think('', 2))
+  for (let token = 0; token < 50; token++) emit(think(' Gedanke', 3 + token))
+  await flushPromises()
+  const details = wrapper.get<HTMLDetailsElement>('.history details.reasoning')
+  expect(details.get('summary').text()).toBe('überlegt')
+  expect(details.element.open).toBe(false)
+  Object.defineProperty(history.element, 'scrollHeight', { value: 4000, configurable: true })
+  emit({ ...delta, text: 'Antwort', sequence: 53 })
+  emit({ ...run, kind: 'completed', sequence: 54 })
+  await flushPromises()
+  stop()
+  expect(history.element.scrollTop).toBe(1000)
+  expect(details.element.open).toBe(false)
+  expect(details.get('summary').text()).toBe('Überlegt · 0,1 s')
+  // Angesagt wird nur die fertige Antwort, nicht die Überlegung oder ihre Fragmente.
+  expect(said).toEqual(['Neuer Beitrag'])
+})

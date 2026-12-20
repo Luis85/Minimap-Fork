@@ -18,6 +18,7 @@ import { browser } from './browser'
 import { nativeHandoff } from './native-handoff'
 import { nativeFork } from './native-fork'
 import { nativeExecution } from './native-execution'
+import { nativeReasoning } from './native-reasoning'
 import { nativeInventory } from './native-inventory'
 import { nativeAutomation } from './native-automation'
 import { nativePlan } from './native-plan'
@@ -64,6 +65,7 @@ const coreDe = {
   nativeHandoff,
   nativeFork,
   nativeExecution,
+  nativeReasoning,
   nativeInventory,
   nativeAutomation,
   nativeDecision: {
