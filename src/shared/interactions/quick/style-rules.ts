@@ -31,7 +31,7 @@ export const STYLE_COLORS = {
 } as const satisfies Record<StyleLook['palette'], { ground: string; text: string; accent: string }>
 
 /** Welche Flächen der Beispieldaten eine Eigenschaft verändert, in der Reihenfolge von `STYLE_TARGETS`. */
-export const STYLE_AREAS = {
+const STYLE_AREAS = {
   layout: ['page', 'chart'],
   palette: ['page', 'heading', 'chart', 'figures'],
   typeface: ['heading', 'figures'],
@@ -43,7 +43,7 @@ export const CONTRAST_MIN = 4.5
 
 /** Die gemessenen Farbpaare: Text und Akzent je auf dem Grund der Farbwelt. */
 export const CONTRAST_PAIRS = ['text', 'accent'] as const
-export type ContrastPair = (typeof CONTRAST_PAIRS)[number]
+type ContrastPair = (typeof CONTRAST_PAIRS)[number]
 
 /** Ein gemessenes Paar: Verhältnis auf zwei Stellen und ob es die Grenze erreicht. */
 export interface ContrastResult {
@@ -75,7 +75,7 @@ export function paletteContrast(palette: StyleLook['palette']): ContrastResult[]
 }
 
 /** Eine Abweichung von der Grundrichtung: Eigenschaft, Wert vorher und nachher, betroffene Flächen. */
-export interface StyleChange {
+interface StyleChange {
   property: StyleProperty
   from: string
   to: string

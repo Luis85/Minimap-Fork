@@ -23,7 +23,7 @@ import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { memoryFiles } from '../../../fakes/memory-files'
 import { sessionA } from '../interaction-mcp/harness'
-import { projectFiles } from '../ipc/plugins/interactions/studio-exchange.testutil'
+import { studioProjectFiles } from '../../../fakes/studio-project-files'
 
 const T0 = Date.parse('2026-12-20T10:00:00Z')
 const ENV = '/projekt'
@@ -140,7 +140,7 @@ describe('Designregeln ins Projekt', () => {
 
 describe('Designregeln ins Studio', () => {
   function studio(app: Awaited<ReturnType<typeof started>>) {
-    const project = projectFiles()
+    const project = studioProjectFiles()
     let random = 0
     const exchange = createStudioExchange({
       now: () => T0,

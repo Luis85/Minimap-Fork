@@ -17,8 +17,8 @@ import {
 } from '../../../../shared/interactions/quick/style-rules'
 import { useMessages } from '../../composables/use-i18n'
 import { useStyleRules, type RulesProblem } from '../../composables/use-style-rules'
-import DiffBody from '../ui/DiffBody.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
+import StyleRulesReview from './StyleRulesReview.vue'
 
 const props = defineProps<{ item: FrameItem }>()
 
@@ -93,33 +93,13 @@ function choose(next: StyleRuleTarget): void {
       </div>
       <p v-if="problem" class="problem" role="alert" data-test="style-rules-problem">{{ problemWord(problem) }}</p>
       <LoadingNotice v-if="phase === 'loading'" :label="words.loading" />
-      <template v-else-if="shown">
-        <p v-if="shown.fileVersion === null" class="muted">
-          {{ shown.target === 'studio' ? words.newPrototype : words.newFile }}
-        </p>
-        <DiffBody
-          :label="words.diff(shown.path)"
-          :view="shown.diff"
-          :truncated="false"
-          :failure="undefined"
-          :words="{ binary: '', empty: words.unchangedFile, truncated: '' }"
-          wrap
-        />
-        <div class="actions">
-          <button type="button" class="button quiet" :disabled="phase === 'writing'" @click="cancel">
-            {{ words.cancel }}
-          </button>
-          <button
-            type="button"
-            class="button primary"
-            :disabled="phase === 'writing'"
-            data-test="style-rules-confirm"
-            @click="confirm"
-          >
-            {{ words.confirm }}
-          </button>
-        </div>
-      </template>
+      <StyleRulesReview
+        v-else-if="shown"
+        :shown="shown"
+        :busy="phase === 'writing'"
+        @cancel="cancel"
+        @confirm="confirm"
+      />
       <div v-else-if="phase === 'idle'" class="actions">
         <button type="button" class="button" data-test="style-rules-review" @click="review(target)">
           {{ words.review }}
@@ -165,16 +145,12 @@ function choose(next: StyleRuleTarget): void {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.status,
-.muted {
+.status {
   color: var(--muted);
   font-size: var(--text-s);
 }
-.problem,
-.muted {
-  margin: 0;
-}
 .problem {
+  margin: 0;
   color: var(--red);
 }
 .actions {

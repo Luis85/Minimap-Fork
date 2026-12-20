@@ -18,7 +18,7 @@ import { useInteractionsStore } from '../stores/interactions'
 import { useStudioExchangeStore } from '../stores/studio-exchange'
 
 /** Wo die Übergabe steht: nichts gezeigt, Vorschau wird gelesen, Vorschau offen, wird geschrieben, übergeben. */
-export type RulesPhase = 'idle' | 'loading' | 'review' | 'writing' | 'done'
+type RulesPhase = 'idle' | 'loading' | 'review' | 'writing' | 'done'
 
 /** Ein Problem der Übergabe: ein Grund des Vertrags oder eine geänderte Datei. */
 export type RulesProblem = InteractionRefusalReason | 'changed'

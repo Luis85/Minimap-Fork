@@ -18,7 +18,7 @@ export type StyleWidth = keyof typeof STYLE_WIDTHS
 export const STYLE_WIDTH_NAMES = ['wide', 'narrow'] as const satisfies readonly StyleWidth[]
 
 /** Das Maß eines Elements der Probe. */
-export interface Measure {
+interface Measure {
   scrollWidth: number
   clientWidth: number
 }
