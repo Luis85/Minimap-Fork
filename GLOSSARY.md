@@ -185,6 +185,12 @@ Eine Datei `issues/NN-slug.md` in einem Feature, im Format des lokalen Trackers 
 _Avoid_: Issue (in der Oberfläche), Karte (das ist nur seine Darstellung im Board), Aufgabe
 _English_: Ticket
 
+**Release**:
+Ein geplanter oder ausgelieferter Stand des Produkts: eine Datei `releases/plan/<version>.md` im Basisordner (Vorgabe `.scratch/`) mit Version (SemVer, gleich dem Dateinamen), Name, geplantem und tatsächlichem Datum, Status (geplant, in Arbeit, veröffentlicht, abgesagt) und Umfang aus Epics, Features und Tickets ([ADR 0042](docs/adr/0042-releases-als-markdown-dateien-im-backlog.md)). Der Fortschritt kommt aus den Tickets im Umfang; „Veröffentlichen …“ hält die erledigten als `shipped` fest, danach bleibt das Release fest. Minimap plant und dokumentiert Releases in der Ansicht „Releases“ im *Feature Backlog*; Pakete, Tags und GitHub-Releases baut der Release-Workflow (`pakete.yml`). Spec `.scratch/releases/spec.md`.
+Nicht die *Fassung* eines Workflows: „Veröffentlichen“ eines Workflows legt eine unveränderliche Fassung seiner Definition an, ein Release ist ein Stand des Produkts. Auch nicht die Bereiche `release` (Freigabekriterien des Early-Access-Releases) und `release-workflow` (Bauen und Veröffentlichen der Pakete).
+_Avoid_: Version (für das Release selbst; sie ist nur seine Nummer), Fassung, Meilenstein, Sprint
+_English_: Release
+
 **Import** (Anforderungen):
 Das einmalige Übernehmen fremder Anforderungen aus einem Ordner mit Markdown-Dateien (etwa einem Obsidian-Vault) in den Basisordner, über „Anforderungen importieren …“ im *Feature Backlog*. Je gefundenem Typ wählt der Nutzer Epic, Feature, Ticket oder „Nicht importieren“; der Elternteil kommt aus einem Feld der Frontmatter, nicht aus Ordnern. Der Import schreibt nur neue Dateien und neue Epics, nie in die Quelle, und gleicht danach nichts mehr ab. Was er anlegt, trägt in der Frontmatter `imported_from` (Pfad der Quelldatei relativ zur Quelle), Tickets dazu `source_id`; ein zweiter Import derselben Quelle überspringt diese Dateien und legt nichts doppelt an. Die übrige Frontmatter der Quelle steht im Abschnitt `## Herkunft` der Datei; das ist nicht die *Herkunft* einer Session. Spec `.scratch/workflow-board/specs/anforderungen-importieren.md`.
 _Avoid_: Synchronisation, Abgleich, Migration

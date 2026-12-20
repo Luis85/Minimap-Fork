@@ -1,0 +1,36 @@
+# 05: Veröffentlichen mit offenem Umfang und `shipped`
+
+**What to build:** „Veröffentlichen …“ auf der Seite eines offenen Releases listet die nicht erledigten Tickets im Umfang, lässt jedes in ein anderes offenes Release verschieben oder weglassen und schreibt nach dem Diff Status, `release_date` und die erledigten Tickets als `shipped`; danach ist das Release fest.
+
+Plan: [Releases](../spec.md), D2, D4, D5, D9, D10; Festlegungen 2, 7, 8.
+
+**Type:** task
+
+**Blocked by:** 04
+
+**Status:** ready-for-agent
+
+## Abnahmekriterien
+
+- [ ] Der Dialog listet die nicht erledigten Tickets des lebendigen Umfangs (`isDone`), mit Status als Wort; je Ticket wählt man ein anderes offenes Release oder „weglassen“ (D9).
+  - Prüfung: standard · Komponententest mit erledigten und offenen Tickets; nur offene erscheinen in der Liste · manual
+- [ ] `release_date` ist Pflicht und steht vorher auf dem heutigen Tag; ohne Datum lässt sich nicht veröffentlichen (D4).
+  - Prüfung: standard · Komponententest ohne Datum lässt den Knopf aus · manual
+- [ ] Der Diff zeigt alle betroffenen Dateien: im veröffentlichten Release `status: "released"`, `release_date` und `shipped` mit genau den erledigten Tickets; in jedem Ziel-Release die neuen Einträge `- ticket: <bereich>/NN` (D5).
+  - Prüfung: standard · Unit-Test der Änderung für ein Release mit Epic, Feature und Ticket im Umfang · manual
+- [ ] Geschrieben wird über das Schreiben mehrerer Dateien aus 03: kein Schreiben, wenn sich eine Datei geändert hat; erst die Ziel-Releases, zuletzt das veröffentlichte (Festlegung 8).
+  - Prüfung: standard · Test mit einem von außen geänderten Ziel-Release schreibt keine Datei · manual
+- [ ] Nach dem Veröffentlichen lesen Seite und Fortschritt `shipped`; neue Tickets im Epic oder Feature zählen nicht mehr; die Oberfläche bietet kein Wiederöffnen (D5, D9).
+  - Prüfung: standard · Komponententest: neues Ticket im Feature nach dem Veröffentlichen ändert den Fortschritt nicht · manual
+- [ ] Ein Ticket, das schon in einem anderen offenen Release steht, kann dorthin verschoben werden, ohne doppelt zu erscheinen (D10).
+  - Prüfung: standard · Unit-Test: kein zweiter Eintrag im Ziel-Release · manual
+- [ ] Minimap baut, taggt und veröffentlicht dabei nichts auf GitHub (D2).
+  - Prüfung: standard · kein Aufruf von Git oder `gh` im Ablauf, geprüft im Review · manual
+- [ ] Texte nur aus dem Katalog `src/shared/i18n/de/` und `src/shared/i18n/en/`, keine Erklärtexte; Aussehen in der echten App geprüft.
+  - Prüfung: review · Screenshot des Dialogs unter `## Comments` · manual
+- [ ] `npm run check:fast`, `npm run quality:change` und die CI des Pull Requests sind grün.
+  - Prüfung: standard · grüner CI-Lauf des Commits unter `## Comments` · manual
+
+## Comments
+
+- 2026-12-20, angelegt aus dem Grilling (Spec D1 bis D11).

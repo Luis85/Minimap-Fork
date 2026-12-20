@@ -1,0 +1,34 @@
+# 02: Modell und Lesen der Release-Dateien
+
+**What to build:** Reine Funktionen in `src/shared/` lesen eine Release-Datei mit Valibot je Feld, prüfen die Version nach SemVer, lösen den Umfang über Epics, Features und Tickets auf und rechnen den Fortschritt aus; dazu Tests und das Dateiformat in der Doku des Trackers.
+
+Plan: [Releases](../spec.md), D1, D3, D4, D5, D10, D11; Festlegungen 1 bis 7; [ADR 0042](../../../docs/adr/0042-releases-als-markdown-dateien-im-backlog.md). Vorbilder: `src/shared/agent-profiles/model.ts`, `src/shared/environment-file/read.ts`.
+
+**Type:** task
+
+**Status:** ready-for-agent
+
+## Abnahmekriterien
+
+- [ ] Lesen der Frontmatter je Feld (`schema_version`, `version`, `name`, `planned_release_date`, `release_date`, `status`, `scope`, `shipped`) mit Valibot, ohne Casts; `isRecord` aus `src/shared/util/as-object.ts` ist der einzige Objekt-Wächter. Ein ungültiges Feld gilt als nicht gesetzt, die übrigen bleiben; unbekannte Schlüssel bleiben unbeachtet (D11).
+  - Prüfung: standard · Unit-Tests zeigen je Feld einen ungültigen Wert, der als nicht gesetzt gilt, während die anderen Felder gelesen werden · manual
+- [ ] Der Zustand der Datei ist gültig, teilweise ungültig (mit den betroffenen Feldern und Einträgen) oder ungültig mit einem Grund aus der geschlossenen Menge der Spec (`unreadable`, `no-frontmatter`, `invalid-yaml`, `newer-schema`, `invalid-version`, `version-mismatch`), als Ergebnis, nie als Ausnahme.
+  - Prüfung: standard · je Grund ein Unit-Test; „veröffentlicht“ ohne `release_date` ergibt teilweise ungültig (D4) · manual
+- [ ] Versionen nach SemVer 2.0.0 mit Vorabversionen, ohne `v` und ohne Build-Metadaten; ein Vergleich ordnet nach SemVer (`0.1.0-beta.7` vor `0.1.0`, `0.2.0-beta.2` vor `0.2.0-beta.10`). Die Version muss dem Dateinamen ohne `.md` gleichen (D4).
+  - Prüfung: standard · Unit-Tests mit gültigen, ungültigen und zu ordnenden Versionen · manual
+- [ ] Status als Kennung `planned`, `in-progress`, `released`, `cancelled`; fehlt er oder ist er ungültig, gilt `planned`. Offen sind `planned` und `in-progress`.
+  - Prüfung: standard · Unit-Test für jede Kennung und einen ungültigen Wert · manual
+- [ ] Der Umfang löst `epic`, `feature` und `ticket` gegen Features und Tickets des Boards auf (Epic über `epic:` der `spec.md`); doppelte Tickets zählen einmal; ein Eintrag ohne Ziel heißt „nicht gefunden“; ein ungültiger Eintrag gilt als nicht gesetzt (D3, D5).
+  - Prüfung: standard · Unit-Tests mit Epic, Feature, Ticket, Überschneidung, fehlendem Ziel und ungültigem Eintrag · manual
+- [ ] Der Fortschritt zählt erledigte Tickets nach `isDone` (`src/shared/workflow/board.ts`) gegen alle Tickets des Umfangs, mit dem Nenner nach dem Vorschlag in „Offen für später“ 2 der Spec. Ein veröffentlichtes Release zählt aus `shipped`, nicht aus dem Umfang.
+  - Prüfung: standard · Unit-Tests für offenes und veröffentlichtes Release, mit `wontfix` und archivierten Tickets · manual
+- [ ] Je Ticket ergibt sich, in wie vielen offenen Releases es steht (D10).
+  - Prüfung: standard · Unit-Test mit einem Ticket in zwei offenen und einem veröffentlichten Release ergibt 2 · manual
+- [ ] Das Format der Release-Datei steht in `docs/agents/issue-tracker.md` in einem eigenen Abschnitt, mit Verweis auf die Spec und ADR 0042.
+  - Prüfung: standard · Abschnitt nennt Pfad, Felder, Umfang und `shipped` wie die Spec · manual
+- [ ] `npm run check:fast`, `npm run quality:change` und die CI des Pull Requests sind grün.
+  - Prüfung: standard · grüner CI-Lauf des Commits unter `## Comments` · manual
+
+## Comments
+
+- 2026-12-20, angelegt aus dem Grilling (Spec D1 bis D11).
