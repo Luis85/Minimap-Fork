@@ -18,6 +18,7 @@ import {
   type McpRequestReason,
   type McpServerName
 } from '../../../shared/mcp/endpoint'
+import { AGENT_TOKEN_HEADER, CLIENT_TOKEN_HEADER } from '../../../shared/agent-api/caller-tokens'
 import { MCP_REPLY_MAX_BYTES, mcpContent, replyBytes, type McpReplyReason } from '../../../shared/mcp/tool-content'
 import type {
   McpBindReason,
@@ -30,6 +31,9 @@ import type {
 
 /** Die Kopfzeile, mit der ein Client seinen Ordner nennt (Q18). */
 const FOLDER_HEADER = 'x-minimap-folder'
+/** Die Kopfzeilen mit dem Token je Session und dem Client-Token (agenten-zugriff/15), klein wie bei Node. */
+const AGENT_HEADER = AGENT_TOKEN_HEADER.toLowerCase()
+const CLIENT_HEADER = CLIENT_TOKEN_HEADER.toLowerCase()
 
 interface Session {
   readonly server: McpServerName
@@ -122,12 +126,14 @@ function sessionServer(handler: McpToolServer, handlers: McpHttpHandlers, client
   const sdk = new Server({ name: handler.name, version: handler.version }, { capabilities: { tools: {} } })
   sdk.setRequestHandler(ListToolsRequestSchema, () => ({ tools: handler.tools().map(listedTool) }))
   sdk.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
-    const folder = extra.requestInfo ? header(extra.requestInfo.headers, FOLDER_HEADER) : undefined
+    const headers = extra.requestInfo?.headers ?? {}
     const result = await handler.call({
       tool: params.name,
       arguments: params.arguments ?? {},
       client: client(),
-      folder
+      folder: header(headers, FOLDER_HEADER),
+      agentToken: header(headers, AGENT_HEADER),
+      clientToken: header(headers, CLIENT_HEADER)
     })
     return mcpResult(result)
   })

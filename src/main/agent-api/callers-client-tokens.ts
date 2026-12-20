@@ -1,0 +1,117 @@
+/**
+ * Die benannten Client-Tokens fremder Clients (agenten-zugriff/15, Q3): anlegen mit Name und Umgebung, auflisten,
+ * widerrufen. Gespeichert wird nur der Hash (Port `ClientTokenFile`, 0600); den Klartext gibt `create` genau einmal
+ * zurück. Erkannt wird ein Token synchron aus der Liste im Speicher, die `load` beim Start einmal liest; bis dahin
+ * erkennt sie keines.
+ *
+ * Anlegen geht nur aus der Oberfläche oder mit Bestätigung dort, nie still aus der CLI: Wer `create` ruft, ist eine
+ * Route der Oberfläche, nie ein Aufruf der Agenten-API. Ein Widerruf nimmt das Token sofort aus dem Speicher,
+ * schreibt die Liste und beendet dann jede Freigabe des Clients (`endAllOf` des Registers).
+ */
+import { createHash, randomBytes } from 'node:crypto'
+import * as v from 'valibot'
+import { clientIdSchema, type AccessHolder, type ClientId } from '../../shared/agent-api/caller'
+import {
+  CLIENT_TOKEN_PATTERN,
+  clientTokenNameSchema,
+  clientTokenOf,
+  shortToken
+} from '../../shared/agent-api/caller-tokens'
+import type { AbsolutePath } from '../../shared/brands'
+import type { ClientTokenFile, StoredClientToken } from '../ports/client-tokens'
+
+/** Ein Client-Token, wie die Oberfläche es zeigt: ohne Hash, ohne Token, nur gekürzt. */
+export type ClientTokenEntry = Omit<StoredClientToken, 'hash'>
+
+/** Warum Anlegen oder Widerrufen nicht ging; eine geschlossene Menge. */
+export type ClientTokenReason = 'invalid-name' | 'not-loaded' | 'unknown-client' | 'write-failed'
+
+interface ClientTokenParts {
+  file: ClientTokenFile
+  /** Beendet alles eines Halters in jeder Umgebung (`AccessRegister.endAllOf`). */
+  endAllOf: (holder: AccessHolder) => void
+  now: () => number
+  /** 32 Zufallsbytes base64url für das Token; im Test fest. */
+  random?: () => string
+  /** Die Kennung eines neuen Clients; zufällig, nie aus dem Namen. */
+  newClientId?: () => string
+}
+
+const hashOf = (token: string): string => createHash('sha256').update(token, 'utf8').digest('hex')
+
+const withoutHash = ({ hash: _hash, ...entry }: StoredClientToken): ClientTokenEntry => entry
+
+export function createClientTokens(parts: ClientTokenParts) {
+  const random = parts.random ?? (() => randomBytes(32).toString('base64url'))
+  const newClientId = parts.newClientId ?? (() => randomBytes(12).toString('base64url'))
+  let entries: StoredClientToken[] | undefined
+  /** Schreibt der Reihe nach, damit sich zwei Änderungen nicht überholen. */
+  let writing: Promise<unknown> = Promise.resolve()
+
+  function persist(next: StoredClientToken[]): Promise<{ ok: true } | { reason: 'write-failed' }> {
+    const written = writing.then(() => parts.file.write(next))
+    writing = written
+    return written
+  }
+
+  return {
+    /** Liest die Liste einmal; eine unlesbare Datei lässt die Tokens ungültig, bis sie lesbar ist. */
+    async load(): Promise<{ ok: true } | { reason: 'unreadable' }> {
+      const read = await parts.file.read()
+      if ('reason' in read) return read
+      entries = [...read]
+      return { ok: true }
+    },
+
+    /** Legt ein Token an; der Klartext kommt nur hier, einmal. */
+    async create(
+      name: string,
+      environment: AbsolutePath
+    ): Promise<{ token: string; entry: ClientTokenEntry } | { reason: ClientTokenReason }> {
+      if (!entries) return { reason: 'not-loaded' }
+      const checkedName = v.safeParse(clientTokenNameSchema, name)
+      const clientId = v.safeParse(clientIdSchema, newClientId())
+      if (!checkedName.success) return { reason: 'invalid-name' }
+      if (!clientId.success) return { reason: 'write-failed' }
+      const token = clientTokenOf(random())
+      const stored: StoredClientToken = {
+        clientId: clientId.output,
+        name: checkedName.output,
+        environment,
+        hash: hashOf(token),
+        hint: shortToken(token),
+        createdAt: parts.now()
+      }
+      const next = [...entries, stored]
+      const written = await persist(next)
+      if ('reason' in written) return written
+      entries = next
+      return { token, entry: withoutHash(stored) }
+    },
+
+    /** Alle Tokens für die Oberfläche, ohne Hash. */
+    list(): ClientTokenEntry[] {
+      return (entries ?? []).map(withoutHash)
+    },
+
+    /** Widerruft ein Token: ab sofort ungültig, jede Freigabe des Clients endet. */
+    async revoke(clientId: ClientId): Promise<{ ok: true } | { reason: ClientTokenReason }> {
+      if (!entries) return { reason: 'not-loaded' }
+      if (!entries.some((entry) => entry.clientId === clientId)) return { reason: 'unknown-client' }
+      entries = entries.filter((entry) => entry.clientId !== clientId)
+      const written = await persist(entries)
+      parts.endAllOf({ kind: 'client', clientId })
+      return written
+    },
+
+    /** Der Eintrag zu einem gültigen Token; ein widerrufenes, fremdes oder falsch geformtes ergibt nichts. */
+    recognize(token: string): ClientTokenEntry | undefined {
+      if (!entries || !CLIENT_TOKEN_PATTERN.test(token)) return undefined
+      const hash = hashOf(token)
+      const found = entries.find((entry) => entry.hash === hash)
+      return found && withoutHash(found)
+    }
+  }
+}
+
+export type ClientTokens = ReturnType<typeof createClientTokens>
