@@ -84,15 +84,22 @@ export const usePageContextStore = defineStore('pageContext', () => {
     }
   }
 
+  const pathSubject = (path: string | null): string | null => (path === null ? null : (viewPath(path) ?? null))
+  const epicOf = (epic: string | undefined) => (epic ? { epic: viewTitle(epic) } : {})
+
+  /** Eine Seite ohne Feld: Board, Features, Review, Worktree oder eine einfache Seite. */
+  function placeSubject(current: Exclude<View, { kind: 'open' | 'detail' | 'grid' }>): ViewSubject {
+    if (current.kind === 'board') return boardSubject(current.feature)
+    if (current.kind === 'features') return { kind: 'features', ...epicOf(current.epic) }
+    if (current.kind === 'review' || current.kind === 'worktree')
+      return { kind: current.kind, path: pathSubject(current.path) }
+    return { kind: 'page', page: viewTitle(pageOf(current) ?? current.kind) }
+  }
+
   function viewSubject(current: View): ViewSubject {
     if (current.kind === 'open' || current.kind === 'detail') return contentSubject(view.contentOf(view.activePane))
-    if (current.kind === 'board') return boardSubject(current.feature)
-    if (current.kind === 'features')
-      return { kind: 'features', ...(current.epic ? { epic: viewTitle(current.epic) } : {}) }
-    if (current.kind === 'review' || current.kind === 'worktree')
-      return { kind: current.kind, path: current.path === null ? null : (viewPath(current.path) ?? null) }
     if (current.kind === 'grid') return contentSubject(undefined)
-    return { kind: 'page', page: viewTitle(pageOf(current) ?? current.kind) }
+    return placeSubject(current)
   }
 
   /** Die Datei, die als Verweis mitgeht: eine Datei der Umgebung oder der relative Pfad eines Diffs. */

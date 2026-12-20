@@ -113,13 +113,20 @@ export function createWindows(
     let asking = false
     window.on('closed', () => leave.closed(connection, confirmed || quitting() ? root : undefined))
 
+    /** Das Fenster ist weg, oder ein späterer Wechsel hat die Frage überholt. */
+    const overtaken = (transition: symbol) => window.isDestroyed() || !leave.stillAllowed(window.page, transition)
+
+    /** Die Shells: schon zugestimmt, sonst fragen und die laufenden Programme anhalten. */
+    async function shellsAllowed(prior: ClosePermission | undefined, transition: symbol): Promise<boolean> {
+      const permission = prior ?? (await mayCloseShells(window.page))
+      if (!permission || overtaken(transition)) return false
+      return permission === true || (await permission.stop()) !== false
+    }
+
     async function closeIfAllowed(prior: ClosePermission | undefined) {
       const transition = Symbol()
       if (!(await leave.askToLeave(window.page, dialog, scopeOf, transition)) || window.isDestroyed()) return
-      const permission = prior ?? (await mayCloseShells(window.page))
-      if (!permission || window.isDestroyed() || !leave.stillAllowed(window.page, transition)) return
-      if (permission !== true && (await permission.stop()) === false) return
-      if (window.isDestroyed() || !leave.stillAllowed(window.page, transition)) return
+      if (!(await shellsAllowed(prior, transition)) || overtaken(transition)) return
       confirmed = true
       window.close()
     }
