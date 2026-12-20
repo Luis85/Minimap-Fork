@@ -219,7 +219,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Die Agenten-API (agenten-zugriff/08): Register der Zugriffe (17), Client-Tokens (15), Tor und Server `minimap` (14).
   // Dahinter die lokale Tür der CLI (16); `agentApi.clientTokens` nimmt die Route der Client-Tokens (15b).
   const clientTokenFile = parts.clientTokenFile(appFiles)
-  const door = { host: parts.agentDoorHost(appFiles, platform.id), userData: shell.info().userData }
+  const door = { host: parts.agentDoorHost(appFiles, platform.id), userData: appFiles.file() }
   const agentApi = composeAgentApiWiring(
     { events, settings, files, registry, own, platform: platform.id },
     { endpoint: mcpEndpoint, sessionTokens, clientTokenFile, views: windows.views, log, door }
