@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 [agent-harness/04](../../agent-harness/issues/04-gemeinsame-bausteine.md) (Baustein C) · [Ergebnis](../../agent-harness/research/bausteine/ergebnis.md), Abschnitte 1 C und 3 · `src/main/agent-inbox/claim-ledger.ts`, `src/main/sessions/mail-grants.ts`, `src/main/workflows/policy/ledger.ts`
 
@@ -22,3 +22,5 @@ Entscheidung des Nutzers am 2026-12-19: Folgeticket statt PR-Kommentar. Die Rege
   - Prüfung: standard · Abschnitt im Ticket · manual
 
 ## Comments
+
+- 2026-12-20, Triage: `ready-for-agent`, als erstes der gemeinsamen Schemas. Regel der Triage für die gemeinsamen Schemas: gebaut wird nur, wo schon mindestens zwei Verbraucher gebaut sind. Hier erfüllt: Die Regel ist in der Inbox (`claim-ledger.ts`), in #111 (`mail-grants.ts`, gemergt) und in den Workflows (`ledger.ts`) gebaut. Die Umbenennung der „claim“ (Kriterium 4) steht nur hier; [workflows/24](../../workflows/issues/24-autopilot-auf-gemeinsamen-ablauf-abbilden.md) verweist darauf, der Ticket-Anspruch selbst ist [workflows/28](../../workflows/issues/28-ein-ticket-anspruch-fuer-autopilot-und-workflow-ausloeser.md).

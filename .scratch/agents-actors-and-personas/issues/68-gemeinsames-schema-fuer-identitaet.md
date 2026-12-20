@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** needs-triage — zurückgestellt
 
 [agent-harness/04](../../agent-harness/issues/04-gemeinsame-bausteine.md) (Baustein D) · [Ergebnis](../../agent-harness/research/bausteine/ergebnis.md), Abschnitte 1 D und 3 · `src/shared/brands.ts` (`SessionId`)
 
@@ -14,9 +14,13 @@ Entscheidung des Nutzers am 2026-12-19: Folgeticket statt PR-Kommentar. Die Rech
 
 - [ ] Ein Valibot-Schema in `src/shared` beschreibt die Identität: `actor` (Mensch, Agent), Agent-ID, Rolle, Anbieterinstanz, `SessionId` (vorhandene Marke), Konto. Persona und Simulation sind optionale Perspektive, kein Pflichtfeld.
   - Prüfung: standard · Unit-Test des Schemas · manual
+- [ ] Mindestens ein gebauter Verbraucher nutzt das Schema (etwa die Inbox oder die Delegation aus #111) statt seiner eigenen Form; ohne Verbraucher meldet fallow das Schema als toten Code. `npm run quality:change` meldet keinen neuen Fund.
+  - Prüfung: standard · Unit-Test des Verbrauchers, Befehl · manual
 - [ ] Eine Tabelle ordnet die fünf Zerlegungen (#111, #100, #75, #79, Inbox) dem Schema zu und nennt, was je Fassung fehlt oder abweicht; die offenen PRs können vor dem Bau darauf zeigen.
   - Prüfung: review · Tabelle im Ticket · manual
 - [ ] Ob das Konto ein Feld der Identität ist oder getrennt bleibt (nur #111 und #100 führen eines), ist entschieden und begründet; die Grenze zu `agent-providers` ist benannt.
   - Prüfung: review · Abschnitt im Ticket · manual
 
 ## Comments
+
+- 2026-12-20, Triage: zurückgestellt, bis ein verbrauchender Draft-PR gemergt ist. Regel der Triage für die gemeinsamen Schemas: gebaut wird nur, wo schon mindestens zwei Verbraucher gebaut sind. Neu ist Kriterium 2: Mindestens ein Verbraucher wird angeschlossen, sonst meldet fallow toten Code.

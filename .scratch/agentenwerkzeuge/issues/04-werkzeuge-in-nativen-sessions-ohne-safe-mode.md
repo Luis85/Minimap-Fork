@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** needs-info — wartet auf das Grilling 02
 
 [Spec](../spec.md) · [01](01-spike-deklaratives-werkzeug.md) (Ergebnis, `research/spike-01/evidence/bisect-native.txt`) · [02](02-rechte-eines-werkzeugs-grillen.md) · `src/main/adapters/claude-native/request.ts`, `src/main/adapters/claude-native/activities.ts`
 
@@ -26,3 +26,4 @@ Entscheidung des Nutzers am 2026-12-19: `--safe-mode` wird für native Sessions 
 ## Comments
 
 - 2026-12-20, Triage: Dieses Ticket trägt Kriterium 1 des geschlossenen Spikes [01](01-spike-deklaratives-werkzeug.md) für native Sessions: Kriterium 4 (Konfiguration von Claude Code unverändert) und Kriterium 5 (echte native Session mit Steuerprotokoll).
+- 2026-12-20, Triage: `needs-info`, bis das Rechte-Grilling [02](02-rechte-eines-werkzeugs-grillen.md) entschieden ist. Entschieden: Das deklarative Gateway (Spike: etwa 12–19 Personentage) bekommt später eigene Tickets und wird jetzt nicht gebaut; native Claude-Sessions bekommen bis dahin keine Werkzeuge. Die Kriterien gelten unverändert für den späteren Bau.

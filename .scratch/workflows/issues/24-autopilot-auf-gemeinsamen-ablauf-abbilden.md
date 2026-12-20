@@ -1,10 +1,10 @@
 # 24: Autopilot auf gemeinsamen Ablauf abbilden
 
-**What to build:** Die einfache Aktivierung nutzt die gemeinsame Ablaufsteuerung und eine kopierbare Vorlage. Der Wächter und der Workflow beanspruchen ein Ticket höchstens einmal.
+**What to build:** Die einfache Aktivierung nutzt die gemeinsame Ablaufsteuerung und eine kopierbare Vorlage. Dass Wächter und Workflow ein Ticket höchstens einmal beanspruchen, baut [28](28-ein-ticket-anspruch-fuer-autopilot-und-workflow-ausloeser.md).
 
 **Type:** task
 
-**Blocked by:** 19, 20, 21, always-on-agents/04, always-on-agents/08
+**Blocked by:** 19, 20, 21, 28, always-on-agents/04, always-on-agents/08
 
 **Status:** needs-triage
 
@@ -12,7 +12,7 @@
 
 ## Abnahmekriterien
 
-- [ ] Die einfache Aktivierung nutzt die gemeinsame Ablaufsteuerung und eine kopierbare Vorlage. Der Wächter und der Workflow beanspruchen ein Ticket höchstens einmal.
+- [ ] Die einfache Aktivierung nutzt die gemeinsame Ablaufsteuerung und eine kopierbare Vorlage. Wächter und Workflow beanspruchen ein Ticket über den Anschluss aus [28](28-ein-ticket-anspruch-fuer-autopilot-und-workflow-ausloeser.md), nicht über einen eigenen.
 - [ ] Bei deaktivierter Automatik bleiben laufende Sessions erhalten. Verwaiste Arbeit fordert Abgleich.
 - [ ] Die Referenzstrecke endet im Review ohne automatischen Merge. Wiederanlauf und konkurrierender Start sind getestet.
 - [ ] Automatisierte Tests belegen den Erfolgsfall und mindestens einen Fehler- oder Grenzfall der beschriebenen Funktion.
@@ -26,6 +26,7 @@
 - **Zwei Teile:** (1) Die Regel „wer hält das Ticket“ als reine Funktion in `src/shared/workflow`: `ticketClaim` aus `src/shared/autopilot/queue.ts` zieht dorthin. (2) Eine Reservierung je Ticket als gemeinsamer Anschluss im Hauptprozess, den der Zusammenbau (`src/main/app/autopilot-parts.ts`) Autopilot und Workflows einsetzt, nach dem Muster von `claimAutomationFolder`.
 - **Warum beides:** Nach `.fallowrc.main.jsonc` importieren sich `autopilot` und `workflows` nicht gegenseitig. Die Ordnerreservierung des Autopiloten (`reserveAutomaticFolder`) schützt den Schreiber, nicht das Ticket; „höchstens einmal“ braucht die Reservierung je Ticket.
 - **Zuständig:** dieses Ticket (workflows). Betroffen sind always-on-agents, workflows und der Zusammenbau. Kein neuer Ordner, kein `src/main/harness`.
-- **Zu klären beim Bau:** Zwei weitere Dinge heißen „claim“: die Lease einer Zustellung in der Inbox und `ledger.claim` der Workflows für das Budget; sie sollten umbenannt werden ([agent-inbox/52](../../agent-inbox/issues/52-gemeinsame-funktion-fuer-zustellung-genau-einmal.md)).
+- ~~**Zu klären beim Bau:** Zwei weitere Dinge heißen „claim“ …~~ Verschoben (Triage vom 2026-12-20): Die Umbenennung von Lease der Inbox und `ledger.claim` steht nur in [agent-inbox/52](../../agent-inbox/issues/52-gemeinsame-funktion-fuer-zustellung-genau-einmal.md), Kriterium 4.
 - **Weitere Wege, die einander nicht kennen:** der Workflow-Auslöser auf `ready-for-agent`, `Status: claimed` und #72 (Multiplayer).
 
+- 2026-12-20, Triage: aufgeteilt. Die beiden Teile oben (`ticketClaim` nach `src/shared/workflow`, Reservierung je Ticket im Hauptprozess) baut jetzt [28 · Ein Ticket-Anspruch für Autopilot und Workflow-Auslöser](28-ein-ticket-anspruch-fuer-autopilot-und-workflow-ausloeser.md), mit Vorrang. Dieses Ticket behält den Rest (Ablaufsteuerung, Vorlage, Abgleich, Referenzstrecke) und ist zusätzlich von 28 blockiert. Die Umbenennung der übrigen „claim“ lebt nur in agent-inbox/52, Kriterium 4. Die bisherigen Blocker 19, 20, always-on-agents/04 und 08 sind nicht geschlossen und bleiben darum stehen.

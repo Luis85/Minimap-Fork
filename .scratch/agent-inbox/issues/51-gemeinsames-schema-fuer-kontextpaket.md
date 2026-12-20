@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** needs-triage — zurückgestellt
 
 [agent-harness/04](../../agent-harness/issues/04-gemeinsame-bausteine.md) (Baustein B) · [Ergebnis](../../agent-harness/research/bausteine/ergebnis.md), Abschnitte 1 B und 3 · `handoff` und 64-KiB-Grenze der Inbox (`.scratch/agent-inbox/spec.md`)
 
@@ -20,3 +20,5 @@ Entscheidung des Nutzers am 2026-12-19: Folgeticket statt PR-Kommentar. Die Rech
   - Prüfung: review · Tabelle im Ticket · manual
 
 ## Comments
+
+- 2026-12-20, Triage: zurückgestellt, bis ein verbrauchender Draft-PR gemergt ist. Regel der Triage für die gemeinsamen Schemas: gebaut wird nur, wo schon mindestens zwei Verbraucher gebaut sind. Gebaut ist heute nur der `handoff` der Inbox; die übrigen Fassungen stehen in offenen PRs.

@@ -4,7 +4,7 @@
 
 **Type:** research
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
 [Entscheidungen](../spec.md) K2, K3, K4 · [Entwurf](../specs/zusammenarbeit.md) · [Ausgangspunkt im Clickdummy](../../design-studio/prototype/produktstudio-gesamt/clickdummy.html#board) · [Modi im Workshop](44-initiative-am-board.md)
 
@@ -27,3 +27,5 @@ Dieselbe aufgezeichnete Folge aus Auswahl, Zielwechsel, Rückfrage, abgelehntem 
 16.12.2026 · G13 legt den visuellen Behavior Tree als Bedienoberfläche fest. Eine ausführbare Browserprobe zeigt die Auswahl nach Ast und Ziel. Die Wahl der Laufzeit ist noch offen. [Prüfweg 58](58-agent-editor.md)
 
 19.12.2026 · [agent-harness/02](../../agent-harness/issues/02-waehlen-statt-lenken.md) hat Auswahl, Zielwechsel, Rückfrage, abgelehnten Vorschlag und Rechteentzug auf Papier mit „Wählen statt Lenken“ durchgespielt; der Nutzer hat den Grundsatz verbindlich gemacht. Der Vergleich hier läuft innerhalb dieses Aktionsraums (Auftrag, Agent, Rolle, Ausschnitt, Grenzen nur enger, Zeitpunkt); Freigaben und Inhalte eines Turns bleiben draußen. Der Vorprobe fehlen die Ereignisse „Auswahl geändert“ und „Ziel geändert“. [Ergebnis](../../agent-harness/research/waehlen/ergebnis.md)
+
+- 2026-12-20, Triage: `ready-for-agent` (Recherche). Grund: Der Nutzer plant das Verhaltensmodell für die Akteure am Board innerhalb der nächsten zwei Monate; der Vergleich soll vorher stehen.

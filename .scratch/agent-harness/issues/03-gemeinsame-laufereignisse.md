@@ -43,6 +43,8 @@
 
 Bauticket: [native-agent-sessions/57 · Läufe nativer Sessions als Ereignisse (`agent.run-*`)](../../native-agent-sessions/issues/57-laeufe-nativer-sessions-als-ereignisse.md), blockiert von architecture/123, 125 und 128. Die Bautickets für Autopilot (`autopilot.run-*`) und für Schemaversion und Leseregel des Katalogs sind noch nicht angelegt. In der Antwort unten steht `native.run-*` als Vorschlag; maßgeblich ist `agent.run-*`.
 
+- 2026-12-20, Triage: Frage 6 (`outcome: 'unknown'`, `for: 'limit'` mit Feld `limit` und `origin` in architecture/128) wird entschieden, wenn architecture/128 gebaut wird. Das Ende eines Agentenlaufs meldet das gebaute `session.run-finished`, kein `agent.run-ended`; [native-agent-sessions/57](../../native-agent-sessions/issues/57-laeufe-nativer-sessions-als-ereignisse.md) ist entsprechend angepasst.
+
 ## Answer
 
 **Kurz:** Ein Katalog, ein `EventSink`. Laufereignisse werden Einträge des Katalogs aus ADR 0027 (auf `main` seit #49) nach ADR 0033: Jeder Bereich meldet seine Läufe unter eigenem Namen, mit einem gemeinsamen Wortschatz. Die Journale der Bereiche bleiben, der Katalog ist eine zusätzliche Sicht mit Kennungen statt Inhalten. Damit ist Annahme A-03 der FreeHand-Recherche widerlegt: Ein gemeinsames Format ersetzt die Journale nicht. Einzelheiten, Tabelle und Kommentartexte: [research/laufereignisse/ergebnis.md](../research/laufereignisse/ergebnis.md).

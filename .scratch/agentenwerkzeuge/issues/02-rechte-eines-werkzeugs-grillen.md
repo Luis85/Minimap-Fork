@@ -6,7 +6,7 @@
 
 **Blocked by:** 01
 
-**Status:** needs-triage
+**Status:** ready-for-human — später, vor 03 und 04
 
 [Spec](../spec.md) · ADR 0020 (Rechte der Agent-Inbox) · Draft-PRs #49, #75, #111 · [agent-harness/01](../../agent-harness/issues/01-harness-grundsaetze-grillen.md)
 
@@ -22,3 +22,4 @@
 ## Comments
 
 - 2026-12-19, Eingabe aus dem Spike [01](01-spike-deklaratives-werkzeug.md): Der Nutzer hat entschieden, `--safe-mode` für native Sessions mit Werkzeugen aufzugeben (Rechte über `--settings` mit `permissions.allow`). Das ist gesetzt und nicht mehr Gegenstand dieses Grillings; Umsetzung und Sicherheitsprüfung stehen in [04](04-werkzeuge-in-nativen-sessions-ohne-safe-mode.md). Für die Fragen hier heißt das: Ein Werkzeug erreicht eine native Session ohne den Schutz von `--safe-mode`, die Schnittmenge der Rechte im Gateway trägt also mehr Last.
+- 2026-12-20, Triage: `ready-for-human`, später, vor [03](03-werkzeugregister.md) und [04](04-werkzeuge-in-nativen-sessions-ohne-safe-mode.md). Das Grilling braucht den Nutzer; der Spike 01 ist geschlossen.

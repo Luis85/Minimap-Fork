@@ -4,7 +4,7 @@
 
 **Type:** research
 
-**Status:** needs-triage
+**Status:** wontfix
 
 [Spec](../spec.md) · Experimente EXP-17 und EXP-18 der Recherche ITER-01 (lokal unter `docs/research/feature-research/agent-harness/`)
 
@@ -20,3 +20,5 @@ Alle Belege der Recherche für das Problem stammen aus unseren eigenen Tickets. 
   - Prüfung: standard · Abschnitt in der Spec · manual
 
 ## Comments
+
+- 2026-12-20, Triage: `wontfix`. Entscheidung des Nutzers: keine Befragungen. Die Kriterien setzen sechs Gespräche mit Entwicklern außerhalb des Teams voraus; ohne sie ist das Ticket nicht erfüllbar. Die Empfehlung „umformen“ bleibt damit bei niedriger Zuversicht, ihre Belege stammen weiter aus den eigenen Tickets.

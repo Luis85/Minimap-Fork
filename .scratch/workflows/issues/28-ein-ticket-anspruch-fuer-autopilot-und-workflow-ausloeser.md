@@ -1,0 +1,34 @@
+# 28: Ein Ticket-Anspruch für Autopilot und Workflow-Auslöser
+
+**What to build:** Die Regel „wer hält das Ticket“ (`ticketClaim`) zieht nach `src/shared/workflow`, und eine Reservierung je Ticket im Hauptprozess sorgt dafür, dass der Autopilot und ein Workflow-Auslöser auf `ready-for-agent` nie dasselbe Ticket nehmen.
+
+**Type:** task
+
+**Status:** ready-for-agent — Vorrang jetzt
+
+[24](24-autopilot-auf-gemeinsamen-ablauf-abbilden.md) (abgetrennt am 2026-12-20) · [agent-harness/04](../../agent-harness/issues/04-gemeinsame-bausteine.md) ([Ergebnis](../../agent-harness/research/bausteine/ergebnis.md), Baustein E und Abweichung 3) · `src/shared/autopilot/queue.ts` · `src/main/workflows/triggers/sources.ts` · `src/main/app/autopilot-parts.ts`
+
+## Befund
+
+Stand 2026-12-20, Code von PR #115:
+
+- `ticketClaim` steht in `src/shared/autopilot/queue.ts:175` und wird vom Wächter (`src/main/autopilot/watcher.ts:507`), von der Warteschlange (`queue.ts:235`) und vom Zusammenbau (`src/main/app/autopilot-parts.ts`) genutzt.
+- Der Workflow-Auslöser liest ein Ticket als `ready`, sobald sein Status `ready-for-agent` ist (`src/main/workflows/triggers/sources.ts:37`), und kennt `ticketClaim` nicht.
+- Nach `.fallowrc.main.jsonc` importieren sich `autopilot` und `workflows` nicht gegenseitig. Die Ordnerreservierung des Autopiloten (`reserveAutomaticFolder`) schützt den Schreiber, nicht das Ticket. Beide Wege können dasselbe Ticket also gleichzeitig starten.
+
+## Abnahmekriterien
+
+- [ ] `ticketClaim` liegt als reine Funktion in `src/shared/workflow` und ist aus `src/shared/autopilot/queue.ts` entfernt; alle bisherigen Aufrufer nutzen die neue Stelle, ihr Verhalten bleibt gleich (bestehende Tests der Warteschlange und des Wächters grün).
+  - Prüfung: standard · bestehende Tests unverändert grün, Unit-Test der Funktion an der neuen Stelle · manual
+- [ ] Ein gemeinsamer Anschluss im Hauptprozess reserviert ein Ticket je Umgebung, nach dem Muster von `claimAutomationFolder`. Er liefert ein Ergebnis statt einer Ausnahme: reserviert, oder `{ reason }` aus geschlossener Menge (etwa `held`), wenn ein anderer Weg das Ticket schon hält. Eine Reservierung endet, wenn der Start scheitert oder der Lauf endet. Der Zusammenbau (`src/main/app/autopilot-parts.ts` und der der Workflows) setzt denselben Anschluss für beide Wege ein; `autopilot` und `workflows` importieren einander weiter nicht.
+  - Prüfung: review · Unit-Test des Anschlusses: reservieren, zweiter Anspruch abgelehnt, Freigabe nach gescheitertem Start und nach Ende · manual
+- [ ] Der Autopilot fragt den Anschluss vor jedem Start eines Tickets, der Workflow-Auslöser auf `ready-for-agent` (`src/main/workflows/triggers/sources.ts`) vor dem Start seines Laufs. Ein abgelehnter Anspruch startet nichts und steht als Wort da (Autopilot: Ticket bleibt in der Warteschlange mit Grund; Workflow: Lauf nicht gestartet mit Grund).
+  - Prüfung: review · Unit-Test je Weg mit Fake-Anschluss · manual
+- [ ] Ein Test lässt beide Wege um dasselbe Ticket wetteifern, in beiden Reihenfolgen und gleichzeitig: Genau einer startet, der andere bekommt den Grund. Der Test ist vor dem Bau rot.
+  - Prüfung: standard · Unit-Test zuerst rot, dann grün · manual
+- [ ] `npm run quality:change` meldet keinen neuen Fund (keine Grenzverletzung zwischen `autopilot` und `workflows`, kein toter Code an der alten Stelle).
+  - Prüfung: standard · Befehl · manual
+
+## Comments
+
+- 2026-12-20, Triage: aus [24](24-autopilot-auf-gemeinsamen-ablauf-abbilden.md) abgetrennt, `ready-for-agent`, Vorrang jetzt. Der Teil „höchstens einmal“ von 24 steht hier; 24 behält die gemeinsame Ablaufsteuerung, die Vorlage, Abgleich und Referenzstrecke und ist von diesem Ticket blockiert. Die Umbenennung der übrigen „claim“ (Lease der Inbox, `ledger.claim`) gehört nicht hierher, sondern nur zu [agent-inbox/52](../../agent-inbox/issues/52-gemeinsame-funktion-fuer-zustellung-genau-einmal.md), Kriterium 4. `Status: claimed` und #72 (Multiplayer) sind weitere Wege, die dieses Ticket nicht abdeckt.
