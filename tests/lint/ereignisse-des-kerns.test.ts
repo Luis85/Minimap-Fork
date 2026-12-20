@@ -54,6 +54,7 @@ interface Inspectable {
   entries?: Record<string, Inspectable>
   item?: Inspectable
   wrapped?: Inspectable
+  options?: readonly Inspectable[]
   pipe?: readonly { type: string }[]
 }
 
@@ -64,6 +65,8 @@ function violations(schema: Inspectable, path = 'payload'): string[] {
       return Object.entries(schema.entries ?? {}).flatMap(([key, entry]) => violations(entry, `${path}.${key}`))
     case 'optional':
       return violations(schema.wrapped!, path)
+    case 'variant':
+      return (schema.options ?? []).flatMap((option) => violations(option, path))
     case 'array':
       return violations(schema.item!, `${path}[]`)
     case 'picklist':

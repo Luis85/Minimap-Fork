@@ -1,19 +1,15 @@
 /**
  * Ereignisse des Zugriffs der Agenten-API (agenten-zugriff/07, Q9): Ursprung ist das Register
- * `main/agent-api/access-register.ts`. Die Nutzlast nennt den Halter nur über seine Kennung (`agent` oder
- * `client`), nie den Namen, den der Nutzer einem Client gibt.
+ * `main/agent-api/access-register.ts`. Die Nutzlast nennt den Halter nur über seine Kennung (`holder` mit `kind`
+ * `agent` und `agentId` oder `kind` `client` und `clientId`), nie den Namen, den der Nutzer einem Client gibt.
  */
 import * as v from 'valibot'
 import { ACCESS_DURATIONS, ACCESS_ENDINGS, GRANT_LEVELS } from '../../agent-api/access'
-import { agentIdSchema, clientIdSchema } from '../../agent-api/caller'
+import { accessHolderSchema } from '../../agent-api/access-overview'
 import { coreEvent, environment } from './define'
 
-/** Wer hält: genau eines von `agent` und `client` steht da. */
-const holder = {
-  holder: v.picklist(['agent', 'client']),
-  agent: v.optional(agentIdSchema),
-  client: v.optional(clientIdSchema)
-}
+/** Wer hält: genau ein Agent oder genau ein Client, das Schema lässt nichts anderes zu. */
+const holder = { holder: accessHolderSchema }
 const level = v.picklist(GRANT_LEVELS)
 
 export const accessEvents = [

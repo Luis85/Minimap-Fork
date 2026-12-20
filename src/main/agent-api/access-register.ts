@@ -143,7 +143,7 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       slot.grant = undefined
     }
     slot.ended = { level, ending }
-    events.publish('access.ended', { environment: slot.environment, ...holderFields(slot.holder), level, ending })
+    events.publish('access.ended', { environment: slot.environment, holder: slot.holder, level, ending })
     changed()
   }
 
@@ -159,7 +159,7 @@ export function createAccessRegister(parts: AccessRegisterParts) {
     if (slot.pending && covers(slot.pending, level)) return
     slot.pending = level
     slot.pendingSince = now()
-    events.publish('access.requested', { environment: slot.environment, ...holderFields(slot.holder), level })
+    events.publish('access.requested', { environment: slot.environment, holder: slot.holder, level })
     changed()
   }
 
@@ -237,7 +237,7 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       slot.ended =
         slot.pending && !covers(level, slot.pending) ? { level: slot.pending, ending: 'declined' } : undefined
       slot.pending = undefined
-      events.publish('access.granted', { environment, ...holderFields(holder), level, duration })
+      events.publish('access.granted', { environment, holder, level, duration })
       changed()
     },
 

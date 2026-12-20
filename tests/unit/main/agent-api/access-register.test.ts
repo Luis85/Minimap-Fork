@@ -73,7 +73,7 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
     expect(ask(access, codex(), 'view')).toEqual({ reason: 'access-pending', askable: false })
     expect(access.current()).toEqual([{ state: 'pending', holder: client, environment: U, level: 'see' }])
     expect(events.events.map(({ name, payload }) => [name, payload])).toEqual([
-      ['access.requested', { environment: U, holder: 'client', client: clientId, level: 'see' }]
+      ['access.requested', { environment: U, holder: { kind: 'client', clientId }, level: 'see' }]
     ])
   })
 
@@ -113,8 +113,7 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
     expect(events.names()).toEqual(['access.requested', 'access.granted', 'access.ended'])
     expect(events.events[2]!.payload).toEqual({
       environment: U,
-      holder: 'client',
-      client: clientId,
+      holder: { kind: 'client', clientId },
       level: 'see',
       ending: 'expired'
     })
@@ -232,7 +231,7 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
       access.revoke(client, U)
       expect(ask(access, codex())).toEqual({ reason: 'access-revoked', askable: false })
       expect(events.events.map(({ payload }) => payload)).toEqual([
-        { environment: U, holder: 'client', client: clientId, level: 'see', ending: 'revoked' }
+        { environment: U, holder: { kind: 'client', clientId }, level: 'see', ending: 'revoked' }
       ])
       access.revoke(client, U)
       expect(events.names()).toHaveLength(1)
@@ -270,8 +269,7 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
       access.decline(client, U)
       expect(events.events.at(-1)?.payload).toEqual({
         environment: U,
-        holder: 'client',
-        client: clientId,
+        holder: { kind: 'client', clientId },
         level: 'control',
         ending: 'declined'
       })

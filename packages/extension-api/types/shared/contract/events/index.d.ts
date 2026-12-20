@@ -55,24 +55,36 @@ export declare const coreEvents: readonly [CoreEventEntry<"session.status-change
     reason: "crashed" | "load-failed" | "incompatible-version" | "invalid-manifest" | "reserved-id" | "too-slow" | "switched-off";
     environment?: (string & v.Brand<"AbsolutePath">) | undefined;
 }>, CoreEventEntry<"access.requested", {
-    level: "view" | "control" | "see";
-    holder: "agent" | "client";
-    agent?: (string & v.Brand<"AgentId">) | undefined;
-    client?: (string & v.Brand<"ClientId">) | undefined;
+    level: "view" | "see" | "control";
+    holder: {
+        kind: "agent";
+        agentId: string & v.Brand<"AgentId">;
+    } | {
+        kind: "client";
+        clientId: string & v.Brand<"ClientId">;
+    };
     environment: string & v.Brand<"AbsolutePath">;
 }>, CoreEventEntry<"access.granted", {
-    level: "view" | "control" | "see";
+    level: "view" | "see" | "control";
     duration: "app" | "15m" | "1h";
-    holder: "agent" | "client";
-    agent?: (string & v.Brand<"AgentId">) | undefined;
-    client?: (string & v.Brand<"ClientId">) | undefined;
+    holder: {
+        kind: "agent";
+        agentId: string & v.Brand<"AgentId">;
+    } | {
+        kind: "client";
+        clientId: string & v.Brand<"ClientId">;
+    };
     environment: string & v.Brand<"AbsolutePath">;
 }>, CoreEventEntry<"access.ended", {
-    level: "view" | "control" | "see";
+    level: "view" | "see" | "control";
     ending: "expired" | "revoked" | "declined";
-    holder: "agent" | "client";
-    agent?: (string & v.Brand<"AgentId">) | undefined;
-    client?: (string & v.Brand<"ClientId">) | undefined;
+    holder: {
+        kind: "agent";
+        agentId: string & v.Brand<"AgentId">;
+    } | {
+        kind: "client";
+        clientId: string & v.Brand<"ClientId">;
+    };
     environment: string & v.Brand<"AbsolutePath">;
 }>];
 type Catalog = (typeof coreEvents)[number];
