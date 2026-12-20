@@ -1,11 +1,11 @@
 ---
 name: claim-pr
-description: Claims a GitHub pull request for the user (labels `claimed` and `owner:<login>`), opens a worktree for it or reuses one, summarizes its state and offers the next steps toward merge. Use when asked to claim, take over, pick up or continue a PR ("PR übernehmen", "PR beanspruchen"), or to hand a claimed PR on to someone else.
+description: Claims a GitHub pull request for the user (labels `claimed` and `owner:<login>`), opens a worktree for it or reuses one, records it in `.minimap/pull-requests/`, summarizes its state and offers the next steps toward merge. Use when asked to claim, take over, pick up or continue a PR ("PR übernehmen", "PR beanspruchen"), or to hand a claimed PR on to someone else.
 ---
 
 # Claim a pull request
 
-A **claim** says on GitHub who works on a PR right now: the label `claimed` plus `owner:<login>`. One owner at a time, so two people never push to the same branch. The claim travels with the PR; the worktree is local to this machine. Run the steps in order; each ends on its criterion.
+A **claim** says on GitHub who works on a PR right now: the label `claimed` plus `owner:<login>`. One owner at a time, so two people never push to the same branch. The claim travels with the PR, and so does its **record**: `.minimap/pull-requests/<number>-<slug>.md` on the PR branch, GitHub metadata as frontmatter, the description and the hand-over notes as body. The worktree is local to this machine. Run the steps in order; each ends on its criterion.
 
 ## 1. Find the PR
 
@@ -50,9 +50,23 @@ Link `node_modules` from the main checkout (Windows: `mklink /J`, elsewhere `ln 
 
 Done when: the worktree's HEAD equals the PR's head commit (`gh pr view <pr> --json headRefOid`), and its uncommitted changes, if any, are named. A reused worktree that is behind gets `git pull --ff-only`; one that diverged is reported, not reset.
 
-## 4. Summarize
+## 4. Record the claim
 
-Gather, then report in a short block:
+Write the record in the worktree with the script next to this file, then commit and push it on the PR branch:
+
+```bash
+S=<this skill folder>/pr-record.mjs
+gh pr view <pr> --json "$(node $S --fields)" | node $S --owner <login> --worktree <worktree, relative to the repo root> --dir <worktree>
+git -C <worktree> add .minimap/pull-requests && git -C <worktree> commit -m "PR #<number> beansprucht von <login>" && git -C <worktree> push
+```
+
+The script replaces frontmatter and description and keeps the section `## Übergaben`. A PR whose branch the user may not push to (`maintainer_can_modify: false` on a fork) keeps the record uncommitted; say so.
+
+Done when: the record exists, its `claim.owner` is the user, and the commit is on the PR (or the reason it is not is named).
+
+## 5. Summarize
+
+Read the record for the state, then report in a short block:
 
 - **State:** draft or ready, mergeable or conflicting, behind base by how many commits (`git rev-list --count <head>..origin/<base>`).
 - **CI:** passing, failing (names of failing checks), pending.
@@ -62,7 +76,7 @@ Gather, then report in a short block:
 
 Done when: every bullet has a value or "none".
 
-## 5. Offer the next step
+## 6. Offer the next step
 
 Pick the options that fit the state, recommended first, and ask with `AskUserQuestion`:
 
@@ -85,6 +99,7 @@ When the user stops on the PR without finishing it:
 1. Commit and push the work in progress.
 2. Comment on the PR: what is done, what is open, the next concrete step, and anything the next person must know (`gh pr comment <pr> --body-file -`).
 3. Release the claim: `gh pr edit <pr> --remove-label claimed --remove-label "owner:<login>"`.
-4. Keep the worktree unless the user asks to remove it (junction first, see step 3).
+4. Update the record with `--event released` (step 4), add the same note under `## Übergaben` as `### <date> · <login>`, commit and push.
+5. Keep the worktree unless the user asks to remove it (junction first, see step 3).
 
-Done when: the branch is pushed, the comment is on the PR and both labels are gone.
+Done when: the branch is pushed, the comment is on the PR, both labels are gone and the record says `status: "released"`.
