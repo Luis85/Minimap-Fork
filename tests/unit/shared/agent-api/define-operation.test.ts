@@ -62,4 +62,10 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     expect(reasonClass('operation-failed')).toBe('other')
     expect(AGENT_API_REASONS.map((reason) => REASON_EXIT_CODES[reasonClass(reason)])).not.toContain(0)
   })
+
+  it('revision-changed, ein Grund des Fachs, ist ein Konflikt mit Exitcode 6', () => {
+    expect(reasonClass('revision-changed')).toBe('conflict')
+    expect(REASON_EXIT_CODES.conflict).toBe(6)
+    expect(new Set(Object.values(REASON_EXIT_CODES)).size).toBe(Object.keys(REASON_EXIT_CODES).length)
+  })
 })

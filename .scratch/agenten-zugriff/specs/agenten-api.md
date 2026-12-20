@@ -109,6 +109,7 @@ Vorschlag: (b). Die CLI soll nach the-minimap-cli auch ohne App arbeiten (Operat
 | Zugriff | `no-access`, `access-pending`, `access-expired`, `access-revoked`, `outside-scope` | 3 | `isError`, `{ reason }` |
 | Nicht da | `no-window`, `window-hidden`, `not-found` | 4 | `isError`, `{ reason }` |
 | App | `app-not-running`, `api-version-mismatch` | 5 | `isError`, `{ reason }` |
+| Konflikt | `revision-changed` (eigener Grund einer Operation, etwa der Entwürfe von `workflows.*`) | 6 | `isError`, `{ reason }` |
 | Sonst | `capture-failed`, `reply-too-large` | 1 | `isError`, `{ reason }` |
 
 JSON-Hülle der CLI, auf stdout, eine Zeile:
@@ -117,6 +118,8 @@ JSON-Hülle der CLI, auf stdout, eine Zeile:
 { "apiVersion": "1.0", "ok": true, "result": { … } }
 { "apiVersion": "1.0", "ok": false, "reason": "window-hidden" }
 ```
+
+Exitcodes kurz: 0 Erfolg, 1 sonst, 2 Eingabe, 3 Zugriff, 4 nicht da, 5 App, 6 Konflikt (`REASON_EXIT_CODES`, `reasonClass` in `src/shared/agent-api/define-operation.ts`). Eine Klasse gilt auch für die eigenen Gründe einer Operation: Nennt sie `revision-changed` in `reasons`, endet die CLI mit 6.
 
 Ohne `--json` zeigt die CLI die Textfassung, die auch das MCP-Werkzeug neben `structuredContent` liefert, und die Gründe als Wort aus dem Katalog `src/shared/i18n/`.
 
@@ -206,6 +209,7 @@ $ echo $?
 | 5 | Mit Agenten sprechen | `agents.*`, `chats.*` | geht in der Inbox auf (12 Werkzeuge heute) |
 | 6 | Erweiterungen bauen | `extensions.*` | heute eigener Server `extensions` |
 | 7 | Arbeit anstoßen | `sessions.start` | Zugang über `nextAccess`, nie zweiter Schreiber |
+| 8 | Workflows entwerfen | `workflows.list`, `show`, `validate`, `render`, `workflows.draft.create`, `change`, `discard` | `needsApp: false`, Entwürfe unter `.minimap/workflows/`, Basisrevision (`revision-changed`); Entwurf in `.scratch/workflows/specs/workflows-mit-agenten-entwerfen.md` (PR #276); Zugriff ohne App offen |
 
 Ob die bestehenden Server `extensions` und `inbox` in den Server `minimap` aufgehen, ist Entscheidung D6.
 
