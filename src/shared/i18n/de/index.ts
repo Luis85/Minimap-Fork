@@ -44,6 +44,7 @@ import { keyOverview } from './key-overview'
 import { mcpServer } from './mcp-server'
 import { agentAccess } from './agent-access'
 import { clientTokens } from './client-tokens'
+import { agentCli } from './agent-cli'
 import { costs } from './costs'
 import { costPrices } from './cost-prices'
 import { corePlugins } from '../../plugins'
@@ -104,6 +105,7 @@ const coreDe = {
   mcpServer,
   agentAccess,
   clientTokens,
+  agentCli,
   costs,
   costPrices,
   autopilot

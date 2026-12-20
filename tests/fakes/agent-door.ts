@@ -1,0 +1,56 @@
+/**
+ * Ersatz für den Port „Lokale Tür“ (agenten-zugriff/16): Host und Client im Speicher. Eine Zeile geht wie über die
+ * Pipe als JSON-Text hin und zurück; ohne offene Tür antwortet der Client `app-not-running`. `failOpen` lässt das
+ * nächste Öffnen scheitern.
+ */
+import type { AgentDoorAnswer, AgentDoorClient, AgentDoorHost } from '../../src/main/ports/agent-api-door'
+
+export interface MemoryAgentDoor {
+  host: AgentDoorHost
+  client: AgentDoorClient
+  /** Ist die Tür gerade offen? */
+  isOpen(): boolean
+  failOpen: boolean
+}
+
+const asLine = (value: unknown): unknown => {
+  try {
+    return JSON.parse(JSON.stringify(value)) as unknown
+  } catch {
+    return undefined
+  }
+}
+
+export function memoryAgentDoor(): MemoryAgentDoor {
+  let open: { answer: AgentDoorAnswer; address: string } | undefined
+  let opened = 0
+  let queue = Promise.resolve()
+  const door: MemoryAgentDoor = {
+    failOpen: false,
+    isOpen: () => open !== undefined,
+    host: {
+      async open(answer) {
+        if (door.failOpen) return { reason: 'failed' }
+        opened += 1
+        const mine = { answer, address: `memory-door-${opened}` }
+        open = mine
+        return {
+          address: mine.address,
+          dispose() {
+            if (open === mine) open = undefined
+          }
+        }
+      }
+    },
+    client: {
+      ask(frame) {
+        const current = open
+        if (!current) return Promise.resolve({ reason: 'app-not-running' })
+        const asked = queue.then(async () => ({ reply: asLine(await current.answer(asLine(frame))) }))
+        queue = asked.then(() => undefined)
+        return asked
+      }
+    }
+  }
+  return door
+}

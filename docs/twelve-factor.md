@@ -59,6 +59,7 @@ ESLint hält die Grenze (`processEnv` und `minimapEnv` in `eslint.config.js`, Te
 | `MINIMAP_STUDIO_TOKEN` | ja | MCP-Prozess `studio`. Er löscht das Token nach dem Lesen. |
 | `MINIMAP_WORKTREE`, `MINIMAP_WORKTREE_BRANCH`, `MINIMAP_WORKTREE_BASE`, `MINIMAP_PORT_BASE` | nein | Agenten und Skripte in einem Worktree |
 | `MINIMAP_INPUTS` | nein | Workflow-Skript (Eingaben als JSON) |
+| `MINIMAP_AGENT_DOOR` | nein | CLI `minimap` (Adresse der lokalen Tür der Agenten-API) |
 | `MINIMAP_SECRET_*` | ja | Workflow-Skript (je Geheimnis eine Variable) |
 
 **Nur für Skripte und Testtreiber.** Diese Variablen liest nicht die App, sondern `scripts/`, `tests/` oder `vitest.config.ts`. Sie stehen im Katalog nur als bekannte Namen.

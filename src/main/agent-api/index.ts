@@ -15,6 +15,7 @@ export {
   type ClientTokens
 } from './callers-client-tokens'
 export { clientNameOf, holderNameOf } from './client-token-names'
+export { createAgentDoor, type DoorCallerOf } from './door'
 export { createSessionTokens, sessionVariables, type SessionTokens } from './callers-session-tokens'
 export {
   callerScope,
