@@ -1,3 +1,6 @@
+---
+stage: verify
+---
 # 81: „Fenster laden: ERR_FAILED“ lässt den nächsten E2E-Fall scheitern
 
 **What to build:** Ein Fenster, das während des Ladens schließt, protokolliert `Fenster laden: ERR_FAILED (-2) loading 'app://minimap/index.html'` als Fehler; die Prüfung unerwarteter Fehler (testarchitektur/75) lässt dann einen unbeteiligten Fall scheitern, der allein grün läuft.
@@ -25,7 +28,7 @@ Schließt ein Fenster während des Ladens, ist das kein Fehler im Protokoll (ode
 
 - [x] Ein Test zeigt: Schließt das Fenster vor dem Ende von `loadURL`, steht kein `Fenster laden` als Fehler im Protokoll; scheitert das Laden bei offenem Fenster, steht er weiter da.
   - Prüfung: standard · Unit-Test am Adapter der Fenster · manual
-- [ ] Die Ausnahme `allowMainError({ operation: 'Fenster laden', … })` in `knopf-schliessen-beendet.e2e.mjs` ist entfernt, und Job 16 läuft in der Reihenfolge des CI-Teils zweimal hintereinander grün.
+- [x] Die Ausnahme `allowMainError({ operation: 'Fenster laden', … })` in `knopf-schliessen-beendet.e2e.mjs` ist entfernt, und Job 16 läuft in der Reihenfolge des CI-Teils zweimal hintereinander grün.
   - Prüfung: critical · Ausgabe beider Läufe unter `## Comments` · manual
 - [x] Keine neue Quarantäne, keine gelockerte Wartezeit, keine neue Ausnahme in der Fehlerprüfung.
   - Prüfung: standard · Diff von `tests/e2e` · manual
@@ -38,3 +41,4 @@ Schließt ein Fenster während des Ladens, ist das kein Fehler im Protokoll (ode
   - `allowMainError({ operation: 'Fenster laden', … })` aus `knopf-schliessen-beendet.e2e.mjs` entfernt. Job 16 lokal unter Windows zweimal hintereinander grün (je 11 von 11, keine Zeile „Fenster laden“); nur der Ordner des Jobs, nicht die ganze Reihenfolge eines CI-Teils. Darum bleibt das zweite Kriterium offen, bis die CI es zeigt.
   - Anlass: Im Flake-Lauf [50567717335](https://github.com/MichaelKayos/Minimap/actions/runs/50567717335) unter Linux scheiterten beide Fälle (`mcp-endpunkt-endet-mit-der-app`, `sessionen-befragen`) an diesem Fehler.
 - 2026-12-20: Beim Zusammenführen mit `main` (PR #265) kam dieselbe Behebung von `main` (`loadPage` in `window-load.ts`, Commits 8bb628861, b272c3d14, 1730a63ba); sie gilt, die eigene (`watchLoad`) ist verworfen. Die Ausnahme in Job 16 bleibt entfernt.
+- 2026-12-20: [Flake-Lauf 50576977092](https://github.com/MichaelKayos/Minimap/actions/runs/50576977092) (Zweig von PR #265, `6b39ee284`, je drei Durchgänge): unter Linux `leiste-anpassen` und `knopf-schliessen-beendet` sechsmal grün, unter Windows ebenso; die Ausnahme steht nicht mehr in `tests/e2e/jobs`. Alle Kriterien erfüllt, in die Prüfspalte.
