@@ -1,6 +1,6 @@
 ---
 name: prove-pr-done
-description: Proves that a GitHub pull request labeled `ready-for-review` is done: checks every ticked acceptance criterion of its tickets against evidence on the PR's head commit (code, tests, CI run, the command results), gives a verdict per ticket, and on success labels the PR `done`. Only for PRs with `ready-for-review`. Use when asked to prove, verify or accept a PR, or to check that its tickets are really done ("beweisen, dass es fertig ist", "PR abnehmen", "Nachweis prüfen").
+description: Proves that a GitHub pull request labeled `ready-for-review` is done: checks every ticked acceptance criterion of its tickets against evidence on the PR's head commit (code, tests, CI run, the command results), gives a verdict per ticket, and on success swaps its label `ready-for-review` for `done`. Only for PRs with `ready-for-review`. Use when asked to prove, verify or accept a PR, or to check that its tickets are really done ("beweisen, dass es fertig ist", "PR abnehmen", "Nachweis prüfen").
 ---
 
 # Prove a pull request is done
@@ -55,7 +55,7 @@ Per ticket one line in the form of `docs/agents/issue-tracker.md`:
 
 Draft one PR comment with the table of step 4 and the verdict lines, show it to the user and post it on their yes (`gh pr comment <pr> --body-file -`). The ticket owner adds the lines to `## Comments`; this skill does not edit the tickets.
 
-- All tickets `abnehmen` and every rule of the Definition of Done `belegt`: create the label `done` if missing (`gh label create done --color 1D76DB --description "Proven done, ready to merge"`), then `gh pr edit <pr> --add-label done`.
+- All tickets `abnehmen` and every rule of the Definition of Done `belegt`: create the label `done` if missing (`gh label create done --color 1D76DB --description "Proven done, ready to merge"`), then `gh pr edit <pr> --add-label done --remove-label ready-for-review`; the review is over.
 - Any `zurückgeben` or a rule `nicht belegt`: `gh pr edit <pr> --remove-label ready-for-review --add-label ready-for-dev`, so the work goes back.
 
 Remove the proof worktree (`npm run worktree:remove -- .claude/worktrees/proof-<number>`).
