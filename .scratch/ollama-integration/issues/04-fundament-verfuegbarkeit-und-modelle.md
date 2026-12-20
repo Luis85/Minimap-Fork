@@ -9,7 +9,7 @@ stage: verify
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 [Spec](../spec.md) · [ADR 0029](../../../docs/adr/0029-ollama-als-eigener-anbieter.md)
 
@@ -30,3 +30,4 @@ stage: verify
 - 2026-12-19, Review: abnehmen — `ollama` ist nach G29 nur als Chat registriert, die Probe nutzt nur `/api/version` und die Installationssuche, Modelle kommen geprüft aus tags und show, Konto fest „local“, Fake und Adapter laufen durch dieselbe Konformität; macOS- und Windows-Pfade nur aus der Doku (Abnahme in 12).
 - 2026-12-19, Nacharbeit: Kommentar in `tests/unit/main/providers/conformance.test.ts` nennt, wo die Konformitätsprüfung von Ollama läuft (439abaab8). Nur lokal geprüft, CI steht aus.
 - 2026-12-19, Orchestrator: Nacharbeit aus den Reviews und Merge von main (afba17575) volle CI grün auf ab3885d5c (Lauf 50507357497, macOS, Windows, Paket, alle E2E-Stufen).
+- 2026-12-20, Nutzer: geschlossen. PR #126 in main (eb6fa67d6), CI grün. Offen: macOS- und Windows-Pfade der Installation nur aus der Doku, Abnahme auf den echten Systemen in 12.

@@ -9,7 +9,7 @@ stage: verify
 
 **Blocked by:** 04, 05
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 [Spec](../spec.md) · [ADR 0029](../../../docs/adr/0029-ollama-als-eigener-anbieter.md)
 
@@ -45,3 +45,4 @@ stage: verify
 - 2026-12-20, Orchestrator: Entscheidung des Nutzers zu G33: Füllung des Fensters (Prompt ≥ 85 % von `num_ctx`) statt Zeichenuntergrenze; Grenze in G38 vermerkt. Tests mit den gemessenen Zahlen (1204 passt, 1790 voll bei 2048; 6019 Zeichen Trennlinien mit 181 Tokens laufen weiter).
 - 2026-12-20, Review: abnehmen — G33 ist wie entschieden gebaut (`windowFull`: Prompt ≥ 85 % von `num_ctx`, dazu `done_reason: length` und Prompt plus Ausgabe ≥ `num_ctx`), ohne Reste der Zeichenzählung, von `previousPrompt` oder `sent`; `context-usage` trägt `origin`/`measuredAt` passend zu PR #100; der Merge von main hat an Unterbrechen, Absturzgründen, Modell je Session, Neuladen, gespeichertem Prompt, Schrittgrenze und Erlaubnissen nichts verloren; CI grün auf f080dc20d (Lauf 50582625592, beim ersten Versuch ein Zeitlimit in `work-context-deletion.test.ts` unter Windows, aus main, Wiederholung grün).
 - 2026-12-20, Orchestrator: P2 aus dem Review behoben: Testnamen nach der geltenden Regel, Grenze bei 85 % getestet (1741 voll, 1740 nicht bei 2048), Kopfkommentar des Token-Ersatzes. Offen als Hinweis: Der Ersatz hebt die Prompt-Tokens auf ein Token je 4 Zeichen an; lange Nachrichten in einem kleinen Fenster enden beim Ersatz eher als bei echtem Ollama.
+- 2026-12-20, Nutzer: geschlossen. PR #126 in main (eb6fa67d6), CI grün. Offen: Grenze nach G38: Wirft Ollama eine einzelne sehr große alte Nachricht weg und bleibt der Rest unter 85 % von `num_ctx`, merkt Minimap die Kürzung nicht.

@@ -7,7 +7,7 @@ stage: verify
 
 **Type:** task
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 [Spec](../spec.md) · [ADR 0029](../../../docs/adr/0029-ollama-als-eigener-anbieter.md)
 
@@ -24,3 +24,4 @@ stage: verify
 - 2026-12-19, Orchestrator: PR #126 bereit; volle CI grün auf 5e869a7ab (Lauf 50491535187, https://github.com/MichaelKayos/Minimap/actions/runs/50491535187) mit macOS, Windows, Paket und allen E2E-Stufen. Davor Tests unter macOS und Windows auf aufgelöste Ordner umgestellt (9adc4664a); „ERR_FAILED (-2)“ beim Laden des Fensters ist ein Flake, der auch auf Branches ohne Ollama auftritt.
 - 2026-12-19, Review: abnehmen — `approve-session` wird im Hauptprozess wie `approve` geprüft und beim Anbieter auf `approve` abgebildet, die Erlaubnis lebt nur im Speicher und erlischt mit `closed`, steht als Wort unter dem Eingabefeld, Befehle bleiben ausgenommen; Texte und Tests vollständig.
 - 2026-12-19, Nacharbeit: Eine Erlaubnis für die Session übersteht `connection-lost` und das Fortsetzen derselben Session mit Absicht: Sie gilt „bis zum Schließen“ (G15), und erst `closed` beendet sie.
+- 2026-12-20, Nutzer: geschlossen. PR #126 in main (eb6fa67d6), CI grün. Offen: Eine Erlaubnis übersteht Verbindungsverlust und Fortsetzen derselben Session, sie endet erst mit dem Schließen (G15).
