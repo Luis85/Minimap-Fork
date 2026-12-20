@@ -7,6 +7,7 @@ import { capabilities } from '@src/main/adapters/codex/catalogue'
 import {
   codexInteractions,
   interactionsSupport,
+  offeredBy,
   serverOutcome,
   threadConfig
 } from '@src/main/adapters/codex/interactions'
@@ -80,6 +81,13 @@ describe('Fähigkeit', () => {
     } as unknown as Rpc
     const read = await capabilities(rpc, '0.175.0', ['m'])
     expect('value' in read && read.value.features.interactions).toBe('unsupported')
+  })
+
+  it('bietet sie nur ein ausdrücklich qualifizierter Server in der qualifizierten Version an', () => {
+    expect(offeredBy({ version: '0.175.0' }, '0.175.0')).toBe(false)
+    expect(offeredBy({ version: '0.175.0', interactions: false }, '0.175.0')).toBe(false)
+    expect(offeredBy({ version: '0.176.0', interactions: true }, '0.175.0')).toBe(false)
+    expect(offeredBy({ version: '0.175.0', interactions: true }, '0.175.0')).toBe(true)
   })
 
   it.each([

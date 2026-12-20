@@ -121,6 +121,12 @@ npx vitest run --project node-io tests/unit/main/ipc/plugins/interactions/parts.
 
 Die reale Prüfung mit echtem Claude in isolierter Testumgebung bleibt manuell in agent-driven-interactions/05.
 
+`tests/unit/main/ipc/plugins/interactions/parts.codex.test.ts` (agent-driven-interactions/41) fährt dieselbe Strecke über den Codex-Adapter (`createCodex`). Statt `codex app-server` spricht der simulierte App-Server aus `tests/fakes/codex-app-server.ts` das JSON-RPC des Adapters und startet `minimap-interactions` aus dem `config` von `thread/start` und `thread/resume`. Geprüft werden Quick und Custom, die Fähigkeit `interactions` (nicht unterstützt ohne qualifizierten Server oder ohne Server im Thread), der Abrufweg ohne Push, der Ausschluss eines zweiten Schreibers und dass lokale Seiten ohne Provider bedienbar bleiben. Der Nachweis mit der echten `codex`-CLI bleibt in agent-driven-interactions/25:
+
+```sh
+npx vitest run --project node-io tests/unit/main/ipc/plugins/interactions/parts.codex.test.ts
+```
+
 ## PTY-Konformitätssuite
 
 Eine Suite beschreibt, was jeder `PtyPort`-Adapter (`src/main/ports/pty.ts`) einhalten muss: `started` erfüllt sich immer, `onData` liefert ganze Codepunkte, auch wenn ein Stück auf einem halben Zeichen endet, `onExit` kommt genau einmal nach der letzten Ausgabe (1 MB, Byte für Byte verglichen), auch nachgeliefert an späte Zuhörer, `write`, `resize` und `kill` nach dem Ende sind ohne Wirkung und werfen nicht, `write` vor `started` kommt in Reihenfolge an, `resize(0, 0)` wirft nicht, `kill` erreicht das Programm je Art höchstens einmal und `force` nie, wenn `started` false ist, `force` beendet auch ein Programm, das hangup und terminate ignoriert, ein werfender Zuhörer hält die anderen nicht auf, `shutdown()` beendet jedes lebende Terminal noch im Aufruf mit `host-lost`, zwei Terminals vertauschen keine Ausgabe, Argumente, Arbeitsordner und Umgebung kommen unverändert an; dazu für Adapter mit Helfer `start-timeout` und `host-lost`. Die Fälle stehen als Daten in `fixtures/pty/conformance-cases.json` (Programm, Schritte, Erwartung; die Programme `sleep`, `print`, `stubborn` usw. sind abstrakt, beschrieben in `tests/pty/programs.ts`), die Ausführung in `tests/pty/conformance.ts`. Jeder Adapter bringt nur einen Treiber mit, der die Programme auf sich abbildet; ein Rust-Adapter liest dieselbe JSON-Datei.

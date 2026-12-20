@@ -10,6 +10,7 @@ import type { Pipe } from './process'
 import { createRpc, type Observer, type Rpc } from './rpc'
 import { capabilities } from './catalogue'
 import { mailTools } from './mail-tools'
+import { interactionsSupport, offeredBy } from './interactions'
 
 type Server = {
   verified?: boolean
@@ -114,8 +115,8 @@ async function launch(state: State, backend: Backend, observe: Observer, mail = 
     data.value.features['file-approval'] = 'confirmed'
     data.value.features['command-approval'] = 'confirmed'
   }
-  const interactions = server.interactions === true && server.version === qualified
-  if (interactions) data.value.features.interactions = 'unconfirmed'
+  const interactions = offeredBy(server, qualified)
+  data.value.features.interactions = interactionsSupport(interactions, undefined)
   return { key: accessKey(server), rpc, token, capabilities: data.value, interactions }
 }
 

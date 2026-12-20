@@ -75,7 +75,10 @@ const discardBlocked = computed(() => props.busy || draft.review?.state === 'pen
 const lockedReview = computed(() => !!draft.review && (discardBlocked.value || !!draft.review.commandId))
 const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !== 'active' || !!props.snapshot.control)
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
-const interactive = computed(() => offersInteractions(props.capabilities))
+/** „Interaktiv darstellen …“ der Erweiterung, nur wenn der Anbieter den Server annehmen kann (Ticket 41). */
+const interactionRequest = computed(() =>
+  offersInteractions(props.capabilities) ? slots.nativeChat?.composer : undefined
+)
 /** Senden, Hinzufügen und Platzhalter, je nach Plan-Modus und Skills. */
 const texts = computed(() => composerTexts({ planning: !!draft.planning, skills: skills.value }, messages.value))
 const {
@@ -181,7 +184,7 @@ function leave(event: FocusEvent) {
       ><button v-if="allowed" type="button" class="button quiet" @click="address">
         <AtSign :size="14" />{{ labels.sessions }}
       </button>
-      <component :is="slots.nativeChat.composer" v-if="slots.nativeChat && interactive" :session-id="sessionId"
+      <component :is="interactionRequest" v-if="interactionRequest" :session-id="sessionId"
     /></NativeReferencePicker>
     <p v-if="problem" role="alert">{{ t[problem] }}</p>
     <p v-else-if="imageWarning" role="alert">

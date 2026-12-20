@@ -1,6 +1,6 @@
 // Ticket agent-driven-interactions/41, Q73: SDK, Katalog und Vertrag sind so geschnitten, dass sie ohne Electron,
 // ohne Hauptprozess und ohne Oberfläche laufen; ihre Beispiele prüfen die Tests unter tests/unit/shared/interactions/
-// (guest-bridge, templates, docs) im Projekt `node`. Hier: Der statische Importgraph ihrer Einstiege bleibt unter
+// (guest-bridge, templates, docs) im Projekt `node`. Hier, als Regel für den Quelltext: Der statische Importgraph ihrer Einstiege bleibt unter
 // src/shared und braucht außer Valibot kein Paket.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'

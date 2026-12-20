@@ -27,7 +27,14 @@ import type { Rpc } from './rpc'
 type Support = NonNullable<NativeCapabilities['features']['interactions']>
 
 /** Wer über diesen Adapter aufruft; Empfänger und Besitz heißen `codex:<Session>`. */
-export const CODEX_PRINCIPAL = 'codex'
+const CODEX_PRINCIPAL = 'codex'
+
+/**
+ * Bietet dieser Server die Fähigkeit an? Nur ein separat qualifizierter (`interactions`, wie Schreib- und
+ * Freigabeprofil) in der qualifizierten Version; die echte Erkennung setzt das Flag nicht, bis Ticket 25 es nachweist.
+ */
+export const offeredBy = (server: { interactions?: boolean; version: string }, qualified: string): boolean =>
+  server.interactions === true && server.version === qualified
 
 /**
  * Der Eintrag für `config` in `thread/start` und `thread/resume`: nur dieser Server, nur seine Werkzeuge, jedes ohne
