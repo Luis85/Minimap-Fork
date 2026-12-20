@@ -122,6 +122,8 @@ export const mcpServer = {
     disconnect: 'Verbindungen trennen',
     columns: { time: 'Zeit', tool: 'Werkzeug', duration: 'Dauer', result: 'Ergebnis' },
     duration: (ms: number) => `${ms} ms`,
+    /** Ein gelungener Aufruf von `view_capture` in der Liste der Aufrufe (agenten-zugriff/09). */
+    glanceTaken: 'Blick aufgenommen',
     /** Ergebnis eines Aufrufs als Wort (Q4): *ok* oder der Grund aus der geschlossenen Menge. */
     results: {
       ok: 'ok',

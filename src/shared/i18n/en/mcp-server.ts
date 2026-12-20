@@ -94,6 +94,7 @@ export const mcpServer: McpServerMessages = {
     disconnect: 'Disconnect',
     columns: { time: 'Time', tool: 'Tool', duration: 'Duration', result: 'Result' },
     duration: (ms: number) => `${ms} ms`,
+    glanceTaken: 'Glance captured',
     results: {
       ok: 'ok',
       'folder-missing': 'no folder',

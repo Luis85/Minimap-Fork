@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  callLabel,
   clientLabel,
+  GLANCE_TOOL,
   endpointAction,
   isFailedOutcome,
   portDraftValid,
@@ -10,6 +12,8 @@ import {
   tokenLine
 } from '@src/renderer/src/settings/mcp-server-rows'
 import type { McpMonitorSnapshot } from '@src/shared/mcp/monitor'
+import { toolNameOf } from '@src/shared/agent-api/mcp-face'
+import { viewCapture } from '@src/shared/agent-api/operations/see-what-the-human-sees'
 
 const TOKEN = 'mm_7Qf2xK9vR4tLp8WbN3cZ6hJdAAAAAAAAAAAAAAAAAAAAAAA'
 
@@ -111,5 +115,12 @@ describe('Zeilen der Gruppe „MCP-Server“ (mcp-server/07)', () => {
     expect(isFailedOutcome('failed')).toBe(true)
     expect(isFailedOutcome('folder-not-open')).toBe(false)
     expect(isFailedOutcome('ok')).toBe(false)
+  })
+
+  it('ein gelungener Blick heißt „Blick aufgenommen“, sonst steht das Werkzeug da (agenten-zugriff/09)', () => {
+    expect(GLANCE_TOOL).toBe(toolNameOf(viewCapture.id))
+    expect(callLabel({ tool: GLANCE_TOOL, outcome: 'ok' }, 'Blick aufgenommen')).toBe('Blick aufgenommen')
+    expect(callLabel({ tool: GLANCE_TOOL, outcome: 'window-hidden' }, 'Blick aufgenommen')).toBe('view_capture')
+    expect(callLabel({ tool: 'view_show', outcome: 'ok' }, 'Blick aufgenommen')).toBe('view_show')
   })
 })
