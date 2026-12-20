@@ -127,8 +127,7 @@ export const skillStatus = schemaOf<SkillStatus>()(
 
 export const skillWriteResult = schemaOf<SkillWriteResult>()(
   v.union([
-    notOpen,
-    v.object({ reason: v.literal('not-published') }),
+    v.object({ reason: v.picklist(['folder-not-open', 'not-published']) }),
     v.object({
       results: v.array(
         v.union([
