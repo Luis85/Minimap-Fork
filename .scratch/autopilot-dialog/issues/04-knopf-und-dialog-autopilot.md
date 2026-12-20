@@ -2,17 +2,19 @@
 stage: verify
 ---
 
-# 08: Knopf und Dialog „Autopilot“
+# 04: Knopf und Dialog „Autopilot“
+
+**Früher:** `always-on-agents/08`
 
 **What to build:** Der Knopf „Autopilot“ im Kopf von „Alle Sessions“ zeigt den Zustand als Wort und öffnet den Dialog, in dem der Autopilot eingestellt und ein- und ausgeschaltet wird.
 
 **Type:** task
 
-**Blocked by:** 01, 04, 05, 07
+**Blocked by:** 01, always-on-agents/04, always-on-agents/05, 03
 
 **Status:** ready-for-agent
 
-Plan: [spec.md](../spec.md), Q19, Q20, Q31–Q37, Abschnitt „Dialog ‚Autopilot‘“ und das Ergebnis des Clickdummys (01).
+Plan: [spec.md](../../always-on-agents/spec.md), Q19, Q20, Q31–Q37, Abschnitt „Dialog ‚Autopilot‘“ und das Ergebnis des Clickdummys (01).
 
 ## Abnahmekriterien
 
