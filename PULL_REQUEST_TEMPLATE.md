@@ -22,7 +22,7 @@
 - [ ] `node tests/e2e/run.mjs --affected`
 - [ ] `npm run quality:change`
 - [ ] `CI grün` auf dem letzten Commit
-- [ ] Regeln aus [`DEFINITION_OF_DONE.md`](../DEFINITION_OF_DONE.md) erfüllt oder unten begründet
+- [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
 
 ## Von Hand prüfen
 
