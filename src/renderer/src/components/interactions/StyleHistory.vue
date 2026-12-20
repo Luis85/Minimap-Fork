@@ -37,6 +37,16 @@ const rows = computed(() =>
 const areas = computed(() => affectedAreas(changes.value).map((area) => style.value.targets[area]))
 const labelOf = (id: string) => props.directions.find((direction) => direction.id === id)?.label ?? id
 const latest = computed(() => props.rounds.at(-1)?.n)
+/** Je Stand die Zeile als Wörter: Richtung, Farbwelt und Dichte, Herkunft und ob er der aktuelle ist. */
+const roundRows = computed(() =>
+  props.rounds.map((round) => ({
+    n: round.n,
+    title: words.value.round(round.n, labelOf(round.directionId)),
+    values: `${valueWord(t.value.interactions, 'palette', round.palette)} · ${valueWord(t.value.interactions, 'density', round.density)}`,
+    restored: round.restoredFrom === undefined ? undefined : words.value.restoredFrom(round.restoredFrom),
+    current: round.n === latest.value
+  }))
+)
 </script>
 
 <template>
@@ -52,24 +62,19 @@ const latest = computed(() => props.rounds.at(-1)?.n)
     <div v-if="rounds.length" class="rounds" data-test="style-rounds">
       <span class="label">{{ words.rounds }}</span>
       <ol class="list">
-        <li v-for="round in rounds" :key="round.n" class="round" :data-test="`style-round-${round.n}`">
-          <span dir="auto">{{ words.round(round.n, labelOf(round.directionId)) }}</span>
-          <span class="muted">
-            {{ valueWord(t.interactions, 'palette', round.palette) }} ·
-            {{ valueWord(t.interactions, 'density', round.density) }}
-          </span>
-          <span v-if="round.restoredFrom !== undefined" class="muted">{{
-            words.restoredFrom(round.restoredFrom)
-          }}</span>
-          <span v-if="round.n === latest" class="muted">{{ words.current }}</span>
+        <li v-for="row in roundRows" :key="row.n" class="round" :data-test="`style-round-${row.n}`">
+          <span dir="auto">{{ row.title }}</span>
+          <span class="muted">{{ row.values }}</span>
+          <span v-if="row.restored" class="muted">{{ row.restored }}</span>
+          <span v-if="row.current" class="muted">{{ words.current }}</span>
           <button
             v-else
             type="button"
             class="button quiet"
-            :aria-label="words.restoreName(round.n)"
+            :aria-label="words.restoreName(row.n)"
             :disabled="disabled"
             data-test="style-restore"
-            @click="emit('restore', round.n)"
+            @click="emit('restore', row.n)"
           >
             {{ words.restore }}
           </button>

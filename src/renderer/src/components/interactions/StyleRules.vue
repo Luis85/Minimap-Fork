@@ -9,24 +9,15 @@
 import { computed, ref } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import { stylePayloadOf } from '../../../../shared/interactions/quick/style'
-import {
-  DESIGN_FILE,
-  STYLE_RULE_TARGETS,
-  styleRuleLines,
-  type StyleRuleTarget
-} from '../../../../shared/interactions/quick/style-rules'
+import { DESIGN_FILE, styleRuleLines } from '../../../../shared/interactions/quick/style-rules'
 import { useMessages } from '../../composables/use-i18n'
-import { useStyleRules, type RulesProblem } from '../../composables/use-style-rules'
-import LoadingNotice from '../ui/LoadingNotice.vue'
-import StyleRulesReview from './StyleRulesReview.vue'
+import StyleRulesHandover from './StyleRulesHandover.vue'
 
 const props = defineProps<{ item: FrameItem }>()
 
 const t = useMessages()
 const words = computed(() => t.value.interactions.styleChecks)
 const open = ref(false)
-const target = ref<StyleRuleTarget>('project')
-const { phase, preview, problem, written, location, review, cancel, confirm } = useStyleRules(() => props.item)
 
 /** Der gesendete Stand, sonst der Entwurf; ohne vollständigen Stand kein Text. */
 const answered = computed(() => props.item.state === 'answered' && props.item.sent?.kind === 'answer')
@@ -36,25 +27,6 @@ const text = computed(() => {
   const payload = frame && stylePayloadOf(frame, values)
   return payload && styleRuleLines(frame, payload, words.value.rules).join('\n')
 })
-const shown = computed(() => (phase.value === 'review' || phase.value === 'writing' ? preview.value : undefined))
-const status = computed(() => {
-  if (phase.value !== 'done') return undefined
-  return written.value === false ? words.value.unchangedFile : words.value.done
-})
-
-function problemWord(reason: RulesProblem): string {
-  const failed = words.value.failed
-  if (reason === 'changed') return words.value.changed
-  if (reason === 'unauthorized' || reason === 'unsupported' || reason === 'unavailable' || reason === 'conflict')
-    return failed[reason]
-  return failed.other
-}
-
-function choose(next: StyleRuleTarget): void {
-  if (phase.value === 'writing') return
-  target.value = next
-  cancel()
-}
 </script>
 
 <template>
@@ -73,39 +45,7 @@ function choose(next: StyleRuleTarget): void {
       </button>
     </div>
     <pre v-if="open" class="text" dir="auto" data-test="style-rules-text">{{ text }}</pre>
-    <template v-if="answered">
-      <div class="head">
-        <div class="segments" role="group" :aria-label="words.rulesHeading">
-          <button
-            v-for="each in STYLE_RULE_TARGETS"
-            :key="each"
-            type="button"
-            class="button quiet"
-            :aria-pressed="target === each"
-            :data-test="`style-rules-target-${each}`"
-            @click="choose(each)"
-          >
-            {{ words.ruleTargets[each] }}
-          </button>
-        </div>
-        <span v-if="status" class="status" role="status" data-test="style-rules-status">{{ status }}</span>
-        <code v-if="status && location" class="status" dir="ltr" data-test="style-rules-location">{{ location }}</code>
-      </div>
-      <p v-if="problem" class="problem" role="alert" data-test="style-rules-problem">{{ problemWord(problem) }}</p>
-      <LoadingNotice v-if="phase === 'loading'" :label="words.loading" />
-      <StyleRulesReview
-        v-else-if="shown"
-        :shown="shown"
-        :busy="phase === 'writing'"
-        @cancel="cancel"
-        @confirm="confirm"
-      />
-      <div v-else-if="phase === 'idle'" class="actions">
-        <button type="button" class="button" data-test="style-rules-review" @click="review(target)">
-          {{ words.review }}
-        </button>
-      </div>
-    </template>
+    <StyleRulesHandover v-if="answered" :item="item" />
   </section>
 </template>
 
@@ -130,10 +70,6 @@ function choose(next: StyleRuleTarget): void {
 .push {
   margin-left: auto;
 }
-.segments {
-  display: flex;
-  gap: 4px;
-}
 .text {
   margin: 0;
   padding: 8px;
@@ -144,19 +80,5 @@ function choose(next: StyleRuleTarget): void {
   font-size: var(--text-s);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
-}
-.status {
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-.problem {
-  margin: 0;
-  color: var(--red);
-}
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
 }
 </style>
