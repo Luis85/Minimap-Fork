@@ -29,7 +29,7 @@ const TYPE_LINES = {
   quiz: 'practice locally, informational',
   api: 'compare contract changes and consumers',
   grilling: 'linked questions one at a time',
-  report: 'publish findings with evidence, informational',
+  report: 'publish findings with evidence, compare versions, informational',
   database: 'preview a new column in a target table with optional columns and keys, runs no SQL',
   failure: 'explore retry timing, synthetic',
   impact: 'pick test areas after a change',

@@ -34,6 +34,8 @@ import {
   styleRuleLines,
   type StyleRuleWords
 } from '../../shared/interactions/quick/style-rules'
+import type { TicketWords } from '../../shared/interactions/report-ticket'
+import { reportDraft } from './report-draft'
 
 export type DraftRefusal = Refusal<'unsupported' | 'conflict' | 'unauthorized' | 'unavailable'>
 
@@ -48,6 +50,8 @@ interface DraftWords {
   record: RecordWords
   /** Die Wörter der Designregeln einer Stilauswahl (Ticket 48); ohne nimmt die Quelle keine an. */
   style?: StyleRuleWords
+  /** Die Wörter des Folgeauftrags aus einem Bericht (Ticket 31). */
+  report?: TicketWords
 }
 
 /**
@@ -98,7 +102,7 @@ const styleDraft: DraftSource = (interaction, version, words, target) => {
   return { kind, path, key: `interaction:${interaction.id}`, lines }
 }
 
-const DRAFT_SOURCES: readonly DraftSource[] = [grillingDraft, styleDraft]
+const DRAFT_SOURCES: readonly DraftSource[] = [grillingDraft, reportDraft, styleDraft]
 
 /** Das Ziel noch einmal gegen Art und Sperrliste. */
 function targetProblem(draft: DocumentDraft): DraftRefusal | undefined {

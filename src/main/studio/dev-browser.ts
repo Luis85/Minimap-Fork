@@ -1,0 +1,129 @@
+/**
+ * Der Dev-Browser aus der Session (agent-driven-interactions/61, E13): `open_dev_browser` öffnet den registrierten
+ * Prototyp der Session im Fenster ihrer Umgebung oder bringt die Ansicht zurück, die diese Bindung schon hat;
+ * `dev_status` nennt die eigenen Ansichten, `dev_close` beendet den eigenen Zugriff.
+ *
+ * Eine Bindung ist Grant (die Identität der Session über ihre Verbindung, `tool-gateway.ts`) plus Prototyp-ID, nie
+ * ein Name: Gleichnamige Prototypen zweier Sessions bleiben getrennt. Zwei Aufrufe derselben Bindung, auch zugleich,
+ * öffnen genau eine Ansicht: Die Reservierung steht vor dem ersten `await` nach dem Ziel.
+ *
+ * Öffnen gibt keine Prüffreigabe (die wählt der Nutzer im Fenster, design-studio/20) und startet, weckt oder
+ * ersetzt keine Session: kein zweiter Schreiber. Schließen und Verbindungsende nehmen nur die eigenen Bindungen und
+ * die Freigabe dieser Identität; die Ansicht des Nutzers, sein Entwurf und seine Position bleiben bei ihm.
+ */
+import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { ApprovalEnd, CheckScope } from '../../shared/studio/check-tab'
+import { devViewId, type DevInput, type DevTool, type DevView } from '../../shared/studio/dev-browser'
+import type { StudioRefusal } from '../../shared/studio/studio-refusal'
+import type { DevTarget, StudioSources } from './sources'
+import type { ToolGrant } from './tool-gateway'
+
+type Answer = { ok: true; result?: unknown } | { reason: StudioRefusal }
+type Bound = ToolGrant & { session: SessionId }
+
+/** Öffnet die Ansicht `view` im Fenster der Umgebung oder bringt sie zurück; sonst ein Grund. */
+export type DevShow = (
+  environment: AbsolutePath,
+  target: DevTarget,
+  view: string
+) => Promise<{ ok: true } | { reason: StudioRefusal }>
+
+interface DevBrowserParts {
+  sources: Pick<StudioSources, 'sessionTarget'>
+  show: DevShow
+  approvals: {
+    approval(id: string): { scope: CheckScope; expiresAt: number; state: 'active' | 'ended' } | undefined
+    endApproval(id: string, end: ApprovalEnd): void
+  }
+}
+
+interface Binding {
+  view: string
+  grantId: string
+  prototypeId: string
+}
+
+export function createDevBrowser(parts: DevBrowserParts) {
+  let counter = 0
+  /** Die Bindungen nach Grant und Prototyp. */
+  const bindings = new Map<string, Binding>()
+  /** Was gerade öffnet, nach demselben Schlüssel. */
+  const opening = new Map<string, Promise<Answer>>()
+  /** Zählt je Grant das Ende des Zugriffs: Ein Öffnen, das davor begann, bindet danach nichts mehr. */
+  const endings = new Map<string, number>()
+
+  const keyOf = (grantId: string, prototypeId: string): string => `${grantId}\u0000${prototypeId}`
+  const ownOf = (grantId: string): [string, Binding][] =>
+    [...bindings].filter(([, binding]) => binding.grantId === grantId)
+
+  function viewOf(binding: Binding): DevView {
+    const approval = parts.approvals.approval(binding.grantId)
+    const active = approval?.state === 'active' ? approval : undefined
+    return {
+      view: binding.view,
+      prototype: binding.prototypeId,
+      scope: active?.scope ?? 'none',
+      ...(active && { expiresAt: new Date(active.expiresAt).toISOString() })
+    }
+  }
+
+  function drop(grantId: string): number {
+    endings.set(grantId, (endings.get(grantId) ?? 0) + 1)
+    const own = ownOf(grantId)
+    for (const [key] of own) bindings.delete(key)
+    return own.length
+  }
+
+  /** `dev_close`: eine eigene Ansicht oder alle; mit ihr endet die Prüffreigabe dieser Identität, sonst nichts. */
+  function close(grantId: string, view: string | undefined): number {
+    let closed: number
+    if (view === undefined) closed = drop(grantId)
+    else {
+      const own = ownOf(grantId).filter(([, binding]) => binding.view === view)
+      for (const [key] of own) bindings.delete(key)
+      closed = own.length
+    }
+    // Die Freigabe gehört der Identität, nicht einer Ansicht: Sie endet mit der letzten eigenen.
+    if (closed && !ownOf(grantId).length) parts.approvals.endApproval(grantId, 'revoked')
+    return closed
+  }
+
+  async function open(grant: Bound, input: DevInput<'open_dev_browser'>): Promise<Answer> {
+    const target = await parts.sources.sessionTarget(grant.environment, grant.session, input.prototype)
+    if ('reason' in target) return { reason: target.reason }
+    const key = keyOf(grant.id, target.prototypeId)
+    const running = opening.get(key)
+    if (running) return running
+    const known = bindings.get(key)
+    const binding = known ?? { view: devViewId(++counter), grantId: grant.id, prototypeId: target.prototypeId }
+    const ending = endings.get(grant.id) ?? 0
+    const next = parts
+      .show(grant.environment, target, binding.view)
+      .then((shown): Answer => {
+        if ('reason' in shown) return shown
+        if ((endings.get(grant.id) ?? 0) !== ending) return { reason: 'revoked' }
+        bindings.set(key, binding)
+        return { ok: true, result: { ...viewOf(binding), reused: !!known } }
+      })
+      .finally(() => opening.delete(key))
+    opening.set(key, next)
+    return next
+  }
+
+  return {
+    /** Ein Werkzeug des Dev-Browsers nach allen Prüfungen der Identität am Gateway. */
+    call(grant: Bound, tool: DevTool, input: DevInput<DevTool>): Promise<Answer> {
+      if (tool === 'open_dev_browser') return open(grant, input)
+      if (tool === 'dev_status')
+        return Promise.resolve({ ok: true, result: { views: ownOf(grant.id).map(([, binding]) => viewOf(binding)) } })
+      return Promise.resolve({
+        ok: true,
+        result: { closed: close(grant.id, 'view' in input ? input.view : undefined) }
+      })
+    },
+    /** Die Verbindung dieser Identität ist zu: Ihre Bindungen enden, sonst keine. */
+    ended(grant: Pick<ToolGrant, 'id'>): void {
+      drop(grant.id)
+    }
+  }
+}

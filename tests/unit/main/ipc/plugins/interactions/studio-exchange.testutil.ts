@@ -10,6 +10,7 @@ import { createLiveGrants } from '@src/main/interaction-frame/live-grants'
 import { createStudioExchange } from '@src/main/interaction-frame/studio-exchange'
 import { composeInteractions } from '@src/main/ipc/plugins/interactions/parts'
 import { Scope } from '@src/main/lifecycle'
+import { createPrototype, prototypeEntry } from '@src/main/studio'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { FrozenStands, InteractionFileCopies } from '@src/main/ports/interaction-packages'
 import { absolutePath, type EntryPath, type SessionId } from '@src/shared/brands'
@@ -163,7 +164,8 @@ export async function exchangeSetup(options: { stand?: FrozenStands } = {}) {
     boundCaller: (env, session) => core.gateway.boundCaller(env, session),
     create: (caller, request) =>
       (core.publication ?? core.controller).call(caller, request, new AbortController().signal),
-    words
+    words,
+    studio: { createPrototype, prototypeEntry }
   })
   const source = (): Interaction => core.controller.book().interactions[sourceId]!
   /** Datei, Netzaufruf und ein Live-Feld der Ausgangsfrage freigeben. */

@@ -19,6 +19,7 @@ import type { Interaction } from '../../shared/interactions/interaction'
 import type { LinkTarget } from '../../shared/interactions/links'
 import { refuse } from '../../shared/interactions/reasons'
 import type { RecordWords } from '../../shared/interactions/quick/grilling-summary'
+import type { TicketWords } from '../../shared/interactions/report-ticket'
 import { lineDiff } from '../../shared/util/line-diff'
 import type { StyleRuleWords } from '../../shared/interactions/quick/style-rules'
 import type { EnvironmentFiles, FileReason } from '../ports/environment-files'
@@ -33,6 +34,8 @@ interface AdoptionParts {
   words(): RecordWords
   /** Die Wörter der Designregeln einer Stilauswahl (Ticket 48); ohne übernimmt die App keine. */
   styleWords?(): StyleRuleWords
+  /** Die Wörter des Folgeauftrags aus einem Bericht (Ticket 31), je Aufruf gefragt. */
+  reportWords?(): TicketWords
 }
 
 /** Ein Grund des Ports in den Worten des Vertrags. */
@@ -50,9 +53,14 @@ function afterOf(text: string | undefined, { draft }: PlacedDraft): string | Dra
   return typeof after === 'string' ? after : refuse('unsupported', '/document/path')
 }
 
-export function createDocumentAdoption({ files, words, styleWords }: AdoptionParts) {
+export function createDocumentAdoption({ files, words, styleWords, reportWords }: AdoptionParts) {
   const placed = (interaction: Interaction, version: number, link: LinkTarget | undefined) =>
-    draftOf(interaction, version, { record: words(), ...(styleWords && { style: styleWords() }) }, link)
+    draftOf(
+      interaction,
+      version,
+      { record: words(), ...(styleWords && { style: styleWords() }), ...(reportWords && { report: reportWords() }) },
+      link
+    )
 
   /** Der Text der Datei; `undefined`, wenn sie fehlt. */
   async function textOf({

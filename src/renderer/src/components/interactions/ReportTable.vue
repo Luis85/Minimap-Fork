@@ -2,14 +2,16 @@
 /**
  * Die Tabelle der Befunde eines Berichts (agent-driven-interactions/30): je Befund ein Knopf zum Beleg, der Zustand
  * des Belegs als Wort und die Quelle. Pfeil auf und ab gehen zur Nachbarzeile und zeigen ihren Beleg, ohne den Fokus
- * aus der Tabelle zu nehmen.
+ * aus der Tabelle zu nehmen. Mit `picks` (Ticket 31) wählt ein Kästchen je Zeile den Befund für den Folgeauftrag; die
+ * Auswahl gehört dem Bericht, nicht der gezeigten Liste.
  */
 import { computed, nextTick, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
+import { pickOf, type Picks } from '../../interactions/report-picks'
 import { neighbour, type FindingRow } from '../../interactions/report-view'
 
-const props = defineProps<{ rows: FindingRow[]; selected: string | undefined }>()
-const emit = defineEmits<{ select: [id: string, focus?: boolean] }>()
+const props = defineProps<{ rows: FindingRow[]; selected: string | undefined; picks?: Picks | undefined }>()
+const emit = defineEmits<{ select: [id: string, focus?: boolean]; pick: [id: string, picked: boolean] }>()
 
 const messages = useMessages()
 const t = computed(() => messages.value.interactions.report)
@@ -36,6 +38,7 @@ async function move(step: 1 | -1, from: string): Promise<void> {
     <table data-test="report-table">
       <thead>
         <tr>
+          <th v-if="picks" scope="col">{{ t.pick }}</th>
           <th scope="col">{{ t.finding }}</th>
           <th scope="col">{{ t.evidence }}</th>
           <th scope="col">{{ t.source }}</th>
@@ -48,6 +51,15 @@ async function move(step: 1 | -1, from: string): Promise<void> {
           :data-selected="row.finding.id === selected || undefined"
           :data-state="row.state"
         >
+          <td v-if="picks" class="pick">
+            <input
+              type="checkbox"
+              :checked="pickOf(picks, row.finding.id).picked"
+              :aria-label="`${t.pick}: ${row.finding.text}`"
+              :data-test="`pick-${row.finding.id}`"
+              @change="emit('pick', row.finding.id, ($event.target as HTMLInputElement).checked)"
+            />
+          </td>
           <th scope="row">
             <button
               class="button quiet small"
@@ -94,6 +106,9 @@ tr[data-selected] {
 }
 .state {
   white-space: nowrap;
+}
+.pick {
+  width: 1%;
 }
 .state.open {
   color: var(--amber);

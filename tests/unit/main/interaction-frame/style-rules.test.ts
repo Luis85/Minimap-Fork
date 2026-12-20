@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 import { createDocumentAdoption, createInteractionFrame, createStyleRules } from '@src/main/interaction-frame'
 import { createStudioExchange } from '@src/main/interaction-frame/studio-exchange'
 import { createStoredController } from '@src/main/interaction-mcp'
+import { createPrototype, prototypeEntry } from '@src/main/studio'
 import { absolutePath } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
 import { STYLE_VALUES } from '@src/shared/interactions/quick/style'
@@ -150,7 +151,8 @@ describe('Designregeln ins Studio', () => {
       sessionOf: () => undefined,
       boundCaller: () => undefined,
       create: async () => ({ reason: 'unsupported' }) as never,
-      words: () => ({ ...de.studioExchange, untitled: 'Ohne Titel' })
+      words: () => ({ ...de.studioExchange, untitled: 'Ohne Titel' }),
+      studio: { createPrototype, prototypeEntry }
     })
     return { project, rules: createStyleRules({ studio: exchange, words: rules }) }
   }
