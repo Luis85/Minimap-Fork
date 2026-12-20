@@ -128,6 +128,7 @@ export const workflowSkill = {
   limits: 'Grenzen',
   done: 'Fertig, wenn',
   doneStep: (step: number, rules: string) => `Schritt ${step}: ${rules}`,
+  doneStepIfRun: (step: number, rules: string) => `Schritt ${step}, falls ausgeführt: ${rules}`,
   rules: {
     confirmation: 'der Nutzer hat das Ergebnis bestätigt',
     result: 'das Ergebnis liegt vor',

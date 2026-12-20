@@ -4,7 +4,7 @@ description: "Führt den Workflow „Release vorbereiten“ aus. Verwenden, wenn
 metadata:
   minimap-workflow: "wf-dienste"
   minimap-version: "3"
-  minimap-fingerprint: "635e2230d77c413a"
+  minimap-fingerprint: "b6de0b027d0b37dc"
 ---
 
 # Release vorbereiten
@@ -144,7 +144,6 @@ Danach ist der Ablauf fertig.
 - [ ] Schritt 9: das Ergebnis liegt vor
 - [ ] Schritt 10: das Ergebnis liegt vor
 - [ ] Schritt 11: der Befehl ist ohne Fehler beendet (Exit-Code 0)
-- [ ] Schritt 12: das Ergebnis liegt vor
 
 ## Wenn es scheitert
 

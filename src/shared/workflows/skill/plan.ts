@@ -10,6 +10,8 @@ export interface PlannedStep {
   node: WorkflowNode
   number: number
   reach: Reach
+  /** Läuft in jedem Durchlauf ohne Fehler: auf keinem Zweig einer Entscheidung, auch sein Teilablauf nicht. */
+  always: boolean
 }
 
 /** Wohin ein Fluss führt, durch Start, Ende und einfache Gateways hindurch. */
@@ -136,15 +138,54 @@ function reaches(g: Graph, scope: string | undefined): Map<string, Reach> {
   return seen
 }
 
+/** Ein Knoten, an dem genau ein Ausgang gewählt wird: wie „Entscheide:“ in den Schritten. Parallele nehmen alle. */
+const decides = (node: WorkflowNode, exits: WorkflowFlow[]) =>
+  node.kind !== 'parallel' && (exits.length > 1 || exits[0]?.condition !== undefined)
+
+/** Kann ein Knoten ohne `avoided` ans Ende kommen? Eine Entscheidung braucht einen solchen Ausgang vorwärts (nur
+ * Bedingungen: auch keinen), sonst alle Ausgänge. Ein Fluss zurück führt nicht ans Ende; ein Durchlauf endet also. */
+function canAvoid(g: Graph, node: WorkflowNode, exits: WorkflowFlow[], avoids: Set<string>) {
+  const forward = exits.filter((f) => !g.back.has(f.id))
+  if (decides(node, exits))
+    return forward.some((f) => avoids.has(f.targetId)) || exits.every((f) => f.condition !== undefined)
+  // Nur Flüsse zurück: eine Schleife, kein Ende.
+  return (forward.length > 0 || exits.length === 0) && forward.every((f) => avoids.has(f.targetId))
+}
+
+/** Ob jeder Durchlauf eines Bereichs ohne Fehler über `avoided` führt (kleinster Fixpunkt). */
+function unavoidable(g: Graph, nodes: WorkflowNode[], avoided: string): boolean {
+  const inScope = new Set(nodes.map((n) => n.id))
+  const exits = (id: string) => normalExits(g, id).filter((f) => inScope.has(f.targetId))
+  const avoids = new Set<string>()
+  for (let changed = true; changed;) {
+    changed = false
+    for (const node of nodes) {
+      if (node.id === avoided || avoids.has(node.id) || !canAvoid(g, node, exits(node.id), avoids)) continue
+      avoids.add(node.id)
+      changed = true
+    }
+  }
+  const starts = nodes.filter((n) => n.kind === 'start')
+  return starts.length > 0 && starts.every((n) => !avoids.has(n.id))
+}
+
+interface Numbering {
+  steps: PlannedStep[]
+  parts: Map<string, number>
+}
+
 /** Nummeriert alle Schritte; ein Teilablauf steht vor seinen eigenen Schritten. */
-function numberScope(g: Graph, scope: string | undefined, steps: PlannedStep[], parts: Map<string, number>) {
+function numberScope(g: Graph, scope: string | undefined, into: Numbering, inherited: boolean) {
+  const { steps, parts } = into
   const reach = reaches(g, scope)
+  const nodes = g.doc.nodes.filter((n) => n.parentId === scope)
   for (const node of scopeOrder(g, scope)) {
     if (transparent(g, node)) continue
-    steps.push({ node, number: steps.length + 1, reach: reach.get(node.id) ?? 'other' })
+    const always = inherited && reach.get(node.id) === 'flow' && unavoidable(g, nodes, node.id)
+    steps.push({ node, number: steps.length + 1, reach: reach.get(node.id) ?? 'other', always })
     if (node.kind !== 'subprocess') continue
     const first = steps.length + 1
-    numberScope(g, node.id, steps, parts)
+    numberScope(g, node.id, into, always)
     if (steps.length >= first) parts.set(node.id, first)
   }
 }
@@ -171,7 +212,7 @@ export function planSkill(doc: WorkflowDefinition): SkillPlan {
   const g: Graph = { doc, errors: errorFlows(doc), back: new Set(), nodes: new Map(doc.nodes.map((n) => [n.id, n])) }
   const steps: PlannedStep[] = []
   const firsts = new Map<string, number>()
-  numberScope(g, undefined, steps, firsts)
+  numberScope(g, undefined, { steps, parts: firsts }, true)
   const numbers = new Map(steps.map((s) => [s.node.id, s.number]))
   const lastOf = (id: string): number => {
     const children = steps.filter((s) => s.node.parentId === id)

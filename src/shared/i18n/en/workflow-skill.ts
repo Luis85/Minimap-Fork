@@ -120,6 +120,7 @@ export const workflowSkill: typeof de = {
   limits: 'Limits',
   done: 'Done when',
   doneStep: (step, rules) => `Step ${step}: ${rules}`,
+  doneStepIfRun: (step, rules) => `Step ${step}, if run: ${rules}`,
   rules: {
     confirmation: 'the user has confirmed the result',
     result: 'the result is available',

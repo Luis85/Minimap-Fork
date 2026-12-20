@@ -68,11 +68,14 @@ function rulesText(r: Render, step: Render['plan']['steps'][number], settings: S
   return rules.length ? r.t.and(rules) : undefined
 }
 
-/** Abschlussregeln als Checkliste „Fertig, wenn“. */
+/** Abschlussregeln als Checkliste „Fertig, wenn“: Pflicht nur auf dem Hauptweg, ein Zweig nur, falls er läuft;
+ * Schritte nur für Fehler oder Abbruch gehören nicht dazu. */
 export function doneSection(r: Render): string | undefined {
   const items = r.plan.steps.flatMap((step) => {
-    const rules = rulesText(r, step, taskSettings(step.node))
-    return rules ? ['[ ] ' + r.t.doneStep(step.number, rules)] : []
+    const rules =
+      step.reach === 'error' || step.reach === 'cancel' ? undefined : rulesText(r, step, taskSettings(step.node))
+    if (!rules) return []
+    return ['[ ] ' + (step.always ? r.t.doneStep(step.number, rules) : r.t.doneStepIfRun(step.number, rules))]
   })
   return bullets(r.t.done, items)
 }
