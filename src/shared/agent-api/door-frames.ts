@@ -110,6 +110,28 @@ export function doorReplyOf(answer: AgentApiAnswer): DoorReply {
   }
 }
 
+/** Was der Client der Tür zurückgibt (`AgentDoorClient.ask`): eine rohe Zeile oder, ohne App, den Grund. */
+type DoorAsked = { reply: unknown } | { reason: 'app-not-running' | 'no-answer' }
+
+/** Die Antwort aus dem, was die Tür zurückgab: ohne App `app-not-running`, eine fremde Zeile `operation-failed`. */
+export function doorReplyOfAsked(asked: DoorAsked): DoorReply {
+  if ('reason' in asked)
+    return refusedReply(asked.reason === 'app-not-running' ? 'app-not-running' : 'operation-failed')
+  const reply = v.safeParse(doorReplySchema, asked.reply)
+  return reply.success ? reply.output : refusedReply('operation-failed')
+}
+
+/** Die Antwort der Tür wieder als Antwort einer Operation, so wie der stdio-Server `minimap` sie ausgibt. */
+export function answerOfDoorReply(reply: DoorReply): AgentApiAnswer {
+  if (!reply.ok) return { reason: reply.reason }
+  return {
+    ok: true,
+    value: reply.result,
+    ...(reply.text !== undefined && { text: reply.text }),
+    ...(reply.images && { images: reply.images })
+  }
+}
+
 /** Die Anfrage der CLI an die Tür. */
 export function doorRequest(parts: {
   operation: string

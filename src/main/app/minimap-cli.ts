@@ -19,14 +19,13 @@
  */
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import * as v from 'valibot'
 import { AGENT_OPERATIONS } from '../../shared/agent-api/catalog'
 import { cliHelp, cliLanguage, cliOutput, parseCli, type CliOutput } from '../../shared/agent-api/cli-face'
 import type { OperationCatalog } from '../../shared/agent-api/define-operation'
 import {
   AGENT_DOOR_VARIABLE,
   doorReplyOf,
-  doorReplySchema,
+  doorReplyOfAsked,
   doorRequest,
   refusedReply,
   type DoorReply
@@ -62,11 +61,7 @@ function doorOf(env: MinimapCliRun['env']): AgentDoorClient {
 }
 
 async function askDoor(door: AgentDoorClient, frame: object): Promise<DoorReply> {
-  const asked = await door.ask(frame)
-  if ('reason' in asked)
-    return refusedReply(asked.reason === 'app-not-running' ? 'app-not-running' : 'operation-failed')
-  const reply = v.safeParse(doorReplySchema, asked.reply)
-  return reply.success ? reply.output : refusedReply('operation-failed')
+  return doorReplyOfAsked(await door.ask(frame))
 }
 
 /** Ein Aufruf des Programms: was es ausgibt und mit welchem Exitcode es endet. */
