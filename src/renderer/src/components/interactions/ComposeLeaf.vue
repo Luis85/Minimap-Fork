@@ -23,6 +23,11 @@ const store = useInteractionsStore()
 
 const pick = (value: ComposeValue) => void store.select(props.item, { leafId: props.leaf.id, value })
 const valueOf = () => props.item.values?.[props.leaf.id]
+/** Der Wert als Text, für Text, Zahl, Auswahl und Vergleich. */
+const textOf = (): string | undefined => {
+  const value = valueOf()
+  return typeof value === 'string' ? value : undefined
+}
 const idsOf = (): string[] | undefined => {
   const value = valueOf()
   return Array.isArray(value) ? value : undefined
@@ -37,7 +42,7 @@ const label = computed(() => fieldLabelOf(props.item, props.leaf, t.value.intera
     v-if="leaf.kind === 'text'"
     :data-field="leaf.id"
     :label="label"
-    :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
+    :value="textOf()"
     :optional="leaf.optional"
     :single-line="leaf.singleLine"
     :disabled="disabled"
@@ -47,7 +52,7 @@ const label = computed(() => fieldLabelOf(props.item, props.leaf, t.value.intera
     v-else-if="leaf.kind === 'number'"
     :data-field="leaf.id"
     :label="label"
-    :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
+    :value="textOf()"
     :optional="leaf.optional"
     :disabled="disabled"
     @pick="pick"
@@ -58,7 +63,7 @@ const label = computed(() => fieldLabelOf(props.item, props.leaf, t.value.intera
     data-test="leaf-choice"
     :legend="label"
     :options="leaf.options"
-    :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
+    :value="textOf()"
     :recommended-id="leaf.recommendedId"
     :optional="leaf.optional"
     :disabled="disabled"
@@ -71,13 +76,7 @@ const label = computed(() => fieldLabelOf(props.item, props.leaf, t.value.intera
     :disabled="disabled"
     @pick="pick"
   />
-  <CompareField
-    v-else-if="leaf.kind === 'compare'"
-    :leaf="leaf"
-    :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
-    :disabled="disabled"
-    @pick="pick"
-  />
+  <CompareField v-else-if="leaf.kind === 'compare'" :leaf="leaf" :value="textOf()" :disabled="disabled" @pick="pick" />
   <ManyField
     v-else-if="leaf.kind === 'many'"
     :leaf="leaf"
@@ -92,7 +91,7 @@ const label = computed(() => fieldLabelOf(props.item, props.leaf, t.value.intera
     :data-field="leaf.id"
     :legend="label"
     :options="leaf.options"
-    :value="typeof valueOf() === 'string' ? String(valueOf()) : undefined"
+    :value="textOf()"
     :optional="leaf.optional"
     :disabled="disabled"
     @pick="pick"

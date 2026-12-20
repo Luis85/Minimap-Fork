@@ -5,8 +5,9 @@
  * wird über die Aktionen des Rahmens. Ein Text, der keine Zahl ist, steht als Wort daneben und sperrt das Senden.
  * Solange das Feld den Fokus hat, überschreibt ein neu gelesener Stand den getippten Text nicht (wie `TextField`).
  */
-import { computed, ref, useId, watch } from 'vue'
+import { computed } from 'vue'
 import { NUMBER_TEXT_MAX, numberOfText } from '../../../../shared/interactions/quick/compose-number'
+import { useFieldText } from '../../composables/use-field-text'
 import { useMessages } from '../../composables/use-i18n'
 
 const props = defineProps<{
@@ -17,17 +18,9 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ pick: [value: string] }>()
 
-const t = useMessages()
-const id = useId()
-const text = ref(props.value ?? '')
-const focused = ref(false)
-watch(
-  () => props.value,
-  (next) => {
-    if (!focused.value) text.value = next ?? ''
-  }
-)
+const { id, text, focused } = useFieldText(() => props.value)
 const invalid = computed(() => numberOfText(text.value) === undefined)
+const t = useMessages()
 
 function typed(event: Event): void {
   if (!(event.target instanceof HTMLInputElement)) return

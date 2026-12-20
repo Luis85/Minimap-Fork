@@ -50,13 +50,15 @@ h3 {
   font-size: var(--text-m);
 }
 
-h4 {
+/* Ticket 60: Die eigenen Komponenten (ComponentShelf) teilen Listen, Überschriften, Code und Beispiele des Katalogs. */
+h4,
+.block-catalog :deep(h5) {
   margin-top: 6px;
   font-size: var(--text-s);
   color: var(--muted);
 }
 
-ul {
+.block-catalog :deep(ul) {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -67,16 +69,16 @@ li {
   border-bottom: 1px solid var(--border);
 }
 
-summary {
+.block-catalog :deep(summary) {
   cursor: pointer;
 }
 
-code {
+.block-catalog :deep(code) {
   color: var(--muted);
   font-size: var(--text-s);
 }
 
-pre {
+.block-catalog :deep(pre) {
   max-height: 320px;
   margin: 4px 0 0;
   overflow: auto;

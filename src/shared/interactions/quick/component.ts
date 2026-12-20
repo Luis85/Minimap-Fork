@@ -32,7 +32,7 @@ import type { ComposeValues } from './compose-tree'
 import type { QuickType } from './quick-type'
 
 /** So lang ist ein Gegenstand höchstens (wie in `quick.mjs component`). */
-export const SUBJECT_MAX = 2_000
+const SUBJECT_MAX = 2_000
 
 /** Was der Agent sendet: Komponente, Version und der Gegenstand dieser Verwendung. */
 export const componentUseEntries = {
@@ -45,7 +45,7 @@ export const componentUseEntries = {
 /** Der gespeicherte Inhalt: der Aufruf des Agenten und die Definition, die der Host dazu fand. */
 const componentContent = v.strictObject({ ...componentUseEntries, definition: componentDefinitionSchema })
 
-export type ComponentContent = v.InferOutput<typeof componentContent>
+type ComponentContent = v.InferOutput<typeof componentContent>
 
 /** Was der Rahmen über dem Baum zeigt: welche Komponente in welcher Version, wie der Vertrag des Rahmens sie liest. */
 export const componentFrameSchema = v.object({

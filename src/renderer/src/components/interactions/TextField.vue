@@ -6,8 +6,8 @@
  * Er wird nur als Text gezeigt. Solange das Feld den Fokus hat, überschreibt ein neu gelesener Stand den getippten
  * Text nicht (jede Auswahl meldet `interactions.changed`, das Lesen kann einen älteren Stand liefern).
  */
-import { ref, useId, watch } from 'vue'
 import { LINE_MAX, TEXT_MAX } from '../../../../shared/interactions/quick/compose-text'
+import { useFieldText } from '../../composables/use-field-text'
 import { useMessages } from '../../composables/use-i18n'
 
 const props = defineProps<{
@@ -20,15 +20,7 @@ const props = defineProps<{
 const emit = defineEmits<{ pick: [value: string] }>()
 
 const t = useMessages()
-const id = useId()
-const text = ref(props.value ?? '')
-const focused = ref(false)
-watch(
-  () => props.value,
-  (next) => {
-    if (!focused.value) text.value = next ?? ''
-  }
-)
+const { id, text, focused } = useFieldText(() => props.value)
 
 function typed(event: Event): void {
   const field = event.target

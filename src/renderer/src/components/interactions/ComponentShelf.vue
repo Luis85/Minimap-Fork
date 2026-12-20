@@ -60,6 +60,7 @@ function choose(id: string, event: Event): void {
 </template>
 
 <style scoped>
+/* Listen, Unterüberschriften, Code und Beispiele gestaltet der Katalog (BlockCatalog.vue). */
 .component-shelf {
   display: grid;
   gap: 6px;
@@ -70,18 +71,6 @@ h5 {
   margin: 0;
 }
 
-h5 {
-  margin-top: 6px;
-  font-size: var(--text-s);
-  color: var(--muted);
-}
-
-ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 li {
   padding: 6px 0;
   border-bottom: 1px solid var(--border);
@@ -89,11 +78,7 @@ li {
 
 .fields li {
   padding: 2px 0;
-  border: 0;
-}
-
-summary {
-  cursor: pointer;
+  border-bottom: 0;
 }
 
 .version {
@@ -103,18 +88,8 @@ summary {
   margin-top: 6px;
 }
 
-code,
 .quiet {
   color: var(--muted);
   font-size: var(--text-s);
-}
-
-pre {
-  max-height: 320px;
-  margin: 4px 0 0;
-  overflow: auto;
-  font-size: var(--text-s);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 </style>

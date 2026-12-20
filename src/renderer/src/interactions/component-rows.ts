@@ -20,7 +20,7 @@ interface FieldRow {
   need: string
 }
 
-export interface ComponentView {
+interface ComponentView {
   id: string
   title: string
   origin: string
