@@ -91,6 +91,12 @@ export const COMPONENT_DOCS = {
       'Record an architecture decision: subject and at least two options, each with its drawback (cost); the user picks one, gives a reason and optionally when to revisit it. Optional model {interactionId,version,revision} names the architecture page and C4 revision the decision rests on; the frame shows it and an adoption is refused once that page has a newer version. Optional document {path} (adr/*.md) is where the user may adopt the draft after a diff preview; the answer writes no file and you get no write access.',
     returns:
       '{optionId,reason,revisit} with the chosen id (not its position), a reason with visible text, revisit "" when not given'
+  },
+  component: {
+    intent:
+      'Use your own saved definition (define_component, see definitions) by componentId and exact version with a new subject in inputs.subject; nothing else, no fields, no HTML. Minimap finds it in the catalog of your session (unknown or other version is unsupported), shows its fields with the subject and a preview, and keeps that version for this page even after you save a newer one. Each use is its own interaction with empty answers.',
+    returns:
+      '{componentId,version,values}: values keyed by field id with the fields the user filled (text trimmed, number finite including 0, choice an option id, many option ids); an empty optional field is left out'
   }
 } as const satisfies Record<QuickTypeName, ComponentDoc>
 

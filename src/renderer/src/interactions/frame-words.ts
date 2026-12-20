@@ -9,6 +9,7 @@ import { shownInFrame, type FrameItem } from '../../../shared/interactions/frame
 import type { InteractionMessages } from '../../../shared/i18n/de/interactions'
 import { stylePayloadOf } from '../../../shared/interactions/quick/style'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
+import { componentPayloadOf } from '../../../shared/interactions/quick/component'
 import { accessPreviewOf, isAccessBlock } from './access-matrix-view'
 import { apiPreviewOf, isApiBlock } from './api-view'
 import { composePreviewOf } from './compose-view'
@@ -95,6 +96,14 @@ export function previewOf(item: FrameItem, words: InteractionMessages, own?: str
   return { test: 'draft', text: labelOf(item, item.draft) ?? words.noSelection }
 }
 
+/** Was ein Stil, eine eigene Komponente (Ticket 60) oder ein Compose-Baum aus den Werten sendet. */
+function composedPayloadOf(item: FrameItem) {
+  if (item.style) return stylePayloadOf(item.style, item.values)
+  const nodes = item.compose ?? []
+  const values = item.values ?? {}
+  return item.component ? componentPayloadOf(item.component, nodes, values) : blockPayloadOf(item.block, nodes, values)
+}
+
 /**
  * Die technischen Daten der Vorschau: was die Hauptaktion schicken würde, beim Schreiben die
  * eigene Antwort. `undefined`, wenn es nichts zu senden gibt.
@@ -111,9 +120,7 @@ export function technicalOf(item: FrameItem, own?: string): string | undefined {
     return text ? JSON.stringify({ kind: 'custom_answer', ...base, payload: { text } }, null, 2) : undefined
   }
   if (item.style || item.compose) {
-    const payload = item.style
-      ? stylePayloadOf(item.style, item.values)
-      : blockPayloadOf(item.block, item.compose ?? [], item.values ?? {})
+    const payload = composedPayloadOf(item)
     return payload && JSON.stringify({ kind: 'answer', ...base, payload }, null, 2)
   }
   if (!item.draft) return undefined

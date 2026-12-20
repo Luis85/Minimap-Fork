@@ -129,7 +129,8 @@ export const COMPOSE_NODES = {
   database: { onlyIn: 'database' },
   impact: { onlyIn: 'impact' },
   'impact-tests': { onlyIn: 'impact' },
-  access: { onlyIn: 'access' }
+  access: { onlyIn: 'access' },
+  number: { onlyIn: 'component' }
 } as const satisfies Record<ComposeNode['kind'], PublicNode | TypeLeaf>
 
 /** Die Zeilen für `quick/compose`: öffentliche Knoten mit Beispiel, Blätter eines Kurztyps mit Verweis. */

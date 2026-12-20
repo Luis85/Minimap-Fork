@@ -16,6 +16,7 @@ import { interactionCompare } from './interaction-compare'
 import { interactionReport } from './interaction-report'
 import { interactionFailure } from './interaction-failure'
 import { interactionAdr } from './interaction-adr'
+import { interactionComponent } from './interaction-component'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
 import { interactionStyleChecks } from './interaction-style-checks'
@@ -131,6 +132,7 @@ export const interactions: InteractionMessages = {
   report: interactionReport,
   failure: interactionFailure,
   adr: interactionAdr,
+  componentUse: interactionComponent,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Decision', quiz: 'Quiz', report: 'Report', overview: 'Overview' },
   stopPage: 'Stop page',
@@ -158,7 +160,8 @@ export const interactions: InteractionMessages = {
     failure: 'Failure simulation',
     impact: 'Change impact',
     access: 'Permissions',
-    adr: 'Architecture decision'
+    adr: 'Architecture decision',
+    component: 'Own component'
   },
   recommended: 'Recommended',
   /** Datenknoten im Compose-Baum (agent-driven-interactions/37): Stelle öffnen und Kommentar mit Anker. */

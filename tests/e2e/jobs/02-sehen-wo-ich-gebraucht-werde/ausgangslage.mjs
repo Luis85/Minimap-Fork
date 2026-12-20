@@ -202,3 +202,39 @@ export async function seedReleaseSpec(text) {
 export const removeReleaseSpec = () => rm(join(project, '.scratch', 'release'), { recursive: true, force: true })
 
 export { removeDecisions }
+
+/** Die Definitionen eigener Komponenten in den App-Daten (Use Case 10, agent-driven-interactions/60). */
+const componentsFile = join(e2eRoot, 'profile', 'interaction-components.json')
+
+/**
+ * Was `define_component` der wartenden Session speichert: die Definitionen je Umgebung mit dem Schlüssel des
+ * Schreibaufrufs, getrennt nach Principal und Session (`writeKeyOf`).
+ */
+export const seedComponents = (definitions) =>
+  writeFile(
+    componentsFile,
+    JSON.stringify({
+      environments: {
+        [project]: definitions.map((definition) => ({
+          requestKey: JSON.stringify(['claude', sessionId(1), `${definition.id}-${definition.version}`]),
+          definition
+        }))
+      }
+    })
+  )
+
+/** Nimmt die Definitionen wieder weg; die laufende App liest die Datei bei jedem Blick neu. */
+export const removeComponents = () => rm(componentsFile, { force: true })
+
+/**
+ * Eine Verwendung der Komponente durch die wartende Session als Kurztyp `component`, wie der Speicher sie nach
+ * `create_interaction` hält: Der Host hat die Definition schon hinter dem Katalog aufgelöst und mitgespeichert.
+ */
+export function componentUse(id, content) {
+  const record = storedQuestion(id, sessionId(1), { title: content.inputs.subject })
+  const revisions = record.revisions.map((revision) => ({
+    ...revision,
+    interaction: { ...revision.interaction, level: 'quick', content }
+  }))
+  return { ...record, revisions }
+}

@@ -178,10 +178,12 @@ export function createTemplateLibrary(parts: LibraryParts) {
     environment: string,
     template: InteractionTemplate
   ): Promise<true | Refusal<'limit_exceeded' | 'unavailable' | 'conflict' | 'invalid_input' | 'unsupported'>> {
-    if (template.origin === 'app') return refuse('unsupported', '/origin')
-    const checked = checkTemplate(template, template.origin)
+    // Q95: `own` tragen nur die Definitionen des Agenten (Ticket 59), nie eine Vorlage.
+    const origin = USER_ORIGINS.find((one) => one === template.origin)
+    if (!origin) return refuse('unsupported', '/origin')
+    const checked = checkTemplate(template, origin)
     if (!('template' in checked)) return refuse('invalid_input')
-    if (template.origin !== 'team') return saveOwn(environment, template, template.origin)
+    if (origin !== 'team') return saveOwn(environment, template, origin)
     const root = rootOf(environment)
     const target = teamEntry(template)
     if (!root || !target) return refuse('unavailable')

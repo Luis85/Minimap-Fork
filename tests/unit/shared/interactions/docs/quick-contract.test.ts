@@ -12,6 +12,7 @@ import bug from '@fixtures/agent-driven-interactions/quick/bug.json'
 import choice from '@fixtures/agent-driven-interactions/quick/choice.json'
 import compare from '@fixtures/agent-driven-interactions/quick/compare.json'
 import compose from '@fixtures/agent-driven-interactions/quick/compose.json'
+import component from '@fixtures/agent-driven-interactions/quick/component.json'
 import contract from '@fixtures/agent-driven-interactions/quick/contract.json'
 import database from '@fixtures/agent-driven-interactions/quick/database.json'
 import failure from '@fixtures/agent-driven-interactions/quick/failure.json'
@@ -98,7 +99,14 @@ const SOURCES = {
   failure: { request: failure.example, answer: failure.answer, invalid: failure.invalid },
   impact: { request: impact.example, answer: impact.answer, invalid: impact.invalid },
   access: { request: access.example, answer: access.answer, invalid: access.invalid },
-  adr: { request: adr.example, answer: adr.answer, invalid: adr.invalid }
+  adr: { request: adr.example, answer: adr.answer, invalid: adr.invalid },
+  // Ticket 60: gespeichert mit der Definition, die der Host dazulegt; das Beispiel hat die Form des Aufrufs.
+  component: {
+    request: component.example,
+    shape: component.shape,
+    answer: component.answer,
+    invalid: component.invalid
+  }
 } satisfies Record<QuickTypeName, Source>
 
 const sourceOf = (type: QuickTypeName): Source => SOURCES[type]
@@ -189,6 +197,14 @@ const docOf = (type: QuickTypeName): Json => {
 }
 const exampleOf = (type: QuickTypeName) =>
   docOf(type)['example'] as { call: { name: string; arguments: Json }; answer?: Json }
+/**
+ * Ein Aufruf, wie der Controller ihn sieht: Die Verwendung einer eigenen Komponente (Ticket 60) bekommt vor dem
+ * Controller ihre Definition (`component-uses.ts`); hier die der Fixture.
+ */
+function asStored(type: QuickTypeName, call: Json): Json {
+  if (type !== 'component' || !isRecord(call['content'])) return call
+  return { ...call, content: { ...call['content'], definition: component.example.content.definition } }
+}
 const opened = (request: unknown) => openInteraction(iid('i46'), owner, ok(readCreateRequest(request)))
 const answered = (request: unknown, payload: unknown) =>
   submitResponse(opened(request), { eventId: 'e1', version: 1, kind: 'answer', payload }, T0)
@@ -208,14 +224,15 @@ describe.each(QUICK_TYPE_NAMES.map((type) => [type] as const))('Kurztyp %s in ge
 
   it('das Beispiel besteht die echte Prüfung und hat die Form der Fixture', () => {
     const { call, answer } = exampleOf(type)
-    const read = ok(readCreateRequest(call.arguments))
+    const stored = asStored(type, call.arguments)
+    const read = ok(readCreateRequest(stored))
     expect(read).toMatchObject({ level: type === 'compose' ? 'compose' : 'quick' })
     const source = sourceOf(type)
     if (type !== 'architecture')
       expect(skeleton(call.arguments['content'])).toEqual(skeleton(source.shape ?? source.request.content))
     // Mit Antwort: Die Nutzlast des Beispiels besteht die Antwortprüfung; ohne: Der Typ ist informierend.
-    if (answer) expect(answered(call.arguments, answer)).toMatchObject({ event: { kind: 'answer', payload: answer } })
-    else expect(opened(call.arguments)).toMatchObject({ mode: 'informational', state: 'published' })
+    if (answer) expect(answered(stored, answer)).toMatchObject({ event: { kind: 'answer', payload: answer } })
+    else expect(opened(stored)).toMatchObject({ mode: 'informational', state: 'published' })
   })
 
   it('jeder Fehlerfall zum Inhalt hat einen echten abgewiesenen Aufruf', () => {

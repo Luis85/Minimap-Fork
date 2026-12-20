@@ -26,7 +26,7 @@ const COMPONENT_ID_PATTERN = /^[a-z][a-z0-9._-]{0,47}$/
  * Eine ID der Definition, eines Felds oder einer Option; kein geerbtes Glied (sonst läse `values[id]` es) und nicht
  * `prototype` (wie im Baukasten).
  */
-const partId = v.pipe(
+export const componentPartId = v.pipe(
   v.string(),
   v.regex(COMPONENT_ID_PATTERN),
   v.check((id) => !(id in Object.prototype) && id !== 'prototype')
@@ -35,17 +35,17 @@ const partId = v.pipe(
 const label = filledText(COMPONENT_LIMITS.label)
 const optional = v.optional(v.boolean())
 
-const optionSchema = v.strictObject({ id: partId, label })
+const optionSchema = v.strictObject({ id: componentPartId, label })
 
 const plainField = v.strictObject({
-  id: partId,
+  id: componentPartId,
   label,
   kind: v.picklist(['text', 'notes', 'number']),
   optional
 })
 
 const choiceField = v.strictObject({
-  id: partId,
+  id: componentPartId,
   label,
   kind: v.picklist(['choice', 'many']),
   options: v.pipe(
@@ -58,7 +58,7 @@ const choiceField = v.strictObject({
 
 /** Die Form einer Definition; auch das Eingabeschema von define_component in der Werkzeugliste. */
 export const componentDefinitionSchema = v.strictObject({
-  id: partId,
+  id: componentPartId,
   version: counterSchema,
   title: label,
   fields: v.pipe(
@@ -69,7 +69,7 @@ export const componentDefinitionSchema = v.strictObject({
 })
 
 export type ComponentDefinition = v.InferOutput<typeof componentDefinitionSchema>
-type ComponentField = ComponentDefinition['fields'][number]
+export type ComponentField = ComponentDefinition['fields'][number]
 
 /** Die erste doppelte ID einer Liste als Stelle; sonst `-1`. */
 function repeatedAt(ids: readonly string[]): number {

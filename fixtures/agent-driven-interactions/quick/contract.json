@@ -276,5 +276,16 @@
       { "name": "Begründung nur aus Leerraum", "set": { "reason": " \n " }, "path": "/payload/reason", "rule": "invalid_value" },
       { "name": "Modell in der Antwort", "set": { "model": "i1" }, "path": "/payload/model", "rule": "unknown_field" }
     ]
+  },
+  "component": {
+    "invalidAnswers": [
+      { "name": "fremdes Feld", "set": { "values": { "decision": "hold", "reason": "Der Migrationstest fehlt.", "secret": "Nicht übermitteln" } }, "path": "/payload/values/secret", "rule": "unknown_field" },
+      { "name": "ohne Pflichtfeld", "set": { "values": { "decision": "hold" } }, "path": "/payload/values/reason", "rule": "required" },
+      { "name": "unbekannte Option", "set": { "values": { "decision": "later", "reason": "x" } }, "path": "/payload/values/decision", "rule": "invalid_value" },
+      { "name": "Zahl als Text", "set": { "values": { "decision": "hold", "reason": "Der Migrationstest fehlt.", "cost": "0" } }, "path": "/payload/values/cost", "rule": "invalid_value" },
+      { "name": "leeres optionales Feld", "set": { "values": { "decision": "hold", "reason": "Der Migrationstest fehlt.", "todo": "" } }, "path": "/payload/values/todo", "rule": "invalid_value" },
+      { "name": "andere Version", "set": { "version": 2 }, "path": "/payload/version", "rule": "invalid_value" },
+      { "name": "Entwurf mitgeschickt", "set": { "draft": { "todo": "x" } }, "path": "/payload/draft", "rule": "unknown_field" }
+    ]
   }
 }

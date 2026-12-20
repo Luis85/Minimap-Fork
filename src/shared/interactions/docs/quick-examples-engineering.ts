@@ -134,5 +134,14 @@ export const ENGINEERING_EXAMPLES = {
       reason: 'More formats outweigh the extra dependency.\nThe licence is MIT.',
       revisit: 'After the first customer import'
     }
+  },
+  // Ticket 60: Die Definition aus `definitions` (release.check, Fassung 1), verwendet mit einem neuen Gegenstand.
+  component: {
+    content: { type: 'component', componentId: 'release.check', version: 1, inputs: { subject: 'Pilot on Monday' } },
+    answer: {
+      componentId: 'release.check',
+      version: 1,
+      values: { decision: 'hold', reason: 'The migration test is missing.' }
+    }
   }
 } as const satisfies Readonly<Record<string, QuickExample>>

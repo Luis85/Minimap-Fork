@@ -1,13 +1,16 @@
 // Ticket 23 (Q41, Q48): Bereinigungsvorschau und Speichern ohne Agentenverbindung, nur für Fragen der Umgebung des
 // Fensters. Gespeichert wird genau der gezeigte Stand; eine neuere Fassung ist conflict. Ein zweites Speichern
 // desselben Namens wird eine neue Fassung, keine stille Ersetzung.
+import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
-import { createTemplateLibrary } from '@src/main/interaction-mcp'
+import release from '@fixtures/agent-driven-interactions/components/release-check.json'
+import { createComponentLibrary, createTemplateLibrary } from '@src/main/interaction-mcp'
 import { routeInteractionLibrary } from '@src/main/ipc/routes/interaction-library'
 import type { WindowConnection } from '@src/main/ports/connection'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import { absolutePath } from '@src/shared/brands'
 import { interactionLibrary } from '@src/shared/contract/interaction-library'
+import { componentDefinitionSchema } from '@src/shared/interactions/components/definition'
 import type { Interaction } from '@src/shared/interactions/interaction'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakePage } from '@tests/fakes/connection'
@@ -18,8 +21,9 @@ import { opened, owner } from '../../../shared/interactions/interactions.testuti
 const here = fakePage(1)
 const elsewhere = fakePage(2)
 
-function setup(repository: Record<string, string> = {}) {
+function setup(repository: Record<string, string> = {}, withComponents = true) {
   const { appData } = memoryAppData()
+  const components = createComponentLibrary({ appData, sameEnvironment: (a, b) => a === b })
   const disk = memoryFiles(repository)
   const files = {
     list: disk.list.bind(disk),
@@ -42,10 +46,11 @@ function setup(repository: Record<string, string> = {}) {
       } as never,
       interactionOf: (id) => book[id],
       platform: { id: 'linux' },
-      changed
+      changed,
+      ...(withComponents && { components })
     })
   )
-  return { route, book, changed }
+  return { route, book, changed, components }
 }
 
 describe('Routen der eigenen Vorlagen (Ticket 23)', () => {
@@ -92,5 +97,41 @@ describe('Routen der eigenen Vorlagen (Ticket 23)', () => {
     })
     const save = { interactionId: 'i2', version: 1, origin: 'personal', name: 'X' } as const
     expect(await route.call(interactionLibrary.save, save, here)).toEqual({ reason: 'unauthorized' })
+  })
+})
+
+// Ticket 60 (Q95): die Definitionen der Agenten im Katalog „Komponenten“, je ID mit allen Versionen.
+describe('Route der eigenen Komponenten (Ticket 60)', () => {
+  const other = fakePage(3)
+  const titled = (version: number, title: string) =>
+    v.parse(componentDefinitionSchema, { ...release.definition, version, title })
+
+  it('fasst die Versionen je ID aufsteigend zusammen, mit dem Titel der neuesten und Herkunft own', async () => {
+    const { route, components } = setup()
+    const saved = vi.fn()
+    components.onSaved(saved)
+    components.save('/projekt', 'k2', titled(2, 'Release-Check neu'))
+    components.save('/projekt', 'k1', titled(1, 'Release-Check'))
+    components.save('/projekt', 'k1', titled(1, 'Release-Check'))
+    expect(saved).toHaveBeenCalledTimes(2)
+    const { components: rows } = await route.call(interactionLibrary.components, undefined, here)
+    expect(rows).toEqual([
+      {
+        id: 'release.check',
+        title: 'Release-Check neu',
+        origin: 'own',
+        definitions: [titled(1, 'Release-Check'), titled(2, 'Release-Check neu')]
+      }
+    ])
+  })
+
+  it('zeigt einer anderen Umgebung, einem Fenster ohne Umgebung und ohne Bibliothek keine', async () => {
+    const { route, components } = setup()
+    components.save('/projekt', 'k1', titled(1, 'Release-Check'))
+    expect(await route.call(interactionLibrary.components, undefined, elsewhere)).toEqual({ components: [] })
+    expect(await route.call(interactionLibrary.components, undefined, other)).toEqual({ components: [] })
+    const bare = setup({}, false)
+    expect(await route.call(interactionLibrary.components, undefined, here)).not.toEqual({ components: [] })
+    expect(await bare.route.call(interactionLibrary.components, undefined, here)).toEqual({ components: [] })
   })
 })

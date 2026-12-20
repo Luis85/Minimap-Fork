@@ -14,6 +14,7 @@ import ApiBlock from './ApiBlock.vue'
 import ArchitectureBlock from './ArchitectureBlock.vue'
 import BatchBlock from './BatchBlock.vue'
 import BudgetBlock from './BudgetBlock.vue'
+import ComponentBlock from './ComponentBlock.vue'
 import ImpactBlock from './ImpactBlock.vue'
 import ComposeBlock from './ComposeBlock.vue'
 import DatabaseBlock from './DatabaseBlock.vue'
@@ -54,7 +55,9 @@ const blocks = {
   // Ticket 57: Rechtevorschläge als Matrix mit Begründung, nur Planung.
   access: AccessBlock,
   // Ticket 53: Varianten mit Nachteil, Begründung und Wiedervorlage, Modellstand und Übernahme in die ADR-Datei.
-  adr: AdrBlock
+  adr: AdrBlock,
+  // Ticket 60: eine eigene Komponente aus ihrer Definition, Felder als flacher Compose-Baum.
+  component: ComponentBlock
 } satisfies Record<QuickTypeName, Component>
 </script>
 
