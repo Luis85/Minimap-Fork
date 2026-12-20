@@ -1,5 +1,5 @@
 /** Port `DialogHost` mit den Dialogen von Electron (architecture/47). */
-import { dialog, type BaseWindow, type OpenDialogOptions } from 'electron'
+import { dialog, type BaseWindow, type OpenDialogOptions, type SaveDialogOptions } from 'electron'
 import type { DialogHost } from '../../ports/host-dialog'
 import type { WindowConnection } from '../../ports/connection'
 
@@ -21,6 +21,19 @@ export function electronDialog(windowOfPage: (page: WindowConnection) => BaseWin
 
     chooseExecutable: (page) => choose(windowOf(page), { properties: ['openFile'] }),
     chooseFolder: (page) => choose(windowOf(page), { properties: ['openDirectory', 'createDirectory'] }),
+
+    async chooseSaveFile(page, { name, extension }) {
+      const options: SaveDialogOptions = {
+        defaultPath: name,
+        filters: [{ name: extension.toUpperCase(), extensions: [extension] }],
+        properties: ['createDirectory', 'showOverwriteConfirmation']
+      }
+      const parent = windowOf(page)
+      const { canceled, filePath } = await (parent
+        ? dialog.showSaveDialog(parent, options)
+        : dialog.showSaveDialog(options))
+      return canceled || !filePath ? null : filePath
+    },
 
     fatal(title, detail) {
       dialog.showErrorBox(title, detail)

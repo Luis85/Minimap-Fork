@@ -20,6 +20,11 @@ export interface DialogHost {
   /** Ein Ordner, auch ein neu angelegter. `null`: abgebrochen. */
   chooseFolder(page: WindowConnection | null): Promise<string | null>
   chooseExecutable?(page: WindowConnection): Promise<string | null>
+  /**
+   * Die Zieldatei eines Exports (agent-driven-interactions/24), vorgeschlagen mit `name` und nur Dateien mit
+   * `extension`. `null`: abgebrochen.
+   */
+  chooseSaveFile?(page: WindowConnection, suggestion: { name: string; extension: string }): Promise<string | null>
   /** Der letzte Weg, etwa wenn die App nicht startet. */
   fatal(title: string, detail: string): void
 }

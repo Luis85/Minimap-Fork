@@ -42,6 +42,8 @@ import { interactionFileCopies, readFileCopy } from '../adapters/node-files/inte
 import { interactionsToolHost } from '../adapters/interactions-mcp/host'
 import { electronClipboard } from '../adapters/electron/clipboard'
 import { electronDialog } from '../adapters/electron/dialog'
+import { electronExportRenderer } from '../adapters/electron/export-renderer'
+import { exportFiles } from '../adapters/node-files/export-file'
 import { electronDiagnostics } from '../adapters/electron/diagnostics'
 import { electronProcessMetrics } from '../adapters/electron/process-metrics'
 import { electronMenuHost } from '../adapters/electron/menus'
@@ -308,6 +310,8 @@ function interactionPorts(system: PlatformId, mainEntry: string) {
     interactionPackages: (appFiles: AppFiles) => interactionPackages(appFiles.file('interaction-packages')),
     interactionStands: (appFiles: AppFiles) => frozenStands(appFiles.file('interaction-packages')),
     interactionFileCopies: (appFiles: AppFiles) => interactionFileCopies(appFiles.file('interaction-packages')),
+    interactionExportRenderer: electronExportRenderer,
+    interactionExportFiles: () => exportFiles(),
     interactionsTool: (appFiles: AppFiles) =>
       interactionsToolHost({
         folder: appFiles.file('interactions-tool'),
