@@ -1,11 +1,11 @@
 ---
 name: update-pr
-description: Brings a GitHub pull request's description in line with `PULL_REQUEST_TEMPLATE.md`: adds missing sections, fills each section from the PR's current state (commits, tickets, check results, CI), keeps what people wrote by hand, and updates the PR after showing the diff. Use when a PR's description is out of date or doesn't follow the template, after new commits land on a PR, or when asked to update or refresh a PR ("PR aktualisieren", "Beschreibung nachziehen", "PR-Text an die Vorlage anpassen").
+description: Brings a GitHub pull request's description in line with `PULL_REQUEST_TEMPLATE.md`: adds missing sections, fills each section from the PR's current state (commits, tickets, check results, CI), keeps what people wrote by hand, syncs its labels with `.minimap/pr-labels.json` and the PR's state, and updates the PR after showing the diff. Use when a PR's description is out of date or doesn't follow the template, after new commits land on a PR, or when asked to update or refresh a PR ("PR aktualisieren", "Beschreibung nachziehen", "PR-Text an die Vorlage anpassen").
 ---
 
 # Update a pull request's description
 
-The description follows `PULL_REQUEST_TEMPLATE.md` in the repository root: its `##` headings are the sections, in that order, and its HTML comments say what each section holds. This skill changes only the description; code, tickets and labels stay as they are. Run the steps in order; each ends on its criterion.
+The description follows `PULL_REQUEST_TEMPLATE.md` in the repository root: its `##` headings are the sections, in that order, and its HTML comments say what each section holds. This skill changes the description and the PR's labels; code and tickets stay as they are. Run the steps in order; each ends on its criterion.
 
 ## 1. Read template and PR
 
@@ -36,14 +36,25 @@ Then per section, following the template's comment:
 
 Done when: every section has its new text and each change has a reason.
 
-## 4. Show and update
+## 4. Sync the labels
 
-Show the user the diff of old and new description, section by section. Write the new text to a file and update on their yes:
+Make sure the labels of `.minimap/pr-labels.json` exist on GitHub as the list says (the loop of `sync-prs` step 4; it creates or updates, never deletes). Then check the PR's own labels against its state and the rules in `AGENTS.md` (### Pull requests):
+
+- `ready-for-review` on a draft, or together with `done`: remove `ready-for-review`.
+- `ready-for-dev` together with `claimed`: remove `ready-for-dev`.
+- `in-development` while no `implement-feature` run builds on the PR (ask the user if you cannot tell): remove it.
+- `claimed` without an `owner:` label, an `owner:` label without `claimed`, or more than one `owner:`: name it, change nothing. Claims are the owners' (`claim-pr`, `release-pr`).
+
+Done when: the label list exists on GitHub, and you have the PR's labels to add and remove, each with its rule.
+
+## 5. Show and update
+
+Show the user the diff of old and new description, section by section, and the label changes of step 4. Write the new text to a file and update on their yes:
 
 ```bash
-gh pr edit <pr> --body-file <file>
+gh pr edit <pr> --body-file <file> --add-label <labels> --remove-label <labels>
 ```
 
 If the PR has a record (`.minimap/pull-requests/`), refresh it with `pr-record.mjs --sync` (see `sync-prs`) and offer to commit it.
 
-Done when: the description on GitHub matches the template's sections in order, or the user declined.
+Done when: the description on GitHub matches the template's sections in order and the labels follow step 4, or the user declined.
