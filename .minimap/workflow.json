@@ -46,6 +46,7 @@
   "sessionTarget": "build",
   "ticketSession": true,
   "featureSession": true,
+  "worktreeDefault": true,
   "epics": [
     {
       "id": "cross-cutting-concerns",

@@ -9,7 +9,7 @@ stage: verify
 
 **Blocked by:** 03, 06, 07
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 [Spec](../spec.md) · [ADR 0029](../../../docs/adr/0029-ollama-als-eigener-anbieter.md)
 
@@ -32,3 +32,4 @@ stage: verify
 - 2026-12-19, Review: abnehmen — Startdialog folgt dem Clickdummy, die vier Zustände stehen als Wort mit kopierbarem Befehl, im Chat stehen „Nur Chat“, Erlaubnisse, Tokens und „lokal“, die Live-Prüfung gegen den Ersatz nach G31 ist mit Screenshots belegt; Summen je Ticket begründet verschoben.
 - 2026-12-19, Nacharbeit: Die Adresse des Downloads ist die Konstante `OLLAMA_DOWNLOAD_URL`, der Katalog nennt nur das Wort (af710103e). Nur lokal geprüft, CI steht aus.
 - 2026-12-19, Orchestrator: Nacharbeit aus den Reviews und Merge von main (afba17575) volle CI grün auf ab3885d5c (Lauf 50507357497, macOS, Windows, Paket, alle E2E-Stufen).
+- 2026-12-20, Nutzer: geschlossen. PR #126 in main (eb6fa67d6), CI grün. Offen: Die Screenshots der Live-Prüfung sind älter als der Textschliff; „Modelle nicht lesbar“ kam nach der Abnahme.

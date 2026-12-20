@@ -9,7 +9,7 @@ stage: verify
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 [Spec](../spec.md) · [ADR 0029](../../../docs/adr/0029-ollama-als-eigener-anbieter.md)
 
@@ -28,3 +28,4 @@ stage: verify
 - 2026-12-19, Review: abnehmen — Zustand als Wort mit Version, Port und Kontext nur „Alle Ordner“, Standardmodell auch „Dieser Ordner“, Speichern nach dem Rezept mit Rückfall auf Vorgaben getestet, Texte und Komponententests vollständig.
 - 2026-12-19, Nacharbeit: Das Standardmodell je Ordner schreibt über `setEntry` des Stores, das mit `undefined` einen Ordner herausnimmt (cf50336b7, ba6488757); scheitert nur die Modellliste, trägt `ollama.status` `modelsReason: 'unreadable'` und der Abschnitt sagt „Modelle nicht lesbar“ (0a67d4d6f, a78ff2ca5). Nur lokal geprüft, CI steht aus.
 - 2026-12-19, Orchestrator: Nacharbeit aus den Reviews und Merge von main (afba17575) volle CI grün auf ab3885d5c (Lauf 50507357497, macOS, Windows, Paket, alle E2E-Stufen).
+- 2026-12-20, Nutzer: geschlossen. PR #126 in main (eb6fa67d6), CI grün. Offen: „Modelle nicht lesbar“ und das Schreiben nur des eigenen Ordnereintrags kamen nach der Abnahme.
