@@ -4,6 +4,7 @@
  * damit Fake und echter Controller dieselbe Form liefern. `create_interaction`
  * und `wait_for_response` geben eine `InteractionView` aus `delivery.ts`.
  */
+import { DOCS_VERSION } from './docs/paths'
 import { CONTRACT_VERSION, type InteractionEvent } from './events'
 import type { InteractionId } from './ids'
 import { INTERACTION_TOOLS, INTERACTIONS_SERVER } from './mcp'
@@ -83,11 +84,13 @@ const FULL_SCOPE: CapabilityScope = {
 /**
  * get_capabilities: was dieser Server kann, in derselben Form für jeden
  * Controller. Ein Controller nennt mit `scope` nur, was er umsetzt
- * (agent-driven-interactions/04); ohne `scope` alles aus dem Vertrag.
+ * (agent-driven-interactions/04); ohne `scope` alles aus dem Vertrag. `docs` ist die Fassung von get_docs (46):
+ * Ein Agent, der sie kennt, liest `quick/<typ>` nicht neu.
  */
 export function interactionCapabilities(scope: CapabilityScope = FULL_SCOPE) {
   return {
     contract: CONTRACT_VERSION,
+    docs: DOCS_VERSION,
     server: INTERACTIONS_SERVER,
     tools: [...INTERACTION_TOOLS],
     purposes: [...scope.purposes],

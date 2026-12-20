@@ -13,6 +13,12 @@ export interface DocCall {
   arguments: Record<string, unknown>
 }
 
+/** Das Beispiel eines Kurztyps (46): Inhalt für create_interaction und, wenn der Typ eine hat, die Antwort. */
+export interface QuickExample {
+  content: { readonly type: string } & Readonly<Record<string, unknown>>
+  answer?: Readonly<Record<string, unknown>>
+}
+
 export interface LevelExample {
   level: Level
   title: string

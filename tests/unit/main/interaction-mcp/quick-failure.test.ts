@@ -85,9 +85,7 @@ describe('failure über MCP', () => {
     const capabilities = await agent.call('get_capabilities')
     expect(capabilities.structured).toMatchObject({ contentTypes: expect.arrayContaining(['failure']) })
     const { tools } = await agent.client.listTools()
-    expect(tools.find((tool) => tool.name === 'create_interaction')?.description).toContain(
-      '{strategy:"retry",retries,pauseMs} or {strategy:"abort"|"cache"}'
-    )
+    expect(tools.find((tool) => tool.name === 'create_interaction')?.description).toContain('failure (')
     const docs = await agent.call('get_docs', { path: 'quick/failure' })
     expect(docs).toMatchObject({
       isError: false,

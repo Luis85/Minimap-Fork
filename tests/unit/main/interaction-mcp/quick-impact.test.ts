@@ -4,6 +4,7 @@
 import impact from '@fixtures/agent-driven-interactions/quick/impact.json'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createStoredController, type StoredController } from '@src/main/interaction-mcp'
+import { readDoc } from '@src/shared/interactions/docs'
 import { eventIdFrom, interactionIdFrom, type InteractionId } from '@src/shared/interactions/ids'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { quickRenderer } from '../../../fakes/quick-renderer'
@@ -71,13 +72,18 @@ describe('impact über MCP', () => {
     expect((await agent.call('create_interaction', { ...impact.example, requestKey: 'k1' })).isError).toBe(false)
   })
 
-  it('nennt impact in den Fähigkeiten, und im Werkzeugtext', async () => {
+  it('nennt impact in den Fähigkeiten, im Werkzeugtext und Form und Grenzen der Antwort in get_docs', async () => {
     const agent = await harness.agent()
     const capabilities = await agent.call('get_capabilities')
     expect(capabilities.structured).toMatchObject({ contentTypes: expect.arrayContaining(['impact']) })
     const { tools } = await agent.client.listTools()
-    const description = tools.find((tool) => tool.name === 'create_interaction')?.description
-    expect(description).toContain('{type:"impact",nodes:[{id,label,uses:[ids it uses]}]}')
-    expect(description).toContain('not a confirmed failure, an intent that starts no tests')
+    expect(tools.find((tool) => tool.name === 'create_interaction')?.description).toContain('impact (')
+    expect(readDoc('quick/impact')).toMatchObject({
+      value: {
+        returns: '{rootId,testIds}',
+        intent: expect.stringMatching(/not a confirmed failure.*the answer starts no tests/),
+        example: { call: { arguments: { content: { type: 'impact' } } } }
+      }
+    })
   })
 })

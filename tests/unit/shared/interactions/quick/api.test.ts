@@ -171,7 +171,7 @@ describe('api: get_docs', () => {
     const doc = readDoc('quick/api')
     if (!('value' in doc)) throw new Error('kein Abschnitt quick/api')
     expect(doc.value).toMatchObject({
-      returns: '{policy:"preserve"|"version"|"defer",changeIds,note}',
+      returns: '{policy:"preserve"|"version"|"defer",changeIds:[all change ids],note}',
       schema: { type: 'object', required: ['type', 'endpoint', 'changes'] }
     })
     const errors = doc.value['errors'] as { path: string; rule: string }[]

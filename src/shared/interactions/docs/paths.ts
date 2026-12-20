@@ -2,8 +2,15 @@
  * Die Pfade von get_docs (agent-driven-interactions/14), getrennt von den Texten: Die Werkzeugliste nennt sie
  * als Aufzählung, ohne die Doku selbst zu laden.
  */
+import { isRecord } from '../../util/as-object'
 import { LEVELS } from '../purposes'
 import { QUICK_TYPE_NAMES } from '../quick'
+
+/**
+ * Die Fassung der Doku; steigt, wenn sich ein Text bei gleicher Vertragsversion ändert. Steht hier, damit
+ * get_capabilities sie nennen kann, ohne die Doku zu laden. 2: Beispiel und Fehlerfälle je Kurztyp (46).
+ */
+export const DOCS_VERSION = 2
 
 export const DOC_TOPICS = ['index', 'quickstart', 'events', 'components', 'security', 'examples', 'skill'] as const
 export type DocTopic = (typeof DOC_TOPICS)[number]
@@ -14,3 +21,18 @@ export const DOC_PATHS: readonly string[] = [
   ...QUICK_TYPE_NAMES.map((type) => `quick/${type}`),
   ...LEVELS.map((level) => `examples/${level}`)
 ]
+
+/**
+ * Wo ein Agent nachliest, wenn create_interaction oder update_interaction seinen Inhalt abweist (46,
+ * specs/mcp/README.md „Toolfehler … "docs":"quick/matrix"“): `quick/<typ>` je Kurztyp, `examples/custom` für eine
+ * eigene Seite; sonst keiner. Liest vom Aufruf nur `content.type`, nie einen anderen Wert.
+ */
+export function docsPathOf(tool: string, input: unknown, refusal: { reason: string; path?: string }) {
+  if (tool !== 'create_interaction' && tool !== 'update_interaction') return undefined
+  if (refusal.reason !== 'invalid_input') return undefined
+  if (!refusal.path?.startsWith('/content') && !refusal.path?.startsWith('/schema')) return undefined
+  const type = isRecord(input) && isRecord(input['content']) ? input['content']['type'] : undefined
+  if (type === 'custom') return 'examples/custom'
+  const quick = QUICK_TYPE_NAMES.find((name) => name === type)
+  return quick && `quick/${quick}`
+}

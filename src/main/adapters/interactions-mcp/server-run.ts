@@ -26,6 +26,7 @@ import {
   isInteractionTool,
   type InteractionPipeReply
 } from '../../../shared/interactions/mcp'
+import { docsPathOf } from '../../../shared/interactions/docs/paths'
 import { refuse, type Refusal } from '../../../shared/interactions/reasons'
 import { interactionToolDescriptors } from './tools'
 
@@ -79,7 +80,7 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.29: Kurztyp `impact`, Änderungsfolgen und Testumfang (agent-driven-interactions/58);
  * 1.32: access, Rechtevorschläge pro Rolle ohne Rechtevergabe (agent-driven-interactions/57).
  */
-const SERVER_VERSION = '1.32.0'
+const SERVER_VERSION = '1.35.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')
@@ -147,7 +148,7 @@ function gatewayAt(address: string): Promise<Gateway | undefined> {
 }
 
 /** Ergebnis oder Werkzeugfehler: `structuredContent` und derselbe JSON-Text. */
-function toolResult(reply: Reply) {
+function toolResult(reply: Reply | (Refusal & { docs: string })) {
   const data = 'reason' in reply ? reply : reply.value
   return {
     isError: 'reason' in reply,
@@ -185,7 +186,10 @@ export async function runInteractionsServer(io: ServerIo): Promise<void> {
     const { gateway, bound } = await redeemed
     if (!gateway || 'reason' in bound) return toolResult(bound)
     const input = params.arguments ?? {}
-    return toolResult(await gateway.send({ op: 'call', tool: params.name, input }, extra.signal))
+    const reply = await gateway.send({ op: 'call', tool: params.name, input }, extra.signal)
+    // Ein abgewiesener Inhalt nennt den Abschnitt von get_docs, der ihn beschreibt (46).
+    const docs = 'reason' in reply ? docsPathOf(params.name, input, reply) : undefined
+    return toolResult(docs && 'reason' in reply ? { ...reply, docs } : reply)
   })
   const closed = new Promise<void>((done) => {
     server.onclose = done

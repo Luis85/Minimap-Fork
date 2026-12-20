@@ -1,20 +1,16 @@
 /**
  * Die Fehlerfälle je Kurztyp für get_docs (`quick/<typ>`, agent-driven-interactions/14, Q92): welche fachliche
- * Prüfung ein Aufruf oder eine Antwort an welchem Pfad bricht. Die Tickets 54–58 tragen ihren Typ hier ein; ein Typ
- * ohne Eintrag nennt keine eigenen Fehlerfälle über die Schemaprüfung hinaus. Die Fälle prüft je Typ ein Test gegen
- * die echte Prüfung, damit die Doku nichts anderes sagt als der Server.
+ * Prüfung ein Aufruf oder eine Antwort an welchem Pfad bricht. Die Tickets 54–58 tragen ihren Typ hier ein, die übrigen
+ * stehen in `errors-base.ts`. Den Fällen aller Typen stellt der Vertragstest (46) je einen echten abgewiesenen Fall
+ * gegenüber, damit die Doku nichts anderes sagt als der Server. Platzhalter: `<i>` Stelle, `<id>` Blatt-ID oder Feld.
  */
 import type { QuickTypeName } from '../quick'
-import type { InputRule } from '../reasons'
+import { BASE_ERRORS, type QuickError } from './errors-base'
 
-/** Ein dokumentierter Fehlerfall: Pfad (mit `<i>` für eine Stelle), Regel und wann er eintritt. */
-interface QuickError {
-  path: string
-  rule: InputRule
-  when: string
-}
-
-export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly QuickError[]>>> = {
+/** Jeder registrierte Kurztyp nennt seine typischen Fehlerfälle (46); ein neuer Typ ohne Eintrag bricht die Typprüfung. */
+export const QUICK_ERRORS: Readonly<Record<QuickTypeName, readonly QuickError[]>> = {
+  // Ticket 46: die Typen aus 11, 28 und 42–50 (`errors-base.ts`).
+  ...BASE_ERRORS,
   // Ticket 54: API-Vergleich; Inhalt beim Anlegen, Antwort im Ereignis.
   api: [
     { path: '/content/changes/<i>/id', rule: 'unique_ids', when: 'two changes share an id' },
@@ -55,8 +51,7 @@ export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly Quick
     { path: '/content/findings/<i>/id', rule: 'unique_ids', when: 'two findings share an id' },
     { path: '/content/checks/<i>/id', rule: 'unique_ids', when: 'two checks share an id' },
     { path: '/content/checks/<i>/test', rule: 'required', when: 'check result without a named test' },
-    { path: '/content/checks/<i>/findingIds/<i>', rule: 'known_option', when: 'check names an unknown finding' },
-    { path: '/payload', rule: 'invalid_value', when: 'any answer: a report has none' }
+    { path: '/content/checks/<i>/findingIds/<i>', rule: 'known_option', when: 'check names an unknown finding' }
   ],
   // Ticket 55: Datenmodell und Migrationsvorschlag; Inhalt beim Anlegen, Antwort im Ereignis.
   database: [
