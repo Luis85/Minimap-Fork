@@ -1,17 +1,16 @@
 /**
  * Die Datei der Client-Tokens (agenten-zugriff/15, Port `ClientTokenFile`): JSON in den Nutzerdaten, Rechte 0600,
  * der Ordner 0700. Geschrieben über eine neue Datei mit `wx` und `rename` wie das Token des Rechners
- * (`mcp-http/token-file.ts`), damit nie eine halbe Liste und nie eine Datei mit weiteren Rechten dasteht. Gelesen über
+ * (`mcp-http/token-file.ts`, beide über `../private-file.ts`), damit nie eine halbe Liste und nie eine Datei mit weiteren Rechten dasteht. Gelesen über
  * Valibot: Ein ungültiger Eintrag fällt weg, eine Datei in falscher Form oder neuerer Fassung ist `unreadable`.
  * Unter Windows gelten die Rechte des Benutzerprofils.
  */
-import { randomUUID } from 'node:crypto'
-import { chmod, mkdir, readFile, rename, stat, unlink, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { readFile } from 'node:fs/promises'
 import * as v from 'valibot'
 import { clientIdSchema } from '../../../shared/agent-api/caller'
 import { clientTokenNameSchema } from '../../../shared/agent-api/caller-tokens'
 import type { ClientTokenFile, StoredClientToken } from '../../ports/client-tokens'
+import { tightenPrivateFile, writePrivateFile } from '../private-file'
 
 const VERSION = 1
 
@@ -25,15 +24,6 @@ const entrySchema = v.object({
   hint: v.pipe(v.string(), v.maxLength(16)),
   createdAt: v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 })
-
-/** Nimmt Gruppe und anderen jedes Recht; was nicht geht, bleibt, wie es war. */
-async function tighten(file: string): Promise<void> {
-  const mode = await stat(file).then(
-    (stats) => stats.mode,
-    () => undefined
-  )
-  if (mode !== undefined && (mode & 0o077) !== 0) await chmod(file, 0o600).catch(() => undefined)
-}
 
 function parsed(text: string): readonly StoredClientToken[] | undefined {
   let json: unknown
@@ -59,23 +49,12 @@ export function nodeClientTokenFile(file: string): ClientTokenFile {
       } catch (error) {
         return (error as NodeJS.ErrnoException).code === 'ENOENT' ? [] : { reason: 'unreadable' }
       }
-      await tighten(file)
+      await tightenPrivateFile(file)
       return parsed(text) ?? { reason: 'unreadable' }
     },
     async write(entries) {
-      const temp = `${file}.${randomUUID()}`
-      try {
-        await mkdir(dirname(file), { recursive: true, mode: 0o700 })
-        await writeFile(temp, JSON.stringify({ version: VERSION, tokens: entries }, null, 2) + '\n', {
-          flag: 'wx',
-          mode: 0o600
-        })
-        await rename(temp, file)
-        return { ok: true }
-      } catch {
-        await unlink(temp).catch(() => undefined)
-        return { reason: 'write-failed' }
-      }
+      const text = JSON.stringify({ version: VERSION, tokens: entries }, null, 2) + '\n'
+      return (await writePrivateFile(file, text)) ? { ok: true } : { reason: 'write-failed' }
     }
   }
 }
