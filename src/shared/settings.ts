@@ -14,6 +14,8 @@
  * Hauptprozess oder `useSettingsStore` in der Oberfläche (`docs/howto/gespeicherte-einstellung.md`).
  */
 import * as v from 'valibot'
+import { ACCESS_LEVELS } from './agent-api/access'
+import { holderKeySchema } from './agent-api/caller'
 import { agentProviderIdSchema, DEFAULT_PROVIDER_ID } from './agent-provider'
 import { historyPolicy } from './markdown-history'
 import { RIBBON_AREAS, STORED_RIBBON_AREAS, type RibbonArea } from './ribbon-areas'
@@ -240,7 +242,16 @@ const CORE_SETTINGS = {
    * Endpunkt läuft. Aus antwortet `/mcp/inbox` mit `server-disabled`, und seine Verbindungen enden. Der stdio-Weg
    * `minimap-inbox` bleibt davon unberührt (Q12, Q15).
    */
-  mcpServerInbox: v.optional(v.boolean(), true)
+  mcpServerInbox: v.optional(v.boolean(), true),
+  /**
+   * Vorab erteilte Freigaben der Agenten-API (agenten-zugriff/07, Q9): je Umgebung Halter (`agent:<id>` oder
+   * `client:<id>`) → Stufe; sie gelten ohne Frist, bis der Nutzer sie hier ändert. Ein ungültiger Halter oder eine
+   * unbekannte Stufe fällt beim Lesen weg und gilt damit als „Aus“.
+   */
+  agentApiAccess: v.optional(
+    perFolder(v.pipe(v.record(holderKeySchema, v.picklist(ACCESS_LEVELS)), v.maxEntries(1000))),
+    () => ({})
+  )
 }
 
 /**
