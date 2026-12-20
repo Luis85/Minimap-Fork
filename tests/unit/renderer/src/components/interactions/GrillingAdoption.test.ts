@@ -10,6 +10,7 @@ import { interactions } from '@src/shared/contract/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
 import { grillingFrameSchema } from '@src/shared/interactions/quick/grilling-steps'
 import { lineDiff } from '@src/shared/util/line-diff'
+import { useInteractionLinksStore } from '@src/renderer/src/stores/interaction-links'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
 import { sid } from '@tests/fakes/session-id'
@@ -31,7 +32,9 @@ const item: FrameItem = {
 }
 
 const preview = (version: string, before: string) => ({
+  kind: 'spec' as const,
   path: 'docs/spec.md',
+  version: 1,
   fileVersion: version,
   diff: lineDiff(before, `${before}\n## Release planen\n`),
   adopted: false
@@ -39,7 +42,7 @@ const preview = (version: string, before: string) => ({
 
 afterEach(() => vi.restoreAllMocks())
 
-function mountBlock() {
+function mountBlock(shown: FrameItem = item) {
   const api = createFakeApi()
   const previews = [preview('v1', '# Spezifikation'), preview('v2', '# Spezifikation geändert')]
   api.answer(interactions.adoptionPreview, () => previews.shift() ?? { ...preview('v3', ''), adopted: true })
@@ -48,7 +51,7 @@ function mountBlock() {
     { written: true }
   ]
   api.answer(interactions.adopt, () => results.shift() ?? { written: false })
-  const mounted = mountWithApp(GrillingBlock, { props: { item }, api })
+  const mounted = mountWithApp(GrillingBlock, { props: { item: shown }, api })
   const click = async (test: string) => {
     await mounted.wrapper.get(`[data-test="${test}"]`).trigger('click')
     await flushPromises()
@@ -100,5 +103,44 @@ describe('Fragerunde nach dem Senden', () => {
     await click('adoption-review')
     expect(wrapper.get('[data-test="adoption-status"]').text()).toBe('Bereits übernommen')
     expect(api.interactions.adopt).not.toHaveBeenCalled()
+  })
+
+  // Ticket 38: Die Vorschau nennt für jeden Dokumenttyp Art, Ziel und Fassung.
+  it('nennt Art, Ziel und Fassung eines Tickets in der Vorschau', async () => {
+    const ticket = '.scratch/release/issues/07-pilot.md'
+    const round = v.parse(grillingFrameSchema, { ...quick.example.content, document: { kind: 'ticket', path: ticket } })
+    const { wrapper, api, click } = mountBlock({ ...item, grilling: round })
+    api.answer(interactions.adoptionPreview, () => ({ ...preview('v1', '# 07'), kind: 'ticket', path: ticket }))
+    const head = wrapper.get('[data-test="grilling-adoption"]')
+    expect(head.attributes('aria-label')).toBe('Ticket')
+    expect(head.text()).toContain(ticket)
+    await click('adoption-review')
+    expect(wrapper.get('[data-test="adoption-version"]').text()).toBe('Aus Version 1')
+    expect(api.interactions.adopt).not.toHaveBeenCalled()
+  })
+
+  it('nennt eine neue Datei mit der Fassung', async () => {
+    const { wrapper, api, click } = mountBlock()
+    api.answer(interactions.adoptionPreview, () => ({ ...preview('v1', ''), fileVersion: null }))
+    await click('adoption-review')
+    expect(wrapper.get('[data-test="adoption-version"]').text()).toBe('Aus Version 1 · Neue Datei')
+  })
+
+  // Ticket 19, 38: Ein verknüpftes Ticket ist ein weiteres Ziel mit eigener Vorschau.
+  it('bietet ein verknüpftes Ticket als eigenes Ziel an und fragt dessen Vorschau ab', async () => {
+    const ticket = '.scratch/release/issues/07-pilot.md'
+    const { wrapper, api } = mountBlock()
+    useInteractionLinksStore().manual = { i16: [{ kind: 'ticket', path: ticket }] }
+    await flushPromises()
+    const sections = wrapper.findAll('[data-test="grilling-adoption"]')
+    expect(sections.map((section) => section.attributes('data-path'))).toEqual(['docs/spec.md', ticket])
+    expect(sections[1]!.attributes('aria-label')).toBe('Ticket')
+    await sections[1]!.get('[data-test="adoption-review"]').trigger('click')
+    await flushPromises()
+    expect(api.interactions.adoptionPreview).toHaveBeenLastCalledWith({
+      interactionId: 'i16',
+      version: 1,
+      target: { kind: 'ticket', path: ticket }
+    })
   })
 })

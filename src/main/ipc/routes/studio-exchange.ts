@@ -6,7 +6,7 @@
 import { studioExchange } from '../../../shared/contract/studio-exchange'
 import type { Interaction } from '../../../shared/interactions/interaction'
 import { pathPlatformFor, sameFolder } from '../../../shared/path-containment'
-import type { StudioExchange } from '../../interaction-frame/studio-exchange'
+import type { StudioExchange } from '../../interaction-frame'
 import type { WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'

@@ -89,9 +89,11 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.42: get_state mit `live` für einzeln freigegebene Felder, Markierungen als feedback mit Anker
  *   (agent-driven-interactions/18);
  * 1.43: Projektinhalte mit Art in `content.files` einer Custom-Seite, gelesen über `minimap.file`
- *   (agent-driven-interactions/19).
+ *   (agent-driven-interactions/19);
+ * 1.46: `document.kind` der Fragerunde für Ticket, ADR, Konfiguration (`pointer`) und Entscheidungsprotokoll
+ *   (agent-driven-interactions/38).
  */
-const SERVER_VERSION = '1.43.0'
+const SERVER_VERSION = '1.46.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')

@@ -45,7 +45,7 @@ export const COMPONENT_DOCS = {
   },
   grilling: {
     intent:
-      'Ask linked questions one at a time with a recommendation; steps[].when names an earlier step and one of its options. Optional document {path:"<relative>.md"} names the feature spec: after sending, the user may adopt the summary there after a diff preview; you get no write access.',
+      'Ask linked questions one at a time with a recommendation; steps[].when names an earlier step and one of its options. Optional document {kind?,path,pointer?} names where the user may adopt the round after a diff preview: kind spec (default), ticket (issues/NN-*.md), adr (adr/*.md), decision_log (.md) get a marked summary section; config (.json) sets pointer (e.g. "/release/pilot") to {stepId:optionId|text}. .mcp.json, CLAUDE.md, AGENTS.md, .claude/, .codex/, .gemini/, .git/ are refused; you get no write access.',
     returns:
       '{answers:[{stepId,optionId|text,comment?}]} with active confirmed answers only; request {action:"research",data:{stepId}} asks you for background'
   },

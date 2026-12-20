@@ -86,7 +86,8 @@ const exampleRequests = {
           { id: 'two', label: 'Zwei Wochen' }
         ]
       }
-    ]
+    ],
+    document: { kind: 'decision_log', path: '.scratch/release/specs/entscheidungen.md' }
   },
   quiz: {
     title: 'Agentenwissen',

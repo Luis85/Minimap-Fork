@@ -205,6 +205,56 @@
       "rule": "invalid_value"
     },
     {
+      "name": "Unbekannte Dokumentart",
+      "content": {
+        "type": "grilling",
+        "document": { "kind": "wiki", "path": "docs/spec.md" },
+        "steps": [{ "id": "a", "question": "A?", "options": [{ "id": "x", "label": "X" }, { "id": "y", "label": "Y" }] }]
+      },
+      "path": "/content/document/kind",
+      "rule": "allowed_value"
+    },
+    {
+      "name": "Ticket außerhalb von issues/",
+      "content": {
+        "type": "grilling",
+        "document": { "kind": "ticket", "path": "docs/notes.md" },
+        "steps": [{ "id": "a", "question": "A?", "options": [{ "id": "x", "label": "X" }, { "id": "y", "label": "Y" }] }]
+      },
+      "path": "/content/document/path",
+      "rule": "invalid_value"
+    },
+    {
+      "name": "Konfiguration von Claude Code",
+      "content": {
+        "type": "grilling",
+        "document": { "kind": "config", "path": ".mcp.json", "pointer": "/mcpServers" },
+        "steps": [{ "id": "a", "question": "A?", "options": [{ "id": "x", "label": "X" }, { "id": "y", "label": "Y" }] }]
+      },
+      "path": "/content/document/path",
+      "rule": "invalid_value"
+    },
+    {
+      "name": "Konfiguration ohne Stelle",
+      "content": {
+        "type": "grilling",
+        "document": { "kind": "config", "path": ".minimap/release.json" },
+        "steps": [{ "id": "a", "question": "A?", "options": [{ "id": "x", "label": "X" }, { "id": "y", "label": "Y" }] }]
+      },
+      "path": "/content/document/pointer",
+      "rule": "invalid_value"
+    },
+    {
+      "name": "Stelle ohne führenden Schrägstrich",
+      "content": {
+        "type": "grilling",
+        "document": { "kind": "config", "path": ".minimap/release.json", "pointer": "release" },
+        "steps": [{ "id": "a", "question": "A?", "options": [{ "id": "x", "label": "X" }, { "id": "y", "label": "Y" }] }]
+      },
+      "path": "/content/document/pointer",
+      "rule": "pattern"
+    },
+    {
       "name": "fremdes Feld",
       "content": {
         "type": "grilling",
