@@ -5,7 +5,8 @@
  * Konfiguration und Entscheidungsprotokoll (`document-target.ts`).
  *
  * - Quelle und Ziel baut `document-drafts.ts` aus der gesendeten Antwort der gezeigten Fassung, nie aus einem Entwurf.
- * - Ziel ist ein Pfad relativ zum Arbeitsordner der Session; außerhalb liest und schreibt der Port nicht (`outside`).
+ * - Ziel ist ein Pfad relativ zum Arbeitsordner der Session, ein verknüpftes Ticket relativ zur Umgebung (`target`);
+ *   außerhalb liest und schreibt der Port nicht (`outside`).
  * - `preview` liest nur. `adopt` schreibt nur gegen den Stand, den die Vorschau zeigte (`files.update` mit
  *   `expect`); eine Änderung dazwischen ist `conflict`, ohne zu schreiben, und der Entwurf bleibt: Eine neue Vorschau
  *   zeigt ihn gegen den neuen Stand. Steht er schon so da, schreibt es nichts: Eine Wiederholung legt keinen zweiten
@@ -15,6 +16,7 @@
 import type { AdoptionDone, AdoptionPreview } from '../../shared/interactions/document-draft'
 import { draftedText } from '../../shared/interactions/document-draft'
 import type { Interaction } from '../../shared/interactions/interaction'
+import type { LinkTarget } from '../../shared/interactions/links'
 import { refuse } from '../../shared/interactions/reasons'
 import type { RecordWords } from '../../shared/interactions/quick/grilling-summary'
 import { lineDiff } from '../../shared/util/line-diff'
@@ -46,7 +48,8 @@ function afterOf(text: string | undefined, { draft }: PlacedDraft): string | Dra
 }
 
 export function createDocumentAdoption({ files, words }: AdoptionParts) {
-  const placed = (interaction: Interaction, version: number) => draftOf(interaction, version, { record: words() })
+  const placed = (interaction: Interaction, version: number, link: LinkTarget | undefined) =>
+    draftOf(interaction, version, { record: words() }, link)
 
   /** Der Text der Datei; `undefined`, wenn sie fehlt. */
   async function textOf({
@@ -59,8 +62,12 @@ export function createDocumentAdoption({ files, words }: AdoptionParts) {
   }
 
   /** Die Änderungsvorschau: Art, Ziel, Fassung und der Diff vom gelesenen Stand zum Stand mit Entwurf. Liest nur. */
-  async function preview(interaction: Interaction, version: number): Promise<AdoptionPreview | DraftRefusal> {
-    const plan = placed(interaction, version)
+  async function preview(
+    interaction: Interaction,
+    version: number,
+    link?: LinkTarget
+  ): Promise<AdoptionPreview | DraftRefusal> {
+    const plan = placed(interaction, version, link)
     if ('reason' in plan) return plan
     const read = await textOf(plan)
     if ('reason' in read) return read
@@ -82,9 +89,9 @@ export function createDocumentAdoption({ files, words }: AdoptionParts) {
    */
   async function adopt(
     interaction: Interaction,
-    { version, fileVersion }: { version: number; fileVersion: string | null }
+    { version, fileVersion, target }: { version: number; fileVersion: string | null; target?: LinkTarget | undefined }
   ): Promise<AdoptionDone | DraftRefusal> {
-    const plan = placed(interaction, version)
+    const plan = placed(interaction, version, target)
     if ('reason' in plan) return plan
     const current = await textOf(plan)
     if ('reason' in current) return current

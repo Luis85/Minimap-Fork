@@ -14,6 +14,7 @@ import { c4ModelSchema } from '../interactions/c4/model'
 import { jsonLength } from '../interactions/canonical-json'
 import { FRAME_ACTIONS, type SentAnswer } from '../interactions/custom-page'
 import { DOCUMENT_KINDS } from '../interactions/document-target'
+import { linkTargetSchema } from '../interactions/links'
 import { GUEST_ENDS, NEXT_VERSION_STEPS, type FrameItem } from '../interactions/frame'
 import { counterSchema, interactionEventIdSchema, interactionIdSchema, localIdSchema } from '../interactions/ids'
 import { INTERACTION_STATES, MAIN_ACTION_MAX } from '../interactions/interaction'
@@ -263,10 +264,15 @@ export const interactions = {
    * Die Änderungsvorschau der Übernahme einer beantworteten Frage in ihr Dokument (Ticket 16, 38, Q45): Art und Ziel,
    * die Fassung der Frage, gelesener Stand (`null`: die Datei entsteht neu), Diff und ob der Entwurf schon so
    * dasteht. Liest nur; ohne gesendete Antwort der Fassung `conflict`, ohne Dokument `unsupported`, ein gesperrtes
-   * Ziel `unauthorized`.
+   * Ziel `unauthorized`. Mit `target` in ein verknüpftes Ticket statt in das Dokument des Inhalts (Ticket 19, 38);
+   * ein Feature ist `unsupported`.
    */
   adoptionPreview: request('interactions.adoption-preview', {
-    in: v.object({ interactionId: interactionIdSchema, version: counterSchema }),
+    in: v.object({
+      interactionId: interactionIdSchema,
+      version: counterSchema,
+      target: v.exactOptional(linkTargetSchema)
+    }),
     out: v.union([
       v.object({
         kind: v.picklist(DOCUMENT_KINDS),
@@ -315,10 +321,16 @@ export const interactions = {
   }),
   /**
    * Übernimmt die Runde nach der Vorschau (Ticket 16): schreibt nur gegen `fileVersion` der gezeigten Vorschau, sonst
-   * `conflict` ohne zu schreiben. Steht der Abschnitt schon so da, schreibt es nichts (`written: false`).
+   * `conflict` ohne zu schreiben. Steht der Abschnitt schon so da, schreibt es nichts (`written: false`). `target`
+   * wie bei der Vorschau.
    */
   adopt: request('interactions.adopt', {
-    in: v.object({ interactionId: interactionIdSchema, version: counterSchema, fileVersion: v.nullable(text(200)) }),
+    in: v.object({
+      interactionId: interactionIdSchema,
+      version: counterSchema,
+      fileVersion: v.nullable(text(200)),
+      target: v.exactOptional(linkTargetSchema)
+    }),
     out: v.union([v.object({ written: v.boolean() }), refused])
   }),
   /** Die gemerkten Fassungen einer Frage, die neueste zuerst (Ticket 17, Q34); liest nur. */

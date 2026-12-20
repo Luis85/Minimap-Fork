@@ -2,8 +2,8 @@
  * Verknüpfungen einer Interaktion mit Feature und Ticket (agent-driven-interactions/19, Q44): automatisch über die
  * Session, die sie anlegte (hängt die Session an einem Ticket oder Feature, `sessions:` im Frontmatter, hängt die
  * Interaktion dort mit), und von Hand im App-Rahmen. Eine Verknüpfung von Hand steht in den App-Daten
- * (`interaction-links.json`), nie in Ticket oder `spec.md`: Die Dateien des Projekts bleiben unverändert; Schreiben
- * ins Projekt folgt in Ticket 38.
+ * (`interaction-links.json`), nie in Ticket oder `spec.md`: Die Dateien des Projekts bleiben unverändert. Schreiben
+ * ins Projekt ist die geprüfte Übernahme (Ticket 38), die ein verknüpftes Ticket als Ziel anbietet.
  *
  * Ein Ticket heißt nach seinem Pfad relativ zur Umgebung (wie `Ticket.path`), ein Feature nach seinem Ordnernamen
  * (`Feature.id`). Ob es das Ziel gibt, entscheidet die Oberfläche beim Zeigen; ein verschwundenes Ziel bleibt als

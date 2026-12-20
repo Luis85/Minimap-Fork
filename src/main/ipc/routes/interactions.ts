@@ -91,9 +91,9 @@ export function routeInteractions(router: AppRouter, parts: InteractionRoutePart
     thawGuest: ({ interactionId }, sender) => frame.thawGuest(sender, interactionId),
     confirmRequest: ({ interactionId, ...confirm }, sender) =>
       mine(sender, interactionId) ? frame.confirmRequest(sender, interactionId, confirm) : refuse('unauthorized'),
-    adoptionPreview: ({ interactionId, version }, sender) => {
+    adoptionPreview: ({ interactionId, version, target }, sender) => {
       const interaction = ownOf(sender, interactionId)
-      return interaction ? parts.adoption.preview(interaction, version) : refuse('unauthorized')
+      return interaction ? parts.adoption.preview(interaction, version, target) : refuse('unauthorized')
     },
     adopt: ({ interactionId, ...confirm }, sender) => {
       const interaction = ownOf(sender, interactionId)

@@ -5,15 +5,25 @@
  * Schritten, Antworten und Katalogwörtern (`grilling-summary.ts`), eine Konfiguration die Werte der aktiven Antworten.
  * Weitere Quellen (Bericht 31, ADR 53, Stil 48) kommen als eigener Eintrag in `DRAFT_SOURCES` dazu.
  *
+ * Statt des Dokuments, das der Inhalt nennt, darf der Nutzer ein verknüpftes Ticket wählen (Ticket 19, 38): Dessen
+ * Pfad gilt relativ zur Umgebung wie auf dem Board, nicht zum Arbeitsordner des Laufs. Ein Feature ist kein Ziel.
+ *
  * Das Ziel prüft die Quelle hier erneut (sicherheit.md): Art, Pfad und Sperrliste aus `document-target.ts`, auch
  * wenn der Inhalt schon beim Anlegen geprüft wurde.
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
 import type { DocumentDraft } from '../../shared/interactions/document-draft'
-import { fitsDocument, kindOf, lockedTarget } from '../../shared/interactions/document-target'
+import {
+  fitsDocument,
+  kindOf,
+  documentTargetSchema,
+  lockedTarget,
+  type DocumentTarget
+} from '../../shared/interactions/document-target'
 import { frameQuestionOf } from '../../shared/interactions/frame-question'
 import type { Interaction } from '../../shared/interactions/interaction'
+import type { LinkTarget } from '../../shared/interactions/links'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import { grillingAnswersOf } from '../../shared/interactions/quick/grilling'
 import { grillingRecordOf, grillingValuesOf, type RecordWords } from '../../shared/interactions/quick/grilling-summary'
@@ -31,21 +41,25 @@ export interface DraftWords {
   record: RecordWords
 }
 
-/** Eine Quelle: ihr Entwurf, ein Grund, oder `undefined`, wenn die Frage nicht zu ihr gehört. */
+/**
+ * Eine Quelle: ihr Entwurf, ein Grund, oder `undefined`, wenn die Frage nicht zu ihr gehört. `target` ersetzt das
+ * Ziel aus dem Inhalt, wenn der Nutzer ein verknüpftes Ticket gewählt hat.
+ */
 type DraftSource = (
   interaction: Interaction,
   version: number,
-  words: DraftWords
+  words: DraftWords,
+  target: DocumentTarget | undefined
 ) => DocumentDraft | DraftRefusal | undefined
 
 /** Der Arbeitsordner aus dem gespeicherten Besitzer einer Frage, als Wurzel des Ports. */
 const rootSchema = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
 
 /** Die beantwortete Fragerunde mit Dokument (Ticket 16, 38). */
-const grillingDraft: DraftSource = (interaction, version, words) => {
+const grillingDraft: DraftSource = (interaction, version, words, target) => {
   const frame = frameQuestionOf(interaction)?.grilling
   if (!frame) return undefined
-  const document = frame.document
+  const document = target ?? frame.document
   if (!document) return refuse('unsupported')
   const sent = interaction.events.findLast((event) => event.version === version && event.kind === 'answer')
   const answers = sent && grillingAnswersOf(sent.payload)
@@ -67,17 +81,41 @@ function targetProblem(draft: DocumentDraft): DraftRefusal | undefined {
   return fitsDocument(draft.kind, draft.path) ? undefined : refuse('unsupported', '/document/path')
 }
 
-/** Der Entwurf der gezeigten Fassung samt Ordner; eine andere Fassung als die gezeigte ist `conflict`. */
-export function draftOf(interaction: Interaction, version: number, words: DraftWords): PlacedDraft | DraftRefusal {
+/** Das verknüpfte Ticket als Ziel; `null` für ein Feature oder einen Pfad, der kein Ticket ist. */
+function linkedTicket(link: LinkTarget): DocumentTarget | null {
+  if (link.kind !== 'ticket') return null
+  const read = v.safeParse(documentTargetSchema, { kind: 'ticket', path: link.path })
+  return read.success ? read.output : null
+}
+
+/** Der Arbeitsordner der Frage; für ein verknüpftes Ticket die Umgebung. */
+function rootOf(interaction: Interaction, linked: boolean): PlacedDraft['root'] | undefined {
+  const { environmentId, workdir } = interaction.owner
+  const root = v.safeParse(rootSchema, linked ? environmentId : (workdir ?? environmentId))
+  return root.success ? root.output : undefined
+}
+
+/**
+ * Der Entwurf der gezeigten Fassung samt Ordner; eine andere Fassung als die gezeigte ist `conflict`. Mit `link` in
+ * das verknüpfte Ticket statt in das Dokument des Inhalts.
+ */
+export function draftOf(
+  interaction: Interaction,
+  version: number,
+  words: DraftWords,
+  link?: LinkTarget
+): PlacedDraft | DraftRefusal {
   if (interaction.version !== version) return refuse('conflict', '/version')
+  const target = link && linkedTicket(link)
+  if (target === null) return refuse('unsupported', '/target')
   const draft = DRAFT_SOURCES.reduce<DocumentDraft | DraftRefusal | undefined>(
-    (found, source) => found ?? source(interaction, version, words),
+    (found, source) => found ?? source(interaction, version, words, target),
     undefined
   )
   if (!draft) return refuse('unsupported')
   if ('reason' in draft) return draft
   const problem = targetProblem(draft)
   if (problem) return problem
-  const root = v.safeParse(rootSchema, interaction.owner.workdir ?? interaction.owner.environmentId)
-  return root.success ? { root: root.output, draft } : refuse('unavailable')
+  const root = rootOf(interaction, link !== undefined)
+  return root ? { root, draft } : refuse('unavailable')
 }

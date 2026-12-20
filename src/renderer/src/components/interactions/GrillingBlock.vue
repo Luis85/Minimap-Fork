@@ -14,7 +14,7 @@ import { answersOfValues, roundViewOf } from '../../interactions/grilling-view'
 import { titleOf } from '../../sessions/status'
 import { useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
-import GrillingAdoption from './GrillingAdoption.vue'
+import GrillingAdoptions from './GrillingAdoptions.vue'
 import GrillingGuide from './GrillingGuide.vue'
 import GrillingOverview from './GrillingOverview.vue'
 import GrillingSummary from './GrillingSummary.vue'
@@ -48,12 +48,7 @@ const research = (stepId: string): Promise<boolean> => store.research(props.item
   <div v-if="view" class="grilling" data-test="block-grilling">
     <template v-if="sent">
       <GrillingSummary :frame="view.frame" :answers="sent" />
-      <GrillingAdoption
-        v-if="view.frame.document"
-        :item="item"
-        :kind="view.frame.document.kind ?? 'spec'"
-        :path="view.frame.document.path"
-      />
+      <GrillingAdoptions :item="item" :frame="view.frame" />
     </template>
     <GrillingGuide
       v-else-if="view.round.current"

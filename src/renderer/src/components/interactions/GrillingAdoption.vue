@@ -8,17 +8,22 @@
 import { computed } from 'vue'
 import type { DocumentKind } from '../../../../shared/interactions/document-target'
 import type { FrameItem } from '../../../../shared/interactions/frame'
+import type { LinkTarget } from '../../../../shared/interactions/links'
 import { useGrillingAdoption } from '../../composables/use-grilling-adoption'
 import { useMessages } from '../../composables/use-i18n'
 import { adoptionProblemWord } from '../../interactions/adoption-view'
 import DiffBody from '../ui/DiffBody.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 
-const props = defineProps<{ item: FrameItem; kind: DocumentKind; path: string }>()
+/** `link`: das verknüpfte Ticket als Ziel statt des Dokuments aus dem Inhalt (Ticket 38). */
+const props = defineProps<{ item: FrameItem; kind: DocumentKind; path: string; link?: LinkTarget | undefined }>()
 
 const t = useMessages()
 const words = computed(() => t.value.interactions.adoption)
-const { phase, preview, problem, written, review, cancel, confirm } = useGrillingAdoption(() => props.item)
+const { phase, preview, problem, written, review, cancel, confirm } = useGrillingAdoption(
+  () => props.item,
+  () => props.link
+)
 
 const status = computed(() => {
   if (phase.value !== 'done') return undefined
@@ -28,7 +33,7 @@ const shown = computed(() => (phase.value === 'review' || phase.value === 'writi
 </script>
 
 <template>
-  <section class="adoption" :aria-label="words.kinds[kind]" data-test="grilling-adoption">
+  <section class="adoption" :aria-label="words.kinds[kind]" :data-path="path" data-test="grilling-adoption">
     <div class="head">
       <span class="label">{{ words.kinds[kind] }}</span>
       <code class="path" dir="ltr">{{ path }}</code>

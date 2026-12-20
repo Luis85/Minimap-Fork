@@ -10,6 +10,7 @@ import { interactions } from '@src/shared/contract/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
 import { grillingFrameSchema } from '@src/shared/interactions/quick/grilling-steps'
 import { lineDiff } from '@src/shared/util/line-diff'
+import { useInteractionLinksStore } from '@src/renderer/src/stores/interaction-links'
 import { createFakeApi } from '@tests/unit/fake-api'
 import { mountWithApp } from '@tests/unit/mount'
 import { sid } from '@tests/fakes/session-id'
@@ -123,5 +124,23 @@ describe('Fragerunde nach dem Senden', () => {
     api.answer(interactions.adoptionPreview, () => ({ ...preview('v1', ''), fileVersion: null }))
     await click('adoption-review')
     expect(wrapper.get('[data-test="adoption-version"]').text()).toBe('Aus Version 1 · Neue Datei')
+  })
+
+  // Ticket 19, 38: Ein verknüpftes Ticket ist ein weiteres Ziel mit eigener Vorschau.
+  it('bietet ein verknüpftes Ticket als eigenes Ziel an und fragt dessen Vorschau ab', async () => {
+    const ticket = '.scratch/release/issues/07-pilot.md'
+    const { wrapper, api } = mountBlock()
+    useInteractionLinksStore().manual = { i16: [{ kind: 'ticket', path: ticket }] }
+    await flushPromises()
+    const sections = wrapper.findAll('[data-test="grilling-adoption"]')
+    expect(sections.map((section) => section.attributes('data-path'))).toEqual(['docs/spec.md', ticket])
+    expect(sections[1]!.attributes('aria-label')).toBe('Ticket')
+    await sections[1]!.get('[data-test="adoption-review"]').trigger('click')
+    await flushPromises()
+    expect(api.interactions.adoptionPreview).toHaveBeenLastCalledWith({
+      interactionId: 'i16',
+      version: 1,
+      target: { kind: 'ticket', path: ticket }
+    })
   })
 })

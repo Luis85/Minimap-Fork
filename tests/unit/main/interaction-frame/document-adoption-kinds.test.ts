@@ -161,3 +161,42 @@ describe('Gesperrte und unpassende Ziele', () => {
     expect(files.contents().size).toBe(0)
   })
 })
+
+// Ticket 19, 38: Statt des Dokuments aus dem Inhalt wählt der Nutzer ein verknüpftes Ticket als Ziel.
+describe('Übernahme in ein verknüpftes Ticket', () => {
+  const SPEC = 'docs/spec.md'
+  const TICKET = '.scratch/release/issues/07-pilot.md'
+
+  async function linkedRound() {
+    const files = memoryFiles({ [SPEC]: '# Spezifikation\n', [TICKET]: '# 07: Pilot\n\n## Comments\n' })
+    const round = await answeredRound(ENV, { path: SPEC }, files, pilot, pilotAnswers)
+    const text = (path: string) => decoder.decode(files.contents().get(path))
+    return { ...round, text }
+  }
+
+  it('schreibt nach Vorschau in das Ticket und lässt die Spezifikation, wie sie ist', async () => {
+    const app = await linkedRound()
+    const target = { kind: 'ticket' as const, path: TICKET }
+    const preview = await app.adoption.preview(app.interaction(), 1, target)
+    if ('reason' in preview) throw new Error(preview.reason)
+    expect(preview).toMatchObject({ kind: 'ticket', path: TICKET, version: 1, adopted: false })
+    const confirm = { version: 1, fileVersion: preview.fileVersion, target }
+    expect(await app.adoption.adopt(app.interaction(), confirm)).toEqual({ written: true })
+    expect(await app.adoption.adopt(app.interaction(), confirm)).toEqual({ written: false })
+    expect(app.text(TICKET).match(/<!-- minimap:interaction:i1 -->/g)).toHaveLength(1)
+    expect(app.text(SPEC)).toBe('# Spezifikation\n')
+  })
+
+  it('nimmt weder ein Feature noch einen Pfad, der kein Ticket ist', async () => {
+    const app = await linkedRound()
+    expect(await app.adoption.preview(app.interaction(), 1, { kind: 'feature', feature: 'release' })).toEqual({
+      reason: 'unsupported',
+      path: '/target'
+    })
+    const fake = { kind: 'ticket' as const, path: '.claude/issues/01-x.md' }
+    expect(await app.adoption.adopt(app.interaction(), { version: 1, fileVersion: null, target: fake })).toEqual({
+      reason: 'unsupported',
+      path: '/target'
+    })
+  })
+})
