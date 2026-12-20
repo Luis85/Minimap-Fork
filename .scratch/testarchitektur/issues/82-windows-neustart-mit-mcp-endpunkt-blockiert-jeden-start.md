@@ -32,11 +32,11 @@ Mit eingeschaltetem Endpunkt endet die App unter Windows wie ohne ihn: der Proze
 
 ## Abnahmekriterien
 
-- [ ] Ein Test zeigt unter Windows: Mit `mcpEndpointAutoStart: true` endet der Hauptprozess beim Beenden, und der nächste Start bekommt die Sperre auf das Profil; er scheitert vor der Änderung.
+- [x] Ein Test zeigt unter Windows: Mit `mcpEndpointAutoStart: true` endet der Hauptprozess beim Beenden, und der nächste Start bekommt die Sperre auf das Profil; er scheitert vor der Änderung.
   - Prüfung: critical · E2E-Eigenschaft unter Windows · manual
 - [ ] Die Schritte zum Nachstellen zeigen den Fehler nicht mehr; der Windows-Teil der Gruppe fake läuft im Flake-Lauf in allen Durchgängen ohne `Process failed to launch!`.
   - Prüfung: critical · Link auf den grünen Lauf unter `## Comments` · manual
-- [ ] Keine neue Quarantäne, keine gelockerte Wartezeit.
+- [x] Keine neue Quarantäne, keine gelockerte Wartezeit.
   - Prüfung: standard · Diff von `tests/e2e` · manual
 
 ## Comments
@@ -48,3 +48,8 @@ Mit eingeschaltetem Endpunkt endet die App unter Windows wie ohne ihn: der Proze
   - Behoben in `src/main/app/quit-flow.ts`: Das letzte `app.quit()` kommt per `setTimeout(quit, 0)`. Test `tests/unit/main/app/quit-flow.deferred.test.ts` (scheitert ohne die Änderung); `quit-flow.test.ts` wartet im Fall mit dem hängenden Schritt einen Timer länger.
   - Mit der Änderung enden 5 von 5 Neustarts mit Endpunkt von selbst (5 bis 38 s), vorher 0 von 4 binnen 120 s.
   - Noch offen, getrennt davon: Auf diesem Rechner (unter Last mehrerer Sessions) braucht das Ende des Prozesses nach `quit` unter Windows 3 bis 60 s, auch ohne Endpunkt; Playwright wartet zusätzlich auf den crashpad-handler. Damit reißt `mcp-endpunkt-endet-mit-der-app.e2e.mjs` lokal sein Zeitbudget von 45 s (zwei Neustarts mit je 15 s Grenze). In der CI unter Windows enden Neustarts anderer Fälle binnen 15 s; der Lauf von PR #264 zeigt, ob das hier auch reicht.
+- 2026-12-20: Korrektur zum Kommentar vom 2026-12-19: Der Lauf von PR #264 zeigt nichts dazu, denn die Windows-E2E laufen im Pull Request nur mit dem Label `alle-systeme` (ADR 0023); AGENTS.md sagte anderes (korrigiert in testarchitektur/86).
+  - Von Hand auf `main` (`5ff8708a3`, mit der Änderung), Electron E2E mit `systeme: alle`, [Lauf 50564005922](https://github.com/MichaelKayos/Minimap/actions/runs/50564005922): „Windows / Electron“ in allen drei Teilen grün, darin `mcp-endpunkt-endet-mit-der-app.e2e.mjs`. Vor der Änderung scheiterte der Fall lokal 4 von 4.
+  - Die langsamen Enden lokal (5 bis 38 s) kamen von Last durch meine parallelen Läufe, nicht vom Produkt: Ohne Playwright endet die App nach dem Schließen in 0,3 bis 0,8 s mit Endpunkt und 2,7 s ohne (je 5 von 5), mit Playwright ohne Testlauf in 0,2 s, im Testlauf je Neustart in 0,2 s. Danach lief der Fall lokal 3 von 3 grün, ohne hartes Beenden.
+  - `tests/e2e`: keine Quarantäne, keine gelockerte Frist; die Grenze von 15 s bleibt, danach beendet die Testumgebung den Prozessbaum hart.
+  - Offen: das zweite Kriterium. Flake-Lauf mit drei Durchgängen gestartet ([Lauf 50567717335](https://github.com/MichaelKayos/Minimap/actions/runs/50567717335)).

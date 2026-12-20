@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { byRole, expect, find, inPage, Key, keys, restartApp, test, waitUntil, e2eRoot } from '../support/harness.mjs'
 import { host } from '../support/driver.mjs'
 import { openProject } from '../support/project-window.mjs'
+import { expectMainError } from '../support/logged-errors.mjs'
 
 const claudeDir = join(e2eRoot, 'claude')
 
@@ -137,6 +138,8 @@ test.describe('Mit einer Session arbeiten › Terminal ohne mitgeliefertes ConPT
             return lines.join('\n')
           })
         )
+      // Der Fall löst die Meldung absichtlich aus; sonst ließe die Fehlerprüfung (testarchitektur/75) ihn scheitern.
+      expectMainError({ operation: 'Mitgeliefertes ConPTY fehlt' })
       // Der Helfer prüft beim ersten Terminal und merkt es sich: Die Datei fehlt
       // darum schon beim Start der App.
       process.env.MINIMAP_E2E_HIDE_CONPTY = '1'
