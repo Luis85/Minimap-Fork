@@ -70,6 +70,8 @@ export const APP_FILES = {
   interactionPins: 'interaction-pins.json',
   /** Persönliche und Projektvorlagen der Interaktionen, bereinigt gespeichert (agent-driven-interactions/23, Q41). */
   interactionTemplates: 'interaction-templates.json',
+  /** Definitionen eigener Komponenten je Umgebung, unveränderlich je Version (agent-driven-interactions/59, E12). */
+  interactionComponents: 'interaction-components.json',
   /** Vertrauen je Ordner in seine Erweiterungen, mit Hash je Erweiterung (erweiterungen/11, Q7). */
   extensionTrust: 'extension-trust.json',
   /** Die Grants der Werkzeuge „extensions“: welche Erweiterung welcher Umgebung eine Session baut (erweiterungen/17). */

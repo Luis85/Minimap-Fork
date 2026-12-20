@@ -1,6 +1,6 @@
 /**
  * Der MCP-Server `minimap-interactions` (Q6, Q22, vertrag.md, Kernwerkzeuge):
- * Name, die acht Kernwerkzeuge, die drei des Katalogs (13) und get_docs (14), ihre Eingaben als Valibot-Schemas, die Datei
+ * Name, die acht Kernwerkzeuge, die drei des Katalogs (13), get_docs (14) und define_component (59), ihre Eingaben als Valibot-Schemas, die Datei
  * für `--mcp-config`, die Schalter für `claude` und die Nachrichten zwischen
  * dem MCP-Prozess und dem Gateway im Hauptprozess. Rein, ohne Dateisystem.
  *
@@ -16,6 +16,10 @@ import { publicationReportSchema } from './publication-report'
 import { INPUT_RULES, INTERACTION_REASONS } from './reasons'
 import { TEMPLATE_GOALS, TEMPLATE_SCOPES } from './templates/template'
 import { DOC_PATHS } from './docs/paths'
+import { componentDefinitionSchema } from './components/definition'
+
+/** Was list_templates und get_template lesen: Vorlagen (Standard) oder Definitionen eigener Komponenten (59). */
+const CATALOG_KINDS = ['template', 'component'] as const
 
 /** Der Name des Servers in der Konfiguration und im Werkzeugnamen; Claude nennt die Werkzeuge `mcp__<Server>__<Werkzeug>`. */
 export const INTERACTIONS_SERVER = 'minimap-interactions'
@@ -35,7 +39,9 @@ export const INTERACTION_TOOLS = [
   'get_template',
   'create_from_template',
   // Dokumentation und Skill (agent-driven-interactions/14, Q70): angehängt wie der Katalog.
-  'get_docs'
+  'get_docs',
+  // Eigene Komponenten prüfen und speichern (agent-driven-interactions/59, E12, Q90): angehängt wie der Katalog.
+  'define_component'
 ] as const
 
 export type InteractionTool = (typeof INTERACTION_TOOLS)[number]
@@ -129,9 +135,14 @@ export const interactionInputSchemas = {
     query: v.optional(v.pipe(v.string(), v.maxLength(200))),
     goal: v.optional(v.picklist(TEMPLATE_GOALS)),
     scope: v.optional(v.picklist(TEMPLATE_SCOPES)),
-    majorVersion: v.optional(counterSchema)
+    majorVersion: v.optional(counterSchema),
+    kind: v.optional(v.picklist(CATALOG_KINDS))
   }),
-  get_template: v.strictObject({ id: localIdSchema, version: counterSchema }),
+  get_template: v.strictObject({
+    id: localIdSchema,
+    version: counterSchema,
+    kind: v.optional(v.picklist(CATALOG_KINDS))
+  }),
   create_from_template: v.strictObject({
     requestKey: requestKeySchema,
     id: localIdSchema,
@@ -139,7 +150,12 @@ export const interactionInputSchemas = {
     data: v.optional(v.record(v.string(), v.unknown())),
     waitMs: v.optional(waitMsSchema)
   }),
-  get_docs: v.strictObject({ path: v.optional(v.picklist(DOC_PATHS)), majorVersion: v.optional(counterSchema) })
+  get_docs: v.strictObject({ path: v.optional(v.picklist(DOC_PATHS)), majorVersion: v.optional(counterSchema) }),
+  define_component: v.strictObject({
+    requestKey: requestKeySchema,
+    action: v.picklist(['validate', 'save']),
+    definition: componentDefinitionSchema
+  })
 } as const satisfies Record<InteractionTool, v.GenericSchema>
 
 export type InteractionInput<T extends InteractionTool> = v.InferOutput<(typeof interactionInputSchemas)[T]>
@@ -160,7 +176,8 @@ export const interactionRequestSchema = v.variant('tool', [
   call('list_templates'),
   call('get_template'),
   call('create_from_template'),
-  call('get_docs')
+  call('get_docs'),
+  call('define_component')
 ])
 
 export type InteractionRequest = v.InferOutput<typeof interactionRequestSchema>

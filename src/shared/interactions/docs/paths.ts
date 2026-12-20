@@ -14,11 +14,22 @@ import { QUICK_TYPE_NAMES } from '../quick'
  * 9: Übernahme der Fragerunde in Ticket, ADR, Konfiguration und Entscheidungsprotokoll (`document.kind`, 38);
  * 12: report mit `rechecked`, `ticket` und dem Ereignis request report_ticket (31);
  * 15: Kurztyp adr mit Modellstand und ADR-Datei (53);
- * 16: eigene Vorlagen mit Herkunft personal, project und team in security (23).
+ * 16: eigene Vorlagen mit Herkunft personal, project und team in security (23);
+ * 21: eigene Komponenten mit define_component unter `definitions` (59).
  */
-export const DOCS_VERSION = 16
+export const DOCS_VERSION = 21
 
-export const DOC_TOPICS = ['index', 'quickstart', 'events', 'components', 'security', 'examples', 'skill'] as const
+export const DOC_TOPICS = [
+  'index',
+  'quickstart',
+  'events',
+  'components',
+  'security',
+  'examples',
+  'skill',
+  // Eigene Komponenten (59): angehängt, damit die Themen ihre Stellen behalten.
+  'definitions'
+] as const
 export type DocTopic = (typeof DOC_TOPICS)[number]
 
 /** Alle Pfade, die get_docs kennt: die Themen, je registriertem Kurztyp `quick/<typ>`, je Stufe `examples/<stufe>`. */
@@ -31,9 +42,12 @@ export const DOC_PATHS: readonly string[] = [
 /**
  * Wo ein Agent nachliest, wenn create_interaction oder update_interaction seinen Inhalt abweist (46,
  * specs/mcp/README.md „Toolfehler … "docs":"quick/matrix"“): `quick/<typ>` je Kurztyp, `examples/custom` für eine
- * eigene Seite; sonst keiner. Liest vom Aufruf nur `content.type`, nie einen anderen Wert.
+ * eigene Seite, `definitions` für define_component; sonst keiner. Liest vom Aufruf nur `content.type`, nie einen
+ * anderen Wert.
  */
 export function docsPathOf(tool: string, input: unknown, refusal: { reason: string; path?: string }) {
+  // Eine abgewiesene Definition (59) steht unter `definitions`, auch ein Versionskonflikt.
+  if (tool === 'define_component') return refusal.path?.startsWith('/definition') ? 'definitions' : undefined
   if (tool !== 'create_interaction' && tool !== 'update_interaction') return undefined
   if (refusal.reason !== 'invalid_input') return undefined
   if (!refusal.path?.startsWith('/content') && !refusal.path?.startsWith('/schema')) return undefined
