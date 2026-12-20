@@ -1,6 +1,6 @@
 /**
- * Adapter „Lokale Tür“, Seite der App (agenten-zugriff/16, Nachtrag zu ADR 0024): lauscht mit `node:net` und
- * schreibt die Adresse in die Datei der Tür unter den Nutzerdaten.
+ * Adapter „Lokale Tür“, Seite der App (agenten-zugriff/16, Nachtrag zu ADR 0024): lauscht über `../pipe-lines.ts`
+ * und schreibt die Adresse in die Datei der Tür unter den Nutzerdaten.
  *
  * - **Windows:** eine benannte Pipe `\\.\pipe\minimap-agent-api-<uuid>`, je Start ein neuer zufälliger Name. Node
  *   setzt keine eigene Zugriffsliste; es gilt die Vorgabe von Windows (voller Zugriff für den eigenen Nutzer, System
@@ -12,62 +12,18 @@
  *
  * Wer etwas darf, sagen die Tokens in der Anfrage, nicht die Tür (`src/main/agent-api/door.ts`).
  */
-import { randomUUID } from 'node:crypto'
 import { readFileSync, rmSync } from 'node:fs'
-import { chmod, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
-import { createServer, type Server, type Socket } from 'node:net'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { chmod, mkdir, rename, writeFile } from 'node:fs/promises'
+import { dirname } from 'node:path'
 import { AGENT_DOOR_MAX_LINE } from '../../../shared/agent-api/door-frames'
 import type { AgentDoorAnswer, AgentDoorHost, AgentDoorListener } from '../../ports/agent-api-door'
 import type { PlatformId } from '../../ports/host-platform'
+import { listenForLines } from '../pipe-lines'
 
 interface AgentDoorHostOptions {
   /** Die Datei der Tür (`userData/agent-api/door.json`). */
   file: string
   system: PlatformId
-}
-
-/** Liest Zeilen einer Verbindung, gibt sie nacheinander an `answer` und schreibt jede Antwort als Zeile zurück. */
-function serve(socket: Socket, answer: AgentDoorAnswer): void {
-  let buffer = ''
-  let queue = Promise.resolve()
-  socket.setEncoding('utf8')
-  socket.on('error', () => {})
-  socket.on('data', (chunk: string) => {
-    buffer += chunk
-    if (buffer.length > AGENT_DOOR_MAX_LINE) {
-      socket.destroy()
-      return
-    }
-    for (let at = buffer.indexOf('\n'); at >= 0; at = buffer.indexOf('\n')) {
-      const line = buffer.slice(0, at)
-      buffer = buffer.slice(at + 1)
-      queue = queue
-        .then(() => answer(parsed(line)))
-        .then((reply) => {
-          if (!socket.destroyed) socket.write(`${JSON.stringify(reply)}\n`)
-        })
-        .catch(() => {
-          socket.destroy()
-        })
-    }
-  })
-}
-
-function parsed(line: string): unknown {
-  try {
-    return JSON.parse(line) as unknown
-  } catch {
-    return undefined
-  }
-}
-
-async function listenOn(server: Server, address: string): Promise<boolean> {
-  return new Promise((done) => {
-    server.once('error', () => done(false))
-    server.listen(address, () => done(true))
-  })
 }
 
 /** Windows weist `rename` ab (EPERM, EBUSY), solange ein anderer die Datei gerade liest; dann kurz erneut. */
@@ -112,26 +68,16 @@ function removeDoorFile(file: string, address: string): void {
 export function agentDoorHost({ file, system }: AgentDoorHostOptions): AgentDoorHost {
   return {
     async open(answer): Promise<AgentDoorListener | { reason: 'failed' }> {
-      const sockets = new Set<Socket>()
-      const server = createServer((socket) => {
-        sockets.add(socket)
-        socket.on('close', () => sockets.delete(socket))
-        serve(socket, answer)
+      const listening = await listenForLines({
+        system,
+        pipeName: 'minimap-agent-api',
+        folderPrefix: 'minimap-door',
+        socketName: 'door.sock',
+        maxLine: AGENT_DOOR_MAX_LINE,
+        accept: () => ({ receive: answer })
       })
-      const windows = system === 'win32'
-      const own = windows ? undefined : await mkdtemp(join(tmpdir(), 'minimap-door-')).catch(() => undefined)
-      if (!windows && !own) return { reason: 'failed' }
-      const address = own ? join(own, 'door.sock') : `\\\\.\\pipe\\minimap-agent-api-${randomUUID()}`
-      const close = () => {
-        for (const socket of sockets) socket.destroy()
-        server.close()
-        if (own) void rm(own, { recursive: true, force: true }).catch(() => undefined)
-      }
-      if (!(await listenOn(server, address))) {
-        close()
-        return { reason: 'failed' }
-      }
-      if (own) await chmod(address, 0o600).catch(() => undefined)
+      if (!listening) return { reason: 'failed' }
+      const { address, close } = listening
       if (!(await writeDoorFile(file, address))) {
         close()
         return { reason: 'failed' }
