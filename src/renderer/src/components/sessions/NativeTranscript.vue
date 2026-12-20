@@ -16,7 +16,7 @@ import NativeBlock from './NativeBlock.vue'
 import { inertHtml } from '../../sessions/native-block-view'
 import { useNativeBlockHtml } from '../../composables/use-native-block-html'
 import { reviewTargets, type ReviewTarget } from '../../sessions/native-review-targets'
-import { advanceAnswer, type StreamingAnswer } from '../../sessions/streaming-answer'
+import { answerView, shownAnswer, type ShownAnswer } from '../../sessions/streaming-answer'
 const props = defineProps<{
   mailJobs?: MailJob[] | undefined
   rows: NativeRow[]
@@ -50,20 +50,14 @@ function renderBlock(text: string) {
 
 // Die laufende Antwort zeigt ihre fertigen Blöcke schon gesetzt, den offenen Rest als Klartext
 // (native-agent-sessions/55). Schon gesetzte Blöcke und Nachrichten bei weiteren Textfragmenten nicht erneut parsen.
-type Answer = { text: string; html: string | undefined; language: string; stream?: StreamingAnswer }
-const answers = computed<Map<string, Answer>>((previous) => {
+const answers = computed<Map<string, ShownAnswer>>((previous) => {
   const language = currentLanguage()
-  const result = new Map<string, Answer>()
+  const result = new Map<string, ShownAnswer>()
   for (const row of props.rows) {
-    if (row.kind !== 'assistant') continue
-    const text = props.texts.get(row.id)
+    const text = row.kind === 'assistant' ? props.texts.get(row.id) : undefined
     if (!text) continue
-    const cached = previous?.get(row.id)
-    if (!props.ready && row === props.rows.at(-1)) {
-      const stream = advanceAnswer(cached?.stream, text, language, renderBlock)
-      result.set(row.id, { text, language, stream, html: stream.blocks.join('').trimEnd() || undefined })
-    } else if (cached?.text === text && cached.language === language && !cached.stream) result.set(row.id, cached)
-    else result.set(row.id, { text, language, html: renderBlock(text)?.trimEnd() })
+    const streaming = !props.ready && row === props.rows.at(-1)
+    result.set(row.id, shownAnswer(previous?.get(row.id), { text, language, streaming }, renderBlock))
   }
   return result
 })
@@ -93,8 +87,7 @@ const displayRows = computed(() => {
       text,
       cwd: row.cwd ?? props.cwd,
       fork: canFork(row.id),
-      html: answers.value.get(row.id)?.html,
-      rest: answers.value.get(row.id)?.stream?.rest,
+      ...answerView(answers.value.get(row.id)),
       author: row.kind === 'user' ? t.value.you : props.provider,
       copyLabel: copied.value === row.id ? t.value.copied : t.value.copy
     }

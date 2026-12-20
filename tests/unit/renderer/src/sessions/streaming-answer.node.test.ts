@@ -2,7 +2,12 @@
 // (Klartext). Jede Prüfung spielt Fragmente in fester Folge ab.
 import { describe, expect, it, vi } from 'vitest'
 import { renderMessageMarkdown } from '@src/renderer/src/preview/markdown'
-import { advanceAnswer, type StreamingAnswer } from '@src/renderer/src/sessions/streaming-answer'
+import {
+  advanceAnswer,
+  answerView,
+  shownAnswer,
+  type StreamingAnswer
+} from '@src/renderer/src/sessions/streaming-answer'
 
 const render = (source: string) => renderMessageMarkdown(source, 'de')
 
@@ -141,5 +146,20 @@ describe('Markdown beim Streamen', () => {
     const state = advanceAnswer(undefined, '# Titel\r\n\r\nText', 'de', render)
     expect(html(state)).toBe('<h1>Titel</h1>\n')
     expect(state.rest).toBe('Text')
+  })
+
+  it('setzt die Antwort nach dem Lauf einmal ganz und behält sie bei gleichem Text und gleicher Sprache', () => {
+    const draw = vi.fn(render)
+    const running = shownAnswer(undefined, { text: '# Titel\n\nmehr', language: 'de', streaming: true }, draw)
+    expect(answerView(running)).toEqual({ html: '<h1>Titel</h1>', rest: 'mehr' })
+    const done = shownAnswer(running, { text: '# Titel\n\nmehr', language: 'de', streaming: false }, draw)
+    expect(answerView(done)).toEqual({ html: '<h1>Titel</h1>\n<p>mehr</p>', rest: undefined })
+    expect(shownAnswer(done, { text: '# Titel\n\nmehr', language: 'de', streaming: false }, draw)).toBe(done)
+    expect(draw).toHaveBeenCalledTimes(2)
+    expect(answerView(shownAnswer(undefined, { text: 'ohne', language: 'de', streaming: true }, draw))).toEqual({
+      html: undefined,
+      rest: 'ohne'
+    })
+    expect(answerView(undefined)).toEqual({ html: undefined, rest: undefined })
   })
 })

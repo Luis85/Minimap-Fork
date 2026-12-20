@@ -76,3 +76,34 @@ export function advanceAnswer(
   const finished = done + complete.slice(0, from)
   return { language, done: finished, blocks, rest: source.slice(finished.length).replace(/^(?:[ \t]*\n)+/, '') }
 }
+
+/** Eine Antwort, wie der Verlauf sie zeigt; `stream` nur, solange der Lauf sie schreibt. */
+export interface ShownAnswer {
+  readonly text: string
+  readonly language: string
+  readonly html: string | undefined
+  readonly stream?: StreamingAnswer
+}
+
+/**
+ * Die Darstellung einer Antwort nach neuem Text: beim Streamen der nächste Stand der Zerlegung, danach die ganze
+ * Antwort auf einmal. Eine fertige Antwort mit gleichem Text und gleicher Sprache bleibt, wie sie war.
+ */
+export function shownAnswer(
+  cached: ShownAnswer | undefined,
+  next: { text: string; language: string; streaming: boolean },
+  render: (source: string) => string | undefined
+): ShownAnswer {
+  const { text, language } = next
+  if (next.streaming) {
+    const stream = advanceAnswer(cached?.stream, text, language, render)
+    return { text, language, stream, html: stream.blocks.join('').trimEnd() || undefined }
+  }
+  if (cached?.text === text && cached.language === language && !cached.stream) return cached
+  return { text, language, html: render(text)?.trimEnd() }
+}
+
+/** Was eine Nachricht davon braucht: das gesetzte HTML und beim Streamen den offenen Rest. */
+export function answerView(answer: ShownAnswer | undefined): { html: string | undefined; rest: string | undefined } {
+  return { html: answer?.html, rest: answer?.stream?.rest }
+}
