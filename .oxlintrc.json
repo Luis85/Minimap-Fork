@@ -17,7 +17,8 @@
     "coverage/**",
     ".scratch/**",
     ".claude/worktrees/**",
-    "tests/lint/typbasiert-proben/**"
+    "tests/lint/typbasiert-proben/**",
+    "packages/extension-api/types/**"
   ],
   "rules": {
     "typescript/ban-ts-comment": "error",
