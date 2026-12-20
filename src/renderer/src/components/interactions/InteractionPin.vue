@@ -23,7 +23,7 @@ const saving = ref(false)
 </script>
 
 <template>
-  <div class="pin-actions">
+  <div class="pin-actions control-row">
     <span v-if="kind === 'tool'" class="tool-word" data-test="tool-word">{{ words.tool }}</span>
     <button
       type="button"
@@ -63,13 +63,6 @@ const saving = ref(false)
 </template>
 
 <style scoped>
-.pin-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
 .tool-word {
   font-size: var(--text-s);
   color: var(--muted);

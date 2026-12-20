@@ -13,6 +13,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useInteractionLibraryStore } from '../../stores/interaction-library'
 import AppIcon from '../ui/AppIcon.vue'
 import ModalDialog from '../ui/ModalDialog.vue'
+import TemplateCleanup from './TemplateCleanup.vue'
 
 const props = defineProps<{ item: FrameItem }>()
 const emit = defineEmits<{ close: [] }>()
@@ -28,13 +29,6 @@ const saved = ref<{ id: string; version: number }>()
 const name = ref(props.item.title ?? props.item.question.text ?? '')
 const origin = ref<UserTemplateScope>('personal')
 const ready = computed(() => !!preview.value && !preview.value.blocked && name.value.trim() !== '' && !library.saving)
-
-const keptText = (part: Preview['kept'][number]): string =>
-  part.part === 'type'
-    ? words.value.keptType(part.type)
-    : part.part === 'field'
-      ? words.value.keptField(part.name)
-      : words.value.keptPath(part.path)
 
 onMounted(async () => {
   const read = await api.interactionLibrary.preview({ interactionId: props.item.interactionId })
@@ -72,29 +66,7 @@ async function save(): Promise<void> {
     <p v-if="problem" class="problem" role="alert" data-test="template-problem">
       {{ t.interactions.library.notSaved }}
     </p>
-    <section v-if="preview" class="cleanup" :aria-label="words.cleanup" data-test="cleanup">
-      <h3>{{ words.cleanup }}</h3>
-      <div class="columns">
-        <div>
-          <h4>{{ words.kept }}</h4>
-          <ul data-test="kept">
-            <li v-for="(part, index) in preview.kept" :key="index">{{ keptText(part) }}</li>
-          </ul>
-        </div>
-        <div>
-          <h4>{{ words.removed }}</h4>
-          <ul data-test="removed">
-            <li v-for="part in preview.removed" :key="part.part">
-              {{ words.removedParts[part.part] }}
-              <span v-if="part.count">{{ words.count(part.count) }}</span>
-            </li>
-          </ul>
-        </div>
-      </div>
-      <p v-if="preview.blocked" class="problem" role="status" data-test="embedded-code">
-        {{ words.embeddedCode }} · {{ words.notCleanable }}
-      </p>
-    </section>
+    <TemplateCleanup v-if="preview" :preview="preview" />
     <template v-if="preview && !preview.blocked && !saved">
       <label class="field">
         <span>{{ words.name }}</span>
@@ -130,31 +102,9 @@ async function save(): Promise<void> {
   gap: 8px;
 }
 
-.template-head h2,
-.cleanup h3,
-.cleanup h4 {
-  margin: 0;
-}
-
 .template-head h2 {
+  margin: 0;
   font-size: var(--text-l);
-}
-
-.cleanup {
-  display: grid;
-  gap: 8px;
-}
-
-.columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
-}
-
-.columns ul {
-  margin: 4px 0 0;
-  padding-inline-start: 18px;
-  overflow-wrap: anywhere;
 }
 
 .field {

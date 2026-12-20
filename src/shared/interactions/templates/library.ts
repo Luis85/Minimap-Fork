@@ -45,7 +45,7 @@ const userTemplateSchema = v.strictObject({
   })
 })
 
-export type TemplateCheck =
+type TemplateCheck =
   | { template: InteractionTemplate; report: PublicationReport }
   | Refusal<'invalid_input' | 'unsupported' | 'limit_exceeded' | 'check_failed'>
 

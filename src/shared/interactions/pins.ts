@@ -6,7 +6,7 @@
  */
 import * as v from 'valibot'
 
-export const PIN_KINDS = ['favorite', 'tool'] as const
+const PIN_KINDS = ['favorite', 'tool'] as const
 export type PinKind = (typeof PIN_KINDS)[number]
 
 /** Höchstens so viele angeheftete Interaktionen hält der Speicher. */

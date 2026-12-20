@@ -7,7 +7,7 @@ import type { InteractionMessages } from '../../../shared/i18n/de/interactions'
 import { quickExampleOf } from '../../../shared/interactions/docs/quick-example'
 import { QUICK_TYPE_NAMES, type QuickTypeName } from '../../../shared/interactions/quick'
 
-export interface BlockRow {
+interface BlockRow {
   type: QuickTypeName
   name: string
   /** Die Argumente von create_interaction als JSON. */

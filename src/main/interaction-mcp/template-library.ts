@@ -23,7 +23,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 const FILE = APP_FILES.interactionTemplates
 
 /** Der Ordner der Teamvorlagen im Repository. */
-export const TEAM_FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'templates')
+const TEAM_FOLDER = childEntry(ROOT_ENTRY, '.minimap', 'templates')
 
 /** Die Umgebung des Aufrufers als Wurzel der Dateien; ihr Pfad kommt aus dem Grant oder der Fensterumgebung. */
 const rootSchema = v.pipe(v.string(), v.nonEmpty(), v.brand('AbsolutePath'))
@@ -36,13 +36,13 @@ const rootOf = (environment: string): AbsolutePath | undefined => {
 const MAX_TEAM_BYTES = 256_000
 
 /** Eine Teamdatei, die die Prüfung nicht bestand: ihr Name und der Grund, nie ihr Inhalt. */
-export interface RejectedTemplate {
+interface RejectedTemplate {
   file: string
   reason: Refusal['reason']
   path?: string
 }
 
-export interface LibraryListing {
+interface LibraryListing {
   templates: InteractionTemplate[]
   rejected: RejectedTemplate[]
 }

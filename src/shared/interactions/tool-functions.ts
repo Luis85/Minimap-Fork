@@ -8,7 +8,7 @@
  */
 import type { FrameItem } from './frame'
 
-export const TOOL_FUNCTIONS = [
+const TOOL_FUNCTIONS = [
   'view',
   'draft',
   'learn',

@@ -33,9 +33,9 @@ export const REMOVED_PARTS = [
 export type RemovedPart = (typeof REMOVED_PARTS)[number]
 
 /** Was in der Vorlage bleibt: der Inhaltstyp, jedes ersetzbare Feld und jeder Projektpfad im Inhalt. */
-export type KeptPart = { part: 'type'; type: string } | { part: 'field'; name: string } | { part: 'path'; path: string }
+type KeptPart = { part: 'type'; type: string } | { part: 'field'; name: string } | { part: 'path'; path: string }
 
-export interface CleanPreview {
+interface CleanPreview {
   kept: KeptPart[]
   /** Entfernt, mit Anzahl, wo die Interaktion etwas davon hat (Antworten, Fassungen, requestKeys). */
   removed: { part: RemovedPart; count?: number }[]
@@ -107,7 +107,7 @@ function returnsOf(type: QuickTypeName, purpose: Interaction['purpose']): Templa
   return { kind, fields: COMPONENT_DOCS[type].returns, example: quickExampleOf(type).answer ?? {} }
 }
 
-export interface CleanRequest {
+interface CleanRequest {
   origin: UserTemplateScope
   /** Der Name, den der Nutzer der Vorlage gibt. */
   name: string

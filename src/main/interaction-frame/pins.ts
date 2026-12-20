@@ -10,14 +10,19 @@ import { APP_FILES, type AppData } from '../ports/app-data'
 
 const FILE = APP_FILES.interactionPins
 
+function readSafely(appData: Pick<AppData, 'read'>): unknown {
+  try {
+    return appData.read(FILE)
+  } catch {
+    return undefined
+  }
+}
+
 export function createInteractionPins(appData: Pick<AppData, 'read' | 'update'>) {
-  function stored(): Record<string, unknown> {
-    try {
-      const raw = appData.read(FILE)
-      return isRecord(raw) ? raw : {}
-    } catch {
-      return {}
-    }
+  /** Der gespeicherte Stand; ein unlesbarer gilt als leer. */
+  const stored = (): Record<string, unknown> => {
+    const raw = readSafely(appData)
+    return isRecord(raw) ? raw : {}
   }
 
   /** Die Art je angehefteter Interaktion, nur für die genannten IDs. */
