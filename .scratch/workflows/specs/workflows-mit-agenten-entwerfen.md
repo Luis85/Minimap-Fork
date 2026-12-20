@@ -75,12 +75,12 @@ Stand 20.12.2026 · Entwurf, **nicht gegrillt** (Vorschläge W1–W12, offen bis
 
   - Veröffentlichen, Starten und Löschen sind keine Operationen. Sie bleiben ein Klick des Menschen.
   - Starten kommt erst mit Ticket 25, unter den Regeln für autorisierte Starts.
-- **W8 Ohne App heißt mit eigenen Rechten.**
-  - Ohne laufende App gibt es kein Tor, das Freigaben prüft.
-  - Operationen mit `needsApp: false` arbeiten darum nur auf Dateien des Projektordners, in dem der Aufruf läuft. Sie laufen unter den Rechten des Aufrufers, wie ein Werkzeug im Repository.
-  - Läuft die App, geht derselbe Aufruf durch das Tor, mit Aufrufer und Stufe nach ADR 0034.
-  - Für die schreibenden Operationen gilt die Stufe *Entwerfen*: Sie schreibt nur Entwürfe unter `.minimap/workflows/` und nichts anderes. Eigene Minimap-Agenten haben sie nur nach Freigabe, wie „Sehen“.
-  - Abstimmung mit agenten-zugriff, offene Frage O1.
+- **W8 Zugriffsklasse für Projektdateien, mit und ohne App gleich** (mit agenten-zugriff abgestimmt am 20.12.2026):
+  - Die Operationen `workflows.*` bekommen keine Stufe (Aus, Ansicht, Sehen, Steuern), sondern eine eigene Zugriffsklasse für Werkzeuge im Repository: `access: 'files'` mit Pfadbereich `.minimap/workflows/`.
+  - Das Tor erkennt weiter den Aufrufer und prüft `outside-scope` gegen dessen Projektordner, fragt aber keine Freigabe ab. Ein Aufruf hat damit dieselbe Antwort, ob die App läuft oder nicht.
+  - Schreibende Operationen haben `effect: 'write'` mit dem Pfadbereich der Entwürfe. Eine eigene Stufe „Entwerfen“ gibt es nicht; sie kann später kommen, wenn Freigaben dafür gewünscht sind.
+  - Ohne App führt die CLI (agenten-zugriff/16) Operationen mit `needsApp: false` lokal aus, ohne die lokale Tür.
+  - Den stdio-Server liefert agenten-zugriff/14 nur als Funktion `serveAgentApiOverStdio`. Ein Programm `minimap mcp` in der SEA-CLI ist nicht dort geplant und ist eine Abhängigkeit dieses Plans (Ticket 54).
 - **W9 „Mit Agent entwerfen“.**
   - Im Editor eines Entwurfs startet „Mit Agent entwerfen“ eine Session nach Wahl:
     - ein Minimap-Agent,
@@ -95,7 +95,7 @@ Stand 20.12.2026 · Entwurf, **nicht gegrillt** (Vorschläge W1–W12, offen bis
   - Er liegt nach den Regeln von ADR 0035 als eigener Ordner mit Marker unter `.claude/skills/` und `.agents/skills/`, nur auf Klick. Offene Frage O3.
   - Ohne Minimap-CLI kann ein fremder Agent die BPMN-Datei direkt lesen und schreiben (W4). Dann fehlen ihm nur Bild und Prüfung.
 - **W11 Bild als MCP-Inhalt.**
-  - `workflows.render` liefert am MCP-Gesicht `type: "image"` (PNG, Base64) wie `view.capture` (agenten-zugriff/06).
+  - `workflows.render` liefert am MCP-Gesicht `type: "image"` (PNG, Base64) mit dem geteilten Typ `McpImage` und der Grenze `MCP_REPLY_MAX_BYTES` (4 MiB) aus `src/shared/mcp/tool-content.ts` (agenten-zugriff/06), im Ausgabeschema erklärt wie `view.capture`.
   - An der CLI schreibt es nach `--out <datei>` oder `-`.
   - Die Claude-App und Codex zeigen das Bild dem Modell. Agenten ohne Bildeingang nehmen die Gliederung.
 - **W12 Keine Erklärsätze, Status als Wort.**
@@ -103,7 +103,7 @@ Stand 20.12.2026 · Entwurf, **nicht gegrillt** (Vorschläge W1–W12, offen bis
 
 ## Offene Fragen für das Grilling
 
-- **O1 (mit agenten-zugriff):** Sollen Operationen ohne App wirklich ohne Tor laufen (W8)? Die Alternative ist, dass die CLI ohne App nur lesen darf.
+- **O1:** Zugriffsklasse `files` ohne Freigabe für Lesen und Schreiben von Entwürfen (W8, Empfehlung von agenten-zugriff), oder Schreiben nur nach Freigabe wie „Sehen“? CLI-Fehlercode für `revision-changed`: allgemeine Klasse „1 sonstiges“ oder eine eigene Klasse „Konflikt“?
 - **O2:** Soll Minimap eine WASM-Abhängigkeit (`@resvg/resvg-wasm`, etwa 2,5 MB) für PNG aufnehmen? Die Alternative ist, ohne App nur SVG zu liefern und PNG nur mit laufender App über `capturePage`.
 - **O3:** Soll der Skill `workflow-entwerfen` mit „Projekt einrichten …“ (ADR 0035) kommen oder nur in der Doku stehen?
 - **O4:** Varianten als eigene Entwürfe (W2) oder mehrere Ideen als Vorschau-Änderungen ohne Datei?
