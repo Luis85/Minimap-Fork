@@ -17,3 +17,19 @@ export function tidyCandidates(
     facts: (path: string) => { dirty: boolean; merged: boolean; recent: boolean }
   }
 ): { path: string; branch?: string; reason: 'merged' | 'prunable' }[]
+export function prBranch(pr: number, name: string): string | undefined
+export function prOf(
+  branch: string | undefined,
+  prs: { number: number; headRefName: string }[]
+): { number: number; role: 'head' | 'part' } | undefined
+export function listLines(
+  rows: {
+    path: string
+    branch?: string
+    pr?: { number: number; role: 'head' | 'part' }
+    dirty: boolean
+    ahead?: number
+    behind?: number
+  }[],
+  root: string
+): string[]

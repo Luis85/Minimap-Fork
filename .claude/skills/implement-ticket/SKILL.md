@@ -45,7 +45,7 @@ Done when: the survey names the entry points and the tests to change, and you ha
 
 ## 5. Implement
 
-One writer subagent per part (`model: opus`; `sonnet` for a part that only changes text, docs, catalog entries or one small file). Parts that share a file go to the same writer. Several writers run in parallel, as many as the **resource budget** (`CLAUDE.md`) allows, each in its own worktree branched from the ticket branch (`npm run worktree:add -- <branch>-<part> --from <branch>`); one writer works in the ticket worktree itself. Each brief carries:
+One writer subagent per part (`model: opus`; `sonnet` for a part that only changes text, docs, catalog entries or one small file). Parts that share a file go to the same writer. Several writers run in parallel, as many as the **resource budget** (`CLAUDE.md`) allows, each in its own worktree branched from the ticket branch (`npm run worktree:add -- <branch>-<part> --from <branch>`, or on a PR `npm run worktree:add -- --pr <n> <NN>-<part>`); one writer works in the ticket worktree itself. Each brief carries:
 
 - the workspace: first step `EnterWorktree` (`ToolSearch select:EnterWorktree`) with `path` set to the writer's worktree, every shell call starting with `cd <worktree> &&`, absolute file paths, no other worktree. A hook blocks Write and Edit outside the session's own worktree and shell calls start there again, so without this the writer works in your checkout;
 

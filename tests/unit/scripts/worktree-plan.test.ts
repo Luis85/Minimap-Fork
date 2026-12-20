@@ -1,6 +1,13 @@
 // Reine Auswertung für `npm run worktree:*`: Ordnername, Porcelain-Ausgabe, Kandidaten zum Aufräumen.
 import { describe, expect, it } from 'vitest'
-import { parseWorktrees, tidyCandidates, worktreeFolder } from '../../../scripts/lib/worktree-plan.mjs'
+import {
+  listLines,
+  parseWorktrees,
+  prBranch,
+  prOf,
+  tidyCandidates,
+  worktreeFolder
+} from '../../../scripts/lib/worktree-plan.mjs'
 
 describe('worktreeFolder', () => {
   it('macht aus dem Branch den Ordnernamen', () => {
@@ -98,5 +105,58 @@ describe('tidyCandidates', () => {
     ).toEqual([])
     const outside = parseWorktrees('worktree C:/repo\nHEAD a\n\nworktree C:/other/x\nHEAD b\ndetached\n')
     expect(tidyCandidates(outside, { root, current: '', facts: clean })).toEqual([])
+  })
+})
+
+describe('prBranch', () => {
+  it('legt Arbeit an einem PR unter pr-<nummer>/ ab', () => {
+    expect(prBranch(276, 'workflows-31')).toBe('pr-276/workflows-31')
+    expect(prBranch(276, 'a b')).toBe('pr-276/a-b')
+  })
+
+  it('lehnt ungültige Nummern und leere Namen ab', () => {
+    expect(prBranch(0, 'x')).toBeUndefined()
+    expect(prBranch(276, '//')).toBeUndefined()
+  })
+})
+
+describe('prOf', () => {
+  const prs = [{ number: 276, headRefName: 'claude/workflows-als-skills-6e7bc2' }]
+
+  it('erkennt den Kopf-Branch und Teil-Branches eines PRs', () => {
+    expect(prOf('claude/workflows-als-skills-6e7bc2', prs)).toEqual({ number: 276, role: 'head' })
+    expect(prOf('pr-276/workflows-31', prs)).toEqual({ number: 276, role: 'part' })
+    expect(prOf('pr-12/x', [])).toEqual({ number: 12, role: 'part' })
+  })
+
+  it('gibt für fremde oder fehlende Branches nichts', () => {
+    expect(prOf('feature/x', prs)).toBeUndefined()
+    expect(prOf(undefined, prs)).toBeUndefined()
+  })
+})
+
+describe('listLines', () => {
+  it('sortiert nach PR, Kopf zuerst, und kürzt Pfade unter root', () => {
+    const lines = listLines(
+      [
+        { path: 'C:/r/.claude/worktrees/frei', branch: 'feature/frei', dirty: false },
+        {
+          path: 'C:/r/.claude/worktrees/pr-276-a',
+          branch: 'pr-276/a',
+          pr: { number: 276, role: 'part' },
+          dirty: true,
+          ahead: 2,
+          behind: 0
+        },
+        { path: 'C:/r/.claude/worktrees/kopf', branch: 'claude/k', pr: { number: 276, role: 'head' }, dirty: false }
+      ],
+      'C:/r/.claude/worktrees'
+    )
+    expect(lines.map((line) => line.split(/\s+/).slice(0, 4))).toEqual([
+      ['#276', 'Kopf', 'claude/k', 'kopf'],
+      ['#276', 'Teil', 'pr-276/a', 'pr-276-a'],
+      ['—', 'feature/frei', 'frei', 'sauber']
+    ])
+    expect(lines[1]).toContain('geändert  +2 −0')
   })
 })

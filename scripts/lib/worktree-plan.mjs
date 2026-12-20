@@ -68,3 +68,51 @@ export function tidyCandidates(worktrees, context) {
   }
   return result
 }
+
+/**
+ * Der Branch einer Arbeit an einem PR: `pr-<nummer>/<name>`. Ohne gültigen Namen kommt `undefined`.
+ * @param {number} pr
+ * @param {string} name
+ * @returns {string | undefined}
+ */
+export function prBranch(pr, name) {
+  const part = worktreeFolder(name)
+  return Number.isSafeInteger(pr) && pr > 0 && part ? `pr-${pr}/${part}` : undefined
+}
+
+/**
+ * Zu welchem PR ein Branch gehört: als Kopf-Branch des PRs (`head`) oder als `pr-<nummer>/…` (`part`).
+ * @param {string | undefined} branch
+ * @param {{ number: number, headRefName: string }[]} prs
+ * @returns {{ number: number, role: 'head' | 'part' } | undefined}
+ */
+export function prOf(branch, prs) {
+  if (!branch) return undefined
+  const head = prs.find((pr) => pr.headRefName === branch)
+  if (head) return { number: head.number, role: 'head' }
+  const part = /^pr-(\d+)\//.exec(branch)
+  return part ? { number: Number(part[1]), role: 'part' } : undefined
+}
+
+/**
+ * Eine Zeile je Worktree, nach PR sortiert, Worktrees ohne PR am Ende; Pfade relativ zu `root`.
+ * @param {{ path: string, branch?: string, pr?: { number: number, role: 'head' | 'part' }, dirty: boolean, ahead?: number, behind?: number }[]} rows
+ * @param {string} root
+ * @returns {string[]}
+ */
+export function listLines(rows, root) {
+  const norm = (p) => p.replace(/\\/g, '/')
+  const base = norm(root).replace(/\/+$/, '') + '/'
+  const sorted = [...rows].sort(
+    (a, b) =>
+      (a.pr?.number ?? Infinity) - (b.pr?.number ?? Infinity) ||
+      (a.pr?.role === 'head' ? -1 : 0) - (b.pr?.role === 'head' ? -1 : 0) ||
+      (a.branch ?? '').localeCompare(b.branch ?? '')
+  )
+  return sorted.map((row) => {
+    const path = norm(row.path).startsWith(base) ? norm(row.path).slice(base.length) : norm(row.path)
+    const pr = row.pr ? `#${row.pr.number} ${row.pr.role === 'head' ? 'Kopf' : 'Teil'}` : '—'
+    const counts = row.ahead === undefined ? '' : `  +${row.ahead} −${row.behind ?? 0}`
+    return `${pr.padEnd(10)} ${(row.branch ?? '(ohne Branch)').padEnd(44)} ${path.padEnd(44)} ${row.dirty ? 'geändert' : 'sauber'}${counts}`
+  })
+}
