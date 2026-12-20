@@ -1,11 +1,11 @@
 /**
  * Der Server `minimap` über stdio (agenten-zugriff/14): dieselben Werkzeuge und Antworten wie am Endpunkt, aus dem
  * Katalog (`shared/agent-api/mcp-face.ts`), mit derselben Obergrenze je Antwort (`agentApiReply`). Was ein Aufruf
- * ergibt, sagt `answer`; das Programm, das ihn startet, gibt sie (Ticket 16: über die lokale Tür zum Tor der App, mit
- * `MINIMAP_AGENT_TOKEN` aus der Umgebung). Nur die stdio-Grenze kennt das MCP-SDK, wie `inbox-stdio/transport.ts`.
+ * ergibt, sagt `answer`. Der Transport an stdin und stdout fehlt noch: Kein Programm startet den Server über stdio
+ * (der Schalter `--minimap-mcp-server=minimap` oder `minimap mcp` kommt mit dem Ticket, das ihn startet, siehe die
+ * Kommentare in agenten-zugriff/14). Nur diese Grenze kennt das MCP-SDK, wie `inbox-stdio/transport.ts`.
  */
 import { Server } from '@modelcontextprotocol/sdk/server/index.js'
-import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js'
 import type { OperationCatalog } from '../../../shared/agent-api/define-operation'
 import {
@@ -42,18 +42,4 @@ export function agentApiStdioServer(parts: AgentApiStdioParts): Server {
     }
   })
   return server
-}
-
-/** Bedient stdin und stdout, bis stdin endet. */
-export async function serveAgentApiOverStdio(parts: AgentApiStdioParts): Promise<void> {
-  const server = agentApiStdioServer(parts)
-  const closed = new Promise<void>((resolve) => {
-    server.onclose = resolve
-  })
-  await server.connect(new StdioServerTransport())
-  const end = () => void server.close()
-  process.stdin.once('end', end)
-  if (process.stdin.readableEnded) end()
-  await closed
-  process.stdin.off('end', end)
 }

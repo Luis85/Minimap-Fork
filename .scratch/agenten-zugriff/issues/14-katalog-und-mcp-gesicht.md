@@ -22,3 +22,5 @@
   - Prüfung: review · Rezept führt von Katalog bis Test · manual
 
 ## Comments
+
+- 2026-12-20 (Qualitätslauf): `serveAgentApiOverStdio` (stdin/stdout-Transport des Servers `minimap`) entfernt, weil kein Programm ihn startete (`fallow`: ungenutzter Export, Klon von `inbox-stdio/transport.ts`). Der SDK-Server `agentApiStdioServer` bleibt und ist im Konformitätstest geprüft. Offen ist, wer ihn über stdio startet: laut Entwurf der Schalter `--minimap-mcp-server=minimap` der App (über `serveMcpOnProcess` mit `processInput`, nicht über `StdioServerTransport` an `process.stdin`), oder `minimap mcp` im SEA-Programm, das workflows/54 verfolgt. Das gehört zu dem Ticket, das den Server startet (wohl 11 oder 12); der Transport kommt dann dort mit Test.
