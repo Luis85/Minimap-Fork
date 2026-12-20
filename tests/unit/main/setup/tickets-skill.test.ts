@@ -58,10 +58,10 @@ describe('Standard-Skill in der Einrichtung (setup-onboarding/07)', () => {
       files: [{ path: 'SKILL.md', text: text(`${CLAUDE}/SKILL.md`) ?? '' }]
     })
     expect(states.map(({ status }) => status)).toEqual([{ state: 'current' }, { state: 'current' }])
-    // Ein zweiter Lauf findet sie aktuell (`done`) und schreibt nichts.
+    // Ein zweiter Lauf findet sie aktuell, lässt sie (`skip`) und schreibt nichts.
     expect(await ticketsSkillItems(ROOT, choice(true), PLAN)).toEqual([
-      { path: CLAUDE, kind: 'skill', action: 'done' },
-      { path: AGENTS, kind: 'skill', action: 'done' }
+      { path: CLAUDE, kind: 'skill', action: 'skip' },
+      { path: AGENTS, kind: 'skill', action: 'skip' }
     ])
     expect(await writeTicketsSkill(ROOT, choice(true), PLAN)).toEqual({ created: [] })
   })

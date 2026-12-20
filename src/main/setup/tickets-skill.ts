@@ -54,9 +54,8 @@ const skillOf = (environment: AbsolutePath, language: Language, plan: PlanValues
   files: ticketsSkill(language, { project: basename(environment), tickets: plan.root, agentFile: plan.agentFile })
 })
 
-/** Nur, was fehlt, wird angelegt; *aktuell* war schon da (`done`), alles andere bleibt (`skip`). */
-const actionOf = (status: SkillInstallState): SetupAction =>
-  status.state === 'missing' ? 'create' : status.state === 'current' ? 'done' : 'skip'
+/** Nur, was fehlt, wird angelegt; alles andere, auch ein *aktueller* Ordner, bleibt (`skip`). */
+const actionOf = (status: SkillInstallState): SetupAction => (status.state === 'missing' ? 'create' : 'skip')
 
 /** Die Ordner des Skills im Plan; ohne Haken keine. */
 export async function ticketsSkillItems(
