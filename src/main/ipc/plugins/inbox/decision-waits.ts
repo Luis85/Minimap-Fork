@@ -33,7 +33,8 @@ const pathOf = (value: string | undefined) => {
   return parsed.success ? parsed.output : undefined
 }
 
-const OPEN: readonly AutopilotRunView['result'][] = ['running', 'needs-you']
+/** Offen, auch während er auf eine frühere Entscheidung wartet: Die nächste Frage meldet ihn wieder an. */
+const OPEN: readonly AutopilotRunView['result'][] = ['running', 'needs-you', 'deciding']
 
 /** Der offene Ticketlauf der Session mit Worktree; ohne ihn ist es keine Frage des Autopiloten. */
 function openRunOf(runs: readonly AutopilotRunView[], sessionId: string) {

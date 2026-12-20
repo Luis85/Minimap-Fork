@@ -131,6 +131,13 @@ describe('Blockierende Frage des Agenten eines Autopilot-Laufs (Q94)', () => {
     expect((await app.store.list(root)).map((run) => run.interactionId)).toEqual(['frage-1', 'frage-2'])
   })
 
+  it('meldet nach dem Fortsetzen eine zweite Frage an, auch solange der Lauf noch auf die erste wartet', async () => {
+    const app = setup([{ ticket: 't', start: 500, result: 'deciding', sessionId: session, worktree }])
+    app.event('waiting', session, { ...app.decisions.current(), id: 'frage-2' as Interaction['id'] })
+    await app.settle()
+    expect(await app.store.list(root)).toMatchObject([{ interactionId: 'frage-2', startedAt: 500 }])
+  })
+
   it('meldet dieselbe Session auf derselben Seite kein zweites Mal an', async () => {
     const app = setup()
     app.event('waiting')

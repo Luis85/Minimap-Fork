@@ -67,10 +67,10 @@ export function autopilotSummary(view: AutopilotState | undefined, columns: Colu
   }
 }
 
-/** Die Klasse der Farbe eines Ergebnisses (Q34): Fehler rot, *braucht dich* amber, *läuft* blau, sonst keine. */
+/** Die Klasse der Farbe eines Ergebnisses (Q34): Fehler rot, *braucht dich* und *wartet auf Entscheidung* amber, *läuft* blau, sonst keine. */
 export function resultTone(result: RunOutcome): string | undefined {
   if (result === 'running') return 'status-running'
-  if (result === 'needs-you') return 'status-needs-you'
+  if (result === 'needs-you' || result === 'deciding') return 'status-needs-you'
   if (result === 'prepare-failed' || result === 'start-failed' || result === 'check-red') return 'status-failed'
   return undefined
 }
@@ -148,7 +148,8 @@ export interface StuckRow {
  */
 export interface WorkingRow {
   label: TicketLabel
-  status: 'needs-you' | 'running' | 'starting' | 'free' | 'unknown'
+  /** `deciding`: angehalten, bis der Nutzer die Entscheidung des Agenten beantwortet (Q94). */
+  status: 'needs-you' | 'deciding' | 'running' | 'starting' | 'free' | 'unknown'
   assigned?: true
   worktree: string | undefined
   session: Session | undefined
@@ -188,7 +189,14 @@ interface TicketSections {
 /** So viele abgeschlossene Läufe zeigt „Letzte Läufe“ höchstens. */
 const RECENT = 8
 
-const WORKING_ORDER: readonly WorkingRow['status'][] = ['needs-you', 'running', 'starting', 'free', 'unknown']
+const WORKING_ORDER: readonly WorkingRow['status'][] = [
+  'needs-you',
+  'deciding',
+  'running',
+  'starting',
+  'free',
+  'unknown'
+]
 
 /** Was die Abschnitte außer Stand, Board und Sessions brauchen. */
 interface SectionContext {
@@ -266,7 +274,7 @@ function assignedRows(
 }
 
 /**
- * In Arbeit: die offenen Läufe (*läuft*, *braucht dich*) mit dem Status ihrer
+ * In Arbeit: die offenen Läufe (*läuft*, *braucht dich*, *wartet auf Entscheidung*) mit dem Status ihrer
  * Session, dazu die Tickets, deren Start gerade läuft; *braucht dich* zuerst.
  * Nicht `claimed`: Dort stehen auch Tickets in der Prüfspalte.
  */
@@ -281,7 +289,7 @@ function workingRows(
   const rows: WorkingRow[] = open.flatMap((run) => {
     const session = run.sessionId === undefined ? undefined : find(run.sessionId)
     const status = session?.status === 'running' || session?.status === 'needs-you' ? session.status : run.result
-    if (status !== 'running' && status !== 'needs-you') return []
+    if (status !== 'running' && status !== 'needs-you' && status !== 'deciding') return []
     const label = ticketLabel(run.ticket, tickets, run.title)
     const fresh = now !== undefined && now - run.start < FRESH_MS
     return [{ label, status, worktree: run.worktree, session, fresh }]

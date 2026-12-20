@@ -31,6 +31,7 @@ export const status: StatusMessages = {
     'in-review': 'in review',
     'check-red': 'check red',
     'needs-you': 'needs you',
+    deciding: 'awaiting decision',
     stuck: 'stuck',
     'prepare-failed': 'preparation failed',
     'start-failed': 'start failed'

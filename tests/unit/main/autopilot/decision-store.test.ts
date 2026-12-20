@@ -1,7 +1,7 @@
 // Der Speicher der Entscheidungsläufe des Autopiloten (agent-driven-interactions/22): Valibot beim Lesen, Änderung nur
 // bei unverändertem Stand, wiederholbare Anmeldung mit den verbrauchten Freigaben früherer Läufe.
 import { describe, expect, it, vi } from 'vitest'
-import { createAutopilotDecisionStore } from '@src/main/autopilot/decision-store'
+import { createAutopilotDecisionStore, decidingSessions } from '@src/main/autopilot/decision-store'
 import { APP_FILES } from '@src/main/ports/app-data'
 import type { AutopilotDecisionRequest } from '@src/main/ports/autopilot-decisions'
 import { absolutePath } from '@src/shared/brands'
@@ -68,5 +68,14 @@ describe('Speicher der Entscheidungsläufe', () => {
       'posix'
     )
     expect(await store.register(root, request)).toBe('unavailable')
+  })
+
+  it('nennt die Sessions mit offener Anmeldung, nicht die beendeter Läufe (Q94)', async () => {
+    const other = sid('00000000-0000-4000-8000-000000000002')
+    const { store } = setup([
+      { ...request, phase: 'waiting' },
+      { ...request, sessionId: other, interactionId: 'release-2', phase: 'resumed' }
+    ])
+    expect(await decidingSessions(store, root)).toEqual([request.sessionId])
   })
 })
