@@ -1,0 +1,116 @@
+# Workflows mit Agenten entwerfen
+
+Stand 20.12.2026 · Entwurf, **nicht gegrillt** (Vorschläge W1–W12, offen bis zur Grilling-Runde) · nichts gebaut · Tickets [51](../issues/51-entwurfszustand-sichtbar.md) bis [57](../issues/57-clickdummy-entwerfen-mit-agent.md) · abgestimmt mit [agenten-zugriff](../../agenten-zugriff/spec.md) (Branch `claude/dazzling-khorana-679877`, [ADR 0034](../../../docs/adr/0034-agenten-api-nach-anwendungsfaellen.md) dort)
+
+## Wunsch des Nutzers (20.12.2026)
+
+- Workflows brauchen einen **Entwurfszustand**.
+- Der Nutzer startet eine Session und entwickelt mit einem Agenten Ideen rund um einen Workflow-Entwurf.
+- Das geht einfach mit:
+  - einem Agenten direkt in Minimap,
+  - Codex,
+  - der Claude-App.
+- Minimap-Agenten und fremde Agenten arbeiten mit dem Feature.
+- Am besten rendert Minimap den Canvas selbst als Bild. Dann sehen Agenten ihre Ideen, auch ohne laufende App.
+
+## Ausgangslage im Code
+
+- **Dateien:** Ein Workflow ist eine BPMN-Datei unter `.minimap/workflows/` (`src/main/workflows/library.ts`).
+  - Die Arbeitsdatei ohne `version` ist der Entwurf.
+  - Veröffentlichen schreibt eine eingefrorene Fassung mit Hashnamen (`publications.ts`, Q61–62).
+  - Einen Entwurfszustand gibt es also schon, aber nur implizit.
+- **Assistent:** Der Assistent im Canvas (`src/main/workflows/assistant/`) liefert einmalig JSON-Änderungen (`draft`, `edit`, `analysis`). Es gibt keinen Dialog über mehrere Runden und keinen Zugang von außen.
+- **Darstellung:** Nur die Vue-Komponenten des Canvas zeichnen. `workflowPreview()` liefert nur Geometrie ohne Text. Es gibt kein Bild ohne Renderer-Prozess.
+- **Zugang:** Ticket [25](../issues/25-workflow-zugriff-ueber-mcp.md) wollte Workflows über MCP anbieten, hing aber an agent-inbox/31. Mit ADR 0034 gibt es den Rahmen: einen Katalog `src/shared/agent-api/`, zwei Gesichter (MCP-Server `minimap`, CLI `minimap`), `needsApp` je Operation, Zugriff je Aufrufer.
+
+## Vorschläge
+
+- **W1 Entwurf als sichtbarer Zustand.**
+  - Ein Workflow ohne veröffentlichte Fassung heißt *Entwurf*.
+  - Ein veröffentlichter Workflow mit geänderter Arbeitsdatei heißt *Entwurf seit v1.2*.
+  - Bibliothek, Editor und Agenten-API nennen dasselbe Wort.
+  - Ein Entwurf ist nur simulierbar. Ein Lauf oder Auslöser braucht eine veröffentlichte Fassung (wie Q62).
+  - Kein neues Dateiformat: Der Zustand folgt aus den Dateien.
+- **W2 Varianten statt Zweige.**
+  - Zum Ideen-Entwickeln legt „Als Variante kopieren“ einen zweiten Entwurf an, mit Verweis `derivedFrom` auf den ersten.
+  - Zum Vergleichen dient die vorhandene Ansicht (`WorkflowComparison`).
+  - Kein Git-Branch je Idee.
+- **W3 Eine Wahrheit, die Datei.**
+  - Agenten in Minimap und fremde Agenten ändern denselben Entwurf.
+  - Jede Änderung nennt die Revision, auf der sie aufbaut. Ist die Datei seitdem geändert, kommt `revision-changed` und nichts wird geschrieben.
+  - Ein offener Canvas lädt neu, wenn die Datei sich ändert. Ungespeicherte Änderungen des Menschen gewinnen: Der Agent bekommt `revision-changed`.
+  - So gilt „nie zwei Schreiber“ auch hier.
+- **W4 Änderungen als Operationen, nicht als BPMN.**
+  - Agenten schreiben kein XML.
+  - Sie senden Änderungen aus einer geschlossenen Menge: Aufgabe einfügen, entfernen, umbenennen, Anweisung setzen, verbinden, trennen, Bedingung setzen, Bahn zuweisen, Ein- oder Ausgabe erklären.
+  - Das ist die erweiterte Menge des Assistenten (`assistantChange`), mit derselben Prüfung: bekannte Agenten, Skills und Ziele.
+  - Das Layout setzt Minimap automatisch (Ticket [50](../issues/50-navigation-in-grossen-ablaeufen.md)), außer der Agent nennt Positionen.
+  - Wer BPMN direkt in der Datei ändert, darf das. Minimap liest es wie jede Datei, und Fehler erscheinen als Befund der Bibliothek.
+- **W5 Lesbare Textform.**
+  - `workflows.show` liefert eine kompakte Gliederung: Schritte in Flussreihenfolge mit Typ, Rolle oder Skill oder Befehl, Wegen und Bedingungen, Ein- und Ausgaben sowie Befunden der Prüfung.
+  - Dazu kommt die Definition als JSON.
+  - Die Gliederung ist dieselbe wie die Schrittliste aus Ticket [37](../issues/37-lesbare-knoten-und-schrittliste.md).
+- **W6 Bild ohne App.**
+  - Ein reiner Renderer in `src/shared/workflows/render/` zeichnet eine Definition als SVG, mit denselben Formen, Marken, Statuswörtern und Tokens wie der Canvas.
+  - Das PNG entsteht aus dem SVG über einen WASM-Rasterer (Vorschlag `@resvg/resvg-wasm`, offene Frage O2).
+  - Es läuft in der CLI, im stdio-Server und im Hauptprozess, ohne Fenster und ohne Electron.
+  - Der Canvas und der Renderer teilen Geometrie und Marken. Ein Test vergleicht beide an den Beispielen des Clickdummys.
+  - Optionen:
+    - Ausschnitt um einen Knoten,
+    - Hervorhebung geänderter Knoten (Vergleich mit einer Revision),
+    - Hell oder Dunkel,
+    - Breite in Pixeln.
+- **W7 Bereich `workflows` in der Agenten-API.** Operationen im Katalog nach ADR 0034:
+
+  | Kennung | Wirkung | App nötig | Zweck |
+  | --- | --- | --- | --- |
+  | `workflows.list` | read | nein | Entwürfe und Fassungen mit Zustand |
+  | `workflows.show` | read | nein | Gliederung, Definition, Befunde, Revision |
+  | `workflows.validate` | read | nein | Befunde zu einer Definition oder einem Satz Änderungen, ohne Schreiben |
+  | `workflows.render` | read | nein | SVG oder PNG eines Entwurfs, einer Fassung oder einer Vorschau mit Änderungen |
+  | `workflows.draft.create` | write | nein | neuer Entwurf, leer oder als Variante |
+  | `workflows.draft.change` | write | nein | Änderungen mit Basisrevision anwenden |
+  | `workflows.draft.discard` | write | nein | eigene Variante verwerfen (nie eine veröffentlichte Fassung) |
+  | `workflows.open` (später, Anwendungsfall 2 „zeigen“) | navigate | ja | Entwurf im Canvas des Menschen öffnen, Knoten markieren |
+
+  - Veröffentlichen, Starten und Löschen sind keine Operationen. Sie bleiben ein Klick des Menschen.
+  - Starten kommt erst mit Ticket 25, unter den Regeln für autorisierte Starts.
+- **W8 Ohne App heißt mit eigenen Rechten.**
+  - Ohne laufende App gibt es kein Tor, das Freigaben prüft.
+  - Operationen mit `needsApp: false` arbeiten darum nur auf Dateien des Projektordners, in dem der Aufruf läuft. Sie laufen unter den Rechten des Aufrufers, wie ein Werkzeug im Repository.
+  - Läuft die App, geht derselbe Aufruf durch das Tor, mit Aufrufer und Stufe nach ADR 0034.
+  - Für die schreibenden Operationen gilt die Stufe *Entwerfen*: Sie schreibt nur Entwürfe unter `.minimap/workflows/` und nichts anderes. Eigene Minimap-Agenten haben sie nur nach Freigabe, wie „Sehen“.
+  - Abstimmung mit agenten-zugriff, offene Frage O1.
+- **W9 „Mit Agent entwerfen“.**
+  - Im Editor eines Entwurfs startet „Mit Agent entwerfen“ eine Session nach Wahl:
+    - ein Minimap-Agent,
+    - ein Terminal mit Claude Code, Codex oder Gemini CLI,
+    - nativ.
+  - Mitgegeben werden der Verweis auf den Entwurf, die Gliederung und ein Bild.
+  - Der Agent arbeitet über `workflows.*` und zeigt Ideen als Bild oder als Vorschau mit hervorgehobenen Änderungen.
+  - Der Canvas zeigt die Session als Teilnehmer: Name des Agenten und „ändert …“ als Wort, ruhig.
+- **W10 Fremde Agenten ohne Minimap-Session.**
+  - Codex und die Claude-App binden den stdio-Server `minimap` als MCP-Server ein. Im Terminal nutzen sie die CLI.
+  - Ein Skill `workflow-entwerfen` beschreibt das Vorgehen: lesen, ändern, rendern, ansehen, wiederholen.
+  - Er liegt nach den Regeln von ADR 0035 als eigener Ordner mit Marker unter `.claude/skills/` und `.agents/skills/`, nur auf Klick. Offene Frage O3.
+  - Ohne Minimap-CLI kann ein fremder Agent die BPMN-Datei direkt lesen und schreiben (W4). Dann fehlen ihm nur Bild und Prüfung.
+- **W11 Bild als MCP-Inhalt.**
+  - `workflows.render` liefert am MCP-Gesicht `type: "image"` (PNG, Base64) wie `view.capture` (agenten-zugriff/06).
+  - An der CLI schreibt es nach `--out <datei>` oder `-`.
+  - Die Claude-App und Codex zeigen das Bild dem Modell. Agenten ohne Bildeingang nehmen die Gliederung.
+- **W12 Keine Erklärsätze, Status als Wort.**
+  - Was Agenten ändern, zeigt der Canvas mit Wort und Markierung („geändert von Reviewer · vor 2 Min.“), nicht mit Hinweistexten.
+
+## Offene Fragen für das Grilling
+
+- **O1 (mit agenten-zugriff):** Sollen Operationen ohne App wirklich ohne Tor laufen (W8)? Die Alternative ist, dass die CLI ohne App nur lesen darf.
+- **O2:** Soll Minimap eine WASM-Abhängigkeit (`@resvg/resvg-wasm`, etwa 2,5 MB) für PNG aufnehmen? Die Alternative ist, ohne App nur SVG zu liefern und PNG nur mit laufender App über `capturePage`.
+- **O3:** Soll der Skill `workflow-entwerfen` mit „Projekt einrichten …“ (ADR 0035) kommen oder nur in der Doku stehen?
+- **O4:** Varianten als eigene Entwürfe (W2) oder mehrere Ideen als Vorschau-Änderungen ohne Datei?
+- **O5:** Darf ein Agent einen Entwurf aus einer veröffentlichten Fassung anlegen („Entwurf seit v1.2“), oder nur der Mensch?
+
+## Abhängigkeiten
+
+- agenten-zugriff/14 (Katalog und MCP-Gesicht), /15 (Aufrufer und Token je Session), /16 (CLI und lokale Tür), /06 (Bilder am Port).
+- workflows/37 (Schrittliste als Gliederung), /44 (Bedingungen als Daten, für `validate`), /50 (Auto-Layout).
+- Ticket 25 behält Start, Fortschritt, Ergebnis und Rückfrage. Der Teil „Entwurf“ geht an 54.
