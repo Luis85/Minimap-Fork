@@ -78,9 +78,10 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.28: failure, Ausfallstrategien mit gerechneter Zeitachse (agent-driven-interactions/56);
  * 1.29: Kurztyp `impact`, Änderungsfolgen und Testumfang (agent-driven-interactions/58);
  * 1.32: access, Rechtevorschläge pro Rolle ohne Rechtevergabe (agent-driven-interactions/57);
- * 1.33: grilling mit Dokument der Übernahme `document.path` (agent-driven-interactions/16).
+ * 1.33: grilling mit Dokument der Übernahme `document.path` (agent-driven-interactions/16);
+ * 1.37: database mit Spalten, Schlüsseln und Zieltabelle `targetTableId` (agent-driven-interactions/55).
  */
-const SERVER_VERSION = '1.33.0'
+const SERVER_VERSION = '1.37.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')

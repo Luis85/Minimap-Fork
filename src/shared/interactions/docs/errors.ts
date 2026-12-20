@@ -71,11 +71,37 @@ export const QUICK_ERRORS: Partial<Readonly<Record<QuickTypeName, readonly Quick
     { path: '/content/tables', rule: 'too_many', when: 'more than 50 tables' },
     { path: '/content/tables/<i>/id', rule: 'unique_ids', when: 'two tables share an id' },
     { path: '/content/tables/<i>/label', rule: 'not_empty', when: 'table name without visible text' },
+    { path: '/content/targetTableId', rule: 'known_option', when: 'target table is not one of the tables' },
+    { path: '/content/tables/<i>/columns', rule: 'too_few', when: 'empty column list (omit columns instead)' },
+    { path: '/content/tables/<i>/columns', rule: 'too_many', when: 'more than 50 columns in one table' },
+    {
+      path: '/content/tables/<i>/columns/<i>/name',
+      rule: 'pattern',
+      when: 'column name outside ^[a-z][a-z0-9_]{0,62}$'
+    },
+    { path: '/content/tables/<i>/columns/<i>/name', rule: 'unique_ids', when: 'two columns of one table share a name' },
+    { path: '/content/tables/<i>/columns/<i>/type', rule: 'not_empty', when: 'column type without visible text' },
+    { path: '/content/tables/<i>/columns/<i>/type', rule: 'too_long', when: 'column type over 63 characters' },
+    { path: '/content/tables/<i>/columns/<i>/primaryKey', rule: 'too_many', when: 'second primary key in one table' },
+    {
+      path: '/content/tables/<i>/columns/<i>/references/tableId',
+      rule: 'known_option',
+      when: 'reference to a table that is not listed'
+    },
+    {
+      path: '/content/tables/<i>/columns/<i>/references/column',
+      rule: 'known_option',
+      when: 'reference to a column the referenced table does not list in columns'
+    },
     { path: '/content/rows', rule: 'required', when: 'no row count' },
     { path: '/content/rows', rule: 'out_of_range', when: 'negative row count' },
-    { path: '/payload/tableId', rule: 'known_option', when: 'answer names another table than the first' },
+    { path: '/payload/tableId', rule: 'known_option', when: 'answer names another table than the target' },
     { path: '/payload/column', rule: 'pattern', when: 'column name outside ^[a-z][a-z0-9_]{0,62}$' },
-    { path: '/payload/column', rule: 'unique_ids', when: 'column name already taken (id)' },
+    {
+      path: '/payload/column',
+      rule: 'unique_ids',
+      when: 'column name already taken in the target (its columns, or id without columns and targetTableId)'
+    },
     { path: '/payload/type', rule: 'allowed_value', when: 'type other than TEXT or INTEGER' },
     {
       path: '/payload/fill',

@@ -1,13 +1,15 @@
 <script setup lang="ts">
 /**
  * Der Baustein `database` im App-Rahmen (agent-driven-interactions/55, Q89): die Tabellen mit Schlüsseln und Beziehung
- * in der Datensicht aus 37 (nur Ansicht, als Bereich per Tastatur erreichbar), darunter der Name der neuen Spalte mit
- * seinem Zustand als Wort, Datentyp und Pflicht ohne Vorauswahl. Ist der Vorschlag vollständig, stehen bestehende
- * Zeilen, Füllwert, Beispieldaten und die SQL-Vorschau darunter. Alles ist nur lokale Auswahl je Blatt; gesendet wird
- * über die Aktionen des Rahmens, erst mit gültigem, freiem Namen. Kein SQL läuft, keine Datenbank wird gefragt.
+ * in der Datensicht aus 37 (nur Ansicht, als Bereich per Tastatur erreichbar), darunter der Name der neuen Spalte in
+ * der Zieltabelle (`targetOf`) mit seinem Zustand als Wort, Datentyp und Pflicht ohne Vorauswahl. Ist der Vorschlag
+ * vollständig, stehen bestehende Zeilen, Füllwert, Beispieldaten und die SQL-Vorschau darunter. Alles ist nur lokale
+ * Auswahl je Blatt; gesendet wird über die Aktionen des Rahmens, erst mit gültigem, freiem Namen. Kein SQL läuft,
+ * keine Datenbank wird gefragt.
  */
 import { computed } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
+import { targetOf } from '../../../../shared/interactions/quick/compose-database'
 import { DATABASE_FIELDS, databasePayloadOf } from '../../../../shared/interactions/quick/database'
 import { migrationSqlOf } from '../../../../shared/interactions/quick/database-sql'
 import { useMessages } from '../../composables/use-i18n'
@@ -34,16 +36,18 @@ const words = computed(() => t.value.interactions.database)
 const store = useInteractionsStore()
 const disabled = computed(() => props.locked || props.item.state !== 'pending')
 const leaf = computed(() => databaseLeafOf(props.item.compose ?? []))
-const target = computed(() => leaf.value?.tables[0])
+const target = computed(() => (leaf.value ? targetOf(leaf.value) : undefined))
 const schema = computed(() => (leaf.value ? schemaDataset(leaf.value, words.value) : undefined))
 const valueOf = (id: string): string | undefined => {
   const value = props.item.values?.[id]
   return typeof value === 'string' ? value : undefined
 }
-const columnState = computed(() => columnStateWord(valueOf(DATABASE_FIELDS.column), words.value))
+const columnState = computed(() =>
+  leaf.value ? columnStateWord(leaf.value, valueOf(DATABASE_FIELDS.column), words.value) : undefined
+)
 const proposal = computed(() => databasePayloadOf(props.item.compose ?? [], props.item.values ?? {}))
 const sample = computed(() =>
-  proposal.value && leaf.value ? sampleDataset(proposal.value, leaf.value.rows, words.value) : undefined
+  proposal.value && leaf.value ? sampleDataset(proposal.value, leaf.value, words.value) : undefined
 )
 const sql = computed(() => (proposal.value && target.value ? migrationSqlOf(target.value.label, proposal.value) : ''))
 

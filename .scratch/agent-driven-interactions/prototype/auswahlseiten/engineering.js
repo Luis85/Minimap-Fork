@@ -32,9 +32,24 @@ const engineeringExamples = {
   },
   database: {
     tables: [
-      { id: 'imports', label: 'imports' },
-      { id: 'rows', label: 'import_rows' }
+      {
+        id: 'imports',
+        label: 'imports',
+        columns: [
+          { name: 'id', type: 'INTEGER', primaryKey: true },
+          { name: 'created_at', type: 'TIMESTAMPTZ' }
+        ]
+      },
+      {
+        id: 'rows',
+        label: 'import_rows',
+        columns: [
+          { name: 'id', type: 'INTEGER', primaryKey: true },
+          { name: 'import_id', type: 'INTEGER', references: { tableId: 'imports', column: 'id' } }
+        ]
+      }
     ],
+    targetTableId: 'imports',
     rows: 1240
   },
   failure: { service: 'Importdienst', attemptMs: 800, recoveryMs: 2100 },

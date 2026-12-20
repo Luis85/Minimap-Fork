@@ -33,8 +33,11 @@ afterEach(() => {
   fetchSpy.mockReset()
 })
 
-function databaseItem(values?: ComposeValues): FrameItem {
-  const frame = quickFrameOf(database.example.content)!
+function databaseItem(
+  values?: ComposeValues,
+  content: Parameters<typeof quickFrameOf>[0] = database.example.content
+): FrameItem {
+  const frame = quickFrameOf(content)!
   return {
     interactionId: 'i-database',
     version: 1,
@@ -141,5 +144,24 @@ describe('Baustein database im App-Rahmen', () => {
       })
     )
     expect(fetchSpy).not.toHaveBeenCalled()
+  })
+
+  it('legt die Spalte mit Angaben des Agenten in die Zieltabelle und sperrt deren belegte Namen', async () => {
+    const content = { ...database.declared.content, targetTableId: 'rows' }
+    const { wrapper, sync } = mountFrame(databaseItem({ type: 'TEXT', required: 'optional' }, content))
+    await flushPromises()
+    expect(wrapper.get('[data-field="column"] label').text()).toBe('Neue Spalte in import_rows')
+    const rows = wrapper.findAll('[data-test="database-schema"] tbody tr').map((row) => row.text())
+    expect(rows[1]).toContain('import_id · Fremdschlüssel → imports.id')
+    await wrapper.get('[data-field="column"] input').setValue('import_id')
+    await sync()
+    expect(wrapper.get('[data-test="database-column-state"]').text()).toBe('Belegt')
+    expect(sendDisabled(wrapper)).toBe(true)
+    await wrapper.get('[data-field="column"] input').setValue('created_at')
+    await sync()
+    expect(wrapper.get('[data-test="database-column-state"]').text()).toBe('Frei')
+    expect(wrapper.get('[data-test="database-sql"] pre').text()).toBe(
+      'ALTER TABLE "import_rows" ADD COLUMN "created_at" TEXT;'
+    )
   })
 })
