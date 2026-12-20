@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Die Zeichnung einer C4-Sicht (agent-driven-interactions/50) nach dem festen Layout aus `c4-layout.ts`: Grenzen als
+ * Die Zeichnung einer C4-Sicht (agent-driven-interactions/50) nach dem festen Layout aus `shared/interactions/c4/layout.ts`: Grenzen als
  * gestrichelte Kästen mit Kopf, Elemente als Knöpfe mit Art, Name, Technik und Aufgabe, gerichtete Verbindungen mit
  * Aktion und Protokoll, im Ablauf mit Schritt. Lange Texte kürzt die Zeichnung; ganz stehen sie in Auswahl und Text.
  * Zoom skaliert die Zeichnung, Verschieben ist Rollen in der Fläche.
@@ -9,7 +9,7 @@ import { computed, useId } from 'vue'
 import type { C4Model } from '../../../../shared/interactions/c4/model'
 import type { C4ResolvedView } from '../../../../shared/interactions/c4/resolve'
 import { useMessages } from '../../composables/use-i18n'
-import type { C4Layout, C4Rect } from '../../interactions/c4-layout'
+import type { C4Layout, C4Rect } from '../../../../shared/interactions/c4/layout'
 
 const props = defineProps<{
   model: C4Model

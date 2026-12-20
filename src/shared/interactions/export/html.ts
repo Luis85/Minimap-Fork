@@ -9,6 +9,7 @@
  */
 import type { InteractionExportMessages } from '../../i18n/de/interaction-export'
 import type { InteractionMessages } from '../../i18n/de/interactions'
+import type { ArchitectureExportWords } from './architecture'
 import { EXPORT_FORMAT_NAME, type ExportDocument, type OfflineLimit } from './document'
 
 /** Die Wörter, die die Datei braucht: aus dem Katalog des Exports und dem Statuswort der Interaktionen. */
@@ -22,14 +23,18 @@ export interface ExportDocumentWords {
   version: (version: number) => string
   /** Der Name ohne Titel. */
   untitled: string
+  /** Sicht, Belege und Hinweise einer Architekturansicht (Ticket 52). */
+  architecture: ArchitectureExportWords
 }
 
 /** Die Wörter der Datei aus den Katalogen des Exports und der Interaktionen in der gewählten Sprache. */
 export function exportWordsOf(
   exportWords: InteractionExportMessages,
-  words: Pick<InteractionMessages, 'state' | 'version' | 'questionName'>
+  words: Pick<InteractionMessages, 'state' | 'version' | 'questionName' | 'architecture' | 'architectureReview'>
 ): ExportDocumentWords {
   const { document, limitsLabel, limits, active, activeWithheld } = exportWords
+  const { elementKind, viewKind, assumption, stepped } = words.architecture
+  const { view, evidenceHeading, findingsHeading, evidence, kinds, revision } = words.architectureReview
   return {
     document,
     limitsLabel,
@@ -38,7 +43,19 @@ export function exportWordsOf(
     activeWithheld,
     state: words.state,
     version: words.version,
-    untitled: words.questionName()
+    untitled: words.questionName(),
+    architecture: {
+      elementKind,
+      viewKind,
+      assumption,
+      stepped,
+      view,
+      evidenceHeading,
+      findingsHeading,
+      evidence,
+      kinds,
+      revision
+    }
   }
 }
 
@@ -81,13 +98,16 @@ const STYLE = [
   '.meta{color:#555;margin:0}.active{border:1px solid #b45309;padding:8px 12px;border-radius:6px}',
   'dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:2px 12px}dt{color:#555}dd{margin:0}',
   'ol{margin:0;padding-left:20px}.empty{color:#888}code{white-space:pre-wrap;overflow-wrap:anywhere}',
-  'ul.limits{margin:0;padding-left:20px}'
+  'ul.limits{margin:0;padding-left:20px}figure{margin:0;overflow:auto}'
 ].join('')
 
 const isoOf = (ms: number): string => new Date(ms).toISOString()
 
-/** Die eigenständige HTML-Seite des Exportstands. */
-export function exportHtml(document: ExportDocument, words: ExportDocumentWords): string {
+/**
+ * Die eigenständige HTML-Seite des Exportstands. `appendix`: ein schon maskierter Abschnitt eines Typs, etwa Sicht,
+ * Belege und Hinweise einer Architekturansicht (`architecture.ts`), nach dem Inhalt.
+ */
+export function exportHtml(document: ExportDocument, words: ExportDocumentWords, appendix = ''): string {
   const name = document.title ?? words.untitled
   // Das Statuswort gilt der gezeigten Fassung; eine frühere heißt nur so.
   const meta = [
@@ -105,6 +125,7 @@ export function exportHtml(document: ExportDocument, words: ExportDocumentWords)
       words.limitsLabel,
       `<ul class="limits">${document.limits.map((limit) => `<li>${escapeHtml(words.limits[limit])}</li>`).join('')}</ul>`
     ),
+    appendix,
     section(words.document.content, valueHtml(document.content, 0)),
     ...(document.answers ? [section(words.document.answers, valueHtml(document.answers, 0))] : []),
     ...(document.quizAttempts ? [section(words.document.quizAttempts, valueHtml(document.quizAttempts, 0))] : []),

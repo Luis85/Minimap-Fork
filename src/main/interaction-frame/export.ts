@@ -10,9 +10,19 @@
  *   (`ExportFiles`), ein Fehler lässt eine bestehende Datei unverändert. Ins Projekt kommt so nur, was der Nutzer
  *   dort ausdrücklich ablegt (Q35).
  *
+ * - Eine Architekturansicht (Ticket 52) bietet dazu `svg` (eine Sicht) und `model` (das Modell als JSON) an; ihr HTML
+ *   trägt Sicht, Belege und Hinweise als Offline-Bericht (`export/architecture.ts`).
+ *
  * Welche Frage zum Fenster gehört, prüft die Route.
  */
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
+import {
+  architectureModelOf,
+  architectureReportHtml,
+  c4Svg,
+  exportViewOf,
+  modelExportJson
+} from '../../shared/interactions/export/architecture'
 import {
   exportDocumentOf,
   exportFileName,
@@ -51,6 +61,8 @@ interface ExportRequest {
   version: number
   format: ExportFormat
   selection: ExportSelection
+  /** Nur Architekturansicht: die Sicht für SVG und Bericht; ohne die Ausgangssicht. */
+  viewId?: string | undefined
 }
 
 type ExportDone = { status: 'written' | 'cancelled' } | Refusal<ExportReason>
@@ -72,7 +84,10 @@ function storedOf(interaction: Interaction, stored: readonly StoredVersion[], ve
 }
 
 export function createInteractionExport<Page>(parts: ExportParts<Page>) {
-  const formats = (): ExportFormat[] => (parts.renderer ? ['html', 'pdf', 'png', 'json'] : ['html', 'json'])
+  const formats = (content: StoredVersion['content']): ExportFormat[] => [
+    ...(parts.renderer ? (['html', 'pdf', 'png', 'json'] as const) : (['html', 'json'] as const)),
+    ...(architectureModelOf(content) ? (['svg', 'model'] as const) : [])
+  ]
 
   /** Was die Auswahl zur Fassung `version` anbietet und was der Export vorab nennt. */
   function preview(interaction: Interaction, version: number): ExportPreview | Refusal<'invalid_input'> {
@@ -84,28 +99,46 @@ export function createInteractionExport<Page>(parts: ExportParts<Page>) {
       offer: exportOfferOf(interaction, stored, view),
       limits: document.limits,
       ...(document.active && { active: document.active }),
-      formats: formats()
+      formats: formats(stored.content)
     }
   }
 
-  /** Die Bytes der Datei: JSON und HTML aus dem Stand, PDF und PNG aus seinem HTML. */
-  async function bytesOf(html: string, json: string, format: ExportFormat) {
-    if (format === 'json') return { bytes: new TextEncoder().encode(json) }
-    if (format === 'html') return { bytes: new TextEncoder().encode(html) }
-    return parts.renderer ? parts.renderer.render(html, format) : refuse('unsupported', '/format')
+  /** Die Bytes der Datei: JSON und HTML aus dem Stand, PDF und PNG aus seinem HTML, SVG und Modell aus dem Modell. */
+  async function bytesOf(texts: Readonly<Record<'html' | 'json' | 'svg' | 'model', string>>, format: ExportFormat) {
+    if (format === 'pdf' || format === 'png')
+      return parts.renderer ? parts.renderer.render(texts.html, format) : refuse('unsupported', '/format')
+    return { bytes: new TextEncoder().encode(texts[format]) }
+  }
+
+  /** Bericht, SVG und Modell einer Architekturansicht; leer bei jedem anderen Typ; oder die unbekannte Sicht. */
+  function architectureTexts(content: StoredVersion['content'], viewId: string | undefined) {
+    const model = architectureModelOf(content)
+    if (!model) return { appendix: '', svg: '', model: '' }
+    const shown = exportViewOf(model, viewId)
+    if (!shown) return refuse('invalid_input', '/viewId')
+    const words = parts.words().architecture
+    return {
+      appendix: architectureReportHtml(model, shown, words),
+      svg: c4Svg(model, shown, words),
+      model: modelExportJson(model)
+    }
   }
 
   /** Baut den Stand, stellt ihn dar und schreibt ihn erst nach der Wahl des Ziels. */
   async function run(interaction: Interaction, request: ExportRequest, page: Page): Promise<ExportDone> {
     const { files, chooseTarget } = parts
     if (!files || !chooseTarget) return refuse('unavailable')
-    if (!formats().includes(request.format)) return refuse('unsupported', '/format')
     const exportedAt = parts.now()
     const stored = storedOf(interaction, parts.versions(interaction.id), request.version, exportedAt)
     if (!stored) return refuse('invalid_input', '/version')
+    if (!formats(stored.content).includes(request.format)) return refuse('unsupported', '/format')
+    const architecture = architectureTexts(stored.content, request.viewId)
+    if ('reason' in architecture) return architecture
     const view = parts.viewOf(interaction.id)
     const document = exportDocumentOf({ interaction, stored, view, selection: request.selection, exportedAt })
-    const rendered = await bytesOf(exportHtml(document, parts.words()), exportJson(document), request.format)
+    const html = exportHtml(document, parts.words(), architecture.appendix)
+    const texts = { html, json: exportJson(document), svg: architecture.svg, model: architecture.model }
+    const rendered = await bytesOf(texts, request.format)
     if ('reason' in rendered) return rendered
     const extension = EXPORT_EXTENSIONS[request.format]
     const target = await chooseTarget(page, { name: exportFileName(document, request.format), extension })

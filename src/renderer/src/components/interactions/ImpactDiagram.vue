@@ -1,13 +1,13 @@
 <script setup lang="ts">
 /**
- * Die Zeichnung der Änderungsfolgen (agent-driven-interactions/58) im festen Layout der C4-Sichten (`c4-layout.ts`,
+ * Die Zeichnung der Änderungsfolgen (agent-driven-interactions/58) im festen Layout der C4-Sichten (`c4/layout.ts`,
  * 50): je Element ein Knopf mit Name und Statuswort, je Nutzung ein Pfeil vom Verbraucher zum genutzten Element.
  * Ein Klick wählt das Element als Ausgangspunkt; erreichbare Elemente und ihre Pfeile sind hervorgehoben, die
  * übrigen gedämpft. Das Statuswort steht immer dabei, die Farbe allein sagt nichts.
  */
 import { computed, useId } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import type { C4Rect } from '../../interactions/c4-layout'
+import type { C4Rect } from '../../../../shared/interactions/c4/layout'
 import { impactLayoutOf, impactRows, type ImpactLeaf } from '../../interactions/impact-view'
 
 const props = defineProps<{ leaf: ImpactLeaf; rootId?: string | undefined; disabled?: boolean }>()

@@ -16,7 +16,7 @@ import {
   type ComposeValues
 } from '../../../shared/interactions/quick/compose-tree'
 import { IMPACT_FIELDS, impactPayloadOf } from '../../../shared/interactions/quick/impact'
-import { layoutC4View, type C4Layout } from './c4-layout'
+import { layoutC4View, type C4Layout } from '../../../shared/interactions/c4/layout'
 
 export type ImpactLeaf = ComposeLeaf & { kind: 'impact' }
 type ImpactWords = InteractionMessages['impact']

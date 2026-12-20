@@ -30,7 +30,8 @@ import { isRecord } from '../../util/as-object'
 import { quizFrameOf } from '../quick/quiz'
 import type { StoredVersion } from '../versions'
 
-export const EXPORT_FORMATS = ['html', 'pdf', 'png', 'json'] as const
+/** `svg` und `model` nur für eine Architekturansicht (Ticket 52): eine Sicht als SVG und das Modell als JSON. */
+export const EXPORT_FORMATS = ['html', 'pdf', 'png', 'json', 'svg', 'model'] as const
 export type ExportFormat = (typeof EXPORT_FORMATS)[number]
 
 /** Warum ein Export nicht geschah: kein Weg zum Schreiben oder Darstellen, Format, Fassung oder fremde Frage. */
@@ -42,7 +43,9 @@ export const EXPORT_EXTENSIONS: Readonly<Record<ExportFormat, string>> = {
   html: 'html',
   pdf: 'pdf',
   png: 'png',
-  json: 'json'
+  json: 'json',
+  svg: 'svg',
+  model: 'json'
 }
 
 /**
@@ -299,5 +302,7 @@ export function exportFileName(
     .replace(/^-+|-+$/g, '')
     .slice(0, 60)
     .replace(/-+$/, '')
-  return `${base || document.interactionId}-v${document.version}.${EXPORT_EXTENSIONS[format]}`
+  // Das Modell-JSON liegt neben dem Export-JSON derselben Fassung, ohne es zu überschreiben.
+  const suffix = format === 'model' ? '-model' : ''
+  return `${base || document.interactionId}-v${document.version}${suffix}.${EXPORT_EXTENSIONS[format]}`
 }

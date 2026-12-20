@@ -8,7 +8,7 @@ export const interactionExport: InteractionExportMessages = {
   versionLabel: 'Version',
   version: (version, current) => (current ? `Version ${version} · shown` : `Version ${version}`),
   formatLabel: 'Format',
-  formats: { html: 'HTML', pdf: 'PDF', png: 'PNG', json: 'JSON' },
+  formats: { html: 'HTML', pdf: 'PDF', png: 'PNG', json: 'JSON', svg: 'SVG', model: 'Model JSON' },
   includeLabel: 'Include',
   include: { answers: 'Answers', quizKey: 'Answer key', quizAttempts: 'Quiz attempts' },
   limitsLabel: 'Without the app',

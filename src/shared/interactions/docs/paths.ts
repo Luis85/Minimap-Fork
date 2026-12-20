@@ -17,8 +17,9 @@ import { QUICK_TYPE_NAMES } from '../quick'
  * 16: eigene Vorlagen mit Herkunft personal, project und team in security (23);
  * 21: eigene Komponenten mit define_component unter `definitions` (59);
  * 22: Kurztyp component, eine gespeicherte Definition mit neuem Gegenstand verwenden; Herkunft own (60, Q95).
+ * 23: architecture nennt den Auftrag request architecture_order aus bestätigten Hinweisen (52).
  */
-export const DOCS_VERSION = 22
+export const DOCS_VERSION = 23
 
 export const DOC_TOPICS = [
   'index',

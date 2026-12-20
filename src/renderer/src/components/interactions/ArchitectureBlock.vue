@@ -7,13 +7,15 @@
  *
  * Bearbeiten (Ticket 51) wirkt auf einen Vorschlag gegen die gezeigte Fassung (`use-c4-proposal.ts`); solange der
  * Editor offen ist, zeigt der Baustein die Kandidatenfassung. Nur eine veröffentlichte Seite, die kein anderes Fenster zeigt.
+ *
+ * Ticket 52: Erreichbarkeit des gewählten Elements laut Modell und die Prüfung mit Auftrag an die Session (`C4Review`).
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import { resolveC4View } from '../../../../shared/interactions/c4/resolve'
 import { useC4Proposal } from '../../composables/use-c4-proposal'
 import { useMessages } from '../../composables/use-i18n'
-import { layoutC4View } from '../../interactions/c4-layout'
+import { layoutC4View } from '../../../../shared/interactions/c4/layout'
 import {
   backView,
   childViewOf,
@@ -29,6 +31,8 @@ import C4Details from './C4Details.vue'
 import C4Diagram from './C4Diagram.vue'
 import C4Editor from './C4Editor.vue'
 import C4Legend from './C4Legend.vue'
+import C4Reach from './C4Reach.vue'
+import C4Review from './C4Review.vue'
 import C4TextView from './C4TextView.vue'
 import C4Toolbar from './C4Toolbar.vue'
 
@@ -48,6 +52,8 @@ watch(model, (next) => {
   if (next && nav.value && !next.views.some((view) => view.id === nav.value?.viewId)) nav.value = startView(next)
 })
 const display = ref<'diagram' | 'text'>('diagram')
+// Geprüft wird die gezeigte Fassung, nie die Kandidatenfassung des Editors (Ticket 52).
+const reviewed = computed(() => (editing.editing.value ? undefined : props.item.architecture))
 
 // Eine neue Fassung bringt ein neues Modell: Die Navigation beginnt wieder an der Ausgangssicht.
 watch(
@@ -138,7 +144,9 @@ function zoom(direction: -1 | 0 | 1): void {
       :lower="lower"
       @go="go"
     />
+    <C4Reach :model="model" :element-id="nav.selectedId" />
     <C4Legend :shown="shown" />
+    <C4Review :item="item" :model="reviewed" :view-id="nav.viewId" />
     <C4Editor v-if="editable" :editing="editing" :view-id="nav.viewId" :selected-id="nav.selectedId" />
   </section>
 </template>
