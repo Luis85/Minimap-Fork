@@ -2,7 +2,7 @@
  * Was ein Ziel zeigt (workflows/31, S4, S5): der gemerkte Name, was auf der Platte liegt, was Minimap
  * schreiben würde, der Zustand, die Prüfung und der Stand, gegen den Schreiben rechnet. Liest nur.
  */
-import { entryPath, type AbsolutePath } from '../../../shared/brands'
+import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../../shared/brands'
 import type { Language } from '../../../shared/i18n'
 import { lineDiff } from '../../../shared/util/line-diff'
 import {
@@ -145,8 +145,8 @@ async function targetView(context: Context, target: SkillTarget): Promise<Target
 async function existingFiles(files: ReadFiles, environment: AbsolutePath, paths: readonly string[]) {
   const found = new Set<string>()
   for (const path of new Set(paths)) {
-    const kind = await files.kind(environment, entryPath(...path.split('/')), { follow: false })
-    if (kind === 'file') found.add(path)
+    const entry = childEntry(ROOT_ENTRY, ...path.split('/'))
+    if (entry && (await files.kind(environment, entry, { follow: false })) === 'file') found.add(path)
   }
   return found
 }

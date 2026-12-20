@@ -33,7 +33,6 @@ export {
   FOREIGN_REASONS,
   MODIFIED_REASONS,
   readSkillMarker,
-  SKILL_ROOTS,
   SKILL_TARGETS,
   SKILL_WRITE_REASONS,
   skillInstallState,

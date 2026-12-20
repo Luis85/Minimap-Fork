@@ -14,12 +14,6 @@ import type { SkillTarget } from './types'
 /** Die Ziele in der Reihenfolge der Anzeige (S12). */
 export const SKILL_TARGETS = ['claude', 'agents'] as const satisfies readonly SkillTarget[]
 
-/** Der Ordner der Skills eines Ziels, relativ zur Wurzel des Projekts. */
-export const SKILL_ROOTS: Readonly<Record<SkillTarget, readonly [string, string]>> = {
-  claude: ['.claude', 'skills'],
-  agents: ['.agents', 'skills']
-}
-
 /**
  * Warum ein Ordner nicht Minimap gehört (`foreign`), als geschlossene Menge:
  * - `unmarked`: `SKILL.md` fehlt, ist unlesbar oder trägt keinen Marker `minimap-workflow`.

@@ -6,7 +6,7 @@
  * Scheitert ein Schritt, nimmt es die schon geschriebenen zurück, in umgekehrter Folge, und löscht nur
  * Ordner, die es selbst angelegt hat, und nur leer.
  */
-import { childEntry, entryPath, type AbsolutePath, type EntryPath } from '../../../shared/brands'
+import { childEntry, ROOT_ENTRY, type AbsolutePath, type EntryPath } from '../../../shared/brands'
 import { SKILL_FILE, type SkillFile, type SkillTarget, type SkillWriteReason } from '../../../shared/workflows/skill'
 import type { EnvironmentFiles, FileReason } from '../../ports/environment-files'
 import { folderEntry, type DiskFile } from './read'
@@ -63,8 +63,12 @@ async function ensureFolders(
 
 /** Die Ordner vom Projekt bis `path` (ohne die Wurzel), der Reihe nach. */
 function chain(path: EntryPath): EntryPath[] {
-  const parts = path.split('/')
-  return parts.map((_, at) => entryPath(...parts.slice(0, at + 1)))
+  const folders: EntryPath[] = []
+  for (const name of path.split('/')) {
+    const next = childEntry(folders.at(-1) ?? ROOT_ENTRY, name)
+    if (next) folders.push(next)
+  }
+  return folders
 }
 
 async function writeOne(

@@ -6,7 +6,7 @@ import { absolutePath } from '@src/shared/brands'
 import { workflows } from '@src/shared/contract/workflows'
 import { routeWorkflows } from '@src/main/ipc/routes/workflows'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'
-import lang from '../../../../../fixtures/workflows/skill/lang/definition.json'
+import lang from '@fixtures/workflows/skill/lang/definition.json'
 import * as v from 'valibot'
 import { workflowDefinitionSchema } from '@src/shared/workflows/model'
 
