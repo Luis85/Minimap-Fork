@@ -152,6 +152,9 @@ export function fakeInteractionController(): FakeInteractionController {
       // Die Doku (Ticket 14) liegt in der App ebenfalls vor dem Controller.
       case 'get_docs':
         return { value: { path: request.input.path ?? 'index' } }
+      // Eigene Komponenten (Ticket 59) ebenso; der Ersatz bestätigt nur den Weg über die Pipe.
+      case 'define_component':
+        return { value: { componentId: request.input.definition.id, version: request.input.definition.version } }
     }
   }
 

@@ -338,12 +338,13 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
         return list(caller, request.input)
       case 'close_interaction':
         return restoredWrite(caller, () => closeInBook(book, ownerOf(caller), request.input, parts.newEventId()))
-      // Den Katalog (Ticket 13) bedient `catalog.ts` vor dem Controller, get_docs (Ticket 14) `docs.ts`; hier kommen
-      // sie nicht an.
+      // Den Katalog (Ticket 13) bedient `catalog.ts` vor dem Controller, get_docs (Ticket 14) `docs.ts`, eigene
+      // Komponenten (Ticket 59) `components.ts`; hier kommen sie nicht an.
       case 'list_templates':
       case 'get_template':
       case 'create_from_template':
       case 'get_docs':
+      case 'define_component':
         return refuse('unsupported')
     }
   }
