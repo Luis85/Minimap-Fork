@@ -31,6 +31,7 @@ import {
   createManualLinks,
   createStyleRules,
   createReportFollowUp,
+  createArchitectureOrder,
   createVersionHistory
 } from '../../../interaction-frame'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
@@ -41,6 +42,7 @@ import { routeInteractionPins } from '../../routes/interaction-pins'
 import { routeInteractionLibrary } from '../../routes/interaction-library'
 import { routeInteractionHandover } from '../../routes/interaction-handover'
 import { routeInteractionReport } from '../../routes/interaction-report'
+import { routeInteractionArchitecture } from '../../routes/interaction-architecture'
 import { routeInteractionExport } from '../../routes/interaction-export'
 import { interactionExportOf } from './export'
 import type { PluginContributions } from '../contributions'
@@ -146,6 +148,8 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   own({ dispose: core.controller.onWait((wait) => parts.contributions?.decisionWaits(wait)) })
   // Vergleich und Folgeauftrag eines Berichts (Ticket 31): schreibt nur über die Übernahme, nach Bestätigung.
   const followUp = createReportFollowUp({ adoption, controller: core.controller, now: Date.now })
+  // Architekturprüfung und Auftrag (Ticket 52): liest kein Projekt; ohne freigegebene Kopie bleibt jeder Beleg ungeprüft.
+  const architecture = createArchitectureOrder({ controller: core.controller, now: Date.now })
   // Export einer gemerkten Fassung (Ticket 24): schreibt nur nach dem Speicherdialog, atomar.
   const exporter = interactionExportOf(parts, core)
   return {
@@ -162,6 +166,7 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
     pinsChanged,
     handover,
     followUp,
+    architecture,
     rules,
     exporter
   }
@@ -203,6 +208,11 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
     interactionReport: routeInteractionReport(router, {
       ...parts,
       followUp: provided.followUp,
+      interactionOf: (id) => provided.controller.book().interactions[id]
+    }),
+    interactionArchitecture: routeInteractionArchitecture(router, {
+      ...parts,
+      order: provided.architecture,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionExport: routeInteractionExport(router, {
