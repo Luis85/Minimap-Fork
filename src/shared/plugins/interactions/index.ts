@@ -13,6 +13,7 @@ import { interactionPins } from '../../contract/interaction-pins'
 import { interactionLibrary } from '../../contract/interaction-library'
 import { interactionHandover } from '../../contract/interaction-handover'
 import { interactionReport } from '../../contract/interaction-report'
+import { interactionExport } from '../../contract/interaction-export'
 import { interactions } from '../../contract/interactions'
 import { studioExchange } from '../../contract/studio-exchange'
 import { styleRules } from '../../contract/style-rules'
@@ -35,6 +36,7 @@ export const interactionsPlugin = definePlugin({
     interactionLibrary,
     interactionHandover,
     interactionReport,
+    interactionExport,
     studioExchange,
     styleRules
   },
