@@ -150,7 +150,12 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
   it('eine Freigabe des Agenten gilt in jeder seiner Sessions und endet mit dem Widerruf in allen', () => {
     const access = register()
     access.grant(agent, U, 'see')
-    const sessions = ['s-1', 's-2'].map((id): Caller => ({ ...ownAgent(), sessionId: v.parse(sessionIdSchema, id) }))
+    const sessions = ['s-1', 's-2'].map((id): Caller => ({
+      kind: 'minimap-agent',
+      agentId,
+      environment: U,
+      sessionId: v.parse(sessionIdSchema, id)
+    }))
     for (const caller of sessions) expect(ask(access, caller)).toEqual({ ok: true, level: 'see' })
     access.revoke(agent, U)
     for (const caller of sessions) expect(ask(access, caller)).toEqual({ reason: 'access-revoked', askable: false })

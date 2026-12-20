@@ -50,7 +50,7 @@ describe('Zugriff je Aufrufer (fixtures/agenten-zugriff)', () => {
       environment: absolutePath(entry.environment),
       now: entry.now,
       pageIncluded: entry.pageIncluded,
-      userActive: 'userActive' in entry ? entry.userActive : undefined,
+      ...('userActive' in entry ? { userActive: entry.userActive } : {}),
       platform: 'posix'
     })
     expect(verdict).toEqual(entry.expect)
