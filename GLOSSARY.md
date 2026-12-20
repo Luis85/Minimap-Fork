@@ -18,7 +18,7 @@ _Avoid_: Projekt für den Ordner allein (das ist die *Umgebung*), für einen Ber
 _English_: Project. _Not_: Workspace, Repo
 
 **ENVIRONMENT.md**:
-Die Datei im Wurzelordner eines Projekts, die seine Umgebung beschreibt und konfiguriert: Frontmatter für das, was Minimap liest (`version`, `name`, `docs`, `backlog`, `setup`), der Text darunter für Menschen und Agenten. Einstieg, kein Ersatz für Dateien mit eigenem Zweck wie `.minimap/workflow.json`; keine Geheimnisse ([ADR 0038](docs/adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md), vorgeschlagen).
+Die Datei im Wurzelordner eines Projekts, die seine Umgebung beschreibt und konfiguriert: Frontmatter für das, was Minimap liest (`version`, `name`, `docs`, `backlog`, `setup`), der Text darunter für Menschen und Agenten. Einstieg, kein Ersatz für Dateien mit eigenem Zweck wie `.minimap/workflow.json`; keine Geheimnisse ([ADR 0038](docs/adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md)). Minimap zeigt und bearbeitet sie unter Einstellungen › Ordner; ihr Stand als Wort: *fehlt*, *gültig*, *teilweise ungültig*, *ungültig*.
 _Avoid_: Projektkonfiguration (für `.minimap/`), Einstellungen (das sind die der App)
 
 **Arbeitsstand** (M15, _English_ Work Context)

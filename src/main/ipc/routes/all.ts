@@ -11,7 +11,7 @@ import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../.
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
-import type { EnvironmentOpener } from '../../environment'
+import type { EnvironmentFile, EnvironmentOpener } from '../../environment'
 import type { AppData } from '../../ports/app-data'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
@@ -71,6 +71,7 @@ import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
+import { routeEnvironmentFile } from './environment-file'
 import { routeMcpProject } from './mcp-project'
 import { routeSetup } from './setup'
 import { routeStudioAreas } from './studio-areas'
@@ -167,6 +168,8 @@ export interface RouteDependencies extends ImportSources {
   scopes: ConnectionScopes
   /** Was ein Fenster höchstens einmal hat, je Zusammenbau eigens gebaut (architecture/99). */
   explorers: ExplorerWatch
+  /** `ENVIRONMENT.md` je Fenster (ADR 0038). */
+  environmentFile: EnvironmentFile
   previews: PreviewWatch
   images: ImageResources
   searches: FileSearch
@@ -408,6 +411,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeSettings(router, parts.settings),
       routeMcpEndpoint(router, parts.mcpEndpoint),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
+      routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),
       routeRecent(router, appData, files, registry, log),
       ...routeWorkContextAreas(router, parts),
       routeAutopilot(router, parts.autopilot, registry),

@@ -1,6 +1,6 @@
 # ENVIRONMENT.md beschreibt und konfiguriert die Umgebung eines Projekts
 
-20. Dezember 2026 · Vorgeschlagen. Minimap liest die Datei noch nicht; Umsetzung und Felder über die erste Fassung hinaus stehen aus.
+20. Dezember 2026 · Beschlossen. Seit [setup-onboarding/06](../../.scratch/setup-onboarding/issues/06-environment-md-lesen-und-bearbeiten.md) liest, beobachtet und bearbeitet Minimap die Datei (Einstellungen › Ordner); was die Felder steuern, steht aus.
 
 ## Anlass
 
@@ -20,4 +20,5 @@ Jedes Projekt hat im Wurzelordner eine Datei `ENVIRONMENT.md`: Markdown mit Fron
 
 - Die Umgebung bekommt eine lesbare, versionierte Beschreibung, die ohne Minimap funktioniert.
 - Ausgeschlossen: Einstellungen nur in `ENVIRONMENT.md` zu spiegeln, die schon eine eigene Datei haben; Geheimnisse oder rechnergebundene Werte in der Datei; Schreiben ohne Diff.
-- Offen für die Umsetzung: welche Felder Minimap über die erste Fassung hinaus liest (etwa Vorgaben für Anbieter oder Workflows), wie es eine abweichende oder ungültige Frontmatter zeigt (Zustand als Wort), und wie sich die Datei zu den Workflows als Skills (in Arbeit) und zur Einrichtung eines frisch geklonten Projekts verhält.
+- Umgesetzt (setup-onboarding/06): Lesen mit Valibot je Feld, Beobachten nur der Datei im Wurzelordner, Bearbeiten der Felder in Einstellungen › Ordner, Anlegen und Speichern erst nach dem Diff gegen den gelesenen Stand; Text, unbekannte Schlüssel und Kommentare bleiben. `setup` wird nur gezeigt, nie ausgeführt.
+- Offen: welche Felder Minimap über die erste Fassung hinaus liest (etwa Vorgaben für Anbieter oder Workflows), wie es eine abweichende oder ungültige Frontmatter zeigt (Zustand als Wort), und wie sich die Datei zu den Workflows als Skills (in Arbeit) und zur Einrichtung eines frisch geklonten Projekts verhält.

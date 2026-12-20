@@ -146,11 +146,17 @@ describe('Ändert sich der Inhalt, startet sie nicht, bis erneut vertraut wurde'
 
   it('Verweise im Ordner einer Erweiterung zählen nicht und werden nicht geliefert', async () => {
     const extensions = loader()
-    await writeFile(join(temp, 'draussen.js'), 'export default {}')
-    await symlink(join(temp, 'draussen.js'), join(first, '.minimap/extensions/team/dist/link.js'))
+    await mkdir(join(temp, 'draussen'))
+    await writeFile(join(temp, 'draussen', 'link.js'), 'export default {}')
+    // Ein Ordner-Verweis: Unter Windows ein Junction, das ohne Entwicklermodus angelegt werden darf (Datei-Links nicht).
+    await symlink(
+      join(temp, 'draussen'),
+      join(first, '.minimap/extensions/team/dist/verweis'),
+      process.platform === 'win32' ? 'junction' : 'dir'
+    )
     await extensions.trust(first, hashes(await extensions.list(first)))
     const scope = (await extensions.list(first)).find(({ id }) => id === 'team')?.scope
-    expect((await extensions.respond(extensionUrl('team', 'dist/link.js', scope))).status).toBe(404)
+    expect((await extensions.respond(extensionUrl('team', 'dist/verweis/link.js', scope))).status).toBe(404)
   })
 })
 

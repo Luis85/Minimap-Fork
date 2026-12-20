@@ -15,7 +15,7 @@ setup:
 
 # Umgebung von Minimap
 
-Minimap ist eine Desktop-App für die Produktentwicklung mit Coding-Agenten mehrerer Anbieter; dieses Repository ist zugleich ihr eigenes Projekt. Diese Datei beschreibt und konfiguriert die Umgebung ([ADR 0038](docs/adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md), vorgeschlagen; Minimap liest sie noch nicht).
+Minimap ist eine Desktop-App für die Produktentwicklung mit Coding-Agenten mehrerer Anbieter; dieses Repository ist zugleich ihr eigenes Projekt. Diese Datei beschreibt und konfiguriert die Umgebung ([ADR 0038](docs/adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md)). Minimap zeigt und bearbeitet die Felder unter Einstellungen › Ordner.
 
 ## Einrichten
 

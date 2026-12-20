@@ -43,6 +43,7 @@ import { workspace } from './workspace'
 import { search } from './search'
 import { keyOverview } from './key-overview'
 import { workContextsDe } from './work-context-catalog'
+import { environmentFile } from './environment-file'
 import { mcpServer } from './mcp-server'
 import { costs } from './costs'
 import { costPrices } from './cost-prices'
@@ -102,6 +103,7 @@ const coreDe = {
   studio,
   search,
   keyOverview,
+  environmentFile,
   mcpServer,
   costs,
   costPrices,

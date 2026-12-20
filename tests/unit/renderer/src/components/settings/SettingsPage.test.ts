@@ -168,6 +168,7 @@ describe('Seite Einstellungen ohne Gliederung (app-rahmen/84, Entscheidung 3)', 
     expect(pick.findAll('option').map((option) => option.text())).toEqual([
       'Allgemein',
       'Dokumente',
+      'Ordner',
       'Anbieter › Vorgaben',
       'Anbieter › Verbindungen und Diagnose',
       'Inbox › Nachrichten',
