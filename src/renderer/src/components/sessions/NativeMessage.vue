@@ -12,6 +12,8 @@ defineProps<{
   kind: 'assistant' | 'user'
   text: string
   html: string | undefined
+  /** Beim Streamen der offene Rest als Klartext hinter den fertigen Blöcken (native-agent-sessions/55). */
+  rest?: string | undefined
   author: string | undefined
   copyLabel: string
   cwd: string | undefined
@@ -61,7 +63,7 @@ function created(path: string) {
 <template>
   <article :class="kind" :aria-label="author">
     <MarkdownView v-if="html" data-find-text class="answer" dir="auto" :html="html" :context="{ profile: 'chat' }" />
-    <p v-else data-find-text dir="auto">{{ text }}</p>
+    <p v-if="!html || rest" data-find-text dir="auto" :class="{ rest }">{{ rest ?? text }}</p>
     <NativeSubmitted v-if="references?.length" :references="references" :cwd="cwd" />
     <button v-if="saved" type="button" class="button quiet saved" @click="open(saved!)">
       <AppIcon name="file" />{{ saved }}
@@ -72,7 +74,7 @@ function created(path: string) {
         {{ copyLabel }}
       </button>
       <button
-        v-if="kind === 'assistant' && html !== undefined"
+        v-if="kind === 'assistant' && html !== undefined && rest === undefined"
         class="button quiet save small"
         type="button"
         :disabled="editing"
@@ -193,6 +195,9 @@ article:focus-within .tools {
 }
 .answer :deep(> :last-child) {
   margin-bottom: 0;
+}
+.answer + .rest {
+  margin-top: 1em;
 }
 .answer :deep(table) {
   display: block;
