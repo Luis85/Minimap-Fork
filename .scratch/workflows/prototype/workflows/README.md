@@ -19,20 +19,20 @@ Die HTML-Datei läuft direkt im Desktop-Browser, ohne Server oder Installation. 
 
 ## Projekt-Skills als Workflows
 
-Nachtrag vom 20.12.2026, nach der Freigabe: Hinter den fünf Beispielen stehen elf Skills dieses Repos aus `.claude/skills/` als Workflows, mit Schritten, Befehlen, Rollen und Aufrufen aus ihren `SKILL.md` (gekürzt); Versionen, Läufe und Agentenzuordnung sind erfunden. Sie zeigen, was ein Projekt-Skill als Workflow ist, umgekehrt zu [Workflows als Skills](../../specs/workflows-als-skills.md). Die Reihenfolge der älteren Einträge bleibt, die Links oben gelten weiter.
+Nachtrag vom 20.12.2026, nach der Freigabe: Hinter den fünf Beispielen stehen elf Skills dieses Repos aus `.claude/skills/` als Workflows, mit Schritten, Befehlen, Rollen und Teilprozessen aus ihren `SKILL.md` (gekürzt); Versionen, Läufe und Agentenzuordnung sind erfunden. Sie zeigen, was ein Projekt-Skill als Workflow ist, umgekehrt zu [Workflows als Skills](../../specs/workflows-als-skills.md). Die Reihenfolge der älteren Einträge bleibt, die Links oben gelten weiter.
 
 | Workflow | Skill | Was er zeigt |
 |---|---|---|
-| [UI-Clickdummy](clickdummy.html#de&edit=5) | `ui-clickdummy` | parallele Prüfung, Abnahme mit Rücksprung, Aufruf von „Feature umsetzen“ |
+| [UI-Clickdummy](clickdummy.html#de&edit=5) | `ui-clickdummy` | parallele Prüfung, Abnahme mit Rücksprung, Teilprozess „Feature umsetzen“ |
 | [Ticket umsetzen](clickdummy.html#de&edit=6) | `implement-ticket` | Worktree-Befehl, zwei Writer parallel, Schleife bei offenen Befunden |
-| [Feature umsetzen](clickdummy.html#de&edit=7) | `implement-feature` | Wellen als Aufruf von „Ticket umsetzen“, drei Reviewer parallel, [laufend als #35](clickdummy.html#de&run=35) |
+| [Feature umsetzen](clickdummy.html#de&edit=7) | `implement-feature` | Wellen als Teilprozess, drei Reviewer parallel, [laufend als #35](clickdummy.html#de&run=35) |
 | [An Autopilot übergeben](clickdummy.html#de&edit=8) | `ready-for-orchestrator` | Bestätigung mit Rücksprung, Commit, Merge-Frage |
-| [Produktreview](clickdummy.html#de&edit=9) | `product-review` | drei Perspektiven, zwei Enden („Nur Bericht“), [abgeschlossen als #34](clickdummy.html#de&run=34) |
-| [Integrationsreview](clickdummy.html#de&edit=10) | `integration-review` | nur lesend, Gegenprüfung nach der Parallelphase |
-| [Fundament-Review](clickdummy.html#de&edit=11) | `foundation-review` | Baseline-Befehl, Recherche neben Reviewern, Aufruf des Plans |
+| [Produktreview](clickdummy.html#de&edit=9) | `product-review` | drei Perspektiven, zwei Enden („Nur Bericht“) |
+| [Integrationsreview](clickdummy.html#de&edit=10) | `integration-review` | nur lesend, Gegenprüfung nach der Parallelphase, [abgeschlossen als #34](clickdummy.html#de&run=34) |
+| [Fundament-Review](clickdummy.html#de&edit=11) | `foundation-review` | Baseline-Befehl, Recherche neben Reviewern, Teilprozess „Plan umsetzen“ |
 | [Designsystem-Audit](clickdummy.html#de&edit=12) | `design-system-audit` | Befehle der Skill-Skripte, Vergleich mit Rücksprung |
 | [Live-Prüfung](clickdummy.html#de&edit=13) | `live-check` | fast nur Befehle (`npm run live`), Schleife bis behoben |
-| [Feature-Discovery](clickdummy.html#de&edit=14) | `feature-discovery-research` | Empfehlung mit Go oder Parken, Aufruf des Clickdummys |
+| [Feature-Discovery](clickdummy.html#de&edit=14) | `feature-discovery-research` | Empfehlung mit Go oder Parken, Teilprozess „Clickdummy“ |
 | [Produkt-Intelligence](clickdummy.html#de&edit=15) | `continuous-product-intelligence` | Entwurf, Modusweiche am Anfang |
 
 `testing` ist Wissen, kein Ablauf: Es steht wie die übrigen Skills in der Auswahl „Skill“ einer Aufgabe. Zum Durchspielen: [UI-Clickdummy mit Rückfrage simulieren](clickdummy.html#de&sim=5&scenario=1), an der Abnahme „Überarbeiten“ wählen, der Lauf springt zurück zu „Entwurf bauen“.
