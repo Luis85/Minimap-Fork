@@ -1,5 +1,6 @@
 /**
- * Die Werkzeuge für `tools/list` (vertrag.md: acht Kernwerkzeuge und der Katalog aus 13): Beschreibung für den
+ * Die Werkzeuge für `tools/list` (vertrag.md: acht Kernwerkzeuge, der Katalog aus 13, get_docs aus 14 und
+ * define_component aus 59): Beschreibung für den
  * Agenten und das Eingabeschema, abgeleitet aus den Valibot-Schemas des
  * Vertrags. Was JSON Schema nicht ausdrückt (Marke, Prüffunktion), prüft das
  * Gateway beim Aufruf mit demselben Valibot-Schema.
@@ -64,13 +65,15 @@ const DESCRIPTIONS: Readonly<Record<InteractionTool, string>> = {
   close_interaction:
     'Close your interaction with a reason from the fixed catalog. Closing never means the user agreed.',
   list_templates:
-    'Search the local catalog of templates by the user\'s goal, e.g. {query:"self-test on the API"} or {goal:"decision"|"quiz"|"report"}. Standard templates come first (origin app), then the user\'s own: personal, project and team (scope filters by origin; team templates come from the repository and are checked on every read). Each hit names its use case, what you get back and whether this Minimap can create it now (available); with a query the best hit is recommended. No model call.',
+    'Search the local catalog of templates by the user\'s goal, e.g. {query:"self-test on the API"} or {goal:"decision"|"quiz"|"report"}. Standard templates come first (origin app), then the user\'s own: personal, project and team (scope filters by origin; team templates come from the repository and are checked on every read). Each hit names its use case, what you get back and whether this Minimap can create it now (available); with a query the best hit is recommended. With kind:"component" only your saved component definitions of this project: id, title, origin, latest version and all versions. No model call.',
   get_template:
-    'Read one template by id and exact version: example content, the fields data may replace, the return value with an example payload and a ready create_from_template call.',
+    'Read one template by id and exact version: example content, the fields data may replace, the return value with an example payload and a ready create_from_template call. With kind:"component" the saved component definition of exactly that version, without any answers.',
   create_from_template:
     'Create an interaction from a template: requestKey, id, version and optional data. Without data the example is used; with data the listed fields are taken only from data, the others stay. The same checks and keys as create_interaction apply; errors point into /data. Returns what create_interaction returns plus the template id and version.',
+  define_component:
+    'Declare a reusable form once: requestKey, action validate (checks, stores nothing) or save (checks and stores an immutable version in the local catalog of this project), and definition {id, version, title, fields:[{id, label, kind text|notes|number|choice|many, options for choice and many, optional}]}. Same id and version with the same definition returns the same entry; changed content needs a new version, else conflict. No scripts, permissions, answers or defaults. Find saved ones with list_templates {kind:"component"} and read one with get_template {kind:"component", id, version}. Details and errors: get_docs {path:"definitions"}.',
   get_docs:
-    'Documentation for this contract version, one part at a time: quickstart, events, components, quick/<type> (content schema and payload), security, examples (one runnable call per level quick, compose, custom) and skill (when to offer a page, which level, visual quality). Without path the list of paths. Read only what you need.'
+    'Documentation for this contract version, one part at a time: quickstart, events, components, quick/<type> (content schema and payload), security, examples (one runnable call per level quick, compose, custom), skill (when to offer a page, which level, visual quality) and definitions (own components with define_component). Without path the list of paths. Read only what you need.'
 }
 
 const schemaOf = (name: InteractionTool) =>

@@ -50,12 +50,12 @@ export const SERVER_INSTRUCTIONS =
  * Mit eingeschaltetem Skill (Ticket 14, Q49) zusätzlich: wie ein Skill erst Name und Zweck, den Text holt der Agent
  * selbst über get_docs. Ausgeschaltet bleibt die Anweisung wie ohne Skill.
  */
-export const SKILL_INSTRUCTIONS =
+const SKILL_INSTRUCTIONS =
   'The user enabled the skill minimap-interactions. Before you offer or create a page, read get_docs ' +
   '{"path":"skill"} once in this run and follow it; short factual answers stay in the conversation.'
 
 /** Die Anweisung des Servers; mit Skill um dessen Hinweis ergänzt. */
-export const serverInstructions = (skill: boolean): string =>
+const serverInstructions = (skill: boolean): string =>
   skill ? `${SERVER_INSTRUCTIONS} ${SKILL_INSTRUCTIONS}` : SERVER_INSTRUCTIONS
 
 /**
@@ -97,9 +97,11 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.52: Kurztyp `adr`, Architekturentscheidung mit Nachteil, Begründung, Wiedervorlage und Modellstand
  *   (agent-driven-interactions/53);
  * 1.53: eigene Vorlagen im Katalog, `origin` und `scope` personal, project und team; Teamvorlagen aus
- *   `.minimap/templates/` bei jedem Lesen geprüft (agent-driven-interactions/23).
+ *   `.minimap/templates/` bei jedem Lesen geprüft (agent-driven-interactions/23);
+ * 1.58: define_component mit validate und save, unveränderliche Versionen je Umgebung, list_templates und
+ *   get_template mit `kind: "component"` (agent-driven-interactions/59).
  */
-const SERVER_VERSION = '1.53.0'
+const SERVER_VERSION = '1.58.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')

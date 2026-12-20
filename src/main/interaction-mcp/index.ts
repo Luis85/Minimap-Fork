@@ -6,6 +6,8 @@
 export { createBookController } from './book-controller'
 export { createCatalog } from './catalog'
 export { createTemplateLibrary, type TemplateLibrary } from './template-library'
+export { createComponentLibrary } from './component-library'
+export { createComponents } from './components'
 export { createDeliveryResume } from './delivery-resume'
 export { createDocs } from './docs'
 export { createLiveState } from './live-state'

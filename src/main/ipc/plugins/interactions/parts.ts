@@ -33,6 +33,8 @@ import {
   createPublication,
   repeatsInController,
   createCatalog,
+  createComponentLibrary,
+  createComponents,
   createDocs,
   createLiveState,
   createStoredController,
@@ -180,6 +182,11 @@ export function composeInteractions(
     packages && createPublication({ controller, drafts: packages, repeats: repeatsInController(controller) })
   const settings = createInteractionSettings(appData, log, platform, globalDefault)
   const host = parts.interactionsTool?.(appFiles)
+  // Eigene Komponenten (Ticket 59): je Umgebung in den App-Daten, nur über define_component geschrieben.
+  const components = createComponentLibrary({
+    appData,
+    sameEnvironment: (stored, asked) => sameFolder(stored, asked, platform)
+  })
   // Live-Freigaben einzelner Felder nur im Speicher (Ticket 18): get_state liest sie, der Rahmen setzt sie.
   const live = createLiveGrants()
   // Endet die Erweiterung, verliert jeder Lauf seinen Grant (`dispose`).
@@ -189,10 +196,15 @@ export function composeInteractions(
       token: () => randomBytes(32).toString('base64url'),
       platform,
       canonical: (path) => parts.canonicalPath(path),
-      // Doku (Ticket 14) und Katalog (Ticket 13) stehen vorn; Custom-Seiten gehen erst durch die
+      // Doku (Ticket 14), eigene Komponenten (Ticket 59) und Katalog (Ticket 13) stehen vorn; Custom-Seiten gehen erst durch die
       // Veröffentlichungsprüfung (Ticket 12).
       controller: createLiveState({
-        controller: createDocs({ controller: createCatalog({ controller: publication ?? controller, library }) }),
+        controller: createDocs({
+          controller: createComponents({
+            controller: createCatalog({ controller: publication ?? controller, library }),
+            library: components
+          })
+        }),
         live,
         interactionOf: (id) => controller.book().interactions[id]
       })

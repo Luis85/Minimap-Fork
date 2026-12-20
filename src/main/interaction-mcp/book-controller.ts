@@ -72,6 +72,7 @@ import type {
 } from '../ports/interaction-controller'
 import { memoryKeeping, type BookKeeping } from './book-keeping'
 import { waitListeners, waitOnBook } from './book-wait'
+import { isCoreRequest } from './core-request'
 import { createExpiryTimer } from './expiry-timer'
 
 interface BookControllerParts {
@@ -310,6 +311,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     request: InteractionRequest,
     signal: AbortSignal
   ): Promise<InteractionAnswer> {
+    if (!isCoreRequest(request)) return refuse('unsupported')
     switch (request.tool) {
       case 'get_capabilities':
         return capabilities(request.input)
@@ -329,13 +331,6 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
         return list(caller, request.input)
       case 'close_interaction':
         return restoredWrite(caller, () => closeInBook(book, ownerOf(caller), request.input, parts.newEventId()))
-      // Den Katalog (Ticket 13) bedient `catalog.ts` vor dem Controller, get_docs (Ticket 14) `docs.ts`; hier kommen
-      // sie nicht an.
-      case 'list_templates':
-      case 'get_template':
-      case 'create_from_template':
-      case 'get_docs':
-        return refuse('unsupported')
     }
   }
 

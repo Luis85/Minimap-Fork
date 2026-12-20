@@ -5,10 +5,11 @@
  * Pfade: `index` (ohne Pfad), `quickstart`, `events`, `components`, `quick/<typ>` je registriertem Kurztyp
  * (Schema des Inhalts, ein kopierbarer Aufruf mit Antwort, Rückgabe und typische Fehler; bei `compose` dazu jeder
  * Knoten des Baums mit Beispiel, 46), `security`, `examples` und `examples/<stufe>` (ein ausführbares Beispiel je
- * Stufe) und `skill` (der Skill `minimap-interactions` als SKILL.md mit seinen Prüffällen).
+ * Stufe), `skill` (der Skill `minimap-interactions` als SKILL.md mit seinen Prüffällen) und `definitions` (eigene
+ * Komponenten mit define_component, 59).
  *
  * Ablauf „Thema ergänzen“ (46, 54–58): Text in `topics.ts` oder eigener Datei, Pfad in `DOC_TOPICS` (`paths.ts`), Eintrag in
- * `topicOf`. Ein neuer Kurztyp bekommt seinen Pfad von selbst, braucht aber eine Zeile in `COMPONENT_DOCS`, ein
+ * `TOPICS`. Ein neuer Kurztyp bekommt seinen Pfad von selbst, braucht aber eine Zeile in `COMPONENT_DOCS`, ein
  * Beispiel (`quick-examples-*.ts`) und seine Fehlerfälle in `QUICK_ERRORS` (`errors.ts`); sonst bricht die Typprüfung.
  * Ändert sich ein Text bei gleicher Vertragsversion, steigt `DOCS_VERSION` (`paths.ts`).
  */
@@ -19,6 +20,7 @@ import { refuse, type Refusal } from '../reasons'
 import { QUICK_ERRORS } from './errors'
 import { LEVEL_EXAMPLES } from './examples'
 import { composeNodesDoc } from './compose-leaves'
+import { definitionsDoc } from './definitions'
 import { DOC_PATHS, DOC_TOPICS, DOCS_VERSION, type DocTopic } from './paths'
 import { quickExampleOf } from './quick-example'
 import { SKILL_CASES, SKILL_RULES, skillText } from './skill'
@@ -31,7 +33,8 @@ const TITLES: Readonly<Record<DocTopic, string>> = {
   components: 'Components (content types)',
   security: 'Security and limits',
   examples: 'One example per level',
-  skill: 'Skill minimap-interactions'
+  skill: 'Skill minimap-interactions',
+  definitions: 'Own components with define_component'
 }
 
 /** Das JSON-Schema des Inhalts eines Kurztyps; was JSON Schema nicht ausdrückt (Prüffunktionen), prüft der Server. */
@@ -60,25 +63,23 @@ function quickDoc(type: QuickTypeName) {
   }
 }
 
+/** Die Themen mit festem Pfad, je eins ihr Inhalt; erst beim Lesen gebaut. */
+const TOPICS: Readonly<Record<DocTopic, () => Record<string, unknown>>> = {
+  index: () => ({ paths: DOC_PATHS }),
+  quickstart: () => ({ text: QUICKSTART }),
+  events: () => ({ text: EVENTS }),
+  components: () => ({
+    components: QUICK_TYPE_NAMES.map((type) => ({ type, ...COMPONENT_DOCS[type], docs: `quick/${type}` }))
+  }),
+  security: () => ({ text: SECURITY }),
+  examples: () => ({ examples: LEVEL_EXAMPLES }),
+  skill: () => ({ text: skillText(), rules: SKILL_RULES, cases: SKILL_CASES }),
+  definitions: definitionsDoc
+}
+
 function topicOf(path: string): Record<string, unknown> | undefined {
-  switch (path) {
-    case 'index':
-      return { paths: DOC_PATHS }
-    case 'quickstart':
-      return { text: QUICKSTART }
-    case 'events':
-      return { text: EVENTS }
-    case 'components':
-      return {
-        components: QUICK_TYPE_NAMES.map((type) => ({ type, ...COMPONENT_DOCS[type], docs: `quick/${type}` }))
-      }
-    case 'security':
-      return { text: SECURITY }
-    case 'examples':
-      return { examples: LEVEL_EXAMPLES }
-    case 'skill':
-      return { text: skillText(), rules: SKILL_RULES, cases: SKILL_CASES }
-  }
+  const named = DOC_TOPICS.find((each) => each === path)
+  if (named) return TOPICS[named]()
   const example = LEVEL_EXAMPLES.find((each) => path === `examples/${each.level}`)
   if (example) return { title: `Level ${example.level}: ${example.title}`, example }
   const type = QUICK_TYPE_NAMES.find((name) => path === `quick/${name}`)
