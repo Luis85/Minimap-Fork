@@ -1,11 +1,11 @@
 ---
-title: "Always on Agents"
-description: "Let an agent loop automatically implement your ready tickets."
-epic: "agentic-development"
+title: "Autopilot: Abholen und Starten"
+description: "Der Wächter holt freigegebene Tickets und startet je Ticket einen Orchestrator im eigenen Worktree, ohne Klick und ohne Merge."
+epic: "autopilot"
 sessions: ["16324a46-af2a-4c46-b983-c3e915c37a7f"]
 ---
 
-# Always on Agents
+# Autopilot: Abholen und Starten
 
 Ein **Wächter** sieht die Tickets eines Ordners, die zur Umsetzung freigegeben sind, und übergibt sie einzeln an einen **Orchestrator**. Der setzt das Ticket in einem eigenen Worktree vollständig um, bis es in der Prüfspalte steht. Die Sessions, die dabei entstehen, sind normale Sessions: Sie erscheinen im Session-Raster, im Session-Baum und in der Worktree-Ansicht wie jede andere.
 
@@ -133,7 +133,7 @@ Ergibt sich aus den Entscheidungen; der Clickdummy prüft die Anordnung.
 
 ## Verlauf der Läufe (Schnittstelle)
 
-Für `dreaming-and-agentic-improvement` und den Dialog (always-on-agents/07, Q21, Q22, Q33). Nur die Struktur; wann und wie sie gelesen wird, entscheidet jener Bereich, hier läuft kein Zeitplan.
+Für `dreaming-and-agentic-improvement` und den Dialog (autopilot-dialog/03, Q21, Q22, Q33). Nur die Struktur; wann und wie sie gelesen wird, entscheidet jener Bereich, hier läuft kein Zeitplan.
 
 - **Datei:** `autopilot-runs.json` im Benutzerdatenordner der App, nur lokal je Rechner. Ein JSON-Objekt mit einem Schlüssel je Ordner (`folderKey`: unter Windows mit `/` und in Kleinbuchstaben, sonst der Pfad, wie er ist) und dem Wert: Liste der Läufe, die ältesten zuerst, höchstens die letzten 50 (`MAX_RUNS`). Daneben steht `version`, die Fassung der App, die zuletzt schrieb.
 - **Schema:** `readAutopilotRuns` in `src/shared/autopilot/runs.ts` (Valibot); ein ungültiger Eintrag fällt weg, eine ungültige Datei oder ein ungültiger Wert gilt als leer.
@@ -171,6 +171,18 @@ Aus der Produktrecherche vom 2026-12-10 (lokal unter `docs/research/`, nicht ver
 - **Menschliche Kapazität begrenzen** (G16, widerspricht Q8): Nach Q8 gibt eine Session auf *braucht dich* ihren Platz frei. Die Recherche schlägt vor, auch den Menschen als Engpass zu zählen: Der Wächter holt nichts mehr, wenn eine einstellbare Zahl Tickets in der Prüfspalte wartet oder Sessions auf *braucht dich* stehen. Sonst wächst der Stapel ungeprüfter Arbeit. Erst nach Erfahrung mit Q8 entscheiden.
 - **Schutzschalter** (Risiko 11.3, erweitert Q14): Q14 hält nach 3 gescheiterten Starts an. Offen ist, ob auch mehrere Läufe mit rotem Check (Q7) in Folge den Wächter anhalten sollen.
 - **Budgets** (G27): Q28 schließt Kostengrenzen aus, `kosten` ebenso. Die Recherche sieht sie höchstens als Opt-in, und erst wenn `kosten` verlässlich misst.
+
+## Features des Epics „Autopilot“
+
+Diese Spec hält die Entscheidungen des ganzen Autopiloten (Q1–Q84); die anderen Features verweisen hierher.
+
+- **Autopilot: Abholen und Starten** (dieser Ordner): Auswahl der Tickets, Start im Worktree, Wächter, Vorlagen für den Orchestrator, Worktree-Wahl und die Nacharbeiten nach dem Bau.
+- [Autopilot: Dialog und Verlauf](../autopilot-dialog/spec.md): Knopf und Dialog „Autopilot“, Kennzeichnung „automatisch“, Verlauf der Läufe, Clickdummy.
+- [Autopilot ohne Fenster](../autopilot-ohne-fenster/spec.md): der Wächter läuft weiter, wenn kein Fenster des Ordners offen ist.
+
+Am 2026-12-20 zogen die Tickets 01, 06, 07, 08 und 15 nach `autopilot-dialog`, 09 nach `autopilot-ohne-fenster`; die alte Nummer steht in ihrer Zeile **Früher:**, die Zuordnung in [docs/agents/scratch-migration/autopilot.tsv](../../docs/agents/scratch-migration/autopilot.tsv).
+
+**Verwandte Tickets in anderen Bereichen:** [agent-inbox/13](../agent-inbox/issues/13-orchestrator-fragen.md) (Fragen des Orchestrators), [workflows/24](../workflows/issues/24-autopilot-auf-gemeinsamen-ablauf-abbilden.md) (Autopilot auf gemeinsamen Ablauf), [gemini-integration/07](../gemini-integration/issues/07-agent-inbox-autopilot-gemini-turns.md) (Autopilot mit Gemini), [integrationsreview/03](../integrationsreview/issues/03-ticketfassung.md) und [integrationsreview/07](../integrationsreview/issues/07-warteschlange.md) (Befunde der Integrationsreview), [testarchitektur/24](../testarchitektur/issues/24-autopilot-journey-sieht-alten-stand.md) (E2E-Journey „Tickets ohne Klick starten“).
 
 ## Tickets
 
