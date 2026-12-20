@@ -70,7 +70,7 @@
 25. **Kürzel gegen die CLIs:** Ctrl+Tab, Ctrl+Shift+Tab und Ctrl+PageUp/Down gehören immer der App, auch im Terminal. Ctrl+1 bis 9 (Cmd+1 bis 9 unter macOS) gehören der App außerhalb des Terminals; im Terminal gehen sie unter Windows und Linux an die CLI. 98 schlägt vorher die Kürzel von Claude Code, Codex und Gemini nach; ist eine dieser Tasten dort belegt, geht sie bei Fokus im Terminal an die CLI.
 26. **Tempo:** Ein Wechsel zwischen zwei Workspace-Tabs mit je vier Terminals zeichnet das erste Bild in unter 100 ms (gemessen in 94). Wird das verfehlt, bleiben die zwei zuletzt benutzten Workspace-Tabs montiert.
 27. **Schmale Tabs:** Unter 200 px Breite stehen Punkt und Zahl statt des Worts; das Wort steht im Namen für Vorleser und im Tooltip.
-28. **Übergabe:** An den Autopilot gehen nur 91 bis 100. Die älteren Tickets von app-rahmen (40 bis 90) räumt eine eigene Sitzung auf.
+28. **Übergabe:** An den Autopilot gehen nur 91 bis 100. Die älteren Tickets von app-rahmen (40 bis 90) räumt eine eigene Sitzung auf (Ticket 101).
 
 ## Tickets
 
