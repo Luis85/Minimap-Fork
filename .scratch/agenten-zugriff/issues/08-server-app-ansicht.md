@@ -24,3 +24,5 @@
   - Prüfung: standard · Test · manual
 
 ## Comments
+
+- 2026-12-20 (Prüfung: Messung Codex 0.175.0, Orchestrator): 08.4 gemessen (`.scratch/agenten-zugriff/research/codex-messung/ergebnis.md`). Werkzeuge mit `readOnlyHint: true` laufen unter `never` und `untrusted` ohne Rückfrage; alle Operationen von Anwendungsfall 1 haben die Wirkung `read`. Claude Code nicht gemessen.

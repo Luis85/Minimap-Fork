@@ -24,3 +24,4 @@
 ## Comments
 
 - 2026-12-20 (Prüfung: Spec-Review): Offen für das Steuern: Die Steuerung durch einen Agenten muss die Oberfläche des Zugriffs (Karte der Anfrage, „Vorab erteilt“) ausnehmen, sonst könnte ein Agent sich selbst Zugriff erteilen.
+- 2026-12-20 (Prüfung: Messung Codex 0.175.0, Orchestrator): Werkzeuge mit `readOnlyHint: false` scheitern unter `approvalPolicy: never` („MCP tool call requires approval, but approval policy is never“). Unter `untrusted` fragt Codex mit `mcpServer/elicitation/request` (`_meta.codex_approval_kind: mcp_tool_call`); der Codex-Adapter beantwortet diese Anfrage heute nicht. Steuern braucht eine Antwort darauf oder eine Freigabe je Werkzeug in der Konfiguration (noch nicht gemessen). Messung: `.scratch/agenten-zugriff/research/codex-messung/ergebnis.md`.

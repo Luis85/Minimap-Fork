@@ -26,3 +26,5 @@
   - Prüfung: critical · Live mit beiden Clients, Bestätigung des Nutzers · manual
 
 ## Comments
+
+- 2026-12-20 (Prüfung: Messung Codex 0.175.0, Orchestrator): 09.7 gemessen (`.scratch/agenten-zugriff/research/codex-messung/ergebnis.md`). Das Bild aus dem Ergebnis kommt beim Modell an und wird richtig beschrieben; 64×64 kostet etwa +225, 1568×980 etwa +2100 Eingabe-Tokens, nichts abgeschnitten. Claude Code nicht gemessen.
