@@ -65,7 +65,7 @@ export const COMPONENT_DOCS = {
   },
   database: {
     intent:
-      'Preview a migration without executing SQL: tables (at least two) and the row count of the first. Every table has primary key id; the new column goes into the first table, every other table references its id (one to many). Column names match ^[a-z][a-z0-9_]{0,62}$ and must not be id. No database connection.',
+      'Preview a migration without executing SQL: tables (at least two), optional targetTableId for the table that gets the new column, and rows, the existing rows of that table. Give each table columns:[{name,type,primaryKey?,references?:{tableId,column}}] (1 to 50, at most one primary key, type as short display text) and only these keys and relations are shown; a reference must name a listed table and one of its columns. Without columns and targetTableId a fixed rule applies: every table has primary key id, the first gets the column, every other references its id (one to many). Column names match ^[a-z][a-z0-9_]{0,62}$; the new one must not be taken in the target (its columns, or id under the fixed rule). No database connection.',
     returns: '{tableId,column,type:"TEXT"|"INTEGER",required,fill:""|0|null}'
   },
   failure: {

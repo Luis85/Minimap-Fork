@@ -21,3 +21,9 @@ Referenz mit `node .scratch/agent-driven-interactions/specs/mcp/quick.mjs databa
 - [ ] Die Vorschau gibt nur den strukturierten Vorschlag zurück. Kein Datenbankzugriff oder SQL-Vollzug. Tests decken Wechsel von Pflicht zu optional ab.
 
 ## Comments
+
+**2026-12-20, Erweiterung des Kurzformats (Entscheidung des Nutzers):** Die feste Regel (jede Tabelle `id`, die erste bekommt die Spalte, alle weiteren verweisen 1:n auf sie) erfüllte Kriterium 1 nur teilweise: Ab drei Tabellen zeigte die UI Fremdschlüssel, die kein Agent geliefert hat. Deshalb trägt das Kurzformat jetzt optional `tables[i].columns:[{name,type,primaryKey?,references?:{tableId,column}}]` (1 bis 50, Name nach `^[a-z][a-z0-9_]{0,62}$`, `type` kurzer Anzeigetext bis 63 Zeichen, nie im SQL) und `targetTableId` für die Tabelle, die die neue Spalte bekommt.
+- Ohne beide Felder gilt die feste Regel unverändert (abwärtskompatibel, das bisherige Beispiel bleibt gültig, Fixture `example`).
+- Sobald eines der Felder da ist, gilt nur, was der Agent liefert: Ziel ist `targetTableId` (ohne Angabe die erste Tabelle), belegte Namen sind die `columns` der Zieltabelle (ohne `columns` keiner), Schlüssel und Beziehungen stammen nur aus den Spalten. Eine Tabelle ohne `columns` hat dann keine Schlüssel. `tableId` der Antwort ist die Zieltabelle, `rows` zählt deren Zeilen.
+- Fachregeln: unbekannte Zieltabelle, Verweis auf unbekannte Tabelle oder auf eine Spalte, die die Tabelle nicht nennt (auch bei Tabelle ohne `columns`): `known_option`; doppelte Spaltennamen: `unique_ids`; zweiter Primärschlüssel einer Tabelle: `too_many` am Pfad `…/primaryKey`. Ein Verweis auf die eigene Tabelle ist erlaubt.
+- Nachgezogen: `quick.mjs` (Schema, Beispiel in `prototype/auswahlseiten/engineering.js`, fünf neue Negativfälle in `check`), Fixture (`declared`, `declaredAnswer`, zehn neue Negativfälle), `COMPONENT_DOCS`, `QUICK_ERRORS`, Werkzeugtext in `tools.ts`, Serverversion 1.37.0.

@@ -78,7 +78,7 @@ describe('database: Spaltenname', () => {
     ['', 'pattern'],
     [PRIMARY_KEY, 'unique_ids']
   ])('%s: %s', (name, problem) => {
-    expect(columnProblem(name)).toBe(problem)
+    expect(columnProblem(leaf(), name)).toBe(problem)
     expect(valueFits(leaf(), name)).toBe(problem === undefined)
   })
 

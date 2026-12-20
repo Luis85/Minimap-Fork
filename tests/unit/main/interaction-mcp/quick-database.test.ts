@@ -63,6 +63,26 @@ describe('database über MCP', () => {
     expect(controller.book().interactions[id]?.content).toEqual(database.example.content)
   })
 
+  it('nimmt Spalten und Zieltabelle an und sperrt einen Namen, den die Zieltabelle schon trägt', async () => {
+    const agent = await harness.agent()
+    const content = { ...database.declared.content, targetTableId: 'rows' }
+    const created = await agent.call('create_interaction', { requestKey: 'k55', content, waitMs: 0 })
+    expect(created).toMatchObject({ isError: false, structured: { state: 'pending' } })
+    const id = idOf(created.structured)
+    const renderer = quickRenderer(controller, id)
+    expect(renderer.compose({ column: 'import_id', type: 'TEXT', required: 'optional' })).toMatchObject({
+      reason: 'invalid_input',
+      path: '/selection'
+    })
+    expect(renderer.compose({ column: 'created_at', type: 'TEXT', required: 'optional' })).toMatchObject({
+      value: {
+        kind: 'answer',
+        payload: { tableId: 'rows', column: 'created_at', type: 'TEXT', required: false, fill: null }
+      }
+    })
+    expect(controller.book().interactions[id]?.content).toEqual(content)
+  })
+
   it.each(database.invalid)('weist $name mit Pfad und Regel ab; der Schlüssel bleibt frei', async (invalid) => {
     const agent = await harness.agent()
     const refused = await agent.call('create_interaction', { requestKey: 'k1', content: invalid.content })

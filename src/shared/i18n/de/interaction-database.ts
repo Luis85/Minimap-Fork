@@ -9,7 +9,12 @@ export const interactionDatabase = {
   relation: 'Beziehung',
   primaryKey: (column: string) => `${column} · Primärschlüssel`,
   foreignKey: (table: string, column: string) => `Fremdschlüssel → ${table}.${column}`,
-  /** Die Beziehung aus Sicht der ersten Tabelle und aus Sicht einer verweisenden. */
+  /** Ein Fremdschlüssel, den der Agent an einer Spalte nennt: die Spalte und wohin sie verweist. */
+  foreignKeyFrom: (column: string, table: string, target: string) => `${column} · Fremdschlüssel → ${table}.${target}`,
+  columns: 'Spalten',
+  /** Eine Spalte des Agenten mit ihrem Datentyp. */
+  typed: (column: string, type: string) => `${column} ${type}`,
+  /** Die Beziehung aus Sicht der Tabelle, auf die verwiesen wird, und aus Sicht einer verweisenden. */
   toMany: (table: string) => `1 : n ${table}`,
   toOne: (table: string) => `n : 1 ${table}`,
   column: (table: string) => `Neue Spalte in ${table}`,

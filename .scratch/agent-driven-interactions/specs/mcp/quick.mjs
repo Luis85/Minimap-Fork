@@ -37,6 +37,16 @@ const field = {
     )
   ]
 }
+const columnName = { type: 'string', pattern: '^[a-z][a-z0-9_]{0,62}$' }
+const column = object(
+  {
+    name: columnName,
+    type: { ...text, maxLength: 63 },
+    primaryKey: { type: 'boolean' },
+    references: object({ tableId: id, column: columnName })
+  },
+  ['primaryKey', 'references']
+)
 const definition = object({
   id: partId,
   version: integer(1, Number.MAX_SAFE_INTEGER),
@@ -49,7 +59,11 @@ const fields = {
     endpoint: text,
     changes: list(object({ id, before: text, after: text, clients: { ...list(text), minItems: 0 } }))
   },
-  database: { tables: list(object(named), 2), rows: integer(0, Number.MAX_SAFE_INTEGER) },
+  database: {
+    tables: list(object({ ...named, columns: list(column) }, ['columns']), 2),
+    targetTableId: id,
+    rows: integer(0, Number.MAX_SAFE_INTEGER)
+  },
   failure: { service: text, attemptMs: integer(1, 60000), recoveryMs: integer(0, 600000) },
   access: { roles: list(object(named)), resources: list(object(named)) },
   impact: { nodes: list(object({ ...named, uses: { ...list(id), minItems: 0, uniqueItems: true } })) },
@@ -117,7 +131,10 @@ const fields = {
   }
 }
 const common = { requestKey: id, waitMs: integer(0, 30000) }
-const input = (type) => object({ ...common, content: object({ type: { const: type }, ...fields[type] }) }, ['waitMs'])
+// Optionale Felder auf oberster Ebene des Inhalts; das Beispiel zeigt sie trotzdem alle.
+const optionalFields = { database: ['targetTableId'] }
+const input = (type) =>
+  object({ ...common, content: object({ type: { const: type }, ...fields[type] }, optionalFields[type]) }, ['waitMs'])
 const output = object(
   {
     interactionId: id,
@@ -231,6 +248,20 @@ function example(type) {
     payload: resultKeys[type]
   }
 }
+// database: bekannte Zieltabelle; je Tabelle eindeutige Spaltennamen, höchstens ein Primärschlüssel, Verweise auf eine
+// genannte Tabelle und eine ihrer Spalten.
+function validDatabase(c) {
+  const byId = new Map(c.tables.map((t) => [t.id, t]))
+  if (c.targetTableId !== undefined && !byId.has(c.targetTableId)) return false
+  return c.tables.every((t) => {
+    const cols = t.columns ?? []
+    if (new Set(cols.map((k) => k.name)).size !== cols.length) return false
+    if (cols.filter((k) => k.primaryKey).length > 1) return false
+    return cols.every(
+      (k) => !k.references || (byId.get(k.references.tableId)?.columns ?? []).some((x) => x.name === k.references.column)
+    )
+  })
+}
 // Fachregeln nach erfolgreicher Schema-Prüfung. Referenzen sind auf den lokalen Block beschränkt.
 function valid(c) {
   if (c.type === 'architecture') {
@@ -242,6 +273,7 @@ function valid(c) {
   }
   for (const rows of Object.values(c))
     if (Array.isArray(rows) && new Set(rows.map((r) => r.id)).size !== rows.length) return false
+  if (c.type === 'database') return validDatabase(c)
   if (c.type === 'impact') return c.nodes.every((n) => n.uses.every((ref) => c.nodes.some((node) => node.id === ref)))
   if (c.type === 'matrix')
     return c.criteria.some((k) => k.weight > 0) && c.variants.every((v) => v.scores.length === c.criteria.length)
@@ -287,13 +319,18 @@ if (key === 'check') {
     ['matrix', (c) => c.variants[0].scores.pop()],
     ['quiz', (c) => (c.items[0].correct = ['missing'])],
     ['grilling', (c) => (c.steps[1].when.step = 'duration')],
-    ['choice', (c) => (c.options[1].id = c.options[0].id)]
+    ['choice', (c) => (c.options[1].id = c.options[0].id)],
+    ['database', (c) => (c.targetTableId = 'missing')],
+    ['database', (c) => (c.tables[1].columns[1].references.tableId = 'missing')],
+    ['database', (c) => (c.tables[1].columns[1].references.column = 'missing')],
+    ['database', (c) => (c.tables[0].columns[1].name = 'id')],
+    ['database', (c) => (c.tables[0].columns[1].primaryKey = true)]
   ]) {
     const c = structuredClone(quickRequest(t).content)
     change(c)
     assert(!valid(c))
   }
-  console.log(types.length + ' Beispiele und 11 negative Fachfälle und Komponentenregeln geprüft.')
+  console.log(types.length + ' Beispiele und 16 negative Fachfälle und Komponentenregeln geprüft.')
 } else if (key === 'define')
   console.log(
     JSON.stringify(
