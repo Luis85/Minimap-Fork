@@ -6,11 +6,12 @@
  * Frei gibt nur das jüngste Ergebnis (`answer` oder `correction` mit Antwort) auf der gezeigten Fassung, dessen Feld
  * `field` eine der Optionen aus `values` trägt. Eigener Text, auch als Korrektur, und eine ausstehende Antwort lassen
  * den Zweig warten. Eine andere Option, Ablehnung, Ablauf und Schließen lehnen ab, auch nach einer früheren Freigabe:
- * Der Zweig rückt erst vor, wenn der Workflow die Freigabe gesehen und im Journal festgehalten hat.
+ * Der Zweig rückt erst vor, wenn der Workflow die Freigabe gesehen und im Journal festgehalten hat. Eine beantwortete
+ * Frage läuft nicht ab; eine Freigabe vor dem Ablaufdatum gilt auch, wenn der Workflow sie erst danach liest.
  * Eine Übergabe (Ticket 21) ändert nur den Besitzer, kein Ergebnis.
  */
 import type { InteractionEventId } from './ids'
-import { finalReason, type Interaction } from './interaction'
+import { isDue, isOpen, type Interaction } from './interaction'
 import type { InteractionEvent } from './events'
 
 /** Was ein Workflow als Freigabe gelten lässt: die Optionen eines Antwortfelds, optional nur für eine Fassung. */
@@ -34,16 +35,25 @@ function answerOf(event: InteractionEvent): Readonly<Record<string, unknown>> | 
   return undefined
 }
 
+type Refused = Extract<DecisionVerdict, { kind: 'refused' }>['cause']
+
+/** Warum die Frage keine Freigabe mehr geben kann; `undefined`, solange sie es kann. */
+function endedCause(interaction: Interaction, now: number): Refused | undefined {
+  if (interaction.purpose !== 'decision') return 'not_decision'
+  if (interaction.state === 'declined' || interaction.state === 'closed') return interaction.state
+  // Eine beantwortete Frage läuft nicht mehr ab (`isOpen`): Eine Freigabe vor dem Ablaufdatum bleibt eine.
+  const due = interaction.state === 'expired' || (isOpen(interaction.state) && isDue(interaction, now))
+  return due ? 'expired' : undefined
+}
+
 export function decisionVerdict(
   interaction: Interaction | undefined,
   release: DecisionRelease,
   now: number
 ): DecisionVerdict {
   if (!interaction) return { kind: 'open', cause: 'missing' }
-  if (interaction.purpose !== 'decision') return { kind: 'refused', cause: 'not_decision' }
-  if (interaction.state === 'declined') return { kind: 'refused', cause: 'declined' }
-  const final = finalReason(interaction, now)
-  if (final) return { kind: 'refused', cause: final.reason }
+  const ended = endedCause(interaction, now)
+  if (ended) return { kind: 'refused', cause: ended }
   if (release.version !== undefined && release.version !== interaction.version)
     return { kind: 'open', cause: 'other_version' }
   const result = interaction.events.findLast((event) => RESULTS.includes(event.kind))

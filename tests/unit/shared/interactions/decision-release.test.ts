@@ -62,6 +62,15 @@ describe('Freigabe einer Entscheidung', () => {
     expect(decisionVerdict(closed, release, T0)).toEqual({ kind: 'refused', cause: 'closed' })
   })
 
+  it('behält eine Freigabe vor dem Ablaufdatum, auch wenn der Workflow sie erst danach liest', () => {
+    const due = opened({ ...choiceArgs, expiresAt: new Date(T0 + 1000).toISOString() })
+    expect(decisionVerdict(answer('pilot', due), release, T0 + 5000)).toEqual({
+      kind: 'released',
+      eventId: 'e1',
+      version: 1
+    })
+  })
+
   it('zählt eine Antwort auf eine frühere Fassung nicht', () => {
     const content = { ...choiceArgs.content, question: 'Wer testet jetzt zuerst?' }
     const revised = ok(reviseInteraction(answer('pilot'), { baseVersion: 1, content }, T0))
