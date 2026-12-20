@@ -306,6 +306,15 @@ export const useInteractionsStore = defineStore('interactions', () => {
     )
   }
 
+  /**
+   * Übernimmt eine beantwortete Fragerunde nach ihrer Vorschau in die Spezifikation (Ticket 16), nur gegen den
+   * gezeigten Stand der Datei (`fileVersion`). Ein Wurf der Brücke kommt weiter; den Ablauf hält
+   * `use-grilling-adoption.ts`.
+   */
+  function adopt(item: FrameItem, fileVersion: string | null) {
+    return api.interactions.adopt({ interactionId: item.interactionId, version: item.version, fileVersion })
+  }
+
   /** Der gezeigte Schritt je Schrittknoten (`stepKey`); übersteht den Wechsel der Frage wie der eigene Entwurf. */
   const steps = ref<Record<string, number>>({})
   function showStep(key: string, index: number): void {
@@ -348,6 +357,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     confirm,
     comment,
     research,
+    adopt,
     forget
   }
 })

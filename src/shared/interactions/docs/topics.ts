@@ -43,7 +43,7 @@ export const COMPONENT_DOCS = {
   },
   grilling: {
     intent:
-      'Ask linked questions one at a time with a recommendation; steps[].when names an earlier step and one of its options.',
+      'Ask linked questions one at a time with a recommendation; steps[].when names an earlier step and one of its options. Optional document {path:"<relative>.md"} names the feature spec: after sending, the user may adopt the summary there after a diff preview; you get no write access.',
     returns:
       '{answers:[{stepId,optionId|text,comment?}]} with active confirmed answers only; request {action:"research",data:{stepId}} asks you for background'
   },

@@ -10,12 +10,14 @@ import { computed } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { GrillingOp } from '../../../../shared/interactions/quick/grilling-round'
 import { useMessages } from '../../composables/use-i18n'
-import { roundViewOf } from '../../interactions/grilling-view'
+import { answersOfValues, roundViewOf } from '../../interactions/grilling-view'
 import { titleOf } from '../../sessions/status'
 import { useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
+import GrillingAdoption from './GrillingAdoption.vue'
 import GrillingGuide from './GrillingGuide.vue'
 import GrillingOverview from './GrillingOverview.vue'
+import GrillingSummary from './GrillingSummary.vue'
 
 /** `locked`: Eine Aktion läuft oder ein anderes Fenster zeigt die Frage. */
 const props = defineProps<{ item: FrameItem; locked?: boolean }>()
@@ -25,6 +27,11 @@ const store = useInteractionsStore()
 const sessions = useSessionsStore()
 
 const view = computed(() => roundViewOf(props.item))
+/** Die gesendeten Antworten (Ticket 16): Nach dem Senden zeigt der Baustein ihre Zusammenfassung und die Übernahme. */
+const sent = computed(() => {
+  const values = props.item.sent?.kind === 'answer' ? props.item.sent.values : undefined
+  return values && props.item.grilling ? answersOfValues(props.item.grilling, values) : undefined
+})
 const disabled = computed(() => props.locked || props.item.state !== 'pending')
 const session = computed(() => sessions.sessions?.find((row) => row.id === props.item.sessionId))
 /** Der Empfänger einer Rückfrage: die Session mit ihrem Namen (wie die Vorschau im Rahmen). */
@@ -39,8 +46,12 @@ const research = (stepId: string): Promise<boolean> => store.research(props.item
 
 <template>
   <div v-if="view" class="grilling" data-test="block-grilling">
+    <template v-if="sent">
+      <GrillingSummary :frame="view.frame" :answers="sent" />
+      <GrillingAdoption v-if="view.frame.document" :item="item" :path="view.frame.document.path" />
+    </template>
     <GrillingGuide
-      v-if="view.round.current"
+      v-else-if="view.round.current"
       :view="view"
       :current="view.round.current"
       :recipient="recipient"

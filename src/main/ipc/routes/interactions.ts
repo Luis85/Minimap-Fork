@@ -9,6 +9,8 @@ import { interactions } from '../../../shared/contract/interactions'
 import { refuse } from '../../../shared/interactions/reasons'
 import { pathPlatformFor, sameFolder } from '../../../shared/path-containment'
 import type { InteractionFrame } from '../../interaction-frame'
+import type { DocumentAdoption } from '../../interaction-frame/document-adoption'
+import type { Interaction } from '../../../shared/interactions/interaction'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowConnection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -22,6 +24,9 @@ interface InteractionRouteParts {
   worktrees?: { rootsOf(environmentPath: string): readonly string[] }
   /** Das System bestimmt, wie ein Arbeitsordner in einem Ordner liegt (Schreibung, Trenner). */
   platform: { id: string }
+  /** Die geprüfte Übernahme in die Spezifikation (Ticket 16) mit dem gespeicherten Stand einer Frage. */
+  adoption: DocumentAdoption
+  interactionOf(id: string): Interaction | undefined
 }
 
 export function routeInteractions(router: AppRouter, parts: InteractionRouteParts): Disposable {
@@ -43,6 +48,9 @@ export function routeInteractions(router: AppRouter, parts: InteractionRoutePart
   /** Gehört die Frage zur Umgebung des Fensters? */
   const mine = (sender: WindowConnection, id: string): boolean =>
     itemsOf(sender).some((item) => item.interactionId === id)
+  /** Die Frage, wenn sie zur Umgebung des Fensters gehört. */
+  const ownOf = (sender: WindowConnection, id: string): Interaction | undefined =>
+    mine(sender, id) ? parts.interactionOf(id) : undefined
 
   return router.area(interactions, {
     items: (_input, sender) => itemsOf(sender),
@@ -69,6 +77,14 @@ export function routeInteractions(router: AppRouter, parts: InteractionRoutePart
     research: ({ interactionId, ...input }, sender) =>
       mine(sender, interactionId) ? frame.comment(sender, interactionId, input) : refuse('unauthorized'),
     confirmRequest: ({ interactionId, ...confirm }, sender) =>
-      mine(sender, interactionId) ? frame.confirmRequest(sender, interactionId, confirm) : refuse('unauthorized')
+      mine(sender, interactionId) ? frame.confirmRequest(sender, interactionId, confirm) : refuse('unauthorized'),
+    adoptionPreview: ({ interactionId, version }, sender) => {
+      const interaction = ownOf(sender, interactionId)
+      return interaction ? parts.adoption.preview(interaction, version) : refuse('unauthorized')
+    },
+    adopt: ({ interactionId, ...confirm }, sender) => {
+      const interaction = ownOf(sender, interactionId)
+      return interaction ? parts.adoption.adopt(interaction, confirm) : refuse('unauthorized')
+    }
   })
 }

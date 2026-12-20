@@ -17,6 +17,7 @@ import { interactionFailure } from './interaction-failure'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
 import { interactionGrilling } from './interaction-grilling'
+import { interactionAdoption } from './interaction-adoption'
 import { interactionTemplates } from './interaction-templates'
 
 export const interactions = {
@@ -123,6 +124,8 @@ export const interactions = {
   accessMatrix: interactionAccessMatrix,
   style: interactionStyle,
   grilling: interactionGrilling,
+  /** Zusammenfassung der Fragerunde und Übernahme in die Spezifikation (Ticket 16). */
+  adoption: interactionAdoption,
   /** Die Standardvorlagen unter „Komponenten“ (Ticket 13). */
   templates: interactionTemplates,
   /** Der Baustein `architecture` (Ticket 50): C4-Sichten mit Navigation und Textalternative. */

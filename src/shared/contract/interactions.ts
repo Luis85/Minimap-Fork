@@ -29,6 +29,7 @@ import { grillingFrameSchema } from '../interactions/quick/grilling-steps'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { event, message, none, request, schemaOf } from './define'
 import { generation, rect } from './values'
+import { diffView } from './git'
 
 const text = (max: number) => v.pipe(v.string(), v.maxLength(max))
 
@@ -242,6 +243,19 @@ export const interactions = {
     reads: true
   }),
   /**
+   * Die Änderungsvorschau der Übernahme einer beantworteten Fragerunde in ihre Spezifikation (Ticket 16, Q45): Ziel,
+   * gelesener Stand (`null`: die Datei entsteht neu), Diff und ob der Abschnitt schon so dasteht. Liest nur; ohne
+   * gesendete Antwort der Fassung `conflict`, ohne Dokument `unsupported`.
+   */
+  adoptionPreview: request('interactions.adoption-preview', {
+    in: v.object({ interactionId: interactionIdSchema, version: counterSchema }),
+    out: v.union([
+      v.object({ path: text(500), fileVersion: v.nullable(text(200)), diff: diffView, adopted: v.boolean() }),
+      refused
+    ]),
+    reads: true
+  }),
+  /**
    * Der Nutzer bestätigt die gezeigte Vorschau (Ticket 29): Erst das ergibt das Ereignis `quiz_result`. Eine andere
    * Nutzlast oder Session als die, die der Hauptprozess jetzt baut, ist `conflict`; ein schon geteilter Versuch mit
    * derselben Nutzlast ergibt kein zweites Ereignis.
@@ -257,6 +271,14 @@ export const interactions = {
       payload: sharedPayload
     }),
     out: v.union([item, v.object({ ...refused.entries, path: v.exactOptional(v.string()) })])
+  }),
+  /**
+   * Übernimmt die Runde nach der Vorschau (Ticket 16): schreibt nur gegen `fileVersion` der gezeigten Vorschau, sonst
+   * `conflict` ohne zu schreiben. Steht der Abschnitt schon so da, schreibt es nichts (`written: false`).
+   */
+  adopt: request('interactions.adopt', {
+    in: v.object({ interactionId: interactionIdSchema, version: counterSchema, fileVersion: v.nullable(text(200)) }),
+    out: v.union([v.object({ written: v.boolean() }), refused])
   }),
   /** Eine Frage hat sich geändert: Auswahl, Antwort, Fassung oder Zustellung. Ohne Pfad: Jedes Fenster liest seine Fragen neu. */
   changed: event('interactions.changed', v.object({}))

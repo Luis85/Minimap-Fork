@@ -78,7 +78,10 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.27: quiz_result nach ausdrücklicher Freigabe eines Versuchs, aggregate mit provisional (agent-driven-interactions/29);
  * 1.28: failure, Ausfallstrategien mit gerechneter Zeitachse (agent-driven-interactions/56);
  * 1.29: Kurztyp `impact`, Änderungsfolgen und Testumfang (agent-driven-interactions/58);
- * 1.32: access, Rechtevorschläge pro Rolle ohne Rechtevergabe (agent-driven-interactions/57).
+ * 1.32: access, Rechtevorschläge pro Rolle ohne Rechtevergabe (agent-driven-interactions/57);
+ * 1.33: grilling mit Dokument der Übernahme `document.path` (agent-driven-interactions/16);
+ * 1.35: Beispiel und Fehlerfälle je Kurztyp in get_docs, `docs` in get_capabilities und Toolfehlern, knappe
+ *   Werkzeugbeschreibung (agent-driven-interactions/46).
  */
 const SERVER_VERSION = '1.35.0'
 
