@@ -312,3 +312,11 @@ Geändert:
 - Nur Einrichtung, keine `expect`-Zeile: `decide.test.ts`, `decide.recovery.test.ts`, `quick-accept.test.ts` (über `fakeReviewThreads`), `return-sources.test.ts` (`inbox: { current }` fällt), `review-inbox.test.ts`, `recheck.test.ts`/`review-handoff.test.ts` (nur Import).
 
 **Prüfungen:** siehe Bericht an den Orchestrator; nicht gelaufen: `npm run check`, `check:fast`, E2E (`--affected` und Kern), Live-Prüfung im Fenster mit abgeschalteter Inbox.
+
+**Probe „Entfernen“ (da39c0c83):** `inbox` ist weiter rot, aber nicht mehr wegen der Prüf-Domäne. `stores/review-chat.ts`, `ReviewChatComposer.vue`, `ReviewChatMessage.vue` und `ReviewWaiting.vue` brechen nicht mehr. Es brechen noch 15 Dateien, alle eigene Dateien der Inbox, die die Liste in `plugin-removal.json` nicht erfasst. Sie gehören zu Kriterium 7 von 39 bzw. 35, nicht zu 27:
+- `src/main/agent-inbox/{delivery-turn,handoff,jobs,mcp-write}.ts`
+- `src/renderer/src/agent-inbox/profiles.ts`
+- `src/renderer/src/stores/{inbox,inbox-access,inbox-deferrals,inbox-delivery,inbox-view}.ts`
+- `src/renderer/src/components/agent-inbox/{InboxAgentMark,InboxDeliveryDialog,InboxDeliveryStatus,InboxMessageDeliveries,InboxTranscriptDialog}.vue`
+
+`worktrees` ist grün.
