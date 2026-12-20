@@ -148,6 +148,8 @@ export interface RouteDependencies extends ImportSources, AgentAccessDependencie
   policy: ProviderPolicy
   ownership: import('../../providers').SessionOwnership
   preferences: ProviderPreferencesPort
+  /** Zustand und Modelle von Ollama für die Einstellungen (ollama-integration/09); fehlt: „nicht installiert“. */
+  ollama?: import('../../ports/ollama-api').OllamaProbe | undefined
   list: Sessions
   opener: EnvironmentOpener
   /** `ENVIRONMENT.md` je Fenster (ADR 0038). */

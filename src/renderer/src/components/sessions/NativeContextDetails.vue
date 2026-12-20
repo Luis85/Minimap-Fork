@@ -11,6 +11,8 @@ import { useNativeChatStore, type Draft } from '../../stores/native-chat'
 import { useWorktreesStore } from '../../stores/worktrees'
 import { providerLabel } from '../../sessions/session-identity'
 import { useSessionsStore } from '../../stores/sessions'
+import { targets } from '../../../../shared/provider-settings'
+import NativeSystemPrompt from './NativeSystemPrompt.vue'
 
 const props = defineProps<{ snapshot: NativeSnapshot; draft: Draft; cwd?: string | undefined; viewOnly?: boolean }>()
 const messages = useMessages()
@@ -36,6 +38,7 @@ const references = computed(() =>
   props.draft.references.map((item) => ({ label: referenceName(item, messages.value), skill: item.kind === 'skill' }))
 )
 const count = computed(() => references.value.length + Number(!!props.draft.quote))
+const ollama = computed(() => String(props.snapshot.providerId) === targets.ollama.instanceId)
 /** Was die Angaben zeigen; Fehlendes heißt „unbekannt“. */
 const shown = computed(() => ({
   folder: folder.value ?? t.value.unknown,
@@ -111,6 +114,7 @@ function remove(index: number | 'quote') {
         </li>
       </ul>
     </section>
+    <NativeSystemPrompt v-if="ollama" :session-id="snapshot.sessionId" />
   </div>
 </template>
 

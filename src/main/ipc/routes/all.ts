@@ -31,7 +31,7 @@ import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import { scheduledChecks } from './native-automation'
 import { routePreview } from './preview'
-import { routeProviders } from './providers'
+import { routeProviderSection } from './provider-routes-parts'
 import { routeRecent } from './recent'
 import { routeWorkContextAreas } from './work-context-areas'
 import { routeSearch } from './search'
@@ -138,16 +138,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         { prepare: (item, draft) => parts.workContexts.gate.prepare(item, draft) },
         { prepare: (item, draft) => parts.workContexts.sourceGate.prepare(item, draft) }
       ),
-      routeProviders(
-        router,
-        parts.providers,
-        registry,
-        scopeOf,
-        parts.policy,
-        parts.preferences,
-        system.dialog,
-        list?.invalidateSessionMetadata
-      ),
+      ...routeProviderSection(router, parts, registry, scopeOf, system.dialog, list?.invalidateSessionMetadata),
       routeNewSession(router, { ...newSessionParts, checkout }),
       routeExplorer(router, {
         host: platform.id,
