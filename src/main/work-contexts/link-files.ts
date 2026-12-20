@@ -1,8 +1,9 @@
 /**
  * Die Fassung verknüpfter Dateien in einer Arbeitskopie (Ticket 57, Forschung 48): Ticket und
- * Datei als Prüfsumme ihres Texts, ein Feature als vorhandener Ordner, ein Branch als vorhandene
- * Referenz im gemeinsamen Git-Ordner. Gelesen wird nur in der Arbeitskopie des Fensters, nichts
- * geschrieben; ein gemeinsamer Projektbestand gibt keinen weiteren Dateizugriff.
+ * Datei als Prüfsumme ihres Texts mit einheitlichen Zeilenenden, ein Feature als vorhandener
+ * Ordner, ein Branch als vorhandene Referenz im gemeinsamen Git-Ordner. Gelesen wird nur in der
+ * Arbeitskopie des Fensters, nichts geschrieben; ein gemeinsamer Projektbestand gibt keinen
+ * weiteren Dateizugriff.
  */
 import { createHash } from 'node:crypto'
 import path from 'node:path'
@@ -42,7 +43,8 @@ export async function versionOf(
     return (await files.kind(path.join(root.path, ...ref.split('/')))) === 'directory' ? FOLDER : undefined
   if (!files.readTextInside) return null
   const text = await files.readTextInside(root.path, ref, MAX_BYTES)
-  return text === undefined ? undefined : createHash('sha256').update(text).digest('hex')
+  // Nur andere Zeilenenden sind dieselbe Fassung: git mit core.autocrlf legt unter Windows CRLF ab.
+  return text === undefined ? undefined : createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex')
 }
 
 /** Der Zustand einer Verknüpfung in der Arbeitskopie des Fensters. */
