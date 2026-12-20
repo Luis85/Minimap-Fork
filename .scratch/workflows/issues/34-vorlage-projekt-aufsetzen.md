@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 34: Vorlage „Projekt aufsetzen“
 
 **What to build:** Die Bibliothek bekommt die eingebaute Vorlage „Projekt aufsetzen“ für ein frisch geklontes Projekt: Abhängigkeiten installieren, Umgebung prüfen, erster Build und Test, Konventionen lesen, offene Fragen an den Nutzer.
@@ -16,6 +20,8 @@ Plan: [workflows-als-skills](../specs/workflows-als-skills.md) · S14 (a) · Ein
   - Prüfung: review · Inhalt gegen S14 vergleichen · manual
 
 ## Comments
+
+20.12.2026 · Gebaut in Welle 1 (`62a59cfbd`, `c50d29c94`), Prüfung am Ende. Abschlussregel „Datei vorhanden“ nicht verwendet: `artifact` passt im Modell nur zu einer Dienstaufgabe, die eine Datei schreibt.
 
 20.12.2026 · Entscheidung S23 im Plan: Dienstaufgaben mit `<Platzhalter>`-Befehlen und Abschluss „Befehlsresultat“.
 

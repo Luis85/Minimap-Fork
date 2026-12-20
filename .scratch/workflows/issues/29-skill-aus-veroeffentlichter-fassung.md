@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 29: Skill aus einer veröffentlichten Fassung erzeugen
 
 **What to build:** Eine reine Funktion macht aus einer veröffentlichten Workflow-Fassung einen Workflow-Skill (`SKILL.md` und `references/*.md`) nach der Abbildung in S9, anbieterneutral und ohne Skripte.
@@ -30,6 +34,8 @@ Plan: [workflows-als-skills](../specs/workflows-als-skills.md) · S2, S3, S5–S
   - Prüfung: standard · Workflow mit Git-Aufgabe und einer ohne Wirkung · manual
 
 ## Comments
+
+20.12.2026 · Gebaut in Welle 1 (`52c00814c`, `f66e0cdac`), Prüfung am Ende. Grenzen laut Schreiber: Werte, die `portable()` weglässt (Feldvorgaben, `timeoutMs`), erscheinen nicht; Rechte und Isolation nur, wenn ausdrücklich gesetzt; `$ARGUMENTS`/`$1` in Nutzertext ersetzt Claude Code womöglich.
 
 20.12.2026 · Entscheidungen S21 (Schleife: immer Hinweis „Grenze setzen“, Fall „mit Grenze“ entfällt) und S22 (Optionen: annehmen, ablehnen, überarbeiten, Felder) im Plan. Gerüsttexte des Skills kommen bewusst aus dem Katalog (S10), als Ausnahme zur Regel, dass an Agenten gesendeter Text nicht aus dem Katalog stammt (`.scratch/app-rahmen/specs/i18n.md` Abschnitt 3).
 
