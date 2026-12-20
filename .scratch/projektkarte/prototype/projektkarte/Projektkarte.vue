@@ -1,0 +1,168 @@
+<script setup lang="ts">
+// Entwurf der Seite „Projektkarte“ (projektkarte/03): Kopf mit Ansicht (Karte | Liste), Zoom (Übersicht | Nah) und
+// „n brauchen dich“, darunter Karte oder Liste mit derselben Auswahl, rechts die Details der Auswahl, unten rechts die
+// Übersicht der Bahnen mit Sichtfenster. Liest nur und schreibt nichts (Entscheidung 5). Zustand über useClickdummy().
+import { computed, ref, watch } from 'vue'
+import { useClickdummy } from '@clickdummy/kit'
+import { m } from '@src/renderer/src/composables/use-i18n'
+import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
+import { emptyMap, loadMap, sampleMap, type SessionStatus } from './daten'
+import { indexMap, layoutMap, lineage, needingYou } from './karte'
+import { mapTexts } from './texte'
+import { stateView } from './zustaende'
+import KarteDetails from './KarteDetails.vue'
+import KarteListe from './KarteListe.vue'
+import KarteRaster from './KarteRaster.vue'
+import KarteUebersicht from './KarteUebersicht.vue'
+
+const workbench = useClickdummy()
+const t = mapTexts(workbench.language)
+const sessionWord = (status: SessionStatus): string => m().status.session[status]
+const data = workbench.isOn('leer') ? emptyMap() : workbench.load ? loadMap() : sampleMap(workbench.isOn('lange-namen'))
+const index = indexMap(data)
+
+const view = ref<'map' | 'list'>('map')
+const zoom = ref<'out' | 'in'>('out')
+const selected = ref<string>()
+const scroller = ref<HTMLElement>()
+const layout = computed(() => layoutMap(index, data, zoom.value, t.withoutIdea))
+const waiting = computed(() => needingYou(layoutMap(index, data, 'in', t.withoutIdea)))
+const related = computed(() => {
+  if (!selected.value) return undefined
+  const { origin, result } = lineage(index, selected.value)
+  return new Set([selected.value, ...origin.map((n) => n.id), ...result.map((n) => n.id)])
+})
+
+watch(
+  workbench.state,
+  (name) => {
+    const wanted = stateView(name, waiting.value[0]?.id)
+    view.value = wanted.view
+    zoom.value = wanted.zoom
+    selected.value = wanted.selected
+  },
+  { immediate: true }
+)
+
+/** Reihum zur nächsten Session, die dich braucht; die Karte rückt nah heran. */
+function nextWaiting(): void {
+  const list = waiting.value
+  if (!list.length) return
+  const at = list.findIndex((session) => session.id === selected.value)
+  zoom.value = 'in'
+  selected.value = list[(at + 1) % list.length]?.id
+}
+
+function onKey(event: KeyboardEvent): void {
+  if (event.target instanceof HTMLInputElement) return
+  if (event.key === '+' || event.key === '=') zoom.value = 'in'
+  else if (event.key === '-') zoom.value = 'out'
+  else if (event.key === 'Escape') selected.value = undefined
+  else if (event.key.toLowerCase() === 'n' && !event.ctrlKey && !event.metaKey) nextWaiting()
+  else return
+  event.preventDefault()
+}
+</script>
+
+<template>
+  <main class="project-map page" @keydown="onKey">
+    <header>
+      <div class="title-row">
+        <h1 class="page-title">{{ t.title }}</h1>
+        <div class="actions">
+          <button
+            type="button"
+            class="button needs-you"
+            :class="{ 'status-needs-you': waiting.length }"
+            :disabled="!waiting.length"
+            :title="t.nextNeedsYou"
+            @click="nextWaiting"
+          >
+            <span v-if="waiting.length" class="status-dot" />
+            {{ waiting.length ? t.needsYou(waiting.length) : t.noneNeedsYou }}
+            <kbd>N</kbd>
+          </button>
+          <div class="segmented" role="group" :aria-label="t.zoom.label">
+            <button type="button" :aria-pressed="zoom === 'out'" @click="zoom = 'out'">{{ t.zoom.out }}</button>
+            <button type="button" :aria-pressed="zoom === 'in'" @click="zoom = 'in'">{{ t.zoom.in }}</button>
+          </div>
+          <div class="segmented" role="group" :aria-label="t.title">
+            <button type="button" :aria-pressed="view === 'map'" @click="view = 'map'">
+              <AppIcon name="layers" class="small" /> {{ t.views.map }}
+            </button>
+            <button type="button" :aria-pressed="view === 'list'" @click="view = 'list'">
+              <AppIcon name="list" class="small" /> {{ t.views.list }}
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+    <div class="map-body">
+      <div ref="scroller" class="body map-scroll">
+        <p v-if="!data.nodes.length" class="notice">{{ t.empty }}</p>
+        <KarteRaster
+          v-else-if="view === 'map'"
+          v-model:selected="selected"
+          :index="index"
+          :layout="layout"
+          :folded="data.folded"
+          :related="related"
+          :zoom="zoom"
+          :texts="t"
+          :session-word="sessionWord"
+        />
+        <KarteListe
+          v-else
+          v-model:selected="selected"
+          :index="index"
+          :data="data"
+          :texts="t"
+          :session-word="sessionWord"
+        />
+      </div>
+      <KarteDetails
+        v-if="selected"
+        v-model:selected="selected"
+        :index="index"
+        :texts="t"
+        :session-word="sessionWord"
+      />
+      <KarteUebersicht
+        v-if="view === 'map' && data.nodes.length"
+        :index="index"
+        :layout="layout"
+        :scroller="scroller"
+        :texts="t"
+      />
+    </div>
+  </main>
+</template>
+
+<style scoped>
+.project-map {
+  height: 100vh;
+  container-type: inline-size;
+}
+
+.map-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.map-scroll {
+  flex: 1;
+  min-width: 0;
+  padding: 4px var(--page-inline) 18px;
+  overflow: auto;
+}
+
+.needs-you kbd {
+  margin-inline-start: 2px;
+}
+
+.needs-you.status-needs-you {
+  border-color: var(--amber-line);
+}
+</style>
