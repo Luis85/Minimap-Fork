@@ -116,7 +116,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const endpointParts = composeMcpEndpoint(parts, { appFiles, log, own }, () => ({
     settings,
     broadcast,
-    openEnvironments
+    openEnvironments,
+    doorVariables: () => agentApi.doorVariables()
   }))
   const { mcpEndpoint, pty, sessionTokens, tokenOfSession } = endpointParts
   const loggedParts = logged(log, mcpEndpoint.environment, tokenOfSession)
@@ -216,11 +217,12 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => worktrees.rootsOf(path) })
   const broadcast = broadcaster(() => registry.pages())
   // Die Agenten-API (agenten-zugriff/08): Register der Zugriffe (17), Client-Tokens (15), Tor und Server `minimap` (14).
-  // `agentApi.gate` nimmt die lokale Tür der CLI (16), `agentApi.clientTokens` die Route der Client-Tokens (15b).
+  // Dahinter die lokale Tür der CLI (16); `agentApi.clientTokens` nimmt die Route der Client-Tokens (15b).
   const clientTokenFile = parts.clientTokenFile(appFiles)
+  const door = { host: parts.agentDoorHost(appFiles, platform.id), userData: shell.info().userData }
   const agentApi = composeAgentApiWiring(
     { events, settings, files, registry, own, platform: platform.id },
-    { endpoint: mcpEndpoint, sessionTokens, clientTokenFile, views: windows.views, log }
+    { endpoint: mcpEndpoint, sessionTokens, clientTokenFile, views: windows.views, log, door }
   )
   parts.exposeClientTokens?.(agentApi.clientTokens)
   const opener = createEnvironmentOpener({

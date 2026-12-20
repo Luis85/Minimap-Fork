@@ -41,6 +41,8 @@ import type { Disposable } from '../ports/disposable'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
 import type { AbsolutePath } from '../../shared/brands'
 import type { EndpointVariables, SessionVariables } from '../mcp-endpoint'
+import type { PlatformId } from '../ports/host-platform'
+import type { AgentDoorHost } from '../ports/agent-api-door'
 import type { ClientTokenFile } from '../ports/client-tokens'
 import type { ClientTokens } from '../agent-api'
 
@@ -84,6 +86,8 @@ export interface AppParts extends StudioAppParts {
   mcpEndpoint(appFiles: AppFiles): McpEndpointHostParts
   /** Die Datei der Client-Tokens fremder Clients unter den Nutzerdaten (agenten-zugriff/15). */
   clientTokenFile(appFiles: AppFiles): ClientTokenFile
+  /** Die lokale Tür der Agenten-API für die CLI (agenten-zugriff/16): Pipe oder Socket, Adresse unter den Nutzerdaten. */
+  agentDoorHost(appFiles: AppFiles, system: PlatformId): AgentDoorHost
   native: {
     index?: NativeIndex
     inventory?: InventoryReader

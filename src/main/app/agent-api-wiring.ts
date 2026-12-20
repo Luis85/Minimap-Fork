@@ -7,8 +7,10 @@
  * Session, endet keine Freigabe: Das Token gilt nicht mehr (`no-caller`), und alle Sessions teilen bisher denselben
  * Agenten (`SESSION_AGENT_ID`), sein Ende beendete sonst die Freigaben aller.
  *
- * Heraus gehen das Tor (für die lokale Tür der CLI, Ticket 16) und die Client-Tokens (für ihre Route, Ticket 15b, und den
- * E2E-Einstieg).
+ * Hinter dem Tor liegt auch die lokale Tür der CLI (Ticket 16, `agent-door-parts.ts`); sie endet mit der App.
+ * `doorVariables` nennt ihre Adresse für die Sessions, die Minimap startet, neben ihrem Token je Session.
+ *
+ * Heraus gehen die Client-Tokens (für ihre Route, Ticket 15b, und den E2E-Einstieg) und das Tor.
  */
 import {
   createCallerOf,
@@ -20,11 +22,13 @@ import {
   type SessionTokens
 } from '../agent-api'
 import type { McpEndpoint } from '../mcp-endpoint'
+import type { AgentDoorHost } from '../ports/agent-api-door'
 import type { ClientTokenFile } from '../ports/client-tokens'
 import type { Logger } from '../ports/logger'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import { composeAccess } from './access-parts'
 import { composeAgentApi } from './agent-api-parts'
+import { composeAgentDoor } from './agent-door-parts'
 
 type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clientsIn'>
 
@@ -34,6 +38,8 @@ interface AgentApiSources {
   clientTokenFile: ClientTokenFile
   views: Parameters<typeof composeAgentApi>[0]['views']
   log: Pick<Logger, 'error'>
+  /** Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. */
+  door: { host: AgentDoorHost; userData: string }
 }
 
 /**
@@ -60,7 +66,11 @@ function announced(clients: ClientTokens, access: ReturnType<typeof composeAcces
 export function composeAgentApiWiring(
   sources: AccessSources,
   api: AgentApiSources
-): ReturnType<typeof composeAccess> & { gate: AgentApiGate; clientTokens: ClientTokens } {
+): ReturnType<typeof composeAccess> & {
+  gate: AgentApiGate
+  clientTokens: ClientTokens
+  doorVariables(): Record<string, string>
+} {
   // `access` steht erst nach dem Register; widerrufen wird ein Token frühestens aus der Oberfläche.
   const clients = createClientTokens({
     file: api.clientTokenFile,
@@ -90,5 +100,16 @@ export function composeAgentApiWiring(
       views: api.views
     })
   )
-  return { ...composed, gate, clientTokens: announced(clients, composed) }
+  const door = sources.own(
+    composeAgentDoor({
+      gate,
+      sessions: api.sessionTokens,
+      clients,
+      userData: api.door.userData,
+      system: sources.platform,
+      host: api.door.host,
+      onFailed: () => api.log.error('agent-api.door', 'open-failed')
+    })
+  )
+  return { ...composed, gate, clientTokens: announced(clients, composed), doorVariables: () => door.variables() }
 }

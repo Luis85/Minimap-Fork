@@ -84,6 +84,8 @@ import type { AppTray } from '../ports/app-tray'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import type { AppParts } from './app-parts'
+import { agentDoorHost } from '../adapters/agent-api-door/host'
+import { AGENT_DOOR_FILE } from '../../shared/agent-api/door-frames'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
@@ -135,6 +137,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     mcpEndpoint: (appFiles) => ({ http: nodeMcpHttpHost(), tokenFile: nodeMcpTokenFile(mcpTokenPath(appFiles)) }),
     // Die Client-Tokens fremder Clients (agenten-zugriff/15): nur Hashes, unter den Nutzerdaten.
     clientTokenFile: (appFiles) => nodeClientTokenFile(appFiles.file('agent-api', 'clients.json')),
+    agentDoorHost: (appFiles, system) => agentDoorHost({ file: appFiles.file(...AGENT_DOOR_FILE), system }),
     native: {
       inventory: nativeInventory(platform, environmentFiles),
       extensions: nativeExtensions(platform, environmentFiles),

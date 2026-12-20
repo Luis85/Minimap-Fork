@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { composeAgentApiWiring } from '@src/main/app/agent-api-wiring'
 import { absolutePath } from '@src/shared/brands'
 import { settingDefaults, type SettingKey, type SettingValues } from '@src/shared/settings'
+import { doorRequest } from '@src/shared/agent-api/door-frames'
+import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -28,6 +30,7 @@ async function setup() {
       return () => undefined
     }
   }
+  const door = memoryAgentDoor()
   const api = composeAgentApiWiring(
     {
       events: recordingEvents(),
@@ -42,12 +45,18 @@ async function setup() {
       sessionTokens: { recognize: () => undefined },
       clientTokenFile: memoryClientTokenFile(),
       views: noViews,
-      log: { error: vi.fn() }
+      log: { error: vi.fn() },
+      door: { host: door.host, userData: '/daten' }
     }
   )
-  await vi.waitFor(async () => expect(await api.clientTokens.create('Codex im Terminal', U)).toHaveProperty('token'))
+  let token = ''
+  await vi.waitFor(async () => {
+    const created = await api.clientTokens.create('Codex im Terminal', U)
+    expect(created).toHaveProperty('token')
+    if ('token' in created) token = created.token
+  })
   const clientId = api.clientTokens.list()[0]!.clientId
-  return { api, values, clientId }
+  return { api, values, clientId, door, token }
 }
 
 describe('composeAgentApiWiring', () => {
@@ -76,5 +85,16 @@ describe('composeAgentApiWiring', () => {
     await expect(
       api.gate.answer({ operation: 'view.show', caller: { reason: 'no-caller' }, input: {} })
     ).resolves.toEqual({ reason: 'no-caller' })
+  })
+
+  it('die lokale Tür der CLI führt zum selben Tor und nennt ihre Adresse für Sessions (agenten-zugriff/16)', async () => {
+    const { api, door, token } = await setup()
+    await vi.waitFor(() => expect(api.doorVariables()).toHaveProperty('MINIMAP_AGENT_DOOR'))
+    const asked = await door.client.ask(
+      doorRequest({ operation: 'view.windows', input: {}, tokens: { client: token } })
+    )
+    expect(asked).toMatchObject({ reply: { ok: false, reason: 'access-pending' } })
+    const stranger = await door.client.ask(doorRequest({ operation: 'view.windows', input: {}, tokens: {} }))
+    expect(stranger).toMatchObject({ reply: { ok: false, reason: 'no-caller' } })
   })
 })

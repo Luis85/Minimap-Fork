@@ -103,7 +103,8 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
       () => ({
         settings: { get: <K extends SettingKey>(key: K) => stored[key] },
         broadcast: vi.fn(),
-        openEnvironments: () => []
+        openEnvironments: () => [],
+        doorVariables: () => ({})
       })
     )
     expect(http.listens).toEqual([])
@@ -116,7 +117,7 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
     })
   })
 
-  it('eine Session in der PTY bekommt ihr Token je Session, solange sie läuft; eine Shell keins (agenten-zugriff/15)', () => {
+  it('eine Session in der PTY bekommt ihr Token je Session, solange sie läuft, und die Adresse der Tür; eine Shell keins (agenten-zugriff/15, 16)', () => {
     const spawned: PtySpawnRequest[] = []
     const exits: (() => void)[] = []
     const rawPty = {
@@ -137,7 +138,8 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
       () => ({
         settings: { get: <K extends SettingKey>(key: K) => settingDefaults()[key] },
         broadcast: vi.fn(),
-        openEnvironments: () => [absolutePath('/u')]
+        openEnvironments: () => [absolutePath('/u')],
+        doorVariables: () => ({ MINIMAP_AGENT_DOOR: 'tuer-1' })
       })
     )
     const request = { file: 'claude', args: [], env: {}, cols: 80, rows: 24, tree: 'descendants' } as const
@@ -147,6 +149,7 @@ describe('Endpunkt und PTY im Zusammenbau', () => {
     const token = spawned[0]?.env['MINIMAP_AGENT_TOKEN']
     expect(token).toBeDefined()
     expect(sessionTokens.recognize(token!)).toEqual({ agentId: 'minimap', environment: '/u', sessionId: 's1' })
+    expect(spawned[0]?.env).toHaveProperty('MINIMAP_AGENT_DOOR', 'tuer-1')
     expect(spawned[1]?.env).not.toHaveProperty('MINIMAP_AGENT_TOKEN')
     expect(spawned[2]?.env).not.toHaveProperty('MINIMAP_AGENT_TOKEN')
     expect(spawned.every((one) => !('agentSession' in one))).toBe(true)

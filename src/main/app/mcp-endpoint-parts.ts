@@ -91,7 +91,13 @@ interface EndpointAppParts {
 export function composeMcpEndpoint(
   parts: EndpointAppParts & { platform: { id: PlatformId } },
   { appFiles, log, own }: { appFiles: AppFiles; log: Logger; own: (resource: Shutdown | Disposable) => unknown },
-  later: () => { settings: Pick<Settings, 'get'>; broadcast: Broadcast; openEnvironments(): readonly AbsolutePath[] }
+  later: () => {
+    settings: Pick<Settings, 'get'>
+    broadcast: Broadcast
+    openEnvironments(): readonly AbsolutePath[]
+    /** Die Adresse der lokalen Tür (`MINIMAP_AGENT_DOOR`, agenten-zugriff/16), neben dem Token je Session. */
+    doorVariables(): Readonly<Record<string, string>>
+  }
 ): { mcpEndpoint: McpEndpoint; pty: PtyPort; sessionTokens: SessionTokens; tokenOfSession: SessionVariables } {
   const mcpEndpoint = createAppMcpEndpoint({
     host: parts.mcpEndpoint(appFiles),
@@ -108,7 +114,11 @@ export function composeMcpEndpoint(
   const sessionTokens = createSessionTokens()
   own({ dispose: () => sessionTokens.dispose() })
   const environmentOf = innermostEnvironment(() => later().openEnvironments(), pathPlatformFor(parts.platform.id))
-  const tokenOfSession = sessionVariables(sessionTokens, environmentOf)
+  const tokens = sessionVariables(sessionTokens, environmentOf)
+  const tokenOfSession: SessionVariables = (session) => {
+    const issued = tokens(session)
+    return issued && { ...issued, variables: { ...later().doorVariables(), ...issued.variables } }
+  }
   const withVariables = withEnvironment(pty, mcpEndpoint.environment)
   return { mcpEndpoint, pty: withSessionTokens(withVariables, tokenOfSession), sessionTokens, tokenOfSession }
 }
