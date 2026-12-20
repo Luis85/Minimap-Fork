@@ -130,7 +130,7 @@ describe('Besitzwechsel zwischen Fenstern', () => {
     })
   })
 
-  it('ein Checkpoint gilt nur für seine Fassung; eine neue Fassung beginnt ohne', async () => {
+  it('eine neue Fassung bekommt den Checkpoint als Leseposition mit (Ticket 17)', async () => {
     const { frame, tool, id } = await setup()
     await tool({ tool: 'create_interaction', input: { requestKey: 'k1', content } })
     const first = await openIn(frame, 1, id)
@@ -140,7 +140,7 @@ describe('Besitzwechsel zwischen Fenstern', () => {
       input: { requestKey: 'k2', interactionId: 'i1', baseVersion: 1, content }
     })
     const fresh = await openIn(frame, 1, id)
-    expect(frame.restoreOf(fresh)).toBeUndefined()
+    expect(frame.restoreOf(fresh)).toEqual(state)
   })
 
   it.each([

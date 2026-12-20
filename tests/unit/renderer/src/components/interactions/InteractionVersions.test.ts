@@ -53,7 +53,7 @@ describe('Versionshistorie im Kopf', () => {
     expect(list).toContain('Aktuell')
     expect(list).toContain('Version 1')
     await click('version-compare')
-    expect(wrapper.text()).toContain('Version 1 zu Version 2')
+    expect(wrapper.find('[aria-label="Version 1 zu Version 2"]').exists()).toBe(true)
     expect(wrapper.text()).toContain('Alle Nutzer')
     await click('version-restore')
     expect(restoreCall).toHaveBeenCalledWith({ interactionId: 'i1', version: 1, expected: 2 })
