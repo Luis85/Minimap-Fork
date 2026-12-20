@@ -23,14 +23,14 @@ When the area has a Werkbank clickdummy (`.scratch/<area>/prototype/<topic>/` wi
 
 Show the table and ask with `AskUserQuestion`, a recommendation first:
 
-- **Base and destination:** a branch `feature/<area>` in `.claude/worktrees/<area>`, from the branch the design work lives on; the result stays there for the user to merge (recommended), or is merged into the PR branch at the end.
+- **Base and destination:** a branch `feature/<area>` in `.claude/worktrees/feature-<area>`, from the branch the design work lives on, with its own draft pull request so CI runs the expensive checks of step 5 (recommended); or build directly on the PR branch of the design work. A feature branch without a pull request pushes the expensive checks onto this machine (`npm run check`, about 10 GB).
 - **Scope:** all tickets of the table (recommended) or a subset.
 
 Done when: the user has answered both; these answers stand for the whole run.
 
 ## 3. Feature worktree
 
-Create the feature worktree (`git worktree add -b feature/<area> .claude/worktrees/<area> <base>`), merge in the design branch if the tickets live only there, and run `npm install`. Note the branch start commit: it is the baseline for step 5, checked only if something fails there. Start a survey per wave-1 ticket in parallel (`Explore`, `sonnet`): entry points with file:line, behaviour that must stay, tests that assert the old behaviour.
+Create the feature worktree with `npm run worktree:add -- feature/<area> --from <base>` (folder named after the branch, `node_modules` linked from the main checkout; `--install` for its own install), merge in the design branch if the tickets live only there, push it and open the draft pull request the user chose in step 2 (`gh pr create --draft`). Note the branch start commit: it is the baseline for step 5, checked only if something fails there. Start a survey per wave-1 ticket in parallel (`Explore`, `sonnet`): entry points with file:line, behaviour that must stay, tests that assert the old behaviour.
 
 Done when: the worktree builds and every wave-1 ticket has its survey.
 
@@ -38,12 +38,18 @@ Done when: the worktree builds and every wave-1 ticket has its survey.
 
 For each wave:
 
-1. **Worktrees:** one per ticket from the current head of `feature/<area>`: `git worktree add -b feature/<area>-<NN> .claude/worktrees/<area>-<NN> feature/<area>`. Link `node_modules` from the feature worktree instead of installing (`mklink /J` on Windows, `ln -s` elsewhere) unless the ticket changes `package.json`.
-2. **Writers in parallel**, one per ticket, briefed as in `implement-ticket` step 5, with these changes: its own worktree only; red first, then the code; checks are `npm run check:fast` and the unit tests of the touched files (`npx vitest run <files>`), never `npm run check`, E2E or coverage; small German commits `<area>/<NN>: …` with the attribution line; report files, design choices, tests, results, deviations. Writer model: `opus`; `sonnet` for a ticket that only changes text, docs, catalog entries or one small file.
+1. **Worktrees:** one per ticket from the current head of `feature/<area>`: `npm run worktree:add -- feature/<area>-<NN> --from feature/<area>` (add `--install` if the ticket changes `package.json`).
+2. **Writers in parallel**, one per ticket, briefed as in `implement-ticket` step 5, with these changes: its own worktree only, entered as its first step (see **Writers and worktrees** below); red first, then the code; checks are `npm run check:fast` and the unit tests of the touched files (`npx vitest run <files>`), never `npm run check`, E2E or coverage; small German commits `<area>/<NN>: …` with the attribution line; report files, design choices, tests, results, deviations. Writer model: `opus`; `sonnet` for a ticket that only changes text, docs, catalog entries or one small file.
 3. **Merge** each finished branch into `feature/<area>`, smallest ticket first. A conflict goes back to the writer of the later branch (`SendMessage`) to rebase and resolve in its worktree. After the wave, run `npm run check:fast` on the feature branch; a red result goes to the writer whose ticket caused it.
-4. **Record:** set `stage` to the build column, add under `## Comments` the commits and "gebaut in Welle n, Prüfung am Ende". Remove the wave's worktrees and branches once merged. Start the surveys for the next wave while you merge this one.
+4. **Record:** set `stage` to the build column (a ticket without frontmatter gets one: `---\nstage: build\n---` above the title), add under `## Comments` the commits and "gebaut in Welle n, Prüfung am Ende". Remove the wave's worktrees and branches once merged: `npm run worktree:remove -- feature/<area>-<NN> --delete-branch --base feature/<area>` (it unlinks `node_modules` first). Start the surveys for the next wave while you merge this one.
 
 Inside the run, a merged ticket counts as built for the tickets that depend on it. A ticket that stays red after two fix rounds is parked with its reason, and everything depending on it with it; the rest goes on. A real product decision that comes up mid-run goes to the user as one question while independent tickets keep going.
+
+**Writers and worktrees.** `git worktree add` does not change where an agent may write: a hook blocks Write and Edit outside the session's own worktree, and every shell call starts in that worktree again. Without these lines in the brief, a writer works in the orchestrator's checkout:
+
+- First step: load `EnterWorktree` (`ToolSearch select:EnterWorktree`) and call it with `path` set to the writer's worktree. It switches only that agent. If it is refused, the writer stops and reports the refusal.
+- Every shell call starts with `cd <worktree> &&`; every file path is absolute under the worktree; no other worktree is touched, `node_modules` is never deleted.
+- `npm run check:fast` with `MINIMAP_TEST_WORKERS` sized to the budget. A test that times out under load and has nothing to do with the ticket is re-run alone; the report gives both results.
 
 State lives in the tickets (`stage`, `## Comments`), the branches and the commits; after a context reset, re-read them and continue with the first wave not yet merged.
 

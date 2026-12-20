@@ -42,11 +42,11 @@ Look for a checkout of the head branch first: `git worktree list --porcelain`. R
 
 ```bash
 git fetch origin "pull/<number>/head:<headRefName>"   # also works for forks
-git worktree add .claude/worktrees/pr-<number>-<slug> <headRefName>
-git -C .claude/worktrees/pr-<number>-<slug> branch --set-upstream-to=origin/<headRefName>   # same-repo PRs only
+npm run worktree:add -- <headRefName>                 # .claude/worktrees/<headRefName with / as ->, node_modules linked
+git -C <worktree> branch --set-upstream-to=origin/<headRefName>   # same-repo PRs only
 ```
 
-Link `node_modules` from the main checkout (Windows: `mklink /J`, elsewhere `ln -s`) or run `npm install`. Before ever removing such a worktree, remove the junction first (`rmdir`), or git deletes the main checkout's `node_modules`.
+Remove such a worktree only with `npm run worktree:remove -- <headRefName>`: it unlinks `node_modules` first, so git never deletes the main checkout's install. An agent that works in it enters it with `EnterWorktree` (`path`).
 
 Done when: the worktree's HEAD equals the PR's head commit (`gh pr view <pr> --json headRefOid`), and its uncommitted changes, if any, are named. A reused worktree that is behind gets `git pull --ff-only`; one that diverged is reported, not reset.
 
@@ -94,12 +94,14 @@ Done when: the user chose, and you started that step or ended the skill on their
 
 ## Hand over
 
+The skill `release-pr` does these steps on its own.
+
 When the user stops on the PR without finishing it:
 
 1. Commit and push the work in progress.
 2. Comment on the PR: what is done, what is open, the next concrete step, and anything the next person must know (`gh pr comment <pr> --body-file -`).
 3. Release the claim: `gh pr edit <pr> --remove-label claimed --remove-label "owner:<login>"`.
 4. Update the record with `--event released` (step 4), add the same note under `## Übergaben` as `### <date> · <login>`, commit and push.
-5. Keep the worktree unless the user asks to remove it (junction first, see step 3).
+5. Keep the worktree unless the user asks to remove it (`npm run worktree:remove`, see step 3).
 
 Done when: the branch is pushed, the comment is on the PR, both labels are gone and the record says `status: "released"`.
