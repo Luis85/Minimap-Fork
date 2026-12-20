@@ -277,5 +277,6 @@ h2 {
 .cards :deep(li) {
   position: relative;
   display: grid;
+  min-width: 0;
 }
 </style>

@@ -67,7 +67,6 @@ const word = computed(() => (props.entry.held === 'orphaned' ? props.t.orphaned 
   display: flex;
   align-items: center;
   gap: 12px;
-  width: 100%;
   min-width: 0;
   padding: 12px 14px;
   font: inherit;
@@ -143,7 +142,7 @@ button.card:focus-visible .arrow {
   color: var(--accent);
 }
 
-@container (max-width: 520px) {
+@media (max-width: 560px) {
   .card.status-needs-you {
     flex-wrap: wrap;
   }
