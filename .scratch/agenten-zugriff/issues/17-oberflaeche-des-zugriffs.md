@@ -20,3 +20,5 @@
   - Prüfung: review · Impeccable-Kritik ohne Befund · studio
 
 ## Comments
+
+- 2026-12-20 (Prüfung: Spec-Review): Verhalten: „Beenden“ auf einem vorab erteilten Eintrag nimmt ihn aus der Einstellung (Widerruf bleibt bestehen, Entscheidung im Grilling).

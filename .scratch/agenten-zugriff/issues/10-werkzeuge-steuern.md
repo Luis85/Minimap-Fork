@@ -22,3 +22,5 @@
   - Prüfung: review · Live mit Codex CLI, Ergebnis mit Version im Ticket · manual
 
 ## Comments
+
+- 2026-12-20 (Prüfung: Spec-Review): Offen für das Steuern: Die Steuerung durch einen Agenten muss die Oberfläche des Zugriffs (Karte der Anfrage, „Vorab erteilt“) ausnehmen, sonst könnte ein Agent sich selbst Zugriff erteilen.
