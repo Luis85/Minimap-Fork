@@ -61,6 +61,22 @@ describe('Warten einer Session auf ihre Seite', () => {
     }
   })
 
+  it('meldet auch das Warten aus `create_interaction` mit `waitMs`', async () => {
+    vi.useFakeTimers({ now })
+    try {
+      const { controller, seen, call } = setup()
+      const created = call({ tool: 'create_interaction', input: { requestKey: 'k1', content, waitMs: 30_000 } })
+      await vi.advanceTimersByTimeAsync(10)
+      expect(seen.map((wait) => wait.kind)).toEqual(['waiting'])
+      controller.submit(I1, { eventId: 'klick-1', version: 1, kind: 'answer', payload: { weiter: 'ja' } })
+      await vi.advanceTimersByTimeAsync(10)
+      await created
+      expect(seen.map((wait) => wait.kind)).toEqual(['waiting', 'answered'])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('meldet ohne Ereignis und nach Fristende kein `answered`', async () => {
     const { seen, call } = setup()
     await call({ tool: 'create_interaction', input: { requestKey: 'k1', content } })

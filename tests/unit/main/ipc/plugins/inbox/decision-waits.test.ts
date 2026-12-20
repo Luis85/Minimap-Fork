@@ -123,6 +123,14 @@ describe('Blockierende Frage des Agenten eines Autopilot-Laufs (Q94)', () => {
     expect(app.sessions.resume).toHaveBeenCalledOnce()
   })
 
+  it('meldet eine zweite Frage desselben Laufs eigens an', async () => {
+    const app = setup()
+    app.event('waiting')
+    app.event('waiting', session, { ...app.decisions.current(), id: 'frage-2' as Interaction['id'] })
+    await app.settle()
+    expect((await app.store.list(root)).map((run) => run.interactionId)).toEqual(['frage-1', 'frage-2'])
+  })
+
   it('meldet dieselbe Session auf derselben Seite kein zweites Mal an', async () => {
     const app = setup()
     app.event('waiting')
