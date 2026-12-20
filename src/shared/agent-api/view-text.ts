@@ -9,7 +9,7 @@ import type { SessionStatusWord, ViewSubject } from './view'
 
 type PageWords = Messages['sidebar']['pageContext']
 /** Die Art der Seite für Chip und Schnellaktionen. */
-export type PageKind = keyof PageWords['pages']
+type PageKind = keyof PageWords['pages']
 
 export interface ViewWords {
   page: PageWords
@@ -17,7 +17,7 @@ export interface ViewWords {
 }
 
 /** Höchstlänge des Textes, wie ein Zitat im Composer. */
-export const MAX_VIEW_TEXT = 4096
+const MAX_VIEW_TEXT = 4096
 
 /** Die Art der Seite: einfache Seiten heißen „Seite“, nur „Workflows“ hat ein eigenes Wort. */
 export function pageKindOf(subject: ViewSubject): PageKind {
@@ -26,7 +26,7 @@ export function pageKindOf(subject: ViewSubject): PageKind {
 }
 
 /** Was die Seite zeigt, kurz: Datei, Session, Feature, Name der Seite. */
-export function subjectName(subject: ViewSubject): string | undefined {
+function subjectName(subject: ViewSubject): string | undefined {
   switch (subject.kind) {
     case 'file':
     case 'diff':
@@ -71,7 +71,7 @@ function countsLine(counts: { [K in SessionStatusWord]?: number | undefined }, w
 }
 
 /** Die Zeilen unter der Seite: Zeile und Auswahl, Status, Ticket und Filter, Zahl je Status. */
-export function subjectFacts(subject: ViewSubject, words: ViewWords): string[] {
+function subjectFacts(subject: ViewSubject, words: ViewWords): string[] {
   const facts = words.page.facts
   switch (subject.kind) {
     case 'file':
@@ -92,7 +92,12 @@ export function subjectFacts(subject: ViewSubject, words: ViewWords): string[] {
       const line = countsLine(subject.counts, words)
       return line ? [line] : []
     }
-    default:
+    case 'shell':
+    case 'run':
+    case 'features':
+    case 'review':
+    case 'worktree':
+    case 'page':
       return []
   }
 }

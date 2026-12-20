@@ -11,8 +11,8 @@ export interface WindowCandidate {
   focusedAt: number
 }
 
-export const WHICH_WINDOW_REASONS = ['no-window', 'outside-scope'] as const
-export type WhichWindowReason = (typeof WHICH_WINDOW_REASONS)[number]
+/** Kein Fenster der Umgebung, oder das genannte gehört zu einer anderen. */
+type WhichWindowReason = 'no-window' | 'outside-scope'
 
 export type WhichWindow = { window: WindowRef } | { reason: WhichWindowReason }
 

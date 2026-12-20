@@ -11,7 +11,7 @@ import { sessionStatuses } from '../session'
 /** Höchstlänge eines Titels (Session, Terminal, Lauf, Feature); die Oberfläche kürzt vorher darauf. */
 export const MAX_VIEW_TITLE = 200
 /** Höchstlänge eines Pfads der Ansicht. */
-export const MAX_VIEW_PATH = 1024
+const MAX_VIEW_PATH = 1024
 /** Höchstzahl weiterer Felder einer geteilten Ansicht. */
 export const MAX_VIEW_PANES = 8
 
@@ -21,11 +21,11 @@ const count = v.pipe(v.number(), v.integer(), v.minValue(0))
 const line = v.pipe(v.number(), v.integer(), v.minValue(1))
 
 /** Der Status einer Session als Wort der API; `unknown`, solange die Oberfläche ihn nicht kennt. */
-export const sessionStatusWords = [...sessionStatuses, 'unknown'] as const
+const sessionStatusWords = [...sessionStatuses, 'unknown'] as const
 export type SessionStatusWord = (typeof sessionStatusWords)[number]
 
 /** Wogegen ein Diff vergleicht: Index, Arbeitsordner, ein Commit, ein Stash oder der Branch eines Worktrees. */
-export const DIFF_BASES = ['head', 'index', 'worktree', 'commit', 'stash', 'branch'] as const
+const DIFF_BASES = ['head', 'index', 'worktree', 'commit', 'stash', 'branch'] as const
 export type DiffBase = (typeof DIFF_BASES)[number]
 
 const countsSchema = v.strictObject({
@@ -36,7 +36,7 @@ const countsSchema = v.strictObject({
   unknown: v.optional(count)
 })
 
-export const viewSubjectSchema = v.variant('kind', [
+const viewSubjectSchema = v.variant('kind', [
   v.strictObject({ kind: v.literal('grid'), counts: countsSchema }),
   v.strictObject({
     kind: v.literal('file'),
@@ -62,9 +62,8 @@ export const viewSubjectSchema = v.variant('kind', [
   v.strictObject({ kind: v.literal('page'), page: title })
 ])
 export type ViewSubject = v.InferOutput<typeof viewSubjectSchema>
-export type ViewSubjectKind = ViewSubject['kind']
 
-export const VISIBILITIES = ['shown', 'unfocused', 'minimized', 'tray'] as const
+const VISIBILITIES = ['shown', 'unfocused', 'minimized', 'tray'] as const
 export type Visibility = (typeof VISIBILITIES)[number]
 export const visibilitySchema = v.picklist(VISIBILITIES)
 

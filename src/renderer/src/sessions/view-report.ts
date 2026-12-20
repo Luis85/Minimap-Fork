@@ -8,7 +8,7 @@ import type { WorktreeDiffTarget } from '../../../shared/git/worktree-diff'
 import type { Session } from '../../../shared/session'
 
 /** Höchstens so oft meldet ein Fenster seine Ansicht. */
-export const VIEW_REPORT_INTERVAL_MS = 250
+const VIEW_REPORT_INTERVAL_MS = 250
 
 /** Wie viele Sessions je Status das Raster zeigt; ohne Status zählt `unknown`. */
 export function statusCounts(sessions: readonly Pick<Session, 'status'>[]): Partial<Record<SessionStatusWord, number>> {

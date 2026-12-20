@@ -1,14 +1,14 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import { viewPath, viewTitle, type ViewReport, type ViewSubject } from '../../../shared/agent-api/view'
+import { MAX_VIEW_PANES, viewPath, viewTitle, type ViewReport, type ViewSubject } from '../../../shared/agent-api/view'
 import { api } from '../app/api'
 import { useDomEvent } from '../composables/use-dom-event'
 import { followOnce } from '../composables/use-followers'
+import { m } from '../composables/use-i18n'
 import type { Content } from '../frame/layout'
 import { pageOf } from '../frame/pages'
 import type { View } from '../frame/view-history'
 import { entryOf, pageContext, type PageContext } from '../sessions/page-context'
-import { titleOf } from '../sessions/status'
 import { gitDiffBase, statusCounts, throttledSender, worktreeDiffBase } from '../sessions/view-report'
 import { useEnvironmentStore } from './environment'
 import { useSessionsStore } from './sessions'
@@ -57,7 +57,8 @@ export const usePageContextStore = defineStore('pageContext', () => {
       return {
         kind: 'session',
         sessionId: id,
-        title: viewTitle(titleOf(session)),
+        // Nur der Titel, nie die ersten Worte des Chats: Die Ansicht nennt keine Inhalte.
+        title: viewTitle(session?.title?.trim() || m().environment.common.untitled),
         status: session?.status ?? 'unknown'
       }
     },
@@ -106,7 +107,7 @@ export const usePageContextStore = defineStore('pageContext', () => {
     return view.panes
       .filter((pane) => pane.id !== view.activePane && pane.content)
       .map((pane) => contentSubject(pane.content))
-      .slice(0, 8)
+      .slice(0, MAX_VIEW_PANES)
   })
 
   const context = computed<PageContext>(() => {
