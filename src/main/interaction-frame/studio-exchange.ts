@@ -33,8 +33,6 @@ import type { InteractionAnswer, InteractionCaller } from '../ports/interaction-
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FrozenStands } from '../ports/interaction-packages'
 import type { SessionId } from '../../shared/brands'
-import { prototypeEntry } from '../studio/read'
-import { createPrototype } from '../studio/write'
 
 /** So oft sucht die Kopie eine freie ID, wenn der Ordner schon belegt ist. */
 const ID_ATTEMPTS = 4
@@ -61,6 +59,15 @@ interface StudioExchangeParts {
   /** `create_interaction` über Veröffentlichungsprüfung und Controller. */
   create(caller: InteractionCaller, request: v.InferOutput<typeof interactionRequestSchema>): Promise<InteractionAnswer>
   words(): OfferWords & { untitled: string }
+  /** Schreibweg des Studios, aus der Montage gereicht (Schichtgrenze: interaction-frame kennt studio nicht). */
+  studio: {
+    createPrototype(
+      files: StudioExchangeParts['files'],
+      environment: AbsolutePath,
+      prototype: Prototype
+    ): Promise<{ ok: true } | Refused<string>>
+    prototypeEntry(id: string): EntryPath | undefined
+  }
 }
 
 /** Was eine Fassung ausmacht: die gezeigte aus der Frage, eine frühere aus dem Verlauf. */
@@ -160,7 +167,7 @@ export function createStudioExchange(parts: StudioExchangeParts) {
       source,
       origin: { interactionId: interaction.id, version, copiedAt }
     }
-    const created = await createPrototype(parts.files, environment, prototype)
+    const created = await parts.studio.createPrototype(parts.files, environment, prototype)
     if ('reason' in created) {
       await parts.files.remove(environment, place.folder, { recursive: true })
       return fail('failed')
@@ -170,7 +177,7 @@ export function createStudioExchange(parts: StudioExchangeParts) {
 
   /** Der gültige Prototyp mit Dateiquelle, sonst warum nicht. */
   async function prototypeOf(environment: AbsolutePath, id: string): Promise<Prototype | Failed> {
-    const entry = prototypeEntry(id)
+    const entry = parts.studio.prototypeEntry(id)
     if (!entry) return fail('gone')
     const read = await parts.files.readText(environment, entry)
     if ('reason' in read) return fail(read.reason === 'missing' ? 'gone' : 'failed')

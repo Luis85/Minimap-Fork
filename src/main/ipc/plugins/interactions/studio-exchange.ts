@@ -9,7 +9,7 @@ import { createStudioExchange } from '../../../interaction-frame'
 import type { AppFiles } from '../../../host'
 import type { AppData } from '../../../ports/app-data'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
-import { createStudioAssignments } from '../../../studio/assignments'
+import { createPrototype, createStudioAssignments, prototypeEntry } from '../../../studio'
 import type { composeInteractions, InteractionPorts } from './parts'
 
 interface ExchangeSources {
@@ -34,6 +34,7 @@ export function studioExchangeOf(parts: ExchangeSources, core: ReturnType<typeof
     sessionOf: (environment, prototypeId) => assignments.of(environment)[prototypeId],
     boundCaller: (environment, session) => core.gateway.boundCaller(environment, session),
     create: (caller, request) => create.call(caller, request, new AbortController().signal),
-    words: () => messages().studioExchange
+    words: () => messages().studioExchange,
+    studio: { createPrototype, prototypeEntry }
   })
 }
