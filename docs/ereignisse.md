@@ -17,6 +17,8 @@ Ein neues Ereignis: [Rezept](howto/anfrage-oder-ereignis.md#ereignis-des-katalog
 
 Die Sätze „Was geschah“ sind englisch, wie die Beschreibungen der MCP-Werkzeuge (erweiterungen/20): Derselbe Satz steht im Manifest, in `list_events` und hier. Die Tabelle entsteht aus dem Manifest des Vertrags (`src/shared/contract/manifest.ts`, Tabelle in `tests/support/event-catalog.ts`); dieselbe Laufzeitbeschreibung liefert das MCP-Werkzeug `list_events` als Daten (erweiterungen/17, [Erweiterungs-API](erweiterungs-api.md#werkzeuge-für-agenten-über-mcp-erweiterungen17-q35-q36)); `tests/unit/main/ipc/event-catalog-doc.test.ts` prüft, dass sie stimmt. Neu schreiben: `MINIMAP_EVENTS_DOC=write npx vitest run --project node tests/unit/main/ipc/event-catalog-doc.test.ts`.
 
+Seit architecture/126 gliedert sich der Katalog nach Erweiterung: zuerst der Kern (`core`), dann jede Kern-Erweiterung in der Folge von `corePlugins`. Je Ereignis stehen dort Name, Satz, Nutzlast, ein Beispiel der Nutzlast und die Datei, in der es entsteht. Das Beispiel steht in der Definition (`example` in `coreEvent()`, `defineEvents`), und `tests/lint/ereignisse-des-kerns.test.ts` prüft es gegen das Schema. Die Herkunft kommt aus `ORIGINS` (`tests/support/event-origins.ts`). Der Generator liest dieselben Daten wie `list_events` (`coreEventCatalog` in `src/shared/extension-tools/catalog.ts`); eine zweite Liste von Hand gibt es nicht. Ein neues Ereignis ohne neu geschriebenen Katalog lässt `tests/unit/main/ipc/event-catalog-doc.test.ts` scheitern; `MINIMAP_EVENTS_DOC=write npx vitest run --project node tests/unit/main/ipc/event-catalog-doc.test.ts` schreibt ihn neu.
+
 <!-- Katalog: erzeugt aus dem Manifest, nicht von Hand ändern -->
 
 Jedes Ereignis geht an jede dieser Arten von Verbindungen: window, extension-host, local.
@@ -157,6 +159,10 @@ Dieser Abschnitt ist die Schnittstelle für die CLI (the-minimap-cli), die das J
 - **Grenzen:** höchstens 7 Tage (der neueste mitgezählt) und 50 MB. Beim Wechsel in eine neue Datei fallen die ältesten Dateien zuerst weg.
 - **Cursor:** die `id` des letzten Ereignisses, das ein Client gesehen hat, `<startkennung>:<nummer>`. Die Startkennung ist neu je Start der App (die Startzeit in Basis 36); die Nummer zählt je Start ab 1. Ein Cursor gilt über Starts hinweg, solange sein Ereignis im Journal steht.
 - **`events.since(cursor)`:** die Ereignisse nach dem Cursor in der Reihenfolge des Journals, höchstens 500 auf einmal (`JOURNAL_PAGE`). Eigene Ereignisse einer Erweiterung nur, solange eine laufende sie mit passendem Schema erklärt; ältere Zeilen überspringt es ohne Fehler, und ein Cursor darauf gilt weiter. Mit `more: true` liest der Client ab dem letzten weiter. Steht der Cursor nicht (mehr) im Journal, lautet die Antwort `{ reason: 'expired' }`: Der Client liest dann den Stand neu, wie nach einem Wiederverbinden (ADR 0024).
+
+### Nachlesen für Agenten (`events_since`)
+
+Ein Agent mit dem Werkzeugsatz „extensions“ liest über MCP mit `events_since` nach (architecture/126, [Erweiterungs-API](erweiterungs-api.md#werkzeuge-für-agenten-über-mcp-erweiterungen17-q35-q36)). Das Werkzeug ist nur zum Lesen. Es nimmt `cursor` (ohne: ab dem ältesten Ereignis des Journals), `names`, `where` wie `events.on` und `limit` bis 500, alles optional. Die Antwort ist `{ events, more, cursor }`, mit `cursor` als `id` des letzten gelieferten Ereignisses; ein abgelaufener oder unbekannter Cursor ergibt `expired`. Es liest im Kern mit demselben Katalog zur Laufzeit wie `events.since`: Was eine abgeschaltete Kern-Erweiterung oder eine Nutzer-Erweiterung meldete, die es nicht mehr erklärt, kommt nicht heraus. Ohne laufende App antwortet es `app-not-running`; die CLI liest das Journal dagegen selbst.
 
 ## Gegendruck
 
