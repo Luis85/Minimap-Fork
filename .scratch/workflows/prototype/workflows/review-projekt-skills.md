@@ -134,7 +134,7 @@ Stand 20.12.2026 · `impeccable critique`, zwei getrennte Prüfungen (A: Designr
 
 ## Editor-Bedarf
 
-Was der Workflow-Editor der App verbessern oder bieten sollte, damit echte Abläufe von Agenten-Skills modelliert, gelesen und gepflegt werden können. Die Spalte „In `src/`“ beruht auf Lesen und grep, nicht auf einem Lauf der App.
+Was der Workflow-Editor der App verbessern oder bieten sollte, damit echte Abläufe von Agenten-Skills modelliert, gelesen und gepflegt werden können. Jeder Bedarf ist ein Ticket (`needs-triage`, Entscheidungen offen): E1 → [37](../../issues/37-lesbare-knoten-und-schrittliste.md), E2 → [38](../../issues/38-aufruf-anderer-workflows-und-skills.md), E3 → [39](../../issues/39-mehrfachinstanz-und-dynamische-parallelitaet.md), E4 → [40](../../issues/40-menschliche-aufgaben-mit-arten-und-ausgaengen.md), E5 → [41](../../issues/41-typisierte-eingaben-aus-dem-backlog.md), E6 → [42](../../issues/42-monitor-mit-kindlaeufen-und-ergebnis.md), E7 → [43](../../issues/43-schleifen-mit-sichtbaren-durchlaeufen.md), E8 → [44](../../issues/44-ausgaben-und-bedingungen-als-daten.md), E9 → [45](../../issues/45-befehle-als-vollwertige-schritte.md), E10 → [46](../../issues/46-rollen-und-agenten-als-bahnen.md), E11 → [47](../../issues/47-skill-bezug-in-beide-richtungen.md), E12 → [48](../../issues/48-versionen-die-sich-erklaeren.md), E13 → [49](../../issues/49-bibliothek-fuer-viele-workflows.md), E14 → [50](../../issues/50-navigation-in-grossen-ablaeufen.md). Die Spalte „In `src/`“ beruht auf Lesen und grep, nicht auf einem Lauf der App.
 
 | # | Bedarf | P | Gesehen | Vorschlag | In `src/` |
 |---|---|---|---|---|---|
