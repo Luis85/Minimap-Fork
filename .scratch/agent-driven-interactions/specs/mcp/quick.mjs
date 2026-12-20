@@ -116,7 +116,18 @@ const fields = {
   batch: { items: list(object(named)) },
   bug: { subject: text, platforms: list(object(named)) },
   handoff: { subject: text },
-  grilling: { steps: list(object({ ...steps, when: object({ step: id, equals: id }) }, ['when'])) },
+  grilling: {
+    steps: list(object({ ...steps, when: object({ step: id, equals: id }) }, ['when'])),
+    // Ticket 16, 38: Ziel einer Übernahme nach Änderungsvorschau; kein Schreibrecht für den Agenten.
+    document: object(
+      {
+        kind: { enum: ['spec', 'ticket', 'adr', 'config', 'decision_log'] },
+        path: { type: 'string', maxLength: 500, pattern: '^(?!/)(?!(?:.*/)?\\.\\.(?:/|$))[^\\\\:]+$' },
+        pointer: { type: 'string', maxLength: 400, pattern: '^(?:/[A-Za-z0-9_.-]+)+$' }
+      },
+      ['kind', 'pointer']
+    )
+  },
   quiz: {
     title: text,
     items: list(object({ ...steps, correct: { ...list(id), uniqueItems: true }, explanation: text }))
@@ -132,7 +143,7 @@ const fields = {
 }
 const common = { requestKey: id, waitMs: integer(0, 30000) }
 // Optionale Felder auf oberster Ebene des Inhalts; das Beispiel zeigt sie trotzdem alle.
-const optionalFields = { database: ['targetTableId'] }
+const optionalFields = { database: ['targetTableId'], grilling: ['document'] }
 const input = (type) =>
   object({ ...common, content: object({ type: { const: type }, ...fields[type] }, optionalFields[type]) }, ['waitMs'])
 const output = object(
@@ -263,6 +274,23 @@ function validDatabase(c) {
   })
 }
 // Fachregeln nach erfolgreicher Schema-Prüfung. Referenzen sind auf den lokalen Block beschränkt.
+// Ticket 38: Art und Pfad passen zusammen, die Stelle nur bei einer Konfiguration; Claude-Code-Konfiguration, Git und
+// node_modules sind gesperrt.
+function validDocument({ kind = 'spec', path, pointer }) {
+  const lower = path.toLowerCase()
+  const parts = lower.split('/').map((p) => p.replace(/[. ]+$/, ''))
+  const files = ['.mcp.json', 'claude.md', 'claude.local.md', 'agents.md', 'gemini.md']
+  const folders = ['.claude', '.codex', '.gemini', '.git', 'node_modules']
+  if (files.includes(parts.at(-1)) || parts.slice(0, -1).some((p) => folders.includes(p))) return false
+  const fits = {
+    spec: lower.endsWith('.md'),
+    decision_log: lower.endsWith('.md'),
+    ticket: /(?:^|\/)issues\/\d{2,}-[^/]+\.md$/.test(lower),
+    adr: /(?:^|\/)adr\/[^/]+\.md$/.test(lower),
+    config: lower.endsWith('.json')
+  }[kind]
+  return fits && (kind === 'config') === (pointer !== undefined)
+}
 function valid(c) {
   if (c.type === 'architecture') {
     try {
@@ -277,6 +305,7 @@ function valid(c) {
   if (c.type === 'impact') return c.nodes.every((n) => n.uses.every((ref) => c.nodes.some((node) => node.id === ref)))
   if (c.type === 'matrix')
     return c.criteria.some((k) => k.weight > 0) && c.variants.every((v) => v.scores.length === c.criteria.length)
+  if (c.type === 'grilling' && c.document && !validDocument(c.document)) return false
   if (c.type === 'grilling' || c.type === 'quiz') {
     const seen = new Map()
     for (const row of c.steps ?? c.items) {
@@ -319,6 +348,8 @@ if (key === 'check') {
     ['matrix', (c) => c.variants[0].scores.pop()],
     ['quiz', (c) => (c.items[0].correct = ['missing'])],
     ['grilling', (c) => (c.steps[1].when.step = 'duration')],
+    ['grilling', (c) => (c.document = { kind: 'config', path: '.mcp.json', pointer: '/mcpServers' })],
+    ['grilling', (c) => (c.document = { kind: 'ticket', path: 'docs/notes.md' })],
     ['choice', (c) => (c.options[1].id = c.options[0].id)],
     ['database', (c) => (c.targetTableId = 'missing')],
     ['database', (c) => (c.tables[1].columns[1].references.tableId = 'missing')],
@@ -330,7 +361,7 @@ if (key === 'check') {
     change(c)
     assert(!valid(c))
   }
-  console.log(types.length + ' Beispiele und 16 negative Fachfälle und Komponentenregeln geprüft.')
+  console.log(types.length + ' Beispiele und 18 negative Fachfälle und Komponentenregeln geprüft.')
 } else if (key === 'define')
   console.log(
     JSON.stringify(

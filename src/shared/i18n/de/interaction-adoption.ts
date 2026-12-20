@@ -1,8 +1,9 @@
 /**
- * Zusammenfassung einer Fragerunde und ihre Übernahme in die Feature-Spezifikation (agent-driven-interactions/16,
+ * Zusammenfassung einer Fragerunde und ihre Übernahme in ein Projektdokument (agent-driven-interactions/16, 38,
  * Q45): Gruppen der Zusammenfassung, Wörter des geschriebenen Abschnitts und die Änderungsvorschau. Status immer als
  * Wort.
  */
+import type { DocumentKind } from '../../interactions/document-target'
 import type { SummaryGroup } from '../../interactions/quick/grilling-summary'
 
 const groups = {
@@ -24,11 +25,20 @@ export const interactionAdoption = {
     comment: (text: string) => `Kommentar: ${text}`
   },
   recommended: (label: string) => `Empfehlung: ${label}`,
-  target: 'Spezifikation',
+  /** Die Art des Ziels (Ticket 38) als Name vor seinem Pfad. */
+  kinds: {
+    spec: 'Spezifikation',
+    ticket: 'Ticket',
+    adr: 'ADR',
+    config: 'Konfiguration',
+    decision_log: 'Entscheidungsprotokoll'
+  } satisfies Record<DocumentKind, string>,
+  /** Die Fassung der Frage, aus deren Antwort die Vorschau stammt; bei einer neuen Datei mit diesem Wort. */
+  draft: (version: number) => `Aus Version ${version}`,
+  draftNew: (version: number) => `Aus Version ${version} · Neue Datei`,
   review: 'Übernahme prüfen',
   loading: 'Änderung wird berechnet',
   diff: (path: string) => `Geplante Änderung an ${path}`,
-  newFile: 'Neue Datei',
   confirm: 'Übernehmen',
   cancel: 'Abbrechen',
   adopted: 'Übernommen',
