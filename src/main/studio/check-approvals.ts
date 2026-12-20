@@ -80,10 +80,16 @@ function refsOf(result: unknown): Set<string> {
   return refs
 }
 
-/** Der Verweis in der Eingabe, wenn das Werkzeug einen nimmt. */
-const refIn = (input: unknown): string | undefined => {
+/** Ob ein Verweis in der Eingabe (falls das Werkzeug einen nimmt) aus dem letzten Ausschnitt stammt. */
+function knownRef(entry: Entry, input: unknown): boolean {
   const { ref } = asObject(input)
-  return typeof ref === 'string' ? ref : undefined
+  return typeof ref !== 'string' || entry.refs.has(ref)
+}
+
+/** Der Auftrag (ho-…), dem ein Beleg gilt. */
+function taskIn(input: unknown): string | undefined {
+  const { task } = asObject(input)
+  return typeof task === 'string' ? task : undefined
 }
 
 const defaultTimer = (ms: number, done: () => void): Disposable => {
@@ -186,8 +192,7 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
     async check(grant: ToolGrant, name: CheckTool, input: unknown, serial: number): Promise<Answer> {
       const entry = entryOfGrant(grant.id)
       if (!entry) return { reason: 'no-check-tab' }
-      const ref = refIn(input)
-      if (ref !== undefined && !entry.refs.has(ref)) return { ok: true, result: { failed: 'stale-document' } }
+      if (!knownRef(entry, input)) return { ok: true, result: { failed: 'stale-document' } }
       const answer = await parts.run(
         entry.tabId,
         grant.environment,
@@ -201,10 +206,7 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
       if (byOwner.get(entry.owner.pageId) !== entry) return { reason: 'approval-revoked' }
       if ('reason' in answer) return answer
       if (name === 'check_snapshot') entry.refs = refsOf(answer.result)
-      if ('evidence' in answer && answer.evidence) {
-        const task = typeof input === 'object' && input && 'task' in input ? input.task : undefined
-        tool.recordCheck(grant, typeof task === 'string' ? task : undefined, answer.evidence)
-      }
+      if (answer.evidence) tool.recordCheck(grant, taskIn(input), answer.evidence)
       return { ok: true, result: answer.result }
     },
     /** `dev_close`: Die Freigabe dieses Grants endet als Widerruf, sein Prüftab schließt; die Identität bleibt. */

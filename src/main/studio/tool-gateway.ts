@@ -198,6 +198,13 @@ export function createToolGateway(parts: ToolGatewayParts) {
     return parts.report({ ...grant, session }, read.output)
   }
 
+  /** Die Session des Grants, wenn die genannte (nur abgeglichen) und die `ppid` zu ihr passen; sonst nichts. */
+  async function sessionOf(grant: ToolGrant, claimed: string | undefined): Promise<SessionId | undefined> {
+    const { session } = grant
+    if (!session || (claimed !== undefined && claimed !== session)) return undefined
+    return (await plausible(grant, session)) ? session : undefined
+  }
+
   /** Ein Prüftab-Werkzeug: Freigabe, Umfang, Eingabe, Session; dann der Prüftab selbst. */
   async function callCheck(tool: CheckTool, input: unknown, grant: ToolGrant): Promise<Answer> {
     const refused = approvalRefusal(grant, tool)
@@ -206,10 +213,8 @@ export function createToolGateway(parts: ToolGatewayParts) {
     const serial = approvals.get(grant.id)?.serial ?? 0
     const read = v.safeParse(checkInputSchemas[tool], input)
     if (!read.success) return { reason: 'invalid' }
-    const { session } = grant
-    if (!session || (read.output.sessionId !== undefined && read.output.sessionId !== session))
-      return { reason: 'foreign-session' }
-    if (!(await plausible(grant, session))) return { reason: 'foreign-session' }
+    const session = await sessionOf(grant, read.output.sessionId)
+    if (!session) return { reason: 'foreign-session' }
     const late = stepRefusal(grant, tool, serial)
     if (late) return { reason: late }
     if (!parts.check) return { reason: 'no-check-tab' }
@@ -220,10 +225,8 @@ export function createToolGateway(parts: ToolGatewayParts) {
   async function callDev(tool: DevTool, input: unknown, grant: ToolGrant): Promise<Answer> {
     const read = v.safeParse(devInputSchemas[tool], input)
     if (!read.success) return { reason: 'invalid' }
-    const { session } = grant
-    if (!session || (read.output.sessionId !== undefined && read.output.sessionId !== session))
-      return { reason: 'foreign-session' }
-    if (!(await plausible(grant, session))) return { reason: 'foreign-session' }
+    const session = await sessionOf(grant, read.output.sessionId)
+    if (!session) return { reason: 'foreign-session' }
     if (!parts.dev) return { reason: 'unknown-tool' }
     return parts.dev({ ...grant, session }, tool, read.output)
   }

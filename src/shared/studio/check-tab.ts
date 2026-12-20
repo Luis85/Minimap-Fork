@@ -49,10 +49,10 @@ export const MAX_SNAPSHOT_NAME = 120
  * Die Grenzen der Eingaben in den Prüftab (agent-driven-interactions/62, Werkzeugmatrix in dev-browser.md):
  * Text für ein einfaches Feld, der sichtbare Name einer Option, die Verschiebung beim Scrollen und die Breite.
  */
-export const MAX_FILL_TEXT = 2000
-export const MAX_OPTION_LABEL = 200
-export const MAX_SCROLL_PIXELS = 2000
-export const RESIZE_WIDTH = { min: 320, max: 1920 } as const
+const MAX_FILL_TEXT = 2000
+const MAX_OPTION_LABEL = 200
+const MAX_SCROLL_PIXELS = 2000
+const RESIZE_WIDTH = { min: 320, max: 1920 } as const
 
 /** Eine kurzlebige Referenz aus dem Ausschnitt: Dokumentgeneration und Knoten, `<epoch>:<node>`. */
 const CHECK_REF = /^(\d{1,9}):(\d{1,12})$/

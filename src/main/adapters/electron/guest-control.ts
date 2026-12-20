@@ -84,6 +84,17 @@ async function resize(
   const actual = read.result?.value
   return Array.isArray(actual) && actual[0] === metrics.width && actual[1] === metrics.height ? (true as const) : failed
 }
+/** Ein Mausrad an einem Punkt des Viewports, ohne Tasteneingabe. */
+async function wheel(command: GuestCommand, document: DocumentRef, deltaY: number, at: { x: number; y: number }) {
+  const result = await command(document, 'Input.dispatchMouseEvent', {
+    type: 'mouseWheel',
+    x: Math.floor(at.x),
+    y: Math.floor(at.y),
+    deltaX: 0,
+    deltaY
+  })
+  return isRefused(result) ? result : (true as const)
+}
 export function createGuestControl(
   command: GuestCommand,
   viewport: () => ViewportSize,
@@ -110,13 +121,6 @@ export function createGuestControl(
         },
         apply
       )
-    const result = await command(document, 'Input.dispatchMouseEvent', {
-      type: 'mouseWheel',
-      x: Math.floor(action.at?.x ?? width / 2),
-      y: Math.floor(action.at?.y ?? height / 2),
-      deltaX: 0,
-      deltaY: action.deltaY
-    })
-    return isRefused(result) ? result : true
+    return wheel(command, document, action.deltaY, action.at ?? { x: width / 2, y: height / 2 })
   }
 }
