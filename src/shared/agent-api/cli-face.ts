@@ -6,7 +6,9 @@
  * - **Befehl:** die Kennung, Punkt wird Leerzeichen (`view.show` → `minimap view show`).
  * - **Flags:** je Feld der Eingabe ein Flag in Kebab-Schreibweise (`windowId` → `--window-id`), Art aus dem
  *   JSON-Schema: Text, Zahl, ganze Zahl, Schalter ohne Wert; alles andere als JSON-Text. Dazu die festen Flags
- *   `--json`, `--folder`, `--out` (Ticket 09) und `--help`; kein Feld darf so heißen.
+ *   `--json`, `--folder`, `--out` und `--help`; kein Feld darf so heißen.
+ * - **Bild** (agenten-zugriff/09): Eine Operation mit Bild (`image: true`) verlangt `--out <datei>|-`, eine ohne nimmt
+ *   es nicht an; beides ist `invalid-input` vor jeder Frage an die App. Geschrieben wird in `minimap-cli.ts`.
  * - **Ausgabe:** `--json` gibt eine Zeile `{ apiVersion, ok, result | reason }` auf stdout; ohne die Textfassung auf
  *   stdout, einen Grund als Wort aus dem Katalog `src/shared/i18n/` auf stderr.
  * - **Exitcode:** 0 bei Erfolg, sonst nach der Klasse des Grundes (`REASON_EXIT_CODES`).
@@ -161,7 +163,8 @@ export function parseCli(catalog: OperationCatalog, argv: readonly string[]): Cl
   const input = broken || (options.has('json') && !json) ? undefined : inputOf(command, options)
   const folder = textOption(options.get('folder'))
   const out = textOption(options.get('out'))
-  if (!input || (options.has('folder') && !folder) || (options.has('out') && !out)) {
+  const image = command.operation.image === true
+  if (!input || (options.has('folder') && !folder) || (options.has('out') && !out) || image !== (out !== undefined)) {
     return { kind: 'refused', reason: 'invalid-input', json }
   }
   return { kind: 'run', command, input, json, ...(folder && { folder }), ...(out && { out }) }
@@ -173,7 +176,7 @@ interface CliWords {
   readonly commands: string
   readonly options: string
   readonly none: string
-  readonly fixed: { readonly json: string; readonly folder: string; readonly help: string }
+  readonly fixed: { readonly json: string; readonly folder: string; readonly out: string; readonly help: string }
   readonly reasons: Readonly<Record<string, string>>
 }
 
@@ -182,9 +185,9 @@ export function exitCodeOf(reply: DoorReply): number {
   return reply.ok ? 0 : REASON_EXIT_CODES[reasonClass(reply.reason)]
 }
 
-/** Was das Programm ausgibt. */
+/** Was das Programm ausgibt; mit `--out -` stehen auf stdout die Bytes des Bildes. */
 export interface CliOutput {
-  stdout: string
+  stdout: string | Uint8Array
   stderr: string
   exitCode: number
 }
@@ -205,10 +208,11 @@ function flagUsage(flag: CliFlag): string {
   return flag.required ? `--${flag.name}${value}` : `[--${flag.name}${value}]`
 }
 
-function fixedLines(words: CliWords): string[] {
+function fixedLines(words: CliWords, image = false): string[] {
   return [
     `  --json           ${words.fixed.json}`,
     `  --folder <path>  ${words.fixed.folder}`,
+    ...(image ? [`  --out <file|->   ${words.fixed.out}`] : []),
     `  --help           ${words.fixed.help}`
   ]
 }
@@ -216,14 +220,20 @@ function fixedLines(words: CliWords): string[] {
 /** Die Hilfe: alle Befehle, oder ein Befehl mit seinen Flags. */
 export function cliHelp(catalog: OperationCatalog, words: CliWords, command?: CliCommand): string {
   if (command) {
-    const usage = ['minimap', ...command.words, ...command.flags.map(flagUsage)].join(' ')
+    const image = command.operation.image === true
+    const usage = [
+      'minimap',
+      ...command.words,
+      ...command.flags.map(flagUsage),
+      ...(image ? ['--out <file|->'] : [])
+    ].join(' ')
     return [
       `${words.usage}: ${usage}`,
       '',
       command.operation.description,
       '',
       `${words.options}:`,
-      ...fixedLines(words)
+      ...fixedLines(words, image)
     ]
       .join('\n')
       .concat('\n')

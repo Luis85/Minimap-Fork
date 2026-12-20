@@ -66,13 +66,13 @@ describe('minimap', () => {
   it('fragt die App über die Tür und gibt die Hülle als eine Zeile aus', async () => {
     const { door, asked } = await withApp()
     expect(await run(door, ['demo', 'echo', '--text', 'ab', '--times', '2', '--json'])).toEqual({
-      stdout: '{"apiVersion":"1.0","ok":true,"result":{"said":"abab"}}\n',
+      stdout: '{"apiVersion":"1.1","ok":true,"result":{"said":"abab"}}\n',
       stderr: '',
       exitCode: 0
     })
     expect(asked).toEqual([
       {
-        apiVersion: '1.0',
+        apiVersion: '1.1',
         operation: 'demo.echo',
         input: { text: 'ab', times: 2 },
         tokens: { agent: 'mma_gut' },
@@ -94,7 +94,7 @@ describe('minimap', () => {
       exitCode: 5
     })
     expect((await run(door, ['demo', 'echo', '--text', 'a', '--json'])).stdout).toBe(
-      '{"apiVersion":"1.0","ok":false,"reason":"app-not-running"}\n'
+      '{"apiVersion":"1.1","ok":false,"reason":"app-not-running"}\n'
     )
   })
 
@@ -137,7 +137,7 @@ describe('minimap', () => {
   it('eine Antwort, die nicht zur Hülle passt, ist operation-failed', async () => {
     const door: AgentDoorClient = { ask: async () => ({ reply: { kaputt: true } }) }
     expect((await run(door, ['demo', 'echo', '--text', 'a', '--json'])).stdout).toBe(
-      '{"apiVersion":"1.0","ok":false,"reason":"operation-failed"}\n'
+      '{"apiVersion":"1.1","ok":false,"reason":"operation-failed"}\n'
     )
   })
 
@@ -146,7 +146,7 @@ describe('minimap', () => {
     expect((await run(door, ['demo', 'echo', '--text', 'a'])).exitCode).toBe(1)
   })
 
-  it('--out ist bis Ticket 09 invalid-input', async () => {
+  it('eine Operation ohne Bild nimmt --out nicht an: invalid-input, ohne die App zu fragen', async () => {
     const { door, asked } = await withApp()
     expect((await run(door, ['demo', 'peek', '--out', 'blick.png'])).exitCode).toBe(2)
     expect(asked).toEqual([])
@@ -156,7 +156,7 @@ describe('minimap', () => {
     const door = memoryAgentDoor().client
     const local = { 'demo.peek': vi.fn(async () => ({ ok: true as const, value: { width: 3 } })) }
     expect((await run(door, ['demo', 'peek', '--json'], { local })).stdout).toBe(
-      '{"apiVersion":"1.0","ok":true,"result":{"width":3}}\n'
+      '{"apiVersion":"1.1","ok":true,"result":{"width":3}}\n'
     )
     expect(local['demo.peek']).toHaveBeenCalledWith({}, resolve('/arbeit'))
   })
@@ -191,6 +191,102 @@ describe('minimap', () => {
       stdout: '',
       stderr: 'Konflikt (revision-changed)\n',
       exitCode: 6
+    })
+  })
+})
+
+describe('minimap mit Bild (agenten-zugriff/09)', () => {
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])
+  const snap = defineOperation({
+    id: 'demo.snap',
+    useCase: 'test',
+    access: 'see',
+    effect: 'read',
+    needsApp: true,
+    image: true,
+    input: v.object({}),
+    output: v.object({ width: v.number() }),
+    reasons: ['window-hidden'],
+    description: 'Takes a picture.'
+  })
+  const operations = [snap] as const
+
+  async function withPicture(hidden = false) {
+    const images = [{ mimeType: 'image/png' as const, data: Buffer.from(png).toString('base64') }]
+    const gate = createAgentApiGate({
+      operations,
+      handlers: {
+        'demo.snap': {
+          scope: callerScope,
+          run: async () =>
+            hidden ? { reason: 'window-hidden' } : { ok: true, value: { width: 7 }, text: 'Blick', images }
+        }
+      },
+      access: { check: () => ({ ok: true, level: 'see' }) }
+    })
+    const door = memoryAgentDoor()
+    const asked: unknown[] = []
+    const answer = createAgentDoor({ gate, callerOf: () => ownAgent })
+    await door.host.open(async (frame) => {
+      asked.push(frame)
+      return answer(frame)
+    })
+    const written: { path: string; bytes: Uint8Array }[] = []
+    const writeFile = vi.fn(async (path: string, bytes: Uint8Array) => void written.push({ path, bytes }))
+    return { door: door.client, asked, written, writeFile }
+  }
+
+  it('ohne --out invalid-input, ohne die App zu fragen', async () => {
+    const { door, asked } = await withPicture()
+    expect(await run(door, ['demo', 'snap'], { operations })).toMatchObject({ exitCode: 2 })
+    expect(asked).toEqual([])
+  })
+
+  it('--out <datei> schreibt das Bild dorthin, relativ zum Arbeitsordner, und gibt den Text aus', async () => {
+    const { door, written, writeFile } = await withPicture()
+    expect(await run(door, ['demo', 'snap', '--out', 'blick.png'], { operations, writeFile })).toEqual({
+      stdout: 'Blick\n',
+      stderr: '',
+      exitCode: 0
+    })
+    expect(written).toEqual([{ path: resolve('/arbeit', 'blick.png'), bytes: png }])
+    const json = await run(door, ['demo', 'snap', '--out', 'b.png', '--json'], { operations, writeFile })
+    expect(json.stdout).toBe('{"apiVersion":"1.1","ok":true,"result":{"width":7}}\n')
+  })
+
+  it('--out - schreibt die Bytes auf stdout, Text oder Hülle auf stderr', async () => {
+    const { door, written, writeFile } = await withPicture()
+    const text = await run(door, ['demo', 'snap', '--out', '-'], { operations, writeFile })
+    expect(text).toEqual({ stdout: png, stderr: 'Blick\n', exitCode: 0 })
+    const json = await run(door, ['demo', 'snap', '--out', '-', '--json'], { operations, writeFile })
+    expect(json).toEqual({ stdout: png, stderr: '{"apiVersion":"1.1","ok":true,"result":{"width":7}}\n', exitCode: 0 })
+    expect(written).toEqual([])
+  })
+
+  it('ein Grund schreibt nichts, mit --out - auch die Hülle auf stderr', async () => {
+    const { door, written, writeFile } = await withPicture(true)
+    expect(await run(door, ['demo', 'snap', '--out', 'blick.png'], { operations, writeFile })).toEqual({
+      stdout: '',
+      stderr: 'Fenster verborgen (window-hidden)\n',
+      exitCode: 4
+    })
+    expect(await run(door, ['demo', 'snap', '--out', '-', '--json'], { operations, writeFile })).toEqual({
+      stdout: '',
+      stderr: '{"apiVersion":"1.1","ok":false,"reason":"window-hidden"}\n',
+      exitCode: 4
+    })
+    expect(written).toEqual([])
+  })
+
+  it('scheitert das Schreiben, out-failed statt einer Ausnahme', async () => {
+    const { door } = await withPicture()
+    const writeFile = vi.fn(async () => {
+      throw new Error('EACCES')
+    })
+    expect(await run(door, ['demo', 'snap', '--out', '/gesperrt/b.png'], { operations, writeFile })).toEqual({
+      stdout: '',
+      stderr: 'Bild nicht geschrieben (out-failed)\n',
+      exitCode: 1
     })
   })
 })

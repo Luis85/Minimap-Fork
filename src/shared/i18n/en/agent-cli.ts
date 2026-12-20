@@ -8,6 +8,7 @@ export const agentCli: Messages['agentCli'] = {
   fixed: {
     json: 'Answer as one line of JSON',
     folder: 'Folder of the call (default: working folder)',
+    out: 'Image to this file, - for stdout',
     help: 'Help'
   },
   reasons: {
@@ -28,6 +29,7 @@ export const agentCli: Messages['agentCli'] = {
     'window-hidden': 'Window hidden',
     'not-found': 'Not found',
     'capture-failed': 'Capture failed',
-    'revision-changed': 'Conflict'
+    'revision-changed': 'Conflict',
+    'out-failed': 'Image not written'
   }
 }

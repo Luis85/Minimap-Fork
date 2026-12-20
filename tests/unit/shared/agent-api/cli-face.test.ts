@@ -45,6 +45,18 @@ const shown = defineOperation({
   description: 'Shows more.'
 })
 const CATALOG = [...EXAMPLE_OPERATIONS, shown] as const
+const snap = defineOperation({
+  id: 'demo.snap',
+  useCase: 'test',
+  access: 'see',
+  effect: 'read',
+  needsApp: true,
+  image: true,
+  input: v.object({}),
+  output: v.object({}),
+  reasons: [],
+  description: 'Takes a picture.'
+})
 const REAL: readonly AgentOperation[] = AGENT_OPERATIONS
 
 describe('Befehle aus dem Katalog', () => {
@@ -132,8 +144,21 @@ describe('parseCli', () => {
     })
   })
 
-  it('liest --out für Bilder schon (Ticket 09)', () => {
-    expect(parseCli(CATALOG, ['demo', 'peek', '--out', '-'])).toMatchObject({ kind: 'run', out: '-' })
+  it('eine Operation mit Bild verlangt --out, eine ohne nimmt es nicht an (agenten-zugriff/09)', () => {
+    const catalog = [...CATALOG, snap] as const
+    expect(parseCli(catalog, ['demo', 'snap', '--out', '-'])).toMatchObject({ kind: 'run', out: '-' })
+    expect(parseCli(catalog, ['demo', 'snap', '--out=blick.png'])).toMatchObject({ kind: 'run', out: 'blick.png' })
+    for (const argv of [
+      ['demo', 'snap'],
+      ['demo', 'snap', '--json'],
+      ['demo', 'snap', '--out'],
+      ['demo', 'peek', '--out', '-'],
+      ['demo', 'peek', '--out', 'blick.png']
+    ]) {
+      expect(parseCli(catalog, argv), argv.join(' ')).toMatchObject({ kind: 'refused', reason: 'invalid-input' })
+    }
+    expect(parseCli(AGENT_OPERATIONS, ['view', 'capture'])).toMatchObject({ kind: 'refused', reason: 'invalid-input' })
+    expect(parseCli(AGENT_OPERATIONS, ['view', 'capture', '--out', '-'])).toMatchObject({ kind: 'run' })
   })
 })
 
@@ -145,7 +170,7 @@ describe('Ausgabe', () => {
       {
         "exitCode": 0,
         "stderr": "",
-        "stdout": "{"apiVersion":"1.0","ok":true,"result":{"said":"hi"}}
+        "stdout": "{"apiVersion":"1.1","ok":true,"result":{"said":"hi"}}
       ",
       }
     `)
@@ -153,7 +178,7 @@ describe('Ausgabe', () => {
       {
         "exitCode": 4,
         "stderr": "",
-        "stdout": "{"apiVersion":"1.0","ok":false,"reason":"window-hidden"}
+        "stdout": "{"apiVersion":"1.1","ok":false,"reason":"window-hidden"}
       ",
       }
     `)
@@ -244,6 +269,14 @@ describe('Hilfe', () => {
     expect(cliHelp(EXAMPLE_OPERATIONS, de, echo).split('\n')[0]).toBe(
       'Aufruf: minimap demo echo --text <string> [--times <integer>]'
     )
+  })
+
+  it('nennt für einen Befehl mit Bild --out (agenten-zugriff/09)', () => {
+    const [command] = cliCommands([snap])
+    const help = cliHelp([snap], en, command)
+    expect(help.split('\n')[0]).toBe('Usage: minimap demo snap --out <file|->')
+    expect(help).toContain('  --out <file|->   Image to this file, - for stdout\n')
+    expect(cliHelp(EXAMPLE_OPERATIONS, en, cliCommands(EXAMPLE_OPERATIONS)[0])).not.toContain('--out')
   })
 
   it('ohne Operationen: keine', () => {
