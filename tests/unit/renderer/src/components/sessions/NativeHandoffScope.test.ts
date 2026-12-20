@@ -79,8 +79,7 @@ async function setup(rows: NativeRow[] = blocks, sequence = 3) {
       title: 'Test',
       cwd: '/repo',
       disabled: false,
-      rows,
-      texts: new Map()
+      rows
     },
     api: {
       providers: { targets: vi.fn().mockResolvedValue(Object.values(targets)) },

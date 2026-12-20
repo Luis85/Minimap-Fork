@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { nextTick, ref, shallowRef } from 'vue'
+import { nextTick, ref, shallowReactive, shallowRef } from 'vue'
 import { useFollowEnd } from '@src/renderer/src/composables/use-follow-end'
 
 /** Ein Verlauf ohne DOM: 1000 Pixel hoch, 200 sichtbar. */
@@ -74,5 +74,17 @@ describe('useFollowEnd: Auch Inhalt ohne eigene Quelle zählt (native-agent-sess
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('useFollowEnd: Eine wachsende Antwort in der Zeitleiste (native-agent-sessions/57)', () => {
+  it('folgt, wenn der Strom die Zeile der Antwort ersetzt', async () => {
+    const element = { scrollTop: 800, scrollHeight: 1000, clientHeight: 200 }
+    const rows = shallowReactive([{ id: 'a1', text: 'Erst' }])
+    useFollowEnd(shallowRef(element as unknown as HTMLElement), () => false, [() => [...rows]])
+    element.scrollHeight = 1300
+    rows[0] = { id: 'a1', text: 'Erst dann' }
+    await nextTick()
+    expect(element.scrollTop).toBe(1300)
   })
 })

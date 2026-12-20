@@ -10,13 +10,9 @@ it('setzt abgeschlossene Antworten als Markdown und bewahrt den Originaltext fü
   const { wrapper } = mountWithApp(NativeTranscript, {
     props: {
       rows: [
-        { id: 'u', kind: 'user' },
-        { id: 'a', kind: 'assistant' }
+        { id: 'u', kind: 'user', text: source },
+        { id: 'a', kind: 'assistant', text: source, state: 'streaming' }
       ],
-      texts: new Map([
-        ['u', source],
-        ['a', source]
-      ]),
       ready: false
     },
     api: { clipboard: { writeText } }
@@ -42,7 +38,7 @@ it('setzt abgeschlossene Antworten als Markdown und bewahrt den Originaltext fü
 it('kürzt ein langes Zitat nur durch eine eigene Auswahl', async () => {
   const source = 'x'.repeat(4097)
   const { wrapper } = mountWithApp(NativeTranscript, {
-    props: { rows: [{ id: 'a', kind: 'assistant' }], texts: new Map([['a', source]]), ready: true }
+    props: { rows: [{ id: 'a', kind: 'assistant', text: source, state: 'done' }], ready: true }
   })
   await wrapper.get('.tools button:last-child').trigger('click')
   expect(wrapper.get('textarea').element.value).toBe(source)
@@ -61,7 +57,7 @@ it('legt die Markdown-Antwort nur unter einem freien Namen an und öffnet sie in
     .mockResolvedValueOnce({ ok: false, reason: 'changed', message: 'Konflikt' })
     .mockResolvedValue({ ok: true, hash: 'abc' })
   const { wrapper } = mountWithApp(NativeTranscript, {
-    props: { rows: [{ id: 'a', kind: 'assistant' }], texts: new Map([['a', text]]), ready: true },
+    props: { rows: [{ id: 'a', kind: 'assistant', text, state: 'done' }], ready: true },
     api: { preview: { save } }
   })
   await wrapper.get('.save').trigger('click')
@@ -89,7 +85,7 @@ it('legt die Markdown-Antwort nur unter einem freien Namen an und öffnet sie in
 it('zeigt HTML als Text und lädt weder Bilder noch aktiviert es Links', async () => {
   const source = '<img src="x"> ![Foto](https://example.org/a) [Web](https://example.org) [Datei](file:///a)'
   const { wrapper, api } = mountWithApp(NativeTranscript, {
-    props: { rows: [{ id: 'a', kind: 'assistant' }], texts: new Map([['a', source]]), ready: true }
+    props: { rows: [{ id: 'a', kind: 'assistant', text: source, state: 'done' }], ready: true }
   })
   expect(wrapper.get('.answer').attributes('data-profile')).toBe('chat')
   expect(wrapper.get('.answer').text()).toContain('<img src="x">')
@@ -108,9 +104,10 @@ it('zeigt HTML als Text und lädt weder Bilder noch aktiviert es Links', async (
 it('hält auch beim Streamen angehängte Blöcke inert (native-agent-sessions/55)', async () => {
   const first = '![Foto](https://example.org/a) [Web](https://example.org)\n\nmehr'
   const { wrapper, api } = mountWithApp(NativeTranscript, {
-    props: { rows: [{ id: 'a', kind: 'assistant' }], texts: new Map([['a', first]]), ready: false }
+    props: { rows: [{ id: 'a', kind: 'assistant', text: first, state: 'streaming' }], ready: false }
   })
-  await wrapper.setProps({ texts: new Map([['a', first + '\n\n[Zwei](https://example.net) ![Bild](x.png)\n\nnoch']]) })
+  const text = first + '\n\n[Zwei](https://example.net) ![Bild](x.png)\n\nnoch'
+  await wrapper.setProps({ rows: [{ id: 'a', kind: 'assistant', text, state: 'streaming' }] })
   await flushPromises()
   expect(wrapper.findAll('.answer a').map((link) => link.text())).toEqual(['Web', 'Zwei'])
   expect(wrapper.find('img, [href], [data-image-source]').exists()).toBe(false)

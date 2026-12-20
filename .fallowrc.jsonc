@@ -60,8 +60,6 @@
       "toolingDependencies": [
         "vue",
         "@lucide/vue",
-        "@tanstack/ai",
-        "@tanstack/ai-vue",
         "pinia",
         "@xterm/xterm",
         "@xterm/addon-fit",

@@ -46,11 +46,15 @@ export function useChatIntent(
   // Derselbe Kanal für die Kommunikationsleiste der Großansicht (Ticket 18), solange dieser Chat steht.
   onScopeDispose(useChatChannelsStore().register(sessionId, bridge))
   const intentOpen = computed(() => !!intents.open[sessionId])
-  const anchored = computed(() =>
-    parts.rows.flatMap((row) =>
+  // Jedes Textfragment ersetzt eine Zeile (ADR 0044): Gleiche IDs behalten ihr Array, damit die Teile nicht je
+  // Fragment neu zeichnen.
+  const anchored = computed<string[]>((previous) => {
+    const next = parts.rows.flatMap((row) =>
       row.kind === 'block' && row.block.type === 'interaction' ? [row.block.interactionId] : []
     )
-  )
+    const same = previous?.length === next.length && next.every((id, index) => id === previous[index])
+    return same && previous ? previous : next
+  })
   async function leaveIntent(): Promise<void> {
     intents.end(sessionId)
     await nextTick()

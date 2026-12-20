@@ -14,10 +14,12 @@ export interface Look {
   snapshot: WorkflowSnapshot
   worktrees: readonly WorktreeView[]
   sessions: readonly Session[]
+  /** Die Sessions mit offener Entscheidungsanmeldung (Q94); sie halten ihr Ticket. */
+  deciding?: readonly string[] | undefined
 }
 
 /** Die gleiche Entscheidung bei der Auswahl und unmittelbar vor dem CLI-Aufruf. */
-export function queueFor({ workflow, snapshot, worktrees, sessions }: Look, autopilot: AutopilotConfig) {
+export function queueFor({ workflow, snapshot, worktrees, sessions, deciding }: Look, autopilot: AutopilotConfig) {
   return autopilotQueue({
     workflow,
     autopilot,
@@ -25,7 +27,8 @@ export function queueFor({ workflow, snapshot, worktrees, sessions }: Look, auto
     tickets: snapshot.tickets,
     doneInMain: snapshot.doneInMain,
     worktrees,
-    sessions
+    sessions,
+    deciding
   })
 }
 

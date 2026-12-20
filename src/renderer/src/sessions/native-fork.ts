@@ -9,7 +9,6 @@ import type { NativeRow } from './native-timeline'
  */
 export function forkSeed(
   rows: readonly NativeRow[],
-  texts: ReadonlyMap<string, string>,
   commandId: string,
   labels: { user: string; agent: string }
 ): string {
@@ -18,7 +17,7 @@ export function forkSeed(
     // Die Überlegung des Modells bleibt im Verlauf und geht in keine Abzweigung mit (native-agent-sessions/56).
     if (row.kind === 'event' || row.kind === 'reasoning') continue
     // Ein Inhaltsblock geht mit seiner Textalternative mit, nie mit Rohdaten.
-    const body = row.kind === 'block' ? row.block.alt : (row.text ?? texts.get(row.id) ?? '')
+    const body = row.kind === 'block' ? row.block.alt : row.text
     if (row.id === 'u' + commandId) return [...parts, body].join('\n\n')
     const author = row.kind === 'user' ? labels.user : labels.agent
     if (body) parts.push(author + '\n' + body)

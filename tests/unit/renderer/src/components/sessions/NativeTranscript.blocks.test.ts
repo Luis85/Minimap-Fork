@@ -48,10 +48,6 @@ function mount(rows: NativeRow[], extra: object = {}) {
   const { wrapper } = mountWithApp(NativeTranscript, {
     props: {
       rows,
-      texts: new Map([
-        ['uone', 'Frage'],
-        ['a1', 'Antwort']
-      ]),
       ready: true,
       ...extra
     },
@@ -118,7 +114,11 @@ describe('Inhaltsblöcke im Verlauf', () => {
 
   it('behält Zitat, Kopie und Abzweigen der Nachrichten neben Blöcken', () => {
     const { wrapper } = mount(
-      [{ id: 'uone', kind: 'user' }, row('b1', blocks.markdown), { id: 'a1', kind: 'assistant' }],
+      [
+        { id: 'uone', kind: 'user', text: 'Frage' },
+        row('b1', blocks.markdown),
+        { id: 'a1', kind: 'assistant', text: 'Antwort', state: 'done' }
+      ],
       { ended: false }
     )
     expect(wrapper.find('.fork').exists()).toBe(true)

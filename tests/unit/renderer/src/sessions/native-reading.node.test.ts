@@ -59,10 +59,10 @@ describe('selectionInside: Eine Textauswahl im Verlauf hält ihn an', () => {
 
 describe('completedIds: Was als fertiger Beitrag zählt', () => {
   const stream: NativeRow[] = [
-    { id: 'u1', kind: 'user' },
-    { id: 'a1', kind: 'assistant' },
+    { id: 'u1', kind: 'user', text: 'Frage' },
+    { id: 'a1', kind: 'assistant', text: 'Fertig', state: 'done' },
     { id: 'e1', kind: 'event', event: { kind: 'closed' } as never, hadFailure: false },
-    { id: 'a2', kind: 'assistant' }
+    { id: 'a2', kind: 'assistant', text: 'Läuft', state: 'streaming' }
   ]
   it('lässt die laufende letzte Antwort, Nutzerbeiträge und Ereignisse weg', () => {
     expect(completedIds(stream, true)).toEqual(['a1'])

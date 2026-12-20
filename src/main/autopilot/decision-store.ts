@@ -83,6 +83,17 @@ function trimmed(runs: readonly AutopilotDecisionRun[]): AutopilotDecisionRun[] 
   return runs.filter((run) => !drop.has(run))
 }
 
+/**
+ * Die Sessions mit offener Entscheidungsanmeldung der Umgebung (Q94): Ihr Lauf ist nicht beendet, die Session
+ * wartet oder ist angehalten, bis der Nutzer antwortet. Für Warteschlange und Wächter des Autopiloten.
+ */
+export async function decidingSessions(
+  runs: Pick<AutopilotDecisionRuns, 'list'>,
+  root: AbsolutePath
+): Promise<readonly string[]> {
+  return (await runs.list(root)).filter((run) => !FINISHED.includes(run.phase)).map((run) => run.sessionId)
+}
+
 export function createAutopilotDecisionStore(
   appData: AppData,
   log: Pick<Logger, 'error'>,

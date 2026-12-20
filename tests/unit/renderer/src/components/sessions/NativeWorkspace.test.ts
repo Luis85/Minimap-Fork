@@ -31,7 +31,7 @@ function desk() {
   const props = { draft, snapshot, cwd: '/local', title: 'Chat', capabilities: undefined, disabled: false }
   const { wrapper } = mountWithApp(NativeWorkspace, {
     props: { ...props, busy: false, sessionId, planPanel: undefined },
-    slots: { default: () => h(NativeActions, { ...props, rows: [], texts: new Map() }) },
+    slots: { default: () => h(NativeActions, { ...props, rows: [] }) },
     stubs: { NativeChangesDialog: true, NativeTeam: true, NativePreview: true },
     attach: true
   })
