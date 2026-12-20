@@ -11,7 +11,7 @@
 import * as v from 'valibot'
 import { filledText, localIdSchema } from '../ids'
 import type { QuestionModel } from '../question-model'
-import { projectPath } from './compose-data'
+import { documentTargetSchema } from '../document-target'
 
 /** Höchstens so viele Schritte je Runde und Optionen je Schritt. */
 export const GRILLING_LIMITS = { steps: 20, options: 50 } as const
@@ -48,18 +48,13 @@ const stepSchema = v.strictObject({
 export const grillingStepsSchema = v.pipe(v.array(stepSchema), v.minLength(1), v.maxLength(GRILLING_LIMITS.steps))
 
 /**
- * Die Feature-Spezifikation, in die der Nutzer die beantwortete Runde übernehmen kann (Ticket 16, Q45): ein
- * Markdown-Pfad relativ zum Arbeitsordner der Session. Er gibt dem Agenten kein Schreibrecht; geschrieben wird nur
- * nach der Änderungsvorschau im Rahmen.
+ * Das Dokument, in das der Nutzer die beantwortete Runde übernehmen kann (Ticket 16, 38, Q45): Art und Pfad relativ
+ * zum Arbeitsordner der Session (`document-target.ts`), ohne Art die Feature-Spezifikation. Es gibt dem Agenten kein
+ * Schreibrecht; geschrieben wird nur nach der Änderungsvorschau im Rahmen.
  */
-export const grillingDocumentSchema = v.strictObject({
-  path: v.pipe(
-    projectPath,
-    v.check((path) => path.toLowerCase().endsWith('.md'))
-  )
-})
+export const grillingDocumentSchema = documentTargetSchema
 
-/** Was der Baustein zeigt: optionaler Titel der Runde, ihre Schritte und das Dokument der Übernahme (Ticket 16). */
+/** Was der Baustein zeigt: optionaler Titel der Runde, ihre Schritte und das Dokument der Übernahme (Ticket 16, 38). */
 export const grillingFrameSchema = v.object({
   title: v.exactOptional(filledText(200)),
   steps: grillingStepsSchema,

@@ -18,11 +18,18 @@ export const interactionAdoption: InteractionAdoptionMessages = {
     comment: (text) => `Comment: ${text}`
   },
   recommended: (label) => `Recommended: ${label}`,
-  target: 'Specification',
+  kinds: {
+    spec: 'Specification',
+    ticket: 'Ticket',
+    adr: 'ADR',
+    config: 'Configuration',
+    decision_log: 'Decision log'
+  },
+  draft: (version) => `From version ${version}`,
+  draftNew: (version) => `From version ${version} · New file`,
   review: 'Review adoption',
   loading: 'Computing change',
   diff: (path) => `Planned change to ${path}`,
-  newFile: 'New file',
   confirm: 'Adopt',
   cancel: 'Cancel',
   adopted: 'Adopted',

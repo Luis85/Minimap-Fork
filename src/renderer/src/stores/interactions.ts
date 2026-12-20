@@ -3,6 +3,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { canonicalJson } from '../../../shared/interactions/canonical-json'
 import type { FrameAction } from '../../../shared/interactions/custom-page'
 import type { FrameItem } from '../../../shared/interactions/frame'
+import type { LinkTarget } from '../../../shared/interactions/links'
 import type { C4Model } from '../../../shared/interactions/c4/model'
 import type { QuizAction } from '../../../shared/interactions/quiz-run'
 import type { QuizShareChoice } from '../../../shared/interactions/quiz-share'
@@ -326,12 +327,13 @@ export const useInteractionsStore = defineStore('interactions', () => {
   }
 
   /**
-   * Übernimmt eine beantwortete Fragerunde nach ihrer Vorschau in die Spezifikation (Ticket 16), nur gegen den
-   * gezeigten Stand der Datei (`fileVersion`). Ein Wurf der Brücke kommt weiter; den Ablauf hält
-   * `use-grilling-adoption.ts`.
+   * Übernimmt eine beantwortete Fragerunde nach ihrer Vorschau in ihr Dokument (Ticket 16, 38), mit `target` in ein
+   * verknüpftes Ticket, nur gegen den gezeigten Stand der Datei (`fileVersion`). Ein Wurf der Brücke kommt weiter;
+   * den Ablauf hält `use-grilling-adoption.ts`.
    */
-  function adopt(item: FrameItem, fileVersion: string | null) {
-    return api.interactions.adopt({ interactionId: item.interactionId, version: item.version, fileVersion })
+  function adopt(item: FrameItem, fileVersion: string | null, target?: LinkTarget) {
+    const confirm = { interactionId: item.interactionId, version: item.version, fileVersion }
+    return api.interactions.adopt(target ? { ...confirm, target } : confirm)
   }
 
   /** Öffnet eine frühere Fassung als neuen Stand (Ticket 17); geprüft gegen die gezeigte Version. */

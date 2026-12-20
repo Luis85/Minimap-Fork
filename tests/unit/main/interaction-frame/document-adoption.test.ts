@@ -1,29 +1,13 @@
 // Ticket 16: Die beantwortete Fragerunde geht erst nach der Änderungsvorschau in die Feature-Spezifikation. Die
 // Vorschau liest nur; eine Änderung der Datei dazwischen verhindert das Schreiben; eine Wiederholung legt keinen
 // zweiten Abschnitt an.
-import grilling from '@fixtures/agent-driven-interactions/quick/grilling.json'
-import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { createInteractionFrame } from '@src/main/interaction-frame'
-import { createDocumentAdoption } from '@src/main/interaction-frame/document-adoption'
-import { createStoredController } from '@src/main/interaction-mcp'
-import { de } from '@src/shared/i18n/de'
-import { eventIdFrom, interactionIdFrom, type InteractionEventId } from '@src/shared/interactions/ids'
-import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import type { GrillingOp } from '@src/shared/interactions/quick/grilling-round'
-import { fakeBrowserHost } from '../../../fakes/browser-host'
-import { fakePage } from '../../../fakes/connection'
-import { fakeInteractionPackages } from '../../../fakes/interaction-packages'
-import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { memoryFiles } from '../../../fakes/memory-files'
-import { sessionA } from '../interaction-mcp/harness'
+import { answeredRound, pilot, pilotAnswers } from './adoption-harness'
 
-const T0 = Date.parse('2026-12-19T10:00:00Z')
 const ENV = '/projekt'
 const SPEC = 'docs/spec.md'
-const I1 = interactionIdFrom('i1')!
-const eid = (text: string): InteractionEventId => eventIdFrom(text)!
-const caller = { environmentId: ENV, principal: 'claude', sessionId: sessionA, runId: 'run-1' }
 const decoder = new TextDecoder()
 
 async function answered(
@@ -31,48 +15,13 @@ async function answered(
   answers: unknown[],
   files = memoryFiles({ [SPEC]: '# Spezifikation\n\nZiel.\n' })
 ) {
-  let events = 0
-  const controller = createStoredController(
-    { now: () => T0, newId: () => I1, newEventId: () => eid(`c${++events}`) },
-    memoryInteractionStore(() => T0).store
-  )
-  const frame = createInteractionFrame({
-    controller,
-    host: fakeBrowserHost(),
-    packages: fakeInteractionPackages(),
-    newInstance: () => `g${++events}`
-  })
-  const content = { ...grilling.example.content, document: { path: SPEC } }
-  const request = v.parse(interactionRequestSchema, {
-    tool: 'create_interaction',
-    input: { ...grilling.example, content }
-  })
-  await controller.call(caller, request, new AbortController().signal)
-  for (const op of ops) frame.select(fakePage(1), I1, { version: 1, grilling: op })
-  frame.send(fakePage(1), I1, { action: 'send', version: 1, eventId: eid('s1'), answers: answers as never })
-  const adoption = createDocumentAdoption({ files, words: () => de.interactions.adoption.record })
-  const interaction = () => controller.book().interactions[I1]!
+  const round = await answeredRound(ENV, { path: SPEC }, files, ops, answers)
   const text = () => {
     const bytes = files.contents().get(SPEC)
     return bytes && decoder.decode(bytes)
   }
-  return { adoption, interaction, files, text }
+  return { ...round, files, text }
 }
-
-const pilot: GrillingOp[] = [
-  { op: 'choose', stepId: 'audience', optionId: 'pilot' },
-  { op: 'next', stepId: 'audience' },
-  { op: 'choose', stepId: 'feedback', optionId: 'inbox' },
-  { op: 'next', stepId: 'feedback' },
-  { op: 'choose', stepId: 'duration', optionId: 'two' },
-  { op: 'comment', stepId: 'duration', text: 'Ferien beachten' },
-  { op: 'next', stepId: 'duration' }
-]
-const pilotAnswers = [
-  { stepId: 'audience', optionId: 'pilot' },
-  { stepId: 'feedback', optionId: 'inbox' },
-  { stepId: 'duration', optionId: 'two', comment: 'Ferien beachten' }
-]
 
 describe('Übernahme der Fragerunde in die Spezifikation', () => {
   it('zeigt die geplante Änderung als Diff und schreibt dabei nichts', async () => {
