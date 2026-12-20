@@ -1,0 +1,176 @@
+# Minimap-Agenten: Mini-Brain, Big-Brain, Laufzeit und Harness
+
+Stand: 2026-12-20 · Entwurf zur Entscheidung, nichts gebaut · Grilling: [68](../issues/68-grilling-minimap-agenten.md) · API und Anbindung: [agenten-zugriff/specs/agenten-api.md](../../agenten-zugriff/specs/agenten-api.md)
+
+## Leitbild (vom Nutzer, 2026-12-20)
+
+- **Wie ein NPC.** Ein Minimap-Agent hat einen Verhaltensbaum, der seine nächste Aktion wählt: das **Mini-Brain**.
+- **Big-Brain.** Jeder Agent kann ein **Big-Brain** haben, ein angebundenes LLM. Das Mini-Brain entscheidet, wann es das Big-Brain ruft.
+- **Wer mit wem spricht.** Der Mensch spricht mit Agenten über den Composer. Agenten arbeiten mit dem System über CLI und MCP.
+- **Zwei Verwaltungen** für den Nutzer:
+  - **Session-Verwaltung:** die Sessions und Terminals, die er selbst startet.
+  - **Agenten-Verwaltung:** die Agenten, die er anlegt und mit denen er arbeitet.
+- **Ein grundlegender Agent kommt mit der App.** Mit seiner Hilfe baut der Nutzer sein eigenes System in Minimap und seinen Projekten.
+- **Bauweise:** Agenten-Framework, Harness und API/CLI/MCP sind gut getrennte Module. Das System ist datengetrieben, deterministisch und ereignisgetrieben.
+- **Ziel:** Minimap ist das eine Werkzeug für Projekte, Kontext, Sessions, Agenten und ihre Ergebnisse, im Alltag tragfähig und eng mit dem Arbeitsbereich verbunden.
+
+## Zusammenstöße mit Entschiedenem (zuerst klären)
+
+Der Bereich Agent Harness steht in **PR #115** (offen, Branch `claude/agent-harness-freehand-b64312`, Stand `aa2cebe99`, gegrillt am 2026-12-19, H1–H8). Er ist nicht in `main`. Das Leitbild trifft ihn an vier Stellen:
+
+| # | In #115 entschieden | Leitbild | Vorschlag |
+| --- | --- | --- | --- |
+| Z1 | Kein gemeinsamer Laufzeitkern, kein Ordner `src/main/harness`; je Anliegen ein zuständiger Bereich (Ticket 04) | Agenten-Framework und Harness als eigene, gut getrennte Module | Ein Modul **nur für Minimap-Agenten** (`src/shared/agents/`, `src/main/agents/`). Autopilot, Workflows, Inbox und Studio bleiben Besitzer ihrer Läufe. Das Modul ist kein Rahmen um alles. Es ist ein Bereich mit eigenem Besitz wie die anderen. |
+| Z2 | Wahl per Verhaltensbaum oder GOAP „später“, Zuversicht niedrig (Ticket 02, Recherche ITER-01) | Mini-Brain ist der Kern jedes Agenten | Mini-Brain zuerst, aber klein: fester Knotensatz, kein GOAP. Die zehn Fälle aus #115 Ticket 02 sind der Prüfstein (unten). |
+| Z3 | Eigene Schleife nur für Ollama (ADR 0029, PR #126); sonst „rund um die Schleife, nie in ihr“ (H1) | Big-Brain als angebundenes LLM | Das Big-Brain ist eine **Anbieter-Session** (Ebene N: Claude nativ, Codex, Ollama aus #126) oder ein eigener Modellaufruf (Ebene M). Das Mini-Brain baut keine Schleife um das Modell. Es startet einen Lauf und bekommt dessen Ende als Ereignis. H1 bleibt gültig. |
+| Z4 | „Wählen statt Lenken“ (H2): Das Verhaltensmodell wählt nur den nächsten Auftrag und greift nie in einen Turn ein | Mini-Brain „entscheidet die nächste Aktion“ | Der Aktionsraum wird über die Wahl hinaus erweitert, um **lesende Operationen der Agenten-API** und um **Antworten aus Vorlagen** ohne Modell. Wirkungen gehen nur über Operationen des Katalogs mit erteilter Stufe. Freigaben, Antworten auf Fragen eines laufenden Turns und Eingriffe in einen Turn bleiben ausgeschlossen, und Grenzen werden nur enger. |
+
+## Abbildung auf das bestehende Modell
+
+| Leitbild | Begriff im Entwurf | Bisher ([agent-runtime.md](agent-runtime.md), GLOSSARY) |
+| --- | --- | --- |
+| NPC | **Minimap-Agent** mit `agentId` | „Agent“ mit stabiler Identität (G1); in der Inbox **Agentenprofil** (`.minimap/agents/<id>.md`, `agentProfileSchema`) |
+| Mini-Brain | **Verhalten**: Baum als Daten, Teil der Profilrevision | Agent-Editor, Bereich „Verhalten“ (G11, G13, G15, G16); Ticket 49 |
+| Big-Brain | **Denken**: Anbieter, Instanz, Modell, Aufwand | Agentenanbieter, Instanz, Konto (GLOSSARY) |
+| ein Aufruf des Big-Brains | **Gedanke** = Auftrag mit Versuch, ausgeführt in einer Anbieter-Session | Auftrag (`runId`), Versuch (`attemptId`), Anbieter-Session |
+| Session (Chat) des Agenten | **Chat**: Gespräch Mensch ↔ Agent; jeder Gedanke darin läuft in der Session des Chats | GLOSSARY „Chat“ = Inbox-Faden; „Session“ vermeidet „Agent“ und „Chat“ (Entscheidung D1 in agenten-api) |
+| Entscheidung des Mini-Brains | **Takt**: eine Auswertung des Baums an einem Entscheidungspunkt | Entscheidungspunkt: begonnen, wartet, beendet (#115, `research/waehlen`) |
+| was das Mini-Brain weiß | **Weltbild**: Tatsachen aus Ereignissen und gelesenen Operationen | Weltzustand (#115, Fall 4) |
+| Autopilot | ein fest verdrahtetes Mini-Brain ohne Big-Brain auf Ebene H | `autopilotQueue`, `ticketsToStart` (`src/shared/autopilot/`) |
+
+## Module und Grenzen
+
+```mermaid
+flowchart TB
+  subgraph Oberfläche
+    COMP["Composer"] --- AV["Agenten-Verwaltung"] --- SV["Session-Verwaltung"]
+  end
+  subgraph shared["src/shared (rein)"]
+    AG["agents/: Schemas, Knotensatz, tick()"]
+    API["agent-api/: Katalog der Operationen"]
+  end
+  subgraph main["src/main"]
+    RT["agents/: Laufzeit · Journal · Ausführer der Wirkungen"]
+    HN["agents/harness: Kontextpaket, Werkzeuge, Grenzen für Gedanken"]
+    GATE["agent-api/: Tor · Aufrufer · Zugriff · Handler"]
+    PORTS["Ports: AgentProvider, EventSink, Clock, EnvironmentFiles …"]
+  end
+  COMP -->|Vertrag: Nachricht an Agent| RT
+  AV -->|Vertrag: lesen, anlegen, bearbeiten| RT
+  RT --> AG
+  RT -->|Operationen ohne Umweg| GATE
+  RT --> HN --> PORTS
+  GATE --> API
+  GATE --> PORTS
+  EXT["Fremde Agenten, Big-Brain-Sessions"] -->|CLI / MCP| GATE
+```
+
+| Modul | Darf importieren | Darf nicht | Prüft |
+| --- | --- | --- | --- |
+| `src/shared/agents/` | `src/shared/` (Schemas, Marken, `agent-api`-Katalog) | Node, Electron, `src/main` | `.fallowrc.*` Grenzen, ESLint-Zonen |
+| `src/shared/agent-api/` | `src/shared/` | `agents/` (die API kennt keine Agenten) | dito |
+| `src/main/agents/` | Ports, `src/shared/agents`, `src/shared/agent-api`, das Tor über eine schmale Schnittstelle | Innereien anderer Bereiche (Autopilot, Inbox, Studio) | fallow-Grenzen (Zone `agents-main`) |
+| `src/main/agent-api/` | Ports, Kerndienste über Ports | `src/main/agents/` | dito |
+| andere Bereiche | Ereignisse, Katalog | `src/main/agents/` | dito |
+
+Daraus folgt:
+- **Die Laufzeit nutzt die API wie jeder Agent.** Das Mini-Brain ruft dieselben Operationen wie ein fremder Agent, mit dem Aufrufer `minimap-agent`. Es gibt keinen Seitenweg.
+- **Andere Bereiche erfahren von Agenten nur über Ereignisse** (ADR 0027, Katalog `agent.*`). Sie importieren nichts aus dem Agenten-Modul.
+- **Der Harness ist im Agenten-Modul**, nicht ein Rahmen um alles (Z1). Er stellt zusammen, was ein Gedanke bekommt: Kontextpaket, Werkzeuge (Agenten-API über MCP mit `MINIMAP_AGENT_TOKEN`), Grenzen (laufgrenzen in #115) und die erste Nachricht.
+
+## Deterministisch und ereignisgetrieben
+
+```ts
+type Tick = (input: {
+  agent: AgentDefinition          // Profilrevision mit Baum, Grenzen, Denken
+  world: WorldView                // Tatsachen, gelesen aus dem Journal des Agenten
+  event: AgentInput               // was geschah
+  now: string                     // Zeit als Parameter
+}) => {
+  events: AgentEvent[]            // was der Agent beschlossen hat, ins Journal
+  effects: PlannedEffect[]        // was ausgeführt werden soll, als Daten
+  trace: TickTrace                // welcher Ast, welche Bedingung, warum (für „Warum?“)
+}
+```
+
+- **Rein:** `tick` ist eine Funktion in `src/shared/agents/`. Derselbe Stand und dasselbe Ereignis ergeben dasselbe Ergebnis. Getestet wird mit Fällen unter `fixtures/agents/` wie `fixtures/session-access/`.
+- **Wirkungen als Daten:** Der Ausführer in `src/main/agents/` führt geplante Wirkungen aus: API-Operation, Gedanke starten, Antwort in den Chat schreiben, Zeitgeber stellen. Ihr Ergebnis kommt als neues Ereignis zurück. Jede Wirkung hat eine `effectId`. Wiederholt mit gleicher Nutzlast liefert sie die frühere Quittung, mit anderer einen Konflikt (Vorprobe `research/agent-runtime/probe.test.mjs`).
+- **Journal je Agent:** Eingaben, Beschlüsse, Wirkungen und Ergebnisse als JSON-Zeilen. Nachspielen baut das Weltbild neu und führt keine Wirkung aus. Was das Big-Brain geantwortet hat, steht als Ereignis darin. Beim Nachspielen ruft Minimap kein Modell.
+- **Ereignisse als Auslöser, kein Abfragen:**
+  - Kernereignisse (`session.*`, `ticket.*`, `environment.*`, …) aus dem einen Katalog (ADR 0027).
+  - Nachrichten des Menschen aus dem Composer.
+  - Ende eines Gedankens (`agent.thought-ended`).
+  - Zeitgeber als Ereignisse.
+  - Ohne Ereignis gibt es keinen Takt.
+- **Grundform der Laufereignisse:** `agent.run-started`, `agent.run-waiting`, `agent.run-ended` nach dem Wortschatz `run-*` aus #115 (`research/laufereignisse`).
+
+### Knotensatz des Mini-Brains (geschlossen, als Daten)
+
+| Art | Knoten | Bemerkung |
+| --- | --- | --- |
+| Steuerung | `selector`, `sequence` | von oben nach unten, wie im Agent-Editor (G13, G15: neue Äste vor „Immer“) |
+| Bedingung | `fact` mit Prädikat aus einer geschlossenen Liste (`human-typing`, `message-received`, `brain-connected`, `view-is`, `ticket-in-column`, `goal-open`, …) | keine Ausdrücke als Code |
+| Aktion ohne Modell | `reply` (Vorlage mit Platzhaltern aus dem Weltbild), `read` (lesende Operation der API, Ergebnis ins Weltbild), `ask-human`, `wait`, `schedule` | sofort, deterministisch |
+| Aktion mit Wirkung | `call` (Operation des Katalogs mit Wirkung) | nur bis zur Stufe, die der Agent hat; sonst `ask-human` mit Anfrage |
+| Denken | `think` (Vorlage der Aufgabe, Kontextwähler, erlaubte Operationen, Grenzen) | startet einen Gedanken im Big-Brain |
+| Dekoratoren | `cooldown`, `limit`, `once-per` | Grenzen nur enger |
+
+Ein unbekannter Knoten oder ein Fehler im Schema ist ein sichtbarer Fehler im Agenten (Status als Wort: „Verhalten fehlerhaft“). Er führt nie zu stiller Untätigkeit.
+
+### Ein Gedanke (Big-Brain-Aufruf)
+
+1. `think` plant die Wirkung `start-thought` mit `chatId`, Denken (Anbieter, Modell, Aufwand), Aufgabe, Kontext (etwa `view.show`, die letzten Nachrichten des Chats, Verweise), erlaubten Operationen und Grenzen.
+2. Der Harness setzt die erste Nachricht zusammen und startet die Session des Chats oder setzt sie fort. Er gibt ihr `MINIMAP_AGENT_TOKEN`. Die Session nutzt die Agenten-API über MCP oder CLI mit genau den erlaubten Operationen. Ihre eigenen Werkzeuge im Projekt laufen über die Freigaben des Anbieters wie heute.
+3. **Ein Chat hat höchstens einen laufenden Gedanken** (nie zwei Schreiber). Kommt eine neue Nachricht, während er läuft, merkt das Mini-Brain sie vor (`wait`). Lenken und Unterbrechen bleiben beim Menschen im Composer.
+4. Das Ende kommt als `agent.thought-ended` mit Ergebniswort und Verweis auf die Antwort. Das Mini-Brain wertet am nächsten Takt aus.
+
+## Der mitgelieferte Agent
+
+Ein Agent als Daten im Paket der App, nur lesbar. „Anpassen“ legt eine Kopie im Projekt an (`.minimap/agents/<id>/`). Arbeitsname „Minimap“ (Entscheidung B6).
+
+| Ast | Bedingung | Aktion |
+| --- | --- | --- |
+| 1 | Mensch schreibt | `wait` |
+| 2 | Nachricht erhalten, kein Big-Brain verbunden | `read view.show`, `reply` mit Ansicht und dem Angebot „Big-Brain verbinden …“ |
+| 3 | Nachricht erhalten, Big-Brain verbunden | `think` mit Kontext `view.show` und Chat; erlaubt `view.*` und alle lesenden Operationen |
+| 4 | Gedanke beendet | `reply` mit der Antwort des Gedankens |
+| 5 | Immer | `wait` |
+
+Wozu er da ist: Er beantwortet Fragen zum Arbeitsbereich und hilft dem Nutzer, eigene Agenten zu bauen. Neue oder geänderte Agenten (Profil, Baum) **schlägt er als Dateien mit Diff vor**. Erst der Mensch übernimmt sie, wie die Einrichtung nach ADR 0028. Code führt er nie aus Projektdateien aus (H3).
+
+## Aus Sicht des Nutzers
+
+| | Session-Verwaltung | Agenten-Verwaltung |
+| --- | --- | --- |
+| Gegenstand | Sessions und Terminals, die der Nutzer startet | Agenten, die er anlegt, mit Chats, Verhalten, Denken, Gedächtnis |
+| Einstieg | Raster, Session-Baum, Work-Reiter | Ribbon „Agents und Inbox“ (G2), Profil mit Gesprächsseite (G7) |
+| Status | Status der Session als Wort | Status des Agenten als Wort: wartet, denkt, braucht dich, Verhalten fehlerhaft |
+| Sprechen | Terminal oder nativer Composer der Session | Composer an den Agenten (Empfänger), Chat als Verlauf |
+| Nachvollziehen | Verlauf der Session | „Warum?“ je Beschluss aus `trace`: Ast, Bedingung, Ziel; Journal des Agenten |
+
+Ob die Sessions der Gedanken eines Agenten in der Session-Verwaltung erscheinen, ist Entscheidung B5. Vorschlag: ja, nur lesbar, beim Agenten eingeordnet und als „von Agent X“ gekennzeichnet.
+
+## Prüfstein: die zehn Fälle aus #115
+
+Der Entwurf muss die zehn Fälle aus #115 `research/waehlen/ergebnis.md` tragen: Auswahl, Zielwechsel, Rückfrage, abgelehnter Vorschlag, Rechteentzug, Mensch tippt, Ausschnitt geändert, Gegenprobe fehlt, roter Check und unklarer Ausgang. Neu dazu kommen drei:
+
+- **Kein Big-Brain:** Der Agent antwortet aus Vorlagen.
+- **Big-Brain fällt aus:** Kontingent, Absturz. Der Gedanke endet mit Ergebniswort, und der Agent zeigt den Status als Wort, ohne Wiederholung.
+- **Der Agent schlägt eine Änderung an sich selbst vor:** Sie wirkt erst nach Bestätigung.
+
+## Entscheidungen
+
+- **B1 Modul (Z1):** eigenes Agenten-Modul mit Laufzeit und Harness nur für Minimap-Agenten, gegen „kein Laufzeitkern“ aus #115?
+- **B2 Zeitpunkt (Z2):** Mini-Brain zuerst, mit festem kleinem Knotensatz und ohne GOAP?
+- **B3 Big-Brain (Z3):** nur Anbieter-Sessions (N), oder auch eigene Modellaufrufe (M) für kleine Aufgaben, etwa Zusammenfassen und Einordnen?
+- **B4 Aktionsraum (Z4):** Darf das Mini-Brain lesende Operationen und Vorlagen-Antworten selbst ausführen, und Operationen mit Wirkung bis zur erteilten Stufe?
+- **B5 Sichtbarkeit:** Erscheinen die Sessions eines Agenten in der Session-Verwaltung? Darf der Mensch dort direkt schreiben, was einen zweiten Weg in den Chat öffnet?
+- **B6 Mitgelieferter Agent:** Name, Umfang und ob er ohne Big-Brain sinnvoll ist (Vorschlag: ja, mit Ansicht und Status).
+- **B7 Selbstbau:** Änderungen an Agenten nur als Vorschlag mit Diff, oder darf ein Agent eigene Ziele und sein Gedächtnis selbst schreiben (G12 erlaubt Lernen im Projekt)?
+- **B8 Ablage:** Agenten im Projekt (`.minimap/agents/<id>/`, teilbar) oder auch nutzerweit über Projekte hinweg (K1 in [zusammenarbeit.md](zusammenarbeit.md) offen)?
+- **B9 Wörter:** Minimap-Agent und Agentenprofil (Inbox), Chat und Session (D1 der API). Gehen Inbox-Profile in Minimap-Agenten auf?
+- **B10 Verhaltensmodell:** Behavior Tree mit festem Knotensatz statt Ereignisregeln; schließt das Ticket [49](../issues/49-verhaltenssteuerung.md)?
+
+## Kleinster Schnitt
+
+Der mitgelieferte Agent antwortet im Composer: zuerst ohne Big-Brain (Ast 2), dann mit einem Anbieter (Ast 3–4), und nutzt `view.show` über die Agenten-API. Das braucht `tick`, Journal, Ausführer, einen Gedanken auf einem Anbieter und aus agenten-zugriff die Tickets 05, 08, 14 und 15. Ticket [70](../issues/70-mitgelieferter-agent.md).
