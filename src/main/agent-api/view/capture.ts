@@ -18,7 +18,8 @@ import type { viewCapture } from '../../../shared/agent-api/operations/see-what-
 import type { ViewSnapshot } from '../../../shared/agent-api/view'
 import type { Caller } from '../../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../../shared/brands'
-import type { WindowCapture, WindowShot } from '../../ports/window-capture'
+import type { Refused } from '../../../shared/file-problem'
+import type { WindowCapture, WindowCaptureReason, WindowShot } from '../../ports/window-capture'
 import type { ViewState, Views } from '../../view'
 import type { OperationHandler } from '../gate'
 import { imageAnswer } from '../images'
@@ -73,6 +74,12 @@ async function glanceOf(views: Pick<Views, 'pageOf'>, capture: WindowCapture, st
   return glanceImage(capture, shot)
 }
 
+/** Warum es keinen Blick auf das eigene Fenster gibt: eine geschlossene Menge, keine freie Zeile. */
+export type OwnGlanceReason = WindowCaptureReason | 'no-window' | 'window-hidden' | 'reply-too-large'
+
+/** Der Blick auf das eigene Fenster als `data:`-URL, oder der Grund. */
+export type OwnGlance = (windowId: string) => Promise<{ value: string } | Refused<OwnGlanceReason>>
+
 /**
  * Der Blick auf das eigene Fenster für den Composer (agenten-zugriff/11): das PNG als `data:`-URL, wie ein
  * angehängtes Bild, oder der Grund. `windowId` ist die Kennung der Verbindung des Fensters.
@@ -83,8 +90,8 @@ export function ownWindowGlance({
 }: {
   views: Pick<Views, 'pageOf' | 'snapshotOf'>
   capture: WindowCapture
-}) {
-  return async (windowId: string) => {
+}): OwnGlance {
+  return async (windowId) => {
     const state = views.snapshotOf(windowId)
     if (!state) return { reason: 'no-window' as const }
     const image = await glanceOf(views, capture, state)

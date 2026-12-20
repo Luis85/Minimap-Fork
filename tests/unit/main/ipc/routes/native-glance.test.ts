@@ -3,6 +3,7 @@
  * die Nachricht kommt, und gibt ihn als Bild an den Anbieter; ohne Verweis fragt er die Aufnahme nicht.
  */
 import { describe, expect, it, vi } from 'vitest'
+import type { OwnGlanceReason } from '@src/main/agent-api'
 import { native } from '@src/shared/contract/native'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { nativeAppData } from '@tests/fakes/native-app-data'
@@ -11,7 +12,7 @@ import { setup } from './native-harness'
 
 const png = 'data:image/png;base64,iVBORw0KGgo='
 
-function withGlance(shot: { value: string } | { reason: string }) {
+function withGlance(shot: { value: string } | { reason: OwnGlanceReason }) {
   const provider = fakeNativeProvider('wait')
   const capabilities = provider.capabilities.bind(provider)
   vi.spyOn(provider, 'capabilities').mockImplementation(async () => {

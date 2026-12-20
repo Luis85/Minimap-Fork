@@ -92,10 +92,15 @@ interface GateCall {
 
 const failed = { reason: 'operation-failed' } as const
 
+/** Was das Tor in der App antwortet: wie `AgentApiAnswer`, aber nur mit Gründen des Katalogs. */
+export type GateAnswer<C extends OperationCatalog> =
+  | Exclude<AgentApiAnswer, { reason: string }>
+  | { reason: ReasonOf<C[number]> }
+
 export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<C>) {
   const handlers: Readonly<Record<string, OperationHandler | undefined>> = parts.handlers
 
-  function known(operation: AgentOperation, reason: string): boolean {
+  function known(operation: AgentOperation, reason: string): reason is ReasonOf<C[number]> {
     return (
       (operation.reasons as readonly string[]).includes(reason) ||
       (AGENT_API_REASONS as readonly string[]).includes(reason)
@@ -114,7 +119,7 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
   }
 
   return {
-    async answer(call: GateCall): Promise<AgentApiAnswer> {
+    async answer(call: GateCall): Promise<GateAnswer<C>> {
       const operation = findOperation(parts.operations, call.operation)
       const handler = operation && handlers[operation.id]
       if (!operation || !handler) return { reason: 'unknown-operation' }
@@ -123,7 +128,8 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
       if (!input.success) return { reason: 'invalid-input' }
       try {
         const answer = await run(operation, handler, call.caller, input.output)
-        return 'reason' in answer && !known(operation, answer.reason) ? failed : answer
+        if (!('reason' in answer)) return answer
+        return known(operation, answer.reason) ? { reason: answer.reason } : failed
       } catch {
         return failed
       }

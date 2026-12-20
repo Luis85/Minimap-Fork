@@ -3,7 +3,7 @@
  * Fensters. Ohne Umgebung (Startseite) ist die Liste leer und ändert nichts. Die Teile erst beim Aufruf gefragt.
  */
 import { agentAccess } from '../../../shared/contract/agent-access'
-import type { AccessRegister, WindowAccessService } from '../../agent-api'
+import type { AccessRegister, OwnGlance, WindowAccessService } from '../../agent-api'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 
@@ -15,7 +15,7 @@ export interface AgentAccessRouteParts {
 }
 
 /** Der Blick eines Fensters (`ownWindowGlance`), oder warum es keinen gibt. */
-export type NativeGlance = (windowId: string) => Promise<{ value: string } | { reason: string }>
+export type NativeGlance = OwnGlance
 
 /** Was `RouteDependencies` dafür bekommt. */
 export interface AgentAccessDependencies {

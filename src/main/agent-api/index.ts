@@ -15,4 +15,4 @@ export { callerScope, createAgentApiGate, type AgentApiGate, type CallerOf, type
 export { agentApiHandlers, type AgentApiHandlerParts } from './handlers'
 export { minimapMcpServer } from './mcp-server'
 export { createWindowAccess, holderId, type WindowAccessService } from './access-window'
-export { ownWindowGlance } from './view/capture'
+export { ownWindowGlance, type OwnGlance, type OwnGlanceReason } from './view/capture'

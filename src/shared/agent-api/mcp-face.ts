@@ -77,7 +77,13 @@ export function agentApiTools(catalog: OperationCatalog): AgentApiTool[] {
   }))
 }
 
-/** Was das Tor auf einen Aufruf antwortet: ein Wert, wahlweise mit Textfassung und Bildern, oder ein Grund. */
+/**
+ * Was das Tor auf einen Aufruf antwortet: ein Wert, wahlweise mit Textfassung und Bildern, oder ein Grund.
+ * Der Grund ist hier bewusst ein freier Text: Diese Form liegt auf dem Draht (stdio, Tür), und die Gegenseite kann
+ * eine neuere App mit Gründen sein, die dieser Build noch nicht kennt. Ein unbekannter Grund soll durchgehen und
+ * nach seiner Klasse abgebildet werden, nicht die Antwort verwerfen. In der App gibt das Tor nur Gründe des
+ * Katalogs (`GateAnswer` in `src/main/agent-api/gate.ts`).
+ */
 export type AgentApiAnswer =
   | { ok: true; value: unknown; text?: string; images?: readonly McpImage[] }
   | { reason: string }

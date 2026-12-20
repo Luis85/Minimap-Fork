@@ -80,7 +80,11 @@ const doorReplySchema = v.variant('ok', [
 ])
 export type DoorReply = v.InferOutput<typeof doorReplySchema>
 
-/** Die Hülle allein, wie `--json` sie ausgibt: ohne Textfassung und Bilder. */
+/**
+ * Die Hülle allein, wie `--json` sie ausgibt: ohne Textfassung und Bilder. Der Grund bleibt ein freier Text (bis 128
+ * Zeichen im Schema): CLI und App können verschiedene Fassungen sein, und ein Grund, den die CLI nicht kennt, soll
+ * ankommen und nach seiner Klasse einen Exitcode bekommen, statt die Antwort ungültig zu machen.
+ */
 type AgentApiEnvelope =
   | { apiVersion: string; ok: true; result: unknown }
   | { apiVersion: string; ok: false; reason: string }
