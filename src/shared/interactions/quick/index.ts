@@ -21,6 +21,7 @@
  * Nichts sonst ändern: Werkzeugliste, Fähigkeiten und der Rahmen lesen dieses Verzeichnis.
  */
 import { accessType } from './access'
+import { adrType } from './adr'
 import { apiType } from './api'
 import { architectureType } from './architecture'
 import { batchType } from './batch'
@@ -74,7 +75,9 @@ const QUICK_TYPES = {
   // Änderungsfolgen (Ticket 58): Abhängigkeitsmodell, Ausgangspunkt und erreichbare Prüfbereiche.
   impact: impactType,
   // Rechtevorschläge pro Rolle (Ticket 57): im Rahmen ein Compose-Baum aus der Matrix und der Begründung.
-  access: accessType
+  access: accessType,
+  // Architekturentscheidung (Ticket 53): Einzelwahl mit Nachteil, Begründung und Wiedervorlage, Modellstand im Rahmen.
+  adr: adrType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
 /** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */

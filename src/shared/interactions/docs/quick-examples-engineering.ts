@@ -119,5 +119,20 @@ export const ENGINEERING_EXAMPLES = {
       ],
       reason: 'Guests check the raw data sample.'
     }
+  },
+  adr: {
+    content: {
+      type: 'adr',
+      subject: 'CSV import',
+      options: [
+        { id: 'parser', label: 'Extend the existing parser', cost: 'Ships fast. Edge cases stay with us.' },
+        { id: 'lib', label: 'Use a library', cost: 'More formats. Extra dependency and licence review.' }
+      ]
+    },
+    answer: {
+      optionId: 'lib',
+      reason: 'More formats outweigh the extra dependency.\nThe licence is MIT.',
+      revisit: 'After the first customer import'
+    }
   }
 } as const satisfies Readonly<Record<string, QuickExample>>
