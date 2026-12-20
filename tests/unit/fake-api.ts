@@ -142,6 +142,9 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   fake.answer(contract.mcpEndpoint.token, () => ({ token: `mm_${'A'.repeat(43)}` }))
   // Die Einrichtung im Projekt ohne offenen Ordner (mcp-server/08); Tests mit Ordner antworten selbst.
   fake.answer(contract.mcpProject.status, () => ({ reason: 'folder-not-open' }))
+  // Kein Zugriff der Agenten-API (agenten-zugriff/17): Statusleiste und Stapel bleiben leer.
+  fake.answer(contract.agentAccess.list, () => ({ grants: [], requests: [] }))
+  fake.answer(contract.agentAccess.preGrants, () => [])
   // Die Antworten der Kern-Erweiterungen, je eine Datei unter `tests/web/plugins/` (erweiterungen/05).
   pluginDefaults(fake)
   // Die Ansicht „Kosten“ (kosten/06): ein Ordner ohne Sessions; Speichern als CSV bricht ab.

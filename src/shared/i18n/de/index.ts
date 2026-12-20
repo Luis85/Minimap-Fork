@@ -42,6 +42,7 @@ import { workspace } from './workspace'
 import { search } from './search'
 import { keyOverview } from './key-overview'
 import { mcpServer } from './mcp-server'
+import { agentAccess } from './agent-access'
 import { costs } from './costs'
 import { costPrices } from './cost-prices'
 import { corePlugins } from '../../plugins'
@@ -100,6 +101,7 @@ const coreDe = {
   search,
   keyOverview,
   mcpServer,
+  agentAccess,
   costs,
   costPrices,
   autopilot

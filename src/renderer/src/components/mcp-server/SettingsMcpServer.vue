@@ -111,6 +111,8 @@ function disconnect(id: McpServerRowId): void {
         />
       </ul>
     </section>
+    <!-- Abschnitt *Zugriff* der Agenten-API (agenten-zugriff/17), gefüllt von SettingsMcpServerGroup.vue. -->
+    <slot name="access" />
     <section class="project" :aria-labelledby="`${headingId}-project`" data-section="project">
       <h3 :id="`${headingId}-project`">{{ words.project }}</h3>
       <template v-if="projectFiles && folder">

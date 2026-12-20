@@ -1,0 +1,66 @@
+import { flushPromises } from '@vue/test-utils'
+import { expect, it, vi } from 'vitest'
+import { mountWithApp } from '@tests/unit/mount'
+import { createFakeApi } from '@tests/unit/fake-api'
+import { agentAccess } from '@src/shared/contract/agent-access'
+import OperationStack from '@src/renderer/src/components/frame/OperationStack.vue'
+import { codex, requestOf } from './access-fixtures'
+
+function mountStack(requests = [requestOf()]) {
+  const api = createFakeApi()
+  api.answer(agentAccess.list, () => ({ grants: [], requests }))
+  const grant = vi.fn(() => ({ ok: true as const }))
+  const decline = vi.fn(() => undefined)
+  api.answer(agentAccess.grant, grant)
+  api.answer(agentAccess.decline, decline)
+  const mounted = mountWithApp(OperationStack, { api })
+  return { ...mounted, api, grant, decline }
+}
+
+it('zeigt die Anfrage leise im Stapel: Aufrufer, Ordner, Zeit, Stufe vorgewählt, Frist 15 Min.; kein Fokus', async () => {
+  const { wrapper } = mountStack()
+  await flushPromises()
+  const card = wrapper.get('[data-access-request]')
+  expect(card.attributes('role')).toBe('region')
+  expect(card.text()).toContain('Zugriff erteilen')
+  expect(card.get('.caller').text()).toBe('codex')
+  expect(card.findAll('[data-access-levels] button').map((b) => [b.text(), b.attributes('aria-pressed')])).toEqual([
+    ['Ansicht', 'false'],
+    ['Sehen', 'false'],
+    ['Steuern', 'true']
+  ])
+  expect(card.get('[data-access-terms] button[aria-pressed="true"]').text()).toBe('15 Min.')
+  expect(document.activeElement).not.toBe(card.element)
+  wrapper.unmount()
+})
+
+it('Erteilen mit niedrigerer Stufe und gewählter Frist; Ansicht ohne Frist', async () => {
+  const { wrapper, grant } = mountStack()
+  await flushPromises()
+  const levels = wrapper.findAll('[data-access-levels] button')
+  await levels[1]!.trigger('click')
+  await wrapper.findAll('[data-access-terms] button')[1]!.trigger('click')
+  await wrapper.get('button.primary').trigger('click')
+  await flushPromises()
+  expect(grant).toHaveBeenCalledWith({ holder: codex, level: 'see', duration: '1h' })
+  await levels[0]!.trigger('click')
+  expect(wrapper.find('[data-access-terms]').exists()).toBe(false)
+  wrapper.unmount()
+})
+
+it('Ablehnen; bei mehreren Anfragen zählt der Kopf, die nächste folgt nach dem neuen Stand', async () => {
+  const { wrapper, decline, api } = mountStack([requestOf(), requestOf({ name: 'gemini', level: 'see' })])
+  await flushPromises()
+  expect(wrapper.get('.count').text()).toBe('1 von 2')
+  await wrapper.get('button.quiet').trigger('click')
+  await flushPromises()
+  expect(decline).toHaveBeenCalledWith({ holder: codex })
+  api.emit('agentAccess.changed', { grants: [], requests: [requestOf({ name: 'gemini', level: 'see' })] })
+  await flushPromises()
+  expect(wrapper.get('.caller').text()).toBe('gemini')
+  expect(wrapper.find('.count').exists()).toBe(false)
+  api.emit('agentAccess.changed', { grants: [], requests: [] })
+  await flushPromises()
+  expect(wrapper.find('aside').exists()).toBe(false)
+  wrapper.unmount()
+})
