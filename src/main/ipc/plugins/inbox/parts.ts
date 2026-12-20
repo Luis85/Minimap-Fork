@@ -1,5 +1,4 @@
 import {
-  createAutopilotDecisionStore,
   createInboxCoordinator,
   createInboxNotices,
   readInboxMemory,
@@ -16,6 +15,7 @@ import {
 import { inboxProviderId } from '../../../../shared/agent-inbox/model'
 import type { ProfileProvider } from '../../../../shared/agent-profiles/model'
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
+import { createAutopilotDecisionStore } from '../../../autopilot'
 import { readSettledCheckout } from '../../../git'
 import type { AppFiles } from '../../../host'
 import type { AgentProvider } from '../../../ports/agent-provider'

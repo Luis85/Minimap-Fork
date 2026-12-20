@@ -1,7 +1,7 @@
 // Der Speicher der Entscheidungsläufe des Autopiloten (agent-driven-interactions/22): Valibot beim Lesen, Änderung nur
 // bei unverändertem Stand, wiederholbare Anmeldung mit den verbrauchten Freigaben früherer Läufe.
 import { describe, expect, it, vi } from 'vitest'
-import { createAutopilotDecisionStore } from '@src/main/agent-inbox/autopilot-decision-store'
+import { createAutopilotDecisionStore } from '@src/main/autopilot/decision-store'
 import { APP_FILES } from '@src/main/ports/app-data'
 import type { AutopilotDecisionRequest } from '@src/main/ports/autopilot-decisions'
 import { absolutePath } from '@src/shared/brands'

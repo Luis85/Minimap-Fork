@@ -3,7 +3,7 @@
 // dem Katalog. Hintergrundaufträge und Sessions sind Ersatz, kein echter Prozess.
 import { describe, expect, it, vi } from 'vitest'
 import { createAutopilotDecisions, type AutopilotQuestionSessions } from '@src/main/agent-inbox'
-import { createAutopilotDecisionStore } from '@src/main/agent-inbox/autopilot-decision-store'
+import { createAutopilotDecisionStore } from '@src/main/autopilot/decision-store'
 import { decisionBody } from '@src/main/ipc/plugins/inbox/autopilot'
 import { resumeQuestion } from '@src/main/ipc/plugins/inbox/resume'
 import type { BackgroundTurnControl } from '@src/main/ports/agent-provider'

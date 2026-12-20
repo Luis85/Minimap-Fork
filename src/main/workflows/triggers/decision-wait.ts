@@ -78,6 +78,27 @@ function markerOf(questionId: string | undefined): Marker | undefined {
   return parsed.success ? parsed.output : undefined
 }
 
+/** Die Frage des Schritts: welche Interaktion, und bei fester ID die Freigabe, die beim Fragen schon galt. */
+async function askFor(port: WorkflowDecisions, environment: AbsolutePath, wait: DecisionWait, interactionId: string) {
+  // Nur bei fester ID: Eine Freigabe von vorher gehört einem früheren Lauf. Eine ID aus dem Lauf gehört ihm selbst.
+  const fixed = templateReferences(wait.interactionId)?.length === 0
+  const before = fixed ? await port.verdict(environment, interactionId, releaseOf(wait)) : undefined
+  const spent = before?.kind === 'released' ? { spent: before.eventId } : {}
+  return JSON.stringify({ decision: true, interactionId, ...spent })
+}
+
+/** Die Fortsetzung: nur mit Freigabe, die beim erneuten Lesen noch gilt. */
+async function resumed(
+  port: WorkflowDecisions,
+  environment: AbsolutePath,
+  wait: DecisionWait,
+  asked: Marker | undefined
+) {
+  if (!asked) return false
+  // Erneut lesen: Zwischen Abgleich und Ausführung kann eine Korrektur oder ein Ablauf liegen.
+  return (await verdictFor(port, environment, asked, wait)).kind === 'released'
+}
+
 export function decisionExecutor(decisions: DecisionSource): WorkflowExecutor {
   return {
     available: waitsForDecision,
@@ -86,19 +107,12 @@ export function decisionExecutor(decisions: DecisionSource): WorkflowExecutor {
       const port = decisions()
       if (!wait || !port) return { value: { kind: 'reject' } }
       if (command.kind === 'resume') {
-        const asked = markerOf(questionId)
-        if (!asked || command.answer !== RELEASED) return { value: { kind: 'reject' } }
-        // Erneut lesen: Zwischen Abgleich und Ausführung kann eine Korrektur oder ein Ablauf liegen.
-        const verdict = await verdictFor(port, environment, asked, wait)
-        return { value: { kind: verdict.kind === 'released' ? 'complete' : 'reject' } }
+        const released = command.answer === RELEASED && (await resumed(port, environment, wait, markerOf(questionId)))
+        return { value: { kind: released ? 'complete' : 'reject' } }
       }
       const interactionId = interactionIdOf(wait, run)
       if (!interactionId) return { value: { kind: 'fail' } }
-      // Nur bei fester ID: Eine Freigabe von vorher gehört einem früheren Lauf. Eine ID aus dem Lauf gehört ihm selbst.
-      const fixed = templateReferences(wait.interactionId)?.length === 0
-      const before = fixed ? await port.verdict(environment, interactionId, releaseOf(wait)) : undefined
-      const spent = before?.kind === 'released' ? { spent: before.eventId } : {}
-      return { value: { kind: 'ask', questionId: JSON.stringify({ decision: true, interactionId, ...spent }) } }
+      return { value: { kind: 'ask', questionId: await askFor(port, environment, wait, interactionId) } }
     }
   }
 }

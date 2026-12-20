@@ -7,7 +7,7 @@ import type { AutopilotDecisionRequest, AutopilotDecisionRun } from '@src/main/p
 import type { WorkflowDecisions } from '@src/main/ports/workflow-decisions'
 import { absolutePath, type SessionId } from '@src/shared/brands'
 import { attachIdFrom, type AttachId } from '@src/shared/claude/claude-cli'
-import { createAutopilotDecisionStore } from '@src/main/agent-inbox/autopilot-decision-store'
+import { createAutopilotDecisionStore } from '@src/main/autopilot/decision-store'
 import { APP_FILES } from '@src/main/ports/app-data'
 import { folderKey } from '@src/shared/path-containment'
 import { asObject } from '@src/shared/util/as-object'

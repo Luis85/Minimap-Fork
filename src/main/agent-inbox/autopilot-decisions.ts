@@ -108,13 +108,19 @@ export function createAutopilotDecisions(deps: Dependencies) {
     return verdict !== undefined && !(verdict.kind === 'open' && verdict.cause === 'missing')
   }
 
-  async function advance(root: AbsolutePath, run: AutopilotDecisionRun, live: () => boolean) {
-    if (run.phase === 'active' && !(await exists(root, run))) return
+  /** `active`: Anhalten erst, wenn es die Entscheidung gibt und der Zug der Session endet. */
+  async function holdWhenFree(root: AbsolutePath, run: AutopilotDecisionRun, live: () => boolean) {
+    if (!(await exists(root, run))) return
     const observed = await sessions.inspect(root, asQuestion(run))
-    if (!live()) return
-    if (run.phase === 'active' && observed.state === 'free') await holdFree(root, run, observed.attachId, live)
-    else if (run.phase === 'holding' && confirmedStop(run, observed)) await runs.update(root, run, { phase: 'waiting' })
-    else if (run.phase === 'waiting' && confirmedStop(run, observed)) await decide(root, run, live)
+    if (live() && observed.state === 'free') await holdFree(root, run, observed.attachId, live)
+  }
+
+  async function advance(root: AbsolutePath, run: AutopilotDecisionRun, live: () => boolean) {
+    if (run.phase === 'active') return holdWhenFree(root, run, live)
+    const observed = await sessions.inspect(root, asQuestion(run))
+    if (!live() || !confirmedStop(run, observed)) return
+    if (run.phase === 'holding') await runs.update(root, run, { phase: 'waiting' })
+    else if (run.phase === 'waiting') await decide(root, run, live)
   }
 
   /** Ein Takt für die Umgebung: je offenem Lauf ein Schritt unter der Leihe seiner Session. */
