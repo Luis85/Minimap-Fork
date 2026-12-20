@@ -27,7 +27,7 @@ export interface SkillRow {
 }
 
 /** Die Ordner der Ziele im Projekt (S12). */
-export const SKILL_ROOTS: Record<SkillTarget, string> = { claude: '.claude/skills/', agents: '.agents/skills/' }
+const SKILL_ROOTS: Record<SkillTarget, string> = { claude: '.claude/skills/', agents: '.agents/skills/' }
 export const skillFolderPath = (target: SkillTarget, folder: string) => SKILL_ROOTS[target] + folder + '/'
 
 const byVersion = (a: Entry, b: Entry) => (b.version ?? '').localeCompare(a.version ?? '', undefined, { numeric: true })

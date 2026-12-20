@@ -13,7 +13,7 @@ import {
   type SkillMode
 } from '../workflows/skill-dialog'
 
-export interface SkillSubject {
+interface SkillSubject {
   mode: SkillMode
   id: string
   version: string
