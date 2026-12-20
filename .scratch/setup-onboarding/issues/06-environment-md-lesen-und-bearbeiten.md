@@ -1,3 +1,6 @@
+---
+stage: verify
+---
 # 06: Minimap liest, beobachtet und bearbeitet ENVIRONMENT.md
 
 **What to build:** Minimap liest `ENVIRONMENT.md` der Umgebung ([ADR 0038](../../../docs/adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md)), hält den Stand je Fenster aktuell und lässt die Felder in Einstellungen › Ordner bearbeiten oder die Datei anlegen, immer erst nach dem Diff.
@@ -17,11 +20,11 @@
 
 ## Abnahmekriterien
 
-- [ ] Lesen und Schreiben der Frontmatter sind reine Funktionen mit Tests: je Feld ungültig, Probleme der Datei, Rundlauf ohne Änderung am übrigen Text, BOM und CRLF.
-- [ ] Der Hauptprozess meldet den Stand beim Beobachten und nach einer Änderung; ein zweites Beobachten beendet das erste; Schreiben gegen einen anderen Stand ergibt `changed`, Anlegen über eine vorhandene Datei `exists`, ungültige Felder und eine unlesbare Frontmatter schreiben nichts.
-- [ ] Einstellungen › Ordner zeigt Stand als Wort, Felder und Knöpfe; ohne Klick im Diff geht kein Schreiben hinaus; ein Stand von außen ersetzt einen geänderten Entwurf nicht.
-- [ ] Texte nur aus dem Katalog, deutsch und englisch; Filter der Einstellungen findet die Felder.
-- [ ] `npm run check:fast`, `npm run quality:change` und die CI des Pull Requests sind grün.
+- [x] Lesen und Schreiben der Frontmatter sind reine Funktionen mit Tests: je Feld ungültig, Probleme der Datei, Rundlauf ohne Änderung am übrigen Text, BOM und CRLF.
+- [x] Der Hauptprozess meldet den Stand beim Beobachten und nach einer Änderung; ein zweites Beobachten beendet das erste; Schreiben gegen einen anderen Stand ergibt `changed`, Anlegen über eine vorhandene Datei `exists`, ungültige Felder und eine unlesbare Frontmatter schreiben nichts.
+- [x] Einstellungen › Ordner zeigt Stand als Wort, Felder und Knöpfe; ohne Klick im Diff geht kein Schreiben hinaus; ein Stand von außen ersetzt einen geänderten Entwurf nicht.
+- [x] Texte nur aus dem Katalog, deutsch und englisch; Filter der Einstellungen findet die Felder.
+- [x] `npm run check:fast`, `npm run quality:change` und die CI des Pull Requests sind grün.
 
 ## Comments
 
@@ -50,3 +53,5 @@ Behoben in `47e550bfd` (Vorlage mit `satisfies`). Danach lokal: `npm run typeche
 - Eine Frontmatter nur mit Kommentaren gilt als leer und gültig; „Anlegen …“ ohne Ordner nennt den Grund.
 
 Offen und klein: `eolOf` macht eine LF-Frontmatter zu CRLF, wenn nur der Text CRLF hat.
+
+**20. Dezember 2026, CI grün auf `83172c236`:** alle Prüfungen bestanden (macOS-Plattform nach einer Wiederholung: `FilePreview.prompt.test.ts` wackelte, fremder Bereich, lokal grün). Lokal `quality:change` ohne Befund, Typprüfung grün; drei Fälle aus Studio und Einstellungen liefen lokal unter Last über 5 s, in der CI grün. Alle Kriterien erfüllt, in die Prüfspalte.
