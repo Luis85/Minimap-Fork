@@ -191,6 +191,11 @@ Die Ansicht eines Features mit seinen Tickets in Spalten, erreichbar über das *
 _Avoid_: Board (allein, wegen Canvas), Kanban
 _English_: Board (in der Oberfläche, wo der Zusammenhang klar ist)
 
+**Workflow-Skill**:
+Ein Skill im offenen Format Agent Skills (`SKILL.md`, dazu `references/*.md`), den Minimap auf Klick aus einer veröffentlichten Fassung eines Workflows erzeugt, damit jeder Agent den Ablauf auch ohne Minimap ausführt. Er liegt als eigene Kopie je Ziel unter `.claude/skills/<name>/` und `.agents/skills/<name>/` und trägt in `metadata` den Marker `minimap-workflow`, `minimap-version` und `minimap-fingerprint`. Nur Ordner mit Marker gehören Minimap. Zustand je Ziel: *nicht eingerichtet*, *aktuell*, *veraltet* (neuere Fassung veröffentlicht) oder *abweichend* (von Hand geändert); geschrieben wird nur nach Diff. Keine Skripte, keine Rechte. Siehe ADR 0035 und `.scratch/workflows/specs/workflows-als-skills.md`.
+_Avoid_: Export (das ist BPMN oder Paket), Befehl, Command
+_English_: workflow skill
+
 **Spalte**:
 Eine Spalte des Workflow-Boards: stabile `id`, Titel und Farbe, eingestellt in `.minimap/workflow.json` oder lokal. Die `id` ändert sich nicht, wenn der Titel sich ändert; sie steht als `stage` im Frontmatter eines Tickets, wenn seine Spalte von der seines Status abweicht. Jeder Status gehört über `mapping` zu einer Spalte, `resolved` zur geschlossenen. Startet eine Session an einem Ticket, rückt es in die Zielspalte (`sessionTarget`, oder `target` der Vorlage). Die Spalten rechts davon, vor der geschlossenen, sind **Prüfspalten** (in der Vorgabe „Nachprüfen“, `verify`): Dorthin schiebt die umsetzende Session ein fertiges Ticket. Eine Review-Session gibt ein Urteil ab. Nur der Nutzer schließt das Ticket, auch bei Boards ohne Prüfspalte. Im Code `WorkflowColumn` (`src/shared/workflow/model.ts`).
 _Avoid_: Lane, Stage, Phase (im Text; `stage` ist nur das Feld)

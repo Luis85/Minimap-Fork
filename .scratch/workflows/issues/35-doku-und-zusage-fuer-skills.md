@@ -1,0 +1,20 @@
+# 35: Doku und Zusage für Workflow-Skills
+
+**What to build:** `docs/workflows-austausch.md` beschreibt Workflow-Skills; `PRODUCT.md` nennt die Ausnahme in der Zusage; ADR 0028 bekommt einen Nachtrag mit Verweis auf ADR 0035.
+
+**Type:** task
+
+**Blocked by:** 31
+
+**Status:** ready-for-agent — nach dem Merge von `claude/produktwissen-anbieter` (`bbe0014e8`), dessen Wortlaut der Zusage hier ergänzt wird
+
+[Plan](../specs/workflows-als-skills.md) · S1 · ADR 0035
+
+## Abnahmekriterien
+
+- [ ] `docs/workflows-austausch.md` hat einen Abschnitt „Als Skill speichern“: Ziele, Zustände, Marker, Entfernen, keine Skripte und keine Rechte.
+  - Prüfung: standard · Inhalt mit Plan und ADR 0035 vergleichen · manual
+- [ ] Die Zusage „Restrained toward the agent tools“ in `PRODUCT.md` nennt die eigenen Skill-Ordner mit Verweis auf ADR 0035; ADR 0028 verweist im Abschnitt „Was unberührt bleibt“ auf die Ausnahme.
+  - Prüfung: review · Wortlaut widerspricht keiner der beiden ADRs · manual
+
+## Comments

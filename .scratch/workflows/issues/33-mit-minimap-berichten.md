@@ -1,0 +1,18 @@
+# 33: Später: Abschnitt „Wenn Minimap läuft“
+
+**What to build:** Ein freiwilliger Abschnitt im Workflow-Skill meldet Fortschritt und Rückfragen über die Agenten-API, wenn Minimap läuft; ohne Minimap bleibt der Skill unverändert ausführbar.
+
+**Type:** task
+
+**Blocked by:** 32, agenten-zugriff/14
+
+**Status:** needs-triage — zurückgestellt, bis die Agenten-API (ADR 0034) gebaut ist
+
+[Plan](../specs/workflows-als-skills.md) · S6, S18 · ADR 0034
+
+## Abnahmekriterien
+
+- [ ] Der Abschnitt ist im Dialog wählbar, ist nicht vorbelegt und nennt nur Operationen des Katalogs; ohne erreichbares Minimap überspringt der Agent ihn.
+  - Prüfung: review · Skill mit und ohne laufende App ausführen · manual
+
+## Comments
