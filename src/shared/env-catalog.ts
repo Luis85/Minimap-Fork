@@ -79,7 +79,9 @@ export const ENV_HANDOFFS = {
   MINIMAP_WORKTREE_BASE: { secret: false },
   MINIMAP_PORT_BASE: { secret: false },
   /** Eingaben eines Workflow-Skripts als JSON (`workflows/services/local.ts`). */
-  MINIMAP_INPUTS: { secret: false }
+  MINIMAP_INPUTS: { secret: false },
+  /** Adresse der lokalen Tür der Agenten-API für die CLI `minimap` (`shared/agent-api/door-frames.ts`). */
+  MINIMAP_AGENT_DOOR: { secret: false }
 } as const satisfies Readonly<Record<string, { secret: boolean }>>
 
 /** Geheimnisse eines Workflow-Skripts, je Name ein Eintrag (`workflows/services/local.ts`). */

@@ -1,0 +1,262 @@
+/**
+ * Das CLI-Gesicht der Agenten-API (agenten-zugriff/16, Spec „CLI-Gesicht“): Befehle, Flags und Hilfe des Programms
+ * `minimap`, abgeleitet aus dem Katalog, wie das MCP-Gesicht (`./mcp-face.ts`). Keine Operation ist hier von Hand
+ * gepflegt. Rein: kein Node, kein Electron; das Programm dazu steht in `src/main/app/minimap-cli.ts`.
+ *
+ * - **Befehl:** die Kennung, Punkt wird Leerzeichen (`view.show` → `minimap view show`).
+ * - **Flags:** je Feld der Eingabe ein Flag in Kebab-Schreibweise (`windowId` → `--window-id`), Art aus dem
+ *   JSON-Schema: Text, Zahl, ganze Zahl, Schalter ohne Wert; alles andere als JSON-Text. Dazu die festen Flags
+ *   `--json`, `--folder`, `--out` (Ticket 09) und `--help`; kein Feld darf so heißen.
+ * - **Ausgabe:** `--json` gibt eine Zeile `{ apiVersion, ok, result | reason }` auf stdout; ohne die Textfassung auf
+ *   stdout, einen Grund als Wort aus dem Katalog `src/shared/i18n/` auf stderr.
+ * - **Exitcode:** 0 bei Erfolg, sonst nach der Klasse des Grundes (`REASON_EXIT_CODES`).
+ */
+import * as v from 'valibot'
+import { toJsonSchema } from '@valibot/to-json-schema'
+import { systemLanguage, type Language } from '../i18n'
+import { isRecord } from '../util/as-object'
+import { REASON_EXIT_CODES, reasonClass, type AgentOperation, type OperationCatalog } from './define-operation'
+import { envelopeOfReply, type DoorReply } from './door-frames'
+
+/** Die festen Flags des Programms; ein Feld einer Eingabe darf nicht so heißen. */
+export const CLI_FIXED_FLAGS = ['json', 'folder', 'out', 'help'] as const
+
+/** Wie ein Flag seinen Wert liest. */
+export type CliFlagKind = 'string' | 'number' | 'integer' | 'boolean' | 'json'
+
+export interface CliFlag {
+  /** Der Name ohne `--`, in Kebab-Schreibweise. */
+  readonly name: string
+  /** Das Feld der Eingabe. */
+  readonly key: string
+  readonly kind: CliFlagKind
+  readonly required: boolean
+  /** Die erlaubten Werte, wenn das Schema sie nennt. */
+  readonly choices?: readonly string[]
+}
+
+export interface CliCommand {
+  readonly words: readonly [string, string]
+  readonly operation: AgentOperation
+  readonly flags: readonly CliFlag[]
+}
+
+/** Die Wörter eines Befehls: `view.show` → `['view', 'show']`. */
+export function commandWordsOf(id: string): [string, string] {
+  const [area = '', verb = ''] = id.split('.')
+  return [area, verb]
+}
+
+/** `windowId` → `window-id`. */
+export const kebabOf = (key: string): string => key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+
+const KINDS: readonly CliFlagKind[] = ['string', 'number', 'integer', 'boolean']
+
+function flagOf(key: string, schema: unknown, required: boolean): CliFlag {
+  const type = isRecord(schema) ? schema['type'] : undefined
+  const kind = KINDS.find((known) => known === type) ?? 'json'
+  const choices = isRecord(schema) && Array.isArray(schema['enum']) ? schema['enum'].map(String) : undefined
+  return { name: kebabOf(key), key, kind, required, ...(choices && { choices }) }
+}
+
+/** Die Flags einer Operation aus ihrem Eingabeschema. */
+export function flagsOf(operation: AgentOperation): CliFlag[] {
+  const schema = toJsonSchema(operation.input, { errorMode: 'ignore' })
+  const properties = isRecord(schema.properties) ? schema.properties : {}
+  const required = new Set(Array.isArray(schema.required) ? schema.required : [])
+  return Object.entries(properties).map(([key, property]) => flagOf(key, property, required.has(key)))
+}
+
+/** Je Operation des Katalogs ein Befehl, in der Reihenfolge des Katalogs. */
+export function cliCommands(catalog: OperationCatalog): CliCommand[] {
+  return catalog.map((operation) => ({
+    words: commandWordsOf(operation.id),
+    operation,
+    flags: flagsOf(operation)
+  }))
+}
+
+/** Was eine Kommandozeile verlangt. */
+export type CliRequest =
+  | { kind: 'help'; command?: CliCommand }
+  | { kind: 'run'; command: CliCommand; input: Record<string, unknown>; json: boolean; folder?: string; out?: string }
+  | { kind: 'refused'; reason: 'unknown-operation' | 'invalid-input'; json: boolean }
+
+interface Scanned {
+  words: string[]
+  options: Map<string, string | true>
+  broken: boolean
+}
+
+/** Trennt Wörter und Flags; `--name wert`, `--name=wert` und Schalter ohne Wert. */
+function scan(argv: readonly string[], booleans: (name: string) => boolean): Scanned {
+  const scanned: Scanned = { words: [], options: new Map(), broken: false }
+  for (let at = 0; at < argv.length; at += 1) {
+    const argument = argv[at] ?? ''
+    if (argument === '-h') scanned.options.set('help', true)
+    else if (!argument.startsWith('--')) scanned.words.push(argument)
+    else {
+      const [name = '', value] = argument.slice(2).split(/=(.*)/s, 2)
+      if (scanned.options.has(name)) scanned.broken = true
+      if (value !== undefined) scanned.options.set(name, value)
+      else if (booleans(name) || argv[at + 1] === undefined || argv[at + 1]?.startsWith('--')) {
+        scanned.options.set(name, true)
+      } else {
+        scanned.options.set(name, argv[at + 1] ?? '')
+        at += 1
+      }
+    }
+  }
+  return scanned
+}
+
+const SWITCHES = new Set(['json', 'help'])
+
+/** Der Wert eines Flags nach seiner Art, oder `undefined`, wenn er nicht passt. */
+function valueOf(flag: CliFlag, raw: string | true): unknown {
+  if (flag.kind === 'boolean') return raw === true || raw === 'true' ? true : raw === 'false' ? false : undefined
+  if (raw === true) return undefined
+  if (flag.kind === 'string') return raw
+  if (flag.kind === 'number' || flag.kind === 'integer') {
+    const number = raw.trim() === '' ? Number.NaN : Number(raw)
+    return Number.isFinite(number) ? number : undefined
+  }
+  try {
+    return JSON.parse(raw) as unknown
+  } catch {
+    return undefined
+  }
+}
+
+function inputOf(command: CliCommand, options: Map<string, string | true>): Record<string, unknown> | undefined {
+  const input: Record<string, unknown> = {}
+  for (const [name, raw] of options) {
+    if ((CLI_FIXED_FLAGS as readonly string[]).includes(name)) continue
+    const flag = command.flags.find((candidate) => candidate.name === name)
+    const value = flag && valueOf(flag, raw)
+    if (!flag || value === undefined) return undefined
+    input[flag.key] = value
+  }
+  return v.safeParse(command.operation.input, input).success ? input : undefined
+}
+
+const textOption = (raw: string | true | undefined): string | undefined => (typeof raw === 'string' ? raw : undefined)
+
+/**
+ * Die Kommandozeile ohne den Programmnamen. Reihenfolge: Hilfe, unbekannter Befehl (`unknown-operation`), dann die
+ * Eingabe nach dem Schema (`invalid-input`); beides vor jeder Frage an die App.
+ */
+export function parseCli(catalog: OperationCatalog, argv: readonly string[]): CliRequest {
+  const commands = cliCommands(catalog)
+  const find = (words: readonly string[]) =>
+    commands.find((command) => command.words[0] === words[0] && command.words[1] === words[1])
+  const guess = find(argv.filter((argument) => !argument.startsWith('-')).slice(0, 2))
+  const booleans = (name: string) =>
+    SWITCHES.has(name) || guess?.flags.some((flag) => flag.name === name && flag.kind === 'boolean') === true
+  const { words, options, broken } = scan(argv, booleans)
+  const json = options.get('json') === true
+  const command = find(words)
+  if (options.get('help') === true || words.length === 0) return command ? { kind: 'help', command } : { kind: 'help' }
+  if (!command || words.length > 2) return { kind: 'refused', reason: 'unknown-operation', json }
+  const input = broken || (options.has('json') && !json) ? undefined : inputOf(command, options)
+  const folder = textOption(options.get('folder'))
+  const out = textOption(options.get('out'))
+  if (!input || (options.has('folder') && !folder) || (options.has('out') && !out)) {
+    return { kind: 'refused', reason: 'invalid-input', json }
+  }
+  return { kind: 'run', command, input, json, ...(folder && { folder }), ...(out && { out }) }
+}
+
+/** Die Wörter der CLI aus dem Katalog `src/shared/i18n/` (`agentCli`). */
+export interface CliWords {
+  readonly usage: string
+  readonly commands: string
+  readonly options: string
+  readonly none: string
+  readonly fixed: { readonly json: string; readonly folder: string; readonly help: string }
+  readonly reasons: Readonly<Record<string, string>>
+}
+
+/** Der Exitcode einer Antwort: 0, sonst nach der Klasse des Grundes. */
+export function exitCodeOf(reply: DoorReply): number {
+  return reply.ok ? 0 : REASON_EXIT_CODES[reasonClass(reply.reason)]
+}
+
+/** Was das Programm ausgibt. */
+export interface CliOutput {
+  stdout: string
+  stderr: string
+  exitCode: number
+}
+
+/** Ein Grund als Wort; fehlt eines im Katalog, die Kennung selbst. */
+export const reasonWord = (words: CliWords, reason: string): string => words.reasons[reason] ?? reason
+
+/** Die Ausgabe einer Antwort: mit `--json` die Hülle als eine Zeile, sonst die Textfassung oder das Wort. */
+export function cliOutput(reply: DoorReply, json: boolean, words: CliWords): CliOutput {
+  const exitCode = exitCodeOf(reply)
+  if (json) return { stdout: `${JSON.stringify(envelopeOfReply(reply))}\n`, stderr: '', exitCode }
+  if (!reply.ok) return { stdout: '', stderr: `${reasonWord(words, reply.reason)} (${reply.reason})\n`, exitCode }
+  return { stdout: `${reply.text ?? JSON.stringify(reply.result)}\n`, stderr: '', exitCode }
+}
+
+function flagUsage(flag: CliFlag): string {
+  const value = flag.kind === 'boolean' ? '' : ` <${flag.choices?.join('|') ?? flag.kind}>`
+  return flag.required ? `--${flag.name}${value}` : `[--${flag.name}${value}]`
+}
+
+function fixedLines(words: CliWords): string[] {
+  return [
+    `  --json           ${words.fixed.json}`,
+    `  --folder <path>  ${words.fixed.folder}`,
+    `  --help           ${words.fixed.help}`
+  ]
+}
+
+/** Die Hilfe: alle Befehle, oder ein Befehl mit seinen Flags. */
+export function cliHelp(catalog: OperationCatalog, words: CliWords, command?: CliCommand): string {
+  if (command) {
+    const usage = ['minimap', ...command.words, ...command.flags.map(flagUsage)].join(' ')
+    return [
+      `${words.usage}: ${usage}`,
+      '',
+      command.operation.description,
+      '',
+      `${words.options}:`,
+      ...fixedLines(words)
+    ]
+      .join('\n')
+      .concat('\n')
+  }
+  const commands = cliCommands(catalog)
+  const width = Math.max(0, ...commands.map((entry) => entry.words.join(' ').length))
+  const list = commands.map((entry) => `  ${entry.words.join(' ').padEnd(width)}  ${entry.operation.description}`)
+  return [
+    `${words.usage}: minimap <area> <verb> [--json] [--folder <path>]`,
+    '',
+    `${words.commands}:`,
+    ...(list.length > 0 ? list : [`  ${words.none}`]),
+    '',
+    `${words.options}:`,
+    ...fixedLines(words)
+  ]
+    .join('\n')
+    .concat('\n')
+}
+
+/** `de_DE.UTF-8` → `de-DE`; `C` und `POSIX` nennen keine Sprache. */
+function localeOfVariable(value: string | undefined): string | undefined {
+  const locale = value?.split(/[.:@]/)[0]?.replace('_', '-')
+  return locale && locale !== 'C' && locale !== 'POSIX' ? locale : undefined
+}
+
+/**
+ * Die Sprache der CLI: `MINIMAP_LANGUAGE` (Tests), sonst die Sprache des Systems aus `LC_ALL`, `LC_MESSAGES`,
+ * `LANG` oder der Vorgabe von `Intl` (`systemLocale`), Deutsch nur, wenn sie Deutsch ist.
+ */
+export function cliLanguage(env: Readonly<Record<string, string | undefined>>, systemLocale: string): Language {
+  const fixed = env['MINIMAP_LANGUAGE']
+  if (fixed === 'de' || fixed === 'en') return fixed
+  const locale = [env['LC_ALL'], env['LC_MESSAGES'], env['LANG']].map(localeOfVariable).find(Boolean)
+  return systemLanguage([locale ?? systemLocale])
+}

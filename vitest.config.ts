@@ -48,6 +48,7 @@ const exclude = [...configDefaults.exclude, '.claude/worktrees/**', '**/*.pty.te
 // `setup/setup` und `workflow/templates` legen den ganzen Vorlagensatz mit `fsync` an.
 const ioSuites = [
   'adapters/event-journal/journal',
+  'adapters/agent-api-door/door',
   'adapters/extension-tools/build',
   'adapters/extension-tools/server',
   'app/mcp-server-mode',
