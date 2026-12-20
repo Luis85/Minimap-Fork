@@ -17,9 +17,11 @@ import {
   createFileGrants,
   createGuestCopies,
   createInteractionFrame,
+  createInteractionPins,
   createLiveGrants,
   createNetworkGrants,
   type InteractionFrame,
+  type InteractionPins,
   type LiveGrants,
   type NetworkGrants
 } from '../../../interaction-frame'
@@ -37,7 +39,8 @@ import {
   environmentOfRun,
   type Publication,
   type RunPlaces,
-  type StoredController
+  type StoredController,
+  type TemplateLibrary
 } from '../../../interaction-mcp'
 import type { ScopeOf } from '../../../page/connection-scope'
 import type { Broadcast } from '../../../page/publish'
@@ -133,7 +136,8 @@ export function composeInteractions(
     own,
     places,
     globalDefault,
-    skill
+    skill,
+    library
   }: {
     appData: AppData
     appFiles: AppFiles
@@ -145,6 +149,8 @@ export function composeInteractions(
     globalDefault?: () => boolean
     /** Der Skill `minimap-interactions` (Einstellung `interactionsSkill`, Ticket 14); ohne aus. */
     skill?: () => boolean
+    /** Die eigenen Vorlagen der Umgebungen (Ticket 23); ohne kennt der Katalog nur die der App. */
+    library?: TemplateLibrary
   }
 ) {
   const platform = pathPlatformFor(parts.platform.id)
@@ -181,7 +187,7 @@ export function composeInteractions(
       // Doku (Ticket 14) und Katalog (Ticket 13) stehen vorn; Custom-Seiten gehen erst durch die
       // Veröffentlichungsprüfung (Ticket 12).
       controller: createLiveState({
-        controller: createDocs({ controller: createCatalog({ controller: publication ?? controller }) }),
+        controller: createDocs({ controller: createCatalog({ controller: publication ?? controller, library }) }),
         live,
         interactionOf: (id) => controller.book().interactions[id]
       })
@@ -206,6 +212,8 @@ export function composeInteractions(
   // Freigaben und letzter Stand der Netzaufrufe ebenso nur im Speicher (Ticket 35).
   const transport = parts.networkTransport?.()
   const networkGrants = transport && createNetworkGrants(transport)
+  // Angeheftete Favoriten und Werkzeuge (Ticket 23): bleiben auch geschlossen in der Liste des Rahmens.
+  const pins = createInteractionPins(appData)
   /** Der App-Rahmen mit den Bereichen der Fenster und dem Senden an alle Fenster. */
   function frame({ scopeOf, broadcast }: Pick<FrameSources, 'scopeOf' | 'broadcast'>): InteractionFrame {
     const copies = fileCopies && fileGrants && createGuestCopies(fileCopies, fileGrants)
@@ -220,10 +228,11 @@ export function composeInteractions(
       scopeOf,
       broadcast,
       publication,
-      live
+      live,
+      pins
     })
   }
-  return { controller, gateway, launch, frame, settings, fileGrants, networkGrants, publication, live }
+  return { controller, gateway, launch, frame, settings, fileGrants, networkGrants, publication, live, pins }
 }
 
 interface FrameSources {
@@ -242,6 +251,8 @@ interface FrameSources {
   networkGrants?: NetworkGrants | undefined
   /** Die Live-Freigaben einzelner Felder (Ticket 18). */
   live?: LiveGrants | undefined
+  /** Die angehefteten Interaktionen (Ticket 23). */
+  pins?: InteractionPins | undefined
 }
 
 type GuestProvision = Pick<NonNullable<FrameSources['copies']>, 'provide' | 'released'>
@@ -268,7 +279,7 @@ export const CHANGE_BATCH_MS = 100
  * selbst, und kein Fenster erfährt, welche andere Umgebung sich änderte.
  */
 function composeInteractionFrame(sources: FrameSources): InteractionFrame {
-  const { parts, controller, log, scopeOf, own, broadcast, packages, copies, networkGrants, publication, live } =
+  const { parts, controller, log, scopeOf, own, broadcast, packages, copies, networkGrants, publication, live, pins } =
     sources
   // Vorschläge kommen erst, wenn ein Gast lädt, also nach dem Anlegen des Rahmens.
   const host: BrowserHost | undefined = parts.interactionGuests?.(
@@ -297,6 +308,7 @@ function composeInteractionFrame(sources: FrameSources): InteractionFrame {
       ...(files && { files }),
       ...(publication && { publication }),
       ...(live && { live }),
+      ...(pins && { pinned: (id: string) => pins.has(id) }),
       newInstance: () => fresh('g'),
       opened: track
     })

@@ -9,6 +9,8 @@
 import * as v from 'valibot'
 import { interactionAccess } from '../../contract/interaction-access'
 import { interactionLinks } from '../../contract/interaction-links'
+import { interactionPins } from '../../contract/interaction-pins'
+import { interactionLibrary } from '../../contract/interaction-library'
 import { interactionHandover } from '../../contract/interaction-handover'
 import { interactionReport } from '../../contract/interaction-report'
 import { interactions } from '../../contract/interactions'
@@ -28,6 +30,8 @@ export const interactionsPlugin = definePlugin({
     interactions,
     interactionAccess,
     interactionLinks,
+    interactionPins,
+    interactionLibrary,
     interactionHandover,
     interactionReport,
     studioExchange

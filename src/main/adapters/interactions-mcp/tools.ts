@@ -63,7 +63,7 @@ const DESCRIPTIONS: Readonly<Record<InteractionTool, string>> = {
   close_interaction:
     'Close your interaction with a reason from the fixed catalog. Closing never means the user agreed.',
   list_templates:
-    'Search the local catalog of standard templates by the user\'s goal, e.g. {query:"self-test on the API"} or {goal:"decision"|"quiz"|"report"}. Each hit names its use case, what you get back and whether this Minimap can create it now (available); with a query the best hit is recommended. No model call.',
+    'Search the local catalog of templates by the user\'s goal, e.g. {query:"self-test on the API"} or {goal:"decision"|"quiz"|"report"}. Standard templates come first (origin app), then the user\'s own: personal, project and team (scope filters by origin; team templates come from the repository and are checked on every read). Each hit names its use case, what you get back and whether this Minimap can create it now (available); with a query the best hit is recommended. No model call.',
   get_template:
     'Read one template by id and exact version: example content, the fields data may replace, the return value with an example payload and a ready create_from_template call.',
   create_from_template:

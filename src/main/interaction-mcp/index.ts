@@ -5,6 +5,7 @@
  */
 export { createBookController } from './book-controller'
 export { createCatalog } from './catalog'
+export { createTemplateLibrary, TEAM_FOLDER, type TemplateLibrary } from './template-library'
 export { createDeliveryResume } from './delivery-resume'
 export { createDocs } from './docs'
 export { createLiveState } from './live-state'

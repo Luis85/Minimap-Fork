@@ -16,9 +16,17 @@ import type { Purpose, WaitMode } from '../purposes'
 export const TEMPLATE_GOALS = ['decision', 'quiz', 'report'] as const satisfies readonly Purpose[]
 export type TemplateGoal = (typeof TEMPLATE_GOALS)[number]
 
-/** Woher eine Vorlage kommt; persönliche, Projekt- und Teamvorlagen bringt 23. */
-export const TEMPLATE_SCOPES = ['app'] as const
+/**
+ * Woher eine Vorlage kommt (Q48, Ticket 23): die App, der Nutzer für alle Projekte (`personal`, App-Daten), dieses
+ * Projekt auf diesem Rechner (`project`, App-Daten je Umgebung) oder das Team über das Repository (`team`, Dateien
+ * unter `.minimap/templates/`). Alle durchlaufen dieselben Prüfungen; keine Herkunft bekommt Sonderrechte.
+ */
+export const TEMPLATE_SCOPES = ['app', 'personal', 'project', 'team'] as const
 export type TemplateScope = (typeof TEMPLATE_SCOPES)[number]
+
+/** Die Herkünfte, die der Nutzer selbst anlegt. */
+export const USER_TEMPLATE_SCOPES = ['personal', 'project', 'team'] as const satisfies readonly TemplateScope[]
+export type UserTemplateScope = (typeof USER_TEMPLATE_SCOPES)[number]
 
 /** Was der Agent nach einer Antwort erhält: Ereignisart, kurze Feldliste und eine Beispiel-Nutzlast. */
 export interface TemplateReturns {

@@ -93,9 +93,11 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.46: `document.kind` der Fragerunde für Ticket, ADR, Konfiguration (`pointer`) und Entscheidungsprotokoll
  *   (agent-driven-interactions/38);
  * 1.49: report mit erneut geprüften Befunden `rechecked` und Ticket des Folgeauftrags `ticket`, Ereignis request
- *   report_ticket nach Vorschau und Bestätigung (agent-driven-interactions/31).
+ *   report_ticket nach Vorschau und Bestätigung (agent-driven-interactions/31);
+ * 1.53: eigene Vorlagen im Katalog, `origin` und `scope` personal, project und team; Teamvorlagen aus
+ *   `.minimap/templates/` bei jedem Lesen geprüft (agent-driven-interactions/23).
  */
-const SERVER_VERSION = '1.49.0'
+const SERVER_VERSION = '1.53.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')
