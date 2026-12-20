@@ -72,7 +72,12 @@ const customPageSchema = v.pipe(
     /** Dateien der Umgebung, die die Seite als Kopie braucht; jede erst nach Freigabe im Rahmen (Ticket 10). */
     files: v.exactOptional(fileRequestsSchema),
     /** Netzaufrufe, die der Host nach Freigabe im Rahmen für die Seite abruft (Ticket 35). */
-    network: v.exactOptional(networkRequestsSchema)
+    network: v.exactOptional(networkRequestsSchema),
+    /**
+     * `frame` (Ticket 20): Die Option wählt der App-Rahmen, nicht der Gast, etwa bei einem Studio-Stand zur
+     * Entscheidung. Nur die App setzt das Feld; vom Agenten ist es `unsupported` (`agentRefusal` im Gateway).
+     */
+    answer: v.exactOptional(v.literal('frame'))
   }),
   v.check((page) => (page.package === undefined) !== (page.html === undefined), 'Genau eines von package und html.'),
   v.check((page) => page.html === undefined || page.entry === 'index.html', 'Inline-HTML ist index.html.')
@@ -103,6 +108,9 @@ export function readCustomPage(
 /** Woher der Stand der Seite kommt (Ticket 12): ihr Paketordner oder ihr Inline-HTML. */
 export const pageSourceOf = (page: CustomPage): { packagePath: string } | { inline: string } =>
   page.package === undefined ? { inline: page.html ?? '' } : { packagePath: page.package }
+
+/** Ob der App-Rahmen die Option der Seite wählt (Ticket 20); dann zählt kein Vorschlag des Gastes. */
+export const answersInFrame = (interaction: Interaction): boolean => pageOf(interaction)?.answer === 'frame'
 
 /** Die Seite einer gespeicherten Interaktion oder `undefined`, wenn sie keine ist. */
 export function pageOf(interaction: Interaction): CustomPage | undefined {

@@ -33,7 +33,11 @@ const editable = v.object({
   id: prototypeId,
   name: shownName,
   createdAt: isoTime,
-  source: v.nullable(prototypeSourceSchema)
+  source: v.nullable(prototypeSourceSchema),
+  /** Aus welcher Interaktion und Fassung kopiert (agent-driven-interactions/20); nur Anzeige. */
+  origin: v.optional(
+    v.object({ interactionId: v.pipe(v.string(), v.maxLength(64)), version: count, copiedAt: isoTime })
+  )
 })
 const newer = v.object({
   kind: v.literal('newer'),

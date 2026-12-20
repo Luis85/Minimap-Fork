@@ -4,7 +4,7 @@
  * Baustein im Rahmen selbst rendert (`block`). `question.id` ist in beiden Fällen das Feld, unter dem die
  * Antwort die gewählte Option trägt; Auswahl im Checkpoint, Vorschau und gesendete Antwort lesen es so.
  */
-import { pageOf } from './custom-page'
+import { answersInFrame, pageOf } from './custom-page'
 import { finalReason, type Interaction } from './interaction'
 import { refuse, type Refusal } from './reasons'
 import { QUICK_TYPE_NAMES, quickTypeOf, type QuickTypeName } from './quick/index'
@@ -56,7 +56,9 @@ export function selectable(
   const shown = frameQuestionOf(interaction)
   if (!shown) return refuse('unauthorized')
   // „Geprüft“ (Ticket 17) setzt auch der Rahmen einer Custom-Seite; ihre Auswahl selbst wählt nur ihr Gast.
-  if (!shown.block && !('reviewed' in choice)) return refuse('unsupported', '/interactionId')
+  // Eine Seite, deren Option der Rahmen wählt (Ticket 20), nimmt `optionId` aus dem Rahmen.
+  const fromFrame = 'optionId' in choice && answersInFrame(interaction)
+  if (!shown.block && !('reviewed' in choice) && !fromFrame) return refuse('unsupported', '/interactionId')
   const final = finalReason(interaction, now)
   if (final) return final
   if (interaction.version !== choice.version) return refuse('conflict', '/version')
