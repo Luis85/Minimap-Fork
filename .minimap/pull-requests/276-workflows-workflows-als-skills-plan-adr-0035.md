@@ -11,32 +11,33 @@ assignees: []
 labels:
   - "claimed"
   - "owner:Luis85"
+  - "in-development"
 milestone: null
 base: "main"
 head: "claude/workflows-als-skills-6e7bc2"
-head_sha: "78cb0df0019b0525bfdb9d433379842ac49c59cf"
+head_sha: "c10b9e36605512aeaa685fd8c22168de5cde9bd6"
 head_repository: "MichaelKayos/Minimap"
 cross_repository: false
 maintainer_can_modify: false
 mergeable: "mergeable"
-merge_state: "clean"
+merge_state: "unstable"
 auto_merge: false
 review_decision: null
 review_requests: []
 reviews: []
 checks:
-  passing: 3
+  passing: 0
   failing: 0
-  pending: 0
-  skipped: 14
+  pending: 2
+  skipped: 6
   failing_names: []
-additions: 1794
-deletions: 56
-changed_files: 42
-commits: 16
+additions: 10222
+deletions: 127
+changed_files: 138
+commits: 56
 closing_issues: []
 created_at: "2026-12-20T07:29:32Z"
-updated_at: "2026-12-20T09:31:49Z"
+updated_at: "2026-12-20T14:23:23Z"
 closed_at: null
 merged_at: null
 merged_by: null
@@ -45,7 +46,7 @@ claim:
   status: "claimed"
   since: "2026-12-20T09:37:50.906Z"
   worktree: ".claude/worktrees/agent-harness-freehand-b64312"
-synced_at: "2026-12-20T09:37:50.906Z"
+synced_at: "2026-12-20T14:23:52.862Z"
 ---
 
 # #276: workflows: Workflows als Skills (Plan, ADR 0035, Tickets) und Clickdummy mit Projekt-Skills
