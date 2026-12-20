@@ -8,6 +8,7 @@ import { computed } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import { useMessages } from '../../composables/use-i18n'
 import { useInteractionsStore } from '../../stores/interactions'
+import InteractionFrameOptions from './InteractionFrameOptions.vue'
 
 const props = defineProps<{ item: FrameItem; disabled?: boolean }>()
 
@@ -17,6 +18,8 @@ const count = computed(() => (props.item.state === 'pending' ? (props.item.reche
 </script>
 
 <template>
+  <!-- Die Optionen einer Seite, deren Antwort der Rahmen wählt (Ticket 20), stehen in derselben Zeile des Fußes. -->
+  <InteractionFrameOptions :item="item" :disabled="disabled" />
   <div v-if="count > 0" class="recheck" data-test="recheck">
     <span class="recheck-word" role="status">{{ t.interactions.versions.recheck(count) }}</span>
     <button

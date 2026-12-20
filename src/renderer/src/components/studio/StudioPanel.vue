@@ -15,6 +15,7 @@ import { useInterviewsStore } from '../../stores/interviews'
 import { useMessages } from '../../composables/use-i18n'
 import { focusMenuOpener } from '../../composables/use-menu-focus'
 import { toMenuItems, type MenuItem } from '../../menus/menu-items'
+import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useSessionsStore } from '../../stores/sessions'
 import { useStudioIdeasStore } from '../../stores/studio-ideas'
 import InterviewList from './InterviewList.vue'
@@ -40,6 +41,7 @@ function leaveResearch(): void {
   void nextTick(() => researchEntry.value?.focus())
 }
 const sessions = useSessionsStore()
+const slots = usePluginSlotsStore()
 const list = useTemplateRef('list')
 
 const rows = computed(() => studio.prototypes.map((entry) => studioRow(entry, sessions.sessions ?? [])))
@@ -85,11 +87,17 @@ const menuItems = computed<MenuItem[]>(() => {
   if (!row) return []
   const { id } = row
   return toMenuItems(
-    menuEntries(studioMenuCommands, t.value, { editable: !row.readOnly, hasSession: row.hasSession }, api.host.id),
+    menuEntries(
+      studioMenuCommands,
+      t.value,
+      { editable: !row.readOnly, hasSession: row.hasSession, offer: !!slots.studioOffer && row.fileSource },
+      api.host.id
+    ),
     {
       'studio-open': () => studio.open(id),
       'studio-assign': () => studio.showAssign(id),
       'studio-new-session': () => studio.newSessionFor(id),
+      'studio-offer': () => slots.studioOffer?.offer(id),
       'studio-remove': () => void studio.remove(id)
     }
   )
@@ -176,6 +184,8 @@ defineExpose({ focusList, showAddMenu, addMenu })
     :label="menuLabel"
     @close="closeMenu"
   />
+  <!-- „Zur Entscheidung stellen“ aus den Entscheidungen (Ticket 20), nur wenn sie laufen. -->
+  <component :is="slots.studioOffer.dialog" v-if="slots.studioOffer" />
 </template>
 
 <style scoped>

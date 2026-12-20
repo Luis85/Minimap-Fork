@@ -129,3 +129,15 @@ export interface GuestCopies {
   /** Der Gast der Instanz ist weg: Seine Kopien enden. */
   released(instance: string): void
 }
+
+/**
+ * Die Dateien eines schon eingefrorenen Stands (agent-driven-interactions/20): für die Kopie einer Fassung ins
+ * Studio. Liest nur, was unter `<Frage>/v<Fassung>/` schon liegt, nie neu aus dem Arbeitsordner: Eine Fassung ohne
+ * Stand ist `missing`, statt die heutigen Dateien als frühere Fassung auszugeben.
+ */
+export interface FrozenStands {
+  files(
+    interactionId: string,
+    version: number
+  ): Promise<ReadonlyMap<EntryPath, Uint8Array> | Refused<'missing' | 'too-large' | 'failed'>>
+}
