@@ -128,6 +128,9 @@ watch(selected, (id) => {
       class="lane"
       :style="{ gridColumn: `1 / span ${stages.length}`, gridRow: `${lane.row + 1} / span ${lane.span}` }"
     />
+    <div v-if="layout.dropped" class="dropped" :style="{ gridColumn: '1', gridRow: String(layout.rows + 2) }">
+      {{ texts.dropped(layout.dropped) }}
+    </div>
     <svg class="edges" aria-hidden="true"><path v-for="(d, i) in edges" :key="i" :d="d" /></svg>
     <div ref="grid" class="map-cells" role="group" :aria-label="texts.title" @keydown="onKey">
       <template v-for="{ stage, cell } in cells" :key="`${stage}:${cell.row}`">
@@ -135,7 +138,7 @@ watch(selected, (id) => {
           v-if="cell.kind === 'node'"
           type="button"
           class="node"
-          :class="[cell.node.stage, statusTone(cell.node), { header: stage === 'header' }, { faint: faint(cell.node.id), picked: selected === cell.node.id, stale: cell.node.stage === 'pr' && cell.node.stale, fog: cell.node.stage === 'idea' && cell.node.status !== 'pursued' }]"
+          :class="[cell.node.stage, statusTone(cell.node), { header: stage === 'header' }, { faint: faint(cell.node.id), picked: selected === cell.node.id, stale: cell.node.stage === 'pr' && cell.node.stale, fog: cell.node.stage === 'idea' && !index.features.some((f) => f.ideas.includes(cell.node.id)) }]"
           :style="{ ...place(stage, cell), '--depth': cell.depth }"
           :data-id="cell.node.id"
           :tabindex="tabStop === cell.node.id ? 0 : -1"
@@ -181,6 +184,10 @@ watch(selected, (id) => {
             {{ countWord(status, summary(cell.feature.id).sessions.filter((s) => s.status === status).length) }}</span
           >
           <span v-if="folded[cell.feature.id]">{{ texts.folded(folded[cell.feature.id] ?? 0) }}</span>
+        </div>
+        <div v-else-if="cell.kind === 'more'" class="folded more" :style="place(stage, cell)">
+          <span v-if="cell.hidden">{{ texts.more(cell.hidden) }}</span>
+          <span v-if="cell.ended">{{ texts.endedSessions(cell.ended) }}</span>
         </div>
         <div v-else-if="cell.kind === 'lane'" class="lane-title" :class="{ header: stage === 'header' }" :style="place(stage, cell)">{{ cell.title }}</div>
       </template>
@@ -337,6 +344,18 @@ watch(selected, (id) => {
   align-self: start;
   padding: 6px 9px;
   color: var(--muted);
+}
+
+.more {
+  display: flex;
+  gap: 10px;
+  font-size: var(--text-small);
+}
+
+.dropped {
+  padding: 10px 9px;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
 }
 
 .folded {

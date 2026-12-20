@@ -6,9 +6,12 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { m } from '@src/renderer/src/composables/use-i18n'
 import type { Index, Layout } from './karte'
 import type { MapTexts } from './texte'
+import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 
 const props = defineProps<{ index: Index; layout: Layout; scroller: HTMLElement | undefined; texts: MapTexts }>()
 const view = ref({ top: 0, height: 1 })
+/** Ausgeblendet oder nicht; in der App gemerkt je Ordner (Entscheidung 21), hier nur für die Sitzung. */
+const hidden = ref(false)
 
 const titleOf = (id: string): string => props.index.byId.get(id)?.title ?? props.texts.withoutIdea
 const total = computed(() => Math.max(props.layout.rows, 1))
@@ -39,7 +42,26 @@ onBeforeUnmount(() => props.scroller?.removeEventListener('scroll', measure))
 </script>
 
 <template>
-  <nav class="map-overview" :aria-label="texts.overview" :style="{ '--lanes': layout.lanes.length }">
+  <button
+    v-if="hidden"
+    type="button"
+    class="icon-button overview-toggle"
+    :aria-label="texts.showOverview"
+    :title="texts.showOverview"
+    @click="hidden = false"
+  >
+    <AppIcon name="layers" class="small" />
+  </button>
+  <nav v-else class="map-overview" :aria-label="texts.overview" :style="{ '--lanes': layout.lanes.length }">
+    <button
+      type="button"
+      class="icon-button hide"
+      :aria-label="texts.hideOverview"
+      :title="texts.hideOverview"
+      @click="hidden = true"
+    >
+      <AppIcon name="close" class="small" />
+    </button>
     <div class="lanes">
       <button
         v-for="lane in layout.lanes"
@@ -74,6 +96,27 @@ onBeforeUnmount(() => props.scroller?.removeEventListener('scroll', measure))
   background: var(--sidebar);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-m);
+}
+
+.overview-toggle {
+  position: absolute;
+  inset-block-end: 14px;
+  inset-inline-start: 14px;
+  z-index: 3;
+  background: var(--sidebar);
+  border: 1px solid var(--line-strong);
+}
+
+.hide {
+  position: absolute;
+  inset-block-start: -11px;
+  inset-inline-end: -11px;
+  z-index: 1;
+  width: 22px;
+  height: 22px;
+  background: var(--sidebar);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-round);
 }
 
 .lanes {

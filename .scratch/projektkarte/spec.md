@@ -12,7 +12,8 @@ Entstanden im Grilling vom 20. Dezember 2026 (Nutzerwunsch: „a visual minimap 
 
 ## Pläne
 
-- (folgt nach dem Clickdummy) `specs/projektkarte.md`: Modell, Ableitungen, Seite, Liste, Tickets.
+- Tickets des ersten Schnitts (Entscheidung 24): [02 Ideen lesen](issues/02-ideen-lesen.md), [03 Modell der Karte](issues/03-modell-der-karte.md), [04 Seite Projektkarte](issues/04-seite-projektkarte.md), [05 Liste](issues/05-liste-der-karte.md), [06 Statusleiste](issues/06-eintrag-in-der-statusleiste.md), [07 Ideen im Feature Backlog](issues/07-ideen-im-feature-backlog.md), [08 Pull Requests](issues/08-pull-requests-auf-der-karte.md). Reihenfolge: 02 → 03 und 07 → 04 und 08 → 05 und 06.
+- Entscheidung über Speichern und Ableiten: [ADR 0036](../../docs/adr/0036-ideen-und-pull-requests-in-markdown.md).
 
 ## Entscheidungen
 
@@ -36,3 +37,7 @@ Entstanden im Grilling vom 20. Dezember 2026 (Nutzerwunsch: „a visual minimap 
 18. **Anbieter und Agenten:** Minimap ist nicht an Claude Code gebunden. Jede Session zeigt ihren Anbieter als Wort (Claude Code, Codex, Gemini, Ollama und künftige). Agenten (Profile unter `.minimap/agents/`, Entwurf des Bereichs `agenten-zugriff` auf Branch `claude/dazzling-khorana-679877`) stehen als Marke an der Session, in der sie arbeiten, nicht in eigener Spalte; Agenten ohne Session sind im ersten Schnitt nicht auf der Karte. Was nur ein Anbieter liefert (etwa Kosten aus Claude-Transkripten), ist eine Zugabe und darf fehlen.
 19. **Clickdummy:** ja, vor den Tickets ([01](issues/01-clickdummy-projektkarte.md)).
 20. **Nah ohne Spalte Idee** (aus dem Clickdummy, Runde 1): In der Stufe *Nah* steht die Idee als Kopf ihrer Bahn über allen Spalten statt in einer eigenen Spalte, damit Feature bis Pull Request neben den Details Platz haben. In der *Übersicht* bleibt die Spalte Idee.
+21. **Ecke der Übersicht:** Die Übersicht mit Sichtfenster liegt über der Karte unten links und lässt sich mit einem kleinen Knopf ausblenden; gemerkt je Ordner.
+22. **Unerkundet nur ohne Feature:** Gestrichelt und leiser steht nur eine Idee ohne Feature. Eine umgesetzte Idee sieht normal aus; verworfene Ideen falten sich zu „n verworfen“ am Ende der Karte.
+23. **Sessions je Ticket:** In der Stufe *Nah* höchstens drei laufende oder offene Sessions je Ticket, der Rest als „+n“; beendete Sessions zusammengefasst als „n beendet“, wie im Session-Baum.
+24. **Erster Schnitt:** (1) Ideen lesen, (2) Modell der Karte mit abgeleiteten Kanten aus Board, Sessions aller Anbieter und Worktrees, (3) Seite Projektkarte mit Zoom, Herkunft und Übersicht, (4) Liste, (5) Eintrag in der Statusleiste, (6) „Neue Idee“ und „Mit Idee verknüpfen“ im Feature Backlog, (7) Pull Requests auf der Karte mit `prs:` und ADR. Später: Knopf „Von GitHub aktualisieren“, Spalte Release, Entwürfe des Studios unter einer Idee, Feld im Workspace. Prüftiefe: standard für die meisten Kriterien, review für Modell und Kanten (2, 7), critical für die Seite (3) mit Abnahme durch den Nutzer.

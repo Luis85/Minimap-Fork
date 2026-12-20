@@ -65,6 +65,7 @@ export type Cell =
   | { kind: 'folded'; feature: string; count: number; row: number; span: number }
   | { kind: 'summary'; feature: FeatureNode; row: number; span: number }
   | { kind: 'lane'; title: string; row: number; span: number }
+  | { kind: 'more'; ticket: string; hidden: number; ended: number; row: number; span: number }
 
 export interface Layout {
   cells: Partial<Record<Stage, Cell[]>>
@@ -73,6 +74,25 @@ export interface Layout {
   lanes: { id: string; row: number; span: number; needsYou: number; running: number }[]
   /** Nah: die Idee als Kopfzeile ihrer Bahn über alle Spalten, statt einer eigenen Spalte. */
   headers: Cell[]
+  /** Verworfene Ideen, zusammengefaltet am Ende (Entscheidung 22). */
+  dropped: number
+}
+
+/** Höchstens so viele Sessions je Ticket in der Stufe Nah, der Rest als „+n“ (Entscheidung 23). */
+export const SESSIONS_PER_TICKET = 3
+
+/** Sichtbare Sessions eines Tickets: ohne beendete Bäume, höchstens drei; dazu, was verborgen bleibt. */
+export function visibleSessions(
+  index: Index,
+  ticket: string
+): { shown: { session: SessionNode; depth: number }[]; hidden: number; ended: number } {
+  const tree = sessionTree(index, ticket)
+  const alive = tree.filter(({ session }) => session.status !== 'ended')
+  return {
+    shown: alive.slice(0, SESSIONS_PER_TICKET),
+    hidden: Math.max(alive.length - SESSIONS_PER_TICKET, 0),
+    ended: tree.length - alive.length
+  }
 }
 
 /** Sessions eines Tickets in der Folge des Session-Baums: jede gefolgt von ihren Abzweigungen, eingerückt. */
@@ -88,7 +108,7 @@ export function sessionTree(index: Index, ticket: string): { session: SessionNod
 
 /** Bahnen in fester Folge: Ideen nach Nummer, dann „Ohne Idee“. Ein Feature steht bei seiner ersten Idee. */
 export function lanesOf(index: Index): { id: string; idea?: IdeaNode | undefined; features: FeatureNode[] }[] {
-  const lanes = index.ideas.map((idea) => ({
+  const lanes = index.ideas.filter((idea) => idea.status !== 'dropped').map((idea) => ({
     id: idea.id,
     idea,
     features: index.features.filter((feature) => feature.ideas[0] === idea.id)
@@ -105,7 +125,7 @@ const add = (layout: Layout, stage: Stage, cell: Cell): void => {
 
 /** Das Raster: Spalten nach Stufe, eine Zeile je Session (oder Ticket ohne Session). Nah oder als Übersicht. */
 export function layoutMap(index: Index, data: MapData, zoom: 'out' | 'in', withoutIdea: string): Layout {
-  const layout: Layout = { cells: {}, rows: 0, lanes: [], headers: [] }
+  const layout: Layout = { cells: {}, rows: 0, lanes: [], headers: [], dropped: index.ideas.filter((idea) => idea.status === 'dropped').length }
   let row = 1
   for (const lane of lanesOf(index)) {
     const laneStart = row
@@ -123,8 +143,9 @@ export function layoutMap(index: Index, data: MapData, zoom: 'out' | 'in', witho
         }
         if (zoom === 'out') continue
         const ticketStart = row
-        if (!tree.length) row++
-        for (const { session, depth } of tree) {
+        const { shown, hidden, ended } = visibleSessions(index, ticket.id)
+        if (!shown.length && !hidden && !ended) row++
+        for (const { session, depth } of shown) {
           add(layout, 'session', { kind: 'node', node: session, row, span: 1, depth })
           const worktree = index.worktreeOf.get(session.id)
           if (worktree) {
@@ -132,6 +153,10 @@ export function layoutMap(index: Index, data: MapData, zoom: 'out' | 'in', witho
             const pr = index.prOf.get(worktree.id)
             if (pr) add(layout, 'pr', { kind: 'node', node: pr, row, span: 1, depth: 0 })
           }
+          row++
+        }
+        if (hidden || ended) {
+          add(layout, 'session', { kind: 'more', ticket: ticket.id, hidden, ended, row, span: 1 })
           row++
         }
         add(layout, 'ticket', { kind: 'node', node: ticket, row: ticketStart, span: row - ticketStart, depth: 0 })
