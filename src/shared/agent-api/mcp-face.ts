@@ -44,7 +44,11 @@ export function envelopeOf(operation: AgentOperation) {
   const apiVersion = v.literal(AGENT_API_VERSION)
   return v.variant('ok', [
     v.object({ apiVersion, ok: v.literal(true), result: operation.output }),
-    v.object({ apiVersion, ok: v.literal(false), reason: v.picklist([...operation.reasons, ...AGENT_API_REASONS]) })
+    v.object({
+      apiVersion,
+      ok: v.literal(false),
+      reason: v.picklist([...new Set([...operation.reasons, ...AGENT_API_REASONS])])
+    })
   ])
 }
 

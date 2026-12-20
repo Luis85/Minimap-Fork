@@ -6,7 +6,7 @@ Beispiel: `view.show` (agenten-zugriff/08), Stufe Ansicht, Wirkung `read`, eigen
 
 ## Dateien in dieser Reihenfolge
 
-1. **Katalog** (`src/shared/agent-api/`): eine Datei je Bereich der Kennungen, etwa `view.ts`, mit `defineOperation` aus `define-operation.ts`:
+1. **Katalog** (`src/shared/agent-api/`): eine Datei je Anwendungsfall unter `src/shared/agent-api/operations/`, etwa `see-what-the-human-sees.ts`, mit `defineOperation` aus `define-operation.ts`:
    ```ts
    export const viewShow = defineOperation({
      id: 'view.show',                  // <bereich>.<verb>; MCP-Werkzeug `view_show`, CLI `minimap view show`

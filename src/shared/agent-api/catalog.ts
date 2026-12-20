@@ -8,8 +8,6 @@
  */
 import type { AgentOperation } from './define-operation'
 
-export { AGENT_API_VERSION } from './define-operation'
-
 /** Alle Operationen; die Reihenfolge ist die von `tools/list`. */
 export const AGENT_OPERATIONS = [] as const satisfies readonly AgentOperation[]
 

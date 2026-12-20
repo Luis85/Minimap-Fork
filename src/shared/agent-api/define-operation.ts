@@ -16,8 +16,7 @@ import { ACCESS_REASONS, type GrantLevel } from './access'
 export const AGENT_API_VERSION = '1.0'
 
 /** Was eine Operation bewirkt; daraus folgen die Annotationen des MCP-Werkzeugs. */
-export const OPERATION_EFFECTS = ['read', 'navigate', 'write'] as const
-export type OperationEffect = (typeof OPERATION_EFFECTS)[number]
+export type OperationEffect = 'read' | 'navigate' | 'write'
 
 /**
  * Die Gründe, die das Tor für jede Operation geben kann, als geschlossene Menge:
