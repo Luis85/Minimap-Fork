@@ -37,7 +37,10 @@ const LIMITS: { tool: 'check_fill' | 'check_select' | 'check_scroll' | 'dev_resi
   { tool: 'dev_resize', input: { width: 1921 }, ok: false },
   { tool: 'dev_resize', input: { width: 400.5 }, ok: false },
   { tool: 'dev_resize', input: { width: 400, height: 800 }, ok: false },
-  { tool: 'dev_resize', input: { width: 400, tabId: 'u1' }, ok: false }
+  { tool: 'dev_resize', input: { width: 400, tabId: 'u1' }, ok: false },
+  // Keine echte Entscheidung: Eine Interaktion oder Antwort lässt sich nicht ansprechen.
+  { tool: 'check_select', input: { ref: '1:4', label: 'Ja', interactionId: 'q-1' }, ok: false },
+  { tool: 'check_fill', input: { ref: '1:2', text: 'Ja', answer: true }, ok: false }
 ]
 
 describe('Prüftab: Umfang, Werkzeuge, Fähigkeit (design-studio/20)', () => {

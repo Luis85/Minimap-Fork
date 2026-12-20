@@ -209,6 +209,8 @@ describe('Testmatrix check_fill, check_select, check_scroll, dev_resize (agent-d
     expect(stack.inputs()).toHaveLength(1)
     expect(stack.inputs()[0]).toMatch(/^interact c1 /)
     expect(JSON.stringify(answers)).not.toContain('Ada')
+    // Eingaben im Prüftab sind keine Belege und keine Antworten: Der Auftrag bekommt nichts.
+    expect(stack.recordCheck).not.toHaveBeenCalled()
   })
 })
 
@@ -338,5 +340,15 @@ describe('Bindung je Aufruf: Verweis, Sitzung, Dokumentstand, Freigabe (agent-dr
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(stack.approvals.state(stack.owner)).toMatchObject({ state: 'ended', end: 'revoked' })
     expect(stack.host.tabs().map(({ tabId }) => tabId)).toEqual(['u1'])
+  })
+
+  it('dev_close nach dem Widerruf durch den Nutzer lässt den Prüftab beim Nutzer', async () => {
+    const stack = await checkStack(session, env)
+    const { grant } = await stack.start()
+    stack.approve('test')
+    stack.approvals.revoke(stack.owner)
+    stack.approvals.close(grant.id)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(stack.host.tabs().map(({ tabId }) => tabId)).toEqual(['c1', 'u1'])
   })
 })

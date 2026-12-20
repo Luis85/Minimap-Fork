@@ -256,8 +256,9 @@ export function createCheckRun(parts: CheckRunParts) {
     allowed: () => boolean
   ): Promise<CheckAnswer> {
     if (!allowed()) return { reason: 'approval-revoked' }
-    if (!sameOrigin(at.source, tab.guest.url)) return failed('blocked-origin')
+    // Eine Route führt immer zur registrierten Herkunft zurück; jede andere Eingabe nur auf ihr.
     if (tool === 'check_open') return open(at, tab, input as CheckInput<'check_open'>, allowed)
+    if (!sameOrigin(at.source, tab.guest.url)) return failed('blocked-origin')
     if (tool === 'check_click') return click(at, input as CheckInput<'check_click'>, allowed)
     return interact(at, tool as InputTool, input, allowed)
   }

@@ -209,10 +209,13 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
       if (answer.evidence) tool.recordCheck(grant, taskIn(input), answer.evidence)
       return { ok: true, result: answer.result }
     },
-    /** `dev_close`: Die Freigabe dieses Grants endet als Widerruf, sein Prüftab schließt; die Identität bleibt. */
+    /**
+     * `dev_close`: Die Freigabe dieses Grants endet als Widerruf, sein Prüftab schließt; die Identität bleibt.
+     * Eine schon beendete Freigabe lässt den Prüftab beim Nutzer.
+     */
     close(grantId: string): void {
       const entry = entryOfGrant(grantId)
-      if (!entry) return
+      if (!entry || tool.approvals.approval(grantId)?.state !== 'active') return
       tool.approvals.endApproval(grantId, 'revoked')
       void parts.closeTab?.(entry.owner, entry.tabId)
     },

@@ -133,6 +133,9 @@ describe('Prüfaktionen aus 62 im Prüftab', () => {
     }
     expect(await run('check_click', { ref: '2:1' })).toEqual({ ok: true, result: { failed: 'blocked-origin' } })
     expect(inputs(host)).toEqual([])
+    // Der Weg zurück bleibt: Eine Route lädt immer die registrierte Herkunft.
+    expect(await run('check_open', { route: '/kunden' })).toEqual({ ok: true, result: { route: '/kunden' } })
+    expect(host.calls.at(-1)).toBe('navigate c1 load')
     expect(host.calls.some((call) => call.startsWith('press'))).toBe(false)
   })
 

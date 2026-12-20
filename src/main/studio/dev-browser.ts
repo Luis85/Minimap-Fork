@@ -89,8 +89,10 @@ export function createDevBrowser(parts: DevBrowserParts) {
     // Die Freigabe gehört der Identität, nicht einer Ansicht: Sie endet mit der letzten eigenen, und mit ihr der
     // Prüftab dieser Identität (Werkzeugmatrix: „Schließen entzieht den Zugriff und beendet den Prüftab“).
     if (closed && !ownOf(grantId).length) {
+      const active = parts.approvals.approval(grantId)?.state === 'active'
       parts.approvals.endApproval(grantId, 'revoked')
-      parts.closeCheck?.(grantId)
+      // Nur ein Prüftab, den diese Identität gerade bedient; einen schon widerrufenen hat der Nutzer.
+      if (active) parts.closeCheck?.(grantId)
     }
     return closed
   }
