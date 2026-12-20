@@ -78,6 +78,7 @@ Minimap ist an keinen Anbieter gebunden (Stand `claude/produktwissen-anbieter`, 
 
 - **S20 Doppelt bei Copilot und Cursor (Q21):** hingenommen, siehe S12.
 - **Kein Clickdummy (Q22):** Der Dialog folgt dem Diff-Dialog aus ADR 0028 und der Exportvorschau.
+- **Projekt-Skills als Beispieldaten (20.12.2026, Nutzerwunsch):** Der freigegebene [Workflow-Clickdummy](../prototype/workflows/README.md#projekt-skills-als-workflows) zeigt elf Skills aus `.claude/skills/` als Workflows (Abbildung umgekehrt zu S9). Nur Daten, keine neue Oberfläche; „Als Skill speichern“ bleibt ohne Clickdummy.
 - **Prüftiefen:** Die Zeilen `Prüfung:` in den Tickets sind Vorschläge; der Nutzer kann die Tiefe je Kriterium ändern.
 
 ### Später
