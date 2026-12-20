@@ -50,21 +50,25 @@ export async function bundleProgram(input, output) {
   }
 }
 
+async function download(url) {
+  const response = await fetch(url, { signal: AbortSignal.timeout(120000) })
+  return Buffer.from(await response.arrayBuffer())
+}
+
+/** Legt das Archiv der Laufzeit ab, wenn es noch fehlt (von nodejs.org), und prüft seine Prüfsumme. */
+async function ensureArchive(archive, checksum) {
+  const cached = existsSync(archive)
+  const data = cached ? readFileSync(archive) : await download('https://nodejs.org/dist/v' + version + '/' + name)
+  if (createHash('sha256').update(data).digest('hex') !== checksum) throw new Error('Falsche Prüfsumme für ' + name)
+  if (!cached) writeFileSync(archive, data, { flag: 'wx' })
+}
+
 async function prepareRuntime() {
   const checksum = entries.get(target)
   if (!checksum) throw new Error('Keine Laufzeit für ' + target)
   mkdirSync(runtimeFolder, { recursive: true })
   const archive = join(runtimeFolder, name)
-  const cached = existsSync(archive)
-  const data = cached
-    ? readFileSync(archive)
-    : Buffer.from(
-        await (
-          await fetch('https://nodejs.org/dist/v' + version + '/' + name, { signal: AbortSignal.timeout(120000) })
-        ).arrayBuffer()
-      )
-  if (createHash('sha256').update(data).digest('hex') !== checksum) throw new Error('Falsche Prüfsumme für ' + name)
-  if (!cached) writeFileSync(archive, data, { flag: 'wx' })
+  await ensureArchive(archive, checksum)
   execFileSync(tar, ['-xf', archive, '-C', runtimeFolder, prefix + '/' + binary, prefix + '/LICENSE'], {
     windowsHide: true
   })
