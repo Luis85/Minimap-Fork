@@ -44,10 +44,10 @@ function frontmatter(parts: SkillParts, fingerprint: string): string {
   return lines.join('\n') + '\n'
 }
 
-const normalised = (text: string) => text.replace(/\r\n/g, '\n')
+export const normalised = (text: string) => text.replace(/\r\n/g, '\n')
 
 /** Die Zeilen der Frontmatter am Anfang (ohne die Trennlinien) und der Rest; ohne Frontmatter nichts. */
-function splitFrontmatter(text: string): { head: string[]; rest: string } | undefined {
+export function splitFrontmatter(text: string): { head: string[]; rest: string } | undefined {
   if (!text.startsWith('---\n')) return undefined
   const end = text.indexOf('\n---\n', 3)
   if (end < 0) return undefined

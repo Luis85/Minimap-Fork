@@ -1,4 +1,5 @@
 import { serviceAction } from '../service'
+import { MAX_DESCRIPTION_CHARS } from './check'
 import { triggerOf } from '../triggers'
 import { compensatedBy } from './plan'
 import { field, targetPhrase } from './phrases'
@@ -6,7 +7,7 @@ import { completionRules, definitionSettings, taskSettings, type DefinitionSetti
 import { code, plain } from './text'
 import type { Render } from './types'
 
-const MAX_DESCRIPTION = 1024
+const MAX_DESCRIPTION = MAX_DESCRIPTION_CHARS
 
 function occasions(r: Render): string {
   const name = r.doc.name.trim() || r.doc.id
