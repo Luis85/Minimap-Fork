@@ -13,6 +13,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { ExtensionToolAnswer, GatewayRequest } from '../../shared/extension-tools/tools'
 import type { McpRequestReason, McpServerName } from '../../shared/mcp/endpoint'
+import type { McpImage, McpToolAnnotations } from '../../shared/mcp/tool-content'
 import type { PathPlatform } from '../../shared/path-containment'
 
 /** Was die Prüfung einer Anfrage braucht, roh aus den Kopfzeilen. */
@@ -25,11 +26,16 @@ export interface McpHttpRequest {
   readonly authorization: string | undefined
 }
 
-/** Die Beschreibung eines Werkzeugs, wie `tools/list` sie liefert. */
+/**
+ * Die Beschreibung eines Werkzeugs, wie `tools/list` sie liefert. `annotations` und `outputSchema` sind wahlweise
+ * (agenten-zugriff/06); die Server „extensions“ und „inbox“ bleiben ohne.
+ */
 interface McpToolDescriptor {
   readonly name: string
   readonly description: string
   readonly inputSchema: Readonly<Record<string, unknown>>
+  readonly outputSchema?: Readonly<Record<string, unknown>>
+  readonly annotations?: McpToolAnnotations
 }
 
 /** Ein verbundener Client: seine MCP-Sitzung, Name und Version aus `clientInfo`, sobald er sich vorgestellt hat. */
@@ -48,11 +54,15 @@ export interface McpToolCall {
   readonly folder: string | undefined
 }
 
-/** Die Antwort auf einen Aufruf in der Form von MCP (`isError`): strukturiert und als kurzer Text für den Agenten. */
+/**
+ * Die Antwort auf einen Aufruf in der Form von MCP (`isError`): strukturiert und als kurzer Text für den Agenten,
+ * wahlweise mit Bildern (agenten-zugriff/06), die der Host nach dem Text schickt. Ohne `images` keine Bilder.
+ */
 interface McpToolReply {
   readonly isError: boolean
   readonly structured: Readonly<Record<string, unknown>>
   readonly text: string
+  readonly images?: readonly McpImage[]
 }
 
 /** Ein Server hinter einem Pfad (Tickets 04, 05): Name, Werkzeuge und ihr Aufruf. Wirft nie. */

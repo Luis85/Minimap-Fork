@@ -18,6 +18,7 @@ import {
   type McpRequestReason,
   type McpServerName
 } from '../../../shared/mcp/endpoint'
+import { MCP_REPLY_MAX_BYTES, mcpContent, replyBytes, type McpReplyReason } from '../../../shared/mcp/tool-content'
 import type {
   McpBindReason,
   McpClient,
@@ -93,12 +94,33 @@ function bindOnce(
   })
 }
 
+type ToolDescriptor = ReturnType<McpToolServer['tools']>[number]
+type ToolReply = Awaited<ReturnType<McpToolServer['call']>>
+
+/** Ein Werkzeug für `tools/list`; die Schemas sind nach MCP immer Objekte, `annotations` gehen unverändert mit. */
+function listedTool({ outputSchema, ...tool }: ToolDescriptor) {
+  const object = { type: 'object' as const }
+  const listed = { ...tool, inputSchema: { ...tool.inputSchema, ...object } }
+  return outputSchema === undefined ? listed : { ...listed, outputSchema: { ...outputSchema, ...object } }
+}
+
+/** Die Antwort nach MCP: Text, dann Bilder; über `MCP_REPLY_MAX_BYTES` statt ihrer der Grund `reply-too-large`. */
+function mcpResult(reply: ToolReply) {
+  if (replyBytes(reply) > MCP_REPLY_MAX_BYTES) {
+    const reason: McpReplyReason = 'reply-too-large'
+    return { isError: true, structuredContent: { reason }, content: mcpContent(reason) }
+  }
+  return {
+    isError: reply.isError,
+    structuredContent: { ...reply.structured },
+    content: mcpContent(reply.text, reply.images)
+  }
+}
+
 /** Ein SDK-Server für eine Sitzung, der Werkzeugliste und Aufrufe an den Server des Kerns gibt. */
 function sessionServer(handler: McpToolServer, handlers: McpHttpHandlers, client: () => McpClient) {
   const sdk = new Server({ name: handler.name, version: handler.version }, { capabilities: { tools: {} } })
-  sdk.setRequestHandler(ListToolsRequestSchema, () => ({
-    tools: handler.tools().map((tool) => ({ ...tool, inputSchema: { ...tool.inputSchema, type: 'object' as const } }))
-  }))
+  sdk.setRequestHandler(ListToolsRequestSchema, () => ({ tools: handler.tools().map(listedTool) }))
   sdk.setRequestHandler(CallToolRequestSchema, async ({ params }, extra) => {
     const folder = extra.requestInfo ? header(extra.requestInfo.headers, FOLDER_HEADER) : undefined
     const result = await handler.call({
@@ -107,11 +129,7 @@ function sessionServer(handler: McpToolServer, handlers: McpHttpHandlers, client
       client: client(),
       folder
     })
-    return {
-      isError: result.isError,
-      structuredContent: { ...result.structured },
-      content: [{ type: 'text' as const, text: result.text }]
-    }
+    return mcpResult(result)
   })
   sdk.oninitialized = () => handlers.sessionOpened?.(client())
   return sdk
