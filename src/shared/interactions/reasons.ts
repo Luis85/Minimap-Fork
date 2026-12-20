@@ -73,7 +73,9 @@ export const INPUT_RULES = [
   /** Mindestens ein Gewicht der Matrix muss positiv sein (Ticket 44). */
   'positive_weight',
   /** Eine Bedingung der Fragerunde nennt keinen früheren Schritt (Ticket 15). */
-  'earlier_step'
+  'earlier_step',
+  /** Die Bedingung einer Quizaufgabe im Pool zeigt auf keine erreichbare Aufgabe desselben Pools (Ticket 32). */
+  'in_pool'
 ] as const
 
 export type InputRule = (typeof INPUT_RULES)[number]

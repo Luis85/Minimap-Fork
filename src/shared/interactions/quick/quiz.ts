@@ -9,9 +9,19 @@
 import * as v from 'valibot'
 import { filledText, localIdSchema } from '../ids'
 import { breach } from '../reasons'
-import { kindOf, quizContentProblem, quizContentSchema, QUIZ_TASK_KINDS, type QuizContent } from './quiz-content'
+import {
+  kindOf,
+  quizContentProblem,
+  quizContentSchema,
+  quizModelOf,
+  QUIZ_TASK_KINDS,
+  type QuizContent
+} from './quiz-content'
+import { poolSize, QUIZ_DIFFICULTIES } from './quiz-pool'
 import { extendedFrameFields, extendedFrameOf } from './quiz-frame-kinds'
 import type { QuickType } from './quick-type'
+
+const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 
 const frameTaskSchema = v.object({
   id: localIdSchema,
@@ -24,6 +34,9 @@ const frameTaskSchema = v.object({
   units: v.exactOptional(v.array(filledText(20))),
   /** Ob es einen Hinweis gibt; sein Text kommt erst mit der Aktion „Hinweis“. */
   hint: v.boolean(),
+  /** Lernziel und Schwierigkeitsgrad der Aufgabe (Ticket 32). */
+  objective: v.exactOptional(localIdSchema),
+  difficulty: v.exactOptional(v.picklist(QUIZ_DIFFICULTIES)),
   ...extendedFrameFields
 })
 
@@ -31,17 +44,36 @@ const frameTaskSchema = v.object({
 export const quizFrameSchema = v.object({
   goal: v.exactOptional(filledText(500)),
   passPercent: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(100))),
-  tasks: v.array(frameTaskSchema)
+  tasks: v.array(frameTaskSchema),
+  /** Die Lernziele mit Beschriftung (Ticket 32). */
+  objectives: v.exactOptional(v.array(v.object({ id: localIdSchema, label: filledText(200) }))),
+  /** Gezogene Gruppen je Versuch, Gruppen und Aufgaben im Pool (Ticket 32); fehlt ohne Pool. */
+  pool: v.exactOptional(v.object({ draw: count, groups: count, tasks: count })),
+  /** Die Zeitgrenze je Selbsttest in Minuten (Ticket 32). */
+  timeLimit: v.exactOptional(v.object({ minutes: count, extendMinutes: count }))
 })
 
 export type QuizFrame = v.InferOutput<typeof quizFrameSchema>
 export type QuizFrameTask = QuizFrame['tasks'][number]
+
+/** Pool und Zeitgrenze für den Start (Ticket 32); der Pool nur mit geprüftem Modell. */
+function poolFrameOf(content: QuizContent) {
+  const quiz = content.pool && quizModelOf(content)
+  const pool = quiz && poolSize(content, quiz)
+  const limit = content.timeLimit
+  return {
+    ...(content.objectives && { objectives: content.objectives.map(({ id, label }) => ({ id, label })) }),
+    ...(pool && { pool }),
+    ...(limit && { timeLimit: { minutes: limit.minutes, extendMinutes: limit.extendMinutes ?? limit.minutes } })
+  }
+}
 
 /** Die Aufgaben ohne Lösung, Erklärung, Beleg und Hinweistext. */
 export function quizFrameOf(content: QuizContent): QuizFrame {
   return {
     ...(content.goal !== undefined && { goal: content.goal }),
     ...(content.passPercent !== undefined && { passPercent: content.passPercent }),
+    ...poolFrameOf(content),
     tasks: content.items.map((item) => {
       const units = Array.isArray(item.units) ? item.units.filter((unit) => typeof unit === 'string') : undefined
       return {
@@ -52,6 +84,8 @@ export function quizFrameOf(content: QuizContent): QuizFrame {
         ...(item.options && { options: item.options.map(({ id, label }) => ({ id, label })) }),
         ...(units?.length && { units }),
         hint: item.hint !== undefined,
+        ...(item.objective !== undefined && { objective: item.objective }),
+        ...(item.difficulty !== undefined && { difficulty: item.difficulty }),
         ...extendedFrameOf(item)
       }
     })

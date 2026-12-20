@@ -22,6 +22,7 @@ import {
 } from '../../shared/interactions/quiz-share'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import type { StoredController } from '../interaction-mcp'
+import { createQuizObjections } from './quiz-objections'
 import { quizOf, type createQuizRuns } from './quiz-runs'
 
 /** Lauf und Wege eines Quiz aus einer Hand für den Rahmen (`frame.ts`). */
@@ -35,7 +36,7 @@ interface FrameSteps<Owner, Item> {
 }
 
 type Runs = Pick<ReturnType<typeof createQuizRuns>, 'stateOf' | 'flush'>
-type AllRuns = Runs & Pick<ReturnType<typeof createQuizRuns>, 'route'>
+type AllRuns = Runs & Pick<ReturnType<typeof createQuizRuns>, 'route' | 'viewOf'>
 
 interface ShareInput {
   version: number
@@ -105,12 +106,13 @@ export function createQuizShares(controller: Pick<StoredController, 'submit'>, r
 
 /**
  * Die Wege des Rahmens zu einem Quiz: Aktion im Lauf (`quiz`, Ticket 28), Vorschau und Bestätigung des Teilens
- * (`quizSharePreview`, `quizShare`, Ticket 29).
+ * (`quizSharePreview`, `quizShare`, Ticket 29) und Widerspruch (`quizObjection`, Ticket 32).
  */
 export function quizRoutes(controller: Pick<StoredController, 'submit'>, runs: AllRuns, now: () => number) {
   const shares = createQuizShares(controller, runs, now)
+  const objections = createQuizObjections(controller, runs, now)
   return <Owner, Item>(frame: FrameSteps<Owner, Item> & { changed(environmentId: string): void }) => {
     const { preview, share } = shares(frame)
-    return { quiz: runs.route(frame), quizSharePreview: preview, quizShare: share }
+    return { quiz: runs.route(frame), quizSharePreview: preview, quizShare: share, quizObjection: objections(frame) }
   }
 }
