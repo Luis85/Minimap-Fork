@@ -58,6 +58,7 @@ import type {
   PackageDrafts
 } from '../../../ports/interaction-packages'
 import { NO_REACH } from '../../../ports/interaction-reach'
+import type { ExportFiles, ExportRenderer } from '../../../ports/interaction-export'
 import type { InteractionStore } from '../../../ports/interaction-store'
 import type { Logger } from '../../../ports/logger'
 import type { WindowConnection } from '../../../ports/connection'
@@ -106,6 +107,10 @@ export interface InteractionPorts {
    * keine Netzanfragen. Eine echte Umsetzung fehlt noch, Tests nutzen einen simulierten Transport.
    */
   networkTransport?(): NetworkTransport
+  /** PDF und PNG eines Exports (Ticket 24); ohne bietet der Export nur HTML und JSON an. */
+  interactionExportRenderer?(): ExportRenderer
+  /** Das atomare Schreiben der Zieldatei eines Exports (Ticket 24); ohne gibt es keinen Export. */
+  interactionExportFiles?(): ExportFiles
 }
 
 type Own = PluginScope['own']

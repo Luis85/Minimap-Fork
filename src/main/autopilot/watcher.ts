@@ -87,6 +87,11 @@ export interface AutopilotDependencies {
    * Wurf zählt als vorhanden (Q84).
    */
   ticketWorktree(environmentPath: AbsolutePath, ticket: string): Promise<string | { reason: string } | undefined>
+  /**
+   * Die Sessions mit offener Entscheidungsanmeldung (agent-driven-interactions/22, Q94): angehalten, bis der Nutzer
+   * antwortet. Ohne gilt keine als wartend.
+   */
+  decidingSessions?(environmentPath: AbsolutePath): Promise<readonly string[]>
   /** Merkt eine Session als „automatisch“ (`sessions.markAutomatic`), die nach `launched` im Worktree auftauchte. */
   markAutomatic(sessionId: SessionId): void
   /** Schickt einem Fenster den Stand mit den Läufen (`autopilot.changed`). */
@@ -188,7 +193,8 @@ export function createAutopilot(deps: AutopilotDependencies) {
     if (!worktrees) return undefined
     const snapshot = await deps.boardOf(environmentPath, workflow.root)
     if (snapshot.problem) return undefined
-    return { seenSince, workflow, snapshot, worktrees, sessions }
+    const deciding = (await deps.decidingSessions?.(environmentPath)) ?? []
+    return { seenSince, workflow, snapshot, worktrees, sessions, deciding }
   }
 
   /** Der Stand mit den Läufen des Ordners, wie die Fenster ihn bekommen. */
@@ -226,7 +232,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     if (!found) return show(environmentPath, unknownState(config, memory, starting))
     const folder = folders.get(keyOf(environmentPath))
     if (folder) folder.failing = false
-    const { workflow, snapshot, sessions, seenSince } = found
+    const { workflow, snapshot, sessions, seenSince, deciding } = found
     const queue = queueFor(found, config)
     const settling = stillSettling(starts.settling, queue, now(), { sessions, gone: [...starts.gone] })
     starts.settling = settling
@@ -240,6 +246,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
         sessions,
         pending: [...starting, ...settling.map(({ ticket }) => ticket), ...snapshot.unreadable],
         stuck: queue.stuck.map(({ ticket }) => ticket.path),
+        deciding,
         seenSince,
         now: now()
       })

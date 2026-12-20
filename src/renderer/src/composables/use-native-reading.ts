@@ -37,8 +37,8 @@ export function useNativeReading(
   parts: {
     searching: Readonly<Ref<boolean>>
     snapshot: Readonly<Ref<NativeSnapshot | undefined>>
+    /** Die Zeitleiste der Session, reaktiv: Antworten tragen ihren Text in der Zeile. */
     rows: readonly NativeRow[]
-    texts: Readonly<Ref<Map<string, string>>>
     activePane: Readonly<Ref<boolean>>
     /** Die Post der Session: Ihr Stand verlängert den Verlauf. */
     mail: { state: Readonly<Ref<unknown>> }
@@ -47,7 +47,7 @@ export function useNativeReading(
   const store = useNativeReadingStore()
   const messages = useMessages()
   const t = computed(() => messages.value.nativeChat.reading)
-  const frozen = shallowRef<{ rows: NativeRow[]; texts: Map<string, string> }>()
+  const frozen = shallowRef<{ rows: NativeRow[] }>()
   const held = computed(() => !!frozen.value)
   let restored = false
 
@@ -56,7 +56,7 @@ export function useNativeReading(
   const { atEnd, scroll, latest } = useFollowEnd(
     history,
     () => !restored || parts.searching.value || held.value || selecting(),
-    [parts.snapshot, parts.texts, parts.mail.state]
+    [parts.snapshot, () => [...parts.rows], parts.mail.state]
   )
   const focus = useReadingFocus(history, (spot) => store.keep(sessionId, { focus: spot }))
 
@@ -86,7 +86,7 @@ export function useNativeReading(
     atEnd.value = at.atEnd || isAtEnd(element)
     return at.atEnd || !!row
   }
-  /** Ein Lesepunkt, dessen Zeile noch nicht dargestellt ist (Antworttexte kommen nach dem Stand), bis längstens dann. */
+  /** Ein Lesepunkt, dessen Zeile noch nicht dargestellt ist (Antworten kommen nach dem Stand), bis längstens dann. */
   let waiting: { at: ReadingPlace; until: number } | undefined
   /** Stellt Lesepunkt und Fokus der Session wieder her, sobald ihr erster Stand dargestellt ist. */
   function restore(element: HTMLElement): void {
@@ -97,7 +97,7 @@ export function useNativeReading(
     focus.restoreFocus(spot)
   }
   watch(
-    parts.texts,
+    () => [...parts.rows],
     () => {
       const element = history.value
       if (!waiting || !element) return
@@ -137,7 +137,7 @@ export function useNativeReading(
   })
 
   function hold(): void {
-    frozen.value = { rows: [...parts.rows], texts: parts.texts.value }
+    frozen.value = { rows: [...parts.rows] }
   }
   function release(): void {
     frozen.value = undefined
@@ -172,7 +172,6 @@ export function useNativeReading(
     /** Die Pause gibt es, solange ein Lauf schreibt oder die Anzeige noch angehalten ist. */
     canHold,
     rows: computed(() => frozen.value?.rows ?? (parts.rows as NativeRow[])),
-    texts: computed(() => frozen.value?.texts ?? parts.texts.value),
     toggleHold: () => (held.value ? release() : hold()),
     /** „Zur neuesten Nachricht“: Der Knopf verschwindet, der Fokus bleibt im Verlauf. */
     toLatest(): void {

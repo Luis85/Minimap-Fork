@@ -90,19 +90,12 @@ export const allowedModules = {
     tests: true,
     message: 'Das Agent SDK ist nur über ClaudeData erreichbar (src/main/adapters/claude-data).'
   },
-  tanstackProvider: {
-    patterns: { regex: '^@tanstack/ai(?:-(?!vue$)|/)' },
-    source: '^@tanstack\\x2fai(?:-(?!vue$)|\\x2f)',
-    allowed: ['src/main/adapters/tanstack-ai/**'],
-    tests: true,
-    message: 'TanStack AI für Anbieter bleibt hinter seinem Adapter.'
-  },
+  // ADR 0019 und 0044: Anbieter und Anzeige verwenden eigene Typen; TanStack AI gibt es nirgends.
   tanstackAi: {
-    patterns: { regex: '^@tanstack/ai(?:-vue)?$' },
-    source: '^@tanstack\\x2fai(?:-vue)?$',
-    allowed: ['src/main/adapters/tanstack-ai/**', 'src/renderer/src/composables/use-native-stream.ts'],
+    patterns: { regex: '^@tanstack/ai(?:$|[-/])' },
+    source: '^@tanstack\\x2fai(?:$|-|\\x2f)',
     tests: true,
-    message: 'TanStack AI ist nur im Anbieter-Adapter und im Anzeigeadapter für native Sessions erreichbar.'
+    message: 'TanStack AI ist abgelöst (ADR 0044): Anbieter und nativer Chat verwenden eigene Typen und Schemas.'
   },
   claudeFiles: {
     patterns: ['**/adapters/claude-data/*'],

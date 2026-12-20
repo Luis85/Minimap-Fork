@@ -5,7 +5,8 @@
  * darunter der Fragetext, wenn der Titel ihn nicht schon nennt. Eine neue Fassung in der
  * Veröffentlichungsprüfung steht als eigenes Wort daneben (Ticket 12); die gezeigte bleibt bedienbar. Die Version
  * öffnet die Versionshistorie (Ticket 17), daneben die Übergabe an einen Agenten der Inbox (Ticket 21). Darunter
- * die Verknüpfungen mit Feature und Ticket (Ticket 19). Anheften, Werkzeug und Vorlage stehen vorn (Ticket 23).
+ * die Verknüpfungen mit Feature und Ticket (Ticket 19). Anheften, Werkzeug und Vorlage stehen vorn (Ticket 23), der
+ * Export einer gemerkten Fassung nach der Übergabe (Ticket 24).
  */
 import { computed, useTemplateRef } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
@@ -18,6 +19,7 @@ import InteractionVersions from './InteractionVersions.vue'
 import InteractionLinks from './InteractionLinks.vue'
 import InteractionHandover from './InteractionHandover.vue'
 import InteractionPin from './InteractionPin.vue'
+import InteractionExport from './InteractionExport.vue'
 
 const props = defineProps<{ item: FrameItem; session: Session | undefined }>()
 
@@ -53,6 +55,7 @@ defineExpose({ focus: () => title.value?.focus() })
     <div class="head-actions">
       <InteractionPin :item="item" />
       <InteractionHandover :item="item" />
+      <InteractionExport :item="item" />
       <InteractionVersions :item="item" />
     </div>
   </header>

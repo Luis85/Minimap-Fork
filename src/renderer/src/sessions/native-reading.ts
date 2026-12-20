@@ -60,13 +60,13 @@ export function selectionInside<Item>(
 }
 
 /**
- * Die fertigen Beiträge des Agenten: Antworten und Inhaltsblöcke. Die letzte Antwort zählt erst, wenn der Lauf sie
- * nicht mehr schreibt (`streaming`); Nutzerbeiträge und Ereignisse sagt der Verlauf selbst.
+ * Die fertigen Beiträge des Agenten: Antworten und Inhaltsblöcke. Eine laufende Antwort (Zustand in ihrer Zeile)
+ * zählt erst, wenn der Lauf sie nicht mehr schreibt (`streaming`); Nutzerbeiträge und Ereignisse sagt der Verlauf selbst.
  */
 export function completedIds(rows: readonly NativeRow[], streaming: boolean): string[] {
-  return rows.flatMap((row, index) => {
+  return rows.flatMap((row) => {
     if (row.kind === 'block') return [row.id]
-    if (row.kind !== 'assistant' || (streaming && index === rows.length - 1)) return []
+    if (row.kind !== 'assistant' || (streaming && row.state === 'streaming')) return []
     return [row.id]
   })
 }

@@ -21,7 +21,6 @@ import { answerView, shownAnswer, type ShownAnswer } from '../../sessions/stream
 const props = defineProps<{
   mailJobs?: MailJob[] | undefined
   rows: NativeRow[]
-  texts: Map<string, string>
   ready: boolean
   provider?: string | undefined
   observing?: boolean
@@ -55,10 +54,9 @@ const answers = computed<Map<string, ShownAnswer>>((previous) => {
   const language = currentLanguage()
   const result = new Map<string, ShownAnswer>()
   for (const row of props.rows) {
-    const text = row.kind === 'assistant' ? props.texts.get(row.id) : undefined
-    if (!text) continue
-    const streaming = !props.ready && row === props.rows.at(-1)
-    result.set(row.id, shownAnswer(previous?.get(row.id), { text, language, streaming }, renderBlock))
+    if (row.kind !== 'assistant' || !row.text) continue
+    const streaming = !props.ready && row.state === 'streaming'
+    result.set(row.id, shownAnswer(previous?.get(row.id), { text: row.text, language, streaming }, renderBlock))
   }
   return result
 })
@@ -81,11 +79,10 @@ const displayRows = computed(() => {
     if (row.kind === 'exploration' || row.kind === 'changes' || row.kind === 'reasoning') return row
     if (row.kind === 'block') return { ...row, copyLabel: copied.value === row.id ? t.value.copied : t.value.copy }
     if (row.kind === 'event') return { ...row, prompt, retryable: !props.observing && !props.ended && !!prompt }
-    const text = row.text ?? props.texts.get(row.id)
-    if (row.kind === 'user') prompt = text
+    if (row.kind === 'user') prompt = row.text
     return {
       ...row,
-      text,
+      references: row.kind === 'user' ? row.references : undefined,
       cwd: row.cwd ?? props.cwd,
       fork: canFork(row.id),
       ...answerView(answers.value.get(row.id)),

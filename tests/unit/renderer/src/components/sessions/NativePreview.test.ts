@@ -153,7 +153,6 @@ it('öffnet die Session-Aktionen an der Tastatur und schließt sie mit Escape', 
       title: 'Chat',
       draft: newDraft(),
       rows: [],
-      texts: new Map(),
       capabilities: undefined
     },
     attach: true

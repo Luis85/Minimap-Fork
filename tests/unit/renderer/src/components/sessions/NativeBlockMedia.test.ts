@@ -117,7 +117,7 @@ describe('Medien im Verlauf', () => {
       runId: 'one',
       block: parse(nativeBlock, media.transcript)
     }
-    const { wrapper } = mountWithApp(NativeTranscript, { props: { rows: [row], texts: new Map(), ready: true } })
+    const { wrapper } = mountWithApp(NativeTranscript, { props: { rows: [row], ready: true } })
     expect(wrapper.get('section.native-block').attributes('aria-label')).toBe('Medium')
     await wrapper.get('.cues button').trigger('click')
     expect((wrapper.emitted('quote')![0] as [string])[0]).toContain('[0:42] Nutzerin')
