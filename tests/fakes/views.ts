@@ -5,13 +5,13 @@
 import { vi } from 'vitest'
 import type { AbsolutePath } from '@src/shared/brands'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
-import type { WindowState } from '@src/main/ports/window-registry'
+import type { WindowPresence } from '@src/main/ports/window-registry'
 import { createViews } from '@src/main/view'
 import { fakePage } from './connection'
 
 export function fakeViewWindows(now = () => new Date('2026-12-20T10:12:03Z')) {
   const environments = new Map<string, AbsolutePath>()
-  const states = new Map<number, WindowState>()
+  const states = new Map<number, WindowPresence>()
   const scopes = createConnectionScopes(vi.fn())
   const registry = {
     environmentOf: ({ id }: { id: string }) => {
@@ -20,7 +20,7 @@ export function fakeViewWindows(now = () => new Date('2026-12-20T10:12:03Z')) {
     },
     windowState: (pageId: number) => states.get(pageId) ?? null
   }
-  function open(pageId: number, environment: AbsolutePath | undefined, state: Partial<WindowState> = {}) {
+  function open(pageId: number, environment: AbsolutePath | undefined, state: Partial<WindowPresence> = {}) {
     const page = fakePage(pageId)
     if (environment) environments.set(page.id, environment)
     states.set(pageId, { visible: true, minimized: false, focused: false, ...state })
