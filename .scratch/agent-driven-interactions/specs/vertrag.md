@@ -104,7 +104,7 @@ Die acht Kernwerkzeuge bleiben der Transport. get_capabilities nennt unterstütz
 | purpose | Inhalt | Explizit freigegebenes Ergebnis |
 | --- | --- | --- |
 | decision | Fragen mit questionId, optionId, Voraussetzungen, Pflichtstatus und Empfehlung | answer mit aktiven Antworten, Kommentaren und offenen optionalen Punkten. Eine Rechercheanfrage verwendet request. |
-| quiz | quizId, Version, Aufgaben mit IDs, Lernziel, Bewertung und Freigabeoptionen | quiz_result mit attemptId, Version, Freigabeumfang und ausschließlich freigegebenen Feldern |
+| quiz | quizId, Version, Aufgaben mit IDs, Lernziel, Bewertung und Freigabeoptionen; optional Lernziele, Schwierigkeitsgrad, Pool und Zeitgrenze (32) | quiz_result mit attemptId, Version, Freigabeumfang und ausschließlich freigegebenen Feldern; request quiz_objection mit Fassung, Aufgabe und Beleg (32) |
 | report | reportId, revision, Befunde mit findingId, Quellen mit sourceId, Prüfstatus und Vergleichsbasis | request mit reportId, revision, ausgewählten findingIds und gewünschter Folgeaktion |
 
 Ein Quiz oder Bericht ist standardmäßig informational. Reines Lesen, Filtern, Üben, Prüfen und Wiederholen erzeugt keine Übertragung. Wenn der Agent tatsächlich eine Entscheidung braucht, verknüpft er eine eigene Frage mit dem Befund. Diese ist der einzige Zählerbeitrag. Der Host prüft Ziel, Besitz und aktuelle Version vor der Aufnahme in die Outbox.

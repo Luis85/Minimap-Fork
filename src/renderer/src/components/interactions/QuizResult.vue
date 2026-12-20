@@ -4,6 +4,10 @@
  * Statuswort (Bestanden, Nicht bestanden, Vorläufig bei offener Bewertung, keine bewertbaren Aufgaben) und je Aufgabe
  * die Rückmeldung mit Lösung, Erklärung und Beleg. Die erste nicht gelöste Aufgabe ist aufgeklappt. „Fehler
  * wiederholen“ übt nur die nicht gelösten Aufgaben in einem eigenen Versuch; dieser bleibt stehen.
+ *
+ * Ab Ticket 32: Nach einer Korrektur des Agenten (neue Fassung) lässt sich der Versuch neu bewerten; dann stehen die
+ * Bewertung bei der Abgabe und je Aufgabe ihr früherer Stand daneben. Zu jeder Aufgabe mit gezeigter Lösung lässt sich
+ * widersprechen (`QuizObjection`).
  */
 import { computed } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
@@ -13,6 +17,7 @@ import type { QuizRunView } from '../../../../shared/interactions/quiz-run-view'
 import { currentLocale, useMessages } from '../../composables/use-i18n'
 import { attemptNumber, scoreText, verdictText } from '../../interactions/quiz-view'
 import QuizFeedback from './QuizFeedback.vue'
+import QuizObjection from './QuizObjection.vue'
 import QuizShare from './QuizShare.vue'
 
 const props = defineProps<{
@@ -39,6 +44,15 @@ const name = computed(() => {
   return `${words.value.result} · ${own} · ${kind}`
 })
 const firstFailed = computed(() => props.result.failed[0])
+const pool = computed(() => t.value.interactions.quizPool)
+const regraded = computed(() => {
+  const original = props.result.original
+  return original && pool.value.regraded(props.item.version, scoreText(original, words.value, currentLocale()))
+})
+type Feedback = NonNullable<QuizRunView['result']>['tasks'][number]
+/** Widersprechen lässt sich nur, wo die Lösung zu sehen ist. */
+const revealed = (feedback: Feedback) =>
+  feedback.solution !== undefined || feedback.explanation !== undefined || feedback.evidence !== undefined
 const taskOf = (id: string) => props.frame.tasks.find((task) => task.id === id)
 </script>
 
@@ -47,6 +61,17 @@ const taskOf = (id: string) => props.frame.tasks.find((task) => task.id === id)
     <p class="name">{{ name }}</p>
     <h3 tabindex="-1" data-test="quiz-score">{{ score }}</h3>
     <p class="verdict" data-test="quiz-verdict">{{ verdict }}</p>
+    <p v-if="regraded" class="verdict" data-test="quiz-regraded">{{ regraded }}</p>
+    <button
+      v-if="result.regradable"
+      type="button"
+      class="button quiet regrade"
+      :disabled="locked"
+      data-test="quiz-regrade"
+      @click="emit('act', { type: 'regrade' })"
+    >
+      {{ pool.regrade(item.version) }}
+    </button>
     <div class="tasks">
       <details
         v-for="feedback in result.tasks"
@@ -57,8 +82,16 @@ const taskOf = (id: string) => props.frame.tasks.find((task) => task.id === id)
         <summary>
           <span dir="auto">{{ taskOf(feedback.taskId)?.question ?? feedback.taskId }}</span>
           · {{ words.status[feedback.status] }}
+          <template v-if="feedback.before">· {{ pool.before(words.status[feedback.before]) }}</template>
         </summary>
         <QuizFeedback :task="taskOf(feedback.taskId)" :feedback="feedback" />
+        <QuizObjection
+          v-if="revealed(feedback)"
+          :item="item"
+          :task-id="feedback.taskId"
+          :has-evidence="feedback.evidence !== undefined"
+          :locked="locked"
+        />
       </details>
     </div>
     <QuizShare :item="item" :frame="frame" :result="result" :locked="locked" />
@@ -114,6 +147,10 @@ summary {
 
 details[open] > summary {
   margin-bottom: 6px;
+}
+
+.regrade {
+  justify-self: start;
 }
 
 .actions {

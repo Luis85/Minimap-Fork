@@ -156,3 +156,4 @@ Die Präzisierung zu Q7, Q12 und Q56 legt den Chat als primären Arbeitsort der 
   - 48 schreibt über den Weg aus 38.
   - Rangfolge der Schalter: Erweiterung aus (Q87) vor Einstellung der Umgebung vor globaler Vorgabe.
   - Innerhalb dieses Laufs zählt ein auf dem Feature-Branch gebautes Ticket als erledigter Blocker.
+- **Q93** (19. Dezember 2026, vom Nutzer früher entschieden: „Pool behalten, Spec anpassen“; ausgestaltet in Ticket 32): Der Aufgabenpool bleibt im Quiz. Die Regeln für Pool, Zeitgrenze, Widerspruch und Neubewertung stehen in [fuehrung.md, Quiz](fuehrung.md#quiz) und in der Quizzeile von [vertrag.md](vertrag.md). Der Widerspruch nutzt `request` statt einer neuen Ereignisart; ein neu bewerteter Versuch wird nicht erneut geteilt.

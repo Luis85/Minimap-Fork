@@ -23,6 +23,19 @@ export const QUICK_ERRORS: Readonly<Record<QuickTypeName, readonly QuickError[]>
     { path: '/payload/changeIds/<i>', rule: 'unique_ids', when: 'answer names a change twice' },
     { path: '/payload/changeIds/<i>', rule: 'known_option', when: 'answer names an unknown change' }
   ],
+  // Ticket 32: Aufgabenpool eines Quiz; geprüft beim Anlegen, bevor ein Versuch zieht. Die Fälle aus 46 bleiben davor.
+  quiz: [
+    ...BASE_ERRORS.quiz,
+    { path: '/content/items/<i>/objective', rule: 'known_option', when: 'item names an objective not in objectives' },
+    { path: '/content/pool/objectives/<i>', rule: 'known_option', when: 'pool names an unknown objective' },
+    { path: '/content/pool', rule: 'too_few', when: 'no item fits the pool' },
+    { path: '/content/pool/draw', rule: 'too_many', when: 'draw exceeds the groups in the pool' },
+    {
+      path: '/content/items/<i>/when',
+      rule: 'in_pool',
+      when: 'condition of a pooled item names an item outside the pool'
+    }
+  ],
   // Ticket 15: Fragerunde; Inhalt beim Anlegen, Antwort im Ereignis (nur aktive, bestätigte Schritte).
   grilling: [
     { path: '/content/steps', rule: 'too_few', when: 'no step' },

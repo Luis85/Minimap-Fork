@@ -19,6 +19,7 @@ import handoff from '@fixtures/agent-driven-interactions/quick/handoff.json'
 import impact from '@fixtures/agent-driven-interactions/quick/impact.json'
 import matrix from '@fixtures/agent-driven-interactions/quick/matrix.json'
 import quiz from '@fixtures/agent-driven-interactions/quick/quiz.json'
+import quizPool from '@fixtures/agent-driven-interactions/quick/quiz-pool.json'
 import report from '@fixtures/agent-driven-interactions/quick/report.json'
 import scope from '@fixtures/agent-driven-interactions/quick/scope.json'
 import sources from '@fixtures/agent-driven-interactions/quick/sources.json'
@@ -76,7 +77,7 @@ const SOURCES = {
   handoff: { request: handoff.example, answer: handoff.answer, invalid: handoff.invalid },
   style: { request: style.example, answer: style.answer, invalid: style.invalid },
   architecture: { request: architecture, invalid: architectureRows },
-  quiz: { request: quiz.example, invalid: quiz.invalid },
+  quiz: { request: quiz.example, invalid: [...quiz.invalid, ...quizPool.invalid] },
   api: { request: api.example, answer: api.answer, invalid: api.invalid },
   grilling: {
     request: grilling.example,
