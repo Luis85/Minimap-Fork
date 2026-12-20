@@ -12,6 +12,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import { useBrowserTabsStore, type BrowserMode } from '../../stores/browser-tabs'
 import { useStudioDevStore } from '../../stores/studio-dev'
+import DevVersionOffer from './DevVersionOffer.vue'
 import AreaDialog from './AreaDialog.vue'
 import ElementListDialog from './ElementListDialog.vue'
 
@@ -85,20 +86,11 @@ const context = computed(() => {
     </template>
     <ElementListDialog :action="props.action" v-if="listOpen" @close="listOpen = false" />
     <AreaDialog v-if="areaOpen" @close="areaOpen = false" />
-    <div v-if="store.active?.newVersion && candidate && prototypeId" class="new-version" role="status">
-      <template v-if="dev.confirming === prototypeId">
-        <span class="word">{{ t.studioDev.confirm(candidate) }}</span>
-        <button type="button" class="button primary" :disabled="dev.adopting" @click="dev.adopt()">
-          {{ t.studioDev.adopt }}
-        </button>
-        <button type="button" class="button" @click="dev.cancelAdopt()">{{ t.studioDev.cancel }}</button>
-      </template>
-      <template v-else>
-        <span class="word">{{ t.studioDev.candidate(candidate) }}</span>
-        <span v-if="dev.adoptProblem" class="word">{{ t.studioDev.adoptReasons[dev.adoptProblem] }}</span>
-        <button type="button" class="button" @click="dev.askAdopt(prototypeId)">{{ t.studioDev.adopt }}</button>
-      </template>
-    </div>
+    <DevVersionOffer
+      v-if="store.active?.newVersion && candidate && prototypeId"
+      :prototype-id="prototypeId"
+      :version="candidate"
+    />
     <div v-else-if="store.active?.newVersion" class="new-version" role="status">
       <span class="word">{{ t.browser.newVersion }}</span>
       <button type="button" class="button" @click="store.reload()">{{ t.browser.reload }}</button>

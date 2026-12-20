@@ -34,11 +34,13 @@ import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
 import { finishRefresh, refreshStep, type RefreshParts } from './dev-refresh'
 import { createDevVersions, versionKey, type DevVersions } from './dev-versions'
+import { defaultTimer } from './timer'
 import type { ToolGrant } from './tool-gateway'
 import type { StudioTool } from './tool'
 
 type Owner = Pick<WindowConnection, 'id' | 'pageId' | 'isClosed' | 'send'>
 type Answer = { ok: true; result?: unknown } | { reason: StudioRefusal }
+type StepAnswer = Awaited<ReturnType<CheckApprovalParts['run']>>
 
 interface CheckApprovalParts {
   tool: Pick<StudioTool, 'grantOf' | 'approvals' | 'recordCheck'>
@@ -114,15 +116,15 @@ function taskIn(input: unknown): string | undefined {
   return typeof task === 'string' ? task : undefined
 }
 
+/** Die Fassung, von der `dev_refresh` ausgeht, falls genannt. */
+function expectIn(input: unknown): number | undefined {
+  const { expect } = asObject(input)
+  return typeof expect === 'number' ? expect : undefined
+}
+
 /** Die Aufnahme in einem Beleg, falls er eine ist. */
 const captureIn = (evidence: CheckEvidence | undefined): string | undefined =>
   evidence?.finding.kind === 'capture' ? evidence.finding.capture : undefined
-
-const defaultTimer = (ms: number, done: () => void): Disposable => {
-  const handle = setTimeout(done, ms)
-  handle.unref?.()
-  return { dispose: () => clearTimeout(handle) }
-}
 
 export function createCheckApprovals(parts: CheckApprovalParts) {
   const { tool } = parts
@@ -159,24 +161,31 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
   const keyOf = (grant: ToolGrant, entry: Entry): string =>
     versionKey(grant.id, parts.checkTab(entry.tabId)?.prototypeId ?? '')
 
+  /** Was gegen die Rückgabe eines Schritts spricht: die Freigabe `serial` gilt nicht mehr, oder das Fenster hat eine neue. */
+  const lateRefusal = (grant: ToolGrant, name: CheckTool, serial: number, entry: Entry): StudioRefusal | undefined =>
+    tool.approvals.stepRefusal(grant.id, name, serial) ?? (current(entry) ? undefined : 'approval-revoked')
+
+  /** Ein verspätetes Ergebnis geht nicht hinaus; seine Aufnahme verlässt die Ablage. */
+  function dropLate(grant: ToolGrant, answer: StepAnswer, late: StudioRefusal): Answer {
+    const capture = 'ok' in answer ? captureIn(answer.evidence) : undefined
+    if (capture) void parts.discard?.(grant.environment, capture)
+    return { reason: late }
+  }
+
+  /** Der Beleg an den Auftrag, mit der Fassung, in der er entstand. */
+  function record(grant: ToolGrant, entry: Entry, input: unknown, evidence: CheckEvidence): void {
+    tool.recordCheck(grant, taskIn(input), { ...evidence, version: versions.checked(keyOf(grant, entry)).version })
+  }
+
   /** `dev_refresh`: laden, dann erst nach der letzten Prüfung die neue Fassung zählen und dem Fenster nennen. */
   async function refresh(grant: ToolGrant, entry: Entry, input: unknown, serial: number): Promise<Answer> {
-    const refusal = () => tool.approvals.stepRefusal(grant.id, 'dev_refresh', serial)
-    const allowed = () => refusal() === undefined
     const tab = parts.checkTab(entry.tabId)
     if (!tab || !parts.refresh) return { reason: 'no-check-tab' }
     const key = keyOf(grant, entry)
     const view = { tabId: entry.tabId, source: tab.source, root: tab.root }
-    const { expect } = asObject(input)
-    const step = await refreshStep(
-      parts.refresh,
-      versions,
-      key,
-      view,
-      typeof expect === 'number' ? expect : undefined,
-      allowed
-    )
-    const late = refusal() ?? (current(entry) ? undefined : 'approval-revoked')
+    const allowed = () => tool.approvals.stepRefusal(grant.id, 'dev_refresh', serial) === undefined
+    const step = await refreshStep(parts.refresh, versions, key, view, expectIn(input), allowed)
+    const late = lateRefusal(grant, 'dev_refresh', serial, entry)
     if (late) return { reason: late }
     if (!('next' in step)) return step
     // Ein neues Dokument: Kein Verweis des alten gilt weiter.
@@ -255,20 +264,11 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
       const allowed = () => tool.approvals.stepRefusal(grant.id, name, serial) === undefined
       const answer = await parts.run(entry.tabId, grant.environment, name, input, allowed)
       // Vor der Rückgabe noch einmal: Ein Ergebnis nach Widerruf, Ablauf oder neuer Freigabe geht nicht hinaus.
-      const late =
-        tool.approvals.stepRefusal(grant.id, name, serial) ?? (current(entry) ? undefined : 'approval-revoked')
-      if (late) {
-        const capture = 'ok' in answer ? captureIn(answer.evidence) : undefined
-        if (capture) void parts.discard?.(grant.environment, capture)
-        return { reason: late }
-      }
+      const late = lateRefusal(grant, name, serial, entry)
+      if (late) return dropLate(grant, answer, late)
       if ('reason' in answer) return answer
       if (name === 'check_snapshot') entry.refs = refsOf(answer.result)
-      if (answer.evidence)
-        tool.recordCheck(grant, taskIn(input), {
-          ...answer.evidence,
-          version: versions.checked(keyOf(grant, entry)).version
-        })
+      if (answer.evidence) record(grant, entry, input, answer.evidence)
       return { ok: true, result: answer.result }
     },
     /**

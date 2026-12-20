@@ -12,6 +12,7 @@ import { publish } from '../page/publish'
 import type { WindowConnection } from '../ports/connection'
 import type { Disposable } from '../ports/disposable'
 import type { DevShow } from './dev-browser'
+import { defaultTimer } from './timer'
 
 type Page = Pick<WindowConnection, 'pageId' | 'isClosed' | 'send'>
 type Shown = { ok: true } | { reason: StudioRefusal }
@@ -25,12 +26,6 @@ interface DevViewParts {
   /** Die Nummer der Seite mit dem Fokus, wenn eine. */
   focused(): number | undefined
   timer?: (ms: number, done: () => void) => Disposable
-}
-
-const defaultTimer = (ms: number, done: () => void): Disposable => {
-  const handle = setTimeout(done, ms)
-  handle.unref?.()
-  return { dispose: () => clearTimeout(handle) }
 }
 
 export function createDevViews(parts: DevViewParts) {

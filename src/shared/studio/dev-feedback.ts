@@ -14,13 +14,13 @@ import type { HandoffRecord } from './handoff'
 import type { Note, NoteEntry } from './note'
 
 /** So viele Hinweise liefert ein Abruf höchstens. */
-export const FEEDBACK_PAGE = 20
+const FEEDBACK_PAGE = 20
 
 /**
  * Wo der Hinweis sitzt: Elemente (Rolle, Name, Projektschlüssel), ein Bereich im Viewport oder ungeklärt (eine
  * Rückmeldung ohne Ziel und Bereich oder in einem neueren Format, das diese App nicht liest).
  */
-export type FeedbackAnchor =
+type FeedbackAnchor =
   | { kind: 'elements'; targets: { role: string; name: string; testId?: string | undefined }[] }
   | { kind: 'area'; area: { x: number; y: number; width: number; height: number } }
   | { kind: 'unclear' }
@@ -106,8 +106,7 @@ export type RefreshLimit = (typeof REFRESH_LIMITS)[number]
  * (`invalid-version`), der Prüftab lud sie nicht (`load-failed`), oder der Stand wechselte gegen die Erwartung bzw.
  * während des Ladens (`version-changed`). Die letzte gültige Fassung bleibt dann geprüft und die Nutzeransicht wie sie ist.
  */
-export const REFRESH_FAILURES = ['invalid-version', 'load-failed', 'version-changed'] as const
-export type RefreshFailure = (typeof REFRESH_FAILURES)[number]
+export type RefreshFailure = 'invalid-version' | 'load-failed' | 'version-changed'
 
 /** Warum die Übernahme nicht ging: Die geprüfte Fassung ist eine andere geworden, oder es gibt keine geprüfte. */
 export const DEV_ADOPT_REASONS = ['changed', 'unknown'] as const

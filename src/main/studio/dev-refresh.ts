@@ -18,7 +18,7 @@ import type { EnvironmentFiles } from '../ports/environment-files'
 import type { DevVersions } from './dev-versions'
 
 /** Der Prüftab, wie der Schritt ihn braucht. */
-export interface RefreshTab {
+interface RefreshTab {
   tabId: string
   source: TabSource | undefined
   /** Die Wurzel der Datei, die er zuletzt geladen hat. */
@@ -59,7 +59,7 @@ export async function sourceStamp(
 }
 
 /** Die offenen Grenzen einer geprüften Fassung. */
-export function limitsOf(source: TabSource | undefined): RefreshLimit[] {
+function limitsOf(source: TabSource | undefined): RefreshLimit[] {
   const [unpinned, entryOnly, noEvidence] = REFRESH_LIMITS
   return [source?.kind === 'file' ? entryOnly : unpinned, noEvidence]
 }

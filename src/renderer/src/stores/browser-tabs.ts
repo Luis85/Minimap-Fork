@@ -398,12 +398,15 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     if (!tab?.opened) return
     const bound = tab.prototypeId !== undefined && held.has(tab.prototypeId)
     if (bound && tab.check) return
-    const busy =
-      bound ||
-      (draft.value && showsOrigin(tab, draft.value.tab)) ||
-      (tabId === activeId.value && mode.value !== 'browse')
-    if (busy) return patch(tabId, (item) => ({ ...item, newVersion: true }))
+    if (bound || busyAt(tab)) return patch(tabId, (item) => ({ ...item, newVersion: true }))
     void api.browser.navigate({ tabId, action: { kind: 'reload' } }).then((result) => settle(tabId, result))
+  }
+
+  /** Ein Kommentar-Entwurf steht an diesem Tab, oder er markiert gerade. */
+  function busyAt(tab: BrowserTab): boolean {
+    return (
+      (!!draft.value && showsOrigin(tab, draft.value.tab)) || (tab.id === activeId.value && mode.value !== 'browse')
+    )
   }
 
   function onClosed(tabId: string): void {
