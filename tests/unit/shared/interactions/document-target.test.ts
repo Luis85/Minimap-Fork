@@ -31,11 +31,22 @@ describe('Ziel einer Übernahme', () => {
     expect(accepts({ kind: 'config', path: 'a.json', pointer: '/a/b/c/d/e/f/g/h/i' })).toBe(false)
   })
 
-  it('sperrt Konfiguration von Claude Code, Git und Abhängigkeiten in jeder Tiefe', () => {
+  it('sperrt Konfiguration und Anweisungen der Agenten, Git und Abhängigkeiten in jeder Tiefe', () => {
     for (const path of ['.mcp.json', 'sub/.MCP.json', '.claude/settings.json', 'a/.Claude/x.md', '.git/x.md'])
       expect(lockedTarget(path)).toBe(true)
     expect(lockedTarget('node_modules/x/README.md')).toBe(true)
-    expect(lockedTarget('docs/claude.md')).toBe(false)
+    // Windows löst `.claude.` und `.claude ` zu `.claude` auf; ein Kurzname könnte dorthin zeigen.
+    for (const path of [
+      '.claude./settings.json',
+      '.claude /settings.json',
+      '.git./x.md',
+      'CLAUDE~1/x.md',
+      'a/.mcp.json.'
+    ])
+      expect(lockedTarget(path)).toBe(true)
+    for (const path of ['CLAUDE.md', 'sub/AGENTS.md', 'GEMINI.md', '.codex/config.toml', '.gemini/settings.json'])
+      expect(lockedTarget(path)).toBe(true)
+    expect(lockedTarget('docs/claude-notizen.md')).toBe(false)
     expect(accepts({ kind: 'config', path: '.mcp.json', pointer: '/mcpServers' })).toBe(false)
     expect(accepts({ kind: 'spec', path: '.claude/agents/x.md' })).toBe(false)
   })

@@ -9,8 +9,8 @@
  * - `adr`: eine Markdown-Datei in einem Ordner `adr/` (`docs/adr/` aus `docs/agents/domain.md`).
  * - `config`: eine JSON-Datei; die App setzt genau ein Mitglied (`pointer`), alles andere bleibt.
  *
- * Gesperrt sind bei jeder Art die Konfiguration von Claude Code (`.mcp.json`, alles unter `.claude/`, ADR 0028), das
- * Git-Verzeichnis und `node_modules`: Diese Ziele weist die Übernahme ab (`unauthorized`), auch wenn ein Agent sie
+ * Gesperrt sind bei jeder Art Konfiguration und Anweisungen der Agenten (`.mcp.json`, `.claude/`, `CLAUDE.md` …,
+ * ADR 0028), das Git-Verzeichnis und `node_modules` (`lockedTarget`): Diese Ziele weist die Übernahme ab (`unauthorized`), auch wenn ein Agent sie
  * nennt. Rein, ohne Dateisystem; ob der Pfad im Arbeitsordner bleibt, prüft zusätzlich der Datei-Port.
  */
 import * as v from 'valibot'
@@ -32,15 +32,30 @@ const KIND_PATHS: Readonly<Record<DocumentKind, (path: string) => boolean>> = {
   config: (path) => path.endsWith('.json')
 }
 
-/** Namen, unter denen die App nie schreibt, in jeder Tiefe und ohne Rücksicht auf Groß- und Kleinschreibung. */
-const LOCKED_FOLDERS = new Set(['.claude', '.git', 'node_modules'])
-const LOCKED_FILES = new Set(['.mcp.json'])
+/**
+ * Namen, unter denen die App nie schreibt, in jeder Tiefe und ohne Rücksicht auf Groß- und Kleinschreibung: die
+ * Konfiguration der Agenten (ADR 0028: `.mcp.json`, `.claude/`, `.codex/`, `.gemini/`), ihre Anweisungsdateien
+ * (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`: Was dort steht, liest jede spätere Session), Git und Abhängigkeiten.
+ */
+const LOCKED_FOLDERS = new Set(['.claude', '.codex', '.gemini', '.git', 'node_modules'])
+const LOCKED_FILES = new Set(['.mcp.json', 'claude.md', 'claude.local.md', 'agents.md', 'gemini.md'])
 
-/** Ein gesperrtes Ziel: Konfiguration von Claude Code, Git oder Abhängigkeiten. */
+/**
+ * Ein Name, wie Windows ihn auflöst: ohne Punkte und Leerzeichen am Ende (`.claude.` ist `.claude`). Ein Kurzname
+ * (`CLAUDE~1`) könnte auf einen gesperrten Ordner zeigen und gilt selbst als gesperrt.
+ */
+const resolvedName = (segment: string): string => segment.toLowerCase().replace(/[. ]+$/, '')
+const shortName = (segment: string): boolean => /~\d/.test(segment)
+
+/** Ein gesperrtes Ziel: Konfiguration und Anweisungen der Agenten, Git oder Abhängigkeiten. */
 export function lockedTarget(path: string): boolean {
-  const segments = path.toLowerCase().split('/')
-  const name = segments.at(-1) ?? ''
-  return LOCKED_FILES.has(name) || segments.slice(0, -1).some((segment) => LOCKED_FOLDERS.has(segment))
+  const segments = path.split('/')
+  const name = resolvedName(segments.at(-1) ?? '')
+  return (
+    LOCKED_FILES.has(name) ||
+    segments.some(shortName) ||
+    segments.slice(0, -1).some((segment) => LOCKED_FOLDERS.has(resolvedName(segment)))
+  )
 }
 
 /** Passt der Pfad zur Art? Die Endung zählt ohne Rücksicht auf Groß- und Kleinschreibung. */

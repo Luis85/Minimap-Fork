@@ -57,7 +57,7 @@ export const QUICK_ERRORS: Readonly<Record<QuickTypeName, readonly QuickError[]>
     {
       path: '/content/document/path',
       rule: 'invalid_value',
-      when: 'path does not fit kind (ticket issues/NN-*.md, adr adr/*.md, config .json) or is .mcp.json, .claude/, .git/'
+      when: 'path does not fit kind (ticket issues/NN-*.md, adr adr/*.md, config .json) or is .mcp.json, CLAUDE.md, AGENTS.md, .claude/, .git/'
     },
     {
       path: '/content/document/kind',

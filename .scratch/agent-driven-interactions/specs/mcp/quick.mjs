@@ -278,9 +278,10 @@ function validDatabase(c) {
 // node_modules sind gesperrt.
 function validDocument({ kind = 'spec', path, pointer }) {
   const lower = path.toLowerCase()
-  const parts = lower.split('/')
-  if (parts.at(-1) === '.mcp.json' || parts.slice(0, -1).some((p) => ['.claude', '.git', 'node_modules'].includes(p)))
-    return false
+  const parts = lower.split('/').map((p) => p.replace(/[. ]+$/, ''))
+  const files = ['.mcp.json', 'claude.md', 'claude.local.md', 'agents.md', 'gemini.md']
+  const folders = ['.claude', '.codex', '.gemini', '.git', 'node_modules']
+  if (files.includes(parts.at(-1)) || parts.slice(0, -1).some((p) => folders.includes(p))) return false
   const fits = {
     spec: lower.endsWith('.md'),
     decision_log: lower.endsWith('.md'),
