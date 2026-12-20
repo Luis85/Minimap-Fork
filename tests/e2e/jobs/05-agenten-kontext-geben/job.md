@@ -86,7 +86,7 @@ Datei: `pfad-an-eine-shell-geben.e2e.mjs`
 
 Datei: `ansicht-an-einen-fremden-agenten-geben.e2e.mjs` (agenten-zugriff/08)
 
-- **Auslöser:** Ein fremder Agent (MCP-Client mit benanntem Client-Token) fragt `view_show`; der Nutzer erteilt den Zugriff in der Anfrage und beendet ihn in der Statusleiste.
+- **Auslöser:** Ein fremder Agent (MCP-Client mit benanntem Client-Token) fragt `view_show`; der Nutzer erteilt den Zugriff in der Anfrage, sieht ihn in der Liste der Statusleiste und beendet ihn in derselben Liste der Einstellungen (agenten-zugriff/17).
 - **Ergebnis:** Erst `access-pending`, nach „Erteilen“ die Ansicht des Fensters mit Datei als Verweis, nach „Beenden“ `access-revoked`.
 - **Grenzen:** MCP-Endpunkt über HTTP (`/mcp/minimap`), Tor und Register der Zugriffe im Hauptprozess, Anfrage und Statusleiste im Fenster. Das Client-Token legt der Treiber an (`host.clientTokens`), bis die Oberfläche es kann (agenten-zugriff/15b); den Blick (`view_capture`) ergänzt agenten-zugriff/09.
 
@@ -97,5 +97,6 @@ Datei: `ansicht-an-einen-fremden-agenten-geben.e2e.mjs` (agenten-zugriff/08)
 3. `view_show` → `access-pending`; die Statusleiste zeigt „E2E-Client fragt an“.
 4. Anfrage öffnen, „Erteilen“ (Ansicht) → die Anfrage schließt, die Statusleiste zeigt „E2E-Client liest mit“.
 5. `view_show` → `subject` ist die Datei `README.md`, `text` nennt „Datei · README.md“.
-6. Statusleiste öffnen, „Beenden“ → das Wort ist weg.
-7. `view_show` → `access-revoked`.
+6. Statusleiste öffnen → die Liste nennt „E2E-Client“ mit „Beenden“.
+7. „Einstellungen“ → dieselbe Liste unter *Zugriff*; dort „Beenden“ → „Kein Zugriff“.
+8. `view_show` → `access-revoked`.

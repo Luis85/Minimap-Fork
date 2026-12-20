@@ -90,10 +90,18 @@ nordlicht(({ openProject }) => {
         expect(answer.structured).toHaveProperty('result.text', expect.stringContaining('Datei · README.md'))
       })
 
-      await test.step('Statusleiste öffnen, „Beenden“: kein Zugriff mehr', async () => {
+      await test.step('Statusleiste öffnen: die Liste nennt den Client mit „Beenden“', async () => {
         await byRole('button', `Zugriff · ${clientName} liest mit`, accessStatus()).click()
-        await byRole('button', 'Beenden', byRole('region', 'Zugriff')).click()
-        await expect(byRole('button', `Zugriff · ${clientName} liest mit`)).toHaveCount(0)
+        await expect(byRole('region', 'Zugriff')).toContainText(clientName)
+        await expect(byRole('button', 'Beenden', byRole('region', 'Zugriff'))).toBeVisible()
+      })
+
+      await test.step('„Einstellungen“: dieselbe Liste unter Zugriff, dort „Beenden“: kein Zugriff mehr', async () => {
+        await byRole('button', 'Einstellungen', byRole('region', 'Zugriff')).click()
+        const settings = find('[data-section="access"]')
+        await expect(settings).toContainText(clientName)
+        await byRole('button', 'Beenden', settings).click()
+        await expect(settings).toContainText('Kein Zugriff')
       })
 
       await test.step('view_show: access-revoked', async () => {
