@@ -1,0 +1,24 @@
+# 09: Werkzeug `capture_view`: Blick als Bild
+
+**What to build:** `capture_view` nimmt das gemeinte Fenster auf, verkleinert und kodiert das Bild nach den Messungen aus 03 und gibt es mit Ansicht, Zeit und Maßen zurück, nur mit der Stufe „Sehen“.
+
+**Type:** task
+
+**Blocked by:** 03, 08
+
+**Status:** needs-triage
+
+## Abnahmekriterien
+
+- [ ] Port für die Aufnahme des Fensters (Adapter unter `src/main/adapters/electron/`, Fake unter `tests/fakes/`), mit Frist; Fehler sind `capture-failed`, nie eine Ausnahme.
+  - Prüfung: standard · Konformitätstest für Fake und Adapter · manual
+- [ ] Nicht sichtbares Fenster (minimiert, Tray) antwortet `window-hidden` ohne Aufnahme.
+  - Prüfung: standard · Test · manual
+- [ ] Längste Kante höchstens 1568 px, Format nach 03; Bild bleibt unter der Grenze aus 06.
+  - Prüfung: standard · Test mit großem Fenster und HiDPI · manual
+- [ ] Minimap speichert kein Bild; im Verlauf der Aufrufe steht nur „Blick aufgenommen“ mit Zeit und Client.
+  - Prüfung: review · Kein Schreiben auf die Platte im Pfad der Aufnahme · manual
+- [ ] Claude Code und Codex zeigen das Bild aus der Antwort; Ergebnis je Client im Ticket.
+  - Prüfung: critical · Live mit beiden Clients, Bestätigung des Nutzers · manual
+
+## Comments
