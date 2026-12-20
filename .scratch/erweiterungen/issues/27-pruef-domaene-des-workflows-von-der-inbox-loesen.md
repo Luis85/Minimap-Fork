@@ -313,10 +313,7 @@ Geändert:
 
 **Prüfungen:** siehe Bericht an den Orchestrator; nicht gelaufen: `npm run check`, `check:fast`, E2E (`--affected` und Kern), Live-Prüfung im Fenster mit abgeschalteter Inbox.
 
-**Probe „Entfernen“ (da39c0c83):** `inbox` ist weiter rot, aber nicht mehr wegen der Prüf-Domäne. `stores/review-chat.ts`, `ReviewChatComposer.vue`, `ReviewChatMessage.vue` und `ReviewWaiting.vue` brechen nicht mehr. Es brechen noch 15 Dateien, alle eigene Dateien der Inbox, die die Liste in `plugin-removal.json` nicht erfasst. Sie gehören zu Kriterium 7 von 39 bzw. 35, nicht zu 27:
+**Probe „Entfernen“:** Auf da39c0c83 lief `npm run probe:remove -- inbox` rot. Die vier Dateien der Prüf-Domäne brachen nicht mehr (`stores/review-chat.ts`, `ReviewChatComposer.vue`, `ReviewChatMessage.vue`, `ReviewWaiting.vue`). Gebrochen haben noch 15 Dateien der Inbox: 11 im Renderer, die eine Ausnahme „bis 27“ beim Kern hielt, dazu `stores/inbox.ts` und 4 im Hauptprozess. Seit 065be4466 kennt `plugin-removal.json` die 13 Ausnahmen „bis 27“ nicht mehr, denn kein Modul des Kerns importiert diese Dateien. `stores/inbox.ts` steht jetzt unter `files`. Damit brechen nur noch vier Dateien:
 - `src/main/agent-inbox/{delivery-turn,handoff,jobs,mcp-write}.ts`
-- `src/renderer/src/agent-inbox/profiles.ts`
-- `src/renderer/src/stores/{inbox,inbox-access,inbox-deferrals,inbox-delivery,inbox-view}.ts`
-- `src/renderer/src/components/agent-inbox/{InboxAgentMark,InboxDeliveryDialog,InboxDeliveryStatus,InboxMessageDeliveries,InboxTranscriptDialog}.vue`
 
-`worktrees` ist grün.
+Sie lesen den Katalog der Inbox (`t.inbox`, `t.inboxJobs`). Der Workflow importiert sie nicht. Der Kern bindet `src/main/agent-inbox/**` ein, über `adapters/app-data/inbox-host.ts`, `inbox-journal.ts` und `app/inbox-stdio.ts`. Diese Dateien bekommt die Probe erst grün, wenn der Kern umgebaut wird, und dieser Umbau gehört nicht zu 27: Entweder zieht die Domäne der Inbox im Hauptprozess samt Adaptern in die Erweiterung, oder ihre Texte bleiben im Kern. `worktrees` und `system-monitor` sind grün.
