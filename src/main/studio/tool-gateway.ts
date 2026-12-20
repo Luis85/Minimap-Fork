@@ -11,6 +11,9 @@
  * `report_result` nicht. Endet die Identität (Widerruf, neuer Start, die
  * Verbindung bricht ab), endet die Freigabe mit ihr.
  *
+ * Die Werkzeuge des Dev-Browsers (agent-driven-interactions/61) brauchen dieselbe Identität, aber keine
+ * Freigabe: Öffnen gibt keine. Bricht die letzte Verbindung eines Grants ab, erfährt es `connectionEnded`.
+ *
  * Eine `sessionId` in der Eingabe wird nur abgeglichen. Die `ppid`, die der
  * MCP-Prozess meldet, prüft das Gateway einmal gegen die PID der Session
  * (Plausibilität, denn die Angabe stammt vom Prozess selbst).
@@ -36,6 +39,7 @@ import {
   type CheckScope,
   type CheckTool
 } from '../../shared/studio/check-tab'
+import { devInputSchemas, isDevTool, type DevInput, type DevTool } from '../../shared/studio/dev-browser'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
 import type { StudioPipePeer } from '../ports/studio-tool'
 
@@ -79,6 +83,12 @@ export interface ToolGatewayParts {
   report(grant: ToolGrant & { session: SessionId }, input: ReportResultInput): Promise<Answer>
   /** Ein Prüftab-Werkzeug nach allen Prüfungen von Identität und Freigabe. */
   check?: ((grant: ToolGrant & { session: SessionId }, tool: CheckTool, input: unknown) => Promise<Answer>) | undefined
+  /** Ein Werkzeug des Dev-Browsers nach allen Prüfungen der Identität; ohne Freigabe (61). */
+  dev?:
+    | ((grant: ToolGrant & { session: SessionId }, tool: DevTool, input: DevInput<DevTool>) => Promise<Answer>)
+    | undefined
+  /** Die letzte Verbindung eines eingelösten Grants ist zu (Crash, Ende der Session). */
+  connectionEnded?: ((grant: ToolGrant) => void) | undefined
   /** Eine Freigabe endete (Ablauf wird erst beim nächsten Blick darauf bemerkt). */
   approvalEnded?: ((grant: ToolGrant, end: ApprovalEnd) => void) | undefined
   /** Ein Grant wurde eingelöst (etwa: Token aus der Datei nehmen). */
@@ -162,6 +172,7 @@ export function createToolGateway(parts: ToolGatewayParts) {
     const revoked = check(grant)
     if (revoked) return { reason: revoked }
     if (isCheckTool(tool)) return callCheck(tool, input, grant)
+    if (isDevTool(tool)) return callDev(tool, input, grant)
     if (tool !== REPORT_RESULT) return { reason: 'unknown-tool' }
     const read = v.safeParse(reportResultSchema, input)
     if (!read.success) return { reason: 'invalid' }
@@ -185,6 +196,18 @@ export function createToolGateway(parts: ToolGatewayParts) {
     if (!(await plausible(grant, session))) return { reason: 'foreign-session' }
     if (!parts.check) return { reason: 'no-check-tab' }
     return parts.check({ ...grant, session }, tool, read.output)
+  }
+
+  /** Ein Werkzeug des Dev-Browsers: Eingabe und Session wie beim Prüftab, aber ohne Freigabe. */
+  async function callDev(tool: DevTool, input: unknown, grant: ToolGrant): Promise<Answer> {
+    const read = v.safeParse(devInputSchemas[tool], input)
+    if (!read.success) return { reason: 'invalid' }
+    const { session } = grant
+    if (!session || (read.output.sessionId !== undefined && read.output.sessionId !== session))
+      return { reason: 'foreign-session' }
+    if (!(await plausible(grant, session))) return { reason: 'foreign-session' }
+    if (!parts.dev) return { reason: 'unknown-tool' }
+    return parts.dev({ ...grant, session }, tool, read.output)
   }
 
   /** Eine Verbindung an der Pipe: erst einlösen, dann aufrufen. */
@@ -217,7 +240,10 @@ export function createToolGateway(parts: ToolGatewayParts) {
           const left = (open.get(bound.id) ?? 1) - 1
           open.set(bound.id, left)
           // Die Verbindung ist die Autorität: Bricht sie ab (Crash, Ende der Session), endet die Freigabe.
-          if (left <= 0) endApproval(bound, 'identity')
+          if (left <= 0) {
+            endApproval(bound, 'identity')
+            parts.connectionEnded?.(bound)
+          }
         }
         bound = undefined
       }

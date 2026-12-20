@@ -4,9 +4,12 @@
  * den Wörtern der Auftragsdatei in beiden Sprachen und der PID einer Session
  * aus `claude agents`. Dazu die Prüftab-Freigaben (design-studio/20): Die
  * Schritte laufen im Prüftab des Browser-Studios, das Ende eines Fensters
- * beendet seine Freigabe, nicht die Identität der Session (S10).
+ * beendet seine Freigabe, nicht die Identität der Session (S10). Dazu der Dev-Browser
+ * (agent-driven-interactions/61): Ziel aus dem Register, Ansicht im Fenster der Umgebung.
  */
-import type { SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
+import type { Session } from '../../shared/session'
+import { sameFolder } from '../../shared/path-containment'
 import { LANGUAGES, messagesFor } from '../../shared/i18n'
 import { messages } from '../../shared/i18n/current'
 import { pathPlatformFor } from '../../shared/path-containment'
@@ -18,7 +21,19 @@ import type { LocalToolHost } from '../ports/studio-tool'
 import type { BrowserStudio } from '../browser'
 import type { ConnectionScope } from '../page/connection-scope'
 import type { Connection } from '../ports/connection'
-import { createCheckApprovals, createStudioTool, type CheckApprovals, type StudioTool } from '../studio'
+import type { WindowRegistry } from '../ports/window-registry'
+import {
+  createCheckApprovals,
+  createDevBrowser,
+  createDevViews,
+  createStudioAssignments,
+  createStudioSources,
+  createStudioTool,
+  type CheckApprovals,
+  type DevViews,
+  type StudioSources,
+  type StudioTool
+} from '../studio'
 
 interface StudioToolSources {
   host: LocalToolHost | undefined
@@ -29,10 +44,16 @@ interface StudioToolSources {
   log: Pick<Logger, 'error'>
   browser: Pick<BrowserStudio, 'checkTab' | 'runCheck' | 'onHostEvent'>
   scopeOf(page: Pick<Connection, 'id' | 'isClosed'>): ConnectionScope
+  /** Sessions und Fenster entstehen nach dem Studio; erst bei einem Aufruf gefragt. */
+  windows?: () => {
+    sessions: { environmentSessions(environment: AbsolutePath): Promise<Pick<Session, 'id' | 'replaces'>[]> }
+    registry: Pick<WindowRegistry, 'environmentPages' | 'focusedPage'>
+  }
 }
 
-/** Das Werkzeug mit den Prüftab-Freigaben der Fenster. */
-type AppStudioTool = StudioTool & { checks: CheckApprovals }
+/** Das Werkzeug mit den Prüftab-Freigaben und den Ansichten des Dev-Browsers der Fenster. */
+type AppStudioTool = StudioTool & { checks: CheckApprovals; devViews: DevViews; devSources: DevSources }
+type DevSources = Pick<StudioSources, 'sessionTarget'>
 
 /** Die PID laut `claude agents`; eine Zahl nur, wenn die Liste sie nennt. */
 async function pidOf(cli: StudioToolSources['cli'], session: SessionId): Promise<number | undefined> {
@@ -42,11 +63,24 @@ async function pidOf(cli: StudioToolSources['cli'], session: SessionId): Promise
 
 export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
   const { host, appData, files, platform, cli, log, browser } = sources
+  const pathPlatform = pathPlatformFor(platform.id)
+  const devSources = createStudioSources({
+    files,
+    assignments: createStudioAssignments(appData),
+    sessionsOf: async (environment) => (await sources.windows?.().sessions.environmentSessions(environment)) ?? []
+  })
+  const devViews = createDevViews({
+    pagesOf: (environment) =>
+      (sources.windows?.().registry.environmentPages() ?? [])
+        .filter((one) => sameFolder(one.environment.path, environment, pathPlatform))
+        .map(({ page }) => page),
+    focused: () => sources.windows?.().registry.focusedPage()?.pageId
+  })
   const tool: StudioTool = createStudioTool({
     host,
     appData,
     files,
-    platform: pathPlatformFor(platform.id),
+    platform: pathPlatform,
     pidOf: (session) => pidOf(cli, session),
     words: () => ({
       write: messages().studio.handoff.document,
@@ -55,8 +89,11 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
     log,
     // Erst bei einem Aufruf gefragt: `checks` steht dann.
     check: (grant, name, input) => checks.check(grant, name, input),
-    approvalEnded: (grant) => checks.ended(grant)
+    approvalEnded: (grant) => checks.ended(grant),
+    dev: (grant, name, input) => dev.call(grant, name, input),
+    connectionEnded: (grant) => dev.ended(grant)
   })
+  const dev = createDevBrowser({ sources: devSources, show: devViews.show, approvals: tool.approvals })
   const checks = createCheckApprovals({
     tool,
     checkTab: (tabId) => browser.checkTab(tabId),
@@ -70,6 +107,8 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
   return {
     ...tool,
     checks,
+    devViews,
+    devSources,
     dispose() {
       checks.dispose()
       tool.dispose()
