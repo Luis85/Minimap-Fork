@@ -7,6 +7,8 @@
  *
  * Bearbeiten (Ticket 51) wirkt auf einen Vorschlag gegen die gezeigte Fassung (`use-c4-proposal.ts`); solange der
  * Editor offen ist, zeigt der Baustein die Kandidatenfassung. Nur eine veröffentlichte Seite, die kein anderes Fenster zeigt.
+ *
+ * Ticket 52: Erreichbarkeit des gewählten Elements laut Modell und die Prüfung mit Auftrag an die Session (`C4Review`).
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
@@ -29,6 +31,8 @@ import C4Details from './C4Details.vue'
 import C4Diagram from './C4Diagram.vue'
 import C4Editor from './C4Editor.vue'
 import C4Legend from './C4Legend.vue'
+import C4Reach from './C4Reach.vue'
+import C4Review from './C4Review.vue'
 import C4TextView from './C4TextView.vue'
 import C4Toolbar from './C4Toolbar.vue'
 
@@ -138,7 +142,15 @@ function zoom(direction: -1 | 0 | 1): void {
       :lower="lower"
       @go="go"
     />
+    <C4Reach v-if="selected" :model="model" :element-id="selected.element.id" />
     <C4Legend :shown="shown" />
+    <!-- Ticket 52: Prüfung der gezeigten Fassung, nie der Kandidatenfassung des Editors. -->
+    <C4Review
+      v-if="item.architecture && !editing.editing.value"
+      :item="item"
+      :model="item.architecture"
+      :view-id="nav.viewId"
+    />
     <C4Editor v-if="editable" :editing="editing" :view-id="nav.viewId" :selected-id="nav.selectedId" />
   </section>
 </template>
