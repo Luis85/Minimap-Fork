@@ -65,3 +65,5 @@ Der Nutzer hat am 19. Dezember 2026 entschieden: Für Ereignisse gilt dasselbe w
 Das Zusammenlegen der Datei-Watcher macht [137](137-ein-dateiwaechter-je-umgebung.md).
 
 Ist der Umfang für einen Schreiber zu groß, teilt der Orchestrator das Ticket in „Klassen und Signale“ und „Listener und Polling“.
+
+2026-12-20 (Orchestrator): Gebaut in Welle 5 (ea7c97387, 98e766def, fb1f5afd4, 0d5859060, dazu Merges). Fertig sind die Teile 1, 2 und 5. Teil 3 ist nur für Menü und Extension Host erledigt, Teil 4 nur als Liste der Zeitgeber. Der Rest steht in [138](138-rest-ein-weg-fuer-meldungen.md). Abweichung: `workflow-runs.changed` bleibt als Zustand (`{ part, revision }`), weil die Ereignisse aus 128 Testläufe und Hintergrundprüfungen nicht abdecken. Commit 0d5859060 besteht die Typprüfung allein nicht.
