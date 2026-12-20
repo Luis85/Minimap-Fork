@@ -2,6 +2,8 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowsStore } from '../../stores/workflows'
+import { useWorkflowSkillsStore } from '../../stores/workflow-skills'
+import { newestPublished, skillMenu, type SkillMode } from '../../workflows/skill-dialog'
 import { libraryTemplates, workflowFile, type LibraryAction } from '../../workflows/library'
 import { validateWorkflow } from '../../../../shared/workflows/validation'
 import type { WorkflowDefinition } from '../../../../shared/workflows/model'
@@ -17,6 +19,7 @@ const emit = defineEmits<{
   choose: [action: LibraryAction]
   accept: []
   transfer: []
+  skill: [mode: SkillMode]
 }>()
 const store = useWorkflowsStore()
 const t = useMessages()
@@ -30,6 +33,13 @@ const title = computed(() => {
   return l.value[props.action]
 })
 const examples = computed(() => libraryTemplates(l.value))
+const skills = useWorkflowSkillsStore()
+/** Nur die neueste veröffentlichte Fassung bietet den Skill an (workflows/32, S3, S15). */
+const skillModes = computed(() => {
+  const id = doc.value?.id
+  if (!id || !doc.value?.version || store.conflict) return []
+  return newestPublished(store.listing.items, id)?.file === store.base?.file ? skillMenu(skills.rows[id]) : []
+})
 const example = ref(props.example ?? '')
 const versions = computed(() =>
   store.listing.items.filter((i) => i.id === doc.value?.id && i.file !== store.base?.file)
@@ -152,6 +162,17 @@ watch(
             @click="emit('choose', item.action)"
           >
             {{ item.text }}
+          </button>
+          <button
+            v-for="mode in skillModes"
+            :key="mode"
+            type="button"
+            class="button"
+            :data-action="'skill-' + mode"
+            :disabled="busy"
+            @click="emit('skill', mode)"
+          >
+            {{ t.workflows.skillDialog.menu[mode] }}
           </button>
         </div>
         <WorkflowVersionPicker

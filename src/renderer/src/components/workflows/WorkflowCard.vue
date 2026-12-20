@@ -2,12 +2,20 @@
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { Entry } from '../../workflows/library'
+import type { SkillRowWord } from '../../workflows/skill-dialog'
 import AppIcon from '../ui/AppIcon.vue'
 import WorkflowPreview from './WorkflowPreview.vue'
-const props = defineProps<{ entry: Entry; templates: boolean; layout: 'gallery' | 'list' }>()
+const props = defineProps<{
+  entry: Entry
+  templates: boolean
+  layout: 'gallery' | 'list'
+  /** Der Zustand des Skills, nur an der neuesten veröffentlichten Fassung (workflows/32). */
+  skill?: SkillRowWord | undefined
+}>()
 defineEmits<{ open: []; menu: [file: string] }>()
 const t = useMessages()
 const l = computed(() => t.value.workflows.library)
+const s = computed(() => t.value.workflows.skillDialog)
 const state = computed(() => {
   if (props.entry.archived) return l.value.archived
   if (props.entry.version) return l.value.published + ' · ' + props.entry.version
@@ -25,6 +33,7 @@ function taskCount(entry: Entry) {
         ><strong>{{ entry.name }}</strong>
         <span class="meta">
           <span v-if="!templates">{{ state }}</span>
+          <span v-if="skill && !templates" class="skill" :class="skill">{{ s.row }} · {{ s.states[skill] }}</span>
           <span>{{ l.tasks(taskCount(entry)) }}</span>
         </span>
       </span>
@@ -81,6 +90,10 @@ function taskCount(entry: Entry) {
   color: var(--muted);
   font-size: var(--text-m);
   overflow-wrap: anywhere;
+}
+.skill.modified {
+  color: var(--text);
+  font-weight: 600;
 }
 .more {
   position: absolute;
