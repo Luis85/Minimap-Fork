@@ -34,6 +34,5 @@ export const interactionsRenderer = defineRendererPlugin(interactionsPlugin, {
   // Verweise im Terminal und der Eintrag im Sessionkopf einer Terminal-Session (Ticket 34).
   terminalSession: { header: TerminalDecisionEntry, openLink: openTerminalLink },
   // Ein Studio-Stand zur Entscheidung (Ticket 20): Eintrag im Menü eines Prototyps und sein Dialog.
-  studioOffer: { offer: (prototypeId) => useStudioExchangeStore().showOffer(prototypeId) },
-  dialogs: [StudioOfferDialog]
+  studioOffer: { offer: (prototypeId) => useStudioExchangeStore().showOffer(prototypeId), dialog: StudioOfferDialog }
 })

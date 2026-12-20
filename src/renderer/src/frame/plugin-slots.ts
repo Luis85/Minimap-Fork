@@ -51,10 +51,11 @@ export interface TerminalSessionParts {
 
 /**
  * Der Austausch mit dem Studio (agent-driven-interactions/20): `offer` öffnet den Dialog „Zur Entscheidung stellen“
- * für einen Prototyp. Ohne ihn fehlt der Eintrag im Menü eines Prototyps.
+ * für einen Prototyp, `dialog` hängt das Studio ein. Ohne ihn fehlt der Eintrag im Menü eines Prototyps.
  */
 export interface StudioOfferPart {
   readonly offer: (prototypeId: string) => void
+  readonly dialog: object
 }
 
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */
