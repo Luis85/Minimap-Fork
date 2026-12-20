@@ -1,7 +1,7 @@
 /**
  * Prüfung vor dem Schreiben (workflows/30, S17): Formfehler sperren das Schreiben, Hinweise nicht.
  * Rein und ohne Daten des Workflows für die Fehler, damit sie auch für einen Skill von Hand gilt
- * (`minimap-tickets`, setup-onboarding/06). Die Hinweise entstehen aus den Notizen beim Erzeugen (29)
+ * (`minimap-tickets`, setup-onboarding/07). Die Hinweise entstehen aus den Notizen beim Erzeugen (29)
  * und einer Nachschau, was im Projekt da ist. Gründe aus geschlossenen Mengen, den Text bringt der Katalog.
  */
 import { normalised, SKILL_FILE, splitFrontmatter, type SkillFile } from './document'

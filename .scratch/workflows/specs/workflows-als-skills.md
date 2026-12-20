@@ -1,6 +1,6 @@
 # Workflows als Skills
 
-Stand 20.12.2026 · Grilling abgeschlossen (S1–S20), nicht gebaut. Entscheidung, die schwer rückgängig zu machen ist: [ADR 0035](../../../docs/adr/0035-eigene-skill-ordner-fuer-workflows.md). Recherche mit Primärquellen: [agent-skills.md](../research/workflows-als-skills/agent-skills.md). Tickets: [29](../issues/29-skill-aus-veroeffentlichter-fassung.md) bis [36](../issues/36-evals-fuer-workflow-skills.md) und [setup-onboarding/06](../../setup-onboarding/issues/06-standard-skill-minimap-tickets.md).
+Stand 20.12.2026 · Grilling abgeschlossen (S1–S20), nicht gebaut. Entscheidung, die schwer rückgängig zu machen ist: [ADR 0035](../../../docs/adr/0035-eigene-skill-ordner-fuer-workflows.md). Recherche mit Primärquellen: [agent-skills.md](../research/workflows-als-skills/agent-skills.md). Tickets: [29](../issues/29-skill-aus-veroeffentlichter-fassung.md) bis [36](../issues/36-evals-fuer-workflow-skills.md) und [setup-onboarding/07](../../setup-onboarding/issues/07-standard-skill-minimap-tickets.md).
 
 ## Worum es geht
 
@@ -94,7 +94,7 @@ Minimap ist an keinen Anbieter gebunden (Stand `claude/produktwissen-anbieter`, 
 - **ADR 0028:** ADR 0035 ergänzt sie um Skill-Ordner. Die Liste „Was unberührt bleibt“ (alles unter `.claude/`) gilt weiter, nur `.claude/skills/<eigener Name>/` mit Marker ist ausgenommen.
 - **Minimap-Agenten** (`claude/dazzling-khorana-679877`, Z5, H3, M8): Agenten liegen in `.minimap/agents/`, Skills liegen in den Ordnern der Agenten-Werkzeuge. Beide erzeugen keinen ausführbaren Code aus Projektdateien, und beide schreiben nur als Vorschlag mit Diff. Ein Skill aktiviert keinen Agenten.
 - **Export und Dokumentation** (workflows/15): Der Skill nutzt dieselbe Projektion `portable()` und dieselben `requirements()`. Er ist ein dritter Ausgabeweg neben BPMN und Paket.
-- **Einrichtung** (setup-onboarding): Nur der Haken für `minimap-tickets` ist neu (setup-onboarding/06).
+- **Einrichtung** (setup-onboarding): Nur der Haken für `minimap-tickets` ist neu (setup-onboarding/07).
 
 ## Tickets
 
@@ -108,7 +108,7 @@ Minimap ist an keinen Anbieter gebunden (Stand `claude/produktwissen-anbieter`, 
 | [34](../issues/34-vorlage-projekt-aufsetzen.md) | Vorlage „Projekt aufsetzen“ | — |
 | [35](../issues/35-doku-und-zusage-fuer-skills.md) | Doku, `PRODUCT.md` und Nachtrag in ADR 0028 | 31 |
 | [36](../issues/36-evals-fuer-workflow-skills.md) | Später: Evals | 32 |
-| [setup-onboarding/06](../../setup-onboarding/issues/06-standard-skill-minimap-tickets.md) | Standard-Skill `minimap-tickets` in „Projekt einrichten …“ | 30, 31 |
+| [setup-onboarding/07](../../setup-onboarding/issues/07-standard-skill-minimap-tickets.md) | Standard-Skill `minimap-tickets` in „Projekt einrichten …“ | 30, 31 |
 
 ## Quellen
 

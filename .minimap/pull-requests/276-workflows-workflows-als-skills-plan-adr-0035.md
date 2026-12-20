@@ -55,7 +55,7 @@ synced_at: "2026-12-20T09:37:50.906Z"
 Entwurf des Features „Workflows als Skills“ plus Review und Ausbau des Workflow-Clickdummys. Kein Produktcode.
 
 - **Plan und Entscheidungen:** `.scratch/workflows/specs/workflows-als-skills.md`, ADR 0035 (Workflow als anbieterneutraler Skill, eigene Ordner mit Marker, Schreiben nur nach Diff und Klick).
-- **Tickets:** workflows/29–36 und setup-onboarding/06 (an den Autopilot übergeben), workflows/37–50 (Editor-Bedarf aus dem Review, `needs-triage`).
+- **Tickets:** workflows/29–36 und setup-onboarding/07 (an den Autopilot übergeben), workflows/37–50 (Editor-Bedarf aus dem Review, `needs-triage`).
 - **Clickdummy** `.scratch/workflows/prototype/workflows/clickdummy.html`:
   - elf Projekt-Skills und der Ablauf „Von der Idee zum gemergten PR“ als Beispiel-Workflows (Einträge 5–16);
   - poliert nach dem Review: lesbar bei Einpassung, wartender Knoten bleibt amber, Pause im Lauf, Befehle am Knoten, Schleifen um Blöcke, keine Erklärsätze.

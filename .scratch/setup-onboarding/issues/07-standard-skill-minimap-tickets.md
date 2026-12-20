@@ -1,4 +1,4 @@
-# 06: Standard-Skill `minimap-tickets` in „Projekt einrichten …“
+# 07: Standard-Skill `minimap-tickets` in „Projekt einrichten …“
 
 **What to build:** „Projekt einrichten …“ bietet mit einem nicht vorbelegten Haken den Skill `minimap-tickets` an, der Tickets unter `.scratch/`, Status, Prüfspalte und Abnahme für Agenten ohne Minimap erklärt.
 
