@@ -12,8 +12,8 @@ import {
   hintText,
   renamesFolder,
   skillFolderPath,
-  stateWords,
   targetLocked,
+  targetWords,
   type SkillMode
 } from '../../workflows/skill-dialog'
 import DiffBody from '../ui/DiffBody.vue'
@@ -42,7 +42,7 @@ const removes = computed(() => (props.mode === 'remove' && !locked.value ? props
         <input type="checkbox" :checked="checked" :disabled="locked || busy" @change="$emit('toggle', !checked)" />
         <code>{{ path }}</code>
       </label>
-      <span class="state" :class="target.status.state">{{ stateWords(target.status, l) }}</span>
+      <span class="state" :class="target.status.state">{{ targetWords(target, l) }}</span>
     </div>
     <p v-if="renameTo" class="rename">
       <code>{{ renameTo }}</code>

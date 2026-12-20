@@ -58,11 +58,71 @@ describe('Zustand', () => {
     if (!('removable' in status)) throw new Error('removable fehlt')
     expect(status.reason).toBe('not-published')
     expect(status.removable).toMatchObject([
-      { target: 'agents', folder: NAME, removes: ['SKILL.md', 'references/gruendliches-review.md'] }
+      {
+        target: 'agents',
+        folder: NAME,
+        status: { state: 'outdated', installed: '3' },
+        removes: ['SKILL.md', 'references/gruendliches-review.md']
+      }
     ])
     const targets = status.removable.map(({ target, folder, removeToken }) => ({ target, folder, token: removeToken }))
     expect(results(await skills.remove({ id: 'wf-lang', replace: false, targets }))).toEqual({ agents: 'ok' })
     expect(own('.agents/skills/')).toEqual([])
+  })
+  it('ohne gültige Fassung: ein von Hand geänderter Ordner ist abweichend und geht nur mit Bestätigung', async () => {
+    const { state, skills, request, publish, raw, own } = setup()
+    await skills.write({ ...request, replace: false, targets: tokens(await state(), 'claude') })
+    await raw.writeText(ROOT, `.claude/skills/${NAME}/references/gruendliches-review.md` as never, 'von Hand\n', 'any')
+    publish(undefined)
+    const status = await skills.status(request)
+    if (!('removable' in status)) throw new Error('removable fehlt')
+    expect(status.removable).toMatchObject([{ target: 'claude', status: { state: 'modified', reason: 'edited' } }])
+    const targets = status.removable.map(({ target, folder, removeToken }) => ({ target, folder, token: removeToken }))
+    expect(results(await skills.remove({ id: 'wf-lang', replace: false, targets }))).toEqual({
+      claude: 'skill-modified'
+    })
+    expect(results(await skills.remove({ id: 'wf-lang', replace: true, targets }))).toEqual({ claude: 'ok' })
+    expect(own('.claude/skills/')).toEqual(['.claude/skills/eigener/SKILL.md'])
+  })
+})
+
+describe('Sprache', () => {
+  it('ein Skill in der anderen Sprache ist aktuell, mit seiner Sprache; die gewählte Sprache bleibt schreibbar', async () => {
+    const { state, skills, request, text } = setup()
+    const english = { ...request, language: 'en' as const }
+    await skills.write({ ...english, replace: false, targets: tokens(await state(english)) })
+    const before = text(`.agents/skills/${NAME}/SKILL.md`)
+    expect((await state(english))['agents']).toMatchObject({
+      status: { state: 'current' },
+      language: 'en',
+      unchanged: true
+    })
+    const german = await state()
+    expect(german['agents']).toMatchObject({ status: { state: 'current' }, language: 'en', unchanged: false })
+    expect(german['agents']?.changes.length).toBeGreaterThan(0)
+    expect(results(await skills.write({ ...request, replace: false, targets: tokens(german, 'agents') }))).toEqual({
+      agents: 'ok'
+    })
+    expect(text(`.agents/skills/${NAME}/SKILL.md`)).not.toBe(before)
+    expect((await state())['agents']).toMatchObject({ status: { state: 'current' }, language: 'de', unchanged: true })
+  })
+
+  it('eine ältere Fassung nennt die Sprache, in der sie geschrieben ist; eine Handänderung keine', async () => {
+    const { state, skills, request, publish, keep, raw } = setup()
+    const english = { ...request, language: 'en' as const }
+    await skills.write({ ...english, replace: false, targets: tokens(await state(english)) })
+    keep({ ...lang })
+    publish({ ...lang, version: '4' })
+    expect((await state({ version: '4' }))['agents']).toMatchObject({
+      status: { state: 'outdated', installed: '3' },
+      language: 'en',
+      unchanged: false
+    })
+    await raw.writeText(ROOT, `.agents/skills/${NAME}/references/gruendliches-review.md` as never, 'von Hand\n', 'any')
+    expect((await state({ version: '4' }))['agents']).toMatchObject({
+      status: { state: 'modified', reason: 'edited' },
+      language: null
+    })
   })
 })
 

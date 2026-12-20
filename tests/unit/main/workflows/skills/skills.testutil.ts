@@ -3,6 +3,7 @@
  * einem Wrapper, der Fehler und Verweise einspielt und schreibende Aufrufe zählt.
  */
 import { absolutePath } from '@src/shared/brands'
+import type { Language } from '@src/shared/i18n'
 import type { SkillStatus, SkillTargetStatus, SkillWriteResult } from '@src/shared/workflows/skill'
 import { createWorkflowSkills } from '@src/main/workflows/skills'
 import { memoryFiles, type MemoryFiles } from '@tests/fakes/memory-files'
@@ -61,8 +62,11 @@ export function setup(options: Options = {}) {
   const calls: string[] = []
   const files = wrap(raw, options, calls)
   let definition: Definition | undefined = { ...lang }
-  const skills = createWorkflowSkills({ files, published: async () => definition }, ROOT)
-  const request = { id: 'wf-lang', version: '3', language: 'de' as const }
+  /** Frühere Fassungen nach ihrem Namen; sonst liefert jede Anfrage die zuletzt veröffentlichte. */
+  const earlier = new Map<string, Definition>()
+  const published = async (_id: string, version: string) => earlier.get(version) ?? definition
+  const skills = createWorkflowSkills({ files, published }, ROOT)
+  const request: { id: string; version: string; language: Language } = { id: 'wf-lang', version: '3', language: 'de' }
   const text = (path: string) => {
     const bytes = raw.contents().get(path)
     return bytes && new TextDecoder().decode(bytes)
@@ -80,6 +84,8 @@ export function setup(options: Options = {}) {
     publish: (next: Definition | undefined) => {
       definition = next
     },
+    /** Hält eine Fassung unter ihrem Namen fest, etwa bevor eine neuere veröffentlicht wird. */
+    keep: (kept: Definition) => earlier.set(String(kept['version']), kept),
     state: async (over: Partial<typeof request> = {}) => targets(await skills.status({ ...request, ...over }))
   }
 }

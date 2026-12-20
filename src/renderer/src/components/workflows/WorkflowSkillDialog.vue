@@ -1,10 +1,11 @@
 <script setup lang="ts">
 /**
  * „Als Skill speichern …“, „Skill aktualisieren …“ und „Skill entfernen …“ (workflows/32, S10, S12, S15–S17): die
- * Ziele mit Zustand als Wort und Diff, die Sprache (vorbelegt mit der der App), Formfehler sperren, Hinweise nicht.
+ * Ziele mit Zustand als Wort und Diff, die Sprache (vorbelegt mit der des Skills, sonst der App), Formfehler sperren, Hinweise nicht.
  * Ein abweichender Ordner wird nur mit „Ersetzen“ überschrieben. Geschrieben wird erst auf Klick.
  */
 import { computed, nextTick, useTemplateRef, watch } from 'vue'
+import type { Language } from '../../../../shared/i18n'
 import { useMessages } from '../../composables/use-i18n'
 import { useWorkflowSkillDialog } from '../../composables/use-workflow-skill-dialog'
 import { confirmText, reasonText, skillFolderPath, type SkillMode } from '../../workflows/skill-dialog'
@@ -13,7 +14,14 @@ import ModalDialog from '../ui/ModalDialog.vue'
 import WorkflowSkillLanguage from './WorkflowSkillLanguage.vue'
 import WorkflowSkillTarget from './WorkflowSkillTarget.vue'
 
-const props = defineProps<{ mode: SkillMode; id: string; version: string; name: string }>()
+const props = defineProps<{
+  mode: SkillMode
+  id: string
+  version: string
+  name: string
+  /** Die Sprache des eingerichteten Skills, wenn bekannt (S10). */
+  language?: Language | undefined
+}>()
 const emit = defineEmits<{ close: [] }>()
 const t = useMessages()
 const l = computed(() => t.value.workflows.skillDialog)

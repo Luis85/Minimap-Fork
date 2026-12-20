@@ -3,10 +3,13 @@
  * schreiben würde, der Zustand, die Prüfung und der Stand, gegen den Schreiben rechnet. Liest nur.
  */
 import { childEntry, ROOT_ENTRY, type AbsolutePath } from '../../../shared/brands'
-import type { Language } from '../../../shared/i18n'
+import { LANGUAGES, type Language } from '../../../shared/i18n'
 import { lineDiff } from '../../../shared/util/line-diff'
 import {
   checkSkill,
+  readSkillMarker,
+  sameSkillFiles,
+  SKILL_FILE,
   SKILL_TARGETS,
   skillInstallState,
   workflowSkill,
@@ -17,7 +20,8 @@ import {
   type SkillRemovable,
   type SkillTarget,
   type SkillTargetStatus,
-  type WorkflowSkill
+  type WorkflowSkill,
+  verifySkill
 } from '../../../shared/workflows/skill'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import { readSkillFolder, scanSkills, type DiskFile, type DiskRead, type ReadFiles } from './read'
@@ -39,6 +43,10 @@ export interface TargetView {
   skill: WorkflowSkill
   renamed: WorkflowSkill | undefined
   status: SkillInstallState
+  /** Die Sprache, in der der eigene Ordner geschrieben ist, wenn sie sich an den Bytes erkennen lässt (S10). */
+  language: Language | null
+  /** Schreiben in der gewählten Sprache änderte nichts. */
+  unchanged: boolean
   check: SkillCheck
   token: string
   removeToken: string
@@ -95,18 +103,76 @@ interface Context {
   standards: string[]
   derived: string
   lookup: { fileExists: (path: string) => boolean; skillExists: (name: string) => boolean }
+  /** Eine andere veröffentlichte Fassung derselben ID, um die Sprache eines veralteten Ordners zu erkennen. */
+  earlier: (version: string) => Promise<unknown>
 }
 
-function generate(context: Context, target: SkillTarget, name: string): WorkflowSkill | undefined {
+function generate(
+  context: Context,
+  target: SkillTarget,
+  name: string,
+  language = context.request.language,
+  definition = context.definition
+): WorkflowSkill | undefined {
   const skill = workflowSkill({
-    definition: context.definition,
-    language: context.request.language,
+    definition,
+    language,
     target,
     name,
     standards: context.standards,
     calledSkill: (id) => ownedBy(context.owners.agents, id)[0] ?? ownedBy(context.owners.claude, id)[0]
   })
   return 'reason' in skill ? undefined : skill
+}
+
+/** Die Sprachen, die gewählte zuerst. */
+const languagesFrom = (first: Language) => [first, ...LANGUAGES.filter((language) => language !== first)]
+
+/** Die Sprache, in der Minimap aus der Fassung `definition` genau diese Dateien schriebe; sonst `null`. */
+function languageOf(context: Context, definition: unknown, target: SkillTarget, folder: string, read: DiskRead) {
+  if (read.kind !== 'folder') return null
+  const matches = (language: Language) => {
+    const skill = generate(context, target, folder, language, definition)
+    return !!skill && sameSkillFiles(read.files, skill.files)
+  }
+  return languagesFrom(context.request.language).find(matches) ?? null
+}
+
+/**
+ * Die Sprache eines eigenen Ordners (S10): bei *aktuell* an den Bytes dieser Fassung, bei *veraltet* an
+ * denen der eingerichteten. Von Hand geändert, umbenannt oder ohne die Fassung: unbekannt.
+ */
+async function writtenIn(
+  context: Context,
+  target: SkillTarget,
+  folder: string,
+  read: DiskRead,
+  status: SkillInstallState
+) {
+  if (status.state === 'current') return languageOf(context, context.definition, target, folder, read)
+  if (status.state !== 'outdated' || !status.installed || status.installed === context.request.version) return null
+  const definition = await context.earlier(status.installed)
+  return definition === undefined ? null : languageOf(context, definition, target, folder, read)
+}
+
+/** Der Zustand eines Ziels, mit derselben Fassung in den anderen Sprachen (S10). */
+function stateOf(context: Context, target: SkillTarget, folder: string, read: DiskRead, skill: WorkflowSkill) {
+  const others = languagesFrom(context.request.language)
+    .slice(1)
+    .flatMap((language) => {
+      const files = generate(context, target, folder, language)?.files
+      return files ? [files] : []
+    })
+  return skillInstallState({
+    workflowId: context.request.id,
+    version: context.request.version,
+    target,
+    folder,
+    derived: context.derived,
+    read,
+    expected: skill.files,
+    others
+  })
 }
 
 async function targetView(context: Context, target: SkillTarget): Promise<TargetView | undefined> {
@@ -117,15 +183,9 @@ async function targetView(context: Context, target: SkillTarget): Promise<Target
   if (!skill || (folder !== derived && !renamed)) return undefined
   const read = await readSkillFolder(files, environment, target, folder)
   const renameRead = renamed ? await readSkillFolder(files, environment, target, derived) : undefined
-  const status = skillInstallState({
-    workflowId: request.id,
-    version: request.version,
-    target,
-    folder,
-    derived,
-    read,
-    expected: skill.files
-  })
+  const status = stateOf(context, target, folder, read, skill)
+  const language = await writtenIn(context, target, folder, read, status)
+  const unchanged = status.state === 'current' && language === request.language
   const check = checkSkill({ files: skill.files, target, folder, notes: skill.notes, lookup: context.lookup })
   const token = files.hash.sha256OfText(
     JSON.stringify([
@@ -140,7 +200,8 @@ async function targetView(context: Context, target: SkillTarget): Promise<Target
     ])
   )
   const removeToken = removeTokenOf(files, target, folder, read)
-  return { target, folder, derived, read, renameRead, skill, renamed, status, check, token, removeToken }
+  const view = { target, folder, derived, read, renameRead, skill, renamed, status, language, unchanged }
+  return { ...view, check, token, removeToken }
 }
 
 async function existingFiles(files: ReadFiles, environment: AbsolutePath, paths: readonly string[]) {
@@ -157,7 +218,8 @@ export async function targetViews(
   files: ReadFiles & Pick<EnvironmentFiles, 'hash'>,
   environment: AbsolutePath,
   request: SkillRequest,
-  definition: unknown
+  definition: unknown,
+  earlier: (version: string) => Promise<unknown>
 ): Promise<TargetView[] | undefined> {
   const owners: Owners = {
     claude: await scanSkills(files, environment, 'claude'),
@@ -172,7 +234,8 @@ export async function targetViews(
     fileExists: (path: string) => present.has(path),
     skillExists: (name: string) => SKILL_TARGETS.some((target) => owners[target].has(name))
   }
-  const context: Context = { files, environment, request, definition, owners, standards, derived: base.name, lookup }
+  const derived = base.name
+  const context: Context = { files, environment, request, definition, owners, standards, derived, lookup, earlier }
   const views: TargetView[] = []
   for (const target of SKILL_TARGETS) {
     const view = await targetView(context, target)
@@ -180,6 +243,13 @@ export async function targetViews(
     views.push(view)
   }
   return views
+}
+
+/** Ohne gültige Fassung: von Hand geändert (Entfernen nur mit Bestätigung) oder die eingerichtete Fassung. */
+function removableState(files: readonly DiskFile[]): SkillInstallState {
+  if (!verifySkill(files)) return { state: 'modified', reason: 'edited' }
+  const skillMd = files.find((file) => file.path === SKILL_FILE)
+  return { state: 'outdated', installed: (skillMd && readSkillMarker(skillMd.text)?.version) ?? '' }
 }
 
 /** Die eigenen Ordner einer Workflow-ID je Ziel, für das Entfernen ohne gültige Fassung. */
@@ -193,7 +263,8 @@ export async function removableFolders(
     for (const folder of ownedBy(await scanSkills(files, environment, target), id)) {
       const read = await readSkillFolder(files, environment, target, folder)
       const removes = diskFiles(read).map((file) => file.path)
-      removable.push({ target, folder, removeToken: removeTokenOf(files, target, folder, read), removes })
+      const removeToken = removeTokenOf(files, target, folder, read)
+      removable.push({ target, folder, status: removableState(diskFiles(read)), removeToken, removes })
     }
   }
   return removable
@@ -208,13 +279,15 @@ export function targetStatus(view: TargetView): SkillTargetStatus {
     status: view.status,
     token: view.token,
     removeToken: view.removeToken,
-    changes: owned && view.status.state !== 'current' ? changesOf(diskFiles(view.read), view.skill.files) : [],
+    changes: owned && !view.unchanged ? changesOf(diskFiles(view.read), view.skill.files) : [],
     removes: owned ? diskFiles(view.read).map((file) => file.path) : [],
     rename:
       owned && view.renamed && view.status.state !== 'missing'
         ? { folder: view.derived, changes: changesOf(diskFiles(view.read), view.renamed.files) }
         : null,
     errors: view.check.errors,
-    hints: view.check.hints
+    hints: view.check.hints,
+    language: view.language,
+    unchanged: view.unchanged
   }
 }

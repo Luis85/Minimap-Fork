@@ -33,10 +33,13 @@ function target(name: 'claude' | 'agents', status: SkillInstallState, more: Part
     rename: null,
     errors: [],
     hints: [],
+    language: status.state === 'current' ? 'de' : null,
+    unchanged: status.state === 'current',
     ...more
   } satisfies SkillTargetStatus
 }
 const missing = { state: 'missing' } as const
+const current = { state: 'current' } as const
 
 function setup(states: (language: string) => SkillStatus, connected = [providerTargets.background]) {
   const api = createFakeApi()
@@ -121,6 +124,48 @@ describe('Als Skill speichern in der Bibliothek', () => {
     expect(wrapper.find('dialog.workflow-skill').exists()).toBe(false)
     // Den Fokus gibt erst das native `<dialog>` zurück (happy-dom nicht); die Journey prüft ihn im Fenster.
     expect(wrapper.find('dialog').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('ein Skill in der anderen Sprache ist an der Zeile aktuell und öffnet in seiner Sprache', async () => {
+    const english = { language: 'en' as const }
+    const { wrapper, api, main } = setup((language) => ({
+      name: 'review',
+      targets: [
+        target('claude', current, { ...english, unchanged: language === 'en' }),
+        target('agents', current, { ...english, unchanged: language === 'en' })
+      ]
+    }))
+    await main.navigate({ type: 'workflows' })
+    await flushPromises()
+    expect(wrapper.text()).toContain('Skill · aktuell')
+    await openMenu(wrapper, 'v2')
+    await wrapper.get('dialog [data-action=skill-update]').trigger('click')
+    await flushPromises()
+    expect(api.workflows.skillState).toHaveBeenLastCalledWith({ id: 'review', version: 'v2', language: 'en' })
+    const dialog = wrapper.get('dialog.workflow-skill')
+    expect(dialog.get('[aria-pressed=true]').text()).toBe('English')
+    expect(dialog.findAll<HTMLInputElement>('input[type=checkbox]').map((box) => box.element.disabled)).toEqual([
+      true,
+      true
+    ])
+    await dialog.findAll('.segmented button')[0]?.trigger('click')
+    await flushPromises()
+    expect(dialog.text()).toContain('aktuell · English')
+    expect(dialog.findAll<HTMLInputElement>('input[type=checkbox]').map((box) => box.element.checked)).toEqual([
+      false,
+      false
+    ])
+    wrapper.unmount()
+  })
+
+  it('bietet ohne gelesenen Stand keinen Eintrag für den Skill', async () => {
+    const { wrapper, api, main } = setup(() => ({ name: 'review', targets: [] }))
+    api.answer(workflows.skillState, () => Promise.reject(new Error('weg')))
+    await main.navigate({ type: 'workflows' })
+    await flushPromises()
+    await openMenu(wrapper, 'v2')
+    expect(actions(wrapper)).toEqual([])
     wrapper.unmount()
   })
 

@@ -50,7 +50,7 @@ describe('Zustand eines Ziels', () => {
     })
   })
 
-  it('gleiche Fassung, aber andere Bytes (etwa andere Sprache): veraltet', () => {
+  it('gleiche Fassung in einer anderen Sprache: aktuell; in keiner Sprache dieselben Bytes: veraltet', () => {
     const other = assembleSkill({
       name: 'review',
       description: 'Reviews a change. Use when reviewing.',
@@ -60,6 +60,7 @@ describe('Zustand eines Ziels', () => {
       references: []
     })
     expect(skillInstallState(input(folder(other)))).toEqual({ state: 'outdated', installed: 'v1' })
+    expect(skillInstallState(input(folder(other), { others: [other] }))).toEqual({ state: 'current' })
   })
 
   it('von Hand geändert: abweichend mit Grund edited, vor jeder Fassung', () => {
