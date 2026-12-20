@@ -169,16 +169,28 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       (record) => sameHolder(record.holder, holder) && sameFolder(record.environment, environment, platform)
     )
 
-  /** „Beenden“; dabei fällt auch eine offene Anfrage weg. */
+  /**
+   * „Beenden“; dabei fällt auch eine offene Anfrage weg. Enden ein laufender und ein vorab erteilter Zugriff, bleibt
+   * als Ende die höhere Stufe stehen: Sonst fragte ein Aufruf über der niedrigeren gleich wieder an. Gemeldet wird
+   * immer, auch wenn nur die Anfrage wegfiel.
+   */
   function revoke(holder: AccessHolder, environment: AbsolutePath): void {
     const slot = slotOf(holder, environment)
     slot.pending = undefined
-    if (slot.grant) end(slot, 'revoked', slot.grant.level)
+    let fromGrant: Slot['ended']
+    if (slot.grant) {
+      end(slot, 'revoked', slot.grant.level)
+      fromGrant = slot.ended
+    }
     const preGranted = preGrantOf(holder, environment)
-    if (!preGranted) return
+    if (!preGranted) {
+      if (!fromGrant) changed()
+      return
+    }
     slot.preGrantRevoked = true
     parts.writePreGrant?.(slot.environment, holder, undefined)
     end(slot, 'revoked', preGranted.level)
+    if (fromGrant && covers(fromGrant.level, preGranted.level)) slot.ended = fromGrant
   }
 
   /**
@@ -280,7 +292,9 @@ export function createAccessRegister(parts: AccessRegisterParts) {
 
     /** „Alle beenden“: jeder laufende Zugriff in der Umgebung, auch vorab erteilte. */
     revokeAllIn(environment: AbsolutePath): void {
+      for (const slot of slots) if (sameFolder(slot.environment, environment, platform)) slot.pending = undefined
       for (const { holder } of overview(environment).grants) revoke(holder, environment)
+      changed()
     },
 
     overview,

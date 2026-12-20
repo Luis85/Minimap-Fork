@@ -237,6 +237,17 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
       expect(events.names()).toHaveLength(1)
     })
 
+    it('Widerruf von vorab „Ansicht“ und erteiltem „Sehen“: das Ende hält „Sehen“, Sehen fragt nicht neu an', () => {
+      preGranted = { '/u': { 'client:codex-1': 'view' } }
+      const access = register()
+      access.grant(client, U, 'see')
+      access.revoke(client, U)
+      const before = events.names().length
+      expect(ask(access, codex(), 'see')).toEqual({ reason: 'access-revoked', askable: false })
+      expect(events.names()).toHaveLength(before)
+      expect(access.overview(U).requests).toEqual([])
+    })
+
     it('endAllOf beendet auch vorab erteilte', () => {
       preGranted = { '/v': { 'client:codex-1': 'view' } }
       const access = register()
@@ -363,6 +374,21 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
       expect(access.overview(U).grants).toEqual([])
       expect(access.overview(V).grants).toHaveLength(1)
       expect(written).toEqual([['/u', 'minimap', undefined]])
+    })
+
+    it('Beenden und Alle beenden melden auch, wenn nur eine offene Anfrage wegfällt; Alle beenden nimmt die Anfragen', () => {
+      const access = register()
+      ask(access, codex())
+      access.onChange(() => changes++)
+      access.revoke(client, U)
+      expect(changes).toBe(1)
+      expect(access.overview(U).requests).toEqual([])
+      const all = register()
+      ask(all, codex())
+      all.onChange(() => changes++)
+      all.revokeAllIn(U)
+      expect(changes).toBe(2)
+      expect(all.overview(U).requests).toEqual([])
     })
 
     it('onChange hört Anfrage, Erteilen, Ablehnen, Ende nach Frist und vorab erteiltem Zugriff; abgemeldet nichts mehr', () => {
