@@ -20,13 +20,13 @@ import { createReviewBoard, wireReviews } from './wire-reviews'
 import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
 import { createQuit, runningShells } from '../quit'
-import { createSessions, sessionActions } from '../sessions'
 import { composeContributions } from './contribution-parts'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { composeMcpEndpoint } from './mcp-endpoint-parts'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
+import { wireSessions } from './session-wiring'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
 import { createLayoutStore, createLeave, createRightSidebarStore, createWorkspaceLibrary } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
@@ -233,41 +233,23 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { git, internals: gitInternals } = own(gitService)
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(git.worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
-  const sessions = createSessions({
-    enabled: () => providers.agents().some(({ id }) => preferences.active(id)),
-    platform,
-    cli,
-    data: claudeData,
-    appData,
-    registry,
-    isAttached: terminals.isAttached,
-    onAttachmentsChanged: terminals.onAttachmentsChanged,
-    sessionCleared: terminals.clearedTerminal,
-    events,
-    isStopping: terminals.isStopping,
-    recentEnvironments: opener.recentEnvironments,
-    pluginSessions: contributions.ownSessions,
-    nativeClaudeIds: () => nativeSessions.claudeIds(),
-    worktreeRootsOf: git.worktrees.rootsOf,
-    removedWorktreesOf: git.worktrees.removedOf,
-    sessionCwdsChanged: git.worktrees.sessionsChanged,
-    onFocus: (listener) => shell.on('browser-window-focus', listener),
-    log
-  })
+  // Sessions und ihre Aktionen; Terminals und Worktrees nehmen beide aus demselben Behälter.
+  const { sessions, actions } = wireSessions(
+    { platform, cli, data: claudeData, terminals, worktrees: git.worktrees },
+    {
+      enabled: () => providers.agents().some(({ id }) => preferences.active(id)),
+      appData,
+      registry,
+      events,
+      recentEnvironments: opener.recentEnvironments,
+      pluginSessions: contributions.ownSessions,
+      nativeClaudeIds: () => nativeSessions.claudeIds(),
+      onFocus: (listener) => shell.on('browser-window-focus', listener),
+      log
+    },
+    { files, dialog, scopeOf, wake: studioTool.wake, directTerminalOf: session.directTerminalOf }
+  )
   own(sessions)
-  // Die Bündel für Fortsetzen, Beenden, Umbenennen und Archivieren baut das Modul Sessions.
-  const actions = sessionActions(sessions, {
-    platform,
-    cli,
-    data: claudeData,
-    files,
-    dialog,
-    scopeOf,
-    terminals,
-    worktrees: git.worktrees,
-    wake: studioTool.wake,
-    directTerminalOf: session.directTerminalOf
-  })
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
   const nativeSessions = own(chats.nativeRegistry(chat, appData, git.nativeFolders, parts, ownership, sessions))
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
