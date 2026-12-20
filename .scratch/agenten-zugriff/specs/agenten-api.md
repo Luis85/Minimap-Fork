@@ -206,6 +206,7 @@ $ echo $?
 | 5 | Mit Agenten sprechen | `agents.*`, `chats.*` | geht in der Inbox auf (12 Werkzeuge heute) |
 | 6 | Erweiterungen bauen | `extensions.*` | heute eigener Server `extensions` |
 | 7 | Arbeit anstoßen | `sessions.start` | Zugang über `nextAccess`, nie zweiter Schreiber |
+| 8 | Workflows entwerfen | `workflows.list`, `show`, `validate`, `render`, `workflows.draft.create`, `change`, `discard` | `needsApp: false`, Entwürfe unter `.minimap/workflows/`, Basisrevision (`revision-changed`); Entwurf in `.scratch/workflows/specs/workflows-mit-agenten-entwerfen.md` (PR #276); Zugriff ohne App offen |
 
 Ob die bestehenden Server `extensions` und `inbox` in den Server `minimap` aufgehen, ist Entscheidung D6.
 
