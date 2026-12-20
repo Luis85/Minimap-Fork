@@ -8,7 +8,9 @@
  * Die Prüftab-Freigabe (design-studio/20, Spike 06 §3.5) hängt an einem
  * eingelösten Grant mit offener Verbindung: Umfang und Ablauf (höchstens 15
  * Minuten), erneuerbar ohne Neustart. Prüftab-Werkzeuge brauchen sie,
- * `report_result` nicht. Endet die Identität (Widerruf, neuer Start, die
+ * `report_result` nicht. Jede Freigabe hat eine eigene Nummer (`serial`): Ein
+ * Schritt bleibt an die Freigabe gebunden, unter der er begann, und erbt keine
+ * neue (agent-driven-interactions/62). Endet die Identität (Widerruf, neuer Start, die
  * Verbindung bricht ab), endet die Freigabe mit ihr.
  *
  * Die Werkzeuge des Dev-Browsers (agent-driven-interactions/61) brauchen dieselbe Identität, aber keine
@@ -66,6 +68,8 @@ type Answer = { ok: true; result?: unknown } | { reason: StudioRefusal }
 
 /** Eine Prüftab-Freigabe auf einem Grant; eine beendete bleibt mit ihrem Ende stehen. */
 interface ToolApproval {
+  /** Die Nummer dieser Freigabe; eine neue Freigabe desselben Grants hat eine andere. */
+  serial: number
   scope: CheckScope
   expiresAt: number
   state: 'active' | 'ended'
@@ -82,7 +86,9 @@ export interface ToolGatewayParts {
   /** `report_result` nach allen Prüfungen der Identität. */
   report(grant: ToolGrant & { session: SessionId }, input: ReportResultInput): Promise<Answer>
   /** Ein Prüftab-Werkzeug nach allen Prüfungen von Identität und Freigabe. */
-  check?: ((grant: ToolGrant & { session: SessionId }, tool: CheckTool, input: unknown) => Promise<Answer>) | undefined
+  check?:
+    | ((grant: ToolGrant & { session: SessionId }, tool: CheckTool, input: unknown, serial: number) => Promise<Answer>)
+    | undefined
   /** Ein Werkzeug des Dev-Browsers nach allen Prüfungen der Identität; ohne Freigabe (61). */
   dev?:
     | ((grant: ToolGrant & { session: SessionId }, tool: DevTool, input: DevInput<DevTool>) => Promise<Answer>)
@@ -105,6 +111,7 @@ export function createToolGateway(parts: ToolGatewayParts) {
   /** Die Prüftab-Freigabe je Grant. */
   const approvals = new Map<string, ToolApproval>()
   let counter = 0
+  let serials = 0
 
   function endApproval(grant: ToolGrant, end: ApprovalEnd): void {
     const approval = approvals.get(grant.id)
@@ -132,6 +139,13 @@ export function createToolGateway(parts: ToolGatewayParts) {
     if (!approval) return 'no-approval'
     if (approval.state === 'ended') return approval.end === 'expired' ? 'approval-expired' : 'approval-revoked'
     return scopeAllows(approval.scope, tool) ? undefined : 'outside-scope'
+  }
+
+  /** Was gegen einen Schritt unter der Freigabe `serial` spricht: Identität, Freigabe, Umfang, eine neuere Freigabe. */
+  function stepRefusal(grant: ToolGrant, tool: CheckTool, serial: number): StudioRefusal | undefined {
+    const refused = check(grant) ?? approvalRefusal(grant, tool)
+    if (refused) return refused
+    return approvals.get(grant.id)?.serial === serial ? undefined : 'approval-revoked'
   }
 
   function check(grant: ToolGrant): StudioRefusal | undefined {
@@ -184,28 +198,35 @@ export function createToolGateway(parts: ToolGatewayParts) {
     return parts.report({ ...grant, session }, read.output)
   }
 
+  /** Die Session des Grants, wenn die genannte (nur abgeglichen) und die `ppid` zu ihr passen; sonst nichts. */
+  async function sessionOf(grant: ToolGrant, claimed: string | undefined): Promise<SessionId | undefined> {
+    const { session } = grant
+    if (!session || (claimed !== undefined && claimed !== session)) return undefined
+    return (await plausible(grant, session)) ? session : undefined
+  }
+
   /** Ein Prüftab-Werkzeug: Freigabe, Umfang, Eingabe, Session; dann der Prüftab selbst. */
   async function callCheck(tool: CheckTool, input: unknown, grant: ToolGrant): Promise<Answer> {
     const refused = approvalRefusal(grant, tool)
     if (refused) return { reason: refused }
+    // Die Freigabe, unter der dieser Schritt beginnt; eine spätere trägt ihn nicht.
+    const serial = approvals.get(grant.id)?.serial ?? 0
     const read = v.safeParse(checkInputSchemas[tool], input)
     if (!read.success) return { reason: 'invalid' }
-    const { session } = grant
-    if (!session || (read.output.sessionId !== undefined && read.output.sessionId !== session))
-      return { reason: 'foreign-session' }
-    if (!(await plausible(grant, session))) return { reason: 'foreign-session' }
+    const session = await sessionOf(grant, read.output.sessionId)
+    if (!session) return { reason: 'foreign-session' }
+    const late = stepRefusal(grant, tool, serial)
+    if (late) return { reason: late }
     if (!parts.check) return { reason: 'no-check-tab' }
-    return parts.check({ ...grant, session }, tool, read.output)
+    return parts.check({ ...grant, session }, tool, read.output, serial)
   }
 
   /** Ein Werkzeug des Dev-Browsers: Eingabe und Session wie beim Prüftab, aber ohne Freigabe. */
   async function callDev(tool: DevTool, input: unknown, grant: ToolGrant): Promise<Answer> {
     const read = v.safeParse(devInputSchemas[tool], input)
     if (!read.success) return { reason: 'invalid' }
-    const { session } = grant
-    if (!session || (read.output.sessionId !== undefined && read.output.sessionId !== session))
-      return { reason: 'foreign-session' }
-    if (!(await plausible(grant, session))) return { reason: 'foreign-session' }
+    const session = await sessionOf(grant, read.output.sessionId)
+    if (!session) return { reason: 'foreign-session' }
     if (!parts.dev) return { reason: 'unknown-tool' }
     return parts.dev({ ...grant, session }, tool, read.output)
   }
@@ -287,6 +308,7 @@ export function createToolGateway(parts: ToolGatewayParts) {
       if (refused) return { reason: refused }
       if (grant.state !== 'bound' || !grant.session || (open.get(id) ?? 0) <= 0) return { reason: 'not-bound' }
       const approval: ToolApproval = {
+        serial: ++serials,
         scope,
         expiresAt: parts.now() + Math.min(Math.max(duration, 0), APPROVAL_MAX_MS),
         state: 'active'
@@ -305,10 +327,17 @@ export function createToolGateway(parts: ToolGatewayParts) {
       const approval = grant && approvalOf(grant)
       return approval && { ...approval }
     },
-    /** Direkt vor jeder Eingabe in den Prüftab: trägt die Freigabe dieses Werkzeug noch? */
-    allows(id: string, tool: CheckTool): boolean {
+    /** Direkt vor jeder Eingabe in den Prüftab: trägt die Freigabe dieses Werkzeug noch (mit `serial`: genau diese)? */
+    allows(id: string, tool: CheckTool, serial?: number): boolean {
       const grant = byId.get(id)
-      return !!grant && !check(grant) && approvalRefusal(grant, tool) === undefined
+      if (!grant) return false
+      if (serial !== undefined) return stepRefusal(grant, tool, serial) === undefined
+      return !check(grant) && approvalRefusal(grant, tool) === undefined
+    },
+    /** Warum ein Schritt unter der Freigabe `serial` nicht mehr gilt, vor Eingabe und vor Rückgabe; sonst nichts. */
+    stepRefusal(id: string, tool: CheckTool, serial: number): StudioRefusal | undefined {
+      const grant = byId.get(id)
+      return grant ? stepRefusal(grant, tool, serial) : 'not-bound'
     },
     /**
      * Ob der Grant jetzt trägt: ausgegeben und in der Frist, oder eingelöst mit

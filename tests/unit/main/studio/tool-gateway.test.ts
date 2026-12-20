@@ -142,6 +142,10 @@ describe('Gateway des Studio-Werkzeugs (Spike 06, negative.mjs)', () => {
       'check_capture',
       'check_open',
       'check_click',
+      'check_fill',
+      'check_select',
+      'check_scroll',
+      'dev_resize',
       'open_dev_browser',
       'dev_status',
       'dev_close'
