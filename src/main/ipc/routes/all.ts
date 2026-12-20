@@ -40,6 +40,7 @@ import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeAgentAccess } from './agent-access'
 import { routeClientTokens } from './client-tokens'
+import { routeEnvironmentFile } from './environment-file'
 import { routeMcpProject } from './mcp-project'
 import { routeSetup } from './setup'
 import { routeStudioAreas } from './studio-areas'
@@ -245,6 +246,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeAgentAccess(router, parts.agentAccess, registry),
       routeClientTokens(router, parts.clientTokens, registry, parts.platform.id),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
+      routeEnvironmentFile(router, { environmentFile: parts.environmentFile, registry }),
       routeRecent(router, appData, files, registry, log),
       ...routeWorkContextAreas(router, parts),
       routeAutopilot(router, parts.autopilot, registry),

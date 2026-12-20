@@ -30,6 +30,19 @@ function generalEntries(t: Messages): SettingEntry[] {
   ]
 }
 
+/** Ordner: die Felder von ENVIRONMENT.md (ADR 0038). */
+function environmentEntries(t: Messages): SettingEntry[] {
+  const words = t.environmentFile
+  return [
+    { label: 'ENVIRONMENT.md', section: 'environment-file', setting: 'environment-file' },
+    ...each(['name', 'docs', 'backlog', 'setup'] as const, (key) => ({
+      label: words.fields[key],
+      section: 'environment-file',
+      setting: 'environment-file'
+    }))
+  ]
+}
+
 function documentEntries(t: Messages): SettingEntry[] {
   const reader = t.files.reader
   const history = t.files.history
@@ -133,6 +146,7 @@ export function settingEntries(t: Messages): SettingEntry[] {
   return [
     ...generalEntries(t),
     ...documentEntries(t),
+    ...environmentEntries(t),
     ...providerEntries(t),
     ...inboxEntries(t),
     ...folderEntries(t),

@@ -53,7 +53,8 @@ const valueOf = <T>(reply: { value: T } | object): T => {
   return reply.value
 }
 
-describe('Struktur und Vorlagen im Bestand (Ticket 54)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Struktur und Vorlagen im Bestand (Ticket 54)', { timeout: 30_000 }, () => {
   let directory: string
   let path: string
   beforeEach(async () => {

@@ -44,6 +44,7 @@ import { workspace } from './workspace'
 import { search } from './search'
 import { keyOverview } from './key-overview'
 import { workContextsEn } from './work-context-catalog'
+import { environmentFile } from './environment-file'
 import { mcpServer } from './mcp-server'
 import { agentAccess } from './agent-access'
 import { clientTokens } from './client-tokens'
@@ -106,6 +107,7 @@ export const en: Messages = {
   studio,
   search,
   keyOverview,
+  environmentFile,
   mcpServer,
   agentAccess,
   clientTokens,

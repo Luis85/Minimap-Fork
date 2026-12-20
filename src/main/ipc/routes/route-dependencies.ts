@@ -10,7 +10,7 @@ import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../.
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
-import type { EnvironmentOpener } from '../../environment'
+import type { EnvironmentFile, EnvironmentOpener } from '../../environment'
 import type { AppData } from '../../ports/app-data'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
@@ -150,6 +150,8 @@ export interface RouteDependencies extends ImportSources, AgentAccessDependencie
   preferences: ProviderPreferencesPort
   list: Sessions
   opener: EnvironmentOpener
+  /** `ENVIRONMENT.md` je Fenster (ADR 0038). */
+  environmentFile: EnvironmentFile
   language: AppLanguage
   claudeReady: ClaudeReady
   /** Die Einstellungen der App (app-rahmen/50). */

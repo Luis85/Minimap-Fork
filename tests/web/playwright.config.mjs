@@ -5,7 +5,12 @@
 import { join } from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
 
-const url = 'http://127.0.0.1:5174'
+// `MINIMAP_WEB_PORT`: ein anderer Port als 5174, etwa wenn ein anderer Worktree dort schon `dev:web` laufen hat. Ein
+// laufender Server auf dem Port wird übernommen (`reuseExistingServer`): Läuft dort der Stand eines anderen Worktrees,
+// prüften die Fälle dessen Code.
+const port = process.env.MINIMAP_WEB_PORT ?? '5174'
+if (!/^\d{2,5}$/.test(port)) throw new Error(`MINIMAP_WEB_PORT muss eine Portnummer sein, nicht „${port}“.`)
+const url = `http://127.0.0.1:${port}`
 
 export default defineConfig({
   testDir: import.meta.dirname,
@@ -23,5 +28,5 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } }
   ],
-  webServer: { command: 'npm run dev:web', url, reuseExistingServer: true, timeout: 60_000 }
+  webServer: { command: `npm run dev:web -- --port ${port}`, url, reuseExistingServer: true, timeout: 60_000 }
 })
