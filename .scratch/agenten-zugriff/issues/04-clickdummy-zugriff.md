@@ -18,3 +18,5 @@
   - Prüfung: critical · Abnahme des Nutzers im Ticket vermerkt · manual
 
 ## Comments
+
+- 2026-12-20 Clickdummy gebaut (Werkbank): [`prototype/zugriff/`](../prototype/zugriff/README.md), echtes Fenster (`App.vue`) mit fünf Entwürfen: Anfrage „Zugriff erteilen“ unten rechts (Aufrufer, Ordner, Zeit des Verbindens, Stufe, Frist 15 Min./1 Std./Bis zum Beenden, Erteilen/Ablehnen; eine Anfrage zur Zeit mit „1 von n“), Wort in der Statusleiste („Codex sieht mit“, „Minimap steuert +2“, „Codex fragt an“), Liste mit „Beenden“ und „Alle beenden“, Abschnitt *Zugriff* in Einstellungen › MCP-Server (Aktiv, Vorab erteilt je Minimap-Agent und Client), Vorschlag „Codex möchte öffnen: Feature Backlog“ mit „Öffnen“ bei Fokus im Composer. Zustände `#anfrage`, `#status`, `#liste`, `#einstellungen`, `#vorschlag`, `#kein-zugriff`; Randfälle mehrere Anfragen, lange Namen, Rahmen beim Steuern; Lastdaten zwölf Zugriffe. Statisch: `npm run clickdummy:build -- agenten-zugriff/zugriff` schreibt `prototype/zugriff/dist/clickdummy.html` (nicht im Repo, rund 27 MB). `impeccable detect` ohne Befund; Abnahme durch den Nutzer steht aus.
