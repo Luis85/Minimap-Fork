@@ -14,4 +14,5 @@ export { createDocumentAdoption, type DocumentAdoption } from './document-adopti
 export { createVersionHistory, type VersionHistory } from './version-history'
 export { createInteractionHandover, type InteractionHandover } from './handover'
 export { createStudioExchange, type StudioExchange } from './studio-exchange'
+export { createReportFollowUp, type ReportFollowUp } from './report-followup'
 export { createWorkflowDecisions } from './workflow-decisions'

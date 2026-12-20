@@ -30,6 +30,18 @@ describe('report: Form und Fachregeln', () => {
     expect(open().content['checks']).toHaveLength(4)
   })
 
+  // Ticket 31: erneut geprüfte Befunde eines früheren Stands und das Ticket des Folgeauftrags.
+  it('liest erneut geprüfte Befunde und ein Ticket unter issues/ und zeigt beides im Rahmen', () => {
+    const content = {
+      ...report.short.content,
+      checks: [{ id: 'start', requirement: 'Start', test: 'request.test.ts', result: 'passed' }],
+      rechecked: [{ id: 'old', check: 'start' }, { id: 'gone' }],
+      ticket: '.scratch/mcp/issues/62-folgeauftrag.md'
+    }
+    const frame = quickFrameOf(content)!
+    expect(frame.report).toMatchObject({ rechecked: content.rechecked, ticket: content.ticket })
+  })
+
   it.each(report.invalid.map((row) => [row.name, row] as const))('weist ab: %s', (_name, row) => {
     const refused = readCreateRequest({ requestKey: 'k1', content: row.content })
     expect(refused).toEqual({ reason: 'invalid_input', path: row.path, rule: row.rule })

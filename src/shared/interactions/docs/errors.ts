@@ -92,7 +92,16 @@ export const QUICK_ERRORS: Readonly<Record<QuickTypeName, readonly QuickError[]>
     { path: '/content/findings/<i>/id', rule: 'unique_ids', when: 'two findings share an id' },
     { path: '/content/checks/<i>/id', rule: 'unique_ids', when: 'two checks share an id' },
     { path: '/content/checks/<i>/test', rule: 'required', when: 'check result without a named test' },
-    { path: '/content/checks/<i>/findingIds/<i>', rule: 'known_option', when: 'check names an unknown finding' }
+    { path: '/content/checks/<i>/findingIds/<i>', rule: 'known_option', when: 'check names an unknown finding' },
+    // Ticket 31: erneut geprüfte Befunde eines früheren Stands und das Ticket des Folgeauftrags.
+    { path: '/content/rechecked/<i>/id', rule: 'unique_ids', when: 'rechecked names a finding twice' },
+    { path: '/content/rechecked/<i>/id', rule: 'invalid_value', when: 'rechecked finding is still listed in findings' },
+    { path: '/content/rechecked/<i>/check', rule: 'known_option', when: 'rechecked names an unknown check' },
+    {
+      path: '/content/ticket',
+      rule: 'invalid_value',
+      when: 'ticket is not a numbered file under issues/ or lies under agent configuration'
+    }
   ],
   // Ticket 55: Datenmodell und Migrationsvorschlag; Inhalt beim Anlegen, Antwort im Ereignis.
   database: [

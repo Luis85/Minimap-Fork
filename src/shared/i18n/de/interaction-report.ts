@@ -45,7 +45,52 @@ export const interactionReport = {
     not_run: 'Nicht gelaufen',
     untested: 'Kein Test'
   },
-  requirementState: { checked: 'Geprüft', unchecked: 'Ungeprüft' }
+  requirementState: { checked: 'Geprüft', unchecked: 'Ungeprüft' },
+  /** Vergleich zweier Stände (Ticket 31): je Befund genau ein Zustand, der Prüfumfang je Unterschied. */
+  compare: {
+    title: 'Vergleich',
+    with: 'Vergleichen mit',
+    none: 'Keine frühere Fassung',
+    version: (version: number) => `Version ${version}`,
+    loading: 'Vergleich wird berechnet',
+    states: (earlier: string, later: string) => `${earlier} → ${later}`,
+    state: {
+      new: 'Neu',
+      unchanged: 'Unverändert',
+      fixed: 'Nachweislich behoben',
+      not_reproducible: 'Nicht mehr nachweisbar',
+      not_rechecked: 'Nicht erneut geprüft'
+    },
+    revised: 'Überarbeitet',
+    provenBy: (check: string) => `Belegt durch ${check}`,
+    sameScope: 'Gleicher Prüfumfang',
+    scope: {
+      earlierOnly: 'Nur im früheren Stand geprüft',
+      laterOnly: 'Nur im neuen Stand geprüft',
+      ranEarlierOnly: 'Test lief nur im früheren Stand',
+      ranLaterOnly: 'Test lief nur im neuen Stand'
+    },
+    failed: 'Vergleich nicht möglich'
+  },
+  /** Auswahl für den Folgeauftrag (Ticket 31): Auswahl und Anmerkung gehören zum Befund, nicht zum Filter. */
+  pick: 'Für Ticket wählen',
+  note: 'Anmerkung',
+  shareNote: 'Anmerkung ins Ticket',
+  picked: (count: number, hidden: number) =>
+    hidden === 0 ? `${count} gewählt` : `${count} gewählt · ${hidden} ausgeblendet`,
+  ticket: 'Folgeauftrag',
+  ticketReview: 'Ticketentwurf prüfen',
+  ticketNone: 'Kein Befund gewählt',
+  /** Der Abschnitt im Ticket; nur Text, den die App selbst schreibt. */
+  record: {
+    heading: (title: string) => `Folgeauftrag aus Bericht „${title}“`,
+    origin: (version: number, revision: string) => `Aus Version ${version}, Stand ${revision}`,
+    revision: (revision: string) => `Stand ${revision}`,
+    source: (source: string) => `Quelle: ${source}`,
+    unverified: 'Ungeprüft, ohne Beleg',
+    next: (text: string) => `Nächster Schritt: ${text}`,
+    note: (text: string) => `Anmerkung: ${text}`
+  }
 }
 
 export type InteractionReportMessages = typeof interactionReport

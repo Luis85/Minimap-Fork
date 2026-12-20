@@ -27,6 +27,8 @@ import type { LinkTarget } from '../../shared/interactions/links'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import { grillingAnswersOf } from '../../shared/interactions/quick/grilling'
 import { grillingRecordOf, grillingValuesOf, type RecordWords } from '../../shared/interactions/quick/grilling-summary'
+import type { TicketWords } from '../../shared/interactions/report-ticket'
+import { reportDraft } from './report-draft'
 
 export type DraftRefusal = Refusal<'unsupported' | 'conflict' | 'unauthorized' | 'unavailable'>
 
@@ -39,6 +41,8 @@ export interface PlacedDraft {
 /** Was eine Quelle braucht, um ihren Entwurf zu bauen. */
 interface DraftWords {
   record: RecordWords
+  /** Die Wörter des Folgeauftrags aus einem Bericht (Ticket 31). */
+  report?: TicketWords
 }
 
 /**
@@ -73,7 +77,7 @@ const grillingDraft: DraftSource = (interaction, version, words, target) => {
   return { kind, path: document.path, key, lines: grillingRecordOf(frame, answers, words.record) }
 }
 
-const DRAFT_SOURCES: readonly DraftSource[] = [grillingDraft]
+const DRAFT_SOURCES: readonly DraftSource[] = [grillingDraft, reportDraft]
 
 /** Das Ziel noch einmal gegen Art und Sperrliste. */
 function targetProblem(draft: DocumentDraft): DraftRefusal | undefined {
