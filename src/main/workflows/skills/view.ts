@@ -120,6 +120,7 @@ async function targetView(context: Context, target: SkillTarget): Promise<Target
   const status = skillInstallState({
     workflowId: request.id,
     version: request.version,
+    target,
     folder,
     derived,
     read,

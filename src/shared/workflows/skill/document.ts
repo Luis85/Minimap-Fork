@@ -82,6 +82,11 @@ function withoutOwnLines(text: string): string {
   return ['---', ...head, '---', ''].join('\n') + split.rest
 }
 
+/** Die Zeile `disable-model-invocation` in der Frontmatter einer `SKILL.md`, wie sie dasteht; sonst `undefined`. */
+export function disableLine(skillMd: string): string | undefined {
+  return splitFrontmatter(normalised(skillMd))?.head.find((line) => DISABLE_LINE.test(line))
+}
+
 /** Der Fingerabdruck, den eine `SKILL.md` in ihrer Frontmatter trägt. */
 export function storedFingerprint(skillMd: string): string | undefined {
   const split = splitFrontmatter(normalised(skillMd))

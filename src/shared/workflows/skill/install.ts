@@ -7,7 +7,7 @@
 import type { Refused } from '../../file-problem'
 import type { DiffView } from '../../git/diff-lines'
 import type { SkillError, SkillHint } from './check'
-import { normalised, SKILL_FILE, verifySkill, type SkillFile } from './document'
+import { disableLine, normalised, SKILL_FILE, verifySkill, type SkillFile } from './document'
 import { readFrontmatter } from './frontmatter'
 import type { SkillTarget } from './types'
 
@@ -67,6 +67,8 @@ export interface SkillStateInput {
   workflowId: string
   /** Die gewählte veröffentlichte Fassung. */
   version: string
+  /** Das Ziel des Ordners: nur `claude` bekommt je nach Workflow die Zeile `disable-model-invocation`. */
+  target: SkillTarget
   /** Der Ordner (Name) des Skills in diesem Ziel: der gemerkte oder der abgeleitete. */
   folder: string
   /** Der Name, den der Workflow-Name heute ergäbe (S5). */
@@ -74,6 +76,22 @@ export interface SkillStateInput {
   read: SkillFolderRead
   /** Was Minimap in den Ordner schreiben würde. */
   expected: readonly SkillFile[]
+}
+
+const disableOf = (files: readonly SkillFile[]) => {
+  const skillMd = files.find((file) => file.path === SKILL_FILE)
+  return skillMd && disableLine(skillMd.text)
+}
+
+/**
+ * Hat jemand die Zeile `disable-model-invocation` von Hand gesetzt, gelöscht oder geändert? Der
+ * Fingerabdruck übergeht sie, damit beide Ziele ihn teilen. Bei gleicher Fassung zählt die Zeile, die
+ * Minimap schriebe; bei einer anderen Fassung nur eine Zeile unter `.agents/skills/`, wo Minimap sie nie schreibt.
+ */
+function disableEdited(input: SkillStateInput, files: readonly SkillFile[], version: string | undefined): boolean {
+  const installed = disableOf(files)
+  if (version === input.version) return installed !== disableOf(input.expected)
+  return input.target === 'agents' && installed !== undefined
 }
 
 /**
@@ -88,7 +106,8 @@ export function skillInstallState(input: SkillStateInput): SkillInstallState {
   const marker = skillMd && readSkillMarker(skillMd.text)
   if (!marker) return { state: 'foreign', reason: 'unmarked' }
   if (marker.workflow !== input.workflowId) return { state: 'foreign', reason: 'other-workflow' }
-  if (!verifySkill(read.files)) return { state: 'modified', reason: 'edited' }
+  if (!verifySkill(read.files) || disableEdited(input, read.files, marker.version))
+    return { state: 'modified', reason: 'edited' }
   if (input.folder !== input.derived) return { state: 'modified', reason: 'renamed' }
   if (marker.version !== input.version) return { state: 'outdated', installed: marker.version ?? '' }
   return sameFiles(read.files, input.expected) ? { state: 'current' } : { state: 'outdated', installed: marker.version }

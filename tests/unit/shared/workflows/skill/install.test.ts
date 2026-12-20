@@ -6,12 +6,12 @@ import { describe, expect, it } from 'vitest'
 import { assembleSkill, type SkillFile } from '@src/shared/workflows/skill'
 import { readSkillMarker, skillInstallState, type SkillStateInput } from '@src/shared/workflows/skill/install'
 
-function skill(version = 'v1', name = 'review', workflow = 'wf-review'): SkillFile[] {
+function skill(version = 'v1', name = 'review', workflow = 'wf-review', disable = false): SkillFile[] {
   return assembleSkill({
     name,
     description: 'Prüft eine Änderung. Use when reviewing.',
     metadata: { 'minimap-workflow': workflow, 'minimap-version': version },
-    disableModelInvocation: false,
+    disableModelInvocation: disable,
     body: '# Review\n',
     references: [{ path: 'references/plan.md', text: '# Plan\n' }]
   })
@@ -20,6 +20,7 @@ function skill(version = 'v1', name = 'review', workflow = 'wf-review'): SkillFi
 const input = (read: SkillStateInput['read'], over: Partial<SkillStateInput> = {}): SkillStateInput => ({
   workflowId: 'wf-review',
   version: 'v1',
+  target: 'agents',
   folder: 'review',
   derived: 'review',
   read,
@@ -66,6 +67,29 @@ describe('Zustand eines Ziels', () => {
     expect(skillInstallState(input(folder(changed)))).toEqual({ state: 'modified', reason: 'edited' })
     const extra = [...skill(), { path: 'notes.md', text: 'eigene Notiz' }]
     expect(skillInstallState(input(folder(extra)))).toEqual({ state: 'modified', reason: 'edited' })
+  })
+
+  it('eine von Hand gesetzte, gelöschte oder geänderte Zeile disable-model-invocation: abweichend', () => {
+    // Die Zeile zählt nicht zum Fingerabdruck; ob sie in die Kopie gehört, entscheidet das Ziel.
+    const added = (files: SkillFile[]) =>
+      files.map((file) =>
+        file.path === 'SKILL.md'
+          ? { ...file, text: file.text.replace('\nmetadata:', '\ndisable-model-invocation: true\nmetadata:') }
+          : file
+      )
+    const edited = { state: 'modified', reason: 'edited' }
+    expect(skillInstallState(input(folder(added(skill()))))).toEqual(edited)
+    expect(skillInstallState(input(folder(added(skill('v0')))))).toEqual(edited)
+    const claude = skill('v1', 'review', 'wf-review', true)
+    const claudeInput = (files: SkillFile[]) => input(folder(files), { target: 'claude', expected: claude })
+    expect(skillInstallState(claudeInput(claude))).toEqual({ state: 'current' })
+    expect(skillInstallState(claudeInput(skill()))).toEqual(edited)
+    const changed = edit(claude, 'SKILL.md', claude[0]!.text.replace('invocation: true', 'invocation: false'))
+    expect(skillInstallState(claudeInput(changed))).toEqual(edited)
+    expect(skillInstallState(input(folder(claude), { target: 'claude', version: 'v2' }))).toEqual({
+      state: 'outdated',
+      installed: 'v1'
+    })
   })
 
   it('umbenannter Workflow: abweichend mit Grund renamed, der Name bleibt', () => {
