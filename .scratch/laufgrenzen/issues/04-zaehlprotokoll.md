@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Blocked by:** 03
+**Blocked by:** 03, 05
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 [Spec](../spec.md) · [03](03-laufende-zaehlen.md) · `src/main/autopilot/runs-store.ts`
 
@@ -14,9 +14,11 @@
 
 - [ ] Je Umgebung und Kalenderwoche stehen Summen je Ergebniswort und die Zahl der Läufe über der Schwelle (60 Minuten) in den Nutzerdaten, ohne Inhalte, Tickets oder Session-IDs.
   - Prüfung: standard · Unit-Test des Schreibens und Lesens mit Valibot-Schema · manual
-- [ ] Ein Lauf zählt genau einmal, auch wenn sein Ende später überschrieben wird (`lateReview`).
+- [ ] Ein Lauf zählt genau einmal, auch wenn sein Ende später überschrieben wird (`lateReview`). Ein Lauf mit `limit` zählt als Grenzstopp, auch wenn `lateReview` ihn danach zu *in Prüfung* macht ([05](05-zeitgrenze-fuer-autopilot-laeufe.md)).
   - Prüfung: review · Unit-Test mit nachträglicher Prüfung · manual
 - [ ] Das Protokoll hält höchstens 52 Wochen.
   - Prüfung: standard · Unit-Test · manual
 
 ## Comments
+
+- 2026-12-20, Triage: `ready-for-agent`, blockiert von [05](05-zeitgrenze-fuer-autopilot-laeufe.md), weil das Protokoll `limit-stopped` und das Feld `limit` zählt. Das Ticket übernimmt das Messen der Laufdauern, das in [01](01-grenzen-je-ebene.md) als Zählung EXP-01 vorgesehen war (Kriterium 3 dort entfällt). `lateReview` gilt nach 05 auch für `limit-stopped`; Kriterium 2 hält fest, dass der Grenzstopp über `limit` gezählt bleibt.

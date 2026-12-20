@@ -35,7 +35,7 @@ Freigegeben vom Nutzer am 2026-12-19 ([01](issues/01-grenzen-je-ebene.md)).
 
 ## Zuständigkeit
 
-Workflows behalten ihre Budgets ([workflows/14](../workflows/issues/14-lokale-rechte-kosten-und-geheimnisse.md)), Agentenaufträge ihre Grenzen ([agents-actors-and-personas/48](../agents-actors-and-personas/issues/48-auftragsgrenzen.md)), die Delegation ihr Budget je Freigabe (PR #111 (gemergt am 18. Dezember 2026)). Dieser Bereich legt die Grenzen für Autopilot- und Terminal-Sessions fest und sorgt dafür, dass alle dieselben Begriffe und Gründe zeigen. Last auf dem Rechner bleibt bei [infrastructure/27](../infrastructure/issues/27-pruefschleife-nacharbeit.md).
+Workflows behalten ihre Budgets ([workflows/14](../workflows/issues/14-lokale-rechte-kosten-und-geheimnisse.md)), Agentenaufträge ihre Grenzen ([agents-actors-and-personas/48](../agents-actors-and-personas/issues/48-auftragsgrenzen.md)), die Delegation ihr Budget je Freigabe (PR #111 (gemergt am 18. Dezember 2026)). Dieser Bereich legt die Grenzen für Autopilot- und Terminal-Sessions fest und sorgt dafür, dass alle dieselben Begriffe und Gründe zeigen. Last auf dem Rechner bleibt bei [infrastructure/27](../infrastructure/issues/27-pruefschleife-nacharbeit.md); der Autopilot prüft vor einem Start keine freie Last, die Gleichzeitigkeit (Q8) reicht ([agent-harness/09](../agent-harness/issues/09-last-auf-dem-rechner.md), 2026-12-20).
 
 ## Erste gebaute Instanz auf Ebene M: Ollama
 
@@ -53,5 +53,5 @@ Stand 19. Dezember 2026. Für Ollama führt Minimap die Schleife selbst ([ADR 00
 - [01 · Grenzen je Ebene](issues/01-grenzen-je-ebene.md)
 - [02 · Umgebung und Isolation gestarteter Sessions](issues/02-umgebung-und-isolation.md)
 - [03 · Zählen, wie unbeaufsichtigte Läufe enden](issues/03-laufende-zaehlen.md) (entschieden: Schwelle 60 Minuten, Maß ohne *Check rot*, Wort `limit-stopped`)
-- [04 · Zählprotokoll der Autopilot-Läufe](issues/04-zaehlprotokoll.md)
-- [05 · Zeitgrenze für Autopilot-Läufe](issues/05-zeitgrenze-fuer-autopilot-laeufe.md) (entschieden am 2026-12-19: nur Zeit, 120 Minuten ab Werk, Stopp nur auf *läuft*)
+- [04 · Zählprotokoll der Autopilot-Läufe](issues/04-zaehlprotokoll.md) (nach 05; übernimmt das Messen statt EXP-01)
+- [05 · Zeitgrenze für Autopilot-Läufe](issues/05-zeitgrenze-fuer-autopilot-laeufe.md) (entschieden am 2026-12-19: nur Zeit, 120 Minuten ab Werk, Stopp nur auf *läuft*; Triage am 2026-12-20: `lateReview` gilt auch für `limit-stopped`, ein `claude attach` von außen wird in v1 nicht beachtet und der Lauf trotzdem gestoppt, Rot unter „Hängengeblieben“)

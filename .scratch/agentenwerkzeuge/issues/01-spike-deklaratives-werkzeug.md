@@ -1,17 +1,21 @@
+---
+resolved_from: needs-triage
+---
+
 # 01: Spike: ein deklaratives Werkzeug hinter Minimaps Gateway
 
 **What to build:** Ein Tag Spike, Wegwerf-Code: Ein deklaratives Werkzeug mit angegebenen Rechten läuft über einen stdio-MCP-Server von Minimap nach dem Studio-Muster. Lässt es sich von einer `--bg`-Session und einer nativen Session nutzen, ohne die Konfiguration von Claude Code zu ändern, und verweigert das Gateway einen Aufruf, für den der Aufrufer kein Recht hat?
 
 **Type:** research
 
-**Status:** needs-triage
+**Status:** resolved
 
 [Spec](../spec.md) · `src/main/adapters/studio-tool/host.ts` · Story-Vorschlag STORY-04 und Experimente EXP-11, EXP-12 der Recherche ITER-01
 
 ## Abnahmekriterien
 
-- [ ] Beide Session-Arten erreichen das Werkzeug nur über Argumente beim Start (`--mcp-config`, `--allowedTools`). Weder Projekt- noch Nutzerkonfiguration von Claude Code ändern sich.
-  - Prüfung: critical · Vergleich der Konfigurationsdateien vor und nach dem Lauf · manual
+- ~~Beide Session-Arten erreichen das Werkzeug nur über Argumente beim Start (`--mcp-config`, `--allowedTools`). Weder Projekt- noch Nutzerkonfiguration von Claude Code ändern sich.~~
+  - Übertragen (Triage vom 2026-12-20): Für `--bg` belegt (Answer); der Teil für native Sessions steht in [04](04-werkzeuge-in-nativen-sessions-ohne-safe-mode.md), Kriterien 4 (Konfiguration unverändert) und 5 (echte native Session).
 - [x] Ein Aufruf ohne das passende Recht des Aufrufers wird im Hauptprozess mit einem Grund aus geschlossener Menge abgelehnt. Das wirksame Recht ist die Schnittmenge aus Werkzeug und Aufrufer.
   - Prüfung: critical · Ablehnung im Protokoll mit Grund · manual
   - Beleg: befehl · `node .scratch/agentenwerkzeuge/research/spike-01/probe.mjs` → 19/19 wie erwartet, Exit 0. Das Werkzeug hat `read:.scratch`. Ein Aufrufer mit `read:.scratch/agentenwerkzeuge` darf `.scratch/agentenwerkzeuge/notiz.md` lesen und bekommt für `.scratch/agent-harness/geheim.md` `caller-lacks-right`. Ein Aufrufer mit dem ganzen Projekt bekommt für `docs/b.md` `tool-lacks-right`. Protokoll: `research/spike-01/evidence/gateway-probe.log`. Das Gateway läuft im Treiberskript als Ersatz für den Hauptprozess, der MCP-Prozess hat keine eigenen Rechte. · ungecommittet
@@ -37,3 +41,4 @@
   3. **Kriterium 2, abgehakt.** Das Gateway lief im Treiberskript als Ersatz für den Hauptprozess, nicht in Electron. Bitte bestätigen, dass das für den Spike genügt, und `evidence/gateway-claude.log` lesen.
   4. **Anbieter und Kosten.** `real-check.mjs` ruft den Anbieter auf: drei Haiku-Läufe. `bisect-native.mjs` macht sechs kurze Haiku-Läufe.
 - 2026-12-19, Entscheidung des Nutzers zu Punkt 1: **`--safe-mode` wird für native Sessions aufgegeben**, wenn Minimap Werkzeuge mitgibt; die Rechte kommen über `--settings` mit `permissions.allow`. Das braucht eine eigene Sicherheitsprüfung. Umsetzung und Prüfung: [04](04-werkzeuge-in-nativen-sessions-ohne-safe-mode.md). **Kriterium 1 bleibt offen, bis 04 gebaut ist.**
+- 2026-12-20, Triage: geschlossen. Kriterium 1 ist nach [04](04-werkzeuge-in-nativen-sessions-ohne-safe-mode.md) übertragen (dort Kriterien 4 und 5); der Spike selbst ist fertig.

@@ -62,7 +62,7 @@ Die Tabelle ordnet zu, wer heute zuständig ist. Jeder Bereich gehört zu genau 
 | Verhaltensmodell (Regeln, Behavior Tree, GOAP) | [agents-actors-and-personas](../agents-actors-and-personas/spec.md) 49, 58 | Abgrenzung zur Schleife, siehe [02](issues/02-waehlen-statt-lenken.md) |
 | Unbeaufsichtigtes Abarbeiten | [always-on-agents](../always-on-agents/spec.md) (Autopilot, im Epic) | Grenzen über den Stopp hinaus, siehe [laufgrenzen](../laufgrenzen/spec.md) |
 | Grenzen je Lauf | Workflows: Budget je Knoten und Lauf ([workflows/14](../workflows/issues/14-lokale-rechte-kosten-und-geheimnisse.md), freigegeben); Agent-Inbox: Zustellgrenzen; Aufträge: [agents-actors-and-personas/48](../agents-actors-and-personas/issues/48-auftragsgrenzen.md); Delegation: Budget je Freigabe in PR #111 (gemergt am 18. Dezember 2026) | Autopilot und Terminal ohne Grenzen, siehe [laufgrenzen](../laufgrenzen/spec.md) |
-| Last auf dem Rechner | [infrastructure/27](../infrastructure/issues/27-pruefschleife-nacharbeit.md), `MINIMAP_TEST_WORKERS`, Ressourcenbudget in `AGENTS.md` | ob der Harness dafür zuständig ist, ist offen |
+| Last auf dem Rechner | [infrastructure/27](../infrastructure/issues/27-pruefschleife-nacharbeit.md), `MINIMAP_TEST_WORKERS`, Ressourcenbudget in `AGENTS.md` | keine: bleibt bei infrastructure/27 wie in [laufgrenzen](../laufgrenzen/spec.md#zuständigkeit); der Autopilot prüft vor einem Start keine freie Last, es reicht die Gleichzeitigkeit (Q8), entschieden am 2026-12-20 in [09](issues/09-last-auf-dem-rechner.md) |
 | Abläufe mit Menschen und Agenten | [workflows](../workflows/spec.md) 12, 14, 24 | Journal je Bereich |
 | Anbieter, Verträge, Verbrauch | [agent-providers](../agent-providers/spec.md), [native-agent-sessions](../native-agent-sessions/spec.md) | — |
 | Kontext und Gedächtnis über Sessions hinweg | native-agent-sessions M15 (Draft-PR #100) | — |
@@ -136,6 +136,6 @@ Der Begriff ist doppelt belegt: In Doku und Tests heißt die Testumgebung schon 
 - [06 · FreeHand als Anbieter über ACP](issues/06-freehand-als-anbieter.md) (nicht im Umfang)
 - [07 · Das Problem außerhalb des Teams prüfen](issues/07-problem-ausserhalb-des-teams.md)
 - [08 · Rücknahme je Turn](issues/08-ruecknahme-je-turn.md)
-- [09 · Last auf dem Rechner: Zuständigkeit](issues/09-last-auf-dem-rechner.md)
+- [09 · Last auf dem Rechner: Zuständigkeit](issues/09-last-auf-dem-rechner.md) (entschieden: bleibt bei infrastructure/27, keine Lastprüfung vor dem Start)
 
 Verwandte Bereiche im Epic: [Autopilot](../always-on-agents/spec.md), [Laufgrenzen und Isolation](../laufgrenzen/spec.md), [Werkzeuge von Agenten](../agentenwerkzeuge/spec.md), [Harness-Prüfstand](../harness-evaluation/spec.md).

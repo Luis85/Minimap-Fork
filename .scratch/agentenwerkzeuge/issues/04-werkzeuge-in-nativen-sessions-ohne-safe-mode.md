@@ -24,3 +24,5 @@ Entscheidung des Nutzers am 2026-12-19: `--safe-mode` wird für native Sessions 
   - Prüfung: review · Lauf mit Protokoll des Gateways · manual
 
 ## Comments
+
+- 2026-12-20, Triage: Dieses Ticket trägt Kriterium 1 des geschlossenen Spikes [01](01-spike-deklaratives-werkzeug.md) für native Sessions: Kriterium 4 (Konfiguration von Claude Code unverändert) und Kriterium 5 (echte native Session mit Steuerprotokoll).

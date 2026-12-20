@@ -4,7 +4,7 @@
 
 **Type:** bug
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 [laufgrenzen/02](../../laufgrenzen/issues/02-umgebung-und-isolation.md) (Kriterium 4, Entscheidung des Nutzers vom 2026-12-19: maskieren, nicht verweigern) · [Ergebnis der Recherche](../../laufgrenzen/research/umgebung/ergebnis.md)
 
@@ -20,9 +20,14 @@ Die Ausgabe wird vor dem Schreiben und vor der Anzeige maskiert, so wie Geheimni
 
 - [ ] Ein Test stellt den Fehler nach: Eine Fehlerausgabe mit einem Geheimnis kommt unmaskiert in `autopilot-runs.json` und `autopilot.json` an. Der Test besteht nach der Behebung.
   - Prüfung: standard · Unit-Test zuerst rot, dann grün · manual
-- [ ] Die Ausgabe wird mit demselben Geheimnisschutz wie bei Workflows maskiert, bevor sie in eines der beiden Protokolle geschrieben oder in der Oberfläche gezeigt wird. Der Rest der Ausgabe bleibt lesbar; Kürzung auf 64 000 Zeichen bleibt.
+- [ ] Eine neue Funktion `maskCredentials` in `src/shared/util/credentials.ts` ersetzt, was das Muster von `hasCredentials` findet (Bearer/Basic, privater Schlüssel, Zugangsdaten in einer URL, `sk-…`, `gh?_…`), dazu den Wert von Zuweisungen, deren Name auf `KEY`, `TOKEN`, `SECRET` oder `PASSWORD` endet (`*KEY=`, `*TOKEN=`, `*SECRET=`, `*PASSWORD=`). Name und Rest der Zeile bleiben lesbar. `hasCredentials` und `maskCredentials` teilen sich das Muster.
+  - Prüfung: standard · Unit-Test je Geheimnisform, auch Groß- und Kleinschreibung und Zuweisung ohne Leerzeichen · manual
+- [ ] Die Ausgabe wird mit `maskCredentials` maskiert, bevor sie in eines der beiden Protokolle geschrieben oder in der Oberfläche gezeigt wird (an `keptOutput`, `src/shared/autopilot/unattended-start.ts:260`, oder an der Stelle, an der beide Schreibwege zusammenlaufen, `failureFacts` `:136`). Der Rest der Ausgabe bleibt lesbar; Kürzung auf 64 000 Zeichen bleibt.
   - Prüfung: review · Fundstelle im Code und Gegenprobe mit mehreren Geheimnisformen · manual
-- [ ] Bereits geschriebene Verläufe werden beim Lesen nicht unmaskiert angezeigt, oder die Ausnahme ist vermerkt.
-  - Prüfung: review · Test mit altem Verlauf oder Vermerk im Ticket · manual
+- [ ] Bereits geschriebene Verläufe werden beim Lesen maskiert: `output` aus `autopilot-runs.json` und `autopilot.json` geht beim Lesen durch `maskCredentials` (Leseschema `storedFailureFacts`, `src/shared/autopilot/unattended-start.ts:168`, genutzt in `runs.ts:85` und `watch.ts:92`).
+  - Prüfung: review · Unit-Test mit altem Verlauf und altem Gedächtnis, die ein Geheimnis im Klartext tragen · manual
 
 ## Comments
+
+- 2026-12-20, Triage: `ready-for-agent`. Entschieden: Maskiert wird mit dem vorhandenen Muster von `hasCredentials` (`src/shared/util/credentials.ts`), erweitert um Zuweisungen `*KEY=`, `*TOKEN=`, `*SECRET=`, `*PASSWORD=`, als neue gemeinsame Funktion `maskCredentials`; angewandt vor dem Schreiben (`keptOutput`) und beim Lesen alter Verläufe. Kriterien 2 und 3 entsprechend gefasst, Kriterium 2 neu.
+- 2026-12-20, Triage: Fundstellen im Code von PR #115 geprüft. Abweichend von „Was passiert“: `keptOutput` steht in `unattended-start.ts:259–261`, `startedRun` in `runs.ts:130–151`; `storedFailureFacts` ist kein Teil von `watch.ts`, sondern das Leseschema in `unattended-start.ts:168`, das `watch.ts:92` (Gedächtnis, `failedStartOf` `:102–107`) und `runs.ts:85` (Verlauf) einbinden. Beide Schreibwege laufen über `failureFacts` (`unattended-start.ts:136`, aufgerufen in `runs.ts:148` und `watch.ts:344`). `hasCredentials` erkennt heute keine Zuweisungen wie `API_KEY=…`. Hinweis, nicht entschieden: `affected` (bis 50 Befehle zu je 4 096 Zeichen) wird ebenso gespeichert und kann Geheimnisse in Befehlszeilen tragen.

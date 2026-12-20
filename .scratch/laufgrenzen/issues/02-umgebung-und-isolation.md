@@ -4,7 +4,9 @@
 
 **Type:** research
 
-**Status:** needs-triage
+**Blocked by:** always-on-agents/18
+
+**Status:** needs-triage — schließt nach always-on-agents/18
 
 [Spec](../spec.md) · [security](../../security/spec.md) · [terminal](../../terminal/spec.md) · [worktree-management](../../worktree-management/spec.md)
 
@@ -16,10 +18,11 @@
 - [x] Ein Vorschlag für einen Filter, nach dem Vorbild von `shell_environment_policy` in FreeHand, ist bewertet. Die Bewertung zeigt, welche bestehenden Abläufe er bricht, etwa die Anmeldung beim Anbieter oder `gh`.
   - Prüfung: review · Gegenprobe an Autopilot und nativer Session · manual
   - Beleg: manuell · [Ergebnis](../research/umgebung/ergebnis.md) Abschnitt 3, gegengeprüft an `claude --bg` des Autopiloten (`win32.ts:66`, `unix.ts:152-158`), nativer Claude-Session (`claude-print-process.ts:8-51`) und nativem Codex (`codex/process.ts:11-36`)
-- [ ] Ein Probelauf mit einer Allowlist von Umgebungsvariablen deckt Anmeldung beim Anbieter, `gh` und Setup-Skripte ab, auf jeder Plattform (Experiment EXP-08 der Recherche). Native Claude- und Codex-Sessions filtern schon heute; Terminal- und Autopilot-Sessions erben alles.
-  - Prüfung: critical · Probelauf je Plattform, Liste nur mit Namen · manual
+- ~~Ein Probelauf mit einer Allowlist von Umgebungsvariablen deckt Anmeldung beim Anbieter, `gh` und Setup-Skripte ab, auf jeder Plattform (Experiment EXP-08 der Recherche). Native Claude- und Codex-Sessions filtern schon heute; Terminal- und Autopilot-Sessions erben alles.~~
+  - Entfällt (Triage vom 2026-12-20): Es gibt vorerst keinen Filter für Autopilot und Always-on, also auch keinen Probelauf. Die konkreten Lecks schließt [security/11](../../security/issues/11-umgebung-gestarteter-sessions-zwei-lecks.md).
 - [ ] Fehlerausgaben im Laufprotokoll des Autopiloten (`autopilot-runs.json`, bis 64 000 Zeichen) laufen durch denselben Geheimnisschutz wie bei Workflows.
   - Prüfung: review · Fundstelle im Code und Gegenprobe · manual
+  - Abgehakt, sobald [always-on-agents/18](../../always-on-agents/issues/18-geheimnisse-in-der-fehlerausgabe-des-autopiloten.md) behoben ist (Maskieren mit `maskCredentials`).
 - [x] Optionen für eine abgeschottete Ausführung sind mit Aufwand je Plattform verglichen: Container, WSL oder ein eigenes Benutzerkonto. Die Empfehlung kann auch „nicht nötig“ sein.
   - Prüfung: standard · Empfehlung mit Grund · manual
   - Beleg: manuell · [Ergebnis](../research/umgebung/ergebnis.md) Abschnitt 5, Empfehlung „nicht nötig“ mit Grund und Auslöser, Aufwand geschätzt
@@ -42,6 +45,7 @@
   - Den `PATH` liest `platform.shellVariables(['PATH'])` (`src/main/app/host-parts.ts:230`): unter macOS und Linux aus der interaktiven Login-Shell (`-l -i -c`, `src/main/adapters/platform/unix.ts:42`, `:197`), unter Windows aus `process.env` (`win32.ts:319–325`). Scheitert das Lesen, bleibt der `PATH` des Prozesses.
   - **Sonst nichts aus `process.env`:** kein `MINIMAP_MCP_TOKEN`, keine Anmeldevariablen wie `ANTHROPIC_API_KEY` oder `GH_TOKEN`, keine Kennungen anderer Sessions. Ein Geheimnis erreicht den Server nur, wenn der Nutzer es selbst als `env`-Zeile einträgt. HTTP-Server bekommen keine Umgebung, Minimap sendet keine Kopfzeilen.
   - Die Werkzeug-Freigabe hängt am Eintrag samt Umgebung (G35, `src/shared/sessions/native-grants.ts:9`). Arbeitsordner ist `cwd` der Session (`client.ts:50`); begrenzt auf ihn ist der Server nicht (G38).
+- 2026-12-20, Triage: Entschieden: Keine Denylist der Umgebung für Autopilot und Always-on, jetzt nicht; der Vorschlag aus der Answer ist zurückgestellt. [security/11](../../security/issues/11-umgebung-gestarteter-sessions-zwei-lecks.md) schließt die konkreten Lecks. Kriterium 3 (Probelauf je Plattform) entfällt damit. Blockiert von [always-on-agents/18](../../always-on-agents/issues/18-geheimnisse-in-der-fehlerausgabe-des-autopiloten.md): Offen ist nur noch Kriterium 4, und das hakt die Behebung von 18 ab. Hier ist nichts mehr zu bauen, darum bleibt der Status `needs-triage` (nicht `ready-for-agent`) mit dem Vermerk „schließt nach 18“; zu schließen, sobald 18 behoben ist.
 
 ## Answer
 

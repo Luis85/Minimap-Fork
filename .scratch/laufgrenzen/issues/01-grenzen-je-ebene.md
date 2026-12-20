@@ -1,3 +1,7 @@
+---
+resolved_from: needs-triage
+---
+
 # 01: Grenzen je Ebene
 
 **What to build:** Welche Grenzen braucht ein Lauf ohne Aufsicht, und welche davon kann Minimap auf welcher Ebene durchsetzen, ohne in Claude Code einzugreifen?
@@ -6,7 +10,7 @@
 
 **Blocked by:** agent-harness/01
 
-**Status:** needs-triage
+**Status:** resolved
 
 [Spec](../spec.md) · [always-on-agents](../../always-on-agents/spec.md) · [workflows/14](../../workflows/issues/14-lokale-rechte-kosten-und-geheimnisse.md) · [agents-actors-and-personas/48](../../agents-actors-and-personas/issues/48-auftragsgrenzen.md)
 
@@ -18,8 +22,8 @@
 - [x] Für den Autopilot ist entschieden, welche Grenzen über den Stopp hinaus gelten (Q28 ist seit 2026-12-18 für unbeaufsichtigte Läufe wieder offen), ob sie ab Werk gelten oder zuzuschalten sind, wie sie zum Ausschluss von Budgets in `kosten` stehen, und was beim Erreichen passiert. Ein Lauf darf nie still abbrechen. Status und Grund stehen als Wort da.
   - Prüfung: critical · Nutzer bestätigt das Verhalten · manual
   - Beleg: manuell · Nutzer am 2026-12-19: nur eine Zeitgrenze, ab Werk an, 120 Minuten, im Dialog änderbar; Wanduhr ab Start; gestoppt wird nur *läuft*, nie *braucht dich*; gelungener Stopp schreibt `limit-stopped` mit `limit: 'time'`; gescheiterter Stopp lässt den Lauf offen und zeigt „Grenze erreicht · Stopp gescheitert“ mit Grund, ohne automatischen neuen Versuch; nach 3 Grenzstopps in Folge hält der Autopilot an (wie Q14); keine Turn-, Kosten- oder Kontextgrenze (Kosten höchstens später als Opt-in, wenn `kosten` verlässlich misst)
-- [ ] Die Autopilot-Läufe auf dem Rechner des Maintainers sind ausgewertet (nur Ergebnis, Start, Ende und Ticket, nach Freigabe durch den Nutzer; Experiment EXP-01 der Recherche): Wie viele liefen länger als eine Dauerschwelle? *Hängengeblieben* (Worktree ohne lebende Session) wird getrennt gezählt; Kosten stehen nicht in der Historie.
-  - Prüfung: review · Zählung ohne Inhalte der Läufe · manual
+- ~~Die Autopilot-Läufe auf dem Rechner des Maintainers sind ausgewertet (nur Ergebnis, Start, Ende und Ticket, nach Freigabe durch den Nutzer; Experiment EXP-01 der Recherche): Wie viele liefen länger als eine Dauerschwelle? *Hängengeblieben* (Worktree ohne lebende Session) wird getrennt gezählt; Kosten stehen nicht in der Historie.~~
+  - Entfällt (Triage vom 2026-12-20): Das Messen übernimmt das Zählprotokoll [04](04-zaehlprotokoll.md).
 - [x] Die Grenzen bauen auf den vorhandenen Budgetmodellen auf (Workflow-Budget, Freigabe-Budget aus #111) statt ein viertes einzuführen. Für Terminal-Sessions ist geprüft, was nur als Stopp von außen geht (Spike: `--max-turns`, `--max-budget-usd` und Abbruch je Session-Art, Experiment EXP-09).
   - Prüfung: review · Tabelle mit Verweisen · manual
   - Beleg: manuell · Abschnitte „Vorhandene Budgetmodelle“ und „Spike EXP-09“ in der Antwort unten; keine Session gestartet
@@ -32,6 +36,8 @@
   - Beleg: manuell · [05 · Zeitgrenze für Autopilot-Läufe](05-zeitgrenze-fuer-autopilot-laeufe.md) nennt `RUN_OUTCOMES`, Picklist und beide Kataloge
 
 ## Comments
+
+- 2026-12-20, Triage: geschlossen. Kriterium 3 (EXP-01) entfällt und ist durchgestrichen: Die Datei `autopilot-runs.json` gab es auf dem geprüften Rechner nicht, und das Zählprotokoll [04](04-zaehlprotokoll.md) misst die Laufdauern nach dem Bau der Zeitgrenze [05](05-zeitgrenze-fuer-autopilot-laeufe.md) fortlaufend. Alle übrigen Kriterien waren erfüllt.
 
 ### 2026-12-19 · Ebene M ist jetzt gebaut (Ollama)
 
