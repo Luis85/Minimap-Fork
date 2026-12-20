@@ -33,13 +33,13 @@ const typed = (event: Event): string => (event.target as HTMLTextAreaElement).va
 
 <template>
   <h4>{{ t.evidenceHeading }}</h4>
-  <ul class="plain" data-test="c4-evidence">
+  <ul class="compact-list" data-test="c4-evidence">
     <li v-for="group in groups" :key="group.state" :data-state="group.state">
       <strong>{{ t.evidence[group.state] }}</strong> · {{ group.ids.join(', ') }}
     </li>
   </ul>
   <h4>{{ t.findingsHeading }} · {{ t.count(findings.length) }}</h4>
-  <ul class="plain">
+  <ul class="compact-list">
     <li v-for="finding in findings" :key="finding.id" data-test="c4-finding" :data-id="finding.id">
       <label class="check">
         <input
@@ -71,23 +71,10 @@ h4 {
   margin: 4px 0 0;
   font-size: var(--text-s);
 }
-.plain {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow-wrap: anywhere;
-}
 .check {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-}
-textarea {
-  width: 100%;
-  min-width: 0;
-  resize: vertical;
 }
 </style>

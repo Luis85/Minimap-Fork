@@ -144,9 +144,9 @@ function zoom(direction: -1 | 0 | 1): void {
       :lower="lower"
       @go="go"
     />
-    <C4Reach :model="model" :element-id="selected?.element.id" />
+    <C4Reach :model="model" :element-id="nav.selectedId" />
     <C4Legend :shown="shown" />
-    <C4Review v-if="reviewed" :item="item" :model="reviewed" :view-id="nav.viewId" />
+    <C4Review :item="item" :model="reviewed" :view-id="nav.viewId" />
     <C4Editor v-if="editable" :editing="editing" :view-id="nav.viewId" :selected-id="nav.selectedId" />
   </section>
 </template>

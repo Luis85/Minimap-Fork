@@ -17,16 +17,20 @@ const emit = defineEmits<{ send: []; cancel: [] }>()
 
 const messages = useMessages()
 const t = computed(() => messages.value.interactions.architectureReview)
-const nameOf = (id: string) => props.names.get(id) ?? id
+/** Die Hinweise mit dem Namen ihres Ziels, wie die Auswahl sie zeigt. */
+const rows = computed(() =>
+  props.order.findings.map((finding) => ({ ...finding, name: props.names.get(finding.target) ?? finding.target }))
+)
+const viewName = computed(() => props.names.get(props.order.viewId) ?? props.order.viewId)
 </script>
 
 <template>
   <section class="preview" :aria-label="t.previewTitle" data-test="c4-order-preview">
     <h4>{{ t.previewTitle }}</h4>
-    <p class="muted">{{ t.orderVersion(order.version, order.revision) }} · {{ t.orderView(nameOf(order.viewId)) }}</p>
-    <ul class="plain">
-      <li v-for="finding in order.findings" :key="finding.id">
-        <strong>{{ t.kinds[finding.kind] }}</strong> · {{ nameOf(finding.target) }} · <code>{{ finding.id }}</code>
+    <p class="muted">{{ t.orderVersion(order.version, order.revision) }} · {{ t.orderView(viewName) }}</p>
+    <ul class="compact-list">
+      <li v-for="finding in rows" :key="finding.id">
+        <strong>{{ t.kinds[finding.kind] }}</strong> · {{ finding.name }} · <code>{{ finding.id }}</code>
         <span v-if="finding.note"> · {{ finding.note }}</span>
       </li>
     </ul>
@@ -57,21 +61,11 @@ const nameOf = (id: string) => props.names.get(id) ?? id
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
 }
-.preview h4 {
-  margin: 0;
-  font-size: var(--text-s);
-}
-.plain {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  overflow-wrap: anywhere;
-}
+h4,
 .order-text {
   margin: 0;
+}
+.order-text {
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
 }
 </style>

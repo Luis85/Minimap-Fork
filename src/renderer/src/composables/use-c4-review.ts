@@ -23,6 +23,8 @@ interface Pick {
 
 type Phase = 'idle' | 'loading' | 'review' | 'sending' | 'done'
 
+export type C4ReviewState = ReturnType<typeof useC4Review>
+
 export function useC4Review(item: () => FrameItem, viewId: () => string) {
   const store = useInteractionArchitectureStore()
   const review = shallowRef<Review>()
