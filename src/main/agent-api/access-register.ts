@@ -258,6 +258,8 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       const slot = slotOf(holder, environment)
       slot.preGrantRevoked = false
       if (slot.ended && slot.ended.ending !== 'expired') slot.ended = undefined
+      // Die Stufe deckt die offene Anfrage: Die Karte geht.
+      if (slot.pending && covers(level, slot.pending)) slot.pending = undefined
       parts.writePreGrant?.(slot.environment, holder, level)
       changed()
     },
@@ -282,6 +284,11 @@ export function createAccessRegister(parts: AccessRegisterParts) {
     },
 
     overview,
+
+    /** Wen das Register in der Umgebung kennt, auch nach Ablehnen oder Beenden: für „Vorab erteilt“. */
+    holdersIn(environment: AbsolutePath): AccessHolder[] {
+      return slots.filter((slot) => sameFolder(slot.environment, environment, platform)).map((slot) => slot.holder)
+    },
 
     /** Hört jede Änderung: Anfrage, Erteilen, Ablehnen, Ende, Vorab-Freigabe. Gibt das Abmelden zurück. */
     onChange(listener: () => void): Disposable {

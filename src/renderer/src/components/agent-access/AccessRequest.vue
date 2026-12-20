@@ -20,7 +20,7 @@ const t = useMessages()
 const id = useId()
 const level = ref<GrantLevel>(props.request.level)
 const term = ref<AccessDuration>(DEFAULT_ACCESS_DURATION)
-const levels = computed(() => offeredLevels(props.request.level))
+const levels = computed(() => offeredLevels(props.request.level, props.request.holder.kind))
 const terms = computed(() => offeredTerms(level.value))
 const since = computed(() => clockTime(props.request.since, currentLocale(), false))
 </script>

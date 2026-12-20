@@ -71,8 +71,10 @@ it('Restzeit aufgerundet, mindestens eine Minute; Ordner und Frist unter dem Wor
 })
 
 it('Karte: Stufen bis zur erbetenen, Frist nur für Sehen und Steuern', () => {
-  expect(offeredLevels('control')).toEqual(['view', 'see', 'control'])
-  expect(offeredLevels('view')).toEqual(['view'])
+  expect(offeredLevels('control', 'client')).toEqual(['view', 'see', 'control'])
+  expect(offeredLevels('view', 'client')).toEqual(['view'])
+  expect(offeredLevels('control', 'agent')).toEqual(['see', 'control'])
+  expect(offeredLevels('see', 'agent')).toEqual(['see'])
   expect(offeredTerms('view')).toEqual([])
   expect(offeredTerms('see')).toEqual(['15m', '1h', 'app'])
 })

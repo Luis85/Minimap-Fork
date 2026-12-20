@@ -16,7 +16,7 @@ import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { AccessRegister, PreGrantedAccess } from './access-register'
 
 interface WindowAccessParts {
-  register: Pick<AccessRegister, 'overview' | 'grant'>
+  register: Pick<AccessRegister, 'overview' | 'grant' | 'holdersIn'>
   /** Der Name eines Halters für die Oberfläche: bis Ticket 15 die Kennung. */
   nameOf: (holder: AccessHolder) => string
   preGranted: () => PreGrantedAccess
@@ -73,7 +73,8 @@ export function createWindowAccess(parts: WindowAccessParts) {
     const holders = [
       ...(await parts.agentsIn(environment)).map((agentId): AccessHolder => ({ kind: 'agent', agentId })),
       ...[...stored.keys()].flatMap((key) => holderFromKey(key) ?? []),
-      ...[...grants, ...requests].map((one) => one.holder)
+      ...[...grants, ...requests].map((one) => one.holder),
+      ...register.holdersIn(environment)
     ]
     const unique = holders.filter((one, index) => holders.findIndex((other) => sameHolder(one, other)) === index)
     return unique

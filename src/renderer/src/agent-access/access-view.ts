@@ -48,9 +48,12 @@ export function askingWord(requests: readonly WindowRequest[]): string | undefin
   return requests.length === 1 ? t.asking(first.name) : t.askingMany(requests.length)
 }
 
-/** Die Stufen, die die Karte anbietet: bis zur erbetenen, niedrigere zuerst. */
-export const offeredLevels = (requested: GrantLevel): GrantLevel[] =>
-  GRANT_LEVELS.slice(0, GRANT_LEVELS.indexOf(requested) + 1)
+/**
+ * Die Stufen, die die Karte anbietet: bis zur erbetenen, niedrigere zuerst. Eigene Agenten lesen die Ansicht schon
+ * (Q2), ihnen bietet die Karte sie nicht an.
+ */
+export const offeredLevels = (requested: GrantLevel, kind: 'agent' | 'client'): GrantLevel[] =>
+  GRANT_LEVELS.slice(kind === 'agent' && requested !== 'view' ? 1 : 0, GRANT_LEVELS.indexOf(requested) + 1)
 
 /** Die Fristen; nur für Sehen und Steuern, Ansicht gilt ohne (Spec „Läuft ab“). */
 export const offeredTerms = (level: GrantLevel) => (level === 'view' ? [] : [...ACCESS_DURATIONS])

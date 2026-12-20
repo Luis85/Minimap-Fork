@@ -114,6 +114,26 @@ it('Ablehnen, Beenden und Alle beenden gelten nur in der Umgebung des Fensters',
   expect(await route.call(agentAccess.list, undefined, start)).toEqual({ grants: [], requests: [] })
 })
 
+it('ein abgelehnter Client bleibt in „Vorab erteilt“ und gilt nach dem Erteilen dort wieder', async () => {
+  const { access, route } = setup()
+  access.check({ caller: codex, required: 'see', environment: U, pageIncluded: true })
+  await route.call(agentAccess.decline, { holder: client }, inU)
+  expect(access.check({ caller: codex, required: 'see', environment: U, pageIncluded: true })).toEqual({
+    reason: 'no-access',
+    askable: false
+  })
+  expect(await route.call(agentAccess.preGrants, undefined, inU)).toContainEqual({
+    holder: client,
+    name: 'codex-1',
+    level: 'off'
+  })
+  await route.call(agentAccess.setPreGrant, { holder: client, level: 'see' }, inU)
+  expect(access.check({ caller: codex, required: 'see', environment: U, pageIncluded: true })).toEqual({
+    ok: true,
+    level: 'see'
+  })
+})
+
 it('Vorab erteilt: Zeilen je Agent und bekanntem Client, Schreiben in die Einstellung, Beenden nimmt sie heraus', async () => {
   stored = { '/u/': { 'client:codex-1': 'see' }, '/v': { 'client:gemini': 'view' } }
   const { route } = setup()

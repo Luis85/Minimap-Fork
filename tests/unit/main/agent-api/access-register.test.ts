@@ -337,6 +337,25 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
       expect(ask(access, codex())).toEqual({ ok: true, level: 'see' })
     })
 
+    it('vorab erteilt, was offen angefragt ist: die Anfrage geht', () => {
+      const access = register()
+      ask(access, codex(), 'see')
+      access.preGrant(client, U, 'control')
+      expect(access.overview(U).requests).toEqual([])
+      // Die Einstellung hält jetzt, was `writePreGrant` schrieb.
+      preGranted = { '/u': { 'client:codex-1': 'control' } }
+      access.check({ caller: codex(), required: 'control', environment: U, pageIncluded: true })
+      expect(access.overview(U).requests).toEqual([])
+    })
+
+    it('kennt Halter der Umgebung auch nach Ablehnen', () => {
+      const access = register()
+      ask(access, codex())
+      access.decline(client, U)
+      expect(access.holdersIn(U)).toEqual([client])
+      expect(access.holdersIn(V)).toEqual([])
+    })
+
     it('Alle beenden beendet jede Freigabe der Umgebung und keine der anderen', () => {
       preGranted = { '/u': { 'agent:minimap': 'see' } }
       const access = register()
