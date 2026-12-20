@@ -116,8 +116,8 @@ export interface AppParts extends StudioAppParts {
       agentApi?: SessionServerFor
     ): NativeAgentProvider & Disposable
     /**
-     * `sessionTokens`: das Token je Session für jeden Turn (agenten-zugriff/15); `agentApi`: der Server `minimap` in
-     * `--mcp-config` (agenten-zugriff/11).
+     * `sessionTokens`: das Token je Session für die Turns, die `agentApi` (den Server `minimap` in `--mcp-config`,
+     * agenten-zugriff/11) bekommen (agenten-zugriff/15).
      */
     claude?(
       owners?: CheckoutOwners,
@@ -152,16 +152,14 @@ export interface AppParts extends StudioAppParts {
    * etwa für die Kontextdateien von Ollama (ollama-integration/06). `settings`: die Einstellungen, erst beim Aufruf
    * gefragt, etwa für Port und `num_ctx` je Modell von Ollama (ollama-integration/09); fehlt, gelten die Vorgaben.
    * `localTools`: Minimaps eigene Werkzeuge (Erweiterungen, Studio) für die Schleife von Ollama, erst bei einem
-   * Lauf gefragt, denn sie entstehen nach diesen Teilen (ollama-integration/10). `sessionTokens`: das Token je
-   * Session für Turns mit `claude -p` (agenten-zugriff/15).
+   * Lauf gefragt, denn sie entstehen nach diesen Teilen (ollama-integration/10).
    */
   logged(
     log: Logger,
     environment?: EndpointVariables,
     appFiles?: Pick<AppFiles, 'file'>,
     settings?: () => Pick<Settings, 'get'>,
-    localTools?: () => LocalToolSources,
-    sessionTokens?: SessionVariables
+    localTools?: () => LocalToolSources
   ): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (performance/03). */
   startClock?: StartClock

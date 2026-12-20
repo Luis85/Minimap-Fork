@@ -113,10 +113,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     openEnvironments,
     doorVariables: () => agentApi.doorVariables()
   }))
-  const { mcpEndpoint, pty, sessionTokens, tokenOfSession } = endpointParts
+  const { mcpEndpoint, pty, sessionTokens } = endpointParts
   // Minimaps eigene Werkzeuge für Ollama entstehen weiter unten; erst ein Lauf fragt sie (ollama-integration/10).
   const localTools = () => ({ extensions: hostProcess.inProcess, studio: studioTool.inProcess })
-  const loggedParts = logged(log, mcpEndpoint.environment, appFiles, () => settings, localTools, tokenOfSession)
+  const loggedParts = logged(log, mcpEndpoint.environment, appFiles, () => settings, localTools)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))

@@ -68,11 +68,11 @@ compose(
     // Ohne Tray schließt Schließen wie bisher (Ticket 81); darauf bauen die übrigen Fälle. Mit
     // `MINIMAP_E2E_TRAY=1` ein Tray, den der Treiber bedient (`host.tray`, app-rahmen/79).
     appTray: process.env['MINIMAP_E2E_TRAY'] === '1' ? exposedAppTray() : () => undefined,
-    logged: (log, environment, appFiles, settings, localTools, sessionTokens) => {
+    logged: (log, environment, appFiles, settings, localTools) => {
       // Ollama nur gegen den Ersatz (G24, tests/e2e/build/ollama.ts); sonst weder Anbieter noch Probe.
       const { ollama, ...services } = ollamaE2E
-        ? parts.logged(log, environment, appFiles, withFakeOllamaPort(settings), localTools, sessionTokens)
-        : parts.logged(log, environment, undefined, undefined, undefined, sessionTokens)
+        ? parts.logged(log, environment, appFiles, withFakeOllamaPort(settings), localTools)
+        : parts.logged(log, environment)
       const system = replaceableSystemHost(log, files)
       const fakeClaude = { ...services.agentProvider, turns }
       const local = ollamaE2E ? (services.additionalProviders ?? []).filter((item) => item.instanceId === 'ollama') : []

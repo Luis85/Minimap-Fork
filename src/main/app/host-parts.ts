@@ -98,6 +98,7 @@ import { agentDoorHost } from '../adapters/agent-api-door/host'
 import { electronWindowCapture } from '../adapters/electron/window-capture'
 import { AGENT_DOOR_FILE } from '../../shared/agent-api/door-frames'
 import { costParts } from './cost-parts'
+import { tokensWithServer } from './session-servers'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
 
@@ -179,10 +180,13 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
       codex: (appFiles, owners, environment, agentApi) =>
         codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment, agentApi),
-      // Jeder Turn bekommt dazu sein Token je Session für die Agenten-API (agenten-zugriff/15).
+      // Ein Turn mit dem Server `minimap` bekommt dazu sein Token je Session (agenten-zugriff/15), sonst keins.
       claude: (owners, environment = noEndpointVariables, sessionTokens, agentApi) =>
         nativeClaudeProvider(
-          withSessionTokensOf(withAgentEnvironment(platform, environment), sessionTokens),
+          withSessionTokensOf(
+            withAgentEnvironment(platform, environment),
+            sessionTokens && agentApi && tokensWithServer(sessionTokens, agentApi)
+          ),
           undefined,
           environmentFiles,
           owners,
@@ -237,11 +241,11 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         execPath: process.execPath,
         entry: mainEntry
       }),
-    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, sessionTokens) => {
+    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools) => {
       const data = claudeData(platform, log, fileWatcher)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9),
-      // Turns mit `claude -p` dazu ihr Token je Session (agenten-zugriff/15).
-      const agents = withSessionTokensOf(withAgentEnvironment(platform, environment), sessionTokens)
+      // aber kein Token je Session: Sie bekommen den Server `minimap` nicht (agenten-zugriff/15, `session-servers.ts`).
+      const agents = withAgentEnvironment(platform, environment)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
       const gemini = geminiProvider(platform, fileWatcher, { environment })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.

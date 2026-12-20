@@ -3,7 +3,7 @@
  * und in einer offenen Umgebung; Codex bekommt dazu je App Server das Token je Session, Claude nativ je Turn.
  */
 import { describe, expect, it, vi } from 'vitest'
-import { sessionServers } from '@src/main/app/session-servers'
+import { sessionServers, tokensWithServer } from '@src/main/app/session-servers'
 import { sid } from '@tests/fakes/session-id'
 
 const server = { command: '/opt/Minimap/minimap', args: ['--minimap-mcp-server=minimap'] }
@@ -52,5 +52,15 @@ describe('Server minimap für eigene Sessions', () => {
     servers.claude.missing?.()
     expect(serverMissing).toHaveBeenCalledOnce()
     expect(setup().servers.claude.missing).toBeUndefined()
+  })
+
+  it('Token je Session nur für Turns mit dem Server minimap: ohne Schalter oder Umgebung keins', () => {
+    const { servers, tokenOfSession } = setup()
+    const tokens = tokensWithServer(tokenOfSession, servers.claude)
+    expect(tokens({ cwd: '/u/work' })).toMatchObject({ variables: { MINIMAP_AGENT_TOKEN: 'mma_x' } })
+    expect(tokens({ cwd: '/anders' })).toBeUndefined()
+    const off = setup(false)
+    expect(tokensWithServer(off.tokenOfSession, off.servers.claude)({ cwd: '/u/work' })).toBeUndefined()
+    expect(off.tokenOfSession).not.toHaveBeenCalled()
   })
 })

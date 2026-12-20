@@ -34,6 +34,14 @@ export function sessionServers(parts: SessionServerParts): { claude: SessionAgen
   }
 }
 
+/**
+ * Das Token je Session nur für Turns, die den Server `minimap` bekommen (`claude.enabled`): Ein vorab erteilter
+ * Zugriff soll keinen Lauf decken, der die Agenten-API gar nicht erreicht.
+ */
+export function tokensWithServer(tokens: SessionVariables, api: Pick<SessionAgentApi, 'enabled'>): SessionVariables {
+  return (session) => (api.enabled(session.cwd) ? tokens(session) : undefined)
+}
+
 /** Die Server für den Zusammenbau: ohne Befehl (etwa im E2E-Ersatz der Teile) keine. */
 export function sessionServersOf(
   server: SessionServerCommand | undefined,
