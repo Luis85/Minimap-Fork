@@ -1,3 +1,6 @@
+---
+stage: verify
+---
 # 82: Unter Windows blockiert der Neustart mit MCP-Endpunkt jeden weiteren Start der E2E
 
 **What to build:** Unter Windows endet die App in `eigenschaften/mcp-endpunkt-endet-mit-der-app.e2e.mjs` beim Neustart nicht; der nächste Start beendet sich sofort mit Code 0, und jeder spätere Fall desselben Workers scheitert mit `electron.launch: Process failed to launch!`.
@@ -34,7 +37,7 @@ Mit eingeschaltetem Endpunkt endet die App unter Windows wie ohne ihn: der Proze
 
 - [x] Ein Test zeigt unter Windows: Mit `mcpEndpointAutoStart: true` endet der Hauptprozess beim Beenden, und der nächste Start bekommt die Sperre auf das Profil; er scheitert vor der Änderung.
   - Prüfung: critical · E2E-Eigenschaft unter Windows · manual
-- [ ] Die Schritte zum Nachstellen zeigen den Fehler nicht mehr; der Windows-Teil der Gruppe fake läuft im Flake-Lauf in allen Durchgängen ohne `Process failed to launch!`.
+- [x] Die Schritte zum Nachstellen zeigen den Fehler nicht mehr; der Windows-Teil der Gruppe fake läuft im Flake-Lauf in allen Durchgängen ohne `Process failed to launch!`.
   - Prüfung: critical · Link auf den grünen Lauf unter `## Comments` · manual
 - [x] Keine neue Quarantäne, keine gelockerte Wartezeit.
   - Prüfung: standard · Diff von `tests/e2e` · manual
@@ -53,3 +56,4 @@ Mit eingeschaltetem Endpunkt endet die App unter Windows wie ohne ihn: der Proze
   - Die langsamen Enden lokal (5 bis 38 s) kamen von Last durch meine parallelen Läufe, nicht vom Produkt: Ohne Playwright endet die App nach dem Schließen in 0,3 bis 0,8 s mit Endpunkt und 2,7 s ohne (je 5 von 5), mit Playwright ohne Testlauf in 0,2 s, im Testlauf je Neustart in 0,2 s. Danach lief der Fall lokal 3 von 3 grün, ohne hartes Beenden.
   - `tests/e2e`: keine Quarantäne, keine gelockerte Frist; die Grenze von 15 s bleibt, danach beendet die Testumgebung den Prozessbaum hart.
   - Offen: das zweite Kriterium. Flake-Lauf mit drei Durchgängen gestartet ([Lauf 50567717335](https://github.com/MichaelKayos/Minimap/actions/runs/50567717335)).
+- 2026-12-20: Flake-Lauf [50567717335](https://github.com/MichaelKayos/Minimap/actions/runs/50567717335) auf `main` (`5ff8708a3`), 3 Durchgänge: Windows in keinem Durchgang `Process failed to launch!` (Durchgang 1 und 3: 186 von 186; Durchgang 2: 185, gescheitert `backlog-ueberblicken` an `EPERM … lstat` des Wächters, testarchitektur/89). Linux ebenfalls ohne gescheiterten Start; dort scheiterte `mcp-endpunkt-endet-mit-der-app` einmal an „Fenster laden: ERR_FAILED“ (testarchitektur/81), nicht am Neustart. Alle Kriterien erfüllt, in die Prüfspalte.
