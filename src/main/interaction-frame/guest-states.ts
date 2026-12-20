@@ -2,7 +2,7 @@
  * Die Checkpoints der Gäste im Rahmen (Ticket 09, architektur.md „Speicher und
  * Konflikte“): je Frage der zuletzt gemeldete Zustand des Gastes mit der
  * Fassung, die er zeigte. Nach einem Neustart steht er nur in der gespeicherten
- * Ansicht. Eine neue Fassung übernimmt ihn (Ticket 17); ein Checkpoint einer anderen Fassung gilt nicht.
+ * Ansicht. Ein Checkpoint einer anderen Fassung gilt nicht.
  */
 import { canonicalJson } from '../../shared/interactions/canonical-json'
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
@@ -33,10 +33,9 @@ export function createGuestStates(viewOf: (id: InteractionId) => CheckpointView 
       kept.set(id, { version, state })
       return true
     },
-    /** Eine neue Fassung: Der Checkpoint wandert als Leseposition mit (Ticket 17, wie `carryView` im Speicher). */
+    /** Eine neue Fassung: Der Checkpoint der alten gilt nicht mehr. */
     settle(id: InteractionId, version: number): void {
-      const before = kept.get(id)
-      if (before && before.version < version) kept.set(id, { version, state: before.state })
+      if (kept.get(id)?.version !== version) kept.delete(id)
     }
   }
 }

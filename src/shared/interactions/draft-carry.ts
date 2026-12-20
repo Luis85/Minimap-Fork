@@ -137,17 +137,16 @@ export function carryDraft(before: Interaction, after: Interaction, draft: Local
 }
 
 /**
- * Die gespeicherte Ansicht für die neue Fassung: der Entwurf getragen wie oben, der Checkpoint des Gastes (Schritt,
- * Formularwerte, Fokus: die Leseposition) zur neuen Fassung. Quizversuch, abgegebene Versuche und Berichtsauswahl
- * bleiben, wie sie sind: Sie tragen ihre eigene Fassung oder Revision und bleiben ihr zugeordnet.
+ * Die gespeicherte Ansicht für die neue Fassung: der Entwurf getragen wie oben. Der Checkpoint eines Gastes gilt nur
+ * für sein Paket und damit seine Fassung und fällt weg. Quizversuch, abgegebene Versuche und Berichtsauswahl bleiben,
+ * wie sie sind: Sie tragen ihre eigene Fassung oder Revision und bleiben ihr zugeordnet.
  */
 export function carryView(before: Interaction, after: Interaction, view: CheckpointView): CheckpointView {
-  const { step: _step, branches: _branches, round: _round, guest, ...kept } = view
+  const { step: _step, branches: _branches, round: _round, guest: _guest, ...kept } = view
   const old = frameQuestionOf(before)?.question.id
   const id = frameQuestionOf(after)?.question.id
   const draft = old === undefined ? undefined : draftOfView(view, old)
   const carried = draft && id !== undefined ? carryDraft(before, after, draft) : undefined
-  const moved = guest?.version === before.version ? { guest: { ...guest, version: after.version } } : {}
   const base = carried && id !== undefined ? draftView(id, carried) : { branches: { active: {}, inactive: {} } }
-  return { ...kept, ...base, ...moved }
+  return { ...kept, ...base }
 }
