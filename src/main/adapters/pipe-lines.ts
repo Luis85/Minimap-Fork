@@ -17,7 +17,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 /** Die Gegenseite einer Verbindung: beantwortet jede Nachricht (`undefined`, wenn die Zeile kein JSON war). */
-export interface PipeLinePeer {
+interface PipeLinePeer {
   receive(message: unknown): unknown
   closed?(): void
 }
@@ -37,7 +37,7 @@ interface PipeLineOptions {
   accept(): PipeLinePeer
 }
 
-export interface PipeLineListening {
+interface PipeLineListening {
   address: string
   /** Trennt jede Verbindung, schließt die Pipe und löscht den eigenen Ordner. */
   close(): void

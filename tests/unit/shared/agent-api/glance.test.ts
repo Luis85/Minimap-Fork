@@ -1,10 +1,9 @@
 /**
  * Der Blick ohne Electron (agenten-zugriff/09, Spike 03): längste Kante höchstens 1568 px, Lage und gezeigter Teil
- * eines Studio-Gastes im Fensterbild (wie `shownPart`), Zusammensetzen der Bitmaps und das Schema der Antwort.
+ * eines Studio-Gastes im Fensterbild (der Vergleich mit `shownPart` steht in `guest-geometry.test.ts`), Zusammensetzen der Bitmaps und das Schema der Antwort.
  */
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
-import { shownPart } from '@src/main/adapters/electron/guest-geometry'
 import {
   composeGuests,
   fitLongEdge,
@@ -42,16 +41,6 @@ describe('guestPlacement', () => {
       source: { x: 0, y: 0, ...guest },
       at: { x: Math.round(100 * scale), y: Math.round(40 * scale) }
     })
-  })
-
-  it('mit Emulation unter Maßstab 1 derselbe Ausschnitt wie shownPart des Studios', () => {
-    // Spike design-studio: 1440 × 900 mit Maßstab 0,4 bei Skalierung 2 → Bild 2880 × 1800, Inhalt 1152 × 720.
-    const view = { width: 576, height: 360 }
-    const image = { width: 2880, height: 1800 }
-    const metrics = { width: 1440, height: 900, deviceScaleFactor: 0 as const, mobile: false as const, scale: 0.4 }
-    const place = guestPlacement({ x: 10, y: 20, ...view }, 2, image, window)
-    expect(place?.source).toEqual(shownPart(image, metrics, view))
-    expect(place?.at).toEqual({ x: 20, y: 40 })
   })
 
   it('beschneidet an den Rändern des Fensters, außerhalb nichts', () => {
