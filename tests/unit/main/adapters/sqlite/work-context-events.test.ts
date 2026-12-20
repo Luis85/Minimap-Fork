@@ -174,7 +174,8 @@ describe('Technische Ereignisse im Bestand (Ticket 62)', () => {
     expect(await store.answerClosing(projectId, a, 'unbekannt', 'later')).toEqual({ reason: 'not-found' })
   })
 
-  it('hebt eine Datei der Fassung vor Ticket 62 an, ohne Inhalte zu verlieren', async () => {
+  // Eine alte Datei anlegen und anheben dauert unter Windows in CI länger als 5 s (8 s gemessen).
+  it('hebt eine Datei der Fassung vor Ticket 62 an, ohne Inhalte zu verlieren', { timeout: 30_000 }, async () => {
     const dir = await mkdtemp(join(tmpdir(), 'wc-62-'))
     const path = join(dir, 'work-contexts.sqlite')
     try {

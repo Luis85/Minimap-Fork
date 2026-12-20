@@ -36,3 +36,5 @@ tests/unit/renderer/src/components/environment-file/SettingsEnvironmentFile.test
 Behoben in `47e550bfd` (Vorlage mit `satisfies`). Danach lokal: `npm run typecheck` mit Exit 0; Unit-Tests von Einstellungen, ENVIRONMENT.md und `shared` 4040 bestanden. `extension-trust`: Der Datei-Link-Test bleibt, unter Windows übersprungen; ein zweiter Test prüft einen Ordner-Verweis (404) neben einem echten Unterordner (200).
 
 **20. Dezember 2026, CI auf `9c768d2b3` rot:** „Unit-Tests (Linux, 2/3)“, „Plattform (macos)“ und „Plattform-Tests (windows, 2/2)“, je vier Fälle in `SidePanel.settings.test.ts` (die Liste der Gruppen kannte „Ordner“ nicht: `expected … to have a length of 8 but got 9`, `aria-expanded` an der falschen Gruppe). Die Liste und die Stellen der Gruppen sind nachgezogen; lokal 11 von 11 grün.
+
+**20. Dezember 2026, CI auf `4e0252fe5` rot:** nur „Plattform-Tests (windows, 1/2)“, `work-context-events.test.ts` › „hebt eine Datei der Fassung vor Ticket 62 an …“: `TestTimeoutError: Test timed out in 5000ms` (8076 ms). Nicht von dieser Änderung; der Fall bekommt wie sein Geschwister in `work-context-sources.test.ts` 30 s.
