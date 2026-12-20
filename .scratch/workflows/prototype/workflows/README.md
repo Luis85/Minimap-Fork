@@ -35,7 +35,7 @@ Nachtrag vom 20.12.2026, nach der Freigabe: Hinter den fünf Beispielen stehen e
 | [Feature-Discovery](clickdummy.html#de&edit=14) | `feature-discovery-research` | Empfehlung mit Go oder Parken, Teilprozess „Clickdummy“ |
 | [Produkt-Intelligence](clickdummy.html#de&edit=15) | `continuous-product-intelligence` | Entwurf, Modusweiche am Anfang |
 | [Von der Idee zum gemergten PR](clickdummy.html#de&edit=16) | Ablauf aus `AGENTS.md` und `docs/agents/issue-tracker.md` | Grilling, Clickdummy nur bei Oberfläche, Übergabe an den Autopilot, Bau im Worktree, Draft-PR mit CI, Review-Session, Abnahme und Merge durch dich; rotes CI und „zurückgeben“ führen zurück in den Bau |
-| [PR übernehmen und weiterarbeiten](clickdummy.html#de&edit=17) | Arbeitsweise mit Label `claimed` | PR beanspruchen (Label und Zuweisung), Stand mit `gh pr checkout` auschecken, weiterarbeiten, pushen; fertig: freigeben und bereit zum Review; sonst Übergabenotiz, Anspruch freigeben, eine andere Person übernimmt auf ihrem Rechner |
+| [PR übernehmen und weiterarbeiten](clickdummy.html#de&edit=17) | `claim-pr` | PR beanspruchen (Labels `claimed` und `owner:<login>`), Stand mit `gh pr checkout` auschecken, weiterarbeiten, pushen; fertig: freigeben und bereit zum Review; sonst Übergabenotiz, Anspruch freigeben, eine andere Person übernimmt auf ihrem Rechner |
 
 [Review der Projekt-Skills mit Editor-Bedarf](review-projekt-skills.md) (20.12.2026, 22/40).
 
