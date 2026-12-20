@@ -50,7 +50,7 @@ Done when: every rule is met, or the user accepted the ones that are not, and th
 
 ## 7. Describe and mark ready
 
-Rewrite the description in the sections of `PULL_REQUEST_TEMPLATE.md` in the repository root (with the `mattpocock-skills:pr` skill for the wording): what changed and why, the tickets, how it was checked (the results of steps 3, 4 and 6), what to check by hand. Show it to the user, then:
+Rewrite the description in the sections of `PULL_REQUEST_TEMPLATE.md` in the repository root (`update-pr` does this; the `mattpocock-skills:pr` skill helps with the wording): what changed and why, the tickets, how it was checked (the results of steps 3, 4 and 6), what to check by hand. Show it to the user, then:
 
 ```bash
 gh pr edit <pr> --body-file <file>
