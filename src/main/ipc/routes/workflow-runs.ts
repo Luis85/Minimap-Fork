@@ -7,6 +7,7 @@ import type { Connection, WindowConnection } from '../../ports/connection'
 import type { AppData } from '../../ports/app-data'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { WorkflowCipher } from '../../ports/workflow-cipher'
+import type { WorkflowDecisions } from '../../ports/workflow-decisions'
 import { publish } from '../../page/publish'
 import {
   projectEvents,
@@ -40,6 +41,11 @@ interface Options {
   registry: WindowRegistry
   workflowCipher?: WorkflowCipher | undefined
   workflowActors?: RunActors | undefined
+  /**
+   * Benannte Entscheidungen der Interaktionsseiten für wartende Zweige (agent-driven-interactions/22), aus dem Behälter
+   * der Beiträge; fehlt er, startet kein Workflow mit einem Entscheidungsschritt.
+   */
+  contributions?: { workflowDecisions(): WorkflowDecisions | undefined } | undefined
 }
 
 function validRequest(item: Ticket, input: RepeatInput) {
@@ -69,6 +75,7 @@ export function routeWorkflowRuns(router: AppRouter, parts: Options) {
       manualRepeat: (ticket) => parts.board?.state.reviewHistory?.record(environment, ticket, 'repeat'),
       environment,
       triggers: projectEvents(environment, parts.files, parts.gitCli),
+      decisions: () => parts.contributions?.workflowDecisions(),
       owns: (page) => !closed && !!page && !page.isClosed() && parts.registry.environmentOf(page)?.path === environment,
       data: parts.appData,
       library: createWorkflowLibrary(parts.files, environment),

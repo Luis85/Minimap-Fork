@@ -132,6 +132,25 @@ describe('Haupt-Teil der Interaktionsseiten', () => {
     await prepared?.release()
   })
 
+  it('bietet wartenden Workflow-Zweigen den Stand ihrer Fragen, abgeschaltet nicht (Ticket 22)', async () => {
+    const given = setUp()
+    const { ask, prepared } = await connectedRun(given)
+    const asked = (await ask(2)) as { value: { interactionId: string } }
+    const decisions = given.contributions.workflowDecisions()
+    const release = { field: 'optionId', values: ['a'] }
+    expect(await decisions?.verdict(at('/projekt'), asked.value.interactionId, release)).toEqual({
+      kind: 'open',
+      cause: 'pending'
+    })
+    expect(await decisions?.verdict(at('/anderes'), asked.value.interactionId, release)).toEqual({
+      kind: 'open',
+      cause: 'missing'
+    })
+    given.settings.set('disabledPlugins', ['interactions'])
+    expect(given.contributions.workflowDecisions()).toBeUndefined()
+    await prepared?.release()
+  })
+
   it('ohne MCP-Prozess im Build bietet sie keine Vorbereitung, nur ihre Gäste', async () => {
     const { contributions } = setUp({ tool: false })
     expect(await contributions.interactionLaunch(run)).toBeUndefined()
