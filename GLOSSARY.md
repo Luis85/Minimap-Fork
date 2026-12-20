@@ -32,6 +32,16 @@ _English_: Session. _Not_: Chat, Conversation
 **Agentenanbieter** (_English_: provider):
 Agentenlaufzeit wie Claude Code oder Codex. Eine **Instanz** bezeichnet eine konfigurierte Installation oder ein Profil. Das **Konto** bezeichnet die angemeldete Identität. Der **Speicherbereich** bestimmt, in welchem Datenbestand ein Gespräch liegt.
 
+**Konfigurationsordner** (_English_: config folder):
+Der Ordner, in dem die CLI eines Anbieters Anmeldung, Einstellungen und Verlauf eines Kontos ablegt: `CLAUDE_CONFIG_DIR` (sonst `~/.claude`), bei Codex `CODEX_HOME`. Ein Konto ist in Minimap genau ein Konfigurationsordner (ADR 0037). Minimap schreibt nicht hinein.
+_Avoid_: Profil (bei Codex heißt `--profile` nur eine Einstellungsdatei)
+
+**Standardkonto** (_English_: default account):
+Das Konto, das ein Ordner für neue Sessions vorschlägt und das Autopilot, Inbox und Workflows dort immer nehmen. Es liegt nur in den App-Daten, nie im Repository.
+
+**Kontozustand** (_English_: account state):
+Wort für die Bereitschaft eines Kontos: angemeldet, abgemeldet, Limit bis {Zeit}, nicht erreichbar, gleiches Konto wie „{Name}“, anderer Zugang. Kein Sessionstatus: Eine Session behält ihre vier Statuswörter und nennt den Kontozustand nur als Grund.
+
 **Gespräch** (_English_: conversation):
 Verlauf beim Anbieter, etwa ein Codex-Thread. Seine externe Kennung ist von der Minimap-ID getrennt. Die **Bindung** hält die Zuordnung fest.
 

@@ -1,0 +1,24 @@
+# 02: Kontenregister
+
+**What to build:** Minimap hält je Claude-Konto eine eigene Instanz mit Namen, Konfigurationsordner und gehashter Kontokennung in den App-Daten und übernimmt den heutigen Ordner als erstes Konto.
+
+**Type:** task
+
+**Status:** needs-triage
+
+[Entwurf](../specs/konten.md) · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
+
+## Abnahmekriterien
+
+- [ ] Nach dem Update gibt es genau ein Claude-Konto mit dem Ordner, den Minimap vorher aufgelöst hat (`~/.claude` oder `CLAUDE_CONFIG_DIR` der Login-Shell). Bestehende Sessions, Bindungen und Ordnerregeln gelten unverändert.
+  - Prüfung: review · Migration mit Testdaten, alte Instanz-ID bleibt auflösbar · manual
+- [ ] Ein Konto speichert nur Name, Anbieter, absoluten Ordnerpfad und die gehashte Kontokennung, gelesen mit Valibot. Unlesbare Einträge fallen weg, ohne die übrigen zu verlieren.
+  - Prüfung: standard · Unit-Test mit kaputtem Eintrag · manual
+- [ ] Jede Instanz bekommt eine eigene, stabile Instanz-ID. Zwei Konten mit demselben Ordner lehnt das Register mit Grund ab.
+  - Prüfung: standard · Unit-Test doppelte ID und doppelter Ordner · manual
+- [ ] Haben zwei Ordner dieselbe Kontokennung, hat der zweite den Zustand `duplicate` mit dem Namen des ersten und wird beim Start nicht angeboten (Q18).
+  - Prüfung: standard · Unit-Test mit zwei Ordnern gleicher Kennung · manual
+- [ ] Minimap schreibt nichts in einen Konfigurationsordner und liest dort keine Anmeldedaten.
+  - Prüfung: critical · Lint- oder Unit-Test gegen Schreibzugriffe im Adapter, Review · manual
+
+## Comments
