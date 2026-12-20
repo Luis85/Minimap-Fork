@@ -24,3 +24,4 @@ Entscheidung des Nutzers am 2026-12-19: Folgeticket statt PR-Kommentar. Die Rech
 ## Comments
 
 - 2026-12-20, Triage: zurückgestellt, bis ein verbrauchender Draft-PR gemergt ist. Regel der Triage für die gemeinsamen Schemas: gebaut wird nur, wo schon mindestens zwei Verbraucher gebaut sind. Neu ist Kriterium 2: Mindestens ein Verbraucher wird angeschlossen, sonst meldet fallow toten Code.
+- 2026-12-20 · Bezug: agenten-zugriff (#280)/15: `Caller`, `AgentId` und `ClientId` in `src/shared/agent-api/caller.ts` sind ein gebauter Verbraucher; der fremde Client (benanntes Client-Token) ist eine weitere Art von Akteur, die hier fehlt. Damit kann die Regel „zwei Verbraucher“ erfüllt sein.
