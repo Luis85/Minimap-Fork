@@ -9,6 +9,7 @@ const png = new Uint8Array([137, 80, 78, 71])
 function fakeCopies(): GuestCopies & { read: ReturnType<typeof vi.fn> } {
   return {
     of: (instance) => (instance === 'g1' ? { root: '/kopien/g1', types: new Map([['bild', 'image/png']]) } : undefined),
+    shared: () => undefined,
     read: vi.fn(async () => png),
     released: vi.fn()
   }

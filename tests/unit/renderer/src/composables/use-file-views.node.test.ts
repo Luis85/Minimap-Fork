@@ -40,6 +40,7 @@ function emptySlots() {
     paneKinds: [],
     dialogs: [],
     ticketHints: [],
+    featureHints: [],
     worktreeView: undefined,
     nativeChat: undefined,
     terminalSession: undefined

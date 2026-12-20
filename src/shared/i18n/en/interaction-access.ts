@@ -17,6 +17,17 @@ export const interactionAccess: typeof German = {
   },
   files: {
     heading: 'Files',
+    /** Die Art eines Projektinhalts (Ticket 19). */
+    kind: {
+      document: 'Document',
+      ticket: 'Ticket',
+      csv: 'CSV',
+      json: 'JSON',
+      diff: 'Diff',
+      image: 'Image',
+      research: 'Research',
+      answer: 'Agent answer'
+    },
     decision: { ask: 'Undecided', deny: 'Denied', once: 'Allowed once', interaction: 'Allowed until revoked' },
     target: { outside: 'Outside the folder', missing: 'Missing', 'too-large': 'Too large' },
     choice: { deny: 'Deny', once: 'Once', interaction: 'Until revoked', revoke: 'Revoke' },

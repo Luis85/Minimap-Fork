@@ -1,6 +1,7 @@
 // Ticket 14: get_docs liefert gezielt die Themen zur Vertragsversion; die Beispiele je Stufe und die Prüffälle des
 // Skills passen zu den Schemas des Vertrags, und jede Aussage des Skills ist an einem dokumentierten Fall geprüft.
 import * as v from 'valibot'
+import { PROJECT_CONTENT_KINDS } from '@src/shared/interactions/project-content'
 import { describe, expect, it } from 'vitest'
 import { readDoc } from '@src/shared/interactions/docs'
 import { LEVEL_EXAMPLES } from '@src/shared/interactions/docs/examples'
@@ -38,7 +39,7 @@ function textsOf(value: unknown): string[] {
 
 describe('get_docs', () => {
   it('kennt jeden Pfad der Werkzeugliste und nennt Vertrag und Fassung der Doku', () => {
-    expect(valueOf()).toMatchObject({ contract: 1, docs: 5, path: 'index', paths: DOC_PATHS })
+    expect(valueOf()).toMatchObject({ contract: 1, docs: 6, path: 'index', paths: DOC_PATHS })
     for (const path of DOC_PATHS) expect(valueOf(path), path).toMatchObject({ contract: 1, path })
     expect(v.safeParse(interactionInputSchemas.get_docs, { path: 'nirgends' }).success).toBe(false)
     expect(readDoc('nirgends')).toEqual({ reason: 'unsupported', path: '/path' })
@@ -53,6 +54,9 @@ describe('get_docs', () => {
     expect(valueOf('quickstart')['text']).toContain('wait_for_response')
     for (const kind of EVENT_KINDS) expect(valueOf('events')['text']).toContain(kind)
     expect(valueOf('security')['text']).toContain('minimap.select')
+    // Ticket 19: Projektinhalte nur als freigegebene Kopie, mit Art und Lesen über minimap.file.
+    expect(valueOf('security')['text']).toContain('minimap.file(id)')
+    for (const kind of PROJECT_CONTENT_KINDS) expect(valueOf('security')['text']).toContain(kind)
     const components = valueOf('components')['components'] as { type: string; docs: string }[]
     expect(components.map((each) => each.type)).toEqual(QUICK_TYPE_NAMES)
     for (const { docs } of components) expect(DOC_PATHS).toContain(docs)

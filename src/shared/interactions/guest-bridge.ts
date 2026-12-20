@@ -20,6 +20,7 @@ import * as v from 'valibot'
 import { readGuestState, type GuestState } from './guest-checkpoint'
 import { localIdSchema } from './ids'
 import type { NetworkResult } from './network-access'
+import type { SharedCopy } from './project-content'
 
 /** Der Name der Bindung im Gast; das SDK ist der einzige vorgesehene Aufrufer. */
 export const BRIDGE_BINDING = '__minimapInteractionBridge'
@@ -88,18 +89,25 @@ const MAX_QUEUED = 16
  * hinaus. `saveState` ergänzt ohne eigenen Fokusanker die ID des fokussierten
  * Elements; ein mitgegebener Checkpoint (`restored`) gibt beim Laden seinem
  * Fokusanker den Fokus. `response(id)` gibt die Antwort aus `responses` zur
- * Anfrage `id` als Kopie, ohne Eintrag `{ ok: false, reason: 'not-granted' }`.
+ * Anfrage `id` als Kopie, ohne Eintrag `{ ok: false, reason: 'not-granted' }`. `file(id)` gibt ebenso den
+ * freigegebenen Projektinhalt `id` (Ticket 19, `SharedCopy`) mit `ok: true`, ohne Freigabe `not-granted`.
  */
-export function guestSdkSource(restored?: GuestState, responses?: Readonly<Record<string, NetworkResult>>): string {
+export function guestSdkSource(
+  restored?: GuestState,
+  responses?: Readonly<Record<string, NetworkResult>>,
+  files?: Readonly<Record<string, SharedCopy>>
+): string {
   // Als JSON-Literal ohne `<`: So beendet kein Wert das umgebende `<script>`.
   const kept = JSON.stringify(restored ?? null).replaceAll('<', '\\u003c')
   const answers = JSON.stringify(responses ?? {}).replaceAll('<', '\\u003c')
+  const copies = JSON.stringify(files ?? {}).replaceAll('<', '\\u003c')
   return `(() => {
   if ('minimap' in globalThis) return
   const queue = []
   let waiting = false
   const restored = ${kept}
   const responses = ${answers}
+  const files = ${copies}
   const flush = () => {
     const send = globalThis[${JSON.stringify(BRIDGE_BINDING)}]
     if (typeof send !== 'function') return false
@@ -137,6 +145,12 @@ export function guestSdkSource(restored?: GuestState, responses?: Readonly<Recor
         typeof id === 'string' && Object.hasOwn(responses, id)
           ? JSON.parse(JSON.stringify(responses[id]))
           : { ok: false, reason: 'not-granted' }
+      ),
+    file: (id) =>
+      Promise.resolve(
+        typeof id === 'string' && Object.hasOwn(files, id)
+          ? { ok: true, ...JSON.parse(JSON.stringify(files[id])) }
+          : { ok: false, reason: 'not-granted' }
       )
   })
   Object.defineProperty(globalThis, 'minimap', { value: minimap, enumerable: false, writable: false, configurable: false })
@@ -158,14 +172,16 @@ const DOCTYPE = /^\uFEFF?\s*<!doctype[^>]*>/i
 /**
  * Das HTML einer Seite des Pakets mit dem SDK als erstem Skript, nach einem Doctype (kein Quirks-Modus);
  * mit `restored` gibt `restoreState` diesen Checkpoint zurück (Ticket 09), mit `responses` gibt `response` die
- * Antworten der freigegebenen Netzaufrufe (Ticket 35).
+ * Antworten der freigegebenen Netzaufrufe (Ticket 35), mit `files` gibt `file` die freigegebenen Projektinhalte
+ * (Ticket 19).
  */
 export function withGuestSdk(
   html: string,
   restored?: GuestState,
-  responses?: Readonly<Record<string, NetworkResult>>
+  responses?: Readonly<Record<string, NetworkResult>>,
+  files?: Readonly<Record<string, SharedCopy>>
 ): string {
-  const source = restored || responses ? guestSdkSource(restored, responses) : GUEST_SDK_SOURCE
+  const source = restored || responses || files ? guestSdkSource(restored, responses, files) : GUEST_SDK_SOURCE
   const sdk = `<script>${source}</script>`
   const doctype = DOCTYPE.exec(html)?.[0] ?? ''
   return doctype + sdk + html.slice(doctype.length)

@@ -49,6 +49,7 @@ export const usePluginSlotsStore = defineStore('plugin-slots', () => {
     dialogs: computed(() => slots.value.dialogs),
     /** Hinweise an einem Ticket (erweiterungen/08; die Worktrees). */
     ticketHints: computed(() => slots.value.ticketHints),
+    featureHints: computed(() => slots.value.featureHints),
     /** Kopf und Teil unter dem Raster in der Ansicht eines Worktrees (erweiterungen/08). */
     worktreeView: computed(() => slots.value.worktreeView),
     /** Interaktionen im nativen Chat und ihr Eintrag im Plus-Menü (native-agent-sessions/47). */

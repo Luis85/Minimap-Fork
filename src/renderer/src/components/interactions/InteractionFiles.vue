@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * Die Dateien, die eine eigene Seite als Kopie braucht, im vertrauenswürdigen Rahmen der Frage
- * (agent-driven-interactions/10, Q17, Q32; gebaut in 09): je Datei Pfad, Zweck und Stand als Wort, dazu Ablehnen,
+ * (agent-driven-interactions/10, Q17, Q32; gebaut in 09): je Datei Art (Ticket 19), Pfad, Zweck und Stand als Wort,
+ * dazu Ablehnen,
  * Einmal, Bis Widerruf oder Widerrufen. Eine Entscheidung wirkt ab dem nächsten Laden der Seite; darum meldet
  * die Liste sie (`decided`), und der Rahmen lädt die Seite mit ihrem Checkpoint neu (Ticket 09).
  */
@@ -48,6 +49,9 @@ async function decide(fileId: string, choice: FileDecision | 'revoke'): Promise<
         :aria-label="t.interactionAccess.files.item(file.path, file.purpose)"
         :data-test="`file-${file.id}`"
       >
+        <span v-if="file.kind" class="file-kind" data-test="file-kind">{{
+          t.interactionAccess.files.kind[file.kind]
+        }}</span>
         <code class="file-path">{{ file.path }}</code>
         <span class="file-purpose">{{ file.purpose }}</span>
         <span class="file-state" role="status" :data-state="fileWordOf(file)">{{ words[fileWordOf(file)] }}</span>
@@ -101,6 +105,12 @@ async function decide(fileId: string, choice: FileDecision | 'revoke'): Promise<
 
 .file-path {
   overflow-wrap: anywhere;
+}
+
+/* Die Art eines Projektinhalts (Ticket 19) vor dem Pfad, ruhig wie der Zweck. */
+.file-kind {
+  font-size: var(--text-s);
+  color: var(--muted);
 }
 
 .file-purpose {

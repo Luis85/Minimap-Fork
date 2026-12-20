@@ -157,6 +157,9 @@ export function grantedFileOf(url: string): string | undefined {
   return ID_PATTERN.test(id) ? id : undefined
 }
 
+/** Die Adresse der freigegebenen Kopie `fileId` im Schema der Gäste (Ticket 19: ein Bild über `minimap.file`). */
+export const grantedFileUrl = (fileId: string): string => `${INTERACTION_SCHEME}://${FILES_HOST}/${fileId}`
+
 /** Der Typ, unter dem eine Kopie der Datei `path` ausgeliefert wird; eine unbekannte Endung gibt es nicht. */
 export const grantedFileType = (path: string): string | undefined => fileOfPath(path)?.type
 
