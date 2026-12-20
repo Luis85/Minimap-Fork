@@ -23,6 +23,7 @@ import {
   createDocumentAdoption,
   createInteractionHandover,
   createManualLinks,
+  createStyleRules,
   createVersionHistory
 } from '../../../interaction-frame'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
@@ -34,6 +35,7 @@ import type { PluginContributions } from '../contributions'
 import { releasedGrants } from './handover'
 import { routeInteractions } from '../../routes/interactions'
 import { routeStudioExchange } from '../../routes/studio-exchange'
+import { routeStyleRules } from '../../routes/style-rules'
 import { defineMainPlugin, type PluginScope } from '../define'
 import { composeInteractions, placesOf, type InteractionPorts } from './parts'
 import { studioExchangeOf } from './studio-exchange'
@@ -93,6 +95,12 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   // Versionshistorie (Ticket 17): Liste und Vergleich lesen, Wiederherstellen schreibt über den Controller.
   const history = createVersionHistory(core.controller)
   const exchange = studioExchangeOf(parts, core)
+  // Designregeln einer Stilauswahl (Ticket 48): ins Projekt oder als Prototyp ins Studio, nur nach Vorschau.
+  const rules = createStyleRules({
+    files: parts.files,
+    studio: exchange,
+    words: () => messages().interactions.styleChecks.rules
+  })
   // Verknüpfungen von Hand mit Feature und Ticket (Ticket 19): nur in den App-Daten, nie im Projekt.
   const links = createManualLinks(parts.appData)
   const linksChanged = () => broadcast(interactionLinks.changed, {})
@@ -104,7 +112,7 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
     release: (interaction) => core.live.release(interaction, []),
     words: () => ({ notice: messages().interactions.handover.notice, headings: messages().inbox.handoffHeadings })
   })
-  return { ...core, frame, access, adoption, history, exchange, links, linksChanged, handover }
+  return { ...core, frame, access, adoption, history, exchange, rules, links, linksChanged, handover }
 }
 
 export const interactionsMain = defineMainPlugin(interactionsPlugin, {
@@ -121,6 +129,11 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
     studioExchange: routeStudioExchange(router, {
       ...parts,
       exchange: provided.exchange,
+      interactionOf: (id) => provided.controller.book().interactions[id]
+    }),
+    styleRules: routeStyleRules(router, {
+      ...parts,
+      rules: provided.rules,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionAccess: routeInteractionAccess(router, {

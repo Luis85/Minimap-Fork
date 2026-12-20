@@ -16,6 +16,7 @@ import {
   type StyleProperty,
   type StyleTarget
 } from '../../../shared/interactions/quick/style'
+import { affectedAreas, styleChanges } from '../../../shared/interactions/quick/style-rules'
 
 /** Der Entwurf im Baustein: Richtung, Eigenschaften, Fixierungen, Bezug und Kommentar (auch leer). */
 export interface StyleDraft extends StyleLook {
@@ -30,10 +31,21 @@ export interface StylePin extends StyleLook {
   directionId: string
 }
 
-/** Was nur die Oberfläche je Frage und Fassung merkt: der eigene Entwurf je Richtung und der gemerkte Stand. */
+/** Ein bisheriger Stand (Ticket 48): Nummer, Richtung, Eigenschaften, Fixierungen und, wenn wiederhergestellt, woraus. */
+export interface StyleRound extends StylePin {
+  n: number
+  locked: StyleProperty[]
+  restoredFrom?: number
+}
+
+/**
+ * Was nur die Oberfläche je Frage und Fassung merkt: der eigene Entwurf je Richtung, der gemerkte Stand und die
+ * bisherigen Stände (`style-rounds.ts`).
+ */
 export interface StyleMemory {
   edits: Record<string, StyleLook>
   pinned?: StylePin
+  rounds?: StyleRound[]
 }
 
 export const emptyMemory = (): StyleMemory => ({ edits: {} })
@@ -153,11 +165,27 @@ export const changedProperties = (pin: StyleLook, look: StyleLook): StylePropert
   STYLE_PROPERTIES.filter((property) => pin[property] !== look[property])
 
 /** Ein Wert einer Eigenschaft als Wort. */
-export const valueWord = <P extends StyleProperty>(
-  words: InteractionMessages,
-  property: P,
-  value: StyleLook[P]
-): string => (words.style.values[property] as Record<string, string>)[value] ?? value
+export const valueWord = (words: InteractionMessages, property: StyleProperty, value: string): string =>
+  (words.style.values[property] as Record<string, string>)[value] ?? value
+
+/** Die Abweichungen von der Grundrichtung als ein Feld der Vorschau (Ticket 48), mit betroffenen Flächen. */
+function changesField(frame: StyleFrame, words: InteractionMessages, draft: StyleDraft): string {
+  const checks = words.styleChecks
+  const base = directionOf(frame, draft.directionId)
+  const changes = base ? styleChanges(base, draft) : []
+  if (changes.length === 0) return checks.unchanged
+  const value = [
+    ...changes.map((change) =>
+      checks.change(
+        words.style.properties[change.property],
+        valueWord(words, change.property, change.from),
+        valueWord(words, change.property, change.to)
+      )
+    ),
+    checks.areas(affectedAreas(changes).map((area) => words.style.targets[area]))
+  ].join('; ')
+  return words.field(checks.changes(base?.label ?? draft.directionId), value)
+}
 
 /** Die Vorschau eines Entwurfs: Richtung, Eigenschaften mit Fixierung und der Kommentar mit seinem Bezug. */
 export function stylePreviewOf(
@@ -176,6 +204,7 @@ export function stylePreviewOf(
       return words.field(style.properties[property], draft.locked.includes(property) ? style.lockedValue(value) : value)
     })
   ]
+  parts.push(changesField(frame, words, draft))
   if (draft.comment.trim()) parts.push(words.field(style.commentOn(style.targets[draft.target]), draft.comment.trim()))
   return words.listed(parts)
 }

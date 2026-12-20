@@ -137,6 +137,43 @@ async function createOffer(
   return created.success ? { interactionId: created.output.interactionId } : fail('failed')
 }
 
+/** Was ein neuer Prototyp unter `imports/` mitbringt: Titel der Fassung, Dateien und die Quelle zur neuen ID. */
+interface NewStand {
+  title: string | undefined
+  files: ReadonlyMap<EntryPath, Uint8Array>
+  sourceOf(id: string): PrototypeSource | null
+}
+
+/**
+ * Schreibt die Dateien in einen neuen Ordner unter `imports/` und legt den Prototyp mit Herkunft (Frage, Fassung,
+ * Zeit) an. Nie über einen vorhandenen Ordner; scheitert etwas, geht der neue Ordner wieder weg.
+ */
+async function storePrototype(
+  parts: StudioExchangeParts,
+  environment: AbsolutePath,
+  origin: { interactionId: InteractionId; version: number },
+  stand: NewStand
+): Promise<{ prototype: Prototype; folder: EntryPath } | Failed> {
+  const at = parts.now()
+  const place = await freeFolder(parts, environment, at)
+  if ('reason' in place) return place
+  if (!(await writeStand(parts, environment, place.folder, stand.files))) return fail('failed')
+  const copiedAt = new Date(at).toISOString()
+  const prototype: Prototype = {
+    id: place.id,
+    name: (stand.title ?? parts.words().untitled).slice(0, MAX_PROTOTYPE_NAME),
+    createdAt: copiedAt,
+    source: stand.sourceOf(place.id),
+    origin: { ...origin, copiedAt }
+  }
+  const created = await createPrototype(parts.files, environment, prototype)
+  if ('reason' in created) {
+    await parts.files.remove(environment, place.folder, { recursive: true })
+    return fail('failed')
+  }
+  return { prototype, folder: place.folder }
+}
+
 export function createStudioExchange(parts: StudioExchangeParts) {
   /** Kopiert die Fassung `version` einer Frage als neuen Prototyp ins Studio des Fensters. */
   async function toStudio(
@@ -147,25 +184,35 @@ export function createStudioExchange(parts: StudioExchangeParts) {
     const stand = await standOf(parts, interaction, version)
     if ('reason' in stand) return stand
     const { chosen, files, entry } = stand
-    const at = parts.now()
-    const place = await freeFolder(parts, environment, at)
-    if ('reason' in place) return place
-    if (!(await writeStand(parts, environment, place.folder, files))) return fail('failed')
-    const copiedAt = new Date(at).toISOString()
-    const source: PrototypeSource = { kind: 'file', path: importPathOf(place.id, entry) }
-    const prototype: Prototype = {
-      id: place.id,
-      name: (chosen.title ?? parts.words().untitled).slice(0, MAX_PROTOTYPE_NAME),
-      createdAt: copiedAt,
-      source,
-      origin: { interactionId: interaction.id, version, copiedAt }
-    }
-    const created = await createPrototype(parts.files, environment, prototype)
-    if ('reason' in created) {
-      await parts.files.remove(environment, place.folder, { recursive: true })
-      return fail('failed')
-    }
-    return { prototypeId: place.id, source }
+    const source = (id: string): PrototypeSource => ({ kind: 'file', path: importPathOf(id, entry) })
+    const stored = await storePrototype(
+      parts,
+      environment,
+      { interactionId: interaction.id, version },
+      { title: chosen.title, files, sourceOf: source }
+    )
+    return 'reason' in stored ? stored : { prototypeId: stored.prototype.id, source: source(stored.prototype.id) }
+  }
+
+  /**
+   * Legt einen Prototyp ohne Quelle an, dessen Ordner unter `imports/` nur die Dateien `files` der App enthält
+   * (Ticket 48: der DESIGN.md-Entwurf einer Stilauswahl), mit Herkunft wie bei `toStudio`.
+   */
+  async function filesToStudio(
+    environment: AbsolutePath,
+    interaction: Interaction,
+    version: number,
+    files: ReadonlyMap<EntryPath, Uint8Array>
+  ): Promise<{ prototypeId: string; folder: EntryPath } | Failed> {
+    const chosen = versionOf(parts, interaction, version)
+    if (!chosen) return fail('gone')
+    const stored = await storePrototype(
+      parts,
+      environment,
+      { interactionId: interaction.id, version },
+      { title: chosen.title, files, sourceOf: () => null }
+    )
+    return 'reason' in stored ? stored : { prototypeId: stored.prototype.id, folder: stored.folder }
   }
 
   /** Der gültige Prototyp mit Dateiquelle, sonst warum nicht. */
@@ -212,7 +259,7 @@ export function createStudioExchange(parts: StudioExchangeParts) {
     return createOffer(parts, caller, { requestKey, content: read.content, title: prototype.name })
   }
 
-  return { toStudio, offer }
+  return { toStudio, offer, filesToStudio }
 }
 
 /** Ein Grund des Controllers als Grund des Austauschs. */

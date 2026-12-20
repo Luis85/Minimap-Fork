@@ -17,6 +17,7 @@ import { interactionReport } from './interaction-report'
 import { interactionFailure } from './interaction-failure'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
+import { interactionStyleChecks } from './interaction-style-checks'
 import { interactionGrilling } from './interaction-grilling'
 import { interactionAdoption } from './interaction-adoption'
 import { interactionVersions } from './interaction-versions'
@@ -109,6 +110,7 @@ export const interactions: InteractionMessages = {
   impact: interactionImpact,
   accessMatrix: interactionAccessMatrix,
   style: interactionStyle,
+  styleChecks: interactionStyleChecks,
   grilling: interactionGrilling,
   adoption: interactionAdoption,
   /** Versionshistorie und erneute Prüfung (Ticket 17). */

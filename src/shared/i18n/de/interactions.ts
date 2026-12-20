@@ -21,6 +21,7 @@ import { interactionReport } from './interaction-report'
 import { interactionFailure } from './interaction-failure'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
+import { interactionStyleChecks } from './interaction-style-checks'
 import { interactionGrilling } from './interaction-grilling'
 import { interactionAdoption } from './interaction-adoption'
 import { interactionVersions } from './interaction-versions'
@@ -135,6 +136,8 @@ export const interactions = {
   /** Rechtevorschläge pro Rolle (Ticket 57). */
   accessMatrix: interactionAccessMatrix,
   style: interactionStyle,
+  /** Prüfung und Übergabe der Stilauswahl (Ticket 48). */
+  styleChecks: interactionStyleChecks,
   grilling: interactionGrilling,
   /** Zusammenfassung der Fragerunde und Übernahme in die Spezifikation (Ticket 16). */
   adoption: interactionAdoption,

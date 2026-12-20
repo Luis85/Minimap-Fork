@@ -149,7 +149,7 @@ describe('Baustein style im App-Rahmen', () => {
     await mounted.sync()
     expect(mounted.wrapper.get('[data-test="draft"]').text()).toBe(
       'Richtung: Journal · Aufbau: Magazin · Farbwelt: Papier (fixiert) · Schrift: Serif · Abstände: Luftig · ' +
-        'Kommentar zu Überschrift: <b>ruhiger</b>'
+        'Keine Abweichungen · Kommentar zu Überschrift: <b>ruhiger</b>'
     )
     // Markup bleibt Text: kein Element aus dem Kommentar.
     expect(mounted.wrapper.find('[data-test="draft"] b').exists()).toBe(false)
