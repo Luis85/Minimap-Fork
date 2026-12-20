@@ -3,7 +3,7 @@ import { runningReview, type RepeatInput } from '../../../shared/workflow/repeat
 import { createTriggers, assigned } from '../triggers'
 import { createActivations } from '../triggers/storage'
 import { automaticQuestion, waitExecutor } from '../triggers/wait'
-import { decisionExecutor, decisionQuestion, waitsForDecision, type DecisionSource } from '../triggers/decision-wait'
+import { decisionExecutor, manualRelease, waitsForDecision, type DecisionSource } from '../triggers/decision-wait'
 import type { TriggerSources } from '../triggers/sources'
 import type { AbsolutePath } from '../../../shared/brands'
 import type { RunControl, RunStart, RunReason, MonitoredRun } from '../../../shared/contract/workflow-runs'
@@ -218,8 +218,9 @@ export function createRunMonitor(parts: Parts) {
     if (!secrets.available()) return { reason: 'unavailable' }
     if (input.kind === 'answer') {
       if (secrets.contains(input.answer)) return { reason: 'sensitive' }
-      if (automaticQuestion(input.questionId) || decisionQuestion(input.questionId)) return { reason: 'denied' }
+      if (automaticQuestion(input.questionId)) return { reason: 'denied' }
     }
+    if (manualRelease(input, runs)) return { reason: 'denied' }
     return applyControl(input, page)
   }
 

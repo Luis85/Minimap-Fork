@@ -39,6 +39,7 @@ function definition(wait: Record<string, unknown>, prep: boolean): WorkflowDefin
     { ...box, id: 'gate', kind: 'human', settings: { completion: 'result', wait } },
     task('next'),
     task('other'),
+    task('other2'),
     { ...box, id: 'end', kind: 'end' },
     ...(prep ? [{ ...box, id: 'prep', kind: 'human' as const, settings: { completion: 'result', outputs } }] : [])
   ]
@@ -53,7 +54,8 @@ function definition(wait: Record<string, unknown>, prep: boolean): WorkflowDefin
     ['split', 'other'],
     ['gate', 'next'],
     ['next', 'end'],
-    ['other', 'end']
+    ['other', 'other2'],
+    ['other2', 'end']
   ] as const
   return {
     ...version,
@@ -108,13 +110,13 @@ describe('Warten auf eine benannte Entscheidung', () => {
   it('lässt nur den betroffenen Zweig warten, der unabhängige läuft weiter', async () => {
     const { monitor, ran, start, gatePending, last } = setup()
     await start()
-    await vi.waitFor(() => expect(ran).toEqual(['other']))
     await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
+    await vi.waitFor(() => expect(ran).toEqual(['other', 'other2']))
     expect(gatePending()?.questionId).toBe(JSON.stringify({ decision: true, interactionId: 'release-1' }))
     await monitor.tick()
-    expect(ran).toEqual(['other'])
+    expect(ran).toEqual(['other', 'other2'])
     expect(last()?.state.status).toBe('waiting')
-    expect(last()?.state.completed).toContain('other')
+    expect(last()?.state.completed).toEqual(expect.arrayContaining(['other', 'other2']))
   })
 
   it.each([
@@ -132,7 +134,7 @@ describe('Warten auf eine benannte Entscheidung', () => {
     change(decisions)
     for (let i = 0; i < 3; i++) await monitor.tick()
     await vi.waitFor(() => expect(gatePending()?.status).toBe(status))
-    expect(ran).toEqual(['other'])
+    expect(ran).toEqual(['other', 'other2'])
   })
 
   it('nimmt keine Hand-Antwort im Monitor als Freigabe an', async () => {
@@ -152,7 +154,7 @@ describe('Warten auf eine benannte Entscheidung', () => {
     }
     expect(monitor.control(manual)).toEqual({ reason: 'denied' })
     expect(monitor.control({ ...manual, answer: 'released' })).toEqual({ reason: 'denied' })
-    expect(ran).toEqual(['other'])
+    expect(ran).toEqual(['other', 'other2'])
   })
 
   it('startet ohne den Port der Interaktionsseiten nicht', async () => {
@@ -178,13 +180,13 @@ describe('Warten auf eine benannte Entscheidung', () => {
       await monitor.tick()
     }
     expect(ran.filter((id) => id === 'next')).toEqual(['next'])
-    expect(ran.filter((id) => id === 'other')).toEqual(['other'])
+    expect(ran.filter((id) => id.startsWith('other'))).toEqual(['other', 'other2'])
     const answers = ok(monitor.list()).items[0]?.run.checkpoints.filter((point) => point.kind === 'answer')
     expect(answers).toHaveLength(1)
   })
 
-  it('wiederholt nach einem Absturz zwischen Antwort und Fortsetzung nichts, sondern verlangt den Abgleich', async () => {
-    const { fresh, decisions, ran, start, gatePending, last } = setup()
+  it('gleicht nach einem Absturz zwischen Antwort und Fortsetzung über die Entscheidung ab, ohne zu wiederholen', async () => {
+    const { monitor, fresh, decisions, ran, start, gatePending, last } = setup()
     const { runId } = await start()
     await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
     decisions.answer('yes')
@@ -199,11 +201,53 @@ describe('Warten auf eine benannte Entscheidung', () => {
     const { revision, invocationId, questionId } = pending
     ok(journal.apply({ kind: 'answer', runId, revision, invocationId, questionId, answer: 'released' }, point.sequence))
     const restarted = fresh()
-    await restarted.tick()
-    await restarted.tick()
     expect(last()?.state.status).toBe('blocked')
-    expect(gatePending()?.status).toBe('unknown')
-    expect(ran).toEqual(['other'])
+    const resumed = gatePending()
+    expect(resumed?.status).toBe('unknown')
+    const uncertain = {
+      kind: 'reconcile' as const,
+      runId,
+      sequence: last()?.sequence ?? 0,
+      invocationId: resumed?.invocationId ?? 0
+    }
+    // Von Hand „erledigt“ gäbe den Zweig ohne Entscheidung frei.
+    expect(restarted.control({ ...uncertain, outcome: 'completed' })).toEqual({ reason: 'denied' })
+    await Promise.all([restarted.tick(), monitor.tick()])
+    await vi.waitFor(() => expect(last()?.state.status).toBe('completed'))
+    await fresh().tick()
+    expect(ran.filter((id) => id === 'next')).toEqual(['next'])
+    expect(last()?.kind).not.toBe('answer')
+  })
+
+  it('gleicht eine ungewisse Fortsetzung nach Ablehnung als fehlgeschlagen ab', async () => {
+    const { fresh, decisions, ran, start, gatePending, last } = setup()
+    const { runId } = await start()
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
+    const pending = gatePending()
+    const point = last()
+    if (!pending?.questionId || !point) throw new Error('Frage fehlt')
+    const journal = createWorkflowRuns(
+      createAppData((name) => join(directory, name)),
+      environment
+    )
+    const { revision, invocationId, questionId } = pending
+    ok(journal.apply({ kind: 'answer', runId, revision, invocationId, questionId, answer: 'released' }, point.sequence))
+    decisions.decline()
+    const restarted = fresh()
+    await restarted.tick()
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('failed'))
+    expect(ran).toEqual(['other', 'other2'])
+  })
+
+  it('gibt eine Freigabe vor dem Ablaufdatum frei, auch wenn der Takt erst danach kommt', async () => {
+    const { monitor, decisions, ran, start, gatePending, last } = setup()
+    await start()
+    await vi.waitFor(() => expect(gatePending()?.status).toBe('waiting'))
+    decisions.answer('yes')
+    decisions.expire()
+    await monitor.tick()
+    await vi.waitFor(() => expect(last()?.state.status).toBe('completed'))
+    expect(ran).toContain('next')
   })
 
   it('löst die Interaktions-ID aus einem Wert eines früheren Schritts auf', async () => {
@@ -218,13 +262,13 @@ describe('Warten auf eine benannte Entscheidung', () => {
     decisions.answer('yes')
     await monitor.tick()
     await vi.waitFor(() => expect(last()?.state.status).toBe('completed'))
-    expect(ran.toSorted()).toEqual(['next', 'other', 'prep'])
+    expect(ran.toSorted()).toEqual(['next', 'other', 'other2', 'prep'])
   })
 
   it('wartet nicht auf eine Entscheidung, deren ID der Lauf nicht kennt', async () => {
     const { ran, start, gatePending } = setup({ ...gate, interactionId: '{{missing.id}}' })
     await start()
     await vi.waitFor(() => expect(gatePending()?.status).toBe('failed'))
-    expect(ran).toEqual(['other'])
+    expect(ran).toEqual(['other', 'other2'])
   })
 })

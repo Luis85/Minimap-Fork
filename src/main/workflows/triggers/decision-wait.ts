@@ -6,12 +6,15 @@
  * Journalfolge: Eine zweite Zustellung, ein zweites Fenster oder ein Neustart finden den Aufruf nicht mehr wartend.
  *
  * Ablehnung, Ablauf, Schließen und eine andere Option lehnen den Schritt ab (`reject`); eigener Text, eine fehlende
- * Interaktion und eine ausstehende Antwort lassen ihn warten. Eine Hand-Antwort im Monitor nimmt `monitor.control`
- * nicht an. Vor dem Abschluss liest der Ausführer die Freigabe erneut; ohne Port gibt nichts frei.
+ * Interaktion und eine ausstehende Antwort lassen ihn warten. Eine Hand-Antwort und einen Abgleich „erledigt“ von
+ * Hand nimmt `monitor.control` nicht an (`manualRelease`). Vor dem Abschluss liest der Ausführer die Freigabe erneut;
+ * ohne Port gibt nichts frei. Endete die App zwischen Antwort und Fortsetzung, ist die Fortsetzung ungewiss
+ * (`unknown`); der Abgleich hier liest dann die Entscheidung erneut, statt den Schritt zu wiederholen.
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
 import { templateReferences } from '../../../shared/workflows/bindings'
+import type { RunControl } from '../../../shared/contract/workflow-runs'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowNode } from '../../../shared/workflows/model'
 import { waitSchema, type DecisionWait } from '../../../shared/workflows/triggers'
@@ -32,11 +35,6 @@ const RELEASED = 'released'
 const REFUSED = 'refused'
 
 export type DecisionSource = () => WorkflowDecisions | undefined
-
-/** Die Frage-ID eines Entscheidungsschritts; eine Hand-Antwort darf sie nicht beantworten. */
-export function decisionQuestion(text: string) {
-  return v.is(marker, text)
-}
 
 function decisionWaitOf(node: WorkflowNode | undefined): DecisionWait | undefined {
   if (node?.kind !== 'human') return undefined
@@ -89,6 +87,24 @@ export function decisionExecutor(decisions: DecisionSource): WorkflowExecutor {
   }
 }
 
+/**
+ * Eine Hand-Antwort auf einen Entscheidungsschritt oder ein Abgleich „erledigt“ seiner Fortsetzung gäbe den Zweig
+ * ohne Entscheidung frei; ein Abgleich „fehlgeschlagen“ bleibt erlaubt.
+ */
+export function manualRelease(input: RunControl, runs: Pick<ReturnType<typeof createWorkflowRuns>, 'get'>) {
+  if (input.kind === 'answer') return markerOf(input.questionId) !== undefined
+  if (input.kind !== 'reconcile' || input.outcome !== 'completed') return false
+  const read = runs.get(input.runId)
+  if ('reason' in read) return false
+  const pending = read.run.checkpoints.at(-1)?.state.pending.find((p) => p.invocationId === input.invocationId)
+  return decisionWaitOf(read.run.definition.nodes.find((n) => n.id === pending?.nodeId)) !== undefined
+}
+
+/** Die Frage einer ungewissen Fortsetzung: aus dem Prüfpunkt, der sie erteilte. */
+function resumedQuestion(run: WorkflowRun, invocationId: number) {
+  return markerOf(run.checkpoints.find((point) => point.issued.includes(invocationId))?.questionId)
+}
+
 /** Antwortet einem wartenden Entscheidungsschritt, sobald die Entscheidung freigibt oder ablehnt; einer je Takt. */
 export async function resumeDecisions(
   decisions: DecisionSource,
@@ -102,14 +118,19 @@ export async function resumeDecisions(
   const last = run.checkpoints.at(-1)
   if (!port || !last || ['paused', 'stopped', 'cancelled', 'completed'].includes(last.state.status)) return
   for (const pending of last.state.pending) {
-    const asked = pending.status === 'waiting' ? markerOf(pending.questionId) : undefined
     const wait = decisionWaitOf(run.definition.nodes.find((n) => n.id === pending.nodeId))
-    if (!asked || !wait || !pending.questionId) continue
+    const waiting = pending.status === 'waiting' ? markerOf(pending.questionId) : undefined
+    const uncertain = pending.status === 'unknown' ? resumedQuestion(run, pending.invocationId) : undefined
+    const asked = waiting ?? uncertain
+    if (!asked || !wait) continue
     const verdict = await port.verdict(environment, asked.interactionId, releaseOf(wait))
     if (verdict.kind === 'open') continue
     const { runId, revision, invocationId, questionId } = pending
-    const answer = verdict.kind === 'released' ? RELEASED : REFUSED
-    accept(runs.apply({ kind: 'answer', runId, revision, invocationId, questionId, answer }, last.sequence), page)
+    const released = verdict.kind === 'released'
+    const step = questionId
+      ? ({ kind: 'answer', questionId, answer: released ? RELEASED : REFUSED } as const)
+      : ({ kind: 'reconcile', outcome: released ? 'completed' : 'failed' } as const)
+    accept(runs.apply({ ...step, runId, revision, invocationId }, last.sequence), page)
     // Der nächste Takt liest den neuen Prüfpunkt, bevor ein weiterer Zweig antwortet.
     return
   }

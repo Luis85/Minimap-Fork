@@ -58,13 +58,12 @@ const decisionWait = v.strictObject({
   version: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1)))
 })
 export type DecisionWait = v.InferOutput<typeof decisionWait>
-export const waitSchema = v.variant('kind', [
-  ...events,
-  v.strictObject({ kind: v.literal('timer'), minutes }),
-  decisionWait
-])
+const timerWait = v.strictObject({ kind: v.literal('timer'), minutes })
+/** Was der Monitor selbst beobachtet: Ereignisse im Projekt und die Uhr (`triggers/wait.ts`). */
+export const observedWaitSchema = v.variant('kind', [...events, timerWait])
+export type ObservedWait = v.InferOutput<typeof observedWaitSchema>
+export const waitSchema = v.variant('kind', [...events, timerWait, decisionWait])
 export type Trigger = v.InferOutput<typeof triggerSchema>
-export type WaitFor = v.InferOutput<typeof waitSchema>
 
 export function triggerOf(definition: WorkflowDefinition) {
   const start = definition.nodes.find((n) => n.kind === 'start' && !n.parentId)
