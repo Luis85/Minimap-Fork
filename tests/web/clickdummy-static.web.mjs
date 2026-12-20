@@ -1,6 +1,6 @@
 // Der statische Build der Clickdummy-Werkbank (user-interface/16, 17): der Pilot, die Übersicht der Tastenkürzel unter
 // .scratch/hotkeys-anzeigen/prototype/uebersicht/, als eine Datei, geöffnet über file:/// ohne Server. `npm run test:web`
-// baut ihn vorher (`npm run clickdummy:build -- hotkeys-anzeigen/uebersicht`); einzeln erst bauen, dann
+// baut ihn vorher (`npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app`); einzeln erst bauen, dann
 // `npx playwright test --config tests/web/playwright.config.mjs clickdummy-static`.
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -25,7 +25,7 @@ const overview = (page) => page.getByRole('dialog', { name: 'Tastenkürzel' })
 
 test.beforeAll(() => {
   if (!existsSync(file))
-    throw new Error('Kein statischer Build: erst npm run clickdummy:build -- hotkeys-anzeigen/uebersicht')
+    throw new Error('Kein statischer Build: erst npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app')
 })
 
 test('öffnet die echte Übersicht über file:/// im Fenster einer Umgebung, mit den Schriften der App', async ({

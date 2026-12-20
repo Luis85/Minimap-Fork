@@ -186,7 +186,7 @@ describe('macOS und Windows sparsam (infrastructure/22, infrastructure/23)', () 
       'npm run build',
       'npm run budget',
       // Der statische Build des Piloten der Clickdummy-Werkbank (user-interface/16, 17): Bricht eine Komponente ihn, scheitert er.
-      'npm run clickdummy:build -- hotkeys-anzeigen/uebersicht',
+      'npm run clickdummy:build -- hotkeys-anzeigen/uebersicht --app',
       'npm run test:pty'
     ])
     expect(needsOf(checks['build']?.needs)).not.toContain('unit')
