@@ -28,6 +28,7 @@ import { interactionAdoption } from './interaction-adoption'
 import { interactionVersions } from './interaction-versions'
 import { interactionTemplates } from './interaction-templates'
 import { interactionLibrary } from './interaction-library'
+import { interactionExport } from './interaction-export'
 
 export const interactions = {
   heading: 'Entscheidungen',
@@ -150,6 +151,8 @@ export const interactions = {
   templates: interactionTemplates,
   /** Anheften, Werkzeuge, eigene Vorlagen und der Katalog der Bausteine (Ticket 23). */
   library: interactionLibrary,
+  /** Export als HTML, PDF, PNG oder JSON (Ticket 24). */
+  export: interactionExport,
   /** Der Baustein `architecture` (Ticket 50): C4-Sichten mit Navigation und Textalternative. */
   architecture: interactionArchitecture,
   /** Bearbeitung des C4-Modells (Ticket 51): Vorschlag, Formulare und Gründe. */

@@ -1,0 +1,119 @@
+/**
+ * Das HTML eines Exportstands (agent-driven-interactions/24; sicherheit.md „Für HTML-Export nur eigenständige
+ * Ressourcen ohne App-Brücke, Rechte oder Geheimnisse bündeln“). Rein: aus `ExportDocument` und den Wörtern des
+ * Katalogs wird eine eigenständige Seite ohne Skript, ohne fremde Ressource und mit gesperrter CSP. PDF und PNG
+ * entstehen aus genau diesem Text, darum zeigen alle Formate denselben Stand (`<meta name="minimap-export">`).
+ *
+ * Jeder Text aus dem Inhalt des Agenten ist maskiert; der Inhalt steht als lesbarer Baum aus Listen da, die Schlüssel
+ * wie im JSON. Eine Custom-Seite steht ohne ihren Code und gekennzeichnet da.
+ */
+import type { InteractionExportMessages } from '../../i18n/de/interaction-export'
+import type { InteractionMessages } from '../../i18n/de/interactions'
+import { EXPORT_FORMAT_NAME, type ExportDocument, type OfflineLimit } from './document'
+
+/** Die Wörter, die die Datei braucht: aus dem Katalog des Exports und dem Statuswort der Interaktionen. */
+export interface ExportDocumentWords {
+  document: InteractionExportMessages['document']
+  limitsLabel: string
+  limits: Readonly<Record<OfflineLimit, string>>
+  active: string
+  activeWithheld: string
+  state: Readonly<Record<ExportDocument['state'], string>>
+  version: (version: number) => string
+  /** Der Name ohne Titel. */
+  untitled: string
+}
+
+/** Die Wörter der Datei aus dem Katalog der Interaktionen in der gewählten Sprache. */
+export function exportWordsOf(words: InteractionMessages): ExportDocumentWords {
+  const { document, limitsLabel, limits, active, activeWithheld } = words.export
+  return {
+    document,
+    limitsLabel,
+    limits,
+    active,
+    activeWithheld,
+    state: words.state,
+    version: words.version,
+    untitled: words.questionName()
+  }
+}
+
+/** Erlaubt nur eingebettete Stile und Bilder als `data:`; kein Skript, keine Verbindung, kein Rahmen, kein Formular. */
+export const EXPORT_CSP =
+  "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'none'; base-uri 'none'"
+
+const ESCAPES: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}
+
+const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (char) => ESCAPES[char] ?? char)
+
+/** Tiefer schachtelt die Ansicht nicht; was darunter liegt, steht als JSON-Text da. */
+const MAX_DEPTH = 12
+
+function valueHtml(value: unknown, depth: number): string {
+  if (value === null || value === undefined) return '<span class="empty">–</span>'
+  if (typeof value !== 'object') return `<span>${escapeHtml(String(value))}</span>`
+  if (depth >= MAX_DEPTH) return `<code>${escapeHtml(JSON.stringify(value))}</code>`
+  if (Array.isArray(value)) {
+    if (value.length === 0) return '<span class="empty">–</span>'
+    return `<ol>${value.map((entry) => `<li>${valueHtml(entry, depth + 1)}</li>`).join('')}</ol>`
+  }
+  const entries = Object.entries(value)
+  if (entries.length === 0) return '<span class="empty">–</span>'
+  const rows = entries.map(([key, entry]) => `<dt>${escapeHtml(key)}</dt><dd>${valueHtml(entry, depth + 1)}</dd>`)
+  return `<dl>${rows.join('')}</dl>`
+}
+
+const section = (heading: string, body: string) => `<section><h2>${escapeHtml(heading)}</h2>${body}</section>`
+
+const STYLE = [
+  'body{font:14px/1.5 system-ui,sans-serif;margin:32px auto;max-width:860px;padding:0 24px;color:#1d1d1f;background:#fff}',
+  'h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:24px 0 8px}',
+  '.meta{color:#555;margin:0}.active{border:1px solid #b45309;padding:8px 12px;border-radius:6px}',
+  'dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:2px 12px}dt{color:#555}dd{margin:0}',
+  'ol{margin:0;padding-left:20px}.empty{color:#888}code{white-space:pre-wrap;overflow-wrap:anywhere}',
+  'ul.limits{margin:0;padding-left:20px}'
+].join('')
+
+const isoOf = (ms: number): string => new Date(ms).toISOString()
+
+/** Die eigenständige HTML-Seite des Exportstands. */
+export function exportHtml(document: ExportDocument, words: ExportDocumentWords): string {
+  const name = document.title ?? words.untitled
+  // Das Statuswort gilt der gezeigten Fassung; eine frühere heißt nur so.
+  const meta = [
+    document.current ? words.state[document.state] : words.document.earlier,
+    words.version(document.version),
+    `${words.document.savedAt} ${isoOf(document.savedAt)}`,
+    `${words.document.exportedAt} ${isoOf(document.exportedAt)}`
+  ]
+  const parts = [
+    `<header><h1>${escapeHtml(name)}</h1><p class="meta">${meta.map(escapeHtml).join(' · ')}</p></header>`,
+    ...(document.active
+      ? [`<p class="active"><strong>${escapeHtml(words.active)}</strong> · ${escapeHtml(words.activeWithheld)}</p>`]
+      : []),
+    section(
+      words.limitsLabel,
+      `<ul class="limits">${document.limits.map((limit) => `<li>${escapeHtml(words.limits[limit])}</li>`).join('')}</ul>`
+    ),
+    section(words.document.content, valueHtml(document.content, 0)),
+    ...(document.answers ? [section(words.document.answers, valueHtml(document.answers, 0))] : []),
+    ...(document.quizAttempts ? [section(words.document.quizAttempts, valueHtml(document.quizAttempts, 0))] : []),
+    ...(document.quizResults?.length ? [section(words.document.quizResults, valueHtml(document.quizResults, 0))] : [])
+  ]
+  return [
+    '<!DOCTYPE html>',
+    `<html lang="${escapeHtml(words.document.lang)}"><head><meta charset="utf-8">`,
+    `<meta http-equiv="Content-Security-Policy" content="${EXPORT_CSP}">`,
+    `<meta name="${EXPORT_FORMAT_NAME}" content="${escapeHtml(document.stand)}">`,
+    `<title>${escapeHtml(name)}</title><style>${STYLE}</style></head>`,
+    `<body>${parts.join('')}</body></html>`,
+    ''
+  ].join('\n')
+}

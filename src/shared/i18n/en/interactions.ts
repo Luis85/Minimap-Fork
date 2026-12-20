@@ -24,6 +24,7 @@ import { interactionAdoption } from './interaction-adoption'
 import { interactionVersions } from './interaction-versions'
 import { interactionTemplates } from './interaction-templates'
 import { interactionLibrary } from './interaction-library'
+import { interactionExport } from './interaction-export'
 
 export const interactions: InteractionMessages = {
   heading: 'Decisions',
@@ -121,6 +122,7 @@ export const interactions: InteractionMessages = {
   templates: interactionTemplates,
   /** Anheften, Werkzeuge, eigene Vorlagen und der Katalog der Bausteine (Ticket 23). */
   library: interactionLibrary,
+  export: interactionExport,
   architecture: interactionArchitecture,
   c4Editor: interactionC4Editor,
   /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */
