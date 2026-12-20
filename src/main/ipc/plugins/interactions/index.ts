@@ -7,6 +7,7 @@
  * App-Daten bleibt, wie er ist.
  */
 import { interactionAccess } from '../../../../shared/contract/interaction-access'
+import { interactionLinks } from '../../../../shared/contract/interaction-links'
 import { messages } from '../../../../shared/i18n/current'
 import { interactionsPlugin } from '../../../../shared/plugins/interactions'
 import type { AppFiles } from '../../../host'
@@ -20,9 +21,11 @@ import type { EnvironmentOpener } from '../../../environment'
 import { interactionAccessOf } from '../../../interaction-mcp'
 import { createDocumentAdoption } from '../../../interaction-frame/document-adoption'
 import { createVersionHistory } from '../../../interaction-frame/version-history'
+import { createManualLinks } from '../../../interaction-frame'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { Settings } from '../../../settings'
 import { routeInteractionAccess } from '../../routes/interaction-access'
+import { routeInteractionLinks } from '../../routes/interaction-links'
 import { routeInteractions } from '../../routes/interactions'
 import { defineMainPlugin, type PluginScope } from '../define'
 import { composeInteractions, placesOf, type InteractionPorts } from './parts'
@@ -76,7 +79,10 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   })
   // Versionshistorie (Ticket 17): Liste und Vergleich lesen, Wiederherstellen schreibt über den Controller.
   const history = createVersionHistory(core.controller)
-  return { ...core, frame, access, adoption, history }
+  // Verknüpfungen von Hand mit Feature und Ticket (Ticket 19): nur in den App-Daten, nie im Projekt.
+  const links = createManualLinks(parts.appData)
+  const linksChanged = () => broadcast(interactionLinks.changed, {})
+  return { ...core, frame, access, adoption, history, links, linksChanged }
 }
 
 export const interactionsMain = defineMainPlugin(interactionsPlugin, {
@@ -96,6 +102,12 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
       fileGrants: provided.fileGrants,
       networkGrants: provided.networkGrants,
       interactionOf: (id) => provided.controller.book().interactions[id]
+    }),
+    interactionLinks: routeInteractionLinks(router, {
+      ...parts,
+      links: provided.links,
+      interactions: () => Object.values(provided.controller.book().interactions),
+      changed: provided.linksChanged
     })
   }),
   contributes: ({ provided: { launch, frame, gateway } }) => ({

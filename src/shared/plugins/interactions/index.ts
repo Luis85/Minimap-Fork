@@ -8,6 +8,7 @@
  */
 import * as v from 'valibot'
 import { interactionAccess } from '../../contract/interaction-access'
+import { interactionLinks } from '../../contract/interaction-links'
 import { interactions } from '../../contract/interactions'
 import { interactionAccess as accessDe } from '../../i18n/de/interaction-access'
 import { interactionAccess as accessEn } from '../../i18n/en/interaction-access'
@@ -18,7 +19,7 @@ import { definePlugin } from '../define'
 export const interactionsPlugin = definePlugin({
   id: 'interactions',
   title: (m) => m.interactions.heading,
-  contract: { interactions, interactionAccess },
+  contract: { interactions, interactionAccess, interactionLinks },
   messages: {
     de: { interactions: de, interactionAccess: accessDe },
     en: { interactions: en, interactionAccess: accessEn }
