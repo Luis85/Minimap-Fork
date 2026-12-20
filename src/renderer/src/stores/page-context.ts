@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { viewPath, viewTitle, type ViewReport, type ViewSubject } from '../../../shared/agent-api/view'
 import { api } from '../app/api'
+import { useDomEvent } from '../composables/use-dom-event'
 import { followOnce } from '../composables/use-followers'
 import type { Content } from '../frame/layout'
 import { pageOf } from '../frame/pages'
@@ -125,11 +126,10 @@ export const usePageContextStore = defineStore('pageContext', () => {
     const sender = throttledSender<ViewReport>((value) => api.view.changed(value))
     const stop = watch(report, (value) => sender.push(value), { immediate: true })
     const focused = (): void => sender.push(report.value, true)
-    window.addEventListener('focus', focused)
+    useDomEvent('window', 'focus', focused)
     return () => {
       stop()
       sender.stop()
-      window.removeEventListener('focus', focused)
     }
   }
 

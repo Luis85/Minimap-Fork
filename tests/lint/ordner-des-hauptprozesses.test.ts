@@ -44,6 +44,7 @@ const allowed: [string, string][] = [
   ['src/main/app/probe.ts', entry('explorer')],
   ['src/main/index.ts', entry('menu')],
   [inside('view'), 'src/main/page/connection-scope.ts'],
+  [inside('windows'), entry('view')],
   ['src/main/app/probe.ts', entry('view')],
   // Ports, Adapter und shared regelt .fallowrc.jsonc.
   [inside('workflow'), 'src/main/ports/probe.ts'],

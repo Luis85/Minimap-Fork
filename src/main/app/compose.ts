@@ -37,7 +37,6 @@ import * as chats from './native-lifecycle'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { createLayoutStore, createLeave, createWorkspaceLibrary } from '../windows'
-import { createViews } from '../view'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
@@ -203,12 +202,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     // Erst beim Schließen eines Fensters gefragt; der Ablauf steht weiter unten.
     quitting: () => quitting.isQuitting(),
     // Mit Tray verbirgt Schließen das Fenster (ADR 0025, app-rahmen/79), ohne schließt es (Ticket 81).
-    ...closeBehavior(tray, settings),
-    // Erst bei einem Fokus gefragt; die Ansicht entsteht gleich darunter (agenten-zugriff/05).
-    onFocus: (page) => views.focused(page)
+    ...closeBehavior(tray, settings)
   })
   const registry = windows.registry
-  const views = createViews({ registry, scopeOf })
   const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => worktrees.rootsOf(path) })
   const broadcast = broadcaster(() => registry.pages())
   const opener = createEnvironmentOpener({
@@ -386,7 +382,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       workspaceLibrary: createWorkspaceLibrary(appData, log),
       log,
       startReport,
-      views,
       tray,
       autopilot,
       ports: parts.pluginPorts,

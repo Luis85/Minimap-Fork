@@ -10,6 +10,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import type { Environment } from '../../shared/environment'
 import type { Session } from '../../shared/session'
+import type { ViewReport } from '../../shared/agent-api/view'
 import type { Connection, WindowConnection } from './connection'
 
 /** Eine offene Umgebung: Ihr Pfad ist beim Öffnen aufgelöst (`open-environment.ts`). */
@@ -54,6 +55,8 @@ export interface WindowRegistry {
    * `null`, wenn es nicht offen ist.
    */
   windowState(pageId: number): WindowState | null
+  /** Was die Seite zeigt, wie sie es meldet (`view.changed`, agenten-zugriff/05); der Stand endet mit ihrem Bereich. */
+  reportView(page: WindowConnection, report: ViewReport): void
   /** Die Seiten aller offenen Fenster. */
   pages(): WindowConnection[]
   /** Die Seiten der offenen Umgebungs-Fenster, mit ihrer Umgebung. */

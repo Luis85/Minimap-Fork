@@ -41,8 +41,6 @@ import { routeWorkflowAssistant } from './workflow-assistant'
 import { routeInterviews } from './interviews'
 import { routeIdeation } from './ideation'
 import { routeAutopilot } from './autopilot'
-import { routeView } from './view'
-import type { Views } from '../../view'
 import { routeClipboard } from './clipboard'
 import { costRequestsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
@@ -211,8 +209,6 @@ export interface RouteDependencies extends ImportSources {
   tray: { available(): boolean; refresh(): void }
   /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
   autopilot: Autopilot
-  /** Die Ansicht je Fenster für die Agenten-API (agenten-zugriff/05). */
-  views: Pick<Views, 'changed'>
   /** Die Browser-Tabs des Studios (design-studio/09). */
   browser: BrowserStudio
   /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
@@ -416,7 +412,6 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeRecent(router, appData, files, registry, log),
       routeAutopilot(router, parts.autopilot, registry),
-      routeView(router, parts.views),
       routeTerminal(router, {
         data,
         sessions: list,

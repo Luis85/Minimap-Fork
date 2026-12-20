@@ -21,6 +21,7 @@ import type { Leave } from './leave'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
+import { createViews } from '../view'
 import type { ScopeOf } from '../page/connection-scope'
 import type { ClosePermission, OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 import { createAttention } from './attention-window'
@@ -62,8 +63,6 @@ export interface WindowParts {
   hidesOnClose: CloseHidesParts['hidesOnClose']
   /** Ob der Hinweis beim ersten Verbergen schon kam; gemerkt in den Einstellungen. */
   closeHint: CloseHidesParts['closeHint']
-  /** Ein Fenster bekam den Fokus; die Ansicht merkt sich so das zuletzt fokussierte je Umgebung (agenten-zugriff/05). */
-  onFocus?(page: WindowConnection): void
 }
 
 export function createWindows(
@@ -83,8 +82,7 @@ export function createWindows(
     onEnvironmentOpen,
     events,
     hidesOnClose,
-    closeHint,
-    onFocus
+    closeHint
   }: WindowParts
 ) {
   // Titel und Zahl „braucht dich“ je Fenster gehören zu diesen Fenstern, nicht zum Modul.
@@ -180,7 +178,8 @@ export function createWindows(
     })
     window.on('focus', () => {
       lastUsed = window
-      onFocus?.(window.page)
+      // Die Ansicht merkt sich das zuletzt fokussierte Fenster je Umgebung (agenten-zugriff/05).
+      views.focused(window.page)
     })
     window.on('closed', () => {
       if (lastUsed === window) lastUsed = undefined
@@ -301,6 +300,10 @@ export function createWindows(
       return window !== null && window.isVisible() && !window.isMinimized()
     },
 
+    reportView(page, report) {
+      views.changed(page, report)
+    },
+
     windowState(pageId) {
       const window = native.ofPage({ pageId })
       if (!window) return null
@@ -356,8 +359,12 @@ export function createWindows(
     }
   }
 
+  // Was jedes Fenster zeigt, für die Agenten-API (agenten-zugriff/05); der Stand endet mit dem Fensterbereich.
+  const views = createViews({ registry, scopeOf })
+
   return {
     registry,
+    views,
     isAppPage: (url: string) => native.isAppPage(url),
     /** Gehört der Absender einer Anfrage zu einem Fenster der App? Für `ipc/sender.ts`. */
     hasAppWindow: (page: Pick<WindowConnection, 'pageId'>) => native.ofPage(page) !== null,
