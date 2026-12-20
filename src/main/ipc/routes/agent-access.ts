@@ -12,6 +12,12 @@ export interface AgentAccessRouteParts {
   window: WindowAccessService
 }
 
+/** Was `RouteDependencies` dafür bekommt. */
+export interface AgentAccessDependencies {
+  /** Der Zugriff der Agenten-API im Fenster (agenten-zugriff/17). */
+  agentAccess: AgentAccessRouteParts
+}
+
 export function routeAgentAccess(
   router: AppRouter,
   parts: AgentAccessRouteParts,

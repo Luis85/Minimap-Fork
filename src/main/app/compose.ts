@@ -209,14 +209,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => worktrees.rootsOf(path) })
   const broadcast = broadcaster(() => registry.pages())
   // Das Register der Zugriffe der Agenten-API (agenten-zugriff/17); `access` bekommt auch das Tor (Ticket 14).
-  const { agentAccess } = composeAccess({
-    events,
-    platform: pathPlatformFor(platform.id),
-    settings,
-    files,
-    registry,
-    own
-  })
+  const { agentAccess } = composeAccess({ events, settings, files, registry, own, platform: platform.id })
   const opener = createEnvironmentOpener({
     appData,
     dialog,

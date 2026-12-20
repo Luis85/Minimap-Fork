@@ -70,7 +70,7 @@ import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
-import { routeAgentAccess, type AgentAccessRouteParts } from './agent-access'
+import { routeAgentAccess, type AgentAccessDependencies } from './agent-access'
 import { routeMcpProject } from './mcp-project'
 import { routeSetup } from './setup'
 import { routeShell } from './shell'
@@ -102,7 +102,7 @@ import type { EventJournal } from '../../ports/event-journal'
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil.
  * `ImportSources`: Quelle und Planer von „Anforderungen importieren“ (workflow-board/60).
  */
-export interface RouteDependencies extends ImportSources {
+export interface RouteDependencies extends ImportSources, AgentAccessDependencies {
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
@@ -199,8 +199,6 @@ export interface RouteDependencies extends ImportSources {
   settings: Settings
   /** Der MCP-Endpunkt (mcp-server/03). */
   mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1] & Pick<import('../../mcp-endpoint').McpEndpoint, 'mount'>
-  /** Der Zugriff der Agenten-API im Fenster (agenten-zugriff/17). */
-  agentAccess: AgentAccessRouteParts
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
   workspaceLibrary: WorkspaceLibraryStore

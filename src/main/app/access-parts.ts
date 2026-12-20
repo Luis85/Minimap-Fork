@@ -9,7 +9,8 @@ import type { AccessLevel } from '../../shared/agent-api/access'
 import { agentIdSchema, holderKey, type AccessHolder, type AgentId } from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import { agentAccess as contract } from '../../shared/contract/agent-access'
-import { sameFolder, type PathPlatform } from '../../shared/path-containment'
+import { pathPlatformFor, sameFolder, type PathPlatform } from '../../shared/path-containment'
+import type { HostPlatform } from '../ports/host-platform'
 import * as v from 'valibot'
 import { createAccessRegister, createWindowAccess, holderId, type AccessRegister } from '../agent-api'
 import type { AgentAccessRouteParts } from '../ipc/routes/agent-access'
@@ -22,7 +23,7 @@ import type { Settings } from '../settings'
 
 interface AccessSources {
   events: EventSink
-  platform: PathPlatform
+  platform: HostPlatform['id']
   settings: Pick<Settings, 'get' | 'set' | 'onSet'>
   files: Pick<EnvironmentFiles, 'list'>
   registry: Pick<WindowRegistry, 'pages' | 'environmentOf'>
@@ -69,7 +70,8 @@ export function composeAccess(sources: AccessSources): {
   access: AccessRegister
   agentAccess: AgentAccessRouteParts
 } {
-  const { settings, platform, registry, own } = sources
+  const { settings, registry, own } = sources
+  const platform = pathPlatformFor(sources.platform)
   const access = createAccessRegister({
     now: () => Date.now(),
     timer,

@@ -57,7 +57,7 @@ function setup() {
   const own = <R>(resource: R) => resource
   const { access, agentAccess: parts } = composeAccess({
     events: recordingEvents('test', () => 1),
-    platform: 'posix',
+    platform: 'linux',
     settings: settings as never,
     files: files as never,
     registry,
