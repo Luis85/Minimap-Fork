@@ -6,6 +6,7 @@ import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useStudioStore } from '@src/renderer/src/stores/studio'
 import { browser } from '@src/shared/contract/browser'
 import { studioDev } from '@src/shared/contract/studio-dev'
+import type { ResultWay } from '@src/shared/studio/handoff'
 import { emptyStudio, type StudioEntry } from '@src/shared/studio/model'
 import { session } from '@tests/unit/builders'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -26,9 +27,9 @@ const entry = (owner: string): StudioEntry => ({
   source
 })
 
-function mountEntry(owner: string, parts: Parameters<typeof session>[0] = {}) {
+function mountEntry(owner: string, parts: Parameters<typeof session>[0] = {}, via: ResultWay = { kind: 'tool' }) {
   const api = createFakeApi()
-  api.answer(studioDev.target, () => ({ prototypeId, source }))
+  api.answer(studioDev.target, () => ({ prototypeId, source, via }))
   api.answer(browser.restore, () => ({ tabs: [], active: 0, draft: null }))
   api.answer(browser.openTab, () => ({ documentEpoch: 1 }))
   const mounted = mountWithApp(DevBrowserEntry, { api, props: { sessionId: sid('s1') } })
@@ -62,4 +63,13 @@ it('ein Anbieter ohne Werkzeug zeigt den Grund als Wort, der Nutzer kann trotzde
   await flushPromises()
   expect(wrapper.get('[data-test="dev-browser-off"]').text()).toBe('für diesen Anbieter noch nicht')
   expect(wrapper.get('[data-test="dev-browser-open"]').attributes('disabled')).toBeUndefined()
+})
+
+it('nach dem Öffnen zeigt er, wenn die Session das Werkzeug nicht hat (nicht aus dem Studio gestartet)', async () => {
+  const { wrapper } = mountEntry('s1', {}, { kind: 'file', reason: 'not-studio-started' })
+  await flushPromises()
+  expect(wrapper.find('[data-test="dev-browser-off"]').exists()).toBe(false)
+  await wrapper.get('[data-test="dev-browser-open"]').trigger('click')
+  await flushPromises()
+  expect(wrapper.get('[data-test="dev-browser-off"]').text()).toBe('nicht aus dem Studio gestartet')
 })

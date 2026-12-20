@@ -16,7 +16,8 @@ function setUp(environment: AbsolutePath | undefined) {
   const shown = vi.fn()
   const sessionTarget = vi.fn(async () => target)
   const harness = routeHarness<Page>((router) => {
-    routeStudioDev(router, () => ({ devViews: { shown }, devSources: { sessionTarget } }), {
+    const resultWay = () => ({ kind: 'file' as const, reason: 'not-studio-started' as const })
+    routeStudioDev(router, () => ({ devViews: { shown }, devSources: { sessionTarget }, resultWay }), {
       environmentOf: () => (environment ? ({ path: environment } as never) : null)
     })
   })
@@ -24,10 +25,13 @@ function setUp(environment: AbsolutePath | undefined) {
 }
 
 describe('Route studio-dev (agent-driven-interactions/61)', () => {
-  it('das Ziel gilt nur in der Umgebung des Fensters', async () => {
+  it('das Ziel gilt nur in der Umgebung des Fensters und nennt, ob der Agent das Werkzeug hat', async () => {
     const page = fakePage(1)
     const open = setUp(env)
-    expect(await open.harness.call(studioDev.target, { session }, page)).toEqual(target)
+    expect(await open.harness.call(studioDev.target, { session }, page)).toEqual({
+      ...target,
+      via: { kind: 'file', reason: 'not-studio-started' }
+    })
     expect(open.sessionTarget).toHaveBeenCalledWith(env, session)
     const none = setUp(undefined)
     expect(await none.harness.call(studioDev.target, { session }, page)).toEqual({ reason: 'no-environment' })

@@ -2,8 +2,9 @@
 /**
  * „Dev-Browser öffnen“ (agent-driven-interactions/61) im Kopf einer Terminal-Session und im Interaktionsrahmen:
  * öffnet den Prototyp, den das Studio-Register dieser Session zuordnet, oder holt seinen Tab zurück. Ohne
- * zugeordneten Prototyp fehlt der Eintrag. Kann der Agent der Session den Dev-Browser nach seinem Anbieter nicht
- * bedienen, steht der Grund als Wort daneben. Eine native Session hat ihre eigene Vorschau im Composer (N47).
+ * zugeordneten Prototyp fehlt der Eintrag. Kann der Agent der Session den Dev-Browser nicht bedienen (Anbieter;
+ * nach dem ersten Öffnen auch: nicht aus dem Studio gestartet), steht der Grund als Wort daneben. Eine native
+ * Session hat ihre eigene Vorschau im Composer (N47).
  */
 import { computed, ref } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
@@ -29,7 +30,8 @@ const shown = computed(
     studio.prototypes.some((entry) => entry.kind === 'editable' && entry.session === props.sessionId)
 )
 const off = computed(() => {
-  const capability = devProviderCapability(session.value ?? {})
+  const via = props.sessionId ? dev.via.get(props.sessionId) : undefined
+  const capability = devProviderCapability(session.value ?? {}, via)
   return capability.on ? undefined : t.value.studio.check.offReasons[capability.reason]
 })
 

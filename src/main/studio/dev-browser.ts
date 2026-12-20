@@ -83,7 +83,8 @@ export function createDevBrowser(parts: DevBrowserParts) {
       for (const [key] of own) bindings.delete(key)
       closed = own.length
     }
-    if (closed) parts.approvals.endApproval(grantId, 'revoked')
+    // Die Freigabe gehört der Identität, nicht einer Ansicht: Sie endet mit der letzten eigenen.
+    if (closed && !ownOf(grantId).length) parts.approvals.endApproval(grantId, 'revoked')
     return closed
   }
 
@@ -126,5 +127,3 @@ export function createDevBrowser(parts: DevBrowserParts) {
     }
   }
 }
-
-export type DevBrowser = ReturnType<typeof createDevBrowser>

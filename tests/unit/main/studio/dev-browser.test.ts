@@ -48,17 +48,16 @@ function rig(register: Record<string, Record<string, DevTarget>> = {}) {
     return all[0] ?? { reason: 'no-prototype' as const }
   })
   // `dev` wird erst bei einem Aufruf gefragt, wie im Zusammenbau.
-  let dev: ReturnType<typeof createDevBrowser> | undefined
   const gateway = createToolGateway({
     now: () => now,
     token: () => `token-${++counter}`,
     platform,
     pidOf: async () => undefined,
     report: async () => ({ ok: true }),
-    dev: (grant, tool, input) => dev!.call(grant, tool, input),
-    connectionEnded: (grant) => dev!.ended(grant)
+    dev: (grant, tool, input) => dev.call(grant, tool, input),
+    connectionEnded: (grant) => dev.ended(grant)
   })
-  dev = createDevBrowser({ sources: { sessionTarget }, show, approvals: gateway })
+  const dev = createDevBrowser({ sources: { sessionTarget }, show, approvals: gateway })
 
   /** Eine eingelöste Verbindung für `session`, wie der MCP-Prozess sie aufbaut. */
   async function connect(session: SessionId) {
@@ -69,7 +68,7 @@ function rig(register: Record<string, Record<string, DevTarget>> = {}) {
     const call = (tool: string, input: unknown = {}) => peer.receive({ id: ++id, op: 'call', tool, input })
     return { grant, peer, call }
   }
-  return { gateway, connect, show, shown, setHold: (next?: Promise<void>) => (hold = next) }
+  return { gateway, connect, show, shown, setHold: (next?: Promise<void>) => void (hold = next) }
 }
 
 const target = (prototypeId: string, path = 'docs/a.html'): DevTarget => ({
@@ -198,6 +197,18 @@ describe('dev_status und dev_close (agent-driven-interactions/61)', () => {
     expect(await a.call('dev_status')).toMatchObject({ result: { views: [] } })
     expect(r.gateway.approval(b.grant.id)).toMatchObject({ state: 'active' })
     expect(await b.call('dev_status')).toMatchObject({ result: { views: [{ view: 'dv-2' }] } })
+  })
+
+  it('dev_close einer von zwei eigenen Ansichten lässt die Freigabe; mit der letzten endet sie', async () => {
+    const r = rig({ [sessionA]: { [kunden]: target(kunden), [vite]: target(vite) } })
+    const a = await r.connect(sessionA)
+    await a.call('open_dev_browser', { prototype: kunden })
+    await a.call('open_dev_browser', { prototype: vite })
+    r.gateway.approve(a.grant.id, 'observe')
+    expect(await a.call('dev_close', { view: 'dv-1' })).toMatchObject({ result: { closed: 1 } })
+    expect(r.gateway.approval(a.grant.id)).toMatchObject({ state: 'active' })
+    expect(await a.call('dev_close', { view: 'dv-2' })).toMatchObject({ result: { closed: 1 } })
+    expect(r.gateway.approval(a.grant.id)).toMatchObject({ state: 'ended', end: 'revoked' })
   })
 
   it('das Ende der Verbindung nimmt nur die eigenen Bindungen, auch ein Öffnen, das noch läuft', async () => {

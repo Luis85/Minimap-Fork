@@ -4,7 +4,7 @@
  * mit denen der Prüftab-Freigabe (design-studio/20): keine, abgelaufen, widerrufen,
  * außerhalb ihres Umfangs, kein Prüftab offen, und mit denen des Dev-Browsers
  * (agent-driven-interactions/61): kein Prototyp, mehrere ohne Wahl, kein Fenster
- * der Umgebung, ein offener Entwurf im Studio. Eine geschlossene Menge; die
+ * der Umgebung, ein offener Entwurf im Studio, die Ansicht ging nicht auf. Eine geschlossene Menge; die
  * Oberfläche zeigt jeden als Wort.
  */
 export const STUDIO_REFUSALS = [
@@ -34,6 +34,7 @@ export const STUDIO_REFUSALS = [
   'no-prototype',
   'ambiguous-prototype',
   'no-window',
-  'draft-open'
+  'draft-open',
+  'view-failed'
 ] as const
 export type StudioRefusal = (typeof STUDIO_REFUSALS)[number]

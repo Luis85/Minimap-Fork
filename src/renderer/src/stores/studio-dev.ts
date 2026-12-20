@@ -1,8 +1,10 @@
 import { defineStore } from 'pinia'
+import { reactive } from 'vue'
 import type { SessionId } from '../../../shared/brands'
 import type { DEV_SHOWN } from '../../../shared/contract/studio-dev'
 import type { PrototypeSource } from '../../../shared/studio/source'
 import type { DevTargetProblem } from '../../../shared/studio/dev-browser'
+import type { ResultWay } from '../../../shared/studio/handoff'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { reportError } from '../errors/report-error'
@@ -21,8 +23,13 @@ type Shown = (typeof DEV_SHOWN)[number]
  * Der Einstieg des Nutzers (`openFor`) fragt das Ziel im Hauptprozess, aus demselben Register.
  */
 export const useStudioDevStore = defineStore('studio-dev', () => {
+  /** Je Session, ob ihr Agent das Werkzeug hat, wie der letzte Einstieg es erfuhr. */
+  const via = reactive(new Map<SessionId, ResultWay>())
+
   async function show(prototypeId: string, source: PrototypeSource): Promise<Shown> {
     const tabs = useBrowserTabsStore()
+    // Erst die gesicherten Tabs samt Entwurf: Ein Entwurf, der erst beim Laden kommt, löst sonst eine Rückfrage aus.
+    await tabs.restore()
     if (tabs.draft) return 'draft-open'
     const opened = await tabs.openTab(source, { prototypeId })
     if (opened && 'reason' in opened) return opened.reason === 'busy' ? 'draft-open' : 'failed'
@@ -45,6 +52,7 @@ export const useStudioDevStore = defineStore('studio-dev', () => {
       })
       return target.reason
     }
+    via.set(session, target.via)
     useStudioStore().reveal(target.prototypeId, target.source)
     return undefined
   }
@@ -61,5 +69,5 @@ export const useStudioDevStore = defineStore('studio-dev', () => {
     })
   ])
 
-  return { show, openFor, follow }
+  return { via, show, openFor, follow }
 })

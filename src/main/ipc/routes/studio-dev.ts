@@ -3,7 +3,7 @@
  * der Einstieg des Nutzers. Das Ziel gilt nur in der Umgebung des Fensters und nur aus dem Studio-Register.
  */
 import { studioDev } from '../../../shared/contract/studio-dev'
-import type { DevViews, StudioSources } from '../../studio'
+import type { DevViews, StudioSources, StudioTool } from '../../studio'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
 
@@ -11,6 +11,8 @@ import type { AppRouter } from '../sender'
 export interface StudioDevParts {
   devViews: Pick<DevViews, 'shown'>
   devSources: Pick<StudioSources, 'sessionTarget'>
+  /** Ob der Agent der Session das Werkzeug hat (design-studio/24). */
+  resultWay: StudioTool['resultWay']
 }
 
 export function routeStudioDev(
@@ -23,7 +25,8 @@ export function routeStudioDev(
     target: async ({ session }, sender) => {
       const environment = registry.environmentOf(sender)?.path
       if (!environment) return { reason: 'no-environment' as const }
-      return tool().devSources.sessionTarget(environment, session)
+      const target = await tool().devSources.sessionTarget(environment, session)
+      return 'reason' in target ? target : { ...target, via: tool().resultWay(session) }
     }
   })
 }

@@ -10,6 +10,7 @@
 import * as v from 'valibot'
 import { checkCapability, type CheckScope } from './check-tab'
 import type { Session } from '../session'
+import type { ResultWay } from './handoff'
 import { isStudioId } from './ids'
 
 export const DEV_TOOL_NAMES = ['open_dev_browser', 'dev_status', 'dev_close'] as const
@@ -84,10 +85,10 @@ export type DevTargetProblem = (typeof DEV_TARGET_REASONS)[number]
 
 /**
  * Ob der Agent der Session den Dev-Browser über den Server „studio“ bedienen kann, nach seinem Anbieter: dieselbe
- * Fähigkeit „MCP“ wie der Prüftab (N15), mit demselben Grund. Ob die Session aus dem Studio gestartet ist, weiß erst
- * das Gateway; ohne Werkzeug fehlt es dem Agenten einfach. Claude nativ hat die eigene Vorschau (N47).
+ * Fähigkeit „MCP“ wie der Prüftab (N15), mit demselben Grund. `via` sagt, ob die Session das Werkzeug hat (aus dem
+ * Studio gestartet, Grant dieses Laufs); ohne Angabe zählt nur der Anbieter. Claude nativ hat die eigene Vorschau (N47).
  */
-export function devProviderCapability(session: Partial<Pick<Session, 'kind' | 'providerId'>>) {
+export function devProviderCapability(session: Partial<Pick<Session, 'kind' | 'providerId'>>, via?: ResultWay) {
   const instance = session.providerId ?? 'claude'
   const provider =
     instance === 'antigravity'
@@ -97,5 +98,5 @@ export function devProviderCapability(session: Partial<Pick<Session, 'kind' | 'p
         : instance === 'claude'
           ? 'claude-terminal'
           : 'codex'
-  return checkCapability(provider, { kind: 'tool' })
+  return checkCapability(provider, via ?? { kind: 'tool' })
 }

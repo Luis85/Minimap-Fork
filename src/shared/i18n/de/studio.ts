@@ -299,7 +299,8 @@ export const studio = {
       'no-prototype': 'kein Prototyp der Session',
       'ambiguous-prototype': 'mehrere Prototypen, keiner gewählt',
       'no-window': 'kein Fenster der Umgebung offen',
-      'draft-open': 'Entwurf im Studio offen'
+      'draft-open': 'Entwurf im Studio offen',
+      'view-failed': 'Ansicht nicht geöffnet'
     } satisfies Record<StudioRefusal, string>,
     missingFile: 'Datei nicht gefunden',
     state: { waiting: 'Wartet', sent: 'Gesendet', held: 'Zurückgehalten', discarded: 'Verworfen' },

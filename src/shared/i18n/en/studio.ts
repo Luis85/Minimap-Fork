@@ -287,7 +287,8 @@ export const studio: StudioMessages = {
       'no-prototype': 'no prototype of the session',
       'ambiguous-prototype': 'several prototypes, none chosen',
       'no-window': 'no window of the environment open',
-      'draft-open': 'draft open in the studio'
+      'draft-open': 'draft open in the studio',
+      'view-failed': 'view not opened'
     },
     missingFile: 'File not found',
     state: { waiting: 'Waiting', sent: 'Sent', held: 'Held back', discarded: 'Discarded' },

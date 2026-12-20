@@ -41,11 +41,14 @@ describe('Ansicht des Dev-Browsers im Fenster (agent-driven-interactions/61)', (
     expect(await shown).toEqual({ reason: 'draft-open' })
   })
 
-  it('ohne Antwort in der Frist failed; eine späte Antwort ändert nichts mehr', async () => {
+  it('ohne Antwort in der Frist view-failed; eine späte Antwort ändert nichts mehr', async () => {
     const { views, expire } = rig([page(1)])
     const shown = views.show(env, target, 'dv-1')
     expire()
     views.shown({ pageId: 1 }, 'dv-1', 'shown')
-    expect(await shown).toEqual({ reason: 'failed' })
+    expect(await shown).toEqual({ reason: 'view-failed' })
+    const again = views.show(env, target, 'dv-2')
+    views.shown({ pageId: 1 }, 'dv-2', 'failed')
+    expect(await again).toEqual({ reason: 'view-failed' })
   })
 })

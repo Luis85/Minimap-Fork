@@ -1,7 +1,8 @@
 /**
  * Die Ansicht des Dev-Browsers im Fenster (agent-driven-interactions/61): Der Hauptprozess bittet genau ein Fenster
  * der Umgebung (das mit dem Fokus, sonst das erste), den Prototyp zu zeigen, und wartet auf dessen Antwort. Ohne
- * Fenster `no-window`; meldet das Fenster einen offenen Entwurf, `draft-open`; ohne Antwort in der Frist `failed`.
+ * Fenster `no-window`; meldet das Fenster einen offenen Entwurf, `draft-open`; sonst und ohne Antwort in der Frist
+ * `view-failed`.
  * Eine Antwort zählt nur vom gefragten Fenster und nur für die gefragte Ansicht.
  */
 import type { AbsolutePath } from '../../shared/brands'
@@ -42,14 +43,14 @@ export function createDevViews(parts: DevViewParts) {
       const focused = parts.focused()
       const page = pages.find(({ pageId }) => pageId === focused) ?? pages[0]
       if (!page) return resolve({ reason: 'no-window' })
-      const expiry = timer(SHOW_WAIT_MS, () => done({ reason: 'failed' }))
+      const expiry = timer(SHOW_WAIT_MS, () => done({ reason: 'view-failed' }))
       function done(shown: Shown): void {
         if (waiting.get(view)?.done !== done) return
         waiting.delete(view)
         expiry.dispose()
         resolve(shown)
       }
-      waiting.get(view)?.done({ reason: 'failed' })
+      waiting.get(view)?.done({ reason: 'view-failed' })
       waiting.set(view, { pageId: page.pageId, done })
       publish(page, studioDev.show, { view, prototypeId: target.prototypeId, source: target.source })
     })
@@ -60,7 +61,7 @@ export function createDevViews(parts: DevViewParts) {
     shown(sender: Pick<WindowConnection, 'pageId'>, view: string, outcome: (typeof DEV_SHOWN)[number]): void {
       const entry = waiting.get(view)
       if (entry?.pageId !== sender.pageId) return
-      entry.done(outcome === 'shown' ? { ok: true } : { reason: outcome })
+      entry.done(outcome === 'shown' ? { ok: true } : { reason: outcome === 'draft-open' ? outcome : 'view-failed' })
     }
   }
 }
