@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 30: Skill vor dem Schreiben prüfen
 
 **What to build:** Eine reine Prüfung liefert zu einem erzeugten Skill sperrende Formfehler und nicht sperrende Hinweise (S17).
@@ -20,5 +24,7 @@ Plan: [workflows-als-skills](../specs/workflows-als-skills.md) · S17 · Einstie
   - Prüfung: standard · Eigenschaftstest über die Fixtures aus 29 · manual
 
 ## Comments
+
+20.12.2026 · Gebaut in Welle 2 (`2b84a5d55`, `b84cd19ca`, `834fb6881`), Prüfung am Ende. `notes` und `lookup` sind optional; ohne Lookup erscheinen nur die Hinweise der Notizen. In einem handgebauten Skill zählt ein Link auf einen Projektpfad wie `docs/a/b.md` als `reference-too-deep`; Projektdateien dort als Code oder mit `../`.
 
 20.12.2026 · Übergabe an den Autopilot.
