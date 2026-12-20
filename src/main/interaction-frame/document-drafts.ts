@@ -37,7 +37,7 @@ export interface PlacedDraft {
 }
 
 /** Was eine Quelle braucht, um ihren Entwurf zu bauen. */
-export interface DraftWords {
+interface DraftWords {
   record: RecordWords
 }
 

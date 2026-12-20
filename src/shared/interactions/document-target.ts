@@ -19,11 +19,6 @@ import { projectPath } from './quick/compose-data'
 export const DOCUMENT_KINDS = ['spec', 'ticket', 'adr', 'config', 'decision_log'] as const
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number]
 
-/** Wie die App in die Datei schreibt: ein markierter Markdown-Abschnitt oder ein Mitglied eines JSON-Objekts. */
-export type DocumentFormat = 'section' | 'json'
-
-export const formatOf = (kind: DocumentKind): DocumentFormat => (kind === 'config' ? 'json' : 'section')
-
 /** Ein Ticket liegt unter `issues/` und beginnt mit seiner Nummer. */
 const TICKET_FILE = /(?:^|\/)issues\/\d{2,}-[^/]+\.md$/
 /** Eine Architekturentscheidung liegt in einem Ordner `adr/`. */
@@ -61,7 +56,7 @@ const plainMember = (name: string): boolean => !(name in Object.prototype) && na
  * Die Stelle in einer JSON-Konfiguration als JSON-Pointer aus einfachen Namen (`/notifications/digest`): 1 bis 8
  * Namen aus Buchstaben, Ziffern, `_`, `-` und `.`, ohne Escapes.
  */
-export const configPointerSchema = v.pipe(
+const configPointerSchema = v.pipe(
   v.string(),
   v.maxLength(400),
   v.regex(/^(?:\/[A-Za-z0-9_.-]+)+$/),
