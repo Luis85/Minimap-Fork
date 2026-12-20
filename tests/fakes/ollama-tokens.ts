@@ -1,9 +1,9 @@
 /**
  * Prompt-Tokens wie bei Ollama: Ein Gespräch, das weitergeht, sendet nie weniger, als die vorige Runde gesendet hat
- * (Prompt und Antwort), und nie weniger als ein Token je 4 gesendete Zeichen. Die Schleife deutet weniger als stille
- * Kürzung (G33); darum hebt der Ersatz die Zahl der Aufzeichnungen und der Vorgabe an, wenn dieselben Nachrichten
- * schon einmal kamen oder die Nachrichten lang sind. Eine im Skript genannte Zahl bleibt, wie sie ist: So lässt sich
- * die Kürzung gezielt spielen.
+ * (Prompt und Antwort), und nie weniger als ein Token je 4 gesendete Zeichen; so wächst die Füllung des Fensters wie
+ * bei einem echten Server. Die Schleife gilt ab 85 % von `num_ctx` als voll (G33): Lange Nachrichten in einem kleinen
+ * Fenster enden darum beim Ersatz eher als bei echtem Ollama. Eine im Skript genannte Zahl bleibt, wie sie ist: So
+ * lässt sich ein voller Kontext gezielt spielen.
  */
 
 interface Round {
@@ -14,7 +14,7 @@ interface Round {
 
 /** Ohne Angabe im Skript: so viele Prompt-Tokens wie bisher die Vorgabe von `chatLines`. */
 const DEFAULT_PROMPT = 100
-/** Zeichen je Token für die Untergrenze: dichter als echte Tokenizer, weit über der Grenze der Schleife (8). */
+/** Zeichen je Token für die Untergrenze: dichter als echte Tokenizer, die Zahl fällt eher zu hoch aus. */
 const CHARS_PER_TOKEN = 4
 const memories = new WeakMap<object, Round[]>()
 

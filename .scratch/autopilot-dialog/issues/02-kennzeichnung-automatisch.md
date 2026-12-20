@@ -2,17 +2,19 @@
 stage: verify
 ---
 
-# 06: Kennzeichnung „automatisch“
+# 02: Kennzeichnung „automatisch“
+
+**Früher:** `always-on-agents/06`
 
 **What to build:** Sessions, die der Wächter gestartet hat, tragen auf Karte, Kopfzeile und im Session-Baum den Zusatz „automatisch“ an der Herkunft.
 
 **Type:** task
 
-**Blocked by:** 01, 03
+**Blocked by:** 01, always-on-agents/03
 
 **Status:** ready-for-agent
 
-Plan: [spec.md](../spec.md), Q17, Q18.
+Plan: [spec.md](../../always-on-agents/spec.md), Q17, Q18.
 
 ## Abnahmekriterien
 

@@ -96,9 +96,9 @@ export function createNativeConversation(
     save(transient, entry)
     if (!transient) changed(entry.environment)
     events.publish(event)
+    answers.follow(next)
     observe?.(entry, event)
     if (compacted) observe?.(entry, compacted)
-    answers.follow(next)
   }
 
   function end(kind: 'closed' | 'connection-lost') {

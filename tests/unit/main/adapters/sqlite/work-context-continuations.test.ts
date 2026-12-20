@@ -63,7 +63,8 @@ const reservation = (commandId: string, recipient: AgentRecipient = fresh) => ({
   commandId
 })
 
-describe('Bestätigte Fortsetzung im Bestand (Ticket 70)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Bestätigte Fortsetzung im Bestand (Ticket 70)', { timeout: 30_000 }, () => {
   let directory: string
   let path: string
   beforeEach(async () => {

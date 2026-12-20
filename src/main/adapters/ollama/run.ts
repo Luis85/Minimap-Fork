@@ -27,11 +27,11 @@ import { approvalRequest, finishedTool, offeredTools, runningTool } from './tool
 export const STEP_LIMIT = 25
 
 /**
- * Untergrenze der Prompt-Tokens (G33): höchstens so viele Zeichen der gesendeten Nachrichten je Token. Echte
- * Tokenizer geben etwa ein Token je 3 bis 4 Zeichen, Werkzeugschemata kommen nur hinzu; 8 ist darum sicher.
- * Zählt Ollama weniger, hat es den Prompt still gekürzt (gemessen mit 0.40.24: 3020 Zeichen, 259 Tokens).
+ * Ab diesem Anteil von `num_ctx` gilt der Kontext als voll (G33). Ollama wirft bei einem Überlauf still die ältesten
+ * Nachrichten weg, bis der Rest passt; der gekürzte Prompt liegt darum nahe an der Grenze (gemessen mit 0.40.24 bei
+ * `num_ctx` 2048: 1790 und 1800 Tokens).
  */
-const MIN_CHARS_PER_TOKEN = 8
+const WINDOW_FULL = 0.85
 
 type RunEvent = Extract<NativeEvent, { runId: unknown }>
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never
@@ -91,8 +91,6 @@ async function round(setup: RunSetup, tools: readonly OllamaTool[]) {
   let thinking = ''
   const calls: OllamaToolCall[] = []
   const messages: OllamaMessage[] = [{ role: 'system', content: setup.system }, ...context.messages]
-  // Denkschritte gehen nicht mit (`chatBody`): Gezählt wird nur, was gesendet wird.
-  const chars = messages.reduce((sum, message) => sum + message.content.length, 0)
   const reply = await setup.api.chat(
     {
       model: setup.model.name,
@@ -121,7 +119,7 @@ async function round(setup: RunSetup, tools: readonly OllamaTool[]) {
       ...(thinking && { thinking }),
       ...(calls.length && { toolCalls: calls })
     })
-  return { reply, calls, chars }
+  return { reply, calls }
 }
 
 /** Ein Grund oder ein gemeldeter Fehler des Werkzeugs (`failed`, wie `isError` bei MCP) gilt als gescheitert. */
@@ -190,24 +188,26 @@ async function callTools(setup: RunSetup, progress: Progress, calls: readonly Ol
 }
 
 /**
- * Ob Ollama den Prompt still gekürzt hat (G33): Er zählt weniger Tokens, als die gesendeten Zeichen mindestens ergeben
- * (`MIN_CHARS_PER_TOKEN`). Kein Vergleich mit der vorigen Runde: Vorlagen wie die von llama3.2 setzen die Werkzeuge
- * nur an die letzte Nachricht des Nutzers, der Prompt schrumpft darum nach jedem Werkzeugaufruf. Ohne Zahl (0) kein
- * Vergleich.
+ * Ob der Prompt das Fenster füllt (G33): Ollama kürzt still und ohne `done_reason: length`, darum gilt ein Prompt ab
+ * `WINDOW_FULL` von `num_ctx` als voll. Stark verdichtender Inhalt (Trennlinien, Leerraum) zählt wenige Tokens und
+ * löst die Regel nie aus. Ohne Zahl (0) kein Vergleich.
  */
-export function silentlyTruncated(promptTokens: number, chars: number): boolean {
-  return promptTokens > 0 && promptTokens < chars / MIN_CHARS_PER_TOKEN
+export function windowFull(promptTokens: number, limit: number): boolean {
+  return promptTokens > 0 && promptTokens >= limit * WINDOW_FULL
 }
 
 /** Verbrauch und Füllung einer Antwort (G21); ob der Kontext voll ist (G7), auch still gekürzt (G33). */
-function account(setup: RunSetup, progress: Progress, done: OllamaChatDone, chars: number): boolean {
+function account(setup: RunSetup, progress: Progress, done: OllamaChatDone): boolean {
   const { promptTokens, outputTokens, doneReason } = done
   progress.usage.input += promptTokens
   progress.usage.output += outputTokens
   const used = promptTokens + outputTokens
   const limit = setup.contextLength
-  setup.emit({ kind: 'context-usage', usage: { used: Math.min(used, limit), limit, origin: 'reported' } })
-  return silentlyTruncated(promptTokens, chars) || doneReason === 'length' || used >= limit
+  setup.emit({
+    kind: 'context-usage',
+    usage: { used: Math.min(used, limit), limit, origin: 'reported', measuredAt: Date.now() }
+  })
+  return windowFull(promptTokens, limit) || doneReason === 'length' || used >= limit
 }
 
 /**
@@ -234,11 +234,11 @@ function brokenOff(
 /** Eine Runde: Antwort des Modells, Verbrauch, Werkzeuge. Ein Ende, oder `undefined` für die nächste Runde. */
 async function nextRound(setup: RunSetup, progress: Progress): Promise<RunEnd | undefined> {
   if (setup.signal.aborted) return { kind: 'interrupted' }
-  const { reply, calls, chars } = await round(setup, progress.tools)
+  const { reply, calls } = await round(setup, progress.tools)
   if ('reason' in reply) return brokenOff(setup, progress, reply.reason, calls)
   progress.answered = true
   // Ohne Verdichtung (G7): Voll ist voll, auch wenn die Antwort noch fertig wurde; ihre Aufrufe laufen nicht mehr.
-  if (account(setup, progress, reply.value, chars)) {
+  if (account(setup, progress, reply.value)) {
     unanswered(setup, calls, CONTEXT_FULL)
     return { kind: 'failed', reason: 'context-full' }
   }

@@ -25,7 +25,8 @@ function storeAt(path: string, start = Date.now()): WorkContextStore {
   )
 }
 
-describe('Rücksicherung eines älteren Bestands (P1-6, S-61; ADR 0028)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Rücksicherung eines älteren Bestands (P1-6, S-61; ADR 0028)', { timeout: 30_000 }, () => {
   let directory: string
   let path: string
   let backup: string
@@ -112,7 +113,8 @@ describe('Rücksicherung eines älteren Bestands (P1-6, S-61; ADR 0028)', () => 
   })
 })
 
-describe('Keine altersbedingte Löschung, Platzbedarf als Wert (S-60; ADR 0028)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Keine altersbedingte Löschung, Platzbedarf als Wert (S-60; ADR 0028)', { timeout: 30_000 }, () => {
   let directory: string
   afterEach(() => rm(directory, { force: true, recursive: true }))
 

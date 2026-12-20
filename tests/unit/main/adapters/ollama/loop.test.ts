@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { silentlyTruncated, STEP_LIMIT } from '@src/main/adapters/ollama/run'
+import { STEP_LIMIT, windowFull } from '@src/main/adapters/ollama/run'
 import { chatLines } from '@tests/fakes/ollama-server'
 import {
   chatBodies,
@@ -181,7 +181,7 @@ describe('Die Schleife von Ollama', () => {
   })
 
   // Systemprompt und Werkzeuge entstehen je Lauf neu: Nur lesen bietet weniger Werkzeuge an, der Prompt schrumpft.
-  it('vergleicht die Prompt-Tokens nur innerhalb eines Laufs, nie mit dem vorigen Lauf (G33)', async () => {
+  it('läuft weiter, wenn der nächste Lauf weniger Werkzeuge anbietet und der Prompt schrumpft (G33)', async () => {
     const { fake, cwd, made, record, sessionId } = await opened({
       script: (_, count) => ({
         lines: chatLines({ text: ['Antwort'], promptTokens: count === 0 ? 500 : 120, outputTokens: 40 })
@@ -197,7 +197,7 @@ describe('Die Schleife von Ollama', () => {
     expect((after!['tools'] as unknown[]).length).toBeLessThan((before!['tools'] as unknown[]).length)
   })
 
-  it('läuft weiter, solange der Prompt mindestens so lang ist wie die vorige Runde (G33)', async () => {
+  it('läuft weiter, solange der Prompt unter der Füllung des Fensters bleibt (G33)', async () => {
     const call = { id: 'call_1', name: 'read_file', arguments: { path: 'README.md' } }
     const { cwd, made, record, sessionId } = await opened({
       script: (_, count) =>
@@ -210,13 +210,19 @@ describe('Die Schleife von Ollama', () => {
     expect(await record.ended(input.runId)).toMatchObject({ kind: 'completed' })
   })
 
-  it('erkennt die Kürzung nur an den Zeichen, nie an der vorigen Runde (G33)', () => {
-    expect(silentlyTruncated(62, 200)).toBe(false)
-    expect(silentlyTruncated(259, 3020)).toBe(true)
-    expect(silentlyTruncated(0, 10_000)).toBe(false)
+  // Gemessen mit Ollama 0.40.24 bei `num_ctx` 2048: Ein Gespräch, das nicht mehr passt, verliert still seine ältesten
+  // Nachrichten und zählt danach 1790 (gemma3:1b) bzw. 1800 Tokens (llama3.2:1b); eines, das passt, 1204.
+  it('erkennt den vollen Kontext an der Füllung des Fensters (G33)', () => {
+    expect(windowFull(1790, 2048)).toBe(true)
+    expect(windowFull(1800, 2048)).toBe(true)
+    expect(windowFull(1204, 2048)).toBe(false)
+    // Die Grenze selbst: 85 % von 2048 sind 1740,8.
+    expect(windowFull(1741, 2048)).toBe(true)
+    expect(windowFull(1740, 2048)).toBe(false)
+    expect(windowFull(0, 2048)).toBe(false)
   })
 
-  it('läuft nach einer Runde mit Denken weiter, obwohl der nächste Prompt unter Prompt und Ausgabe liegt (G33)', async () => {
+  it('zählt das Denken nicht zur Füllung, die nächste Runde läuft weiter (G33)', async () => {
     const call = { id: 'call_1', name: 'read_file', arguments: { path: 'README.md' } }
     // Die gemessenen Zahlen um den Systemprompt der Schleife erhöht (rund 100 Tokens), den die Messung nicht hatte.
     const { cwd, made, record, sessionId } = await opened({
@@ -238,30 +244,32 @@ describe('Die Schleife von Ollama', () => {
     expect(await record.ended(input.runId)).toMatchObject({ kind: 'completed' })
   })
 
-  // Gemessen mit Ollama 0.40.24 und gemma3:1b bei `num_ctx` 512: 3020 Zeichen ergaben 259 Prompt-Tokens, die vorige
-  // Runde 90 und 3; `done_reason` war `stop`. Erst die Untergrenze je Zeichen erkennt die Kürzung.
-  it('endet mit „Kontext voll“, wenn der Prompt weniger Tokens zählt, als seine Zeichen mindestens ergeben (G33)', async () => {
-    const { fake, cwd, made, record, sessionId } = await opened({
-      script: (_, count) => ({
-        lines: chatLines({
-          text: ['Hi!'],
-          promptTokens: count === 0 ? 90 : 259,
-          outputTokens: count === 0 ? 3 : 127
+  it('endet mit „Kontext voll“, wenn Ollama ein zu langes Gespräch still kürzt (G33)', async () => {
+    const { cwd, made, record, sessionId } = await opened(
+      {
+        script: (_, count) => ({
+          lines: chatLines({ text: ['Gut'], promptTokens: count === 0 ? 1204 : 1790, outputTokens: 10 })
         })
-      })
-    })
-    const first = startInput(sessionId, cwd, 'Hallo', { model: 'gemma3:1b' })
+      },
+      2048
+    )
+    const first = startInput(sessionId, cwd, 'Erste', { model: 'gemma3:1b' })
     await made.native.start(first)
-    // Eine gewöhnliche Runde (rund 230 Zeichen, 90 Tokens) läuft durch.
     expect(await record.ended(first.runId)).toMatchObject({ kind: 'completed' })
-    const sent = chatBodies(fake.requests)[0]!.messages.reduce((sum, message) => sum + message.content.length, 0)
-    expect(sent).toBeLessThan(90 * 8)
-    const long = 'x'.repeat(3020 - sent - 'Hi!'.length)
-    const second = startInput(sessionId, cwd, long, { model: 'gemma3:1b' })
+    const second = startInput(sessionId, cwd, 'Zweite', { model: 'gemma3:1b' })
     await made.native.start(second)
     expect(await record.ended(second.runId)).toMatchObject({ kind: 'failed', reason: 'context-full' })
-    const chars = chatBodies(fake.requests)[1]!.messages.reduce((sum, message) => sum + message.content.length, 0)
-    expect(chars).toBe(3020)
+  })
+
+  // Gemessen mit Ollama 0.40.24 und llama3.2:1b: 75 Zeilen mit je 79 `-` (6019 Zeichen) zählen 181 Tokens.
+  it('läuft mit stark verdichtendem Inhalt weiter (G33)', async () => {
+    const { cwd, made, record, sessionId } = await opened({
+      script: () => ({ lines: chatLines({ text: ['Gelesen'], promptTokens: 181, outputTokens: 5 }) })
+    })
+    const lines = Array.from({ length: 75 }, () => '-'.repeat(79)).join('\n')
+    const input = startInput(sessionId, cwd, lines, { model: 'llama3.2:1b' })
+    await made.native.start(input)
+    expect(await record.ended(input.runId)).toMatchObject({ kind: 'completed' })
   })
 
   it('wertet `done_reason: length` als „Kontext voll“', async () => {

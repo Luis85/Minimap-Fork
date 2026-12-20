@@ -1,14 +1,16 @@
-# 09: Autopilot ohne offenes Fenster
+# 01: Autopilot ohne offenes Fenster
+
+**Früher:** `always-on-agents/09`
 
 **What to build:** Der Wächter läuft weiter, wenn kein Fenster des Ordners offen ist, etwa über ein Symbol im Tray oder in der Menüleiste.
 
 **Type:** task
 
-**Blocked by:** 04, app-rahmen/79
+**Blocked by:** always-on-agents/04, app-rahmen/79
 
 **Status:** needs-triage
 
-Plan: [spec.md](../spec.md), Q10 (später).
+Plan: [spec.md](../../always-on-agents/spec.md), Q10 (später).
 
 ## Abnahmekriterien
 

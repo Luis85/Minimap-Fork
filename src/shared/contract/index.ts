@@ -26,6 +26,7 @@ import { git } from './git'
 import { gitActions } from './git-actions'
 import { gitBar } from './git-bar'
 import { mcpEndpoint } from './mcp-endpoint'
+import { environmentFile } from './environment-file'
 import { mcpProject } from './mcp-project'
 import { newSession } from './new-session'
 import { native } from './native'
@@ -96,6 +97,7 @@ const coreContract = {
   workflowImport,
   setup,
   mcpEndpoint,
+  environmentFile,
   mcpProject,
   settings,
   studio,

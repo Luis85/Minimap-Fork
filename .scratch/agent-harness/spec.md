@@ -27,7 +27,7 @@ Ein Agent besteht aus Modell und Harness. Der Harness ist alles um das Modell he
 - **H5 Messen vor Ändern:** angenommen mit Stufe (Leitidee 5). Empfehlung, bis [harness-evaluation/01](../harness-evaluation/issues/01-wiederholbare-tickets-als-pruefstand.md) einen Prüfstand liefert; danach Regel in `AGENTS.md` für ausgelieferte Vorlagen und Skills.
 - **H6 Bausteine:** Die Tabelle B1–B15 der [Recherche](research/freehand/uebernahme.md#übernahme-je-baustein) gilt mit Ebene und Urteil. B7 zeigt auf den einen Katalog (H4) statt auf ein eigenes Format mit `schema: 1`.
 - **H7 Begriff:** „Harness“ ist ein interner Begriff im `GLOSSARY.md`, nie in der Oberfläche.
-- **H8 Epic:** Zum Epic gehören `always-on-agents`, `laufgrenzen`, `agentenwerkzeuge`, `harness-evaluation`, `session-templates`, `agents-actors-and-personas` und `dreaming-and-agentic-improvement` (die letzten beiden kamen aus „Agentic Development“).
+- **H8 Epic:** Zum Epic gehören `laufgrenzen`, `agentenwerkzeuge`, `harness-evaluation`, `session-templates`, `agents-actors-and-personas` und `dreaming-and-agentic-improvement` (die letzten beiden kamen aus „Agentic Development“). Der Autopilot (`always-on-agents`) gehört seit PR #266 zum eigenen Epic „Autopilot“; entschieden am 20. Dezember 2026, ersetzt die Zuordnung vom 18. Dezember.
 
 ## Leitidee
 
@@ -52,7 +52,7 @@ Jeder Harness-Baustein nennt seine Ebene. Hat ein Baustein keine Ebene, ist er f
 
 ## Der Harness heute, verteilt
 
-Die Tabelle ordnet zu, wer heute zuständig ist. Jeder Bereich gehört zu genau einem Epic. Ob einer der genannten Bereiche in dieses Epic wechselt, entscheidet der Nutzer. Am 18. Dezember 2026 hat er entschieden, dass der Autopilot (`always-on-agents`) zum Epic Agent Harness gehört und dass Autopilot-Q28 (keine Zeit- und Kostengrenzen) für unbeaufsichtigte Läufe wieder offen ist.
+Die Tabelle ordnet zu, wer heute zuständig ist. Jeder Bereich gehört zu genau einem Epic. Ob einer der genannten Bereiche in dieses Epic wechselt, entscheidet der Nutzer. Am 18. Dezember 2026 hat er entschieden, dass der Autopilot (`always-on-agents`) zum Epic Agent Harness gehört (am 20. Dezember ersetzt: er gehört zum Epic „Autopilot“ aus PR #266) und dass Autopilot-Q28 (keine Zeit- und Kostengrenzen) für unbeaufsichtigte Läufe wieder offen ist.
 
 | Harness-Anliegen | Heute zuständig | Lücke |
 |---|---|---|
@@ -60,7 +60,7 @@ Die Tabelle ordnet zu, wer heute zuständig ist. Jeder Bereich gehört zu genau 
 | Was das Modell auf Ebene T sieht | [session-templates](../session-templates/spec.md), [always-on-agents/05](../always-on-agents/issues/05-vorlagen-fuer-den-autopilot.md), Skills und `AGENTS.md` im Repo | keine Messung, siehe [harness-evaluation](../harness-evaluation/spec.md) |
 | Auftrag, Versuch, Wirkung, Wiederanlauf | [agents-actors-and-personas](../agents-actors-and-personas/specs/agent-runtime.md) 54–56 | Laufzeit offen |
 | Verhaltensmodell (Regeln, Behavior Tree, GOAP) | [agents-actors-and-personas](../agents-actors-and-personas/spec.md) 49, 58 | Abgrenzung zur Schleife, siehe [02](issues/02-waehlen-statt-lenken.md) |
-| Unbeaufsichtigtes Abarbeiten | [always-on-agents](../always-on-agents/spec.md) (Autopilot, im Epic) | Grenzen über den Stopp hinaus, siehe [laufgrenzen](../laufgrenzen/spec.md) |
+| Unbeaufsichtigtes Abarbeiten | [always-on-agents](../always-on-agents/spec.md) (Autopilot, Nachbar-Epic „Autopilot“) | Grenzen über den Stopp hinaus, siehe [laufgrenzen](../laufgrenzen/spec.md) |
 | Grenzen je Lauf | Workflows: Budget je Knoten und Lauf ([workflows/14](../workflows/issues/14-lokale-rechte-kosten-und-geheimnisse.md), freigegeben); Agent-Inbox: Zustellgrenzen; Aufträge: [agents-actors-and-personas/48](../agents-actors-and-personas/issues/48-auftragsgrenzen.md); Delegation: Budget je Freigabe in PR #111 (gemergt am 18. Dezember 2026) | Autopilot und Terminal ohne Grenzen, siehe [laufgrenzen](../laufgrenzen/spec.md) |
 | Last auf dem Rechner | [infrastructure/27](../infrastructure/issues/27-pruefschleife-nacharbeit.md), `MINIMAP_TEST_WORKERS`, Ressourcenbudget in `AGENTS.md` | keine: bleibt bei infrastructure/27 wie in [laufgrenzen](../laufgrenzen/spec.md#zuständigkeit); der Autopilot prüft vor einem Start keine freie Last, es reicht die Gleichzeitigkeit (Q8), entschieden am 2026-12-20 in [09](issues/09-last-auf-dem-rechner.md) |
 | Abläufe mit Menschen und Agenten | [workflows](../workflows/spec.md) 12, 14, 24 | Journal je Bereich |
