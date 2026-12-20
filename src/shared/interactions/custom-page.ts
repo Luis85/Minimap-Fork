@@ -120,9 +120,11 @@ export function pageOf(interaction: Interaction): CustomPage | undefined {
 
 /**
  * Die Option, die ein Vorschlag des Gastes meint: eine Auswahl zur Frage der
- * Seite mit genau einer Option, die es gibt. Sonst `undefined`.
+ * Seite mit genau einer Option, die es gibt. Sonst `undefined`; bei einer Seite,
+ * deren Option der Rahmen wählt (Ticket 20), immer.
  */
 export function optionOfProposal(page: CustomPage, proposal: GuestProposal): string | undefined {
+  if (page.answer === 'frame') return undefined
   if (proposal.kind !== 'selection' || proposal.questionId !== page.question.id) return undefined
   const [optionId, ...more] = proposal.optionIds
   if (more.length > 0 || !page.question.options.some((option) => option.id === optionId)) return undefined
