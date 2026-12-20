@@ -70,6 +70,10 @@ interface StudioToolParts {
   check?: ToolGatewayParts['check']
   /** Eine Prüftab-Freigabe endete. */
   approvalEnded?: ToolGatewayParts['approvalEnded']
+  /** Die Werkzeuge des Dev-Browsers nach allen Prüfungen der Identität (agent-driven-interactions/61). */
+  dev?: ToolGatewayParts['dev']
+  /** Die letzte Verbindung eines Grants ist zu. */
+  connectionEnded?: ToolGatewayParts['connectionEnded']
 }
 
 export function createStudioTool(parts: StudioToolParts) {
@@ -95,7 +99,9 @@ export function createStudioTool(parts: StudioToolParts) {
     },
     refused: noteRefusal,
     check: (grant, tool, input) => parts.check?.(grant, tool, input) ?? Promise.resolve({ reason: 'no-check-tab' }),
-    approvalEnded: (grant, end) => parts.approvalEnded?.(grant, end)
+    approvalEnded: (grant, end) => parts.approvalEnded?.(grant, end),
+    dev: (grant, tool, input) => parts.dev?.(grant, tool, input) ?? Promise.resolve({ reason: 'unknown-tool' }),
+    connectionEnded: (grant) => parts.connectionEnded?.(grant)
   })
 
   function sessions(): Record<string, ToolSession> {

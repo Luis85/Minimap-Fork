@@ -80,6 +80,7 @@ import { routeStudio } from './studio'
 import { routeStudioNotes } from './studio-notes'
 import { routeStudioHandoffs } from './studio-handoffs'
 import { routeStudioCheck } from './studio-check'
+import { routeStudioDev, type StudioDevParts } from './studio-dev'
 import { routeTerminal } from './terminal'
 import { routeWorkflow, type WorkflowParts } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
@@ -204,8 +205,8 @@ export interface RouteDependencies {
   autopilot: Autopilot
   /** Die Browser-Tabs des Studios (design-studio/09). */
   browser: BrowserStudio
-  /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
-  studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
+  /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20), mit Dev-Browser (61). */
+  studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> } & StudioDevParts
   /** Der Werkzeugsatz „extensions“ für Sessions, die eine Erweiterung bauen (erweiterungen/17). */
   extensionTools?: Pick<ExtensionTools, 'start'>
   /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
@@ -443,7 +444,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         platform: pathPlatformFor(platform.id),
         tool: parts.studioTool
       }),
-      routeStudioCheck(router, () => parts.studioTool.checks, registry)
+      routeStudioCheck(router, () => parts.studioTool.checks, registry),
+      routeStudioDev(router, () => parts.studioTool, registry)
     ],
     log
   )
