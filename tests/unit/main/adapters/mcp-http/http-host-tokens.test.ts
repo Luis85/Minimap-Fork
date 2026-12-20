@@ -44,10 +44,11 @@ async function setup() {
   const bound = await nodeMcpHttpHost().listen(0, { admit: () => ({ server: 'extensions', handler: server }) })
   if ('reason' in bound) throw new Error(bound.reason)
   opened.push(bound)
+  const { port } = bound
   async function callWith(headers: Record<string, string>) {
     const client = new Client({ name: 'test', version: '1.0.0' })
     await client.connect(
-      new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${bound.port}/mcp/extensions`), {
+      new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}/mcp/extensions`), {
         requestInit: { headers: { authorization: 'Bearer t', ...headers } }
       })
     )

@@ -100,7 +100,7 @@ describe('Token je Session für Turns von claude -p (Claude nativ)', () => {
     let token: string | undefined
     const platform = withPrintSessionTokens(
       {
-        async printClaude(_args: readonly string[], options: ClaudePrintOptions) {
+        async printClaude(_args: readonly string[], options: ClaudePrintOptions, _stdout: (text: string) => void) {
           token = options.env?.[AGENT_TOKEN_VARIABLE]
           during = callerFor(token)
           return { exitCode: 0, stderr: '' }
@@ -119,7 +119,7 @@ describe('Token je Session für Turns von claude -p (Claude nativ)', () => {
     let env: Readonly<Record<string, string>> | undefined
     const platform = withPrintSessionTokens(
       {
-        async printClaude(_args: readonly string[], options: ClaudePrintOptions) {
+        async printClaude(_args: readonly string[], options: ClaudePrintOptions, _stdout: (text: string) => void) {
           env = options.env
           return { exitCode: 0, stderr: '' }
         }
