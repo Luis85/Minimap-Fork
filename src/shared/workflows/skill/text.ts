@@ -11,14 +11,20 @@
  *   So entsteht weder eine Linie `---` noch eine Überschrift, eine Liste oder ein Zaun auf oberster Ebene.
  * - Steuerzeichen außer Tabulator und Zeilenumbruch fallen weg.
  */
-const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/g
+/** Steuerzeichen außer Tabulator und Zeilenumbruch. */
+function control(char: string): boolean {
+  const unit = char.charCodeAt(0)
+  return (unit < 32 && unit !== 9 && unit !== 10) || unit === 127
+}
 
 export function neutralise(text: string): string {
   return text.replace(/!(?=`)/g, '! ').replace(/(`{3,}|~{3,})!/g, '$1 !')
 }
 
 function clean(text: string): string {
-  return text.replace(/\r\n?/g, '\n').replace(CONTROL, '')
+  return Array.from(text.replace(/\r\n?/g, '\n'))
+    .filter((char) => !control(char))
+    .join('')
 }
 
 function oneLine(text: string): string {

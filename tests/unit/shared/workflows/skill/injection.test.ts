@@ -85,7 +85,11 @@ describe('Einschübe aus Text des Nutzers', () => {
       for (const file of skill.files) {
         expect(file.text).not.toMatch(/!`/)
         expect(file.text).not.toMatch(/(`{3,}|~{3,})!/)
-        expect(file.text).not.toMatch(/[\u0000-\u0008\u000b-\u001f\u007f]/)
+        const controls = Array.from(file.text).filter((c) => {
+          const unit = c.charCodeAt(0)
+          return (unit < 32 && c !== '\n' && c !== '\t') || unit === 127
+        })
+        expect(controls).toEqual([])
         const separators = file.text.split('\n').filter((line) => line.trim() === '---').length
         expect(separators).toBe(file.path === 'SKILL.md' ? 2 : 0)
       }

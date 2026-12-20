@@ -186,8 +186,8 @@ describe('Referenzen', () => {
   })
 
   it('gleiche Namen ergeben verschiedene Referenzdateien', () => {
-    const definition = prompts(['c'.repeat(REFERENCE_CHARS), 'd'.repeat(REFERENCE_CHARS)])
-    for (const node of definition.nodes) node.name = 'Gleich'
+    const base = prompts(['c'.repeat(REFERENCE_CHARS), 'd'.repeat(REFERENCE_CHARS)])
+    const definition = { ...base, nodes: base.nodes.map((node) => ({ ...node, name: 'Gleich' })) }
     expect(build({ definition }).files.map((f) => f.path)).toEqual([
       'SKILL.md',
       'references/gleich-2.md',

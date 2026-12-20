@@ -120,7 +120,10 @@ function bodyLines(r: Render, step: PlannedStep, settings: TaskSettings): string
       const part = r.plan.part(node.id)
       return [part ? r.t.part(part.first, part.last) : r.t.emptyPart]
     }
-    default:
+    case 'start':
+    case 'end':
+    case 'exclusive':
+    case 'parallel':
       return []
   }
 }
