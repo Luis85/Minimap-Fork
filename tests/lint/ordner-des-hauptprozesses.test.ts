@@ -28,7 +28,10 @@ const forbidden: [string, string, string][] = [
   ['setup → explorer', inside('setup'), entry('explorer')],
   // Die Agenten-API (agenten-zugriff/07): nur über ihren Einstieg, und sie kennt keine andere Funktion
   ['app → Inneres der Agenten-API', 'src/main/app/probe.ts', 'src/main/agent-api/access-register.ts'],
-  ['agent-api → sessions', inside('agent-api'), entry('sessions')]
+  ['agent-api → sessions', inside('agent-api'), entry('sessions')],
+  // Die Ansicht je Fenster (agenten-zugriff/05) kennt nur page
+  ['ipc → Inneres der Ansicht', 'src/main/ipc/routes/probe.ts', inside('view')],
+  ['view → windows', inside('view'), entry('windows')]
 ]
 
 const allowed: [string, string][] = [
@@ -45,6 +48,9 @@ const allowed: [string, string][] = [
   ['src/main/index.ts', entry('menu')],
   ['src/main/app/probe.ts', entry('agent-api')],
   [inside('agent-api'), 'src/main/ports/probe.ts'],
+  [inside('view'), 'src/main/page/connection-scope.ts'],
+  [inside('windows'), entry('view')],
+  ['src/main/app/probe.ts', entry('view')],
   // Ports, Adapter und shared regelt .fallowrc.jsonc.
   [inside('workflow'), 'src/main/ports/probe.ts'],
   [inside('workflow'), 'src/shared/probe.ts'],

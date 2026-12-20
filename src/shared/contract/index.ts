@@ -45,6 +45,7 @@ import { studioCheck } from './studio-check'
 import { studioDesignSystems } from './studio-design-systems'
 import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
+import { view } from './view'
 import { workflow } from './workflow'
 import { workflowRuns } from './workflow-runs'
 import { workflowImport } from './workflow-import'
@@ -94,7 +95,8 @@ const coreContract = {
   studioCheck,
   studioDesignSystems,
   autopilot,
-  recent
+  recent,
+  view
 }
 
 /** Der Vertrag: der Kern und die Bereiche der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */

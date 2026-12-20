@@ -86,6 +86,7 @@
       { "name": "setup", "patterns": ["src/main/setup/**"], "publicFiles": ["src/main/setup/index.ts"] },
       { "name": "settings", "patterns": ["src/main/settings/**"], "publicFiles": ["src/main/settings/index.ts"] },
       { "name": "terminal", "patterns": ["src/main/terminal/**"], "publicFiles": ["src/main/terminal/index.ts"] },
+      { "name": "view", "patterns": ["src/main/view/**"], "publicFiles": ["src/main/view/index.ts"] },
       { "name": "windows", "patterns": ["src/main/windows/**"], "publicFiles": ["src/main/windows/index.ts"] },
       { "name": "workflow", "patterns": ["src/main/workflow/**"], "publicFiles": ["src/main/workflow/index.ts"] },
       { "name": "workflows", "patterns": ["src/main/workflows/**"], "publicFiles": ["src/main/workflows/index.ts"] },
@@ -115,6 +116,8 @@
       { "from": "environment", "allow": ["page"] },
       { "from": "git", "allow": ["page", "terminal"] },
       { "from": "settings", "allow": ["page"] },
+      // Die Ansicht je Fenster (agenten-zugriff/05): Ihr Stand endet mit dem Fensterbereich; sonst Ports und shared.
+      { "from": "view", "allow": ["page"] },
       { "from": "i18n", "allow": ["settings"] },
       { "from": "workflows", "allow": ["providers"] },
       // Rückgabe, schnelle Abnahme und Hintergrundprüfungen lesen Worktrees, Laufjournal und Chat der Prüfung.
@@ -130,7 +133,7 @@
       // Board und Einrichtung nichts aus dem Explorer (architecture/37): Auflösen und Lesen gehen über den Port.
       { "from": "setup", "allow": ["workflow"] },
       { "from": "terminal", "allow": ["page", "providers", "rename"] },
-      { "from": "windows", "allow": ["host", "i18n", "page"] },
+      { "from": "windows", "allow": ["host", "i18n", "page", "view"] },
       // Die HTML-Vorschau drosselt Link-Anfragen und das Neuladen (diagnostics: `rateLimit`), Links mit
       // derselben Grenze wie `app.openExternal` (windows: `LINKS_PER_WINDOW`).
       { "from": "explorer", "allow": ["diagnostics", "environment", "host", "page", "windows"] },
@@ -173,6 +176,7 @@
           "studio",
           "system-monitor",
           "terminal",
+          "view",
           "windows",
           "workflow",
           "workflows",

@@ -21,6 +21,7 @@ import type { Leave } from './leave'
 import type { AbsolutePath } from '../../shared/brands'
 import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
+import { createViews } from '../view'
 import type { ScopeOf } from '../page/connection-scope'
 import type { ClosePermission, OpenEnvironment, WindowRegistry } from '../ports/window-registry'
 import { createAttention } from './attention-window'
@@ -175,7 +176,11 @@ export function createWindows(
       titles.forgetTitle(pageId)
       log.info('window.close', { window: pageId })
     })
-    window.on('focus', () => (lastUsed = window))
+    window.on('focus', () => {
+      lastUsed = window
+      // Die Ansicht merkt sich das zuletzt fokussierte Fenster je Umgebung (agenten-zugriff/05).
+      views.focused(window.page)
+    })
     window.on('closed', () => {
       if (lastUsed === window) lastUsed = undefined
     })
@@ -295,6 +300,16 @@ export function createWindows(
       return window !== null && window.isVisible() && !window.isMinimized()
     },
 
+    reportView(page, report) {
+      views.changed(page, report)
+    },
+
+    windowState(pageId) {
+      const window = native.ofPage({ pageId })
+      if (!window) return null
+      return { visible: window.isVisible(), minimized: window.isMinimized(), focused: window.isFocused() }
+    },
+
     pages() {
       return native.all().map((window) => window.page)
     },
@@ -344,8 +359,12 @@ export function createWindows(
     }
   }
 
+  // Was jedes Fenster zeigt, für die Agenten-API (agenten-zugriff/05); der Stand endet mit dem Fensterbereich.
+  const views = createViews({ registry, scopeOf })
+
   return {
     registry,
+    views,
     isAppPage: (url: string) => native.isAppPage(url),
     /** Gehört der Absender einer Anfrage zu einem Fenster der App? Für `ipc/sender.ts`. */
     hasAppWindow: (page: Pick<WindowConnection, 'pageId'>) => native.ofPage(page) !== null,
