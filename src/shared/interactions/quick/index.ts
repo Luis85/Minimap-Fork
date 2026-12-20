@@ -28,6 +28,7 @@ import { batchType } from './batch'
 import { budgetType } from './budget'
 import { bugType } from './bug'
 import { choiceType } from './choice'
+import { componentType } from './component'
 import { composeType } from './compose'
 import { databaseType } from './database'
 import { grillingType } from './grilling'
@@ -77,7 +78,9 @@ const QUICK_TYPES = {
   // Rechtevorschläge pro Rolle (Ticket 57): im Rahmen ein Compose-Baum aus der Matrix und der Begründung.
   access: accessType,
   // Architekturentscheidung (Ticket 53): Einzelwahl mit Nachteil, Begründung und Wiedervorlage, Modellstand im Rahmen.
-  adr: adrType
+  adr: adrType,
+  // Eigene Komponente (Ticket 60): eine Definition aus define_component, als flacher Compose-Baum ohne Zusatzcode.
+  component: componentType
 } as const satisfies Readonly<Record<string, AnyQuickType>>
 
 /** Der Name eines registrierten Kurztyps, etwa für den Baustein im App-Rahmen (Ticket 11). */

@@ -21,6 +21,7 @@ import { interactionCompare } from './interaction-compare'
 import { interactionReport } from './interaction-report'
 import { interactionFailure } from './interaction-failure'
 import { interactionAdr } from './interaction-adr'
+import { interactionComponent } from './interaction-component'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
 import { interactionStyleChecks } from './interaction-style-checks'
@@ -168,6 +169,7 @@ export const interactions = {
   failure: interactionFailure,
   /** Architekturentscheidung mit Nachteil, Begründung und Modellstand (Ticket 53). */
   adr: interactionAdr,
+  componentUse: interactionComponent,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Entscheidung', quiz: 'Quiz', report: 'Bericht', overview: 'Übersicht' },
   /** Beendet die Seite des Agenten, auch eine hängende; die Frage bleibt offen (Ticket 09). */
@@ -198,7 +200,8 @@ export const interactions = {
     failure: 'Ausfallsimulation',
     impact: 'Änderungsfolgen',
     access: 'Berechtigungen',
-    adr: 'Architekturentscheidung'
+    adr: 'Architekturentscheidung',
+    component: 'Eigene Komponente'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */

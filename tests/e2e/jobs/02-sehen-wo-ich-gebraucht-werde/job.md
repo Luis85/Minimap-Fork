@@ -243,3 +243,26 @@ Datei: `fragerunde-uebernehmen.e2e.mjs` (agent-driven-interactions/16). Der Test
 4. Datei ändert sich nach der Vorschau, „Übernehmen“ → „Datei geändert, Vorschau neu berechnet“, der neue Stand im Diff, nichts geschrieben.
 5. „Übernehmen“ → „Übernommen“, ein Abschnitt unter dem geänderten Text.
 6. Erneut öffnen, „Übernahme prüfen“ → „Bereits übernommen“, kein zweiter Abschnitt.
+
+## 10. Eine eigene Komponente beantworten
+
+Datei: `eigene-komponente-beantworten.e2e.mjs` (agent-driven-interactions/60). Der Test spielt den Agenten über die App-Daten im Profil: `seedComponents` legt in `interaction-components.json` an, was `define_component` der wartenden Session speicherte, `componentUse` die Verwendung mit `create_interaction` in `interactions.json`, wie der Speicher sie nach der Auflösung hinter dem Katalog hält. Auflösung, Feldprüfung und Versionen im Einzelnen prüfen `component.test.ts`, `component-use.test.ts` und `quick-component.test.ts`, den Baustein und den Katalog `ComponentBlock.test.ts`. `afterEach` löscht beide Dateien, `afterAll` startet die App neu.
+
+- **Auslöser:** Im Katalog „Komponenten“ die eigene Komponente aufklappen; auf der Seite „Entscheidungen“ ihre Frage wählen, Felder ausfüllen, „Senden“; oder abbrechen und nach dem Neustart wieder öffnen.
+- **Ergebnis:** Der Katalog nennt die Definition mit „Eigene · Version 1“ und ihren Feldern. Die Frage zeigt Titel und Version und die Felder ohne Vorauswahl; ein Text, der keine Zahl ist, heißt „Keine Zahl“ und sperrt das Senden, „0“ bleibt 0. Gesendet wird genau einmal, mit ID, Version und nur den Werten der Definition. Abgebrochene Werte stehen nach dem Neustart wieder da, gesendet ist nichts.
+- **Grenzen:** `interaction-components.json` und `interactions.json` im Profil über Hauptprozess und IPC, Fenster, Neustart der App.
+
+### Journey: Die Definition des Agenten steht im Katalog und als Frage; gesendet wird genau einmal, was sie erlaubt
+
+1. Der Agent speichert „Release-Check“ und fragt damit → im Katalog „Eigene · Version 1“ mit fünf Feldern.
+2. Die Frage wählen → Kopf „Release-Check · Version 1“, keine Vorauswahl, „Senden“ gesperrt.
+3. „Noch warten“, Grund, „viel“ als Mehrkosten → „Keine Zahl“, „Senden“ gesperrt.
+4. „0“ als Mehrkosten → das Wort verschwindet, „Senden“ frei; im Profil noch kein Ereignis.
+5. „Senden“ → im Profil genau eine Antwort mit ID, Version und `decision`, `reason`, `cost: 0`.
+6. Der Agent bestätigt → nach dem Neustart „Zugestellt“, kein zweites Ereignis.
+
+### Journey: Abgebrochen und nach dem Neustart wieder aufgenommen: die Werte stehen noch, gesendet ist nichts
+
+1. Der Agent fragt mit „Release-Check“ → die Frage ohne Vorauswahl.
+2. „Pilotgruppe erweitern“ und „12,5“, dann abbrechen → die Auswahl steht im Profil, kein Ereignis.
+3. Neustart, die Frage wieder öffnen → Werte wie vorher, „Senden“ gesperrt, nichts gesendet, die Frage offen.

@@ -6,6 +6,7 @@ import { followOnce } from '../composables/use-followers'
 import { reportError } from '../errors/report-error'
 
 type Listing = Awaited<ReturnType<typeof api.interactionLibrary.list>>
+type Components = Awaited<ReturnType<typeof api.interactionLibrary.components>>['components']
 
 /**
  * Die eigenen Vorlagen dieser Umgebung (agent-driven-interactions/23; Q41, Q48): persönliche, Projekt- und
@@ -15,6 +16,8 @@ type Listing = Awaited<ReturnType<typeof api.interactionLibrary.list>>
 export const useInteractionLibraryStore = defineStore('interaction-library', () => {
   const templates = shallowRef<Listing['templates']>([])
   const rejected = shallowRef<Listing['rejected']>([])
+  /** Die Definitionen, die Agenten hier gespeichert haben (Ticket 60, Herkunft `own`), je ID mit allen Versionen. */
+  const components = shallowRef<Components>([])
   /** Ob gerade gespeichert oder entfernt wird. */
   const saving = ref(false)
 
@@ -28,10 +31,22 @@ export const useInteractionLibraryStore = defineStore('interaction-library', () 
     }
   }
 
+  async function loadComponents(): Promise<void> {
+    try {
+      components.value = (await api.interactionLibrary.components()).components
+    } catch (error) {
+      reportError('Eigene Komponenten lesen', error)
+    }
+  }
+
   /** Folgt den Vorlagen der Umgebung, solange die Erweiterung läuft (`followers`). */
   const follow = followOnce(() => {
-    const stop = api.interactionLibrary.onChanged(() => void load())
+    const stop = api.interactionLibrary.onChanged(() => {
+      void load()
+      void loadComponents()
+    })
     void load()
+    void loadComponents()
     return [stop]
   })
 
@@ -72,5 +87,5 @@ export const useInteractionLibraryStore = defineStore('interaction-library', () 
     }
   }
 
-  return { templates, rejected, saving, follow, save, remove, load }
+  return { templates, rejected, components, saving, follow, save, remove, load, loadComponents }
 })

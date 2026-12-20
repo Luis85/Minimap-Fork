@@ -88,7 +88,7 @@ export const stepKey = (item: FrameItem, stepsId: string): string => `${item.int
 
 /** Ein Wert als Wort: Option, Reihenfolge der Beschriftungen oder Zahl mit Einheit. */
 function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMessages): string {
-  if (leaf.kind === 'text') return String(value).trim()
+  if (leaf.kind === 'text' || leaf.kind === 'number') return String(value).trim()
   if (leaf.kind === 'plan') return planWord(leaf, value, words)
   if (leaf.kind === 'choice' || leaf.kind === 'single')
     return leaf.options.find((option) => option.id === value)?.label ?? ''
@@ -124,6 +124,12 @@ export function composePreviewOf(
   if (!item.compose || !values) return undefined
   const parts = leavesOf(item.compose).flatMap((leaf) => {
     const value = values[leaf.id]
+    // Ticket 60: Ein leeres Feld einer eigenen Komponente entfällt auch in der Vorschau, wie in der Antwort.
+    if (
+      item.component &&
+      ((typeof value === 'string' && value.trim() === '') || (Array.isArray(value) && value.length === 0))
+    )
+      return []
     return value === undefined ? [] : [words.field(fieldLabelOf(item, leaf, words), valueWord(leaf, value, words))]
   })
   return parts.length ? words.listed(parts) : undefined

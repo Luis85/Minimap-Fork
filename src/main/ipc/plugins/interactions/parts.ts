@@ -35,6 +35,7 @@ import {
   createCatalog,
   createComponentLibrary,
   createComponents,
+  createComponentUses,
   createDocs,
   createLiveState,
   createStoredController,
@@ -201,7 +202,12 @@ export function composeInteractions(
       controller: createLiveState({
         controller: createDocs({
           controller: createComponents({
-            controller: createCatalog({ controller: publication ?? controller, library }),
+            // Verwendungen eigener Komponenten (Ticket 60) bekommen ihre Definition hinter dem Katalog, damit auch
+            // create_from_template und update_interaction sie durchlaufen.
+            controller: createCatalog({
+              controller: createComponentUses({ controller: publication ?? controller, library: components }),
+              library
+            }),
             library: components
           })
         }),
@@ -249,7 +255,19 @@ export function composeInteractions(
       pins
     })
   }
-  return { controller, gateway, launch, frame, settings, fileGrants, networkGrants, publication, live, pins }
+  return {
+    controller,
+    gateway,
+    launch,
+    frame,
+    settings,
+    fileGrants,
+    networkGrants,
+    publication,
+    live,
+    pins,
+    components
+  }
 }
 
 interface FrameSources {

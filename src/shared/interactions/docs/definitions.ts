@@ -11,7 +11,7 @@ import type { QuickError } from './errors-base'
 const TEXT = [
   'define_component declares a reusable form without code. action validate checks the definition and stores nothing;',
   'save checks the same way and stores an immutable version in the local catalog of the project of your session',
-  '(origin project, on this computer only). You cannot choose another place: sharing with the team is a step of the',
+  '(origin own, on this computer only). You cannot choose another place: sharing with the team is a step of the',
   'user. Every write has its own requestKey; one key belongs to one id and version.',
   'Same id and version with the same definition returns the same entry (state saved again); changed content under',
   'the same version is conflict at /definition/version: raise the version. There is no silent switch to latest.',
@@ -21,7 +21,9 @@ const TEXT = [
   'underscore, unique per list. Labels are plain text. No scripts, expressions, permissions, paths, answers or',
   'default values: any other field is unknown_field. Errors carry path and rule; fix that field and call again.',
   'list_templates {kind:"component"} lists your saved definitions of this project with id, title, origin, latest',
-  'version and versions; get_template {kind:"component", id, version} returns one exact version without answers.'
+  'version and versions; get_template {kind:"component", id, version} returns one exact version without answers.',
+  'To ask the user, call create_interaction with content {type:"component",componentId,version,inputs:{subject}}',
+  '(see quick/component); available in list_templates says whether this Minimap renders it.'
 ].join(' ')
 
 const EXAMPLE = {

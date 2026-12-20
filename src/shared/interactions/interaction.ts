@@ -340,6 +340,8 @@ export function revisedContent(
   if (request.content) return { content: request.content }
   if (request.baseVersion !== interaction.version) return refuse('conflict', '/baseVersion')
   if (interaction.content.type === 'custom') return refuse('unsupported', '/sections')
+  // Ticket 60: Die Definition einer eigenen Komponente kommt vom Host; ein Abschnitt könnte sie sonst umschreiben.
+  if (interaction.content.type === 'component') return refuse('unsupported', '/sections')
   const applied = applySections(interaction.content, request.sections ?? [])
   return 'content' in applied ? readContent(applied.content) : applied
 }

@@ -275,21 +275,29 @@ describe('Suche und Abruf eigener Komponenten (Ticket 59)', () => {
         {
           id: 'release.check',
           title: 'Release-Check mit Termin',
-          origin: 'project',
+          origin: 'own',
           version: 2,
           versions: [1, 2],
-          available: false
+          // Ticket 60: Der Controller rendert den Typ component; ohne ihn bliebe es `false` (siehe unten).
+          available: true
         }
       ]
     })
     expect((await agent.call('list_templates', { kind: 'component', query: 'gibt es nicht' })).structured).toEqual({
       components: []
     })
-    expect((await agent.call('list_templates', { kind: 'component', scope: 'team' })).structured).toEqual({
-      components: []
+    // Q95: Die Definitionen des Agenten tragen die eigene Herkunft `own`; `project` und `team` gehören dem Klickweg aus 23.
+    for (const scope of ['team', 'project'])
+      expect((await agent.call('list_templates', { kind: 'component', scope })).structured).toEqual({
+        components: []
+      })
+    expect((await agent.call('list_templates', { kind: 'component', scope: 'own' })).structured).toMatchObject({
+      components: [{ id: 'release.check', origin: 'own' }]
     })
+    // Vorlagen haben die Herkunft nie: dieselbe Suche ohne `kind` findet keine, statt abzuweisen.
+    expect((await agent.call('list_templates', { scope: 'own' })).structured).toEqual({ templates: [] })
     const first = await agent.call('get_template', { kind: 'component', id: 'release.check', version: 1 })
-    expect(first.structured).toMatchObject({ kind: 'component', id: 'release.check', version: 1, origin: 'project' })
+    expect(first.structured).toMatchObject({ kind: 'component', id: 'release.check', version: 1, origin: 'own' })
     expect(first.structured['definition']).toEqual(definition)
     expect(Object.keys(first.structured).sort()).toEqual(
       ['available', 'definition', 'id', 'kind', 'origin', 'returns', 'title', 'version'].sort()

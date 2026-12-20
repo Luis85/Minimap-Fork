@@ -17,7 +17,7 @@ export const interactionLibrary = {
   blocks: 'Bausteine',
   example: 'MCP-Beispiel',
   exampleAnswer: 'Antwort',
-  origins: { app: 'App', personal: 'Persönlich', project: 'Projekt', team: 'Team' } satisfies Record<
+  origins: { app: 'App', personal: 'Persönlich', project: 'Projekt', team: 'Team', own: 'Eigene' } satisfies Record<
     TemplateScope,
     string
   >,

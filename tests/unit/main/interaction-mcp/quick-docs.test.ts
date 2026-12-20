@@ -13,10 +13,18 @@ import report from '@fixtures/agent-driven-interactions/quick/report.json'
 import scope from '@fixtures/agent-driven-interactions/quick/scope.json'
 import sources from '@fixtures/agent-driven-interactions/quick/sources.json'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { createDocs, createStoredController, type StoredController } from '@src/main/interaction-mcp'
+import {
+  createComponentLibrary,
+  createComponents,
+  createComponentUses,
+  createDocs,
+  createStoredController,
+  type StoredController
+} from '@src/main/interaction-mcp'
 import { eventIdFrom, interactionIdFrom } from '@src/shared/interactions/ids'
 import { QUICK_TYPE_NAMES } from '@src/shared/interactions/quick'
 import { isRecord } from '@src/shared/util/as-object'
+import { memoryAppData } from '../../../fakes/app-data'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
 import { startHarness, type Harness } from './harness'
 
@@ -35,7 +43,10 @@ beforeEach(async () => {
     },
     memoryInteractionStore(() => T0).store
   )
-  harness = await startHarness(createDocs({ controller }))
+  // Wie in der App: eigene Komponenten (Ticket 59) und ihre Verwendungen (Ticket 60) vor dem Controller.
+  const library = createComponentLibrary({ appData: memoryAppData().appData, sameEnvironment: (a, b) => a === b })
+  const uses = createComponentUses({ controller, library })
+  harness = await startHarness(createDocs({ controller: createComponents({ controller: uses, library }) }))
 })
 
 afterEach(async () => {
@@ -57,6 +68,11 @@ describe('Typauskunft über MCP', () => {
 
   it('jedes Beispiel aus get_docs legt über create_interaction genau eine Seite an', async () => {
     const agent = await harness.agent()
+    // Ticket 60: Das Beispiel von quick/component verwendet die Definition aus dem Beispiel von definitions.
+    const definitions = (await agent.call('get_docs', { path: 'definitions' })).structured
+    const define = isRecord(definitions['example']) ? definitions['example'] : {}
+    const saved = await agent.call('define_component', isRecord(define['arguments']) ? define['arguments'] : {})
+    expect(saved.structured).toMatchObject({ state: 'saved' })
     for (const type of QUICK_TYPE_NAMES) {
       const doc = (await agent.call('get_docs', { path: `quick/${type}` })).structured
       const call = isRecord(doc['example']) && isRecord(doc['example']['call']) ? doc['example']['call'] : {}

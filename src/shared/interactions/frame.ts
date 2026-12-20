@@ -26,6 +26,7 @@ import type { GrillingFrame } from './quick/grilling-steps'
 import type { ReportFrame } from './quick/report'
 import type { AdrFrame } from './quick/adr'
 import type { StyleFrame } from './quick/style'
+import type { ComponentFrame } from './quick/component'
 import type { Annotation } from './annotations'
 import type { InteractionEventId } from './ids'
 import { isFinal, type Interaction, type InteractionState } from './interaction'
@@ -69,6 +70,8 @@ export interface FrameItem {
   report?: ReportFrame
   /** Modellstand und ADR-Datei einer Architekturentscheidung (Ticket 53); fehlt bei jedem anderen Baustein. */
   adr?: AdrFrame
+  /** Komponente und Version einer eigenen Komponente (Ticket 60); fehlt bei jedem anderen Baustein. */
+  component?: ComponentFrame
   sent?: SentAnswer
   /** Die Beschriftung der Hauptaktion, die der Agent vorschlägt (Q54); ohne: die der App. */
   mainAction?: string
@@ -158,6 +161,7 @@ export function frameItemOf(interaction: Interaction, draft?: string, local: Loc
     ...(shown.grilling && { grilling: shown.grilling }),
     ...(shown.report && { report: shown.report }),
     ...(shown.adr && { adr: shown.adr }),
+    ...(shown.component && { component: shown.component }),
     ...(draft !== undefined && { draft }),
     ...(sent && { sent }),
     ...(interaction.mainAction !== undefined && { mainAction: interaction.mainAction }),

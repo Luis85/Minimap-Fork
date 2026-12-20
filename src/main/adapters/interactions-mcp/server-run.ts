@@ -100,6 +100,8 @@ const serverInstructions = (skill: boolean): string =>
  *   `.minimap/templates/` bei jedem Lesen geprüft (agent-driven-interactions/23);
  * 1.58: define_component mit validate und save, unveränderliche Versionen je Umgebung, list_templates und
  *   get_template mit `kind: "component"` (agent-driven-interactions/59);
+ * 1.59: Kurztyp `component`, eigene Definition über componentId und genaue Version mit neuem Gegenstand verwenden,
+ *   Antwort {componentId, version, values}; Herkunft `own` der Definitionen (agent-driven-interactions/60, Q95).
  * 1.60: architecture mit Prüfung der Belege und dem Ereignis request architecture_order aus bestätigten Hinweisen
  *   nach Vorschau, höchstens einmal je Bestätigung (agent-driven-interactions/52).
  */

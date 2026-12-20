@@ -111,6 +111,9 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
     if (key === 'interactionsDefault') changed()
   })
   own({ dispose: unlisten })
+  // Eine neue Definition eines Agenten (Ticket 59) erscheint im Katalog „Komponenten“ jedes Fensters (Ticket 60).
+  const unsaved = core.components.onSaved(() => broadcast(interactionLibrary.changed, {}))
+  own({ dispose: () => void unsaved() })
   const access = interactionAccessOf(core.settings, { available: !!core.launch, globalDefault, changed })
   // Die Übernahme in die Spezifikation schreibt nur nach Bestätigung im Rahmen (Ticket 16).
   const adoption = createDocumentAdoption({
@@ -235,6 +238,7 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
     interactionLibrary: routeInteractionLibrary(router, {
       ...parts,
       library: provided.library,
+      components: provided.components,
       interactionOf: (id) => provided.controller.book().interactions[id],
       changed: () => provided.broadcast(interactionLibrary.changed, {})
     })
