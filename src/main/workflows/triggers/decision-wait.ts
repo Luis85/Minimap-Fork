@@ -55,11 +55,11 @@ const releaseOf = (wait: DecisionWait) => ({
 /** Die feste ID oder genau ein Verweis `{{knoten.feld}}` auf einen Wert des Laufs. */
 function interactionIdOf(wait: DecisionWait, run: WorkflowRun): string | undefined {
   const names = templateReferences(wait.interactionId)
-  const values = run.checkpoints.at(-1)?.state.values ?? {}
-  const name = names?.[0]
-  const resolved = names?.length === 1 && name ? values[name] : names?.length === 0 ? wait.interactionId : undefined
-  return typeof resolved === 'string' && ID_PATTERN.test(resolved) ? resolved : undefined
+  if (names?.length !== 1) return names?.length === 0 ? asId(wait.interactionId) : undefined
+  return asId(run.checkpoints.at(-1)?.state.values[names[0] ?? ''])
 }
+
+const asId = (value: unknown) => (typeof value === 'string' && ID_PATTERN.test(value) ? value : undefined)
 
 function markerOf(questionId: string | undefined): Marker | undefined {
   const parsed = v.safeParse(marker, questionId)
@@ -100,9 +100,27 @@ export function manualRelease(input: RunControl, runs: Pick<ReturnType<typeof cr
   return decisionWaitOf(read.run.definition.nodes.find((n) => n.id === pending?.nodeId)) !== undefined
 }
 
-/** Die Frage einer ungewissen Fortsetzung: aus dem Prüfpunkt, der sie erteilte. */
-function resumedQuestion(run: WorkflowRun, invocationId: number) {
-  return markerOf(run.checkpoints.find((point) => point.issued.includes(invocationId))?.questionId)
+type Pending = WorkflowRun['checkpoints'][number]['state']['pending'][number]
+
+/**
+ * Was ein Aufruf des Laufs als Entscheidungsschritt fragt: wartend seine eigene Frage, ungewiss (nach einem Absturz
+ * zwischen Antwort und Fortsetzung) die Frage aus dem Prüfpunkt, der die Fortsetzung erteilte.
+ */
+function gateOf(run: WorkflowRun, pending: Pending) {
+  const wait = decisionWaitOf(run.definition.nodes.find((n) => n.id === pending.nodeId))
+  const issuing = run.checkpoints.find((point) => point.issued.includes(pending.invocationId))
+  const uncertain = pending.status === 'unknown' ? issuing?.questionId : undefined
+  const asked = markerOf(pending.status === 'waiting' ? pending.questionId : uncertain)
+  return wait && asked ? { wait, asked } : undefined
+}
+
+/** Wartend die Antwort, ungewiss der Abgleich; beides nur mit dem Urteil der Entscheidung. */
+function stepFor(pending: Pending, released: boolean) {
+  const { runId, revision, invocationId, questionId } = pending
+  const address = { runId, revision, invocationId }
+  return questionId
+    ? ({ ...address, kind: 'answer', questionId, answer: released ? RELEASED : REFUSED } as const)
+    : ({ ...address, kind: 'reconcile', outcome: released ? 'completed' : 'failed' } as const)
 }
 
 /** Antwortet einem wartenden Entscheidungsschritt, sobald die Entscheidung freigibt oder ablehnt; einer je Takt. */
@@ -118,19 +136,11 @@ export async function resumeDecisions(
   const last = run.checkpoints.at(-1)
   if (!port || !last || ['paused', 'stopped', 'cancelled', 'completed'].includes(last.state.status)) return
   for (const pending of last.state.pending) {
-    const wait = decisionWaitOf(run.definition.nodes.find((n) => n.id === pending.nodeId))
-    const waiting = pending.status === 'waiting' ? markerOf(pending.questionId) : undefined
-    const uncertain = pending.status === 'unknown' ? resumedQuestion(run, pending.invocationId) : undefined
-    const asked = waiting ?? uncertain
-    if (!asked || !wait) continue
-    const verdict = await port.verdict(environment, asked.interactionId, releaseOf(wait))
+    const gate = gateOf(run, pending)
+    if (!gate) continue
+    const verdict = await port.verdict(environment, gate.asked.interactionId, releaseOf(gate.wait))
     if (verdict.kind === 'open') continue
-    const { runId, revision, invocationId, questionId } = pending
-    const released = verdict.kind === 'released'
-    const step = questionId
-      ? ({ kind: 'answer', questionId, answer: released ? RELEASED : REFUSED } as const)
-      : ({ kind: 'reconcile', outcome: released ? 'completed' : 'failed' } as const)
-    accept(runs.apply({ ...step, runId, revision, invocationId }, last.sequence), page)
+    accept(runs.apply(stepFor(pending, verdict.kind === 'released'), last.sequence), page)
     // Der nächste Takt liest den neuen Prüfpunkt, bevor ein weiterer Zweig antwortet.
     return
   }
