@@ -83,6 +83,9 @@ export type OwnGlance = (windowId: string) => Promise<{ value: string } | Refuse
 /**
  * Der Blick auf das eigene Fenster für den Composer (agenten-zugriff/11): das PNG als `data:`-URL, wie ein
  * angehängtes Bild, oder der Grund. `windowId` ist die Kennung der Verbindung des Fensters.
+ *
+ * Ohne Tor und ohne „Seite mitsenden“: Den Blick hängt der Nutzer selbst an (Verweis „Bild“ im Composer), kein
+ * Agent ruft ihn ab. Der Schalter regelt, was eigene Agenten über die Agenten-API lesen, nicht, was der Nutzer sendet.
  */
 export function ownWindowGlance({
   views,

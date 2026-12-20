@@ -152,7 +152,7 @@ describe('view.windows (agenten-zugriff/08)', () => {
     const first = open(1, U)
     const second = open(2, U, { visible: false })
     views.changed(first, file)
-    views.changed(second, { ...file, included: false })
+    views.changed(second, file)
     views.changed(open(3, V), file)
     views.focused(second)
     views.focused(first)
@@ -173,5 +173,22 @@ describe('view.windows (agenten-zugriff/08)', () => {
         ]
       }
     })
+  })
+
+  it('„Seite mitsenden“ aus: der eigene Agent sieht das Fenster nicht in der Liste, ein fremder Client mit Zugriff schon', async () => {
+    const { views, open, gate, access } = setup()
+    views.changed(open(1, U), file)
+    views.changed(open(2, U), { ...file, included: false })
+    const ids = async (caller: Caller) => {
+      const answer = await gate.answer({ operation: 'view.windows', caller, input: {} })
+      return 'ok' in answer
+        ? (answer.value as { windows: { window: { windowId: string } }[] }).windows
+            .map((one) => one.window.windowId)
+            .sort()
+        : answer
+    }
+    expect(await ids(ownAgent)).toEqual(['window-1'])
+    access.grant({ kind: 'client', clientId }, U, 'view')
+    expect(await ids(codex)).toEqual(['window-1', 'window-2'])
   })
 })

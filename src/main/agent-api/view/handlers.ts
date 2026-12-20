@@ -42,6 +42,8 @@ export function viewHandlers({ views, capture, words = appWords, now = () => new
     return views.snapshotOf(which.window.windowId) ?? { reason: 'no-window' as const }
   }
 
+  // „Seite mitsenden“ gilt für eigene Agenten (ADR 0034): Ein Fenster, dessen Seite nicht mitgeht, nennt ihnen
+  // `view.windows` nicht. Fremde Clients mit erteiltem Zugriff sehen es weiter, wie bei `view.show`.
   const windows: OperationHandler<typeof viewWindows> = {
     scope: callerScope,
     run: async ({ caller }) => ({
@@ -49,6 +51,7 @@ export function viewHandlers({ views, capture, words = appWords, now = () => new
       value: {
         windows: views
           .windowsOf(caller.environment)
+          .filter(({ included }) => caller.kind !== 'minimap-agent' || included)
           .map(({ window, visibility, observedAt }) => ({ window, visibility, observedAt }))
       }
     })
