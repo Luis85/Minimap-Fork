@@ -4,7 +4,7 @@
 
 **Type:** prototype
 
-**Status:** needs-triage
+**Status:** ready-for-human
 
 Plan: [Workflows mit Agenten entwerfen](../specs/workflows-mit-agenten-entwerfen.md) · W1, W2, W9, W12 · Einstieg `.scratch/workflows/prototype/workflows/clickdummy.html`
 
@@ -22,3 +22,5 @@ Plan: [Workflows mit Agenten entwerfen](../specs/workflows-mit-agenten-entwerfen
 20.12.2026 · Aus dem Wunsch „Workflows mit Agenten entwerfen“; abgestimmt mit agenten-zugriff (Session „Agent access to Minimap“). Offen vor dem Bau: Abnahme durch den Nutzer. Prüftiefen sind Vorschläge.
 
 20.12.2026 · Grilling: Empfehlungen O1–O5 angenommen.
+
+20.12.2026 · Bei der Person: Clickdummy-Runde ist kein Auftrag für den Autopilot (Typ prototype).

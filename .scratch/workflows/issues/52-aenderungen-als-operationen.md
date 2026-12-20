@@ -1,12 +1,10 @@
 # 52: Änderungen als Operationen mit Basisrevision
 
-**What to build:** Ein reines Modul wendet Änderungen aus einer geschlossenen Menge auf eine Definition an (einfügen, entfernen, umbenennen, Anweisung, verbinden, trennen, Bedingung, Bahn, Ein- und Ausgabe) und prüft sie wie der Assistent. Schreiben geht nur auf der genannten Revision; der offene Canvas lädt nach fremden Änderungen neu.
+**What to build:** Ein reines Modul wendet Änderungen aus einer geschlossenen Menge auf eine Definition an (einfügen, entfernen, umbenennen, Anweisung, verbinden, trennen, Bedingung als heutiger Text, Bahn; Ein- und Ausgaben kommen mit 44 dazu) und prüft sie wie der Assistent. Schreiben geht nur auf der genannten Revision; der offene Canvas lädt nach fremden Änderungen neu.
 
 **Type:** task
 
-**Blocked by:** 44
-
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Workflows mit Agenten entwerfen](../specs/workflows-mit-agenten-entwerfen.md) · W3, W4 · Einstieg `src/shared/workflows/edit.ts`, `assistant.ts` (`assistantChange`), `src/main/workflows/library.ts`, Canvas-Store
 
@@ -28,3 +26,5 @@ Plan: [Workflows mit Agenten entwerfen](../specs/workflows-mit-agenten-entwerfen
 20.12.2026 · Aus dem Wunsch „Workflows mit Agenten entwerfen“; abgestimmt mit agenten-zugriff (Session „Agent access to Minimap“). Offen vor dem Bau: keine. Prüftiefen sind Vorschläge.
 
 20.12.2026 · Grilling: Empfehlungen O1–O5 angenommen.
+
+20.12.2026 · Übergabe an den Autopilot.

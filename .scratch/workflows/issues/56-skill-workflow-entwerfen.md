@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Blocked by:** 54, 31
+**Blocked by:** 31, 54, 58
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Workflows mit Agenten entwerfen](../specs/workflows-mit-agenten-entwerfen.md) · W10 · Einstieg Skill-Erzeugung aus `src/shared/workflows/skill/` (Ticket 29), „Projekt einrichten …“
 
@@ -16,11 +16,13 @@ Plan: [Workflows mit Agenten entwerfen](../specs/workflows-mit-agenten-entwerfen
   - Prüfung: review · Skill-Prüfung aus Ticket 30 · manual
 - [ ] Er wird nur auf Klick mit Diff geschrieben, mit Marker, in beiden Zielen.
   - Prüfung: standard · Test aus Ticket 31 wiederverwendet · manual
-- [ ] Ein Eval mit Codex und Claude Code ändert einen Beispielentwurf über die CLI und holt ein Bild.
-  - Prüfung: review · Eval aus Ticket 36 · manual
 
 ## Comments
 
 20.12.2026 · Aus dem Wunsch „Workflows mit Agenten entwerfen“; abgestimmt mit agenten-zugriff (Session „Agent access to Minimap“). Offen vor dem Bau: O3 (mit „Projekt einrichten …“ oder nur in der Doku). Prüftiefen sind Vorschläge.
 
 20.12.2026 · Grilling: Empfehlungen O1–O5 angenommen. O3 entschieden: der Skill kommt mit „Projekt einrichten …“, nur auf Klick mit Diff.
+
+20.12.2026 · Manuelle Prüfung (Person, braucht Konten bei Codex und Claude): ein Eval nach Ticket 36 ändert mit beiden einen Beispielentwurf über die CLI und holt ein Bild.
+
+20.12.2026 · Übergabe an den Autopilot.

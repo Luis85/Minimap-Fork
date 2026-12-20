@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Workflows mit Agenten entwerfen](../specs/workflows-mit-agenten-entwerfen.md) · W1, W2 · Einstieg `src/main/workflows/library.ts`, `publications.ts`, `WorkflowLibrary.vue`, `WorkflowCard.vue`
 
@@ -24,3 +24,5 @@ Plan: [Workflows mit Agenten entwerfen](../specs/workflows-mit-agenten-entwerfen
 20.12.2026 · Aus dem Wunsch „Workflows mit Agenten entwerfen“; abgestimmt mit agenten-zugriff (Session „Agent access to Minimap“). Offen vor dem Bau: O4 (Varianten als Dateien oder nur als Vorschau), O5 (darf ein Agent einen Entwurf aus einer Fassung anlegen). Prüftiefen sind Vorschläge.
 
 20.12.2026 · Grilling: Empfehlungen O1–O5 angenommen. O4 und O5 entschieden: Varianten als eigene Dateien mit `derivedFrom`; ein Agent darf einen Entwurf aus einer Fassung anlegen.
+
+20.12.2026 · Übergabe an den Autopilot.

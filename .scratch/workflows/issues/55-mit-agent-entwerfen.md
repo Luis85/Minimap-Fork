@@ -6,7 +6,7 @@
 
 **Blocked by:** 54
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 Plan: [Workflows mit Agenten entwerfen](../specs/workflows-mit-agenten-entwerfen.md) · W9, W12 · Einstieg Editor-Werkzeugleiste, Sessionstart (`src/main/sessions/`), Canvas-Store
 
@@ -23,6 +23,8 @@ Plan: [Workflows mit Agenten entwerfen](../specs/workflows-mit-agenten-entwerfen
 
 ## Comments
 
-20.12.2026 · Aus dem Wunsch „Workflows mit Agenten entwerfen“; abgestimmt mit agenten-zugriff (Session „Agent access to Minimap“). Offen vor dem Bau: Welche Anbieter der Dialog vorschlägt (zuletzt genutzt oder fest). Prüftiefen sind Vorschläge.
+20.12.2026 · Aus dem Wunsch „Workflows mit Agenten entwerfen“; abgestimmt mit agenten-zugriff (Session „Agent access to Minimap“). Anbieterwahl wie beim übrigen Sessionstart (zuletzt genutzter vorgewählt), keine eigene Regel. Prüftiefen sind Vorschläge.
 
 20.12.2026 · Grilling: Empfehlungen O1–O5 angenommen.
+
+20.12.2026 · Übergabe an den Autopilot.
