@@ -64,6 +64,8 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
         'agentDelivery',
         'closing',
         'environmentOpened',
+        // Übergabe einer Entscheidung über die Inbox (agent-driven-interactions/21).
+        'handoverInbox',
         'keepsAlive',
         'ownSessions',
         'running',

@@ -14,6 +14,7 @@ import {
   type InboxTraySlot
 } from '../../../agent-inbox'
 import { createAppInbox } from './parts'
+import { inboxHandover } from './handover'
 import { serveInboxOverHttp } from './http'
 import type { McpEndpoint } from '../../../mcp-endpoint'
 import type { Settings } from '../../../settings'
@@ -189,6 +190,13 @@ function provideInbox(parts: InboxParts, scope: PluginScope) {
     tray: () => entries && traySection(entries),
     trayArrived: () => inboxBackground.trayArrived(),
     agentDelivery: inboxAgentDelivery(services.inboxWriter),
+    // Empfänger und Zustellung einer Übergabe der Interaktionsseiten (agent-driven-interactions/21).
+    handoverInbox: inboxHandover({
+      current: (root) => services.inbox.current(root),
+      deliveries: (root) => inboxDelivery.read(root),
+      ...(inboxCoordinator && { writable: (context: AbsolutePath) => inboxCoordinator.writable(context) }),
+      writer: services.inboxWriter
+    }),
     // Die Gespräche der Prüfung für den Workflow; ohne Koordinator keine, wie ohne Inbox.
     ...(inboxCoordinator && {
       reviewInbox: {

@@ -5,6 +5,7 @@ import { interactionAccessMatrix } from './interaction-access-matrix'
 import { interactionChat } from './interaction-chat'
 import { interactionFeedback } from './interaction-feedback'
 import { interactionLinks } from './interaction-links'
+import { interactionHandover } from './interaction-handover'
 import { interactionImpact } from './interaction-impact'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionC4Editor } from './interaction-c4-editor'
@@ -98,6 +99,8 @@ export const interactions: InteractionMessages = {
   feedback: interactionFeedback,
   /** Verknüpfungen mit Feature und Ticket (Ticket 19). */
   links: interactionLinks,
+  /** Übergabe an einen Agenten der Inbox (Ticket 21). */
+  handover: interactionHandover,
   /** Der Vergleich zweier Fassungen im Compose-Baum (Ticket 36). */
   compare: interactionCompare,
   review: interactionReview,

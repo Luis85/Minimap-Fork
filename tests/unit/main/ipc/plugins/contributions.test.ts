@@ -85,4 +85,14 @@ describe('Beiträge je offenem Ordner beim Schalten (erweiterungen/07)', () => {
     added.dispose()
     expect(all.reviewInbox()).toBeUndefined()
   })
+
+  it('die Übergabe über die Inbox kommt von der Erweiterung, die sie bietet; abgeschaltet keine (Ticket 21)', () => {
+    const all = createPluginContributions({ error: vi.fn() })
+    expect(all.handoverInbox()).toBeUndefined()
+    const handoverInbox = { recipients: async () => [], deliver: async () => false }
+    const added = all.add('inbox', { handoverInbox })
+    expect(all.handoverInbox()).toBe(handoverInbox)
+    added.dispose()
+    expect(all.handoverInbox()).toBeUndefined()
+  })
 })

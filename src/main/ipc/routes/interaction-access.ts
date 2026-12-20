@@ -6,43 +6,26 @@
  * Haupt-Teil der Erweiterung (`ipc/plugins/interactions/index.ts`).
  */
 import { interactionAccess } from '../../../shared/contract/interaction-access'
-import type { Interaction } from '../../../shared/interactions/interaction'
 import { refuse } from '../../../shared/interactions/reasons'
-import { pathPlatformFor, sameFolder } from '../../../shared/path-containment'
 import type { FileGrants, NetworkGrants } from '../../interaction-frame'
 import type { InteractionAccess } from '../../interaction-mcp'
-import type { WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
-import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
+import { ownedInteractions, type OwnedParts } from './interaction-owned'
 
 const noEnvironment = { reason: 'no-environment' } as const
 
-interface AccessRouteParts {
+interface AccessRouteParts extends OwnedParts {
   access: InteractionAccess
-  registry: Pick<WindowRegistry, 'environmentOf'>
   /** Die Freigaben der Dateikopien; ohne (Build ohne Kopien) ist jede Frage `unavailable`. */
   fileGrants?: FileGrants | undefined
   /** Die Freigaben der Netzaufrufe (Ticket 35); ohne (kein Transport) ist jede Frage `unavailable`. */
   networkGrants?: NetworkGrants | undefined
-  /** Die gespeicherte Frage zur ID. */
-  interactionOf(id: string): Interaction | undefined
-  worktrees?: { rootsOf(environmentPath: string): readonly string[] }
-  platform: { id: string }
 }
 
 export function routeInteractionAccess(router: AppRouter, parts: AccessRouteParts): Disposable {
   const { access, registry, fileGrants, networkGrants } = parts
-  const pathPlatform = pathPlatformFor(parts.platform.id)
-  /** Die Frage, wenn sie zur Umgebung des Fensters gehört. */
-  function owned(sender: WindowConnection, id: string): Interaction | undefined {
-    const environment = registry.environmentOf(sender)?.path
-    const interaction = parts.interactionOf(id)
-    if (!environment || !interaction) return undefined
-    const roots = [environment, ...(parts.worktrees?.rootsOf(environment) ?? [])]
-    const here = roots.some((root) => sameFolder(root, interaction.owner.environmentId, pathPlatform))
-    return here ? interaction : undefined
-  }
+  const owned = ownedInteractions(parts)
   return router.area(interactionAccess, {
     state: (_input, sender) => {
       const environment = registry.environmentOf(sender)?.path

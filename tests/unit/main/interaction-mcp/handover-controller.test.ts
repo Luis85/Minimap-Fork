@@ -64,7 +64,10 @@ describe('Neuzuordnung', () => {
     const app = appRun(memory)
     await app.a(create)
     app.controller.submit(I1, answer)
-    expect(app.controller.reassign(I1, sessionB, false)).toEqual({ reason: 'conflict', path: '/carry' })
+    expect(app.controller.reassign(I1, { principal: 'claude', sessionId: sessionB }, false)).toEqual({
+      reason: 'conflict',
+      path: '/carry'
+    })
     expect(await app.a(state)).toMatchObject({ value: { interactionId: 'i1' } })
     expect(await app.b(state)).toEqual({ reason: 'unauthorized', path: '/interactionId' })
   })
@@ -74,7 +77,9 @@ describe('Neuzuordnung', () => {
     const app = appRun(memory)
     await app.a(create)
     app.controller.submit(I1, answer)
-    expect(app.controller.reassign(I1, sessionB, true)).toMatchObject({ value: { interactionId: 'i1' } })
+    expect(app.controller.reassign(I1, { principal: 'claude', sessionId: sessionB }, true)).toMatchObject({
+      value: { interactionId: 'i1' }
+    })
     expect(await app.a(wait())).toEqual({ reason: 'unauthorized', path: '/interactionId' })
     // Der mitgenommene Auftrag gehört jetzt Session B; der gespeicherte Empfänger bleibt der alte (Lücke im Speicher).
     expect(app.controller.deliveries(ENV)).toMatchObject([{ eventId: 'klick-1', sessionId: sessionB }])
@@ -93,7 +98,7 @@ describe('Neuzuordnung', () => {
     await app.a(create)
     app.controller.submit(I1, answer)
     await app.a({ tool: 'get_response', input: { interactionId: 'i1', afterSequence: 0, ackThrough: 1 } })
-    expect(app.controller.reassign(I1, sessionB, false)).toHaveProperty('value')
+    expect(app.controller.reassign(I1, { principal: 'claude', sessionId: sessionB }, false)).toHaveProperty('value')
     expect(await app.b(wait())).toMatchObject({ value: { cursor: 1, state: 'answered' } })
     expect(await app.b(wait())).not.toHaveProperty('value.event')
     const correction = {
@@ -114,14 +119,16 @@ describe('Neuzuordnung', () => {
     await app.a(create)
     const waiting = app.a(wait(0, 30_000))
     await Promise.resolve()
-    expect(app.controller.reassign(I1, sessionB, false)).toHaveProperty('value')
+    expect(app.controller.reassign(I1, { principal: 'claude', sessionId: sessionB }, false)).toHaveProperty('value')
     expect(await waiting).toEqual({ reason: 'unauthorized', path: '/interactionId' })
     expect(await app.a(create)).toEqual({ reason: 'unauthorized', path: '/interactionId' })
   })
 
   it('kennt eine unbekannte Interaktion nicht', () => {
     const app = appRun(memoryInteractionStore(() => T0))
-    expect(app.controller.reassign(interactionIdFrom('i9')!, sessionB, true)).toEqual({
+    expect(
+      app.controller.reassign(interactionIdFrom('i9')!, { principal: 'claude', sessionId: sessionB }, true)
+    ).toEqual({
       reason: 'unauthorized',
       path: '/interactionId'
     })

@@ -223,7 +223,7 @@ export function composeInteractions(
       live
     })
   }
-  return { controller, gateway, launch, frame, settings, fileGrants, networkGrants, publication }
+  return { controller, gateway, launch, frame, settings, fileGrants, networkGrants, publication, live }
 }
 
 interface FrameSources {

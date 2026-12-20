@@ -16,6 +16,7 @@ import { disposeAll } from '../../lifecycle'
 import type { AppTraySection } from '../../ports/app-tray'
 import type { WindowConnection } from '../../ports/connection'
 import type { Disposable } from '../../ports/disposable'
+import type { HandoverInbox } from '../../ports/handover-inbox'
 import type { InteractionLaunch, InteractionRun, PreparedInteractions } from '../../ports/interaction-launch'
 import type { Logger } from '../../ports/logger'
 import type { ReviewParts, ReturnSources } from '../../workflow'
@@ -58,6 +59,8 @@ export interface MainContributions {
   agentDelivery?(environment: AbsolutePath, message: AgentMessage): Promise<AgentDelivery>
   /** Die Gespräche der Prüfung für den Workflow (Inbox: Lesemodell und Wurzel des Ordners). */
   reviewInbox?: ReviewInbox
+  /** Empfänger und Zustellung einer Übergabe der Interaktionsseiten (Inbox, agent-driven-interactions/21). */
+  handoverInbox?: HandoverInbox
   /**
    * Bereitet einen nativen Claude-Lauf für den MCP-Server `minimap-interactions` vor (Interaktionsseiten); ohne
    * Beitrag startet der Lauf ohne ihn.
@@ -163,6 +166,8 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
     },
     /** Die Gespräche der Prüfung der ersten Erweiterung, die sie bietet; ohne eine `undefined`, wie ohne Inbox. */
     reviewInbox: (): ReviewInbox | undefined => each().find((one) => one.reviewInbox)?.reviewInbox,
+    /** Die Übergabe über die Inbox der ersten Erweiterung, die sie bietet; ohne eine `undefined`. */
+    handoverInbox: (): HandoverInbox | undefined => each().find((one) => one.handoverInbox)?.handoverInbox,
     /**
      * Die Vorbereitung eines Laufs der ersten Erweiterung, die eine bietet; ohne eine `undefined`, der Lauf startet
      * ohne MCP-Server wie vorher.
