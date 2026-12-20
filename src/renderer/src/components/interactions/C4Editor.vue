@@ -8,20 +8,17 @@
 import { computed, ref } from 'vue'
 import { useC4Words } from '../../composables/use-c4-form'
 import type { C4ProposalEditing } from '../../composables/use-c4-proposal'
-import { refusalText } from '../../interactions/c4-edit-form'
-import C4ElementForm from './C4ElementForm.vue'
-import C4ModelTools from './C4ModelTools.vue'
+import { refusalText, type C4EditTab } from '../../interactions/c4-edit-form'
+import C4EditForms from './C4EditForms.vue'
 import C4ProposalBar from './C4ProposalBar.vue'
-import C4RelationForm from './C4RelationForm.vue'
-import C4ViewForm from './C4ViewForm.vue'
 import './c4-editor.css'
 
 const props = defineProps<{ editing: C4ProposalEditing; viewId: string; selectedId?: string | undefined }>()
 
 const { t } = useC4Words()
 
-const TABS = ['element', 'relation', 'view', 'derive', 'json', 'fresh'] as const
-const tab = ref<(typeof TABS)[number]>('element')
+const TABS: readonly C4EditTab[] = ['element', 'relation', 'view', 'derive', 'json', 'fresh']
+const tab = ref<C4EditTab>('element')
 
 const state = computed(() => props.editing.state.value)
 const proposal = computed(() => props.editing.proposal.value)
@@ -67,12 +64,14 @@ const refusal = computed(() => {
         {{ t.tabs[name] }}
       </button>
     </div>
-    <template v-if="state">
-      <C4ElementForm v-if="tab === 'element'" :model="state.model" :selected-id="selectedId" @apply="editing.apply" />
-      <C4RelationForm v-else-if="tab === 'relation'" :model="state.model" @apply="editing.apply" />
-      <C4ViewForm v-else-if="tab === 'view'" :model="state.model" :view-id="viewId" @apply="editing.apply" />
-      <C4ModelTools v-else :model="state.model" :tool="tab" @apply="editing.apply" @refuse="editing.refuse" />
-    </template>
+    <C4EditForms
+      v-if="state"
+      :editing="editing"
+      :model="state.model"
+      :tab="tab"
+      :view-id="viewId"
+      :selected-id="selectedId"
+    />
     <p v-if="refusal" class="c4-refusal" role="alert" data-test="c4-edit-refusal">{{ refusal }}</p>
     <C4ProposalBar :editing="editing" />
   </section>

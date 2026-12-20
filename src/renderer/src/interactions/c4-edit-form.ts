@@ -14,6 +14,9 @@ import type {
   C4ViewKind
 } from '../../../shared/interactions/c4/model'
 
+/** Die Reiter des C4-Editors: je Eintragsart ein Formular, dazu die Werkzeuge für das ganze Modell. */
+export type C4EditTab = 'element' | 'relation' | 'view' | 'derive' | 'json' | 'fresh'
+
 interface ElementDraft {
   id: string
   kind: C4ElementKind
