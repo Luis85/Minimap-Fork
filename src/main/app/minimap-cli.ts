@@ -11,9 +11,13 @@
  * Nahtstellen für später:
  * - **Ohne App** (`needsApp: false`): `local` beantwortet eine Operation im Programm selbst; heute gibt es keine
  *   solche, darum geht jede über die Tür.
- * - **Bilder** (`--out <datei>|-`, Ticket 09): `parseCli` liest `--out` schon; bis `view.capture` es schreibt, ist es
- *   `invalid-input`.
+ *
+ * Bilder (agenten-zugriff/09): Eine Operation mit Bild verlangt `--out <datei>|-` (`parseCli`). `--out <datei>` schreibt
+ * das erste Bild der Antwort in die Datei (relativ zum Arbeitsordner), Text oder Hülle wie sonst auf stdout; `--out -`
+ * schreibt die Bytes auf stdout, Text oder Hülle dann auf stderr. Scheitert das Schreiben: `out-failed`. Das Programm
+ * schreibt sonst nichts auf die Platte, die App gar nichts.
  */
+import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import * as v from 'valibot'
 import { AGENT_OPERATIONS } from '../../shared/agent-api/catalog'
@@ -48,6 +52,8 @@ export interface MinimapCliRun {
   door?: AgentDoorClient
   operations?: OperationCatalog
   local?: Readonly<Record<string, LocalOperation>>
+  /** Schreibt das Bild an den Ort aus `--out`; ohne Angabe `fs.writeFile`. */
+  writeFile?: (path: string, bytes: Uint8Array) => Promise<void>
 }
 
 /** Die Tür, die das Programm ohne Angabe fragt. */
@@ -72,8 +78,6 @@ export async function runMinimapCli(run: MinimapCliRun): Promise<CliOutput> {
     return { stdout: cliHelp(operations, words, request.command), stderr: '', exitCode: 0 }
   }
   if (request.kind === 'refused') return cliOutput(refusedReply(request.reason), request.json, words)
-  // Ticket 09: `--out` schreibt das Bild von `view.capture`; bis dahin nimmt keine Operation es an.
-  if (request.out !== undefined) return cliOutput(refusedReply('invalid-input'), request.json, words)
   const { operation } = request.command
   const folder = resolve(run.cwd, request.folder ?? '.')
   const local = operation.needsApp ? undefined : run.local?.[operation.id]
@@ -85,5 +89,37 @@ export async function runMinimapCli(run: MinimapCliRun): Promise<CliOutput> {
     tokens: { agent: tokens.agentToken, client: tokens.clientToken },
     folder
   })
-  return cliOutput(await askDoor(run.door ?? doorOf(run.env), frame), request.json, words)
+  const reply = await askDoor(run.door ?? doorOf(run.env), frame)
+  if (request.out === undefined) return cliOutput(reply, request.json, words)
+  const write = run.writeFile ?? ((path: string, bytes: Uint8Array) => writeFile(path, bytes))
+  return imageOutput(reply, { out: request.out, cwd: run.cwd, json: request.json, write }, words)
+}
+
+interface ImageTarget {
+  out: string
+  cwd: string
+  json: boolean
+  write: (path: string, bytes: Uint8Array) => Promise<void>
+}
+
+/** Die Antwort einer Operation mit Bild: das Bild an den Ort aus `--out`, dazu Text oder Hülle. */
+async function imageOutput(
+  reply: DoorReply,
+  { out, cwd, json, write }: ImageTarget,
+  words: Parameters<typeof cliOutput>[2]
+): Promise<CliOutput> {
+  const image = reply.ok ? reply.images?.[0] : undefined
+  const answer = reply.ok && !image ? refusedReply('operation-failed') : reply
+  const bytes = image && new Uint8Array(Buffer.from(image.data, 'base64'))
+  if (out === '-') {
+    const said = cliOutput(answer, json, words)
+    return { stdout: bytes ?? '', stderr: `${String(said.stdout)}${said.stderr}`, exitCode: said.exitCode }
+  }
+  if (!bytes) return cliOutput(answer, json, words)
+  try {
+    await write(resolve(cwd, out), bytes)
+  } catch {
+    return cliOutput(refusedReply('out-failed'), json, words)
+  }
+  return cliOutput(answer, json, words)
 }

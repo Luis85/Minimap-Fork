@@ -25,6 +25,7 @@ import { de } from '@src/shared/i18n/de'
 import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows } from '@tests/fakes/views'
+import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const U = absolutePath('/u')
 const opened: McpListening[] = []
@@ -54,7 +55,11 @@ async function setup() {
   const words = { page: de.sidebar.pageContext, status: de.status }
   const gate = createAgentApiGate({
     operations: AGENT_OPERATIONS,
-    handlers: agentApiHandlers({ views: windows.views, words: () => words }),
+    handlers: agentApiHandlers({
+      views: windows.views,
+      capture: fakeWindowCapture({ 1: { width: 3262, height: 1958, scale: 2 } }).capture,
+      words: () => words
+    }),
     access
   })
   const callerOf = createCallerOf({ sessions: createSessionTokens(), clients: clientTokens })
@@ -73,10 +78,10 @@ async function setup() {
 }
 
 describe('Anwendungsfall 1 über MCP (agenten-zugriff/08)', () => {
-  it('nennt view_windows und view_show als nur lesend', async () => {
+  it('nennt view_windows, view_show und view_capture als nur lesend', async () => {
     const { client } = await setup()
     const { tools } = await client.listTools()
-    expect(tools.map((tool) => tool.name)).toEqual(['view_windows', 'view_show'])
+    expect(tools.map((tool) => tool.name)).toEqual(['view_windows', 'view_show', 'view_capture'])
     for (const tool of tools) expect(tool.annotations).toMatchObject({ readOnlyHint: true, openWorldHint: false })
   })
 
@@ -108,6 +113,27 @@ describe('Anwendungsfall 1 über MCP (agenten-zugriff/08)', () => {
     await clientTokens.revoke(clientId)
     await expect(client.callTool({ name: 'view_show', arguments: {} })).resolves.toMatchObject({
       structuredContent: { ok: false, reason: 'no-caller' }
+    })
+  })
+
+  it('view_capture (agenten-zugriff/09): erst mit „Sehen“, dann Text und Bild als Inhalt, Maße im Wert', async () => {
+    const { client, views, open, access, clientId } = await setup()
+    views.changed(open(1, U, { focused: true }), { subject: { kind: 'file', entry: 'README.md' }, included: true })
+    access.grant({ kind: 'client', clientId }, U, 'view')
+    await expect(client.callTool({ name: 'view_capture', arguments: {} })).resolves.toMatchObject({
+      isError: true,
+      structuredContent: { ok: false, reason: 'access-pending' }
+    })
+    access.grant({ kind: 'client', clientId }, U, 'see')
+    const answer = await client.callTool({ name: 'view_capture', arguments: {} })
+    expect(answer).toMatchObject({
+      structuredContent: { ok: true, result: { image: { mimeType: 'image/png', width: 1568, height: 941 } } },
+      content: [{ type: 'text' }, { type: 'image', mimeType: 'image/png' }]
+    })
+    views.changed(open(2, U, { minimized: true }), { subject: { kind: 'page', page: 'archive' }, included: true })
+    await expect(client.callTool({ name: 'view_capture', arguments: { window: 'window-2' } })).resolves.toMatchObject({
+      isError: true,
+      structuredContent: { ok: false, reason: 'window-hidden' }
     })
   })
 

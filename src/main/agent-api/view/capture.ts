@@ -1,0 +1,63 @@
+/**
+ * Der Handler von `view.capture` (agenten-zugriff/09): der Blick auf das gemeinte Fenster, wie `view.show` es findet
+ * (`stateFor`), mit demselben Ziel für das Tor (Umgebung des Fensters, „Seite mitsenden“). Erst nach dem Zugriff:
+ *
+ * 1. Fenster im Tray oder minimiert: `window-hidden`, ohne den Port zu fragen (Spike 03: im Tray hängt die Aufnahme).
+ * 2. Rohe Aufnahme über den Port (`WindowCapture`), dann rein die Gäste des Studios dazusetzen und auf die längste
+ *    Kante 1568 px verkleinern (`shared/agent-api/glance.ts`). Fehlt ein Gast, nennt der Wert `partial: ['studio']`.
+ * 3. PNG, im Wert nur Format und Maße, die Bytes als Bild daneben (`imageAnswer`).
+ *
+ * Das Bild bleibt nur im Speicher dieses Aufrufs: Nichts hier schreibt auf die Platte, und der Verlauf der Aufrufe am
+ * Endpunkt (`McpCallEntry`) kennt nur Werkzeug, Zeit, Dauer und Ergebnis.
+ */
+import { composeGuests, fitLongEdge, GLANCE_LONG_EDGE, type Glance } from '../../../shared/agent-api/glance'
+import type { viewCapture } from '../../../shared/agent-api/operations/see-what-the-human-sees'
+import type { ViewSnapshot } from '../../../shared/agent-api/view'
+import type { AbsolutePath } from '../../../shared/brands'
+import type { WindowCapture } from '../../ports/window-capture'
+import type { ViewState, Views } from '../../view'
+import type { OperationHandler } from '../gate'
+import { imageAnswer } from '../images'
+
+interface CaptureParts {
+  views: Pick<Views, 'pageOf'>
+  capture: WindowCapture
+  /** Der Stand des gemeinten Fensters, wie `view.show` ihn liest. */
+  stateFor(
+    environment: AbsolutePath,
+    windowId: string | undefined
+  ): ViewState | { reason: 'no-window' | 'outside-scope' }
+  snapshotOf(state: ViewState): ViewSnapshot
+  now: () => Date
+}
+
+export function captureHandler({ views, capture, stateFor, snapshotOf, now }: CaptureParts) {
+  const handler: OperationHandler<typeof viewCapture> = {
+    async scope({ caller, input }) {
+      const state = stateFor(caller.environment, input.window)
+      if ('reason' in state) return state
+      return { environment: state.environment, pageIncluded: state.included }
+    },
+    async run({ caller, input }) {
+      const state = stateFor(caller.environment, input.window)
+      if ('reason' in state) return state
+      if (state.visibility === 'tray' || state.visibility === 'minimized') return { reason: 'window-hidden' }
+      const pageId = views.pageOf(state.window.windowId)
+      if (pageId === undefined) return { reason: 'no-window' }
+      const capturedAt = now().toISOString()
+      const shot = await capture.shoot(pageId)
+      if ('reason' in shot) return shot
+      const { missing } = composeGuests(shot.window, shot.guests, shot.scale)
+      const encoded = await capture.encodePng(shot.window, fitLongEdge(shot.window))
+      if ('reason' in encoded) return encoded
+      // Die Maße aus dem Kopf des PNG: Verkleinerte der Adapter nicht wie verlangt, geht kein zu großes Bild hinaus.
+      if (Math.max(encoded.size.width, encoded.size.height) > GLANCE_LONG_EDGE) return { reason: 'capture-failed' }
+      const image = imageAnswer(encoded.png, encoded.size)
+      if ('reason' in image) return image
+      const snapshot = snapshotOf(state)
+      const value: Glance = { ...snapshot, capturedAt, image: image.info, ...(missing && { partial: ['studio'] }) }
+      return { ok: true, value, text: snapshot.text, images: image.images }
+    }
+  }
+  return handler
+}

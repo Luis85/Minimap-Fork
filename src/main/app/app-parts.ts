@@ -43,6 +43,7 @@ import type { AbsolutePath } from '../../shared/brands'
 import type { EndpointVariables, SessionVariables } from '../mcp-endpoint'
 import type { PlatformId } from '../ports/host-platform'
 import type { AgentDoorHost } from '../ports/agent-api-door'
+import type { WindowCapture } from '../ports/window-capture'
 import type { ClientTokenFile } from '../ports/client-tokens'
 import type { ClientTokens } from '../agent-api'
 
@@ -88,6 +89,8 @@ export interface AppParts extends StudioAppParts {
   clientTokenFile(appFiles: AppFiles): ClientTokenFile
   /** Die lokale Tür der Agenten-API für die CLI (agenten-zugriff/16): Pipe oder Socket, Adresse unter den Nutzerdaten. */
   agentDoorHost(appFiles: AppFiles, system: PlatformId): AgentDoorHost
+  /** Die Aufnahme eines Fensters für den Blick der Agenten-API (agenten-zugriff/09); speichert nichts. */
+  windowCapture: WindowCapture
   native: {
     index?: NativeIndex
     inventory?: InventoryReader

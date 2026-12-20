@@ -30,13 +30,15 @@ interface AgentApiWiring {
   callerOf: CallerOf
   /** Der Stand der Ansicht je Fenster für Anwendungsfall 1 (`AppWindows.views`, agenten-zugriff/08). */
   views: AgentApiHandlerParts['views']
+  /** Die Aufnahme des Fensters für den Blick (`AppParts.windowCapture`, agenten-zugriff/09). */
+  capture: AgentApiHandlerParts['capture']
 }
 
 /** Das Tor für andere Gesichter (lokale Tür der CLI, Mini-Brain) und der eingehängte Server. */
 export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } & Disposable {
   const gate = createAgentApiGate({
     operations: AGENT_OPERATIONS,
-    handlers: agentApiHandlers({ views: parts.views }),
+    handlers: agentApiHandlers({ views: parts.views, capture: parts.capture }),
     access: parts.access
   })
   const mounted = mountWhileOn({

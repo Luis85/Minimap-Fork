@@ -15,6 +15,7 @@ import { viewText } from '@src/shared/agent-api/view-text'
 import { agentId } from '@tests/support/agent-api-example'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows } from '@tests/fakes/views'
+import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const U = absolutePath('/u')
 const V = absolutePath('/v')
@@ -33,7 +34,7 @@ function setup() {
     platform: 'posix',
     preGranted: () => ({})
   })
-  const handlers = agentApiHandlers({ views: windows.views, words: () => words })
+  const handlers = agentApiHandlers({ views: windows.views, capture: fakeWindowCapture().capture, words: () => words })
   const gate = createAgentApiGate({ operations: AGENT_OPERATIONS, handlers, access })
   const show = (caller: Caller, input: unknown = {}) => gate.answer({ operation: 'view.show', caller, input })
   return { ...windows, access, gate, show }

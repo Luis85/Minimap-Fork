@@ -85,6 +85,7 @@ import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import type { AppParts } from './app-parts'
 import { agentDoorHost } from '../adapters/agent-api-door/host'
+import { electronWindowCapture } from '../adapters/electron/window-capture'
 import { AGENT_DOOR_FILE } from '../../shared/agent-api/door-frames'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
@@ -138,6 +139,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     // Die Client-Tokens fremder Clients (agenten-zugriff/15): nur Hashes, unter den Nutzerdaten.
     clientTokenFile: (appFiles) => nodeClientTokenFile(appFiles.file('agent-api', 'clients.json')),
     agentDoorHost: (appFiles, system) => agentDoorHost({ file: appFiles.file(...AGENT_DOOR_FILE), system }),
+    windowCapture: electronWindowCapture(),
     native: {
       inventory: nativeInventory(platform, environmentFiles),
       extensions: nativeExtensions(platform, environmentFiles),

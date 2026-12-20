@@ -34,5 +34,6 @@ export function fakeViewWindows(now = () => new Date('2026-12-20T10:12:03Z')) {
 export const noViews = {
   snapshotOf: () => undefined,
   windowsOf: () => [],
-  windowFor: () => ({ reason: 'no-window' as const })
+  windowFor: () => ({ reason: 'no-window' as const }),
+  pageOf: () => undefined
 }

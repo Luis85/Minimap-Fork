@@ -21,7 +21,8 @@ const reasons: Readonly<Record<string, string>> = {
   'window-hidden': 'Fenster verborgen',
   'not-found': 'nicht gefunden',
   'capture-failed': 'Aufnahme fehlgeschlagen',
-  'revision-changed': 'Konflikt'
+  'revision-changed': 'Konflikt',
+  'out-failed': 'Bild nicht geschrieben'
 }
 
 export const agentCli = {
@@ -32,6 +33,7 @@ export const agentCli = {
   fixed: {
     json: 'Antwort als eine Zeile JSON',
     folder: 'Ordner des Aufrufs (Vorgabe: Arbeitsordner)',
+    out: 'Bild in diese Datei, - für stdout',
     help: 'Hilfe'
   },
   reasons

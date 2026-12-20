@@ -141,7 +141,9 @@ export const mcpServer: McpServerMessages = {
       'api-version-mismatch': 'version mismatch',
       'reply-too-large': 'reply too large',
       'operation-failed': 'failed',
-      'no-window': 'no window'
+      'no-window': 'no window',
+      'window-hidden': 'window hidden',
+      'capture-failed': 'capture failed'
     }
   }
 }
