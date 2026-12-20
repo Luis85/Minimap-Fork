@@ -5,6 +5,9 @@
  * anpassen. Jede Änderung ersetzt den ganzen lokalen Entwurf im Hauptprozess (`select` mit `values`); sie sendet
  * nie. Gesendet wird über die Aktionen des Rahmens, dessen Vorschau Eigenschaften, Fixierungen und den Kommentar
  * mit Bezug zeigt. Eigene Entwürfe je Richtung und der gemerkte Stand bleiben in der Oberfläche (`style-memory`).
+ *
+ * Ticket 48: Zustände, Breiten und Prüfung in der Probe, Abweichungen von der Grundrichtung mit betroffenen
+ * Flächen, bisherige Stände mit Wiederherstellung als neuer Stand und die Designregeln mit ihrer Übergabe.
  */
 import { computed } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
@@ -26,9 +29,12 @@ import {
   type StyleDraft,
   type StyleMemory
 } from '../../interactions/style-view'
+import { restoreRound, withVariantRound } from '../../interactions/style-rounds'
 import StyleControls from './StyleControls.vue'
 import StyleDirections from './StyleDirections.vue'
+import StyleHistory from './StyleHistory.vue'
 import StyleNote from './StyleNote.vue'
+import StyleRules from './StyleRules.vue'
 import StyleStage from './StyleStage.vue'
 
 /** `locked`: Eine Aktion läuft oder ein anderes Fenster zeigt die Frage. */
@@ -40,7 +46,7 @@ const memories = useStyleMemoryStore()
 const frame = computed(() => props.item.style)
 const draft = computed(() => frame.value && draftOf(frame.value, props.item.values))
 const shown = computed(() => frame.value && shownLook(frame.value, draft.value))
-const memory = computed(() => memories.memoryOf(props.item.interactionId, props.item.version))
+const memory = computed(() => memories.memoryOf(props.item.interactionId, props.item.version, frame.value))
 const disabled = computed(() => props.locked || props.item.state !== 'pending')
 
 const labelOf = (directionId: string) =>
@@ -89,6 +95,24 @@ function pin(): void {
   if (shown.value) memories.keep(props.item.interactionId, props.item.version, togglePin(memory.value, shown.value))
 }
 
+/** Eine weitere Variante: nur eine freie Eigenschaft ändert sich; Ausgang und Variante werden Stände. */
+function variant(): void {
+  const base = started()
+  const next = base && nextVariant(base.draft)
+  if (base && next) apply(next, withVariantRound(base.memory, base.draft, next))
+}
+
+/** Stellt einen früheren Stand als neuen Stand her. */
+function restore(n: number): void {
+  const base = started()
+  const next = base && restoreRound(base.memory, base.draft, n)
+  if (next) apply(next.draft, next.memory)
+}
+
+const baseDirection = computed(() =>
+  frame.value?.directions.find((direction) => direction.id === shown.value?.directionId)
+)
+
 function setTarget(raw: string): void {
   const target = targetOf(raw)
   if (target) change((base) => ({ ...base, target }))
@@ -117,8 +141,16 @@ function setTarget(raw: string): void {
       :disabled="disabled"
       @property="setProperty"
       @lock="(property) => change((base) => toggledLock(base, property))"
-      @variant="change(nextVariant)"
+      @variant="variant"
       @reset="reset"
+    />
+    <StyleHistory
+      :base="baseDirection"
+      :look="shown"
+      :rounds="memory.rounds ?? []"
+      :directions="frame.directions"
+      :disabled="disabled"
+      @restore="restore"
     />
     <StyleNote
       :target="draft?.target ?? 'page'"
@@ -127,6 +159,7 @@ function setTarget(raw: string): void {
       @target="setTarget"
       @comment="(comment) => change((base) => ({ ...base, comment }))"
     />
+    <StyleRules :item="item" />
   </div>
 </template>
 

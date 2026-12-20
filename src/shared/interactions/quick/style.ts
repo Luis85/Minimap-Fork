@@ -103,6 +103,22 @@ export function stylePayloadOf(frame: StyleFrame, values: unknown): StyleAnswer 
 
 const frameOf = (content: StyleContent): StyleFrame => ({ subject: content.subject, directions: content.directions })
 
+/**
+ * Ein Entwurf für eine neue Fassung, deren gewählte Richtung fehlt (Ticket 48): Er wechselt auf die erste Richtung,
+ * fixierte Eigenschaften behalten ihren Wert, Bezug und Kommentar bleiben. `undefined`, wenn er auch so nicht passt.
+ */
+function rebasedValues(frame: StyleFrame, values: ComposeValues): ComposeValues | undefined {
+  const first = frame.directions[0]
+  const locked = values['locked']
+  if (!first || !Array.isArray(locked)) return undefined
+  const kept = Object.fromEntries(
+    STYLE_PROPERTIES.filter((property) => locked.includes(property)).map((property) => [property, values[property]])
+  )
+  const { id, label: _label, ...look } = first
+  const rebased: ComposeValues = { ...values, directionId: id, ...look, ...kept }
+  return stylePayloadOf(frame, rebased) ? rebased : undefined
+}
+
 export const styleType: QuickType<'style', StyleContent> = {
   type: 'style',
   content: styleContent,
@@ -114,6 +130,7 @@ export const styleType: QuickType<'style', StyleContent> = {
   checkAnswer: (content, payload, base) => answerProblem(frameOf(content), payload, base),
   fitsSchema: () => false,
   fitsValues: (content, values: ComposeValues) => stylePayloadOf(frameOf(content), values) !== undefined,
+  carryValues: (content, values: ComposeValues) => rebasedValues(frameOf(content), values),
   frame: (content) => ({
     question: { id: 'values', text: content.subject, options: [] },
     style: frameOf(content)
