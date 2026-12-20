@@ -7,7 +7,7 @@ import type { DialogHost } from '../ports/host-dialog'
 import { runningShells, type Quit } from '../quit'
 import { messages } from '../../shared/i18n/current'
 import type { ClosePermission, WindowRegistry } from '../ports/window-registry'
-import { createNativeSessions, type Sessions } from '../sessions'
+import { createNativeSessions, type SessionEventSource, type Sessions } from '../sessions'
 import type { SessionOwnership } from '../providers'
 import type { registeredChat } from './provider-registry'
 import type { AppData } from '../ports/app-data'
@@ -45,25 +45,20 @@ export function nativePreview(
   )
 }
 
+/** Das Register der nativen Sessions; Status und Ende melden sie über die Quelle `session.*` der Sessions. */
 export function nativeRegistry(
   chat: ReturnType<typeof registeredChat>,
   appData: AppData,
   folders: NativeFolders,
-  files: AppParts['files'],
+  { files, native }: Pick<AppParts, 'files' | 'native'>,
   ownership: SessionOwnership,
-  native: AppParts['native']
+  sessions: Pick<SessionEventSource, 'watchNative'>
 ) {
-  return createNativeSessions(
-    appData,
-    chat.provider,
-    folders,
-    files,
-    chat.allows,
-    ownership,
-    chat.others,
-    native.index,
-    native.inventory
-  )
+  return createNativeSessions(appData, chat.provider, folders, files, chat.allows, ownership, chat.others, {
+    index: native.index,
+    readInventory: native.inventory,
+    sessions
+  })
 }
 
 export async function confirmHistory(

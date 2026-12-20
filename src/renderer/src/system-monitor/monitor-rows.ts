@@ -47,10 +47,38 @@ export function memoryText(bytes: number): string {
   }).format(value)
 }
 
-/** Die Summe oben auf der Seite. */
-export function totalText(snapshot: MonitorSnapshot): string {
-  const total = monitorTotal(monitorProcesses(snapshot))
-  return m().systemMonitor.total(cpuText(total.cpuPercent), memoryText(total.memoryBytes))
+/** Ein Wert unter „Ressourcen“ oben auf der Seite: Name und Wert als Text. */
+interface ResourceRow {
+  key: 'memoryTotal' | 'memoryUsed' | 'memoryApp' | 'cpuApp'
+  label: string
+  value: string
+}
+
+/**
+ * Die Ressourcen oben auf der Seite (systemmonitor/04): Arbeitsspeicher des Rechners gesamt und belegt, dazu, was
+ * Minimap mit seinen Terminals belegt (die Summe aller Prozesse des Stands). Nennt das System den Arbeitsspeicher
+ * nicht, steht „nicht verfügbar“. Keine Schwelle, keine Farbe (Q27).
+ */
+export function resourceRows(snapshot: MonitorSnapshot): ResourceRow[] {
+  const words = m().systemMonitor.resources
+  const app = monitorTotal(monitorProcesses(snapshot))
+  const { memory } = snapshot
+  const share = memory && memory.usedBytes / memory.totalBytes
+  return [
+    { key: 'memoryTotal', label: words.memoryTotal, value: memory ? memoryText(memory.totalBytes) : words.unavailable },
+    {
+      key: 'memoryUsed',
+      label: words.memoryUsed,
+      value: memory ? words.share(memoryText(memory.usedBytes), shareText(share ?? 0)) : words.unavailable
+    },
+    { key: 'memoryApp', label: words.memoryApp, value: memoryText(app.memoryBytes) },
+    { key: 'cpuApp', label: words.cpuApp, value: cpuText(app.cpuPercent) }
+  ]
+}
+
+/** Ein Anteil ohne Stelle, etwa „58 %“. */
+function shareText(share: number): string {
+  return new Intl.NumberFormat(currentLocale(), { style: 'percent', maximumFractionDigits: 0 }).format(share)
 }
 
 /**

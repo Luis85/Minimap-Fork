@@ -41,6 +41,8 @@ const TIMERS: Record<string, string> = {
     'Status, Ort und Terminal der empfangenden Session vor dem Tippen; session.status-changed kennt weder Ort noch Terminal noch andere Anbieter.',
   'src/main/studio/handoff-results.ts':
     'Status der Sessions aller Anbieter nach dem Senden; session.status-changed kommt nur aus der Abfrage von claude agents.',
+  'src/main/studio/token-blocks.ts':
+    'Wartende Token-Blöcke, bis die Session frisch gefragt frei ist und kein Auftrag wartet (design-systems/08); das fragt der Block selbst, session.status-changed trägt weder Aufträge noch andere Anbieter.',
   'src/main/system-monitor/monitor.ts': 'Quelle von system-monitor.pressure-changed: Sie misst die Last des Systems.',
   'src/renderer/src/components/sessions/NativeAutomations.vue':
     'Liest die Automationen einer nativen Session alle 10 s nach, solange niemand bearbeitet; sie stehen in den Daten des Anbieters, nicht im Katalog.',

@@ -1,4 +1,5 @@
 import { branchKept, removalFailed } from './worktree-removal'
+import { pageContext } from './page-context'
 
 /** Was die Rückfragen „Aufräumen“ und „Worktree entfernen …“ gleich nennen. */
 const removalLabels = {
@@ -24,6 +25,9 @@ const heldFailed = {
 export const sidebar = {
   label: 'Seitenleiste',
   rightLabel: 'Rechte Seitenleiste',
+  /** Der Schalter bei geschlossener rechter Seitenleiste mit vorhandenem Entwurf (M15, D53). */
+  rightDraft: 'Entwurf',
+  rightLabelDraft: 'Rechte Seitenleiste · Entwurf vorhanden',
   toRightSidebar: 'In rechte Seitenleiste verschieben',
   inRightSidebar: 'In rechter Seitenleiste',
   toWorkspace: 'In den Workspace verschieben',
@@ -31,6 +35,7 @@ export const sidebar = {
   dropWorkspace: 'Im Workspace öffnen',
   clearRightSidebar: 'Rechte Seitenleiste leeren',
   dropRightSidebar: 'In rechter Seitenleiste öffnen',
+  pageContext,
   emptyActions: {
     label: 'In rechter Seitenleiste öffnen',
     runningSession: 'Laufende Session öffnen',
@@ -49,6 +54,7 @@ export const sidebar = {
       features: 'Feature Backlog',
       workflows: 'Workflows',
       explorer: 'Dateien',
+      workContexts: 'Arbeitsstände',
       studio: 'Studio'
     },
     settings: 'Einstellungen',
@@ -237,6 +243,7 @@ export const sidebar = {
     beside: 'Daneben öffnen',
     rename: 'Umbenennen …',
     archive: 'Archivieren',
+    unarchive: 'Wiederherstellen',
     archiveAll: (count: number) => (count === 1 ? '1 Session archivieren' : `Alle ${count} archivieren`),
     openTicket: 'Ticket öffnen',
     link: 'Verknüpfen …',

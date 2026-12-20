@@ -53,6 +53,7 @@ const snapshot = schemaOf<MonitorSnapshot>()(
   v.object({
     terminals: v.array(terminal),
     claudeCode,
+    memory: v.exactOptional(v.object({ totalBytes: amount, usedBytes: amount })),
     app: v.array(
       v.object({
         pid,

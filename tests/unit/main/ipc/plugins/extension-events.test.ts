@@ -100,7 +100,7 @@ describe('Katalog beim Nachlesen: accepts', () => {
   const event = (name: string, body: unknown): CoreEvent => ({ name, id: eventIdOf('b', 1), at: 1, payload: body })
 
   it('Ereignisse des Kerns gehören immer dazu', () => {
-    expect(setup().catalog.accepts(event('session.ended', { sessionId: 's' }))).toBe(true)
+    expect(setup().catalog.accepts(event('session.ended', { sessionId: 's', kind: 'cli' }))).toBe(true)
   })
 
   it('ein eigenes Ereignis nur, solange eine laufende Erweiterung es mit diesem Schema erklärt', () => {

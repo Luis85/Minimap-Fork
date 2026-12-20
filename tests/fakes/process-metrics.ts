@@ -4,13 +4,12 @@
  * Abo nicht gemessen wird (systemmonitor/01).
  */
 import type { ProcessMetrics } from '@src/main/ports/process-metrics'
-import type { SystemMemory } from '@src/shared/system-monitor/pressure'
-import type { AppProcess } from '@src/shared/system-monitor/snapshot'
+import type { AppProcess, SystemMemory } from '@src/shared/system-monitor/snapshot'
 
 export interface FakeProcessMetrics extends ProcessMetrics {
   /** Was die nächste Messung liefert. */
   processes: AppProcess[]
-  /** Was die nächste Messung als Arbeitsspeicher des Systems nennt; ab Werk die Hälfte von 16 GB frei. */
+  /** Der Arbeitsspeicher, den die nächste Messung nennt; `undefined`: nicht verfügbar. */
   memory: SystemMemory | undefined
   /** So oft wurde gemessen. */
   readonly measured: number
@@ -27,7 +26,7 @@ export function fakeProcessMetrics(processes: AppProcess[] = sampleAppProcesses(
   let measured = 0
   const fake = {
     processes,
-    memory: { totalBytes: 16 * 1024 ** 3, availableBytes: 8 * 1024 ** 3 } as SystemMemory | undefined,
+    memory: { totalBytes: 16 * 1024 ** 3, usedBytes: 9 * 1024 ** 3 } as SystemMemory | undefined,
     get measured() {
       return measured
     },
@@ -35,7 +34,9 @@ export function fakeProcessMetrics(processes: AppProcess[] = sampleAppProcesses(
       measured++
       return fake.processes.map((process) => ({ ...process }))
     },
-    systemMemory: () => fake.memory
+    systemMemory() {
+      return fake.memory && { ...fake.memory }
+    }
   }
   return fake
 }

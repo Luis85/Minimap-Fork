@@ -46,6 +46,7 @@ function route() {
     sessions: { environmentList: vi.fn() },
     tickets: { read: vi.fn(), write: vi.fn() },
     templates: vi.fn(),
+    git: { state: vi.fn() },
     commands: { run: vi.fn() },
     appData: memoryAppData().appData,
     log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() }

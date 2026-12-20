@@ -12,6 +12,7 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
 import { expectEvent, recordingEvents } from '@tests/fakes/event-sink'
 import { localEvents } from '@src/main/page/local-events'
+import type { SettingKey } from '@src/shared/settings'
 import { emptyToolServer } from '@tests/fakes/mcp-endpoint'
 
 /** Der Ordner der einen Erweiterung im Repo `/projekt` (erweiterungen/13). */
@@ -51,7 +52,7 @@ function built(withParts = true) {
     events.publish(name, payload)
     for (const event of events.events.slice(before)) local.deliver(event)
   }
-  const switchList = { off: [] as string[], listeners: new Set<(key: string) => void>() }
+  const switchList = { off: [] as string[], listeners: new Set<(key: SettingKey) => void>() }
   const listed = [{ id: 'zaehler', place: 'folder' as const, state: { kind: 'ready' as const } }]
   const userExtensions = {
     list: vi.fn(async () => listed),

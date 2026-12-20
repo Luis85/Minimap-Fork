@@ -2,14 +2,14 @@
  * Die Routen der API v1 für Erweiterungen (erweiterungen/09, Q21, Vertrag `src/shared/contract/extension-api.ts`):
  * für Fenster (Renderer-Teile) und den Erweiterungs-Host (Haupt-Teile) dieselben Handler. Jede Anfrage nennt ihre
  * Umgebung; eine, die kein Fenster zeigt, ist `not-open`. Die Gurte (Q6) prüft `updateRefusal` vor dem Port am Text
- * des Eintrags und `blockedTarget` am Ziel nach Links; sie sind kein Sicherheitsrand. Was Tickets und Vorlagen lesen und schreiben, baut `extensionApiParts`
- * (`./extension-api-parts.ts`) aus dem Board, damit diese Datei nur Ports und Funktionen kennt.
+ * des Eintrags und `blockedTarget` am Ziel nach Links; sie sind kein Sicherheitsrand. Was Tickets und Vorlagen lesen und
+ * schreiben und wie Git gelesen wird, baut `extensionApiParts` (`./extension-api-parts.ts`), damit diese Datei nur Ports
+ * und Funktionen kennt.
  */
 import { relative, sep } from 'node:path'
 import type { AbsolutePath, EntryPath } from '../../../shared/brands'
 import { extensionApi } from '../../../shared/contract/extension-api'
 import { allowedCommand, blockedWrite, updateRefusal } from '../../../shared/extension-api/guards'
-import type { Session } from '../../../shared/session'
 import type { TicketChange, Ticket, TicketWriteResult } from '../../../shared/workflow/model'
 import type { SessionTemplate } from '../../../shared/workflow/templates'
 import { publish } from '../../page/publish'
@@ -20,15 +20,17 @@ import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { Logger } from '../../ports/logger'
 import type { AppCommands } from '../../ports/menu-host'
 import type { WindowRegistry } from '../../ports/window-registry'
-import type { Sessions } from '../../sessions'
+import type { CheckoutStateRead } from '../../git'
 import type { AppRouter } from '../sender'
+import { extensionSessions, type ExtensionSessionSources } from './extension-api-sessions'
 import { extensionStore } from './extension-api-store'
 
 /** Was die Routen der API brauchen; `extensionApiParts` baut Tickets und Vorlagen aus dem Board. */
 export interface ExtensionApiParts {
   registry: Pick<WindowRegistry, 'environmentOf' | 'focusedPage' | 'environmentPages'>
   files: EnvironmentFiles
-  sessions: Pick<Sessions, 'environmentList'>
+  /** CLI- und native Sessions der Umgebung, ohne die der Erweiterungen (`./extension-api-sessions.ts`). */
+  sessions: ExtensionSessionSources
   tickets: {
     /** Die Tickets des Boards, wie die Karten sie zeigen. */
     read(environment: AbsolutePath): Promise<readonly Ticket[]>
@@ -37,6 +39,11 @@ export interface ExtensionApiParts {
   }
   /** Die Session-Vorlagen der Umgebung, Repository und lokal zusammengeführt. */
   templates(environment: AbsolutePath): Promise<readonly SessionTemplate[]>
+  /**
+   * Git nur lesen (architecture/132): der Stand einer Arbeitskopie, ohne `checkout` der Umgebung selbst. Heute
+   * `readCheckoutState` aus `src/main/git`; architecture/134 gibt hier den Port `Git`.
+   */
+  git: { state(environment: AbsolutePath, checkout: string | undefined): Promise<CheckoutStateRead> }
   commands: Pick<AppCommands, 'run'>
   appData: AppData
   log: Logger
@@ -56,9 +63,6 @@ async function blockedTarget(files: EnvironmentFiles, environment: AbsolutePath,
   const target = found.kind === 'entry' ? found.target : found.kind === 'absent' ? found.path : undefined
   return target !== undefined && blockedWrite(relative(environment, target).split(sep).join('/'))
 }
-
-/** Der Status einer Session als Wort der API; ohne festgestellten Status `unknown`. */
-const statusOf = (session: Pick<Session, 'status'>) => session.status ?? 'unknown'
 
 export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): Disposable {
   const { registry, files, log } = parts
@@ -86,17 +90,8 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
       const result = await files.update(environment, entry, () => text, options)
       return 'reason' in result ? result : { version: result.version }
     },
-    sessions: async ({ environment }) => {
-      if (!pageOf(environment)) return notOpen
-      const { sessions } = await parts.sessions.environmentList(environment)
-      return {
-        sessions: sessions.map((session) => ({
-          id: session.id,
-          status: statusOf(session),
-          ...(session.title === undefined ? {} : { title: session.title })
-        }))
-      }
-    },
+    sessions: async ({ environment }) =>
+      pageOf(environment) ? { sessions: await extensionSessions(parts.sessions, environment) } : notOpen,
     startSession: async ({ environment, template: id }) => {
       const page = pageOf(environment)
       if (!page) return notOpen
@@ -109,6 +104,11 @@ export function routeExtensionApi(router: AppRouter, parts: ExtensionApiParts): 
       pageOf(environment) ? { tickets: [...(await parts.tickets.read(environment))] } : notOpen,
     writeTicket: async ({ environment, path, hash, change }) =>
       pageOf(environment) ? parts.tickets.write(environment, path, hash, change) : notOpen,
+    gitState: async ({ environment, checkout }) => {
+      if (!pageOf(environment)) return { reason: 'unknown-environment' }
+      const read = await parts.git.state(environment, checkout)
+      return 'reason' in read ? read : read.value
+    },
     runCommand: ({ id }, sender) => {
       if (!allowedCommand(id)) return { reason: 'not-allowed' }
       const window = windowFor(sender)

@@ -16,12 +16,14 @@
 import * as v from 'valibot'
 import { agentProviderIdSchema, DEFAULT_PROVIDER_ID } from './agent-provider'
 import { historyPolicy } from './markdown-history'
-import { RIBBON_AREAS, STORED_RIBBON_AREAS, type RibbonArea } from './ribbon-areas'
+import { LISTED_RIBBON_AREAS, STORED_RIBBON_AREAS, type ListedRibbonArea } from './ribbon-areas'
 import { GIT_BAR_MAX_WIDTH, GIT_BAR_MIN_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from './sidebar-width'
 import { isRecord } from './util/as-object'
 import { providerTarget } from './sessions/provider-offer'
+import { contextThresholdSchema, defaultContextThresholds } from './sessions/native-context-usage'
 import { BACKLOG_SECTIONS } from './workflow/backlog'
 import { MCP_ENDPOINT_DEFAULT_PORT, MCP_ENDPOINT_MAX_PORT, MCP_ENDPOINT_MIN_PORT } from './mcp/endpoint'
+import { boundedImportMappingSchema } from './workflow/import/mapping'
 import { corePlugins } from './plugins'
 import { CLI_NAME } from './plugins/define'
 import { settingsOf, withPlugins } from './plugins/registry'
@@ -45,8 +47,11 @@ export type SessionTreeGrouping = (typeof SESSION_TREE_GROUPINGS)[number]
 const listOf = <S extends v.GenericSchema>(entry: S) => v.pipe(v.array(entry), v.maxLength(MAX_ENTRIES))
 const perFolder = <S extends v.GenericSchema>(entry: S) => v.pipe(v.record(folder, entry), v.maxEntries(MAX_ENTRIES))
 
-/** Ein gemerktes `sessions` aus der Zeit vor dem Workspace mit Session-Baum fällt beim Lesen weg (`salvage`). */
-const ribbonAreaList = v.pipe(v.array(v.picklist(RIBBON_AREAS)), v.maxLength(RIBBON_AREAS.length))
+/**
+ * Ein gemerktes `sessions` aus der Zeit vor dem Workspace mit Session-Baum fällt beim Lesen weg (`salvage`).
+ * Ein gemerktes `worktrees` bleibt und gilt als Arbeitsstände (`storedRibbonAreas`, M15 Ticket 74).
+ */
+const ribbonAreaList = v.pipe(v.array(v.picklist(LISTED_RIBBON_AREAS)), v.maxLength(LISTED_RIBBON_AREAS.length))
 
 const sidebarWidth = v.optional(
   v.nullable(v.pipe(v.number(), v.integer(), v.minValue(SIDEBAR_MIN_WIDTH), v.maxValue(SIDEBAR_MAX_WIDTH))),
@@ -152,8 +157,8 @@ const CORE_SETTINGS = {
    * Die Reihenfolge der Ribbon-Bereiche und die ausgeblendeten, für alle Ordner
    * (app-rahmen/77). Leer: die Vorgabe; fehlt ein Bereich in der Reihenfolge, steht er am Ende.
    */
-  ribbonOrder: v.optional(ribbonAreaList, (): RibbonArea[] => []),
-  ribbonHidden: v.optional(ribbonAreaList, (): RibbonArea[] => []),
+  ribbonOrder: v.optional(ribbonAreaList, (): ListedRibbonArea[] => []),
+  ribbonHidden: v.optional(ribbonAreaList, (): ListedRibbonArea[] => []),
   /**
    * Der zuletzt gewählte Ribbon-Bereich je Ordner (user-interface/07, app-rahmen/64). Der
    * Schlüssel bleibt aus der Zeit der Reiter; deren Werte gelten weiter (Entscheidung 14),
@@ -170,6 +175,8 @@ const CORE_SETTINGS = {
   recentSessionTemplates: v.optional(v.pipe(v.array(v.pipe(v.string(), v.maxLength(60))), v.maxLength(3)), () => []),
   /** Die Darstellung der Übersicht „Alle Sessions“. */
   sessionsLayout: v.optional(v.picklist(['cards', 'table']), 'cards'),
+  /** Die zuletzt gewählte Zuordnung von „Anforderungen importieren“ (workflow-board/62, Spec Entscheidung 11), ohne Umformung; getrimmt wird beim Lesen. */
+  requirementsImport: v.optional(perFolder(boundedImportMappingSchema), () => ({})),
   /** Die eingeklappten Abschnitte des Feature Backlogs je Umgebung (workflow-board/49). */
   backlogCollapsed: v.optional(
     perFolder(v.pipe(v.array(v.picklist(BACKLOG_SECTIONS)), v.maxLength(BACKLOG_SECTIONS.length))),
@@ -188,6 +195,8 @@ const CORE_SETTINGS = {
    * Gruppierung als flache Liste (app-rahmen/73); ohne Wahl gruppiert.
    */
   sessionTreeGrouping: v.optional(perFolder(v.picklist(SESSION_TREE_GROUPINGS)), () => ({})),
+  /** Der Abschnitt „Designsysteme“ im Studio je Ordner eingeklappt (design-systems/05, D31); ohne Wahl offen. */
+  studioDesignSystemsCollapsed: v.optional(perFolder(v.boolean()), () => ({})),
   /**
    * Die Abschnitte der Ansicht eines Worktrees, für alle Worktrees gemeinsam (worktree-management/29):
    * je Abschnitt offen (`true`) oder zu, nur was man selbst gewählt hat.
@@ -208,6 +217,8 @@ const CORE_SETTINGS = {
   setupOffered: v.optional(listOf(v.string()), (): string[] => []),
   /** `false`: Der Dialog geht nie von selbst auf (etwa in den Testprofilen der E2E-Tests). Kein Menü. */
   setupAutoOffer: v.optional(v.boolean(), true),
+  /** Hinweise zur Kontextbelegung im nativen Chat in Prozent (M15, D41). */
+  contextThresholds: v.optional(contextThresholdSchema, defaultContextThresholds),
   /** Der Hinweis beim ersten Verbergen eines Fensters kam schon (ADR 0025, app-rahmen/79). Kein Menü. */
   closeHintShown: v.optional(v.boolean(), false),
   /** Was der Knopf zum Schließen tut: das Fenster in den Tray verbergen oder wie vor 79 schließen (ADR 0025, app-rahmen/80). */

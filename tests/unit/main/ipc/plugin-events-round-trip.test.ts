@@ -137,15 +137,15 @@ describe('events.subscribe und events.since für eine Kern-Erweiterung', () => {
 
   it('events.since überspringt die Zeilen einer Kern-Erweiterung, die nicht läuft, ohne expired', async () => {
     const { api, sink, state, probe } = await core()
-    sink.publish('session.ended', { sessionId: sid('s1') })
+    sink.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })
     probe()
-    sink.publish('session.ended', { sessionId: sid('s2') })
+    sink.publish('session.ended', { sessionId: sid('s2'), kind: 'cli' })
     probe()
     state.running = false
 
     const read = await api.events.since(eventIdOf('b1', 1))
     expect(read).toEqual({
-      events: [{ name: 'session.ended', id: 'b1:3', at: 42, payload: { sessionId: 's2' } }],
+      events: [{ name: 'session.ended', id: 'b1:3', at: 42, payload: { sessionId: 's2', kind: 'cli' } }],
       more: false
     })
     // Ein Cursor auf eine übersprungene Zeile gilt weiter.

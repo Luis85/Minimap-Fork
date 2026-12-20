@@ -22,7 +22,7 @@ import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { coreEvents, eventOwner, type CoreEventName } from '@src/shared/contract/events'
 import { CORE_EVENT_NAME, coreEvent } from '@src/shared/contract/events/define'
-import { branchName, checkoutId, commitHash } from '@src/shared/plugins/git/events'
+import { branchName, checkoutId, commitHash } from '@src/shared/git/checkout-ids'
 import { sources } from './quellen'
 
 /**
@@ -30,8 +30,9 @@ import { sources } from './quellen'
  * steht in docs/ereignisse.md.
  */
 const ORIGINS: Record<CoreEventName, readonly [extension: string, origin: string]> = {
-  'session.status-changed': ['core', 'src/main/sessions/activity.ts'],
-  'session.ended': ['core', 'src/main/sessions/activity.ts'],
+  'session.status-changed': ['core', 'src/main/sessions/session-events.ts'],
+  'session.ended': ['core', 'src/main/sessions/session-events.ts'],
+  'session.run-finished': ['core', 'src/main/sessions/session-events.ts'],
   'ticket.created': ['core', 'src/main/workflow/ticket-events.ts'],
   'ticket.moved': ['core', 'src/main/workflow/ticket-events.ts'],
   'ticket.changed': ['core', 'src/main/workflow/ticket-events.ts'],
@@ -144,11 +145,12 @@ describe('Ereigniskatalog: Regeln für jeden Eintrag', () => {
       expect(accepts(commitHash, text), text).toBe(false)
     }
     for (const id of ['', 'board-2']) expect(accepts(checkoutId, id), id).toBe(true)
-    for (const path of ['/repo/wt', 'C:\\wt', '../wt', 'a\u0000b']) expect(accepts(checkoutId, path), path).toBe(false)
+    for (const path of ['/repo/wt', 'C:\\wt', '../wt', '.', '..', 'a\u0000b'])
+      expect(accepts(checkoutId, path), path).toBe(false)
   })
 
   it('die Regel der Sprache erkennt deutsche Sätze', () => {
-    expect(englishSentence('A running session has a different status.')).toBe(true)
+    expect(englishSentence('A session has a different status.')).toBe(true)
     expect(englishSentence('Eine laufende Session hat einen anderen Status.')).toBe(false)
     expect(englishSentence('Ein Ordner wurde geändert.')).toBe(false)
     expect(englishSentence('no capital letter.')).toBe(false)

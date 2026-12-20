@@ -7,7 +7,7 @@ import { useDrawerStore } from '../stores/drawer'
 import { useNewSessionStore } from '../stores/new-session'
 import { useRecentItemsStore } from '../stores/recent-items'
 import { useSettingsPageStore } from '../stores/settings-page'
-import type { SettingsGroup } from '../settings/settings-groups'
+import { sectionFor, type SettingsTarget } from '../settings/settings-sections'
 import { useSessionsStore } from '../stores/sessions'
 import { useTerminalsStore } from '../stores/terminals'
 import { useViewStore } from '../stores/view'
@@ -15,6 +15,7 @@ import { useWorkflowBoardStore } from '../stores/workflow-board'
 import { useWorkflowDialogsStore } from '../stores/workflow-dialogs'
 import { useWorkflowNavigationStore } from '../stores/workflow-navigation'
 import { useWorkspaceLibraryStore } from '../stores/workspace-library'
+import { useWorktreeGroupStore } from '../stores/worktree-group'
 import { measureAfterPaint } from '../util/performance'
 import { useItemDetail } from './use-item-detail'
 import { useQuickStartHere } from './use-quick-start-here'
@@ -103,17 +104,20 @@ export function useSidebarActions() {
       return mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
     },
     /**
-     * Die Seite „Einstellungen“ aus dem Ribbon und „Gehe zu“ (app-rahmen/65, 75); mit `group`
-     * rollt sie zu dieser Gruppe und gibt ihrem `h2` den Fokus. Steht die Seite schon, ist der
-     * Sprung kein neuer Schritt für Zurück und Vor.
+     * Die Seite „Einstellungen“ aus dem Ribbon und „Gehe zu“ (app-rahmen/65, 84). Mit `target` zeigt sie diesen
+     * Abschnitt; alte Gruppen-IDs der Aufrufer bilden auf Abschnitte ab (`sectionFor`). `filter` (Strg+, bzw. Cmd+,)
+     * setzt den Fokus in den Filter, der zu sehen ist. Steht die Seite schon, ist der Wechsel kein neuer Schritt für
+     * Zurück und Vor.
      */
-    async settings(group?: SettingsGroup): Promise<void> {
+    async settings(target?: SettingsTarget, options: { filter?: boolean } = {}): Promise<void> {
       drawer.close()
       drag.closePicker()
+      if (options.filter) settingsPage.requestFilter()
       const shown =
         mainView.page === 'settings' ||
         (await mainView.navigate([{ type: 'park' }, { type: 'page', kind: 'settings' }]))
-      if (shown && group) settingsPage.jumpTo(group)
+      if (!shown) settingsPage.takeFilter()
+      else if (target) settingsPage.open(sectionFor(target))
     },
     /**
      * Eine Seite ohne Angaben aus einem Befehl, etwa „Systemmonitor“ aus dem Menü „Diagnose“ (systemmonitor/01); die
@@ -125,7 +129,7 @@ export function useSidebarActions() {
       return mainView.navigate([{ type: 'park' }, { type: 'page', kind }])
     },
     /**
-     * Ein Bereich ohne Übersicht (Dateien, Worktrees) aus dem Ribbon verlässt die Seite
+     * Ein Bereich ohne Übersicht (Dateien) oder ein früherer (Worktrees, Sessions) aus dem Ribbon verlässt die Seite
      * Einstellungen (Entscheidung 28): zurück zur Anordnung, sonst ins Raster.
      */
     async leaveSettings(): Promise<boolean> {
@@ -161,6 +165,15 @@ export function useSidebarActions() {
       drawer.close()
       drag.closePicker()
       await mainView.navigate([{ type: 'park' }, { type: 'worktree', path }])
+    },
+    /**
+     * Der Worktree-Chip im Kopf einer Session (M15, Ticket 74): seine Ansicht und links die Gruppe
+     * unter Arbeitsstände mit seiner Zeile im Fokus.
+     */
+    async showWorktree(path: string): Promise<void> {
+      const shown = await mainView.navigate([{ type: 'park' }, { type: 'worktree', path }])
+      drag.closePicker()
+      if (shown) useWorktreeGroupStore().focusRow(path)
     },
     /**
      * Eine Datei aus dem Explorer ist in der Vorschau offen. Die Schublade schließt
@@ -215,6 +228,15 @@ export function useSidebarActions() {
       drag.closePicker()
       await mainView.navigate([{ type: 'park' }, { type: 'workflows', ...target }])
     },
+    /**
+     * Ein Arbeitsstand im Editor oder, ohne `id`, die Übersicht der Arbeitsstände (M15, Ticket 53);
+     * die Anordnung bleibt dahinter behalten.
+     */
+    async openWorkContext(id?: string): Promise<boolean> {
+      drawer.close()
+      drag.closePicker()
+      return mainView.navigate([{ type: 'park' }, { type: 'workContext', id }])
+    },
     /** Das Plus neben „Features“: dort „Neues Feature“; der Dialog gehört zur Feature-Ansicht. */
     newFeature(): void {
       features()
@@ -239,6 +261,7 @@ export function useSidebarActions() {
       return true
     },
     workflows: () => actions.workflows(),
+    workContexts: () => actions.openWorkContext(),
     studio: () => actions.studio()
   }
 

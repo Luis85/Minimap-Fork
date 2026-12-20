@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * Die Einstellungen einer Erweiterung aus ihrem Schema (erweiterungen/06, 07, Q18): je Feld Beschriftung links, Feld
- * rechts wie in den anderen Gruppen der Seite (`settings.css`). Beschriftungen ohne Deutsch stehen mit `lang="en"`
+ * rechts wie in den anderen Gruppen der Seite (`settings-page.css`). Beschriftungen ohne Deutsch stehen mit `lang="en"`
  * (Q19). Ungültige Werte hat der Host schon auf die Vorgabe zurückgesetzt; hier steht nur, was gilt.
  */
 import { currentLanguage } from '../../composables/use-i18n'

@@ -4,6 +4,7 @@ import type { RibbonArea } from '../../../shared/ribbon-areas'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { useSessionsStore } from '../stores/sessions'
 import { useStudioStore } from '../stores/studio'
+import { listedPrototypes } from '../studio/studio-rows'
 import { useViewStore } from '../stores/view'
 import { useWorkflowNavigationStore } from '../stores/workflow-navigation'
 import { useWorkflowRunsStore } from '../stores/workflow-runs'
@@ -39,7 +40,8 @@ export function useRibbonCounts(): {
     features: visibleFeatures(board.features, navigation.showSunset).length,
     runs: runs.active.length,
     panes: view.arrangementPanes.length,
-    prototypes: studio.prototypes.length,
+    // Die Dateien der Designsysteme sind keine Prototypen (D9).
+    prototypes: listedPrototypes(studio.prototypes).length,
     openNotes: studio.prototypes.reduce((sum, entry) => sum + entry.openNotes, 0),
     plugins: slots.counts
   }))

@@ -13,14 +13,8 @@
  * leitet seine Schritte daraus ab und endet mit dem Abbau.
  */
 import { createAppFiles, type SystemHost } from '../host'
-import {
-  createExplorerWatch,
-  createFileSearch,
-  createTextSearch,
-  createPreviewWatch,
-  writeMarkdownDraft,
-  guardPreviewFrames
-} from '../explorer'
+import { writeMarkdownDraft, guardPreviewFrames } from '../explorer'
+import { explorerParts } from './explorer-parts'
 import { worktreeParts } from './worktree-parts'
 import { createReviewBoard, wireReviews } from './wire-reviews'
 import { createLanguage } from '../i18n'
@@ -35,11 +29,11 @@ import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
 import { pathPlatformFor } from '../../shared/path-containment'
-import { createLayoutStore, createLeave, createWorkspaceLibrary } from '../windows'
+import { createLayoutStore, createLeave, createRightSidebarStore, createWorkspaceLibrary } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
-import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
+import { ownQuitDrain } from './quit-drain'
 import { nothingToAsk, quitFlow, quitTimeouts } from './quit-flow'
 import { createLifecycle } from './lifecycle'
 import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
@@ -62,8 +56,8 @@ import { extensionHostParts } from './extension-host-parts'
 import { environmentEventSources } from './event-sources'
 import { guardEveryPage } from '../page/page-guards'
 import { followWorkflow } from '../workflow'
+import { workContextParts } from './work-context-parts'
 import type { AppParts } from './app-parts'
-export type { AppParts } from './app-parts'
 
 /** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
 const APP_USER_MODEL_ID = 'io.github.michaelkayos.minimap'
@@ -271,7 +265,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   })
   const nativeFolders = chats.nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
-  const nativeSessions = own(chats.nativeRegistry(chat, appData, nativeFolders, files, ownership, parts.native))
+  const nativeSessions = own(chats.nativeRegistry(chat, appData, nativeFolders, parts, ownership, sessions))
   // Der Start ohne Klick (always-on-agents/03) und die Wächter des Autopilots, einer je offenem Ordner (04).
   const { autopilot } = own(
     autopilotWiring(
@@ -332,6 +326,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     const dependencies: RouteDependencies = {
       automaticReview: own(wireReviews({ board, appData, worktrees, nativeSessions, files, registry, events, log })),
       imageNetwork: parts.imageNetwork,
+      costs: own(parts.costs({ appData, worktrees, log })),
       platform,
       cli,
       directTerminalFor: session.directTerminalFor,
@@ -365,7 +360,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       quit,
       registry,
       scopes,
-      explorers: createExplorerWatch({ files, watcher, scopeOf, log }),
       liveEvents,
       eventJournal,
       ownEvents,
@@ -374,14 +368,13 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       userExtensions,
       ...hostProcess.routes,
       images,
-      previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
-      searches: createFileSearch(),
+      // Dateien, Vorschau, Suche und Checkout je Fenster.
+      ...explorerParts({ files, watcher, scopeOf, log, images, previewTickets, textSearch: parts.textSearch }),
       agentProvider,
       assistantProvider: agentProvider.turns
         ? { ...agentProvider, turns: policy.turns(agentProvider.turns) }
         : agentProvider,
-      workflowCipher: parts.workflowCipher,
-      texts: createTextSearch(parts.textSearch),
+      ...parts.workflowPorts,
       system,
       menus: parts.menus,
       appData,
@@ -393,11 +386,25 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       settings,
       mcpEndpoint,
       layouts: createLayoutStore(appData, log),
+      rightSidebars: createRightSidebarStore(appData, log),
       workspaceLibrary: createWorkspaceLibrary(appData, log),
       log,
       startReport,
       tray,
       autopilot,
+      // Arbeitsstände und ihr optionaler MCP-Zugang (M15, Tickets 49 und 69).
+      ...workContextParts({
+        appFiles,
+        gitFiles,
+        files,
+        own,
+        parts,
+        platform,
+        cli,
+        sessions,
+        nativeSessions,
+        broadcast
+      }),
       ports: parts.pluginPorts,
       contributions,
       ...studio
@@ -417,13 +424,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: browser.isGuest }))
   // Beim Beenden: Terminals trennen, währenddessen die Aufzeichnung speichern,
   // dann höchstens `quitWaitMs` auf die Terminals warten.
-  const drain = terminalDrain({
-    pty,
-    detachAll: terminals.detachAllTerminals,
-    pendingExits: terminals.pendingTerminalExits,
-    waitMs: quitWaitMs(platform.id)
-  })
-  ownTerminalDrain(own, drain, [{ name: 'diagnostics.stop', shutdown: diagnostics.finishDiagnostics }])
+  const meanwhile = [{ name: 'diagnostics.stop', shutdown: diagnostics.finishDiagnostics }]
+  ownQuitDrain(own, { pty, terminals, platform: platform.id }, meanwhile)
   // Ein Ablauf für das Beenden: Rückfrage, Schritte aus der Liste, genau ein app.quit() (reliability/08).
   const quitting = quitFlow(
     { on, quit: shell.quit.bind(shell) },

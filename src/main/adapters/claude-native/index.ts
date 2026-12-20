@@ -116,7 +116,11 @@ async function run(
     },
     quota,
     usage(usage) {
-      session.emit({ kind: 'context-usage', usage, runId, sessionId, sequence: ++session.state.sequence })
+      const stamped = usage && { ...usage, measuredAt: Date.now() }
+      session.emit({ kind: 'context-usage', usage: stamped, runId, sessionId, sequence: ++session.state.sequence })
+    },
+    compacted() {
+      session.emit({ kind: 'compacted', outcome: 'completed', runId, sessionId, sequence: ++session.state.sequence })
     },
     settled: answers.settled,
     denied: answers.denied,
@@ -301,6 +305,7 @@ export function nativeClaudeProvider(
       if (runtime.protocol === 'blocked' || !runtime.version) return { reason: runtime.reason ?? 'incompatible' }
       return { value: capabilities(!!files, runtime.version, runtime.protocol === 'approval', runtime.modes) }
     },
+    projectSkills: (cwd) => projectSkills(cwd, files).list(),
     async skills(sessionId) {
       const session = sessions.get(sessionId)
       if (!session) return { reason: 'wrong-session' }

@@ -35,10 +35,10 @@ onMounted(() => load())
 </script>
 <template>
   <section :aria-busy="busy">
-    <header>
-      <h3>{{ text.roles }}</h3>
+    <h2 class="with-action" data-setting="roles">
+      {{ text.roles }}
       <button class="button" type="button" :disabled="busy" @click="load()">{{ messages.inboxAccess.reload }}</button>
-    </header>
+    </h2>
     <p v-if="failed" role="alert">{{ text.reviewFailed }}</p>
     <p v-else-if="!busy && !pending.length">{{ text.reviewed }}</p>
     <details v-for="item in pending" :key="item.token" :data-role-id="item.after.profile.id">
@@ -68,18 +68,11 @@ onMounted(() => load())
   </section>
 </template>
 <style scoped>
-section {
-  margin: 18px 0;
-}
-header,
 label {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 12px 0;
-}
-header {
-  justify-content: space-between;
 }
 details {
   border-top: 1px solid var(--line);

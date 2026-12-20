@@ -11,11 +11,13 @@
 import { worktreesPlugin } from '../../../../shared/plugins/worktrees'
 import { routeWorktrees, type WorktreeManagementParts } from '../../routes/worktrees'
 import { defineMainPlugin } from '../define'
-import { createWorktreeEvents, type WorktreeLists } from './events'
+import { createWorktreeEvents, type WorktreeGitFiles, type WorktreeLists } from './events'
 
 /** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass es da ist. */
 interface WorktreesParts {
   worktrees: WorktreeManagementParts['worktrees'] & WorktreeLists
+  /** Die Kennung eines Worktrees aus dem Git-Ordner, für `worktrees.*` (wie `git.*`). */
+  gitFiles: WorktreeGitFiles
   registry: WorktreeManagementParts['registry']
   system: { shell: WorktreeManagementParts['shell'] }
   /** Was Worktrees hält, geteilt mit dem Bereich Git der Erweiterung Git (architecture/130). */
@@ -23,7 +25,7 @@ interface WorktreesParts {
 }
 
 export const worktreesMain = defineMainPlugin(worktreesPlugin, {
-  provides: (parts: WorktreesParts, _used, scope) => createWorktreeEvents(parts.worktrees, scope),
+  provides: (parts: WorktreesParts, _used, scope) => createWorktreeEvents(parts.worktrees, parts.gitFiles, scope),
   routes: (router, parts: WorktreesParts) => ({
     worktrees: routeWorktrees(router, {
       worktrees: parts.worktrees,

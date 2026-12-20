@@ -83,7 +83,7 @@ describe('Haupt-Teil des Systemmonitors (erweiterungen/04)', () => {
 
 const GB = 1024 ** 3
 /** Der Arbeitsspeicher des Systems mit `percent` Prozent belegt. */
-const used = (percent: number) => ({ totalBytes: 16 * GB, availableBytes: 16 * GB * (1 - percent / 100) })
+const used = (percent: number) => ({ totalBytes: 16 * GB, usedBytes: (16 * GB * percent) / 100 })
 
 describe('Ereignis system-monitor.pressure-changed (architecture/127)', () => {
   it('nur beim Wechsel der Stufe, nie je Messung; die erste Messung ist der Stand', async () => {

@@ -15,6 +15,7 @@ import {
   readBytes,
   readText,
   remove,
+  removeEmptyFolder,
   stat,
   writeText
 } from './entries'
@@ -47,6 +48,7 @@ export const environmentFiles: EnvironmentFiles = {
   makeFolder,
   childNames,
   remove,
+  removeEmptyFolder,
   probeMove,
   list,
   kind,

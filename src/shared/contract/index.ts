@@ -10,6 +10,7 @@ import { ideation } from './ideation'
 import { personas } from './personas'
 import { researchPool } from './research-pool'
 import { clipboard } from './clipboard'
+import { costs } from './costs'
 import { entriesOf, type ApiOf } from './define'
 import { corePlugins } from '../plugins'
 import { contractOf, withPlugins } from '../plugins/registry'
@@ -38,11 +39,21 @@ import { studio } from './studio'
 import { studioNotes } from './studio-notes'
 import { studioHandoffs } from './studio-handoffs'
 import { studioCheck } from './studio-check'
+import { studioDesignSystems } from './studio-design-systems'
 import { terminal } from './terminal'
 import { userExtensions } from './user-extensions'
 import { workflow } from './workflow'
 import { workflowRuns } from './workflow-runs'
+import { workflowImport } from './workflow-import'
 import { workflows } from './workflows'
+import { workContexts } from './work-contexts'
+import { workContextSources } from './work-context-sources'
+import { workContextDerivations } from './work-context-derivations'
+import { workContextContinuations } from './work-context-continuations'
+import { workContextEvents } from './work-context-events'
+import { workContextMcp } from './work-context-mcp'
+import { workContextExchange } from './work-context-exchange'
+import { workContextDeletion } from './work-context-deletion'
 
 const coreContract = {
   browser,
@@ -70,9 +81,11 @@ const coreContract = {
   personas,
   researchPool,
   clipboard,
+  costs,
   workflow,
   workflows,
   workflowRuns,
+  workflowImport,
   setup,
   mcpEndpoint,
   mcpProject,
@@ -81,8 +94,17 @@ const coreContract = {
   studioNotes,
   studioHandoffs,
   studioCheck,
+  studioDesignSystems,
   autopilot,
-  recent
+  recent,
+  workContexts,
+  workContextSources,
+  workContextDerivations,
+  workContextContinuations,
+  workContextEvents,
+  workContextMcp,
+  workContextExchange,
+  workContextDeletion
 }
 
 /** Der Vertrag: der Kern und die Bereiche der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */

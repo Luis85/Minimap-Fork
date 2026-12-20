@@ -55,6 +55,7 @@ describe('Typenpaket @minimap/extension-api (erweiterungen/09)', () => {
       | 'events'
       | 'ext'
       | 'workflows'
+      | 'git'
     >()
   })
 

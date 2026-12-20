@@ -7,17 +7,19 @@
  *
  * Jede Funktion liefert einen Wert oder `{ reason }` aus einer geschlossenen Menge, nie eine Ausnahme oder einen
  * Satz (Ergebnisse statt Ausnahmen, `docs/architecture.md`). Nicht in v1: PTY und Schreiben in Terminals, der
- * Agent-Provider-Port, rohes Git, Benachrichtigungen und Töne (Q6, Q21). Die Gurte (`./guards.ts`) sind kein
- * Sicherheitsrand.
+ * Agent-Provider-Port, rohes Git, Benachrichtigungen und Töne (Q6, Q21); Git nur über benannte Lesefunktionen
+ * (`git`, architecture/132). Die Gurte (`./guards.ts`) sind kein Sicherheitsrand.
  *
  * Code startet beim ersten Gebrauch (Q17): Der Host lädt das Bündel einer Erweiterung erst, wenn ein Befehl läuft
  * oder eine Seite öffnet, und gibt ihr dann das Kontextobjekt (`ExtensionContext`) statt Composables im Setup
  * (`./lazy.ts`).
  */
 import type { EventId } from '../brands';
+import type { PayloadOf } from '../contract/events';
 import type { ExtPayload } from '../contract/events/extension';
 import type { EventsApi } from '../contract/events/subscribe';
 import type { PublishReason } from '../contract/extension-events';
+import type { NativeReason } from '../sessions/native-reason';
 import type { TicketChange } from '../workflow/model';
 import type { Expectation } from './guards';
 import type { InterceptHandler, InterceptLevel, InterceptReason } from './intercept';
@@ -64,12 +66,39 @@ export interface FilesApi {
 }
 /** Der Status einer Session als Wort (Q6: Status immer als Wort). */
 export type SessionWord = 'needs-you' | 'free' | 'running' | 'ended' | 'unknown';
-export interface SessionInfo {
+/** Wie der letzte Lauf einer nativen Session ausging, wie `result` in `session.run-finished`. */
+export type RunOutcome = 'completed' | 'interrupted' | 'failed' | 'unknown';
+/**
+ * Der letzte Lauf einer nativen Session (session-ereignisse/07, Q15). `reason` steht nur bei `failed`: ein Wort aus
+ * einer geschlossenen Liste des Kerns (`nativeReason`), kein Text, keine Zahl.
+ */
+export type LastRunInfo = {
+    readonly result: 'failed';
+    readonly reason: NativeReason;
+} | {
+    readonly result: Exclude<RunOutcome, 'failed'>;
+};
+interface SessionInfoBase {
     readonly id: string;
     readonly status: SessionWord;
     /** Vom Modell oder Nutzer, nur als Text zeigen. */
     readonly title?: string | undefined;
 }
+/** Eine Session aus `claude agents`; ihr Anbieter ist immer `claude`. */
+export interface CliSessionInfo extends SessionInfoBase {
+    readonly kind: 'cli';
+    readonly provider: 'claude';
+}
+/** Eine native Session aus dem Register der App (Claude oder Codex), wie `kind: 'native'` in `session.*`. */
+export interface NativeSessionInfo extends SessionInfoBase {
+    readonly kind: 'native';
+    /** Der Anbieter, wie `provider` in `session.*`. */
+    readonly provider: string;
+    /** Fehlt, solange die Session keinen Lauf beendet hat. */
+    readonly lastRun?: LastRunInfo | undefined;
+}
+/** Ein Eintrag von `sessions.list`: `kind` und `provider` wie in `session.*` (Q14). */
+export type SessionInfo = CliSessionInfo | NativeSessionInfo;
 export interface SessionsApi {
     list(environment: string): Promise<{
         readonly sessions: readonly SessionInfo[];
@@ -158,6 +187,29 @@ export interface EnvironmentApi {
         readonly environment: string;
     } | Refusal<'none'>>;
 }
+/**
+ * Der Stand einer Arbeitskopie (architecture/132): dieselben Kennungen und Wörter wie die Ereignisse `git.*`, damit
+ * eine Erweiterung beim Start liest und danach den Ereignissen folgt. `checkout` ist `''` für den Hauptordner, sonst
+ * der Name des Worktrees unter `.git/worktrees/`; `branch` ist `''` bei losgelöstem HEAD, `head` `null` ohne Commit.
+ */
+export interface GitState {
+    readonly checkout: PayloadOf<'git.branch-changed'>['checkout'];
+    readonly branch: PayloadOf<'git.branch-changed'>['to'];
+    readonly head: PayloadOf<'git.head-moved'>['to'] | null;
+    readonly status: PayloadOf<'git.status-changed'>['state'];
+    readonly upstream: PayloadOf<'git.upstream-changed'>['state'];
+}
+/**
+ * `unknown-environment`: kein Fenster zeigt den Ordner; `no-git`: kein nutzbares `git`; `not-a-repository`: kein
+ * Repository; `unknown-checkout`: keine solche Arbeitskopie; `failed`: Git sagte gerade nichts Festes, später noch
+ * einmal.
+ */
+export type GitStateReason = 'unknown-environment' | 'no-git' | 'not-a-repository' | 'unknown-checkout' | 'failed';
+/** Git nur lesen, mit benannten Funktionen (Q21): kein Schreiben, kein freier Git-Befehl. */
+export interface GitApi {
+    /** Branch, HEAD, Zustand und Upstream einer Arbeitskopie der Umgebung; ohne `checkout` die Umgebung selbst. */
+    state(environment: string, checkout?: string): Promise<GitState | Refusal<GitStateReason>>;
+}
 /** Der eigene Vertrag `ext.<id>.*` (erweiterungen/12, Q20): der Renderer-Teil ruft den Haupt-Teil im Erweiterungs-Host. */
 export interface OwnContractApi {
     /**
@@ -196,6 +248,8 @@ export interface ExtensionApi {
     readonly environment: EnvironmentApi;
     /** Ereignisse lesen (`on`, `since`), eigene `ext.<id>.*` senden (`publish`); die des Kerns nie (Q29, Q32). */
     readonly events: ExtensionEventsApi;
+    /** Git lesen: Stand einer Arbeitskopie wie in `git.*` (architecture/132). */
+    readonly git: GitApi;
     /** Der eigene Vertrag mit dem Haupt-Teil (Q20). */
     readonly ext: OwnContractApi;
     /** Eingriffe vor Lauf und Aufgabe (architecture/136). */

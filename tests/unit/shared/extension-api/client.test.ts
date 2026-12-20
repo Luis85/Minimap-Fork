@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { afterEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { extensionApi as contractArea } from '@src/shared/contract/extension-api'
 import { createExtensionApi, type ExtensionApiClient, type Repeat } from '@src/shared/extension-api/client'
+import type { LastRunInfo } from '@src/shared/extension-api/api'
 import type { SettingSpec } from '@src/shared/extension-api/manifest'
 import { sid } from '@tests/fakes/session-id'
 
@@ -14,7 +15,18 @@ function fakeClient() {
     active: vi.fn(async () => ({ environment: root })),
     readFile: vi.fn(async () => ({ text: 'hallo', version: 'v1' })),
     updateFile: vi.fn(async () => ({ version: 'v2' })),
-    sessions: vi.fn(async () => ({ sessions: [{ id: sid('a'), status: 'running' as const }] })),
+    sessions: vi.fn(async () => ({
+      sessions: [
+        { id: sid('a'), kind: 'cli' as const, provider: 'claude' as const, status: 'running' as const },
+        {
+          id: sid('n'),
+          kind: 'native' as const,
+          provider: 'codex',
+          status: 'needs-you' as const,
+          lastRun: { result: 'completed' as const }
+        }
+      ]
+    })),
     startSession: vi.fn(async () => ({ asked: true as const })),
     tickets: vi.fn(async () => ({ tickets: [] })),
     writeTicket: vi.fn(async () => ({ kind: 'changed' as const })),
@@ -23,7 +35,14 @@ function fakeClient() {
     setSetting: vi.fn(async () => ({ saved: true as const })),
     loadData: vi.fn(async () => ({ data: {} })),
     saveData: vi.fn(async () => ({ saved: true as const })),
-    log: vi.fn()
+    log: vi.fn(),
+    gitState: vi.fn(async () => ({
+      checkout: '',
+      branch: 'main',
+      head: null,
+      status: 'clean' as const,
+      upstream: 'none' as const
+    }))
   }
   const unsubscribe = vi.fn()
   const events = {
@@ -73,12 +92,16 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
         // Der eigene Vertrag ext.<id>.* (erweiterungen/12, Q20).
         'ext',
         // Eingriffe vor Lauf und Aufgabe (architecture/136).
-        'workflows'
+        'workflows',
+        // Git nur lesen, mit benannten Funktionen (architecture/132).
+        'git'
       ].toSorted()
     )
     expect(Object.keys(api.files).toSorted()).toEqual(['follow', 'poll', 'read', 'update'])
     expect(Object.keys(api.sessions).toSorted()).toEqual(['list', 'start', 'status'])
-    const names = JSON.stringify(api, (_key, value: unknown) => (typeof value === 'function' ? 'f' : value))
+    expect(Object.keys(api.git)).toEqual(['state'])
+    const { git: _readOnly, ...rest } = api
+    const names = JSON.stringify(rest, (_key, value: unknown) => (typeof value === 'function' ? 'f' : value))
     expect(names).not.toMatch(/terminal|write\b|notif|sound|beep|pty|git/i)
   })
 
@@ -87,9 +110,31 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
     expect(api.workflows.intercept('task', () => ({ allow: true }))).toEqual({ reason: 'not-main' })
   })
 
-  it('der Vertrag der API v1 hat keinen Kanal für Terminals, Benachrichtigungen, Töne, PTY oder Git (Q6, Q21)', () => {
+  it('der Vertrag der API v1 hat keinen Kanal für Terminals, Benachrichtigungen, Töne, PTY oder rohes Git (Q6, Q21)', () => {
     const channels = Object.values(contractArea).map((entry) => entry.channel)
-    for (const channel of channels) expect(channel).not.toMatch(/terminal|shell|notif|sound|pty|git/)
+    for (const channel of channels) expect(channel).not.toMatch(/terminal|shell|notif|sound|pty/)
+    // Git nur als die eine benannte Lesefunktion (architecture/132), kein Schreiben, kein freier Befehl.
+    expect(channels.filter((channel) => /git/.test(channel))).toEqual(['extension-api.git-state'])
+    expect(contractArea.gitState.reads).toBe(true)
+  })
+
+  it('git.state: Umgebung und Kennung als Marken; was keine ist, geht nicht hinaus (architecture/132)', async () => {
+    const { client, area } = fakeClient()
+    const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
+    expect(await api.git.state(root)).toEqual({
+      checkout: '',
+      branch: 'main',
+      head: null,
+      status: 'clean',
+      upstream: 'none'
+    })
+    expect(area.gitState).toHaveBeenLastCalledWith({ environment: root })
+    await api.git.state(root, 'board-2')
+    expect(area.gitState).toHaveBeenLastCalledWith({ environment: root, checkout: 'board-2' })
+    expect(await api.git.state('')).toEqual({ reason: 'unknown-environment' })
+    for (const checkout of ['../wt', '/wt/a', '..'])
+      expect(await api.git.state(root, checkout)).toEqual({ reason: 'unknown-checkout' })
+    expect(area.gitState).toHaveBeenCalledTimes(2)
   })
 
   it('update ohne expect wird verweigert und geht nicht hinaus (Q6)', async () => {
@@ -199,6 +244,27 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
     expect(await api.sessions.status(root, sid('z'))).toEqual({ reason: 'unknown' })
     expect(await api.sessions.start(root, { template: 'review' })).toEqual({ asked: true })
     expect(area.startSession).toHaveBeenCalledWith({ environment: root, template: 'review' })
+  })
+
+  it('Sessions: status einer nativen Kennung kommt aus der Liste, eine unbekannte bleibt unknown (session-ereignisse/07)', async () => {
+    const { client } = fakeClient()
+    const { api } = createExtensionApi(client, { id: 'probe' }, repeat)
+    expect(await api.sessions.status(root, sid('n'))).toEqual({ status: 'needs-you' })
+    expect(await api.sessions.status(root, sid('fehlt'))).toEqual({ reason: 'unknown' })
+    const listed = await api.sessions.list(root)
+    expect('sessions' in listed && listed.sessions.map(({ kind, provider }) => [kind, provider])).toEqual([
+      ['cli', 'claude'],
+      ['native', 'codex']
+    ])
+  })
+
+  it('LastRunInfo: ein Grund nur bei failed, failed nur mit Grund (session-ereignisse/07, Q15)', () => {
+    const runs: LastRunInfo[] = [{ result: 'completed' }, { result: 'failed', reason: 'connection-lost' }]
+    // @ts-expect-error -- ein Grund gehört nur zu failed
+    runs.push({ result: 'completed', reason: 'storage' })
+    // @ts-expect-error -- failed trägt immer einen Grund
+    runs.push({ result: 'failed' })
+    expect(runs.map(({ result }) => result)).toEqual(['completed', 'failed', 'completed', 'failed'])
   })
 
   it('writeTicket gibt einen Grund statt der Art des Boards', async () => {

@@ -51,7 +51,7 @@ describe('localEvents', () => {
     })
     local.on('session.ended', seen)
 
-    sink.publish('session.ended', { sessionId: sid('s1') })
+    sink.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })
 
     expect(seen).toHaveBeenCalledTimes(1)
     expect(log).toHaveBeenCalledTimes(1)
@@ -66,7 +66,7 @@ describe('localEvents', () => {
       seen.push(event)
     })
 
-    events.publish('session.ended', { sessionId: sid('s1') })
+    events.publish('session.ended', { sessionId: sid('s1'), kind: 'cli' })
 
     expect(seen.map(({ name }) => name)).toEqual(['session.ended'])
   })
