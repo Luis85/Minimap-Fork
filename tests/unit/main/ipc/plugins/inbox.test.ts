@@ -12,9 +12,13 @@ import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { messages } from '@src/shared/i18n/current'
 import { contractOf } from '@src/shared/plugins/registry'
 import { routeHarness } from '@tests/support/route-harness'
+import { APP_FILES } from '@src/main/ports/app-data'
+import { absolutePath } from '@src/shared/brands'
+import { folderKey } from '@src/shared/path-containment'
+import { memoryAppData } from '@tests/fakes/app-data'
 
 /** Die kleinsten Teile: Die Dienste halten sie nur, bis eine Anfrage kommt. */
-function parts() {
+function parts(extra: Record<string, unknown> = {}) {
   return {
     ports: { inboxJournal: () => async () => ({ reason: 'unavailable' as const }) },
     policy: {},
@@ -23,17 +27,18 @@ function parts() {
     appFiles: { file: (name: string) => `/profil/${name}` },
     scopes: createConnectionScopes(() => {}),
     tray: { available: () => false, refresh: vi.fn() },
-    log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() }
+    log: { error: vi.fn(), warn: vi.fn(), info: vi.fn() },
+    ...extra
   } as unknown as Parameters<typeof inboxMain.routes>[1]
 }
 
-function start() {
+function start(extra: Record<string, unknown> = {}) {
   const added = new Map<string, MainContributions>()
   const sink = { add: (id: string, given: MainContributions) => (added.set(id, given), { dispose: vi.fn() }) }
   let scope: { dispose(): void } | undefined
   let starter: ReturnType<typeof mainPluginStarter> | undefined
   const route = routeHarness((router) => {
-    starter = mainPluginStarter([inboxMain], router, parts(), { error: vi.fn() }, { contributions: sink })
+    starter = mainPluginStarter([inboxMain], router, parts(extra), { error: vi.fn() }, { contributions: sink })
     const started = starter.start('inbox')
     scope = started?.ok ? started.scope : undefined
   })
@@ -101,5 +106,41 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
     inboxNotice(show)(2)
     const text = messages().inboxAlerts
     expect(show).toHaveBeenCalledWith({ title: text.title, body: text.count(2) })
+  })
+
+  it('folgt beim Öffnen der Umgebung ihren Entscheidungsläufen und fragt dabei `workflowDecisions` (Ticket 22)', async () => {
+    const root = absolutePath('/repo')
+    const run = {
+      ticket: '.scratch/feature/issues/01.md',
+      startedAt: 1,
+      checkout: null,
+      cwd: root,
+      sessionId: 'session-1',
+      actor: 'agent:orchestrator',
+      interactionId: 'release-1',
+      release: { field: 'optionId', values: ['yes'] },
+      phase: 'active'
+    }
+    const { appData } = memoryAppData({
+      [APP_FILES.autopilotDecisions]: { [folderKey(root, 'posix')]: [run] }
+    })
+    const verdict = vi.fn(async () => ({ kind: 'open', cause: 'missing' }) as const)
+    const given = start({
+      appData,
+      agentProvider: { sessions: { listAgents: vi.fn(), backgroundTurns: { stop: vi.fn(), resume: vi.fn() } } },
+      terminals: {
+        withBackgroundLease: (_id: unknown, work: () => Promise<unknown>) => work(),
+        isAttached: () => false
+      },
+      registry: { focusedPage: () => undefined },
+      watcher: { watch: () => ({ close() {}, dispose() {} }) },
+      contributions: { workflowDecisions: () => ({ verdict }) }
+    }).added.get('inbox')
+    const opened = given?.environmentOpened?.(root)
+    try {
+      await vi.waitFor(() => expect(verdict).toHaveBeenCalledWith(root, 'release-1', run.release))
+    } finally {
+      opened?.dispose()
+    }
   })
 })
