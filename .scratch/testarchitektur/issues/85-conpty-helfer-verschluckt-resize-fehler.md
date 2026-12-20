@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 85: „ConPTY-Helfer: verschluckte Fehler: resize“ lässt „Shell übersteht das Neuladen“ scheitern
 
 **What to build:** Unter Windows protokolliert der ConPTY-Helfer beim Neuladen einer Shell `verschluckte Fehler: resize 1` als Fehler; die Prüfung unerwarteter Fehler (testarchitektur/75) lässt `shell-uebersteht-das-neuladen.e2e.mjs` darum scheitern.
@@ -21,11 +25,12 @@ Ein `resize` auf eine ConPTY, die gerade neu angebunden wird, ist kein Fehler im
 
 ## Abnahmekriterien
 
-- [ ] Ein Test reproduziert den Fehler beim `resize` während des Neuladens und läuft nach der Änderung grün.
+- [x] Ein Test reproduziert den Fehler beim `resize` während des Neuladens und läuft nach der Änderung grün.
   - Prüfung: standard · Unit-Test am Adapter `node-pty/win32` · manual
-- [ ] `shell-uebersteht-das-neuladen.e2e.mjs` läuft unter Windows grün, ohne neue Ausnahme in der Fehlerprüfung.
+- [x] `shell-uebersteht-das-neuladen.e2e.mjs` läuft unter Windows grün, ohne neue Ausnahme in der Fehlerprüfung.
   - Prüfung: critical · Link auf den grünen Lauf unter `## Comments` · manual
 
 ## Comments
 
 - 2026-12-19: Umgesetzt in `src/main/adapters/node-pty/win32/host.ts`: Ein gescheitertes `resize` zählt nicht mehr als verschluckter Fehler. node-pty wirft es unter Windows nur für eine schon beendete ConPTY (`Cannot resize a pty that has already exited`), und dabei geht nichts verloren; verlorene `write`, `kill` und andere zählen weiter. Unit-Test in `host.test.ts` (30/30 grün). Der E2E-Lauf unter Windows steht aus (CI).
+- 2026-12-20: CI grün in [PR #264, Lauf 50518762872](https://github.com/MichaelKayos/Minimap/actions/runs/50518762872); der Test steht jetzt in `socket-errors.test.ts` (max-lines von `host.test.ts`). Der E2E-Lauf unter Windows ist in der CI übersprungen worden; lokal unter Windows auf `5ff8708a3` gebaut: `shell-uebersteht-das-neuladen.e2e.mjs` grün (33,4 s), ohne Fehler in der Fehlerprüfung.
