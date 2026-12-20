@@ -104,9 +104,9 @@ Stand: Grilling vom 2026-12-10, Entscheidungen Q1–Q30, nach dem Clickdummy Q31
 - **Clickdummy nachgezogen** (Q67): Untertitel ohne „0 von m läuft“, keine Zeit unter „In Arbeit“.
 - **Vorlagen in anderen Repos** (Q68): Schon angelegte Vorlagen bleiben unberührt; ohne Marke endet ein roter Check dort als *hängengeblieben*.
 - **Timeouts unter Last** (Q69): eigenes Ticket in `technik`, nicht hier.
-- **Aufräumen im Verlauf** (Q70): doppelt gespeicherte Ausgabe und Neulesen beim Nachtrag gehen in Ticket 15.
+- **Aufräumen im Verlauf** (Q70): doppelt gespeicherte Ausgabe und Neulesen beim Nachtrag gehen in Ticket 15 (jetzt `autopilot-dialog/05`).
 - **Recherche Vertrauensabfrage** (Q71): Ticket 11 ist `ready-for-agent` und läuft jetzt.
-- **Tray** (Q72): Ticket 09 bleibt `needs-triage`.
+- **Tray** (Q72): Ticket 09 (jetzt `autopilot-ohne-fenster/01`) bleibt `needs-triage`.
 - **Review und Merge** (Q73): frische Review über den ganzen Branch (Spec, Integration, Standards); Merge in den Branch von PR #20 und Push durch den Nutzer.
 - **Ticket 05** (Q74): steht auf diesem Branch in der Prüfspalte; der Merge bringt Code und Ticketstand auf PR #20 zusammen.
 - **„Erneut starten“ bei unbekanntem Status** (Q75, ändert Q55): Ist der Status einer Session im Worktree oder die Session-Liste noch unbekannt, lehnt „Erneut starten“ ab, bis er bekannt ist.
