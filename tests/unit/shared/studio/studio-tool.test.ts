@@ -25,6 +25,10 @@ describe('Schalter und Konfiguration für Claude im Terminal (S4)', () => {
       'mcp__studio__check_capture',
       'mcp__studio__check_open',
       'mcp__studio__check_click',
+      'mcp__studio__check_fill',
+      'mcp__studio__check_select',
+      'mcp__studio__check_scroll',
+      'mcp__studio__dev_resize',
       'mcp__studio__open_dev_browser',
       'mcp__studio__dev_status',
       'mcp__studio__dev_close'
@@ -137,6 +141,10 @@ describe('MCP über stdio', () => {
       'check_capture',
       'check_open',
       'check_click',
+      'check_fill',
+      'check_select',
+      'check_scroll',
+      'dev_resize',
       'open_dev_browser',
       'dev_status',
       'dev_close'

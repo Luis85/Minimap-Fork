@@ -42,7 +42,7 @@ interface StudioToolSources {
   platform: { id: string }
   cli: Pick<ClaudeCli, 'listAgents'>
   log: Pick<Logger, 'error'>
-  browser: Pick<BrowserStudio, 'checkTab' | 'runCheck' | 'onHostEvent'>
+  browser: Pick<BrowserStudio, 'checkTab' | 'closeTab' | 'runCheck' | 'onHostEvent'>
   scopeOf(page: Pick<Connection, 'id' | 'isClosed'>): ConnectionScope
   /** Sessions und Fenster entstehen nach dem Studio; erst bei einem Aufruf gefragt. */
   windows?: () => {
@@ -88,15 +88,22 @@ export function createAppStudioTool(sources: StudioToolSources): AppStudioTool {
     }),
     log,
     // Erst bei einem Aufruf gefragt: `checks` steht dann.
-    check: (grant, name, input) => checks.check(grant, name, input),
+    check: (grant, name, input, serial) => checks.check(grant, name, input, serial),
     approvalEnded: (grant) => checks.ended(grant),
     dev: (grant, name, input) => dev.call(grant, name, input),
     connectionEnded: (grant) => dev.ended(grant)
   })
-  const dev = createDevBrowser({ sources: devSources, show: devViews.show, approvals: tool.approvals })
+  const dev = createDevBrowser({
+    sources: devSources,
+    show: devViews.show,
+    approvals: tool.approvals,
+    // Erst beim Schließen gefragt: `checks` steht dann.
+    closeCheck: (grantId) => checks.close(grantId)
+  })
   const checks = createCheckApprovals({
     tool,
     checkTab: (tabId) => browser.checkTab(tabId),
+    closeTab: (owner, tabId) => browser.closeTab(owner, tabId),
     run: (tabId, root, name, input, allowed) => browser.runCheck(tabId, root, name, input as never, allowed),
     onHostEvent: (listener) => browser.onHostEvent(listener),
     onScopeEnd: (owner, done) => {
