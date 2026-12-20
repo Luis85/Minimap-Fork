@@ -394,8 +394,8 @@ export function createExtensionHost(options: Options): ExtensionHost {
       const runs = () => key !== undefined && (current?.parts.some((one) => one.key === key) ?? false)
       if (!runs()) return notSent
       const to = await connected(HOST_ACTIVATE_MS, runs)
-      // Während des Wartens kann die Instanz aus der Menge gefallen sein (aus, fehlgeschlagen, Ordner zu).
-      if (!to || !runs()) return notSent
+      // Während des Wartens kann die Instanz aus der Menge gefallen oder der Host neu gestartet sein.
+      if (!to || to !== connection || !runs()) return notSent
       const payload = (call: number) => ({ call, key, capability, method, input })
       return sent(to, extensionHost.capability.channel, payload, HOST_ACTIVATE_MS)
     },

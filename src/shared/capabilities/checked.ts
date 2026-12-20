@@ -25,10 +25,10 @@ const answerOf = (spec: MethodSpec) =>
  * Prüft eine rohe Antwort mit dem Schema der Methode (erweiterungen/35: die Antwort aus dem Erweiterungs-Host, die
  * der Hauptprozess noch einmal prüft). Ungültig ist `unavailable`; ins Protokoll nur, wo, nie der Inhalt.
  */
-export function checkedAnswer(where: string, spec: MethodSpec, raw: unknown, { error }: Log): unknown {
+export function checkedAnswer(where: string, spec: MethodSpec, raw: unknown, log: Log): unknown {
   const parsed = v.safeParse(answerOf(spec), raw)
   if (parsed.success) return parsed.output
-  error(`${where}: ungültige Antwort`)
+  log.error(`${where}: ungültige Antwort`)
   return unavailable
 }
 

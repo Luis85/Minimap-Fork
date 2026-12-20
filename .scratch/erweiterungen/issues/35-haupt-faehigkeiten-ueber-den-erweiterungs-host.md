@@ -301,6 +301,8 @@ Kein neuer Fake unter `tests/fakes/`: `fakeHosts` und `supervised` stehen schon 
 
 Abweichungen vom Plan:
 
+- **`load-failed` nach dem Senden:** Scheitert im Host der Start der Instanz, antwortet er `load-failed`, und `deliver` gibt `unavailable`, nicht `uncertain`. Das folgt der Liste des Plans (nur `timeout` und `not-running` werden zu `writes.maybe`), denn `deliver` lief sicher nicht. Wörtlich sagt Entscheidung 2 aber „`unavailable` gilt *nur*, wenn der Aufruf den Host nie erreichte“; der Nutzer sollte das bestätigen.
+- **Verbindung gewechselt:** Startet der Host neu, während ein Aufruf auf die Verbindung wartet, geht er nicht über die alte hinaus (`not-sent`).
 - **Fristen:** Warten auf die Verbindung und Warten auf die Antwort sind je höchstens `HOST_ACTIVATE_MS` (der Plan nennt beides, ohne Reihenfolge). Ein `activate`, das im Host fast die ganze Frist braucht, lässt den ersten Aufruf deshalb als `timeout` enden: `deliver` gibt dann `uncertain` (nicht `unavailable`, wie der Risiko-Absatz des Plans sagt), weil der Aufruf den Host schon erreicht hatte.
 - **Gründe nach dem Senden:** Nur `timeout` und `not-running` werden bei `writes` zu `writes.maybe`. Antwortet der Host selbst mit einem Grund, der sicher heißt „die Methode lief nicht“ (Start gescheitert: `load-failed`; Name nicht im Manifest, nur Kern, unbekannte Methode, Bündel ohne Umsetzung: `output: { reason: 'unavailable' }`), ist das `unavailable`. Ein Wurf in `deliver` wird über `checkedImpl` zu `unavailable` (Plan Schritt 4), obwohl die Erweiterung vielleicht schon schrieb.
 - **Folge der Anbieter:** `contribution-parts.ts` bekommt keine `order` aus dem Register; Nutzer-Anbieter stehen schon hinter dem Kern (`createCapabilities`: außerhalb der Liste dahinter). Die Stellvertreter melden sich bei jeder Änderung der Menge neu an, in der Folge des Hosts (Nutzerdaten vor Ordnern), je `id` einmal, auch bei zwei Instanzen; so ändert Aus und wieder an die Folge nicht.
@@ -314,4 +316,14 @@ Testregel (gegen `main`, Entscheidung 2026-12-20): Geändert sind nur `expect`-Z
 - `tests/unit/shared/extension-api/manifest.test.ts`: der Teil zu `faehigkeit-im-haupt.json` (aus 26, auf `main` nicht vorhanden) fällt; die Fixture ist jetzt gültig (`mit-haupt-faehigkeit.json`), neuer Fall für Kriterium 1 und 3.
 - `tests/unit/shared/plugins/manifest-to-plugin.test.ts` und `register.test.ts` (neu in diesem Lauf, aus 25/26): die Probe für „nur Kern“ nimmt `review-threads` statt `message-delivery` (je eine `expect`-Zeile bzw. der Titel). Grund: `message-delivery` ist jetzt offen; neuer Fall in `register.test.ts`, dass eine Nutzer-Erweiterung mit `message-delivery` eingetragen wird.
 
-Prüfungen (`MINIMAP_TEST_WORKERS=2`) siehe Bericht des Commits; nicht geprüft: `npm run check`, E2E (keine Journey geändert), Rendern im Fenster (keine Änderung im Renderer außer dem Register, das `message-delivery` jetzt annimmt).
+Prüfungen (`MINIMAP_TEST_WORKERS=2` bzw. 4):
+
+- Typprüfungen `tsconfig.node.json`, `tsconfig.web.json` (vue-tsc), `tests/e2e/tsconfig.e2e.json`: grün.
+- Unit `node`/`node-io`/`renderer-node` über `tests/unit/main/ipc/plugins`, `main/app`, `shared`, `extension-host`, die Rundläufe unter `main/ipc`, `contract-clients`, `renderer/src/extensions`, Stores `capabilities` und `plugin-register`, `use-agent-defaults`, `use-plugin-states`: 4673 grün, 1 rot, das bekannte `extension-trust.test.ts` (EPERM beim Symlink unter Windows, wie in 19 und 26).
+- Lint `typenpaket` (nach `MINIMAP_API_TYPES=write`), `zone-der-erweiterungen`, `ergebnisformen`, `erweiterungs-host`: grün. `feste-texte`: rot mit denselben 8 Funden wie auf der Basis (`core-activation.ts`, `core-context.ts`, `define.ts`), kein neuer.
+- oxlint und ESLint auf den geänderten Dateien: ohne Befund bis auf `max-lines` in `src/main/app/compose.ts` (401 Codezeilen); die Datei hat schon auf der Basis `3f9c81831` 401, 35 ändert dort nur eine Zeile.
+- `npm run quality:change -- --base 3f9c81831`: ohne Befund (dead code 0, Komplexität 0, Duplikate 0), nachdem `answer` im Host geteilt wurde.
+- Testregel: `git diff 3f9c81831 -U0 -- tests | grep -E '^-[^-].*\bexpect\('` nennt nur die vier Zeilen oben, keine davon steht auf `main`.
+- `npm run probe:remove -- worktrees` und `-- system-monitor`: grün.
+
+Nicht geprüft: `npm run check`, E2E (keine Journey geändert), `dom`-Tests, die App im Betrieb mit einer echten Nutzer-Erweiterung.
