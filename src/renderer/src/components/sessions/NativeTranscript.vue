@@ -16,6 +16,7 @@ import NativeBlock from './NativeBlock.vue'
 import { inertHtml } from '../../sessions/native-block-view'
 import { useNativeBlockHtml } from '../../composables/use-native-block-html'
 import { reviewTargets, type ReviewTarget } from '../../sessions/native-review-targets'
+import { advanceAnswer, type StreamingAnswer } from '../../sessions/streaming-answer'
 const props = defineProps<{
   mailJobs?: MailJob[] | undefined
   rows: NativeRow[]
@@ -39,29 +40,30 @@ const folder = computed(() => props.cwd ?? environment.environment?.path)
 const editing = ref(false)
 const messages = useMessages()
 const t = computed(() => messages.value.nativeChat)
-function renderAnswer(text: string) {
+function renderBlock(text: string) {
   try {
-    return inertHtml(renderMessageMarkdown(text, currentLanguage()).trimEnd())
+    return inertHtml(renderMessageMarkdown(text, currentLanguage()))
   } catch {
     return undefined
   }
 }
 
-// Während der Übertragung bleibt die letzte Antwort Klartext. Schon gesetzte
-// Nachrichten bei weiteren Textfragmenten nicht erneut parsen.
-type Answers = Map<string, { text: string; html: string | undefined; language: string }>
-const answers = computed<Answers>((previous) => {
+// Die laufende Antwort zeigt ihre fertigen Blöcke schon gesetzt, den offenen Rest als Klartext
+// (native-agent-sessions/55). Schon gesetzte Blöcke und Nachrichten bei weiteren Textfragmenten nicht erneut parsen.
+type Answer = { text: string; html: string | undefined; language: string; stream?: StreamingAnswer }
+const answers = computed<Map<string, Answer>>((previous) => {
   const language = currentLanguage()
-  const result: Answers = new Map()
+  const result = new Map<string, Answer>()
   for (const row of props.rows) {
-    if (row.kind !== 'assistant' || (!props.ready && row === props.rows.at(-1))) continue
+    if (row.kind !== 'assistant') continue
     const text = props.texts.get(row.id)
     if (!text) continue
     const cached = previous?.get(row.id)
-    result.set(
-      row.id,
-      cached?.text === text && cached.language === language ? cached : { text, language, html: renderAnswer(text) }
-    )
+    if (!props.ready && row === props.rows.at(-1)) {
+      const stream = advanceAnswer(cached?.stream, text, language, renderBlock)
+      result.set(row.id, { text, language, stream, html: stream.blocks.join('').trimEnd() || undefined })
+    } else if (cached?.text === text && cached.language === language && !cached.stream) result.set(row.id, cached)
+    else result.set(row.id, { text, language, html: renderBlock(text)?.trimEnd() })
   }
   return result
 })
@@ -92,6 +94,7 @@ const displayRows = computed(() => {
       cwd: row.cwd ?? props.cwd,
       fork: canFork(row.id),
       html: answers.value.get(row.id)?.html,
+      rest: answers.value.get(row.id)?.stream?.rest,
       author: row.kind === 'user' ? t.value.you : props.provider,
       copyLabel: copied.value === row.id ? t.value.copied : t.value.copy
     }
@@ -159,6 +162,7 @@ async function copy(id: string, text: string) {
         :kind="row.kind"
         :author="row.author"
         :html="row.html"
+        :rest="row.rest"
         :copy-label="row.copyLabel"
         :references="row.references"
         :cwd="row.cwd"

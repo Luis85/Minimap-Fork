@@ -21,8 +21,14 @@ it('setzt abgeschlossene Antworten als Markdown und bewahrt den Originaltext fü
     },
     api: { clipboard: { writeText } }
   })
-  expect(wrapper.find('strong').exists()).toBe(false)
+  // Beim Streamen steht der fertige Absatz schon gesetzt, der offene Codeblock bleibt Klartext (native-agent-sessions/55).
+  expect(wrapper.get('.assistant strong').text()).toBe('Hallo')
+  expect(wrapper.find('.assistant pre').exists()).toBe(false)
+  expect(wrapper.get('.assistant .rest').text()).toBe('```ts\nconst a = 1\n```')
+  expect(wrapper.find('.assistant .save').exists()).toBe(false)
   await wrapper.setProps({ ready: true })
+  expect(wrapper.find('.assistant .rest').exists()).toBe(false)
+  expect(wrapper.find('.assistant .save').exists()).toBe(true)
   expect(wrapper.get('.user p').text()).toBe(source)
   expect(wrapper.get('.assistant strong').text()).toBe('Hallo')
   expect(wrapper.get('pre code').text()).toBe('const a = 1')
