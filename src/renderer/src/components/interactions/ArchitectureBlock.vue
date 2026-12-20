@@ -52,6 +52,8 @@ watch(model, (next) => {
   if (next && nav.value && !next.views.some((view) => view.id === nav.value?.viewId)) nav.value = startView(next)
 })
 const display = ref<'diagram' | 'text'>('diagram')
+// Geprüft wird die gezeigte Fassung, nie die Kandidatenfassung des Editors (Ticket 52).
+const reviewed = computed(() => (editing.editing.value ? undefined : props.item.architecture))
 
 // Eine neue Fassung bringt ein neues Modell: Die Navigation beginnt wieder an der Ausgangssicht.
 watch(
@@ -142,15 +144,9 @@ function zoom(direction: -1 | 0 | 1): void {
       :lower="lower"
       @go="go"
     />
-    <C4Reach v-if="selected" :model="model" :element-id="selected.element.id" />
+    <C4Reach :model="model" :element-id="selected?.element.id" />
     <C4Legend :shown="shown" />
-    <!-- Ticket 52: Prüfung der gezeigten Fassung, nie der Kandidatenfassung des Editors. -->
-    <C4Review
-      v-if="item.architecture && !editing.editing.value"
-      :item="item"
-      :model="item.architecture"
-      :view-id="nav.viewId"
-    />
+    <C4Review v-if="reviewed" :item="item" :model="reviewed" :view-id="nav.viewId" />
     <C4Editor v-if="editable" :editing="editing" :view-id="nav.viewId" :selected-id="nav.selectedId" />
   </section>
 </template>

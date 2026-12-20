@@ -32,7 +32,7 @@ const pathSchema = v.pipe(
 
 const MAX_FILES = 500
 
-export const evidenceCopySchema = v.strictObject({
+const evidenceCopySchema = v.strictObject({
   /** Die Revision der Kopie. */
   revision: localIdSchema,
   /** Was der Nutzer freigegeben hat: Dateien und Ordner (mit `/` am Ende). */
@@ -56,7 +56,7 @@ export function readEvidenceCopy(value: unknown): { copy: EvidenceCopy } | Refus
 }
 
 /** Der Zustand eines Elements; mit Quelle auch ihr Pfad und ihre Zeile. */
-export interface ElementEvidence {
+interface ElementEvidence {
   id: string
   state: EvidenceState
   path?: string

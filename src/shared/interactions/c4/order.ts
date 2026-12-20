@@ -22,7 +22,7 @@ import { C4_FINDING_KINDS, type C4Finding } from './findings'
 import type { C4Model } from './model'
 
 /** Die Aktion im Ereignis `request`. */
-export const ARCHITECTURE_ORDER = 'architecture_order'
+const ARCHITECTURE_ORDER = 'architecture_order'
 
 const LIMITS = { picks: 50, note: 1_000, text: 4_000, id: 200 } as const
 
@@ -31,7 +31,7 @@ const findingIdSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(LIMITS.id))
 /** Ein gewählter Hinweis mit der Anmerkung des Nutzers. */
 const orderPickSchema = v.object({ id: findingIdSchema, note: v.exactOptional(filledText(LIMITS.note)) })
 export const orderPicksSchema = v.pipe(v.array(orderPickSchema), v.minLength(1), v.maxLength(LIMITS.picks))
-export const orderTextSchema = filledText(LIMITS.text)
+const orderTextSchema = filledText(LIMITS.text)
 type OrderPick = v.InferOutput<typeof orderPickSchema>
 
 export const orderDataSchema = v.object({

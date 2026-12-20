@@ -7,7 +7,7 @@
 import { reachFrom, type Reached } from '../graph-reach'
 import type { C4Model } from './model'
 
-export interface C4Reach {
+interface C4Reach {
   /** Was das Element über Beziehungen erreicht, ohne es selbst. */
   downstream: Reached[]
   /** Was das Element über Beziehungen erreicht, die zu ihm führen, ohne es selbst. */
