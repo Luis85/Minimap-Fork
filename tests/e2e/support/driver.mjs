@@ -5,6 +5,7 @@
 // Die Form von `host` steht in `host.d.ts`; `npm run typecheck` prüft beides gegeneinander.
 import { browserDriver } from './browser-driver.mjs'
 import { trayDriver } from './tray-driver.mjs'
+import { clientTokensDriver } from './client-tokens-driver.mjs'
 import { cdp, evaluateMain, nextWindow, page, windowIdOf } from './harness.mjs'
 import { holdFolderKind } from './folder-kind-gate.mjs'
 
@@ -286,14 +287,7 @@ export const host = {
    * Die Client-Tokens fremder Clients (agenten-zugriff/15), die der E2E-Einstieg unter
    * `globalThis.__minimapClientTokens` ablegt (`AppParts.exposeClientTokens`).
    */
-  clientTokens: {
-    create: (name, environment) =>
-      main((_electron, { name, environment }) => globalThis.__minimapClientTokens.create(name, environment), {
-        name,
-        environment
-      }),
-    revoke: (clientId) => main((_electron, clientId) => globalThis.__minimapClientTokens.revoke(clientId), clientId)
-  },
+  clientTokens: clientTokensDriver(main),
 
   /** Der Tray der App, nur nach einem Neustart mit `MINIMAP_E2E_TRAY=1` (app-rahmen/79). */
   tray: trayDriver(main),
