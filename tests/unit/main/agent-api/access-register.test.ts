@@ -19,6 +19,8 @@ let now = 1_000
 let timers: { at: number; done: () => void; disposed: boolean }[] = []
 let preGranted: PreGrantedAccess = {}
 let events: RecordingEvents
+let written: [string, string, string | undefined][] = []
+let changes = 0
 
 /** Die Uhr läuft weiter; fällige Zeitgeber feuern. */
 function advance(ms: number): void {
@@ -39,7 +41,9 @@ function register(): AccessRegister {
     },
     events,
     platform: 'posix',
-    preGranted: () => preGranted
+    preGranted: () => preGranted,
+    writePreGrant: (environment, holder, level) =>
+      written.push([environment, holder.kind === 'client' ? holder.clientId : holder.agentId, level])
   })
 }
 
@@ -50,6 +54,8 @@ beforeEach(() => {
   now = 1_000
   timers = []
   preGranted = {}
+  written = []
+  changes = 0
   events = recordingEvents('test', () => now)
 })
 
@@ -255,5 +261,98 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
     const access = register()
     const verdict = ask(access, codex())
     expect(verdict).not.toBeInstanceOf(Promise)
+  })
+
+  describe('Oberfläche (agenten-zugriff/17)', () => {
+    it('Ablehnen beendet die Anfrage mit declined und fragt nicht von selbst neu an', () => {
+      const access = register()
+      ask(access, codex(), 'control')
+      access.decline(client, U)
+      expect(events.events.at(-1)?.payload).toEqual({
+        environment: U,
+        holder: 'client',
+        client: clientId,
+        level: 'control',
+        ending: 'declined'
+      })
+      expect(ask(access, codex(), 'see')).toEqual({ reason: 'no-access', askable: false })
+      expect(access.overview(U).requests).toEqual([])
+      access.decline(client, U)
+      expect(events.names().filter((name) => name === 'access.ended')).toHaveLength(1)
+    })
+
+    it('weniger als erbeten erteilt: die Anfrage ist weg, der Rest gilt als abgelehnt', () => {
+      const access = register()
+      ask(access, codex(), 'control')
+      access.grant(client, U, 'see')
+      expect(access.overview(U).requests).toEqual([])
+      expect(ask(access, codex(), 'see')).toEqual({ ok: true, level: 'see' })
+      expect(ask(access, codex(), 'control')).toEqual({ reason: 'no-access', askable: false })
+      expect(events.names()).toEqual(['access.requested', 'access.granted'])
+    })
+
+    it('overview nennt Freigaben und Anfragen der Umgebung mit der Zeit der Anfrage', () => {
+      preGranted = { '/u': { 'agent:minimap': 'control' } }
+      const access = register()
+      advance(500)
+      ask(access, codex())
+      access.grant(client, V, 'see')
+      expect(access.overview(U)).toEqual({
+        grants: [{ holder: agent, level: 'control', until: 'app', preGranted: true }],
+        requests: [{ holder: client, level: 'see', since: 1_500 }]
+      })
+      expect(access.overview(V).grants).toEqual([
+        { holder: client, level: 'see', until: 1_500 + 15 * MINUTE, preGranted: false }
+      ])
+    })
+
+    it('overview nimmt je Halter die höhere Stufe aus Anfrage und Einstellung', () => {
+      preGranted = { '/u': { 'client:codex-1': 'view' } }
+      const access = register()
+      access.grant(client, U, 'see')
+      expect(access.overview(U).grants).toEqual([
+        { holder: client, level: 'see', until: 1_000 + 15 * MINUTE, preGranted: false }
+      ])
+      preGranted = { '/u': { 'client:codex-1': 'control' } }
+      expect(access.overview(U).grants).toEqual([{ holder: client, level: 'control', until: 'app', preGranted: true }])
+    })
+
+    it('ein Widerruf einer Vorab-Freigabe nimmt sie aus der Einstellung; neu vorab erteilt gilt sie wieder', () => {
+      preGranted = { '/u': { 'client:codex-1': 'see' } }
+      const access = register()
+      access.revoke(client, U)
+      expect(written).toEqual([['/u', 'codex-1', undefined]])
+      expect(ask(access, codex())).toEqual({ reason: 'access-revoked', askable: false })
+      access.preGrant(client, U, 'see')
+      expect(written.at(-1)).toEqual(['/u', 'codex-1', 'see'])
+      expect(ask(access, codex())).toEqual({ ok: true, level: 'see' })
+    })
+
+    it('Alle beenden beendet jede Freigabe der Umgebung und keine der anderen', () => {
+      preGranted = { '/u': { 'agent:minimap': 'see' } }
+      const access = register()
+      access.grant(client, U, 'control')
+      access.grant(client, V, 'see')
+      access.revokeAllIn(U)
+      expect(access.overview(U).grants).toEqual([])
+      expect(access.overview(V).grants).toHaveLength(1)
+      expect(written).toEqual([['/u', 'minimap', undefined]])
+    })
+
+    it('onChange hört Anfrage, Erteilen, Ablehnen, Ende nach Frist und Vorab-Freigabe; abgemeldet nichts mehr', () => {
+      const access = register()
+      const stop = access.onChange(() => changes++)
+      ask(access, codex())
+      access.grant(client, U, 'see')
+      advance(15 * MINUTE + 1)
+      ask(access, codex(), 'control')
+      access.decline(client, U)
+      access.preGrant(agent, U, 'see')
+      access.preGrantsChanged()
+      expect(changes).toBe(7)
+      stop.dispose()
+      access.revoke(agent, U)
+      expect(changes).toBe(7)
+    })
   })
 })

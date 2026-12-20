@@ -70,6 +70,7 @@ import { routeSearch } from './search'
 import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
+import { routeAgentAccess, type AgentAccessRouteParts } from './agent-access'
 import { routeMcpProject } from './mcp-project'
 import { routeSetup } from './setup'
 import { routeShell } from './shell'
@@ -198,6 +199,8 @@ export interface RouteDependencies extends ImportSources {
   settings: Settings
   /** Der MCP-Endpunkt (mcp-server/03). */
   mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1] & Pick<import('../../mcp-endpoint').McpEndpoint, 'mount'>
+  /** Der Zugriff der Agenten-API im Fenster (agenten-zugriff/17). */
+  agentAccess: AgentAccessRouteParts
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
   workspaceLibrary: WorkspaceLibraryStore
@@ -409,6 +412,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       }),
       routeSettings(router, parts.settings),
       routeMcpEndpoint(router, parts.mcpEndpoint),
+      routeAgentAccess(router, parts.agentAccess, registry),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeRecent(router, appData, files, registry, log),
       routeAutopilot(router, parts.autopilot, registry),

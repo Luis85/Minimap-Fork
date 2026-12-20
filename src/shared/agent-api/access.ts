@@ -60,8 +60,11 @@ export function untilOf(duration: AccessDuration, now: number): number | 'app' {
   return duration === 'app' ? 'app' : now + DURATION_MS[duration]
 }
 
-/** Warum eine Freigabe endete. */
-export const ACCESS_ENDINGS = ['expired', 'revoked'] as const
+/**
+ * Warum eine Freigabe endete: Frist um, widerrufen, oder die Anfrage abgelehnt (agenten-zugriff/17). Abgelehnt gilt
+ * wie widerrufen bis zum nächsten Erteilen, antwortet aber `no-access`: Ohne Ja bleibt es bei keinem Zugriff (Q9).
+ */
+export const ACCESS_ENDINGS = ['expired', 'revoked', 'declined'] as const
 export type AccessEnding = (typeof ACCESS_ENDINGS)[number]
 
 interface RecordBase {
@@ -113,6 +116,7 @@ function missing(mine: readonly AccessRecord[], required: GrantLevel): AccessVer
   if (relevant.some((record) => record.state === 'pending')) return { reason: 'access-pending', askable: false }
   const last = relevant.findLast((record) => record.state !== 'pending')
   if (last?.state === 'ended' && last.ending === 'revoked') return { reason: 'access-revoked', askable: false }
+  if (last?.state === 'ended' && last.ending === 'declined') return { reason: 'no-access', askable: false }
   if (last) return { reason: 'access-expired', askable: true }
   return { reason: 'no-access', askable: true }
 }

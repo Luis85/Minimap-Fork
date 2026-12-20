@@ -8,11 +8,14 @@
  * - Nach Ablauf antwortet der nächste Aufruf `access-expired` und fragt neu an. Nach einem Widerruf fragt das
  *   Register nicht von selbst neu an (`access-revoked`), bis der Nutzer wieder erteilt.
  * - Vorab erteilte Freigaben (Einstellung `agentApiAccess`) gelten ohne Frist; ein Widerruf beendet sie bis zum
- *   Ende der App.
+ *   Ende der App und nimmt sie aus der Einstellung. Erst ein neues Erteilen in den Einstellungen gilt wieder.
+ * - „Ablehnen“ (agenten-zugriff/17) beendet die offene Anfrage; danach fragt das Register nicht von selbst neu an.
+ *   Erteilt der Nutzer weniger als erbeten, gilt der Rest als abgelehnt.
  * - Fristen laufen über die eingespeiste Uhr; der Zeitgeber beendet eine Freigabe zur Zeit, und jeder Aufruf prüft
  *   die Frist noch einmal selbst.
  *
- * Die Ereignisse `access.requested`, `access.granted` und `access.ended` entstehen nur hier.
+ * Die Ereignisse `access.requested`, `access.granted` und `access.ended` entstehen nur hier. Wer der Oberfläche
+ * sagt, dass sich etwas geändert hat, meldet sich mit `onChange` an.
  */
 import {
   accessFor,
@@ -29,6 +32,7 @@ import {
 } from '../../shared/agent-api/access'
 import { holderFromKey, holderOf, sameHolder, type AccessHolder } from '../../shared/agent-api/caller'
 import * as v from 'valibot'
+import type { AccessOverview } from '../../shared/agent-api/access-overview'
 import type { AbsolutePath } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { Disposable } from '../ports/disposable'
@@ -45,6 +49,10 @@ interface AccessRegisterParts {
   platform: PathPlatform
   /** Die vorab erteilten Freigaben, bei jedem Aufruf neu gelesen (`settings.get('agentApiAccess')`). */
   preGranted: () => PreGrantedAccess
+  /** Schreibt eine vorab erteilte Freigabe in die Einstellung; `undefined` nimmt sie heraus. */
+  writePreGrant?:
+    | ((environment: AbsolutePath, holder: AccessHolder, level: AccessLevel | undefined) => void)
+    | undefined
 }
 
 /** Was das Tor fragt: Aufrufer, Stufe der Operation und das Fenster, auf das sie zielt. */
@@ -62,6 +70,8 @@ interface Slot {
   environment: AbsolutePath
   grant: Grant | undefined
   pending: GrantLevel | undefined
+  /** Seit wann die Anfrage offen ist, für die Karte im Fenster. */
+  pendingSince: number
   ended: { level: GrantLevel; ending: AccessEnding } | undefined
   /** Die vorab erteilte Freigabe ist in diesem Lauf widerrufen. */
   preGrantRevoked: boolean
@@ -78,6 +88,10 @@ const holderFields = (holder: AccessHolder) =>
 export function createAccessRegister(parts: AccessRegisterParts) {
   const { now, events, platform } = parts
   const slots: Slot[] = []
+  const listeners = new Set<() => void>()
+  const changed = (): void => {
+    for (const listener of [...listeners]) listener()
+  }
 
   /** Der Eintrag des Halters in der Umgebung, nach denselben Regeln für Ordner wie `accessFor`. */
   const findSlot = (holder: AccessHolder, environment: string): Slot | undefined =>
@@ -91,6 +105,7 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       environment,
       grant: undefined,
       pending: undefined,
+      pendingSince: 0,
       ended: undefined,
       preGrantRevoked: false
     }
@@ -126,6 +141,7 @@ export function createAccessRegister(parts: AccessRegisterParts) {
     slot.grant = undefined
     slot.ended = { level, ending }
     events.publish('access.ended', { environment: slot.environment, ...holderFields(slot.holder), level, ending })
+    changed()
   }
 
   /** Beendet eine Freigabe, deren Frist um ist; der Zeitgeber kann zu spät kommen. */
@@ -139,20 +155,55 @@ export function createAccessRegister(parts: AccessRegisterParts) {
   function request(slot: Slot, level: GrantLevel): void {
     if (slot.pending && covers(slot.pending, level)) return
     slot.pending = level
+    slot.pendingSince = now()
     events.publish('access.requested', { environment: slot.environment, ...holderFields(slot.holder), level })
+    changed()
   }
+
+  /** Die vorab erteilte Freigabe des Halters in der Umgebung, solange sie gilt. */
+  const preGrantOf = (holder: AccessHolder, environment: string): AccessRecord | undefined =>
+    preGrantedRecords().find(
+      (record) => sameHolder(record.holder, holder) && sameFolder(record.environment, environment, platform)
+    )
 
   /** „Beenden“; dabei fällt auch eine offene Anfrage weg. */
   function revoke(holder: AccessHolder, environment: AbsolutePath): void {
     const slot = slotOf(holder, environment)
     slot.pending = undefined
     if (slot.grant) end(slot, 'revoked', slot.grant.level)
-    const preGranted = preGrantedRecords().find(
-      (record) => sameHolder(record.holder, holder) && sameFolder(record.environment, environment, platform)
-    )
+    const preGranted = preGrantOf(holder, environment)
     if (!preGranted) return
     slot.preGrantRevoked = true
+    parts.writePreGrant?.(slot.environment, holder, undefined)
     end(slot, 'revoked', preGranted.level)
+  }
+
+  /**
+   * Was in der Umgebung gilt und offen ist, für die Oberfläche (Ticket 17): je Halter ein Eintrag mit der höheren
+   * Stufe aus Anfrage und Einstellung; `preGranted`, wenn die Einstellung sie gibt.
+   */
+  function overview(environment: AbsolutePath): AccessOverview {
+    for (const slot of slots) expireIfDue(slot)
+    const here = slots.filter((slot) => sameFolder(slot.environment, environment, platform))
+    const preGrants = preGrantedRecords().filter((record) => sameFolder(record.environment, environment, platform))
+    const live = here.flatMap(({ holder, grant }) =>
+      grant ? [{ holder, level: grant.level, until: grant.until }] : []
+    )
+    const grants = [
+      ...live.map((one) => {
+        const pre = preGrants.find((record) => sameHolder(record.holder, one.holder))
+        return pre && !covers(one.level, pre.level)
+          ? { holder: one.holder, level: pre.level, until: 'app' as const, preGranted: true }
+          : { ...one, preGranted: false }
+      }),
+      ...preGrants
+        .filter((record) => !live.some((one) => sameHolder(one.holder, record.holder)))
+        .map((record) => ({ holder: record.holder, level: record.level, until: 'app' as const, preGranted: true }))
+    ]
+    const requests = here.flatMap(({ holder, pending, pendingSince }) =>
+      pending ? [{ holder, level: pending, since: pendingSince }] : []
+    )
+    return { grants, requests }
   }
 
   return {
@@ -179,9 +230,40 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       const grant: Grant = { level, until, expiry: undefined }
       if (until !== 'app') grant.expiry = parts.timer(Math.max(until - now(), 0) + 1, () => expireIfDue(slot))
       slot.grant = grant
-      slot.ended = undefined
-      if (slot.pending && covers(level, slot.pending)) slot.pending = undefined
+      // Weniger als erbeten: Der Rest gilt als abgelehnt, das Register fragt dafür nicht von selbst neu an.
+      slot.ended =
+        slot.pending && !covers(level, slot.pending) ? { level: slot.pending, ending: 'declined' } : undefined
+      slot.pending = undefined
       events.publish('access.granted', { environment, ...holderFields(holder), level, duration })
+      changed()
+    },
+
+    /** „Ablehnen“: Die offene Anfrage endet; bis zum nächsten Erteilen fragt das Register dafür nicht neu an. */
+    decline(holder: AccessHolder, environment: AbsolutePath): void {
+      const slot = findSlot(holder, environment)
+      if (!slot?.pending) return
+      const level = slot.pending
+      slot.pending = undefined
+      slot.ended = { level, ending: 'declined' }
+      events.publish('access.ended', {
+        environment: slot.environment,
+        ...holderFields(holder),
+        level,
+        ending: 'declined'
+      })
+      changed()
+    },
+
+    /**
+     * Vorab erteilen aus den Einstellungen: schreibt die Stufe in die Einstellung; ein Widerruf oder eine Ablehnung
+     * in diesem Lauf gilt damit nicht mehr. Kein Ereignis, wie für alles Vorab-Erteilte.
+     */
+    preGrant(holder: AccessHolder, environment: AbsolutePath, level: AccessLevel): void {
+      const slot = slotOf(holder, environment)
+      slot.preGrantRevoked = false
+      if (slot.ended && slot.ended.ending !== 'expired') slot.ended = undefined
+      parts.writePreGrant?.(slot.environment, holder, level)
+      changed()
     },
 
     /** „Beenden“: Die Freigabe des Halters in der Umgebung endet sofort, auch eine vorab erteilte. */
@@ -198,6 +280,22 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       for (const environment of environments) revoke(holder, environment)
     },
 
+    /** „Alle beenden“: jede laufende Freigabe in der Umgebung, auch vorab erteilte. */
+    revokeAllIn(environment: AbsolutePath): void {
+      for (const { holder } of overview(environment).grants) revoke(holder, environment)
+    },
+
+    overview,
+
+    /** Hört jede Änderung: Anfrage, Erteilen, Ablehnen, Ende, Vorab-Freigabe. Gibt das Abmelden zurück. */
+    onChange(listener: () => void): Disposable {
+      listeners.add(listener)
+      return { dispose: () => void listeners.delete(listener) }
+    },
+
+    /** Eine vorab erteilte Freigabe änderte sich von außen (Einstellung gesetzt): nur weitersagen. */
+    preGrantsChanged: changed,
+
     /** Was gerade gilt und offen ist, für die Oberfläche (Ticket 17); beendete Freigaben stehen nicht darin. */
     current(): AccessRecord[] {
       for (const slot of slots) expireIfDue(slot)
@@ -208,6 +306,7 @@ export function createAccessRegister(parts: AccessRegisterParts) {
     dispose(): void {
       for (const slot of slots) slot.grant?.expiry?.dispose()
       slots.length = 0
+      listeners.clear()
     }
   }
 }
