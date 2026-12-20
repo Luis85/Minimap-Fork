@@ -4,7 +4,8 @@
  * mit Symbol und Namen der Session, das Statuswort und die Version in einer Zeile,
  * darunter der Fragetext, wenn der Titel ihn nicht schon nennt. Eine neue Fassung in der
  * Veröffentlichungsprüfung steht als eigenes Wort daneben (Ticket 12); die gezeigte bleibt bedienbar. Die Version
- * öffnet die Versionshistorie (Ticket 17). Darunter die Verknüpfungen mit Feature und Ticket (Ticket 19).
+ * öffnet die Versionshistorie (Ticket 17), daneben die Übergabe an einen Agenten der Inbox (Ticket 21). Darunter
+ * die Verknüpfungen mit Feature und Ticket (Ticket 19).
  */
 import { computed, useTemplateRef } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
@@ -15,6 +16,7 @@ import AppIcon from '../ui/AppIcon.vue'
 import InteractionStatus from './InteractionStatus.vue'
 import InteractionVersions from './InteractionVersions.vue'
 import InteractionLinks from './InteractionLinks.vue'
+import InteractionHandover from './InteractionHandover.vue'
 
 const props = defineProps<{ item: FrameItem; session: Session | undefined }>()
 
@@ -47,7 +49,10 @@ defineExpose({ focus: () => title.value?.focus() })
       </p>
       <InteractionLinks :item="item" />
     </div>
-    <InteractionVersions :item="item" />
+    <div class="head-actions">
+      <InteractionHandover :item="item" />
+      <InteractionVersions :item="item" />
+    </div>
   </header>
   <p v-if="subline" class="frame-question">{{ subline }}</p>
 </template>
@@ -58,6 +63,14 @@ defineExpose({ focus: () => title.value?.focus() })
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+}
+
+/* Übergabe und Version rechts im Kopf, nebeneinander. */
+.head-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
 }
 
 /* Titel über Herkunft und Statuswort; schrumpft vor der Version. */

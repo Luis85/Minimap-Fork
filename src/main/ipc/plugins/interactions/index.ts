@@ -19,11 +19,19 @@ import type { Logger } from '../../../ports/logger'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { EnvironmentOpener } from '../../../environment'
 import { interactionAccessOf } from '../../../interaction-mcp'
-import { createDocumentAdoption, createManualLinks, createVersionHistory } from '../../../interaction-frame'
+import {
+  createDocumentAdoption,
+  createInteractionHandover,
+  createManualLinks,
+  createVersionHistory
+} from '../../../interaction-frame'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { Settings } from '../../../settings'
 import { routeInteractionAccess } from '../../routes/interaction-access'
 import { routeInteractionLinks } from '../../routes/interaction-links'
+import { routeInteractionHandover } from '../../routes/interaction-handover'
+import type { PluginContributions } from '../contributions'
+import { releasedGrants } from './handover'
 import { routeInteractions } from '../../routes/interactions'
 import { defineMainPlugin, type PluginScope } from '../define'
 import { composeInteractions, placesOf, type InteractionPorts } from './parts'
@@ -43,6 +51,8 @@ interface InteractionParts {
   settings: Pick<Settings, 'get' | 'onSet'>
   /** Die Dateien der Umgebung: Lesen und Schreiben der Spezifikation bei der Übernahme (Ticket 16). */
   files: Pick<EnvironmentFiles, 'readText' | 'update'>
+  /** Die Übergabe über die Inbox (Ticket 21): ein Beitrag der Erweiterung Inbox, abgeschaltet keiner. */
+  contributions?: Pick<PluginContributions, 'handoverInbox'> | undefined
 }
 
 /** Baut die Dienste; was sie besitzen, endet mit dem Bereich der Erweiterung (`scope.own`). */
@@ -80,7 +90,15 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   // Verknüpfungen von Hand mit Feature und Ticket (Ticket 19): nur in den App-Daten, nie im Projekt.
   const links = createManualLinks(parts.appData)
   const linksChanged = () => broadcast(interactionLinks.changed, {})
-  return { ...core, frame, access, adoption, history, links, linksChanged }
+  // Übergabe an einen Agenten der Inbox (Ticket 21): Empfänger und Nachricht über den Beitrag der Inbox.
+  const handover = createInteractionHandover({
+    controller: core.controller,
+    inbox: () => parts.contributions?.handoverInbox(),
+    released: (interaction) => releasedGrants(core, interaction),
+    release: (interaction) => core.live.release(interaction, []),
+    words: () => ({ notice: messages().interactions.handover.notice, headings: messages().inbox.handoffHeadings })
+  })
+  return { ...core, frame, access, adoption, history, links, linksChanged, handover }
 }
 
 export const interactionsMain = defineMainPlugin(interactionsPlugin, {
@@ -99,6 +117,11 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
       access: provided.access,
       fileGrants: provided.fileGrants,
       networkGrants: provided.networkGrants,
+      interactionOf: (id) => provided.controller.book().interactions[id]
+    }),
+    interactionHandover: routeInteractionHandover(router, {
+      ...parts,
+      handover: provided.handover,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionLinks: routeInteractionLinks(router, {

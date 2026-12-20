@@ -42,9 +42,8 @@ import {
   type InteractionView,
   type OutstandingDelivery
 } from '../../shared/interactions/delivery'
-import type { SessionId } from '../../shared/brands'
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
-import { handOver } from '../../shared/interactions/handover'
+import { handOver, type HandoverTarget } from '../../shared/interactions/handover'
 import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
 import {
   expireIfDue,
@@ -385,13 +384,13 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
   }
 
   /**
-   * Ordnet eine Seite ausdrücklich einer anderen Session derselben Umgebung zu
-   * (Q36, `handover.ts`): erst gespeichert, dann im Buch; weckt wartende
-   * Aufrufe, die alte Session ist danach `unauthorized`.
+   * Ordnet eine Seite ausdrücklich einem anderen Empfänger derselben Umgebung zu
+   * (Q36, Q29, `handover.ts`): erst gespeichert, dann im Buch; weckt wartende
+   * Aufrufe, der alte Empfänger ist danach `unauthorized`.
    */
-  function reassign(id: InteractionId, sessionId: SessionId, carry: boolean): InteractionAnswer {
+  function reassign(id: InteractionId, target: HandoverTarget, carry: boolean, expected?: number): InteractionAnswer {
     return withCurrent(id, (current) => {
-      const handed = handOver(current, sessionId, carry)
+      const handed = handOver(current, target, carry, expected)
       if ('reason' in handed) return handed
       const refused = kept(keeping.save(current, handed))
       if (refused) return refused
