@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// Entwurf der Seite „Projektkarte“ (projektkarte/03): Kopf mit Ansicht (Karte | Liste), Zoom (Übersicht | Nah) und
-// „n brauchen dich“, darunter Karte oder Liste mit derselben Auswahl, rechts die Details der Auswahl, unten rechts die
+// Entwurf der Seite „Projektkarte“ (projektkarte/04): Kopf mit Ansicht (Karte | Liste), Zoom (Übersicht | Nah) und
+// „n brauchen dich“, darunter Karte oder Liste mit derselben Auswahl, rechts die Details der Auswahl, unten links die
 // Übersicht der Bahnen mit Sichtfenster. Liest nur und schreibt nichts (Entscheidung 5). Zustand über useClickdummy().
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useClickdummy } from '@clickdummy/kit'
 import { m } from '@src/renderer/src/composables/use-i18n'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
@@ -25,6 +25,7 @@ const view = ref<'map' | 'list'>('map')
 const zoom = ref<'out' | 'in'>('out')
 const selected = ref<string>()
 const scroller = ref<HTMLElement>()
+const overviewSpace = ref(24)
 const layout = computed(() => layoutMap(index, data, zoom.value, t.withoutIdea))
 const waiting = computed(() => needingYou(layoutMap(index, data, 'in', t.withoutIdea)))
 const related = computed(() => {
@@ -50,7 +51,10 @@ function nextWaiting(): void {
   if (!list.length) return
   const at = list.findIndex((session) => session.id === selected.value)
   zoom.value = 'in'
-  selected.value = list[(at + 1) % list.length]?.id
+  const next = list[(at + 1) % list.length]?.id
+  selected.value = next
+  // Der Fokus folgt der Auswahl, damit Tastatur und Screenreader wissen, wo sie steht.
+  if (next) void nextTick(() => scroller.value?.querySelector<HTMLElement>(`[data-id="${CSS.escape(next)}"]`)?.focus())
 }
 
 function onKey(event: KeyboardEvent): void {
@@ -69,20 +73,19 @@ function onKey(event: KeyboardEvent): void {
     <header>
       <div class="title-row">
         <h1 class="page-title">{{ t.title }}</h1>
-        <div class="actions">
+        <div v-if="data.nodes.length" class="actions">
           <button
             type="button"
             class="button needs-you"
             :class="{ 'status-needs-you': waiting.length }"
             :disabled="!waiting.length"
-            :title="t.nextNeedsYou"
             @click="nextWaiting"
           >
             <span v-if="waiting.length" class="status-dot" />
             {{ waiting.length ? t.needsYou(waiting.length) : t.noneNeedsYou }}
             <kbd>N</kbd>
           </button>
-          <div class="segmented" role="group" :aria-label="t.zoom.label">
+          <div v-if="view === 'map'" class="segmented" role="group" :aria-label="t.zoom.label">
             <button type="button" :aria-pressed="zoom === 'out'" @click="zoom = 'out'">{{ t.zoom.out }}</button>
             <button type="button" :aria-pressed="zoom === 'in'" @click="zoom = 'in'">{{ t.zoom.in }}</button>
           </div>
@@ -98,7 +101,7 @@ function onKey(event: KeyboardEvent): void {
       </div>
     </header>
     <div class="map-body">
-      <div ref="scroller" class="body map-scroll">
+      <div ref="scroller" class="body map-scroll" :style="{ '--overview-space': `${overviewSpace}px` }">
         <p v-if="!data.nodes.length" class="notice">{{ t.empty }}</p>
         <KarteRaster
           v-else-if="view === 'map'"
@@ -133,6 +136,7 @@ function onKey(event: KeyboardEvent): void {
         :layout="layout"
         :scroller="scroller"
         :texts="t"
+        @space="overviewSpace = $event"
       />
     </div>
   </main>
@@ -154,7 +158,7 @@ function onKey(event: KeyboardEvent): void {
 .map-scroll {
   flex: 1;
   min-width: 0;
-  padding: 4px var(--page-inline) 18px;
+  padding: 0 var(--page-inline);
   overflow: auto;
 }
 

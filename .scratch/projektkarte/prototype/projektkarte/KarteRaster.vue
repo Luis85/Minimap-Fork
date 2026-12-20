@@ -1,8 +1,9 @@
 <script setup lang="ts">
-// Die Karte als Raster (projektkarte/03): eine Spalte je Stufe, eine Bahn je Idee, eine Zeile je Session. Ein Tabstopp,
-// Pfeile folgen Herkunft (links) und Folgen (rechts), hoch und runter in der Spalte; Enter öffnet, Esc hebt die Auswahl
-// auf. Kanten nur für die Auswahl (Entscheidung 4), der Rest bleibt stehen und wird leiser. Keine Bewegung beim Wechsel.
-import { computed, nextTick, ref, watch } from 'vue'
+// Die Karte als Raster (projektkarte/04): eine Spalte je Stufe, eine Bahn je Idee, eine Zeile je Session. Ein Tabstopp,
+// Pfeile folgen Herkunft (links) und Folgen (rechts), hoch und runter in der Spalte; Enter wählt, Esc hebt die Auswahl
+// auf. Kanten nur für die Auswahl (Entscheidung 4), der Rest bleibt stehen und wird leiser. Kopf der Bahn, Feature und
+// Ticket bleiben beim Bildlauf oben in ihrem Bereich stehen, damit jede Zeile ihre Herkunft behält.
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { STAGES, type MapNode, type SessionStatus, type Stage } from './daten'
 import { featureSummary, neighbour, spokenLabel, statusTone, statusWord, type Cell, type Index, type Layout } from './karte'
 import type { MapTexts } from './texte'
@@ -24,6 +25,7 @@ const focused = ref<string>()
 const edges = ref<string[]>([])
 
 const stages = computed<Stage[]>(() => (props.zoom === 'out' ? ['idea', 'feature', 'ticket'] : STAGES.filter((s) => s !== 'idea')))
+const headOf = (stage: Stage): string => (props.zoom === 'out' && stage === 'ticket' ? props.texts.outcome : props.texts.stages[stage])
 const cells = computed(() => [
   ...props.layout.headers.map((cell) => ({ stage: 'header' as const, cell })),
   ...stages.value.flatMap((stage) => (props.layout.cells[stage] ?? []).map((cell) => ({ stage, cell })))
@@ -31,16 +33,21 @@ const cells = computed(() => [
 const first = computed(() => cells.value.find(({ cell }) => cell.kind === 'node'))
 const tabStop = computed(() => focused.value ?? selected.value ?? (first.value?.cell.kind === 'node' ? first.value.cell.node.id : undefined))
 
+/** Der Kopf einer Bahn reicht in Nah über die ganze Bahn, damit er beim Bildlauf oben stehen bleibt. */
+const laneSpan = (row: number): number => props.layout.lanes.find((lane) => lane.row === row)?.span ?? 1
 const place = (stage: Stage | 'header', cell: Cell): Record<string, string> => ({
   gridColumn: stage === 'header' ? `1 / span ${stages.value.length}` : String(stages.value.indexOf(stage) + 1),
-  gridRow: `${cell.row + 1} / span ${cell.span}`
+  gridRow: `${cell.row + 1} / span ${stage === 'header' ? laneSpan(cell.row) : cell.span}`
 })
 const label = (node: MapNode): string => spokenLabel(props.index, node, props.texts, props.sessionWord)
-const word = (node: MapNode): string => statusWord(node, props.texts, props.sessionWord)
+const word = (node: MapNode): string => statusWord(node, props.texts, props.sessionWord, props.index)
+const tone = (node: MapNode): string | undefined => statusTone(node, props.index)
 const faint = (id: string): boolean => !!props.related && !props.related.has(id)
 const summary = (feature: string) => featureSummary(props.index, feature)
-/** „1 braucht dich“, „2 laufen“: dieselben Wörter wie die Zähler über dem Raster. */
-const countWord = (status: 'needs-you' | 'running', count: number): string => m().status.sessionCount[status](count)
+const running = (feature: string): number => summary(feature).sessions.filter((s) => s.status === 'running').length
+const unexplored = (node: MapNode): boolean => node.stage === 'idea' && !props.index.features.some((f) => f.ideas.includes(node.id))
+/** Branchnamen brechen nur nach einem Schrägstrich, nie mitten im Wort. */
+const branchParts = (title: string): string[] => title.split(/(?<=\/)/)
 
 function focusNode(id: string): void {
   focused.value = id
@@ -100,17 +107,38 @@ function parentId(node: MapNode): string | undefined {
   return undefined
 }
 
-/** Nur senkrecht in Sicht rücken, ohne Schwenk: Die Spalten links bleiben stehen (Entscheidung 4). */
+/**
+ * Nur senkrecht in Sicht rücken, ohne Schwenk: Die Spalten links bleiben stehen (Entscheidung 4). Oben halten die
+ * stehenden Köpfe Platz frei, unten die Übersicht und, im schmalen Fenster, die Details.
+ */
 function revealRow(id: string): void {
   const el = grid.value?.querySelector<HTMLElement>(`[data-id="${CSS.escape(id)}"]`)
   const scroller = root.value?.parentElement
   if (!el || !scroller) return
   const box = el.getBoundingClientRect()
   const view = scroller.getBoundingClientRect()
-  if (box.top < view.top + 40) scroller.scrollTop -= view.top + 40 - box.top
-  else if (box.bottom > view.bottom - 170) scroller.scrollTop += box.bottom - (view.bottom - 170)
+  const covers = [...document.querySelectorAll<HTMLElement>('.map-details, .map-overview')]
+    .map((cover) => cover.getBoundingClientRect().top)
+    .filter((top) => top > view.top && top < view.bottom)
+  const bottom = Math.min(view.bottom, ...covers) - 12
+  const top = view.top + (props.zoom === 'in' ? 76 : 40)
+  if (box.top < top) scroller.scrollTop -= top - box.top
+  else if (box.bottom > bottom) scroller.scrollTop += box.bottom - bottom
 }
 
+let frame = 0
+const redraw = (): void => {
+  if (!props.related || frame) return
+  frame = requestAnimationFrame(() => {
+    frame = 0
+    void drawEdges()
+  })
+}
+watch(root, (el, old) => {
+  old?.parentElement?.removeEventListener('scroll', redraw)
+  el?.parentElement?.addEventListener('scroll', redraw, { passive: true })
+})
+onBeforeUnmount(() => root.value?.parentElement?.removeEventListener('scroll', redraw))
 watch(() => [props.related, props.layout], drawEdges, { immediate: true })
 watch(selected, (id) => {
   if (id) void nextTick(() => revealRow(id))
@@ -120,12 +148,13 @@ watch(selected, (id) => {
 <template>
   <div ref="root" class="map-grid" :class="zoom" :style="{ gridTemplateColumns: zoom === 'out' ? 'minmax(12rem, 1fr) minmax(12rem, 1fr) minmax(18rem, 2fr)' : `repeat(${stages.length}, minmax(8.5rem, 1fr))` }">
     <div v-for="(stage, at) in stages" :key="stage" class="stage-head" :style="{ gridColumn: String(at + 1) }">
-      {{ texts.stages[stage] }}
+      {{ headOf(stage) }}
     </div>
     <div
       v-for="lane in layout.lanes"
       :key="lane.id"
       class="lane"
+      :class="{ first: lane.row === 1 }"
       :style="{ gridColumn: `1 / span ${stages.length}`, gridRow: `${lane.row + 1} / span ${lane.span}` }"
     />
     <div v-if="layout.dropped" class="dropped" :style="{ gridColumn: '1', gridRow: String(layout.rows + 2) }">
@@ -134,11 +163,30 @@ watch(selected, (id) => {
     <svg class="edges" aria-hidden="true"><path v-for="(d, i) in edges" :key="i" :d="d" /></svg>
     <div ref="grid" class="map-cells" role="group" :aria-label="texts.title" @keydown="onKey">
       <template v-for="{ stage, cell } in cells" :key="`${stage}:${cell.row}`">
+        <div v-if="stage === 'header'" class="band" :style="place(stage, cell)">
+          <span class="kind">{{ texts.stages.idea }}</span>
+          <button
+            v-if="cell.kind === 'node'"
+            type="button"
+            class="node header"
+            :class="{ faint: faint(cell.node.id), picked: selected === cell.node.id, fog: unexplored(cell.node) }"
+            :data-id="cell.node.id"
+            :tabindex="tabStop === cell.node.id ? 0 : -1"
+            :aria-label="label(cell.node)"
+            :aria-pressed="selected === cell.node.id"
+            @click="selected = selected === cell.node.id ? undefined : cell.node.id"
+            @focus="focused = cell.node.id"
+          >
+            <span class="name">{{ cell.node.title }}</span>
+            <span class="facts">{{ word(cell.node) }}</span>
+          </button>
+          <span v-else-if="cell.kind === 'lane'" class="lane-title">{{ cell.title }}</span>
+        </div>
         <button
-          v-if="cell.kind === 'node'"
+          v-else-if="cell.kind === 'node'"
           type="button"
           class="node"
-          :class="[cell.node.stage, statusTone(cell.node), { header: stage === 'header' }, { faint: faint(cell.node.id), picked: selected === cell.node.id, stale: cell.node.stage === 'pr' && cell.node.stale, fog: cell.node.stage === 'idea' && !index.features.some((f) => f.ideas.includes(cell.node.id)) }]"
+          :class="[cell.node.stage, tone(cell.node), { faint: faint(cell.node.id), picked: selected === cell.node.id, stale: cell.node.stage === 'pr' && cell.node.stale, fog: unexplored(cell.node) }]"
           :style="{ ...place(stage, cell), '--depth': cell.depth }"
           :data-id="cell.node.id"
           :tabindex="tabStop === cell.node.id ? 0 : -1"
@@ -148,14 +196,16 @@ watch(selected, (id) => {
           @focus="focused = cell.node.id"
         >
           <span class="name">
-            <span v-if="cell.node.stage === 'ticket'" class="number">#{{ cell.node.number }}</span>
-            <span v-if="cell.node.stage === 'pr'" class="number">#{{ cell.node.number }}</span>
-            <span v-if="cell.node.stage === 'session' && cell.node.from" class="from">↳</span>
-            {{ cell.node.title }}
+            <span v-if="cell.node.stage === 'ticket' || cell.node.stage === 'pr'" class="number">#{{ cell.node.number }}</span>
+            <span v-if="cell.node.stage === 'session' && cell.node.from" class="from" aria-hidden="true">↳</span>
+            <template v-if="cell.node.stage === 'worktree'">
+              <template v-for="(part, i) in branchParts(cell.node.title)" :key="i"><span class="part">{{ part }}</span><wbr /></template>
+            </template>
+            <template v-else>{{ cell.node.title }}</template>
           </span>
           <span class="facts">
             <span v-if="word(cell.node)" class="status-label">
-              <span v-if="statusTone(cell.node)" class="status-dot" />{{ word(cell.node) }}
+              <span v-if="tone(cell.node)" class="status-dot" />{{ word(cell.node) }}
             </span>
             <template v-if="cell.node.stage === 'session'">
               <span>{{ texts.provider[cell.node.provider] }}</span>
@@ -172,24 +222,17 @@ watch(selected, (id) => {
         </div>
         <div v-else-if="cell.kind === 'summary'" class="summary" :style="place(stage, cell)">
           <span>{{ texts.summary.tickets(summary(cell.feature.id).tickets) }}</span>
-          <span>{{ texts.summary.sessions(summary(cell.feature.id).sessions.length) }}</span>
+          <span v-if="summary(cell.feature.id).sessions.length">{{ texts.summary.sessions(summary(cell.feature.id).sessions.length) }}</span>
           <span v-if="summary(cell.feature.id).prs">{{ texts.summary.prs(summary(cell.feature.id).prs) }}</span>
-          <span
-            v-for="status in (['needs-you', 'running'] as const)"
-            v-show="summary(cell.feature.id).sessions.some((s) => s.status === status)"
-            :key="status"
-            class="status-label"
-            :class="`status-${status}`"
-            ><span class="status-dot" />{{ summary(cell.feature.id).sessions.filter((s) => s.status === status).length }}
-            {{ countWord(status, summary(cell.feature.id).sessions.filter((s) => s.status === status).length) }}</span
+          <span v-if="running(cell.feature.id)" class="status-label status-running"
+            ><span class="status-dot" />{{ running(cell.feature.id) }} {{ m().status.sessionCount.running(running(cell.feature.id)) }}</span
           >
           <span v-if="folded[cell.feature.id]">{{ texts.folded(folded[cell.feature.id] ?? 0) }}</span>
         </div>
         <div v-else-if="cell.kind === 'more'" class="folded more" :style="place(stage, cell)">
-          <span v-if="cell.hidden">{{ texts.more(cell.hidden) }}</span>
-          <span v-if="cell.ended">{{ texts.endedSessions(cell.ended) }}</span>
+          {{ [cell.hidden ? texts.more(cell.hidden) : '', cell.ended ? texts.endedSessions(cell.ended) : ''].filter(Boolean).join(' · ') }}
         </div>
-        <div v-else-if="cell.kind === 'lane'" class="lane-title" :class="{ header: stage === 'header' }" :style="place(stage, cell)">{{ cell.title }}</div>
+        <div v-else-if="cell.kind === 'lane'" class="lane-title" :style="place(stage, cell)">{{ cell.title }}</div>
       </template>
     </div>
   </div>
@@ -197,13 +240,21 @@ watch(selected, (id) => {
 
 <style scoped>
 .map-grid {
+  /* Höhe der Spaltenköpfe und, in Nah, des Kopfs der Bahn: so weit halten stehende Karten Abstand nach oben. */
+  --head: 30px;
+  --band: 38px;
+  --stick: var(--head);
   position: relative;
   display: grid;
   grid-auto-rows: minmax(2.75rem, auto);
   column-gap: 22px;
   row-gap: 6px;
   min-width: min-content;
-  padding-bottom: 120px;
+  padding-bottom: var(--overview-space, 24px);
+}
+
+.map-grid.in {
+  --stick: calc(var(--head) + var(--band));
 }
 
 .map-cells {
@@ -213,11 +264,12 @@ watch(selected, (id) => {
 .stage-head {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 4;
   grid-row: 1;
+  height: var(--head);
   padding: 6px 0;
   color: var(--muted);
-  font-size: var(--text-small);
+  font-size: var(--text-m);
   background: var(--base);
   border-bottom: 1px solid var(--line);
 }
@@ -226,6 +278,10 @@ watch(selected, (id) => {
   border-top: 1px solid var(--line);
   margin-top: -3px;
   pointer-events: none;
+}
+
+.lane.first {
+  border-top: 0;
 }
 
 .edges {
@@ -241,6 +297,43 @@ watch(selected, (id) => {
   fill: none;
   stroke: var(--line-accent);
   stroke-width: 1.5;
+}
+
+/* Kopf der Bahn in Nah: ein Band über alle Spalten, kein Kasten; bleibt oben stehen, solange die Bahn zu sehen ist. */
+.band {
+  position: sticky;
+  top: var(--head);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  align-self: start;
+  gap: 10px;
+  min-width: 0;
+  height: var(--band);
+  padding-top: 8px;
+  background: var(--base);
+}
+
+.band .kind {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-m);
+}
+
+.band .node {
+  align-self: center;
+}
+
+.band .node,
+.band .name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.band .facts {
+  flex: none;
 }
 
 .node {
@@ -266,13 +359,13 @@ watch(selected, (id) => {
   border-color: var(--line-hover);
 }
 
-.node.picked {
-  background: var(--selected);
-  border-color: var(--line-accent);
-}
-
-.node.status-needs-you {
-  border-color: var(--amber-line);
+/* Was einen Bereich trägt, bleibt beim Bildlauf oben in diesem Bereich stehen. */
+.node.idea,
+.node.feature,
+.node.ticket {
+  position: sticky;
+  top: calc(var(--stick) + 4px);
+  z-index: 2;
 }
 
 .node.idea,
@@ -280,21 +373,66 @@ watch(selected, (id) => {
   font-weight: 600;
 }
 
-/* Nah: die Idee als Kopf ihrer Bahn, eine Zeile, Name und Status nebeneinander. */
-.node.header,
-.lane-title.header {
+/* Eine Form je Art: Ticket eckiger, Session runder, Worktree ohne Fläche mit Branch in Mono, Pull Request mit Nummer. */
+.node.ticket,
+.node.pr {
+  border-radius: var(--radius-s);
+}
+
+.node.session {
+  border-radius: var(--radius-l);
+}
+
+.node.worktree {
+  background: transparent;
+}
+
+.node.worktree .name {
+  font-family: var(--mono);
+  font-size: var(--text-m);
+}
+
+.part {
+  white-space: nowrap;
+}
+
+.node.picked {
+  background: var(--selected);
+  border-color: var(--line-accent);
+}
+
+.node.status-needs-you,
+.node.picked.status-needs-you {
+  border-color: var(--amber-line-strong);
+}
+
+.node.header {
   flex-direction: row;
   align-items: baseline;
   gap: 12px;
-  justify-self: start;
-  margin-top: 8px;
+  padding: 2px 6px;
+  font-weight: 700;
+  background: transparent;
+  border-color: transparent;
 }
 
-/* Unerkundet: Ideen ohne Feature und erledigte oder verworfene Ideen, gestrichelt und leiser. */
+.node.header:hover {
+  border-color: var(--line-hover);
+}
+
+.node.header.picked {
+  background: var(--selected);
+}
+
+/* Unerkundet: eine Idee ohne Feature, gestrichelt und leiser (Entscheidung 22). */
 .node.fog {
   color: var(--muted);
   background: transparent;
   border-style: dashed;
+}
+
+.node.header.fog {
+  border-color: var(--line);
 }
 
 /* Alte Daten (Stand vor der letzten Abfrage): leiser, mit Uhrzeit als Wort. */
@@ -304,7 +442,12 @@ watch(selected, (id) => {
 }
 
 .node.faint {
-  opacity: 0.35;
+  opacity: 0.6;
+}
+
+/* Was dich braucht, bleibt auch neben einer Auswahl lesbar. */
+.node.faint.status-needs-you {
+  opacity: 0.9;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -314,7 +457,7 @@ watch(selected, (id) => {
 }
 
 .name {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .number,
@@ -324,12 +467,17 @@ watch(selected, (id) => {
   font-weight: 400;
 }
 
+.number {
+  font-family: var(--mono);
+  font-size: var(--text-m);
+}
+
 .facts {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 10px;
   color: var(--muted);
-  font-size: var(--text-small);
+  font-size: var(--text-m);
   font-weight: 400;
 }
 
@@ -346,10 +494,13 @@ watch(selected, (id) => {
   color: var(--muted);
 }
 
+.band .lane-title {
+  padding: 2px 6px;
+  font-weight: 700;
+}
+
 .more {
-  display: flex;
-  gap: 10px;
-  font-size: var(--text-small);
+  font-size: var(--text-m);
 }
 
 .dropped {
@@ -370,6 +521,6 @@ watch(selected, (id) => {
   gap: 2px 12px;
   padding: 6px 0;
   color: var(--muted);
-  font-size: var(--text-small);
+  font-size: var(--text-m);
 }
 </style>

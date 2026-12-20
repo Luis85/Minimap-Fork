@@ -1,156 +1,175 @@
 <script setup lang="ts">
-// Die Übersicht unten rechts (projektkarte/03), die Minimap der Karte: je Bahn ein Balken nach ihrer Höhe, mit
-// „n braucht dich“ als Wort, und das Sichtfenster des Bildlaufs als Rahmen. Ein Klick auf eine Bahn springt dorthin,
-// ohne Schwenk. Fest an ihrem Platz, immer nach Norden; keine Bewegung außer dem Rahmen.
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+// Die Übersicht unten links (projektkarte/04, Entscheidung 21), die Minimap der Karte: je Bahn ein Balken, mit
+// „n braucht dich“ als Wort, und das Sichtfenster des Bildlaufs als getönte Fläche hinter den Namen. Das Fenster folgt
+// den gemessenen Bahnen, nicht einem Bruchteil der Höhe, und steht darum auch unter Last auf der richtigen Bahn. Ein
+// Klick springt ohne Schwenk. Passt die ganze Karte in die Sicht, bleibt die Übersicht weg.
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { m } from '@src/renderer/src/composables/use-i18n'
 import type { Index, Layout } from './karte'
 import type { MapTexts } from './texte'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 
 const props = defineProps<{ index: Index; layout: Layout; scroller: HTMLElement | undefined; texts: MapTexts }>()
-const view = ref({ top: 0, height: 1 })
+/** Platz, den die Karte unten frei halten muss, damit ihre letzte Zeile nicht unter der Übersicht bleibt. */
+const emit = defineEmits<{ space: [px: number] }>()
+const frame = ref({ top: 0, height: 0 })
+const fits = ref(true)
 /** Ausgeblendet oder nicht; in der App gemerkt je Ordner (Entscheidung 21), hier nur für die Sitzung. */
 const hidden = ref(false)
+const nav = ref<HTMLElement>()
+const bars = ref<HTMLElement[]>([])
 
 const titleOf = (id: string): string => props.index.byId.get(id)?.title ?? props.texts.withoutIdea
-const total = computed(() => Math.max(props.layout.rows, 1))
+const shown = computed(() => !fits.value && !hidden.value)
+
+/** Oben und unten jeder Bahn im Inhalt der Karte, aus ihren Linien im Raster. */
+function laneBoxes(el: HTMLElement): { top: number; bottom: number }[] {
+  const base = el.getBoundingClientRect().top - el.scrollTop
+  return [...el.querySelectorAll<HTMLElement>('.map-grid > .lane')].map((lane) => {
+    const box = lane.getBoundingClientRect()
+    return { top: box.top - base, bottom: box.bottom - base }
+  })
+}
+
+/** Ein Punkt im Inhalt auf die Balken abgebildet: in seiner Bahn anteilig, davor und danach am Rand. */
+function toBars(y: number, lanes: { top: number; bottom: number }[]): number {
+  const found = lanes.findIndex((lane) => y < lane.bottom)
+  const at = found === -1 ? lanes.length - 1 : found
+  const lane = lanes[at]
+  const bar = bars.value[at]
+  if (!lane || !bar) return 0
+  const share = Math.min(Math.max((y - lane.top) / Math.max(lane.bottom - lane.top, 1), 0), 1)
+  return bar.offsetTop + share * bar.offsetHeight
+}
 
 function measure(): void {
   const el = props.scroller
-  if (!el || !el.scrollHeight) return
-  view.value = { top: el.scrollTop / el.scrollHeight, height: Math.min(el.clientHeight / el.scrollHeight, 1) }
-}
-
-function jump(row: number): void {
-  const el = props.scroller
   if (!el) return
-  el.scrollTop = Math.max(0, (row / total.value) * el.scrollHeight - 8)
+  fits.value = el.scrollHeight <= el.clientHeight + 4
+  emit('space', shown.value ? (nav.value?.offsetHeight ?? 0) + 28 : 24)
+  const lanes = laneBoxes(el)
+  if (!lanes.length || !bars.value.length) return
+  const top = toBars(el.scrollTop, lanes)
+  frame.value = { top, height: Math.max(toBars(el.scrollTop + el.clientHeight, lanes) - top, 6) }
 }
 
+function jump(at: number): void {
+  const el = props.scroller
+  const lane = el && laneBoxes(el)[at]
+  if (el && lane) el.scrollTop = Math.max(0, lane.top - 8)
+}
+
+const later = (): void => void nextTick(() => requestAnimationFrame(measure))
+const resize = new ResizeObserver(later)
 watch(
   () => props.scroller,
   (el, old) => {
     old?.removeEventListener('scroll', measure)
+    if (old) resize.unobserve(old)
     el?.addEventListener('scroll', measure, { passive: true })
-    measure()
+    if (el) resize.observe(el)
+    later()
   },
   { immediate: true }
 )
-watch(() => props.layout, () => requestAnimationFrame(measure))
-onBeforeUnmount(() => props.scroller?.removeEventListener('scroll', measure))
+watch(() => [props.layout, hidden.value, fits.value], later)
+onBeforeUnmount(() => {
+  props.scroller?.removeEventListener('scroll', measure)
+  resize.disconnect()
+})
 </script>
 
 <template>
-  <button
-    v-if="hidden"
-    type="button"
-    class="icon-button overview-toggle"
-    :aria-label="texts.showOverview"
-    :title="texts.showOverview"
-    @click="hidden = false"
-  >
-    <AppIcon name="layers" class="small" />
-  </button>
-  <nav v-else class="map-overview" :aria-label="texts.overview" :style="{ '--lanes': layout.lanes.length }">
-    <button
-      type="button"
-      class="icon-button hide"
-      :aria-label="texts.hideOverview"
-      :title="texts.hideOverview"
-      @click="hidden = true"
-    >
-      <AppIcon name="close" class="small" />
+  <template v-if="!fits">
+    <button v-if="hidden" type="button" class="icon-button overview-toggle" :aria-label="texts.showOverview" @click="hidden = false">
+      <AppIcon name="layers" class="small" />
     </button>
-    <div class="lanes">
-      <button
-        v-for="lane in layout.lanes"
-        :key="lane.id"
-        type="button"
-        class="lane"
-        :style="{ flexGrow: lane.span }"
-        @click="jump(lane.row)"
-      >
-        <span class="truncate">{{ titleOf(lane.id) }}</span>
-        <span v-if="lane.needsYou" class="status-label status-needs-you"
-          ><span class="status-dot" />{{ lane.needsYou }} {{ m().status.sessionCount['needs-you'](lane.needsYou) }}</span
+    <nav v-else ref="nav" class="map-overview" :aria-label="texts.overview">
+      <div class="lanes">
+        <div class="window" aria-hidden="true" :style="{ top: `${frame.top}px`, height: `${frame.height}px` }" />
+        <button
+          v-for="(lane, at) in layout.lanes"
+          :key="lane.id"
+          ref="bars"
+          type="button"
+          class="lane"
+          :style="{ flexGrow: lane.span }"
+          @click="jump(at)"
         >
-        <span v-else-if="lane.running" class="status-label status-running"
-          ><span class="status-dot" />{{ lane.running }} {{ m().status.sessionCount.running(lane.running) }}</span
-        >
+          <span class="truncate">{{ titleOf(lane.id) }}</span>
+          <span v-if="lane.needsYou" class="status-label status-needs-you"
+            ><span class="status-dot" />{{ lane.needsYou }} {{ m().status.sessionCount['needs-you'](lane.needsYou) }}</span
+          >
+          <span v-else-if="lane.running" class="status-label status-running"
+            ><span class="status-dot" />{{ lane.running }} {{ m().status.sessionCount.running(lane.running) }}</span
+          >
+        </button>
+      </div>
+      <button type="button" class="icon-button hide" :aria-label="texts.hideOverview" @click="hidden = true">
+        <AppIcon name="close" class="small" />
       </button>
-      <div class="window" aria-hidden="true" :style="{ top: `${view.top * 100}%`, height: `${view.height * 100}%` }" />
-    </div>
-  </nav>
+    </nav>
+  </template>
 </template>
 
 <style scoped>
-.map-overview {
+.map-overview,
+.overview-toggle {
   position: absolute;
   inset-block-end: 14px;
   inset-inline-start: 14px;
-  z-index: 3;
-  width: 220px;
-  height: clamp(110px, calc(var(--lanes) * 20px), 220px);
-  padding: 6px;
+  z-index: 5;
   background: var(--sidebar);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-m);
 }
 
-.overview-toggle {
-  position: absolute;
-  inset-block-end: 14px;
-  inset-inline-start: 14px;
-  z-index: 3;
-  background: var(--sidebar);
-  border: 1px solid var(--line-strong);
-}
-
-.hide {
-  position: absolute;
-  inset-block-start: -11px;
-  inset-inline-end: -11px;
-  z-index: 1;
-  width: 22px;
-  height: 22px;
-  background: var(--sidebar);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-round);
+.map-overview {
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  width: 248px;
+  padding: 4px;
 }
 
 .lanes {
   position: relative;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 2px;
-  height: 100%;
+  min-width: 0;
+  max-height: 220px;
   overflow: hidden;
 }
 
 .lane {
+  position: relative;
   display: flex;
   flex-basis: 0;
-  align-items: flex-start;
+  flex-shrink: 0;
+  align-items: center;
   justify-content: space-between;
   gap: 6px;
-  flex-shrink: 0;
-  min-height: 16px;
-  padding: 0 5px;
+  min-height: 22px;
+  padding: 0 6px;
   overflow: hidden;
   color: var(--muted);
   font: inherit;
-  font-size: var(--text-small);
-  line-height: 1.2;
+  font-size: var(--text-s);
   text-align: start;
-  background: var(--surface);
+  background: transparent;
   border: 0;
   border-radius: var(--radius-s);
   cursor: pointer;
 }
 
+.lane + .lane {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+
 .lane:hover {
-  background: var(--hover);
+  color: var(--text);
 }
 
 .lane .status-label {
@@ -158,11 +177,18 @@ onBeforeUnmount(() => props.scroller?.removeEventListener('scroll', measure))
   white-space: nowrap;
 }
 
+/* Das Sichtfenster: eine getönte Fläche hinter den Namen, kein Rahmen, der durch die Schrift läuft. */
 .window {
   position: absolute;
-  inset-inline: -3px;
-  border: 1px solid var(--line-accent);
+  inset-inline: 0;
+  background: var(--selected);
   border-radius: var(--radius-s);
   pointer-events: none;
+}
+
+.hide {
+  flex: none;
+  width: 24px;
+  height: 24px;
 }
 </style>

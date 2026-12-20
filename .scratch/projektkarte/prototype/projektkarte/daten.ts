@@ -122,7 +122,7 @@ export function sampleMap(longNames = false): MapData {
     nodes: [
       idea('ideen/01', long('Projekt als Karte sehen'), 'pursued'),
       idea('ideen/02', 'Agenten von außen steuern', 'pursued'),
-      idea('ideen/03', 'Kosten je Ticket sehen', 'done'),
+      idea('ideen/03', 'Kosten je Ticket sehen', 'pursued'),
       idea('ideen/04', 'Sessions vorlesen lassen', 'open'),
       idea('ideen/05', 'Tabs statt Felder', 'dropped'),
       feature('projektkarte', long('Projektkarte'), ['ideen/01'], 'agentic-development'),

@@ -6,6 +6,7 @@ import { computed, nextTick, ref } from 'vue'
 import type { MapData, MapNode, SessionNode, SessionStatus } from './daten'
 import { lanesOf, sessionTree, statusTone, statusWord, type Index } from './karte'
 import type { MapTexts } from './texte'
+import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 
 const props = defineProps<{ index: Index; data: MapData; texts: MapTexts; sessionWord: (status: SessionStatus) => string }>()
 const selected = defineModel<string | undefined>('selected')
@@ -55,7 +56,8 @@ const rows = computed<Row[]>(() => {
 })
 
 const tabStop = computed(() => focused.value ?? selected.value ?? rows.value[0]?.id)
-const word = (node: MapNode | undefined): string => (node ? statusWord(node, props.texts, props.sessionWord) : '')
+const word = (node: MapNode | undefined): string => (node ? statusWord(node, props.texts, props.sessionWord, props.index) : '')
+const tone = (node: MapNode | undefined): string | undefined => (node ? statusTone(node, props.index) : undefined)
 const worktreeOf = (session: SessionNode) => props.index.worktreeOf.get(session.id)
 const prOf = (session: SessionNode) => {
   const worktree = worktreeOf(session)
@@ -130,18 +132,22 @@ function onKey(event: KeyboardEvent): void {
             :aria-hidden="true"
             @click.stop="toggle(row.id, collapsed.has(row.id))"
           >
-            {{ collapsed.has(row.id) ? '▸' : '▾' }}
+            <AppIcon :name="collapsed.has(row.id) ? 'right' : 'down'" class="small" />
           </button>
           <span v-else class="twist" />
+          <span v-if="row.node?.stage === 'session' && row.node.from" class="from" aria-hidden="true">↳</span>
           <span>{{ row.title }}</span>
+          <span v-if="row.node?.stage === 'session' && row.node.from" class="muted">
+            · {{ row.node.from.how === 'fork' ? texts.fork : texts.started }}
+          </span>
           <span v-if="row.node?.stage === 'feature' && data.folded[row.node.id]" class="muted">
             · {{ texts.folded(data.folded[row.node.id] ?? 0) }}
           </span>
         </td>
         <td class="muted">{{ row.node ? texts.stages[row.node.stage] : texts.stages.idea }}</td>
         <td>
-          <span v-if="word(row.node)" class="status-label" :class="row.node && statusTone(row.node)">
-            <span v-if="row.node && statusTone(row.node)" class="status-dot" />{{ word(row.node) }}
+          <span v-if="word(row.node)" class="status-label" :class="tone(row.node)">
+            <span v-if="tone(row.node)" class="status-dot" />{{ word(row.node) }}
           </span>
         </td>
         <td class="muted">
@@ -149,12 +155,12 @@ function onKey(event: KeyboardEvent): void {
             {{ texts.provider[row.node.provider] }}<template v-if="row.node.agent"> · {{ row.node.agent }}</template>
           </template>
         </td>
-        <td class="muted">
+        <td class="muted cut">
           <template v-if="row.node?.stage === 'session' && worktreeOf(row.node)">
             {{ worktreeOf(row.node)?.title }} · {{ word(worktreeOf(row.node)) }}
           </template>
         </td>
-        <td class="muted">
+        <td class="muted cut">
           <template v-if="row.node?.stage === 'session' && prOf(row.node)">
             #{{ prOf(row.node)?.number }} {{ word(prOf(row.node)) }} · {{ texts.asOf(prOf(row.node)?.asOf ?? '') }}
           </template>
@@ -175,7 +181,7 @@ th {
   top: 0;
   padding: 6px;
   color: var(--muted);
-  font-size: var(--text-small);
+  font-size: var(--text-m);
   font-weight: 500;
   text-align: start;
   background: var(--base);
@@ -206,16 +212,16 @@ tr:focus-visible {
 }
 
 .name {
-  display: flex;
   min-width: 18rem;
-  align-items: center;
-  gap: 4px;
   white-space: normal;
 }
 
 .twist {
   flex: none;
+  display: inline-flex;
+  vertical-align: middle;
   width: 16px;
+  margin-inline-end: 4px;
   padding: 0;
   color: var(--muted);
   background: none;
@@ -226,5 +232,16 @@ tr:focus-visible {
 
 .muted {
   color: var(--muted);
+}
+
+.from {
+  margin-inline-end: 4px;
+  color: var(--muted);
+}
+
+.cut {
+  max-width: 15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>

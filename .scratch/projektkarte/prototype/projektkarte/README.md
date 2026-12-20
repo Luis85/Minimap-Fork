@@ -11,7 +11,7 @@ npm run clickdummy:build -- projektkarte/projektkarte   # dist/clickdummy.html, 
 
 | Hash | Was |
 |---|---|
-| `#uebersicht` | Übersicht: Spalten Idee, Feature, Ticket; je Feature Zahlen und „n braucht dich“ |
+| `#uebersicht` | Übersicht: Spalten Idee, Feature, Stand; das Feature trägt „n braucht dich“ oder „n offen“ |
 | `#nah` | Nah: Idee als Kopf ihrer Bahn, Spalten Feature, Ticket, Session, Worktree, Pull Request |
 | `#herkunft` | Nah mit gewählter abgezweigter Codex-Session: Herkunft und Folgen hell, Rest leiser, Linien nur dafür, Details rechts |
 | `#braucht-dich` | Nah, gewählt die erste Session, die dich braucht |
@@ -23,7 +23,8 @@ Randfälle: `&leer`, `&lange-namen`. Last: `&last` (24 Features, eines mit zwöl
 
 - Tab führt in die Karte (ein Tabstopp). Pfeil links: Herkunft, rechts: erste Folge, hoch/runter: in der Spalte. Enter oder Leertaste wählt, Esc hebt auf.
 - `+`/`-` oder die Knöpfe zoomen. `N` oder „n brauchen dich“ springt reihum zur nächsten Session, die dich braucht.
-- Die Übersicht unten links ist die Minimap der Karte: eine Zeile je Bahn (Idee), mit „braucht dich“ oder „läuft“ als Wort; ihr Rahmen ist das Sichtfenster, ein Klick springt ohne Schwenk.
+- Die Übersicht unten links ist die Minimap der Karte: eine Zeile je Bahn (Idee), mit „braucht dich“ oder „läuft“ als Wort; das Sichtfenster ist eine getönte Fläche, gemessen an den Bahnen. Ein Klick springt ohne Schwenk. Passt die Karte in die Sicht, fehlt sie.
+- In Nah bleiben Kopf der Bahn, Feature und Ticket beim Bildlauf oben stehen. Unter 760 px liegen die Details unten.
 - Liste: Pfeile hoch/runter, rechts auf/hinein, links zu/hinaus, Enter wählt. Auswahl gilt in Karte und Liste.
 
 ## Echt und erfunden
@@ -34,4 +35,4 @@ Randfälle: `&leer`, `&lange-namen`. Last: `&last` (24 Features, eines mit zwöl
 
 ## Gesehen und nicht gesehen
 
-Im Browser durchgeklickt: Übersicht, Nah, Herkunft, Liste bei 1211 px. Nicht geprüft: Screenreader, `#last` in der Tiefe, 700 px.
+Im Browser durchgeklickt: Übersicht, Nah, Herkunft, Liste bei 1211 px. Runde 2 mit Playwright gemessen bei 1280 und 700 px, auch `#last` mitten im Bildlauf ([Critique](../../research/projektkarte/critique-runde-1.md)). Nicht geprüft: Screenreader.

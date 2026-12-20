@@ -20,3 +20,4 @@ description: "Clickdummy der Projektkarte: Übersicht, Nah, Herkunft einer Auswa
 ## Comments
 
 - 2026-12-20: Runde 1 gebaut, [prototype/projektkarte/](../prototype/projektkarte/README.md).
+- 2026-12-20: Runde 2 nach Critique mit zwei Agenten (20/32 Heuristiken), Verbesserung und Feinschliff; vorher und nachher in [research/projektkarte/critique-runde-1.md](../research/projektkarte/critique-runde-1.md).

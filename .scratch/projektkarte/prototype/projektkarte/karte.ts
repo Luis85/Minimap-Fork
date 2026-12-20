@@ -251,13 +251,28 @@ function childrenOf(index: Index, node: MapNode): MapNode[] {
   }
 }
 
+/** Ein Feature: „n braucht dich“, sonst die offenen Tickets, sonst erledigt. */
+export function featureState(index: Index, feature: string): { needsYou: number; open: number } {
+  const { sessions } = featureSummary(index, feature)
+  const open = (index.ticketsOf.get(feature) ?? []).filter((ticket) => ticket.column !== 'closed').length
+  return { needsYou: sessions.filter((session) => session.status === 'needs-you').length, open }
+}
+
 /** Der Status als Wort, für jede Art; eine Session mit den Wörtern des Glossars. */
-export function statusWord(node: MapNode, texts: MapTexts, sessionWord: (status: SessionStatus) => string): string {
+export function statusWord(
+  node: MapNode,
+  texts: MapTexts,
+  sessionWord: (status: SessionStatus) => string,
+  index?: Index | undefined
+): string {
   switch (node.stage) {
     case 'idea':
       return texts.idea[node.status]
-    case 'feature':
-      return ''
+    case 'feature': {
+      if (!index) return ''
+      const { needsYou, open } = featureState(index, node.id)
+      return needsYou ? texts.needsYou(needsYou) : open ? texts.openTickets(open) : texts.done
+    }
     case 'ticket':
       return texts.column[node.column]
     case 'session':
@@ -269,9 +284,10 @@ export function statusWord(node: MapNode, texts: MapTexts, sessionWord: (status:
   }
 }
 
-/** Die Statusklasse für Punkt und Ton: nur Sessions und rote CI tragen eine Farbe des Status. */
-export function statusTone(node: MapNode): string | undefined {
+/** Die Statusklasse für Punkt und Ton: Sessions, Features mit wartender Session und rote CI tragen eine Farbe. */
+export function statusTone(node: MapNode, index?: Index | undefined): string | undefined {
   if (node.stage === 'session') return `status-${node.status}`
+  if (node.stage === 'feature' && index && featureState(index, node.id).needsYou) return 'status-needs-you'
   if (node.stage === 'pr' && node.state === 'ci-red') return 'status-failed'
   return undefined
 }
@@ -283,7 +299,7 @@ export function spokenLabel(
   texts: MapTexts,
   sessionWord: (status: SessionStatus) => string
 ): string {
-  const parts = [texts.stages[node.stage], node.title, statusWord(node, texts, sessionWord)]
+  const parts = [texts.stages[node.stage], node.title, statusWord(node, texts, sessionWord, index)]
   if (node.stage === 'session') {
     parts.push(texts.provider[node.provider])
     const from = node.from && index.byId.get(node.from.session)

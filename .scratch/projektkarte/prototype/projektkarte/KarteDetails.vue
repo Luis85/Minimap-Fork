@@ -12,7 +12,8 @@ const props = defineProps<{ index: Index; texts: MapTexts; sessionWord: (status:
 const selected = defineModel<string | undefined>('selected')
 const node = computed(() => (selected.value ? props.index.byId.get(selected.value) : undefined))
 const lines = computed(() => (selected.value ? lineage(props.index, selected.value) : { origin: [], result: [] }))
-const word = (item: MapNode): string => statusWord(item, props.texts, props.sessionWord)
+const word = (item: MapNode): string => statusWord(item, props.texts, props.sessionWord, props.index)
+const tone = (item: MapNode): string | undefined => statusTone(item, props.index)
 </script>
 
 <template>
@@ -25,8 +26,8 @@ const word = (item: MapNode): string => statusWord(item, props.texts, props.sess
     </div>
     <h2>{{ node.title }}</h2>
     <p class="facts">
-      <span v-if="word(node)" class="status-label" :class="statusTone(node)">
-        <span v-if="statusTone(node)" class="status-dot" />{{ word(node) }}
+      <span v-if="word(node)" class="status-label" :class="tone(node)">
+        <span v-if="tone(node)" class="status-dot" />{{ word(node) }}
       </span>
       <span v-if="node.stage === 'session'">{{ texts.provider[node.provider] }}</span>
       <span v-if="node.stage === 'session' && node.agent">{{ node.agent }}</span>
@@ -40,8 +41,8 @@ const word = (item: MapNode): string => statusWord(item, props.texts, props.sess
           <button type="button" class="text-button" @click="selected = item.id">
             <span class="kind">{{ texts.stages[item.stage] }}</span>
             <span class="truncate">{{ item.title }}</span>
-            <span v-if="word(item)" class="status-label" :class="statusTone(item)">
-              <span v-if="statusTone(item)" class="status-dot" />{{ word(item) }}
+            <span v-if="word(item)" class="status-label" :class="tone(item)">
+              <span v-if="tone(item)" class="status-dot" />{{ word(item) }}
             </span>
           </button>
         </li>
@@ -71,19 +72,19 @@ const word = (item: MapNode): string => statusWord(item, props.texts, props.sess
 .kind {
   flex: none;
   color: var(--muted);
-  font-size: var(--text-small);
+  font-size: var(--text-m);
 }
 
 h2 {
   margin: 0;
-  font-size: var(--text-large);
+  font-size: var(--text-l);
   overflow-wrap: anywhere;
 }
 
 h3 {
   margin: 8px 0 4px;
   color: var(--muted);
-  font-size: var(--text-small);
+  font-size: var(--text-m);
   font-weight: 500;
 }
 
@@ -118,16 +119,21 @@ li .status-label {
   flex: none;
   margin-inline-start: auto;
   color: var(--muted);
-  font-size: var(--text-small);
+  font-size: var(--text-m);
 }
 
+/* Schmal: die Details unten über die ganze Breite, damit der gewählte Knoten darüber sichtbar bleibt. */
 @container (max-width: 760px) {
   .map-details {
     position: absolute;
-    inset-block: 0;
-    inset-inline-end: 0;
-    z-index: 3;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 6;
+    width: auto;
+    max-height: 42%;
     background: var(--sidebar);
+    border-inline-start: 0;
+    border-top: 1px solid var(--line-strong);
   }
 }
 </style>
