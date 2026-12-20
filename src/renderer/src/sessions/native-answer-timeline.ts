@@ -1,7 +1,14 @@
-import type { NativeAnswer } from '../../../shared/sessions/native-answer'
+import * as v from 'valibot'
+import { nativeAnswer } from '../../../shared/sessions/native-answer'
 
+const answerRow = v.object({
+  ...nativeAnswer.entries,
+  id: v.string(),
+  kind: v.literal('assistant'),
+  cwd: v.optional(v.string())
+})
 /** Eine Antwort als Zeile der Zeitleiste (native-agent-sessions/57): Text und Zustand stehen in der Zeile selbst. */
-export type AnswerRow = NativeAnswer & { id: string; kind: 'assistant'; cwd?: string | undefined }
+export type AnswerRow = v.InferOutput<typeof answerRow>
 
 /**
  * Schreibt Textfragmente in die offene Antwort. Jedes Fragment ersetzt ihre Zeile durch eine mit längerem Text, das
@@ -9,7 +16,11 @@ export type AnswerRow = NativeAnswer & { id: string; kind: 'assistant'; cwd?: st
  */
 export function createAnswerPlacement<Row>(rows: (Row | AnswerRow)[]) {
   let open: number | undefined
-  const current = () => (open === undefined ? undefined : (rows[open] as AnswerRow | undefined))
+  /** Die offene Antwort; steht an ihrer Stelle keine Antwort mehr, beginnt das nächste Fragment eine neue. */
+  function current(): AnswerRow | undefined {
+    const row = open === undefined ? undefined : rows[open]
+    return v.is(answerRow, row) ? row : undefined
+  }
   return {
     /** Hängt Text an die offene Antwort oder beginnt mit `id` eine neue. */
     write(id: string, text: string) {

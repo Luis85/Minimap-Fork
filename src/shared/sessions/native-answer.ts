@@ -5,4 +5,3 @@ import * as v from 'valibot'
  * schreibt. Die Zeile der Zeitleiste trägt beides selbst; daneben gibt es keinen zweiten Stand.
  */
 export const nativeAnswer = v.object({ text: v.string(), state: v.picklist(['streaming', 'done']) })
-export type NativeAnswer = v.InferOutput<typeof nativeAnswer>

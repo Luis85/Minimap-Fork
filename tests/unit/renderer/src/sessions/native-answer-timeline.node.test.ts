@@ -53,4 +53,17 @@ describe('Antworten in der Zeitleiste', () => {
     answers.write('a3', 'Neu')
     expect(rows.at(-1)).toEqual({ id: 'a3', kind: 'assistant', text: 'Neu', state: 'streaming' })
   })
+
+  it('beginnt eine neue Antwort, wenn an der Stelle der offenen keine Antwort mehr steht', () => {
+    const rows: (AnswerRow | Other)[] = []
+    const answers = createAnswerPlacement(rows)
+    answers.write('a1', 'Eins')
+    rows.length = 0
+    rows.push({ id: 'e1', kind: 'event' })
+    answers.write('a2', 'Zwei')
+    expect(rows).toEqual([
+      { id: 'e1', kind: 'event' },
+      { id: 'a2', kind: 'assistant', text: 'Zwei', state: 'streaming' }
+    ])
+  })
 })
