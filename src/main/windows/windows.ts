@@ -62,6 +62,8 @@ export interface WindowParts {
   hidesOnClose: CloseHidesParts['hidesOnClose']
   /** Ob der Hinweis beim ersten Verbergen schon kam; gemerkt in den Einstellungen. */
   closeHint: CloseHidesParts['closeHint']
+  /** Ein Fenster bekam den Fokus; die Ansicht merkt sich so das zuletzt fokussierte je Umgebung (agenten-zugriff/05). */
+  onFocus?(page: WindowConnection): void
 }
 
 export function createWindows(
@@ -81,7 +83,8 @@ export function createWindows(
     onEnvironmentOpen,
     events,
     hidesOnClose,
-    closeHint
+    closeHint,
+    onFocus
   }: WindowParts
 ) {
   // Titel und Zahl „braucht dich“ je Fenster gehören zu diesen Fenstern, nicht zum Modul.
@@ -175,7 +178,10 @@ export function createWindows(
       titles.forgetTitle(pageId)
       log.info('window.close', { window: pageId })
     })
-    window.on('focus', () => (lastUsed = window))
+    window.on('focus', () => {
+      lastUsed = window
+      onFocus?.(window.page)
+    })
     window.on('closed', () => {
       if (lastUsed === window) lastUsed = undefined
     })
@@ -293,6 +299,12 @@ export function createWindows(
     pageShown(pageId) {
       const window = native.ofPage({ pageId })
       return window !== null && window.isVisible() && !window.isMinimized()
+    },
+
+    windowState(pageId) {
+      const window = native.ofPage({ pageId })
+      if (!window) return null
+      return { visible: window.isVisible(), minimized: window.isMinimized(), focused: window.isFocused() }
     },
 
     pages() {

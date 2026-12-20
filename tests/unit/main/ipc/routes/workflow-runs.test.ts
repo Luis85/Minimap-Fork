@@ -49,6 +49,7 @@ function windows() {
     focusedPage: () => sender,
     focusPage: vi.fn(),
     pageShown: () => true,
+    windowState: () => ({ visible: true, minimized: false, focused: true }),
     closePage: vi.fn(),
     setProgress: vi.fn(),
     showAttention: vi.fn()

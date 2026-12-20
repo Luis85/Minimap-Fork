@@ -25,7 +25,10 @@ const forbidden: [string, string, string][] = [
   ['page → Funktion außer diagnostics und lifecycle', 'src/main/page/probe.ts', entry('sessions')],
   // Board und Einrichtung nichts aus dem Explorer (architecture/37)
   ['workflow → explorer', inside('workflow'), entry('explorer')],
-  ['setup → explorer', inside('setup'), entry('explorer')]
+  ['setup → explorer', inside('setup'), entry('explorer')],
+  // Die Ansicht je Fenster (agenten-zugriff/05) kennt nur page
+  ['ipc → Inneres der Ansicht', 'src/main/ipc/routes/probe.ts', inside('view')],
+  ['view → windows', inside('view'), entry('windows')]
 ]
 
 const allowed: [string, string][] = [
@@ -40,6 +43,8 @@ const allowed: [string, string][] = [
   ['src/main/ipc/routes/probe.ts', entry('sessions')],
   ['src/main/app/probe.ts', entry('explorer')],
   ['src/main/index.ts', entry('menu')],
+  [inside('view'), 'src/main/page/connection-scope.ts'],
+  ['src/main/app/probe.ts', entry('view')],
   // Ports, Adapter und shared regelt .fallowrc.jsonc.
   [inside('workflow'), 'src/main/ports/probe.ts'],
   [inside('workflow'), 'src/shared/probe.ts'],

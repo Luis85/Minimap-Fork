@@ -23,6 +23,13 @@ interface EnvironmentPage {
   page: WindowConnection
 }
 
+/** Wie ein Fenster gerade daliegt; ein minimiertes gilt als sichtbar (`AppWindow.isVisible`). */
+export interface WindowState {
+  visible: boolean
+  minimized: boolean
+  focused: boolean
+}
+
 /** Zustimmung zum Schließen. Erst nach allen Rückfragen darf das Fenster Aufträge stoppen. */
 export type ClosePermission = true | { stop(): Promise<void | boolean> }
 
@@ -42,6 +49,11 @@ export interface WindowRegistry {
    * (app-rahmen/79) bleibt sie für die Page Visibility API immer sichtbar.
    */
   pageShown(pageId: number): boolean
+  /**
+   * Die Lage des Fensters der Seite, roh: verborgen (Tray), minimiert, mit Fokus (agenten-zugriff/05).
+   * `null`, wenn es nicht offen ist.
+   */
+  windowState(pageId: number): WindowState | null
   /** Die Seiten aller offenen Fenster. */
   pages(): WindowConnection[]
   /** Die Seiten der offenen Umgebungs-Fenster, mit ihrer Umgebung. */
