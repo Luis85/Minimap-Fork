@@ -25,4 +25,12 @@
 
 ## Comments
 
-**20. Dezember 2026, lokal:** Typprüfung (Oberfläche, Hauptprozess, Skripte, E2E) und oxlint bestanden; ESLint der neuen Dateien ohne Befund; `quality:change` ohne Befund in 40 Dateien. Unit-Tests der berührten Bereiche (IPC, Vertrag, Kataloge, Einstellungen, ENVIRONMENT.md) 2771 bestanden; rot war nur `extension-trust` (Datei-Link unter Windows ohne Entwicklermodus, `EPERM`, auch auf `main`), jetzt mit Ordner-Verweis (Junction unter Windows) grün. Die Kriterien hake ich nach der grünen CI ab.
+**20. Dezember 2026, lokal:** oxlint bestanden; die Typprüfung lief lokal nicht durch (siehe CI unten); ESLint der neuen Dateien ohne Befund; `quality:change` ohne Befund in 40 Dateien. Unit-Tests der berührten Bereiche (IPC, Vertrag, Kataloge, Einstellungen, ENVIRONMENT.md) 2771 bestanden; rot war nur `extension-trust` (Datei-Link unter Windows ohne Entwicklermodus, `EPERM`, auch auf `main`), jetzt mit Ordner-Verweis (Junction unter Windows) grün. Die Kriterien hake ich nach der grünen CI ab.
+
+**20. Dezember 2026, CI-Lauf 50601710028 (`0644667f6`) rot:** Die Schnellprüfung brach in der Typprüfung ab, die übrigen Prüfungen liefen nicht.
+
+```
+tests/unit/renderer/src/components/environment-file/SettingsEnvironmentFile.test.ts(26,67): error TS2339: Property 'fields' does not exist on type 'EnvironmentFileState'.
+```
+
+Behoben in `47e550bfd` (Vorlage mit `satisfies`). Danach lokal: `npm run typecheck` mit Exit 0; Unit-Tests von Einstellungen, ENVIRONMENT.md und `shared` 4040 bestanden. `extension-trust`: Der Datei-Link-Test bleibt, unter Windows übersprungen; ein zweiter Test prüft einen Ordner-Verweis (404) neben einem echten Unterordner (200).
