@@ -15,13 +15,18 @@ const target = { prototypeId: 'pr-01m9fht620fjwa6c2v', source: { kind: 'file' as
 function setUp(environment: AbsolutePath | undefined) {
   const shown = vi.fn()
   const sessionTarget = vi.fn(async () => target)
+  const adopt = vi.fn(async () => ({ reason: 'changed' as const }))
   const harness = routeHarness<Page>((router) => {
     const resultWay = () => ({ kind: 'file' as const, reason: 'not-studio-started' as const })
-    routeStudioDev(router, () => ({ devViews: { shown }, devSources: { sessionTarget }, resultWay }), {
-      environmentOf: () => (environment ? ({ path: environment } as never) : null)
-    })
+    routeStudioDev(
+      router,
+      () => ({ devViews: { shown }, devSources: { sessionTarget }, resultWay, checks: { adopt } }),
+      {
+        environmentOf: () => (environment ? ({ path: environment } as never) : null)
+      }
+    )
   })
-  return { harness, shown, sessionTarget }
+  return { harness, shown, sessionTarget, adopt }
 }
 
 describe('Route studio-dev (agent-driven-interactions/61)', () => {
@@ -45,5 +50,13 @@ describe('Route studio-dev (agent-driven-interactions/61)', () => {
     expect(shown).toHaveBeenCalledWith(page, 'dv-3', 'draft-open')
     await expect(harness.call(studioDev.shown, { view: 'http://x', outcome: 'shown' }, page)).rejects.toThrow()
     expect(shown).toHaveBeenCalledOnce()
+  })
+
+  it('Übernehmen gilt dem Fenster des Absenders und liefert den Grund des Hauptprozesses (agent-driven-interactions/63)', async () => {
+    const page = fakePage(1)
+    const open = setUp(env)
+    const input = { prototypeId: target.prototypeId, version: 2 }
+    expect(await open.harness.call(studioDev.adopt, input, page)).toEqual({ reason: 'changed' })
+    expect(open.adopt).toHaveBeenCalledWith(page, target.prototypeId, 2)
   })
 })

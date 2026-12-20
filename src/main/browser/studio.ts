@@ -323,7 +323,9 @@ export function createBrowserStudio({
     },
     checkTab(tabId) {
       const tab = tabs.get(tabId)
-      return tab?.check ? { owner: tab.owner, guest: tab.guest, source: tab.source } : undefined
+      return tab?.check
+        ? { owner: tab.owner, guest: tab.guest, source: tab.source, prototypeId: tab.prototypeId, root: tab.root }
+        : undefined
     },
     async navigate(owner, tabId, action, allowed) {
       const tab = owned(owner, tabId)

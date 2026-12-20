@@ -30,7 +30,9 @@ const CHECK_TOOLS = {
   check_fill: 'test',
   check_select: 'test',
   check_scroll: 'test',
-  dev_resize: 'test'
+  dev_resize: 'test',
+  // Eine neue Fassung im Prüftab (agent-driven-interactions/63): nur mit „Lesen und testen“.
+  dev_refresh: 'test'
 } as const satisfies Record<string, CheckScope>
 export type CheckTool = keyof typeof CHECK_TOOLS
 export const CHECK_TOOL_NAMES = Object.keys(CHECK_TOOLS) as CheckTool[]
@@ -98,7 +100,9 @@ export const checkInputSchemas = {
     label: v.pipe(v.string(), v.minLength(1), v.maxLength(MAX_OPTION_LABEL))
   }),
   check_scroll: v.strictObject({ ...common, ref, pixels: whole(-MAX_SCROLL_PIXELS, MAX_SCROLL_PIXELS) }),
-  dev_resize: v.strictObject({ ...common, width: whole(RESIZE_WIDTH.min, RESIZE_WIDTH.max) })
+  dev_resize: v.strictObject({ ...common, width: whole(RESIZE_WIDTH.min, RESIZE_WIDTH.max) }),
+  // `expect`: die Fassung, von der der Agent ausgeht; eine andere geprüfte ist ein Versionswechsel.
+  dev_refresh: v.strictObject({ ...common, expect: v.optional(whole(1, 999_999_999)) })
 } satisfies Record<CheckTool, v.GenericSchema>
 export type CheckInput<T extends CheckTool> = v.InferOutput<(typeof checkInputSchemas)[T]>
 
@@ -216,6 +220,19 @@ export const checkToolList = [
       required: ['width'],
       additionalProperties: false
     }
+  },
+  {
+    name: 'dev_refresh',
+    description:
+      'Loads the current source in the check tab as a new version after you edited the files. The user view keeps its version until the user adopts the new one. Old refs end. Needs the scope "read and test".',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ...own,
+        expect: { type: 'integer', minimum: 1, description: 'The checked version you expect before this one.' }
+      },
+      additionalProperties: false
+    }
   }
 ] as const
 
@@ -232,6 +249,8 @@ export interface CheckEvidence {
   origin: string
   at: string
   viewport: ViewportSize
+  /** Die Fassung im Prüftab, in der der Beleg entstand (agent-driven-interactions/63); fehlt bei älteren. */
+  version?: number | undefined
 }
 
 /** So viele Belege merkt sich ein Auftrag höchstens, der jüngste zuletzt. */
@@ -248,7 +267,8 @@ export const checkEvidenceSchema = v.object({
   passed: v.boolean(),
   origin: short(2048),
   at: short(64),
-  viewport: v.object({ width: size, height: size })
+  viewport: v.object({ width: size, height: size }),
+  version: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1)))
 }) satisfies v.GenericSchema<CheckEvidence>
 
 /**

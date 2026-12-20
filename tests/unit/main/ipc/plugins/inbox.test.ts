@@ -143,4 +143,44 @@ describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
       opened?.dispose()
     }
   })
+
+  it('meldet die blockierende Frage eines Autopilot-Laufs aus `decisionWaits` an (Ticket 22, Q94)', async () => {
+    const root = absolutePath('/repo')
+    const { appData, files } = memoryAppData()
+    const stateOf = vi.fn(() => ({
+      runs: [
+        {
+          ticket: '.scratch/f/issues/03.md',
+          start: 500,
+          result: 'running',
+          sessionId: 'session-1',
+          worktree: '/repo/w'
+        }
+      ]
+    }))
+    const given = start({
+      appData,
+      autopilot: { stateOf },
+      agentProvider: { sessions: { listAgents: vi.fn(), backgroundTurns: { stop: vi.fn(), resume: vi.fn() } } },
+      terminals: {
+        withBackgroundLease: (_id: unknown, work: () => Promise<unknown>) => work(),
+        isAttached: () => false
+      },
+      contributions: { workflowDecisions: () => undefined }
+    }).added.get('inbox')
+    const interaction = { id: 'frage-1', purpose: 'decision', mode: 'blocking' }
+    given?.decisionWaits?.({
+      kind: 'waiting',
+      caller: { environmentId: root, principal: 'claude', sessionId: 'session-1' },
+      interaction
+    } as unknown as Parameters<NonNullable<MainContributions['decisionWaits']>>[0])
+    await vi.waitFor(() =>
+      expect(files.get(APP_FILES.autopilotDecisions)).toEqual({
+        [folderKey(root, 'posix')]: [
+          expect.objectContaining({ sessionId: 'session-1', interactionId: 'frage-1', startedAt: 500 })
+        ]
+      })
+    )
+    expect(stateOf).toHaveBeenCalledWith(root)
+  })
 })

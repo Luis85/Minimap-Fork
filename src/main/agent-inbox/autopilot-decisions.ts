@@ -4,6 +4,8 @@
  *
  * - `active`: Gibt es die Entscheidung (Port da, Interaktion bekannt) und endet der Zug der Session (frei), merkt der
  *   Koordinator den Halt vor und stoppt sie (`holding`). Ohne die Entscheidung arbeitet die Session ungestört weiter.
+ *   Bekommt der Agent die Antwort vorher selbst (`answered`, offenes `wait_for_response`), endet der Lauf als
+ *   `delivered`.
  * - `holding` → `waiting`, wenn der Stopp bestätigt ist.
  * - `waiting`: Erst eine Freigabe (`decisionVerdict`, ohne verbrauchte Ergebnisse) setzt den Lauf fort; sie steht vor
  *   dem Prozessstart im Speicher (`resuming`), ein Neustart setzt darum höchstens einmal fort. Ablehnung, Ablauf,
@@ -47,7 +49,7 @@ const sameRun = (left: AutopilotDecisionRun, right: AutopilotDecisionRun) =>
 /** Die Session-Steuerung kennt nur Fragen: derselbe Lauf mit der Freigabe als Antwort. */
 function asQuestion(run: AutopilotDecisionRun, body = ''): AutopilotQuestionRun {
   const { ticket, startedAt, checkout, cwd, sessionId, actor, interactionId, stoppedId, released } = run
-  const phase = run.phase === 'refused' ? 'uncertain' : run.phase
+  const phase = run.phase === 'refused' || run.phase === 'delivered' ? 'uncertain' : run.phase
   const answer = released && { id: released.eventId, body }
   return {
     ticket,
@@ -123,6 +125,26 @@ export function createAutopilotDecisions(deps: Dependencies) {
     else if (run.phase === 'waiting') await decide(root, run, live)
   }
 
+  /**
+   * Der Agent bekam ein Ereignis selbst, im offenen `wait_for_response`: Ist die Entscheidung damit gefallen, endet
+   * ein noch nicht angehaltener Lauf als `delivered`, ohne Anhalten und ohne zweite Fortsetzung. Die Freigabe bleibt
+   * vermerkt und gilt für spätere Läufe als verbraucht.
+   */
+  async function answered(root: AbsolutePath, sessionId: AutopilotDecisionRun['sessionId'], interactionId: string) {
+    const port = deps.decisions()
+    if (!port) return
+    const mine = (await runs.list(root)).filter(
+      (run) => run.phase === 'active' && run.sessionId === sessionId && run.interactionId === interactionId
+    )
+    for (const run of mine) {
+      const verdict = unspent(await port.verdict(root, run.interactionId, run.release), run.spent ?? [])
+      if (verdict.kind === 'open') continue
+      const released =
+        verdict.kind === 'released' ? { released: { eventId: verdict.eventId, version: verdict.version } } : {}
+      await runs.update(root, run, { phase: 'delivered', ...released })
+    }
+  }
+
   /** Ein Takt für die Umgebung: je offenem Lauf ein Schritt unter der Leihe seiner Session. */
   async function tick(root: AbsolutePath, live: () => boolean = () => true) {
     for (const listed of await runs.list(root)) {
@@ -139,6 +161,7 @@ export function createAutopilotDecisions(deps: Dependencies) {
     tick,
     /** Meldet einen Ticketlauf auf eine benannte Entscheidung an (wiederholbar, siehe `AutopilotDecisionRuns`). */
     wait: (root: AbsolutePath, request: AutopilotDecisionRequest) => runs.register(root, request),
+    answered,
     /** Folgt den Läufen der Umgebung im Takt von 1,5 s, bis das `Disposable` endet. */
     follow(root: AbsolutePath): Disposable {
       let live = true

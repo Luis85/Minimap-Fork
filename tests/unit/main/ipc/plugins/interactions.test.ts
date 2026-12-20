@@ -81,8 +81,9 @@ function setUp({ tool = true, enabled = true, extra = {} as Record<string, unkno
   } as unknown as Parameters<typeof interactionsMain.routes>[1]
   const contributions = createPluginContributions({ error: vi.fn() })
   const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
-  // Die globale Vorgabe `interactionsDefault` (Ticket 10) liest der Teil aus den Einstellungen.
-  Object.assign(parts, { settings })
+  // Die globale Vorgabe `interactionsDefault` (Ticket 10) liest der Teil aus den Einstellungen; den Behälter wie im
+  // Zusammenbau (`RouteDependencies.contributions`).
+  Object.assign(parts, { settings, contributions })
   const route = routeHarness((router) =>
     switchMainPlugins([interactionsMain], router, parts, log, { settings, contributions })
   )
@@ -132,6 +133,24 @@ describe('Haupt-Teil der Interaktionsseiten', () => {
     // Der Katalog (Ticket 13) steht im Zusammenbau vor dem Controller.
     const found = await pipe.send({ id: 3, op: 'call', tool: 'list_templates', input: { query: 'quiz' } })
     expect(found).toMatchObject({ id: 3, value: { recommended: { id: 'quiz' } } })
+    await prepared?.release()
+  })
+
+  it('meldet jedes Warten einer Session auf ihre Seite an den Behälter (Ticket 22, Q94)', async () => {
+    const given = setUp()
+    const decisionWaits = vi.fn()
+    given.contributions.add('probe', { decisionWaits })
+    const { ask, prepared, pipe } = await connectedRun(given)
+    const asked = (await ask(2)) as { value: { interactionId: string } }
+    const input = { interactionId: asked.value.interactionId, afterSequence: 0, waitMs: 20 }
+    await pipe.send({ id: 3, op: 'call', tool: 'wait_for_response', input })
+    expect(decisionWaits).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: 'waiting',
+        caller: expect.objectContaining({ environmentId: '/projekt', sessionId: run.sessionId }),
+        interaction: expect.objectContaining({ id: asked.value.interactionId })
+      })
+    )
     await prepared?.release()
   })
 

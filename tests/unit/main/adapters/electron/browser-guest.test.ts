@@ -339,3 +339,21 @@ describe('View-Adapter: Viewport über CDP-Emulation (design-studio/12)', () => 
     expect(emulations(next)).toHaveLength(1)
   })
 })
+
+describe('View-Adapter: Breite aus dev_resize (agent-driven-interactions/62, 63)', () => {
+  it('eine neue Platzierung des Prüftabs setzt die Breite nicht zurück', async () => {
+    const { host, open, view, window } = setup()
+    window.webContents.getZoomFactor.mockReturnValue(1)
+    await open()
+    host.place('t1', shown(1))
+    const contents = view().webContents
+    answer(contents, { 'Runtime.evaluate': { result: { value: [600, 400] } } })
+    const document = { tabId: 't1', documentEpoch: 1 }
+    expect(await host.interact!(document, { kind: 'viewport', width: 600, height: 400 }, () => true)).toBe(true)
+    host.place('t1', shown(2))
+    const last = contents.debugger.sendCommand.mock.calls
+      .filter(([method]) => String(method).startsWith('Emulation.'))
+      .at(-1)
+    expect(last).toEqual(['Emulation.setDeviceMetricsOverride', expect.objectContaining({ width: 600, height: 400 })])
+  })
+})

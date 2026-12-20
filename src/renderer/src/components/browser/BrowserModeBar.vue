@@ -5,21 +5,29 @@
  * „Kommentar hinzufügen“ daneben, nur auf einem Tab mit Prototyp (Tickets 13–15,
  * Clickdummy C02–C04). Rechts
  * „Neue Version verfügbar“, wenn die Datei während eines Entwurfs gespeichert wurde (design-studio/11).
+ * Mit Dev-Browser (agent-driven-interactions/63) die Fassung im Prüftab und „Übernehmen“ mit Rückfrage.
  */
 import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useBrowserMarkingStore } from '../../stores/browser-marking'
 import { useBrowserTabsStore, type BrowserMode } from '../../stores/browser-tabs'
+import { useStudioDevStore } from '../../stores/studio-dev'
+import DevVersionOffer from './DevVersionOffer.vue'
 import AreaDialog from './AreaDialog.vue'
 import ElementListDialog from './ElementListDialog.vue'
 
 const store = useBrowserTabsStore()
 const marking = useBrowserMarkingStore()
+const dev = useStudioDevStore()
 const t = useMessages()
 const props = defineProps<{ action?: string; secondary?: boolean }>()
 const modes: BrowserMode[] = ['browse', 'elements', 'area']
 const listOpen = ref(false)
 const areaOpen = ref(false)
+
+/** Die neue geprüfte Fassung des Prototyps dieses Tabs, die er noch nicht zeigt. */
+const prototypeId = computed(() => store.active?.prototypeId)
+const candidate = computed(() => (prototypeId.value ? dev.candidates.get(prototypeId.value) : undefined))
 
 /** Was markiert ist, als Wort; ein Problem geht vor. */
 const context = computed(() => {
@@ -78,7 +86,12 @@ const context = computed(() => {
     </template>
     <ElementListDialog :action="props.action" v-if="listOpen" @close="listOpen = false" />
     <AreaDialog v-if="areaOpen" @close="areaOpen = false" />
-    <div v-if="store.active?.newVersion" class="new-version" role="status">
+    <DevVersionOffer
+      v-if="store.active?.newVersion && candidate && prototypeId"
+      :prototype-id="prototypeId"
+      :version="candidate"
+    />
+    <div v-else-if="store.active?.newVersion" class="new-version" role="status">
       <span class="word">{{ t.browser.newVersion }}</span>
       <button type="button" class="button" @click="store.reload()">{{ t.browser.reload }}</button>
     </div>

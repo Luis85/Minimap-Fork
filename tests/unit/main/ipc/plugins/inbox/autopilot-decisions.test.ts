@@ -71,7 +71,7 @@ describe('Fortsetzen eines freigegebenen Autopilot-Laufs über die Inbox', () =>
       sessionId,
       stoppedId,
       cwd,
-      messages().inboxBackground.decisionReleased('release-7', 1),
+      messages().inboxBackground.decisionAnswered('release-7', 1),
       expect.any(Function)
     )
   })

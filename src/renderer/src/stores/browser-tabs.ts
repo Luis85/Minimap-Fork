@@ -376,18 +376,43 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     if (fresh && !tab.check) void persist()
   }
 
+  /** Prototypen mit Dev-Browser (agent-driven-interactions/63): Ihre Ansichten laden nur nach Übernahme bzw. `dev_refresh`. */
+  const held = new Set<string>()
+  function hold(prototypeId: string, on: boolean): void {
+    if (on) held.add(prototypeId)
+    else held.delete(prototypeId)
+  }
+  /** Die Nutzeransichten des Prototyps (ohne Prüftab). */
+  const userViews = (prototypeId: string) => tabs.value.filter((tab) => tab.prototypeId === prototypeId && !tab.check)
+  /** Eine neue geprüfte Fassung: Die Nutzeransichten des Prototyps zeigen „Neue Version verfügbar“. */
+  function offerVersion(prototypeId: string): void {
+    for (const tab of userViews(prototypeId)) patch(tab.id, (item) => ({ ...item, newVersion: true }))
+  }
+  /** Die übernommene Fassung: genau die Nutzeransichten des Prototyps laden neu, gleich welcher Tab vorn ist. */
+  async function reloadViews(prototypeId: string): Promise<void> {
+    for (const tab of userViews(prototypeId))
+      if (tab.opened) settle(tab.id, await api.browser.navigate({ tabId: tab.id, action: { kind: 'reload' } }))
+  }
+
   /**
    * Die Datei des Tabs wurde gespeichert (gebündelt im Hauptprozess): neu laden,
    * außer ein Kommentar-Entwurf steht an diesem Tab oder er markiert gerade;
-   * dann „Neue Version verfügbar“ (BR-06).
+   * dann „Neue Version verfügbar“ (BR-06). Mit Dev-Browser lädt kein Tab des Prototyps von selbst (63).
    */
   function onSourceChanged(tabId: string): void {
     const tab = tabs.value.find((tab) => tab.id === tabId)
     if (!tab?.opened) return
-    const busy =
-      (draft.value && showsOrigin(tab, draft.value.tab)) || (tabId === activeId.value && mode.value !== 'browse')
-    if (busy) return patch(tabId, (item) => ({ ...item, newVersion: true }))
+    const bound = tab.prototypeId !== undefined && held.has(tab.prototypeId)
+    if (bound && tab.check) return
+    if (bound || busyAt(tab)) return patch(tabId, (item) => ({ ...item, newVersion: true }))
     void api.browser.navigate({ tabId, action: { kind: 'reload' } }).then((result) => settle(tabId, result))
+  }
+
+  /** Ein Kommentar-Entwurf steht an diesem Tab, oder er markiert gerade. */
+  function busyAt(tab: BrowserTab): boolean {
+    return (
+      (!!draft.value && showsOrigin(tab, draft.value.tab)) || (tab.id === activeId.value && mode.value !== 'browse')
+    )
   }
 
   function onClosed(tabId: string): void {
@@ -438,6 +463,9 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     activate,
     openTab,
     openCheckTab,
+    hold,
+    offerVersion,
+    reloadViews,
     newTab,
     closeTab,
     load,
