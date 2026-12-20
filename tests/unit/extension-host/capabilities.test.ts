@@ -83,10 +83,10 @@ describe('Fähigkeiten im Erweiterungs-Host (erweiterungen/35)', () => {
     expect(core.activate).not.toHaveBeenCalled()
   })
 
-  it('scheitert der Start, ist das load-failed; abgeschaltet während des Aufrufs not-running', async () => {
+  it('scheitert der Start, ist das load-failed; abgeschaltet während des Aufrufs unavailable (Methode lief nicht)', async () => {
     const failed = setup({ ready: false })
     expect(await failed.call()).toEqual({ call: 7, reply: { reason: 'load-failed' } })
     const disposed = setup({ part: { reason: 'disposed' } })
-    expect(await disposed.call()).toEqual({ call: 7, reply: { reason: 'not-running' } })
+    expect(await disposed.call()).toEqual({ call: 7, reply: { output: { reason: 'unavailable' } } })
   })
 })

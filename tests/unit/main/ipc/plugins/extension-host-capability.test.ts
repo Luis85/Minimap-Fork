@@ -120,14 +120,15 @@ describe('callCapability (erweiterungen/35)', () => {
     expect(capabilityCalls(connect())).toEqual([])
   })
 
-  it('verbunden, aber gleich nach dem Aufruf beendet (Verbindung nicht mehr die eine): not-sent, nichts gesendet', async () => {
-    const { host, hosts, connect } = supervised(['bote'])
+  it('wechselt die Verbindung gleich nach dem Aufruf, Instanz bleibt: not-sent, an keine der beiden gesendet', async () => {
+    const { host, connect } = supervised(['bote'])
     await host.refresh()
-    const connection = connect()
+    const first = connect()
     const answer = host.callCapability('bote', 'message-delivery', 'deliver', input)
-    hosts.started[0]?.exit(1)
+    const second = connect()
     expect(await answer).toEqual({ reason: 'not-sent' })
-    expect(capabilityCalls(connection)).toEqual([])
+    expect(capabilityCalls(first)).toEqual([])
+    expect(capabilityCalls(second)).toEqual([])
   })
 
   it('wirft der Port beim Senden, ging nichts hinaus: not-sent, ohne auf die Frist zu warten', async () => {

@@ -283,9 +283,12 @@ export function createUserExtensions(options: Options): UserExtensions {
     manifestOf: (id, environment) => ready.get(id)?.manifest ?? servedIn(scopeKnown(environment), id)?.manifest,
     development,
     readyManifests: () =>
-      [...ready.values(), ...[...folders.values()].flatMap((folder) => [...folder.ready.values()])].flatMap(
-        ({ manifest }) => (manifest ? [manifest] : [])
-      )
+      // Je Ordner in der Folge der Liste (`present`), wie das Fenster sie einträgt: `served` füllt sich in der Folge,
+      // in der die Lesungen fertig werden (erweiterungen/35, Folge der Anbieter einer Fähigkeit).
+      [
+        ...ready.values(),
+        ...[...folders.values()].flatMap((folder) => folder.present.flatMap((id) => folder.ready.get(id) ?? []))
+      ].flatMap(({ manifest }) => (manifest ? [manifest] : []))
   }
 
   /** Beide Orte, entschieden nach Vorrang, reservierten IDs und `minAppVersion` (Q16). */

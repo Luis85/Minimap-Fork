@@ -59,8 +59,9 @@ export function capabilityAnswers(options: Options): (call: Call) => void {
     if (!offered(offering, capability)) return unavailable
     if (!(await options.activate(key))) return { reason: 'load-failed' }
     options.enter(key)
+    // Auch abgeschaltet während des Aufrufs (`disposed`): Die Methode lief nicht, also `unavailable`, nicht `writes.maybe`.
     const part = await offering.part(capability)
-    if ('reason' in part) return part.reason === 'disposed' ? { reason: 'not-running' } : unavailable
+    if ('reason' in part) return unavailable
     const run = methodOf(capability, part.impl, method, offering.log)
     return run ? { output: await run(input) } : unavailable
   }

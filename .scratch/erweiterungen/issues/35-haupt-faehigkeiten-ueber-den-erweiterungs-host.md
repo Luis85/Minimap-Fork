@@ -335,10 +335,22 @@ Nicht geprüft: `npm run check`, E2E (keine Journey geändert), `dom`-Tests, die
 - **P2, `compose.ts`:** Die Optionen des Hosts gehen über `hostOf(parts, quit, needs)` in `app/extension-host-parts.ts`; `compose.ts` hat 400 Codezeilen, ESLint grün. Die Variable heißt dort `hosted` (vorher `hostProcess`), damit die Zeile unter 120 Zeichen bleibt.
 - **P3:** Doku nennt den hängenden Start (`uncertain` nach `HOST_ACTIVATE_MS`) und die Gesamtzeit von höchstens 2 × `HOST_ACTIVATE_MS`. Kommentar zu `partsChanged` berichtigt: Abgleich (`apply`: `stop`, gleich `start`) wartet weiter, nach `lost` ist die Menge bis zum neuen Lesen leer, also `not-sent`. Wirft `send` am Port, ist das `not-sent` (bei `call` `not-running`), ohne die Frist abzuwarten. `checkedImpl` ruft Methoden mit `this` = Objekt des Anbieters. Kommentar zu `CAPABILITY_SIDES`: ein Test hält sie gleich, kein Typ.
 
-Testregel (alle geänderten Dateien sind neu in diesem Lauf, keine auf `main`):
+- **Folge im Ordner:** `UserExtensions.readyManifests` nennt die Erweiterungen eines Ordners jetzt in der Folge der Liste (`present`), wie das Fenster sie einträgt; vorher in der Folge, in der die Lesungen fertig wurden.
+- **Abgeschaltet während des Aufrufs:** Der Host antwortet `unavailable` statt `not-running` (die Methode lief nicht; vorher wurde das im Hauptprozess zu `uncertain`).
+
+Testregel (geänderte `expect`-Zeilen nur in Dateien, die neu in diesem Lauf sind; `tests/unit/main/app/workflow-actors.test.ts` steht auf `main`, dort bekommt nur die Hilfe `userDelivery` die Option `order`, keine `expect`-Zeile ändert sich):
 
 - `tests/unit/shared/capabilities/checked.test.ts`: im Fall „asynchron …“ wird `expect(await rejected?.deliver(message)).toEqual({ reason: 'unavailable' })` zu `uncertain`; in `checkedAnswer` wird die Schleife über ungültige Antworten von `unavailable` zu `uncertain` (Titel angepasst). Grund: P1. Neu: lesende Methode bleibt `unavailable`, synchroner Wurf und ungültige Antwort, `this`.
-- `tests/unit/extension-host/capabilities.test.ts`: im Fall „ungültige Eingabe …“ werden die zwei Zeilen zu ungültiger Antwort und Wurf von `unavailable` zu `uncertain`. Grund: P1.
+- `tests/unit/extension-host/capabilities.test.ts`: im Fall „ungültige Eingabe …“ werden die zwei Zeilen zu ungültiger Antwort und Wurf von `unavailable` zu `uncertain`. Grund: P1. Im Fall „scheitert der Start …“ wird `reply: { reason: 'not-running' }` zu `reply: { output: { reason: 'unavailable' } }`. Grund: abgeschaltet, bevor die Methode lief.
 - `tests/unit/main/ipc/plugins/host-capabilities.test.ts`: im Fall „eine ungültige Antwort …“ wird `expect(await sent).toEqual({ reason: 'unavailable' })` zu `uncertain`. Grund: P1. `setup` bekommt `order`; neu: zwei Nutzer-Anbieter mit `uses`, zwei Ordner mit je eigenem Anbieter.
 - `tests/unit/main/ipc/extension-host-round-trip.test.ts`: die ungültige Antwort aus dem Bündel ist `uncertain` statt `unavailable`. Grund: P1. `hostCapabilities` bekommt `order`.
-- `tests/unit/main/ipc/plugins/extension-host-capability.test.ts`: nur neue Fälle (Neustart während des Wartens, Verbindung nicht mehr die eine, Wurf beim Senden).
+- `tests/unit/main/ipc/plugins/extension-host-capability.test.ts`: nur neue Fälle (Neustart während des Wartens, Verbindung gewechselt bei bleibender Instanz, Wurf beim Senden). Ohne `to !== connection` fällt der Fall „Verbindung gewechselt“ (gegengeprüft).
+
+Prüfungen Runde 1 (`MINIMAP_TEST_WORKERS=2`):
+
+- Typprüfungen: `tsconfig.node.json` grün (nach der letzten Änderung erneut), `tsconfig.web.json` (vue-tsc) und E2E grün.
+- Unit `node`/`node-io`/`renderer-node`/`dom` über `tests/unit/shared`, `main/ipc/plugins`, `main/app`, `main/workflow(s)`, `extension-host`, `renderer/src/extensions`, Stores `capabilities`, `plugin-register`, `user-extensions`, Rundlauf: grün bis auf das bekannte `extension-trust.test.ts` (EPERM beim Symlink unter Windows; ein zweiter Fall dort lief unter Last in den Timeout und ist allein grün).
+- Lint `ergebnisformen`, `erweiterungs-host` grün; `feste-texte` rot mit denselben 8 Funden wie auf der Basis.
+- oxlint und ESLint auf den geänderten Dateien ohne Befund, auch `src/main/app/compose.ts` (400 Codezeilen).
+- `npm run quality:change -- --base 3f9c81831`: ohne Befund.
+- `npm run probe:remove -- worktrees`: grün.
