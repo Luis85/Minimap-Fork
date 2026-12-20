@@ -4,8 +4,9 @@
  * und Client-Tokens, und das Tor mit dem Server `minimap` (Ticket 14, `agent-api-parts.ts`).
  *
  * Ein widerrufenes Client-Token beendet jede Freigabe seines Clients (`access.endAllOf`). Endet das Token einer
- * Session, endet keine Freigabe: Das Token gilt nicht mehr (`no-caller`), und alle Sessions teilen bisher denselben
- * Agenten (`SESSION_AGENT_ID`), sein Ende beendete sonst die Freigaben aller.
+ * Session (die Session endet oder wechselt), endet keine Freigabe: Das Token gilt nicht mehr (`access-revoked`,
+ * agenten-zugriff/11), und alle Sessions teilen bisher denselben Agenten (`SESSION_AGENT_ID`), sein Ende beendete
+ * sonst die Freigaben aller.
  *
  * Hinter dem Tor liegt auch die lokale Tür der CLI (Ticket 16, `agent-door-parts.ts`); sie endet mit der App.
  * `doorVariables` nennt ihre Adresse für die Sessions, die Minimap startet, neben ihrem Token je Session.
@@ -34,7 +35,7 @@ type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clien
 
 interface AgentApiSources {
   endpoint: Pick<McpEndpoint, 'mount'>
-  sessionTokens: Pick<SessionTokens, 'recognize'>
+  sessionTokens: Pick<SessionTokens, 'recognize' | 'ended'>
   clientTokenFile: ClientTokenFile
   views: Parameters<typeof composeAgentApi>[0]['views']
   capture: Parameters<typeof composeAgentApi>[0]['capture']

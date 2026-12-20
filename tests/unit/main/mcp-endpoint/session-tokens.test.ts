@@ -63,7 +63,7 @@ describe('Token je Session in der PTY', () => {
     expect(callerFor(token)).toEqual({ kind: 'minimap-agent', agentId: 'minimap', sessionId: 's1', environment: U })
     spawned?.exit({ kind: 'exited', code: 0 })
     expect(handle).toBeDefined()
-    expect(callerFor(token)).toEqual({ reason: 'no-caller' })
+    expect(callerFor(token)).toEqual({ reason: 'access-revoked' })
   })
 
   it('eine Shell (ohne agentSession) und ein Ordner außerhalb bleiben ohne Token', () => {
@@ -111,7 +111,7 @@ describe('Token je Session für Turns von claude -p (Claude nativ)', () => {
     const options = { cwd: '/u', stdin: '', deadline: 1, signal: new AbortController().signal, env: { A: '1' } }
     await platform.printClaude?.(['-p'], options, () => {})
     expect(during).toEqual({ kind: 'minimap-agent', agentId: 'minimap', environment: U })
-    expect(callerFor(token)).toEqual({ reason: 'no-caller' })
+    expect(callerFor(token)).toEqual({ reason: 'access-revoked' })
   })
 
   it('ohne Ordner kein Token; ohne printClaude bleibt die Plattform, wie sie ist', async () => {

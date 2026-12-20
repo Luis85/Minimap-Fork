@@ -89,18 +89,19 @@ describe('Token je Session', () => {
     expect(variables({ cwd: '/anders' })).toBeUndefined()
   })
 
-  it('endet die Session, ist das Token ungültig', () => {
+  it('endet die Session, ist das Token ungültig (access-revoked); ein unbekanntes bleibt no-caller', () => {
     const { variables, callerOf } = parts()
     const issued = variables({ cwd: '/u', sessionId: sid('s1') })
     issued?.end()
-    expect(callerOf(call({ agentToken: tokenOf(issued) }))).toEqual({ reason: 'no-caller' })
+    expect(callerOf(call({ agentToken: tokenOf(issued) }))).toEqual({ reason: 'access-revoked' })
+    expect(callerOf(call({ agentToken: 'mma_' + 'Z'.repeat(43) }))).toEqual({ reason: 'no-caller' })
   })
 
   it('wechselt die Session (neues Token für dieselbe Session), gilt das alte nicht mehr', () => {
     const { variables, callerOf } = parts()
     const first = variables({ cwd: '/u', sessionId: sid('s1') })
     const second = variables({ cwd: '/u', sessionId: sid('s1') })
-    expect(callerOf(call({ agentToken: tokenOf(first) }))).toEqual({ reason: 'no-caller' })
+    expect(callerOf(call({ agentToken: tokenOf(first) }))).toEqual({ reason: 'access-revoked' })
     expect(callerOf(call({ agentToken: tokenOf(second) }))).toMatchObject({ kind: 'minimap-agent' })
     first?.end()
     expect(callerOf(call({ agentToken: tokenOf(second) }))).toMatchObject({ kind: 'minimap-agent' })

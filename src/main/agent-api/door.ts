@@ -10,10 +10,10 @@
 import type { Caller } from '../../shared/agent-api/caller'
 import { doorReplyOf, readDoorRequest, refusedReply, type DoorReply } from '../../shared/agent-api/door-frames'
 import type { PresentedTokens } from './callers'
-import type { AgentApiGate } from './gate'
+import type { AgentApiGate, NoCaller } from './gate'
 
-/** Der Aufrufer zu den Tokens einer Anfrage, oder `no-caller`. */
-export type DoorCallerOf = (tokens: PresentedTokens) => Caller | { reason: 'no-caller' }
+/** Der Aufrufer zu den Tokens einer Anfrage, oder `no-caller` bzw. `access-revoked`. */
+export type DoorCallerOf = (tokens: PresentedTokens) => Caller | NoCaller
 
 interface DoorParts {
   gate: Pick<AgentApiGate, 'answer'>

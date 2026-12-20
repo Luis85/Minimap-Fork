@@ -43,7 +43,7 @@ async function setup() {
     },
     {
       endpoint: { mount: () => ({ dispose: () => {} }) },
-      sessionTokens: { recognize: () => undefined },
+      sessionTokens: { recognize: () => undefined, ended: () => false },
       clientTokenFile: memoryClientTokenFile(),
       views: noViews,
       capture: fakeWindowCapture().capture,

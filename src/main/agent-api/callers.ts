@@ -8,8 +8,9 @@
  * daneben ein Client-Token liegt. Ein leerer oder unerweiterter Wert (`${MINIMAP_AGENT_TOKEN}`) zählt wie keiner.
  *
  * Die Umgebung kommt aus dem Token: beim Token je Session aus dem Start der Session, beim Client-Token aus dem
- * Anlegen. `X-Minimap-Folder` ändert sie nicht. Der Grund ist nur `no-caller`; kein Token und kein Hash erscheint in
- * dem, was hier herauskommt.
+ * Anlegen. `X-Minimap-Folder` ändert sie nicht. Der Grund ist `no-caller`, oder `access-revoked` für ein Token je
+ * Session, dessen Session endete oder wechselte (agenten-zugriff/11); kein Token und kein Hash erscheint in dem, was
+ * hier herauskommt.
  */
 import { AGENT_TOKEN_VARIABLE, CLIENT_TOKEN_VARIABLE, presentedToken } from '../../shared/agent-api/caller-tokens'
 import type { AgentId, Caller } from '../../shared/agent-api/caller'
@@ -18,7 +19,7 @@ import { containsPath, type PathPlatform } from '../../shared/path-containment'
 import type { McpToolCall } from '../ports/mcp-endpoint'
 import type { ClientTokens } from './callers-client-tokens'
 import type { SessionTokens } from './callers-session-tokens'
-import type { CallerOf } from './gate'
+import type { CallerOf, NoCaller } from './gate'
 
 /** Was ein Aufruf vorlegt, roh aus Kopfzeile oder Umgebung. */
 export interface PresentedTokens {
@@ -35,22 +36,19 @@ export function tokensFromEnvironment(env: Readonly<Record<string, string | unde
 }
 
 interface CallerParts {
-  sessions: Pick<SessionTokens, 'recognize'>
+  sessions: Pick<SessionTokens, 'recognize' | 'ended'>
   clients: Pick<ClientTokens, 'recognize'>
 }
 
 const noCaller = { reason: 'no-caller' } as const
+const revoked = { reason: 'access-revoked' } as const
 
 /** Der Aufrufer zu den vorgelegten Tokens; `connection` nennt den Weg (`cli`, `mcp:<Sitzung>`), nie ein Geheimnis. */
-export function callerOfTokens(
-  parts: CallerParts,
-  presented: PresentedTokens,
-  connection: string
-): Caller | { reason: 'no-caller' } {
+export function callerOfTokens(parts: CallerParts, presented: PresentedTokens, connection: string): Caller | NoCaller {
   const agentToken = presentedToken(presented.agentToken)
   if (agentToken !== undefined) {
     const session = parts.sessions.recognize(agentToken)
-    if (!session) return noCaller
+    if (!session) return parts.sessions.ended(agentToken) ? revoked : noCaller
     return {
       kind: 'minimap-agent',
       agentId: session.agentId,

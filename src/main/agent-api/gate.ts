@@ -3,7 +3,8 @@
  * über die lokale Tür der CLI, geht hier durch, in dieser Reihenfolge:
  *
  * 1. Operation im Katalog finden (`unknown-operation`),
- * 2. Aufrufer erkannt (`no-caller`; erkannt wird er vor dem Tor, `CallerOf`, Ticket 15),
+ * 2. Aufrufer erkannt (`no-caller`, für ein beendetes Token je Session `access-revoked`; erkannt wird er vor dem Tor,
+ *    `CallerOf`, Ticket 15),
  * 3. Eingabe nach dem Schema (`invalid-input`),
  * 4. Ziel der Operation (`scope` des Handlers: Umgebung des Fensters, „Seite mitsenden“, Eingabe des Nutzers),
  * 5. Zugriff über das Register (`access.check`, Ticket 07), das bei fehlender Stufe die Anfrage anlegt,
@@ -29,8 +30,11 @@ import type { McpImage } from '../../shared/mcp/tool-content'
 import type { McpToolCall } from '../ports/mcp-endpoint'
 import type { AccessRegister } from './access-register'
 
-/** Der Aufrufer zu einem Werkzeugaufruf am Endpunkt, oder `no-caller` (Naht zu Ticket 15). */
-export type CallerOf = (call: McpToolCall) => Caller | { reason: 'no-caller' }
+/** Warum ein Aufruf keinen Aufrufer hat: kein gültiges Token, oder das Token je Session endete mit seiner Session. */
+export type NoCaller = { reason: 'no-caller' | 'access-revoked' }
+
+/** Der Aufrufer zu einem Werkzeugaufruf am Endpunkt, oder `no-caller` (Naht zu Ticket 15) bzw. `access-revoked`. */
+export type CallerOf = (call: McpToolCall) => Caller | NoCaller
 
 /** Worauf eine Operation zielt, so wie `accessFor` es braucht. */
 interface AccessScope {
@@ -82,7 +86,7 @@ interface GateParts<C extends OperationCatalog> {
 /** Ein Aufruf am Tor: Kennung, erkannter Aufrufer (oder der Grund) und die rohe Eingabe. */
 interface GateCall {
   operation: string
-  caller: Caller | { reason: 'no-caller' }
+  caller: Caller | NoCaller
   input: unknown
 }
 

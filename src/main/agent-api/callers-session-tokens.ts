@@ -2,7 +2,9 @@
  * Die Tokens je Session (agenten-zugriff/15, Spec „Aufrufer“): Minimap vergibt `MINIMAP_AGENT_TOKEN` an jede Session,
  * die es startet, gebunden an Agent, Session und Umgebung, wie das Token des Studios (design-studio/24). Gehalten
  * wird nur der sha256-Hash im Speicher des Hauptprozesses, nie auf der Platte. Endet die Session (`end`), oder kommt
- * für dieselbe Session ein neues Token (sie wechselt), gilt das alte nicht mehr.
+ * für dieselbe Session ein neues Token (sie wechselt), gilt das alte nicht mehr (agenten-zugriff/11: `access-revoked`).
+ * Dafür bleibt der Hash eines beendeten Tokens in einer begrenzten Menge (`ENDED_KEPT`); ein unbekanntes Token
+ * bleibt `no-caller`.
  */
 import { createHash, randomBytes } from 'node:crypto'
 import {
@@ -32,13 +34,24 @@ const hashOf = (token: string): string => createHash('sha256').update(token, 'ut
 
 const randomBody = (): string => randomBytes(32).toString('base64url')
 
+/** So viele beendete Tokens erkennt das Tor noch als beendet; die ältesten fallen heraus (je Turn eines). */
+const ENDED_KEPT = 4096
+
 export function createSessionTokens(random: () => string = randomBody) {
   const byHash = new Map<string, SessionBinding>()
+  // In der Reihenfolge des Endes: Eine Menge behält die Reihenfolge des Einfügens.
+  const ended = new Set<string>()
+
+  function retire(hash: string) {
+    byHash.delete(hash)
+    ended.add(hash)
+    if (ended.size > ENDED_KEPT) for (const oldest of ended) return void ended.delete(oldest)
+  }
 
   function issue(binding: SessionBinding): IssuedSessionToken {
     // Dieselbe Session bekommt ein neues Token: Das alte endet (die Session wechselt).
     if (binding.sessionId !== undefined)
-      for (const [hash, held] of byHash) if (held.sessionId === binding.sessionId) byHash.delete(hash)
+      for (const [hash, held] of byHash) if (held.sessionId === binding.sessionId) retire(hash)
     const token = sessionTokenOf(random())
     const hash = hashOf(token)
     const held = { ...binding }
@@ -46,7 +59,7 @@ export function createSessionTokens(random: () => string = randomBody) {
     return {
       token,
       end() {
-        if (byHash.get(hash) === held) byHash.delete(hash)
+        if (byHash.get(hash) === held) retire(hash)
       }
     }
   }
@@ -57,9 +70,14 @@ export function createSessionTokens(random: () => string = randomBody) {
     recognize(token: string): SessionBinding | undefined {
       return SESSION_TOKEN_PATTERN.test(token) ? byHash.get(hashOf(token)) : undefined
     },
+    /** Galt das Token einmal und endete (Session beendet oder gewechselt)? */
+    ended(token: string): boolean {
+      return SESSION_TOKEN_PATTERN.test(token) && ended.has(hashOf(token))
+    },
     /** Ende der App: Kein Token gilt mehr. */
     dispose(): void {
       byHash.clear()
+      ended.clear()
     }
   }
 }
