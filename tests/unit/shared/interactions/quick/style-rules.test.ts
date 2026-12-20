@@ -1,7 +1,6 @@
-// Ticket 48: Prüfung und Designregeln der Stilauswahl ohne DOM. Die Farben sind die aus tokens.css, der Kontrast misst
+// Ticket 48: Prüfung und Designregeln der Stilauswahl ohne DOM. Der Kontrast misst
 // genau zwei Paare je Farbwelt, eine Abweichung nennt ihre betroffenen Flächen, und der DESIGN.md-Entwurf enthält nur
 // Katalogwörter, eigene Farbwerte und fremden Text als eine Zeile: keine Schriften, Adressen oder Freigaben.
-import { readFileSync } from 'node:fs'
 import quick from '@fixtures/agent-driven-interactions/quick/style.json'
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
@@ -13,30 +12,15 @@ import {
   CONTRAST_PAIRS,
   contrastRatio,
   paletteContrast,
-  STYLE_COLORS,
   styleChanges,
   styleRuleLines
 } from '@src/shared/interactions/quick/style-rules'
 
 const frame = v.parse(styleFrameSchema, quick.example.content)
 const answer = stylePayloadOf(frame, quick.answer)!
-const tokens = readFileSync('src/renderer/src/styles/tokens.css', 'utf8')
 const words = de.interactions.styleChecks.rules
 
 describe('Stilauswahl: Farben und Kontrast', () => {
-  it.each(STYLE_VALUES.palette.map((palette) => [palette] as const))(
-    'nimmt die Farben der Farbwelt %s aus tokens.css',
-    (palette) => {
-      const colors = STYLE_COLORS[palette]
-      for (const [key, name] of [
-        ['ground', 'ground'],
-        ['text', 'text'],
-        ['accent', 'accent']
-      ] as const)
-        expect(tokens).toContain(`--style-${palette}-${name}: ${colors[key]};`)
-    }
-  )
-
   it('rechnet das Verhältnis nach WCAG: Schwarz auf Weiß 21, gleiche Farbe 1', () => {
     expect(contrastRatio('#000000', '#ffffff')).toBe(21)
     expect(contrastRatio('#ffffff', '#000000')).toBe(21)

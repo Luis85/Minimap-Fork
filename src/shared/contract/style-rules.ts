@@ -1,39 +1,29 @@
 /**
- * Vertrag der Übergabe der Designregeln einer beantworteten Stilauswahl (agent-driven-interactions/48): `preview`
- * liest nur; Abbrechen heißt, `handOver` nicht zu senden. `handOver` nennt Ziel, Fassung und den Stand der Datei aus
- * der Vorschau und ist ausdrücklich bestätigt. Den Text baut der Hauptprozess aus der gesendeten Antwort, nie aus der
- * Oberfläche. Eine Frage einer anderen Umgebung ist `unauthorized`.
+ * Vertrag der Übergabe der Designregeln einer beantworteten Stilauswahl ins Studio (agent-driven-interactions/48):
+ * `preview` liest nur; Abbrechen heißt, `toStudio` nicht zu senden. `toStudio` ist ausdrücklich bestätigt und legt
+ * einen neuen Prototyp in der Ablage der Umgebung des Fensters an. Den Text baut der Hauptprozess aus der gesendeten
+ * Antwort, nie aus der Oberfläche. Ins Projekt geht der Entwurf über `interactions.adoptionPreview` und `adopt`
+ * (Ticket 38). Eine Frage einer anderen Umgebung ist `unauthorized`.
  */
 import * as v from 'valibot'
 import { counterSchema, interactionIdSchema } from '../interactions/ids'
-import { STYLE_RULE_TARGETS } from '../interactions/quick/style-rules'
 import { INTERACTION_REASONS } from '../interactions/reasons'
 import { request } from './define'
 import { diffView } from './git'
 
 const refused = v.object({ reason: v.picklist(INTERACTION_REASONS), path: v.optional(v.string()) })
-const text = (max: number) => v.pipe(v.string(), v.maxLength(max))
-const target = v.picklist(STYLE_RULE_TARGETS)
+const target = v.object({ interactionId: interactionIdSchema, version: counterSchema })
 
 export const styleRules = {
-  /** Ziel, gelesener Stand und Diff der Übergabe nach `target`; ändert nichts. */
+  /** Ort der neuen Ablage und die neue `DESIGN.md` als Diff; ändert nichts. */
   preview: request('style-rules.preview', {
-    in: v.object({ interactionId: interactionIdSchema, version: counterSchema, target }),
-    out: v.union([
-      v.object({ target, path: text(500), fileVersion: v.nullable(text(200)), diff: diffView, adopted: v.boolean() }),
-      refused
-    ]),
+    in: target,
+    out: v.union([v.object({ path: v.pipe(v.string(), v.maxLength(500)), diff: diffView }), refused]),
     reads: true
   }),
-  /** Übergibt nach Bestätigung; ins Projekt nur gegen `fileVersion` der Vorschau. */
-  handOver: request('style-rules.hand-over', {
-    in: v.object({
-      interactionId: interactionIdSchema,
-      version: counterSchema,
-      target,
-      fileVersion: v.nullable(text(200)),
-      confirmed: v.literal(true)
-    }),
-    out: v.union([v.object({ written: v.boolean(), prototypeId: v.optional(text(200)) }), refused])
+  /** Legt nach Bestätigung den Prototyp ohne Quelle mit der `DESIGN.md` an. */
+  toStudio: request('style-rules.to-studio', {
+    in: v.object({ ...target.entries, confirmed: v.literal(true) }),
+    out: v.union([v.object({ prototypeId: v.pipe(v.string(), v.maxLength(200)) }), refused])
   })
 }

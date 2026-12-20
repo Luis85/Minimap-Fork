@@ -1,16 +1,20 @@
 /**
  * Die Übergabe der Designregeln einer beantworteten Stilauswahl im App-Rahmen (agent-driven-interactions/48): „Übergabe
  * prüfen“ holt die Vorschau für das gewählte Ziel vom Hauptprozess, „Abbrechen“ verwirft sie ohne Anfrage,
- * „Übergeben“ schreibt nur gegen den gezeigten Stand. Hat sich die Datei dazwischen geändert, steht das als Wort da
- * und die Vorschau zeigt den neuen Stand; nichts wurde geschrieben. Wie `use-grilling-adoption.ts` (Ticket 16).
+ * „Übergeben“ schreibt erst danach. Ins Projekt über die geprüfte Übernahme (Ticket 38, nur gegen den gezeigten
+ * Stand; eine geänderte Datei steht als Wort da und die Vorschau zeigt den neuen Stand), ins Studio als neuer
+ * Prototyp (Ticket 20). Wie `use-grilling-adoption.ts`.
  */
 import { ref, shallowRef } from 'vue'
 import type { InteractionRefusalReason } from '../../../shared/contract/interactions'
+import type { DiffView } from '../../../shared/git/diff-lines'
 import { interactionIdFrom } from '../../../shared/interactions/ids'
 import type { FrameItem } from '../../../shared/interactions/frame'
-import type { StyleRulesPreview, StyleRuleTarget } from '../../../shared/interactions/quick/style-rules'
+import type { StyleRuleTarget } from '../../../shared/interactions/quick/style-rules'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
+import { useInteractionsStore } from '../stores/interactions'
+import { useStudioExchangeStore } from '../stores/studio-exchange'
 
 /** Wo die Übergabe steht: nichts gezeigt, Vorschau wird gelesen, Vorschau offen, wird geschrieben, übergeben. */
 export type RulesPhase = 'idle' | 'loading' | 'review' | 'writing' | 'done'
@@ -18,35 +22,56 @@ export type RulesPhase = 'idle' | 'loading' | 'review' | 'writing' | 'done'
 /** Ein Problem der Übergabe: ein Grund des Vertrags oder eine geänderte Datei. */
 export type RulesProblem = InteractionRefusalReason | 'changed'
 
+/** Die gezeigte Vorschau: Ziel, Ort, gelesener Stand (`null`: entsteht neu) und Diff. */
+export interface RulesPreview {
+  target: StyleRuleTarget
+  path: string
+  fileVersion: string | null
+  diff: DiffView
+}
+
 export function useStyleRules(item: () => FrameItem) {
+  const store = useInteractionsStore()
+  const exchange = useStudioExchangeStore()
   const phase = ref<RulesPhase>('idle')
-  const preview = shallowRef<StyleRulesPreview>()
+  const preview = shallowRef<RulesPreview>()
   const problem = ref<RulesProblem>()
   /** Ob geschrieben wurde; `false`: Der Abschnitt stand schon so da. */
   const written = ref<boolean>()
 
-  const targetOf = (target: StyleRuleTarget) => {
+  const targetOf = () => {
     const interactionId = interactionIdFrom(item().interactionId)
-    return interactionId && { interactionId, version: item().version, target }
+    return interactionId && { interactionId, version: item().version }
+  }
+
+  /** Die Vorschau des Hauptprozesses für ein Ziel; `adopted`: steht schon so im Projekt. */
+  async function read(target: StyleRuleTarget) {
+    const input = targetOf()
+    if (!input) return { reason: 'unavailable' as const }
+    if (target === 'studio') {
+      const result = await api.styleRules.preview(input)
+      return 'reason' in result ? result : { ...result, target, fileVersion: null, adopted: false }
+    }
+    const result = await api.interactions.adoptionPreview(input)
+    return 'reason' in result ? result : { ...result, target }
   }
 
   /** Liest die Vorschau; ein Grund bleibt als Problem stehen, `keep` behält ein schon gezeigtes. */
   async function review(target: StyleRuleTarget, keep = false): Promise<void> {
-    const input = targetOf(target)
-    if (!input) return
     phase.value = 'loading'
     if (!keep) problem.value = undefined
     try {
-      const result = await api.styleRules.preview(input)
+      const result = await read(target)
       if ('reason' in result) {
         problem.value = result.reason
         preview.value = undefined
         phase.value = 'idle'
         return
       }
-      preview.value = result
-      written.value = undefined
-      phase.value = result.adopted ? 'done' : 'review'
+      const { adopted, ...shown } = result
+      preview.value = { target: shown.target, path: shown.path, fileVersion: shown.fileVersion, diff: shown.diff }
+      written.value = adopted ? false : undefined
+      phase.value = adopted ? 'done' : 'review'
     } catch (error) {
       reportError('Designregeln: Vorschau', error)
       problem.value = 'unavailable'
@@ -60,13 +85,21 @@ export function useStyleRules(item: () => FrameItem) {
     phase.value = 'idle'
   }
 
+  /** Schreibt nach „Übergeben“: ins Projekt gegen den Stand der Vorschau, ins Studio als neuer Prototyp. */
+  async function write(shown: RulesPreview) {
+    const input = targetOf()
+    if (!input) return { reason: 'unavailable' as const }
+    if (shown.target === 'project') return store.adopt(item(), shown.fileVersion)
+    const result = await exchange.rulesToStudio(input.interactionId, input.version)
+    return 'reason' in result ? result : { written: true }
+  }
+
   async function confirm(): Promise<void> {
     const shown = preview.value
-    const input = shown && targetOf(shown.target)
-    if (!shown || !input || phase.value !== 'review') return
+    if (!shown || phase.value !== 'review') return
     phase.value = 'writing'
     try {
-      const result = await api.styleRules.handOver({ ...input, fileVersion: shown.fileVersion, confirmed: true })
+      const result = await write(shown)
       if (!('reason' in result)) {
         written.value = result.written
         problem.value = undefined

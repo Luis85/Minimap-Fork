@@ -90,17 +90,14 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   // Die Übernahme in die Spezifikation schreibt nur nach Bestätigung im Rahmen (Ticket 16).
   const adoption = createDocumentAdoption({
     files: parts.files,
-    words: () => messages().interactions.adoption.record
+    words: () => messages().interactions.adoption.record,
+    styleWords: () => messages().interactions.styleChecks.rules
   })
   // Versionshistorie (Ticket 17): Liste und Vergleich lesen, Wiederherstellen schreibt über den Controller.
   const history = createVersionHistory(core.controller)
   const exchange = studioExchangeOf(parts, core)
-  // Designregeln einer Stilauswahl (Ticket 48): ins Projekt oder als Prototyp ins Studio, nur nach Vorschau.
-  const rules = createStyleRules({
-    files: parts.files,
-    studio: exchange,
-    words: () => messages().interactions.styleChecks.rules
-  })
+  // Designregeln einer Stilauswahl ins Studio (Ticket 48), nur nach Vorschau; ins Projekt über `adoption`.
+  const rules = createStyleRules({ studio: exchange, words: () => messages().interactions.styleChecks.rules })
   // Verknüpfungen von Hand mit Feature und Ticket (Ticket 19): nur in den App-Daten, nie im Projekt.
   const links = createManualLinks(parts.appData)
   const linksChanged = () => broadcast(interactionLinks.changed, {})

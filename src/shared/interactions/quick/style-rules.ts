@@ -10,9 +10,12 @@
  */
 import type { DiffView } from '../../git/diff-lines'
 import { plainLine } from '../document-section'
+import { frameQuestionOf } from '../frame-question'
+import type { Interaction } from '../interaction'
 import {
   STYLE_PROPERTIES,
   STYLE_TARGETS,
+  stylePayloadOf,
   type StyleAnswer,
   type StyleFrame,
   type StyleLook,
@@ -155,18 +158,31 @@ export function styleRuleLines(frame: StyleFrame, answer: StyleAnswer, words: St
   return comment ? [...lines, '', `${words.comment(words.targets[answer.target])}: ${comment}`] : lines
 }
 
-/** Wohin Designregeln gehen: ins Projekt als `DESIGN.md` oder als neuer Prototyp ins Studio. */
-export const STYLE_RULE_TARGETS = ['project', 'studio'] as const
-export type StyleRuleTarget = (typeof STYLE_RULE_TARGETS)[number]
-
 /** Die Datei der Designregeln, im Projekt relativ zum Arbeitsordner, im Studio im neuen Ordner des Prototyps. */
 export const DESIGN_FILE = 'DESIGN.md'
 
-/** Die Vorschau einer Übergabe: Ziel, Ort, gelesener Stand (`null`: Datei entsteht neu), Diff und ob nichts fehlt. */
-export interface StyleRulesPreview {
-  target: StyleRuleTarget
+/** Die Ziele der Übergabe: ins Projekt über die geprüfte Übernahme (Ticket 38), ins Studio als neuer Prototyp. */
+export const STYLE_RULE_TARGETS = ['project', 'studio'] as const
+export type StyleRuleTarget = (typeof STYLE_RULE_TARGETS)[number]
+
+/** Die Vorschau der Übergabe ins Studio: Ort der neuen Ablage und der Diff zur neuen Datei. */
+export interface StudioRulesPreview {
   path: string
-  fileVersion: string | null
   diff: DiffView
-  adopted: boolean
+}
+
+/**
+ * Inhalt und gesendete Antwort einer Stilauswahl in der gezeigten Fassung `version`; `undefined`, wenn die Frage
+ * keine Stilauswahl ist, `null`, wenn diese Fassung nicht beantwortet ist. Nie ein Entwurf im Rahmen.
+ */
+export function sentStyleOf(
+  interaction: Interaction,
+  version: number
+): { frame: StyleFrame; answer: StyleAnswer } | null | undefined {
+  const frame = frameQuestionOf(interaction)?.style
+  if (!frame) return undefined
+  if (interaction.version !== version) return null
+  const sent = interaction.events.findLast((event) => event.version === version && event.kind === 'answer')
+  const answer = sent && stylePayloadOf(frame, sent.payload)
+  return answer ? { frame, answer } : null
 }

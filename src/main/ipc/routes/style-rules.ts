@@ -1,7 +1,8 @@
 /**
- * Anfragen zur Übergabe der Designregeln einer Stilauswahl (agent-driven-interactions/48): Es zählt nur die Umgebung
- * des Fensters mit ihren Worktrees, wie im App-Rahmen; eine Frage einer anderen Umgebung ist `unauthorized`, ohne zu
- * verraten, ob es sie gibt. Ins Studio geht der Entwurf nur in die Ablage der Umgebung des Fensters (S8).
+ * Anfragen zur Übergabe der Designregeln einer Stilauswahl ins Studio (agent-driven-interactions/48): Es zählt nur
+ * die Umgebung des Fensters mit ihren Worktrees, wie im App-Rahmen; eine Frage einer anderen Umgebung ist
+ * `unauthorized`, ohne zu verraten, ob es sie gibt. Der Prototyp entsteht nur in der Ablage der Umgebung des
+ * Fensters (S8).
  */
 import * as v from 'valibot'
 import { styleRules } from '../../../shared/contract/style-rules'
@@ -20,15 +21,15 @@ interface StyleRulesRouteParts extends OwnedParts {
 export function routeStyleRules(router: AppRouter, parts: StyleRulesRouteParts): Disposable {
   const owned = ownedInteractions(parts)
   return router.area(styleRules, {
-    preview: ({ interactionId, version, target }, sender) => {
+    preview: ({ interactionId, version }, sender) => {
       const interaction = owned(sender, interactionId)
-      return interaction ? parts.rules.preview(interaction, version, target) : refuse('unauthorized')
+      return interaction ? parts.rules.preview(interaction, version) : refuse('unauthorized')
     },
-    handOver: ({ interactionId, version, target, fileVersion }, sender) => {
+    toStudio: async ({ interactionId, version }, sender) => {
       const interaction = owned(sender, interactionId)
       const environment = v.safeParse(environmentSchema, parts.registry.environmentOf(sender)?.path)
       if (!interaction || !environment.success) return refuse('unauthorized')
-      return parts.rules.handOver(interaction, { version, target, fileVersion }, environment.output)
+      return parts.rules.toStudio(interaction, version, environment.output)
     }
   })
 }
