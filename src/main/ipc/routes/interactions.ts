@@ -10,6 +10,7 @@ import { refuse } from '../../../shared/interactions/reasons'
 import { pathPlatformFor, sameFolder } from '../../../shared/path-containment'
 import type { InteractionFrame } from '../../interaction-frame'
 import type { DocumentAdoption } from '../../interaction-frame/document-adoption'
+import type { VersionHistory } from '../../interaction-frame/version-history'
 import type { Interaction } from '../../../shared/interactions/interaction'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowConnection } from '../../ports/connection'
@@ -26,6 +27,8 @@ interface InteractionRouteParts {
   platform: { id: string }
   /** Die geprüfte Übernahme in die Spezifikation (Ticket 16) mit dem gespeicherten Stand einer Frage. */
   adoption: DocumentAdoption
+  /** Die Versionshistorie (Ticket 17): Liste, Vergleich, Wiederherstellung über den Controller. */
+  history: VersionHistory
   interactionOf(id: string): Interaction | undefined
 }
 
@@ -85,6 +88,16 @@ export function routeInteractions(router: AppRouter, parts: InteractionRoutePart
     adopt: ({ interactionId, ...confirm }, sender) => {
       const interaction = ownOf(sender, interactionId)
       return interaction ? parts.adoption.adopt(interaction, confirm) : refuse('unauthorized')
-    }
+    },
+    versions: ({ interactionId }, sender) => {
+      const interaction = ownOf(sender, interactionId)
+      return interaction ? parts.history.list(interaction) : refuse('unauthorized')
+    },
+    compareVersion: ({ interactionId, version }, sender) => {
+      const interaction = ownOf(sender, interactionId)
+      return interaction ? parts.history.compare(interaction, version) : refuse('unauthorized')
+    },
+    restoreVersion: ({ interactionId, version, expected }, sender) =>
+      ownOf(sender, interactionId) ? parts.history.restore(interactionId, version, expected) : refuse('unauthorized')
   })
 }

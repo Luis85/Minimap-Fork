@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { createInteractionFrame } from '@src/main/interaction-frame'
 import { createDocumentAdoption } from '@src/main/interaction-frame/document-adoption'
+import { createVersionHistory } from '@src/main/interaction-frame/version-history'
 import { de } from '@src/shared/i18n/de'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { createStoredController } from '@src/main/interaction-mcp'
@@ -75,6 +76,7 @@ async function setup(cwd = ENV, { windows, system = 'linux' }: Places = {}) {
       worktrees: { rootsOf: (path) => (path === ENV ? ['/wt/feature-a'] : []) },
       platform: { id: system },
       adoption: createDocumentAdoption({ files: memoryFiles({}), words: () => de.interactions.adoption.record }),
+      history: createVersionHistory(controller),
       interactionOf: (id) => controller.book().interactions[id]
     })
   )
@@ -90,6 +92,20 @@ describe('Routen des App-Rahmens', () => {
       reason: 'unauthorized'
     })
     expect(await route.call(interactions.adoptionPreview, target, here)).toEqual({ reason: 'unsupported' })
+  })
+
+  it('zeigt und stellt Fassungen nur für ein Fenster der eigenen Umgebung her (Ticket 17)', async () => {
+    const { route } = await setup()
+    const target = { interactionId: 'i1' }
+    expect(await route.call(interactions.versions, target, elsewhere)).toEqual({ reason: 'unauthorized' })
+    expect(await route.call(interactions.compareVersion, { ...target, version: 1 }, elsewhere)).toEqual({
+      reason: 'unauthorized'
+    })
+    const restore = { ...target, version: 1, expected: 1 }
+    expect(await route.call(interactions.restoreVersion, restore, elsewhere)).toEqual({ reason: 'unauthorized' })
+    expect(await route.call(interactions.versions, target, here)).toMatchObject([{ version: 1, current: true }])
+    // Das Paket einer Custom-Seite bleibt nicht im Verlauf: Sie lässt sich nicht wiederherstellen.
+    expect(await route.call(interactions.restoreVersion, restore, here)).toMatchObject({ reason: 'unsupported' })
   })
 
   it('liefert die Fragen der Umgebung des Fensters', async () => {

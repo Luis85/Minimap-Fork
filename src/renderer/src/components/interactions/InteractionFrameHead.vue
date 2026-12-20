@@ -3,7 +3,8 @@
  * Der Kopf des App-Rahmens (agent-driven-interactions/04, bedienung.md): Titel, Herkunft
  * mit Symbol und Namen der Session, das Statuswort und die Version in einer Zeile,
  * darunter der Fragetext, wenn der Titel ihn nicht schon nennt. Eine neue Fassung in der
- * Veröffentlichungsprüfung steht als eigenes Wort daneben (Ticket 12); die gezeigte bleibt bedienbar.
+ * Veröffentlichungsprüfung steht als eigenes Wort daneben (Ticket 12); die gezeigte bleibt bedienbar. Die Version
+ * öffnet die Versionshistorie (Ticket 17).
  */
 import { computed, useTemplateRef } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
@@ -12,6 +13,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { titleOf } from '../../sessions/status'
 import AppIcon from '../ui/AppIcon.vue'
 import InteractionStatus from './InteractionStatus.vue'
+import InteractionVersions from './InteractionVersions.vue'
 
 const props = defineProps<{ item: FrameItem; session: Session | undefined }>()
 
@@ -43,7 +45,7 @@ defineExpose({ focus: () => title.value?.focus() })
         }}</span>
       </p>
     </div>
-    <span class="frame-version">{{ t.interactions.version(item.version) }}</span>
+    <InteractionVersions :item="item" />
   </header>
   <p v-if="subline" class="frame-question">{{ subline }}</p>
 </template>
@@ -85,11 +87,6 @@ defineExpose({ focus: () => title.value?.focus() })
   gap: 5px;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-
-.frame-version {
-  flex: none;
-  color: var(--muted);
 }
 
 .frame-question {

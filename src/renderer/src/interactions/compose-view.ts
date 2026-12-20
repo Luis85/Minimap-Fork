@@ -34,9 +34,13 @@ export type BlockChoice =
   | { values: ComposeValues }
   /** Ein lokaler Schritt der Fragerunde (Ticket 15). */
   | { grilling: GrillingOp }
+  /** Die zur erneuten Prüfung markierten Werte sind geprüft (Ticket 17). */
+  | { reviewed: true }
 
 /** Ob die Hauptaktion etwas zu senden hat: eine Option, bei Compose alle Pflichtblätter, bei style ein Entwurf. */
 export function hasDraft(item: FrameItem): boolean {
+  // Ein Wert zur erneuten Prüfung (Ticket 17) sperrt das Senden, bis der Nutzer ihn prüft.
+  if (item.recheck?.length) return false
   // Die Fragerunde (Ticket 15) sendet nur vollständig: keine offene Pflicht, kein Entwurf, nichts Veraltetes.
   if (item.grilling) return roundOf(item.grilling, item.round ?? EMPTY_ROUND).complete
   if (item.style) return stylePayloadOf(item.style, item.values) !== undefined
@@ -45,6 +49,10 @@ export function hasDraft(item: FrameItem): boolean {
 
 /** Die Frage, wie sie nach der Auswahl aussieht, bevor der Hauptprozess sie bestätigt. */
 export function withChoice(item: FrameItem, choice: BlockChoice): FrameItem {
+  if ('reviewed' in choice) {
+    const { recheck: _recheck, ...rest } = item
+    return rest
+  }
   if ('optionId' in choice) return { ...item, draft: choice.optionId }
   if ('values' in choice) return { ...item, values: choice.values }
   if ('grilling' in choice) {
@@ -71,8 +79,11 @@ export function movedOrder(order: readonly string[], index: number, delta: -1 | 
   return next
 }
 
-/** Der Schlüssel des gezeigten Schritts: je Frage, Fassung und Schrittknoten. */
-export const stepKey = (item: FrameItem, stepsId: string): string => `${item.interactionId}:${item.version}:${stepsId}`
+/**
+ * Der Schlüssel des gezeigten Schritts: je Frage und Schrittknoten. Er übersteht eine neue Fassung (Ticket 17, Leseposition);
+ * hat die neue weniger Schritte, zeigt der Knoten ihren letzten.
+ */
+export const stepKey = (item: FrameItem, stepsId: string): string => `${item.interactionId}:${stepsId}`
 
 /** Ein Wert als Wort: Option, Reihenfolge der Beschriftungen oder Zahl mit Einheit. */
 function valueWord(leaf: ComposeLeaf, value: ComposeValue, words: InteractionMessages): string {

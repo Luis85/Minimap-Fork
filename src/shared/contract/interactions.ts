@@ -89,9 +89,19 @@ const item = schemaOf<FrameItem>()(
     changedAt: v.exactOptional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
     pendingDelivery: v.exactOptional(v.picklist(['outstanding', 'offered', 'waiting'])),
     guestEnded: v.exactOptional(v.picklist(GUEST_ENDS)),
-    nextVersion: v.exactOptional(v.picklist(NEXT_VERSION_STEPS))
+    nextVersion: v.exactOptional(v.picklist(NEXT_VERSION_STEPS)),
+    recheck: v.exactOptional(v.pipe(v.array(text(128)), v.maxLength(200)))
   })
 )
+
+/** Eine gemerkte Fassung in der Versionshistorie (Ticket 17). */
+const versionEntry = v.object({
+  version: counterSchema,
+  savedAt: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
+  current: v.boolean(),
+  restoredFrom: v.exactOptional(counterSchema),
+  title: v.exactOptional(text(200))
+})
 
 const refused = v.object({ reason: v.union([v.picklist(INTERACTION_REASONS), browserReasonSchema]) })
 /** Warum der Hauptprozess Öffnen oder eine Aktion abwies: ein Grund des Interaktionsvertrags oder des Gastes. */
@@ -126,7 +136,9 @@ export const interactions = {
       /** Der ganze Entwurf eines Bausteins, der mehrere Felder auf einmal setzt (Stilauswahl, Ticket 47). */
       v.object({ interactionId: interactionIdSchema, version: counterSchema, values: composeValuesSchema }),
       /** Ein lokaler Schritt der Fragerunde (Ticket 15); er sendet nie. */
-      v.object({ interactionId: interactionIdSchema, version: counterSchema, grilling: grillingOpSchema })
+      v.object({ interactionId: interactionIdSchema, version: counterSchema, grilling: grillingOpSchema }),
+      /** Die zur erneuten Prüfung markierten Werte sind geprüft (Ticket 17); auch im Rahmen einer Custom-Seite. */
+      v.object({ interactionId: interactionIdSchema, version: counterSchema, reviewed: v.literal(true) })
     ]),
     out: v.union([item, refused])
   }),
@@ -279,6 +291,27 @@ export const interactions = {
   adopt: request('interactions.adopt', {
     in: v.object({ interactionId: interactionIdSchema, version: counterSchema, fileVersion: v.nullable(text(200)) }),
     out: v.union([v.object({ written: v.boolean() }), refused])
+  }),
+  /** Die gemerkten Fassungen einer Frage, die neueste zuerst (Ticket 17, Q34); liest nur. */
+  versions: request('interactions.versions', {
+    in: target,
+    out: v.union([v.array(versionEntry), refused]),
+    reads: true
+  }),
+  /** Der Unterschied einer früheren Fassung zur gezeigten als Zeilen-Diff (Ticket 17); liest nur. */
+  compareVersion: request('interactions.compare-version', {
+    in: v.object({ interactionId: interactionIdSchema, version: counterSchema }),
+    out: v.union([v.object({ diff: diffView }), refused]),
+    reads: true
+  }),
+  /**
+   * Stellt eine frühere Fassung als neuen Stand her (Ticket 17, Q34). `expected` ist die Fassung, die der Rahmen
+   * zeigte; eine neuere ist `conflict`. Eine beantwortete oder beendete Frage ist `closed`, eine Custom-Seite
+   * `unsupported`.
+   */
+  restoreVersion: request('interactions.restore-version', {
+    in: v.object({ interactionId: interactionIdSchema, version: counterSchema, expected: counterSchema }),
+    out: v.union([v.object({ version: counterSchema }), refused])
   }),
   /** Eine Frage hat sich geändert: Auswahl, Antwort, Fassung oder Zustellung. Ohne Pfad: Jedes Fenster liest seine Fragen neu. */
   changed: event('interactions.changed', v.object({}))

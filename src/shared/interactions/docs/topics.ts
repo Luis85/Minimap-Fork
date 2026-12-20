@@ -90,6 +90,7 @@ Minimap adds title, purpose, mode and level and binds the page to this session. 
 state pending means the user has not answered yet: call wait_for_response with the same interactionId and cursor. Never create the same question again; reuse the requestKey only to retry the same call.
 After you processed an event, call get_response with ackThrough set to its sequence. Reading alone confirms nothing.
 Errors are tool errors {reason,path,rule?}; fix the field under path and call again with the same requestKey.
+To change part of a page, call update_interaction with baseVersion and sections:[{sectionId,content}]: each replaces the object with that unique id and keeps the rest; the user keeps inputs the new version still accepts, changed parts are marked for review. A stale baseVersion is conflict: read get_state first.
 More: get_docs {"path":"events"}, {"path":"components"}, {"path":"examples"}, {"path":"security"}, {"path":"skill"}.`
 
 export const EVENTS = `Every event has contract, interactionId, version (the content version the user saw), sequence, eventId, kind and payload.

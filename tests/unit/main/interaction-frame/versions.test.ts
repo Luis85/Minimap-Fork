@@ -7,6 +7,7 @@ import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { createInteractionFrame } from '@src/main/interaction-frame'
 import { createStoredController } from '@src/main/interaction-mcp'
+import { createVersionHistory } from '@src/main/interaction-frame/version-history'
 import { eventIdFrom, interactionIdFrom, type InteractionEventId } from '@src/shared/interactions/ids'
 import { interactionRequestSchema } from '@src/shared/interactions/mcp'
 import { fakeBrowserHost } from '../../../fakes/browser-host'
@@ -78,7 +79,7 @@ describe('Teilupdate über Abschnitts-IDs', () => {
     const app = await filled()
     await app.tool(update({ sections: [share(80)] }))
     await app.frame.open(win, I1)
-    const values = app.item()?.values
+    const values = app.item()?.values ?? {}
     const send = { action: 'send' as const, version: 2, eventId: eid('s1'), values }
     expect(app.frame.send(win, I1, send)).toMatchObject({ reason: 'conflict', path: '/recheck' })
     expect(app.frame.select(win, I1, { version: 2, reviewed: true })).not.toHaveProperty('recheck')
@@ -122,7 +123,7 @@ describe('Ein gescheiterter Entwurf lässt die gezeigte Fassung weiterlaufen', (
     const before = app.item()
     expect(await app.tool(update(input))).toMatchObject({ reason })
     expect(app.item()).toEqual(before)
-    const values = before?.values
+    const values = before?.values ?? {}
     expect(app.frame.send(win, I1, { action: 'send', version: 1, eventId: eid('s1'), values })).toMatchObject({
       state: 'answered'
     })
@@ -159,8 +160,36 @@ describe('Versionshistorie und Wiederherstellung', () => {
     expect(app.controller.restoreVersion(I1, 2, 2)).toMatchObject({ reason: 'invalid_input' })
     expect(app.controller.restoreVersion(I1, 7, 2)).toMatchObject({ reason: 'invalid_input' })
     app.frame.select(win, I1, { version: 2, reviewed: true })
-    const sent = app.frame.send(win, I1, { action: 'send', version: 2, eventId: eid('s1'), values: app.item()?.values })
+    const sent = app.frame.send(win, I1, {
+      action: 'send',
+      version: 2,
+      eventId: eid('s1'),
+      values: app.item()?.values ?? {}
+    })
     expect(sent).toMatchObject({ state: 'answered' })
     expect(app.controller.restoreVersion(I1, 1, 2)).toMatchObject({ reason: 'closed' })
+  })
+})
+
+describe('Versionshistorie im Rahmen', () => {
+  it('listet die Fassungen, die neueste zuerst, und vergleicht eine frühere mit der gezeigten', async () => {
+    const app = await filled()
+    await app.tool(update({ sections: [share(80)] }))
+    const history = createVersionHistory(app.controller)
+    const interaction = app.controller.book().interactions[I1]!
+    expect(history.list(interaction)).toMatchObject([
+      { version: 2, current: true, savedAt: T0 },
+      { version: 1, current: false }
+    ])
+    const compared = history.compare(interaction, 1)
+    if ('reason' in compared) throw new Error(compared.reason)
+    const changed = compared.diff.hunks.flatMap((hunk) => hunk.lines).filter((line) => line.kind !== 'context')
+    expect(changed.map(({ kind, text }) => [kind, text.trim()])).toEqual([
+      ['removed', '"max": 100,'],
+      ['added', '"max": 80,']
+    ])
+    expect(history.compare(interaction, 9)).toMatchObject({ reason: 'invalid_input' })
+    expect(history.restore(I1, 1, 2)).toEqual({ version: 3 })
+    expect(history.list(app.controller.book().interactions[I1]!)[0]).toMatchObject({ version: 3, restoredFrom: 1 })
   })
 })

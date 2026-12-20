@@ -5,9 +5,8 @@
  * Mitte die Seite des Agenten als eigener Gast, im Fuß Antwortvorschau und
  * Aktionen. Was die Seite meldet, ist nur ein Entwurf; erst „Senden“ im Rahmen
  * schickt ihn. Über der Fläche des Gastes liegt nichts aus der App: Die native
- * Ansicht des Gastes stünde darüber. Ein Kurztyp hat keinen Gast: Sein Baustein
- * (`QuickBlock`, Ticket 11, Q89) steht in derselben Fläche, mit demselben Kopf,
- * Fuß, Sperre und Rückweg.
+ * Ansicht des Gastes stünde darüber. Ein Kurztyp hat keinen Gast: Sein Baustein (`QuickBlock`, Ticket 11, Q89)
+ * steht in derselben Fläche, mit demselben Kopf, Fuß, Sperre und Rückweg; Werte zur erneuten Prüfung (Ticket 17).
  */
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { OWN_ANSWER_MAX } from '../../../../shared/contract/interactions'
@@ -24,6 +23,7 @@ import { useSessionsStore } from '../../stores/sessions'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import InteractionGrants from './InteractionGrants.vue'
 import InteractionFrameHead from './InteractionFrameHead.vue'
+import InteractionRecheck from './InteractionRecheck.vue'
 import QuickBlock from './QuickBlock.vue'
 
 const props = defineProps<{ item: FrameItem; hidden?: boolean }>()
@@ -203,6 +203,7 @@ function mainShortcut(event: KeyboardEvent): void {
 
     <footer class="frame-foot">
       <InteractionGrants v-if="open" :item="item" :locked="locked" :guest="tabId" @decided="reopen(true)" />
+      <InteractionRecheck :item="item" :disabled="locked || busy" />
       <!-- Ein Bericht, der nur informiert (Ticket 50), hat keine Antwort und darum keine Vorschau. -->
       <div v-if="item.state !== 'published'" class="preview" :aria-label="t.interactions.preview" role="group">
         <span class="preview-label" data-test="recipient">{{ recipient }}</span>
