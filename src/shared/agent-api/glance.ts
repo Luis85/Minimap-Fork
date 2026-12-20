@@ -14,7 +14,7 @@ import { viewSnapshotSchema } from './view'
 export const GLANCE_LONG_EDGE = 1568
 
 /** Teile, die im Bild fehlen können: bisher nur die Gäste des Studios (Q12). */
-export const GLANCE_PARTS = ['studio'] as const
+const GLANCE_PARTS = ['studio'] as const
 
 /** Was `view.capture` antwortet: die Ansicht wie `view.show`, dazu Zeit, Format und Maße des Bildes. */
 export const glanceSchema = v.strictObject({
@@ -32,7 +32,7 @@ export interface PixelSize {
   height: number
 }
 
-export interface PixelRect extends PixelSize {
+interface PixelRect extends PixelSize {
   x: number
   y: number
 }

@@ -6,7 +6,7 @@
 import * as v from 'valibot'
 
 /** Die Formate, die ein Bild der Agenten-API haben kann; `nativeImage` kodiert nur PNG (Spike 03). */
-export const IMAGE_MIME_TYPES = ['image/png', 'image/webp'] as const
+const IMAGE_MIME_TYPES = ['image/png', 'image/webp'] as const
 export type ImageMimeType = (typeof IMAGE_MIME_TYPES)[number]
 
 const pixels = v.pipe(v.number(), v.integer(), v.minValue(1))
