@@ -60,7 +60,7 @@ function built(
   const userExtensions = {
     list: vi.fn(async () => listed),
     mainParts: vi.fn(async () => [main]),
-    readyManifests: () => [],
+    readyManifests: vi.fn((): (typeof read.manifest)[] => []),
     release: vi.fn(),
     // Aus einem Ordner nur `<id>.f1`, aus dem Ordner `/projekt`.
     environmentOf: (key: string) => (key.endsWith('.f1') ? absolutePath('/projekt') : undefined),
@@ -136,6 +136,16 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     await vi.waitFor(() => expect(capabilities.get('message-delivery')).toBeDefined())
     made.dispose()
     expect(capabilities.get('message-delivery')).toBeUndefined()
+  })
+
+  it('die Folge der Nutzer-Anbieter kommt aus dem Register des Laders (readyManifests), nicht vom Host', async () => {
+    const capabilities = createCapabilities(() => [])
+    const { made, userExtensions } = built(true, [], { capabilities, offers: ['message-delivery'] })
+    expect(userExtensions.readyManifests).not.toHaveBeenCalled()
+    made.start()
+    await vi.waitFor(() => expect(capabilities.get('message-delivery')).toBeDefined())
+    expect(userExtensions.readyManifests).toHaveBeenCalled()
+    made.dispose()
   })
 
   it('nimmt Verbindungen erst nach start an, mit demselben Build, und startet den Host', async () => {

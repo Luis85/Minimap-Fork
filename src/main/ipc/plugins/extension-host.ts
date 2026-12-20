@@ -414,7 +414,8 @@ export function createExtensionHost(options: Options): ExtensionHost {
       const to = await connected(HOST_ACTIVATE_MS, runs)
       // Während des Wartens kann die Instanz aus der Menge gefallen oder der Host beendet sein (`connection` leer
       // oder schon eine andere): nichts an eine alte Verbindung.
-      if (!to || to !== connection || !runs()) return notSent
+      // Eine Verbindung, die schon zu ist, bekäme nichts: Der Aufruf ginge nie hinaus.
+      if (!to || to !== connection || !runs() || to.isClosed()) return notSent
       const payload = (call: number) => ({ call, key, capability, method, input })
       return sent(to, extensionHost.capability.channel, payload, HOST_ACTIVATE_MS, notSent)
     },

@@ -3,13 +3,15 @@
  * Datei-Port aus `fixtures/erweiterungen/orte/` und liefert Renderer-Bündel über das eigene Protokoll, mit den
  * gemeinsamen Bibliotheken vom Host. Aus einem Ordner liefert er bis zur Vertrauensfrage (11) nichts aus.
  */
-import { resolve } from 'node:path'
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { extensionUrl } from '@src/shared/extension-api/hosting'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 import { createUserExtensions } from '@src/main/ipc/plugins/user-extensions'
-import { fakeAppData } from '@tests/fakes/app-data'
+import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 
 const places = resolve('fixtures/erweiterungen/orte')
 const folder = absolutePath(resolve(places, 'ordner'))
@@ -90,5 +92,52 @@ describe('Protokoll minimap-extension (erweiterungen/10, Q14)', () => {
     const listed = await extensions.list()
     expect(listed.find(({ id }) => id === 'zaehler')?.state).toEqual({ kind: 'failed', reason: 'incompatible-version' })
     expect((await extensions.respond(extensionUrl('zaehler', 'dist/renderer.js'))).status).toBe(404)
+  })
+})
+
+describe('Folge der bereiten Manifeste (erweiterungen/35)', () => {
+  /** Eine Erweiterung mit Manifest und Renderer-Bündel unter `folder/<id>`. */
+  async function extension(folder: string, id: string) {
+    const manifest = { id, name: id, version: '1.0.0', minAppVersion: '0.1.0', renderer: 'dist/renderer.js' }
+    await mkdir(join(folder, id, 'dist'), { recursive: true })
+    await writeFile(join(folder, id, 'extension.json'), JSON.stringify({ ...manifest, messages: { en: {} } }))
+    await writeFile(join(folder, id, 'dist', 'renderer.js'), 'export default {}')
+  }
+
+  it('Nutzerdaten zuerst, dann der Ordner in der Folge der Liste, auch wenn eine spätere Lesung zuerst fertig wird', async () => {
+    const temp = await realpath(await mkdtemp(join(tmpdir(), 'minimap-folge-')))
+    try {
+      const environment = absolutePath(join(temp, 'projekt'))
+      await extension(join(temp, 'nutzerdaten'), 'nutzer')
+      for (const id of ['aa', 'bb']) await extension(join(environment, '.minimap', 'extensions'), id)
+      // Die Lesung des Inhalts von aa wartet, bis die von bb fertig ist: `served` füllt sich in umgekehrter Folge.
+      let gated = false
+      let release = () => {}
+      const gate = new Promise<void>((done) => (release = done))
+      const list: typeof environmentFiles.list = async (root, entry, options) => {
+        const path = String(entry)
+        if (gated && options?.stamps && /extensions\/aa$/.test(path)) await gate
+        const listed = await environmentFiles.list(root, entry, options)
+        if (gated && options?.stamps && /extensions\/bb$/.test(path)) setTimeout(release, 10)
+        return listed
+      }
+      const extensions = createUserExtensions({
+        files: { ...environmentFiles, list },
+        userFolder: absolutePath(join(temp, 'nutzerdaten')),
+        appVersion: '0.1.0',
+        reserved: [],
+        data: memoryAppData().appData
+      })
+      const asked = await extensions.list(environment)
+      const hashes = Object.fromEntries(asked.flatMap(({ id, hash }) => (hash ? [[id, hash]] : [])))
+      expect(extensions.trust(environment, hashes)).toEqual({ saved: true })
+      gated = true
+      const listed = await extensions.list(environment)
+      const ready = listed.filter(({ state }) => state.kind === 'ready').map(({ id }) => id)
+      expect(ready).toEqual(['nutzer', 'aa', 'bb'])
+      expect(extensions.readyManifests().map(({ id }) => id)).toEqual(ready)
+    } finally {
+      await rm(temp, { recursive: true, force: true })
+    }
   })
 })

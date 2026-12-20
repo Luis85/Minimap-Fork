@@ -336,7 +336,7 @@ Nicht geprüft: `npm run check`, E2E (keine Journey geändert), `dom`-Tests, die
 - **P3:** Doku nennt den hängenden Start (`uncertain` nach `HOST_ACTIVATE_MS`) und die Gesamtzeit von höchstens 2 × `HOST_ACTIVATE_MS`. Kommentar zu `partsChanged` berichtigt: Abgleich (`apply`: `stop`, gleich `start`) wartet weiter, nach `lost` ist die Menge bis zum neuen Lesen leer, also `not-sent`. Wirft `send` am Port, ist das `not-sent` (bei `call` `not-running`), ohne die Frist abzuwarten. `checkedImpl` ruft Methoden mit `this` = Objekt des Anbieters. Kommentar zu `CAPABILITY_SIDES`: ein Test hält sie gleich, kein Typ.
 
 - **Folge im Ordner:** `UserExtensions.readyManifests` nennt die Erweiterungen eines Ordners jetzt in der Folge der Liste (`present`), wie das Fenster sie einträgt; vorher in der Folge, in der die Lesungen fertig wurden.
-- **Abgeschaltet während des Aufrufs:** Der Host antwortet `unavailable` statt `not-running` (die Methode lief nicht; vorher wurde das im Hauptprozess zu `uncertain`).
+- **Abgeschaltet während des Aufrufs:** Liefert der Host den Teil als `disposed`, antwortet er selbst `unavailable` statt `not-running` (die Methode lief nicht). Das gilt nur für diese Antwort des Hosts: Endet die Sitzung des Hosts, während ein gesendeter Aufruf offen ist (Abbau, Absturz, Neustart), beendet die Aufsicht ihn im Hauptprozess weiter mit `not-running`, und `deliver` gibt `uncertain`.
 
 Testregel (geänderte `expect`-Zeilen nur in Dateien, die neu in diesem Lauf sind; `tests/unit/main/app/workflow-actors.test.ts` steht auf `main`, dort bekommt nur die Hilfe `userDelivery` die Option `order`, keine `expect`-Zeile ändert sich):
 
@@ -354,3 +354,10 @@ Prüfungen Runde 1 (`MINIMAP_TEST_WORKERS=2`):
 - oxlint und ESLint auf den geänderten Dateien ohne Befund, auch `src/main/app/compose.ts` (400 Codezeilen).
 - `npm run quality:change -- --base 3f9c81831`: ohne Befund.
 - `npm run probe:remove -- worktrees`: grün.
+
+2026-12-20 (Review-Runde 2, Subagent): Nacharbeit, Kriterien weiter nicht abgehakt.
+
+- **Folge von `readyManifests` geprüft:** neuer Fall in `tests/unit/main/ipc/plugins/user-extensions.test.ts` (Temp-Ordner, Nutzerdaten `nutzer`, Ordner `aa` und `bb`; das Lesen des Inhalts von `aa` wartet, bis `bb` gelesen ist): `readyManifests()` nennt `nutzer`, `aa`, `bb` wie die Liste. Ohne die Folge über `present` fällt er (gegengeprüft: `nutzer`, `bb`, `aa`).
+- **`order` aus `readyManifests`:** neuer Fall in `tests/unit/main/app/extension-host-parts.test.ts`; dort wurde `readyManifests` in der Hilfe `built` zu `vi.fn` (gleicher Rückgabewert, keine `expect`-Zeile geändert; die Datei steht auf `main`). Mit `order: () => []` fällt er (gegengeprüft).
+- **Geschlossene Verbindung:** `callCapability` sendet nicht an eine Verbindung, die `isClosed()` meldet, sondern gibt `not-sent`; neuer Fall in `extension-host-capability.test.ts` (ohne die Abfrage fällt er nach der Frist).
+- Testregel: keine `expect`-Zeile geändert oder entfernt.

@@ -131,6 +131,15 @@ describe('callCapability (erweiterungen/35)', () => {
     expect(capabilityCalls(second)).toEqual([])
   })
 
+  it('ist die Verbindung schon zu, geht nichts hinaus: not-sent, ohne auf die Frist zu warten', async () => {
+    const { host, connect } = supervised(['bote'])
+    await host.refresh()
+    const connection = connect()
+    connection.close()
+    expect(await host.callCapability('bote', 'message-delivery', 'deliver', input)).toEqual({ reason: 'not-sent' })
+    expect(capabilityCalls(connection)).toEqual([])
+  })
+
   it('wirft der Port beim Senden, ging nichts hinaus: not-sent, ohne auf die Frist zu warten', async () => {
     const { host, connect } = supervised(['bote'])
     await host.refresh()
