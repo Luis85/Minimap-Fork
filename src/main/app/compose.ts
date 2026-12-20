@@ -309,7 +309,19 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, failedNotice, requests.run)
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
-  const needs = { router, scopes, userExtensions, settings, liveEvents, events, broadcast, log, appFiles, appData }
+  const needs = {
+    router,
+    scopes,
+    userExtensions,
+    settings,
+    liveEvents,
+    events,
+    localEvents,
+    broadcast,
+    log,
+    appFiles,
+    appData
+  }
   const hostOptions = { platform, language, parts: parts.extensionHost, quit: () => quitting, mcpEndpoint, registry }
   const hostProcess = own(extensionHostParts({ ...needs, ...hostOptions }))
 
@@ -473,6 +485,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           registry,
           language,
           claudeReady,
+          events: localEvents,
           log,
           restartWithoutExtensions: () => hostProcess.host.restart(true)
         })

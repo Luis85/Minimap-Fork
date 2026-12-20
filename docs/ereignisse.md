@@ -117,6 +117,23 @@ Reine Änderungssignale („lies neu“) gibt es nicht: Ein Kanal `state` ohne W
 
 Seit architecture/135 laufen diese Tatsachen über den Katalog statt über eigene Kanäle: `extension.disabled` (statt `user-extensions.disabled`), `extension.reloaded` (statt `user-extensions.reloaded`), `ticket.review-changed` (statt `workflow.independent-review-changed`) und `mcp-endpoint.token-renewed` (statt `mcp-endpoint.token-changed`, ohne Token). Zwei Signale wurden Zustand: `native.mail-changed` trägt den Stand der Post, `workflow-runs.changed` die Revision des Teils der Ansicht (`runs` oder `triggers`). Dieser bleibt neben `workflow.*`, weil die Ereignisse der Läufe nur Wechsel der Phase melden, keine Testläufe und keine Prüfläufe im Hintergrund. `browser.closed` und `browser.source-changed` sind Befehle an das Fenster, dem der Tab gehört.
 
+### Abonnenten im Hauptprozess
+
+Wer im Hauptprozess auf eine Tatsache des Katalogs wartet, abonniert sie über `localEvents` (`src/main/page/local-events.ts`, `on`, `once`, `every`, mit `where`), nicht über eine eigene Hörerliste. Seit architecture/135 folgen das Menü der App (`src/main/menu/menu.ts`) und der Erweiterungs-Host (`src/main/app/extension-host-parts.ts`) dem Schalter der Liste über `extension.enabled` und `extension.disabled` mit `where: { reason: 'switched-off' }`, statt `settings.onSet('disabledPlugins')`. Diese Hörerlisten bleiben, mit Grund:
+
+| Hörerliste | Wer hört | Grund |
+|---|---|---|
+| `board.watch.onSnapshot` | `app/event-sources.ts`, `app/autopilot-parts.ts`, `app/wire-reviews.ts`, `ipc/routes/workflow-runs.ts` | `event-sources` ist der Ursprung von `ticket.*`. Die anderen brauchen jeden Stand des Boards mit Fenster und Tickets (Anhängen des Autopiloten, Nachprüfen der Reviews und der Prüfläufe im Hintergrund), auch ohne Wechsel eines Tickets; `ticket.*` meldet nur Wechsel. |
+| `worktrees.onViewsChanged` | `ipc/plugins/worktrees/events.ts`, `ipc/plugins/git/worktree-checkouts.ts`, `app/compose.ts`, `app/autopilot-parts.ts`, `app/wire-reviews.ts`, `ipc/routes/workflow-runs.ts` | Die ersten beiden sind Ursprung von `worktrees.*` und `git.*`. Die anderen brauchen jeden neuen Blick auf die Arbeitskopien (Stand, Abstand, Prüfungen), nicht nur `added` und `removed`. |
+| `sessions.onListed`, `native.onChanged` | `app/autopilot-parts.ts` | Der Autopilot wertet jede Liste der Sessions aus (Q47), auch ohne Wechsel des Status; `session.*` meldet nur Wechsel. |
+| `sessions.overview.onChanged` | `sessions/mail-queue.ts` | Die Post wartet auf den Stand einer nativen Session (bereit, belegt), den kein Ereignis trägt. |
+| `settings.onSet` | `ipc/plugins/extension-switch-events.ts`, `ipc/plugins/switch.ts`, `mcp-endpoint/switch.ts`, `menu/menu.ts` | Der erste ist Ursprung von `extension.*`; `switch.ts` setzt den Schalter selbst um (seine Fehlschläge melden `extension.disabled` mit `crashed`); die anderen hören auf Einstellungen ohne Ereignis (Port und Start des Endpunkts, Seitenleiste, automatisches Speichern). |
+| `claudeReady.onChanged`, Sprache, Tray, `tool.onChanged` | Menü, Fenster, Übergaben | Zustand der App, keine Tatsache des Katalogs; ihn tragen Kanäle der Klasse `state`. |
+
+### Zeitgeber mit Grund
+
+Polling, das eine Tatsache des Katalogs sucht, gibt es nicht. Jede Datei unter `src/` mit `setInterval(`, `useInterval(` oder `poll` aus `src/shared/util/follow.ts` steht mit Grund in `tests/lint/zeitgeber.test.ts`; eine neue Datei ohne Eintrag scheitert, ein überholter Eintrag auch. Erlaubt sind Uhren und Zeitpläne, Lebenszeichen, die Quellen eines Ereignisses selbst (die Wächter von Git und Arbeitskopien, die Messung der Systemlast) und Blicke auf etwas, das der Katalog nicht meldet (eine offene Vorschau, Stashes, Kontingente, Teams einer nativen Session). Der Takt von 5 s der Workflows bedient seit architecture/129 nur Zeitpläne und Zeitgeber.
+
 ## Ereignisse der Kern-Erweiterungen
 
 Eine Kern-Erweiterung erklärt ihre Ereignisse in ihrer Einheit (`events` in `definePlugin`, `src/shared/plugins/define.ts`), mit demselben Baustein `coreEvent()` wie der Kern (architecture/123, [ADR 0033](adr/0033-ereignisse-gehoeren-ihrer-erweiterung.md)). Die Ereignisse von `system-monitor`, `inbox`, `canvas` und `worktrees` (architecture/127) stehen oben in den Tabellen.

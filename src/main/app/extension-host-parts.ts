@@ -34,6 +34,7 @@ import type { ConnectionScopes } from '../page/connection-scope'
 import type { AppData } from '../ports/app-data'
 import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
+import type { LocalEvents } from '../page/local-events'
 import type { ExtensionToolsHttpParts, McpToolServer } from '../ports/mcp-endpoint'
 import type { Logger } from '../ports/logger'
 import type { StudioToolHost } from '../ports/studio-tool'
@@ -76,6 +77,8 @@ interface Options {
   liveEvents: Pick<LiveEvents, 'onSlowConsumer'>
   /** Der Sink: Erweiterung an oder aus (erweiterungen/20, `extension-switch-events.ts`). */
   events: Pick<EventSink, 'publish'>
+  /** Die Abonnenten im Hauptprozess: Der Host gleicht ab, wenn die Liste eine Erweiterung an- oder ausschaltet (architecture/135). */
+  localEvents: Pick<LocalEvents, 'on'>
   log: Pick<Logger, 'error' | 'info'>
   /** Der MCP-Endpunkt: Die Werkzeuge „extensions“ hängen sich unter `/mcp/extensions` ein (mcp-server/04). */
   mcpEndpoint: Pick<McpEndpoint, 'mount'>
@@ -139,9 +142,12 @@ export function extensionHostParts(options: Options): Disposable &
       template: options.appFiles.bundled('packages', 'extension-api', 'template')
     })
   let served: Disposable | undefined
-  const unsubscribe = settings.onSet((key) => {
-    if (key === 'disabledPlugins') void host.refresh()
-  })
+  // Über den Katalog statt an den Einstellungen; ein Fehlschlag der Aufsicht gleicht sie selbst ab.
+  const switched = [
+    options.localEvents.on('extension.enabled', () => void host.refresh()),
+    options.localEvents.on('extension.disabled', () => void host.refresh(), { where: { reason: 'switched-off' } })
+  ]
+  const unsubscribe = () => switched.forEach((off) => off())
   const unwatchSlow = options.liveEvents.onSlowConsumer((connection, cursor) => {
     if (connection.kind === 'extension-host') host.slowConsumer(cursor)
   })

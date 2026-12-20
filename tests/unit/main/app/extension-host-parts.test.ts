@@ -11,6 +11,7 @@ import { fakeConnection } from '@tests/fakes/connection'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeStudioToolHost } from '@tests/fakes/studio-tool-host'
 import { expectEvent, recordingEvents } from '@tests/fakes/event-sink'
+import { localEvents } from '@src/main/page/local-events'
 import { emptyToolServer } from '@tests/fakes/mcp-endpoint'
 
 /** Der Ordner der einen Erweiterung im Repo `/projekt` (erweiterungen/13). */
@@ -43,6 +44,7 @@ function built(withParts = true) {
     platform: 'posix'
   })
   const events = recordingEvents()
+  const local = localEvents(vi.fn())
   const listed = [{ id: 'zaehler', place: 'folder' as const, state: { kind: 'ready' as const } }]
   const userExtensions = {
     list: vi.fn(async () => listed),
@@ -74,6 +76,7 @@ function built(withParts = true) {
       }
     },
     events,
+    localEvents: local,
     log: { error: vi.fn(), info: vi.fn() },
     quit: () => ({ request: quit }),
     mcpEndpoint: { mount },
@@ -88,6 +91,7 @@ function built(withParts = true) {
     tools,
     development,
     events,
+    local,
     userExtensions,
     mount,
     httpServer,
@@ -146,6 +150,20 @@ describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
     userExtensions.mainParts.mockResolvedValue([])
     made.closed(absolutePath('/projekt'))
     expect(userExtensions.release).toHaveBeenCalledWith('/projekt')
+    await vi.waitFor(() => expect(start.mock.results[0]?.value.dispose).toHaveBeenCalled())
+  })
+
+  it('schaltet die Liste eine Erweiterung aus, gleicht der Host über den Katalog ab (architecture/135)', async () => {
+    const { made, start, userExtensions, local } = built()
+    made.start()
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(1))
+    userExtensions.mainParts.mockResolvedValue([])
+    local.deliver({
+      name: 'extension.disabled',
+      id: eventIdOf('test', 1),
+      at: 0,
+      payload: { extension: 'zaehler', kind: 'user', reason: 'switched-off' }
+    })
     await vi.waitFor(() => expect(start.mock.results[0]?.value.dispose).toHaveBeenCalled())
   })
 
