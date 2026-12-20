@@ -59,8 +59,8 @@ describe('Typauskunft über MCP', () => {
     const agent = await harness.agent()
     for (const type of QUICK_TYPE_NAMES) {
       const doc = (await agent.call('get_docs', { path: `quick/${type}` })).structured
-      const example = isRecord(doc['example']) && isRecord(doc['example']['call']) ? doc['example']['call'] : {}
-      const created = await agent.call('create_interaction', example['arguments'])
+      const call = isRecord(doc['example']) && isRecord(doc['example']['call']) ? doc['example']['call'] : {}
+      const created = await agent.call('create_interaction', isRecord(call['arguments']) ? call['arguments'] : {})
       expect(created, type).toMatchObject({ isError: false, structured: { version: 1 } })
       const informational = type === 'quiz' || type === 'report' || type === 'architecture'
       expect(created.structured['state'], type).toBe(informational ? 'published' : 'pending')
