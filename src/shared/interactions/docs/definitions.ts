@@ -11,7 +11,7 @@ import type { QuickError } from './errors-base'
 const TEXT = [
   'define_component declares a reusable form without code. action validate checks the definition and stores nothing;',
   'save checks the same way and stores an immutable version in the local catalog of the project of your session',
-  '(origin project, on this computer only). You cannot choose another place: sharing with the team is a step of the',
+  '(origin own, on this computer only). You cannot choose another place: sharing with the team is a step of the',
   'user. Every write has its own requestKey; one key belongs to one id and version.',
   'Same id and version with the same definition returns the same entry (state saved again); changed content under',
   'the same version is conflict at /definition/version: raise the version. There is no silent switch to latest.',

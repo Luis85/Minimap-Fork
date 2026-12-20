@@ -11,7 +11,7 @@ export const interactionLibrary: InteractionLibraryMessages = {
   blocks: 'Building blocks',
   example: 'MCP example',
   exampleAnswer: 'Answer',
-  origins: { app: 'App', personal: 'Personal', project: 'Project', team: 'Team' },
+  origins: { app: 'App', personal: 'Personal', project: 'Project', team: 'Team', own: 'Own' },
   originLabel: 'Origin',
   saveTemplate: 'Save as template',
   cleanup: 'Cleanup preview',

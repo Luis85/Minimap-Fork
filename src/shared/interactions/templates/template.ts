@@ -20,8 +20,11 @@ export type TemplateGoal = (typeof TEMPLATE_GOALS)[number]
  * Woher eine Vorlage kommt (Q48, Ticket 23): die App, der Nutzer für alle Projekte (`personal`, App-Daten), dieses
  * Projekt auf diesem Rechner (`project`, App-Daten je Umgebung) oder das Team über das Repository (`team`, Dateien
  * unter `.minimap/templates/`). Alle durchlaufen dieselben Prüfungen; keine Herkunft bekommt Sonderrechte.
+ * Dazu `own` (Q95, Ticket 60): Definitionen, die ein Agent mit define_component in den App-Daten dieser Umgebung
+ * speichert (Ticket 59). Sie legt nur der Agent an, nie der Nutzer; `project` und `team` bleiben dem Klickweg mit
+ * Bereinigungsprüfung aus 23 vorbehalten.
  */
-export const TEMPLATE_SCOPES = ['app', 'personal', 'project', 'team'] as const
+export const TEMPLATE_SCOPES = ['app', 'personal', 'project', 'team', 'own'] as const
 export type TemplateScope = (typeof TEMPLATE_SCOPES)[number]
 
 /** Die Herkünfte, die der Nutzer selbst anlegt. */

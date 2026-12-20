@@ -4,7 +4,7 @@
  * den erlaubten Katalogbereich aus der Verbindung“).
  *
  * - Bereich ist die Umgebung der Verbindung, in den App-Daten (`interaction-components.json`), nur auf diesem Rechner;
- *   die Herkunft heißt darum wie die Projektvorlagen aus 23 `project`. Ins Repository schreibt dieser Weg nie:
+ *   die Herkunft heißt `own` (Q95), nicht `project` wie die Projektvorlagen aus 23. Ins Repository schreibt dieser Weg nie:
  *   Teilen mit dem Team ist eine eigene Freigabe des Nutzers, keine des Agenten.
  * - Eine Version ist unveränderlich: dieselbe Definition unter derselben ID und Version ergibt denselben Eintrag
  *   (Wiederholung), eine andere `conflict`. Ein requestKey gehört je Principal und Session zu genau einer ID und
@@ -23,8 +23,11 @@ const FILE = APP_FILES.interactionComponents
 /** Höchstens so viele Definitionen (alle Versionen zusammen) je Umgebung. */
 export const MAX_COMPONENTS = 200
 
-/** Woher eine Definition kommt; die vom Agenten gespeicherten liegen im lokalen Bereich der Umgebung. */
-export const COMPONENT_ORIGIN = 'project'
+/**
+ * Woher eine Definition kommt (Q95): `own`, die eigene Herkunft der vom Agenten gespeicherten Definitionen im lokalen
+ * Bereich der Umgebung. Die Datei trägt die Herkunft nicht, darum braucht der Wechsel von `project` keine Migration.
+ */
+export const COMPONENT_ORIGIN = 'own'
 
 /**
  * Ein gespeicherter Eintrag: die geprüfte Definition und der Schlüssel des Schreibaufrufs, der sie anlegte. Der
