@@ -234,6 +234,27 @@ describe('Exportstand einer Custom-Seite (Ticket 24)', () => {
   })
 })
 
+describe('Exportstand eines unbekannten Typs (Ticket 24)', () => {
+  it('nimmt nur Typ und Frage mit und kennzeichnet ihn als aktiven Inhalt', () => {
+    const content = {
+      type: 'fremd',
+      question: { id: 'q', text: 'Welche?' },
+      script: 'SECRET-SCRIPT()',
+      token: 'SECRET-TOKEN'
+    }
+    const document = exportDocumentOf({
+      interaction: opened(),
+      stored: { version: 1, content, savedAt: T0 },
+      view: undefined,
+      selection: ALL,
+      exportedAt: T0
+    })
+    expect(document.content).toEqual({ type: 'fremd', question: { id: 'q', text: 'Welche?' } })
+    expect(document.active).toBe('embedded_code')
+    expect(exportJson(document)).not.toMatch(/SECRET/)
+  })
+})
+
 describe('Name der Exportdatei', () => {
   it('nimmt Titel ohne Zeichen außer Buchstaben und Ziffern, Fassung und Endung', () => {
     expect(exportFileName({ title: 'Prüfung: Ä/B?', interactionId: opened().id, version: 3 }, 'pdf')).toBe(

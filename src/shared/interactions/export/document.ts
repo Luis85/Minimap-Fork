@@ -24,7 +24,9 @@ import type { InteractionEventId, InteractionId } from '../ids'
 import type { Interaction, InteractionState } from '../interaction'
 import type { Level, Purpose, WaitMode } from '../purposes'
 import type { CheckpointView } from '../checkpoint'
+import { QUICK_TYPE_NAMES } from '../quick'
 import { quizContentSchema } from '../quick/quiz-content'
+import { isRecord } from '../../util/as-object'
 import { quizFrameOf } from '../quick/quiz'
 import type { StoredVersion } from '../versions'
 
@@ -133,15 +135,22 @@ export interface ExportPreview {
   formats: ExportFormat[]
 }
 
-/** Die Felder einer Custom-Seite, die nie in den Export gehen: Code, Paket, Freigabewünsche, App-Antwort. */
-const CUSTOM_WITHHELD = new Set(['html', 'package', 'entry', 'files', 'network', 'answer'])
-
 const isQuiz = (content: StoredVersion['content']) => content.type === 'quiz'
-const isCustom = (content: StoredVersion['content']) => content.type === 'custom'
+/**
+ * Alles außer einem registrierten Kurztyp bringt eigenen Code mit (wie in `templates/clean.ts`): eine Custom-Seite
+ * oder ein Typ, den die App nicht kennt. Davon gehen nur Typ und Frage hinaus.
+ */
+const isCustom = (content: StoredVersion['content']) => !QUICK_TYPE_NAMES.some((name) => name === content.type)
+
+/** Von aktivem Inhalt nur Typ und Frage; Code, Paket, Freigabewünsche und App-Antwort nie. */
+const activeContentOf = (content: StoredVersion['content']): Record<string, unknown> => ({
+  type: content.type,
+  ...(isRecord(content['question']) && { question: structuredClone(content['question']) })
+})
 
 /** Der Inhalt ohne Lösung (Quiz ohne `quizKey`) und ohne Code (Custom-Seite). */
 function exportedContent(content: StoredVersion['content'], selection: ExportSelection): Record<string, unknown> {
-  if (isCustom(content)) return Object.fromEntries(Object.entries(content).filter(([key]) => !CUSTOM_WITHHELD.has(key)))
+  if (isCustom(content)) return activeContentOf(content)
   if (isQuiz(content) && !selection.quizKey) {
     const read = v.safeParse(quizContentSchema, content)
     // Ein unlesbares Quiz geht ohne Aufgaben hinaus: Was davon Lösung ist, lässt sich nicht sicher trennen.
