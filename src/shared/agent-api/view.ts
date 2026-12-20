@@ -36,7 +36,7 @@ const countsSchema = v.strictObject({
   unknown: v.optional(count)
 })
 
-export const viewSubjectSchema = v.variant('kind', [
+const viewSubjectSchema = v.variant('kind', [
   v.strictObject({ kind: v.literal('grid'), counts: countsSchema }),
   v.strictObject({
     kind: v.literal('file'),

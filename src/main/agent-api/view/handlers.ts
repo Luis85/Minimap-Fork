@@ -23,7 +23,7 @@ export interface ViewHandlerParts {
 const appWords = (): ViewWords => ({ page: messages().sidebar.pageContext, status: messages().status })
 
 /** Die Ansicht als Antwort von `view.show`: der Stand ohne den Schalter, dazu der Text. */
-export function snapshotOf(state: ViewState, words: ViewWords): ViewSnapshot {
+function snapshotOf(state: ViewState, words: ViewWords): ViewSnapshot {
   const { included: _included, ...view } = state
   return { ...view, text: viewText(state.subject, state.panes ?? [], words) }
 }
