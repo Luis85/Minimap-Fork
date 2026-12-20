@@ -40,19 +40,23 @@ export function bindInChat(
   return { interactionId: item.interactionId, version: item.version }
 }
 
-/** Was eine Rückfrage oder Bitte freigibt: Name, ID, Fassung und Fragetext. Nie Auswahl, Entwurf oder Antwort. */
-function releasedFields(item: FrameItem): ReleasedFields {
+/**
+ * Was eine Rückfrage oder Bitte freigibt: Name, ID, Fassung, Fragetext und auf Wunsch die Fundstelle (Ticket 18). Nie
+ * Auswahl, Entwurf, Antwort, Markierungstext oder Live-Werte.
+ */
+export function releasedFields(item: FrameItem, place?: string): ReleasedFields {
   return {
     name: item.title || item.question.text || item.interactionId,
     id: item.interactionId,
     version: item.version,
-    ...(item.question.text !== undefined && { question: item.question.text })
+    ...(item.question.text !== undefined && { question: item.question.text }),
+    ...(place !== undefined && { place })
   }
 }
 
-/** Die Rückfrage, wie die Session sie erhält. */
-export const askMessage = (words: InteractionChatMessages, item: FrameItem, text: string): string =>
-  words.askText(releasedFields(item), text.trim())
+/** Die Rückfrage, wie die Session sie erhält; `place` nennt die Fundstelle (Ticket 18). */
+export const askMessage = (words: InteractionChatMessages, item: FrameItem, text: string, place?: string): string =>
+  words.askText(releasedFields(item, place), text.trim())
 
 /** Die Bitte um eine interaktive Darstellung (Q12): der aktuellen Interaktion, ohne eine der letzten Antwort. */
 export const requestMessage = (words: InteractionChatMessages, item: FrameItem | undefined): string =>

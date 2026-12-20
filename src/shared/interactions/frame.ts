@@ -25,6 +25,7 @@ import type { GrillingAnswer, GrillingDraft } from './quick/grilling-round'
 import type { GrillingFrame } from './quick/grilling-steps'
 import type { ReportFrame } from './quick/report'
 import type { StyleFrame } from './quick/style'
+import type { Annotation } from './annotations'
 import type { InteractionEventId } from './ids'
 import { isFinal, type Interaction, type InteractionState } from './interaction'
 import type { Purpose } from './purposes'
@@ -89,6 +90,10 @@ export interface FrameItem {
   nextVersion?: NextVersion
   /** Werte des Entwurfs, die eine neue Fassung zur erneuten Prüfung markierte (Ticket 17); fehlt ohne. */
   recheck?: string[]
+  /** Die Markierungen mit Kommentar jeder Fassung, verwaiste gekennzeichnet (Ticket 18); fehlt ohne. */
+  annotations?: Annotation[]
+  /** Die Felder der gezeigten Fassung, die der Agent live liest (Ticket 18); fehlt ohne Freigabe. */
+  live?: string[]
 }
 
 /** Der Stand einer neuen Fassung in der Veröffentlichungsprüfung (Ticket 12). */
@@ -123,6 +128,8 @@ type LocalParts = Pick<
   | 'quizShared'
   | 'round'
   | 'recheck'
+  | 'annotations'
+  | 'live'
 >
 
 /** Die Frage im Rahmen oder `undefined`, wenn die Interaktion weder Custom-Seite noch Kurztyp mit Baustein ist. */

@@ -23,6 +23,7 @@ export const interactionChat: InteractionChatMessages = {
   askText: (fields, text) =>
     `Follow-up on “${fields.name}” (interaction ${fields.id}, version ${fields.version})` +
     (fields.question ? `\nQuestion: ${fields.question}` : '') +
+    (fields.place ? `\nLocation: ${fields.place}` : '') +
     `\n\n${text}`,
   requestText: (fields) =>
     `Please show “${fields.name}” (interaction ${fields.id}, version ${fields.version}) interactively in the conversation.`,

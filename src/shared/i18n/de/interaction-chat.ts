@@ -7,6 +7,8 @@ export interface ReleasedFields {
   id: string
   version: number
   question?: string
+  /** Die Fundstelle (Ticket 18): eine Markierung oder ein Abschnitt der Fassung. */
+  place?: string
 }
 
 export const interactionChat = {
@@ -42,6 +44,7 @@ export const interactionChat = {
   askText: (fields: ReleasedFields, text: string) =>
     `Rückfrage zu „${fields.name}“ (Interaktion ${fields.id}, Fassung ${fields.version})` +
     (fields.question ? `\nFrage: ${fields.question}` : '') +
+    (fields.place ? `\nFundstelle: ${fields.place}` : '') +
     `\n\n${text}`,
   /** Die Bitte um eine interaktive Darstellung (Q12), wie sie die Session erhält. */
   requestText: (fields: ReleasedFields) =>
