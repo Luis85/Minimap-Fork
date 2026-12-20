@@ -114,17 +114,7 @@ function zoom(direction: -1 | 0 | 1): void {
       @back="back"
       @zoom="zoom"
       @display="display = $event"
-    >
-      <button
-        v-if="editable && !editing.editing.value"
-        type="button"
-        class="button quiet small"
-        data-test="c4-edit"
-        @click="editing.begin()"
-      >
-        {{ messages.interactions.c4Editor.edit }}
-      </button>
-    </C4Toolbar>
+    />
     <h3 class="view-title" tabindex="-1" data-test="c4-title">
       <span class="view-kind">{{ t.viewKind[shown.view.kind] }}</span>
       {{ shown.view.title }}
@@ -149,12 +139,7 @@ function zoom(direction: -1 | 0 | 1): void {
       @go="go"
     />
     <C4Legend :shown="shown" />
-    <C4Editor
-      v-if="editable && editing.editing.value"
-      :editing="editing"
-      :view-id="nav.viewId"
-      :selected-id="nav.selectedId"
-    />
+    <C4Editor v-if="editable" :editing="editing" :view-id="nav.viewId" :selected-id="nav.selectedId" />
   </section>
 </template>
 

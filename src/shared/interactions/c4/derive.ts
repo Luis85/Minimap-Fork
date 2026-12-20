@@ -8,7 +8,7 @@ import { applyC4Edit, type C4Edit, type C4EditResult } from './edit'
 import type { C4ElementKind, C4Model, C4View, C4ViewKind } from './model'
 
 /** Eine ableitbare Sicht ohne ID und Titel. */
-export type C4DerivedView = Omit<C4View, 'id' | 'title'> & { scope: string }
+type C4DerivedView = Omit<C4View, 'id' | 'title'> & { scope: string }
 
 /** Welche Ebenen ein Element als Geltungsbereich trägt und welche Nachbarn jede zeigt. */
 const DERIVED: Partial<Record<C4ElementKind, readonly C4ViewKind[]>> = {

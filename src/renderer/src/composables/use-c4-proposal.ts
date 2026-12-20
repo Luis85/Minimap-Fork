@@ -19,7 +19,7 @@ import { reportError } from '../errors/report-error'
 import { useInteractionsStore } from '../stores/interactions'
 
 /** Ausgang der letzten Übernahme: die neue Fassung oder ein Grund. */
-export type C4Outcome = { adopted: number } | { reason: string }
+type C4Outcome = { adopted: number } | { reason: string }
 
 export function useC4Proposal(item: () => FrameItem) {
   const store = useInteractionsStore()

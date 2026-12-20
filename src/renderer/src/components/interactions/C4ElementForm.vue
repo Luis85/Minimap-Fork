@@ -3,33 +3,21 @@
  * Ein Element des C4-Modells anlegen, ändern oder entfernen (agent-driven-interactions/51). Die ID bleibt beim Ändern
  * fest; eine Umbenennung ändert nur den Namen und wirkt so in jeder Sicht. Was die Prüfung abweist, meldet der Editor.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import type { C4Edit } from '../../../../shared/interactions/c4/edit'
 import { C4_ELEMENT_KINDS, type C4Model } from '../../../../shared/interactions/c4/model'
-import { useMessages } from '../../composables/use-i18n'
+import { useC4Pick, useC4Words } from '../../composables/use-c4-form'
 import { elementDraftOf, elementEditOf } from '../../interactions/c4-edit-form'
 
 const props = defineProps<{ model: C4Model; selectedId?: string | undefined }>()
 const emit = defineEmits<{ apply: [edit: C4Edit] }>()
 
-const messages = useMessages()
-const t = computed(() => messages.value.interactions.c4Editor)
-const kinds = computed(() => messages.value.interactions.architecture.elementKind)
+const { t, words } = useC4Words()
+const kinds = computed(() => words.value.elementKind)
 
-const picked = ref(props.selectedId ?? '')
-const existing = computed(() => props.model.elements.find((element) => element.id === picked.value))
-const draft = ref(elementDraftOf(existing.value))
-watch(existing, (element) => {
-  draft.value = elementDraftOf(element)
-})
-// Ein neu angelegtes Element bleibt gewählt.
-watch(
-  () => props.model,
-  (model) => {
-    if (!existing.value && model.elements.some((element) => element.id === draft.value.id.trim()))
-      picked.value = draft.value.id.trim()
-  }
-)
+const { picked, existing, draft } = useC4Pick(() => props.model.elements, props.selectedId ?? '', elementDraftOf)
+// Eine Grenze ist nie das Element selbst.
+const boundaries = computed(() => props.model.elements.filter((element) => element.id !== draft.value.id.trim()))
 const runnable = computed(() =>
   props.model.elements.filter((element) => element.kind === 'system' || element.kind === 'container')
 )
@@ -77,7 +65,7 @@ watch(
         <span>{{ t.parent }}</span>
         <select v-model="draft.parent" data-test="c4-element-parent">
           <option value="">{{ t.none }}</option>
-          <option v-for="element in model.elements" :key="element.id" :value="element.id">{{ element.label }}</option>
+          <option v-for="element in boundaries" :key="element.id" :value="element.id">{{ element.label }}</option>
         </select>
       </label>
       <label>

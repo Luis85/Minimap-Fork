@@ -10,7 +10,7 @@ import type { C4Edit, C4EditRefusal } from '../../../../shared/interactions/c4/e
 import type { C4Model } from '../../../../shared/interactions/c4/model'
 import { c4ModelJson, readC4ModelJson } from '../../../../shared/interactions/c4/read'
 import { startC4Model } from '../../../../shared/interactions/c4/start'
-import { useMessages } from '../../composables/use-i18n'
+import { useC4Words } from '../../composables/use-c4-form'
 
 const props = defineProps<{ model: C4Model; tool: 'derive' | 'json' | 'fresh' }>()
 const emit = defineEmits<{
@@ -18,9 +18,7 @@ const emit = defineEmits<{
   refuse: [refusal: Pick<C4EditRefusal, 'rule' | 'path'>]
 }>()
 
-const messages = useMessages()
-const t = computed(() => messages.value.interactions.c4Editor)
-const words = computed(() => messages.value.interactions.architecture)
+const { t, words } = useC4Words()
 
 const candidates = computed(() => derivableViews(props.model))
 const labelOf = (id: string) => props.model.elements.find((element) => element.id === id)?.label ?? id

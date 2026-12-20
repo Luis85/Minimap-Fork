@@ -9,7 +9,7 @@ import { readContent, reviseInteraction, type Interaction } from '../interaction
 import { refuse, type Refusal } from '../reasons'
 import type { C4Model } from './model'
 
-export type ModelRevisionRefusal = Refusal<
+type ModelRevisionRefusal = Refusal<
   'conflict' | 'closed' | 'expired' | 'invalid_input' | 'limit_exceeded' | 'unsupported'
 >
 

@@ -14,7 +14,7 @@ import type {
   C4ViewKind
 } from '../../../shared/interactions/c4/model'
 
-export interface ElementDraft {
+interface ElementDraft {
   id: string
   kind: C4ElementKind
   label: string
@@ -25,7 +25,7 @@ export interface ElementDraft {
   ref: string
 }
 
-export interface RelationDraft {
+interface RelationDraft {
   id: string
   from: string
   to: string
@@ -33,7 +33,7 @@ export interface RelationDraft {
   protocol: string
 }
 
-export interface ViewDraft {
+interface ViewDraft {
   id: string
   kind: C4ViewKind
   title: string

@@ -4,33 +4,18 @@
  * Geltungsbereich, Umgebung, die sichtbaren Elemente und die Verbindungen als geordnete Schrittliste. Im Ablauf ist die
  * Reihenfolge die Schrittfolge; verschoben wird nach Stelle, weil eine Beziehung mehrmals vorkommen darf.
  */
-import { computed, ref, watch } from 'vue'
+import { ref } from 'vue'
 import type { C4Edit } from '../../../../shared/interactions/c4/edit'
 import { C4_VIEW_KINDS, type C4Model } from '../../../../shared/interactions/c4/model'
-import { useMessages } from '../../composables/use-i18n'
+import { useC4Pick, useC4Words } from '../../composables/use-c4-form'
 import { movedStep, toggledMember, viewDraftOf, viewEditOf, withStep } from '../../interactions/c4-edit-form'
 
 const props = defineProps<{ model: C4Model; viewId: string }>()
 const emit = defineEmits<{ apply: [edit: C4Edit] }>()
 
-const messages = useMessages()
-const t = computed(() => messages.value.interactions.c4Editor)
-const words = computed(() => messages.value.interactions.architecture)
+const { t, words } = useC4Words()
 
-const picked = ref(props.viewId)
-const existing = computed(() => props.model.views.find((view) => view.id === picked.value))
-const draft = ref(viewDraftOf(existing.value))
-watch(existing, (view) => {
-  draft.value = viewDraftOf(view)
-})
-// Eine neu angelegte Sicht bleibt gewählt.
-watch(
-  () => props.model,
-  (model) => {
-    if (!existing.value && model.views.some((view) => view.id === draft.value.id.trim()))
-      picked.value = draft.value.id.trim()
-  }
-)
+const { picked, existing, draft } = useC4Pick(() => props.model.views, props.viewId, viewDraftOf)
 
 const candidate = ref(props.model.relations[0]?.id ?? '')
 const labelOf = (id: string) => props.model.elements.find((element) => element.id === id)?.label ?? id

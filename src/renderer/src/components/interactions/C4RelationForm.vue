@@ -3,32 +3,20 @@
  * Eine Beziehung des C4-Modells anlegen, ändern oder entfernen (agent-driven-interactions/51): Quelle, Ziel, Aktion
  * und Protokoll. Eine Beziehung, die noch eine Sicht zeigt, weist die Bearbeitung beim Entfernen ab.
  */
-import { computed, ref, watch } from 'vue'
 import type { C4Edit } from '../../../../shared/interactions/c4/edit'
 import type { C4Model } from '../../../../shared/interactions/c4/model'
-import { useMessages } from '../../composables/use-i18n'
+import { useC4Pick, useC4Words } from '../../composables/use-c4-form'
 import { relationDraftOf, relationEditOf } from '../../interactions/c4-edit-form'
 
 const props = defineProps<{ model: C4Model }>()
 const emit = defineEmits<{ apply: [edit: C4Edit] }>()
 
-const messages = useMessages()
-const t = computed(() => messages.value.interactions.c4Editor)
-const words = computed(() => messages.value.interactions.architecture)
+const { t, words } = useC4Words()
 
-const picked = ref(props.model.relations[0]?.id ?? '')
-const existing = computed(() => props.model.relations.find((relation) => relation.id === picked.value))
-const draft = ref(relationDraftOf(existing.value, props.model))
-watch(existing, (relation) => {
-  draft.value = relationDraftOf(relation, props.model)
-})
-// Eine neu angelegte Beziehung bleibt gewählt.
-watch(
-  () => props.model,
-  (model) => {
-    if (!existing.value && model.relations.some((relation) => relation.id === draft.value.id.trim()))
-      picked.value = draft.value.id.trim()
-  }
+const { draft, existing, picked } = useC4Pick(
+  () => props.model.relations,
+  props.model.relations[0]?.id ?? '',
+  (relation) => relationDraftOf(relation, props.model)
 )
 
 const labelOf = (id: string) => props.model.elements.find((element) => element.id === id)?.label ?? id

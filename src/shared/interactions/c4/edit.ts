@@ -50,23 +50,27 @@ function upsert<T extends { id: string }>(rows: readonly T[], row: T): T[] {
   return at < 0 ? [...rows, row] : rows.map((item, index) => (index === at ? row : item))
 }
 
-/** Die erste Stelle, die noch auf das Element verweist: Grenze oder Instanz, dann Beziehung, dann Sicht. */
-function elementUse(model: C4Model, id: string): string | undefined {
-  for (const [index, element] of model.elements.entries()) {
-    if (element.parent === id) return `/elements/${index}/parent`
-    if (element.ref === id) return `/elements/${index}/ref`
-  }
-  for (const [index, relation] of model.relations.entries()) {
-    if (relation.from === id) return `/relations/${index}/from`
-    if (relation.to === id) return `/relations/${index}/to`
-  }
-  for (const [index, view] of model.views.entries()) {
-    if (view.scope === id) return `/views/${index}/scope`
-    const member = view.members.indexOf(id)
-    if (member >= 0) return `/views/${index}/members/${member}`
-  }
-  return undefined
+/** Jede Stelle, die ein Element nennt, mit dem genannten: Grenze und Instanz, dann Beziehungen, dann Sichten. */
+function elementMentions(model: C4Model): [path: string, id: string | undefined][] {
+  return [
+    ...model.elements.flatMap((element, index): [string, string | undefined][] => [
+      [`/elements/${index}/parent`, element.parent],
+      [`/elements/${index}/ref`, element.ref]
+    ]),
+    ...model.relations.flatMap((relation, index): [string, string][] => [
+      [`/relations/${index}/from`, relation.from],
+      [`/relations/${index}/to`, relation.to]
+    ]),
+    ...model.views.flatMap((view, index): [string, string | undefined][] => [
+      [`/views/${index}/scope`, view.scope],
+      ...view.members.map((member, position): [string, string] => [`/views/${index}/members/${position}`, member])
+    ])
+  ]
 }
+
+/** Die erste Stelle, die noch auf das Element verweist. */
+const elementUse = (model: C4Model, id: string): string | undefined =>
+  elementMentions(model).find(([, mentioned]) => mentioned === id)?.[0]
 
 /** Die erste Sicht, die die Beziehung noch zeigt. */
 function relationUse(model: C4Model, id: string): string | undefined {

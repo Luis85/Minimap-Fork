@@ -5,7 +5,7 @@
  */
 import type { C4Model } from './model'
 
-export interface C4StartWords {
+interface C4StartWords {
   title: string
   person: string
   personTask: string
@@ -17,7 +17,7 @@ export interface C4StartWords {
 }
 
 /** Der Stand eines neuen Modells, bevor es Belege gibt. */
-export const C4_START_REVISION = 'entwurf-1'
+const C4_START_REVISION = 'entwurf-1'
 
 export function startC4Model(words: C4StartWords): C4Model {
   return {

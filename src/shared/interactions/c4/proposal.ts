@@ -54,7 +54,7 @@ export function affectedViews(before: C4Model, after: C4Model): string[] {
   return ids.filter((id) => shownOf(before, id) !== shownOf(after, id))
 }
 
-export interface C4ProposalState {
+interface C4ProposalState {
   /** Eine neuere Fassung ist gezeigt: Übernahme erst nach dem Abgleich. */
   stale: boolean
   model: C4Model
