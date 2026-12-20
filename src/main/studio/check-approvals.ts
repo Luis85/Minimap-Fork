@@ -10,11 +10,19 @@
  * in die Umgebung ihres Starts (S10). Freigeben geht nur im Fenster dieser Umgebung.
  * Danach geht keine Eingabe mehr in den Prüftab: Das Gateway weist ab, und
  * direkt vor jeder Eingabe fragt der Schritt noch einmal nach.
+ *
+ * Bindung je Aufruf (agent-driven-interactions/62): Ein Schritt gilt nur unter der
+ * Freigabe, unter der er begann (`serial`), auch vor der Rückgabe; ein verspätetes
+ * Ergebnis geht weder an den Agenten noch als Beleg an den Auftrag. Ein Verweis
+ * gilt nur, wenn ihn der letzte Ausschnitt dieser Freigabe nannte: Eine neue
+ * Freigabe, ein anderer Grant oder ein neues Dokument erben keine alten Verweise.
+ * `dev_close` beendet mit der Freigabe auch den Prüftab dieses Grants.
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { BrowserHostEvent } from '../../shared/browser'
 import { studioCheck, type ApproveResult } from '../../shared/contract/studio-check'
 import type { CheckEvidence, CheckScope, CheckTabState, CheckTool } from '../../shared/studio/check-tab'
+import { asObject } from '../../shared/util/as-object'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
 import { publish } from '../page/publish'
 import type { Disposable } from '../ports/disposable'
@@ -29,6 +37,8 @@ interface CheckApprovalParts {
   tool: Pick<StudioTool, 'grantOf' | 'approvals' | 'recordCheck'>
   /** Der Prüftab mit dieser Kennung und sein Fenster; `undefined` für jeden anderen Tab. */
   checkTab(tabId: string): { owner: Pick<WindowConnection, 'pageId'> } | undefined
+  /** Schließt den Prüftab des Fensters (`dev_close`). */
+  closeTab?: ((owner: Owner, tabId: string) => Promise<void>) | undefined
   /** Ein Schritt im Prüftab (`createCheckRun` im Browser-Studio). */
   run(
     tabId: string,
@@ -43,6 +53,8 @@ interface CheckApprovalParts {
   onScopeEnd(owner: Owner, done: () => void): void
   /** Zeitgeber für das Ende einer Freigabe; im Test von Hand. */
   timer?: (ms: number, done: () => void) => Disposable
+  /** Die Uhr für den Zeitgeber; im Test dieselbe wie die des Gateways. */
+  now?: () => number
 }
 
 interface Entry {
@@ -52,6 +64,32 @@ interface Entry {
   grantId: string
   scope: CheckScope
   expiry: Disposable | undefined
+  /** Die Verweise, die der letzte Ausschnitt unter dieser Freigabe nannte. */
+  refs: Set<string>
+}
+
+/** Die Verweise aus dem Ergebnis eines Ausschnitts. */
+function refsOf(result: unknown): Set<string> {
+  const { elements } = asObject(result)
+  const refs = new Set<string>()
+  if (Array.isArray(elements))
+    for (const element of elements) {
+      const { ref } = asObject(element)
+      if (typeof ref === 'string') refs.add(ref)
+    }
+  return refs
+}
+
+/** Ob ein Verweis in der Eingabe (falls das Werkzeug einen nimmt) aus dem letzten Ausschnitt stammt. */
+function knownRef(entry: Entry, input: unknown): boolean {
+  const { ref } = asObject(input)
+  return typeof ref !== 'string' || entry.refs.has(ref)
+}
+
+/** Der Auftrag (ho-…), dem ein Beleg gilt. */
+function taskIn(input: unknown): string | undefined {
+  const { task } = asObject(input)
+  return typeof task === 'string' ? task : undefined
 }
 
 const defaultTimer = (ms: number, done: () => void): Disposable => {
@@ -63,6 +101,7 @@ const defaultTimer = (ms: number, done: () => void): Disposable => {
 export function createCheckApprovals(parts: CheckApprovalParts) {
   const { tool } = parts
   const timer = parts.timer ?? defaultTimer
+  const now = parts.now ?? Date.now
   /** Je Fenster höchstens eine Freigabe, auch eine beendete (ihr Ende steht als Wort da). */
   const byOwner = new Map<number, Entry>()
   /** Fenster, deren Ende schon angemeldet ist. */
@@ -127,8 +166,8 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
       previous?.expiry?.dispose()
       const approved = tool.approvals.approve(grantId, input.scope)
       if ('reason' in approved) return { reason: 'no-identity' }
-      const entry: Entry = { owner, ...input, grantId, expiry: undefined }
-      entry.expiry = timer(Math.max(approved.expiresAt - Date.now(), 0) + 1, () => send(entry))
+      const entry: Entry = { owner, ...input, grantId, expiry: undefined, refs: new Set() }
+      entry.expiry = timer(Math.max(approved.expiresAt - now(), 0) + 1, () => send(entry))
       byOwner.set(owner.pageId, entry)
       watchScope(owner)
       send(entry)
@@ -146,19 +185,39 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
       entry.expiry?.dispose()
       send(entry)
     },
-    /** Ein Schritt des Werkzeugs; der Beleg geht an den Auftrag. */
-    async check(grant: ToolGrant, name: CheckTool, input: unknown): Promise<Answer> {
+    /**
+     * Ein Schritt des Werkzeugs unter der Freigabe `serial`; der Beleg geht an den Auftrag. Ein Verweis, den
+     * der letzte Ausschnitt dieser Freigabe nicht nannte, ist alt; ohne Eingabe in die Seite.
+     */
+    async check(grant: ToolGrant, name: CheckTool, input: unknown, serial: number): Promise<Answer> {
       const entry = entryOfGrant(grant.id)
       if (!entry) return { reason: 'no-check-tab' }
-      const answer = await parts.run(entry.tabId, grant.environment, name, input, () =>
-        tool.approvals.allows(grant.id, name)
+      if (!knownRef(entry, input)) return { ok: true, result: { failed: 'stale-document' } }
+      const answer = await parts.run(
+        entry.tabId,
+        grant.environment,
+        name,
+        input,
+        () => tool.approvals.stepRefusal(grant.id, name, serial) === undefined
       )
+      // Vor der Rückgabe noch einmal: Ein Ergebnis nach Widerruf, Ablauf oder neuer Freigabe geht nicht hinaus.
+      const late = tool.approvals.stepRefusal(grant.id, name, serial)
+      if (late) return { reason: late }
+      if (byOwner.get(entry.owner.pageId) !== entry) return { reason: 'approval-revoked' }
       if ('reason' in answer) return answer
-      if ('evidence' in answer && answer.evidence) {
-        const task = typeof input === 'object' && input && 'task' in input ? input.task : undefined
-        tool.recordCheck(grant, typeof task === 'string' ? task : undefined, answer.evidence)
-      }
+      if (name === 'check_snapshot') entry.refs = refsOf(answer.result)
+      if (answer.evidence) tool.recordCheck(grant, taskIn(input), answer.evidence)
       return { ok: true, result: answer.result }
+    },
+    /**
+     * `dev_close`: Die Freigabe dieses Grants endet als Widerruf, sein Prüftab schließt; die Identität bleibt.
+     * Eine schon beendete Freigabe lässt den Prüftab beim Nutzer.
+     */
+    close(grantId: string): void {
+      const entry = entryOfGrant(grantId)
+      if (!entry || tool.approvals.approval(grantId)?.state !== 'active') return
+      tool.approvals.endApproval(grantId, 'revoked')
+      void parts.closeTab?.(entry.owner, entry.tabId)
     },
     dispose(): void {
       listening.dispose()

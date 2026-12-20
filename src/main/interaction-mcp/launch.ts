@@ -29,7 +29,7 @@ interface InteractionLaunchParts {
   skill?: () => boolean
   host: LocalToolHost
   gateway: InteractionGateway
-  /** Wer aufruft; für native Claude-Läufe `claude`. */
+  /** Wer aufruft, wenn der Lauf es nicht selbst nennt; für native Claude-Läufe `claude`. */
   principal: string
   log: Pick<Logger, 'error'>
 }
@@ -52,14 +52,14 @@ export function createInteractionLaunch(parts: InteractionLaunchParts): Interact
     return listening
   }
 
-  async function prepareRun({ cwd, sessionId, runId }: InteractionRun) {
+  async function prepareRun({ cwd, sessionId, runId, principal = parts.principal }: InteractionRun) {
     const server = host.server
     const environmentId = server && parts.environmentOf(cwd)
     if (!environmentId || !parts.enabled(environmentId)) return undefined
     const listener = await listen()
     if (!listener) return undefined
     await swept
-    const { token, grant } = gateway.issue({ environmentId, root: cwd, principal: parts.principal, sessionId, runId })
+    const { token, grant } = gateway.issue({ environmentId, root: cwd, principal, sessionId, runId })
     // Je Grant eine Datei: Zwei Läufe überschreiben nie gegenseitig ihr Token.
     const key = `interactions-${grant.id.toLowerCase()}`
     // Der Skill steht nur in der Umgebung des MCP-Prozesses dieses Laufs: keine Datei, kein Hook (ADR 0028).

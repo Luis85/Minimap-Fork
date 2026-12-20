@@ -98,7 +98,8 @@ export function createStudioTool(parts: StudioToolParts) {
       if (still()) void rewrite(grant.key, '', still)
     },
     refused: noteRefusal,
-    check: (grant, tool, input) => parts.check?.(grant, tool, input) ?? Promise.resolve({ reason: 'no-check-tab' }),
+    check: (grant, tool, input, serial) =>
+      parts.check?.(grant, tool, input, serial) ?? Promise.resolve({ reason: 'no-check-tab' }),
     approvalEnded: (grant, end) => parts.approvalEnded?.(grant, end),
     dev: (grant, tool, input) => parts.dev?.(grant, tool, input) ?? Promise.resolve({ reason: 'unknown-tool' }),
     connectionEnded: (grant) => parts.connectionEnded?.(grant)
@@ -260,6 +261,7 @@ export function createStudioTool(parts: StudioToolParts) {
       endApproval: gateway.endApproval,
       approval: gateway.approval,
       allows: gateway.allows,
+      stepRefusal: gateway.stepRefusal,
       revoke: gateway.revoke
     },
     /** Ein App-geprüfter Beleg aus dem Prüftab am Auftrag: Daraus folgt „im Prüftab geprüft“ (ticket 18). */

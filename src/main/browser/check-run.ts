@@ -5,6 +5,13 @@
  * direkt vor jeder Eingabe in die Seite fragt `allowed()` noch einmal, damit ein
  * Widerruf während des Schritts greift. App-geprüfte Aussagen tragen einen Beleg
  * mit Herkunft, Zeit und Viewport (N4); Werte von Feldern liest der Schritt nie.
+ *
+ * Dazu (agent-driven-interactions/62) Text in ein einfaches Feld, eine Option einer
+ * Auswahlliste, Scrollen an einem Element und die Breite des Prüftabs, alle über
+ * `host.interact` und nur im Prüftab. Vor jeder Eingabe muss der Prüftab noch die
+ * registrierte Herkunft zeigen und der Verweis zum gezeigten Dokument gehören;
+ * ein Ausschnitt, eine Erwartung oder eine Aufnahme eines Dokuments, das während
+ * des Schritts wechselte, kommt nicht zurück. Eingaben geben weder Text noch Wert zurück.
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { BrowserReason, DocumentRef, GuestState, TabSource } from '../../shared/browser'
@@ -22,7 +29,7 @@ import {
   type CheckTool
 } from '../../shared/studio/check-tab'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
-import type { BrowserHost } from '../ports/browser-host'
+import type { BrowserHost, GuestControl } from '../ports/browser-host'
 import type { WindowConnection } from '../ports/connection'
 
 type Owner = Pick<WindowConnection, 'id' | 'pageId' | 'isClosed' | 'send'>
@@ -54,7 +61,7 @@ interface CheckTabs {
 type CheckAnswer = { ok: true; result: unknown; evidence?: CheckEvidence } | { reason: StudioRefusal }
 
 interface CheckRunParts {
-  host: Pick<BrowserHost, 'candidates' | 'outline' | 'pageFacts' | 'press'>
+  host: Pick<BrowserHost, 'candidates' | 'outline' | 'pageFacts' | 'press' | 'interact'>
   studio: CheckTabs
   now(): number
 }
@@ -67,12 +74,40 @@ interface Shown {
   viewport: { width: number; height: number }
 }
 
+/** Die Werkzeuge aus 62, die über `host.interact` eingeben. */
+type InputTool = 'check_fill' | 'check_select' | 'check_scroll' | 'dev_resize'
+/** Die geplante Eingabe mit dem Ergebnis danach, oder warum es keine gibt. */
+type Planned = { action: Parameters<GuestControl>[1]; result: unknown } | { reason: BrowserReason }
+
 /** Ein Problem der Seite ist kein Abweis: Der Agent bekommt es als Ergebnis und kann neu lesen. */
 const failed = (reason: BrowserReason): CheckAnswer => ({ ok: true, result: { failed: reason } })
 
 /** Die Herkunft für den Beleg: die Dev-Herkunft oder die Datei des Prototyps. */
 const originOf = (source: TabSource | undefined): string =>
   source === undefined ? '' : source.kind === 'url' ? source.origin : source.path
+
+/** Ob der Prüftab noch die registrierte Dev-Herkunft zeigt; eine Datei bleibt beim Adapter (Quellpolicy). */
+function sameOrigin(source: TabSource | undefined, url: string): boolean {
+  if (source?.kind !== 'url') return true
+  try {
+    return new URL(url).origin === source.origin
+  } catch {
+    return false
+  }
+}
+
+/** Was ein Werkzeug liest, statt einzugeben: Sein Ergebnis gilt nur für das Dokument, das es las. */
+const READS: readonly CheckTool[] = ['check_snapshot', 'check_expect', 'check_capture']
+
+/** Die Mitte des sichtbaren Teils eines Rahmens; `undefined`, wenn nichts davon sichtbar ist. */
+function visibleCenter(box: PageRect, viewport: { width: number; height: number }) {
+  const left = Math.max(box.x, 0)
+  const top = Math.max(box.y, 0)
+  const right = Math.min(box.x + box.width, viewport.width)
+  const bottom = Math.min(box.y + box.height, viewport.height)
+  if (right <= left || bottom <= top) return undefined
+  return { x: (left + right) / 2, y: (top + bottom) / 2 }
+}
 
 function routeOf(url: string): string {
   try {
@@ -151,6 +186,83 @@ export function createCheckRun(parts: CheckRunParts) {
     return { ok: true as const, result: { capture: taken.captureId }, evidence: evidence(at, finding, true) }
   }
 
+  /** Welche Eingabe ein Werkzeug aus 62 in den Prüftab gibt und was es danach meldet; sonst warum nicht. */
+  async function inputOf(at: Shown, tool: InputTool, input: CheckInput<CheckTool>): Promise<Planned> {
+    if (tool === 'dev_resize') {
+      const viewport = { width: (input as CheckInput<'dev_resize'>).width, height: at.viewport.height }
+      return { action: { kind: 'viewport', ...viewport }, result: { viewport } }
+    }
+    const ref = readCheckRef((input as CheckInput<'check_fill'>).ref)
+    if (!ref || ref.documentEpoch !== at.document.documentEpoch) return { reason: 'stale-document' }
+    if (tool === 'check_fill')
+      return {
+        action: { kind: 'type', node: ref.node, text: (input as CheckInput<'check_fill'>).text },
+        result: { filled: true }
+      }
+    if (tool === 'check_select') {
+      const { label } = input as CheckInput<'check_select'>
+      return { action: { kind: 'select', node: ref.node, label }, result: { selected: true } }
+    }
+    const box = await host.outline({ ...at.document, backendNodeId: ref.node })
+    if ('reason' in box) return box
+    const center = visibleCenter(box, at.viewport)
+    if (!center) return { reason: 'hidden' }
+    const deltaY = (input as CheckInput<'check_scroll'>).pixels
+    return { action: { kind: 'scroll', deltaY, at: center }, result: { scrolled: true } }
+  }
+
+  /** Text, Option, Scrollen, Breite: nur nach `allowed()`, nur auf einem Verweis des gezeigten Dokuments. */
+  async function interact(at: Shown, tool: InputTool, input: CheckInput<CheckTool>, allowed: () => boolean) {
+    if (!host.interact) return failed('capability-unavailable')
+    const planned = await inputOf(at, tool, input)
+    if ('reason' in planned) return failed(planned.reason)
+    const done = await host.interact(at.document, planned.action, allowed)
+    return done === true ? { ok: true as const, result: planned.result } : failed(done.reason)
+  }
+
+  async function open(at: Shown, tab: CheckTabView, input: CheckInput<'check_open'>, allowed: () => boolean) {
+    if (at.source?.kind !== 'url') return failed('invalid-address')
+    const source = { kind: 'url', origin: at.source.origin, route: input.route } as const
+    const opened = await studio.navigate(tab.owner, at.document.tabId, { kind: 'load', source }, allowed)
+    return 'reason' in opened ? failed(opened.reason) : { ok: true as const, result: { route: input.route } }
+  }
+
+  async function click(at: Shown, input: CheckInput<'check_click'>, allowed: () => boolean) {
+    const ref = readCheckRef(input.ref)
+    if (!ref || ref.documentEpoch !== at.document.documentEpoch) return failed('stale-document')
+    const pressed = await host.press({ ...at.document, backendNodeId: ref.node }, allowed)
+    return pressed === true ? { ok: true as const, result: { clicked: true } } : failed(pressed.reason)
+  }
+
+  /** Ob der Prüftab noch dasselbe Dokument zeigt wie zu Beginn des Schritts. */
+  function stillShown(tabId: string, at: Shown): boolean {
+    const tab = studio.checkTab(tabId)
+    return !!tab && !tab.guest.crashed && tab.guest.documentEpoch === at.document.documentEpoch
+  }
+
+  /** Ausschnitt, Erwartung, Aufnahme: lesen, ohne Eingabe in die Seite. */
+  function read(at: Shown, tab: CheckTabView, root: AbsolutePath, tool: CheckTool, input: CheckInput<CheckTool>) {
+    if (tool === 'check_snapshot') return snapshot(at)
+    if (tool === 'check_expect') return expect(at, input as CheckInput<'check_expect'>)
+    return capture(at, tab.owner, root)
+  }
+
+  /** Eine Eingabe: erst Freigabe und Herkunft direkt davor, dann das Werkzeug. */
+  async function act(
+    at: Shown,
+    tab: CheckTabView,
+    tool: CheckTool,
+    input: CheckInput<CheckTool>,
+    allowed: () => boolean
+  ): Promise<CheckAnswer> {
+    if (!allowed()) return { reason: 'approval-revoked' }
+    // Eine Route führt immer zur registrierten Herkunft zurück; jede andere Eingabe nur auf ihr.
+    if (tool === 'check_open') return open(at, tab, input as CheckInput<'check_open'>, allowed)
+    if (!sameOrigin(at.source, tab.guest.url)) return failed('blocked-origin')
+    if (tool === 'check_click') return click(at, input as CheckInput<'check_click'>, allowed)
+    return interact(at, tool as InputTool, input, allowed)
+  }
+
   return {
     /**
      * Ein Schritt im Prüftab `tabId`; `root` ist die Umgebung (Ablage der
@@ -167,28 +279,10 @@ export function createCheckRun(parts: CheckRunParts) {
       if ('ok' in at || 'reason' in at) return at
       const tab = studio.checkTab(tabId)
       if (!tab) return { reason: 'no-check-tab' }
-      if (tool === 'check_snapshot') return snapshot(at)
-      if (tool === 'check_expect') return expect(at, input as CheckInput<'check_expect'>)
-      if (tool === 'check_capture') return capture(at, tab.owner, root)
-      if (!allowed()) return { reason: 'approval-revoked' }
-      if (tool === 'check_open') {
-        const { route } = input as CheckInput<'check_open'>
-        if (at.source?.kind !== 'url') return failed('invalid-address')
-        const opened = await studio.navigate(
-          tab.owner,
-          tabId,
-          {
-            kind: 'load',
-            source: { kind: 'url', origin: at.source.origin, route }
-          },
-          allowed
-        )
-        return 'reason' in opened ? failed(opened.reason) : { ok: true, result: { route } }
-      }
-      const ref = readCheckRef((input as CheckInput<'check_click'>).ref)
-      if (!ref || ref.documentEpoch !== at.document.documentEpoch) return failed('stale-document')
-      const pressed = await host.press({ ...at.document, backendNodeId: ref.node }, allowed)
-      return pressed === true ? { ok: true, result: { clicked: true } } : failed(pressed.reason)
+      if (!READS.includes(tool)) return act(at, tab, tool, input, allowed)
+      const answer = await read(at, tab, root, tool, input)
+      // Ein Lesen nach einem Dokumentwechsel gälte einer Seite, die der Prüftab nicht mehr zeigt.
+      return 'ok' in answer && !stillShown(tabId, at) ? failed('stale-document') : answer
     }
   }
 }
