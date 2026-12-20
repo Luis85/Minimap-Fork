@@ -3,9 +3,16 @@
  * Schnittstelle; Schemas für alles, was eine Prozessgrenze kreuzt; jede Methode antwortet mit einem Ergebnis.
  */
 import { describe, expect, it } from 'vitest'
-import { capabilities, capabilityRules, type ImplOf } from '@src/shared/capabilities'
-import type { CapabilitySpec } from '@src/shared/capabilities/define'
-import { CAPABILITY_NAMES, OFFERED_BY, userMayOffer } from '@src/shared/capabilities/names'
+import * as v from 'valibot'
+import {
+  capabilities,
+  capabilityRules,
+  type HostCapabilityName,
+  type ImplOf,
+  type UserOfferable
+} from '@src/shared/capabilities'
+import { method, type CapabilitySpec } from '@src/shared/capabilities/define'
+import { CAPABILITY_NAMES, CAPABILITY_SIDES, OFFERED_BY, userMayOffer } from '@src/shared/capabilities/names'
 
 const specs = Object.values(capabilities) as readonly CapabilitySpec[]
 
@@ -40,12 +47,51 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     }
   })
 
-  it('wer eine Seite im Hauptprozess hat, bieten bis erweiterungen/35 nur Kern-Erweiterungen an', () => {
-    for (const spec of specs) if (spec.main) expect(OFFERED_BY[spec.name]).toBe('core')
+  it('jede Fähigkeit mit synchroner Haupt-Methode ist core; nur message-delivery ist als Haupt-Fähigkeit offen (erweiterungen/35)', () => {
+    for (const spec of specs) {
+      const sync = Object.values(spec.main?.methods ?? {}).some((method) => method.sync)
+      if (sync) expect(OFFERED_BY[spec.name]).toBe('core')
+    }
+    const open = specs.filter((spec) => spec.main && OFFERED_BY[spec.name] === 'any').map((spec) => spec.name)
+    expect(open).toEqual(['message-delivery'])
     expect(userMayOffer('agent-directory')).toBe(true)
     expect(userMayOffer('worktree-view')).toBe(true)
-    expect(userMayOffer('message-delivery')).toBe(false)
+    expect(userMayOffer('message-delivery')).toBe(true)
+    expect(userMayOffer('review-threads')).toBe(false)
     expect(userMayOffer('gibt-es-nicht')).toBe(false)
+  })
+
+  it('nur deliver schreibt; sein Grund für „vielleicht“ ist uncertain (erweiterungen/35)', () => {
+    const writing = specs.flatMap((spec) =>
+      [...Object.entries(spec.main?.methods ?? {}), ...Object.entries(spec.renderer?.methods ?? {})]
+        .filter(([, method]) => method.writes)
+        .map(([name, method]) => [`${spec.name}.${name}`, method.writes?.maybe])
+    )
+    expect(writing).toEqual([['message-delivery.deliver', 'uncertain']])
+  })
+
+  it('CAPABILITY_SIDES nennt je Fähigkeit genau die Seiten des Katalogs', () => {
+    for (const spec of specs) {
+      const sides = (['main', 'renderer'] as const).filter((side) => spec[side] !== undefined)
+      expect(CAPABILITY_SIDES[spec.name]).toEqual(sides)
+    }
+  })
+
+  it('Typsperre: eine synchrone Haupt-Methode lässt OFFERED_BY nicht any werden', () => {
+    const _syncMain = {
+      name: 'message-delivery',
+      rule: 'one',
+      main: { methods: { deliver: method({ input: v.undefined(), output: v.string(), reasons: [], sync: true }) } }
+    } as const
+    type Probe = Omit<typeof capabilities, 'message-delivery'> & { readonly 'message-delivery': typeof _syncMain }
+    // @ts-expect-error synchron im Haupt und für Nutzer offen übersetzt nicht
+    const open: UserOfferable<Probe> = OFFERED_BY
+    const closed: UserOfferable<Probe> = { ...OFFERED_BY, 'message-delivery': 'core' }
+    const today: UserOfferable = OFFERED_BY
+    const host: HostCapabilityName[] = ['message-delivery']
+    // @ts-expect-error review-threads geht nicht über den Erweiterungs-Host
+    const core: HostCapabilityName = 'review-threads'
+    expect([open, closed, today, host, core]).toHaveLength(5)
   })
 
   it('Typen: jede Methode antwortet mit einem Ergebnis aus { value } oder einem Grund der Menge', () => {

@@ -1,6 +1,7 @@
 /**
  * Die Umsetzung eines fremden Anbieters, geprüft mit den Schemas der Fähigkeit (erweiterungen/26): für
- * Nutzer-Erweiterungen jetzt, für den Erweiterungs-Host mit erweiterungen/35. Eine ungültige Eingabe, eine ungültige
+ * Renderer-Teile von Nutzer-Erweiterungen im Fenster, für Haupt-Teile im Erweiterungs-Host und noch einmal im
+ * Hauptprozess (`checkedAnswer`, erweiterungen/35). Eine ungültige Eingabe, eine ungültige
  * Antwort oder ein Wurf ergeben `unavailable`, nie einen Wurf nach außen; ins Protokoll geht nur die Art, nie Inhalt.
  * Fehlt eine Komponente, gibt es keine Umsetzung (`undefined`), wie ohne Anbieter.
  *
@@ -20,10 +21,20 @@ const unavailable = { reason: 'unavailable' } as const
 const answerOf = (spec: MethodSpec) =>
   v.union([v.object({ value: spec.output }), v.object({ reason: v.picklist([...spec.reasons, 'unavailable']) })])
 
+/**
+ * Prüft eine rohe Antwort mit dem Schema der Methode (erweiterungen/35: die Antwort aus dem Erweiterungs-Host, die
+ * der Hauptprozess noch einmal prüft). Ungültig ist `unavailable`; ins Protokoll nur, wo, nie der Inhalt.
+ */
+export function checkedAnswer(where: string, spec: MethodSpec, raw: unknown, { error }: Log): unknown {
+  const parsed = v.safeParse(answerOf(spec), raw)
+  if (parsed.success) return parsed.output
+  error(`${where}: ungültige Antwort`)
+  return unavailable
+}
+
 const errorName = (error: unknown): string => (error instanceof Error ? error.name : 'unbekannt')
 
 function checkedMethod(where: string, spec: MethodSpec, raw: unknown, { error }: Log) {
-  const answer = answerOf(spec)
   // Einmal je Methode und Ladung: Eine Methode, die reaktiv oft läuft, füllt das Protokoll nicht.
   let told = false
   const log = {
@@ -32,12 +43,7 @@ function checkedMethod(where: string, spec: MethodSpec, raw: unknown, { error }:
       told = true
     }
   }
-  const settle = (value: unknown) => {
-    const parsed = v.safeParse(answer, value)
-    if (parsed.success) return parsed.output
-    log.error(`${where}: ungültige Antwort`)
-    return unavailable
-  }
+  const settle = (value: unknown) => checkedAnswer(where, spec, value, log)
   /** Ruft die Umsetzung, wenn die Eingabe passt; sonst, oder wenn sie wirft, `unavailable`. */
   const call = (args: readonly unknown[]): { readonly result: unknown } | undefined => {
     if (typeof raw !== 'function') return undefined

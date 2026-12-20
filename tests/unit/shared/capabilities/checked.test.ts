@@ -4,7 +4,8 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { checkedImpl } from '@src/shared/capabilities/checked'
+import { capabilities } from '@src/shared/capabilities'
+import { checkedAnswer, checkedImpl } from '@src/shared/capabilities/checked'
 
 const profile = { id: 'reviewer', name: 'Reviewer', body: '' }
 
@@ -53,5 +54,19 @@ describe('checkedImpl (erweiterungen/26)', () => {
     expect(checkedImpl('worktree-view', 'renderer', { top: {} }, log)).toBeUndefined()
     expect(checkedImpl('worktree-view', 'renderer', 'kaputt', log)).toBeUndefined()
     expect(checkedImpl('worktree-view', 'renderer', { top: {}, below: {} }, log)).toEqual({ top: {}, below: {} })
+  })
+})
+
+describe('checkedAnswer (erweiterungen/35)', () => {
+  const deliver = capabilities['message-delivery'].main.methods.deliver
+
+  it('gültiger Wert und eigener Grund gehen durch; fremder Grund, falsche Form und undefined sind unavailable', () => {
+    const log = { error: vi.fn() }
+    expect(checkedAnswer('d', deliver, { value: { threadId: 't' } }, log)).toEqual({ value: { threadId: 't' } })
+    expect(checkedAnswer('d', deliver, { reason: 'uncertain' }, log)).toEqual({ reason: 'uncertain' })
+    expect(log.error).not.toHaveBeenCalled()
+    for (const raw of [{ reason: 'kaputt' }, { value: { threadId: '' } }, undefined, 'geheim'])
+      expect(checkedAnswer('d', deliver, raw, log)).toEqual({ reason: 'unavailable' })
+    expect(log.error.mock.calls.flat()).toEqual(Array(4).fill('d: ungültige Antwort'))
   })
 })

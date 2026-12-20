@@ -11,16 +11,31 @@ export const CAPABILITY_NAMES = ['message-delivery', 'agent-directory', 'worktre
 export type CapabilityName = (typeof CAPABILITY_NAMES)[number]
 
 /**
- * Wer anbieten darf: `any` Kern und Nutzer, `core` nur `origin: 'core'`. Haupt-Fähigkeiten sind `core`, bis der
- * Erweiterungs-Host sie tragen kann (erweiterungen/35); jede Öffnung ist eine eigene Entscheidung.
+ * Wer anbieten darf: `any` Kern und Nutzer, `core` nur `origin: 'core'`. Nutzer bieten Haupt-Fähigkeiten über den
+ * Erweiterungs-Host an (erweiterungen/35); das geht nur mit asynchronen Methoden (Typsperre `UserOfferable` in
+ * `./index.ts`). Asynchron allein öffnet nichts: Jede Öffnung für Nutzer ist eine eigene Entscheidung und eine Zeile
+ * hier.
  */
 export const OFFERED_BY = {
-  'message-delivery': 'core',
+  // Über den Erweiterungs-Host (erweiterungen/35, Entscheidung 3).
+  'message-delivery': 'any',
   'agent-directory': 'any',
   'worktree-view': 'any',
-  // Nur Kern, auch nach erweiterungen/35 (erweiterungen/27, Entscheidung 5).
+  // Nur Kern, obwohl die Haupt-Seite asynchron ist (erweiterungen/27, Entscheidung 5; erweiterungen/35, Entscheidung 3).
   'review-threads': 'core'
 } as const satisfies Readonly<Record<CapabilityName, 'any' | 'core'>>
+
+/**
+ * Auf welchen Seiten eine Fähigkeit eine Schnittstelle hat, ohne die Schemas (erweiterungen/35): Das Manifest prüft
+ * damit, dass eine Nutzer-Erweiterung für jede Seite das Bündel hat, das die Umsetzung bringt. Mit dem Katalog
+ * gleich hält es ein Typ in `./index.ts`.
+ */
+export const CAPABILITY_SIDES = {
+  'message-delivery': ['main'],
+  'agent-directory': ['renderer'],
+  'worktree-view': ['renderer'],
+  'review-threads': ['main', 'renderer']
+} as const satisfies Readonly<Record<CapabilityName, readonly ('main' | 'renderer')[]>>
 
 export const isCapabilityName = (name: string): name is CapabilityName =>
   (CAPABILITY_NAMES as readonly string[]).includes(name)

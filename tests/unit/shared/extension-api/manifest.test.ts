@@ -4,7 +4,9 @@ import { ownEventPayloadOf, readManifest, settingSchemaOf } from '@src/shared/ex
 import gueltigMitAktivierung from '@fixtures/erweiterungen/manifeste/gueltig/mit-aktivierung.json'
 import gueltigMitFaehigkeit from '@fixtures/erweiterungen/manifeste/gueltig/mit-faehigkeit.json'
 import ungueltigFaehigkeitOhneRenderer from '@fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-ohne-renderer.json'
-import ungueltigFaehigkeitImHaupt from '@fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-im-haupt.json'
+import gueltigMitHauptFaehigkeit from '@fixtures/erweiterungen/manifeste/gueltig/mit-haupt-faehigkeit.json'
+import ungueltigHauptFaehigkeitOhneMain from '@fixtures/erweiterungen/manifeste/ungueltig/haupt-faehigkeit-ohne-main.json'
+import ungueltigFaehigkeitNurKern from '@fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-nur-kern.json'
 import ungueltigFaehigkeitUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-unbekannt.json'
 import ungueltigAktivierungUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/aktivierung-unbekannt.json'
 import gueltigNurDaten from '@fixtures/erweiterungen/manifeste/gueltig/nur-daten.json'
@@ -32,6 +34,7 @@ import ungueltigVorgabeAusserhalb from '@fixtures/erweiterungen/manifeste/unguel
 const valid: Record<string, unknown> = {
   'mit-aktivierung.json': gueltigMitAktivierung,
   'mit-faehigkeit.json': gueltigMitFaehigkeit,
+  'mit-haupt-faehigkeit.json': gueltigMitHauptFaehigkeit,
   'nur-daten.json': gueltigNurDaten,
   'nur-englisch.json': gueltigNurEnglisch,
   'vollstaendig.json': gueltigVollstaendig
@@ -48,9 +51,10 @@ const invalid: Record<string, unknown> = {
   'einstieg-absolut.json': ungueltigEinstiegAbsolut,
   'einstieg-nach-draussen.json': ungueltigEinstiegNachDraussen,
   'einstieg-typescript.json': ungueltigEinstiegTypescript,
-  'faehigkeit-im-haupt.json': ungueltigFaehigkeitImHaupt,
+  'faehigkeit-nur-kern.json': ungueltigFaehigkeitNurKern,
   'faehigkeit-ohne-renderer.json': ungueltigFaehigkeitOhneRenderer,
   'faehigkeit-unbekannt.json': ungueltigFaehigkeitUnbekannt,
+  'haupt-faehigkeit-ohne-main.json': ungueltigHauptFaehigkeitOhneMain,
   'id-gross.json': ungueltigIdGross,
   'kein-objekt.json': ungueltigKeinObjekt,
   'nutzt-sich-selbst.json': ungueltigNutztSichSelbst,
@@ -83,7 +87,8 @@ const failing: Record<string, string> = {
   'ereignis-name.json': 'events',
   'aktivierung-unbekannt.json': 'activation.events.0',
   'faehigkeit-unbekannt.json': 'capabilities',
-  'faehigkeit-im-haupt.json': 'capabilities',
+  'faehigkeit-nur-kern.json': 'capabilities',
+  'haupt-faehigkeit-ohne-main.json': 'capabilities',
   'faehigkeit-ohne-renderer.json': 'capabilities',
   'kein-objekt.json': ''
 }
@@ -108,7 +113,7 @@ describe('Manifest extension.json (erweiterungen/09, Q15)', () => {
     ).toBe(true)
   })
 
-  it('Fähigkeiten (erweiterungen/26): Renderer-Fähigkeiten gelten; unbekannte und Haupt-Fähigkeiten mit Pfad capabilities', () => {
+  it('Fähigkeiten (erweiterungen/26): Renderer-Fähigkeiten gelten; unbekannte mit Pfad capabilities', () => {
     const read = readManifest(json('gueltig', 'mit-faehigkeit.json'))
     if ('reason' in read) throw new Error(read.issues.join(', '))
     expect(read.manifest.capabilities).toEqual(['agent-directory'])
@@ -121,8 +126,19 @@ describe('Manifest extension.json (erweiterungen/09, Q15)', () => {
       reason: 'invalid-manifest',
       issues: ['capabilities']
     })
-    // Bis erweiterungen/35 bieten nur Kern-Erweiterungen Haupt-Fähigkeiten an.
-    expect(readManifest(json('ungueltig', 'faehigkeit-im-haupt.json'))).toEqual({
+  })
+
+  it('Haupt-Fähigkeiten (erweiterungen/35): message-delivery mit main gilt; ohne main oder nur für den Kern mit Pfad capabilities', () => {
+    const read = readManifest(json('gueltig', 'mit-haupt-faehigkeit.json'))
+    if ('reason' in read) throw new Error(read.issues.join(', '))
+    expect(read.manifest.capabilities).toEqual(['message-delivery'])
+    // Ohne Haupt-Bündel antwortet niemand im Erweiterungs-Host.
+    expect(readManifest(json('ungueltig', 'haupt-faehigkeit-ohne-main.json'))).toEqual({
+      reason: 'invalid-manifest',
+      issues: ['capabilities']
+    })
+    // review-threads bleibt dem Kern vorbehalten (Entscheidung 3), auch mit beiden Bündeln.
+    expect(readManifest(json('ungueltig', 'faehigkeit-nur-kern.json'))).toEqual({
       reason: 'invalid-manifest',
       issues: ['capabilities']
     })

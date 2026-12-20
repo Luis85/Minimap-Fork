@@ -30,6 +30,11 @@ export interface MethodSpec<
   readonly output: O
   readonly reasons: readonly R[]
   readonly sync: Sync
+  /**
+   * Die Methode schreibt (erweiterungen/35): Läuft die Frist ab oder stürzt der Erweiterungs-Host ab, *nachdem* der
+   * Aufruf ihn erreichte, ist das `maybe` (vielleicht geschrieben) statt `unavailable`, damit nichts doppelt kommt.
+   */
+  readonly writes?: { readonly maybe: R }
 }
 
 /** Eine Seite der Fähigkeit: Methoden und, nur im Renderer, Komponenten an Stellen des Rahmens. */

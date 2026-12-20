@@ -11,6 +11,7 @@ import { settingsOf } from '@src/shared/plugins/registry'
 import { switchedOrder } from '@src/shared/plugins/order'
 import { ribbonProbe } from '@tests/support/ribbon-probe'
 import { probeManifest, userProbe } from '@tests/support/user-probe'
+import mitHauptFaehigkeit from '@fixtures/erweiterungen/manifeste/gueltig/mit-haupt-faehigkeit.json'
 
 /** Eine Kern-Probe, deren Einstellung einen Punkt trägt: nur so kann ein Name des Kerns `<id>.<name>` treffen. */
 const dotted = definePlugin({
@@ -64,12 +65,18 @@ describe('registerPlugins (erweiterungen/25)', () => {
     expect(register.plugins).toEqual([zaehler])
   })
 
-  it('eine Nutzer-Erweiterung mit einer Fähigkeit nur des Kerns (message-delivery): invalid-manifest (erweiterungen/26)', () => {
+  it('eine Nutzer-Erweiterung mit einer Fähigkeit nur des Kerns (review-threads): invalid-manifest (erweiterungen/26, 35)', () => {
     // Das Manifest weist sie schon ab; hier der zweite Schutz im Register, falls ein Beschreiber sie doch trägt.
-    const bote = { ...userProbe(probeManifest('bote')), capabilities: ['message-delivery'] }
+    const bote = { ...userProbe(probeManifest('bote')), capabilities: ['review-threads'] }
     const register = registerPlugins([dotted], [bote, andere])
     expect(register.failed).toEqual(new Map([['bote', 'invalid-manifest']]))
     expect(register.plugins.map(({ id }) => id)).toEqual(['kern-probe', 'andere'])
+  })
+
+  it('eine Nutzer-Erweiterung mit message-delivery steht im Register (erweiterungen/35)', () => {
+    const register = registerPlugins([dotted], [userProbe(mitHauptFaehigkeit), andere])
+    expect(register.failed).toEqual(new Map())
+    expect(register.plugins.map(({ id }) => id)).toEqual(['kern-probe', 'bote', 'andere'])
   })
 
   it('eine Nutzer-Erweiterung, die eine Kern-Erweiterung nutzt, braucht sie, wenn diese aus ist', () => {
