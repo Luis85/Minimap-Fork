@@ -44,6 +44,7 @@ import { workspace } from './workspace'
 import { search } from './search'
 import { keyOverview } from './key-overview'
 import { workContextsEn } from './work-context-catalog'
+import { environmentFile } from './environment-file'
 import { mcpServer } from './mcp-server'
 import { costs } from './costs'
 import { costPrices } from './cost-prices'
@@ -75,7 +76,10 @@ export const en: Messages = {
     command: 'Run command?',
     file: 'Allow file change?',
     question: 'Question',
+    tool: 'Run tool?',
     approve: 'Allow once',
+    session: 'Allow for this session',
+    granted: { file: 'Edits allowed', tool: (name: string) => `${name} allowed` },
     deny: 'Decline',
     reply: 'Reply',
     waiting: 'Waiting for confirmation…',
@@ -103,6 +107,7 @@ export const en: Messages = {
   studio,
   search,
   keyOverview,
+  environmentFile,
   mcpServer,
   costs,
   costPrices,

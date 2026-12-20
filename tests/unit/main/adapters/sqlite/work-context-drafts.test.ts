@@ -18,7 +18,8 @@ const draftOf = (draftId: string, text: string) => ({
   changes: [{ kind: 'edit' as const, id: entry.id, text, base: 1 }]
 })
 
-describe('Ein Entwurf in zwei Fenstern (P1-7, S-62)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Ein Entwurf in zwei Fenstern (P1-7, S-62)', { timeout: 30_000 }, () => {
   let store: WorkContextStore
   let projectId: string
   let id: string

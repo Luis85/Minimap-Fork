@@ -7,7 +7,9 @@ name: Electron E2E je System
 # Workflow je System, damit die Folgejobs nur auf die Teile ihres Systems warten: `needs` wartet auf die ganze Matrix
 # eines Jobs, und `fail-fast` bricht die ganze Matrix ab.
 # Zuerst baut der Job build die Testbuilds einmal (infrastructure/21). Die Fake-Stufe läuft danach in drei Teilen, geteilt
-# nach den Zeiten in tests/e2e/timings.json, mit `fail-fast: true`: Ein roter Teil bricht die anderen ab. Die weiteren Stufen,
+# nach den Zeiten in tests/e2e/timings.json; außer nachts mit `fail-fast`: Ein roter Teil bricht die anderen ab. Nachts
+# laufen alle Teile zu Ende, damit „Nachtlauf melden“ jeden roten Fall sieht und kein abgebrochener Teil als eigener Fall
+# zählt (testarchitektur/86). Die weiteren Stufen,
 # die README-Screenshots und das Paket starten nur nach drei grünen Teilen (kein `!cancelled()`).
 # `auswahl: affected` (Entwürfe, testarchitektur/65): nur die Spec-Dateien der Fake-Stufe, die der Diff gegen `basis` berührt,
 # ohne Treffer der Kern, in so vielen Teilen, wie ihre Zeit braucht (scripts/quality/e2e-auswahl.mjs, höchstens drei, nie
@@ -107,7 +109,7 @@ jobs:
     name: Electron (${{ matrix.shard }}/${{ strategy.job-total }})
     needs: build
     strategy:
-      fail-fast: true
+      fail-fast: ${{ github.event_name != 'schedule' }}
       matrix:
         shard: ${{ fromJSON(needs.build.outputs.teile || '[1, 2, 3]') }}
     runs-on: ${{ inputs.runner }}

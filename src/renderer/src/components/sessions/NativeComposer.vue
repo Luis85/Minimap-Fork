@@ -9,6 +9,9 @@ import { useNativeChatStore } from '../../stores/native-chat'
 import { useNativeReferences, type ReferenceCatalog } from '../../composables/use-native-references'
 import NativeComposerContext from './NativeComposerContext.vue'
 import NativeContextMeter from './NativeContextMeter.vue'
+import NativeSessionWords from './NativeSessionWords.vue'
+import type { NativeGrant } from '../../../../shared/sessions/native-grants'
+import type { RunTokens } from '../../composables/use-native-stream'
 import NativeSkillText from './NativeSkillText.vue'
 import NativeQueue from './NativeQueue.vue'
 import NativeOptions from './NativeOptions.vue'
@@ -21,6 +24,7 @@ import NativePageContext from './NativePageContext.vue'
 import { imageFile } from '../../../../shared/sessions/native-context'
 import { composerKey, composerSettings } from '../../sessions/native-composer'
 import { useNativeComposerTexts } from '../../composables/use-native-composer-texts'
+import { sessionModel, sessionTools } from '../../sessions/native-options'
 
 const props = defineProps<{
   mail?: NativeMail
@@ -31,6 +35,8 @@ const props = defineProps<{
   capabilities: NativeCapabilities | undefined
   canSend: boolean
   busy: boolean
+  grants?: readonly NativeGrant[]
+  tokens?: RunTokens | undefined
   draftProvider?: NativeSnapshot['providerId'] | undefined
   catalog?: ReferenceCatalog | undefined
 }>()
@@ -42,6 +48,14 @@ const recipients = computed(() => draft.mail && props.mail)
 const settings = computed(() =>
   composerSettings(props.snapshot, props.draftProvider, draft.options, props.capabilities, !!draft.mail)
 )
+/** Was für die ganze Session gilt, unter den Knöpfen (`NativeSessionWords.vue`). */
+const sessionWords = computed(() => ({
+  grants: props.grants ?? [],
+  tokens: props.tokens,
+  providerId: props.snapshot?.providerId ?? props.draftProvider,
+  model: sessionModel(props.snapshot) ?? draft.options?.model,
+  tools: sessionTools(props.snapshot)
+}))
 const controls = computed(() => props.snapshot && props.mail)
 const page = useTemplateRef('page')
 function submit() {
@@ -74,29 +88,13 @@ const { messages, t, labels, texts, sendLabel, sendTitle, inputTitle } = useNati
   draft,
   skills
 )
-const {
-  query,
-  active,
-  matches,
-  loading,
-  problem,
-  open,
-  update,
-  choose,
-  key,
-  remove,
-  drop,
-  dismiss,
-  moved,
-  insertPaths,
-  paste,
-  resolveCollision,
-  images
-} = useNativeReferences(props, draft, field, (range) => {
+const referenceInput = useNativeReferences(props, draft, field, (range) => {
   if (!allowed.value) return false
   props.mail?.open('targets', range)
   return true
 })
+const { query, active, matches, loading, problem, open, update, choose, key } = referenceInput
+const { remove, drop, dismiss, moved, insertPaths, paste, resolveCollision, images } = referenceInput
 const references = useTemplateRef('references')
 /** Eine Meldung über dem Feld: zuerst der Fehler der Auswahl, sonst Bilder ohne Unterstützung. */
 const alert = computed(() =>
@@ -291,6 +289,7 @@ function leave(event: FocusEvent) {
         <template v-if="draft.mail">{{ labels.preview }}</template><ArrowUp v-else aria-hidden="true" />
       </button>
     </div>
+    <NativeSessionWords v-bind="sessionWords" />
   </form>
 </template>
 <style scoped src="./native-composer.css"></style>

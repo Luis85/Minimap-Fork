@@ -202,7 +202,12 @@ function progress(event: NativeEvent) {
   if (event.kind === 'unknown-message') return !event.interactive
   if (event.kind === 'tool') return ['running', 'completed'].includes(event.tool.status) && !event.tool.exitCode
   // Eine Verdichtung im Lauf ist Fortschritt wie eine Messung, kein Ende (Ticket 71).
-  return event.kind === 'text-delta' || event.kind === 'context-usage' || event.kind === 'compacted'
+  return (
+    event.kind === 'text-delta' ||
+    event.kind === 'thinking-delta' ||
+    event.kind === 'context-usage' ||
+    event.kind === 'compacted'
+  )
 }
 
 /** Nur lückenlos und live beobachtete Abschlüsse können den nächsten Auftrag auslösen. */

@@ -26,9 +26,11 @@ import { git } from './git'
 import { gitActions } from './git-actions'
 import { gitBar } from './git-bar'
 import { mcpEndpoint } from './mcp-endpoint'
+import { environmentFile } from './environment-file'
 import { mcpProject } from './mcp-project'
 import { newSession } from './new-session'
 import { native } from './native'
+import { ollama } from './ollama'
 import { extensions } from './extensions'
 import { preview } from './preview'
 import { providers } from './providers'
@@ -71,6 +73,7 @@ const coreContract = {
   environments,
   sessions,
   native,
+  ollama,
   providers,
   newSession,
   terminal,
@@ -94,6 +97,7 @@ const coreContract = {
   workflowImport,
   setup,
   mcpEndpoint,
+  environmentFile,
   mcpProject,
   settings,
   studio,
