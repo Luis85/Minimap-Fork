@@ -86,6 +86,14 @@ Minimap bleibt neutral (Q19). Es verwaltet Konten, aber es bündelt nichts, schl
 
 **R4 · Übergabe:** 02, 03, 04, 07, 09, 10, 11 an den Autopilot; 05, 12, 13 an den Nutzer; 06 und 08 warten auf den Clickdummy.
 
+**C1 · Codex-Chat nur in der Kontenliste** (Sichtung des Clickdummys, 20. Dezember 2026): Anmelden und Abmelden des Codex-Chats stehen nur noch in der Kontenliste. Unter „Verbindungen und Diagnose“ bleibt für den Chat nur die Prüfung der Verbindung (Ticket 11).
+
+**C2 · Ort des Standardkontos:** Unter der Liste der Claude-Konten stehen zwei Zeilen „Standardkonto“, eine für alle Ordner und eine für diesen Ordner. Sie erscheinen nur bei mehr als einem Konto (Ticket 06).
+
+**C3 · Kontowahl im Startdialog:** Sie steht unter der Statuszeile von Anbieter und Art, darunter die Kontingentfenster des gewählten Kontos. Ist das vorbelegte Standardkonto nicht bereit, bleibt es gewählt und „Starten“ gesperrt (Ticket 08).
+
+**C4 · Clickdummy abgenommen:** Der [Clickdummy](../prototype/kontenliste/README.md) (Ticket 05) gilt als Vorlage für 06, 08 und 11. Seine Entwürfe ziehen beim Bau nach `src/`.
+
 ## Kontozustände
 
 Die Kontozustände sind keine Sessionstatus. Eine Session behält ihre vier Statuswörter, und der Kontozustand erscheint dort nur als Grund. Die Wörter gelten in den Einstellungen und im Startdialog:

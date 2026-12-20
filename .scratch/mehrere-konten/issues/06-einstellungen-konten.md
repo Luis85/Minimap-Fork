@@ -6,9 +6,9 @@
 
 **Blocked by:** 02, 05
 
-**Status:** needs-info
+**Status:** ready-for-agent
 
-**Plan:** [Entwurf](../specs/konten.md) Q1, Q2, Q7, Q9, Q13, Kontozustände · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
+**Plan:** [Entwurf](../specs/konten.md) Q1, Q2, Q7, Q9, Q13, C2, C4, Kontozustände · [Clickdummy](../prototype/kontenliste/README.md) · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
 
 ## Abnahmekriterien
 
@@ -20,9 +20,15 @@
   - Prüfung: standard · Unit-Test · manual
 - [ ] Solange eine Session des Kontos läuft, lehnt Minimap das Entfernen mit Grund ab. Das erste Konto lässt sich nur umbenennen. Der Ordner bleibt nach dem Entfernen bestehen (Q13).
   - Prüfung: review · Test laufende Session, erstes Konto · manual
+- [ ] Unter der Liste der Claude-Konten stehen bei mehr als einem Konto zwei Zeilen „Standardkonto“, für alle Ordner und für diesen Ordner, wie im Clickdummy (C2). Gespeichert wird nur in den App-Daten von Minimap (Q15).
+  - Prüfung: standard · Komponententest mit einem und mit zwei Konten · studio
+- [ ] Der Abschnitt „Konten“ steht im Register der Seite Einstellungen zwischen „Vorgaben“ und „Verbindungen und Diagnose“, auch im Filter und im Auswahlfeld des schmalen Fensters. Gebaut aus den Entwürfen des Clickdummys (`SettingsAccounts.vue`, `AccountRow.vue`, `AccountAdd.vue`, `woerter.ts`).
+  - Prüfung: standard · Komponententest, Test des Registers · studio
 - [ ] Alle Texte kommen aus dem Katalog, auf Deutsch und Englisch.
   - Prüfung: standard · Katalogtest · manual
 
 ## Comments
 
 2026-12-20: Wartet auf den Clickdummy (05). Nach dessen Abnahme Kriterien abgleichen und an den Autopilot übergeben.
+
+2026-12-20: Clickdummy abgenommen (05), Kriterien abgeglichen (C2, C4). Übergabe an den Autopilot.

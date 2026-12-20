@@ -48,8 +48,10 @@ Das Panel **Prototyp** unten rechts (gestrichelt, nicht Teil der App) hat Zustä
 - **Erfunden:** alle Konten, Ordner, Zahlen und Zeiten (`daten.ts`). Keine E-Mail-Adresse, nirgends.
 - **Nur im Clickdummy:** `Fenster.vue` hängt „Konten“ per Teleport als Unterpunkt in die Gliederung und legt den Abschnitt über „Verbindungen und Diagnose“, das darunter stehen bleibt. Im schmalen Fenster ohne Gliederung fehlt „Konten“ im Auswahlfeld über dem Titel. „Starten“ sperrt der Rahmen über das DOM; beim Bau tut es `startBlocked`. Der Browser hat kein Terminal: „Anmelden …“ ist nachgestellt.
 
-## Offen für die Sichtung
+## Abgenommen
 
-- Codex steht hier mit „CLI“ und „Chat in Minimap“ (Q12). Die Anmeldung des Chats steht heute auch unter „Verbindungen und Diagnose“. Bleibt sie dort zusätzlich, oder zieht sie ganz in die Kontenliste?
-- Das Standardkonto steht unter der Liste der Claude-Konten, je eine Zeile für alle Ordner und für diesen Ordner. Ist das der richtige Ort, oder gehört es nach Anbieter › Vorgaben?
-- Unter dem Feld des Startdialogs steht die Statuszeile der App („Bereit“) für Anbieter und Art. Sie gilt nicht für das Konto.
+Am 20. Dezember 2026 abgenommen. Die Fragen der Sichtung sind im [Entwurf](../../specs/konten.md) entschieden:
+
+- **C1:** Der Codex-Chat meldet sich nur noch in der Kontenliste an und ab. „Verbindungen und Diagnose“ behält nur die Prüfung der Verbindung (Ticket 11).
+- **C2:** Das Standardkonto bleibt unter der Liste der Claude-Konten, wie hier gezeigt (Ticket 06).
+- **C3:** Im Startdialog steht die Kontowahl unter der Statuszeile von Anbieter und Art. Hier steht sie noch darüber, weil der Rahmen sie in die Zeile von Anbieter und Art hängt (Ticket 08).

@@ -8,7 +8,7 @@
 
 **Status:** ready-for-agent
 
-**Plan:** [Entwurf](../specs/konten.md) Q12 · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
+**Plan:** [Entwurf](../specs/konten.md) Q12, C1, C4 · [Clickdummy](../prototype/kontenliste/README.md) · [ADR 0037](../../../docs/adr/0037-konten-als-eigene-konfigurationsordner.md)
 
 ## Abnahmekriterien
 
@@ -16,9 +16,13 @@
   - Prüfung: standard · Komponententest · studio
 - [ ] Gehören beide Zugänge zum selben Konto, ist das zu sehen, ohne E-Mail oder Kennung zu zeigen.
   - Prüfung: review · Test mit gleicher und verschiedener Kennung · manual
+- [ ] Anmelden und Abmelden des Codex-Chats stehen nur in der Kontenliste. Unter „Verbindungen und Diagnose“ bleibt für den Chat nur die Prüfung der Verbindung (C1).
+  - Prüfung: standard · Komponententest beider Abschnitte · studio
 - [ ] Es entstehen kein neues Codex-Konto und keine neue Anmeldung.
   - Prüfung: standard · Review · manual
 
 ## Comments
 
 2026-12-20: Übergabe an den Autopilot.
+
+2026-12-20: Kriterium zu C1 ergänzt (Sichtung des Clickdummys).
