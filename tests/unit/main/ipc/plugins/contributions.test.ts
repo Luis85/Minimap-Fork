@@ -95,4 +95,14 @@ describe('Beiträge je offenem Ordner beim Schalten (erweiterungen/07)', () => {
     added.dispose()
     expect(all.handoverInbox()).toBeUndefined()
   })
+
+  it('die Entscheidungen für Workflows kommen von der Erweiterung, die sie bietet; abgeschaltet keine (Ticket 22)', () => {
+    const all = createPluginContributions({ error: vi.fn() })
+    expect(all.workflowDecisions()).toBeUndefined()
+    const workflowDecisions = { verdict: async () => ({ kind: 'open', cause: 'missing' }) as const }
+    const added = all.add('interactions', { workflowDecisions })
+    expect(all.workflowDecisions()).toBe(workflowDecisions)
+    added.dispose()
+    expect(all.workflowDecisions()).toBeUndefined()
+  })
 })
