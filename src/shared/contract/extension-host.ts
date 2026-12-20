@@ -64,7 +64,7 @@ export const extensionHost = {
   called: event(
     'extension-host.called',
     v.object({ call: callId, key: instanceKey, name: cliName, input: v.unknown() }),
-    host
+    { ...host, role: 'command' }
   ),
   /**
    * Vor einem Lauf oder einer Aufgabe: Was sagt der Eingreifer der Instanz `key` zum Schritt `step` (architecture/136)?
@@ -73,8 +73,8 @@ export const extensionHost = {
   intercept: event(
     'extension-host.intercept',
     v.object({ call: callId, key: instanceKey, level: v.picklist(INTERCEPT_LEVELS), step: v.unknown() }),
-    host
+    { ...host, role: 'command' }
   ),
   /** Ein Lebenszeichen, bitte: Bleibt `alive` aus, gilt der Host als hängend (Endlosschleife). */
-  ping: event('extension-host.ping', v.null(), host)
+  ping: event('extension-host.ping', v.null(), { ...host, role: 'command' })
 }

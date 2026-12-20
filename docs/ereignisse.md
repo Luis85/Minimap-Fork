@@ -87,6 +87,20 @@ Jedes Ereignis entsteht an genau einer Stelle: eines des Kerns über den Port `E
 | `worktrees.added` | `worktrees` | `src/main/ipc/plugins/worktrees/events.ts` (`createWorktreeEvents`) | Die Liste der Worktrees einer Umgebung (Wächter `worktree-watch.ts`, `viewsOf`, `onViewsChanged`) nennt einen Ordner, den die vorige nicht nannte, gleich wer ihn anlegte. `worktree` ist der Ordner, wie Git ihn nennt; `branch` sein Branch, `''` ohne. Die erste Liste nach Öffnen oder Einschalten ist der Stand. Der Wächter läuft, solange ein Fenster der Umgebung die Worktrees zeigt; schließt das letzte, vergisst die Erweiterung den Stand und meldet nichts. Ein anderer Branch im selben Ordner ist kein Ereignis. |
 | `worktrees.removed` | `worktrees` | `src/main/ipc/plugins/worktrees/events.ts` (`createWorktreeEvents`) | Ein Ordner der vorigen Liste fehlt in der neuen: entfernt, aufgeräumt oder `git worktree prune`, gleich durch wen. `branch` wie zuletzt gesehen. Sonst wie `worktrees.added`. |
 
+## Kanäle neben dem Katalog
+
+Ein Ereignis des Katalogs ist eine Tatsache: „etwas ist passiert“, für Fenster, Erweiterungen, Workflows und das Journal. Daneben hat der Vertrag Kanäle `event()` vom Kern an eine Verbindung (architecture/135). Jeder steht in genau einer von drei Klassen, als `role` am Eintrag (`event(kanal, schema, { role })`, `src/shared/contract/define.ts`):
+
+| Klasse | Wofür | Beispiele |
+|---|---|---|
+| `state` | Zustand für eine Ansicht: Der Wert ist der Stand selbst, oft mit Revision. Wer ihn bekommt, muss nichts nachlesen, um zu wissen, was gilt. | `workflow.snapshot`, `sessions.changed`, `explorer.listing`, `monitor.snapshot` |
+| `stream` | Hohe Frequenz oder Teile einer Antwort, mit eigenem Ende. | `terminal.data`, `terminal.exit`, `search.files`, `git-actions.output` |
+| `command` | Frage, Befehl oder Antwort an eine Verbindung, oft mit `requestId`; gilt nur für die eine Fläche, die gefragt hat oder handeln soll. | `app.quit-question`, `explorer.delete-chosen`, `browser.closed`, `git.looked` |
+
+Reine Änderungssignale („lies neu“) gibt es nicht: Ein Kanal `state` ohne Wert (nichts, ein leeres Objekt) scheitert im Lint-Test `tests/lint/kanalklassen.test.ts`, ebenso ein Kanal ohne Klasse; das prüft er mit Proben.
+
+**Wann ein neuer Kanal ein Ereignis sein muss:** wenn er meldet, dass etwas geschah, das mehr als die eine fragende Fläche angeht (eine andere Ansicht, ein anderes Fenster, eine Erweiterung, ein Workflow), und wenn sich die Nutzlast auf Kennungen und Wörter beschränken lässt. Dann ist es ein Ereignis des Katalogs ([Rezept](howto/anfrage-oder-ereignis.md#ereignis-des-katalogs)), und Hauptprozess wie Oberfläche hören dort zu: in einem Fenster `api.events.on`, im Hauptprozess `localEvents.on` (`src/main/page/local-events.ts`). Braucht eine Ansicht dazu den Stand, darf ein Kanal `state` bleiben; er trägt dann den Stand, nicht nur „etwas ist anders“.
+
 ## Ereignisse der Kern-Erweiterungen
 
 Eine Kern-Erweiterung erklärt ihre Ereignisse in ihrer Einheit (`events` in `definePlugin`, `src/shared/plugins/define.ts`), mit demselben Baustein `coreEvent()` wie der Kern (architecture/123, [ADR 0033](adr/0033-ereignisse-gehoeren-ihrer-erweiterung.md)). Die Ereignisse von `system-monitor`, `inbox`, `canvas` und `worktrees` (architecture/127) stehen oben in den Tabellen.

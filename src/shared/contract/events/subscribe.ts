@@ -85,7 +85,7 @@ export const events = {
     clients: CLIENT_KINDS
   }),
   /** Jedes eigene Ereignis einer Erweiterung (erweiterungen/16), für Verbindungen, die seinen Namen abonnierten. */
-  extension: event('events.extension', extEventSchema, { clients: CLIENT_KINDS })
+  extension: event('events.extension', extEventSchema, { clients: CLIENT_KINDS, role: 'stream' })
 }
 
 /** Die Antwort von `events.since`: Ereignisse nach dem Cursor, oder `expired`. */

@@ -34,7 +34,7 @@ export type ApproveResult = { ok: true } | Refused<ApproveReason>
 export const studioCheck = {
   /** Der Stand dieses Fensters; danach kommt jede Änderung über `changed`. */
   show: request('studio-check.show', { in: none, out: stateSchema, reads: true }),
-  changed: event('studio-check.changed', stateSchema),
+  changed: event('studio-check.changed', stateSchema, { role: 'state' }),
   /** „Freigeben“: der Prüftab `tabId` dieses Fensters für die Session, höchstens 15 Minuten. */
   approve: request('studio-check.approve', {
     in: v.object({ session: sessionId, tabId: tabIdSchema, scope: checkScopeSchema }),

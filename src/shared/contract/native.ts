@@ -88,7 +88,7 @@ export type NativeDraft = v.InferOutput<typeof draft>
 export const native = {
   mail: request('native.mail', { in: sessionId, out: reply(mailState), reads: true }),
   mailCommand: request('native.mail-command', { in: mailCommand, out: reply(mailState) }),
-  mailChanged: event('native.mail-changed', sessionId),
+  mailChanged: event('native.mail-changed', sessionId, { role: 'state' }),
   verifyPreview: request('native.verify-preview', { in: verificationRequest, out: reply(verificationOutcome) }),
   preview: request('native.preview', { in: previewRequest, out: reply(previewState) }),
   discover: request('native.discover', {
@@ -103,13 +103,13 @@ export const native = {
   runtime: request('native.runtime', { in: providerId, out: reply(runtimeReport), reads: true }),
   capabilities: request('native.capabilities', { in: providerId, out: reply(nativeCapabilities), reads: true }),
   overview: request('native.overview', { in: none, out: overview, reads: true }),
-  overviewChanged: event('native.overview-changed', overview),
+  overviewChanged: event('native.overview-changed', overview, { role: 'state' }),
   rename: request('native.rename', { in: v.strictObject({ sessionId, name }), out: accepted }),
   files: request('native.files', { in: sessionId, out: reply(v.array(filledEntry)), reads: true }),
   inventory: request('native.inventory', { in: sessionId, out: reply(inventory), reads: true }),
   automations: request('native.automations', { in: sessionId, out: reply(automationList), reads: true }),
   automation: request('native.automation', { in: automationCommand, out: reply(automationList) }),
-  automationNotice: event('native.automation-notice', automationNotice),
+  automationNotice: event('native.automation-notice', automationNotice, { role: 'command' }),
   skills: request('native.skills', {
     in: sessionId,
     out: v.union([
@@ -184,6 +184,6 @@ export const native = {
     reads: true
   }),
   unsubscribe: message('native.unsubscribe', { in: sessionId, reads: true }),
-  resynced: event('native.resynced', nativeSnapshot, { key: 'sessionId' }),
-  updated: event('native.updated', nativeEvent, { key: 'sessionId' })
+  resynced: event('native.resynced', nativeSnapshot, { key: 'sessionId', role: 'state' }),
+  updated: event('native.updated', nativeEvent, { key: 'sessionId', role: 'stream' })
 }

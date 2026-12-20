@@ -72,7 +72,9 @@ export const userExtensions = {
    * Eine Erweiterung im Entwicklungsordner wurde neu geladen, über das Werkzeug `reload_extension` (erweiterungen/13):
    * Jedes Fenster liest die Liste neu und lädt ihr Renderer-Bündel beim nächsten Gebrauch frisch.
    */
-  reloaded: event('user-extensions.reloaded', v.object({ id: v.pipe(v.string(), v.maxLength(200)) })),
+  reloaded: event('user-extensions.reloaded', v.object({ id: v.pipe(v.string(), v.maxLength(200)) }), {
+    role: 'command'
+  }),
   /**
    * Der Kern hat eine Instanz mit Grund abgeschaltet (Absturz, lädt nicht); das Fenster meldet es leise, wenn es
    * diese Instanz zeigt (`key`: `<id>` oder `<id>.<scope>`, `instanceKeyOf`).
@@ -83,6 +85,7 @@ export const userExtensions = {
       id: v.pipe(v.string(), v.maxLength(200)),
       key: v.pipe(v.string(), v.maxLength(200)),
       reason: v.picklist(FAILURE_REASONS)
-    })
+    }),
+    { role: 'command' }
   )
 }

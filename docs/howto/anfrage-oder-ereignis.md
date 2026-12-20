@@ -20,7 +20,9 @@ Gezählt (ohne Tests): 3 (Vertrag, Route, Store oder Komponente) bis 5 (dazu Typ
 
 ## Ereignis
 
-1. Eintrag `event('bereich.name', schema)` im Vertrag, etwa `branch` in `src/shared/contract/git.ts`. Gilt das Ereignis je Wert (etwa je Terminal), nennt der Eintrag das Feld: `event('terminal.data', schema, { key: 'terminalId' })`. Die Oberfläche meldet sich dann mit `api.terminal.onData(terminalId, listener)` an, und je Wert gilt nur die letzte Anmeldung; `api.terminal.onExit(listener)` ohne Schlüssel bekommt jedes Ereignis.
+Erst prüfen, ob es eine Tatsache ist („etwas ist passiert“), die mehr als die eigene Fläche angeht: Dann ist es ein [Ereignis des Katalogs](#ereignis-des-katalogs), kein Kanal. Regeln und die drei Klassen: [docs/ereignisse.md, Kanäle neben dem Katalog](../ereignisse.md#kanäle-neben-dem-katalog).
+
+1. Eintrag `event('bereich.name', schema, { role })` im Vertrag, etwa `branch` in `src/shared/contract/git.ts`. `role` ist die Klasse: `state` (der Stand für eine Ansicht, nie nur „lies neu“), `stream` (Strom) oder `command` (Frage, Befehl, Antwort); ohne sie scheitert das Übersetzen. Gilt das Ereignis je Wert (etwa je Terminal), nennt der Eintrag das Feld: `event('terminal.data', schema, { key: 'terminalId', role: 'stream' })`. Die Oberfläche meldet sich dann mit `api.terminal.onData(terminalId, listener)` an, und je Wert gilt nur die letzte Anmeldung; `api.terminal.onExit(listener)` ohne Schlüssel bekommt jedes Ereignis.
 2. Senden im Hauptprozess: `publish(page, eintrag, wert)` oder `broadcast(eintrag, wert)` aus `src/main/page/publish.ts`; Beispiel `src/main/git/branch-watch.ts`.
 3. Hören in der Oberfläche: `api.bereich.onName(listener)` im Store, etwa `src/renderer/src/stores/git-branch.ts`. Anfangswert und Ereignisse zusammen: `followValue` aus `src/shared/contract/follow-value.ts`, Beispiel `src/renderer/src/stores/sidebar.ts`.
 

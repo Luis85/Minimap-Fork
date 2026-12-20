@@ -70,7 +70,17 @@ export function coreEvent<const Name extends string, const Entries extends v.Obj
     v.object({ name: v.literal(name), id: eventIdSchema, at: eventTime, payload }),
     v.description(summary)
   ) as v.GenericSchema<unknown, CoreEvent<Name, v.InferOutput<typeof payload>>>
-  return { kind: 'event', channel: name, value, key: undefined, clients: CLIENT_KINDS, name, summary, payload }
+  return {
+    kind: 'event',
+    channel: name,
+    value,
+    key: undefined,
+    clients: CLIENT_KINDS,
+    role: undefined,
+    name,
+    summary,
+    payload
+  }
 }
 
 /** Die Umgebung, in der es geschah: ihr Ordner, wie der Kern ihn beim Öffnen auflöste. */

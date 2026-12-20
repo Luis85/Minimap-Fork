@@ -110,5 +110,5 @@ export const workflowRuns = {
   activate: request('workflow-runs.activate', { in: start, out: ok }),
   deactivate: request('workflow-runs.deactivate', { in: v.object({ file: key }), out: ok }),
   catchUp: request('workflow-runs.catch-up', { in: catchUp, out: ok }),
-  changed: event('workflow-runs.changed', v.string())
+  changed: event('workflow-runs.changed', v.string(), { role: 'command' })
 }

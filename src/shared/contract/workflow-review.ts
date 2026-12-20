@@ -77,7 +77,7 @@ export const reviewRequests = {
   adoptReview: request('workflow.adopt-review', { in: adoption, out: ticketWriteResult }),
   independentReview: request('workflow.independent-review', { in: filledPath, out: independentState, reads: true }),
   setIndependentReview: request('workflow.set-independent-review', { in: v.boolean(), out: independentSwitch }),
-  independentReviewChanged: event('workflow.independent-review-changed', v.string()),
+  independentReviewChanged: event('workflow.independent-review-changed', v.string(), { role: 'command' }),
   runbook: request('workflow.runbook', { in: filledPath, out: runbookReply, reads: true }),
   saveRunbook: request('workflow.save-runbook', {
     in: v.object({ path: filledPath, ...runbookState }),

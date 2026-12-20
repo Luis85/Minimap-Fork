@@ -104,7 +104,7 @@ export const extensionApi = {
     ...both
   }),
   /** An das Fenster der Umgebung: den Dialog „Neue Session“ mit dieser Vorlage öffnen. */
-  startAsked: event('extension-api.start-asked', v.object({ template: sessionTemplate })),
+  startAsked: event('extension-api.start-asked', v.object({ template: sessionTemplate }), { role: 'command' }),
   /** Die Tickets des Boards der Umgebung, wie die Karten sie zeigen. */
   tickets: request('extension-api.tickets', {
     in: v.object(inEnvironment),
