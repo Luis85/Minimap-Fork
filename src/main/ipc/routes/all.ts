@@ -71,6 +71,7 @@ import { routeSessions, type SessionsDependencies } from './sessions'
 import { routeSettings } from './settings'
 import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeAgentAccess, type AgentAccessDependencies } from './agent-access'
+import { routeClientTokens, type ClientTokensDependencies } from './client-tokens'
 import { routeMcpProject } from './mcp-project'
 import { routeSetup } from './setup'
 import { routeShell } from './shell'
@@ -102,7 +103,7 @@ import type { EventJournal } from '../../ports/event-journal'
  * Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil.
  * `ImportSources`: Quelle und Planer von „Anforderungen importieren“ (workflow-board/60).
  */
-export interface RouteDependencies extends ImportSources, AgentAccessDependencies {
+export interface RouteDependencies extends ImportSources, AgentAccessDependencies, ClientTokensDependencies {
   /** Die Abos der Ereignisse des Katalogs je Verbindung (erweiterungen/14). */
   liveEvents: Pick<LiveEvents, 'subscribe' | 'ack'>
   /** Das Journal der Ereignisse zum Nachlesen (erweiterungen/15). */
@@ -411,6 +412,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeSettings(router, parts.settings),
       routeMcpEndpoint(router, parts.mcpEndpoint),
       routeAgentAccess(router, parts.agentAccess, registry),
+      routeClientTokens(router, parts.clientTokens, registry, parts.platform.id),
       routeMcpProject(router, { files, registry, port: () => parts.settings.get('mcpEndpointPort') }),
       routeRecent(router, appData, files, registry, log),
       routeAutopilot(router, parts.autopilot, registry),

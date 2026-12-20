@@ -14,6 +14,7 @@ export {
   type ClientTokenReason,
   type ClientTokens
 } from './callers-client-tokens'
+export { clientNameOf, holderNameOf } from './client-token-names'
 export { createSessionTokens, sessionVariables, type SessionTokens } from './callers-session-tokens'
 export {
   callerScope,
