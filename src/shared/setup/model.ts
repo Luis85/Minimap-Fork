@@ -8,7 +8,8 @@
 import { childEntry, ROOT_ENTRY } from '../brands'
 import type { FileReason } from '../file-problem'
 import type { Language } from '../i18n'
-import type { SkillWriteReason } from '../workflows/skill'
+// Direkt aus install, nicht aus dem Index: tests/web/ liest dieses Modell, und der Index zöge DOM-Typen in dessen Typprüfung.
+import type { SkillWriteReason } from '../workflows/skill/install'
 
 /** Das Kennzeichen der Einrichtung im Ordner. */
 export const SETUP_PATH = childEntry(ROOT_ENTRY, '.minimap', 'setup.json')
