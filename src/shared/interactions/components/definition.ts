@@ -22,11 +22,14 @@ export const COMPONENT_LIMITS = { fields: 20, options: 20, minOptions: 2, label:
 /** Kleinbuchstabe vorn, danach höchstens 47 aus Kleinbuchstaben, Ziffern, `.`, `-` und `_`. */
 const COMPONENT_ID_PATTERN = /^[a-z][a-z0-9._-]{0,47}$/
 
-/** Eine ID der Definition, eines Felds oder einer Option; kein geerbtes Glied, sonst läse `values[id]` es. */
+/**
+ * Eine ID der Definition, eines Felds oder einer Option; kein geerbtes Glied (sonst läse `values[id]` es) und nicht
+ * `prototype` (wie im Baukasten).
+ */
 const partId = v.pipe(
   v.string(),
   v.regex(COMPONENT_ID_PATTERN),
-  v.check((id) => !(id in Object.prototype))
+  v.check((id) => !(id in Object.prototype) && id !== 'prototype')
 )
 
 const label = filledText(COMPONENT_LIMITS.label)

@@ -19,7 +19,7 @@ import { refuse } from '../../shared/interactions/reasons'
 import { normalizeSearch } from '../../shared/interactions/templates/search'
 import { isRecord } from '../../shared/util/as-object'
 import type { InteractionAnswer, InteractionCaller, InteractionController } from '../ports/interaction-controller'
-import { COMPONENT_ORIGIN, type ComponentLibrary } from './component-library'
+import { COMPONENT_ORIGIN, writeKeyOf, type ComponentLibrary } from './component-library'
 
 /** Was eine Antwort auf eine Komponente trägt, für Agenten (komponenten.md, Beispiel der Nutzlast). */
 const RETURNS = 'answer event payload {componentId, version, values}: values keyed by field ID, only confirmed fields'
@@ -67,7 +67,7 @@ export function createComponents({ controller, library }: ComponentParts): Inter
     const { definition } = read
     const stands =
       input.action === 'save'
-        ? library.save(caller.environmentId, input.requestKey, definition)
+        ? library.save(caller.environmentId, writeKeyOf(caller, input.requestKey), definition)
         : library.check(caller.environmentId, definition)
     if (stands !== true) return stands
     return {

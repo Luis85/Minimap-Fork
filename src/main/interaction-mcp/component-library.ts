@@ -7,11 +7,13 @@
  *   die Herkunft heißt darum wie die Projektvorlagen aus 23 `project`. Ins Repository schreibt dieser Weg nie:
  *   Teilen mit dem Team ist eine eigene Freigabe des Nutzers, keine des Agenten.
  * - Eine Version ist unveränderlich: dieselbe Definition unter derselben ID und Version ergibt denselben Eintrag
- *   (Wiederholung), eine andere `conflict`. Ein requestKey gehört zu genau einer ID und Version.
+ *   (Wiederholung), eine andere `conflict`. Ein requestKey gehört je Principal und Session zu genau einer ID und
+ *   Version.
  * - Jedes Lesen prüft jeden Eintrag neu (`readDefinition`); was die Prüfung nicht besteht, ist unsichtbar.
  */
 import { sameJson } from '../../shared/interactions/canonical-json'
 import { readDefinition, type ComponentDefinition } from '../../shared/interactions/components/definition'
+import type { Owner } from '../../shared/interactions/interaction'
 import { refuse, type Refusal } from '../../shared/interactions/reasons'
 import { isRecord } from '../../shared/util/as-object'
 import { APP_FILES, type AppData } from '../ports/app-data'
@@ -24,7 +26,11 @@ export const MAX_COMPONENTS = 200
 /** Woher eine Definition kommt; die vom Agenten gespeicherten liegen im lokalen Bereich der Umgebung. */
 export const COMPONENT_ORIGIN = 'project'
 
-/** Ein gespeicherter Eintrag: die geprüfte Definition und der Schlüssel des Schreibaufrufs, der sie anlegte. */
+/**
+ * Ein gespeicherter Eintrag: die geprüfte Definition und der Schlüssel des Schreibaufrufs, der sie anlegte. Der
+ * Schlüssel ist schon nach Principal und Session getrennt (`writeKeyOf`): Idempotenz gilt je Umgebung, Principal,
+ * Session und Werkzeug wie bei den übrigen Schreibaufrufen.
+ */
 interface Entry {
   requestKey: string
   definition: ComponentDefinition
@@ -58,6 +64,10 @@ function standingOf(entries: readonly Entry[], definition: ComponentDefinition, 
     return refuse('conflict', '/requestKey')
   return 'new'
 }
+
+/** Der Schlüssel eines Schreibaufrufs, getrennt nach Principal und Session des Aufrufers. */
+export const writeKeyOf = (caller: Pick<Owner, 'principal' | 'sessionId'>, requestKey: string): string =>
+  JSON.stringify([caller.principal, caller.sessionId, requestKey])
 
 interface ComponentLibraryParts {
   appData: Pick<AppData, 'read' | 'update'>

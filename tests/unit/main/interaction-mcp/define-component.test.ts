@@ -16,7 +16,7 @@ import { DEFINITION_ERRORS } from '@src/shared/interactions/docs/definitions'
 import { eventIdFrom, interactionIdFrom } from '@src/shared/interactions/ids'
 import { memoryAppData } from '../../../fakes/app-data'
 import { memoryInteractionStore } from '../../../fakes/interaction-store'
-import { startHarness, type Harness } from './harness'
+import { sessionB, startHarness, type Harness } from './harness'
 
 const T0 = Date.parse('2026-12-20T10:00:00Z')
 const FILE: AppFile = 'interaction-components.json'
@@ -102,6 +102,14 @@ describe('define_component (Ticket 59)', () => {
       path: '/requestKey'
     })
     expect(stored()).toEqual(before)
+    // Der Schlüssel gilt je Session: Eine andere Session darf ihn für eine andere Komponente verwenden.
+    const other = await harness.agent(sessionB, 'run-2')
+    const elsewhere = { ...definition, id: 'release.other' }
+    expect((await other.call('define_component', { ...release, definition: elsewhere })).structured).toEqual({
+      componentId: 'release.other',
+      version: 1,
+      state: 'saved'
+    })
     const second = await agent.call('define_component', { ...release, requestKey: 'release-check-2', definition: next })
     expect(second.structured).toEqual({ componentId: 'release.check', version: 2, state: 'saved' })
   })
@@ -119,6 +127,28 @@ describe('define_component (Ticket 59)', () => {
   const long = 'x'.repeat(121)
   const REFUSALS: [string, unknown, string, string][] = [
     ['ein geerbter Name als ID', { ...definition, id: 'constructor' }, '/definition/id', 'invalid_value'],
+    ['prototype als ID', { ...definition, id: 'prototype' }, '/definition/id', 'invalid_value'],
+    [
+      'prototype als Feld-ID',
+      { ...definition, fields: [{ ...notes, id: 'prototype' }] },
+      '/definition/fields/0/id',
+      'invalid_value'
+    ],
+    [
+      'eine Options-ID mit Großbuchstaben',
+      {
+        ...definition,
+        fields: [{ ...many, options: [many.options[0], { id: 'tostring', label: 'x' }, { id: 'valueOf', label: 'y' }] }]
+      },
+      '/definition/fields/0/options/2/id',
+      'pattern'
+    ],
+    [
+      'constructor als Options-ID',
+      { ...definition, fields: [{ ...many, options: [many.options[0], { id: 'constructor', label: 'x' }] }] },
+      '/definition/fields/0/options/1/id',
+      'invalid_value'
+    ],
     ['eine ID mit Großbuchstaben', { ...definition, id: 'Release' }, '/definition/id', 'pattern'],
     ['eine zu lange ID', { ...definition, id: `r${'e'.repeat(48)}` }, '/definition/id', 'pattern'],
     ['doppelte Feld-IDs', { ...definition, fields: [many, notes, many] }, '/definition/fields/2/id', 'unique_ids'],
@@ -285,5 +315,27 @@ describe('Suche und Abruf eigener Komponenten (Ticket 59)', () => {
     expect((await agent.call('get_template', { id: 'release.check', version: 1 })).structured).toMatchObject({
       reason: 'unsupported'
     })
+  })
+})
+
+describe('Bereich der Verbindung (Ticket 59)', () => {
+  it('zeigt einer anderen Umgebung weder Liste noch Definition: gleich wie eine unbekannte', async () => {
+    const memory = memoryAppData()
+    const library = createComponentLibrary({ appData: memory.appData, sameEnvironment: (a, b) => a === b })
+    const layer = createComponents({ controller: createCatalog({ controller }), library })
+    const signal = new AbortController().signal
+    const callerIn = (environmentId: string) => ({
+      environmentId,
+      principal: 'claude',
+      sessionId: sessionB,
+      runId: 'run-1'
+    })
+    const saved = await layer.call(callerIn('/a'), { tool: 'define_component', input: release as never }, signal)
+    expect(saved).toEqual({ value: { componentId: 'release.check', version: 1, state: 'saved' } })
+    const get = { tool: 'get_template', input: { kind: 'component', id: 'release.check', version: 1 } } as const
+    expect(await layer.call(callerIn('/b'), get, signal)).toEqual({ reason: 'unsupported', path: '/id' })
+    expect(await layer.call(callerIn('/a'), get, signal)).toMatchObject({ value: { id: 'release.check' } })
+    const list = { tool: 'list_templates', input: { kind: 'component' } } as const
+    expect(await layer.call(callerIn('/b'), list, signal)).toEqual({ value: { components: [] } })
   })
 })

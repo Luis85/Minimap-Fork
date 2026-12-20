@@ -65,7 +65,7 @@ export const DEFINITION_ERRORS: readonly (QuickError | { path: string; reason: '
   { path: '/definition/fields/<i>/id', rule: 'unique_ids', when: 'two fields share an id' },
   { path: '/definition/fields/<i>/options/<i>/id', rule: 'unique_ids', when: 'two options share an id' },
   { path: '/definition/id', rule: 'pattern', when: 'uppercase, a leading digit or more than 48 characters' },
-  { path: '/definition/id', rule: 'invalid_value', when: 'a built-in object member such as constructor' },
+  { path: '/definition/id', rule: 'invalid_value', when: 'a built-in object member such as constructor, or prototype' },
   { path: '/definition/fields', rule: 'too_many', when: `more than ${COMPONENT_LIMITS.fields} fields` },
   { path: '/definition/fields/<i>/label', rule: 'too_long', when: `label over ${COMPONENT_LIMITS.label} characters` },
   { path: '/definition/version', reason: 'conflict', when: 'same id and version saved with other content' },

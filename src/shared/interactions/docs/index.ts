@@ -9,7 +9,7 @@
  * Komponenten mit define_component, 59).
  *
  * Ablauf „Thema ergänzen“ (46, 54–58): Text in `topics.ts` oder eigener Datei, Pfad in `DOC_TOPICS` (`paths.ts`), Eintrag in
- * `topicOf`. Ein neuer Kurztyp bekommt seinen Pfad von selbst, braucht aber eine Zeile in `COMPONENT_DOCS`, ein
+ * `TOPICS`. Ein neuer Kurztyp bekommt seinen Pfad von selbst, braucht aber eine Zeile in `COMPONENT_DOCS`, ein
  * Beispiel (`quick-examples-*.ts`) und seine Fehlerfälle in `QUICK_ERRORS` (`errors.ts`); sonst bricht die Typprüfung.
  * Ändert sich ein Text bei gleicher Vertragsversion, steigt `DOCS_VERSION` (`paths.ts`).
  */
