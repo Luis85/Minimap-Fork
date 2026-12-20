@@ -6,6 +6,7 @@ import { workflowCanvas } from './workflow-canvas'
 
 import { workflowService } from './workflow-service'
 import { workflowSkill } from './workflow-skill'
+import { workflowSkillDialog } from './workflow-skill-dialog'
 
 export const workflows = {
   monitor: workflowMonitor,
@@ -15,6 +16,7 @@ export const workflows = {
   canvas: workflowCanvas,
   decision: workflowDecision,
   skill: workflowSkill,
+  skillDialog: workflowSkillDialog,
   title: 'Workflows',
   newWorkflow: 'Neuer Workflow',
   name: 'Name',
