@@ -195,7 +195,7 @@ describe('Kopien je Gast', () => {
     const guests = createGuestCopies({ read, drop: async () => {} }, grants)
     for (const id of ['ticket', 'bild', 'kaputt', 'plan']) await grants.decide(interaction, 1, id, 'interaction')
     await guests.provide(interaction, 'g1')
-    expect(guests.shared?.('g1')).toEqual({
+    expect(guests.shared('g1')).toEqual({
       ticket: { kind: 'ticket', path: '.scratch/a/issues/19-a.md', text: '# 19\nInhalt' },
       bild: { kind: 'image', path: 'docs/bild.png', url: 'minimap-interaction://files/bild' }
     })
@@ -205,7 +205,7 @@ describe('Kopien je Gast', () => {
       expect.objectContaining({ id: 'ticket', kind: 'ticket', decision: 'interaction' })
     )
     guests.released('g1')
-    expect(guests.shared?.('g1')).toBeUndefined()
+    expect(guests.shared('g1')).toBeUndefined()
   })
 
   it('ohne Freigabe bekommt die Seite keinen Projektinhalt; abgelehnt und widerrufen ebenso (Ticket 19)', async () => {
@@ -224,7 +224,7 @@ describe('Kopien je Gast', () => {
     await grants.decide(interaction, 1, 'csv', 'interaction')
     await grants.decide(interaction, 1, 'csv', 'revoke')
     await guests.provide(interaction, 'g3')
-    for (const instance of ['g1', 'g2', 'g3']) expect(guests.shared?.(instance), instance).toBeUndefined()
+    for (const instance of ['g1', 'g2', 'g3']) expect(guests.shared(instance), instance).toBeUndefined()
     expect(copied).toEqual([])
     expect(read).not.toHaveBeenCalled()
   })

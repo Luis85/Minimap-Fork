@@ -297,6 +297,7 @@ function interactionPorts(system: PlatformId, mainEntry: string) {
           // Wie `proposals`: Nach einem Neustart der Erweiterung gilt der neue Zusammenbau.
           copies: {
             of: (instance) => currentCopies?.of(instance),
+            shared: (instance) => currentCopies?.shared(instance),
             read: readFileCopy,
             released: (instance) => currentCopies?.released(instance)
           }

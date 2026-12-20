@@ -169,7 +169,7 @@ export function createInteractionPolicy(parts: InteractionPolicyParts): GuestPol
       if (!owner) return new Response(null, { status: 404 })
       if (grantedFileOf(request.url)) return copyResponse(copies, owner.instance, request.url)
       const { instance } = owner
-      const shared = copies?.shared?.(instance)
+      const shared = copies?.shared(instance)
       return packageResponse(
         files,
         owner.root,

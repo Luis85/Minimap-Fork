@@ -13,6 +13,8 @@ import {
   type InteractionLink,
   type LinkTarget
 } from '../../../shared/interactions/links'
+import type { SessionId } from '../../../shared/brands'
+import { sessionByAnyId, type Session } from '../../../shared/session'
 import type { Feature, Ticket } from '../../../shared/workflow/model'
 import { linkGroups } from '../workflow/link-ticket'
 
@@ -22,6 +24,14 @@ type BoardFeature = Pick<Feature, 'id' | 'sessions' | 'title'>
 interface Board {
   tickets: readonly BoardTicket[]
   features: readonly BoardFeature[]
+  /** Die Sessions der Umgebung, damit eine frühere ID der Session (`replaces`) mitzählt; ohne nur die eine. */
+  sessions?: readonly Pick<Session, 'id' | 'replaces'>[] | undefined
+}
+
+/** Alle IDs der Session: die genannte, die heutige und die, die sie ersetzt. */
+function idsOf(sessionId: SessionId, sessions: Board['sessions']): string[] {
+  const known = sessionByAnyId([...(sessions ?? [])], sessionId)
+  return [...new Set([sessionId, ...(known ? [known.id, ...(known.replaces ?? [])] : [])])]
 }
 
 /** Eine Interaktion an einem Ticket oder Feature, mit der Art, wie sie dorthin kam. */
@@ -35,7 +45,7 @@ export const linksOfItem = (
   item: Pick<FrameItem, 'sessionId'>,
   manual: readonly LinkTarget[] | undefined,
   board: Board
-): InteractionLink[] => linksOf(item.sessionId, manual ?? [], board.tickets, board.features)
+): InteractionLink[] => linksOf(idsOf(item.sessionId, board.sessions), manual ?? [], board.tickets, board.features)
 
 /** Die Interaktionen, deren Verknüpfung `hits` trifft, in der Folge der Liste. */
 function linkedWhere(

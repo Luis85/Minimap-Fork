@@ -8,6 +8,7 @@ import { computed } from 'vue'
 import { linkedAtTicket } from '../../interactions/board-links'
 import { useInteractionLinksStore } from '../../stores/interaction-links'
 import { useInteractionsStore } from '../../stores/interactions'
+import { useSessionsStore } from '../../stores/sessions'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import LinkedDecisions from './LinkedDecisions.vue'
 
@@ -15,10 +16,13 @@ import LinkedDecisions from './LinkedDecisions.vue'
 const props = defineProps<{ ticket: { path?: string | undefined } }>()
 const store = useInteractionsStore()
 const links = useInteractionLinksStore()
-const board = useWorkflowStateStore()
+const workflow = useWorkflowStateStore()
+const sessions = useSessionsStore()
+// Mit den Sessions zählt eine frühere ID der Session (`replaces`) wie die heutige.
+const board = computed(() => ({ tickets: workflow.tickets, features: workflow.features, sessions: sessions.sessions }))
 const linked = computed(() => {
   const { path } = props.ticket
-  return path === undefined ? [] : linkedAtTicket(store.items, links.manual, board, path)
+  return path === undefined ? [] : linkedAtTicket(store.items, links.manual, board.value, path)
 })
 </script>
 

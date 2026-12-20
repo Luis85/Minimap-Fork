@@ -124,7 +124,7 @@ export interface InteractionFileCopies {
 export interface GuestCopies {
   of(instance: string): { root: string; types: ReadonlyMap<string, string> } | undefined
   /** Die Projektinhalte mit Art (Ticket 19), die die Seite über `minimap.file(id)` bekommt; ohne keine. */
-  shared?(instance: string): Readonly<Record<string, SharedCopy>> | undefined
+  shared(instance: string): Readonly<Record<string, SharedCopy>> | undefined
   read: InteractionFileCopies['read']
   /** Der Gast der Instanz ist weg: Seine Kopien enden. */
   released(instance: string): void

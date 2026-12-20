@@ -39,6 +39,24 @@ describe('Verknüpfungen an Feature und Ticket (Ticket 19)', () => {
   const items = [auto, manual, viaFeature, item('i4', 's4')]
   const stored = { i2: [{ kind: 'ticket', path: '.scratch/board/issues/20-t.md' }] } as const
 
+  it('zählt nach `/bg` die frühere ID der Session wie die heutige', () => {
+    // Das Ticket trägt noch s1, die Interaktion gehört der neuen Session s5, die s1 ersetzt.
+    const moved = item('i5', 's5')
+    const sessions = [{ id: sid('s5'), replaces: [sid('s1')] }]
+    expect(linksOfItem(moved, undefined, { ...board, sessions })).toEqual([
+      { target: { kind: 'ticket', path: '.scratch/board/issues/19-t.md' }, source: 'auto' }
+    ])
+    expect(linksOfItem(moved, undefined, board)).toEqual([])
+    // Umgekehrt: Die Interaktion trägt die frühere ID, das Ticket die heutige.
+    const old = item('i6', 's7')
+    const now = {
+      ...board,
+      tickets: [ticket('board', '21', ['s8'])],
+      sessions: [{ id: sid('s8'), replaces: [sid('s7')] }]
+    }
+    expect(linksOfItem(old, undefined, now)).toHaveLength(1)
+  })
+
   it('zeigt am Ticket die automatische und die von Hand, jede mit ihrer Art', () => {
     expect(linkedAtTicket(items, stored, board, '.scratch/board/issues/19-t.md')).toEqual([
       { item: auto, source: 'auto' }

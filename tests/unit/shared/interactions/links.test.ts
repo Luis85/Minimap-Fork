@@ -27,12 +27,16 @@ describe('Verknüpfungen mit Feature und Ticket (Ticket 19)', () => {
       { kind: 'ticket', path: '.scratch/board/issues/20-studio.md' },
       { kind: 'ticket', path: '.scratch/board/issues/19-projekt.md' }
     ] as const
-    expect(linksOf('s1', manual, tickets, features)).toEqual([
+    expect(linksOf(['s1'], manual, tickets, features)).toEqual([
       { target: { kind: 'feature', feature: 'andere' }, source: 'auto' },
       { target: { kind: 'ticket', path: '.scratch/board/issues/19-projekt.md' }, source: 'auto' },
       { target: { kind: 'ticket', path: '.scratch/board/issues/20-studio.md' }, source: 'manual' }
     ])
-    expect(linksOf('s9', [], tickets, features)).toEqual([])
+    expect(linksOf(['s9'], [], tickets, features)).toEqual([])
+    // Nach `/bg` hängt das Ticket noch an der früheren ID der Session.
+    expect(linksOf(['s9', 's2'], [], tickets, features)).toEqual([
+      { target: { kind: 'ticket', path: '.scratch/andere/issues/01-a.md' }, source: 'auto' }
+    ])
   })
 
   it('erscheint am Ticket und an seinem Feature, auch wenn das Board das Ticket nicht mehr kennt', () => {

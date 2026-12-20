@@ -71,18 +71,20 @@ interface BoardFeature {
 }
 
 /**
- * Die Verknüpfungen einer Interaktion: automatisch jedes Ticket und Feature, an dem ihre Session hängt, dazu die
- * von Hand, die keine automatische wiederholen; automatische zuerst.
+ * Die Verknüpfungen einer Interaktion: automatisch jedes Ticket und Feature, an dem ihre Session hängt (unter einer
+ * ihrer IDs `sessionIds`: der heutigen und denen, die sie nach `/bg` oder einem Wechsel ersetzt), dazu die von Hand,
+ * die keine automatische wiederholen; automatische zuerst.
  */
 export function linksOf(
-  sessionId: string,
+  sessionIds: readonly string[],
   manual: readonly LinkTarget[],
   tickets: readonly BoardTicket[],
   features: readonly BoardFeature[]
 ): InteractionLink[] {
+  const holds = (sessions: readonly string[]) => sessions.some((id) => sessionIds.includes(id))
   const auto: LinkTarget[] = [
-    ...features.filter((feature) => feature.sessions.includes(sessionId)).map((feature) => featureTarget(feature.id)),
-    ...tickets.filter((ticket) => ticket.sessions.includes(sessionId)).map((ticket) => ticketTarget(ticket.path))
+    ...features.filter((feature) => holds(feature.sessions)).map((feature) => featureTarget(feature.id)),
+    ...tickets.filter((ticket) => holds(ticket.sessions)).map((ticket) => ticketTarget(ticket.path))
   ]
   return [
     ...auto.map((target) => ({ target, source: 'auto' as const })),

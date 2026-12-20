@@ -10,6 +10,7 @@ import type { LinkTarget } from '../../../../shared/interactions/links'
 import { useMessages } from '../../composables/use-i18n'
 import { linksOfItem, targetLabel } from '../../interactions/board-links'
 import { useInteractionLinksStore } from '../../stores/interaction-links'
+import { useSessionsStore } from '../../stores/sessions'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import AppIcon from '../ui/AppIcon.vue'
 import InteractionLinkDialog from './InteractionLinkDialog.vue'
@@ -18,14 +19,17 @@ const props = defineProps<{ item: FrameItem; locked?: boolean }>()
 
 const t = useMessages()
 const store = useInteractionLinksStore()
-const board = useWorkflowStateStore()
+const workflow = useWorkflowStateStore()
+const sessions = useSessionsStore()
+// Mit den Sessions zählt eine frühere ID der Session (`replaces`) wie die heutige.
+const board = computed(() => ({ tickets: workflow.tickets, features: workflow.features, sessions: sessions.sessions }))
 const picking = ref(false)
 
-const links = computed(() => linksOfItem(props.item, store.manual[props.item.interactionId], board))
+const links = computed(() => linksOfItem(props.item, store.manual[props.item.interactionId], board.value))
 const failed = computed(() => store.failed === props.item.interactionId)
 
 function nameOf(target: LinkTarget): string {
-  const label = targetLabel(target, board)
+  const label = targetLabel(target, board.value)
   return label.number === undefined
     ? label.title
     : t.value.interactions.links.ticket(label.feature, label.number, label.title)
