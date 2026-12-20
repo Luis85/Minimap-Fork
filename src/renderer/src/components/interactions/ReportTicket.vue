@@ -2,7 +2,8 @@
 /**
  * Der Folgeauftrag aus gewählten Befunden (agent-driven-interactions/31, Q45): Ziel, Zahl der gewählten und davon
  * ausgeblendeten Befunde, „Ticketentwurf prüfen“ zeigt Fassung und Diff aus allen gewählten, erst „Übernehmen“
- * schreibt. „Abbrechen“ schreibt nichts. Der Stand steht als Wort da, ein Problem als Meldung an der Vorschau.
+ * schreibt. „Abbrechen“ schreibt nichts. Der Stand steht als Wort da, ein Problem als Meldung an der Vorschau. Die
+ * Vorschau nennt auch die Session, an die der bestätigte Folgeauftrag als Ereignis geht.
  */
 import { computed } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
@@ -10,6 +11,8 @@ import type { TicketPick } from '../../../../shared/interactions/report-ticket'
 import { useMessages } from '../../composables/use-i18n'
 import { useReportTicket } from '../../composables/use-report-ticket'
 import { adoptionProblemWord } from '../../interactions/adoption-view'
+import { titleOf } from '../../sessions/status'
+import { useSessionsStore } from '../../stores/sessions'
 import DiffBody from '../ui/DiffBody.vue'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 
@@ -26,6 +29,11 @@ const { phase, preview, problem, written, review, cancel, confirm } = useReportT
 const status = computed(() => {
   if (phase.value !== 'done') return undefined
   return written.value === true ? words.value.adopted : words.value.unchanged
+})
+const sessions = useSessionsStore()
+const recipient = computed(() => {
+  const session = sessions.sessions?.find((row) => row.id === props.item.sessionId)
+  return messages.value.interactions.recipient(session && titleOf(session))
 })
 const shown = computed(() => (phase.value === 'review' || phase.value === 'writing' ? preview.value : undefined))
 </script>
@@ -48,6 +56,7 @@ const shown = computed(() => (phase.value === 'review' || phase.value === 'writi
       <p class="muted" data-test="ticket-version">
         {{ shown.fileVersion === null ? words.draftNew(shown.version) : words.draft(shown.version) }}
       </p>
+      <p class="muted" data-test="ticket-recipient">{{ recipient }}</p>
       <DiffBody
         :label="words.diff(shown.path)"
         :view="shown.diff"

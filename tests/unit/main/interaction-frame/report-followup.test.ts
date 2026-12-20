@@ -166,6 +166,23 @@ describe('Folgeauftrag: Vorschau und Bestätigung', () => {
     expect(app.tickets()).toHaveLength(1)
   })
 
+  it('A, dann A und B, dann wieder A: jeder Wechsel ist ein neuer Auftrag, und der Abschnitt zeigt den letzten', async () => {
+    const app = await started('# 62: Folgeauftrag\n')
+    const send = async (list: typeof picks, eventId: string) => {
+      const input = { version: 1, eventId: eid(eventId), picks: list }
+      const shown = await app.followUp.preview(app.interaction(), input)
+      if ('reason' in shown) throw new Error(shown.reason)
+      expect(shown.adopted).toBe(false)
+      return app.followUp.confirm(app.interaction(), { ...input, fileVersion: shown.fileVersion })
+    }
+    expect(await send([{ id: 'live' }], 'e1')).toEqual({ written: true, eventId: 'e1' })
+    expect(await send([{ id: 'live' }, { id: 'init' }], 'e2')).toEqual({ written: true, eventId: 'e2' })
+    expect(await send([{ id: 'live' }], 'e3')).toEqual({ written: true, eventId: 'e3' })
+    expect(app.text()).not.toContain('**init**')
+    expect(app.text()?.match(/<!-- minimap:interaction:i1 -->/g)).toHaveLength(1)
+    expect(app.tickets().map((event) => event.eventId)).toEqual(['e1', 'e2', 'e3'])
+  })
+
   it('veralteter Stand der Datei: conflict ohne Schreiben und ohne Ereignis; die neue Vorschau zeigt ihn', async () => {
     const app = await started('# 62: Folgeauftrag\n')
     const preview = await app.followUp.preview(app.interaction(), request())

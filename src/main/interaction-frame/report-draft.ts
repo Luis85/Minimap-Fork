@@ -18,7 +18,7 @@ import { ticketDataOf, ticketLines, type TicketWords } from '../../shared/intera
 type ReportDraftRefusal = Refusal<'unsupported' | 'conflict' | 'unavailable'>
 
 /** Das Ticket, in das der Folgeauftrag geht: das verknüpfte oder das des Inhalts. */
-export function reportTicketOf(interaction: Interaction, target: DocumentTarget | undefined): EntryPath | undefined {
+function reportTicketOf(interaction: Interaction, target: DocumentTarget | undefined): EntryPath | undefined {
   return target?.path ?? frameQuestionOf(interaction)?.report?.ticket
 }
 

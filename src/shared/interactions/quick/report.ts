@@ -80,7 +80,7 @@ export type ReportFrame = v.InferOutput<typeof reportFrameSchema>
 export type ReportFinding = ReportFrame['findings'][number]
 export type ReportCheck = NonNullable<ReportFrame['checks']>[number]
 
-export type ReportRecheck = NonNullable<ReportFrame['rechecked']>[number]
+type ReportRecheck = NonNullable<ReportFrame['rechecked']>[number]
 
 type ReportContent = v.InferOutput<typeof reportContent>
 

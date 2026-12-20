@@ -19,10 +19,10 @@ import { sameJson } from './canonical-json'
 import type { ReportCheck, ReportFinding, ReportFrame } from './quick/report'
 
 export const COMPARED_STATES = ['new', 'unchanged', 'fixed', 'not_reproducible', 'not_rechecked'] as const
-export type ComparedState = (typeof COMPARED_STATES)[number]
+type ComparedState = (typeof COMPARED_STATES)[number]
 
 /** Ein Befund im Vergleich: im neuen Stand, wenn er dort steht, sonst wie im früheren. */
-export interface ComparedFinding {
+interface ComparedFinding {
   id: string
   state: ComparedState
   finding: ReportFinding
@@ -39,7 +39,7 @@ interface NamedCheck {
 }
 
 /** Wie sich der Prüfumfang der Stände unterscheidet; alles leer heißt gleicher Umfang. */
-export interface ScopeDifference {
+interface ScopeDifference {
   /** Prüfungen nur im früheren Stand. */
   earlierOnly: NamedCheck[]
   /** Prüfungen nur im neuen Stand. */
@@ -51,7 +51,7 @@ export interface ScopeDifference {
 }
 
 /** Ein Stand: die Fassung der Frage und ihr Bericht. */
-export interface ReportState {
+interface ReportState {
   version: number
   report: ReportFrame
 }

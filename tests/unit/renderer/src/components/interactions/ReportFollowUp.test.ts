@@ -80,6 +80,7 @@ describe('Folgeauftrag im Baustein report', () => {
     const asked = api.interactionReport.ticketPreview.mock.calls[0]![0]
     expect(asked).toMatchObject({ interactionId: 'i30', version: 1, picks: [{ id: 'server' }, { id: 'return' }] })
     expect(wrapper.get('[data-test="ticket-version"]').text()).toBe('Aus Version 1 · Neue Datei')
+    expect(wrapper.get('[data-test="ticket-recipient"]').text()).toMatch(/^An /)
     await wrapper.get('[data-test="ticket-cancel"]').trigger('click')
     await flushPromises()
     expect(api.interactionReport.ticket).not.toHaveBeenCalled()

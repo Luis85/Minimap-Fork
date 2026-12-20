@@ -70,6 +70,11 @@ const hidden = computed(() =>
 )
 
 const change = (id: string, next: Partial<FindingPick>) => (picks.value = withPick(picks.value, id, next))
+// Eine andere Frage im selben Baustein: ihre Auswahl beginnt leer.
+watch(
+  () => props.item.interactionId,
+  () => (picks.value = new Map())
+)
 
 /** Fragt je Fassung, welche genannten Dateien in der Umgebung liegen; eine spätere Fassung verwirft die Antwort. */
 watch(

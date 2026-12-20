@@ -6,8 +6,9 @@
  *   `action: report_ticket`, gebunden an die gezeigte Fassung. Es trägt Revision, Ticketpfad und je gewähltem Befund
  *   ID, Revision und die freigegebene Anmerkung. So steht die bestätigte Fassung im Verlauf, und der Entwurf hängt an
  *   diesem Ereignis, nie an einem Merker im Rahmen (`main/interaction-frame/report-draft.ts`).
- * - Dieselbe Auswahl noch einmal, auch mit neuer `eventId` (Neustart, Doppelklick), ergibt dasselbe Ereignis: Es
- *   gibt kein zweites (`ticketSubmission`).
+ * - Dieselbe Auswahl wie der letzte Folgeauftrag der Fassung, auch mit neuer `eventId` (Neustart, Doppelklick),
+ *   ergibt dasselbe Ereignis: Es gibt kein zweites (`ticketSubmission`).
+ * - Das Ereignis geht wie jede Rückfrage an die Session der Frage; die Vorschau nennt sie.
  * - Ein Befund, den die Fassung nicht führt, ist `known_option`; zweimal derselbe `unique_ids`.
  */
 import * as v from 'valibot'
@@ -21,13 +22,13 @@ import type { ReportFinding, ReportFrame } from './quick/report'
 import { breach, type Refusal } from './reasons'
 
 /** Die Aktion im Ereignis `request`. */
-export const REPORT_TICKET = 'report_ticket'
+const REPORT_TICKET = 'report_ticket'
 
 /** Höchstens so viele Befunde und so lange Anmerkungen hat ein Folgeauftrag; das Ereignis bleibt unter 64 000. */
 const LIMITS = { picks: 50, note: 1_000 } as const
 
 /** Ein gewählter Befund und, falls freigegeben, die Anmerkung des Nutzers. */
-export const ticketPickSchema = v.object({ id: localIdSchema, note: v.exactOptional(filledText(LIMITS.note)) })
+const ticketPickSchema = v.object({ id: localIdSchema, note: v.exactOptional(filledText(LIMITS.note)) })
 export const ticketPicksSchema = v.pipe(v.array(ticketPickSchema), v.minLength(1), v.maxLength(LIMITS.picks))
 export type TicketPick = v.InferOutput<typeof ticketPickSchema>
 
@@ -42,10 +43,10 @@ const dataSchema = v.object({
 })
 
 /** Was das Ereignis über den Folgeauftrag festhält. */
-export type TicketData = v.InferOutput<typeof dataSchema>
+type TicketData = v.InferOutput<typeof dataSchema>
 
 /** Die Auswahl im Rahmen, mit der Fassung, die der Nutzer gesehen hat, und dem Ticket, in das sie geht. */
-export interface TicketInput {
+interface TicketInput {
   version: number
   eventId: InteractionEventId
   picks: readonly TicketPick[]
@@ -53,7 +54,7 @@ export interface TicketInput {
 }
 
 /** Die Daten des Ereignisses aus Bericht und Auswahl, in der Reihenfolge des Berichts; oder warum nicht. */
-export function ticketData(
+function ticketData(
   report: ReportFrame,
   picks: readonly TicketPick[],
   path: string
@@ -94,9 +95,9 @@ export function ticketSubmission(
   const data = ticketData(report, picks, path)
   if ('reason' in data) return data
   const payload = { action: REPORT_TICKET, data }
-  const known = interaction.events.find(
-    (event) => event.version === version && isTicketEvent(event) && sameJson(event.payload, payload)
-  )
+  // Nur der letzte Folgeauftrag der Fassung zählt: Nach A, dann A und B ist A wieder ein neuer Auftrag.
+  const last = interaction.events.findLast((event) => event.version === version && isTicketEvent(event))
+  const known = last && sameJson(last.payload, payload) ? last : undefined
   return { submission: { eventId: known?.eventId ?? eventId, version, kind: 'request', payload } }
 }
 
