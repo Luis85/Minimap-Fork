@@ -18,7 +18,7 @@ interface SkillSubject {
   id: string
   version: string
   /** Die Sprache des eingerichteten Skills, wenn bekannt; sonst die der App (S10). */
-  language?: Language | undefined
+  initialLanguage?: Language | undefined
 }
 
 /**
@@ -29,7 +29,7 @@ interface SkillSubject {
  */
 export function useWorkflowSkillDialog(subject: () => SkillSubject, done: () => void) {
   const store = useWorkflowSkillsStore()
-  const language = ref<Language>(subject().language ?? currentLanguage())
+  const language = ref<Language>(subject().initialLanguage ?? currentLanguage())
   const status = shallowRef<SkillStatus>()
   const shown = shallowRef<{ id: string; version: string; language: Language }>()
   const loading = ref(true)

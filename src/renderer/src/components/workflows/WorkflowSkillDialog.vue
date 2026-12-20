@@ -20,7 +20,7 @@ const props = defineProps<{
   version: string
   name: string
   /** Die Sprache des eingerichteten Skills, wenn bekannt (S10). */
-  language?: Language | undefined
+  initialLanguage?: Language | undefined
 }>()
 const emit = defineEmits<{ close: [] }>()
 const t = useMessages()

@@ -97,7 +97,7 @@ function back() {
       :id="skill.id"
       :version="skill.version"
       :name="skill.name"
-      :language="skill.language"
+      :initial-language="skill.language"
       @close="skill = undefined"
     />
   </section>
