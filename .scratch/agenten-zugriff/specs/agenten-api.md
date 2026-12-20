@@ -36,11 +36,12 @@ Stand: 2026-12-20 · Entwurf zur Entscheidung, nichts gebaut · gehört zu [agen
 
 ```ts
 type Caller =
-  | { kind: 'minimap-agent'; agentId: AgentId; sessionId: SessionId; environment: AbsolutePath }
+  | { kind: 'minimap-agent'; agentId: AgentId; sessionId?: SessionId; environment: AbsolutePath }
   | { kind: 'external'; client: string; connection: string; environment: AbsolutePath }
 ```
 
-- **Minimap-Agent:** Minimap setzt in jede Session, die es startet (Terminal, nativ, Codex), ein Token je Session, `MINIMAP_AGENT_TOKEN`. Das Token ist an Agent, Session und Umgebung gebunden, wie das Token des Studios (design-studio/24). CLI und stdio-MCP lesen es aus der Umgebung, HTTP-MCP als Kopfzeile. Endet oder wechselt die Session, ist das Token ungültig. Damit sind CLI und MCP für denselben Agenten **dieselbe Identität**.
+- **Minimap-Agent ohne Session:** Das Mini-Brain ruft Operationen direkt am Tor, mit `agentId` und ohne `sessionId` ([minimap-agenten.md](../../agents-actors-and-personas/specs/minimap-agenten.md)). **Eine Freigabe hängt am Agenten und an der Umgebung**, nicht an einer Session. Alle Sessions des Agenten erben sie. Fremde Agenten haben keine `agentId`, für sie gilt D3.
+- **Minimap-Agent in einer Session:** Minimap setzt in jede Session, die es startet (Terminal, nativ, Codex), ein Token je Session, `MINIMAP_AGENT_TOKEN`. Das Token ist an Agent, Session und Umgebung gebunden, wie das Token des Studios (design-studio/24). CLI und stdio-MCP lesen es aus der Umgebung, HTTP-MCP als Kopfzeile. Endet oder wechselt die Session, ist das Token ungültig. Damit sind CLI und MCP für denselben Agenten **dieselbe Identität**.
 - **Fremder Agent:** kommt mit dem Token des Rechners (`MINIMAP_MCP_TOKEN`) und ist nur „extern“. Name (`clientInfo`, `--client`) und Ordner behauptet er selbst. Eine Freigabe kann an ihm nicht wie an einer Session hängen, weil ein CLI-Aufruf nach einer Antwort endet. Varianten in D3.
 - **Mensch an der eigenen Shell** mit `minimap view show`: Minimap kann ihn nicht von einem Agenten in derselben Shell unterscheiden. Er gilt als extern.
 

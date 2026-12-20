@@ -1,6 +1,6 @@
 # Minimap-Agenten: Mini-Brain, Big-Brain, Laufzeit und Harness
 
-Stand: 2026-12-20 · Entwurf zur Entscheidung, nichts gebaut · Grilling: [68](../issues/68-grilling-minimap-agenten.md) · API und Anbindung: [agenten-zugriff/specs/agenten-api.md](../../agenten-zugriff/specs/agenten-api.md)
+Stand: 2026-12-20 · Entwurf zur Entscheidung, nichts gebaut · Grilling: [69](../issues/69-grilling-minimap-agenten.md) · API und Anbindung: [agenten-zugriff/specs/agenten-api.md](../../agenten-zugriff/specs/agenten-api.md)
 
 ## Leitbild (vom Nutzer, 2026-12-20)
 
@@ -16,14 +16,15 @@ Stand: 2026-12-20 · Entwurf zur Entscheidung, nichts gebaut · Grilling: [68](.
 
 ## Zusammenstöße mit Entschiedenem (zuerst klären)
 
-Der Bereich Agent Harness steht in **PR #115** (offen, Branch `claude/agent-harness-freehand-b64312`, Stand `aa2cebe99`, gegrillt am 2026-12-19, H1–H8). Er ist nicht in `main`. Das Leitbild trifft ihn an vier Stellen:
+Der Bereich Agent Harness steht in **PR #115** (offen, Branch `claude/agent-harness-freehand-b64312`, Stand `aa2cebe99`, gegrillt am 2026-12-19, H1–H8). Er ist nicht in `main`. Das Leitbild trifft ihn an vier Stellen, dazu kommt eine Regel aus [agent-runtime.md](agent-runtime.md) (Z5):
 
 | # | In #115 entschieden | Leitbild | Vorschlag |
 | --- | --- | --- | --- |
 | Z1 | Kein gemeinsamer Laufzeitkern, kein Ordner `src/main/harness`; je Anliegen ein zuständiger Bereich (Ticket 04) | Agenten-Framework und Harness als eigene, gut getrennte Module | Ein Modul **nur für Minimap-Agenten** (`src/shared/agents/`, `src/main/agents/`). Autopilot, Workflows, Inbox und Studio bleiben Besitzer ihrer Läufe. Das Modul ist kein Rahmen um alles. Es ist ein Bereich mit eigenem Besitz wie die anderen. |
 | Z2 | Wahl per Verhaltensbaum oder GOAP „später“, Zuversicht niedrig (Ticket 02, Recherche ITER-01) | Mini-Brain ist der Kern jedes Agenten | Mini-Brain zuerst, aber klein: fester Knotensatz, kein GOAP. Die zehn Fälle aus #115 Ticket 02 sind der Prüfstein (unten). |
-| Z3 | Eigene Schleife nur für Ollama (ADR 0029, PR #126); sonst „rund um die Schleife, nie in ihr“ (H1) | Big-Brain als angebundenes LLM | Das Big-Brain ist eine **Anbieter-Session** (Ebene N: Claude nativ, Codex, Ollama aus #126) oder ein eigener Modellaufruf (Ebene M). Das Mini-Brain baut keine Schleife um das Modell. Es startet einen Lauf und bekommt dessen Ende als Ereignis. H1 bleibt gültig. |
+| Z3 | Eigene Schleife nur für Ollama (ADR 0029, PR #126); sonst „rund um die Schleife, nie in ihr“ (H1) | Big-Brain als angebundenes LLM | Das Big-Brain ist eine **Anbieter-Session** (Ebene N: Claude nativ, Codex) oder ein eigener Modellaufruf (Ebene M, dazu zählt #115 auch die Ollama-Schleife aus #126). Das Mini-Brain baut keine Schleife um das Modell. Es startet einen Lauf und bekommt dessen Ende als Ereignis. H1 bleibt gültig. |
 | Z4 | „Wählen statt Lenken“ (H2): Das Verhaltensmodell wählt nur den nächsten Auftrag und greift nie in einen Turn ein | Mini-Brain „entscheidet die nächste Aktion“ | Der Aktionsraum wird über die Wahl hinaus erweitert, um **lesende Operationen der Agenten-API** und um **Antworten aus Vorlagen** ohne Modell. Wirkungen gehen nur über Operationen des Katalogs mit erteilter Stufe. Freigaben, Antworten auf Fragen eines laufenden Turns und Eingriffe in einen Turn bleiben ausgeschlossen, und Grenzen werden nur enger. |
+| Z5 | „Keine instanziierbaren Agenten oder ausführbaren Hooks aus Projektdateien“ ([agent-runtime.md](agent-runtime.md)); Repo-Inhalte gelten als nicht vertrauenswürdig ([the-minimap-cli](../../the-minimap-cli/spec.md)) | Agenten liegen im Projekt und reagieren auf Ereignisse | Ein Agent aus Projektdateien ist **untätig**, bis der Nutzer ihn auf diesem Rechner aktiviert. Die Aktivierung gilt für die Revision von Profil und Baum; ein geänderter Baum fragt erneut. Sonst könnte ein geklontes Repository Kontingent verbrauchen und Operationen rufen. Der mitgelieferte Agent ist ab Werk aktiv. |
 
 ## Abbildung auf das bestehende Modell
 
@@ -67,9 +68,9 @@ flowchart TB
 
 | Modul | Darf importieren | Darf nicht | Prüft |
 | --- | --- | --- | --- |
-| `src/shared/agents/` | `src/shared/` (Schemas, Marken, `agent-api`-Katalog) | Node, Electron, `src/main` | `.fallowrc.*` Grenzen, ESLint-Zonen |
+| `src/shared/agents/` | `src/shared/` (Schemas, Marken, `agent-api`-Katalog) | Node, Electron, `src/main` | fallow (`boundaries`, neue Zonen in `.fallowrc.jsonc`), Test `tests/lint/richtungen.test.ts` |
 | `src/shared/agent-api/` | `src/shared/` | `agents/` (die API kennt keine Agenten) | dito |
-| `src/main/agents/` | Ports, `src/shared/agents`, `src/shared/agent-api`, das Tor über eine schmale Schnittstelle | Innereien anderer Bereiche (Autopilot, Inbox, Studio) | fallow-Grenzen (Zone `agents-main`) |
+| `src/main/agents/` | Ports, `src/shared/agents`, `src/shared/agent-api`, das Tor über eine schmale Schnittstelle | Innereien anderer Bereiche (Autopilot, Inbox, Studio) | fallow, Zone `agents-main` |
 | `src/main/agent-api/` | Ports, Kerndienste über Ports | `src/main/agents/` | dito |
 | andere Bereiche | Ereignisse, Katalog | `src/main/agents/` | dito |
 
@@ -104,6 +105,12 @@ type Tick = (input: {
   - Ohne Ereignis gibt es keinen Takt.
 - **Grundform der Laufereignisse:** `agent.run-started`, `agent.run-waiting`, `agent.run-ended` nach dem Wortschatz `run-*` aus #115 (`research/laufereignisse`).
 
+### Zustände und Takte
+
+- **Zustand je Knoten:** `success`, `failure` oder `running`. Ein Ast, der auf eine Wirkung wartet (`read`, `call`, `think`), steht auf `running`. Er läuft am Takt mit dem Ereignis ihres Ergebnisses an derselben Stelle weiter. So spannt „Ansicht lesen, dann antworten“ zwei Takte.
+- **Ereignis gegen Tatsache:** Ein Ereignis gilt nur in seinem Takt. Tatsachen stehen im Weltbild, bis eine Wirkung sie erledigt: `message-unanswered` bleibt wahr, bis eine Antwort auf diese Nachricht geschrieben ist. Ein laufender Gedanke zu ihr macht sie zu `message-in-thought`. So löst dieselbe Nachricht Ast 3 nicht zweimal aus.
+- **Ein Takt je Ereignis**, der Reihe nach je Agent, nie zwei Takte desselben Agenten zugleich.
+
 ### Knotensatz des Mini-Brains (geschlossen, als Daten)
 
 | Art | Knoten | Bemerkung |
@@ -126,13 +133,13 @@ Ein unbekannter Knoten oder ein Fehler im Schema ist ein sichtbarer Fehler im Ag
 
 ## Der mitgelieferte Agent
 
-Ein Agent als Daten im Paket der App, nur lesbar. „Anpassen“ legt eine Kopie im Projekt an (`.minimap/agents/<id>/`). Arbeitsname „Minimap“ (Entscheidung B6).
+Ein Agent als Daten im Paket der App, nur lesbar. „Anpassen“ legt eine Kopie im Projekt an: das Profil `.minimap/agents/<id>.md` wie heute, der Baum daneben als `<id>.brain.json`. Arbeitsname „Minimap“ (Entscheidung B6).
 
 | Ast | Bedingung | Aktion |
 | --- | --- | --- |
 | 1 | Mensch schreibt | `wait` |
-| 2 | Nachricht erhalten, kein Big-Brain verbunden | `read view.show`, `reply` mit Ansicht und dem Angebot „Big-Brain verbinden …“ |
-| 3 | Nachricht erhalten, Big-Brain verbunden | `think` mit Kontext `view.show` und Chat; erlaubt `view.*` und alle lesenden Operationen |
+| 2 | Nachricht unbeantwortet, kein Big-Brain verbunden | `read view.show`, `reply` mit Ansicht und dem Angebot „Big-Brain verbinden …“ |
+| 3 | Nachricht unbeantwortet und in keinem Gedanken, Big-Brain verbunden | `think` mit Kontext `view.show` und Chat; erlaubt `view.*` und alle lesenden Operationen |
 | 4 | Gedanke beendet | `reply` mit der Antwort des Gedankens |
 | 5 | Immer | `wait` |
 
@@ -167,10 +174,11 @@ Der Entwurf muss die zehn Fälle aus #115 `research/waehlen/ergebnis.md` tragen:
 - **B5 Sichtbarkeit:** Erscheinen die Sessions eines Agenten in der Session-Verwaltung? Darf der Mensch dort direkt schreiben, was einen zweiten Weg in den Chat öffnet?
 - **B6 Mitgelieferter Agent:** Name, Umfang und ob er ohne Big-Brain sinnvoll ist (Vorschlag: ja, mit Ansicht und Status).
 - **B7 Selbstbau:** Änderungen an Agenten nur als Vorschlag mit Diff, oder darf ein Agent eigene Ziele und sein Gedächtnis selbst schreiben (G12 erlaubt Lernen im Projekt)?
-- **B8 Ablage:** Agenten im Projekt (`.minimap/agents/<id>/`, teilbar) oder auch nutzerweit über Projekte hinweg (K1 in [zusammenarbeit.md](zusammenarbeit.md) offen)?
+- **B8 Ablage:** Agenten im Projekt (`.minimap/agents/<id>.md` und `<id>.brain.json`, teilbar) oder auch nutzerweit über Projekte hinweg (K1 in [zusammenarbeit.md](zusammenarbeit.md) offen)?
 - **B9 Wörter:** Minimap-Agent und Agentenprofil (Inbox), Chat und Session (D1 der API). Gehen Inbox-Profile in Minimap-Agenten auf?
+- **B11 Ohne Fenster:** Takten Agenten weiter, wenn das Fenster im Tray liegt (ADR 0025)? Vorschlag: ja, solange die App läuft, wie der Autopilot. Ohne App geschieht nichts.
 - **B10 Verhaltensmodell:** Behavior Tree mit festem Knotensatz statt Ereignisregeln; schließt das Ticket [49](../issues/49-verhaltenssteuerung.md)?
 
 ## Kleinster Schnitt
 
-Der mitgelieferte Agent antwortet im Composer: zuerst ohne Big-Brain (Ast 2), dann mit einem Anbieter (Ast 3–4), und nutzt `view.show` über die Agenten-API. Das braucht `tick`, Journal, Ausführer, einen Gedanken auf einem Anbieter und aus agenten-zugriff die Tickets 05, 08, 14 und 15. Ticket [70](../issues/70-mitgelieferter-agent.md).
+Der mitgelieferte Agent antwortet im Composer: zuerst ohne Big-Brain (Ast 2), dann mit einem Anbieter (Ast 3–4), und nutzt `view.show` über die Agenten-API. Das braucht `tick`, Journal, Ausführer und einen Gedanken auf einem Anbieter. Aus agenten-zugriff braucht es 05 (Ansicht im Hauptprozess), 07 (Zugriff, über den Clickdummy 04), 14 (Katalog und Tor) und 15 (Aufrufer). Die CLI (16) und `view.capture` (09) braucht es nicht: Das Mini-Brain ruft das Tor direkt. Ticket [71](../issues/71-mitgelieferter-agent.md).

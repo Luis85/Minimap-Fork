@@ -1,10 +1,10 @@
 # 08: Anwendungsfall 1: Ansicht lesen (`view.windows`, `view.show`)
 
-**What to build:** Die Operationen `view.windows` und `view.show` im Katalog der Agenten-API mit ihren Handlern, über MCP (`view_windows`, `view_show`) und CLI (`minimap view windows|show`), hinter dem Zugriff aus 07 ([Entwurf](../specs/agenten-api.md#anwendungsfall-1-sehen-was-der-mensch-sieht)).
+**What to build:** Die Operationen `view.windows` und `view.show` im Katalog der Agenten-API mit ihren Handlern, über MCP (`view_windows`, `view_show`) und direkt am Tor für das Mini-Brain, hinter dem Zugriff aus 07; die CLI-Befehle entstehen mit 16 aus dem Katalog ([Entwurf](../specs/agenten-api.md#anwendungsfall-1-sehen-was-der-mensch-sieht)).
 
 **Type:** task
 
-**Blocked by:** 05, 07, 14, 15, 16
+**Blocked by:** 05, 07, 14, 15
 
 **Status:** needs-triage
 
