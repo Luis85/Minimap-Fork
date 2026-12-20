@@ -4,6 +4,8 @@
  * und Schreiben stehen in `src/main/workflows/skills/`; hier die geschlossenen Mengen, die Hauptprozess
  * und Oberfläche teilen.
  */
+import type { DiffView } from '../../git/diff-lines'
+import type { SkillError, SkillHint } from './check'
 import { normalised, SKILL_FILE, verifySkill, type SkillFile } from './document'
 import { readFrontmatter } from './frontmatter'
 import type { SkillTarget } from './types'
@@ -107,3 +109,64 @@ export function skillInstallState(input: SkillStateInput): SkillInstallState {
 /** Ob Minimap den Ordner anfassen darf: nur mit eigenem Marker für diesen Workflow. */
 export const ownedState = (state: SkillInstallState) =>
   state.state === 'current' || state.state === 'outdated' || state.state === 'modified'
+
+/**
+ * Warum Minimap einen Skill-Ordner nicht schreibt, umbenennt oder entfernt, als geschlossene Menge:
+ * - `foreign`: Der Ordner gehört Minimap nicht (`SkillInstallState` `foreign`).
+ * - `skill-modified`: Der Ordner ist *abweichend*, und der Nutzer hat das Ersetzen nicht bestätigt.
+ * - `skill-invalid`: Die Prüfung vor dem Schreiben (`checkSkill`) meldet Formfehler.
+ * - `file-changed`: Der Ordner hat nicht mehr den Stand des gezeigten Diffs.
+ * - `not-installed`: Es gibt nichts zu entfernen oder umzubenennen.
+ * - `not-renamed`: Der Name passt schon zum Workflow.
+ * - `name-taken`: Unter dem neuen Namen liegt schon etwas.
+ * - `write-failed`: Das Schreiben ging nicht; der Ordner ist wieder, wie er war.
+ * - `rollback-failed`: Das Schreiben ging nicht, und auch das Zurücknehmen nicht ganz.
+ */
+export const SKILL_WRITE_REASONS = [
+  'foreign',
+  'skill-modified',
+  'skill-invalid',
+  'file-changed',
+  'not-installed',
+  'not-renamed',
+  'name-taken',
+  'write-failed',
+  'rollback-failed'
+] as const
+export type SkillWriteReason = (typeof SKILL_WRITE_REASONS)[number]
+
+/** Warum es gar keinen Zustand gibt: kein Ordner offen, oder die Fassung ist nicht (mehr) veröffentlicht. */
+export const SKILL_STATUS_REASONS = ['folder-not-open', 'not-published'] as const
+export type SkillStatusReason = (typeof SKILL_STATUS_REASONS)[number]
+
+/** Eine Datei, die sich ändert, mit ihrem Diff. */
+export interface SkillFileChange {
+  path: string
+  change: 'added' | 'changed' | 'removed'
+  diff: DiffView
+}
+
+/**
+ * Der Stand eines Ziels für den Dialog: der Ordner (gemerkter oder abgeleiteter Name), der Zustand,
+ * was Schreiben änderte, was Entfernen löschte und, nach einer Umbenennung, wohin der Ordner ginge.
+ * `token` ist der Stand, gegen den Schreiben und Umbenennen rechnen, `removeToken` der fürs Entfernen.
+ */
+export interface SkillTargetStatus {
+  target: SkillTarget
+  folder: string
+  status: SkillInstallState
+  token: string
+  removeToken: string
+  changes: SkillFileChange[]
+  removes: string[]
+  rename: { folder: string; changes: SkillFileChange[] } | null
+  errors: SkillError[]
+  hints: SkillHint[]
+}
+
+export type SkillStatus = { name: string; targets: SkillTargetStatus[] } | { reason: SkillStatusReason }
+
+/** Das Ergebnis je Ziel; die Ziele laufen einzeln, eines kann gelingen, während das andere scheitert. */
+export type SkillTargetResult = { target: SkillTarget; ok: true } | { target: SkillTarget; reason: SkillWriteReason }
+
+export type SkillWriteResult = { results: SkillTargetResult[] } | { reason: SkillStatusReason }
