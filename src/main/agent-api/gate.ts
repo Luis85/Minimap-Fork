@@ -7,7 +7,9 @@
  *    `CallerOf`, Ticket 15),
  * 3. Eingabe nach dem Schema (`invalid-input`),
  * 4. Ziel der Operation (`scope` des Handlers: Umgebung des Fensters, „Seite mitsenden“, Eingabe des Nutzers),
- * 5. Zugriff über das Register (`access.check`, Ticket 07), das bei fehlender Stufe die Anfrage anlegt,
+ * 5. Zugriff über das Register (`access.check`, Ticket 07), das bei fehlender Stufe die Anfrage anlegt; fehlt das Ziel
+ *    oder liegt es in einer anderen Umgebung, zuerst der Zugriff in der Umgebung des Aufrufers (`unreachable`), damit
+ *    ein Aufrufer ohne Stufe nicht erfährt, ob es das Fenster gibt,
  * 6. erst dann der Handler (`run`), und sein Wert nach dem Ausgabeschema (`operation-failed`).
  *
  * Kein Handler prüft den Zugriff selbst, und keiner läuft ohne ihn. Das Tor wirft nie; ein Wurf des Handlers wird
@@ -107,14 +109,21 @@ export function createAgentApiGate<C extends OperationCatalog>(parts: GateParts<
     )
   }
 
-  async function run(operation: AgentOperation, handler: OperationHandler, caller: Caller, input: unknown) {
-    // Erst der Zugriff in der Umgebung des Aufrufers, der einzigen, die er ansprechen kann: Wer die Stufe dort nicht
-    // hat, erfährt nicht, ob es Fenster gibt (`no-window`, `outside-scope` kämen sonst vor `no-access`).
+  /**
+   * Fehlt das Ziel oder liegt es in einer anderen Umgebung, zählt zuerst der Zugriff in der Umgebung des Aufrufers
+   * (wie für ein Ziel dort, mit Anfrage): Wer die Stufe nicht hat, bekommt denselben Grund wie für ein Fenster, das es
+   * gibt, und erfährt nicht, ob es eins gibt. Erst mit der Stufe kommt `no-window` oder `outside-scope`.
+   */
+  async function unreachable(operation: AgentOperation, caller: Caller, reason: string): Promise<{ reason: string }> {
     const held = parts.access.check({ caller, required: operation.access, ...(await callerScope({ caller })) })
-    if ('reason' in held) return { reason: held.reason }
+    return { reason: 'reason' in held ? held.reason : reason }
+  }
+
+  async function run(operation: AgentOperation, handler: OperationHandler, caller: Caller, input: unknown) {
     const scope = await handler.scope({ caller, input })
-    if ('reason' in scope) return scope
+    if ('reason' in scope) return unreachable(operation, caller, scope.reason)
     const verdict = parts.access.check({ caller, required: operation.access, ...scope })
+    if ('reason' in verdict && verdict.reason === 'outside-scope') return unreachable(operation, caller, verdict.reason)
     if ('reason' in verdict) return { reason: verdict.reason }
     const answer = await handler.run({ caller, input, scope })
     if ('reason' in answer) return answer

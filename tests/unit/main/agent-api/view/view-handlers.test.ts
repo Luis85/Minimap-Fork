@@ -95,6 +95,15 @@ describe('view.show (agenten-zugriff/08)', () => {
     await expect(show(ownAgent, { window: 'window-2' })).resolves.toMatchObject({ ok: true })
   })
 
+  it('„Seite mitsenden“ aus: view.capture des eigenen Agenten ist no-access, ohne Anfrage; ohne Fenster fragt er an', async () => {
+    const { views, open, gate, access } = setup()
+    views.changed(open(1, U), { ...file, included: false })
+    const capture = (window: string) => gate.answer({ operation: 'view.capture', caller: ownAgent, input: { window } })
+    await expect(capture('window-1')).resolves.toEqual({ reason: 'no-access' })
+    expect(access.overview(U).requests).toEqual([])
+    await expect(capture('window-9')).resolves.toEqual({ reason: 'access-pending' })
+  })
+
   it('ein fremder Client fragt erst an, mit erteiltem Zugriff liest er auch bei „Seite mitsenden“ aus', async () => {
     const { views, open, show, access } = setup()
     views.changed(open(1, U), { ...file, included: false })
