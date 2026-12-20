@@ -152,6 +152,10 @@ export function changeFolder(stored: Record<string, unknown>, change: FolderChan
       return folder.draft?.id === change.id
         ? { patch: { draft: { ...asObject(stored['draft']), layout: change.layout } } }
         : refusal('not-found')
+    case 'discard-draft':
+      return folder.draft?.id === change.id
+        ? { patch: { draft: null, ...(folder.active === change.id && { active: null }) } }
+        : refusal('not-found')
     case 'activate':
       return change.id === null || folder.draft?.id === change.id || record(savedView, views, change.id)
         ? { patch: { active: change.id } }
