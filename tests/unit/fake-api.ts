@@ -146,6 +146,8 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   // Kein Zugriff der Agenten-API (agenten-zugriff/17): Statusleiste und Stapel bleiben leer.
   fake.answer(contract.agentAccess.list, () => ({ grants: [], requests: [] }))
   fake.answer(contract.agentAccess.preGrants, () => [])
+  // Keine benannten Client-Tokens (agenten-zugriff/15): die Liste in den Einstellungen bleibt leer.
+  fake.answer(contract.clientTokens.list, () => [])
   // Die Antworten der Kern-Erweiterungen, je eine Datei unter `tests/web/plugins/` (erweiterungen/05).
   pluginDefaults(fake)
   // Die Ansicht „Kosten“ (kosten/06): ein Ordner ohne Sessions; Speichern als CSV bricht ab.
