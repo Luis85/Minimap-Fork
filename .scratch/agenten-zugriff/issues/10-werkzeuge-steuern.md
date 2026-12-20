@@ -18,7 +18,7 @@
   - Prüfung: standard · Komponententest beider Wege · manual
 - [ ] Jede Aktion landet im Verlauf der Oberfläche wie eine des Nutzers, „Zurück“ führt zur Ansicht davor.
   - Prüfung: standard · E2E-Journey: Agent öffnet Board, Nutzer geht zurück · manual
-- [ ] Die Aktionen tragen `destructiveHint: false`, `readOnlyHint` fehlt; Codex fragt im Modus `writes` nach.
-  - Prüfung: review · Live mit Codex CLI · manual
+- [ ] Die Aktionen tragen `destructiveHint: false`, `readOnlyHint` fehlt. Gemessen und festgehalten, ob Codex im Modus `writes` nachfragt.
+  - Prüfung: review · Live mit Codex CLI, Ergebnis mit Version im Ticket · manual
 
 ## Comments

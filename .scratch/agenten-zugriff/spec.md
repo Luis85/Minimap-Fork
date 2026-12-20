@@ -1,6 +1,6 @@
 ---
 title: "Agenten sehen und steuern Minimap"
-description: "Agenten in und außerhalb von Minimap lesen die Ansicht des Nutzers, nehmen sie als Bild auf und steuern die App über eine geschlossene Menge von Aktionen, nur mit Freigabe."
+description: "Agenten in und außerhalb von Minimap lesen die Ansicht des Nutzers, nehmen sie als Bild auf und steuern die App, nur mit Freigabe."
 epic: "integrations"
 ---
 
@@ -33,7 +33,8 @@ Minimap soll ein gemeinsames Werkzeug für drei Arten von Beteiligten sein: den 
 
 - **Transport:** Streamable HTTP aus `@modelcontextprotocol/sdk` 1.32.2 auf `127.0.0.1`, Port 47615 (`src/shared/mcp/endpoint.ts`, `src/main/adapters/mcp-http/http-host.ts`). Ein Pfad je Server: `/mcp/extensions`, `/mcp/inbox` (`MCP_SERVER_NAMES`). Der Server „studio“ geht nicht nach außen (mcp-server Q2).
 - **Schutz:** Bearer-Token `MINIMAP_MCP_TOKEN` (`mm_` + 32 Bytes), einer je Rechner, unter den Nutzerdaten. Minimap setzt ihn mit `MINIMAP_MCP_PORT` in jedes eigene Terminal (Q9). Dazu prüft der Endpunkt `Host` gegen DNS-Rebinding, außerdem `Origin` und den Pfad (`hostAllowed`, `MCP_REQUEST_STATUS`).
-- **Ordner:** Der Client nennt seine Umgebung mit `X-Minimap-Folder` (Q18). Die Angabe ist eine Behauptung des Clients, keine Prüfung.
+- **Ordner:** Der Client nennt seine Umgebung mit `X-Minimap-Folder` (Q18). Der Endpunkt prüft nur, ob der Ordner offen ist (sonst `folder-not-open`), nicht, ob der Client wirklich dort arbeitet.
+- **Kein Client des Vertrags:** Der Endpunkt geht nicht durch den Router (Nachtrag zu ADR 0024). Seine Server bieten eigene Werkzeuge an und rufen Dienste des Hauptprozesses direkt. Vertrauensgrenze ist das Betriebssystemkonto: Jedes Programm des Kontos kann die Tokendatei lesen.
 - **Überwachung:** verbundene Clients (`clientInfo`) und die letzten Aufrufe in der Gruppe „MCP-Server“ der Einstellungen (`src/shared/mcp/monitor.ts`).
 - **Antwortformat:** `McpToolReply` ist `{ isError, structured, text }` (`src/main/ports/mcp-endpoint.ts`). Der Host schickt immer genau einen Textblock. **Bildinhalte gibt es nicht.** `McpToolDescriptor` hat keine `annotations` (`readOnlyHint` usw.).
 - **Einrichtung:** `.mcp.json`, `.codex/config.toml`, `.gemini/settings.json` nur mit eigenen Namen, nur auf Klick, mit Diff (ADR 0028). Die erlaubten Namen sind eine geschlossene Liste (`minimap-extensions`, `minimap-inbox`).
@@ -123,11 +124,12 @@ Stufen, jede schließt die vorige ein:
 Regeln (Vorbild Prüftab, design-studio/20):
 
 - **Gebunden an eine Identität:** außen an die MCP-Sitzung (Session-ID des Endpunkts, `clientInfo`), innen an die Session mit ihrem Token. Endet die Identität, endet der Zugriff.
-- **Erteilt vom Nutzer, in der Oberfläche:** Ruft ein Agent ein Werkzeug über seiner Stufe, kommt eine Rückfrage im Fenster (window-question) mit Name des Clients, gewünschter Stufe und Frist. Ohne Antwort gilt der Grund `no-access`, nie ein stiller Zugriff. Ob die Frage von selbst kommt oder der Nutzer den Zugriff vorab erteilt, ist E2.
+- **Erteilt vom Nutzer, in der Oberfläche, ohne zu blockieren:** Ruft ein Agent ein Werkzeug über seiner Stufe, antwortet das Werkzeug sofort mit `access-pending`. Die Oberfläche zeigt die Anfrage leise mit Name des Clients, gewünschter Stufe und Frist. Der Agent fragt nach der Antwort erneut. Bewusst nicht über `windowQuestions` mit Wartezeit: Das hält den Aufruf offen (Codex bricht nach 60 s ab), und nach 10 s käme ein Systemdialog. Ohne Antwort bleibt es bei `no-access`, nie ein stiller Zugriff. Ob die Anfrage von selbst kommt oder der Nutzer den Zugriff vorab erteilt, ist E2.
+- **Name des Clients ist unbelegt:** `clientInfo` nennt der Client selbst. Jedes Programm mit dem Token kann sich „Claude Code“ nennen. Die Rückfrage zeigt deshalb auch Ordner und Zeit des Verbindens und bindet den Zugriff an die eine MCP-Sitzung, nicht an den Namen.
 - **Läuft ab:** Vorgabe 15 Minuten für Sehen und Steuern, Ansicht bis zum Ende der Identität (E4).
 - **Sichtbar und widerrufbar:** In der Statusleiste steht als Wort, wer gerade sieht oder steuert („Claude Code sieht mit“, „Codex steuert“). Ein Klick zeigt die Liste mit „Beenden“. Dieselbe Liste steht in der Überwachung der Gruppe „MCP-Server“. Jeder Blick und jede Aktion steht im Verlauf der Aufrufe.
 - **Nutzer hat Vorrang:** Während Steuern unterbricht jede Eingabe des Nutzers im Fenster den Zugriff für eine kurze Zeit (Grund `user-active`), wie die Übernahme bei Skydive. Der Agent wartet oder fragt erneut.
-- **Geschlossene Gründe:** `no-access`, `access-expired`, `access-revoked`, `outside-scope` (Datei außerhalb, Fenster einer anderen Umgebung), `no-window`, `window-hidden`, `capture-failed`, `user-active`, `app-not-running`.
+- **Geschlossene Gründe:** `no-access`, `access-pending`, `access-expired`, `access-revoked`, `outside-scope` (Datei außerhalb, Fenster einer anderen Umgebung), `no-window`, `window-hidden`, `capture-failed`, `user-active`, `app-not-running`.
 
 ### Ruhige Oberfläche
 
@@ -139,12 +141,12 @@ Regeln (Vorbild Prüftab, design-studio/20):
 
 - Ein Blick kann Geheimnisse zeigen: Terminalausgaben, Umgebungsvariablen, Inhalte anderer Sessions, den gekürzten Token in den Einstellungen. Darum ist Sehen eine eigene Stufe mit Frist. Minimap speichert Blicke nicht: Es nimmt sie auf, schickt sie und vergisst sie. Im Verlauf steht nur, dass ein Blick aufgenommen wurde.
 - Der Token des Rechners ist kein Zugriff: Er steht in jedem Minimap-Terminal. Erst die Freigabe durch den Nutzer gibt Sehen oder Steuern.
-- `X-Minimap-Folder` bestimmt nur, welche Umgebung gemeint ist. Ein Zugriff gilt nur für die Umgebung, für die der Nutzer ihn erteilt hat (`outside-scope`).
+- `X-Minimap-Folder` und `clientInfo` bestimmen nur, welche Umgebung gemeint ist und wie der Client heißt; beides behauptet der Client. Ein Zugriff gilt nur für die Umgebung, für die der Nutzer ihn erteilt hat (`outside-scope`).
 - Der Server „studio“ bleibt intern (Q2). `minimap-app` ist ein neuer Name in der geschlossenen Liste von ADR 0028 (E8).
 
 ## OpenAI Skydive (Kurzfassung)
 
-Skydive ist eine Funktion der ChatGPT- und Codex-Desktop-App (macOS 26+, ab 18.12.2026 auch Windows 10/11). Sie sieht den ganzen Bildschirm als Live-Video und klickt und tippt mit den Rechten des Betriebssystems (Bildschirmaufnahme, unter macOS auch Bedienungshilfen). In OpenAIs eigenen Seiten steht nichts von MCP, Schnittstellen oder Ausnahmelisten für Apps. Für Minimap heißt das: Skydive braucht keinen Endpunkt, sondern eine Oberfläche, die auf Video lesbar ist. Und Minimap muss damit rechnen, dass Skydive alles sieht. Codex, der Gastgeber von Skydive, nutzt dagegen MCP: Dort helfen `readOnlyHint` und kleine Bilder. Details und Quellen: [research/skydive/README.md](research/skydive/README.md), Ticket [13](issues/13-skydive-lesbarkeit.md).
+Skydive ist eine Funktion der ChatGPT-Desktop-App, beschrieben in den Codex-Dokumenten von OpenAI (macOS 26+, ab 18.12.2026 auch Windows 10/11). Sie sieht den ganzen Bildschirm als Live-Video und klickt und tippt mit den Rechten des Betriebssystems (Bildschirmaufnahme, unter macOS auch Bedienungshilfen). In OpenAIs eigenen Seiten steht nichts von MCP, Schnittstellen oder Ausnahmelisten für Apps. Für Minimap heißt das: Skydive braucht keinen Endpunkt, sondern eine Oberfläche, die auf Video lesbar ist. Und Minimap muss damit rechnen, dass Skydive alles sieht. Codex nutzt dagegen MCP: Dort helfen vermutlich `readOnlyHint` (die Doku sagt nur „marked read-only“) und kleine Bilder. Details und Quellen: [research/skydive/README.md](research/skydive/README.md), Ticket [13](issues/13-skydive-lesbarkeit.md).
 
 ## Offene Entscheidungen für den Nutzer
 

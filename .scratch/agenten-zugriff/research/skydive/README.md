@@ -1,6 +1,6 @@
 # OpenAI Skydive: Recherche
 
-Stand: 2026-12-20. Die Primärquellen wurden einzeln abgerufen (HTTP 200, Seiten von OpenAI, das Wort „Skydive“ steht jeweils darin). Zitate sind kurz und wörtlich.
+Stand: 2026-12-20. Zweimal abgerufen und geprüft (HTTP 200, Seite von OpenAI, „Skydive“ steht darin): die Ankündigung, die Feature-Doku, der Hilfeartikel und die MCP-Doku von Codex. Die Seite zum Modell, der Forumsbeitrag und die Apps-SDK-Referenz stammen nur aus dem ersten Rechercheschritt und sind nicht ein zweites Mal geprüft. Zitate sind kurz und wörtlich.
 
 ## Ergebnis
 
@@ -12,7 +12,7 @@ Den Namen gibt es, und er ist eindeutig. Skydive ist eine Funktion von OpenAI zu
 | Sieht den Bildschirm als Live-Video des „entire desktop“ statt einzelner Screenshots, Sprache als Audiostrom, Anmerkungen auf dem Bildschirm. | <https://openai.com/index/meet-skydive/> |
 | Plattformen: macOS 26 oder neuer, Windows 10 (2004, Build 19041) oder neuer; Linux nicht genannt. Einrichtung fragt nach Bildschirmaufnahme und Steuerung. Einzige app-bezogene Einstellung: „Keep focus in Skydive“ (Automatisch). | <https://learn.chatgpt.com/docs/features/skydive> (Weiterleitung von developers.openai.com/codex/features/skydive) |
 | Rechte: macOS Bildschirmaufnahme und Bedienungshilfen, Windows Bildschirmaufnahme, Mikrofon nur für Sprache. Pausiert vor Aktionen wie Senden oder endgültigem Löschen; Nutzer übernimmt durch Maus oder Tippen, zweimal Esc beendet. OpenAI speichert kein Video und kein Audio. | <https://help.openai.com/en/articles/20001745-using-skydive-on-your-mac> (Titel „Using Skydive on Mac and Windows“) |
-| Modell GPT-6.1 Terra. | <https://deploymentsafety.openai.com/gpt-6-1-terra/introducing-skydive> |
+| Modell GPT-6.1 Terra (nicht zweimal geprüft). | <https://deploymentsafety.openai.com/gpt-6-1-terra/introducing-skydive> |
 | Verfügbar in der ChatGPT- und Codex-Desktop-App; zum Start für Pro und Business Premium, ohne EWR, Vereinigtes Königreich und Schweiz; Plus und Business Standard mit Testzeitraum bis 2. Januar. | Ankündigung und <https://community.openai.com/t/meet-skydive-use-your-computer-at-the-speed-of-thought/1431315> (Forum von OpenAI); Hinweis auf X von @OpenAIDevs (sekundär gewertet) |
 
 **Was keine Primärquelle sagt:** nichts zu MCP, Connectors, Apps SDK, einer API, Deep Links, einem Zugriff auf den Barrierefreiheitsbaum (Bedienungshilfen steht nur als Recht unter macOS), Ausnahmelisten für Apps oder dem Umgang mit Fenstern, die sich vor Aufnahmen schützen.

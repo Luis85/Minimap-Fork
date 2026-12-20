@@ -10,10 +10,12 @@
 
 ## Abnahmekriterien
 
-- [ ] Reine Entscheidung in `src/shared/` (`accessFor`): Stufe, Frist, Umgebung und Werkzeug ergeben erlaubt oder einen Grund aus `no-access`, `access-expired`, `access-revoked`, `outside-scope`, `user-active`.
+- [ ] Reine Entscheidung in `src/shared/` (`accessFor`): Stufe, Frist, Umgebung und Werkzeug ergeben erlaubt oder einen Grund aus `no-access`, `access-expired`, `access-revoked`, `outside-scope`, `user-active`, `access-pending`.
   - Prüfung: standard · Fälle unter `fixtures/agenten-zugriff/` und Test je Fall · manual
-- [ ] Ein Aufruf über der Stufe stellt eine Rückfrage im Fenster (window-question) nach E2; ohne Antwort `no-access`, nie ein stiller Zugriff.
-  - Prüfung: review · Komponententest der Rückfrage und Test „Frist abgelaufen ohne Antwort“ · manual
+- [ ] Ein Aufruf über der Stufe antwortet sofort `access-pending` und zeigt die Anfrage leise im Fenster nach E2, ohne Systemdialog und ohne den Aufruf offen zu halten; ohne Antwort bleibt es bei `no-access`.
+  - Prüfung: review · Test: Antwort unter 1 s, kein Systemdialog, erneuter Aufruf nach Erteilen erlaubt · manual
+- [ ] Die Anfrage zeigt neben `clientInfo` Ordner und Zeit des Verbindens; der Zugriff hängt an der MCP-Sitzung, ein zweiter Client mit demselben Namen bekommt ihn nicht.
+  - Prüfung: standard · Test mit zwei Sitzungen gleichen Namens · manual
 - [ ] Endet die Identität (MCP-Sitzung getrennt oder abgelaufen, Session beendet oder ersetzt), endet der Zugriff sofort.
   - Prüfung: standard · Test mit Fake-Endpunkt und Fake-Session · manual
 - [ ] Die Statusleiste nennt als Wort, wer sieht oder steuert; die Liste beendet einzeln; dieselbe Liste steht in der Überwachung der Gruppe „MCP-Server“.

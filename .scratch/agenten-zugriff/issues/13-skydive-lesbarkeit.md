@@ -16,8 +16,6 @@ Bezug: [Recherche](../research/skydive/README.md).
   - Prüfung: critical · Durchführung und Bestätigung durch den Nutzer · manual
 - [ ] Geprüft: Pausiert Skydive vor „Löschen“, „Commit“ und „Pushen“ in Minimap? Beobachtung im Ticket.
   - Prüfung: critical · Beobachtung des Nutzers · manual
-- [ ] Geprüft mit Codex: Zeigt Codex Bildinhalte aus `capture_view`, und wie zählt `output_token_limit` sie? (nach 09)
-  - Prüfung: standard · Ergebnis im Ticket · manual
 - [ ] Empfehlung zu E10 (Schutz vor Aufnahmen) und Befunde als neue Tickets im passenden Bereich.
   - Prüfung: review · Tickets angelegt und verlinkt · manual
 

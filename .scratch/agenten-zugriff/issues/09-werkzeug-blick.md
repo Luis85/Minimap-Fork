@@ -18,7 +18,7 @@
   - Prüfung: standard · Test mit großem Fenster und HiDPI · manual
 - [ ] Minimap speichert kein Bild; im Verlauf der Aufrufe steht nur „Blick aufgenommen“ mit Zeit und Client.
   - Prüfung: review · Kein Schreiben auf die Platte im Pfad der Aufnahme · manual
-- [ ] Claude Code und Codex zeigen das Bild aus der Antwort; Ergebnis je Client im Ticket.
+- [ ] Gemessen und festgehalten: Zeigen Claude Code und Codex das Bild aus der Antwort, und wie zählt Codex es gegen `output_token_limit`?
   - Prüfung: critical · Live mit beiden Clients, Bestätigung des Nutzers · manual
 
 ## Comments
