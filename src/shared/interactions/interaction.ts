@@ -326,12 +326,17 @@ export function readRevisionRequest(
 /**
  * Der Inhalt der neuen Fassung: der ganze aus dem Aufruf oder die Teilersetzungen am Inhalt der gezeigten, danach
  * geprüft wie ein ganzer. Eine veraltete Basis ist zuerst `conflict`; die Teilersetzung einer Custom-Seite ist
- * `unsupported` (ihr Paket gehört zur Fassung, Ticket 12).
+ * `unsupported` (ihr Paket gehört zur Fassung, Ticket 12), ebenso jede neue Fassung einer Seite mit Antwort im
+ * Rahmen (Ticket 20).
  */
 export function revisedContent(
   interaction: Interaction,
   request: Pick<RevisionRequest, 'baseVersion' | 'content' | 'sections'>
 ): { content: Content } | Refusal<'invalid_input' | 'unsupported' | 'limit_exceeded' | 'conflict'> {
+  // Eine Seite, deren Option der Rahmen wählt, legt nur die App an (Ticket 20); ihr Stand bekommt keine neue Fassung.
+  if (interaction.content.type === 'custom' && interaction.content['answer'] === 'frame') {
+    return refuse('unsupported', '/interactionId')
+  }
   if (request.content) return { content: request.content }
   if (request.baseVersion !== interaction.version) return refuse('conflict', '/baseVersion')
   if (interaction.content.type === 'custom') return refuse('unsupported', '/sections')

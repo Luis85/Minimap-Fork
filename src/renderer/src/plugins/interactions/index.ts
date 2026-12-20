@@ -12,12 +12,14 @@ import NativeInteractionList from '../../components/interactions/NativeInteracti
 import NativeInteractionRequest from '../../components/interactions/NativeInteractionRequest.vue'
 import InteractionsFolderSetting from '../../components/interactions/InteractionsFolderSetting.vue'
 import TerminalDecisionEntry from '../../components/interactions/TerminalDecisionEntry.vue'
+import StudioOfferDialog from '../../components/interactions/StudioOfferDialog.vue'
 import TicketDecisionsHint from '../../components/interactions/TicketDecisionsHint.vue'
 import FeatureDecisionsHint from '../../components/interactions/FeatureDecisionsHint.vue'
 import { useDecisionEntry } from '../../composables/use-decision-entry'
 import { openTerminalLink } from '../../composables/use-terminal-decisions'
 import { useInteractionsStore } from '../../stores/interactions'
 import { useInteractionLinksStore } from '../../stores/interaction-links'
+import { useStudioExchangeStore } from '../../stores/studio-exchange'
 import { defineRendererPlugin } from '../define'
 
 export const interactionsRenderer = defineRendererPlugin(interactionsPlugin, {
@@ -37,5 +39,7 @@ export const interactionsRenderer = defineRendererPlugin(interactionsPlugin, {
   ticketHints: [TicketDecisionsHint],
   featureHints: [FeatureDecisionsHint],
   // Verweise im Terminal und der Eintrag im Sessionkopf einer Terminal-Session (Ticket 34).
-  terminalSession: { header: TerminalDecisionEntry, openLink: openTerminalLink }
+  terminalSession: { header: TerminalDecisionEntry, openLink: openTerminalLink },
+  // Ein Studio-Stand zur Entscheidung (Ticket 20): Eintrag im Menü eines Prototyps und sein Dialog.
+  studioOffer: { offer: (prototypeId) => useStudioExchangeStore().showOffer(prototypeId), dialog: StudioOfferDialog }
 })

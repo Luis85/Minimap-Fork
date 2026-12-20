@@ -45,6 +45,7 @@ import type { AppData } from '../../../ports/app-data'
 import type { BrowserHost } from '../../../ports/browser-host'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type {
+  FrozenStands,
   GuestCopies,
   InteractionFileCopies,
   InteractionPackages,
@@ -90,6 +91,8 @@ export interface InteractionPorts {
    * ohne öffnet kein Gast und prüft keine Veröffentlichung.
    */
   interactionPackages?(appFiles: AppFiles): InteractionPackages & PackageDrafts
+  /** Die eingefrorenen Stände nur lesen, für die Kopie einer Fassung ins Studio (Ticket 20); ohne geht keine. */
+  interactionStands?(appFiles: AppFiles): FrozenStands
   /** Geprüfte Dateikopien je Gast in den App-Daten (Ticket 10); ohne bekommt keine Seite Dateien. */
   interactionFileCopies?(appFiles: AppFiles): InteractionFileCopies
   /**

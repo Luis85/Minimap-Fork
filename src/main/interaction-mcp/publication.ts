@@ -106,14 +106,19 @@ export function createPublication(parts: PublicationParts) {
   async function render(draft: PackageDraft, page: CustomPage, signal: AbortSignal): Promise<CheckOutcome> {
     if (!trial) return { skipped: 'unavailable' }
     const ran = await trial.run({ root: draft.root, entry: page.entry, widths: TRIAL_WIDTHS, signal })
-    return 'reason' in ran ? { skipped: 'unavailable' } : trialFindings(ran)
+    if ('reason' in ran) return { skipped: 'unavailable' }
+    // Wählt der Rahmen die Option (Ticket 20), zählt ein fehlendes `minimap.select` auch im Prüflauf nicht.
+    const findings = trialFindings(ran)
+    return page.answer === 'frame' ? findings.filter(({ kind }) => kind !== 'no_answer_path') : findings
   }
 
   /** Der Bericht über genau die Bytes des Entwurfs; der Prüflauf nur, wenn statisch nichts sperrt. */
   async function check(draft: PackageDraft, page: CustomPage, signal: AbortSignal): Promise<PublicationReport> {
     const paths = skippedFindings(draft)
     const resources = checkResources(draft.files, page.entry)
-    const answer = checkAnswerPath(draft.files, page.entry)
+    // Wählt der Rahmen die Option (Ticket 20), braucht die Seite keinen Antwortweg; alles andere wird geprüft.
+    const answer =
+      page.answer === 'frame' ? ({ skipped: 'not_applicable' } as const) : checkAnswerPath(draft.files, page.entry)
     const model = checkContentModel(page)
     const before = publicationReport({ paths, resources, answer, model, render: { skipped: 'unavailable' } })
     if (blocksPublication(before)) return publicationReport({ paths, resources, answer, model, render: failedBefore })

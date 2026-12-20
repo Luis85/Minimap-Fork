@@ -72,7 +72,12 @@ const customPageSchema = v.pipe(
     /** Dateien der Umgebung, die die Seite als Kopie braucht; jede erst nach Freigabe im Rahmen (Ticket 10). */
     files: v.exactOptional(fileRequestsSchema),
     /** Netzaufrufe, die der Host nach Freigabe im Rahmen für die Seite abruft (Ticket 35). */
-    network: v.exactOptional(networkRequestsSchema)
+    network: v.exactOptional(networkRequestsSchema),
+    /**
+     * `frame` (Ticket 20): Die Option wählt der App-Rahmen, nicht der Gast, etwa bei einem Studio-Stand zur
+     * Entscheidung. Nur die App setzt das Feld; vom Agenten ist es `unsupported` (`agentRefusal` im Gateway).
+     */
+    answer: v.exactOptional(v.literal('frame'))
   }),
   v.check((page) => (page.package === undefined) !== (page.html === undefined), 'Genau eines von package und html.'),
   v.check((page) => page.html === undefined || page.entry === 'index.html', 'Inline-HTML ist index.html.')
@@ -104,6 +109,9 @@ export function readCustomPage(
 export const pageSourceOf = (page: CustomPage): { packagePath: string } | { inline: string } =>
   page.package === undefined ? { inline: page.html ?? '' } : { packagePath: page.package }
 
+/** Ob der App-Rahmen die Option der Seite wählt (Ticket 20); dann zählt kein Vorschlag des Gastes. */
+export const answersInFrame = (interaction: Interaction): boolean => pageOf(interaction)?.answer === 'frame'
+
 /** Die Seite einer gespeicherten Interaktion oder `undefined`, wenn sie keine ist. */
 export function pageOf(interaction: Interaction): CustomPage | undefined {
   const page = readCustomPage(interaction.content)
@@ -112,9 +120,11 @@ export function pageOf(interaction: Interaction): CustomPage | undefined {
 
 /**
  * Die Option, die ein Vorschlag des Gastes meint: eine Auswahl zur Frage der
- * Seite mit genau einer Option, die es gibt. Sonst `undefined`.
+ * Seite mit genau einer Option, die es gibt. Sonst `undefined`; bei einer Seite,
+ * deren Option der Rahmen wählt (Ticket 20), immer.
  */
 export function optionOfProposal(page: CustomPage, proposal: GuestProposal): string | undefined {
+  if (page.answer === 'frame') return undefined
   if (proposal.kind !== 'selection' || proposal.questionId !== page.question.id) return undefined
   const [optionId, ...more] = proposal.optionIds
   if (more.length > 0 || !page.question.options.some((option) => option.id === optionId)) return undefined

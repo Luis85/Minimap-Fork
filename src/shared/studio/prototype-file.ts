@@ -11,6 +11,7 @@ import * as v from 'valibot'
 import type { Refused } from '../file-problem'
 import { isRecord } from '../util/as-object'
 import { isStudioId } from './ids'
+import { originFields, readOrigin, type PrototypeOrigin } from './prototype-origin'
 import { prototypeSourceSchema, type PrototypeSource } from './source'
 
 /** Die Fassung, die diese App schreibt. */
@@ -26,6 +27,8 @@ export interface Prototype {
   /** ISO-Zeitpunkt des Anlegens. */
   createdAt: string
   source: PrototypeSource | null
+  /** Aus welcher Interaktion und Fassung er kopiert wurde (Ticket 20); nur Anzeige. */
+  origin?: PrototypeOrigin | undefined
 }
 
 /** Was sich aus einer neueren Fassung zeigen lässt; was nicht passt, fehlt. */
@@ -112,7 +115,8 @@ export function readPrototypeText(text: string): PrototypeRead {
   const parsed = v.safeParse(fileSchema, raw)
   if (!parsed.success) return { reason: 'invalid-fields' }
   const { id, name, created_at: createdAt, source } = parsed.output
-  return { kind: 'ok', prototype: { id, name, createdAt, source } }
+  const origin = readOrigin(raw['origin'])
+  return { kind: 'ok', prototype: { id, name, createdAt, source, ...(origin && { origin }) } }
 }
 
 /** Liest sich der Text als gültige Datei der Fassung, die die App schreibt? */
@@ -128,7 +132,8 @@ function fileFields(prototype: Prototype): Record<string, unknown> {
     id: prototype.id,
     name: prototype.name,
     created_at: prototype.createdAt,
-    source: prototype.source
+    source: prototype.source,
+    ...(prototype.origin && { origin: originFields(prototype.origin) })
   }
 }
 

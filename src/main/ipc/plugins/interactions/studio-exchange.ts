@@ -1,0 +1,39 @@
+/**
+ * Der Austausch mit dem Studio im Haupt-Teil der Erweiterung (agent-driven-interactions/20): die eingefrorenen Stände,
+ * die Zuordnung Prototyp → Session aus den App-Daten (N14), die aktuelle Bindung aus dem Gateway und die Anlage über
+ * Veröffentlichungsprüfung und Controller wie `create_interaction`. Frage und Optionen kommen aus dem Katalog.
+ */
+import { randomBytes } from 'node:crypto'
+import { messages } from '../../../../shared/i18n/current'
+import { createStudioExchange } from '../../../interaction-frame/studio-exchange'
+import type { AppFiles } from '../../../host'
+import type { AppData } from '../../../ports/app-data'
+import type { EnvironmentFiles } from '../../../ports/environment-files'
+import { createStudioAssignments } from '../../../studio/assignments'
+import type { composeInteractions, InteractionPorts } from './parts'
+
+interface ExchangeSources {
+  ports: InteractionPorts
+  appData: AppData
+  appFiles: AppFiles
+  files: Pick<EnvironmentFiles, 'readText' | 'makeFolder' | 'createExclusive' | 'remove'>
+}
+
+/** Ohne Stände (Build ohne Pakete) ist jede Kopie ins Studio `missing`. */
+const NO_STANDS = { files: async () => ({ reason: 'missing' as const }) }
+
+export function studioExchangeOf(parts: ExchangeSources, core: ReturnType<typeof composeInteractions>) {
+  const assignments = createStudioAssignments(parts.appData)
+  const create = core.publication ?? core.controller
+  return createStudioExchange({
+    now: Date.now,
+    random: (bytes) => new Uint8Array(randomBytes(bytes)),
+    files: parts.files,
+    stands: parts.ports.interactionStands?.(parts.appFiles) ?? NO_STANDS,
+    versions: (id) => core.controller.versions(id),
+    sessionOf: (environment, prototypeId) => assignments.of(environment)[prototypeId],
+    boundCaller: (environment, session) => core.gateway.boundCaller(environment, session),
+    create: (caller, request) => create.call(caller, request, new AbortController().signal),
+    words: () => messages().studioExchange
+  })
+}
