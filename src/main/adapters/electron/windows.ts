@@ -13,6 +13,7 @@ import { readEnv } from '../../../shared/env-catalog'
 import type { AppWindow, WindowHost } from '../../ports/app-windows'
 import type { PlatformId } from '../../ports/host-platform'
 import type { Logger } from '../../ports/logger'
+import { watchLoad } from './window-load'
 import type { WindowConnection } from '../../ports/connection'
 import { pathPlatform } from '../platform'
 import { appPageMatcher } from './app-page'
@@ -128,7 +129,7 @@ interface WindowHostOptions {
   host: PlatformId
   /** Im Paket lädt die Seite über `app://`, beim Entwickeln vom Dev-Server. */
   packaged: boolean
-  log: Pick<Logger, 'error'>
+  log: Pick<Logger, 'error' | 'info'>
 }
 
 export function electronWindowHost({ host, packaged, log }: WindowHostOptions): WindowHost {
@@ -189,8 +190,7 @@ export function electronWindowHost({ host, packaged, log }: WindowHostOptions): 
         protocol.handle(APP_SCHEME, serveAppFile)
         serving = true
       }
-      const loaded = window.loadURL(devServerUrl ?? APP_PAGE_URL)
-      loaded.catch((error: unknown) => log.error('Fenster laden', error))
+      watchLoad(window.loadURL(devServerUrl ?? APP_PAGE_URL), window, log)
       return appWindowOf(window)
     },
 
