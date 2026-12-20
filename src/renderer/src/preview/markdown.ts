@@ -146,6 +146,22 @@ export function handoffSections(source: string) {
   return sections
 }
 
+/** Ein Block oberster Ebene einer Nachricht: Art ohne `_open`, Zeilen `[start, end)` und Zeichen (Zaun, Überschrift). */
+export interface MessageBlock {
+  type: string
+  start: number
+  end: number
+  markup: string
+}
+
+/** Die Blöcke oberster Ebene, so wie `renderMessageMarkdown` sie sieht (native-agent-sessions/55). */
+export function messageBlocks(source: string): MessageBlock[] {
+  return markdown.parse(source, {}).flatMap((token) => {
+    if (token.level !== 0 || token.nesting === -1 || !token.map) return []
+    return [{ type: token.type.replace(/_open$/, ''), start: token.map[0], end: token.map[1], markup: token.markup }]
+  })
+}
+
 export function renderMarkdownFile(source: string, language: Language, deferDiagrams = false) {
   return renderDocument(source, { frontmatter: true, language, deferDiagrams }, true)
 }
