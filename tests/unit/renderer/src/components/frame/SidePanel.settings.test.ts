@@ -58,6 +58,7 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/84, Entscheidunge
     expect(groups(wrapper).map((button) => button.text())).toEqual([
       'Allgemein',
       'Dokumente',
+      'Ordner',
       'Anbieter',
       'Inbox',
       'Autopilot',
@@ -78,12 +79,12 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/84, Entscheidunge
 
   it('die Gruppe des gezeigten Abschnitts klappt ihre Unterpunkte auf; ein Klick auf die Gruppe zeigt den ersten', async () => {
     const wrapper = await panel()
-    const providers = groups(wrapper)[2]!
+    const providers = groups(wrapper)[3]!
     expect(providers.attributes('aria-expanded')).toBe('false')
     await providers.trigger('click')
     await flushPromises()
     expect(useSettingsPageStore().section).toBe('providers')
-    expect(groups(wrapper)[2]!.attributes('aria-expanded')).toBe('true')
+    expect(groups(wrapper)[3]!.attributes('aria-expanded')).toBe('true')
     expect(subs(wrapper).map((button) => button.text())).toEqual(['Vorgaben', 'Verbindungen und Diagnose', 'Ollama'])
     expect(marked(wrapper)).toEqual([['Vorgaben', 'page']])
     await subs(wrapper)[1]!.trigger('click')
@@ -128,7 +129,7 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/84, Entscheidunge
     expect(document.activeElement).toBe(filter.element)
     await filter.trigger('keydown', { key: 'Escape' })
     expect(useSettingsPageStore().query).toBe('')
-    expect(groups(wrapper)).toHaveLength(8)
+    expect(groups(wrapper)).toHaveLength(9)
   })
 
   it('ein Treffer öffnet Abschnitt und Zeile; danach ist der Filter leer', async () => {
@@ -177,6 +178,7 @@ describe('Seitenleiste auf der Seite Einstellungen (app-rahmen/84, Entscheidunge
     expect(groups(wrapper).map((button) => button.text())).toEqual([
       'General',
       'Documents',
+      'Folder',
       'Providers',
       'Inbox',
       'Autopilot',

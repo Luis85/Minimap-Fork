@@ -56,7 +56,8 @@ async function attached(store: WorkContextStore, projectId: string, id: string) 
   return { revision, digest: baseDigest(baseContext(entries, valueOf(structure), valueOf(access).sections)) }
 }
 
-describe('Wissensquellen und Schreibziel derselben Session (Tickets 58 und 63, D12)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Wissensquellen und Schreibziel derselben Session (Tickets 58 und 63, D12)', { timeout: 30_000 }, () => {
   it('verweigert das Schreibziel als Quelle schon nach dem Anhängen, vor jedem Versand', async () => {
     const { store, projectId, id } = await setup()
     valueOf(await store.attachSession(projectId, id, link))

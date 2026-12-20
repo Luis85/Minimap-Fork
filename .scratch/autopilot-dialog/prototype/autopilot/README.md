@@ -1,6 +1,6 @@
 # Autopilot ausprobieren
 
-[Clickdummy öffnen](clickdummy.html). Eine Datei, läuft direkt im Desktop-Browser. Farben, Rahmen, Seitenleiste, Baum, Kacheln, Felder und Dialograhmen sind aus dem Clickdummy der Worktrees kopiert (`.scratch/worktree-management/prototype/worktrees/`, dort mit Quellen je Block). Die Reiter des Dialogs stammen aus `WorkflowConfigDialog.vue`, die Kopfzeile von „Sessions“ aus `OverviewTop.vue`. Grundlage sind die Entscheidungen Q1–Q30 in [`../../spec.md`](../../spec.md) und Ticket 01.
+[Clickdummy öffnen](clickdummy.html). Eine Datei, läuft direkt im Desktop-Browser. Farben, Rahmen, Seitenleiste, Baum, Kacheln, Felder und Dialograhmen sind aus dem Clickdummy der Worktrees kopiert (`.scratch/worktree-management/prototype/worktrees/`, dort mit Quellen je Block). Die Reiter des Dialogs stammen aus `WorkflowConfigDialog.vue`, die Kopfzeile von „Sessions“ aus `OverviewTop.vue`. Grundlage sind die Entscheidungen Q1–Q30 in [`../../spec.md`](../../../always-on-agents/spec.md) und Ticket 01.
 
 Features, Spalten und Ticket-Titel stammen aus diesem Repo (Stand 10. Dezember 2026). Welche Tickets bereit sind, Sessions, Worktrees, Läufe und die Ausgabe von `npm ci` sind erfunden. Nichts wird gespeichert.
 

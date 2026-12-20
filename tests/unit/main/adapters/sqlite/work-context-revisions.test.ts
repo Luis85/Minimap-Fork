@@ -39,7 +39,8 @@ const change = (base: number, changes: EntryChange[], provenance = fensterA, ope
 })
 const added = (text: string): EntryChange => ({ kind: 'add', entry: { id: uuid(), section: 'notes', text } })
 
-describe('Revisionen, Konflikte und Entwürfe (Ticket 50)', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Revisionen, Konflikte und Entwürfe (Ticket 50)', { timeout: 30_000 }, () => {
   let directory: string
   let path: string
   let a: WorkContextStore
@@ -254,7 +255,8 @@ describe('Revisionen, Konflikte und Entwürfe (Ticket 50)', () => {
   })
 })
 
-describe('Schemaschritt 2 hebt Stände aus Ticket 49 an', () => {
+// Ein Bestand anlegen und öffnen dauert unter Windows in CI länger als 5 s (bis 8 s gemessen).
+describe('Schemaschritt 2 hebt Stände aus Ticket 49 an', { timeout: 30_000 }, () => {
   let directory: string
   beforeEach(async () => (directory = await mkdtemp(join(tmpdir(), 'minimap-schritt-'))))
   afterEach(() => rm(directory, { force: true, recursive: true }))

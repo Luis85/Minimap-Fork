@@ -2,17 +2,19 @@
 stage: verify
 ---
 
-# 07: Verlauf der Läufe
+# 03: Verlauf der Läufe
+
+**Früher:** `always-on-agents/07`
 
 **What to build:** Ein lokales Protokoll hält je Lauf Ticket, Session, Worktree, Start, Ende und Ergebnis als Wort fest.
 
 **Type:** task
 
-**Blocked by:** 04
+**Blocked by:** always-on-agents/04
 
 **Status:** ready-for-agent
 
-Plan: [spec.md](../spec.md), Q21, Q22, Q33.
+Plan: [spec.md](../../always-on-agents/spec.md), Q21, Q22, Q33.
 
 ## Abnahmekriterien
 

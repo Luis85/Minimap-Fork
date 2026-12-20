@@ -13,7 +13,7 @@
 //   Konfigurationen, Duplikate), blockierend. Die Schnellprüfung der CI ruft sie vor allen anderen Jobs auf (infrastructure/18).
 // `npm run quality:health` (Argument `--health`): nur `fallow health` mit der Coverage aus `npm test`, blockierend wie
 //   oben. Die CI ruft sie nach `npm test` auf.
-// `npm run quality:change` (Argument `--change`): `fallow audit --base <Merge-Basis zu main>`, blockierend;
+// `npm run quality:change` (Argument `--change`): `fallow audit --base <Merge-Basis zu main oder origin/main, die jüngere>`, blockierend;
 //   prüft nur, was die Änderung hinzufügt; danach die Ordner des Hauptprozesses ganz (audit liest nur
 //   .fallowrc.jsonc, und dort steht heute kein Befund). Weitere Argumente dahinter gehen an fallow audit, auch ein
 //   eigenes `--base <Ref>` (etwa `npm run quality:change -- --base feature/fundament`).
@@ -116,14 +116,19 @@ function healthCeiling() {
   return verdict.exit
 }
 
-// Merge-Basis der Änderung zu main (lokal, sonst origin/main).
+// Merge-Basis der Änderung zu main: die jüngere von `main` und `origin/main`. Ein lokales `main`, das seit Tagen nicht
+// nachgezogen ist, hätte sonst die Änderungen anderer mitgeprüft und deren Befunde dieser Änderung zugeschrieben.
 function mergeBase() {
-  for (const ref of ['main', 'origin/main']) {
-    const result = spawnSync('git', ['merge-base', 'HEAD', ref], { encoding: 'utf8' })
-    if (result.status === 0 && result.stdout.trim()) return result.stdout.trim()
+  const bases = ['main', 'origin/main']
+    .map((ref) => spawnSync('git', ['merge-base', 'HEAD', ref], { encoding: 'utf8' }))
+    .filter((result) => result.status === 0 && result.stdout.trim())
+    .map((result) => result.stdout.trim())
+  if (!bases.length) {
+    console.error('Keine Merge-Basis zu main gefunden (weder main noch origin/main).')
+    process.exit(2)
   }
-  console.error('Keine Merge-Basis zu main gefunden (weder main noch origin/main).')
-  process.exit(2)
+  const isAncestor = (older, newer) => spawnSync('git', ['merge-base', '--is-ancestor', older, newer]).status === 0
+  return bases.reduce((newest, base) => (isAncestor(newest, base) ? base : newest))
 }
 
 // Die Ordner des Hauptprozesses: eigene Datei, weil `publicFiles` sonst auch die Unit-Tests träfe.
