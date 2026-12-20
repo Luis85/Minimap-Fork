@@ -67,7 +67,14 @@ import { extensionToolsHttpServer } from '../adapters/extension-tools/http-serve
 import { nodeMcpHttpHost } from '../adapters/mcp-http/http-host'
 import { nodeMcpTokenFile } from '../adapters/mcp-http/token-file'
 import { mcpTokenPath } from './mcp-endpoint-parts'
-import { noEndpointVariables, withAgentEnvironment } from '../mcp-endpoint'
+import {
+  noEndpointVariables,
+  withAgentEnvironment,
+  withPrintSessionTokens,
+  type SessionVariables
+} from '../mcp-endpoint'
+import { nodeClientTokenFile } from '../adapters/app-data/client-token-file'
+import type { ClaudeProcess } from '../ports/claude-cli'
 import { studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
@@ -77,6 +84,8 @@ import type { AppTray } from '../ports/app-tray'
 import type { HostPlatform, PlatformId } from '../ports/host-platform'
 import { createWindows } from '../windows'
 import type { AppParts } from './app-parts'
+import { agentDoorHost } from '../adapters/agent-api-door/host'
+import { AGENT_DOOR_FILE } from '../../shared/agent-api/door-frames'
 import { costParts } from './cost-parts'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
@@ -85,6 +94,11 @@ import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
  * `platform`: das System, nach dem sich CLI, Dateien von Claude Code und PTY
  * richten. Der E2E-Einstieg gibt einen Ersatz (`tests/fakes/platform.ts`).
  */
+/** Die Plattform mit Token je Session für `claude -p`, wenn der Zusammenbau Tokens vergibt (agenten-zugriff/15). */
+function withSessionTokensOf<P extends Pick<ClaudeProcess, 'printClaude'>>(platform: P, tokens?: SessionVariables): P {
+  return tokens ? withPrintSessionTokens(platform, tokens) : platform
+}
+
 export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const platform = withRequiredGit(host)
   // Das Hauptbündel neben `extension-host.js`: Beim Entwickeln startet Electron damit die MCP-Prozesse (P1-9).
@@ -121,6 +135,9 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     eventJournal: (folder, log) => fileEventJournal({ folder, log }),
     // Der MCP-Endpunkt (mcp-server/03): ab Werk aus; die Token-Datei liegt unter den Nutzerdaten.
     mcpEndpoint: (appFiles) => ({ http: nodeMcpHttpHost(), tokenFile: nodeMcpTokenFile(mcpTokenPath(appFiles)) }),
+    // Die Client-Tokens fremder Clients (agenten-zugriff/15): nur Hashes, unter den Nutzerdaten.
+    clientTokenFile: (appFiles) => nodeClientTokenFile(appFiles.file('agent-api', 'clients.json')),
+    agentDoorHost: (appFiles, system) => agentDoorHost({ file: appFiles.file(...AGENT_DOOR_FILE), system }),
     native: {
       inventory: nativeInventory(platform, environmentFiles),
       extensions: nativeExtensions(platform, environmentFiles),
@@ -128,8 +145,14 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
       codex: (appFiles, owners, environment) =>
         codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment),
-      claude: (owners, environment = noEndpointVariables) =>
-        nativeClaudeProvider(withAgentEnvironment(platform, environment), undefined, environmentFiles, owners)
+      // Jeder Turn bekommt dazu sein Token je Session für die Agenten-API (agenten-zugriff/15).
+      claude: (owners, environment = noEndpointVariables, sessionTokens) =>
+        nativeClaudeProvider(
+          withSessionTokensOf(withAgentEnvironment(platform, environment), sessionTokens),
+          undefined,
+          environmentFiles,
+          owners
+        )
     },
     workflowHttp,
     workflowPorts: {
@@ -177,10 +200,11 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         execPath: process.execPath,
         entry: mainEntry
       }),
-    logged: (log, environment = noEndpointVariables) => {
+    logged: (log, environment = noEndpointVariables, sessionTokens) => {
       const data = claudeData(platform, log, fileWatcher)
-      // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
-      const agents = withAgentEnvironment(platform, environment)
+      // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9),
+      // Turns mit `claude -p` dazu ihr Token je Session (agenten-zugriff/15).
+      const agents = withSessionTokensOf(withAgentEnvironment(platform, environment), sessionTokens)
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform))
       const gemini = geminiProvider(platform, fileWatcher, { environment })
       return {

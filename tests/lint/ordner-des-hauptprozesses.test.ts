@@ -48,6 +48,7 @@ const allowed: [string, string][] = [
   ['src/main/index.ts', entry('menu')],
   ['src/main/app/probe.ts', entry('agent-api')],
   [inside('agent-api'), 'src/main/ports/probe.ts'],
+  [inside('agent-api'), entry('view')],
   [inside('view'), 'src/main/page/connection-scope.ts'],
   [inside('windows'), entry('view')],
   ['src/main/app/probe.ts', entry('view')],

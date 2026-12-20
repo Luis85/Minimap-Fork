@@ -1,37 +1,12 @@
-import { describe, expect, it, vi } from 'vitest'
-import { absolutePath, type AbsolutePath } from '@src/shared/brands'
+import { describe, expect, it } from 'vitest'
+import { absolutePath } from '@src/shared/brands'
 import type { ViewReport } from '@src/shared/agent-api/view'
-import { createConnectionScopes } from '@src/main/page/connection-scope'
-import type { WindowState } from '@src/main/ports/window-registry'
-import { createViews } from '@src/main/view'
 import { visibilityOf } from '@src/main/view/visibility'
-import { fakePage } from '@tests/fakes/connection'
+import { fakeViewWindows as fakeWindows } from '@tests/fakes/views'
 
 const repo = absolutePath('/repo')
 const other = absolutePath('/other')
 const file: ViewReport = { subject: { kind: 'file', entry: 'src/a.ts', line: 3 }, included: true }
-
-/** Fenster mit Umgebung und Lage; die Lage lässt sich im Test ändern. */
-function fakeWindows() {
-  const environments = new Map<string, AbsolutePath>()
-  const states = new Map<number, WindowState>()
-  const scopes = createConnectionScopes(vi.fn())
-  const registry = {
-    environmentOf: ({ id }: { id: string }) => {
-      const path = environments.get(id)
-      return path ? { path, name: path } : null
-    },
-    windowState: (pageId: number) => states.get(pageId) ?? null
-  }
-  function open(pageId: number, environment: AbsolutePath | undefined, state: Partial<WindowState> = {}) {
-    const page = fakePage(pageId)
-    if (environment) environments.set(page.id, environment)
-    states.set(pageId, { visible: true, minimized: false, focused: false, ...state })
-    return page
-  }
-  const views = createViews({ registry, scopeOf: scopes.scopeOf, now: () => new Date('2026-12-20T10:12:03Z') })
-  return { views, scopes, states, open }
-}
 
 describe('visibilityOf', () => {
   it.each([

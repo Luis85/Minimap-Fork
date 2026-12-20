@@ -49,7 +49,7 @@ export function routeClientTokens(
       if (!parts) return { reason: 'not-loaded' as const }
       const created = await parts.create(name, environment)
       if ('reason' in created)
-        return created.reason === 'unknown-client' ? { reason: 'write-failed' as const } : created
+        return created.reason === 'unknown-client' ? { reason: 'write-failed' as const } : { reason: created.reason }
       return { token: created.token, entry: rowOf(created.entry) }
     },
     revoke: async ({ clientId }, sender) => {
@@ -58,7 +58,9 @@ export function routeClientTokens(
       if (!parts) return { reason: 'not-loaded' as const }
       if (!entriesIn(environment).some((entry) => entry.clientId === clientId))
         return { reason: 'unknown-client' as const }
-      return parts.revoke(clientId)
+      const revoked = await parts.revoke(clientId)
+      if (!('reason' in revoked)) return revoked
+      return revoked.reason === 'invalid-name' ? { reason: 'write-failed' as const } : { reason: revoked.reason }
     }
   })
 }

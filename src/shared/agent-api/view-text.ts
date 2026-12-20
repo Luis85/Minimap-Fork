@@ -5,7 +5,7 @@
  */
 import type { Messages } from '../i18n'
 import { sessionStatuses } from '../session'
-import type { SessionStatusWord, ViewSubject } from './view'
+import { MAX_VIEW_TEXT, type SessionStatusWord, type ViewSubject } from './view'
 
 type PageWords = Messages['sidebar']['pageContext']
 /** Die Art der Seite für Chip und Schnellaktionen. */
@@ -15,9 +15,6 @@ export interface ViewWords {
   page: PageWords
   status: Pick<Messages['status'], 'session' | 'sessionCount'>
 }
-
-/** Höchstlänge des Textes, wie ein Zitat im Composer. */
-const MAX_VIEW_TEXT = 4096
 
 /** Die Art der Seite: einfache Seiten heißen „Seite“, nur „Workflows“ hat ein eigenes Wort. */
 export function pageKindOf(subject: ViewSubject): PageKind {

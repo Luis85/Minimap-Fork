@@ -65,8 +65,8 @@ compose(
     // Ohne Tray schließt Schließen wie bisher (Ticket 81); darauf bauen die übrigen Fälle. Mit
     // `MINIMAP_E2E_TRAY=1` ein Tray, den der Treiber bedient (`host.tray`, app-rahmen/79).
     appTray: process.env['MINIMAP_E2E_TRAY'] === '1' ? exposedAppTray() : () => undefined,
-    logged: (log, environment) => {
-      const services = parts.logged(log, environment)
+    logged: (log, environment, sessionTokens) => {
+      const services = parts.logged(log, environment, sessionTokens)
       const system = replaceableSystemHost(log, files)
       const fakeClaude = { ...services.agentProvider, turns }
       return { ...services, ...system, agentProvider: fakeClaude, additionalProviders: [] }
@@ -74,6 +74,10 @@ compose(
     // Für den Treiber (`host.autopilot`): der Start ohne Klick, bis der Wächter ihn auslöst (always-on-agents/03).
     exposeUnattendedStart: (start) => {
       ;(globalThis as { __minimapUnattendedStart?: typeof start }).__minimapUnattendedStart = start
+    },
+    // Für den Treiber (`host.clientTokens`): Client-Tokens anlegen und widerrufen, bis die Oberfläche es kann (15b).
+    exposeClientTokens: (tokens) => {
+      ;(globalThis as { __minimapClientTokens?: typeof tokens }).__minimapClientTokens = tokens
     }
   },
   hostShell

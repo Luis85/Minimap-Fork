@@ -140,7 +140,8 @@ export const mcpServer: McpServerMessages = {
       'user-active': 'user is working',
       'api-version-mismatch': 'version mismatch',
       'reply-too-large': 'reply too large',
-      'operation-failed': 'failed'
+      'operation-failed': 'failed',
+      'no-window': 'no window'
     }
   }
 }

@@ -1,0 +1,115 @@
+/**
+ * Die ganze Agenten-API im Zusammenbau (agenten-zugriff/08): das Register der Zugriffe (Ticket 17,
+ * `access-parts.ts`), die Client-Tokens fremder Clients (Ticket 15), die Erkennung der Aufrufer aus Tokens je Session
+ * und Client-Tokens, und das Tor mit dem Server `minimap` (Ticket 14, `agent-api-parts.ts`).
+ *
+ * Ein widerrufenes Client-Token beendet jede Freigabe seines Clients (`access.endAllOf`). Endet das Token einer
+ * Session, endet keine Freigabe: Das Token gilt nicht mehr (`no-caller`), und alle Sessions teilen bisher denselben
+ * Agenten (`SESSION_AGENT_ID`), sein Ende beendete sonst die Freigaben aller.
+ *
+ * Hinter dem Tor liegt auch die lokale Tür der CLI (Ticket 16, `agent-door-parts.ts`); sie endet mit der App.
+ * `doorVariables` nennt ihre Adresse für die Sessions, die Minimap startet, neben ihrem Token je Session.
+ *
+ * Heraus gehen die Client-Tokens (für ihre Route, Ticket 15b, und den E2E-Einstieg) und das Tor.
+ */
+import {
+  createCallerOf,
+  createClientTokens,
+  holderId,
+  holderNameOf,
+  type AgentApiGate,
+  type ClientTokens,
+  type SessionTokens
+} from '../agent-api'
+import type { McpEndpoint } from '../mcp-endpoint'
+import type { AgentDoorHost } from '../ports/agent-api-door'
+import type { ClientTokenFile } from '../ports/client-tokens'
+import type { Logger } from '../ports/logger'
+import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
+import { composeAccess } from './access-parts'
+import { composeAgentApi } from './agent-api-parts'
+import { composeAgentDoor } from './agent-door-parts'
+
+type AccessSources = Omit<Parameters<typeof composeAccess>[0], 'nameOf' | 'clientsIn'>
+
+interface AgentApiSources {
+  endpoint: Pick<McpEndpoint, 'mount'>
+  sessionTokens: Pick<SessionTokens, 'recognize'>
+  clientTokenFile: ClientTokenFile
+  views: Parameters<typeof composeAgentApi>[0]['views']
+  log: Pick<Logger, 'error'>
+  /** Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. */
+  door: { host: AgentDoorHost; userData: string }
+}
+
+/**
+ * Die Client-Tokens, wie Route und Treiber sie bedienen: Nach Anlegen und Widerruf bekommen die Fenster den neuen
+ * Stand (Zeilen „Vorab erteilt“); ein Widerruf nimmt dazu die Vorab-Freigaben des Clients aus der Einstellung.
+ */
+function announced(clients: ClientTokens, access: ReturnType<typeof composeAccess>): ClientTokens {
+  return {
+    ...clients,
+    async create(name, environment) {
+      const created = await clients.create(name, environment)
+      access.refresh()
+      return created
+    },
+    async revoke(clientId) {
+      const revoked = await clients.revoke(clientId)
+      access.forgetClient(clientId)
+      access.refresh()
+      return revoked
+    }
+  }
+}
+
+export function composeAgentApiWiring(
+  sources: AccessSources,
+  api: AgentApiSources
+): ReturnType<typeof composeAccess> & {
+  gate: AgentApiGate
+  clientTokens: ClientTokens
+  doorVariables(): Record<string, string>
+} {
+  // `access` steht erst nach dem Register; widerrufen wird ein Token frühestens aus der Oberfläche.
+  const clients = createClientTokens({
+    file: api.clientTokenFile,
+    endAllOf: (holder) => composed.access.endAllOf(holder),
+    now: () => Date.now()
+  })
+  const platform = pathPlatformFor(sources.platform)
+  const composed = composeAccess({
+    ...sources,
+    nameOf: holderNameOf(() => clients.list(), holderId),
+    clientsIn: (environment) =>
+      clients
+        .list()
+        .filter((entry) => sameFolder(entry.environment, environment, platform))
+        .map(({ clientId }) => clientId)
+  })
+  void clients.load().then((loaded) => {
+    if ('reason' in loaded) api.log.error('agent-api.client-tokens', loaded.reason)
+  })
+  const callerOf = createCallerOf({ sessions: api.sessionTokens, clients })
+  const { gate } = sources.own(
+    composeAgentApi({
+      endpoint: api.endpoint,
+      settings: sources.settings,
+      access: composed.access,
+      callerOf,
+      views: api.views
+    })
+  )
+  const door = sources.own(
+    composeAgentDoor({
+      gate,
+      sessions: api.sessionTokens,
+      clients,
+      userData: api.door.userData,
+      system: sources.platform,
+      host: api.door.host,
+      onFailed: () => api.log.error('agent-api.door', 'open-failed')
+    })
+  )
+  return { ...composed, gate, clientTokens: announced(clients, composed), doorVariables: () => door.variables() }
+}

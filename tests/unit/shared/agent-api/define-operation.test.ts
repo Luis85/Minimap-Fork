@@ -46,8 +46,8 @@ describe('defineOperation (agenten-zugriff/14)', () => {
     defineOperation({ ...peek, id: 'demo.off', access: 'off' })
   })
 
-  it('der Katalog ist ohne Operationen des Fachs, die Fassung Hauptnummer.Nebennummer', () => {
-    expect(AGENT_OPERATIONS).toEqual([])
+  it('der Katalog hat Anwendungsfall 1 (agenten-zugriff/08), die Fassung Hauptnummer.Nebennummer', () => {
+    expect(AGENT_OPERATIONS.map(({ id }) => id)).toEqual(['view.windows', 'view.show'])
     expect(AGENT_API_VERSION).toMatch(/^\d+\.\d+$/)
   })
 

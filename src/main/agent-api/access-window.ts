@@ -10,7 +10,14 @@ import {
   type PreGrantRow,
   type WindowAccess
 } from '../../shared/agent-api/access-overview'
-import { holderFromKey, holderKey, sameHolder, type AccessHolder, type AgentId } from '../../shared/agent-api/caller'
+import {
+  holderFromKey,
+  holderKey,
+  sameHolder,
+  type AccessHolder,
+  type AgentId,
+  type ClientId
+} from '../../shared/agent-api/caller'
 import type { AbsolutePath } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { AccessRegister, PreGrantedAccess } from './access-register'
@@ -22,6 +29,8 @@ interface WindowAccessParts {
   preGranted: () => PreGrantedAccess
   /** Die Minimap-Agenten der Umgebung (Agentenprofile unter `.minimap/agents/`). */
   agentsIn: (environment: AbsolutePath) => Promise<AgentId[]>
+  /** Die Clients mit Client-Token für die Umgebung (agenten-zugriff/15); ohne Angabe keine. */
+  clientsIn?: ((environment: AbsolutePath) => readonly ClientId[]) | undefined
   platform: PathPlatform
 }
 
@@ -72,6 +81,7 @@ export function createWindowAccess(parts: WindowAccessParts) {
     const { grants, requests } = register.overview(environment)
     const holders = [
       ...(await parts.agentsIn(environment)).map((agentId): AccessHolder => ({ kind: 'agent', agentId })),
+      ...(parts.clientsIn?.(environment) ?? []).map((clientId): AccessHolder => ({ kind: 'client', clientId })),
       ...[...stored.keys()].flatMap((key) => holderFromKey(key) ?? []),
       ...[...grants, ...requests].map((one) => one.holder),
       ...register.holdersIn(environment)

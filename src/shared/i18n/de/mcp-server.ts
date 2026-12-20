@@ -170,7 +170,8 @@ export const mcpServer = {
       'user-active': 'Nutzer arbeitet',
       'api-version-mismatch': 'Fassung passt nicht',
       'reply-too-large': 'Antwort zu groß',
-      'operation-failed': 'fehlgeschlagen'
+      'operation-failed': 'fehlgeschlagen',
+      'no-window': 'kein Fenster'
     } satisfies Record<McpCallOutcome, string>
   }
 }

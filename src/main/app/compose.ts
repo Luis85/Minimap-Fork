@@ -26,13 +26,13 @@ import { worktreeParts } from './worktree-parts'
 import { createReviewBoard, wireReviews } from './wire-reviews'
 import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
-import { createQuit, runningShells } from '../quit'
-import { createSessions, sessionActions } from '../sessions'
+import { createQuit } from '../quit'
+import { composeSessions } from './sessions-wiring'
 import { composeContributions } from './contribution-parts'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { composeMcpEndpoint } from './mcp-endpoint-parts'
-import { composeAccess } from './access-parts'
+import { composeAgentApiWiring } from './agent-api-wiring'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
@@ -41,10 +41,9 @@ import { createLayoutStore, createLeave, createWorkspaceLibrary } from '../windo
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
 import { createEnvironmentOpener } from '../environment'
 import { broadcaster } from '../page/publish'
-import { ownTerminalDrain, quitWaitMs, terminalDrain } from './quit-drain'
-import { nothingToAsk, quitFlow, quitTimeouts } from './quit-flow'
+import { composeQuitting } from './quit-parts'
 import { createLifecycle } from './lifecycle'
-import { closeBehavior, quitsWhenAllClosed, showOnActivate } from './window-lifecycle'
+import { closeBehavior, showOnActivate } from './window-lifecycle'
 import { logUncaught, createStartReport, processLog, processStartClock } from '../diagnostics'
 import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
@@ -111,9 +110,17 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   own(logUncaught(process, log))
   // Angemeldet vor den Bereichen der Fenster: Die Liste endet rückwärts, die Terminals darin enden so vor dem Port.
   // Der Abbau beendet jedes Terminal (und unter Windows den Helfer).
-  // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY und jeder Agent bekommt MINIMAP_MCP_TOKEN und _PORT (Q9).
-  const { mcpEndpoint, pty } = composeMcpEndpoint(parts, { appFiles, log, own }, () => ({ settings, broadcast }))
-  const loggedParts = logged(log, mcpEndpoint.environment)
+  // Der MCP-Endpunkt (mcp-server/03), ab Werk aus; jede PTY und jeder Agent bekommt MINIMAP_MCP_TOKEN und _PORT (Q9),
+  // jede Session dazu ihr Token je Session für die Agenten-API (agenten-zugriff/15), gebunden an ihre offene Umgebung.
+  const openEnvironments = () => registry.environmentPages().map(({ environment }) => environment.path)
+  const endpointParts = composeMcpEndpoint(parts, { appFiles, log, own }, () => ({
+    settings,
+    broadcast,
+    openEnvironments,
+    doorVariables: () => agentApi.doorVariables()
+  }))
+  const { mcpEndpoint, pty, sessionTokens, tokenOfSession } = endpointParts
+  const loggedParts = logged(log, mcpEndpoint.environment, tokenOfSession)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
@@ -127,7 +134,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       own,
       () => settings,
       () => claudeStatus.status(),
-      mcpEndpoint.environment
+      mcpEndpoint.environment,
+      tokenOfSession
     )
   const { cli, data: claudeData, attach } = session
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
@@ -208,8 +216,15 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const registry = windows.registry
   const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => worktrees.rootsOf(path) })
   const broadcast = broadcaster(() => registry.pages())
-  // Das Register der Zugriffe der Agenten-API (agenten-zugriff/17); `access` bekommt auch das Tor (Ticket 14).
-  const { agentAccess } = composeAccess({ events, settings, files, registry, own, platform: platform.id })
+  // Die Agenten-API (agenten-zugriff/08): Register der Zugriffe (17), Client-Tokens (15), Tor und Server `minimap` (14).
+  // Dahinter die lokale Tür der CLI (16); `agentApi.clientTokens` nimmt die Route der Client-Tokens (15b).
+  const clientTokenFile = parts.clientTokenFile(appFiles)
+  const door = { host: parts.agentDoorHost(appFiles, platform.id), userData: appFiles.file() }
+  const agentApi = composeAgentApiWiring(
+    { events, settings, files, registry, own, platform: platform.id },
+    { endpoint: mcpEndpoint, sessionTokens, clientTokenFile, views: windows.views, log, door }
+  )
+  parts.exposeClientTokens?.(agentApi.clientTokens)
   const opener = createEnvironmentOpener({
     appData,
     dialog,
@@ -233,41 +248,27 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   own(preparation)
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
-  const sessions = createSessions({
-    enabled: () => providers.agents().some(({ id }) => preferences.active(id)),
-    platform,
-    cli,
-    data: claudeData,
-    appData,
-    registry,
-    isAttached: terminals.isAttached,
-    onAttachmentsChanged: terminals.onAttachmentsChanged,
-    sessionCleared: terminals.clearedTerminal,
-    events,
-    isStopping: terminals.isStopping,
-    recentEnvironments: opener.recentEnvironments,
-    pluginSessions: contributions.ownSessions,
-    nativeClaudeIds: () => nativeSessions.claudeIds(),
-    worktreeRootsOf: worktrees.rootsOf,
-    removedWorktreesOf: worktrees.removedOf,
-    sessionCwdsChanged: worktrees.sessionsChanged,
-    onFocus: (listener) => shell.on('browser-window-focus', listener),
-    log
-  })
-  own(sessions)
-  // Die Bündel für Fortsetzen, Beenden, Umbenennen und Archivieren baut das Modul Sessions.
-  const actions = sessionActions(sessions, {
-    platform,
-    cli,
-    data: claudeData,
-    files,
-    dialog,
-    scopeOf,
-    terminals,
-    worktrees,
-    wake: studioTool.wake,
-    directTerminalOf: session.directTerminalOf
-  })
+  // Der Stand der Sessions und ihre Aktionen (`sessions-wiring.ts`).
+  const { sessions, actions } = composeSessions(
+    {
+      enabled: () => providers.agents().some(({ id }) => preferences.active(id)),
+      platform,
+      cli,
+      data: claudeData,
+      appData,
+      registry,
+      terminals,
+      events,
+      opener,
+      contributions,
+      nativeClaudeIds: () => nativeSessions.claudeIds(),
+      worktrees,
+      onFocus: (listener) => shell.on('browser-window-focus', listener),
+      log,
+      own
+    },
+    { files, dialog, scopeOf, wake: studioTool.wake, directTerminalOf: session.directTerminalOf }
+  )
   const nativeFolders = chats.nativeFoldersFor(pathPlatformFor(platform.id), worktrees, gitFiles, sessions, terminals)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
   const nativeSessions = own(chats.nativeRegistry(chat, appData, nativeFolders, parts, ownership, sessions))
@@ -381,7 +382,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       claudeReady,
       settings,
       mcpEndpoint,
-      agentAccess,
+      agentAccess: agentApi.agentAccess,
+      clientTokens: agentApi.clientTokens,
       layouts: createLayoutStore(appData, log),
       workspaceLibrary: createWorkspaceLibrary(appData, log),
       log,
@@ -405,42 +407,26 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   own(guardEveryPage(shell, browser.isGuest))
   // Die Rahmen der HTML-Vorschau kommen nur zu einem gültigen Ticket; ein Link wird zur Anfrage (html-vorschau 4.3).
   own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: browser.isGuest }))
-  // Beim Beenden: Terminals trennen, währenddessen die Aufzeichnung speichern,
-  // dann höchstens `quitWaitMs` auf die Terminals warten.
-  const drain = terminalDrain({
+  // Terminals trennen, Rückfrage, Schritte, genau ein app.quit(); zweiter Start und letztes Fenster (`quit-parts.ts`).
+  const quitting = composeQuitting({
+    own,
+    on,
+    shell,
+    platform: platform.id,
     pty,
-    detachAll: terminals.detachAllTerminals,
-    pendingExits: terminals.pendingTerminalExits,
-    waitMs: quitWaitMs(platform.id)
-  })
-  ownTerminalDrain(own, drain, [{ name: 'diagnostics.stop', shutdown: diagnostics.finishDiagnostics }])
-  // Ein Ablauf für das Beenden: Rückfrage, Schritte aus der Liste, genau ein app.quit() (reliability/08).
-  const quitting = quitFlow(
-    { on, quit: shell.quit.bind(shell) },
-    {
-      ask: () =>
-        historyGuard.ask(
-          quit.mayQuit({
-            ...actions.stop,
-            openSessions: sessions.openWindowSessions,
-            runningShells: () => runningShells(terminals),
-            runningNative: nativeSessions.runningCount,
-            runningWork: contributions.runningWork,
-            dialog,
-            windows: registry,
-            log
-          })
-        ),
-      quiet: nothingToAsk({ registry, terminals, contributions, nativeSessions }),
-      steps: lifecycle.quitSteps,
-      log,
-      ...quitTimeouts
-    }
-  )
-
-  // Ein zweiter Start holt das vorhandene Fenster nach vorn (F-2), nicht während des Beendens.
-  on('second-instance', () => {
-    if (shell.isReady() && !quitting.isQuitting()) windows.bringAppToFront()
+    terminals,
+    diagnostics,
+    steps: lifecycle.quitSteps,
+    log,
+    quit,
+    stop: actions.stop,
+    sessions,
+    nativeSessions,
+    contributions,
+    dialog,
+    registry,
+    windows,
+    historyGuard
   })
 
   shell
@@ -493,11 +479,5 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     })
     .catch((error: unknown) => failStart(error, failure, shell))
 
-  // Mit bestätigter Hintergrundzustellung bleibt die App im Statusbereich, auf macOS sonst im Dock.
-  // Verbirgt Schließen, hält der Tray die App: Alle Fenster zu ist dann nur nach einem Absturz.
-  on('window-all-closed', () => {
-    const quitNow = !contributions.keepsAlive() && quitsWhenAllClosed(platform.id, windows.hidesOnClose())
-    historyGuard.lastWindowClosed(quitNow ? quitting.request : undefined)
-  })
   return lifecycle
 }

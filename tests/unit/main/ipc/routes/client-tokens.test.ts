@@ -26,18 +26,18 @@ async function setup(parts: { tokens?: ClientTokenRouteParts | 'none' } = {}) {
     newClientId: () => `client-${++ids}`
   })
   await clients.load()
-  const windows = new Map<Connection, AbsolutePath>()
+  const windows = new Map<string, AbsolutePath>()
   const route = routeHarness<Connection>((router) =>
     routeClientTokens(
       router,
       parts.tokens === 'none' ? undefined : (parts.tokens ?? clients),
-      { environmentOf: (sender) => (windows.has(sender) ? { path: windows.get(sender)!, name: 'x' } : undefined) },
+      { environmentOf: (sender) => (windows.has(sender.id) ? { path: windows.get(sender.id)!, name: 'x' } : null) },
       'linux'
     )
   )
   const page = (id: number, environment?: AbsolutePath): Page => {
     const one = fakePage(id)
-    if (environment) windows.set(one, environment)
+    if (environment) windows.set(one.id, environment)
     return one
   }
   return { clients, ended, route, page }

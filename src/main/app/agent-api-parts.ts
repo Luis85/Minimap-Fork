@@ -13,6 +13,7 @@ import {
   minimapMcpServer,
   type AccessRegister,
   type AgentApiGate,
+  type AgentApiHandlerParts,
   type CallerOf
 } from '../agent-api'
 import { mountWhileOn, type McpEndpoint } from '../mcp-endpoint'
@@ -27,11 +28,17 @@ interface AgentApiWiring {
   settings: Pick<Settings, 'get' | 'onSet'>
   access: Pick<AccessRegister, 'check'>
   callerOf: CallerOf
+  /** Der Stand der Ansicht je Fenster für Anwendungsfall 1 (`AppWindows.views`, agenten-zugriff/08). */
+  views: AgentApiHandlerParts['views']
 }
 
 /** Das Tor für andere Gesichter (lokale Tür der CLI, Mini-Brain) und der eingehängte Server. */
 export function composeAgentApi(parts: AgentApiWiring): { gate: AgentApiGate } & Disposable {
-  const gate = createAgentApiGate({ operations: AGENT_OPERATIONS, handlers: agentApiHandlers(), access: parts.access })
+  const gate = createAgentApiGate({
+    operations: AGENT_OPERATIONS,
+    handlers: agentApiHandlers({ views: parts.views }),
+    access: parts.access
+  })
   const mounted = mountWhileOn({
     endpoint: parts.endpoint,
     settings: parts.settings,
