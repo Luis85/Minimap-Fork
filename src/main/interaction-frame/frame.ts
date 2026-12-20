@@ -30,6 +30,7 @@ import { optionOfProposal, pageOf, pageSourceOf } from '../../shared/interaction
 import { frameQuestionOf, selectable, type FrameSelection } from '../../shared/interactions/frame-question'
 import { createLocalDrafts, draftParts } from './local-drafts'
 import { createQuizRuns, quizRoutes } from './quiz-shares'
+import { createFrameFeedback, type LiveGrants } from './frame-feedback'
 import { frameSubmission } from '../../shared/interactions/frame-send'
 import { commentSubmission, type FrameComment } from '../../shared/interactions/quick/compose-comment'
 import { researchSubmission, type FrameResearch } from '../../shared/interactions/quick/grilling-research'
@@ -80,6 +81,8 @@ interface FrameParts {
    * Änderungen meldet die Veröffentlichung selbst an die Fenster (`parts.ts`).
    */
   publication?: { progressOf(id: InteractionId): NextVersion | undefined }
+  /** Die Live-Freigaben einzelner Felder (Ticket 18), nur im Speicher; ohne gibt der Rahmen keine frei. */
+  live?: LiveGrants
 }
 
 /** Warum das Paket keinen Stand bekam, als Grund des Rahmens. */
@@ -131,6 +134,8 @@ export function createInteractionFrame(parts: FrameParts) {
   const drafts = createLocalDrafts((id) => controller.viewOf(id), now)
   /** Der lokale Lauf je Quiz (Ticket 28); er sendet nie. */
   const quizRuns = createQuizRuns(controller, now)
+  /** Markierungen und Live-Freigaben (Ticket 18); eine Freigabe liest nur den lokalen Entwurf dieser Fassung. */
+  const feedback = createFrameFeedback({ ...parts, now, guests, draftOf: (interaction) => drafts.current(interaction) })
 
   /** Beendet den Gast einer Frage; die Auswahl bleibt, solange ihre Fassung gilt. */
   function retire(id: InteractionId): Promise<void> {
@@ -182,7 +187,8 @@ export function createInteractionFrame(parts: FrameParts) {
       ...(viewer && view && { shownHere: view.owner.id === viewer.id }),
       ...(guest && { guestReady: guest.ready }),
       ...(guestEnded && (!viewer || view?.owner.id === viewer.id) && { guestEnded }),
-      ...(nextVersion && { nextVersion })
+      ...(nextVersion && { nextVersion }),
+      ...feedback.partOf(interaction)
     })
   }
 
@@ -537,6 +543,8 @@ export function createInteractionFrame(parts: FrameParts) {
     /** Aktion im Quiz (28) und Teilen eines Versuchs (29): nur aus dem Fenster und für die Fassung, die es zeigt. */
     ...quizRoutes(controller, quizRuns, now)({ claimBlock, shownTo, changed, itemAfter }),
     comment,
+    /** Markierungen, Live-Freigabe und Einfrieren zum Markieren (Ticket 18): wie eine Aktion nur aus dem Fenster. */
+    ...feedback.routes({ claimBlock, shownTo, itemAfter, changed }),
     confirmRequest,
     place,
     stop,
@@ -550,6 +558,7 @@ export function createInteractionFrame(parts: FrameParts) {
     },
     dispose(): void {
       stopChanges()
+      feedback.dispose()
       quizRuns.dispose()
       activity.dispose()
       views.dispose()

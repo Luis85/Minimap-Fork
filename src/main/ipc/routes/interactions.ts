@@ -84,6 +84,13 @@ export function routeInteractions(router: AppRouter, parts: InteractionRoutePart
       mine(sender, interactionId) ? frame.comment(sender, interactionId, comment) : refuse('unauthorized'),
     research: ({ interactionId, ...input }, sender) =>
       mine(sender, interactionId) ? frame.comment(sender, interactionId, input) : refuse('unauthorized'),
+    annotate: ({ interactionId, ...input }, sender) =>
+      mine(sender, interactionId) ? frame.annotate(sender, interactionId, input) : refuse('unauthorized'),
+    live: ({ interactionId, ...input }, sender) =>
+      mine(sender, interactionId) ? frame.release(sender, interactionId, input) : refuse('unauthorized'),
+    freezeGuest: ({ interactionId }, sender) =>
+      mine(sender, interactionId) ? frame.freezeGuest(sender, interactionId) : refuse('unauthorized'),
+    thawGuest: ({ interactionId }, sender) => frame.thawGuest(sender, interactionId),
     confirmRequest: ({ interactionId, ...confirm }, sender) =>
       mine(sender, interactionId) ? frame.confirmRequest(sender, interactionId, confirm) : refuse('unauthorized'),
     adoptionPreview: ({ interactionId, version }, sender) => {

@@ -7,6 +7,7 @@ import { interactionApi } from './interaction-api'
 import { interactionDatabase } from './interaction-database'
 import { interactionAccessMatrix } from './interaction-access-matrix'
 import { interactionChat } from './interaction-chat'
+import { interactionFeedback } from './interaction-feedback'
 import { interactionImpact } from './interaction-impact'
 import { interactionArchitecture } from './interaction-architecture'
 import { interactionC4Editor } from './interaction-c4-editor'
@@ -113,6 +114,8 @@ export const interactions = {
   deliveryPending: 'Zustellung ausstehend',
   backToDecisions: 'Zu den Entscheidungen',
   chat: interactionChat,
+  /** Markierungen, Live-Übertragung und Kommunikationsleiste (Ticket 18). */
+  feedback: interactionFeedback,
   /** Der Vergleich zweier Fassungen im Compose-Baum (Ticket 36). */
   compare: interactionCompare,
   /** Entscheidungsmatrix und Sammelreview (Ticket 44). */

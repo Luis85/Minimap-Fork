@@ -85,9 +85,11 @@ export const serverInstructions = (skill: boolean): string =>
  * 1.38: Beispiel und Fehlerfälle je Kurztyp in get_docs, `docs` in get_capabilities und Toolfehlern, knappe
  *   Werkzeugbeschreibung (agent-driven-interactions/46);
  * 1.39: update_interaction mit Teilersetzungen `sections`, Versionshistorie (agent-driven-interactions/17);
- * 1.41: architecture mit Fassungen aus dem C4-Editor des Nutzers (agent-driven-interactions/51).
+ * 1.41: architecture mit Fassungen aus dem C4-Editor des Nutzers (agent-driven-interactions/51);
+ * 1.42: get_state mit `live` für einzeln freigegebene Felder, Markierungen als feedback mit Anker
+ *   (agent-driven-interactions/18).
  */
-const SERVER_VERSION = '1.41.0'
+const SERVER_VERSION = '1.42.0'
 
 type Reply = { value: Record<string, unknown> } | Refusal
 const gone: Reply = refuse('unavailable')

@@ -17,6 +17,7 @@ import { askMessage, bindInChat, type ChatTarget } from '../../interactions/chat
 import { problemWordOf } from '../../interactions/frame-words'
 import { hasDraft } from '../../interactions/compose-view'
 import { useInteractionsStore } from '../../stores/interactions'
+import InteractionMarkers from './InteractionMarkers.vue'
 import InteractionStatus from './InteractionStatus.vue'
 import QuickBlock from './QuickBlock.vue'
 
@@ -63,14 +64,18 @@ function own(): void {
   })
 }
 
-function ask(): void {
+/**
+ * Eine Rückfrage zur Frage oder, mit `place`, zu einer Fundstelle (Ticket 18): ein eigenes Feld je Bezug, der
+ * Nachrichtenentwurf bleibt daneben. Hinaus gehen nur Name, ID, Fassung, Frage und Fundstelle.
+ */
+function ask(place?: string): void {
   const seen = target.value
   bridge?.begin({
     kind: 'ask',
-    key: `ask:${seen.interactionId}`,
-    subject: name.value,
+    key: place === undefined ? `ask:${seen.interactionId}` : `ask:${seen.interactionId}:${place}`,
+    subject: place === undefined ? name.value : `${name.value} · ${place}`,
     refusal: () => refusalOf('ask', seen),
-    released: (text) => askMessage(chat.value, current() ?? props.item, text)
+    released: (text) => askMessage(chat.value, current() ?? props.item, text, place)
   })
 }
 
@@ -121,6 +126,8 @@ onMounted(() => {
       </li>
     </ul>
     <p v-if="ownDraft" class="own" dir="auto">{{ chat.own }}: {{ ownDraft }}</p>
+    <!-- Dieselben Markierungen wie in der Großansicht, auch die verwaisten (Ticket 18). -->
+    <InteractionMarkers :item="item" :ask-refusal="askRefusal" @ask="ask" />
     <p v-if="problem" class="problem" role="alert">{{ problemWordOf(problem, words) }}</p>
     <p v-else-if="item.state === 'pending' && answerRefusal" class="refusal" role="status">{{ answerRefusal }}</p>
     <div class="actions">
@@ -159,7 +166,7 @@ onMounted(() => {
         class="button quiet small"
         :disabled="askRefusal !== undefined"
         :title="askRefusal"
-        @click="ask"
+        @click="ask()"
       >
         {{ chat.ask }}
       </button>

@@ -28,8 +28,9 @@ import { styleFrameSchema } from '../interactions/quick/style'
 import { grillingDraftSchema, grillingOpSchema } from '../interactions/quick/grilling-round'
 import { grillingFrameSchema } from '../interactions/quick/grilling-steps'
 import { INTERACTION_REASONS } from '../interactions/reasons'
+import { annotationAnchorSchema, annotationsSchema } from '../interactions/annotations'
 import { event, message, none, request, schemaOf } from './define'
-import { generation, rect } from './values'
+import { bytes, generation, rect } from './values'
 import { diffView } from './git'
 
 const text = (max: number) => v.pipe(v.string(), v.maxLength(max))
@@ -91,7 +92,9 @@ const item = schemaOf<FrameItem>()(
     pendingDelivery: v.exactOptional(v.picklist(['outstanding', 'offered', 'waiting'])),
     guestEnded: v.exactOptional(v.picklist(GUEST_ENDS)),
     nextVersion: v.exactOptional(v.picklist(NEXT_VERSION_STEPS)),
-    recheck: v.exactOptional(v.pipe(v.array(text(128)), v.maxLength(200)))
+    recheck: v.exactOptional(v.pipe(v.array(text(128)), v.maxLength(200))),
+    annotations: v.exactOptional(annotationsSchema),
+    live: v.exactOptional(v.pipe(v.array(text(128)), v.maxLength(200)))
   })
 )
 
@@ -341,6 +344,49 @@ export const interactions = {
       v.object({ ...refused.entries, path: v.exactOptional(v.string()) })
     ])
   }),
+  /**
+   * Eine Markierung mit Kommentar (Ticket 18) für die gezeigte Fassung: ergibt das Ereignis `feedback` mit dem Ort als
+   * Anker. Ein Ort, den die Fassung nicht hat, oder eine Stelle auf einem Baustein ist `invalid_input`. Dieselbe
+   * `eventId` sendet einmal.
+   */
+  annotate: request('interactions.annotate', {
+    in: v.object({
+      interactionId: interactionIdSchema,
+      version: counterSchema,
+      eventId: interactionEventIdSchema,
+      anchor: annotationAnchorSchema,
+      comment: v.pipe(v.string(), v.minLength(1), v.maxLength(OWN_ANSWER_MAX), v.regex(/\S/))
+    }),
+    out: v.union([item, refused])
+  }),
+  /**
+   * Die Felder der gezeigten Fassung, die der Agent live über get_state liest (Ticket 18); eine leere Liste beendet die
+   * Übertragung sofort. Ein Feld, das die Frage nicht freigeben kann, ist `invalid_input`, ein Quiz `unsupported`.
+   */
+  live: request('interactions.live', {
+    in: v.object({
+      interactionId: interactionIdSchema,
+      version: counterSchema,
+      fields: v.pipe(v.array(localIdSchema), v.maxLength(200))
+    }),
+    out: v.union([item, refused])
+  }),
+  /**
+   * Friert die Custom-Seite dieses Fensters zum Markieren ein (Ticket 18): ihr Bild und die Größe des sichtbaren
+   * Ausschnitts; die Seite ist danach verborgen und bekommt keine Eingabe, bis `thawGuest` sie wieder zeigt.
+   */
+  freezeGuest: request('interactions.freeze-guest', {
+    in: target,
+    out: v.union([
+      v.object({
+        jpeg: bytes,
+        viewport: v.object({ width: v.pipe(v.number(), v.minValue(0)), height: v.pipe(v.number(), v.minValue(0)) })
+      }),
+      refused
+    ]),
+    reads: true
+  }),
+  thawGuest: message('interactions.thaw-guest', { in: target, reads: true }),
   /** Eine Frage hat sich geändert: Auswahl, Antwort, Fassung oder Zustellung. Ohne Pfad: Jedes Fenster liest seine Fragen neu. */
   changed: event('interactions.changed', v.object({}))
 }

@@ -17,8 +17,10 @@ import {
   createFileGrants,
   createGuestCopies,
   createInteractionFrame,
+  createLiveGrants,
   createNetworkGrants,
   type InteractionFrame,
+  type LiveGrants,
   type NetworkGrants
 } from '../../../interaction-frame'
 import {
@@ -30,6 +32,7 @@ import {
   repeatsInController,
   createCatalog,
   createDocs,
+  createLiveState,
   createStoredController,
   environmentOfRun,
   type Publication,
@@ -163,6 +166,8 @@ export function composeInteractions(
     packages && createPublication({ controller, drafts: packages, repeats: repeatsInController(controller) })
   const settings = createInteractionSettings(appData, log, platform, globalDefault)
   const host = parts.interactionsTool?.(appFiles)
+  // Live-Freigaben einzelner Felder nur im Speicher (Ticket 18): get_state liest sie, der Rahmen setzt sie.
+  const live = createLiveGrants()
   // Endet die Erweiterung, verliert jeder Lauf seinen Grant (`dispose`).
   const gateway = own(
     createInteractionGateway({
@@ -172,7 +177,11 @@ export function composeInteractions(
       canonical: (path) => parts.canonicalPath(path),
       // Doku (Ticket 14) und Katalog (Ticket 13) stehen vorn; Custom-Seiten gehen erst durch die
       // Veröffentlichungsprüfung (Ticket 12).
-      controller: createDocs({ controller: createCatalog({ controller: publication ?? controller }) })
+      controller: createLiveState({
+        controller: createDocs({ controller: createCatalog({ controller: publication ?? controller }) }),
+        live,
+        interactionOf: (id) => controller.book().interactions[id]
+      })
     })
   )
   const launch =
@@ -207,7 +216,8 @@ export function composeInteractions(
       networkGrants,
       scopeOf,
       broadcast,
-      publication
+      publication,
+      live
     })
   }
   return { controller, gateway, launch, frame, settings, fileGrants, networkGrants, publication }
@@ -227,6 +237,8 @@ interface FrameSources {
   publication?: Publication | undefined
   /** Freigaben und Antworten der Netzaufrufe (Ticket 35). */
   networkGrants?: NetworkGrants | undefined
+  /** Die Live-Freigaben einzelner Felder (Ticket 18). */
+  live?: LiveGrants | undefined
 }
 
 type GuestProvision = Pick<NonNullable<FrameSources['copies']>, 'provide' | 'released'>
@@ -253,7 +265,8 @@ export const CHANGE_BATCH_MS = 100
  * selbst, und kein Fenster erfährt, welche andere Umgebung sich änderte.
  */
 function composeInteractionFrame(sources: FrameSources): InteractionFrame {
-  const { parts, controller, log, scopeOf, own, broadcast, packages, copies, networkGrants, publication } = sources
+  const { parts, controller, log, scopeOf, own, broadcast, packages, copies, networkGrants, publication, live } =
+    sources
   // Vorschläge kommen erst, wenn ein Gast lädt, also nach dem Anlegen des Rahmens.
   const host: BrowserHost | undefined = parts.interactionGuests?.(
     log,
@@ -280,6 +293,7 @@ function composeInteractionFrame(sources: FrameSources): InteractionFrame {
       ...(packages && { packages }),
       ...(files && { files }),
       ...(publication && { publication }),
+      ...(live && { live }),
       newInstance: () => fresh('g'),
       opened: track
     })

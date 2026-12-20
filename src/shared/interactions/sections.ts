@@ -35,6 +35,9 @@ function countSections(value: unknown, counts = new Map<string, number>()): Map<
   return counts
 }
 
+/** Ob `id` genau einen Abschnitt im Inhalt nennt (Markierungen, Ticket 18): dieselbe Adressierung wie beim Ersetzen. */
+export const hasSection = (content: unknown, id: string): boolean => countSections(content).get(id) === 1
+
 /** Der Wert mit dem Abschnitt `id` durch `next` ersetzt. */
 function replaced(value: unknown, id: string, next: Record<string, unknown>): unknown {
   if (Array.isArray(value)) return value.map((item) => replaced(item, id, next))

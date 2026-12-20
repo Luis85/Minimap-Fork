@@ -1,16 +1,18 @@
-import { computed, nextTick, provide, type Ref } from 'vue'
+import { computed, nextTick, onScopeDispose, provide, type Ref } from 'vue'
 import type { SessionId } from '../../../shared/brands'
 import type { SessionStatus } from '../../../shared/session'
 import type { NativeRow } from '../sessions/native-timeline'
 import { chatState } from '../sessions/composer-intent'
+import { useChatChannelsStore } from '../stores/chat-channels'
 import { useComposerIntentStore } from '../stores/composer-intent'
 import { usePluginSlotsStore } from '../stores/plugin-slots'
 import { chatBridgeKey } from './use-chat-bridge'
 
 /**
  * Die Brücke des nativen Chats zu den Teilen aus Erweiterungen (native-agent-sessions/47): Stand der Session, Absicht
- * im Composer und Gesprächsbeitrag ohne den Entwurf. Dazu die IDs der Interaktionsblöcke im Verlauf, damit jede
- * Interaktion einmal erscheint, und das Verlassen einer Absicht mit dem Fokus zurück im Nachrichtenfeld.
+ * im Composer und Gesprächsbeitrag ohne den Entwurf, auch für die Kommunikationsleiste (Ticket 18). Dazu die IDs der
+ * Interaktionsblöcke im Verlauf, damit jede Interaktion einmal erscheint, und das Verlassen einer Absicht mit dem
+ * Fokus zurück im Nachrichtenfeld.
  */
 export function useChatIntent(
   sessionId: SessionId,
@@ -34,12 +36,15 @@ export function useChatIntent(
       busy: parts.busy.value
     })
   )
-  provide(chatBridgeKey, {
+  const bridge = {
     sessionId,
     state,
-    begin: (intent) => intents.begin(sessionId, intent),
+    begin: (intent: Parameters<typeof intents.begin>[1]) => intents.begin(sessionId, intent),
     sendText: parts.sendText
-  })
+  }
+  provide(chatBridgeKey, bridge)
+  // Derselbe Kanal für die Kommunikationsleiste der Großansicht (Ticket 18), solange dieser Chat steht.
+  onScopeDispose(useChatChannelsStore().register(sessionId, bridge))
   const intentOpen = computed(() => !!intents.open[sessionId])
   const anchored = computed(() =>
     parts.rows.flatMap((row) =>
