@@ -250,6 +250,29 @@ describe('Warten auf eine benannte Entscheidung', () => {
     expect(ran).toContain('next')
   })
 
+  it('lässt eine schon geltende Freigabe einen weiteren Lauf nicht freigeben, erst eine neue Antwort', async () => {
+    const { monitor, decisions, ran, start, list } = setup()
+    const { runId: first } = await start()
+    const gateOf = (runId: string) =>
+      list()
+        .find((item) => item.run.runId === runId)
+        ?.run.checkpoints.at(-1)
+        ?.state.pending.find((p) => p.nodeId === 'gate')
+    await vi.waitFor(() => expect(gateOf(first)?.status).toBe('waiting'))
+    decisions.answer('yes')
+    await monitor.tick()
+    await vi.waitFor(() => expect(ran.filter((id) => id === 'next')).toHaveLength(1))
+    // Zweiter Lauf mit derselben festen ID: Die alte Freigabe ist verbraucht.
+    const { runId: second } = await start()
+    await vi.waitFor(() => expect(gateOf(second)?.status).toBe('waiting'))
+    for (let i = 0; i < 3; i++) await monitor.tick()
+    expect(gateOf(second)?.status).toBe('waiting')
+    expect(ran.filter((id) => id === 'next')).toHaveLength(1)
+    decisions.correct('yes')
+    await monitor.tick()
+    await vi.waitFor(() => expect(ran.filter((id) => id === 'next')).toHaveLength(2))
+  })
+
   it('löst die Interaktions-ID aus einem Wert eines früheren Schritts auf', async () => {
     const { decisions, monitor, ran, start, gatePending, last } = setup(
       { ...gate, interactionId: '{{prep.id}}' },

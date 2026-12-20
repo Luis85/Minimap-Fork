@@ -13,6 +13,7 @@
  */
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../../shared/brands'
+import { unspent } from '../../../shared/interactions/decision-release'
 import { templateReferences } from '../../../shared/workflows/bindings'
 import type { RunControl } from '../../../shared/contract/workflow-runs'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
@@ -28,7 +29,12 @@ const ID_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,63}$/
 const marker = v.pipe(
   v.string(),
   v.parseJson(),
-  v.strictObject({ decision: v.literal(true), interactionId: v.pipe(v.string(), v.regex(ID_PATTERN)) })
+  v.strictObject({
+    decision: v.literal(true),
+    interactionId: v.pipe(v.string(), v.regex(ID_PATTERN)),
+    // Die Freigabe, die schon galt, als der Schritt zu warten begann: Sie gibt ihn nicht frei (Schleife, neuer Lauf).
+    spent: v.optional(v.pipe(v.string(), v.regex(ID_PATTERN)))
+  })
 )
 type Marker = v.InferOutput<typeof marker>
 const RELEASED = 'released'
@@ -61,6 +67,12 @@ function interactionIdOf(wait: DecisionWait, run: WorkflowRun): string | undefin
 
 const asId = (value: unknown) => (typeof value === 'string' && ID_PATTERN.test(value) ? value : undefined)
 
+/** Das Urteil für diesen Aufruf: Eine beim Fragen schon geltende Freigabe zählt nicht. */
+async function verdictFor(port: WorkflowDecisions, environment: AbsolutePath, asked: Marker, wait: DecisionWait) {
+  const verdict = await port.verdict(environment, asked.interactionId, releaseOf(wait))
+  return unspent(verdict, asked.spent ? [asked.spent] : [])
+}
+
 function markerOf(questionId: string | undefined): Marker | undefined {
   const parsed = v.safeParse(marker, questionId)
   return parsed.success ? parsed.output : undefined
@@ -77,12 +89,14 @@ export function decisionExecutor(decisions: DecisionSource): WorkflowExecutor {
         const asked = markerOf(questionId)
         if (!asked || command.answer !== RELEASED) return { value: { kind: 'reject' } }
         // Erneut lesen: Zwischen Abgleich und Ausführung kann eine Korrektur oder ein Ablauf liegen.
-        const verdict = await port.verdict(environment, asked.interactionId, releaseOf(wait))
+        const verdict = await verdictFor(port, environment, asked, wait)
         return { value: { kind: verdict.kind === 'released' ? 'complete' : 'reject' } }
       }
       const interactionId = interactionIdOf(wait, run)
       if (!interactionId) return { value: { kind: 'fail' } }
-      return { value: { kind: 'ask', questionId: JSON.stringify({ decision: true, interactionId }) } }
+      const before = await port.verdict(environment, interactionId, releaseOf(wait))
+      const spent = before.kind === 'released' ? { spent: before.eventId } : {}
+      return { value: { kind: 'ask', questionId: JSON.stringify({ decision: true, interactionId, ...spent }) } }
     }
   }
 }
@@ -138,7 +152,7 @@ export async function resumeDecisions(
   for (const pending of last.state.pending) {
     const gate = gateOf(run, pending)
     if (!gate) continue
-    const verdict = await port.verdict(environment, gate.asked.interactionId, releaseOf(gate.wait))
+    const verdict = await verdictFor(port, environment, gate.asked, gate.wait)
     if (verdict.kind === 'open') continue
     accept(runs.apply(stepFor(pending, verdict.kind === 'released'), last.sequence), page)
     // Der nächste Takt liest den neuen Prüfpunkt, bevor ein weiterer Zweig antwortet.
