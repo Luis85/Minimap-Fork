@@ -191,6 +191,29 @@ try {
         }
       },
       /** Gast selbst aufnehmen und in die Fensteraufnahme setzen (Bitmap kopieren). */
+      /** Fenster und Gast getrennt aufnehmen (mit Zeitgrenze) und je die Marke prüfen. */
+      async probeComposed({ pageColor, guestColor }) {
+        const [base, guest] = await Promise.all([
+          withTimeout(win.webContents.capturePage(), 5000),
+          withTimeout(view.webContents.capturePage(), 5000)
+        ])
+        const judge = (image, x, y, color, cssW) => {
+          if (image === 'hung') return 'hängt'
+          if (image.isEmpty()) return 'leer'
+          const { width } = pngSize(image.toPNG())
+          const scale = width / cssW
+          return near(pixel(image.toBitmap(), width, x * scale, y * scale), color) ? 'frisch' : 'alt'
+        }
+        const visibility = await withTimeout(
+          win.webContents.executeJavaScript('document.visibilityState'),
+          2000
+        )
+        return {
+          window: judge(base, 230, 230, pageColor, cssWidth),
+          guest: judge(guest, 200, 150, guestColor, bounds.width),
+          visibility
+        }
+      },
       async composed() {
         const t0 = performance.now()
         const [base, guest] = await Promise.all([win.webContents.capturePage(), view.webContents.capturePage()])
@@ -245,6 +268,27 @@ try {
     const res = await app.evaluate((_e, arg) => globalThis.__aufnahme.probe(arg), { pageColor, guestColor, options })
     return { label, ...res }
   }
+  const composedStates = (result.composedStates = [])
+  async function probeComposed(label) {
+    const pageColor = colors[tick % colors.length]
+    const guestColor = colors[(tick + 3) % colors.length]
+    tick++
+    await app.evaluate(
+      async (_e, { pageColor, guestColor }) => {
+        const a = globalThis.__aufnahme
+        await a.withTimeout(a.win.webContents.executeJavaScript(
+          `document.getElementById('aufnahme-marke').style.background='rgb(${pageColor.join(',')})'`
+        ), 2000)
+        await a.withTimeout(a.view.webContents.executeJavaScript(
+          `document.getElementById('m').style.background='rgb(${guestColor.join(',')})'`
+        ), 2000)
+      },
+      { pageColor, guestColor }
+    )
+    await pause(400)
+    const res = await app.evaluate((_e, arg) => globalThis.__aufnahme.probeComposed(arg), { pageColor, guestColor })
+    composedStates.push({ label, ...res })
+  }
   const states = (result.states = [])
   const variants = async (label) => {
     states.push(await probe(label))
@@ -252,6 +296,7 @@ try {
   }
 
   await variants('sichtbar, vorn')
+  await probeComposed('sichtbar')
   if (flags.samples) await saveSample('sichtbar')
 
   // Verdeckt: eigenes Fenster immer im Vordergrund über dem App-Fenster.
@@ -263,6 +308,7 @@ try {
   })
   await pause(3000)
   await variants('verdeckt (3 s)')
+  await probeComposed('verdeckt')
   await app.evaluate(() => {
     const a = globalThis.__aufnahme
     a.cover.destroy()
@@ -275,6 +321,7 @@ try {
   await app.evaluate(() => globalThis.__aufnahme.win.minimize())
   await pause(3000)
   await variants('minimiert (3 s)')
+  await probeComposed('minimiert')
   if (flags.samples) await saveSample('minimiert')
   await app.evaluate(() => {
     globalThis.__aufnahme.win.webContents.setBackgroundThrottling(false)
@@ -292,8 +339,12 @@ try {
   await app.evaluate(() => globalThis.__aufnahme.win.hide())
   await pause(3000)
   await variants('im Tray (hide, 3 s)')
+  await probeComposed('im Tray')
   await app.evaluate(() => globalThis.__aufnahme.win.webContents.setBackgroundThrottling(false))
   await variants('im Tray, Drosselung aus')
+  await probeComposed('im Tray, Drosselung aus nur Fenster')
+  await app.evaluate(() => globalThis.__aufnahme.view.webContents.setBackgroundThrottling(false))
+  await probeComposed('im Tray, Drosselung aus Fenster und Gast')
   await pause(10000)
   await variants('im Tray, Drosselung aus, 13 s')
   await app.evaluate(() => {
