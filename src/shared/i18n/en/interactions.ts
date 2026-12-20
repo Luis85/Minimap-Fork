@@ -15,6 +15,7 @@ import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
 import { interactionGrilling } from './interaction-grilling'
 import { interactionAdoption } from './interaction-adoption'
+import { interactionVersions } from './interaction-versions'
 import { interactionTemplates } from './interaction-templates'
 
 export const interactions: InteractionMessages = {
@@ -100,6 +101,8 @@ export const interactions: InteractionMessages = {
   style: interactionStyle,
   grilling: interactionGrilling,
   adoption: interactionAdoption,
+  /** Versionshistorie und erneute Prüfung (Ticket 17). */
+  versions: interactionVersions,
   templates: interactionTemplates,
   architecture: interactionArchitecture,
   /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */

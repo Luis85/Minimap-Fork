@@ -28,15 +28,14 @@ import type { Refused } from '../../shared/file-problem'
 import type { BrowserReason } from '../../shared/browser'
 import { optionOfProposal, pageOf, pageSourceOf } from '../../shared/interactions/custom-page'
 import { frameQuestionOf, selectable, type FrameSelection } from '../../shared/interactions/frame-question'
-import { createLocalDrafts } from './local-drafts'
+import { createLocalDrafts, draftParts } from './local-drafts'
 import { createQuizRuns, quizRoutes } from './quiz-shares'
-import { quickFrameSubmission } from '../../shared/interactions/quick/submission'
+import { frameSubmission } from '../../shared/interactions/frame-send'
 import { commentSubmission, type FrameComment } from '../../shared/interactions/quick/compose-comment'
 import { researchSubmission, type FrameResearch } from '../../shared/interactions/quick/grilling-research'
 import {
   draftView,
   frameItemOf,
-  submissionOf,
   type FrameItem,
   type FrameSend,
   type GuestRequest
@@ -176,8 +175,7 @@ export function createInteractionFrame(parts: FrameParts) {
     const draft = drafts.current(interaction)
     return frameItemOf(interaction, draft?.optionId, {
       ...quizRuns.partOf(interaction),
-      ...(draft?.values && { values: draft.values }),
-      ...(draft?.round && { round: draft.round }),
+      ...draftParts(draft),
       ...(changedAt !== undefined && { changedAt }),
       ...(pendingDelivery && { pendingDelivery }),
       ...(proposal && { proposal }),
@@ -413,12 +411,8 @@ export function createInteractionFrame(parts: FrameParts) {
     const interaction = shownTo(owner, id, action.version)
     if ('reason' in interaction) return interaction
     views.flush(id)
-    const draft = drafts.current(interaction)
-    // Ein Baustein sendet über den Rückweg seines Kurztyps (`answer` des Verzeichnisses, eigenes Nutzschema).
-    const quick = frameQuestionOf(interaction)?.block !== undefined
-    const raw = quick
-      ? quickFrameSubmission(interaction, action, draft)
-      : submissionOf(interaction, action, draft?.optionId)
+    // Ein Baustein sendet über den Rückweg seines Kurztyps; ein Wert zur erneuten Prüfung sperrt (Ticket 17).
+    const raw = frameSubmission(interaction, action, drafts.current(interaction))
     return 'submission' in raw ? submitted(owner, id, raw.submission) : raw
   }
 
@@ -498,8 +492,8 @@ export function createInteractionFrame(parts: FrameParts) {
     await Promise.all(own.map(retire))
   }
 
-  const stopChanges = controller.onChange((interaction) => {
-    drafts.settle(interaction.id, interaction.version)
+  const stopChanges = controller.onChange((interaction, before) => {
+    if (drafts.settle(interaction, before)) views.changed(interaction.id)
     const request = requests.get(interaction.id)
     if (request && request.version !== interaction.version) requests.delete(interaction.id)
     states.settle(interaction.id, interaction.version)

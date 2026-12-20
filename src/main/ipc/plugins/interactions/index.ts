@@ -19,6 +19,7 @@ import type { WindowRegistry } from '../../../ports/window-registry'
 import type { EnvironmentOpener } from '../../../environment'
 import { interactionAccessOf } from '../../../interaction-mcp'
 import { createDocumentAdoption } from '../../../interaction-frame/document-adoption'
+import { createVersionHistory } from '../../../interaction-frame/version-history'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { Settings } from '../../../settings'
 import { routeInteractionAccess } from '../../routes/interaction-access'
@@ -73,7 +74,9 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
     files: parts.files,
     words: () => messages().interactions.adoption.record
   })
-  return { ...core, frame, access, adoption }
+  // Versionshistorie (Ticket 17): Liste und Vergleich lesen, Wiederherstellen schreibt über den Controller.
+  const history = createVersionHistory(core.controller)
+  return { ...core, frame, access, adoption, history }
 }
 
 export const interactionsMain = defineMainPlugin(interactionsPlugin, {
@@ -83,6 +86,7 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
       ...parts,
       interactionFrame: provided.frame,
       adoption: provided.adoption,
+      history: provided.history,
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionAccess: routeInteractionAccess(router, {

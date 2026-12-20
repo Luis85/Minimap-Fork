@@ -52,7 +52,7 @@ const DESCRIPTIONS: Readonly<Record<InteractionTool, string>> = {
   get_capabilities: 'Purposes, modes, levels, limits and tools this Minimap supports. Call once before the first page.',
   create_interaction: createDescription(),
   update_interaction:
-    'Publish a new full content version of your interaction, based on the version you showed (baseVersion). A changed version needs a new confirmation.',
+    'Publish a new version of your interaction, based on the version you showed (baseVersion): either a full content, or sections:[{sectionId,content}] to replace only objects with that unique id (a leaf, step, option or data node) and keep the rest; the result is checked like a full content. The user keeps inputs the new version still accepts; changed parts are marked for review. A changed version needs a new confirmation. The user can restore an earlier version as a new one; then your baseVersion is stale (conflict) and get_state shows the current version.',
   wait_for_response:
     'Wait up to waitMs (at most 30000) for the next released event after afterSequence. Returns the event, or pending with an unchanged cursor. pending does not end the question. Reading confirms nothing: after you processed the event, call get_response with ackThrough set to its sequence, or the user keeps seeing the answer as not delivered.',
   get_response:

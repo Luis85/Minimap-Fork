@@ -333,6 +333,11 @@ export const useInteractionsStore = defineStore('interactions', () => {
     return api.interactions.adopt({ interactionId: item.interactionId, version: item.version, fileVersion })
   }
 
+  /** Öffnet eine frühere Fassung als neuen Stand (Ticket 17); geprüft gegen die gezeigte Version. */
+  function restoreVersion(item: FrameItem, version: number) {
+    return api.interactions.restoreVersion({ interactionId: item.interactionId, version, expected: item.version })
+  }
+
   /** Der gezeigte Schritt je Schrittknoten (`stepKey`); übersteht den Wechsel der Frage wie der eigene Entwurf. */
   const steps = ref<Record<string, number>>({})
   function showStep(key: string, index: number): void {
@@ -377,6 +382,7 @@ export const useInteractionsStore = defineStore('interactions', () => {
     comment,
     research,
     adopt,
+    restoreVersion,
     forget
   }
 })

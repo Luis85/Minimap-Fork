@@ -91,6 +91,7 @@ state pending means the user has not answered yet: call wait_for_response with t
 After you processed an event, call get_response with ackThrough set to its sequence. Reading alone confirms nothing.
 Errors are tool errors {reason,path,rule?,docs?}; fix the field under path (docs names the part of get_docs that describes it) and call again with the same requestKey.
 Other types: get_docs {"path":"quick/<type>"} gives the schema, a copyable call, the payload and typical errors. A type missing from get_capabilities, or no Minimap server at all, means: ask in the conversation as text.
+To change part of a page, call update_interaction with baseVersion and sections:[{sectionId,content}]: each replaces the object with that unique id and keeps the rest; the user keeps inputs the new version still accepts, changed parts are marked for review. A stale baseVersion is conflict: read get_state first.
 More: get_docs {"path":"events"}, {"path":"components"}, {"path":"examples"}, {"path":"security"}, {"path":"skill"}.`
 
 export const EVENTS = `Every event has contract, interactionId, version (the content version the user saw), sequence, eventId, kind and payload.

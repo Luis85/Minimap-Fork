@@ -28,6 +28,7 @@ import { resolveFraming, type Level, type Purpose, type WaitMode } from './purpo
 import { breach, closeReasonSchema, inputBreach, refuse, type Refusal } from './reasons'
 import { quickTitleOf, readQuickContent } from './quick/read'
 import type { StoredRequestKey } from './request-keys'
+import { applySections, sectionsSchema, type SectionReplacement } from './sections'
 
 export const INTERACTION_STATES = ['pending', 'published', 'answered', 'declined', 'expired', 'closed'] as const
 export type InteractionState = (typeof INTERACTION_STATES)[number]
@@ -81,6 +82,8 @@ export interface Interaction {
   handedOverAt?: number
   /** Die gemerkten requestKeys dieser Interaktion; mit ihr gespeichert, damit sie einen Neustart überdauern. */
   requestKeys?: readonly StoredRequestKey[]
+  /** Die gezeigte Fassung stellt diese frühere wieder her (Ticket 17, Q34); fehlt bei einer Fassung des Agenten. */
+  restoredFrom?: number
 }
 
 const contentSchema = v.looseObject({ type: localIdSchema })
@@ -271,20 +274,26 @@ export const reviseInputSchema = v.strictObject({
   requestKey: requestKeySchema,
   interactionId: interactionIdSchema,
   baseVersion: counterSchema,
-  content: v.unknown(),
+  /** Der ganze neue Inhalt; oder statt seiner `sections` (Ticket 17), nie beide. */
+  content: v.optional(v.unknown()),
+  sections: v.optional(sectionsSchema),
   title: v.optional(filledText(200)),
   mainAction: v.optional(mainActionSchema),
   schema: v.optional(v.unknown())
 })
 
-/** Eine neue Inhaltsfassung, geprüft wie bei der Anlage (update_interaction mit vollständigem Inhalt). */
+/**
+ * Eine neue Inhaltsfassung (update_interaction): ein vollständiger Inhalt, geprüft wie bei der Anlage, oder
+ * Teilersetzungen über Abschnitts-IDs (Ticket 17, `sections.ts`), die erst am Inhalt der gezeigten Fassung entstehen.
+ */
 interface RevisionRequest {
   requestKey: RequestKey
   interactionId: InteractionId
   baseVersion: number
   title?: string
   mainAction?: string
-  content: Content
+  content?: Content
+  sections?: SectionReplacement[]
   schema?: AnswerSchema
 }
 
@@ -294,8 +303,10 @@ export function readRevisionRequest(
 ): RevisionRequest | Refusal<'invalid_input' | 'unsupported' | 'limit_exceeded'> {
   const frame = v.safeParse(reviseInputSchema, raw)
   if (!frame.success) return inputBreach(frame.issues)
-  const { requestKey, interactionId, baseVersion, title, mainAction } = frame.output
-  const read = readContent(frame.output.content)
+  const { requestKey, interactionId, baseVersion, title, mainAction, sections } = frame.output
+  // Genau eines von beiden: ein ganzer Inhalt oder Teilersetzungen.
+  if (sections && frame.output.content !== undefined) return breach('/sections', 'unknown_field')
+  const read = sections ? { content: undefined } : readContent(frame.output.content)
   if (!('content' in read)) return read
   const { content } = read
   const schema = optionalSchema(frame.output.schema)
@@ -306,9 +317,26 @@ export function readRevisionRequest(
     baseVersion,
     ...(title !== undefined && { title }),
     ...(mainAction !== undefined && { mainAction }),
-    content,
+    ...(content && { content }),
+    ...(sections && { sections }),
     ...(schema && { schema })
   }
+}
+
+/**
+ * Der Inhalt der neuen Fassung: der ganze aus dem Aufruf oder die Teilersetzungen am Inhalt der gezeigten, danach
+ * geprüft wie ein ganzer. Eine veraltete Basis ist zuerst `conflict`; die Teilersetzung einer Custom-Seite ist
+ * `unsupported` (ihr Paket gehört zur Fassung, Ticket 12).
+ */
+export function revisedContent(
+  interaction: Interaction,
+  request: Pick<RevisionRequest, 'baseVersion' | 'content' | 'sections'>
+): { content: Content } | Refusal<'invalid_input' | 'unsupported' | 'limit_exceeded' | 'conflict'> {
+  if (request.content) return { content: request.content }
+  if (request.baseVersion !== interaction.version) return refuse('conflict', '/baseVersion')
+  if (interaction.content.type === 'custom') return refuse('unsupported', '/sections')
+  const applied = applySections(interaction.content, request.sections ?? [])
+  return 'content' in applied ? readContent(applied.content) : applied
 }
 
 /**
@@ -320,13 +348,13 @@ export function readRevisionRequest(
  */
 export function reviseInteraction(
   interaction: Interaction,
-  revision: Pick<RevisionRequest, 'baseVersion' | 'title' | 'mainAction' | 'content' | 'schema'>,
+  revision: Pick<RevisionRequest, 'baseVersion' | 'title' | 'mainAction' | 'schema'> & { content: Content },
   now: number
 ): Interaction | Refusal<'conflict' | 'closed' | 'expired'> {
   const final = finalReason(interaction, now)
   if (final) return final
   if (revision.baseVersion !== interaction.version) return refuse('conflict', '/baseVersion')
-  const { title: _title, schema: _schema, mainAction: _mainAction, ...kept } = interaction
+  const { title: _title, schema: _schema, mainAction: _mainAction, restoredFrom: _restored, ...kept } = interaction
   // Ein Titel, den der Inhalt ergänzt hatte (Kurzformat), folgt dem neuen Inhalt.
   const derived = interaction.title !== undefined && interaction.title === quickTitleOf(interaction.content)
   const title = revision.title ?? (derived ? quickTitleOf(revision.content) : interaction.title)

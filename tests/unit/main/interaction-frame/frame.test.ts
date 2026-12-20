@@ -97,7 +97,7 @@ describe('Lokale Auswahl', () => {
     expect(memory.store.pending(ENV)).toEqual([])
   })
 
-  it('verwirft Gast und Auswahl der alten Fassung bei einer neuen Fassung', async () => {
+  it('verwirft den Gast der alten Fassung; die Auswahl wandert mit (Ticket 17)', async () => {
     const { frame, host, tool, id } = await setup()
     const old = await openIn(frame, 1, id)
     frame.propose(old, pick('top'))
@@ -106,10 +106,10 @@ describe('Lokale Auswahl', () => {
       input: { requestKey: 'k2', interactionId: 'i1', baseVersion: 1, content }
     })
     expect(host.tabs()).toEqual([])
-    expect(frame.items(ENV)[0]).toMatchObject({ version: 2 })
-    expect(frame.items(ENV)[0]?.draft).toBeUndefined()
-    frame.propose(old, pick('top'))
-    expect(frame.items(ENV)[0]?.draft).toBeUndefined()
+    expect(frame.items(ENV)[0]).toMatchObject({ version: 2, draft: 'top' })
+    // Der Gast der alten Fassung schlägt nichts mehr vor.
+    frame.propose(old, pick('side'))
+    expect(frame.items(ENV)[0]?.draft).toBe('top')
     // Die Ansicht der alten Fassung bestätigt nichts mehr.
     expect(frame.send(win(1), id, { action: 'decline', version: 1, eventId: eid('d1') })).toEqual({
       reason: 'conflict'

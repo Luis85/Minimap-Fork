@@ -9,6 +9,9 @@
  * `.corrupt-<Zeit>`; der neue Inhalt nennt dann den Verlust (`fileLosses`).
  * Lesen ändert nichts: Isoliert wird erst beim nächsten Schreiben.
  *
+ * Je Interaktion merkt der Speicher ihre Fassungen (Ticket 17, `versions.ts`); eine Datei des Formats 1
+ * liest er weiter und schreibt sie beim nächsten Schreiben als Format 2 (`interaction-records.ts`).
+ *
  * Eine Umgebung findet ihren Eintrag auch in anderer Schreibung desselben
  * Ordners (`sameEnvironment`, im Zusammenbau `sameFolder` wie im Fenster);
  * geschrieben wird dann unter dem vorhandenen Schlüssel, nie unter einem zweiten.
@@ -20,6 +23,7 @@ import { readCheckpointView, readStoredInteraction } from '../../../shared/inter
 import { acknowledge } from '../../../shared/interactions/delivery'
 import type { InteractionEvent } from '../../../shared/interactions/events'
 import type { Interaction } from '../../../shared/interactions/interaction'
+import { withVersion } from '../../../shared/interactions/versions'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type {
   AnswerWrite,
@@ -88,7 +92,8 @@ function saveStep(state: EnvironmentState, write: CheckpointWrite, at: number): 
   // Nur die Ansicht oder die Bestätigung geändert: Der Stand derselben Revision wird ersetzt.
   const same = record !== undefined && entry.interaction.revision === write.base
   const revisions = [...(same ? record.revisions.slice(0, -1) : (record?.revisions ?? [])), revision]
-  const next = withRecord(state, entry.interaction.id, { revisions, outbox: record?.outbox ?? [] })
+  const versions = withVersion(record?.versions ?? [], entry.interaction, at)
+  const next = withRecord(state, entry.interaction.id, { revisions, versions, outbox: record?.outbox ?? [] })
   return { result: { savedAt: at }, next }
 }
 
@@ -117,7 +122,9 @@ function commitStep(
     storedAt: at
   }
   const revisions = [...(checked.record?.revisions ?? []), { ...entry, savedAt: at }]
-  const next = withRecord(state, entry.interaction.id, { revisions, outbox: [...(checked.record?.outbox ?? []), job] })
+  const versions = withVersion(checked.record?.versions ?? [], entry.interaction, at)
+  const outbox = [...(checked.record?.outbox ?? []), job]
+  const next = withRecord(state, entry.interaction.id, { revisions, versions, outbox })
   return { result: { job, repeated: false }, next }
 }
 
@@ -149,7 +156,7 @@ function acknowledgeStep(
   if (delivered.length === 0 && acked === latest.interaction) return { result: { delivered, interaction: acked } }
   const outbox = record.outbox.map((job) => delivered.find((done) => done.eventId === job.eventId) ?? job)
   const revisions = [...record.revisions.slice(0, -1), { ...latest, interaction: acked }]
-  return { result: { delivered, interaction: acked }, next: withRecord(state, id, { revisions, outbox }) }
+  return { result: { delivered, interaction: acked }, next: withRecord(state, id, { ...record, revisions, outbox }) }
 }
 
 export function createInteractionStore(
@@ -224,6 +231,11 @@ export function createInteractionStore(
       if (!latest) return refuse('missing')
       const losses = lossesOf(found.document, found.state).filter(({ key }) => key === id || key === '')
       return { ...latest, losses }
+    },
+    versions(environment, id) {
+      const found = read(environment)
+      if ('reason' in found) return found
+      return found.state.records.get(id)?.versions ?? refuse('missing')
     },
     pending(environment) {
       const found = read(environment)

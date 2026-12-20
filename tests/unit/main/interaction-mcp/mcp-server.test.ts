@@ -35,6 +35,19 @@ describe('Werkzeuge über stdio', () => {
     expect(create.inputSchema.required).toEqual(['requestKey', 'content'])
   })
 
+  it('nimmt Teilersetzungen in update_interaction an; content ist dort nicht mehr Pflicht (Ticket 17)', async () => {
+    const agent = await harness.agent()
+    const { tools } = await agent.client.listTools()
+    const update = tools.find((tool) => tool.name === 'update_interaction')!
+    expect(update.inputSchema.required).not.toContain('content')
+    expect(update.inputSchema.properties?.['sections']).toMatchObject({ type: 'array' })
+    const created = await agent.call('create_interaction', choice('nav-1'))
+    const sections = [{ sectionId: 'top', content: { label: 'Oben' } }]
+    const args = { requestKey: 'nav-2', interactionId: created.structured['interactionId'], baseVersion: 1, sections }
+    expect((await agent.call('update_interaction', args)).isError).toBe(false)
+    expect(fake.calls.at(-1)?.request).toMatchObject({ tool: 'update_interaction', input: { sections } })
+  })
+
   it('ruft jedes Werkzeug am Test-Controller auf; Ergebnis als structuredContent und gleicher JSON-Text', async () => {
     const agent = await harness.agent()
     const created = await agent.call('create_interaction', choice('nav-1'))

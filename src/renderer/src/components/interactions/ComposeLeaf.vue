@@ -95,4 +95,19 @@ const label = computed(() => fieldLabelOf(props.item, props.leaf, t.value.intera
     :disabled="disabled"
     @pick="pick"
   />
+  <!-- Ticket 17: Eine neue Fassung änderte den Abschnitt dieses Werts; ein neuer Wert oder „Geprüft“ bestätigt ihn. -->
+  <span
+    v-if="item.state === 'pending' && item.recheck?.includes(leaf.id)"
+    class="leaf-recheck"
+    data-test="leaf-recheck"
+    >{{ t.interactions.versions.recheckOne }}</span
+  >
 </template>
+
+<style scoped>
+.leaf-recheck {
+  justify-self: start;
+  font-size: var(--text-s);
+  font-weight: 600;
+}
+</style>

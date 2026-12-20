@@ -87,6 +87,8 @@ export interface FrameItem {
    * gesperrt. Die gezeigte Fassung bleibt bis zum Wechsel bedienbar; fehlt ohne neue Fassung.
    */
   nextVersion?: NextVersion
+  /** Werte des Entwurfs, die eine neue Fassung zur erneuten Prüfung markierte (Ticket 17); fehlt ohne. */
+  recheck?: string[]
 }
 
 /** Der Stand einer neuen Fassung in der Veröffentlichungsprüfung (Ticket 12). */
@@ -120,6 +122,7 @@ type LocalParts = Pick<
   | 'quizRun'
   | 'quizShared'
   | 'round'
+  | 'recheck'
 >
 
 /** Die Frage im Rahmen oder `undefined`, wenn die Interaktion weder Custom-Seite noch Kurztyp mit Baustein ist. */
@@ -159,12 +162,18 @@ export interface LocalDraft {
   values?: ComposeValues
   /** Der Entwurf einer Fragerunde (Ticket 15): Zweige je Frage, Übersprungenes, Schritt und Übersicht. */
   round?: GrillingDraft
+  /**
+   * Werte, die eine neue Fassung zur erneuten Prüfung markierte (Ticket 17, `draft-carry.ts`): Blatt-IDs, die Option
+   * oder bei einem ganzen Entwurf die Frage-ID. Gesendet wird erst, wenn keine mehr offen ist.
+   */
+  recheck?: string[]
 }
 
 const draftAnswersSchema = v.pipe(
   v.strictObject({
     option: v.exactOptional(v.pipe(v.string(), v.regex(/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/))),
     values: v.exactOptional(composeValuesSchema),
+    recheck: v.exactOptional(v.pipe(v.array(v.pipe(v.string(), v.nonEmpty(), v.maxLength(128))), v.maxLength(200))),
     version: v.pipe(v.number(), v.safeInteger(), v.minValue(1))
   }),
   v.check((answers) => answers.option !== undefined || answers.values !== undefined)
@@ -185,6 +194,7 @@ const answerView = (questionId: string, draft: LocalDraft): CheckpointView => ({
         answers: {
           ...(draft.optionId !== undefined && { option: draft.optionId }),
           ...(draft.values && { values: draft.values }),
+          ...(draft.recheck && draft.recheck.length > 0 && { recheck: draft.recheck }),
           version: draft.version
         },
         confirmed: false
@@ -211,8 +221,13 @@ export function draftOfView(view: CheckpointView | undefined, questionId: string
   const branch = view?.branches.active[questionId]
   const read = v.safeParse(draftAnswersSchema, branch?.answers)
   if (!read.success || branch?.confirmed) return undefined
-  const { version, option, values } = read.output
-  return { version, ...(option !== undefined && { optionId: option }), ...(values && { values }) }
+  const { version, option, values, recheck } = read.output
+  return {
+    version,
+    ...(option !== undefined && { optionId: option }),
+    ...(values && { values }),
+    ...(recheck && recheck.length > 0 && { recheck })
+  }
 }
 
 /** Ob der Rahmen die Frage zeigt: offen oder mit einer Antwort, deren Zustellung noch aussteht. */

@@ -18,6 +18,10 @@
  *   Ein Auftrag, der noch aussteht, hält sie immer fest. Mit ihr enden ihre
  *   gemerkten requestKeys.
  *
+ * - Je Interaktion bleibt die Versionshistorie (Ticket 17, Q34, Q91): ein Schnappschuss je Inhaltsfassung,
+ *   angelegt, sobald `save` oder `commit` eine neue Fassung sieht, begrenzt in `versions.ts`. Eine Datei
+ *   des Formats 1 (vor Ticket 17) wird gelesen; ihre Historie entsteht aus den gemerkten Ständen.
+ *
  * Kein Aufruf wirft: Ergebnisse tragen den Wert oder einen geschlossenen Grund.
  */
 import type { Refused } from '../../shared/file-problem'
@@ -25,6 +29,7 @@ import type { CheckpointView } from '../../shared/interactions/checkpoint'
 import type { InteractionEvent } from '../../shared/interactions/events'
 import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
 import { isFinal, type Interaction } from '../../shared/interactions/interaction'
+import type { StoredVersion } from '../../shared/interactions/versions'
 
 /**
  * - `unavailable`: Die Datei ließ sich nicht lesen oder schreiben; nichts hat sich geändert.
@@ -126,6 +131,8 @@ export interface InteractionStore {
   load(environment: string): EnvironmentRecords | Refused<ReadReason>
   /** Der letzte gültige Stand einer Interaktion und ihre Verluste. */
   latest(environment: string, id: InteractionId): (Restored & { losses: Loss[] }) | Refused<ReadReason | 'missing'>
+  /** Die gemerkten Fassungen einer Interaktion, die älteste zuerst, die gezeigte zuletzt (Ticket 17). */
+  versions(environment: string, id: InteractionId): StoredVersion[] | Refused<ReadReason | 'missing'>
   /** Die Aufträge im Zustand `stored`, in der Folge ihrer Speicherung. */
   pending(environment: string): PendingDelivery[] | Refused<ReadReason>
   /** Speichert einen Stand ohne Zustellauftrag. Ereignisse dürfen nur angehängt werden. */
