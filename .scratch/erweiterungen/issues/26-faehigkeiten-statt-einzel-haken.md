@@ -36,6 +36,7 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 6. Bieten Nutzer-Erweiterungen Fähigkeiten schon in diesem Ticket an? **Entschieden (Nutzer, 2026-12-18):** (b) nur die Renderer-Fähigkeiten (`agent-directory`, `worktree-view`), weil Renderer-Teile ohnehin im Fenster laufen; die Haupt-Fähigkeiten über den Erweiterungs-Host baut [35](35-haupt-faehigkeiten-ueber-den-erweiterungs-host.md). Q8 verlangt den Weg für Nutzer; die Haupt-Fähigkeiten über den MessagePort brauchen Arbeit am Host, die dieses Ticket sprengt. Verworfen: (a) alle sofort, (c) nur Kern-Erweiterungen.
 7. Die Hinweise an Tickets bekommen `ticket: TicketRef` aus dem Kern: Pfad der gezeigten Datei, Bereich, Nummer, Ort (`board`, `details`, `copy`). Die Worktrees leiten ihren Namen selbst aus dem Pfad und ihrem Store ab.
 8. Abgrenzung im Glossar: *Fähigkeit* (des Kerns, von Erweiterungen angeboten) ist nicht `capability_profile`, die Rechte eines Agentenprofils (`GLOSSARY.md:277`). Im Code heißt der Ordner `capabilities`; der Glossar-Eintrag nennt den Unterschied.
+9. Testregel: **Entschieden (Nutzer, 2026-12-20):** Die Testregel gilt gegenüber `main`, rückwirkend auch für dieses Ticket. Testdateien, die erst in diesem Lauf entstanden sind (etwa `user-slots.node.test.ts` und `capabilities.node.test.ts` aus Runde 1), dürfen geändert werden; jede Änderung ist unter `## Comments` zeilengenau begründet. Siehe [spec.md](../spec.md), Abschnitt „Entscheidungen nach dem Review der Pläne (2026-12-18)“, Punkt 9.
 
 ## Abnahmekriterien
 

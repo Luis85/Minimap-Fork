@@ -1,5 +1,5 @@
 ---
-stage: backlog
+stage: verify
 ---
 # 33: Klärung: Autopilot als Erweiterung?
 
@@ -28,12 +28,16 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
    - (b) Autopilot wird Kern-Erweiterung, die Sessions über den Ablauf „Neue Session“ des Kerns startet, mit vorheriger Zustimmung je Ordner als Teil des Ablaufs;
    - (c) Autopilot bleibt fester Kern; Q11 nennt ihn dann ausdrücklich.
    **Entschieden (Nutzer, 2026-12-18):** Die Klärung prüft zuerst (b), weil es Q1 hält; fällt die Messung schlecht aus, empfiehlt sie (c). (a) wird nicht verfolgt. Welche Antwort gilt, entscheidet der Nutzer nach der Notiz.
+5. Antwort auf die Notiz ([research/spike-33.md](../research/spike-33.md)). **Entschieden (Nutzer, 2026-12-20):** Variante (c): Der Autopilot bleibt vorerst fester Kern; nach 27, 35 und 38 wird neu entschieden. Kein Umbau in diesem Lauf.
+   - Q11 und Stufe 10 der Lieferstufen tragen den Wortlaut aus der Notiz (Nachtrag 2026-12-20 in [spec.md](../spec.md)).
+   - Die offenen Fragen 1 bis 3 der Notiz sind damit beantwortet: keine neue Funktion `sessions.startTicket`, kein Umzug von Dialog und Knopf. Die fünf Folgetickets für (b) werden nicht angelegt.
+   - Offene Frage 4 (Port `autopilotQuestions` der Inbox ohne Adapter) geht in [40](40-port-autopilot-questions-der-inbox-pruefen-oder-entfernen.md).
 
 ## Abnahmekriterien
 
-- [ ] Die Notiz `.scratch/erweiterungen/research/spike-33.md` zählt die Kopplung: Importe der Zone `autopilot` in andere Zonen und umgekehrt, Felder in `RouteDependencies` und `AppParts`, Stellen in `compose.ts`, Tests, die ihn kennen. Jede Zahl mit Befehl oder Grep, damit sie sich wiederholen lässt. Prüfweg: Review der Notiz; die Befehle darin laufen und liefern dieselben Zahlen.
-- [ ] Die Notiz nennt je Abhängigkeit (Sessions, Workflow, Worktrees, Einstellungen, Ereignisse), ob sie über die API v1, eine Fähigkeit aus 26, `uses` auf eine Kern-Erweiterung oder gar nicht abbildbar ist. Prüfweg: Review der Notiz gegen `src/shared/extension-api/api.ts` und `src/shared/capabilities/`.
-- [ ] Die Notiz empfiehlt nach Entscheidung 4 (b) oder (c), mit Begründung, und nennt die Folgetickets mit Schnitt, oder begründet (c) mit einem Vorschlag für den Wortlaut von Q11. Prüfweg: Review; Antwort des Nutzers unter `## Comments`.
+- [x] Die Notiz `.scratch/erweiterungen/research/spike-33.md` zählt die Kopplung: Importe der Zone `autopilot` in andere Zonen und umgekehrt, Felder in `RouteDependencies` und `AppParts`, Stellen in `compose.ts`, Tests, die ihn kennen. Jede Zahl mit Befehl oder Grep, damit sie sich wiederholen lässt. Prüfweg: Review der Notiz; die Befehle darin laufen und liefern dieselben Zahlen.
+- [x] Die Notiz nennt je Abhängigkeit (Sessions, Workflow, Worktrees, Einstellungen, Ereignisse), ob sie über die API v1, eine Fähigkeit aus 26, `uses` auf eine Kern-Erweiterung oder gar nicht abbildbar ist. Prüfweg: Review der Notiz gegen `src/shared/extension-api/api.ts` und `src/shared/capabilities/`.
+- [x] Die Notiz empfiehlt nach Entscheidung 4 (b) oder (c), mit Begründung, und nennt die Folgetickets mit Schnitt, oder begründet (c) mit einem Vorschlag für den Wortlaut von Q11. Prüfweg: Review; Antwort des Nutzers unter `## Comments`.
 
 ## Plan
 
@@ -268,3 +272,8 @@ Keine. `src/main/ipc/routes/all.ts`, `compose.ts`, `contributions.ts`, `plugin-s
 - Die Typprüfungen liefen nur als Teil der Probe.
 - `npm run check` und `npm run quality:change` entfallen, weil kein Code geändert ist.
 - Offene Fragen an den Nutzer: siehe Notiz.
+
+2026-12-20: Antwort des Nutzers: Variante (c), siehe Entscheidung 5. Kriterium 3 ist damit erfüllt, alle drei Kriterien abgehakt, `stage: verify`.
+- **Geprüft:** Belege sind die Messbefehle M0 bis M8 in [research/spike-33.md](../research/spike-33.md), gemessen am Commit `f570e68e4`, mit ihrer Ausgabe; die Abbildung M7 nennt Pfad und Zeile in `src/shared/extension-api/api.ts` und `src/shared/capabilities/`. Die Zahlen im Kommentar vom 2026-12-19 stimmen mit der Notiz überein. Nicht neu gemessen.
+- **Eingetragen:** Wortlaut für Q11 und Stufe 10 als Nachtrag 2026-12-20 in [spec.md](../spec.md); Folgeticket [40](40-port-autopilot-questions-der-inbox-pruefen-oder-entfernen.md) für den Port `autopilotQuestions` (Stufe 12).
+- Keine Code-Änderung; `npm run check:fast`, E2E und `npm run quality:change` entfallen.
