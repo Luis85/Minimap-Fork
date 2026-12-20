@@ -15,15 +15,13 @@ export interface WorkspaceFocusServices {
   /** Zurück zum Raster: `park` behält die Anordnung, `grid` verlässt eine Seite. */
   navigate: (type: 'park' | 'grid') => Promise<unknown>
   closeDrawers: () => void
-  openActive: () => Promise<{ ok: boolean }>
   /** Wartet, bis die Oberfläche gezeichnet ist (`nextTick`). */
   rendered: () => Promise<void>
 }
 
 /**
  * Wohin die Tastatur in der Umgebung geht (infrastructure/24): nach der Schublade ins aktive Feld oder
- * zurück ins Raster, nach „Workspace öffnen“ ins zuletzt aktive Feld und nach „Zurück“ aus dem
- * Vollbild oder einer Seite wieder ins Raster, sobald es da ist.
+ * zurück ins Raster und nach „Zurück“ aus dem Vollbild oder einer Seite wieder ins Raster, sobald es da ist.
  */
 export function workspaceFocus(services: WorkspaceFocusServices) {
   /** Nach der Schublade: ins aktive Feld oder zurück ins Raster; `false`, wenn es kein Ziel gibt. */
@@ -44,11 +42,6 @@ export function workspaceFocus(services: WorkspaceFocusServices) {
     ;(services.paneElement(true) ?? services.paneElement(false))?.focus()
   }
 
-  /** „Workspace öffnen“ (app-rahmen/43): die behaltene Anordnung, wie sie war; die Tastatur geht an ihr zuletzt aktives Feld. */
-  async function openArrangement(): Promise<void> {
-    if ((await services.openActive()).ok) await focusActiveWorkspace()
-  }
-
   /**
    * Aus dem Vollbild zurück dorthin, wo es geöffnet wurde, etwa ins Board; von
    * einer Seite selbst zurück ins Raster. Der Fokus kommt zurück, wenn das Raster da ist.
@@ -60,5 +53,5 @@ export function workspaceFocus(services: WorkspaceFocusServices) {
     services.restoreOverview()
   }
 
-  return { focusWorkspace, focusActiveWorkspace, openArrangement, backToGrid }
+  return { focusWorkspace, focusActiveWorkspace, backToGrid }
 }
