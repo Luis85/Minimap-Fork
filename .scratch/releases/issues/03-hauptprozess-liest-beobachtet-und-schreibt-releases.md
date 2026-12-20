@@ -32,3 +32,5 @@ Plan: [Releases](../spec.md), D1, D8, D11; Festlegungen 4, 5, 8, 9. Vorbild: `sr
 ## Comments
 
 - 2026-12-20, angelegt aus dem Grilling (Spec D1 bis D11).
+
+- 2026-12-20 · Übergabe an den Autopilot.

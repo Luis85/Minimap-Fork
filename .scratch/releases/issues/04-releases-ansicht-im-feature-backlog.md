@@ -2,7 +2,7 @@
 
 **What to build:** Die Ansicht „Releases“ im Feature Backlog nach dem abgenommenen Clickdummy: Liste der Releases, Seite eines Releases mit Feldern, Status und Fortschritt, Umfang aus Epics, Features und Tickets wählen, „Neues Release …“; jede Änderung erst nach dem Diff.
 
-Plan: [Releases](../spec.md), D3, D4, D6, D8, D10, D11; Festlegungen 1, 2, 5, 6, 7. Rezept `docs/howto/ansicht-im-hauptbereich.md`, `docs/howto/dialog.md`.
+Plan: [Releases](../spec.md), D3, D4, D6, D8, D10, D11, D12, D13; Festlegungen 1, 2, 5, 6, 7. Rezept `docs/howto/ansicht-im-hauptbereich.md`, `docs/howto/dialog.md`.
 
 **Type:** task
 
@@ -16,7 +16,7 @@ Plan: [Releases](../spec.md), D3, D4, D6, D8, D10, D11; Festlegungen 1, 2, 5, 6,
   - Prüfung: standard · Komponententest öffnet die Ansicht aus dem Feature Backlog · manual
 - [ ] Die Liste zeigt jedes Release mit Version, Name, Status als Wort, geplantem oder tatsächlichem Datum und Fortschritt als Wort („12 von 30 Tickets erledigt“), nach SemVer geordnet; ein ungültiges Release erscheint mit seinem Grund und lässt sich nicht bearbeiten (D4, D11).
   - Prüfung: standard · Komponententests für gültige, teilweise ungültige und ungültige Releases · manual
-- [ ] Die Seite eines offenen Releases bearbeitet Name, Daten, Status (geplant, in Arbeit, abgesagt; „veröffentlicht“ nur über 05) und Umfang; die Version bleibt fest (Festlegung 5).
+- [ ] Die Seite eines offenen Releases bearbeitet Name, Daten, Status (geplant, in Arbeit, abgesagt; „veröffentlicht“ nur über 05) und Umfang; die Version bleibt fest (Festlegung 5). Ein abgesagtes Release lässt sich wieder auf geplant setzen (D13).
   - Prüfung: standard · Komponententest ändert jedes Feld und sieht den Diff · manual
 - [ ] Umfang wählen bietet Epics, Features und Tickets des Ordners; die Seite zeigt die aufgelösten Tickets mit Status als Wort, „nicht gefunden“ für Einträge ohne Ziel und „in 2 Releases“ für Tickets in mehreren offenen Releases, ohne zu blockieren (D3, D10).
   - Prüfung: standard · Komponententest mit Überschneidung und fehlendem Ziel · manual
@@ -38,3 +38,5 @@ Plan: [Releases](../spec.md), D3, D4, D6, D8, D10, D11; Festlegungen 1, 2, 5, 6,
 ## Comments
 
 - 2026-12-20, angelegt aus dem Grilling (Spec D1 bis D11).
+
+- 2026-12-20 · Übergabe an den Autopilot.

@@ -26,3 +26,5 @@ Plan: [Releases](../spec.md), D1, D3, D4, D7.
 ## Comments
 
 - 2026-12-20, angelegt aus dem Grilling (Spec D1 bis D11).
+
+- 2026-12-20 · Übergabe an den Autopilot.

@@ -33,6 +33,8 @@ Aus dem Grilling vom 2026-12-20.
 - **D9 Veröffentlichen mit offenen Tickets.** „Veröffentlichen …“ listet die Tickets im Umfang, die nicht erledigt sind. Jedes wird in ein anderes offenes Release verschoben oder weggelassen. Nur erledigte kommen in `shipped`. Ein veröffentlichtes Release öffnet die Oberfläche nicht wieder; das geht nur von Hand in der Datei.
 - **D10 Ein Ticket in mehreren Releases.** Ein Ticket darf in zwei offenen Releases stehen. Die Oberfläche zeigt das als Wort („in 2 Releases“) und blockiert nichts.
 - **D11 Lesen mit Valibot je Feld.** Gespeicherte und fremde Daten liest Minimap mit Valibot je Feld. Ein ungültiges Feld gilt als nicht gesetzt. Eine kaputte Datei zeigt Minimap mit ihrem Grund. Vorbilder: `src/shared/agent-profiles/model.ts`, `src/shared/environment-file/read.ts`.
+- **D12 Nenner des Fortschritts.** Tickets mit `wontfix` und archivierte, nicht erledigte Tickets zählen weder als erledigt noch im Nenner; die Seite nennt sie als Wort („2 verworfen“). Tickets eines Features mit `Status: sunset` ebenso.
+- **D13 Abgesagt.** Ein abgesagtes Release lässt sich in der Oberfläche wieder auf geplant setzen. Solange es abgesagt ist, ist es nicht offen: kein Ziel in „Veröffentlichen …“, zählt nicht für „in 2 Releases“.
 
 ## Festlegungen beim Aufschreiben
 
@@ -118,9 +120,7 @@ Ein Ticket, das über mehrere Einträge kommt, zählt einmal. Ein Eintrag, der a
 ## Offen für später
 
 1. **Anbindung an die Pipeline** (`release-workflow/04`): ob „Veröffentlichen …“ den Release-Entwurf startet oder auf ihn wartet, und ob Tag und Commit in die Release-Datei kommen.
-2. **Nenner des Fortschritts.** Vorschlag, bis es entschieden ist: Tickets mit `wontfix` und archivierte, nicht erledigte Tickets zählen weder als erledigt noch im Nenner; die Seite zeigt sie als Wort („2 verworfen“). Tickets eines Features mit `Status: sunset` ebenso.
-3. **Abgesagt**: ob ein abgesagtes Release in der Oberfläche wieder auf geplant gesetzt werden kann, und ob es in „Veröffentlichen …“ als Ziel erscheint (Vorschlag: nein, es ist nicht offen).
-4. **Release am Ticket**: ob Board und Ticketdetails zeigen, in welchem Release ein Ticket steht.
+2. **Release am Ticket**: ob Board und Ticketdetails zeigen, in welchem Release ein Ticket steht.
 
 ## Tickets
 

@@ -2,7 +2,7 @@
 
 **What to build:** „Veröffentlichen …“ auf der Seite eines offenen Releases listet die nicht erledigten Tickets im Umfang, lässt jedes in ein anderes offenes Release verschieben oder weglassen und schreibt nach dem Diff Status, `release_date` und die erledigten Tickets als `shipped`; danach ist das Release fest.
 
-Plan: [Releases](../spec.md), D2, D4, D5, D9, D10; Festlegungen 2, 7, 8.
+Plan: [Releases](../spec.md), D2, D4, D5, D9, D10, D13; Festlegungen 2, 7, 8.
 
 **Type:** task
 
@@ -34,3 +34,5 @@ Plan: [Releases](../spec.md), D2, D4, D5, D9, D10; Festlegungen 2, 7, 8.
 ## Comments
 
 - 2026-12-20, angelegt aus dem Grilling (Spec D1 bis D11).
+
+- 2026-12-20 · Übergabe an den Autopilot.

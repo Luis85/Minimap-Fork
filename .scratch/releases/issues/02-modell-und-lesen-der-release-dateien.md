@@ -2,7 +2,7 @@
 
 **What to build:** Reine Funktionen in `src/shared/` lesen eine Release-Datei mit Valibot je Feld, prüfen die Version nach SemVer, lösen den Umfang über Epics, Features und Tickets auf und rechnen den Fortschritt aus; dazu Tests und das Dateiformat in der Doku des Trackers.
 
-Plan: [Releases](../spec.md), D1, D3, D4, D5, D10, D11; Festlegungen 1 bis 7; [ADR 0042](../../../docs/adr/0042-releases-als-markdown-dateien-im-backlog.md). Vorbilder: `src/shared/agent-profiles/model.ts`, `src/shared/environment-file/read.ts`.
+Plan: [Releases](../spec.md), D1, D3, D4, D5, D10, D11, D12, D13; Festlegungen 1 bis 7; [ADR 0042](../../../docs/adr/0042-releases-als-markdown-dateien-im-backlog.md). Vorbilder: `src/shared/agent-profiles/model.ts`, `src/shared/environment-file/read.ts`.
 
 **Type:** task
 
@@ -20,7 +20,7 @@ Plan: [Releases](../spec.md), D1, D3, D4, D5, D10, D11; Festlegungen 1 bis 7; [A
   - Prüfung: standard · Unit-Test für jede Kennung und einen ungültigen Wert · manual
 - [ ] Der Umfang löst `epic`, `feature` und `ticket` gegen Features und Tickets des Boards auf (Epic über `epic:` der `spec.md`); doppelte Tickets zählen einmal; ein Eintrag ohne Ziel heißt „nicht gefunden“; ein ungültiger Eintrag gilt als nicht gesetzt (D3, D5).
   - Prüfung: standard · Unit-Tests mit Epic, Feature, Ticket, Überschneidung, fehlendem Ziel und ungültigem Eintrag · manual
-- [ ] Der Fortschritt zählt erledigte Tickets nach `isDone` (`src/shared/workflow/board.ts`) gegen alle Tickets des Umfangs, mit dem Nenner nach dem Vorschlag in „Offen für später“ 2 der Spec. Ein veröffentlichtes Release zählt aus `shipped`, nicht aus dem Umfang.
+- [ ] Der Fortschritt zählt erledigte Tickets nach `isDone` (`src/shared/workflow/board.ts`) gegen alle Tickets des Umfangs, mit dem Nenner nach D12 der Spec. Ein veröffentlichtes Release zählt aus `shipped`, nicht aus dem Umfang.
   - Prüfung: standard · Unit-Tests für offenes und veröffentlichtes Release, mit `wontfix` und archivierten Tickets · manual
 - [ ] Je Ticket ergibt sich, in wie vielen offenen Releases es steht (D10).
   - Prüfung: standard · Unit-Test mit einem Ticket in zwei offenen und einem veröffentlichten Release ergibt 2 · manual
@@ -32,3 +32,5 @@ Plan: [Releases](../spec.md), D1, D3, D4, D5, D10, D11; Festlegungen 1 bis 7; [A
 ## Comments
 
 - 2026-12-20, angelegt aus dem Grilling (Spec D1 bis D11).
+
+- 2026-12-20 · Übergabe an den Autopilot.
