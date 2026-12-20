@@ -23,7 +23,7 @@ Done when: the PR is open and you know its head branch, base, labels and the use
 Read the labels:
 
 - `owner:<login>` of the user: already theirs, go on.
-- `owner:<someone else>`: someone holds it. Show who and since when (`gh api "repos/{owner}/{repo}/issues/<number>/events" --jq '.[]|select(.event=="labeled")|[.label.name,.actor.login,.created_at]'`) and ask the user whether to take it over. Take over only on their yes: remove the other owner label and leave a comment naming the takeover.
+- `owner:<someone else>`: someone holds it. Show who and since when (`gh api "repos/{owner}/{repo}/issues/<number>/events" --jq '.[]|select(.event=="labeled")|[.label.name,.actor.login,.created_at]'`) and ask the user whether to take it over or only contribute (`contribute-to-pr`, which leaves the claim as it is). Take over only on their yes: remove the other owner label and leave a comment naming the takeover.
 - no owner: claim it.
 
 Labels missing in the repository are created first (`gh label list --search claimed`), then set:

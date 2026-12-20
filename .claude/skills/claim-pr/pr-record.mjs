@@ -1,6 +1,12 @@
 #!/usr/bin/env node
 // Schreibt .minimap/pull-requests/<nummer>-<slug>.md aus `gh pr view --json` (stdin).
 // Aufruf: gh pr view <pr> --json <FIELDS> | node pr-record.mjs --owner <login> [--event claimed|released] [--dir <worktree>]
+//     oder: … | node pr-record.mjs --contributor <login> [--worktree <pfad>] [--dir <worktree>]
+// Mit --contributor bleibt der Anspruch, wie er ist (aus der Datei oder dem Label owner:<login>), und die Mitarbeit
+// kommt als Zeile unter „## Mitarbeit“ dazu.
+//     oder: gh pr list --state open --json <FIELDS> | node pr-record.mjs --sync [--dir <checkout>]
+// Mit --sync nimmt das Skript auch eine Liste und schreibt je PR einen Datensatz; der Anspruch kommt aus dem Label
+// owner:<login>, ein vorhandener Block desselben Besitzers bleibt (seit wann, Worktree).
 // Die Frontmatter ist reines YAML (Zeichenketten als JSON-Zeichenketten, die gültiges YAML sind).
 // Eine bestehende Datei behält ihren Abschnitt „## Übergaben“; die Frontmatter und die Beschreibung werden ersetzt.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -16,13 +22,17 @@ if ('fields' in args) {
   process.stdout.write(FIELDS)
   process.exit(0)
 }
-const pr = JSON.parse(readFileSync(0, 'utf8'))
+const input = JSON.parse(readFileSync(0, 'utf8'))
 const now = new Date().toISOString()
 const login = (u) => u?.login ?? u?.name ?? u?.slug ?? null
+const CLAIM = /\nclaim:\n(?: {2}.*\n)+/
+
+function record(pr) {
 const checks = (pr.statusCheckRollup ?? []).map((c) => ({
   name: c.name ?? c.context,
   result: (c.conclusion || c.state || c.status || 'PENDING').toLowerCase()
 }))
+const labelOwner = () => (pr.labels ?? []).map((l) => l.name).find((n) => n.startsWith('owner:'))?.slice(6) ?? null
 const count = (r) => checks.filter((c) => r.includes(c.result)).length
 
 const meta = {
@@ -67,12 +77,15 @@ const meta = {
   merged_at: pr.mergedAt || null,
   merged_by: login(pr.mergedBy),
   claim: {
-    owner: args.event === 'released' ? null : args.owner,
-    status: args.event ?? 'claimed',
-    since: now,
-    worktree: args.worktree ?? null
+    owner: args.event === 'released' ? null : (args.owner ?? labelOwner()),
+    status: args.event ?? (args.owner ?? labelOwner() ? 'claimed' : 'open'),
+    since: args.owner ? now : null,
+    worktree: args.owner ? (args.worktree ?? null) : null
   },
   synced_at: now
+}
+
+return writeRecord(pr, meta)
 }
 
 function yaml(value, indent = '') {
@@ -94,11 +107,30 @@ function yaml(value, indent = '') {
     .join('')
 }
 
+function writeRecord(pr, meta) {
 const slug = String(pr.title).toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/^(.{0,48})(-.*)?$/, (m, cut) => (m.length <= 48 ? m : cut))
 const folder = join(args.dir ?? '.', '.minimap', 'pull-requests')
 mkdirSync(folder, { recursive: true })
 const file = join(folder, `${pr.number}-${slug}.md`)
-const handover = existsSync(file) ? (readFileSync(file, 'utf8').match(/\n## Übergaben\n[\s\S]*$/)?.[0] ?? '') : ''
+const previous = existsSync(file) ? readFileSync(file, 'utf8') : ''
+let handover = previous.match(/\n## Übergaben\n[\s\S]*$/)?.[0] ?? '\n## Übergaben\n'
+let head = yaml(meta)
+if (args.contributor) {
+  // Der Anspruch gehört dem Besitzer: einen vorhandenen Block unverändert übernehmen.
+  const claim = previous.match(CLAIM)?.[0]
+  if (claim) head = head.replace(CLAIM, claim)
+  const line = `- ${now.slice(0, 10)} · ${args.contributor}${args.worktree ? ` · ${args.worktree}` : ''}`
+  if (!handover.includes('\n## Mitarbeit\n')) handover = handover.replace(/\n*$/, '\n\n## Mitarbeit\n')
+  if (!handover.includes(line)) handover = handover.replace(/\n*$/, `\n${line}\n`)
+}
+if ('sync' in args) {
+  // Derselbe Besitzer: seit wann und Worktree aus dem vorhandenen Datensatz behalten.
+  const claim = previous.match(CLAIM)?.[0]
+  if (claim && meta.claim.owner && claim.includes(`  owner: ${JSON.stringify(meta.claim.owner)}\n`)) head = head.replace(CLAIM, claim)
+}
 const body = (pr.body ?? '').trim() || '_Keine Beschreibung._'
-writeFileSync(file, `---\n${yaml(meta)}\n---\n\n# #${pr.number}: ${pr.title}\n\n${body}\n${handover || '\n## Übergaben\n'}`)
-process.stdout.write(file + '\n')
+writeFileSync(file, `---\n${head}\n---\n\n# #${pr.number}: ${pr.title}\n\n${body}\n${handover}`)
+return file
+}
+
+for (const pr of Array.isArray(input) ? input : [input]) process.stdout.write(record(pr) + '\n')
