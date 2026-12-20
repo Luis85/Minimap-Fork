@@ -32,7 +32,7 @@ interface Entry {
   observedAt: string
 }
 
-export interface ViewParts {
+interface ViewParts {
   registry: Pick<WindowRegistry, 'environmentOf' | 'windowState'>
   scopeOf: ScopeOf
   /** Die Uhr für `observedAt`; nur Tests geben eine andere. */

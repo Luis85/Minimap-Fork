@@ -11,7 +11,7 @@ import { clientIdSchema, type Caller } from '@src/shared/agent-api/caller'
 import { viewSnapshotSchema, type ViewReport, type ViewSubject } from '@src/shared/agent-api/view'
 import { absolutePath, sessionIdSchema } from '@src/shared/brands'
 import { de } from '@src/shared/i18n/de'
-import { pageContext, pageQuote } from '@src/renderer/src/sessions/page-context'
+import { viewText } from '@src/shared/agent-api/view-text'
 import { agentId } from '@tests/support/agent-api-example'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows } from '@tests/fakes/views'
@@ -118,7 +118,7 @@ describe('view.show (agenten-zugriff/08)', () => {
   })
 })
 
-describe('text von view.show ist das Zitat des Composers', () => {
+describe('text von view.show ist das Zitat des Composers (`viewText`, auch hinter `pageQuote`)', () => {
   const sessionId = v.parse(sessionIdSchema, 's1')
   const subjects: ViewSubject[] = [
     { kind: 'grid', counts: { running: 2, 'needs-you': 1 } },
@@ -140,8 +140,8 @@ describe('text von view.show ist das Zitat des Composers', () => {
     views.changed(open(1, U), { subject, panes, included: true })
     const answer = await show(ownAgent)
     if (!('ok' in answer)) throw new Error(answer.reason)
-    expect(answer.value).toMatchObject({ text: pageQuote(pageContext(subject, { panes }), words) })
-    expect(answer.text).toBe(pageQuote(pageContext(subject, { panes }), words))
+    expect(answer.value).toMatchObject({ text: viewText(subject, panes, words) })
+    expect(answer.text).toBe(viewText(subject, panes, words))
   })
 })
 

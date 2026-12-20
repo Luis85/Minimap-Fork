@@ -15,14 +15,14 @@ import type { AgentId } from '../../shared/agent-api/caller'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 
 /** Woran ein Token je Session gebunden ist. */
-export interface SessionBinding {
+interface SessionBinding {
   readonly agentId: AgentId
   readonly environment: AbsolutePath
   readonly sessionId?: SessionId
 }
 
 /** Ein vergebenes Token: einmal der Klartext für die Umgebung der Session, dazu sein Ende. */
-export interface IssuedSessionToken {
+interface IssuedSessionToken {
   readonly token: string
   /** Die Session endet: Das Token gilt ab jetzt nicht mehr. Zweimal schadet nicht. */
   end(): void

@@ -38,7 +38,7 @@ export function withAgentEnvironment<P extends Pick<ClaudeProcess, 'runClaude' |
 }
 
 /** Was eine Session beim Start über sich sagt: ihr Ordner und, wo bekannt, ihre Kennung (agenten-zugriff/15). */
-export interface SpawnedSession {
+interface SpawnedSession {
   readonly cwd: string
   readonly sessionId?: SessionId
 }

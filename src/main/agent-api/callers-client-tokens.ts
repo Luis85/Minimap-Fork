@@ -24,7 +24,7 @@ import type { ClientTokenFile, StoredClientToken } from '../ports/client-tokens'
 export type ClientTokenEntry = Omit<StoredClientToken, 'hash'>
 
 /** Warum Anlegen oder Widerrufen nicht ging; eine geschlossene Menge. */
-export type ClientTokenReason = 'invalid-name' | 'not-loaded' | 'unknown-client' | 'write-failed'
+type ClientTokenReason = 'invalid-name' | 'not-loaded' | 'unknown-client' | 'write-failed'
 
 interface ClientTokenParts {
   file: ClientTokenFile

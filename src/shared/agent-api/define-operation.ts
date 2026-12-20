@@ -49,7 +49,7 @@ const CONFLICT_REASONS: readonly string[] = ['revision-changed']
 
 /** Die Klassen der Gründe mit dem Exitcode der CLI (Spec „Abbildung der Gründe“). */
 export const REASON_EXIT_CODES = { input: 2, access: 3, absent: 4, app: 5, conflict: 6, other: 1 } as const
-export type ReasonClass = keyof typeof REASON_EXIT_CODES
+type ReasonClass = keyof typeof REASON_EXIT_CODES
 
 export function reasonClass(reason: string): ReasonClass {
   if (INPUT_REASONS.includes(reason)) return 'input'
@@ -61,7 +61,7 @@ export function reasonClass(reason: string): ReasonClass {
 }
 
 /** Kennung einer Operation: Bereich und Verb, durch einen Punkt getrennt. */
-export type OperationIdText = `${string}.${string}`
+type OperationIdText = `${string}.${string}`
 const OPERATION_ID = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/
 
 type AnySchema = v.GenericSchema

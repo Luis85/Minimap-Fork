@@ -65,7 +65,7 @@ export type ViewSubject = v.InferOutput<typeof viewSubjectSchema>
 
 const VISIBILITIES = ['shown', 'unfocused', 'minimized', 'tray'] as const
 export type Visibility = (typeof VISIBILITIES)[number]
-export const visibilitySchema = v.picklist(VISIBILITIES)
+const visibilitySchema = v.picklist(VISIBILITIES)
 
 export const windowRefSchema = v.strictObject({
   kind: v.literal('window'),

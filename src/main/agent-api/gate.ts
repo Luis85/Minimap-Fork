@@ -33,7 +33,7 @@ import type { AccessRegister } from './access-register'
 export type CallerOf = (call: McpToolCall) => Caller | { reason: 'no-caller' }
 
 /** Worauf eine Operation zielt, so wie `accessFor` es braucht. */
-export interface AccessScope {
+interface AccessScope {
   environment: AbsolutePath
   /** „Seite mitsenden“ des Fensters (Q2); ohne Fenster `true`. */
   pageIncluded: boolean
@@ -80,7 +80,7 @@ interface GateParts<C extends OperationCatalog> {
 }
 
 /** Ein Aufruf am Tor: Kennung, erkannter Aufrufer (oder der Grund) und die rohe Eingabe. */
-export interface GateCall {
+interface GateCall {
   operation: string
   caller: Caller | { reason: 'no-caller' }
   input: unknown

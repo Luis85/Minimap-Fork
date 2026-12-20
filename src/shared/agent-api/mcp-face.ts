@@ -58,7 +58,7 @@ const jsonSchema = (schema: v.GenericSchema): Record<string, unknown> => {
 }
 
 /** Ein Werkzeug in `tools/list`, mit beiden Schemas und Annotationen. */
-export interface AgentApiTool {
+interface AgentApiTool {
   readonly name: string
   readonly description: string
   readonly inputSchema: Readonly<Record<string, unknown>>
@@ -83,7 +83,7 @@ export type AgentApiAnswer =
   | { reason: string }
 
 /** Die Antwort in der Form, die beide Gesichter ausgeben. */
-export interface AgentApiReply {
+interface AgentApiReply {
   isError: boolean
   structured: Record<string, unknown>
   text: string

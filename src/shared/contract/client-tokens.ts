@@ -9,7 +9,7 @@ import { clientIdSchema } from '../agent-api/caller'
 import { none, request } from './define'
 
 /** Ein Client-Token, wie die Liste es zeigt: ohne Hash, ohne Token, ohne Umgebung (die des Fensters). */
-export const clientTokenRowSchema = v.object({
+const clientTokenRowSchema = v.object({
   clientId: clientIdSchema,
   name: v.string(),
   /** Vorsilbe und vier Zeichen (`shortToken`). */
@@ -20,11 +20,11 @@ export const clientTokenRowSchema = v.object({
 export type ClientTokenRow = v.InferOutput<typeof clientTokenRowSchema>
 
 /** Warum Anlegen nicht ging; eine geschlossene Menge. */
-export const CREATE_CLIENT_TOKEN_REASONS = ['invalid-name', 'not-loaded', 'write-failed', 'no-environment'] as const
+const CREATE_CLIENT_TOKEN_REASONS = ['invalid-name', 'not-loaded', 'write-failed', 'no-environment'] as const
 export type CreateClientTokenReason = (typeof CREATE_CLIENT_TOKEN_REASONS)[number]
 
 /** Warum Widerrufen nicht ging; `unknown-client` auch für ein Token einer anderen Umgebung. */
-export const REVOKE_CLIENT_TOKEN_REASONS = ['unknown-client', 'not-loaded', 'write-failed', 'no-environment'] as const
+const REVOKE_CLIENT_TOKEN_REASONS = ['unknown-client', 'not-loaded', 'write-failed', 'no-environment'] as const
 export type RevokeClientTokenReason = (typeof REVOKE_CLIENT_TOKEN_REASONS)[number]
 
 export const clientTokens = {
