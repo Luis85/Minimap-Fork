@@ -4,9 +4,9 @@
 
 **Type:** task
 
-**Blocked by:** 07, 09, 15
+**Blocked by:** 09, 15, 17
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 

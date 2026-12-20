@@ -1,12 +1,12 @@
 # 15: Aufrufer erkennen: Token je Session und fremde Agenten
 
-**What to build:** Minimap setzt in jede Session, die es startet, `MINIMAP_AGENT_TOKEN` (gebunden an Agent, Session und Umgebung), und das Tor der Agenten-API erkennt daraus den Aufrufer `minimap-agent`; alles mit dem Token des Rechners ist `external`, nach D3.
+**What to build:** Minimap setzt in jede Session, die es startet, `MINIMAP_AGENT_TOKEN` (gebunden an Agent, Session und Umgebung), und das Tor der Agenten-API erkennt daraus den Aufrufer `minimap-agent`; fremde Clients kommen mit einem benannten Client-Token, das der Nutzer mit `minimap auth` erteilt (Q3).
 
 **Type:** task
 
-**Blocked by:** 01, 02
+**Blocked by:** 02, 07
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -16,8 +16,8 @@
   - Prüfung: standard · Test: Freigabe des Agenten gilt in zwei Sessions, endet mit dem Widerruf in beiden · manual
 - [ ] Dasselbe Token gilt für CLI, stdio-MCP und HTTP-MCP (Kopfzeile); alle drei ergeben denselben Aufrufer.
   - Prüfung: standard · Test über alle drei Wege · manual
-- [ ] Fremde Aufrufer nach D3 (Umgebung und Frist, Client-Token oder MCP-Sitzung); Name und Ordner gelten als Behauptung und werden nur gegen offene Ordner geprüft.
-  - Prüfung: review · Test: zwei Clients gleichen Namens bleiben getrennt · manual
+- [ ] Benannte Client-Tokens: anlegen (Name, Umgebung), auflisten, widerrufen; gespeichert nur als Hash unter den Nutzerdaten (0600); der Token des Rechners allein ergibt keinen Aufrufer mit Zugriff. Anlegen geht nur in der Oberfläche oder mit Bestätigung dort, nie still aus der CLI.
+  - Prüfung: review · Test: widerrufenes Token wird abgewiesen, zwei Clients gleichen Namens bleiben getrennt · manual
 - [ ] Das Token erscheint nie in Protokoll, Überwachung oder Oberfläche, nur gekürzt.
   - Prüfung: standard · Test der Ausgaben · manual
 

@@ -1,6 +1,6 @@
 # Agenten-API: ein Katalog von Anwendungsfällen, zwei Gesichter (CLI und MCP)
 
-Stand: 2026-12-20 · Entwurf zur Entscheidung, nichts gebaut · gehört zu [agenten-zugriff](../spec.md), verwandt mit [the-minimap-cli](../../the-minimap-cli/spec.md) und [architecture/116](../../architecture/issues/116-grilling-live-zugriff.md)
+Stand: 2026-12-20 · gegrillt (D1–D7 beantwortet in [Q1–Q7](../spec.md#entscheidungen-grilling-2026-12-20), [ADR 0034](../../../docs/adr/0034-agenten-api-nach-anwendungsfaellen.md)), nichts gebaut · gehört zu [agenten-zugriff](../spec.md), verwandt mit [the-minimap-cli](../../the-minimap-cli/spec.md) und [architecture/116](../../architecture/issues/116-grilling-live-zugriff.md)
 
 ## Leitbild (vom Nutzer, 2026-12-20)
 
@@ -209,7 +209,7 @@ $ echo $?
 
 Ob die bestehenden Server `extensions` und `inbox` in den Server `minimap` aufgehen, ist Entscheidung D6.
 
-## Entscheidungen
+## Entscheidungen (beantwortet: Vorschlag jeweils angenommen, siehe Q1–Q7)
 
 - **D1 Wörter:** Agent, Session und Chat (siehe Domänenmodell).
 - **D2 Schalter im Composer:** Gilt „Seite mitsenden“ auch für `view.show` des Agenten?

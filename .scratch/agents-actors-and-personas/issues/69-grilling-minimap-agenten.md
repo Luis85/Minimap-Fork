@@ -4,17 +4,22 @@
 
 **Type:** grilling
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
 - [ ] Z1–Z5 sind entschieden, jede mit Bezug auf H1, H2 und Ticket 04 aus PR #115; wo #115 sich ändert, steht es als Nachtrag dort, sobald #115 gemergt ist.
   - Prüfung: critical · Nutzer bestätigt jede Antwort · manual
-- [ ] B1–B11 sind entschieden oder vertagt, mit Grund, in der Spec als neue Entscheidungen.
+- [x] B1–B11 sind entschieden oder vertagt, mit Grund, in der Spec als neue Entscheidungen.
   - Prüfung: review · Jede B hat eine Antwort · manual
-- [ ] D1 der Agenten-API (agenten-zugriff/01) ist gemeinsam mit B9 entschieden; `GLOSSARY.md` hat Minimap-Agent, Mini-Brain, Big-Brain, Gedanke und Takt.
+  - Beleg: manuell · M1–M11 im Entwurf, Grilling mit dem Nutzer am 2026-12-20
+- [x] D1 der Agenten-API (agenten-zugriff/01) ist gemeinsam mit B9 entschieden; `GLOSSARY.md` hat Minimap-Agent, Mini-Brain, Big-Brain, Gedanke und Takt.
   - Prüfung: standard · Einträge ohne Doppelung zu Agentenprofil und Chat · manual
-- [ ] Tickets 39, 49 und 56 sind an die Antworten angepasst oder mit Verweis geschlossen.
+  - Beleg: manuell · agenten-zugriff Q1 = M9; Einträge in `GLOSSARY.md`
+- [x] Tickets 39, 49 und 56 sind an die Antworten angepasst oder mit Verweis geschlossen.
   - Prüfung: review · Kommentar in jedem · manual
+  - Beleg: manuell · Kommentare vom 2026-12-20 in 39, 49, 56
 
 ## Comments
+
+- 2026-12-20: Gegrillt. Z3 zuerst „eigene Schleife“, nach dem Hinweis zu Abos umentschieden auf Anbieter-Sessions mit kurzen eigenen Modellaufrufen (M3). Kriterium 1 bleibt offen, bis #115 gemergt ist und dort der Nachtrag zu H1, H2 und Ticket 04 steht; die Antworten selbst stehen in M1–M4 und M10.

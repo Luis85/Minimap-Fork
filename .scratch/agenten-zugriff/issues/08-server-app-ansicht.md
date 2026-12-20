@@ -6,7 +6,7 @@
 
 **Blocked by:** 05, 07, 14, 15
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -18,6 +18,8 @@
   - Prüfung: standard · Test mit Fake-Fenstern für jede Sichtbarkeit · manual
 - [ ] Beide Werkzeuge tragen `readOnlyHint: true`. Gemessen und festgehalten, ob Codex im Modus `writes` dafür nachfragt.
   - Prüfung: review · Live mit Codex CLI, Ergebnis mit Version im Ticket · manual
+- [ ] Ohne Umgebung des Aufrufers `no-window`; das zuletzt fokussierte Fenster der Umgebung gilt ohne Angabe (Q11).
+  - Prüfung: standard · Test mit zwei Fenstern · manual
 - [ ] Ein Fenster einer anderen Umgebung als `X-Minimap-Folder` antwortet `outside-scope`.
   - Prüfung: standard · Test · manual
 

@@ -6,7 +6,7 @@
 
 **Blocked by:** 03, 06, 08
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -14,6 +14,8 @@
   - Prüfung: standard · Konformitätstest für Fake und Adapter · manual
 - [ ] Die CLI schreibt das Bild nur an den Ort aus `--out` (`-` heißt stdout, die Hülle dann auf stderr); ohne `--out` Grund `invalid-input`.
   - Prüfung: standard · Test beider Wege · manual
+- [ ] Studio-Gäste nach Spike 03 (Q12): fehlen sie im Bild, nennt das Ergebnis `partial: ['studio']`.
+  - Prüfung: standard · Test mit Fake-Aufnahme ohne Gast · manual
 - [ ] Nicht sichtbares Fenster (minimiert, Tray) antwortet `window-hidden` ohne Aufnahme.
   - Prüfung: standard · Test · manual
 - [ ] Längste Kante höchstens 1568 px, Format nach 03; Bild bleibt unter der Grenze aus 06.

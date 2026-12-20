@@ -1,12 +1,12 @@
 # 16: Agenten-API: CLI-Gesicht und lokale Tür
 
-**What to build:** Das Programm `minimap` (nach D5) leitet `minimap <bereich> <verb>` aus dem Katalog ab und spricht mit der laufenden App über eine versionierte lokale Tür (nach D4); Operationen mit `needsApp: false` laufen ohne App.
+**What to build:** Das eigene schlanke Programm `minimap` (Node SEA, Q5) leitet `minimap <bereich> <verb>` aus dem Katalog ab und spricht mit der laufenden App über eine versionierte lokale Tür (Q4); Operationen mit `needsApp: false` laufen ohne App.
 
 **Type:** task
 
-**Blocked by:** 01, 02, 14, 15
+**Blocked by:** 14, 15
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 

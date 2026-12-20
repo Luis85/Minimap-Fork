@@ -1,28 +1,24 @@
-# 07: Zugriff je Identität: Stufen, Fristen, Widerruf
+# 07: Zugriff je Aufrufer: Stufen, Fristen, Widerruf (Kern)
 
-**What to build:** Ein Register der Zugriffe im Hauptprozess mit Stufen (Aus, Ansicht, Sehen, Steuern), Bindung an MCP-Sitzung oder Session-Token, Frist, Widerruf und geschlossenen Gründen, dazu Rückfrage, Statusleiste und Liste aus dem Clickdummy.
+**What to build:** Die reine Entscheidung `accessFor` und ein Register der Zugriffe im Hauptprozess mit Stufen (Aus, Ansicht, Sehen, Steuern), Bindung an Agent oder Client-Token und Umgebung, wählbarer Frist, Widerruf und geschlossenen Gründen; die Oberfläche dazu kommt in 17 (Q2, Q3, Q9, Q10).
 
 **Type:** task
 
-**Blocked by:** 02, 04
+**Blocked by:** 02
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
-- [ ] Reine Entscheidung in `src/shared/` (`accessFor`): Stufe, Frist, Umgebung und Werkzeug ergeben erlaubt oder einen Grund aus `no-access`, `access-expired`, `access-revoked`, `outside-scope`, `user-active`, `access-pending`.
+- [ ] Reine Entscheidung in `src/shared/agent-api/` (`accessFor`): Aufrufer, Stufe der Operation, Freigaben, Umgebung, Zeit und der Schalter „Seite mitsenden“ ergeben erlaubt oder einen Grund aus `no-access`, `access-pending`, `access-expired`, `access-revoked`, `outside-scope`, `user-active`.
   - Prüfung: standard · Fälle unter `fixtures/agenten-zugriff/` und Test je Fall · manual
-- [ ] Ein Aufruf über der Stufe antwortet sofort `access-pending` und zeigt die Anfrage leise im Fenster nach E2, ohne Systemdialog und ohne den Aufruf offen zu halten; ohne Antwort bleibt es bei `no-access`.
-  - Prüfung: review · Test: Antwort unter 1 s, kein Systemdialog, erneuter Aufruf nach Erteilen erlaubt · manual
-- [ ] Die Anfrage zeigt neben `clientInfo` Ordner und Zeit des Verbindens; der Zugriff hängt an der MCP-Sitzung, ein zweiter Client mit demselben Namen bekommt ihn nicht.
-  - Prüfung: standard · Test mit zwei Sitzungen gleichen Namens · manual
-- [ ] Endet die Identität (MCP-Sitzung getrennt oder abgelaufen, Session beendet oder ersetzt), endet der Zugriff sofort.
-  - Prüfung: standard · Test mit Fake-Endpunkt und Fake-Session · manual
-- [ ] Die Statusleiste nennt als Wort, wer sieht oder steuert; die Liste beendet einzeln; dieselbe Liste steht in der Überwachung der Gruppe „MCP-Server“.
-  - Prüfung: standard · E2E-Journey: erteilen, sehen, beenden · manual
-- [ ] Während „Steuern“ unterbricht eine Eingabe des Nutzers den Zugriff für eine kurze Zeit (`user-active`).
-  - Prüfung: standard · Live-Prüfung: Tippen während einer Aktion · manual
-- [ ] Texte nur aus dem Katalog `src/shared/i18n/de/` und `en/`.
-  - Prüfung: standard · Lint ohne Befund · manual
+- [ ] Eigene Agenten haben „Ansicht“ ohne Freigabe, außer „Seite mitsenden“ ist für ihren Chat aus; fremde Aufrufer haben ohne Freigabe nichts (Q2).
+  - Prüfung: standard · Fälle in der Tabelle · manual
+- [ ] Register im Hauptprozess: Freigabe je Agent oder Client-Token und Umgebung; Fristen 15 Minuten, 1 Stunde, bis zum Ende der App; Widerruf sofort; vorab erteilte Freigaben aus den Einstellungen (Valibot-Schema, ungültige Teile fallen auf „Aus“).
+  - Prüfung: standard · Test mit Fake-Uhr und Fake-Einstellungen · manual
+- [ ] Ein Aufruf über der Stufe legt eine offene Anfrage an und antwortet sofort `access-pending` (unter 1 s), ohne den Aufruf offen zu halten; eine zweite Anfrage desselben Aufrufers zählt nicht doppelt.
+  - Prüfung: standard · Test · manual
+- [ ] Ereignisse `access.requested`, `access.granted`, `access.ended` im Kernkatalog (ADR 0027), nur Kennungen und Wörter.
+  - Prüfung: standard · Test des Sinks · manual
 
 ## Comments

@@ -6,7 +6,7 @@
 
 **Blocked by:** 69, 70, agenten-zugriff/05, agenten-zugriff/07, agenten-zugriff/14, agenten-zugriff/15
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 

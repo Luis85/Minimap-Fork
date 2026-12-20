@@ -6,7 +6,7 @@
 
 **Blocked by:** 02
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
@@ -16,7 +16,7 @@
   - Prüfung: standard · Test mit Fake-Fenster: Schließen entfernt den Stand · manual
 - [ ] `whichWindow` in `src/shared/` nach E6, Fälle als Tabelle: genannte Kennung, zuletzt fokussiertes der Umgebung, keine (`no-window`).
   - Prüfung: standard · `*.node.test.ts` deckt jede Zeile der Tabelle · manual
-- [ ] Die Seiten liefern `facts` für Board (Filter), Datei (Zeile der Auswahl) und Raster (Zahl der Sessions je Status), damit die Ansicht mehr als die Art sagt.
+- [ ] Die Oberfläche meldet typisierte Angaben für `ViewSubject` (Datei mit Zeile und Auswahl, Session mit Kennung und Status als Wort, Board mit Feature und Ticket, Raster mit Zahl je Status), nicht nur die Art der Seite.
   - Prüfung: review · Text der Ansicht nennt die Angaben · studio
 
 ## Comments

@@ -1,6 +1,22 @@
 # Minimap-Agenten: Mini-Brain, Big-Brain, Laufzeit und Harness
 
-Stand: 2026-12-20 · Entwurf zur Entscheidung, nichts gebaut · Grilling: [69](../issues/69-grilling-minimap-agenten.md) · API und Anbindung: [agenten-zugriff/specs/agenten-api.md](../../agenten-zugriff/specs/agenten-api.md)
+Stand: 2026-12-20 · gegrillt (M1–M11), nichts gebaut · Grilling: [69](../issues/69-grilling-minimap-agenten.md) · API und Anbindung: [agenten-zugriff/specs/agenten-api.md](../../agenten-zugriff/specs/agenten-api.md)
+
+## Entschieden (Grilling 2026-12-20, M1–M11)
+
+Ticket [69](../issues/69-grilling-minimap-agenten.md), [ADR 0034](../../../docs/adr/0034-agenten-api-nach-anwendungsfaellen.md). Wo diese Entscheidungen PR #115 widersprechen, gelten sie. Nach dem Merge von #115 bekommt dessen Spec einen Nachtrag.
+
+- **M1 Modul (Z1, B1):** ein eigenes Modul nur für Minimap-Agenten (`src/shared/agents/`, `src/main/agents/`) mit Laufzeit und Harness. Autopilot, Workflows, Inbox und Studio bleiben Besitzer ihrer Läufe.
+- **M2 Mini-Brain (Z2, B2, B10):** jetzt, als Behavior Tree aus Daten mit festem Knotensatz, ohne GOAP. Das schließt Ticket 49 zugunsten des Behavior Trees.
+- **M3 Big-Brain (Z3, B3):** eine Session eines Anbieters (Claude, Codex, Ollama aus #126), dazu kurze eigene Modellaufrufe auf Ebene M zum Einordnen und Zusammenfassen. Eine eigene Werkzeugschleife gibt es nicht; H1 aus #115 bleibt. Der Nutzer hatte zuerst „eigene Schleife“ gewählt. Nach dem Hinweis, dass Abos von Claude und ChatGPT nur in deren unveränderten Programmen gelten, hat er umentschieden.
+- **M4 Aktionsraum (Z4, B4):** Das Mini-Brain führt lesende Operationen und Antworten aus Vorlagen selbst aus. Operationen mit Wirkung führt es nur bis zur erteilten Stufe aus, sonst stellt es eine Anfrage. Nie Freigaben, nie Eingriffe in einen Turn, und Grenzen werden nur enger.
+- **M5 Sichtbarkeit (B5):** Die Sessions eines Agenten stehen in der Session-Verwaltung, nur lesbar, beim Agenten eingeordnet und gekennzeichnet. Schreiben geht nur über den Composer an den Agenten.
+- **M6 Mitgelieferter Agent (B6):** heißt „Minimap“. Ohne Big-Brain zeigt er Ansicht und Stand der Sessions und bietet „Big-Brain verbinden“ an. Mit Big-Brain denkt er mit der Ansicht als Kontext und hilft beim Bau eigener Agenten.
+- **M7 Selbstbau (B7):** Sein Gedächtnis im Projekt lernt der Agent selbst (G12, sichtbar und löschbar). Profil, Baum und neue Agenten nur als Vorschlag mit Diff.
+- **M8 Ablage (B8):** im Projekt (`.minimap/agents/`, teilbar) und nutzerweit unter den Nutzerdaten.
+- **M9 Wörter (B9):** wie agenten-zugriff Q1. Inbox-Profile gehen in Minimap-Agenten auf.
+- **M10 Vertrauen (Z5):** Ein Agent aus Projektdateien bleibt untätig, bis der Nutzer ihn auf diesem Rechner für eine Revision aktiviert. Der mitgelieferte Agent ist ab Werk aktiv.
+- **M11 Ohne Fenster (B11):** Agenten takten weiter, solange die App läuft, auch mit dem Fenster im Tray.
 
 ## Leitbild (vom Nutzer, 2026-12-20)
 
@@ -165,7 +181,7 @@ Der Entwurf muss die zehn Fälle aus #115 `research/waehlen/ergebnis.md` tragen:
 - **Big-Brain fällt aus:** Kontingent, Absturz. Der Gedanke endet mit Ergebniswort, und der Agent zeigt den Status als Wort, ohne Wiederholung.
 - **Der Agent schlägt eine Änderung an sich selbst vor:** Sie wirkt erst nach Bestätigung.
 
-## Entscheidungen
+## Entscheidungsfragen (beantwortet in M1–M11)
 
 - **B1 Modul (Z1):** eigenes Agenten-Modul mit Laufzeit und Harness nur für Minimap-Agenten, gegen „kein Laufzeitkern“ aus #115?
 - **B2 Zeitpunkt (Z2):** Mini-Brain zuerst, mit festem kleinem Knotensatz und ohne GOAP?

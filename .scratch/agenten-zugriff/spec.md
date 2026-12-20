@@ -6,7 +6,7 @@ epic: "integrations"
 
 # Agenten sehen und steuern Minimap
 
-Stand: 2026-12-20 · Recherche und Entwurf, nichts gebaut · Entscheidungen offen (unten, E1–E10)
+Stand: 2026-12-20 · gegrillt (Q1–Q17), nichts gebaut · Umsetzungsplan für Anwendungsfall 1: [specs/anwendungsfall-1-plan.md](specs/anwendungsfall-1-plan.md)
 
 **Leitbild seit 2026-12-20:** Der Composer ist die Oberfläche des Menschen zu Minimap-Agenten. Ein Minimap-Agent ist eine Abstraktion über Sessions. Agenten arbeiten mit Minimap über eine nach Anwendungsfällen gegliederte API, mit zwei Gesichtern: CLI und MCP. Fremde Agenten nutzen dieselbe API. Zuerst kommen diese API und ihr Anbindungssystem, und der erste Anwendungsfall ist „Sehen, was der Mensch sieht“. Entwurf: [specs/agenten-api.md](specs/agenten-api.md). Die Agenten selbst (Mini-Brain, Big-Brain, Laufzeit): [agents-actors-and-personas/specs/minimap-agenten.md](../agents-actors-and-personas/specs/minimap-agenten.md). Er geht dem Entwurf unten vor. Wo beide sich widersprechen, gilt die API: Werkzeuge heißen `view_show`, `view_capture` und so weiter, und eigene Sessions erkennt Minimap am Token je Session (`MINIMAP_AGENT_TOKEN`).
 
@@ -14,6 +14,28 @@ Minimap soll ein gemeinsames Werkzeug für drei Arten von Beteiligten sein: den 
 
 - Recherche zu OpenAI Skydive: [research/skydive/README.md](research/skydive/README.md)
 - Tickets: [issues/](issues/), zuerst 01 (Grilling, mit D1–D7 der API), 02 (ADR), 03 (Spike) und 04 (Clickdummy). Danach kommt die Grundlage der API: 14 (Katalog und MCP), 15 (Aufrufer) und 16 (CLI). Anwendungsfall 1 sind 05–09 und 11. „Zeigen“ (10), die Einrichtung (12) und Skydive (13) warten auf die API.
+
+## Entscheidungen (Grilling 2026-12-20)
+
+Festgehalten in [ADR 0034](../../docs/adr/0034-agenten-api-nach-anwendungsfaellen.md). Ticket [01](issues/01-grilling-zugriff.md).
+
+- **Q1 Wörter (D1):** Ein Minimap-Agent ist eine stabile Identität. Der Chat ist das Gespräch zwischen Mensch und Agent in der Oberfläche. Eine Session ist die technische Ausführung beim Anbieter, und ein Chat kann mehrere haben. Der Faden der Inbox geht im Chat auf.
+- **Q2 Ansicht ohne Rückfrage (D2, E3):** Eigene Agenten lesen die Ansicht ohne Frage. Ist „Seite mitsenden“ aus, ist auch `view.show` für diesen Chat aus. Fremde Agenten fragen immer.
+- **Q3 Fremde Agenten (D3):** Ein benanntes Client-Token, das der Nutzer einmal erteilt und einzeln widerruft (`minimap auth`). Es gilt für CLI und MCP.
+- **Q4 Lokale Tür (D4):** eine eigene versionierte Tür (Socket oder Named Pipe nur für den Nutzer). Sie spricht nur den Katalog mit `AGENT_API_VERSION` und läuft unabhängig vom Endpunkt. Das beantwortet architecture/116 für die CLI.
+- **Q5 Programm der CLI (D5):** ein eigenes schlankes Programm (Node SEA).
+- **Q6 Ein Server (D6):** `minimap`. `extensions` und `inbox` gehen später mit Übergangszeit darin auf, nicht in Anwendungsfall 1.
+- **Q7 Namen (D7):** Bereich_Verb, also `view_show`, `minimap view show` und `view.show`.
+- **Q8 Steuern (E1, E5):** nur Navigation, Zeigen und Markieren. Hat der Nutzer den Fokus mit Eingabe, kommt ein leiser Vorschlag „Öffnen“, sonst wechselt die Ansicht. Aktionen mit Folgen kommen später, je Aktion mit eigener Stufe.
+- **Q9 Freigabe (E2):** Ein Aufruf über der Stufe antwortet sofort `access-pending`, und die Anfrage erscheint leise im Fenster. Dazu kann der Nutzer vorab in den Einstellungen freigeben.
+- **Q10 Frist (E4):** wählbar zwischen 15 Minuten, 1 Stunde und bis zum Ende der App. Vorgabe 15 Minuten.
+- **Q11 Fenster (E6):** das zuletzt fokussierte Fenster der Umgebung des Aufrufers. `view.windows` nennt alle. Ohne Umgebung `no-window`.
+- **Q12 Studio im Blick (E7):** nach Spike 03. Fehlt der Inhalt des Studios, kommt der Blick erst ohne ihn und mit einem Vermerk im Ergebnis. `check_capture` bleibt.
+- **Q13 Name (E8):** `minimap` (Q6).
+- **Q14 Native Sessions (E9):** bekommen die API über MCP und CLI mit dem Token je Session.
+- **Q15 Schutz vor Aufnahmen (E10):** keiner.
+- **Q16 Agenten aus Projektdateien:** untätig, bis der Nutzer sie auf diesem Rechner für eine Revision aktiviert (Minimap-Agenten M10).
+- **Q17 Studio-Server:** bleibt intern (mcp-server Q2 unverändert).
 
 ## Anforderungen (vom Nutzer, verdichtet)
 
@@ -150,7 +172,7 @@ Regeln (Vorbild Prüftab, design-studio/20):
 
 Skydive ist eine Funktion der ChatGPT-Desktop-App, beschrieben in den Codex-Dokumenten von OpenAI (macOS 26+, ab 18.12.2026 auch Windows 10/11). Sie sieht den ganzen Bildschirm als Live-Video und klickt und tippt mit den Rechten des Betriebssystems (Bildschirmaufnahme, unter macOS auch Bedienungshilfen). In OpenAIs eigenen Seiten steht nichts von MCP, Schnittstellen oder Ausnahmelisten für Apps. Für Minimap heißt das: Skydive braucht keinen Endpunkt, sondern eine Oberfläche, die auf Video lesbar ist. Und Minimap muss damit rechnen, dass Skydive alles sieht. Codex nutzt dagegen MCP: Dort helfen vermutlich `readOnlyHint` (die Doku sagt nur „marked read-only“) und kleine Bilder. Details und Quellen: [research/skydive/README.md](research/skydive/README.md), Ticket [13](issues/13-skydive-lesbarkeit.md).
 
-## Offene Entscheidungen für den Nutzer
+## Entscheidungsfragen (beantwortet in Q1–Q17)
 
 - **E1 Umfang der Steuerung:** Reicht die geschlossene Aktionsmenge (Navigation, Zeigen, Markieren), oder sollen Agenten auch Aktionen mit Folgen auslösen dürfen (Ticket anlegen, Spalte wechseln, Session starten)? Vorschlag: erst die Menge oben, Folgen später je Aktion mit eigener Stufe.
 - **E2 Wie die Freigabe entsteht:** Rückfrage beim ersten Aufruf, nur vorab in der Oberfläche oder beides? Vorschlag: Rückfrage im Fenster, dazu Vorab-Erteilung in den Einstellungen.
