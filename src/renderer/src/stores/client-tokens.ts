@@ -3,6 +3,7 @@ import { shallowRef } from 'vue'
 import type { ClientId } from '../../../shared/agent-api/caller'
 import type { ClientTokenRow } from '../../../shared/contract/client-tokens'
 import { api } from '../app/api'
+import { followOnce } from '../composables/use-followers'
 import { reportError } from '../errors/report-error'
 
 /**
@@ -38,5 +39,8 @@ export const useClientTokensStore = defineStore('client-tokens', () => {
     return revoked
   }
 
-  return { rows, load, create, revoke }
+  /** Hört `client-tokens.changed`: Ein anderes Fenster legte an oder widerrief, die Liste wird neu gelesen. */
+  const follow = followOnce(() => [api.clientTokens.onChanged(() => void load())])
+
+  return { rows, load, create, revoke, follow }
 })

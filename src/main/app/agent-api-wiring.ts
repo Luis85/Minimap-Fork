@@ -27,6 +27,9 @@ import type { McpEndpoint } from '../mcp-endpoint'
 import type { AgentDoorHost } from '../ports/agent-api-door'
 import type { ClientTokenFile } from '../ports/client-tokens'
 import type { Logger } from '../ports/logger'
+import type { WindowRegistry } from '../ports/window-registry'
+import { publish } from '../page/publish'
+import { clientTokens as clientTokensContract } from '../../shared/contract/client-tokens'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import { composeAccess } from './access-parts'
 import { composeAgentApi } from './agent-api-parts'
@@ -47,20 +50,29 @@ interface AgentApiSources {
 
 /**
  * Die Client-Tokens, wie Route und Treiber sie bedienen: Nach Anlegen und Widerruf bekommen die Fenster den neuen
- * Stand (Zeilen „Vorab erteilt“); ein Widerruf nimmt dazu die vorab erteilten Zugriffe des Clients aus der Einstellung.
+ * Stand (Zeilen „Vorab erteilt“) und `client-tokens.changed`, damit jedes Fenster seine Liste neu liest; ein
+ * Widerruf nimmt dazu die vorab erteilten Zugriffe des Clients aus der Einstellung.
  */
-function announced(clients: ClientTokens, access: ReturnType<typeof composeAccess>): ClientTokens {
+function announced(
+  clients: ClientTokens,
+  access: ReturnType<typeof composeAccess>,
+  registry: Pick<WindowRegistry, 'pages'>
+): ClientTokens {
+  const changed = (): void => {
+    access.refresh()
+    for (const page of registry.pages()) publish(page, clientTokensContract.changed, {})
+  }
   return {
     ...clients,
     async create(name, environment) {
       const created = await clients.create(name, environment)
-      access.refresh()
+      changed()
       return created
     },
     async revoke(clientId) {
       const revoked = await clients.revoke(clientId)
       access.forgetClient(clientId)
-      access.refresh()
+      changed()
       return revoked
     }
   }
@@ -121,7 +133,7 @@ export function composeAgentApiWiring(
     ...composed,
     agentAccess: { ...composed.agentAccess, glance },
     gate,
-    clientTokens: announced(clients, composed),
+    clientTokens: announced(clients, composed, sources.registry),
     doorVariables: () => door.variables()
   }
 }

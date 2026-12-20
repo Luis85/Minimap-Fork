@@ -6,7 +6,7 @@
  */
 import * as v from 'valibot'
 import { clientIdSchema } from '../agent-api/caller'
-import { none, request } from './define'
+import { event, none, request } from './define'
 
 /** Ein Client-Token, wie die Liste es zeigt: ohne Hash, ohne Token, ohne Umgebung (die des Fensters). */
 const clientTokenRowSchema = v.object({
@@ -42,5 +42,7 @@ export const clientTokens = {
   revoke: request('client-tokens.revoke', {
     in: v.object({ clientId: clientIdSchema }),
     out: v.union([v.object({ ok: v.literal(true) }), v.object({ reason: v.picklist(REVOKE_CLIENT_TOKEN_REASONS) })])
-  })
+  }),
+  /** Ein Token kam dazu oder ist widerrufen, auch aus einem anderen Fenster: die Liste neu lesen. */
+  changed: event('client-tokens.changed', v.object({}))
 }

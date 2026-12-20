@@ -5,6 +5,8 @@
 import { describe, expect, it, vi } from 'vitest'
 import { composeAgentApiWiring } from '@src/main/app/agent-api-wiring'
 import { absolutePath } from '@src/shared/brands'
+import { clientTokens as clientTokensContract } from '@src/shared/contract/client-tokens'
+import { fakePage } from '@tests/fakes/connection'
 import { settingDefaults, type SettingKey, type SettingValues } from '@src/shared/settings'
 import { doorRequest } from '@src/shared/agent-api/door-frames'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
@@ -16,6 +18,7 @@ import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const U = absolutePath('/u')
 const V = absolutePath('/v')
+const page = fakePage(1)
 
 async function setup() {
   const values: SettingValues = { ...settingDefaults() }
@@ -37,7 +40,7 @@ async function setup() {
       events: recordingEvents(),
       settings,
       files: memoryFiles({}),
-      registry: { pages: () => [], environmentOf: () => null },
+      registry: { pages: () => [page], environmentOf: () => null },
       own: (resource) => resource,
       platform: 'linux'
     },
@@ -72,6 +75,15 @@ describe('composeAgentApiWiring', () => {
     await expect(api.agentAccess.window.preGrants(V)).resolves.not.toContainEqual(
       expect.objectContaining({ holder: { kind: 'client', clientId } })
     )
+  })
+
+  it('Anlegen und Widerrufen melden jedem Fenster client-tokens.changed', async () => {
+    const { api, clientId } = await setup()
+    const sent = () => page.send.mock.calls.filter(([channel]) => channel === clientTokensContract.changed.channel)
+    const afterCreate = sent().length
+    expect(afterCreate).toBeGreaterThan(0)
+    await api.clientTokens.revoke(clientId)
+    expect(sent()).toHaveLength(afterCreate + 1)
   })
 
   it('Widerruf: der Zugriff endet, der vorab erteilte Zugriff fällt aus der Einstellung, das Tor erkennt niemanden', async () => {

@@ -14,6 +14,7 @@ import type {
 } from '../../../../shared/contract/client-tokens'
 import { clientEntrySnippet, clientNameValid } from '../../agent-access/client-tokens'
 import { api } from '../../app/api'
+import { useFollowers } from '../../composables/use-followers'
 import { useMessages } from '../../composables/use-i18n'
 import { useClientTokensStore } from '../../stores/client-tokens'
 import { useDialogsStore } from '../../stores/dialogs'
@@ -27,6 +28,7 @@ const t = useMessages()
 const words = computed(() => t.value.clientTokens)
 const id = useId()
 onMounted(() => void store.load())
+useFollowers([{ follow: () => store.follow() }])
 
 const drafting = ref(false)
 const draft = ref('')
