@@ -2,6 +2,7 @@
 title: "User Interface"
 description: "Querschnitt der Oberfläche: Overlays und Dialoge, Befehls-Register, Navigation, Stile und Bausteine, die alle Bereiche teilen."
 epic: "cross-cutting-concerns"
+sessions: ["1a1221a6-101b-4b0a-b649-a318fd542a0e"]
 ---
 
 # User Interface
