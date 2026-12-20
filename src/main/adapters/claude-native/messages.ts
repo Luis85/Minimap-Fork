@@ -147,9 +147,9 @@ function thinking(think: Think) {
       emit('', redacted)
     },
     delta(data: unknown) {
+      // Die Form der Deltas ist nicht aufgezeichnet: Eine fremde Form fällt weg, statt den Lauf zu beenden.
       const read = v.safeParse(thinkingText, data)
-      if (!read.success) return false
-      if (open && !open.redacted && read.output.thinking) emit(read.output.thinking, false)
+      if (read.success && open && !open.redacted && read.output.thinking) emit(read.output.thinking, false)
       return true
     },
     close,

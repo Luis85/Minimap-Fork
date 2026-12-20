@@ -17,7 +17,7 @@ const label = computed(() => {
 })
 </script>
 <template>
-  <details v-if="row.text && !row.redacted" class="reasoning">
+  <details v-if="row.text" class="reasoning">
     <summary data-find-text>{{ label }}</summary>
     <p class="thought">{{ row.text }}</p>
   </details>

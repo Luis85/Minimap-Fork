@@ -86,6 +86,14 @@ describe('Überlegung der Claude-CLI', () => {
     expect(texts.join('').length).toBe(256 * 1024)
     expect(texts.at(-1)).toBe('')
   })
+  it('beendet den Lauf nicht an einem Delta fremder Form', () => {
+    const { write, output, reasoning, halt } = setup()
+    const odd = stream({ type: 'content_block_delta', index: 0, delta: { type: 'thinking_delta', text: 'anders' } })
+    write(init, thinkingStart, odd, thinkingDelta(''), stop, terminal)
+    expect(output.end(exit)).toEqual({ kind: 'completed' })
+    expect(halt).not.toHaveBeenCalled()
+    expect(reasoning.mock.calls).toEqual([[''], ['']])
+  })
   it('lässt ohne Empfänger alles wie bisher', () => {
     const send = vi.fn()
     const output = readOutput(session_id, send, vi.fn(), {
