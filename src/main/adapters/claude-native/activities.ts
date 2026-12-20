@@ -60,10 +60,10 @@ type Evidence = Pick<Tool, 'output' | 'exitCode'>
 const textParts = v.array(v.object({ type: v.literal('text'), text: v.string() }))
 
 /** Die Werkzeuge der Agenten-API (`mcp__minimap__*`) nur, wenn der Lauf den Server bekam (agenten-zugriff/11). */
-function permitted(name: string, hooks: OutputHooks | undefined) {
-  return isSessionServerTool(name) ? hooks?.agentApi === true : permittedOwn(name, hooks)
+function permittedTool(name: string, hooks: OutputHooks | undefined) {
+  return isSessionServerTool(name) ? hooks?.agentApi === true : permitted(name, hooks)
 }
-function permittedOwn(name: string, hooks: OutputHooks | undefined) {
+function permitted(name: string, hooks: OutputHooks | undefined) {
   if (!hooks) return false
   if (name === 'Bash') return hooks.profile === 'bypass' || (hooks.profile === 'approval' && hooks.shell === true)
   if (name === 'Edit' || name === 'Write') return hooks.profile !== 'read-only'
@@ -87,10 +87,10 @@ type Described = Pick<Tool, 'action' | 'target' | 'exploration' | 'previewPath'>
  * Exakter Befehl für den Vergleich mit der Freigabe. Datei- und Antwortinhalte bleiben bei der CLI.
  * Was ein Werkzeug der Agenten-API tut, prüft das Tor; hier zählt nur, dass es lief.
  */
-function describe(name: string, input: unknown): Described {
-  return isSessionServerTool(name) ? { action: 'other', target: name } : describeOwn(name, input)
+function describeTool(name: string, input: unknown): Described {
+  return isSessionServerTool(name) ? { action: 'other', target: name } : describe(name, input)
 }
-function describeOwn(name: string, input: unknown): Described {
+function describe(name: string, input: unknown): Described {
   if (name === 'Bash') {
     const parsed = v.safeParse(bash, input)
     if (parsed.success) return { action: 'command', target: parsed.output.command }
@@ -149,7 +149,7 @@ export function activities(hooks: OutputHooks | undefined) {
   let lastResult: Tool['status'] | undefined
   function initialize(data: unknown) {
     const parsed = v.safeParse(initialization, data)
-    if (!parsed.success || !parsed.output.tools.every((name) => permitted(name, hooks))) return false
+    if (!parsed.success || !parsed.output.tools.every((name) => permittedTool(name, hooks))) return false
     if (!expectedServers(parsed.output.mcp_servers, hooks)) return false
     if (!expectedMode(parsed.output.permissionMode, hooks)) return false
     for (const name of parsed.output.tools) names.add(name)
@@ -161,14 +161,14 @@ export function activities(hooks: OutputHooks | undefined) {
     const { id, name, input } = parsed.output
     if (!names.has(name)) {
       // Nach einem Profilwechsel kann der Modellkontext noch frühere Werkzeuge nennen.
-      blocked = ['Bash', 'Edit', 'Write'].includes(name) && !permitted(name, hooks)
+      blocked = ['Bash', 'Edit', 'Write'].includes(name) && !permittedTool(name, hooks)
       return false
     }
     const entry: Entry = entries.get(id) ?? { name }
     if (entry.name !== name) return false
     entries.set(id, entry)
     if (partial) return true
-    const detail = describe(name, input)
+    const detail = describeTool(name, input)
     if (!detail) return false
     if (entry.running) return entry.running.target === detail.target
     entry.running = {

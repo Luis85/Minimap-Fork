@@ -9,14 +9,15 @@ import { useMessages } from '../../composables/use-i18n'
 /** Der Knopf „Bild“ (agenten-zugriff/11): der Blick des eigenen Fensters als Verweis, nur mit bestätigter Bildfähigkeit. */
 const props = defineProps<{
   capabilities: NativeCapabilities | undefined
-  model: string | undefined
-  /** Die Verweise des Entwurfs; der Blick kommt höchstens einmal hinein (`addReference`). */
-  references: NativeDraft['references']
+  /** Der Entwurf: Modell und Verweise; der Blick kommt höchstens einmal hinein (`addReference`), nie in eine Mail. */
+  draft: Pick<NativeDraft, 'references'> & { options?: { model?: string | undefined } | undefined; mail?: unknown }
 }>()
 const messages = useMessages()
 const t = computed(() => messages.value.nativeReferences)
-const availability = computed(() => glanceAvailability(props.capabilities, props.model))
-const attach = () => addReference(props.references, { kind: 'glance' })
+const availability = computed(() =>
+  props.draft.mail ? undefined : glanceAvailability(props.capabilities, props.draft.options?.model)
+)
+const attach = () => addReference(props.draft.references, { kind: 'glance' })
 </script>
 <template>
   <button

@@ -17,9 +17,10 @@ function capabilities(images: boolean, attachments: 'confirmed' | 'unsupported' 
   }
 }
 
-function mountButton(caps: NativeCapabilities | undefined, model: string | undefined = 'm') {
+function mountButton(caps: NativeCapabilities | undefined, model: string | null = 'm', mail?: object) {
   const references: NativeDraft['references'] = []
-  return { ...mountWithApp(NativeGlanceButton, { props: { capabilities: caps, model, references } }), references }
+  const draft = { references, options: { model: model ?? undefined }, mail }
+  return { ...mountWithApp(NativeGlanceButton, { props: { capabilities: caps, draft } }), references }
 }
 
 describe('NativeGlanceButton', () => {
@@ -44,11 +45,9 @@ describe('NativeGlanceButton', () => {
     expect(wrapper.text()).toBe('Anbieter ohne Bilder')
   })
 
-  it('ohne Fähigkeiten oder Modell zeigt er nichts', () => {
+  it('ohne Fähigkeiten, ohne Modell oder in einer Mail zeigt er nichts', () => {
     expect(mountButton(undefined).wrapper.text()).toBe('')
-    const withoutModel = mountWithApp(NativeGlanceButton, {
-      props: { capabilities: capabilities(true), model: undefined, references: [] }
-    })
-    expect(withoutModel.wrapper.find('button').exists()).toBe(false)
+    expect(mountButton(capabilities(true), null).wrapper.find('button').exists()).toBe(false)
+    expect(mountButton(capabilities(true), 'm', {}).wrapper.html()).not.toContain('button')
   })
 })

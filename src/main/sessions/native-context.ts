@@ -79,16 +79,24 @@ async function permitted(provider: NativeAgentProvider, { references: refs, opti
   })
 }
 
+/** Der Blick (Verweis „Bild“, agenten-zugriff/11) kommt aus der Quelle des Fensters; ohne sie `unsupported`. */
+function resolveReference(
+  ref: Ref,
+  glance: GlanceSource | undefined,
+  other: (ref: Ref) => ReturnType<typeof resolveContext>
+) {
+  if (ref.kind !== 'glance') return other(ref)
+  return glance ? glance() : Promise.resolve({ reason: 'unsupported' } as const)
+}
+
 async function resolveContext(
   ref: Ref,
   cwd: AbsolutePath,
   files: ContextFiles | undefined,
   external: Map<string, string>,
-  valid: Valid,
-  glance?: GlanceSource
+  valid: Valid
 ): Promise<NativeReply<string | undefined>> {
   if (ref.kind === 'review-line' && !(await valid(ref))) return { reason: 'invalid-input' }
-  if (ref.kind === 'glance') return glance ? glance() : { reason: 'unsupported' }
   if (ref.kind === 'file' || ref.kind === 'lines') return fileContent(cwd, files, ref)
   if (ref.kind !== 'attachment') return { value: undefined }
   const text = external.get(ref.name)
@@ -133,7 +141,7 @@ export async function prepareContext(
   const value: Checked[] = []
   let bytes = 0
   for (const [index, ref] of refs.entries()) {
-    const read = await resolveContext(ref, cwd, files, external, valid, glance)
+    const read = await resolveReference(ref, glance, (one) => resolveContext(one, cwd, files, external, valid))
     if ('reason' in read) return read
     if (read.value === undefined) continue
     value.push({ index, text: read.value })

@@ -24,7 +24,8 @@ export function setup(
   index?: NativeIndex,
   folders = fakeNativeFolders(),
   transfer?: Parameters<typeof routeNative>[4],
-  provider = fakeNativeProvider(mode)
+  provider = fakeNativeProvider(mode),
+  glance?: Parameters<typeof routeNative>[8]
 ) {
   const a = page(1),
     b = page(2),
@@ -42,7 +43,7 @@ export function setup(
     readInventory: inventory
   })
   const { call, send } = routeHarness<Page>((router) =>
-    routeNative(router, sessions, registry, scopes.scopeOf, transfer)
+    routeNative(router, sessions, registry, scopes.scopeOf, transfer, undefined, undefined, undefined, glance)
   )
   async function open() {
     const result = await call(native.open, 'fake', a)

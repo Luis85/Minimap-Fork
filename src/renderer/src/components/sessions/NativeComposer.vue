@@ -255,12 +255,7 @@ function leave(event: FocusEvent) {
       >
         <Plus aria-hidden="true" />
       </button>
-      <NativeGlanceButton
-        v-if="!draft.mail"
-        :capabilities="capabilities"
-        :model="draft.options?.model"
-        :references="draft.references"
-      />
+      <NativeGlanceButton :capabilities="capabilities" :draft="draft" />
       <NativeMailButtons v-if="controls" :mail="controls" :allowed="allowed" @dismiss="dismiss" />
       <NativeOptions
         v-if="settings"
