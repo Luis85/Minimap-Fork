@@ -25,7 +25,7 @@ import { hasSection } from './sections'
 /** Größte Koordinate und Bildkante einer Stelle in CSS-Pixeln. */
 const MAX_COORDINATE = 100_000
 /** So viele Markierungen zeigt eine Frage höchstens, die neuesten. */
-export const MAX_ANNOTATIONS = 100
+const MAX_ANNOTATIONS = 100
 
 const coordinate = v.pipe(v.number(), v.safeInteger(), v.minValue(0), v.maxValue(MAX_COORDINATE))
 const edge = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(MAX_COORDINATE))

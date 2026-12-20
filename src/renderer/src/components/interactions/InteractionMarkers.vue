@@ -19,35 +19,40 @@ const words = computed(() => t.value.interactions.feedback)
 const groups = computed(() => markerGroups(props.item))
 const targets = computed(() => markTargetsOf(props.item))
 const label = (one: Annotation) => anchorLabel(one.anchor, targets.value, words.value)
+/** Erst die Markierungen an ihrem Ziel, dann die verwaisten mit ihrer Zahl; eine leere Gruppe entfällt. */
+const lists = computed(() => {
+  const { placed, orphaned } = groups.value
+  return [
+    { key: 'placed', title: words.value.markers, word: words.value.sent, items: placed, test: undefined },
+    {
+      key: 'orphaned',
+      title: words.value.orphaned(orphaned.length),
+      word: words.value.orphanedWord,
+      items: orphaned,
+      test: 'orphaned'
+    }
+  ].filter((group) => group.items.length > 0)
+})
 /** Die Fundstelle, wie die Rückfrage sie nennt: Fassung und Ort. */
 const placeOf = (one: Annotation) => `${words.value.version(one.version)} · ${label(one)}`
 </script>
 
 <template>
   <div v-if="item.annotations?.length" class="markers">
-    <h3 class="markers-title">{{ words.markers }}</h3>
-    <ul class="marker-list" data-test="markers">
-      <li v-for="one in groups.placed" :key="one.eventId" class="marker" :data-event="one.eventId">
-        <span class="where" dir="auto">{{ label(one) }}</span>
-        <span class="meta">{{ words.version(one.version) }} · {{ words.sent }}</span>
-        <span class="comment" dir="auto">{{ one.comment }}</span>
-        <button
-          type="button"
-          class="button quiet small"
-          :disabled="askRefusal !== undefined"
-          :title="askRefusal"
-          @click="emit('ask', placeOf(one))"
+    <template v-for="group in lists" :key="group.key">
+      <component :is="group.key === 'placed' ? 'h3' : 'h4'" class="markers-title" :data-test="group.test">
+        {{ group.title }}
+      </component>
+      <ul class="marker-list" :data-test="group.key === 'placed' ? 'markers' : undefined">
+        <li
+          v-for="one in group.items"
+          :key="one.eventId"
+          class="marker"
+          :class="{ orphaned: group.key === 'orphaned' }"
+          :data-event="one.eventId"
         >
-          {{ words.ask }}
-        </button>
-      </li>
-    </ul>
-    <template v-if="groups.orphaned.length">
-      <h4 class="markers-title" data-test="orphaned">{{ words.orphaned(groups.orphaned.length) }}</h4>
-      <ul class="marker-list">
-        <li v-for="one in groups.orphaned" :key="one.eventId" class="marker orphaned" :data-event="one.eventId">
           <span class="where" dir="auto">{{ label(one) }}</span>
-          <span class="meta">{{ words.version(one.version) }} · {{ words.orphanedWord }}</span>
+          <span class="meta">{{ words.version(one.version) }} · {{ group.word }}</span>
           <span class="comment" dir="auto">{{ one.comment }}</span>
           <button
             type="button"

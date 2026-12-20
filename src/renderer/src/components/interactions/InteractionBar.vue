@@ -50,12 +50,19 @@ const refusal = computed(() =>
 const sending = ref(false)
 const result = ref<'sent' | 'failed'>()
 
+/** Der Kanal, wenn die Leiste jetzt senden kann. */
+const ready = computed(() => (refusal.value || sending.value ? undefined : channel.value))
+
+/** Der Auftrag zur Überarbeitung oder die Rückfrage mit Bezug; eine leere Rückfrage gibt es nicht. */
+function messageOf(revise: boolean): string | undefined {
+  if (revise) return reviseMessage(words.value, props.item, text.value)
+  return text.value.trim() ? askMessage(chat.value, props.item, text.value, draft.value?.place) : undefined
+}
+
 async function send(revise: boolean): Promise<void> {
-  const target = channel.value
-  if (!target || refusal.value || sending.value || (!revise && !text.value.trim())) return
-  const message = revise
-    ? reviseMessage(words.value, props.item, text.value)
-    : askMessage(chat.value, props.item, text.value, draft.value?.place)
+  const target = ready.value
+  const message = messageOf(revise)
+  if (!target || message === undefined) return
   sending.value = true
   const sent = await target.sendText(message)
   sending.value = false

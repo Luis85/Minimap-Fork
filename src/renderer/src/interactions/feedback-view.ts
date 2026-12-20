@@ -13,7 +13,7 @@ import type { ChatState } from '../sessions/composer-intent'
 import { bindInChat, releasedFields } from './chat-binding'
 
 /** Ein Ziel zum Markieren: ein Abschnitt mit seiner Beschriftung. */
-export interface MarkTarget {
+interface MarkTarget {
   id: string
   label: string
 }
@@ -60,7 +60,7 @@ export function liveFieldLabels(item: FrameItem, fallback: string): MarkTarget[]
 }
 
 /** Was die Leiste über die Session weiß: ihre Art und, bei einem offenen Chat, dessen Stand. */
-export interface BarChannel {
+interface BarChannel {
   kind: 'native' | 'terminal' | undefined
   state: ChatState | undefined
 }

@@ -102,6 +102,7 @@ function leaveFocus(event: KeyboardEvent): void {
         <InteractionFrame
           v-else-if="current"
           :key="current.interactionId"
+          class="framed"
           :item="current"
           :hidden="props.hidden"
           @later="back"
@@ -152,7 +153,7 @@ function leaveFocus(event: KeyboardEvent): void {
 }
 
 /* Der Rahmen nimmt die Höhe, die die Rückmeldung darunter übrig lässt. */
-.detail > .frame {
+.detail > .framed {
   flex: 1;
   height: auto;
   min-height: 0;

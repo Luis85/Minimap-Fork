@@ -138,3 +138,26 @@ describe('Markieren und Live', () => {
     expect(text).not.toContain('Zu dunkel')
   })
 })
+
+describe('Verwaiste Markierungen', () => {
+  it('stehen in einer eigenen Gruppe mit Zahl und Statuswort', async () => {
+    const marked = {
+      ...item,
+      annotations: [
+        {
+          eventId: 'e1',
+          version: 1,
+          anchor: { kind: 'section' as const, sectionId: 'alt' },
+          comment: 'Weg',
+          orphaned: true as const
+        },
+        { eventId: 'e2', version: 2, anchor: { kind: 'page' as const }, comment: 'Da' }
+      ]
+    }
+    const { wrapper } = mountFeedback('native', 'free', marked)
+    await flushPromises()
+    expect(wrapper.get('[data-test="orphaned"]').text()).toBe('Ohne Ziel · 1')
+    expect(wrapper.get('[data-event="e1"]').text()).toContain('Fassung 1 · Ohne Ziel')
+    expect(wrapper.get('[data-test="markers"]').text()).toContain('Da')
+  })
+})

@@ -3,7 +3,7 @@ import { shallowRef, type Ref } from 'vue'
 import type { ChatState, ComposerIntent } from '../sessions/composer-intent'
 
 /** Der Sessionkanal eines offenen nativen Chats: sein Stand, eine Absicht im Composer und ein Gesprächsbeitrag. */
-export interface ChatChannel {
+interface ChatChannel {
   readonly state: Readonly<Ref<ChatState>>
   begin(intent: ComposerIntent): void
   sendText(text: string): Promise<boolean>

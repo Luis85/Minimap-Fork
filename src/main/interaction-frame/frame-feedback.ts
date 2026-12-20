@@ -51,7 +51,7 @@ interface Parts<Owner extends { id: string }> {
 }
 
 /** Eine Markierung im Rahmen, mit der Fassung, die der Nutzer sah. */
-export interface FrameAnnotation {
+interface FrameAnnotation {
   version: number
   eventId: InteractionEventId
   anchor: AnnotationAnchor
@@ -59,7 +59,7 @@ export interface FrameAnnotation {
 }
 
 /** Das eingefrorene Bild des Gastes mit der Größe des sichtbaren Ausschnitts, in CSS-Pixeln. */
-export interface FrozenGuest {
+interface FrozenGuest {
   jpeg: Uint8Array
   viewport: ViewportSize
 }
