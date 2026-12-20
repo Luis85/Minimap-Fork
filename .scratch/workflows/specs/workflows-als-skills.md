@@ -79,6 +79,9 @@ Minimap ist an keinen Anbieter gebunden (Stand `claude/produktwissen-anbieter`, 
 - **S20 Doppelt bei Copilot und Cursor (Q21):** hingenommen, siehe S12.
 - **Kein Clickdummy (Q22):** Der Dialog folgt dem Diff-Dialog aus ADR 0028 und der Exportvorschau.
 - **Projekt-Skills als Beispieldaten (20.12.2026, Nutzerwunsch):** Der freigegebene [Workflow-Clickdummy](../prototype/workflows/README.md#projekt-skills-als-workflows) zeigt elf Skills aus `.claude/skills/` als Workflows (Abbildung umgekehrt zu S9). Nur Daten, keine neue Oberfläche; „Als Skill speichern“ bleibt ohne Clickdummy.
+- **S21 Schleifen ohne Grenzfeld (20.12.2026, Nutzer):** Flüsse haben im Modell kein Grenzfeld. Jeder Fluss zurück wird „Geh zurück zu Schritt k“ mit der Bedingung des Gateways als Ausstieg und bekommt immer den Hinweis „Grenze setzen“. Der Fall „mit Grenze“ entfällt.
+- **S22 Optionen einer menschlichen Aufgabe (20.12.2026, Nutzer):** „Halte an und frage“ nennt genau die Antworten des Modells: annehmen, ablehnen, überarbeiten (mit dem Schritt, zu dem es zurückgeht) und die abgefragten Felder. Die Ausgänge eines folgenden exklusiven Gateways stehen als Entscheidung dabei. Kein neues Optionsfeld.
+- **S23 Platzhalter in „Projekt aufsetzen“ (20.12.2026, Nutzer):** Die Vorlage nutzt Dienstaufgaben mit Befehl in spitzen Klammern (`<Installationsbefehl>`, `<Build-Befehl>`, `<Testbefehl>`) und Abschluss „Befehlsresultat“. Der Nutzer ersetzt sie vor dem Veröffentlichen. Konventionen lesen ist eine Prompt-Aufgabe, offene Fragen sind eine menschliche Aufgabe. Im Skill stehen die Befehle als Befehle.
 - **Prüftiefen:** Die Zeilen `Prüfung:` in den Tickets sind Vorschläge; der Nutzer kann die Tiefe je Kriterium ändern.
 
 ### Später
