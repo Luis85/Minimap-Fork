@@ -50,12 +50,12 @@ export const SERVER_INSTRUCTIONS =
  * Mit eingeschaltetem Skill (Ticket 14, Q49) zusätzlich: wie ein Skill erst Name und Zweck, den Text holt der Agent
  * selbst über get_docs. Ausgeschaltet bleibt die Anweisung wie ohne Skill.
  */
-export const SKILL_INSTRUCTIONS =
+const SKILL_INSTRUCTIONS =
   'The user enabled the skill minimap-interactions. Before you offer or create a page, read get_docs ' +
   '{"path":"skill"} once in this run and follow it; short factual answers stay in the conversation.'
 
 /** Die Anweisung des Servers; mit Skill um dessen Hinweis ergänzt. */
-export const serverInstructions = (skill: boolean): string =>
+const serverInstructions = (skill: boolean): string =>
   skill ? `${SERVER_INSTRUCTIONS} ${SKILL_INSTRUCTIONS}` : SERVER_INSTRUCTIONS
 
 /**

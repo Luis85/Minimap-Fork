@@ -90,11 +90,11 @@ const fields = (content: AdrContent) => [
 const base = fieldType<'adr', AdrContent>({
   type: 'adr',
   content: adrContent,
-  rules(content) {
-    const twice = firstRepeat(content.options.map((option) => option.id))
-    return twice === undefined ? undefined : breach(`/content/options/${twice}/id`, 'unique_ids')
+  rules: ({ options }) => {
+    const twice = firstRepeat(options.map(({ id }) => id))
+    return twice !== undefined ? breach(`/content/options/${twice}/id`, 'unique_ids') : undefined
   },
-  subject: (content) => content.subject,
+  subject: ({ subject }) => subject,
   fields
 })
 

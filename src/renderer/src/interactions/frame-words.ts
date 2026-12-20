@@ -10,7 +10,6 @@ import type { InteractionMessages } from '../../../shared/i18n/de/interactions'
 import { stylePayloadOf } from '../../../shared/interactions/quick/style'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
 import { accessPreviewOf, isAccessBlock } from './access-matrix-view'
-import { adrPreviewOf, isAdrBlock } from './adr-view'
 import { apiPreviewOf, isApiBlock } from './api-view'
 import { composePreviewOf } from './compose-view'
 import { databasePreviewOf, isDatabaseBlock } from './database-view'
@@ -60,8 +59,6 @@ function valuesPreviewOf(item: FrameItem, words: InteractionMessages, values = i
   if (isImpactBlock(item)) return impactPreviewOf(item, words, values)
   // Ticket 57: die Stufen gezählt und die Begründung wie in der Antwort.
   if (isAccessBlock(item)) return accessPreviewOf(item, words, values)
-  // Ticket 53: Variante mit Nachteil, Begründung, Wiedervorlage und Modellstand.
-  if (isAdrBlock(item)) return adrPreviewOf(item, words, values)
   return composePreviewOf(item, words, values)
 }
 

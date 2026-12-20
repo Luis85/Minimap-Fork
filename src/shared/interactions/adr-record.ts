@@ -29,7 +29,7 @@ export interface AdrRecordWords {
 
 /** Die gesendete Antwort, wie sie im Ereignis steht (geprüft beim Senden); `revisit` darf leer sein. */
 const adrAnswerSchema = v.object({ optionId: v.string(), reason: v.string(), revisit: v.string() })
-export type AdrAnswer = v.InferOutput<typeof adrAnswerSchema>
+type AdrAnswer = v.InferOutput<typeof adrAnswerSchema>
 
 /** Die letzte Antwort der Fassung `version`; `undefined`, wenn es keine gibt. */
 export function adrAnswerOf(events: readonly InteractionEvent[], version: number): AdrAnswer | undefined {
