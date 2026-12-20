@@ -16,10 +16,15 @@
  * Ergebnis geht weder an den Agenten noch als Beleg an den Auftrag. Ein Verweis
  * gilt nur, wenn ihn der letzte Ausschnitt dieser Freigabe nannte: Eine neue
  * Freigabe, ein anderer Grant oder ein neues Dokument erben keine alten Verweise.
- * `dev_close` beendet mit der Freigabe auch den Prüftab dieses Grants.
+ * `dev_close` beendet mit der Freigabe auch den Prüftab dieses Grants. Eine Aufnahme, deren Schritt verspätet endet,
+ * löscht der Schritt aus der Ablage.
+ *
+ * `dev_refresh` (agent-driven-interactions/63) lädt die Quelle als neue Fassung in den Prüftab (`dev-refresh.ts`).
+ * Erst nach der Prüfung vor der Rückgabe zählt die Fassung: Die alten Verweise enden, das Fenster erfährt die neue
+ * Fassung, die Nutzeransicht bleibt, wie sie ist. Jeder Beleg trägt die Fassung, in der er entstand.
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import type { BrowserHostEvent } from '../../shared/browser'
+import type { BrowserHostEvent, TabSource } from '../../shared/browser'
 import { studioCheck, type ApproveResult } from '../../shared/contract/studio-check'
 import type { CheckEvidence, CheckScope, CheckTabState, CheckTool } from '../../shared/studio/check-tab'
 import { asObject } from '../../shared/util/as-object'
@@ -27,16 +32,27 @@ import type { StudioRefusal } from '../../shared/studio/studio-refusal'
 import { publish } from '../page/publish'
 import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
+import { finishRefresh, refreshStep, type RefreshParts } from './dev-refresh'
+import { createDevVersions, versionKey, type DevVersions } from './dev-versions'
+import { defaultTimer } from './timer'
 import type { ToolGrant } from './tool-gateway'
 import type { StudioTool } from './tool'
 
 type Owner = Pick<WindowConnection, 'id' | 'pageId' | 'isClosed' | 'send'>
 type Answer = { ok: true; result?: unknown } | { reason: StudioRefusal }
+type StepAnswer = Awaited<ReturnType<CheckApprovalParts['run']>>
 
 interface CheckApprovalParts {
   tool: Pick<StudioTool, 'grantOf' | 'approvals' | 'recordCheck'>
   /** Der Prüftab mit dieser Kennung und sein Fenster; `undefined` für jeden anderen Tab. */
-  checkTab(tabId: string): { owner: Pick<WindowConnection, 'pageId'> } | undefined
+  checkTab(tabId: string):
+    | {
+        owner: Pick<WindowConnection, 'pageId'>
+        prototypeId?: string | undefined
+        source?: TabSource | undefined
+        root?: string | undefined
+      }
+    | undefined
   /** Schließt den Prüftab des Fensters (`dev_close`). */
   closeTab?: ((owner: Owner, tabId: string) => Promise<void>) | undefined
   /** Ein Schritt im Prüftab (`createCheckRun` im Browser-Studio). */
@@ -55,6 +71,14 @@ interface CheckApprovalParts {
   timer?: (ms: number, done: () => void) => Disposable
   /** Die Uhr für den Zeitgeber; im Test dieselbe wie die des Gateways. */
   now?: () => number
+  /** `dev_refresh`: Stand der Quelle und Neuladen des Prüftabs (agent-driven-interactions/63). */
+  refresh?: RefreshParts | undefined
+  /** Die Fassungen je Bindung, geteilt mit dem Dev-Browser. */
+  versions?: DevVersions | undefined
+  /** Die neue Fassung an das Fenster des Prüftabs. */
+  announce?: ((owner: Owner, change: { prototypeId: string; version: number }) => void) | undefined
+  /** Löscht eine Aufnahme, deren Schritt verspätet endete. */
+  discard?: ((root: AbsolutePath, captureId: string) => Promise<void>) | undefined
 }
 
 interface Entry {
@@ -92,16 +116,21 @@ function taskIn(input: unknown): string | undefined {
   return typeof task === 'string' ? task : undefined
 }
 
-const defaultTimer = (ms: number, done: () => void): Disposable => {
-  const handle = setTimeout(done, ms)
-  handle.unref?.()
-  return { dispose: () => clearTimeout(handle) }
+/** Die Fassung, von der `dev_refresh` ausgeht, falls genannt. */
+function expectIn(input: unknown): number | undefined {
+  const { expect } = asObject(input)
+  return typeof expect === 'number' ? expect : undefined
 }
+
+/** Die Aufnahme in einem Beleg, falls er eine ist. */
+const captureIn = (evidence: CheckEvidence | undefined): string | undefined =>
+  evidence?.finding.kind === 'capture' ? evidence.finding.capture : undefined
 
 export function createCheckApprovals(parts: CheckApprovalParts) {
   const { tool } = parts
   const timer = parts.timer ?? defaultTimer
   const now = parts.now ?? Date.now
+  const versions = parts.versions ?? createDevVersions(now)
   /** Je Fenster höchstens eine Freigabe, auch eine beendete (ihr Ende steht als Wort da). */
   const byOwner = new Map<number, Entry>()
   /** Fenster, deren Ende schon angemeldet ist. */
@@ -127,6 +156,49 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
 
   const entryOfGrant = (grantId: string): Entry | undefined =>
     [...byOwner.values()].find((entry) => entry.grantId === grantId)
+  /** Ob die Freigabe des Fensters noch dieser Eintrag ist. */
+  const current = (entry: Entry): boolean => byOwner.get(entry.owner.pageId) === entry
+  const keyOf = (grant: ToolGrant, entry: Entry): string =>
+    versionKey(grant.id, parts.checkTab(entry.tabId)?.prototypeId ?? '')
+
+  /** Was gegen die Rückgabe eines Schritts spricht: die Freigabe `serial` gilt nicht mehr, oder das Fenster hat eine neue. */
+  const lateRefusal = (grant: ToolGrant, name: CheckTool, serial: number, entry: Entry): StudioRefusal | undefined =>
+    tool.approvals.stepRefusal(grant.id, name, serial) ?? (current(entry) ? undefined : 'approval-revoked')
+
+  /** Ein verspätetes Ergebnis geht nicht hinaus; seine Aufnahme verlässt die Ablage. */
+  function dropLate(grant: ToolGrant, answer: StepAnswer, late: StudioRefusal): Answer {
+    const capture = 'ok' in answer ? captureIn(answer.evidence) : undefined
+    if (capture) void parts.discard?.(grant.environment, capture)
+    return { reason: late }
+  }
+
+  /** Der Beleg an den Auftrag, mit der Fassung, in der er entstand. */
+  function record(grant: ToolGrant, entry: Entry, input: unknown, evidence: CheckEvidence): void {
+    const version = versions.evidenced(keyOf(grant, entry))
+    tool.recordCheck(grant, taskIn(input), version === undefined ? evidence : { ...evidence, version })
+  }
+
+  /** `dev_refresh`: laden, dann erst nach der letzten Prüfung die neue Fassung zählen und dem Fenster nennen. */
+  async function refresh(grant: ToolGrant, entry: Entry, input: unknown, serial: number): Promise<Answer> {
+    const tab = parts.checkTab(entry.tabId)
+    if (!tab || !parts.refresh) return { reason: 'no-check-tab' }
+    const key = keyOf(grant, entry)
+    const view = { tabId: entry.tabId, source: tab.source, root: tab.root }
+    const allowed = () => tool.approvals.stepRefusal(grant.id, 'dev_refresh', serial) === undefined
+    const step = await refreshStep(parts.refresh, versions, key, view, expectIn(input), allowed)
+    const late = lateRefusal(grant, 'dev_refresh', serial, entry)
+    if (late) {
+      // Geladen, aber nicht gezählt: Bis zur nächsten gültigen Fassung belegt der Prüftab nichts.
+      if ('next' in step) versions.unsettle(key)
+      return { reason: late }
+    }
+    if (!('next' in step)) return step
+    // Ein neues Dokument: Kein Verweis des alten gilt weiter.
+    entry.refs = new Set()
+    const done = finishRefresh(versions, key, view, step.next.stamp)
+    if (tab.prototypeId) parts.announce?.(entry.owner, { prototypeId: tab.prototypeId, version: done.version })
+    return { ok: true, result: done.result }
+  }
 
   function watchScope(owner: Owner): void {
     if (watched.has(owner.pageId)) return
@@ -193,21 +265,38 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
       const entry = entryOfGrant(grant.id)
       if (!entry) return { reason: 'no-check-tab' }
       if (!knownRef(entry, input)) return { ok: true, result: { failed: 'stale-document' } }
-      const answer = await parts.run(
-        entry.tabId,
-        grant.environment,
-        name,
-        input,
-        () => tool.approvals.stepRefusal(grant.id, name, serial) === undefined
-      )
+      if (name === 'dev_refresh') return refresh(grant, entry, input, serial)
+      const allowed = () => tool.approvals.stepRefusal(grant.id, name, serial) === undefined
+      const answer = await parts.run(entry.tabId, grant.environment, name, input, allowed)
       // Vor der Rückgabe noch einmal: Ein Ergebnis nach Widerruf, Ablauf oder neuer Freigabe geht nicht hinaus.
-      const late = tool.approvals.stepRefusal(grant.id, name, serial)
-      if (late) return { reason: late }
-      if (byOwner.get(entry.owner.pageId) !== entry) return { reason: 'approval-revoked' }
+      const late = lateRefusal(grant, name, serial, entry)
+      if (late) return dropLate(grant, answer, late)
       if ('reason' in answer) return answer
       if (name === 'check_snapshot') entry.refs = refsOf(answer.result)
-      if (answer.evidence) tool.recordCheck(grant, taskIn(input), answer.evidence)
+      if (answer.evidence) record(grant, entry, input, answer.evidence)
       return { ok: true, result: answer.result }
+    },
+    /**
+     * „Übernehmen“ in der Nutzeransicht (agent-driven-interactions/63): nur die geprüfte Fassung `version` des
+     * Prototyps im Prüftab dieses Fensters, und nur, wenn die Quelle noch ihren Stand hat; sonst `changed`.
+     */
+    async adopt(
+      owner: Pick<WindowConnection, 'pageId'>,
+      prototypeId: string,
+      version: number
+    ): Promise<{ ok: true } | { reason: 'changed' | 'unknown' }> {
+      const entry = byOwner.get(owner.pageId)
+      const tab = entry && parts.checkTab(entry.tabId)
+      if (!entry || !tab || tab.prototypeId !== prototypeId) return { reason: 'unknown' }
+      const key = versionKey(entry.grantId, prototypeId)
+      const checked = versions.checked(key)
+      if (checked.version !== version) return { reason: 'changed' }
+      if (typeof checked.stamp === 'string') {
+        const now = await parts.refresh?.stamp({ tabId: entry.tabId, source: tab.source, root: tab.root })
+        if (now !== checked.stamp) return { reason: 'changed' }
+      }
+      versions.adopt(key, version)
+      return { ok: true }
     },
     /**
      * `dev_close`: Die Freigabe dieses Grants endet als Widerruf, sein Prüftab schließt; die Identität bleibt.

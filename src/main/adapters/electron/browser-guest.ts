@@ -21,7 +21,7 @@ import type {
   Geometry
 } from '../../ports/browser-host'
 import { CAPTURE_LIMIT_MS, CDP_LIMIT_MS, createCdpGate, isRefused } from './guest-cdp'
-import { isNewerGeometry, placementOf, shownPart, type DeviceMetrics } from './guest-geometry'
+import { isNewerGeometry, placementOf, resizedMetrics, shownPart, type DeviceMetrics } from './guest-geometry'
 import { createCapture, type KeptImage } from './guest-capture'
 import { createPress } from './guest-press'
 import { createGuestControl } from './guest-control'
@@ -120,6 +120,8 @@ export function createGuest(options: GuestOptions): Guest {
    */
   let emulated: string | undefined = 'none'
   let metrics: DeviceMetrics | undefined
+  /** Die Breite aus `dev_resize` (agent-driven-interactions/62, 63): Sie hält, auch wenn das Fenster den Tab neu platziert. */
+  let resized: ViewportSize | undefined
   /** Die Größe der View in DIP: ohne Emulation die Layoutgröße der Seite. */
   let viewSize: ViewportSize = { width: 0, height: 0 }
   /** Die Layoutgröße der Seite in CSS-Pixeln (der Gast hat keinen eigenen Zoom). */
@@ -247,7 +249,7 @@ export function createGuest(options: GuestOptions): Guest {
     const placing = placementOf(placement.rect, window.webContents.getZoomFactor(), placement.layout)
     view.setBounds(placing.bounds)
     viewSize = { width: placing.bounds.width, height: placing.bounds.height }
-    metrics = placing.metrics
+    metrics = resized ? resizedMetrics(resized, viewSize) : placing.metrics
     emulate()
     if (!placed) window.contentView.addChildView(view)
     placed = true
@@ -389,6 +391,7 @@ export function createGuest(options: GuestOptions): Guest {
       () => visible && !frozen,
       (next) => {
         metrics = next
+        resized = { width: next.width, height: next.height }
         emulated = JSON.stringify(next)
       }
     ),

@@ -11,11 +11,17 @@
  * ersetzt keine Session: kein zweiter Schreiber. Schließen und Verbindungsende nehmen nur die eigenen Bindungen und
  * die Freigabe dieser Identität; die Ansicht des Nutzers, sein Entwurf und seine Position bleiben bei ihm. Schließen
  * beendet dazu den Prüftab dieser Identität (agent-driven-interactions/62).
+ *
+ * `dev_feedback` (agent-driven-interactions/63) liest die gesendeten Hinweise einer eigenen Ansicht, ohne Prüffreigabe:
+ * Der Abruf ist von der Bedienfreigabe getrennt. Endet eine Bindung, enden ihr Cursor und ihre Fassungen mit ihr, und
+ * das Fenster gibt die Nutzeransicht wieder frei (`released`).
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ApprovalEnd, CheckScope } from '../../shared/studio/check-tab'
 import { devViewId, type DevInput, type DevTool, type DevView } from '../../shared/studio/dev-browser'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
+import type { DevFeedback } from './dev-feedback'
+import { versionKey, type DevVersions } from './dev-versions'
 import type { DevTarget, StudioSources } from './sources'
 import type { ToolGrant } from './tool-gateway'
 
@@ -38,12 +44,18 @@ interface DevBrowserParts {
   }
   /** Beendet die Freigabe dieser Identität und schließt ihren Prüftab (agent-driven-interactions/62). */
   closeCheck?: ((grantId: string) => void) | undefined
+  /** Die gesendeten Hinweise je Bindung (agent-driven-interactions/63). */
+  feedback?: Pick<DevFeedback, 'page' | 'drop'> | undefined
+  versions?: Pick<DevVersions, 'drop'> | undefined
+  /** Eine Bindung endete: Das Fenster der Umgebung hält die Nutzeransicht dieses Prototyps nicht mehr. */
+  released?: ((environment: AbsolutePath, prototypeId: string, view: string) => void) | undefined
 }
 
 interface Binding {
   view: string
   grantId: string
   prototypeId: string
+  environment: AbsolutePath
 }
 
 export function createDevBrowser(parts: DevBrowserParts) {
@@ -70,11 +82,30 @@ export function createDevBrowser(parts: DevBrowserParts) {
     }
   }
 
+  /** Eine Bindung endet mit Cursor und Fassungen; das Fenster gibt die Nutzeransicht frei. */
+  function release(key: string, binding: Binding): void {
+    bindings.delete(key)
+    parts.feedback?.drop(binding.grantId, binding.prototypeId)
+    parts.versions?.drop(versionKey(binding.grantId, binding.prototypeId))
+    parts.released?.(binding.environment, binding.prototypeId, binding.view)
+  }
+
   function drop(grantId: string): number {
     endings.set(grantId, (endings.get(grantId) ?? 0) + 1)
     const own = ownOf(grantId)
-    for (const [key] of own) bindings.delete(key)
+    for (const [key, binding] of own) release(key, binding)
     return own.length
+  }
+
+  /** `dev_feedback`: die eigene Ansicht (bei mehreren die genannte) und ihre Seite nach `after`. */
+  async function feedback(grant: Bound, input: DevInput<'dev_feedback'>): Promise<Answer> {
+    const own = ownOf(grant.id).filter(([, binding]) => input.view === undefined || binding.view === input.view)
+    if (!own.length) return { reason: 'no-view' }
+    if (own.length > 1) return { reason: 'invalid' }
+    const [, binding] = own[0]!
+    if (!parts.feedback) return { ok: true, result: { view: binding.view, feedback: [], more: false } }
+    const page = await parts.feedback.page(grant, binding, input.after)
+    return { ok: true, result: { view: binding.view, ...page } }
   }
 
   /** `dev_close`: eine eigene Ansicht oder alle; mit ihr endet die Prüffreigabe dieser Identität, sonst nichts. */
@@ -83,7 +114,7 @@ export function createDevBrowser(parts: DevBrowserParts) {
     if (view === undefined) closed = drop(grantId)
     else {
       const own = ownOf(grantId).filter(([, binding]) => binding.view === view)
-      for (const [key] of own) bindings.delete(key)
+      for (const [key, binding] of own) release(key, binding)
       closed = own.length
     }
     // Die Freigabe gehört der Identität, nicht einer Ansicht: Sie endet mit der letzten eigenen, und mit ihr der
@@ -104,7 +135,12 @@ export function createDevBrowser(parts: DevBrowserParts) {
     const running = opening.get(key)
     if (running) return running
     const known = bindings.get(key)
-    const binding = known ?? { view: devViewId(++counter), grantId: grant.id, prototypeId: target.prototypeId }
+    const binding = known ?? {
+      view: devViewId(++counter),
+      grantId: grant.id,
+      prototypeId: target.prototypeId,
+      environment: grant.environment
+    }
     const ending = endings.get(grant.id) ?? 0
     const next = parts
       .show(grant.environment, target, binding.view)
@@ -123,6 +159,7 @@ export function createDevBrowser(parts: DevBrowserParts) {
     /** Ein Werkzeug des Dev-Browsers nach allen Prüfungen der Identität am Gateway. */
     call(grant: Bound, tool: DevTool, input: DevInput<DevTool>): Promise<Answer> {
       if (tool === 'open_dev_browser') return open(grant, input)
+      if (tool === 'dev_feedback') return feedback(grant, input as DevInput<'dev_feedback'>)
       if (tool === 'dev_status')
         return Promise.resolve({ ok: true, result: { views: ownOf(grant.id).map(([, binding]) => viewOf(binding)) } })
       return Promise.resolve({

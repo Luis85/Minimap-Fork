@@ -23,7 +23,9 @@ function routeStudioCheck(
 }
 
 /** Was die Routen des Werkzeugs „studio“ brauchen: Prüftab-Freigaben und Dev-Browser (agent-driven-interactions/61). */
-export type StudioToolRoutes = { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> } & StudioDevParts
+export type StudioToolRoutes = {
+  checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke' | 'adopt'>
+} & StudioDevParts
 
 /** Prüftab und Dev-Browser zusammen: beide hängen am Server „studio“ und an der Umgebung des Fensters. */
 export function routeStudioTool(
