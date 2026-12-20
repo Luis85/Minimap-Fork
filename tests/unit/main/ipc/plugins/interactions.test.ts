@@ -29,6 +29,7 @@ import { fakeBrowserHost } from '@tests/fakes/browser-host'
 import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
 import { fakeNetworkTransport } from '@tests/fakes/network-transport'
 import { fakePackageDrafts } from '@tests/fakes/package-drafts'
+import { memoryFiles } from '@tests/fakes/memory-files'
 
 const run = { cwd: at('/projekt'), sessionId: sid('11111111-1111-4111-8111-111111111111'), runId: 'r1' }
 
@@ -65,6 +66,8 @@ function setUp({ tool = true, enabled = true, extra = {} as Record<string, unkno
     },
     platform: { id: 'linux' },
     appData,
+    // Die Teamvorlagen (Ticket 23) liest der Katalog aus dem Projekt; hier gibt es keine.
+    files: memoryFiles({}),
     appFiles: { file: (name: string) => `/profil/${name}` },
     log,
     registry: {
