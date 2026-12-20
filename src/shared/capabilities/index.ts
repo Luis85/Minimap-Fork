@@ -10,7 +10,7 @@
 import { agentDirectory } from './agent-directory'
 import type { CapabilitySpec, SideImpl } from './define'
 import { messageDelivery } from './message-delivery'
-import type { CapabilityName } from './names'
+import type { CapabilityName, OFFERED_BY } from './names'
 import { reviewThreads } from './review-threads'
 import { worktreeView } from './worktree-view'
 
@@ -45,3 +45,29 @@ export type ImplOf<N extends CapabilityName, W extends CapabilitySideName> = Cat
 export const capabilityRules: Readonly<Record<string, 'one' | 'many'>> = Object.fromEntries(
   Object.values(capabilities).map((spec) => [spec.name, spec.rule])
 )
+
+/** `true`, wenn eine Methode der Seite `main` von `S` synchron antwortet. */
+type SyncMain<S> = S extends { readonly main: { readonly methods: infer M } }
+  ? true extends { [K in keyof M]: M[K] extends { readonly sync: infer Sync } ? Sync : never }[keyof M]
+    ? true
+    : false
+  : false
+
+/**
+ * Was `OFFERED_BY` für einen Katalog `C` erlaubt (erweiterungen/35): Eine Fähigkeit mit synchroner Haupt-Methode
+ * bleibt `core`, denn über den Erweiterungs-Host geht nur, was ein Promise gibt.
+ */
+export type UserOfferable<C extends Readonly<Record<CapabilityName, CapabilitySpec>> = Catalog> = {
+  readonly [N in CapabilityName]: SyncMain<C[N]> extends true ? 'core' : 'any' | 'core'
+}
+
+/** Übersetzt nur, wenn `OFFERED_BY` die Typsperre hält. */
+type Offered<T extends UserOfferable> = T
+
+/**
+ * Die Haupt-Fähigkeiten, die Nutzer-Erweiterungen über den Erweiterungs-Host anbieten (erweiterungen/35): mit Seite
+ * `main` und `OFFERED_BY` `any`.
+ */
+export type HostCapabilityName = {
+  [N in MainCapabilityName]: Offered<typeof OFFERED_BY>[N] extends 'any' ? N : never
+}[MainCapabilityName]

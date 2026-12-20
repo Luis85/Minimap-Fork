@@ -26,6 +26,16 @@ Noch keiner.
 
 Die Plugin-API (`@minimap/extension-api`, Bereich `.scratch/erweiterungen/`, ADR 0021) hat bis zu einer öffentlichen Veröffentlichung kein Semver-Versprechen. Jede Änderung an ihr, an `extension.json` oder an den Behältern für Beiträge steht hier mit Datum, Grund und dem Weg für bestehende Erweiterungen; Teile mit `unstable` dürfen sich ändern, stehen aber trotzdem hier. Eine Erweiterung nennt in `minAppVersion` die älteste Version, mit der sie läuft. Befehls-IDs von Erweiterungen sind namensräumig (`<id>.<befehl>`) und so stabil wie die des Kerns.
 
+**Haupt-Fähigkeiten über den Erweiterungs-Host** (erweiterungen/35, Stand 20. Dezember 2026):
+
+- Nutzer-Erweiterungen bieten jetzt auch die Fähigkeit `message-delivery` an. Das Manifest nennt sie unter `capabilities`, das `main`-Bündel gibt die Umsetzung unter `capabilities` (`{ 'message-delivery': { deliver } }`). Ohne `main` ist das `invalid-manifest` mit Pfad `capabilities`; für Renderer-Fähigkeiten gilt dasselbe mit `renderer`.
+- Der Kern ruft über den MessagePort (`extension-host.capability`); Host und Kern prüfen Eingabe und Antwort mit den Schemas des Kerns (`src/shared/capabilities/`). Erreicht ein Aufruf den Host nicht (keine Instanz, keine Verbindung innerhalb von 10 s, ungültige Eingabe), ist das `unavailable`, und der Kern verhält sich wie ohne Anbieter. Läuft die Frist (`HOST_ACTIVATE_MS`, 10 s ab dem Senden, auch beim ersten Aufruf mit Aktivierung, also höchstens 20 s mit dem Warten auf die Verbindung) danach ab oder stürzt der Host danach ab, liefert `deliver` `uncertain` (Zustand `unknown`), damit keine Nachricht doppelt kommt. Methoden tragen dafür die Marke `writes` im Katalog.
+- Für jede Methode mit `writes`, bei jedem fremden Anbieter (`checkedImpl`, im Erweiterungs-Host und im Fenster): Scheitert sie, nachdem ihr Code begann (Wurf, abgelehntes Promise, ungültige Antwort), ist das ihr Grund für „vielleicht“ (`uncertain`), nicht mehr `unavailable`. Ungültige Eingabe und eine fehlende Methode bleiben `unavailable`; der Anbieter wird jetzt mit `this` = sein Objekt gerufen.
+- Unter mehreren Nutzer-Anbietern gilt im Hauptprozess die Folge des Registers wie im Fenster, je Umgebung die erste mit laufender Instanz.
+- `review-threads` und Fähigkeiten mit synchronen Haupt-Methoden bleiben Kern-Erweiterungen vorbehalten; im Manifest einer Nutzer-Erweiterung ist `review-threads` `invalid-manifest` mit Pfad `capabilities`.
+- Typenpaket: schmaler Typ `MessageDeliveryOffer` in `api.d.ts`, keine neue Datei; `ExtensionModule.capabilities` nennt ihn.
+- Weg für bestehende Erweiterungen: keiner nötig, es kommt nur etwas hinzu. Ein Manifest, das bisher mit `message-delivery` als ungültig galt, ist jetzt gültig, wenn es `main` hat.
+
 **Gespräche der Prüfung als Fähigkeit** (erweiterungen/27, Stand 19. Dezember 2026):
 
 - `MainContributions.reviewInbox` ist weg. Der Workflow liest die Gespräche der Prüfung über die Fähigkeit `review-threads` (Haupt: `root`, `links`, `messages`, alle asynchron; Renderer: `chat`, `recipients`, `name`, `state` synchron, `list`, `read`, `ask`, `discard` asynchron, Komponente `deliveries`). Sie bietet nur eine Kern-Erweiterung an (`OFFERED_BY: 'core'`, auch nach erweiterungen/35).

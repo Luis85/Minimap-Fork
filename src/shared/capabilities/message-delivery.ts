@@ -3,6 +3,9 @@
  * Nachricht des Workflows einem Menschen zu (Dienst `message`, etwa an `human:local`). Ohne Anbieter, oder wenn er
  * `unavailable` antwortet, lehnt der Workflow die Nachricht ab, wie ohne Inbox. `uncertain`: vielleicht geschrieben,
  * vielleicht nicht; der Workflow meldet dann `unknown`.
+ *
+ * Nutzer-Erweiterungen bieten sie aus ihrem Haupt-Teil über den Erweiterungs-Host an (erweiterungen/35). `deliver`
+ * schreibt: Endet der Aufruf nach dem Senden an den Host ohne Antwort, gilt `uncertain`.
  */
 import * as v from 'valibot'
 import { MAX_PATH, MAX_PROMPT } from '../contract/values'
@@ -21,7 +24,8 @@ export const messageDelivery = defineCapability({
         }),
         output: v.object({ threadId: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)) }),
         reasons: ['uncertain'],
-        sync: false
+        sync: false,
+        writes: { maybe: 'uncertain' }
       })
     }
   }

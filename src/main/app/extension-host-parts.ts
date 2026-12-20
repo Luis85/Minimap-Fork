@@ -11,6 +11,8 @@
  *   Ordner der Entwicklungsordner des Entwicklermodus ist (erweiterungen/13); nach `reload` erfahren es die Fenster (`user-extensions.reloaded`).
  * - Schließt das letzte Fenster einer Umgebung (`closed`), vergisst der Lader ihren Ordner, und der Host gleicht ab:
  *   Haupt-Teile aus diesem Ordner enden. Der Host startet nur neu, wenn sich die Menge der Haupt-Teile ändert.
+ * - Fähigkeiten aus Haupt-Teilen (erweiterungen/35): Stellvertreter im Register `capabilities`, solange die
+ *   Erweiterung im Host laufen soll (`hostCapabilities`).
  * - Neu starten (Q23): Der Neustart ist ein Schritt beim Beenden (`Shutdown`), damit er nur kommt, wenn die App über
  *   den Ablauf zum Beenden wirklich endet (Rückfrage bei laufenden Sessions).
  */
@@ -26,9 +28,11 @@ import type { AppLanguage } from '../i18n'
 import type { CoreConnectionIpc } from '../adapters/electron/core-connection'
 import type { ExtensionHostIpc } from '../adapters/electron/extension-host-port'
 import { coreApiClient, type CoreApiClient } from '../ipc/plugins/core-context'
+import type { Capabilities } from '../ipc/plugins/capabilities'
 import { createExtensionHost, type ExtensionHost } from '../ipc/plugins/extension-host'
 import { createExtensionSwitchEvents } from '../ipc/plugins/extension-switch-events'
 import { createExtensionTools, type ExtensionTools } from '../ipc/plugins/extension-tools'
+import { hostCapabilities } from '../ipc/plugins/host-capabilities'
 import type { UserExtensions } from '../ipc/plugins/user-extensions'
 import type { HostRoutes } from '../ipc/routes/user-extensions'
 import type { AppRouter } from '../ipc/sender'
@@ -76,8 +80,10 @@ interface Options {
   scopes: Pick<ConnectionScopes, 'endScopeOf'>
   userExtensions: Pick<
     UserExtensions,
-    'list' | 'mainParts' | 'readyManifests' | 'release' | 'development' | 'environmentOf'
+    'list' | 'mainParts' | 'readyManifests' | 'release' | 'development' | 'environmentOf' | 'keyOf'
   >
+  /** Das Register der Fähigkeiten im Hauptprozess: Haupt-Teile bieten über den Host an (erweiterungen/35). */
+  capabilities?: Pick<Capabilities, 'add'>
   settings: Pick<Settings, 'get' | 'onSet'>
   /** Trennt der Kern den Host wegen `slow-consumer`, erfährt die Aufsicht den Cursor zum Nachlesen (ADR 0027). */
   liveEvents: Pick<LiveEvents, 'onSlowConsumer'>
@@ -95,6 +101,19 @@ interface Options {
   /** Der Ablauf zum Beenden (`quitFlow`): `request` beendet die App; bricht die Rückfrage ab, ruft er `cancelled`. */
   quit(): { request(cancelled: () => void): void }
 }
+
+/**
+ * Für `compose.ts`: die Teile der App (Adapter, Kern-Verbindung) und der Ablauf zum Beenden zu den übrigen Optionen,
+ * damit der Zusammenbau eine Zeile braucht.
+ */
+export const hostOf = (
+  app: {
+    readonly extensionHost?: ExtensionHostAppParts | undefined
+    readonly coreConnection?: CoreConnectionIpc | undefined
+  },
+  quit: Options['quit'],
+  needs: Omit<Options, 'parts' | 'core' | 'quit'>
+) => extensionHostParts({ ...needs, parts: app.extensionHost, core: app.coreConnection, quit })
 
 /** Die Aufsicht mit den Routen dazu, der Start nach den Routen und der Neustart als Schritt beim Beenden. */
 export function extensionHostParts(options: Options): Disposable &
@@ -147,6 +166,16 @@ export function extensionHostParts(options: Options): Disposable &
     },
     log: options.log
   })
+  const offered =
+    options.capabilities &&
+    hostCapabilities({
+      capabilities: options.capabilities,
+      host,
+      keyOf: userExtensions.keyOf,
+      // Die Folge des Registers wie im Fenster (Nutzerdaten, dann Ordner), nicht die Startfolge des Hosts.
+      order: () => userExtensions.readyManifests().map(({ id }) => id),
+      log: options.log
+    })
   const tools = createExtensionTools({
     host: parts?.tools?.(options.appFiles),
     appData: options.appData,
@@ -205,6 +234,7 @@ export function extensionHostParts(options: Options): Disposable &
       if (relaunch !== undefined) parts?.relaunch(relaunch)
     },
     dispose() {
+      offered?.dispose()
       switchEvents.dispose()
       overHttp?.dispose()
       tools.dispose()

@@ -7,6 +7,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import faehigkeitUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-unbekannt.json'
+import faehigkeitNurKern from '@fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-nur-kern.json'
+import hauptFaehigkeitOhneMain from '@fixtures/erweiterungen/manifeste/ungueltig/haupt-faehigkeit-ohne-main.json'
 import { scaffold, validate } from '@src/main/adapters/extension-tools/offline'
 
 let root: string
@@ -54,5 +56,14 @@ describe('validate_manifest mit Fähigkeiten (erweiterungen/26)', () => {
     await mkdir(unknown, { recursive: true })
     await writeFile(join(unknown, 'extension.json'), JSON.stringify(faehigkeitUnbekannt))
     expect(await validate(unknown)).toMatchObject({ reason: 'invalid-manifest', detail: { issues: ['capabilities'] } })
+  })
+  it.each([
+    ['faehigkeit-nur-kern', faehigkeitNurKern],
+    ['haupt-faehigkeit-ohne-main', hauptFaehigkeitOhneMain]
+  ])('%s: Pfad capabilities wie das Manifest (erweiterungen/35)', async (name, manifest) => {
+    const bad = join(root, 'projekt', '.minimap', 'extensions', name)
+    await mkdir(bad, { recursive: true })
+    await writeFile(join(bad, 'extension.json'), JSON.stringify(manifest))
+    expect(await validate(bad)).toMatchObject({ reason: 'invalid-manifest', detail: { issues: ['capabilities'] } })
   })
 })

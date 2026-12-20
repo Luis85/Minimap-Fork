@@ -59,7 +59,7 @@ import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
 import { createImageResources } from '../page/image-resources'
 import { handleSchemes, schemeParts } from './scheme-parts'
-import { extensionHostParts } from './extension-host-parts'
+import { hostOf } from './extension-host-parts'
 import { environmentEventSources } from './event-sources'
 import { guardEveryPage } from '../page/page-guards'
 import { followWorkflow } from '../workflow'
@@ -159,7 +159,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { contributions, capabilities, tray, environmentOpened } = composeContributions(
     log,
     parts.appTray,
-    { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot, folders: () => hostProcess },
+    { windows: () => windows, quitting: () => quitting, autopilot: () => autopilot, folders: () => hosted },
     (entry, value) => broadcast(entry, value)
   )
   const startReport = createStartReport(log, startClock)
@@ -306,9 +306,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const router = createRouter(shell.ipc, fromAppWindow(windows), log.error, failedNotice, requests.run)
 
   // Der Erweiterungs-Host-Prozess (erweiterungen/12): Kern und Host mit demselben Build; er startet nach den Routen.
-  const needs = { router, scopes, userExtensions, settings, liveEvents, events, broadcast, log, appFiles, appData }
-  const hostOptions = { platform, language, registry, parts: parts.extensionHost, quit: () => quitting, mcpEndpoint }
-  const hostProcess = own(extensionHostParts({ ...needs, ...hostOptions, core: parts.coreConnection }))
+  const needs = { router, scopes, userExtensions, settings, liveEvents, events, log, appFiles, appData, capabilities }
+  const hosted = own(hostOf(parts, () => quitting, { ...needs, broadcast, platform, language, registry, mcpEndpoint }))
 
   /** Das Menü der App; es entsteht erst nach den Routen, darum fragt `app.runCommand` es erst beim Aufruf. */
   let appMenu: AppCommands | undefined
@@ -356,7 +355,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       eventJournal,
       ownEvents,
       userExtensions,
-      ...hostProcess.routes,
+      ...hosted.routes,
       images,
       previews: createPreviewWatch({ files, images, scopeOf, log, tickets: previewTickets }),
       searches: createFileSearch(),
@@ -390,7 +389,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       ...studio
     }
     own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)))
-    hostProcess.start()
+    hosted.start()
   }
 
   shell.useDarkTheme()
@@ -473,7 +472,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
           language,
           claudeReady,
           log,
-          restartWithoutExtensions: () => hostProcess.host.restart(true)
+          restartWithoutExtensions: () => hosted.host.restart(true)
         })
       )
       // Der eine Tray der App (ADR 0025), solange sie läuft.

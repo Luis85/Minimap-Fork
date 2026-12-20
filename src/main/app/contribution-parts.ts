@@ -3,7 +3,8 @@
  * Hintergrund, Sessions, offene Ordner und Tray fragen nur den Behälter. Die Haupt-Teile melden sich mit ihren
  * Routen an (`switchMainPlugins`), auch die Inbox (erweiterungen/08). Schließt ein Ordner, sagt `environmentOpened` es
  * auch dem Erweiterungs-Host (`folders`), damit Erweiterungen aus diesem Ordner enden (erweiterungen/12). Daneben
- * die Fähigkeiten (erweiterungen/26), mit der Folge der Kern-Erweiterungen; Nutzer kommen mit erweiterungen/35.
+ * die Fähigkeiten (erweiterungen/26), mit der Folge der Kern-Erweiterungen; Nutzer-Erweiterungen melden sich über den
+ * Erweiterungs-Host dahinter an (erweiterungen/35, `extensionHostParts`).
  */
 import type { AbsolutePath } from '../../shared/brands'
 import { app } from '../../shared/contract/app'

@@ -1,6 +1,7 @@
 /**
  * Haupt-Teile im Erweiterungs-Host starten beim ersten Gebrauch (erweiterungen/19, Q17): beim ersten Aufruf des eigenen
- * Vertrags (`called`) oder beim ersten Ereignis aus `activation.events` des Manifests. Vorher läuft kein Code der
+ * Vertrags (`called`), beim ersten Aufruf einer Fähigkeit, die sie anbietet (`capability`, erweiterungen/35), oder beim
+ * ersten Ereignis aus `activation.events` des Manifests. Vorher läuft kein Code der
  * Erweiterung. Vor ihr starten, was sie nutzt (`uses`), aus derselben Gruppe (Nutzerdaten oder ihr Ordner, wie
  * `hostOrder`); `activate` hat die Frist `HOST_ACTIVATE_MS`. Lädt sie nicht oder hängt sie, ist sie `load-failed`, und
  * wer sie nutzt, startet nicht (Q22).

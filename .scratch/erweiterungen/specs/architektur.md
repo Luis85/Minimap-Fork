@@ -27,7 +27,7 @@ graph TD
 ```
 
 - Kern-Erweiterungen sind eingebaut und stehen in einer statischen Liste (`as const`); Nutzer-Erweiterungen kommen zur Laufzeit dazu. Beide erfüllen dieselbe API (Q1, Q8).
-- Der Haupt-Teil einer Kern-Erweiterung läuft im Hauptprozess, der einer Nutzer-Erweiterung im Erweiterungs-Host-Prozess (Q12).
+- Der Haupt-Teil einer Kern-Erweiterung läuft im Hauptprozess, der einer Nutzer-Erweiterung im Erweiterungs-Host-Prozess (Q12); Fähigkeiten, die er anbietet, ruft der Kern auf demselben Weg wie `ext.<id>.*` (erweiterungen/35).
 
 ## 2. Die Einheit einer Erweiterung
 
@@ -104,7 +104,7 @@ Schwierig, in dieser Reihenfolge: die Kopplung in `compose.ts`, die Inhaltsarten
 | Statuseintrag | ein Wort aus dem Katalog je Erweiterung, ohne eigene Farbe |
 | Einstellungen | Schema, eigener Abschnitt in der Einstellungsliste |
 | Benachrichtigung, Ton, Fokus holen | gibt es nicht |
-| Fähigkeit (erweiterungen/26) | der Kern erklärt sie (`src/shared/capabilities/`); Regel ein Anbieter (der erste der Liste, die übrigen „stehen zurück“) oder viele; Schemas für Ein- und Ausgabe, Methoden antworten mit Ergebnis (`unavailable` immer); Nutzer-Erweiterungen erst im Renderer (Haupt mit 35) |
+| Fähigkeit (erweiterungen/26) | der Kern erklärt sie (`src/shared/capabilities/`); Regel ein Anbieter (der erste der Liste, die übrigen „stehen zurück“) oder viele; Schemas für Ein- und Ausgabe, Methoden antworten mit Ergebnis (`unavailable` immer); Nutzer im Renderer direkt, im Hauptprozess über den Erweiterungs-Host (erweiterungen/35: MessagePort, Schemas des Kerns auf beiden Seiten, Frist `HOST_ACTIVATE_MS`; nie gesendet `unavailable`, danach bei schreibenden Methoden `writes.maybe`); offen nur `message-delivery`, synchrone Haupt-Methoden und `review-threads` nur Kern |
 
 ## 6. API v1 (Q21) und Sicherheitsgurte (Q6)
 

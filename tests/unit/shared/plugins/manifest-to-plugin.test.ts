@@ -115,8 +115,8 @@ describe('Fähigkeiten im Beschreiber (erweiterungen/26)', () => {
     const plugin = manifestToPlugin(read.manifest)
     expect(plugin.capabilities).toEqual(['agent-directory'])
     expect(pluginProblem(plugin)).toBeUndefined()
-    const bote = { ...plugin, capabilities: ['message-delivery'] }
-    expect(pluginProblem(bote)).toBe(`plugin-capability:${plugin.id}:message-delivery`)
+    const bote = { ...plugin, capabilities: ['review-threads'] }
+    expect(pluginProblem(bote)).toBe(`plugin-capability:${plugin.id}:review-threads`)
   })
 
   it('eine Kern-Erweiterung mit einem Namen außerhalb des Katalogs fällt beim Laden der Liste auf', () => {

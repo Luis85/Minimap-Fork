@@ -288,3 +288,76 @@ Kein neuer Fake unter `tests/fakes/`: `fakeHosts` und `supervised` stehen schon 
 2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag): Blocked by 27 dazu; Entscheidung 2 und Kriterium 4 nach Offen 1 (b) (`unavailable` nur ohne Senden, `uncertain` → `unknown` für schreibende Methoden); Instanz nach Q16; schmale Typen; `review-threads` wird `any`.
 
 2026-12-18: Entscheidung des Nutzers eingearbeitet (spec.md Nachtrag, Punkt 2 und 7): 35 öffnet nur `message-delivery`; `review-threads` bleibt `OFFERED_BY: 'core'` (Entscheidung 3, neues Kriterium), `session-tools` ebenso (32). Damit ist der Eintrag oben „`review-threads` wird `any`“ überholt.
+
+2026-12-20 (Umsetzung, Subagent, Branch `erweiterungen/35-haupt-faehigkeiten-ueber-den-host`, Basis `3f9c81831`): Plan umgesetzt, Kriterien nicht abgehakt.
+
+- **Katalog:** `OFFERED_BY['message-delivery'] = 'any'`; `review-threads` bleibt `core` (Entscheidung 3). Neu `CAPABILITY_SIDES` in `names.ts` (Seiten ohne Schemas, für das Manifest; ein Test hält sie gleich mit dem Katalog), `MethodSpec.writes` (nur `deliver`, `maybe: 'uncertain'`), Typsperre `UserOfferable` und `HostCapabilityName` in `index.ts` (`HostCapabilityName` übersetzt nur, wenn `OFFERED_BY` die Sperre hält), `checkedAnswer` in `checked.ts` (auch von `checkedImpl` genutzt).
+- **Manifest:** `crossIssues` prüft je Fähigkeit `userMayOffer` und für jede Seite ihr Bündel (`main`/`renderer`). Fixtures: `gueltig/mit-haupt-faehigkeit.json` (umbenannt aus `ungueltig/faehigkeit-im-haupt.json`), neu `ungueltig/haupt-faehigkeit-ohne-main.json` und `ungueltig/faehigkeit-nur-kern.json` (mit `review-threads`, weil es `trust-exemption` vor 32 nicht gibt).
+- **Vertrag und Aufsicht:** Eintrag `extension-host.capability`; `ExtensionHost.callCapability` (wartet auf die Verbindung, solange die Instanz in der Menge bleibt; `not-sent` vor dem Senden, `timeout`/`not-running` danach) und `onParts`.
+- **Host:** `src/extension-host/capabilities.ts` (`capabilityAnswers`), angemeldet in `run.ts`; Prüfung mit `checkedImpl(name, 'main', …)`.
+- **Hauptprozess:** `src/main/ipc/plugins/host-capabilities.ts` (`hostCapabilities`), verdrahtet in `app/extension-host-parts.ts` (Option `capabilities`, `keyOf` des Laders) und `compose.ts` (eine Zeile).
+- **Typenpaket:** `MessageDeliveryOffer` in `api.ts`/`api.d.ts`, `ExtensionModule.capabilities` nennt ihn; Typtest `tests/unit/shared/extension-api/api.test.ts`.
+- **Doku:** `docs/erweiterungs-api.md` (Manifest-Tabelle, Abschnitt „Im Haupt-Teil (erweiterungen/35)“, Satz unter „Haupt-Teil im Erweiterungs-Host“), `docs/breaking-changes.md`, `docs/architecture.md`, `docs/howto/neue-kern-erweiterung.md`, `GLOSSARY.md` (**Fähigkeit**), `specs/architektur.md` §1 und §5.
+
+Abweichungen vom Plan:
+
+- **`load-failed` nach dem Senden:** Scheitert im Host der Start der Instanz, antwortet er `load-failed`, und `deliver` gibt `unavailable`, nicht `uncertain`. Das folgt der Liste des Plans (nur `timeout` und `not-running` werden zu `writes.maybe`), denn `deliver` lief sicher nicht. Wörtlich sagt Entscheidung 2 aber „`unavailable` gilt *nur*, wenn der Aufruf den Host nie erreichte“; der Nutzer sollte das bestätigen.
+- **Verbindung gewechselt:** Startet der Host neu, während ein Aufruf auf die Verbindung wartet, geht er nicht über die alte hinaus (`not-sent`).
+- **Fristen:** Warten auf die Verbindung und Warten auf die Antwort sind je höchstens `HOST_ACTIVATE_MS` (der Plan nennt beides, ohne Reihenfolge). Ein `activate`, das im Host fast die ganze Frist braucht, lässt den ersten Aufruf deshalb als `timeout` enden: `deliver` gibt dann `uncertain` (nicht `unavailable`, wie der Risiko-Absatz des Plans sagt), weil der Aufruf den Host schon erreicht hatte.
+- **Gründe nach dem Senden:** Nur `timeout` und `not-running` werden bei `writes` zu `writes.maybe`. Antwortet der Host selbst mit einem Grund, der sicher heißt „die Methode lief nicht“ (Start gescheitert: `load-failed`; Name nicht im Manifest, nur Kern, unbekannte Methode, Bündel ohne Umsetzung: `output: { reason: 'unavailable' }`), ist das `unavailable`. Ein Wurf in `deliver` wird über `checkedImpl` zu `unavailable` (Plan Schritt 4), obwohl die Erweiterung vielleicht schon schrieb.
+- **Folge der Anbieter:** `contribution-parts.ts` bekommt keine `order` aus dem Register; Nutzer-Anbieter stehen schon hinter dem Kern (`createCapabilities`: außerhalb der Liste dahinter). Die Stellvertreter melden sich bei jeder Änderung der Menge neu an, in der Folge des Hosts (Nutzerdaten vor Ordnern), je `id` einmal, auch bei zwei Instanzen; so ändert Aus und wieder an die Folge nicht.
+- **Warten bei einem Neustart:** `onParts` meldet beim Abgleich zuerst die leere, dann die neue Menge; wer auf die Verbindung wartet, prüft erst nach einer Mikroaufgabe, ob seine Instanz noch dabei ist, und wartet bei einem Neustart weiter.
+- **Fakes:** `part`, `fakeHosts` und `supervised` zogen aus `extension-host.test.ts` nach `tests/fakes/extension-host.ts` (dort keine `expect`-Zeile geändert); `callCapability`-Fälle stehen in `extension-host-capability.test.ts`, weil `extension-host.test.ts` an der Grenze von 450 Zeilen stand.
+- **Lesende Methode:** Weil heute nur `deliver` für Nutzer offen ist, prüft `host-capabilities.test.ts` den Zweig „nur lesen → `unavailable`“ mit einem eingesetzten Katalog (Option `specs`).
+
+Testregel (gegen `main`, Entscheidung 2026-12-20): Geändert sind nur `expect`-Zeilen, die es auf `main` nicht gibt:
+
+- `tests/unit/shared/capabilities/catalog.test.ts` (neu in diesem Lauf, aus 26): der Fall „wer eine Seite im Hauptprozess hat, bieten bis erweiterungen/35 nur Kern-Erweiterungen an“ (`for … expect(OFFERED_BY[spec.name]).toBe('core')`, `expect(userMayOffer('message-delivery')).toBe(false)`) wird „jede Fähigkeit mit synchroner Haupt-Methode ist core; nur message-delivery ist als Haupt-Fähigkeit offen“. Grund: Kriterium 3.
+- `tests/unit/shared/extension-api/manifest.test.ts`: der Teil zu `faehigkeit-im-haupt.json` (aus 26, auf `main` nicht vorhanden) fällt; die Fixture ist jetzt gültig (`mit-haupt-faehigkeit.json`), neuer Fall für Kriterium 1 und 3.
+- `tests/unit/shared/plugins/manifest-to-plugin.test.ts` und `register.test.ts` (neu in diesem Lauf, aus 25/26): die Probe für „nur Kern“ nimmt `review-threads` statt `message-delivery` (je eine `expect`-Zeile bzw. der Titel). Grund: `message-delivery` ist jetzt offen; neuer Fall in `register.test.ts`, dass eine Nutzer-Erweiterung mit `message-delivery` eingetragen wird.
+
+Prüfungen (`MINIMAP_TEST_WORKERS=2` bzw. 4):
+
+- Typprüfungen `tsconfig.node.json`, `tsconfig.web.json` (vue-tsc), `tests/e2e/tsconfig.e2e.json`: grün.
+- Unit `node`/`node-io`/`renderer-node` über `tests/unit/main/ipc/plugins`, `main/app`, `shared`, `extension-host`, die Rundläufe unter `main/ipc`, `contract-clients`, `renderer/src/extensions`, Stores `capabilities` und `plugin-register`, `use-agent-defaults`, `use-plugin-states`: 4673 grün, 1 rot, das bekannte `extension-trust.test.ts` (EPERM beim Symlink unter Windows, wie in 19 und 26).
+- Lint `typenpaket` (nach `MINIMAP_API_TYPES=write`), `zone-der-erweiterungen`, `ergebnisformen`, `erweiterungs-host`: grün. `feste-texte`: rot mit denselben 8 Funden wie auf der Basis (`core-activation.ts`, `core-context.ts`, `define.ts`), kein neuer.
+- oxlint und ESLint auf den geänderten Dateien: ohne Befund bis auf `max-lines` in `src/main/app/compose.ts` (401 Codezeilen); die Datei hat schon auf der Basis `3f9c81831` 401, 35 ändert dort nur eine Zeile.
+- `npm run quality:change -- --base 3f9c81831`: ohne Befund (dead code 0, Komplexität 0, Duplikate 0), nachdem `answer` im Host geteilt wurde.
+- Testregel: `git diff 3f9c81831 -U0 -- tests | grep -E '^-[^-].*\bexpect\('` nennt nur die vier Zeilen oben, keine davon steht auf `main`.
+- `npm run probe:remove -- worktrees` und `-- system-monitor`: grün.
+
+Nicht geprüft: `npm run check`, E2E (keine Journey geändert), `dom`-Tests, die App im Betrieb mit einer echten Nutzer-Erweiterung.
+
+2026-12-20 (Review-Runde 1, Subagent): Befunde P1 bis P3 eingearbeitet; Kriterien weiter nicht abgehakt. Den Wortlaut von Entscheidung 2 und Kriterium 5 (`load-failed`) klärt der Nutzer; unverändert.
+
+- **P1, Scheitern nach dem Start des Codes:** Für jede Methode mit `writes` ist ein synchroner Wurf, ein abgelehntes Promise und eine ungültige Antwort `writes.maybe` (`deliver`: `uncertain`, im Workflow `unknown`), allgemein in `checkedMethod` (`src/shared/capabilities/checked.ts`, gilt damit auch im Host und im Fenster) und in `checkedAnswer` (Hauptprozess prüft die Antwort des Hosts noch einmal). `unavailable` bleibt für ungültige Eingabe, fehlende Methode, ausdrückliches `{ reason: 'unavailable' }`, Abweisungen des Hosts vor dem Code und `load-failed`. Damit ist die Abweichung oben „Ein Wurf in `deliver` wird über `checkedImpl` zu `unavailable` (Plan Schritt 4)“ überholt.
+- **P2, Folge:** Ein Stellvertreter je Fähigkeit (nicht mehr je `id`), angemeldet unter der ersten anbietenden Erweiterung; je Aufruf wählt er die erste `id` in der Folge des Registers (`order`, aus `UserExtensions.readyManifests`: Nutzerdaten, dann Ordner, wie im Fenster), die für `environment` eine laufende Instanz hat. Nicht mehr die Startfolge des Hosts (`hostOrder`, nach `uses`). Damit ist die Abweichung oben „Folge der Anbieter … in der Folge des Hosts“ überholt. Das trägt nur Fähigkeiten mit der Regel „ein Anbieter“ (heute die einzige offene, `message-delivery`).
+- **P2, `compose.ts`:** Die Optionen des Hosts gehen über `hostOf(parts, quit, needs)` in `app/extension-host-parts.ts`; `compose.ts` hat 400 Codezeilen, ESLint grün. Die Variable heißt dort `hosted` (vorher `hostProcess`), damit die Zeile unter 120 Zeichen bleibt.
+- **P3:** Doku nennt den hängenden Start (`uncertain` nach `HOST_ACTIVATE_MS`) und die Gesamtzeit von höchstens 2 × `HOST_ACTIVATE_MS`. Kommentar zu `partsChanged` berichtigt: Abgleich (`apply`: `stop`, gleich `start`) wartet weiter, nach `lost` ist die Menge bis zum neuen Lesen leer, also `not-sent`. Wirft `send` am Port, ist das `not-sent` (bei `call` `not-running`), ohne die Frist abzuwarten. `checkedImpl` ruft Methoden mit `this` = Objekt des Anbieters. Kommentar zu `CAPABILITY_SIDES`: ein Test hält sie gleich, kein Typ.
+
+- **Folge im Ordner:** `UserExtensions.readyManifests` nennt die Erweiterungen eines Ordners jetzt in der Folge der Liste (`present`), wie das Fenster sie einträgt; vorher in der Folge, in der die Lesungen fertig wurden.
+- **Abgeschaltet während des Aufrufs:** Liefert der Host den Teil als `disposed`, antwortet er selbst `unavailable` statt `not-running` (die Methode lief nicht). Das gilt nur für diese Antwort des Hosts: Endet die Sitzung des Hosts, während ein gesendeter Aufruf offen ist (Abbau, Absturz, Neustart), beendet die Aufsicht ihn im Hauptprozess weiter mit `not-running`, und `deliver` gibt `uncertain`.
+
+Testregel (geänderte `expect`-Zeilen nur in Dateien, die neu in diesem Lauf sind; `tests/unit/main/app/workflow-actors.test.ts` steht auf `main`, dort bekommt nur die Hilfe `userDelivery` die Option `order`, keine `expect`-Zeile ändert sich):
+
+- `tests/unit/shared/capabilities/checked.test.ts`: im Fall „asynchron …“ wird `expect(await rejected?.deliver(message)).toEqual({ reason: 'unavailable' })` zu `uncertain`; in `checkedAnswer` wird die Schleife über ungültige Antworten von `unavailable` zu `uncertain` (Titel angepasst). Grund: P1. Neu: lesende Methode bleibt `unavailable`, synchroner Wurf und ungültige Antwort, `this`.
+- `tests/unit/extension-host/capabilities.test.ts`: im Fall „ungültige Eingabe …“ werden die zwei Zeilen zu ungültiger Antwort und Wurf von `unavailable` zu `uncertain`. Grund: P1. Im Fall „scheitert der Start …“ wird `reply: { reason: 'not-running' }` zu `reply: { output: { reason: 'unavailable' } }`. Grund: abgeschaltet, bevor die Methode lief.
+- `tests/unit/main/ipc/plugins/host-capabilities.test.ts`: im Fall „eine ungültige Antwort …“ wird `expect(await sent).toEqual({ reason: 'unavailable' })` zu `uncertain`. Grund: P1. `setup` bekommt `order`; neu: zwei Nutzer-Anbieter mit `uses`, zwei Ordner mit je eigenem Anbieter.
+- `tests/unit/main/ipc/extension-host-round-trip.test.ts`: die ungültige Antwort aus dem Bündel ist `uncertain` statt `unavailable`. Grund: P1. `hostCapabilities` bekommt `order`.
+- `tests/unit/main/ipc/plugins/extension-host-capability.test.ts`: nur neue Fälle (Neustart während des Wartens, Verbindung gewechselt bei bleibender Instanz, Wurf beim Senden). Ohne `to !== connection` fällt der Fall „Verbindung gewechselt“ (gegengeprüft).
+
+Prüfungen Runde 1 (`MINIMAP_TEST_WORKERS=2`):
+
+- Typprüfungen: `tsconfig.node.json` grün (nach der letzten Änderung erneut), `tsconfig.web.json` (vue-tsc) und E2E grün.
+- Unit `node`/`node-io`/`renderer-node`/`dom` über `tests/unit/shared`, `main/ipc/plugins`, `main/app`, `main/workflow(s)`, `extension-host`, `renderer/src/extensions`, Stores `capabilities`, `plugin-register`, `user-extensions`, Rundlauf: grün bis auf das bekannte `extension-trust.test.ts` (EPERM beim Symlink unter Windows; ein zweiter Fall dort lief unter Last in den Timeout und ist allein grün).
+- Lint `ergebnisformen`, `erweiterungs-host` grün; `feste-texte` rot mit denselben 8 Funden wie auf der Basis.
+- oxlint und ESLint auf den geänderten Dateien ohne Befund, auch `src/main/app/compose.ts` (400 Codezeilen).
+- `npm run quality:change -- --base 3f9c81831`: ohne Befund.
+- `npm run probe:remove -- worktrees`: grün.
+
+2026-12-20 (Review-Runde 2, Subagent): Nacharbeit, Kriterien weiter nicht abgehakt.
+
+- **Folge von `readyManifests` geprüft:** neuer Fall in `tests/unit/main/ipc/plugins/user-extensions.test.ts` (Temp-Ordner, Nutzerdaten `nutzer`, Ordner `aa` und `bb`; das Lesen des Inhalts von `aa` wartet, bis `bb` gelesen ist): `readyManifests()` nennt `nutzer`, `aa`, `bb` wie die Liste. Ohne die Folge über `present` fällt er (gegengeprüft: `nutzer`, `bb`, `aa`).
+- **`order` aus `readyManifests`:** neuer Fall in `tests/unit/main/app/extension-host-parts.test.ts`; dort wurde `readyManifests` in der Hilfe `built` zu `vi.fn` (gleicher Rückgabewert, keine `expect`-Zeile geändert; die Datei steht auf `main`). Mit `order: () => []` fällt er (gegengeprüft).
+- **Geschlossene Verbindung:** `callCapability` sendet nicht an eine Verbindung, die `isClosed()` meldet, sondern gibt `not-sent`; neuer Fall in `extension-host-capability.test.ts` (ohne die Abfrage fällt er nach der Frist).
+- Testregel: keine `expect`-Zeile geändert oder entfernt.

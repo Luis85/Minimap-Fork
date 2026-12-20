@@ -20,7 +20,7 @@ import { cliName } from '../contract/values'
 import { PAYLOAD_FIELDS, PAYLOAD_KEY, payloadWord, type ExtPayload } from '../contract/events/extension'
 import { coreEventNames } from '../contract/events'
 import { isRecord } from '../util/as-object'
-import { userMayOffer } from '../capabilities/names'
+import { CAPABILITY_SIDES, isCapabilityName, userMayOffer } from '../capabilities/names'
 
 /** Eine Version wie `1.2.0` oder `0.3.1-beta.2`. */
 const SEMVER = /^\d{1,9}\.\d{1,9}\.\d{1,9}(?:-[0-9A-Za-z.-]{1,40})?$/
@@ -131,9 +131,10 @@ const manifestSchema = v.object({
   ),
   uses: v.optional(names(cliName), []),
   /**
-   * Die Fähigkeiten des Kerns, die sie anbietet (erweiterungen/26); die Umsetzung bringt das Renderer-Bündel unter
-   * `capabilities`. Bis erweiterungen/35 nur Renderer-Fähigkeiten; jeder andere Name ist ein Befund mit dem Pfad
-   * `capabilities` (`crossIssues`).
+   * Die Fähigkeiten des Kerns, die sie anbietet (erweiterungen/26): die Umsetzung bringt das Bündel der Seite unter
+   * `capabilities`, im Fenster das Renderer-Bündel, im Erweiterungs-Host das Haupt-Bündel (erweiterungen/35). Ein
+   * Name, den nur der Kern anbietet, oder eine Seite ohne ihr Bündel ist ein Befund mit dem Pfad `capabilities`
+   * (`crossIssues`).
    */
   capabilities: v.optional(names(v.pipe(v.string(), v.maxLength(200))), []),
   settings: v.optional(v.pipe(v.record(key, settingSpec), v.maxEntries(100)), {}),
@@ -178,15 +179,16 @@ function crossIssues(manifest: ExtensionManifest): string[] {
   for (const [name, spec] of Object.entries(manifest.settings))
     if (!v.is(settingSchemaOf(spec, { strict: true }), spec.default)) issues.push(`settings.${name}.default`)
   if (manifest.uses.includes(manifest.id)) issues.push('uses')
-  // Unbekannt, nur für den Kern, oder ohne Renderer-Bündel, das die Umsetzung bringt (bis 35 alle im Renderer).
-  const offered = manifest.capabilities
-  if (!offered.every(userMayOffer) || (offered.length > 0 && manifest.renderer === undefined))
-    issues.push('capabilities')
+  if (!manifest.capabilities.every((name) => offerable(manifest, name))) issues.push('capabilities')
   manifest.activation.events.forEach((name, index) => {
     if (!knownEvent(manifest, name)) issues.push(`activation.events.${index}`)
   })
   return issues
 }
+
+/** Für Nutzer offen, und für jede Seite der Fähigkeit steht das Bündel da, das die Umsetzung bringt (erweiterungen/35). */
+const offerable = (manifest: ExtensionManifest, name: string): boolean =>
+  isCapabilityName(name) && userMayOffer(name) && CAPABILITY_SIDES[name].every((side) => manifest[side] !== undefined)
 
 /** Ein Ereignis, auf das ein Haupt-Teil starten darf: aus dem Katalog des Kerns, ein eigenes oder eines aus `uses`. */
 function knownEvent(manifest: ExtensionManifest, name: string): boolean {

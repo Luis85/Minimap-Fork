@@ -5,6 +5,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { extensionHostParts, type ExtensionHostAppParts } from '@src/main/app/extension-host-parts'
 import type { AppRouter } from '@src/main/ipc/sender'
+import { createCapabilities, type Capabilities } from '@src/main/ipc/plugins/capabilities'
 import { createExtensionDevelopment } from '@src/main/ipc/plugins/extension-development'
 import { absolutePath, eventIdOf } from '@src/shared/brands'
 import { fakeConnection } from '@tests/fakes/connection'
@@ -19,7 +20,12 @@ import { emptyToolServer } from '@tests/fakes/mcp-endpoint'
 /** Der Ordner der einen Erweiterung im Repo `/projekt` (erweiterungen/13). */
 const zaehler = absolutePath('/projekt/.minimap/extensions/zaehler')
 
-function built(withParts = true, open: readonly string[] = []) {
+/** `capabilities` und `offers`: das Register und die Fähigkeiten der Probe `zaehler` (erweiterungen/35). */
+function built(
+  withParts = true,
+  open: readonly string[] = [],
+  { capabilities, offers = [] }: { capabilities?: Capabilities; offers?: string[] } = {}
+) {
   const mount = vi.fn(() => ({ dispose: vi.fn() }))
   const httpServer = vi.fn(() => emptyToolServer('minimap-extensions'))
   const serve = vi.fn(() => ({ dispose: vi.fn() }))
@@ -34,7 +40,9 @@ function built(withParts = true, open: readonly string[] = []) {
     tools: () => tools,
     httpServer
   }
-  const read = readManifest(probeManifest('zaehler'))
+  const read = readManifest(
+    probeManifest('zaehler', offers.length > 0 ? { main: 'main.js', capabilities: offers } : {})
+  )
   if ('reason' in read) throw new Error('manifest')
   const main = { key: 'zaehler', id: 'zaehler', manifest: read.manifest, code: '' }
   const appData = memoryAppData().appData
@@ -52,15 +60,17 @@ function built(withParts = true, open: readonly string[] = []) {
   const userExtensions = {
     list: vi.fn(async () => listed),
     mainParts: vi.fn(async () => [main]),
-    readyManifests: () => [],
+    readyManifests: vi.fn((): (typeof read.manifest)[] => []),
     release: vi.fn(),
     // Aus einem Ordner nur `<id>.f1`, aus dem Ordner `/projekt`.
     environmentOf: (key: string) => (key.endsWith('.f1') ? absolutePath('/projekt') : undefined),
+    keyOf: (id: string) => id,
     development
   }
   let slow: Parameters<Parameters<typeof extensionHostParts>[0]['liveEvents']['onSlowConsumer']>[0] = () => {}
   const made = extensionHostParts({
     parts: withParts ? parts : undefined,
+    ...(capabilities ? { capabilities } : {}),
     router: { serve } as unknown as AppRouter,
     appFiles: {
       info: () => ({ version: '0.1.0' }) as never,
@@ -118,6 +128,26 @@ describe('Server „extensions“ am MCP-Endpunkt im Zusammenbau (mcp-server/04)
 })
 
 describe('Erweiterungs-Host im Zusammenbau (erweiterungen/12)', () => {
+  it('Haupt-Fähigkeiten: Stellvertreter im Register, solange der Host den Haupt-Teil führt (erweiterungen/35)', async () => {
+    const capabilities = createCapabilities(() => [])
+    const { made } = built(true, [], { capabilities, offers: ['message-delivery'] })
+    expect(capabilities.get('message-delivery')).toBeUndefined()
+    made.start()
+    await vi.waitFor(() => expect(capabilities.get('message-delivery')).toBeDefined())
+    made.dispose()
+    expect(capabilities.get('message-delivery')).toBeUndefined()
+  })
+
+  it('die Folge der Nutzer-Anbieter kommt aus dem Register des Laders (readyManifests), nicht vom Host', async () => {
+    const capabilities = createCapabilities(() => [])
+    const { made, userExtensions } = built(true, [], { capabilities, offers: ['message-delivery'] })
+    expect(userExtensions.readyManifests).not.toHaveBeenCalled()
+    made.start()
+    await vi.waitFor(() => expect(capabilities.get('message-delivery')).toBeDefined())
+    expect(userExtensions.readyManifests).toHaveBeenCalled()
+    made.dispose()
+  })
+
   it('nimmt Verbindungen erst nach start an, mit demselben Build, und startet den Host', async () => {
     const { made, serve, start } = built()
     expect(serve).not.toHaveBeenCalled()
