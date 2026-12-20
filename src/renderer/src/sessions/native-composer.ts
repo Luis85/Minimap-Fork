@@ -27,17 +27,18 @@ export function composerTexts(state: { planning: boolean; skills: boolean }, wor
 }
 
 /**
- * Was eine Taste im Feld tut: Beim Zusammensetzen (IME) nichts; ist die Auswahl
+ * Was eine Taste im Feld tut: Beim Zusammensetzen (IME, `isComposing` oder `keyCode` 229) nichts; ist die Auswahl
  * nach `@` offen, gehört die Taste ihr (`picker`). Sonst sendet Enter ohne
  * Umschalt, wenn gesendet werden darf (`send`); darf es nicht, bleibt die Zeile,
  * ohne Umbruch (`hold`). Jede andere Taste und Umschalt+Enter: `none`.
  */
 export function composerKey(
-  event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'isComposing'>,
+  event: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'isComposing'> & { keyCode?: number },
   picking: boolean,
   canSend: boolean
 ): 'none' | 'picker' | 'send' | 'hold' {
-  if (event.isComposing) return 'none'
+  // keyCode 229: Manche Eingabemethoden melden das Bestätigen mit Enter schon ohne `isComposing` (Safari, Electron).
+  if (event.isComposing || event.keyCode === 229) return 'none'
   if (picking) return 'picker'
   if (event.key !== 'Enter' || event.shiftKey) return 'none'
   return canSend ? 'send' : 'hold'
