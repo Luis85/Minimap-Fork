@@ -220,6 +220,17 @@ export async function startApp() {
     return frame.send(window, id, { action: 'send', version, eventId: eventIdFrom(eventId)!, optionId })
   }
 
+  /** Ticket 41: Der Nutzer wählt in einem Kurztyp im App-Rahmen (ohne Gast) eine Option und sendet. */
+  async function answerQuick(id: InteractionId, optionId: string, eventId: string) {
+    const window = fakePage(1)
+    const opened = await frame.open(window, id)
+    if (!('local' in opened)) throw new Error('reason' in opened ? opened.reason : 'kein Kurztyp')
+    const version = controller.book().interactions[id]!.version
+    const picked = frame.select(window, id, { version, optionId })
+    if ('reason' in picked) throw new Error(picked.reason)
+    return frame.send(window, id, { action: 'send', version, eventId: eventIdFrom(eventId)!, optionId })
+  }
+
   /** Alles, was zu einer Interaktion gespeichert, gemerkt oder angezeigt ist. */
   function snapshot(environment: string, id: InteractionId) {
     const pending = store.pending(environment)
@@ -239,7 +250,21 @@ export async function startApp() {
   }
 
   // Ticket 57: Rahmen und App-Daten für Prüfungen, dass eine Antwort keine Rechte und keine Konfiguration ändert.
-  return { projects, userData, controller, frame, errors, calls, session, answer, snapshot, dispose }
+  // Ticket 41: die Vorbereitung je Lauf für den Codex-Adapter und der Rückweg eines Kurztyps.
+  return {
+    projects,
+    userData,
+    controller,
+    frame,
+    errors,
+    calls,
+    session,
+    answer,
+    snapshot,
+    dispose,
+    launch,
+    answerQuick
+  }
 }
 
 export type App = Awaited<ReturnType<typeof startApp>>

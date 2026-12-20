@@ -9,7 +9,8 @@
  *
  * Öffnen gibt keine Prüffreigabe (die wählt der Nutzer im Fenster, design-studio/20) und startet, weckt oder
  * ersetzt keine Session: kein zweiter Schreiber. Schließen und Verbindungsende nehmen nur die eigenen Bindungen und
- * die Freigabe dieser Identität; die Ansicht des Nutzers, sein Entwurf und seine Position bleiben bei ihm.
+ * die Freigabe dieser Identität; die Ansicht des Nutzers, sein Entwurf und seine Position bleiben bei ihm. Schließen
+ * beendet dazu den Prüftab dieser Identität (agent-driven-interactions/62).
  */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { ApprovalEnd, CheckScope } from '../../shared/studio/check-tab'
@@ -35,6 +36,8 @@ interface DevBrowserParts {
     approval(id: string): { scope: CheckScope; expiresAt: number; state: 'active' | 'ended' } | undefined
     endApproval(id: string, end: ApprovalEnd): void
   }
+  /** Beendet die Freigabe dieser Identität und schließt ihren Prüftab (agent-driven-interactions/62). */
+  closeCheck?: ((grantId: string) => void) | undefined
 }
 
 interface Binding {
@@ -83,8 +86,14 @@ export function createDevBrowser(parts: DevBrowserParts) {
       for (const [key] of own) bindings.delete(key)
       closed = own.length
     }
-    // Die Freigabe gehört der Identität, nicht einer Ansicht: Sie endet mit der letzten eigenen.
-    if (closed && !ownOf(grantId).length) parts.approvals.endApproval(grantId, 'revoked')
+    // Die Freigabe gehört der Identität, nicht einer Ansicht: Sie endet mit der letzten eigenen, und mit ihr der
+    // Prüftab dieser Identität (Werkzeugmatrix: „Schließen entzieht den Zugriff und beendet den Prüftab“).
+    if (closed && !ownOf(grantId).length) {
+      const active = parts.approvals.approval(grantId)?.state === 'active'
+      parts.approvals.endApproval(grantId, 'revoked')
+      // Nur ein Prüftab, den diese Identität gerade bedient; einen schon widerrufenen hat der Nutzer.
+      if (active) parts.closeCheck?.(grantId)
+    }
     return closed
   }
 

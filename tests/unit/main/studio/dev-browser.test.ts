@@ -57,7 +57,8 @@ function rig(register: Record<string, Record<string, DevTarget>> = {}) {
     dev: (grant, tool, input) => dev.call(grant, tool, input),
     connectionEnded: (grant) => dev.ended(grant)
   })
-  const dev = createDevBrowser({ sources: { sessionTarget }, show, approvals: gateway })
+  const closeCheck = vi.fn()
+  const dev = createDevBrowser({ sources: { sessionTarget }, show, approvals: gateway, closeCheck })
 
   /** Eine eingelöste Verbindung für `session`, wie der MCP-Prozess sie aufbaut. */
   async function connect(session: SessionId) {
@@ -68,7 +69,7 @@ function rig(register: Record<string, Record<string, DevTarget>> = {}) {
     const call = (tool: string, input: unknown = {}) => peer.receive({ id: ++id, op: 'call', tool, input })
     return { grant, peer, call }
   }
-  return { gateway, connect, show, shown, setHold: (next?: Promise<void>) => void (hold = next) }
+  return { gateway, connect, show, shown, closeCheck, setHold: (next?: Promise<void>) => void (hold = next) }
 }
 
 const target = (prototypeId: string, path = 'docs/a.html'): DevTarget => ({
@@ -207,8 +208,11 @@ describe('dev_status und dev_close (agent-driven-interactions/61)', () => {
     r.gateway.approve(a.grant.id, 'observe')
     expect(await a.call('dev_close', { view: 'dv-1' })).toMatchObject({ result: { closed: 1 } })
     expect(r.gateway.approval(a.grant.id)).toMatchObject({ state: 'active' })
+    expect(r.closeCheck).not.toHaveBeenCalled()
     expect(await a.call('dev_close', { view: 'dv-2' })).toMatchObject({ result: { closed: 1 } })
     expect(r.gateway.approval(a.grant.id)).toMatchObject({ state: 'ended', end: 'revoked' })
+    // Mit der letzten eigenen Ansicht schließt auch der Prüftab dieser Identität (62), nur ihrer.
+    expect(r.closeCheck.mock.calls).toEqual([[a.grant.id]])
   })
 
   it('das Ende der Verbindung nimmt nur die eigenen Bindungen, auch ein Öffnen, das noch läuft', async () => {

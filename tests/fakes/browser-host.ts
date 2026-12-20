@@ -25,6 +25,9 @@ export interface FakeElement {
   testId?: string
   /** Nicht gerendert (`display: none`): ohne Box beim Wiederfinden (design-studio/19). */
   hidden?: boolean
+  /** Was `interact` annimmt (agent-driven-interactions/62): einfaches Textfeld, Passwort, Auswahlliste mit Optionen. */
+  field?: 'text' | 'password' | 'select'
+  options?: readonly string[]
 }
 
 /** Die Seite jedes Tabs, solange der Test keine andere setzt. */
@@ -70,6 +73,8 @@ export interface FakeBrowserHost extends BrowserHost {
   follow(tabId: string, address: GuestAddress): void
   /** Die Elemente der Seite für Hit-Test, Anker und Elementliste (sonst `FAKE_PAGE`). */
   setPage(elements: readonly FakeElement[]): void
+  /** Hält Eingaben (`interact`) und Elementlisten an, bis der Test sie freigibt: ein verzögerter Browser-Port. */
+  hold(): () => void
 }
 
 interface FakeOptions {
@@ -91,6 +96,7 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
   const calls: string[] = []
   let frozenCount = 0
   let page: readonly FakeElement[] = FAKE_PAGE
+  let held: Promise<void> | undefined
   const inside = (box: PageRect, point: { x: number; y: number }) =>
     point.x >= box.x && point.x < box.x + box.width && point.y >= box.y && point.y < box.y + box.height
   const elementOf = (backendNodeId: number) => page.find((element) => element.backendNodeId === backendNodeId)
@@ -188,6 +194,14 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
     setPage(elements) {
       page = elements
     },
+    hold() {
+      let release = () => {}
+      held = new Promise<void>((resolve) => (release = resolve))
+      return () => {
+        held = undefined
+        release()
+      }
+    },
     follow(tabId, address) {
       const tab = tabs.get(tabId)
       if (!tab) return
@@ -279,8 +293,14 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
         const element = elementOf(node.backendNodeId)
         return element ? { anchor: anchorOf(tab, element), box: element.box } : refused('failed')
       }),
-    candidates: (document) =>
-      cdp(document, () => page.map(({ backendNodeId, role, name }) => ({ backendNodeId, role, name }))),
+    // Angehalten (`hold`) kommt die schon gelesene Liste erst später zurück: ein Dokument kann inzwischen wechseln.
+    candidates: async (document) => {
+      const answer = await cdp(document, () =>
+        page.map(({ backendNodeId, role, name }) => ({ backendNodeId, role, name }))
+      )
+      if (held) await held
+      return answer
+    },
     // Die Seite für das Wiederfinden: dieselben Felder wie der Anker, verborgene Elemente ohne Box.
     pageFacts: (document) =>
       cdp(document, (tab) => {
@@ -326,6 +346,36 @@ export function fakeBrowserHost({ hangsAfterCrash = false }: FakeOptions = {}): 
         calls.push(`press ${node.tabId} ${node.backendNodeId}`)
         return elementOf(node.backendNodeId) ? true : refused<BrowserReason>('failed')
       }),
+    // Wie der Adapter: erst Dokument und Freigabe direkt vor der Eingabe, dann nur passende Felder, nie ein Wert zurück.
+    async interact(document, action, allowed) {
+      if (held) await held
+      return cdp(document, (tab) => {
+        if (!allowed()) return refused<BrowserReason>('blocked-origin')
+        const at = `${document.tabId} ${action.kind}`
+        if (action.kind === 'viewport') {
+          if (tab.geometry && 'rect' in tab.geometry)
+            tab.geometry = { ...tab.geometry, layout: { width: action.width, height: action.height } }
+          calls.push(`interact ${at} ${action.width}x${action.height}`)
+          return true
+        }
+        if (action.kind === 'scroll') {
+          calls.push(`interact ${at} ${action.deltaY}${action.at ? ` @${action.at.x},${action.at.y}` : ''}`)
+          return true
+        }
+        const element = elementOf(action.node)
+        if (action.kind === 'type') {
+          if (element?.field !== 'text') return refused<BrowserReason>('failed')
+          calls.push(`interact ${at} ${action.node} ${action.text.length}`)
+          return true
+        }
+        const found = (element?.field === 'select' ? (element.options ?? []) : []).filter(
+          (option) => option.trim() === action.label.trim()
+        )
+        if (found.length !== 1) return refused<BrowserReason>('failed')
+        calls.push(`interact ${at} ${action.node}`)
+        return true
+      })
+    },
     focusHost(tabId) {
       calls.push(`focus ${tabId}`)
     },

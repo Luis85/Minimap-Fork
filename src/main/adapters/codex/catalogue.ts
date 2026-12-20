@@ -71,7 +71,9 @@ export async function capabilities(
         'file-approval': 'unconfirmed',
         skills: version === qualified ? 'confirmed' : 'unconfirmed',
         references: 'confirmed',
-        attachments: 'confirmed'
+        attachments: 'confirmed',
+        // Bis ein qualifizierter Server sie anbietet (agent-driven-interactions/41, 25).
+        interactions: 'unsupported'
       }
     }
   }
