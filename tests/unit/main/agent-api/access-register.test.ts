@@ -281,6 +281,15 @@ describe('Register der Zugriffe (agenten-zugriff/07)', () => {
       expect(events.names().filter((name) => name === 'access.ended')).toHaveLength(1)
     })
 
+    it('Ablehnen einer höheren Anfrage lässt die laufende Freigabe stehen', () => {
+      const access = register()
+      access.grant(client, U, 'see')
+      ask(access, codex(), 'control')
+      access.decline(client, U)
+      expect(ask(access, codex(), 'see')).toEqual({ ok: true, level: 'see' })
+      expect(ask(access, codex(), 'control')).toEqual({ reason: 'no-access', askable: false })
+    })
+
     it('weniger als erbeten erteilt: die Anfrage ist weg, der Rest gilt als abgelehnt', () => {
       const access = register()
       ask(access, codex(), 'control')

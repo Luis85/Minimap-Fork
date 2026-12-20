@@ -136,9 +136,12 @@ export function createAccessRegister(parts: AccessRegisterParts) {
     return [...preGrantedRecords(), ...live]
   }
 
+  /** Ein Ende melden; abgelehnt endet nur die Anfrage, eine laufende niedrigere Freigabe bleibt. */
   function end(slot: Slot, ending: AccessEnding, level: GrantLevel): void {
-    slot.grant?.expiry?.dispose()
-    slot.grant = undefined
+    if (ending !== 'declined') {
+      slot.grant?.expiry?.dispose()
+      slot.grant = undefined
+    }
     slot.ended = { level, ending }
     events.publish('access.ended', { environment: slot.environment, ...holderFields(slot.holder), level, ending })
     changed()
@@ -244,14 +247,7 @@ export function createAccessRegister(parts: AccessRegisterParts) {
       if (!slot?.pending) return
       const level = slot.pending
       slot.pending = undefined
-      slot.ended = { level, ending: 'declined' }
-      events.publish('access.ended', {
-        environment: slot.environment,
-        ...holderFields(holder),
-        level,
-        ending: 'declined'
-      })
-      changed()
+      end(slot, 'declined', level)
     },
 
     /**
