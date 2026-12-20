@@ -19,6 +19,7 @@ import { sameJson } from '@src/shared/interactions/canonical-json'
 import { readCheckpointView, readStoredInteraction } from '@src/shared/interactions/checkpoint'
 import { acknowledge } from '@src/shared/interactions/delivery'
 import type { Interaction } from '@src/shared/interactions/interaction'
+import { withVersion, type StoredVersion } from '@src/shared/interactions/versions'
 
 type Committed = ReturnType<InteractionStore['commit']>
 
@@ -47,6 +48,7 @@ function answerJob(write: AnswerWrite, storedAt: number): DeliveryJob | undefine
 interface Entry {
   restored: Restored
   jobs: DeliveryJob[]
+  versions: StoredVersion[]
 }
 
 export interface InteractionStoreFake {
@@ -105,7 +107,9 @@ export function memoryInteractionStore(now: () => number = Date.now): Interactio
   function put(environment: string, write: CheckpointWrite, jobs: DeliveryJob[]): number {
     const savedAt = now()
     const restored = { interaction: copy(write.interaction), view: copy(write.view), savedAt }
-    entries(environment).set(write.interaction.id, { restored, jobs })
+    const known = entries(environment).get(write.interaction.id)?.versions ?? []
+    const versions = withVersion(known, restored.interaction, savedAt)
+    entries(environment).set(write.interaction.id, { restored, jobs, versions })
     return savedAt
   }
 
@@ -118,6 +122,10 @@ export function memoryInteractionStore(now: () => number = Date.now): Interactio
     latest(environment, id) {
       const entry = entries(environment).get(id)
       return entry ? { ...copy(entry.restored), losses: [] } : { reason: 'missing' }
+    },
+    versions(environment, id) {
+      const entry = entries(environment).get(id)
+      return entry ? copy(entry.versions) : { reason: 'missing' }
     },
     pending: pendingOf,
     save(environment, write) {

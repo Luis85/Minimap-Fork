@@ -122,7 +122,7 @@ describe('Unlesbare Daten werden geprüft und isoliert', () => {
   it('lässt eine Datei einer neueren Fassung unberührt', () => {
     commitAnswer(storeOver())
     rewrite((content) => {
-      content['format'] = 2
+      content['format'] = 3
     })
     const before = readFileSync(file(), 'utf8')
     const store = storeOver()

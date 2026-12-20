@@ -101,6 +101,7 @@ const frameSchema = v.strictObject({
   events: v.array(v.unknown()),
   acknowledged: cursorSchema,
   handedOverAt: v.exactOptional(cursorSchema),
+  restoredFrom: v.exactOptional(counterSchema),
   requestKeys: v.optional(
     v.pipe(v.array(v.strictObject({ slot: text(16_384), fingerprint: text(64) })), v.maxLength(64))
   )

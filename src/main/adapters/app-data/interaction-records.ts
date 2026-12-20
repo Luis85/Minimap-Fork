@@ -1,11 +1,16 @@
 /**
- * Die Datei `interactions.json` als Daten (agent-driven-interactions/06):
+ * Die Datei `interactions.json` als Daten (agent-driven-interactions/06, 17):
  *
  * ```
- * { format: 1, fileLosses?: [ms], environments: { <Umgebung>: {
- *     interactions: { <interactionId>: { revisions: [{ interaction, view, savedAt }], outbox: [Auftrag] } },
+ * { format: 2, fileLosses?: [ms], environments: { <Umgebung>: {
+ *     interactions: { <interactionId>: {
+ *       revisions: [{ interaction, view, savedAt }], versions: [Fassung], outbox: [Auftrag] } },
  *     quarantine: [{ kind, key, at, data }] } } }
  * ```
+ *
+ * Format 1 (vor Ticket 17) hatte keine `versions`: Die Historie entsteht dann aus den gemerkten Ständen,
+ * eine Fassung je Version in der Folge der Stände. Geschrieben wird immer Format 2. Eine unlesbare Fassung
+ * kommt als `revision` in die Quarantäne; die übrigen bleiben, die gezeigte ergänzt der gültige Stand.
  *
  * Eine erledigte Interaktion fällt nach der Frist des Ports weg (`settledLongAgo`).
  *
@@ -20,6 +25,12 @@ import { counterSchema, interactionEventIdSchema, interactionIdSchema } from '..
 import type { Interaction } from '../../../shared/interactions/interaction'
 import { isRecord } from '../../../shared/util/as-object'
 import {
+  boundedVersions,
+  readStoredVersion,
+  withVersion,
+  type StoredVersion
+} from '../../../shared/interactions/versions'
+import {
   settledLongAgo,
   type DeliveryJob,
   type Loss,
@@ -28,7 +39,7 @@ import {
 } from '../../ports/interaction-store'
 
 /** Die Fassung des Inhalts; eine höhere schrieb eine neuere App, die Datei bleibt dann unberührt. */
-export const FORMAT = 1
+export const FORMAT = 2
 /** So viele Stände je Interaktion bleiben, damit ein unlesbarer neuester auf einen älteren zurückfällt. */
 const MAX_REVISIONS = 3
 /** So viele isolierte Einträge je Umgebung und Verluste der ganzen Datei bleiben; ältere fallen weg. */
@@ -60,7 +71,11 @@ const quarantinedSchema = v.strictObject({
 
 const revisionFrame = v.strictObject({ interaction: v.unknown(), view: v.unknown(), savedAt: time })
 /** Die Hülle eines Eintrags; Stände und Aufträge prüft danach jeder für sich. */
-const recordFrame = v.object({ revisions: v.array(v.unknown()), outbox: v.array(v.unknown()) })
+const recordFrame = v.object({
+  revisions: v.array(v.unknown()),
+  versions: v.optional(v.array(v.unknown())),
+  outbox: v.array(v.unknown())
+})
 const listSchema = v.array(v.unknown())
 
 /** Ein isolierter Teil mit seinen Daten, wie er in der Datei steht. */
@@ -71,6 +86,8 @@ interface Quarantined extends Loss {
 export interface StoredRecord {
   /** Gültige Stände, der neueste zuletzt. */
   revisions: Restored[]
+  /** Die gemerkten Fassungen, die älteste zuerst (Ticket 17); die gezeigte steht immer darin. */
+  versions: StoredVersion[]
   outbox: DeliveryJob[]
 }
 
@@ -125,7 +142,7 @@ function readRecord(key: string, raw: unknown, at: number): { record?: StoredRec
   const lose = (kind: Loss['kind'], data: unknown): Quarantined => ({ kind, key: key.slice(0, 64), at, data })
   const frame = v.safeParse(recordFrame, raw)
   if (!v.is(interactionIdSchema, key) || !frame.success) return { lost: [lose('interaction', raw)] }
-  const { revisions: storedRevisions, outbox: storedOutbox } = frame.output
+  const { revisions: storedRevisions, versions: storedVersions, outbox: storedOutbox } = frame.output
   const lost: Quarantined[] = []
   const revisions: Restored[] = []
   for (const item of storedRevisions) {
@@ -141,7 +158,27 @@ function readRecord(key: string, raw: unknown, at: number): { record?: StoredRec
     if (job) outbox.push(job)
     else lost.push(lose('job', item))
   }
-  return { record: { revisions, outbox }, lost }
+  const versions = historyOf(storedVersions, revisions, (item) => lost.push(lose('revision', item)))
+  return { record: { revisions, versions, outbox }, lost }
+}
+
+/**
+ * Die Historie eines Eintrags: gespeichert (Format 2) oder aus den Ständen (Format 1), in der Folge der Fassungen;
+ * eine Fassung, die nur ein Stand kennt, ergänzt er.
+ */
+function historyOf(
+  stored: readonly unknown[] | undefined,
+  revisions: readonly Restored[],
+  lose: (item: unknown) => void
+): StoredVersion[] {
+  let versions: StoredVersion[] = []
+  for (const item of stored ?? []) {
+    const version = readStoredVersion(item)
+    if (version && !versions.some((known) => known.version === version.version)) versions.push(version)
+    else lose(item)
+  }
+  for (const { interaction, savedAt } of revisions) versions = withVersion(versions, interaction, savedAt)
+  return boundedVersions([...versions].sort((a, b) => a.version - b.version))
 }
 
 /** Die gültigen Einträge einer Umgebung (nur ein eigener Schlüssel); was nicht passt, steht danach in `quarantine`. */
@@ -179,7 +216,7 @@ export function writeEnvironment(state: EnvironmentState): Record<string, unknow
   const interactions = Object.fromEntries(
     [...state.records].map(([key, record]) => [
       key,
-      { revisions: record.revisions.slice(-MAX_REVISIONS), outbox: record.outbox }
+      { revisions: record.revisions.slice(-MAX_REVISIONS), versions: record.versions, outbox: record.outbox }
     ])
   )
   return { interactions, quarantine: state.quarantine.slice(-MAX_QUARANTINE) }

@@ -9,7 +9,12 @@ import { describe, expect, it } from 'vitest'
 import { RETENTION_MS, type InteractionStore } from '@src/main/ports/interaction-store'
 import { EMPTY_VIEW, type CheckpointView } from '@src/shared/interactions/checkpoint'
 import { interactionEventIdSchema, interactionIdSchema } from '@src/shared/interactions/ids'
-import { openInteraction, readCreateRequest, type Interaction } from '@src/shared/interactions/interaction'
+import {
+  openInteraction,
+  readCreateRequest,
+  reviseInteraction,
+  type Interaction
+} from '@src/shared/interactions/interaction'
 import { submitResponse, type Submitted } from '@src/shared/interactions/responses'
 import { sid } from '../fakes/session-id'
 
@@ -73,6 +78,17 @@ export const resumeView: CheckpointView = {
     answers: { q3: 'b' }
   },
   report: { revision: 4, selected: ['f2'], annotations: { f2: 'Bitte mit Beleg' } }
+}
+
+/** Die nächste Fassung von `interaction` mit einer weiteren Option `later`. */
+export function revised(interaction: Interaction): Interaction {
+  const content = {
+    ...interaction.content,
+    options: [...(interaction.content['options'] as object[]), { id: 'later', label: 'Später' }]
+  }
+  const next = reviseInteraction(interaction, { baseVersion: interaction.version, content }, T0)
+  if ('reason' in next) throw new Error(`Ungültige Fassung: ${next.reason}`)
+  return next
 }
 
 /** Legt `interaction` an und beantwortet sie; der Test prüft das Ergebnis selbst. */
@@ -288,6 +304,32 @@ export function interactionStoreConformance(name: string, make: () => StoreHarne
         const { store } = make()
         commitAnswer(store)
         expect(store.load('/projekte/beta')).toEqual({ interactions: [], pending: [], losses: [] })
+      })
+    })
+
+    describe('Versionshistorie (Ticket 17)', () => {
+      it('merkt je Fassung einen Schnappschuss, auch über einen Neustart', () => {
+        const harness = make()
+        const first = opened()
+        harness.store.save(ENV, { interaction: first, view: EMPTY_VIEW, base: 0 })
+        harness.store.save(ENV, { interaction: first, view: resumeView, base: first.revision })
+        const second = revised(first)
+        harness.store.save(ENV, { interaction: second, view: EMPTY_VIEW, base: first.revision })
+        const versions = harness.restart().versions(ENV, iid('i1'))
+        expect('reason' in versions ? versions : versions.map(({ version }) => version)).toEqual([1, 2])
+        expect(versions).toMatchObject([{ content: first.content }, { content: second.content }])
+      })
+
+      it('behält die Historie nach Antwort und Bestätigung', () => {
+        const { store } = make()
+        commitAnswer(store)
+        store.acknowledge(ENV, iid('i1'), 1)
+        expect(store.versions(ENV, iid('i1'))).toMatchObject([{ version: 1 }])
+      })
+
+      it('nennt eine unbekannte Interaktion', () => {
+        const { store } = make()
+        expect(store.versions(ENV, iid('i9'))).toEqual({ reason: 'missing' })
       })
     })
   })

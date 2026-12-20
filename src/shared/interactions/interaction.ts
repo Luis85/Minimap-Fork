@@ -81,6 +81,8 @@ export interface Interaction {
   handedOverAt?: number
   /** Die gemerkten requestKeys dieser Interaktion; mit ihr gespeichert, damit sie einen Neustart überdauern. */
   requestKeys?: readonly StoredRequestKey[]
+  /** Die gezeigte Fassung stellt diese frühere wieder her (Ticket 17, Q34); fehlt bei einer Fassung des Agenten. */
+  restoredFrom?: number
 }
 
 const contentSchema = v.looseObject({ type: localIdSchema })
@@ -326,7 +328,7 @@ export function reviseInteraction(
   const final = finalReason(interaction, now)
   if (final) return final
   if (revision.baseVersion !== interaction.version) return refuse('conflict', '/baseVersion')
-  const { title: _title, schema: _schema, mainAction: _mainAction, ...kept } = interaction
+  const { title: _title, schema: _schema, mainAction: _mainAction, restoredFrom: _restored, ...kept } = interaction
   // Ein Titel, den der Inhalt ergänzt hatte (Kurzformat), folgt dem neuen Inhalt.
   const derived = interaction.title !== undefined && interaction.title === quickTitleOf(interaction.content)
   const title = revision.title ?? (derived ? quickTitleOf(revision.content) : interaction.title)
