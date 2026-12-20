@@ -1,7 +1,7 @@
 /** Prüfung einer Architekturansicht und Auftrag an die Session (agent-driven-interactions/52). */
 import type { EvidenceState } from '../../interactions/c4/evidence'
 import type { C4FindingKind } from '../../interactions/c4/findings'
-import type { InteractionReason } from '../../interactions/reasons'
+import type { INTERACTION_REASONS } from '../../interactions/reasons'
 
 export const interactionC4Review = {
   open: 'Prüfung',
@@ -58,7 +58,7 @@ export const interactionC4Review = {
     unauthorized: 'Nicht erlaubt',
     unsupported: 'Nicht verfügbar',
     unavailable: 'Nicht verfügbar'
-  } satisfies Partial<Record<InteractionReason, string>>,
+  } satisfies Partial<Record<(typeof INTERACTION_REASONS)[number], string>>,
   failedOther: 'Nicht gesendet'
 }
 

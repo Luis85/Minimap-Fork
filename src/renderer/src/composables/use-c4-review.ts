@@ -6,7 +6,7 @@
  * die Vorschau offen ist, geht sie zu. Dieselbe Auswahl behält ihre `eventId`, bis sie angekommen ist.
  */
 import { computed, ref, shallowRef, watch } from 'vue'
-import type { InteractionReason } from '../../../shared/interactions/reasons'
+import type { INTERACTION_REASONS } from '../../../shared/interactions/reasons'
 import type { FrameItem } from '../../../shared/interactions/frame'
 import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
@@ -30,7 +30,7 @@ export function useC4Review(item: () => FrameItem, viewId: () => string) {
   const text = ref('')
   const phase = ref<Phase>('idle')
   const preview = shallowRef<Preview>()
-  const problem = ref<InteractionReason>()
+  const problem = ref<(typeof INTERACTION_REASONS)[number]>()
   const sent = ref<boolean>()
   let shown: { key: string; eventId: string } | undefined
   const ids = new Map<string, string>()
