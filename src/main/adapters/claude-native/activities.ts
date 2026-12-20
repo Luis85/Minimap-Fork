@@ -59,9 +59,12 @@ type ShellOutput = v.InferOutput<typeof commandOutput>
 type Evidence = Pick<Tool, 'output' | 'exitCode'>
 const textParts = v.array(v.object({ type: v.literal('text'), text: v.string() }))
 
+/** Die Werkzeuge der Agenten-API (`mcp__minimap__*`) nur, wenn der Lauf den Server bekam (agenten-zugriff/11). */
 function permitted(name: string, hooks: OutputHooks | undefined) {
+  return isSessionServerTool(name) ? hooks?.agentApi === true : permittedOwn(name, hooks)
+}
+function permittedOwn(name: string, hooks: OutputHooks | undefined) {
   if (!hooks) return false
-  if (isSessionServerTool(name)) return hooks.agentApi === true
   if (name === 'Bash') return hooks.profile === 'bypass' || (hooks.profile === 'approval' && hooks.shell === true)
   if (name === 'Edit' || name === 'Write') return hooks.profile !== 'read-only'
   return name === 'Read' || name === 'Glob' || name === 'Grep' || name === 'AskUserQuestion'
@@ -78,13 +81,16 @@ function expectedMode(mode: string | undefined, hooks: OutputHooks | undefined) 
   return mode === undefined || mode === 'default' || mode === 'dontAsk'
 }
 
-/** Exakter Befehl für den Vergleich mit der Freigabe. Datei- und Antwortinhalte bleiben bei der CLI. */
-function describe(
-  name: string,
-  input: unknown
-): Pick<Tool, 'action' | 'target' | 'exploration' | 'previewPath'> | undefined {
-  // Was ein Werkzeug der Agenten-API tut, prüft das Tor; hier zählt nur, dass es lief.
-  if (isSessionServerTool(name)) return { action: 'other', target: name }
+type Described = Pick<Tool, 'action' | 'target' | 'exploration' | 'previewPath'> | undefined
+
+/**
+ * Exakter Befehl für den Vergleich mit der Freigabe. Datei- und Antwortinhalte bleiben bei der CLI.
+ * Was ein Werkzeug der Agenten-API tut, prüft das Tor; hier zählt nur, dass es lief.
+ */
+function describe(name: string, input: unknown): Described {
+  return isSessionServerTool(name) ? { action: 'other', target: name } : describeOwn(name, input)
+}
+function describeOwn(name: string, input: unknown): Described {
   if (name === 'Bash') {
     const parsed = v.safeParse(bash, input)
     if (parsed.success) return { action: 'command', target: parsed.output.command }

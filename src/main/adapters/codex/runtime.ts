@@ -75,14 +75,10 @@ const initialized = v.object({
 type State = { server: Server; token: string; account: string; models: string[] }
 type Refusal = { reason: NativeReason }
 type Instance = { key: string; rpc: Rpc; token: string; capabilities: NativeCapabilities }
-async function launch(
-  state: State,
-  backend: Backend,
-  observe: Observer,
-  mail = false,
-  session?: ServerSession
-): Promise<Instance | Refusal> {
+type Launch = { mail: boolean; session: ServerSession | undefined }
+async function launch(state: State, backend: Backend, observe: Observer, how: Launch): Promise<Instance | Refusal> {
   const { server, account, token, models } = state
+  const { mail, session } = how
   const pipe = await server.connect(account, token, session).catch(() => undefined)
   if (!pipe) return { reason: 'failed' } as const
   const rpc = createRpc(pipe, observe)
@@ -120,7 +116,7 @@ async function launch(
 export async function available(backend: Backend) {
   const state = await check(backend)
   if ('reason' in state) return state
-  const runtime = await launch(state, backend, () => undefined)
+  const runtime = await launch(state, backend, () => undefined, { mail: false, session: undefined })
   if ('reason' in runtime) return runtime
   runtime.rpc.close()
   return { value: runtime.capabilities }
@@ -215,8 +211,7 @@ export function runtime(backend: Backend, account: string, observe: Observer, ma
         }
         return current && observe(message)
       },
-      mail,
-      session
+      { mail, session }
     )
     if ('reason' in next) return next
     if (closed) {

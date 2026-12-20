@@ -68,7 +68,7 @@ export function readDoorRequest(frame: unknown): DoorRequest | { reason: FrameRe
 const imageSchema = v.object({ mimeType: v.picklist(['image/png', 'image/webp']), data: v.string() })
 
 /** Eine Antwort der Tür, so wie die CLI sie liest. */
-export const doorReplySchema = v.variant('ok', [
+const doorReplySchema = v.variant('ok', [
   v.object({
     apiVersion: v.string(),
     ok: v.literal(true),
