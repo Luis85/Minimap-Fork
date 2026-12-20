@@ -80,11 +80,6 @@ interface Slot {
 /** Ein Ordner der Einstellung `agentApiAccess`, markiert über das Schema. */
 const folderSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(4_096), v.brand('AbsolutePath'))
 
-const holderFields = (holder: AccessHolder) =>
-  holder.kind === 'agent'
-    ? { holder: 'agent' as const, agent: holder.agentId }
-    : { holder: 'client' as const, client: holder.clientId }
-
 export function createAccessRegister(parts: AccessRegisterParts) {
   const { now, events, platform } = parts
   const slots: Slot[] = []

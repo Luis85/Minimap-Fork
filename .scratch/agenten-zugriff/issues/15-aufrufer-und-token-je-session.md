@@ -27,3 +27,4 @@
 
 - 2026-12-20 (Prüfung: Spec-Review, Kriterium 2): Nur zum Teil erfüllt. Den Aufrufer des Mini-Brains (`minimapAgentCaller`) gibt es, aber im Produkt ruft ihn nichts, bis die Minimap-Agenten gebaut sind (aap/69–71).
 - 2026-12-20 (Prüfung: Spec-Review): Verhalten: Das Token einer PTY überlebt `resume` und `clear` innerhalb der PTY; es endet erst mit ihr. Nach 4096 beendeten Tokens antworten die ältesten `no-caller` statt `access-revoked` (`ENDED_KEPT`).
+- 2026-12-20 (Prüfung: Integrationsreview P2-7): Turns mit `claude -p` bekommen ihr Token je Session nur noch, wenn sie den Server `minimap` bekommen (`tokensWithServer` in `src/main/app/session-servers.ts`); Hintergrund-Turns (`AppParts.logged`) bekommen keins mehr. Ein vorab erteilter Zugriff deckt so keinen Lauf, der die Agenten-API nicht erreicht. Offen: Ein Turn, dem `--safe-mode` den Server wieder nimmt, hat trotzdem ein Token (agentenwerkzeuge/04 in #115).

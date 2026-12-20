@@ -6,7 +6,7 @@
  *   schließt die niedrigeren ein.
  * - Eigene Agenten haben „Ansicht“ ohne Erteilung, außer „Seite mitsenden“ ist im Fenster aus; dann liest kein
  *   eigener Agent dessen Ansicht, auch nicht mit erteiltem Zugriff (Q2). Fremde Aufrufer haben ohne Erteilung nichts.
- * - Ein Fenster einer anderen Umgebung ist `outside-scope`, gleich, was freigegeben ist.
+ * - Ein Fenster einer anderen Umgebung ist `outside-scope`, gleich, was erteilt ist.
  * - Erteilte Zugriffe, offene Anfragen und beendete Zugriffe kommen als Liste `records` aus dem Register
  *   (`src/main/agent-api/access-register.ts`); ein Zugriff, dessen Frist um ist, gilt als abgelaufen, auch
  *   wenn das Register sie noch nicht beendet hat.
@@ -110,7 +110,7 @@ function heldLevel(caller: Caller, mine: readonly AccessRecord[], now: number): 
   return mine.filter((record) => isRunning(record, now)).reduce<AccessLevel>((held, r) => higher(held, r.level), own)
 }
 
-/** Ohne die Stufe: offen angefragt, beendet (das letzte Ende zählt) oder nie freigegeben. */
+/** Ohne die Stufe: offen angefragt, beendet (das letzte Ende zählt) oder nie erteilt. */
 function missing(mine: readonly AccessRecord[], required: GrantLevel): AccessVerdict {
   const relevant = mine.filter((record) => covers(record.level, required))
   if (relevant.some((record) => record.state === 'pending')) return { reason: 'access-pending', askable: false }

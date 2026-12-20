@@ -1,6 +1,7 @@
 /**
- * Die Tokens je Session (agenten-zugriff/15, Spec „Aufrufer“): Minimap vergibt `MINIMAP_AGENT_TOKEN` an jede Session,
- * die es startet, gebunden an Agent, Session und Umgebung, wie das Token des Studios (design-studio/24). Gehalten
+ * Die Tokens je Session (agenten-zugriff/15, Spec „Aufrufer“): Minimap vergibt `MINIMAP_AGENT_TOKEN` an Sessions, die
+ * es startet (Turns mit `claude -p` nur, wenn sie den Server `minimap` bekommen, `app/session-servers.ts`), gebunden an
+ * Agent, Session und Umgebung, wie das Token des Studios (design-studio/24). Gehalten
  * wird nur der sha256-Hash im Speicher des Hauptprozesses, nie auf der Platte. Endet die Session (`end`), oder kommt
  * für dieselbe Session ein neues Token (sie wechselt), gilt das alte nicht mehr (agenten-zugriff/11: `access-revoked`).
  * Dafür bleibt der Hash eines beendeten Tokens in einer begrenzten Menge (`ENDED_KEPT`); ein unbekanntes Token
