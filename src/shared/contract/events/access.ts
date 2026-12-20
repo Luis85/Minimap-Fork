@@ -28,10 +28,14 @@ export const accessEvents = [
     level,
     duration: v.picklist(ACCESS_DURATIONS)
   }),
-  coreEvent('access.ended', 'A granted access of the agent API ended: its period ran out or the user revoked it.', {
-    environment,
-    ...holder,
-    level,
-    ending: v.picklist(ACCESS_ENDINGS)
-  })
+  coreEvent(
+    'access.ended',
+    'An access of the agent API ended: its period ran out, the user revoked it, or the user declined the request.',
+    {
+      environment,
+      ...holder,
+      level,
+      ending: v.picklist(ACCESS_ENDINGS)
+    }
+  )
 ] as const

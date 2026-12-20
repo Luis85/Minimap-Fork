@@ -238,6 +238,30 @@
       "expect": { "reason": "access-revoked", "askable": false }
     },
     {
+      "note": "Abgelehnt: no-access, keine Anfrage von selbst, auch nicht für eine niedrigere Stufe",
+      "caller": { "kind": "external", "client": "codex-1", "connection": "cli", "environment": "/u" },
+      "required": "view",
+      "environment": "/u",
+      "pageIncluded": true,
+      "now": 1000,
+      "records": [
+        { "state": "ended", "holder": "client:codex-1", "environment": "/u", "level": "control", "ending": "declined" }
+      ],
+      "expect": { "reason": "no-access", "askable": false }
+    },
+    {
+      "note": "Abgelehnt für Sehen: eine Anfrage für Steuern kommt trotzdem",
+      "caller": { "kind": "external", "client": "codex-1", "connection": "cli", "environment": "/u" },
+      "required": "control",
+      "environment": "/u",
+      "pageIncluded": true,
+      "now": 1000,
+      "records": [
+        { "state": "ended", "holder": "client:codex-1", "environment": "/u", "level": "see", "ending": "declined" }
+      ],
+      "expect": { "reason": "no-access", "askable": true }
+    },
+    {
       "note": "Nach dem Widerruf neu erteilt: die laufende Freigabe gilt",
       "caller": { "kind": "external", "client": "codex-1", "connection": "cli", "environment": "/u" },
       "required": "see",

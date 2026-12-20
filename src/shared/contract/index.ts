@@ -1,6 +1,7 @@
 /** Der ganze Vertrag zwischen Oberfläche und Hauptprozess, je Bereich. */
 import type { HostInfo } from '../host'
 import type { Language } from '../i18n'
+import { agentAccess } from './agent-access'
 import { app } from './app'
 import { browser } from './browser'
 import { autopilot } from './autopilot'
@@ -96,7 +97,8 @@ const coreContract = {
   studioDesignSystems,
   autopilot,
   recent,
-  view
+  view,
+  agentAccess
 }
 
 /** Der Vertrag: der Kern und die Bereiche der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */

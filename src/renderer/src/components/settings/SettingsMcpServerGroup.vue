@@ -19,6 +19,7 @@ import { useMcpProjectStore } from '../../stores/mcp-project'
 import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useSettingsStore } from '../../stores/settings'
 import SettingsMcpServer from '../mcp-server/SettingsMcpServer.vue'
+import AccessSettings from '../agent-access/AccessSettings.vue'
 
 const endpoint = useMcpEndpointStore()
 const settings = useSettingsStore()
@@ -68,5 +69,7 @@ function toggle(server: McpServerName, on: boolean): void {
     @renew="endpoint.renewToken"
     @toggle="toggle"
     @disconnect="endpoint.disconnect"
-  />
+  >
+    <template #access><AccessSettings v-if="folder" /></template>
+  </SettingsMcpServer>
 </template>

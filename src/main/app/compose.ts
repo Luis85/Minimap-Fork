@@ -32,6 +32,7 @@ import { composeContributions } from './contribution-parts'
 import { createSettings } from '../settings'
 import { createTerminals } from '../terminal'
 import { composeMcpEndpoint } from './mcp-endpoint-parts'
+import { composeAccess } from './access-parts'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
@@ -207,6 +208,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const registry = windows.registry
   const images = createImageResources({ files, registry, scopeOf, rootsOf: (path) => worktrees.rootsOf(path) })
   const broadcast = broadcaster(() => registry.pages())
+  // Das Register der Zugriffe der Agenten-API (agenten-zugriff/17); `access` bekommt auch das Tor (Ticket 14).
+  const { agentAccess } = composeAccess({ events, settings, files, registry, own, platform: platform.id })
   const opener = createEnvironmentOpener({
     appData,
     dialog,
@@ -378,6 +381,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       claudeReady,
       settings,
       mcpEndpoint,
+      agentAccess,
       layouts: createLayoutStore(appData, log),
       workspaceLibrary: createWorkspaceLibrary(appData, log),
       log,
