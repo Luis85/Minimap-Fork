@@ -19,11 +19,13 @@ Ein `EPERM` von `lstat` auf einem Pfad unter der beobachteten Wurzel unter Windo
 
 ## Abnahmekriterien
 
-- [ ] Ein Unit-Test am Adapter zeigt: Ein `EPERM` mit `syscall: 'lstat'` unter Windows wird zu `rescan` (oder `touched`), nicht zu `error`; ein anderer Fehler bleibt `error`.
+- [x] Ein Unit-Test am Adapter zeigt: Ein `EPERM` mit `syscall: 'lstat'` unter Windows wird zu `rescan` (oder `touched`), nicht zu `error`; ein anderer Fehler bleibt `error`.
   - Prüfung: standard · Unit-Test `tests/unit/main/adapters/chokidar/` · manual
 - [ ] Unter Windows laufen `backlog-ueberblicken` und `kosten-ueberblicken` im Flake-Lauf ohne diese Zeilen.
   - Prüfung: critical · Link auf den Flake-Lauf unter `## Comments` · manual
-- [ ] Keine neue Ausnahme in der Fehlerprüfung, keine Quarantäne.
+- [x] Keine neue Ausnahme in der Fehlerprüfung, keine Quarantäne.
   - Prüfung: standard · Diff von `tests/e2e` · manual
 
 ## Comments
+
+- 2026-12-20: Umgesetzt: `chokidarFileWatcher` nimmt `platform` (Vorgabe `process.platform`); ein Fehler mit `code: 'EPERM'` und `syscall: 'lstat'` unter `win32` meldet kein `error` mehr, der Wächter hängt wie bei jedem Fehler nach `checkMs` neu an und meldet `rescan`. Zwei Fälle in `tests/unit/main/adapters/chokidar/file-watcher-timers.test.ts` (vorher rot: `error` statt nur `ready`). Lokal unter Windows `backlog-ueberblicken` und `kosten-ueberblicken` dreimal grün, ohne `EPERM`; der Fehler zeigte sich lokal aber auch vorher nicht, darum bleibt das zweite Kriterium offen bis zum Flake-Lauf.
