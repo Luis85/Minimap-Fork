@@ -14,6 +14,8 @@ import { realpath, stat } from 'node:fs/promises'
 import { basename, isAbsolute, join, relative, sep } from 'node:path'
 import { watch as watchWithChokidar, type FSWatcher } from 'chokidar'
 import { ruleKeeps, type FileWatcher, type WatchEvent } from '../../ports/file-watcher'
+import type { PlatformId } from '../../ports/host-platform'
+import { platform as host } from '../platform'
 
 /** So oft sieht der Adapter nach der Wurzel, solange sie fehlt oder ein Fehler anlag. */
 const CHECK_MS = 2_000
@@ -43,7 +45,7 @@ const messageOf = (error: unknown): string => (error instanceof Error ? error.me
  * `lstat` antwortet dann mit `EPERM` statt `ENOENT` (testarchitektur/89). Das ist ein verschwindender Eintrag, kein
  * Fehler: Der Wächter hängt trotzdem neu an und meldet `rescan`, nur ohne `error`.
  */
-const vanishing = (error: unknown, platform: NodeJS.Platform): boolean =>
+const vanishing = (error: unknown, platform: PlatformId): boolean =>
   platform === 'win32' &&
   error instanceof Error &&
   (error as NodeJS.ErrnoException).code === 'EPERM' &&
@@ -51,8 +53,8 @@ const vanishing = (error: unknown, platform: NodeJS.Platform): boolean =>
 
 export function chokidarFileWatcher({
   checkMs = CHECK_MS,
-  platform = process.platform
-}: { checkMs?: number; platform?: NodeJS.Platform } = {}): FileWatcher {
+  platform = host.id
+}: { checkMs?: number; platform?: PlatformId } = {}): FileWatcher {
   return {
     watch(root, rule, on) {
       let closed = false

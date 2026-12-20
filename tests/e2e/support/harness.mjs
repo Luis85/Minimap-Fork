@@ -72,9 +72,7 @@ async function launch(env = {}, args = []) {
       env: { ...definedEnvironment(), ...env },
       timeout: 30_000
     })
-    .catch(async (error) => {
-      throw await explainLaunchFailure(error, profile)
-    })
+    .catch(async (error) => Promise.reject(await explainLaunchFailure(error, profile)))
   const background = process.env.MINIMAP_E2E_BACKGROUND === '1'
   forwardLogs(app)
   if (process.env.MINIMAP_E2E_FOCUS_EMULATION === '1' || background) {
