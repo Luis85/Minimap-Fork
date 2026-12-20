@@ -119,6 +119,10 @@ export function createFakeApi(overrides: FakeApiOverrides = {}): FakeApi {
   }))
   // Die Suche lädt beim Öffnen, was zuletzt verwendet wurde (suche/05); ohne Vorgabe ist nichts gemerkt.
   fake.answer(contract.recent.list, () => [])
+  // Arbeitsstände (M15, Ticket 53): Die Seitenleiste lädt die Liste, sobald ihr Bereich zu sehen ist.
+  fake.answer(contract.workContexts.list, () => ({ value: [] }))
+  // Ein Entwurf, den ein Test nebenbei sichert, gilt als gesichert: Sonst lehnte `save` nach dem Test unbehandelt ab.
+  fake.answer(contract.workContexts.saveDraft, ({ draft }) => ({ value: { ...draft, saved: 0 } }))
   fake.answer(contract.environments.recent, () => [])
   // Ohne Vorgabe gibt es keine Nutzer-Erweiterungen (erweiterungen/10).
   fake.answer(contract.userExtensions.list, () => [])

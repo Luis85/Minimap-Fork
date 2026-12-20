@@ -3,6 +3,7 @@ import { actionId, subject, type NativeProfile, type tool } from '../../../share
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
 import { isSessionServerTool } from '../../../shared/agent-api/session-server'
 import { AGENT_API_SERVER } from '../../../shared/agent-api/mcp-face'
+import type { ContextReading } from '../../../shared/sessions/native-context-usage'
 
 type Tool = v.InferOutput<typeof tool>
 export interface OutputHooks {
@@ -14,7 +15,9 @@ export interface OutputHooks {
   quota?(data: unknown): void
   control(data: unknown): void
   activity(item: Tool): void
-  usage?(value: { used: number; limit: number } | null): void
+  usage?(value: ContextReading | null): void
+  /** Der Hauptlauf meldet eine Verdichtung (compact_boundary); vor dem Zurücksetzen der Messung. */
+  compacted?(): void
   settled?(actionId: string): void
   denied?(actionId: string): boolean
   result?(): void

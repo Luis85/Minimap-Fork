@@ -28,9 +28,11 @@ import { git } from './git'
 import { gitActions } from './git-actions'
 import { gitBar } from './git-bar'
 import { mcpEndpoint } from './mcp-endpoint'
+import { environmentFile } from './environment-file'
 import { mcpProject } from './mcp-project'
 import { newSession } from './new-session'
 import { native } from './native'
+import { ollama } from './ollama'
 import { extensions } from './extensions'
 import { preview } from './preview'
 import { providers } from './providers'
@@ -52,6 +54,14 @@ import { workflow } from './workflow'
 import { workflowRuns } from './workflow-runs'
 import { workflowImport } from './workflow-import'
 import { workflows } from './workflows'
+import { workContexts } from './work-contexts'
+import { workContextSources } from './work-context-sources'
+import { workContextDerivations } from './work-context-derivations'
+import { workContextContinuations } from './work-context-continuations'
+import { workContextEvents } from './work-context-events'
+import { workContextMcp } from './work-context-mcp'
+import { workContextExchange } from './work-context-exchange'
+import { workContextDeletion } from './work-context-deletion'
 
 const coreContract = {
   browser,
@@ -66,6 +76,7 @@ const coreContract = {
   environments,
   sessions,
   native,
+  ollama,
   providers,
   newSession,
   terminal,
@@ -89,6 +100,7 @@ const coreContract = {
   workflowImport,
   setup,
   mcpEndpoint,
+  environmentFile,
   mcpProject,
   settings,
   studio,
@@ -100,7 +112,15 @@ const coreContract = {
   recent,
   view,
   agentAccess,
-  clientTokens
+  clientTokens,
+  workContexts,
+  workContextSources,
+  workContextDerivations,
+  workContextContinuations,
+  workContextEvents,
+  workContextMcp,
+  workContextExchange,
+  workContextDeletion
 }
 
 /** Der Vertrag: der Kern und die Bereiche der Kern-Erweiterungen (erweiterungen/03); ein Name beider scheitert beim Übersetzen. */

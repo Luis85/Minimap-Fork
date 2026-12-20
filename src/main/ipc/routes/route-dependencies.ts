@@ -10,7 +10,7 @@ import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../.
 import type { BranchWatch, GitCheckoutWatch, SetupApprovals, WorktreePreparation, Worktrees } from '../../git'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
-import type { EnvironmentOpener } from '../../environment'
+import type { EnvironmentFile, EnvironmentOpener } from '../../environment'
 import type { AppData } from '../../ports/app-data'
 import type { ClaudeCli } from '../../ports/claude-cli'
 import type { ClaudeData } from '../../ports/claude-data'
@@ -27,7 +27,7 @@ import type { NativeSessions, Sessions } from '../../sessions'
 import type { Settings } from '../../settings'
 import type { Board } from '../../workflow'
 import type { Autopilot } from '../../autopilot'
-import type { LayoutStore, Leave, WorkspaceLibraryStore } from '../../windows'
+import type { LayoutStore, Leave, RightSidebarStore, WorkspaceLibraryStore } from '../../windows'
 import type { Quit } from '../../quit'
 import type { ImageResources } from '../../page/image-resources'
 import type { ConnectionScopes } from '../../page/connection-scope'
@@ -37,6 +37,7 @@ import type { PluginPorts } from '../plugins'
 import type { PluginContributions } from '../plugins/contributions'
 import type { ExtensionTools } from '../plugins/extension-tools'
 import type { ProviderRegistry, ProviderPolicy, ProviderPreferencesPort } from '../../providers'
+import type { McpAccess, WorkContexts } from '../../work-contexts'
 import type { UserExtensions } from '../plugins/user-extensions'
 import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
 import type { EventJournal } from '../../ports/event-journal'
@@ -127,6 +128,8 @@ export interface RouteDependencies extends ImportSources, AgentAccessDependencie
   scopes: ConnectionScopes
   /** Was ein Fenster höchstens einmal hat, je Zusammenbau eigens gebaut (architecture/99). */
   explorers: ExplorerWatch
+  /** `ENVIRONMENT.md` je Fenster (ADR 0038). */
+  environmentFile: EnvironmentFile
   previews: PreviewWatch
   images: ImageResources
   searches: FileSearch
@@ -147,6 +150,8 @@ export interface RouteDependencies extends ImportSources, AgentAccessDependencie
   policy: ProviderPolicy
   ownership: import('../../providers').SessionOwnership
   preferences: ProviderPreferencesPort
+  /** Zustand und Modelle von Ollama für die Einstellungen (ollama-integration/09); fehlt: „nicht installiert“. */
+  ollama?: import('../../ports/ollama-api').OllamaProbe | undefined
   list: Sessions
   opener: EnvironmentOpener
   language: AppLanguage
@@ -157,6 +162,8 @@ export interface RouteDependencies extends ImportSources, AgentAccessDependencie
   mcpEndpoint: Parameters<typeof routeMcpEndpoint>[1] & Pick<import('../../mcp-endpoint').McpEndpoint, 'mount'>
   /** Die Anordnung der Felder je Umgebung (app-rahmen/43). */
   layouts: LayoutStore
+  /** Die Wahl der rechten Seitenleiste je Umgebung (native-agent-sessions/53). */
+  rightSidebars: RightSidebarStore
   workspaceLibrary: WorkspaceLibraryStore
   /** Das Protokoll des Prozesses (architecture/80). */
   log: FolderLog
@@ -170,6 +177,10 @@ export interface RouteDependencies extends ImportSources, AgentAccessDependencie
   browser: BrowserStudio
   /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
   studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
+  /** Die Arbeitsstände je Projekt (M15, Ticket 49). */
+  workContexts: WorkContexts
+  /** Der optionale lokale MCP-Zugang der Arbeitsstände (M15, Ticket 69). */
+  workContextMcp: McpAccess
   /** Der Werkzeugsatz „extensions“ für Sessions, die eine Erweiterung bauen (erweiterungen/17). */
   extensionTools?: Pick<ExtensionTools, 'start'>
   /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */

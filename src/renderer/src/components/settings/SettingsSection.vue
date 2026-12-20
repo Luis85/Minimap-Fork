@@ -15,11 +15,17 @@ const SECTIONS: Record<SectionId, Component> = {
   // Dokumente (app-rahmen/85)
   documents: lazy(() => import('./SettingsDocumentsSection.vue')),
 
+  // Ordner: ENVIRONMENT.md (ADR 0038)
+  'environment-file': lazy(() => import('../environment-file/SettingsEnvironmentFile.vue')),
+
   // Anbieter › Vorgaben (app-rahmen/86)
   providers: lazy(() => import('./SettingsProviderDefaults.vue')),
 
   // Anbieter › Verbindungen und Diagnose (app-rahmen/86)
   connections: lazy(() => import('./SettingsProviderChecks.vue')),
+
+  // Anbieter › Ollama (ollama-integration/09, G23)
+  ollama: lazy(() => import('./ProviderOllama.vue')),
 
   // Inbox › Nachrichten (app-rahmen/87)
   'inbox-messages': lazy(() => import('./SettingsInboxMessages.vue')),

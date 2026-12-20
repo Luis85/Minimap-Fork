@@ -51,9 +51,13 @@ const ioSuites = [
   'adapters/agent-api-door/door',
   'adapters/extension-tools/build',
   'adapters/extension-tools/server',
+  'adapters/mcp-client/client',
   'app/mcp-server-mode',
   'app/extension-tools-gateway',
   'adapters/sqlite/conformance',
+  'adapters/sqlite/work-contexts',
+  'adapters/sqlite/work-context-revisions',
+  'adapters/sqlite/work-context-access',
   'agent-inbox/claims',
   'agent-inbox/delivery-crash',
   'agent-inbox/publication',
@@ -63,6 +67,7 @@ const ioSuites = [
   'ipc/routes/studio',
   'setup/setup',
   'studio/handoff-results',
+  'work-contexts/work-contexts',
   'workflow/import-existing',
   'workflow/templates'
 ].map((suite) => `tests/unit/main/${suite}.test.ts`)

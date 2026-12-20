@@ -202,6 +202,9 @@ export function quitFlow(app: QuitApp, options: QuitFlowOptions): QuitFlow {
       return false
     }
     phase = 'running'
+    // Erst nach `will-quit`: Sind alle Schritte schon in derselben Runde fertig (etwa der MCP-Endpunkt ohne
+    // offene Verbindung), überhörte Electron ein `app.quit()` noch während `will-quit`, danach gälte das
+    // angehaltene `will-quit`, und die App liefe ohne Fenster weiter.
     void waiting.then(() => {
       phase = 'done'
       // In einer neuen Aufgabe, nicht in der Kette des letzten Schritts: Unter Windows überging Electron ein

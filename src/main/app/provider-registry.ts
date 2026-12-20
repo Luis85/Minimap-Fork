@@ -138,7 +138,8 @@ export function composeProviders(
   {
     agentProvider: background,
     sessionPreferences,
-    additionalProviders: configuredProviders
+    additionalProviders: configuredProviders,
+    localServers
   }: ReturnType<AppParts['logged']>,
   appData: AppData,
   appFiles: AppFiles,
@@ -174,6 +175,8 @@ export function composeProviders(
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)
   registerAdditional(providers, configuredProviders)
+  // Gespräche und MCP-Server der Schleife von Ollama enden mit der App, nach den nativen Sessions (später angemeldet).
+  if (localServers) own(localServers)
   const ownership = createSessionOwnership()
   const session = composeSessionParts(agentProvider, providers, sessionPreferences, appData, ownership)
   void parts.platform.gitSupport?.check()

@@ -5,6 +5,7 @@ export const settingsPage: SettingsPageMessages = {
   groups: {
     general: 'General',
     documents: 'Documents',
+    'environment-file': 'Folder',
     providers: providerSettings.title,
     inbox: 'Inbox',
     autopilot: 'Autopilot',
@@ -15,8 +16,10 @@ export const settingsPage: SettingsPageMessages = {
   sections: {
     general: 'General',
     documents: 'Documents',
+    'environment-file': 'Folder',
     providers: 'Defaults',
     connections: 'Connections and diagnosis',
+    ollama: providerSettings.ollama,
     'inbox-messages': 'Messages',
     'inbox-execution': 'Execution',
     'inbox-communication': 'Communication',
@@ -58,5 +61,7 @@ export const settingsPage: SettingsPageMessages = {
   decisions: { allow: 'Allowed', block: 'Blocked' },
   remove: 'Remove',
   removeHost: (host: string) => `Remove permission for ${host}`,
-  noImages: 'No permissions'
+  noImages: 'No permissions',
+  contextHints: 'Context alerts',
+  contextHint: { 0: 'Subtle (%)', 1: 'Offer handoff (%)', 2: 'Prominent (%)' }
 }

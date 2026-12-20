@@ -1,6 +1,6 @@
 # Minimap
 
-Minimap (working name: Session-App) is an open-source desktop app for macOS and Windows for viewing, starting, and working with local Claude Code sessions inside one project folder.
+Minimap (working name: Session-App) is an open-source desktop app for macOS and Windows for viewing, starting, and working with local agent sessions of several providers (Claude Code, Codex, Gemini, Ollama) inside one project folder.
 
 ## Language
 
@@ -9,8 +9,29 @@ Die Oberfläche gibt es auf Deutsch und Englisch (`src/shared/i18n/`). `_English
 **Umgebung**:
 Ein einzelner Projektordner, den die App öffnet. Ein App-Fenster zeigt genau eine Umgebung.
 Im sichtbaren Text der Oberfläche heißt sie überall **Ordner** (_English_: folder), denn so sieht der Nutzer sie. „Umgebung“ bleibt das Wort für Code, Doku und Tickets.
-_Avoid_: Workspace, Projekt, Repo
+_Avoid_: Workspace, Projekt (das ist, was im Ordner liegt, siehe *Projekt*), Repo
 _English_: Environment (im Code). _Not_: Workspace, Project
+
+**Projekt** (_English_: project):
+Alles, was in einer Umgebung zusammengehört, um ein Produkt mit Agenten zu entwickeln: die nötige Dokumentation (Produkt, Glossar, Entscheidungen, Specs, Tickets unter `.scratch/`) und die Werkzeuge (Skills, Workflows, Agenten, MCP-Einträge, Skripte). Sein Zweck: alle Tätigkeiten sammeln und ordnen, die es braucht, um ein Produkt zu erforschen, zu entwickeln und auszuliefern. Ein Projekt lebt in einem Ordner, der Umgebung; seine Worktrees sind weitere Arbeitskopien desselben Projekts ([ADR 0027](docs/adr/0027-arbeitsstand-und-projekt.md)). Die Umgebung ist der Ort, das Projekt ihr Inhalt und sein Zweck. Seine Umgebung beschreibt und konfiguriert es in *ENVIRONMENT.md*.
+_Avoid_: Projekt für den Ordner allein (das ist die *Umgebung*), für einen Bereich oder ein Epic
+_English_: Project. _Not_: Workspace, Repo
+
+**ENVIRONMENT.md**:
+Die Datei im Wurzelordner eines Projekts, die seine Umgebung beschreibt und konfiguriert: Frontmatter für das, was Minimap liest (`version`, `name`, `docs`, `backlog`, `setup`), der Text darunter für Menschen und Agenten. Einstieg, kein Ersatz für Dateien mit eigenem Zweck wie `.minimap/workflow.json`; keine Geheimnisse ([ADR 0038](docs/adr/0038-environment-md-beschreibt-und-konfiguriert-die-umgebung.md)). Minimap zeigt und bearbeitet sie unter Einstellungen › Ordner; ihr Stand als Wort: *fehlt*, *gültig*, *teilweise ungültig*, *ungültig*.
+_Avoid_: Projektkonfiguration (für `.minimap/`), Einstellungen (das sind die der App)
+
+**Arbeitsstand** (M15, _English_ Work Context)
+Ein benannter, lokal versionierter und bearbeitbarer Bestand zu einem Vorhaben. Er gehört zum Projekt und überdauert einzelne Sessions. Eindeutig zusammengehörige Worktrees teilen das Projekt. Die jeweilige Arbeitskopie bleibt als Herkunft erkennbar. Siehe [M15](.scratch/native-agent-sessions/spec.md#m15--dauerhaft-bearbeitbare-arbeitsstände).
+
+**Schreibziel** (einer Session in M15)
+Höchstens ein ausgewählter Arbeitsstand, an dem der Agent gemäß Zustand und Freigabe Änderungen vornehmen darf. Mehrere Sessions können denselben Arbeitsstand bearbeiten.
+
+**Wissensquelle** (M15)
+Ein zusätzlich ausgewählter Arbeitsstand, den die Session nur lesen darf. Die Fassung kann fest gewählt sein oder dynamisch zum Nachladen bereitstehen.
+
+**Grundkontext** (M15)
+Bestätigte Auswahl aus Ziel, Prioritäten, verbindlichen Entscheidungen, offenen Aufgaben und Kurzfortschritt für den nächsten ausdrücklich gesendeten Auftrag. Details können später gezielt nachgeladen werden.
 
 **Session**:
 Eine dauerhaft identifizierbare Arbeitseinheit in Minimap. Sie kann von außerhalb stammen und mehrere Prozesse überleben. Bisherige Claude-Sessions behalten ihre Verweise.
@@ -18,7 +39,7 @@ _Avoid_: Agent, Chat, Konversation
 _English_: Session. _Not_: Chat, Conversation
 
 **Agentenanbieter** (_English_: provider):
-Agentenlaufzeit wie Claude Code oder Codex. Eine **Instanz** bezeichnet eine konfigurierte Installation oder ein Profil. Das **Konto** bezeichnet die angemeldete Identität. Der **Speicherbereich** bestimmt, in welchem Datenbestand ein Gespräch liegt.
+Agentenlaufzeit wie Claude Code, Codex, Gemini oder ein lokales Modell über Ollama; Minimap soll alle großen Anbieter unterstützen. Bei Ollama stellt Minimap selbst die Laufzeit ([ADR 0029](docs/adr/0029-ollama-als-eigener-anbieter.md)). Eine **Instanz** bezeichnet eine konfigurierte Installation oder ein Profil. Das **Konto** bezeichnet die angemeldete Identität. Der **Speicherbereich** bestimmt, in welchem Datenbestand ein Gespräch liegt.
 
 **Gespräch** (_English_: conversation):
 Verlauf beim Anbieter, etwa ein Codex-Thread. Seine externe Kennung ist von der Minimap-ID getrennt. Die **Bindung** hält die Zuordnung fest.

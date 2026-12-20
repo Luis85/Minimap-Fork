@@ -12,6 +12,7 @@ import { routeHarness } from '@tests/support/route-harness'
 import { fakePage } from '@tests/fakes/connection'
 import type { InventoryReader } from '@src/main/ports/native-inventory'
 import type { NativeIndex } from '@src/main/ports/native-index'
+import type { NativeAgentProvider } from '@src/main/ports/native-agent-provider'
 
 export function page(id: number) {
   return { ...fakePage(id), isClosed: () => false, isLoading: () => false, isCrashed: () => false, send: vi.fn() }
@@ -24,7 +25,7 @@ export function setup(
   index?: NativeIndex,
   folders = fakeNativeFolders(),
   transfer?: Parameters<typeof routeNative>[4],
-  provider = fakeNativeProvider(mode),
+  provider: NativeAgentProvider = fakeNativeProvider(mode),
   glance?: Parameters<typeof routeNative>[8]
 ) {
   const a = page(1),

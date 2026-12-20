@@ -19,7 +19,27 @@ function generalEntries(t: Messages): SettingEntry[] {
     { label: w.closeChoices.tray, section: 'general', setting: 'close-button' },
     { label: t.menu.file.autoSave, section: 'general', setting: 'auto-save' },
     { label: w.ribbon, section: 'general', setting: 'ribbon' },
+    // Die Kontexthinweise im nativen Chat (M15, D41).
+    { label: w.contextHints, section: 'general', setting: 'context-hints' },
+    ...([0, 1, 2] as const).map((index) => ({
+      label: w.contextHint[index],
+      section: 'general' as const,
+      setting: `context-threshold-${index}`
+    })),
     { label: t.inboxExchange.heading, section: 'general', setting: 'inbox-exchange', plugin: 'inbox' }
+  ]
+}
+
+/** Ordner: die Felder von ENVIRONMENT.md (ADR 0038). */
+function environmentEntries(t: Messages): SettingEntry[] {
+  const words = t.environmentFile
+  return [
+    { label: 'ENVIRONMENT.md', section: 'environment-file', setting: 'environment-file' },
+    ...each(['name', 'docs', 'backlog', 'setup'] as const, (key) => ({
+      label: words.fields[key],
+      section: 'environment-file',
+      setting: 'environment-file'
+    }))
   ]
 }
 
@@ -56,7 +76,13 @@ function providerEntries(t: Messages): SettingEntry[] {
     { label: p.installations, section: 'providers', setting: 'installations' },
     { label: p.managed, section: 'providers', setting: 'managed' },
     { label: t.settingsPage.rules, section: 'providers', setting: 'policy' },
-    { label: p.cliOverview, section: 'connections', setting: 'cli' }
+    { label: p.cliOverview, section: 'connections', setting: 'cli' },
+    // Ollama (ollama-integration/09, G23)
+    { label: p.ollama, section: 'ollama', setting: 'ollama-state' },
+    { label: p.ollamaSettings.port, section: 'ollama', setting: 'ollama-port' },
+    { label: p.ollamaSettings.model, section: 'ollama', setting: 'ollama-model' },
+    { label: p.ollamaSettings.contexts, section: 'ollama', setting: 'ollama-contexts' },
+    { label: p.ollamaSettings.servers, section: 'ollama', setting: 'ollama-servers' }
   ]
 }
 
@@ -126,6 +152,7 @@ export function settingEntries(t: Messages): SettingEntry[] {
   return [
     ...generalEntries(t),
     ...documentEntries(t),
+    ...environmentEntries(t),
     ...providerEntries(t),
     ...inboxEntries(t),
     ...folderEntries(t),

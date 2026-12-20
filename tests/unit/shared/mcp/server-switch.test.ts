@@ -10,6 +10,8 @@ describe('Startschalter der MCP-Prozesse', () => {
     expect(mcpServerKind(['/opt/Minimap/minimap', `${MCP_SERVER_SWITCH}=extensions`])).toBe('extensions')
     expect(mcpServerKind(['electron', '/repo/out/main/index.js', '--x', `${MCP_SERVER_SWITCH}=studio`])).toBe('studio')
     expect(mcpServerKind(['/opt/Minimap/minimap', `${MCP_SERVER_SWITCH}=minimap`])).toBe('minimap')
+    // Der Zugang der Arbeitsstände (M15, Ticket 69) läuft über denselben Schalter.
+    expect(mcpServerKind(['/opt/Minimap/minimap', `${MCP_SERVER_SWITCH}=work-contexts`])).toBe('work-contexts')
   })
 
   it('ohne Schalter, ohne Art oder mit fremder Art startet die App wie immer', () => {

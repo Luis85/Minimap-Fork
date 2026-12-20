@@ -40,6 +40,7 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       rightSidebarWidth: null,
       markdownImageAccess: {},
       markdownPositions: {},
+      contextThresholds: [70, 85, 95],
       markdownHistory: { enabled: true, days: 30, perFile: 50, mib: 250 },
       markdownFolds: {},
       markdownSelection: true,
@@ -71,7 +72,13 @@ describe('Einstellungen im Hauptprozess (app-rahmen/50)', () => {
       mcpEndpointPort: 47615,
       mcpServerExtensions: true,
       mcpServerInbox: true,
-      mcpServerMinimap: true
+      mcpServerMinimap: true,
+      ollamaPort: 11434,
+      ollamaModel: null,
+      ollamaFolderModels: {},
+      ollamaContexts: {},
+      ollamaMcpServers: [],
+      ollamaFolderMcpServers: {}
     })
     expect(log.info).not.toHaveBeenCalled()
     expect(log.error).not.toHaveBeenCalled()

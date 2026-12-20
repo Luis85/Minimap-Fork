@@ -22,6 +22,7 @@ import { teamState, teamLaunch, teamEvidence } from '../sessions/native-team'
 import { mailCommand, mailState } from '../sessions/native-mail'
 import { gitQuery, gitRequest, gitStatus, gitOutcome } from '../sessions/native-git'
 import { nativeEvent, nativeSnapshot } from '../sessions/native-session'
+import { nativeGrant } from '../sessions/native-grants'
 import {
   identifier,
   nativeReason,
@@ -36,6 +37,9 @@ import { name } from './values'
 import { attachments, skillId } from '../sessions/native-context'
 import { filledEntry } from './values'
 import { event, message, none, request } from './define'
+import { attachedSchema } from '../work-contexts/session-links'
+import { idSchema } from '../work-contexts/model'
+import { compactionLog } from '../sessions/native-compaction'
 
 function reply<S extends v.GenericSchema>(value: S) {
   return v.union([v.strictObject({ value }), v.strictObject({ reason: nativeReason })])
@@ -68,7 +72,7 @@ const history = v.array(
 export const conversation = v.strictObject({ snapshot: nativeSnapshot, history })
 const current = reply(conversation)
 const accepted = reply(v.literal(true))
-/** Archivieren und Wiederherstellen (native-agent-sessions/56): eine geschlossene, eigene Liste der Gründe. */
+/** Archivieren und Wiederherstellen (native-agent-sessions/81): eine geschlossene, eigene Liste der Gründe. */
 const shelved = v.union([
   v.strictObject({ value: v.literal(true) }),
   v.strictObject({ reason: v.picklist(['busy', 'gone', 'storage']) })
@@ -93,7 +97,12 @@ const draft = v.strictObject({
   planAt: v.optional(sequence),
   attachments,
   ...nativeMessage,
-  after: v.optional(v.strictObject({ runId, sequence }))
+  after: v.optional(v.strictObject({ runId, sequence })),
+  /**
+   * Der angehängte Grundkontext, den „Mit Kontext senden“ bestätigt (M15, Ticket 58): nur Stand und
+   * bestätigte Fassung; den Inhalt baut und prüft der Hauptprozess erst beim Versand.
+   */
+  workContext: v.optional(v.strictObject({ id: idSchema, ...attachedSchema.entries }))
 })
 
 export type NativeDraft = v.InferOutput<typeof draft>
@@ -158,6 +167,12 @@ export const native = {
   saveDraft: request('native.save-draft', { in: nativeDraftWrite, out: accepted }),
   saveHistory: request('native.save-history', { in: sessionId, out: accepted }),
   interrupt: request('native.interrupt', { in: nativeInterrupt, out: accepted }),
+  // Native Verdichtung (M15, Ticket 71): nur ausdrücklich, mit Protokoll als Antwort.
+  compact: request('native.compact', { in: sessionId, out: reply(compactionLog) }),
+  /** Nach einem unklaren Ausgang: bewusst erneut anfordern oder als erledigt markieren (S-53). */
+  compactAgain: request('native.compact-again', { in: sessionId, out: reply(compactionLog) }),
+  compactionDone: request('native.compaction-done', { in: sessionId, out: reply(compactionLog) }),
+  compactions: request('native.compactions', { in: sessionId, out: reply(compactionLog), reads: true }),
   answer: request('native.answer', { in: nativeAnswer, out: accepted }),
   close: request('native.close', { in: sessionId, out: accepted }),
   deleteHistory: request('native.delete-history', { in: sessionId, out: accepted }),
@@ -182,7 +197,9 @@ export const native = {
       v.strictObject({
         ...conversation.entries,
         draft: v.optional(savedDraft),
-        observing: v.exactOptional(v.literal(true))
+        observing: v.exactOptional(v.literal(true)),
+        // Nur aus dem Speicher des Hauptprozesses, nie aus der gespeicherten Session (G15).
+        grants: v.exactOptional(v.array(nativeGrant))
       })
     ),
     reads: true
