@@ -13,6 +13,7 @@ import { mailTranscript } from '../../sessions/mail-transcript'
 import type { MailJob } from '../../../../shared/sessions/native-mail'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import NativeBlock from './NativeBlock.vue'
+import NativeReasoning from './NativeReasoning.vue'
 import { inertHtml } from '../../sessions/native-block-view'
 import { useNativeBlockHtml } from '../../composables/use-native-block-html'
 import { reviewTargets, type ReviewTarget } from '../../sessions/native-review-targets'
@@ -81,7 +82,7 @@ const canFork = (id: string) => !props.observing && id.startsWith('u') && !!(pro
 const displayRows = computed(() => {
   let prompt: string | undefined
   return grouped(mailTranscript(props.rows, props.mailJobs)).map((row) => {
-    if (row.kind === 'exploration' || row.kind === 'changes') return row
+    if (row.kind === 'exploration' || row.kind === 'changes' || row.kind === 'reasoning') return row
     if (row.kind === 'block') return { ...row, copyLabel: copied.value === row.id ? t.value.copied : t.value.copy }
     if (row.kind === 'event') return { ...row, prompt, retryable: !props.observing && !props.ended && !!prompt }
     const text = row.text ?? props.texts.get(row.id)
@@ -139,6 +140,7 @@ async function copy(id: string, text: string) {
         @restore="emit('restore', row.prompt!, true, $event)"
         @review="(sequence, trigger, line) => $emit('review', sequence, trigger, line)"
       />
+      <NativeReasoning :data-row="row.id" v-else-if="row.kind === 'reasoning'" :row="row" />
       <NativeBlock
         :data-row="row.id"
         v-else-if="row.kind === 'block'"

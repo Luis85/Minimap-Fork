@@ -26,6 +26,11 @@ const texts = new Map([
 ])
 
 describe('forkSeed: Entwurf einer Abzweigung', () => {
+  it('nimmt die Überlegung des Modells nicht mit (native-agent-sessions/56)', () => {
+    const thought = { kind: 'reasoning', id: 'r1', text: 'Geheim', redacted: false, state: 'done', durationMs: 1 }
+    const withThought = [rows[0], thought, ...rows.slice(1)] as NativeRow[]
+    expect(forkSeed(withThought, texts, 'two', labels)).toBe('Du\nErste Frage\n\nAgent\nAntwort\n\nZweite Frage')
+  })
   it('nimmt das Gespräch bis zur Frage mit Absendern, die Frage ohne, leere Antworten und Ereignisse nicht', () => {
     expect(forkSeed(rows, texts, 'two', labels)).toBe('Du\nErste Frage\n\nAgent\nAntwort\n\nZweite Frage')
   })

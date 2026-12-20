@@ -298,3 +298,38 @@ it('bedient „Zur Nachricht“ auch während einer Absicht und behält nach „
   expect(wrapper.find('.latest').exists()).toBe(false)
   notSent()
 })
+
+it('zeigt die Überlegung eingeklappt, sagt sie nicht an und lässt Lesepunkt und Folgen unverändert (56)', async () => {
+  conversations[first] = silent
+  const wrapper = await open()
+  const history = wrapper.get('.history')
+  Object.defineProperty(history.element, 'scrollHeight', { value: 3000, configurable: true })
+  Object.defineProperty(history.element, 'clientHeight', { value: 500, configurable: true })
+  history.element.scrollTop = 1000
+  await history.trigger('scroll')
+  const said: string[] = []
+  const stop = watch(liveText, (text) => text && said.push(text))
+  const think = (text: string, sequence: number) => ({
+    ...run,
+    kind: 'reasoning',
+    text,
+    observedAt: sequence,
+    sequence
+  })
+  emit(think('', 2))
+  for (let token = 0; token < 50; token++) emit(think(' Gedanke', 3 + token))
+  await flushPromises()
+  const details = wrapper.get<HTMLDetailsElement>('.history details.reasoning')
+  expect(details.get('summary').text()).toBe('überlegt')
+  expect(details.element.open).toBe(false)
+  Object.defineProperty(history.element, 'scrollHeight', { value: 4000, configurable: true })
+  emit({ ...delta, text: 'Antwort', sequence: 53 })
+  emit({ ...run, kind: 'completed', sequence: 54 })
+  await flushPromises()
+  stop()
+  expect(history.element.scrollTop).toBe(1000)
+  expect(details.element.open).toBe(false)
+  expect(details.get('summary').text()).toBe('Überlegt · 0,1 s')
+  // Angesagt wird nur die fertige Antwort, nicht die Überlegung oder ihre Fragmente.
+  expect(said).toEqual(['Neuer Beitrag'])
+})

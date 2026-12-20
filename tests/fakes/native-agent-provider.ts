@@ -25,7 +25,8 @@ function send(conversation: Conversation, fields: object) {
 }
 
 export function fakeNativeProvider(
-  mode: 'question' | 'complete' | 'wait' = 'question',
+  /** `thinking`: nur eine Überlegung, dann wartet der Lauf (native-agent-sessions/56). */
+  mode: 'question' | 'complete' | 'wait' | 'thinking' = 'question',
   name = 'fake',
   respond?: (input: NativeStart, finish: (text: string) => void) => void
 ): NativeAgentProvider {
@@ -105,6 +106,15 @@ export function fakeNativeProvider(
           send(conversation, { kind: 'text-delta', runId, text })
           send(conversation, { kind: 'completed', runId })
         })
+        return { value: true }
+      }
+      if (mode === 'thinking') {
+        for (const [text, observedAt] of [
+          ['', 1000],
+          ['Plan', 1400],
+          ['', 2000]
+        ] as const)
+          send(conversation, { kind: 'reasoning', runId, text, observedAt })
         return { value: true }
       }
       send(conversation, { kind: 'text-delta', runId, text: 'Hallo' })
