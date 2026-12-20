@@ -94,6 +94,8 @@ export const serverInstructions = (skill: boolean): string =>
  *   (agent-driven-interactions/38);
  * 1.49: report mit erneut geprüften Befunden `rechecked` und Ticket des Folgeauftrags `ticket`, Ereignis request
  *   report_ticket nach Vorschau und Bestätigung (agent-driven-interactions/31);
+ * 1.52: Kurztyp `adr`, Architekturentscheidung mit Nachteil, Begründung, Wiedervorlage und Modellstand
+ *   (agent-driven-interactions/53);
  * 1.53: eigene Vorlagen im Katalog, `origin` und `scope` personal, project und team; Teamvorlagen aus
  *   `.minimap/templates/` bei jedem Lesen geprüft (agent-driven-interactions/23).
  */

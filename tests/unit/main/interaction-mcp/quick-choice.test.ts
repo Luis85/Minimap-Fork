@@ -67,7 +67,8 @@ describe('Kurzformat choice über MCP', () => {
             'database',
             'failure',
             'impact',
-            'access'
+            'access',
+            'adr'
           ]
         }
       },
@@ -113,7 +114,8 @@ describe('Kurzformat choice über MCP', () => {
         'database',
         'failure',
         'impact',
-        'access'
+        'access',
+        'adr'
       ],
       levels: ['quick', 'compose', 'custom']
     })

@@ -19,6 +19,7 @@ import { interactionQuizPool } from './interaction-quiz-pool'
 import { interactionCompare } from './interaction-compare'
 import { interactionReport } from './interaction-report'
 import { interactionFailure } from './interaction-failure'
+import { interactionAdr } from './interaction-adr'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
 import { interactionGrilling } from './interaction-grilling'
@@ -159,6 +160,8 @@ export const interactions = {
   report: interactionReport,
   /** Ausfallstrategien mit gerechneter Zeitachse (Ticket 56). */
   failure: interactionFailure,
+  /** Architekturentscheidung mit Nachteil, Begründung und Modellstand (Ticket 53). */
+  adr: interactionAdr,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Entscheidung', quiz: 'Quiz', report: 'Bericht', overview: 'Übersicht' },
   /** Beendet die Seite des Agenten, auch eine hängende; die Frage bleibt offen (Ticket 09). */
@@ -188,7 +191,8 @@ export const interactions = {
     database: 'Datenmodell',
     failure: 'Ausfallsimulation',
     impact: 'Änderungsfolgen',
-    access: 'Berechtigungen'
+    access: 'Berechtigungen',
+    adr: 'Architekturentscheidung'
   } satisfies Record<QuickTypeName, string>,
   recommended: 'Empfohlen',
   /** Der Compose-Baum (Ticket 11): Schritte, Ranking und Slider, Status immer als Wort. */
@@ -247,6 +251,9 @@ export const interactions = {
     open: 'Offen',
     next: 'Nächster Schritt',
     owner: 'Verantwortlich',
+    optionId: 'Entscheidung',
+    reason: 'Begründung',
+    revisit: 'Wiedervorlage',
     picked: (count: number, total: number) => `${count} von ${total} gewählt`
   }
 }

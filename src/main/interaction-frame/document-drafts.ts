@@ -29,6 +29,7 @@ import { grillingAnswersOf } from '../../shared/interactions/quick/grilling'
 import { grillingRecordOf, grillingValuesOf, type RecordWords } from '../../shared/interactions/quick/grilling-summary'
 import type { TicketWords } from '../../shared/interactions/report-ticket'
 import { reportDraft } from './report-draft'
+import { adrDraft, type AdrDraftParts } from './adr-draft'
 
 export type DraftRefusal = Refusal<'unsupported' | 'conflict' | 'unauthorized' | 'unavailable'>
 
@@ -43,6 +44,8 @@ interface DraftWords {
   record: RecordWords
   /** Die Wörter des Folgeauftrags aus einem Bericht (Ticket 31). */
   report?: TicketWords
+  /** Wörter und Modellabfrage einer Architekturentscheidung (Ticket 53). */
+  adr?: AdrDraftParts
 }
 
 /**
@@ -77,7 +80,7 @@ const grillingDraft: DraftSource = (interaction, version, words, target) => {
   return { kind, path: document.path, key, lines: grillingRecordOf(frame, answers, words.record) }
 }
 
-const DRAFT_SOURCES: readonly DraftSource[] = [grillingDraft, reportDraft]
+const DRAFT_SOURCES: readonly DraftSource[] = [grillingDraft, reportDraft, adrDraft]
 
 /** Das Ziel noch einmal gegen Art und Sperrliste. */
 function targetProblem(draft: DocumentDraft): DraftRefusal | undefined {
