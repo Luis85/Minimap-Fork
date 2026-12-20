@@ -29,14 +29,15 @@ function setup({
   parts = [bote()],
   keyOf = (id: string, _environment?: string): string | undefined => id,
   specs = undefined as Readonly<Record<string, CapabilitySpec>> | undefined,
-  core = [] as string[]
+  core = [] as string[],
+  order = [] as string[]
 } = {}) {
   const supervisor = supervised([])
   let running = parts
   supervisor.setRead(async () => running)
   const capabilities = createCapabilities(() => core)
   const log = { error: vi.fn() }
-  const offered = hostCapabilities({ capabilities, host: supervisor.host, keyOf, log, specs })
+  const offered = hostCapabilities({ capabilities, host: supervisor.host, keyOf, order: () => order, log, specs })
   /** Der letzte Aufruf einer Fähigkeit, den der Host bekam. */
   const lastCall = () => {
     const calls = supervisor.connection()?.send.mock.calls ?? []
@@ -74,7 +75,7 @@ describe('Stellvertreter für Haupt-Fähigkeiten im Erweiterungs-Host (erweiteru
     expect(lastCall()).toMatchObject({ key: 'bote', capability: 'message-delivery', method: 'deliver', input: message })
   })
 
-  it('eine ungültige Antwort ist unavailable, kein Wurf; ungültige Eingabe geht gar nicht hinaus', async () => {
+  it('eine ungültige Antwort ist bei deliver uncertain, kein Wurf; ungültige Eingabe geht gar nicht hinaus (unavailable)', async () => {
     const { host, connect, capabilities, answer, lastCall, log } = setup()
     await host.refresh()
     connect()
@@ -82,7 +83,7 @@ describe('Stellvertreter für Haupt-Fähigkeiten im Erweiterungs-Host (erweiteru
     for (const output of [{ value: { threadId: '' } }, { reason: 'fremd' }, 'geheim']) {
       const sent = delivery?.deliver(message)
       await answer({ output })
-      expect(await sent).toEqual({ reason: 'unavailable' })
+      expect(await sent).toEqual({ reason: 'uncertain' })
     }
     const before = lastCall()
     expect(await delivery?.deliver({ ...message, target: '' })).toEqual({ reason: 'unavailable' })
@@ -195,6 +196,45 @@ describe('Stellvertreter für Haupt-Fähigkeiten im Erweiterungs-Host (erweiteru
     expect(await sent).toEqual({ value: { threadId: 't' } })
     expect(keyOf).toHaveBeenCalledWith('bote', environment)
     expect(lastCall()?.key).toBe('bote.f1')
+  })
+
+  it('zwei Nutzer-Anbieter: Es gilt die Folge des Registers, nicht die Startfolge des Hosts (uses)', async () => {
+    // erster nutzt zweiter: Der Host startet zweiter zuerst; im Register (und im Fenster) steht erster vorn.
+    const { host, connect, capabilities, answer, lastCall } = setup({
+      parts: [bote('zweiter'), bote('erster>zweiter')],
+      order: ['erster', 'zweiter']
+    })
+    await host.refresh()
+    connect()
+    const sent = capabilities.get('message-delivery')?.deliver(message)
+    await answer({ output: { value: { threadId: 't' } } })
+    expect(await sent).toEqual({ value: { threadId: 't' } })
+    expect(lastCall()?.key).toBe('erster')
+  })
+
+  it('zwei Ordner mit je eigenem Anbieter: Je Umgebung antwortet der des Ordners', async () => {
+    const zweite = absolutePath('/zweites-projekt')
+    const keys: Record<string, Record<string, string>> = { [environment]: { a: 'a.f1' }, [zweite]: { b: 'b.f2' } }
+    const { host, connect, capabilities, answer, lastCall } = setup({
+      parts: [bote('a.f1'), bote('b.f2')],
+      keyOf: (id, root) => keys[root ?? '']?.[id],
+      order: ['a', 'b']
+    })
+    await host.refresh()
+    connect()
+    const delivery = capabilities.get('message-delivery')
+    for (const [root, key] of [
+      [environment, 'a.f1'],
+      [zweite, 'b.f2']
+    ] as const) {
+      const sent = delivery?.deliver({ ...message, environment: root })
+      await answer({ output: { value: { threadId: key } } })
+      expect(await sent).toEqual({ value: { threadId: key } })
+      expect(lastCall()?.key).toBe(key)
+    }
+    expect(await delivery?.deliver({ ...message, environment: absolutePath('/ohne') })).toEqual({
+      reason: 'unavailable'
+    })
   })
 
   it('nach dispose ist kein Stellvertreter mehr angemeldet', async () => {

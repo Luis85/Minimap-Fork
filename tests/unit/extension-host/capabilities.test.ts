@@ -50,16 +50,16 @@ describe('Fähigkeiten im Erweiterungs-Host (erweiterungen/35)', () => {
     expect(order).toEqual(['activate', 'enter bote', 'part message-delivery'])
   })
 
-  it('ungültige Eingabe erreicht den Code nicht; ungültige Antwort und Wurf sind unavailable', async () => {
+  it('ungültige Eingabe erreicht den Code nicht (unavailable); ungültige Antwort und Wurf sind bei deliver uncertain', async () => {
     const deliver = vi.fn(async (): Promise<unknown> => ({ value: { threadId: '' } }))
     const { call, log } = setup({ impl: { deliver } })
     expect(await call({ input: { ...input, target: '' } })).toMatchObject({
       reply: { output: { reason: 'unavailable' } }
     })
     expect(deliver).not.toHaveBeenCalled()
-    expect(await call()).toMatchObject({ reply: { output: { reason: 'unavailable' } } })
+    expect(await call()).toMatchObject({ reply: { output: { reason: 'uncertain' } } })
     deliver.mockRejectedValueOnce(new TypeError('Geheimnis'))
-    expect(await call()).toMatchObject({ reply: { output: { reason: 'unavailable' } } })
+    expect(await call()).toMatchObject({ reply: { output: { reason: 'uncertain' } } })
     expect(log.error.mock.calls.flat().join(' ')).not.toContain('Geheimnis')
   })
 

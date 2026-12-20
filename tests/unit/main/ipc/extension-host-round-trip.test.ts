@@ -59,7 +59,7 @@ async function hosted(deliver: (input: unknown) => unknown) {
     log
   })
   const capabilities = createCapabilities(() => [])
-  const offered = hostCapabilities({ capabilities, host, keyOf: (id) => id, log })
+  const offered = hostCapabilities({ capabilities, host, keyOf: (id) => id, order: () => ['bote'], log })
   const router = createRouter(noWindows, () => false, vi.fn())
   routeExtensionHost(router, host)
   const scopes = createConnectionScopes(vi.fn())
@@ -82,9 +82,9 @@ describe('Haupt-Fähigkeit im Rundlauf über den MessagePort (erweiterungen/35)'
     dispose()
   })
 
-  it('eine ungültige Antwort aus dem Bündel ist unavailable, kein Wurf', async () => {
+  it('eine ungültige Antwort aus dem Bündel ist bei deliver uncertain, kein Wurf', async () => {
     const { capabilities, dispose } = await hosted(async () => ({ value: { threadId: '' } }))
-    expect(await capabilities.get('message-delivery')?.deliver(message)).toEqual({ reason: 'unavailable' })
+    expect(await capabilities.get('message-delivery')?.deliver(message)).toEqual({ reason: 'uncertain' })
     dispose()
   })
 })

@@ -102,6 +102,19 @@ interface Options {
   quit(): { request(cancelled: () => void): void }
 }
 
+/**
+ * Für `compose.ts`: die Teile der App (Adapter, Kern-Verbindung) und der Ablauf zum Beenden zu den übrigen Optionen,
+ * damit der Zusammenbau eine Zeile braucht.
+ */
+export const hostOf = (
+  app: {
+    readonly extensionHost?: ExtensionHostAppParts | undefined
+    readonly coreConnection?: CoreConnectionIpc | undefined
+  },
+  quit: Options['quit'],
+  needs: Omit<Options, 'parts' | 'core' | 'quit'>
+) => extensionHostParts({ ...needs, parts: app.extensionHost, core: app.coreConnection, quit })
+
 /** Die Aufsicht mit den Routen dazu, der Start nach den Routen und der Neustart als Schritt beim Beenden. */
 export function extensionHostParts(options: Options): Disposable &
   Shutdown & {
@@ -155,7 +168,14 @@ export function extensionHostParts(options: Options): Disposable &
   })
   const offered =
     options.capabilities &&
-    hostCapabilities({ capabilities: options.capabilities, host, keyOf: userExtensions.keyOf, log: options.log })
+    hostCapabilities({
+      capabilities: options.capabilities,
+      host,
+      keyOf: userExtensions.keyOf,
+      // Die Folge des Registers wie im Fenster (Nutzerdaten, dann Ordner), nicht die Startfolge des Hosts.
+      order: () => userExtensions.readyManifests().map(({ id }) => id),
+      log: options.log
+    })
   const tools = createExtensionTools({
     host: parts?.tools?.(options.appFiles),
     appData: options.appData,

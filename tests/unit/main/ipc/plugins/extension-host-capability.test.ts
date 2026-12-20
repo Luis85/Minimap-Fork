@@ -96,6 +96,50 @@ describe('callCapability (erweiterungen/35)', () => {
     expect(await disposed).toEqual({ reason: 'not-running' })
   })
 
+  it('Neustart während des Wartens: nach Abgleich wartet es auf den neuen Host, nach Absturz not-sent', async () => {
+    const { host, hosts, connect, setParts } = supervised(['bote'])
+    await host.refresh()
+    // Abgleich (`stop`, gleich danach `start`): bote bleibt in der Menge und wartet auf die neue Verbindung.
+    const waiting = host.callCapability('bote', 'message-delivery', 'deliver', input)
+    setParts(['bote', 'zaehler'])
+    await host.refresh()
+    expect(hosts.started).toHaveLength(2)
+    const connection = connect()
+    await vi.advanceTimersByTimeAsync(0)
+    const [sent] = capabilityCalls(connection) as [{ call: number }]
+    host.reply(sent.call, { output: { value: { threadId: 't' } } })
+    expect(await waiting).toEqual({ output: { value: { threadId: 't' } } })
+
+    // Absturz vor der Verbindung (`lost`): Die Menge ist bis zum neuen Lesen leer, der Aufruf ging nie hinaus.
+    setParts(['bote'])
+    await host.refresh()
+    const lost = host.callCapability('bote', 'message-delivery', 'deliver', input)
+    hosts.started.at(-1)?.exit(1)
+    expect(await lost).toEqual({ reason: 'not-sent' })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(capabilityCalls(connect())).toEqual([])
+  })
+
+  it('verbunden, aber gleich nach dem Aufruf beendet (Verbindung nicht mehr die eine): not-sent, nichts gesendet', async () => {
+    const { host, hosts, connect } = supervised(['bote'])
+    await host.refresh()
+    const connection = connect()
+    const answer = host.callCapability('bote', 'message-delivery', 'deliver', input)
+    hosts.started[0]?.exit(1)
+    expect(await answer).toEqual({ reason: 'not-sent' })
+    expect(capabilityCalls(connection)).toEqual([])
+  })
+
+  it('wirft der Port beim Senden, ging nichts hinaus: not-sent, ohne auf die Frist zu warten', async () => {
+    const { host, connect } = supervised(['bote'])
+    await host.refresh()
+    const connection = connect()
+    connection.send.mockImplementation((channel: string) => {
+      if (channel === contract.capability.channel) throw new Error('Port zu')
+    })
+    expect(await host.callCapability('bote', 'message-delivery', 'deliver', input)).toEqual({ reason: 'not-sent' })
+  })
+
   it('Abbau während des Wartens auf die Verbindung: not-sent', async () => {
     const { host } = supervised(['bote'])
     await host.refresh()

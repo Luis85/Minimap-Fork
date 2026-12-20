@@ -6,8 +6,9 @@
  *
  * Was nie den Code der Methode erreicht, antwortet `unavailable` als Ergebnis der Fähigkeit: ein Name, den das Manifest
  * der Instanz nicht nennt oder den nur der Kern anbietet (`userMayOffer`), eine Methode, die es nicht gibt, ein
- * Bündel ohne Umsetzung; scheitert der Start (`activate`), ist das `load-failed`. Ungültige Eingabe, ungültige Antwort
- * und ein Wurf werden in `checkedImpl` zu `unavailable`, nie zu einem Wurf. Der erste Aufruf startet die Instanz
+ * Bündel ohne Umsetzung; scheitert der Start (`activate`), ist das `load-failed`. Ungültige Eingabe wird in
+ * `checkedImpl` zu `unavailable`; ungültige Antwort und Wurf nach dem Start des Codes zu `unavailable` oder, bei einer
+ * Methode, die schreibt, zu `writes.maybe`; nie zu einem Wurf. Der erste Aufruf startet die Instanz
  * (erweiterungen/19); vor ihrem Code sagt der Host, wem ein Absturz gälte (`enter`).
  *
  * Ohne Node und Electron.

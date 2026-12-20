@@ -28,7 +28,7 @@ export const OFFERED_BY = {
 /**
  * Auf welchen Seiten eine Fähigkeit eine Schnittstelle hat, ohne die Schemas (erweiterungen/35): Das Manifest prüft
  * damit, dass eine Nutzer-Erweiterung für jede Seite das Bündel hat, das die Umsetzung bringt. Mit dem Katalog
- * gleich hält es ein Typ in `./index.ts`.
+ * gleich hält es ein Test (`tests/unit/shared/capabilities/catalog.test.ts`).
  */
 export const CAPABILITY_SIDES = {
   'message-delivery': ['main'],

@@ -161,7 +161,9 @@ export function createExtensionHost(options: Options): ExtensionHost {
 
   function partsChanged(): void {
     for (const listener of [...partsListeners]) listener(current?.parts ?? [])
-    // Erst nach dem Abgleich: Ein Neustart (`stop`, dann `start`) lässt eine Instanz, die bleibt, weiter warten.
+    // Erst nach dem laufenden Schritt: Gleicht `apply` ab (`stop`, gleich danach `start`), wartet eine Instanz, die
+    // bleibt, weiter auf die neue Verbindung. Nach einem Absturz oder Hängen (`lost`) liest der Neustart die Teile erst
+    // neu; bis dahin ist die Menge leer, wer wartet, bekommt `not-sent` (der Aufruf ging nie hinaus).
     queueMicrotask(() => {
       for (const check of [...awaiting]) check()
     })
@@ -188,8 +190,17 @@ export function createExtensionHost(options: Options): ExtensionHost {
     })
   }
 
-  /** Gibt den Aufruf an den Port und wartet höchstens `ms` auf `reply`; `settleAll` beendet ihn mit `not-running`. */
-  function sent(to: Connection, channel: string, payload: (call: number) => unknown, ms: number): Promise<Answer> {
+  /**
+   * Gibt den Aufruf an den Port und wartet höchstens `ms` auf `reply`; `settleAll` beendet ihn mit `not-running`.
+   * Wirft der Port beim Senden (Verbindung eben zu), ging nichts hinaus: `unsent`.
+   */
+  function sent<U>(
+    to: Connection,
+    channel: string,
+    payload: (call: number) => unknown,
+    ms: number,
+    unsent: U
+  ): Promise<Answer | U> {
     const call = nextCall++
     return new Promise((resolve) => {
       const timer = setTimeout(() => {
@@ -197,7 +208,13 @@ export function createExtensionHost(options: Options): ExtensionHost {
         resolve({ reason: 'timeout' })
       }, ms)
       pending.set(call, { resolve, timer })
-      to.send(channel, payload(call))
+      try {
+        to.send(channel, payload(call))
+      } catch {
+        clearTimeout(timer)
+        pending.delete(call)
+        resolve(unsent)
+      }
     })
   }
 
@@ -388,16 +405,18 @@ export function createExtensionHost(options: Options): ExtensionHost {
     },
     call(key, name, input) {
       if (!connection || !key || !current?.parts.some((one) => one.key === key)) return Promise.resolve(notRunning)
-      return sent(connection, extensionHost.called.channel, (call) => ({ call, key, name, input }), HOST_TIMING.callMs)
+      const payload = (call: number) => ({ call, key, name, input })
+      return sent(connection, extensionHost.called.channel, payload, HOST_TIMING.callMs, notRunning)
     },
     async callCapability(key, capability, method, input) {
       const runs = () => key !== undefined && (current?.parts.some((one) => one.key === key) ?? false)
       if (!runs()) return notSent
       const to = await connected(HOST_ACTIVATE_MS, runs)
-      // Während des Wartens kann die Instanz aus der Menge gefallen oder der Host neu gestartet sein.
+      // Während des Wartens kann die Instanz aus der Menge gefallen oder der Host beendet sein (`connection` leer
+      // oder schon eine andere): nichts an eine alte Verbindung.
       if (!to || to !== connection || !runs()) return notSent
       const payload = (call: number) => ({ call, key, capability, method, input })
-      return sent(to, extensionHost.capability.channel, payload, HOST_ACTIVATE_MS)
+      return sent(to, extensionHost.capability.channel, payload, HOST_ACTIVATE_MS, notSent)
     },
     onParts(listener) {
       partsListeners.add(listener)

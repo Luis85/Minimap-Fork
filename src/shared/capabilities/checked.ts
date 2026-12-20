@@ -2,7 +2,8 @@
  * Die Umsetzung eines fremden Anbieters, geprüft mit den Schemas der Fähigkeit (erweiterungen/26): für
  * Renderer-Teile von Nutzer-Erweiterungen im Fenster, für Haupt-Teile im Erweiterungs-Host und noch einmal im
  * Hauptprozess (`checkedAnswer`, erweiterungen/35). Eine ungültige Eingabe, eine ungültige
- * Antwort oder ein Wurf ergeben `unavailable`, nie einen Wurf nach außen; ins Protokoll geht nur die Art, nie Inhalt.
+ * Antwort oder ein Wurf ergeben `unavailable` (bei einer Methode, die schreibt, nach dem Start ihres Codes
+ * `writes.maybe`, erweiterungen/35), nie einen Wurf nach außen; ins Protokoll geht nur die Art, nie Inhalt.
  * Fehlt eine Komponente, gibt es keine Umsetzung (`undefined`), wie ohne Anbieter.
  *
  * Ohne Node und Vue.
@@ -22,19 +23,29 @@ const answerOf = (spec: MethodSpec) =>
   v.union([v.object({ value: spec.output }), v.object({ reason: v.picklist([...spec.reasons, 'unavailable']) })])
 
 /**
+ * Was gilt, wenn die Methode nach dem Start ihres Codes scheitert (Wurf, abgelehntes Promise, ungültige Antwort):
+ * Schreibt sie (`writes`, erweiterungen/35), vielleicht geschrieben (`writes.maybe`), sonst `unavailable`.
+ */
+const failedAfterStart = (spec: MethodSpec) => (spec.writes ? { reason: spec.writes.maybe } : unavailable)
+
+/**
  * Prüft eine rohe Antwort mit dem Schema der Methode (erweiterungen/35: die Antwort aus dem Erweiterungs-Host, die
- * der Hauptprozess noch einmal prüft). Ungültig ist `unavailable`; ins Protokoll nur, wo, nie der Inhalt.
+ * der Hauptprozess noch einmal prüft). Ungültig ist `unavailable`, bei einer Methode, die schreibt, `writes.maybe`;
+ * ins Protokoll nur, wo, nie der Inhalt.
  */
 export function checkedAnswer(where: string, spec: MethodSpec, raw: unknown, log: Log): unknown {
   const parsed = v.safeParse(answerOf(spec), raw)
   if (parsed.success) return parsed.output
   log.error(`${where}: ungültige Antwort`)
-  return unavailable
+  return failedAfterStart(spec)
 }
 
 const errorName = (error: unknown): string => (error instanceof Error ? error.name : 'unbekannt')
 
-function checkedMethod(where: string, spec: MethodSpec, raw: unknown, { error }: Log) {
+type Called = { readonly result: unknown } | { readonly refused: unknown }
+
+/** `owner`: das Objekt des Anbieters, damit `this` in seiner Methode gilt. */
+function checkedMethod(where: string, spec: MethodSpec, owner: object, raw: unknown, { error }: Log) {
   // Einmal je Methode und Ladung: Eine Methode, die reaktiv oft läuft, füllt das Protokoll nicht.
   let told = false
   const log = {
@@ -44,33 +55,33 @@ function checkedMethod(where: string, spec: MethodSpec, raw: unknown, { error }:
     }
   }
   const settle = (value: unknown) => checkedAnswer(where, spec, value, log)
-  /** Ruft die Umsetzung, wenn die Eingabe passt; sonst, oder wenn sie wirft, `unavailable`. */
-  const call = (args: readonly unknown[]): { readonly result: unknown } | undefined => {
-    if (typeof raw !== 'function') return undefined
+  /** Ruft die Umsetzung, wenn sie da ist und die Eingabe passt (sonst `unavailable`); wirft sie, gilt `failedAfterStart`. */
+  const call = (args: readonly unknown[]): Called => {
+    if (typeof raw !== 'function') return { refused: unavailable }
     if (!v.is(spec.input, args[0])) {
       log.error(`${where}: ungültige Eingabe`)
-      return undefined
+      return { refused: unavailable }
     }
     try {
-      return { result: (raw as (...input: readonly unknown[]) => unknown)(...args) }
+      return { result: (raw as (...input: readonly unknown[]) => unknown).call(owner, ...args) }
     } catch (error) {
       log.error(`${where}: ${errorName(error)}`)
-      return undefined
+      return { refused: failedAfterStart(spec) }
     }
   }
   if (spec.sync)
     return (...args: readonly unknown[]) => {
       const called = call(args)
-      return called ? settle(called.result) : unavailable
+      return 'result' in called ? settle(called.result) : called.refused
     }
   return async (...args: readonly unknown[]) => {
     const called = call(args)
-    if (!called) return unavailable
+    if (!('result' in called)) return called.refused
     try {
       return settle(await called.result)
     } catch (error) {
       log.error(`${where}: ${errorName(error)}`)
-      return unavailable
+      return failedAfterStart(spec)
     }
   }
 }
@@ -90,6 +101,6 @@ export function checkedImpl<N extends CapabilityName, W extends CapabilitySideNa
     impl[component] = given
   }
   for (const [key, spec] of Object.entries(side.methods))
-    impl[key] = checkedMethod(`${name}.${key}`, spec, raw[key], log)
+    impl[key] = checkedMethod(`${name}.${key}`, spec, raw, raw[key], log)
   return impl as ImplOf<N, W>
 }
