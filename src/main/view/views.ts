@@ -109,7 +109,12 @@ export function createViews({ registry, scopeOf, now = () => new Date() }: ViewP
     return whichWindow(environment, candidates(), windowId)
   }
 
-  return { changed, focused, snapshotOf, windowsOf, windowFor }
+  /** Die Nummer der Seite eines Fensters mit Stand, für die Aufnahme des Blicks (agenten-zugriff/09). */
+  function pageOf(windowId: string): number | undefined {
+    return entries.get(windowId)?.pageId
+  }
+
+  return { changed, focused, snapshotOf, windowsOf, windowFor, pageOf }
 }
 
 /** Die Ansicht der Fenster, wie `createViews` sie anlegt. */

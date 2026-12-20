@@ -171,7 +171,9 @@ export const mcpServer = {
       'api-version-mismatch': 'Fassung passt nicht',
       'reply-too-large': 'Antwort zu groß',
       'operation-failed': 'fehlgeschlagen',
-      'no-window': 'kein Fenster'
+      'no-window': 'kein Fenster',
+      'window-hidden': 'Fenster verborgen',
+      'capture-failed': 'Aufnahme fehlgeschlagen'
     } satisfies Record<McpCallOutcome, string>
   }
 }

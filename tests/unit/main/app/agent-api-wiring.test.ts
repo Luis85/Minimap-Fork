@@ -12,6 +12,7 @@ import { memoryClientTokenFile } from '@tests/fakes/client-tokens'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { noViews } from '@tests/fakes/views'
+import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const U = absolutePath('/u')
 const V = absolutePath('/v')
@@ -45,6 +46,7 @@ async function setup() {
       sessionTokens: { recognize: () => undefined },
       clientTokenFile: memoryClientTokenFile(),
       views: noViews,
+      capture: fakeWindowCapture().capture,
       log: { error: vi.fn() },
       door: { host: door.host, userData: '/daten' }
     }

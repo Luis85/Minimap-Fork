@@ -11,13 +11,19 @@ import { viewText, type ViewWords } from '../../../shared/agent-api/view-text'
 import type { viewShow, viewWindows } from '../../../shared/agent-api/operations/see-what-the-human-sees'
 import { messages } from '../../../shared/i18n/current'
 import type { AbsolutePath } from '../../../shared/brands'
+import type { WindowCapture } from '../../ports/window-capture'
 import type { ViewState, Views } from '../../view'
 import { callerScope, type OperationHandler } from '../gate'
+import { captureHandler } from './capture'
 
 export interface ViewHandlerParts {
-  views: Pick<Views, 'snapshotOf' | 'windowsOf' | 'windowFor'>
+  views: Pick<Views, 'snapshotOf' | 'windowsOf' | 'windowFor' | 'pageOf'>
+  /** Die Aufnahme des Fensters für den Blick (`view.capture`, agenten-zugriff/09). */
+  capture: WindowCapture
   /** Die Wörter des Textes; ohne Angabe die der App, bei jedem Aufruf neu (die Sprache kann wechseln). */
   words?: () => ViewWords
+  /** Die Uhr für die Zeit der Aufnahme; nur Tests geben eine andere. */
+  now?: () => Date
 }
 
 const appWords = (): ViewWords => ({ page: messages().sidebar.pageContext, status: messages().status })
@@ -28,7 +34,7 @@ function snapshotOf(state: ViewState, words: ViewWords): ViewSnapshot {
   return { ...view, text: viewText(state.subject, state.panes ?? [], words) }
 }
 
-export function viewHandlers({ views, words = appWords }: ViewHandlerParts) {
+export function viewHandlers({ views, capture, words = appWords, now = () => new Date() }: ViewHandlerParts) {
   /** Der Stand des gemeinten Fensters, oder warum es keins gibt. */
   function stateFor(environment: AbsolutePath, windowId: string | undefined) {
     const which = views.windowFor(environment, windowId)
@@ -62,5 +68,7 @@ export function viewHandlers({ views, words = appWords }: ViewHandlerParts) {
     }
   }
 
-  return { 'view.windows': windows, 'view.show': show } as const
+  const glance = captureHandler({ views, capture, stateFor, snapshotOf: (state) => snapshotOf(state, words()), now })
+
+  return { 'view.windows': windows, 'view.show': show, 'view.capture': glance } as const
 }

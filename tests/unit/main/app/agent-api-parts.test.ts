@@ -11,6 +11,7 @@ import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import type { SettingKey } from '@src/shared/settings'
 import { fakeMcpHttpHost, memoryTokenFile } from '@tests/fakes/mcp-endpoint'
 import { noViews } from '@tests/fakes/views'
+import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const VALID = 'mm_' + 'Q'.repeat(43)
 
@@ -45,7 +46,14 @@ async function setup(on = true) {
     for (const listener of listeners) listener('mcpServerMinimap')
   }
   const check = vi.fn(() => ({ ok: true, level: 'view' }) as const)
-  const api = composeAgentApi({ endpoint, settings, access: { check }, callerOf: nobodyCalls, views: noViews })
+  const api = composeAgentApi({
+    endpoint,
+    settings,
+    access: { check },
+    callerOf: nobodyCalls,
+    views: noViews,
+    capture: fakeWindowCapture().capture
+  })
   await endpoint.start()
   const admit = () => http.handlers()!.admit(request)
   return { api, endpoint, http, set, admit, check }

@@ -13,7 +13,7 @@ import type * as v from 'valibot'
 import { ACCESS_REASONS, type GrantLevel } from './access'
 
 /** Die Fassung der öffentlichen API (Hauptnummer.Nebennummer); unabhängig vom `build` der App. */
-export const AGENT_API_VERSION = '1.0'
+export const AGENT_API_VERSION = '1.1'
 
 /** Was eine Operation bewirkt; daraus folgen die Annotationen des MCP-Werkzeugs. */
 export type OperationEffect = 'read' | 'navigate' | 'write'
@@ -88,6 +88,11 @@ export interface AgentOperation<
   readonly reasons: readonly Reason[]
   /** Für das Modell: was sie beantwortet, englisch wie die Beschreibungen der anderen Werkzeuge. */
   readonly description: string
+  /**
+   * Gibt sie ein Bild zurück (agenten-zugriff/09)? Dann geht es über MCP als Inhalt `image` hinaus, und die CLI
+   * verlangt `--out <datei>|-`; eine Operation ohne Bild nimmt `--out` nicht an.
+   */
+  readonly image?: boolean
 }
 
 /** Wirft beim Laden des Katalogs, nie bei einem Aufruf: Eine falsche Kennung ist ein Fehler im Code. */

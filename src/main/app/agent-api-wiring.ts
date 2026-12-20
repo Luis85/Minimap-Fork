@@ -37,6 +37,7 @@ interface AgentApiSources {
   sessionTokens: Pick<SessionTokens, 'recognize'>
   clientTokenFile: ClientTokenFile
   views: Parameters<typeof composeAgentApi>[0]['views']
+  capture: Parameters<typeof composeAgentApi>[0]['capture']
   log: Pick<Logger, 'error'>
   /** Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. */
   door: { host: AgentDoorHost; userData: string }
@@ -97,7 +98,8 @@ export function composeAgentApiWiring(
       settings: sources.settings,
       access: composed.access,
       callerOf,
-      views: api.views
+      views: api.views,
+      capture: api.capture
     })
   )
   const door = sources.own(

@@ -222,7 +222,15 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const door = { host: parts.agentDoorHost(appFiles, platform.id), userData: appFiles.file() }
   const agentApi = composeAgentApiWiring(
     { events, settings, files, registry, own, platform: platform.id },
-    { endpoint: mcpEndpoint, sessionTokens, clientTokenFile, views: windows.views, log, door }
+    {
+      endpoint: mcpEndpoint,
+      sessionTokens,
+      clientTokenFile,
+      views: windows.views,
+      capture: parts.windowCapture,
+      log,
+      door
+    }
   )
   parts.exposeClientTokens?.(agentApi.clientTokens)
   const opener = createEnvironmentOpener({
