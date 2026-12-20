@@ -75,7 +75,7 @@ import {
 } from '../mcp-endpoint'
 import { nodeClientTokenFile } from '../adapters/app-data/client-token-file'
 import type { ClaudeProcess } from '../ports/claude-cli'
-import { studioToolHost } from '../adapters/studio-tool/host'
+import { serverCommand, studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
 import { installMenu } from '../menu'
@@ -140,20 +140,33 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     clientTokenFile: (appFiles) => nodeClientTokenFile(appFiles.file('agent-api', 'clients.json')),
     agentDoorHost: (appFiles, system) => agentDoorHost({ file: appFiles.file(...AGENT_DOOR_FILE), system }),
     windowCapture: electronWindowCapture(),
+    // Der Server `minimap` für eigene Sessions (agenten-zugriff/11): das Programm der App über stdio, eigenes Profil.
+    agentApiServer: (appFiles) =>
+      serverCommand(
+        {
+          folder: appFiles.file('agent-api', 'server'),
+          packaged: appFiles.info().packaged,
+          system: platform.id,
+          execPath: process.execPath,
+          entry: mainEntry
+        },
+        { kind: 'minimap' }
+      ),
     native: {
       inventory: nativeInventory(platform, environmentFiles),
       extensions: nativeExtensions(platform, environmentFiles),
       index: nativeIndex(platform),
       owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
-      codex: (appFiles, owners, environment) =>
-        codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment),
+      codex: (appFiles, owners, environment, agentApi) =>
+        codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment, agentApi),
       // Jeder Turn bekommt dazu sein Token je Session für die Agenten-API (agenten-zugriff/15).
-      claude: (owners, environment = noEndpointVariables, sessionTokens) =>
+      claude: (owners, environment = noEndpointVariables, sessionTokens, agentApi) =>
         nativeClaudeProvider(
           withSessionTokensOf(withAgentEnvironment(platform, environment), sessionTokens),
           undefined,
           environmentFiles,
-          owners
+          owners,
+          agentApi
         )
     },
     workflowHttp,

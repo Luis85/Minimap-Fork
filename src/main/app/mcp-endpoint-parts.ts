@@ -98,7 +98,14 @@ export function composeMcpEndpoint(
     /** Die Adresse der lokalen Tür (`MINIMAP_AGENT_DOOR`, agenten-zugriff/16), neben dem Token je Session. */
     doorVariables(): Readonly<Record<string, string>>
   }
-): { mcpEndpoint: McpEndpoint; pty: PtyPort; sessionTokens: SessionTokens; tokenOfSession: SessionVariables } {
+): {
+  mcpEndpoint: McpEndpoint
+  pty: PtyPort
+  sessionTokens: SessionTokens
+  tokenOfSession: SessionVariables
+  /** Bekäme eine Session in diesem Ordner ein Token (er liegt in einer offenen Umgebung)? */
+  inEnvironment(cwd: string): boolean
+} {
   const mcpEndpoint = createAppMcpEndpoint({
     host: parts.mcpEndpoint(appFiles),
     log,
@@ -120,5 +127,11 @@ export function composeMcpEndpoint(
     return issued && { ...issued, variables: { ...later().doorVariables(), ...issued.variables } }
   }
   const withVariables = withEnvironment(pty, mcpEndpoint.environment)
-  return { mcpEndpoint, pty: withSessionTokens(withVariables, tokenOfSession), sessionTokens, tokenOfSession }
+  return {
+    mcpEndpoint,
+    pty: withSessionTokens(withVariables, tokenOfSession),
+    sessionTokens,
+    tokenOfSession,
+    inEnvironment: (cwd) => environmentOf(cwd) !== undefined
+  }
 }

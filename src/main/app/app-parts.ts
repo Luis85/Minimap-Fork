@@ -41,6 +41,7 @@ import type { Disposable } from '../ports/disposable'
 import type { EnvReading, EnvValues } from '../../shared/env-catalog'
 import type { AbsolutePath } from '../../shared/brands'
 import type { EndpointVariables, SessionVariables } from '../mcp-endpoint'
+import type { SessionAgentApi, SessionServerCommand, SessionServerFor } from '../../shared/agent-api/session-server'
 import type { PlatformId } from '../ports/host-platform'
 import type { AgentDoorHost } from '../ports/agent-api-door'
 import type { WindowCapture } from '../ports/window-capture'
@@ -91,6 +92,8 @@ export interface AppParts extends StudioAppParts {
   agentDoorHost(appFiles: AppFiles, system: PlatformId): AgentDoorHost
   /** Die Aufnahme eines Fensters für den Blick der Agenten-API (agenten-zugriff/09); speichert nichts. */
   windowCapture: WindowCapture
+  /** Wie Claude nativ und Codex den Server `minimap` für eigene Sessions starten (agenten-zugriff/11); ohne: nicht. */
+  agentApiServer?(appFiles: AppFiles): SessionServerCommand
   native: {
     index?: NativeIndex
     inventory?: InventoryReader
@@ -100,13 +103,18 @@ export interface AppParts extends StudioAppParts {
     codex(
       appFiles: AppFiles,
       owners?: CheckoutOwners,
-      environment?: EndpointVariables
+      environment?: EndpointVariables,
+      agentApi?: SessionServerFor
     ): NativeAgentProvider & Disposable
-    /** `sessionTokens`: das Token je Session für jeden Turn (agenten-zugriff/15). */
+    /**
+     * `sessionTokens`: das Token je Session für jeden Turn (agenten-zugriff/15); `agentApi`: der Server `minimap` in
+     * `--mcp-config` (agenten-zugriff/11).
+     */
     claude?(
       owners?: CheckoutOwners,
       environment?: EndpointVariables,
-      sessionTokens?: SessionVariables
+      sessionTokens?: SessionVariables,
+      agentApi?: SessionAgentApi
     ): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */

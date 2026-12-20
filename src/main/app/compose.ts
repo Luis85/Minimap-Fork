@@ -64,6 +64,7 @@ import { environmentEventSources } from './event-sources'
 import { guardEveryPage } from '../page/page-guards'
 import { followWorkflow } from '../workflow'
 import type { AppParts } from './app-parts'
+import { sessionServers } from './session-servers'
 
 /** Wie `appId` in electron-builder.yml: Taskleiste und Blinken gehören so zum Programm Minimap. */
 const APP_USER_MODEL_ID = 'io.github.michaelkayos.minimap'
@@ -120,6 +121,16 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     doorVariables: () => agentApi.doorVariables()
   }))
   const { mcpEndpoint, pty, sessionTokens, tokenOfSession } = endpointParts
+  // Der Server `minimap` für eigene Sessions (agenten-zugriff/11): nur mit Schalter und in einer offenen Umgebung.
+  const agentApiServer = parts.agentApiServer?.(appFiles)
+  const agentApis =
+    agentApiServer &&
+    sessionServers({
+      server: agentApiServer,
+      on: () => settings.get('mcpServerMinimap'),
+      inEnvironment: endpointParts.inEnvironment,
+      tokenOfSession
+    })
   const loggedParts = logged(log, mcpEndpoint.environment, tokenOfSession)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
@@ -135,7 +146,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       () => settings,
       () => claudeStatus.status(),
       mcpEndpoint.environment,
-      tokenOfSession
+      tokenOfSession,
+      agentApis
     )
   const { cli, data: claudeData, attach } = session
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);

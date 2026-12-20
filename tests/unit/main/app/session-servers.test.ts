@@ -1,0 +1,42 @@
+/**
+ * Der Server `minimap` für eigene Sessions im Zusammenbau (agenten-zugriff/11): nur mit Schalter `mcpServerMinimap`
+ * und in einer offenen Umgebung; Codex bekommt dazu je App Server das Token je Session, Claude nativ je Turn.
+ */
+import { describe, expect, it, vi } from 'vitest'
+import { sessionServers } from '@src/main/app/session-servers'
+import { sid } from '@tests/fakes/session-id'
+
+const server = { command: '/opt/Minimap/minimap', args: ['--minimap-mcp-server=minimap'] }
+
+function setup(on = true) {
+  const end = vi.fn()
+  const tokenOfSession = vi.fn(() => ({ variables: { MINIMAP_AGENT_TOKEN: 'mma_x' }, end }))
+  const servers = sessionServers({
+    server,
+    on: () => on,
+    inEnvironment: (cwd) => cwd.startsWith('/u'),
+    tokenOfSession
+  })
+  return { servers, tokenOfSession, end }
+}
+
+describe('Server minimap für eigene Sessions', () => {
+  it('Claude nativ: an in einer offenen Umgebung, sonst aus', () => {
+    expect(setup().servers.claude.enabled('/u/work')).toBe(true)
+    expect(setup().servers.claude.enabled('/anders')).toBe(false)
+    expect(setup(false).servers.claude.enabled('/u/work')).toBe(false)
+    expect(setup().servers.claude.server).toBe(server)
+  })
+
+  it('Codex: Befehl, Variablen und Ende des Tokens je Session; aus ohne Schalter oder Umgebung', () => {
+    const { servers, tokenOfSession, end } = setup()
+    const issued = servers.codex({ cwd: '/u/work', sessionId: sid('s1') })
+    expect(tokenOfSession).toHaveBeenCalledWith({ cwd: '/u/work', sessionId: 's1' })
+    expect(issued).toMatchObject({ server, variables: { MINIMAP_AGENT_TOKEN: 'mma_x' } })
+    issued?.end()
+    expect(end).toHaveBeenCalledOnce()
+    expect(servers.codex({ cwd: '/anders', sessionId: sid('s2') })).toBeUndefined()
+    expect(setup(false).servers.codex({ cwd: '/u/work', sessionId: sid('s3') })).toBeUndefined()
+    expect(tokenOfSession).toHaveBeenCalledOnce()
+  })
+})

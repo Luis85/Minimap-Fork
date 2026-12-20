@@ -24,6 +24,7 @@ import { quotaReports } from '../provider-quota'
 import { decisions } from './decisions'
 import { capabilities, printArgs, promptText } from './request'
 import { projectSkills, type SkillFiles } from './project-skills'
+import type { SessionAgentApi, SessionServerCommand } from '../../../shared/agent-api/session-server'
 
 const id = v.parse(providerId, 'claude')
 type Emit = (event: NativeEvent) => void
@@ -37,7 +38,14 @@ interface Session {
   previous: NativeStart['runId'] | undefined
   pending: boolean
   active?:
-    | { input: NativeStart; stop: AbortController; done: Promise<void>; answers: ReturnType<typeof decisions> }
+    | {
+        input: NativeStart
+        stop: AbortController
+        done: Promise<void>
+        answers: ReturnType<typeof decisions>
+        /** Der Server `minimap` für diesen Turn (agenten-zugriff/11), wenn die Session ihn bekommt. */
+        server?: SessionServerCommand | undefined
+      }
     | undefined
 }
 type Result = NativeReply<true>
@@ -95,6 +103,7 @@ async function run(
   const output = readOutput(sessionId, send, () => stop.abort(), {
     profile: config.profile,
     shell: config.shell === true,
+    agentApi: active.server !== undefined,
     initialized() {
       bound = true
       session.resume = true
@@ -122,7 +131,7 @@ async function run(
     denied: answers.denied,
     result: answers.end
   })
-  const args = printArgs(input, session.resume)
+  const args = printArgs(input, session.resume, false, active.server)
   const { accountId, threadId } = session.state
   let denied = false
   const beforeInput = async (pid: number | undefined, exited: Promise<void>) => {
@@ -153,7 +162,9 @@ export function nativeClaudeProvider(
   platform: Place,
   policy = claudeTurnSettings(platform),
   files?: SkillFiles,
-  owners?: CheckoutOwners
+  owners?: CheckoutOwners,
+  /** Die Agenten-API für die Turns (agenten-zugriff/11); ohne sie bleibt `--mcp-config` leer. */
+  agentApi?: SessionAgentApi
 ): NativeAgentProvider & Disposable {
   const print = platform.printClaude?.bind(platform)
   const reports = quotaReports()
@@ -207,7 +218,8 @@ export function nativeClaudeProvider(
       acknowledge(ok)
     }
     // Vor dem ersten Ereignis ist der Schreibplatz reserviert, auch bei synchroner Test-CLI.
-    const active = { input, stop, answers, done: Promise.resolve() }
+    const server = agentApi?.enabled(input.config.cwd) ? agentApi.server : undefined
+    const active = { input, stop, answers, done: Promise.resolve(), server }
     session.active = active
     active.done = Promise.resolve()
       .then(() => run(print, session, active, stdin, accept, reports.fromClaude, owners))

@@ -6,7 +6,7 @@ import { accountId, threadId, type NativeReason } from '../../../shared/sessions
 import type { NativeConnection, NativeCapabilities } from '../../../shared/sessions/native-provider'
 import type { NativeReply } from '../../ports/native-agent-provider'
 import type { CodexAccess } from './access'
-import type { Pipe } from './process'
+import type { Pipe, ServerSession } from './process'
 import { createRpc, type Observer, type Rpc } from './rpc'
 import { capabilities } from './catalogue'
 import { mailTools } from './mail-tools'
@@ -17,7 +17,7 @@ type Server = {
   version: string
   approval?: boolean
   workspace?: boolean
-  connect(account: string, token: string): Promise<Pipe | undefined>
+  connect(account: string, token: string, session?: ServerSession): Promise<Pipe | undefined>
 }
 export interface Backend {
   isolatedProfile?(account: string, token: string): Promise<boolean>
@@ -75,9 +75,15 @@ const initialized = v.object({
 type State = { server: Server; token: string; account: string; models: string[] }
 type Refusal = { reason: NativeReason }
 type Instance = { key: string; rpc: Rpc; token: string; capabilities: NativeCapabilities }
-async function launch(state: State, backend: Backend, observe: Observer, mail = false): Promise<Instance | Refusal> {
+async function launch(
+  state: State,
+  backend: Backend,
+  observe: Observer,
+  mail = false,
+  session?: ServerSession
+): Promise<Instance | Refusal> {
   const { server, account, token, models } = state
-  const pipe = await server.connect(account, token).catch(() => undefined)
+  const pipe = await server.connect(account, token, session).catch(() => undefined)
   if (!pipe) return { reason: 'failed' } as const
   const rpc = createRpc(pipe, observe)
   const init = await rpc.call('initialize', {
@@ -170,7 +176,8 @@ async function exited(pending: Promise<void>) {
   }
 }
 
-export function runtime(backend: Backend, account: string, observe: Observer, mail = false) {
+/** `session`: die Session dieses Gesprächs; ihr App Server bekommt den Server `minimap` (agenten-zugriff/11). */
+export function runtime(backend: Backend, account: string, observe: Observer, mail = false, session?: ServerSession) {
   let current: Instance | undefined
   let closed = false
   let retiring = Promise.resolve()
@@ -208,7 +215,8 @@ export function runtime(backend: Backend, account: string, observe: Observer, ma
         }
         return current && observe(message)
       },
-      mail
+      mail,
+      session
     )
     if ('reason' in next) return next
     if (closed) {

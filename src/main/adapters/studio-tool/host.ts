@@ -53,10 +53,13 @@ interface ServerOptions {
   env?: Readonly<Record<string, string>>
 }
 
-/** Wie `claude` den MCP-Prozess startet: das Programm der App mit dem Startschalter, ein eigenes Profil im Ordner. */
-function serverCommand(
+/**
+ * Wie `claude` den MCP-Prozess startet: das Programm der App mit dem Startschalter, ein eigenes Profil im Ordner.
+ * Auch für den Server `minimap` der eigenen Sessions (agenten-zugriff/11), der keine Pipe braucht.
+ */
+export function serverCommand(
   { folder, packaged, system, execPath, entry }: HostOptions,
-  { kind, env }: ServerOptions
+  { kind, env }: Pick<ServerOptions, 'kind' | 'env'>
 ): StudioServerCommand {
   const args = mcpServerArguments({
     kind,

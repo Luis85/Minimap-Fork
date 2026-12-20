@@ -1,0 +1,29 @@
+/**
+ * Der Server `minimap` der Agenten-API für die eigenen Sessions im Zusammenbau (agenten-zugriff/11): Claude nativ
+ * bekommt ihn je Turn in `--mcp-config` (das Token je Turn gibt `withPrintSessionTokens`), Codex je App Server mit
+ * dem Token je Session, das mit dem Prozess endet. Beide nur, solange der Schalter `mcpServerMinimap` an ist und der
+ * Ordner in einer offenen Umgebung liegt: Sonst gäbe es kein Token, und der Server antwortete nur `no-caller`.
+ */
+import type { SessionAgentApi, SessionServerCommand, SessionServerFor } from '../../shared/agent-api/session-server'
+import type { SessionVariables } from '../mcp-endpoint'
+
+interface SessionServerParts {
+  server: SessionServerCommand
+  /** Der Schalter `mcpServerMinimap`. */
+  on(): boolean
+  /** Liegt der Ordner in einer offenen Umgebung (dann bekommt die Session ein Token)? */
+  inEnvironment(cwd: string): boolean
+  tokenOfSession: SessionVariables
+}
+
+export function sessionServers(parts: SessionServerParts): { claude: SessionAgentApi; codex: SessionServerFor } {
+  const enabled = (cwd: string) => parts.on() && parts.inEnvironment(cwd)
+  return {
+    claude: { server: parts.server, enabled },
+    codex(session) {
+      if (!enabled(session.cwd)) return undefined
+      const issued = parts.tokenOfSession(session)
+      return issued && { server: parts.server, variables: issued.variables, end: () => issued.end() }
+    }
+  }
+}

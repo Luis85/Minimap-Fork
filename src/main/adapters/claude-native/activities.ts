@@ -1,11 +1,15 @@
 import * as v from 'valibot'
 import { actionId, subject, type NativeProfile, type tool } from '../../../shared/sessions/native-values'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
+import { isSessionServerTool } from '../../../shared/agent-api/session-server'
+import { AGENT_API_SERVER } from '../../../shared/agent-api/mcp-face'
 
 type Tool = v.InferOutput<typeof tool>
 export interface OutputHooks {
   profile: NativeProfile
   shell?: boolean
+  /** Der Turn hat den Server `minimap` der Agenten-API (agenten-zugriff/11): er allein darf im init stehen. */
+  agentApi?: boolean
   initialized(): void
   quota?(data: unknown): void
   control(data: unknown): void
@@ -19,8 +23,16 @@ const initialization = v.object({
   tools: v.array(v.string()),
   apiKeySource: v.optional(v.picklist(['none', 'oauth'])),
   permissionMode: v.optional(v.picklist(['default', 'dontAsk', 'acceptEdits', 'bypassPermissions'])),
-  mcp_servers: v.optional(v.pipe(v.array(v.unknown()), v.empty()))
+  mcp_servers: v.optional(v.array(v.unknown()), [])
 })
+const namedServer = v.object({ name: v.string() })
+
+/** Ohne Agenten-API kein MCP-Server; mit ihr genau `minimap`, gleich in welchem Zustand er verbunden ist. */
+function expectedServers(servers: unknown[], hooks: OutputHooks | undefined) {
+  if (!hooks?.agentApi) return servers.length === 0
+  if (servers.length > 1) return false
+  return servers.every((server) => v.is(namedServer, server) && server.name === AGENT_API_SERVER.name)
+}
 const call = v.object({ id: actionId, name: v.string(), input: v.optional(v.unknown()) })
 const file = v.object({ file_path: subject })
 const bash = v.object({ command: subject })
@@ -49,6 +61,7 @@ const textParts = v.array(v.object({ type: v.literal('text'), text: v.string() }
 
 function permitted(name: string, hooks: OutputHooks | undefined) {
   if (!hooks) return false
+  if (isSessionServerTool(name)) return hooks.agentApi === true
   if (name === 'Bash') return hooks.profile === 'bypass' || (hooks.profile === 'approval' && hooks.shell === true)
   if (name === 'Edit' || name === 'Write') return hooks.profile !== 'read-only'
   return name === 'Read' || name === 'Glob' || name === 'Grep' || name === 'AskUserQuestion'
@@ -70,6 +83,8 @@ function describe(
   name: string,
   input: unknown
 ): Pick<Tool, 'action' | 'target' | 'exploration' | 'previewPath'> | undefined {
+  // Was ein Werkzeug der Agenten-API tut, prüft das Tor; hier zählt nur, dass es lief.
+  if (isSessionServerTool(name)) return { action: 'other', target: name }
   if (name === 'Bash') {
     const parsed = v.safeParse(bash, input)
     if (parsed.success) return { action: 'command', target: parsed.output.command }
@@ -129,6 +144,7 @@ export function activities(hooks: OutputHooks | undefined) {
   function initialize(data: unknown) {
     const parsed = v.safeParse(initialization, data)
     if (!parsed.success || !parsed.output.tools.every((name) => permitted(name, hooks))) return false
+    if (!expectedServers(parsed.output.mcp_servers, hooks)) return false
     if (!expectedMode(parsed.output.permissionMode, hooks)) return false
     for (const name of parsed.output.tools) names.add(name)
     return true

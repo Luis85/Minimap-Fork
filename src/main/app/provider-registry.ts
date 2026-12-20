@@ -1,3 +1,4 @@
+import type { sessionServers } from './session-servers'
 import type { SessionId } from '../../shared/brands'
 import { composeSessionParts } from './aggregate-sessions'
 import { targets } from '../../shared/provider-settings'
@@ -145,7 +146,9 @@ export function composeProviders(
   settings: () => Settings,
   status: () => ClaudeStatus,
   environment?: EndpointVariables,
-  sessionTokens?: SessionVariables
+  sessionTokens?: SessionVariables,
+  /** Der Server `minimap` für eigene Sessions (agenten-zugriff/11, `session-servers.ts`). */
+  agentApis?: ReturnType<typeof sessionServers>
 ) {
   function fallback(): ProviderTarget {
     if (settings().get('preferredSessionKind') === 'native') return targets.chat
@@ -153,14 +156,14 @@ export function composeProviders(
   }
   const preferences = createProviderPreferences(appData, fallback, () => providers.targets('all'), parts.resolveCodex)
   const owners = parts.native.owners?.(appFiles)
-  const nativeProvider = own(parts.native.codex(appFiles, owners, environment))
+  const nativeProvider = own(parts.native.codex(appFiles, owners, environment, agentApis?.codex))
   const providers: ProviderRegistry = appProviders(
     background,
     nativeProvider,
     status,
     preferences.active,
     parts.directTerminal?.(preferences.codexTerminal),
-    parts.native.claude && own(parts.native.claude(owners, environment, sessionTokens)),
+    parts.native.claude && own(parts.native.claude(owners, environment, sessionTokens, agentApis?.claude)),
     parts.accountQuotas?.(() => preferences.codexTerminal().file)
   )
   own(providers.quota)

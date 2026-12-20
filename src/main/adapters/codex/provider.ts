@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { quotaReports } from '../provider-quota'
-import { imageFile } from '../../../shared/sessions/native-context'
+import { imageNameOf } from '../../../shared/sessions/native-context'
 import type { MailToolHandler, NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
@@ -42,7 +42,8 @@ function conversation(
       else if (message.method === 'account/rateLimits/updated' && message.id === undefined) quota(message.params)
       else return active?.receive(message)
     },
-    !!mail
+    !!mail,
+    { cwd, sessionId }
   )
   const supportsMail = () =>
     !!mail && !closed && current && !('reason' in current) && current.capabilities.version === qualified
@@ -97,7 +98,7 @@ function conversation(
     const selected = next.capabilities.models.find((m) => m.id === model)
     if (!selected || !next.capabilities.profiles.includes(profile)) return { reason: 'unsupported' }
     if (effort && !selected.efforts.includes(effort)) return { reason: 'unsupported' }
-    if (!selected.images && input.references.some((ref) => ref.kind === 'attachment' && imageFile.test(ref.name)))
+    if (!selected.images && input.references.some((ref) => imageNameOf(ref) !== undefined))
       return { reason: 'unsupported' }
     const turn = createTurn(
       input,

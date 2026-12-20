@@ -1,8 +1,13 @@
 import type { NativeCapabilities, NativeStart } from '../../../shared/sessions/native-provider'
 import { efforts } from '../../../shared/new-session'
-import { imageFile, maxContextBytes } from '../../../shared/sessions/native-context'
+import { imageNameOf, maxContextBytes } from '../../../shared/sessions/native-context'
 import { isolated } from './access'
 import type { ClaudeModes } from './protocol'
+import {
+  claudeSessionServerConfig,
+  SESSION_SERVER_TOOLS,
+  type SessionServerCommand
+} from '../../../shared/agent-api/session-server'
 
 const models = ['default', 'sonnet', 'opus', 'haiku']
 const readTools = 'Read,Glob,Grep,AskUserQuestion'
@@ -56,9 +61,21 @@ function writeTools({ profile, shell }: NativeStart['config']): { ask: string[];
   return { ask: [], allow: [] }
 }
 
-export function printArgs({ sessionId, config }: NativeStart, resume: boolean, sealed = false) {
-  const { ask, allow } = sealed ? { ask: [], allow: [] } : writeTools(config)
-  const deny = ['Bash', 'Edit', 'Write'].filter((name) => !ask.includes(name) && !allow.includes(name))
+/**
+ * `server`: der Server `minimap` der Agenten-API für diesen Turn (agenten-zugriff/11), nur er in `--mcp-config` und
+ * neben `--strict-mcp-config`; seine Werkzeuge ohne Rückfrage, denn ob sie etwas dürfen, entscheidet das Tor. Die
+ * werkzeuglose Prüfung (`sealed`) bekommt ihn nie.
+ */
+export function printArgs(
+  { sessionId, config }: NativeStart,
+  resume: boolean,
+  sealed = false,
+  server?: SessionServerCommand
+) {
+  const { ask, allow: writes } = sealed ? { ask: [], allow: [] } : writeTools(config)
+  const minimap = sealed ? undefined : server
+  const allow = minimap ? [...writes, SESSION_SERVER_TOOLS] : writes
+  const deny = ['Bash', 'Edit', 'Write'].filter((name) => !ask.includes(name) && !writes.includes(name))
   const mode = sealed ? 'default' : permissionMode(config.profile)
   return [
     ...isolated,
@@ -73,7 +90,7 @@ export function printArgs({ sessionId, config }: NativeStart, resume: boolean, s
     'stream-json',
     '--include-partial-messages',
     '--tools',
-    sealed ? '' : [readTools, ...ask, ...allow].join(','),
+    sealed ? '' : [readTools, ...ask, ...writes].join(','),
     ...(sealed ? ['--no-session-persistence'] : []),
     ...(deny.length ? ['--disallowedTools', deny.join(',')] : []),
     '--disable-slash-commands',
@@ -84,7 +101,7 @@ export function printArgs({ sessionId, config }: NativeStart, resume: boolean, s
     ...(mode === 'bypassPermissions' ? ['--allow-dangerously-skip-permissions'] : []),
     '--strict-mcp-config',
     '--mcp-config',
-    JSON.stringify({ mcpServers: {} }),
+    minimap ? claudeSessionServerConfig(minimap) : JSON.stringify({ mcpServers: {} }),
     '--no-chrome',
     '--settings',
     JSON.stringify({
@@ -144,8 +161,9 @@ function contextBlock(
     if (!instructions || payload !== undefined) return
     return { text: JSON.stringify({ ...ref, instructions }), bytes: Buffer.byteLength(instructions) }
   }
-  if (ref.kind === 'attachment' && imageFile.test(ref.name)) {
-    const image = payload && imageSource(ref.name, payload)
+  const imageName = imageNameOf(ref)
+  if (imageName !== undefined) {
+    const image = payload && imageSource(imageName, payload)
     if (!image) return
     return { text: JSON.stringify(ref), bytes: 0, image }
   }
