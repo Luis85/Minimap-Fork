@@ -138,4 +138,40 @@ describe('C4-Editor', () => {
     expect(mounted.sent).toMatchObject([{ expected: 2, model: { title: 'Neue Fassung' } }])
     mounted.wrapper.unmount()
   })
+
+  it('importiert gültiges JSON als Entwurf und übernimmt es', async () => {
+    const mounted = mount(() => ({ version: 2 }))
+    await open(mounted)
+    await get(mounted, 'c4-tab-json').trigger('click')
+    await get(mounted, 'c4-json-text').setValue(JSON.stringify({ ...c4.model, title: 'Importiert' }))
+    await get(mounted, 'c4-json-import').trigger('click')
+    await flushPromises()
+    expect(mounted.wrapper.find('[data-test="c4-edit-refusal"]').exists()).toBe(false)
+    expect(get(mounted, 'c4-proposal-status').text()).toBe(t.status.draft)
+    await get(mounted, 'c4-adopt').trigger('click')
+    await flushPromises()
+    expect(mounted.sent).toMatchObject([{ expected: 1, model: { title: 'Importiert' } }])
+    mounted.wrapper.unmount()
+  })
+
+  it('ändert die Reihenfolge des Ablaufs in der Schrittliste', async () => {
+    const mounted = mount(() => ({ version: 2 }))
+    await open(mounted)
+    await get(mounted, 'c4-tab-view').trigger('click')
+    await get(mounted, 'c4-view-pick').setValue('dynamic')
+    await flushPromises()
+    await get(mounted, 'c4-step-down-0').trigger('click')
+    await get(mounted, 'c4-view-form').trigger('submit')
+    await flushPromises()
+    await get(mounted, 'c4-adopt').trigger('click')
+    await flushPromises()
+    const sent = mounted.sent[0] as { model: { views: { id: string; links: string[] }[] } }
+    expect(sent.model.views.find((view) => view.id === 'dynamic')?.links).toEqual([
+      'bind',
+      'invoke',
+      'deliver',
+      'write'
+    ])
+    mounted.wrapper.unmount()
+  })
 })
