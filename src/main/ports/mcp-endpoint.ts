@@ -52,6 +52,12 @@ export interface McpToolCall {
   readonly arguments: Readonly<Record<string, unknown>>
   readonly client: McpClient
   readonly folder: string | undefined
+  /**
+   * Das Token je Session aus `X-Minimap-Agent` und das Client-Token aus `X-Minimap-Client` (agenten-zugriff/15), roh;
+   * nur der Resolver der Agenten-API liest sie, nie Protokoll oder Überwachung.
+   */
+  readonly agentToken?: string | undefined
+  readonly clientToken?: string | undefined
 }
 
 /**

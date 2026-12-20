@@ -5,6 +5,7 @@
  * Projekteintrag liest daraus `${MINIMAP_MCP_TOKEN}` und `${MINIMAP_MCP_PORT}`. Programm und Argumente bleiben, wie sie
  * sind: Eigene Sessions behalten `--mcp-config` und `--strict-mcp-config` über stdio (Q6).
  */
+import type { SessionId } from '../../shared/brands'
 import type { ClaudeProcess } from '../ports/claude-cli'
 import type { PtyPort } from '../ports/pty'
 
@@ -33,5 +34,71 @@ export function withAgentEnvironment<P extends Pick<ClaudeProcess, 'runClaude' |
       printClaude: (args, options, stdout) =>
         printClaude.call(platform, args, { ...options, env: { ...options.env, ...variables() } }, stdout)
     })
+  }
+}
+
+/** Was eine Session beim Start über sich sagt: ihr Ordner und, wo bekannt, ihre Kennung (agenten-zugriff/15). */
+export interface SpawnedSession {
+  readonly cwd: string
+  readonly sessionId?: SessionId
+}
+
+/**
+ * Das Token je Session für einen Start (`MINIMAP_AGENT_TOKEN`), mit seinem Ende; `undefined`, wenn die Session keines
+ * bekommt (etwa ein Ordner außerhalb jeder offenen Umgebung). Die Agenten-API gibt es dem Zusammenbau.
+ */
+export type SessionVariables = (
+  session: SpawnedSession
+) => { readonly variables: Readonly<Record<string, string>>; end(): void } | undefined
+
+/**
+ * Der PTY-Port, der einer Session in der PTY (`agentSession`, direkte Sessions) ihr Token je Session gibt; es endet mit
+ * dem Prozess. Shells und andere Terminals ohne `agentSession` bleiben ohne. Das Feld geht nicht an den Port weiter.
+ */
+export function withSessionTokens(pty: PtyPort, issue: SessionVariables): PtyPort {
+  return {
+    ...pty,
+    spawn: ({ agentSession, ...request }) => {
+      const issued = agentSession === undefined ? undefined : issue({ cwd: request.cwd, sessionId: agentSession })
+      if (!issued) return pty.spawn(request)
+      try {
+        const handle = pty.spawn({ ...request, env: { ...request.env, ...issued.variables } })
+        handle.onExit(() => issued.end())
+        return handle
+      } catch (error) {
+        issued.end()
+        throw error
+      }
+    }
+  }
+}
+
+/**
+ * Die Plattform, deren `printClaude` (Turns nativer und Hintergrund-Sessions) für die Dauer des Turns ein Token je
+ * Session bekommt; es endet, wenn der Prozess endet. `runClaude` bleibt ohne: Was es startet (`claude --bg`), läuft
+ * nach dem Aufruf weiter, sein Ende sieht dieser Teil nicht.
+ */
+export function withPrintSessionTokens<P extends Pick<ClaudeProcess, 'printClaude'>>(
+  platform: P,
+  issue: SessionVariables
+): P {
+  const { printClaude } = platform
+  if (!printClaude) return platform
+  return {
+    ...platform,
+    printClaude: async (args, options, stdout) => {
+      const issued = options.cwd === undefined ? undefined : issue({ cwd: options.cwd })
+      if (!issued) return printClaude.call(platform, args, options, stdout)
+      try {
+        return await printClaude.call(
+          platform,
+          args,
+          { ...options, env: { ...options.env, ...issued.variables } },
+          stdout
+        )
+      } finally {
+        issued.end()
+      }
+    }
   }
 }
