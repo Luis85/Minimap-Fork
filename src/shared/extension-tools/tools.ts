@@ -136,7 +136,9 @@ export const toolDescriptions: Readonly<Record<ExtensionToolName, string>> = {
   extension_status: 'Returns the load state of your extension in the running Minimap app as words.',
   describe_api:
     'Returns the extension API v1 as extensions use it: per area its methods with signature and refusal reasons.',
-  list_events: 'Returns the event catalog: core events and events extensions declare, with payload schemas.'
+  list_events:
+    'Returns the event catalog: core events and events extensions declare, each with its extension ' +
+    '(core, a core extension or the declaring one), summary, payload JSON schema and an example payload.'
 }
 
 /** Was der MCP-Prozess das Gateway fragt: mit dem Token seines Grants, eine Frage je Verbindung. */
