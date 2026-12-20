@@ -11,7 +11,8 @@ import { paneIdOf, type PaneId } from '../../../shared/pane'
 import * as layouts from './layout'
 import type { Content, Edge, Layout, Pane } from './layout'
 import { freeSlot, paneShowing } from './pane-showing'
-import type { CostScope, SimplePage, WorkflowTarget } from './pages'
+import type { CostScope, WorkflowTarget } from './pages'
+import type { PlaceEvent } from './place-events'
 import type { View } from './view-history'
 import type { SessionId } from '../../../shared/brands'
 
@@ -61,11 +62,8 @@ export type ViewEvent =
    * Board darunter bleibt darunter.
    */
   | { type: 'arrange'; layout: Layout }
-  | { type: 'grid' }
-  /** Die Ansicht eines Worktrees; `null` der Hauptordner (worktree-management/09). */
-  | { type: 'worktree'; path: string | null }
-  /** Eine Seite ohne Angaben statt des Rasters (`pages.ts`). */
-  | { type: 'page'; kind: SimplePage }
+  /** Raster, Seite, Worktree, Arbeitsstand: `place-events.ts`. */
+  | PlaceEvent
   | { type: 'review'; path: string }
   /** Eine Kostenseite (kosten/06, 07); ohne `scope` die Übersicht. */
   | { type: 'costs'; scope?: CostScope | undefined }
@@ -223,7 +221,10 @@ function changeLayout(layout: Layout, event: LayoutEvent, id: PaneId): Layout {
 }
 
 /** Ereignisse, deren Ansicht nicht von der bisherigen abhängt: eine Seite statt des Rasters oder das Raster selbst. */
-type PageEvent = Extract<ViewEvent, { type: 'grid' | 'page' | 'review' | 'costs' | 'workflows' | 'worktree' }>
+type PageEvent = Extract<
+  ViewEvent,
+  { type: 'grid' | 'page' | 'review' | 'costs' | 'workflows' | 'worktree' | 'workContext' }
+>
 
 const PAGE_VIEWS: { [K in PageEvent['type']]: (event: Extract<PageEvent, { type: K }>) => View } = {
   grid: () => ({ kind: 'grid' }),
@@ -231,7 +232,9 @@ const PAGE_VIEWS: { [K in PageEvent['type']]: (event: Extract<PageEvent, { type:
   review: (event) => ({ kind: 'review', path: event.path }),
   costs: (event) => (event.scope ? { kind: 'costs', scope: event.scope } : { kind: 'costs' }),
   workflows: ({ type, ...target }) => ({ kind: type, ...target }),
-  worktree: (event) => ({ kind: 'worktree', path: event.path })
+  worktree: (event) => ({ kind: 'worktree', path: event.path }),
+  // Ein Arbeitsstand im Editor; ohne `id` die Übersicht (M15, Ticket 53).
+  workContext: (event) => (event.id ? { kind: 'workContext', id: event.id } : { kind: 'workContext' })
 }
 
 const isPageEvent = (event: ViewEvent): event is PageEvent => Object.hasOwn(PAGE_VIEWS, event.type)

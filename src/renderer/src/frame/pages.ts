@@ -26,8 +26,8 @@ export const isUserPage = (kind: string | undefined): kind is UserPage => kind !
 
 export type SimplePage = (typeof simplePages)[number] | UserPage
 
-/** Alle Hauptseiten einschließlich Board, Workflow-Bibliothek und Kosten. */
-export type PageKind = SimplePage | 'features' | 'board' | 'workflows' | 'review' | 'costs'
+/** Alle Hauptseiten einschließlich Board, Workflow-Bibliothek, Arbeitsstand und Kosten. */
+export type PageKind = SimplePage | 'features' | 'board' | 'workflows' | 'workContext' | 'review' | 'costs'
 
 /**
  * Der Umfang einer Kostenseite (kosten/06, 07). Ohne `scope` die Übersicht des
@@ -46,6 +46,8 @@ export type WorkflowTarget =
 export interface PageFacts {
   featureExists(id: string): boolean
   epicExists(id: string): boolean
+  /** Den Arbeitsstand gibt es im Projekt dieses Fensters (M15, Ticket 53); ohne Angabe gilt er. */
+  workContextExists?(id: string): boolean
   /** Das Ticket (Pfad) gibt es noch, für eine Kostenseite (kosten/07). */
   ticketExists(path: string): boolean
   /** Die Session hat noch Verbrauch im Stoff der Kosten (kosten/07). */
@@ -57,6 +59,7 @@ interface PageView {
   kind: string
   feature?: string
   epic?: string
+  id?: string
   scope?: CostScope
 }
 
@@ -73,6 +76,8 @@ const resolvers: Partial<Record<PageKind, (view: PageView, facts: PageFacts) => 
   features: (view, facts) => !view.epic || facts.epicExists(view.epic),
   board: (view, facts) =>
     view.feature !== undefined && facts.featureExists(view.feature) && (!view.epic || facts.epicExists(view.epic)),
+  // Ein Stand eines anderen Projekts oder ein gelöschter wird übersprungen (D50).
+  workContext: (view, facts) => !view.id || (facts.workContextExists?.(view.id) ?? true),
   // Die Kostenseite eines gelöschten Epics, Features, Tickets oder einer gelöschten Session fällt aus dem Verlauf (kosten/07).
   costs: ({ scope }, facts) =>
     scope && scope.kind !== 'without-ticket' ? COST_SCOPES[scope.kind](scope.id, facts) : true
@@ -86,6 +91,7 @@ const isPage = (kind: string): kind is PageKind =>
   kind === 'features' ||
   kind === 'board' ||
   kind === 'workflows' ||
+  kind === 'workContext' ||
   kind === 'review' ||
   kind === 'costs' ||
   isSimplePage(kind)

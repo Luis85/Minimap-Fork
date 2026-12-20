@@ -6,7 +6,6 @@ import type { SessionId } from '../../../../shared/brands'
 import type { NativeCapabilities } from '../../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import { useNativeChatStore } from '../../stores/native-chat'
-import { useMessages } from '../../composables/use-i18n'
 import { useNativeReferences, type ReferenceCatalog } from '../../composables/use-native-references'
 import NativeComposerContext from './NativeComposerContext.vue'
 import NativeContextMeter from './NativeContextMeter.vue'
@@ -17,9 +16,11 @@ import NativeMailRecipients from './NativeMailRecipients.vue'
 import NativeMailButtons from './NativeMailButtons.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
 import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
+import NativeComposerWork from './NativeComposerWork.vue'
 import NativePageContext from './NativePageContext.vue'
 import { imageFile } from '../../../../shared/sessions/native-context'
-import { composerKey, composerTexts } from '../../sessions/native-composer'
+import { composerKey, composerSettings } from '../../sessions/native-composer'
+import { useNativeComposerTexts } from '../../composables/use-native-composer-texts'
 
 const props = defineProps<{
   mail?: NativeMail
@@ -35,22 +36,12 @@ const props = defineProps<{
 }>()
 const draft = useNativeChatStore().draftFor(props.sessionId)
 const emit = defineEmits<{ submit: []; interrupt: []; context: [button: HTMLElement] }>()
-const messages = useMessages()
-const t = computed(() => messages.value.nativeReferences)
-const labels = computed(() => messages.value.nativeMail)
 const allowed = computed(() => !!props.mail && !!props.snapshot && !props.busy && !props.mail.blocked.value)
 const sendable = computed(() => (draft.mail ? allowed.value && props.mail?.valid.value : props.canSend))
-const sendLabel = computed(() => (draft.mail ? labels.value.preview : texts.value.send))
-const sendTitle = computed(() => (draft.mail ? labels.value.review : texts.value.send + ' · ' + t.value.keys))
 const recipients = computed(() => draft.mail && props.mail)
-const settings = computed(() => {
-  const { capabilities, draftProvider } = props
-  const snapshot = props.snapshot ?? (draftProvider && { phase: 'draft' as const, providerId: draftProvider })
-  if (snapshot && draft.options && capabilities && !draft.mail)
-    return { snapshot, capabilities, modelValue: draft.options }
-  return undefined
-})
-const inputTitle = computed(() => (draft.mail ? labels.value.review : t.value.keys))
+const settings = computed(() =>
+  composerSettings(props.snapshot, props.draftProvider, draft.options, props.capabilities, !!draft.mail)
+)
 const controls = computed(() => props.snapshot && props.mail)
 const page = useTemplateRef('page')
 function submit() {
@@ -75,10 +66,14 @@ const activeOption = computed(() => (matches.value.length ? listId + '-' + activ
 const imageWarning = computed(() => !images.value && draft.attachments.some((file) => imageFile.test(file.name)))
 const discardBlocked = computed(() => props.busy || draft.review?.state === 'pending')
 const lockedReview = computed(() => !!draft.review && (discardBlocked.value || !!draft.review.commandId))
+const pageLocked = computed(() => props.busy || lockedReview.value || props.snapshot?.phase === 'active')
 const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !== 'active' || !!props.snapshot.control)
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
-/** Senden, Hinzufügen und Platzhalter, je nach Plan-Modus und Skills. */
-const texts = computed(() => composerTexts({ planning: !!draft.planning, skills: skills.value }, messages.value))
+const { messages, t, labels, texts, sendLabel, sendTitle, inputTitle } = useNativeComposerTexts(
+  props.sessionId,
+  draft,
+  skills
+)
 const {
   query,
   active,
@@ -103,6 +98,10 @@ const {
   return true
 })
 const references = useTemplateRef('references')
+/** Eine Meldung über dem Feld: zuerst der Fehler der Auswahl, sonst Bilder ohne Unterstützung. */
+const alert = computed(() =>
+  problem.value ? t.value[problem.value] : imageWarning.value ? t.value.noImages : undefined
+)
 function openPicker(tab: 'files' | 'skills') {
   open(tab)
   void nextTick(() => references.value?.focus())
@@ -183,10 +182,7 @@ function leave(event: FocusEvent) {
         <AtSign :size="14" />{{ labels.sessions }}
       </button></NativeReferencePicker
     >
-    <p v-if="problem" role="alert">{{ t[problem] }}</p>
-    <p v-else-if="imageWarning" role="alert">
-      {{ t.noImages }}
-    </p>
+    <p v-if="alert" role="alert">{{ alert }}</p>
     <NativeAttachmentNotices
       :collision="draft.collisions[0]"
       :attachments="draft.attachments"
@@ -197,6 +193,7 @@ function leave(event: FocusEvent) {
     />
     <NativeComposerContext :session-id="sessionId" :discard-blocked="discardBlocked" @remove="remove" @focus="focus" />
     <NativeQueue :session-id="sessionId" :snapshot="snapshot" :busy="busy" :capabilities="capabilities" />
+    <NativeComposerWork :session-id="sessionId" :snapshot="snapshot" :cwd="cwd" />
     <NativeMailRecipients
       v-if="recipients"
       :mail="recipients"
@@ -210,7 +207,7 @@ function leave(event: FocusEvent) {
       :session-id="sessionId"
       :capabilities="capabilities"
       :cwd="cwd"
-      :disabled="busy || lockedReview || snapshot?.phase === 'active'"
+      :disabled="pageLocked"
       @send="submit"
     />
     <div class="editor">
@@ -265,7 +262,8 @@ function leave(event: FocusEvent) {
       />
       <NativeContextMeter
         v-if="snapshot"
-        :usage="snapshot.contextUsage"
+        :snapshot="snapshot"
+        :draft="draft"
         @open="
           dismiss();
           emit('context', $event)

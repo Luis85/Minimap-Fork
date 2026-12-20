@@ -8,7 +8,7 @@ import { useSessionsStore } from '../stores/sessions'
 /**
  * Beenden oder Verlauf lokal löschen einer Agenten-Session, mit Rückfrage; ein
  * Fehler kommt als Meldung im Fenster. Kachel, „Beendet“ und die Kopfzeile mit
- * ihrem ⋯ rufen dasselbe (native-agent-sessions/55). Die Regeln: `native-end.ts`.
+ * ihrem ⋯ rufen dasselbe (native-agent-sessions/80). Die Regeln: `native-end.ts`.
  */
 export function useNativeEnd() {
   const sessions = useSessionsStore()

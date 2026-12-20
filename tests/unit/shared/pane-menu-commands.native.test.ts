@@ -32,13 +32,14 @@ function state(native: Partial<NativePaneMenu> = {}, fields: Partial<PaneMenuSta
   }
 }
 
-describe('das ⋯-Menü einer Agenten-Session (native-agent-sessions/55)', () => {
+describe('das ⋯-Menü einer Agenten-Session (native-agent-sessions/80)', () => {
   it('Umbenennen, die Aktionen der Session, die Einträge des Feldes und Beenden am Ende', () => {
     const entries = menuEntries(paneMenuCommands, de, state(), 'win32')
     expect(ids(entries)).toEqual([
       'pane-rename',
       'pane-native-preview',
       'pane-native-handoff',
+      'pane-native-excerpts',
       'pane-native-team',
       'pane-native-automation',
       'pane-beside',
@@ -53,15 +54,17 @@ describe('das ⋯-Menü einer Agenten-Session (native-agent-sessions/55)', () =>
       false,
       false,
       false,
+      false,
       true,
       false,
       false,
       true,
       true
     ])
-    expect(entries.slice(1, 5).map(({ label }) => label)).toEqual([
+    expect(entries.slice(1, 6).map(({ label }) => label)).toEqual([
       de.nativeActions.preview,
       de.nativeActions.handoff,
+      de.nativeActions.excerpts,
       de.nativeActions.team,
       de.nativeActions.automation
     ])
@@ -73,6 +76,7 @@ describe('das ⋯-Menü einer Agenten-Session (native-agent-sessions/55)', () =>
     expect(desk.filter((id) => id.startsWith('pane-native-'))).toEqual([
       'pane-native-preview',
       'pane-native-handoff',
+      'pane-native-excerpts',
       'pane-native-team',
       'pane-native-automation',
       'pane-native-changes',
@@ -118,7 +122,7 @@ describe('das ⋯-Menü einer Agenten-Session (native-agent-sessions/55)', () =>
     expect(ids(loading)).not.toContain('pane-native-close')
   })
 
-  it('eine beendete Session lässt sich archivieren, eine archivierte wiederherstellen (native-agent-sessions/56)', () => {
+  it('eine beendete Session lässt sich archivieren, eine archivierte wiederherstellen (native-agent-sessions/81)', () => {
     const ended = menuEntries(paneMenuCommands, de, state({ ended: true, free: false }), 'win32')
     expect(ids(ended).slice(-2)).toEqual(['pane-native-archive', 'pane-native-delete-history'])
     expect(ended.at(-2)).toMatchObject({ label: de.sidebar.menu.archive, enabled: true, separated: true })
@@ -134,6 +138,7 @@ describe('das ⋯-Menü einer Agenten-Session (native-agent-sessions/55)', () =>
       'pane-rename',
       'pane-native-preview',
       'pane-native-handoff',
+      'pane-native-excerpts',
       'pane-native-team',
       'pane-native-automation',
       'pane-native-close'

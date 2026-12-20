@@ -48,7 +48,7 @@ function desk() {
   mounted.push(wrapper)
   const settings = useSettingsStore()
   const sidebar = useRightSidebarStore()
-  // Über das ⋯ des Feldes in der Kopfzeile (native-agent-sessions/55).
+  // Über das ⋯ des Feldes in der Kopfzeile (native-agent-sessions/80).
   async function show(name: NativeSessionAction) {
     await wrapper.get('button.pane-more').trigger('click')
     await wrapper.get('[data-command=pane-native-' + name + ']').trigger('click')

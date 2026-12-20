@@ -1,6 +1,6 @@
 import type { Group } from './command-types'
 
-/** Was das ⋯-Menü über eine Agenten-Session weiß (native-agent-sessions/55). */
+/** Was das ⋯-Menü über eine Agenten-Session weiß (native-agent-sessions/80). */
 export interface NativePaneMenu {
   /** Die Session hat einen Stand: Ihre Aktionen stehen im Menü. */
   actions: boolean
@@ -12,7 +12,7 @@ export interface NativePaneMenu {
   viewOnly: boolean
   /** Beendet: „Verlauf lokal löschen“ statt Beenden. */
   ended: boolean
-  /** Archiviert: „Wiederherstellen“ statt „Archivieren“ (native-agent-sessions/56). */
+  /** Archiviert: „Wiederherstellen“ statt „Archivieren“ (native-agent-sessions/81). */
   archived: boolean
   /** Der Stand der Session ist bekannt; vorher steht Beenden nicht im Menü, wie das ■. */
   known: boolean
@@ -68,6 +68,8 @@ export const paneMenuCommands = {
   // Dieselben Aktionen und Bedingungen wie früher im eigenen ⋯ der Agenten-Session.
   'pane-native-preview': { title: (m) => m.nativeActions.preview, ...nativeAction(always) },
   'pane-native-handoff': { title: (m) => m.nativeActions.handoff, ...nativeAction(always) },
+  // „Arbeitsstand aus Chat“ (M15, Ticket 59).
+  'pane-native-excerpts': { title: (m) => m.nativeActions.excerpts, ...nativeAction(always) },
   'pane-native-team': { title: (m) => m.nativeActions.team, ...nativeAction(always) },
   'pane-native-automation': { title: (m) => m.nativeActions.automation, ...nativeAction(always) },
   'pane-native-changes': { title: (m) => m.nativeDesk.changes, ...nativeAction((n) => n.desk) },
