@@ -8,6 +8,7 @@ import { absolutePath } from '@src/shared/brands'
 import { interactionExport } from '@src/shared/contract/interaction-export'
 import { interactions as interactionWords } from '@src/shared/i18n/de/interactions'
 import { NOTHING_PRIVATE } from '@src/shared/interactions/export/document'
+import { interactionExport as exportCatalog } from '@src/shared/i18n/de/interaction-export'
 import { exportWordsOf } from '@src/shared/interactions/export/html'
 import type { Interaction } from '@src/shared/interactions/interaction'
 import { fakePage } from '@tests/fakes/connection'
@@ -37,7 +38,7 @@ function setup() {
       asked.push(page.id)
       return `/ziel/${name}`
     },
-    words: () => exportWordsOf(interactionWords),
+    words: () => exportWordsOf(exportCatalog, interactionWords),
     now: () => T0
   })
   const route = routeHarness<WindowConnection>((router) =>

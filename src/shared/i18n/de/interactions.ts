@@ -28,11 +28,8 @@ import { interactionAdoption } from './interaction-adoption'
 import { interactionVersions } from './interaction-versions'
 import { interactionTemplates } from './interaction-templates'
 import { interactionLibrary } from './interaction-library'
-import { interactionExport } from './interaction-export'
 
 export const interactions = {
-  /** Export als HTML, PDF, PNG oder JSON (Ticket 24). */
-  export: interactionExport,
   heading: 'Entscheidungen',
   /** Der Knopf über dem Raster: die Zahl der offenen Fragen mit ihrem Wort, ohne offene nur der Name. */
   open: (count: number) => (count ? `Entscheidungen · ${count} offen` : 'Entscheidungen'),

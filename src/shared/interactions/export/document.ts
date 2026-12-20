@@ -119,7 +119,7 @@ interface ExportedAnswer {
 }
 
 /** Was eine Interaktion an privaten Teilen hat; nur diese bietet die Auswahl an. */
-export interface ExportOffer {
+interface ExportOffer {
   answers: boolean
   quizKey: boolean
   quizAttempts: boolean

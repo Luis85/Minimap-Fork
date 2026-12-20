@@ -24,9 +24,12 @@ export interface ExportDocumentWords {
   untitled: string
 }
 
-/** Die Wörter der Datei aus dem Katalog der Interaktionen in der gewählten Sprache. */
-export function exportWordsOf(words: InteractionMessages): ExportDocumentWords {
-  const { document, limitsLabel, limits, active, activeWithheld } = words.export
+/** Die Wörter der Datei aus den Katalogen des Exports und der Interaktionen in der gewählten Sprache. */
+export function exportWordsOf(
+  exportWords: InteractionExportMessages,
+  words: Pick<InteractionMessages, 'state' | 'version' | 'questionName'>
+): ExportDocumentWords {
+  const { document, limitsLabel, limits, active, activeWithheld } = exportWords
   return {
     document,
     limitsLabel,

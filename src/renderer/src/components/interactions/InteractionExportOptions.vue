@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
  * Die Wahl im Exportdialog (agent-driven-interactions/24): Version, Format, private Teile zum ausdrücklichen
- * Mitnehmen (nur, was die Fassung hat), aktiver Inhalt und die Grenzen ohne App, alles vor dem Export.
+ * Mitnehmen (nur, was die Fassung hat); darunter aktiver Inhalt und Grenzen ohne App (`InteractionExportLimits`).
  */
 import { computed } from 'vue'
 import type { ExportFormat, ExportPreview, ExportSelection } from '../../../../shared/interactions/export/document'
 import { useMessages } from '../../composables/use-i18n'
 import LoadingNotice from '../ui/LoadingNotice.vue'
+import InteractionExportLimits from './InteractionExportLimits.vue'
 
 const props = defineProps<{
   versions: number[] | undefined
@@ -21,7 +22,7 @@ const selection = defineModel<ExportSelection>('selection', { required: true })
 const SELECTABLE = ['answers', 'quizKey', 'quizAttempts'] as const
 
 const t = useMessages()
-const words = computed(() => t.value.interactions.export)
+const words = computed(() => t.value.interactionExport)
 const offered = computed(() => SELECTABLE.filter((key) => props.preview?.offer[key]))
 </script>
 
@@ -49,15 +50,7 @@ const offered = computed(() => SELECTABLE.filter((key) => props.preview?.offer[k
         {{ words.include[key] }}
       </label>
     </fieldset>
-    <p v-if="preview.active" class="active" data-test="export-active">
-      <strong>{{ words.active }}</strong> · {{ words.activeWithheld }}
-    </p>
-    <div class="group">
-      <h2 class="label">{{ words.limitsLabel }}</h2>
-      <ul class="limits" data-test="export-limits">
-        <li v-for="limit in preview.limits" :key="limit">{{ words.limits[limit] }}</li>
-      </ul>
-    </div>
+    <InteractionExportLimits :preview="preview" />
   </template>
 </template>
 
@@ -70,8 +63,7 @@ const offered = computed(() => SELECTABLE.filter((key) => props.preview?.offer[k
   border: 0;
 }
 
-.group legend,
-.label {
+.group legend {
   margin: 0 0 4px;
   padding: 0;
   color: var(--muted);
@@ -84,14 +76,5 @@ const offered = computed(() => SELECTABLE.filter((key) => props.preview?.offer[k
   gap: 8px;
   align-items: center;
   padding: 2px 0;
-}
-
-.limits {
-  margin: 0;
-  padding-left: 18px;
-}
-
-.active {
-  margin: 0 0 12px;
 }
 </style>

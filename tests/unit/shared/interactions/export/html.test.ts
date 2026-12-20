@@ -4,10 +4,11 @@
 import { describe, expect, it } from 'vitest'
 import { exportDocumentOf, NOTHING_PRIVATE } from '@src/shared/interactions/export/document'
 import { EXPORT_CSP, exportHtml, exportWordsOf } from '@src/shared/interactions/export/html'
+import { interactionExport as exportCatalog } from '@src/shared/i18n/de/interaction-export'
 import { interactions } from '@src/shared/i18n/de/interactions'
 import { opened, T0 } from '../interactions.testutil'
 
-const words = exportWordsOf(interactions)
+const words = exportWordsOf(exportCatalog, interactions)
 
 const hostile = {
   requestKey: 'k1',

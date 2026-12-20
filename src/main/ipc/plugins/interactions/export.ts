@@ -25,7 +25,7 @@ export function interactionExportOf(parts: ExportSources, core: ReturnType<typeo
     renderer: parts.ports.interactionExportRenderer?.(),
     files: parts.ports.interactionExportFiles?.(),
     chooseTarget,
-    words: () => exportWordsOf(messages().interactions),
+    words: () => exportWordsOf(messages().interactionExport, messages().interactions),
     now: Date.now
   })
 }

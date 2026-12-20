@@ -8,6 +8,7 @@ import { createInteractionExport } from '@src/main/interaction-frame'
 import type { ExportFiles, ExportRenderer } from '@src/main/ports/interaction-export'
 import type { CheckpointView } from '@src/shared/interactions/checkpoint'
 import { NOTHING_PRIVATE } from '@src/shared/interactions/export/document'
+import { interactionExport as exportCatalog } from '@src/shared/i18n/de/interaction-export'
 import { exportWordsOf } from '@src/shared/interactions/export/html'
 import { interactions } from '@src/shared/i18n/de/interactions'
 import type { Interaction } from '@src/shared/interactions/interaction'
@@ -16,7 +17,7 @@ import { fakeExportFiles, fakeExportRenderer } from '@tests/fakes/interaction-ex
 import { sid } from '@tests/fakes/session-id'
 import { opened, T0 } from '../../shared/interactions/interactions.testutil'
 
-const words = () => exportWordsOf(interactions)
+const words = () => exportWordsOf(exportCatalog, interactions)
 
 interface Setup {
   versions?: StoredVersion[]

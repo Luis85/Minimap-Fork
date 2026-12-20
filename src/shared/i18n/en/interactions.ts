@@ -24,10 +24,8 @@ import { interactionAdoption } from './interaction-adoption'
 import { interactionVersions } from './interaction-versions'
 import { interactionTemplates } from './interaction-templates'
 import { interactionLibrary } from './interaction-library'
-import { interactionExport } from './interaction-export'
 
 export const interactions: InteractionMessages = {
-  export: interactionExport,
   heading: 'Decisions',
   open: (count) => (count ? `Decisions · ${count} open` : 'Decisions'),
   /** Vor dem Abschalten: verbundene Sessions, die getrennt werden (Satz der Rückfrage wie bei der Inbox). */

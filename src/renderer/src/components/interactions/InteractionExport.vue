@@ -39,8 +39,8 @@ const outcomeWord = computed(() => {
   const done = outcome.value
   if (!done) return undefined
   return 'reason' in done
-    ? t.value.interactions.export.failed[done.reason]
-    : t.value.interactions.export.status[done.status]
+    ? t.value.interactionExport.failed[done.reason]
+    : t.value.interactionExport.status[done.status]
 })
 
 /** Die gemerkten Versionen; ohne lesbaren Verlauf nur die gezeigte. */
@@ -108,7 +108,7 @@ function close(): void {
 
 <template>
   <button type="button" class="button quiet" aria-haspopup="dialog" data-test="export-open" @click="show()">
-    {{ t.interactions.export.open }}
+    {{ t.interactionExport.open }}
   </button>
   <ModalDialog
     v-if="shown"
@@ -119,8 +119,8 @@ function close(): void {
     @close="close"
   >
     <header class="dialog-heading">
-      <h1 id="export-title">{{ t.interactions.export.title }}</h1>
-      <button type="button" class="button quiet close" :aria-label="t.interactions.export.close" @click="close">
+      <h1 id="export-title">{{ t.interactionExport.title }}</h1>
+      <button type="button" class="button quiet close" :aria-label="t.interactionExport.close" @click="close">
         <AppIcon name="close" />
       </button>
     </header>
@@ -134,14 +134,14 @@ function close(): void {
         :preview="preview"
         :busy="busy"
       />
-      <LoadingNotice v-if="!preview && !outcome" :label="t.interactions.export.loading" />
+      <LoadingNotice v-if="!preview && !outcome" :label="t.interactionExport.loading" />
       <p v-if="outcomeWord" class="outcome" role="status" data-test="export-outcome">{{ outcomeWord }}</p>
       <div class="actions">
         <button type="button" class="button quiet" :disabled="busy" @click="close">
-          {{ t.interactions.export.cancel }} <kbd>Esc</kbd>
+          {{ t.interactionExport.cancel }} <kbd>Esc</kbd>
         </button>
         <button type="submit" class="button primary" :disabled="busy || !preview" data-test="export-start">
-          {{ t.interactions.export.start }} <kbd>Enter</kbd>
+          {{ t.interactionExport.start }} <kbd>Enter</kbd>
         </button>
       </div>
     </form>

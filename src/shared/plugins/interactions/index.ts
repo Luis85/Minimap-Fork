@@ -21,6 +21,8 @@ import { interactionAccess as accessDe } from '../../i18n/de/interaction-access'
 import { interactionAccess as accessEn } from '../../i18n/en/interaction-access'
 import { interactions as de } from '../../i18n/de/interactions'
 import { interactions as en } from '../../i18n/en/interactions'
+import { interactionExport as exportDe } from '../../i18n/de/interaction-export'
+import { interactionExport as exportEn } from '../../i18n/en/interaction-export'
 import { studioExchange as exchangeDe } from '../../i18n/de/studio-exchange'
 import { studioExchange as exchangeEn } from '../../i18n/en/studio-exchange'
 import { definePlugin } from '../define'
@@ -41,8 +43,8 @@ export const interactionsPlugin = definePlugin({
     styleRules
   },
   messages: {
-    de: { interactions: de, interactionAccess: accessDe, studioExchange: exchangeDe },
-    en: { interactions: en, interactionAccess: accessEn, studioExchange: exchangeEn }
+    de: { interactions: de, interactionAccess: accessDe, studioExchange: exchangeDe, interactionExport: exportDe },
+    en: { interactions: en, interactionAccess: accessEn, studioExchange: exchangeEn, interactionExport: exportEn }
   },
   // Die globale Vorgabe der Aktivierung (Q75); eine Umgebung kann sie überschreiben (Ticket 10, Q92).
   // Der Skill `minimap-interactions` (Ticket 14, Q49): ausdrücklich einzuschalten, wirkt ab dem nächsten Lauf.
