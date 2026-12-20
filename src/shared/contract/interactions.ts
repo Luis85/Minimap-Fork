@@ -334,6 +334,17 @@ export const interactions = {
     out: v.union([v.object({ version: counterSchema }), refused])
   }),
   /**
+   * Übernimmt einen Vorschlag zum C4-Modell als neue Fassung (Ticket 51). `expected` ist die Fassung, gegen die der
+   * Vorschlag gilt; eine neuere ist `conflict` und ändert nichts. Nur der Kurztyp `architecture`, sonst `unsupported`.
+   */
+  reviseModel: request('interactions.revise-model', {
+    in: v.object({ interactionId: interactionIdSchema, model: c4ModelSchema, expected: counterSchema }),
+    out: v.union([
+      v.object({ version: counterSchema }),
+      v.object({ ...refused.entries, path: v.exactOptional(v.string()) })
+    ])
+  }),
+  /**
    * Eine Markierung mit Kommentar (Ticket 18) für die gezeigte Fassung: ergibt das Ereignis `feedback` mit dem Ort als
    * Anker. Ein Ort, den die Fassung nicht hat, oder eine Stelle auf einem Baustein ist `invalid_input`. Dieselbe
    * `eventId` sendet einmal.

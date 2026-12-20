@@ -87,6 +87,7 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
       interactionFrame: provided.frame,
       adoption: provided.adoption,
       history: provided.history,
+      reviseModel: (id, model, expected) => provided.controller.reviseModel(id, model, expected),
       interactionOf: (id) => provided.controller.book().interactions[id]
     }),
     interactionAccess: routeInteractionAccess(router, {

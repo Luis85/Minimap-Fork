@@ -10,6 +10,7 @@ import { interactionChat } from './interaction-chat'
 import { interactionFeedback } from './interaction-feedback'
 import { interactionImpact } from './interaction-impact'
 import { interactionArchitecture } from './interaction-architecture'
+import { interactionC4Editor } from './interaction-c4-editor'
 import { interactionQuiz } from './interaction-quiz'
 import { interactionQuizKinds } from './interaction-quiz-kinds'
 import { interactionQuizPool } from './interaction-quiz-pool'
@@ -137,6 +138,8 @@ export const interactions = {
   templates: interactionTemplates,
   /** Der Baustein `architecture` (Ticket 50): C4-Sichten mit Navigation und Textalternative. */
   architecture: interactionArchitecture,
+  /** Bearbeitung des C4-Modells (Ticket 51): Vorschlag, Formulare und Gründe. */
+  c4Editor: interactionC4Editor,
   /** Der Baustein `quiz` (Ticket 28): Lernmodus, Selbsttest und Auswertung. */
   quiz: interactionQuiz,
   /** Zuordnung, Reihenfolge, Lückentext und Bildmarkierung im Quiz (Ticket 39). */

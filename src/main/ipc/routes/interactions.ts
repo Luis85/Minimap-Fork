@@ -16,6 +16,7 @@ import type { Disposable } from '../../ports/disposable'
 import type { WindowConnection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { AppRouter } from '../sender'
+import type { StoredController } from '../../interaction-mcp'
 
 /** Ein Ausschnitt der Teile aller Routen (`all.ts`), damit der Aufruf dort eine Zeile bleibt. */
 interface InteractionRouteParts {
@@ -30,6 +31,8 @@ interface InteractionRouteParts {
   /** Die Versionshistorie (Ticket 17): Liste, Vergleich, Wiederherstellung über den Controller. */
   history: VersionHistory
   interactionOf(id: string): Interaction | undefined
+  /** Übernimmt einen Vorschlag zum C4-Modell als neue Fassung (Ticket 51) über den Controller. */
+  reviseModel: StoredController['reviseModel']
 }
 
 export function routeInteractions(router: AppRouter, parts: InteractionRouteParts): Disposable {
@@ -107,6 +110,11 @@ export function routeInteractions(router: AppRouter, parts: InteractionRoutePart
       return interaction ? parts.history.compare(interaction, version) : refuse('unauthorized')
     },
     restoreVersion: ({ interactionId, version, expected }, sender) =>
-      ownOf(sender, interactionId) ? parts.history.restore(interactionId, version, expected) : refuse('unauthorized')
+      ownOf(sender, interactionId) ? parts.history.restore(interactionId, version, expected) : refuse('unauthorized'),
+    reviseModel: ({ interactionId, model, expected }, sender) => {
+      if (!ownOf(sender, interactionId)) return refuse('unauthorized')
+      const revised = parts.reviseModel(interactionId, model, expected)
+      return 'reason' in revised ? revised : { version: expected + 1 }
+    }
   })
 }
