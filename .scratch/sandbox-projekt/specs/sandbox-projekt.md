@@ -7,7 +7,7 @@ Grilling am 2026-12-20 (Sitzung sandbox-projekt). Entscheidungen in [ADR 0039](.
 ## Entscheidungen
 
 1. **Zweck.** Zuerst Ausprobieren von Minimap ohne echtes Projekt und gefahrloses Experimentieren von Agenten. Vorführen und Lernen kommen über den Inhalt (7), nicht als eigener Modus.
-2. **Inhalt, Schnitt 1.** Die Vorlage der Einrichtung: was „Projekt einrichten …“ schreibt (`src/shared/setup/content/`, mit dem Feature „Erste Schritte“), dazu `ENVIRONMENT.md` ([ADR 0038](../../../docs/adr/), vorgeschlagen, auf PR #275) und `git init` mit einem ersten Commit, damit Worktrees gehen. Sprache: die der App.
+2. **Inhalt, Schnitt 1.** Die Vorlage der Einrichtung: was „Projekt einrichten …“ schreibt (`src/shared/setup/content/`, mit dem Feature „Erste Schritte“), über die Einrichtung selbst, also mit `ENVIRONMENT.md`, sobald die Einrichtung sie schreibt (ADR 0038, PR #275; siehe 22), und `git init` mit einem ersten Commit, damit Worktrees gehen. Sprache: die der App.
 3. **Inhalt, später.** Schnitt 2: ein Beispielprojekt mit Tickets, die das Board füllen, und ein Dialog mit der Wahl des Inhalts. Eine Kopie oder ein Klon eines echten Projekts kommt später oder nie: Sie trüge Geheimnisse und `.env` in einen Ordner, der gelöscht wird.
 4. **Ort.** Nicht der Temp-Ordner des Systems: macOS räumt `$TMPDIR` nach etwa drei Tagen ohne Zugriff, Windows mit der Speicheroptimierung, Linux `/tmp` beim Neustart; eine Sandbox, die über Tage offen ist, verlöre Dateien unter einer laufenden Session. Stattdessen der **Sandbox-Ordner** von Minimap, lokal und je Profil: Windows `%LOCALAPPDATA%\Minimap\Sandboxes\`, macOS `~/Library/Application Support/Minimap/Sandboxes/`, Linux `~/.local/share/minimap/sandboxes/` (ein Entwicklungsprofil hat seinen eigenen). Ordnername `sandbox-<6 Zeichen>`, angezeigter Name „Sandbox · <Datum> <Uhrzeit>“. Die Markierung `.minimap/sandbox.json` (Fassung, Kennung, angelegt, Profil) sagt, dass es eine Sandbox ist; gelesen mit Valibot. Gelöscht wird nur, was im Sandbox-Ordner liegt und die Markierung trägt.
 5. **Wort.** „Sandbox-Projekt“ / „Sandbox project“; der Chip heißt „Sandbox“. Getrennt vom **Sandbox-Modus** von Codex (Rechte eines Agenten), der in den Einstellungen der Anbieter „Sandbox“ heißt.
@@ -21,16 +21,21 @@ Grilling am 2026-12-20 (Sitzung sandbox-projekt). Entscheidungen in [ADR 0039](.
 13. **Eigene Daten.** Mit der Sandbox löscht Minimap seine Daten zu ihr im Benutzerdatenordner: Eintrag in „Zuletzt geöffnet“, `worktrees.json`, Kostenbuch, Layouts, Markdown-Historie, Workflow- und Studio-Dateien, native Sessions. Das sind Minimaps eigene Dateien, ADR 0028 gilt nicht. „Behalten …“ nimmt sie nicht mit; der neue Pfad beginnt leer.
 14. **Anzeige.** Solange sie besteht, steht die Sandbox in „Zuletzt geöffnet“ mit dem Chip „Sandbox“, ebenso neben dem Namen im Ordnerumschalter und in der Statusleiste; Verwaiste stehen zuerst. Nach dem Löschen verschwindet sie aus der Liste. Kein Erklärsatz.
 15. **Einstieg.** Knopf **Sandbox-Projekt** neben „Ordner öffnen“ auf der Startseite und im Ordnerumschalter. Schnitt 1 legt mit einem Klick aus der Vorlage an und öffnet, ohne Dialog.
-16. **Schnitte.** Schnitt 1: Anlegen (02), Anzeigen (03), Löschen beim Beenden (04), Behalten (05), Aufräumen nach Absturz (06). Schnitt 2: Beispielprojekt mit Dialog (07), „Sandbox löschen …“ jederzeit (08).
+16. **Schnitte.** Schnitt 1: Anlegen (02), Anzeigen (03), Baustein Löschen (04), Behalten (05), Aufräumen nach Absturz (06), Rückfrage beim Beenden (09). Schnitt 2: Beispielprojekt mit Dialog (07), „Sandbox löschen …“ jederzeit (08).
 17. **Clickdummy.** Startseite und Rückfrage beim Beenden: [prototype/start-und-beenden/](../prototype/start-und-beenden/README.md).
 
-## Offen
+18. **Clickdummy angenommen** (2026-12-20). Ticket 01 ist geschlossen.
+19. **„Verwaist“ bleibt** (EN „Orphaned“); das Glossar trennt es von *Festgefahren*.
+20. **„Behalten …“ beim Beenden wartet.** Das Beenden wartet auf das Verschieben und zeigt „Wird verschoben“; die Grenze von 10 s gilt dafür nicht, der Nutzer hat es gewählt.
+21. **Epic** `early-access-release`, wie setup-onboarding.
+22. **`ENVIRONMENT.md` kommt über die Einrichtung.** Das Anlegen nutzt nur, was „Projekt einrichten …“ schreibt; schreibt die Einrichtung später `ENVIRONMENT.md`, bekommt die Sandbox sie mit. 02 wartet nicht auf PR #275.
+23. **Beispielprojekt bei einer Person.** Ticket 07 bleibt `needs-info`, bis sein Inhalt entschieden ist; 02 bis 06, 08 und 09 gehen an den Autopilot.
+24. **Prüfungen von Hand** (Session aus dem eigenen Terminal, zwei echte Laufwerke, gesperrte Datei unter Windows) stehen unter `## Comments` der Tickets; der Autopilot prüft mit Fakes (fremder Prozess, `EXDEV`, `EBUSY`).
+25. **Schnitt der Tickets** (bei der Übergabe): das Löschen als Baustein ohne Oberfläche (04), die Rückfrage beim Beenden darauf (09). Verweigert der Baustein das Löschen, schreibt er `notDeleted` mit Grund in die Markierung; daraus liest der Start „Nicht gelöscht“ (06).
 
-- Ob „Verwaist“ als Wort bleibt: Das Glossar meidet es bei *Festgefahren* (Autopilot). Hier meint es etwas anderes, nämlich eine Sandbox ohne haltende Instanz.
-- „Behalten …“ beim Beenden über Volumes hinweg kann lange dauern; ob das Beenden darauf wartet (so in 04) oder das Verschieben auf den nächsten Start verlegt, ist im Grilling nicht gefragt worden.
-- `epic: "early-access-release"` im `spec.md` wie bei setup-onboarding gesetzt, nicht mit dem Nutzer geklärt.
-- ADR-Nummer 0039: 0033 bis 0038 sind auf anderen Zweigen vergeben; beim Mergen prüfen.
-- `ENVIRONMENT.md` in der Vorlage hängt an PR #275 (ADR 0038). Ohne ihn legt 02 die Vorlage ohne diese Datei an.
+## Hinweis beim Mergen
+
+ADR-Nummer 0039: 0033 bis 0038 sind auf anderen Zweigen vergeben; beim Mergen prüfen, ob 0039 noch frei ist.
 
 ## Tickets
 

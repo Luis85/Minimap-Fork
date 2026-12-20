@@ -2,6 +2,8 @@
 
 **What to build:** Ein Dialog bei „Sandbox-Projekt“ wählt den Inhalt: die Vorlage der Einrichtung oder ein Beispielprojekt mit Tickets, die das Board füllen.
 
+Plan: [Entscheidungen](../specs/sandbox-projekt.md) 3, 23.
+
 **Type:** task
 
 **Blocked by:** 02
@@ -16,3 +18,5 @@
   - Prüfung: review · Inhalt gegen PRODUCT.md (keine erfundenen Nutzer oder Zahlen) lesen · manual
 
 ## Comments
+
+- 2026-12-20: Bleibt bei einer Person (Entscheidung 23). Fehlt: was das Beispielprojekt enthält (Thema, Features, Tickets, Spalten), abgestimmt mit „Beispielprojekt“ (11.2) in setup-onboarding.

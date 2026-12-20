@@ -2,17 +2,21 @@
 
 **What to build:** „Sandbox löschen …“ im Ordnerumschalter und auf der Karte löscht eine offene Sandbox sofort, nicht erst beim Beenden.
 
+Plan: [Entscheidungen](../specs/sandbox-projekt.md) 8, 12, 16; [ADR 0039](../../../docs/adr/0039-sandbox-projekte-im-eigenen-ordner.md).
+
 **Type:** task
 
 **Blocked by:** 04
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 ## Abnahmekriterien
 
 - [ ] „Sandbox löschen …“ fragt mit Name, Änderungen und laufenden Sessions; danach schließt das Fenster der Sandbox und die Startseite erscheint
-  - Prüfung: standard · E2E-Journey · studio
-- [ ] Dieselben Regeln wie 04: nur eigene Sessions stoppen, nie bei fremdem Prozess, nie Verknüpfungen folgen
-  - Prüfung: critical · dieselben Tests wie 04 über den gemeinsamen Baustein · manual
+  - Prüfung: standard · E2E-Journey mit Fake-Anbieter · manual
+- [ ] Gelöscht wird über den Baustein aus 04; verweigert er (`foreign-writer`, `busy`), bleibt das Fenster offen und nennt den Grund
+  - Prüfung: critical · Test mit Fake eines fremden Prozesses: Fenster bleibt, nichts gelöscht · manual
 
 ## Comments
+
+- 2026-12-20: Übergabe an den Autopilot.
