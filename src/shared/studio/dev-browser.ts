@@ -1,0 +1,81 @@
+/**
+ * Der Dev-Browser aus der Session (agent-driven-interactions/61, E13): die drei Werkzeuge des Servers „studio“
+ * `open_dev_browser`, `dev_status` und `dev_close` mit ihren Eingaben, der Stand einer Bindung, wie der Agent ihn
+ * sieht, und die Fähigkeit je Anbieter. Rein, ohne Electron und ohne Zeit.
+ *
+ * Kein Werkzeug nimmt eine Adresse oder einen Pfad: Das Ziel ist ein registrierter Prototyp der Session, bei genau
+ * einem ohne Angabe. Unbekannte Felder (etwa `url`, `path`) sind `invalid`. Öffnen gibt keine Prüffreigabe (die
+ * wählt der Nutzer, 62); der Stand nennt nur Kennung, Prototyp, Umfang und Frist, nie Eingaben oder Inhalte.
+ */
+import * as v from 'valibot'
+import { checkCapability, type CheckScope } from './check-tab'
+import { isStudioId } from './ids'
+
+export const DEV_TOOL_NAMES = ['open_dev_browser', 'dev_status', 'dev_close'] as const
+export type DevTool = (typeof DEV_TOOL_NAMES)[number]
+
+export const isDevTool = (name: string): name is DevTool => (DEV_TOOL_NAMES as readonly string[]).includes(name)
+
+/** Die Kennung einer Ansicht: `dv-` und eine kurze Zahl je Lauf der App. */
+const VIEW_ID = /^dv-\d{1,9}$/
+export const devViewId = (counter: number): string => `dv-${counter}`
+
+const sessionId = v.optional(v.pipe(v.string(), v.maxLength(200)))
+const prototype = v.pipe(
+  v.string(),
+  v.check((value) => isStudioId('pr', value))
+)
+
+export const devInputSchemas = {
+  open_dev_browser: v.strictObject({ sessionId, prototype: v.optional(prototype) }),
+  dev_status: v.strictObject({ sessionId }),
+  dev_close: v.strictObject({ sessionId, view: v.optional(v.pipe(v.string(), v.regex(VIEW_ID))) })
+} satisfies Record<DevTool, v.GenericSchema>
+export type DevInput<T extends DevTool> = v.InferOutput<(typeof devInputSchemas)[T]>
+
+const own = {
+  sessionId: { type: 'string', description: 'Your own session ID, if you know it. Only compared, never trusted.' }
+}
+
+/** Die Werkzeuge für `tools/list`, von Hand wie `devInputSchemas`. */
+export const devToolList = [
+  {
+    name: 'open_dev_browser',
+    description:
+      'Opens the Minimap prototype assigned to your session in the dev browser, or brings back the view it already has. No URL or path: with several assigned prototypes, name one by its ID (pr-…). Opening grants no check access; the user chooses that.',
+    inputSchema: {
+      type: 'object',
+      properties: { ...own, prototype: { type: 'string', description: 'The prototype ID (pr-…) to open.' } },
+      additionalProperties: false
+    }
+  },
+  {
+    name: 'dev_status',
+    description: 'Lists your open dev browser views: view ID, prototype, check scope and deadline.',
+    inputSchema: { type: 'object', properties: own, additionalProperties: false }
+  },
+  {
+    name: 'dev_close',
+    description:
+      'Ends your access to the dev browser: your check access ends, the user keeps their own view. Without view, all of yours.',
+    inputSchema: {
+      type: 'object',
+      properties: { ...own, view: { type: 'string', description: 'The view ID (dv-…) from open_dev_browser.' } },
+      additionalProperties: false
+    }
+  }
+] as const
+
+/**
+ * Eine Ansicht, wie `open_dev_browser` und `dev_status` sie nennen: Kennung, Prototyp, Umfang der Prüffreigabe
+ * (`none` ohne aktive) und ihre Frist (ISO), sonst nichts.
+ */
+export interface DevView {
+  view: string
+  prototype: string
+  scope: CheckScope | 'none'
+  expiresAt?: string | undefined
+}
+
+/** Der Dev-Browser je Anbieter: dieselbe Fähigkeit „MCP“ wie der Prüftab (N15), mit demselben Grund. */
+export const devBrowserCapability = checkCapability

@@ -295,7 +295,11 @@ export const studio = {
       'approval-expired': 'Freigabe abgelaufen',
       'approval-revoked': 'Freigabe beendet',
       'outside-scope': 'braucht „Lesen und testen“',
-      'no-check-tab': 'kein Prüftab offen'
+      'no-check-tab': 'kein Prüftab offen',
+      'no-prototype': 'kein Prototyp der Session',
+      'ambiguous-prototype': 'mehrere Prototypen, keiner gewählt',
+      'no-window': 'kein Fenster der Umgebung offen',
+      'draft-open': 'Entwurf im Studio offen'
     } satisfies Record<StudioRefusal, string>,
     missingFile: 'Datei nicht gefunden',
     state: { waiting: 'Wartet', sent: 'Gesendet', held: 'Zurückgehalten', discarded: 'Verworfen' },
