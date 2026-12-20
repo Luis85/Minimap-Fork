@@ -41,7 +41,7 @@ function taskCount(entry: Entry) {
     <button
       v-if="!templates"
       class="button quiet more"
-      :aria-label="l.more + ' · ' + entry.name"
+      :aria-label="l.more + ' · ' + entry.name + (entry.version ? ' · ' + entry.version : '')"
       :title="l.more"
       @click="$emit('menu', entry.file)"
     >
