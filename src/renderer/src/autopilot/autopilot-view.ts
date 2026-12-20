@@ -273,6 +273,14 @@ function assignedRows(
   return rows
 }
 
+const OPEN_STATUSES = ['running', 'needs-you', 'deciding'] as const
+
+/** Der Status der Session, solange sie arbeitet, sonst das Ergebnis des Laufs; `undefined`, wenn er nicht arbeitet. */
+function workingStatus(session: Session | undefined, result: RunOutcome) {
+  const status = session?.status === 'running' || session?.status === 'needs-you' ? session.status : result
+  return OPEN_STATUSES.find((open) => open === status)
+}
+
 /**
  * In Arbeit: die offenen Läufe (*läuft*, *braucht dich*, *wartet auf Entscheidung*) mit dem Status ihrer
  * Session, dazu die Tickets, deren Start gerade läuft; *braucht dich* zuerst.
@@ -288,8 +296,8 @@ function workingRows(
   const open = view.runs.filter((run) => run.end === undefined && !skip.has(run.ticket))
   const rows: WorkingRow[] = open.flatMap((run) => {
     const session = run.sessionId === undefined ? undefined : find(run.sessionId)
-    const status = session?.status === 'running' || session?.status === 'needs-you' ? session.status : run.result
-    if (status !== 'running' && status !== 'needs-you' && status !== 'deciding') return []
+    const status = workingStatus(session, run.result)
+    if (!status) return []
     const label = ticketLabel(run.ticket, tickets, run.title)
     const fresh = now !== undefined && now - run.start < FRESH_MS
     return [{ label, status, worktree: run.worktree, session, fresh }]
