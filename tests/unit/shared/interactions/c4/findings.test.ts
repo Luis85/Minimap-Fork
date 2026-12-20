@@ -46,8 +46,22 @@ describe('Hinweise mit stabilen IDs', () => {
       id: 'relation_cycle.back',
       kind: 'relation_cycle',
       target: 'back',
-      relations: ['hands', 'back']
+      relations: ['back', 'hands']
     })
+  })
+
+  it('ein Zyklus hat dieselbe ID, gleich wo die Suche ihn betritt', () => {
+    const model: C4Model = structuredClone(exampleModel())
+    model.relations.push({ id: 'back', from: 'cli', to: 'mini', label: 'gibt zurück', protocol: 'stdio' })
+    const reversed: C4Model = {
+      ...model,
+      elements: [...model.elements].reverse(),
+      relations: [...model.relations].reverse()
+    }
+    const cycles = (one: C4Model) =>
+      c4Findings(one, c4Evidence(one, undefined)).filter((finding) => finding.kind === 'relation_cycle')
+    expect(cycles(reversed)).toEqual(cycles(model))
+    expect(cycles(model)).toHaveLength(1)
   })
 
   it('IDs hängen an Element- und Beziehungs-IDs, nicht an der Reihenfolge', () => {

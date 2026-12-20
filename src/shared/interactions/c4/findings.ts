@@ -4,7 +4,7 @@
  * Elementen, unklaren Aktionen und fehlender Evidenz“). Rein; ein Modell mit Hinweisen bleibt gültig.
  *
  * Jeder Hinweis trägt eine stabile ID `<art>.<ziel>`: Ziel ist die ID des Elements, der Beziehung oder der Sicht, bei
- * einem Zyklus die Beziehung, die ihn schließt. Die ID hängt so nie an einer Reihenfolge, und derselbe Befund hat in
+ * einem Zyklus seine kleinste Beziehungs-ID. Die ID hängt so nie an einer Reihenfolge, und derselbe Befund hat in
  * jeder Fassung mit denselben IDs dieselbe ID. Nur diese IDs gehen mit einem Auftrag hinaus (`order.ts`).
  *
  * Belegbefunde kommen aus `evidence.ts`: fehlend und veraltet getrennt, ein ungeprüfter Pfad ist kein Fehler des
@@ -30,7 +30,7 @@ export type C4FindingKind = (typeof C4_FINDING_KINDS)[number]
 export interface C4Finding {
   id: string
   kind: C4FindingKind
-  /** Element, Beziehung oder Sicht; beim Zyklus die schließende Beziehung. */
+  /** Element, Beziehung oder Sicht; beim Zyklus seine kleinste Beziehungs-ID. */
   target: string
   /** Nur beim Zyklus: die Beziehungen in Laufrichtung. */
   relations?: string[]
@@ -75,14 +75,27 @@ function relationFindings(model: C4Model): C4Finding[] {
   ])
 }
 
+/**
+ * Je Zyklus ein Hinweis, benannt nach seiner kleinsten Beziehungs-ID und mit ihr beginnend: Wo die Suche den Kreis
+ * betritt, hängt an der Reihenfolge im Modell, die ID nicht. Derselbe Kreis über zwei Rückkanten zählt einmal.
+ */
+function cycleFindings(model: C4Model): C4Finding[] {
+  const found = new Map<string, C4Finding>()
+  for (const { relations } of c4Hints(model)) {
+    const smallest = [...relations].sort()[0]
+    if (smallest === undefined) continue
+    const start = relations.indexOf(smallest)
+    const rotated = [...relations.slice(start), ...relations.slice(0, start)]
+    const one = { ...finding('relation_cycle', smallest), relations: rotated }
+    if (!found.has(one.id)) found.set(one.id, one)
+  }
+  return [...found.values()]
+}
+
 /** Alle Hinweise: je Element, je Beziehung, je Sicht, dann die Zyklen. */
 export function c4Findings(model: C4Model, evidence: C4Evidence): C4Finding[] {
   const views = model.views
     .filter((view) => view.members.length > LARGE_VIEW)
     .map((view) => finding('large_view', view.id))
-  const cycles = c4Hints(model).flatMap(({ relations }) => {
-    const closing = relations.at(-1)
-    return closing === undefined ? [] : [{ ...finding('relation_cycle', closing), relations }]
-  })
-  return [...elementFindings(model, evidence), ...relationFindings(model), ...views, ...cycles]
+  return [...elementFindings(model, evidence), ...relationFindings(model), ...views, ...cycleFindings(model)]
 }

@@ -19,6 +19,7 @@ import style from '@fixtures/agent-driven-interactions/quick/style.json'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createDocs, createStoredController, type StoredController } from '@src/main/interaction-mcp'
 import { C4_INPUT_RULES } from '@src/shared/interactions/quick/architecture'
+import type { C4Rule } from '@src/shared/interactions/c4/model'
 import { frameItemOf, type FrameItem } from '@src/shared/interactions/frame'
 import { eventIdFrom, interactionIdFrom } from '@src/shared/interactions/ids'
 import { QUICK_TYPE_NAMES, type QuickTypeName } from '@src/shared/interactions/quick'
@@ -55,15 +56,18 @@ interface Row {
   name: string
   content: unknown
   path: string
+  rule: string
 }
 
-// Die Fehlerfälle von architecture stehen als Änderungen am C4-Beispiel in seiner Fixture (Ticket 49).
+// Die Fehlerfälle von architecture stehen als Änderungen am C4-Beispiel in seiner Fixture (Ticket 49); der Agent
+// bekommt die C4-Regel als Korrekturregel des Kurzformats (`C4_INPUT_RULES`).
 const architectureRows: Row[] = invalidCases
   .filter((row) => row.rule !== 'form' && row.rule !== 'too_large')
   .map((row) => {
     const model: Record<string, unknown> = structuredClone(c4.model)
     for (const change of row.change) applyChange(model, change)
-    return { name: row.name, content: { type: 'architecture', ...model }, path: `/content${row.path}` }
+    const rule = C4_INPUT_RULES[row.rule as C4Rule]
+    return { name: row.name, content: { type: 'architecture', ...model }, path: `/content${row.path}`, rule }
   })
 
 /** Die 13 Basistypen mit ihren abgewiesenen Inhalten. */
@@ -89,7 +93,7 @@ const INFORMATIONAL: readonly string[] = ['quiz', 'report', 'architecture']
 const rowsOf = (list: readonly unknown[]): Row[] =>
   list.flatMap((row) =>
     isRecord(row) && isRecord(row['content'])
-      ? [{ name: String(row['name']), content: row['content'], path: String(row['path']) }]
+      ? [{ name: String(row['name']), content: row['content'], path: String(row['path']), rule: String(row['rule']) }]
       : []
   )
 
@@ -114,7 +118,6 @@ describe('Die 13 Basistypen gegen get_docs, Chat und Terminal-Link', () => {
   it('nennt genau die 13 registrierten Basistypen', () => {
     expect(BASE_TYPES).toHaveLength(13)
     for (const type of BASE_TYPES) expect(QUICK_TYPE_NAMES).toContain(type)
-    expect(Object.keys(C4_INPUT_RULES).length).toBeGreaterThan(0)
   })
 
   it.each(BASE_TYPES)('%s: get_docs nennt Beispiel und Fehler', async (type) => {
@@ -158,7 +161,7 @@ describe('Die 13 Basistypen gegen get_docs, Chat und Terminal-Link', () => {
         const refused = await agent.call('create_interaction', { requestKey: `k${index}`, content: row.content })
         expect(refused, row.name).toMatchObject({
           isError: true,
-          structured: { reason: 'invalid_input', path: row.path, rule: expect.any(String), docs: `quick/${type}` }
+          structured: { reason: 'invalid_input', path: row.path, rule: row.rule, docs: `quick/${type}` }
         })
       }
       expect((await agent.call('list_interactions')).structured['interactions']).toEqual([])
