@@ -15,6 +15,7 @@ import { interactionQuizPool } from './interaction-quiz-pool'
 import { interactionCompare } from './interaction-compare'
 import { interactionReport } from './interaction-report'
 import { interactionFailure } from './interaction-failure'
+import { interactionAdr } from './interaction-adr'
 import { interactionReview } from './interaction-review'
 import { interactionStyle } from './interaction-style'
 import { interactionGrilling } from './interaction-grilling'
@@ -123,6 +124,7 @@ export const interactions: InteractionMessages = {
   quizPool: interactionQuizPool,
   report: interactionReport,
   failure: interactionFailure,
+  adr: interactionAdr,
   /** Der Eintrag im Kopf einer Terminal-Session nach der Art der Interaktion (Ticket 34). */
   terminalEntry: { decision: 'Decision', quiz: 'Quiz', report: 'Report', overview: 'Overview' },
   stopPage: 'Stop page',
@@ -149,7 +151,8 @@ export const interactions: InteractionMessages = {
     database: 'Data model',
     failure: 'Failure simulation',
     impact: 'Change impact',
-    access: 'Permissions'
+    access: 'Permissions',
+    adr: 'Architecture decision'
   },
   recommended: 'Recommended',
   /** Datenknoten im Compose-Baum (agent-driven-interactions/37): Stelle öffnen und Kommentar mit Anker. */
@@ -200,6 +203,9 @@ export const interactions: InteractionMessages = {
     open: 'Open',
     next: 'Next step',
     owner: 'Owner',
+    optionId: 'Decision',
+    reason: 'Reason',
+    revisit: 'Revisit',
     picked: (count, total) => `${count} of ${total} selected`
   }
 }

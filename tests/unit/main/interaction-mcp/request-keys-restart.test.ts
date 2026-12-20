@@ -105,7 +105,8 @@ describe('get_capabilities', () => {
           'database',
           'failure',
           'impact',
-          'access'
+          'access',
+          'adr'
         ]
       }
     })

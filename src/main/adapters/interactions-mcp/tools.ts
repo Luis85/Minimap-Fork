@@ -33,7 +33,8 @@ const TYPE_LINES = {
   database: 'preview a new column in a target table with optional columns and keys, runs no SQL',
   failure: 'explore retry timing, synthetic',
   impact: 'pick test areas after a change',
-  access: 'propose permissions per role, grants nothing'
+  access: 'propose permissions per role, grants nothing',
+  adr: 'record an architecture decision with drawbacks and reason, writes no file'
 } as const satisfies Record<QuickTypeName, string>
 
 function createDescription(): string {

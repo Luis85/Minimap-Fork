@@ -19,6 +19,7 @@ import {
   type GrillingOp
 } from '../../../shared/interactions/quick/grilling-round'
 import { stylePreviewOf } from './style-view'
+import { adrPreviewOf, isAdrBlock } from './adr-view'
 import { blockPayloadOf } from '../../../shared/interactions/quick/tree-payload'
 import { accessCountsWord } from './access-matrix-view'
 import { policyWord } from './api-view'
@@ -118,6 +119,8 @@ export function composePreviewOf(
   values = item.values
 ): string | undefined {
   if (item.style) return stylePreviewOf(item.style, words, values)
+  // Ticket 53: Variante mit Nachteil, Begründung, Wiedervorlage und Modellstand.
+  if (isAdrBlock(item)) return adrPreviewOf(item, words, values)
   if (!item.compose || !values) return undefined
   const parts = leavesOf(item.compose).flatMap((leaf) => {
     const value = values[leaf.id]

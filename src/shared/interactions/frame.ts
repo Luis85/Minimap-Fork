@@ -24,6 +24,7 @@ import { answersInValues } from './quick/quick-type'
 import type { GrillingAnswer, GrillingDraft } from './quick/grilling-round'
 import type { GrillingFrame } from './quick/grilling-steps'
 import type { ReportFrame } from './quick/report'
+import type { AdrFrame } from './quick/adr'
 import type { StyleFrame } from './quick/style'
 import type { Annotation } from './annotations'
 import type { InteractionEventId } from './ids'
@@ -66,6 +67,8 @@ export interface FrameItem {
   round?: GrillingDraft
   /** Befunde, Belege und Prüfungen eines Berichts (Ticket 30); nur zum Lesen, ohne Antwort. */
   report?: ReportFrame
+  /** Modellstand und ADR-Datei einer Architekturentscheidung (Ticket 53); fehlt bei jedem anderen Baustein. */
+  adr?: AdrFrame
   sent?: SentAnswer
   /** Die Beschriftung der Hauptaktion, die der Agent vorschlägt (Q54); ohne: die der App. */
   mainAction?: string
@@ -154,6 +157,7 @@ export function frameItemOf(interaction: Interaction, draft?: string, local: Loc
     ...(shown.quiz && { quiz: shown.quiz }),
     ...(shown.grilling && { grilling: shown.grilling }),
     ...(shown.report && { report: shown.report }),
+    ...(shown.adr && { adr: shown.adr }),
     ...(draft !== undefined && { draft }),
     ...(sent && { sent }),
     ...(interaction.mainAction !== undefined && { mainAction: interaction.mainAction }),

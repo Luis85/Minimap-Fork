@@ -9,6 +9,7 @@ import type { Component } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import type { QuickTypeName } from '../../../../shared/interactions/quick/index'
 import AccessBlock from './AccessBlock.vue'
+import AdrBlock from './AdrBlock.vue'
 import ApiBlock from './ApiBlock.vue'
 import ArchitectureBlock from './ArchitectureBlock.vue'
 import BatchBlock from './BatchBlock.vue'
@@ -51,7 +52,9 @@ const blocks = {
   // Ticket 58: Ausgangspunkt, Abhängigkeiten im C4-Layout und erreichbare Prüfbereiche.
   impact: ImpactBlock,
   // Ticket 57: Rechtevorschläge als Matrix mit Begründung, nur Planung.
-  access: AccessBlock
+  access: AccessBlock,
+  // Ticket 53: Varianten mit Nachteil, Begründung und Wiedervorlage, Modellstand und Übernahme in die ADR-Datei.
+  adr: AdrBlock
 } satisfies Record<QuickTypeName, Component>
 </script>
 

@@ -85,6 +85,12 @@ export const COMPONENT_DOCS = {
     intent:
       'Propose permissions without granting them: roles and resources (1 to 50 each, unique ids; the full answer must fit into one event, about 30 × 30 cells with short ids), one level per role and resource, default none. Any level above none needs a reason. Changes no real permission and no provider configuration.',
     returns: '{grants:[{roleId,resourceId,access:"none"|"read"|"write"}] (every cell once, role by role),reason}'
+  },
+  adr: {
+    intent:
+      'Record an architecture decision: subject and at least two options, each with its drawback (cost); the user picks one, gives a reason and optionally when to revisit it. Optional model {interactionId,version,revision} names the architecture page and C4 revision the decision rests on; the frame shows it and an adoption is refused once that page has a newer version. Optional document {path} (adr/*.md) is where the user may adopt the draft after a diff preview; the answer writes no file and you get no write access.',
+    returns:
+      '{optionId,reason,revisit} with the chosen id (not its position), a reason with visible text, revisit "" when not given'
   }
 } as const satisfies Record<QuickTypeName, ComponentDoc>
 

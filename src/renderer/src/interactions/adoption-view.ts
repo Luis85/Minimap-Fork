@@ -59,13 +59,21 @@ export function summarySectionsOf(
   }))
 }
 
-/** Was eine Übernahme gerade aufhält: ein Grund des Vertrags oder die geänderte Datei. */
-export type AdoptionProblem = InteractionRefusalReason | 'changed'
+/**
+ * Was eine Übernahme gerade aufhält: ein Grund des Vertrags, die geänderte Datei oder ein Modell, das seit der
+ * Entscheidung eine neuere Fassung hat (Ticket 53).
+ */
+export type AdoptionProblem = InteractionRefusalReason | 'changed' | 'model'
+
+/** Das Problem zu einem abgewiesenen Aufruf: ein veralteter Modellstand (`conflict` an `/model`) eigens. */
+export const adoptionProblemOf = (refused: { reason: InteractionRefusalReason; path?: string }): AdoptionProblem =>
+  refused.reason === 'conflict' && refused.path === '/model' ? 'model' : refused.reason
 
 /** Das Wort zu einem Problem der Übernahme; ein Grund ohne eigenes Wort heißt allgemein „nicht möglich“. */
 export function adoptionProblemWord(problem: AdoptionProblem, words: InteractionMessages): string {
   const failed = words.adoption.failed
   if (problem === 'changed') return words.adoption.changed
+  if (problem === 'model') return words.adr.modelChanged
   if (problem === 'unauthorized' || problem === 'unsupported' || problem === 'unavailable' || problem === 'conflict')
     return failed[problem]
   return failed.other

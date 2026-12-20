@@ -267,5 +267,14 @@
       { "name": "51 Ressourcen", "grow": { "/content/resources": 51 }, "path": "/content/resources", "rule": "too_many" },
       { "name": "zu viele Zellen", "grow": { "/content/roles": 50, "/content/resources": 50 }, "path": "/content", "rule": "too_many" }
     ]
+  },
+  "adr": {
+    "invalidAnswers": [
+      { "name": "keine Alternative", "omit": ["optionId"], "path": "/payload/optionId", "rule": "required" },
+      { "name": "fremde Alternative", "set": { "optionId": "rewrite" }, "path": "/payload/optionId", "rule": "invalid_value" },
+      { "name": "ohne Begründung", "omit": ["reason"], "path": "/payload/reason", "rule": "required" },
+      { "name": "Begründung nur aus Leerraum", "set": { "reason": " \n " }, "path": "/payload/reason", "rule": "invalid_value" },
+      { "name": "Modell in der Antwort", "set": { "model": "i1" }, "path": "/payload/model", "rule": "unknown_field" }
+    ]
   }
 }

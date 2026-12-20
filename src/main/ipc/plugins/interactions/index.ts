@@ -92,7 +92,10 @@ function provideInteractions(parts: InteractionParts, { own }: PluginScope) {
   const adoption = createDocumentAdoption({
     files: parts.files,
     words: () => messages().interactions.adoption.record,
-    reportWords: () => messages().interactions.report.record
+    reportWords: () => messages().interactions.report.record,
+    // Ticket 53: ADR-Entwurf gegen den Modellstand der Architekturseite, je Vorschau und Schreiben gelesen.
+    adrWords: () => messages().interactions.adr.record,
+    interactionOf: (id) => core.controller.book().interactions[id]
   })
   // Versionshistorie (Ticket 17): Liste und Vergleich lesen, Wiederherstellen schreibt über den Controller.
   const history = createVersionHistory(core.controller)
