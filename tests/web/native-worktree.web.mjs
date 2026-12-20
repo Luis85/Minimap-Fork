@@ -6,11 +6,7 @@ for (const provider of ['claude', 'codex']) {
     // Die Seite zeigt einen Abschnitt (app-rahmen/84): Anbieter über die Gliederung.
     await page.locator('#sidebar-panel-settings button[data-group="providers"]').click()
     const settings = page.locator('.settings-page[data-section="providers"]')
-    await settings
-      .getByRole('combobox', { name: 'Für alle Ordner', exact: true })
-      .selectOption({ label: 'Codex · Chat' })
-    await settings.locator('button.save').click()
-    await expect(settings.locator('.saved')).toBeVisible()
+    await settings.locator('[data-setting="default-provider"] select').selectOption({ label: 'Codex · Chat' })
     await page.locator('.history-back').click()
     await page.locator('button.new-session').first().click()
     const modal = page.locator('.new-session-dialog')
