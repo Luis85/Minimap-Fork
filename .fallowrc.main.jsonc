@@ -53,7 +53,12 @@
         "publicFiles": ["src/main/environment/index.ts"]
       },
       { "name": "explorer", "patterns": ["src/main/explorer/**"], "publicFiles": ["src/main/explorer/index.ts"] },
-      { "name": "git", "patterns": ["src/main/git/**"], "publicFiles": ["src/main/git/index.ts"] },
+      // `port-commands.ts` auch einzeln: Die stdio-Inbox bündelt nur ihn, nicht den ganzen Einstieg (architecture/134).
+      {
+        "name": "git",
+        "patterns": ["src/main/git/**"],
+        "publicFiles": ["src/main/git/index.ts", "src/main/git/port-commands.ts"]
+      },
       // Die rohen Git-Ports (architecture/134): Nur `src/main/git` und die Erweiterung Git importieren sie; die Adapter
       // und die übrigen Ports haben hier keine Zone und regelt .fallowrc.jsonc.
       { "name": "git-ports", "patterns": ["src/main/ports/git-cli.ts", "src/main/ports/git-write.ts"] },

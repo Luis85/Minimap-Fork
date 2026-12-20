@@ -166,7 +166,10 @@
       // Die feste Erweiterung Git (architecture/130, 134): ihre eine Zusammenbau-Datei, die der Zusammenbau der App
       // kennt (`createGit`), und ihr Haupt-Teil. Nur sie importieren `src/main/git` und die rohen Git-Ports. Eine
       // eigene Zone statt der entdeckten `core-plugin-main/git`, damit die Regeln auch im Stand ohne den Ordner gelten.
-      { "name": "git-service", "patterns": ["src/main/ipc/plugins/git/service.ts"] },
+      {
+        "name": "git-service",
+        "patterns": ["src/main/ipc/plugins/git/service.ts", "src/main/ipc/plugins/git/standalone-inbox.ts"]
+      },
       { "name": "git-plugin-main", "patterns": ["src/main/ipc/plugins/git/**"] },
       // Haupt-Teile der Kern-Erweiterungen (siehe oben) und der Host, der sie startet, mit der Liste `mainPlugins`.
       {

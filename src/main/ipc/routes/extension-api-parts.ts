@@ -51,7 +51,7 @@ export function extensionApiParts(parts: Parts): ExtensionApiParts {
       const lists = await readTemplateLists(files, environment, localTemplates(parts))
       return mergeTemplates(lists.repo, lists.local)
     },
-    git: parts.git.checkout,
+    git: { state: (environment, checkout) => parts.git.checkout.state(environment, checkout) },
     commands: parts.commands,
     appData,
     log: parts.log

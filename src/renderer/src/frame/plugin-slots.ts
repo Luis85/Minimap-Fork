@@ -41,7 +41,7 @@ export interface RightBar {
  * Git-Leiste, die Remote-Branches, dazu die Änderungen eines Tickets in seiner Prüfung). `LayoutPane.vue` und die
  * Prüfung eines Tickets importieren diese Komponenten nicht selbst.
  */
-export type PluginPaneKind = 'worktreeReview' | 'gitDiff' | 'gitRemote' | 'ticketChanges'
+type PluginPaneKind = 'worktreeReview' | 'gitDiff' | 'gitRemote' | 'ticketChanges'
 export type PluginPanes = Readonly<Partial<Record<PluginPaneKind, object>>>
 
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */

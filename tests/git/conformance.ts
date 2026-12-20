@@ -10,8 +10,8 @@ import { absolutePath } from '../../src/shared/brands'
 import type { Git } from '../../src/main/ports/git'
 
 /** Ein voller Hash, wie `rev-parse HEAD` ihn nennt. */
-export const HEAD = 'a'.repeat(40)
-export const REPO = '/repo'
+const HEAD = 'a'.repeat(40)
+const REPO = '/repo'
 
 /** Die Lage eines Repositorys, aus der eine Umsetzung ihren Port baut. */
 export interface GitScene {

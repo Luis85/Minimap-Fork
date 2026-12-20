@@ -9,7 +9,6 @@ import { useMessages } from '../../composables/use-i18n'
 import type { ExtraChange } from '../../../../shared/workflow/extra-changes'
 import ReviewCoverage from './ReviewCoverage.vue'
 import { useReviewOverview } from '../../composables/use-review-overview'
-import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import QuickUndo from './QuickUndo.vue'
 import GuidedReview from './GuidedReview.vue'
 import RecheckPanel from './RecheckPanel.vue'
@@ -41,7 +40,7 @@ const t = useMessages()
 const words = computed(() => t.value.workflow.review)
 const tab = ref<'overview' | 'changes' | 'notes' | 'runbook'>('overview')
 const state = useReviewOverview(props, () => tab.value === 'notes')
-const { changes, model, notes, extras, repeats, guide, recheck } = state
+const { changes, model, notes, extras, repeats, guide, recheck, changesView } = state
 function detail() {
   guide.leave()
   tab.value = 'overview'
@@ -56,8 +55,6 @@ const comparing = ref(false)
 const head = computed(() => changes.details?.head ?? null)
 const counts = computed(() => model.value.decision.counts)
 const guideStore = useGuideStore()
-/** Die Änderungen des Tickets zeigt die Erweiterung Git (architecture/134). */
-const pluginSlots = usePluginSlotsStore()
 watch(
   counts,
   ({ verified }, _, cleanup) => {
@@ -235,8 +232,8 @@ function focusCriterion(index: number | undefined) {
           {{ t.workflow.extraChanges.back }}
         </button>
         <component
-          :is="pluginSlots.panes.ticketChanges"
-          v-if="pluginSlots.panes.ticketChanges"
+          :is="changesView"
+          v-if="changesView"
           :ticket="ticket"
           :changes="changes"
           :notes="notes"

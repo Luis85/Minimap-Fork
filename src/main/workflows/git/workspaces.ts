@@ -93,7 +93,7 @@ async function verified(parts: Sources, root: AbsolutePath, entry: Checkout) {
 }
 
 export function workspaces(parts: Sources) {
-  const { data, git } = parts
+  const { data } = parts
   const slot = (input: Context) => parts.hash(JSON.stringify([input.environment, input.run.runId, scope(input)]))
   async function owned(input: Context, cwd: AbsolutePath) {
     const found = read(data)?.[slot(input)]
@@ -102,7 +102,7 @@ export function workspaces(parts: Sources) {
 
   async function allocate(input: Context, key: string) {
     const root = input.environment
-    const base = input.run.review?.head ?? text(await git.head(root))
+    const base = input.run.review?.head ?? text(await parts.git.head(root))
     if (!base || !/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(base)) return unavailable
     if (input.signal?.aborted || (input.stillAllowed && !(await input.stillAllowed()))) return changed
     if (!save(data, key, null)) return changed
@@ -117,7 +117,7 @@ export function workspaces(parts: Sources) {
   async function isolated(input: Context) {
     const { environment, node } = input
     const action = gitAction(node)
-    if (!(await safe(git, environment))) return unavailable
+    if (!(await safe(parts.git, environment))) return unavailable
     const key = slot(input)
     const slots = read(data)
     if (!slots || slots[key] === null) return unavailable
@@ -129,7 +129,7 @@ export function workspaces(parts: Sources) {
   }
 
   async function cleanRevision(environment: AbsolutePath, head: string) {
-    const status = output(await git.status(environment))
+    const status = output(await parts.git.status(environment))
     if (status === undefined) return false
     const current = uncommittedOf(status)
     return current?.head === head && !current.files.length

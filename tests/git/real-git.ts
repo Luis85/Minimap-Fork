@@ -27,7 +27,7 @@ function rawDiff(paths: readonly string[]): string {
 }
 
 /** Die Antworten von `git` zu einer Lage; ohne `git` fehlt jeder Befehl. */
-export function cliOf(scene: GitScene) {
+function cliOf(scene: GitScene) {
   if (scene.installed === false) return fakeGitCli()
   const { head, branch, changed } = scene
   return fakeGitCli({

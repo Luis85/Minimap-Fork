@@ -16,7 +16,7 @@ import { nodeGitFiles as gitFiles } from '../adapters/node-files/git-files'
 import { platform } from '../adapters/platform'
 import { serveInbox } from '../adapters/inbox-stdio/transport'
 import { readLaunch, standaloneGit } from '../adapters/inbox-stdio/launch'
-import { standaloneGitInbox } from '../ipc/plugins/git/service'
+import { standaloneGitInbox } from '../ipc/plugins/git/standalone-inbox'
 
 export async function runInboxStdio(): Promise<boolean> {
   const launch = await readLaunch(platform.id)

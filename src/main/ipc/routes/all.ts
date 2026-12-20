@@ -361,9 +361,16 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeWorkflowImport(router, parts),
       routeWorkflow(router, {
         returnSources: {
-          git: parts.git.workflow,
-          trees: reviewTreesOf(parts.git),
-          review: parts.git.review,
+          // Der Port `Git` erst bei der Frage gelesen, wie jede Abhängigkeit der Routen (architecture/134).
+          get git() {
+            return parts.git.workflow
+          },
+          get trees() {
+            return reviewTreesOf(parts.git)
+          },
+          get review() {
+            return parts.git.review
+          },
           sessions: (root) => list.environmentSessions(root),
           // Die Inbox ist eine Erweiterung: Ihre Gespräche kommen aus dem Behälter, abgeschaltet keine (erweiterungen/18).
           inbox: { current: (root) => parts.contributions?.reviewInbox()?.current(root) }

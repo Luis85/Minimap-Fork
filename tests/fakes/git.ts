@@ -15,7 +15,7 @@ const answer = <T>(value: T | null | undefined): GitResult<T> =>
   value === undefined ? missing : value === null ? exit : { value }
 
 /** Leere Worktrees: nichts gelistet, nichts angelegt. */
-export function emptyWorktrees(): GitWorktrees {
+function emptyWorktrees(): GitWorktrees {
   return {
     rootsOf: () => [],
     removedOf: () => [],

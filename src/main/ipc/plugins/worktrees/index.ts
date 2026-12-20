@@ -28,7 +28,11 @@ interface WorktreesParts {
 
 export const worktreesMain = defineMainPlugin(worktreesPlugin, {
   provides: (parts: WorktreesParts, _used, scope) =>
-    createWorktreeEvents(parts.worktrees, { files: parts.gitFiles, checkout: parts.git.checkout }, scope),
+    createWorktreeEvents(
+      parts.worktrees,
+      { files: parts.gitFiles, checkout: { idOfWorktree: (...args) => parts.git.checkout.idOfWorktree(...args) } },
+      scope
+    ),
   routes: (router, parts: WorktreesParts) => ({
     worktrees: routeWorktrees(router, {
       worktrees: parts.worktrees,

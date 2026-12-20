@@ -30,7 +30,7 @@ import type { AbsolutePath } from '../../../../shared/brands'
 import type { AppData } from '../../../ports/app-data'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
-import type { Git, GitInbox, GitWorktrees } from '../../../ports/git'
+import type { Git, GitWorktrees } from '../../../ports/git'
 import type { GitCli } from '../../../ports/git-cli'
 import type { GitFiles, PreparationFiles, WorktreeFiles } from '../../../ports/git-files'
 import type { HostPlatform } from '../../../ports/host-platform'
@@ -58,9 +58,6 @@ interface GitServiceParts extends GitAdapters {
   /** Wer in einem Ordner der Umgebung gerade arbeitet (ADR 0024); erst bei einer Anfrage gefragt. */
   occupied(root: AbsolutePath): Promise<(path: string, owner?: CheckoutWriter) => Occupancy>
 }
-
-/** Die Inbox ohne laufende App (`app/inbox-stdio.ts`): dieselbe Gruppe über ein eigenes `git`. */
-export const standaloneGitInbox = (cli: Pick<GitCli, 'trackedInbox' | 'listWorktrees'>): GitInbox => gitInbox(cli)
 
 type Occupied = GitServiceParts['occupied']
 

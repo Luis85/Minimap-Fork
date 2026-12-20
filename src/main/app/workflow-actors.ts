@@ -45,13 +45,16 @@ function localAuthority(parts: RouteDependencies): WorkflowAuthority {
 }
 
 function gitFor(parts: RouteDependencies, gitFiles: Pick<WorktreeFiles, 'realPath'>) {
-  const { git, worktrees, list, terminals } = parts
+  const { worktrees, list, terminals } = parts
   return createWorkflowGit({
-    git: git.workflow,
+    // Erst beim Schritt gelesen, wie jede Abhängigkeit der Routen.
+    get git() {
+      return parts.git.workflow
+    },
     data: parts.appData,
     hash: (text) => parts.files.hash.sha256OfText(text),
     async status(folder) {
-      const status = await git.checkout.status(folder)
+      const status = await parts.git.checkout.status(folder)
       return 'value' in status ? status.value : null
     },
     real: (path) => gitFiles.realPath(path),
