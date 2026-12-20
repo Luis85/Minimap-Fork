@@ -22,6 +22,15 @@ export type { SkillNote, SkillRefusal, SkillSource, SkillTarget, WorkflowSkill }
 export { skillPath } from './types'
 export { isSkillName, skillName } from './name'
 export {
+  checkSkill,
+  MAX_SKILL_LINES,
+  type SkillCheck,
+  type SkillCheckInput,
+  type SkillError,
+  type SkillHint,
+  type SkillLookup
+} from './check'
+export {
   assembleSkill,
   skillFingerprint,
   storedFingerprint,
