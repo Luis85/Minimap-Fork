@@ -93,7 +93,7 @@ interface GateCall {
 const failed = { reason: 'operation-failed' } as const
 
 /** Was das Tor in der App antwortet: wie `AgentApiAnswer`, aber nur mit Gründen des Katalogs. */
-export type GateAnswer<C extends OperationCatalog> =
+type GateAnswer<C extends OperationCatalog> =
   | Exclude<AgentApiAnswer, { reason: string }>
   | { reason: ReasonOf<C[number]> }
 
