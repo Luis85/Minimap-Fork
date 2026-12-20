@@ -94,7 +94,7 @@ function yaml(value, indent = '') {
     .join('')
 }
 
-const slug = String(pr.title).toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/^(.{0,48})(-.*)?$/, (m, cut, rest) => (m.length <= 48 ? m : cut))
+const slug = String(pr.title).toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/^(.{0,48})(-.*)?$/, (m, cut) => (m.length <= 48 ? m : cut))
 const folder = join(args.dir ?? '.', '.minimap', 'pull-requests')
 mkdirSync(folder, { recursive: true })
 const file = join(folder, `${pr.number}-${slug}.md`)
