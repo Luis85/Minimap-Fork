@@ -1,7 +1,7 @@
 ---
 references:
   - .scratch/app-rahmen/specs/tabs.md
-  - docs/adr/0033-tabs-im-hauptbereich.md
+  - docs/adr/0040-tabs-im-hauptbereich.md
 ---
 
 # 94: Ein Zuhause je Session und Datei über alle Tabs
@@ -12,7 +12,7 @@ references:
 
 **Blocked by:** 92
 
-**Status:** needs-info — wartet auf die Bestätigung von Entscheidung 3 (montiert lassen) im Plan
+**Status:** ready-for-agent
 
 ## Ausgangslage
 
@@ -26,10 +26,14 @@ Plan: Entscheidungen 3, 15, 17, Abschnitt „Zeichnen“, Risiko „Neuaufbau be
   - Prüfung: critical · E2E zählt Prozesse; Nutzer prüft in der echten App mit vier Terminal-Feldern in zwei Tabs · manual
 - [ ] Workspace → Tab mit Seite → zurück baut die Felder nicht neu auf (der Workspace blieb montiert, wie app-rahmen/43)
   - Prüfung: standard · Komponententest zählt Montagen · manual
-- [ ] Ein ungespeicherter Entwurf in Datei oder Canvas übersteht den Wechsel zwischen zwei Workspace-Tabs ohne Rückfrage und ist danach unverändert da; Vorschau- und Canvas-Slot folgen dem neuen Feld; erst Schließen des Tabs fragt
+- [ ] Ein ungespeicherter Entwurf in Datei oder Canvas übersteht den Wechsel zwischen zwei Workspace-Tabs ohne Rückfrage und ist danach unverändert da (je Pfad gehalten); Vorschau- und Canvas-Slot folgen dem neuen Feld; erst Schließen des Tabs fragt, einmal für alle seine ungespeicherten Dateien (Entscheidung 21)
   - Prüfung: critical · Store-Test der Wächter; Nutzer prüft mit einer geänderten Markdown-Datei und einer Canvas · manual
-- [ ] Die Dauer eines Wechsels zwischen zwei Workspace-Tabs mit je vier Terminal-Feldern ist gemessen und steht im Kommentar; der Nutzer legt danach die Grenze fest
+- [ ] Ein Wechsel zwischen zwei Workspace-Tabs mit je vier Terminal-Feldern zeichnet das erste Bild in unter 100 ms; der Messwert steht im Kommentar. Wird das verfehlt, bleiben die zwei zuletzt benutzten Workspace-Tabs montiert (Entscheidung 26)
   - Prüfung: critical · Messung in der echten App, Nutzer bestätigt den Eindruck · manual
+- [ ] Neue Session, neues Terminal, Cmd+P, „Daneben öffnen“ und Session aus einem Ticket landen nach Entscheidung 22: Workspace-Tab vorn → neues Feld dort; Seite oder loser Tab vorn → loser Tab; „Daneben öffnen“ im losen Tab macht ihn zum Workspace-Tab
+  - Prüfung: standard · Store-Test je Weg · manual
+- [ ] Ein Link in einem festen Tab mit Seite öffnet sein Ziel im losen Tab (Entscheidung 23)
+  - Prüfung: standard · Store-Test · manual
 - [ ] Mit zwei Fenstern desselben Ordners geht eine Session, die im anderen Fenster offen ist, dorthin (`showElsewhere`)
   - Prüfung: standard · E2E · manual
 - [ ] `npm run check:fast`, betroffene E2E und `npm run quality:change` grün; CI grün

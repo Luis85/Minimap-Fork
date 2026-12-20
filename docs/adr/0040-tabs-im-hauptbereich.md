@@ -8,7 +8,7 @@ Entschieden im Grilling vom 20. Dezember 2026 (Fragen 1 bis 19). Plan und Ticket
 
 - Über dem Hauptbereich steht eine Leiste mit Tabs. Ein Tab hält eine Ansicht des Hauptbereichs: einen Workspace oder eine Seite, auch eine Session oder Datei allein. Innerhalb eines Felds gibt es keine Tabs.
 - Workspace-Tabs bleiben, bis man sie schließt. Höchstens ein loser Tab nimmt auf, was Ribbon, Seitenleiste, Suche, Kacheln und Explorer öffnen, und ersetzt dabei seinen Inhalt; er tritt an die Stelle der Detailansicht.
-- Jede Session, Datei und Seite hat ein Zuhause über alle Tabs; erneutes Öffnen bringt ihren Tab nach vorn. Gezeichnet wird der vordere Tab; der zuletzt gezeigte Workspace-Tab bleibt hinter einer Seite montiert wie heute (zur Bestätigung offen, siehe Plan).
+- Jede Session, Datei und Seite hat ein Zuhause über alle Tabs; erneutes Öffnen bringt ihren Tab nach vorn. Gezeichnet wird der vordere Tab; der zuletzt gezeigte Workspace-Tab bleibt hinter einer Seite montiert wie heute. Ein Wechsel des Tabs fragt nie; Entwürfe bleiben je Pfad erhalten, erst Schließen fragt.
 - Tabs gehören zum Fenster des Ordners und werden je Ordner gemerkt; nach dem Neustart startet nichts von selbst.
 - Am Tab steht nur „braucht dich“, als Punkt und Wort. Kein neuer Zustand.
 - Mod+W schließt den Tab, beim letzten Tab das Fenster.
@@ -31,5 +31,5 @@ Entschieden im Grilling vom 20. Dezember 2026 (Fragen 1 bis 19). Plan und Ticket
 - `layouts.json` wird zu einem gemerkten Satz Tabs je Ordner; ein alter Eintrag liest sich als ein unbenannter Workspace-Tab.
 - „Aktuelle Anordnung“ ist kein eigener Eintrag mehr in Seitenleiste und Umschalter.
 - Ctrl+W bzw. Cmd+W verbirgt das Fenster nur noch, wenn ein Tab übrig ist (ADR 0025 bleibt sonst gültig).
-- Ctrl+Tab, Ctrl+PageUp/Down und Mod+1 bis 9 gehören der App und gehen nicht mehr an die CLI im Terminal.
+- Ctrl+Tab und Ctrl+PageUp/Down gehören der App und gehen nicht mehr an die CLI im Terminal; Ctrl+1 bis 9 und Ctrl+T nur außerhalb des Terminals.
 - DESIGN.md: Die Regel gegen Tab-Leisten bleibt; diese Leiste ist die eine begründete Ausnahme.

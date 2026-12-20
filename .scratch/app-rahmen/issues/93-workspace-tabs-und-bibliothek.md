@@ -1,7 +1,7 @@
 ---
 references:
   - .scratch/app-rahmen/specs/tabs.md
-  - docs/adr/0033-tabs-im-hauptbereich.md
+  - docs/adr/0040-tabs-im-hauptbereich.md
 ---
 
 # 93: Workspace-Tabs und Bibliothek
@@ -22,7 +22,7 @@ Plan: Entscheidung 6. Heute `stores/workspace-library.ts` (`select`, `capture`, 
 
 - [ ] Wahl eines gespeicherten Workspace öffnet ihn als Tab rechts neben dem aktiven oder bringt seinen Tab nach vorn; der Verlauf anderer Tabs bleibt
   - Prüfung: standard · Unit-Test der Bibliothek, E2E `31-workspace-ansichten` angepasst · manual
-- [ ] Mod+Alt+T und „Neuer Workspace-Tab“ öffnen einen leeren, unbenannten Workspace-Tab „Workspace n“ (kleinste freie Zahl)
+- [ ] „+“ (Neuer Workspace-Tab) öffnet einen leeren, unbenannten Workspace-Tab „Workspace n“ (kleinste freie Zahl)
   - Prüfung: standard · Unit-Test · manual
 - [ ] „Als Workspace speichern …“ (Kontextmenü des Tabs, Plus in der Kopfzeile) benennt den Tab und nimmt ihn in die Bibliothek; danach merkt er jede Änderung wie eine gespeicherte Ansicht
   - Prüfung: standard · Store-Test · manual

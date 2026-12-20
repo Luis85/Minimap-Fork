@@ -1,7 +1,7 @@
 ---
 references:
   - .scratch/app-rahmen/specs/tabs.md
-  - docs/adr/0033-tabs-im-hauptbereich.md
+  - docs/adr/0040-tabs-im-hauptbereich.md
 ---
 
 # 97: „braucht dich“ am Tab
@@ -22,7 +22,7 @@ Plan: Entscheidung 9; Regeln „The Word Beside the Colour“ in DESIGN.md, Ents
 
 - [ ] Ein Tab zählt die Sessions in seinen Feldern mit Status „braucht dich“ und zeigt Punkt und Wort; läuft, frei und beendet zeigen nichts
   - Prüfung: standard · Komponententest · studio
-- [ ] Unter 200 px Breite des Tabs (Vorschlag aus dem Clickdummy) stehen Punkt und Zahl; Name und Tooltip nennen das Wort; die Summe in der Titelzeile bleibt unverändert
+- [ ] Unter 200 px Breite des Tabs (Entscheidung 27) stehen Punkt und Zahl; Name und Tooltip nennen das Wort; die Summe in der Titelzeile bleibt unverändert
   - Prüfung: standard · Komponententest bei schmaler Breite · studio
 - [ ] Wird ein Tab im Hintergrund zu „braucht dich“, gibt es genau eine Ansage über eine `role=status`-Region (`polite`; mehrere Wechsel kurz hintereinander gebündelt); der vordere Tab sagt nichts
   - Prüfung: standard · Unit-Test der Bündelung · manual

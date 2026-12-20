@@ -391,7 +391,7 @@ _Avoid_: Hälfte (das frühere Modell mit höchstens zwei), Kachel (die steht im
 Die Ansicht im Hauptbereich, in der der Nutzer in einem oder mehreren Feldern mit Sessions und Dateien arbeitet. „Workspace“ über „Alle Sessions“ zeigt die Zahl der Felder und öffnet die aktuelle Anordnung. Aus der Session-Übersicht führt „Workspace öffnen“ zurück in den Workspace, sobald eine Anordnung gemerkt ist.
 
 **Tab** (_English_: tab):
-Ein Eintrag der Leiste über dem Hauptbereich (geplant, `.scratch/app-rahmen/specs/tabs.md`, ADR 0033). Ein Tab hält eine Ansicht des Hauptbereichs: einen Workspace mit seiner Anordnung oder eine Seite, auch eine Session oder Datei allein. Jede Session, Datei und Seite steht in höchstens einem Tab; erneutes Öffnen bringt ihren Tab nach vorn. Nur der vordere Tab wird gezeichnet. Tabs gehören zum Fenster des Ordners und werden je Ordner gemerkt. Am Tab steht nur „braucht dich“, als Punkt und Wort. Innerhalb eines Felds gibt es keine Tabs.
+Ein Eintrag der Leiste über dem Hauptbereich (geplant, `.scratch/app-rahmen/specs/tabs.md`, ADR 0040). Ein Tab hält eine Ansicht des Hauptbereichs: einen Workspace mit seiner Anordnung oder eine Seite, auch eine Session oder Datei allein. Jede Session, Datei und Seite steht in höchstens einem Tab; erneutes Öffnen bringt ihren Tab nach vorn. Gezeichnet wird der vordere Tab, dahinter bleibt der zuletzt gezeigte Workspace montiert. Tabs gehören zum Fenster des Ordners und werden je Ordner gemerkt. Am Tab steht nur „braucht dich“, als Punkt und Wort. Innerhalb eines Felds gibt es keine Tabs.
 _Avoid_: Reiter, Registerkarte, Ansicht (allein)
 
 **Workspace-Tab** (_English_: workspace tab):

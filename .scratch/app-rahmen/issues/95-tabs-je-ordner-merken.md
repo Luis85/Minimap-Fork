@@ -1,7 +1,7 @@
 ---
 references:
   - .scratch/app-rahmen/specs/tabs.md
-  - docs/adr/0033-tabs-im-hauptbereich.md
+  - docs/adr/0040-tabs-im-hauptbereich.md
 ---
 
 # 95: Tabs je Ordner merken
