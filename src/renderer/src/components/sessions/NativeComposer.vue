@@ -20,7 +20,7 @@ import NativeMailButtons from './NativeMailButtons.vue'
 import NativeReferencePicker from './NativeReferencePicker.vue'
 import NativeAttachmentNotices from './NativeAttachmentNotices.vue'
 import { imageFile } from '../../../../shared/sessions/native-context'
-import { composerKey, composerTexts } from '../../sessions/native-composer'
+import { composerKey, composerTexts, offersInteractions } from '../../sessions/native-composer'
 
 const props = defineProps<{
   mail?: NativeMail
@@ -75,6 +75,7 @@ const discardBlocked = computed(() => props.busy || draft.review?.state === 'pen
 const lockedReview = computed(() => !!draft.review && (discardBlocked.value || !!draft.review.commandId))
 const interruptDisabled = computed(() => props.busy || props.snapshot?.phase !== 'active' || !!props.snapshot.control)
 const skills = computed(() => props.capabilities?.features.skills === 'confirmed')
+const interactive = computed(() => offersInteractions(props.capabilities))
 /** Senden, Hinzufügen und Platzhalter, je nach Plan-Modus und Skills. */
 const texts = computed(() => composerTexts({ planning: !!draft.planning, skills: skills.value }, messages.value))
 const {
@@ -180,7 +181,7 @@ function leave(event: FocusEvent) {
       ><button v-if="allowed" type="button" class="button quiet" @click="address">
         <AtSign :size="14" />{{ labels.sessions }}
       </button>
-      <component :is="slots.nativeChat.composer" v-if="slots.nativeChat" :session-id="sessionId"
+      <component :is="slots.nativeChat.composer" v-if="slots.nativeChat && interactive" :session-id="sessionId"
     /></NativeReferencePicker>
     <p v-if="problem" role="alert">{{ t[problem] }}</p>
     <p v-else-if="imageWarning" role="alert">

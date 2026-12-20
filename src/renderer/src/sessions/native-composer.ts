@@ -1,4 +1,14 @@
 import type { Messages } from '../../../shared/i18n'
+import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
+
+/**
+ * Bietet der Anbieter dieser Session den Server `minimap-interactions` an (agent-driven-interactions/41)? Nur dann
+ * steht „Interaktiv darstellen …“ im Plus-Menü; ohne die Fähigkeit wäre die Bitte an den Agenten wirkungslos.
+ */
+export function offersInteractions(capabilities: NativeCapabilities | undefined): boolean {
+  const support = capabilities?.features.interactions
+  return support === 'confirmed' || support === 'unconfirmed'
+}
 
 /**
  * Die Beschriftungen der Eingabe einer nativen Session (aus NativeComposer.vue gezogen,
