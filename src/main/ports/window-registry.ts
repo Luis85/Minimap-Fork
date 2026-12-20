@@ -54,7 +54,7 @@ export interface WindowRegistry {
    * Die Lage des Fensters der Seite, roh: verborgen (Tray), minimiert, mit Fokus (agenten-zugriff/05).
    * `null`, wenn es nicht offen ist.
    */
-  windowState(pageId: number): WindowPresence | null
+  windowPresence(pageId: number): WindowPresence | null
   /** Was die Seite zeigt, wie sie es meldet (`view.changed`, agenten-zugriff/05); der Stand endet mit ihrem Bereich. */
   reportView(page: WindowConnection, report: ViewReport): void
   /** Die Seiten aller offenen Fenster. */

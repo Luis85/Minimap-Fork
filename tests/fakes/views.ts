@@ -18,7 +18,7 @@ export function fakeViewWindows(now = () => new Date('2026-12-20T10:12:03Z')) {
       const path = environments.get(id)
       return path ? { path, name: path } : null
     },
-    windowState: (pageId: number) => states.get(pageId) ?? null
+    windowPresence: (pageId: number) => states.get(pageId) ?? null
   }
   function open(pageId: number, environment: AbsolutePath | undefined, state: Partial<WindowPresence> = {}) {
     const page = fakePage(pageId)

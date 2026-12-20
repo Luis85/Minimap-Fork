@@ -311,7 +311,7 @@ export function createWindows(
       views.changed(page, report)
     },
 
-    windowState(pageId) {
+    windowPresence(pageId) {
       const window = native.ofPage({ pageId })
       if (!window) return null
       return { visible: window.isVisible(), minimized: window.isMinimized(), focused: window.isFocused() }

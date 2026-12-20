@@ -33,7 +33,7 @@ interface Entry {
 }
 
 interface ViewParts {
-  registry: Pick<WindowRegistry, 'environmentOf' | 'windowState'>
+  registry: Pick<WindowRegistry, 'environmentOf' | 'windowPresence'>
   scopeOf: ScopeOf
   /** Die Uhr für `observedAt`; nur Tests geben eine andere. */
   now?: () => Date
@@ -62,7 +62,7 @@ export function createViews({ registry, scopeOf, now = () => new Date() }: ViewP
     const known = entries.has(page.id)
     entries.set(page.id, { pageId: page.pageId, environment, report, observedAt: now().toISOString() })
     if (!known) endWithScope(page)
-    if (registry.windowState(page.pageId)?.focused) focused(page)
+    if (registry.windowPresence(page.pageId)?.focused) focused(page)
   }
 
   function focused(page: Pick<WindowConnection, 'id'>): void {
@@ -74,7 +74,7 @@ export function createViews({ registry, scopeOf, now = () => new Date() }: ViewP
     return {
       window: { kind: 'window', windowId: id },
       environment: entry.environment,
-      visibility: visibilityOf(registry.windowState(entry.pageId)),
+      visibility: visibilityOf(registry.windowPresence(entry.pageId)),
       observedAt: entry.observedAt,
       subject,
       ...(panes ? { panes } : {}),
@@ -100,7 +100,7 @@ export function createViews({ registry, scopeOf, now = () => new Date() }: ViewP
     return [...entries].map(([id, entry]) => ({
       windowId: id,
       environment: entry.environment,
-      focusedAt: registry.windowState(entry.pageId)?.focused ? Infinity : (focusOrder.get(id) ?? 0)
+      focusedAt: registry.windowPresence(entry.pageId)?.focused ? Infinity : (focusOrder.get(id) ?? 0)
     }))
   }
 
