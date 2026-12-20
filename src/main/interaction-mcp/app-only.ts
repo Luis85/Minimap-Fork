@@ -10,5 +10,6 @@ import { isRecord } from '../../shared/util/as-object'
 export function agentRefusal(request: InteractionRequest): Refusal<'unsupported'> | undefined {
   if (request.tool !== 'create_interaction' && request.tool !== 'update_interaction') return undefined
   const { content } = request.input
-  return isRecord(content) && 'answer' in content ? refuse('unsupported', '/content/answer') : undefined
+  const custom = isRecord(content) && content['type'] === 'custom'
+  return custom && 'answer' in content ? refuse('unsupported', '/content/answer') : undefined
 }

@@ -2,7 +2,7 @@
 // create_interaction und update_interaction `unsupported`, und nichts ändert sich.
 import { describe, expect, it } from 'vitest'
 import { canonicalJson } from '@src/shared/interactions/canonical-json'
-import { exchangeSetup } from '../interaction-frame/studio-exchange.testutil'
+import { ENV, SESSION, exchangeSetup, prototypeFile } from '../ipc/plugins/interactions/studio-exchange.testutil'
 
 const question = {
   id: 'stand',
@@ -32,5 +32,24 @@ describe('Felder nur für die App', () => {
     })
     expect(revised).toEqual({ id: 4, reason: 'unsupported', path: '/content/answer' })
     expect(canonicalJson(core.controller.book().interactions)).toBe(before)
+  })
+
+  it('gibt einer Seite mit Antwort im Rahmen keine neue Fassung vom Agenten, auch ohne answer', async () => {
+    const { core, peer, exchange, project, assigned } = await exchangeSetup()
+    const id = 'pr-01m9fh5nt0garhjtdh'
+    prototypeFile(project, id)
+    assigned.set(id, SESSION)
+    const offered = await exchange.offer(ENV, id, 'studio-k9')
+    if ('reason' in offered) throw new Error(offered.reason)
+    const before = canonicalJson(core.controller.book().interactions[offered.interactionId])
+    const page = { type: 'custom', package: 'fragen', question }
+    const revised = await peer.receive({
+      id: 5,
+      op: 'call',
+      tool: 'update_interaction',
+      input: { requestKey: 'k4', interactionId: offered.interactionId, baseVersion: 1, content: page }
+    })
+    expect(revised).toEqual({ id: 5, reason: 'unsupported', path: '/interactionId' })
+    expect(canonicalJson(core.controller.book().interactions[offered.interactionId])).toBe(before)
   })
 })
