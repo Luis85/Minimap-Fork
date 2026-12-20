@@ -68,7 +68,19 @@ const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
     { member: 'list', reason: 'Sessions mit Verlauf; die API v1 liest Sessions nur als Liste.' },
     { member: 'registry', reason: 'Fenster und Aufmerksamkeit je Ordner; die API v1 kennt keine Fenster.' },
     { member: 'scopes', reason: 'Bereich je Verbindung (`scopeOf`) für Abos der Seite.' },
-    { member: 'tray', reason: 'Der eine Tray der App (ADR 0025); die API v1 hat keinen Tray.' }
+    { member: 'tray', reason: 'Der eine Tray der App (ADR 0025); die API v1 hat keinen Tray.' },
+    {
+      member: 'ports.inboxHttpServer',
+      reason: 'Server `/mcp/inbox` am MCP-Endpunkt (mcp-server/05); die API v1 kennt keinen HTTP-Server.'
+    },
+    {
+      member: 'mcpEndpoint',
+      reason: 'Einhängen unter `/mcp/inbox` am MCP-Endpunkt des Kerns (mcp-server/05); die API v1 kennt ihn nicht.'
+    },
+    {
+      member: 'settings',
+      reason: 'Schalter `mcpServerInbox` des Kerns (mcp-server/05); `api.settings` liest nur eigene Einstellungen.'
+    }
   ]
 }
 

@@ -164,10 +164,10 @@ function provideInbox(core: InboxCore, scope: PluginScope) {
   )
   const { inboxCoordinator, inboxDelivery } = services
   if (inboxCoordinator) own(inboxCoordinator)
-  const server = ports.inboxHttpServer?.bind(ports)
+  const server = core.ports.inboxHttpServer?.bind(core.ports)
   if (inboxCoordinator && server) {
-    const wiring = { server, coordinator: inboxCoordinator, endpoint: parts.mcpEndpoint, settings: parts.settings }
-    own(serveInboxOverHttp({ ...wiring, registry, platform: parts.platform.id }))
+    const wiring = { server, coordinator: inboxCoordinator, endpoint: core.mcpEndpoint, settings: core.settings }
+    own(serveInboxOverHttp({ ...wiring, registry: core.registry, platform: core.platform.id }))
   }
   own(services.inbox)
   scope.closes({ close: async () => void (await inboxDelivery.shutdown()) })

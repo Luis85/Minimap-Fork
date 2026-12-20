@@ -41,7 +41,6 @@ import type { Disposable } from '../ports/disposable'
 import type { EventSink } from '../ports/event-sink'
 import type { ExtensionToolsHttpParts, McpToolServer } from '../ports/mcp-endpoint'
 import type { Logger } from '../ports/logger'
-import type { WindowRegistry } from '../ports/window-registry'
 import type { StudioToolHost } from '../ports/studio-tool'
 import type { WindowRegistry } from '../ports/window-registry'
 import type { Settings } from '../settings'
@@ -71,8 +70,6 @@ interface Options {
   appFiles: Pick<AppFiles, 'info' | 'file' | 'bundled'>
   /** Die Grants der Werkzeuge „extensions“ (`extension-tools.json`). */
   appData: Pick<AppData, 'read' | 'setKey'>
-  /** Die offenen Ordner: Wartet ein Haupt-Teil auf `environment.opened`, startet er dann gleich (erweiterungen/19). */
-  registry?: Pick<WindowRegistry, 'environmentPages'> | undefined
   /** Mit der Sprache, was der Host mit `welcome` bekommt (`Boot`); gelesen beim Start, wenn sie feststeht. */
   platform: Pick<HostInfo, 'id'>
   language: Pick<AppLanguage, 'chosenLanguage'>
@@ -90,7 +87,10 @@ interface Options {
   log: Pick<Logger, 'error' | 'info'>
   /** Der MCP-Endpunkt: Die Werkzeuge „extensions“ hängen sich unter `/mcp/extensions` ein (mcp-server/04). */
   mcpEndpoint: Pick<McpEndpoint, 'mount'>
-  /** Welche Umgebungen offen sind: Nur deren Ordner zählen am Endpunkt (Q18). */
+  /**
+   * Die offenen Ordner: Wartet ein Haupt-Teil auf `environment.opened`, startet er dann gleich (erweiterungen/19); nur
+   * deren Ordner zählen am MCP-Endpunkt (mcp-server/04, Q18).
+   */
   registry: Pick<WindowRegistry, 'environmentPages'>
   /** Der Ablauf zum Beenden (`quitFlow`): `request` beendet die App; bricht die Rückfrage ab, ruft er `cancelled`. */
   quit(): { request(cancelled: () => void): void }
@@ -137,7 +137,7 @@ export function extensionHostParts(options: Options): Disposable &
     // Was eine Nutzer-Erweiterung in `uses` nennen darf: die Kern-Erweiterungen nach dem Schalter (Q22).
     core: () => switchedOrder(corePlugins, switchedOff(corePlugins, settings.get('pluginSwitches'))).start,
     environmentOpen(key) {
-      const pages = options.registry?.environmentPages() ?? []
+      const pages = options.registry.environmentPages()
       const root = userExtensions.environmentOf(key)
       return root ? pages.some((page) => page.environment.path === root) : pages.length > 0
     },
