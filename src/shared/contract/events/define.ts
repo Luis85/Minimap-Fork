@@ -42,6 +42,15 @@ export interface CoreEventEntry<Name extends string = string, Payload = unknown>
 /** Ein Name `<bereich>.<was-geschah>`, beide Teile in kebab-case. */
 export const CORE_EVENT_NAME = /^[a-z]+(?:-[a-z]+)*\.[a-z]+(?:-[a-z]+)*$/
 
+/**
+ * Ein Feld der Nutzlast heißt wie die des Kerns: klein beginnend, Buchstaben und Ziffern (`sessionId`). Hier und nicht
+ * in `./extension.ts`, damit der Filter `where` (`./where.ts`) ohne den Katalog auskommt (architecture/126).
+ */
+export const PAYLOAD_KEY = /^[a-z][A-Za-z0-9]{0,39}$/
+
+/** So viele Felder hat eine Nutzlast höchstens. */
+export const PAYLOAD_FIELDS = 20
+
 /** Ein Steuerzeichen (C0 und C1, auch Zeilenumbrüche). */
 const isControl = (code: number): boolean => code < 0x20 || (code >= 0x7f && code <= 0x9f)
 

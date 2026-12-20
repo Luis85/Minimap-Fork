@@ -5,6 +5,8 @@ import { contractManifest } from '@src/shared/contract/manifest'
 import { createExtensionApi, type ExtensionApiClient } from '@src/shared/extension-api/client'
 import type { ExtensionManifest } from '@src/shared/extension-api/manifest'
 import { coreEventCatalog, describeApi, eventDescriptions, ownEventCatalog } from '@src/shared/extension-tools/catalog'
+import { JOURNAL_PAGE } from '@src/shared/contract/events/since'
+import { SINCE_LIMIT } from '@src/shared/extension-tools/events-since'
 import { corePlugins } from '@src/shared/plugins'
 
 /** Eine API ohne Verbindung: Nur ihre Bereiche und Methoden zählen hier. */
@@ -86,4 +88,8 @@ describe('list_events beschreibt jedes Ereignis mit Erweiterung, Schema und Beis
     const read = v.parse(eventDescriptions, listed.slice(0, 2))
     expect(read).toEqual(listed.slice(0, 2))
   })
+})
+
+it('events_since nimmt höchstens eine Seite des Journals (architecture/126)', () => {
+  expect(SINCE_LIMIT).toBe(JOURNAL_PAGE)
 })

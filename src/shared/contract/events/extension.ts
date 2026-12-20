@@ -13,7 +13,7 @@ import * as v from 'valibot'
 import { eventIdSchema } from '../../brands'
 import { CLI_NAME } from '../../plugins/define'
 import { coreEventSchema, type CoreEvent } from './index'
-import { eventTime, payloadWord } from './define'
+import { eventTime, PAYLOAD_FIELDS, PAYLOAD_KEY, payloadWord } from './define'
 
 /** Ein Name `ext.<id>.<was-geschah>`: `<id>` ist die Kennung der Erweiterung, beide Teile wie ihre Befehle (CLI). */
 const EXT_EVENT_NAME = new RegExp(`^ext\\.${CLI_NAME.source.slice(1, -1)}\\.${CLI_NAME.source.slice(1, -1)}$`)
@@ -21,14 +21,8 @@ const EXT_EVENT_NAME = new RegExp(`^ext\\.${CLI_NAME.source.slice(1, -1)}\\.${CL
 /** So lang darf ein Name höchstens sein: Kennung (64) und Ereignis (64) mit `ext.` und Punkt. */
 const EXT_NAME_CHARS = 140
 
-/** Ein Feld der Nutzlast heißt wie die des Kerns: klein beginnend, Buchstaben und Ziffern (`sessionId`). */
-export const PAYLOAD_KEY = /^[a-z][A-Za-z0-9]{0,39}$/
-
-/** So viele Felder hat eine Nutzlast höchstens. */
-export const PAYLOAD_FIELDS = 20
-
-/** Eine Kennung in der Nutzlast (`./define.ts`); hier weiter angeboten für Manifest und Katalog. */
-export { payloadWord } from './define'
+/** Kennung, Schlüssel und Zahl der Felder der Nutzlast (`./define.ts`); hier weiter angeboten für Manifest und Katalog. */
+export { PAYLOAD_FIELDS, PAYLOAD_KEY, payloadWord } from './define'
 
 /** Der Name eines eigenen Ereignisses. */
 export type ExtEventName = `ext.${string}.${string}`

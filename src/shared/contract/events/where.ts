@@ -9,7 +9,7 @@
  * Ereignis aus.
  */
 import * as v from 'valibot'
-import { PAYLOAD_FIELDS, PAYLOAD_KEY } from './extension'
+import { PAYLOAD_FIELDS, PAYLOAD_KEY } from './define'
 
 /** So lang darf ein Wort oder Präfix des Filters sein, wie eine Kennung der Nutzlast. */
 const WHERE_TEXT = 4_096

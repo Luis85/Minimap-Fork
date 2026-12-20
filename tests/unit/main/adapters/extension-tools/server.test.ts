@@ -27,7 +27,7 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
 describe('Werkzeugsatz „extensions“ über stdio (erweiterungen/17)', () => {
-  it('nennt genau die sieben Werkzeuge mit Eingabe-Schema', async () => {
+  it('nennt genau die acht Werkzeuge mit Eingabe-Schema', async () => {
     const tools = server({})
     const init = await tools.request('initialize', { protocolVersion: '2025-06-18' })
     expect(init['result']).toMatchObject({ serverInfo: { name: 'minimap-extensions' } })
@@ -41,7 +41,8 @@ describe('Werkzeugsatz „extensions“ über stdio (erweiterungen/17)', () => {
       'reload_extension',
       'extension_status',
       'describe_api',
-      'list_events'
+      'list_events',
+      'events_since'
     ])
     expect(result.tools[0]?.inputSchema).toMatchObject({ type: 'object', additionalProperties: false })
     await tools.end()
@@ -69,6 +70,7 @@ describe('Werkzeugsatz „extensions“ über stdio (erweiterungen/17)', () => {
     expect(moved).toMatchObject({ extension: 'core', example: { from: 'backlog', to: 'in-progress' } })
     expect(listed.events.find(({ name }) => name === 'git.head-moved')?.extension).toBe('git')
     expect(listed.app).toBe('not-granted')
+    expect(await tools.call('events_since', { cursor: 'b1:1' })).toEqual({ refused: 'refused: not-granted' })
     await tools.end()
   })
 

@@ -38,6 +38,13 @@ export interface CoreEventEntry<Name extends string = string, Payload = unknown>
 /** Ein Name `<bereich>.<was-geschah>`, beide Teile in kebab-case. */
 export declare const CORE_EVENT_NAME: RegExp;
 /**
+ * Ein Feld der Nutzlast heißt wie die des Kerns: klein beginnend, Buchstaben und Ziffern (`sessionId`). Hier und nicht
+ * in `./extension.ts`, damit der Filter `where` (`./where.ts`) ohne den Katalog auskommt (architecture/126).
+ */
+export declare const PAYLOAD_KEY: RegExp;
+/** So viele Felder hat eine Nutzlast höchstens. */
+export declare const PAYLOAD_FIELDS = 20;
+/**
  * Eine Kennung in der Nutzlast: ein Pfad, eine ID, ein Wort; eine Zeile, ohne Steuerzeichen. Hier und nicht in
  * `./extension.ts`, damit `defineEvents` den Katalog (`./index.ts`) nicht lädt: Eine Kern-Erweiterung steht selbst
  * darin.

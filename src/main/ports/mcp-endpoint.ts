@@ -12,6 +12,7 @@
  */
 import type { AbsolutePath } from '../../shared/brands'
 import type { ExtensionToolAnswer, GatewayRequest } from '../../shared/extension-tools/tools'
+import type { EventsSinceQuery } from '../../shared/extension-tools/events-since'
 import type { McpRequestReason, McpServerName } from '../../shared/mcp/endpoint'
 import type { PathPlatform } from '../../shared/path-containment'
 
@@ -78,7 +79,7 @@ export interface ExtensionToolsHttpParts {
   target(
     environment: AbsolutePath
   ):
-    | { readonly folder: string; ask(op: GatewayRequest['op']): Promise<ExtensionToolAnswer> }
+    | { readonly folder: string; ask(op: GatewayRequest['op'], since?: EventsSinceQuery): Promise<ExtensionToolAnswer> }
     | { reason: 'not-development-folder' }
 }
 

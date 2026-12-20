@@ -96,6 +96,7 @@ import type { LiveEvents, OwnEventSink } from '../../page/event-sink'
 import type { EventSink } from '../../ports/event-sink'
 import type { LocalEvents } from '../../page/local-events'
 import type { EventId } from '../../../shared/brands'
+import type { CoreEvent } from '../../../shared/contract/events'
 import type { EventJournal } from '../../ports/event-journal'
 
 /** Was der Zusammenbau den Routen gibt (`app/compose.ts`); jede Route nimmt sich ihren Teil. */
@@ -213,8 +214,11 @@ export interface RouteDependencies {
   browser: BrowserStudio
   /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
   studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
-  /** Der Werkzeugsatz „extensions“ für Sessions, die eine Erweiterung bauen (erweiterungen/17). */
-  extensionTools?: Pick<ExtensionTools, 'start'>
+  /**
+   * Der Werkzeugsatz „extensions“ für Sessions, die eine Erweiterung bauen (erweiterungen/17); `events_since` liest
+   * mit dem Katalog zur Laufzeit nach (architecture/126).
+   */
+  extensionTools?: Pick<ExtensionTools, 'start'> & Partial<Pick<ExtensionTools, 'connectEvents'>>
   /** Die Ports, die nur Erweiterungen brauchen (`AppParts.pluginPorts`, erweiterungen/05). */
   ports: PluginPorts
   /**
@@ -279,11 +283,10 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   // Die Eingreifer vor Lauf und Aufgabe (architecture/136): erst die Kern-Erweiterungen, dann die Nutzer-Erweiterungen
   // im Erweiterungs-Host.
   const interceptors = createInterceptors(() => parts.extensionHost.interceptors?.() ?? [])
+  // Was zum Katalog zur Laufzeit gehört: nichts einer abgeschalteten Erweiterung (architecture/123, erweiterungen/16).
+  const accepted = (event: CoreEvent) => extensionEvents.accepts(event) && pluginEvents.accepts(event)
   // Nachlesen wie eine Verbindung (architecture/124, 129); erst nach dem Zusammenbau gerufen, wenn der Katalog steht.
-  const since = (cursor: EventId) =>
-    Promise.resolve().then(() =>
-      parts.eventJournal.since(cursor, (event) => extensionEvents.accepts(event) && pluginEvents.accepts(event))
-    )
+  const since = (cursor: EventId) => Promise.resolve().then(() => parts.eventJournal.since(cursor, accepted))
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
   const plugins = switchMainPlugins(mainPlugins, router, pluginParts, log, {
     interceptors,
@@ -294,6 +297,10 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   })
   // Ereignisse der Kern-Erweiterungen gehören zum Katalog, solange sie laufen (architecture/123).
   const pluginEvents = pluginEventCatalog(plugins.running)
+  // `events_since` für Agenten liest mit demselben Katalog (architecture/126).
+  parts.extensionTools?.connectEvents?.((cursor, keep) =>
+    parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event))
+  )
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
   const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
@@ -306,7 +313,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeClipboard(router, system.clipboard, registry, log),
       routeEnvironments(router, parts.opener, log),
       routeEvents(router, parts.liveEvents, parts.eventJournal, {
-        accepts: (event) => extensionEvents.accepts(event) && pluginEvents.accepts(event),
+        accepts: accepted,
         refusal: pluginEvents.refusal
       }),
       routeExtensionEvents(router, extensionEvents),

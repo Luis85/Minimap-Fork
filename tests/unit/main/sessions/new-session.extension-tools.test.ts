@@ -53,6 +53,7 @@ describe('Werkzeugsatz „extensions“ beim Start (erweiterungen/17)', () => {
       'mcp__extensions__extension_status',
       'mcp__extensions__describe_api',
       'mcp__extensions__list_events',
+      'mcp__extensions__events_since',
       '--',
       'Baue die Erweiterung'
     ])
