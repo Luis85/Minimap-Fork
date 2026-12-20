@@ -40,3 +40,4 @@ Plan: Entscheidungen 1, 2, 5, 12, 13, 15, 16; Clickdummy [`prototype/tabs/`](../
   - Prüfung: standard · CI grün auf dem Commit · workflow:ci
 
 ## Comments
+- 2026-12-20: Clickdummy [`prototype/tabs/`](../prototype/tabs/README.md) im echten Fenster der App: Leiste, loser Tab, ein Zuhause, Workspace-Tab durch Teilen, braucht dich, Überlauf und „Alle Tabs“. Ungeprüft vom Nutzer.
