@@ -10,7 +10,8 @@
  * (`html.ts`), PDF und PNG aus genau diesem HTML. So zeigen alle vier denselben Stand.
  *
  * Private Teile nur nach ausdrücklicher Auswahl: Antworten (`answers`), der Lösungsschlüssel eines Quiz (`quizKey`)
- * und seine Versuche (`quizAttempts`). Ohne `quizKey` steht ein Quiz so im Export, wie der Rahmen es zeigt
+ * und seine Versuche (`quizAttempts`). Bestätigte Aufträge (`request`-Ereignisse) gehen bewusst nie mit (I16, Ticket 24
+ * unter Comments): Ein eigener Teil änderte den Exportvertrag. Ohne `quizKey` steht ein Quiz so im Export, wie der Rahmen es zeigt
  * (`quizFrameOf`): ohne Lösung, Erklärung, Beleg und Hinweistext, und Versuche ohne Bewertung je Aufgabe.
  *
  * Eine Custom-Seite bringt eigenen Code mit. Der Export nimmt ihn nicht mit (weder `html` noch Paketpfad), dazu
