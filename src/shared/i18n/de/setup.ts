@@ -65,6 +65,8 @@ export const setup = {
     submit: 'Einrichten',
     submitAndStart: 'Einrichten und Session starten',
     ticketsSkill: 'Skill minimap-tickets für Agenten anlegen',
+    skillPresent: 'schon da',
+    skillAgent: { claude: 'Claude Code', agents: 'Codex · Gemini · weitere' },
     later: 'Später über „Datei“ → „Projekt einrichten …“ oder den Hinweis oben.',
     running: 'Wird eingerichtet …',
     cancel: 'Abbrechen',

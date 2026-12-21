@@ -63,6 +63,8 @@ export const setup: Messages['setup'] = {
     submit: 'Set Up',
     submitAndStart: 'Set Up and Start Session',
     ticketsSkill: 'Add the minimap-tickets skill for agents',
+    skillPresent: 'already there',
+    skillAgent: { claude: 'Claude Code', agents: 'Codex · Gemini · others' },
     later: 'Later via "File" → "Set Up Project …" or the hint above.',
     running: 'Setting up …',
     cancel: 'Cancel',
