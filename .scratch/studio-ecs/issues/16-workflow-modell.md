@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 16: BPMN und ECS zusammenführen
 
 **What to build:** Die Workflow-Definition bleibt die fachliche Quelle für Start, Ende, Aufgaben, Flüsse, Bahnen und Unterprozesse. Ansichten werden aus ihr abgeleitet.
@@ -24,5 +28,7 @@ Die vorhandene WorkflowDefinition aus src/shared/workflows/model.ts auf stabile 
   - Prüfung: review · Abgleich der zehn Bereiche mit der aktuellen Workflow-Spezifikation und Import zweier Modelle mit gleichen Knotennamen · studio
 
 ## Comments
+
+21.12.2026 · be860c657 · BPMN-Definitionen bleiben die Quelle. Die 56 Bezüge sind ein Prüfbestand unter fixtures/studio. In der Live-App öffnete sich der eingebettete BPMN-Editor mit Beispiel.
 
 21.12.2026 · Übergabe an den Autopilot. BPMN-Modell ist im Zielzweig vorhanden.

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import BuiltInIndex from './BuiltInIndex.vue'
 import { useProductMessages } from '../../../composables/use-product-messages'
 import { library, visibleEntries, type EntryKind, type ModelEntry } from '../../../studio/model-library'
 import type { ProductModel } from '../../../../../shared/studio/product-model'
@@ -90,6 +91,10 @@ const labels = { objects: 'showObject', rules: 'showRule', workflows: 'showWorkf
         >
           {{ t[labels[current.page]] }}
         </button>
+        <section v-if="environment && (current.id === 'studio:marker' || current.id === 'studio:workflow')">
+          <h4>{{ t.entries }}</h4>
+          <BuiltInIndex :key="current.id" :environment="environment" :type="current.id" />
+        </section>
         <section v-if="related.length">
           <h4>{{ t.related }}</h4>
           <button v-for="entry in related" :key="entry.id" type="button" class="link" @click="choose(entry.id)">

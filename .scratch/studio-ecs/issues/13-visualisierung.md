@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 13: Visualisierungen und Animationen ableiten
 
 **What to build:** Eine Darstellung bindet Knoten, Verbindungen und Interaktionen an stabile Kennungen. Zeitliche Übergänge lesen die Spur der gewählten Fassung.
@@ -24,5 +28,7 @@ Aus derselben Schritt-ID und derselben Spur eine Listenzeile und den aktiven Kno
   - Prüfung: review · Studio-Test mit angehaltener Spur, reduziertem Bewegungsumfang und Rücksprung zum Ereignis · studio
 
 ## Comments
+
+21.12.2026 · 225ea8475 · Graph und Liste verwenden dieselbe Spur. Beim Zeitsprung läuft kein Befehl erneut.
 
 21.12.2026 · Übergabe an den Autopilot. Gleiche Schritt-ID für Liste und Wiedergabe.

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 39: Eigenschaften und Aktionen im Detail untersuchen
 
 **What to build:** Jede Komponente und jedes System hat eine eigene adressierbare Detailansicht unter Eigenschaften beziehungsweise Aktionen. Die technische Ansicht ergänzt den kanonischen Typ.
@@ -24,5 +28,7 @@ Jede einzelne Komponente unter Eigenschaften und jedes System unter Aktionen dir
   - Prüfung: review · Studio-Rundgang von Kundenanfrage über Status zur Freigabeaktion und zurück, zusätzlich nur mit Tastatur · studio
 
 ## Comments
+
+21.12.2026 · f33990595 und 857a4cac9 · Eigenschaft, Aktion, Beispiel und Benutzerdefinition haben getrennte Detailseiten in der Bibliothek. Der technische Name steht hinter der technischen Ansicht.
 
 21.12.2026 · Übergabe an den Autopilot. Detail und Rückweg über stabile Bezüge.

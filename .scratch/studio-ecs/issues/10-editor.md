@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 10: Regelgraph visuell bearbeiten
 
 **What to build:** Ein Graph zeigt typisierte Anschlüsse und Ergebniswege. Nutzer können Bausteine verbinden, trennen, ergänzen, entfernen und als wiederverwendbare Gruppe speichern.
@@ -24,5 +28,7 @@ Vue-Flow und vorhandene Canvas-Bedienung wiederverwenden. Der Prüffall verbinde
   - Prüfung: review · Studio-Test mit eigenem Prüfauftrag, ungültiger Kante, Gruppierung, Rücknahme und erneutem Öffnen · studio
 
 ## Comments
+
+21.12.2026 · 3581faa04 und 909d15093 · Der Editor unterstützt lineare Prüfketten per Graph und Liste. Gruppen sind im Projekt speicherbar. Freie Testgraphen haben keine produktiven Wirkungen.
 
 21.12.2026 · Übergabe an den Autopilot. Schema aus 36, vorhandene Canvas-Bedienung.

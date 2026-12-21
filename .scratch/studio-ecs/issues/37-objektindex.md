@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 37: Index und Detailseite automatisch erzeugen
 
 **What to build:** Jeder eingebaute, importierte oder selbst angelegte Objekttyp erhält dieselbe Detailseite mit Index der tatsächlich vorhandenen und erlaubten Instanzen.
@@ -24,5 +28,7 @@ Aus den registrierten Schemas jedes Typs dieselbe lesende Index- und Detailansic
   - Prüfung: review · Test mit zwei Umgebungen, gleichen Namen, leerem Index und Rechtewechsel während der Anzeige · studio
 
 ## Comments
+
+21.12.2026 · 945f90d5e · Der Index filtert aus zugelassenen Instanzen. Test mit 1000 Einträgen und Rechteentzug. Das gemeinsame Schreibrecht über den Operationskatalog gehört zu 38.
 
 21.12.2026 · Übergabe an den Autopilot. Index aus freigegebenen Typen und Daten.

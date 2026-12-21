@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 11: Eingebaute Entscheidung über Markierungen ausführen
 
 **What to build:** Die Entscheidung über Kandidaten aus src/shared/studio/reanchor.ts wird als erste eingebaute Definition über das Register ausgeführt. Diagramm und Lauf lesen dieselbe Regel.
@@ -24,5 +28,7 @@ Nur decide in src/shared/studio/reanchor.ts auf die registrierte Standardregel u
   - Prüfung: review · Bestehende Tests reanchor.test.ts und anchoring.node.test.ts plus Integrationsfall mit geänderter Fassung · manual
 
 ## Comments
+
+21.12.2026 · 0b90690d5 · Das Register liefert die Schwellen für Vorschau und echte Zielentscheidung. Bestätigungen, Gruppenbehandlung und verborgene Ziele verwenden weiter die bisherigen Pfade.
 
 21.12.2026 · Übergabe an den Autopilot. Grenzfälle der bestehenden Produktregel liegen vor.

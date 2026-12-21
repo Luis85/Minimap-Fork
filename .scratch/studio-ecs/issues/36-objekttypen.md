@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 36: Objekttypen und Eigenschaften ohne Code definieren
 
 **What to build:** Designer beschreiben ein Objekt in eigenen Worten. Im Studio lassen sich benannte Eigenschaften für Text, Zahl, Datum, Status und Verweis anlegen und sortieren.
@@ -24,5 +28,7 @@ Im Typeditor wird jeder Feldbezug durch eine stabile Kennung identifiziert. Text
   - Prüfung: review · Studio-Test mit zwei Objekttypen, einem Querverweis und bestehender Instanz vor der Feldänderung · studio
 
 ## Comments
+
+21.12.2026 · 9aad5d37d und 0da893efc · Eigenschaften behalten ihre Kennungen. Prüfung fremder Dokumente, Pflichtwerte und Migrationsvorschau im gemeinsamen Schema.
 
 21.12.2026 · Übergabe an den Autopilot. Geschlossene Feldtypen und Migrationsvorschau.

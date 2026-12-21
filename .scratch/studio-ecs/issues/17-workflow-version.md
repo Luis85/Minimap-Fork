@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 17: Workflow-Varianten und Veröffentlichung
 
 **What to build:** Eine ECS-Änderung erzeugt einen bearbeitbaren Workflow-Entwurf mit Vergleich, Validierung und expliziter Veröffentlichung.
@@ -24,5 +28,7 @@ Die bestehende Veröffentlichung unter src/main/workflows nutzen. Ein Klick zum 
   - Prüfung: review · Integration mit ungültiger Kante, alter Bindung, Variantenwechsel und veralteter Ausgangsfassung · manual
 
 ## Comments
+
+21.12.2026 · c8a248b1c · Entwürfe, Vergleich und explizite Veröffentlichung verwenden die Workflow-Schnittstelle. Ein ungespeicherter Entwurf wird beim Verlassen des Produktmodells berücksichtigt.
 
 21.12.2026 · Übergabe an den Autopilot. Fassungsvergleich und Validierung sind definiert.

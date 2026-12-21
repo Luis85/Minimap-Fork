@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 08: Simulation und Ereignisspur
 
 **What to build:** Ein isolierter Lauf interpretiert eine feste Modellfassung mit Testdaten. Die Spur liefert Start, Schritt, Wartegrund, Antwort, Ergebnis und Abbruch.
@@ -24,5 +28,7 @@ Die Simulation liest nur die feste Definition und Testeingaben. Virtuelle Uhr, f
   - Prüfung: review · Deterministische Spur mit verweigerter Freigabe, doppelter Antwort und abgebrochener Schleife · manual
 
 ## Comments
+
+21.12.2026 · 7d45ab726 · Die Simulation nutzt die Workflow-Engine mit virtueller Zeit und begrenzten Schritten. Ereignisse stammen aus der Testfolge.
 
 21.12.2026 · Übergabe an den Autopilot. Virtuelle Uhr und isolierte Spur ohne produktiven Bus.

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 12: Kopien vergleichen und lokal aktivieren
 
 **What to build:** Eine eigene Variante behält die Herkunft des Originals. Ein Vergleich zeigt beide Ergebnisse je Testfall und die veränderten Knoten. Aktivierung gilt je Umgebung.
@@ -24,5 +28,7 @@ Nur die Auswahl der Variante pro Umgebung lokal speichern. Im Vergleich 95 und 6
   - Prüfung: review · Vier Aufrufe vor Änderung, nach Aktivierung, nach Neustart und nach Rückkehr zum Standard · studio
 
 ## Comments
+
+21.12.2026 · 0b90690d5 und 857a4cac9 · Die Kopie liegt im versionierten Projektmodell. Nur die aktive Auswahl gehört ins lokale Profil. Im Testprojekt wechselte 95/64 bei Abstand 32 von zugeordnet zu mehrdeutig. Das Zurücksetzen erneuert keine fremde Schreibgrundlage.
 
 21.12.2026 · Übergabe an den Autopilot. Original und Kopie mit festem Punktepaar.

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 24: Visualisierung aus der Produktidee vorschlagen
 
 **What to build:** Eine freie Idee und eine ausdrückliche Kontextauswahl erzeugen einen strukturierten Agentenvorschlag mit Modellbezügen, offenen Annahmen und Vorschau.
@@ -24,5 +28,7 @@ Die bestehende Ideation im Studio mit einem typisierten Vorschlag für die gewä
   - Prüfung: review · Studio-Test mit zwei vertauschten Antworten, ungültigem Vorschlag und privater Quelle · studio
 
 ## Comments
+
+21.12.2026 · bb998bd02 und 0da893efc · Zwei lokale Vorschläge über die Studio-Idee vergleichen. Die Adapterprüfung verwendet zeitversetzte Antworten. Die produktive Bedienung nutzt lokale Vorlagen, keine externe Modellanfrage und keine Teamübergabe.
 
 21.12.2026 · Übergabe an den Autopilot. Modellantworten mit Testadapter reproduzierbar.

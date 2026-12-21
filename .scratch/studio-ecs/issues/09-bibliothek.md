@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 09: Studio-Bibliothek und Inspektor
 
 **What to build:** Das Studio zeigt eingebaute und eigene Entitäten, Komponenten und Systeme mit Filter, Herkunft, Version, Verwendungen und Beispielen.
@@ -24,5 +28,7 @@ Unter dem Studio eine lesende Liste mit Filter und Details erstellen. Ohne Proje
   - Prüfung: review · Studio-Rundgang mit leerer Umgebung, vielen Definitionen und abgeschalteter Erweiterung · studio
 
 ## Comments
+
+21.12.2026 · f33990595 · Die Bibliothek führt von der eingebauten Regel über den Kandidaten zurück. Beispielmodus ohne Projekt schreibt nichts. Der externe Paketkatalog folgt mit 34.
 
 21.12.2026 · Übergabe an den Autopilot. Statische Beispiele und gesperrte Werte sind prüfbar.
