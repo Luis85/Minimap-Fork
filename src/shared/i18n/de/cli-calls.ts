@@ -93,7 +93,6 @@ export const cliCalls = {
     'mcp-server': 'MCP-Server',
     'user-data-dir': 'Eigenes Profil',
     'ozone-platform': 'Ohne Anzeige',
-    'environment-folder': 'Umgebung',
-    'inbox-turn': 'Token des Inbox-Turns'
+    'environment-folder': 'Umgebung'
   }
 }

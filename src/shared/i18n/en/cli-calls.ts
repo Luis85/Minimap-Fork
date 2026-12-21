@@ -94,7 +94,6 @@ export const cliCalls: Messages['cliCalls'] = {
     'mcp-server': 'MCP server',
     'user-data-dir': 'Own profile',
     'ozone-platform': 'Without display',
-    'environment-folder': 'Environment',
-    'inbox-turn': 'Inbox turn token'
+    'environment-folder': 'Environment'
   }
 }

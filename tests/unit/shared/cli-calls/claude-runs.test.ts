@@ -36,7 +36,7 @@ function turnPlan(input: TurnInput, command?: string) {
     input,
     { allow: ['Read'] },
     '{}',
-    command && { command, args: ['inbox', '--environment', input.cwd] }
+    command ? { command, args: ['inbox', '--environment', input.cwd] } : undefined
   )
   return composed('claude.turn', { values, input: { kind: 'stdin-text', value: 'x' }, ...(env && { env }) })
 }
