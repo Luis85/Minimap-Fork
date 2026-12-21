@@ -8,7 +8,7 @@
  * wie bei create_interaction (`readContent`, Kurztyp, Zweck und Modus), ersetzbare Felder im Inhalt, dann die
  * Fachdaten wie in der Veröffentlichungsprüfung (`checkContentModel`) mit einem Bericht in derselben Form (12). Ein
  * Kurztyp hat weder Paket noch Gast (Q89): Pfade, Ressourcen, Antwortweg und Prüflauf stehen als `not_applicable`
- * darin. Eine Custom-Seite ist als Vorlage `unsupported`.
+ * darin. Eine Custom-Seite und eine Komponente sind als Vorlage `unsupported`.
  */
 import * as v from 'valibot'
 import { EVENT_KINDS } from '../events'
@@ -19,6 +19,7 @@ import { blocksPublication, publicationReport, type PublicationReport } from '..
 import { defaultPurpose, resolveFraming, WAIT_MODES } from '../purposes'
 import { quickTypeOf } from '../quick'
 import { inputBreach, refuse, type Refusal } from '../reasons'
+import { templateBlockOf } from './clean'
 import { TEMPLATE_GOALS, USER_TEMPLATE_SCOPES, type InteractionTemplate, type UserTemplateScope } from './template'
 
 /** Höchstens so viele eigene Vorlagen je Herkunft. */
@@ -58,7 +59,9 @@ export function checkTemplate(raw: unknown, origin: UserTemplateScope): Template
   if (!stored.id.startsWith(`${origin}.`)) return refuse('invalid_input', '/id')
   const content = readContent(stored.content)
   if (!('content' in content)) return content
-  if (!quickTypeOf(content.content.type)) return refuse('unsupported', '/content/type')
+  // Wie beim Speichern (`clean.ts`): Eine Komponente trüge ihre Definition aus einer anderen Umgebung mit (I5).
+  if (!quickTypeOf(content.content.type) || templateBlockOf(content.content.type))
+    return refuse('unsupported', '/content/type')
   const framing = resolveFraming({ purpose: stored.goal, mode: stored.mode }, content.content.type)
   if ('reason' in framing) return framing
   // Wie im Controller: Typen mit eigenem Zweck nur mit ihm und informierend, alle anderen sind Entscheidungen.

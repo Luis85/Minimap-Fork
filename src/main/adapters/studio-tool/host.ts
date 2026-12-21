@@ -178,9 +178,9 @@ export function pipeToolHost(options: HostOptions, spec: ServerOptions): LocalTo
     async removeConfig(key) {
       if (KEY.test(key)) await rm(configPath(key), { force: true }).catch(() => undefined)
     },
-    async clearConfigs() {
+    async clearConfigs(prefix = '') {
       const names = await readdir(folder).catch(() => [])
-      const stale = names.filter((name) => CONFIG_FILE.test(name))
+      const stale = names.filter((name) => CONFIG_FILE.test(name) && name.startsWith(prefix))
       await Promise.all(stale.map((name) => rm(join(folder, name), { force: true }).catch(() => undefined)))
     }
   }

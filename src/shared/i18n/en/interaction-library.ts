@@ -8,6 +8,7 @@ export const interactionLibrary: InteractionLibraryMessages = {
   tools: 'Tools',
   openTool: 'Open',
   notSaved: 'Not saved',
+  nameTaken: 'Name already taken',
   blocks: 'Building blocks',
   example: 'MCP example',
   exampleAnswer: 'Answer',
@@ -33,12 +34,13 @@ export const interactionLibrary: InteractionLibraryMessages = {
   keptType: (type: string) => `Type ${type}`,
   keptField: (name: string) => `Field ${name}`,
   keptPath: (path: string) => `Path ${path}`,
-  embeddedCode: 'Embedded code',
+  templateBlocks: { embedded_code: 'Embedded code', component_definition: 'Component of this environment' },
   notCleanable: 'Cannot be cleaned',
   save: 'Save template',
   cancel: 'Cancel',
   saved: 'Saved',
   remove: 'Remove',
+  removeForever: 'Remove permanently',
   checked: 'Checked',
   blocked: 'Blocked',
   rejected: 'Rejected files',
@@ -60,6 +62,6 @@ export const interactionLibrary: InteractionLibraryMessages = {
   },
   local: 'Local',
   needsAgent: 'Needs agent',
-  connected: 'Agent connected',
-  offline: 'Agent not connected'
+  connected: 'Session running',
+  offline: 'No running session'
 }

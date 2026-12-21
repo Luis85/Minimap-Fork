@@ -8,7 +8,7 @@
  * spricht MCP über stdio. Antworten gibt der App-Rahmen
  * (`createInteractionFrame`) mit einem Browser-Host-Ersatz statt eines Gastes.
  */
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
 import { realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -32,14 +32,6 @@ import { fakeBrowserHost } from '@tests/fakes/browser-host'
 import { fakePage } from '@tests/fakes/connection'
 import { fakeInteractionPackages } from '@tests/fakes/interaction-packages'
 import { SERVER_SCRIPT } from '../../../interaction-mcp/server-bundle.testutil'
-
-/** Die Datei für `--mcp-config`, so weit der simulierte Provider sie liest. */
-const mcpConfigSchema = v.object({
-  mcpServers: v.record(
-    v.string(),
-    v.object({ command: v.string(), args: v.array(v.string()), env: v.record(v.string(), v.string()) })
-  )
-})
 
 /** Ein Werkzeugergebnis, wie es der Agent sieht. */
 interface ToolReply {
@@ -186,12 +178,11 @@ export async function startApp() {
   const store = createInteractionStore(appData, Date.now)
   const sessions: { close(): Promise<void> }[] = []
 
-  /** Startet eine Session: Lauf vorbereiten, MCP-Prozess aus der Konfigurationsdatei, MCP über stdio. */
+  /** Startet eine Session: Lauf vorbereiten, MCP-Prozess aus dem Eintrag des Laufs, MCP über stdio. */
   async function session(cwd: AbsolutePath, sessionId: SessionId, runId: string) {
     const run = await launch!.prepare({ cwd, sessionId, runId })
     if (!run) throw new Error('Lauf ohne Interaktionen')
-    const config = v.parse(mcpConfigSchema, JSON.parse(readFileSync(run.configPath, 'utf8')))
-    const server = config.mcpServers[INTERACTIONS_SERVER]!
+    const server = run.servers[INTERACTIONS_SERVER]!
     const transport = new StdioClientTransport({ ...server, cwd, stderr: 'pipe' })
     const client = new Client({ name: 'simulierter-provider', version: '1.0.0' })
     await client.connect(transport)

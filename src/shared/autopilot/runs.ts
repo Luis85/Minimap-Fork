@@ -191,6 +191,8 @@ function outcome(
   if (pending.includes(run.ticket) || run.sessionId === undefined) return undefined
   const session = find(run.sessionId)
   if (deciding.includes(run.sessionId) && !isWorking(session)) return { result: 'deciding' }
+  // Die Anmeldung endete, ohne dass die Session weiterarbeitet (abgelehnt, unklar): Der Lauf braucht dich (I9).
+  if (run.result === 'deciding' && !isWorking(session)) return { result: 'needs-you' }
   return sessionOutcome(session, stuck.includes(run.ticket), now)
 }
 

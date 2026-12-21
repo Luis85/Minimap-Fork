@@ -16,7 +16,6 @@ import { probeClaude } from '@src/main/adapters/claude-native/protocol'
 import { printArgs, serversRequest } from '@src/main/adapters/claude-native/request'
 import type { InteractionLaunch } from '@src/main/ports/interaction-launch'
 import { INTERACTION_TOOL_NAMES, interactionsMcpServers } from '@src/shared/interactions/mcp'
-import { absolutePath } from '@src/shared/brands'
 import { nativeOpen, nativeStart } from '@src/shared/sessions/native-provider'
 import { nativeSessionId, tool } from '@src/shared/sessions/native-values'
 import { help, probe } from './test-protocol'
@@ -38,7 +37,7 @@ const servers = interactionsMcpServers(
   'pipe-1',
   'token-1'
 )
-const prepared = { configPath: absolutePath('/daten/run.json'), servers }
+const prepared = { servers }
 
 describe('printArgs', () => {
   it('ohne Interaktionen genau wie bisher: leere MCP-Liste, kein --allowedTools', () => {

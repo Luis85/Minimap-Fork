@@ -82,6 +82,17 @@ describe('Routen der eigenen Vorlagen (Ticket 23)', () => {
     })
   })
 
+  it('ein anderer Name mit derselben ID ist conflict, nicht still eine neue Fassung (I6)', async () => {
+    const { route, changed } = setup()
+    const save = { interactionId: 'i1', version: 1, origin: 'project', name: 'Pilot' } as const
+    expect(await route.call(interactionLibrary.save, save, here)).toEqual({ id: 'project.pilot', version: 1 })
+    expect(await route.call(interactionLibrary.save, { ...save, name: 'Pilot!' }, here)).toEqual({
+      reason: 'conflict',
+      path: '/name'
+    })
+    expect(changed).toHaveBeenCalledTimes(1)
+  })
+
   it('eine neuere Fassung als die gezeigte ist conflict', async () => {
     const { route, book, changed } = setup()
     book['i1'] = { ...book['i1']!, version: 2 }

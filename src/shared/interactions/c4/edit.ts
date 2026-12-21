@@ -8,6 +8,7 @@
  * Element zeigt. Entfernen verlangt, dass nichts mehr darauf verweist (`referenced` an der ersten verweisenden Stelle);
  * die Modellprüfung allein meldete nur das fehlende Ziel an der verweisenden Stelle.
  */
+import type { Refused } from '../../file-problem'
 import { reviseC4Model, type C4Refusal } from './read'
 import type { C4Hint } from './hints'
 import type { C4Element, C4Model, C4Relation, C4Rule, C4View } from './model'
@@ -23,8 +24,7 @@ export const C4_EDIT_RULES = [
 ] as const
 export type C4EditRule = (typeof C4_EDIT_RULES)[number]
 
-export interface C4EditRefusal {
-  reason: 'invalid_input'
+export interface C4EditRefusal extends Refused<'invalid_input'> {
   path: string
   rule: C4Rule | C4EditRule
 }
@@ -40,7 +40,7 @@ export type C4Edit =
   | { op: 'move_step'; viewId: string; from: number; to: number }
   | { op: 'replace'; model: C4Model }
 
-export type C4EditResult = { model: C4Model; hints: C4Hint[] } | { model: C4Model; refusal: C4EditRefusal }
+export type C4EditRevision = { model: C4Model; hints: C4Hint[] } | { model: C4Model; refusal: C4EditRefusal }
 
 const refused = (path: string, rule: C4EditRule): C4EditRefusal => ({ reason: 'invalid_input', path, rule })
 
@@ -125,7 +125,7 @@ function candidateOf(model: C4Model, edit: C4Edit): Candidate {
 }
 
 /** Eine Änderung: die geprüfte Kandidatenfassung oder das unveränderte Modell mit Grund. */
-export function applyC4Edit(model: C4Model, edit: C4Edit): C4EditResult {
+export function applyC4Edit(model: C4Model, edit: C4Edit): C4EditRevision {
   const candidate = candidateOf(model, edit)
   if ('reason' in candidate) return { model, refusal: candidate }
   const revised = reviseC4Model(model, candidate)
@@ -139,8 +139,8 @@ export function applyC4Edit(model: C4Model, edit: C4Edit): C4EditResult {
 export function applyC4Edits(
   base: C4Model,
   edits: readonly C4Edit[]
-): C4EditResult | { model: C4Model; refusal: C4EditRefusal; applied: number } {
-  let current: C4EditResult = applyC4Edit(base, { op: 'replace', model: base })
+): C4EditRevision | { model: C4Model; refusal: C4EditRefusal; applied: number } {
+  let current: C4EditRevision = applyC4Edit(base, { op: 'replace', model: base })
   for (const [index, edit] of edits.entries()) {
     const next = applyC4Edit(current.model, edit)
     if ('refusal' in next) return { model: base, refusal: next.refusal, applied: index }

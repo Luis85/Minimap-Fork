@@ -11,6 +11,7 @@ import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 import { useInteractionsStore } from '@src/renderer/src/stores/interactions'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import { usePluginSlotsStore } from '@src/renderer/src/stores/plugin-slots'
+import { useViewStore } from '@src/renderer/src/stores/view'
 import { sid } from '@tests/fakes/session-id'
 
 const sessionId = sid('0b2bcfa8-161a-4896-ae95-df56a14b722f')
@@ -303,4 +304,66 @@ it('hält zwei offene Seiten getrennt: Eine Rückfrage an die zweite verwirft de
   expect(wrapper.get('.native-intent blockquote').text()).toContain('layout-choice')
   expect(wrapper.get('.native-intent blockquote').text()).not.toContain('theme-choice')
   expect(start).not.toHaveBeenCalled()
+})
+
+// agent-driven-interactions/07, Kriterium 3: Quiz und Bericht öffnen aus der Karte ihrer eigenen Session.
+it('öffnet Bericht und Quiz aus ihrer Session in der Großansicht, jeweils mit Rücksprung in diese Session', async () => {
+  const report: FrameItem = {
+    interactionId: 'release-report',
+    version: 1,
+    title: 'Release-Bericht',
+    sessionId,
+    state: 'published',
+    purpose: 'report',
+    question: { id: 'q', options: [] }
+  }
+  const foreign: FrameItem = { ...report, interactionId: 'foreign-report', sessionId: sid('s2') }
+  const { wrapper, store, pinia } = await open(free, [report, quiz, foreign])
+  expect(wrapper.find('[data-interaction="foreign-report"]').exists()).toBe(false)
+  await button(card(wrapper, 'release-report'), 'Großansicht öffnen').trigger('click')
+  await flushPromises()
+  expect(store.chosen).toBe('release-report')
+  expect(store.returnTo).toEqual({ sessionId, interactionId: 'release-report' })
+  expect(useViewStore(pinia).page).toBe('decisions')
+  await button(card(wrapper, 'delivery-quiz'), 'Großansicht öffnen').trigger('click')
+  await flushPromises()
+  expect(store.chosen).toBe('delivery-quiz')
+  expect(store.returnTo).toEqual({ sessionId, interactionId: 'delivery-quiz' })
+})
+
+// agent-driven-interactions/18, Kriterium 4: Die Rückfrage zu einer Markierung nennt Frage, Fassung und Fundstelle,
+// hat ihr eigenes Feld neben dem Nachrichtenentwurf und überträgt keine anderen lokalen Antworten.
+it('stellt eine Rückfrage zur Fundstelle einer Markierung, ohne Auswahl, Kommentar oder Entwurf mitzusenden', async () => {
+  const marked: FrameItem = {
+    ...decision,
+    annotations: [{ eventId: 'm1', version: 2, anchor: { kind: 'section', sectionId: 'side' }, comment: 'Zu schmal' }]
+  }
+  const { wrapper, pinia, start, store } = await open(free, [marked])
+  const draft = useNativeChatStore(pinia).draftFor(sessionId)
+  draft.text = 'Alter Entwurf'
+  store.draftOwn('layout-choice', 'Privater Entwurf')
+  await flushPromises()
+  // Erst eine Rückfrage zur ganzen Frage mit eigenem Text: Sie bleibt neben der zur Fundstelle erhalten.
+  await button(card(wrapper, 'layout-choice').get('.actions'), 'Rückfrage').trigger('click')
+  await flushPromises()
+  await wrapper.get('.native-intent textarea').setValue('Zur Frage')
+  await button(card(wrapper, 'layout-choice').get('.marker'), 'Rückfrage').trigger('click')
+  await flushPromises()
+  expect(wrapper.text()).toContain('Rückfrage · Navigation · Version 2 · side')
+  const field = wrapper.get('.native-intent textarea')
+  expect((field.element as HTMLTextAreaElement).value).toBe('')
+  await field.setValue('Wie breit?')
+  await field.trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+  expect(start).toHaveBeenCalledOnce()
+  const prompt: string = start.mock.calls[0]![0].prompt
+  for (const shown of ['layout-choice', 'Fassung 2', 'Welche Navigation?', 'Fundstelle: Version 2 · side'])
+    expect(prompt).toContain(shown)
+  expect(prompt).toContain('Wie breit?')
+  for (const hidden of ['Kopfleiste', 'Zu schmal', 'Privater Entwurf', 'Alter Entwurf', 'Zur Frage'])
+    expect(prompt).not.toContain(hidden)
+  expect(draft.text).toBe('Alter Entwurf')
+  await button(card(wrapper, 'layout-choice').get('.actions'), 'Rückfrage').trigger('click')
+  await flushPromises()
+  expect((wrapper.get('.native-intent textarea').element as HTMLTextAreaElement).value).toBe('Zur Frage')
 })

@@ -1,4 +1,4 @@
-import type { RemovedPart } from '../../interactions/templates/clean'
+import type { RemovedPart, TemplateBlock } from '../../interactions/templates/clean'
 import type { TemplateScope } from '../../interactions/templates'
 import type { ToolFunction } from '../../interactions/tool-functions'
 
@@ -14,6 +14,7 @@ export const interactionLibrary = {
   tools: 'Werkzeuge',
   openTool: 'Öffnen',
   notSaved: 'Nicht gespeichert',
+  nameTaken: 'Name schon vergeben',
   blocks: 'Bausteine',
   example: 'MCP-Beispiel',
   exampleAnswer: 'Antwort',
@@ -42,12 +43,16 @@ export const interactionLibrary = {
   keptType: (type: string) => `Typ ${type}`,
   keptField: (name: string) => `Feld ${name}`,
   keptPath: (path: string) => `Pfad ${path}`,
-  embeddedCode: 'Eingebetteter Code',
+  templateBlocks: {
+    embedded_code: 'Eingebetteter Code',
+    component_definition: 'Komponente dieser Umgebung'
+  } satisfies Record<TemplateBlock, string>,
   notCleanable: 'Nicht bereinigbar',
   save: 'Vorlage speichern',
   cancel: 'Abbrechen',
   saved: 'Gespeichert',
   remove: 'Entfernen',
+  removeForever: 'Endgültig entfernen',
   checked: 'Geprüft',
   blocked: 'Gesperrt',
   rejected: 'Abgewiesene Dateien',
@@ -69,8 +74,9 @@ export const interactionLibrary = {
   } satisfies Record<ToolFunction, string>,
   local: 'Lokal',
   needsAgent: 'Braucht Agent',
-  connected: 'Agent verbunden',
-  offline: 'Agent nicht verbunden'
+  /** Ob die Session des Werkzeugs läuft; eine Bindung an den Agenten zeigt die Liste nicht. */
+  connected: 'Session läuft',
+  offline: 'Ohne laufende Session'
 }
 
 export type InteractionLibraryMessages = typeof interactionLibrary

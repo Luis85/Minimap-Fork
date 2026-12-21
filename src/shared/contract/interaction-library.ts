@@ -9,7 +9,7 @@ import * as v from 'valibot'
 import { componentDefinitionSchema } from '../interactions/components/definition'
 import { counterSchema, filledText, interactionIdSchema } from '../interactions/ids'
 import { INTERACTION_REASONS } from '../interactions/reasons'
-import { REMOVED_PARTS } from '../interactions/templates/clean'
+import { REMOVED_PARTS, TEMPLATE_BLOCKS } from '../interactions/templates/clean'
 import { TEMPLATE_GOALS, TEMPLATE_SCOPES, USER_TEMPLATE_SCOPES } from '../interactions/templates'
 import { event, none, request } from './define'
 
@@ -49,7 +49,7 @@ const preview = v.object({
   version: counterSchema,
   kept: v.array(kept),
   removed: v.array(v.object({ part: v.picklist(REMOVED_PARTS), count: v.exactOptional(v.number()) })),
-  blocked: v.exactOptional(v.literal('embedded_code'))
+  blocked: v.exactOptional(v.picklist(TEMPLATE_BLOCKS))
 })
 
 export const interactionLibrary = {

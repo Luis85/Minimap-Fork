@@ -8,8 +8,9 @@ export const interactionQuizPool = {
     QuizDifficulty,
     string
   >,
-  /** Wie viele Aufgabengruppen ein Versuch aus dem Pool zieht. */
-  drawn: (draw: number, groups: number) => `${draw} von ${groups} Aufgaben je Versuch`,
+  /** Wie viele Aufgabengruppen ein Versuch aus dem Pool zieht; ist jede Gruppe eine Aufgabe, heißen sie Aufgaben. */
+  drawn: (draw: number, groups: number, tasks: number) =>
+    groups === tasks ? `${draw} von ${groups} Aufgaben je Versuch` : `${draw} von ${groups} Aufgabengruppen je Versuch`,
   timeLimit: (minutes: number) => `Zeitgrenze ${minutes} Min.`,
   timeLeft: (minutes: number) => (minutes <= 1 ? 'Noch unter 1 Min.' : `Noch ${minutes} Min.`),
   timeUp: 'Zeit abgelaufen',

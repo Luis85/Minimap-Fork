@@ -83,4 +83,18 @@ describe('Warten einer Session auf ihre Seite', () => {
     await call({ tool: 'wait_for_response', input: { interactionId: 'i1', afterSequence: 0, waitMs: 0 } })
     expect(seen.map((wait) => wait.kind)).toEqual([])
   })
+
+  it('holt der Agent die Antwort mit get_response, gilt sie als beantwortet; ohne Ereignis nicht (I4, Q94)', async () => {
+    const { controller, seen, call } = setup()
+    await call({ tool: 'create_interaction', input: { requestKey: 'k1', content } })
+    await call({ tool: 'get_response', input: { interactionId: 'i1', afterSequence: 0 } })
+    expect(seen.map((wait) => wait.kind)).toEqual([])
+    controller.submit(I1, { eventId: 'klick-1', version: 1, kind: 'answer', payload: { weiter: 'ja' } })
+    await call({ tool: 'get_response', input: { interactionId: 'i1', afterSequence: 0, ackThrough: 1 } })
+    expect(seen.map((wait) => wait.kind)).toEqual(['answered'])
+    expect(seen[0]).toMatchObject({ caller: { environmentId: ENV, sessionId: sessionA }, interaction: { id: 'i1' } })
+    // Schon gelesen: Ein weiteres get_response nach dem Cursor liefert nichts und meldet nichts.
+    await call({ tool: 'get_response', input: { interactionId: 'i1', afterSequence: 1 } })
+    expect(seen).toHaveLength(1)
+  })
 })

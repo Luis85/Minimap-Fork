@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import InteractionFrame from '@src/renderer/src/components/interactions/InteractionFrame.vue'
 import QuickBlock from '@src/renderer/src/components/interactions/QuickBlock.vue'
 import { openDecisions, sectionOf } from '@src/renderer/src/interactions/decision-list'
+import { useInteractionExportStore } from '@src/renderer/src/stores/interaction-export'
 import { entryPath, type EntryPath } from '@src/shared/brands'
 import { explorer } from '@src/shared/contract/explorer'
 import { interactions } from '@src/shared/contract/interactions'
@@ -147,6 +148,39 @@ describe('Baustein architecture', () => {
     expect(transmitted(mounted)).toBe(false)
   })
 
+  it('nennt in der Legende jede Elementart der Sicht, Grenze, Verbindung und Annahme als Wort', async () => {
+    const mounted = mount()
+    const legend = () => mounted.wrapper.get('[data-test="c4-legend"]')
+    // Was ein Screenreader liest: der Text ohne die verborgenen Zeichen.
+    const spoken = (entry: Element) => {
+      const copy = entry.cloneNode(true) as Element
+      for (const hidden of copy.querySelectorAll('[aria-hidden="true"]')) hidden.remove()
+      return copy.textContent?.trim()
+    }
+    const words = () =>
+      legend()
+        .findAll('li')
+        .map((entry) => spoken(entry.element))
+    expect(legend().element.tagName).toBe('UL')
+    expect(legend().attributes('aria-label')).toBe('Legende')
+    // Kontext: Person und Systeme, eine Verbindung mit Aktion und Protokoll, der Nutzer ohne Beleg ist eine Annahme.
+    expect(words()).toEqual(['Person', 'System', 'Verbindung: Aktion · Protokoll', 'Annahme'])
+    const select = mounted.wrapper.get<HTMLSelectElement>('[data-test="c4-view-select"]')
+    await select.setValue('container')
+    expect(words()).toEqual(['Person', 'Container', 'System', 'Grenze', 'Verbindung: Aktion · Protokoll', 'Annahme'])
+    // Im Code sind alle Angaben belegt: Die Legende nennt keine Annahme, die es in der Sicht nicht gibt.
+    await select.setValue('code')
+    expect(words()).toEqual(['Code', 'Grenze', 'Verbindung: Aktion · Protokoll'])
+    // Die Farbe ist nur Beigabe: Muster und Pfeil sind verborgen, die Farbe ist dieselbe Klasse wie im Diagramm.
+    for (const mark of legend().findAll('.swatch, .arrow')) expect(mark.attributes('aria-hidden')).toBe('true')
+    expect(legend().get('.swatch').classes()).toContain('c4-kind-code')
+    expect(element(mounted, 'entry').classes()).toContain('c4-kind-code')
+    // In der Textansicht bleibt die Legende stehen.
+    await press(mounted.wrapper.get('[data-test="c4-display-text"]'))
+    expect(words()).toEqual(['Code', 'Grenze', 'Verbindung: Aktion · Protokoll'])
+    expect(transmitted(mounted)).toBe(false)
+  })
+
   it('meldet eine Belegdatei außerhalb der Umgebung als Wort', async () => {
     const mounted = mount(null)
     await mounted.wrapper.get<HTMLSelectElement>('[data-test="c4-view-select"]').setValue('code')
@@ -154,6 +188,16 @@ describe('Baustein architecture', () => {
     await press(mounted.wrapper.get('[data-test="c4-open-source"]'))
     expect(opened).not.toHaveBeenCalled()
     expect(mounted.wrapper.get('[data-test="c4-details"] [role="status"]').text()).toBe('Datei nicht in der Umgebung')
+  })
+
+  // I14: Der Export nimmt die Sicht, die hier gezeigt ist; sie bleibt dabei lokal, nichts geht an den Hauptprozess.
+  it('nennt dem Export die gezeigte Sicht', async () => {
+    const mounted = mount()
+    const views = useInteractionExportStore().views
+    expect(views.get('i50')).toBe('context')
+    await mounted.wrapper.get<HTMLSelectElement>('[data-test="c4-view-select"]').setValue('container')
+    expect(views.get('i50')).toBe('container')
+    expect(transmitted(mounted)).toBe(false)
   })
 
   it('zoomt in Grenzen, ohne Sicht oder Auswahl zu ändern', async () => {

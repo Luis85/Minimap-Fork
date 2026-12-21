@@ -72,7 +72,13 @@ const finishedView: CheckpointView = {
         answers: { count: 'PRIVATE-ANSWER' },
         mode: 'test',
         seed: 'SECRET-SEED',
-        score: { state: 'final', score: 0, possible: 100, verdict: 'no_threshold', tasks: [] }
+        score: {
+          state: 'final',
+          score: 0,
+          possible: 100,
+          verdict: 'no_threshold',
+          tasks: [{ taskId: 'count', status: 'wrong', score: 0, possible: 100 }]
+        }
       }
     ]
   }
@@ -175,11 +181,26 @@ describe('Exportstand eines Quiz (Ticket 24, Regeln aus 29)', () => {
         attemptId: 'try-1',
         mode: 'test',
         answers: { count: 'PRIVATE-ANSWER' },
-        score: { state: 'final', score: 0, possible: 100, verdict: 'no_threshold', tasks: [] }
+        // Ohne quizKey keine Bewertung je Aufgabe: Sie verriete zu jeder Antwort, ob sie die Lösung ist (B10).
+        score: { state: 'final', score: 0, possible: 100, verdict: 'no_threshold' }
       }
     ])
     // Nur abgegebene Versuche, ohne Samen, Schlüsselabdruck und Hinweise; die Lösung bleibt draußen.
-    expect(exportJson(attempts)).not.toMatch(/RUNNING-ANSWER|SECRET|correct/)
+    expect(exportJson(attempts)).not.toMatch(/RUNNING-ANSWER|SECRET|correct|wrong/)
+  })
+
+  it('nimmt die Bewertung je Aufgabe nur mit Versuchen und Lösungsschlüssel zusammen mit (B10)', () => {
+    const interaction = quizInteraction()
+    const both = exportDocumentOf({
+      interaction,
+      stored: storedOf(interaction),
+      view: finishedView,
+      selection: { ...NOTHING_PRIVATE, quizKey: true, quizAttempts: true },
+      exportedAt: T0
+    })
+    expect(both.quizAttempts?.[0]?.score).toMatchObject({
+      tasks: [{ taskId: 'count', status: 'wrong', score: 0, possible: 100 }]
+    })
   })
 
   it('bietet Schlüssel und Versuche nur an, wo es sie gibt', () => {

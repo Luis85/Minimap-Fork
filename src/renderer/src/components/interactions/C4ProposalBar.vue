@@ -23,9 +23,7 @@ function viewTitle(id: string): string {
 const outcome = computed(() => {
   const found = props.editing.outcome.value
   if (!found) return undefined
-  if ('adopted' in found) return t.value.adopted(found.adopted)
-  const reasons: Record<string, string> = t.value.reasons
-  return reasons[found.reason] ?? t.value.reasons.other
+  return 'adopted' in found ? t.value.adopted(found.adopted) : t.value.reasons[found.reason]
 })
 const unchanged = computed(() => !proposal.value?.edits.length)
 </script>

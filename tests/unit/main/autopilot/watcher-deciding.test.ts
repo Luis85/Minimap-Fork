@@ -24,7 +24,7 @@ describe('Wächter: Lauf wartet auf eine Entscheidung (Q94)', () => {
     const w = await runningTicket()
     w.idle('01')
     w.deciding.push('s-01')
-    w.listed()
+    await w.listed()
     await settled()
     expect(lastRun(w)).toMatchObject({ ticket: path('01'), result: 'deciding' })
     expect(lastRun(w)?.end).toBeUndefined()
@@ -35,11 +35,11 @@ describe('Wächter: Lauf wartet auf eine Entscheidung (Q94)', () => {
     const w = await runningTicket()
     w.idle('01')
     w.deciding.push('s-01')
-    w.listed()
+    await w.listed()
     await settled()
     w.deciding.length = 0
     w.sessions[0]!.status = 'running'
-    w.listed()
+    await w.listed()
     await settled()
     expect(lastRun(w)).toMatchObject({ result: 'running' })
     expect(lastRun(w)?.end).toBeUndefined()
@@ -48,9 +48,23 @@ describe('Wächter: Lauf wartet auf eine Entscheidung (Q94)', () => {
   it('ohne Anmeldung bleibt die freie Session hängengeblieben wie bisher', async () => {
     const w = await runningTicket()
     w.idle('01')
-    w.listed()
+    await w.listed()
     await settled()
     expect(lastRun(w)).toMatchObject({ result: 'stuck' })
     expect(w.published.at(-1)!.stuck).toEqual([{ ticket: path('01'), worktree: '/wt/f-01' }])
+  })
+
+  it('endet die Anmeldung ohne Fortsetzen (abgelehnt, unklar), braucht der Lauf dich statt weiter zu warten (I9)', async () => {
+    const w = await runningTicket()
+    w.idle('01')
+    w.deciding.push('s-01')
+    await w.listed()
+    await settled()
+    expect(lastRun(w)).toMatchObject({ result: 'deciding' })
+    w.deciding.length = 0
+    await w.listed()
+    await settled()
+    expect(lastRun(w)).toMatchObject({ result: 'needs-you' })
+    expect(lastRun(w)?.end).toBeUndefined()
   })
 })

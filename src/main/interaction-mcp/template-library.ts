@@ -42,6 +42,13 @@ interface RejectedTemplate {
   path?: string
 }
 
+/** Eine gelesene Teamvorlage mit ihrer Datei und deren Stand; nur so wird sie wieder entfernt (B24). */
+interface TeamFile {
+  file: EntryPath
+  version: string
+  template: InteractionTemplate
+}
+
 interface LibraryListing {
   templates: InteractionTemplate[]
   rejected: RejectedTemplate[]
@@ -91,18 +98,24 @@ export function createTemplateLibrary(parts: LibraryParts) {
     Object.keys(all.projects).find((key) => parts.sameEnvironment(key, environment)) ?? environment
 
   async function team(environment: string): Promise<LibraryListing> {
+    const { files, rejected } = await teamFiles(environment)
+    return { templates: files.map(({ template }) => template), rejected }
+  }
+
+  /** Die Teamdateien mit Namen und gelesenem Stand; der Name kommt aus dem Ordner, nie aus der ID. */
+  async function teamFiles(environment: string): Promise<{ files: TeamFile[]; rejected: RejectedTemplate[] }> {
     const root = rootOf(environment)
-    if (!root) return { templates: [], rejected: [] }
+    if (!root) return { files: [], rejected: [] }
     const entries = await parts.files.list(root, TEAM_FOLDER)
-    if (!Array.isArray(entries)) return { templates: [], rejected: [] }
+    if (!Array.isArray(entries)) return { files: [], rejected: [] }
     const files = entries
       .filter((entry) => entry.kind === 'file' && entry.name.endsWith('.json'))
       .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
     const read = await Promise.all(
-      files.slice(0, MAX_USER_TEMPLATES).map(async ({ name }): Promise<InteractionTemplate | RejectedTemplate> => {
+      files.slice(0, MAX_USER_TEMPLATES).map(async ({ name }): Promise<TeamFile | RejectedTemplate> => {
         const entry = childEntry(TEAM_FOLDER, name)
         const text = entry && (await parts.files.readText(root, entry, { maxBytes: MAX_TEAM_BYTES }))
-        if (!text || 'reason' in text) return { file: name, reason: 'unavailable' as const }
+        if (!entry || !text || 'reason' in text) return { file: name, reason: 'unavailable' as const }
         let raw: unknown
         try {
           raw = JSON.parse(text.text)
@@ -110,13 +123,13 @@ export function createTemplateLibrary(parts: LibraryParts) {
           return { file: name, reason: 'invalid_input' as const }
         }
         const checked = checkTemplate(raw, 'team')
-        if ('template' in checked) return checked.template
+        if ('template' in checked) return { file: entry, version: text.version, template: checked.template }
         return { file: name, reason: checked.reason, ...(checked.path !== undefined && { path: checked.path }) }
       })
     )
     return {
-      templates: read.filter((entry): entry is InteractionTemplate => 'id' in entry),
-      rejected: read.filter((entry): entry is RejectedTemplate => 'file' in entry)
+      files: read.filter((entry): entry is TeamFile => 'template' in entry),
+      rejected: read.filter((entry): entry is RejectedTemplate => 'reason' in entry)
     }
   }
 
@@ -141,9 +154,16 @@ export function createTemplateLibrary(parts: LibraryParts) {
     ]
   }
 
-  /** Die nächste Fassung für eine ID: eins über der höchsten vorhandenen. */
-  async function nextVersion(environment: string, id: string): Promise<number> {
+  /**
+   * Die nächste Fassung für eine ID: eins über der höchsten vorhandenen. Trägt eine vorhandene Fassung einen anderen
+   * Namen, der nur dieselbe ID ergibt (`slugOf`), ist das `conflict`, nie still eine neue Fassung (I6).
+   */
+  async function nextVersion(
+    environment: string,
+    { id, title }: Pick<InteractionTemplate, 'id' | 'title'>
+  ): Promise<number | Refusal<'conflict'>> {
     const known = (await versionsOf(environment)).filter((template) => template.id === id)
+    if (known.some((template) => template.title !== title)) return refuse('conflict', '/name')
     return Math.max(0, ...known.map((template) => template.version)) + 1
   }
 
@@ -194,16 +214,18 @@ export function createTemplateLibrary(parts: LibraryParts) {
     return true
   }
 
-  /** Entfernt alle Fassungen einer eigenen Vorlage; Teamdateien nur über `files.remove`, nie ein Ordner. */
+  /**
+   * Entfernt alle Fassungen einer eigenen Vorlage. Teamdateien nur über `files.remove`, nie ein Ordner: genau die
+   * gelesene Datei und nur in dem gelesenen Stand (`expect`), damit nie eine andere Vorlage mitgeht (B24).
+   */
   async function remove(environment: string, id: string): Promise<true | Refusal<'unavailable' | 'invalid_input'>> {
     const origin = USER_ORIGINS.find((one) => id.startsWith(`${one}.`))
     if (!origin) return refuse('invalid_input', '/id')
     if (origin === 'team') {
-      const found = (await team(environment)).templates.filter((template) => template.id === id)
+      const found = (await teamFiles(environment)).files.filter(({ template }) => template.id === id)
       const root = rootOf(environment)
-      for (const template of found) {
-        const target = teamEntry(template)
-        const gone = root && target ? await parts.files.remove(root, target) : undefined
+      for (const { file, version } of found) {
+        const gone = root ? await parts.files.remove(root, file, { expect: { version } }) : undefined
         if (gone !== 'removed') return refuse('unavailable')
       }
       return true

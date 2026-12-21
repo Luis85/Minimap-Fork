@@ -39,7 +39,7 @@ function textsOf(value: unknown): string[] {
 
 describe('get_docs', () => {
   it('kennt jeden Pfad der Werkzeugliste und nennt Vertrag und Fassung der Doku', () => {
-    expect(valueOf()).toMatchObject({ contract: 1, docs: 23, path: 'index', paths: DOC_PATHS })
+    expect(valueOf()).toMatchObject({ contract: 1, docs: 24, path: 'index', paths: DOC_PATHS })
     for (const path of DOC_PATHS) expect(valueOf(path), path).toMatchObject({ contract: 1, path })
     expect(v.safeParse(interactionInputSchemas.get_docs, { path: 'nirgends' }).success).toBe(false)
     expect(readDoc('nirgends')).toEqual({ reason: 'unsupported', path: '/path' })
@@ -150,6 +150,31 @@ describe('Skill minimap-interactions', () => {
     for (const rule of Object.values(SKILL_RULES)) expect(text).toContain(rule)
     for (const each of SKILL_CASES) expect(text).toContain(each.message)
     expect(valueOf('skill')).toMatchObject({ text, rules: SKILL_RULES, cases: SKILL_CASES })
+  })
+
+  // Kriterium 2: Der Skill erklärt Auswahl der Stufe, visuelle Qualität und zurückhaltenden Einsatz.
+  it('erklärt in eigenen Abschnitten die Stufe, die visuelle Qualität und die Zurückhaltung', () => {
+    const sections = new Map(
+      skillText()
+        .split(/^## /m)
+        .slice(1)
+        .map((part) => [part.slice(0, part.indexOf('\n')), part.slice(part.indexOf('\n'))] as const)
+    )
+    expect([...sections.keys()]).toEqual(
+      expect.arrayContaining(['Which level', 'Visual quality', 'Restraint', 'Examples'])
+    )
+    const level = sections.get('Which level')!
+    expect(level).toContain(SKILL_RULES['lowest-level'])
+    for (const name of ['quick:', 'compose:', 'custom:']) expect(level).toContain(name)
+    const visual = sections.get('Visual quality')!
+    expect(visual).toContain('own tokens')
+    expect(visual).toContain('never a preselection')
+    expect(visual).toContain('360 px')
+    expect(visual).toContain('light and dark')
+    const restraint = sections.get('Restraint')!
+    expect(restraint).toContain('At most one open page per topic')
+    expect(restraint).toContain('pending is not a no')
+    expect(restraint).toContain('Do not poll')
   })
 
   it('zeigt drei Beispiele: Sachfrage im Gespräch, Angebot und Benutzerauftrag', () => {

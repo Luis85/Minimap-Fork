@@ -244,7 +244,7 @@ export const interactionsMain = defineMainPlugin(interactionsPlugin, {
     })
   }),
   contributes: ({ provided: { launch, frame, gateway, controller } }) => ({
-    ...(launch && { interactionLaunch: (run) => launch.prepare(run) }),
+    ...(launch && { interactionLaunch: (run) => launch.prepare(run), interactionSessions: launch.sessions }),
     isGuest: (page) => frame.isGuest(page),
     // Wartende Workflow-Zweige lesen benannte Entscheidungen, nie den Speicher (Ticket 22).
     workflowDecisions: createWorkflowDecisions({ interactionsOf: (id) => controller.interactionsOf(id) }),

@@ -35,10 +35,51 @@ const KIND_PATHS: Readonly<Record<DocumentKind, (path: string) => boolean>> = {
 /**
  * Namen, unter denen die App nie schreibt, in jeder Tiefe und ohne Rücksicht auf Groß- und Kleinschreibung: die
  * Konfiguration der Agenten (ADR 0028: `.mcp.json`, `.claude/`, `.codex/`, `.gemini/`), ihre Anweisungsdateien
- * (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`: Was dort steht, liest jede spätere Session), Git und Abhängigkeiten.
+ * (`CLAUDE.md`, `AGENTS.md`, `GEMINI.md`: Was dort steht, liest jede spätere Session), Git und Abhängigkeiten;
+ * dazu `ENVIRONMENT.md` und die Konfiguration und Anweisungen anderer Agenten und Editoren.
  */
-const LOCKED_FOLDERS = new Set(['.claude', '.codex', '.gemini', '.git', 'node_modules'])
-const LOCKED_FILES = new Set(['.mcp.json', 'claude.md', 'claude.local.md', 'agents.md', 'gemini.md'])
+const LOCKED_FOLDERS = new Set([
+  '.claude',
+  '.codex',
+  '.gemini',
+  '.git',
+  'node_modules',
+  // Agenten und Editoren anderer Anbieter: Cursor, VS Code (Copilot), OpenCode, Windsurf, Amazon Q, Kiro, Roo,
+  // Continue, Junie.
+  '.cursor',
+  '.vscode',
+  '.opencode',
+  '.windsurf',
+  '.amazonq',
+  '.kiro',
+  '.roo',
+  '.continue',
+  '.junie'
+])
+const LOCKED_FILES = new Set([
+  '.mcp.json',
+  'claude.md',
+  'claude.local.md',
+  'agents.md',
+  'gemini.md',
+  // Beschreibung und Konfiguration der Umgebung (ADR 0038): Jede Session liest sie.
+  'environment.md',
+  'opencode.json',
+  'opencode.jsonc',
+  '.cursorrules',
+  '.windsurfrules',
+  '.clinerules',
+  '.aider.conf.yml'
+])
+/** Unter `.github/` nur, was Copilot liest: seine Anweisungen und Prompts; Workflows und Vorlagen bleiben frei. */
+const LOCKED_GITHUB_FILES = new Set(['copilot-instructions.md'])
+const LOCKED_GITHUB_FOLDERS = new Set(['instructions', 'prompts', 'chatmodes', 'agents'])
+/**
+ * Unter `.minimap/` nur, was allein der Kern schreibt (wie `CORE_FOLDERS` in `extension-api/guards.ts`): die
+ * Erweiterungen des Ordners (ihr Inhalt trägt den Hash der Vertrauensfrage) und ihre Einstellungen. Die übrige
+ * Konfiguration dort (etwa `.minimap/workflow.json`) bleibt ein Ziel der Art `config`.
+ */
+const LOCKED_MINIMAP_FOLDERS = new Set(['extensions', 'extension-settings'])
 
 /**
  * Ein Name, wie Windows ihn auflöst: ohne Punkte und Leerzeichen am Ende (`.claude.` ist `.claude`). Ein Kurzname
@@ -54,8 +95,21 @@ export function lockedTarget(path: string): boolean {
   return (
     LOCKED_FILES.has(name) ||
     segments.some(shortName) ||
-    segments.slice(0, -1).some((segment) => LOCKED_FOLDERS.has(resolvedName(segment)))
+    segments.slice(0, -1).some((segment) => LOCKED_FOLDERS.has(resolvedName(segment))) ||
+    nestedTarget(segments.map(resolvedName))
   )
+}
+
+/** Ein Ziel unter `.github/`, das Copilot als Anweisung liest, oder unter `.minimap/`, das nur der Kern schreibt. */
+function nestedTarget(names: readonly string[]): boolean {
+  return names.some((name, index) => {
+    const next = names[index + 1]
+    if (next === undefined) return false
+    const last = index + 1 === names.length - 1
+    if (name === '.minimap') return !last && LOCKED_MINIMAP_FOLDERS.has(next)
+    if (name !== '.github') return false
+    return last ? LOCKED_GITHUB_FILES.has(next) : LOCKED_GITHUB_FOLDERS.has(next)
+  })
 }
 
 /** Passt der Pfad zur Art? Die Endung zählt ohne Rücksicht auf Groß- und Kleinschreibung. */
