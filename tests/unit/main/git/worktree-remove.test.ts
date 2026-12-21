@@ -66,6 +66,19 @@ const changes = (cli: ReturnType<typeof fakeGitCli>) =>
     )
 
 describe('Worktree entfernen (worktree-management/17, Q36): der Branch bleibt', () => {
+  it('bei PR-Schutz weder entsperren noch entfernen, auch bei einer Änderung im letzten Moment', async () => {
+    const cli = aheadGit()
+    const protectRemoval = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true)
+    const memory = memoryOf()
+    expect(await removeWorktree('/repo', WORKTREE, { ...sourcesOf(cli), protectRemoval }, memory, notRunning)).toEqual({
+      ok: false,
+      reason: 'pr-protected'
+    })
+    expect(protectRemoval).toHaveBeenCalledWith('/repo', BRANCH, WORKTREE)
+    expect(changes(cli)).toEqual([])
+    expect(memory.removedOf('/repo')).toEqual([])
+  })
+
   it('n Commits voraus: entsperrt, entfernt ohne --force, löscht keinen Branch, merkt ihn als entfernt', async () => {
     const cli = aheadGit()
     const memory = memoryOf()

@@ -47,6 +47,8 @@ export async function removeWorktree(
     running: heldBack(holds, guard.confirmed)
   })
   if (refusal) return { ok: false, reason: refusal }
+  if (await sources.protectRemoval?.(environmentPath, entry.branch, entry.path))
+    return { ok: false, reason: 'pr-protected' }
   const ended = await endFreeSessions(entry.path, guard, holds.ending)
   if (ended !== 'ended') return { ok: false, reason: ended }
   const removed = await removeFolder(environmentPath, entry, own, sources, checkUse(guard))
