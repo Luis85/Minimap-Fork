@@ -48,8 +48,7 @@ const guest = useInteractionGuest(
   life
 )
 const { tabId, local, failure: guestFailure, open: openGuest } = guest
-// Die eigene Antwort im Entwurf liegt im Store und übersteht so einen Wechsel der Frage (Ticket 07); steht dort ein
-// Text, auch ein leerer, wird geschrieben.
+// Der Entwurf liegt im Store, übersteht einen Wechsel der Frage (Ticket 07); ein Text, auch leer, heißt schreiben.
 const writing = computed(() => store.ownDrafts[props.item.interactionId] !== undefined)
 const ownText = computed({
   get: () => store.ownDrafts[props.item.interactionId] ?? '',
@@ -67,7 +66,6 @@ const open = computed(() => props.item.state === 'pending')
 const problem = computed(() => store.problems[props.item.interactionId])
 /** Der Gast liegt in einem anderen Fenster: Dort öffnete jemand dieselbe Frage. */
 const elsewhere = computed(() => problem.value === 'unauthorized' || props.item.shownHere === false)
-/** Eine hängende Seite endet auch nach Antwort oder Veröffentlichung (Ticket 09/2). */
 const stoppable = computed(() => !open.value && Boolean(tabId.value) && !elsewhere.value)
 /** Lädt: Der Gast öffnet noch, oder sein Dokument ist nicht fertig; solange bleibt seine Ansicht weg. */
 const loading = computed(
@@ -293,6 +291,7 @@ function mainShortcut(event: KeyboardEvent): void {
         </button>
       </div>
       <p v-else-if="shownInFrame(item)" class="notice">{{ t.interactions.sent }}</p>
+      <!-- Eine hängende Seite endet auch nach Antwort oder Veröffentlichung (Ticket 09/2). -->
       <div v-if="stoppable" class="actions">
         <button type="button" class="button quiet" data-test="stop-page" @click="store.stopGuest(item.interactionId)">
           {{ t.interactions.stopPage }}
