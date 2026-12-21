@@ -26,6 +26,7 @@
  */
 import type { AbsolutePath, ConnectionId, SessionId } from '../../shared/brands'
 import type { AutopilotConfig } from '../../shared/autopilot/config'
+import { createPrSelection } from './pr-selection'
 import { queueFor, selectedSettings, retrySettings, type Look } from './start-selection'
 import type { TicketStartSettings } from './start-ticket'
 import { ticketClaim } from '../../shared/autopilot/queue'
@@ -345,7 +346,9 @@ export function createAutopilot(deps: AutopilotDependencies) {
     }
     const at = now()
     store.saveMemory(environmentPath, afterStart(store.memory(environmentPath), ticket, result, { now: at, manual }))
-    deps.runs.update(environmentPath, (runs) => startedRun(runs, ticket, result, { now: at, manual }))
+    deps.runs.update(environmentPath, (runs) =>
+      startedRun(runs, ticket, result, { now: at, manual, pullRequest: settings.pullRequest })
+    )
     if (!('reason' in result)) {
       starts.settling = [...starts.settling, { ticket, sessionId: result.sessionId, until: at + SETTLE_MS }]
     } else if (result.worktree !== undefined || result.reason === 'no-window') {
@@ -450,6 +453,23 @@ export function createAutopilot(deps: AutopilotDependencies) {
   }
 
   return {
+    selectPr: createPrSelection(async (env) => {
+      const found = await look(env)
+      if (!found) return
+      return () => {
+        const config = store.config(env)
+        const memory = store.memory(env)
+        const running = occupyingSessions(found.sessions, { failures: memory.failures, runs: deps.runs.runs(env) })
+        return {
+          ...startsOf(env),
+          running,
+          config,
+          memory,
+          queue: queueFor(found, config),
+          reserved: reservedSlots(memory.failures, now())
+        }
+      }
+    }, launch),
     attach,
     /** Board oder Worktrees des Ordners haben sich geändert: neu lesen, wenn er gerade liest. */
     touch,

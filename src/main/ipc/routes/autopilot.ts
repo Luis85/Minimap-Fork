@@ -3,6 +3,7 @@
  * „Fortsetzen“ und ob der Dialog offen ist (Q47) für den Ordner des Fensters.
  */
 import { autopilot as contract } from '../../../shared/contract/autopilot'
+import type { prAutomation } from './pr-automation'
 import type { Autopilot } from '../../autopilot'
 import type { Disposable } from '../../ports/disposable'
 import type { WindowRegistry } from '../../ports/window-registry'
@@ -11,11 +12,33 @@ import { environmentPathIn } from './window'
 
 export function routeAutopilot(
   router: AppRouter,
-  autopilot: Pick<Autopilot, 'configOf' | 'saveConfig' | 'stateOf' | 'retry' | 'resume' | 'dialog'>,
-  registry: Pick<WindowRegistry, 'environmentOf'>
+  autopilot: Pick<Autopilot, 'configOf' | 'saveConfig' | 'stateOf' | 'retry' | 'resume' | 'dialog'> &
+    Partial<Pick<Autopilot, 'selectPr'>>,
+  registry: Pick<WindowRegistry, 'environmentOf'>,
+  target?: ReturnType<typeof prAutomation>
 ): Disposable {
   const environmentPathOf = environmentPathIn(registry)
+  const unavailable = { reason: 'unavailable' } as const
   return router.area(contract, {
+    prPreview: async ({ id }, sender) => {
+      if (!target || !autopilot.selectPr) return unavailable
+      const env = environmentPathOf(sender)
+      const result = await autopilot.selectPr(env, () => target(env, id))
+      return 'started' in result ? unavailable : result
+    },
+    prStart: async (batch, sender) => {
+      if (!target || !autopilot.selectPr) return unavailable
+      const env = environmentPathOf(sender)
+      const result = await autopilot.selectPr(
+        env,
+        async () => {
+          const scope = await target(env, batch.binding.id)
+          return sender.isClosed() || environmentPathOf(sender) !== env ? unavailable : scope
+        },
+        batch
+      )
+      return 'binding' in result ? unavailable : result
+    },
     config: (_input, sender) => autopilot.configOf(environmentPathOf(sender)),
     saveConfig: (config, sender) => autopilot.saveConfig(environmentPathOf(sender), config),
     state: (_input, sender) => autopilot.stateOf(environmentPathOf(sender)),
