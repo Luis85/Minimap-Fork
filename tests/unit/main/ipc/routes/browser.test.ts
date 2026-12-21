@@ -49,12 +49,13 @@ function setup(options: Parameters<typeof fakeBrowserHost>[0] = {}) {
   const watcher = fakeFileWatcher()
   const captureStore = fakeCaptureStore()
   const appData = memoryAppData()
+  const log = { error: vi.fn() }
   const studio = createBrowserStudio({
     host,
     captureStore,
-    tabStore: jsonWindowProfile(appData, { error: vi.fn() }).tabs,
+    tabStore: jsonWindowProfile(appData, log).tabs,
     scopeOf: scopes.scopeOf,
-    log: { error: vi.fn() },
+    log,
     watcher,
     resolve: createSourceResolver({
       // Fenster 3 zeigt keine Umgebung.
@@ -70,7 +71,7 @@ function setup(options: Parameters<typeof fakeBrowserHost>[0] = {}) {
   )
   const snapshots = (page: FakePage) =>
     page.send.mock.calls.filter(([channel]) => channel === browser.snapshotChanged.channel).map(([, value]) => value)
-  return { host, scopes, studio, route, snapshots, watcher, captureStore, appData }
+  return { host, scopes, studio, route, snapshots, watcher, captureStore, appData, log }
 }
 
 describe('Browser-Tabs im Hauptprozess', () => {
@@ -438,7 +439,7 @@ describe('Browser-Tabs im Hauptprozess', () => {
 })
 
 it('bestätigt die Sicherung ohne offenen Tab und weist Schreibfehler und fremde Fassungen ab', async () => {
-  const { route, appData } = setup()
+  const { route, appData, log } = setup()
   const page = fakePage(1)
   const stored: StoredBrowserTabs = {
     tabs: [],
@@ -452,10 +453,12 @@ it('bestätigt die Sicherung ohne offenen Tab und weist Schreibfehler und fremde
   const write = vi.spyOn(appData, 'update')
   write.mockImplementationOnce(() => {})
   expect(await route.call(browser.save, empty, page)).toBe(false)
+  expect(log.error).not.toHaveBeenCalled()
   write.mockImplementationOnce(() => {
     throw new Error('voll')
   })
   expect(await route.call(browser.save, empty, page)).toBe(false)
+  expect(log.error).toHaveBeenCalledExactlyOnceWith('Browser-Tabs merken', 'io')
   expect(await route.call(browser.restore, undefined, page)).toEqual(stored)
   expect(await route.call(browser.save, empty, page)).toBe(true)
   expect(await route.call(browser.restore, undefined, page)).toEqual(empty)

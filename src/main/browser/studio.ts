@@ -399,8 +399,8 @@ export function createBrowserStudio({
     },
     save(root, stored) {
       const saved = tabStore.save(root, stored)
-      if (!saved) log.error('Browser-Tabs merken', 'io')
-      return saved
+      if (saved !== true && saved.reason === 'io') log.error('Browser-Tabs merken', saved.reason)
+      return saved === true
     },
     isGuest: (page) => host.isGuest(page),
     runCheck: (...step) => checks.run(...step),

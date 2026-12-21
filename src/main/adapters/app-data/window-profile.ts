@@ -5,7 +5,7 @@ import { storedLayout } from '../../../shared/contract/stored-layout'
 import { asObject } from '../../../shared/util/as-object'
 import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import { savedSchema } from '../../ports/window-bounds'
-import type { WindowProfile } from '../../ports/window-profile'
+import type { WindowProfile, WindowSave } from '../../ports/window-profile'
 import type { Logger } from '../../ports/logger'
 import { createWorkspaceLibrary } from './workspace-library'
 
@@ -17,7 +17,7 @@ function bounds(raw: unknown) {
 }
 
 export function jsonWindowProfile(data: AppData, log: Pick<Logger, 'error'>): WindowProfile {
-  function save(file: AppFile, key: string, value: unknown) {
+  function save(file: AppFile, key: string, value: unknown): WindowSave {
     try {
       let written = false
       data.update(file, (raw) => {
@@ -27,9 +27,9 @@ export function jsonWindowProfile(data: AppData, log: Pick<Logger, 'error'>): Wi
         written = true
         return next
       })
-      return written
+      return written || { reason: 'unsupported-version' }
     } catch {
-      return false
+      return { reason: 'io' }
     }
   }
   return {

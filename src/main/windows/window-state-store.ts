@@ -32,6 +32,7 @@ export function rememberWindowState(
 ): void {
   window.on('close', () => {
     const bounds = window.getNormalBounds()
-    if (!store.save(path, { ...bounds, maximized: window.isMaximized() })) log.error('window-state.write', 'io')
+    const saved = store.save(path, { ...bounds, maximized: window.isMaximized() })
+    if (saved !== true && saved.reason === 'io') log.error('window-state.write', saved.reason)
   })
 }

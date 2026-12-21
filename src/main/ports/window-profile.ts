@@ -14,19 +14,22 @@ export interface RightSidebarStore {
   remember(root: AbsolutePath, value: StoredSidebarContent | null): void
 }
 
+/** Eine neuere Fassung verweigert das Schreiben, ohne einen E/A-Fehler auszulösen. */
+export type WindowSave = true | { reason: 'io' | 'unsupported-version' }
+
 export interface WindowProfile {
   sidebar: RightSidebarStore
   bounds: {
     read(root: string): WindowState | undefined | 'unavailable'
-    save(root: string, value: WindowState): boolean
+    save(root: string, value: WindowState): WindowSave
   }
   layouts: {
     read(root: AbsolutePath): StoredLayout | null | 'unavailable'
-    save(root: AbsolutePath, value: StoredLayout | null): boolean
+    save(root: AbsolutePath, value: StoredLayout | null): WindowSave
   }
   tabs: {
     read(root: AbsolutePath): StoredBrowserTabs | undefined
-    save(root: AbsolutePath, value: StoredBrowserTabs): boolean
+    save(root: AbsolutePath, value: StoredBrowserTabs): WindowSave
   }
   library: WorkspaceLibraryStore
 }

@@ -46,8 +46,9 @@ export function createLayoutStore(
   }
 
   function write(environmentPath: AbsolutePath, layout: StoredLayout | null): LayoutWriteOutcome {
-    if (layouts.save(environmentPath, layout)) return 'stored'
-    log.error('layouts.write', 'io')
+    const saved = layouts.save(environmentPath, layout)
+    if (saved === true) return 'stored'
+    if (saved.reason === 'io') log.error('layouts.write', saved.reason)
     return 'failed'
   }
 
