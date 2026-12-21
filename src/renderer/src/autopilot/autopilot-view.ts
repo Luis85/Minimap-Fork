@@ -62,7 +62,7 @@ export function autopilotSummary(view: AutopilotState | undefined, columns: Colu
   return {
     tone: 'on',
     running: view.running > 0 ? words.running(view.running, view.concurrency) : undefined,
-    queue: queueText(view, columns),
+    queue: view.waitingReview ? words.waitingReview(view.waitingReview) : queueText(view, columns),
     reason: undefined
   }
 }

@@ -8,6 +8,7 @@ import * as v from 'valibot'
 import { agentProviderIdSchema } from '../agent-provider'
 import {
   fetchMinutesSchema,
+  reviewLimitSchema,
   MAX_CONCURRENCY,
   NO_TRIGGER_REASONS,
   nameSchema,
@@ -43,6 +44,7 @@ const autopilotConfig = schemaOf<AutopilotConfig>()(
     scope: scopeSchema,
     fetchMinutes: v.optional(fetchMinutesSchema),
     on: v.boolean(),
+    reviewLimit: v.optional(reviewLimitSchema),
     concurrency: v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_CONCURRENCY)),
     templates: v.object({ 'auto-ticket': v.optional(id), 'auto-bug-ticket': v.optional(id) }),
     provider: v.optional(agentProviderIdSchema),
@@ -93,6 +95,7 @@ const autopilotRun = schemaOf<AutopilotRunView>()(
 
 const autopilotState = schemaOf<AutopilotState>()(
   v.object({
+    waitingReview: v.optional(v.number()),
     known: v.boolean(),
     syncProblem: v.optional(v.picklist(SYNC_PROBLEMS)),
     on: v.boolean(),

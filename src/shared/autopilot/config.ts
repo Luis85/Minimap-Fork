@@ -44,6 +44,7 @@ export interface AutopilotConfig {
   /** Der Schalter (Q10): bleibt gespeichert; beim nächsten Öffnen macht der Wächter weiter. */
   on: boolean
   /** Wie viele Sessions mit Status *läuft* der Autopilot zugleich hält (Q8): 1 bis `MAX_CONCURRENCY`. */
+  reviewLimit?: number | undefined
   concurrency: number
   /** Ohne Wert nur vor jedem Abholen (Q89). */
   fetchMinutes?: number | undefined
@@ -91,11 +92,14 @@ export const scopeSchema = v.variant('kind', [
  * nicht gesetzt (Q4). Mit denselben Grenzen wie der Vertrag: Ein zu langer
  * Wert fällt auf die Vorgabe zurück, statt die Antwort an den Dialog scheitern zu lassen.
  */
+export const reviewLimitSchema = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+export const DEFAULT_REVIEW_LIMIT = 5
 const storedConfig = v.object({
   fetchMinutes: orUndefined(fetchMinutesSchema),
   trigger: orUndefined(nameSchema),
   scope: orUndefined(scopeSchema),
   on: orUndefined(v.boolean()),
+  reviewLimit: orUndefined(reviewLimitSchema),
   concurrency: orUndefined(v.pipe(v.number(), v.integer(), v.minValue(1), v.maxValue(MAX_CONCURRENCY))),
   templates: orUndefined(
     v.object({ 'auto-ticket': orUndefined(nameSchema), 'auto-bug-ticket': orUndefined(nameSchema) })
@@ -121,6 +125,7 @@ export function readAutopilotConfig(stored: unknown): AutopilotConfig {
     trigger: trigger ?? DEFAULT_AUTOPILOT.trigger,
     scope: scope ?? DEFAULT_AUTOPILOT.scope,
     on: on ?? DEFAULT_AUTOPILOT.on,
+    ...(parsed.output.reviewLimit !== undefined && { reviewLimit: parsed.output.reviewLimit }),
     concurrency: concurrency ?? DEFAULT_AUTOPILOT.concurrency,
     templates: {
       ...(ticket !== undefined && { 'auto-ticket': ticket }),
