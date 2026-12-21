@@ -21,3 +21,5 @@ stage: build
 - [ ] Abgelaufene Sicherungen, fehlende Quellen und teilweise Wiederherstellung sind im Bericht erkennbar. Wiederholtes Rückgängigmachen verursacht keinen weiteren Verlust.
 
 ## Comments
+
+21.12.2026 · Welle 7. Gebaut in 6ed900a1a, dc7c541a1, 904d5a912. Gemeinsame Prüfung in [Ticket 12](12-importreise.md#comments).

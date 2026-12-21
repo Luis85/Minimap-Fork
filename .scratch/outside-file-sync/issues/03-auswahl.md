@@ -21,3 +21,5 @@ stage: build
 - [ ] Tastaturbedienung und beide Sprachen sind geprüft. Interne Dateidrags, Terminal-Drops und das Einfügen im Editor funktionieren weiter.
 
 ## Comments
+
+21.12.2026 · Welle 2. Gebaut in 923b81cc7, 6427f282a. Gemeinsame Prüfung in [Ticket 12](12-importreise.md#comments).

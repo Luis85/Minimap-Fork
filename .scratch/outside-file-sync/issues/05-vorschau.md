@@ -21,3 +21,5 @@ stage: build
 - [ ] Zielwechsel berechnet die Vorschau neu. Bei einem großen Bestand bleiben die sichtbaren Zeilen begrenzt und per Tastatur erreichbar.
 
 ## Comments
+
+21.12.2026 · Welle 3. Gebaut in e4bb36d07, 990c3967e, f2f4dd7cb. Gemeinsame Prüfung in [Ticket 12](12-importreise.md#comments).

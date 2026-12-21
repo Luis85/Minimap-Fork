@@ -19,3 +19,5 @@ stage: build
 - [ ] Vertragstests prüfen konkurrierende Fenster, defekte und neuere Schemata sowie Schreibfehler im isolierten Profil. Sessiondaten und Projekt bleiben unverändert.
 
 ## Comments
+
+21.12.2026 · Welle 1. Gebaut in 010b29f89. Gemeinsame Prüfung in [Ticket 12](12-importreise.md#comments).

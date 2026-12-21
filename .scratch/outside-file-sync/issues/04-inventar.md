@@ -21,3 +21,5 @@ stage: build
 - [ ] Sensible Dateien beginnen abgewählt und benötigen eine bewusste Auswahl. Lesefehler ergeben einen unvollständigen Bestand. Ein großer Baum liefert Teilergebnisse vor Abschluss.
 
 ## Comments
+
+21.12.2026 · Welle 2. Gebaut in a182433d0. Gemeinsame Prüfung in [Ticket 12](12-importreise.md#comments).

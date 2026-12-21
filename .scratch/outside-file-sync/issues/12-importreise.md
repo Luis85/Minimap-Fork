@@ -21,3 +21,13 @@ stage: build
 - [ ] Die Prüfung dokumentiert Plattform, Bedienbarkeit bei großem Baum und offene Plattformfälle. Es werden keine echten Benutzerdaten verwendet.
 
 ## Comments
+
+21.12.2026 · Welle 8. Gebaut in f5a99d1d4, b191abfff. Windows x64, isolierte Testordner und Profile. Die Electron-Journey für Ordnerimport, Neustart und Rücknahme bestand einzeln. Die Oberfläche wurde bei 1030 und 1280 Pixeln geprüft. Die Komponentenprüfung umfasst 2.050 Einträge, der Speichertest Abbruch und Fortsetzen nach Neustart. Ausführungsrechte unter macOS und Linux sowie native Dialoge auf diesen Plattformen bleiben separat zu prüfen.
+
+Der erste Lauf von `npm run check` scheiterte bei der Typprüfung. Beide Stellen wurden korrigiert, `npm run typecheck` bestand anschließend.
+
+```text
+src/main/outside-file-sync/index.ts(158,5): error TS2322: Type '{ readonly reason: "busy"; value?: never; } | { value: boolean; reason?: never; } | { value: string; }' is not assignable to type 'ImportResult<string>'.
+src/renderer/src/frame/ribbon-entries.ts(115,5): error TS2322: Type '{ text: string; tone: "needs-you"; } | undefined' is not assignable to type 'AreaCount | undefined'.
+  Property 'spoken' is missing in type '{ text: string; tone: "needs-you"; }' but required in type 'AreaCount'.
+```

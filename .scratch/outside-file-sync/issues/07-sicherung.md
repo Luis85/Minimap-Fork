@@ -21,3 +21,5 @@ stage: build
 - [ ] Sieben Tage und ein konfigurierbares Budget mit Vorgabe 2 GB sind mit Testuhr geprüft. Vor vorzeitigem Verwerfen wird gewarnt. Unbeaufsichtigt wartet der Vorgang.
 
 ## Comments
+
+21.12.2026 · Welle 3. Gebaut in 4668b98a9, 4673600e1. Gemeinsame Prüfung in [Ticket 12](12-importreise.md#comments).

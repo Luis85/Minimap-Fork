@@ -21,3 +21,5 @@ stage: build
 - [ ] Jede erfolgreiche Datei erhält ihren tatsächlichen Zielpfad und Vergleichsstand. Der Bericht weist kopierte, übersprungene, offene und fehlgeschlagene Dateien getrennt aus.
 
 ## Comments
+
+21.12.2026 · Welle 5. Gebaut in 1fc1bd1f4, 2fb275f82, ac97194ae. Gemeinsame Prüfung in [Ticket 12](12-importreise.md#comments).

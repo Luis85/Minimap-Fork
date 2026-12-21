@@ -21,3 +21,5 @@ stage: build
 - [ ] Tests zeigen, dass ein Profil keine Quellfreigaben, Bestätigungen für sensible Dateien oder Freigaben zum Ersetzen lokaler Arbeit überträgt.
 
 ## Comments
+
+21.12.2026 · Welle 5. Gebaut in 1b1df30f9. Gemeinsame Prüfung in [Ticket 12](12-importreise.md#comments).

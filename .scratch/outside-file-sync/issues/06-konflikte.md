@@ -21,3 +21,5 @@ stage: build
 - [ ] Lokale Änderungen erfordern eine gezielte Bestätigung. Pauschales Überschreiben und Profile umgehen den Schutz nicht. Tests decken zwischenzeitliche Zieländerungen ab.
 
 ## Comments
+
+21.12.2026 · Welle 4. Gebaut in 305d7b63a, 6bf8b0864, edc37a102, e1c608f66. Gemeinsame Prüfung in [Ticket 12](12-importreise.md#comments).
