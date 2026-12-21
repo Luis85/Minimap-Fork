@@ -1,6 +1,8 @@
 // Ticket 24 (sicherheit.md): Das HTML des Exports ist eigenständig, ohne Skript und ohne fremde Ressource, maskiert
 // jeden Text des Agenten, kennzeichnet aktiven Inhalt, nennt die Grenzen ohne App und trägt die Kennung des Stands,
 // die auch JSON hat.
+import adr from '@fixtures/agent-driven-interactions/quick/adr.json'
+import release from '@fixtures/agent-driven-interactions/components/release-check.json'
 import { describe, expect, it } from 'vitest'
 import { exportDocumentOf, NOTHING_PRIVATE } from '@src/shared/interactions/export/document'
 import { EXPORT_CSP, exportHtml, exportWordsOf } from '@src/shared/interactions/export/html'
@@ -92,5 +94,58 @@ describe('HTML des Exports (Ticket 24)', () => {
     const html = exportHtml(document, words)
     expect(html).toContain('<p class="active"><strong>Aktiver Inhalt</strong> · Code nicht enthalten</p>')
     expect(html).toContain('<li>Ohne Skripte</li>')
+  })
+})
+
+// I15: Wer die Datei ohne App liest, kennt die Schlüssel des Inhalts nicht; Beschriftungen kommen aus der Definition
+// der Komponente und aus dem Katalog, Texte des Agenten bleiben maskiert.
+describe('Lesbare Beschriftungen im HTML (I15)', () => {
+  const sections = (html: string) => html.slice(html.indexOf('<h2>Inhalt</h2>'))
+
+  it('zeigt eine Komponente mit den Labels ihrer Definition statt der Feld-IDs', () => {
+    const definition = { ...release.definition, title: 'Release-Check <b>' }
+    const document = {
+      ...documentOf(hostile),
+      contentType: 'component',
+      content: {
+        type: 'component',
+        componentId: definition.id,
+        version: definition.version,
+        inputs: { subject: 'Release 4.2' },
+        definition
+      },
+      answers: [
+        {
+          kind: 'answer' as const,
+          sequence: 1,
+          payload: {
+            componentId: definition.id,
+            version: 1,
+            values: { decision: 'pilot', reason: 'Weniger Risiko' }
+          }
+        }
+      ]
+    }
+    const html = sections(exportHtml(document, words))
+    expect(html).toContain('Release-Check &lt;b&gt; · Version 1')
+    expect(html).toContain('Release 4.2')
+    expect(html).toContain('<dt>Wie sollen wir fortfahren?</dt>')
+    expect(html).toContain('Pilotgruppe erweitern')
+    expect(html).toContain('<dt>Wichtigster Grund</dt><dd>Weniger Risiko</dd>')
+    expect(html).not.toMatch(/<dt>(definition|componentId|inputs|values|decision)<\/dt>/)
+  })
+
+  it('zeigt eine Architekturentscheidung mit Wörtern des Katalogs und der gewählten Variante', () => {
+    const base = documentOf(adr.bound)
+    const document = { ...base, answers: [{ kind: 'answer' as const, sequence: 1, payload: adr.answer }] }
+    const html = sections(exportHtml(document, words))
+    expect(html).toContain('CSV-Import')
+    expect(html).toContain('<h3>Optionen</h3>')
+    expect(html).toContain('Nachteil: Mehr Formate. Zusätzliche Abhängigkeit und Lizenzprüfung.')
+    expect(html).toContain('Modell Version 1 · Stand a1b2c3d')
+    expect(html).toContain('<dt>Entscheidung</dt><dd>Bibliothek einsetzen</dd>')
+    expect(html).toContain('<dt>Begründung</dt>')
+    expect(html).toContain('<dt>Wiedervorlage</dt><dd>Nach dem ersten Kundenimport</dd>')
+    expect(html).not.toMatch(/<dt>(subject|options|optionId|cost|revisit)<\/dt>/)
   })
 })
