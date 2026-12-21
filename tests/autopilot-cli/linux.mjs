@@ -31,6 +31,30 @@ async function environment(home, root) {
   return env
 }
 
+function readyEvent(line) {
+  if (!line.trim()) return false
+  console.log(line)
+  const value = JSON.parse(line)
+  assert.equal(value.version, 1)
+  return value.event === 'ready'
+}
+
+async function measureAndInterrupt(child) {
+  const lines = createInterface({ input: child.stdout })
+  let ready = false
+  for await (const line of lines) {
+    if (!readyEvent(line) || ready) continue
+    ready = true
+    await delay(5000)
+    const status = await readFile('/proc/' + child.pid + '/status', 'utf8')
+    const memory = /^VmRSS:\s+(\d+) kB/m.exec(status)
+    assert.ok(memory)
+    console.log('Hauptprozess ohne Sessions, RSS in KiB:', memory[1])
+    child.kill('SIGINT')
+  }
+  return ready
+}
+
 async function probe(home) {
   const root = join(home, 'projekt')
   execFileSync('git', ['init', '-q', root])
@@ -55,22 +79,7 @@ async function probe(home) {
   const closed = once(child, 'close')
   const timeout = setTimeout(() => child.kill('SIGKILL'), 60000)
   try {
-    const lines = createInterface({ input: child.stdout })
-    let ready = false
-    for await (const line of lines) {
-      if (!line.trim()) continue
-      console.log(line)
-      const value = JSON.parse(line)
-      assert.equal(value.version, 1)
-      if (value.event !== 'ready' || ready) continue
-      ready = true
-      await delay(5000)
-      const status = await readFile('/proc/' + child.pid + '/status', 'utf8')
-      const memory = /^VmRSS:\s+(\d+) kB/m.exec(status)
-      assert.ok(memory)
-      console.log('Hauptprozess ohne Sessions, RSS in KiB:', memory[1])
-      child.kill('SIGINT')
-    }
+    const ready = await measureAndInterrupt(child)
     const [code, signal] = await closed
     assert.ok(ready, 'Kein Start ohne Display')
     assert.equal(signal, null)

@@ -36,3 +36,5 @@ Erste Integrationsläufe: [Schnellprüfung](https://github.com/MichaelKayos/Mini
 2026-12-21: [Linux-Probe ohne Display](https://github.com/MichaelKayos/Minimap/actions/runs/50774145743/job/156685194262) mit Fake-Claude im leeren Test-Repo bestanden. Hauptprozess ohne Sessions nach 5 s bei 198164 KiB RSS. SIGINT beendet ihn mit Exitcode 0. Die persönliche Bestätigung nach Q115 bleibt offen.
 
 2026-12-21: [Unit-Tests](https://github.com/MichaelKayos/Minimap/actions/runs/50774145743/job/156685194267) meldeten ci-workflows.test.ts: Die erwartete Liste der Build-Schritte enthielt die neue Linux-Probe noch nicht. Die Liste wurde ergänzt.
+
+2026-12-21: [Coverage und fallow](https://github.com/MichaelKayos/Minimap/actions/runs/50778521871/job/156701434447) meldete „tests/autopilot-cli/linux.mjs:34 probe“. Lesen der Ereignisse und Speicherprobe vom Aufbau und Abbau getrennt. Alle drei E2E-Teile, die Linux-Probe, die Unit-Tests, ESLint und Build waren grün.
