@@ -59,11 +59,22 @@ function copy(part: 'output' | 'diff', text: string) {
   lastCopied.value = part
   emit('copy', text)
 }
+/** Ausgabe und Diff des Werkzeugs, nur die vorhandenen, in dieser Reihenfolge. */
+const outputs = computed(() => {
+  const list: { part: 'output' | 'diff'; props: { text: string; label?: string } }[] = []
+  if (output.value) list.push({ part: 'output', props: { text: output.value } })
+  const diff = tool.value?.diff
+  if (diff) list.push({ part: 'diff', props: { text: diff.text, label: messages.value.nativeExecution.copyDiff } })
+  return list
+})
 const failed = computed(() => tool.value?.status === 'failed' || !!tool.value?.exitCode)
 const reviewable = computed(() => tool.value?.action === 'file' && !!tool.value.target)
 // Die erste geänderte Zeile öffnet das vorhandene Review dort; ohne lesbaren Hunk öffnet es am Anfang.
 const changedLine = computed(() =>
   reviewable.value && tool.value?.diff ? firstChangedLine(tool.value.diff.text) : undefined
+)
+const reviewLabel = computed(() =>
+  changedLine.value ? messages.value.nativeExecution.reviewLine(changedLine.value) : t.value.review.title
 )
 const language = computed(() => {
   const target = tool.value?.action === 'file' ? tool.value.target : undefined
@@ -154,7 +165,7 @@ const notice = computed(() =>
     </summary>
     <p v-for="(fact, index) in facts" :key="index" data-find-text>{{ fact }}</p>
     <button v-if="reviewable" class="button" type="button" @click="open($event, event.sequence, changedLine)">
-      {{ changedLine ? messages.nativeExecution.reviewLine(changedLine) : t.review.title }}
+      {{ reviewLabel }}
     </button>
     <button v-if="evidence" class="button quiet" type="button" @click="open($event, evidence.sequence, evidence.line)">
       <bdi>{{ evidence.path }}</bdi> · {{ messages.nativeExecution.reviewLine(evidence.line) }}
@@ -162,13 +173,12 @@ const notice = computed(() =>
     <button v-if="path" type="button" class="button quiet open-path" :title="path" @click="preview(path)">
       {{ messages.nativeExecution.open }}
     </button>
-    <NativeToolOutput v-if="output" :text="output" :copied="copiedPart('output')" @copy="copy('output', $event)" />
     <NativeToolOutput
-      v-if="tool.diff"
-      :text="tool.diff.text"
-      :copied="copiedPart('diff')"
-      :label="messages.nativeExecution.copyDiff"
-      @copy="copy('diff', $event)"
+      v-for="each in outputs"
+      :key="each.part"
+      v-bind="each.props"
+      :copied="copiedPart(each.part)"
+      @copy="copy(each.part, $event)"
     />
   </details>
   <NativeActivityNotice v-else v-bind="$attrs" :notice="notice" :quiet="quiet" />
