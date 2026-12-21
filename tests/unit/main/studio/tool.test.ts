@@ -1,3 +1,5 @@
+import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
+import { createHandoffJournal } from '@src/main/adapters/app-data/handoff-journal'
 /**
  * Das Studio-Werkzeug je Session (design-studio/24, S4, S8, S10): Datei für
  * `--mcp-config` je Session, neues Token vor jedem Wecken, `report_result`
@@ -8,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
-import { createHandoffJournal, createStudioTool } from '@src/main/studio'
+import { createStudioTool } from '@src/main/studio'
 import { APP_FILES, type AppData, type AppFile } from '@src/main/ports/app-data'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
 import { messagesFor } from '@src/shared/i18n'
@@ -51,7 +53,7 @@ function toolWith(server = fakeStudioToolHost(), pid?: number) {
   host = server
   return createStudioTool({
     host,
-    appData,
+    studioProfile: jsonStudio(appData),
     files,
     platform: pathPlatformFor(process.platform),
     pidOf: async () => pid,
@@ -183,7 +185,7 @@ describe('Start und Wecken (S4)', () => {
     expect(toolWith(host).resultWay(session)).toEqual({ kind: 'file', reason: 'unavailable' })
     const fresh = createStudioTool({
       host,
-      appData,
+      studioProfile: jsonStudio(appData),
       files,
       platform: pathPlatformFor(process.platform),
       pidOf: async () => undefined,

@@ -14,7 +14,8 @@ import type {
   PrSnapshot,
   PullRequest
 } from '../../shared/pull-requests'
-import type { AppData } from '../ports/app-data'
+import type { PullRequestProfile } from '../ports/pull-request-profile'
+import type { WorkflowProfile } from '../ports/workflow-profile'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
 import type { CheckoutLease } from '../ports/native-folders'
@@ -27,7 +28,8 @@ import { joinIdentity, combine, loadState, remember, reorder, saveState, snapsho
 export interface PrParts {
   git: Git
   files: EnvironmentFiles
-  appData: AppData
+  prProfile: PullRequestProfile
+  workflows: WorkflowProfile
   workContexts: Pick<WorkContexts, 'projectId' | 'as' | 'assign' | 'assignments'>
   ports: { pullRequestGit: PullRequestGit }
 }
@@ -80,12 +82,12 @@ async function guarded<T>(work: () => Promise<PrResult<T>>): Promise<PrResult<T>
 }
 
 export function createPullRequests(parts: PrParts) {
-  const { files, git, workContexts, appData } = parts
+  const { files, git, workContexts, prProfile } = parts
   const busy = new Set<string>()
   const remote = parts.ports.pullRequestGit
 
   async function read(root: AbsolutePath, project: string): Promise<PrResult<Workspace>> {
-    const state = loadState(appData, project)
+    const state = loadState(prProfile, project)
     if (!state) return { reason: 'unavailable' }
     const catalog = await scan(files, root, git)
     const records = [...catalog.records.values()].sort((a, b) => a.item.id.localeCompare(b.item.id))
@@ -269,7 +271,7 @@ export function createPullRequests(parts: PrParts) {
     if (w.view.revision !== revision) return { reason: 'stale' }
     const failed = await update(w, action)
     if (failed) return { reason: failed }
-    if (!saveState(appData, w.project, w.state)) return { reason: 'stale' }
+    if (!saveState(prProfile, w.project, w.state)) return { reason: 'stale' }
     const updated = await read(w.root, w.project)
     return 'reason' in updated ? updated : { value: updated.value.view }
   }
@@ -306,7 +308,7 @@ export function createPullRequests(parts: PrParts) {
     const path = (await checkouts(w.root, git)).get(branch)
     if (!path) return { reason: 'missing' }
     w.state.pending[key] = path
-    if (!saveState(appData, w.project, w.state)) return { reason: 'stale' }
+    if (!saveState(prProfile, w.project, w.state)) return { reason: 'stale' }
     return { value: path }
   }
   async function validate(w: Workspace, input: PrCreate): Promise<PrReason | undefined> {
@@ -345,7 +347,7 @@ export function createPullRequests(parts: PrParts) {
     if ('value' in stored) {
       delete w.state.pending[key]
       w.state.order = [...w.view.items.filter(open).map((p) => p.id), item.id]
-      if (!saveState(appData, w.project, w.state)) return { reason: 'stale' }
+      if (!saveState(prProfile, w.project, w.state)) return { reason: 'stale' }
     }
     return stored
   }

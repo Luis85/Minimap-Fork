@@ -1,3 +1,4 @@
+import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { createAssignments } from '@src/main/workflow/assignment'
 import { mkdir } from 'node:fs/promises'
@@ -28,7 +29,7 @@ describe('Start ohne Klick (always-on-agents/03)', () => {
   it('legt zuerst den Worktree an (Basis HEAD), bereitet ihn vor und startet claude --bg darin mit Vorlage, Modell, Effort und Modus', async () => {
     const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
     const { deps, create, form, prepare } = startDependencies(runClaude)
-    deps.board.assignments = createAssignments(deps.files, memoryAppData().appData, {
+    deps.board.assignments = createAssignments(deps.files, jsonReviews(memoryAppData().appData), {
       head: async () => ({ reason: 'missing' })
     })
     const capture = vi.spyOn(deps.board.assignments, 'capture')

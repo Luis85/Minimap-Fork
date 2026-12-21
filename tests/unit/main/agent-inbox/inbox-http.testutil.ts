@@ -1,3 +1,4 @@
+import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
 /**
  * Aufbau für die Inbox über HTTP (mcp-server/05): echte Koordinatoren mit echtem Besitzverfahren und echter Pipe,
  * der echte MCP-Endpunkt auf 127.0.0.1 mit Token und der Client des MCP-SDK über Streamable HTTP. Der stdio-Weg ist
@@ -51,7 +52,7 @@ export function inboxStack(
     ...git,
     writer: createInboxThreadWriter(files)
   })
-  const data = createAppData(file)
+  const data = jsonInbox(createAppData(file))
   const access = createInboxAccess(data, coordinator)
   const claims = createInboxClaims(coordinator)
   coordinator.onCommand(createInboxMcp({ coordinator, access, claims, files, data, desktop }).handle)

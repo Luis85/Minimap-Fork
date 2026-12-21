@@ -1,10 +1,11 @@
+import { fileReviews } from '@src/main/adapters/app-data/file-review'
 import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { ticket } from '@tests/unit/builders'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { captureCode, changedSinceReturn } from '@src/main/workflow/return-sources'
 import { gitOutput } from '@tests/fakes/git-cli'
-import { acceptedReview, fileReviews, gitWorkflow } from '@src/main/git'
+import { acceptedReview, gitWorkflow } from '@src/main/git'
 
 /** Die Abnahmen aus `file-reviews.json`, wie der Port `Git` sie liest. */
 const noReviews = () => acceptedReview(fileReviews(memoryAppData().appData))

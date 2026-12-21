@@ -14,7 +14,6 @@ import type { Refused } from '../../../shared/file-problem'
 import {
   changePrototype,
   createPrototype,
-  createStudioAssignments,
   createStudioSources,
   createStudioWatch,
   chosenLinkFor,
@@ -24,7 +23,7 @@ import {
   type AssignmentChanges
 } from '../../studio'
 import type { Sessions } from '../../sessions'
-import type { AppData } from '../../ports/app-data'
+import type { StudioProfile } from '../../ports/studio-profile'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { FileWatcher } from '../../ports/file-watcher'
@@ -37,7 +36,7 @@ import type { AppRouter } from '../sender'
 interface StudioParts {
   files: EnvironmentFiles
   watcher: FileWatcher
-  appData: AppData
+  studioProfile: StudioProfile
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopeOf: ScopeOf
   /** Die Sessions der Umgebung, für den Arbeitsordner der zugeordneten Session (S12). */
@@ -53,7 +52,7 @@ const noEnvironment: Refused<'no-environment'> = { reason: 'no-environment' }
 
 export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
   const { files, registry, log } = parts
-  const assignments = createStudioAssignments(parts.appData)
+  const assignments = parts.studioProfile.assignments
   const sources = createStudioSources({ files, assignments, sessionsOf: parts.sessionsOf })
   const { watcher, scopeOf } = parts
   const watch = createStudioWatch({ files, watcher, scopeOf, assignments, sources, log })

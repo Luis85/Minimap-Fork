@@ -20,7 +20,7 @@ import {
 } from '../../../shared/workflows/journal'
 import type { Intervention } from '../../../shared/workflows/intercept'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
-import type { AppData } from '../../ports/app-data'
+import type { WorkflowProfile } from '../../ports/workflow-profile'
 import type { EventSink } from '../../ports/event-sink'
 import { createRunStorage, type Change, type ContainsSecret, type Problem } from './storage'
 export { trigger as runTrigger } from './events'
@@ -150,7 +150,7 @@ function notBegun(
   })
 }
 
-export function createWorkflowRuns(data: AppData, environment: AbsolutePath, options: Options = {}) {
+export function createWorkflowRuns(data: WorkflowProfile, environment: AbsolutePath, options: Options = {}) {
   const now = options.now ?? Date.now
   const storage = createRunStorage(data, environment, options.containsSecret ?? (() => false), options.events)
 

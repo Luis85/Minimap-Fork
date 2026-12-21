@@ -1,3 +1,5 @@
+import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { describe, it, expect, vi } from 'vitest'
 import { mkdtemp, rm, writeFile, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -38,7 +40,14 @@ async function setup(clean: (cleanup: () => Promise<void>) => void) {
   const contextId = context.value.id
   const { appData } = memoryAppData()
   const pullRequestGit = createPullRequestGit({ runGit: async () => ({ reason: 'failed' }) }, async () => undefined)
-  const service = prAutomation({ git, appData, workContexts, files: environmentFiles, ports: { pullRequestGit } })
+  const service = prAutomation({
+    git,
+    prProfile: jsonPullRequests(appData),
+    workflows: jsonWorkflows(appData),
+    workContexts,
+    files: environmentFiles,
+    ports: { pullRequestGit }
+  })
   const pr = {
     id,
     branch,

@@ -18,7 +18,7 @@ type HandoffParts = Parameters<typeof routeStudioHandoffs>[1]
 /** Was die Studio-Routen brauchen; ohne Import aus `./all`, das diese Datei aufruft. */
 type Parts = Pick<
   HandoffParts,
-  'files' | 'watcher' | 'appData' | 'registry' | 'log' | 'sessions' | 'terminals' | 'platform'
+  'files' | 'watcher' | 'studioProfile' | 'registry' | 'log' | 'sessions' | 'terminals' | 'platform'
 > &
   Pick<Parameters<typeof routeStudio>[1], 'scopeOf'> & {
     browser: BrowserStudio
@@ -27,8 +27,8 @@ type Parts = Pick<
   }
 
 export function routeStudioAreas(router: AppRouter, parts: Parts): Disposable[] {
-  const { files, watcher, appData, registry, log, scopeOf, sessions, browser } = parts
-  const studioFiles = { files, watcher, appData, registry, log }
+  const { files, watcher, studioProfile, registry, log, scopeOf, sessions, browser } = parts
+  const studioFiles = { files, watcher, studioProfile, registry, log }
   const studioParts = {
     ...studioFiles,
     scopeOf,

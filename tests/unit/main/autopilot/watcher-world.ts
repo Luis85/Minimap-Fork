@@ -3,8 +3,8 @@
  * Board, Worktrees, Sessions und Starts im Speicher, von außen gesteuert.
  */
 import { vi } from 'vitest'
-import { createAutopilotStore } from '@src/main/autopilot/autopilot-store'
-import { createRunsStore } from '@src/main/autopilot/runs-store'
+import { createAutopilotStore } from '@src/main/adapters/app-data/autopilot-store'
+import { createRunsStore } from '@src/main/adapters/app-data/runs-store'
 import { createAutopilot, type AutopilotDependencies } from '@src/main/autopilot/watcher'
 import type { AppData } from '@src/main/ports/app-data'
 import { windowConnectionId, type WindowConnection as Page } from '@src/main/ports/connection'

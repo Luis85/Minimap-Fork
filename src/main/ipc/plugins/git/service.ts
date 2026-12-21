@@ -1,3 +1,5 @@
+import type { WorktreeProfile } from '../../../ports/worktree-profile'
+import type { BoardConfig } from '../../../ports/board-config'
 /**
  * Zusammenbau des Ports `Git` (architecture/134, Plan E6): die eine Datei der festen Erweiterung Git, die der
  * Zusammenbau der App kennt. Aus den rohen Ports `GitCli`, `GitFiles` und `SetupShell` entstehen die Worktrees der
@@ -24,7 +26,6 @@ import {
   createSetupApprovals,
   createWorktreePreparation,
   createWorktrees,
-  fileReviews,
   gitInbox,
   gitWorkflow,
   readCheckout,
@@ -33,7 +34,7 @@ import {
   reviewHead
 } from '../../../git'
 import type { AbsolutePath } from '../../../../shared/brands'
-import type { AppData } from '../../../ports/app-data'
+import type { ReviewProfile } from '../../../ports/review-profile'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
 import type { Git, GitWorktrees } from '../../../ports/git'
@@ -58,7 +59,9 @@ interface GitServiceParts extends GitAdapters {
   platform: Pick<HostPlatform, 'id'>
   files: EnvironmentFiles
   watcher: FileWatcher
-  appData: AppData
+  boardConfig: BoardConfig
+  worktreeProfile: WorktreeProfile
+  reviewProfile: ReviewProfile
   log: Logger
   /** Die Ordner der Worktrees einer Umgebung haben sich geändert. */
   rootsChanged(): void
@@ -91,7 +94,7 @@ export function nativeFoldersOf(
 
 /** Baut den Port und was der Haupt-Teil der Erweiterung selbst braucht. Der Aufrufer ruft `dispose` beim Ende. */
 export function createGit(parts: GitServiceParts) {
-  const { gitCli: cli, gitFiles, setupShell, files, appData, log } = parts
+  const { gitCli: cli, gitFiles, setupShell, files, reviewProfile, log } = parts
   const platform = pathPlatformFor(parts.platform.id)
   const worktrees = createWorktrees({
     protectRemoval: parts.protectRemoval,
@@ -99,20 +102,21 @@ export function createGit(parts: GitServiceParts) {
     cli,
     files: gitFiles,
     platform,
-    appData,
+    worktreeProfile: parts.worktreeProfile,
     log,
     rootsChanged: parts.rootsChanged,
     // Der Ort aus „Workflow konfigurieren“ (worktree-management/05): aus dem Repository oder lokal.
     locationOf: async (environmentPath) =>
-      (await workflowConfigOf({ appData, files }, gitFolder(environmentPath))).worktreeLocation,
+      (await workflowConfigOf({ boardConfig: parts.boardConfig, files }, gitFolder(environmentPath))).worktreeLocation,
     // Der Basisordner des Boards (worktree-management/12): Dort sucht er, was im Worktree eines Features committet ist.
-    rootOf: async (environmentPath) => (await workflowConfigOf({ appData, files }, gitFolder(environmentPath))).root,
+    rootOf: async (environmentPath) =>
+      (await workflowConfigOf({ boardConfig: parts.boardConfig, files }, gitFolder(environmentPath))).root,
     // Bewegt sich ein HEAD (Commit, Merge, Branch-Wechsel), sieht er gleich nach (worktree-management/21).
     watcher: parts.watcher
   })
   // Befehle aus dem Repo erst nach Zustimmung je Ordner (Q34), gemerkt im Benutzerdatenordner;
   // „Workflow konfigurieren › Worktrees“ zeigt und entzieht sie (worktree-management/19).
-  const setupApprovals = createSetupApprovals(appData, log, platform)
+  const setupApprovals = createSetupApprovals(parts.worktreeProfile, log, platform)
   // Beim Beenden bricht die Vorbereitung laufende Befehle ab.
   const preparation = createWorktreePreparation({
     cli,
@@ -127,7 +131,7 @@ export function createGit(parts: GitServiceParts) {
     files: gitFiles,
     platform
   })
-  const reviews = fileReviews(appData)
+  const reviews = reviewProfile.files
   const sources = { cli, files: gitFiles }
   const prepared = { ...worktrees, prepare: preparation.prepare, expectsSetup: preparation.expectsSetup }
   const git: Git = {

@@ -1,3 +1,4 @@
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { describe, expect, it } from 'vitest'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -26,12 +27,12 @@ function setup() {
   })
   const { appData } = memoryAppData()
   const files = memoryFiles({ [path]: text })
-  const parts = { appData, files, git: fakeGit() }
+  const parts = { workflows: jsonWorkflows(appData), files, git: fakeGit() }
   parts.git.nativeFolders.list = async () => ({ value: [{ key: 'root', path: root, busy: false }] })
   parts.git.workflow.listWorktrees = async () => ({
     value: 'worktree /test\nHEAD ' + head + '\nbranch refs/heads/feature/csv\n\n'
   })
-  const runs = createWorkflowRuns(appData, root)
+  const runs = createWorkflowRuns(parts.workflows, root)
   function run(runId: string, hash = files.hash.sha256OfText(text)) {
     const started = runs.start(
       {

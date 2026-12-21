@@ -1,3 +1,4 @@
+import { jsonExtensions } from '@src/main/adapters/app-data/extension-profile'
 /**
  * Die Werkzeuge „extensions“ am MCP-Endpunkt aus Sicht des Kerns (mcp-server/04, Q18, erweiterungen Q36): Über HTTP
  * gibt es keinen Grant. Die eine Erweiterung ist die, deren Ordner der Nutzer als Entwicklungsordner gewählt hat,
@@ -20,7 +21,7 @@ function setup(development: AbsolutePath | undefined | (() => AbsolutePath | und
   const reloaded = vi.fn()
   const tools = createExtensionTools({
     host,
-    appData: memoryAppData().appData,
+    extensionProfile: jsonExtensions(memoryAppData().appData, { error: () => {} }),
     userFolder: absolutePath('/daten/extensions'),
     extensions: { list, readyManifests: () => [] },
     supervisor: { failures: () => new Map(), refresh, forget: vi.fn() },

@@ -239,7 +239,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
 
   /** Speichert die Konfiguration; der Wächter liest neu und holt danach. */
   function saveConfig(environmentPath: AbsolutePath, config: AutopilotConfig): void {
-    store.saveConfig(environmentPath, config)
+    if (store.saveConfig(environmentPath, config)) return
     const folder = folders.get(keyOf(environmentPath))
     if (folder) {
       const saved = store.config(environmentPath)

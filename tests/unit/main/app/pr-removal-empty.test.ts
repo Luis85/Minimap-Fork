@@ -1,3 +1,5 @@
+import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { describe, expect, it } from 'vitest'
 import { mkdtemp, mkdir, rm, writeFile, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -31,7 +33,8 @@ describe('Aufräumschutz im Bestand ohne PR-Funktion', () => {
       const protect = createRemovalProtection(
         {
           workContexts,
-          appData: memoryAppData().appData,
+          prProfile: jsonPullRequests(memoryAppData().appData),
+          workflows: jsonWorkflows(memoryAppData().appData),
           files: environmentFiles,
           ports: { pullRequestGit: createPullRequestGit({ runGit: async () => ({ reason: 'failed' }) }) }
         },

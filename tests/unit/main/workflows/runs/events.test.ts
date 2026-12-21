@@ -1,3 +1,4 @@
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -39,7 +40,7 @@ function value(result: object) {
 }
 function start(runId = 'r') {
   const events = recordingEvents()
-  const runs = createWorkflowRuns(data(), env, { now: () => 1000, events })
+  const runs = createWorkflowRuns(jsonWorkflows(data()), env, { now: () => 1000, events })
   const command = value(runs.start(def, runId)).commands[0]
   if (!command) throw new Error('Auftrag fehlt')
   const ref = { runId, revision: command.revision, invocationId: command.invocationId }
@@ -114,7 +115,7 @@ describe('Ereignisse der Workflow-Läufe aus dem Laufjournal', () => {
 
   it('eine erreichte Zahl der Schritte wartet mit limit: steps', () => {
     const events = recordingEvents()
-    const runs = createWorkflowRuns(data(), env, { events })
+    const runs = createWorkflowRuns(jsonWorkflows(data()), env, { events })
     value(runs.start(def, 'r', {}, { maxSteps: 1 }))
     expectEvent(events, 'workflow.run-waiting', { for: 'limit', limit: 'steps' })
   })
@@ -132,13 +133,13 @@ describe('Ereignisse der Workflow-Läufe aus dem Laufjournal', () => {
   it('Neustart der App: ein offener Lauf endet einmal mit unknown, ein zweiter Neustart meldet nichts', () => {
     start()
     const first = recordingEvents()
-    const again = createWorkflowRuns(data(), env, { events: first })
+    const again = createWorkflowRuns(jsonWorkflows(data()), env, { events: first })
     value(again.recover('r', 1))
     expectEvent(first, 'workflow.task-ended', { run: 'r', task: 'job', outcome: 'unknown' })
     expectEvent(first, 'workflow.run-ended', { run: 'r', outcome: 'unknown' })
     expect(first.names()).toEqual(['workflow.task-ended', 'workflow.run-ended'])
     const second = recordingEvents()
-    value(createWorkflowRuns(data(), env, { events: second }).recover('r', 2))
+    value(createWorkflowRuns(jsonWorkflows(data()), env, { events: second }).recover('r', 2))
     expect(second.names()).toEqual([])
   })
 
@@ -146,7 +147,7 @@ describe('Ereignisse der Workflow-Läufe aus dem Laufjournal', () => {
     const { runs, ref } = start()
     value(runs.apply({ ...ref, kind: 'ask', questionId: 'q' }, 1))
     const later = recordingEvents()
-    value(createWorkflowRuns(data(), env, { events: later }).recover('r', 2))
+    value(createWorkflowRuns(jsonWorkflows(data()), env, { events: later }).recover('r', 2))
     expect(later.names()).toEqual([])
   })
 
@@ -161,7 +162,7 @@ describe('Ereignisse der Workflow-Läufe aus dem Laufjournal', () => {
 
   it('Testläufe melden nichts', () => {
     const events = recordingEvents()
-    const runs = createWorkflowRuns(data(), env, { events })
+    const runs = createWorkflowRuns(jsonWorkflows(data()), env, { events })
     const action = { action: { kind: 'command', target: 'build' }, completion: 'result' }
     const tested = { ...def, nodes: def.nodes.map((n) => (n.id === 'job' ? { ...n, settings: action } : n)) }
     const approved = { id: 'review', version: '1', file: 'review.bpmn', permissions: [] }
@@ -179,7 +180,7 @@ describe('Ereignisse der Workflow-Läufe aus dem Laufjournal', () => {
     [{ kind: 'git' }, 'event', undefined]
   ] as const)('ein Auslöser %o startet mit trigger %s', (startTrigger, expected, from) => {
     const events = recordingEvents()
-    const runs = createWorkflowRuns(data(), env, { events })
+    const runs = createWorkflowRuns(jsonWorkflows(data()), env, { events })
     const nodes = def.nodes.map((n) => (n.kind === 'start' ? { ...n, settings: { trigger: startTrigger } } : n))
     value(runs.start({ ...def, nodes }, 'r', {}, undefined, undefined, undefined, { key: 'done', lineage: [] }))
     const [started] = expectEvent(events, 'workflow.run-started', { trigger: expected })
@@ -192,7 +193,7 @@ describe('Ereignisse der Workflow-Läufe aus dem Laufjournal', () => {
       [{ kind: 'git' }, 'event']
     ] as const) {
       const events = recordingEvents()
-      const runs = createWorkflowRuns(data(), env, { events })
+      const runs = createWorkflowRuns(jsonWorkflows(data()), env, { events })
       const nodes = def.nodes.map((n) =>
         n.id === 'job' ? { ...n, kind: 'human' as const, settings: { wait, completion: 'result' } } : n
       )
@@ -207,7 +208,7 @@ describe('Ereignisse der Workflow-Läufe aus dem Laufjournal', () => {
 
   it('ein Abbruch beendet auch die aufgerufenen Läufe, schon beendete melden nichts mehr', () => {
     const events = recordingEvents()
-    const runs = createWorkflowRuns(data(), env, { events })
+    const runs = createWorkflowRuns(jsonWorkflows(data()), env, { events })
     value(runs.start(def, 'root'))
     const child = value(runs.start(def, 'child', {}, undefined, undefined, { runId: 'root', sequence: 1 }))
     const done = value(runs.start(def, 'done', {}, undefined, undefined, { runId: 'root', sequence: 1 }))
@@ -226,7 +227,7 @@ describe('Ereignisse der Workflow-Läufe aus dem Laufjournal', () => {
   it('ein geklärter Ausgang nach unknown meldet run-ended noch einmal, ohne run-resumed', () => {
     const { ref } = start()
     const events = recordingEvents()
-    const runs = createWorkflowRuns(data(), env, { events })
+    const runs = createWorkflowRuns(jsonWorkflows(data()), env, { events })
     value(runs.recover('r', 1))
     value(runs.apply({ ...ref, kind: 'reconcile', outcome: 'completed' }, 2))
     expect(events.events.map((event) => [event.name, event.payload])).toEqual([

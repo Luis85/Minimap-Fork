@@ -4,7 +4,6 @@ import { realpath, stat } from 'node:fs/promises'
 import * as v from 'valibot'
 import type { AbsolutePath } from '../../shared/brands'
 import { pathPlatformFor } from '../../shared/path-containment'
-import { createAutopilotStore, createRunsStore } from '../autopilot'
 import { createAppFiles } from '../host'
 import { createSettings } from '../settings'
 import { createLanguage } from '../i18n'
@@ -63,8 +62,8 @@ export async function autopilotCommand(
   const emit = (event: CommandEvent) => line(eventLine(event, args.includes('--json')))
   const appFiles = createAppFiles(shell.info())
   const log = folderLog(appFiles.logFolder(), { stdout: false })
-  const appData = parts.appData(appFiles.file, log)
-  const settings = createSettings({ appData, broadcast: () => {}, log })
+  const profile = parts.profile(appFiles.file, log, pathPlatformFor(parts.platform.id))
+  const settings = createSettings({ store: profile.settings, broadcast: () => {}, log })
   createLanguage(settings, () => shell.preferredLanguages(), parts.fixedLanguage).useChosenLanguage()
   if ('reason' in command) {
     emit({ event: 'invalid' })
@@ -75,10 +74,9 @@ export async function autopilotCommand(
     emit({ event: 'unavailable' })
     return 1
   }
-  const platform = pathPlatformFor(parts.platform.id)
-  const store = createAutopilotStore(appData, log, platform)
+  const store = profile.autopilot.store
   const config = commandConfig(command, store.config(root))
-  const runs = createRunsStore(appData, log, platform).runs(root)
+  const runs = profile.autopilot.runs.runs(root)
   if (command.status) {
     const locks = parts.autopilotLocks?.(appFiles.file('autopilot-locks'))
     try {

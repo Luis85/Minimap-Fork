@@ -5,9 +5,8 @@ import {
   type PrOptionReply,
   type PrOptionRequest
 } from '../../shared/autopilot/pr-options'
-import type { AppData } from '../ports/app-data'
+import type { PullRequestProfile } from '../ports/pull-request-profile'
 
-const file = 'extension-data/pull-requests/settings.json'
 const policySchema = v.object({
   revision: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
   project: prOptionsSchema,
@@ -31,9 +30,14 @@ function snapshot(data: Policy, id: string, contextId: string | null): PrOptionR
     }
   }
 }
-export function readOptions(appData: AppData, project: string, id: string, contextId: string | null): PrOptionReply {
-  const loaded = appData.readChecked(file)
-  const value = loaded.ok ? decode(loaded.value?.[project]) : undefined
+export function readOptions(
+  profile: PullRequestProfile,
+  project: string,
+  id: string,
+  contextId: string | null
+): PrOptionReply {
+  const loaded = profile.options.read()
+  const value = 'value' in loaded ? decode(loaded.value?.[project]) : undefined
   return value ? snapshot(value, id, contextId) : { reason: 'unavailable' }
 }
 function change(data: Policy, action: PrOptionRequest) {
@@ -47,25 +51,21 @@ function change(data: Policy, action: PrOptionRequest) {
   }
   data.revision++
 }
-export function writeOptions(appData: AppData, project: string, action: PrOptionRequest): PrOptionReply {
+export function writeOptions(profile: PullRequestProfile, project: string, action: PrOptionRequest): PrOptionReply {
   if (action.scope === 'context' && !action.contextId) return { reason: 'unavailable' }
   let result: PrOptionReply = { reason: 'unavailable' }
-  appData.update(
-    file,
-    (raw) => {
-      const all = v.safeParse(v.record(v.string(), v.unknown()), raw ?? {})
-      if (!all.success) return
-      const current = decode(all.output[project])
-      if (!current) return
-      if (current.revision !== action.revision) {
-        result = { reason: 'stale' }
-        return
-      }
-      change(current, action)
-      result = snapshot(current, action.id, action.contextId)
-      return { ...all.output, [project]: current }
-    },
-    { onCorrupt: 'preserve' }
-  )
-  return result
+  const saved = profile.options.change((raw) => {
+    const all = v.safeParse(v.record(v.string(), v.unknown()), raw ?? {})
+    if (!all.success) return
+    const current = decode(all.output[project])
+    if (!current) return
+    if (current.revision !== action.revision) {
+      result = { reason: 'stale' }
+      return
+    }
+    change(current, action)
+    result = snapshot(current, action.id, action.contextId)
+    return { ...all.output, [project]: current }
+  })
+  return saved === 'saved' || saved === 'unchanged' ? result : { reason: 'unavailable' }
 }

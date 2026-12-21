@@ -1,3 +1,4 @@
+import { jsonReviews } from '@src/main/adapters/app-data/review-profile'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { absolutePath, type AbsolutePath, type EntryPath } from '@src/shared/brands'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -105,7 +106,7 @@ function routeWith(
   const holds = worktreeHoldChecks({ prepareAgain, sessions, terminals, stop })
   routeWorktrees(router, { worktrees, registry: routeRegistry, shell, held: holds.held })
   return routeGit(router, files, cli, routeRegistry, scopes.scopeOf, createBranchWatch(checkouts), checkouts, {
-    appData: memoryAppData().appData,
+    reviewProfile: jsonReviews(memoryAppData().appData),
     worktrees,
     ...(setupAllowed ? { setupAllowed } : {}),
     platform: 'posix',

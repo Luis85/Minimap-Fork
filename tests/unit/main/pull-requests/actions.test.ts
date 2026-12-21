@@ -1,3 +1,5 @@
+import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { describe, it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { PrAction, PrInspection, PrResult, PullRequest } from '@src/shared/pull-requests'
@@ -60,7 +62,14 @@ function setup(overrides: Partial<PullRequest> = {}) {
     interact: async (_root, item, req) => ({ value: { ...item, github: req.op === 'unpair' ? null : github } }),
     run: async (_root, item, action) => ({ value: action.kind === 'publish' ? { ...item, github } : item })
   }
-  const parts = { git, files, workContexts, appData, ports: { pullRequestGit: remote } }
+  const parts = {
+    git,
+    files,
+    workContexts,
+    prProfile: jsonPullRequests(appData),
+    workflows: jsonWorkflows(appData),
+    ports: { pullRequestGit: remote }
+  }
   const service = createPullRequests(parts)
   const change = async (action: PrAction) => service.change(root, value(await service.list(root)).revision, action)
   const perform = async (action: PrAction) => value(await change(action)).items[0]!

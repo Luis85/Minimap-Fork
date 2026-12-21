@@ -1,3 +1,4 @@
+import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
 import { describe, it, expect } from 'vitest'
 import { parseRecord, writeRecord, newRecord } from '@src/main/pull-requests/records'
 import { combine, loadState, remember, reorder } from '@src/main/pull-requests/state'
@@ -43,7 +44,7 @@ it('behält beim Abgleich die lokale Auswahl, auch bei fremdem Ticketabschnitt',
 })
 
 it('erhält lokale Session, entfernte Markierung, Rang und Befunde beim Verknüpfen', () => {
-  const state = loadState(memoryAppData().appData, 'p')!
+  const state = loadState(jsonPullRequests(memoryAppData().appData), 'p')!
   const github = {
     number: 1,
     url: 'https://github.com/x/y/pull/1',

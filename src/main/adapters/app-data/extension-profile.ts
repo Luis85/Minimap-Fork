@@ -1,0 +1,115 @@
+import { cliName } from '../../../shared/contract/values'
+import * as v from 'valibot'
+import { trustedIn } from '../../../shared/extension-api/trust'
+import { extensionTarget } from '../../../shared/extension-tools/tools'
+import { environment } from '../../../shared/contract/events/define'
+import { asObject, isRecord } from '../../../shared/util/as-object'
+import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
+import type { ExtensionProfile, StoredGrant } from '../../ports/extension-profile'
+import type { Logger } from '../../ports/logger'
+
+function settingsFile(id: string): AppFile | undefined {
+  return v.is(cliName, id) ? `extension-data/${id}/settings.json` : undefined
+}
+function dataFile(id: string): AppFile | undefined {
+  return v.is(cliName, id) ? `extension-data/${id}/data.json` : undefined
+}
+
+/** Die Werte unter `key`; in der älteren Form (ohne Objekt unter `key`) die Datei selbst. */
+function ownPart(stored: unknown, key: 'settings' | 'data'): Record<string, unknown> {
+  const file = asObject(stored)
+  const own = file[key]
+  return isRecord(own) ? own : file
+}
+
+const stored = v.object({ on: v.optional(v.boolean(), false), folder: v.optional(environment) })
+const grantSchema = v.object({ environment, target: extensionTarget })
+const failed = { reason: 'failed' } as const
+function grants(value: unknown) {
+  const valid: Record<string, StoredGrant> = {}
+  for (const [key, raw] of Object.entries(asObject(asObject(value)['grants']))) {
+    const item = v.safeParse(grantSchema, raw)
+    if (item.success) valid[key] = item.output
+  }
+  return valid
+}
+
+export function jsonExtensions(data: Pick<AppData, 'read' | 'update'>, log: Pick<Logger, 'error'>): ExtensionProfile {
+  function change(
+    file: AppFile | undefined,
+    apply: (current: Record<string, unknown>) => Record<string, unknown>,
+    operation: string
+  ) {
+    if (!file) return failed
+    try {
+      let written = false
+      data.update(file, (raw) => {
+        written = true
+        return apply(asObject(raw))
+      })
+      return written ? ({ saved: true } as const) : failed
+    } catch (error) {
+      log.error(operation, error)
+      return failed
+    }
+  }
+  function lookup(file: AppFile | undefined, operation: string) {
+    if (!file) return { reason: 'unreadable' } as const
+    try {
+      return { value: data.read(file) }
+    } catch (error) {
+      log.error(operation, error)
+      return { reason: 'unreadable' } as const
+    }
+  }
+  return {
+    trusted(root) {
+      const row = lookup(APP_FILES.extensionTrust, 'extension-trust.read')
+      return 'reason' in row ? undefined : trustedIn(row.value, root)
+    },
+    saveTrust(root, value) {
+      return change(
+        APP_FILES.extensionTrust,
+        (row) => {
+          const next = { ...row }
+          if (value) next[root] = value
+          else delete next[root]
+          return next
+        },
+        'extension-trust.write'
+      )
+    },
+    development() {
+      const row = lookup(APP_FILES.extensionDevelopment, 'extension-development.read')
+      const parsed = v.safeParse(stored, row.value)
+      if (!parsed.success) return { on: false }
+      const { on, folder } = parsed.output
+      return folder === undefined ? { on } : { on, folder }
+    },
+    saveDevelopment: (value) =>
+      change(
+        APP_FILES.extensionDevelopment,
+        (row) => ({ ...row, on: value.on, folder: value.folder }),
+        'extension-development.write'
+      ),
+    grants: () => grants(lookup(APP_FILES.extensionTools, 'extension-tools.read').value),
+    grant: (key, value) =>
+      change(
+        APP_FILES.extensionTools,
+        (row) => ({ ...row, grants: { ...grants(row), [key]: value } }),
+        'extension-tools.write'
+      ),
+    settings: (id) => ownPart(lookup(settingsFile(id), 'Einstellungen einer Erweiterung lesen').value, 'settings'),
+    setSetting: (id, key, value) =>
+      change(
+        settingsFile(id),
+        (current) => ({ settings: { ...ownPart(current, 'settings'), [key]: value } }),
+        'Einstellung einer Erweiterung speichern'
+      ),
+    loadData(id) {
+      const row = lookup(dataFile(id), 'Daten einer Erweiterung lesen')
+      return 'reason' in row ? { reason: 'unreadable' } : { data: ownPart(row.value, 'data') }
+    },
+    saveData: (id, value) => change(dataFile(id), () => ({ data: value }), 'Daten einer Erweiterung speichern')
+  }
+}

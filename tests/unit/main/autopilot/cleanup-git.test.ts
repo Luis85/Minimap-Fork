@@ -1,3 +1,4 @@
+import { jsonWorktrees } from '@src/main/adapters/app-data/worktree-profile'
 import { it, expect, vi } from 'vitest'
 import { writeFile, mkdir, symlink, readFile, rm, stat } from 'node:fs/promises'
 import { createWorktreeRemoval } from '@src/main/git/worktree-removal'
@@ -10,7 +11,7 @@ it('behält Änderungen und entfernt nach Squash nur den Worktree, nie das Ziel 
   const { git, cli, repo } = await realGitRepo()
   const log = { error: vi.fn() }
   const platform = process.platform === 'win32' ? 'win32' : 'posix'
-  const memory = createWorktreeMemory(world().appData, log, platform)
+  const memory = createWorktreeMemory(jsonWorktrees(world().appData), log, platform)
   const removal = createWorktreeRemoval(
     { cli, platform, files: nodeGitFiles, log, reserveCleanup: () => ({ dispose: vi.fn() }) },
     memory,

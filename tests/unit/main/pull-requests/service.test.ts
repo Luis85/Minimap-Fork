@@ -1,3 +1,5 @@
+import { jsonPullRequests } from '@src/main/adapters/app-data/pull-request-profile'
+import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
 import { execFile } from 'node:child_process'
 import { mkdtemp, mkdir, rm, readFile, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -66,7 +68,8 @@ async function repo(path: string) {
   const parts = {
     git,
     files: environmentFiles,
-    appData,
+    prProfile: jsonPullRequests(appData),
+    workflows: jsonWorkflows(appData),
     workContexts,
     ports: { pullRequestGit: createPullRequestGit({ runGit }) }
   }

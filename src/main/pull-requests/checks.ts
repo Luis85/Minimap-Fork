@@ -9,7 +9,7 @@ import { createWorkflowRuns } from '../workflows'
 import type { PrParts } from './index'
 import { checkouts } from './files'
 
-type Sources = Pick<PrParts, 'git' | 'appData' | 'files'>
+type Sources = Pick<PrParts, 'git' | 'workflows' | 'files'>
 
 function unavailable(path: string): PrCheck {
   return { path, label: '', workflow: '', required: true, state: 'unavailable' }
@@ -19,7 +19,7 @@ function unavailable(path: string): PrCheck {
 function journal(parts: Sources, root: AbsolutePath, checkout: AbsolutePath) {
   const runs: WorkflowRun[] = []
   for (const environment of new Set([root, checkout])) {
-    const listed = createWorkflowRuns(parts.appData, environment).list()
+    const listed = createWorkflowRuns(parts.workflows, environment).list()
     if ('reason' in listed) return
     runs.push(...listed.runs)
   }

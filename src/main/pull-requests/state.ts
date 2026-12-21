@@ -1,6 +1,6 @@
 import * as v from 'valibot'
 import { pullRequestSchema, type PullRequest, type PrSnapshot } from '../../shared/pull-requests'
-import type { AppData } from '../ports/app-data'
+import type { PullRequestProfile } from '../ports/pull-request-profile'
 
 const localSchema = v.object({
   revision: v.number(),
@@ -26,10 +26,10 @@ const localSchema = v.object({
   )
 })
 export type ProjectState = v.InferOutput<typeof localSchema>
-const path = 'extension-data/pull-requests/data.json'
-export function loadState(data: AppData, project: string): ProjectState | undefined {
-  const read = data.readChecked(path)
-  if (!read.ok) return
+
+export function loadState(profile: PullRequestProfile, project: string): ProjectState | undefined {
+  const read = profile.records.read()
+  if ('reason' in read) return
   const stored = read.value?.[project]
   if (stored === undefined)
     return {
@@ -47,25 +47,20 @@ export function loadState(data: AppData, project: string): ProjectState | undefi
   if (decoded.success) return decoded.output
 }
 
-export function saveState(data: AppData, project: string, state: ProjectState) {
-  let saved = false
-  data.update(
-    path,
-    (raw) => {
-      const value = v.safeParse(v.record(v.string(), v.unknown()), raw ?? {})
-      if (!value.success) return
-      const prev = value.output[project]
-      if (prev !== undefined) {
-        const decoded = v.safeParse(localSchema, prev)
-        if (!decoded.success || decoded.output.revision !== state.revision) return
-      }
-      saved = true
-      return { ...value.output, [project]: { ...state, revision: state.revision + 1 } }
-    },
-    { onCorrupt: 'preserve' }
-  )
-  if (saved) state.revision++
-  return saved
+export function saveState(profile: PullRequestProfile, project: string, state: ProjectState) {
+  const saved = profile.records.change((raw) => {
+    const value = v.safeParse(v.record(v.string(), v.unknown()), raw ?? {})
+    if (!value.success) return
+    const prev = value.output[project]
+    if (prev !== undefined) {
+      const decoded = v.safeParse(localSchema, prev)
+      if (!decoded.success || decoded.output.revision !== state.revision) return
+    }
+
+    return { ...value.output, [project]: { ...state, revision: state.revision + 1 } }
+  })
+  if (saved === 'saved') state.revision++
+  return saved === 'saved'
 }
 
 export function reorder(order: string[], ids: string[]) {
