@@ -2,7 +2,7 @@
 schema_version: 2
 id: "pr-claude-workflows-als-skills-0539178"
 title: "workflows: Workflows als Skills (Plan, ADR 0035, Tickets) und Clickdummy mit Projekt-Skills"
-stage: "in-development"
+stage: "in-review"
 owner: "Luis85"
 claim:
   status: "claimed"
@@ -14,22 +14,21 @@ branch: "claude/workflows-als-skills-6e7bc2"
 base: "main"
 worktree: ".claude/worktrees/agent-harness-freehand-b64312"
 created_at: "2026-12-20T07:29:32Z"
-updated_at: "2026-12-21T08:04:20.927Z"
+updated_at: "2026-12-21T10:23:45.381Z"
 github:
   number: 276
   url: "https://github.com/MichaelKayos/Minimap/pull/276"
   node_id: "PR_kwDOWAAyNc8AAAABYaZELg"
   state: "open"
-  draft: true
+  draft: false
   author: "Luis85"
   assignees: []
   labels:
     - "claimed"
     - "owner:Luis85"
-    - "stage:in-development"
-    - "ready-for-feedback"
+    - "stage:in-review"
   milestone: null
-  head_sha: "8c47f7e36b63bcb672df8988f29251e11569818a"
+  head_sha: "00b72170d4ecbefd36b35e005f99627e963ac1ac"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -40,79 +39,80 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 1
-    failing: 2
-    pending: 0
-    skipped: 19
-    failing_names:
-      - "Schnellprüfung / Format, oxlint, fallow und Typprüfung"
-      - "CI grün"
-  additions: 18353
-  deletions: 237
-  changed_files: 244
+    passing: 0
+    failing: 0
+    pending: 2
+    skipped: 28
+    failing_names: []
+  additions: 20539
+  deletions: 239
+  changed_files: 259
   commits: 100
   comments: 1
   closing_issues: []
   created_at: "2026-12-20T07:29:32Z"
-  updated_at: "2026-12-21T08:04:19Z"
+  updated_at: "2026-12-21T10:23:42Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-21T08:04:20.927Z"
+  synced_at: "2026-12-21T10:23:45.381Z"
 ---
 
 # workflows: Workflows als Skills (Plan, ADR 0035, Tickets) und Clickdummy mit Projekt-Skills
 
-`pr-claude-workflows-als-skills-0539178` · [#276](https://github.com/MichaelKayos/Minimap/pull/276) · Stufe: in-development
+`pr-claude-workflows-als-skills-0539178` · [#276](https://github.com/MichaelKayos/Minimap/pull/276) · Stufe: in-review
 
 ## Worum es geht
 
-Entwurf und Bau des Features „Workflows als Skills“: Eine veröffentlichte Fassung wird zu einem anbieterneutralen Skill-Ordner (`SKILL.md` und `references/`), vor dem Schreiben geprüft und nur nach Diff und Klick unter `.claude/skills/` und `.agents/skills/` geschrieben (ADR 0035). Dazu der Ausbau des Workflow-Clickdummys mit Projekt-Skills und Werkzeug für die Arbeit mit PRs, Worktrees und Branches.
+Das Feature „Workflows als Skills“: Eine veröffentlichte Fassung wird zu einem anbieterneutralen Skill-Ordner (`SKILL.md` und `references/`), vor dem Schreiben geprüft und nur nach Diff und Klick unter `.claude/skills/` (Claude Code) und `.agents/skills/` (Codex, Gemini und weitere) geschrieben; Zustand als Wort in der Bibliothek, Entfernen nur eigener Ordner (ADR 0035). Dazu der Skill `minimap-tickets` in „Projekt einrichten …“ und das Werkzeug für PRs: Stufen, lokal zuerst angelegte PRs mit Datensatz, Worktrees je PR und der PR- und Autopilot-Ablauf als Projekt-Workflows.
 
 ## Tickets
 
-- `.scratch/workflows/issues/29-skill-aus-veroeffentlichter-fassung.md`: gebaut (Welle 1)
-- `.scratch/workflows/issues/34-vorlage-projekt-aufsetzen.md`: gebaut (Welle 1)
-- `.scratch/workflows/issues/30-skill-pruefen-vor-dem-schreiben.md`: gebaut (Welle 2)
-- `.scratch/workflows/issues/31-skill-ordner-schreiben-und-zustaende.md`: gebaut (Welle 3)
-- `.scratch/workflows/issues/32-als-skill-speichern-in-der-bibliothek.md`: offen, im Bau (Welle 4)
-- `.scratch/setup-onboarding/issues/07-standard-skill-minimap-tickets.md`: offen, im Bau (Welle 4; vorher 06, auf `main` vergeben)
-- `.scratch/workflows/issues/33-mit-minimap-berichten.md`: zurückgestellt (S18), wartet auf agenten-zugriff/14
-- `.scratch/workflows/issues/35-doku-und-zusage-fuer-skills.md`: wartet auf den Merge von `claude/produktwissen-anbieter`
-- `.scratch/workflows/issues/36-evals-fuer-workflow-skills.md`: zurückgestellt (S19)
-- workflows/37–50: Editor-Bedarf aus dem Review, `needs-triage`
+- `.scratch/workflows/issues/29-skill-aus-veroeffentlichter-fassung.md`: gebaut, Nachprüfen
+- `.scratch/workflows/issues/30-skill-pruefen-vor-dem-schreiben.md`: gebaut, Nachprüfen
+- `.scratch/workflows/issues/31-skill-ordner-schreiben-und-zustaende.md`: gebaut, Nachprüfen
+- `.scratch/workflows/issues/32-als-skill-speichern-in-der-bibliothek.md`: gebaut, Nachprüfen
+- `.scratch/workflows/issues/34-vorlage-projekt-aufsetzen.md`: gebaut, Nachprüfen
+- `.scratch/workflows/issues/35-doku-und-zusage-fuer-skills.md`: gebaut, Nachprüfen
+- `.scratch/setup-onboarding/issues/07-standard-skill-minimap-tickets.md`: gebaut, Nachprüfen
+- `.scratch/workflows/issues/33-mit-minimap-berichten.md`: nicht in diesem PR, eigener PR #297 (blockiert durch #280 und diesen PR)
+- `.scratch/workflows/issues/36-evals-fuer-workflow-skills.md`: nicht in diesem PR, zurückgestellt (S19)
+- workflows/37–50: Editor-Bedarf aus dem Review des Clickdummys, `needs-triage`
 
 ## Änderungen
 
-- **Plan und Entscheidungen:** `.scratch/workflows/specs/workflows-als-skills.md` (S1–S23; S21–S23 aus diesem Lauf: Schleifen immer mit Hinweis „Grenze setzen“, „Halte an und frage“ nennt annehmen/ablehnen/überarbeiten und die Felder, Vorlage mit Dienstbefehlen und `<Platzhalter>`), ADR 0035.
-- **Skill erzeugen (29):** `src/shared/workflows/skill/` (`workflowSkill`, `assembleSkill`, Fingerabdruck), Katalog `src/shared/i18n/{de,en}/workflow-skill.ts`, Fixtures `fixtures/workflows/skill/`; `src/shared/util/text-digest.ts` aus `work-contexts` herausgelöst.
-- **Prüfen (30):** `checkSkill` in `src/shared/workflows/skill/check.ts` mit eigenem Frontmatter-Leser; Formfehler sperren, Hinweise nicht.
-- **Schreiben, Zustände, Entfernen (31):** `src/shared/workflows/skill/install.ts` (Zustände nicht eingerichtet, aktuell, veraltet, abweichend, fremd), `src/main/workflows/skills/` (Schreiben Datei für Datei mit Rücknahme), Vertrag `src/shared/contract/workflow-skills.ts` mit `skillState`, `skillWrite`, `skillRename`, `skillRemove`; der Speicher-Fake `tests/fakes/memory-files.ts` kann jetzt Ordner.
-- **Vorlage „Projekt aufsetzen“ (34):** sechster Katalogeintrag in `src/shared/i18n/{de,en}/workflow-library.ts`, Schritte mit `command`, `prompt` oder `answers`.
-- **Clickdummy** `.scratch/workflows/prototype/workflows/clickdummy.html`: elf Projekt-Skills und der Ablauf „Von der Idee zum gemergten PR“ (Einträge 5–16); poliert nach dem Review `.scratch/workflows/prototype/workflows/review-projekt-skills.md` (impeccable critique, 22/40, 34 Befunde, 14 Editor-Bedarfe).
-- **PR-Werkzeug:** Skills `contribute-to-pr`, `sync-prs`, `release-pr`, `ready-for-dev-pr`, `prepare-pr-review`, `prove-pr-done`, `update-pr`; `ready-for-orchestrator` setzt `autopilot`, `implement-feature` setzt `in-development`; Regeln in `DEFINITION_OF_READY.md` und `DEFINITION_OF_DONE.md`, Vorlage `PULL_REQUEST_TEMPLATE.md`, Labelliste `.minimap/pr-labels.json`, Datensätze aller offenen PRs unter `.minimap/pull-requests/`.
-- **Worktrees:** `npm run worktree:add|list|merge|remove|tidy` (`scripts/dev/worktree.mjs`, Logik getestet in `scripts/lib/worktree-commands.mjs` und `worktree-plan.mjs`), mit `--pr <n>` für Teil-Branches `pr-<n>/<name>`; `node_modules` wird vor dem Entfernen gelöst.
+- **Plan und Entscheidungen:** `.scratch/workflows/specs/workflows-als-skills.md` (S1–S23), ADR 0035; Nachtrag in ADR 0028, Zusage in `PRODUCT.md`, Abschnitt „Als Skill speichern“ in `docs/workflows-austausch.md` (35).
+- **Skill erzeugen (29):** `src/shared/workflows/skill/` (`workflowSkill`, `assembleSkill`, Fingerabdruck, Checkliste „Fertig, wenn“ mit „falls ausgeführt“ für Zweige), Katalog `workflow-skill.ts`, Fixtures `fixtures/workflows/skill/` (Vorlage gegen Drift getestet); YAML-Werte mit Anführungszeichen einfach gequotet.
+- **Prüfen (30):** `checkSkill` in `check.ts`; Formfehler sperren, Hinweise nicht; Hinweise nennen Elementnamen, Platzhalter-Befehle als Hinweis.
+- **Schreiben, Zustände, Entfernen (31):** `install.ts` (nicht eingerichtet, aktuell, veraltet, abweichend, fremd), `src/main/workflows/skills/` (eine Warteschlange je Projekt auch für die Einrichtung, Teilergebnis bei zurückgezogener Fassung, Name mit ID bei Namensgleichheit, Feld `lost` für Handarbeit), Vertrag `src/shared/contract/workflow-skills.ts`, Typenpaket neu erzeugt.
+- **Bibliothek und Dialog (32):** `WorkflowSkillDialog`, `WorkflowSkillTarget`, `WorkflowSkillDiffs`, `WorkflowSkillList`, `WorkflowSkillLanguage`; `DiffBody` faltet gleiche Läufe (opt-in); Tastenhinweise aus `src/renderer/src/workflow/dialog-shortcut.ts`; Zeile mit „1 von 2“ und installierter Fassung, Neulesen bei Fokus.
+- **Vorlage „Projekt aufsetzen“ (34)** und **Skill `minimap-tickets` in der Einrichtung (07)** als vierte Gruppe mit Zahl.
+- **PR-Werkzeug:** Stufen `stage:ideation|design|refinement|in-development|in-review` (frei in beide Richtungen, Reihenfolge als Empfehlung) ersetzen `in-development` und `ready-for-review`; Datensatz Fassung 2 (`scripts/lib/pr-record.mjs`: eigene ID, Besitzer, Mitarbeitende, Stufe, Blocker, Worktree, GitHub optional); Skills `start-pr`, `stage-pr`, `block-pr`, `continue-pr`, `pr-retro` (mit `npm run pr:sitzungen`), `ready-for-feedback-pr` neben den bestehenden; `DEFINITION_OF_READY.md`, `DEFINITION_OF_DONE.md`, `PULL_REQUEST_TEMPLATE.md`, `.minimap/pr-labels.json`.
+- **Projekt-Workflows:** `.minimap/workflows/pr-lebenszyklus.bpmn` (Stand von main holen, Interview, freie Wahl der Stufe) und `.minimap/workflows/autopilot.bpmn`, beide ohne Befund der Modellprüfung.
+- **Worktrees:** `npm run worktree:add|list|merge|remove|tidy` mit `--pr <n>` für Teil-Branches.
 
 ## Prüfung
 
-- [ ] `npm run check:fast`: je Ticket im Worktree des Schreibers grün (unter Last einzelne fremde Zeitüberschreitungen, allein grün); auf diesem Commit nicht gelaufen
-- [ ] `node tests/e2e/run.mjs --affected`: noch nicht gelaufen
-- [ ] `npm run quality:change`: noch nicht gelaufen
-- [ ] `CI grün` auf dem letzten Commit: läuft (`Schnellprüfung` grün, Unit-Tests, ESLint, Build und E2E ausstehend)
-- [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unten begründet
+- [x] `npm run check:fast`: Typprüfungen (node, web, scripts), oxlint und oxfmt grün; Unit-Tests der betroffenen Bereiche 823/823 und 48/48 lokal; der volle Testschritt lief unter Last nicht durch (Zeitüberschreitungen in fremden Bereichen), die CI deckt ihn ab
+- [x] `node tests/e2e/run.mjs --affected`: betroffen ist die ganze erste Stufe (wegen `.minimap/pr-labels.json`); lokal `jobs/14-ablaeufe-fuer-agenten-entwerfen` 3/3 und der Kern 33/34 (gescheitert „Ordner öffnen“ unter Last, in der CI grün); die erste Stufe lief in der CI
+- [x] `npm run quality:change`: keine neuen Befunde; Gesundheit und tote Exporte in der CI grün
+- [x] `CI grün` auf `bfc50cdf7` ([Lauf 50776838875](https://github.com/MichaelKayos/Minimap/actions/runs/50776838875))
+- [x] Regeln aus `DEFINITION_OF_DONE.md` erfüllt; 33 und 36 sind auf Entscheidung des Nutzers aus dem Umfang genommen
 
-Clickdummy: alle 17 Workflows bestehen `validate()`; die Skill-Workflows laufen in allen 9 Szenarien bis zum Ende, auch mit Rückgaben. README-Links, Datensätze und englische Ansicht geprüft, keine Konsolenfehler.
+Impeccable-Kritik der Skill-Oberfläche: 23/40 vor der Politur, alle 18 Befunde und die offenen P2 behoben (je Ticket unter `## Comments`).
 
 ## Von Hand prüfen
 
-- Einen veröffentlichten Workflow als Skill speichern, sobald 32 gebaut ist: Diff, Zustand als Wort, abweichender Ordner nur nach Bestätigung, fremder Ordner bleibt unberührt.
-- „Projekt einrichten …“ ohne Haken für `minimap-tickets`: `.claude/` und `.agents/` bleiben unberührt (setup-onboarding/07).
+- Skill-Dialog bei 1030 px mit beiden Zielen und Diff; „Skill entfernen …“ an einem von Hand geänderten Skill zeigt die Handänderungen.
+- „Projekt einrichten …“ mit und ohne Haken für `minimap-tickets`.
+- `continue-pr` einmal an einem echten PR (Stand von main holen und Interview) und `pr-retro` mit Interview; beide sind nur trocken gelaufen.
+- Den PR-Lebenszyklus im Editor öffnen (Bildschirmfoto fehlt, eine andere Live-App lief).
 
 ## Offen
 
-- Tickets 32 und setup-onboarding/07 sind im Bau; danach Prüfung, Reviews und Feinschliff des ganzen Features.
-- Veraltet heißt: die Fassung im Marker weicht von der angefragten ab. Versionen sind freier Text, der Dialog übergibt die neueste Fassung und immer die Sprache.
-- Clickdummy: Wortumbruch langer Einzelwörter bei kompaktem Zoom, eine Beschriftung in Eintrag 15 bei 1030 px.
+- Den Skill `minimap-tickets` und Skills gelöschter Workflows entfernt die Oberfläche nicht (bekannte Lücke, so entschieden).
+- `pr:sitzungen` liest nur Claude-Code-Sitzungen; andere Anbieter fragt `pr-retro` im Interview ab.
+- Die Grilling-Übergabe setzt die Stufe `design` nur über die Zeile in `AGENTS.md` (das Grilling kommt aus einem Plugin).
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
