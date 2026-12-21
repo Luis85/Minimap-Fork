@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 12: Abhängigkeiten zwischen PRs auflösen
 
 **What to build:** Aus Quell- und Zielbranches einen aufklappbaren Stapel ableiten.
@@ -20,3 +24,5 @@
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
 
 2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 22, 86.
+
+2026-12-21 · Welle 3 · 155874106 · Abhängigkeiten, explizite Blocker und lokaler Zielwechsel. Der Vergleichswechsel schreibt keine Git-Historie um. Eine verknüpfte GitHub-Basis bleibt vor Ort unverändert. [Prüfstand von PR 112](../specs/pruefung.md).

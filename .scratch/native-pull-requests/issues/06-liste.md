@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 06: PR-Übersicht im Projekt und im Arbeitsstand
 
 **What to build:** Eine gemeinsame Liste projektweit und auf einen Arbeitsstand gefiltert anbieten.
@@ -25,3 +29,5 @@
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
 
 2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 25–34.
+
+2026-12-21 · Welle 2 · 9f83f23f0 · Rangfolge, Filter, Board und unabhängig sortierbare Favoriten. Electron mit Testprofil hat Drag-and-drop und Persistenz über einen Neustart geprüft. Den Wechsel aus der Favoritenliste in den Arbeitsstand von Hand prüfen. [Prüfstand von PR 112](../specs/pruefung.md).

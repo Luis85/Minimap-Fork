@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 07: PR-Detailseite mit Kontext und Vergleich
 
 **What to build:** Dasselbe Detail aus Arbeitsstand und Übersicht öffnen. Überblick und Änderungen beziehen sich auf das gewählte Inkrement.
@@ -23,3 +27,5 @@
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
 
 2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 35–46.
+
+2026-12-21 · Welle 2 · b100695c5 · Sechs Ansichten, Stufenauswahl und Branchvergleich. Im Electron-Test blieb die Stufe Design beim Öffnen des Review-Reiters unverändert. Den Vergleich großer Änderungen zusätzlich prüfen. [Prüfstand von PR 112](../specs/pruefung.md).

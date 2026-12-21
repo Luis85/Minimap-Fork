@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 16: PR-Schritte im Autopiloten konfigurieren
 
 **What to build:** Draft, Beschreibung, Prüfanfrage und Agenten-Review pro Projekt einzeln schaltbar machen.
@@ -21,3 +25,5 @@
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
 
 2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 58–60, 99–105.
+
+2026-12-21 · Welle 3 · a7efde352 · Autopilot-Optionen je Projekt, Arbeitsstand und PR mit expliziter Ticketauswahl. Startfenster und Parallelität begrenzen neue Aufträge. Die vier Vorbereitungsschritte erzeugen editierbare Aufträge. Die Übergabe veröffentlicht und mergt nichts. Token- und Kostenlimits sind nicht umgesetzt. [Prüfstand von PR 112](../specs/pruefung.md).

@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 13: Bestätigten Merge lokal ausführen
 
 **What to build:** Die Merge-Entscheidung als ADR festhalten und den Git-Port für Squash und Merge-Commit erweitern.
@@ -20,3 +24,5 @@
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
 
 2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 84–85.
+
+2026-12-21 · Welle 3 · 56781c5d7 · Merge-Vorschau, Squash und Merge-Commit mit Prüfung der Spitzen. Beide Strategien mit temporärem Git-Repository getestet. Grundlage ist [ADR 0039](../../../docs/adr/0039-pr-freigabe-und-merge.md). [Prüfstand von PR 112](../specs/pruefung.md).

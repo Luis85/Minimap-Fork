@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 15: PR-Vorlagen für Sessions ergänzen
 
 **What to build:** PR beschreiben, prüfen, Feedback bearbeiten, Konflikte lösen und nachprüfen als Vorlagen anbieten.
@@ -19,3 +23,5 @@
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
 
 2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 47–57, 64, 92–94.
+
+2026-12-21 · Welle 3 · 97f5389e9 · Vorlagen, Sessionverlauf und Übergabe an anderen PR. Nur gewählte Kommentare und die bewusst eingetragene Zusammenfassung werden übernommen. Keine automatische Übergabe privater Verläufe. [Prüfstand von PR 112](../specs/pruefung.md).

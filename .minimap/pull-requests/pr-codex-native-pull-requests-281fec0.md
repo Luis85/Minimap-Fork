@@ -1,7 +1,7 @@
 ---
 schema_version: 2
 id: "pr-codex-native-pull-requests-281fec0"
-title: "Native Pull Requests – Konzept, geführter Review und 18 Tickets"
+title: "Pull Requests im Arbeitsstand entwickeln, priorisieren und prüfen"
 stage: "in-development"
 owner: null
 claim:
@@ -14,7 +14,7 @@ branch: "codex/native-pull-requests"
 base: "main"
 worktree: null
 created_at: "2026-12-18T06:02:18Z"
-updated_at: "2026-12-21T12:39:26.795Z"
+updated_at: "2026-12-21T14:16:47.166Z"
 github:
   number: 112
   url: "https://github.com/MichaelKayos/Minimap/pull/112"
@@ -26,7 +26,7 @@ github:
   labels:
     - "stage:in-development"
   milestone: null
-  head_sha: "1e2f0099a106bbe8258104e6f26babc53f7fe9b4"
+  head_sha: "9f83f23f03246aea0f18f015ee3b23e9d52d7563"
   head_repository: "MichaelKayos/Minimap"
   cross_repository: false
   maintainer_can_modify: false
@@ -37,80 +37,82 @@ github:
   review_requests: []
   reviews: []
   checks:
-    passing: 2
-    failing: 0
-    pending: 6
-    skipped: 13
-    failing_names: []
-  additions: 3482
-  deletions: 21
-  changed_files: 34
-  commits: 11
+    passing: 11
+    failing: 2
+    pending: 0
+    skipped: 12
+    failing_names:
+      - "Coverage und fallow (Linux)"
+      - "CI grün"
+  additions: 13384
+  deletions: 404
+  changed_files: 205
+  commits: 100
   comments: 0
   closing_issues: []
   created_at: "2026-12-18T06:02:18Z"
-  updated_at: "2026-12-21T12:39:23Z"
+  updated_at: "2026-12-21T14:16:44Z"
   closed_at: null
   merged_at: null
   merged_by: null
-  synced_at: "2026-12-21T12:39:26.795Z"
+  synced_at: "2026-12-21T14:16:47.166Z"
 ---
 
-# Native Pull Requests – Konzept, geführter Review und 18 Tickets
+# Pull Requests im Arbeitsstand entwickeln, priorisieren und prüfen
 
 `pr-codex-native-pull-requests-281fec0` · [#112](https://github.com/MichaelKayos/Minimap/pull/112) · Stufe: in-development
 
 ## Worum es geht
 
-Ein Arbeitsstand bündelt Epics, Features und Tickets. Aus ihm lassen sich mehrere Pull Requests erstellen und bis zum Abschluss verfolgen. Der Haupt-Worktree bleibt erhalten. Parallele PRs bekommen zusätzliche Worktrees. Ein neuer Arbeitsstand startet mit einem eigenen Worktree und einem unveröffentlichten Draft. Die Übersicht vereint lokale und GitHub-PRs, persönliche Favoriten öffnen sich über das Sidepanel.
+Ein Arbeitsstand bündelt mehrere Inkremente. Beim ersten Senden im PR-Composer entstehen Arbeitsstand, Arbeitskopie, unveröffentlichter Draft und Session. Die projektweite Übersicht zeigt lokale und mit GitHub abgeglichene Pull Requests. Der Griff in der Liste ändert die Priorität. Persönliche Favoriten haben eine eigene Reihenfolge.
 
 ## Tickets
 
-- `.scratch/native-pull-requests/issues/01-clickdummy.md` · offen
-- `.scratch/native-pull-requests/issues/02-modell.md` · offen
-- `.scratch/native-pull-requests/issues/03-ablage.md` · offen
-- `.scratch/native-pull-requests/issues/04-worktree.md` · offen
-- `.scratch/native-pull-requests/issues/05-anlage.md` · offen
-- `.scratch/native-pull-requests/issues/06-liste.md` · offen
-- `.scratch/native-pull-requests/issues/07-details.md` · offen
-- `.scratch/native-pull-requests/issues/08-review.md` · offen
-- `.scratch/native-pull-requests/issues/09-pruefliste.md` · offen
-- `.scratch/native-pull-requests/issues/10-agent.md` · offen
-- `.scratch/native-pull-requests/issues/11-checks.md` · offen
-- `.scratch/native-pull-requests/issues/12-stapel.md` · offen
-- `.scratch/native-pull-requests/issues/13-merge.md` · offen
-- `.scratch/native-pull-requests/issues/14-abschluss.md` · offen
-- `.scratch/native-pull-requests/issues/15-vorlagen.md` · offen
-- `.scratch/native-pull-requests/issues/16-autopilot.md` · offen
-- `.scratch/native-pull-requests/issues/17-github.md` · offen
-- `.scratch/native-pull-requests/issues/18-sync.md` · offen
+- `.scratch/native-pull-requests/issues/01-clickdummy.md` · Prototyp abgenommen
+- `.scratch/native-pull-requests/issues/02-modell.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/03-ablage.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/04-worktree.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/05-anlage.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/06-liste.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/07-details.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/08-review.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/09-pruefliste.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/10-agent.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/11-checks.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/12-stapel.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/13-merge.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/14-abschluss.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/15-vorlagen.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/16-autopilot.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/17-github.md` · implementiert · Prüfung offen
+- `.scratch/native-pull-requests/issues/18-sync.md` · implementiert · Prüfung offen
 
 ## Änderungen
 
-- [Konzept](https://github.com/MichaelKayos/Minimap/blob/codex/native-pull-requests/.scratch/native-pull-requests/spec.md) mit PR-Anlage, Übersicht, Detailseite und geführter Prüfung.
-- [Vertrag](https://github.com/MichaelKayos/Minimap/blob/codex/native-pull-requests/.scratch/native-pull-requests/specs/vertrag.md) für den vorhandenen PR-Record v2, das Feld `arbeitsstand` und die PR-Skills auf main.
-- [Umsetzungsplan](https://github.com/MichaelKayos/Minimap/blob/codex/native-pull-requests/.scratch/native-pull-requests/specs/umsetzung.md) mit 18 Tickets. Die ersten sieben beschreiben den Weg vom Arbeitsstand zum lokalen PR.
-- Bisheriger [Clickdummy](https://github.com/MichaelKayos/Minimap/blob/codex/native-pull-requests/.scratch/native-pull-requests/prototype/pr-fluss/clickdummy.html) und zwei Designreviews als Referenz für den geführten Review. Die App bleibt unverändert.
+- [Ablauf und Domänenmodell](https://github.com/MichaelKayos/Minimap/blob/codex/native-pull-requests/.scratch/native-pull-requests/specs/ablauf.md) und [Entscheidungen](https://github.com/MichaelKayos/Minimap/blob/codex/native-pull-requests/.scratch/native-pull-requests/spec.md) mit PR-Anlage, Review und Rangfolge.
+- Die Kern-Erweiterung `pull-requests` ergänzt Ribbon, Sidepanel, Liste, Board und sechs Detailansichten. Versionierte Records und private Profildaten bleiben getrennt.
+- [Hauptprozess](https://github.com/MichaelKayos/Minimap/tree/codex/native-pull-requests/src/main/pull-requests) mit Projektbindung, Prüfung des aktuellen Commits, Worktree-Reservierung und expliziter Bestätigung für Push, Veröffentlichung und Merge. [ADR 0039](https://github.com/MichaelKayos/Minimap/blob/codex/native-pull-requests/docs/adr/0039-pr-freigabe-und-merge.md) hält die Grenzen fest.
+- Autopilot-Übergabe für ausgewählte Tickets mit Prüfung von Ziel, Ticketfassung, Sperren und Kapazität. GitHub-Abgleich, Vorschau für Kommentare, Antworten und Beschreibungsänderungen.
 
 ## Prüfung
 
-- [x] `npm run format`, `git diff --cached --check`, 67 relative Markdown-Verweise und die Abhängigkeiten aller 18 Tickets geprüft.
-- [ ] `npm run check:fast -- 3054bbca8` nach dem Merge von main. Nach Installation von fast-check bestand die Typprüfung für Hauptprozess und Testskripte. vue-tsc scheiterte auch beim zweiten Versuch mit `RangeError: Maximum call stack size exceeded`.
-- [ ] `node tests/e2e/run.mjs --affected` und `npm run quality:change` für den Konzeptstand nicht ausgeführt.
-- [ ] CI grün auf dem letzten Commit
-- [ ] Definition of Done noch offen. Der PR ist ein Designentwurf.
-
-Beim früheren Clickdummy wurden drei Varianten in Chromium bei sieben Fensterbreiten und der geführte Ablauf mit Agentenbefund, Korrektur, Freigabe und Merge geprüft.
+- [x] Prototyp visuell abgenommen. [Review mit Vorher-Nachher-Vergleich](https://github.com/MichaelKayos/Minimap/blob/codex/native-pull-requests/.scratch/native-pull-requests/research/arbeitsstand/review.md).
+- [x] Gezielte Tests zu PR-Datensätzen, Wiederanlauf, Rangfolge, lokalen Git-Merges, simuliertem GitHub und geschützter Agentenübergabe.
+- [x] Electron mit Testprofil unter Windows. Rang per Drag-and-drop geändert, nach Neustart geprüft, Review ohne Stufenwechsel geöffnet und Worktree-Aufräumen geprüft.
+- [x] `npm run quality:change -- --base dafd60385` auf dem integrierten Zwischenstand.
+- [ ] `npm run check:fast` lokal. Die vollständige Vue-Typprüfung stößt unter Windows auf `RangeError: Maximum call stack size exceeded`. Die Typprüfung unter Linux läuft in der CI.
+- [ ] Abschließende CI und Definition of Done am aktuellen Commit prüfen.
 
 ## Von Hand prüfen
 
-1. Die Startseite in der Reihenfolge Chat-Composer, Historie, zugehörige PRs und Änderungen prüfen. Im Konzept den Arbeitsstand „Rechnungen exportieren“ mit CSV-Format und paralleler Vorschau durchgehen. Welche Arbeitskopie bleibt nach dem Merge erhalten?
-2. Einen lokalen Draft und einen reinen GitHub-PR favorisieren. Von der gefilterten zur projektweiten Übersicht wechseln und anhand der Beispieldaten die Rückkehr vom PR-Detail in den richtigen Arbeitsstand nachvollziehen.
-3. Im bisherigen Clickdummy beim CSV-Export „Geführt prüfen“ wählen, den Fehler im Firmennamen prüfen, eine Korrektur anfordern, den neuen Stand vergleichen und lokale Checks starten. Nach der Freigabe bleibt der Merge eine eigene Entscheidung. Alle Aktionen sind simuliert.
+1. Einen Arbeitsstand per Composer starten und auf demselben Stand einen zweiten PR anlegen. Beim Wechsel die getrennten Nachrichtenentwürfe und das Schreibziel prüfen.
+2. In „Pull Requests“ nach Review filtern und zwei PRs am Griff tauschen. Filter lösen. Die zuvor ausgeblendeten PRs behalten ihre Ränge. Favoriten separat im Sidepanel anordnen.
+3. Im Detail „Review“ öffnen, eine Abweichung mit einem Diff-Ausschnitt festhalten und nur ausgewählte Notizen an den Composer übergeben. Neue Commits erfordern eine neue Freigabe.
+4. Eine Veröffentlichung bis zur Konten- und Branchvorschau durchspielen und abbrechen. Bei einem Merge bleiben Arbeitsstand und Ticketabnahme unabhängig.
 
 ## Offen
 
-Der bisherige Clickdummy zeigt noch den Einstieg über ein Feature. Der neue Ablauf, seine visuelle Abnahme und die Produktumsetzung stehen aus.
+Der PR bleibt im Entwurf. Die Tests haben weder echte Nutzer-Sessions gestartet noch externe PRs veröffentlicht oder gemergt. Die GitHub-Anbindung verwendet das aktive gh-Konto und GitHub.com über origin. Forks können gelesen werden. Die lokale Kopplung und Veröffentlichung sind auf dasselbe Repository beschränkt. Der Autopilot prüft Startfenster und Parallelität. Er veröffentlicht, genehmigt und integriert Änderungen nicht selbständig. Für einen nicht vollständig lesbaren Diff oder eine unklare Arbeitskopie bleibt die Freigabe gesperrt.
 
 ## Übergaben
 

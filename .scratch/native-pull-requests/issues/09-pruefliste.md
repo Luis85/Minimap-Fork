@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 09: Ticketabnahmen und PR-Reviews getrennt anbieten
 
 **What to build:** Die [Prüfliste](../../pruefliste/spec.md) um eigenständige PR-Reviews erweitern.
@@ -20,3 +24,5 @@
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
 
 2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 73–75.
+
+2026-12-21 · Welle 2 · 5f2022a94 · Eigenständiger PR-Zugang aus der Prüfliste. Der Zähler führt in den Review-Filter. Eine PR-Freigabe schließt keine Tickets. [Prüfstand von PR 112](../specs/pruefung.md).

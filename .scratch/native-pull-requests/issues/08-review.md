@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 08: Diskussion und Freigabe an den Prüfstand binden
 
 **What to build:** Allgemeine und zeilenbezogene Diskussionen, Antworten und menschliche Entscheidungen speichern.
@@ -23,3 +27,5 @@
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
 
 2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 65–72.
+
+2026-12-21 · Welle 2 · c376e7d0f · Geführte Prüfung, lokale Befunde, Diff-Ausschnitte und Antworten. Der Vergleich bleibt als ausgewählter Ausschnitt mit Commitbezug erhalten. Das Ergebnis nach einer Korrektur ist erneut zu prüfen. [Prüfstand von PR 112](../specs/pruefung.md).

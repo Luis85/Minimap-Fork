@@ -115,3 +115,31 @@ it('legt im echten Git-Projekt je Branch nur einen Draft an und merkt Rang und p
     await rm(folder, { recursive: true, force: true })
   }
 }, 60000)
+
+it('verwendet nur ausdrücklich zugeordnete freie Arbeitskopien für eine vorhandene Quelle', async () => {
+  const folder = await realpath(await mkdtemp(join(tmpdir(), 'minimap-reuse-')))
+  try {
+    const { root, parts, contextId } = await repo(folder)
+    const service = createPullRequests(parts)
+    const input = {
+      title: 'Export',
+      branch: 'feature/export',
+      base: 'main',
+      tickets: [],
+      description: 'Export',
+      contextId,
+      reuse: true
+    }
+    expect(await service.create(root, input)).toEqual({ reason: 'missing' })
+    await exec('git', ['checkout', '-b', input.branch], { cwd: root, windowsHide: true })
+    expect(await service.create(root, input)).toEqual({ reason: 'forbidden' })
+    expect(await parts.workContexts.assign(root, contextId, root)).toMatchObject({ value: true })
+    const list = parts.git.nativeFolders.list
+    parts.git.nativeFolders.list = async () => ({ value: [{ path: root, key: 'key', busy: true }] })
+    expect(await service.create(root, input)).toEqual({ reason: 'busy' })
+    parts.git.nativeFolders.list = list
+    expect(ok(await service.create(root, input)).worktree).toBe(root)
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+}, 60000)

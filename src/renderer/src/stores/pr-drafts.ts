@@ -109,7 +109,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
   }
   async function linkAll(draft: PrDraft, id: string) {
     while (draft.links.length) {
-      if (!(await useWorkContextLifecycleStore().link(id, draft.links[0]!))) return false
+      if (!(await useWorkContextLifecycleStore().link(id, { ...draft.links[0]! }))) return false
       draft.links.shift()
     }
     return true

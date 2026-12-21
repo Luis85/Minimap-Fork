@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 04: Haupt-Worktree und parallele PRs verwalten
 
 **What to build:** Im Arbeitsstand die Hauptarbeitskopie und die Arbeitskopien der einzelnen PRs unterscheiden.
@@ -21,3 +25,5 @@
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
 
 2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 16, 18, 87, 95–98, 105–106.
+
+2026-12-21 · Welle 1 · ca178885e · Reservierung der Quellkopie und explizite Wiederverwendung einer freien Zuordnung. Für den ersten PR in einem neuen Git-Stand entsteht ein neuer Worktree. Die vorhandene Arbeitskopie eines bestehenden Stands muss dem Projekt nachweisbar zugeordnet sein. [Prüfstand von PR 112](../specs/pruefung.md).

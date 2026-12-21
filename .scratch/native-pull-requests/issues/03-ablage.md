@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 03: PR-Records über Worktrees hinweg lesen
 
 **What to build:** Die versionierten Records des Projekts über die Arbeitskopien hinweg zusammenführen.
@@ -20,3 +24,5 @@
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
 
 2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 23, 109–110.
+
+2026-12-21 · Welle 1 · dab7d1cc8 · Projektbindung, Lesen verknüpfter Arbeitskopien und private Profildaten. Bei widersprüchlichen Branch-Zuordnungen wird die Bearbeitung gesperrt. Abweichende Kopien ohne eindeutige Quelle manuell klären. [Prüfstand von PR 112](../specs/pruefung.md).

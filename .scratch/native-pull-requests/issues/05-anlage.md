@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 05: PR aus einem Arbeitsstand erstellen
 
 **What to build:** Die Anlage nach start-pr mit dem aktuellen Arbeitsstand und einer optionalen Auswahl aus seinem Umfang beginnen.
@@ -22,3 +26,5 @@
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
 
 2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 5–24.
+
+2026-12-21 · Welle 1 · 03d4dab95 · Composer, Einstiege aus Board und Chat sowie kontrollierter Start und Wiederanlauf. Die Session-Tests verwenden einen Ersatzanbieter. Den echten Start nur in einem freigegebenen Testprojekt prüfen. [Prüfstand von PR 112](../specs/pruefung.md).

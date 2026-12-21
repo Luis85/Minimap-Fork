@@ -1,3 +1,7 @@
+---
+stage: build
+---
+
 # 02: Arbeitsstand mit Board-Umfang und PRs verbinden
 
 **What to build:** Den vorhandenen PR-Record v2 und die Arbeitsstand-ID gemäß [Vertrag](../specs/vertrag.md) zusammenführen.
@@ -18,3 +22,5 @@
 Grundlage sind die [Spezifikation](../spec.md) und der [Umsetzungsplan](../specs/umsetzung.md).
 
 2026-12-21 · [Interview](../specs/entscheidungen.md), Fragen 1–4, 91.
+
+2026-12-21 · Welle 1 · 4e294f3c1 · PR-Record v2, fünf Stufen, Arbeitsstand und Board-Verweise. Ein Epic übernimmt die aktuelle Auswahl der zugehörigen Features. Im Review prüfen, dass spätere Änderungen des Epics die Ticketauswahl des PRs nicht verschieben. [Prüfstand von PR 112](../specs/pruefung.md).
