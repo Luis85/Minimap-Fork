@@ -49,13 +49,6 @@ const sameRun = (left: AutopilotDecisionRun, right: AutopilotDecisionRun) =>
 
 const runKey = (run: AutopilotDecisionRun) => `${run.sessionId}\n${run.interactionId}\n${run.startedAt}`
 
-/**
- * Die Läufe, die dieser Prozess gerade fortsetzt (`resuming`), über alle Koordinatoren des Prozesses. Steht ein Lauf
- * als `resuming` im Speicher und nicht hier, endete ein früherer Prozess mitten im Fortsetzen (I8): Ob die Session
- * die Freigabe bekam, weiß niemand. Er endet als `uncertain` und wird nie von selbst fortgesetzt.
- */
-const resumingHere = new Set<string>()
-
 /** Die Session-Steuerung kennt nur Fragen: derselbe Lauf mit der Freigabe als Antwort. */
 function asQuestion(run: AutopilotDecisionRun, body = ''): AutopilotQuestionRun {
   const { ticket, startedAt, checkout, cwd, sessionId, actor, interactionId, stoppedId, released } = run
@@ -82,6 +75,12 @@ function confirmedStop(run: AutopilotDecisionRun, observed: BackgroundState): bo
 
 export function createAutopilotDecisions(deps: Dependencies) {
   const { runs, sessions } = deps
+  /**
+   * Die Läufe, die dieser Koordinator gerade fortsetzt (`resuming`); der Zusammenbau baut ihn einmal je Prozess. Steht
+   * ein Lauf als `resuming` im Speicher und nicht hier, endete ein früherer Prozess mitten im Fortsetzen (I8): Ob die
+   * Session die Freigabe bekam, weiß niemand. Er endet als `uncertain` und wird nie von selbst fortgesetzt.
+   */
+  const resumingHere = new Set<string>()
 
   /** Merkt den Halt vor und stoppt die Session nur, wenn sie danach noch frei ist; sonst zurück nach `active`. */
   async function holdFree(root: AbsolutePath, run: AutopilotDecisionRun, attachId: AttachId, live: () => boolean) {

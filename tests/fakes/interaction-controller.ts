@@ -75,7 +75,7 @@ export function fakeInteractionController(): FakeInteractionController {
       interactions.set(id, { owner: ownerKey(caller), value })
     }
     const view = nextView(interactions.get(id)!.value, 0)
-    return 'reason' in view ? view : { value: view }
+    return withTerminalLink('reason' in view ? view : { value: view })
   }
 
   async function wait(
@@ -130,7 +130,7 @@ export function fakeInteractionController(): FakeInteractionController {
       case 'get_capabilities':
         return { value: interactionCapabilities() }
       case 'create_interaction':
-        return withTerminalLink(create(caller, request.input))
+        return create(caller, request.input)
       case 'wait_for_response': {
         const { interactionId, afterSequence, waitMs = 0 } = request.input
         return wait(caller, interactionId, afterSequence, waitMs, signal)

@@ -235,7 +235,18 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
     return keep(result) ?? { value: stateView(result.interaction) }
   }
 
-  async function create(caller: InteractionCaller, input: InteractionInput<'create_interaction'>, signal: AbortSignal) {
+  /** Anlegen; die Antwort trägt den Verweis für Terminals (I2). */
+  const create = async (
+    caller: InteractionCaller,
+    input: InteractionInput<'create_interaction'>,
+    signal: AbortSignal
+  ) => withTerminalLink(await createPage(caller, input, signal))
+
+  async function createPage(
+    caller: InteractionCaller,
+    input: InteractionInput<'create_interaction'>,
+    signal: AbortSignal
+  ) {
     const created = synced(caller.environmentId, () => {
       if (!restore(caller.environmentId)) return refuse('unavailable')
       const made = createInBook(book, ownerOf(caller), input, { now: parts.now(), newId: parts.newId })
@@ -319,7 +330,7 @@ export function createBookController(parts: BookControllerParts, keeping: BookKe
       case 'get_capabilities':
         return capabilities(request.input)
       case 'create_interaction':
-        return withTerminalLink(await create(caller, request.input, signal))
+        return create(caller, request.input, signal)
       case 'update_interaction':
         return restoredWrite(caller, () => reviseInBook(book, ownerOf(caller), request.input, parts.now()))
       case 'wait_for_response': {

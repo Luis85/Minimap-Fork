@@ -18,7 +18,7 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto'
 import * as v from 'valibot'
-import { sessionIdSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { sameFolder, type PathPlatform } from '../../shared/path-containment'
 import type { HandoffRecord, ResultWay } from '../../shared/studio/handoff'
 import type { HandoffBodyWords } from '../../shared/studio/handoff-result'
@@ -35,6 +35,7 @@ import type { StudioPipeListener, LocalToolHost } from '../ports/studio-tool'
 import { createHandoffJournal } from './handoff-journal'
 import { createToolGateway, type ToolGatewayParts, type ToolGrant } from './tool-gateway'
 import { reportResult } from './tool-report'
+import { sessionConfigs } from '../sessions/session-configs'
 
 /** So viele Sessions mit Werkzeug merkt sich die App höchstens. */
 const MAX_SESSIONS = 500
@@ -113,31 +114,14 @@ export function createStudioTool(parts: StudioToolParts) {
     connectionEnded: (grant) => parts.connectionEnded?.(grant)
   })
 
-  function sessions(): Record<string, ToolSession> {
-    try {
-      const all = appData.read(APP_FILES.studioTool)
-      if (!isRecord(all)) return {}
-      const out: Record<string, ToolSession> = {}
-      for (const [id, entry] of Object.entries(all).slice(-MAX_SESSIONS)) {
-        const parsed = v.safeParse(toolSessionSchema, entry)
-        if (v.is(sessionIdSchema, id) && parsed.success) out[id] = parsed.output
-      }
-      return out
-    } catch {
-      return {}
-    }
-  }
-
-  function remember(session: SessionId, entry: ToolSession): void {
-    try {
-      appData.update(APP_FILES.studioTool, (now) => {
-        const kept = Object.entries(isRecord(now) ? now : {}).filter(([id]) => id !== session)
-        return Object.fromEntries([...kept.slice(-(MAX_SESSIONS - 1)), [session, entry]])
-      })
-    } catch (error) {
-      log.error('Studio-Werkzeug merken', error)
-    }
-  }
+  const { all: sessions, remember } = sessionConfigs({
+    appData,
+    file: APP_FILES.studioTool,
+    schema: toolSessionSchema,
+    limit: MAX_SESSIONS,
+    log,
+    failed: 'Studio-Werkzeug merken'
+  })
 
   function listen(): Promise<StudioPipeListener | undefined> {
     listening ??= (host?.listen(() => gateway.connect()) ?? Promise.resolve(undefined)).then((listener) => {

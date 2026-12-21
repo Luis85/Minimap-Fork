@@ -146,10 +146,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const later = () => ({ sessions, registry })
   const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
   const { browser, studioTool, guests } = studio
-  const wakeTools = async (session: SessionId): Promise<void> => {
-    await studioTool.wake(session)
-    await contributions.interactionSessions.wake(session)
-  }
+  const wakeTools = (id: SessionId) => studioTool.wake(id).then(() => contributions.interactionSessions.wake(id))
   const isGuest = (page: Pick<WindowConnection, 'pageId'>) => browser.isGuest(page) || contributions.isGuest(page)
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({

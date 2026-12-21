@@ -30,7 +30,7 @@ import {
   TICKET,
   useStartWorld,
   worktree
-} from './start-ticket-world'
+} from '@tests/unit/main/autopilot/start-ticket-world'
 
 useStartWorld()
 

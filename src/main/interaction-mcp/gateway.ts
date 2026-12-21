@@ -57,6 +57,8 @@ export interface InteractionGrant {
 }
 
 type SessionGrant = InteractionGrant & { sessionId: SessionId }
+/** Eine gelesene Nachricht an der Pipe. */
+type PipeRequest = v.InferOutput<typeof interactionPipeRequestSchema>
 
 const hasSession = (grant: InteractionGrant): grant is SessionGrant => grant.sessionId !== undefined
 
@@ -187,15 +189,17 @@ export function createInteractionGateway(parts: InteractionGatewayParts) {
   function connect(): StudioPipePeer {
     let bound: InteractionGrant | undefined
     const open = new Map<number, AbortController>()
-    async function answerOf(message: v.InferOutput<typeof interactionPipeRequestSchema>): Promise<InteractionAnswer> {
-      if (message.op === 'redeem') {
-        if (bound) return refuse('unauthorized')
-        const grant = await redeem(message)
-        if ('reason' in grant) return grant
-        bound = grant
-        connections.set(grant.id, (connections.get(grant.id) ?? 0) + 1)
-        return { value: { bound: true } }
-      }
+    /** Einlösen: eine Verbindung bindet genau einen Grant und zählt als offene Verbindung (Q96). */
+    async function bindTo(message: Extract<PipeRequest, { op: 'redeem' }>): Promise<InteractionAnswer> {
+      if (bound) return refuse('unauthorized')
+      const grant = await redeem(message)
+      if ('reason' in grant) return grant
+      bound = grant
+      connections.set(grant.id, (connections.get(grant.id) ?? 0) + 1)
+      return { value: { bound: true } }
+    }
+    async function answerOf(message: PipeRequest): Promise<InteractionAnswer> {
+      if (message.op === 'redeem') return bindTo(message)
       if (message.op === 'cancel') {
         open.get(message.call)?.abort()
         return { value: { cancelled: open.has(message.call) } }

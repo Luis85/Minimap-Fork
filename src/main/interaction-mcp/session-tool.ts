@@ -15,19 +15,19 @@
  */
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
-import { sessionIdSchema, type AbsolutePath, type SessionId } from '../../shared/brands'
+import type { AbsolutePath, SessionId } from '../../shared/brands'
 import { interactionsMcpConfig, interactionsMcpServers } from '../../shared/interactions/mcp'
-import { isRecord } from '../../shared/util/as-object'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { InteractionSessions, InteractionSessionStart } from '../ports/interaction-launch'
 import type { Logger } from '../ports/logger'
 import type { LocalToolHost, StudioPipeListener } from '../ports/studio-tool'
+import { sessionConfigs } from '../sessions/session-configs'
 import type { InteractionGateway } from './gateway'
 
 /** So viele Sessions mit Datei merkt sich die App höchstens. */
 const MAX_SESSIONS = 500
 /** Der Anfang jedes Schlüssels: Das Aufräumen beim Start lässt diese Dateien stehen. */
-export const SESSION_KEY_PREFIX = 'session-'
+const SESSION_KEY_PREFIX = 'session-'
 
 const entrySchema = v.object({
   key: v.pipe(v.string(), v.regex(/^session-[a-z0-9-]{1,56}$/)),
@@ -56,37 +56,25 @@ export function createInteractionSessionTool(parts: SessionToolParts): Interacti
   /** Der jüngste Grant je Datei; ein neuer ersetzt ihn. */
   const current = new Map<string, string>()
 
-  function sessions(): Record<string, Entry> {
-    try {
-      const all = appData.read(APP_FILES.interactionSessions)
-      if (!isRecord(all)) return {}
-      const out: Record<string, Entry> = {}
-      for (const [id, entry] of Object.entries(all).slice(-MAX_SESSIONS)) {
-        const parsed = v.safeParse(entrySchema, entry)
-        if (v.is(sessionIdSchema, id) && parsed.success) out[id] = parsed.output
-      }
-      return out
-    } catch {
-      return {}
-    }
-  }
+  const { all: sessions, remember } = sessionConfigs({
+    appData,
+    file: APP_FILES.interactionSessions,
+    schema: entrySchema,
+    limit: MAX_SESSIONS,
+    log,
+    failed: 'Session mit Server minimap-interactions merken'
+  })
 
-  function remember(session: SessionId, entry: Entry): void {
-    try {
-      appData.update(APP_FILES.interactionSessions, (now) => {
-        const kept = Object.entries(isRecord(now) ? now : {}).filter(([id]) => id !== session)
-        return Object.fromEntries([...kept.slice(-(MAX_SESSIONS - 1)), [session, entry]])
-      })
-    } catch (error) {
-      log.error('Session mit Server minimap-interactions merken', error)
-    }
+  /** Widerruft den jüngsten Grant der Datei `key`. */
+  function release(key: string): void {
+    const previous = current.get(key)
+    if (previous) gateway.revoke(previous)
+    current.delete(key)
   }
 
   /** Ein neues Token für die Datei `entry.key`; ohne Umgebung, Freigabe oder Pipe die Datei ohne Server. */
   async function write(entry: Entry, session?: SessionId): Promise<AbsolutePath | undefined> {
-    const previous = current.get(entry.key)
-    if (previous) gateway.revoke(previous)
-    current.delete(entry.key)
+    release(entry.key)
     await parts.swept
     const server = host.server
     const environmentId = server && parts.environmentOf(entry.cwd)
@@ -104,10 +92,7 @@ export function createInteractionSessionTool(parts: SessionToolParts): Interacti
     // Ohne Skill: Terminal-Sessions bekommen nur die Werkzeuge, keine Texte dazu (Q96).
     const servers = interactionsMcpServers(server, listener.address, token)
     const path = await written(entry.key, interactionsMcpConfig(servers))
-    if (!path) {
-      gateway.revoke(grant.id)
-      current.delete(entry.key)
-    }
+    if (!path) release(entry.key)
     return path
   }
 
@@ -144,8 +129,7 @@ export function createInteractionSessionTool(parts: SessionToolParts): Interacti
           remember(session, entry)
         },
         cancel() {
-          gateway.revoke(grantId)
-          current.delete(entry.key)
+          release(entry.key)
           void host.removeConfig(entry.key)
         }
       }
