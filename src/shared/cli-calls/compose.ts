@@ -6,6 +6,7 @@
  */
 import type { Refused } from '../file-problem'
 import { cliCallPath } from './catalog'
+import type { ComposedInput } from '../prompts/compose'
 import type { CallEntry, CallPath, CallPlan, CallValue, CliCallReason, PathOverrides, PerCall } from './types'
 
 type Composed<T> = T | Refused<CliCallReason>
@@ -19,17 +20,25 @@ const OWN_VARIABLE = /^MINIMAP_/i
 const hasNul = (value: CallValue): boolean =>
   typeof value === 'object' && [value.value].flat().some((part) => part.includes('\0'))
 
-/** Wer einen Eintrag setzen darf: Abweichungen nur `policy`, Werte je Aufruf nur `call`. */
+/** Wer einen Eintrag setzen darf: Abweichungen nur `policy`, Werte je Aufruf nur `call` und `perCall`. */
 function checkSetter(entry: CallEntry | undefined, role: 'policy' | 'call'): CliCallReason | 'unknown' | undefined {
   if (!entry) return 'unknown'
+  if (role === 'call' && entry.perCall) return undefined
   return entry.role === role ? undefined : 'flag-locked'
+}
+
+/** Der Wert eines Eintrags, der die Eingabe nimmt (`takes`): ihr Text oder ihr Schema, sonst entfällt er. */
+function takenValue(entry: CallEntry, input: ComposedInput | undefined): CallValue {
+  const value = entry.takes === 'schema' ? input?.schema : input?.value
+  return value === undefined ? 'absent' : { value }
 }
 
 /** Der wirksame Wert je Eintrag: Vorgabe, Abweichung (nur `policy`) oder Wert je Aufruf (nur `call`). */
 function effectiveValues(
   path: CallPath,
   overrides: PathOverrides,
-  values: PerCall['values']
+  values: PerCall['values'],
+  input?: ComposedInput
 ): Composed<Map<string, CallValue>> {
   const byId = new Map(path.entries.map((entry) => [entry.id, entry]))
   const effective = new Map(path.entries.map((entry) => [entry.id, entry.default]))
@@ -44,6 +53,7 @@ function effectiveValues(
     if (problem) return refuse(problem === 'unknown' ? 'value-invalid' : problem)
     effective.set(id, value)
   }
+  for (const entry of path.entries) if (entry.takes) effective.set(entry.id, takenValue(entry, input))
   return [...effective.values()].some(hasNul) ? refuse('value-invalid') : effective
 }
 
@@ -66,22 +76,29 @@ function settingsJson(path: CallPath, effective: Map<string, CallValue>): Compos
   return JSON.stringify(settings)
 }
 
+/** Ein Flag mit Wert in einem (`joined`) oder zwei Argumenten; Wörter (`argument`) ohne Namen. */
 function flagArgs(entry: CallEntry, value: CallValue | undefined, settings: string): string[] {
   if (entry.gathers) return [entry.name, settings]
   if (value === undefined || value === 'absent') return []
-  if (value === 'present') return [entry.name]
-  return [entry.name, ...[value.value].flat()]
+  const words = value === 'present' ? [] : [value.value].flat()
+  if (entry.kind === 'argument') return words
+  if (entry.joined) return [entry.name + '=' + words.join(',')]
+  return [entry.name, ...words]
 }
 
-function entryArgs(path: CallPath, effective: Map<string, CallValue>): Composed<string[]> {
+/** Die Argumente der Einträge; die Eingabe (`takes: 'input'`) steht hinten, nach den Zusatzargumenten. */
+function entryArgs(path: CallPath, effective: Map<string, CallValue>): Composed<{ head: string[]; tail: string[] }> {
   const settings = settingsJson(path, effective)
   if (typeof settings !== 'string') return settings
-  return path.entries.flatMap((entry) => {
-    if (entry.kind !== 'flag') return []
+  const head: string[] = []
+  const tail: string[] = []
+  for (const entry of path.entries) {
+    if (entry.kind !== 'flag' && entry.kind !== 'argument') continue
     const drop = entry.dropWith
-    if (drop && text(effective.get(drop.entry)) === drop.value) return []
-    return flagArgs(entry, effective.get(entry.id), settings)
-  })
+    if (drop && text(effective.get(drop.entry)) === drop.value) continue
+    ;(entry.takes === 'input' ? tail : head).push(...flagArgs(entry, effective.get(entry.id), settings))
+  }
+  return { head, tail }
 }
 
 /** Flags, die der Nutzer nicht setzen darf: Protokoll und Werte je Aufruf, auch unter dem Namen in `--help`. */
@@ -136,8 +153,9 @@ function environment(
 export function composeCall(pathId: string, overrides: PathOverrides, perCall: PerCall): Composed<CallPlan> {
   const path = cliCallPath(pathId)
   if (!path) return refuse('path-unsupported')
-  if (perCall.input.kind !== path.input) return refuse('value-invalid')
-  const effective = effectiveValues(path, overrides, perCall.values)
+  const { input } = perCall
+  if (input && input.kind !== path.input) return refuse('value-invalid')
+  const effective = effectiveValues(path, overrides, perCall.values, input)
   if ('reason' in effective) return effective
   const args = entryArgs(path, effective)
   if ('reason' in args) return args
@@ -146,7 +164,9 @@ export function composeCall(pathId: string, overrides: PathOverrides, perCall: P
   const variables = environment(path, overrides, perCall.env)
   if ('reason' in variables) return variables
   const { id, provider, mode } = path
-  return { path: id, provider, mode, args: [...args, ...extra], env: variables.env, stdin: perCall.input.value }
+  // Nimmt ein Eintrag die Eingabe, geht nichts auf stdin.
+  const stdin = path.entries.some((entry) => entry.takes === 'input') ? '' : (input?.value ?? '')
+  return { path: id, provider, mode, args: [...args.head, ...extra, ...args.tail], env: variables.env, stdin }
 }
 
 /**
@@ -160,7 +180,8 @@ export function requiredFlags(pathId: string, overrides: PathOverrides): string[
   if ('reason' in effective) return undefined
   return path.entries.flatMap((entry) => {
     if (entry.kind !== 'flag' || entry.help === false) return []
-    if (entry.role !== 'call' && effective.get(entry.id) === 'absent') return []
+    const perCall = entry.role === 'call' || entry.perCall || entry.takes
+    if (!perCall && effective.get(entry.id) === 'absent') return []
     return [entry.help ?? entry.name]
   })
 }

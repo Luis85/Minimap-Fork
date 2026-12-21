@@ -14,6 +14,7 @@ import { geminiTurns, type GeminiPrintOptions } from '@src/main/adapters/gemini-
 import type { TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
+import { createCliCalls } from '@src/main/cli-calls'
 
 const ROOT = join(import.meta.dirname, '../../../../fixtures/cli-aufrufe')
 const BINARY = '/opt/agy/bin/agy'
@@ -57,6 +58,7 @@ const turnCases: Record<string, TurnCase> = {
 it.each(Object.entries(turnCases))('Turn %s wie aufgezeichnet', async (name, item) => {
   const captured: { binary: string; args: readonly string[]; options: GeminiPrintOptions }[] = []
   const turns = geminiTurns({
+    launch: createCliCalls,
     findBinary: async () => BINARY,
     authStatus: async () => 'signed-in',
     now: () => NOW,

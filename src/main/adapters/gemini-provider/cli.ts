@@ -1,6 +1,7 @@
 /**
  * CLI-Runner und Binary-Suche für Antigravity (`agy`).
- * Rein passiv: ruft nur lesende Status-/Listen-Befehle auf und wirft keine Ausnahmen nach außen.
+ * Rein passiv: ruft nur lesende Status-/Listen-Befehle auf und wirft keine Ausnahmen nach außen. Die Argumente der
+ * Proben kommen aus dem Weg `antigravity.probe` des Katalogs (cli-aufrufe/05).
  */
 import { execFile, type ExecFileException } from 'node:child_process'
 import { constants } from 'node:fs'
@@ -8,6 +9,8 @@ import { access } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { ProviderAuthStatus } from '../../../shared/agent-provider'
+import { AGY_PROBES, agyProbeValues } from '../../../shared/cli-calls/antigravity'
+import { composeCall } from '../../../shared/cli-calls/compose'
 import type { ShellResult } from '../../../shared/sessions/provider-io'
 import { isRecord } from '../../../shared/util/as-object'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
@@ -37,6 +40,8 @@ interface GeminiCli {
   listConversationsRaw(): Promise<string | undefined>
   probeList(): Promise<ShellResult>
   probeAttach(): Promise<ShellResult>
+  /** `agy --help` (Q9), je Programm und Version einmal gefragt; `undefined`: keine lesbare Hilfe, nicht prüfbar. */
+  help(): Promise<string | undefined>
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000
@@ -134,6 +139,12 @@ function toCliRunOutput(error: ExecFileException | null, stdout: string, stderr:
   return error ? toCliRunError(error, stdout, stderr) : { ok: true, stdout, stderr, exitCode: 0 }
 }
 
+/** Die Argumente einer Probe, wie der Katalog sie zusammensetzt. */
+function probeArgs(probe: keyof typeof AGY_PROBES): readonly string[] | undefined {
+  const plan = composeCall('antigravity.probe', {}, { values: agyProbeValues(probe) })
+  return 'reason' in plan ? undefined : plan.args
+}
+
 function runAgyCommand(
   binary: string,
   args: readonly string[],
@@ -155,19 +166,36 @@ export function createGeminiCli(
   const resolveBinary = deps.findBinary ?? (() => findAgyBinary(platform, home()))
   const run = deps.run ?? runAgyCommand
 
-  async function exec(args: readonly string[], timeoutMs: number): Promise<GeminiCliRunOutput | undefined> {
+  async function exec(probe: keyof typeof AGY_PROBES, timeoutMs: number): Promise<GeminiCliRunOutput | undefined> {
     const binary = await resolveBinary().catch(() => undefined)
-    if (!binary) return undefined
+    const args = probeArgs(probe)
+    if (!binary || !args) return undefined
     return run(binary, args, { timeoutMs }).catch((error: unknown): GeminiCliRunOutput => ({
       ok: false,
       message: error instanceof Error ? error.message : String(error)
     }))
   }
 
+  async function version(): Promise<string | undefined> {
+    const result = await exec('version', DEFAULT_TIMEOUT_MS)
+    if (!result || !result.ok || result.exitCode !== 0) return undefined
+    const trimmed = stripAnsiAndSpinner(result.stdout).trim()
+    return trimmed || undefined
+  }
+
+  async function readHelp(): Promise<string | undefined> {
+    const result = await exec('help', DEFAULT_TIMEOUT_MS)
+    if (!result?.ok || result.exitCode !== 0) return undefined
+    return stripAnsiAndSpinner(result.stdout).trim() || undefined
+  }
+
+  /** Das Ergebnis der Probe `--help` je Programm und Version, solange die App läuft. */
+  const helps = new Map<string, Promise<string | undefined>>()
+
   return {
     resolveBinary: () => resolveBinary().catch(() => undefined),
     async authStatus(): Promise<ProviderAuthStatus> {
-      const result = await exec(['login', '--status'], DEFAULT_TIMEOUT_MS)
+      const result = await exec('auth', DEFAULT_TIMEOUT_MS)
       if (!result) return 'unavailable'
       if (!result.ok) return result.code === 'ENOENT' ? 'unavailable' : 'unknown'
       if (result.exitCode === 0) return 'signed-in'
@@ -176,26 +204,30 @@ export function createGeminiCli(
     },
 
     async listModels(): Promise<GeminiModel[]> {
-      const result = await exec(['models'], LIST_TIMEOUT_MS)
+      const result = await exec('models', LIST_TIMEOUT_MS)
       if (!result || !result.ok || result.exitCode !== 0) return []
       return parseModelsOutput(result.stdout)
     },
 
-    async version(): Promise<string | undefined> {
-      const result = await exec(['--version'], DEFAULT_TIMEOUT_MS)
-      if (!result || !result.ok || result.exitCode !== 0) return undefined
-      const trimmed = stripAnsiAndSpinner(result.stdout).trim()
-      return trimmed || undefined
+    version,
+
+    async help(): Promise<string | undefined> {
+      const binary = await resolveBinary().catch(() => undefined)
+      if (!binary) return undefined
+      const key = binary + '\n' + ((await version()) ?? '')
+      const known = helps.get(key) ?? readHelp()
+      helps.set(key, known)
+      return known
     },
 
     async listConversationsRaw(): Promise<string | undefined> {
-      const result = await exec(['conversations', 'list', '--limit', '0'], LIST_TIMEOUT_MS)
+      const result = await exec('conversations', LIST_TIMEOUT_MS)
       if (!result || !result.ok || result.exitCode !== 0) return undefined
       return result.stdout
     },
 
     async probeList(): Promise<ShellResult> {
-      const result = await exec(['conversations', 'list', '--limit', '1'], DEFAULT_TIMEOUT_MS)
+      const result = await exec('conversations-probe', DEFAULT_TIMEOUT_MS)
       if (!result) return { stdout: '', stderr: 'agy not found', exitCode: 127 }
       if (!result.ok) return { stdout: '', stderr: result.message, exitCode: 1 }
       return { stdout: result.stdout, stderr: result.stderr, exitCode: result.exitCode }
