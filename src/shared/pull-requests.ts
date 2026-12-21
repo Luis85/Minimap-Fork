@@ -63,6 +63,7 @@ export const pullRequestSchema = v.object({
   closed: v.boolean(),
   blockers: v.array(v.string()),
   tickets: v.array(v.string()),
+  scheduledTickets: v.exactOptional(v.array(v.string())),
   favorite: v.boolean(),
   notes: v.array(noteSchema),
   sessions: v.exactOptional(v.array(v.string())),
@@ -73,6 +74,12 @@ export const pullRequestSchema = v.object({
   local: v.boolean()
 })
 export type PullRequest = v.InferOutput<typeof pullRequestSchema>
+export const personalTargetSchema = v.object({
+  pr: pullRequestSchema,
+  username: v.string(),
+  sync: v.picklist(['current', 'advanced', 'ahead', 'diverged', 'dirty', 'busy'])
+})
+export type PersonalTarget = v.InferOutput<typeof personalTargetSchema>
 export const prSnapshotSchema = v.object({
   items: v.array(pullRequestSchema),
   favoriteOrder: v.exactOptional(v.array(v.string())),
@@ -112,6 +119,7 @@ export const prCreateSchema = v.object({
 })
 export type PrCreate = v.InferOutput<typeof prCreateSchema>
 export const prActionSchema = v.union([
+  v.object({ kind: v.literal('schedule'), id: short, tickets }),
   v.object({ kind: v.literal('dependencies'), id: short, request: prDependencySchema }),
   v.object({ kind: v.literal('remote'), id: short, request: prRemoteSchema }),
   v.object({ kind: v.literal('favorite-order'), ids: v.pipe(v.array(short), v.maxLength(50000)) }),
