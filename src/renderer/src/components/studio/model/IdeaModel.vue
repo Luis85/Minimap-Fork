@@ -8,12 +8,16 @@ import { modelIdeas as en } from '../../../../../shared/i18n/en/model-ideas'
 import { proposalReader, previewIdea, type IdeaProposal, type ProposeIdea } from '../../../../../shared/studio/ecs-idea'
 import type { ProductModel } from '../../../../../shared/studio/product-model'
 
-const props = defineProps<{
-  environment?: string | undefined
-  model: ProductModel
-  revision: number
-  propose?: ProposeIdea
-}>()
+const props = withDefaults(
+  defineProps<{
+    environment?: string | undefined
+    model: ProductModel
+    revision: number
+    undoAllowed?: boolean
+    propose?: ProposeIdea
+  }>(),
+  { undoAllowed: true }
+)
 const emit = defineEmits<{ apply: [payload: { model: ProductModel; revision: number }]; undo: [] }>()
 const t = computed(() => ({ de, en })[currentLanguage()])
 const idea = ref(props.model.idea)
@@ -26,19 +30,20 @@ const error = ref(false)
 const pending = ref(false)
 const base = ref(0)
 const original = ref('')
-const applied = ref<ProductModel>()
+function snapshot({ objects, groups, copy, idea }: ProductModel) {
+  return JSON.stringify([objects, groups, copy && [copy.major, copy.base, copy.gap], idea])
+}
+const current = computed(() => snapshot(props.model))
+const baseline = ref('')
+const applied = ref<string>()
 const reader = proposalReader()
-const stale = computed(() => base.value !== props.revision)
+const stale = computed(() => base.value !== props.revision || current.value !== baseline.value)
 const chosen = computed(() => proposals.value[selected.value])
 const preview = computed(() =>
   chosen.value && !stale.value ? previewIdea(props.model, chosen.value, withText.value, withType.value) : undefined
 )
 const canUndo = computed(
-  () =>
-    applied.value &&
-    props.model.idea === applied.value.idea &&
-    props.model.objects === applied.value.objects &&
-    props.revision !== base.value
+  () => props.undoAllowed !== false && applied.value === current.value && props.revision === base.value + 1
 )
 function discard() {
   reader.invalidate()
@@ -57,12 +62,9 @@ watch(
     applied.value = undefined
   }
 )
-watch(
-  () => props.revision,
-  () => {
-    if (pending.value) discard()
-  }
-)
+watch([() => props.revision, current], () => {
+  if (pending.value) discard()
+})
 onBeforeUnmount(reader.invalidate)
 function importDraft() {
   if (props.environment && useEnvironmentStore().environment?.path === props.environment) {
@@ -100,6 +102,7 @@ async function generate() {
   pending.value = true
   applied.value = undefined
   base.value = props.revision
+  baseline.value = current.value
   original.value = props.model.idea
   withText.value = true
   withType.value = true
@@ -117,7 +120,7 @@ async function generate() {
 function apply() {
   const value = preview.value
   if (!value || 'reason' in value || stale.value) return
-  applied.value = value.model
+  applied.value = snapshot(value.model)
   emit('apply', { model: value.model, revision: base.value })
 }
 </script>

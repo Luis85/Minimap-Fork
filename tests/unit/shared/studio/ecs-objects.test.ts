@@ -3,6 +3,7 @@ import {
   newField,
   planType,
   objectTypes,
+  readObjects,
   fieldIssue,
   valueIssue,
   type ObjectModel
@@ -17,6 +18,30 @@ const entry = {
   values: { [field.id]: 'Erika' }
 }
 const model: ObjectModel = { types: [request], entries: [entry] }
+it('prüft beim Import Namen, global eindeutige Kennungen, Feldzuordnung und Pflichtwerte', () => {
+  const duplicate = { ...request, id: crypto.randomUUID(), title: ' kundenanfrage ', fields: [] }
+  const other = { ...duplicate, title: 'Weitere', fields: [field] }
+  const anotherField = { ...field, id: crypto.randomUUID() }
+  const invalid: ObjectModel[] = [
+    { ...model, types: [request, duplicate] },
+    { ...model, types: [request, other] },
+    { ...model, types: [{ ...request, fields: [field, anotherField] }] },
+    { ...model, entries: [{ ...entry, id: field.id }] },
+    { ...model, entries: [{ ...entry, values: {} }] },
+    { ...model, entries: [{ ...entry, values: { ...entry.values, [anotherField.id]: 'unbekannt' } }] },
+    { ...model, types: [{ ...request, fields: [{ ...field, kind: 'status' }] }] }
+  ]
+  for (const item of invalid) expect(readObjects(JSON.stringify(item))).toBeUndefined()
+})
+it('erlaubt nur Verweise auf vorhandene Einträge des gewählten Typs', () => {
+  const link = { ...newField(), title: 'Kontakt', kind: 'reference' as const, target: request.id }
+  const ticket = { id: crypto.randomUUID(), title: 'Ticket', fields: [link] }
+  const row = { ...entry, id: crypto.randomUUID(), type: ticket.id, values: { [link.id]: entry.id } }
+  const data = { types: [request, ticket], entries: [entry, row] }
+  expect(readObjects(JSON.stringify(data))).toEqual(data)
+  expect(readObjects(JSON.stringify({ ...data, entries: [row] }))).toBeUndefined()
+  expect(readObjects(JSON.stringify({ ...data, types: [ticket], entries: [] }))).toBeUndefined()
+})
 it('erhält Werte beim Umbenennen und verlangt Zustimmung beim Löschen', () => {
   const renamed = planType(model, { ...request, fields: [{ ...field, title: 'Kontakt' }] })
   const saved = renamed.save(false)

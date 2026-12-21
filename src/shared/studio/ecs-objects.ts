@@ -23,19 +23,28 @@ export type ObjectModel = v.InferOutput<typeof document>
 export type ObjectType = v.InferOutput<typeof type>
 export type ObjectField = v.InferOutput<typeof field>
 export type ObjectEntry = v.InferOutput<typeof entry>
-const unique = (rows: { id: string }[]) => new Set(rows.map((r) => r.id)).size === rows.length
-const schema = v.pipe(
-  v.string(),
-  v.parseJson(),
-  document,
-  v.check(
-    ({ types, entries }) =>
-      unique(types) &&
-      unique(entries) &&
-      types.every((t) => unique(t.fields)) &&
-      entries.every((e) => types.some((t) => t.id === e.type))
+function validModel({ types, entries }: ObjectModel) {
+  const rows = [...types, ...entries, ...types.flatMap((t) => t.fields)]
+  if (new Set(rows.map((r) => r.id)).size !== rows.length) return false
+  const byType = new Map(types.map((t) => [t.id, t]))
+  for (const item of types) {
+    if (nameIssue(types, item) || item.fields.some((f) => fieldIssue(types, item.fields, f))) return false
+  }
+  for (const row of entries) {
+    const item = byType.get(row.type)
+    if (!item || !validEntry(entries, item, row)) return false
+  }
+  return true
+}
+
+function validEntry(entries: ObjectEntry[], item: ObjectType, row: ObjectEntry) {
+  const keys = new Set(item.fields.map((f) => f.id))
+  return (
+    Object.keys(row.values).every((key) => keys.has(key)) &&
+    item.fields.every((f) => !valueIssue(entries, f, row.values[f.id]))
   )
-)
+}
+const schema = v.pipe(v.string(), v.parseJson(), document, v.check(validModel))
 
 export function readObjects(raw: string): ObjectModel | undefined {
   if (!raw) return { types: [], entries: [] }
@@ -58,6 +67,7 @@ export function nameIssue(rows: { id: string; title: string }[], row: { id: stri
 }
 
 export function fieldIssue(types: ObjectType[], fields: ObjectField[], item: ObjectField) {
+  if (item.kind !== 'reference' && item.target) return 'reference'
   if (item.kind === 'reference' && !types.some((t) => t.id === item.target)) return 'reference'
   return nameIssue(fields, item)
 }
