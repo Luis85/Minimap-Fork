@@ -23,6 +23,17 @@ async function copyMissing(
   if (typeof kind === 'string' || kind.reason !== 'missing') return 'forbidden'
   const input = await files.readText(source, path, { maxBytes })
   if (!('version' in input) || input.version !== hash) return 'stale'
+  return publishTicket(files, source, target, path, input.text, hash)
+}
+
+async function publishTicket(
+  files: EnvironmentFiles,
+  source: AbsolutePath,
+  target: AbsolutePath,
+  path: EntryPath,
+  text: string,
+  hash: string
+) {
   const parent = relativePath(path.slice(0, path.lastIndexOf('/')))
   if (!parent) return 'invalid'
   const folder = await files.makeFolder(target, parent, { parents: true })
@@ -31,11 +42,15 @@ async function copyMissing(
     const read = await files.readText(source, path, { maxBytes })
     return 'version' in read && read.version === hash
   }
-  const result = await files.createExclusive(target, path, input.text, current, 'atomic')
+  const result = await files.createExclusive(target, path, text, current, 'atomic')
   if ('reason' in result) return 'conflict'
   return result.version === hash ? undefined : 'stale'
 }
 
+function checkedEntry(path: string, tickets: string[]) {
+  const entry = relativePath(path)
+  return entry && entry === path && ticketLocation(path) && tickets.includes(path) ? entry : undefined
+}
 async function selectedTickets(
   parts: Parts,
   source: AbsolutePath,
@@ -47,8 +62,8 @@ async function selectedTickets(
   const allowed = await parts.packageTickets(source, target, pr.contextId)
   if (!allowed) return 'forbidden'
   for (const path of new Set(paths)) {
-    const entry = relativePath(path)
-    if (!entry || entry !== path || !ticketLocation(path) || !pr.tickets.includes(path)) return 'invalid'
+    const entry = checkedEntry(path, pr.tickets)
+    if (!entry) return 'invalid'
     const hash = allowed.get(entry)
     if (!hash) return 'stale'
     const problem = await copyMissing(parts.files, source, target, entry, hash)

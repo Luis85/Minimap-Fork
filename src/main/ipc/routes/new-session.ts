@@ -104,18 +104,30 @@ function quickStartInput(
   choices: NewSessionChoices,
   { settings, providersStatus }: Pick<NewSessionRouteDependencies, 'settings' | 'providersStatus'>
 ): StartInput {
+  const resolved = quickProvider(choices, settings, providersStatus)
+  if (!resolved || resolved === choices.providerId) return choices
+  return providerChoices(choices, resolved)
+}
+function quickProvider(
+  choices: NewSessionChoices,
+  settings: NewSessionRouteDependencies['settings'],
+  providersStatus: NewSessionRouteDependencies['providersStatus']
+) {
   const providers = providersStatus?.status().providers ?? []
   const usable = (id: AgentProviderId): boolean => {
     const entry = providers.find((item) => item.id === id)
     return entry === undefined || entry.state === 'ready' || entry.state === 'checking'
   }
   const defaultProvider = settings?.get('defaultProvider')
+  const available = (id?: AgentProviderId) => (id && usable(id) ? id : undefined)
   const resolved =
-    (choices.providerId && usable(choices.providerId) ? choices.providerId : undefined) ??
-    (defaultProvider && usable(defaultProvider) ? defaultProvider : undefined) ??
+    available(choices.providerId) ??
+    available(defaultProvider) ??
     providers.find((entry) => entry.state === 'ready')?.id ??
     choices.providerId
-  if (!resolved || resolved === choices.providerId) return choices
+  return resolved
+}
+function providerChoices(choices: NewSessionChoices, resolved: AgentProviderId) {
   const isClaudeModel = choices.model !== undefined && models.some((item) => item === choices.model)
   const incompatibleModel =
     choices.model !== undefined && (resolved === DEFAULT_PROVIDER_ID ? !isClaudeModel : isClaudeModel)
