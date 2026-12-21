@@ -11,7 +11,6 @@ export const prDiscussionSchema = v.object({
   description,
   threads: v.array(v.object({ id: number, title: short }))
 })
-export type PrDiscussion = v.InferOutput<typeof prDiscussionSchema>
 
 export const prRemoteSchema = v.union([
   v.object({ op: v.literal('pair'), ...target, head: short, base: short }),

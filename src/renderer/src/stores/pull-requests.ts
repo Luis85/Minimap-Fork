@@ -80,7 +80,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
         return false
       }
       snapshot.value = reply.value
-      if (id.value && ['sync', 'merge', 'publish', 'push'].includes(action.kind)) void inspect()
+      if (id.value && ['sync', 'merge', 'publish', 'push', 'remote', 'edit'].includes(action.kind)) void inspect()
       return true
     } catch {
       problem.value = 'unavailable'

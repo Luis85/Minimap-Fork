@@ -8,6 +8,8 @@ import { useWorkContextsStore } from '../../stores/work-contexts'
 import { useWorkflowStateStore } from '../../stores/workflow-state'
 import { active, nameOf, dependencies } from '../../pull-requests/list'
 import PrAutomation from './PrAutomation.vue'
+import PrRemote from './PrRemote.vue'
+import PrSessionHistory from './PrSessionHistory.vue'
 import PrComposer from './PrComposer.vue'
 import PrReview from './PrReview.vue'
 import PrIntegration from './PrIntegration.vue'
@@ -194,6 +196,8 @@ async function switchTab(tab: (typeof tabs)[number]) {
     <p v-else>{{ m.unavailable }}</p>
   </section>
   <section v-else ref="focusReview" tabindex="-1">
+    <PrSessionHistory v-if="store.tab === 'history'" :pr="pr" />
+    <PrRemote v-if="store.tab === 'discussion'" :pr="pr" />
     <PrReview :pr="pr" @prepare="prepare" />
   </section>
   <PrComposer v-if="active(pr)" :pr="pr" :prompt="prompt" @created="store.load()" />

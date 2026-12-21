@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, toRef } from 'vue'
+import { computed } from 'vue'
 import { prStages, type PullRequest } from '../../../../shared/pull-requests'
 import { useMessages } from '../../composables/use-i18n'
 import { usePrRanking } from '../../composables/use-pr-ranking'
@@ -22,7 +22,12 @@ function status(p: PullRequest) {
   if (!p.github) return m.value.unpublished
   return p.github.draft ? m.value.draft : m.value.open
 }
-const sort = toRef(store, 'sort')
+const sort = computed({
+  get: () => store.sort,
+  set: (value) => {
+    store.sort = value
+  }
+})
 const owners = computed(() => [...new Set(store.items.flatMap((p) => (p.owner ? [p.owner] : [])))].sort())
 function sortValue(p: PullRequest) {
   return { rank: '', name: p.title, context: contextName(p), owner: p.owner ?? '', stage: stageName(p) }[sort.value]

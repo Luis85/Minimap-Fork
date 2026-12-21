@@ -11,7 +11,7 @@ export const prBatch = v.object({
   tickets: v.pipe(v.array(selection), v.minLength(1), v.maxLength(4))
 })
 export type PrBatch = v.InferOutput<typeof prBatch>
-export const prHolds = [
+const prHolds = [
   'unavailable',
   'wrongBranch',
   'inactive',
