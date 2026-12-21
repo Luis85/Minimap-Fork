@@ -42,8 +42,6 @@ const capabilities = useCapabilitiesStore()
 const worktreeView = computed(() => capabilities.get('worktree-view'))
 const props = defineProps<{ hidden: boolean; environmentPath: string }>()
 const emit = defineEmits<{
-  /** „Workspace öffnen“ (app-rahmen/43): Die Umgebung setzt den Fokus in ihr Feld. */
-  openLayout: []
   /** Die Stelle einer Kachel für das Terminal ihrer Session (`SessionTile.vue`). */
   slot: [sessionId: SessionId, element: HTMLElement | undefined]
   /** Die Stelle einer Shell-Kachel für ihr Terminal (`ShellTile.vue`, terminal/42). */
@@ -153,7 +151,6 @@ defineExpose({
       :show-counts="showCounts"
       :status-filter="statusFilter"
       @list="(kind) => mainView.navigate({ type: 'page', kind })"
-      @open-layout="emit('openLayout')"
       @toggle="filters.pickStatus"
       @show-all="showAll"
     />

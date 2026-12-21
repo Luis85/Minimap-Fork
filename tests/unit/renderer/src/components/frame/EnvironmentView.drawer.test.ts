@@ -388,9 +388,6 @@ it('öffnet den Workspace-Umschalter aus einem Feld vor dessen Tastaturbehandlun
   await vi.dynamicImportSettled()
   const opener = wrapper.get<HTMLButtonElement>('button.choose-session').element
   const heading = wrapper.get('.empty-pane header').element
-  // happy-dom gibt auch für die ausgeblendete Übersicht ein Rechteck zurück.
-  const overview = wrapper.get('[data-workspace-quick]').element
-  vi.spyOn(overview, 'getClientRects').mockReturnValue(Object.assign([], { item: () => null }))
   const fieldHandler = vi.fn()
   opener.addEventListener('keydown', fieldHandler, { once: true })
   opener.focus()

@@ -280,13 +280,14 @@ export const boardNewMenuCommands = {
 
 export type BoardNewMenuCommandId = keyof typeof boardNewMenuCommands
 
-/** Aktionen für gespeicherte Ansichten und Vorlagen im Workspace-Menü. */
+/** Aktionen für Vorlagen, gespeicherte Ansichten und die ungespeicherte Ansicht im Workspace-Menü. */
 export const workspaceMenuCommands = {
   'workspace-edit': { title: (m) => m.workspace.edit, visible: (kind) => kind === 'preset' },
-  'workspace-rename': { title: (m) => m.workspace.rename },
-  'workspace-duplicate': { title: (m) => m.workspace.duplicate },
+  // Die ungespeicherte Ansicht lässt sich nur verwerfen; Name und Kopie gibt ihr erst „Als Ansicht speichern …“.
+  'workspace-rename': { title: (m) => m.workspace.rename, visible: (kind) => kind !== 'draft' },
+  'workspace-duplicate': { title: (m) => m.workspace.duplicate, visible: (kind) => kind !== 'draft' },
   'workspace-remove': { title: (m) => m.workspace.remove, danger: true }
-} as const satisfies Group<string, 'preset' | 'view'>
+} as const satisfies Group<string, 'preset' | 'view' | 'draft'>
 
 type WorkspaceMenuCommandId = keyof typeof workspaceMenuCommands
 /**
