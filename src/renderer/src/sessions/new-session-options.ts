@@ -6,6 +6,7 @@
  */
 import type { Messages } from '../../../shared/i18n'
 import { DEFAULT_PROVIDER_ID, GEMINI_MODES, type GeminiMode } from '../../../shared/agent-provider'
+import { confirmsProfile } from './native-options'
 import {
   efforts,
   modelAliases,
@@ -15,6 +16,7 @@ import {
   type Effort,
   type Model,
   type NewSessionChoices,
+  type NewSessionRequest,
   type PermissionMode,
   type SessionModel
 } from '../../../shared/new-session'
@@ -95,4 +97,15 @@ export function choiceSummary(choices: NewSessionChoices): string {
   return [provider, choices.model, choices.mode, choices.effort, choices.permissionMode, choices.folder]
     .filter(Boolean)
     .join(' · ')
+}
+
+/**
+ * Ob ein Start im Terminal erst nach der Bestätigung an Ort und Stelle losgeht (cli-aufrufe/41, Q16): bei jedem Start,
+ * dessen Anfrage `bypassPermissions` mitgibt, das ist das Profil `full`. Entscheidet an der Anfrage selbst, so gehen
+ * Frage und Start nie auseinander; eine stehengebliebene Wahl bei Gemini fragt nicht.
+ */
+export function confirmsStart(request: Pick<NewSessionRequest, 'permissionMode'>): boolean {
+  // Bis der Dialog Profile anbietet (Tickets 28, 31), steht hier die Vorgabe der Abbildung: `full` → `bypassPermissions`.
+  const mode = request.permissionMode
+  return !!mode && confirmsProfile(mode === 'bypassPermissions' ? 'full' : mode)
 }

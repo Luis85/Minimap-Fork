@@ -113,6 +113,9 @@ const {
   directPending,
   directFailed,
   submit,
+  fullPending,
+  confirmFull,
+  cancelFull,
   keydown
 } = useNewSessionStart(
   {
@@ -299,6 +302,10 @@ function openProviderSettings() {
       :start-hint="startHint"
       :start-label="startLabel"
       :enter-shortcut="shortcut.label('Enter')"
+      :full-pending="fullPending"
+      :full-label="t.sessionDialogs.newSession.permissionModes.bypassPermissions.name"
+      @confirm-full="confirmFull"
+      @cancel-full="cancelFull"
       @reset="reset"
       @cancel="$emit('cancel')"
       @submit="submit"
