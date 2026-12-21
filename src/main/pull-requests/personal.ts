@@ -110,7 +110,7 @@ async function prepare(scope: Scope, saved: Binding | undefined): Promise<Result
   const { root, git } = scope
   const username = saved?.username ?? (await git.username())
   const found = await git.checkout(root, username)
-  if ('reason' in found) return found
+  if ('reason' in found) return saved && found.reason === 'unsupported' ? unavailable : found
   if (found.value === root) return conflict
   const result = saved ? { value: saved } : await provision(scope, found.value, username)
   if ('reason' in result) return result
@@ -125,7 +125,7 @@ async function readTarget(scope: Scope, path: AbsolutePath, saved: Binding): Pro
 
 export async function ensurePersonal(parts: PrParts, root: AbsolutePath, service: Service): Promise<Result> {
   const git = parts.ports.prPersonalGit
-  if (!git) return { reason: 'unsupported' }
+  if (!git) return unavailable
   try {
     const bound = await parts.workContexts.projectId(root)
     if (!('value' in bound)) return unavailable
