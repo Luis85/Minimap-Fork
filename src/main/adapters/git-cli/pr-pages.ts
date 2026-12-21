@@ -36,8 +36,12 @@ async function pages<T>(
     if (!appendPage(rows, key, seen)) return
     if (rows.length < 100 || seen.size === expected) break
   }
-  if (seen.size !== (expected ?? seen.size)) return
-  return seen.size <= max ? [...seen.values()] : undefined
+  return completePages(seen, max, expected)
+}
+
+function completePages<T>(seen: Map<string | number, T>, max: number, expected?: number) {
+  if (seen.size > max || seen.size !== (expected ?? seen.size)) return
+  return [...seen.values()]
 }
 function appendPage<T>(rows: T[], key: (x: T) => string | number, seen: Map<string | number, T>) {
   if (rows.length > 100) return false
