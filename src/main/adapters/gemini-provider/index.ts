@@ -10,7 +10,7 @@ import type { DesktopArchive, SessionMetadata } from '../../ports/agent-session-
 import type { FileWatcher } from '../../ports/file-watcher'
 import type { HostPlatform } from '../../ports/host-platform'
 import { fromSession, sessionReadSupport } from '../turn-stream'
-import { createGeminiCli, defaultGeminiDataDir, findAgyBinary, type GeminiCliDeps } from './cli'
+import { createGeminiCli, defaultGeminiDataDir, type GeminiCliDeps } from './cli'
 import { listGeminiSessions } from './conversations'
 import { createGeminiDirectTerminal, listGeminiAgents } from './interactive'
 import { watchGeminiTranscripts } from './transcript'
@@ -33,14 +33,10 @@ const EMPTY_DESKTOP_ARCHIVE: DesktopArchive = {
   close: () => {}
 }
 
-export function geminiProvider(
-  platform: Pick<HostPlatform, 'id' | 'shellVariables'>,
-  watcher: FileWatcher,
-  deps: GeminiProviderDeps
-) {
-  const cli = createGeminiCli(platform, deps)
+export function geminiProvider(platform: Pick<HostPlatform, 'id'>, watcher: FileWatcher, deps: GeminiProviderDeps) {
+  const cli = createGeminiCli(deps)
   const home = deps.homeDir ?? homedir
-  const resolveBinary = deps.findBinary ?? (() => findAgyBinary(platform, home()))
+  const resolveBinary = deps.findBinary
   const resolveDataDir = deps.dataDir ?? (() => defaultGeminiDataDir(home()))
   const turns = geminiTurns({
     findBinary: resolveBinary,

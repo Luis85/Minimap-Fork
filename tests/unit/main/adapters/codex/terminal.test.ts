@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
-import { codexTerminal, resolveCodex } from '@src/main/adapters/codex/terminal'
+import { codexTerminal, terminalProgram } from '@src/main/adapters/codex/terminal'
 import { directConformance } from '@tests/agent-providers/conformance'
 
 const cwd = absolutePath('C:/Ein Projekt')
@@ -67,9 +67,13 @@ describe('Direktstart ohne Shell', () => {
     expect(await missing.launch(cwd, {})).toEqual({ reason: 'not-installed' })
   })
 
-  it('verweigert fremde Startprogramme und ungeprüfte Systeme', async () => {
-    expect(await resolveCodex('linux')).toEqual({ reason: 'incompatible' })
-    expect(await resolveCodex('win32', 'codex.exe')).toHaveProperty('reason')
-    expect(await resolveCodex('win32', 'C:/test/codex.cmd')).toHaveProperty('reason')
+  it('nimmt das Programm aus der Programmsuche, nur als codex.exe (cli-aufrufe/07)', async () => {
+    const located = (found: Awaited<ReturnType<Parameters<typeof terminalProgram>[0]>>) =>
+      terminalProgram(vi.fn(async () => found))()
+    expect(await located({ file })).toEqual({ value: file })
+    expect(await located({ file: 'codex.exe' })).toEqual({ reason: 'incompatible' })
+    expect(await located({ file: 'C:/test/codex.cmd' })).toEqual({ reason: 'incompatible' })
+    expect(await located({ reason: 'program-missing' })).toEqual({ reason: 'not-installed' })
+    expect(await located({ reason: 'program-incompatible' })).toEqual({ reason: 'incompatible' })
   })
 })

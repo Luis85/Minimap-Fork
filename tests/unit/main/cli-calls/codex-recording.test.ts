@@ -120,6 +120,7 @@ async function server(version = '0.175.0', session = false) {
   const checked = await localServer(
     'win32',
     root,
+    async () => codex,
     'approval',
     undefined,
     () => endpoint,

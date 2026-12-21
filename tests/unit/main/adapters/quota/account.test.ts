@@ -1,6 +1,3 @@
-import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { it, expect, vi } from 'vitest'
 import { accountQuotas } from '@src/main/adapters/quota'
 import { claudeQuota } from '@src/main/adapters/quota/claude'
@@ -43,18 +40,14 @@ it('verwirft fehlgeschlagene Claude-Abfragen', async () => {
   )
   expect(windows).toEqual([])
 })
-it('erkennt Antigravity im Installationsordner ohne die CLI zu starten', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'minimap-agy-'))
-  vi.stubEnv('LOCALAPPDATA', root)
-  try {
-    const dir = join(root, 'agy', 'bin')
-    await mkdir(dir, { recursive: true })
-    await writeFile(join(dir, 'agy.exe'), '', { mode: 0o755 })
-    const source = accountQuotas({ id: 'win32' }, () => undefined, cliCallsOn({})).find((s) => s.id === 'antigravity')
-    expect(source?.installed).toBeDefined()
-    expect(await source?.installed?.()).toBe(true)
-  } finally {
-    vi.unstubAllEnvs()
-    await rm(root, { recursive: true, force: true })
-  }
+it('erkennt Antigravity über die Programmsuche, ohne die CLI zu starten (cli-aufrufe/07)', async () => {
+  const locate = vi.fn(async (provider: string) =>
+    provider === 'antigravity' ? { file: '/opt/agy/bin/agy' } : { reason: 'program-missing' as const }
+  )
+  const source = accountQuotas(locate, cliCallsOn({})).find((s) => s.id === 'antigravity')
+  expect(await source?.installed?.()).toBe(true)
+  expect(locate).toHaveBeenCalledWith('antigravity')
+  const missing = accountQuotas(async () => ({ reason: 'program-incompatible' }), cliCallsOn({}))
+  expect(await missing.find((s) => s.id === 'antigravity')?.installed?.()).toBe(false)
+  expect(await missing.find((s) => s.id === 'codex')?.read(new AbortController().signal)).toEqual([])
 })

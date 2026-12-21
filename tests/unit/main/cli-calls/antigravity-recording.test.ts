@@ -90,16 +90,13 @@ it.each(Object.entries(turnCases))('Turn %s wie aufgezeichnet', async (name, ite
 
 it('Proben wie aufgezeichnet', async () => {
   const calls: { binary: string; args: readonly string[]; options: unknown }[] = []
-  const cli = createGeminiCli(
-    { id: 'darwin', shellVariables: async () => ({}) },
-    {
-      findBinary: async () => BINARY,
-      run: async (binary, args, options): Promise<GeminiCliRunOutput> => {
-        calls.push({ binary, args, options })
-        return { ok: true, stdout: '', stderr: '', exitCode: 0 }
-      }
+  const cli = createGeminiCli({
+    findBinary: async () => BINARY,
+    run: async (binary, args, options): Promise<GeminiCliRunOutput> => {
+      calls.push({ binary, args, options })
+      return { ok: true, stdout: '', stderr: '', exitCode: 0 }
     }
-  )
+  })
   const probes = {
     anmeldung: () => cli.authStatus(),
     modelle: () => cli.listModels(),

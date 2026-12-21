@@ -1,7 +1,7 @@
 import { execFile, spawn } from 'node:child_process'
 import { promisify } from 'node:util'
-import { isAbsolute, join } from 'node:path'
-import { access, mkdir, stat } from 'node:fs/promises'
+import { join } from 'node:path'
+import { mkdir, stat } from 'node:fs/promises'
 import { probeProtocol, qualified, type Evidence } from './protocol'
 import { createInterface } from 'node:readline'
 import { claimThread } from './thread-owner'
@@ -36,33 +36,12 @@ export interface Pipe {
   listen(line: (line: string) => void, end: () => void): void
 }
 
-export async function findBinary() {
-  const directories = (process.env['PATH'] ?? '').split(';').filter(isAbsolute)
-  const appData = process.env['APPDATA']
-  if (appData)
-    directories.unshift(
-      join(
-        appData,
-        'npm/node_modules/@openai/codex/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin'
-      )
-    )
-  for (const directory of directories) {
-    const file = join(directory, 'codex.exe')
-    if (
-      await access(file).then(
-        () => true,
-        () => false
-      )
-    )
-      return file
-  }
-  return undefined
-}
-
 // Die lokale Installation darf nur bei unveränderter Datei eine erfolgreiche Probe wiederverwenden.
 export function localServer(
   platform: string,
   root: string,
+  /** Das Programm aus der einen Programmsuche (cli-aufrufe/07), bei jeder Prüfung neu gefragt. */
+  find: () => Promise<string | undefined>,
   tools: 'approval' | 'workspace' = 'approval',
   owners?: CheckoutOwners,
   /** Die Variablen des MCP-Endpunkts, bei jedem Start des Servers neu gefragt (mcp-server/03, Q9). */
@@ -73,7 +52,7 @@ export function localServer(
   let cached: { key: string; evidence: Evidence } | undefined
   return async () => {
     if (!pathSupported('codex.chat', codexSystem(platform))) return { reason: 'incompatible' } as const
-    const file = await findBinary()
+    const file = await find()
     if (!file) return { reason: 'not-installed' } as const
     try {
       const env = planEnvironment(root, '')

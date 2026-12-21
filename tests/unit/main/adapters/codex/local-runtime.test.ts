@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
 import { localServer } from '@src/main/adapters/codex/process'
+import { agentPrograms } from '@src/main/adapters/agent-programs'
 import { checkoutOwners } from '@src/main/adapters/checkout-owners'
 import { nodeGitFiles } from '@src/main/adapters/node-files/git-files'
 import { createCodex } from '@src/main/adapters/codex/provider'
@@ -16,6 +17,14 @@ import { open, config } from './test-server'
 // Nur der Modell-Endpunkt wird ersetzt. Prozess, RPC und Sandbox sind echt.
 // Kein Zugang des Rechners wird übernommen. Der Test sendet nur feste Beispieldaten.
 const local = vi.hoisted(() => ({ url: '' }))
+/** Die Programmsuche der App mit dem PATH dieses Prozesses (cli-aufrufe/07). */
+const windowsPath = {
+  id: 'win32' as const,
+  shellVariables: async <Name extends string>() =>
+    ({ PATH: process.env['PATH'] ?? '' }) as Partial<Record<Name, string>>,
+  locateClaude: async () => undefined
+}
+
 vi.mock('node:child_process', async (importOriginal) => {
   const original = await importOriginal<typeof import('node:child_process')>()
   return {
@@ -114,6 +123,7 @@ async function fixture(root: string, tools?: 'workspace') {
   const server = localServer(
     process.platform,
     join(root, 'profil'),
+    async () => (await agentPrograms(windowsPath).find('codex'))?.file,
     tools,
     checkoutOwners(join(root, 'owners'), nodeGitFiles)
   )

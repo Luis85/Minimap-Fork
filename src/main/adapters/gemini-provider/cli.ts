@@ -1,11 +1,10 @@
 /**
- * CLI-Runner und Binary-Suche für Antigravity (`agy`).
+ * CLI-Runner für Antigravity (`agy`).
  * Rein passiv: ruft nur lesende Status-/Listen-Befehle auf und wirft keine Ausnahmen nach außen. Die Argumente der
- * Proben kommen aus dem Weg `antigravity.probe` des Katalogs (cli-aufrufe/05).
+ * Proben kommen aus dem Weg `antigravity.probe` des Katalogs (cli-aufrufe/05); das Programm aus der einen
+ * Programmsuche (`findBinary`, cli-aufrufe/07).
  */
 import { execFile, type ExecFileException } from 'node:child_process'
-import { constants } from 'node:fs'
-import { access } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { ProviderAuthStatus } from '../../../shared/agent-provider'
@@ -14,7 +13,6 @@ import { composeCall } from '../../../shared/cli-calls/compose'
 import type { ShellResult } from '../../../shared/sessions/provider-io'
 import { isRecord } from '../../../shared/util/as-object'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
-import type { HostPlatform, PlatformId } from '../../ports/host-platform'
 
 interface GeminiModel {
   id: string
@@ -26,7 +24,8 @@ export type GeminiCliRunOutput =
   | { ok: false; code?: string; message: string }
 
 export interface GeminiCliDeps {
-  findBinary?: () => Promise<string | undefined>
+  /** Das Programm aus der Programmsuche (`LocateProgram`, cli-aufrufe/07); `undefined`: nicht gefunden. */
+  findBinary: () => Promise<string | undefined>
   run?: (binary: string, args: readonly string[], options?: { timeoutMs?: number }) => Promise<GeminiCliRunOutput>
   dataDir?: () => string
   homeDir?: () => string
@@ -78,47 +77,6 @@ export function parseModelsOutput(stdout: string): GeminiModel[] {
   return models
 }
 
-async function isExecutableFile(filePath: string, platformId: PlatformId): Promise<boolean> {
-  try {
-    await access(filePath, platformId === 'win32' ? constants.F_OK : constants.X_OK)
-    return true
-  } catch {
-    return false
-  }
-}
-
-function binaryCandidates(platformId: PlatformId, pathEnv: string | undefined, home: string): string[] {
-  const separator = platformId === 'win32' ? ';' : ':'
-  const pathDirs = (pathEnv ?? '')
-    .split(separator)
-    .map((entry) => entry.trim())
-    .filter(Boolean)
-  const extraDirs =
-    platformId === 'win32'
-      ? [join(home, '.gemini', 'antigravity-cli', 'bin')]
-      : [join(home, '.gemini', 'antigravity-cli', 'bin'), '/opt/homebrew/bin']
-  const dirs = [...new Set([...pathDirs, ...extraDirs])]
-  const names = platformId === 'win32' ? ['agy.exe', 'agy.cmd'] : ['agy']
-  return dirs.flatMap((dir) => names.map((name) => join(dir, name)))
-}
-
-export async function findAgyBinary(
-  platform: Pick<HostPlatform, 'id' | 'shellVariables'>,
-  home = homedir()
-): Promise<string | undefined> {
-  let pathEnv: string | undefined
-  try {
-    const vars = await platform.shellVariables(['PATH'])
-    pathEnv = vars.PATH
-  } catch {
-    pathEnv = undefined
-  }
-  for (const candidate of binaryCandidates(platform.id, pathEnv, home)) {
-    if (await isExecutableFile(candidate, platform.id)) return candidate
-  }
-  return undefined
-}
-
 function errorCodeOf(error: unknown): string | undefined {
   return isRecord(error) && typeof error['code'] === 'string' ? error['code'] : undefined
 }
@@ -158,12 +116,8 @@ function runAgyCommand(
   })
 }
 
-export function createGeminiCli(
-  platform: Pick<HostPlatform, 'id' | 'shellVariables'>,
-  deps: GeminiCliDeps = {}
-): GeminiCli {
-  const home = deps.homeDir ?? homedir
-  const resolveBinary = deps.findBinary ?? (() => findAgyBinary(platform, home()))
+export function createGeminiCli(deps: GeminiCliDeps): GeminiCli {
+  const resolveBinary = deps.findBinary
   const run = deps.run ?? runAgyCommand
 
   async function exec(probe: keyof typeof AGY_PROBES, timeoutMs: number): Promise<GeminiCliRunOutput | undefined> {

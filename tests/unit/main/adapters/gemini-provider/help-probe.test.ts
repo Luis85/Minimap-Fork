@@ -18,10 +18,7 @@ it('fragt --help je Programm und Version einmal und liest die Hilfe ohne ANSI', 
   const run = vi.fn(async (_binary: string, args: readonly string[]) =>
     ok(args[0] === '--version' ? version : '\u001b[1m' + HELP + '\u001b[0m')
   )
-  const cli = createGeminiCli(
-    { id: 'darwin', shellVariables: async () => ({}) },
-    { findBinary: async () => '/agy', run }
-  )
+  const cli = createGeminiCli({ findBinary: async () => '/agy', run })
   expect(await cli.help()).toBe(HELP.trim())
   expect(await cli.help()).toBe(HELP.trim())
   const helpCalls = () => run.mock.calls.filter(([, args]) => args[0] === '--help')
@@ -32,15 +29,12 @@ it('fragt --help je Programm und Version einmal und liest die Hilfe ohne ANSI', 
 })
 
 it('liefert ohne lesbare Hilfe nichts (nicht prüfbar)', async () => {
-  const failing = createGeminiCli(
-    { id: 'darwin', shellVariables: async () => ({}) },
-    { findBinary: async () => '/agy', run: async () => ({ ok: true, stdout: '', stderr: 'nope', exitCode: 2 }) }
-  )
+  const failing = createGeminiCli({
+    findBinary: async () => '/agy',
+    run: async () => ({ ok: true, stdout: '', stderr: 'nope', exitCode: 2 })
+  })
   expect(await failing.help()).toBeUndefined()
-  const missing = createGeminiCli(
-    { id: 'darwin', shellVariables: async () => ({}) },
-    { findBinary: async () => undefined }
-  )
+  const missing = createGeminiCli({ findBinary: async () => undefined })
   expect(await missing.help()).toBeUndefined()
 })
 

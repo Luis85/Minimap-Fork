@@ -10,9 +10,9 @@ import { electronShell } from './shell'
 import type { SessionServerFor } from '../../../shared/agent-api/session-server'
 
 export function codexProvider(
-  platform: string,
-  root: string,
-  version: string,
+  { platform, root, version }: { platform: string; root: string; version: string },
+  /** Das Programm aus der einen Programmsuche (cli-aufrufe/07). */
+  find: () => Promise<string | undefined>,
   owners?: CheckoutOwners,
   environment?: () => Readonly<Record<string, string>>,
   agentApi?: SessionServerFor
@@ -22,7 +22,7 @@ export function codexProvider(
     access: createAccess(credentials, planLogin(electronShell.openUrl)),
     isolatedProfile: credentials.matches,
     models: planModels,
-    server: localServer(platform, root, 'approval', owners, environment, agentApi),
+    server: localServer(platform, root, find, 'approval', owners, environment, agentApi),
     version
   })
 }

@@ -19,6 +19,15 @@ export interface FoundProgram {
   shell?: string
 }
 
+/** Kein Programm gefunden, oder der gewählte Pfad ist kein passendes (Spec „Gründe“). */
+export type ProgramReason = Extract<CliCallReason, 'program-missing' | 'program-incompatible'>
+
+/**
+ * Das Programm eines Anbieters für jeden seiner Wege (`ProgramLookup.locate` im Startdienst): gewählt und geprüft,
+ * sonst automatisch gefunden. So bekommen es die Adapter vom Zusammenbau.
+ */
+export type LocateProgram = (provider: ProgramProvider) => Promise<FoundProgram | Refused<ProgramReason>>
+
 /** Die Programmsuche je Anbieter (cli-aufrufe/07), umgesetzt in `adapters/agent-programs/`. */
 export interface AgentPrograms {
   /**

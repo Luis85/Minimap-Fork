@@ -44,7 +44,7 @@ it('Kontingent wie aufgezeichnet', async () => {
     const binary = join(root, 'agy', 'bin', 'agy.exe')
     await mkdir(dirname(binary), { recursive: true })
     await writeFile(binary, '', { mode: 0o755 })
-    const source = accountQuotas({ id: 'win32' }, () => undefined).find((item) => item.id === 'antigravity')
+    const source = accountQuotas(async () => ({ file: binary })).find((item) => item.id === 'antigravity')
     const signal = new AbortController().signal
     expect(await source?.read(signal)).toEqual([])
     expect(started).toHaveLength(1)
