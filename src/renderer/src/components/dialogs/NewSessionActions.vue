@@ -15,8 +15,9 @@ const props = defineProps<{
   startHint: string | undefined
   startLabel: string
   enterShortcut: string
-  fullPending: boolean
-  fullLabel: string
+  /** Ein Start mit `full` wartet auf seine Bestätigung; `fullLabel` benennt sie. */
+  fullPending?: boolean
+  fullLabel?: string
 }>()
 defineEmits<{ reset: []; cancel: []; submit: []; confirmFull: []; cancelFull: [] }>()
 
@@ -37,7 +38,7 @@ watch(
     <FullConfirmation
       ref="confirmation"
       class="full"
-      :label="fullLabel"
+      :label="fullLabel ?? ''"
       @confirm="$emit('confirmFull')"
       @cancel="$emit('cancelFull')"
     />
