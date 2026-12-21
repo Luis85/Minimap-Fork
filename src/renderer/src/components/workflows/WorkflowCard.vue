@@ -17,6 +17,10 @@ const t = useMessages()
 const l = computed(() => t.value.workflows.library)
 const s = computed(() => t.value.workflows.skillDialog)
 const skillWords = computed(() => (props.skill ? skillRowWords(props.skill, s.value) : undefined))
+/** Veraltet, abweichend oder unvollständig verlangt Arbeit; nur ein vollständiger aktueller Skill bleibt leise. */
+const marked = computed(
+  () => !!props.skill && (props.skill.word !== 'current' || props.skill.written < props.skill.expected)
+)
 const skillDetail = computed(() => (props.skill && skillWords.value ? skillRowDetail(props.skill, s.value) : undefined))
 const state = computed(() => {
   if (props.entry.archived) return l.value.archived
@@ -38,9 +42,7 @@ function taskCount(entry: Entry) {
           <span>{{ l.tasks(taskCount(entry)) }}</span>
         </span>
         <span v-if="!templates && (layout === 'gallery' || skillWords)" class="meta skill-line"
-          ><span v-if="skillWords" class="skill" :class="{ marked: skill?.word !== 'current' }" :title="skillDetail">{{
-            skillWords
-          }}</span
+          ><span v-if="skillWords" class="skill" :class="{ marked }" :title="skillDetail">{{ skillWords }}</span
           ><span v-if="skillDetail" class="visually-hidden">{{ skillDetail }}</span></span
         >
       </span>
@@ -106,7 +108,6 @@ function taskCount(entry: Entry) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* Veraltet und abweichend heben sich ab wie ein Wort, das Arbeit verlangt; aktuell bleibt leise. */
 .marked {
   color: var(--text);
   font-weight: 600;
@@ -134,7 +135,7 @@ function taskCount(entry: Entry) {
   flex-wrap: wrap;
   column-gap: 12px;
 }
-.list .caption strong {
+.list strong {
   margin-right: auto;
 }
 .list .more {
