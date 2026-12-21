@@ -1,6 +1,7 @@
 /**
  * Aufzeichnung des heutigen Texts (cli-aufrufe/14): Codex-Terminal, die Argumente von `launch` aus `codexTerminal`
- * (`adapters/codex/terminal.ts`): der Startprompt hinter `--`, ohne Einzelwortschutz.
+ * (`adapters/codex/terminal.ts`): der Startprompt hinter `--`, ohne Einzelwortschutz. Seit cli-aufrufe/20 über den
+ * Kodierer `terminal`: Einzelwortschutz, Steuerzeichen entfernt, Windows-Zeilenenden `\n`, nur Leerraum ohne Argument.
  */
 import { expect, it } from 'vitest'
 import { codexTerminal } from '@src/main/adapters/codex/terminal'

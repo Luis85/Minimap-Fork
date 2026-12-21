@@ -2,6 +2,7 @@ import { stat } from 'node:fs/promises'
 import { win32 } from 'node:path'
 import type { ProviderInstance } from '../../ports/provider-instance'
 import { launchEnvironment } from '../../../shared/cli-calls/environment'
+import { terminalArgument } from '../../../shared/prompts/encode/terminal'
 import { codexCall } from './call'
 import { findBinary } from './process'
 
@@ -39,11 +40,14 @@ export function codexTerminal(settings: Settings, resolve: Resolve, environment:
       return 'reason' in result ? result : { value: { models: [] } }
     },
     async launch(_cwd, options, prompt = '') {
-      if (options.model || options.effort || prompt.includes('\0')) return { reason: 'invalid' }
+      // Der Schutzsatz aller Argument-Wege (Kodierer `terminal`, cli-aufrufe/20): Steuerzeichen entfernt,
+      // Einzelwortschutz; Überlänge ist eine ungültige Eingabe.
+      const argument = terminalArgument(prompt)
+      if (options.model || options.effort || 'reason' in argument) return { reason: 'invalid' }
       const result = await executable()
       if ('reason' in result) return result
       // Der Prompt steht nach `--` (Katalog `codex.terminal`); ein Grund der Zusammensetzung ist eine ungültige Eingabe.
-      const input = { kind: 'argument', value: prompt } as const
+      const input = { kind: 'argument', value: argument.value } as const
       const plan = await codexCall('codex.terminal', result.value, { values: {}, input }, process.platform)
       if ('reason' in plan) return { reason: 'invalid' }
       const env = launchEnvironment(plan, environment())
