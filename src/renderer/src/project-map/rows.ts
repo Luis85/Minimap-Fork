@@ -18,13 +18,18 @@ interface Parts {
 }
 function values(node: MapNode | undefined, props: Parts) {
   const { index, texts, sessionWord } = props
-  const session = node?.stage === 'session' ? node : undefined
-  const tree = session && index.worktreeOf.get(session.id)
-  const pr = tree && index.prOf.get(tree.id)
   return {
     kind: texts.stages[node?.stage ?? 'idea'],
     status: node ? statusWord(node, texts, sessionWord, index) : '',
     tone: node && statusTone(node, index),
+    ...attachments(node, props)
+  }
+}
+function attachments(node: MapNode | undefined, { index, texts, sessionWord }: Parts) {
+  const session = node?.stage === 'session' ? node : undefined
+  const tree = session && index.worktreeOf.get(session.id)
+  const pr = tree && index.prOf.get(tree.id)
+  return {
     provider: session ? [providerName(texts, session.provider), session.agent].filter(Boolean).join(' · ') : '',
     worktree: tree ? tree.title + ' · ' + statusWord(tree, texts, sessionWord) : '',
     pullRequest: pr ? '#' + pr.number + ' ' + statusWord(pr, texts, sessionWord) + ' · ' + texts.asOf(pr.asOf) : ''
@@ -36,6 +41,9 @@ function name(row: Row, props: Parts) {
   if (node?.stage === 'feature' && props.data.folded[node.id])
     return row.title + ' · ' + props.texts.folded(props.data.folded[node.id] ?? 0)
   return row.title
+}
+function parentInTree(id: string | undefined, visible: Set<string>, fallback: string) {
+  return id && visible.has(id) ? id : fallback
 }
 function unlinked(node: MapNode, index: Index) {
   if (node.stage === 'worktree') return !index.byId.has(node.session)
@@ -61,34 +69,26 @@ export function listRows(props: Parts, collapsed: Set<string>) {
     const visible = new Set(tree.map(({ session }) => session.id))
     const hidden = new Set<string>()
     for (const { session, depth } of tree) {
-      const parent = visible.has(session.from?.session ?? '') ? session.from!.session : ticket.id
+      const parent = parentInTree(session.from?.session, visible, ticket.id)
       if (hidden.has(parent)) {
         hidden.add(session.id)
         continue
       }
-      const kids = props.index.childrenOf.get(session.id)?.length ?? 0
+      const kids = props.index.childrenOf.get(session.id)?.some((n) => visible.has(n.id))
       out.push({
         id: session.id,
         node: session,
         title: session.title,
         level: 4 + depth,
         parent,
-        children: kids > 0
+        children: !!kids
       })
       if (!open(session.id)) hidden.add(session.id)
     }
   }
   const out: Row[] = []
   const open = (id: string): boolean => !collapsed.has(id)
-  for (const lane of lanesOf(props.index)) {
-    out.push({
-      id: lane.id,
-      node: lane.idea,
-      title: lane.idea?.title ?? props.texts.withoutIdea,
-      level: 1,
-      children: lane.features.length > 0
-    })
-    if (!open(lane.id)) continue
+  function appendFeatures(lane: ReturnType<typeof lanesOf>[number]) {
     for (const feature of lane.features) {
       const tickets = props.index.ticketsOf.get(feature.id) ?? []
       out.push({
@@ -104,6 +104,17 @@ export function listRows(props: Parts, collapsed: Set<string>) {
         appendTicket(ticket, out)
       }
     }
+  }
+  for (const lane of lanesOf(props.index)) {
+    out.push({
+      id: lane.id,
+      node: lane.idea,
+      title: lane.idea?.title ?? props.texts.withoutIdea,
+      level: 1,
+      children: lane.features.length > 0
+    })
+    if (!open(lane.id)) continue
+    appendFeatures(lane)
   }
 
   for (const node of props.data.nodes)

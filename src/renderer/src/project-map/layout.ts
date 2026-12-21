@@ -178,31 +178,36 @@ export function layoutMap(
     headers: [],
     dropped: data.dropped ?? index.ideas.filter((idea) => idea.status === 'dropped').length
   }
-  let row = 1
-  for (const lane of lanesOf(index)) {
-    const laneStart = row
-    if (zoom === 'in') row++
+  function header(idea: IdeaNode | undefined, row: number, span: number): Cell {
+    return idea ? { kind: 'node', node: idea, row, span, depth: 0 } : { kind: 'lane', title: withoutIdea, row, span }
+  }
+  function drawFeatures(features: FeatureNode[], row: number) {
     let needsYou = 0
     let running = 0
-    for (const feature of lane.features) {
+    for (const feature of features) {
       const featureStart = row
       const tickets = index.ticketsOf.get(feature.id) ?? []
       for (const ticket of tickets) {
         const tree = sessionTree(index, ticket.id)
-        for (const { session } of tree) {
-          if (session.status === 'needs-you') needsYou++
-          if (session.status === 'running') running++
-        }
+        needsYou += tree.filter((item) => item.session.status === 'needs-you').length
+        running += tree.filter((item) => item.session.status === 'running').length
         if (zoom === 'out') continue
         row = appendTicket(index, layout, ticket, row, selected)
       }
       row = appendFeature(layout, feature, featureStart, row, zoom, data.folded[feature.id] ?? 0)
     }
+
+    return { needsYou, running, end: row }
+  }
+  let row = 1
+  for (const lane of lanesOf(index)) {
+    const laneStart = row
+    if (zoom === 'in') row++
+    const { needsYou, running, end } = drawFeatures(lane.features, row)
+    row = end
     if (row === laneStart) row++
     const span = row - laneStart
-    const head: Cell = lane.idea
-      ? { kind: 'node', node: lane.idea, row: laneStart, span: zoom === 'in' ? 1 : span, depth: 0 }
-      : { kind: 'lane', title: withoutIdea, row: laneStart, span: zoom === 'in' ? 1 : span }
+    const head = header(lane.idea, laneStart, zoom === 'in' ? 1 : span)
     if (zoom === 'in') layout.headers.push(head)
     else add(layout, 'idea', head)
     layout.lanes.push({ id: lane.id, row: laneStart, span, needsYou, running })
@@ -258,6 +263,23 @@ function parentsOf(index: Index, node: MapNode): MapNode[] {
   }
 }
 
+function sessionChildren(index: Index, id: string) {
+  const worktree = index.worktreeOf.get(id)
+  return [...(index.childrenOf.get(id) ?? []), ...(worktree ? [worktree] : [])]
+}
+export function parentId(node: MapNode): string | undefined {
+  if (node.stage === 'feature') return node.ideas[0]
+  if (node.stage === 'ticket') return node.feature
+  if (node.stage === 'session') return node.from?.session ?? node.ticket
+  if (node.stage === 'worktree') return node.session
+  if (node.stage === 'pr') return node.worktree
+  return undefined
+}
+
+function linkedPr(index: Index, id: string) {
+  const pr = index.prOf.get(id)
+  return pr ? [pr] : []
+}
 function childrenOf(index: Index, node: MapNode): MapNode[] {
   switch (node.stage) {
     case 'idea':
@@ -266,14 +288,10 @@ function childrenOf(index: Index, node: MapNode): MapNode[] {
       return index.ticketsOf.get(node.id) ?? []
     case 'ticket':
       return index.sessionsOf.get(node.id) ?? []
-    case 'session': {
-      const worktree = index.worktreeOf.get(node.id)
-      return [...(index.childrenOf.get(node.id) ?? []), ...(worktree ? [worktree] : [])]
-    }
-    case 'worktree': {
-      const pr = index.prOf.get(node.id)
-      return pr ? [pr] : []
-    }
+    case 'session':
+      return sessionChildren(index, node.id)
+    case 'worktree':
+      return linkedPr(index, node.id)
     case 'pr':
       return []
   }

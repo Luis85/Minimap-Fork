@@ -68,8 +68,11 @@ function nextWaiting() {
   zoom.value = 'in'
   focusNode(next.id)
 }
+function modified(event: KeyboardEvent) {
+  return event.ctrlKey || event.metaKey || event.altKey || event.isComposing
+}
 function onKey(event: KeyboardEvent) {
-  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return
+  if (modified(event)) return
   if (event.key === '+' || event.key === '=') zoom.value = 'in'
   else if (event.key === '-') zoom.value = 'out'
   else if (event.key === 'Escape') selected.value = undefined
