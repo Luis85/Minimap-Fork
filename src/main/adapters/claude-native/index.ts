@@ -156,6 +156,7 @@ async function run(
     args,
     {
       cwd: config.cwd,
+      agentSession: sessionId,
       deadline: Date.now() + 30 * 60 * 1000,
       stdin,
       signal: stop.signal,
