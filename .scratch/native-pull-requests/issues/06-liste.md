@@ -16,6 +16,9 @@
 - [ ] Zwei Arbeitsstände mit mehreren PRs zeigen korrekte offene und blockierte Anzahlen. Lokale und nicht zugeordnete PRs bleiben auffindbar.
 - [ ] Suche, Arbeitsstand, Stufe, Verantwortung, Blockierung und abgeschlossene PRs sind kombinierbar. Leerstand und keine Treffer sind unterscheidbar.
 - [ ] Der Arbeitsstand öffnet das Vorhaben, der Titel die Detailseite. Rückkehr erhält Filter, Auswahl und Scrollposition.
+- [ ] Q113 · Die PR-Liste zeigt für offene lokale und GitHub-PRs einen eindeutigen Stack-Rank ab 1. Ziehen am Griff mit Einfügemarke, Rangmenü und Alt + Pfeiltasten ändern die Reihenfolge. Abbruch lässt sie unverändert.
+- [ ] Im Filter mit den Rängen 1 und 4 bleiben 2 und 3 beim Tausch unverändert. Im Board ist eine Rangänderung auf die eigene Stufe beschränkt. Favoriten, Branches, Blocker und laufende Aufträge bleiben unverändert.
+- [ ] Neue PRs stehen am Ende. Veröffentlichung, Abgleich und Neustart erhalten den Rang. Nach Abschluss ist der PR ohne Rang lesbar und die offenen Ränge sind lückenlos.
 
 ## Comments
 

@@ -4,6 +4,8 @@ import { useClickdummy } from '@clickdummy/kit'
 import RibbonButton from '@src/renderer/src/components/frame/RibbonButton.vue'
 import AppIcon from '@src/renderer/src/components/ui/AppIcon.vue'
 
+import { useStackRank } from './stack-rank'
+
 const { state, load, isOn } = useClickdummy()
 const offline = isOn('offline')
 const stages = ['Idee', 'Design', 'Refinement', 'Entwicklung', 'Review']
@@ -15,7 +17,9 @@ const actions = [
   'Umsetzung planen',
   'Geführt prüfen'
 ]
+let nextPrId = 0
 const make = (name: string, area: string, branch: string, number = 0, stage = 0) => ({
+  id: ++nextPrId,
   name,
   area,
   branch,
@@ -106,6 +110,11 @@ const visible = computed(() =>
         (filter.value === 'Lokal' && !p.number))
   )
 )
+const { ranks, rows, editing, moving, marker, feedback, peers, move, step, start, over, drop, finish } = useStackRank(
+  () => prs.value,
+  () => visible.value,
+  () => grouped.value
+)
 const key = computed(() =>
   page.value === 'neu' ? 'neu' : target.value === 'pr' ? 'pr:' + current.value.branch : target.value + ':' + area.value
 )
@@ -141,6 +150,9 @@ const historyItems = computed(() =>
 function go(to: string) {
   if (page.value === 'liste') listTop = main.value?.scrollTop ?? 0
   drawer.value = false
+  editing.value = undefined
+  feedback.value = ''
+  finish()
   announcement.value = ''
   page.value = to
   nextTick(() => {
@@ -394,16 +406,76 @@ watch(state, showState, { immediate: true })
             </button>
             <label><input type="checkbox" v-model="closed" /> Gemergte</label>
           </div>
-          <div class="results" :class="{ board: grouped }">
+          <div v-if="rows.length" class="rank-bar">
+            <span>Priorität · Rang 1 zuerst</span>
+            <span role="status">{{
+              feedback ||
+              (grouped
+                ? 'Innerhalb einer Stufe verschieben'
+                : filter !== 'Alle' || search
+                  ? 'Ausgeblendete PRs behalten ihren Rang'
+                  : '')
+            }}</span>
+          </div>
+          <div
+            class="results"
+            :class="{ board: grouped }"
+            @dragleave="
+              (e) => {
+                if (!(e.currentTarget as HTMLElement).contains(e.relatedTarget as Node | null)) marker = undefined
+              }
+            "
+          >
             <section v-for="(s, i) in grouped ? stages : ['Alle']" :key="s">
               <h2 v-if="grouped">{{ s }}</h2>
-              <div v-for="p in visible.filter((x) => !grouped || x.stage === i)" :key="p.branch" class="item">
+              <div
+                v-for="p in rows.filter((x) => !grouped || x.stage === i)"
+                :key="p.id"
+                class="item rank-row"
+                :class="{
+                  dragging: moving === p.id,
+                  before: marker?.id === p.id && !marker.after,
+                  after: marker?.id === p.id && marker.after
+                }"
+                @dragover="over($event, p)"
+                @drop="drop($event, p)"
+              >
+                <button
+                  v-if="!p.merged"
+                  class="grip"
+                  :id="'rank-' + p.id"
+                  :aria-label="'Rang ' + ranks.get(p.id) + ' ändern · ' + label(p)"
+                  :aria-expanded="editing === p.id"
+                  :disabled="peers(p).length < 2"
+                  aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                  :title="
+                    peers(p).length < 2
+                      ? 'Kein weiterer offener PR in dieser Auswahl'
+                      : 'Rang ändern · Ziehen oder Alt + ↑ / ↓'
+                  "
+                  draggable="true"
+                  @dragstart="start($event, p)"
+                  @dragend="finish"
+                  @click="editing = editing === p.id ? undefined : p.id"
+                  @keydown.esc="editing = undefined"
+                  @keydown.alt.up.prevent="step(p, -1)"
+                  @keydown.alt.down.prevent="step(p, 1)"
+                >
+                  <AppIcon name="grip" />{{ ranks.get(p.id) }}
+                </button>
+                <span v-else class="unranked" aria-label="Ohne Rang">–</span>
                 <button :aria-label="'Favorit ' + p.name" :aria-pressed="p.star" @click="p.star = !p.star">
                   {{ p.star ? '★' : '☆' }}
                 </button>
                 <button class="grow" @click="open(p)">
                   {{ label(p) }}<small>{{ p.area || 'Ohne Zuordnung' }} · {{ p.author }}</small></button
                 ><span>{{ status(p) }}</span>
+                <div v-if="editing === p.id" class="rank-controls" @keydown.esc="editing = undefined">
+                  <button :disabled="peers(p)[0] === p" @click="move(p, 0)">An den Anfang</button>
+                  <button :disabled="peers(p)[0] === p" @click="step(p, -1)">Höher</button>
+                  <button :disabled="peers(p).at(-1) === p" @click="step(p, 1)">Tiefer</button>
+                  <button @click="editing = undefined">Fertig</button>
+                </div>
               </div>
             </section>
           </div>
@@ -1190,6 +1262,94 @@ pre {
   button.button,
   select {
     min-height: 44px;
+  }
+}
+
+.rank-bar,
+.rank-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--muted);
+}
+.rank-bar {
+  margin-top: 16px;
+  justify-content: space-between;
+}
+.rank-bar + .results {
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.rank-row {
+  position: relative;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.rank-row .grip:not(.button),
+.unranked {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 54px;
+  padding: 4px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.grip:enabled {
+  cursor: grab;
+}
+.grip :deep(svg) {
+  pointer-events: none;
+}
+.grip:enabled:hover,
+.grip[aria-expanded='true'] {
+  color: var(--text);
+  background: var(--hover);
+}
+.rank-row.dragging {
+  opacity: 0.55;
+}
+.rank-row.before::before,
+.rank-row.after::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: 2px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.rank-row.before::before {
+  top: -1px;
+}
+.rank-row.after::after {
+  bottom: -1px;
+}
+.rank-controls {
+  width: 100%;
+  padding: 4px 0;
+}
+.rank-controls button:not(.button) {
+  border-color: var(--line);
+}
+.board .rank-row .grow {
+  min-width: 100%;
+}
+.board .item .unranked {
+  width: 54px;
+}
+@media (max-width: 480px) {
+  .rank-row > .grow {
+    flex-basis: calc(100% - 104px);
+  }
+  .rank-row > span:last-of-type:not(.unranked) {
+    margin-left: 96px;
+    font-size: 12px;
+  }
+  .board .rank-row > span:last-of-type:not(.unranked) {
+    margin-left: 0;
   }
 }
 </style>

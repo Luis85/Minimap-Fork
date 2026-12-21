@@ -54,6 +54,14 @@ Die Reihenfolge bleibt bei jedem Öffnen gleich, auch bei leerem Verlauf oder vi
 
 Der Titel öffnet den PR, der Arbeitsstand das Vorhaben. „Ohne Zuordnung“ bietet eine bewusste Zuordnung an. Beim Zurückgehen bleiben Filter, Scrollposition und Auswahl erhalten. „Alle anzeigen“ aus dem Arbeitsstand setzt dessen Filter. Ich kann ihn lösen.
 
+### Q113 · PRs priorisieren
+
+In der PR-Übersicht ziehe ich einen offenen PR am Griff neben seiner Rangzahl vor oder hinter einen anderen PR. Eine Linie zeigt den Einfügeort. Rang 1 hat die höchste Priorität. Ein Klick auf den Griff bietet „An den Anfang“, „Höher“ und „Tiefer“. Mit Alt und Pfeil hoch oder runter verschiebe ich den fokussierten PR.
+
+**Festlegung für den Entwurf.** Pro Projekt gibt es eine gemeinsame Reihenfolge für offene lokale und GitHub-PRs. Eingeschränkte Ansichten zeigen die echten Ränge. Sehe ich im Filter nur 1 und 4, tausche ich die beiden Plätze, während 2 und 3 unverändert bleiben. Im Board gilt dieselbe Regel innerhalb einer Stufe. Die freie Sortierung über Stufen hinweg erfolgt in der Liste.
+
+Neue PRs kommen ans Ende. Veröffentlichen erhält den Rang. Abgeschlossene PRs haben keinen Rang, die übrigen rücken auf. Die Produktversion soll die Reihenfolge über Neustarts behalten. Ein Rangwechsel ändert weder Favoriten noch Stufe, Branch-Basis, Abhängigkeiten oder laufende Aufträge.
+
 ## Favoriten im Sidepanel
 
 Über den Stern mit „Zu Favoriten hinzufügen“ in Übersicht, Arbeitsstand oder Detail merke ich mir einen PR. Unter **Favorisierte PRs** im Sidepanel sehe ich projektweit meine Auswahl mit Titel, Arbeitsstand und Status. Ein Klick öffnet direkt die Detailseite. „Aus Favoriten entfernen“ entfernt nur den persönlichen Eintrag.
