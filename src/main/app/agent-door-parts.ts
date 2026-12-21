@@ -9,7 +9,7 @@
  */
 import { join } from 'node:path'
 import { AGENT_DOOR_FILE, AGENT_DOOR_VARIABLE } from '../../shared/agent-api/door-frames'
-import { agentDoorHost } from '../adapters/agent-api-door/host'
+import { agentDoorHost, agentDoorOptions } from '../adapters/agent-api-door/host'
 import { callerOfTokens, createAgentDoor, type AgentApiGate, type ClientTokens, type SessionTokens } from '../agent-api'
 import type { AgentDoorHost } from '../ports/agent-api-door'
 import type { Disposable } from '../ports/disposable'
@@ -36,7 +36,7 @@ interface AgentDoorParts extends Disposable {
 }
 
 export function composeAgentDoor(parts: AgentDoorWiring): AgentDoorParts {
-  const host = parts.host ?? agentDoorHost({ file: join(parts.userData, ...AGENT_DOOR_FILE), system: parts.system })
+  const host = parts.host ?? agentDoorHost(agentDoorOptions(join(parts.userData, ...AGENT_DOOR_FILE), parts.system))
   const door = createAgentDoor({
     gate: parts.gate,
     callerOf: (tokens) => callerOfTokens(parts, tokens, 'cli')
