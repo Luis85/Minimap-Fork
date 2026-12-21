@@ -6,7 +6,7 @@ export const draftTitle = (prompt: string) =>
 export function draftBranch(title: string) {
   const slug = title
     .toLowerCase()
-    .replaceAll('ß', 'ss')
+    .replace(/ß/g, 'ss')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/[^a-z0-9]+/g, '-')

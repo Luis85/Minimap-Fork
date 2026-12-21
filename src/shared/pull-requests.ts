@@ -33,7 +33,19 @@ const githubSchema = v.object({
   repository: v.string()
 })
 export type PrGithub = v.InferOutput<typeof githubSchema>
-const noteSchema = v.object({ text: v.string(), head: v.string(), createdAt: v.number(), resolved: v.boolean() })
+const evidence = {
+  base: v.exactOptional(v.string()),
+  excerpt: v.exactOptional(v.pipe(v.string(), v.maxLength(4000))),
+  verdict: v.exactOptional(v.picklist(['accept', 'question', 'correction', 'followUp', 'skip']))
+}
+const noteSchema = v.object({
+  ...evidence,
+  text: v.string(),
+  head: v.string(),
+  createdAt: v.number(),
+  resolved: v.boolean(),
+  replies: v.exactOptional(v.array(v.object({ text: v.string(), at: v.number() })))
+})
 
 const optionalText = v.nullable(v.string())
 export const pullRequestSchema = v.object({
@@ -54,6 +66,7 @@ export const pullRequestSchema = v.object({
   favorite: v.boolean(),
   notes: v.array(noteSchema),
   sessions: v.exactOptional(v.array(v.string())),
+  contributors: v.exactOptional(v.array(v.string())),
   approval: optionalText,
   approvedAt: v.exactOptional(v.nullable(v.number())),
   assignments: v.exactOptional(v.array(v.object({ from: optionalText, to: optionalText, at: v.number() }))),
@@ -104,11 +117,18 @@ export const prActionSchema = v.union([
   v.object({ kind: v.literal('favorite'), id: short }),
   v.object({ kind: v.literal('link-session'), id: short, session: short }),
   v.object({
+    ...evidence,
     kind: v.literal('note'),
     id: short,
     head: v.string(),
     text: v.pipe(text, v.nonEmpty()),
     resolved: v.exactOptional(v.boolean())
+  }),
+  v.object({
+    kind: v.literal('reply'),
+    id: short,
+    index: v.pipe(v.number(), v.integer(), v.minValue(0)),
+    text: v.pipe(text, v.nonEmpty())
   }),
   v.object({ kind: v.literal('resolve'), id: short, index: v.pipe(v.number(), v.integer(), v.minValue(0)) }),
   v.object({ kind: v.literal('integrated'), id: short, head: short, base: short }),

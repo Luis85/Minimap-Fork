@@ -11,7 +11,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
     const prepare = usePullRequestRecords()
     /**
      * 1. Nordlicht mit zwei lokalen Entwürfen öffnen → beide stehen in der PR-Liste.
-     * 2. Den zweiten PR mit Alt + Pfeil hoch verschieben → er steht auf Rang 1.
+     * 2. Den zweiten PR vor den ersten ziehen → er steht auf Rang 1.
      * 3. App mit demselben Profil neu starten → die geänderte Reihenfolge bleibt sichtbar.
      */
     test('Der vorgezogene Pull Request bleibt nach dem Neustart auf Rang 1', async () => {
@@ -24,7 +24,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
         await expect(rank(2, 'Exportvorschau')).toBeEnabled()
       })
       await test.step('Exportvorschau auf Rang 1 verschieben', async () => {
-        await rank(2, 'Exportvorschau').press('Alt+ArrowUp')
+        await rank(2, 'Exportvorschau').dragTo(rank(1, 'CSV-Export'), { targetPosition: { x: 8, y: 3 } })
         await expect(rank(1, 'Exportvorschau')).toBeVisible()
         await expect(rank(2, 'CSV-Export')).toBeVisible()
       })

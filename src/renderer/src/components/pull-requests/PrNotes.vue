@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PrReplies from './PrReplies.vue'
 import PrHistory from './PrHistory.vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { useMessages, currentLocale } from '../../composables/use-i18n'
@@ -22,10 +23,13 @@ const selected = defineModel<number[]>({ required: true })
         >{{ new Date(note.createdAt).toLocaleString(currentLocale()) }} ·
         {{ note.resolved ? m.resolved : m.open }}</small
       >
-      <span v-if="note.head !== head" class="pr-warning">{{ m.stale }}</span>
+      <span v-if="note.head !== head || (note.base && note.base !== store.inspection?.base)" class="pr-warning">{{
+        m.stale
+      }}</span>
       <code>{{ note.head }}</code>
     </div>
     <p class="body">{{ note.text }}</p>
+    <PrReplies :pr="pr" :index="i" />
     <div v-if="active(pr) && store.tab !== 'history'" class="pr-row">
       <button
         class="button"

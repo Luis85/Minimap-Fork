@@ -140,5 +140,5 @@ Die Journey startet die App mit dem Ersatz des Trays neu und danach ohne ihn; oh
 ### Journey: Der vorgezogene Pull Request bleibt nach dem Neustart auf Rang 1
 
 1. Nordlicht mit zwei lokalen Entwürfen öffnen, „Gehe zu → Pull Requests“ wählen.
-2. Die Exportvorschau mit Alt + Pfeil hoch verschieben, ihre neue Rangzahl prüfen.
+2. Die Exportvorschau vor den CSV-Export ziehen, ihre neue Rangzahl prüfen.
 3. Neu starten und die Ränge beider PRs in der Übersicht erneut prüfen.

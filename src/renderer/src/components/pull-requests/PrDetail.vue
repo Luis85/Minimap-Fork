@@ -9,6 +9,7 @@ import PrReview from './PrReview.vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { active } from '../../pull-requests/list'
 import PrDetailHeading from './PrDetailHeading.vue'
+import PrNextStep from './PrNextStep.vue'
 import PrOverview from './PrOverview.vue'
 import PrDevelopment from './PrDevelopment.vue'
 import PrChanges from './PrChanges.vue'
@@ -47,7 +48,10 @@ async function switchTab(tab: (typeof tabs)[number]) {
   </nav>
   <p v-if="store.inspecting" role="status">{{ m.loading }}</p>
   <p v-if="store.inspectionProblem" class="pr-warning" role="alert">{{ m.errors[store.inspectionProblem] }}</p>
-  <PrOverview v-if="store.tab === 'overview'" :pr="pr" />
+  <template v-if="store.tab === 'overview'">
+    <PrNextStep :pr="pr" @prepare="prepare" />
+    <PrOverview :pr="pr" />
+  </template>
   <PrDevelopment v-else-if="store.tab === 'development'" :pr="pr" @prepare="prepare" />
   <PrChanges v-else-if="store.tab === 'changes'" />
   <section v-else ref="focusReview" tabindex="-1">

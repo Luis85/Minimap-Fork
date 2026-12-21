@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PrExcerpt from './PrExcerpt.vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { computed, ref, nextTick } from 'vue'
@@ -42,6 +43,17 @@ function observation() {
   if (line.value.trim()) lines.push(line.value)
   return [...lines, draft.value].join('\n')
 }
+const excerpt = computed({
+  get: () => store.drafts.get('excerpt:' + key.value) ?? '',
+  set: (v: string) => store.drafts.set('excerpt:' + key.value, v)
+})
+function reference() {
+  return {
+    ...(inspection.value ? { base: inspection.value.base } : {}),
+    ...(excerpt.value ? { excerpt: excerpt.value } : {}),
+    ...(store.tab === 'review' ? { verdict: verdict.value } : {})
+  }
+}
 async function record() {
   if (!draft.value.trim()) return
   const draftKey = key.value
@@ -54,12 +66,14 @@ async function record() {
       id: props.pr.id,
       head: head.value,
       text: observation(),
+      ...reference(),
       resolved: store.tab === 'review' && ['accept', 'followUp'].includes(verdict.value)
     })
   ) {
     if (store.drafts.get(draftKey) === text) store.drafts.delete(draftKey)
     if (store.drafts.get('line:' + draftKey) === anchor) store.drafts.delete('line:' + draftKey)
     if (key.value !== draftKey) return
+    store.drafts.delete('excerpt:' + draftKey)
     previousResult.value = m.value.reviewed + ' · ' + recordedHead
     await nextTick()
     status.value?.focus()
@@ -76,6 +90,7 @@ async function record() {
       </select>
       <input v-model="line" :placeholder="m.line" :aria-label="m.line" />
     </div>
+    <PrExcerpt v-if="inspection?.diff" v-model="excerpt" :diff="inspection.diff" />
     <textarea
       v-model="draft"
       rows="3"

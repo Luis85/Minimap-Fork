@@ -70,6 +70,13 @@ function editable(p: PullRequest, action: PrAction) {
   return true
 }
 
+function noteDetails(action: Extract<PrAction, { kind: 'note' }>) {
+  return {
+    ...(action.base ? { base: action.base } : {}),
+    ...(action.excerpt ? { excerpt: action.excerpt } : {}),
+    ...(action.verdict ? { verdict: action.verdict } : {})
+  }
+}
 function localChange(p: PullRequest, action: PrAction): PrReason | undefined {
   if (action.kind === 'link-session') {
     p.sessions = [...new Set([...(p.sessions ?? []), action.session])]
@@ -81,8 +88,20 @@ function localChange(p: PullRequest, action: PrAction): PrReason | undefined {
   }
   if (action.kind === 'note') {
     if (!action.text.trim()) return 'invalid'
-    p.notes.push({ text: action.text, head: action.head, resolved: action.resolved ?? false, createdAt: Date.now() })
+    p.notes.push({
+      text: action.text,
+      head: action.head,
+      resolved: action.resolved ?? false,
+      createdAt: Date.now(),
+      ...noteDetails(action)
+    })
     p.approval = null
+    return
+  }
+  if (action.kind === 'reply') {
+    const note = p.notes[action.index]
+    if (!note || !action.text.trim()) return 'invalid'
+    note.replies = [...(note.replies ?? []), { text: action.text, at: Date.now() }]
     return
   }
   if (action.kind === 'resolve') {
