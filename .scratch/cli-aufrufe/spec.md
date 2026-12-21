@@ -6,7 +6,7 @@ description: "Ein Modul startet jede Agenten-CLI, eines baut jeden Prompt; Aufru
 
 # CLI-Aufrufe
 
-Stand: 2026-12-21 · entworfen nach den Antworten des Nutzers (Q1–Q9 zum Aufrufmodul, P1–P4 zum Prompt-Modul, Q10–Q17 zu Profilen, Bestätigung, Variablen, Ort und den übrigen Fragen); nichts gebaut · ADR [0045](../../docs/adr/0045-ein-modul-fuer-alle-cli-aufrufe.md) (Aufrufe und Profile) und [0046](../../docs/adr/0046-ein-modul-fuer-alle-prompts.md) (Prompts und Vorlagenvariablen), beide angenommen am 21. Dezember 2026 · Inventare: [Aufrufe](research/inventar.md), [Prompts](research/prompt-inventar.md), [Profile](research/profile-inventar.md), [Variablen](research/variablen-inventar.md) · Tickets: [issues/](issues/)
+Stand: 2026-12-21 · entworfen nach den Antworten des Nutzers (Q1–Q9 zum Aufrufmodul, P1–P5 zum Prompt-Modul, Q10–Q17 zu Profilen, Bestätigung, Variablen, Ort und den übrigen Fragen); nichts gebaut · ADR [0045](../../docs/adr/0045-ein-modul-fuer-alle-cli-aufrufe.md) (Aufrufe und Profile) und [0046](../../docs/adr/0046-ein-modul-fuer-alle-prompts.md) (Prompts und Vorlagenvariablen), beide angenommen am 21. Dezember 2026 · Inventare: [Aufrufe](research/inventar.md), [Prompts](research/prompt-inventar.md), [Profile](research/profile-inventar.md), [Variablen](research/variablen-inventar.md) · Tickets: [issues/](issues/)
 
 Pläne in diesem Bereich: noch keiner unter `specs/`; diese Spec ist der Plan für alle vier Teile.
 
@@ -262,7 +262,7 @@ Alle Wege nehmen dasselbe `PromptInput`. Kodierer übersetzen nur, was ihr Draht
 
 Ein Satz für jeden Prompt, je Weg nur mit eigenen Grenzen:
 
-- Steuerzeichen außer `\n` und `\t` und NUL: abgelehnt (`control-character`) oder, wo der Weg es heute so hält, entfernt; welcher Weg was tut, steht im Katalog der Wege, nicht im Adapter.
+- Steuerzeichen außer `\n` und `\t` und NUL: im Text des Nutzers an einen Agenten bei allen Anbietern entfernt, nie abgelehnt (P5, Vorgabe `USER_TEXT` in `shared/prompts/guards.ts`); abgelehnt (`control-character`) nur noch in festen Texten wie überschriebenen Prompttexten.
 - `--`-Schutz für jeden Prompt als Argument (Claude `--bg`, Codex-Terminal, `agy -i` neu); Einzelwortschutz (Leerzeichen nach einem einzelnen Wort) für alle Argument-Wege.
 - `!` und `/` am Anfang für die PTY wie heute (`app/workflow-prompt.ts`).
 - Grenzen je Weg (Zeichen oder Bytes, wie heute); Überlauf je Weg `clip` oder `refuse` (`too-large`).
@@ -400,6 +400,7 @@ Tickets: 33 (Grilling, erledigt), 34 (Verzeichnis und Ersetzung, genau wie heute
 - **P2 Sprache:** jeder Text in de und en, die Sprache der App wählt; das Modell antwortet weiter in der Sprache des Nutzers; geparste Marker bleiben fest. (Antwort im Grilling, empfohlen.)
 - **P3 Eingaben:** ein Eingabemodell (Text, Verweise, Bilder, Skills) mit kleinen Kodierern je Anbieter. (Antwort im Grilling, empfohlen.)
 - **P4 Schutz:** ein Schutzsatz für jeden Prompt, Kürzen an Zeichengrenzen mit Kopf, Ende und `[…]`, geschlossene Gründe. (Antwort im Grilling, empfohlen.)
+- **P5 Nutzertext:** Alle Anbieter behandeln Nutzertext gleich: Steuerzeichen entfernen, \r\n zu \n, nur Überlänge ablehnen. Gilt für Codex (`turn/start`, `turn/steer`), Ollama und den Agenten-Turn (Claude, Antigravity; dort mit ihm auch die Inbox und die nur lesenden Antworten); eine Vorgabe `USER_TEXT` im Schutzsatz, ein Test über alle Kodierer. Die Grenze bleibt je Weg: Codex und Ollama lehnen Überlänge ab, der Agenten-Turn kürzt sie wie bisher. (Entscheidung des Nutzers, 2026-12-21.)
 - **Q10 Profilmodell:** ein Satz mit Teilmengen je Weg, Kennungen `read-only`, `approval`, `workspace`, `full`; Agenten-Turns bieten `read-only`, `workspace`, `full`; `edit` → `workspace`, `bypass` → `full`; keine eigenen zusätzlichen Profile. (Antwort im Grilling, empfohlen.)
 - **Q11 Bestätigung von `full`:** einmal je Session, an Ort und Stelle (kein Dialog des Systems), bevor die Wahl wirkt. (Antwort im Grilling, empfohlen.)
 - **Q12 Vorlagenvariablen:** die ganze vorgeschlagene Liste (`branch`, `base`, `feature`, `feature-ordner`, `epic-titel`, `projekt`, `umgebung`, `datum`, `sprache`, `anbieter`, `modell`, `ticket-titel`, `ticket-status`, `ticket-typ`, `spalte`); `branch`/`base` auch außerhalb von Worktrees; Unbekanntes bleibt stehen wie heute; Erweiterungen tragen in der ersten Fassung keine Variablen ein. (Antwort im Grilling, empfohlen.)

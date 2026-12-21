@@ -6,13 +6,14 @@
  * - Der Text des Nutzers: `/name` eines gewählten Skills wird `$name`; ein Skill ohne Nennung steht als `$name` vorn.
  * - Je Skill ein `skill`-Element mit Name und Pfad. Den Pfad prüft der Adapter über `skills/list` gegen den bekannten.
  *
- * Neu ist nur der Schutzsatz: Steuerzeichen außer `\n` und `\t` (mit NUL) werden wie bei Ollama entfernt, Windows-
- * Zeilenenden werden `\n`, abgelehnt wird nur Überlänge. Ein Text nur aus Leerraum geht wie bisher durch.
+ * Neu ist nur der Schutzsatz, gleich für alle Anbieter (`USER_TEXT`, P5): Steuerzeichen außer `\n` und `\t` (mit NUL)
+ * werden entfernt, Windows-Zeilenenden werden `\n`, abgelehnt wird nur Überlänge. Ein Text nur aus Leerraum geht wie
+ * bisher durch; derselbe Satz gilt für `turn/steer`.
  */
 import { MAX_PROMPT } from '../../contract/values'
 import type { Refused } from '../../file-problem'
 import { imageNameOf } from '../../sessions/native-context'
-import { guardInput, type GuardRules } from '../guards'
+import { guardInput, guardText, USER_TEXT, type GuardRules } from '../guards'
 import type { PromptInput } from '../input'
 import type { PromptReason } from '../reasons'
 import type { WireReference } from './references'
@@ -26,8 +27,13 @@ const USER_RULES: GuardRules = {
   limit: MAX_PROMPT,
   unit: 'chars',
   overflow: 'refuse',
-  controls: 'strip',
+  ...USER_TEXT,
   allowEmpty: true
+}
+
+/** Text von `turn/steer`: derselbe Satz wie beim Start; nur aus Steuerzeichen oder leer lenkt er nichts um. */
+export function codexSteerText(text: string): { text: string } | Refused<PromptReason> {
+  return guardText(text, { ...USER_RULES, allowEmpty: false })
 }
 
 const skillName = (ref: WireReference) => (ref.kind === 'skill' && typeof ref['id'] === 'string' ? ref['id'] : '')

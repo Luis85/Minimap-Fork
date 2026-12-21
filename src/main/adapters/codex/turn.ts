@@ -5,6 +5,7 @@ import type { NativeReason } from '../../../shared/sessions/native-values'
 import { identifier } from '../../../shared/sessions/native-values'
 import { asObject } from '../../../shared/util/as-object'
 import { codexInputs } from './context'
+import { codexSteerText } from '../../../shared/prompts/encode/codex'
 import { createToolStream } from './tool-stream'
 import { approvals } from './approvals'
 import { classify, type Message, type Rpc } from './rpc'
@@ -160,8 +161,11 @@ export function createTurn(
     return { value: true } as const
   }
   let steering = false
-  async function steer(text: string) {
+  async function steer(raw: string) {
     if (!turnId || steering || decisions.waiting()) return { reason: 'busy' } as const
+    const guarded = codexSteerText(raw)
+    if ('reason' in guarded) return { reason: 'invalid-input' } as const
+    const { text } = guarded
     steering = true
     try {
       const result = await rpc.call('turn/steer', { threadId, expectedTurnId: turnId, input: [{ type: 'text', text }] })

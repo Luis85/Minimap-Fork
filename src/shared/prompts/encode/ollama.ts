@@ -12,7 +12,7 @@
 import { MAX_PROMPT } from '../../contract/values'
 import type { Refused } from '../../file-problem'
 import { imageNameOf } from '../../sessions/native-context'
-import { guardInput, guardText, type GuardRules } from '../guards'
+import { guardInput, guardText, USER_TEXT, type GuardRules } from '../guards'
 import type { PromptInput } from '../input'
 import type { PromptReason } from '../reasons'
 import { fillPlaceholders, type PromptTextOf } from '../text-of'
@@ -62,7 +62,7 @@ const USER_RULES: GuardRules = {
   limit: MAX_PROMPT,
   unit: 'chars',
   overflow: 'refuse',
-  controls: 'strip',
+  ...USER_TEXT,
   parts: { references: true }
 }
 
