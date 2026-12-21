@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IdeaComparison from './IdeaComparison.vue'
 import { computed, ref, watch, onBeforeUnmount } from 'vue'
 import { useStudioModelStore } from '../../../stores/studio-model'
 import { localProposals } from '../../../studio/local-proposals'
@@ -135,16 +136,7 @@ function apply() {
     <p v-if="error" role="alert">{{ t[error] }}</p>
     <template v-if="chosen">
       <p>{{ t.basis }} {{ base }} · {{ t.before }}: {{ oldIdea }}</p>
-      <div class="proposals">
-        <label v-for="(proposal, i) in proposals" :key="i">
-          <strong><input type="radio" v-model="selected" :value="i" /> {{ proposal.role }}</strong>
-          <span>{{ t.author }} · {{ proposal.author }}</span>
-          <span>{{ t.after }} · {{ proposal.idea }}</span>
-          <span>{{ t.target }} · {{ proposal.target }}</span>
-          <span>{{ proposal.fields.map((f) => f.title).join(', ') }}</span>
-          <small>{{ t.assumption }} · {{ proposal.assumption }}</small>
-        </label>
-      </div>
+      <IdeaComparison :proposals="proposals" :t="t" v-model="selected" />
       <p v-if="stale" role="status">{{ t.stale }} {{ t.current }} · {{ currentIdea }}</p>
       <div v-else class="selection">
         <label><input v-model="withText" type="checkbox" /> {{ t.after }}</label>
@@ -160,26 +152,11 @@ function apply() {
   </section>
 </template>
 <style scoped>
-.idea-model,
-.proposals,
-.proposals label {
+.idea-model {
   display: grid;
   gap: 12px;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-.proposals {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-}
-.proposals label {
-  border: 1px solid var(--line);
-  border-radius: var(--radius-m);
-  padding: 12px;
-  cursor: pointer;
-}
-.proposals label:has(input:checked) {
-  border-color: var(--text);
-  background: var(--inset);
 }
 textarea,
 button {
