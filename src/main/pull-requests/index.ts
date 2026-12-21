@@ -183,6 +183,27 @@ export function createPullRequests(parts: PrParts) {
   }
 
   async function apply(w: Workspace, p: PullRequest, action: PrAction): Promise<PrReason | undefined> {
+    if (action.kind === 'remote') {
+      if (!remote.interact) return 'unsupported'
+      const request = action.request
+      if (
+        request.op === 'pair' &&
+        w.view.items.some(
+          (row) =>
+            row.local &&
+            row.id !== p.id &&
+            row.github?.number === request.number &&
+            row.github.repository.toLowerCase() === request.repository.toLowerCase()
+        )
+      )
+        return 'conflict'
+      const result = await remote.interact(w.root, p, request)
+      if ('reason' in result) return result.reason
+      if (request.op === 'comment' || request.op === 'push') return
+      Object.assign(p, result.value)
+      p.approval = null
+      return saveRecord(w, p)
+    }
     if (action.kind === 'approve') return approve(w, p, action)
     if (action.kind === 'push' || action.kind === 'publish' || action.kind === 'merge') {
       const result = await execute(w, p, action)
@@ -261,7 +282,11 @@ export function createPullRequests(parts: PrParts) {
     const item = newRecord('pr-' + key.slice(0, 20), input)
     item.worktree = path
     const stored = await persist(files, path, item)
-    if ('value' in stored) pending.delete(key)
+    if ('value' in stored) {
+      pending.delete(key)
+      w.state.order = [...w.view.items.filter(open).map((p) => p.id), item.id]
+      if (!saveState(appData, w.project, w.state)) return { reason: 'stale' }
+    }
     return stored
   }
 

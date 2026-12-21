@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { parseRecord, writeRecord, newRecord } from '../../../../src/main/pull-requests/records'
-import { reorder } from '../../../../src/main/pull-requests/state'
+import { parseRecord, writeRecord, newRecord } from '@src/main/pull-requests/records'
+import { reorder } from '@src/main/pull-requests/state'
 
 const draft = {
   contextId: 'work',

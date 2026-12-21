@@ -45,7 +45,12 @@ async function confirm() {
     <template v-else>
       <p>{{ review.dirty ? m.dirty : m.clean }} · {{ approved ? m.approved : m.errors.unapproved }}</p>
       <div v-if="active(pr)" class="pr-row">
-        <button class="button" :disabled="!review.repository || review.dirty" @click="intent = 'push'">
+        <button
+          v-if="!pr.github"
+          class="button"
+          :disabled="!review.repository || review.dirty"
+          @click="intent = 'push'"
+        >
           {{ m.push }}
         </button>
         <button
