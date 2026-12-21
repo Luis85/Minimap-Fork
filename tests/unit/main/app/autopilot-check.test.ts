@@ -30,7 +30,14 @@ it('prüft das Vertrauen des Hauptordners im konfigurierten Profil', async () =>
   const project = {
     ...app,
     gitCli: fakeGitCli({ listWorktrees: listing([]) }),
-    platform: { ...app.platform, shellVariables: async () => Object.fromEntries([['CLAUDE_CONFIG_DIR', run.folder]]) }
+    platform: {
+      ...app.platform,
+      shellVariables: async <Name extends string>(names: readonly Name[]) => {
+        const values: Partial<Record<Name, string>> = {}
+        for (const name of names) if (name === 'CLAUDE_CONFIG_DIR') values[name] = run.folder
+        return values
+      }
+    }
   }
   const file = join(run.folder, '.claude.json')
   writeFileSync(file, JSON.stringify({ projects: { '/repo': { hasTrustDialogAccepted: true } } }))

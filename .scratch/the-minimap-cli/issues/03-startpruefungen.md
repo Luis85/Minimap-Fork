@@ -30,3 +30,5 @@ Plan: [always-on-agents/specs/rechneruebergreifend.md](../../always-on-agents/sp
 Erste Integrationsläufe: [Schnellprüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50772290630/job/156677706049) meldete „Unused type exports: SyncResult“, [Typprüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50773286897/job/156681020074) „cleanup.test.ts(13,3): error TS2532: Object is possibly undefined“. Beides korrigiert. Windows-E2E abgebrochen nach Zeitüberschreitungen. Der Einzeltest mcp-endpunkt-endet-mit-der-app scheitert auch auf der unveränderten Basis d41ea2072 mit „Test timeout of 45000ms exceeded“.
 
 2026-12-21: [CI-Lauf](https://github.com/MichaelKayos/Minimap/actions/runs/50775935632/job/156693356290) meldete fallow health: trust, reachable, optionLine und der Aufräum-Rückruf. Prüfungen für das Profil, den Upstream und Textausgabe ergänzt und Schalter am Aufräum-Rückruf gebündelt.
+
+2026-12-21: [Typprüfung](https://github.com/MichaelKayos/Minimap/actions/runs/50777928937/job/156696664198) meldete „autopilot-check.test.ts: TS2345, platform.shellVariables“. Das Ersatzteil liefert jetzt nur die abgefragten Variablen mit dem Typ des Ports.
