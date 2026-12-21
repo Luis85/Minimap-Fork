@@ -250,7 +250,8 @@ export function parts(id: PlatformId = 'linux') {
   const pluginPorts = {
     processMetrics: fakeProcessMetrics(),
     systemProcesses: { list: async () => undefined },
-    inboxJournal: () => async () => ({ reason: 'unavailable' as const })
+    inboxJournal: () => async () => ({ reason: 'unavailable' as const }),
+    captureStore: () => fakeCaptureStore()
   }
   return {
     system,
@@ -266,7 +267,6 @@ export function parts(id: PlatformId = 'linux') {
     gitFiles: {} as GitFiles & WorktreeFiles & PreparationFiles,
     gitCli: fakeGitCli(),
     setupShell: fakeSetupShell(),
-    captureStore: () => fakeCaptureStore(),
     appData: createAppData,
     workContexts: () => memoryWorkContextStore(),
     eventJournal: () => memoryJournal(),

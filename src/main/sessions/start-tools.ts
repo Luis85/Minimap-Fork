@@ -19,18 +19,6 @@ export interface SessionToolsRegister {
   all(name: 'session-tools'): readonly SessionToolsProvider[]
 }
 
-/**
- * Ein Anbieter vor denen des Registers (erweiterungen/36): das Studio-Werkzeug, solange der Kern es baut. Bietet der
- * Haupt-Teil von `design-studio` es selbst an, fällt der Umweg weg. `wake` ist `wakeSessionTools` über alle.
- */
-export function sessionToolsWith(
-  first: SessionToolsProvider,
-  register: SessionToolsRegister | undefined
-): SessionToolsRegister & { wake(sessionId: SessionId): Promise<void> } {
-  const all: SessionToolsRegister['all'] = (name) => [first, ...(register?.all(name) ?? [])]
-  return { all, wake: (sessionId) => wakeSessionTools({ all }, sessionId) }
-}
-
 /** Eine Datei für `--mcp-config` zu einem ersten Start, danach `bind` mit der Session oder `cancel`. */
 type ToolStart = { config: string; bind(session: SessionId): void; cancel(): void }
 
@@ -144,3 +132,9 @@ export async function startTools(
     }
   }
 }
+
+/** `wakeSessionTools` für ein festes Register, etwa für das Fortsetzen (`SessionActionParts.wake`). */
+export const sessionToolsWaker =
+  (register: SessionToolsRegister | undefined) =>
+  (sessionId: SessionId): Promise<void> =>
+    wakeSessionTools(register, sessionId)

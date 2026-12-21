@@ -1,0 +1,31 @@
+/**
+ * Das Design-Studio als Kern-Erweiterung (erweiterungen/36), standardmäßig an und abschaltbar (`pluginSwitches`,
+ * erweiterungen/37): Prototypen und ihre Quellen, Notizen, Übergaben, Designsysteme, der Prüftab und der
+ * Werkzeugsatz „studio“ für Sessions (Fähigkeit `session-tools`, nur Kern, Entscheidung 4).
+ *
+ * Die Namen bleiben (Entscheidung 1, `docs/breaking-changes.md`): die Bereiche `studio.*`, `studio-notes.*`,
+ * `studio-handoffs.*`, `studio-check.*` und `studio-design-systems.*`, der Katalog `studio`, die Dateien unter
+ * `APP_FILES` und die Art `--minimap-mcp-server=studio`. Die Gäste der Chat-Vorschau und der Bereich `browser.*`
+ * bleiben Kern (erweiterungen/30).
+ */
+import { studio } from '../../contract/studio'
+import { studioCheck } from '../../contract/studio-check'
+import { studioDesignSystems } from '../../contract/studio-design-systems'
+import { studioHandoffs } from '../../contract/studio-handoffs'
+import { studioNotes } from '../../contract/studio-notes'
+import { studio as de } from '../../i18n/de/studio'
+import { studio as en } from '../../i18n/en/studio'
+import { definePlugin } from '../define'
+
+export const designStudioPlugin = definePlugin({
+  id: 'design-studio',
+  title: (m) => m.studio.title,
+  contract: { studio, studioNotes, studioHandoffs, studioCheck, studioDesignSystems },
+  messages: { de: { studio: de }, en: { studio: en } },
+  settings: {},
+  menuCommands: {},
+  pages: {},
+  // Das Studio meldet nichts, was andere ohne Frage wissen wollen.
+  events: [],
+  capabilities: ['session-tools']
+})

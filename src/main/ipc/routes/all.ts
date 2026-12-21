@@ -5,8 +5,8 @@ import type { NativeExtensions } from '../../ports/native-extensions'
  */
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
-import type { GuestTabs, ChatPreview } from '../../chat-preview'
-import type { CheckApprovals, StudioTool } from '../../studio'
+import type { ChatPreview, PreviewGuests } from '../../chat-preview'
+import type { StudioToolCalls } from '../../ports/local-tools'
 import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
 import type { AppLanguage } from '../../i18n'
@@ -74,7 +74,7 @@ import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
 import { routeMcpProject } from './mcp-project'
 import { routeSetup } from './setup'
-import { routeStudioAreas } from './studio-areas'
+import { routeBrowser } from './browser'
 import { routeShell } from './shell'
 import { routePersonas } from './personas'
 import { routeResearchPool } from './research-pool'
@@ -209,10 +209,10 @@ export interface RouteDependencies extends ImportSources {
   tray: { available(): boolean; refresh(): void }
   /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
   autopilot: Autopilot
-  /** Die Browser-Tabs des Studios (design-studio/09). */
-  browser: GuestTabs
-  /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
-  studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
+  /** Die Gäste des Kerns (erweiterungen/30): Browser-Tabs der Chat-Vorschau; das Studio meldet sich an (36). */
+  guests: Pick<PreviewGuests, 'register' | 'studio' | 'isChat'>
+  /** Minimaps eigene Werkzeuge für Ollama: Das Studio bietet seines an, solange es läuft (erweiterungen/36). */
+  localTools: { offerStudio(calls: StudioToolCalls): Disposable }
   /** Die Arbeitsstände je Projekt (M15, Ticket 49). */
   workContexts: WorkContexts
   /** Der optionale lokale MCP-Zugang der Arbeitsstände (M15, Ticket 69). */
@@ -231,8 +231,8 @@ export interface RouteDependencies extends ImportSources {
   /** Die Fähigkeiten des Kerns mit ihren Anbietern (erweiterungen/26), etwa die Zustellung für den Workflow. */
   capabilities?: Pick<Capabilities, 'add' | 'get' | 'all'>
   /**
-   * Die Anbieter von Werkzeugsätzen für Sessions (`session-tools`, erweiterungen/32 und 36): das Register, davor das
-   * Studio-Werkzeug, solange der Kern es baut (`sessionToolsWith`). Start, Inbox und Autopilot lesen nur diese.
+   * Die Anbieter von Werkzeugsätzen für Sessions (`session-tools`, erweiterungen/32 und 36), aus dem Register der
+   * Fähigkeiten. Start, Inbox und Autopilot lesen nur diese.
    */
   sessionTools: SessionToolsRegister
 }
@@ -440,13 +440,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         scopes,
         log
       }),
-      ...routeStudioAreas(router, {
-        ...parts,
-        sessions: list,
-        platform: pathPlatformFor(platform.id),
-        scopeOf,
-        dialog: system.dialog
-      })
+      // Der Bereich `browser.*` bleibt Kern: Die Chat-Vorschau nutzt ihn ohne Studio (erweiterungen/30).
+      routeBrowser(router, parts.guests.studio, registry)
     ],
     log
   )

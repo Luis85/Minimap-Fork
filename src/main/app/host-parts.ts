@@ -184,17 +184,6 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     menu: installMenu,
     diagnostics: electronDiagnostics,
     pluginPorts: pluginPortsOn(platform.id, processList, mainEntry),
-    // Die Quellpolicy der Gäste (S9): eigenes Schema für Projekt-HTML, abweisender Proxy (design-studio/11).
-    captureStore: studioCaptures,
-    // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
-    studioTool: (appFiles) =>
-      studioToolHost({
-        folder: appFiles.file('studio-tool'),
-        packaged: appFiles.info().packaged,
-        system: platform.id,
-        execPath: process.execPath,
-        entry: mainEntry
-      }),
     logged: (log, environment = noEndpointVariables, appFiles, settings, localTools) => {
       const data = claudeData(platform, log, watcher)
       // Turns und Hintergrund-Sessions ohne Terminal bekommen die Variablen des MCP-Endpunkts (mcp-server/03, Q9).
@@ -312,6 +301,17 @@ function pluginPortsOn(system: PlatformId, processList: SharedProcessList, mainE
         execPath: process.execPath,
         entry: mainEntry,
         template: appFiles.bundled('packages', 'extension-api', 'template')
+      }),
+    // Die Aufnahmen des Design-Studios (design-studio/14, erweiterungen/36).
+    captureStore: studioCaptures,
+    // Das Studio-Werkzeug `report_result` (design-studio/24): Pipe und Dateien für `--mcp-config`.
+    studioTool: (appFiles: AppFiles) =>
+      studioToolHost({
+        folder: appFiles.file('studio-tool'),
+        packaged: appFiles.info().packaged,
+        system,
+        execPath: process.execPath,
+        entry: mainEntry
       }),
     processMetrics: electronProcessMetrics(system),
     systemProcesses: systemProcessesOn(system, processList),

@@ -6,19 +6,19 @@
  * Schritte laufen im Prüftab des Browser-Studios, das Ende eines Fensters
  * beendet seine Freigabe, nicht die Identität der Session (S10).
  */
-import type { SessionId } from '../../shared/brands'
-import { LANGUAGES, messagesFor } from '../../shared/i18n'
-import { messages } from '../../shared/i18n/current'
-import { pathPlatformFor } from '../../shared/path-containment'
-import type { AppData } from '../ports/app-data'
-import type { ClaudeCli } from '../ports/claude-cli'
-import type { EnvironmentFiles } from '../ports/environment-files'
-import type { Logger } from '../ports/logger'
-import type { StudioToolHost } from '../ports/studio-tool'
-import type { GuestTabs } from '../chat-preview'
-import type { ConnectionScope } from '../page/connection-scope'
-import type { Connection } from '../ports/connection'
-import { createCheckApprovals, createStudioTool, type CheckApprovals, type StudioTool } from '../studio'
+import type { SessionId } from '../../../../shared/brands'
+import { LANGUAGES, messagesFor } from '../../../../shared/i18n'
+import { messages } from '../../../../shared/i18n/current'
+import { pathPlatformFor } from '../../../../shared/path-containment'
+import type { AppData } from '../../../ports/app-data'
+import type { ClaudeCli } from '../../../ports/claude-cli'
+import type { EnvironmentFiles } from '../../../ports/environment-files'
+import type { Logger } from '../../../ports/logger'
+import type { StudioToolHost } from '../../../ports/studio-tool'
+import type { GuestTabs } from '../../../chat-preview'
+import type { ConnectionScope } from '../../../page/connection-scope'
+import type { Connection } from '../../../ports/connection'
+import { createCheckApprovals, createStudioTool, type CheckApprovals, type StudioTool } from '../../../studio'
 
 interface StudioToolSources {
   host: StudioToolHost | undefined

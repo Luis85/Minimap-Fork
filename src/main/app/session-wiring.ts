@@ -1,4 +1,10 @@
-import { createSessions, sessionActions, type Sessions } from '../sessions'
+import {
+  createSessions,
+  sessionActions,
+  sessionToolsWaker,
+  type SessionToolsRegister,
+  type Sessions
+} from '../sessions'
 
 type SessionOptions = Parameters<typeof createSessions>[0]
 type ActionOptions = Parameters<typeof sessionActions>[1]
@@ -28,7 +34,10 @@ type OwnSessionOptions = Omit<
   | 'removedWorktreesOf'
   | 'sessionCwdsChanged'
 >
-type OwnActionOptions = Omit<ActionOptions, keyof Shared | 'terminals' | 'worktrees'>
+/** `sessionTools`: die Anbieter von `session-tools`; vor jedem Fortsetzen fragt `wake` sie alle (erweiterungen/36). */
+type OwnActionOptions = Omit<ActionOptions, keyof Shared | 'terminals' | 'worktrees' | 'wake'> & {
+  sessionTools?: SessionToolsRegister | undefined
+}
 
 /**
  * Die Sessions und die Bündel für Fortsetzen, Beenden, Umbenennen und Archivieren: Terminals und Worktrees
@@ -51,5 +60,7 @@ export function wireSessions(
     removedWorktreesOf: worktrees.removedOf,
     sessionCwdsChanged: worktrees.sessionsChanged
   })
-  return { sessions, actions: sessionActions(sessions, { ...common, ...action, terminals, worktrees }) }
+  const { sessionTools, ...actionParts } = action
+  const wake = sessionToolsWaker(sessionTools)
+  return { sessions, actions: sessionActions(sessions, { ...common, ...actionParts, wake, terminals, worktrees }) }
 }

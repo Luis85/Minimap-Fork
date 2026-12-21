@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import type { ImplOf } from '@src/shared/capabilities'
 import { sessionToolArguments } from '@src/shared/claude/claude-cli'
-import { sessionToolsFor, sessionToolsWith, startTools, wakeSessionTools } from '@src/main/sessions/start-tools'
+import { sessionToolsFor, startTools, wakeSessionTools } from '@src/main/sessions/start-tools'
 import { sid } from '@tests/fakes/session-id'
 
 type Provider = ImplOf<'session-tools', 'main'>
@@ -99,12 +99,5 @@ describe('session-tools beim Start (erweiterungen/32)', () => {
     expect(first.wake).toHaveBeenCalledWith({ sessionId: session })
     expect(second.wake).toHaveBeenCalledWith({ sessionId: session })
     await expect(wakeSessionTools(undefined, session)).resolves.toBeUndefined()
-  })
-
-  it('sessionToolsWith stellt einen Anbieter vor die des Registers (Studio, bis es selbst anbietet)', () => {
-    const studio = probe('studio')
-    const other = probe('andere')
-    expect(sessionToolsWith(studio, registered(['b', other])).all('session-tools')).toEqual([studio, other])
-    expect(sessionToolsWith(studio, undefined).all('session-tools')).toEqual([studio])
   })
 })

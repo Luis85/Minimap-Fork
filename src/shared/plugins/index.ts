@@ -6,6 +6,7 @@
  */
 import { canvasPlugin } from './canvas'
 import { checkedPlugins, type Plugin } from './define'
+import { designStudioPlugin } from './design-studio'
 import { extensionDevelopmentPlugin } from './extension-development'
 import { gitPlugin } from './git'
 import { inboxPlugin } from './inbox'
@@ -18,7 +19,8 @@ export const corePlugins = checkedPlugins([
   inboxPlugin,
   canvasPlugin,
   worktreesPlugin,
-  extensionDevelopmentPlugin
+  extensionDevelopmentPlugin,
+  designStudioPlugin
 ] as const satisfies readonly Plugin[])
 
 export type CorePlugins = typeof corePlugins

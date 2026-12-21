@@ -14,5 +14,3 @@ interface GuestSources extends Omit<GuestParts, 'browserHost'> {
 
 export const createGuests = ({ parts, ...guests }: GuestSources) =>
   previewGuests({ ...guests, browserHost: (log, line) => parts.browserHost(log, line) })
-
-export type Guests = ReturnType<typeof createGuests>

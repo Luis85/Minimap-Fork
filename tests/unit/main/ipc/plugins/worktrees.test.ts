@@ -41,7 +41,8 @@ describe('Haupt-Teil der Worktrees (erweiterungen/08)', () => {
       'inbox',
       'canvas',
       'worktrees',
-      'extension-development'
+      'extension-development',
+      'design-studio'
     ])
   })
 

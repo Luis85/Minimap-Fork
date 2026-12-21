@@ -392,5 +392,14 @@
       "tests/unit/renderer/src/components/extensions/ExtensionDevelopmentSection.test.ts",
       "tests/web/plugins/extension-development.ts"
     ]
+  },
+  "design-studio": {
+    "files": [
+      "src/shared/plugins/design-studio/**",
+      "src/main/ipc/plugins/design-studio/**",
+      "src/renderer/src/plugins/design-studio/**",
+      "tests/unit/shared/plugins/design-studio.test.ts",
+      "tests/unit/main/ipc/plugins/design-studio.test.ts"
+    ]
   }
 }

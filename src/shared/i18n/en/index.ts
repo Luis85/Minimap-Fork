@@ -36,7 +36,6 @@ import { extensions } from './extensions'
 import { sessionFilters } from './session-filters'
 import { sidebar } from './sidebar'
 import { start } from './start'
-import { studio } from './studio'
 import { studioAssistants } from './studio-assistants'
 import { status } from './status'
 import { workflow } from './workflow'
@@ -108,7 +107,6 @@ export const en: Messages = {
   settingsPage,
   extensions,
   sessionFilters,
-  studio,
   search,
   keyOverview,
   environmentFile,

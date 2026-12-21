@@ -14,6 +14,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       sessionIdOf: () => undefined,
       pty: {},
       preview: { studio: {} },
+      // Die Gäste des Kerns (erweiterungen/30); das Studio meldet sich erst beim Start an (36).
+      guests: { studio: {} },
       // Die Inbox baut ihre Dienste beim Start (erweiterungen/08): ihr Journal antwortet nicht.
       ports: { inboxJournal: () => async () => ({ reason: 'unavailable' }) },
       agentProvider: {},

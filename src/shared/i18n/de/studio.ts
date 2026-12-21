@@ -11,6 +11,8 @@ import type { ApprovalEnd, ApproveReason, CHECK_OFF_REASONS, CheckScope } from '
 
 export const studio = {
   designSystems,
+  /** Name der Kern-Erweiterung in der Liste der Erweiterungen (erweiterungen/36). */
+  title: 'Design-Studio',
   heading: 'Prototypen',
   add: 'Prototyp hinzufügen',
   empty: 'Keine Prototypen',

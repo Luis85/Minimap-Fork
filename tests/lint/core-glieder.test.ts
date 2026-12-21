@@ -107,6 +107,56 @@ const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
       reason: 'Beim Beenden bleiben die Dateien der Grants (`app-not-running`); nur Abschalten heißt `switched-off`.'
     }
   ],
+  'design-studio': [
+    {
+      member: 'ports.captureStore',
+      reason:
+        'Ablage der Aufnahmen in den lokalen App-Daten (design-studio/14); die API v1 schreibt keine Dateien der App.'
+    },
+    {
+      member: 'ports.studioTool',
+      reason: 'Pipe und Dateien für `--mcp-config` des Werkzeugs `report_result`; außerhalb der Gurte von Q6.'
+    },
+    {
+      member: 'appData',
+      reason: 'Ablage, Zuordnungen und Grants des Studios; die API v1 hat nur eigene Einstellungen.'
+    },
+    {
+      member: 'appFiles',
+      reason: 'Ordner der App für Aufnahmen und Werkzeug; die API v1 schreibt keine Dateien der App.'
+    },
+    {
+      member: 'files',
+      reason: 'Prototypen, Notizen und Übergaben im Ordner mit Schreibregeln; `api.files` liest nur Text.'
+    },
+    { member: 'watcher', reason: 'Dateiwächter des Kerns für Prototypen und Notizen; `api.files.poll` reicht nicht.' },
+    { member: 'registry', reason: 'Ordner und Seite des Fensters je Anfrage; die API v1 kennt keine Fenster.' },
+    { member: 'log', reason: 'Protokoll der App mit Fehlerobjekt; `api.logger` nimmt nur Text.' },
+    {
+      member: 'list',
+      reason: 'Sessions des Ordners für Zuordnung und Übergabe; die API v1 liest keine Sessions des Kerns.'
+    },
+    { member: 'terminals', reason: 'Übergabe an eine laufende Session im Terminal; PTY schließt Q21 aus.' },
+    { member: 'platform', reason: 'Pfadregeln der Plattform; Innenleben des Kerns.' },
+    {
+      member: 'cli',
+      reason: 'PID einer Session aus `claude agents` für das Werkzeug; Provider-Port schließt Q21 aus.'
+    },
+    {
+      member: 'scopes',
+      reason: 'Bereich je Fenster: Prüftab-Freigaben enden mit dem Fenster (S10); die API v1 kennt keine Fenster.'
+    },
+    {
+      member: 'system',
+      reason: 'Ordnerdialog des Systems für Designsysteme; die API v1 hat keine Dialoge des Systems.'
+    },
+    {
+      member: 'guests',
+      reason:
+        'Die Gäste des Kerns (erweiterungen/30): Anmeldung der Quellen, Studio-Tabs und Prüftab; Innenleben des Kerns.'
+    },
+    { member: 'localTools', reason: 'Das Werkzeug im Prozess für Ollama (G12), solange das Studio läuft.' }
+  ],
   inbox: [
     {
       member: 'ports.systemNotice',

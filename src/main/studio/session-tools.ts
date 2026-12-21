@@ -2,8 +2,7 @@
  * Das Studio-Werkzeug als Anbieter von `session-tools` (erweiterungen/36, Entscheidung 4): Ein Start aus dem Studio
  * bekommt den Werkzeugsatz „studio“ (design-studio/24), jeder andere keinen. `bind` und `cancel` finden den offenen
  * Start an seiner Datei (`config`), `wake` gibt einer Session mit Werkzeug vor dem Fortsetzen ein neues Token.
- * Bis der Haupt-Teil der Erweiterung `design-studio` ihn anbietet, reicht der Zusammenbau ihn vor die Anbieter aus
- * dem Register (`sessionToolsWith` in `src/main/sessions/start-tools.ts`).
+ * Angeboten vom Haupt-Teil der Kern-Erweiterung `design-studio` (`src/main/ipc/plugins/design-studio/`).
  */
 import type { ImplOf } from '../../shared/capabilities'
 import { STUDIO_ALLOWED_TOOLS, STUDIO_TOOLS_SERVER } from '../../shared/studio/studio-tool'
