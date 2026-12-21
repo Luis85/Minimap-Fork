@@ -90,8 +90,8 @@ async function add(run: GitCall, root: AbsolutePath, user: string, main: string)
   if (!(await absent(parent)) && (await realpath(parent)) !== parent) return conflict
   if (!(await absent(path)) || dirname(path) !== parent) return conflict
   const tip = await hash(run, root, 'refs/heads/' + branch)
-  const args = tip ? [path, branch] : ['-b', branch, path, main]
-  const result = await run(root, ['-c', 'submodule.recurse=false', 'worktree', 'add', '--no-track', '--lock', ...args])
+  const args = tip ? [path, branch] : ['--no-track', '-b', branch, path, main]
+  const result = await run(root, ['-c', 'submodule.recurse=false', 'worktree', 'add', '--lock', ...args])
   if (result === undefined) return failure
   return (await linked(run, root, branch)) ?? failure
 }
