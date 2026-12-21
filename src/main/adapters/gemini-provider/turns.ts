@@ -225,7 +225,8 @@ export function geminiTurns(deps: GeminiTurnsDeps): AgentTurns {
       }
       const prompt = composeTurnPrompt(input.prompt, promptText('turn.decision'), 'argument')
       if ('reason' in prompt) {
-        yield { kind: 'failure', reason: 'invalid-input' }
+        // Über der Grenze des Turns `too-large` (P6), wie bei Claude; jeder andere Grund ist ungültige Eingabe.
+        yield { kind: 'failure', reason: prompt.reason === 'too-large' ? 'too-large' : 'invalid-input' }
         return
       }
       const values = antigravityTurnValues(input, now())

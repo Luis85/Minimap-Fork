@@ -51,12 +51,16 @@ async function* stream(
   })
 }
 
-/** Die geprüfte Eingabe und der Text für stdin aus dem Prompt-Modul (cli-aufrufe/17); `undefined` heißt ungültig. */
+/**
+ * Die geprüfte Eingabe und der Text für stdin aus dem Prompt-Modul (cli-aufrufe/17); sonst der Grund: `too-large` über
+ * der Grenze des Turns (P6), jeder andere als `invalid-input`.
+ */
 function checkedTurn(candidate: TurnInput, promptText: PromptText) {
   const read = v.safeParse(turnInputSchema, candidate)
-  if (!read.success || !v.is(v.pipe(v.string(), v.uuid()), candidate.session?.id)) return undefined
+  if (!read.success || !v.is(v.pipe(v.string(), v.uuid()), candidate.session?.id)) return 'invalid-input' as const
   const composed = composeTurnPrompt(read.output.prompt, promptText('turn.decision'), 'stdin-text')
-  return 'reason' in composed ? undefined : { input: read.output, composed }
+  if ('reason' in composed) return composed.reason === 'too-large' ? composed.reason : ('invalid-input' as const)
+  return { input: read.output, composed }
 }
 
 /** `promptText`: die Texte des Katalogs in der Sprache der App (cli-aufrufe/17); ohne ihn die englischen Vorgaben. */
@@ -68,8 +72,8 @@ export function claudeTurns(
   return {
     async *startTurn(candidate, signal) {
       const checked = checkedTurn(candidate, promptText)
-      if (!checked) {
-        yield { kind: 'failure', reason: 'invalid-input' }
+      if (typeof checked === 'string') {
+        yield { kind: 'failure', reason: checked }
         return
       }
       const { input, composed } = checked

@@ -150,6 +150,15 @@ describe('Claude-Turn mit Ersatz-CLI', () => {
     expect(print).not.toHaveBeenCalled()
   })
 
+  it('lehnt einen Prompt über der Grenze des Turns mit too-large ab, vor jedem CLI-Aufruf (P6)', async () => {
+    const print = vi.fn(fakePrint)
+    const adapter = claudeTurns(cliCallsOver(print), policy)
+    expect(await events({ prompt: 'x'.repeat(64 * 1024) }, undefined, adapter)).toEqual([
+      { kind: 'failure', reason: 'too-large' }
+    ])
+    expect(print).not.toHaveBeenCalled()
+  })
+
   it('unterscheidet fehlenden Verlauf beim Fortsetzen von einem unbekannten Fehler', async () => {
     expect((await events({ prompt: 'FEHLENDER_VERLAUF', session: { kind: 'resume', id: sessionId } })).at(-1)).toEqual({
       kind: 'failure',

@@ -29,36 +29,38 @@ describe('composeTurnPrompt', () => {
   })
 })
 
-/** Der Test aus cli-aufrufe/13 (vorher `formatTurnPrompt`), unverändert über den Schutzsatz. */
-describe('Agenten-Turn kürzt an Zeichengrenzen (cli-aufrufe/13)', () => {
-  const formatTurnPrompt = (prompt: string): string => {
-    const composed = composeTurnPrompt(prompt, defaultPromptText('turn.decision'), 'stdin-text')
-    if ('reason' in composed) throw new Error(composed.reason)
-    return composed.value
-  }
+/**
+ * Überlänge (Entscheidung P6): Der Agenten-Turn lehnt sie mit `too-large` ab, statt zu kürzen, wie jeder andere
+ * Anbieter. Gemessen wird der ganze Text mit Entscheidung, in UTF-8-Bytes, nach dem Entfernen der Steuerzeichen.
+ */
+describe('Agenten-Turn lehnt Überlänge ab', () => {
+  const decision = defaultPromptText('turn.decision')
+  const room = MAX - Buffer.byteLength(decision + '\n\n', 'utf8')
 
-  it('lässt einen kurzen Prompt unverändert hinter dem Kontext', () => {
-    const out = formatTurnPrompt('Auftrag')
-    expect(out.startsWith('Return a structured decision')).toBe(true)
-    expect(out.endsWith('\n\nAuftrag')).toBe(true)
+  it('lässt einen kurzen Prompt unverändert hinter der Entscheidung', () => {
+    const composed = composeTurnPrompt('Auftrag', decision, 'stdin-text')
+    expect(composed).toMatchObject({ value: decision + '\n\nAuftrag' })
   })
 
-  it.each(['ü', '😀', '€'])('kürzt an einer Zeichengrenze, wenn %s die Grenze trifft', (char) => {
-    for (let pad = 0; pad < 4; pad += 1) {
-      const prompt = 'a'.repeat(pad) + char.repeat(MAX) + 'ENDE: Auftrag'
-      const out = formatTurnPrompt(prompt)
-      expect(out).not.toContain('\uFFFD')
-      expect(Buffer.byteLength(out, 'utf8')).toBeLessThanOrEqual(MAX)
-      expect(out.startsWith('Return a structured decision')).toBe(true)
-      expect(out.endsWith('ENDE: Auftrag')).toBe(true)
-      expect(out).toContain('\n[…]\n')
-    }
+  it.each(['ü', '😀', '€'])('nimmt einen Prompt genau an der Grenze ungekürzt, auch mit %s', (char) => {
+    const size = Buffer.byteLength(char, 'utf8')
+    const prompt = 'a'.repeat(room % size) + char.repeat(Math.floor(room / size))
+    const composed = composeTurnPrompt(prompt, decision, 'stdin-text')
+    expect(composed).toMatchObject({ value: decision + '\n\n' + prompt })
+    if (!('reason' in composed)) expect(Buffer.byteLength(composed.value, 'utf8')).toBe(MAX)
   })
 
-  it('hält Kopf, Marke und Ende unter der Grenze in Bytes', () => {
-    const out = formatTurnPrompt('x'.repeat(3 * MAX) + 'SCHLUSS')
-    expect(Buffer.byteLength(out, 'utf8')).toBeLessThanOrEqual(MAX)
-    expect(out.endsWith('SCHLUSS')).toBe(true)
-    expect(out).toContain('\n[…]\n')
+  it.each(['stdin-text', 'argument'] as const)('lehnt ein Byte über der Grenze mit too-large ab (%s)', (kind) => {
+    expect(composeTurnPrompt('x'.repeat(room + 1), decision, kind)).toEqual({ reason: 'too-large' })
+    expect(composeTurnPrompt('x'.repeat(3 * MAX) + 'SCHLUSS', decision, kind)).toEqual({ reason: 'too-large' })
+  })
+
+  it('misst nach dem Entfernen der Steuerzeichen', () => {
+    const composed = composeTurnPrompt('x'.repeat(room) + '\0\u0085', decision, 'stdin-text')
+    expect(composed).toMatchObject({ value: decision + '\n\n' + 'x'.repeat(room) })
+  })
+
+  it('die Grenze gilt für die Entscheidung mit: eine längere Entscheidung lässt weniger Platz', () => {
+    expect(composeTurnPrompt('x'.repeat(room), decision + '!', 'stdin-text')).toEqual({ reason: 'too-large' })
   })
 })

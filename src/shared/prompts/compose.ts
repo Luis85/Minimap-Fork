@@ -45,14 +45,18 @@ export const DECISION_JSON = JSON.stringify({
   additionalProperties: false
 })
 
+/** Grenze des Agenten-Turns in UTF-8-Bytes, für Entscheidung und Prompt zusammen; die Inbox richtet ihre Budgets danach. */
+export const TURN_LIMIT_BYTES = 64 * 1024
+
 /**
- * Der Agenten-Turn (Claude auf stdin, Antigravity als `--print=`): 64 KiB in Bytes, Überlauf gekürzt mit Kopf, Marke
- * und Ende. Steuerzeichen außer `\n` und `\t` werden entfernt, nicht abgelehnt: Bisher ging jeder Turn durch, und als
+ * Der Agenten-Turn (Claude auf stdin, Antigravity als `--print=`): Überlänge lehnt er mit `too-large` ab, statt zu
+ * kürzen, wie jeder andere Anbieter (Entscheidung P6); kürzen darf nur ein Aufrufer, der weiß, was wegfallen kann (die
+ * Inbox je Abschnitt). Steuerzeichen außer `\n` und `\t` werden entfernt, nicht abgelehnt (`USER_TEXT`, P5): Als
  * Argument von `agy` wäre ein NUL ein Fehler beim Start.
  */
-const TURN_RULES: GuardRules = { limit: 64 * 1024, unit: 'bytes', overflow: 'clip', ...USER_TEXT }
+const TURN_RULES: GuardRules = { limit: TURN_LIMIT_BYTES, unit: 'bytes', overflow: 'refuse', ...USER_TEXT }
 
-/** Entscheidung (`turn.decision`) vor dem Prompt; die Grenze gilt für beides, der Kopf mit der Entscheidung bleibt. */
+/** Entscheidung (`turn.decision`) vor dem Prompt; die Grenze gilt für beides. */
 export function composeTurnPrompt(
   prompt: string,
   decision: string,
