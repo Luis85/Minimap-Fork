@@ -149,7 +149,7 @@ describe('Kurztyp grilling: Entwurf im App-Rahmen', () => {
     const send = { action: 'send', version: 1, eventId: eid('klick-1'), answers: shown } as const
     const raw = ok(quickFrameSubmission(interaction, send, own))
     const answered = ok(submitResponse(interaction, raw.submission, T0)).interaction
-    expect(frameItemOf(answered).sent?.answers).toEqual([
+    expect(frameItemOf(answered)?.sent?.answers).toEqual([
       { stepId: 'audience', optionId: 'pilot' },
       { stepId: 'feedback', text: 'inbox' },
       { stepId: 'duration', optionId: 'week', comment: 'Bei Bedarf verlängern' }
