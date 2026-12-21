@@ -17,7 +17,7 @@ import { pathPlatformFor } from '../../shared/path-containment'
 import type { SystemHost } from '../host'
 import { guardPreviewFrames } from '../explorer'
 import { explorerParts } from './explorer-parts'
-import { createGit } from '../ipc/plugins/git/service'
+import { assembleGit } from '../ipc/plugins/git-assembly'
 import { createReviewBoard, wireReviews } from './wire-reviews'
 import { createLanguage } from '../i18n'
 import type { AppCommands } from '../ports/menu-host'
@@ -212,7 +212,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     { files, prProfile: profile.pullRequests, workflows: profile.workflows, workContexts, ports: parts.pluginPorts },
     () => git
   )
-  const gitService = createGit({
+  const gitService = assembleGit({
     protectRemoval,
     boardConfig,
     worktreeProfile: profile.worktrees,
@@ -227,7 +227,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     // Erst bei einer Anfrage gefragt; die Sessions entstehen gleich darunter.
     occupied: chats.nativeOccupancy(platform, () => sessions, terminals)
   })
-  const { git, internals: gitInternals } = own(gitService)
+  const { git } = own(gitService)
   // Ändern sich die Worktrees einer Umgebung, liest ihr Board neu und beobachtet deren Ticket-Ordner.
   own(git.worktrees.onViewsChanged((environmentPath) => board.watch.worktreesChanged(environmentPath)))
   // Sessions und ihre Aktionen; Terminals und Worktrees nehmen beide aus demselben Behälter.
@@ -284,7 +284,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
 
   if (headless && local) {
     const context = { shell, language, claudeStatus, boardConfig, files, log, scopeOf }
-    startHeadless(headless, local, context, { sessions, worktrees: gitInternals.worktrees, board, autopilot })
+    startHeadless(headless, local, context, { sessions, worktrees: gitService.headless, board, autopilot })
     return lifecycle
   }
   const historyGuard = chats.nativeHistoryGuard(nativeSessions, registry, dialog)
@@ -335,7 +335,6 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       commands: { run: (page, id) => appMenu?.run(page, id), recording: () => appMenu?.recording() ?? false },
       gitFiles,
       git,
-      gitInternals,
       worktrees: git.worktrees,
       files,
       watcher,
@@ -379,7 +378,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       contributions,
       ...studio
     }
-    own(routeAll(router, withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp), traces.ports))
+    const routes = withWorkflowActors(dependencies, setupShell, gitFiles, parts.workflowHttp)
+    own(routeAll(router, routes, traces.ports, gitService.main))
     hostProcess.start()
   }
 

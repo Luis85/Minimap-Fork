@@ -46,7 +46,6 @@ import { costRequestsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
 import { disposeAll } from '../../lifecycle'
 import { mainPlugins, type PluginPorts } from '../plugins'
-import type { GitInternals } from '../plugins/git/service'
 import type { PluginContributions } from '../plugins/contributions'
 import type { ExtensionTools } from '../plugins/extension-tools'
 import { pluginEventCatalog } from '../plugins/plugin-events'
@@ -145,8 +144,6 @@ export interface RouteDependencies extends ImportSources, ProfileRoutes {
   gitFiles: GitFiles
   /** Der eine Weg zu Git (Port `Git`, architecture/134), gebaut in der festen Erweiterung Git. */
   git: Git
-  /** Was nur der Haupt-Teil der Erweiterung Git bekommt: die rohen Ports und die Worktrees mit allem, was sie können. */
-  gitInternals: GitInternals
   /** Die Worktrees der Umgebungen (worktree-management/08), die Gruppe `worktrees` des Ports `Git`. */
   worktrees: Git['worktrees']
   files: EnvironmentFiles
@@ -242,7 +239,12 @@ function connectExtensionEvents(parts: RouteDependencies, accepted: (event: Core
 }
 
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
-export function routeAll(router: AppRouter, parts: RouteDependencies, traces: TracePorts): Disposable {
+export function routeAll(
+  router: AppRouter,
+  parts: RouteDependencies,
+  traces: TracePorts,
+  gitMain: Parameters<typeof mainPlugins>[1]
+): Disposable {
   const { platform, claudeStatus, data, pty, terminals, sessions } = parts
   const { files, watcher, registry, system, reviewProfile, appFiles, list, log, scopes } = parts
   const { scopeOf } = scopes
@@ -282,7 +284,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies, traces: Tr
   // Nachlesen wie eine Verbindung (architecture/124, 129); erst nach dem Zusammenbau gerufen, wenn der Katalog steht.
   const since = (cursor: EventId) => Promise.resolve().then(() => parts.eventJournal.since(cursor, accepted))
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
-  const plugins = switchMainPlugins(mainPlugins(traces), router, pluginParts, log, {
+  const plugins = switchMainPlugins(mainPlugins(traces, gitMain), router, pluginParts, log, {
     interceptors,
     contributions: parts.contributions,
     settings: parts.settings,

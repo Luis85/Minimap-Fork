@@ -5,6 +5,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { createTraceStore } from '@src/main/diagnostics/trace-store'
+import { testGitMain } from './test-git-main'
 import { mainPlugins } from '@src/main/ipc/plugins'
 import { mainPluginStarter } from '@src/main/ipc/plugins/define'
 import { inboxAgentDelivery, inboxMain, inboxNotice } from '@src/main/ipc/plugins/inbox'
@@ -43,7 +44,7 @@ function start() {
 
 describe('Haupt-Teil der Inbox (erweiterungen/08)', () => {
   it('steht in der Liste der Haupt-Teile', () => {
-    expect(mainPlugins(createTraceStore().ports).map(({ plugin }) => plugin.id)).toContain('inbox')
+    expect(mainPlugins(createTraceStore().ports, testGitMain()).map(({ plugin }) => plugin.id)).toContain('inbox')
   })
 
   it('meldet jeden Kanal seiner fünf Vertragsbereiche genau einmal an', () => {

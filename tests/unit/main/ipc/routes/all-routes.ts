@@ -1,3 +1,4 @@
+import { testGitMain } from '../plugins/test-git-main'
 import { createTraceStore } from '@src/main/diagnostics/trace-store'
 import { jsonProfile } from '@src/main/adapters/app-data/profile'
 import { memoryAppData } from '@tests/fakes/app-data'
@@ -46,8 +47,6 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       windows: {},
       // Git (`git.*`, architecture/131) und die Erweiterung Worktrees (architecture/127) hören beim Start auf die Listen der Wächter.
       worktrees: { onViewsChanged: () => ({ dispose() {} }) },
-      // Das Innenleben der Erweiterung Git aus ihrer Zusammenbau-Datei (architecture/134), dieselben Platzhalter.
-      gitInternals: { worktrees: { onViewsChanged: () => ({ dispose() {} }) } },
       files: {},
       scopes: createConnectionScopes(() => {}),
       system: {},
@@ -60,7 +59,7 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       settings: { get: () => [], onSet: () => () => {} },
       ...parts
     } as unknown as RouteDependencies
-    const routes = routeAll(router, dependencies, createTraceStore().ports)
+    const routes = routeAll(router, dependencies, createTraceStore().ports, testGitMain())
     onTestFinished(() => routes.dispose())
   })
 }

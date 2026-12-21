@@ -27,8 +27,6 @@ import { followLinkedCheckouts } from './worktree-checkouts'
 
 /** Was der Teil aus dem Zusammenbau braucht; `routeAll` prüft beim Übersetzen, dass es da ist. */
 interface GitParts {
-  /** Die rohen Ports und die Worktrees aus dem Zusammenbau des Ports `Git` (`./service.ts`, architecture/134). */
-  gitInternals: GitInternals
   pty: GitBarRouteParts['pty']
   platform: GitBarRouteParts['platform'] & Pick<HostPlatform, 'id'>
   registry: GitBarRouteParts['registry'] & Parameters<typeof routeGit>[3]
@@ -46,48 +44,50 @@ interface GitParts {
   worktreeHolds: WorktreeHoldChecks
 }
 
-export const gitMain = defineMainPlugin(gitPlugin, {
-  // Die Wächter von Branch und Checkout je Fenster: einmal je Start, sie enden mit der Erweiterung. Was sie und der
-  // Beobachter der Worktrees sehen, meldet sie als `git.*` (architecture/131).
-  provides: (parts: GitParts, _used, scope) => {
-    const events = scope.own(createGitEvents(scope))
-    scope.own(followLinkedCheckouts(parts.gitInternals.worktrees, parts.gitInternals.files, events))
-    const checkouts = scope.own(createCheckoutWatch(events))
-    return { checkouts, branches: scope.own(createBranchWatch(checkouts)) }
-  },
-  routes: (router, parts, { provided }) => {
-    const { files: gitFiles, cli: gitCli, worktrees, setupApprovals } = parts.gitInternals
-    const { registry, system } = parts
-    const { scopeOf } = parts.scopes
-    const pathPlatform = pathPlatformFor(parts.platform.id)
-    const { gitActions, gitBar } = routeGitBarAreas(router, {
-      authorize: gitWriterAuthorization(parts.nativeSessions, system.dialog, gitCli),
-      gitCli,
-      gitFiles,
-      pty: parts.pty,
-      platform: parts.platform,
-      pathPlatform,
-      registry,
-      scopeOf,
-      checkouts: provided.checkouts,
-      sessions: parts.list
-    })
-    return {
-      git: routeGit(router, gitFiles, gitCli, registry, scopeOf, provided.branches, provided.checkouts, {
-        reviewProfile: parts.reviewProfile,
-        worktrees,
-        platform: pathPlatform,
-        shell: system.shell,
-        sessions: parts.list,
-        terminals: parts.terminals,
-        stop: parts.sessions.stop,
-        holds: parts.worktreeHolds,
-        approvals: setupApprovals,
-        setupAllowed: parts.setupAllowed,
-        previews: parts.previews
-      }),
-      gitActions,
-      gitBar
+export function bindGit(internals: GitInternals) {
+  return defineMainPlugin(gitPlugin, {
+    // Die Wächter von Branch und Checkout je Fenster: einmal je Start, sie enden mit der Erweiterung. Was sie und der
+    // Beobachter der Worktrees sehen, meldet sie als `git.*` (architecture/131).
+    provides: (parts: GitParts, _used, scope) => {
+      const events = scope.own(createGitEvents(scope))
+      scope.own(followLinkedCheckouts(internals.worktrees, internals.files, events))
+      const checkouts = scope.own(createCheckoutWatch(events))
+      return { checkouts, branches: scope.own(createBranchWatch(checkouts)) }
+    },
+    routes: (router, parts, { provided }) => {
+      const { files: gitFiles, cli: gitCli, worktrees, setupApprovals } = internals
+      const { registry, system } = parts
+      const { scopeOf } = parts.scopes
+      const pathPlatform = pathPlatformFor(parts.platform.id)
+      const { gitActions, gitBar } = routeGitBarAreas(router, {
+        authorize: gitWriterAuthorization(parts.nativeSessions, system.dialog, gitCli),
+        gitCli,
+        gitFiles,
+        pty: parts.pty,
+        platform: parts.platform,
+        pathPlatform,
+        registry,
+        scopeOf,
+        checkouts: provided.checkouts,
+        sessions: parts.list
+      })
+      return {
+        git: routeGit(router, gitFiles, gitCli, registry, scopeOf, provided.branches, provided.checkouts, {
+          reviewProfile: parts.reviewProfile,
+          worktrees,
+          platform: pathPlatform,
+          shell: system.shell,
+          sessions: parts.list,
+          terminals: parts.terminals,
+          stop: parts.sessions.stop,
+          holds: parts.worktreeHolds,
+          approvals: setupApprovals,
+          setupAllowed: parts.setupAllowed,
+          previews: parts.previews
+        }),
+        gitActions,
+        gitBar
+      }
     }
-  }
-})
+  })
+}

@@ -6,6 +6,7 @@ import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineMainPlugin } from '@src/main/ipc/plugins/define'
 import { definePlugin } from '@src/shared/plugins/define'
+import { testGitMain } from './test-git-main'
 import { mainPlugins } from '@src/main/ipc/plugins'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
 import { systemMonitorMain } from '@src/main/ipc/plugins/system-monitor'
@@ -68,7 +69,9 @@ function setUp() {
 
 describe('Haupt-Teil des Systemmonitors (erweiterungen/04)', () => {
   it('steht in der Liste der Haupt-Teile', () => {
-    expect(mainPlugins(createTraceStore().ports).map(({ plugin }) => plugin.id)).toContain('system-monitor')
+    expect(mainPlugins(createTraceStore().ports, testGitMain()).map(({ plugin }) => plugin.id)).toContain(
+      'system-monitor'
+    )
   })
 
   it('nur der Systemmonitor erhält seinen Diagnosezugang, auch nach erneutem Start', () => {

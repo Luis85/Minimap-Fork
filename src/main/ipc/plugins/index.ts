@@ -7,14 +7,14 @@ import type { TracePorts } from '../../diagnostics'
 import type { CorePlugins } from '../../../shared/plugins'
 import { canvasMain } from './canvas'
 import type { MainPartsOf, PortsOf } from './define'
-import { gitMain } from './git'
+import type { bindGit } from './git'
 import { inboxMain } from './inbox'
 import { systemMonitorMain } from './system-monitor'
 import { pullRequestsMain } from './pull-requests'
 import { worktreesMain } from './worktrees'
 
 /** Nur der zugehörige Haupt-Teil erhält seine Diagnosefabrik. Die gemeinsamen Ports enthalten sie nie. */
-export function mainPlugins(traces: TracePorts) {
+export function mainPlugins(traces: TracePorts, gitMain: ReturnType<typeof bindGit>) {
   return [
     gitMain,
     systemMonitorMain(traces.openMonitor),
