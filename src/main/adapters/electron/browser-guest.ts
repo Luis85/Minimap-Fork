@@ -232,6 +232,7 @@ export function createGuest(options: GuestOptions): Guest {
     options.emit({ kind: 'escape', tabId })
   })
   contents.on('destroyed', () => {
+    unplace()
     if (ended) return
     ended = true
     gate.abort('gone')
@@ -240,6 +241,17 @@ export function createGuest(options: GuestOptions): Guest {
   attachDebugger()
 
   const settle = (start: () => void) => settleNavigation(contents, ref, blocks, start)
+
+  /** Nimmt den Container aus dem Fenster, auch wenn der Gast von selbst endet: Kein leerer Container bleibt stehen. */
+  function unplace(): void {
+    try {
+      const window = options.windowOf(owner)
+      if (placed && window) window.contentView.removeChildView(box)
+    } catch {
+      // Das Fenster endet gerade: Der Gast wird trotzdem geschlossen.
+    }
+    placed = false
+  }
 
   function apply(): void {
     const window = options.windowOf(owner)
@@ -420,13 +432,7 @@ export function createGuest(options: GuestOptions): Guest {
     } catch {
       // Schon gelöst: weiter mit dem Abbau.
     }
-    try {
-      const window = options.windowOf(owner)
-      if (placed && window) window.contentView.removeChildView(box)
-    } catch {
-      // Das Fenster endet gerade: Der Gast wird trotzdem geschlossen.
-    }
-    placed = false
+    unplace()
     await new Promise<void>((resolve) => {
       const timer = setTimeout(resolve, DESTROY_LIMIT_MS)
       contents.once('destroyed', () => {

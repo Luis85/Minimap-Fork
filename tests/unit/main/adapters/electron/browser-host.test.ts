@@ -346,4 +346,15 @@ describe('View-Adapter: Esc und Schließen', () => {
     expect(electron.sessions.get('studio:1:http://localhost:5173')!.clearStorageData).toHaveBeenCalledOnce()
     expect(await host.freeze('t1')).toEqual({ reason: 'gone' })
   })
+
+  it('nimmt den Container aus dem Fenster, wenn der gezeigte Gast von selbst endet', async () => {
+    const { host, open, view, window } = setup()
+    await open()
+    host.place('t1', shown(1))
+    const box = boxOf(view())
+    expect(window.contentView.addChildView).toHaveBeenCalledWith(box)
+    view().webContents.destroyed = true
+    view().webContents.emit('destroyed')
+    expect(window.contentView.removeChildView).toHaveBeenCalledWith(box)
+  })
 })
