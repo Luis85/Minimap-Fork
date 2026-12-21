@@ -4,7 +4,8 @@ import type { InteractionQuizPoolMessages } from '../de/interaction-quiz-pool'
 export const interactionQuizPool: InteractionQuizPoolMessages = {
   objectives: 'Learning goals',
   difficulty: { basic: 'Basics', intermediate: 'Intermediate', advanced: 'Advanced' },
-  drawn: (draw: number, groups: number) => `${draw} of ${groups} tasks per attempt`,
+  drawn: (draw: number, groups: number, tasks: number) =>
+    groups === tasks ? `${draw} of ${groups} tasks per attempt` : `${draw} of ${groups} task groups per attempt`,
   timeLimit: (minutes: number) => `Time limit ${minutes} min`,
   timeLeft: (minutes: number) => (minutes <= 1 ? 'Less than 1 min left' : `${minutes} min left`),
   timeUp: 'Time is up',

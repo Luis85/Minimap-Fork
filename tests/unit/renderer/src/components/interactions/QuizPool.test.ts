@@ -33,10 +33,17 @@ describe('Start mit Pool', () => {
   it('nennt Lernziele, gezogene Aufgaben und im Selbsttest die Zeitgrenze', async () => {
     const { wrapper } = mountWithApp(QuizStart, { props: { frame } })
     expect(wrapper.get('[data-test="quiz-objectives"]').text()).toBe('Zustellung')
-    expect(wrapper.get('[data-test="quiz-pool"]').text()).toBe('2 von 3 Aufgaben je Versuch')
+    // 3 Gruppen mit zusammen 4 Aufgaben: Gezogen werden Gruppen, und so heißen sie auch.
+    expect(wrapper.get('[data-test="quiz-pool"]').text()).toBe('2 von 3 Aufgabengruppen je Versuch')
     expect(wrapper.find('[data-test="quiz-time-limit"]').exists()).toBe(false)
     await wrapper.findAll('input[type="radio"]')[1]!.setValue(true)
     expect(wrapper.get('[data-test="quiz-time-limit"]').text()).toBe('Zeitgrenze 10 Min.')
+  })
+
+  it('nennt Aufgaben, wenn jede Gruppe eine Aufgabe ist', () => {
+    const single = { ...frame, pool: { draw: 2, groups: 3, tasks: 3 } }
+    const { wrapper } = mountWithApp(QuizStart, { props: { frame: single } })
+    expect(wrapper.get('[data-test="quiz-pool"]').text()).toBe('2 von 3 Aufgaben je Versuch')
   })
 })
 
