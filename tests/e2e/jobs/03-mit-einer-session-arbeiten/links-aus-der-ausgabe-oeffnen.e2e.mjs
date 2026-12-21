@@ -8,7 +8,15 @@ import { removeDecisions, storedQuestion, writeDecisions } from '../../support/d
 import { preview, readmeShot, expectFirstFrame, sidebarTab } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { textCenter } from '../../support/terminal-text.mjs'
-import { useStartState, openTile, sessionId, sessionPane, sessionTitle, terminalInput } from './ausgangslage.mjs'
+import {
+  useStartState,
+  openTile,
+  received,
+  sessionId,
+  sessionPane,
+  sessionTitle,
+  terminalInput
+} from './ausgangslage.mjs'
 
 const question = () => byRole('alertdialog', 'Link öffnen?')
 // ohne Namen: Den Handzeiger über einem Dateilink setzt xterm als Klasse, ohne zugänglichen Namen.
@@ -50,6 +58,11 @@ async function clickAt(point) {
 const main = () => page().getByRole('main')
 const decisionsHeading = () => byRole('heading', 'Entscheidungen', main())
 const shownDecision = () => byRole('navigation', 'Fragen', main()).locator('[aria-current="true"]')
+/** Der Eintrag der gezeigten Frage mit ihrer Session. */
+const shownEntry = () =>
+  byRole('navigation', 'Fragen', main())
+    .getByRole('listitem')
+    .filter({ has: page().locator('[aria-current="true"]') })
 
 nordlicht(({ openProject, restartAndOpenProject }) => {
   test.describe('Mit einer Session arbeiten › Links aus der Ausgabe öffnen', () => {
@@ -175,16 +188,35 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
         await expect(byRole('button', 'Entscheidung Offen')).toBeVisible()
       })
 
+      await test.step('„Mein Entwurf“ tippen, ohne Enter: der Entwurf steht in der Eingabe der Session', async () => {
+        // Erst wenn die Ausgabe zu sehen ist, geht Getipptes als Tastatur durch.
+        await hover('Navigation vergleichen', () => exists(handPointer()))
+        await terminalInput().focus()
+        await keys('Mein Entwurf')
+        await expect.poll(() => received('verweis34')).toBe('Mein Entwurf')
+      })
+
       await test.step('„Navigation vergleichen“ (OSC 8) klicken: die Seite „Entscheidungen“ zeigt genau diese Frage', async () => {
         await clickAt(await hover('Navigation vergleichen', () => exists(handPointer())))
         await expect(decisionsHeading()).toBeVisible()
         await expect(shownDecision()).toHaveAttribute('data-interaction', 'navigation')
       })
 
-      await test.step('„Zur Session“: zurück im Terminal derselben Session', async () => {
+      // agent-driven-interactions/46: Teilnehmer, ID, Version und Entwurf bleiben, das Öffnen sendet nichts.
+      await test.step('Die Frage gehört dieser Session, in Version 1; das Öffnen sendete nichts', async () => {
+        await expect(byRole('button', `Zur Session ${sessionTitle}`, shownEntry())).toBeVisible()
+        await expect(find('Version 1', main())).toBeVisible()
+        expect(await received('verweis34')).toBe('Mein Entwurf')
+        expect(await external.calls()).toEqual([])
+      })
+
+      await test.step('„Zur Session“: zurück im Terminal derselben Session, der Entwurf geht weiter', async () => {
         await byRole('button', 'Zur Session', main()).click()
         await expect(decisionsHeading()).toHaveCount(0)
         await expect(sessionPane()).toBeVisible()
+        await terminalInput().focus()
+        await keys(' weiter')
+        await expect.poll(() => received('verweis34')).toBe('Mein Entwurf weiter')
       })
 
       await test.step('Den sichtbaren Verweis auf das Quiz klicken: die Seite zeigt das Quiz', async () => {
