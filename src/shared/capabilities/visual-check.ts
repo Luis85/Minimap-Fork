@@ -6,8 +6,7 @@
  */
 import * as v from 'valibot'
 import { tabIdSchema } from '../browser'
-import { prototypeId, resolvedSource } from '../contract/studio'
-import { checkTabStateSchema } from '../contract/studio-check'
+import { checkTabStateSchema, prototypeId, resolvedSource } from '../studio/visual-check-schemas'
 import { defineCapability, method } from './define'
 
 export const visualCheck = defineCapability({

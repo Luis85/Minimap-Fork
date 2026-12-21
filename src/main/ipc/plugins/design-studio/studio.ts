@@ -3,14 +3,14 @@
  * des Fensters (S8); geschrieben wird nur hier im Hauptprozess (S2). Nach
  * jedem Schreiben liest der Wächter des Fensters gleich neu.
  */
-import { sessionByAnyId } from '../../../shared/session'
-import { receivesStudioFeedback } from '../../../shared/studio/session-target'
-import type { AbsolutePath, SessionId } from '../../../shared/brands'
-import { studio, type ResolvedSource, type StudioWriteResult } from '../../../shared/contract/studio'
-import { readPrototypeText } from '../../../shared/studio/prototype-file'
-import { sourceUrl } from '../../../shared/studio/source'
-import type { StudioWriteReason } from '../../../shared/studio/model'
-import type { Refused } from '../../../shared/file-problem'
+import { sessionByAnyId } from '../../../../shared/session'
+import { receivesStudioFeedback } from '../../../../shared/studio/session-target'
+import type { AbsolutePath, SessionId } from '../../../../shared/brands'
+import { studio, type ResolvedSource, type StudioWriteResult } from '../../../../shared/contract/studio'
+import { readPrototypeText } from '../../../../shared/studio/prototype-file'
+import { sourceUrl } from '../../../../shared/studio/source'
+import type { StudioWriteReason } from '../../../../shared/studio/model'
+import type { Refused } from '../../../../shared/file-problem'
 import {
   changePrototype,
   createPrototype,
@@ -21,18 +21,18 @@ import {
   prototypeEntry,
   removePrototype,
   type AssignmentChanges
-} from '../../studio'
-import { ideaGuidanceHash } from '../../studio-assistants'
-import type { Sessions } from '../../sessions'
-import type { StudioProfile } from '../../ports/studio-profile'
-import type { Disposable } from '../../ports/disposable'
-import type { EnvironmentFiles } from '../../ports/environment-files'
-import type { FileWatcher } from '../../ports/file-watcher'
-import type { Logger } from '../../ports/logger'
-import type { WindowConnection } from '../../ports/connection'
-import type { WindowRegistry } from '../../ports/window-registry'
-import type { ScopeOf } from '../../page/connection-scope'
-import type { AppRouter } from '../sender'
+} from '../../../studio'
+import { ideaGuidanceHash } from '../../../studio-assistants'
+import type { Sessions } from '../../../sessions'
+import type { StudioProfile } from '../../../ports/studio-profile'
+import type { Disposable } from '../../../ports/disposable'
+import type { EnvironmentFiles } from '../../../ports/environment-files'
+import type { FileWatcher } from '../../../ports/file-watcher'
+import type { Logger } from '../../../ports/logger'
+import type { WindowConnection } from '../../../ports/connection'
+import type { WindowRegistry } from '../../../ports/window-registry'
+import type { ScopeOf } from '../../../page/connection-scope'
+import type { AppRouter } from '../../sender'
 
 interface StudioParts {
   files: EnvironmentFiles

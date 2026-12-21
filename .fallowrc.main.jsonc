@@ -128,7 +128,26 @@
       // Die feste Erweiterung Git (architecture/134): Ihr Haupt-Teil mit seiner Zusammenbau-Datei `service.ts` ist der
       // einzige Teil des Zusammenbaus, der `src/main/git` und die rohen Git-Ports kennt.
       { "name": "git-plugin", "patterns": ["src/main/ipc/plugins/git/**"] },
-      // Zusammenbau, IPC und der Einstieg src/main/index.ts: kennen jede Funktion über ihren Einstieg, außer Git.
+      // Der Haupt-Teil des Design-Studios (erweiterungen/36) mit seinen Routen: der einzige Teil des Zusammenbaus, der
+      // `src/main/studio` kennt. Die Liste `plugins/index.ts` bleibt im Zusammenbau.
+      { "name": "design-studio", "patterns": ["src/main/ipc/plugins/design-studio/**"] },
+      // Die Ideen der Assistenten lesen das Designsystem im Studio (`ideaDesignSystem`); bis die Assistenten eine
+      // Kern-Erweiterung mit `uses: ['design-studio']` sind (erweiterungen/31), eine eigene Zone statt `assembly`.
+      { "name": "ideation-routes", "patterns": ["src/main/ipc/routes/ideation.ts"] },
+      // Der Host der Haupt-Teile (ohne die Liste `index.ts`) und der Router (erweiterungen/36): Haupt-Teile wie das
+      // Studio nutzen ihn, ohne den Zusammenbau zu kennen.
+      {
+        "name": "plugin-host",
+        "patterns": [
+          "src/main/ipc/plugins/[!i]*.ts",
+          "src/main/ipc/sender.ts",
+          "src/main/ipc/router.ts",
+          "src/main/ipc/frame-server.ts",
+          "src/main/ipc/routes/window.ts"
+        ]
+      },
+      // Zusammenbau, IPC und der Einstieg src/main/index.ts: kennen jede Funktion über ihren Einstieg, außer Git und
+      // Studio.
       { "name": "assembly", "patterns": ["src/main/app/**", "src/main/ipc/**", "src/main/*.ts"] }
     ],
     "rules": [
@@ -228,10 +247,29 @@
           "page",
           "platform",
           "assembly",
+          "plugin-host",
           "git",
           "git-ports"
         ]
       },
+      // Der Host der Haupt-Teile kennt keine Erweiterung (Regel 2: `design-studio` steht nie hier).
+      { "from": "plugin-host", "allow": ["lifecycle", "page", "platform", "quit", "settings", "workflows"] },
+      // Das Studio: seine Logik, die Gäste der Chat-Vorschau, Sessions, Terminals und der Host der Teile.
+      {
+        "from": "design-studio",
+        "allow": [
+          "chat-preview",
+          "diagnostics",
+          "host",
+          "page",
+          "sessions",
+          "studio",
+          "studio-assistants",
+          "terminal",
+          "plugin-host"
+        ]
+      },
+      { "from": "ideation-routes", "allow": ["page", "studio", "studio-assistants", "terminal", "plugin-host"] },
       {
         "from": "assembly",
         "allow": [
@@ -257,7 +295,6 @@
           "sessions",
           "settings",
           "setup",
-          "studio",
           "studio-assistants",
           "system-monitor",
           "terminal",
@@ -268,6 +305,9 @@
           "pull-requests",
           "page",
           "git-plugin",
+          "design-studio",
+          "ideation-routes",
+          "plugin-host",
           "platform"
         ]
       }

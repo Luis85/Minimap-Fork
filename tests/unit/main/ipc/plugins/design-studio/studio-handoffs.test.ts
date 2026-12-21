@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import { routeStudioHandoffs } from '@src/main/ipc/routes/studio-handoffs'
+import { routeStudioHandoffs } from '@src/main/ipc/plugins/design-studio/studio-handoffs'
 import type { AppData, AppFile } from '@src/main/ports/app-data'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import { absolutePath, type AbsolutePath } from '@src/shared/brands'
@@ -15,7 +15,7 @@ import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
 import { routeHarness } from '@tests/support/route-harness'
 
-const fixtures = join(__dirname, '../../../../../fixtures/design-studio/studio')
+const fixtures = join(__dirname, '../../../../../../fixtures/design-studio/studio')
 const prototype = 'pr-01m9fh5nt0garhjtdh'
 const note = 'an-01m9j6fccr5vx1ywcy'
 const id = 'ho-01m9k10000000000aa'

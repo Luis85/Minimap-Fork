@@ -7,11 +7,11 @@ import type { GuestTabs } from '../../../chat-preview'
 import { createAssignmentChanges, type CheckApprovals, type HandoffsPending, type StudioTool } from '../../../studio'
 import type { Disposable } from '../../../ports/disposable'
 import type { AppRouter } from '../../sender'
-import { routeStudio } from '../../routes/studio'
-import { routeStudioNotes } from '../../routes/studio-notes'
-import { routeStudioHandoffs } from '../../routes/studio-handoffs'
-import { routeStudioCheck } from '../../routes/studio-check'
-import { routeStudioDesignSystems } from '../../routes/studio-design-systems'
+import { routeStudio } from './studio'
+import { routeStudioNotes } from './studio-notes'
+import { routeStudioHandoffs } from './studio-handoffs'
+import { routeStudioCheck } from './studio-check'
+import { routeStudioDesignSystems } from './studio-design-systems'
 
 type HandoffParts = Parameters<typeof routeStudioHandoffs>[1]
 

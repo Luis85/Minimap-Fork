@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
-import { routeStudioDesignSystems } from '@src/main/ipc/routes/studio-design-systems'
+import { routeStudioDesignSystems } from '@src/main/ipc/plugins/design-studio/studio-design-systems'
 import { deleteDesignSystem } from '@src/main/studio/design-systems-delete'
 import { readDesignSystems, writeTokens } from '@src/main/studio/design-systems-read'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
@@ -22,7 +22,7 @@ import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakePage } from '@tests/fakes/connection'
 import { routeHarness } from '@tests/support/route-harness'
 
-const fixtures = join(__dirname, '../../../../../fixtures/design-systems')
+const fixtures = join(__dirname, '../../../../../../fixtures/design-systems')
 const portal = 'ds-01m9ka00000000000a'
 const marketing = 'ds-01m9ka00000000000b'
 const linkedSystem = 'ds-01m9ka00000000000c'
