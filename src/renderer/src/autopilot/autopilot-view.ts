@@ -70,7 +70,7 @@ export function autopilotSummary(view: AutopilotState | undefined, columns: Colu
 /** Die Klasse der Farbe eines Ergebnisses (Q34): Fehler rot, *braucht dich* amber, *läuft* blau, sonst keine. */
 export function resultTone(result: RunOutcome): string | undefined {
   if (result === 'running') return 'status-running'
-  if (result === 'needs-you') return 'status-needs-you'
+  if (result === 'needs-you' || result === 'question-open') return 'status-needs-you'
   if (result === 'prepare-failed' || result === 'start-failed' || result === 'check-red') return 'status-failed'
   return undefined
 }
@@ -212,7 +212,8 @@ function stuckSince(view: AutopilotView, ticket: string): number | undefined {
 
 /** Das Wort ohne Fehlstart: *Check rot*, wenn der letzte Lauf so endete (Q41), sonst *hängengeblieben*. */
 function stuckResult(view: AutopilotView, ticket: string): RunOutcome {
-  return view.runs.findLast((run) => run.ticket === ticket)?.result === 'check-red' ? 'check-red' : 'stuck'
+  const result = view.runs.findLast((run) => run.ticket === ticket)?.result
+  return result === 'question-open' || result === 'check-red' ? result : 'stuck'
 }
 
 /** Die Ursache eines Fehlstarts als Wort (Q78): bei `worktree-failed` der Grund von Git, sonst `startCause`. */

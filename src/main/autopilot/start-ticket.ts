@@ -38,6 +38,7 @@ import { adoptsConfigPrompts, builtinTemplates } from '../../shared/workflow/bui
 import { intoWorktree, startingTicket, sameRevision, type SelectedTicket } from './start-files'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
+import { headlessNote } from '../../shared/workflow/builtin-templates'
 import { fillPrompt, sessionName } from '../../shared/workflow/prompt'
 import {
   mergeTemplates,
@@ -84,6 +85,7 @@ export interface UnattendedStartDependencies extends NewSessionDependencies, Tic
   templatesOf(environmentPath: AbsolutePath): Promise<TemplateLists>
   /** Der Zustand des Boards, für das Schreiben ins Ticket (`writeTicket`). */
   board: BoardWrite['state']
+  withoutWindow?: boolean
   language(): Language
   /**
    * Ein Fenster der Umgebung: Ihm ist die neue Session reserviert, bis es sie
@@ -199,7 +201,11 @@ async function planStart(
   const stage = sessionMove(ticket, config, templateTarget(template, config))
   if (staysInTrigger({ ticket, template, stage, config }, settings.trigger)) return early('no-move')
   const filled = fillPrompt(template.prompt, { kind: 'ticket', ticket, feature }, config, language)
-  const prompt = promptForWorktree(filled, { inWorktree: true, ticket: entry, language })
+  const prompt = promptForWorktree(deps.withoutWindow ? filled + '\n\n' + headlessNote(language) : filled, {
+    inWorktree: true,
+    ticket: entry,
+    language
+  })
   // Eine während der Vorbereitung gelöschte eigene Fassung nicht aus dem Hauptordner ersetzen.
   const needed = base === environmentPath ? [entry] : []
   if (spec !== undefined) needed.push(spec)

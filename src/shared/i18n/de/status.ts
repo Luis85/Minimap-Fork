@@ -36,6 +36,7 @@ export const status = {
   autopilotRun: {
     running: 'läuft',
     'in-review': 'in Prüfung',
+    'question-open': 'Frage offen',
     'check-red': 'Check rot',
     'needs-you': 'braucht dich',
     stuck: 'hängengeblieben',

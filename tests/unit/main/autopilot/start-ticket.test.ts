@@ -67,6 +67,13 @@ describe('Start ohne Klick (always-on-agents/03)', () => {
     expect(launch.prompt).not.toContain('{{')
   })
 
+  it('gibt ohne Fenster die feste Fragezeile auch in der englischen Vorlage mit', async () => {
+    const runClaude = vi.fn<ClaudeProcess['runClaude']>(started)
+    const { deps } = startDependencies(runClaude)
+    await startTicketUnattended({ ...deps, withoutWindow: true, language: () => 'en' }, environment, TICKET)
+    expect(launchOf(runClaude).prompt).toContain('**Frage:**')
+  })
+
   it('schreibt stage (Zielspalte) und sessions: in die Kopie im Worktree, der Hauptordner bleibt Byte für Byte', async () => {
     const before = await read(environment)
     const { deps } = startDependencies(vi.fn<ClaudeProcess['runClaude']>(started))

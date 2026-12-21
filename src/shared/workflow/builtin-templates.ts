@@ -35,7 +35,7 @@
  * ihre Erwähnung sonst vor den Skill (`@pfad /grilling`); diese Vorlagen
  * nennen sie darum mit `{{datei}}` hinter dem Skill.
  */
-import { CHECK_RED_LINE } from '../autopilot/check-red'
+import { CHECK_RED_LINE, QUESTION_LINE } from '../autopilot/check-red'
 import { messagesFor, type Language } from '../i18n'
 import { reviewColumn } from './board'
 import type { WorkflowConfig } from './model'
@@ -259,11 +259,22 @@ interface AutoParts {
   report: string
 }
 
+/** Auch eigene Vorlagen bekommen den Hinweis, wenn niemand im Fenster antworten kann (Q99). */
+export function headlessNote(language: Language) {
+  return language === 'de'
+    ? 'Du arbeitest ohne Fenster. Bei einer offenen Frage warte nicht. Schreibe im Ticket unter ## Comments eine neue Zeile mit ' +
+        QUESTION_LINE +
+        ' und der Frage. Committe und pushe, öffne oder ergänze den Draft-PR mit der Frage und beende den Lauf.'
+    : 'You are running without a window. If a question remains, do not wait. In the ticket under ## Comments write a new line starting with ' +
+        QUESTION_LINE +
+        ' (exactly these words) followed by the question. Commit and push, open or update the draft PR with the question and end the run.'
+}
+
 const autoParts: Record<Language, AutoParts> = {
   de: {
     task: '{{referenzen}}{{auftrag}}',
     unattended:
-      'Du arbeitest ohne mich: Der Autopilot hat dich in einem eigenen Worktree gestartet, den Minimap schon angelegt hat. Arbeite im aktuellen Ordner, lege keinen weiteren Worktree an und wechsle nicht den Branch. Statt zu fragen, gilt: Basis ist der aktuelle HEAD, das Ergebnis bleibt auf diesem Branch, kein Merge, kein Push. Frag nur bei echter Unklarheit.',
+      'Du arbeitest ohne mich: Der Autopilot hat dich in einem eigenen Worktree gestartet, den Minimap schon angelegt hat. Arbeite im aktuellen Ordner, lege keinen weiteren Worktree an und wechsle nicht den Branch. Statt zu fragen, gilt: Basis ist der aktuelle HEAD, das Ergebnis bleibt auf diesem Branch, kein Merge. Pushe zuerst den aktuellen Ticket-Branch zum Remote des Hauptordners, um das Ticket zu beanspruchen. Frag nur bei echter Unklarheit.',
     steps: [
       'Prüfe vor dem parallelen Bauen und vor den vollen Prüfungen freien Speicher und Kerne des Rechners und was andere Sessions schon laufen lassen, und lass nur so viele Subagents und schwere Läufe nebeneinander laufen, wie sie erlauben; ist es knapp, nimm weniger Subagents und führe die schweren Prüfungen nacheinander aus.',
       '',
@@ -277,12 +288,13 @@ const autoParts: Record<Language, AutoParts> = {
       '6. Abschließen: Führe die vollen Prüfungen erneut aus. Sind sie grün, schließe ab, wie der Auftrag oben sagt.'
     ],
     red: `Ist eine Prüfung am Ende rot, stelle das Ticket nicht weiter: Lass stage, wie es ist, und schreib unter „Comments“ ins Ticket eine Zeile, die mit \`${CHECK_RED_LINE}\` beginnt, darunter die Ausgabe der Prüfung.`,
-    report: 'Berichte über Ergebnis, Prüfungen und offene Entscheidungen. Ergänze Abweichungen unter „Comments“.'
+    report:
+      'Pushe zum Schluss die Änderungen und öffne oder ergänze einen Draft-PR in den ausgecheckten Branch des Hauptordners. Berichte über Ergebnis, Prüfungen und offene Entscheidungen. Ergänze Abweichungen unter „Comments“.'
   },
   en: {
     task: '{{references}}{{task}}',
     unattended:
-      'You are working without me: the Autopilot started you in a worktree of your own that Minimap already created. Work in the current folder; do not create another worktree and do not switch branches. Instead of asking, these answers apply: the base is the current HEAD, the result stays on this branch, no merge, no push. Ask only on real ambiguity.',
+      'You are working without me: the Autopilot started you in a worktree of your own that Minimap already created. Work in the current folder; do not create another worktree and do not switch branches. Instead of asking, these answers apply: the base is the current HEAD, the result stays on this branch, no merge. Push first to claim this ticket. Push the current ticket branch to the remote of the main folder. Ask only on real ambiguity.',
     steps: [
       "Before building in parallel and before the full checks, check the machine's free memory and cores and what other sessions already run, and run only as many subagents and heavy runs side by side as they allow; when resources are short, use fewer subagents and run the heavy checks one after another.",
       '',
@@ -296,7 +308,8 @@ const autoParts: Record<Language, AutoParts> = {
       '6. Finish: run the full checks again. If they are green, finish as the task above says.'
     ],
     red: `If a check is red at the end, do not move the ticket on: leave stage as it is and write under "Comments" in the ticket a line starting with \`${CHECK_RED_LINE}\` (exactly these words), followed by the output of the check.`,
-    report: 'Report the result, the checks you ran and open decisions. Add deviations under "Comments".'
+    report:
+      'Finally push the changes and open or update a draft PR targeting the branch checked out in the main folder. Report the result, the checks you ran and open decisions. Add deviations under "Comments".'
   }
 }
 

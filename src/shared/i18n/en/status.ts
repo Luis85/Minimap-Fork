@@ -29,6 +29,7 @@ export const status: StatusMessages = {
   autopilotRun: {
     running: 'running',
     'in-review': 'in review',
+    'question-open': 'question open',
     'check-red': 'check red',
     'needs-you': 'needs you',
     stuck: 'stuck',

@@ -45,6 +45,7 @@ export function unattendedStartOf({
   const pathPlatform = pathPlatformFor(platform.id)
   const unattended = createUnattendedStart({
     ...parts,
+    withoutWindow: !!local,
     workflowConfigOf: (environmentPath) => workflowConfigOf({ appData, files }, environmentPath),
     templatesOf: (environmentPath) => readTemplateLists(files, environmentPath, localTemplates({ appFiles })),
     language: processLanguage,
