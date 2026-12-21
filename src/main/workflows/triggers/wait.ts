@@ -5,7 +5,7 @@
  * Ereignis danach. Beim Öffnen der Umgebung einmal derselbe Vergleich, für `kind: 'event'` über `events.since`.
  */
 import * as v from 'valibot'
-import { eventIdSchema } from '../../../shared/brands'
+import { eventIdSchema, type EventId } from '../../../shared/brands'
 import type { CoreEvent } from '../../../shared/contract/events'
 import {
   waitSchema,
@@ -21,39 +21,54 @@ import type { createWorkflowRuns } from '../runs'
 import type { createDispatch } from '../monitor/dispatch'
 import type { WindowConnection } from '../../ports/connection'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
-import { after } from './events'
+import { matchesEvent } from './events'
+import { scanWait } from './wait-journal'
 
 /** Wann ein Warteknoten geprüft wird: von der Uhr, von einem Ereignis oder einmal beim Öffnen. */
 type WaitCheck = { kind: 'tick' } | { kind: 'open' } | { kind: 'event'; event: CoreEvent }
 
-type WaitSources = TriggerSources & { environment: string }
-
-/** Ob ein Ereignis nach dem Cursor `stamp` zum Warteknoten passt; ohne gültigen Cursor jedes passende. */
-function fits(sources: WaitSources, wait: WaitFor, stamp: string, event: CoreEvent) {
-  const cursor = v.safeParse(eventIdSchema, stamp)
-  return (
-    sources.accepts?.(event) !== false &&
-    after(event.id, cursor.success ? cursor.output : undefined) &&
-    wakes(event, wakesOf(wait, sources.environment))
-  )
+type WaitSources = TriggerSources & {
+  environment: string
+  all?: WorkflowRun[]
+  next?: Map<string, EventId>
+  previous?: Map<string, EventId>
+  owns?: () => boolean
 }
 
-/** Nachlesen für `kind: 'event'`: das erste passende Ereignis nach dem Cursor, höchstens eine Seite weit. */
-async function replayed(sources: WaitSources, wait: WaitFor, stamp: string) {
-  const cursor = v.safeParse(eventIdSchema, stamp)
-  if (!cursor.success || !sources.since) return false
-  const page = await sources.since(cursor.output)
-  return !('reason' in page) && page.events.some((event) => fits(sources, wait, stamp, event))
+async function eventReady(
+  sources: WaitSources,
+  wait: WaitFor,
+  stamp: string,
+  check: WaitCheck,
+  key: string,
+  all: WorkflowRun[]
+) {
+  const parsed = v.safeParse(eventIdSchema, stamp)
+  const cursor = parsed.success ? parsed.output : undefined
+  const matches = (event: CoreEvent) => matchesEvent(sources, sources.environment, wait, cursor, event, all)
+  if (check.kind === 'event') return matches(check.event) ? check.event : false
+  const start = sources.previous?.get(key) ?? (check.kind === 'open' ? cursor : undefined)
+  if (!start || !sources.since) return false
+  const result = await scanWait(start, sources.since, matches)
+  if ('match' in result) return result.match
+  if (result.reason === 'limit') sources.next?.set(key, result.cursor)
+  return false
 }
 
-async function ready(sources: WaitSources, wait: WaitFor, id: string, check: WaitCheck) {
+async function ready(
+  sources: WaitSources,
+  wait: WaitFor,
+  id: string,
+  check: WaitCheck,
+  key: string,
+  all: WorkflowRun[]
+) {
   const parsed = v.safeParse(marker, id)
   if (!parsed.success) return false
   if (wait.kind === 'timer') return check.kind === 'tick' && sources.now() >= parsed.output.due
-  if (check.kind === 'tick') return false
   const { stamp } = parsed.output
-  if (wait.kind === 'event')
-    return check.kind === 'event' ? fits(sources, wait, stamp, check.event) : replayed(sources, wait, stamp)
+  if (wait.kind === 'event') return eventReady(sources, wait, stamp, check, key, all)
+  if (check.kind === 'tick') return false
   if (check.kind === 'event' && !wakes(check.event, wakesOf(wait, sources.environment))) return false
   const current = await sources.read(wait)
   return current !== undefined && detects(wait.kind, stamp, current)
@@ -99,7 +114,11 @@ export async function resumeWaits(
     if (pending.status !== 'waiting' || !pending.questionId || !automaticQuestion(pending.questionId)) continue
     const node = run.definition.nodes.find((n) => n.id === pending.nodeId)
     const parsed = v.safeParse(waitSchema, node?.settings?.['wait'])
-    if (!parsed.success || !(await ready(sources, parsed.output, pending.questionId, check))) continue
+    if (!parsed.success) continue
+    const key = JSON.stringify([pending.runId, pending.invocationId, pending.revision, pending.questionId])
+    const match = await ready(sources, parsed.output, pending.questionId, check, key, sources.all ?? [run])
+    if (!match || sources.owns?.() === false) continue
+    if (typeof match !== 'boolean' && sources.accepts?.(match) === false) continue
     const { runId, revision, invocationId, questionId } = pending
     accept(
       runs.apply({ kind: 'answer', runId, revision, invocationId, questionId, answer: 'observed' }, last.sequence),

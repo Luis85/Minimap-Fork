@@ -1,3 +1,4 @@
+import { scanWait } from '@src/main/workflows/triggers/wait-journal'
 import { ownRun } from '@src/main/workflows/triggers/events'
 import { eventIdOf } from '@src/shared/brands'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
@@ -210,6 +211,78 @@ describe('Nachholen beim Öffnen der Umgebung', () => {
     expect(rows()[0]?.cursor).toBe(context.sink.events.at(-1)?.id)
     await context.deliver('ticket.moved', moved, reopened)
     await vi.waitFor(() => expect(context.list()).toHaveLength(1))
+  })
+})
+
+describe('Wartepunkt nach dem Öffnen', () => {
+  const signal = (index: number, run: string) => ({
+    id: eventIdOf('boot', index),
+    at: 1,
+    name: 'workflow.run-ended',
+    payload: { environment, run, outcome: 'completed' }
+  })
+
+  it('nimmt nur den lokalen Lauf auf der zweiten Seite und antwortet trotz Wiederholung einmal', async () => {
+    const context = harness(directory, { kind: 'manual' }, { kind: 'event', event: 'workflow.run-ended' })
+    const plan = await context.plan()
+    const { runId } = ok(await context.monitor.start({ plan, keys: plan.permissions.map((p) => p.key), values: {} }))
+    const state = () => context.list()[0]?.run.checkpoints.at(-1)?.state.status
+    await vi.waitFor(() => expect(state()).toBe('waiting'))
+    const foreign = signal(2, 'fremd')
+    const local = signal(3, runId)
+    await context.monitor.wake({ ...local, payload: { ...local.payload, environment: '/b' } })
+    await context.monitor.wake(foreign)
+    expect(state()).toBe('waiting')
+    const read = vi
+      .spyOn(context.journal, 'since')
+      .mockResolvedValueOnce({ events: [foreign], more: true })
+      .mockResolvedValueOnce({ events: [foreign, local, local], more: false })
+    const opened = context.fresh()
+    await opened.open()
+    expect(read).toHaveBeenCalledTimes(2)
+    expect(read).toHaveBeenLastCalledWith(foreign.id)
+    await vi.waitFor(() => expect(state()).toBe('completed'))
+    const count = context.list()[0]?.run.checkpoints.length
+    await opened.open()
+    await opened.wake(local)
+    expect(context.list()[0]?.run.checkpoints.length).toBe(count)
+  })
+
+  it('liefert für Ablauf und Stillstand einen Grund statt einer Antwort', async () => {
+    const cursor = eventIdOf('boot', 1)
+    await expect(
+      scanWait(
+        cursor,
+        async () => ({ reason: 'expired' }),
+        () => true
+      )
+    ).resolves.toEqual({ reason: 'expired' })
+    await expect(
+      scanWait(
+        cursor,
+        async () => ({ events: [signal(1, 'eigener')], more: true }),
+        () => true
+      )
+    ).resolves.toEqual({ reason: 'stalled' })
+  })
+
+  it('setzt nach dem Seitenlimit an der letzten geprüften Kennung fort', async () => {
+    const matches = signal(22, 'eigener')
+    let index = 1
+    const first = await scanWait(
+      eventIdOf('boot', 1),
+      async () => ({ events: [signal(++index, 'fremd')], more: true }),
+      () => false
+    )
+    if (!('cursor' in first)) throw Error('Fortsetzung fehlt')
+    expect(first).toEqual({ reason: 'limit', cursor: eventIdOf('boot', 21) })
+    await expect(
+      scanWait(
+        first.cursor,
+        async () => ({ events: [matches], more: false }),
+        () => true
+      )
+    ).resolves.toEqual({ match: matches })
   })
 })
 
