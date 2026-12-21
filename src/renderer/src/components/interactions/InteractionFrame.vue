@@ -23,6 +23,7 @@ import { useSessionsStore } from '../../stores/sessions'
 import LoadingNotice from '../ui/LoadingNotice.vue'
 import InteractionGrants from './InteractionGrants.vue'
 import InteractionFrameHead from './InteractionFrameHead.vue'
+import InteractionFramePreview from './InteractionFramePreview.vue'
 import InteractionRecheck from './InteractionRecheck.vue'
 import QuickBlock from './QuickBlock.vue'
 
@@ -86,6 +87,25 @@ const ariaKey = appShortcut.modifier === 'metaKey' ? 'Meta+Enter' : 'Control+Ent
 const locked = computed(() => busy.value || elsewhere.value)
 const canSend = computed(() => !locked.value && hasDraft(props.item))
 const canSendOwn = computed(() => !locked.value && Boolean(ownText.value.trim()))
+const surfaceLabel = computed(() =>
+  props.item.block ? t.value.interactions.block[props.item.block] : t.value.interactions.page
+)
+/** Ein Quiz übt lokal, solange es veröffentlicht ist (Ticket 28); jeder andere Baustein nur bei offener Frage. */
+const quickLocked = computed(
+  () => locked.value || !(open.value || (props.item.quiz && props.item.state === 'published'))
+)
+/** Warum kein Gast da ist: in einem anderen Fenster, beendet oder nicht verfügbar. */
+const unavailable = computed(() => {
+  const words = t.value.interactions
+  if (elsewhere.value) return words.elsewhere
+  if (props.item.guestEnded) return words.pageEnded[props.item.guestEnded]
+  return guestFailure.value?.message ?? words.pageUnavailable
+})
+const reopenLabel = computed(() => t.value.interactions[elsewhere.value ? 'reopen' : 'reload'])
+const problemWord = computed(() => problem.value && problemWordOf(problem.value, t.value.interactions))
+const technicalShown = computed(() => showTechnical.value && Boolean(technical.value))
+const writingOwn = computed(() => writing.value && open.value)
+const stopHere = computed(() => Boolean(tabId.value) && !elsewhere.value)
 
 useGuestBounds(
   surface,
@@ -168,64 +188,41 @@ function mainShortcut(event: KeyboardEvent): void {
   <section ref="frame" class="frame" :aria-labelledby="`frame-${item.interactionId}`" @keydown.enter="mainShortcut">
     <InteractionFrameHead ref="head" :item="item" :session="session" />
 
-    <div
-      ref="surface"
-      class="frame-surface"
-      :class="{ local }"
-      role="region"
-      :aria-label="item.block ? t.interactions.block[item.block] : t.interactions.page"
-    >
+    <div ref="surface" class="frame-surface" :class="{ local }" role="region" :aria-label="surfaceLabel">
       <div v-if="loading" class="surface-notice">
         <LoadingNotice :label="t.interactions.pageLoading" />
       </div>
-      <!-- Ein Quiz übt lokal, solange es veröffentlicht ist (Ticket 28); jeder andere Baustein nur bei offener Frage. -->
-      <QuickBlock
-        v-else-if="local && item.block"
-        :item="item"
-        :block="item.block"
-        :locked="locked || !(open || (item.quiz && item.state === 'published'))"
-      />
+      <QuickBlock v-else-if="local && item.block" :item="item" :block="item.block" :locked="quickLocked" />
       <div v-else-if="tabId === false" class="surface-notice">
-        <p class="notice">
-          {{
-            elsewhere
-              ? t.interactions.elsewhere
-              : item.guestEnded
-                ? t.interactions.pageEnded[item.guestEnded]
-                : (guestFailure?.message ?? t.interactions.pageUnavailable)
-          }}
-        </p>
+        <p class="notice">{{ unavailable }}</p>
         <button ref="reopenButton" type="button" class="button" data-test="reopen" @click="reopen()">
-          {{ elsewhere ? t.interactions.reopen : t.interactions.reload }}
+          {{ reopenLabel }}
         </button>
       </div>
     </div>
 
     <footer class="frame-foot">
       <InteractionGrants v-if="open" :item="item" :locked="locked" :guest="tabId" @decided="reopen(true)" />
-      <InteractionRecheck :item="item" :disabled="locked || busy" />
-      <!-- Ein Bericht, der nur informiert (Ticket 50), hat keine Antwort und darum keine Vorschau. -->
-      <div v-if="item.state !== 'published'" class="preview" :aria-label="t.interactions.preview" role="group">
-        <span class="preview-label" data-test="recipient">{{ recipient }}</span>
-        <span class="preview-value" :data-test="preview.test">{{ preview.text }}</span>
-        <span v-if="problem" class="problem" role="alert">{{ problemWordOf(problem, t.interactions) }}</span>
-      </div>
-      <div v-if="request" class="preview" :aria-label="t.interactions.request" role="group">
-        <span class="preview-label">{{ t.interactions.request }}</span>
-        <span class="preview-value" data-test="request">{{ request }}</span>
-        <button type="button" class="button" :disabled="locked" data-test="confirm" @click="act('confirm', $event)">
-          {{ t.interactions.confirm }}
-        </button>
-      </div>
+      <!-- `locked` umfasst `busy`. -->
+      <InteractionRecheck :item="item" :disabled="locked" />
+      <InteractionFramePreview
+        :answered="item.state !== 'published'"
+        :recipient="recipient"
+        :preview="preview"
+        :problem="problemWord"
+        :request="request"
+        :locked="locked"
+        @confirm="act('confirm', $event)"
+      />
       <pre
-        v-if="showTechnical && technical"
+        v-if="technicalShown"
         :id="`technical-${item.interactionId}`"
         class="technical"
         :aria-label="t.interactions.technical"
         data-test="technical"
         >{{ technical }}</pre>
 
-      <form v-if="writing && open" class="own" @submit.prevent="sendOwn" @keydown.esc.prevent="cancelOwn">
+      <form v-if="writingOwn" class="own" @submit.prevent="sendOwn" @keydown.esc.prevent="cancelOwn">
         <label class="own-label" :for="`own-${item.interactionId}`">{{ t.interactions.own }}</label>
         <textarea
           :id="`own-${item.interactionId}`"
@@ -254,7 +251,7 @@ function mainShortcut(event: KeyboardEvent): void {
       </form>
       <div v-else-if="open" class="actions">
         <button
-          v-if="tabId && !elsewhere"
+          v-if="stopHere"
           type="button"
           class="button quiet"
           data-test="stop-page"
@@ -331,34 +328,6 @@ function mainShortcut(event: KeyboardEvent): void {
   align-items: center;
   justify-content: space-between;
   gap: 8px 14px;
-}
-
-.preview {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 8px;
-  min-width: 0;
-}
-
-.preview-label {
-  color: var(--muted);
-}
-
-.preview-value {
-  overflow-wrap: anywhere;
-}
-
-/* Die eigene Antwort steht beim Schreiben ganz im Feld darunter; die Vorschau nimmt höchstens zwei Zeilen. */
-.preview-value[data-test='own'] {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-}
-
-.problem {
-  color: var(--red);
 }
 
 .technical {
