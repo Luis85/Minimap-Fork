@@ -5,6 +5,7 @@ import {
   byUrgency,
   previewOf,
   problemWordOf,
+  shownOptionOf,
   statusWordOf,
   technicalOf
 } from '@src/renderer/src/interactions/frame-words'
@@ -118,5 +119,27 @@ describe('problemWordOf', () => {
     expect(problemWordOf({ kind: 'unexpected', message: 'Etwas ging schief.' }, words)).toBe(
       'Nicht gesendet · Etwas ging schief.'
     )
+  })
+})
+
+describe('shownOptionOf', () => {
+  it('zeigt offen den Entwurf, nach dem Senden die gesendete Option', () => {
+    expect(shownOptionOf({ ...item, draft: 'b' })).toBe('b')
+    expect(shownOptionOf(stored)).toBe('a')
+    expect(shownOptionOf({ ...stored, draft: 'b' })).toBe('a')
+  })
+
+  it('zeigt nach Ablehnung oder eigener Antwort keine Option, ohne Antwort weiter den Entwurf', () => {
+    expect(shownOptionOf({ ...delivered, draft: 'b' })).toBeUndefined()
+    expect(shownOptionOf({ ...stored, sent: { kind: 'custom_answer', text: 'Später', delivery: 'stored' } })).toBe(
+      undefined
+    )
+    expect(shownOptionOf({ ...item, state: 'expired', draft: 'b' })).toBe('b')
+  })
+
+  it('lässt bei offener Frage einen neuen Entwurf vor der gesendeten Option stehen', () => {
+    const resent: FrameItem = { ...stored, state: 'pending' }
+    expect(shownOptionOf(resent)).toBe('a')
+    expect(shownOptionOf({ ...resent, draft: 'b' })).toBe('b')
   })
 })

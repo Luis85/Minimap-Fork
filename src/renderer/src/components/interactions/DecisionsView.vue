@@ -152,11 +152,22 @@ function leaveFocus(event: KeyboardEvent): void {
   gap: 12px;
 }
 
-/* Der Rahmen nimmt die Höhe, die die Rückmeldung darunter übrig lässt. */
+/*
+ * Der Rahmen nimmt die Höhe, die die Rückmeldung darunter übrig lässt, aber nie weniger als Kopf, Fläche und Fuß:
+ * Sonst liefe sein Fuß unter die Rückmeldung, und die nähme „Senden“ den Klick. Bei wenig Höhe gibt die Rückmeldung
+ * nach und rollt selbst; reicht die Höhe auch für den Rahmen allein nicht, rollt die Seite.
+ */
 .detail > .framed {
-  flex: 1;
+  flex: 1 1 auto;
   height: auto;
-  min-height: 0;
+  min-height: auto;
+}
+
+/* Eine Größe, kein Abstand: Werkzeuge und der Anfang der Markierungen bleiben sichtbar, auch wenn die Seite rollt. */
+.detail > .feedback {
+  flex: 0 1 auto;
+  min-height: min(5rem, 100%);
+  overflow-y: auto;
 }
 
 /* Schmal: die Liste über der Frage, begrenzt, damit der Rahmen sichtbar bleibt. */

@@ -8,6 +8,7 @@
 import { computed } from 'vue'
 import type { FrameItem } from '../../../../shared/interactions/frame'
 import { useMessages } from '../../composables/use-i18n'
+import { shownOptionOf } from '../../interactions/frame-words'
 import { useInteractionsStore } from '../../stores/interactions'
 import ChoiceField from './ChoiceField.vue'
 
@@ -25,7 +26,7 @@ const name = computed(() => t.value.interactions.questionName(props.item.title, 
     :legend="name"
     legend-hidden
     :options="item.question.options"
-    :value="item.draft"
+    :value="shownOptionOf(item)"
     :recommended-id="item.recommendedId"
     :disabled="locked || item.state !== 'pending'"
     @pick="(optionId) => store.select(item, { optionId })"
