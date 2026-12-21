@@ -1,6 +1,8 @@
 import { expect, it, vi } from 'vitest'
 import { projectMap } from '@src/shared/contract/project-map'
-import { absolutePath } from '@src/shared/brands'
+import { absolutePath, ROOT_ENTRY } from '@src/shared/brands'
+import { localEvents } from '@src/main/page/local-events'
+import { createEventSink } from '@src/main/page/event-sink'
 import { fakePage } from '@tests/fakes/connection'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { session } from '@tests/unit/builders'
@@ -19,7 +21,10 @@ function setup(disabled = false) {
   const subscription = () => ({ dispose: vi.fn() })
   const projectId = vi.fn(async () => ({ reason: 'missing' }))
   const listWorktrees = vi.fn(async () => ({ value: '' }))
+  const local = localEvents(vi.fn())
+  const sink = createEventSink({ boot: 'karte', now: () => 1, outlets: [local] })
   const route = allRoutes({
+    localEvents: local,
     settings: { get: () => (disabled ? ['pull-requests'] : []), onSet: () => () => {} },
     git: { workflow: { listWorktrees }, nativeFolders: { list: async () => ({ value: [] }) } },
     files: memoryFiles({}),
@@ -43,6 +48,7 @@ function setup(disabled = false) {
   })
   return {
     route,
+    sink,
     path,
     page,
     projectId,
@@ -54,6 +60,22 @@ function setup(disabled = false) {
     }
   }
 }
+it('reagiert nur im eigenen Ordner auf Dateimeldungen und beendet den Empfang beim Ausblenden', async () => {
+  const { route, page, path, sink, environmentList } = setup()
+  await route.call(projectMap.show, { days: 30 }, page)
+  const changed = (environment: typeof path) => sink.publish('files.changed', { environment, folder: ROOT_ENTRY })
+  changed(absolutePath('/anders'))
+  await new Promise((resolve) => setTimeout(resolve, 80))
+  expect(environmentList).toHaveBeenCalledTimes(1)
+  changed(path)
+  changed(path)
+  await vi.waitFor(() => expect(environmentList).toHaveBeenCalledTimes(2))
+  await route.call(projectMap.hide, undefined, page)
+  changed(path)
+  await new Promise((resolve) => setTimeout(resolve, 80))
+  expect(environmentList).toHaveBeenCalledTimes(2)
+})
+
 it('schließt gesperrte Anbieter aus und liest bei abgeschalteter Erweiterung keine PR-Dateien', async () => {
   const { route, page, listWorktrees, projectId } = setup(true)
   const result = await route.call(projectMap.show, { days: 30 }, page)

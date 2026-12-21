@@ -4,6 +4,8 @@ import { mountWithApp } from '@tests/unit/mount'
 import { createFakeApi } from '@tests/unit/fake-api'
 import ProjectMapPage from '@src/renderer/src/components/project-map/ProjectMapPage.vue'
 import ProjectMap from '@src/renderer/src/components/project-map/ProjectMap.vue'
+import ProjectMapPanel from '@src/renderer/src/components/project-map/ProjectMapPanel.vue'
+import { useProjectMapStore } from '@src/renderer/src/stores/project-map'
 import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
 import { useViewStore } from '@src/renderer/src/stores/view'
 import { useWorkflowNavigationStore } from '@src/renderer/src/stores/workflow-navigation'
@@ -126,6 +128,32 @@ it('verwendet die Auswahl aus der Seitenleiste nur im passenden Projekt', async 
   await flushPromises()
   expect(wrapper.get('[data-id="feature:design-studio"]').attributes('aria-pressed')).toBe('true')
   expect(navigation.target).toBeUndefined()
+})
+
+it('öffnet aus der Seitenleiste nur bei bestätigtem Wechsel und weiterhin passender Umgebung', async () => {
+  const { wrapper } = mountWithApp(ProjectMapPanel, { props: { folder: '/a' } })
+  onTestFinished(() => wrapper.unmount())
+  const env = useEnvironmentStore()
+  env.environment = { path: '/a', name: 'A' }
+  useProjectMapStore().data = sample()
+  const nav = useProjectMapNavigation()
+  const navigate = vi.spyOn(useViewStore(), 'navigate').mockResolvedValueOnce(false).mockResolvedValue(true)
+  await flushPromises()
+  await wrapper.get('nav button').trigger('click')
+  await flushPromises()
+  expect(nav.target).toBeUndefined()
+  await wrapper.get('nav button').trigger('click')
+  await flushPromises()
+  expect(navigate).toHaveBeenLastCalledWith([{ type: 'park' }, { type: 'page', kind: 'projectMap' }])
+  expect(nav.take('/a')).toBe('feature:design-studio')
+  navigate.mockImplementationOnce(async () => {
+    env.environment = { name: 'B', path: '/b' }
+    return true
+  })
+  await wrapper.get('nav button').trigger('click')
+  await flushPromises()
+  expect(nav.target).toBeUndefined()
+  expect(wrapper.find('nav button').exists()).toBe(false)
 })
 
 it('merkt Liste, Übersicht und Zeitgrenze je Ordner und verwirft ungültige Werte', async () => {
