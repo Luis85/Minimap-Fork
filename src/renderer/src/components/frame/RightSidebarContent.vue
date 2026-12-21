@@ -36,7 +36,7 @@ const bar = computed(() => slots.openRightBar?.component)
  * oder Shell in der Leiste liegt. Eine offene Leiste geht vor.
  */
 const Standard: FunctionalComponent<{ occupied: boolean }> = (_props, { slots: own }) =>
-  own.default?.({ shown: !bar.value })
+  own['default']?.({ shown: !bar.value })
 const aside = computed(() => (bar.value ? undefined : slots.pageAside(mainView.page)) ?? Standard)
 const drag = useDragStore()
 const shells = useShellsStore()
