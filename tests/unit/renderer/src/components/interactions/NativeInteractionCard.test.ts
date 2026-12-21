@@ -61,6 +61,15 @@ describe('Gesperrte Rückfrage an der Karte im nativen Chat', () => {
     wrapper.unmount()
   })
 
+  it('nennt den Grund der Rückfrage, wenn an seiner Stelle ein Problem des Versands steht', async () => {
+    const wrapper = await card(base, 'observing')
+    useInteractionsStore().problems = { i1: 'unavailable' }
+    await flushPromises()
+    const words = wrapper.findAll('[role="status"]').map((one) => one.text())
+    expect(words).toEqual(['Rückfrage · Nur lesen'])
+    wrapper.unmount()
+  })
+
   it('zeigt bei freier Session kein Wort', async () => {
     const wrapper = await card(base, 'free')
     expect(askButton(wrapper).attributes('disabled')).toBeUndefined()

@@ -46,7 +46,10 @@ function refusalOf(action: 'answer' | 'ask', seen: ChatTarget = target.value): s
 }
 const answerRefusal = computed(() => refusalOf('answer'))
 const askRefusal = computed(() => refusalOf('ask'))
-const shownRefusal = computed(() => (props.item.state === 'pending' ? answerRefusal.value : undefined))
+// Ein Problem des Versands steht an seiner Stelle; dann zeigt die Karte den Grund der Antwort nicht.
+const shownRefusal = computed(() =>
+  props.item.state === 'pending' && !problem.value ? answerRefusal.value : undefined
+)
 /** Der Grund der gesperrten Rückfrage als Wort, einmal je Karte; steht derselbe schon an der Antwort, nicht doppelt. */
 const askWord = computed(() => (askRefusal.value === shownRefusal.value ? undefined : askRefusal.value))
 const answerable = computed(() => props.item.state === 'pending' && answerRefusal.value === undefined)
