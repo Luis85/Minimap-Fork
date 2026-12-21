@@ -56,23 +56,29 @@ function evaluate(ticket: Ticket, history: ReturnType<typeof journal>, head: str
   })
 }
 
-/** Die Arbeitskopie nur aus dem aktuellen Git-Bestand ableiten. Keine Befehle aus dem Projekt ausführen. */
-export async function prChecks(parts: Sources, root: AbsolutePath, pr: PullRequest, head: string): Promise<PrCheck[]> {
-  if (!pr.tickets.length) return []
+async function readCriterionSource(parts: Sources, anchor: AbsolutePath, path: string) {
+  const entry = path.length <= 4096 ? childEntry(ROOT_ENTRY, ...path.split('/')) : undefined
+  if (!entry || !path.endsWith('.md') || !path.includes('/issues/')) return
+  const read = await parts.files.readText(anchor, entry, { maxBytes: 1024 * 1024 })
+  return 'text' in read ? readTicket(entry, read.text, read.version) : undefined
+}
+
+/** Bei einem fehlenden lokalen Quellbranch nie die Ticketfassung aus dem Hauptordner übernehmen. */
+async function trustedCheckout(parts: Sources, root: AbsolutePath, pr: PullRequest) {
   const branches = await checkouts(root, parts.git)
   const checkout = pr.branch ? branches.get(pr.branch) : undefined
-  if (pr.worktree && checkout !== pr.worktree) return pr.tickets.map(unavailable)
-  const anchor = checkout ?? root
+  if (pr.worktree && checkout !== pr.worktree) return
+  return pr.local ? checkout : (checkout ?? root)
+}
+
+export async function prChecks(parts: Sources, root: AbsolutePath, pr: PullRequest, head: string): Promise<PrCheck[]> {
+  if (!pr.tickets.length) return []
+  const anchor = await trustedCheckout(parts, root, pr)
+  if (!anchor) return pr.tickets.map(unavailable)
   const history = journal(parts, root, anchor)
   const checks: PrCheck[] = []
   for (const path of new Set(pr.tickets)) {
-    const entry = path.length <= 4096 ? childEntry(ROOT_ENTRY, ...path.split('/')) : undefined
-    if (!entry || !path.endsWith('.md') || !path.includes('/issues/')) {
-      checks.push(unavailable(path))
-      continue
-    }
-    const read = await parts.files.readText(anchor, entry, { maxBytes: 1024 * 1024 })
-    const ticket = 'text' in read ? readTicket(entry, read.text, read.version) : undefined
+    const ticket = await readCriterionSource(parts, anchor, path)
     if (!ticket) checks.push(unavailable(path))
     else checks.push(...evaluate(ticket, history, head))
   }

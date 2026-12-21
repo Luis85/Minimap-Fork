@@ -23,6 +23,21 @@ interface Submission {
   fields: Omit<PrCreate, 'contextId'>
   planningPath?: string | undefined
 }
+function canSubmit(draft: PrDraft, input: Submission) {
+  if (draft.busy || draft.submitted || !draft.prompt.trim()) return false
+  if (!draft.created || sameMetadata(draft.created, input.fields)) return true
+  draft.error = 'conflict'
+  return false
+}
+function sameMetadata(pr: PullRequest, fields: Submission['fields']) {
+  return (
+    pr.title === fields.title &&
+    pr.description === fields.description &&
+    pr.base === fields.base &&
+    pr.branch === fields.branch &&
+    JSON.stringify(pr.tickets) === JSON.stringify(fields.tickets)
+  )
+}
 export interface PrDraft {
   links: NewLink[]
   prompt: string
@@ -71,6 +86,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     return listed.value.items.some(
       (item) =>
         item.id === pr.id &&
+        item.base === pr.base &&
         item.branch === pr.branch &&
         item.worktree === pr.worktree &&
         item.contextId === pr.contextId &&
@@ -101,6 +117,12 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
       draft.error = result.reason === 'conflict' ? 'conflict' : 'create'
       return
     }
+    // Auch nach geändertem Prompt bleiben die ursprünglichen Titel- und Branchvorschläge fest.
+    draft.title = result.value.title
+    draft.base = result.value.base ?? fields.base
+    draft.branch = result.value.branch ?? fields.branch
+    draft.description = result.value.description
+    draft.tickets = result.value.tickets.join(', ')
     draft.created = result.value
     return draft.created
   }
@@ -194,7 +216,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
   }
   async function submit(key: string, input: Submission) {
     const draft = get(key)
-    if (draft.busy || draft.submitted || !draft.prompt.trim()) return
+    if (!canSubmit(draft, input)) return
     draft.busy = true
     draft.error = undefined
     try {

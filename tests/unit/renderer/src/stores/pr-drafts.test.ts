@@ -109,6 +109,22 @@ describe('Aufträge am PR', () => {
     for (const action of [api.workContexts.create, api.pullRequests.create, api.native.open, api.native.start])
       expect(action).toHaveBeenCalledTimes(1)
   })
+  it('sperrt nach der Anlage abweichende Metadaten und verwirft veraltete Arbeitskopien', async () => {
+    const { api, store, draft, links } = setup()
+    vi.mocked(links.choose).mockResolvedValueOnce(false)
+    await store.submit('new:', { fields })
+    expect(draft.branch).toBe(fields.branch)
+    draft.prompt = 'Andere Nachricht'
+    await store.submit('new:', { fields: { ...fields, title: 'Geändert' } })
+    expect(draft.error).toBe('conflict')
+    api.answer(contract.pullRequests.list, () => ({
+      value: { items: [{ ...pr, worktree: '/anderes-ziel' }], revision: 2, syncedAt: null, invalid: 0, login: null }
+    }))
+    await store.submit('new:', { fields })
+    expect(draft.error).toBe('checkout')
+    expect(api.native.open).toHaveBeenCalledTimes(1)
+    expect(api.native.start).not.toHaveBeenCalled()
+  })
   it('öffnet bei verschobenem Ziel keine Session', async () => {
     const { store, api } = setup()
     await store.submit('new:', { fields, pr: { ...pr, worktree: '/alt' } })

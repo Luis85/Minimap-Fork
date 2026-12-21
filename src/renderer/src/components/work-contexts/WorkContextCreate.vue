@@ -48,6 +48,10 @@ const suggestions = computed(() => [
   ...board.features.map((item) => item.title)
 ])
 
+const switchMode = computed(() =>
+  withPr.value ? t.value.workContexts.prDraft.manual : t.value.workContexts.prDraft.withPr
+)
+const invalidName = computed(() => !!failed.value)
 async function submit(): Promise<void> {
   if (!ready.value) return
   busy.value = true
@@ -84,7 +88,7 @@ async function submit(): Promise<void> {
     </header>
     <div v-if="running.has('pull-requests')" class="fields">
       <button class="button" type="button" @click="withPr = !withPr">
-        {{ withPr ? t.workContexts.prDraft.manual : t.workContexts.prDraft.withPr }}
+        {{ switchMode }}
       </button>
       <PrComposer v-if="withPr" new-context @started="(id) => emit('created', id)" @cancel="emit('cancel')" />
     </div>
@@ -97,7 +101,7 @@ async function submit(): Promise<void> {
             type="text"
             autofocus
             :maxlength="WORK_CONTEXT_LIMITS.title"
-            :aria-invalid="failed ? 'true' : undefined"
+            :aria-invalid="invalidName"
           />
         </label>
         <label class="field">
@@ -112,13 +116,7 @@ async function submit(): Promise<void> {
         </label>
         <label class="field">
           <span class="caption">{{ t.workContexts.ref }}</span>
-          <input
-            v-model="reference"
-            type="text"
-            :list="listId"
-            :maxlength="LINK_LIMITS.ref"
-            :aria-invalid="badRef ? 'true' : undefined"
-          />
+          <input v-model="reference" type="text" :list="listId" :maxlength="LINK_LIMITS.ref" :aria-invalid="badRef" />
           <datalist :id="listId">
             <option v-for="item in suggestions" :key="item" :value="item" />
           </datalist>
