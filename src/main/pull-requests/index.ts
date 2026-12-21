@@ -1,3 +1,4 @@
+import { copyTickets } from './package-tickets'
 import { localChange } from './notes'
 import type { AbsolutePath } from '../../shared/brands'
 import type { PrRemote } from '../../shared/pr-remote'
@@ -39,6 +40,7 @@ import {
 export { ensurePersonal } from './personal'
 export { incrementReader, prTarget } from './automatic'
 export interface PrParts {
+  packageTickets?: (root: AbsolutePath, target: AbsolutePath, id: string) => Promise<Map<string, string> | undefined>
   git: Git
   files: EnvironmentFiles
   prProfile: PullRequestProfile
@@ -231,7 +233,12 @@ export function createPullRequests(parts: PrParts) {
     }
     if (!editable(p, action)) return localChange(p, action)
     if (!open(p)) return 'blocked'
-    if (!p.local && action.kind === 'edit') return 'unsupported'
+    if (action.kind === 'edit') {
+      if (!p.local) return 'unsupported'
+      const path = p.branch ? w.catalog.branches.get(p.branch) : undefined
+      const copy = await copyTickets(parts, w.root, path, p, action.copyPackageTickets)
+      if (copy) return copy
+    }
     return saveRecord(w, p)
   }
   async function apply(w: Workspace, p: PullRequest, action: PrAction): Promise<PrReason | undefined> {
@@ -363,6 +370,8 @@ export function createPullRequests(parts: PrParts) {
     if (!('value' in assigned)) return { reason: 'conflict' }
     const item = newRecord('pr-' + key.slice(0, 20), input)
     item.worktree = path
+    const copy = await copyTickets(parts, w.root, path, item, input.copyPackageTickets)
+    if (copy) return { reason: copy }
     const stored = await persist(files, path, item)
     if ('value' in stored) {
       delete w.state.pending[key]

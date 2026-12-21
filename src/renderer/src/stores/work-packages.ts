@@ -55,7 +55,17 @@ export const useWorkPackagesStore = defineStore('work-packages', () => {
   async function extend(p: PullRequest, paths: string[]) {
     const tickets = [...new Set([...p.tickets, ...paths])]
     if (tickets.length === p.tickets.length) return p
-    if (!(await prs.change({ kind: 'edit', id: p.id, title: p.title, description: p.description, tickets }))) return
+    if (
+      !(await prs.change({
+        kind: 'edit',
+        id: p.id,
+        title: p.title,
+        description: p.description,
+        tickets,
+        copyPackageTickets: tickets.filter((path) => !p.tickets.includes(path))
+      }))
+    )
+      return
     return prs.items.find((item) => item.id === p.id)
   }
   function legacySource(checkout: string) {
@@ -76,6 +86,7 @@ export const useWorkPackagesStore = defineStore('work-packages', () => {
       contextId: job.id,
       title: job.title,
       description: '',
+      copyPackageTickets: tickets,
       tickets,
       reuse: true,
       ...source
