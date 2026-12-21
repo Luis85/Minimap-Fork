@@ -41,6 +41,7 @@ import { routeInterviews } from './interviews'
 import { routeIdeation } from './ideation'
 import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
+import { routeProjectMap } from './project-map'
 import { routeClipboard } from './clipboard'
 import { costRequestsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
@@ -312,6 +313,7 @@ export function routeAll(
     [
       plugins,
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
+      routeProjectMap(router, parts),
       routeClipboard(router, system.clipboard, registry, log),
       routeCosts(router, costRequestsOf(parts), parts.registry),
       routeEnvironments(router, parts.opener, log),
