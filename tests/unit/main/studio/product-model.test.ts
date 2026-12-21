@@ -5,7 +5,7 @@ import { expect, it, onTestFinished } from 'vitest'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import { memoryAppData } from '@tests/fakes/app-data'
-import { productModel } from '@src/main/studio/product-model'
+import { activeMarking, productModel } from '@src/main/studio/product-model'
 import { absolutePath } from '@src/shared/brands'
 import { markingDecision, THRESHOLDS } from '@src/shared/studio/marking-rule'
 import { emptyModel, type ProductCommand } from '@src/shared/studio/product-model'
@@ -21,7 +21,8 @@ async function open() {
 }
 
 it('wendet genau die geprüfte Kopie pro Umgebung an und behält sie beim Zurücksetzen', async () => {
-  const { run, decide } = await open()
+  const { run, decide, root, profile } = await open()
+  expect(await activeMarking(files, profile(), root)).toBeUndefined()
   expect(decide()).toBe('attached')
   const model = { ...emptyModel(), copy: { major: 1, base: 30, gap: 32 } }
   const save = await run({ action: 'save', origin: 'copy', expected: null, model })
@@ -29,9 +30,12 @@ it('wendet genau die geprüfte Kopie pro Umgebung an und behält sie beim Zurüc
   expect(decide()).toBe('attached')
   expect(await run({ action: 'activate', expected: save.expected })).toMatchObject({ active: { gap: 32, revision: 1 } })
   expect(decide()).toBe('ambiguous')
+  expect(await activeMarking(files, profile(), root)).toBe(32)
+  expect(await activeMarking(files, profile(), absolutePath('/anders'))).toBeUndefined()
   expect(decide(absolutePath('/anders'))).toBe('attached')
   expect(await run({ action: 'load' })).toEqual({ ...save, active: { gap: 32, revision: 1 } })
   expect(await run({ action: 'reset' })).toEqual(save)
+  expect(await activeMarking(files, profile(), root)).toBeUndefined()
   expect(decide()).toBe('attached')
 })
 

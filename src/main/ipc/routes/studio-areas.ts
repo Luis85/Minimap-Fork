@@ -3,6 +3,7 @@
  * Prüftab-Freigaben. So wächst `routeAll` mit einem neuen Studio-Bereich nicht weiter.
  */
 import type { BrowserStudio } from '../../browser'
+import { activeMarking } from '../../studio'
 import { createAssignmentChanges, createHandoffsPending, type CheckApprovals, type StudioTool } from '../../studio'
 import type { Disposable } from '../../ports/disposable'
 import type { AppRouter } from '../sender'
@@ -37,7 +38,7 @@ export function routeStudioAreas(router: AppRouter, parts: Parts): Disposable[] 
     handoffs: createHandoffsPending()
   }
   return [
-    routeBrowser(router, browser, registry, studioProfile.activeRule),
+    routeBrowser(router, browser, registry, (root) => activeMarking(files, studioProfile, root)),
     routeStudio(router, studioParts),
     routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: browser }),
     routeStudioDesignSystems(router, { ...studioParts, sessions, terminals: parts.terminals, dialog: parts.dialog }),

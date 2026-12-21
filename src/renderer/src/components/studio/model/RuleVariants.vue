@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { markingDecision, THRESHOLDS } from '../../../../../shared/studio/marking-rule'
 import type { ProductModel, ProductView } from '../../../../../shared/studio/product-model'
 import { useProductMessages } from '../../../composables/use-product-messages'
@@ -9,8 +9,19 @@ const props = defineProps<{
   active: ProductView['active']
   environment?: string | undefined
   dirty: boolean
+  openGroup?: string | undefined
 }>()
-const emit = defineEmits<{ edit: [model: ProductModel]; select: [copy: boolean] }>()
+const emit = defineEmits<{
+  edit: [model: ProductModel]
+  select: [copy: boolean]
+  dirty: [value: boolean]
+  blocked: []
+}>()
+const standard = ref(false)
+function editorState(state: { dirty: boolean; standard: boolean }) {
+  standard.value = state.standard
+  emit('dirty', state.dirty)
+}
 const t = useProductMessages()
 const copy = computed(() => props.model.copy)
 const incompatible = computed(() => !!copy.value && copy.value.major !== 1)
@@ -85,7 +96,13 @@ function outcome(second: number, gap: number) {
             : t.original
         }}</span
       >
-      <button v-if="copy && !incompatible" class="button" type="button" :disabled="dirty" @click="emit('select', true)">
+      <button
+        v-if="copy && !incompatible"
+        class="button"
+        type="button"
+        :disabled="dirty || !standard"
+        @click="emit('select', true)"
+      >
         {{ t.activate }}
       </button>
       <button v-if="active" class="button" type="button" @click="emit('select', false)">{{ t.reset }}</button>
@@ -96,6 +113,9 @@ function outcome(second: number, gap: number) {
       :environment="environment"
       :groups="model.groups"
       :minimum-gap="copy?.gap ?? THRESHOLDS.gap"
+      :open-group="openGroup"
+      @state="editorState"
+      @blocked="emit('blocked')"
       @gap="change"
       @groups="(groups) => emit('edit', { ...model, groups })"
     />

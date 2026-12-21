@@ -1,0 +1,89 @@
+import { defineComponent } from 'vue'
+import { flushPromises } from '@vue/test-utils'
+import { it, expect, vi } from 'vitest'
+import { mountWithApp } from '@tests/unit/mount'
+import { createFakeApi } from '@tests/unit/fake-api'
+import { studio } from '@src/shared/contract/studio'
+import { emptyModel, productCommandSchema } from '@src/shared/studio/product-model'
+import { useProductDocument } from '@src/renderer/src/composables/use-product-document'
+import ProductStudio from '@src/renderer/src/components/studio/model/ProductStudio.vue'
+import { visibleEntries, type ModelEntry } from '@src/renderer/src/studio/model-library'
+import * as v from 'valibot'
+
+it.each(['de', 'en'] as const)(
+  'folgt der Eigenschaft in beiden Richtungen, ohne das Beispiel zu speichern (%s)',
+  async (language) => {
+    const api = createFakeApi()
+    const requests = vi.fn(() => JSON.stringify({ reason: 'unavailable' }))
+    api.answer(studio.model, requests)
+    const { wrapper } = mountWithApp(ProductStudio, { language, api, props: {} })
+    const article = () => wrapper.get('article')
+    expect(article().attributes('data-entry')).toBe('studio:assignTarget')
+    await article().get('.link').trigger('click')
+    expect(article().attributes('data-entry')).toBe('studio:marker')
+    await article().get('.detail-tools button').trigger('click')
+    expect(article().attributes('data-entry')).toBe('studio:assignTarget')
+    await wrapper.get('input[type=search]').setValue(language === 'de' ? 'Zielkandidat' : 'Target candidate')
+    await wrapper.get('.entry').trigger('click')
+    expect(article().attributes('data-entry')).toBe('studio:candidate')
+    expect(article().text()).not.toContain('studio:candidate')
+    await wrapper.get('input[type=checkbox]').setValue(true)
+    expect(article().text()).toContain('studio:candidate')
+    expect(requests).not.toHaveBeenCalled()
+    wrapper.unmount()
+  }
+)
+
+it('findet keine gesperrten Werte, auch wenn sie im Quellbestand vorkommen', () => {
+  const rows: ModelEntry[] = [
+    { id: 'p', title: 'Privat', text: 'Entwurf', kind: 'property', status: 'denied', links: [] }
+  ]
+  expect(visibleEntries(rows, 'all', 'privat')).toEqual([])
+  expect(visibleEntries(rows, 'all', 'Entwurf')).toEqual([])
+})
+
+async function setup() {
+  const api = createFakeApi()
+  let version = 1
+  const view = () => ({ model: emptyModel(), active: null, expected: { revision: version, version: String(version) } })
+  const saves: number[] = []
+  api.answer(studio.model, ({ command }) => {
+    const parsed = v.parse(v.pipe(v.string(), v.parseJson(), productCommandSchema), command)
+    if (parsed.action === 'save') {
+      saves.push(parsed.expected?.revision ?? 0)
+      if (parsed.expected?.revision !== version) return JSON.stringify({ reason: 'conflict' })
+      version++
+      return JSON.stringify({ ...view(), model: parsed.model })
+    }
+    return JSON.stringify(view())
+  })
+  const component = defineComponent({ setup: () => useProductDocument('/projekt'), render: () => null })
+  const { wrapper } = mountWithApp(component, { api })
+  await flushPromises()
+  return { wrapper, saves, other: () => version++ }
+}
+it('ersetzt beim Zurücksetzen keine fremde Änderung durch den offenen Entwurf', async () => {
+  const { wrapper, saves, other } = await setup()
+  const vm = wrapper.vm
+  vm.edit({ ...emptyModel(), idea: 'A' })
+  other()
+  await vm.select(false)
+  expect(vm.revision).toBe(1)
+  await vm.save()
+  expect(saves).toEqual([1])
+  expect(vm.reason).toBe('conflict')
+  expect(vm.draft.idea).toBe('A')
+  wrapper.unmount()
+})
+
+it('speichert nach einer Regeländerung keine fremde Rücknahme als Vorschlagsrücknahme', async () => {
+  const { wrapper, saves } = await setup()
+  const vm = wrapper.vm
+  await vm.apply({ model: { ...emptyModel(), idea: 'Beispiel' }, revision: 1 })
+  expect(vm.undoAllowed).toBe(true)
+  vm.edit({ ...vm.draft, copy: { gap: 32, base: 30, major: 1 } })
+  await vm.undoProposal()
+  expect(vm.draft.copy?.gap).toBe(32)
+  expect(saves).toEqual([1])
+  wrapper.unmount()
+})

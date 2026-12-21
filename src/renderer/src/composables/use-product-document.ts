@@ -24,6 +24,8 @@ export function useProductDocument(environment?: string) {
   const busy = ref(false)
   const ready = ref(!environment)
   const reason = ref<Reason>()
+  const proposalRevision = ref<number>()
+  const undoAllowed = computed(() => proposalRevision.value === revision.value && !dirty.value)
   let live = true
   let origin: Origin = 'manual'
   onScopeDispose(() => {
@@ -47,7 +49,9 @@ export function useProductDocument(environment?: string) {
         reason.value = data.reason
         return false
       }
-      base.value = data
+      // Das Zurücksetzen betrifft nur das Profil. Eine inzwischen fremde
+      // Projektfassung darf nie zur Schreibgrundlage des offenen Entwurfs werden.
+      base.value = command.action === 'reset' ? { ...base.value, active: null } : data
       if (command.action === 'load' || command.action === 'save') draft.value = data.model
       ready.value = true
       return true
@@ -61,6 +65,7 @@ export function useProductDocument(environment?: string) {
 
   async function load() {
     if (await request({ action: 'load' })) {
+      proposalRevision.value = undefined
       past.value = []
       future.value = []
       origin = 'manual'
@@ -69,6 +74,7 @@ export function useProductDocument(environment?: string) {
   function edit(model: ProductModel, source: Origin = 'manual') {
     if (busy.value || !ready.value || JSON.stringify(model) === JSON.stringify(draft.value)) return
     past.value = [...past.value.slice(-29), draft.value]
+    proposalRevision.value = undefined
     future.value = []
     draft.value = model
     origin = source
@@ -77,6 +83,7 @@ export function useProductDocument(environment?: string) {
     const [from, to] = direction === 'undo' ? [past, future] : [future, past]
     const value = from.value.at(-1)
     if (!value || busy.value) return
+    proposalRevision.value = undefined
     to.value = [...to.value, draft.value]
     from.value = from.value.slice(0, -1)
     draft.value = value
@@ -92,12 +99,14 @@ export function useProductDocument(environment?: string) {
       return
     }
     edit(proposal.model, 'proposal')
-    if (environment) await save()
-    else
+    if (environment) {
+      if (!(await save())) return
+    } else
       base.value = { ...base.value, model: draft.value, expected: { version: 'example', revision: revision.value + 1 } }
+    proposalRevision.value = revision.value
   }
   async function undoProposal() {
-    if (!past.value.length || busy.value) return
+    if (!undoAllowed.value || !past.value.length || busy.value) return
     move('undo')
     if (environment) await save()
     else
@@ -125,6 +134,7 @@ export function useProductDocument(environment?: string) {
     move,
     save,
     apply,
+    undoAllowed,
     undoProposal,
     select
   }

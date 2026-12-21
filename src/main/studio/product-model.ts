@@ -33,28 +33,49 @@ const commandSchema = v.pipe(v.string(), v.parseJson(), productCommandSchema)
 
 type Selection = Pick<StudioProfile, 'activeRule' | 'selectRule'>
 
+function documentOf(raw: string | undefined) {
+  if (!raw) return
+  const data = registry.read(raw)
+  if ('reason' in data) return
+  const parsed = v.safeParse(stored, data.values['document'])
+  if (parsed.success && readObjects(parsed.output.objects)) return parsed.output
+}
+
+type VersionList = Array<{ graph: { nodes: Array<{ id: string; raw: string }> } }>
+function confirmed(choice: ReturnType<Selection['activeRule']>, history: VersionList) {
+  if (!choice) return null
+  const node = history[choice.revision - 1]?.graph.nodes[0]
+  const copy = node?.id === 'product' && documentOf(node.raw)?.copy
+  return copy && copy.major === version.major && copy.gap === choice.gap ? choice : null
+}
+
+function revisions(files: EnvironmentFiles, environment: AbsolutePath) {
+  return createEcsRevisions(files, environment, { environment, type: 'studio:model', id: 'product' }, registry)
+}
+
+/** Eine lokale Auswahl bleibt nur wirksam, solange ihre Projektfassung noch vorhanden ist. */
+export async function activeMarking(files: EnvironmentFiles, profile: Selection, environment: AbsolutePath) {
+  const selection = profile.activeRule(environment)
+  if (!selection) return
+  const read = await revisions(files, environment).read()
+  return 'reason' in read ? undefined : confirmed(selection, read.revisions)?.gap
+}
+
 export function productModel(files: EnvironmentFiles, profile: Selection, environment: AbsolutePath) {
-  const versions = createEcsRevisions(
-    files,
-    environment,
-    { environment, type: 'studio:model', id: 'product' },
-    registry
-  )
-  const active = () => profile.activeRule(environment) ?? null
+  const versions = revisions(files, environment)
+  const active = (history: VersionList) => confirmed(profile.activeRule(environment), history)
   async function load(): Promise<ProductResponse> {
     const read = await versions.read()
     if ('reason' in read)
       return read.reason === 'missing'
-        ? { model: emptyModel(), expected: null, active: active() }
+        ? { model: emptyModel(), expected: null, active: null }
         : { reason: 'unavailable' }
     const { nodes, edges } = read.head.graph
     const node = nodes[0]
     if (!node || nodes.length !== 1 || node.id !== 'product' || edges.length) return { reason: 'invalid' }
-    const data = registry.read(node.raw)
-    if ('reason' in data) return { reason: 'incompatible' }
-    const parsed = v.safeParse(stored, data.values['document'])
-    if (!parsed.success) return { reason: 'invalid' }
-    return { model: parsed.output, expected: read.expected, active: active() }
+    const model = documentOf(node.raw)
+    if (!model) return { reason: 'invalid' }
+    return { model, expected: read.expected, active: active(read.revisions) }
   }
 
   async function save(command: Extract<ProductCommand, { action: 'save' }>): Promise<ProductResponse> {
@@ -71,7 +92,7 @@ export function productModel(files: EnvironmentFiles, profile: Selection, enviro
       if (result.reason === 'conflict') return { reason: 'conflict' }
       return { reason: result.reason === 'too-large' ? 'full' : 'unavailable' }
     }
-    return { model, expected: result.expected, active: active() }
+    return { model, expected: result.expected, active: active(result.revisions) }
   }
   async function activate(command: Extract<ProductCommand, { action: 'activate' }>): Promise<ProductResponse> {
     const current = await load()
@@ -97,8 +118,11 @@ export function productModel(files: EnvironmentFiles, profile: Selection, enviro
         return save(command)
       case 'activate':
         return activate(command)
-      case 'reset':
-        return profile.selectRule(environment, null) ? load() : { reason: 'unavailable' }
+      case 'reset': {
+        const current = await load()
+        if ('reason' in current) return current
+        return profile.selectRule(environment, null) ? { ...current, active: null } : { reason: 'unavailable' }
+      }
     }
   }
 }

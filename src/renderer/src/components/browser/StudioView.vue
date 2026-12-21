@@ -91,7 +91,7 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
     <h1 id="studio-title" class="visually-hidden">{{ t.browser.heading }}</h1>
     <ProductStudio
       v-if="modelOpen"
-      :key="environment.environment?.path"
+      :key="environment.environment?.path ?? ''"
       :environment="environment.environment?.path"
       @close="modelOpen = false"
     />

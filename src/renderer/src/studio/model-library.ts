@@ -6,6 +6,7 @@ import type { productModel } from '../../../shared/i18n/de/product-model'
 
 export type EntryKind = 'object' | 'property' | 'action' | 'test'
 export interface ModelEntry {
+  group?: string
   id: string
   title: string
   kind: EntryKind
@@ -87,10 +88,11 @@ export function library(model: ProductModel, t: Labels): ModelEntry[] {
       page: 'rules',
       ...(model.copy.major !== 1 && { status: 'old' })
     })
-  model.groups.forEach((raw, index) => {
+  model.groups.forEach((raw) => {
     const group = readGroup(raw)
     rows.push({
-      id: 'local:group.' + index,
+      id: 'local:group.' + (group?.name ?? '') + '.' + groupKey(raw),
+      group: raw,
       title: group?.name || t.group,
       own: true,
       kind: 'action',
@@ -110,4 +112,10 @@ export function visibleEntries(rows: ModelEntry[], kind: EntryKind | 'all', quer
       (kind === 'all' || kind === row.kind) &&
       (!key || (row.status !== 'denied' && (row.title + ' ' + row.text).toLocaleLowerCase().includes(key)))
   )
+}
+
+function groupKey(raw: string) {
+  let value = 0
+  for (let i = 0; i < raw.length; i++) value = (Math.imul(value, 31) + raw.charCodeAt(i)) >>> 0
+  return value.toString(36)
 }

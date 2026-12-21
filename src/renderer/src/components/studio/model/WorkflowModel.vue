@@ -29,6 +29,8 @@ const changes = computed(() =>
   document.value && history.value ? workflowChanges(document.value.definition, history.value.present) : []
 )
 const dirty = computed(() => changes.value.length > 0)
+const emit = defineEmits<{ state: [value: { dirty: boolean; busy: boolean }] }>()
+watch([dirty, busy], ([changed, waiting]) => emit('state', { dirty: changed, busy: waiting }), { immediate: true })
 const editable = computed(
   () => !!props.environment && !!document.value && !document.value.definition.version && !busy.value
 )

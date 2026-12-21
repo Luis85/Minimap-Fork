@@ -40,7 +40,7 @@ const selected = computed(() => items.value.find((item) => item.id === props.sel
       <li v-for="area in workflowAreas" :key="area.id">
         <strong>{{ t[area.id] }}</strong>
         <span v-if="!['library', 'editor', 'publication'].includes(area.id)"> · {{ t.planned }}</span>
-        <small>{{ t.source }} · src/{{ area.source }}</small>
+        <small>{{ t.source }} · {{ 'src/' + area.source }}</small>
       </li>
     </ul>
   </details>

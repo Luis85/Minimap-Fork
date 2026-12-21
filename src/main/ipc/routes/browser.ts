@@ -9,7 +9,7 @@ export function routeBrowser(
   router: AppRouter,
   studio: BrowserStudio,
   registry: Pick<WindowRegistry, 'environmentOf'>,
-  activeRule?: import('../../ports/studio-profile').StudioProfile['activeRule']
+  activeRule?: (root: import('../../../shared/brands').AbsolutePath) => Promise<number | undefined>
 ) {
   return router.area(browser, {
     restore: (_input, sender) => {
@@ -36,10 +36,11 @@ export function routeBrowser(
     pick: (at, sender) => studio.pick(sender, at),
     pickNode: (node, sender) => studio.pickNode(sender, node),
     candidates: (document, sender) => studio.candidates(sender, document),
-    reanchor: (input, sender) => {
+    reanchor: async (input, sender) => {
       const root = registry.environmentOf(sender)?.path
-      const selected = root && activeRule?.(root)
-      return studio.reanchor(sender, selected ? { ...input, gap: selected.gap } : input)
+      const gap = root && activeRule ? await activeRule(root) : undefined
+      if (registry.environmentOf(sender)?.path !== root) return { reason: 'gone' as const }
+      return studio.reanchor(sender, gap !== undefined ? { ...input, gap } : input)
     },
     capture: async (area, sender) => {
       const root = registry.environmentOf(sender)?.path

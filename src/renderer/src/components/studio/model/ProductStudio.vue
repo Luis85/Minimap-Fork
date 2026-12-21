@@ -28,6 +28,7 @@ const {
   move,
   save,
   apply,
+  undoAllowed,
   undoProposal,
   select
 } = useProductDocument(props.environment)
@@ -37,11 +38,15 @@ const page = ref<Page>('library')
 const visited = reactive(new Set<Page>(['library']))
 const objectId = ref<string>()
 const leaving = ref(false)
+const workflow = ref({ busy: false, dirty: false })
+const graphDirty = ref(false)
+const group = ref<string>()
+const unsaved = computed(() => dirty.value || graphDirty.value || workflow.value.dirty)
 const status = computed(() => {
   if (reason.value) return t.value[reason.value]
   if (!props.environment) return t.value.example
   if (busy.value) return ready.value ? t.value.saving : t.value.loading
-  if (dirty.value) return t.value.dirty
+  if (unsaved.value) return t.value.dirty
   return revision.value ? t.value.saved + ' · ' + t.value.version + ' ' + revision.value : t.value.unsaved
 })
 function show(name: Page) {
@@ -49,6 +54,7 @@ function show(name: Page) {
   page.value = name
 }
 function open(entry: ModelEntry) {
+  if (entry.page === 'rules') group.value = entry.group
   if (entry.type) objectId.value = entry.type
   if (entry.page) show(entry.page)
 }
@@ -56,14 +62,14 @@ async function activate(copy: boolean) {
   if (await select(copy)) await useStudioAnchoringStore().search()
 }
 function close() {
-  if (dirty.value) leaving.value = true
+  if (unsaved.value) leaving.value = true
   else emit('close')
 }
 </script>
 <template>
   <section class="product" :aria-label="t.title">
     <header class="heading">
-      <button class="button" type="button" @click="close" :disabled="busy">← {{ t.close }}</button>
+      <button class="button" type="button" @click="close" :disabled="busy || workflow.busy">← {{ t.close }}</button>
       <div class="save-tools">
         <span v-if="!reason" role="status">{{ status }}</span>
         <button v-if="past.length" class="button" type="button" :disabled="busy" @click="move('undo')">
@@ -120,6 +126,7 @@ function close() {
           :revision="revision"
           :environment="environment"
           @apply="apply"
+          :undo-allowed="undoAllowed"
           @undo="undoProposal"
         />
         <ObjectEditor
@@ -137,11 +144,19 @@ function close() {
           :model="draft"
           :active="base.active"
           :dirty="dirty"
+          :open-group="group"
+          @dirty="(value) => (graphDirty = value)"
+          @blocked="group = undefined"
           :environment="environment"
           @edit="(value) => edit(value, 'copy')"
           @select="activate"
         />
-        <WorkflowModel v-if="visited.has('workflows')" v-show="page === 'workflows'" :environment="environment" />
+        <WorkflowModel
+          v-if="visited.has('workflows')"
+          v-show="page === 'workflows'"
+          :environment="environment"
+          @state="(value) => (workflow = value)"
+        />
       </div>
     </div>
   </section>
