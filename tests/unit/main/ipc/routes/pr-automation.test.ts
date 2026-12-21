@@ -5,6 +5,7 @@ import { describe, it, expect, vi } from 'vitest'
 import { mkdtemp, rm, writeFile, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { automaticLimit } from '@src/main/autopilot'
 import { incrementReader } from '@src/main/pull-requests/automatic'
 import { loadState, saveState } from '@src/main/pull-requests/state'
 import { prAutomation } from '@src/main/ipc/routes/pr-automation'
@@ -83,7 +84,7 @@ describe('Auftragsbindung im Hauptprozess', () => {
     onTestFinished
   }) => {
     const { parts, root, snapshot, batch } = await setup(onTestFinished)
-    const read = incrementReader(parts, remote)
+    const read = incrementReader(parts, remote, automaticLimit)
     const project = await parts.workContexts.projectId(root)
     if ('reason' in project) throw Error(project.reason)
     expect((await read(root, []))?.managed.size).toBe(0)
@@ -99,6 +100,7 @@ describe('Auftragsbindung im Hauptprozess', () => {
     expect(missing?.managed).toEqual(new Set(selected.tickets))
     expect(missing?.ready.size).toBe(0)
     const plan = await read(root, tickets)
+    expect(plan?.limits?.get(id)).toBe(4)
     expect(plan?.managed).toEqual(new Set(selected.tickets))
     expect(plan?.ready.get(file)?.binding).toEqual(batch.binding)
     expect((await read(root, batch.tickets))?.ready.size).toBe(0)

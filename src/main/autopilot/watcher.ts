@@ -60,7 +60,7 @@ import type { Connection } from '../ports/connection'
 import { afterTimeout, syncSchedule, syncReader } from './sync'
 import type { AutopilotDependencies } from './watcher-dependencies'
 export type { AutopilotDependencies } from './watcher-dependencies'
-import { sameTarget, bindIncrement } from './rank-queue'
+import { sameTarget, bindIncrement, limitQueue } from './rank-queue'
 import { guardStore } from './guard-store'
 
 /** So lange sammelt der Wächter Meldungen, bevor er liest. */
@@ -165,7 +165,13 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const current = store.config(environmentPath)
     if (!fresh || !current.on || store.memory(environmentPath).paused) return undefined
     if (!sameTarget(path, prior.increments, fresh.increments)) return
-    return queueFor(fresh, current, path)
+    return limitQueue(
+      queueFor(fresh, current, path),
+      fresh.increments,
+      deps.runs.runs(environmentPath),
+      startsOf(environmentPath).starting,
+      path
+    )
   }
 
   function pendingTickets(folder: Folder | undefined, candidates: string[], synced: boolean) {
@@ -186,7 +192,7 @@ export function createAutopilot(deps: AutopilotDependencies) {
     const folder = folders.get(keyOf(environmentPath))
     if (folder) folder.failing = false
     const { workflow, snapshot, sessions, seenSince } = found
-    const queue = queueFor(found, config)
+    const queue = limitQueue(queueFor(found, config), found.increments, deps.runs.runs(environmentPath), starting)
     const settling = stillSettling(starts.settling, queue, now(), { sessions, gone: [...starts.gone] })
     starts.settling = settling
     const waiting = stillWaiting(starts.waiting, queue, now())

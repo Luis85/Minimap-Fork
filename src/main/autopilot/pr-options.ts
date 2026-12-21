@@ -1,5 +1,6 @@
 import * as v from 'valibot'
 import {
+  effectiveOptions,
   prOptionsSchema,
   prDefaults,
   type PrOptionReply,
@@ -10,6 +11,7 @@ import type { PullRequestProfile } from '../ports/pull-request-profile'
 const policySchema = v.object({
   revision: v.pipe(v.number(), v.safeInteger(), v.minValue(0)),
   project: prOptionsSchema,
+  explicit: v.optional(v.boolean()),
   contexts: v.record(v.string(), prOptionsSchema),
   requests: v.record(v.string(), prOptionsSchema)
 })
@@ -40,10 +42,26 @@ export function readOptions(
   const value = 'value' in loaded ? decode(loaded.value?.[project]) : undefined
   return value ? snapshot(value, id, contextId) : { reason: 'unavailable' }
 }
+/** Eine Vormerkung erlaubt den automatischen Start, sofern keine ausdrücklich gesetzte Betriebsart widerspricht. */
+export function automaticLimit(profile: PullRequestProfile, project: string, id: string, contextId: string | null) {
+  const loaded = profile.options.read()
+  if ('reason' in loaded) return 0
+  const data = decode(loaded.value?.[project])
+  if (!data) return 0
+  const reply = snapshot(data, id, contextId)
+  if ('reason' in reply) return 0
+  const policy = effectiveOptions(reply.value)
+  const explicit = reply.value.pr || reply.value.context || (data.explicit ?? data.project.mode !== prDefaults.mode)
+  if (explicit && policy.mode !== 'automatic') return 0
+  return policy.parallel
+}
+
 function change(data: Policy, action: PrOptionRequest) {
   const { scope, options, contextId, id } = action
-  if (scope === 'project') data.project = options ?? prDefaults
-  else {
+  if (scope === 'project') {
+    data.project = options ?? prDefaults
+    data.explicit = !!options
+  } else {
     const values = scope === 'context' ? data.contexts : data.requests
     const key = scope === 'context' ? 'context:' + contextId : 'pr:' + id
     if (options) values[key] = options

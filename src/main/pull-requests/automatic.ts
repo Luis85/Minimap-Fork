@@ -103,7 +103,8 @@ async function prepare(
 }
 
 /** Nur ein lokal freigegebener PR reserviert Tickets. Die Reihenfolge liefert derselbe Bestand wie die Übersicht. */
-export function incrementReader(parts: PrParts, prs: Service): IncrementReader {
+type Limit = (profile: PrParts['prProfile'], project: string, id: string, context: string | null) => number
+export function incrementReader(parts: PrParts, prs: Service, limit: Limit): IncrementReader {
   return async (root, tickets) => {
     const project = await parts.workContexts.projectId(root)
     if (!('value' in project)) return
@@ -113,6 +114,19 @@ export function incrementReader(parts: PrParts, prs: Service): IncrementReader {
     const result = await prs.list(root)
     if ('reason' in result) return
     const managed = new Set(Object.values(state.selections).flatMap((s) => s.managed ?? s.paths))
-    return prepare(parts, prs, root, new Map(tickets.map((t) => [t.path, t.hash])), result.value.items, managed)
+    const plan = await prepare(
+      parts,
+      prs,
+      root,
+      new Map(tickets.map((t) => [t.path, t.hash])),
+      result.value.items,
+      managed
+    )
+    plan.limits = new Map()
+    for (const { binding } of plan.ready.values()) {
+      if (!plan.limits.has(binding.id))
+        plan.limits.set(binding.id, limit(parts.prProfile, project.value, binding.id, binding.contextId))
+    }
+    return plan
   }
 }

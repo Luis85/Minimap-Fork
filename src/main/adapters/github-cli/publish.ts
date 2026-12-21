@@ -54,7 +54,7 @@ function item(
 function checkState(state: string) {
   if (['failure', 'error', 'timed_out', 'cancelled', 'action_required', 'startup_failure', 'stale'].includes(state))
     return 'failed' as const
-  return ['success', 'neutral', 'skipped'].includes(state) ? ('passed' as const) : ('pending' as const)
+  return state === 'success' ? ('passed' as const) : ('pending' as const)
 }
 function collectChecks(result: Feedback, runs: unknown, legacy: unknown) {
   const modern = v.safeParse(checks, runs)

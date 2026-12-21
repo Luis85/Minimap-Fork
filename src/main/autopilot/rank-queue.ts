@@ -3,6 +3,33 @@ import type { TicketStartSettings } from './start-ticket'
 import type { AutopilotQueue } from '../../shared/autopilot/queue'
 import type { UnattendedStartOutcome } from '../../shared/autopilot/unattended-start'
 
+/** Offene Läufe und bereits zugesagte Starts belegen den PR auch bei einer neuen Rangfolge. */
+export function limitQueue(
+  queue: AutopilotQueue,
+  plan: IncrementPlan | undefined,
+  runs: readonly import('../../shared/autopilot/runs').AutopilotRun[],
+  starting: ReadonlySet<string>,
+  checking?: string
+) {
+  if (!plan?.limits) return queue
+  const left = new Map(plan.limits)
+  function take(id: string | undefined) {
+    if (!id || !left.has(id)) return true
+    const free = left.get(id)!
+    left.set(id, free - 1)
+    return free > 0
+  }
+  for (const run of runs) if (run.end === undefined) take(run.pullRequest?.id)
+  const owner = (path: string) => plan.ready.get(path)?.binding.id
+  for (const path of starting) if (path !== checking) take(owner(path))
+  const pickable = queue.pickable.filter(({ ticket }) => {
+    if (checking && ticket.path !== checking) return true
+    if (!checking && starting.has(ticket.path)) return false
+    return take(owner(ticket.path))
+  })
+  return { ...queue, pickable }
+}
+
 /** Eine PR-Freigabe ersetzt für ihre Tickets die pauschale Feature-Markierung.
  * Triage, Auslöserspalte, Blocker und konkurrierende Arbeit hat die Board-Queue bereits geprüft. */
 export function rankQueue(queue: AutopilotQueue, plan: IncrementPlan, startingPath?: string): AutopilotQueue {

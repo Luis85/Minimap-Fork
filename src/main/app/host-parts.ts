@@ -105,7 +105,7 @@ import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
  */
 export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const platform = withRequiredGit(host)
-  const github = createGitHubClient()
+  const github = host === systemPlatform ? createGitHubClient() : createGitHubClient(async () => undefined)
   // Das Hauptbündel neben `extension-host.js`: Beim Entwickeln startet Electron damit die MCP-Prozesse (P1-9).
   const mainEntry = join(import.meta.dirname, 'index.js')
   const executable = (file?: string) => resolveCodex(platform.id, file)

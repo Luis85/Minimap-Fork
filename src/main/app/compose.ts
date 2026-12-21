@@ -43,6 +43,7 @@ import { failStart, type StartFailure } from './start-failure'
 import { createRouter } from '../ipc/router'
 import { withWorkflowActors } from './workflow-actors'
 import { routeAll, type RouteDependencies } from '../ipc/routes/all'
+import { automaticLimit } from '../autopilot'
 import { autopilotWiring } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { messageFailedNotice } from '../page/window-notice'
@@ -262,7 +263,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       {
         automation: gitService.automation,
         github: parts.github,
-        increments: incrementReader(prSources, createPullRequests(prSources)),
+        increments: incrementReader(prSources, createPullRequests(prSources), automaticLimit),
         platform,
         cli,
         ...automaticTurns(providers, policy, ownership, own),

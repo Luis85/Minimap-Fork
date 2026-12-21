@@ -44,6 +44,21 @@ describe('Automatische Auswahl im PR-Rang', () => {
     expect(await settings.selection?.eligible()).toBe(false)
     w.autopilot.dispose()
   })
+  it('hält das PR-Limit trotz freier globaler Plätze ein und prüft eine geänderte Richtlinie erneut', async () => {
+    const w = setup()
+    const plan = planned('03', '01')
+    plan.ready.set(path('01'), plan.ready.get(path('03'))!)
+    plan.limits = new Map([['03', 1]])
+    w.schedule.mockResolvedValue(plan)
+    w.configure({ on: true, concurrency: 3 })
+    await settled()
+    expect(started(w.start)).toEqual([path('03')])
+    const check = w.pending[0]!.settings.selection!
+    expect(await check.eligible()).toBe(true)
+    plan.limits.set('03', 0)
+    expect(await check.eligible()).toBe(false)
+    w.autopilot.dispose()
+  })
   it('überspringt gesperrte Tickets und startet trotz Feature-Markierung keine abgewählte Paketaufgabe', async () => {
     const w = setup()
     w.board.autopilot = true
