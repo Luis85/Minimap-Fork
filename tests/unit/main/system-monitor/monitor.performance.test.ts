@@ -168,6 +168,26 @@ describe('Leistungsvertrag: Messungen des Systemmonitors', () => {
     expect(metrics.measured).toBe(2)
   })
 
+  it('hält die Instanz je Fenster stabil und misst nach Schließen nur im zweiten weiter', async () => {
+    const { metrics, systemMonitor } = setUp()
+    const first = fakePage(4)
+    const second = fakePage(5)
+    systemMonitor.watch(first)
+    systemMonitor.watch(second)
+    await vi.advanceTimersByTimeAsync(0)
+    scopes.endScopeOf(first)
+    await vi.advanceTimersByTimeAsync(2_000)
+    expect(first.send).toHaveBeenCalledOnce()
+    expect(second.send).toHaveBeenCalledTimes(2)
+    expect(metrics.measured).toBe(3)
+    const snapshot = (instance: number) =>
+      expect.objectContaining({
+        observations: expect.arrayContaining([expect.objectContaining({ instance, operation: 'measure' })])
+      })
+    expect(first.send).toHaveBeenCalledWith(monitor.snapshot.channel, snapshot(1))
+    for (const tick of [1, 2]) expect(second.send).toHaveBeenNthCalledWith(tick, monitor.snapshot.channel, snapshot(2))
+  })
+
   it('mit dem Ende des Fensters keine Messung mehr', async () => {
     const { metrics, systemMonitor } = setUp()
     const page = fakePage(4)

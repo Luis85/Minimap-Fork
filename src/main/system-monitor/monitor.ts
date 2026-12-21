@@ -64,6 +64,7 @@ interface SystemMonitorParts extends MeasurementParts {
 export function createSystemMonitor(parts: SystemMonitorParts) {
   const { terminals, registry, scopeOf, log } = parts
   const watchers = new WindowPart<MonitorOfWindow>()
+  let nextInstance = 1
 
   /** Ab jetzt misst er für dieses Fenster; der erste Stand kommt sofort. Ein zweites Abo ändert nichts. */
   function watch(page: WindowConnection): void {
@@ -72,14 +73,18 @@ export function createSystemMonitor(parts: SystemMonitorParts) {
     // Eine Seite, die schon weg ist, bekommt kein Abo mehr, ebenso keine nach dem Abschalten.
     if (watcher.close || !scope.alive || !watchers.alive) return
     const controller = new AbortController()
+    const instance = nextInstance++
     const poller = poll<MonitorSnapshot | typeof NOT_SHOWN>({
       // Die Seite meldet das Verbergen nicht ab (app-rahmen/79): Der Hauptprozess fragt je Takt selbst. So bleibt
       // es beim Grundabstand, und wieder zu sehen kommt der nächste Stand binnen 2 s.
       look: async () => (registry.pageShown(page.pageId) ? measure(parts, controller.signal) : NOT_SHOWN),
       same: () => false,
       async apply(snapshot, live) {
-        if (live() && snapshot !== NOT_SHOWN && registry.pageShown(page.pageId))
+        if (live() && snapshot !== NOT_SHOWN && registry.pageShown(page.pageId)) {
+          if (snapshot.observations)
+            snapshot.observations = snapshot.observations.map((step) => ({ ...step, instance }))
           publish(page, monitor.snapshot, snapshot)
+        }
         return true
       },
       ms: MONITOR_MS,

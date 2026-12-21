@@ -81,6 +81,53 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
     expect(details.find('button').exists()).toBe(false)
   })
 
+  it.each(['de', 'en'] as const)(
+    'behält Quelle und Ablauf beim Filtern und nach Verschwinden (%s)',
+    async (language) => {
+      const { wrapper, api } = mountPage({}, language)
+      const first = '801dfa32-9122-48cb-a255-5ada8c402517'
+      const next = '801dfa32-9122-48cb-a255-5ada8c402518'
+      async function send(instance: number, traceId: string) {
+        const base = {
+          source: 'system-monitor',
+          instance,
+          traceId,
+          timestamp: 1000,
+          durationMs: 0,
+          level: 'info',
+          outcome: 'ok'
+        } as const
+        api.emit('monitor.snapshot', {
+          app: [],
+          terminals: [],
+          claudeCode: none,
+          observations: [
+            { ...base, operation: 'measure', spanId: 1 },
+            { ...base, operation: 'systemList', spanId: 2, parentSpanId: 1, level: 'warn', outcome: 'unavailable' }
+          ]
+        })
+        await flushPromises()
+      }
+      await send(1, first)
+      const history = wrapper.get('details.trace-history')
+      await history.get('select[name=source]').setValue('1')
+      await history.get('select[name=period]').setValue('10')
+      await history.get('select[name=result]').setValue('unavailable')
+      await history.get('select[name=trace]').setValue(first)
+      await send(2, next)
+      expect(history.get('article').text()).toContain(first)
+      expect(history.text()).toContain(language === 'de' ? 'Vorgänger' : 'Parent')
+      expect(history.text()).toContain(language === 'de' ? 'Folgeschritte' : 'Child steps')
+      expect(history.text()).toContain(language === 'de' ? 'nicht mehr aktiv' : 'no longer active')
+      await history.get('select[name=source]').setValue('0')
+      await history.get('select[name=result]').setValue('ok')
+      expect(history.get('article').text()).toContain(first)
+      await history.get('select[name=source]').setValue('2')
+      expect(history.find('article').exists()).toBe(false)
+      expect(history.text()).toContain(language === 'de' ? 'außerhalb' : 'outside')
+    }
+  )
+
   it('misst erst nach dem Abo und zeigt bis zum ersten Stand „Messe …“', async () => {
     const { wrapper, api } = mountPage()
     await flushPromises()

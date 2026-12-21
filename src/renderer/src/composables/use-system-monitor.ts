@@ -12,9 +12,11 @@ import { api } from '../app/api'
 import { reportError } from '../errors/report-error'
 import { claudeCodeSample } from '../system-monitor/claude-code-row'
 import { appendHistory, type MonitorHistory } from '../system-monitor/monitor-rows'
+import { appendTrace, type TraceHistory } from '../system-monitor/trace-history'
 import { useDomEvent } from './use-dom-event'
 
 interface SystemMonitorFeed {
+  traces: ShallowRef<TraceHistory>
   /** Der letzte Stand; `undefined` bis zur ersten Messung. */
   snapshot: ShallowRef<MonitorSnapshot | undefined>
   history: ShallowRef<MonitorHistory>
@@ -24,13 +26,20 @@ interface SystemMonitorFeed {
 export function useSystemMonitor(hidden: () => boolean): SystemMonitorFeed {
   const snapshot = shallowRef<MonitorSnapshot>()
   const history = shallowRef<MonitorHistory>(new Map())
+  const traces = shallowRef<TraceHistory>({ ticks: [], dropped: 0 })
+  let instance: number | undefined
   let watching = false
   let mounted = false
 
   const stop = api.monitor.onSnapshot((next) => {
+    if (!watching) return
+    const now = Date.now()
+    // Bei einer Messlücke ist die zuletzt bekannte Quelle nur innerhalb desselben Abos gültig.
+    instance = next.observations?.[0]?.instance ?? instance
+    traces.value = appendTrace(traces.value, next.observations, now, instance)
     snapshot.value = next
     // Dazu die Zeile „Claude Code“ (systemmonitor/03) unter einem eigenen Schlüssel.
-    history.value = appendHistory(history.value, [...monitorProcesses(next), ...claudeCodeSample(next)], Date.now())
+    history.value = appendHistory(history.value, [...monitorProcesses(next), ...claudeCodeSample(next)], now)
   })
 
   /** Abo, wenn die Seite zu sehen ist; sonst abmelden. */
@@ -39,7 +48,10 @@ export function useSystemMonitor(hidden: () => boolean): SystemMonitorFeed {
     if (visible === watching) return
     watching = visible
     if (visible) void api.monitor.watch().catch((error: unknown) => reportError('Systemmonitor abonnieren', error))
-    else api.monitor.unwatch()
+    else {
+      instance = undefined
+      api.monitor.unwatch()
+    }
   }
 
   onMounted(() => {
@@ -53,5 +65,5 @@ export function useSystemMonitor(hidden: () => boolean): SystemMonitorFeed {
     sync()
     stop()
   })
-  return { snapshot, history }
+  return { snapshot, history, traces }
 }
