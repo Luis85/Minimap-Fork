@@ -3,6 +3,7 @@ import { DeliveryEngine } from '@src/main/agent-inbox/delivery-engine'
 import { DeliveryJournal } from '@src/main/agent-inbox/delivery-journal'
 import { absolutePath } from '@src/shared/brands'
 import { defaultDeliverySettings } from '@src/shared/agent-inbox/delivery'
+import { messagesFor } from '@src/shared/i18n'
 import { fixtureRuntime, message, snapshot, uid } from './delivery-fixture'
 
 const root = absolutePath(process.cwd())
@@ -149,5 +150,21 @@ it('beendet eine Zustellung, deren Prompt der Turn als zu groß ablehnt, als ges
   await vi.waitFor(() =>
     expect(engine.snapshot().deliveries[0]).toMatchObject({ status: 'failed', reason: 'too-large' })
   )
+  await engine.close()
+})
+
+it('hält eine Zustellung an einem Grund des Startdiensts an und nennt ihn (cli-aufrufe/08)', async () => {
+  const { engine } = await fixture(
+    fixtureRuntime({
+      async *startTurn() {
+        yield { kind: 'failure', reason: 'flag-unknown' }
+      }
+    })
+  )()
+  await engine.observe(snapshot([initial]))
+  await vi.waitFor(() =>
+    expect(engine.snapshot().deliveries[0]).toMatchObject({ status: 'failed', reason: 'flag-unknown' })
+  )
+  expect(messagesFor('de').inbox.delivery.reasons['flag-unknown']).toBe('Flag unbekannt')
   await engine.close()
 })
