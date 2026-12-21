@@ -163,7 +163,7 @@ it('überspringt über Aufrufe vermittelte Zyklen und übernimmt unabhängige Ab
   ok(await context.activate())
   finish('def', 'parent')
   finish('child', 'nested', 'parent')
-  const ended = (run: string) => context.deliver('workflow.run-ended', { run, outcome: 'completed' })
+  const ended = (run: string) => context.deliver('workflow.run-ended', { environment: '/a', run, outcome: 'completed' })
   await ended('nested')
   expect(context.actor.execute).not.toHaveBeenCalled()
   finish('child', 'independent')

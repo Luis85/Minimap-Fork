@@ -11,6 +11,7 @@ import * as v from 'valibot'
 import type { AbsolutePath } from '../../../../shared/brands'
 import { environment as environmentSchema } from '../../../../shared/contract/events/define'
 import type { CheckoutFacts } from '../../../../shared/git/checkout-facts'
+import { createSerially } from '../../../../shared/util/serially'
 import { checkoutIdOfFolder, type Worktrees } from '../../../git'
 import type { Disposable } from '../../../ports/disposable'
 import type { GitFiles } from '../../../ports/git-files'
@@ -26,7 +27,7 @@ export function followLinkedCheckouts(
   /** Die Kennung je Ordner, einmal gelesen. */
   const ids = new Map<string, Promise<string>>()
   /** Je Umgebung ein Blick nach dem anderen: Das Lesen der Kennung ist asynchron. */
-  const queues = new Map<AbsolutePath, Promise<void>>()
+  const serially = createSerially()
   let disposed = false
 
   const idOf = (folder: string): Promise<string> => {
@@ -59,11 +60,7 @@ export function followLinkedCheckouts(
     if (!parsed.success || disposed) return
     const environment = parsed.output
     // Was scheitert, kommt mit dem nächsten Blick des Beobachters wieder.
-    const next = (queues.get(environment) ?? Promise.resolve()).then(() => report(environment)).catch(() => undefined)
-    queues.set(environment, next)
-    void next.finally(() => {
-      if (queues.get(environment) === next) queues.delete(environment)
-    })
+    void serially(environment, () => report(environment)).catch(() => undefined)
   })
 
   return {

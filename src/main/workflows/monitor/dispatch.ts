@@ -60,7 +60,7 @@ export function createDispatch(parts: Delivery) {
    */
   function taskStarted(run: WorkflowRun, node: WorkflowNode, command: EngineCommand): void {
     if (run.testNodeId || command.kind !== 'execute' || !runsAsTask(node.kind)) return
-    const task = { run: run.runId, task: node.id, kind: node.kind } as PayloadOf<'workflow.task-started'>
+    const task = { environment, run: run.runId, task: node.id, kind: node.kind } as PayloadOf<'workflow.task-started'>
     parts.events?.publish('workflow.task-started', task)
   }
 

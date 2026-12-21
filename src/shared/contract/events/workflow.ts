@@ -44,6 +44,10 @@ const limit = v.optional(v.picklist(RUN_LIMITS))
 /** Bei `outcome: 'rejected'`: wer ablehnte und warum. */
 const rejection = { by: v.optional(interceptorId), reason: v.optional(rejectReason) }
 
+// Ältere Journale kennen bei Folgeereignissen nur die Laufkennung. Neue Meldungen
+// nennen immer die Umgebung, denn eine Kennung gilt nur innerhalb eines Journals.
+const runRef = { environment: v.optional(environment), run: runId }
+
 export const workflowEvents = [
   coreEvent(
     'workflow.run-started',
@@ -61,44 +65,50 @@ export const workflowEvents = [
     'workflow.run-waiting',
     'A workflow run waits: for you, an event, a timer, an agent, a limit or a failed check.',
     {
-      run: runId,
+      ...runRef,
       for: v.picklist(RUN_WAITS),
       limit
     },
-    { run: 'run-20261220-0001', for: 'human' }
+    { environment: '/projects/demo', run: 'run-20261220-0001', for: 'human' }
   ),
   coreEvent(
     'workflow.run-resumed',
     'A workflow run that waited or had ended runs again.',
-    { run: runId },
-    { run: 'run-20261220-0001' }
+    { ...runRef },
+    { environment: '/projects/demo', run: 'run-20261220-0001' }
   ),
   coreEvent(
     'workflow.run-ended',
     'A workflow run came to an end, was rejected before it began, or its outcome is unclear after a restart.',
-    { run: runId, outcome: v.picklist(RUN_OUTCOMES), limit, ...rejection },
-    { run: 'run-20261220-0001', outcome: 'rejected', by: 'git', reason: 'dirty-worktree' }
+    { ...runRef, outcome: v.picklist(RUN_OUTCOMES), limit, ...rejection },
+    {
+      environment: '/projects/demo',
+      run: 'run-20261220-0001',
+      outcome: 'rejected',
+      by: 'git',
+      reason: 'dirty-worktree'
+    }
   ),
   coreEvent(
     'workflow.task-started',
     'A task of a workflow run is about to run.',
     {
-      run: runId,
+      ...runRef,
       task: taskId,
       kind: v.picklist(TASK_KINDS)
     },
-    { run: 'run-20261220-0001', task: 'write-tests', kind: 'agent' }
+    { environment: '/projects/demo', run: 'run-20261220-0001', task: 'write-tests', kind: 'agent' }
   ),
   coreEvent(
     'workflow.task-ended',
     'A task of a workflow run came to an end, did not run, or has an unclear outcome.',
     {
-      run: runId,
+      ...runRef,
       task: taskId,
       outcome: v.picklist(TASK_OUTCOMES),
       ...rejection
     },
-    { run: 'run-20261220-0001', task: 'write-tests', outcome: 'completed' }
+    { environment: '/projects/demo', run: 'run-20261220-0001', task: 'write-tests', outcome: 'completed' }
   ),
   coreEvent(
     'workflow.activation-changed',
