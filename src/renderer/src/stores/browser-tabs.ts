@@ -7,7 +7,6 @@ import {
   type BrowserReason,
   type CommentDraft,
   type GuestState,
-  type StoredBrowserTabs,
   type StoredTab,
   type TabSource,
   type Viewport
@@ -20,9 +19,11 @@ import {
   sameSource,
   showsOrigin,
   storedTab,
+  storedTabsOf,
   type BrowserTab
 } from '../browser/tabs'
 import { sameViewport, type GuestFrame } from '../browser/viewport'
+import { createDevHolds } from '../browser/dev-holds'
 import { pluginPageRuns } from '../frame/pages'
 import { STUDIO_PAGE } from '../frame/studio-layout'
 import { usePluginRegisterStore } from './plugin-register'
@@ -54,7 +55,7 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   const draft = shallowRef<CommentDraft | null>(null)
   const { unsaved, persist, protectDraft, discardDraft, resetPersistence, followDraft } = createDraftPersistence(
     draft,
-    (value) => api.browser.save(stored(value))
+    (value) => api.browser.save(storedTabsOf(tabs.value, activeId.value, value))
   )
   /**
    * Der Rahmen der Seite je Tab, wie die Gastfläche ihn zuletzt gerechnet hat
@@ -84,19 +85,6 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
 
   function patch(id: string, change: (tab: BrowserTab) => BrowserTab): void {
     tabs.value = tabs.value.map((tab) => (tab.id === id ? change(tab) : tab))
-  }
-
-  /** Nur Tabs mit Quelle kommen zurück; ein leerer Tab ist nach dem Neustart nichts wert, ein Prüftab auch nicht. */
-  function stored(value: CommentDraft | null): StoredBrowserTabs {
-    const kept = tabs.value.filter((tab) => tab.source && !tab.check)
-    return {
-      tabs: kept.map((tab) => storedTab(tab)!),
-      active: Math.max(
-        kept.findIndex((tab) => tab.id === activeId.value),
-        0
-      ),
-      draft: value
-    }
   }
 
   /** Das Ergebnis eines Ladens: ein Grund bleibt am Tab, bis ein neues Dokument kommt. */
@@ -393,23 +381,12 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
     if (fresh && !tab.check) void persist()
   }
 
-  /** Prototypen mit Dev-Browser (agent-driven-interactions/63): Ihre Ansichten laden nur nach Übernahme bzw. `dev_refresh`. */
-  const held = new Set<string>()
-  function hold(prototypeId: string, on: boolean): void {
-    if (on) held.add(prototypeId)
-    else held.delete(prototypeId)
-  }
-  /** Die Nutzeransichten des Prototyps (ohne Prüftab). */
-  const userViews = (prototypeId: string) => tabs.value.filter((tab) => tab.prototypeId === prototypeId && !tab.check)
-  /** Eine neue geprüfte Fassung: Die Nutzeransichten des Prototyps zeigen „Neue Version verfügbar“. */
-  function offerVersion(prototypeId: string): void {
-    for (const tab of userViews(prototypeId)) patch(tab.id, (item) => ({ ...item, newVersion: true }))
-  }
-  /** Die übernommene Fassung: genau die Nutzeransichten des Prototyps laden neu, gleich welcher Tab vorn ist. */
-  async function reloadViews(prototypeId: string): Promise<void> {
-    for (const tab of userViews(prototypeId))
-      if (tab.opened) settle(tab.id, await api.browser.navigate({ tabId: tab.id, action: { kind: 'reload' } }))
-  }
+  // Prototypen mit Dev-Browser (agent-driven-interactions/63): laden nur nach Übernahme bzw. `dev_refresh`.
+  const { hold, holds, offerVersion, reloadViews } = createDevHolds({
+    tabs: () => tabs.value,
+    patch,
+    reload: async (tabId) => void settle(tabId, await api.browser.navigate({ tabId, action: { kind: 'reload' } }))
+  })
 
   /**
    * Die Datei des Tabs wurde gespeichert (gebündelt im Hauptprozess): neu laden,
@@ -419,17 +396,12 @@ export const useBrowserTabsStore = defineStore('browser-tabs', () => {
   function onSourceChanged(tabId: string): void {
     const tab = tabs.value.find((tab) => tab.id === tabId)
     if (!tab?.opened) return
-    const bound = tab.prototypeId !== undefined && held.has(tab.prototypeId)
+    const bound = holds(tab)
     if (bound && tab.check) return
-    if (bound || busyAt(tab)) return patch(tabId, (item) => ({ ...item, newVersion: true }))
+    const busy =
+      (draft.value && showsOrigin(tab, draft.value.tab)) || (tabId === activeId.value && mode.value !== 'browse')
+    if (bound || busy) return patch(tabId, (item) => ({ ...item, newVersion: true }))
     void api.browser.navigate({ tabId, action: { kind: 'reload' } }).then((result) => settle(tabId, result))
-  }
-
-  /** Ein Kommentar-Entwurf steht an diesem Tab, oder er markiert gerade. */
-  function busyAt(tab: BrowserTab): boolean {
-    return (
-      (!!draft.value && showsOrigin(tab, draft.value.tab)) || (tab.id === activeId.value && mode.value !== 'browse')
-    )
   }
 
   function onClosed(tabId: string): void {
