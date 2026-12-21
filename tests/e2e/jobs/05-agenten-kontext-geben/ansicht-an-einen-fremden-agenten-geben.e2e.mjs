@@ -1,7 +1,8 @@
 // Job 05 „Agenten Kontext geben“, Use Case 6 (job.md, agenten-zugriff/08). Der fremde Agent ist ein MCP-Client aus
 // dem Testprozess (SDK) mit dem Token des Endpunkts und einem benannten Client-Token; das Client-Token legt der
 // Treiber an (`host.clientTokens`), bis die Oberfläche es kann (15b). Echt sind Endpunkt, Server `minimap`, Tor,
-// Register der Zugriffe und die Anfrage mit Statusleiste im Fenster. Den Blick (`view_capture`) ergänzt Ticket 09.
+// Register der Zugriffe, die Anfrage mit Statusleiste im Fenster und Zeile und Auswahl der offenen Datei.
+// Den Blick (`view_capture`) ergänzt Ticket 09.
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js'
 import { host } from '../../support/driver.mjs'
@@ -88,6 +89,24 @@ nordlicht(({ openProject }) => {
           result: { subject: { kind: 'file', entry: 'README.md' }, visibility: 'shown' }
         })
         expect(answer.structured).toHaveProperty('result.text', expect.stringContaining('Datei · README.md'))
+      })
+
+      await test.step('Überschrift bis Absatz markieren: view_show nennt Zeile und Auswahl, nie den Text', async () => {
+        await inPage(() => {
+          const article = document.querySelector('article[data-profile="file"]')
+          const heading = article.querySelector('h1').firstChild
+          const paragraph = article.querySelector('p[data-source-block]').firstChild
+          document.getSelection().setBaseAndExtent(heading, 0, paragraph, paragraph.length)
+        })
+        await expect(async () => {
+          const answer = await viewShow(port, token)
+          expect(answer.structured).toMatchObject({
+            ok: true,
+            result: { subject: { kind: 'file', entry: 'README.md', line: 1, selection: { from: 1, to: 3 } } }
+          })
+          expect(answer.structured).toHaveProperty('result.text', expect.stringContaining('Auswahl Zeile 1–3'))
+          expect(JSON.stringify(answer.structured)).not.toContain('Beispielprojekt')
+        }).toPass()
       })
 
       await test.step('Statusleiste öffnen: die Liste nennt den Client mit „Beenden“', async () => {

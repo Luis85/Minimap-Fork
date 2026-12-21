@@ -8,9 +8,11 @@ import { m } from '../composables/use-i18n'
 import type { Content } from '../frame/layout'
 import { pageOf } from '../frame/pages'
 import type { View } from '../frame/view-history'
+import { withCursor } from '../preview/file-cursor'
 import { entryOf, pageContext, type PageContext } from '../sessions/page-context'
 import { gitDiffBase, statusCounts, throttledSender, worktreeDiffBase } from '../sessions/view-report'
 import { useEnvironmentStore } from './environment'
+import { useFileCursorStore } from './file-cursor'
 import { useSessionsStore } from './sessions'
 import { useShellsStore } from './shells'
 import { useViewStore } from './view'
@@ -36,13 +38,15 @@ export const usePageContextStore = defineStore('pageContext', () => {
   const environment = useEnvironmentStore()
   const board = useWorkflowStateStore()
   const navigation = useWorkflowNavigationStore()
+  const cursors = useFileCursorStore()
   /** Ob der Composer die Seite mitsendet; der Nutzer kann es je Fenster abschalten. */
   const included = ref(true)
 
   const root = (): string | undefined => environment.environment?.path
   const file = (path: string, inside = true): ViewSubject => {
     const entry = viewPath((inside ? entryOf(path, root()) : undefined) ?? path.replaceAll('\\', '/'))
-    return entry ? { kind: 'file', entry } : unnamed
+    // Zeile und Auswahl nur, wenn die Vorschau sie für genau diese Datei gemeldet hat.
+    return entry ? withCursor({ kind: 'file', entry }, cursors.of(path)) : unnamed
   }
   const diff = (path: string, base: ReturnType<typeof gitDiffBase>): ViewSubject => {
     const entry = viewPath(path.replaceAll('\\', '/'))
