@@ -81,3 +81,34 @@ describe('Aktuelle Bindung einer Session (agent-driven-interactions/20)', () => 
     expect(gateway.boundCaller('/link/projekt', sessionA)).toBeUndefined()
   })
 })
+
+describe('Ausschalten der Interaktionen für die Umgebung (Ticket 10, B27)', () => {
+  it('wirkt auf einen laufenden Lauf: Einlösen und Aufrufe sind danach unavailable', async () => {
+    let on = true
+    const gateway = createInteractionGateway({
+      now: () => 0,
+      token: () => 'token-1',
+      platform: 'posix',
+      canonical: async (path) => REAL[path],
+      controller: createBookController({ now: () => 0, newId: vi.fn(), newEventId: vi.fn() }),
+      enabled: () => on
+    })
+    const grant = {
+      environmentId: absolutePath('/link/projekt'),
+      root: absolutePath('/link/projekt'),
+      principal: 'claude',
+      sessionId: sessionA
+    }
+    const { token } = gateway.issue({ ...grant, runId: 'run-1' })
+    const peer = gateway.connect()
+    expect(await peer.receive({ id: 1, op: 'redeem', token, pid: 9, ppid: 8, cwd: '/link/projekt' })).toEqual(bound)
+    const capabilities = { id: 2, op: 'call', tool: 'get_capabilities', input: {} }
+    expect(await peer.receive(capabilities)).toHaveProperty('value')
+    on = false
+    expect(await peer.receive(capabilities)).toEqual({ id: 2, reason: 'unavailable' })
+    const second = gateway.issue({ ...grant, runId: 'run-2' })
+    const other = gateway.connect()
+    const redeem = { id: 3, op: 'redeem', token: second.token, pid: 9, ppid: 8, cwd: '/link/projekt' }
+    expect(await other.receive(redeem)).toEqual({ id: 3, reason: 'unavailable' })
+  })
+})

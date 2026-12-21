@@ -13,7 +13,6 @@ import {
 } from '@src/main/adapters/codex/interactions'
 import type { Rpc } from '@src/main/adapters/codex/rpc'
 import type { InteractionLaunch, PreparedInteractions } from '@src/main/ports/interaction-launch'
-import { absolutePath } from '@src/shared/brands'
 import { INTERACTION_TOOLS, INTERACTIONS_SERVER, interactionsMcpServers } from '@src/shared/interactions/mcp'
 import { nativeOpen } from '@src/shared/sessions/native-provider'
 import type { NativeReply } from '@src/main/ports/native-agent-provider'
@@ -118,7 +117,6 @@ describe('Grant je App-Server-Instanz', () => {
     const prepare = vi.fn(async (): Promise<PreparedInteractions> => {
       const run = `lauf-${++runs}`
       return {
-        configPath: absolutePath('C:/daten/x.json'),
         servers,
         release: async () => void released.push(run),
         report: (outcome) => void reported.push(`${run}:${outcome}`)

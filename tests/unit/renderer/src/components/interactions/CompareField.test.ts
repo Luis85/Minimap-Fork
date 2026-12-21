@@ -72,6 +72,47 @@ const chooseView = async (wrapper: Wrapper, view: string) => {
   await stage(wrapper).get(`input[data-view="${view}"]`).setValue(true)
   await nextTick()
 }
+/**
+ * Eine Taste wie im Browser: Der Fokus liegt auf dem Element, ein echtes `keydown` läuft durch den Baum, und nur wenn
+ * niemand es abfängt (`defaultPrevented`), folgt die Standardaktion des nativen Elements. happy-dom kennt diese
+ * Standardaktionen nicht; der Test löst sie darum selbst aus, wie Chromium es tut: Enter und Leertaste klicken einen
+ * Knopf, Pfeiltasten wählen in einer Optionsgruppe das nächste Feld und verschieben einen Schieberegler um einen Schritt.
+ */
+async function press(element: HTMLElement, key: string): Promise<void> {
+  element.focus()
+  expect(document.activeElement).toBe(element)
+  const down = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+  element.dispatchEvent(down)
+  expect(down.defaultPrevented, `${key} wird abgefangen`).toBe(false)
+  if (element instanceof HTMLButtonElement && (key === 'Enter' || key === ' ')) element.click()
+  else if (element instanceof HTMLInputElement && element.type === 'radio') nextRadio(element, key)
+  else if (element instanceof HTMLInputElement && element.type === 'range') stepRange(element, key)
+  element.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true, cancelable: true }))
+  await nextTick()
+}
+
+function nextRadio(element: HTMLInputElement, key: string): void {
+  const group = [...document.querySelectorAll<HTMLInputElement>(`input[type="radio"][name="${element.name}"]`)]
+  const step = key === 'ArrowRight' || key === 'ArrowDown' ? 1 : key === 'ArrowLeft' || key === 'ArrowUp' ? -1 : 0
+  if (step === 0) return
+  const next = group[(group.indexOf(element) + step + group.length) % group.length]
+  if (!next) return
+  next.checked = true
+  next.focus()
+  next.dispatchEvent(new Event('change', { bubbles: true }))
+}
+
+function stepRange(element: HTMLInputElement, key: string): void {
+  const step = key === 'ArrowRight' || key === 'ArrowUp' ? 1 : key === 'ArrowLeft' || key === 'ArrowDown' ? -1 : 0
+  if (step === 0) return
+  const value = Math.min(
+    Number(element.max),
+    Math.max(Number(element.min), Number(element.value) + step * Number(element.step))
+  )
+  element.value = String(value)
+  element.dispatchEvent(new Event('input', { bubbles: true }))
+}
+
 const width = async (value: number) => {
   for (const callback of resized) callback([{ contentRect: { width: value } }])
   await nextTick()
@@ -133,6 +174,46 @@ describe('Vergleich im App-Rahmen', () => {
     expect(sync.attributes('aria-pressed')).toBe('true')
     await sync.trigger('click')
     expect(tool(wrapper, 'sync').attributes('aria-pressed')).toBe('false')
+  })
+
+  it('bedient Ausrichtung, Aufteilung, gleiches Rollen, Ausblenden und Vollbild per Tastatur', async () => {
+    const { wrapper } = mountFrame()
+    await flushPromises()
+    // Alles liegt in der Tab-Reihenfolge: nichts ist aus ihr genommen oder gesperrt.
+    for (const element of stage(wrapper).findAll<HTMLElement>('[data-test="compare-tools"] input, button')) {
+      expect(element.attributes('tabindex'), element.html()).not.toBe('-1')
+      expect(element.attributes('disabled'), element.html()).toBeUndefined()
+    }
+    // Aufteilung: Pfeiltaste verschiebt um einen Schritt, der Wert steht auch als Text da.
+    await press(tool(wrapper, 'ratio').element as HTMLInputElement, 'ArrowRight')
+    expect(tool(wrapper, 'ratio').attributes('aria-valuetext')).toBe('55 : 45')
+    expect(stage(wrapper).get('[data-test="compare-panes"]').attributes('style')).toContain('minmax(0, 55fr)')
+    // Gleiches Rollen: Leertaste schaltet, `aria-pressed` nennt den Stand.
+    await press(tool(wrapper, 'sync').element as HTMLButtonElement, ' ')
+    expect(tool(wrapper, 'sync').attributes('aria-pressed')).toBe('false')
+    // Ausrichtung: Enter stellt untereinander.
+    await press(tool(wrapper, 'rows').element as HTMLButtonElement, 'Enter')
+    expect(tool(wrapper, 'rows').attributes('aria-pressed')).toBe('true')
+    expect(stage(wrapper).get('[data-test="compare-panes"]').classes()).toContain('rows')
+    expect(document.activeElement).toBe(tool(wrapper, 'rows').element)
+    // Ausblenden: Pfeiltaste in der Ansichtsgruppe wählt nur die erste Fassung; der Fokus bleibt in der Bedienung.
+    const both = stage(wrapper).get<HTMLInputElement>('input[data-view="both"]').element
+    await press(both, 'ArrowRight')
+    const first = stage(wrapper).get<HTMLInputElement>('input[data-view="first"]').element
+    expect(first.checked).toBe(true)
+    expect(document.activeElement).toBe(first)
+    expect(pane(wrapper, 'second').isVisible()).toBe(false)
+    await press(first, 'ArrowLeft')
+    expect(both.checked).toBe(true)
+    expect(pane(wrapper, 'second').isVisible()).toBe(true)
+    // Vollbild: Enter öffnet den Dialog, dessen Knopf `aria-pressed` trägt; Enter dort schließt ihn wieder.
+    await press(tool(wrapper, 'fullscreen').element as HTMLButtonElement, 'Enter')
+    await flushPromises()
+    const inner = wrapper.get('[data-test="compare-fullscreen-dialog"] [data-test="compare-fullscreen"]')
+    expect(inner.attributes('aria-pressed')).toBe('true')
+    await press(inner.element as HTMLButtonElement, 'Enter')
+    await flushPromises()
+    expect(wrapper.find('[data-test="compare-fullscreen-dialog"]').exists()).toBe(false)
   })
 
   it('rollt die andere Seite mit, solange gleiches Rollen an ist', async () => {

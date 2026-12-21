@@ -83,7 +83,7 @@ interface InboxParts {
   mcpEndpoint: Pick<McpEndpoint, 'mount'>
   settings: Pick<Settings, 'get' | 'onSet'>
   /** Die Entscheidungen der Interaktionsseiten (`workflowDecisions`), bei jedem Takt neu: abgeschaltet keine. */
-  contributions?: Pick<PluginContributions, 'workflowDecisions'> | undefined
+  contributions?: Pick<PluginContributions, 'workflowDecisions' | 'interactionSessions'> | undefined
   /** Die Läufe des Autopiloten je Umgebung: Wessen Session wartet auf eine Entscheidung (Q94)? */
   autopilot?: Pick<Autopilot, 'stateOf'> | undefined
 }
@@ -154,7 +154,11 @@ function provideInbox(parts: InboxParts, scope: PluginScope) {
       ...parts,
       data: parts.appData,
       platform: parts.platform.id,
-      wake: (id) => parts.studioTool.wake(id),
+      // Neue Tokens vor dem Wecken: Studio-Werkzeug und `minimap-interactions` (Q96), sonst ruft die Session ins Leere.
+      wake: async (id) => {
+        await parts.studioTool.wake(id)
+        await parts.contributions?.interactionSessions.wake(id)
+      },
       decisions: () => parts.contributions?.workflowDecisions(),
       host: ports.inboxHost?.(file),
       notify: ports.systemNotice && inboxNotice(ports.systemNotice),

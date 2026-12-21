@@ -205,7 +205,10 @@ export function stylePreviewOf(
     })
   ]
   parts.push(changesField(frame, words, draft))
-  if (draft.comment.trim()) parts.push(words.field(style.commentOn(style.targets[draft.target]), draft.comment.trim()))
+  // Die Antwort trägt den Bezug immer, auch ohne Kommentar: Die Vorschau nennt ihn dann für sich.
+  const target = style.targets[draft.target]
+  const comment = draft.comment.trim()
+  parts.push(comment ? words.field(style.commentOn(target), comment) : words.field(style.target, target))
   return words.listed(parts)
 }
 

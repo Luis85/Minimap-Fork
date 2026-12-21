@@ -19,7 +19,7 @@ const store = useInteractionsStore()
 const pins = useInteractionPinsStore()
 const sessions = useSessionsStore()
 
-/** Verbunden heißt: Die Session der Frage ist bekannt und läuft noch; sonst geht nur, was lokal ist. */
+/** Die Session der Frage ist bekannt und läuft noch; sonst geht nur, was lokal ist. Eine Bindung an den Agenten ist das nicht. */
 function connected(item: FrameItem): boolean {
   const session = sessions.sessions?.find((one) => one.id === item.sessionId)
   return session?.status !== undefined && session.status !== 'ended'

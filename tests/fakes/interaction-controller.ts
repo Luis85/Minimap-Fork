@@ -13,7 +13,7 @@ import { CONTRACT_VERSION, type InteractionEvent } from '@src/shared/interaction
 import { eventIdFrom, interactionIdFrom, type InteractionId } from '@src/shared/interactions/ids'
 import type { Interaction } from '@src/shared/interactions/interaction'
 import type { InteractionRequest } from '@src/shared/interactions/mcp'
-import { interactionCapabilities, stateView } from '@src/shared/interactions/mcp-results'
+import { interactionCapabilities, stateView, withTerminalLink } from '@src/shared/interactions/mcp-results'
 import { nextView } from '@src/shared/interactions/delivery'
 import { refuse } from '@src/shared/interactions/reasons'
 import type {
@@ -75,7 +75,7 @@ export function fakeInteractionController(): FakeInteractionController {
       interactions.set(id, { owner: ownerKey(caller), value })
     }
     const view = nextView(interactions.get(id)!.value, 0)
-    return 'reason' in view ? view : { value: view }
+    return withTerminalLink('reason' in view ? view : { value: view })
   }
 
   async function wait(

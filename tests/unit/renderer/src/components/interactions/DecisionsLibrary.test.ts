@@ -85,6 +85,8 @@ async function mountView(items: FrameItem[], pinned: Record<string, PinKind>) {
     ],
     rejected: [{ file: 'boese.json', reason: 'invalid_input' }]
   }))
+  const remove = vi.fn(({ id }: { id: string }) => ({ id }))
+  api.answer(interactionLibrary.remove, remove)
   const mounted = mountWithApp(DecisionsView, { api, attach: true })
   // Die Session des Werkzeugs gibt es nicht mehr: kein Agent erreichbar.
   useSessionsStore().sessions = [session({ id: 's1', title: 'Planung', status: 'free' })]
@@ -92,7 +94,7 @@ async function mountView(items: FrameItem[], pinned: Record<string, PinKind>) {
   useInteractionPinsStore().follow()
   useInteractionLibraryStore().follow()
   await flushPromises()
-  return { ...mounted, set }
+  return { ...mounted, set, remove }
 }
 
 const sections = (wrapper: Awaited<ReturnType<typeof mountView>>['wrapper']) =>
@@ -140,7 +142,7 @@ describe('„Komponenten“ mit Werkzeugen, Vorlagen und Bausteinen (Ticket 23)'
     await wrapper.get('[data-test="components"]').trigger('click')
     await flushPromises()
     const shelf = wrapper.get('[data-tool="i3"]')
-    expect(shelf.get('[data-test="tool-connection"]').text()).toBe('Agent nicht verbunden')
+    expect(shelf.get('[data-test="tool-connection"]').text()).toBe('Ohne laufende Session')
     expect(shelf.get('[data-function="draft"]').text()).toBe('Auswahl vorbereiten · Lokal')
     expect(shelf.get('[data-function="send"]').text()).toBe('Antwort senden · Braucht Agent')
     await shelf.get('[data-test="tool-open"]').trigger('click')
@@ -151,11 +153,11 @@ describe('„Komponenten“ mit Werkzeugen, Vorlagen und Bausteinen (Ticket 23)'
     expect(wrapper.get('[data-test="block-choice"]').text()).toContain('Seitenleiste')
   })
 
-  it('nennt die Verbindung als Wort, wenn die Session des Werkzeugs läuft', async () => {
+  it('nennt als Wort, ob die Session des Werkzeugs läuft, ohne eine Verbindung zu behaupten', async () => {
     const { wrapper } = await mountView([{ ...tool, sessionId: sid('s1') }], { i3: 'tool' })
     await wrapper.get('[data-test="components"]').trigger('click')
     await flushPromises()
-    expect(wrapper.get('[data-tool="i3"] [data-test="tool-connection"]').text()).toBe('Agent verbunden')
+    expect(wrapper.get('[data-tool="i3"] [data-test="tool-connection"]').text()).toBe('Session läuft')
   })
 
   it('trennt Vorlagen nach Herkunft und nennt abgewiesene Teamdateien als gesperrt', async () => {
@@ -172,6 +174,32 @@ describe('„Komponenten“ mit Werkzeugen, Vorlagen und Bausteinen (Ticket 23)'
     ])
     expect(wrapper.get('[data-test="rejected"]').text()).toContain('boese.json')
     expect(wrapper.get('[data-test="rejected"]').text()).toContain('Gesperrt')
+  })
+
+  it('entfernt eine Teamvorlage erst nach Bestätigung, weil die Datei im Repository endgültig weg ist (B24)', async () => {
+    const { wrapper, remove } = await mountView([open], {})
+    await wrapper.get('[data-test="components"]').trigger('click')
+    await flushPromises()
+    const team = () => wrapper.get('[data-template="team.pilot"]')
+    await team().get('[data-test="template-remove"]').trigger('click')
+    await flushPromises()
+    expect(remove).not.toHaveBeenCalled()
+    expect(team().get('[data-test="template-remove-confirm"]').text()).toBe('Endgültig entfernen')
+    await team().get('[data-test="template-remove-cancel"]').trigger('click')
+    expect(team().find('[data-test="template-remove-confirm"]').exists()).toBe(false)
+    await team().get('[data-test="template-remove"]').trigger('click')
+    await team().get('[data-test="template-remove-confirm"]').trigger('click')
+    await flushPromises()
+    expect(remove).toHaveBeenCalledWith({ id: 'team.pilot' })
+  })
+
+  it('entfernt eine persönliche Vorlage ohne Rückfrage', async () => {
+    const { wrapper, remove } = await mountView([open], {})
+    await wrapper.get('[data-test="components"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-template="personal.plan"] [data-test="template-remove"]').trigger('click')
+    await flushPromises()
+    expect(remove).toHaveBeenCalledWith({ id: 'personal.plan' })
   })
 
   it('zeigt jeden Baustein mit seinem MCP-Beispiel', async () => {

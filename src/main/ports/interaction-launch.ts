@@ -30,7 +30,6 @@ export interface InteractionRun {
 export type InteractionServerOutcome = 'connected' | 'missing' | 'refused'
 
 export interface PreparedInteractions {
-  configPath: AbsolutePath
   servers: InteractionsMcpServers
   release(): Promise<void>
   /** Meldet, ob der Lauf den Server bekam; ohne ihn steht es im Protokoll, und das Token endet sofort. */
@@ -40,4 +39,20 @@ export interface PreparedInteractions {
 export interface InteractionLaunch {
   /** Wirft nie: Ein Fehler steht im Protokoll der App, der Lauf startet dann ohne den Server. */
   prepare(run: InteractionRun): Promise<PreparedInteractions | undefined>
+}
+
+/** Ein erster Start aus `claude --bg` mit dem Server (Q96): die Datei für `--mcp-config`, danach `bind` oder `cancel`. */
+export interface InteractionSessionStart {
+  config: AbsolutePath
+  bind(session: SessionId): void
+  cancel(): void
+}
+
+/**
+ * Der Server für Sessions aus `claude --bg` (Q96): beim ersten Start eine eigene Datei je Session mit eigenem Token,
+ * vor jedem Wecken derselbe Pfad mit neuem Token. Beide werfen nie; ohne Freigabe der Umgebung kein Server.
+ */
+export interface InteractionSessions {
+  start(cwd: AbsolutePath): Promise<InteractionSessionStart | undefined>
+  wake(session: SessionId): Promise<void>
 }

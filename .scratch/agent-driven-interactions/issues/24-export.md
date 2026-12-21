@@ -18,3 +18,5 @@ Plan: [Q35, Q40, E2–3, Q81](../specs/entscheidungen.md) · [Auftrag 24](../spe
 - [ ] PDF, HTML und JSON verwenden denselben Berichtsstand. Private Quizantworten und Lösungsschlüssel werden ohne ausdrückliche Auswahl nicht exportiert.
 
 ## Comments
+
+- Gesamtreview (I16), bewusster Ausschluss: Bestätigte Aufträge (`request`-Ereignisse wie `architecture_order`, `report_ticket`, `quiz_objection`) gehen nicht in den Export, auch nicht mit „Antworten“. Ein eigener wählbarer Teil bräuchte einen neuen Pflichtschlüssel in `exportSelectionSchema` und damit einen geänderten Exportvertrag, Auswahl und Katalog; der Export bleibt bei Antworten, Lösungsschlüssel und Quizversuchen. Vermerkt im Kopf von `src/shared/interactions/export/document.ts`.

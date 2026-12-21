@@ -112,6 +112,42 @@ describe('Folgeauftrag im Baustein report', () => {
     expect(wrapper.find('[data-test="ticket-confirm"]').exists()).toBe(false)
   })
 
+  // Ticket 17, Kriterium 4: Ein neuer Berichtsstand behält die Auswahl je Befund; die Vorschau gehört ihrer Fassung.
+  it('eine neue Fassung behält Auswahl und Anmerkung je Befund, schließt die alte Vorschau und fragt mit der neuen', async () => {
+    const { wrapper, api } = mount()
+    api.interactionReport.ticketPreview.mockImplementation(async (input) => ({ ...preview, version: input.version }))
+    await flushPromises()
+    await wrapper.get('[data-test="pick-server"]').setValue(true)
+    await wrapper.get('[data-test="pick-init"]').setValue(true)
+    await wrapper.get('[data-test="pick-return"]').setValue(true)
+    await wrapper.get('button[data-id="server"]').trigger('click')
+    await wrapper.get('[data-test="pick-note"]').setValue('Bitte zuerst')
+    await wrapper.get('[data-test="pick-share"]').setValue(true)
+    await wrapper.get('[data-test="ticket-review"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-test="ticket-version"]').text()).toBe('Aus Version 1 · Neue Datei')
+    const first = itemOf()
+    const findings = first.report!.findings.filter((finding) => finding.id !== 'return')
+    await wrapper.setProps({ item: { ...first, version: 2, report: { ...first.report!, revision: 'r2', findings } } })
+    await flushPromises()
+    // Die Vorschau der Fassung 1 lässt sich nicht mehr bestätigen.
+    expect(wrapper.find('[data-test="ticket-confirm"]').exists()).toBe(false)
+    expect(api.interactionReport.ticket).not.toHaveBeenCalled()
+    expect(count(wrapper)).toBe('2 gewählt')
+    expect(wrapper.get<HTMLInputElement>('[data-test="pick-server"]').element.checked).toBe(true)
+    expect(wrapper.get<HTMLInputElement>('[data-test="pick-init"]').element.checked).toBe(true)
+    await wrapper.get('button[data-id="server"]').trigger('click')
+    expect(wrapper.get<HTMLTextAreaElement>('[data-test="pick-note"]').element.value).toBe('Bitte zuerst')
+    await wrapper.get('[data-test="ticket-review"]').trigger('click')
+    await flushPromises()
+    expect(api.interactionReport.ticketPreview.mock.lastCall![0]).toMatchObject({
+      interactionId: 'i30',
+      version: 2,
+      picks: [{ id: 'server', note: 'Bitte zuerst' }, { id: 'init' }]
+    })
+    expect(wrapper.get('[data-test="ticket-version"]').text()).toBe('Aus Version 2 · Neue Datei')
+  })
+
   it('ein geänderter Stand der Datei steht als Wort da und zeigt die Vorschau neu', async () => {
     const { wrapper, api } = mount()
     api.interactionReport.ticket.mockResolvedValue({ reason: 'conflict', path: '/fileVersion' })

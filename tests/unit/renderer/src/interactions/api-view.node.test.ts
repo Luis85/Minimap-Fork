@@ -1,6 +1,7 @@
 // Ticket 54: Was der Rahmen am API-Vergleich ableitet. Die Änderungen als Datensatz der Datensicht aus 37, eine
 // Änderung ohne genannte Verbraucher nie als verträglich, die Wege ohne Empfehlung, und Vorschau, technische Daten und
 // gesendete Antwort mit denselben changeIds, policy und note.
+import kinds from '@fixtures/agent-driven-interactions/quick/api-kinds.json'
 import api from '@fixtures/agent-driven-interactions/quick/api.json'
 import { describe, expect, it } from 'vitest'
 import { apiDataset, apiLeafOf, policyOptions } from '@src/renderer/src/interactions/api-view'
@@ -9,6 +10,7 @@ import { previewOf, technicalOf } from '@src/renderer/src/interactions/frame-wor
 import { interactions as de } from '@src/shared/i18n/de/interactions'
 import { interactions as en } from '@src/shared/i18n/en/interactions'
 import type { FrameItem } from '@src/shared/interactions/frame'
+import { readCreateRequest } from '@src/shared/interactions/interaction'
 import type { ComposeValues } from '@src/shared/interactions/quick/compose-tree'
 import { quickAnswerOf, quickFrameOf, quickSentValuesOf } from '@src/shared/interactions/quick/read'
 import { sid } from '@tests/fakes/session-id'
@@ -40,6 +42,25 @@ describe('API-Vergleich im Rahmen', () => {
     ])
     expect(dataset.chart).toBeUndefined()
     expect(dataset.sources).toEqual([])
+  })
+
+  it('hält entferntes Feld, geänderten Typ und neues optionales Feld als getrennte Zeilen auseinander', () => {
+    // Das Fixture enthält ein echt entferntes Feld (nachher „–“), nicht nur eine Umbenennung wie das Beispiel.
+    const created = readCreateRequest(kinds.example)
+    if ('reason' in created) throw new Error(`Fixture abgewiesen: ${created.reason}`)
+    const kindsLeaf = apiLeafOf(quickFrameOf(created.content)!.compose!)!
+    const rows = new Map(apiDataset(kindsLeaf, de.api).rows.map((row) => [row.rowId, row.cells]))
+    expect(rows.size).toBe(3)
+    const [, removedBefore, removedAfter, removedClients] = rows.get(kinds.kinds.removed)!
+    expect([removedBefore, removedAfter]).toEqual(['legacyId · string', '–'])
+    expect(removedClients).toBe('Dashboard')
+    const [, typeBefore, typeAfter] = rows.get(kinds.kinds.typeChanged)!
+    expect([typeBefore, typeAfter]).toEqual(['status · string', 'status · number'])
+    const [, addedBefore, addedAfter, addedClients] = rows.get(kinds.kinds.optionalAdded)!
+    expect([addedBefore, addedAfter]).toEqual(['–', 'warnings? · string[]'])
+    // Ohne genannte Verbraucher kein Verträglichkeitsurteil, auch nicht für ein neues optionales Feld.
+    expect(addedClients).toBe(de.api.noClients)
+    expect(quickAnswerOf(created.content, { values: { policy: 'preserve' } })).toEqual(kinds.answer)
   })
 
   it('nennt eine Änderung ohne Verbraucher nie verträglich, in keiner Sprache', () => {

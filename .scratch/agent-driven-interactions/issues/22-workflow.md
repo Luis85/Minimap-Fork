@@ -17,3 +17,5 @@ Plan: [Q47, Q81](../specs/entscheidungen.md) · [Auftrag 22](../specs/uebergabe.
 - [ ] Nach Neustart und wiederholter Zustellung läuft der nächste Schritt höchstens einmal.
 
 ## Comments
+
+- 2026-12-21 (Review, bewusste Abweichung): Das zweite Kriterium nennt eigenen Text als Nicht-Freigabe. Für Autopilot-Läufe, die auf eine Entscheidungsseite warten, gilt seit [Q94](../specs/entscheidungen.md) anders: Jede gesendete Antwort der gezeigten Fassung gibt frei, auch eigener Text (`anyAnswer` in `src/shared/interactions/decision-release.ts`). Ablehnung, Ablauf und Schließen geben weiter nicht frei. Für benannte Entscheidungen wartender Workflow-Zweige bleibt das Kriterium, wie es steht.

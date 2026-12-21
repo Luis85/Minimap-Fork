@@ -41,9 +41,10 @@ export function fakeLocalToolHost(server: StudioServerCommand | undefined = fake
       configs.delete(key)
       removed.push(key)
     },
-    async clearConfigs() {
-      removed.push(...configs.keys())
-      configs.clear()
+    async clearConfigs(prefix = '') {
+      const stale = [...configs.keys()].filter((key) => key.startsWith(prefix))
+      removed.push(...stale)
+      for (const key of stale) configs.delete(key)
     },
     connect() {
       if (!accept) throw new Error('Niemand lauscht an der Pipe')

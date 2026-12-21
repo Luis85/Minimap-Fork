@@ -10,8 +10,9 @@
  * (`html.ts`), PDF und PNG aus genau diesem HTML. So zeigen alle vier denselben Stand.
  *
  * Private Teile nur nach ausdrücklicher Auswahl: Antworten (`answers`), der Lösungsschlüssel eines Quiz (`quizKey`)
- * und seine Versuche (`quizAttempts`). Ohne `quizKey` steht ein Quiz so im Export, wie der Rahmen es zeigt
- * (`quizFrameOf`): ohne Lösung, Erklärung, Beleg und Hinweistext.
+ * und seine Versuche (`quizAttempts`). Bestätigte Aufträge (`request`-Ereignisse) gehen bewusst nie mit (I16, Ticket 24
+ * unter Comments): Ein eigener Teil änderte den Exportvertrag. Ohne `quizKey` steht ein Quiz so im Export, wie der Rahmen es zeigt
+ * (`quizFrameOf`): ohne Lösung, Erklärung, Beleg und Hinweistext, und Versuche ohne Bewertung je Aufgabe.
  *
  * Eine Custom-Seite bringt eigenen Code mit. Der Export nimmt ihn nicht mit (weder `html` noch Paketpfad), dazu
  * nicht die erbetenen Dateien, Netzaufrufe und die App-Antwort; er kennzeichnet sie als aktiven Inhalt
@@ -28,15 +29,33 @@ import { QUICK_TYPE_NAMES } from '../quick'
 import { quizContentSchema } from '../quick/quiz-content'
 import { isRecord } from '../../util/as-object'
 import { quizFrameOf } from '../quick/quiz'
+import type { QuizScoreRecord } from '../quiz-attempt'
 import type { StoredVersion } from '../versions'
 
 /** `svg` und `model` nur für eine Architekturansicht (Ticket 52): eine Sicht als SVG und das Modell als JSON. */
 export const EXPORT_FORMATS = ['html', 'pdf', 'png', 'json', 'svg', 'model'] as const
 export type ExportFormat = (typeof EXPORT_FORMATS)[number]
 
-/** Warum ein Export nicht geschah: kein Weg zum Schreiben oder Darstellen, Format, Fassung oder fremde Frage. */
-export const EXPORT_REASONS = ['unavailable', 'unsupported', 'invalid_input', 'unauthorized'] as const
+/**
+ * Warum ein Export nicht geschah: kein Weg zum Schreiben oder Darstellen, Format, Fassung oder fremde Frage; dazu
+ * fehlendes Schreibrecht am Ziel (`denied`, I17) und eine Seite über der Grenze der Darstellung (`too_large`, I18).
+ * Die beiden letzten gibt es nur im Export, nicht in den Gründen der MCP-Werkzeuge.
+ */
+export const EXPORT_REASONS = [
+  'unavailable',
+  'unsupported',
+  'invalid_input',
+  'unauthorized',
+  'denied',
+  'too_large'
+] as const
 export type ExportReason = (typeof EXPORT_REASONS)[number]
+
+/** Ein Export, der nicht geschah, mit Grund und Stelle. */
+export interface ExportRefusal<R extends ExportReason = ExportReason> {
+  reason: R
+  path?: string
+}
 
 /** Die Dateiendung je Format. */
 export const EXPORT_EXTENSIONS: Readonly<Record<ExportFormat, string>> = {
@@ -196,14 +215,22 @@ const resultsOf = (events: readonly InteractionEvent[], version: number) =>
       : []
   )
 
-const attemptsOf = (view: CheckpointView | undefined, version: number): ExportedAttempt[] =>
+/** Die Bewertung ohne `tasks`: Status und Punkte je Aufgabe verrieten zu jeder Antwort die Lösung (B10). */
+function scoreWithoutKey(score: QuizScoreRecord): Record<string, unknown> {
+  if (score.state === 'no_scorable_tasks') return { state: score.state }
+  const { tasks: _tasks, ...total } = score
+  return structuredClone(total)
+}
+
+/** Die abgegebenen Versuche der Fassung; die Bewertung je Aufgabe nur mit dem Lösungsschlüssel (`keyed`). */
+const attemptsOf = (view: CheckpointView | undefined, version: number, keyed = false): ExportedAttempt[] =>
   (view?.quiz?.attempts ?? [])
     .filter((attempt) => attempt.quizVersion === version)
     .map(({ attemptId, mode, answers, score }) => ({
       attemptId,
       mode,
       answers: structuredClone(answers),
-      score: structuredClone(score)
+      score: keyed ? structuredClone(score) : scoreWithoutKey(score)
     }))
 
 /** Ob der Inhalt etwas nennt, das der Export ohne App nicht mitbringt. */
@@ -279,7 +306,7 @@ export function exportDocumentOf({ interaction, stored, view, selection, exporte
     selection: chosen,
     ...(chosen.answers && { answers: answersOf(interaction.events, stored.version) }),
     ...(chosen.quizAttempts && {
-      quizAttempts: attemptsOf(view, stored.version),
+      quizAttempts: attemptsOf(view, stored.version, chosen.quizKey),
       quizResults: resultsOf(interaction.events, stored.version)
     }),
     ...(isCustom(content) && { active: 'embedded_code' as const }),

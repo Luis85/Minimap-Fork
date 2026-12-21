@@ -19,7 +19,8 @@ import { filledText, localIdSchema } from './ids'
 import type { Content, Interaction } from './interaction'
 import { breach, inputBreach, refuse, type Refusal } from './reasons'
 import { composeValuesSchema, type ComposeValues } from './quick/compose-tree'
-import { quickSentValuesOf } from './quick/read'
+import type { GrillingAnswer } from './quick/grilling-round'
+import { quickSentAnswersOf, quickSentValuesOf } from './quick/read'
 
 /** Ein Name im Paketpfad: wie im Gastpaket, ohne Punktdatei, ohne `..`. */
 const SEGMENT = /^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$/
@@ -167,6 +168,8 @@ export interface SentAnswer {
   optionId?: string
   /** Die gesendeten Werte eines Compose-Baums, je Blatt-ID (Ticket 11). */
   values?: ComposeValues
+  /** Die gesendeten Antworten einer Fragerunde mit Kommentaren (Ticket 16); die Werte allein verlieren sie. */
+  answers?: GrillingAnswer[]
   text?: string
   delivery: 'stored' | 'delivered'
 }
@@ -190,7 +193,8 @@ export function sentAnswerOf(interaction: Interaction, questionId?: string): Sen
   if (questionId === undefined) {
     // Kurztypen mit eigener Nutzlast (Ticket 44) lesen ihre Werte selbst zurück.
     const own = quickSentValuesOf(interaction.content, event.payload)
-    if (own) return { kind: 'answer', values: own, delivery }
+    const answers = quickSentAnswersOf(interaction.content, event.payload)
+    if (own) return { kind: 'answer', values: own, ...(answers && { answers }), delivery }
     const values = v.safeParse(composeValuesSchema, event.payload)
     return { kind: 'answer', ...(values.success && { values: values.output }), delivery }
   }

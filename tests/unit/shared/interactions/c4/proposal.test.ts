@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { derivableViews, withDerivedView } from '@src/shared/interactions/c4/derive'
 import {
+  adoptReasonOf,
   affectedViews,
   proposalOf,
   proposalState,
@@ -108,5 +109,13 @@ describe('Vorschlag gegen die gebundene Fassung', () => {
       refusal: { reason: 'invalid_input', path: '/views', rule: 'unknown_target' },
       applied: 0
     })
+  })
+})
+
+describe('Grund einer gescheiterten Übernahme', () => {
+  it('bleibt in der geschlossenen Menge; ein fremder Grund ist other', () => {
+    expect(adoptReasonOf('conflict')).toBe('conflict')
+    expect(adoptReasonOf('invalid_input')).toBe('invalid_input')
+    expect(adoptReasonOf('not-open')).toBe('other')
   })
 })
