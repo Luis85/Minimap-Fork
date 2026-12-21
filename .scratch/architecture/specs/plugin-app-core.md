@@ -73,6 +73,8 @@ Die Tabelle pro Abschnitt und die Trackerzeilen enthalten die direkten Abhängig
 
 ## B Aktivierung und Anbieter
 
+**Stand der Folgeschritte.** Die sieben Aufträge unter A sind in #292 umgesetzt. Die Abnahme von Prozesse und Zusammenbau 13 bleibt offen. Auf #289 (39e7ac046) stehen die Vorarbeiten für 45 und 46 noch im Backlog. Die Prüfungen B1–B3 müssen gegen den tatsächlich integrierten Host wiederholt werden. Die Option `--events-only` deckt ausschließlich den vorherigen Ausführungsschritt A ab.
+
 | Auftrag | Befund | Direkte Vorgänger |
 | --- | --- | --- |
 | [erweiterungen/45 · Gepufferte Ereignisse geordnet an aktive Empfänger liefern](../../erweiterungen/issues/45-aktivierung-in-eingangsfolge.md) | B1, B2 | erweiterungen/19 |

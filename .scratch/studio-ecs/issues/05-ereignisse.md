@@ -27,6 +27,8 @@ Die produktive Anbindung verwendet den integrierten Katalog und den bestätigten
 
 ## Comments
 
+21.12.2026 · Die Ticketnummern sind nach #300 eindeutig. Katalog und Eingriffe liegen im Zielzweig. [ADR 0040](../../../docs/adr/0040-gefilterte-ereignissicht.md) legt die gefilterte Lesesicht fest. Vor der Verbindung mit produktiven ECS-Systemen fehlen weiterhin erweiterungen/51 und der gemeinsame Vertragstest testarchitektur/95.
+
 21.12.2026 · Zurückgestellt. #288 kollidiert bei den Nummern. Katalog 123/124 und Trennung der Eingriffe 136 auf dem Zielstand verifizieren.
 
 21.12.2026 · Nachtrag zur Klärung. Die Zuordnung läuft über prozesse-und-zusammenbau/13. Erst nach den beiden neuen Blockern und einem Abgleich am Zielstand neu entscheiden.

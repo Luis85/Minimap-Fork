@@ -243,7 +243,8 @@ async function run() {
   }
   {
     const { observe, ownRun } = a('src/main/workflows/triggers/events')
-    const signal = { name: 'ext.demo.changed', id: 'start:2', payload: { environment: 'A' } }
+    // Ein eigenes Nutzlastfeld darf die Herkunft des Hosts nicht überschreiben.
+    const signal = { name: 'ext.demo.changed', id: 'start:2', origin: { version: 1, environment: 'A' }, payload: { environment: 'B' } }
     const row = { environment: 'B', id: 'example', trigger: { kind: 'event', event: signal.name } }
     expect('A4 · Fremdes Projektereignis', (await observe(row, signal, {}, []))?.events.length ?? 0, 0)
     expect('A5 · Eigenes Feld run', ownRun({ ...signal, payload: { run: 'finished' } }, []), true)
@@ -265,7 +266,7 @@ async function run() {
       definition: { nodes: [{ id: 'wait', settings: { wait } }] },
       checkpoints: [{ sequence: 1, state: { status: 'waiting', pending: [pending] } }]
     }
-    const event = { id: 'boot:2', name: 'workflow.run-ended', payload: { run: 'foreign', outcome: 'completed' } }
+    const event = { id: 'boot:2', name: 'workflow.run-ended', payload: { run: 'foreign', environment: 'local', outcome: 'completed' } }
     const results = { live: ownRun(event, [run]) }
     async function attempt(since) {
       let answers = 0
@@ -285,7 +286,10 @@ async function run() {
     }
     results.replay = await attempt(async () => ({ events: [event], more: false }))
     let pages = 0
-    const local = { ...event, id: 'boot:3', payload: { run: 'local', outcome: 'completed' } }
+    // Seit #301 muss auch der Positivfall die Umgebung des Laufs belegen.
+    const local = { ...event, id: 'boot:3', payload: { ...event.payload, run: 'local' } }
+    const other = { ...local, payload: { ...local.payload, environment: 'other' } }
+    expect('A6 · Gleiche Laufkennung in anderer Umgebung', await attempt(async () => ({ events: [other], more: false })), 0)
     results.local = await attempt(async () => ({ events: [local], more: false }))
     results.secondPage = await attempt(async () =>
       ++pages === 1

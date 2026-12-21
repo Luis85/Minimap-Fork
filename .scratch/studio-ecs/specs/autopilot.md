@@ -31,8 +31,8 @@ Die Prüfung verglich die geöffneten PRs, die Ticketdateien ihrer Git-Stände u
 | --- | --- | --- |
 | [#268](https://github.com/MichaelKayos/Minimap/pull/268) · 2058a44da | Die Karte ist ein Clickdummy. Seite und Liste sind offene Aufgaben 04 und 05. | 14 wartet explizit auf beide Aufgaben. |
 | [#288](https://github.com/MichaelKayos/Minimap/pull/288) · integriert in main | Stand 499e3d8a0 vom 21.12.2026. [Integrationsprobe gegen #292](../../architecture/specs/plugin-app-core.md). | prozesse-und-zusammenbau/13 ordnet die kollidierenden Nummern zu. Für 07 und 18 die tatsächlichen Dienste und Tests auf dem Zielzweig prüfen. |
-| [#280](https://github.com/MichaelKayos/Minimap/pull/280) · 1049c9e15 | Katalog, Gate, Token und CLI liegen beim Agentenzugriff. Die Grundoperationen decken noch keine Schreibaktivierung für ECS ab. | 33 benötigt agenten-zugriff/07 und /14. 35 benötigt /15 und /16. Eigene Freigabe je Folgeaktion. |
-| [#289](https://github.com/MichaelKayos/Minimap/pull/289) · e5a636146 | Fähigkeiten in erweiterungen/26 und Host in /35. Der Studio-Umzug in /30 und /36 betrifft Dateipfade. Die gemeinsame Basis mit main ist noch 499e3d8a0. | 34 benötigt die Fähigkeiten. Bei 09, 11 und 24 den gültigen Studio-Einstieg verwenden. Der Umzug selbst ist keine Voraussetzung. |
+| [#280](https://github.com/MichaelKayos/Minimap/pull/280) · 9b9ca7015 | Auf dem Quellzweig sind agenten-zugriff/07 und /14 in der Prüfspalte. /15 und /16 sind noch offen. Der Katalog fehlt in #292. | 33 setzt die Übernahme des gemeinsamen Katalogs und seiner Rechteprüfung voraus. 35 benötigt zusätzlich /15 und /16. Keine zweite Tür aufbauen. |
+| [#289](https://github.com/MichaelKayos/Minimap/pull/289) · 39e7ac046 | erweiterungen/19, /25, /26, /35 und /37 stehen im Backlog. /30 ist in Arbeit. Gemeinsamer Vorfahr mit main ist dafd60385. | 34 braucht die Fähigkeiten des gemeinsamen Hosts. Vor dem Umzug von Studio die Bibliothek, die Markierungsregel und die Vorschläge gegen den neuen Einstieg prüfen. |
 | [#276](https://github.com/MichaelKayos/Minimap/pull/276) · integriert | workflows/29–32 stehen auch in #292 in der Prüfspalte. | Für 23 bleibt die Abnahme der vier Aufgaben offen. |
 | [#79](https://github.com/MichaelKayos/Minimap/pull/79) · 77c279746 | Mergekonflikt. whiteboard-canvas/27–30 warten auf Klärung. | 25 braucht 27 und 28 für Quellen und Auswahl. /29 und /30 betreffen spätere Actor- und Abnahmewege. |
 | [#72](https://github.com/MichaelKayos/Minimap/pull/72) · b5b1c416d | Mergekonflikt. Teamräume und Übergaben sind Ideen ohne ausführbare Dienstaufgabe. workflows/26 wartet auf den Koordinationsdienst. | Keine verteilte Exklusivität ohne vereinbarten Dienst. |
@@ -55,7 +55,7 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 | [04 · Änderungen und Varianten speichern](../issues/04-revisionen.md) | task | 01, 02 | Autopilot | Konflikt und Wiederanlauf mit temporärer Ablage. |
 | [05 · Ereignisse mit dem Kern verbinden](../issues/05-ereignisse.md) | task | 03, testarchitektur/95, erweiterungen/51 | Klärung | Gemeinsamen Stand und Leserechte prüfen, danach neu triagieren. |
 | [06 · Laufzeiten erfassen und abgleichen](../issues/06-runtimes.md) | task | 03 | Autopilot | Registrierung je Start mit Testanbietern. |
-| [07 · Watcher und Abonnements bilanzieren](../issues/07-watcher.md) | task | 05, 06 | Klärung | #288 muss den gemeinsamen Dateiwächter 137 liefern. Titel und Pfad nach Integration prüfen. |
+| [07 · Watcher und Abonnements bilanzieren](../issues/07-watcher.md) | task | 05, 06 | Klärung | Der Verteiler aus architecture/137 ist in #292 bestätigt. Vor der Bilanzierung muss 05 den gefilterten Ereigniszugang bereitstellen. |
 | [08 · Simulation und Ereignisspur](../issues/08-simulation.md) | task | 03, 04 | Autopilot | Virtuelle Uhr und isolierte Spur ohne produktiven Bus. |
 | [09 · Studio-Bibliothek und Inspektor](../issues/09-bibliothek.md) | task | 03, 04 | Autopilot | Statische Beispiele und gesperrte Werte sind prüfbar. |
 | [10 · Regelgraph visuell bearbeiten](../issues/10-editor.md) | task | 08, 09, 36 | Autopilot | Schema aus 36, vorhandene Canvas-Bedienung. |
@@ -66,7 +66,7 @@ Die bestehenden Workflow-Module und `verified-delivery` liefern bereits Code. Ei
 | [15 · Inventar im Studio untersuchen](../issues/15-inventar.md) | task | 06, 07, 09 | Autopilot | Projektion aus 06/07, keine Live-Prozesssuche. |
 | [16 · BPMN und ECS zusammenführen](../issues/16-workflow-modell.md) | task | 03, 09 | Autopilot | BPMN-Modell ist im Zielzweig vorhanden. |
 | [17 · Workflow-Varianten und Veröffentlichung](../issues/17-workflow-version.md) | task | 04, 16 | Autopilot | Fassungsvergleich und Validierung sind definiert. |
-| [18 · Workflow-Auslöser und Wartepunkte](../issues/18-workflow-ausloeser.md) | task | 05, 17 | Klärung | #288 muss Laufereignisse und Auslöser 128/129 liefern. Kollidierende IDs zuerst zuordnen. |
+| [18 · Workflow-Auslöser und Wartepunkte](../issues/18-workflow-ausloeser.md) | task | 05, 17 | Klärung | Die Laufereignisse und Auslöser aus architecture/128 und /129 sind bestätigt. Auf die Integration der freigegebenen ECS-Sicht über 05 warten. |
 | [19 · Menschen, Prompts und Agenten binden](../issues/19-workflow-akteure.md) | task | 17, 18, workflows/21 | Autopilot | Verwaltete Auswahl braucht workflows/21. |
 | [20 · Dienste, Git und Kompensation absichern](../issues/20-workflow-dienste.md) | task | 17, 18 | Autopilot | Bestehende Dienstwege mit Testadaptern prüfen. |
 | [21 · Kontrollfluss und Laufgrenzen abbilden](../issues/21-workflow-steuerung.md) | task | 08, 19, 20 | Autopilot | Nur Projektion vorhandener Engine-Zustände. |

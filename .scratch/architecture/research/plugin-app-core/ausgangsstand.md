@@ -2,6 +2,8 @@
 
 ## Ausführender Stand in #292
 
+**Abgleich mit #301.** Die Arbeitsfassung 62b0ab66d in #302 verbindet das Ereignissystem von #292 mit dem Hauptzweig einschließlich #301. Die positive Probe verwendet nun die belegte Umgebung des Laufs. Eine zusätzliche Gegenprobe verwendet dieselbe Laufkennung in einem anderen Projekt. Bei Erweiterungen prüft die Probe einen Widerspruch zwischen der Herkunft des Hosts und dem Feld im Nutzinhalt. Alle zehn Prüfungen bestanden mit diesem Stand. Die technische Zuordnung ersetzt keine Abnahme von Ticket 13.
+
 Am 21.12.2026 auf `9b7da3afc` im Zweig `codex/studio-ecs-projektkarte` geprüft. Alle acht Ticketdateien und alle acht zugehörigen Quellpfade der Tabelle unten sind auch hier vorhanden. Die acht Kennungen bleiben gültig. Die Persistenzarbeiten aus #300 belegen jetzt 145–166. Git ist im Plugin-Katalog fest eingetragen. Die Workflow-Auslöser verwenden den lokalen Ereignisstrom, Eingriffe laufen über `createGates`. Der gemeinsame Verteiler für Ordner besteht die elf Fälle in `tests/unit/main/environment/watch-hub.test.ts` einschließlich mehrerer Verbraucher.
 
 Mit `node .scratch/architecture/research/plugin-app-core/pruefen.cjs --events-only --candidate=$(git rev-parse 9b7da3afc)` lassen sich die Ereignisfälle ohne den Host aus #289 prüfen. Die beiden Kontrollfälle bestanden. A1 verlor die Meldung während des Nachlesens. A2 blieb bei einem Anmeldeversuch. A3 verlor während des Neustarts die Pflichtprüfung. A4 akzeptierte ein fremdes Projektereignis. A5 wies das freie Feld `run` ab. A6 lieferte einen fremden Journaltreffer. A7 las nur die erste Seite.

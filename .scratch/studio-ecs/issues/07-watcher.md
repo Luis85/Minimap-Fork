@@ -27,4 +27,6 @@ Den durch prozesse-und-zusammenbau/13 identifizierten gemeinsamen Wächter verwe
 
 ## Comments
 
+21.12.2026 · [Der gemeinsame Verteiler](../../../src/main/environment/watch-hub.ts) aus architecture/137 ist vorhanden. Alle elf Fälle in watch-hub.test.ts bestanden. Der Anschluss an die erlaubten Ereignisse aus 05 bleibt offen.
+
 21.12.2026 · Zurückgestellt. #288 muss den gemeinsamen Dateiwächter 137 liefern. Titel und Pfad nach Integration prüfen.

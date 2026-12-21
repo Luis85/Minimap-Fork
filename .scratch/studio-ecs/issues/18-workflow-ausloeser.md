@@ -27,4 +27,6 @@ Die Anbindung setzt die über 05 abgesicherte Auswahl aus workflows/59–61 vora
 
 ## Comments
 
+21.12.2026 · Quellstand zu architecture/128 und /129 bestätigt. Die Gegenproben A4–A7 zu Herkunft, Laufkennung und Journal bestehen auf 3bd48d156. Der Adapter für freigegebene ECS-Ereignisse aus 05 bleibt Voraussetzung.
+
 21.12.2026 · Zurückgestellt. #288 muss Laufereignisse und Auslöser 128/129 liefern. Kollidierende IDs zuerst zuordnen.
