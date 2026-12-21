@@ -10,6 +10,7 @@ import { approvals } from './approvals'
 import { classify, type Message, type Rpc } from './rpc'
 import type { MailToolHandler } from '../../ports/native-agent-provider'
 import { mailRequests } from './mail-tools'
+import { codexTurnPolicy } from '../../../shared/cli-calls/codex'
 
 const tokens = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const reading = v.object({
@@ -17,25 +18,6 @@ const reading = v.object({
   modelContextWindow: v.pipe(v.number(), v.safeInteger(), v.minValue(1))
 })
 const compaction = v.object({ type: v.literal('contextCompaction') })
-
-function policy({ profile, cwd }: NativeStart['config'], approvalEnabled: boolean) {
-  if (profile === 'workspace')
-    return {
-      approvalPolicy: 'never',
-      sandboxPolicy: {
-        type: 'workspaceWrite',
-        writableRoots: [cwd],
-        networkAccess: false,
-        excludeTmpdirEnvVar: true,
-        excludeSlashTmp: true
-      }
-    }
-  return {
-    // Bei aktiver Shell werden Anfragen auch im Leseprofil gestellt und dort stets abgelehnt.
-    approvalPolicy: approvalEnabled ? 'untrusted' : 'never',
-    sandboxPolicy: { type: 'readOnly', networkAccess: false }
-  }
-}
 
 export function createTurn(
   input: NativeStart,
@@ -160,7 +142,7 @@ export function createTurn(
       model,
       cwd,
       ...(effort ? { effort } : {}),
-      ...policy(input.config, approvalEnabled),
+      ...codexTurnPolicy(input.config, approvalEnabled),
       input: context.value
     })
     if ('reason' in response) {

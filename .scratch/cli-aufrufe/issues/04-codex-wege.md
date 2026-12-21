@@ -24,3 +24,5 @@
   - Prüfung: standard · Test je System · manual
 
 ## Comments
+
+- 2026-12-21 (Umsetzung, Writer): Wege `codex.chat`, `codex.probe`, `codex.terminal`, `codex.quota` in `src/shared/cli-calls/codex.ts`; `-c`-Schlüssel als `config`, Thread- und Turn-Parameter als `rpc` (nur lesend, `codexTurnPolicy` und `CODEX_THREAD_POLICY` auch für `turn.ts` und `runtime.ts`), Chat nur `win32-x64` (`systems`). Die Adapter setzen über `codexCall` (`adapters/codex/call.ts`, mit der Probe `--help` je Unterbefehl, nur bei Zusatzargumenten) und `launchEnvironment` zusammen und starten selbst wie bisher; ein Port für langlebige Pipes und die Programmsuche folgen mit 07. Aufzeichnung `fixtures/cli-aufrufe/codex-*` vor der Migration, danach unverändert grün; `codex/{process,access,terminal}.test.ts` und `quota/codex.test.ts` ohne Änderung.
