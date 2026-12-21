@@ -40,22 +40,21 @@ async function transfer(task: Task, signal: AbortSignal): Promise<Reply> {
   return finish(task)
 }
 
-async function recover(task: Task) {
-  const { run, db, env } = task
+async function recover({ run, db, env }: { run: ImportRun; db?: ImportJournal; env: string }) {
   for (const [index, item] of run.items.entries()) {
     if (item.status !== 'copying') continue
     item.status = (await written(env, item)) ? 'copied' : 'pending'
-    db.item(env, run.id, index, item)
+    db?.item(env, run.id, index, item)
   }
 }
 
 async function resumeRun(task: Task, signal: AbortSignal): Promise<Reply> {
   const { db, env, run } = task
   if (run.status === 'undone' || run.status === 'complete') return { reason: 'invalid' }
-  await recover(task)
   run.status = 'running'
   run.reason = undefined
   db.update(env, run)
+  await recover(task)
   return transfer(task, signal)
 }
 
@@ -121,13 +120,16 @@ export function createImportStore(root: string): ImportStore {
       if (!active) opened?.close()
     },
     state: (env) =>
-      use((db) => {
+      use(async (db) => {
         const state = db.state(env)
         for (const run of state.runs) {
           for (const item of run.items) {
             if (item.backup && expired(item.backup, Date.now())) delete item.backup
           }
-          if (run.status === 'running' && (active?.env !== env || active.id !== run.id)) run.status = 'interrupted'
+          if (run.status === 'running' && (active?.env !== env || active.id !== run.id)) {
+            run.status = 'interrupted'
+            await recover({ run, env })
+          }
         }
         return { value: state }
       }),

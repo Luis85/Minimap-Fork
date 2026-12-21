@@ -1,5 +1,8 @@
+import { fileDigest } from '@src/main/adapters/node-files/import-digest'
+import { locked } from '@src/main/adapters/node-files/write'
+import { platform } from '@src/main/adapters/platform'
 import { openJournal } from '@src/main/adapters/sqlite/import-journal'
-import { mkdtemp, rm, writeFile, readFile, mkdir, stat, realpath } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile, readFile, mkdir, stat, realpath, utimes, chmod } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { beforeEach, afterEach, expect, it, vi } from 'vitest'
@@ -112,7 +115,9 @@ it.each([false, true])('erkennt den Dateiersatz nach Absturz, Austausch erfolgt 
   const db = openJournal(join(root, 'profil'))
   db.insert(env, run)
   db.close()
-  expect(await store.state(env)).toMatchObject({ value: { runs: [{ status: 'interrupted' }] } })
+  expect(await store.state(env)).toMatchObject({
+    value: { runs: [{ status: 'interrupted', items: [{ status: exchanged ? 'copied' : 'pending' }] }] }
+  })
   expect(await store.resume(env, 'r', signal)).toEqual({ value: true })
   expect(await store.state(env)).toMatchObject({
     value: { runs: [{ status: 'complete', items: [{ status: 'copied' }] }] }
@@ -174,4 +179,49 @@ it('schließt beim Beenden erst nach der letzten Bestätigung des Abbruchs', asy
   expect(await running).toEqual({ reason: 'cancelled' })
   store = createImportStore(join(root, 'profil'))
   expect(await store.state(env)).toMatchObject({ value: { runs: [{ status: 'interrupted', reason: 'cancelled' }] } })
+})
+it('überschreibt keine gleich große Änderung mit zurückgesetzter Zeit', async () => {
+  const when = new Date('2025-01-01')
+  await writeFile(target, 'alt')
+  await utimes(target, when, when)
+  const run = await plan()
+  run.items[0]!.targetDigest = await fileDigest(target)
+  await writeFile(target, 'abc')
+  await utimes(target, when, when)
+  expect(outsideStamp(await stat(target))).toBe(run.items[0]!.targetStamp)
+  await store.execute(env, run, signal)
+  expect(await readFile(target, 'utf8')).toBe('abc')
+})
+
+it('erkennt beim Rückgängigmachen gleich große Änderungen trotz passender Metadaten', async () => {
+  const run = await plan()
+  await store.execute(env, run, signal)
+  await writeFile(target, 'abc')
+  const db = openJournal(join(root, 'profil'))
+  db.item(env, run.id, 0, { ...run.items[0]!, written: outsideStamp(await stat(target)) })
+  db.close()
+  expect(await store.undo(env, run.id)).toEqual({ reason: 'changed' })
+  expect(await readFile(target, 'utf8')).toBe('abc')
+})
+
+it('wartet bei Rücknahme auf die Schreibsperre des Editors und prüft das Ziel erneut', async () => {
+  await store.execute(env, await plan(), signal)
+  let pending
+  await locked(target, async () => {
+    pending = store.undo(env, 'r')
+    await new Promise((resolve) => setTimeout(resolve, 80))
+    await writeFile(target, 'bearbeitet')
+  })
+  expect(await pending).toEqual({ reason: 'changed' })
+  expect(await readFile(target, 'utf8')).toBe('bearbeitet')
+})
+
+it('bewahrt Ausführungsrechte beim Ersetzen und Wiederherstellen', async () => {
+  await writeFile(target, 'alt')
+  if (platform.id !== 'win32') await chmod(target, 0o751)
+  const expected = (await stat(target)).mode & 0o777
+  await store.execute(env, await plan(), signal)
+  expect((await stat(target)).mode & 0o777).toBe(expected)
+  await store.undo(env, 'r')
+  expect((await stat(target)).mode & 0o777).toBe(expected)
 })
