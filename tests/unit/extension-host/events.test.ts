@@ -4,6 +4,7 @@
  */
 import { describe, expect, it, vi } from 'vitest'
 import { hostEvents } from '@src/extension-host/events'
+import { eventIdOf } from '@src/shared/brands'
 import { contract } from '@src/shared/contract'
 import { createApi } from '@src/shared/contract/client'
 import { createFakeTransport } from '@tests/support/fake-transport'
@@ -23,6 +24,38 @@ const moved = (id: number, ticket: string, to: string) => ({
 })
 
 describe('hostEvents mit where', () => {
+  it('gibt auch bei leerem Journal das einzige live empfangene Ereignis weiter', async () => {
+    const { fake, events } = connected()
+    const seen: string[] = []
+    events.on('ticket.moved', ({ id }) => seen.push(id))
+    fake.answer(contract.events.since, () => ({ events: [], more: false }))
+    const pending = events.catchUp(eventIdOf('b', 1))
+    fake.emitChannel('ticket.moved', moved(2, 'a.md', 'verify'))
+    await pending
+    expect(seen).toEqual(['b:2'])
+  })
+
+  it('verbindet Nachlesen und Live-Folge je Filter einmal und leert den Puffer auch bei expired', async () => {
+    const { fake, events } = connected()
+    const all: string[] = []
+    const verify: string[] = []
+    events.on('ticket.moved', ({ id }) => all.push(id))
+    events.on('ticket.moved', ({ id }) => verify.push(id), { where: { to: 'verify' } })
+    const send = (i: number) => fake.emitChannel('ticket.moved', moved(i, 'a.md', 'verify'))
+    fake.answerChannel('events.since', () => ({ events: [moved(2, 'a.md', 'verify')], more: false }))
+    const first = events.catchUp(eventIdOf('b', 1))
+    send(2)
+    send(3)
+    await first
+    fake.answer(contract.events.since, () => ({ reason: 'expired' }))
+    const second = events.catchUp(eventIdOf('b', 3))
+    send(4)
+    await expect(second).resolves.toEqual({ reason: 'expired' })
+    send(5)
+    expect(all).toEqual(['b:2', 'b:3', 'b:4', 'b:5'])
+    expect(verify).toEqual(all)
+  })
+
   it('meldet je Filter beim Kern an und gibt jedem Handler nur Passendes, jedes Ereignis einmal', () => {
     const { fake, subscribed, events } = connected()
     const verify = vi.fn()

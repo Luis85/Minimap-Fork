@@ -54,11 +54,14 @@ export function hostEvents(events: EventsApi): HostEvents {
       if (matchesWhere(event.payload, where)) handler(event)
     }
   }
+  const deliver = (event: CoreEvent): void => {
+    if (!caughtUp || after(event.id, caughtUp)) dispatch(event)
+  }
   const live = (event: CoreEvent): void => {
     if (event.id === lastLive) return
     lastLive = event.id
     if (waiting) return void waiting.push(event)
-    if (!caughtUp || after(event.id, caughtUp)) dispatch(event)
+    deliver(event)
   }
 
   function on(name: string, handler: Handler, options?: OnOptions<unknown>): () => void {
@@ -85,13 +88,17 @@ export function hostEvents(events: EventsApi): HostEvents {
     once: onceVia(on as EventsApi['on']),
     since: (cursor) => events.since(cursor),
     async catchUp(cursor) {
-      waiting = []
-      const read = await catchUp(events, cursor, dispatch)
-      const arrived = waiting
-      waiting = undefined
-      caughtUp = 'reason' in read ? undefined : read.cursor
-      for (const event of arrived) live(event)
-      return read
+      const arrived: CoreEvent[] = []
+      waiting = arrived
+      try {
+        const read = await catchUp(events, cursor, dispatch)
+        caughtUp = 'reason' in read ? undefined : read.cursor
+        return read
+      } finally {
+        waiting = undefined
+        // Die Live-Doppel sind beim Eingang bereits ausgesiebt. Hier zählt nur der Journalstand.
+        for (const event of arrived) deliver(event)
+      }
     }
   }
 }
