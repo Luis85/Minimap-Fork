@@ -10,7 +10,6 @@ import type { SessionId } from '../../../shared/brands'
 import { antigravityTerminalInput, antigravityTerminalValues } from '../../../shared/cli-calls/antigravity'
 import { composeCall } from '../../../shared/cli-calls/compose'
 import type { CallValues } from '../../../shared/cli-calls/types'
-import type { ComposedInput } from '../../../shared/prompts/compose'
 import { cwdMatches, pathPlatformFor } from '../../../shared/path-containment'
 import type { ListedAgent, StartInput } from '../../../shared/sessions/provider-io'
 import type { DirectTerminalSessions, SessionResult, TerminalCommand } from '../../ports/agent-provider'
@@ -30,8 +29,8 @@ function mergeEnvironment(env?: SessionEnv, baseEnv: BaseEnv = process.env): Rec
 }
 
 /** Die Argumente des Wegs `antigravity.terminal`; `undefined`, wenn er sich nicht zusammensetzen lässt (NUL). */
-function terminalArgs(values: CallValues, input?: ComposedInput): string[] | undefined {
-  const plan = composeCall('antigravity.terminal', {}, { values, ...(input && { input }) })
+function terminalArgs(values: CallValues, input = antigravityTerminalInput(undefined)): string[] | undefined {
+  const plan = composeCall('antigravity.terminal', {}, { values, input })
   return 'reason' in plan ? undefined : [...plan.args]
 }
 

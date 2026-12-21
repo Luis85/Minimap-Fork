@@ -217,7 +217,10 @@ export function createGeminiCli(
       const key = binary + '\n' + ((await version()) ?? '')
       const known = helps.get(key) ?? readHelp()
       helps.set(key, known)
-      return known
+      // Keine lesbare Hilfe (etwa eine Zeitüberschreitung) wird beim nächsten Mal neu gefragt.
+      const help = await known
+      if (help === undefined) helps.delete(key)
+      return help
     },
 
     async listConversationsRaw(): Promise<string | undefined> {

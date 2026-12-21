@@ -3,6 +3,7 @@ import { expect, it } from 'vitest'
 import { AGY_PROBES, agyProbeValues } from '@src/shared/cli-calls/antigravity'
 import { cliCallPath } from '@src/shared/cli-calls/catalog'
 import { composeCall, requiredFlags } from '@src/shared/cli-calls/compose'
+import { MCP_PORT_VARIABLE, MCP_TOKEN_VARIABLE } from '@src/shared/mcp/endpoint'
 
 const turn = cliCallPath('antigravity.turn')!
 const role = (flag: string) => turn.entries.find((entry) => entry.name === flag)?.role
@@ -72,9 +73,20 @@ it('setzt die Wörter einer Probe ohne Namen und ohne Eingabe zusammen', () => {
   expect(composeCall('antigravity.quota', {}, { values: {} })).toMatchObject({ args: ['usage', '--json'], stdin: '' })
 })
 
-it('lässt -i im Terminal ohne Prompt weg', () => {
-  const plan = composeCall('antigravity.terminal', {}, { values: { mode: { value: 'plan' } } })
+it('lässt -i im Terminal mit leerem Prompt weg und verlangt bei Wegen mit Eingabe eine', () => {
+  const empty = { kind: 'argument', value: '' } as const
+  const plan = composeCall('antigravity.terminal', {}, { values: { mode: { value: 'plan' } }, input: empty })
   expect('args' in plan && plan.args).toEqual(['--mode', 'plan'])
+  expect(composeCall('antigravity.terminal', {}, { values: {} })).toEqual({ reason: 'value-invalid' })
+  expect(composeCall('antigravity.turn', {}, { values })).toEqual({ reason: 'value-invalid' })
+  expect(composeCall('antigravity.probe', {}, { values: agyProbeValues('version'), input: empty })).toEqual({
+    reason: 'value-invalid'
+  })
+})
+
+it('nennt die Variablen des MCP-Endpunkts als Protokollvariablen des Turns', () => {
+  const variables = { [MCP_TOKEN_VARIABLE]: 'mm_x', [MCP_PORT_VARIABLE]: '47615' }
+  expect(composeCall('antigravity.turn', {}, { values, input, env: variables })).toMatchObject({ env: variables })
 })
 
 it('verlangt in --help auch die Protokollflags, deren Wert je Aufruf kommt, aber keine Wörter der Proben', () => {

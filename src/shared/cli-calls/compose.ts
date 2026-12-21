@@ -27,10 +27,10 @@ function checkSetter(entry: CallEntry | undefined, role: 'policy' | 'call'): Cli
   return entry.role === role ? undefined : 'flag-locked'
 }
 
-/** Der Wert eines Eintrags, der die Eingabe nimmt (`takes`): ihr Text oder ihr Schema, sonst entfällt er. */
+/** Der Wert eines Eintrags, der die Eingabe nimmt (`takes`): ihr Text oder ihr Schema; leer entfällt er. */
 function takenValue(entry: CallEntry, input: ComposedInput | undefined): CallValue {
   const value = entry.takes === 'schema' ? input?.schema : input?.value
-  return value === undefined ? 'absent' : { value }
+  return value ? { value } : 'absent'
 }
 
 /** Der wirksame Wert je Eintrag: Vorgabe, Abweichung (nur `policy`) oder Wert je Aufruf (nur `call`). */
@@ -154,7 +154,8 @@ export function composeCall(pathId: string, overrides: PathOverrides, perCall: P
   const path = cliCallPath(pathId)
   if (!path) return refuse('path-unsupported')
   const { input } = perCall
-  if (input && input.kind !== path.input) return refuse('value-invalid')
+  // Ein Weg mit Eingabe braucht eine, einer ohne nimmt keine; „kein Prompt“ ist ein leerer Wert.
+  if (input?.kind !== path.input) return refuse('value-invalid')
   const effective = effectiveValues(path, overrides, perCall.values, input)
   if ('reason' in effective) return effective
   const args = entryArgs(path, effective)

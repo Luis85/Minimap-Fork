@@ -6,6 +6,7 @@
  * (Worktree, Endpunkt, Token je Session), legt der PTY-Port darüber.
  */
 import type { CapabilityProfile, TurnInput } from '../agent-provider'
+import { MCP_PORT_VARIABLE, MCP_TOKEN_VARIABLE } from '../mcp/endpoint'
 import type { ComposedInput } from '../prompts/compose'
 import type { StartInput } from '../sessions/provider-io'
 import type { CallEntry, CallPath, CallValues } from './types'
@@ -38,8 +39,8 @@ const turnEntries: readonly CallEntry[] = [
   entry('print', 'flag', '--print', { role: 'protocol', default: 'absent', joined: true, takes: 'input' }),
   inherited,
   // Der MCP-Endpunkt für Turns ohne Terminal (mcp-server/03, Q9).
-  entry('mcp-token', 'env', 'MINIMAP_MCP_TOKEN', { role: 'protocol', default: 'absent', secret: true }),
-  entry('mcp-port', 'env', 'MINIMAP_MCP_PORT', { role: 'protocol', default: 'absent' })
+  entry('mcp-token', 'env', MCP_TOKEN_VARIABLE, { role: 'protocol', default: 'absent', secret: true }),
+  entry('mcp-port', 'env', MCP_PORT_VARIABLE, { role: 'protocol', default: 'absent' })
 ]
 
 const terminalEntries: readonly CallEntry[] = [
@@ -119,6 +120,8 @@ export function antigravityTerminalValues({ model, mode, effort }: Pick<StartInp
   } satisfies CallValues
 }
 
-/** Der Prompt des Terminals als `-i`, nur wenn er mehr als Leerzeichen ist. */
-export const antigravityTerminalInput = (prompt: string | undefined): ComposedInput | undefined =>
-  prompt && prompt.trim().length > 0 ? { kind: 'argument', value: prompt } : undefined
+/** Der Prompt des Terminals als `-i`, nur wenn er mehr als Leerzeichen ist; sonst leer, dann entfällt `-i`. */
+export const antigravityTerminalInput = (prompt: string | undefined): ComposedInput => ({
+  kind: 'argument',
+  value: prompt && prompt.trim().length > 0 ? prompt : ''
+})
