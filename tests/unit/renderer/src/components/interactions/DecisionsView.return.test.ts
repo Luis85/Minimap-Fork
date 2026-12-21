@@ -35,9 +35,9 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-function mountView(pinia?: Pinia) {
+function mountView(pinia?: Pinia, shown: FrameItem = item) {
   const api = createFakeApi()
-  api.answer(interactions.items, () => [item])
+  api.answer(interactions.items, () => [shown])
   api.answer(interactions.open, ({ interactionId }) => ({ tabId: `g-${interactionId}` }))
   const mounted = mountWithApp(DecisionsView, { api, ...(pinia && { pinia }) })
   useInteractionsStore().follow()
@@ -83,4 +83,28 @@ it('vergisst den Rücksprung, wenn die Seite anders verlassen wird, und einen al
   store.returnTo = { sessionId: sid('s1'), interactionId: 'i1' }
   wrapper.unmount()
   expect(store.returnTo).toBeUndefined()
+})
+
+// Kriterium 1: Aus dem Chat geöffnet zeigt die Großansicht dieselbe Frage mit Auswahl und Markierung, und beides
+// bleibt nach „Zur Session“ für die Karte erhalten.
+it('behält aus dem Chat geöffnet Auswahl und Markierung der Frage, auch nach dem Rücksprung', async () => {
+  const marked: FrameItem = {
+    ...item,
+    draft: 'a',
+    annotations: [{ eventId: 'm1', version: 1, anchor: { kind: 'page' }, comment: 'Zu schmal' }]
+  }
+  const { wrapper } = mountView(undefined, marked)
+  useSessionsStore().sessions = [session({ id: 's1', kind: 'native' })]
+  vi.spyOn(useTerminalsStore(), 'openSession').mockResolvedValue(undefined as never)
+  vi.spyOn(useTerminalsStore(), 'switchSession').mockResolvedValue(undefined as never)
+  const store = useInteractionsStore()
+  store.choose('i1')
+  store.returnTo = { sessionId: sid('s1'), interactionId: 'i1' }
+  await flushPromises()
+  const markers = wrapper.get('[data-test="markers"]')
+  expect(markers.text()).toContain('Zu schmal')
+  expect(markers.text()).toContain('Version 1')
+  await wrapper.get('header button').trigger('click')
+  await flushPromises()
+  expect(store.items).toEqual([expect.objectContaining({ draft: 'a', annotations: marked.annotations })])
 })

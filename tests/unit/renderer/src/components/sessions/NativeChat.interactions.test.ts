@@ -268,6 +268,32 @@ it('nimmt einer Eingabe den Fokus nicht, wenn eine neue Seite im Gespräch eintr
   expect(document.activeElement).toBe(field.element)
 })
 
+// Kriterium 1: Antworten und Ablehnen gehen aus der Karte im Chat, gebunden an ID und gezeigte Fassung, ohne Wechsel
+// in die Übersicht und ohne Nachricht an die Session.
+it('beantwortet und lehnt eine Interaktion direkt aus der Chat-Karte ab, gebunden an ID und Fassung', async () => {
+  const { draft: _draft, ...rest } = decision
+  const second: FrameItem = { ...rest, interactionId: 'theme-choice', version: 4, title: 'Farbschema' }
+  const { wrapper, api, start, store, pinia } = await open(free, [decision, second])
+  const send = vi.spyOn(api.interactions, 'send').mockImplementation(async (request) => ({
+    ...(store.items.find((one) => one.interactionId === request.interactionId) ?? decision),
+    state: request.action === 'decline' ? 'declined' : 'answered'
+  }))
+  await button(card(wrapper, 'layout-choice'), 'Senden').trigger('click')
+  await flushPromises()
+  await button(card(wrapper, 'theme-choice'), 'Ablehnen').trigger('click')
+  await flushPromises()
+  expect(send.mock.calls.map(([request]) => request)).toEqual([
+    expect.objectContaining({ interactionId: 'layout-choice', version: 2, action: 'send', optionId: 'top' }),
+    expect.objectContaining({ interactionId: 'theme-choice', version: 4, action: 'decline' })
+  ])
+  expect(store.items.map((one) => one.state)).toEqual(['answered', 'declined'])
+  // Erledigt verlassen beide das Ende des Verlaufs; offen bleibt nichts zum erneuten Senden.
+  expect(wrapper.find('[data-interaction]').exists()).toBe(false)
+  expect(store.chosen).toBeUndefined()
+  expect(useViewStore(pinia).page).not.toBe('decisions')
+  expect(start).not.toHaveBeenCalled()
+})
+
 it('öffnet die Großansicht mit derselben Frage und merkt den Rücksprung in die Session', async () => {
   const { wrapper, store } = await open()
   await button(card(wrapper, 'layout-choice'), 'Großansicht öffnen').trigger('click')
