@@ -18,3 +18,4 @@
   - Prüfung: review · Suche im Code · manual
 
 ## Comments
+- 2026-12-21 (Umsetzung, Writer): Kodierer `shared/prompts/encode/claude.ts` (`claudeMessage`) baut die Zeile stream-json aus `PromptInput` und den Verweisen der Oberfläche mit dem Schutzsatz (Text bis 100 000 Zeichen, Steuerzeichen entfernt, Auftrag bis 16 MiB samt Text; 50 Verweise prüft weiter `nativeStart`); `request.ts` (`claudeInput`) und `sealed-review.ts` geben nur noch einen `ComposedInput` der Art `stream-json` an `printCall`. Aufzeichnungen en unverändert, neue Aufzeichnung `claude-chat/alle-verweise` vor dem Umbau; Chat und abgeschlossene Prüfung haben keinen Katalogtext, darum kein `.de`. Die unabhängige Prüfung nimmt `review.independent` über den Dienst (`filled`, Abweichungen, Sprache der App); `review.independent` hat jetzt die Grenze 4000 Zeichen, `independentMaterialBudget` rechnet mit ihr statt mit den Vorgaben.

@@ -18,6 +18,7 @@ import { createChatPreview } from '../browser'
 import type { ScopeOf } from '../page/connection-scope'
 import type { Logger } from '../ports/logger'
 import type { PtyPort } from '../ports/pty'
+import type { Prompts } from '../prompts'
 
 export function nativePreview(
   parts: AppParts,
@@ -52,12 +53,15 @@ export function nativeRegistry(
   folders: NativeFolders,
   { files, native }: Pick<AppParts, 'files' | 'native'>,
   ownership: SessionOwnership,
-  sessions: Pick<SessionEventSource, 'watchNative'>
+  sessions: Pick<SessionEventSource, 'watchNative'>,
+  prompts?: Pick<Prompts, 'filled'>
 ) {
   return createNativeSessions(appData, chat.provider, folders, files, chat.allows, ownership, chat.others, {
     index: native.index,
     readInventory: native.inventory,
-    sessions
+    sessions,
+    // Der Auftrag der unabhängigen Prüfung in der Sprache der App, mit Abweichungen (cli-aufrufe/16).
+    promptText: prompts && ((id) => prompts.filled(id))
   })
 }
 

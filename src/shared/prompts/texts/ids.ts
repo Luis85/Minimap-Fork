@@ -54,6 +54,8 @@ export const PROMPT_TEXT_SPECS = {
   /** Auftrag der unabhängigen Prüfung; die Urteilswörter liest `latestReviewVerdict`. */
   'review.independent': {
     placeholders: ['block.untrusted'],
+    // Das Material bekommt den Rest von `MAX_PROMPT` (`independentMaterialBudget`).
+    limit: 4000,
     locked: [
       ...['revision', 'observations', 'unchecked', 'recommendation'].map(schema),
       marker('Review: abnehmen — …'),

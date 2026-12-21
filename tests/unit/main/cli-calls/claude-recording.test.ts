@@ -70,7 +70,7 @@ async function started(start: ReturnType<typeof parse<typeof nativeStart>>, item
     item.sealed,
     item.server ? server : undefined,
     item.safeMode,
-    '<prompt>'
+    { kind: 'stream-json', value: '<prompt>' }
   )
   const options = { deadline: Date.now() + 1000, signal: new AbortController().signal }
   expect(await calls.start(path, request, options, () => {})).toEqual({ exitCode: 0, stderr: '' })

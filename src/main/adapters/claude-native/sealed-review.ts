@@ -7,7 +7,7 @@ import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-
 import { checkAccess, type Print } from './access'
 import { readOutput } from './output'
 import { inspectClaude } from './protocol'
-import { printCall, promptText, startPrint } from './request'
+import { claudeInput, printCall, startPrint } from './request'
 import type { CliCalls } from '../../ports/agent-cli'
 
 type Review = NonNullable<NativeAgentProvider['review']>
@@ -25,7 +25,7 @@ async function run(calls: CliCalls, input: Input, cwd: string, signal: AbortSign
     references: []
   })
   if (!draft.success) return { reason: 'invalid-input' }
-  const stdin = promptText(draft.output)
+  const stdin = claudeInput(draft.output)
   if (!stdin) return { reason: 'invalid-input' }
   const abort = new AbortController()
   let text = ''
