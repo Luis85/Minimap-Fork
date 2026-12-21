@@ -30,6 +30,8 @@ import type { Disposable } from '../ports/disposable'
 import type { SessionId } from '../../shared/brands'
 import type { LocalToolSources, ToolRun } from '../ports/local-tools'
 import { nativeClaudeProvider } from '../adapters/claude-native'
+import { claudeAgentCli } from '../adapters/platform/agent-cli'
+import { createCliCalls } from '../cli-calls'
 import { accountQuotas } from '../adapters/quota'
 import { nativeInventory } from '../adapters/node-files/native-inventory'
 import { nativeExtensions } from '../adapters/extensions'
@@ -181,18 +183,15 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       codex: (appFiles, owners, environment, agentApi) =>
         codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment, agentApi),
       // Ein Turn mit dem Server `minimap` bekommt dazu sein Token je Session (agenten-zugriff/15), sonst keins.
-      claude: (owners, environment = noEndpointVariables, sessionTokens, agentApi, safeMode) =>
-        nativeClaudeProvider(
-          withSessionTokensOf(
-            withAgentEnvironment(platform, environment),
-            sessionTokens && agentApi && tokensWithServer(sessionTokens, agentApi)
-          ),
-          undefined,
-          environmentFiles,
-          owners,
-          agentApi,
-          safeMode
+      // Den Aufruf der Turns setzt der Startdienst zusammen (cli-aufrufe/02); er startet über dieselbe Plattform.
+      claude: (owners, environment = noEndpointVariables, sessionTokens, agentApi, safeMode) => {
+        const printing = withSessionTokensOf(
+          withAgentEnvironment(platform, environment),
+          sessionTokens && agentApi && tokensWithServer(sessionTokens, agentApi)
         )
+        const calls = createCliCalls(claudeAgentCli(printing))
+        return nativeClaudeProvider(printing, undefined, environmentFiles, owners, agentApi, safeMode, calls)
+      }
     },
     workflowHttp,
     workflowPorts: {

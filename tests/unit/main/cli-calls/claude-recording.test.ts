@@ -1,6 +1,7 @@
 /**
  * Aufzeichnung der Aufrufe von Claude nativ (cli-aufrufe/02): Argument für Argument der Stand nach der Arbeit an
- * `claudeSafeMode`, aufgezeichnet vor der Migration auf den Startdienst unter `fixtures/cli-aufrufe/<weg>/<fall>.json`.
+ * `claudeSafeMode` unter `fixtures/cli-aufrufe/<weg>/<fall>.json`, aufgezeichnet vor der Migration auf den Startdienst
+ * und seither über ihn verglichen.
  * Den Wortlaut des Prompts prüft das Prompt-Modul (cli-aufrufe/16); hier steht er als undurchsichtiger Wert `<prompt>`.
  * Neu geschrieben wird nur mit `UPDATE_GOLDEN=1`.
  */
@@ -8,7 +9,9 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { expect, it } from 'vitest'
 import { parse } from 'valibot'
-import { printArgs } from '@src/main/adapters/claude-native/request'
+import { printArgs, printCall } from '@src/main/adapters/claude-native/request'
+import { createCliCalls } from '@src/main/cli-calls'
+import type { CallPlan } from '@src/shared/cli-calls/types'
 import { nativeStart } from '@src/shared/sessions/native-provider'
 
 const ROOT = join(import.meta.dirname, '../../../../fixtures/cli-aufrufe')
@@ -52,7 +55,30 @@ function expectRecorded(name: string, value: unknown) {
   expect(bytes, 'Aufzeichnung ' + name).toBe(readFileSync(file, 'utf8'))
 }
 
-it.each(Object.entries(cases))('Aufruf %s wie aufgezeichnet', (name, item) => {
+/** Startet über den Startdienst und hält den Aufruf am Port fest, statt einen Prozess zu starten. */
+async function started(start: ReturnType<typeof parse<typeof nativeStart>>, item: Case) {
+  const plans: CallPlan[] = []
+  const calls = createCliCalls({
+    async spawn(plan) {
+      plans.push(plan)
+      return { exitCode: 0, stderr: '' }
+    }
+  })
+  const { path, request } = printCall(
+    start,
+    item.resume ?? false,
+    item.sealed,
+    item.server ? server : undefined,
+    item.safeMode,
+    '<prompt>'
+  )
+  const options = { deadline: Date.now() + 1000, signal: new AbortController().signal }
+  expect(await calls.start(path, request, options, () => {})).toEqual({ exitCode: 0, stderr: '' })
+  expect(plans).toHaveLength(1)
+  return plans[0]!
+}
+
+it.each(Object.entries(cases))('Aufruf %s wie aufgezeichnet', async (name, item) => {
   const start = parse(nativeStart, {
     sessionId,
     runId: 'lauf',
@@ -60,7 +86,11 @@ it.each(Object.entries(cases))('Aufruf %s wie aufgezeichnet', (name, item) => {
     prompt: 'Text',
     references: []
   })
-  const path = item.sealed ? 'claude.sealed-review' : 'claude.chat'
-  const args = printArgs(start, item.resume ?? false, item.sealed, item.server ? server : undefined, item.safeMode)
-  expectRecorded(path.replace('.', '-') + '/' + name, { path, args, stdin: '<prompt>' })
+  const { path, args, stdin, env } = await started(start, item)
+  expect(path).toBe(item.sealed ? 'claude.sealed-review' : 'claude.chat')
+  expect(env).toEqual({})
+  expectRecorded(path.replace('.', '-') + '/' + name, { path, args, stdin })
+  expect(printArgs(start, item.resume ?? false, item.sealed, item.server ? server : undefined, item.safeMode)).toEqual(
+    args
+  )
 })

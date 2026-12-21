@@ -1,28 +1,8 @@
 import { blockedRuntime, type RuntimeReport } from '../../../shared/sessions/native-runtime'
-import { isolated, SAFE_MODE, type Print } from './access'
+import { isolated, type Print } from './access'
+import { claudeSafeModeOverrides } from '../../../shared/cli-calls/claude'
+import { requiredFlags } from '../../../shared/cli-calls/compose'
 
-const required = [
-  '--print',
-  '--restricted',
-  '--setting-sources',
-  '--settings',
-  '--strict-mcp-config',
-  '--mcp-config',
-  '--disable-slash-commands',
-  '--tools',
-  '--disallowedTools',
-  '--no-chrome',
-  '--permission-mode',
-  '--permission-prompt-tool',
-  '--include-partial-messages',
-  '--input-format',
-  '--output-format',
-  '--verbose',
-  '--model',
-  '--effort',
-  '--resume',
-  '--session-id'
-]
 /** Die erste Version, mit der Freigaben geprüft wurden; neuere 2.x mit denselben Optionen gelten mit (kompatibilitaet.md). */
 const minimumPatch = 346
 
@@ -41,11 +21,14 @@ export function unattendedModes(help: string): ClaudeModes {
   }
 }
 
-/** `--safe-mode` gehört nur dazu, wenn die Turns ihn mit `claudeSafeMode` setzen (agenten-zugriff/11). */
-function qualifiedFlags(help: string, safeMode: boolean) {
+/**
+ * Die Pflichtliste entsteht aus der wirksamen Zusammensetzung des Wegs (cli-aufrufe/02): `--safe-mode` nur, wenn die
+ * Turns ihn mit `claudeSafeMode` setzen; die werkzeuglose Prüfung dazu `--no-session-persistence`.
+ */
+function qualifiedFlags(help: string, sealed: boolean, safeMode: boolean) {
   const flags = new Set(help.match(/--[A-Za-z][A-Za-z-]*/g))
-  const needed = safeMode ? [...required, SAFE_MODE] : required
-  return needed.every((name) => flags.has(name)) && help.includes('stream-json')
+  const needed = requiredFlags(sealed ? 'claude.sealed-review' : 'claude.chat', claudeSafeModeOverrides(safeMode))
+  return !!needed && needed.every((name) => flags.has(name)) && help.includes('stream-json')
 }
 
 async function probe(print: Print, signal: AbortSignal, flag: '--version' | '--help') {
@@ -56,15 +39,6 @@ async function probe(print: Print, signal: AbortSignal, flag: '--version' | '--h
   if ('reason' in result) return result
   if (result.exitCode !== 0 || data.length > 131072) return { reason: 'incompatible' } as const
   return { value: data }
-}
-
-/** Was die werkzeuglose Prüfung zusätzlich zu `required` braucht. */
-const sealedFlags = ['--no-session-persistence', '--tools', '--setting-sources', '--strict-mcp-config', '--restricted']
-
-// Die werkzeuglose Prüfung gilt für dieselben Versionen wie Sitzungen; `--help` muss ihre Optionen nennen.
-function supportsSealedReview(help: string) {
-  const flags = new Set(help.match(/--[A-Za-z][A-Za-z-]*/g))
-  return sealedFlags.every((name) => flags.has(name))
 }
 
 export async function inspectClaude(
@@ -98,8 +72,7 @@ export async function probeClaude(
     if (major !== 2 || !minor || (minor === 1 && Number(patch) < minimumPatch)) return blocked('incompatible', version)
     const help = await probe(print, signal, '--help')
     if ('reason' in help) return blocked(help.reason, version)
-    if (sealed && !supportsSealedReview(help.value)) return blocked('incompatible', version)
-    if (!qualifiedFlags(help.value, safeMode)) return blocked('incompatible', version)
+    if (!qualifiedFlags(help.value, sealed, safeMode)) return blocked('incompatible', version)
     return { version, protocol: 'approval', reason: null, modes: unattendedModes(help.value) }
   } catch {
     return blocked('unavailable')

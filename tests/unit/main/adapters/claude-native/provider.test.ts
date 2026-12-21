@@ -7,6 +7,7 @@ import type { Print } from '@src/main/adapters/claude-native/access'
 import type { CheckoutOwners } from '@src/main/ports/checkout-owners'
 import { nativeOpen, nativeResume, nativeStart } from '@src/shared/sessions/native-provider'
 import { nativeEvent, type NativeEvent } from '@src/shared/sessions/native-session'
+import { cliCallsOver } from '@tests/fakes/cli-calls'
 
 const sessionId = 'e27bedb3-e7c3-49ad-b11b-a1a8435f1072'
 const other = '09087ae4-2ea6-4102-a43f-235d0bbf9c23'
@@ -60,7 +61,10 @@ function setup(
     },
     policy,
     undefined,
-    owners
+    owners,
+    undefined,
+    undefined,
+    cliCallsOver(print)
   )
   const events: NativeEvent[] = []
   const emit = (event: NativeEvent) => events.push(v.parse(nativeEvent, event))
