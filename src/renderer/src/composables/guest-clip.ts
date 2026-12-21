@@ -14,7 +14,7 @@ export interface ClientRect {
 }
 
 /** Die Schnittmenge zweier Rechtecke; leer mit Breite oder Höhe 0. */
-export function intersectRects(a: ClientRect, b: ClientRect): ClientRect {
+function intersectRects(a: ClientRect, b: ClientRect): ClientRect {
   const x = Math.max(a.x, b.x)
   const y = Math.max(a.y, b.y)
   const right = Math.min(a.x + a.width, b.x + b.width)
