@@ -181,15 +181,13 @@ it('übernimmt aus einem alten Arbeitspaket nur bestätigte uncommittete Tickets
         })
       }
     }
-    const created = await parts.workContexts
-      .as({ kind: 'user' })
-      .create(root, {
-        title: 'Paket',
-        purpose: 'package',
-        entries: [],
-        operationId: crypto.randomUUID(),
-        provenance: { origin: 'user' }
-      })
+    const created = await parts.workContexts.as({ kind: 'user' }).create(root, {
+      title: 'Paket',
+      purpose: 'package',
+      entries: [],
+      operationId: crypto.randomUUID(),
+      provenance: { origin: 'user' }
+    })
     if (!('value' in created)) throw Error(created.reason)
     const id = created.value.id
     const branch = 'minimap/package-test'

@@ -226,6 +226,11 @@ export function createPullRequests(parts: PrParts) {
     w.state.integrated.push(p.id)
     return
   }
+  async function copyEditedTickets(w: Workspace, p: PullRequest, action: Extract<PrAction, { kind: 'edit' }>) {
+    if (!p.local) return 'unsupported' as const
+    const path = p.branch ? w.catalog.branches.get(p.branch) : undefined
+    return copyTickets(parts, w.root, path, p, action.copyPackageTickets)
+  }
   async function edit(w: Workspace, p: PullRequest, action: PrAction): Promise<PrReason | undefined> {
     if (action.kind === 'assign' && action.contextId) {
       const target = await workContexts.as({ kind: 'user' }).read(w.root, action.contextId)
@@ -234,9 +239,7 @@ export function createPullRequests(parts: PrParts) {
     if (!editable(p, action)) return localChange(p, action)
     if (!open(p)) return 'blocked'
     if (action.kind === 'edit') {
-      if (!p.local) return 'unsupported'
-      const path = p.branch ? w.catalog.branches.get(p.branch) : undefined
-      const copy = await copyTickets(parts, w.root, path, p, action.copyPackageTickets)
+      const copy = await copyEditedTickets(w, p, action)
       if (copy) return copy
     }
     return saveRecord(w, p)
@@ -272,17 +275,18 @@ export function createPullRequests(parts: PrParts) {
     const order = w.view.favoriteOrder ?? []
     w.state.favoriteOrder = p.favorite ? [...order, p.id] : order.filter((id) => id !== p.id)
   }
+  async function syncRemote(w: Workspace) {
+    const result = await remote.sync(w.root)
+    if ('reason' in result) return result.reason
+    w.state.remote = result.value.items
+    w.state.login = result.value.login
+    w.state.syncedAt = Date.now()
+  }
+
   async function update(w: Workspace, action: PrAction): Promise<PrReason | undefined> {
     if (action.kind === 'favorite-order') return sortFavorites(w, action.ids)
     if (action.kind === 'rank') return priority(w, action.ids)
-    if (action.kind === 'sync') {
-      const result = await remote.sync(w.root)
-      if ('reason' in result) return result.reason
-      w.state.remote = result.value.items
-      w.state.login = result.value.login
-      w.state.syncedAt = Date.now()
-      return
-    }
+    if (action.kind === 'sync') return syncRemote(w)
     const p = w.view.items.find((item) => item.id === action.id)
     if (!p) return 'missing'
     if (w.catalog.conflicts.has(p.id)) return 'conflict'

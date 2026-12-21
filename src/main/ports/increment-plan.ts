@@ -6,4 +6,7 @@ export interface IncrementPlan {
   managed: Set<string>
   ready: Map<string, { binding: PrBinding; link(session: string): Promise<boolean> }>
 }
-export type IncrementReader = (root: AbsolutePath, tickets: readonly Ticket[]) => Promise<IncrementPlan | undefined>
+export type IncrementReader = (
+  root: AbsolutePath,
+  tickets: readonly Pick<Ticket, 'path' | 'hash'>[]
+) => Promise<IncrementPlan | undefined>

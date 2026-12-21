@@ -70,6 +70,18 @@ export async function prTarget(parts: PrParts, prs: Service, root: AbsolutePath,
   }
 }
 
+async function addVerified(
+  plan: IncrementPlan,
+  target: Exclude<Awaited<ReturnType<typeof prTarget>>, PrRefusal>,
+  tickets: ReadonlyMap<string, string>,
+  paths: string[]
+) {
+  for (const path of paths) {
+    const hash = tickets.get(path)
+    if (hash && !plan.ready.has(path) && (await target.verify(path, hash))) plan.ready.set(path, target)
+  }
+}
+
 async function prepare(
   parts: PrParts,
   prs: Service,
@@ -84,10 +96,7 @@ async function prepare(
     if (!pr.scheduledTickets.length) continue
     const target = await prTarget(parts, prs, root, pr)
     if ('reason' in target) continue
-    for (const path of pr.scheduledTickets) {
-      const hash = tickets.get(path)
-      if (hash && !plan.ready.has(path) && (await target.verify(path, hash))) plan.ready.set(path, target)
-    }
+    await addVerified(plan, target, tickets, pr.scheduledTickets)
   }
   return plan
 }

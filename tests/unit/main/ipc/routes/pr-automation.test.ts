@@ -5,6 +5,8 @@ import { describe, it, expect, vi } from 'vitest'
 import { mkdtemp, rm, writeFile, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { incrementReader } from '@src/main/pull-requests/automatic'
+import { loadState, saveState } from '@src/main/pull-requests/state'
 import { prAutomation } from '@src/main/ipc/routes/pr-automation'
 import { absolutePath } from '@src/shared/brands'
 import { prDefaults } from '@src/shared/autopilot/pr-options'
@@ -47,14 +49,15 @@ async function setup(clean: (cleanup: () => Promise<void>) => void) {
     { runGit: async () => ({ reason: 'failed' }) },
     createGitHubClient(async () => undefined)
   )
-  const service = prAutomation({
+  const parts = {
     git,
     prProfile: jsonPullRequests(appData),
     workflows: jsonWorkflows(appData),
     workContexts,
     files: environmentFiles,
     ports: { pullRequestGit }
-  })
+  }
+  const service = prAutomation(parts)
   const pr = {
     id,
     branch,
@@ -72,10 +75,36 @@ async function setup(clean: (cleanup: () => Promise<void>) => void) {
   const ticket = { path: file, hash: 'v1' }
   const batch = { binding: { id, contextId, branch, head }, optionsRevision: 0, tickets: [ticket] }
   const save = { scope: 'pr' as const, id, contextId, revision: 0, options: { ...prDefaults, mode: 'manual' as const } }
-  return { service, root, git, snapshot, batch, save, workContexts }
+  return { service, parts, root, git, snapshot, batch, save, workContexts }
 }
 
 describe('Auftragsbindung im Hauptprozess', () => {
+  it('reserviert die Pakettickets und übergibt nur freigegebene, inhaltsgleiche Dateien', async ({
+    onTestFinished
+  }) => {
+    const { parts, root, snapshot, batch } = await setup(onTestFinished)
+    const read = incrementReader(parts, remote)
+    const project = await parts.workContexts.projectId(root)
+    if ('reason' in project) throw Error(project.reason)
+    expect((await read(root, []))?.managed.size).toBe(0)
+    const state = loadState(parts.prProfile, project.value)!
+    state.selections[id] = { branch, contextId: batch.binding.contextId, paths: [file] }
+    expect(saveState(parts.prProfile, project.value, state)).toBe(true)
+    await writeFile(join(root, file), 'Inhalt')
+    const tickets = [{ path: file, hash: environmentFiles.hash.sha256OfText('Inhalt') }]
+    const selected = { scheduledTickets: [file], tickets: [file, 'neu.md'] }
+    remote.list.mockResolvedValue(snapshot(selected))
+    const plan = await read(root, tickets)
+    expect(plan?.managed).toEqual(new Set(selected.tickets))
+    expect(plan?.ready.get(file)?.binding).toEqual(batch.binding)
+    expect((await read(root, batch.tickets))?.ready.size).toBe(0)
+    for (const change of [{ blockers: ['#2'] }, { scheduledTickets: [] }, { scheduledTickets: undefined }]) {
+      remote.list.mockResolvedValueOnce(snapshot({ ...selected, ...change }))
+      expect((await read(root, tickets))?.ready.size).toBe(0)
+    }
+    remote.list.mockResolvedValueOnce({ reason: 'busy' })
+    expect(await read(root, tickets)).toBeUndefined()
+  })
   it('prüft vor der Übergabe die konkrete Datei, hält die ursprüngliche Zuordnung fest und meldet veraltete Ziele', async ({
     onTestFinished
   }) => {

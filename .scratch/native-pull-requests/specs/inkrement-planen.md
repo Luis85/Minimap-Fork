@@ -9,6 +9,8 @@
 5. Ohne aktive Auswahl ist der persönliche Arbeitsstand das Standardziel. Sein Branch heißt `workspaces/<username>`. Vorrang hat der GitHub-Login, ersatzweise gilt der lokale Benutzername. Der persönliche Stand hat einen eigenen unveröffentlichten Draft.
 6. Bei Projektstart und vor neuer Arbeit darf die freie, saubere persönliche Arbeitskopie per Fast-Forward auf main vorrücken. Bei eigenen Commits mit abweichender Basis ist eine Entscheidung erforderlich. Kein automatischer Merge, Rebase, Reset oder Push. Der Hauptordner und laufende Sessions bleiben unangetastet.
 
+7. Der Hauptprozess stellt einen gemeinsamen `GitHubClient` bereit. Login, PR-Suche, Veröffentlichung, Änderungen und Review nutzen denselben Port. Der erste Adapter kapselt Aufruf, Fehlerbehandlung und Antwortformate von GitHub CLI. Der lokale Git-Adapter prüft Arbeitskopien und Branches. Lokale Entwürfe brauchen keine Anmeldung.
+
 ## Prüfweg
 
 Im Projekt zwei Pakete planen. Ein Paket vormerken, ein Ticket abwählen und ein weiteres hinzufügen. Im zweiten PR ein Ticket vormerken und den PR auf Rang 1 ziehen. Den Autopiloten einschalten. Das erste startbare Ticket kommt aus dem zweiten PR. Mit ausgeschaltetem Autopiloten neu öffnen und die Auswahl erneut prüfen. Eine neue freie Session ohne explizites Ziel verwendet den persönlichen Branch.
