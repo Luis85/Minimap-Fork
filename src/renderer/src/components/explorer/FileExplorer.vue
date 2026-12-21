@@ -23,6 +23,9 @@ import ExplorerHeader from './ExplorerHeader.vue'
 defineProps<{ environmentName: string }>()
 const emit = defineEmits<{ 'open-file': [path: string] }>()
 
+import { useImportDrop } from '../../composables/use-import-drop'
+import { folderOf } from '../../outside-import/selection'
+const incoming = useImportDrop()
 const store = useExplorerStore()
 const startReport = useStartReportStore()
 const drag = useDragStore()
@@ -143,6 +146,9 @@ defineExpose({ focusTree: () => tree.value?.focus() })
   <ExplorerHeader />
   <div
     ref="scroller"
+    @dragover="incoming.over"
+    @drop="incoming.receive($event, '')"
+    @paste="incoming.receive($event, '')"
     class="scroller"
     @scroll="scrollTop = ($event.target as HTMLElement).scrollTop"
     @wheel.passive="store.endReveal"
@@ -193,6 +199,7 @@ defineExpose({ focusTree: () => tree.value?.focus() })
             :in-field="inField(row)"
             :deleting="isDeleting(row)"
             :aria-busy="isDeleting(row) ? 'true' : undefined"
+            @drop="incoming.receive($event, folderOf(row.path, row.kind === 'folder'))"
             @dragstart="dragStarted($event, row)"
             @dragend="drag.fileDragEnded"
             @click="pointed($event, row)"

@@ -52,7 +52,7 @@ describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)
       'Leiste ausklappen'
     ])
     // Einstellungen und Ausklappen stehen abgesetzt in einer eigenen Liste unten.
-    expect(wrapper.findAll('ul')[1]!.findAll('button')).toHaveLength(2)
+    expect(wrapper.findAll('ul')[1]!.findAll('button')).toHaveLength(3)
   })
 
   it('der gewählte Bereich trägt aria-current="true"; nur Dateien und Feature Backlog haben ein Kürzel', async () => {
@@ -96,7 +96,7 @@ describe('AppRibbon: Bereiche, Einstellungen und Ein-/Ausklappen (app-rahmen/65)
     // Neustart mit dem gemerkten Wert.
     const restarted = await ribbon({ ribbonExpanded: true })
     expect(restarted.wrapper.get('nav').classes()).toContain('open')
-    expect(restarted.wrapper.findAll('.label')).toHaveLength(9)
+    expect(restarted.wrapper.findAll('.label')).toHaveLength(10)
   })
 
   it('ein Klick auf einen Bereich geht an die Umgebung; der Fokus bleibt am Knopf', async () => {
@@ -124,6 +124,8 @@ describe('AppRibbon: Tastatur', () => {
     await wrapper.get('#ribbon-features').trigger('keydown', { key: 'End' })
     expect(focused()).toBe('ribbon-toggle')
     await wrapper.get('#ribbon-toggle').trigger('keydown', { key: 'ArrowUp' })
+    expect(focused()).toBe('ribbon-imports')
+    await wrapper.get('#ribbon-imports').trigger('keydown', { key: 'ArrowDown' })
     expect(focused()).toBe('ribbon-settings')
     await wrapper.get('#ribbon-settings').trigger('keydown', { key: 'ArrowDown' })
     await wrapper.get('#ribbon-toggle').trigger('keydown', { key: 'ArrowDown' })
