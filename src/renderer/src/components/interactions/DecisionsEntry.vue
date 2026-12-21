@@ -82,11 +82,21 @@ const ariaCurrent = computed(() => (props.current ? 'true' : undefined))
   color: var(--status-color, var(--muted));
 }
 
+/* Die Session gehört zu ihrer Frage: dicht darunter, ihr Text bündig mit dem Titel. */
 .session-link,
 .session-name {
   align-self: flex-start;
-  margin-inline-start: 8px;
+  margin-top: -4px;
   font-size: var(--text-s);
   color: var(--muted);
+}
+
+.session-link {
+  min-height: 22px;
+  margin-inline-start: 4px;
+}
+
+.session-name {
+  margin-inline-start: 12px;
 }
 </style>
