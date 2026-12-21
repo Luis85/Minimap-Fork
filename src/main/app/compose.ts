@@ -92,7 +92,10 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const appFiles = createAppFiles(shell.info())
   // Das eine Protokoll des Prozesses; jeder Teil bekommt es von hier (architecture/80). Jede Zeile auch auf
   // stdout, mit der Kennung der Anfrage, die der Router vergibt; Stufe und Befunde aus dem Katalog (architecture/120).
-  const { log, requests } = processLog(appFiles.logFolder(), parts.env, { ...appFiles.info(), platform: platform.id })
+  const { log, requests, traces } = processLog(appFiles.logFolder(), parts.env, {
+    ...appFiles.info(),
+    platform: platform.id
+  })
   failure.log = log
   // Die eine Liste der Ressourcen: Abbau und Beenden entstehen daraus (architecture/89).
   const lifecycle = createLifecycle(log)
@@ -387,7 +390,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         nativeSessions,
         broadcast
       }),
-      ports: parts.pluginPorts,
+      ports: { ...parts.pluginPorts, ...traces.ports },
       contributions,
       ...studio
     }

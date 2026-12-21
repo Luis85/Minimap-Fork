@@ -1,16 +1,18 @@
 import { expect, it } from 'vitest'
-import { startOperationTrace } from '@src/main/diagnostics'
+import { createTraceStore } from '@src/main/diagnostics/trace-store'
+
 import * as v from 'valibot'
 import { monitor } from '@src/shared/contract/monitor'
 
 it('misst überlappende Schritte in Startreihenfolge und übernimmt keine Nutzdaten', async () => {
   let time = 4
-  const trace = startOperationTrace(
-    'system-monitor',
-    'measure',
+  const trace = createTraceStore(
+    undefined,
     () => time,
     () => 1712345678901
   )
+    .ports.openMonitor()
+    .start('measure')
   let release!: (value: string) => void
   const trees = trace.child(
     'processTrees',
@@ -47,7 +49,9 @@ it('misst überlappende Schritte in Startreihenfolge und übernimmt keine Nutzda
       outcome: 'unavailable'
     }
   ])
-  expect(startOperationTrace('system-monitor', 'measure').finish('ok').observations?.[0]?.traceId).not.toBe(traceId)
+  expect(createTraceStore().ports.openMonitor().start('measure').finish('ok').observations?.[0]?.traceId).not.toBe(
+    traceId
+  )
   const base = { app: [], terminals: [], claudeCode: { state: 'none' } }
   expect(
     v.safeParse(monitor.snapshot.value, { ...base, observations: [...observations, observations[0]] }).success
@@ -68,10 +72,12 @@ it('misst überlappende Schritte in Startreihenfolge und übernimmt keine Nutzda
 
 it('verwirft bei Ausfall der Uhr auch nach der Abfrage nur die Diagnose', async () => {
   let calls = 0
-  const trace = startOperationTrace('system-monitor', 'measure', () => {
+  const trace = createTraceStore(undefined, () => {
     if (calls === 1) throw new Error('Uhr')
     return 5
   })
+    .ports.openMonitor()
+    .start('measure')
   const result = await trace.child('systemList', async () => ++calls)
   expect(result).toBe(1)
   expect(trace.finish('ok')).toEqual({})
@@ -79,11 +85,12 @@ it('verwirft bei Ausfall der Uhr auch nach der Abfrage nur die Diagnose', async 
 })
 
 it('lässt die Diagnose bei ungültigem Messzeitpunkt weg', () => {
-  const trace = startOperationTrace(
-    'system-monitor',
-    'measure',
+  const trace = createTraceStore(
+    undefined,
     () => 1,
     () => Number.NaN
   )
+    .ports.openMonitor()
+    .start('measure')
   expect(trace.finish('ok')).toEqual({})
 })

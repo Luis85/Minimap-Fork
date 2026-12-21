@@ -3,4 +3,4 @@ export { folderLog, logUncaught, processLog, uiErrorReporter, type FolderLog } f
 export { rateLimit } from './rate-limit'
 export { outsideRequests } from './request-context'
 export { createStartReport, processStartClock, type StartClock, type StartReporter } from './start-report'
-export { startOperationTrace } from './operation-trace'
+export type { MonitorAccess, TracePorts } from './trace-store'

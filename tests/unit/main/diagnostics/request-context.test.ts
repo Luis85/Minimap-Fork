@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { folderLog } from '@src/main/diagnostics'
 import { createRequestContext, outsideRequests } from '@src/main/diagnostics/request-context'
+import { createTraceStore } from '@src/main/diagnostics/trace-store'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createSystemMonitor } from '@src/main/system-monitor'
 import { fakePage } from '@tests/fakes/connection'
@@ -43,7 +44,9 @@ describe('Arbeit ohne die Kennung der Anfrage, in der sie beginnt (architecture/
     })
     const scopes = createConnectionScopes(vi.fn())
     // Wie im Zusammenbau: außerhalb jeder Anfrage angelegt.
+    const store = createTraceStore(context.current)
     const monitor = createSystemMonitor({
+      access: store.ports.openMonitor(),
       metrics,
       system: { list: async () => undefined },
       terminals: { processTrees: async () => [], terminalToShow: () => undefined },
@@ -51,8 +54,12 @@ describe('Arbeit ohne die Kennung der Anfrage, in der sie beginnt (architecture/
       scopeOf: scopes.scopeOf,
       log
     })
-    context.run('r1', () => monitor.watch(fakePage(1)))
+    context.run('deadbeef', () => monitor.watch(fakePage(1)))
     await vi.advanceTimersByTimeAsync(4_000)
+    const { samples } = store.read()
+    expect(samples.length).toBeGreaterThan(1)
+    expect(samples.every((sample) => !('requestId' in sample) && sample.outcome === 'failed')).toBe(true)
+    expect(new Set(samples.map((sample) => sample.traceId)).size).toBe(samples.length)
     const failures = lines.map((line) => JSON.parse(line) as Record<string, unknown>)
     expect(failures.filter(({ operation }) => operation === 'Systemmonitor messen').length).toBeGreaterThan(1)
     expect(failures.every((entry) => !('requestId' in entry))).toBe(true)

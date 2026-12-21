@@ -7,6 +7,7 @@ import { mainPlugins } from '@src/main/ipc/plugins'
 import { switchMainPlugins } from '@src/main/ipc/plugins/switch'
 import { systemMonitorMain } from '@src/main/ipc/plugins/system-monitor'
 import { createSettings } from '@src/main/settings'
+import { createTraceStore } from '@src/main/diagnostics/trace-store'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { monitor } from '@src/shared/contract/monitor'
 import { fakeAppData } from '@tests/fakes/app-data'
@@ -29,11 +30,18 @@ function setUp() {
   const terminals = { processTrees: vi.fn(async () => []), terminalToShow: vi.fn(() => undefined) }
   const registry = { environmentOf: () => null, focusPage: vi.fn(), pageShown: () => true }
   const log = { error: vi.fn(), info: vi.fn() }
-  const parts = { ports: { processMetrics, systemProcesses }, terminals, registry, scopes, log }
+  const traces = createTraceStore()
+  const parts = {
+    ports: { processMetrics, systemProcesses, ...traces.ports },
+    terminals,
+    registry,
+    scopes,
+    log
+  }
   // Mit dem Schalter der Liste, wie im Zusammenbau (erweiterungen/07).
   const settings = createSettings({ appData: fakeAppData(), broadcast: vi.fn(), log })
   const route = routeHarness((router) => switchMainPlugins([systemMonitorMain], router, parts, log, { settings }))
-  return { processMetrics, systemProcesses, route, settings }
+  return { processMetrics, systemProcesses, route, settings, traces }
 }
 
 describe('Haupt-Teil des Systemmonitors (erweiterungen/04)', () => {
@@ -53,13 +61,16 @@ describe('Haupt-Teil des Systemmonitors (erweiterungen/04)', () => {
   })
 
   it('abgeschaltet misst er nicht mehr; wieder eingeschaltet misst genau eine Messung je Takt (Q11)', async () => {
-    const { processMetrics, route, settings } = setUp()
+    const { processMetrics, route, settings, traces } = setUp()
     const page = fakePage(1)
     await route.call(monitor.watch, undefined, page)
     await vi.advanceTimersByTimeAsync(0)
     expect(processMetrics.measured).toBe(1)
 
+    expect(traces.read().active).toBe(1)
+    expect(traces.read().samples).toHaveLength(3)
     settings.set('disabledPlugins', ['system-monitor'])
+    expect(traces.read().active).toBe(0)
     await vi.advanceTimersByTimeAsync(10_000)
     expect(processMetrics.measured).toBe(1)
 
