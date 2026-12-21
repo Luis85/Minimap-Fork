@@ -291,6 +291,12 @@ function mainShortcut(event: KeyboardEvent): void {
         </button>
       </div>
       <p v-else-if="shownInFrame(item)" class="notice">{{ t.interactions.sent }}</p>
+      <!-- Eine hängende Seite endet auch nach Antwort oder Veröffentlichung (Ticket 09/2). -->
+      <div v-if="!open && tabId && !elsewhere" class="actions">
+        <button type="button" class="button quiet" data-test="stop-page" @click="store.stopGuest(item.interactionId)">
+          {{ t.interactions.stopPage }}
+        </button>
+      </div>
     </footer>
   </section>
 </template>
