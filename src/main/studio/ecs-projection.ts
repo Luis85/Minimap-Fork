@@ -41,10 +41,12 @@ function track(environment: AbsolutePath, source: ProjectionSource) {
   let subscription: Disposable | undefined
   let reading: Promise<void> | undefined
   let generation = 0
+  let pending: Map<number, Change> | undefined
   function reset() {
     generation++
     const previous = subscription
     subscription = undefined
+    pending = undefined
     reading = undefined
     rows.clear()
     revision = -1
@@ -60,32 +62,65 @@ function track(environment: AbsolutePath, source: ProjectionSource) {
         rows.set(key(parsed.output.object), parsed.output)
     }
   }
-  function update(change: Change) {
-    if (!Number.isSafeInteger(change.revision) || change.revision <= announced) return
-    announced = change.revision
-    if (revision < 0 || announced !== revision + 1) return
+  function apply(change: Change) {
     for (const object of change.remove) rows.delete(key(object))
     put(change.upsert)
-    revision = announced
+    revision = change.revision
+  }
+
+  function update(change: Change) {
+    if (!Number.isSafeInteger(change.revision) || change.revision <= (pending ? revision : announced)) return
+    announced = Math.max(announced, change.revision)
+    if (pending) {
+      if (!pending.has(change.revision)) pending.set(change.revision, structuredClone(change))
+    } else if (revision >= 0 && change.revision === revision + 1) apply(change)
+  }
+
+  function install(snapshot: Snapshot, changes: Map<number, Change>) {
+    rows.clear()
+    put(snapshot.rows)
+    revision = snapshot.revision
+    announced = Math.max(announced, revision)
+    // Die Reihenfolge der Zustellung ist unerheblich, nur die nächste Revision zählt.
+    while (revision < announced) {
+      const next = changes.get(revision + 1)
+      if (!next) break
+      apply(next)
+    }
   }
 
   async function rebuild(epoch: number) {
-    while (epoch === generation) {
+    // Höchstens einmal nachlesen. Bei weiterer Lücke bleibt nur diese Quelle
+    // bis zum nächsten Abruf verborgen.
+    for (let attempt = 0; attempt < 2; attempt++) {
       const minimum = announced
+      const changes = new Map<number, Change>()
+      pending = changes
       const snapshot = await source.read(environment)
       if (epoch !== generation) return
+      pending = undefined
       if (!source.canRead(environment)) {
         reset()
         return
       }
       if (!Number.isSafeInteger(snapshot.revision) || snapshot.revision < minimum) return
-      if (snapshot.revision < announced) continue
-      rows.clear()
-      put(snapshot.rows)
-      announced = snapshot.revision
-      revision = snapshot.revision
-      return
+      install(snapshot, changes)
+      if (revision === announced) return
     }
+  }
+
+  function subscribe(epoch: number) {
+    const handle = source.subscribe(environment, (change) => {
+      if (epoch !== generation) return
+      if (!source.canRead(environment)) {
+        reset()
+        return
+      }
+      update(change)
+    })
+    // Eine synchrone Meldung kann die Anmeldung bereits beendet haben.
+    if (epoch !== generation) handle.dispose()
+    else subscription = handle
   }
 
   return {
@@ -96,19 +131,17 @@ function track(environment: AbsolutePath, source: ProjectionSource) {
         return
       }
       const epoch = generation
-      subscription ??= source.subscribe(environment, (change) => {
-        if (epoch !== generation) return
-        if (!source.canRead(environment)) {
-          reset()
-          return
+      if (!subscription) subscribe(epoch)
+      if (epoch !== generation || revision === announced) return
+      if (reading) return reading
+      const task = rebuild(epoch).finally(() => {
+        if (epoch === generation) {
+          reading = undefined
+          pending = undefined
         }
-        update(change)
       })
-      if (revision === announced) return
-      reading ??= rebuild(epoch).finally(() => {
-        if (epoch === generation) reading = undefined
-      })
-      return reading
+      if (epoch === generation) reading = task
+      return task
     },
     visible() {
       if (!source.canRead(environment)) {
@@ -127,14 +160,19 @@ interface Entity {
   targets: Row['targets']
 }
 
+function readComponent(registry: Registry, id: string, raw: string) {
+  if (registry.find(id)?.kind !== 'component') return
+  const envelope = v.safeParse(componentEnvelope, raw)
+  if (!envelope.success || envelope.output.id !== id) return
+  const data = registry.read(raw)
+  if ('values' in data) return { id, values: data.values }
+}
+
 function entities(registry: Registry, visible: { row: Row; id: string }[]) {
   const result = new Map<string, Entity>()
   for (const { row, id } of visible) {
-    if (registry.find(id)?.kind !== 'component') continue
-    const envelope = v.safeParse(componentEnvelope, row.raw)
-    if (!envelope.success || envelope.output.id !== id) continue
-    const data = registry.read(row.raw)
-    if ('reason' in data) continue
+    const component = readComponent(registry, id, row.raw)
+    if (!component) continue
     const { object, revision } = row
     const identity = key(object)
     let entity = result.get(identity)
@@ -144,7 +182,7 @@ function entities(registry: Registry, visible: { row: Row; id: string }[]) {
       result.set(identity, entity)
     }
     if (entity.revision === revision) {
-      entity.components.push({ id, values: data.values })
+      entity.components.push(component)
       entity.targets.push(...row.targets)
     }
   }

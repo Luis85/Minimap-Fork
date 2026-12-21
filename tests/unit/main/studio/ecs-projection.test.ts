@@ -201,3 +201,54 @@ it('lässt einen überholten Abgleich nach Rechteentzug und neuer Freigabe nicht
   expect(latest.map((entry) => entry.object)).toEqual([step])
   view.dispose()
 })
+
+it.each([1, 2])('begrenzt das Nachlesen bei einer Meldung pro Lesen mit Revisionssprung %i', async (jump) => {
+  const tickets = source('core:ticket', [row(ticket)])
+  const studio = source('core:studio', [row(step, 'core:studio')])
+  let reads = 0
+  vi.mocked(tickets.adapter.read).mockImplementation(async () => {
+    const revision = tickets.state.revision
+    // Auch die fehlerhafte Leseschleife im Test sicher beenden.
+    if (++reads <= 5) {
+      tickets.state.revision += jump
+      tickets.notify(tickets.state.revision, [row(secret)], [ticket])
+    }
+    return { revision, rows: [row(ticket)] }
+  })
+  const view = createEcsProjection(environment, registry, [tickets.adapter, studio.adapter])
+  const result = await view.query()
+  expect(reads).toBe(jump === 1 ? 1 : 2)
+  expect(result.map((item) => item.object)).toEqual(jump === 1 ? [step, secret] : [step])
+  view.dispose()
+})
+
+it('löst ein während der Anmeldung synchron widerrufenes Abo sofort und liest erst nach neuer Freigabe', async () => {
+  const tickets = source('core:ticket', [row(ticket)])
+  const subscribe = tickets.adapter.subscribe
+  tickets.adapter.subscribe = (env, notify) => {
+    const subscription = subscribe(env, notify)
+    tickets.state.allowed = false
+    tickets.notify(2)
+    tickets.state.allowed = true
+    return subscription
+  }
+  const view = createEcsProjection(environment, registry, [tickets.adapter])
+  expect(await view.query()).toEqual([])
+  expect(tickets.listeners.size).toBe(0)
+  expect(tickets.adapter.read).not.toHaveBeenCalled()
+  tickets.adapter.subscribe = subscribe
+  expect(await view.query()).toHaveLength(1)
+  view.dispose()
+})
+
+it('sortiert die während des Lesens vertauschten Änderungen und übernimmt jede Revision nur einmal', async () => {
+  const tickets = source('core:ticket', [row(ticket)])
+  const view = createEcsProjection(environment, registry, [tickets.adapter])
+  const pending = view.query()
+  tickets.notify(3, [row(secret)], [step])
+  tickets.notify(2, [row(step)], [ticket])
+  tickets.notify(3, [], [secret])
+  expect((await pending).map((item) => item.object)).toEqual([secret])
+  expect(tickets.adapter.read).toHaveBeenCalledTimes(1)
+  view.dispose()
+})
