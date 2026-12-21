@@ -8,7 +8,7 @@
 import { computed } from 'vue'
 import type { SessionId } from '../../../../shared/brands'
 import { useMessages } from '../../composables/use-i18n'
-import { showSessionDecision } from '../../composables/use-terminal-decisions'
+import { sessionChainOf, showSessionDecision } from '../../composables/use-terminal-decisions'
 import { entryKindOf, headerTarget } from '../../interactions/terminal-target'
 import { useInteractionsStore } from '../../stores/interactions'
 import { useSessionsStore } from '../../stores/sessions'
@@ -23,7 +23,7 @@ const sessions = useSessionsStore()
 const target = computed(() => {
   const id = props.sessionId
   if (!id || sessions.sessions?.some((one) => one.id === id && one.kind === 'native')) return undefined
-  return headerTarget(store.items, id, store.chosen)
+  return headerTarget(store.items, sessionChainOf(id), store.chosen)
 })
 const word = computed(() => target.value && t.value.interactions.terminalEntry[entryKindOf(target.value)])
 const name = computed(() => target.value && t.value.interactions.questionName(target.value.title))
