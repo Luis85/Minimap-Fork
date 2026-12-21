@@ -100,6 +100,52 @@ export function waitExecutor(sources: TriggerSources): WorkflowExecutor {
   }
 }
 
+type Pending = WorkflowRun['checkpoints'][number]['state']['pending'][number]
+
+function waitKey(pending: Pending) {
+  return JSON.stringify([pending.runId, pending.invocationId, pending.revision, pending.questionId])
+}
+
+function questionOf(run: WorkflowRun, item: Pending) {
+  if (item.status !== 'waiting' || !item.questionId || !automaticQuestion(item.questionId)) return
+  const node = run.definition.nodes.find((n) => n.id === item.nodeId)
+  const wait = v.safeParse(waitSchema, node?.settings?.['wait'])
+  if (wait.success) return { id: item.questionId, key: waitKey(item), wait: wait.output }
+}
+
+function cursorOf(id: string) {
+  const question = v.safeParse(marker, id)
+  if (!question.success) return
+  const cursor = v.safeParse(eventIdSchema, question.output.stamp)
+  return cursor.success ? cursor.output : undefined
+}
+
+/** Nach einer Antwort ist der Prüfpunkt veraltet. Die restlichen Wartefragen
+ * erst mit dem nächsten frischen Stand prüfen, auch über weitere Takte hinweg. */
+function defer(sources: WaitSources, run: WorkflowRun, pending: Pending[], check: WaitCheck) {
+  for (const item of pending) {
+    const question = questionOf(run, item)
+    if (question?.wait.kind !== 'event') continue
+    const cursor = sources.previous?.get(question.key) ?? (check.kind === 'tick' ? undefined : cursorOf(question.id))
+    if (cursor) sources.next?.set(question.key, cursor)
+  }
+}
+
+/** Zwischen Journallesung und Antwort kann ein anderer Zweig den Prüfpunkt
+ * fortgeschrieben haben. Nur dieselbe offene Frage einmal erneut versuchen. */
+function answer(runs: ReturnType<typeof createWorkflowRuns>, pending: Pending, questionId: string, sequence: number) {
+  const { runId, revision, invocationId } = pending
+  const command = { kind: 'answer' as const, runId, revision, invocationId, questionId, answer: 'observed' }
+  const result = runs.apply(command, sequence)
+  if (!result || !('reason' in result) || result.reason !== 'conflict') return result
+  const current = runs.get(runId)
+  if ('reason' in current) return result
+  const last = current.run.checkpoints.at(-1)
+  if (!last || last.state.status === 'paused') return result
+  const waiting = last.state.pending.some((row) => row.status === 'waiting' && waitKey(row) === waitKey(pending))
+  return waiting ? runs.apply(command, last.sequence) : result
+}
+
 export async function resumeWaits(
   sources: WaitSources,
   run: WorkflowRun,
@@ -110,21 +156,14 @@ export async function resumeWaits(
 ) {
   const last = run.checkpoints.at(-1)
   if (!last || ['paused', 'stopped', 'cancelled', 'completed'].includes(last.state.status)) return
-  for (const pending of last.state.pending) {
-    if (pending.status !== 'waiting' || !pending.questionId || !automaticQuestion(pending.questionId)) continue
-    const node = run.definition.nodes.find((n) => n.id === pending.nodeId)
-    const parsed = v.safeParse(waitSchema, node?.settings?.['wait'])
-    if (!parsed.success) continue
-    const key = JSON.stringify([pending.runId, pending.invocationId, pending.revision, pending.questionId])
-    const match = await ready(sources, parsed.output, pending.questionId, check, key, sources.all ?? [run])
+  for (const [index, pending] of last.state.pending.entries()) {
+    const question = questionOf(run, pending)
+    if (!question) continue
+    const match = await ready(sources, question.wait, question.id, check, question.key, sources.all ?? [run])
     if (!match || sources.owns?.() === false) continue
     if (typeof match !== 'boolean' && sources.accepts?.(match) === false) continue
-    const { runId, revision, invocationId, questionId } = pending
-    accept(
-      runs.apply({ kind: 'answer', runId, revision, invocationId, questionId, answer: 'observed' }, last.sequence),
-      page
-    )
-    // Die nächste Prüfung liest den neuen Prüfpunkt, bevor ein weiterer Zweig startet.
+    accept(answer(runs, pending, question.id, last.sequence), page)
+    defer(sources, run, last.state.pending.slice(index + 1), check)
     return
   }
 }
