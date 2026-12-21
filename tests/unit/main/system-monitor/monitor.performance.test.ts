@@ -42,8 +42,9 @@ function setUp() {
     log,
     scopeOf: scopes.scopeOf
   })
+  const traces = createTraceStore()
   const systemMonitor = createSystemMonitor({
-    access: createTraceStore().ports.openMonitor(),
+    access: traces.ports.openMonitor(),
     metrics,
     system,
     terminals,
@@ -51,7 +52,7 @@ function setUp() {
     scopeOf: scopes.scopeOf,
     log
   })
-  return { metrics, system, systemMonitor, terminals, ptys }
+  return { metrics, system, systemMonitor, terminals, ptys, traces }
 }
 
 const TERMINALS = 5
@@ -175,6 +176,62 @@ describe('Leistungsvertrag: Messungen des Systemmonitors', () => {
     scopes.endScopeOf(page)
     await vi.advanceTimersByTimeAsync(60_000)
     expect(metrics.measured).toBe(1)
+  })
+
+  it.each(['Abmelden', 'Fensterende', 'Abschalten'])(
+    'beendet bei %s die laufende Spur sofort und nur einmal',
+    async (action) => {
+      const { system, systemMonitor, traces } = setUp()
+      const page = fakePage(12)
+      let release!: () => void
+      system.list.mockImplementationOnce(
+        () =>
+          new Promise<undefined>((resolve) => {
+            release = () => resolve(undefined)
+          })
+      )
+      systemMonitor.watch(page)
+      await vi.advanceTimersByTimeAsync(0)
+      if (action === 'Abmelden') systemMonitor.unwatch(page)
+      else if (action === 'Fensterende') scopes.endScopeOf(page)
+      else systemMonitor.dispose()
+      const { samples } = traces.read()
+      expect(samples.map((s) => [s.operation, s.outcome])).toEqual([
+        ['processTrees', 'ok'],
+        ['systemList', 'aborted'],
+        ['measure', 'aborted']
+      ])
+      release()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(page.send).not.toHaveBeenCalled()
+      expect(traces.read().samples).toEqual(samples)
+    }
+  )
+
+  it('gibt auch bei hängenden Abfragen Plätze frei und lässt die Messung des anderen Fensters laufen', async () => {
+    const { system, systemMonitor, traces } = setUp()
+    const page = fakePage(13)
+    const other = fakePage(14)
+    system.list.mockImplementation(() => new Promise<undefined>(() => {}))
+    let release!: () => void
+    system.list.mockImplementationOnce(
+      () =>
+        new Promise<undefined>((resolve) => {
+          release = () => resolve(undefined)
+        })
+    )
+    systemMonitor.watch(other)
+    await vi.advanceTimersByTimeAsync(0)
+    for (let i = 0; i < 32; i++) {
+      systemMonitor.watch(page)
+      await vi.advanceTimersByTimeAsync(0)
+      systemMonitor.unwatch(page)
+    }
+    release()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(traces.read().missing).toBe(0)
+    expect(traces.read().samples.at(-1)).toMatchObject({ operation: 'measure', outcome: 'ok' })
+    expect(other.send).toHaveBeenCalledOnce()
   })
 
   it('nach dem Abmelden misst ein neues Abo wieder', async () => {

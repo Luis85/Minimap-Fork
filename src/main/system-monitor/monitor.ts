@@ -71,10 +71,11 @@ export function createSystemMonitor(parts: SystemMonitorParts) {
     const watcher = watchers.of(scope, () => new MonitorOfWindow())
     // Eine Seite, die schon weg ist, bekommt kein Abo mehr, ebenso keine nach dem Abschalten.
     if (watcher.close || !scope.alive || !watchers.alive) return
+    const controller = new AbortController()
     const poller = poll<MonitorSnapshot | typeof NOT_SHOWN>({
       // Die Seite meldet das Verbergen nicht ab (app-rahmen/79): Der Hauptprozess fragt je Takt selbst. So bleibt
       // es beim Grundabstand, und wieder zu sehen kommt der nächste Stand binnen 2 s.
-      look: async () => (registry.pageShown(page.pageId) ? measure(parts) : NOT_SHOWN),
+      look: async () => (registry.pageShown(page.pageId) ? measure(parts, controller.signal) : NOT_SHOWN),
       same: () => false,
       async apply(snapshot, live) {
         if (live() && snapshot !== NOT_SHOWN && registry.pageShown(page.pageId))
@@ -84,7 +85,10 @@ export function createSystemMonitor(parts: SystemMonitorParts) {
       ms: MONITOR_MS,
       failed: (error) => log.error('Systemmonitor messen', error)
     })
-    watcher.close = () => poller.close()
+    watcher.close = () => {
+      poller.close()
+      controller.abort()
+    }
   }
 
   /** Die Seite ist zu oder das Fenster verborgen: nicht mehr messen. */
