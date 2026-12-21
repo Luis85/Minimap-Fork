@@ -1,0 +1,8 @@
+[
+  "--bg",
+  "--model=sonnet",
+  "--permission-mode=default",
+  "--name=Anmeldung",
+  "--",
+  "Lies zuerst CLAUDE.md.\nDann setze das Ticket um."
+]

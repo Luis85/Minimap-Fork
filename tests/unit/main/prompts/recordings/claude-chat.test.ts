@@ -7,7 +7,7 @@ import { it, expect } from 'vitest'
 import { parse } from 'valibot'
 import { promptText } from '@src/main/adapters/claude-native/request'
 import { nativeStart } from '@src/shared/sessions/native-provider'
-import { expectGolden } from '../golden'
+import { expectGolden } from '@tests/unit/shared/prompts/golden'
 
 const sessionId = '8205d849-41ed-46ae-b51c-d64d21359215'
 const config = { cwd: '/projekt', model: 'default', effort: null, profile: 'read-only' }
