@@ -93,7 +93,7 @@ describe('agentDoorHost mit Zugriffsliste', () => {
       system: process.platform === 'win32' ? 'win32' : 'linux',
       access: async () => false
     })
-    expect(await host.open(async () => ({}))).toEqual({ reason: 'failed' })
+    expect(await host.open(async () => ({}))).toEqual({ reason: 'access-list-failed' })
     expect(await agentDoorClient({ file }).ask({})).toEqual({ reason: 'app-not-running' })
   })
 

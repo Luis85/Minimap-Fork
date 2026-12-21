@@ -4,6 +4,7 @@ import { callerScope, createAgentApiGate, createSessionTokens, type OperationHan
 import { composeAgentDoor } from '@src/main/app/agent-door-parts'
 import { AGENT_API_VERSION } from '@src/shared/agent-api/define-operation'
 import type { AgentDoorHost } from '@src/main/ports/agent-api-door'
+import type { AgentDoorClosedReason, AgentDoorState } from '@src/shared/agent-api/door-state'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
 import { clientId, EXAMPLE_OPERATIONS, U } from '@tests/support/agent-api-example'
 
@@ -20,7 +21,10 @@ const handlers: OperationHandlers<Example> = {
   'demo.peek': { scope: callerScope, run: async () => ({ ok: true, value: { width: 1 } }) }
 }
 
-function setup(door = memoryAgentDoor()) {
+function setup(
+  door = memoryAgentDoor(),
+  more: Pick<Parameters<typeof composeAgentDoor>[0], 'onStateChanged' | 'onFailed'> = {}
+) {
   const gate = createAgentApiGate({
     operations: EXAMPLE_OPERATIONS,
     handlers,
@@ -31,7 +35,15 @@ function setup(door = memoryAgentDoor()) {
     recognize: (token: string) =>
       token === 'mmc_gut' ? { clientId, name: 'Codex', environment: U, hint: 'mmc_…', createdAt: 0 } : undefined
   }
-  const parts = composeAgentDoor({ gate, sessions, clients, userData: '/daten', system: 'linux', host: door.host })
+  const parts = composeAgentDoor({
+    gate,
+    sessions,
+    clients,
+    userData: '/daten',
+    system: 'linux',
+    host: door.host,
+    ...more
+  })
   return { door, parts }
 }
 
@@ -90,10 +102,59 @@ describe('composeAgentDoor', () => {
 
   it('scheitert das Öffnen, läuft es ohne Tür weiter', async () => {
     const door = memoryAgentDoor()
-    door.failOpen = true
+    door.failOpen = 'listen-failed'
     const { parts } = setup(door)
     await new Promise((resolve) => setTimeout(resolve, 0))
     expect(parts.address()).toBeUndefined()
     expect(parts.variables()).toEqual({})
+  })
+})
+
+describe('composeAgentDoor: Zustand der Tür als Wort', () => {
+  function watched(door = memoryAgentDoor()) {
+    const seen: AgentDoorState[] = []
+    const failures: AgentDoorClosedReason[] = []
+    const { parts } = setup(door, {
+      onStateChanged: (state) => seen.push(state),
+      onFailed: (reason) => failures.push(reason)
+    })
+    return { parts, seen, failures }
+  }
+
+  it('öffnet zuerst, dann offen', async () => {
+    const { parts, seen } = watched()
+    expect(seen).toEqual([])
+    expect(parts.state()).toEqual({ state: 'opening' })
+    await expect.poll(() => parts.state()).toEqual({ state: 'open' })
+    expect(seen).toEqual([{ state: 'open' }])
+  })
+
+  it('bleibt beim Öffnen, solange die Tür noch nicht lauscht', () => {
+    const door = memoryAgentDoor()
+    const slow: AgentDoorHost = { address: door.host.address, open: () => new Promise(() => {}) }
+    const { parts, seen } = watched({ ...door, host: slow })
+    expect(parts.state()).toEqual({ state: 'opening' })
+    expect(seen).toEqual([])
+  })
+
+  it.each(['access-list-failed', 'listen-failed', 'file-failed'] as const)(
+    'scheitert geschlossen mit dem Grund %s und meldet ihn dem Protokoll',
+    async (reason) => {
+      const door = memoryAgentDoor()
+      door.failOpen = reason
+      const { parts, seen, failures } = watched(door)
+      await expect.poll(() => parts.state()).toEqual({ state: 'closed', reason })
+      expect(seen).toEqual([{ state: 'closed', reason }])
+      expect(failures).toEqual([reason])
+      expect(await door.client.ask(ask({}))).toEqual({ reason: 'app-not-running' })
+    }
+  )
+
+  it('ein dispose vor dem Öffnen meldet nie offen', async () => {
+    const { parts, seen } = watched()
+    parts.dispose()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(seen).toEqual([])
+    expect(parts.state()).not.toEqual({ state: 'open' })
   })
 })

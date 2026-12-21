@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { composeAgentApiWiring } from '@src/main/app/agent-api-wiring'
 import { absolutePath } from '@src/shared/brands'
 import { clientTokens as clientTokensContract } from '@src/shared/contract/client-tokens'
+import { agentDoor as agentDoorContract } from '@src/shared/contract/agent-door'
 import { fakePage } from '@tests/fakes/connection'
 import { settingDefaults, type SettingKey, type SettingValues } from '@src/shared/settings'
 import { doorRequest } from '@src/shared/agent-api/door-frames'
@@ -84,6 +85,13 @@ describe('composeAgentApiWiring', () => {
     expect(afterCreate).toBeGreaterThan(0)
     await api.clientTokens.revoke(clientId)
     expect(sent()).toHaveLength(afterCreate + 1)
+  })
+
+  it('die Tür öffnet und meldet jedem Fenster agent-door.state-changed mit offen', async () => {
+    const { api } = await setup()
+    await vi.waitFor(() => expect(api.agentDoor.state()).toEqual({ state: 'open' }))
+    const sent = page.send.mock.calls.filter(([channel]) => channel === agentDoorContract.stateChanged.channel)
+    expect(sent.map(([, value]) => value)).toContainEqual({ state: 'open' })
   })
 
   it('Widerruf: der Zugriff endet, der vorab erteilte Zugriff fällt aus der Einstellung, das Tor erkennt niemanden', async () => {

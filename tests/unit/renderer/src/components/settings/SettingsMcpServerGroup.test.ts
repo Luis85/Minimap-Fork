@@ -148,3 +148,21 @@ describe('Einstellungen › MCP-Server: Ohne laufende App (stdio) (mcp-server/09
     expect(wrapper.find('[data-section="stdio"]').exists()).toBe(false)
   })
 })
+
+describe('Einstellungen › MCP-Server: lokale Tür (agenten-zugriff/16)', () => {
+  it('zeigt unter dem Endpunkt, dass die Tür zu ist, mit Grund, und folgt dem Wechsel', async () => {
+    const api = createFakeApi({ host: { id: 'win32' } })
+    api.answer(contract.mcpEndpoint.token, () => ({ token: TOKEN }))
+    api.answer(contract.agentDoor.state, () => ({ state: 'closed', reason: 'access-list-failed' }))
+    const { wrapper } = mountWithApp(SettingsMcpServerGroup, { api, attach: true })
+    useSettingsStore().follow()
+    await flushPromises()
+    const door = () => wrapper.get('[data-section="endpoint"] [data-setting="agent-door"]')
+    expect(door().text()).toBe('Lokale Türgeschlossen · Zugriffsliste')
+    // Den einen Status des Abschnitts behält der Endpunkt (E2E sucht ihn per Rolle).
+    expect(wrapper.findAll('[data-section="endpoint"] [role="status"]')).toHaveLength(1)
+    api.emit('agentDoor.stateChanged', { state: 'open' })
+    await flushPromises()
+    expect(door().get('.door').text()).toBe('offen')
+  })
+})
