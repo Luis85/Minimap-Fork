@@ -1,6 +1,7 @@
 // native-agent-sessions/47: Was eine Taste im Feld einer Absicht tut, und was die Session gerade zulässt.
 import { describe, expect, it } from 'vitest'
-import { chatState, composing, intentKey } from '@src/renderer/src/sessions/composer-intent'
+import { chatState, intentKey } from '@src/renderer/src/sessions/composer-intent'
+import { composing } from '@src/renderer/src/sessions/native-composer'
 
 const key = (key: string, parts: { shiftKey?: boolean; isComposing?: boolean } = {}) => ({
   key,

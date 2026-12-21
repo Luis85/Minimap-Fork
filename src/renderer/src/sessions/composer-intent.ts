@@ -1,4 +1,5 @@
 import type { SessionStatus } from '../../../shared/session'
+import { composing } from './native-composer'
 
 /**
  * Absichten im Composer neben der Nachricht (native-agent-sessions/47, chatverlauf.md „Composer“): eine eigene
@@ -41,14 +42,6 @@ export function chatState(parts: {
   if (parts.disconnected || !parts.status) return 'disconnected'
   if (parts.status === 'ended') return 'ended'
   return parts.status === 'free' && !parts.busy ? 'free' : 'running'
-}
-
-/**
- * Ob eine Taste zum Zusammensetzen gehört (IME). Manche Eingabemethoden melden das Bestätigen mit Enter schon ohne
- * `isComposing`, nur mit `keyCode` 229 (Safari, Electron).
- */
-export function composing(event: { isComposing: boolean; keyCode?: number }): boolean {
-  return event.isComposing || event.keyCode === 229
 }
 
 /**

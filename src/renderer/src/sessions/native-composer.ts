@@ -3,7 +3,6 @@ import type { NativeCapabilities } from '../../../shared/sessions/native-provide
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { NativeDraft } from '../../../shared/contract/native'
 import type { OptionsState } from './native-options'
-import { composing } from './composer-intent'
 
 /**
  * Bietet der Anbieter dieser Session den Server `minimap-interactions` an (agent-driven-interactions/41)? Nur dann
@@ -28,6 +27,14 @@ export function composerTexts(state: { planning: boolean; skills: boolean }, wor
     addTitle: state.skills ? references.addBoth : references.files + ' (@)',
     placeholder: state.planning ? words.nativePlan.mode : placeholder
   }
+}
+
+/**
+ * Ob eine Taste zum Zusammensetzen gehört (IME). Manche Eingabemethoden melden das Bestätigen mit Enter schon ohne
+ * `isComposing`, nur mit `keyCode` 229 (Safari, Electron).
+ */
+export function composing(event: { isComposing: boolean; keyCode?: number }): boolean {
+  return event.isComposing || event.keyCode === 229
 }
 
 /**
