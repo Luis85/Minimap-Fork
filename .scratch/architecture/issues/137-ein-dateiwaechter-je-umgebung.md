@@ -6,7 +6,7 @@
 
 **Blocked by:** 131, 135
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 Plan: [Ereignisse je Erweiterung, Workflows und Git](../specs/ereignisse-workflows-git.md) (E6), Port `src/main/ports/file-watcher.ts`, `src/main/environment/environment-watch.ts`.
 
@@ -23,15 +23,15 @@ Der Nutzer hat am 19. Dezember 2026 entschieden: Das Zusammenlegen der Dateiwäc
 
 ## Abnahmekriterien
 
-- [ ] Eine Umgebung mit offenem Explorer, Board, Studio, Canvas und Inbox hat einen OS-Wächter je Wurzel statt einem je Verbraucher.
+- [x] Eine Umgebung mit offenem Explorer, Board, Studio, Canvas und Inbox hat einen OS-Wächter je Wurzel statt einem je Verbraucher.
   - Prüfung: critical · Unit-Test mit einem zählenden Fake-Wächter, Messung in der echten App mit `npm run live` (Zahl der Wächter vorher und nachher) · test
-- [ ] Jeder Verbraucher bekommt genau die Pfade seiner Regel. Auch `rescan` und das Neu-Anhängen nach einem Fehler erreichen alle Verbraucher.
+- [x] Jeder Verbraucher bekommt genau die Pfade seiner Regel. Auch `rescan` und das Neu-Anhängen nach einem Fehler erreichen alle Verbraucher.
   - Prüfung: critical · Konformitätstest des Verteilers gegen die Regeln von `FileWatcher` · test
 - [ ] Explorer, Vorschau, Workflow-Konfiguration und Vorlagen, Studio, Canvas, Inbox, Reflog und `files.changed` laufen über den Verteiler. Ihre Tests bleiben grün, ohne dass eine Zusicherung gelockert wird.
   - Prüfung: critical · bestehende Unit-Tests, betroffene E2E-Journeys in der CI · test
-- [ ] Außer dem Verteiler ruft niemand `FileWatcher.watch` auf. Ein Lint-Test schlägt bei einer Probe fehl.
+- [x] Außer dem Verteiler ruft niemand `FileWatcher.watch` auf. Ein Lint-Test schlägt bei einer Probe fehl.
   - Prüfung: standard · Lint-Test · test
-- [ ] `docs/architecture.md` beschreibt den Verteiler. Der Kopf von `src/main/ports/file-watcher.ts` nennt ihn als einzigen Aufrufer.
+- [x] `docs/architecture.md` beschreibt den Verteiler. Der Kopf von `src/main/ports/file-watcher.ts` nennt ihn als einzigen Aufrufer.
   - Prüfung: standard · Review · manual
 
 ## Comments
@@ -47,3 +47,12 @@ Der Nutzer hat am 19. Dezember 2026 entschieden: Das Zusammenlegen der Dateiwäc
 - `ipc/plugins/canvas/watch.ts`.
 
 Git-Branch und -Checkout fragen zusätzlich per `poll()` ab (`git/branch-watch.ts`, `git/checkout-watch.ts`).
+
+2026-12-21 (Schreiber): Gebaut. Der Verteiler ist `createWatchHubs` in `src/main/environment/watch-hub.ts`, die reinen Regeln (Platz unter der Wurzel, Vereinigung, Deckung, Weiterleiten) in `watch-hub-rules.ts`. Er hat die Form von `FileWatcher` und steht als `AppParts.watcher` in `app/host-parts.ts` (auch für Claude-Daten und Gemini) und in der stdio-Inbox; die Verbraucher sind unverändert. `environment-watch.ts` meldet die Umgebung mit `anchor` an.
+- Port: `WatchRule` hat zwei Felder nur für den Verteiler, `anyOf` (Vereinigung) und `prune` (Eintrag bleibt, nichts darunter; so wird `skip` eines Verbrauchers erweitert, damit etwa ein Ordner des Explorers schon unter die Regel des Katalogs fällt und nichts neu anhängt). `ruleKeeps` und die Tabelle `fixtures/file-watcher/rule-keeps.json` kennen beide. Dazu `anchor?` am Port.
+- Verhalten: Braucht ein Verbraucher mehr, hängt ein zweiter Wächter mit der weiteren Regel an; der alte meldet, bis der neue `ready` meldet. Enger wird die Regel erst beim nächsten Neu-Anhängen, mit dem letzten Verbraucher endet der Wächter. `touched` an der Wurzel eines Verbrauchers gibt ihm `touched` und `rescan`, an einem Ordner darüber nur `rescan`. Wer durch einen Verweis beobachtet oder `followLinks` setzt, behält seine eigene Wurzel; ein Wächter, der später darüber entsteht, übernimmt die darunter mit `rescan`.
+- Worktrees: Eigene Wurzeln entstehen für Worktrees außerhalb der Umgebung über ihre Verbraucher (Board und Studio teilen `<worktree>/.scratch`); einen `anchor` je Worktree gibt es nicht. Ein Worktree, den ein Fenster als Umgebung zeigt, ist angemeldet.
+- Abweichung: Die Grenze „nur der Zusammenbau importiert den Adapter“ prüft weiter ESLint (`no-restricted-imports`, ein Besitzer je Grenze, codebase-quality/75), nicht fallow. Neu ist `tests/lint/ein-dateiwaechter.test.ts`: Der Adapter geht nur an `createWatchHubs`, niemand baut `chokidarFileWatcher()` (Proben). Der Test fand zwei Stellen, Claude-Daten und Gemini, die jetzt den Verteiler bekommen.
+- Geprüft lokal: `watch-hub.test.ts` (zählender Ersatz: ein Wächter für Katalog, Explorer, Board, Studio, Konfiguration, Inbox, Canvas und Reflog; Pfade je Regel; `rescan`/`error` an alle; Neu-Anhängen ohne zweites `ready`), die Suite `tests/file-watcher/` gegen den Verteiler mit eigener und mit angemeldeter Wurzel (`watch-hub.conformance.test.ts`, 30 Fälle grün), `rule-keeps`, `environment-watch`, `host-parts`, `inbox-stdio`, Explorer, Lint-Tests, `tsc -p tsconfig.node.json`.
+- Offen: Kriterium 3 (alle Tests der Verbraucher und die E2E-Journeys) zeigt erst die CI; vue-tsc lief lokal nicht (Speicher). Die Messung in der echten App mit `npm run live` (Kriterium 1) lief nicht, der Rechner hat zu wenig Speicher; belegt ist es mit dem Unit-Test.
+

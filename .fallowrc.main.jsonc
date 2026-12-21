@@ -50,7 +50,9 @@
       {
         "name": "environment",
         "patterns": ["src/main/environment/**"],
-        "publicFiles": ["src/main/environment/index.ts"]
+        // `watch-hub.ts`: Der Verteiler der Wächter (architecture/137) auch für die stdio-Inbox, ohne die übrigen
+        // Teile des Ordners in ihr Bündel zu ziehen.
+        "publicFiles": ["src/main/environment/index.ts", "src/main/environment/watch-hub.ts"]
       },
       { "name": "explorer", "patterns": ["src/main/explorer/**"], "publicFiles": ["src/main/explorer/index.ts"] },
       // `port-commands.ts` auch einzeln: Die stdio-Inbox bündelt nur ihn, nicht den ganzen Einstieg (architecture/134).
