@@ -29,6 +29,6 @@ Die bestehende Ideation im Studio mit einem typisierten Vorschlag für die gewä
 
 ## Comments
 
-21.12.2026 · bb998bd02 und 0da893efc · Zwei lokale Vorschläge über die Studio-Idee vergleichen. Die Adapterprüfung verwendet zeitversetzte Antworten. Die produktive Bedienung nutzt lokale Vorlagen, keine externe Modellanfrage und keine Teamübergabe.
+21.12.2026 · bb998bd02, 0da893efc und cb5e92581 · Zwei lokale Vorschläge über die Studio-Idee vergleichen. Optional nach ausdrücklicher Freigabe Claude im isolierten Einmallauf anfragen. Der Dialog nennt die vollständigen Nutzdaten. Keinen gewöhnlichen Projektlauf als Ersatz starten. Die Adapterprüfung verwendet zeitversetzte Antworten und einen Testanbieter. Keine Teamübergabe und kein echter Anbieteraufruf in der Prüfung.
 
 21.12.2026 · Übergabe an den Autopilot. Modellantworten mit Testadapter reproduzierbar.

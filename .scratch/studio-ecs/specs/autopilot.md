@@ -4,9 +4,20 @@ Stand 21.12.2026 · [Bereich](../spec.md) · [Prüfwege im Clickdummy](../../pro
 
 ## Grundlage
 
-**Umsetzung in #292 ab 21.12.2026.** Hauptzweig einschließlich #112, #125, #276, #288 und #300. Die Arbeitskopie enthält die zwölf weiteren Studio-Aufträge 08–13, 16, 17, 24, 36, 37 und 39. In der App unter Studio → Produktmodell öffnen. Die UI verwendet die Kataloge der gewählten Sprache. Die Bibliothek führt zu Regeln, Projektobjekten und dem eingebetteten Workflow-Editor. Eigene Entwürfe werden erst auf ausdrückliche Aktion gespeichert. Für die Ideenvorschau stehen zwei lokale Vorlagen zur Verfügung. Die Anbindung eines externen Agenten ist damit noch nicht nachgewiesen.
+**Umsetzung in #292 ab 21.12.2026.** Die Arbeitskopie enthält die zwölf weiteren Studio-Aufträge 08–13, 16, 17, 24, 36, 37 und 39. In der App unter Studio → Produktmodell öffnen. Die Bibliothek führt zu Regeln, Projektobjekten und dem eingebetteten Workflow-Editor. Für Ideen stehen zwei lokale Vorlagen und optional eine isolierte Claude-Anfrage zur Verfügung. Diese zeigt den zu sendenden Inhalt und verlangt eine einmalige Freigabe. Die Tests verwenden einen Testanbieter. Kein echter Dienst wurde aufgerufen.
 
-Die allgemeine Freigabe fremder Pakete bleibt von der [gefilterten Lesesicht](../../../docs/adr/0040-gefilterte-ereignissicht.md) und dem gemeinsamen Host abhängig. Vor 05 und 07 gilt weiter der Vertrag der Blocker. Für 14 die echte Projektkarte aus projektkarte/04 und /05 abwarten. Für 33–35 und 38 weder einen zweiten Katalog noch einen eigenen Agentenzugang anlegen. Weitere direkte und indirekte Sperren stehen in der Tabelle unten. Die zeitversetzte Korrektur der Laufidentität in #302 und die Umgebungstrennung in #301 bei der nächsten Integration gemeinsam prüfen.
+Die allgemeine Freigabe fremder Pakete bleibt von der [gefilterten Lesesicht](../../../docs/adr/0040-gefilterte-ereignissicht.md) und dem gemeinsamen Host abhängig. Laufidentität und Umgebungstrennung aus #301 und #302 wurden gemeinsam geprüft. Bei Erweiterungsereignissen stammt die Umgebung aus der geprüften Herkunft, bei Kernereignissen aus dem jeweils festgelegten Vertrag.
+
+### Was die 31 weiteren Studio-Aufträge aufhält
+
+| Erste offene Grundlage | Direkt und nachgelagert betroffene Tickets | Voraussetzung |
+|---|---|---|
+| Gemeinsamer Host und Lesesicht | 05, 07, 15, 18, 19, 20, 21, 22, 23 | Nach Integration der Korrekturen in #289 müssen erweiterungen/51 und testarchitektur/95 den Vertrag für reine Anzeigen belegen. 19 benötigt zusätzlich workflows/21. |
+| Produktive Projektkarte | 14 | In #268 fehlen Seite und Liste aus projektkarte/04 und /05. Keine zweite Karte aufbauen. |
+| Whiteboard und gemeinsame Bearbeitung | 25, 26 | whiteboard-canvas/27 und /28 sowie der Dienst in workflows/26. Lokale Konfliktprüfung über 04 und 24 bleibt nutzbar. |
+| Rekonstruktion und Abnahme | 27, 28, 29, 30, 31, 32 | Laufzeitquellen, Projektkarte, Whiteboard und für 29 die produktive Grundlage aus #163. Keine Abnahmekopien aus dem Prototyp ableiten. |
+| Einheitlicher Zugriff und Übergabe | 33, 34, 35, 38, 40, 41, 42 | Gemeinsamer Operationskatalog und Aufruferrechte aus #280, Erweiterungs-Host aus #289 und die jeweiligen vorgelagerten Studio-Aufgaben. Die lokale Eingabe eigener Objekte ersetzt nicht den Zugriff über alle Schnittstellen. |
+| Pakete, Veröffentlichung, Migration und Endabnahme | 43, 44, 45, 46, 47, 48 | Die Einzelabhängigkeiten unten gelten weiter. Herausgeber, Moderation, Widerruf und Betrieb sind vor einer Veröffentlichung persönlich zu entscheiden. |
 
 Seit f5654391c enthält [#292](https://github.com/MichaelKayos/Minimap/pull/292) main (dafd60385) einschließlich #125, #276 und #288. Zielzweig ist main. Die Projektkarte aus [#268](https://github.com/MichaelKayos/Minimap/pull/268) bleibt enthalten. Die Liste unten ist eine Planung, kein Startprotokoll. Den aktuellen Stand der Durchführung zeigen die Tickets.
 
