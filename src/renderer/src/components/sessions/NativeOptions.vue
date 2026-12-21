@@ -44,6 +44,8 @@ function trigger(kind: Exclude<OptionKind, 'effort'>) {
     if (event instanceof KeyboardEvent && !menuToggleKey(event.key)) return
     event.preventDefault()
     emit('opening')
+    // Jedes Öffnen oder Schließen am Knopf verwirft eine offene Bestätigung (cli-aufrufe/40).
+    cancelFull()
     opened.value = expanded
       ? undefined
       : { kind, anchor, last: event instanceof KeyboardEvent && event.key === 'ArrowUp' }

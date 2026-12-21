@@ -1,4 +1,4 @@
-import { defineComponent, h, ref } from 'vue'
+import { defineComponent, h, reactive, ref } from 'vue'
 import { describe, expect, it } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
 import { useNativeOptions, type OptionItem } from '@src/renderer/src/composables/use-native-options'
@@ -207,15 +207,34 @@ describe('useNativeOptions: Bestätigung von Ohne Rückfragen (cli-aufrufe/40, Q
     expect(chat.fullConfirmed('sitzung-a' as SessionId)).toBe(false)
   })
 
-  it.each(['claude', 'codex', 'gemini', 'ollama'])(
-    'fragt bei %s nach, sobald der Anbieter das Profil anbietet',
-    (id) => {
-      const { api, options } = setup(id)
-      api.choose('access', 'bypass')
-      expect(options.value.profile).toBe('read-only')
-      expect(api.pending.value).toBe('bypass')
-      api.confirmFull()
-      expect(options.value.profile).toBe('bypass')
-    }
-  )
+  // Heute bietet nur Claude das Profil an; die Bestätigung hängt an der Kennung, nicht am Anbieter.
+  it.each(['claude', 'codex', 'ollama'])('fragt bei %s nach, sobald die Fähigkeiten das Profil anbieten', (id) => {
+    const { api, options } = setup(id)
+    api.choose('access', 'bypass')
+    expect(options.value.profile).toBe('read-only')
+    expect(api.pending.value).toBe('bypass')
+    api.confirmFull()
+    expect(options.value.profile).toBe('bypass')
+  })
+
+  it('merkt die Session nicht, wenn die Bestätigung im gesperrten Zustand nichts setzt', () => {
+    const options = ref<NativeDraft['options']>({ model: 'default', effort: null, profile: 'read-only' })
+    const props = reactive(source('claude', capabilities, {}, 'sitzung-a'))
+    let api!: ReturnType<typeof useNativeOptions>
+    let chat!: ReturnType<typeof useNativeChatStore>
+    const Host = defineComponent({
+      setup() {
+        api = useNativeOptions(props, options)
+        chat = useNativeChatStore()
+        return () => h('div')
+      }
+    })
+    mountWithApp(Host, { language: 'de' })
+    api.choose('access', 'bypass')
+    props.busy = true
+    api.confirmFull()
+    expect(options.value.profile).toBe('read-only')
+    expect(api.pending.value).toBeUndefined()
+    expect(chat.fullConfirmed('sitzung-a' as SessionId)).toBe(false)
+  })
 })

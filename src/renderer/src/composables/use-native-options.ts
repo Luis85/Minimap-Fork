@@ -119,9 +119,12 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
     pending.value = key
     return true
   }
+  const editable = () => props.snapshot.phase === 'free' || props.snapshot.phase === 'draft'
   function changeAccess(key: string) {
-    if (props.snapshot.phase !== 'free' && props.snapshot.phase !== 'draft') return
-    if (awaitsConfirmation(key)) return
+    if (!editable() || awaitsConfirmation(key)) return
+    applyAccess(key)
+  }
+  function applyAccess(key: string) {
     const { model, effort } = options.value
     if (key === 'plan') {
       if (!planAvailable.value) return
@@ -133,11 +136,13 @@ export function useNativeOptions(props: Source, options: Ref<Options>) {
     if (key === 'shell' && commands.value) options.value = { model, effort, profile: 'approval', shell: true }
     else if (selectable(key)) options.value = { model, effort, profile: key }
   }
+  /** Setzt die wartende Wahl; die Session gilt erst als bestätigt, wenn das Profil auch wirklich gesetzt ist. */
   function confirmFull() {
     const key = pending.value
-    if (!key || props.busy) return
+    pending.value = undefined
+    if (!key || props.busy || !editable() || !selectable(key)) return
+    applyAccess(key)
     chat.confirmFull(props.sessionId)
-    changeAccess(key)
   }
   function cancelFull() {
     pending.value = undefined
