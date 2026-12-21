@@ -1,6 +1,6 @@
 import { it, expect } from 'vitest'
 import { parse } from 'valibot'
-import { nativeEvent } from '@src/shared/sessions/native-session'
+import { storedNativeEvent } from '@src/shared/sessions/native-session'
 import { conversation } from '@src/shared/contract/native'
 import { createTimeline, grouped, groupSummary, type NativeRow } from '@src/renderer/src/sessions/native-timeline'
 
@@ -11,7 +11,8 @@ function setup() {
   const timeline = createTimeline(rows)
   let sequence = 0
   function record(data: object) {
-    const event = parse(nativeEvent, { sessionId, runId: 'one', sequence: ++sequence, ...data })
+    // Gelesen wie aus dem Journal: so kommen auch Altformen (`thinking-delta`) durch.
+    const event = parse(storedNativeEvent, { sessionId, runId: 'one', sequence: ++sequence, ...data })
     timeline.activity(event)
     return event
   }

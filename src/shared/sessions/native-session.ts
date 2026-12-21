@@ -99,7 +99,6 @@ export const nativeEvent = v.variant('kind', [
     text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(100000))
   }),
   reasoning,
-  thinkingDelta,
   // Verbrauch eines Laufs in Tokens, ohne Preis (G21): bei lokalen Modellen gibt es keinen.
   v.strictObject({ ...runEvent, kind: v.literal('usage'), inputTokens: sequence, outputTokens: sequence }),
   v.strictObject({ ...runEvent, kind: v.literal('tool'), tool }),
@@ -129,6 +128,9 @@ export const nativeEvent = v.variant('kind', [
   v.strictObject({ ...event, kind: v.literal('closed') })
 ])
 export type NativeEvent = v.InferOutput<typeof nativeEvent>
+/** Ein gespeichertes Ereignis: dieselben Arten und die Altform `thinking-delta`, nur beim Lesen des Journals.
+ * Außerhalb des Speichers (IPC, Anbieter) gilt `nativeEvent` ohne Umwandlung. */
+export const storedNativeEvent = v.union([nativeEvent, thinkingDelta])
 
 export function nativeStatus(state: NativeSnapshot): SessionStatus {
   if (state.phase !== 'active') return state.phase

@@ -2,7 +2,7 @@ import { flushPromises } from '@vue/test-utils'
 import * as v from 'valibot'
 import { afterEach, expect, it, vi } from 'vitest'
 import { mountWithApp } from '@tests/unit/mount'
-import { conversation } from '@src/shared/contract/native'
+import { conversation, storedConversation } from '@src/shared/contract/native'
 import { nativeEvent } from '@src/shared/sessions/native-session'
 import NativeChat from '@src/renderer/src/components/sessions/NativeChat.vue'
 
@@ -12,7 +12,8 @@ const sessionId = '0b2bcfa8-161a-4896-ae95-df56a14b722f'
 const config = { cwd: '/repo', model: 'qwen3:1.7b', effort: 'high', profile: 'read-only' }
 const base = { sessionId, providerId: 'ollama', accountId: 'local', threadId: 'thread' }
 const first = { sessionId, runId: 'one' }
-const stored = v.parse(conversation, {
+// Ein Journal von vor dem 21.12.2026: Der Speicher liest `thinking-delta` als Überlegung und reicht sie so weiter.
+const stored = v.parse(storedConversation, {
   snapshot: {
     ...base,
     sequence: 5,
