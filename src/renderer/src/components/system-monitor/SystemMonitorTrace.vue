@@ -18,7 +18,7 @@ const t = useMessages()
       </li>
     </ul>
     <small v-if="observations[0]">{{
-      t.systemMonitor.trace.id(observations[0].source, observations[0].traceId)
+      t.systemMonitor.trace.id(observations[0].source, observations[0].traceId, observations[0].timestamp)
     }}</small>
   </details>
 </template>

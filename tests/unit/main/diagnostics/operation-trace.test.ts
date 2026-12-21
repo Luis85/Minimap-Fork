@@ -5,7 +5,12 @@ import { monitor } from '@src/shared/contract/monitor'
 
 it('misst überlappende Schritte in Startreihenfolge und übernimmt keine Nutzdaten', async () => {
   let time = 4
-  const trace = startOperationTrace('system-monitor', 'measure', () => time)
+  const trace = startOperationTrace(
+    'system-monitor',
+    'measure',
+    () => time,
+    () => 1712345678901
+  )
   let release!: (value: string) => void
   const trees = trace.child(
     'processTrees',
@@ -25,10 +30,10 @@ it('misst überlappende Schritte in Startreihenfolge und übernimmt keine Nutzda
   release('/secret')
   expect(await trees).toBe('/secret')
   time = 14
-  const observations = trace.finish('ok')
+  const { observations = [] } = trace.finish('ok')
   const traceId = observations[0]?.traceId
   expect(traceId).toBeTruthy()
-  const common = { traceId, source: 'system-monitor', level: 'info', outcome: 'ok' }
+  const common = { traceId, timestamp: 1712345678901, source: 'system-monitor', level: 'info', outcome: 'ok' }
   expect(observations).toEqual([
     { ...common, operation: 'measure', durationMs: 10, spanId: 1 },
     { ...common, operation: 'processTrees', durationMs: 8, spanId: 2, parentSpanId: 1 },
@@ -42,7 +47,7 @@ it('misst überlappende Schritte in Startreihenfolge und übernimmt keine Nutzda
       outcome: 'unavailable'
     }
   ])
-  expect(startOperationTrace('system-monitor', 'measure').finish('ok')[0]?.traceId).not.toBe(traceId)
+  expect(startOperationTrace('system-monitor', 'measure').finish('ok').observations?.[0]?.traceId).not.toBe(traceId)
   const base = { app: [], terminals: [], claudeCode: { state: 'none' } }
   expect(
     v.safeParse(monitor.snapshot.value, { ...base, observations: [...observations, observations[0]] }).success
@@ -52,10 +57,33 @@ it('misst überlappende Schritte in Startreihenfolge und übernimmt keine Nutzda
     { source: '/secret' },
     { traceId: '/secret' },
     { message: '/secret' },
+    { timestamp: -1 },
     { durationMs: -1 }
   ]) {
     expect(
       v.safeParse(monitor.snapshot.value, { ...base, observations: [{ ...observations[0], ...invalid }] }).success
     ).toBe(false)
   }
+})
+
+it('verwirft bei Ausfall der Uhr auch nach der Abfrage nur die Diagnose', async () => {
+  let calls = 0
+  const trace = startOperationTrace('system-monitor', 'measure', () => {
+    if (calls === 1) throw new Error('Uhr')
+    return 5
+  })
+  const result = await trace.child('systemList', async () => ++calls)
+  expect(result).toBe(1)
+  expect(trace.finish('ok')).toEqual({})
+  expect(calls).toBe(1)
+})
+
+it('lässt die Diagnose bei ungültigem Messzeitpunkt weg', () => {
+  const trace = startOperationTrace(
+    'system-monitor',
+    'measure',
+    () => 1,
+    () => Number.NaN
+  )
+  expect(trace.finish('ok')).toEqual({})
 })

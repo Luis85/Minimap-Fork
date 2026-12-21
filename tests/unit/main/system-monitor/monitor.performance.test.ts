@@ -85,6 +85,30 @@ describe('Leistungsvertrag: Messungen des Systemmonitors', () => {
     expect(page.send).toHaveBeenCalledTimes(31)
   })
 
+  it('liefert bei Ausfall der Trace-ID den Stand ohne Diagnose und fragt jeden Port nur einmal ab', async () => {
+    const { metrics, system, terminals, systemMonitor } = setUp()
+    const trees = vi.spyOn(terminals, 'processTrees')
+    const page = fakePage(16)
+    const id = vi.spyOn(crypto, 'randomUUID').mockImplementationOnce(() => {
+      throw new Error('Kennung')
+    })
+    try {
+      systemMonitor.watch(page)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(page.send).toHaveBeenCalledWith(monitor.snapshot.channel, {
+        app: metrics.processes,
+        memory: metrics.memory,
+        terminals: [],
+        claudeCode: { state: 'unavailable' }
+      })
+      expect(metrics.measured).toBe(1)
+      expect(system.list).toHaveBeenCalledOnce()
+      expect(trees).toHaveBeenCalledOnce()
+    } finally {
+      id.mockRestore()
+    }
+  })
+
   it('verwirft eine laufende Messung, wenn das Fenster inzwischen verborgen ist', async () => {
     const { system, systemMonitor } = setUp()
     const page = fakePage(15)

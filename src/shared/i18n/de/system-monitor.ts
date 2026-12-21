@@ -16,7 +16,8 @@ export const systemMonitor = {
     outcome: { ok: 'erfolgreich', unavailable: 'nicht verfügbar' },
     duration: (ms: number) => ms.toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' ms',
     span: (id: number, parent?: number) => (parent === undefined ? 'Span ' + id : 'Span ' + id + ' unter ' + parent),
-    id: (source: string, id: string) => source + ' · Trace ' + id
+    id: (source: string, id: string, timestamp: number) =>
+      new Date(timestamp).toLocaleTimeString('de-DE') + ' · ' + source + ' · Trace ' + id
   },
   columns: {
     process: 'Prozess',

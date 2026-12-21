@@ -61,6 +61,6 @@ export async function measure({ metrics, terminals, system, registry }: Measurem
     ...(memory && { memory }),
     terminals: trees.map((tree) => monitoredOf(tree, registry)),
     claudeCode: claudeCodeEstimate(all, minimap),
-    observations: trace.finish('ok')
+    ...trace.finish('ok')
   }
 }

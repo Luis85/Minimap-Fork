@@ -45,6 +45,7 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
     api.emit('monitor.snapshot', base)
     await flushPromises()
     expect(wrapper.find('details').exists()).toBe(false)
+    const timestamp = new Date(2026, 1, 1, 14, 23, 56).getTime()
     const traceId = '801dfa32-9122-48cb-a255-5ada8c402517'
     api.emit('monitor.snapshot', {
       ...base,
@@ -54,6 +55,7 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
           operation: 'measure',
           spanId: 1,
           traceId,
+          timestamp,
           durationMs: 12,
           outcome: 'ok',
           level: 'info'
@@ -64,6 +66,7 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
           spanId: 2,
           parentSpanId: 1,
           traceId,
+          timestamp,
           durationMs: 8,
           outcome: 'unavailable',
           level: 'warn'
@@ -73,7 +76,7 @@ describe('Seite „Systemmonitor“ (systemmonitor/01)', () => {
     await flushPromises()
     const details = wrapper.get('details')
     expect(details.attributes('open')).toBeUndefined()
-    for (const label of [traceId, 'Systemprozesse', '8 ms', 'nicht verfügbar', 'Warnung'])
+    for (const label of [traceId, '14:23:56', 'Systemprozesse', '8 ms', 'nicht verfügbar', 'Warnung'])
       expect(details.text()).toContain(label)
     expect(details.find('button').exists()).toBe(false)
   })

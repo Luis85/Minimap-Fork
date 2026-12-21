@@ -14,7 +14,8 @@ export const systemMonitor: SystemMonitorMessages = {
     outcome: { ok: 'successful', unavailable: 'unavailable' },
     duration: (ms: number) => ms.toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ms',
     span: (id: number, parent?: number) => (parent === undefined ? 'Span ' + id : 'Span ' + id + ' under ' + parent),
-    id: (source: string, id: string) => source + ' · Trace ' + id
+    id: (source: string, id: string, timestamp: number) =>
+      new Date(timestamp).toLocaleTimeString('en-US') + ' · ' + source + ' · Trace ' + id
   },
   columns: {
     process: 'Process',
