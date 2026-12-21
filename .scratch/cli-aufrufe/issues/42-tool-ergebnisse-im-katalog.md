@@ -68,3 +68,4 @@ Nicht Teil dieses Tickets (keine Ergebnisse): die Beschreibungen der Werkzeuge u
   - Prüfung: review · Suche im Code · manual
 
 ## Comments
+- 2026-12-21 (Umsetzung, Writer): 43 Texte in de und en im Katalog (`ollama.result.*` 42, `claude.result.denied`); Gründe über `ollama.result.error` mit `{{message}}`, die Kennung je Grund vom Typ `ToolReason` abgeleitet; Sprache der Schleife über `RunSetup.text` und `ToolContext.text`, Claude über `LoggedParts.promptText` → `composeProviders` → `native.claude` → `decisions`, ohne Änderung an `compose.ts`; en gleich den Aufzeichnungen aus dem Code vor dem Umzug (`fixtures/prompts/tool-results/*.en.*`), de neu; Codex und `agy` haben keinen freien Wortlaut in Werkzeugergebnissen, die MCP-Server über stdio bleiben fest (Kindprozesse ohne Dienst der Prompts).

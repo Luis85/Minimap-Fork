@@ -53,6 +53,7 @@ import type { WindowCapture } from '../ports/window-capture'
 import type { ClientTokenFile } from '../ports/client-tokens'
 import type { ClientTokens } from '../agent-api'
 import type { Prompts } from '../prompts'
+import type { PromptTextOf } from '../../shared/prompts/text-of'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends StudioAppParts {
@@ -119,13 +120,15 @@ export interface AppParts extends StudioAppParts {
     /**
      * `sessionTokens`: das Token je Session für die Turns, die `agentApi` (den Server `minimap` in `--mcp-config`,
      * agenten-zugriff/11) bekommen (agenten-zugriff/15). `safeMode`: die Einstellung `claudeSafeMode`, je Turn gelesen.
+     * `promptText`: die Prompttexte in der Sprache der App (cli-aufrufe/42), aus `LoggedParts`.
      */
     claude?(
       owners?: CheckoutOwners,
       environment?: EndpointVariables,
       sessionTokens?: SessionVariables,
       agentApi?: SessionAgentApi,
-      safeMode?: () => boolean
+      safeMode?: () => boolean,
+      promptText?: PromptTextOf
     ): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */
@@ -187,4 +190,6 @@ interface LoggedParts extends SystemHost {
   ollama?: OllamaProbe
   /** Gespräche und MCP-Server der Schleife von Ollama (ollama-integration/11); ihr Abbau mit der App beendet sie. */
   localServers?: Disposable
+  /** Die Prompttexte in der Sprache der App mit Bausteinen (cli-aufrufe/42), für Teile, die erst danach entstehen. */
+  promptText?: PromptTextOf | undefined
 }

@@ -162,7 +162,58 @@ export const PROMPT_TEXT_SPECS = {
   'ollama.tools.approval': { placeholders: [] },
   'ollama.tools.read-only': { placeholders: [] },
   'ollama.tools.excerpts': { placeholders: [] },
-  'ollama.agents': { placeholders: ['agents'] }
+  'ollama.agents': { placeholders: ['agents'] },
+  // Werkzeugergebnisse (cli-aufrufe/42): was Minimap einem Modell als Ergebnis eines Werkzeugaufrufs schreibt. Werte
+  // (Pfad, Zahlen, Satz eines Grunds) kommen über Platzhalter; Namen von Parametern, die das Modell wörtlich braucht,
+  // sind gesperrt. Ollama: die eigene Schleife (`adapters/ollama/run.ts`) und ihre Werkzeuge (`main/local-agent/`).
+  'ollama.result.declined': { placeholders: [] },
+  'ollama.result.step-limit': { placeholders: [] },
+  'ollama.result.interrupted': { placeholders: [] },
+  'ollama.result.broken-off': { placeholders: [] },
+  'ollama.result.context-full': { placeholders: [] },
+  'ollama.result.approval-interrupted': { placeholders: [] },
+  'ollama.result.not-approvable': { placeholders: [] },
+  /** Rahmen jedes Grunds; `{{message}}` ist der Satz `ollama.result.reason.<grund>` (`toolReasonMessage`). */
+  'ollama.result.error': { placeholders: ['message'] },
+  'ollama.result.reason.missing': { placeholders: [] },
+  'ollama.result.reason.not-a-file': { placeholders: [] },
+  'ollama.result.reason.outside': { placeholders: [] },
+  'ollama.result.reason.too-large': { placeholders: [] },
+  'ollama.result.reason.not-text': { placeholders: [] },
+  'ollama.result.reason.locked': { placeholders: [] },
+  'ollama.result.reason.changed': { placeholders: [] },
+  'ollama.result.reason.exists': { placeholders: [], locked: [schema('edit_file')] },
+  'ollama.result.reason.denied': { placeholders: [] },
+  'ollama.result.reason.no-space': { placeholders: [] },
+  'ollama.result.reason.read-only': { placeholders: [] },
+  'ollama.result.reason.failed': { placeholders: [] },
+  'ollama.result.reason.unknown-tool': { placeholders: [] },
+  'ollama.result.reason.invalid-input': { placeholders: [] },
+  'ollama.result.reason.not-a-folder': { placeholders: [] },
+  'ollama.result.reason.offset-out-of-range': { placeholders: [], locked: [schema('offset')] },
+  'ollama.result.reason.old-not-found': { placeholders: [], locked: [schema('old')] },
+  'ollama.result.reason.old-ambiguous': { placeholders: [], locked: [schema('old')] },
+  'ollama.result.reason.no-change': { placeholders: [], locked: [schema('old'), schema('new')] },
+  'ollama.result.reason.search-unavailable': { placeholders: [] },
+  'ollama.result.reason.not-granted': { placeholders: [] },
+  'ollama.result.reason.server-unavailable': { placeholders: [] },
+  'ollama.result.reason.server-exited': { placeholders: [] },
+  'ollama.result.reason.aborted': { placeholders: [] },
+  'ollama.result.reason.timeout': { placeholders: [] },
+  'ollama.result.reason.invalid-reply': { placeholders: [] },
+  'ollama.result.empty-file': { placeholders: [] },
+  /** Ausschnitt von `read_file` mit Zahl aller Zeilen; `offset=` nennt den Parameter für das Weiterlesen. */
+  'ollama.result.lines-of': { placeholders: ['from', 'to', 'total', 'next'], locked: [schema('offset=')] },
+  /** Ausschnitt ohne bekannte Zahl der Zeilen. */
+  'ollama.result.lines-more': { placeholders: ['from', 'to', 'next'], locked: [schema('offset=')] },
+  'ollama.result.more-entries': { placeholders: ['count'] },
+  'ollama.result.empty-folder': { placeholders: [] },
+  'ollama.result.no-matches': { placeholders: [] },
+  'ollama.result.stopped': { placeholders: ['count'] },
+  'ollama.result.edited': { placeholders: ['path'] },
+  'ollama.result.created': { placeholders: ['path'] },
+  /** Claude Code: `message` einer abgelehnten Anfrage im `control_response` (`claude-native/decisions.ts`). */
+  'claude.result.denied': { placeholders: [] }
 } as const satisfies Record<string, PromptTextSpec>
 
 export type PromptTextId = keyof typeof PROMPT_TEXT_SPECS

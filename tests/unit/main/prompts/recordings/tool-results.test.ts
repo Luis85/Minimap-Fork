@@ -7,14 +7,19 @@
  * - Die eigenen Werkzeuge (`main/local-agent/`): leere Datei, Ausschnitt mit und ohne Zahl der Zeilen, langer und
  *   leerer Ordner, keine und zu viele Treffer, bearbeitet und angelegt.
  * - Claude Code: die Zeile `control_response` einer Ablehnung (`adapters/claude-native/decisions.ts`).
- * Englisch ist der Wortlaut von vor dem Umzug in den Katalog.
+ * Englisch ist der Wortlaut von vor dem Umzug in den Katalog, Deutsch ist neu (P2). Die Texte kommen über
+ * `createPrompts` wie in der App; ein Pfad mit `{{…}}` und `$&` bleibt wörtlich.
  */
 import { mkdir, mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
 import type { AbsolutePath } from '@src/shared/brands'
+import { LANGUAGES, type Language } from '@src/shared/i18n'
+import type { PromptTextOf } from '@src/shared/prompts/text-of'
+import type { PromptTextId } from '@src/shared/prompts/texts/ids'
+import { createPrompts } from '@src/main/prompts'
 import { TOOL_REASONS, toolReasonMessage } from '@src/shared/local-agent/tools'
 import { nativeStart } from '@src/shared/sessions/native-provider'
 import { pathPlatformFor } from '@src/shared/path-containment'
@@ -30,7 +35,13 @@ import { memoryFiles } from '@tests/fakes/memory-files'
 import { fakeTextSearch, lineMatch } from '@tests/fakes/text-search'
 import { expectGolden } from '@tests/unit/shared/prompts/golden'
 
-const language = 'en'
+/** Die Texte in `language` wie in der App, ohne Abweichungen. */
+function textIn(language: Language): PromptTextOf {
+  const appData = { readChecked: () => ({ ok: true as const, value: {} }), update: () => {} }
+  const prompts = createPrompts({ appData, language: () => language, log: { info: () => {}, warn: () => {} } })
+  return (id) => prompts.filled(id)
+}
+
 const folder = '/arbeit' as AbsolutePath
 const done: OllamaReply<OllamaChatDone> = { value: { doneReason: 'stop', promptTokens: 10, outputTokens: 1 } }
 
@@ -59,7 +70,7 @@ interface Case {
 }
 
 /** Die Inhalte der Nachrichten `tool` nach einem Lauf. */
-async function toolMessages({ rounds, registry, ask }: Case): Promise<string[]> {
+async function toolMessages({ rounds, registry, ask }: Case, text: PromptTextOf): Promise<string[]> {
   const controller = new AbortController()
   const context: OllamaContext = { model: null, messages: [] }
   await runLoop(
@@ -71,6 +82,7 @@ async function toolMessages({ rounds, registry, ask }: Case): Promise<string[]> 
       think: false,
       contextLength: 8192,
       system: 'S',
+      text,
       cwd: folder,
       context,
       save: async () => true,
@@ -129,23 +141,25 @@ const cases: Record<string, Case> = {
   }
 }
 
-describe('Werkzeugergebnisse der Schleife von Ollama', () => {
+describe.each(LANGUAGES)('Werkzeugergebnisse der Schleife von Ollama (%s)', (language) => {
   it('je Fall die Nachrichten `tool`', async () => {
     const recorded: Record<string, string[]> = {}
-    for (const [name, item] of Object.entries(cases)) recorded[name] = await toolMessages(item)
+    for (const [name, item] of Object.entries(cases)) recorded[name] = await toolMessages(item, textIn(language))
     expectGolden(`tool-results/schleife.${language}.json`, recorded)
   })
 })
 
-describe('Gründe der Werkzeuge', () => {
+describe.each(LANGUAGES)('Gründe der Werkzeuge (%s)', (language) => {
   it('je Grund der Satz an das Modell', () => {
-    const recorded = Object.fromEntries(TOOL_REASONS.map((reason) => [reason, toolReasonMessage(reason)]))
+    const text = textIn(language)
+    const recorded = Object.fromEntries(TOOL_REASONS.map((reason) => [reason, toolReasonMessage(reason, text)]))
     expectGolden(`tool-results/gruende.${language}.json`, recorded)
   })
 })
 
-describe('Ergebnisse der eigenen Werkzeuge', () => {
+describe.each(LANGUAGES)('Ergebnisse der eigenen Werkzeuge (%s)', (language) => {
   it('Hinweise und Bestätigungen', async () => {
+    const said = textIn(language)
     const many = Object.fromEntries(Array.from({ length: 320 }, (_, index) => [`f${index}.txt`, '']))
     const files = memoryFiles({ ...many, 'a.txt': 'alt\n', 'leer.txt': '', 'leer/.gitignore': '*\n', 'src/a.ts': '' })
     const search = fakeTextSearch()
@@ -156,7 +170,7 @@ describe('Ergebnisse der eigenen Werkzeuge', () => {
       if ('reason' in result) throw new Error(result.reason)
       return result.text
     }
-    const run = (name: string, input: unknown) => registry.call(name, input, { folder })
+    const run = (name: string, input: unknown) => registry.call(name, input, { folder, text: said })
     const lastLine = (value: string) => value.split('\n').at(-1)!
 
     const none = run('search', { pattern: 'x' })
@@ -171,8 +185,8 @@ describe('Ergebnisse der eigenen Werkzeuge', () => {
 
     const recorded = {
       'leere-datei': await text(run('read_file', { path: 'leer.txt' })),
-      'zeilen-von': numberedLines({ lines: ['a', 'b'], more: true, total: 10 }, 4),
-      'zeilen-mehr': numberedLines({ lines: ['a', 'b'], more: true }, 4),
+      'zeilen-von': numberedLines({ lines: ['a', 'b'], more: true, total: 10 }, 4, said),
+      'zeilen-mehr': numberedLines({ lines: ['a', 'b'], more: true }, 4, said),
       'weitere-eintraege': lastLine(await text(run('list_dir', {}))),
       'leerer-ordner': await text(run('list_dir', { path: 'leer' })),
       'keine-treffer': noMatches,
@@ -184,7 +198,7 @@ describe('Ergebnisse der eigenen Werkzeuge', () => {
   })
 })
 
-describe('Ablehnung an Claude Code', () => {
+describe.each(LANGUAGES)('Ablehnung an Claude Code (%s)', (language) => {
   let root: string | undefined
   afterEach(async () => {
     if (root) await rm(root, { recursive: true, force: true })
@@ -202,7 +216,7 @@ describe('Ablehnung an Claude Code', () => {
       prompt: 'Prüfen'
     })
     const write = vi.fn((_line: string | null) => true)
-    const channel = decisions(input, () => {}, vi.fn(), pathPlatformFor(process.platform))
+    const channel = decisions(input, () => {}, vi.fn(), pathPlatformFor(process.platform), textIn(language))
     channel.onInput(write)
     channel.control({
       type: 'control_request',
@@ -215,5 +229,29 @@ describe('Ablehnung an Claude Code', () => {
       }
     })
     expectGolden(`tool-results/claude-ablehnung.${language}.txt`, write.mock.calls.at(-1)?.[0] ?? '')
+  })
+})
+
+describe('Abweichungen des Nutzers', () => {
+  it('wirken im nächsten Werkzeugergebnis; Werte bleiben wörtlich, auch mit Platzhaltern', async () => {
+    const en = textIn('en')
+    const own: PromptTextOf = (id: PromptTextId) =>
+      id === 'ollama.result.error'
+        ? 'Fehler [{{message}}]'
+        : id === 'ollama.result.created'
+          ? 'Neu: {{path}}'
+          : id === 'ollama.result.declined'
+            ? 'Nein.'
+            : en(id)
+    expect(toolReasonMessage('missing', own)).toBe('Fehler [The file or folder does not exist.]')
+    expect(await toolMessages(cases['abgelehnt']!, own)).toEqual(['Nein.'])
+    const files = memoryFiles({ 'src/a.ts': '' })
+    const registry = createToolRegistry(ownTools({ files, search: fakeTextSearch() }))
+    const step = await registry.call(
+      'write_file',
+      { path: 'src/{{message}} $& $1.ts', content: 'x' },
+      { folder, text: own }
+    )
+    expect(step.kind === 'approval' && (await step.apply())).toEqual({ text: 'Neu: src/{{message}} $& $1.ts' })
   })
 })

@@ -139,7 +139,8 @@ export function composeProviders(
     agentProvider: background,
     sessionPreferences,
     additionalProviders: configuredProviders,
-    localServers
+    localServers,
+    promptText
   }: ReturnType<AppParts['logged']>,
   appData: AppData,
   appFiles: AppFiles,
@@ -177,7 +178,7 @@ export function composeProviders(
     preferences.active,
     parts.directTerminal?.(preferences.codexTerminal),
     parts.native.claude &&
-      own(parts.native.claude(owners, environment, sessionTokens, agentApis?.claude, claudeSafeMode)),
+      own(parts.native.claude(owners, environment, sessionTokens, agentApis?.claude, claudeSafeMode, promptText)),
     parts.accountQuotas?.(() => preferences.codexTerminal().file)
   )
   own(providers.quota)

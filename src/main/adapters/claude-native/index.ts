@@ -26,6 +26,7 @@ import { capabilities, printCall, promptText, startPrint } from './request'
 import { projectSkills, type SkillFiles } from './project-skills'
 import type { SessionAgentApi, SessionServerCommand } from '../../../shared/agent-api/session-server'
 import type { CliCalls } from '../../ports/agent-cli'
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
 
 const id = v.parse(providerId, 'claude')
 type Emit = (event: NativeEvent) => void
@@ -188,7 +189,9 @@ export function nativeClaudeProvider(
    */
   safeMode: () => boolean = () => false,
   /** Der Startdienst (cli-aufrufe/02): Er setzt den Aufruf der Turns und der Prüfung zusammen; ohne ihn keine Turns. */
-  calls?: CliCalls
+  calls?: CliCalls,
+  /** Die Prompttexte in der Sprache der App (cli-aufrufe/42), etwa der Satz einer Ablehnung; ohne die englischen. */
+  texts?: PromptTextOf
 ): NativeAgentProvider & Disposable {
   const print = platform.printClaude?.bind(platform)
   // Turns brauchen die CLI und den Startdienst.
@@ -235,7 +238,8 @@ export function nativeClaudeProvider(
       input,
       (change) => session.emit({ ...change, sessionId, runId, sequence: ++session.state.sequence }),
       () => stop.abort(),
-      pathPlatformFor(platform.id)
+      pathPlatformFor(platform.id),
+      texts
     )
     let acknowledge!: (result: Result) => void
     const started = new Promise<Result>((resolve) => {

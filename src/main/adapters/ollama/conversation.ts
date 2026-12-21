@@ -166,6 +166,7 @@ export function ollamaConversation(
         think: input.config.effort === 'high',
         contextLength: deps.contextLength(model.name),
         system,
+        text: deps.promptText ?? catalogueTexts('en'),
         cwd: input.config.cwd,
         context,
         save: () => deps.store.write(threadId, context),
