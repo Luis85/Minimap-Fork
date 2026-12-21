@@ -19,6 +19,7 @@ import type { ChatPreview } from '../../browser'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
 import type { NativeGlance } from './agent-access'
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { chainGates, withoutContext, type ContextGate } from '../../work-contexts'
 
 type Item = Extract<ReturnType<NativeSessions['find']>, { value: unknown }>['value']
@@ -50,6 +51,8 @@ export function routeNative(
   preview?: ChatPreview,
   extensions?: NativeExtensions,
   glance?: NativeGlance,
+  // Die Prompttexte aus dem einen Dienst, für die Zusammenfassung der Mail (cli-aufrufe/22).
+  promptText?: PromptTextOf,
   // Grundkontext (58), dann Wissensquellen (63): verkettet auf einem Auftrag.
   ...gates: ContextGate[]
 ) {
@@ -62,11 +65,15 @@ export function routeNative(
   const controls = new Map<SessionId, Connection>()
   const observing = (page: Connection, id: SessionId) => controls.has(id) && controls.get(id) !== page
   const rootOf = (page: Connection) => (page.isClosed() ? undefined : registry.environmentOf(page)?.path)
-  const mail = createNativeMail(sessions, (id) => {
-    const page = controls.get(id)
-    const root = page && rootOf(page)
-    if (page && root && 'value' in sessions.find(root, id)) publish(page, native.mailChanged, id)
-  })
+  const mail = createNativeMail(
+    sessions,
+    (id) => {
+      const page = controls.get(id)
+      const root = page && rootOf(page)
+      if (page && root && 'value' in sessions.find(root, id)) publish(page, native.mailChanged, id)
+    },
+    promptText
+  )
   function mailOwner(page: Connection, item: Item) {
     const scope = scopeOf(page)
     return (id: SessionId) => scope.alive && rootOf(page) === item.entry.environment && !observing(page, id)
