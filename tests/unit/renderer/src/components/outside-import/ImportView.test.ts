@@ -39,7 +39,7 @@ it('zeigt nur sichtbare Zeilen, sch√ºtzt sensible Dateien und verlangt die Best√
   const items = [
     item,
     { ...item, target: '.env', sensitive: true, conflict: 'none' as const },
-    ...Array.from({ length: 50 }, (_, index) => ({ ...item, target: 'datei' + index, conflict: 'none' as const }))
+    ...Array.from({ length: 2048 }, (_, index) => ({ ...item, target: 'datei' + index, conflict: 'none' as const }))
   ]
   const state: ImportState = { budget: 100000, profiles: [], runs: [] }
   const start = vi.fn().mockImplementation(async () => {
@@ -76,7 +76,7 @@ it('zeigt nur sichtbare Zeilen, sch√ºtzt sensible Dateien und verlangt die Best√
   await wrapper.get('[data-confirm]').setValue(true)
   await action('start')
   expect(start).toHaveBeenCalledOnce()
-  expect(start.mock.calls[0]?.[0].decisions).toHaveLength(51)
+  expect(start.mock.calls[0]?.[0].decisions).toHaveLength(2049)
   await action('history')
   expect(wrapper.find('[data-run-status="complete"]').exists()).toBe(true)
   wrapper.unmount()

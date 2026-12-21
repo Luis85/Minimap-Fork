@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { applyChoice, visibleRows, changeSelection, totals, bytesLabel } from '../../outside-import/plan'
 import { useImportStore } from '../../stores/outside-import'
+import ImportRow from './ImportRow.vue'
 const store = useImportStore()
 const messages = useMessages()
 const t = computed(() => messages.value.outsideImport)
@@ -30,8 +31,6 @@ function navigate(event: KeyboardEvent) {
     list.value?.querySelector<HTMLElement>('[data-position="' + next + '"]')?.focus({ preventScroll: true })
   )
 }
-import ImportRow from './ImportRow.vue'
-import { nextTick } from 'vue'
 watch(
   () => store.scanId,
   () => {

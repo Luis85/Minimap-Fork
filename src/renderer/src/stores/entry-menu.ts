@@ -23,6 +23,7 @@ const MAX_MENU_TITLE = 40
 
 export const useEntryMenuStore = defineStore('entryMenu', () => {
   const imports = useImportStore()
+  const originOption = (path: string) => (imports.origins.has(path) ? { imported: true } : {})
   const view = useViewStore()
   const dialogs = useDialogsStore()
   const sessions = useSessionsStore()
@@ -130,7 +131,7 @@ export const useEntryMenuStore = defineStore('entryMenu', () => {
     const canInsert = mention !== undefined && target !== undefined
     const paneLayout = movePane && filePaneLayout(path, pane)
     api.explorer.showMenu({
-      ...(imports.origins.has(path) ? { imported: true } : {}),
+      ...originOption(path),
       path,
       canInsert,
       ...(canInsert && target !== undefined ? { insertTitle: insertTitle(target) } : {}),

@@ -48,7 +48,7 @@ async function remove() {
         </select></label
       >
       <label>{{ t.name }}<input v-model="name" maxlength="100" /></label>
-      <label><input type="checkbox" v-model="global" /> {{ t.global }}</label>
+      <label class="scope"><input type="checkbox" v-model="global" /> {{ t.global }}</label>
       <button type="button" class="button" data-import="save" :disabled="!name.trim()" @click="save">
         {{ t.save }}
       </button>
@@ -83,9 +83,7 @@ div {
   flex-wrap: wrap;
   margin-top: 12px;
 }
-label:has(select),
-label:has(input[type='number']),
-label:has(input:not([type])) {
+label:not(.scope) {
   display: grid;
   gap: 4px;
   max-width: 100%;

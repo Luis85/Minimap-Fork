@@ -61,9 +61,9 @@ export const entryMenuCommands = {
     visible: (s) => s.newSession,
     enabled: (s) => s.canStartSession ?? true
   },
-  // Eine HTML-Datei als Prototyp im Reiter „Studio“, angelegt beim ersten Mal (design-studio/08).
   'entry-import': { title: (m) => m.outsideImport.importHere, visible: (s) => !!s.folder },
   'entry-origin': { title: (m) => m.outsideImport.origin, visible: (s) => !!s.imported },
+  // Eine HTML-Datei als Prototyp im Reiter „Studio“, angelegt beim ersten Mal (design-studio/08).
   'entry-studio': { title: (m) => m.studio.openInStudio, visible: (s) => !!s.studio },
   // Auch ohne Claude Code (Entscheidung 4).
   'entry-terminal-here': { title: (m) => m.dialogs.entryMenu.terminalHere, visible: (s) => !!s.folder },
