@@ -15,11 +15,14 @@ import { listGeminiSessions } from './conversations'
 import { createGeminiDirectTerminal, listGeminiAgents } from './interactive'
 import { watchGeminiTranscripts } from './transcript'
 import { geminiTurns, type GeminiPrintRunner } from './turns'
+import type { PromptText } from '../../../shared/prompts/compose'
 
 interface GeminiProviderDeps extends GeminiCliDeps {
   print?: GeminiPrintRunner | undefined
   /** Die Variablen des MCP-Endpunkts für Turns ohne Terminal (mcp-server/03, Q9). */
   environment?: (() => Readonly<Record<string, string>>) | undefined
+  /** Die Texte des Katalogs in der Sprache der App für die Turns (cli-aufrufe/17). */
+  promptText?: PromptText | undefined
 }
 
 const EMPTY_DESKTOP_ARCHIVE: DesktopArchive = {
@@ -40,7 +43,8 @@ export function geminiProvider(
     findBinary: resolveBinary,
     authStatus: () => cli.authStatus(),
     print: deps.print,
-    environment: deps.environment
+    environment: deps.environment,
+    promptText: deps.promptText
   })
 
   const loadSessions = () => listGeminiSessions(resolveDataDir(), () => cli.listConversationsRaw())

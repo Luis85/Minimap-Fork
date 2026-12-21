@@ -17,6 +17,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       // Die Inbox baut ihre Dienste beim Start (erweiterungen/08): ihr Journal antwortet nicht.
       ports: { inboxJournal: () => async () => ({ reason: 'unavailable' }) },
       agentProvider: {},
+      // Der Dienst der Prompttexte kommt aus dem Zusammenbau (cli-aufrufe/17); die Route hört nur zu.
+      prompts: { onChanged: () => () => {} },
       policy: {},
       log: { error: () => {}, warn: () => {}, info: () => {} },
       sessions: {},

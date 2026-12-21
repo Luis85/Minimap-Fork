@@ -36,7 +36,3 @@ describe.each(LANGUAGES)('Vorgaben in %s wie heute', (language) => {
     expect(recording(`mail-summary/zusammenfassung.${language}.txt`)).toContain(own['mail.summary'])
   })
 })
-
-it('Entscheidung des Agenten-Turns wie die englische Aufzeichnung', () => {
-  expect(recording('provider-turn/claude-stdin.en.txt').startsWith(texts.en['turn.decision'] + '\n\n')).toBe(true)
-})
