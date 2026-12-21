@@ -3,9 +3,8 @@ import { computed, onMounted, useTemplateRef } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { useImportDrop } from '../../composables/use-import-drop'
 import { useImportStore } from '../../stores/outside-import'
-import ImportSources from './ImportSources.vue'
+import ImportForm from './ImportForm.vue'
 import ImportReport from './ImportReport.vue'
-import ImportTree from './ImportTree.vue'
 
 const messages = useMessages()
 const t = computed(() => messages.value.outsideImport)
@@ -40,36 +39,7 @@ onMounted(() => heading.value?.focus({ preventScroll: true }))
       <p v-if="store.history && !store.shown.length">{{ t.empty }}</p>
       <p v-if="store.reason" role="alert">{{ t.reason[store.reason] }}</p>
       <ImportReport v-for="run in store.shown" :key="run.id" :run="run" />
-      <fieldset v-if="!store.history" :disabled="store.busy">
-        <ImportSources />
-        <div class="actions">
-          <button
-            type="button"
-            class="button"
-            :disabled="!store.source || store.scanning"
-            data-import="preview"
-            @click="store.preview"
-          >
-            {{ store.scanning ? t.reading : t.preview }}
-          </button>
-          <button v-if="store.scanId || store.scanning" type="button" class="button" @click="store.clear">
-            {{ t.cancel }}
-          </button>
-        </div>
-        <ImportTree v-if="store.scanId" />
-        <div v-if="store.scanId && !store.scanning" class="actions">
-          <button
-            type="button"
-            class="button primary"
-            :disabled="!store.choices?.some((d) => d.choice !== 'skip') || !!store.pending"
-            data-import="start"
-            @click="store.start"
-          >
-            {{ t.start }}
-          </button>
-          <span v-if="!store.choices">{{ t.resolve }}</span>
-        </div>
-      </fieldset>
+      <ImportForm v-if="!store.history" />
     </section>
   </main>
 </template>
@@ -88,14 +58,6 @@ section {
 h1 {
   font-size: var(--text-display);
   margin: 0 0 20px;
-}
-fieldset {
-  display: grid;
-  gap: 14px;
-  padding: 0;
-  border: 0;
-  margin: 0;
-  min-width: 0;
 }
 nav {
   margin-bottom: 20px;
