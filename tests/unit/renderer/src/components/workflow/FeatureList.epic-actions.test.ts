@@ -57,6 +57,7 @@ describe('⋯-Menü der Epic-Karte (Entscheidung 18)', () => {
     expect(labels()).toEqual([
       'Öffnen',
       'Neue Session in diesem Epic',
+      'Arbeitsstand mit PR anlegen',
       'Neues Feature darin …',
       'Features zuordnen …',
       'Epic bearbeiten …',
@@ -109,7 +110,7 @@ describe('⋯-Menü der Epic-Karte (Entscheidung 18)', () => {
     const index = cards(wrapper).length - 1
     expect(cards(wrapper)[index]!.text()).toContain('Öffnen, um es einzutragen')
     await more(wrapper, index).trigger('click')
-    expect(labels()).toEqual(['Öffnen', 'Neue Session in diesem Epic', 'Eintragen …'])
+    expect(labels()).toEqual(['Öffnen', 'Neue Session in diesem Epic', 'Arbeitsstand mit PR anlegen', 'Eintragen …'])
     await choose('Eintragen …')
     expect(useWorkflowDialogsStore().epicDialog).toEqual({ kind: 'register', id: 'aussenwelt' })
   })
@@ -118,7 +119,7 @@ describe('⋯-Menü der Epic-Karte (Entscheidung 18)', () => {
     const { wrapper } = await mountList()
     const card = cards(wrapper)[0]!.get('button.epic-card')
     await card.trigger('contextmenu', { clientX: 30, clientY: 30 })
-    expect(entries()).toHaveLength(6)
+    expect(entries()).toHaveLength(7)
     expect(card.classes()).toContain('menu-open')
     entries()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flushPromises()
@@ -126,7 +127,7 @@ describe('⋯-Menü der Epic-Karte (Entscheidung 18)', () => {
 
     ;(card.element as HTMLElement).focus()
     await card.trigger('keydown', { key: 'F10', shiftKey: true })
-    expect(entries()).toHaveLength(6)
+    expect(entries()).toHaveLength(7)
     entries()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flushPromises()
     expect(document.activeElement).toBe(card.element)
@@ -208,7 +209,13 @@ describe('Menü der Feature-Karte: Epic', () => {
   it('hat „Epic …“, das den Auswahldialog für dieses Feature öffnet', async () => {
     const { wrapper } = await mountList()
     await featureMore(wrapper, 'Ideen').trigger('click')
-    expect(labels()).toEqual(['Board öffnen', 'Neue Session in diesem Feature', 'Feature bearbeiten …', 'Epic …'])
+    expect(labels()).toEqual([
+      'Board öffnen',
+      'Neue Session in diesem Feature',
+      'Arbeitsstand mit PR anlegen',
+      'Feature bearbeiten …',
+      'Epic …'
+    ])
     await choose('Epic …')
     expect(useWorkflowDialogsStore().epicDialog).toEqual({ kind: 'pick', feature: 'ideen' })
   })
@@ -222,6 +229,7 @@ describe('Menü der Feature-Karte: Epic', () => {
     expect(labels()).toEqual([
       'Board öffnen',
       'Neue Session in diesem Feature',
+      'Arbeitsstand mit PR anlegen',
       'Feature bearbeiten …',
       'Epic …',
       'Aus Epic entfernen'

@@ -39,6 +39,7 @@ describe('FeatureList: Rechtsklick-Menü', () => {
     expect(entries().map((entry) => entry.textContent?.trim())).toEqual([
       'Board öffnen',
       'Neue Session in diesem Feature',
+      'Arbeitsstand mit PR anlegen',
       'Feature bearbeiten …',
       'Epic …'
     ])
@@ -47,7 +48,7 @@ describe('FeatureList: Rechtsklick-Menü', () => {
     expect(start).toHaveBeenCalledWith('alpha')
 
     await rows(wrapper)[0]!.trigger('contextmenu', { clientX: 40, clientY: 40 })
-    entries()[2]!.click()
+    entries()[3]!.click()
     await flushPromises()
     expect(workflow.view).toBe('features')
     expect(workflow.featureId).toBe('alpha')
@@ -59,7 +60,7 @@ describe('FeatureList: Rechtsklick-Menü', () => {
     const row = rows(wrapper)[0]!
     ;(row.element as HTMLElement).focus()
     await row.trigger('keydown', { key: 'F10', shiftKey: true })
-    expect(entries()).toHaveLength(4)
+    expect(entries()).toHaveLength(5)
     entries()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flushPromises()
     expect(entries()).toHaveLength(0)
@@ -74,7 +75,7 @@ describe('FeatureList: Rechtsklick-Menü', () => {
     expect(more.element.closest('.feature-row')).toBeNull()
     ;(more.element as HTMLElement).focus()
     await more.trigger('click')
-    expect(entries()).toHaveLength(4)
+    expect(entries()).toHaveLength(5)
     expect(more.attributes('aria-expanded')).toBe('true')
     entries()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
     await flushPromises()
