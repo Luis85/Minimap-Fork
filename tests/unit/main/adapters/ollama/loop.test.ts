@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { parse } from 'valibot'
+import { nativeStart } from '@src/shared/sessions/native-provider'
 import { STEP_LIMIT, windowFull } from '@src/main/adapters/ollama/run'
 import { chatLines } from '@tests/fakes/ollama-server'
 import {
@@ -128,7 +130,7 @@ describe('Die Schleife von Ollama', () => {
     ['eine Datei ohne Inhalt', { kind: 'file', entry: 'README.md' }, 'invalid-input']
   ] as const)('lehnt %s vor dem Senden ab (cli-aufrufe/21)', async (_, reference, reason) => {
     const { fake, cwd, made, record, sessionId } = await opened()
-    const input = { ...startInput(sessionId, cwd, 'Sieh dir das an'), references: [reference] }
+    const input = parse(nativeStart, { ...startInput(sessionId, cwd, 'Sieh dir das an'), references: [reference] })
     expect(await made.native.start(input)).toEqual({ reason })
     expect(chatBodies(fake.requests)).toEqual([])
     expect(record.events).toEqual([])

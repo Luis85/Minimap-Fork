@@ -60,7 +60,7 @@ export function ollamaSystem(parts: OllamaSystem, text: PromptTextOf): string {
  * Ein Verweis auf dem Draht: das Objekt der Oberfläche (`NativeStart.references`), mit seinem Inhalt als `text`, wenn
  * es einen gibt.
  */
-export type OllamaReference = Readonly<{ kind: string; name?: string } & Record<string, unknown>>
+type OllamaReference = Readonly<{ kind: string; name?: string } & Record<string, unknown>>
 
 /** Der Text des Nutzers: Grenze wie die des nativen Chats, Steuerzeichen entfernt; Verweise ja, Bilder und Skills nein. */
 const USER_RULES: GuardRules = {
