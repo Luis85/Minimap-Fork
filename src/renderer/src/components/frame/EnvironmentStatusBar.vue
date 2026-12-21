@@ -4,10 +4,13 @@
  * (erweiterungen/05), zuerst der Eintrag der festen Erweiterung Git mit Branch und Zustand des Checkouts
  * (architecture/130, `GitStatusToggle.vue`), und im abgesicherten Start das leise Wort „ohne Erweiterungen“
  * (erweiterungen/12, Abnahme 06); hier hört das Fenster auch, wenn der Kern eine abschaltet.
- * Dazwischen die Kontingente der Anbieter (`ProviderQuota.vue`).
+ * Dazwischen die Kontingente der Anbieter (`ProviderQuota.vue`). Davor die Statuswörter der Nutzer-Erweiterungen
+ * (erweiterungen/28): höchstens eins je Erweiterung, ohne eigene Farbe, mit `lang` der Sprache, in der es steht; der
+ * Knopf führt nur zur Liste der Erweiterungen (Q13). Gelesen nur aus dem Store, kein Wort lädt ein Bündel.
  */
-import { onBeforeUnmount, onMounted } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { currentLanguage, useMessages } from '../../composables/use-i18n'
+import { useSidebarActions } from '../../composables/use-sidebar-actions'
 import { usePluginSlotsStore } from '../../stores/plugin-slots'
 import { useUserExtensionsStore } from '../../stores/user-extensions'
 import AppIcon from '../ui/AppIcon.vue'
@@ -18,6 +21,8 @@ defineProps<{ path: string }>()
 const t = useMessages()
 const slots = usePluginSlotsStore()
 const users = useUserExtensionsStore()
+const actions = useSidebarActions()
+const words = computed(() => users.statusWords(currentLanguage()))
 let releaseDisabled: (() => void) | undefined
 
 onMounted(() => {
@@ -33,6 +38,18 @@ onBeforeUnmount(() => {
   <footer class="statusbar">
     <AppIcon name="folder" /> <span :title="path">{{ path }}</span>
     <component :is="item" v-for="(item, index) in slots.statusItems" :key="index" />
+    <button
+      v-for="word in words"
+      :key="word.id"
+      type="button"
+      class="status-word"
+      :lang="word.lang"
+      :title="t.extensions.statusWordLabel(word.name)"
+      :data-status-word="word.id"
+      @click="actions.settings('extensions')"
+    >
+      {{ word.text }}
+    </button>
     <ProviderQuota />
     <span v-if="users.safeMode" class="safe-mode" data-safe-mode>{{ t.extensions.safeMode.word }}</span>
   </footer>
@@ -56,6 +73,17 @@ onBeforeUnmount(() => {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+/* Statuswort einer Nutzer-Erweiterung (erweiterungen/28): ein leiser Knopf ohne eigene Farbe. */
+.statusbar > .status-word {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 /* Abgesicherter Start (erweiterungen/12): ein leises Wort, nie gekürzt, ohne eigene Farbe. */

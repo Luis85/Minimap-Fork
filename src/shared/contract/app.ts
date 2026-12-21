@@ -197,6 +197,15 @@ export const app = {
     role: 'command'
   }),
   /**
+   * Ein Befehl einer Nutzer-Erweiterung, gewählt im App-Menü (erweiterungen/28): `<id>.<befehl>`. Das Fenster, in dem
+   * gewählt wurde, findet den Besitzer und führt ihn über das Bündel aus; beim ersten Mal lädt es.
+   */
+  userCommandRequested: event(
+    'app.user-command-requested',
+    v.pipe(v.string(), v.maxLength(140), v.regex(/^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/)),
+    { role: 'command' }
+  ),
+  /**
    * Führt einen Befehl des App-Menüs aus, gewählt in der Suche (suche/02): derselbe Weg
    * wie Menü und Kürzel. Der Hauptprozess prüft, ob er für dieses Fenster gerade
    * wählbar ist; ein Befehl mit `window: true` kommt als `commandRequested` zurück.

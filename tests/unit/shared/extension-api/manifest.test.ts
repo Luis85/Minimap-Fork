@@ -3,6 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { ownEventPayloadOf, readManifest, settingSchemaOf } from '@src/shared/extension-api/manifest'
 import gueltigMitAktivierung from '@fixtures/erweiterungen/manifeste/gueltig/mit-aktivierung.json'
 import gueltigMitFaehigkeit from '@fixtures/erweiterungen/manifeste/gueltig/mit-faehigkeit.json'
+import gueltigMitMenue from '@fixtures/erweiterungen/manifeste/gueltig/mit-menue.json'
+import ungueltigBefehlMenueUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/befehl-menue-unbekannt.json'
+import ungueltigBefehlVorUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/befehl-vor-unbekannt.json'
+import ungueltigBefehlVorOhneMenue from '@fixtures/erweiterungen/manifeste/ungueltig/befehl-vor-ohne-menue.json'
+import ungueltigBefehlKuerzelOhneUebersicht from '@fixtures/erweiterungen/manifeste/ungueltig/befehl-kuerzel-ohne-uebersicht.json'
+import ungueltigBefehlKuerzelOhneZusatztaste from '@fixtures/erweiterungen/manifeste/ungueltig/befehl-kuerzel-ohne-zusatztaste.json'
+import ungueltigBefehlUebersichtVorUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/befehl-uebersicht-vor-unbekannt.json'
+import ungueltigStatusWortFehltImKatalog from '@fixtures/erweiterungen/manifeste/ungueltig/status-wort-fehlt-im-katalog.json'
 import ungueltigFaehigkeitOhneRenderer from '@fixtures/erweiterungen/manifeste/ungueltig/faehigkeit-ohne-renderer.json'
 import gueltigMitHauptFaehigkeit from '@fixtures/erweiterungen/manifeste/gueltig/mit-haupt-faehigkeit.json'
 import ungueltigHauptFaehigkeitOhneMain from '@fixtures/erweiterungen/manifeste/ungueltig/haupt-faehigkeit-ohne-main.json'
@@ -35,6 +43,7 @@ const valid: Record<string, unknown> = {
   'mit-aktivierung.json': gueltigMitAktivierung,
   'mit-faehigkeit.json': gueltigMitFaehigkeit,
   'mit-haupt-faehigkeit.json': gueltigMitHauptFaehigkeit,
+  'mit-menue.json': gueltigMitMenue,
   'nur-daten.json': gueltigNurDaten,
   'nur-englisch.json': gueltigNurEnglisch,
   'vollstaendig.json': gueltigVollstaendig
@@ -43,6 +52,13 @@ const invalid: Record<string, unknown> = {
   'aktivierung-unbekannt.json': ungueltigAktivierungUnbekannt,
   'auswahl-ohne-vorgabe.json': ungueltigAuswahlOhneVorgabe,
   'befehl-name.json': ungueltigBefehlName,
+  'befehl-menue-unbekannt.json': ungueltigBefehlMenueUnbekannt,
+  'befehl-vor-unbekannt.json': ungueltigBefehlVorUnbekannt,
+  'befehl-vor-ohne-menue.json': ungueltigBefehlVorOhneMenue,
+  'befehl-kuerzel-ohne-uebersicht.json': ungueltigBefehlKuerzelOhneUebersicht,
+  'befehl-kuerzel-ohne-zusatztaste.json': ungueltigBefehlKuerzelOhneZusatztaste,
+  'befehl-uebersicht-vor-unbekannt.json': ungueltigBefehlUebersichtVorUnbekannt,
+  'status-wort-fehlt-im-katalog.json': ungueltigStatusWortFehltImKatalog,
   'bietet-dienst.json': ungueltigBietetDienst,
   'einstellung-art.json': ungueltigEinstellungArt,
   'ereignis-freier-text.json': ungueltigEreignisFreierText,
@@ -77,6 +93,13 @@ const failing: Record<string, string> = {
   'ohne-englisch.json': 'messages.en',
   'titel-fehlt-im-katalog.json': 'contributes.commands.zaehlen.title',
   'befehl-name.json': 'contributes.commands',
+  'befehl-menue-unbekannt.json': 'contributes.commands.zaehlen.menu',
+  'befehl-vor-unbekannt.json': 'contributes.commands.zaehlen.before',
+  'befehl-vor-ohne-menue.json': 'contributes.commands.zaehlen.before',
+  'befehl-kuerzel-ohne-uebersicht.json': 'contributes.commands.zaehlen.overview',
+  'befehl-kuerzel-ohne-zusatztaste.json': 'contributes.commands.zaehlen.keys',
+  'befehl-uebersicht-vor-unbekannt.json': 'contributes.commands.zaehlen.overview.before',
+  'status-wort-fehlt-im-katalog.json': 'contributes.status.words.0',
   'vorgabe-ausserhalb.json': 'settings.grenze.default',
   'auswahl-ohne-vorgabe.json': 'settings.ansicht.default',
   'einstellung-art.json': 'settings.farbe',
@@ -211,5 +234,22 @@ describe('Eigene Ereignisse ext.<id>.* im Manifest (erweiterungen/16, Q32)', () 
     expect(v.is(schema, { environment: 'zwei\nzeilen', art: 'alle' })).toBe(false)
     expect(v.is(schema, { environment: 'x'.repeat(4097), art: 'alle' })).toBe(false)
     expect(v.is(schema, { environment: 7, art: 'alle' })).toBe(false)
+  })
+
+  it('Menü, Kürzel und Statuswörter (erweiterungen/28): genau der Pfad des Feldes, sonst nichts', () => {
+    const read = readManifest(json('gueltig', 'mit-menue.json'))
+    if ('reason' in read) throw new Error(read.issues.join(', '))
+    expect(read.manifest.contributes.commands['zaehlen']).toMatchObject({ menu: 'view', keys: 'Mod+Alt+K' })
+    expect(read.manifest.contributes.status?.words).toEqual(['counted', 'cleared'])
+    for (const [file, path] of [
+      ['befehl-menue-unbekannt.json', 'contributes.commands.zaehlen.menu'],
+      ['befehl-vor-unbekannt.json', 'contributes.commands.zaehlen.before'],
+      ['befehl-vor-ohne-menue.json', 'contributes.commands.zaehlen.before'],
+      ['befehl-kuerzel-ohne-uebersicht.json', 'contributes.commands.zaehlen.overview'],
+      ['befehl-kuerzel-ohne-zusatztaste.json', 'contributes.commands.zaehlen.keys'],
+      ['befehl-uebersicht-vor-unbekannt.json', 'contributes.commands.zaehlen.overview.before'],
+      ['status-wort-fehlt-im-katalog.json', 'contributes.status.words.0']
+    ] as const)
+      expect(readManifest(json('ungueltig', file)), file).toEqual({ reason: 'invalid-manifest', issues: [path] })
   })
 })

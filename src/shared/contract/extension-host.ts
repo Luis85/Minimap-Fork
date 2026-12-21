@@ -22,9 +22,12 @@ import { cliName } from './values'
 export const MAIN_PART_CHARS = 8_000_000
 
 /** Die Kennung einer Instanz: `<id>` oder `<id>.<scope>`. */
-const instanceKey = v.pipe(v.string(), v.maxLength(80), v.regex(/^[a-z][a-z0-9-]*(?:\.[a-z0-9]+)?$/))
+export const instanceKey = v.pipe(v.string(), v.maxLength(80), v.regex(/^[a-z][a-z0-9-]*(?:\.[a-z0-9]+)?$/))
 
 const callId = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
+
+/** Ein Statuswort: ein Schlüssel des Katalogs einer Erweiterung (wie `KEY` in `extension-api/manifest.ts`). */
+export const statusWord = v.pipe(v.string(), v.regex(/^[A-Za-z][\w.-]{0,63}$/))
 
 /** Die Antwort eines Aufrufs: die geprüfte Ausgabe oder ein Grund. */
 export const callAnswer = v.union([v.object({ output: v.unknown() }), v.object({ reason: v.picklist(CALL_REASONS) })])
@@ -65,6 +68,11 @@ export const extensionHost = {
   /** Das Bündel der Instanz lädt nicht oder sein `activate` scheitert: Der Kern schaltet sie mit Grund ab. */
   failed: message('extension-host.failed', {
     in: v.object({ key: instanceKey, reason: v.picklist(['load-failed']) }),
+    ...host
+  }),
+  /** Das Statuswort des Haupt-Teils der Instanz (erweiterungen/28): ein Schlüssel ihres Katalogs, `null` nimmt es weg. */
+  status: message('extension-host.status', {
+    in: v.object({ key: instanceKey, word: v.nullable(statusWord) }),
     ...host
   }),
   /** Die Antwort auf einen Aufruf `called`. */

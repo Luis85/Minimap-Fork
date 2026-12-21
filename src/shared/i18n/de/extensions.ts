@@ -54,6 +54,10 @@ export const extensions = {
   },
   /** Die leise Meldung im Fenster nach dem Abschalten (Q23). */
   crashNotice: (name: string) => `„${name}“ ist abgestürzt und wurde abgeschaltet`,
+  /** Ein Kürzel, das nicht gilt, weil der Kern oder eine frühere Erweiterung es hat (erweiterungen/28). */
+  keyTaken: (keys: string) => `Kürzel ${keys} vergeben`,
+  /** Der Name des Statusworts einer Erweiterung in der Statusleiste; er erklärt nichts (erweiterungen/28). */
+  statusWordLabel: (name: string) => `Erweiterung ${name}`,
   /** Felder mit Dateien einer Inhaltsart der Erweiterung schlossen beim Abschalten (erweiterungen/08). */
   panesClosed: (name: string) => `${name} ist aus: Felder geschlossen`,
   developer: {

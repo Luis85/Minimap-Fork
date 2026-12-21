@@ -3,7 +3,8 @@
  * `Plugin` wie `definePlugin` für den Kern, mit `origin: 'user'`. So gehen Kern- und Nutzer-Erweiterungen durch
  * dasselbe Register (`./register.ts`), dieselben Ableitungen (`./registry.ts`) und denselben Schalter.
  *
- * Abgebildet werden Befehle (als Befehle der Oberfläche, `uiCommands`: Titel, kein Menü), Seiten, Einstellungen
+ * Abgebildet werden Befehle (mit `menu` als Befehle des App-Menüs, `menuCommands`, sonst als Befehle der
+ * Oberfläche, `uiCommands`; je mit Kürzel und Platz in der Übersicht, erweiterungen/28), Seiten, Einstellungen
  * (als Schemas, `settingSchemaOf`), `uses`, die angebotenen Fähigkeiten (`capabilities`, erweiterungen/26) und der
  * Katalog. Den Vertrag `ext.<id>.*` bringt das Bündel
  * (`ExtensionModule.contract`), darum hier keiner. Nicht abgebildet: `contributes.paneKinds` (erweiterungen/24),
@@ -18,6 +19,8 @@ import * as v from 'valibot'
 import { settingSchemaOf, type ExtensionManifest } from '../extension-api/manifest'
 import type { Language } from '../i18n'
 import type { CatalogPart, Plugin, PluginPage, SettingLabel } from './define'
+
+type CommandSpec = ExtensionManifest['contributes']['commands'][string]
 
 /** Ein Text des Katalogs einer Nutzer-Erweiterung, mit der Sprache, in der er steht (für `lang`). */
 interface LocalText {
@@ -77,6 +80,45 @@ const settingLabelsOf =
       })
     )
 
+/** Gilt nur im Fenster einer Umgebung: Auf der Startseite sind Befehle von Nutzern im Menü aus. */
+const inEnvironment = (state: { inEnvironment: boolean }): boolean => state.inEnvironment
+
+/** Taste und Platz in der Übersicht, nur wenn gesetzt. */
+const keysOf = ({ keys, overview }: CommandSpec) => ({
+  ...(keys !== undefined && { keys }),
+  ...(overview && {
+    overview: { area: overview.area, ...(overview.before !== undefined && { before: overview.before }) }
+  })
+})
+
+/**
+ * Die Befehle (erweiterungen/28): einer mit `menu` steht im App-Menü (geht ans Fenster, Abschnitt ab Werk
+ * `ext-<id>`), einer ohne ist ein Befehl der Oberfläche mit `scope: 'window'`. Jeder steht in genau einem.
+ */
+function commandsOf({ id, contributes }: ExtensionManifest): Pick<Plugin, 'menuCommands' | 'uiCommands'> {
+  const all = Object.entries(contributes.commands)
+  const menuCommands = all.flatMap(([name, spec]) => {
+    const { menu, section, before, title } = spec
+    if (menu === undefined) return []
+    const command = {
+      title: titled(title, name),
+      ...keysOf(spec),
+      menu,
+      section: section ?? `ext-${id}`,
+      ...(before !== undefined && { before }),
+      window: true as const,
+      enabled: inEnvironment
+    }
+    return [[name, command] as const]
+  })
+  const uiCommands = all.flatMap(([name, spec]) =>
+    spec.menu === undefined
+      ? [[name, { title: titled(spec.title, name), ...keysOf(spec), scope: 'window' }] as const]
+      : []
+  )
+  return { menuCommands: Object.fromEntries(menuCommands), uiCommands: Object.fromEntries(uiCommands) }
+}
+
 export function manifestToPlugin(manifest: ExtensionManifest): UserPlugin {
   const { contributes } = manifest
   return {
@@ -87,10 +129,7 @@ export function manifestToPlugin(manifest: ExtensionManifest): UserPlugin {
     messages: catalogOf(manifest),
     settings: Object.fromEntries(Object.entries(manifest.settings).map(([key, spec]) => [key, settingSchemaOf(spec)])),
     settingLabels: settingLabelsOf(manifest),
-    menuCommands: {},
-    uiCommands: Object.fromEntries(
-      Object.entries(contributes.commands).map(([name, { title }]) => [name, { title: titled(title, name) }])
-    ),
+    ...commandsOf(manifest),
     pages: Object.fromEntries(Object.entries(contributes.pages).map(([name, page]) => [name, pageOf(page)])),
     uses: manifest.uses,
     capabilities: manifest.capabilities,

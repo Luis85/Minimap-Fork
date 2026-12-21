@@ -296,6 +296,21 @@ export interface ExtensionApi {
     readonly ext: OwnContractApi;
     /** Eingriffe vor Lauf und Aufgabe (architecture/136). */
     readonly workflows: WorkflowsApi;
+    /** Das eigene Wort in der Statusleiste (erweiterungen/28). */
+    readonly status: StatusApi;
+}
+/**
+ * Das Statuswort einer Erweiterung (erweiterungen/28): ein Wort aus dem eigenen Katalog in der Statusleiste einer
+ * Umgebung, höchstens eins je Erweiterung, ohne eigene Farbe. Es gilt das zuletzt gesetzte.
+ */
+export interface StatusApi {
+    /**
+     * Setzt das Wort, einen Schlüssel aus `contributes.status.words` des Manifests (sonst `unknown-word`);
+     * `undefined` nimmt es weg. Ohne Weg zur Statusleiste ist es `not-running`.
+     */
+    set(word: string | undefined): Promise<{
+        readonly set: true;
+    } | Refusal<'unknown-word' | 'not-running'>>;
 }
 /**
  * Eingriffe in Workflows (architecture/136): vor dem Lauf (`run`) und vor jeder Aufgabe (`task`) fragt der Kern die

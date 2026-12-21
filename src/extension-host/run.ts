@@ -123,7 +123,10 @@ async function prepareAll(
     const client = { extensionApi: core.extensionApi, extensionEvents: core.extensionEvents, events: gate }
     const intercepts: Running['intercepts'] = new Map()
     const intercept = interceptsOf(manifest, intercepts)
-    const made = createExtensionApi(client, { ...manifest, enter, intercept }, repeat)
+    // Das Statuswort des Haupt-Teils (erweiterungen/28): über den Kern an die Fenster der Instanz.
+    const statusWords = manifest.contributes.status?.words ?? []
+    const setStatus = (word: string | null) => area.status({ key: part.key, word })
+    const made = createExtensionApi(client, { ...manifest, enter, intercept, statusWords, setStatus }, repeat)
     const extension = lazyExtension(() => load(part), made.api)
     const dispose = () => (extension.dispose(), made.dispose(), intercepts.clear())
     running.set(part.key, {

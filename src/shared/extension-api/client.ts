@@ -68,6 +68,13 @@ interface Options {
    * Manifests. Ohne ihn, etwa im Fenster, ist `workflows.intercept` `not-main`.
    */
   readonly intercept?: ExtensionApi['workflows']['intercept']
+  /** Die Statuswörter aus dem Manifest (`contributes.status.words`, erweiterungen/28). */
+  readonly statusWords?: readonly string[]
+  /**
+   * Setzt das Statuswort (`null` nimmt es weg): im Fenster im Store, im Erweiterungs-Host über
+   * `extension-host.status`. Ohne ihn ist `status.set` `not-running`.
+   */
+  readonly setStatus?: (word: string | null) => void | Promise<void>
 }
 
 /** Die Antwort des Kerns auf `user-extensions.call`, gelesen wie alles Fremde. */
@@ -333,6 +340,14 @@ export function createExtensionApi(
         if (!options.intercept) return { reason: 'not-main' }
         const added = options.intercept(level, handler)
         return typeof added === 'function' ? own(added) : added
+      }
+    },
+    status: {
+      async set(word) {
+        if (word !== undefined && !(options.statusWords ?? []).includes(word)) return { reason: 'unknown-word' }
+        if (!options.setStatus) return { reason: 'not-running' }
+        await options.setStatus(word ?? null)
+        return { set: true }
       }
     },
     ext: {

@@ -1,5 +1,6 @@
 /**
- * Renderer-Teil der Beispiel-Erweiterung: der Befehl `zaehlen` und die Seite `uebersicht` aus dem Manifest. Beide
+ * Renderer-Teil der Beispiel-Erweiterung: der Befehl `zaehlen` (in der Suche, im Menü „Ansicht“ und auf Mod+Alt+T) und
+ * die Seite `uebersicht` aus dem Manifest. Beide
  * laufen erst beim ersten Gebrauch und bekommen das Kontextobjekt; die API ist alles, was sie von Minimap sehen.
  * `vue` kommt vom Host (Q14): Die Seite rendert mit derselben Vue-Instanz wie die App, in ihrem Rahmen (Überschrift,
  * Rückweg und Fokus hält Minimap).
@@ -32,7 +33,10 @@ export default defineExtension({
   commands: {
     async zaehlen(context) {
       const counted = await count(context)
-      if (counted !== undefined) context.api.logger.info(`Tickets: ${counted}`)
+      if (counted === undefined) return
+      context.api.logger.info(`Tickets: ${counted}`)
+      // Das Statuswort aus `contributes.status` (erweiterungen/28): steht bis zum Abschalten in der Statusleiste.
+      await context.api.status.set('counted')
     }
   },
   pages: { uebersicht: Overview }

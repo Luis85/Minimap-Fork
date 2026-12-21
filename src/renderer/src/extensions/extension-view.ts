@@ -58,6 +58,8 @@ export interface ExtensionEntry {
   fixed?: true
   /** Sie greift vor Lauf oder Aufgabe in Workflows ein (architecture/136): erklärt in `intercepts`. */
   intercepts?: true
+  /** Ihre Kürzel, die nicht gelten, weil der Kern oder eine frühere sie hat (erweiterungen/28), beschriftet. */
+  keysTaken?: readonly string[]
 }
 
 /** Ob eine Erklärung `intercepts` eine Ebene nennt. */

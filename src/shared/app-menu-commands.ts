@@ -339,3 +339,16 @@ export function menuPunctuationWithCtrl(host: PlatformId): ReadonlySet<string> {
 export function menuFunctionKeys(host: PlatformId): ReadonlySet<string> {
   return new Set(appMenuIds.map((id) => appMenuKeys(host, id)).filter((keys) => /^F\d{1,2}$/.test(keys)))
 }
+
+/**
+ * Die Folge eines Untermenüs mit Einträgen von Nutzer-Erweiterungen (erweiterungen/28): wie `inMenuOrder`, aber ohne
+ * Wurf. Ein Eintrag mit `before` steht vor seinem Eintrag des Kerns, sonst und bei einem unbekannten am Ende.
+ */
+export function menuOrder<U extends { readonly id: string; readonly before?: string | undefined }>(
+  core: readonly string[],
+  user: readonly U[]
+): (string | U)[] {
+  const known = new Set(core)
+  const ordered = core.flatMap((id): (string | U)[] => [...user.filter(({ before }) => before === id), id])
+  return [...ordered, ...user.filter(({ before }) => before === undefined || !known.has(before))]
+}

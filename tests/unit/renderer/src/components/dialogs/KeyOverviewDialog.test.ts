@@ -223,3 +223,27 @@ describe('KeyOverviewDialog (hotkeys-anzeigen/03)', () => {
     mounted.wrapper.unmount()
   })
 })
+
+describe('Kürzel der Nutzer-Erweiterungen in der Übersicht (erweiterungen/28)', () => {
+  it('unter overview.area, vor before, mit lang der Sprache ihres Katalogs; auf der Startseite nicht', async () => {
+    const { contract } = await import('@src/shared/contract')
+    const { useUserExtensionsStore } = await import('@src/renderer/src/stores/user-extensions')
+    const manifest = (await import('@fixtures/erweiterungen/manifeste/gueltig/mit-menue.json')).default
+    const mounted = mountOverview({ host: 'linux' })
+    mounted.api.answer(contract.userExtensions.list, () => [
+      { id: 'menue-zaehler', place: 'user', state: { kind: 'ready' }, manifest }
+    ])
+    await useUserExtensionsStore().load()
+    await mounted.wrapper.vm.$nextTick()
+    const rows = mounted.rows()
+    const own = rows.findIndex((row) => row.startsWith('Zählen'))
+    expect(rows[own]).toBe('Zählen Ctrl+Alt+K')
+    expect(rows[own + 1]).toMatch(/^Tastenkürzel/)
+    const shown = mounted.wrapper.findAll('.action').find((one) => one.text() === 'Show count')
+    expect(shown?.attributes('lang')).toBe('en')
+    mounted.wrapper.unmount()
+    const start = mountOverview({ windowKind: 'start', host: 'linux' })
+    expect(start.rows().some((row) => row.startsWith('Zählen'))).toBe(false)
+    start.wrapper.unmount()
+  })
+})

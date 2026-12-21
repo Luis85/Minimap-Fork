@@ -27,7 +27,9 @@ const manifest = (id: string, uses: string[] = [], activation: string[] = []) =>
   minAppVersion: '0.1.0',
   uses,
   activation: { events: activation },
-  messages: { en: {} }
+  // Ein Statuswort für `api.status.set` (erweiterungen/28).
+  contributes: { status: { words: ['counted'] } },
+  messages: { en: { counted: 'counted' } }
 })
 const count = { name: 'zaehlen', input: v.object({ von: v.number() }), output: v.number() }
 
@@ -283,5 +285,23 @@ describe('Erweiterungs-Host nach dem Verbinden (erweiterungen/12)', () => {
     core.close()
     expect(await done).toBe('closed')
     expect(deactivate).toHaveBeenCalledTimes(1)
+  })
+
+  it('api.status.set geht als extension-host.status mit der Instanz an den Kern (erweiterungen/28)', async () => {
+    const results: unknown[] = []
+    const activate = vi.fn(async ({ api }: { api: { status: { set(word?: string): Promise<unknown> } } }) => {
+      results.push(await api.status.set('counted'), await api.status.set('fremd'), await api.status.set(undefined))
+    })
+    const { core, call } = await hosted({ zaehler: { activate, contract: [count], handlers: { zaehlen: () => 1 } } })
+    call(1, 'zaehler')
+    await vi.waitFor(() => expect(results).toHaveLength(3))
+    expect(results).toEqual([{ set: true }, { reason: 'unknown-word' }, { set: true }])
+    const said = core.messages
+      .filter(({ channel }) => channel === extensionHost.status.channel)
+      .map(({ input }) => input)
+    expect(said).toEqual([
+      { key: 'zaehler', word: 'counted' },
+      { key: 'zaehler', word: null }
+    ])
   })
 })

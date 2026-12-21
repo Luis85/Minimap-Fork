@@ -97,7 +97,9 @@ describe('API v1 aus dem Vertrag (erweiterungen/09, Q21)', () => {
         // Eingriffe vor Lauf und Aufgabe (architecture/136).
         'workflows',
         // Git nur lesen, mit benannten Funktionen (architecture/132).
-        'git'
+        'git',
+        // Das eigene Statuswort (erweiterungen/28).
+        'status'
       ].toSorted()
     )
     expect(Object.keys(api.files).toSorted()).toEqual(['follow', 'poll', 'read', 'update'])

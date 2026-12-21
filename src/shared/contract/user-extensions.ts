@@ -15,8 +15,8 @@ import * as v from 'valibot'
 import { CLI_NAME } from '../plugins/define'
 import { FAILURE_REASONS } from '../plugins/failure'
 import { HASH } from '../extension-api/trust'
-import { callAnswer } from './extension-host'
-import { none, nothing, request } from './define'
+import { callAnswer, instanceKey, statusWord } from './extension-host'
+import { event, none, nothing, request } from './define'
 
 const loadState = v.variant('kind', [
   v.object({ kind: v.literal('ready') }),
@@ -36,7 +36,9 @@ const userExtension = v.object({
   hash: v.optional(hash),
   scope: v.optional(v.pipe(v.string(), v.regex(/^[a-z0-9]+$/))),
   /** Im Entwicklungsordner bei Entwicklermodus (erweiterungen/13): lädt ohne Vertrauensfrage, mit „Neu laden“. */
-  development: v.optional(v.literal(true))
+  development: v.optional(v.literal(true)),
+  /** Das Statuswort ihres Haupt-Teils, wenn er eins setzte (erweiterungen/28). */
+  status: v.optional(statusWord)
 })
 
 /** Gespeichert, oder warum nicht: kein Ordner im Fenster, Schreiben gescheitert. */
@@ -67,5 +69,12 @@ export const userExtensions = {
     out: v.object({ safeMode: v.boolean(), announce: v.boolean() })
   }),
   /** Startet die App neu, mit oder ohne Erweiterungen von Nutzern; über den Ablauf zum Beenden (Rückfrage). */
-  restart: request('user-extensions.restart', { in: v.object({ safeMode: v.boolean() }), out: nothing })
+  restart: request('user-extensions.restart', { in: v.object({ safeMode: v.boolean() }), out: nothing }),
+  /**
+   * Das Statuswort des Haupt-Teils einer Instanz (erweiterungen/28), `null`: keins mehr (gesetzt weg, Instanz zu Ende).
+   * Das Fenster nimmt nur das Wort der eigenen Instanz.
+   */
+  status: event('user-extensions.status', v.object({ key: instanceKey, word: v.nullable(statusWord) }), {
+    role: 'state'
+  })
 }

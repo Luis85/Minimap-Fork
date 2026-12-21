@@ -8,13 +8,19 @@
   "contributes": {
     "commands": {
       "zaehlen": {
-        "title": "count"
+        "title": "count",
+        "menu": "view",
+        "keys": "Mod+Alt+T",
+        "overview": { "area": "general" }
       }
     },
     "pages": {
       "uebersicht": {
         "title": "overview"
       }
+    },
+    "status": {
+      "words": ["counted"]
     }
   },
   "activation": {
@@ -32,12 +38,14 @@
     "en": {
       "count": "Count tickets",
       "overview": "Ticket counter",
-      "openOnly": "Open tickets only"
+      "openOnly": "Open tickets only",
+      "counted": "counted"
     },
     "de": {
       "count": "Tickets zählen",
       "overview": "Ticket-Zähler",
-      "openOnly": "Nur offene Tickets"
+      "openOnly": "Nur offene Tickets",
+      "counted": "gezählt"
     }
   }
 }

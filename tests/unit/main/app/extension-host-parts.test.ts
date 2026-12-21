@@ -71,6 +71,9 @@ function built(
     list: vi.fn(async () => listed),
     mainParts: vi.fn(async () => [main]),
     readyManifests: vi.fn((): (typeof read.manifest)[] => []),
+    // Das Menü der Nutzer-Befehle (erweiterungen/28) liest sie; hier ohne Einträge.
+    shownManifests: () => [],
+    onChanged: () => () => undefined,
     release: vi.fn(),
     // Aus einem Ordner nur `<id>.f1`, aus dem Ordner `/projekt`.
     environmentOf: (key: string) => (key.endsWith('.f1') ? absolutePath('/projekt') : undefined),
@@ -107,6 +110,7 @@ function built(
       }
     },
     events: { publish },
+    broadcast: vi.fn(),
     localEvents: local,
     log: { error: vi.fn(), info: vi.fn() },
     quit: () => ({ request: quit }),
