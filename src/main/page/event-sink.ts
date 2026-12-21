@@ -113,7 +113,12 @@ export interface LiveEvents extends EventOutlet {
    * Mit `where` nur, was dazu passt (architecture/124); mehrere Abos eines Namens gelten zusammen, eines ohne Filter
    * nimmt alles.
    */
-  subscribe(connection: Connection, names: readonly EventName[], where?: WhereData): void
+  subscribe(
+    connection: Connection,
+    names: readonly EventName[],
+    where?: WhereData,
+    visible?: (event: CoreEvent) => boolean
+  ): void
   /** `connection` hat alles bis zum Ereignis `id` verarbeitet: Ihre Plätze bis dahin werden frei. */
   ack(connection: Pick<Connection, 'id'>, id: EventId): void
   /** Wie viele Verbindungen gerade etwas abonniert haben. */
@@ -142,6 +147,7 @@ const WHERE_PER_NAME = 50
 type Wanted = 'all' | Map<string, WhereData>
 
 interface Subscriber {
+  readonly visible: (event: CoreEvent) => boolean
   readonly connection: Connection
   readonly names: Map<string, Wanted>
   /** Was die Verbindung bekam und noch nicht quittiert hat, in der Reihenfolge. */
@@ -197,12 +203,12 @@ export function liveEvents(scopeOf: ScopeOf, limit = EVENT_QUEUE_LIMIT): LiveEve
   }
 
   return {
-    subscribe(connection, names, where) {
+    subscribe(connection, names, where, visible = () => true) {
       const scope = scopeOf(connection)
       if (!scope.alive) return
       let known = subscribers.get(connection.id)
       if (!known) {
-        const created: Subscriber = { connection, names: new Map<string, Wanted>(), unacked: [], acked: last }
+        const created: Subscriber = { connection, visible, names: new Map<string, Wanted>(), unacked: [], acked: last }
         known = created
         subscribers.set(connection.id, created)
         scope.own({
@@ -230,7 +236,11 @@ export function liveEvents(scopeOf: ScopeOf, limit = EVENT_QUEUE_LIMIT): LiveEve
       last = event.id
       const entry = entryOf(name)
       for (const subscriber of [...subscribers.values()]) {
-        if (wants(subscriber.names.get(name), event) && entry.clients.includes(subscriber.connection.kind)) {
+        if (
+          wants(subscriber.names.get(name), event) &&
+          entry.clients.includes(subscriber.connection.kind) &&
+          subscriber.visible(event)
+        ) {
           offer(subscriber, entry, event)
         }
       }

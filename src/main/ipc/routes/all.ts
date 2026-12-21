@@ -316,6 +316,7 @@ export function routeAll(
       routeCosts(router, costRequestsOf(parts), parts.registry),
       routeEnvironments(router, parts.opener, log),
       routeEvents(router, parts.liveEvents, parts.eventJournal, {
+        environmentOf: (sender) => registry.environmentOf(sender)?.path,
         accepts: accepted,
         refusal: pluginEvents.refusal
       }),
