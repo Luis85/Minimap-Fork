@@ -9,6 +9,7 @@
  */
 import { agentDirectory } from './agent-directory'
 import type { CapabilitySpec, SideImpl } from './define'
+import { designStudioTabs } from './design-studio-tabs'
 import { messageDelivery } from './message-delivery'
 import type { CapabilityName, OFFERED_BY } from './names'
 import { reviewThreads } from './review-threads'
@@ -24,7 +25,8 @@ export const capabilities = {
   'review-threads': reviewThreads,
   'trust-exemption': trustExemption,
   'session-tools': sessionTools,
-  'visual-check': visualCheck
+  'visual-check': visualCheck,
+  'design-studio.tabs': designStudioTabs
 } as const satisfies { readonly [N in CapabilityName]: CapabilitySpec<N> }
 
 type Catalog = typeof capabilities

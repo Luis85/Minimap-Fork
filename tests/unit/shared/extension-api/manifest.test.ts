@@ -5,6 +5,7 @@ import gueltigMitAktivierung from '@fixtures/erweiterungen/manifeste/gueltig/mit
 import gueltigMitFaehigkeit from '@fixtures/erweiterungen/manifeste/gueltig/mit-faehigkeit.json'
 import gueltigMitMenue from '@fixtures/erweiterungen/manifeste/gueltig/mit-menue.json'
 import gueltigMitRibbon from '@fixtures/erweiterungen/manifeste/gueltig/mit-ribbon.json'
+import gueltigMitStudioReiter from '@fixtures/erweiterungen/manifeste/gueltig/mit-studio-reiter.json'
 import ungueltigRibbonSeiteFremd from '@fixtures/erweiterungen/manifeste/ungueltig/ribbon-seite-fremd.json'
 import ungueltigRibbonBeforeUnbekannt from '@fixtures/erweiterungen/manifeste/ungueltig/ribbon-before-unbekannt.json'
 import ungueltigRibbonSymbol from '@fixtures/erweiterungen/manifeste/ungueltig/ribbon-symbol.json'
@@ -53,6 +54,7 @@ const valid: Record<string, unknown> = {
   'mit-haupt-faehigkeit.json': gueltigMitHauptFaehigkeit,
   'mit-menue.json': gueltigMitMenue,
   'mit-ribbon.json': gueltigMitRibbon,
+  'mit-studio-reiter.json': gueltigMitStudioReiter,
   'nur-daten.json': gueltigNurDaten,
   'nur-englisch.json': gueltigNurEnglisch,
   'vollstaendig.json': gueltigVollstaendig
@@ -169,6 +171,10 @@ describe('Manifest extension.json (erweiterungen/09, Q15)', () => {
       reason: 'invalid-manifest',
       issues: ['capabilities']
     })
+    // Ein Reiter des Studios: eine Fähigkeit im Namensraum einer Kern-Erweiterung anbieten geht (erweiterungen/36).
+    const tab = readManifest(json('gueltig', 'mit-studio-reiter.json'))
+    if ('reason' in tab) throw new Error(tab.issues.join(', '))
+    expect(tab.manifest.capabilities).toEqual(['design-studio.tabs'])
     // Ohne Renderer-Bündel gibt es keine Umsetzung.
     expect(readManifest(json('ungueltig', 'faehigkeit-ohne-renderer.json'))).toEqual({
       reason: 'invalid-manifest',

@@ -116,7 +116,7 @@ Gelesen mit `readManifest` (`src/shared/extension-api/manifest.ts`), Fixtures un
 | `contributes.ribbonAreas` | nein | je Bereich (höchstens 10) `{ title, icon, before?, focus?, overview, page? }`; der Bereich heißt `<id>.<bereich>`. [Unten](#ribbon-bereiche-und-eigener-abschnitt-erweiterungen29) |
 | `contributes.settingsSection` | nein | `true`: ein eigener Abschnitt unter den Feldern der Einstellungen (erweiterungen/29) |
 | `uses` | nein | Erweiterungen, deren Dienst diese nutzt (Q22); den Dienst nennt die `id`; sich selbst nutzen ist ungültig |
-| `capabilities` | nein | Fähigkeiten des Kerns, die sie anbietet (erweiterungen/26, 35): `agent-directory`, `worktree-view` und `visual-check` (brauchen `renderer`), `message-delivery` (braucht `main`); ein anderer Name, eine Fähigkeit nur des Kerns (`review-threads`, `trust-exemption`, vorerst `session-tools`) oder eine Seite ohne ihr Bündel ist `invalid-manifest` mit Pfad `capabilities` |
+| `capabilities` | nein | Fähigkeiten des Kerns, die sie anbietet (erweiterungen/26, 35): `agent-directory`, `worktree-view`, `visual-check` und `design-studio.tabs` (brauchen `renderer`), `message-delivery` (braucht `main`); ein anderer Name, eine Fähigkeit nur des Kerns (`review-threads`, `trust-exemption`, vorerst `session-tools`) oder eine Seite ohne ihr Bündel ist `invalid-manifest` mit Pfad `capabilities` |
 | `activation` | nein | `{ events: [...] }`: Ereignisse, bei deren erstem der Haupt-Teil startet (erweiterungen/19): Namen aus dem Katalog des Kerns, eigene `ext.<id>.*` (aus `events`) oder `ext.<id>.*` einer Erweiterung aus `uses`. Ohne startet er erst beim ersten `ext.call` |
 | `events` | nein | eigene Ereignisse, je Name `<was-geschah>` (wie ein Befehl) `{ title, payload? }`; `payload` je Feld (`sessionId`-Form, höchstens 20) `{ type: 'id' }` (eine Kennung: eine Zeile ohne Steuerzeichen, bis 4096 Zeichen) oder `{ type: 'choice', options }`. Der volle Name ist `ext.<id>.<was-geschah>` |
 | `intercepts` | nein | Eingriffe in Workflows je Ebene `run` und `task`: `{ reasons: ['gesperrt', …] }`, die geschlossene Menge der Gründe einer Ablehnung (je ein Wort wie ein Befehl). Die Liste der Erweiterungen zeigt „greift in Workflows ein“ |
@@ -145,6 +145,30 @@ export default defineExtension({
 - Das Manifest braucht für jede Seite der Fähigkeit ihr Bündel (`renderer` bzw. `main`), sonst ist `capabilities` ungültig. Nennt das geladene Bündel eine angekündigte Fähigkeit nicht (oder fehlt eine Komponente), steht die Erweiterung als fehlgeschlagen (`load-failed`), und der nächste Anbieter gilt.
 - Das Bündel lädt beim ersten Gebrauch. Bis dahin antwortet eine Methode, die sofort antworten muss, `unavailable`, und der Kern zeigt seinen Rückfall; danach rechnet er neu.
 - Bietet schon eine Kern-Erweiterung oder eine frühere der Liste dieselbe Fähigkeit an, steht die Erweiterung in der Liste mit „steht zurück“ und wird nicht gefragt, bis die frühere ausgeht.
+
+### Reiter im Design-Studio (`design-studio.tabs`, erweiterungen/36)
+
+Eine Fähigkeit im Namensraum des Design-Studios: Nur das Studio liest sie, anbieten dürfen Kern- und Nutzer-Erweiterungen, viele zugleich (Regel „viele“, in der Folge der Liste nach den eigenen Reitern des Studios). Eigene Fähigkeiten erklären Nutzer-Erweiterungen nicht (erweiterungen/38). Ist das Studio aus, fragt niemand; Reiter fehlen, ohne Fehler.
+
+```js
+const Entry = { render: () => h('button', { onClick: () => (state.open = true) }, 'Mein Reiter') }
+const loadPanel = () => import('./panel.js') // feste Funktion: das Studio merkt sich die geladene Komponente je Funktion
+
+export default defineExtension({
+  capabilities: {
+    'design-studio.tabs': {
+      tabs: () => ({ value: [{ id: 'mein-reiter', entry: Entry, panel: { load: loadPanel } }] }),
+      open: (id) => ({ value: id === 'mein-reiter' && state.open }),
+      close: () => ((state.open = false), { value: undefined })
+    }
+  }
+})
+```
+
+- `tabs()` (synchron) gibt die Reiter des Anbieters, höchstens 20, je mit `id` (`^[a-z][a-z0-9-]{0,63}$`, je Anbieter eindeutig) und bis zu drei Teilen: `entry` (Komponente, steht im Bereich „Studio“ der Seitenleiste über den Prototypen), `panel` (`{ load }`, nimmt die Seitenleiste ein, solange der Reiter offen ist) und `stage` (`{ load }`, nimmt die Bühne der Studio-Seite statt Tableiste und Seite ein). `load` gibt ein Modul mit `default`.
+- `open(id)` (synchron, reaktiv gelesen) sagt, ob der Reiter offen ist; offen ist er nur, wenn die Erweiterung es selbst sagt (etwa nach einem Klick in `entry`). Der erste offene Reiter mit `panel` bzw. `stage` gilt.
+- `close(id)` (synchron): Das Studio ruft es, wenn ein Browser-Tab aktiv wird (Reiter mit `stage`), wenn „Prototyp öffnen“ die Liste zeigt (Reiter mit `panel`), wenn ein Teil `back` meldet und wenn der Anbieter ausgeht, während der Reiter offen ist.
+- Vor dem Laden des Bündels antwortet `tabs()` `unavailable`: Das Studio zeigt keine Reiter der Erweiterung und rechnet neu, sobald es da ist.
 
 ### Im Haupt-Teil (erweiterungen/35)
 

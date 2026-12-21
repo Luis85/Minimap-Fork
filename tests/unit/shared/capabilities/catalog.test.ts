@@ -34,7 +34,8 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
       'review-threads': 'one',
       'trust-exemption': 'one',
       'session-tools': 'many',
-      'visual-check': 'one'
+      'visual-check': 'one',
+      'design-studio.tabs': 'many'
     })
   })
 
@@ -49,6 +50,14 @@ describe('Katalog der Fähigkeiten (erweiterungen/26)', () => {
     expect(CAPABILITY_SIDES['visual-check']).toEqual(['renderer'])
     expect(OFFERED_BY['visual-check']).toBe('any')
     expect(userMayOffer('visual-check')).toBe(true)
+  })
+
+  it('design-studio.tabs: Renderer, viele Anbieter im Namensraum des Studios, auch von Nutzern (erweiterungen/36)', () => {
+    expect(capabilities['design-studio.tabs']).toMatchObject({ rule: 'many', renderer: expect.any(Object) })
+    expect(Object.keys(capabilities['design-studio.tabs'].renderer.methods)).toEqual(['tabs', 'open', 'close'])
+    expect(CAPABILITY_SIDES['design-studio.tabs']).toEqual(['renderer'])
+    expect(OFFERED_BY['design-studio.tabs']).toBe('any')
+    expect(userMayOffer('design-studio.tabs')).toBe(true)
   })
 
   it('jede Methode hat Valibot-Schemas für Ein- und Ausgabe', () => {
