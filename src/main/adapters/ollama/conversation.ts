@@ -6,7 +6,8 @@
  */
 import * as v from 'valibot'
 import type { SessionId } from '../../../shared/brands'
-import { imageFile } from '../../../shared/sessions/native-context'
+import { ollamaUserText } from '../../../shared/prompts/encode/ollama'
+import { catalogueTexts, type PromptTextOf } from '../../../shared/prompts/text-of'
 import type { NativeStart, ProviderAnswer } from '../../../shared/sessions/native-provider'
 import { nativeEvent, type NativeEvent, type NativeSnapshot } from '../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../shared/sessions/native-values'
@@ -40,6 +41,8 @@ export interface ConversationDeps {
   mail?: () => MailToolHandler | undefined
   /** Das Ende der Session (Schließen, Löschen, Ende der App): Ihre MCP-Server enden mit ihr (ollama-integration/11). */
   ended?: ((sessionId: SessionId) => void) | undefined
+  /** Die Prompttexte in der Sprache der App, je Lauf gefragt (cli-aufrufe/21); ohne die englischen Vorgaben. */
+  promptText?: PromptTextOf | undefined
 }
 
 interface Active {
@@ -57,18 +60,22 @@ async function modelOf(api: OllamaApi, name: string): Promise<NativeReply<Ollama
   return model ? { value: model } : { reason: 'unsupported' }
 }
 
-/** Bezüge wie bei Codex als JSON-Zeilen vor dem Auftrag; Bilder und Skills kann die Schleife nicht. */
+/**
+ * Die Nachricht des Nutzers über den Kodierer `ollama`: Bezüge als JSON-Zeilen vor dem Auftrag. Bilder und Skills
+ * (`unsupported-part`) kann die Schleife nicht; ein Bezug ohne Inhalt, der einen braucht, ist ungültig.
+ */
 function userText(input: NativeStart): NativeReply<string> {
   const contents = new Map(input.contents?.map((item) => [item.index, item.text]))
-  const lines: string[] = []
-  for (const [index, ref] of input.references.entries()) {
-    if (ref.kind === 'skill' || (ref.kind === 'attachment' && imageFile.test(ref.name)))
-      return { reason: 'unsupported' }
+  const references = input.references.map((ref, index) => {
     const text = contents.get(index)
-    if (ref.kind !== 'quote' && ref.kind !== 'review-line' && text === undefined) return { reason: 'invalid-input' }
-    lines.push(JSON.stringify(text === undefined ? ref : { ...ref, text }))
-  }
-  return { value: [...lines, input.prompt].join('\n') }
+    return text === undefined ? ref : { ...ref, text }
+  })
+  const encoded = ollamaUserText({ text: input.prompt, references: [], images: [], skills: [] }, references)
+  if ('reason' in encoded) return { reason: encoded.reason === 'unsupported-part' ? 'unsupported' : 'invalid-input' }
+  const missing = input.references.some(
+    (ref, index) => ref.kind !== 'quote' && ref.kind !== 'review-line' && !contents.has(index)
+  )
+  return missing ? { reason: 'invalid-input' } : { value: encoded.text }
 }
 
 /** Was ein Start prüft, bevor er etwas sendet: Profil, Shell, festes Modell (G22), Denken nur mit `thinking`. */
@@ -131,11 +138,11 @@ export function ollamaConversation(
     const registry = model.tools ? await registryFor(input, readOnly) : undefined
     if (closed) return false
     const offered = registry ? offeredTools(registry.list(), readOnly) : []
-    const system = await systemPrompt(deps.files, {
-      cwd: input.config.cwd,
-      tools: offered.map((tool) => tool.name),
-      writes: !readOnly
-    })
+    const system = await systemPrompt(
+      deps.files,
+      { cwd: input.config.cwd, tools: offered.map((tool) => tool.name), writes: !readOnly },
+      deps.promptText ?? catalogueTexts('en')
+    )
     if (closed) return false
     prompt = system
     context.system = system

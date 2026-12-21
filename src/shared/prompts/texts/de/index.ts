@@ -87,5 +87,15 @@ export const de: Record<PromptTextId, string> = {
   'block.warten': 'Warte auf meine nächste Nachricht',
   'block.bericht': 'Berichte über Ergebnis, Prüfungen und offene Entscheidungen',
   'block.autopilot-worktree':
-    'Du arbeitest ohne mich: Der Autopilot hat dich in einem eigenen Worktree gestartet, den Minimap schon angelegt hat. Arbeite im aktuellen Ordner, lege keinen weiteren Worktree an und wechsle nicht den Branch. Statt zu fragen, gilt: Basis ist der aktuelle HEAD, das Ergebnis bleibt auf diesem Branch, kein Merge, kein Push. Frag nur bei echter Unklarheit.'
+    'Du arbeitest ohne mich: Der Autopilot hat dich in einem eigenen Worktree gestartet, den Minimap schon angelegt hat. Arbeite im aktuellen Ordner, lege keinen weiteren Worktree an und wechsle nicht den Branch. Statt zu fragen, gilt: Basis ist der aktuelle HEAD, das Ergebnis bleibt auf diesem Branch, kein Merge, kein Push. Frag nur bei echter Unklarheit.',
+  'ollama.system':
+    'Du bist ein Coding-Assistent in Minimap und läufst auf einem lokalen Modell.\nArbeitsordner: {{cwd}}\n{{tools}}\nAntworte in der Sprache, in der der Nutzer schreibt. Fasse dich kurz.',
+  'ollama.tools.none': 'In dieser Session hast du keine Werkzeuge. Antworte nur aus dem Gespräch.',
+  'ollama.tools.offered':
+    'Werkzeuge: {{names}}. Pfade sind relativ zum Arbeitsordner; außerhalb davon ist nichts erreichbar.',
+  'ollama.tools.approval':
+    'Jede Dateiänderung wartet auf die Freigabe des Nutzers. Wird eine Änderung abgelehnt, wiederhole sie nicht ungefragt.',
+  'ollama.tools.read-only': 'In dieser Session kannst du nur lesen; Dateien ändern kannst du nicht.',
+  'ollama.tools.excerpts': 'Lies nur, was du brauchst: lieber Suche und kurze Ausschnitte als ganze Dateien.',
+  'ollama.agents': 'Anweisungen des Projekts (AGENTS.md):\n{{agents}}'
 }

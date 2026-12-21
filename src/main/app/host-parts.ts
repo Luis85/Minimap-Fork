@@ -103,6 +103,7 @@ import { costParts } from './cost-parts'
 import { tokensWithServer } from './session-servers'
 import { envValue, readEnv } from '../../shared/env-catalog'
 import { SAFE_MODE_SWITCH } from '../../shared/extension-api/host-process'
+import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { PromptTextId } from '../../shared/prompts/texts/ids'
 
 /**
@@ -254,7 +255,14 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       const gemini = geminiProvider(platform, fileWatcher, { environment, promptText, launch: createCliCalls })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
-      const ollama = ollamaParts(platform.id, appFiles, settings, localTools, foreign)
+      const ollama = ollamaParts(
+        platform.id,
+        appFiles,
+        settings,
+        localTools,
+        foreign,
+        prompts && ((id) => prompts().filled(id))
+      )
       return {
         agentProvider: claude,
         additionalProviders: [gemini, ollama.instance],
@@ -295,10 +303,16 @@ export function ollamaParts(
   appFiles: { file(...parts: string[]): string } | undefined,
   settings: Parameters<typeof ollamaSettings>[0] | undefined,
   localTools: (() => LocalToolSources) | undefined,
-  foreign: ForeignServers
+  foreign: ForeignServers,
+  /** Die Prompttexte in der Sprache der App (cli-aufrufe/21); fehlt, gelten die englischen Vorgaben. */
+  promptText?: PromptTextOf
 ) {
   const stored = settings && ollamaSettings(settings)
-  const chat = appFiles && { ...ollamaChatParts(appFiles, localTools, foreign), contextLength: stored?.contextLength }
+  const chat = appFiles && {
+    ...ollamaChatParts(appFiles, localTools, foreign),
+    contextLength: stored?.contextLength,
+    promptText
+  }
   return ollamaOn(system, stored?.port, chat)
 }
 

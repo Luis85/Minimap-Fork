@@ -84,5 +84,15 @@ export const en: Record<PromptTextId, string> = {
   'block.warten': 'Wait for my next message',
   'block.bericht': 'Report the result, the checks you ran and open decisions',
   'block.autopilot-worktree':
-    'You are working without me: the Autopilot started you in a worktree of your own that Minimap already created. Work in the current folder; do not create another worktree and do not switch branches. Instead of asking, these answers apply: the base is the current HEAD, the result stays on this branch, no merge, no push. Ask only on real ambiguity.'
+    'You are working without me: the Autopilot started you in a worktree of your own that Minimap already created. Work in the current folder; do not create another worktree and do not switch branches. Instead of asking, these answers apply: the base is the current HEAD, the result stays on this branch, no merge, no push. Ask only on real ambiguity.',
+  'ollama.system':
+    'You are a coding assistant inside Minimap, running on a local model.\nWorking folder: {{cwd}}\n{{tools}}\nAnswer in the language the user writes in. Be brief.',
+  'ollama.tools.none': 'You have no tools in this session. Answer from the conversation only.',
+  'ollama.tools.offered':
+    'Tools: {{names}}. Paths are relative to the working folder; nothing outside it is reachable.',
+  'ollama.tools.approval':
+    'Every file change waits for the user to approve it. If a change is declined, do not repeat it unasked.',
+  'ollama.tools.read-only': 'You can only read in this session; you cannot change files.',
+  'ollama.tools.excerpts': 'Read only what you need: prefer search and short excerpts over whole files.',
+  'ollama.agents': 'Project instructions (AGENTS.md):\n{{agents}}'
 }

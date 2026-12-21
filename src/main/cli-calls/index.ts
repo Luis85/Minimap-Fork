@@ -5,8 +5,8 @@
  * Programm und Umgebung löst bisher die Plattform hinter dem Port auf (cli-aufrufe/07); gespeicherte Abweichungen
  * folgen mit cli-aufrufe/08.
  */
-import { cliCallPath } from '../../shared/cli-calls/catalog'
 import { composeCall } from '../../shared/cli-calls/compose'
+import { inheritance } from '../../shared/cli-calls/environment'
 import type { CallPlan, CallRequest } from '../../shared/cli-calls/types'
 import type { AgentCli, CliCalls } from '../ports/agent-cli'
 
@@ -19,8 +19,7 @@ type Launcher = 'spawn' | 'run' | 'terminal'
  */
 function launcher(plan: CallPlan): Launcher {
   if (plan.mode !== 'run') return plan.mode === 'pipe' ? 'spawn' : 'terminal'
-  const inherits = cliCallPath(plan.path)?.entries.find((entry) => entry.kind === 'env' && entry.name === '*')
-  return typeof inherits?.default === 'object' ? 'spawn' : 'run'
+  return typeof inheritance(plan.path) === 'object' ? 'spawn' : 'run'
 }
 
 /** Der Aufruf, wenn er sich zusammensetzen lässt und der Port ihn so startet, wie der Aufrufer es will. */

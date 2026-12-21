@@ -1,6 +1,8 @@
 import { stat } from 'node:fs/promises'
 import { win32 } from 'node:path'
 import type { ProviderInstance } from '../../ports/provider-instance'
+import { launchEnvironment } from '../../../shared/cli-calls/environment'
+import { codexCall } from './call'
 import { findBinary } from './process'
 
 type Settings = () => { enabled: boolean; file?: string }
@@ -40,9 +42,12 @@ export function codexTerminal(settings: Settings, resolve: Resolve, environment:
       if (options.model || options.effort || prompt.includes('\0')) return { reason: 'invalid' }
       const result = await executable()
       if ('reason' in result) return result
-      return {
-        value: { file: result.value, args: prompt ? ['--', prompt] : [], env: environment(), startMarker: null }
-      }
+      // Der Prompt steht nach `--` (Katalog `codex.terminal`); ein Grund der Zusammensetzung ist eine ungültige Eingabe.
+      const input = { kind: 'argument', value: prompt } as const
+      const plan = await codexCall('codex.terminal', result.value, { values: {}, input }, process.platform)
+      if ('reason' in plan) return { reason: 'invalid' }
+      const env = launchEnvironment(plan, environment())
+      return { value: { file: result.value, args: [...plan.args], env, startMarker: null } }
     }
   }
 }
