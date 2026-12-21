@@ -227,9 +227,9 @@ export function fakeShell({
 function platformFor(id: PlatformId): HostPlatform {
   return {
     id,
-    findClaude: async () => {
+    locateClaude: async () => {
       started.order.push('claude.prüfen')
-      return { stdout: '/bin/claude', stderr: '', exitCode: 0 }
+      return { file: '/bin/claude' }
     },
     runClaude: async () => ({ stdout: '', stderr: '', exitCode: 0 }),
     readsLocalSettingsAtRepositoryRoot: false,
@@ -273,6 +273,12 @@ export function parts(id: PlatformId = 'linux') {
     native: { codex: () => ({ ...fakeNativeProvider(), dispose: vi.fn() }) },
     windows: fakeWindows,
     claudeCalls: cliCallsOn(platform),
+    // Claude sucht die Plattform; Codex und `agy` gibt es hier nicht (cli-aufrufe/07).
+    agentPrograms: {
+      find: async (provider, chosen) => (provider === 'claude' ? platform.locateClaude(chosen) : undefined),
+      version: async () => undefined,
+      identity: async () => undefined
+    },
     menus: fakeMenus(),
     menu: fakeMenu,
     diagnostics: fakeDiagnostics,

@@ -28,6 +28,8 @@ import { composeAgentApiWiring } from './agent-api-wiring'
 import { messages } from '../../shared/i18n/current'
 import * as chats from './native-lifecycle'
 import { composeProviders, automaticTurns, composeStartupStatus, registeredChat } from './provider-registry'
+import { createProgramLookup } from '../cli-calls'
+import type { LocateProgram } from '../ports/agent-cli'
 import { pathPlatformFor } from '../../shared/path-containment'
 import { createLayoutStore, createLeave, createRightSidebarStore, createWorkspaceLibrary } from '../windows'
 import type { AppShell, AppShellEvents } from '../ports/app-shell'
@@ -114,11 +116,14 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const localTools = () => ({ extensions: hostProcess.inProcess, studio: studioTool.inProcess })
   // Die Prompttexte entstehen mit der Sprache weiter unten; erst ein Turn fragt sie (cli-aufrufe/17).
   const promptsLater = () => prompts
-  const loggedParts = logged(log, mcpEndpoint.environment, appFiles, () => settings, localTools, promptsLater)
+  // Die eine Programmsuche je Anbieter (cli-aufrufe/07) entsteht mit den App-Daten; erst ein Start fragt sie.
+  const locate: LocateProgram = (provider) => programs.locate(provider)
+  const loggedParts = logged(log, mcpEndpoint.environment, appFiles, () => settings, localTools, promptsLater, locate)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
     dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   const appData = parts.appData(appFiles.file, log)
+  const programs = createProgramLookup({ appData, programs: parts.agentPrograms, log })
   const { preferences, providers, agentProvider, nativeProvider, previousWriter, ownership, session, policy } =
     composeProviders(
       parts,
@@ -133,7 +138,8 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
         ...endpointParts,
         // Turns ohne `claudeSafeMode` bekommen `minimap`; fehlt er im init trotzdem, steht das im Protokoll.
         serverMissing: () => log.warn('agent-api.session-server', { reason: 'agent-api-server-missing' })
-      }
+      },
+      programs
     )
   const { cli, data: claudeData, attach } = session
   // Die Bereiche der Verbindungen: Tabelle und Protokoll leben in diesem Objekt (architecture/84, 112);
@@ -308,7 +314,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const preview = own(chats.nativePreview(parts, appData, scopeOf, log, pty, nativeFolders, guests))
 
   // Anbieter werden im Hintergrund geprüft; kein Fenster wartet darauf (app-rahmen/32, gemini-integration/02).
-  const startupStatus = composeStartupStatus({ platform, cli, log, providers, broadcast })
+  const startupStatus = composeStartupStatus({ platform, cli, log, providers, broadcast, locate })
   const { claudeReady, claudeStatus, providersStatus } = startupStatus
 
   /** Alle Anfragen der Oberfläche laufen über den Vertrag (`shared/contract`). */

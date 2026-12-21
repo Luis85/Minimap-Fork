@@ -3,7 +3,6 @@ import type { UnattendedStart } from '../autopilot'
 import type { WorkflowHttp } from '../ports/workflow-http'
 import type { WorkflowCipher } from '../ports/workflow-cipher'
 import type { AppFiles, SystemHost } from '../host'
-import type { ResolveExecutable } from '../providers'
 import type { AppWindows, WindowParts } from '../windows'
 import type { StartClock } from '../diagnostics'
 import type { ProviderInstance } from '../ports/provider-instance'
@@ -54,7 +53,7 @@ import type { ClientTokenFile } from '../ports/client-tokens'
 import type { ClientTokens } from '../agent-api'
 import type { Prompts } from '../prompts'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
-import type { CliCalls } from '../ports/agent-cli'
+import type { AgentPrograms, CliCalls, LocateProgram } from '../ports/agent-cli'
 
 /** Was der Hauptprozess von außen bekommt. */
 export interface AppParts extends StudioAppParts {
@@ -64,8 +63,13 @@ export interface AppParts extends StudioAppParts {
    * (nur lesend) sowie Übersicht und Plan außerhalb der Ereignisschleife eines Imports (workflow-board/60).
    */
   workflowPorts: { workflowCipher?: WorkflowCipher; markdownSource: MarkdownSource; importPlanner: ImportPlanner }
-  resolveCodex?: ResolveExecutable
-  directTerminal?: (settings: () => { enabled: boolean; file?: string }) => NonNullable<ProviderInstance['terminal']>
+  /** Die automatische Programmsuche je Anbieter und die Probe `--version` (cli-aufrufe/07); den Rest hält `ProgramLookup`. */
+  agentPrograms: AgentPrograms
+  /** `locate`: das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
+  directTerminal?: (
+    settings: () => { enabled: boolean },
+    locate: LocateProgram
+  ) => NonNullable<ProviderInstance['terminal']>
   imageNetwork: ImageNetwork
   /**
    * Das lokale Kostenbuch (kosten/05) über den Verbrauch aus den Transkripten von Claude Code (kosten/02,
@@ -75,7 +79,7 @@ export interface AppParts extends StudioAppParts {
   platform: HostPlatform
   /** Der Startdienst über `claude` der Plattform, ohne Endpunkt der Agenten: Menü, Start im Terminal, Commit-Vorschlag. */
   claudeCalls: CliCalls
-  accountQuotas?: (configured: () => string | undefined) => import('../ports/account-quota').AccountQuota[]
+  accountQuotas?: (locate: LocateProgram) => import('../ports/account-quota').AccountQuota[]
   files: EnvironmentFiles
   /** Der eine Wächter der App: Explorer, Board und die Dateien von Claude Code (architecture/91). */
   watcher: FileWatcher
@@ -118,7 +122,9 @@ export interface AppParts extends StudioAppParts {
       appFiles: AppFiles,
       owners?: CheckoutOwners,
       environment?: EndpointVariables,
-      agentApi?: SessionServerFor
+      agentApi?: SessionServerFor,
+      /** Das Programm von Codex aus der einen Programmsuche (cli-aufrufe/07). */
+      locate?: LocateProgram
     ): NativeAgentProvider & Disposable
     /**
      * `sessionTokens`: das Token je Session für die Turns, die `agentApi` (den Server `minimap` in `--mcp-config`,
@@ -170,7 +176,9 @@ export interface AppParts extends StudioAppParts {
     appFiles?: Pick<AppFiles, 'file'>,
     settings?: () => Pick<Settings, 'get'>,
     localTools?: () => LocalToolSources,
-    prompts?: () => Pick<Prompts, 'text' | 'filled'>
+    prompts?: () => Pick<Prompts, 'text' | 'filled'>,
+    /** Das Programm je Anbieter aus der einen Programmsuche (cli-aufrufe/07), erst beim Start gefragt. */
+    locate?: LocateProgram
   ): LoggedParts
   /** Die Uhr für die Zeile `start`; nur Tests geben eine andere (performance/03). */
   startClock?: StartClock

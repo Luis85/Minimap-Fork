@@ -20,14 +20,28 @@ function setup() {
       saved.set(file, { ...saved.get(file), [key]: value })
     }
   }
-  const resolve = vi.fn(async (file?: string) => ({ value: file ?? '/auto/codex' }))
+  // Die Programmsuche im Speicher (cli-aufrufe/07): ein gewählter Pfad oder automatisch.
+  let chosen: string | undefined
+  const program = {
+    chosen: () => chosen,
+    locate: vi.fn(async () => ({ file: chosen ?? '/auto/codex' })),
+    choose: vi.fn(async (file: string) => {
+      if (file.endsWith('.cmd')) return { reason: 'program-incompatible' as const }
+      chosen = file
+      return { file }
+    }),
+    reset: vi.fn(async () => {
+      chosen = undefined
+      return { saved: true as const }
+    })
+  }
   const preferences = createProviderPreferences(
     data,
     () => primary,
     () => [primary, direct, chat, extra],
-    resolve
+    program
   )
-  return { preferences, saved, resolve }
+  return { preferences, saved, program }
 }
 const extra = parse(providerTarget, { instanceId: 'extra', kind: 'terminal' })
 describe('Lokale Anbietereinstellungen', () => {
@@ -81,28 +95,24 @@ describe('Lokale Anbietereinstellungen', () => {
     expect(preferences.enabled(chat)).toBe(false)
   })
   it('erlaubt keine Programmdatei im Entwurf und übernimmt nur geprüfte lokale Wahlen für neue Starts', async () => {
-    const { preferences, resolve } = setup()
+    const { preferences, program } = setup()
     expect(safeParse(providers.savePreferences.input, { ...initial, file: '/tmp/other' }).success).toBe(false)
-    await preferences.executable(
-      'choose',
-      async () => '/local/codex',
-      () => true
-    )
-    const before = preferences.codexTerminal()
-    expect(before.file).toBe('/local/codex')
-    await preferences.executable(
-      'test',
-      async () => null,
-      () => true
-    )
-    expect(resolve).toHaveBeenLastCalledWith('/local/codex')
-    await preferences.executable(
-      'reset',
-      async () => null,
-      () => true
-    )
-    expect(preferences.codexTerminal().file).toBeUndefined()
-    expect(before.file).toBe('/local/codex')
+    const dialog = (file: string | null) => async () => file
+    expect(await preferences.executable('test', dialog(null), () => true)).toEqual({ value: '/auto/codex' })
+    expect(await preferences.executable('choose', dialog('/local/codex'), () => true)).toEqual({
+      value: '/local/codex'
+    })
+    expect(preferences.get(root)).toMatchObject({ value: { file: '/local/codex' } })
+    expect(await preferences.executable('test', dialog(null), () => true)).toEqual({ value: '/local/codex' })
+    expect(await preferences.executable('choose', dialog('/local/codex.cmd'), () => true)).toEqual({
+      reason: 'incompatible'
+    })
+    expect(await preferences.executable('choose', dialog('relativ/codex'), () => true)).toEqual({
+      reason: 'incompatible'
+    })
+    expect(program.choose).toHaveBeenCalledTimes(2)
+    expect(await preferences.executable('reset', dialog(null), () => true)).toEqual({ value: null })
+    expect(preferences.get(root)).toMatchObject({ value: { file: null } })
   })
   it('hält bei einem Ordnerwechsel die Auswahl zurück und verweigert beschädigte Vorgaben', async () => {
     const { preferences, saved } = setup()

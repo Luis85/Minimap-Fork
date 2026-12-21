@@ -22,11 +22,10 @@ import {
 } from '../../shared/cli-calls/overrides'
 import type { Refused } from '../../shared/file-problem'
 import { executableFile } from '../../shared/provider-settings'
-import type { AgentPrograms, FoundProgram } from '../ports/agent-cli'
+import type { AgentPrograms, FoundProgram, ProgramReason } from '../ports/agent-cli'
 import { APP_FILES, type AppData } from '../ports/app-data'
 import type { Logger } from '../ports/logger'
 
-type ProgramReason = 'program-missing' | 'program-incompatible'
 export type Located = FoundProgram | Refused<ProgramReason>
 type Saved = { saved: true } | Refused<'unsaved'>
 

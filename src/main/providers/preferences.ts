@@ -19,9 +19,17 @@ import type { AbsolutePath } from '../../shared/brands'
 type Data = Pick<AppData, 'readChecked' | 'setKey'>
 type Defaults = v.InferOutput<typeof globalPreferences>
 type Reply = v.InferOutput<typeof preferencesReply>
-export type ResolveExecutable = (
-  file?: string
-) => Promise<{ value: string } | { reason: 'incompatible' | 'not-installed' }>
+type Located = { file: string } | { reason: 'program-missing' | 'program-incompatible' }
+/**
+ * Das Programm von Codex aus der einen Programmsuche (`ProgramLookup` im Startdienst, cli-aufrufe/07): Der gewählte
+ * Pfad steht in `cli-calls.json` (`programs.codex`), nicht mehr hier (`file` in `provider-settings.json`).
+ */
+export interface CodexProgram {
+  chosen(): string | undefined
+  locate(): Promise<Located>
+  choose(file: string): Promise<Located | { reason: 'unsaved' }>
+  reset(): Promise<{ saved: true } | { reason: 'unsaved' }>
+}
 const storage = { reason: 'storage' } as const
 const invalid = { reason: 'invalid-options' } as const
 const canceled = { reason: 'canceled' } as const
@@ -44,7 +52,7 @@ export function createProviderPreferences(
   data: Data,
   fallback: () => ProviderTarget,
   registered: () => ProviderTarget[],
-  resolve?: ResolveExecutable
+  program?: CodexProgram
 ) {
   const known = (target: ProviderTarget) => registered().some((item) => sameTarget(item, target))
   const current = () => {
@@ -61,7 +69,7 @@ export function createProviderPreferences(
       ...settings,
       folder: raw['folder:' + root] ?? null,
       last: settings.remember ? (raw['last:' + root] ?? null) : null,
-      file: raw['file'] ?? null,
+      file: program?.chosen() ?? null,
       policy: rules[root] ?? null
     })
     return parsed.success ? { value: parsed.output } : storage
@@ -111,11 +119,13 @@ export function createProviderPreferences(
     const settings = current()
     return !!settings && permitted(settings, use)
   }
-  function codexTerminal(): { enabled: boolean; file?: string } {
-    const raw = read(data, file)
-    const parsed = v.safeParse(v.optional(executableFile), raw?.['file'])
-    if (!raw || !parsed.success) return { enabled: false }
-    return { enabled: enabled(targets.direct), ...(parsed.output && { file: parsed.output }) }
+  function codexTerminal(): { enabled: boolean } {
+    return { enabled: enabled(targets.direct) }
+  }
+  function reply(result: Located | { reason: 'unsaved' }): v.InferOutput<typeof executableReply> {
+    if ('file' in result) return v.is(executableFile, result.file) ? { value: result.file } : { reason: 'incompatible' }
+    if (result.reason === 'unsaved') return storage
+    return { reason: result.reason === 'program-missing' ? 'not-installed' : 'incompatible' }
   }
   // Die Seite benennt nie ein Programm. Nur der lokale Dateidialog darf den Pfad liefern.
   async function executable(
@@ -125,20 +135,13 @@ export function createProviderPreferences(
   ): Promise<v.InferOutput<typeof executableReply>> {
     try {
       if (!read(data, file)) return storage
-      if (action === 'reset') {
-        data.setKey(file, 'file', undefined)
-        return { value: null }
-      }
-      if (!resolve) return { reason: 'unavailable' }
-      const selected = action === 'choose' ? await choose() : codexTerminal().file
+      if (!program) return { reason: 'unavailable' }
+      if (action === 'reset') return 'reason' in (await program.reset()) ? storage : { value: null }
+      if (action === 'test') return reply(await program.locate())
+      const selected = await choose()
       if (selected === null || !live()) return canceled
-      if (selected !== undefined && !v.is(executableFile, selected)) return { reason: 'incompatible' }
-      const result = await resolve(selected)
-      if (!live()) return canceled
-      if ('reason' in result) return result
-      if (!v.is(executableFile, result.value)) return { reason: 'incompatible' }
-      if (action === 'choose') data.setKey(file, 'file', result.value)
-      return result
+      if (!v.is(executableFile, selected)) return { reason: 'incompatible' }
+      return reply(await program.choose(selected))
     } catch {
       return { reason: 'unavailable' }
     }

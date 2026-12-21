@@ -37,7 +37,8 @@ import { nativeInventory } from '../adapters/node-files/native-inventory'
 import { nativeExtensions } from '../adapters/extensions'
 import { codexProvider } from '../adapters/electron/codex-provider'
 import { checkoutOwners } from '../adapters/checkout-owners'
-import { codexTerminal, resolveCodex } from '../adapters/codex/terminal'
+import { codexTerminal, terminalProgram } from '../adapters/codex/terminal'
+import { agentPrograms } from '../adapters/agent-programs'
 import { electronAppShell } from '../adapters/electron/app-shell'
 import { electronHostSpawn, extensionHostIpc } from '../adapters/electron/extension-host-port'
 import { relaunchApp } from '../adapters/electron/relaunch'
@@ -86,6 +87,7 @@ import {
 } from '../mcp-endpoint'
 import { nodeClientTokenFile } from '../adapters/app-data/client-token-file'
 import type { ClaudeProcess } from '../ports/claude-cli'
+import type { LocateProgram } from '../ports/agent-cli'
 import { serverCommand, studioToolHost } from '../adapters/studio-tool/host'
 import { ripgrepTextSearch } from '../adapters/ripgrep/text-search'
 import type { AppIpcEvent } from '../ipc/sender'
@@ -119,7 +121,6 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
   const platform = withRequiredGit(host)
   // Das Hauptbündel neben `extension-host.js`: Beim Entwickeln startet Electron damit die MCP-Prozesse (P1-9).
   const mainEntry = join(import.meta.dirname, 'index.js')
-  const executable = (file?: string) => resolveCodex(platform.id, file)
   const processList = sharedProcessList(listProcesses)
   const claudeCalls = createCliCalls(claudeAgentCli(platform))
   return {
@@ -128,10 +129,10 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
     // Der Katalog der Umgebungsvariablen (architecture/119): hier am Rand gelesen, `compose` schreibt die Befunde ins Protokoll.
     env: readEnv(process.env),
     fixedLanguage: () => envValue(process.env, 'MINIMAP_LANGUAGE'),
-    resolveCodex: executable,
-    ...directTerminalOn(platform, executable),
+    agentPrograms: agentPrograms(platform),
+    ...directTerminalOn(platform),
     ...(host === systemPlatform && {
-      accountQuotas: (configured: () => string | undefined) => accountQuotas(platform, configured, claudeCalls)
+      accountQuotas: (locate: LocateProgram) => accountQuotas(locate, claudeCalls)
     }),
     imageNetwork,
     costs: (needs) => costParts({ usageTranscripts: usageTranscripts(() => platform.claudeDir()), platform }, needs),
@@ -184,8 +185,14 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       extensions: nativeExtensions(platform, environmentFiles),
       index: nativeIndex(platform),
       owners: (appFiles) => checkoutOwners(appFiles.file('checkout-writers'), nodeGitFiles),
-      codex: (appFiles, owners, environment, agentApi) =>
-        codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment, agentApi),
+      codex: (appFiles, owners, environment, agentApi, locate) =>
+        codexProvider(
+          { platform: platform.id, root: appFiles.file('codex'), version: appFiles.info().version },
+          programFile(locate, 'codex'),
+          owners,
+          environment,
+          agentApi
+        ),
       // Ein Turn mit dem Server `minimap` bekommt dazu sein Token je Session (agenten-zugriff/15), sonst keins.
       // Den Aufruf der Turns setzt der Startdienst zusammen (cli-aufrufe/02); er startet über dieselbe Plattform.
       claude: (owners, environment = noEndpointVariables, sessionTokens, agentApi, safeMode, promptText) => {
@@ -254,7 +261,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
         execPath: process.execPath,
         entry: mainEntry
       }),
-    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts) => {
+    logged: (log, environment = noEndpointVariables, appFiles, settings, localTools, prompts, locate) => {
       const data = claudeData(platform, log, fileWatcher)
       // Die Entscheidung der Turns in der Sprache der App (cli-aufrufe/17); der Dienst entsteht nach diesen Teilen.
       const promptText = prompts && ((id: PromptTextId) => prompts().text(id))
@@ -262,7 +269,13 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       // aber kein Token je Session: Sie bekommen den Server `minimap` nicht (agenten-zugriff/15, `session-servers.ts`).
       const agents = createCliCalls(claudeAgentCli(withAgentEnvironment(platform, environment)))
       const claude = claudeProvider(agents, claudeCli(agents), data, claudeTurnSettings(platform), promptText)
-      const gemini = geminiProvider(platform, fileWatcher, { environment, promptText, launch: createCliCalls })
+      const findBinary = programFile(locate, 'antigravity')
+      const gemini = geminiProvider(platform, fileWatcher, {
+        environment,
+        promptText,
+        launch: createCliCalls,
+        findBinary
+      })
       // Eigene MCP-Server nur aus Minimaps Einstellungen (ollama-integration/11, G12); sie enden mit der App.
       const foreign = foreignServers(mcpClientsOn(platform), settings ? ollamaMcpServers(settings) : () => [])
       const ollama = ollamaParts(
@@ -348,11 +361,21 @@ function ollamaChatParts(
 /** Unter Windows x64 startet Codex direkt im Terminal (`directTerminal`), sonst gibt es den Baustein nicht. */
 export function directTerminalOn(
   platform: HostPlatform,
-  executable: NonNullable<AppParts['resolveCodex']>,
   arch: string = process.arch
 ): Pick<AppParts, 'directTerminal'> {
   if (platform.id !== 'win32' || arch !== 'x64') return {}
-  return { directTerminal: (settings) => codexTerminal(settings, executable, () => platform.shellTerminal().env) }
+  return {
+    directTerminal: (settings, locate) =>
+      codexTerminal(settings, terminalProgram(locate), () => platform.shellTerminal().env)
+  }
+}
+
+/** Der Pfad des Programms aus der Programmsuche (cli-aufrufe/07); ohne Suche oder ohne Fund keiner. */
+function programFile(locate: LocateProgram | undefined, provider: 'codex' | 'antigravity') {
+  return async () => {
+    const found = await locate?.(provider)
+    return found && 'file' in found ? found.file : undefined
+  }
 }
 
 /** Der Tray der App; unter Linux nur mit einem StatusNotifierWatcher am Session-DBus (app-rahmen/81). */

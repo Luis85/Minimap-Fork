@@ -46,7 +46,7 @@ vi.mock('@src/main/adapters/node-pty/win32/pty', () => ({
 }))
 vi.mock('@src/main/adapters/codex/terminal', () => ({
   codexTerminal: fake.codexTerminal,
-  resolveCodex: vi.fn()
+  terminalProgram: (locate: unknown) => ({ locate })
 }))
 
 vi.mock('@src/main/adapters/ollama', () => ({ ollamaOn: fake.ollamaOn }))
@@ -63,14 +63,15 @@ const platformOf = (id: HostPlatform['id']) =>
 
 describe('Bausteine je Plattform', () => {
   it('Codex im Terminal gibt es nur unter Windows x64', () => {
-    const executable = vi.fn()
-    expect(directTerminalOn(platformOf('win32'), executable, 'arm64')).toEqual({})
-    expect(directTerminalOn(platformOf('linux'), executable, 'x64')).toEqual({})
-    const parts = directTerminalOn(platformOf('win32'), executable, 'x64')
+    const locate = vi.fn()
+    expect(directTerminalOn(platformOf('win32'), 'arm64')).toEqual({})
+    expect(directTerminalOn(platformOf('linux'), 'x64')).toEqual({})
+    const parts = directTerminalOn(platformOf('win32'), 'x64')
     const settings = () => ({ enabled: true })
-    expect(parts.directTerminal?.(settings)).toEqual({ kind: 'codex' })
+    expect(parts.directTerminal?.(settings, locate)).toEqual({ kind: 'codex' })
     const env = fake.codexTerminal.mock.calls[0]?.[2] as () => unknown
-    expect(fake.codexTerminal.mock.calls[0]?.slice(0, 2)).toEqual([settings, executable])
+    // Das Programm kommt aus der einen Programmsuche (cli-aufrufe/07).
+    expect(fake.codexTerminal.mock.calls[0]?.slice(0, 2)).toEqual([settings, { locate }])
     expect(env()).toEqual({ PATH: '/bin' })
   })
 

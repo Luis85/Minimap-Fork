@@ -4,7 +4,9 @@ import { composeSessionParts } from './aggregate-sessions'
 import { targets } from '../../shared/provider-settings'
 import { pathPlatformFor } from '../../shared/path-containment'
 import type { Settings } from '../settings'
-import { createProviderPolicy, createSessionOwnership, type SessionOwnership } from '../providers'
+import { createProviderPolicy, createSessionOwnership, type CodexProgram, type SessionOwnership } from '../providers'
+import type { ProgramLookup } from '../cli-calls'
+import type { LocateProgram } from '../ports/agent-cli'
 import { efforts, models } from '../../shared/new-session'
 import { messages } from '../../shared/i18n/current'
 import { app as appContract } from '../../shared/contract/app'
@@ -152,7 +154,9 @@ export function composeProviders(
    * Das Token je Session (agenten-zugriff/15) und ob ein Ordner in einer offenen Umgebung liegt: daraus der Server
    * `minimap` für eigene Sessions (agenten-zugriff/11, `session-servers.ts`).
    */
-  endpoint?: { tokenOfSession: SessionVariables; inEnvironment(cwd: string): boolean; serverMissing?(): void }
+  endpoint?: { tokenOfSession: SessionVariables; inEnvironment(cwd: string): boolean; serverMissing?(): void },
+  /** Die eine Programmsuche je Anbieter (cli-aufrufe/07); die Einstellung „Programm“ von Codex wählt dort. */
+  programs?: ProgramLookup
 ) {
   const sessionTokens = endpoint?.tokenOfSession
   const claudeSafeMode = () => settings().get('claudeSafeMode')
@@ -168,18 +172,19 @@ export function composeProviders(
     if (settings().get('preferredSessionKind') === 'native') return targets.chat
     return settings().get('defaultProvider') === 'gemini' ? targets.gemini : targets.background
   }
-  const preferences = createProviderPreferences(appData, fallback, () => providers.targets('all'), parts.resolveCodex)
+  const preferences = createProviderPreferences(appData, fallback, () => providers.targets('all'), codexOf(programs))
   const owners = parts.native.owners?.(appFiles)
-  const nativeProvider = own(parts.native.codex(appFiles, owners, environment, agentApis?.codex))
+  const locate: LocateProgram = async (provider) => programs?.locate(provider) ?? { reason: 'program-missing' }
+  const nativeProvider = own(parts.native.codex(appFiles, owners, environment, agentApis?.codex, locate))
   const providers: ProviderRegistry = appProviders(
     background,
     nativeProvider,
     status,
     preferences.active,
-    parts.directTerminal?.(preferences.codexTerminal),
+    parts.directTerminal?.(preferences.codexTerminal, locate),
     parts.native.claude &&
       own(parts.native.claude(owners, environment, sessionTokens, agentApis?.claude, claudeSafeMode, promptText)),
-    parts.accountQuotas?.(() => preferences.codexTerminal().file)
+    parts.accountQuotas?.(locate)
   )
   own(providers.quota)
   const agentProvider = backgroundProvider(providers, background.id)
@@ -208,6 +213,18 @@ export function composeProviders(
   }
 }
 
+/** Das Programm von Codex für die Einstellung „Programm“ (`providers.executable`); ohne Programmsuche keine. */
+function codexOf(programs: ProgramLookup | undefined): CodexProgram | undefined {
+  return (
+    programs && {
+      chosen: () => programs.chosen('codex'),
+      locate: () => programs.locate('codex'),
+      choose: (file) => programs.choose('codex', file),
+      reset: () => programs.reset('codex')
+    }
+  )
+}
+
 /** Verbindet die bisherige Claude-Prüfung mit der anbieteragnostischen Startprüfung (gemini-integration/02). */
 export function composeStartupStatus(parts: {
   platform: HostPlatform
@@ -215,14 +232,17 @@ export function composeStartupStatus(parts: {
   log: Logger
   providers: ProviderRegistry
   broadcast: Broadcast
+  /** Die eine Programmsuche (cli-aufrufe/07): Wo Claude liegt, prüft der erste Schritt. */
+  locate: LocateProgram
 }) {
-  const { platform, cli, log, providers, broadcast } = parts
+  const { platform, cli, log, providers, broadcast, locate } = parts
+  const check = { claudeInstallCommand: platform.claudeInstallCommand, locate: () => locate('claude') }
   const claudeReady = createClaudeReady()
   let claudeOk = false
   let anyProviderReady = false
   const updateReady = (): void => claudeReady.set(claudeOk || anyProviderReady)
   const claudeStatus = claudeStatusKeeper(
-    () => checkClaude(platform, cli, log),
+    () => checkClaude(check, cli, log),
     (status) => {
       claudeOk = status.state === 'ok'
       updateReady()
