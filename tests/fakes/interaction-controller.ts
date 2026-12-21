@@ -32,10 +32,28 @@ export interface FakeInteractionController extends InteractionController {
 const ownerKey = ({ environmentId, principal, sessionId }: InteractionCaller) =>
   JSON.stringify([environmentId, principal, sessionId])
 
-type AppToolRequest = Extract<
+/** Werkzeuge ohne eigene Fragen: Fähigkeiten und was in der App vor dem Controller läuft. */
+const STATELESS_TOOLS: ReadonlySet<string> = new Set([
+  'get_capabilities',
+  'list_templates',
+  'get_template',
+  'create_from_template',
+  'get_docs',
+  'define_component'
+])
+type StatelessRequest = Extract<
   InteractionRequest,
-  { tool: 'list_templates' | 'get_template' | 'create_from_template' | 'get_docs' | 'define_component' }
+  {
+    tool:
+      | 'get_capabilities'
+      | 'list_templates'
+      | 'get_template'
+      | 'create_from_template'
+      | 'get_docs'
+      | 'define_component'
+  }
 >
+const isStateless = (request: InteractionRequest): request is StatelessRequest => STATELESS_TOOLS.has(request.tool)
 
 function brandedId(text: string): InteractionId {
   const id = interactionIdFrom(text)
@@ -131,9 +149,8 @@ export function fakeInteractionController(): FakeInteractionController {
 
   async function call(caller: InteractionCaller, request: InteractionRequest, signal: AbortSignal) {
     fake.calls.push({ caller, request })
+    if (isStateless(request)) return statelessTool(request)
     switch (request.tool) {
-      case 'get_capabilities':
-        return { value: interactionCapabilities() }
       case 'create_interaction':
         return create(caller, request.input)
       case 'wait_for_response': {
@@ -148,14 +165,14 @@ export function fakeInteractionController(): FakeInteractionController {
       case 'update_interaction':
       case 'close_interaction':
         return byId(caller, request.input.interactionId)
-      default:
-        return appTool(request)
     }
   }
 
-  // Werkzeuge, die in der App vor dem Controller laufen; der Ersatz bestätigt nur den Weg über die Pipe.
-  function appTool(request: AppToolRequest) {
+  // Die Fähigkeiten und was in der App vor dem Controller läuft; der Ersatz bestätigt nur den Weg über die Pipe.
+  function statelessTool(request: StatelessRequest) {
     switch (request.tool) {
+      case 'get_capabilities':
+        return { value: interactionCapabilities() }
       // Der Katalog (Ticket 13).
       case 'list_templates':
         return { value: { templates: [] } }

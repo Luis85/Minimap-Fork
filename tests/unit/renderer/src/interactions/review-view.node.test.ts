@@ -169,9 +169,9 @@ describe('Sammelreview im Rahmen', () => {
 describe('Ein Wert der Blätter aus Ticket 44 als Wort', () => {
   it('nennt Gewichte, die gewählte Variante und die gezählten Entscheidungen', () => {
     const { weights, matrix: grid } = leaves
-    expect(reviewValueWord(weights, { effort: 2, safety: 4, value: 3 }, de)).toBe(words.agentWeights)
+    expect(reviewValueWord(weights, [], de)).toBe(words.agentWeights)
     expect(reviewValueWord(grid, 'pilot', de)).toBe('Pilot mit Testgruppe')
     expect(reviewValueWord(grid, 'fehlt', de)).toBe('')
-    expect(reviewValueWord(batchLeaf, undefined, de)).toBe(batchCountsWord(batchLeaf, undefined, de))
+    expect(reviewValueWord(batchLeaf, [], de)).toBe(batchCountsWord(batchLeaf, [], de))
   })
 })
