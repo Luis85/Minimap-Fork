@@ -2,10 +2,10 @@ import type { PrInspection, PullRequest } from '../../../shared/pull-requests'
 import type { HostPlatform } from '../../ports/host-platform'
 import type { PullRequestGit, PrWrite, PrReply } from '../../ports/pull-request-git'
 import { git, ready } from './publish-access'
-import { systemGh, type GitHubCall } from './publish-github'
+import type { GitHubClient } from '../../ports/github-client'
 import { compare, localMerge, paired, remote } from './pr-local'
 import { interact } from './pr-interact'
-import { loginOf, list, mergeRemote, online, publish } from './pr-remote'
+
 import type { GitCall } from './publish-status'
 
 async function guard<T>(work: () => Promise<PrReply<T>>): Promise<PrReply<T>> {
@@ -23,12 +23,12 @@ async function push(
   url: string,
   pr: PullRequest,
   action: PrWrite,
-  gh: GitHubCall
+  gh: GitHubClient
 ): Promise<PrReply<PullRequest>> {
   if (!(await ready(policy, env, true))) return { reason: 'forbidden' }
   if ((await run(env, ['remote', 'get-url', '--push', '--all', 'origin']))?.trim() !== url)
     return { reason: 'forbidden' }
-  if (!action.login || (await loginOf(gh)) !== action.login) return { reason: 'forbidden' }
+  if (!action.login || (await gh.login()) !== action.login) return { reason: 'forbidden' }
   const result = await run(env, [
     '-c',
     'credential.interactive=false',
@@ -51,10 +51,7 @@ async function push(
   return result === undefined ? { reason: 'unavailable' } : { value: pr }
 }
 
-export function createPullRequestGit(
-  platform: Pick<HostPlatform, 'runGit'>,
-  gh: GitHubCall = systemGh
-): PullRequestGit {
+export function createPullRequestGit(platform: Pick<HostPlatform, 'runGit'>, gh: GitHubClient): PullRequestGit {
   const run = git(platform)
   const policy = git(platform, true)
   async function inspect(env: string, pr: PullRequest): Promise<PrReply<PrInspection>> {
@@ -62,7 +59,7 @@ export function createPullRequestGit(
     if (!pr.github) return localAccount(gh, local)
     const origin = await remote(run, env)
     if (!origin) return local ?? { reason: 'unsupported' }
-    return online(gh, origin.repository, pr, local && 'value' in local ? local.value : undefined)
+    return gh.inspect(origin.repository, pr, local && 'value' in local ? local.value : undefined)
   }
   function blocked(pr: PullRequest) {
     return pr.closed || pr.merged
@@ -91,10 +88,10 @@ export function createPullRequestGit(
     const origin = await remote(run, env)
     if (!origin || origin.repository !== action.repository || origin.repository !== repository)
       return { reason: 'forbidden' }
-    if (action.kind === 'merge') return mergeRemote(gh, origin.repository, pr, action)
+    if (action.kind === 'merge') return gh.merge(origin.repository, pr, action)
     if (pr.github) return { reason: 'unsupported' }
     if (action.kind === 'push') return push(run, policy, env, origin.url, pr, action, gh)
-    return publish(gh, origin.repository, pr, action)
+    return gh.publish(origin.repository, pr, action)
   }
   return {
     interact: (env, pr, request) => guard(() => interact(run, gh, env, pr, request)),
@@ -102,7 +99,7 @@ export function createPullRequestGit(
     sync: (env) =>
       guard(async () => {
         const origin = await remote(run, env)
-        return origin ? list(gh, origin.repository) : { reason: 'unsupported' }
+        return origin ? gh.list(origin.repository) : { reason: 'unsupported' }
       }),
     run: (env, pr, action) => guard(() => write(env, pr, action))
   }
@@ -115,9 +112,9 @@ function inspectWrite({ head, base, dirty, commits }: PrInspection, action: PrWr
   return
 }
 
-async function localAccount(gh: GitHubCall, local?: PrReply<PrInspection>): Promise<PrReply<PrInspection>> {
+async function localAccount(gh: GitHubClient, local?: PrReply<PrInspection>): Promise<PrReply<PrInspection>> {
   if (!local) return { reason: 'invalid' }
   if ('reason' in local || !local.value.repository) return local
-  const login = await loginOf(gh)
+  const login = await gh.login()
   return login ? { value: { ...local.value, login } } : local
 }

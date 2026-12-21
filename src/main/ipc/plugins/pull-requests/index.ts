@@ -2,20 +2,31 @@ import { pullRequestsPlugin } from '../../../../shared/plugins/pull-requests'
 import { pullRequests } from '../../../../shared/contract/pull-requests'
 import type { WindowRegistry } from '../../../ports/window-registry'
 import type { Connection } from '../../../ports/connection'
-import { createPullRequests, type PrParts } from '../../../pull-requests'
+import type { Autopilot } from '../../../autopilot'
+import { createPullRequests, ensurePersonal, type PrParts } from '../../../pull-requests'
+import { packageTickets, type PackageSources } from '../../routes/package-sources'
 import { defineMainPlugin } from '../define'
 
-interface Parts extends PrParts {
-  registry: Pick<WindowRegistry, 'environmentOf'>
-}
+type Parts = PrParts &
+  PackageSources & {
+    autopilot: Pick<Autopilot, 'touch'>
+    registry: Pick<WindowRegistry, 'environmentOf'>
+  }
 
 export const pullRequestsMain = defineMainPlugin(pullRequestsPlugin, {
   routes(router, parts: Parts) {
-    const service = createPullRequests(parts)
+    const service = createPullRequests({
+      ...parts,
+      packageTickets: (root, target, id) => packageTickets(parts, root, target, id)
+    })
     const root = (sender: Connection) => parts.registry.environmentOf(sender)?.path
     const absent = { reason: 'unavailable' } as const
     return {
       pullRequests: router.area(pullRequests, {
+        personal: (_, sender) => {
+          const path = root(sender)
+          return path ? ensurePersonal(parts, path, service) : Promise.resolve(absent)
+        },
         list: (_, sender) => {
           const path = root(sender)
           return path ? service.list(path) : Promise.resolve(absent)
@@ -28,9 +39,12 @@ export const pullRequestsMain = defineMainPlugin(pullRequestsPlugin, {
           const path = root(sender)
           return path ? service.create(path, input) : Promise.resolve(absent)
         },
-        change: ({ revision, action }, sender) => {
+        change: async ({ revision, action }, sender) => {
           const path = root(sender)
-          return path ? service.change(path, revision, action) : Promise.resolve(absent)
+          if (!path) return absent
+          const outcome = await service.change(path, revision, action)
+          if ('value' in outcome && action.kind !== 'link-session') parts.autopilot.touch(path)
+          return outcome
         }
       })
     }

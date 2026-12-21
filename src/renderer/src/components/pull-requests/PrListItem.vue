@@ -6,6 +6,7 @@ import type { usePrRanking } from '../../composables/use-pr-ranking'
 import { usePullRequestsStore } from '../../stores/pull-requests'
 import { active, nameOf } from '../../pull-requests/list'
 import { useSidebarActions } from '../../composables/use-sidebar-actions'
+import PrSchedule from './PrSchedule.vue'
 import AppIcon from '../ui/AppIcon.vue'
 const props = defineProps<{
   pr: PullRequest
@@ -82,6 +83,7 @@ const status = computed(() => {
         {{ subtitle }}</button
       ><small v-else>{{ subtitle }}</small>
     </div>
+    <PrSchedule :pr="pr" compact />
     <div class="state">{{ stage }}<small>{{ status }}</small></div>
     <div v-if="expanded" class="pr-row controls" @keydown.esc="editing = undefined">
       <button class="button" :disabled="first" @click="move(pr, 0)">

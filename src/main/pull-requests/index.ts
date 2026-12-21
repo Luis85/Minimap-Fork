@@ -1,3 +1,4 @@
+import { copyTickets } from './package-tickets'
 import { localChange } from './notes'
 import type { AbsolutePath } from '../../shared/brands'
 import type { PrRemote } from '../../shared/pr-remote'
@@ -19,19 +20,33 @@ import type { WorkflowProfile } from '../ports/workflow-profile'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Git } from '../ports/git'
 import type { CheckoutLease } from '../ports/native-folders'
+import type { PersonalGit } from '../ports/personal-git'
 import type { PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
 import { checkouts, persist, scan, type Catalog } from './files'
 import { newRecord } from './records'
-import { joinIdentity, combine, loadState, remember, reorder, saveState, snapshot, type ProjectState } from './state'
+import {
+  pruneSelection,
+  joinIdentity,
+  combine,
+  loadState,
+  remember,
+  reorder,
+  saveState,
+  snapshot,
+  type ProjectState
+} from './state'
 
+export { ensurePersonal } from './personal'
+export { incrementReader, prTarget } from './automatic'
 export interface PrParts {
+  packageTickets?: (root: AbsolutePath, target: AbsolutePath, id: string) => Promise<Map<string, string> | undefined>
   git: Git
   files: EnvironmentFiles
   prProfile: PullRequestProfile
   workflows: WorkflowProfile
   workContexts: Pick<WorkContexts, 'projectId' | 'as' | 'assign' | 'assignments'>
-  ports: { pullRequestGit: PullRequestGit }
+  ports: { pullRequestGit: PullRequestGit; prPersonalGit?: PersonalGit }
 }
 interface Workspace {
   root: AbsolutePath
@@ -41,6 +56,16 @@ interface Workspace {
   view: PrSnapshot
 }
 
+function setSelection(state: ProjectState, p: PullRequest, paths: string[]): PrReason | undefined {
+  if (!p.local || !open(p) || !p.branch || !p.contextId) return 'unsupported'
+  if (paths.some((path) => !p.tickets.includes(path))) return 'invalid'
+  state.selections[p.id] = {
+    contextId: p.contextId,
+    branch: p.branch,
+    paths: [...new Set(paths)],
+    managed: [...p.tickets]
+  }
+}
 function open(p: PullRequest) {
   return !p.merged && !p.closed
 }
@@ -102,6 +127,7 @@ export function createPullRequests(parts: PrParts) {
       records.map((r) => r.item)
     )
     const view = snapshot(state, items, catalog.invalid, revision)
+    for (const item of items) if (catalog.conflicts.has(item.id)) delete item.scheduledTickets
     return { value: { root, project, state, catalog, view } }
   }
 
@@ -206,6 +232,11 @@ export function createPullRequests(parts: PrParts) {
     w.state.integrated.push(p.id)
     return
   }
+  async function copyEditedTickets(w: Workspace, p: PullRequest, action: Extract<PrAction, { kind: 'edit' }>) {
+    if (!p.local) return 'unsupported' as const
+    const path = p.branch ? w.catalog.branches.get(p.branch) : undefined
+    return copyTickets(parts, w.root, path, p, action.copyPackageTickets)
+  }
   async function edit(w: Workspace, p: PullRequest, action: PrAction): Promise<PrReason | undefined> {
     if (action.kind === 'assign' && action.contextId) {
       const target = await workContexts.as({ kind: 'user' }).read(w.root, action.contextId)
@@ -213,7 +244,10 @@ export function createPullRequests(parts: PrParts) {
     }
     if (!editable(p, action)) return localChange(p, action)
     if (!open(p)) return 'blocked'
-    if (!p.local && action.kind === 'edit') return 'unsupported'
+    if (action.kind === 'edit') {
+      const copy = await copyEditedTickets(w, p, action)
+      if (copy) return copy
+    }
     return saveRecord(w, p)
   }
   async function apply(w: Workspace, p: PullRequest, action: PrAction): Promise<PrReason | undefined> {
@@ -247,23 +281,26 @@ export function createPullRequests(parts: PrParts) {
     const order = w.view.favoriteOrder ?? []
     w.state.favoriteOrder = p.favorite ? [...order, p.id] : order.filter((id) => id !== p.id)
   }
+  async function syncRemote(w: Workspace) {
+    const result = await remote.sync(w.root)
+    if ('reason' in result) return result.reason
+    w.state.remote = result.value.items
+    w.state.login = result.value.login
+    w.state.syncedAt = Date.now()
+  }
+
   async function update(w: Workspace, action: PrAction): Promise<PrReason | undefined> {
     if (action.kind === 'favorite-order') return sortFavorites(w, action.ids)
     if (action.kind === 'rank') return priority(w, action.ids)
-    if (action.kind === 'sync') {
-      const result = await remote.sync(w.root)
-      if ('reason' in result) return result.reason
-      w.state.remote = result.value.items
-      w.state.login = result.value.login
-      w.state.syncedAt = Date.now()
-      return
-    }
+    if (action.kind === 'sync') return syncRemote(w)
     const p = w.view.items.find((item) => item.id === action.id)
     if (!p) return 'missing'
     if (w.catalog.conflicts.has(p.id)) return 'conflict'
+    if (action.kind === 'schedule') return setSelection(w.state, p, action.tickets)
     const failure = await apply(w, p, action)
     if (failure) return failure
     if (action.kind === 'favorite') markFavorite(w, p)
+    pruneSelection(w.state, p)
     remember(w.state, p)
   }
 
@@ -343,6 +380,8 @@ export function createPullRequests(parts: PrParts) {
     if (!('value' in assigned)) return { reason: 'conflict' }
     const item = newRecord('pr-' + key.slice(0, 20), input)
     item.worktree = path
+    const copy = await copyTickets(parts, w.root, path, item, input.copyPackageTickets)
+    if (copy) return { reason: copy }
     const stored = await persist(files, path, item)
     if ('value' in stored) {
       delete w.state.pending[key]

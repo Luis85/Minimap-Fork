@@ -76,7 +76,8 @@ export function newRecord(id: string, input: PrCreate): PullRequest {
 
 function ticketsIn(body: string) {
   const section = body.match(/^## Tickets\s*$\n([\s\S]*?)(?=^## |(?![\s\S]))/m)?.[1] ?? ''
-  return [...new Set(section.match(/\.scratch\/[\w.-]+\/issues\/[^\s`/]+\.md/g) ?? [])]
+  const paths = section.matchAll(/(?:^|[\s(`])([\w.\-/]+\/issues\/[^\s`/]+\.md)(?=[\s)`]|$)/gm)
+  return [...new Set(Array.from(paths, (match) => match[1]!))]
 }
 
 /** Nur der lokale Git-Bestand darf einen Pfad liefern. Die Datei enthält ausschließlich den Verweis. */

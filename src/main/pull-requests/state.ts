@@ -4,6 +4,18 @@ import type { PullRequestProfile } from '../ports/pull-request-profile'
 
 const localSchema = v.object({
   revision: v.number(),
+  selections: v.optional(
+    v.record(
+      v.string(),
+      v.object({
+        contextId: v.string(),
+        branch: v.string(),
+        paths: v.array(v.string()),
+        managed: v.optional(v.array(v.string()))
+      })
+    ),
+    {}
+  ),
   pending: v.optional(v.record(v.string(), v.string()), {}),
   integrated: v.optional(v.array(v.string()), []),
   syncedAt: v.nullable(v.number()),
@@ -34,6 +46,7 @@ export function loadState(profile: PullRequestProfile, project: string): Project
   if (stored === undefined)
     return {
       revision: 0,
+      selections: {},
       pending: {},
       integrated: [],
       order: [],
@@ -145,8 +158,26 @@ export function snapshot(state: ProjectState, items: PullRequest[], invalid: num
   const rank = new Map(state.order.map((id, i) => [id, i]))
   const position = (p: PullRequest) => (p.closed || p.merged ? Infinity : (rank.get(p.id) ?? rank.size))
   items.sort((a, b) => position(a) - position(b))
+  for (const item of items) {
+    const selection = state.selections[item.id]
+    if (selection) item.scheduledTickets = confirmedPaths(item, selection)
+  }
   const favorites = new Set(items.filter((p) => p.favorite).map((p) => p.id))
   const favoriteOrder = state.favoriteOrder.filter((id) => favorites.delete(id))
   favoriteOrder.push(...favorites)
   return { items, favoriteOrder, revision, invalid, syncedAt: state.syncedAt, login: state.login }
+}
+function confirmedPaths(item: PullRequest, selection: ProjectState['selections'][string]) {
+  if (item.closed || item.merged || item.branch !== selection.branch || item.contextId !== selection.contextId)
+    return []
+  const selected = new Set(selection.paths)
+  return item.tickets.filter((path) => selected.has(path))
+}
+
+export function pruneSelection(state: ProjectState, p: PullRequest) {
+  const selection = state.selections[p.id]
+  if (selection) {
+    selection.paths = confirmedPaths(p, selection)
+    selection.managed = [...p.tickets]
+  }
 }

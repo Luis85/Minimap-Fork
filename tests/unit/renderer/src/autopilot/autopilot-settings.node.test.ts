@@ -119,6 +119,15 @@ describe('Was der Entwurf holen würde („n ausgewählt · m in Bereit“)', ()
     expect(draftWaiting(all, board(tickets))?.count).toBe(0)
   })
 
+  it('berücksichtigt vorgemerkte PR-Tickets und die Einzelabwahl auch bei markiertem Feature', () => {
+    const path = '.scratch/kosten/issues/01-t.md'
+    const pr = { worktree: '/paket', tickets: [path], scheduledTickets: [path], blockers: [] }
+    const draft = { trigger: 'ready' }
+    expect(draftWaiting(draft, marked([]), [], [pr])?.count).toBe(1)
+    expect(draftWaiting(draft, marked(['kosten']), [], [{ ...pr, scheduledTickets: [] }])?.count).toBe(0)
+    expect(draftWaiting(draft, marked([]), [], [{ ...pr, blockers: ['#9'] }])?.count).toBe(0)
+  })
+
   it('ohne die Tickets, deren Start gerade läuft, wie der Wächter', () => {
     const starting = ['.scratch/kosten/issues/01-t.md']
     expect(draftWaiting({ trigger: 'ready' }, marked(['kosten']), starting)?.count).toBe(0)
