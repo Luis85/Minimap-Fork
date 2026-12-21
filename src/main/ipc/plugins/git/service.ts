@@ -173,7 +173,7 @@ export function createGit(parts: GitServiceParts) {
 export type GitInternals = ReturnType<typeof createGit>['internals']
 
 /** Die CLI prüft den Ordner vor dem Aufbau der Wächter und ihrer Abonnements. */
-export function gitStartChecks({ gitCli }: Pick<GitAdapters, 'gitCli'>, root: string) {
+export function createStartupChecks({ gitCli }: Pick<GitAdapters, 'gitCli'>, root: string) {
   return {
     mainFolder: () => mainFolder(gitCli, root),
     reachable: () => reachable(gitCli, root)

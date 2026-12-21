@@ -271,7 +271,13 @@ export function routeAll(
   })
   // Was die Kern-Erweiterungen aus dem Zusammenbau bekommen; fehlt eine, bleibt der Rest unberührt. Die Routen von
   // Git meldet die feste Erweiterung Git an (architecture/130).
-  const pluginParts = { ...parts, worktreeHolds, setupAllowed }
+  // Inbox und Worktrees brauchen nur Dateifakten. Index und Schreibzugänge
+  // bleiben bei der festen Git-Erweiterung.
+  const gitFiles: Pick<GitFiles, 'kind' | 'readText'> = {
+    kind: (path) => parts.gitFiles.kind(path),
+    readText: (path) => parts.gitFiles.readText(path)
+  }
+  const pluginParts = { ...parts, gitFiles, worktreeHolds, setupAllowed }
   // Der Katalog eigener Ereignisse der Erweiterungen: Senden und Nachlesen (erweiterungen/16).
   const extensionEvents = extensionEventsOf(parts, registry)
   // Vor dem Abschalten einer Kern-Erweiterung: Felder aller Fenster, dann ihre laufende Arbeit (erweiterungen/08).

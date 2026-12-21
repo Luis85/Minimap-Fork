@@ -1,5 +1,5 @@
 import { bindGit } from './git'
-import { createGit, gitStartChecks as checks } from './git/service'
+import { createGit, createStartupChecks } from './git/service'
 import type { GitAdapters } from '../../ports/git-adapters'
 
 /** Beim App-Start bindet Git seine privaten Adapter in den festen Haupt-Teil.
@@ -13,5 +13,5 @@ export type HeadlessGit = ReturnType<typeof assembleGit>['headless']
 
 /** Vor der ersten Beobachtung braucht der Autopilot nur diese beiden Prüfungen. */
 export function gitStartChecks(parts: Pick<GitAdapters, 'gitCli'>, root: string) {
-  return checks(parts, root)
+  return createStartupChecks(parts, root)
 }
