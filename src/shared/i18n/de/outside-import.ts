@@ -1,4 +1,8 @@
 export const outsideImport = {
+  resume: 'Fortsetzen',
+  undo: 'Rückgängig machen',
+  undoNote: 'Unveränderte Neuzugänge entfernen und gesicherte Originale wiederherstellen?',
+  unavailable: (n: number) => `Für ${n} Dateien fehlt die Sicherung.`,
   importHere: 'Hier importieren …',
   origin: 'Herkunft anzeigen',
   imported: 'Importiert',

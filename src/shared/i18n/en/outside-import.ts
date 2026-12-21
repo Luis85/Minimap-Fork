@@ -1,4 +1,8 @@
 export const outsideImport = {
+  resume: 'Resume',
+  undo: 'Undo',
+  undoNote: 'Remove unchanged additions and restore backed up originals?',
+  unavailable: (n: number) => `Missing backups for ${n} files.`,
   importHere: 'Import here…',
   origin: 'Show origin',
   imported: 'Imported',
