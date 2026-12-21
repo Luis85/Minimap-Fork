@@ -112,7 +112,7 @@ function endEntries(texts: RibbonTexts, state: RibbonState, actions: RibbonActio
     icon: 'imports',
     name: texts.imports,
     badge: state.alertImports ? '!' : undefined,
-    word: state.alertImports ? { text: texts.warning, tone: 'needs-you' } : undefined,
+    word: state.alertImports ? { text: texts.warning, tone: 'needs-you', spoken: true } : undefined,
     label: state.alertImports ? texts.areaLabel(texts.imports, texts.warning) : texts.imports,
     title: texts.imports,
     current: state.onImports ? 'page' : undefined,

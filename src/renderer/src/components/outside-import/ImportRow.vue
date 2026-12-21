@@ -22,18 +22,18 @@ const row = computed(() => store.rows[props.index]!)
     >
   </div>
   <div v-if="row.item.conflict !== 'none' && row.item.status === 'pending' && row.selected" class="resolution">
-    <select v-model="row.choice" :aria-label="t.conflicts[row.item.conflict]" @change="row.approved = false">
-      <option
-        v-for="(label, key) in t.choices"
-        :key="key"
-        :value="key"
-        :disabled="key === 'overwrite' && row.item.conflict === 'duplicate'"
-      >
+    <select
+      :disabled="store.scanning"
+      v-model="row.choice"
+      :aria-label="t.conflicts[row.item.conflict]"
+      @change="row.approved = false"
+    >
+      <option v-for="(label, key) in t.choices" :key="key" :value="key">
         {{ label }}
       </option>
     </select>
     <label v-if="localOverwrite(row)"
-      ><input v-model="row.approved" type="checkbox" data-confirm />{{ t.confirm }}</label
+      ><input :disabled="store.scanning" v-model="row.approved" type="checkbox" data-confirm />{{ t.confirm }}</label
     >
   </div>
 </template>

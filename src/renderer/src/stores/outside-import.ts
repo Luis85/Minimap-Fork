@@ -35,6 +35,7 @@ export const useImportStore = defineStore('outside-import', () => {
     reason.value = undefined
     const selection = await request(api.outsideImport.select({ kind, paths, id }))
     if (selection) {
+      scanId.value = ''
       history.value = false
       source.value = selection
       if (target !== undefined) options.value.target = target
@@ -47,7 +48,10 @@ export const useImportStore = defineStore('outside-import', () => {
   const scanning = ref(false)
   const partial = ref(false)
   let generation = 0
+  let debounce: ReturnType<typeof setTimeout> | undefined
   function clear() {
+    clearTimeout(debounce)
+    debounce = undefined
     generation++
     if (scanId.value) void request(api.outsideImport.control({ id: scanId.value, action: 'discard' }))
     scanId.value = ''
@@ -55,7 +59,17 @@ export const useImportStore = defineStore('outside-import', () => {
     partial.value = false
     scanning.value = false
   }
-  watch([options, source], clear, { deep: true, flush: 'sync' })
+  watch(source, clear, { flush: 'sync' })
+  watch(
+    options,
+    () => {
+      const active = !!scanId.value || scanning.value || !!debounce
+      clear()
+      if (active) debounce = setTimeout(() => void preview(), 350)
+    },
+    { deep: true, flush: 'sync' }
+  )
+  onScopeDispose(() => clearTimeout(debounce))
   async function preview() {
     if (!source.value || busy.value) return
     clear()
@@ -128,8 +142,12 @@ export const useImportStore = defineStore('outside-import', () => {
     if (busy.value) return
     busy.value = true
     reason.value = undefined
-    await request(api.outsideImport.control({ id, action }))
+    const ok = await request(api.outsideImport.control({ id, action }))
     await refresh()
+    if (ok && action === 'resume') {
+      clearTimeout(timer)
+      timer = setTimeout(() => void refresh(), 600)
+    }
     busy.value = false
   }
   const history = ref(false)
@@ -164,7 +182,14 @@ export const useImportStore = defineStore('outside-import', () => {
     reason.value = undefined
     if (await request(api.outsideImport.budget({ bytes }))) await refresh()
   }
+  const attention = computed(
+    () =>
+      !!reason.value ||
+      (!scanning.value && choices.value === undefined) ||
+      !!state.value?.runs.some((run) => run.status === 'interrupted' || run.status === 'partial')
+  )
   return {
+    attention,
     saveProfile,
     setBudget,
     history,
