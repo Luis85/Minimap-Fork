@@ -104,7 +104,7 @@ function writers(store: ImportStore) {
       }
       return store.state(env)
     },
-    start(env: AbsolutePath, run: ImportRun) {
+    enqueue(env: AbsolutePath, run: ImportRun) {
       const started = begin(env, run.id, run)
       return 'reason' in started ? started : { value: run.id }
     },
@@ -131,6 +131,10 @@ function writers(store: ImportStore) {
   }
 }
 
+function canPlan(scan: Scan, decisions: ImportDecision[]) {
+  return scan.done && !scan.reason && decisions.length > 0
+}
+
 function createSession(parts: ImportParts, jobs: ReturnType<typeof writers>, scope: WindowScope, env: AbsolutePath) {
   let selection: { token: string; sources: string[]; repeat?: string | undefined } | undefined
   let preview: Scan | undefined
@@ -142,11 +146,11 @@ function createSession(parts: ImportParts, jobs: ReturnType<typeof writers>, sco
   async function start({ id, decisions }: { id: string; decisions: ImportDecision[] }): Promise<ImportResult<string>> {
     const scan = preview
     if (!scan || scan.id !== id || !selection) return expired
-    if (!scan.done || scan.reason || !decisions.length) return { reason: 'invalid' }
+    if (!canPlan(scan, decisions)) return { reason: 'invalid' }
     const plan = await parts.files.plan(env, scan.items, decisions)
     if ('reason' in plan) return plan
     if (preview !== scan || !scope.alive) return expired
-    const result = jobs.start(env, {
+    const result = jobs.enqueue(env, {
       id: randomUUID(),
       started: Date.now(),
       sources: selection.sources,

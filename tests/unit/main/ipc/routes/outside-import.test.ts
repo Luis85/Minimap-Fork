@@ -81,6 +81,7 @@ it('erlaubt nur den zuletzt berechneten Plan und verbraucht ihn einmal', async (
     expect(session.page({ id, offset: 0 })).toMatchObject({ value: { items: [item], done: true } })
   )
   const request = { id, decisions: [{ index: 0, choice: 'ask' as const, confirmed: false }] }
+  expect(await session.start({ id, decisions: [] })).toEqual({ reason: 'invalid' })
   expect(await session.start(request)).toHaveProperty('value')
   expect(await session.start(request)).toEqual({ reason: 'expired' })
   expect(execute).toHaveBeenCalledTimes(1)
@@ -112,4 +113,18 @@ it('liest nur die bestätigte Liste aus Dialog, Zwischenablage oder Verlauf', as
   expect(await control('undo')).toEqual({ value: true })
   message.mockResolvedValue(1)
   expect(await control('resume')).toEqual({ value: true })
+})
+
+it('startet keinen Auftrag vor dem Ende der Vorschau oder nach einer neuen Freigabe', async () => {
+  const { session, execute } = setup()
+  const scan = session.scan({ ...session.grant(['/b']), options })
+  if ('reason' in scan) throw Error()
+  const id = scan.value
+  const request = { id, decisions: [{ index: 0, choice: 'ask' as const, confirmed: false }] }
+  expect(await session.start(request)).toEqual({ reason: 'invalid' })
+  await vi.waitFor(() => expect(session.page({ id, offset: 0 })).toMatchObject({ value: { done: true } }))
+  const pending = session.start(request)
+  session.grant(['/c'])
+  expect(await pending).toEqual({ reason: 'expired' })
+  expect(execute).not.toHaveBeenCalled()
 })
