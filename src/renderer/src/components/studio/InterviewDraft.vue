@@ -12,7 +12,7 @@ import './studio-dialog.css'
 const props = defineProps<{ talk: Interview; latest?: InterviewKey | undefined }>()
 const store = useInterviewsStore()
 const t = useMessages()
-const w = computed(() => t.value.studio.interview)
+const w = computed(() => t.value.studioAssistants.interview)
 const editor = ref<InterviewKey | 'suggestion'>()
 const title = computed(() => props.talk.values.title || w.value.field.title)
 const editorTitle = computed(() => {

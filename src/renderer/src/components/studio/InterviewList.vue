@@ -9,7 +9,7 @@ const env = useEnvironmentStore()
 const sidebar = useSidebarStore()
 const store = useInterviewsStore()
 const messages = useMessages()
-const w = computed(() => messages.value.studio.interview)
+const w = computed(() => messages.value.studioAssistants.interview)
 const items = computed(() => store.state.interviews)
 const activeFolder = computed(() => {
   const path = env.environment?.path

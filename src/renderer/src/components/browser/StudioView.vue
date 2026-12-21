@@ -123,7 +123,7 @@ useKeys({ 'studio-escape': () => !props.hidden && !interviews.visible && marking
               ideas.show()
             "
           >
-            {{ t.studio.ideas.heading }}
+            {{ t.studioAssistants.ideas.heading }}
           </button>
           <button type="button" class="button open-prototype" @click="showPrototypes()">
             {{ t.browser.empty.open }}

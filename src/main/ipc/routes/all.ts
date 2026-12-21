@@ -5,7 +5,7 @@ import type { NativeExtensions } from '../../ports/native-extensions'
  */
 import { pathPlatformFor } from '../../../shared/path-containment'
 import type { AppFiles, SystemHost } from '../../host'
-import type { BrowserStudio, ChatPreview } from '../../browser'
+import type { GuestTabs, ChatPreview } from '../../chat-preview'
 import type { CheckApprovals, StudioTool } from '../../studio'
 import type { ExplorerWatch, FileSearch, PreviewWatch, TextSearches } from '../../explorer'
 import type { ClaudeReady, ClaudeStatusKeeper, ProviderStatusKeeper } from '../../claude-check'
@@ -82,6 +82,7 @@ import { routeWorkflow, type WorkflowParts } from './workflow'
 import { routeWorkflowRuns, type RunActors } from './workflow-runs'
 import { routeWorkflows } from './workflows'
 import { createInterceptors } from '../../workflows'
+import { createSerially } from '../../../shared/util/serially'
 import { routeWorkflowImport, type ImportSources } from './workflow-import'
 import { setupPolicy } from './setup-policy'
 import { routeEvents } from './events'
@@ -208,7 +209,7 @@ export interface RouteDependencies extends ImportSources {
   /** Die Wächter des Autopilots je Ordner (always-on-agents/04). */
   autopilot: Autopilot
   /** Die Browser-Tabs des Studios (design-studio/09). */
-  browser: BrowserStudio
+  browser: GuestTabs
   /** Das Studio-Werkzeug `report_result` (design-studio/24) mit den Prüftab-Freigaben (design-studio/20). */
   studioTool: StudioTool & { checks: Pick<CheckApprovals, 'state' | 'approve' | 'revoke'> }
   /** Die Arbeitsstände je Projekt (M15, Ticket 49). */
@@ -295,6 +296,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
   const feed = parts.localEvents && { every: parts.localEvents.every, since }
   const runRoutes = routeWorkflowRuns(router, { ...parts, feed, interceptors })
+  // Bibliothek und Einrichtung schreiben Skill-Ordner in einer Warteschlange je Projekt.
+  const projectWrites = createSerially()
   return disposeAll(
     [
       plugins,
@@ -358,7 +361,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeResearchPool(router, appData, registry),
       routeSearch(router, files, registry, scopeOf, log, parts.searches, parts.texts),
       runRoutes,
-      routeWorkflows(router, files, registry),
+      routeWorkflows(router, files, registry, projectWrites),
       routeWorkflowImport(router, parts),
       routeWorkflow(router, {
         returnSources: {
@@ -396,7 +399,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         appFiles,
         registry,
         log,
-        setupAllowed: parts.policy?.setup
+        setupAllowed: parts.policy?.setup,
+        skillWrites: projectWrites
       }),
       routeSettings(router, parts.settings),
       routeMcpEndpoint(router, parts.mcpEndpoint),

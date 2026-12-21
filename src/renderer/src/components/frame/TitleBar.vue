@@ -185,8 +185,8 @@ if (!mac) {
         type="button"
         class="bar-button"
         data-ideate-global
-        :title="t.studio.interview.open"
-        :aria-label="t.studio.interview.open"
+        :title="t.studioAssistants.interview.open"
+        :aria-label="t.studioAssistants.interview.open"
         :inert="drawerOpen"
         @click="interviews.open()"
       >

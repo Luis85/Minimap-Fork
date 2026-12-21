@@ -11,7 +11,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useInterviewsStore } from '../../stores/interviews'
 const store = useInterviewsStore()
 const messages = useMessages()
-const w = computed(() => messages.value.studio.interview)
+const w = computed(() => messages.value.studioAssistants.interview)
 const actor = computed(() => store.actor)
 const settings = ref(false)
 function choose(a: InterviewActor) {

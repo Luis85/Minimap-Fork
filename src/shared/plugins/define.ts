@@ -108,6 +108,11 @@ type PluginRibbonArea<M, Page extends string> = {
    * das Ribbon auch die Sprache, in der der Name steht (`lang`, Q19).
    */
   titleKey?: string
+  /**
+   * Ein „+“ in seiner Kopfzeile (erweiterungen/30) mit diesem Namen: Es öffnet das Menü seiner Liste
+   * (`showAddMenu(opener)` und `addMenu` der Liste aus `sidebarLists`). Ohne Angabe hat die Kopfzeile keine Aktion.
+   */
+  add?: { title(m: M): string }
 } & (
   | {
       /** Hat eine Übersichtsseite: `page`, eine Seite der Erweiterung; zeigt der Hauptbereich sie, folgt der Bereich. */

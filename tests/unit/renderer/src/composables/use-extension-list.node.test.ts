@@ -153,3 +153,29 @@ describe('useExtensionList: Abschalten nach den Rückfragen aller Fenster (erwei
     expect(api.settings.set).toHaveBeenLastCalledWith({ key: 'pluginSwitches', value: { probe: 'on' } })
   })
 })
+
+describe('useExtensionList: zwei Nutzer-Erweiterungen mit derselben Endung (erweiterungen/24)', () => {
+  const counting = (id: string) => ({
+    id,
+    name: id,
+    version: '1.0.0',
+    minAppVersion: '0.1.0',
+    renderer: 'dist/renderer.js',
+    contributes: { paneKinds: { zaehlung: { files: ['.count'] } } },
+    messages: { en: {} }
+  })
+
+  it('die aus dem Ordner bleibt an und nennt die Endung, die die aus den Nutzerdaten schon zeigt', async () => {
+    api.answer(contract.userExtensions.list, () => [
+      { id: 'erste', place: 'user', state: { kind: 'ready' }, manifest: counting('erste') },
+      { id: 'zweite', place: 'folder', state: { kind: 'ready' }, manifest: counting('zweite') }
+    ])
+    api.answer(contract.extensionApi.settings, () => ({ app: {}, folder: {} }))
+    const list = useExtensionList()
+    await vi.waitFor(() => expect(list.entries.value.some(({ id }) => id === 'zweite')).toBe(true))
+    const entry = (id: string) => list.entries.value.find((one) => one.id === id)
+    expect(entry('zweite')).toMatchObject({ state: { kind: 'on' }, endingsTaken: ['.count'] })
+    expect(entry('erste')?.state.kind).toBe('on')
+    expect(entry('erste')).not.toHaveProperty('endingsTaken')
+  })
+})

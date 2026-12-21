@@ -14,8 +14,8 @@ const pool = useResearchPoolStore()
 const store = usePersonasStore()
 const env = useEnvironmentStore()
 const t = useMessages()
-const words = computed(() => t.value.studio.personas)
-const common = computed(() => t.value.studio.pool)
+const words = computed(() => t.value.studioAssistants.personas)
+const common = computed(() => t.value.studioAssistants.pool)
 const unavailable = computed(() => pool.pending || store.pending || !!pool.error)
 const noteCount = computed(() => {
   const id = store.selected?.profile.id

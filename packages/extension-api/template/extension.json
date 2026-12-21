@@ -19,6 +19,11 @@
         "title": "overview"
       }
     },
+    "paneKinds": {
+      "zaehlung": {
+        "files": [".count"]
+      }
+    },
     "status": {
       "words": ["counted"]
     },
@@ -50,6 +55,7 @@
       "count": "Count tickets",
       "overview": "Ticket counter",
       "openOnly": "Open tickets only",
+      "countUnreadable": "This count file cannot be shown; this is its source.",
       "counted": "counted",
       "tickets": "Tickets",
       "section": "Counts tickets of the open folder."
@@ -58,6 +64,7 @@
       "count": "Tickets zählen",
       "overview": "Ticket-Zähler",
       "openOnly": "Nur offene Tickets",
+      "countUnreadable": "Diese Zähldatei lässt sich nicht zeigen; hier ihr Quelltext.",
       "counted": "gezählt",
       "tickets": "Tickets",
       "section": "Zählt die Tickets des offenen Ordners."

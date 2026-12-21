@@ -15,7 +15,7 @@ import type { ClaudeCli } from '../ports/claude-cli'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { Logger } from '../ports/logger'
 import type { StudioToolHost } from '../ports/studio-tool'
-import type { BrowserStudio } from '../browser'
+import type { GuestTabs } from '../chat-preview'
 import type { ConnectionScope } from '../page/connection-scope'
 import type { Connection } from '../ports/connection'
 import { createCheckApprovals, createStudioTool, type CheckApprovals, type StudioTool } from '../studio'
@@ -27,7 +27,7 @@ interface StudioToolSources {
   platform: { id: string }
   cli: Pick<ClaudeCli, 'listAgents'>
   log: Pick<Logger, 'error'>
-  browser: Pick<BrowserStudio, 'checkTab' | 'runCheck' | 'onHostEvent'>
+  browser: Pick<GuestTabs, 'checkTab' | 'runCheck' | 'onHostEvent'>
   scopeOf(page: Pick<Connection, 'id' | 'isClosed'>): ConnectionScope
 }
 

@@ -1,8 +1,8 @@
 /**
  * Die Naht für Teile von Nutzer-Erweiterungen im Store `plugin-slots` (erweiterungen/25, 26): Aus dem Manifest
- * (`manifestToPlugin`) entsteht je Erweiterung ein Teil in derselben Form wie beim Kern. Bis jetzt trägt er nur
- * Fähigkeiten (`capabilities` des Manifests); Beiträge zu den Behältern folgen mit erweiterungen/24, 28, 29 über
- * dieselbe Naht.
+ * (`manifestToPlugin`) entsteht je Erweiterung ein Teil in derselben Form wie beim Kern. Er trägt Fähigkeiten
+ * (`capabilities` des Manifests) und Inhaltsarten der Felder (`paneKinds`, erweiterungen/24, `./user-pane-kinds.ts`);
+ * weitere Beiträge zu den Behältern folgen mit erweiterungen/28, 29 über dieselbe Naht.
  *
  * Eine Fähigkeit steht da, bevor das Bündel lädt: als Stellvertreter, der beim ersten Gebrauch lädt (`load`) und jede
  * Antwort mit den Schemas der Fähigkeit prüft (`checkedImpl`). Antwort vor dem Laden ist dieselbe allgemeine Regel wie
@@ -26,6 +26,7 @@ import { nameIn } from '../../../shared/plugins/define'
 import type { UserPlugin } from '../../../shared/plugins/manifest-to-plugin'
 import { mergeSlots, type PluginPart, type PluginSlots } from '../frame/plugin-slots'
 import type { PluginAreaCount } from '../frame/ribbon-counts'
+import { userPaneKinds, type PaneKindHost } from './user-pane-kinds'
 
 /**
  * Lädt die Umsetzung der Fähigkeit `name` aus dem Bündel von `id`: so, wie das Bündel sie gibt, oder keine (lädt
@@ -118,8 +119,9 @@ function containersOf(plugin: UserPlugin, containers: UserContainers, settingsSe
 }
 
 /**
- * Der Teil einer Nutzer-Erweiterung: ihre Beiträge zu den Behältern (`containers`, erweiterungen/29) und je
- * angebotener Renderer-Fähigkeit ihr Stellvertreter. `settingsSection`: das Flag aus dem Manifest.
+ * Der Teil einer Nutzer-Erweiterung: ihre Beiträge zu den Behältern (`containers`, erweiterungen/29), je angebotener
+ * Renderer-Fähigkeit ihr Stellvertreter und je Inhaltsart ihre Ansicht (mit `paneKinds`, erweiterungen/24).
+ * `settingsSection`: das Flag aus dem Manifest.
  */
 export const userSlotOf = (
   plugin: UserPlugin,
@@ -129,11 +131,15 @@ export const userSlotOf = (
     reactivity: StandInReactivity
     invalid: (id: string, name: string) => void
     containers: UserContainers
+    paneKinds?: PaneKindHost
   },
   settingsSection = false
 ): PluginPart => ({
   id: plugin.id,
-  slots: containersOf(plugin, using.containers, settingsSection),
+  slots: {
+    ...containersOf(plugin, using.containers, settingsSection),
+    paneKinds: using.paneKinds ? userPaneKinds(plugin, using.paneKinds) : []
+  },
   capabilities: Object.fromEntries(
     rendererNames(plugin).map((name) => [
       name,

@@ -60,24 +60,31 @@ export function createInboxEvents(scope: Pick<PluginScope<typeof inboxPlugin>, '
     return ownerOpens(message) && workflowChats.has(message.threadId) ? 'workflow' : 'human'
   }
 
+  /** Ob die Nachricht jetzt zu melden ist: neu, nicht gemeldet und nicht mehr auf eine Zustellung wartend. */
+  function due(message: InboxMessage, reported: Reported): boolean {
+    if (!message.isNew || message.archivedHistory || reported.received.has(message.id)) return false
+    // Wartet, bis die laufende Zustellung ihr Gespräch kennt.
+    return !(delivering > 0 && ownerOpens(message) && !workflowChats.has(message.threadId))
+  }
+
+  /** Meldet die Nachricht und, beantwortet sie eine Frage, einmal die Antwort. */
+  function report(root: AbsolutePath, reported: Reported, message: InboxMessage, byId: Map<string, InboxMessage>) {
+    reported.received.add(message.id)
+    const id = message.id as MessageId
+    scope.publish('inbox.message-received', { environment: root, message: id, from: senderOf(message) })
+    const question = questionOf(message, byId)
+    if (!question || reported.answered.has(question.id)) return
+    reported.answered.add(question.id)
+    scope.publish('inbox.message-answered', { environment: root, message: question.id as MessageId })
+  }
+
   function receive(root: AbsolutePath, snapshot: InboxSnapshot): void {
     latest.set(root, snapshot)
     const reported = roots.get(root) ?? { received: new Set<string>(), answered: new Set<string>() }
     roots.set(root, reported)
     for (const thread of snapshot.threads) {
       const byId = new Map(thread.messages.map((message) => [message.id, message]))
-      for (const message of thread.messages) {
-        if (!message.isNew || message.archivedHistory || reported.received.has(message.id)) continue
-        // Wartet, bis die laufende Zustellung ihr Gespräch kennt.
-        if (delivering > 0 && ownerOpens(message) && !workflowChats.has(message.threadId)) continue
-        reported.received.add(message.id)
-        const id = message.id as MessageId
-        scope.publish('inbox.message-received', { environment: root, message: id, from: senderOf(message) })
-        const question = questionOf(message, byId)
-        if (!question || reported.answered.has(question.id)) continue
-        reported.answered.add(question.id)
-        scope.publish('inbox.message-answered', { environment: root, message: question.id as MessageId })
-      }
+      for (const message of thread.messages) if (due(message, reported)) report(root, reported, message, byId)
     }
   }
 

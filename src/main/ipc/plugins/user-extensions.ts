@@ -67,6 +67,8 @@ interface Options {
   appVersion: string
   /** Die IDs der Kern-Erweiterungen. */
   reserved: readonly string[]
+  /** Die Endungen, die Nutzer nicht als Inhaltsart belegen (erweiterungen/24); ohne keine. */
+  reservedFiles?: readonly string[]
   /** Wo das Vertrauen je Ordner steht (erweiterungen/11). */
   data: Pick<AppData, 'read' | 'setKey'>
   /** Abgesicherter Start (Q23, erweiterungen/12): nichts von Nutzern läuft. */
@@ -133,7 +135,8 @@ export interface UserExtensions {
 const NEVER_EXEMPT = (): boolean => false
 
 export function createUserExtensions(options: Options): UserExtensions {
-  const { files, userFolder, appVersion, reserved, data, safeMode = false, exempt: covers = NEVER_EXEMPT } = options
+  const { files, userFolder, appVersion, reserved, reservedFiles = [], data } = options
+  const { safeMode = false, exempt: covers = NEVER_EXEMPT } = options
   const trust = createExtensionTrust({ files, data })
   /** Die bereiten Erweiterungen der letzten Lesung aus den Nutzerdaten, je `id`. */
   let ready = new Map<string, UserExtension>()
@@ -331,7 +334,11 @@ export function createUserExtensions(options: Options): UserExtensions {
       scan(userFolder, ROOT_ENTRY, 'user'),
       environment ? scan(environment, IN_FOLDER, 'folder') : []
     ])
-    return resolveExtensions([...user, ...folder], { reserved: [...reserved, SHARED_HOST], appVersion })
+    return resolveExtensions([...user, ...folder], {
+      reserved: [...reserved, SHARED_HOST],
+      reservedFiles,
+      appVersion
+    })
   }
 }
 

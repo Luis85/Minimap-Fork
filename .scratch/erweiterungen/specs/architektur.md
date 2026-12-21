@@ -99,8 +99,9 @@ Schwierig, in dieser Reihenfolge: die Kopplung in `compose.ts`, die Inhaltsarten
 |---|---|
 | Befehl (Menü, Kürzel, CLI) | Titel de/en; stabile, namensräumige ID; Nutzer-Erweiterungen mit `menu`, `keys`, `overview` im Manifest, Kürzel: Kern zuerst, dann die frühere (erweiterungen/28) |
 | Hauptseite | eigene Vue-Komponente; Rahmen übernimmt Fokus, Esc, Verlauf |
-| Seitenleisten-Reiter | Reihenfolge legt der Host fest; Nutzer-Erweiterungen mit `contributes.ribbonAreas` (Bereich `<id>.<bereich>`, Liste `sidebarLists`, Zähler `ribbonCount` erst nach dem Laden, erweiterungen/29) |
-| Inhaltsart eines Felds | Ansage und Speicherschlüssel erklärt (nach dem Umbau der Inhaltsarten) |
+| Seitenleisten-Reiter | Reihenfolge legt der Host fest; Nutzer-Erweiterungen mit `contributes.ribbonAreas` (Bereich `<id>.<bereich>`, Liste `sidebarLists`, Zähler `ribbonCount` erst nach dem Laden, erweiterungen/29); ein „+“ in der Kopfzeile mit `ribbonAreas.<bereich>.add` öffnet das Menü der Liste (erweiterungen/30) |
+| Rechte Seitenleiste einer Seite (`pageAside`) | je eigene Seite eine Komponente; steht statt der Vorgabe des Rahmens, solange die Seite gezeigt wird und die Erweiterung läuft (erweiterungen/30) |
+| Inhaltsart eines Felds | Endungen im Manifest, Ansicht im Bündel (`paneKinds`), lädt beim ersten Öffnen; Endungen des Kerns reserviert; bei zwei Nutzer-Erweiterungen die frühere (erweiterungen/24). Offen: Ansage und Speicherschlüssel erklärt (nach dem Umbau der Inhaltsarten) |
 | Statuseintrag | ein Wort aus dem Katalog je Erweiterung, ohne eigene Farbe; für Nutzer-Erweiterungen aus `contributes.status.words` über `status.set` (erweiterungen/28). Bewusste Teilung: das Wort geht über den Store (`user-extension-status`, auch vom Haupt-Teil), nicht über den Behälter `statusItems`, der Komponenten des Kerns trägt |
 | Einstellungen | Schema, eigener Abschnitt in der Einstellungsliste (Behälter `settingsSections`, für Nutzer mit `contributes.settingsSection`, lädt beim Aufklappen, erweiterungen/29) |
 | Benachrichtigung, Ton, Fokus holen | gibt es nicht |

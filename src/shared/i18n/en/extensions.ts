@@ -43,6 +43,7 @@ export const extensions: ExtensionMessages = {
   keyTaken: (keys: string) => `shortcut ${keys} taken`,
   statusWordLabel: (name: string) => `Extension ${name}`,
   panesClosed: (name: string) => `${name} is off: panes closed`,
+  endingsTaken: (endings: string) => `${endings} taken`,
   developer: {
     folder: 'Development folder',
     choose: 'Choose…',

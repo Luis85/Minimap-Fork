@@ -9,7 +9,7 @@ import type { AppData } from '../../ports/app-data'
 import type { Disposable } from '../../ports/disposable'
 import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
-import { accessResearchPool } from '../../studio'
+import { accessResearchPool } from '../../studio-assistants'
 import type { AppRouter } from '../sender'
 
 export function routeResearchPool(

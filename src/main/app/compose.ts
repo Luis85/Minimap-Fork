@@ -46,6 +46,7 @@ import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { messageFailedNotice } from '../page/window-notice'
 import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
+import { createGuests } from './guest-parts'
 import { createAppStudio } from './studio-parts'
 import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
@@ -94,8 +95,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { log, requests } = processLog(appFiles.logFolder(), parts.env, { ...appFiles.info(), platform: platform.id })
   failure.log = log
   // Die eine Liste der Ressourcen: Abbau und Beenden entstehen daraus (architecture/89).
-  const lifecycle = createLifecycle(log)
-  failure.lifecycle = lifecycle
+  const lifecycle = (failure.lifecycle = createLifecycle(log))
   const { own } = lifecycle
   /** Die Ereignisse der Hülle, so angemeldet, dass der Abbau sie wieder abmeldet. */
   const on = <E extends keyof AppShellEvents>(event: E, listener: AppShellEvents[E]): void =>
@@ -110,7 +110,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
     events
   }))
   // Minimaps eigene Werkzeuge für Ollama entstehen weiter unten; erst ein Lauf fragt sie (ollama-integration/10).
-  const localTools = () => ({ extensions: hosted.inProcess, studio: studioTool.inProcess })
+  const localTools = () => ({ extensions: hosted.inProcess, studio: studio.studioTool.inProcess })
   const loggedParts = logged(log, mcpEndpoint.environment, appFiles, () => settings, localTools)
   const { dialog, shell: systemShell, clipboard } = loggedParts
   failure.report = (reason) =>
@@ -138,8 +138,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   const { events, ownEvents, liveEvents, localEvents } = createEvents(scopeOf, log.error, eventJournal)
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
   const later = () => ({ sessions, registry })
-  const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)
-  const { browser, studioTool, guests } = studio
+  // Die Gäste gehören dem Kern (erweiterungen/30): Die Chat-Vorschau läuft ohne Studio, das Studio meldet sich an.
+  const guests = own(createGuests({ parts, watcher, log, appData, scopeOf }))
+  const studio = createAppStudio({ own, parts, appFiles, files, log, appData, scopeOf, platform, cli, guests }, later)
   // Die Terminals und der Zugang zu den Sessions: ein Zustand für alle Fenster (sessions/48).
   const terminals = createTerminals({
     ownership,
@@ -249,7 +250,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
       onFocus: (listener) => shell.on('browser-window-focus', listener),
       log
     },
-    { files, dialog, scopeOf, wake: studioTool.wake, directTerminalOf: session.directTerminalOf }
+    { files, dialog, scopeOf, wake: studio.studioTool.wake, directTerminalOf: session.directTerminalOf }
   )
   own(sessions)
   const chat = registeredChat(providers, nativeProvider.id, policy.allows)
@@ -406,9 +407,9 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   own(scopes.track(shell))
   // Kein Weg weg von der App, kein neues Fenster, kein `webview`: für jede Seite an einer Stelle (security/07).
   // Gäste des Studios sind ausgenommen: Ihre Quellpolicy setzt der Browser-Host (S9).
-  own(guardEveryPage(shell, browser.isGuest))
+  own(guardEveryPage(shell, guests.studio.isGuest))
   // Die Rahmen der HTML-Vorschau kommen nur zu einem gültigen Ticket; ein Link wird zur Anfrage (html-vorschau 4.3).
-  own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: browser.isGuest }))
+  own(guardPreviewFrames(shell, { tickets: previewTickets, log, isGuest: guests.studio.isGuest }))
   // Beim Beenden: Terminals trennen, währenddessen die Aufzeichnung speichern,
   // dann höchstens `quitWaitMs` auf die Terminals warten.
   const meanwhile = [{ name: 'diagnostics.stop', shutdown: diagnostics.finishDiagnostics }]

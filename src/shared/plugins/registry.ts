@@ -83,6 +83,8 @@ export interface PluginAreaInfo {
   /** Seine Übersichtsseite, eine Seite der Erweiterung, mit ihrem Namen im Register (`nameIn`). */
   page?: string | undefined
   focus: boolean
+  /** Das „+“ seiner Kopfzeile mit seinem Namen (erweiterungen/30); ohne keines. */
+  add?: { title(m: CatalogPart): string } | undefined
   /** Die `id` der Erweiterung, zu der er gehört: Läuft sie nicht, zeigt das Ribbon ihn nicht (erweiterungen/08). */
   plugin: string
   /**
@@ -274,6 +276,7 @@ function areaInfo(plugin: Plugin, id: string, area: NonNullable<Plugin['ribbonAr
     overview: area.overview,
     page: area.page === undefined ? undefined : nameIn(plugin, area.page),
     focus: area.focus === true,
+    ...(area.add && { add: area.add }),
     ...(plugin.origin === 'user' && titleKey !== undefined && { user: { messages: plugin.messages, titleKey } })
   }
 }
@@ -286,7 +289,8 @@ interface PaneKindRef {
 
 /**
  * Welche Erweiterung der Liste eine Datei in ihrer eigenen Ansicht zeigt (`paneKinds`, an der Endung, ohne
- * Groß- und Kleinschreibung); keine: `undefined`, das Feld zeigt sie als Text. Die erste gewinnt.
+ * Groß- und Kleinschreibung); keine: `undefined`, das Feld zeigt sie als Text. Die erste gewinnt; wer fragt, welche
+ * Ansicht gilt, gibt die laufenden in der Folge des Registers (erweiterungen/24: die frühere unter den laufenden).
  */
 export function paneKindOf(list: readonly Plugin[], name: string): PaneKindRef | undefined {
   const lower = name.toLowerCase()
@@ -294,6 +298,26 @@ export function paneKindOf(list: readonly Plugin[], name: string): PaneKindRef |
     for (const [kind, { files }] of Object.entries(plugin.paneKinds ?? {}))
       if (files.some((ending) => lower.endsWith(ending))) return { plugin: plugin.id, kind: nameIn(plugin, kind) }
   return undefined
+}
+
+/** Alle Endungen der Inhaltsarten der Liste (erweiterungen/24: die des Kerns sind für Nutzer reserviert). */
+export const paneKindFiles = (list: readonly Plugin[]): string[] =>
+  list.flatMap((plugin) => Object.values(plugin.paneKinds ?? {}).flatMap(({ files }) => files))
+
+/**
+ * Je Erweiterung die Endungen ihrer Inhaltsarten, die eine frühere der Liste schon belegt (erweiterungen/24); nur
+ * Erweiterungen mit einem Konflikt stehen darin. Die Liste in der Folge des Registers, nur die laufenden.
+ */
+export function paneKindConflicts(list: readonly Plugin[]): ReadonlyMap<string, readonly string[]> {
+  const taken = new Set<string>()
+  const conflicts = new Map<string, readonly string[]>()
+  for (const plugin of list) {
+    const own = [...new Set(paneKindFiles([plugin]))]
+    const clashing = own.filter((ending) => taken.has(ending))
+    if (clashing.length) conflicts.set(plugin.id, clashing)
+    for (const ending of own) taken.add(ending)
+  }
+  return conflicts
 }
 
 /** Die Symbole der Befehle in der Suche der App, auch von `go-<bereich>` der Ribbon-Bereiche (`searchIcon`). */

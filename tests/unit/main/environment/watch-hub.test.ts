@@ -2,13 +2,14 @@
  * Der Verteiler (architecture/137) mit dem zählenden Ersatz des Wächters: ein Wächter des Adapters je Wurzel, jeder
  * Verbraucher bekommt genau die Pfade seiner Regel, `rescan` und `error` bekommen alle.
  */
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { createWatchHubs } from '@src/main/environment'
 import type { WatchEvent, WatchRule } from '@src/main/ports/file-watcher'
 import { fakeFileWatcher, type FakeFileWatcher } from '@tests/fakes/file-watcher'
 
-const env = join('/', 'env')
+// Aufgelöst wie in der App: unter Windows mit Laufwerk (`D:\env`), sonst `/env`.
+const env = resolve('/', 'env')
 const at = (...parts: string[]): string => join(env, ...parts)
 
 /** Bis alle Mikroaufgaben (Auflösen der Pfade, `ready`) gelaufen sind. */
@@ -234,7 +235,7 @@ describe('createWatchHubs', () => {
   })
 
   it('führt der Weg durch einen Verweis oder folgt er Verweisen, behält er die eigene Wurzel', async () => {
-    const { watcher, hubs, watch } = setup({ [at('linked')]: join('/', 'elsewhere') })
+    const { watcher, hubs, watch } = setup({ [at('linked')]: resolve('/', 'elsewhere') })
     hubs.anchor(env)
     watch(env, { depth: 7 })
     watch(at('linked'), { depth: 0 })

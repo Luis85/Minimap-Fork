@@ -5,6 +5,8 @@
  */
 import { EXTENSION_SCHEME } from '../../shared/extension-api/hosting'
 import { corePlugins } from '../../shared/plugins'
+import { paneKindFiles } from '../../shared/plugins/registry'
+import { BUILT_IN_VIEW_FILES } from '../../shared/explorer'
 import { createPreviewTickets, handlePreviewScheme } from '../explorer'
 import type { AppFiles } from '../host'
 import type { AppParts } from './app-parts'
@@ -39,6 +41,7 @@ export function schemeParts(
       userFolder,
       appVersion: appFiles.info().version,
       reserved: corePlugins.map(({ id }) => id),
+      reservedFiles: [...paneKindFiles(corePlugins), ...BUILT_IN_VIEW_FILES],
       data: appData,
       // Abgesicherter Start (erweiterungen/12, Q23): von Nutzern läuft nichts.
       safeMode: parts.extensionHost?.safeMode ?? false,

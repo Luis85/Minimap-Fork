@@ -9,7 +9,7 @@ const emit = defineEmits<{ preview: [open: boolean] }>()
 const ideas = useStudioIdeasStore()
 const pool = useResearchPoolStore()
 const t = useMessages()
-const w = computed(() => t.value.studio.insight)
+const w = computed(() => t.value.studioAssistants.insight)
 const preview = shallowRef<typeof ideas.feedbackTarget>()
 const busy = ref(false)
 const failed = ref(false)
@@ -31,7 +31,7 @@ async function accept() {
 </script>
 <template>
   <section v-if="preview" data-transfer-preview>
-    <strong>{{ preview.idea }} · {{ t.studio.ideas.version(preview.number) }}</strong>
+    <strong>{{ preview.idea }} · {{ t.studioAssistants.ideas.version(preview.number) }}</strong>
     <p>{{ text }}</p>
     <small v-if="quote">{{ w.disclosure }}</small>
     <p role="alert" v-if="failed">{{ quote ? w.quoteError : w.error }}</p>

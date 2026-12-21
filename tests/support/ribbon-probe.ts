@@ -1,14 +1,15 @@
 /**
  * Eine Probe-Erweiterung mit Ribbon-Bereich (erweiterungen/18), nur in Tests: Bereich `probe` vor Workflows, mit
- * Übersichtsseite `probe-page`, Fokus in die Liste und Namen aus dem eigenen Katalog. Tests setzen sie mit
+ * Übersichtsseite `probe-page`, Fokus in die Liste, „+“ in der Kopfzeile (erweiterungen/30) und Namen aus dem
+ * eigenen Katalog. Tests setzen sie mit
  * `vi.mock('@src/shared/plugins', …)` in die Liste und zeigen so, dass sie ankommt und ohne fremde Datei unter
  * `src/` wieder geht.
  */
 import { definePlugin } from '@src/shared/plugins/define'
 
 const messages = {
-  de: { probe: { area: 'Probe' } },
-  en: { probe: { area: 'Probe area' } }
+  de: { probe: { area: 'Probe', add: 'Probe hinzufügen' } },
+  en: { probe: { area: 'Probe area', add: 'Add probe' } }
 }
 
 /** Seite und Ribbon-Bereich der Probe; Nutzer-Proben bringen ihre aus dem Manifest (`mit-ribbon.json`). */
@@ -21,7 +22,9 @@ const ribbonParts = {
       overview: true,
       page: 'probe-page',
       focus: true,
-      before: 'workflows'
+      before: 'workflows',
+      // Das „+“ der Kopfzeile (erweiterungen/30): Es öffnet das Menü der Liste.
+      add: { title: (m: (typeof messages)['de']) => m.probe.add }
     }
   }
 } as const

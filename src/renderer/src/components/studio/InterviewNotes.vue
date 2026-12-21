@@ -7,7 +7,7 @@ import { useMessages } from '../../composables/use-i18n'
 import { useInterviewsStore } from '../../stores/interviews'
 const store = useInterviewsStore()
 const messages = useMessages()
-const w = computed(() => messages.value.studio.interview)
+const w = computed(() => messages.value.studioAssistants.interview)
 const props = defineProps<{ talk: Interview; field: InterviewKey; showNotes: boolean }>()
 const emit = defineEmits<{ hide: [note: InterviewNote]; edit: [] }>()
 const notes = computed(() =>

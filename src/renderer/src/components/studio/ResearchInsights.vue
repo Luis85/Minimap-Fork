@@ -7,7 +7,7 @@ import FeedbackTransfer from './FeedbackTransfer.vue'
 
 const pool = useResearchPoolStore()
 const t = useMessages()
-const w = computed(() => t.value.studio.insight)
+const w = computed(() => t.value.studioAssistants.insight)
 const active = shallowRef<ResearchInsight>()
 const writing = ref(false)
 const sourceIds = ref<string[]>([])

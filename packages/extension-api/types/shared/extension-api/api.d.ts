@@ -358,6 +358,22 @@ export interface UserAreaCount {
     readonly count?: number;
     readonly word?: string;
 }
+/**
+ * Wie die Ansicht einer Inhaltsart ihre Datei sieht (erweiterungen/24), gemeldet mit `mode`: `loading` lädt noch,
+ * `edit` und `readOnly` zeigen die Datei, bei `invalidAtStart` und `tooLarge` zeigt das Feld den Quelltext mit dem
+ * Hinweis `notice`, bei `unavailable` den Quelltext ohne Hinweis.
+ */
+export type PaneViewMode = 'loading' | 'edit' | 'readOnly' | 'invalidAtStart' | 'tooLarge' | 'unavailable';
+/**
+ * Die Ansicht einer Inhaltsart aus `contributes.paneKinds` im Renderer-Teil (erweiterungen/24). `component` ist eine
+ * Vue-Komponente mit den Props `path`, `pane`, `active` und `context` (das Kontextobjekt); sie meldet `mode`
+ * (`PaneViewMode`) und `close`. Sie schreibt ihre Datei allein, kein Texteditor daneben. `notice` ist ein Schlüssel
+ * des eigenen Katalogs: der Hinweis über dem Quelltext, wenn sie die Datei nicht darstellt.
+ */
+export interface ExtensionPaneKind {
+    readonly component: object;
+    readonly notice: string;
+}
 /** Was ein Bündel einer Erweiterung exportiert (`export default defineExtension({ … })`). */
 export interface ExtensionModule {
     /** Läuft einmal beim ersten Gebrauch, vor dem ersten Befehl. */
@@ -402,6 +418,11 @@ export interface ExtensionModule {
      * Pflicht, wenn das Manifest `contributes.settingsSection: true` sagt. Er lädt beim Aufklappen.
      */
     readonly settingsSection?: object;
+    /**
+     * Nur im Renderer-Teil: je Inhaltsart aus `contributes.paneKinds` ihre Ansicht im Feld (erweiterungen/24). Fehlt
+     * eine Art des Manifests oder steht ihr `notice` nicht in `messages.en`, lädt das Bündel nicht (`load-failed`).
+     */
+    readonly paneKinds?: Readonly<Record<string, ExtensionPaneKind>>;
     /** Läuft beim Abschalten, nach allem, was `own` bekam. */
     deactivate?(): void;
 }

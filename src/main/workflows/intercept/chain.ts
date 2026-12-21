@@ -50,6 +50,47 @@ async function ask(interceptor: Interceptor, step: Step): Promise<InterceptReply
   }
 }
 
+/** Ein Schritt der Kette: weiter mit dem (vielleicht geänderten) Schritt oder fertig mit dem Urteil. */
+type Turn<S extends Step> = { next: S } | { done: Verdict<S> }
+
+/** Fragt einen Eingreifer und hält fest, was er tat. */
+async function consult<S extends Step>(
+  interceptor: Interceptor,
+  step: S,
+  options: ChainOptions<S>,
+  interventions: Intervention[]
+): Promise<Turn<S>> {
+  const entry = { interceptor: interceptor.id, ...(step.level === 'task' ? { task: step.task } : {}) }
+  const failed = (failure: Intervention['failure']): Turn<S> => {
+    interventions.push({ ...entry, result: 'failed', failure })
+    return { done: { kind: 'failed', by: interceptor.id, interventions } }
+  }
+  // Ein Eingreifer bekommt eine Kopie: Was er daran ändert, gilt nicht.
+  const raw = await ask(interceptor, structuredClone(step))
+  if ('failure' in raw) return failed(raw.failure)
+  const read = v.safeParse(answerSchema, raw.answer)
+  if (!read.success) return failed('invalid')
+  const answer = read.output
+  if ('reject' in answer) {
+    if (!interceptor.reasons.includes(answer.reject)) return failed('invalid')
+    interventions.push({ ...entry, result: 'rejected', reason: answer.reject })
+    return { done: { kind: 'reject', by: interceptor.id, reason: answer.reject, interventions } }
+  }
+  if (!('change' in answer)) {
+    interventions.push({ ...entry, result: 'allowed' })
+    return { next: step }
+  }
+  const fields = changedFields(options.schema, step.fields, answer.change)
+  if (!fields) return failed('forbidden')
+  const changes = changesOf(flat(step.fields), flat(fields), options.secret)
+  interventions.push({
+    ...entry,
+    result: changes.length ? 'changed' : 'allowed',
+    ...(changes.length ? { changes } : {})
+  })
+  return { next: options.with(step, fields as S['fields']) }
+}
+
 /** Fragt `list` der Reihe nach; ohne Eingreifer kein Aufruf und keine Uhr. */
 export async function runChain<S extends Step>(
   list: readonly Interceptor[],
@@ -57,39 +98,12 @@ export async function runChain<S extends Step>(
   options: ChainOptions<S>
 ): Promise<Verdict<S>> {
   const interventions: Intervention[] = []
-  const task = first.level === 'task' ? { task: first.task } : {}
   let step = first
   for (const interceptor of list) {
     if (options.skip?.has(interceptor.id)) continue
-    const entry = { interceptor: interceptor.id, ...task }
-    const failed = (failure: Intervention['failure']): Verdict<S> => {
-      interventions.push({ ...entry, result: 'failed', failure })
-      return { kind: 'failed', by: interceptor.id, interventions }
-    }
-    // Ein Eingreifer bekommt eine Kopie: Was er daran ändert, gilt nicht.
-    const raw = await ask(interceptor, structuredClone(step))
-    if ('failure' in raw) return failed(raw.failure)
-    const read = v.safeParse(answerSchema, raw.answer)
-    if (!read.success) return failed('invalid')
-    const answer = read.output
-    if ('reject' in answer) {
-      if (!interceptor.reasons.includes(answer.reject)) return failed('invalid')
-      interventions.push({ ...entry, result: 'rejected', reason: answer.reject })
-      return { kind: 'reject', by: interceptor.id, reason: answer.reject, interventions }
-    }
-    if (!('change' in answer)) {
-      interventions.push({ ...entry, result: 'allowed' })
-      continue
-    }
-    const fields = changedFields(options.schema, step.fields, answer.change)
-    if (!fields) return failed('forbidden')
-    const changes = changesOf(flat(step.fields), flat(fields), options.secret)
-    interventions.push({
-      ...entry,
-      result: changes.length ? 'changed' : 'allowed',
-      ...(changes.length ? { changes } : {})
-    })
-    step = options.with(step, fields as S['fields'])
+    const turn = await consult(interceptor, step, options, interventions)
+    if ('done' in turn) return turn.done
+    step = turn.next
   }
   return { kind: 'allow', step, interventions }
 }

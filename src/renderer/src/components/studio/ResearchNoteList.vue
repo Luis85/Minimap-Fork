@@ -10,7 +10,7 @@ defineEmits<{ start: [] }>()
 const personas = usePersonasStore()
 const pool = useResearchPoolStore()
 const t = useMessages()
-const words = computed(() => t.value.studio.pool)
+const words = computed(() => t.value.studioAssistants.pool)
 const loading = computed(() => pool.pending && !pool.notes.length)
 const count = computed(() => {
   const format = pool.filter === 'unassigned' ? words.value.unassignedCount : words.value.count

@@ -12,7 +12,7 @@ import InterviewDraft from './InterviewDraft.vue'
 const store = useInterviewsStore()
 const talk = computed(() => store.current)
 const messages = useMessages()
-const w = computed(() => messages.value.studio.interview)
+const w = computed(() => messages.value.studioAssistants.interview)
 const editor = useTemplateRef('input')
 const history = useTemplateRef('history')
 const latest = ref<InterviewKey>()

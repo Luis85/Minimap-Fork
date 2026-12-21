@@ -6,7 +6,7 @@ import { usePersonasStore } from '../../stores/personas'
 const props = defineProps<{ revision: PersonaRevision | undefined; number: number }>()
 const store = usePersonasStore()
 const t = useMessages()
-const words = computed(() => t.value.studio.personas)
+const words = computed(() => t.value.studioAssistants.personas)
 const saved = shallowRef<PersonaDraft>()
 async function restore() {
   if (props.revision) saved.value = await store.edit(props.revision, saved.value)
@@ -22,7 +22,7 @@ async function restore() {
       {{ words.replace }} · v{{ number }}
     </button>
     <button type="button" class="text-button" :disabled="store.pending" @click="saved = undefined">
-      {{ t.studio.pool.cancel }}
+      {{ t.studioAssistants.pool.cancel }}
     </button>
   </div>
   <button v-else type="button" class="button" data-persona-restore :disabled="store.pending" @click="restore">

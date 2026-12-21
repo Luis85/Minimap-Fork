@@ -82,6 +82,23 @@ Der Host lädt das Bündel erst beim ersten Gebrauch (`lazyExtension` in `src/sh
 
 Eine Seite aus `contributes.pages` ist eine Vue-Komponente unter `pages` im Bündel (`pages: { uebersicht: Komponente }`). Der Host zeigt sie im Hauptbereich unter seiner Überschrift (der Titel aus dem Manifest, sie bekommt den Fokus) mit dem Weg zurück zum Raster, und gibt ihr das Kontextobjekt als Prop `context`. `vue` importiert das Bündel; der Host stellt seine eigene Instanz bereit (Q14). Das Kontextobjekt ersetzt Composables im Setup. Ein Bündel, das nicht lädt, ist `load-failed`; ein Handler, der wirft, ist `failed`. Abschalten gibt in umgekehrter Folge frei, was `own` bekam, dann läuft `deactivate`.
 
+### Ansicht im Feld (`paneKinds`, erweiterungen/24)
+
+Eine Inhaltsart aus `contributes.paneKinds` zeigt Dateien ihrer Endungen im Feld in einer eigenen Ansicht statt als Text, wie die Canvas. Das Renderer-Bündel gibt je Art eine Vue-Komponente und den Schlüssel ihres Hinweises im eigenen Katalog:
+
+```ts
+export default defineExtension({
+  paneKinds: { zaehlung: { component: CountView, notice: 'countUnreadable' } }
+})
+```
+
+- Die Komponente bekommt die Props `path` (die Datei), `pane` (das Feld), `active` (das Feld hat den Fokus) und `context` (das Kontextobjekt). Sie meldet ihren Stand mit `mode` (`PaneViewMode`): `loading`, `edit` und `readOnly` zeigen sie; bei `invalidAtStart` und `tooLarge` zeigt das Feld den Quelltext mit dem Hinweis `notice` (mit seiner Sprache, `lang`); bei `unavailable` den Quelltext ohne Hinweis. Ein anderer Wert gilt nicht. `close` schließt das Feld.
+- Sie schreibt ihre Datei allein: Neben ihr steht kein Texteditor, auch der Quelltext ist nur zum Lesen.
+- Das Bündel lädt beim ersten Öffnen einer passenden Datei. Fehlt zu einer Art des Manifests die Ansicht oder steht `notice` nicht in `messages.en`, lädt es nicht (`load-failed`, im Protokoll nur die Art), auch wenn zuerst ein Befehl lief; die Datei öffnet dann als Text.
+- Läuft die Erweiterung nicht (aus, fehlgeschlagen, nicht vertraut, abgesicherter Start), öffnet die Datei als Text. Geht sie aus oder fehlt ihr, was sie nutzt („braucht X“), schließen ihre Felder mit dem Hinweis „X ist aus: Felder geschlossen“; ein Fehlschlag lässt das Feld offen, mit Text.
+- Belegen zwei Nutzer-Erweiterungen dieselbe Endung, gilt die frühere unter den laufenden (Nutzerdaten vor Ordner); die spätere läuft weiter und steht in der Liste als „an · .count vergeben“. Ist die frühere aus, gilt die spätere.
+- `validate_manifest` (MCP) prüft die reservierten Endungen nicht, wie die reservierten IDs: Das Werkzeug nennt ein solches Manifest gültig, die App nicht.
+
 ## Manifest `extension.json`
 
 Gelesen mit `readManifest` (`src/shared/extension-api/manifest.ts`), Fixtures unter `fixtures/erweiterungen/manifeste/`. Ein ungültiges Manifest liefert `invalid-manifest` mit den Stellen als Pfade (`settings.grenze.default`).
@@ -94,7 +111,7 @@ Gelesen mit `readManifest` (`src/shared/extension-api/manifest.ts`), Fixtures un
 | `renderer`, `main` | nein | Fertige ESM-Bündel relativ zum Ordner, `.js` oder `.mjs`, ohne `..`; ohne beide ist es eine Erweiterung ohne Code (Q9) |
 | `contributes.commands` | nein | je Befehl `{ title, keys?, menu?, section?, before?, overview? }`, `title` ein Schlüssel des Katalogs; die ID wird `<id>.<befehl>`. Menü und Kürzel [unten](#menü-kürzel-und-statuswort-erweiterungen28) |
 | `contributes.pages` | nein | je Seite `{ title, filter?, hidden? }` |
-| `contributes.paneKinds` | nein | je Inhaltsart `{ files: ['.endung'] }` |
+| `contributes.paneKinds` | nein | je Inhaltsart `{ files: ['.endung'] }`, Endungen klein mit Punkt; die Ansicht bringt das Renderer-Bündel unter `paneKinds` (unten). Reserviert sind die Endungen der Kern-Erweiterungen (heute `.canvas`) und die, die die Vorschau selbst darstellt (`.md`, `.markdown`, `.html`, `.htm`): `invalid-manifest`. Belegen zwei Nutzer-Erweiterungen dieselbe, gilt die frühere unter den laufenden (erweiterungen/24) |
 | `contributes.status` | nein | `{ words: ['schluessel', …] }`: die Statuswörter für `status.set`, Schlüssel aus `messages.en` (erweiterungen/28) |
 | `contributes.ribbonAreas` | nein | je Bereich (höchstens 10) `{ title, icon, before?, focus?, overview, page? }`; der Bereich heißt `<id>.<bereich>`. [Unten](#ribbon-bereiche-und-eigener-abschnitt-erweiterungen29) |
 | `contributes.settingsSection` | nein | `true`: ein eigener Abschnitt unter den Feldern der Einstellungen (erweiterungen/29) |
@@ -183,7 +200,7 @@ own(api.events.on('ticket.moved', ({ payload }) => api.logger.info(payload.ticke
 
 - Der Name des Ordners ist die `id` des Manifests. Gibt es eine `id` an beiden Orten, gilt die Kopie der Nutzerdaten; die des Ordners erscheint nicht.
 - Reserviert sind die IDs der Kern-Erweiterungen und `host`.
-- Eine Erweiterung, die nicht startet, steht in der Liste als „fehlgeschlagen“ mit Grund, der Rest der App läuft: `invalid-manifest` (fehlt, kein JSON, passt nicht zum Schema oder zum Namen des Ordners), `reserved-id`, `incompatible-version` (`minAppVersion` ist neuer als die App), `load-failed` (das Bündel lädt nicht), `name-conflict` (ein Name oder die `id` steht schon im Register, im Fenster und im Hauptprozess, erweiterungen/25 und 19; nur diese steht, auch ihr Haupt-Teil, die übrigen laufen).
+- Eine Erweiterung, die nicht startet, steht in der Liste als „fehlgeschlagen“ mit Grund, der Rest der App läuft: `invalid-manifest` (fehlt, kein JSON, passt nicht zum Schema oder zum Namen des Ordners, oder eine Inhaltsart belegt eine reservierte Endung, erweiterungen/24), `reserved-id`, `incompatible-version` (`minAppVersion` ist neuer als die App), `load-failed` (das Bündel lädt nicht), `name-conflict` (ein Name oder die `id` steht schon im Register, im Fenster und im Hauptprozess, erweiterungen/25 und 19; nur diese steht, auch ihr Haupt-Teil, die übrigen laufen).
 - Die Liste liest beide Orte neu, wenn die Einstellungen sie zeigen und wenn die Suche öffnet (`user-extensions.list`). Abschalten geht wie bei Kern-Erweiterungen über `pluginSwitches` (`'off'`); was die Erweiterung anmeldete, endet.
 - Renderer-Bündel laden als ES-Module über `minimap-extension://<id>/<datei>` (`src/shared/extension-api/hosting.ts`, ausgeliefert von `src/main/ipc/plugins/user-extensions.ts`). Die CSP des Fensters erlaubt Skripte nur von der App und aus diesem Schema (`script-src 'self' minimap-extension:`); der Renderer bleibt abgeschottet (`sandbox`, kein Node). Importe von `vue`, `pinia` und `@minimap/extension-api` biegt der Host auf eigene Module um (`minimap-extension://host/…`), die die Instanzen des Fensters weitergeben: Eine Erweiterung folgt der Vue-Version der App.
 - Befehle und Seiten stehen in der Suche unter „Aktionen“ (`<id>.<befehl>`, `<id>.<seite>`), Titel aus dem Katalog der Erweiterung. Sie kommen aus dem Register des Fensters: `manifestToPlugin` macht aus dem Manifest dasselbe `Plugin` wie für den Kern (Befehle als `uiCommands`), Zustände, Befehle und Seiten leiten sich für beide mit denselben Funktionen ab (erweiterungen/25). Einstellungen stehen als Felder in der Liste der Erweiterungen und werden über `settings.set` nach dem Manifest gespeichert.

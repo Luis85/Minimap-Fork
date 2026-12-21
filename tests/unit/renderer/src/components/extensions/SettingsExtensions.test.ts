@@ -179,3 +179,20 @@ describe('Eigener Abschnitt in den Einstellungen (erweiterungen/29)', () => {
     failing.unmount()
   })
 })
+
+describe('Vergebene Endungen in der Liste (erweiterungen/24)', () => {
+  it('eine Nutzer-Erweiterung, deren Endung eine frühere zeigt, steht als „an · .count vergeben“', () => {
+    const later: ExtensionEntry = {
+      id: 'zweite',
+      name: { en: 'Second' },
+      origin: 'folder',
+      state: { kind: 'on' },
+      parts: 'renderer',
+      endingsTaken: ['.count']
+    }
+    const wrapper = mountWithApp(SettingsExtensions, { props: { entries: [later], origins: ['folder'] } }).wrapper
+    expect(wrapper.get('[data-extension="zweite"] .state').text()).toBe('an · .count vergeben')
+    expect(wrapper.findAll('.state.failed')).toHaveLength(0)
+    wrapper.unmount()
+  })
+})

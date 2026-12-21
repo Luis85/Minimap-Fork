@@ -6,7 +6,7 @@ defineProps<{ history: PersonaRevision[] }>()
 const left = defineModel<number>('left', { required: true })
 const right = defineModel<number>('right', { required: true })
 const t = useMessages()
-const words = computed(() => t.value.studio.personas)
+const words = computed(() => t.value.studioAssistants.personas)
 </script>
 <template>
   <div class="versions">

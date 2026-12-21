@@ -45,3 +45,4 @@ Diese Vorschläge hat der Orchestrator nach dem Bericht zu 135 gemacht:
 - Geprüft lokal: Lint-Tests `kanalklassen`, `zustandsquellen`, `zeitgeber`, `kein-zustand-auf-modulebene`; Unit-Tests der Routen und Stores der Arbeitskontexte (main und renderer-node, 48 Dateien), Board, Sessions, Worktrees, Autopilot, Reviews (132 Dateien); `tsc -p tsconfig.node.json`; `quality:static`, `quality:change` ohne neuen Befund in den geänderten Stellen.
 - Offen für die CI: vue-tsc (die Tests der Stores senden jetzt `at: 1`), die übrigen Projekte und E2E.
 
+- 2026-12-21: CI grün auf 0f62d2380 (https://github.com/MichaelKayos/Minimap/actions/runs/50781060060). Offen bleibt Kriterium 2: Die vier Polls stehen mit Grund in `zeitgeber.test.ts`; ob das Review die Gründe annimmt, entscheidet die Prüfung. Darum bleibt das Ticket in seiner Spalte.

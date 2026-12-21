@@ -4,6 +4,7 @@
  * `plugin-slots` legt nur die zusammen, die der Schalter der Liste laufen lässt (erweiterungen/08). Dienste mit einer
  * Regel statt einer Summe sind Fähigkeiten (erweiterungen/26, Store `capabilities`).
  */
+import type { Language } from '../../../shared/i18n'
 import type { SearchSource } from '../search/app-search'
 import type { PluginAreaCount } from './ribbon-counts'
 
@@ -13,8 +14,17 @@ import type { PluginAreaCount } from './ribbon-counts'
  */
 export interface PaneKindView {
   readonly load: () => Promise<{ default: object }>
-  /** Der Hinweis über dem Quelltext, wenn die Ansicht ihre Datei nicht darstellt; aus dem eigenen Katalog. */
-  readonly banner: (mode: 'invalidAtStart' | 'tooLarge') => string
+  /**
+   * Der Hinweis über dem Quelltext, wenn die Ansicht ihre Datei nicht darstellt; aus dem eigenen Katalog, mit der
+   * Sprache, in der er steht, wenn sie nicht die des Fensters sein muss (Nutzer-Erweiterungen, erweiterungen/24).
+   */
+  readonly banner: (mode: 'invalidAtStart' | 'tooLarge') => PaneBanner
+}
+
+/** Ein Hinweis einer Ansicht: Text und, bei Nutzer-Erweiterungen, seine Sprache (für `lang`). */
+export interface PaneBanner {
+  readonly text: string
+  readonly lang?: Language
 }
 
 /** Die Beiträge und Fähigkeiten einer Erweiterung (`id`), wie `slotsByPlugin` und `userSlotOf` sie liefern. */
@@ -42,6 +52,9 @@ export interface RightBar {
 export type PluginPaneKind = 'worktreeReview' | 'gitDiff' | 'gitRemote' | 'ticketChanges'
 export type PaneLoader = () => Promise<object>
 export type PluginPanes = Readonly<Partial<Record<PluginPaneKind, PaneLoader>>>
+
+/** Eine Komponente gleich (`component`) oder erst beim Zeigen (`load`), wie eine Seite (`PageLoader`). */
+export type PageAside = { readonly component: object } | { readonly load: () => Promise<{ default: object }> }
 
 /** Die Behälter, in der Folge der Liste; Komponenten als `object` (`plugins/define.ts`). */
 export interface PluginSlots {
@@ -72,6 +85,8 @@ export interface PluginSlots {
    * der Erweiterungen, unter den Feldern aus dem Schema. Ein Behälter für Kern und Nutzer; je `id` höchstens einer.
    */
   readonly settingsSections: Readonly<Record<string, object>>
+  /** Je Seite einer Erweiterung (Name im Register) ihre rechte Seitenleiste (erweiterungen/30). */
+  readonly pageAsides: readonly (readonly [page: string, aside: PageAside])[]
 }
 
 /** Die Beiträge mehrerer Erweiterungen in einem, in ihrer Folge. */
@@ -91,6 +106,7 @@ export function mergeSlots(list: readonly PluginSlots[]): PluginSlots {
     panes: Object.assign({}, ...list.map((one) => one.panes).reverse()) as PluginPanes,
     settingsSections: Object.assign({}, ...list.map((one) => one.settingsSections).reverse()) as Readonly<
       Record<string, object>
-    >
+    >,
+    pageAsides: list.flatMap((one) => one.pageAsides)
   }
 }

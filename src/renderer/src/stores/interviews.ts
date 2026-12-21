@@ -131,7 +131,7 @@ export const useInterviewsStore = defineStore('interviews', () => {
       return
     }
     if (critique) mergeNotes(t, result.reply.notes)
-    else receive(t, result.reply, m().studio.interview.next)
+    else receive(t, result.reply, m().studioAssistants.interview.next)
     await persist()
   }
   const ask = () => request(false)

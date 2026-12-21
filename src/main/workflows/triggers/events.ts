@@ -137,6 +137,11 @@ export async function observe(
   return { patch: { ...update?.patch, ...cursor }, events: update?.events ?? [] }
 }
 
+/** Das Ergebnis des Nachlesens: nichts, wenn der Cursor stehen blieb und nichts weckte. */
+function advanced(row: Activation, cursor: EventId, events: Occurrence[]): Update | undefined {
+  return cursor === row.cursor && !events.length ? undefined : { patch: { cursor }, events }
+}
+
 /**
  * Nachlesen beim Öffnen für `kind: 'event'` über den Cursor (`events.since`), höchstens `REPLAY_PAGES` Seiten.
  * Abgelaufen oder ohne Cursor: Der Cursor springt auf das neueste Ereignis, und es startet nichts, weil diese Art
@@ -151,9 +156,9 @@ async function replay(row: Activation, source: TriggerSources, all: WorkflowRun[
   for (let page = 0; page < REPLAY_PAGES; page++) {
     const result = await source.since(cursor)
     if ('reason' in result) return restart
-    for (const event of result.events) if (woken(row, event)) events.push(...occurrence(row, event, all))
+    events.push(...result.events.flatMap((event) => (woken(row, event) ? occurrence(row, event, all) : [])))
     cursor = result.events.at(-1)?.id ?? cursor
-    if (!result.more) return cursor === row.cursor && !events.length ? undefined : { patch: { cursor }, events }
+    if (!result.more) return advanced(row, cursor, events)
   }
   return restart
 }

@@ -9,7 +9,7 @@ stage: backlog
 
 **Blocked by:** 19, 25, 26, 37
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 Plan: [spec.md](../spec.md) (Q8, Q13, Q15, Q17), [Architektur](../specs/architektur.md) §5 (Behälter „Inhaltsart eines Felds“), `src/shared/extension-api/manifest.ts:115-126`, `src/shared/extension-api/api.ts:240-259` (`ExtensionModule`), Vorbild Canvas: `src/shared/plugins/canvas/index.ts:20`, `src/renderer/src/plugins/canvas/index.ts:12`, `src/renderer/src/frame/plugin-slots.ts:11-16` (`PaneKindView`).
 
@@ -24,10 +24,10 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 ## Abnahmekriterien
 
 - [ ] Eine Nutzer-Erweiterung mit `contributes.paneKinds.<art>.files` und `paneKinds.<art>` im Renderer-Bündel zeigt eine passende Datei im Feld in ihrer Ansicht. Das Bündel lädt erst beim Öffnen der Datei. Prüfweg: Komponenten-Test mit Probe-Erweiterung aus `fixtures/erweiterungen/`; E2E-Journey nach `docs/howto/e2e-journey.md`.
-- [ ] Ist die Erweiterung aus, fehlgeschlagen oder nicht vertraut, zeigt das Feld die Datei als Text. Geht sie während des Öffnens aus, schließt das Feld mit dem Hinweis als Wort wie bei der Canvas. Prüfweg: Unit-Test im Projekt `renderer-node` für die Auswahl der Ansicht.
-- [ ] Eine Endung, die eine Kern-Erweiterung belegt, macht das Manifest ungültig. Bei zwei Nutzer-Erweiterungen gilt die frühere in der Folge Nutzerdaten → Ordner (Entscheidung 3); der Eintrag der späteren in der Liste der Erweiterungen nennt den Konflikt als Wort aus dem Katalog. Prüfweg: Unit-Test in `tests/unit/shared/extension-api/`; Text im Katalog de und en (Lint `feste-texte`).
-- [ ] Fehlt im Bündel die Ansicht zu einer Art aus dem Manifest, steht die Erweiterung als `load-failed`, und die Datei öffnet als Text. Prüfweg: Unit-Test.
-- [ ] `docs/erweiterungs-api.md`, die Vorlage unter `packages/extension-api/template/` und `docs/breaking-changes.md` nennen das Feld. Prüfweg: Grep nach `paneKinds` in allen dreien.
+- [x] Ist die Erweiterung aus, fehlgeschlagen oder nicht vertraut, zeigt das Feld die Datei als Text. Geht sie während des Öffnens aus, schließt das Feld mit dem Hinweis als Wort wie bei der Canvas. Prüfweg: Unit-Test im Projekt `renderer-node` für die Auswahl der Ansicht.
+- [x] Eine Endung, die eine Kern-Erweiterung belegt, macht das Manifest ungültig. Bei zwei Nutzer-Erweiterungen gilt die frühere in der Folge Nutzerdaten → Ordner (Entscheidung 3); der Eintrag der späteren in der Liste der Erweiterungen nennt den Konflikt als Wort aus dem Katalog. Prüfweg: Unit-Test in `tests/unit/shared/extension-api/`; Text im Katalog de und en (Lint `feste-texte`).
+- [x] Fehlt im Bündel die Ansicht zu einer Art aus dem Manifest, steht die Erweiterung als `load-failed`, und die Datei öffnet als Text. Prüfweg: Unit-Test.
+- [x] `docs/erweiterungs-api.md`, die Vorlage unter `packages/extension-api/template/` und `docs/breaking-changes.md` nennen das Feld. Prüfweg: Grep nach `paneKinds` in allen dreien.
 
 ## Plan
 
@@ -263,3 +263,15 @@ Kein neuer Fake. Kein neuer Lint-Test; `feste-texte` deckt den neuen Text im Kat
 ## Comments
 
 2026-12-18: Review der Pläne eingearbeitet (Entscheidungen des Nutzers, siehe spec.md Nachtrag): Blocked by 19, 25, 26, 37; Offen 1–3 entschieden; Naht `userSlotsOf` aus 26 statt eigenem Eintrag; `part(kind, name)` und `requires` statt `paneKind`/`accepts`; Auslagerung nach `stores/user-extension-parts.ts`.
+
+2026-12-21, Umsetzer (Branch `erw/lane-b` für PR #289): umgesetzt nach Plan, mit diesen Abweichungen.
+- Umgesetzt: `ExtensionModule.paneKinds`, `ExtensionPaneKind`, `PaneViewMode` (`api.ts`); `src/shared/extension-api/pane-kinds.ts` (`missingPaneKinds`, `bundledPaneKind`, `isPaneViewMode`); in `lazy.ts` die Art `'paneKinds'` in `part` und die Option `requires` (fehlt etwas, ist das Bündel `load-failed`, im Protokoll nur die Art); `Rules.reservedFiles` in `discover.ts` mit `BUILT_IN_VIEW_FILES` (`src/shared/explorer.ts`) und `paneKindFiles(corePlugins)`, durchgereicht über `scheme-parts.ts` und `user-extensions.ts`; `manifestToPlugin` bildet `paneKinds` ab; `paneKindFiles`, `paneKindConflicts` in `registry.ts`; Stellvertreter `src/renderer/src/extensions/user-pane-kinds.ts` über die Naht `userSlotOf` (Feld `paneKinds`); die Hülle mit Vue (`extensionPaneShell`) in `composables/use-pane-kind-view.ts`; `paneKindView` wählt die frühere unter den laufenden; Schließen über `composables/use-closing-pane-kinds.ts` (Kern über `closePages`, Nutzer über das Register), `leaving.ts` über das Register; `PaneKindView.banner` gibt `{ text, lang? }` (Canvas, `file-view.ts`, `FilePreviewNotices.vue` mit `lang`); „an · .count vergeben“ (`endingsTaken`, `withEndingsTaken` in `useExtensionList`, `ExtensionRow.vue`, Katalog de/en); Probe `fixtures/erweiterungen/ansicht-probe/`; Vorlage und Typenpaket; Doku (`docs/erweiterungs-api.md`, `docs/breaking-changes.md`, Rezept, `docs/architecture.md`, Architektur §5); E2E-Journey Job 04 Use Case 7.
+- Abweichungen vom Plan:
+  - Die Hülle der Ansicht baut ein Composable-Modul (`extensionPaneShell`), nicht `user-pane-kinds.ts`: Reine Module unter `extensions/` importieren Vue nicht (ESLint `allowedModules.vue`). Der Store gibt sie als `wrap` hinein.
+  - Kein `WeakMap<Started, …>`: Die Ansichten hängen am Teil in `userParts`, und der Store wirft den Teil bei Neu laden, Aus und Fehlschlag weg; ein neuer Teil bringt einen neuen `load` (Test „derselbe Lader … nach Neu laden ein neuer“). Keine Datei `stores/user-extension-parts.ts`: Der Store bleibt unter 400 Code-Zeilen.
+  - `componentOf` (`use-pane-kind-view.ts`) nimmt `default` jetzt ausdrücklich: `defineAsyncComponent` packt ein schlichtes `{ default }` nicht aus, nur ein Modul.
+  - Die Liste der Nutzer-Erweiterungen lädt jetzt beim Öffnen der Umgebung (`EnvironmentStatusBar.vue`, neben `listen` und `loadMode`), nicht erst mit Einstellungen oder Suche; sonst stünden die Inhaltsarten (und die Fähigkeiten aus 26) beim Öffnen einer Datei nicht da. Steht in `docs/breaking-changes.md`.
+  - Die Art in `part` heißt `'paneKinds'` (der Name des Felds im Modul, wie `'capabilities'`), nicht `'paneKind'`.
+  - Die E2E-Journey prüft den Hinweis „Ansicht-Probe ist aus: Felder geschlossen“ nicht: Die Einstellungen verdecken die Felder (die Anordnung ist geparkt), `closePaneKindPanes` sieht wie bei der Canvas nur gezeigte Felder. Den Hinweis prüft `tests/unit/renderer/src/plugins/pane-kinds-closing.node.test.ts`.
+- Prüfungen lokal: `tsc -p tsconfig.node.json` und `tsc -p tests/e2e/tsconfig.e2e.json` ohne Fehler; die geänderten Renderer-Dateien und Tests mit `tsc` gegen `tsconfig.web.json` und einem Ersatz für `*.vue` ohne Fehler (nur fehlende globale Deklarationen der Umgebung); `vue-tsc` lief nicht (Speicher). Vitest `node`, `renderer-node`, `dom` (`tests/unit/shared/extension-api`, `tests/unit/shared/plugins`, `tests/unit/renderer/src/{extensions,plugins,composables,stores,preview}`, `components/{preview,extensions,frame,settings}`): 3005 grün; `node`/`node-io` `tests/unit/main/ipc/plugins`, `tests/unit/main/adapters/extension-tools` und die Leser der Vorlage: 481 grün; `lint` (`feste-texte`, `typenpaket` nach neu Schreiben, `zone-der-erweiterungen`, `core-glieder`, `e2e-selektoren`, `fixtures-ort` u. a.): grün; `oxlint`, `eslint` auf den geänderten Dateien ohne Befund; `npm run quality:change -- --base abe4cc3e0`: keine neuen Befunde (`htmlViewOf` in `file-view.ts` ist ein geerbter Schätzwert ohne Coverage, die Funktion ist unverändert).
+- Kriterien 2 bis 5 sind lokal über ihren Prüfweg geprüft; der grüne CI-Lauf steht aus. Offen ist Kriterium 1: Komponenten-Test grün, die E2E-Journey `jobs/04-projektdateien-lesen-und-aendern/eigene-ansicht-einer-erweiterung.e2e.mjs` lief lokal nicht (kein E2E auf diesem Rechner); das beweist erst die CI. Darum bleibt das Ticket in seiner Spalte.

@@ -30,9 +30,9 @@ import {
   type ExtEventName,
   type ExtPayload
 } from './extension'
-import { coreEventEntry, coreEventNames, type CoreEventName, type CoreEventOf, type PayloadOf } from './index'
+import { coreEventNames, type CoreEventName, type CoreEventOf, type PayloadOf } from './index'
 import { sinceOutput } from './since'
-import { matchesWhere, whereKey, whereProblem, whereSchema, type Where, type WhereData } from './where'
+import { matchesWhere, whereKey, whereSchema, type Where, type WhereData } from './where'
 
 /** Ein Name, den eine Verbindung abonnieren kann: aus dem Katalog des Kerns oder `ext.<id>.*`. */
 export type EventName = CoreEventName | ExtEventName
@@ -93,15 +93,6 @@ type EventsSince = v.InferOutput<typeof sinceOutput>
 
 /** Die Antwort von `events.subscribe`: was nicht abonniert ist, mit Grund. */
 type Subscribed = v.InferOutput<typeof events.subscribe.output>
-
-/**
- * Ob der Filter zum Ereignis `name` passt: für eines des Katalogs gegen das Schema seiner Nutzlast (`whereProblem`);
- * für `ext.<id>.*` kennt nur die laufende Erweiterung das Schema, hier zählt die Form.
- */
-export function fitsWhere(name: EventName, where: WhereData | undefined): boolean {
-  if (!where || isExtEventName(name)) return true
-  return whereProblem(coreEventEntry(name).payload, where) === undefined
-}
 
 /** Wie ein Abo filtert: `where` aus Feldern der Nutzlast `P` (architecture/124). */
 export interface OnOptions<P> {

@@ -12,7 +12,14 @@ import { describe, expect, it } from 'vitest'
 import { readManifest, type ExtensionManifest } from '@src/shared/extension-api/manifest'
 import { checkedPlugins, pluginProblem } from '@src/shared/plugins/define'
 import { manifestToPlugin, textIn } from '@src/shared/plugins/manifest-to-plugin'
-import { menuCommandsOf, overviewPlacesOf, pagesOf, settingsOf, uiCommandsOf } from '@src/shared/plugins/registry'
+import {
+  menuCommandsOf,
+  overviewPlacesOf,
+  pagesOf,
+  paneKindOf,
+  settingsOf,
+  uiCommandsOf
+} from '@src/shared/plugins/registry'
 import { menuOrder } from '@src/shared/app-menu-commands'
 
 /** Die gültigen Manifeste aus `fixtures/erweiterungen/manifeste/gueltig/`. */
@@ -165,5 +172,14 @@ describe('Fähigkeiten im Beschreiber (erweiterungen/26)', () => {
       'open-folder',
       'menue-zaehler.zaehlen'
     ])
+  })
+})
+
+describe('Inhaltsarten im Beschreiber (erweiterungen/24)', () => {
+  it('vollständig: paneKinds mit ihren Endungen; die Datei gehört der Art im Namensraum der Erweiterung', () => {
+    const plugin = manifestToPlugin(fixture('vollstaendig.json'))
+    expect(plugin.paneKinds).toEqual({ zaehlung: { files: ['.count'] } })
+    expect(paneKindOf([plugin], 'a.count')).toEqual({ plugin: 'ticket-zaehler', kind: 'ticket-zaehler.zaehlung' })
+    expect(paneKindOf([plugin], 'a.md')).toBeUndefined()
   })
 })

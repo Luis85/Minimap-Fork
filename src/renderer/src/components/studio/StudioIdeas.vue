@@ -10,7 +10,7 @@ import AppIcon from '../ui/AppIcon.vue'
 const pool = useResearchPoolStore()
 const store = useStudioIdeasStore()
 const t = useMessages()
-const words = computed(() => t.value.studio.ideas)
+const words = computed(() => t.value.studioAssistants.ideas)
 const input = useTemplateRef('input')
 const action = computed(() => {
   if (store.error) return words.value.retry
@@ -30,7 +30,7 @@ onMounted(() => input.value?.focus())
     <header>
       <h3>{{ words.heading }}</h3>
       <button class="text-button" type="button" data-research-open @click="pool.show()">
-        {{ t.studio.pool.entry }}
+        {{ t.studioAssistants.pool.entry }}
       </button>
       <button
         class="icon-button"

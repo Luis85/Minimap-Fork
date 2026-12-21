@@ -6,7 +6,7 @@ import StudioIdeaHistory from './StudioIdeaHistory.vue'
 import AppIcon from '../ui/AppIcon.vue'
 const store = useStudioIdeasStore()
 const t = useMessages()
-const words = computed(() => t.value.studio.ideas)
+const words = computed(() => t.value.studioAssistants.ideas)
 const emit = defineEmits<{ add: [text: string] }>()
 function canInsert(text: string) {
   return !store.pending && store.draft.length + text.length + (store.draft ? 1 : 0) <= 4000

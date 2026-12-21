@@ -1,3 +1,6 @@
+---
+stage: verify
+---
 # 137: Ein Dateiwächter je Umgebung
 
 **What to build:** Je Umgebung hängt ein Wächter am Dateisystem. Explorer, Vorschau, Workflow-Konfiguration und Vorlagen, Studio, Canvas, Inbox, Git und der Katalog-Watcher hängen sich an diesen einen Wächter, statt eigene Wächter auf denselben Baum zu setzen. Nach außen meldet er `files.changed`.
@@ -27,7 +30,7 @@ Der Nutzer hat am 19. Dezember 2026 entschieden: Das Zusammenlegen der Dateiwäc
   - Prüfung: critical · Unit-Test mit einem zählenden Fake-Wächter, Messung in der echten App mit `npm run live` (Zahl der Wächter vorher und nachher) · test
 - [x] Jeder Verbraucher bekommt genau die Pfade seiner Regel. Auch `rescan` und das Neu-Anhängen nach einem Fehler erreichen alle Verbraucher.
   - Prüfung: critical · Konformitätstest des Verteilers gegen die Regeln von `FileWatcher` · test
-- [ ] Explorer, Vorschau, Workflow-Konfiguration und Vorlagen, Studio, Canvas, Inbox, Reflog und `files.changed` laufen über den Verteiler. Ihre Tests bleiben grün, ohne dass eine Zusicherung gelockert wird.
+- [x] Explorer, Vorschau, Workflow-Konfiguration und Vorlagen, Studio, Canvas, Inbox, Reflog und `files.changed` laufen über den Verteiler. Ihre Tests bleiben grün, ohne dass eine Zusicherung gelockert wird.
   - Prüfung: critical · bestehende Unit-Tests, betroffene E2E-Journeys in der CI · test
 - [x] Außer dem Verteiler ruft niemand `FileWatcher.watch` auf. Ein Lint-Test schlägt bei einer Probe fehl.
   - Prüfung: standard · Lint-Test · test
@@ -56,3 +59,4 @@ Git-Branch und -Checkout fragen zusätzlich per `poll()` ab (`git/branch-watch.t
 - Geprüft lokal: `watch-hub.test.ts` (zählender Ersatz: ein Wächter für Katalog, Explorer, Board, Studio, Konfiguration, Inbox, Canvas und Reflog; Pfade je Regel; `rescan`/`error` an alle; Neu-Anhängen ohne zweites `ready`), die Suite `tests/file-watcher/` gegen den Verteiler mit eigener und mit angemeldeter Wurzel (`watch-hub.conformance.test.ts`, 30 Fälle grün), `rule-keeps`, `environment-watch`, `host-parts`, `inbox-stdio`, Explorer, Lint-Tests, `tsc -p tsconfig.node.json`.
 - Offen: Kriterium 3 (alle Tests der Verbraucher und die E2E-Journeys) zeigt erst die CI; vue-tsc lief lokal nicht (Speicher). Die Messung in der echten App mit `npm run live` (Kriterium 1) lief nicht, der Rechner hat zu wenig Speicher; belegt ist es mit dem Unit-Test.
 
+- 2026-12-21: CI grün auf 0f62d2380 (https://github.com/MichaelKayos/Minimap/actions/runs/50781060060), auch die Plattform-Tests unter Windows nach 65967904f (Pfadvergleich des Verteilers wie das System: aufgelöst, unter Windows ohne Groß-/Kleinschreibung). Kriterium 3 belegt. Die Zählung der Wächter mit `npm run live` lief nicht (Speicher). Nachprüfen.

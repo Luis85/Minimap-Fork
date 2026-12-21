@@ -22,6 +22,8 @@
  *
  * Fähigkeiten (erweiterungen/26): Je bereiter Erweiterung steht ihr Teil im Store `plugin-slots` (`userParts`, Naht
  * `userSlotOf`), mit Stellvertretern für ihre Renderer-Fähigkeiten; das Bündel lädt erst beim ersten Gebrauch.
+ * Ebenso ihre Inhaltsarten der Felder (erweiterungen/24): Das Bündel lädt beim ersten Öffnen einer passenden Datei;
+ * fehlt ihm die Ansicht einer Art des Manifests, lädt es nicht (`load-failed`), und das Feld zeigt Text.
  *
  * Befehle, Kürzel und Statuswort (erweiterungen/28): Befehle mit `menu` stehen auch in der Suche; die Kürzel der
  * laufenden entscheidet `userKeyParts` (Kern zuerst, dann die frühere), die Liste nennt vergebene. Das Statuswort
@@ -49,15 +51,18 @@ import { createExtensionApi } from '../../../shared/extension-api/client'
 import { instanceKeyOf } from '../../../shared/extension-api/discover'
 import { extensionUrl, SHARED_KEY, type SharedModule } from '../../../shared/extension-api/hosting'
 import { lazyExtension } from '../../../shared/extension-api/lazy'
+import { bundledPaneKind, missingPaneKinds } from '../../../shared/extension-api/pane-kinds'
 import { corePlugins } from '../../../shared/plugins'
 import { api } from '../app/api'
 import { ownInterval } from '../composables/use-dom-event'
 import { currentLanguage, m } from '../composables/use-i18n'
+import { extensionPaneShell } from '../composables/use-pane-kind-view'
 import { reportError } from '../errors/report-error'
 import { loadBundle } from '../extensions/load-bundle'
 import { localized, type ExtensionEntry } from '../extensions/extension-view'
 import { statusWords } from '../extensions/status-words'
 import { nameOf, readUserExtensions, userEntries, type LoadedExtension } from '../extensions/user-entries'
+import type { PaneKindHost } from '../extensions/user-pane-kinds'
 import { userKeyParts } from '../extensions/user-keys'
 import { readCount } from '../extensions/user-counts'
 import { userSlotOf, type StandInReactivity, type UserContainers } from '../extensions/user-slots'
@@ -258,19 +263,21 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   /** Die Erweiterung mit ihrem Bündel, beim ersten Gebrauch angelegt; ohne Renderer-Teil oder nicht laufend keine. */
   function startedOf(id: string): Started | undefined {
     const found = shown.value.find((one) => one.id === id)
-    const renderer = found?.manifest?.renderer
-    if (!found || !renderer || !running.value.has(id)) return undefined
+    const manifest = found?.manifest
+    const renderer = manifest?.renderer
+    if (!found || !manifest || !renderer || !running.value.has(id)) return undefined
     let one = started.get(id)
     if (!one) {
       const made = apiOf(found)
       const count = reloads.get(id)
       const url = `${extensionUrl(id, renderer, found.scope)}${count ? `?reload=${count}` : ''}`
       const load = () => (provideSharedModules(), loadBundle(url))
-      const contributes = found.manifest?.contributes
+      const contributes = manifest.contributes
       const extension = lazyExtension(load, made.api, {
         requires: {
-          sidebarLists: Object.keys(contributes?.ribbonAreas ?? {}),
-          settingsSection: contributes?.settingsSection === true
+          sidebarLists: Object.keys(contributes.ribbonAreas ?? {}),
+          settingsSection: contributes.settingsSection === true,
+          missing: (module) => missingPaneKinds(manifest, module)
         },
         onReady: () => (loaded.value = new Set([...loaded.value, id]))
       })
@@ -294,6 +301,17 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
     const found = await withStarted(id, (extension) => extension.part('capabilities', name))
     if ('reason' in found && found.reason === 'unknown-part') invalid(id, name)
     return 'reason' in found ? undefined : found.impl
+  }
+  /** Die Ansicht einer Inhaltsart, beim ersten Öffnen einer passenden Datei; lädt das Bündel nicht, keine. */
+  const paneKinds: PaneKindHost = {
+    async load(id, art) {
+      const found = await withStarted(id, (extension) => extension.part('paneKinds', art))
+      if ('reason' in found) return undefined
+      const view = bundledPaneKind(found.impl)
+      return view && { ...view, context: found.context }
+    },
+    wrap: extensionPaneShell,
+    language: currentLanguage
   }
   const slots = usePluginSlotsStore()
   /** Ein Teil des Bündels für eine Hülle (erweiterungen/29); scheitert das Laden, steht sie als fehlgeschlagen. */
@@ -320,7 +338,12 @@ export const useUserExtensionsStore = defineStore('user-extensions', () => {
   const partOf = (plugin: UserPlugin) => {
     const part =
       parts.get(plugin.id) ??
-      userSlotOf(plugin, loadCapability, { log, reactivity, invalid, containers }, sectionDeclared(plugin.id))
+      userSlotOf(
+        plugin,
+        loadCapability,
+        { log, reactivity, invalid, containers, paneKinds },
+        sectionDeclared(plugin.id)
+      )
     parts.set(plugin.id, part)
     return part
   }

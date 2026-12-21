@@ -28,6 +28,9 @@ let releaseDisabled: (() => void) | undefined
 onMounted(() => {
   releaseDisabled = users.listen()
   void users.loadMode()
+  // Die Liste beim Öffnen der Umgebung: Inhaltsarten und Fähigkeiten der Nutzer-Erweiterungen stehen dann schon da,
+  // ihr Code lädt erst beim ersten Gebrauch (erweiterungen/24).
+  void users.load()
 })
 onBeforeUnmount(() => {
   releaseDisabled?.()

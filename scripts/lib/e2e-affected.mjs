@@ -160,6 +160,7 @@ export const AREAS = [
   [`${RENDERER}stores/view-history`, FRAME],
   [`${RENDERER}stores/workspace`, [`${J06}ansichten-speichern`]],
   ['src/main/studio/', STUDIO],
+  ['src/main/studio-assistants/', STUDIO],
   [`${RENDERER}studio/`, STUDIO],
   [`${COMPONENTS}studio/`, STUDIO],
   [`${RENDERER}stores/personas`, STUDIO],

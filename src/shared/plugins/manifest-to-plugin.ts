@@ -6,9 +6,10 @@
  * Abgebildet werden Befehle (mit `menu` als Befehle des App-Menüs, `menuCommands`, sonst als Befehle der
  * Oberfläche, `uiCommands`; je mit Kürzel und Platz in der Übersicht, erweiterungen/28), Seiten, Einstellungen
  * (als Schemas, `settingSchemaOf`), `uses`, die angebotenen Fähigkeiten (`capabilities`, erweiterungen/26) und der
- * Katalog, dazu die Ribbon-Bereiche (`contributes.ribbonAreas`, erweiterungen/29). Den Vertrag `ext.<id>.*` bringt das Bündel
- * (`ExtensionModule.contract`), darum hier keiner. Nicht abgebildet: `contributes.paneKinds` (erweiterungen/24),
- * eigene Ereignisse (bleiben beim Manifest, Q32), die Einstiege und die Versionen (Sache des Laders).
+ * Katalog, dazu die Ribbon-Bereiche (`contributes.ribbonAreas`, erweiterungen/29). Den Vertrag `ext.<id>.*` bringt das
+ * Bündel (`ExtensionModule.contract`), darum hier keiner. Die Inhaltsarten (`contributes.paneKinds`, erweiterungen/24)
+ * tragen ihre Endungen; die Ansicht bringt das Bündel. Nicht abgebildet: eigene Ereignisse (bleiben beim Manifest,
+ * Q32), die Einstiege und die Versionen (Sache des Laders).
  *
  * Der Katalog: Jeder Text trägt seine Sprache (`LocalText`). `de` fällt Text für Text auf `en` zurück (Q19);
  * Schlüssel kommen nur aus `en`. Kataloge von Nutzer-Erweiterungen gehen nie in `messagesOf`.
@@ -52,6 +53,15 @@ function catalogOf({ messages }: ExtensionManifest): Plugin['messages'] {
     de: Object.fromEntries(en.map(([key, text]) => [key, german(key, text)]))
   }
 }
+
+/** Eine Endung, wie das Schema sie prüft (`^\.[a-z0-9]{1,16}$`): klein, mit Punkt. */
+const isEnding = (file: string): file is `.${string}` => file.startsWith('.')
+
+/** Die Inhaltsarten mit ihren Endungen (erweiterungen/24). */
+const paneKindsOf = ({ contributes }: ExtensionManifest): NonNullable<Plugin['paneKinds']> =>
+  Object.fromEntries(
+    Object.entries(contributes.paneKinds).map(([name, { files }]) => [name, { files: files.filter(isEnding) }])
+  )
 
 /** Der Titel aus dem eigenen Katalog; fehlt der Text, steht `fallback`. */
 const titled =
@@ -147,6 +157,7 @@ export function manifestToPlugin(manifest: ExtensionManifest): UserPlugin {
     settingLabels: settingLabelsOf(manifest),
     ...commandsOf(manifest),
     pages: Object.fromEntries(Object.entries(contributes.pages).map(([name, page]) => [name, pageOf(page)])),
+    paneKinds: paneKindsOf(manifest),
     uses: manifest.uses,
     ribbonAreas: ribbonAreasOf(manifest),
     capabilities: manifest.capabilities,

@@ -24,7 +24,9 @@ import { useEnvironmentStore } from './environment'
 import { useNewSessionStore } from './new-session'
 import { NOTICE_TTL, useNoticesStore } from './notices'
 import { useSessionsStore } from './sessions'
+import { useInterviewsStore } from './interviews'
 import { useSidebarStore } from './sidebar'
+import { useViewStore } from './view'
 import { useWorkflowTemplatesStore } from './workflow-templates'
 
 type Assignment = StudioLaunch & { session: SessionId }
@@ -92,6 +94,12 @@ export const useStudioStore = defineStore('studio', () => {
     )
   })
 
+  // Ein Browser-Tab öffnet im Studio: Interview zu, Seite auf (erweiterungen/30). Die Gäste kennen das Studio nicht;
+  // bis 36 meldet dieser Store es an.
+  useBrowserTabsStore().onStudioTab(async () => {
+    useInterviewsStore().visible = false
+    await useViewStore().navigate([{ type: 'park' }, { type: 'page', kind: 'studio' }])
+  })
   /** Gilt die Datei eines Prototyps woanders, laden seine Tabs neu, und das Studio liest neu (Quelle aus der Session). */
   watch(roots, (now, before) => {
     const moved = [...now].filter(([id, root]) => before.has(id) && before.get(id) !== root).map(([id]) => id)

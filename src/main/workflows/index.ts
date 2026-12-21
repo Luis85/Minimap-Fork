@@ -20,3 +20,4 @@ export {
   type InterceptReply,
   type Interceptors
 } from './intercept/registry'
+export { createWorkflowSkills, standardSkillFolders } from './skills'

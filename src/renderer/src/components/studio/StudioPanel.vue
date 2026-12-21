@@ -50,7 +50,9 @@ const list = useTemplateRef('list')
 
 const rows = computed(() => prototypeRows(studio.prototypes, sessions.sessions ?? [], designSystems.snapshot))
 const empty = computed(() => !rows.value.length && !studio.snapshot.unset.length)
-const ideaLabel = computed(() => (ideas.pending ? t.value.studio.ideas.running : t.value.studio.ideas.heading))
+const ideaLabel = computed(() =>
+  ideas.pending ? t.value.studioAssistants.ideas.running : t.value.studioAssistants.ideas.heading
+)
 
 const { menu, menuRow, showMenu, showMenuBelow, closeMenu } = useAnchoredMenu(() => rows.value)
 
@@ -124,7 +126,7 @@ defineExpose({ focusList, showAddMenu, addMenu })
   <StudioIdeas v-else-if="ideas.visible" class="studio-panel" />
   <div v-else class="studio-panel">
     <button type="button" class="button quiet" data-ideate-studio @click="interviews.open()">
-      <AppIcon name="chat" />{{ t.studio.interview.open }}
+      <AppIcon name="chat" />{{ t.studioAssistants.interview.open }}
     </button>
     <InterviewList />
     <div class="entries">
@@ -132,7 +134,7 @@ defineExpose({ focusList, showAddMenu, addMenu })
         {{ ideaLabel }}
       </button>
       <button ref="researchEntry" type="button" class="button" data-research-open @click="pool.show()">
-        {{ t.studio.pool.entry }}
+        {{ t.studioAssistants.pool.entry }}
       </button>
     </div>
     <div ref="list" class="scroller" @keydown="onKeydown">

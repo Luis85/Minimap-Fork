@@ -32,7 +32,7 @@ import SessionFilterMenu from '../sessions/SessionFilterMenu.vue'
  */
 const props = defineProps<{
   area: HeadingArea | 'settings'
-  /** Das Menü, das das Plus öffnet (Studio): ob es offen ist und seine Id. */
+  /** Das Menü, das das Plus öffnet (Studio, Bereiche von Erweiterungen mit `add`): ob es offen ist und seine Id. */
   menu?: { open: boolean; id: string } | undefined
 }>()
 const emit = defineEmits<{
@@ -40,6 +40,8 @@ const emit = defineEmits<{
   'add-prototype': [opener: HTMLElement]
   'add-workspace': []
   'add-work-context': []
+  /** Das „+“ eines Bereichs einer Erweiterung (erweiterungen/30). */
+  'add-in-area': [opener: HTMLElement]
 }>()
 
 const t = useMessages()
@@ -70,7 +72,8 @@ const runs = {
   newFeature: () => actions.newFeature(),
   newWorkflow: () => void actions.workflows(true),
   addPrototype: (opener: HTMLElement) => emit('add-prototype', opener),
-  addWorkContext: () => emit('add-work-context')
+  addWorkContext: () => emit('add-work-context'),
+  addInArea: (opener: HTMLElement) => emit('add-in-area', opener)
 }
 const buttons = computed(() =>
   headingActions(props.area, {

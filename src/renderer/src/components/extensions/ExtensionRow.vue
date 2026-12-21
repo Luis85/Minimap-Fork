@@ -51,7 +51,11 @@ const meta = computed(() =>
  * Der Status als Wort, bei einem Fehlschlag mit seinem Grund. Die Teile um „·“ brechen je für sich um, damit „zu neu
  * für diese Version“ beisammen unter „fehlgeschlagen ·“ steht.
  */
-const status = computed(() => stateWord(props.entry.state).split(' · '))
+const status = computed(() => [
+  ...stateWord(props.entry.state).split(' · '),
+  // Endungen, die eine frühere schon zeigt (erweiterungen/24): ein weiterer Teil, der Zustand bleibt.
+  ...(props.entry.endingsTaken ? [t.value.endingsTaken(props.entry.endingsTaken.join(', '))] : [])
+])
 
 /**
  * Der Schalter zeigt, was gilt, nicht den Klick: Ändert sich der Zustand, folgt er ihm; bleibt er (etwa nach

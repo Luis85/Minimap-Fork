@@ -13,7 +13,8 @@
  */
 import type { CoreEvent } from '../../../shared/contract/events'
 import { isExtEventName } from '../../../shared/contract/events/extension'
-import { events, fitsWhere, type SubscribeReason } from '../../../shared/contract/events/subscribe'
+import { fitsWhere } from '../../../shared/contract/events/fits-where'
+import { events, type SubscribeReason } from '../../../shared/contract/events/subscribe'
 import type { LiveEvents } from '../../page/event-sink'
 import type { Disposable } from '../../ports/disposable'
 import type { EventJournal } from '../../ports/event-journal'

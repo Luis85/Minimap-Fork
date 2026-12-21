@@ -26,16 +26,18 @@ type PageResult =
  * Art. Spätere Behälter für Nutzer ergänzen hier ihre Art (erweiterungen/24, 28, 29): Listen der Seitenleiste je
  * Ribbon-Bereich und der eine eigene Abschnitt in den Einstellungen (Name `''`).
  */
-type PartKind = 'capabilities' | 'sidebarLists' | 'settingsSection'
+type PartKind = 'capabilities' | 'sidebarLists' | 'settingsSection' | 'paneKinds'
 
 /**
  * Was das Bündel nach dem Manifest mitbringen muss (erweiterungen/29): je Ribbon-Bereich seine Liste und, mit
  * `contributes.settingsSection`, den Abschnitt. Fehlt etwas, gilt das Bündel als nicht geladen (`load-failed`), gleich,
- * welcher Gebrauch zuerst lädt; `activate` läuft dann nicht.
+ * welcher Gebrauch zuerst lädt; `activate` läuft dann nicht. `missing` nennt darüber hinaus, was fehlt (erweiterungen/24:
+ * die Ansicht einer Inhaltsart des Manifests).
  */
 interface Requires {
   readonly sidebarLists?: readonly string[]
   readonly settingsSection?: boolean
+  readonly missing?: (module: ExtensionModule) => readonly string[]
 }
 
 interface LazyOptions {
@@ -61,7 +63,10 @@ interface LazyExtension {
   run(name: string): Promise<RunResult>
   /** Lädt beim ersten Mal und gibt die Seite `name` aus `contributes.pages`. */
   page(name: string): Promise<PageResult>
-  /** Lädt beim ersten Mal und gibt den Teil `name` der Art `kind` (erweiterungen/26: eine Fähigkeit; 29: Liste, Abschnitt). */
+  /**
+   * Lädt beim ersten Mal und gibt den Teil `name` der Art `kind` (erweiterungen/26: eine Fähigkeit; 29: Liste,
+   * Abschnitt; 24: die Ansicht einer Inhaltsart).
+   */
   part(kind: PartKind, name: string): Promise<PartResult>
   /**
    * Der Zähler des Ribbon-Bereichs `area` (erweiterungen/29), so, wie das Bündel ihn gibt (prüfen muss der Leser):
@@ -87,6 +92,7 @@ const moduleSchema = v.looseObject({
   sidebarLists: v.optional(v.record(v.string(), v.union([v.looseObject({}), v.function()]))),
   ribbonCount: v.optional(v.record(v.string(), v.function())),
   settingsSection: v.optional(v.union([v.looseObject({}), v.function()])),
+  paneKinds: v.optional(v.record(v.string(), v.unknown())),
   deactivate: v.optional(v.function())
 })
 
@@ -136,6 +142,9 @@ export function lazyExtension(
         api.logger.error('Laden gescheitert: Teile aus dem Manifest fehlen im Bündel')
         return undefined
       }
+      const missing = requires.missing?.(found) ?? []
+      // Nur die Namen aus dem Manifest, keine Inhalte.
+      if (missing.length) return void api.logger.error(`Laden gescheitert: ${missing.join(', ')}`)
       await found.activate?.(context)
       module = found
       onReady?.()

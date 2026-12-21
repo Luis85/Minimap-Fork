@@ -25,6 +25,11 @@ interface RendererPlugin<P extends Plugin = Plugin> {
   /** Je Seite der Erweiterung ihre Komponente; fehlt eine, scheitert die Typprüfung. */
   readonly pages: { readonly [K in keyof P['pages']]: PageLoader }
   /**
+   * Je Seite der Erweiterung die rechte Seitenleiste, solange der Hauptbereich sie zeigt (erweiterungen/30): statt der
+   * Vorgabe des Rahmens (`RightSidebarContent.vue`). Ohne Eintrag, oder läuft die Erweiterung nicht, die Vorgabe.
+   */
+  readonly pageAside?: { readonly [K in keyof P['pages']]?: PageLoader }
+  /**
    * Behälter für Beiträge an Stellen des Rahmens (erweiterungen/05): genau die, an denen heute die Inbox hängt,
    * jeweils an ihrem Platz. Komponenten als `object` wie bei den Seiten.
    *
@@ -120,6 +125,7 @@ export function defineRendererPlugin<P extends Plugin>(
 type SlotPart = Pick<
   RendererPlugin,
   | 'plugin'
+  | 'pageAside'
   | 'followers'
   | 'searchSources'
   | 'statusItems'
@@ -162,7 +168,8 @@ const slotsOfOne = (one: SlotPart): PluginSlots => ({
   // Nur gesetzte Schlüssel (`exactOptionalPropertyTypes`): ein Abschnitt je `id`.
   settingsSections: Object.fromEntries(
     Object.entries(one.settingsSections ?? {}).filter((entry): entry is [string, object] => entry[1] !== undefined)
-  )
+  ),
+  pageAsides: perName<PageLoader>(one, byName(one.pageAside))
 })
 
 /**

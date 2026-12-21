@@ -6,7 +6,7 @@ import type { Interview } from '../../../../shared/contract/interviews'
 const props = defineProps<{ talk: Interview }>()
 const emit = defineEmits<{ choice: [item: string] }>()
 const messages = useMessages()
-const w = computed(() => messages.value.studio.interview)
+const w = computed(() => messages.value.studioAssistants.interview)
 const actor = computed(() => props.talk.actor)
 </script>
 <template>

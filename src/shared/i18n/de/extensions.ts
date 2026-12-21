@@ -60,6 +60,8 @@ export const extensions = {
   statusWordLabel: (name: string) => `Erweiterung ${name}`,
   /** Felder mit Dateien einer Inhaltsart der Erweiterung schlossen beim Abschalten (erweiterungen/08). */
   panesClosed: (name: string) => `${name} ist aus: Felder geschlossen`,
+  /** Eine frühere Nutzer-Erweiterung zeigt diese Endungen schon in ihrer Ansicht (erweiterungen/24). */
+  endingsTaken: (endings: string) => `${endings} vergeben`,
   developer: {
     folder: 'Entwicklungsordner',
     choose: 'Wählen…',

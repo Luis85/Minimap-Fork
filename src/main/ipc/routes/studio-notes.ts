@@ -6,7 +6,7 @@
 import type { AbsolutePath } from '../../../shared/brands'
 import { studioNotes, type NoteWriteResult } from '../../../shared/contract/studio-notes'
 import { changeNote, createNote, createNotesWatch, removeNote, restoreNote } from '../../studio'
-import type { BrowserStudio } from '../../browser'
+import type { GuestTabs } from '../../chat-preview'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { FileWatcher } from '../../ports/file-watcher'
@@ -27,7 +27,7 @@ interface StudioNotesParts {
   /** Wartet zwischen zwei Leseversuchen; im Test sofort. */
   wait?: (ms: number) => Promise<void>
   /** Die Aufnahmen eines Bereichs: gehören nach dem Anlegen zur Rückmeldung und gehen mit ihr (design-studio/14). */
-  captures?: Pick<BrowserStudio, 'linkCapture' | 'removeNoteCaptures'>
+  captures?: Pick<GuestTabs, 'linkCapture' | 'removeNoteCaptures'>
 }
 
 export function routeStudioNotes(router: AppRouter, parts: StudioNotesParts): Disposable {
