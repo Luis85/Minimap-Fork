@@ -103,7 +103,6 @@ function sameOrigin(source: TabSource | undefined, url: string): boolean {
   }
 }
 
-
 /** Die Mitte des sichtbaren Teils eines Rahmens; `undefined`, wenn nichts davon sichtbar ist. */
 function visibleCenter(box: PageRect, viewport: { width: number; height: number }) {
   const left = Math.max(box.x, 0)
