@@ -3,14 +3,12 @@ import { computed } from 'vue'
 import { prStages } from '../../../../shared/pull-requests'
 import { useMessages } from '../../composables/use-i18n'
 import { usePullRequestsStore } from '../../stores/pull-requests'
-import { useWorkContextsStore } from '../../stores/work-contexts'
 import { filters } from '../../pull-requests/list'
 import AppIcon from '../ui/AppIcon.vue'
 const store = usePullRequestsStore()
-const contexts = useWorkContextsStore()
+defineProps<{ names: ReadonlyMap<string, string> }>()
 const t = useMessages()
 const m = computed(() => t.value.pullRequests)
-const names = computed(() => new Map(contexts.contexts.map((c) => [c.id, c.title])))
 const owners = computed(() => [...new Set(store.items.flatMap((p) => (p.owner ? [p.owner] : [])))].sort())
 </script>
 <template>
@@ -22,7 +20,7 @@ const owners = computed(() => [...new Set(store.items.flatMap((p) => (p.owner ? 
     <select :aria-label="m.context" v-model="store.context">
       <option value="">{{ m.allContexts }}</option>
       <option v-if="store.context && !names.has(store.context)" :value="store.context">{{ store.context }}</option>
-      <option v-for="c in contexts.contexts" :key="c.id" :value="c.id">{{ c.title }}</option>
+      <option v-for="[id, title] in names" :key="id" :value="id">{{ title }}</option>
     </select>
     <select v-model="store.stage" :aria-label="m.stage">
       <option value="">{{ m.stage }} · {{ m.filters.all }}</option>
