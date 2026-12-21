@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import type { TurnInput, TurnEvent } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { generateIdea, researchIdea } from '@src/main/studio'
@@ -14,6 +15,7 @@ function setup(body = html, event?: TurnEvent) {
   const authStatus = vi.fn(async (): Promise<'signed-in' | 'signed-out'> => 'signed-in')
   const ports = {
     lease: async <T>(_: string, run: () => Promise<T>) => run(),
+    promptText: catalogueTexts('en'),
     provider: {
       id: 'test',
       authStatus,

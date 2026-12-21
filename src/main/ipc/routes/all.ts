@@ -60,6 +60,7 @@ import { routeExtensionApi } from './extension-api'
 import { routeExtensionDevelopment } from './extension-development'
 import { routePrompts } from './prompts'
 import { createPrompts } from '../../prompts'
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions } from './user-extensions'
 import { routeExtensionHost } from './extension-host'
@@ -111,7 +112,19 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
     settings: parts.settings
   })
   const lease: Terminals['withBackgroundLease'] = (id, work) => terminals.withBackgroundLease(id, work)
-  const assistants = { provider: parts.assistantProvider, registry, files, dialog: system.dialog, scopeOf, lease }
+  // Die Prompttexte (cli-aufrufe/15): ein Dienst, weil er die Abweichungen zwischenspeichert; die Wege bekommen nur
+  // die Texte (cli-aufrufe/22).
+  const prompts = createPrompts({ appData, language: () => parts.language.chosenLanguage(), log })
+  const promptText: PromptTextOf = (id) => prompts.filled(id)
+  const assistants = {
+    provider: parts.assistantProvider,
+    registry,
+    files,
+    dialog: system.dialog,
+    scopeOf,
+    lease,
+    promptText
+  }
   const runRoutes = routeWorkflowRuns(router, parts)
   return disposeAll(
     [
@@ -127,7 +140,7 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
       routeUserExtensions(router, parts.userExtensions, registry, parts.extensionHost),
       routeExtensionDevelopment(router, parts.userExtensions, registry, system.dialog),
       // Die Prompttexte (cli-aufrufe/15); die Wege, die sie nehmen (16 bis 22), holen den Dienst in den Zusammenbau.
-      routePrompts(router, createPrompts({ appData, language: () => parts.language.chosenLanguage(), log }), registry),
+      routePrompts(router, prompts, registry),
       routeExtensionHost(router, parts.extensionHost),
       jobs,
       routeNative(
@@ -181,7 +194,8 @@ export function routeAll(router: AppRouter, parts: RouteDependencies): Disposabl
         registry,
         scopeOf,
         checkouts: parts.checkouts,
-        sessions: list
+        sessions: list,
+        promptText
       }),
       routePreview(router, {
         imageNetwork: parts.imageNetwork,

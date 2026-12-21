@@ -37,6 +37,8 @@ export function allRoutes(parts: Record<string, unknown> = {}) {
       workContexts: { onFacts: () => ({ dispose() {} }), onSettled: () => ({ dispose() {} }) },
       // Der Schalter der Liste (erweiterungen/07): keine Erweiterung aus.
       settings: { get: () => [], onSet: () => () => {} },
+      // Die Sprache der Prompttexte, die Studio und Workflow-Assistent beim Aufruf lesen (cli-aufrufe/22).
+      language: { chosenLanguage: () => 'de' },
       ...parts
     } as unknown as RouteDependencies)
     onTestFinished(() => routes.dispose())

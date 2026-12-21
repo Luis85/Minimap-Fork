@@ -4,6 +4,7 @@ import { personas } from '@src/shared/contract/personas'
 import { createAppData } from '@src/main/adapters/app-data'
 import type { TurnInput } from '@src/shared/agent-provider'
 import { it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -38,6 +39,7 @@ function setup(waitForReply?: (signal: AbortSignal) => Promise<void>) {
       scopeOf: (p) => (p.id === page.id ? scope : foreign),
       files: environmentFiles,
       lease: async (_, action) => action(),
+      promptText: catalogueTexts('en'),
       dialog: { message: dialog },
       provider: {
         id: 'local',
