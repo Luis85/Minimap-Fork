@@ -146,3 +146,32 @@ it('zeigt abgelaufene Sicherungen nicht mehr an', async () => {
     now.mockRestore()
   }
 })
+
+it('reserviert das Sicherungsbudget gemeinsam für alle offenen Umgebungen', async () => {
+  const other = absolutePath(join(root, 'anderes-ziel'))
+  await mkdir(other)
+  const otherTarget = join(other, 'datei')
+  await writeFile(otherTarget, 'alt')
+  await writeFile(target, 'alt')
+  await store.setBudget(env, 5)
+  const first = await plan()
+  const second = await plan()
+  second.items[0]!.targetStamp = outsideStamp(await stat(otherTarget))
+  const running = store.execute(env, first, signal)
+  expect(await store.execute(other, second, signal)).toEqual({ reason: 'busy' })
+  expect(await store.setBudget(other, 7)).toEqual({ reason: 'busy' })
+  expect(await running).toEqual({ value: true })
+  expect(await store.execute(other, second, signal)).toEqual({ reason: 'budget' })
+  expect(await readFile(otherTarget, 'utf8')).toBe('alt')
+})
+
+it('schließt beim Beenden erst nach der letzten Bestätigung des Abbruchs', async () => {
+  const abort = new AbortController()
+  const running = store.execute(env, await plan(), abort.signal)
+  abort.abort()
+  store.dispose()
+  expect(await store.state(env)).toEqual({ reason: 'storage' })
+  expect(await running).toEqual({ reason: 'cancelled' })
+  store = createImportStore(join(root, 'profil'))
+  expect(await store.state(env)).toMatchObject({ value: { runs: [{ status: 'interrupted', reason: 'cancelled' }] } })
+})

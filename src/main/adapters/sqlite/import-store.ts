@@ -78,7 +78,9 @@ async function rollback(task: Task): Promise<Reply> {
 export function createImportStore(root: string): ImportStore {
   let opened: ImportJournal | undefined
   let closed = false
-  const active = new Map<string, string>()
+  // Alle Umgebungen teilen sich ein Sicherungsbudget. Vom Vorabtest bis zur
+  // letzten Bestätigung hält deshalb ein einziger Schreiber die Reservierung.
+  let active: { env: string; id: string } | undefined
   const backups = join(root, 'backups')
   async function use<T>(
     action: (db: ImportJournal) => ImportResult<T> | Promise<ImportResult<T>>
@@ -101,20 +103,22 @@ export function createImportStore(root: string): ImportStore {
 
   function write(env: string, id: string, action: (db: ImportJournal) => Promise<Reply>) {
     return use<boolean>(async (db) => {
-      if (active.has(env)) return { reason: 'busy' }
-      active.set(env, id)
+      if (active) return { reason: 'busy' }
+      active = { env, id }
       try {
         return await action(db)
       } finally {
-        active.delete(env)
+        active = undefined
+        if (closed) db.close()
       }
     })
   }
 
   return {
     dispose() {
+      if (closed) return
       closed = true
-      opened?.close()
+      if (!active) opened?.close()
     },
     state: (env) =>
       use((db) => {
@@ -123,16 +127,18 @@ export function createImportStore(root: string): ImportStore {
           for (const item of run.items) {
             if (item.backup && expired(item.backup, Date.now())) delete item.backup
           }
-          if (run.status === 'running' && active.get(env) !== run.id) run.status = 'interrupted'
+          if (run.status === 'running' && (active?.env !== env || active.id !== run.id)) run.status = 'interrupted'
         }
         return { value: state }
       }),
     saveProfile: (env, profile) => edit((db) => db.saveProfile(env, profile)),
     removeProfile: (env, id) => edit((db) => db.removeProfile(env, id)),
     setBudget: (_env, bytes) =>
-      Number.isSafeInteger(bytes) && bytes >= 0
-        ? edit((db) => db.setBudget(bytes))
-        : Promise.resolve({ reason: 'invalid' }),
+      active
+        ? Promise.resolve({ reason: 'busy' })
+        : Number.isSafeInteger(bytes) && bytes >= 0
+          ? edit((db) => db.setBudget(bytes))
+          : Promise.resolve({ reason: 'invalid' }),
     execute: (env, run, signal) =>
       write(env, run.id, (db) => {
         db.insert(env, run)
