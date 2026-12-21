@@ -209,6 +209,9 @@ export const interactions = {
   composeData: {
     openSource: 'Stelle öffnen',
     notFound: 'Datei nicht in der Umgebung',
+    /** Beleg und Quelle nennen verschiedene Revisionen: die Datei von heute, ohne die alte Zeile. */
+    openCurrent: 'Heutigen Stand öffnen',
+    openFailed: 'Stelle nicht geöffnet',
     comment: 'Kommentieren',
     commentLabel: (row: string) => `Kommentar zu ${row}`,
     sendComment: 'Kommentar senden',
