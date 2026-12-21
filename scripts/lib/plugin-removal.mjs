@@ -140,9 +140,7 @@ export function withoutPlugin(text, id) {
   }
   visit(source)
   if (imports === 0 || entries === 0) return { reason: 'list-entry-missing' }
-  return {
-    text: [...ranges].sort((a, b) => b[0] - a[0]).reduce((out, [from, to]) => out.slice(0, from) + out.slice(to), text)
-  }
+  return { text: cut(text, ranges) }
 }
 
 /** Ohne `as const` und `satisfies`. */

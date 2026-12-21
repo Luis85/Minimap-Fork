@@ -124,7 +124,8 @@ describe('withoutPlugin', () => {
         const after = textOf(withoutPlugin(before, id))
         expect(after, `${path} ${id}`).not.toContain(`from './${id}'`)
         for (const other of coreIds.filter((one) => one !== id)) expect(after).toContain(`from './${other}'`)
-        expect(before.length - after.length).toBeLessThan(120)
+        // Import und Einträge: die Länge wächst mit dem Namen der Bindung (`extensionDevelopmentRenderer`).
+        expect(before.length - after.length).toBeLessThan(80 + 3 * id.length)
       }
   })
 
