@@ -8,7 +8,8 @@
  *   `delivered`.
  * - `holding` → `waiting`, wenn der Stopp bestätigt ist.
  * - `waiting`: Erst eine Freigabe (`decisionVerdict`, ohne verbrauchte Ergebnisse) setzt den Lauf fort; sie steht vor
- *   dem Prozessstart im Speicher (`resuming`), ein Neustart setzt darum höchstens einmal fort. Ablehnung, Ablauf,
+ *   dem Prozessstart im Speicher (`resuming`), ein Neustart setzt darum höchstens einmal fort; einen Lauf, den ein
+ *   früherer Prozess mitten im Fortsetzen verlor, beendet der nächste Takt als `uncertain`. Ablehnung, Ablauf,
  *   Schließen und eine andere Option enden in `refused`, die Session bleibt angehalten. Eigener Text, eine
  *   ausstehende Antwort und eine fehlende Interaktion lassen ihn warten.
  *
@@ -45,6 +46,15 @@ const OPEN_PHASES: readonly AutopilotDecisionRun['phase'][] = ['active', 'holdin
 
 const sameRun = (left: AutopilotDecisionRun, right: AutopilotDecisionRun) =>
   left.sessionId === right.sessionId && left.interactionId === right.interactionId && left.startedAt === right.startedAt
+
+const runKey = (run: AutopilotDecisionRun) => `${run.sessionId}\n${run.interactionId}\n${run.startedAt}`
+
+/**
+ * Die Läufe, die dieser Prozess gerade fortsetzt (`resuming`), über alle Koordinatoren des Prozesses. Steht ein Lauf
+ * als `resuming` im Speicher und nicht hier, endete ein früherer Prozess mitten im Fortsetzen (I8): Ob die Session
+ * die Freigabe bekam, weiß niemand. Er endet als `uncertain` und wird nie von selbst fortgesetzt.
+ */
+const resumingHere = new Set<string>()
 
 /** Die Session-Steuerung kennt nur Fragen: derselbe Lauf mit der Freigabe als Antwort. */
 function asQuestion(run: AutopilotDecisionRun, body = ''): AutopilotQuestionRun {
@@ -87,12 +97,18 @@ export function createAutopilotDecisions(deps: Dependencies) {
   /** Setzt mit der Freigabe fort; sie steht vor dem Prozessstart im Speicher (`resuming`). */
   async function resume(root: AbsolutePath, run: AutopilotDecisionRun, released: Released, live: () => boolean) {
     const resuming = { ...run, phase: 'resuming' as const, released }
-    if (!(await runs.update(root, run, { phase: resuming.phase, released }))) return
-    const sending = asQuestion(resuming, deps.body(run, released))
-    const observed = await sessions.inspect(root, sending)
-    const ready = live() && confirmedStop(run, observed)
-    const continued = ready && (await sessions.resume(root, sending, live).catch(() => false))
-    await runs.update(root, resuming, { phase: continued ? 'resumed' : 'uncertain' })
+    const key = runKey(run)
+    resumingHere.add(key)
+    try {
+      if (!(await runs.update(root, run, { phase: resuming.phase, released }))) return
+      const sending = asQuestion(resuming, deps.body(run, released))
+      const observed = await sessions.inspect(root, sending)
+      const ready = live() && confirmedStop(run, observed)
+      const continued = ready && (await sessions.resume(root, sending, live).catch(() => false))
+      await runs.update(root, resuming, { phase: continued ? 'resumed' : 'uncertain' })
+    } finally {
+      resumingHere.delete(key)
+    }
   }
 
   async function decide(root: AbsolutePath, run: AutopilotDecisionRun, live: () => boolean) {
@@ -149,6 +165,10 @@ export function createAutopilotDecisions(deps: Dependencies) {
   async function tick(root: AbsolutePath, live: () => boolean = () => true) {
     for (const listed of await runs.list(root)) {
       if (!live()) return
+      if (listed.phase === 'resuming' && !resumingHere.has(runKey(listed))) {
+        await runs.update(root, listed, { phase: 'uncertain' })
+        continue
+      }
       if (!OPEN_PHASES.includes(listed.phase)) continue
       await sessions.lease(listed.sessionId, async () => {
         const current = (await runs.list(root)).find((run) => sameRun(run, listed))
