@@ -81,7 +81,7 @@ interface InboxParts {
   mcpEndpoint: Pick<McpEndpoint, 'mount'>
   settings: Pick<Settings, 'get' | 'onSet'>
   /** Die Prompttexte in der Sprache der App für die Turns der Inbox (cli-aufrufe/18). */
-  prompts: Pick<Prompts, 'text'>
+  prompts: Pick<Prompts, 'filled'>
 }
 
 type TrayEntries = AppTrayInbox & { emergency(): Promise<boolean> }

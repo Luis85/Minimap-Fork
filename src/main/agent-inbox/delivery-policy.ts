@@ -1,6 +1,6 @@
 import { effectiveLimits, held, waiting } from './chain-controls'
 import { managedPrompt } from './managed-context'
-import { defaultPromptText, type PromptText } from '../../shared/prompts/compose'
+import { catalogueTexts, type PromptTextOf } from '../../shared/prompts/text-of'
 import { assignmentInput, legacyInboxPrompt } from '../../shared/prompts/inbox'
 import type {
   DeliveryChain,
@@ -144,7 +144,7 @@ export function turnPrompt(
   message: InboxMessage,
   selected: DeliveryRecord['history'],
   template?: string,
-  text: PromptText = defaultPromptText
+  text: PromptTextOf = catalogueTexts('en')
 ): string {
   if (message.schemaVersion === 2) return managedPrompt(profile, thread, message, selected, template, text)
   const fingerprints = new Map(selected.map(({ id, fingerprint }) => [id, fingerprint]))

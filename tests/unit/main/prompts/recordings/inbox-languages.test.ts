@@ -14,7 +14,7 @@ import { expectGolden } from '@tests/unit/shared/prompts/golden'
 function textIn(language: Language) {
   const appData = { readChecked: () => ({ ok: true as const, value: {} }), update: () => {} }
   const prompts = createPrompts({ appData, language: () => language, log: { info: () => {}, warn: () => {} } })
-  return prompts.text
+  return (id: Parameters<typeof prompts.filled>[0]) => prompts.filled(id)
 }
 
 const template = 'Vorlage: Antworte knapp.'

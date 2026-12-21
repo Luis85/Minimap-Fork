@@ -9,7 +9,7 @@ import type { DeliveryReason, DeliveryStatus } from '../../shared/agent-inbox/de
 import { efforts } from '../../shared/new-session'
 import { messages } from '../../shared/i18n/current'
 import { turnPrompt, type turnDeadline } from './delivery-policy'
-import type { PromptText } from '../../shared/prompts/compose'
+import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { DeliveryJournal, DeliveryRecord } from './delivery-journal'
 import type { AgentProvider, AgentTurns } from '../ports/agent-provider'
 
@@ -124,7 +124,7 @@ export function prepareTurnInput(
     kind: TurnInput['session']['kind']
     deadline: number
     template?: string | undefined
-    text?: PromptText | undefined
+    text?: PromptTextOf | undefined
   }
 ): TurnInput {
   return {
@@ -171,7 +171,7 @@ export interface DeliveryRuntime {
   sessionBusy?(id: SessionId): Promise<boolean>
   templateOf?(root: AbsolutePath, id: string): Promise<string | undefined>
   /** Rahmen und Abschnitte des Prompts in der Sprache der App (cli-aufrufe/18); ohne gelten die englischen Vorgaben. */
-  promptText?: PromptText
+  promptText?: PromptTextOf
   now(): number
   uuid(): string
 }

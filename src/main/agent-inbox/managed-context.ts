@@ -1,7 +1,7 @@
 import type { InboxMessage, InboxSnapshot } from '../../shared/agent-inbox/model'
 import type { AgentProfile } from '../../shared/agent-profiles/model'
-import type { PromptText } from '../../shared/prompts/compose'
 import { assignmentInput, managedInboxPrompt } from '../../shared/prompts/inbox'
+import type { PromptTextOf } from '../../shared/prompts/text-of'
 import type { DeliveryRecord } from './delivery-journal'
 
 type Chat = InboxSnapshot['threads'][number]
@@ -16,7 +16,7 @@ export function managedPrompt(
   message: InboxMessage,
   selected: DeliveryRecord['history'],
   template: string | undefined,
-  text: PromptText
+  text: PromptTextOf
 ) {
   const actor = 'agent:' + profile.id
   const expected = new Map(selected.map((item) => [item.id, item.fingerprint]))

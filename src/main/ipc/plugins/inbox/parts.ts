@@ -56,7 +56,7 @@ type Parts = {
   /** Vor dem Fortsetzen einer gestoppten Session: neues Token für das Studio-Werkzeug (design-studio/24). */
   wake?: ((session: SessionId) => Promise<void>) | undefined
   /** Rahmen und Abschnitte der Turns in der Sprache der App, bei jedem Turn gefragt (cli-aufrufe/18). */
-  prompts: Pick<Prompts, 'text'>
+  prompts: Pick<Prompts, 'filled'>
 }
 
 function desktopHandlers(
@@ -155,7 +155,7 @@ export function createAppInbox(
     provider: wrapTurns(agentProvider),
     ...(providerFor ? { providerFor } : {}),
     ...turnContext,
-    promptText: (id) => parts.prompts.text(id),
+    promptText: (id) => parts.prompts.filled(id),
     sessionBusy: async (id) => terminals.isAttached(id) || Boolean(await sessions().listedAfresh(id)),
     now: Date.now,
     uuid: () => crypto.randomUUID(),
