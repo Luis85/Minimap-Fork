@@ -4,9 +4,16 @@
 import batch from '@fixtures/agent-driven-interactions/quick/batch.json'
 import matrix from '@fixtures/agent-driven-interactions/quick/matrix.json'
 import { describe, expect, it } from 'vitest'
-import { batchRowsOf, batchProgressWord, rowsIn, type BatchLeaf } from '@src/renderer/src/interactions/batch-view'
+import {
+  batchCountsWord,
+  batchRowsOf,
+  batchProgressWord,
+  rowsIn,
+  type BatchLeaf
+} from '@src/renderer/src/interactions/batch-view'
 import { hasDraft } from '@src/renderer/src/interactions/compose-view'
 import { previewOf, technicalOf } from '@src/renderer/src/interactions/frame-words'
+import { reviewValueWord } from '@src/renderer/src/interactions/review-view'
 import {
   choiceOptions,
   matrixDataset,
@@ -156,5 +163,15 @@ describe('Sammelreview im Rahmen', () => {
         { id: 'export', action: 'defer' }
       ]
     })
+  })
+})
+
+describe('Ein Wert der Blätter aus Ticket 44 als Wort', () => {
+  it('nennt Gewichte, die gewählte Variante und die gezählten Entscheidungen', () => {
+    const { weights, matrix: grid } = leaves
+    expect(reviewValueWord(weights, { effort: 2, safety: 4, value: 3 }, de)).toBe(words.agentWeights)
+    expect(reviewValueWord(grid, 'pilot', de)).toBe('Pilot mit Testgruppe')
+    expect(reviewValueWord(grid, 'fehlt', de)).toBe('')
+    expect(reviewValueWord(batchLeaf, undefined, de)).toBe(batchCountsWord(batchLeaf, undefined, de))
   })
 })
