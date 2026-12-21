@@ -5,6 +5,10 @@ import { useMessages } from '../../composables/use-i18n'
 import { useImportStore } from '../../stores/outside-import'
 import { report } from '../../outside-import/report'
 import { bytesLabel } from '../../outside-import/plan'
+const confirm = ref(false)
+const unavailable = computed(
+  () => props.run.items.filter((i) => i.status === 'copied' && i.targetStamp && !i.backup && !i.directory).length
+)
 const limit = ref(100)
 const props = defineProps<{ run: ImportRun }>()
 const store = useImportStore()
@@ -47,9 +51,44 @@ const counts = computed(() => report(props.run.items))
     >
       {{ t.repeat }}
     </button>
+    <button
+      v-if="run.status === 'interrupted' || (run.status === 'partial' && counts.pending)"
+      type="button"
+      class="button"
+      data-import="resume"
+      :disabled="store.busy"
+      @click="store.control(run.id, 'resume')"
+    >
+      {{ t.resume }}
+    </button>
+    <template v-if="run.status !== 'running' && run.items.some((i) => i.status === 'copied')">
+      <button type="button" class="button" data-import="undo" :disabled="store.busy" @click="confirm = true">
+        {{ t.undo }}
+      </button>
+      <p v-if="unavailable">{{ t.unavailable(unavailable) }}</p>
+      <div v-if="confirm" class="counts">
+        {{ t.undoNote }}
+        <button type="button" class="button" :disabled="store.busy" @click="confirm = false">{{ t.cancel }}</button>
+        <button
+          type="button"
+          class="button"
+          data-import="confirm-undo"
+          :disabled="store.busy"
+          @click="
+            confirm = false;
+            store.control(run.id, 'undo')
+          "
+        >
+          {{ t.undo }}
+        </button>
+      </div>
+    </template>
   </article>
 </template>
 <style scoped>
+button + button {
+  margin: 4px;
+}
 details {
   margin: 12px 0;
 }
