@@ -22,6 +22,7 @@ export function localWork(item: NativeConversation) {
 
 /** `texts`: die Prompttexte aus dem Dienst (cli-aufrufe/22); fehlen sie, die Vorgaben in der Sprache des Prozesses. */
 export function mailDelivery(sessions: NativeSessions, texts?: PromptTextOf) {
+  const summaryTexts = (): PromptTextOf => texts ?? catalogueTexts(processLanguage())
   function permits(item: NativeConversation, automatic: boolean, model?: string) {
     const { environment, cwd } = item.entry
     return (
@@ -115,8 +116,7 @@ export function mailDelivery(sessions: NativeSessions, texts?: PromptTextOf) {
     const current = () =>
       allowed(job.sessionId) && allowed(sessionId) && permits(source, automatic) && permits(item, automatic, model)
     if (!current()) return { reason: 'permission-required' }
-    const prompt =
-      'messageId' in part ? question(job, part) : synthesis(job, part, texts ?? catalogueTexts(processLanguage()))
+    const prompt = 'messageId' in part ? question(job, part) : synthesis(job, part, summaryTexts())
     const result = await item.start(
       {
         sessionId,
