@@ -4,11 +4,10 @@
  * „Abbrechen“ und „Starten“ mit Tastaturkürzel. Wartet ein Start mit `full` auf
  * seine Bestätigung, steht sie an Stelle der Knöpfe (cli-aufrufe/41).
  */
-import { nextTick, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import FullConfirmation from '../sessions/FullConfirmation.vue'
 
-const props = defineProps<{
+defineProps<{
   showReset: boolean
   preparing: boolean
   startBlocked: boolean
@@ -22,21 +21,12 @@ const props = defineProps<{
 defineEmits<{ reset: []; cancel: []; submit: []; confirmFull: []; cancelFull: [] }>()
 
 const t = useMessages()
-const confirmation = useTemplateRef('confirmation')
-watch(
-  () => props.fullPending,
-  async (pending) => {
-    if (!pending) return
-    await nextTick()
-    confirmation.value?.focus()
-  }
-)
 </script>
 
 <template>
   <div v-if="fullPending" class="actions">
     <FullConfirmation
-      ref="confirmation"
+      autofocus
       class="full"
       :label="fullLabel ?? ''"
       @confirm="$emit('confirmFull')"

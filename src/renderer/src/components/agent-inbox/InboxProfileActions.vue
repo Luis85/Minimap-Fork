@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { nextTick, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import AppIcon from '../ui/AppIcon.vue'
 import FullConfirmation from '../sessions/FullConfirmation.vue'
@@ -9,7 +8,7 @@ import FullConfirmation from '../sessions/FullConfirmation.vue'
  * Speichern. Wartet ein Speichern mit `full` auf seine Bestätigung, steht sie an Stelle der Knöpfe und bekommt den
  * Fokus (cli-aufrufe/41).
  */
-const props = defineProps<{
+defineProps<{
   busy: boolean
   canOpenFile: boolean
   canSubmit: boolean
@@ -18,21 +17,12 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ openFile: []; cancel: []; confirmFull: [] }>()
 const t = useMessages()
-const confirmation = useTemplateRef('confirmation')
-watch(
-  () => props.fullPending,
-  async (pending) => {
-    if (!pending) return
-    await nextTick()
-    confirmation.value?.focus()
-  }
-)
 </script>
 
 <template>
   <footer v-if="fullPending" class="actions">
     <FullConfirmation
-      ref="confirmation"
+      autofocus
       class="full"
       :label="t.inboxProfile.capabilities.full"
       @confirm="emit('confirmFull')"
