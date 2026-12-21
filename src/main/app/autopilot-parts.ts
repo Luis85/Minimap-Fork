@@ -9,7 +9,15 @@ import type { AbsolutePath } from '../../shared/brands'
  * davor den Start ohne Klick (always-on-agents/03, `unattended-start-parts.ts`).
  */
 import type { GitCli } from '../ports/git-cli'
-import { synchronize, createAutopilot, createAutopilotStore, createRunsStore, type UnattendedStart } from '../autopilot'
+import {
+  advanceOwned,
+  ownedWorktrees,
+  synchronize,
+  createAutopilot,
+  createAutopilotStore,
+  createRunsStore,
+  type UnattendedStart
+} from '../autopilot'
 import type { Worktrees } from '../git'
 import type { NativeSessions, Sessions } from '../sessions'
 import { ticketClaim } from '../../shared/autopilot/queue'
@@ -60,11 +68,17 @@ function autopilotOf({
   changed
 }: AutopilotParts) {
   const pathPlatform = pathPlatformFor(platform.id)
+  const runs = createRunsStore(appData, log, pathPlatform)
+  const store = createAutopilotStore(appData, log, pathPlatform)
   const autopilot = createAutopilot({
+    afterFetch: async (root, remote) => {
+      const trees = ownedWorktrees(worktrees.viewsOf(root), runs.runs(root), pathPlatform)
+      return advanceOwned(gitCli, remote, trees, await activity.sessionsOf(root, true), pathPlatform)
+    },
     sync: (root) => synchronize(gitCli, root),
     start: start.start,
-    store: createAutopilotStore(appData, log, pathPlatform),
-    runs: createRunsStore(appData, log, pathPlatform),
+    store,
+    runs,
     workflowConfigOf: (environmentPath) => workflowConfigOf({ appData, files }, environmentPath),
     boardOf: (environmentPath, root) => board.read(environmentPath, root),
     worktreesOf: (environmentPath) =>

@@ -32,7 +32,7 @@ it('holt vom verknüpften Remote und spult nur einen sauberen, nicht auseinander
   expect(await synchronize(cli, repo)).toMatchObject({ remote: 'team', problem: 'dirty' })
   expect(await head()).toEqual(before)
   await rm(repo + '/ungespeichert')
-  expect((await synchronize(cli, repo)).problem).toBeUndefined()
+  expect(await synchronize(cli, repo)).toMatchObject({ advanced: true, remote: 'team' })
   expect(await head()).not.toBe(before)
   await git('-C', '../peer', ...commit)
   await git(...commit, '-m', 'lokal')

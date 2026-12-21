@@ -224,11 +224,11 @@ export function causeWord(failed: FailedStart): string | undefined {
 }
 
 function stuckRows(view: AutopilotView, tickets: readonly Ticket[]): StuckRow[] {
-  return view.stuck.map(({ ticket, worktree, failed }) => ({
+  return view.stuck.map(({ ticket, worktree, failed, syncProblem }) => ({
     label: ticketLabel(ticket, tickets),
     worktree,
     result: failed ? failedResult(failed.reason) : stuckResult(view, ticket),
-    cause: failed && causeWord(failed),
+    cause: syncProblem ? m().autopilot.syncProblem[syncProblem] : failed && causeWord(failed),
     affected: failed?.affected,
     at: failed?.at ?? stuckSince(view, ticket),
     output: failed?.output

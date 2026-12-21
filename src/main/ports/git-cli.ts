@@ -103,7 +103,8 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
   /** Nur für den eingeschalteten Autopilot (ADR 0029). */
   upstream(repo: string): Promise<GitRun>
   fetch(repo: string, remote: string): Promise<GitRun>
-  fastForward(repo: string): Promise<GitRun>
+  remoteTip(repo: string, remote: string, branch: string): Promise<GitRun>
+  fastForward(repo: string, commit?: string): Promise<GitRun>
   /** Prüfdiff seit der Abzweigung im Hauptordner, bei Umbenennung mit beiden Pfaden (ADR 0023). */
   branchPatch(repo: string, base: string, branch: string, paths: readonly string[]): Promise<GitRun>
   /** Offene Änderungen im Worktree gegen HEAD, einschließlich vorgemerkter Änderungen. */

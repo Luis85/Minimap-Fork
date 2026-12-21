@@ -9,6 +9,7 @@ import type { TicketStartSettings } from './start-ticket'
 /** Was eine Lesung findet; ohne Lesung (`look` gibt `undefined`), solange der Wächter nicht alles kennt. */
 export interface Look {
   /** Wann die Lesung begann: Was danach scheiterte, kann sie nicht sehen. */
+  issues?: ReadonlyMap<string, 'dirty' | 'diverged'> | undefined
   seenSince: number
   workflow: WorkflowConfig
   snapshot: WorkflowSnapshot
@@ -17,8 +18,9 @@ export interface Look {
 }
 
 /** Die gleiche Entscheidung bei der Auswahl und unmittelbar vor dem CLI-Aufruf. */
-export function queueFor({ workflow, snapshot, worktrees, sessions }: Look, autopilot: AutopilotConfig) {
+export function queueFor({ workflow, snapshot, worktrees, sessions, issues }: Look, autopilot: AutopilotConfig) {
   return autopilotQueue({
+    issues,
     workflow,
     autopilot,
     features: snapshot.features,

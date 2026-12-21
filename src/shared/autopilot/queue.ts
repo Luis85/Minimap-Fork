@@ -42,6 +42,7 @@ type QueueSession = Pick<Session, 'id' | 'status'> &
 type QueueWorktree = Pick<WorktreeView, 'path' | 'owner' | 'state' | 'since'>
 
 export interface QueueInput {
+  issues?: ReadonlyMap<string, 'dirty' | 'diverged'> | undefined
   workflow: WorkflowConfig
   autopilot: Pick<AutopilotConfig, 'trigger'>
   /** Für Epic, Einstellen und die Markierung „Autopilot“ (Q86). */
@@ -93,6 +94,7 @@ interface HeldTicket {
 }
 
 interface WorktreeTicket {
+  syncProblem?: 'dirty' | 'diverged'
   ticket: Ticket
   worktree: string
 }
@@ -185,7 +187,7 @@ export function ticketClaim<T extends QueueSession>(
 type TicketState =
   | { kind: 'pickable'; worktree?: string }
   | { kind: 'held'; reason: HoldReason }
-  | { kind: 'claimed' | 'stuck'; worktree: string }
+  | { kind: 'claimed' | 'stuck'; worktree: string; syncProblem?: 'dirty' | 'diverged' }
   | undefined
 
 /**
@@ -217,6 +219,8 @@ function holdReason(ticket: Ticket, { input, worktree, claim }: Facts): HoldReas
 
 function stateOf(ticket: Ticket, facts: Facts): TicketState {
   const { input, column, worktree, working } = facts
+  const syncProblem = worktree && input.issues?.get(worktree.path)
+  if (worktree && syncProblem && !working) return { kind: 'stuck', worktree: worktree.path, syncProblem }
   const at = columnOf(ticket, input.workflow)
   if (column !== undefined && at === column) {
     const reason = holdReason(ticket, facts)
@@ -263,7 +267,12 @@ export function autopilotQueue(input: QueueInput): AutopilotQueue {
  * Dialog zeigt ihn unter „Hängengeblieben“.
  */
 function place(queue: AutopilotQueue, ticket: Ticket, state: NonNullable<TicketState>, picked: boolean): void {
-  if (state.kind === 'claimed' || state.kind === 'stuck') queue[state.kind].push({ ticket, worktree: state.worktree })
+  if (state.kind === 'claimed' || state.kind === 'stuck')
+    queue[state.kind].push({
+      ticket,
+      worktree: state.worktree,
+      ...(state.syncProblem && { syncProblem: state.syncProblem })
+    })
   else if (state.kind === 'held' && (picked || state.reason === 'worktree-missing'))
     queue.held.push({ ticket, reason: state.reason })
   else if (!picked)

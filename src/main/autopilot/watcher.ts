@@ -73,6 +73,8 @@ const COLLECT_MS = 150
 export interface AutopilotDependencies {
   /** Der Start ohne Klick (always-on-agents/03). */
   start(environmentPath: AbsolutePath, ticket: string, settings: TicketStartSettings): Promise<UnattendedStartOutcome>
+  synced?(root: AbsolutePath, event: 'fetched' | 'advanced' | 'offline'): void
+  afterFetch?(root: AbsolutePath, remote: string): Promise<ReadonlyMap<string, 'dirty' | 'diverged'>>
   sync?(root: AbsolutePath): Promise<SyncResult>
   store: AutopilotStore
   /** Der Verlauf der Läufe (always-on-agents/07). */
@@ -449,8 +451,17 @@ export function createAutopilot(deps: AutopilotDependencies) {
       failing: false,
       follower: follow<Look | undefined>({
         read: async () => {
-          synced = await sync.beforeRead(() => deps.sync?.(environmentPath) ?? Promise.resolve({}), config)
-          return look(environmentPath)
+          let issues: ReadonlyMap<string, 'dirty' | 'diverged'> | undefined
+          synced = await sync.beforeRead(async () => {
+            const result = await deps.sync?.(environmentPath)
+            if (result?.problem === 'offline') deps.synced?.(environmentPath, 'offline')
+            if (result?.remote) deps.synced?.(environmentPath, 'fetched')
+            if (result?.advanced) deps.synced?.(environmentPath, 'advanced')
+            if (result?.remote && config().on) issues = await deps.afterFetch?.(environmentPath, result.remote)
+            return result ?? {}
+          }, config)
+          const found = await look(environmentPath)
+          return found && { ...found, issues }
         },
         same: () => false,
         publish: (found) => decide(environmentPath, found, synced),

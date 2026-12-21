@@ -111,7 +111,14 @@ const autopilotState = schemaOf<AutopilotState>()(
     pickable: listed(v.object({ ticket: path, worktree: v.optional(path) })),
     held: listed(v.object({ ticket: path, reason: v.picklist(HOLD_REASONS) })),
     claimed: listed(v.object({ ticket: path, worktree: path })),
-    stuck: listed(v.object({ ticket: path, worktree: v.optional(path), failed: v.optional(failedStart) })),
+    stuck: listed(
+      v.object({
+        ticket: path,
+        worktree: v.optional(path),
+        syncProblem: v.optional(v.picklist(['dirty', 'diverged'])),
+        failed: v.optional(failedStart)
+      })
+    ),
     selectionOffer: v.optional(v.object({ features: listed(id) }))
   })
 )
