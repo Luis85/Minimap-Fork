@@ -74,6 +74,8 @@ export const prInspectionSchema = v.object({
   diff: v.string(),
   dirty: v.boolean(),
   integrated: v.exactOptional(v.boolean()),
+  login: v.exactOptional(v.string()),
+  checksPassed: v.exactOptional(v.boolean()),
   commits: v.array(v.string()),
   checks: v.array(v.string()),
   workflows: v.exactOptional(v.array(prCheckSchema)),
@@ -113,6 +115,7 @@ export const prActionSchema = v.union([
     head: short,
     base: short,
     repository: v.exactOptional(short),
+    login: v.exactOptional(short),
     strategy: v.exactOptional(v.picklist(['squash', 'merge']))
   }),
   v.object({ kind: v.literal('assign'), id: short, contextId: v.nullable(short) }),
