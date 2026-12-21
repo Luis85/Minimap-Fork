@@ -19,7 +19,7 @@ A move from another skill goes **forward** only: a PR already at the target stag
 
 ## 1. Find the PR
 
-The arguments are the PR (record id, GitHub number or branch; without one, the record whose `arbeitsstand.branch` is the current branch) and the target stage. Read the record in the PR's worktree (`.minimap/pull-requests/<id>.md`; `npm run worktree:list` finds the worktree).
+The arguments are the PR (record id, GitHub number or branch; without one, the record whose `branch` is the current branch) and the target stage. Read the record in the PR's worktree (`.minimap/pull-requests/<id>.md`; `npm run worktree:list` finds the worktree).
 
 - No record, but a GitHub PR: write it first (`gh pr view <pr> --json "$(node .claude/skills/claim-pr/pr-record.mjs --fields)" | node .claude/skills/claim-pr/pr-record.mjs --sync --dir <worktree>`).
 - No PR at all: offer `start-pr` with the stage as its argument.

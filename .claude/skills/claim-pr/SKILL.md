@@ -5,7 +5,7 @@ description: Claims a GitHub pull request for the user (labels `claimed` and `ow
 
 # Claim a pull request
 
-A **claim** says on GitHub who works on a PR right now: the label `claimed` plus `owner:<login>`. One owner at a time, so two people never push to the same branch. The claim travels with the PR, and so does its **record**: `.minimap/pull-requests/<id>.md` on the PR branch (the PR itself, see `start-pr`), with owner, stage, Arbeitsstand and GitHub metadata as frontmatter, the description, comments and hand-over notes as body. The worktree is local to this machine. Run the steps in order; each ends on its criterion.
+A **claim** says on GitHub who works on a PR right now: the label `claimed` plus `owner:<login>`. One owner at a time, so two people never push to the same branch. The claim travels with the PR, and so does its **record**: `.minimap/pull-requests/<id>.md` on the PR branch (the PR itself, see `start-pr`), with owner, stage, branch, worktree and GitHub metadata as frontmatter, the description, comments and hand-over notes as body. The worktree is local to this machine. Run the steps in order; each ends on its criterion.
 
 ## 1. Find the PR
 

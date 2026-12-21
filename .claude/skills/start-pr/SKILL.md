@@ -5,7 +5,7 @@ description: Starts a pull request at the very beginning of a piece of work: its
 
 # Start a pull request
 
-A **pull request** describes one increment the team wants to add to the product, and is the entry point to how it got built (**Pull Request** in `GLOSSARY.md`). It starts locally: the record `.minimap/pull-requests/<id>.md` is the PR, with its own id, owner, stage and Arbeitsstand (branch, base, worktree); GitHub is a link that comes once it is pushed. One worktree per PR, so several increments run side by side without collisions. Open it as early as possible: before the first clickdummy, grilling or line of code. Arguments: `start-pr <title> [stage]`. Run the steps in order; each ends on its criterion.
+A **pull request** describes one increment the team wants to add to the product, and is the entry point to how it got built (**Pull Request** in `GLOSSARY.md`). It starts locally: the record `.minimap/pull-requests/<id>.md` is the PR, with its own id, owner, stage, branch, base and worktree; GitHub is a link that comes once it is pushed. One worktree per PR, so several increments run side by side without collisions. Open it as early as possible: before the first clickdummy, grilling or line of code. Arguments: `start-pr <title> [stage]`. Run the steps in order; each ends on its criterion.
 
 ## 1. Name it
 
@@ -14,7 +14,7 @@ A **pull request** describes one increment the team wants to add to the product,
 - **Base:** `main`, or the branch the user names.
 - **Stage:** the argument, else `ideation`; one of `ideation`, `design`, `refinement`, `in-development`, `in-review`.
 
-Look for a PR that already holds this increment: the records under `.minimap/pull-requests/` (titles, `arbeitsstand.branch`), `git worktree list`, and `gh pr list --search "<words of the title>"` when GitHub answers.
+Look for a PR that already holds this increment: the records under `.minimap/pull-requests/` (`title`, `branch`), `git worktree list`, and `gh pr list --search "<words of the title>"` when GitHub answers.
 
 Done when: title, branch, base and stage are fixed, and no existing PR holds the increment. One that does ends the skill with an offer of `claim-pr` or `contribute-to-pr` for it.
 
