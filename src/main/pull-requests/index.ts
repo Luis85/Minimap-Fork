@@ -24,7 +24,17 @@ import type { PullRequestGit, PrWrite } from '../ports/pull-request-git'
 import type { WorkContexts } from '../work-contexts'
 import { checkouts, persist, scan, type Catalog } from './files'
 import { newRecord } from './records'
-import { joinIdentity, combine, loadState, remember, reorder, saveState, snapshot, type ProjectState } from './state'
+import {
+  pruneSelection,
+  joinIdentity,
+  combine,
+  loadState,
+  remember,
+  reorder,
+  saveState,
+  snapshot,
+  type ProjectState
+} from './state'
 
 export interface PrParts {
   git: Git
@@ -42,6 +52,11 @@ interface Workspace {
   view: PrSnapshot
 }
 
+function setSelection(state: ProjectState, p: PullRequest, paths: string[]): PrReason | undefined {
+  if (!p.local || !open(p) || !p.branch || !p.contextId) return 'unsupported'
+  if (paths.some((path) => !p.tickets.includes(path))) return 'invalid'
+  state.selections[p.id] = { contextId: p.contextId, branch: p.branch, paths: [...new Set(paths)] }
+}
 function open(p: PullRequest) {
   return !p.merged && !p.closed
 }
@@ -262,9 +277,11 @@ export function createPullRequests(parts: PrParts) {
     const p = w.view.items.find((item) => item.id === action.id)
     if (!p) return 'missing'
     if (w.catalog.conflicts.has(p.id)) return 'conflict'
+    if (action.kind === 'schedule') return setSelection(w.state, p, action.tickets)
     const failure = await apply(w, p, action)
     if (failure) return failure
     if (action.kind === 'favorite') markFavorite(w, p)
+    pruneSelection(w.state, p)
     remember(w.state, p)
   }
 

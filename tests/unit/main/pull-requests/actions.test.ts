@@ -77,6 +77,20 @@ function setup(overrides: Partial<PullRequest> = {}) {
 }
 
 describe('PR-Aktionen an der Projektgrenze', () => {
+  it('merkt nur die bestätigten Ticketpfade, unabhängig von späterer Erweiterung und Neustart', async () => {
+    const a = 'planung/export/issues/01-csv.md'
+    const b = 'planung/export/issues/02-neu.md'
+    const { parts, change, perform } = setup({ tickets: [a] })
+    expect((await perform({ kind: 'schedule', id, tickets: [a] })).scheduledTickets).toEqual([a])
+    expect(await change({ kind: 'schedule', id, tickets: [b] })).toEqual({ reason: 'invalid' })
+    await perform({ kind: 'edit', id, title: 'Export', description: 'Neu', tickets: [a, b] })
+    const reopened = value(await createPullRequests(parts).list(root)).items[0]!
+    expect(reopened.tickets).toEqual([a, b])
+    expect(reopened.scheduledTickets).toEqual([a])
+    expect((await perform({ kind: 'schedule', id, tickets: [] })).scheduledTickets).toEqual([])
+    expect((await perform({ kind: 'schedule', id, tickets: [b] })).scheduledTickets).toEqual([b])
+    expect((await perform({ kind: 'assign', id, contextId: null })).scheduledTickets).toEqual([])
+  })
   it('bewahrt Entwurf, Verlauf und ausgewählte Tickets getrennt von einer neuen Stufe', async () => {
     const { perform, change } = setup()
     const tickets = ['.scratch/example/issues/01-csv.md']
