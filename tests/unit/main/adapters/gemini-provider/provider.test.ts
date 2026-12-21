@@ -82,7 +82,8 @@ describe('geminiProvider', () => {
     )
     expect(launch).toMatchObject({
       value: {
-        args: ['--model', 'gemini-4-neon-high', '--mode', 'plan', '--effort', 'high', '-i', 'Auftrag'],
+        // Ein einzelnes Wort bekommt ein Leerzeichen (Einzelwortschutz, cli-aufrufe/20).
+        args: ['--model', 'gemini-4-neon-high', '--mode', 'plan', '--effort', 'high', '-i', 'Auftrag '],
         env: { MINIMAP_WORKTREE: '/work' }
       }
     })

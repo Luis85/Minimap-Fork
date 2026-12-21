@@ -28,10 +28,17 @@ function mergeEnvironment(env?: SessionEnv, baseEnv: BaseEnv = process.env): Rec
   return { ...baseEnv, ...(env ?? {}) }
 }
 
-/** Die Argumente des Wegs `antigravity.terminal`; `undefined`, wenn er sich nicht zusammensetzen lässt (NUL). */
+/** Die Argumente des Wegs `antigravity.terminal`; `undefined`, wenn sie sich nicht zusammensetzen lassen. */
 function terminalArgs(values: CallValues, input = antigravityTerminalInput(undefined)): string[] | undefined {
+  if ('reason' in input) return undefined
   const plan = composeCall('antigravity.terminal', {}, { values, input })
   return 'reason' in plan ? undefined : [...plan.args]
+}
+
+/** Der Startprompt, wie `agy -i` ihn bekam, ohne Rand. */
+function sentPrompt(prompt: string): string | undefined {
+  const input = antigravityTerminalInput(prompt)
+  return 'reason' in input ? undefined : input.value.trim()
 }
 
 const startArgs = (input: StartInput) =>
@@ -142,7 +149,8 @@ export function createGeminiDirectTerminal(
       const candidate = candidates.length === 1 ? candidates[0] : undefined
       if (!candidate) return
       const [id, record] = candidate
-      if (prompt) return record.firstPrompt === prompt.trim() ? id : undefined
+      // Verglichen mit dem Text, den `-i` bekam (Schutzsatz), ohne Rand.
+      if (prompt) return record.firstPrompt === sentPrompt(prompt) ? id : undefined
       // Beim leeren Start liefert erst die eigene PTY einen Bezug zum Verlauf.
       if (output?.includes(id) || (record.firstPrompt && output?.includes(record.firstPrompt))) return id
       return undefined

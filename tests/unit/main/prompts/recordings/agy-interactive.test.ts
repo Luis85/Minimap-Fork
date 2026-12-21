@@ -1,7 +1,8 @@
 /**
  * Aufzeichnung des heutigen Texts (cli-aufrufe/14): Antigravity interaktiv, die Argumente aus
  * `buildGeminiStartCommand` (`adapters/gemini-provider/interactive.ts`): der Startprompt als Wert von `-i`, heute
- * ohne Schutz.
+ * ohne Schutz. Seit cli-aufrufe/20 über den Kodierer `antigravity`: Steuerzeichen entfernt, Windows-Zeilenenden `\n`,
+ * Einzelwortschutz, ein Strich am Anfang mit Leerzeichen davor.
  */
 import { it } from 'vitest'
 import { buildGeminiStartCommand } from '@src/main/adapters/gemini-provider/interactive'

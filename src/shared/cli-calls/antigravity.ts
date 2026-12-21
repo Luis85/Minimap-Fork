@@ -7,7 +7,10 @@
  */
 import type { CapabilityProfile, TurnInput } from '../agent-provider'
 import { MCP_PORT_VARIABLE, MCP_TOKEN_VARIABLE } from '../mcp/endpoint'
+import type { Refused } from '../file-problem'
 import type { ComposedInput } from '../prompts/compose'
+import { antigravityInteractive } from '../prompts/encode/antigravity'
+import type { PromptReason } from '../prompts/reasons'
 import type { StartInput } from '../sessions/provider-io'
 import type { CallEntry, CallPath, CallValues } from './types'
 
@@ -120,8 +123,12 @@ export function antigravityTerminalValues({ model, mode, effort }: Pick<StartInp
   } satisfies CallValues
 }
 
-/** Der Prompt des Terminals als `-i`, nur wenn er mehr als Leerzeichen ist; sonst leer, dann entfällt `-i`. */
-export const antigravityTerminalInput = (prompt: string | undefined): ComposedInput => ({
-  kind: 'argument',
-  value: prompt && prompt.trim().length > 0 ? prompt : ''
-})
+/**
+ * Der Prompt des Terminals als `-i`, geformt vom Kodierer `antigravity` (cli-aufrufe/20): Steuerzeichen entfernt,
+ * Einzelwortschutz, ein Strich am Anfang mit Leerzeichen davor. Nur aus Leerraum ist er leer, dann entfällt `-i`;
+ * Überlänge ist `too-large`, dann startet nichts.
+ */
+export function antigravityTerminalInput(prompt: string | undefined): ComposedInput | Refused<PromptReason> {
+  const value = antigravityInteractive(prompt ?? '')
+  return 'reason' in value ? value : { kind: 'argument', value: value.value }
+}

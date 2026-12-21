@@ -107,6 +107,19 @@ describe('Gemini interaktive Befehle (interactive.ts)', () => {
     if (!resumed.ok) expect(resumed.failure.kind).toBe('not-started')
   })
 
+  it('startet nicht mit einem Startprompt über der Grenze (Schutzsatz, cli-aufrufe/20)', async () => {
+    const direct = createGeminiDirectTerminal(
+      async () => '/agy',
+      () => '/tmp/unused',
+      'darwin'
+    )
+    const started = await direct.startCommand({ folder: '', prompt: 'a '.repeat(50_000) + 'b' }, absolutePath('/repo'))
+    expect(started.ok).toBe(false)
+    if (!started.ok) expect(started.failure.kind).toBe('not-started')
+    const fine = await direct.startCommand({ folder: '', prompt: '-x bitte' }, absolutePath('/repo'))
+    expect(fine.ok && fine.value.args).toEqual(['-i', ' -x bitte'])
+  })
+
   it('ermittelt Status aktiver Gemini-Unterhaltungen (running, needs-you, free) und ignoriert idle', async () => {
     const dataDir = await makeDataDir()
     const idRunning = sid('11111111-1111-1111-1111-111111111111')
@@ -176,6 +189,8 @@ describe('Gemini interaktive Befehle (interactive.ts)', () => {
     expect(await direct.discoverStartedSession!('/app', new Set(), undefined, '> Anfrage')).toBe(first)
     expect(await discover('Andere Anfrage')).toBeUndefined()
     expect(await discover('Anfrage')).toBe(first)
+    // Verglichen wird der Text, den `-i` bekam: ohne Steuerzeichen und Rand (cli-aufrufe/20).
+    expect(await discover('\u001bAnfrage\0')).toBe(first)
     await writeFile(file, row(first) + '\n' + row('6b909245-4935-409f-9ebe-05c5d72b0cc3'))
     expect(await discover('Anfrage')).toBeUndefined()
   })
