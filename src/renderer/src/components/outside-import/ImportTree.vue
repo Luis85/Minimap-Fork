@@ -1,14 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useTemplateRef, watch } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
-import {
-  localOverwrite,
-  applyChoice,
-  visibleRows,
-  changeSelection,
-  totals,
-  bytesLabel
-} from '../../outside-import/plan'
+import { applyChoice, visibleRows, changeSelection, totals, bytesLabel } from '../../outside-import/plan'
 import { useImportStore } from '../../stores/outside-import'
 const store = useImportStore()
 const messages = useMessages()
@@ -37,6 +30,7 @@ function navigate(event: KeyboardEvent) {
     list.value?.querySelector<HTMLElement>('[data-position="' + next + '"]')?.focus({ preventScroll: true })
   )
 }
+import ImportRow from './ImportRow.vue'
 import { nextTick } from 'vue'
 watch(
   () => store.scanId,
@@ -99,41 +93,7 @@ watch(
               @keydown.down="navigate"
               @keydown.up="navigate"
             />
-            <div class="path">
-              <div class="truncate" :title="row.item.source">{{ row.item.target }}</div>
-              <small class="truncate"
-                ><strong v-if="row.item.conflict !== 'none'">{{ t.conflicts[row.item.conflict] }} · </strong></small
-              >
-              <small class="truncate"
-                ><strong v-if="row.item.sensitive">{{ t.sensitive }} · </strong
-                >{{
-                  row.item.reason
-                    ? t.reason[row.item.reason]
-                    : row.item.directory
-                      ? t.directory
-                      : bytesLabel(row.item.size)
-                }}
-                · {{ t.git[row.item.git] }}</small
-              >
-            </div>
-            <div
-              v-if="row.item.conflict !== 'none' && row.item.status === 'pending' && row.selected"
-              class="resolution"
-            >
-              <select v-model="row.choice" :aria-label="t.conflicts[row.item.conflict]" @change="row.approved = false">
-                <option
-                  v-for="(label, key) in t.choices"
-                  :key="key"
-                  :value="key"
-                  :disabled="key === 'overwrite' && row.item.conflict === 'duplicate'"
-                >
-                  {{ label }}
-                </option>
-              </select>
-              <label v-if="localOverwrite(row)"
-                ><input v-model="row.approved" type="checkbox" data-confirm />{{ t.confirm }}</label
-              >
-            </div>
+            <ImportRow :index="index" />
           </div>
         </div>
       </div>
@@ -141,15 +101,6 @@ watch(
   </div>
 </template>
 <style scoped>
-.resolution {
-  display: grid;
-  font-size: var(--text-s);
-  gap: 2px;
-}
-.resolution select {
-  min-height: 26px;
-  padding: 2px;
-}
 .list {
   max-height: 384px;
   overflow: auto;
@@ -169,18 +120,6 @@ watch(
 .row:hover,
 .row:focus-within {
   background: var(--hover);
-}
-.path {
-  flex: 1;
-  min-width: 0;
-}
-small {
-  display: block;
-  color: var(--muted);
-  font-size: var(--text-s);
-}
-strong {
-  color: var(--amber);
 }
 .fold {
   background: none;
