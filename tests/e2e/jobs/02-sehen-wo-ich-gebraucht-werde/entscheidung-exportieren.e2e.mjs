@@ -45,6 +45,7 @@ nordlicht(({ restartAndOpenProject }) => {
     test.afterEach(async () => {
       await removeDecisions()
       await rm(existing, { force: true })
+      await rm(fresh, { force: true })
       await rm(`${fresh}.html`, { force: true })
     })
     test.afterAll(async () => {
