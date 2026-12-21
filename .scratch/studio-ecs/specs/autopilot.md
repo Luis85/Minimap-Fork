@@ -4,6 +4,10 @@ Stand 21.12.2026 · [Bereich](../spec.md) · [Prüfwege im Clickdummy](../../pro
 
 ## Grundlage
 
+**Umsetzung in #292 ab 21.12.2026.** Hauptzweig einschließlich #112, #125, #276, #288 und #300. Die Arbeitskopie enthält die zwölf weiteren Studio-Aufträge 08–13, 16, 17, 24, 36, 37 und 39. In der App unter Studio → Produktmodell öffnen. Die UI verwendet die Kataloge der gewählten Sprache. Die Bibliothek führt zu Regeln, Projektobjekten und dem eingebetteten Workflow-Editor. Eigene Entwürfe werden erst auf ausdrückliche Aktion gespeichert. Für die Ideenvorschau stehen zwei lokale Vorlagen zur Verfügung. Die Anbindung eines externen Agenten ist damit noch nicht nachgewiesen.
+
+Die allgemeine Freigabe fremder Pakete bleibt von der [gefilterten Lesesicht](../../../docs/adr/0040-gefilterte-ereignissicht.md) und dem gemeinsamen Host abhängig. Vor 05 und 07 gilt weiter der Vertrag der Blocker. Für 14 die echte Projektkarte aus projektkarte/04 und /05 abwarten. Für 33–35 und 38 weder einen zweiten Katalog noch einen eigenen Agentenzugang anlegen. Weitere direkte und indirekte Sperren stehen in der Tabelle unten. Die zeitversetzte Korrektur der Laufidentität in #302 und die Umgebungstrennung in #301 bei der nächsten Integration gemeinsam prüfen.
+
 Seit f5654391c enthält [#292](https://github.com/MichaelKayos/Minimap/pull/292) main (dafd60385) einschließlich #125, #276 und #288. Zielzweig ist main. Die Projektkarte aus [#268](https://github.com/MichaelKayos/Minimap/pull/268) bleibt enthalten. Die Liste unten ist eine Planung, kein Startprotokoll. Den aktuellen Stand der Durchführung zeigen die Tickets.
 
 Die Nummern D1–D6 bezeichnen die Bedienentscheidungen in der [Spec](../spec.md#bedienung). D7 ff. präzisieren die Übergabe. Die folgenden technischen Festlegungen sind Arbeitsvorgaben für die Umsetzung. Sie ergänzen die Abnahmekriterien, ohne produktive Rechte zu vergeben.

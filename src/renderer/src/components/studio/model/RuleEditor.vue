@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch, defineAsyncComponent, nextTick } from 'vue'
+import { computed, ref, shallowRef, watch, defineAsyncComponent } from 'vue'
 import {
-  connections,
   example,
   insertGroup,
   pathOf,
@@ -10,6 +9,7 @@ import {
   type RuleEdge,
   type RuleNode
 } from '../../../../../shared/studio/ecs-graph'
+import { useRulePresentation } from '../../../composables/use-rule-presentation'
 import { useModelRules } from '../../../composables/use-model-rules'
 import RuleConnections from './RuleConnections.vue'
 import RuleGroups from './RuleGroups.vue'
@@ -47,27 +47,14 @@ const selected = ref(initial ? initial.nodes[0]!.id : 'n1')
 const current = computed(() => graph.value.nodes.find((n) => n.id === selected.value))
 const kind = ref<RuleNode['kind']>('confirm')
 const revision = ref(1)
-const list = ref(false)
 const scope = computed(() => props.environment ?? '')
-const pickerSize = computed(() => (list.value ? Math.min(8, graph.value.nodes.length + 1) : 1))
 const gap = computed(() => (standard.value ? props.minimumGap : testGap.value))
 const notice = computed(() => (standard.value ? t.value.activation : t.value.sandbox))
 const resetLabel = computed(() => (dirty.value ? t.value.discard : t.value.reset))
-const showGraph = computed(() => !list.value && graph.value.nodes.length > 0)
-const picker = ref<HTMLSelectElement>()
 const positions = ref<Record<string, { x: number; y: number }>>({})
 const groups = shallowRef<readonly string[]>(props.groups ?? [])
 const checked = computed(() => pathOf(graph.value))
-const names = computed(() =>
-  Object.fromEntries(
-    graph.value.nodes.map((node, i) => {
-      const label = node.name || t.value.labels[node.kind]
-      const { input, output } = connections[node.kind]
-      const ports = [input && t.value.ports[input], output && t.value.ports[output]].filter(Boolean).join(' → ')
-      return [node.id, i + 1 + '. ' + label + ' · ' + ports]
-    })
-  )
-)
+const { list, pickerSize, showGraph, picker, names, toggle } = useRulePresentation(graph)
 function replace(next: RuleGroup, changed = true) {
   graph.value = next
   dirty.value = changed
@@ -144,10 +131,6 @@ function save(raw: string) {
     dirty.value = false
     report()
   }
-}
-function toggle() {
-  list.value = !list.value
-  if (list.value) void nextTick(() => picker.value?.focus())
 }
 watch(
   () => props.groups,

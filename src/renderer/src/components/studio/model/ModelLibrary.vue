@@ -94,8 +94,8 @@ const kinds = ['all', 'object', 'property', 'action', 'test'] as const
   flex-wrap: wrap;
 }
 .filters input {
-  flex: 1;
-  min-width: 120px;
+  flex: 1 1 180px;
+  min-width: min(180px, 100%);
 }
 .entry,
 .link {
