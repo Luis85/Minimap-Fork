@@ -5,6 +5,7 @@ import {
   example,
   insertGroup,
   pathOf,
+  readGroup,
   type RuleGroup,
   type RuleEdge,
   type RuleNode
@@ -18,12 +19,31 @@ const props = defineProps<{
   environment?: string | undefined
   minimumGap: number
   groups?: readonly string[] | undefined
+  openGroup?: string | undefined
 }>()
-const emit = defineEmits<{ gap: [value: number]; groups: [values: string[]] }>()
+const emit = defineEmits<{
+  gap: [value: number]
+  groups: [values: string[]]
+  state: [value: { dirty: boolean; standard: boolean }]
+  blocked: []
+}>()
 const t = useModelRules()
-const graph = shallowRef(example(true))
+const initial = props.openGroup && readGroup(props.openGroup)
+const graph = shallowRef(initial || example(true))
+const standardGraph = JSON.stringify(example(true))
+const standard = computed(() => JSON.stringify(graph.value) === standardGraph)
+const dirty = ref(false)
+const testGap = ref(props.minimumGap)
+function report() {
+  emit('state', { dirty: dirty.value, standard: standard.value })
+}
+report()
+function changeGap(value: number) {
+  if (standard.value) emit('gap', value)
+  else testGap.value = value
+}
 const previous = shallowRef<RuleGroup[]>([])
-const selected = ref('n1')
+const selected = ref(initial ? initial.nodes[0]!.id : 'n1')
 const current = computed(() => graph.value.nodes.find((n) => n.id === selected.value))
 const kind = ref<RuleNode['kind']>('confirm')
 const revision = ref(1)
@@ -42,10 +62,12 @@ const names = computed(() =>
     })
   )
 )
-function replace(next: RuleGroup) {
+function replace(next: RuleGroup, changed = true) {
   graph.value = next
+  dirty.value = changed
   revision.value++
   if (!current.value) selected.value = next.nodes[0]?.id ?? ''
+  report()
 }
 function edit(next: RuleGroup) {
   if (JSON.stringify(next) === JSON.stringify(graph.value)) return
@@ -53,8 +75,22 @@ function edit(next: RuleGroup) {
   replace(next)
 }
 function open(next: RuleGroup) {
-  edit(next)
+  if (dirty.value) return emit('blocked')
+  previous.value = []
+  replace(next, false)
+  testGap.value = props.minimumGap
   selected.value = next.nodes[0]?.id ?? ''
+  positions.value = {}
+}
+function reset() {
+  dirty.value = false
+  open(example(true))
+  selected.value = 'n1'
+}
+function newCheck() {
+  if (dirty.value) return emit('blocked')
+  edit(example(false))
+  selected.value = 'n0'
   positions.value = {}
 }
 function undo() {
@@ -94,8 +130,14 @@ function remove() {
   })
 }
 function save(raw: string) {
+  const saved = readGroup(raw)
+  if (!saved) return
   groups.value = [...groups.value, raw]
   emit('groups', [...groups.value])
+  if (saved.nodes.length === graph.value.nodes.length) {
+    dirty.value = false
+    report()
+  }
 }
 function toggle() {
   list.value = !list.value
@@ -107,25 +149,26 @@ watch(
     groups.value = value ?? []
   }
 )
-watch(
-  () => props.environment,
-  () => {
-    previous.value = []
-    replace(example(true))
-    selected.value = 'n1'
-    positions.value = {}
+watch([() => props.environment, () => props.openGroup], ([environment, raw], [before]) => {
+  if (environment !== before) {
+    reset()
     groups.value = props.groups ?? []
   }
-)
+  if (!raw) return
+  const saved = readGroup(raw)
+  if (saved) open(saved)
+  else emit('blocked')
+})
 </script>
 <template>
   <section class="rule-editor">
     <div class="line">
       <button type="button" @click="toggle">{{ list ? t.graph : t.list }}</button>
-      <button type="button" @click="open(example(true))">{{ t.reset }}</button>
-      <button type="button" @click="open(example(false))">{{ t.new }}</button>
+      <button type="button" @click="reset">{{ dirty ? t.discard : t.reset }}</button>
+      <button type="button" @click="newCheck">{{ t.new }}</button>
       <button type="button" :disabled="!previous.length" @click="undo">{{ t.undo }}</button>
     </div>
+    <p role="status">{{ standard ? t.activation : t.sandbox }}</p>
     <RuleSurface
       v-if="!list && graph.nodes.length"
       :graph="graph"
@@ -159,10 +202,10 @@ watch(
             :value="current.name"
             maxlength="80"
             :placeholder="t.labels[current.kind]"
-            @change="change('name', $event)"
+            @input="change('name', $event)"
         /></label>
         <label v-if="['title', 'target', 'status'].includes(current.kind)"
-          >{{ t.value }} <input :value="current.value" maxlength="80" @change="change('value', $event)"
+          >{{ t.value }} <input :value="current.value" maxlength="80" @input="change('value', $event)"
         /></label>
         <button type="button" @click="remove">{{ t.remove }}</button>
       </div>
@@ -190,9 +233,9 @@ watch(
       :key="'simulation:' + (environment ?? '')"
       :path="checked.path"
       :names="names"
-      :minimum-gap="minimumGap"
+      :minimum-gap="standard ? minimumGap : testGap"
       :revision="revision"
-      @gap="emit('gap', $event)"
+      @gap="changeGap"
       @select="selected = $event"
     />
   </section>

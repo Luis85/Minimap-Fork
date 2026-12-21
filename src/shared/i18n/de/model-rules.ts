@@ -1,4 +1,7 @@
 export const modelRules = {
+  activation: 'Markierungen · Nur der Mindestabstand dieser Standardregel lässt sich aktivieren.',
+  sandbox: 'Testgraph · Diese Änderungen gelten nur in der Vorschau.',
+  discard: 'Änderungen verwerfen und Markierungen öffnen',
   play: 'Abspielen',
   pause: 'Pause',
   back: 'Zurück',

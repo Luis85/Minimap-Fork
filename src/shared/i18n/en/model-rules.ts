@@ -1,5 +1,8 @@
 import type { modelRules as de } from '../de/model-rules'
 export const modelRules = {
+  activation: 'Markers · Only the minimum gap of this standard rule can be activated.',
+  sandbox: 'Test graph · These changes apply only to the preview.',
+  discard: 'Discard changes and open markers',
   play: 'Play',
   pause: 'Pause',
   back: 'Back',

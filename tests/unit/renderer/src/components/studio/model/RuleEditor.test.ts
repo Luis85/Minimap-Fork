@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { expect, it } from 'vitest'
 import RuleEditor from '@src/renderer/src/components/studio/model/RuleEditor.vue'
+import { example } from '@src/shared/studio/ecs-graph'
 
 it('bearbeitet mit den Listenfeldern, nimmt eine Trennung zurück und lädt die gespeicherte Gruppe', async () => {
   const wrapper = mount(RuleEditor, {
@@ -28,5 +29,53 @@ it('bearbeitet mit den Listenfeldern, nimmt eine Trennung zurück und lädt die 
   expect(wrapper.text()).toContain('Zielverweis')
   await button('Ausprobieren').trigger('click')
   expect(wrapper.text()).toContain('Unvollständig')
+  wrapper.unmount()
+})
+
+it('meldet ungültige Änderungen sofort und schützt sie beim Öffnen einer Gruppe bis zum Verwerfen', async () => {
+  const group = JSON.stringify({ ...example(false), name: 'A' })
+  const wrapper = mount(RuleEditor, { props: { minimumGap: 30 }, global: { stubs: { RuleSurface: true } } })
+  const state = () => wrapper.emitted('state')?.at(-1)?.[0]
+  const button = (name: string) => wrapper.findAll('button').find((b) => b.text().includes(name))!
+  expect(state()).toEqual({ dirty: false, standard: true })
+  await button('Trennen').trigger('click')
+  expect(state()).toEqual({ dirty: true, standard: false })
+  expect(wrapper.text()).toContain('Testgraph')
+  await wrapper.setProps({ openGroup: group })
+  expect(wrapper.emitted('blocked')).toHaveLength(1)
+  expect(wrapper.text()).toContain('Alle Bausteine')
+  await button('verwerfen').trigger('click')
+  expect(state()).toEqual({ dirty: false, standard: true })
+  await wrapper.setProps({ openGroup: undefined })
+  await wrapper.setProps({ openGroup: group })
+  expect(state()).toEqual({ dirty: false, standard: false })
+  expect(wrapper.text()).toContain('Zielverweis')
+  wrapper.unmount()
+})
+
+it('lädt eine Gruppe beim Öffnen und beendet die Bearbeitung nur beim Speichern der ganzen Auswahl', async () => {
+  const wrapper = mount(RuleEditor, {
+    props: { minimumGap: 30, openGroup: JSON.stringify({ ...example(true), name: 'B' }) },
+    global: { stubs: { RuleSurface: true } }
+  })
+  const state = () => wrapper.emitted('state')?.at(-1)?.[0]
+  expect(state()).toEqual({ dirty: false, standard: false })
+  await wrapper.get('input[placeholder]').setValue('Eigener Schritt')
+  expect(state()).toEqual({ dirty: true, standard: false })
+  const save = async () => {
+    await wrapper.get('details input[maxlength]').setValue('Gruppe')
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text() === 'Gruppe speichern')!
+      .trigger('click')
+  }
+  await wrapper.get('details input[type=checkbox]').setValue(true)
+  await save()
+  expect(state()).toEqual({ dirty: true, standard: false })
+  for (const check of wrapper.findAll('details input[type=checkbox]')) await check.setValue(true)
+  await save()
+  expect(state()).toEqual({ dirty: false, standard: false })
+  await wrapper.findAll('input[type=number]')[2]!.setValue(32)
+  expect(wrapper.emitted('gap')).toBeUndefined()
   wrapper.unmount()
 })
