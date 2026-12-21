@@ -10,6 +10,7 @@ import type { DocumentRef } from '../../shared/browser'
 import { captureRefusal, type CaptureInfo, type CaptureResult } from '../../shared/browser-capture'
 import type { PageRect } from '../../shared/browser-marking'
 import { STUDIO_ID_RANDOM_BYTES, studioId } from '../../shared/studio/ids'
+import { createSerially } from '../../shared/util/serially'
 import type { BrowserHost } from '../ports/browser-host'
 import type { CaptureStore } from '../ports/capture-store'
 
@@ -27,7 +28,7 @@ export function createCaptures({
   now = Date.now,
   random = () => crypto.getRandomValues(new Uint8Array(STUDIO_ID_RANDOM_BYTES))
 }: CaptureDependencies) {
-  const queues = new Map<AbsolutePath, Promise<unknown>>()
+  const serially = createSerially()
 
   async function take(root: AbsolutePath, document: DocumentRef, rect: PageRect): Promise<CaptureResult> {
     const shot = await host.capture(document, rect)
@@ -57,13 +58,7 @@ export function createCaptures({
     /** Die Rückmeldung ist gelöscht: ihre Aufnahmen auch. */
     removeLinked: (root: AbsolutePath, noteId: string) => store.removeLinked(root, noteId),
     capture(root: AbsolutePath, document: DocumentRef, rect: PageRect): Promise<CaptureResult> {
-      const next = (queues.get(root) ?? Promise.resolve()).then(() => take(root, document, rect))
-      const settled = next.catch(() => undefined)
-      queues.set(root, settled)
-      void settled.then(() => {
-        if (queues.get(root) === settled) queues.delete(root)
-      })
-      return next
+      return serially(root, () => take(root, document, rect))
     }
   }
 }
