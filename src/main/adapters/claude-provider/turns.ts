@@ -6,7 +6,7 @@ import type { AgentTurns } from '../../ports/agent-provider'
 import type { AgentCliOptions, CliCalls } from '../../ports/agent-cli'
 import { parsedJson } from '../../../shared/workflow/repo-config'
 import { ClaudeTurnOutput } from './turn-output'
-import { composeTurnPrompt, defaultPromptText, type PromptText } from '../../../shared/prompts/compose'
+import { composeTurnPrompt, defaultPromptText, turnRefusal, type PromptText } from '../../../shared/prompts/compose'
 import { streamTurnEvents } from '../turn-stream'
 import { startPrint } from '../claude-native/request'
 import { probePrint } from '../claude-native/access'
@@ -59,8 +59,7 @@ function checkedTurn(candidate: TurnInput, promptText: PromptText) {
   const read = v.safeParse(turnInputSchema, candidate)
   if (!read.success || !v.is(v.pipe(v.string(), v.uuid()), candidate.session?.id)) return 'invalid-input' as const
   const composed = composeTurnPrompt(read.output.prompt, promptText('turn.decision'), 'stdin-text')
-  if ('reason' in composed) return composed.reason === 'too-large' ? composed.reason : ('invalid-input' as const)
-  return { input: read.output, composed }
+  return 'reason' in composed ? turnRefusal(composed) : { input: read.output, composed }
 }
 
 /** `promptText`: die Texte des Katalogs in der Sprache der App (cli-aufrufe/17); ohne ihn die englischen Vorgaben. */

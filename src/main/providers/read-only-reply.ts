@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import * as v from 'valibot'
 import type { AgentProvider, AgentTurns } from '../ports/agent-provider'
-import { turnEventSchema, type TurnEvent, type TurnInput } from '../../shared/agent-provider'
+import { turnEventSchema, type TurnEvent, type TurnFailureReason, type TurnInput } from '../../shared/agent-provider'
 import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
 import { measure } from '../../shared/prompts/clip'
 import { hasCredentials } from '../../shared/util/credentials'
@@ -21,6 +21,8 @@ const tooLarge = { reason: 'too-large' } as const
  * würden heute gültige Prompts abweisen. Darüber heißt es `too-large`, wie beim Agenten-Turn selbst (Entscheidung P6).
  */
 const REPLY_LIMIT_BYTES = 60000
+/** Ein Turn, der den Prompt als zu groß ablehnt, heißt auch hier `too-large` (P6); jeder andere Fehler `failed`. */
+const failureOf = (reason: TurnFailureReason) => (reason === 'too-large' ? tooLarge : failed)
 function acceptEvent(event: TurnEvent, bound: boolean, id: SessionId) {
   switch (event.kind) {
     case 'session-bound':
@@ -28,7 +30,7 @@ function acceptEvent(event: TurnEvent, bound: boolean, id: SessionId) {
     case 'permission-required':
       return denied
     case 'failure':
-      return event.reason === 'too-large' ? tooLarge : failed
+      return failureOf(event.reason)
     case 'result':
       return bound && event.decision.kind === 'reply' ? { body: event.decision.body } : invalid
     case 'started':

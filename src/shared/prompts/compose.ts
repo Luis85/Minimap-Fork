@@ -66,3 +66,8 @@ export function composeTurnPrompt(
   if ('reason' in guarded) return guarded
   return { kind, value: guarded.text, schema: DECISION_JSON }
 }
+
+/** Grund eines Turns, dessen Prompt der Schutzsatz abweist: `too-large` bleibt (P6), sonst ungültige Eingabe. */
+export function turnRefusal({ reason }: Refused<PromptReason>): 'too-large' | 'invalid-input' {
+  return reason === 'too-large' ? reason : 'invalid-input'
+}

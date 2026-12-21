@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
-import type { TurnEvent } from '../../shared/agent-provider'
+import type { TurnEvent, TurnFailureReason } from '../../shared/agent-provider'
 import type { FailureKind } from '../../shared/failure'
 import type { StartInput } from '../../shared/sessions/provider-io'
 import type { AgentTurns } from '../ports/agent-provider'
@@ -14,6 +14,8 @@ export interface TicketTurns {
 
 type TicketTurnOutcome = { sessionId: SessionId } | { failure: FailureKind }
 const failedTurn: TicketTurnOutcome = { failure: 'cli-failed' }
+const outcomeOf = (sessionId: SessionId | undefined) => (sessionId ? { sessionId } : failedTurn)
+const failureOf = (reason: TurnFailureReason) => (reason === 'too-large' ? { failure: reason } : failedTurn)
 
 /**
  * Kein Fenster muss eine PTY öffnen. Nur die vom Anbieter bestätigte ID darf ins Ticket. Sonst die Art des Fehlers:
@@ -69,8 +71,8 @@ async function finishTurn(
     for await (const event of events) {
       if (event.kind === 'session-bound') bind(event.sessionId)
       if (event.kind === 'permission-required') abort.abort()
-      if (event.kind === 'result' && !signal.aborted) return bound ? { sessionId: bound } : failedTurn
-      if (event.kind === 'failure') return event.reason === 'too-large' ? { failure: event.reason } : failedTurn
+      if (event.kind === 'result' && !signal.aborted) return outcomeOf(bound)
+      if (event.kind === 'failure') return failureOf(event.reason)
     }
   } finally {
     abort.abort()
