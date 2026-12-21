@@ -98,6 +98,18 @@ describe('Gehe zu → Nächste Entscheidung', () => {
     expect(store.chosen).toBe('i1')
     expect(view.page).toBe('decisions')
   })
+
+  it('nimmt die Taste auch aus einem leeren Textfeld nicht (Q60, bedienung.md)', async () => {
+    const { store, view, wrapper } = await setup([item('i1')])
+    const field = wrapper.get('#feld').element as HTMLTextAreaElement
+    field.focus()
+    // Strg+Umschalt+K ist ein Kürzel des App-Menüs: Es kommt als Befehl an, nicht als Taste im Fenster.
+    next()
+    await flushPromises()
+    expect(store.chosen).toBeUndefined()
+    expect(view.page).toBeUndefined()
+    expect(document.activeElement).toBe(field)
+  })
 })
 
 describe('Neue Entscheidung trifft ein', () => {

@@ -2,8 +2,8 @@
  * Die Wege zur Seite „Entscheidungen“ ohne Klick in die Liste (agent-driven-interactions/07, bedienung.md):
  *
  * - „Gehe zu → Nächste Entscheidung“ (`next-decision`) öffnet reihum die nächste ausstehende Entscheidung. Bei
- *   einer Texteingabe (`typingIn`: im Terminal, in einem Feld mit Text) und während einer Eingabekomposition nimmt
- *   es die Taste nicht.
+ *   einem Textfeld im Fokus (`inTextField`: im Terminal, in jedem Feld, auch leer) und während einer
+ *   Eingabekomposition nimmt es die Taste nicht.
  * - Eine neu eintreffende Entscheidung der aktiven Terminal-Session öffnet die Seite selbst, wenn niemand schreibt,
  *   markiert oder einen Dialog offen hat (`opensOnArrival`). Sie stiehlt dabei keinen Fokus: Der Fokus bleibt,
  *   wo er war; ging sein Element mit der Session weg, liegt er danach auf keinem Element. Das Betriebssystem
@@ -25,15 +25,25 @@ import { useSidebarActions } from './use-sidebar-actions'
 const NOT_TYPED = ['button', 'checkbox', 'radio', 'submit', 'reset', 'range', 'color', 'file', 'image']
 
 /**
- * Ist eine Texteingabe im Gang? Im Terminal immer (xterm nimmt jede Taste), in einem Feld oder einem bearbeitbaren
- * Element, sobald dort Text steht. Ein leeres Feld (etwa der leere Composer einer Session) hält nichts auf.
+ * Ist eine Texteingabe im Gang (für das Eintreffen einer Frage)? Im Terminal immer (xterm nimmt jede Taste), in einem
+ * Feld oder einem bearbeitbaren Element, sobald dort Text steht. Ein leeres Feld (etwa der leere Composer einer
+ * Session) hält das Öffnen nicht auf; das Kürzel prüft strenger (`inTextField`).
  */
 export function typingIn(element: Element | null): boolean {
-  if (!(element instanceof HTMLElement)) return false
+  if (!inTextField(element)) return false
   if (element.classList.contains('xterm-helper-textarea')) return true
   if (element.isContentEditable) return (element.textContent ?? '') !== ''
-  if (element instanceof HTMLTextAreaElement) return element.value !== ''
-  return element instanceof HTMLInputElement && !NOT_TYPED.includes(element.type) && element.value !== ''
+  return (element instanceof HTMLInputElement || element instanceof HTMLTextAreaElement) && element.value !== ''
+}
+
+/**
+ * Liegt der Fokus in einem Textfeld, auch einem leeren, oder im Terminal? Dann nimmt das Kürzel die Taste nicht
+ * (Q60, bedienung.md „Keine Übernahme von Tastendrücken aus Textfeldern“).
+ */
+export function inTextField(element: Element | null): element is HTMLElement {
+  if (!(element instanceof HTMLElement)) return false
+  if (element.isContentEditable || element instanceof HTMLTextAreaElement) return true
+  return element instanceof HTMLInputElement && !NOT_TYPED.includes(element.type)
 }
 
 /** Ob Text markiert ist (nicht nur ein Cursor). */
@@ -74,7 +84,7 @@ export function useDecisionEntry() {
 
   /** Die nächste ausstehende Entscheidung; nicht beim Schreiben und nicht während einer Komposition. */
   function next(): void {
-    if (composing || typingIn(document.activeElement)) return
+    if (composing || inTextField(document.activeElement)) return
     const shown = view.page === 'decisions' ? store.chosen : undefined
     const target = nextPending(store.items, shown)
     if (!target) return
