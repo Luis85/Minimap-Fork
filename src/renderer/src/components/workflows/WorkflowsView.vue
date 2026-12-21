@@ -11,6 +11,7 @@ import WorkflowSkillDialog from './WorkflowSkillDialog.vue'
 import type { SkillMode } from '../../workflows/skill-dialog'
 import { useWorkflowSkillsStore } from '../../stores/workflow-skills'
 import { currentLanguage } from '../../composables/use-i18n'
+import { useDomEvent } from '../../composables/use-dom-event'
 import type { Language } from '../../../../shared/i18n'
 
 const props = defineProps<{ environmentPath: string }>()
@@ -31,6 +32,8 @@ const skills = useWorkflowSkillsStore()
 watch([() => store.listing.items, currentLanguage], ([items, language]) => void skills.refreshRows(items, language), {
   immediate: true
 })
+/** Ein Skill kann sich draußen ändern (Sitzung, `git pull`): beim Zurückkehren ins Fenster neu lesen (S4). */
+useDomEvent('window', 'focus', () => void skills.reload())
 /** Der Dialog des Skills öffnet aus dem Menü einer veröffentlichten Fassung (workflows/32). */
 const skill = ref<{ mode: SkillMode; id: string; version: string; name: string; language: Language | undefined }>()
 function openSkill(mode: SkillMode) {

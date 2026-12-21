@@ -34,8 +34,9 @@ nordlicht(({ openProject }) => {
         await publish('v1')
       })
 
-      await test.step('Menü der Fassung v1 → „Als Skill speichern …“', async () => {
+      await test.step('Menü der Fassung v1 → „Veröffentlicht · v1“ und „Als Skill speichern …“', async () => {
         await more('v1').click()
+        await expect(menuDialog()).toContainText('Veröffentlicht · v1')
         await expect(byRole('button', 'Als Skill speichern …', menuDialog())).toBeVisible()
         await expect(byRole('button', 'Skill aktualisieren …', menuDialog())).not.toBeAttached()
       })
@@ -57,15 +58,16 @@ nordlicht(({ openProject }) => {
         await expect(more('v1')).toBeFocused()
       })
 
-      await test.step('Die Zeile zeigt „Skill · aktuell“, beide Ordner tragen die Fassung v1', async () => {
+      await test.step('Die Zeile zeigt „Skill · aktuell“ ohne fehlendes Ziel, beide Ordner tragen die Fassung v1', async () => {
         await expect(card('v1')).toContainText('Skill · aktuell')
+        await expect(card('v1')).not.toContainText(' von ')
         expect(await readSkill('.claude')).toContain('minimap-version: "v1"')
         expect(await readSkill('.agents')).toContain('minimap-version: "v1"')
       })
 
-      await test.step('Eine neue Fassung v2 veröffentlichen → die Zeile der Fassung v2 zeigt „Skill · veraltet“', async () => {
+      await test.step('Eine neue Fassung v2 veröffentlichen → die Zeile der Fassung v2 zeigt „Skill · veraltet · v1“', async () => {
         await publish('v2')
-        await expect(card('v2')).toContainText('Skill · veraltet')
+        await expect(card('v2')).toContainText('Skill · veraltet · v1')
       })
 
       await test.step('Menü der Fassung v2 → „Skill aktualisieren …“ und „Skill entfernen …“', async () => {

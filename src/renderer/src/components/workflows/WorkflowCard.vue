@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import type { Entry } from '../../workflows/library'
-import type { SkillRowWord } from '../../workflows/skill-dialog'
+import { skillRowDetail, skillRowWords, type SkillRow } from '../../workflows/skill-dialog'
 import AppIcon from '../ui/AppIcon.vue'
 import WorkflowPreview from './WorkflowPreview.vue'
 const props = defineProps<{
@@ -10,12 +10,14 @@ const props = defineProps<{
   templates: boolean
   layout: 'gallery' | 'list'
   /** Der Zustand des Skills, nur an der neuesten veröffentlichten Fassung (workflows/32). */
-  skill?: SkillRowWord | undefined
+  skill?: SkillRow | undefined
 }>()
 defineEmits<{ open: []; menu: [file: string] }>()
 const t = useMessages()
 const l = computed(() => t.value.workflows.library)
 const s = computed(() => t.value.workflows.skillDialog)
+const skillWords = computed(() => (props.skill ? skillRowWords(props.skill, s.value) : undefined))
+const skillDetail = computed(() => (props.skill && skillWords.value ? skillRowDetail(props.skill, s.value) : undefined))
 const state = computed(() => {
   if (props.entry.archived) return l.value.archived
   if (props.entry.version) return l.value.published + ' · ' + props.entry.version
@@ -33,9 +35,12 @@ function taskCount(entry: Entry) {
         ><strong>{{ entry.name }}</strong>
         <span class="meta">
           <span v-if="!templates">{{ state }}</span>
-          <span v-if="skill && !templates" class="skill" :class="skill">{{ s.row }} · {{ s.states[skill] }}</span>
           <span>{{ l.tasks(taskCount(entry)) }}</span>
         </span>
+        <span v-if="!templates" class="meta skill-line"
+          ><span v-if="skillWords" class="skill" :class="skill?.word" :title="skillDetail">{{ skillWords }}</span
+          ><span v-if="skillDetail" class="visually-hidden">{{ skillDetail }}</span></span
+        >
       </span>
     </button>
     <button
@@ -91,6 +96,15 @@ function taskCount(entry: Entry) {
   font-size: var(--text-m);
   overflow-wrap: anywhere;
 }
+/* Eine eigene Zeile, auch leer: Karten einer Reihe bleiben gleich hoch, „…“ steht überall gleich (workflows/32). */
+.skill-line {
+  display: block;
+  min-height: 1lh;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.skill.outdated,
 .skill.modified {
   color: var(--text);
   font-weight: 600;
@@ -115,6 +129,9 @@ function taskCount(entry: Entry) {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
+}
+.list .skill-line:empty {
+  display: none;
 }
 .list .more {
   top: 50%;

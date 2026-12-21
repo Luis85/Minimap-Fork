@@ -11,6 +11,7 @@ export const workflowSkillDialog = {
   language: 'Sprache',
   targets: 'Ziele',
   row: 'Skill',
+  rowCount: (written: number, expected: number) => `${written} von ${expected}`,
   states: {
     missing: 'nicht eingerichtet',
     current: 'aktuell',
