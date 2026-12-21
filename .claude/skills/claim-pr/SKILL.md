@@ -5,7 +5,7 @@ description: Claims a GitHub pull request for the user (labels `claimed` and `ow
 
 # Claim a pull request
 
-A **claim** says on GitHub who works on a PR right now: the label `claimed` plus `owner:<login>`. One owner at a time, so two people never push to the same branch. The claim travels with the PR, and so does its **record**: `.minimap/pull-requests/<number>-<slug>.md` on the PR branch, GitHub metadata as frontmatter, the description and the hand-over notes as body. The worktree is local to this machine. Run the steps in order; each ends on its criterion.
+A **claim** says on GitHub who works on a PR right now: the label `claimed` plus `owner:<login>`. One owner at a time, so two people never push to the same branch. The claim travels with the PR, and so does its **record**: `.minimap/pull-requests/<id>.md` on the PR branch (the PR itself, see `start-pr`), with owner, stage, Arbeitsstand and GitHub metadata as frontmatter, the description, comments and hand-over notes as body. The worktree is local to this machine. Run the steps in order; each ends on its criterion.
 
 ## 1. Find the PR
 
@@ -60,15 +60,15 @@ gh pr view <pr> --json "$(node $S --fields)" | node $S --owner <login> --worktre
 git -C <worktree> add .minimap/pull-requests && git -C <worktree> commit -m "PR #<number> beansprucht von <login>" && git -C <worktree> push
 ```
 
-The script replaces frontmatter and description and keeps the section `## Übergaben`. A PR whose branch the user may not push to (`maintainer_can_modify: false` on a fork) keeps the record uncommitted; say so.
+The script finds the record by GitHub number or branch (or writes a new one), refreshes frontmatter, description and the mirror of GitHub comments, and keeps `## Kommentare`, `## Übergaben` and `## Mitarbeit`. A PR whose branch the user may not push to (`maintainer_can_modify: false` on a fork) keeps the record uncommitted; say so.
 
-Done when: the record exists, its `claim.owner` is the user, and the commit is on the PR (or the reason it is not is named).
+Done when: the record exists, its `owner` is the user, and the commit is on the PR (or the reason it is not is named).
 
 ## 5. Summarize
 
 Read the record for the state, then report in a short block:
 
-- **State:** draft or ready, mergeable or conflicting, behind base by how many commits (`git rev-list --count <head>..origin/<base>`).
+- **State:** stage (`stage:` label), draft or ready, mergeable or conflicting, behind base by how many commits (`git rev-list --count <head>..origin/<base>`).
 - **CI:** passing, failing (names of failing checks), pending.
 - **Review:** decision, unresolved threads (`gh api graphql` with `repository(owner,name){pullRequest(number){reviewThreads(first:100){nodes{isResolved}}}}`), latest hand-over comment if there is one.
 - **Tickets:** tickets the PR names (`.scratch/<area>/issues/NN-*.md` in body or branch), with `**Status:**`, `stage` and unticked criteria.

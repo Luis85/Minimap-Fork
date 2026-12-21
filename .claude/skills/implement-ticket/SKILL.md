@@ -25,7 +25,7 @@ Ask the user, with a recommendation, which branch to start from and where the re
 npm run worktree:add -- feature/<area>-<NN>-<slug> --from <base>
 ```
 
-The folder is named after the branch and `node_modules` is linked from the main checkout (`--install` for its own). Merge the PR branch in if the ticket files live only there. A ticket branch without a pull request runs the expensive checks of step 6 locally; offer a draft pull request with the branch.
+The folder is named after the branch and `node_modules` is linked from the main checkout (`--install` for its own). Merge the PR branch in if the ticket files live only there. A ticket branch without a pull request runs the expensive checks of step 6 locally; offer `start-pr "<ticket title>" in-development` for it (branch, worktree, record and draft in one, in place of the command above). The PR the result goes to moves to `in-development` with `stage-pr`.
 
 Done when: the worktree builds on the code the ticket needs, and the user has said where the result goes.
 

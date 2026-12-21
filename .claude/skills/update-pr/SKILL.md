@@ -38,11 +38,12 @@ Done when: every section has its new text and each change has a reason.
 
 ## 4. Sync the labels
 
-Make sure the labels of `.minimap/pr-labels.json` exist on GitHub as the list says (the loop of `sync-prs` step 4; it creates or updates, never deletes). Then check the PR's own labels against its state and the rules in `AGENTS.md` (### Pull requests):
+Make sure the labels of `.minimap/pr-labels.json` exist on GitHub as the list says (`sync-prs` step 4, retired labels first). Then check the PR's own labels against its state and the rules in `AGENTS.md` (### Pull requests):
 
-- `ready-for-review` on a draft, or together with `done`: remove `ready-for-review`.
+- A retired label still on the PR: swap it for its stage (`in-development` for `stage:in-development`, `ready-for-review` for `stage:in-review`, as `replaces` in the list says).
+- No `stage:` label, or more than one: propose the stage the PR's state shows (tickets, draft, checks) and set it with `stage-pr` on the user's word.
+- `stage:in-review` on a draft, or `done` without `stage:in-review`: name it, and propose `prepare-pr-review` or `stage-pr`.
 - `ready-for-dev` together with `claimed`: remove `ready-for-dev`.
-- `in-development` while no `implement-feature` run builds on the PR (ask the user if you cannot tell): remove it.
 - `claimed` without an `owner:` label, an `owner:` label without `claimed`, or more than one `owner:`: name it, change nothing. Claims are the owners' (`claim-pr`, `release-pr`).
 
 Done when: the label list exists on GitHub, and you have the PR's labels to add and remove, each with its rule.

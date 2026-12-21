@@ -1,6 +1,6 @@
 ---
 name: prepare-pr-review
-description: Prepares a GitHub pull request the user owns for review: brings it up to date with its base, runs the local fast loop, ticks met ticket criteria and moves the tickets to the review column once CI is green, rewrites the description, marks the PR ready and labels it `ready-for-review`. Use when the work on a PR is done and it should go to review ("PR für Review vorbereiten", "bereit zum Review", "PR fertig machen").
+description: Prepares a GitHub pull request the user owns for review: brings it up to date with its base, runs the local fast loop, ticks met ticket criteria and moves the tickets to the review column once CI is green, rewrites the description, marks the PR ready and moves it to the stage `in-review`. Use when the work on a PR is done and it should go to review ("PR für Review vorbereiten", "bereit zum Review", "PR fertig machen").
 ---
 
 # Prepare a pull request for review
@@ -54,11 +54,10 @@ Rewrite the description in the sections of `PULL_REQUEST_TEMPLATE.md` in the rep
 
 ```bash
 gh pr edit <pr> --body-file <file>
-gh label create ready-for-review --color 5319E7 --description "Done and checked, waiting for review"   # once per repository
 gh pr ready <pr>
-gh pr edit <pr> --add-label ready-for-review --remove-label ready-for-dev --remove-label in-development
+gh pr edit <pr> --remove-label ready-for-dev
 ```
 
-Refresh the record (`pr-record.mjs --sync`, see `sync-prs`), commit and push it.
+Then move it to `in-review` with `stage-pr` (label and record), and push the record.
 
-Done when: the PR is no longer a draft, carries `ready-for-review`, and the user has the link. Asking a reviewer is the user's call.
+Done when: the PR is no longer a draft, carries `stage:in-review`, and the user has the link. Asking a reviewer is the user's call.

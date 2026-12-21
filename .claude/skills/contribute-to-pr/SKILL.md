@@ -5,7 +5,7 @@ description: Sets up work on a GitHub pull request that is already claimed (labe
 
 # Contribute to a claimed pull request
 
-A claimed PR has an owner (`claimed` plus `owner:<login>`, see `claim-pr`). Contributing leaves that claim as it is and adds the user by name: the label `contributor:<login>` shows on GitHub who else works on the PR. No comment is posted, nothing is pushed. Besides the label this skill prepares the place to work: the **worktree** of the PR branch and the **record** `.minimap/pull-requests/<number>-<slug>.md` in it, with the user listed under `## Mitarbeit`. Run the steps in order; each ends on its criterion.
+A claimed PR has an owner (`claimed` plus `owner:<login>`, see `claim-pr`). Contributing leaves that claim as it is and adds the user by name: the label `contributor:<login>` shows on GitHub who else works on the PR. No comment is posted, nothing is pushed. Besides the label this skill prepares the place to work: the **worktree** of the PR branch and the **record** `.minimap/pull-requests/<id>.md` in it, with the user among its `collaborators` and listed under `## Mitarbeit`. Run the steps in order; each ends on its criterion.
 
 ## 1. Find the PR and its claim
 
@@ -51,7 +51,7 @@ Done when: the worktree's HEAD equals the PR's head commit, and its uncommitted 
 
 ## 4. Write the record
 
-Use the script of `claim-pr` with `--contributor`: it refreshes the GitHub metadata, keeps the `claim` block of an existing record (or takes the owner from the label), keeps `## Übergaben` and adds one line `- <date> · <login> · <worktree>` under `## Mitarbeit`.
+Use the script of `claim-pr` with `--contributor`: it refreshes the GitHub metadata, takes the owner from the label `owner:<login>`, adds the user to `collaborators`, keeps `## Kommentare` and `## Übergaben`, and adds one line `- <date> · <login> · <worktree>` under `## Mitarbeit`.
 
 ```bash
 S=.claude/skills/claim-pr/pr-record.mjs
@@ -60,7 +60,7 @@ gh pr view <pr> --json "$(node $S --fields)" | node $S --contributor <login> --w
 
 Leave the file uncommitted. Whether it goes onto the owner's branch is the user's call; offer the commit in step 5.
 
-Done when: the record exists in the worktree, `claim.owner` is still the owner, and `## Mitarbeit` names the user.
+Done when: the record exists in the worktree, `owner` is still the owner, and `collaborators` and `## Mitarbeit` name the user.
 
 ## 5. Report
 

@@ -48,7 +48,7 @@ Done when: every open ticket's status says its verdict, and the user has confirm
 
 The Autopilot reads the tickets of the folder open in Minimap, so they count only once they are on the branch checked out there. Commit (`<area>: Übergabe an den Autopilot`). If this session worked on another branch or worktree, ask the user whether to merge it into that branch; merge or push only on their answer.
 
-If the tickets belong to a pull request (the branch they landed on is its head branch, or the area's spec or tickets name it), label it `autopilot` once at least one ticket was handed over:
+If the tickets belong to a pull request (the branch they landed on is its head branch, or the area's spec or tickets name it), move it to `refinement` with `stage-pr`, and label it `autopilot` once at least one ticket was handed over:
 
 ```bash
 gh pr list --head <branch> --json number,url   # or the PR the spec names
@@ -56,9 +56,9 @@ gh label create autopilot --description "Tickets dieses PRs liegen beim Autopilo
 gh pr edit <pr> --add-label autopilot
 ```
 
-If its record exists (`.minimap/pull-requests/`), refresh it with `pr-record.mjs --sync` (see `sync-prs`). No related PR: skip this and say so in the report.
+If its record exists (`.minimap/pull-requests/`), refresh it with `pr-record.mjs --sync` (see `sync-prs`). No related PR: offer `start-pr "<title>" refinement` on the branch the tickets landed on; without one, say so in the report.
 
-Done when: the commit exists, the user knows on which branch the tickets wait, and a related PR carries `autopilot`.
+Done when: the commit exists, the user knows on which branch the tickets wait, and a related PR is in `stage:refinement` (or further) and carries `autopilot`.
 
 ## 6. Report
 
