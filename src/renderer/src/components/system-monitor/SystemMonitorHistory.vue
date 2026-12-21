@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { traceView, traceDetails, type TraceHistory } from '../../system-monitor/trace-history'
+import SystemMonitorStats from './SystemMonitorStats.vue'
 
 const props = defineProps<{ history: TraceHistory }>()
 const messages = useMessages()
@@ -50,30 +51,7 @@ const available = computed(
         </select>
       </label>
     </div>
-    <div class="stats">
-      <table :aria-label="t.history">
-        <thead>
-          <tr>
-            <th scope="col">{{ t.operationLabel }}</th>
-            <th scope="col">{{ t.count }}</th>
-            <th scope="col">{{ t.errors }}</th>
-            <th scope="col">{{ t.measured }}</th>
-            <th scope="col">{{ t.missing }}</th>
-            <th scope="col">{{ t.mean }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="row in view.stats" :key="row.operation">
-            <th scope="row">{{ t.operation[row.operation] }}</th>
-            <td>{{ row.count }}</td>
-            <td>{{ row.errors }}</td>
-            <td>{{ row.measured }}</td>
-            <td>{{ row.missing }}</td>
-            <td>{{ row.mean === undefined ? t.noDuration : t.duration(row.mean) }}</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <SystemMonitorStats :stats="view.stats" />
     <p>{{ t.gaps(view.missing, history.dropped) }}</p>
     <label
       >{{ t.trace }}
@@ -133,30 +111,9 @@ select {
 }
 label,
 p,
-.step div,
-thead {
+.step div {
   color: var(--muted);
   font-size: var(--text-s);
-}
-.stats {
-  overflow: auto;
-}
-table {
-  border-collapse: collapse;
-  width: 100%;
-  white-space: nowrap;
-}
-th,
-td {
-  padding: 6px 8px;
-  text-align: end;
-  border-bottom: 1px solid var(--line);
-}
-th:first-child {
-  text-align: start;
-}
-th {
-  font-weight: 600;
 }
 .step {
   padding-block: 6px;

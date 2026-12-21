@@ -121,6 +121,15 @@ export function createEcsRevisions(
     })
   }
 
+  function encode(history: History, next: History) {
+    const after = next.revisions[next.head - 1]
+    if (!after) return { reason: 'invalid-format' } as const
+    const invalid = checkEcsChanges(registry, history.revisions[history.head - 1]?.graph, after.graph)
+    if (invalid) return invalid
+    const text = JSON.stringify(next)
+    return v.is(ecsHistorySchema, text) ? text : ({ reason: 'invalid-format' } as const)
+  }
+
   async function apply(proposed: Command) {
     const loaded = await load()
     if ('reason' in loaded) return loaded
@@ -128,12 +137,8 @@ export function createEcsRevisions(
     if (!matches(proposed.expected, loaded)) return { reason: 'conflict', current: view(loaded), proposed } as const
     const next = plan(history, context(version), proposed)
     if ('reason' in next) return next
-    const after = next.history.revisions[next.history.head - 1]
-    if (!after) return { reason: 'invalid-format' } as const
-    const invalid = checkEcsChanges(registry, history.revisions[history.head - 1]?.graph, after.graph)
-    if (invalid) return invalid
-    const text = JSON.stringify(next.history)
-    if (!v.is(ecsHistorySchema, text)) return { reason: 'invalid-format' } as const
+    const text = encode(history, next.history)
+    if (typeof text !== 'string') return text
     const saved = await save(text, proposed.expected)
     if ('reason' in saved) {
       if (saved.reason === 'changed' || saved.reason === 'exists')
