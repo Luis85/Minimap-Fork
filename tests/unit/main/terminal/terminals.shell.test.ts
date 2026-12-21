@@ -63,13 +63,13 @@ describe('Shell: ein Terminal ohne Claude im Fenster (terminal/42)', () => {
     ptys.last().start()
     ptys.last().exit()
     await settle()
-    open('c')
+    shells.openShell(owner, 'c', size, { command, cwd: '/anderer-ordner', agent: 'codex' })
     ptys.last().start()
     await settle()
     ptys.port.shutdown()
     expect(runtime.mock.calls).toEqual([
-      [expect.stringMatching(/^t[0-9]+$/), environment],
-      [expect.stringMatching(/^t[0-9]+$/), environment]
+      [expect.stringMatching(/^t[0-9]+$/), environment, undefined],
+      [expect.stringMatching(/^t[0-9]+$/), environment, 'codex']
     ])
     expect(finish.mock.calls).toEqual([['ended'], ['unknown']])
   })

@@ -14,8 +14,8 @@ export function observeTerminal(observer: TerminalObserver, owner: WindowConnect
   let outcome: 'ended' | 'unknown' | undefined
   let finish: ReturnType<RuntimeObserver> | undefined
   return {
-    started() {
-      finish = observer.runtime?.(id, environment)
+    started(instanceId?: string) {
+      finish = observer.runtime?.(id, environment, instanceId)
       if (outcome) finish?.(outcome)
     },
     ended(result: 'ended' | 'unknown') {

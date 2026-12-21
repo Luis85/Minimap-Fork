@@ -49,7 +49,7 @@ export interface Runtime {
    * Nur bei einem direkten Terminal (Codex, Gemini): wo es startete und was das
    * Anhängen erlaubte, für die neue Seite nach dem Neuladen (terminal/73).
    */
-  direct?: Pick<AttachTarget, 'id' | 'cwd' | 'permission'>
+  direct?: Pick<AttachTarget, 'id' | 'cwd' | 'permission' | 'instanceId'>
   /** Ohne die Startdateien der Shell (terminal/26), dann durch `cursor`. */
   filter: OutputFilter
   cursor: OutputBatcher
@@ -96,6 +96,7 @@ export type Performers<E extends { kind: string }> = {
 
 /** Die Session, wie `claude attach` oder ein direkter PTY-Befehl sie startet. */
 export interface AttachTarget {
+  instanceId?: string | undefined
   permission?: () => import('../../shared/failure').Failure | undefined
   id: SessionId
   attachId?: AttachId | undefined
@@ -283,7 +284,7 @@ export function trackPty(
   })
   void pty.started.then((started) => {
     if (!started) return
-    observation.started()
+    observation.started(parts.direct?.instanceId ?? parts.shellInfo?.agent)
     dispatch({ type: 'started', pty: id })
   })
   return {
@@ -379,6 +380,7 @@ export function openAttachPty(
     watchDirectDiscovery(pty, session.id, session.discoverSessionId, session.onDiscovered)
   }
   // Nur ein direktes Terminal übersteht das Neuladen; die neue Seite bekommt seinen Puffer (terminal/78).
+  const { id: sessionId, cwd, instanceId, permission } = session
   const replay = session.command ? terminalReplay(size.rows) : undefined
   // An die Verbindung, der das Terminal gerade gehört: Nach dem Neuladen wechselt sie (terminal/73).
   // Ausgabe kommt erst nach dem Start, also nach `tracked`.
@@ -396,9 +398,7 @@ export function openAttachPty(
       connection,
       timings: terminalTimings(pty.started),
       directWriter: command.startMarker === null,
-      ...(session.command && {
-        direct: { id: session.id, cwd: session.cwd, ...(session.permission && { permission: session.permission }) }
-      }),
+      ...(session.command && { direct: { id: sessionId, cwd, instanceId, ...(permission && { permission }) } }),
       ...(replay && { replay }),
       filter: startFilter(command.startMarker, (data) => cursor.push(data)),
       cursor,
