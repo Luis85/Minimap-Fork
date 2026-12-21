@@ -1,3 +1,7 @@
+import { createRuntimeInventory } from '../studio'
+import type { LocalEvents } from '../page/local-events'
+import type { ProviderRegistry } from '../providers'
+import type { AppParts } from './app-parts'
 import type { AppFiles } from '../host'
 import type { BrowserHost } from '../ports/browser-host'
 import type { CaptureStore } from '../ports/capture-store'
@@ -34,10 +38,22 @@ export function createAppStudio(
   return { browser, studioTool, guests }
 }
 
+export function studioRuntimes(
+  parts: Pick<AppParts, 'extensionHost' | 'runtimeInventory'>,
+  events: LocalEvents,
+  providers: Pick<ProviderRegistry, 'targets'>,
+  own: ReturnType<typeof createLifecycle>['own']
+) {
+  const ids = providers.targets('all').map((t) => t.instanceId)
+  const runtimes = own(createRuntimeInventory(events, ids, !!parts.extensionHost))
+  parts.runtimeInventory?.(runtimes.read)
+  return runtimes
+}
+
 /** Die Teile des Design Studios, die die Hülle beisteuert (design-studio/09, 10, 14, 24). */
 export interface StudioAppParts {
   /** Nur die Lesesicht für den lokalen Studio-Zusammenbau. */
-  runtimeInventory?: (read: ReturnType<typeof import('../studio').createRuntimeInventory>['read']) => void
+  runtimeInventory?: (read: ReturnType<typeof createRuntimeInventory>['read']) => void
   /** Die Gastseiten des Studios (Port `BrowserHost`, design-studio/09 und 10). */
   browserHost(log: Pick<Logger, 'error'>, consoleLine?: (tabId: string, line: string) => void): BrowserHost
   /** Die Aufnahmen des Studios in den lokalen App-Daten (Port `CaptureStore`, design-studio/14). */

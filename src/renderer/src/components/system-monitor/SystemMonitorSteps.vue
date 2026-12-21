@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { useMessages } from '../../composables/use-i18n'
+import { useHistoryMessages } from '../../composables/use-history-messages'
 import type { traceDetails } from '../../system-monitor/trace-history'
 
 defineProps<{ steps: ReturnType<typeof traceDetails> }>()
-const messages = useMessages()
-const t = computed(() => messages.value.systemMonitor.trace)
+const t = useHistoryMessages()
 </script>
 
 <template>

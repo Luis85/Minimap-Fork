@@ -87,6 +87,12 @@ Unter `.minimap/studio/ecs/` liegt je Ziel eine versionierte JSON-Datei mit den 
 
 Die Tests für [Leserechte](../../tests/unit/main/studio/ecs-projection.test.ts) und [konkurrierende Änderungen](../../tests/unit/main/studio/ecs-revisions.test.ts) laufen ohne Studio-Fenster.
 
+## Woher weiß das Studio, was läuft?
+
+[studioRuntimes](../../src/main/app/studio-parts.ts) verbindet das [Inventar](../../src/main/studio/runtime-inventory.ts) mit den lokalen Session- und Workflowmeldungen. Die Besitzer von Terminals, automatischen Agentenläufen und Erweiterungs-Host bestätigen Start und Ende direkt. Eine Registrierung allein sagt nichts über laufende Prozesse aus. Ohne Anmeldeprüfung bleibt der Anbieter als registriert gekennzeichnet.
+
+Die interne Lesefunktion erhält genau eine Umgebung. Ohne Ordner liefert sie nur prozessweite und nicht zugeordnete Einträge. Sie kopiert die Zustände und enthält weder Befehle noch Ausgaben. Nach einem Verbindungsverlust gilt der Zustand als unbekannt. Fehlt bei der Wiederaufnahme eines Workflows der ursprüngliche Start, bleibt die Zuordnung offen. Die App hält aktive und bis zu 256 abgeschlossene oder ungeklärte Einträge im Speicher und verwirft sie beim Beenden. Ein künftiger Zugriff aus dem Fenster muss die Sichtrechte vor der Abfrage prüfen.
+
 ## Woran erkenne ich eine falsche Abhängigkeit?
 
 - Eine Vue-Komponente entscheidet, ob ein Benutzer eine fremde Session ändern darf. Diese Prüfung gehört vor die Wirkung in das zuständige Fachmodul.

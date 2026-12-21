@@ -45,8 +45,7 @@ import { autopilotWiring } from './autopilot-parts'
 import { fromAppWindow, type AppIpcEvent } from '../ipc/sender'
 import { messageFailedNotice } from '../page/window-notice'
 import type { WindowConnection } from '../ports/connection'
-import { createAppStudio } from './studio-parts'
-import { createRuntimeInventory } from '../studio'
+import { createAppStudio, studioRuntimes } from './studio-parts'
 import { createConnectionScopes } from '../page/connection-scope'
 import { createEvents } from '../page/event-sink'
 import { createImageResources } from '../page/image-resources'
@@ -106,14 +105,7 @@ function build(parts: AppParts, shell: AppShell<AppIpcEvent>, failure: StartFail
   // Das Journal (erweiterungen/15) ist ein weiterer Ausgang des Sinks; es schreibt unter `userData/events`.
   const eventJournal = own(parts.eventJournal(appFiles.file('events'), log.error))
   const { events, ownEvents, liveEvents, localEvents } = createEvents(scopeOf, log.error, eventJournal)
-  const runtimes = own(
-    createRuntimeInventory(
-      localEvents,
-      providers.targets('all').map((t) => t.instanceId),
-      !!parts.extensionHost
-    )
-  )
-  parts.runtimeInventory?.(runtimes.read)
+  const runtimes = studioRuntimes(parts, localEvents, providers, own)
   // Sessions und Fenster entstehen weiter unten; die Quellen fragen sie erst beim Öffnen (design-studio/11).
   const later = () => ({ sessions, registry })
   const studio = createAppStudio({ own, parts, appFiles, files, watcher, log, appData, scopeOf, platform, cli }, later)

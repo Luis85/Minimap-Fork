@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useHistoryMessages } from '../../composables/use-history-messages'
 import { computed, ref } from 'vue'
 import { useMessages } from '../../composables/use-i18n'
 import { traceView, traceDetails, type TraceHistory } from '../../system-monitor/trace-history'
@@ -8,7 +9,7 @@ import SystemMonitorSteps from './SystemMonitorSteps.vue'
 const props = defineProps<{ history: TraceHistory }>()
 const messages = useMessages()
 const monitor = computed(() => messages.value.systemMonitor)
-const t = computed(() => monitor.value.trace)
+const t = useHistoryMessages()
 const source = ref(0)
 const seconds = ref(60)
 const result = ref<'' | 'ok' | 'unavailable'>('')
