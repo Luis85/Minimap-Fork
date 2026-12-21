@@ -129,12 +129,15 @@ export const useNewSessionStore = defineStore('newSession', () => {
     return request || ticket ? startBackground(request, ticket) : quickStart(false)
   }
 
+  async function startNativeOrAsk(fromMenu: boolean) {
+    if (!startup.sessionBlock && nativeQuickStart && (await nativeQuickStart())) return
+    const shown = fromMenu ? view.worktree : undefined
+    return openDialog(shown && { name: '', prompt: '', worktree: shown.path ?? NO_WORKTREE })
+  }
   async function quickStart(fromMenu: boolean) {
     if (fromMenu || !providerSettings.current) await providerSettings.refreshBackground()
     if (!providerSettings.backgroundDefault || settings.values.preferredSessionKind === 'native') {
-      if (!startup.sessionBlock && nativeQuickStart && (await nativeQuickStart())) return
-      const shown = fromMenu ? view.worktree : undefined
-      return openDialog(shown && { name: '', prompt: '', worktree: shown.path ?? NO_WORKTREE })
+      return startNativeOrAsk(fromMenu)
     }
     if (fromMenu && quickStartInWorktree?.()) return
     await startBackground()

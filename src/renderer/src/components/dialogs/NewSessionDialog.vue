@@ -85,6 +85,7 @@ const moveTicket = ref(defaults.moveTicket)
 const link = ref(defaults.link)
 const linkField = computed(() => showsLinkField(ticket, useWorkflowStateStore().features))
 const personal = usePersonalTargetStore()
+const directFolder = computed(() => (direct.value && !input.folder ? personal.preferred : undefined))
 const directLink = computed(() =>
   blocksDirect(ticket, worktreeChoice.value === personal.preferred ? NO_WORKTREE : worktreeChoice.value, link.value)
 )
@@ -280,7 +281,7 @@ function openProviderSettings() {
         {{ t.workflow.start.move(ticket.moveTo.title) }}
       </label>
 
-      <p v-if="direct && !input.folder && personal.preferred">{{ personal.preferred }}</p>
+      <p v-if="directFolder">{{ directFolder }}</p>
       <SessionStartFolder
         v-if="!native"
         ref="folderSearch"

@@ -3,6 +3,9 @@ import { createPinia, setActivePinia } from 'pinia'
 import { useFakeApi } from '../../../api-module'
 import { createFakeApi, type FakeApi } from '../../../fake-api'
 import { contract } from '@src/shared/contract'
+import { useStartTargetsStore } from '@src/renderer/src/stores/start-targets'
+import { usePullRequestsStore } from '@src/renderer/src/stores/pull-requests'
+import { useWorkContextSessionsStore } from '@src/renderer/src/stores/work-context-sessions'
 import { usePersonalTargetStore } from '@src/renderer/src/stores/personal-target'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
@@ -73,6 +76,73 @@ describe('Persönliche Arbeitskopie', () => {
     expect(await store.destination()).toBeNull()
     expect(await store.destination()).toMatchObject({ path, contextId })
     expect(ask).toHaveBeenCalledTimes(2)
+  })
+  it('beachtet den gewählten parallelen PR auch im persönlichen Arbeitsstand', async () => {
+    api.answer(contract.pullRequests.personal, () => ({ value: target }))
+    const store = usePersonalTargetStore()
+    await store.refresh()
+    const other = { ...target.pr, id: 'andere', worktree: '/parallel' }
+    usePullRequestsStore().snapshot = {
+      items: [target.pr, other],
+      invalid: 0,
+      syncedAt: null,
+      revision: 1,
+      login: null
+    }
+    useStartTargetsStore().selected.set(contextId, other.id)
+    expect(await store.destination(undefined, contextId)).toEqual({ contextId, path: other.worktree, prId: other.id })
+    expect(await store.destination(other.worktree, contextId)).toEqual({
+      contextId,
+      path: other.worktree,
+      prId: other.id
+    })
+    useStartTargetsStore().selected.delete(contextId)
+    expect(await store.destination(undefined, contextId)).toMatchObject({ contextId, path })
+  })
+  it('verknüpft die neue Session nur mit einem weiterhin passenden PR', async () => {
+    const contexts = useWorkContextSessionsStore()
+    vi.spyOn(contexts, 'choose').mockResolvedValue(true)
+    vi.spyOn(contexts, 'blocks').mockReturnValue(false)
+    const prs = usePullRequestsStore()
+    vi.spyOn(prs, 'load').mockResolvedValue(undefined)
+    const change = vi.spyOn(prs, 'change').mockResolvedValue(true)
+    prs.snapshot = { items: [target.pr], invalid: 0, syncedAt: null, revision: 1, login: null }
+    const store = usePersonalTargetStore()
+    const destination = { contextId, path, prId: target.pr.id }
+    expect(await store.attach('s', destination)).toBe(true)
+    expect(change).toHaveBeenCalledWith({ kind: 'link-session', id: target.pr.id, session: 's' })
+    expect(await store.attach('s', { ...destination, path: root })).toBe(false)
+    expect(change).toHaveBeenCalledTimes(1)
+  })
+  it('übergibt die Kopie an Shell und Terminal und respektiert einen inzwischen abgebrochenen Start', async () => {
+    api.answer(contract.pullRequests.personal, () => ({ value: target }))
+    const store = usePersonalTargetStore()
+    const start = vi.fn()
+    store.shell(start)
+    await vi.waitFor(() => expect(start).toHaveBeenCalledWith({ worktree: path }))
+    api.newSession.start.mockResolvedValueOnce({
+      ok: false,
+      failure: { kind: 'worktree-cancelled', message: 'Abbruch' }
+    })
+    await store.startTerminal({ requestId: 1 }, () => true)
+    expect(api.newSession.start).toHaveBeenCalledWith(
+      expect.objectContaining({ request: expect.objectContaining({ worktree: { kind: 'existing', path } }) })
+    )
+    expect(await store.startTerminal({ requestId: 2 }, () => false)).toMatchObject({ ok: false })
+    expect(api.newSession.start).toHaveBeenCalledTimes(1)
+  })
+  it('verweigert fehlende oder belegte Kopien und verwirft veraltete Antworten', async () => {
+    const store = usePersonalTargetStore()
+    api.answer(contract.pullRequests.personal, () => ({ value: { ...target, sync: 'busy' } }))
+    expect(await store.destination()).toBeNull()
+    api.answer(contract.pullRequests.personal, () => ({ value: { ...target, pr: { ...target.pr, worktree: null } } }))
+    expect(await store.destination()).toBeNull()
+    expect(store.failed).toBe(true)
+    const previous = store.refresh()
+    useEnvironmentStore().environment = { path: '/neu', name: 'neu' }
+    expect(await previous).toBeNull()
+    expect(store.failed).toBe(false)
+    expect(store.current).toBeUndefined()
   })
   it('ruft abgeschaltete Erweiterungen nicht auf', async () => {
     const query = vi.fn(() => ({ value: target }))

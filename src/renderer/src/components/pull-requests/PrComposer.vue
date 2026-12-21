@@ -95,16 +95,19 @@ const sendLabel = computed(() => (draft.value.busy ? words.value.starting : word
 const contextIdForSubmit = computed(() => context.value || undefined)
 const showCancel = computed(() => !props.inline && creating.value)
 const personal = usePersonalTargetStore()
-async function send() {
+async function readyToSend() {
   if (!canSend.value) return
   if (props.planning && !planningPath.value) {
     draft.value.error = 'checkout'
     return
   }
-  const submitting = key.value
   const path = props.pr?.worktree
   if (path && personal.isPersonal(path) && !(await personal.destination(path))) return
-  if (submitting !== key.value) return
+  return true
+}
+async function send() {
+  const submitting = key.value
+  if (!(await readyToSend()) || submitting !== key.value) return
   const result = await drafts.submit(key.value, {
     contextId: contextIdForSubmit.value,
     pr: props.pr,

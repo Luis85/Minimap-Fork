@@ -80,16 +80,19 @@ export const useSidebarChatStore = defineStore('sidebarChat', () => {
     }
   }
 
+  async function targetFolder(path?: string) {
+    const folders = await api.native.folders()
+    if ('reason' in folders) return
+    return path
+      ? folders.value.find((item) => sameFolder(item.path, path, pathPlatformFor(api.host.id)))
+      : rootFolder(folders.value, environment.environment?.path)
+  }
   async function open(id: string): Promise<SessionId | undefined> {
     if (opened?.provider === id) return opened.id
     const personal = usePersonalTargetStore()
     const choice = await personal.destination()
     if (choice === null) return
-    const folders = await api.native.folders()
-    if ('reason' in folders) return
-    const folder = choice
-      ? folders.value.find((item) => sameFolder(item.path, choice.path, pathPlatformFor(api.host.id)))
-      : rootFolder(folders.value, environment.environment?.path)
+    const folder = await targetFolder(choice?.path)
     if (!folder) return undefined
     const reply = await api.native.open({ providerId: id, folder: folder.key })
     if ('reason' in reply) return undefined

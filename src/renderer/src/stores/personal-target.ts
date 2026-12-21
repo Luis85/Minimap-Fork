@@ -18,7 +18,7 @@ import type { StartSessionResult } from '../../../shared/session'
 import { useDialogsStore } from './dialogs'
 import { useNoticesStore } from './notices'
 
-interface Destination {
+export interface Destination {
   path: string
   contextId?: string | undefined
   prId?: string | undefined
@@ -153,8 +153,8 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
     return context && sameFolder(context.path, path, platform) ? context : { path, contextId: id }
   }
   async function forContext(at: string, id: string): Promise<Choice> {
-    if (id === current.value?.pr.contextId) return checked(at)
     const result = contextPath(id)
+    if (id === current.value?.pr.contextId && (!result || isPersonal(result.path))) return checked(at)
     if (result) return result
     const check = await refresh()
     if (check === undefined) return undefined
@@ -167,10 +167,13 @@ export const usePersonalTargetStore = defineStore('personal-target', () => {
     if (!at || !enabled.value) return undefined
     const contextId = id ?? chosenContext()
     if (contextId && !path) return forContext(at, contextId)
-    const explicit = path ?? useStartTargetsStore().preview ?? useStartTargetsStore().explicit
+    const selection = useStartTargetsStore()
+    return forPath(at, path ?? selection.preview ?? selection.explicit, contextId, id)
+  }
+  async function forPath(at: string, explicit?: string, contextId?: string, id?: string): Promise<Choice> {
     if (explicit && !isPersonal(explicit)) return explicitChoice(explicit, contextId, id)
     const result = await checked(at)
-    return explicit && result?.path !== explicit ? null : result
+    return explicit && (!result || !sameFolder(result.path, explicit, platform)) ? null : result
   }
   async function attach(session: string, target: Destination) {
     if (!target.contextId) return true
