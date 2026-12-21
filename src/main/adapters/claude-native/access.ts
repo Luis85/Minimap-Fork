@@ -9,7 +9,13 @@ export type Print = NonNullable<ClaudeProcess['printClaude']>
 
 // printClaude startet nur direkt aufgelöste Programme in einer gefilterten Umgebung.
 // --bare würde die Anmeldung des Nutzers abschalten und einen API-Schlüssel verlangen.
-export const isolated = ['--safe-mode', '--setting-sources', '']
+// Ohne --safe-mode (agenten-zugriff/11, Entscheidung vom 2026-12-21): Er nähme auch den Server `minimap` aus
+// `--mcp-config`. Mit `--setting-sources ''` lädt Claude Code 2.1.353 keine CLAUDE.md, Skills, Plugins oder Hooks des
+// Nutzers (Messung in `.scratch/agenten-zugriff/research/codex-messung/ergebnis.md`). Turns setzen ihn nur mit der
+// Einstellung `claudeSafeMode` (`printArgs`).
+export const isolated = ['--setting-sources', '']
+/** Der abgesicherte Modus von Claude Code: ohne MCP-Server, auch ohne die aus `--mcp-config`. */
+export const SAFE_MODE = '--safe-mode'
 const status = v.object({ loggedIn: v.boolean() })
 const subscription = v.object({
   authMethod: v.literal('claude.ai'),

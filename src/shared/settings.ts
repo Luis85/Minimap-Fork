@@ -186,6 +186,11 @@ const CORE_SETTINGS = {
   defaultProvider: v.optional(agentProviderIdSchema, DEFAULT_PROVIDER_ID),
   preferredSessionKind: v.optional(v.picklist(['terminal', 'native']), 'terminal'),
   providerActions: v.optional(providerActions, () => ({})),
+  /**
+   * Claude nativ startet seine Turns mit `--safe-mode` (agenten-zugriff/11, Entscheidung vom 2026-12-21): Vorgabe aus,
+   * denn der Schalter nimmt auch den Server `minimap` aus `--mcp-config` (keine Ansicht, kein Blick).
+   */
+  claudeSafeMode: v.optional(v.boolean(), false),
   recentSessionTemplates: v.optional(v.pipe(v.array(v.pipe(v.string(), v.maxLength(60))), v.maxLength(3)), () => []),
   /** Die Darstellung der Übersicht „Alle Sessions“. */
   sessionsLayout: v.optional(v.picklist(['cards', 'table']), 'cards'),

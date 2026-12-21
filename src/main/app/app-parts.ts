@@ -117,13 +117,14 @@ export interface AppParts extends StudioAppParts {
     ): NativeAgentProvider & Disposable
     /**
      * `sessionTokens`: das Token je Session für die Turns, die `agentApi` (den Server `minimap` in `--mcp-config`,
-     * agenten-zugriff/11) bekommen (agenten-zugriff/15).
+     * agenten-zugriff/11) bekommen (agenten-zugriff/15). `safeMode`: die Einstellung `claudeSafeMode`, je Turn gelesen.
      */
     claude?(
       owners?: CheckoutOwners,
       environment?: EndpointVariables,
       sessionTokens?: SessionVariables,
-      agentApi?: SessionAgentApi
+      agentApi?: SessionAgentApi,
+      safeMode?: () => boolean
     ): NativeAgentProvider & Disposable
   }
   /** Die Fenster der App (`windows/windows.ts` über den Port `WindowHost`). */

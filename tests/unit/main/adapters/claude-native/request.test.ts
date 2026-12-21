@@ -63,8 +63,9 @@ it.each(['read-only', 'approval'])('begrenzt Werkzeuge, Ordner und Rückkanal im
   expect(flag(args, '--output-format')).toBe('stream-json')
   expect(flag(args, '--session-id')).toBe(sessionId)
   expect(args).toEqual(
-    expect.arrayContaining(['-p', '--restricted', '--safe-mode', '--strict-mcp-config', '--disable-slash-commands'])
+    expect.arrayContaining(['-p', '--restricted', '--strict-mcp-config', '--disable-slash-commands'])
   )
+  expect(args).not.toContain('--safe-mode')
   expect(flag(args, '--setting-sources')).toBe('')
   expect(JSON.parse(flag(args, '--mcp-config'))).toEqual({ mcpServers: {} })
   expect(JSON.parse(flag(args, '--settings'))).toMatchObject({
@@ -81,6 +82,19 @@ it.each(['read-only', 'approval'])('begrenzt Werkzeuge, Ordner und Rückkanal im
   expect(flag(args, '--disallowedTools')).toBe(profile === 'approval' ? 'Bash' : 'Bash,Edit,Write')
   expect(promptText(input({ config: { ...config, profile } }))).toBeDefined()
 })
+
+it.each(['read-only', 'bypass'])(
+  'setzt --safe-mode nur mit der Option, die übrige Abschirmung bleibt im Profil %s (agenten-zugriff/11)',
+  (profile) => {
+    const turn = input({ config: { ...config, profile } })
+    expect(printArgs(turn, false)).not.toContain('--safe-mode')
+    const safe = printArgs(turn, false, false, undefined, true)
+    expect(safe.filter((arg) => arg === '--safe-mode')).toHaveLength(1)
+    expect(safe).toEqual(expect.arrayContaining(['--strict-mcp-config', '--setting-sources']))
+    expect(flag(safe, '--setting-sources')).toBe('')
+    expect(printArgs(turn, false, true)).not.toContain('--safe-mode')
+  }
+)
 
 it('gibt den Server minimap nur mit Befehl, ohne Token, und erlaubt nur seine Werkzeuge (agenten-zugriff/11)', () => {
   const server = {

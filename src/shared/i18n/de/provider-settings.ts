@@ -48,6 +48,9 @@ export const providerSettings = {
   cliOverview: 'CLI-Status',
   inherit: 'Globale Vorgabe',
   remember: 'Letzte Auswahl pro Ordner merken',
+  claudeSafeMode: 'Claude Code im abgesicherten Modus starten',
+  claudeSafeModeNote:
+    'Claude-Sessions in Minimap starten dann ohne MCP-Server, also ohne minimap: keine Ansicht, kein Blick.',
   installations: 'Installationen',
   enabled: 'Aktiviert',
   direct: 'Codex im Terminal · Experimentell',

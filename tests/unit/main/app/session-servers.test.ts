@@ -54,6 +54,23 @@ describe('Server minimap für eigene Sessions', () => {
     expect(setup().servers.claude.missing).toBeUndefined()
   })
 
+  it('Claude nativ im abgesicherten Modus: kein Server und kein Token; Codex bleibt unberührt', () => {
+    let safe = true
+    const tokenOfSession = vi.fn(() => ({ variables: { MINIMAP_AGENT_TOKEN: 'mma_x' }, end: vi.fn() }))
+    const servers = sessionServers({
+      server,
+      on: () => true,
+      inEnvironment: () => true,
+      tokenOfSession,
+      claudeSafeMode: () => safe
+    })
+    expect(servers.claude.enabled('/u/work')).toBe(false)
+    expect(tokensWithServer(tokenOfSession, servers.claude)({ cwd: '/u/work' })).toBeUndefined()
+    expect(servers.codex({ cwd: '/u/work', sessionId: sid('s1') })).toMatchObject({ server })
+    safe = false
+    expect(servers.claude.enabled('/u/work')).toBe(true)
+  })
+
   it('Token je Session nur für Turns mit dem Server minimap: ohne Schalter oder Umgebung keins', () => {
     const { servers, tokenOfSession } = setup()
     const tokens = tokensWithServer(tokenOfSession, servers.claude)
