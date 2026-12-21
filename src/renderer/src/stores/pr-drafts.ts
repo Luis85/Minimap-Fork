@@ -9,9 +9,13 @@ import { canApprove, nextOptions, selectModel } from '../sessions/native-options
 import { pathPlatformFor, sameFolder } from '../../../shared/path-containment'
 import type { PullRequest, PrCreate } from '../../../shared/pull-requests'
 import type { SessionId } from '../../../shared/brands'
+import type { NewLink } from '../../../shared/work-contexts/links'
+import { usePullRequestsStore } from './pull-requests'
+import { useWorkContextLifecycleStore } from './work-context-lifecycle'
 import { targets } from '../../../shared/provider-settings'
 
 export interface PrDraft {
+  links: NewLink[]
   prompt: string
   title: string
   description: string
@@ -36,6 +40,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
   function get(key: string, provider = targets.claudeChat.instanceId) {
     if (!drafts.has(key))
       drafts.set(key, {
+        links: [],
         prompt: '',
         title: '',
         description: '',
@@ -72,6 +77,14 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
       return
     }
     draft.context = id
+    while (draft.links.length) {
+      const linked = await useWorkContextLifecycleStore().link(id, draft.links[0]!)
+      if (!linked) {
+        draft.error = 'context'
+        return
+      }
+      draft.links.shift()
+    }
     const result = await api.pullRequests.create({ ...fields, contextId: id })
     if ('reason' in result) {
       draft.error = result.reason === 'conflict' ? 'conflict' : 'create'
@@ -91,7 +104,21 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     draft.session = reply.value.snapshot.sessionId
     return draft.session
   }
-  async function start(draft: PrDraft, contextId: string, path: string) {
+  async function associate(pr: PullRequest, session: string) {
+    const store = usePullRequestsStore()
+    await store.load()
+    const known = store.items.find((p) => p.id === pr.id)
+    if (
+      store.problem ||
+      known?.contextId !== pr.contextId ||
+      known.worktree !== pr.worktree ||
+      known.merged ||
+      known.closed
+    )
+      return false
+    return known.sessions?.includes(session) || store.change({ kind: 'link-session', id: pr.id, session })
+  }
+  async function start(draft: PrDraft, contextId: string, path: string, pr?: PullRequest) {
     const capabilities = await api.native.capabilities(draft.provider)
     const options = 'value' in capabilities && nextOptions(capabilities.value)
     if (!options || !('value' in capabilities)) return false
@@ -111,6 +138,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     if (!(await links.choose(sessionId, contextId)) || links.blocks(sessionId)) return false
     const session = (await api.native.overview()).sessions.find((item) => item.id === sessionId)
     if (!session || !sameFolder(session.cwd, path, pathPlatformFor(api.host.id))) return false
+    if (pr && !(await associate(pr, sessionId))) return false
     const sidebar = useRightSidebarStore()
     await sidebar.showSession(session)
     if (sidebar.sessionId !== sessionId) return false
@@ -156,7 +184,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
         draft.error = 'checkout'
         return
       }
-      if (!(await start(draft, id, path))) {
+      if (!(await start(draft, id, path, pr))) {
         draft.error = 'session'
         return
       }

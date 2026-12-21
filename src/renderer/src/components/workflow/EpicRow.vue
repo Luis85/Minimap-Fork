@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usePrEntry } from '../../composables/use-pr-entry'
 /**
  * Eine Epic-Karte der Übersicht mit ⋯-Knopf und Menü (workflow-board/50, Entscheidung 18):
  * Öffnen, Neue Session in diesem Epic (workflow-board/57), Neues Feature darin, Features zuordnen, Epic bearbeiten, Epic löschen;
@@ -30,6 +31,7 @@ const navigation = useWorkflowNavigationStore()
 const workflowDialogs = useWorkflowDialogsStore()
 const startup = useStartupStore()
 const workflow = useWorkflowBoardStore()
+const prEntry = usePrEntry()
 const t = useMessages()
 
 const menu = ref<{ id: number; x: number; y: number }>()
@@ -44,7 +46,7 @@ const items = computed<MenuItem[]>(() => {
     listed: props.card.listed,
     startBlocked: startup.sessionBlockText
   }
-  return toMenuItems(menuEntries(epicMenuCommands, t.value, state, api.host.id), {
+  const entries = toMenuItems(menuEntries(epicMenuCommands, t.value, state, api.host.id), {
     'epic-open': () => navigation.showEpic(id),
     'epic-start-session': () => void workflow.startEpicSession(id),
     'epic-register': () => workflowDialogs.openEpic({ kind: 'register', id }),
@@ -52,6 +54,15 @@ const items = computed<MenuItem[]>(() => {
     'epic-assign': () => workflowDialogs.openEpic({ kind: 'assign', id }),
     'epic-edit': () => workflowDialogs.openEpic({ kind: 'edit', id }),
     'epic-delete': () => workflowDialogs.openEpic({ kind: 'delete', id })
+  })
+  return prEntry.withEntry(entries, () => {
+    const features = board.features.filter((f) => f.epic === id)
+    return {
+      title: props.card.title,
+      prompt: props.card.title + '\n' + features.map((f) => f.title).join('\n'),
+      links: features.map((f) => ({ kind: 'feature' as const, ref: f.path })),
+      tickets: board.tickets.filter((t) => features.some((f) => f.id === t.feature)).map((t) => t.path)
+    }
   })
 })
 

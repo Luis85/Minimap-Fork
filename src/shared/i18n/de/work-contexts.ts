@@ -1,6 +1,10 @@
 /** Arbeitsstände (M15, Ticket 50): Rückfrage, wenn ein Entwurf beim Schließen nicht gesichert ist. */
 export const workContexts = {
   prDraft: {
+    noSessions: 'Keine Sessions zu diesem PR',
+    transfer: 'In anderem PR fortsetzen',
+    summary: 'Zusammenfassung für die neue Session',
+    prepare: 'Entwurf im Ziel-PR öffnen',
     message: 'Was möchtest du erreichen?',
     branch: 'Branch',
     base: 'Basis',

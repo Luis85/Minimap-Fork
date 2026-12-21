@@ -1,6 +1,10 @@
 /** Work contexts (M15, ticket 50). */
 export const workContexts = {
   prDraft: {
+    noSessions: 'No sessions for this PR',
+    transfer: 'Continue in another PR',
+    summary: 'Summary for the new session',
+    prepare: 'Open draft in target PR',
     message: 'What would you like to achieve?',
     branch: 'Branch',
     base: 'Base',
