@@ -205,7 +205,7 @@ nordlicht(({ openProject, restartAndOpenProject }) => {
       // agent-driven-interactions/46: Teilnehmer, ID, Version und Entwurf bleiben, das Öffnen sendet nichts.
       await test.step('Die Frage gehört dieser Session, in Version 1; das Öffnen sendete nichts', async () => {
         await expect(byRole('button', `Zur Session ${sessionTitle}`, shownEntry())).toBeVisible()
-        await expect(find('Version 1', main())).toBeVisible()
+        await expect(find('=Version 1', main())).toBeVisible()
         expect(await received('verweis34')).toBe('Mein Entwurf')
         expect(await external.calls()).toEqual([])
       })
