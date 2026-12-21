@@ -3,6 +3,7 @@ import * as v from 'valibot'
 import type { AgentProvider, AgentTurns } from '../ports/agent-provider'
 import { turnEventSchema, type TurnEvent, type TurnInput } from '../../shared/agent-provider'
 import { sessionIdFrom, type AbsolutePath, type SessionId } from '../../shared/brands'
+import { measure } from '../../shared/prompts/clip'
 import { hasCredentials } from '../../shared/util/credentials'
 export interface ReplyPorts {
   provider: Pick<AgentProvider, 'authStatus' | 'turns'> | undefined
@@ -12,6 +13,13 @@ const invalid = { reason: 'invalid' } as const
 const denied = { reason: 'denied' } as const
 const cancelled = { reason: 'cancelled' } as const
 const failed = { reason: 'failed' } as const
+/**
+ * Grenze der Prompts nur lesender Antworten (Studio, Workflow-Assistent; cli-aufrufe/22), gemessen wie im Schutzsatz
+ * (`measure`, UTF-8-Bytes): 60 000 wie bisher; der Anbieter ergänzt vor der Grenze von 64 KiB noch seinen Kontext.
+ * Nur die Grenze: Die übrigen Prüfungen von `guardText` (etwa C1-Steuerzeichen, die `JSON.stringify` stehen lässt)
+ * würden heute gültige Prompts abweisen.
+ */
+const REPLY_LIMIT_BYTES = 60000
 function acceptEvent(event: TurnEvent, bound: boolean, id: SessionId) {
   switch (event.kind) {
     case 'session-bound':
@@ -84,8 +92,8 @@ export async function readOnlyReply(
   signal: AbortSignal,
   allow?: () => Promise<boolean>
 ) {
-  // Der Anbieter ergänzt vor der Grenze von 64 KiB noch seinen Kontext.
-  if (Buffer.byteLength(prompt, 'utf8') > 60000) return invalid
+  // Über der Grenze (`too-large` im Schutzsatz) heißt es für die Aufrufer wie bisher `invalid`.
+  if (measure(prompt, 'bytes') > REPLY_LIMIT_BYTES) return invalid
   if (hasCredentials(prompt)) return { reason: 'sensitive' } as const
   try {
     return await turn(ports, environment, agentId, prompt, signal, allow)

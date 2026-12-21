@@ -3,6 +3,7 @@ import { profileIdSchema } from '../../../shared/agent-profiles/model'
 import { workflowAssistant } from '../../../shared/contract/workflow-assistant'
 import { messages } from '../../../shared/i18n/current'
 import { relativePath } from '../../../shared/workflow/paths'
+import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import type { AbsolutePath } from '../../../shared/brands'
 import { readAgentProfile } from '../../agent-profiles'
 import type { AgentProvider } from '../../ports/agent-provider'
@@ -22,6 +23,8 @@ interface Parts {
   dialog: Pick<DialogHost, 'message'>
   scopeOf: ScopeOf
   lease: Terminals['withBackgroundLease']
+  /** Die Prompttexte der Studio-Wege und des Workflow-Assistenten (cli-aufrufe/22). */
+  promptText: PromptTextOf
 }
 async function known(files: EnvironmentFiles, root: AbsolutePath, kind: 'agent' | 'skill', name: string) {
   if (kind === 'agent') {
@@ -48,6 +51,7 @@ export function routeWorkflowAssistant(router: AppRouter, parts: Parts) {
           {
             provider: parts.provider,
             lease: parts.lease,
+            promptText: parts.promptText,
             known: (kind, name) => known(parts.files, root, kind, name),
             async allow() {
               const decision = await parts.dialog.message(page, {

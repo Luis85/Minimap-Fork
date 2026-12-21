@@ -4,10 +4,14 @@
  * `tests/unit/main/studio/ideation.test.ts`.
  */
 import type { TurnEvent, TurnInput } from '@src/shared/agent-provider'
+import type { Language } from '@src/shared/i18n'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 
-export function replyCapture(body = '{}') {
+/** `language`: die Sprache der Prompttexte aus dem Katalog (cli-aufrufe/22). */
+export function replyCapture(body = '{}', language: Language = 'en') {
   const prompts: string[] = []
   const ports = {
+    promptText: catalogueTexts(language),
     lease: async <T>(_: string, run: () => Promise<T>) => run(),
     provider: {
       id: 'test',

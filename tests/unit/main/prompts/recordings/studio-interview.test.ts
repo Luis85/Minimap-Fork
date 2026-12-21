@@ -1,9 +1,10 @@
 /**
  * Aufzeichnung des heutigen Texts (cli-aufrufe/14): Interview mit den Personas im Studio, der Prompt von
- * `interviewPrompt` (`main/studio/interview-turn.ts`), wie `interviewTurn` ihn an `readOnlyReply` gibt. Nur Englisch;
- * je Initiative und mit Bitte um Kritik.
+ * `interviewPrompt` (`main/studio/interview-turn.ts`), wie `interviewTurn` ihn an `readOnlyReply` gibt. Je Initiative
+ * und mit Bitte um Kritik; Englisch wie heute bis auf den Baustein `block.untrusted`, Deutsch neu (cli-aufrufe/22).
  */
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import type { Language } from '@src/shared/i18n'
 import { absolutePath } from '@src/shared/brands'
 import { interviewTurn } from '@src/main/studio'
 import type { Initiative, Interview } from '@src/shared/contract/interviews'
@@ -22,14 +23,16 @@ const talk = {
   ]
 } as Interview
 
-it.each<[string, Initiative, boolean]>([
-  ['fragen', 'ask', false],
-  ['notizen', 'note', false],
-  ['aktiv', 'active', false],
-  ['kritik', 'ask', true]
-])('%s', async (name, initiative, critique) => {
-  const { ports, prompts } = replyCapture()
-  await interviewTurn(ports, absolutePath('/projekt'), talk, initiative, signal, critique)
-  expect(prompts).toHaveLength(1)
-  expectGolden(`studio-interview/${name}.en.txt`, prompts[0]!)
+describe.each<Language>(['de', 'en'])('%s', (language) => {
+  it.each<[string, Initiative, boolean]>([
+    ['fragen', 'ask', false],
+    ['notizen', 'note', false],
+    ['aktiv', 'active', false],
+    ['kritik', 'ask', true]
+  ])('%s', async (name, initiative, critique) => {
+    const { ports, prompts } = replyCapture('{}', language)
+    await interviewTurn(ports, absolutePath('/projekt'), talk, initiative, signal, critique)
+    expect(prompts).toHaveLength(1)
+    expectGolden(`studio-interview/${name}.${language}.txt`, prompts[0]!)
+  })
 })

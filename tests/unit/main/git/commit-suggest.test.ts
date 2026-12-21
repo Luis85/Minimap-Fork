@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import { createCommitSuggest } from '@src/main/git/commit-suggest'
 import type { ClaudePrintOptions, ClaudePrintResult } from '@src/main/ports/claude-cli'
 import type { GitFiles } from '@src/main/ports/git-files'
@@ -29,6 +30,7 @@ describe('createCommitSuggest (git-integration/07)', () => {
         return { exitCode: 0, stderr: '' }
       },
       platform: 'posix',
+      promptText: catalogueTexts('en'),
       now: () => 10_000,
       timeoutMs: 30_000
     })
@@ -47,7 +49,8 @@ describe('createCommitSuggest (git-integration/07)', () => {
       cli: fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) }),
       files: repoFiles,
       print: undefined,
-      platform: 'posix'
+      platform: 'posix',
+      promptText: catalogueTexts('en')
     })
     expect(await withoutPrint.suggest(absolutePath('/repo'), 1, 1)).toEqual({ ok: false, reason: 'claude-missing' })
 
@@ -55,7 +58,8 @@ describe('createCommitSuggest (git-integration/07)', () => {
       cli: fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) }),
       files: repoFiles,
       print: async () => ({ reason: 'not-installed' }),
-      platform: 'posix'
+      platform: 'posix',
+      promptText: catalogueTexts('en')
     })
     expect(await notInstalled.suggest(absolutePath('/repo'), 1, 2)).toEqual({ ok: false, reason: 'claude-missing' })
   })
@@ -66,7 +70,8 @@ describe('createCommitSuggest (git-integration/07)', () => {
       cli: fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) }),
       files: { kind: async () => undefined, readText: async () => undefined },
       print,
-      platform: 'posix'
+      platform: 'posix',
+      promptText: catalogueTexts('en')
     })
     expect(await noRepo.suggest(absolutePath('/kein-repo'), 1, 1)).toEqual({ ok: false, reason: 'no-repo' })
 
@@ -74,7 +79,8 @@ describe('createCommitSuggest (git-integration/07)', () => {
       cli: fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) }),
       files: worktreeFiles,
       print,
-      platform: 'posix'
+      platform: 'posix',
+      promptText: catalogueTexts('en')
     })
     expect(await inWorktree.suggest(absolutePath('/wt'), 1, 2)).toEqual({ ok: false, reason: 'worktree' })
     expect(print).not.toHaveBeenCalled()
@@ -86,7 +92,8 @@ describe('createCommitSuggest (git-integration/07)', () => {
       cli: fakeGitCli({ stagedDiff: gitOutput('   \n') }),
       files: repoFiles,
       print,
-      platform: 'posix'
+      platform: 'posix',
+      promptText: catalogueTexts('en')
     })
     expect(await suggest.suggest(absolutePath('/repo'), 1, 1)).toEqual({ ok: false, reason: 'nothing-staged' })
     expect(print).not.toHaveBeenCalled()
@@ -102,7 +109,8 @@ describe('createCommitSuggest (git-integration/07)', () => {
           seenSignal = options.signal
           options.signal.addEventListener('abort', () => resolve({ reason: 'canceled' }), { once: true })
         }),
-      platform: 'posix'
+      platform: 'posix',
+      promptText: catalogueTexts('en')
     })
 
     const running = suggest.suggest(absolutePath('/repo'), 2, 7)
@@ -126,7 +134,8 @@ describe('createCommitSuggest (git-integration/07)', () => {
             resolve(res)
           }
         }),
-      platform: 'posix'
+      platform: 'posix',
+      promptText: catalogueTexts('en')
     })
 
     const first = suggest.suggest(absolutePath('/repo'), 1, 1)
@@ -142,7 +151,8 @@ describe('createCommitSuggest (git-integration/07)', () => {
       cli: fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) }),
       files: repoFiles,
       print: async () => ({ reason: 'timeout' }),
-      platform: 'posix'
+      platform: 'posix',
+      promptText: catalogueTexts('en')
     })
     expect(await timedOut.suggest(absolutePath('/repo'), 1, 1)).toEqual({ ok: false, reason: 'timeout' })
 
@@ -153,7 +163,8 @@ describe('createCommitSuggest (git-integration/07)', () => {
         stdout('   \n')
         return { exitCode: 0, stderr: '' }
       },
-      platform: 'posix'
+      platform: 'posix',
+      promptText: catalogueTexts('en')
     })
     expect(await empty.suggest(absolutePath('/repo'), 1, 2)).toEqual({ ok: false, reason: 'empty' })
 
@@ -161,7 +172,8 @@ describe('createCommitSuggest (git-integration/07)', () => {
       cli: fakeGitCli({ stagedDiff: gitOutput(SAMPLE_DIFF) }),
       files: repoFiles,
       print: async () => ({ exitCode: 1, stderr: 'auth error' }),
-      platform: 'posix'
+      platform: 'posix',
+      promptText: catalogueTexts('en')
     })
     expect(await failed.suggest(absolutePath('/repo'), 1, 3)).toEqual({ ok: false, reason: 'failed' })
   })
@@ -176,7 +188,8 @@ describe('createCommitSuggest (git-integration/07)', () => {
           signals.push(options.signal)
           options.signal.addEventListener('abort', () => resolve({ reason: 'canceled' }), { once: true })
         }),
-      platform: 'posix'
+      platform: 'posix',
+      promptText: catalogueTexts('en')
     })
 
     const first = suggest.suggest(absolutePath('/repo'), 3, 1)

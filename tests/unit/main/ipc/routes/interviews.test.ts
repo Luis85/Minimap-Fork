@@ -3,6 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, vi, beforeEach, afterEach } from 'vitest'
+import { catalogueTexts } from '@src/shared/prompts/text-of'
 import * as v from 'valibot'
 import {
   interviewReply,
@@ -67,6 +68,7 @@ function setup(providerId = 'first', pause?: (signal: AbortSignal) => Promise<vo
         scopeOf: () => scope,
         registry: { environmentOf: () => env },
         lease: async (_, action) => action(),
+        promptText: catalogueTexts('en'),
         dialog: { message },
         provider: {
           id: providerId,
