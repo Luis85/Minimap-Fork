@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { parse, safeParse } from 'valibot'
 import { providers } from '@src/shared/contract/providers'
-import { providerTarget } from '@src/shared/sessions/provider-offer'
+import { providerTarget } from '@src/shared/sessions/provider-target'
 import { createProviderPreferences } from '@src/main/providers'
 import { APP_FILES, type AppData } from '@src/main/ports/app-data'
 import { absolutePath } from '@src/shared/brands'

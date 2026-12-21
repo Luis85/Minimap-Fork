@@ -4,7 +4,6 @@
  * Übersicht (systemmonitor/04). Seine übrigen Dateien bleiben, wo sie waren; Haupt- und
  * Renderer-Teil stehen in `src/main/ipc/plugins/system-monitor/` und `src/renderer/src/plugins/system-monitor/`.
  */
-import { monitor } from '../../contract/monitor'
 import { systemMonitor as de } from '../../i18n/de/system-monitor'
 import { systemMonitor as en } from '../../i18n/en/system-monitor'
 import { definePlugin } from '../define'
@@ -12,7 +11,6 @@ import { definePlugin } from '../define'
 export const systemMonitorPlugin = definePlugin({
   id: 'system-monitor',
   title: (m) => m.systemMonitor.title,
-  contract: { monitor },
   messages: { de: { systemMonitor: de }, en: { systemMonitor: en } },
   settings: {},
   menuCommands: {

@@ -3,6 +3,7 @@ import { contract } from '@src/shared/contract'
 import { interactions } from '@src/shared/contract/interactions'
 import { messagesFor } from '@src/shared/i18n'
 import { corePlugins } from '@src/shared/plugins'
+import { corePluginsWithContract } from '@src/shared/plugins/contracts'
 import { contractOf, pageOptions, pagesOf, settingsOf } from '@src/shared/plugins/registry'
 
 describe('Interaktionsseiten als Kern-Erweiterung', () => {
@@ -11,7 +12,7 @@ describe('Interaktionsseiten als Kern-Erweiterung', () => {
   })
 
   it('Bereich, Seite und Texte kommen aus ihrem Eintrag, unter den alten Namen', () => {
-    expect(contractOf(corePlugins)).toHaveProperty('interactions', interactions)
+    expect(contractOf(corePluginsWithContract)).toHaveProperty('interactions', interactions)
     expect(contract.interactions).toBe(interactions)
     expect(contract.interactions.items.channel).toBe('interactions.items')
     expect(pagesOf(corePlugins)).toContain('decisions')

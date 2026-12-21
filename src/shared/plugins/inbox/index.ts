@@ -5,11 +5,6 @@
  * `src/main/ipc/plugins/inbox/` und `src/renderer/src/plugins/inbox/`; ihre übrigen Dateien bleiben, wo sie
  * waren.
  */
-import { inbox } from '../../contract/inbox'
-import { inboxAccess } from '../../contract/inbox-access'
-import { inboxArtifacts } from '../../contract/inbox-artifacts'
-import { inboxExchange } from '../../contract/inbox-exchange'
-import { inboxJobs } from '../../contract/inbox-jobs'
 import { inbox as inboxDe } from '../../i18n/de/inbox'
 import { inboxAccess as inboxAccessDe } from '../../i18n/de/inbox-access'
 import { inboxAlerts as inboxAlertsDe } from '../../i18n/de/inbox-alerts'
@@ -33,7 +28,6 @@ import { definePlugin } from '../define'
 export const inboxPlugin = definePlugin({
   id: 'inbox',
   title: (m) => m.inbox.title,
-  contract: { inbox, inboxAccess, inboxArtifacts, inboxExchange, inboxJobs },
   messages: {
     de: {
       inbox: inboxDe,

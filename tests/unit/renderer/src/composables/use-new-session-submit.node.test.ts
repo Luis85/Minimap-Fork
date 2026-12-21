@@ -3,7 +3,7 @@ import { useNewSessionSubmit, type SubmitServices } from '@src/renderer/src/comp
 import type { DialogPreset } from '@src/renderer/src/sessions/dialog-preset'
 import { emptyNewSessionInput } from '@src/renderer/src/sessions/new-session-form'
 import type { Session } from '@src/shared/session'
-import type { ProviderTarget } from '@src/shared/sessions/provider-offer'
+import type { ProviderTarget } from '@src/shared/sessions/provider-target'
 
 function deferred<T>() {
   let resolve!: (value: T) => void

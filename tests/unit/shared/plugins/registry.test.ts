@@ -5,6 +5,7 @@ import { contract } from '@src/shared/contract'
 import { request } from '@src/shared/contract/define'
 import { messagesFor } from '@src/shared/i18n'
 import { corePlugins } from '@src/shared/plugins'
+import { corePluginsWithContract } from '@src/shared/plugins/contracts'
 import { definePlugin } from '@src/shared/plugins/define'
 import {
   contractOf,
@@ -61,10 +62,22 @@ describe('Ableitungen aus der Liste der Erweiterungen (erweiterungen/03)', () =>
     expect(messagesOf([], 'de')).toEqual({})
     expect(settingsOf([])).toEqual({})
     expect(menuCommandsOf([])).toEqual({})
-    expect(Object.keys(contract)).toEqual(expect.arrayContaining(['git', ...Object.keys(contractOf(corePlugins))]))
+    expect(Object.keys(contract)).toEqual(
+      expect.arrayContaining(['git', ...Object.keys(contractOf(corePluginsWithContract))])
+    )
     expect(Object.keys(appMenuCommands)).toEqual(
       expect.arrayContaining(['about', ...Object.keys(menuCommandsOf(corePlugins))])
     )
+  })
+
+  it('die Liste mit Vertrag hat dieselben Erweiterungen in derselben Folge, mit denselben Daten', () => {
+    expect(corePluginsWithContract.map(({ id }) => id)).toEqual(corePlugins.map(({ id }) => id))
+    corePluginsWithContract.forEach((plugin, index) => {
+      expect({ ...plugin, contract: undefined }).toEqual({ ...corePlugins[index], contract: undefined })
+      expect(Object.keys(plugin.contract).length).toBeGreaterThan(0)
+    })
+    // Die Daten ohne Vertrag lädt die Oberfläche vor dem ersten Bild; die Schemas bleiben draußen.
+    for (const plugin of corePlugins) expect(plugin.contract).toBeUndefined()
   })
 
   it('Vertrag, Katalog, Seiten und Symbole kommen aus den Daten jeder Erweiterung', () => {

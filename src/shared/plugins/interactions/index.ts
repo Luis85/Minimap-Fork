@@ -7,17 +7,6 @@
  * übrigen Dateien bleiben, wo sie waren.
  */
 import * as v from 'valibot'
-import { interactionAccess } from '../../contract/interaction-access'
-import { interactionLinks } from '../../contract/interaction-links'
-import { interactionPins } from '../../contract/interaction-pins'
-import { interactionLibrary } from '../../contract/interaction-library'
-import { interactionHandover } from '../../contract/interaction-handover'
-import { interactionReport } from '../../contract/interaction-report'
-import { interactionArchitecture } from '../../contract/interaction-architecture'
-import { interactionExport } from '../../contract/interaction-export'
-import { interactions } from '../../contract/interactions'
-import { studioExchange } from '../../contract/studio-exchange'
-import { styleRules } from '../../contract/style-rules'
 import { interactionAccess as accessDe } from '../../i18n/de/interaction-access'
 import { interactionAccess as accessEn } from '../../i18n/en/interaction-access'
 import { interactions as de } from '../../i18n/de/interactions'
@@ -31,19 +20,6 @@ import { definePlugin } from '../define'
 export const interactionsPlugin = definePlugin({
   id: 'interactions',
   title: (m) => m.interactions.heading,
-  contract: {
-    interactions,
-    interactionAccess,
-    interactionLinks,
-    interactionPins,
-    interactionLibrary,
-    interactionHandover,
-    interactionReport,
-    interactionArchitecture,
-    interactionExport,
-    studioExchange,
-    styleRules
-  },
   messages: {
     de: { interactions: de, interactionAccess: accessDe, studioExchange: exchangeDe, interactionExport: exportDe },
     en: { interactions: en, interactionAccess: accessEn, studioExchange: exchangeEn, interactionExport: exportEn }

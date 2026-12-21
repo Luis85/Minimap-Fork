@@ -4,7 +4,6 @@
  * stehen in `src/main/ipc/plugins/canvas/` und `src/renderer/src/plugins/canvas/`; ihre übrigen Dateien bleiben,
  * wo sie waren. Abgeschaltet zeigt ein Feld eine Canvas-Datei als Text.
  */
-import { canvas } from '../../contract/canvas'
 import { canvas as de } from '../../i18n/de/canvas'
 import { canvas as en } from '../../i18n/en/canvas'
 import { definePlugin } from '../define'
@@ -12,7 +11,6 @@ import { definePlugin } from '../define'
 export const canvasPlugin = definePlugin({
   id: 'canvas',
   title: (m) => m.canvas.label,
-  contract: { canvas },
   messages: { de: { canvas: de }, en: { canvas: en } },
   settings: {},
   menuCommands: {},

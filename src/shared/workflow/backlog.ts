@@ -6,11 +6,8 @@
  */
 import { matchesFeature, type AttentionCounts } from './board'
 import { featureEpic, unlistedEpicIds } from './epics'
+import type { BacklogSection } from './backlog-sections'
 import type { Feature, WorkflowEpic } from './model'
-
-/** Die einklappbaren Abschnitte des Feature Backlogs: die Epics und die Features ohne Epic. */
-export const BACKLOG_SECTIONS = ['epics', 'loose', 'review'] as const
-export type BacklogSection = (typeof BACKLOG_SECTIONS)[number]
 
 /** Der Abschnitt klappt zu, war er offen, und auf, war er zu. */
 export function toggled(sections: readonly BacklogSection[], section: BacklogSection): BacklogSection[] {

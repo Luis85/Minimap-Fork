@@ -3,7 +3,7 @@
  * aus Teilen des Kerns und meldet den Bereich `canvas` an; der Zusammenbau kennt die Canvas nicht. Abgeschaltet
  * enden ihre Routen, offene Canvas-Felder zeigen die Datei als Text.
  */
-import { canvasPlugin } from '../../../../shared/plugins/canvas'
+import { canvasWithContract } from '../../../../shared/plugins/canvas/contract'
 import type { ConnectionScopes } from '../../../page/connection-scope'
 import type { ImageResources } from '../../../page/image-resources'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
@@ -22,7 +22,7 @@ interface CanvasParts {
   log: Pick<Logger, 'error'>
 }
 
-export const canvasMain = defineMainPlugin(canvasPlugin, {
+export const canvasMain = defineMainPlugin(canvasWithContract, {
   // Die Wächter gehören dem Bereich der Erweiterung: Abgeschaltet enden sie in allen Fenstern (Q11).
   provides: (parts: CanvasParts, _used, scope) =>
     scope.own(

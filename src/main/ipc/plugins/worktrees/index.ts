@@ -4,7 +4,7 @@
  * (`worktreeHeld`, mit einer laufenden Vorbereitung) bleiben Dienste des Kerns: Sessions und Autopilot legen
  * Worktrees auch ohne die Erweiterung an. Abgeschaltet enden ihre Routen.
  */
-import { worktreesPlugin } from '../../../../shared/plugins/worktrees'
+import { worktreesWithContract } from '../../../../shared/plugins/worktrees/contract'
 import { routeWorktrees, type WorktreeManagementParts } from '../../routes/worktrees'
 import { defineMainPlugin } from '../define'
 
@@ -16,7 +16,7 @@ interface WorktreesParts {
   worktreeHeld: WorktreeManagementParts['held']
 }
 
-export const worktreesMain = defineMainPlugin(worktreesPlugin, {
+export const worktreesMain = defineMainPlugin(worktreesWithContract, {
   routes: (router, parts: WorktreesParts) => ({
     worktrees: routeWorktrees(router, {
       worktrees: parts.worktrees,
