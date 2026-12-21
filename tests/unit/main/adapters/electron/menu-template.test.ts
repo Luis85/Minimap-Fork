@@ -64,6 +64,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
     expect(own.map((item) => [item.label, item.accelerator])).toEqual([
       ['Neue Session', `${mod}+N`],
       ['Neue Session mit Optionen …', `${mod}+Shift+N`],
+      ['Arbeitsstand mit PR anlegen', `${mod}+Alt+N`],
       ['Neues Terminal', 'Control+Shift+T'],
       ['Datei suchen …', `${mod}+P`],
       ['Ordner öffnen …', host === 'darwin' ? 'Command+O' : 'Control+Shift+O'],
@@ -119,6 +120,7 @@ describe.each(['darwin', 'win32'] as const)('menuTemplate (%s)', (host) => {
     expect(off).toEqual([
       'Neue Session',
       'Neue Session mit Optionen …',
+      'Arbeitsstand mit PR anlegen',
       'Neues Terminal',
       'Datei suchen …',
       'Projekt einrichten …',

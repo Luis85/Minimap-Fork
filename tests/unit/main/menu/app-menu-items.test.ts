@@ -28,6 +28,7 @@ describe('Einträge, die das Menü der App nachschaltet (user-interface/05)', ()
       'go-workflows',
       'go-workspace',
       'go-worktrees',
+      'new-pr-work-context',
       'new-session',
       'new-session-dialog',
       'new-terminal',
