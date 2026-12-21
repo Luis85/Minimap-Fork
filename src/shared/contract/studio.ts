@@ -39,9 +39,14 @@ const editable = v.object({
   name: shownName,
   createdAt: isoTime,
   source: v.nullable(prototypeSourceSchema),
-  /** Aus welcher Interaktion und Fassung kopiert (agent-driven-interactions/20); nur Anzeige. */
+  /** Aus welcher Interaktion (mit Titel) und Fassung kopiert (agent-driven-interactions/20); nur Anzeige. */
   origin: v.optional(
-    v.object({ interactionId: v.pipe(v.string(), v.maxLength(64)), version: count, copiedAt: isoTime })
+    v.object({
+      interactionId: v.pipe(v.string(), v.maxLength(64)),
+      title: v.optional(v.pipe(v.string(), v.maxLength(200))),
+      version: count,
+      copiedAt: isoTime
+    })
   ),
   prototypeKind: v.optional(v.picklist(PROTOTYPE_KINDS)),
   designSystem: v.optional(

@@ -10,6 +10,7 @@ export const studioExchange: typeof German = {
   loading: 'Loading versions',
   untitled: 'Untitled',
   origin: (version: number, at: string) => `From version ${version}, ${at}`,
+  originOf: (title: string, version: number, at: string) => `From “${title}”, version ${version}, ${at}`,
   offer: 'Put up for decision …',
   offerHeading: (name: string) => `Put “${name}” up for decision`,
   recipient: 'Recipient',

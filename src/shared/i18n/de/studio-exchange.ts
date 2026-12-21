@@ -12,6 +12,8 @@ export const studioExchange = {
   untitled: 'Ohne Titel',
   /** Die Herkunft eines Prototyps in der Liste des Studios. */
   origin: (version: number, at: string) => `Aus Version ${version}, ${at}`,
+  /** Mit dem Titel der Ausgangsfrage. */
+  originOf: (title: string, version: number, at: string) => `Aus „${title}“, Version ${version}, ${at}`,
   /** Der Eintrag im Menü eines Prototyps und sein Dialog. */
   offer: 'Zur Entscheidung stellen …',
   offerHeading: (name: string) => `„${name}“ zur Entscheidung stellen`,
