@@ -67,6 +67,36 @@ it('führt vom Status zur Freigabe und derselben Eigenschaft zurück und öffnet
   wrapper.unmount()
 })
 
+it('öffnet aus dem Produktmodell die ausgewählte eigene Art und ihre Bestätigungsregel', async () => {
+  const api = createFakeApi()
+  const field = { id: crypto.randomUUID(), title: 'Status', kind: 'status', required: false, target: '' }
+  const first = { id: crypto.randomUUID(), title: 'Zuerst', fields: [] }
+  const type = { id: crypto.randomUUID(), title: 'Kundenanfrage', fields: [field] }
+  const model = { ...emptyModel(), objects: JSON.stringify({ types: [first, type], entries: [] }) }
+  const requests = vi.fn(() => JSON.stringify({ model, expected: { revision: 1, version: 'v1' }, active: null }))
+  api.answer(studio.model, requests)
+  const { wrapper } = mountWithApp(ProductStudio, {
+    api,
+    props: { environment: '/projekt' },
+    stubs: { RuleSurface: true }
+  })
+  await flushPromises()
+  const search = wrapper.get('.library input[type=search]')
+  await search.setValue(type.title)
+  await wrapper.get('.entry').trigger('click')
+  await wrapper.get('article .primary').trigger('click')
+  await vi.waitFor(() => expect(wrapper.find('.objects header select').exists()).toBe(true))
+  expect(wrapper.get<HTMLSelectElement>('.objects header select').element.value).toBe(type.id)
+  await wrapper.get('nav button').trigger('click')
+  await search.setValue('Freigabe prüfen')
+  await wrapper.get('.entry').trigger('click')
+  await wrapper.get('article .primary').trigger('click')
+  await vi.waitFor(() => expect(wrapper.find('.rule-editor').exists()).toBe(true))
+  expect(wrapper.get('.rule-editor').text()).toContain('Freigabe prüfen')
+  expect(requests).toHaveBeenCalledTimes(1)
+  wrapper.unmount()
+})
+
 it('findet keine gesperrten Werte, auch wenn sie im Quellbestand vorkommen', () => {
   const rows: ModelEntry[] = [
     { id: 'p', title: 'Privat', text: 'Entwurf', kind: 'property', status: 'denied', links: [] }
