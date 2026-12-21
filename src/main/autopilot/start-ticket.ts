@@ -493,9 +493,9 @@ async function launchSession(
     return allowed && available && progress.verified && place.permitted(place.path)
   }
   if (settings.provider && settings.provider !== DEFAULT_PROVIDER_ID) {
-    const sessionId = await ticketTurn(deps, folder, plan.entry, plan.input, canLaunch)
-    if (!sessionId) return { reason: 'start-failed', failure: 'cli-failed', worktree: place.path }
-    return linkStarted(deps, environmentPath, plan, sessionId, place.path)
+    const turn = await ticketTurn(deps, folder, plan.entry, plan.input, canLaunch)
+    if ('failure' in turn) return { reason: 'start-failed', failure: turn.failure, worktree: place.path }
+    return linkStarted(deps, environmentPath, plan, turn.sessionId, place.path)
   }
   const permissionMode = autopilotPermissionMode(settings.permissionMode, await autoHidden(deps, place.path))
   const started = await startNewSession(

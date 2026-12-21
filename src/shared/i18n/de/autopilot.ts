@@ -72,6 +72,7 @@ export const autopilot = {
       'checkout-busy': 'Arbeitskopie belegt oder nicht verfügbar. Nach der Freigabe erneut starten.',
       'workspace-trust': 'Ordner nicht vertraut',
       'not-found': 'Session nicht gefunden',
+      'too-large': 'Prompt zu lang',
       'link-failed': 'Eintrag ins Ticket gescheitert'
     } satisfies Record<StartCause, string>,
     open: 'Öffnen',

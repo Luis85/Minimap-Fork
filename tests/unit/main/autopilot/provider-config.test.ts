@@ -2,6 +2,7 @@ import * as v from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { autopilot as autopilotContract } from '@src/shared/contract/autopilot'
 import { DEFAULT_AUTOPILOT, readAutopilotConfig, startSettingsOf } from '@src/shared/autopilot/config'
+import { startCause } from '@src/shared/autopilot/unattended-start'
 import { startTicketUnattended } from '@src/main/autopilot/start-ticket'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { sid } from '@tests/fakes/session-id'
@@ -84,5 +85,28 @@ describe('Autopilot-Konfiguration mit Anbieter-Wahl', () => {
     expect(aborted).toBe(true)
     expect(result).toMatchObject({ reason: 'start-failed' })
     expect(result).not.toHaveProperty('sessionId')
+  })
+
+  it('nennt einen Prompt, den der Turn als zu groß ablehnt, am Ticket als eigene Ursache (P6)', async () => {
+    const { deps } = startDependencies(vi.fn<ClaudeProcess['runClaude']>(started))
+    deps.turnsFor = () => ({
+      async *startTurn() {
+        yield { kind: 'failure', reason: 'too-large' }
+      }
+    })
+    const result = await startTicketUnattended(deps, environment, TICKET, { provider: 'gemini' })
+    expect(result).toEqual({ reason: 'start-failed', failure: 'too-large', worktree })
+    expect(startCause({ reason: 'start-failed', failure: 'too-large' })).toBe('too-large')
+  })
+
+  it('jeder andere Grund des Turns bleibt ein gescheiterter Aufruf', async () => {
+    const { deps } = startDependencies(vi.fn<ClaudeProcess['runClaude']>(started))
+    deps.turnsFor = () => ({
+      async *startTurn() {
+        yield { kind: 'failure', reason: 'offline' }
+      }
+    })
+    const result = await startTicketUnattended(deps, environment, TICKET, { provider: 'gemini' })
+    expect(result).toEqual({ reason: 'start-failed', failure: 'cli-failed', worktree })
   })
 })

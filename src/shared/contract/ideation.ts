@@ -39,6 +39,7 @@ const refused = v.object({
     'auth',
     'unavailable',
     'invalid',
+    'too-large',
     'sensitive',
     'cancelled',
     'failed',

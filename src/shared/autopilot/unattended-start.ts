@@ -180,7 +180,8 @@ export const storedFailureFacts = {
  * gescheitert* oder *Start gescheitert*: der Grund, genauer, wo der Start mehr
  * weiß: `setup-approval` (die Befehle der Vorbereitung sind nicht zugelassen),
  * `workspace-trust` (Claude Code verlangt die Bestätigung des Ordners),
- * `not-found` (`claude --bg` lief, die Session fand sich nicht). Die Wörter
+ * `not-found` (`claude --bg` lief, die Session fand sich nicht), `too-large`
+ * (der Agenten-Turn lehnte den Prompt als zu groß ab). Die Wörter
  * stehen in `autopilot.tickets.causes` der Kataloge; bei `worktree-failed` mit
  * Grund von Git nennt die Oberfläche dessen Wort.
  */
@@ -190,6 +191,7 @@ export type StartCause =
   | 'workspace-trust'
   | 'checkout-busy'
   | 'not-found'
+  | 'too-large'
 
 export function startCause(
   failed: { reason: Exclude<UnattendedStartReason, 'no-window'> } & StartFailureFacts
@@ -200,6 +202,7 @@ export function startCause(
   if (failure === 'workspace-trust') return 'workspace-trust'
   if (failure === 'busy') return 'checkout-busy'
   if (failure === 'unclear-start') return 'not-found'
+  if (failure === 'too-large') return 'too-large'
   return launched ? 'not-found' : reason
 }
 

@@ -107,7 +107,7 @@ describe('Ideen im Studio', () => {
   })
   it('übergibt keine vom Anbieter abgeschnittene Vorversion', async () => {
     const { ports, started } = setup()
-    expect(await generateIdea(ports, env, request, '"'.repeat(39000), signal)).toEqual({ reason: 'invalid' })
+    expect(await generateIdea(ports, env, request, '"'.repeat(39000), signal)).toEqual({ reason: 'too-large' })
     expect(started).not.toHaveBeenCalled()
   })
   it('führt das Skript beim Prüfen nicht aus', async () => {

@@ -13,11 +13,12 @@ const invalid = { reason: 'invalid' } as const
 const denied = { reason: 'denied' } as const
 const cancelled = { reason: 'cancelled' } as const
 const failed = { reason: 'failed' } as const
+const tooLarge = { reason: 'too-large' } as const
 /**
  * Grenze der Prompts nur lesender Antworten (Studio, Workflow-Assistent; cli-aufrufe/22), gemessen wie im Schutzsatz
  * (`measure`, UTF-8-Bytes): 60 000 wie bisher; der Anbieter ergänzt vor der Grenze von 64 KiB noch seinen Kontext.
  * Nur die Grenze: Die übrigen Prüfungen von `guardText` (etwa C1-Steuerzeichen, die `JSON.stringify` stehen lässt)
- * würden heute gültige Prompts abweisen.
+ * würden heute gültige Prompts abweisen. Darüber heißt es `too-large`, wie beim Agenten-Turn selbst (Entscheidung P6).
  */
 const REPLY_LIMIT_BYTES = 60000
 function acceptEvent(event: TurnEvent, bound: boolean, id: SessionId) {
@@ -27,7 +28,7 @@ function acceptEvent(event: TurnEvent, bound: boolean, id: SessionId) {
     case 'permission-required':
       return denied
     case 'failure':
-      return failed
+      return event.reason === 'too-large' ? tooLarge : failed
     case 'result':
       return bound && event.decision.kind === 'reply' ? { body: event.decision.body } : invalid
     case 'started':
@@ -92,8 +93,7 @@ export async function readOnlyReply(
   signal: AbortSignal,
   allow?: () => Promise<boolean>
 ) {
-  // Über der Grenze (`too-large` im Schutzsatz) heißt es für die Aufrufer wie bisher `invalid`.
-  if (measure(prompt, 'bytes') > REPLY_LIMIT_BYTES) return invalid
+  if (measure(prompt, 'bytes') > REPLY_LIMIT_BYTES) return tooLarge
   if (hasCredentials(prompt)) return { reason: 'sensitive' } as const
   try {
     return await turn(ports, environment, agentId, prompt, signal, allow)
