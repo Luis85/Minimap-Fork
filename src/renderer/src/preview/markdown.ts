@@ -120,9 +120,25 @@ function lazyDocumentParser() {
 
 const loadParser = lazyDocumentParser()
 
-/** Die Agent-Inbox bleibt ohne Callouts, Diagramme und nachladende Syntaxhervorhebung. */
-export function renderMessageMarkdown(source: string, language: Language): string {
-  return markdown.render(source, { texts: messagesFor(language).files.markdown } satisfies RenderEnv)
+/** Linkdefinitionen (`[name]: ziel`) einer Nachricht, wie markdown-it sie in `env.references` sammelt. */
+export type LinkReferences = Readonly<Record<string, unknown>>
+
+/**
+ * Die Agent-Inbox bleibt ohne Callouts, Diagramme und nachladende Syntaxhervorhebung. `references` sind
+ * Linkdefinitionen aus anderen Teilen derselben Nachricht (native-agent-sessions/55); eigene gehen vor.
+ */
+export function renderMessageMarkdown(source: string, language: Language, references?: LinkReferences): string {
+  const env: RenderEnv & { references?: Record<string, unknown> } = { texts: messagesFor(language).files.markdown }
+  // Eine Kopie: markdown-it trägt die Definitionen des Blocks in `env.references` nach.
+  if (references) env.references = { ...references }
+  return markdown.render(source, env)
+}
+
+/** Die Linkdefinitionen einer Nachricht, ohne sie darzustellen. */
+export function messageReferences(source: string): LinkReferences {
+  const env: { references?: LinkReferences } = {}
+  markdown.parse(source, env)
+  return env.references ?? {}
 }
 
 /** Nur Überschriften auf erster Dokumentebene zählen, nie Zitate oder Codeblöcke. */

@@ -1,9 +1,13 @@
 /**
  * Markdown schon beim Streamen (native-agent-sessions/55): Die laufende Antwort zerfällt in fertige Blöcke, die als
  * HTML erscheinen, und den offenen Rest, der Klartext bleibt. Die Kanten liest markdown-it (`messageBlocks`), nicht
- * ein eigener Parser. Ein fertiger Block wird nur einmal gerendert; jedes Fragment liest nur den Text dahinter.
+ * ein eigener Parser. Ein fertiger Block wird nur einmal gerendert; jedes Fragment liest nur den Text dahinter. Nur
+ * eine neue Linkdefinition setzt die fertigen Blöcke neu, damit ein Referenzlink davor nicht erst am Ende umspringt.
  */
-import { messageBlocks, type MessageBlock } from '../preview/markdown'
+import { messageBlocks, messageReferences, type LinkReferences, type MessageBlock } from '../preview/markdown'
+
+/** Setzt einen Block mit den Linkdefinitionen der ganzen Antwort; `undefined`, wenn er nicht gesetzt werden kann. */
+type RenderBlock = (source: string, references?: LinkReferences) => string | undefined
 
 /** Der Stand einer laufenden Antwort. */
 export interface StreamingAnswer {
@@ -12,6 +16,10 @@ export interface StreamingAnswer {
   readonly done: string
   /** Das HTML der fertigen Blöcke, ein Eintrag je Schritt; aneinandergehängt wie das HTML der ganzen Antwort. */
   readonly blocks: readonly string[]
+  /** Der Quelltext je Eintrag in `blocks`, zum erneuten Setzen bei einer neuen Linkdefinition. */
+  readonly sources: readonly string[]
+  /** Die Linkdefinitionen aus `done` und den gerade fertigen Blöcken. */
+  readonly references: LinkReferences
   /** Der offene Rest als Klartext, ohne führende Leerzeilen. */
   readonly rest: string
 }
@@ -52,29 +60,44 @@ function finishedCuts(complete: string): number[] {
 /**
  * Der nächste Stand nach einem neuen Fragment (`text` ist die ganze bisherige Antwort). Beginnt der Text nicht mehr
  * mit dem Fertigen oder wechselt die Sprache, fängt die Zerlegung neu an. Kann `render` einen Block nicht setzen,
- * bleibt er mit allem danach Klartext.
+ * bleibt er mit allem danach Klartext. Bringen die neuen Blöcke eine Linkdefinition, werden die fertigen neu gesetzt.
  */
 export function advanceAnswer(
   previous: StreamingAnswer | undefined,
   text: string,
   language: string,
-  render: (source: string) => string | undefined
+  render: RenderBlock
 ): StreamingAnswer {
   const source = text.replace(/\r\n?/g, '\n')
   const kept = previous?.language === language && source.startsWith(previous.done) ? previous : undefined
   const done = kept?.done ?? ''
-  const blocks = [...(kept?.blocks ?? [])]
   const open = source.slice(done.length)
   const complete = open.slice(0, open.lastIndexOf('\n') + 1)
+  const cuts = complete ? finishedCuts(complete) : []
+  const known = kept?.references ?? {}
+  // Die neuen Blöcke beginnen an einer Blockgrenze; bei gleichem Namen gilt wie in markdown-it die erste Definition.
+  const references = cuts.length ? { ...messageReferences(complete.slice(0, cuts.at(-1))), ...known } : known
+  const sources = [...(kept?.sources ?? [])]
+  const blocks = rerendered(kept, references, render)
   let from = 0
-  for (const cut of complete ? finishedCuts(complete) : []) {
-    const html = render(complete.slice(from, cut))
+  for (const cut of cuts) {
+    const chunk = complete.slice(from, cut)
+    const html = render(chunk, references)
     if (html === undefined) break
     blocks.push(html)
+    sources.push(chunk)
     from = cut
   }
   const finished = done + complete.slice(0, from)
-  return { language, done: finished, blocks, rest: source.slice(finished.length).replace(/^(?:[ \t]*\n)+/, '') }
+  const rest = source.slice(finished.length).replace(/^(?:[ \t]*\n)+/, '')
+  return { language, done: finished, blocks, sources, references, rest }
+}
+
+/** Die fertigen Blöcke, neu gesetzt nur bei einer neuen Linkdefinition; ein Block, der dann scheitert, bleibt wie er war. */
+function rerendered(kept: StreamingAnswer | undefined, references: LinkReferences, render: RenderBlock): string[] {
+  const blocks = [...(kept?.blocks ?? [])]
+  if (!kept || Object.keys(references).length === Object.keys(kept.references).length) return blocks
+  return blocks.map((html, index) => render(kept.sources[index] ?? '', references) ?? html)
 }
 
 /** Eine Antwort, wie der Verlauf sie zeigt; `stream` nur, solange der Lauf sie schreibt. */
@@ -92,7 +115,7 @@ export interface ShownAnswer {
 export function shownAnswer(
   cached: ShownAnswer | undefined,
   next: { text: string; language: string; streaming: boolean },
-  render: (source: string) => string | undefined
+  render: RenderBlock
 ): ShownAnswer {
   const { text, language } = next
   if (next.streaming) {

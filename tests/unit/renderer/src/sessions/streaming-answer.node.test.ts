@@ -1,7 +1,7 @@
 // native-agent-sessions/55: Die laufende Antwort zerfällt in fertige Blöcke (als HTML) und den offenen Rest
 // (Klartext). Jede Prüfung spielt Fragmente in fester Folge ab.
 import { describe, expect, it, vi } from 'vitest'
-import { renderMessageMarkdown } from '@src/renderer/src/preview/markdown'
+import { renderMessageMarkdown, type LinkReferences } from '@src/renderer/src/preview/markdown'
 import {
   advanceAnswer,
   answerView,
@@ -9,10 +9,10 @@ import {
   type StreamingAnswer
 } from '@src/renderer/src/sessions/streaming-answer'
 
-const render = (source: string) => renderMessageMarkdown(source, 'de')
+const render = (source: string, references?: LinkReferences) => renderMessageMarkdown(source, 'de', references)
 
 /** Spielt die Fragmente nacheinander ab und gibt jeden Zwischenstand zurück. */
-function stream(fragments: string[], draw: (source: string) => string | undefined = render) {
+function stream(fragments: string[], draw: typeof render = render) {
   let state: StreamingAnswer | undefined
   let text = ''
   return fragments.map((fragment) => {
@@ -123,6 +123,29 @@ describe('Markdown beim Streamen', () => {
     stream(['# Titel\n\nEins\n\n', 'Zwei', ' und mehr\n\n', 'Drei', ' Wörter'], draw)
     const sources = draw.mock.calls.map(([source]) => source)
     expect(sources).toEqual(['# Titel\n\n', 'Eins\n', '\nZwei und mehr\n'])
+  })
+
+  it('setzt einen Referenzlink, sobald seine Definition in einem späteren Block fertig ist, und springt am Ende nicht um', () => {
+    const fragments = [
+      'Siehe [Doku][d] und [frei].\n\n',
+      'Mehr Text.\n\n',
+      '[d]: https://example.com/doku\n',
+      '\nEnde\n\nNoch'
+    ]
+    const states = stream(fragments)
+    expect(html(states[1])).toContain('[Doku][d]')
+    expect(html(states[1])).not.toContain('<a ')
+    expect(html(states[3])).toContain('<a href="https://example.com/doku"')
+    expect(html(states[3])).toContain('[frei]')
+    const whole = fragments.join('')
+    expect(html(states[3]) + render(states[3]!.rest)).toBe(render(whole))
+  })
+
+  it('rendert fertige Blöcke nur neu, wenn eine neue Linkdefinition dazukommt', () => {
+    const draw = vi.fn(render)
+    stream(['Siehe [Doku][d].\n\n', '[d]: https://example.com\n\n', 'Mehr\n\n', 'Ende'], draw)
+    const sources = draw.mock.calls.map(([source]) => source)
+    expect(sources).toEqual(['Siehe [Doku][d].\n', 'Siehe [Doku][d].\n', '\n[d]: https://example.com\n\nMehr\n'])
   })
 
   it('fängt neu an, wenn der Text nicht mehr mit dem Fertigen beginnt oder die Sprache wechselt', () => {
