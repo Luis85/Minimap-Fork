@@ -61,23 +61,63 @@ function placeholder(value: unknown, folder: string): unknown {
   return value
 }
 
-it('erste Anfrage an /api/chat mit Verweisen als JSON-Zeilen', async () => {
+it('Systemprompt mit AGENTS.md genau an der Grenze von 16 000 Zeichen', async () => {
+  const agents = 'Regel. '.repeat(2284) + 'Letzte Regel'
+  expect(agents).toHaveLength(16_000)
+  expectGolden('ollama/system-agents-grenze.en.txt', await systemPrompt(files(agents), { cwd, tools, writes: true }))
+})
+
+/** Der Körper der ersten Anfrage an `/api/chat` für einen Start mit Verweisen und ihren Inhalten. */
+async function firstChat(
+  prompt: string,
+  references: unknown[],
+  contents: { index: number; text: string }[]
+): Promise<unknown> {
   const fake = await server()
   const { data, cwd: folder } = await folders()
   const made = provider(fake.port, data)
   const record = recorder()
   const sessionId = newSession()
   expect(await made.native.open({ sessionId, accountId: local, cwd: folder }, record.emit)).toHaveProperty('value')
-  const input = parse(nativeStart, {
-    ...startInput(sessionId, folder, 'Wie heißt das Projekt?'),
-    references: [
-      { kind: 'file', entry: 'README.md' },
-      { kind: 'quote', text: 'Zitat aus dem Gespräch' }
-    ],
-    contents: [{ index: 0, text: '# Projekt\n' }]
-  })
+  const input = parse(nativeStart, { ...startInput(sessionId, folder, prompt), references, contents })
   expect(await made.native.start(input)).toEqual({ value: true })
   await record.ended(input.runId)
   const [first] = chatBodies(fake.requests)
-  expectGolden('ollama/chat-verweise.en.json', placeholder(first, folder))
+  return placeholder(first, folder)
+}
+
+it('erste Anfrage an /api/chat mit Verweisen als JSON-Zeilen', async () => {
+  const body = await firstChat(
+    'Wie heißt das Projekt?',
+    [
+      { kind: 'file', entry: 'README.md' },
+      { kind: 'quote', text: 'Zitat aus dem Gespräch' }
+    ],
+    [{ index: 0, text: '# Projekt\n' }]
+  )
+  expectGolden('ollama/chat-verweise.en.json', body)
+})
+
+it('erste Anfrage mit Zeilen, Prüfzeile und Anhang ohne Bild', async () => {
+  const body = await firstChat(
+    'Was steht da?',
+    [
+      { kind: 'lines', entry: 'src/main.ts', from: 2, to: 3 },
+      {
+        kind: 'review-line',
+        sequence: 4,
+        entry: 'src/main.ts',
+        side: 'diff',
+        version: 'v1',
+        line: 7,
+        text: 'Warum so?'
+      },
+      { kind: 'attachment', name: 'notizen.txt' }
+    ],
+    [
+      { index: 0, text: 'zwei\ndrei\n' },
+      { index: 2, text: 'Notiz' }
+    ]
+  )
+  expectGolden('ollama/chat-zeilen-pruefzeile-anhang.en.json', body)
 })
