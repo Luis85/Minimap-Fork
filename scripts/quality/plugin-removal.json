@@ -396,8 +396,8 @@
     ],
     "except": [
       {
-        "pattern": ".scratch/app-rahmen/prototype/einstellungen-neu/zustaende.ts",
-        "why": "Prototyp aus app-rahmen/83 (Zustände der Einstellungen) mit `contract.extensionDevelopment` im Ersatz der API; geduldet, der Prototyp ist ein Prüfmittel und zieht mit dem Rest von 32 um",
+        "pattern": ".scratch/app-rahmen/prototype/einstellungen-neu/**",
+        "why": "Prototyp aus app-rahmen/83 (Zustände der Einstellungen) mit `contract.extensionDevelopment` im Ersatz der API in `zustaende.ts`; geduldet mit dem ganzen Prototyp, denn `main.ts` und `Fenster.vue` lesen `zustaende.ts`. Der Prototyp ist ein Prüfmittel und zieht mit dem Rest von 32 um",
         "followUp": "32"
       }
     ]
