@@ -43,7 +43,7 @@ describe('„Neue Erweiterung…“ in der Suche (erweiterungen/32)', () => {
     const { actions, open } = search(language, on)
     const hit = actions.search(query, signal).find(({ id }) => id === 'new-extension')
     expect(hit?.parts.map(({ text }) => text).join('')).toBe(title)
-    actions.open(hit!)
+    actions.open(hit!, 'here')
     expect(open).toHaveBeenCalledWith('extension-development')
   })
 
