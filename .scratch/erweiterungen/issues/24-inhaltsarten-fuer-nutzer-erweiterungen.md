@@ -1,5 +1,5 @@
 ---
-stage: backlog
+stage: verify
 ---
 # 24: Inhaltsarten der Felder für Nutzer-Erweiterungen verdrahten
 
@@ -23,7 +23,7 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 
 ## Abnahmekriterien
 
-- [ ] Eine Nutzer-Erweiterung mit `contributes.paneKinds.<art>.files` und `paneKinds.<art>` im Renderer-Bündel zeigt eine passende Datei im Feld in ihrer Ansicht. Das Bündel lädt erst beim Öffnen der Datei. Prüfweg: Komponenten-Test mit Probe-Erweiterung aus `fixtures/erweiterungen/`; E2E-Journey nach `docs/howto/e2e-journey.md`.
+- [x] Eine Nutzer-Erweiterung mit `contributes.paneKinds.<art>.files` und `paneKinds.<art>` im Renderer-Bündel zeigt eine passende Datei im Feld in ihrer Ansicht. Das Bündel lädt erst beim Öffnen der Datei. Prüfweg: Komponenten-Test mit Probe-Erweiterung aus `fixtures/erweiterungen/`; E2E-Journey nach `docs/howto/e2e-journey.md`.
 - [x] Ist die Erweiterung aus, fehlgeschlagen oder nicht vertraut, zeigt das Feld die Datei als Text. Geht sie während des Öffnens aus, schließt das Feld mit dem Hinweis als Wort wie bei der Canvas. Prüfweg: Unit-Test im Projekt `renderer-node` für die Auswahl der Ansicht.
 - [x] Eine Endung, die eine Kern-Erweiterung belegt, macht das Manifest ungültig. Bei zwei Nutzer-Erweiterungen gilt die frühere in der Folge Nutzerdaten → Ordner (Entscheidung 3); der Eintrag der späteren in der Liste der Erweiterungen nennt den Konflikt als Wort aus dem Katalog. Prüfweg: Unit-Test in `tests/unit/shared/extension-api/`; Text im Katalog de und en (Lint `feste-texte`).
 - [x] Fehlt im Bündel die Ansicht zu einer Art aus dem Manifest, steht die Erweiterung als `load-failed`, und die Datei öffnet als Text. Prüfweg: Unit-Test.
@@ -275,3 +275,5 @@ Kein neuer Fake. Kein neuer Lint-Test; `feste-texte` deckt den neuen Text im Kat
   - Die E2E-Journey prüft den Hinweis „Ansicht-Probe ist aus: Felder geschlossen“ nicht: Die Einstellungen verdecken die Felder (die Anordnung ist geparkt), `closePaneKindPanes` sieht wie bei der Canvas nur gezeigte Felder. Den Hinweis prüft `tests/unit/renderer/src/plugins/pane-kinds-closing.node.test.ts`.
 - Prüfungen lokal: `tsc -p tsconfig.node.json` und `tsc -p tests/e2e/tsconfig.e2e.json` ohne Fehler; die geänderten Renderer-Dateien und Tests mit `tsc` gegen `tsconfig.web.json` und einem Ersatz für `*.vue` ohne Fehler (nur fehlende globale Deklarationen der Umgebung); `vue-tsc` lief nicht (Speicher). Vitest `node`, `renderer-node`, `dom` (`tests/unit/shared/extension-api`, `tests/unit/shared/plugins`, `tests/unit/renderer/src/{extensions,plugins,composables,stores,preview}`, `components/{preview,extensions,frame,settings}`): 3005 grün; `node`/`node-io` `tests/unit/main/ipc/plugins`, `tests/unit/main/adapters/extension-tools` und die Leser der Vorlage: 481 grün; `lint` (`feste-texte`, `typenpaket` nach neu Schreiben, `zone-der-erweiterungen`, `core-glieder`, `e2e-selektoren`, `fixtures-ort` u. a.): grün; `oxlint`, `eslint` auf den geänderten Dateien ohne Befund; `npm run quality:change -- --base abe4cc3e0`: keine neuen Befunde (`htmlViewOf` in `file-view.ts` ist ein geerbter Schätzwert ohne Coverage, die Funktion ist unverändert).
 - Kriterien 2 bis 5 sind lokal über ihren Prüfweg geprüft; der grüne CI-Lauf steht aus. Offen ist Kriterium 1: Komponenten-Test grün, die E2E-Journey `jobs/04-projektdateien-lesen-und-aendern/eigene-ansicht-einer-erweiterung.e2e.mjs` lief lokal nicht (kein E2E auf diesem Rechner); das beweist erst die CI. Darum bleibt das Ticket in seiner Spalte.
+
+2026-12-21 (Abhaken auf `fa5c27469`, CI-Lauf 50871030690 (Versuch 2, Teil 3/3 nach Zeitüberschreitung in `native-office.test.ts` wiederholt und grün; „CI grün“ grün)): Kriterium 1 abgehakt, alle Kriterien erfüllt, Ticket in die Prüfspalte. Belege: `tests/unit/renderer/src/components/preview/FilePreview.extension-view.test.ts` („das Bündel lädt erst beim Öffnen …“) mit `fixtures/erweiterungen/ansicht-probe/`; Journey `tests/e2e/jobs/04-projektdateien-lesen-und-aendern/eigene-ansicht-einer-erweiterung.e2e.mjs` grün im Job „E2E (Linux) / Electron (2/3)“. Kriterien 2–5 bestätigt der grüne Lauf.

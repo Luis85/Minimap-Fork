@@ -33,3 +33,5 @@ Nicht Teil des Laufs der Stufen 8 bis 11 (Stufe 12).
 ## Comments
 
 2026-12-18: Angelegt nach dem Review der Pläne 19 und 22–35 (Entscheidung 13 des Nutzers). Plan folgt, wenn 27 umgesetzt ist.
+
+2026-12-21, Abgleich auf fa5c27469 (PR #289): nicht umgesetzt, nichts abgehakt, `stage` unverändert. In `scripts/quality/plugin-removal.json` stehen weiter 30 Einträge mit `"followUp": "39"`. Die Probe `inbox` ist rot (CI-Lauf 50871030690, „geduldet bis 39: 30 Dateien“, dazu bricht `tests/unit/renderer/src/components/workflow/ReviewChat.return.test.ts`). `EnvironmentView.testutil.ts:67` nutzt noch `import.meta.glob`. Alle sechs Kriterien bleiben offen.

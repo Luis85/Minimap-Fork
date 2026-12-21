@@ -1,5 +1,5 @@
 ---
-stage: backlog
+stage: verify
 ---
 # 37: Schalter der Kern-Erweiterungen mit Vorgabe (`pluginSwitches`)
 
@@ -24,11 +24,11 @@ Vom Nutzer am 2026-12-18 abgenommen (Entscheidung 2 aus 32, Herauslösung nach d
 
 ## Abnahmekriterien
 
-- [ ] Eine Kern-Erweiterung kann in ihren Daten `defaultSwitch: 'off'` erklären. Der Schalter ist `pluginSwitches: { <id>: 'on' | 'off' }` und überschreibt die Vorgabe nur, wenn er gesetzt ist (Entscheidung 1); ein Schalten schreibt immer ausdrücklich `'on'` oder `'off'`. Prüfweg: Unit-Tests in `tests/unit/shared/settings.test.ts` und `tests/unit/shared/plugins/order.test.ts` (auch: geänderte Vorgabe erreicht einen nie gesetzten Schalter, ein gesetzter bleibt).
-- [ ] Gespeicherte `disabledPlugins` werden beim Lesen übernommen und gelten weiter: jede gültige `id` wird `'off'`, solange `pluginSwitches` für sie nichts sagt; ein ausdrücklicher Eintrag gewinnt, auch nach erneutem Lesen. Der alte Schlüssel bleibt in der Datei. Prüfweg: Unit-Test in `tests/unit/shared/settings.test.ts`; `fixtures/app-settings/settings-2026-12.json` bleibt lesbar.
-- [ ] Jeder Leser des Schalters geht über `switchedOff` (`src/shared/plugins/order.ts`). Prüfweg: `grep -rn disabledPlugins src/ tests/ scripts/` findet nur `legacySwitches` in `src/shared/settings.ts`, seinen Kommentar und seinen Test. Maßgeblich ist der Grep beim Umsetzen, nicht die Liste unter „Befunde“.
-- [ ] Für Nutzer und Kern verhält sich der Schalter wie vorher: An- und Abschalten ohne Neustart, Liste der Erweiterungen, Menü, Kürzel-Übersicht, Suche, Ereignisse `extension.enabled`/`extension.disabled`, Erweiterungs-Host. Prüfweg: `npm run test:e2e:kern` grün.
-- [ ] `docs/breaking-changes.md`, `docs/architecture.md`, `docs/howto/neue-kern-erweiterung.md` und Architektur §3 nennen `pluginSwitches` mit Vorgabe aus `defaultSwitch`. Prüfweg: Grep nach `pluginSwitches` in den vier Dateien; Grep nach `erweiterungen/37` in `docs/breaking-changes.md`.
+- [x] Eine Kern-Erweiterung kann in ihren Daten `defaultSwitch: 'off'` erklären. Der Schalter ist `pluginSwitches: { <id>: 'on' | 'off' }` und überschreibt die Vorgabe nur, wenn er gesetzt ist (Entscheidung 1); ein Schalten schreibt immer ausdrücklich `'on'` oder `'off'`. Prüfweg: Unit-Tests in `tests/unit/shared/settings.test.ts` und `tests/unit/shared/plugins/order.test.ts` (auch: geänderte Vorgabe erreicht einen nie gesetzten Schalter, ein gesetzter bleibt).
+- [x] Gespeicherte `disabledPlugins` werden beim Lesen übernommen und gelten weiter: jede gültige `id` wird `'off'`, solange `pluginSwitches` für sie nichts sagt; ein ausdrücklicher Eintrag gewinnt, auch nach erneutem Lesen. Der alte Schlüssel bleibt in der Datei. Prüfweg: Unit-Test in `tests/unit/shared/settings.test.ts`; `fixtures/app-settings/settings-2026-12.json` bleibt lesbar.
+- [x] Jeder Leser des Schalters geht über `switchedOff` (`src/shared/plugins/order.ts`). Prüfweg: `grep -rn disabledPlugins src/ tests/ scripts/` findet nur `legacySwitches` in `src/shared/settings.ts`, seinen Kommentar und seinen Test. Maßgeblich ist der Grep beim Umsetzen, nicht die Liste unter „Befunde“.
+- [x] Für Nutzer und Kern verhält sich der Schalter wie vorher: An- und Abschalten ohne Neustart, Liste der Erweiterungen, Menü, Kürzel-Übersicht, Suche, Ereignisse `extension.enabled`/`extension.disabled`, Erweiterungs-Host. Prüfweg: `npm run test:e2e:kern` grün.
+- [x] `docs/breaking-changes.md`, `docs/architecture.md`, `docs/howto/neue-kern-erweiterung.md` und Architektur §3 nennen `pluginSwitches` mit Vorgabe aus `defaultSwitch`. Prüfweg: Grep nach `pluginSwitches` in den vier Dateien; Grep nach `erweiterungen/37` in `docs/breaking-changes.md`.
 
 ## Plan
 
@@ -189,3 +189,5 @@ Neu: keine Datei außer Testfällen.
 Ebenfalls nach dem Review:
 - `readSettings` legt die ausdrücklichen Einträge zuerst an und füllt mit alten nur bis zur Grenze von 200 auf; so gewinnt „ausdrücklich“ auch am Rand. Testfall in `tests/unit/shared/settings.test.ts`.
 - Neuer Fall in `manifest-to-plugin.test.ts`: kein `defaultSwitch` aus dem Manifest.
+
+- 2026-12-21, Abhaken: Kriterien 1–5 angehakt, `stage: verify`. Belege auf fa5c27469: `tests/unit/shared/plugins/order.test.ts` („geänderte Vorgabe erreicht …“) und `tests/unit/shared/settings.test.ts` (Übernahme von `disabledPlugins`, ausdrücklicher Eintrag gewinnt), `tests/unit/main/settings/settings.test.ts` (alter Schlüssel bleibt in der Datei, `fixtures/app-settings/settings-2026-12.json`); `pluginSwitches` in den vier Dokumenten, `erweiterungen/37` in `docs/breaking-changes.md`. CI-Lauf 50871030690 (Versuch 2): Unit-Tests, CI grün und E2E (Linux) grün. Hinweis zu Kriterium 3: Beim Merge von 37 (c88b12208) traf der Grep nur `legacySwitches`, Kommentar und Test; auf HEAD trifft er zusätzlich den Kommentar `src/shared/plugins/define.ts:217`, der aus main kam (architecture/130) und die Einstellung nicht liest. Offen: nichts.

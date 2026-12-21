@@ -348,3 +348,7 @@ Wie im Plan von 19 (`scripts/measure/measure-start.mjs`), nur mit diesen Abweich
 - **Kriterium 8** (Startzeit) bleibt offen: braucht echte App-Läufe mit `scripts/measure/measure-start.mjs` (5 Läufe vorher und nachher), auf diesem Rechner nicht gemessen.
 - Lokal grün: Vitest `node` (`server-run.test.ts`, `design-studio.test.ts`), `renderer-node` (`use-repeat-checks.node.test.ts`); `tsc -p tsconfig.node.json` und `-p tests/e2e/tsconfig.e2e.json`; ESLint der neuen und geänderten Dateien; E2E `--files` für beide Journeys in Job 16 (nach `npm run build:e2e`). `vue-tsc` lief nicht (Rechner); die Typen von `use-repeat-checks.node.test.ts` prüft erst CI.
 - 2026-12-21 (Koordination): Der Test aus Kriterium 4 liegt jetzt unter `tests/unit/main/studio/tool-server-run.test.ts`; unter `tests/unit/main/adapters/` verletzte sein Import von `src/main/studio` die Zone `test-adapters` (fallow).
+
+2026-12-21 (Abhaken, PR #289): CI-Lauf 50871030690 (Commit `fa5c27469`, Versuch 2: Unit-Tests 3/3 nach Timeout in `native-office.test.ts` neu und grün; „CI grün“ grün). Neu angehakt: keins. Offen:
+- Kriterium 6 (Probe „Entfernen“ für `design-studio`): Job „Probe Entfernen (design-studio)“ rot, auch im Versuch 2 (u. a. `src/shared/entry-menu-commands.ts(64,37)`: Eigenschaft `studio` fehlt im Katalog; `src/shared/extension-api/client.ts(217,54)` und `guards.ts(95,3)`: `go-studio` ist kein `RunnableCommandId`).
+- Kriterium 8 (Startzeit ±5 % mit `scripts/measure/measure-start.mjs`, Studio lädt beim ersten Gebrauch): wartet auf die Messung von Hand, keine Werte im Ticket.

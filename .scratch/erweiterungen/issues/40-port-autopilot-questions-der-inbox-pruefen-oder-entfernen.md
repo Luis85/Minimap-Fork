@@ -43,3 +43,5 @@ Nicht Teil des Laufs der Stufen 8 bis 11 (Stufe 12).
 ## Comments
 
 2026-12-20: Angelegt aus der Klärung Autopilot (33, offene Frage 4 der Notiz spike-33) nach der Entscheidung des Nutzers für Variante (c). Plan folgt, wenn 27 umgesetzt ist und die offene Frage beantwortet ist.
+
+2026-12-21, Abgleich auf fa5c27469 (PR #289): nicht umgesetzt, nichts abgehakt, `stage` unverändert. Entscheidung 5 ist noch nicht vom Nutzer beantwortet. `git grep "AutopilotQuestionRuns\|autopilotQuestions\|autopilot-questions" -- src tests` liefert 25 Treffer, Port und E2E-Fake sind also unverändert da. Alle sieben Kriterien bleiben offen.

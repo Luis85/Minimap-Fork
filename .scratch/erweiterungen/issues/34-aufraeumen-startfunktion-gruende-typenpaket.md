@@ -1,5 +1,5 @@
 ---
-stage: backlog
+stage: verify
 ---
 # 34: Aufräumen: eine Startfunktion, Gründe im Plan, Reichweite des Typenpakets
 
@@ -24,10 +24,10 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 
 ## Abnahmekriterien
 
-- [ ] `startMainPlugins` ist entfernt; `define.test.ts`, `probe.test.ts` und `uses.test.ts` laufen über `switchMainPlugins`, nach der Testregel „In Testdateien, die es auf der Basis schon gibt, wird keine `expect(`-Zeile entfernt oder geändert; neue Fälle und Dateien liegen, wo `src/` sie spiegelt.“ Prüfweg: Grep nach `startMainPlugins` in `src/`, `tests/` und `docs/howto/` ohne Treffer (die alten Einträge in `docs/breaking-changes.md` bleiben); `git diff <base> -U0 --diff-filter=MD -- tests/unit/main/ipc/plugins/define.test.ts tests/unit/main/ipc/plugins/probe.test.ts tests/unit/main/ipc/plugins/uses.test.ts | grep -E '^-[^-].*\bexpect\('` ohne Treffer.
-- [ ] Architektur §4 nennt genau die Gründe aus `FAILURE_REASONS` und trennt sie von den Zuständen „braucht X“ und „nicht vertraut“. Prüfweg: einmaliger Grep nach `needs-dependency` und `untrusted` in `.scratch/erweiterungen/specs/architektur.md` ohne Treffer und nach jedem Wert aus `FAILURE_REASONS` mit Treffer; Ergebnis im Kommentar.
-- [ ] Unter `packages/extension-api/types/shared/` stehen nur Deklarationen, die `index.d.ts` erreicht und die die API v1 braucht. `session.d.ts`, `commands.d.ts`, `git/` und `setup/` fehlen; `TicketChange` und `HostInfo` sind schmale Typen der API oder Platzhalter (`unknown`). Prüfweg: `tests/lint/typenpaket.test.ts` bekommt eine Erlaubnisliste der Dateien und scheitert bei jeder weiteren.
-- [ ] `docs/breaking-changes.md` nennt die Änderungen am Typenpaket mit Datum und Weg für bestehende Erweiterungen (Q27). Prüfweg: Grep nach „erweiterungen/34“ in `docs/breaking-changes.md`.
+- [x] `startMainPlugins` ist entfernt; `define.test.ts`, `probe.test.ts` und `uses.test.ts` laufen über `switchMainPlugins`, nach der Testregel „In Testdateien, die es auf der Basis schon gibt, wird keine `expect(`-Zeile entfernt oder geändert; neue Fälle und Dateien liegen, wo `src/` sie spiegelt.“ Prüfweg: Grep nach `startMainPlugins` in `src/`, `tests/` und `docs/howto/` ohne Treffer (die alten Einträge in `docs/breaking-changes.md` bleiben); `git diff <base> -U0 --diff-filter=MD -- tests/unit/main/ipc/plugins/define.test.ts tests/unit/main/ipc/plugins/probe.test.ts tests/unit/main/ipc/plugins/uses.test.ts | grep -E '^-[^-].*\bexpect\('` ohne Treffer.
+- [x] Architektur §4 nennt genau die Gründe aus `FAILURE_REASONS` und trennt sie von den Zuständen „braucht X“ und „nicht vertraut“. Prüfweg: einmaliger Grep nach `needs-dependency` und `untrusted` in `.scratch/erweiterungen/specs/architektur.md` ohne Treffer und nach jedem Wert aus `FAILURE_REASONS` mit Treffer; Ergebnis im Kommentar.
+- [x] Unter `packages/extension-api/types/shared/` stehen nur Deklarationen, die `index.d.ts` erreicht und die die API v1 braucht. `session.d.ts`, `commands.d.ts`, `git/` und `setup/` fehlen; `TicketChange` und `HostInfo` sind schmale Typen der API oder Platzhalter (`unknown`). Prüfweg: `tests/lint/typenpaket.test.ts` bekommt eine Erlaubnisliste der Dateien und scheitert bei jeder weiteren.
+- [x] `docs/breaking-changes.md` nennt die Änderungen am Typenpaket mit Datum und Weg für bestehende Erweiterungen (Q27). Prüfweg: Grep nach „erweiterungen/34“ in `docs/breaking-changes.md`.
 
 ## Plan
 
@@ -126,3 +126,9 @@ Stand 18. Dezember 2026, am Code geprüft. Kein „Blocked by“.
 - Abweichungen: `TicketChange` der API ohne `readonly` (`schemaOf` sieht `readonly` als Unterschied). Das schmale Schema `extensionTicketChange` steht in `contract/workflow.ts` neben `ticketChange` (gemeinsame Arme `sharedChanges`), `contract/extension-api.ts` prüft es mit `schemaOf<TicketChange>`. Ein `plan` an `addCriterion` wird nicht abgewiesen, sondern fällt weg (Vertrag nimmt `v.object`, nie `strictObject`, `src/shared/contract/CLAUDE.md`, ADR 0014); Test und `breaking-changes.md` sagen das so. `by-key.test.ts` und `leave.test.ts` importieren `Listen` aus `contract/listen`.
 - `tsconfig.web.json` schließt `tests/support/switched-plugins.ts` aus (wie `extension-tools-server.ts`): Der Helfer importiert `src/main`.
 - Prüfungen: `tsc` node, scripts, e2e und `vue-tsc` web grün; Vitest `node` für `tests/unit/main/ipc/plugins`, `shared/contract`, `shared/extension-api/client`, `routes/extension-api`, `routes/workflow`, `contract-clients`, `vendor`, `packages/extension-api` grün; Lint `typenpaket.test.ts` grün; oxlint auf geänderten Dateien ohne Befund. Nicht gelaufen: `npm run check`, `quality:change`, E2E, ESLint-`max-lines` (siehe Rückmeldung).
+
+2026-12-21 (Abhaken auf `fa5c27469`, CI-Lauf 50871030690 (Versuch 2, Teil 3/3 nach Zeitüberschreitung in `native-office.test.ts` wiederholt und grün; „CI grün“ grün)): alle vier Kriterien abgehakt, Ticket in die Prüfspalte.
+- 1: Grep `startMainPlugins` in `src/`, `tests/`, `docs/howto/` ohne Treffer. Der Commit von 34 (`10b57da14`) entfernt in `define.test.ts`, `probe.test.ts`, `uses.test.ts` keine `expect(`-Zeile; gegen die Merge-Base mit `main` fehlen sechs `expect(`-Zeilen in `define.test.ts`, die kommen aus 19 und 26 (Form von `contributes`, `agentDelivery`), nicht aus 34. Für den Review vermerkt.
+- 2: `architektur.md`: `needs-dependency`/`untrusted` 0 Treffer; `crashed`, `load-failed`, `incompatible-version`, `invalid-manifest`, `reserved-id`, `too-slow`, `name-conflict` je 1 Treffer.
+- 3: `tests/lint/typenpaket.test.ts` mit `ALLOWED` (15 Dateien, ohne `session.d.ts`, `commands.d.ts`, `git/`, `setup/`; `TicketChange` schmal, `HostInfo` nicht im Paket).
+- 4: „erweiterungen/34“ in `docs/breaking-changes.md`.

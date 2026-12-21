@@ -1,5 +1,5 @@
 ---
-stage: backlog
+stage: verify
 ---
 # 30: Design-Studio vorbereiten: Gäste und Chat-Vorschau im Kern, Kanten lösen
 
@@ -39,7 +39,7 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 - [x] Die Haupt-Dateien der Assistenten liegen in `src/main/studio-assistants/` (eigene Zone `studio-assistants`), `STUDIO_FOLDER` in `src/shared/studio/folder.ts`, ihre Texte unter dem Katalogschlüssel `studioAssistants`. Die Zone `studio` enthält keine Datei der Assistenten mehr. Prüfweg: Grep nach `interview-|persona-|ideation|research-pool` unter `src/main/studio/` ohne Treffer; `npm run quality:change` ohne Befund.
 - [x] `assembly` erlaubt `browser` nicht mehr, dafür `chat-preview` und `studio-assistants`. Prüfweg: Grep nach `"browser"` in der `allow`-Liste von `assembly` in `.fallowrc.main.jsonc` ohne Treffer.
 - [x] Der Host hat die Behälter `pageAside` (rechte Seitenleiste zu einer eigenen Seite einer Erweiterung) und `ribbonAreas.<bereich>.add` (ein „+“ in der Kopfzeile eines Bereichs). Beide sind mit einer Probe-Erweiterung belegt; das Studio füllt sie erst in 36. Prüfweg: Komponenten-Tests `tests/unit/renderer/src/components/frame/plugin-area.test.ts` („+“ mit `add`) und `plugin-page-aside.test.ts` (neu, Seitenleiste mit Probe an und aus).
-- [ ] Für Nutzer ändert sich nichts. Prüfweg: `npm run test:e2e:kern` und `node tests/e2e/run.mjs --files=03,17` grün.
+- [x] Für Nutzer ändert sich nichts. Prüfweg: `npm run test:e2e:kern` und `node tests/e2e/run.mjs --files=03,17` grün.
 
 ## Plan
 
@@ -225,3 +225,4 @@ Die Fragen des Plans sind entschieden; die Antworten stehen bei den Entscheidung
 - **Geprüft lokal:** `tsc` für Node und E2E grün; Renderer-`.ts` mit `tsc` und einem Shim für `.vue` ohne Befund (vue-tsc läuft hier nicht, zu wenig Speicher); Vitest für chat-preview, studio, studio-assistants, ipc, app, shared/i18n, shared/plugins, die Renderer-Stores, frame, studio- und browser-Komponenten, Clickdummy und SSR grün (zuletzt 807 Tests nach den letzten Änderungen); die betroffenen Lint-Tests (17 Dateien) grün; oxlint und ESLint der geänderten Dateien ohne Befund; `npm run quality:change -- --base 304f73c01` ohne Befund; Zyklen und Grenzen beider fallow-Dateien ohne Befund. `npm run quality:static` meldet nur Befunde, die schon vorher da waren (`ticketChange`, `ReturnSources`, doppelte Exporte `SettingValue`/`TicketChange`, `vue-eslint-parser`).
 - **Nur die CI zeigt:** vue-tsc über die `.vue`-Dateien (Umbenennung der Katalogschlüssel in den Vorlagen, `SidePanel.vue`, `SidebarHeading.vue`, `RightSidebarContent.vue`) und Kriterium 6 (`npm run test:e2e:kern`, Jobs 03 und 17), das hier nicht lief. Darum bleibt das Ticket in der Spalte, bis der Lauf grün ist.
 
+2026-12-21 (Abhaken, PR #289): Kriterium 6 angehakt: CI-Lauf 50871030690 (Commit `fa5c27469`, Versuch 2: Unit-Tests 3/3 nach Timeout in `native-office.test.ts` neu und grün; „CI grün“ grün), „E2E (Linux) / Electron (1/3–3/3)“ liefen die ganze Suite (Schritt „betroffene Specs“ übersprungen), darin `03-mit-einer-session-arbeiten` und `17-produkte-im-studio-entwickeln`, alle bestanden (54, 73, 73). Alle Kriterien angehakt, `stage: verify`.

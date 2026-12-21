@@ -1,5 +1,5 @@
 ---
-stage: backlog
+stage: verify
 ---
 # 35: Fähigkeiten im Hauptprozess für Nutzer-Erweiterungen über den Erweiterungs-Host
 
@@ -28,12 +28,12 @@ Vom Nutzer am 2026-12-18 abgenommen.
 
 ## Abnahmekriterien
 
-- [ ] Das Manifest nimmt Haupt-Fähigkeiten unter `capabilities` an (bis hier `invalid-manifest`, [26](26-faehigkeiten-statt-einzel-haken.md)). Prüfweg: Unit-Test in `tests/unit/shared/extension-api/manifest.test.ts`.
-- [ ] Eine Probe-Nutzer-Erweiterung bietet `message-delivery` aus ihrem Haupt-Teil an, und der Workflow stellt darüber zu. Prüfweg: Unit-Test mit Fake-Host unter `tests/unit/main/ipc/plugins/`.
-- [ ] Nur `message-delivery` ist für Nutzer geöffnet (Entscheidung 3): `review-threads` bleibt `OFFERED_BY: 'core'`; bietet eine Nutzer-Erweiterung `review-threads` an, ist ihr Manifest `invalid-manifest` mit Pfad `capabilities`. Prüfweg: Unit-Tests `tests/unit/shared/capabilities/catalog.test.ts` (`userMayOffer('review-threads') === false`) und `tests/unit/shared/extension-api/manifest.test.ts`.
-- [ ] Eingabe und Antwort werden auf beiden Seiten mit den Schemas der Fähigkeit geprüft; eine ungültige Antwort ist ein Ergebnis mit Grund, kein Wurf. Prüfweg: Unit-Test.
-- [ ] Erreicht ein Aufruf den Host nicht (keine Instanz, keine Verbindung in der Frist von `activate`, ungültige Eingabe), ist das `unavailable`, und der Kern verhält sich wie ohne Anbieter. **Entschieden (Nutzer, 2026-12-20):** `unavailable` gilt nur, wenn der Aufruf den Host nie erreichte oder der Host meldet, dass der Code der Methode sicher nicht lief (z. B. `load-failed`, Teil vor dem Aufruf abgeschaltet). Läuft die Frist nach dem Senden ab oder stürzt der Host danach ab, liefert `deliver` (`writes`) `uncertain` und der Workflow `unknown`; eine Methode, die nur liest, liefert `unavailable` (Entscheidung 2). Prüfweg: Unit-Test mit einem Host, der nicht antwortet, je vor und nach dem Senden.
-- [ ] `docs/erweiterungs-api.md` und `docs/breaking-changes.md` nennen den Weg. Prüfweg: Grep nach „Fähigkeit“ in beiden.
+- [x] Das Manifest nimmt Haupt-Fähigkeiten unter `capabilities` an (bis hier `invalid-manifest`, [26](26-faehigkeiten-statt-einzel-haken.md)). Prüfweg: Unit-Test in `tests/unit/shared/extension-api/manifest.test.ts`.
+- [x] Eine Probe-Nutzer-Erweiterung bietet `message-delivery` aus ihrem Haupt-Teil an, und der Workflow stellt darüber zu. Prüfweg: Unit-Test mit Fake-Host unter `tests/unit/main/ipc/plugins/`.
+- [x] Nur `message-delivery` ist für Nutzer geöffnet (Entscheidung 3): `review-threads` bleibt `OFFERED_BY: 'core'`; bietet eine Nutzer-Erweiterung `review-threads` an, ist ihr Manifest `invalid-manifest` mit Pfad `capabilities`. Prüfweg: Unit-Tests `tests/unit/shared/capabilities/catalog.test.ts` (`userMayOffer('review-threads') === false`) und `tests/unit/shared/extension-api/manifest.test.ts`.
+- [x] Eingabe und Antwort werden auf beiden Seiten mit den Schemas der Fähigkeit geprüft; eine ungültige Antwort ist ein Ergebnis mit Grund, kein Wurf. Prüfweg: Unit-Test.
+- [x] Erreicht ein Aufruf den Host nicht (keine Instanz, keine Verbindung in der Frist von `activate`, ungültige Eingabe), ist das `unavailable`, und der Kern verhält sich wie ohne Anbieter. **Entschieden (Nutzer, 2026-12-20):** `unavailable` gilt nur, wenn der Aufruf den Host nie erreichte oder der Host meldet, dass der Code der Methode sicher nicht lief (z. B. `load-failed`, Teil vor dem Aufruf abgeschaltet). Läuft die Frist nach dem Senden ab oder stürzt der Host danach ab, liefert `deliver` (`writes`) `uncertain` und der Workflow `unknown`; eine Methode, die nur liest, liefert `unavailable` (Entscheidung 2). Prüfweg: Unit-Test mit einem Host, der nicht antwortet, je vor und nach dem Senden.
+- [x] `docs/erweiterungs-api.md` und `docs/breaking-changes.md` nennen den Weg. Prüfweg: Grep nach „Fähigkeit“ in beiden.
 
 ## Plan
 
@@ -368,3 +368,12 @@ Prüfungen Runde 1 (`MINIMAP_TEST_WORKERS=2`):
 - endet die Sitzung des Hosts, während ein Aufruf offen ist → `uncertain`.
 
 Kriterien nicht abgehakt, `stage` unverändert.
+
+2026-12-21 (Abhaken, PR #289): Alle Kriterien angehakt, CI-Lauf 50871030690 (Commit `fa5c27469`, Versuch 2: Unit-Tests 3/3 nach Timeout in `native-office.test.ts` neu und grün; „CI grün“ grün), Jobs „Unit-Tests (Linux, 1/3–3/3)“, „Coverage und fallow“, „Schnellprüfung“, „Plattform-Tests (windows)“ grün.
+- 1: `tests/unit/shared/extension-api/manifest.test.ts`, Fall „Haupt-Fähigkeiten (erweiterungen/35)“ (`gueltig/mit-haupt-faehigkeit.json` gilt, `haupt-faehigkeit-ohne-main.json` mit Pfad `capabilities`).
+- 2: `tests/unit/main/ipc/plugins/host-capabilities.test.ts`, Fall „die Probe bote stellt zu“ (Workflow über `capabilities.get` bis zum Fake-Host).
+- 3: `OFFERED_BY['review-threads'] = 'core'` in `src/shared/capabilities/names.ts`; `catalog.test.ts` (`userMayOffer('review-threads')` false), `manifest.test.ts` (`faehigkeit-nur-kern.json` → `invalid-manifest`, `capabilities`).
+- 4: `tests/unit/shared/capabilities/checked.test.ts`, `tests/unit/extension-host/capabilities.test.ts` (Host-Seite), `host-capabilities.test.ts` (ungültige Antwort → `uncertain`, kein Wurf), `tests/unit/main/ipc/extension-host-round-trip.test.ts`.
+- 5: `host-capabilities.test.ts` (nie gesendet → `unavailable`, `load-failed` → `unavailable`, Frist/Absturz nach dem Senden → `uncertain`, nur lesend → `unavailable`) und `extension-host-capability.test.ts` (`not-sent` vor, `timeout`/`not-running` nach dem Senden).
+- 6: `docs/erweiterungs-api.md` (Abschnitt „Im Haupt-Teil (erweiterungen/35)“) und `docs/breaking-changes.md` („Haupt-Fähigkeiten über den Erweiterungs-Host“) nennen den Weg.
+Nicht geprüft bleibt die App im Betrieb mit einer echten Nutzer-Erweiterung. `stage: verify`.

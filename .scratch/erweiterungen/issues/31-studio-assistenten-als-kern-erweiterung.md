@@ -267,3 +267,7 @@ Abweichungen vom Plan:
 - `design-studio.tabs` hat den neuen optionalen Teil `start` (Knopf auf der leeren Bühne, hier „Ideen ausarbeiten“), damit die Studio-Seite die Ideen nicht mehr kennt.
 - Recherche: `close` (Browser-Tab, Abschalten) behält den Entwurf, „Zurück“ verwirft ihn (`pool.close()` nach `emit('back')`), wie vorher.
 - `useStudioTabs()` liest nur noch angebotene Reiter; Teile laden nur über `load` bzw. als asynchrone Komponente (`lazyTabComponent`), Tests laden sie vorab (`tests/support/studio-tabs.ts`).
+
+2026-12-21 (Abhaken, PR #289): CI-Lauf 50871030690 (Commit `fa5c27469`, Versuch 2: Unit-Tests 3/3 nach Timeout in `native-office.test.ts` neu und grün; „CI grün“ grün). Neu angehakt: keins. Offen:
+- Kriterium 5: „Probe Entfernen (studio-assistants)“ grün, aber „Probe Entfernen (design-studio)“ rot (auch im Versuch 2; u. a. `src/shared/entry-menu-commands.ts(64,37)`: `studio` fehlt im Katalog, `src/shared/extension-api/guards.ts(95,3)`: `go-studio`). Das Kriterium verlangt beide grün.
+- Kriterium 7: Widerspruch im Ticket (Testregel erlaubt nur `FeatureList.test.ts:148`, die Titelleiste brauchte die `expect`-Zeile in `TitleBar.test.ts` auf `main`); bleibt offen zur Entscheidung im Review.

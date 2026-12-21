@@ -23,14 +23,14 @@ Plan: [spec.md](../spec.md) (Q1, Q12, Q17, Q22, Q30), [Architektur](../specs/arc
 
 ## Abnahmekriterien
 
-- [ ] Jede Kern-Erweiterung bekommt ihr Kontextobjekt über `lazyExtension`/`createExtensionApi` und baut ihre Dienste erst beim ersten Gebrauch (Seite, Befehl, Ereignis, Beitrag); vorher kostet sie beim Start der App nichts außer ihrer Beschreibung.
-- [ ] `parts` und die Fabriken mit `@unstable` sind entfernt oder nur noch intern im Plugin-Host; `docs/breaking-changes.md` nennt die Änderung.
-- [ ] Haupt-Teile von Nutzer-Erweiterungen aktivieren im Host beim ersten Aufruf von `ext.<id>.*`, beim ersten abonnierten Ereignis oder Befehl; `activate`-Frist und Startfolge nach `uses` bleiben.
-- [ ] Ticket 16, Kriterium 1 (`events.on/since` gleich für Kern- und Nutzer-Erweiterungen im Haupt-Teil) ist erfüllt.
+- [x] Jede Kern-Erweiterung bekommt ihr Kontextobjekt über `lazyExtension`/`createExtensionApi` und baut ihre Dienste erst beim ersten Gebrauch (Seite, Befehl, Ereignis, Beitrag); vorher kostet sie beim Start der App nichts außer ihrer Beschreibung.
+- [x] `parts` und die Fabriken mit `@unstable` sind entfernt oder nur noch intern im Plugin-Host; `docs/breaking-changes.md` nennt die Änderung.
+- [x] Haupt-Teile von Nutzer-Erweiterungen aktivieren im Host beim ersten Aufruf von `ext.<id>.*`, beim ersten abonnierten Ereignis oder Befehl; `activate`-Frist und Startfolge nach `uses` bleiben.
+- [x] Ticket 16, Kriterium 1 (`events.on/since` gleich für Kern- und Nutzer-Erweiterungen im Haupt-Teil) ist erfüllt.
 - [ ] Startzeit der App mit allen Kern-Erweiterungen an ist nicht schlechter als vorher: Median aus 5 Läufen der Zeile `start` im Protokoll (performance/03) vorher und nachher, höchstens +5 %. Werte im Kommentar.
-- [ ] Drei Listen in gleicher Folge (`corePlugins`, `mainPlugins`, `rendererPlugins`; `MainPartsOf` und `RendererPartsOf` bilden heute nach Index ab, `src/main/ipc/plugins/define.ts:88-90`, `src/renderer/src/plugins/define.ts:163`): Das Kriterium entfällt, wenn es nach dem Ende von `parts` keine getrennten Listen der Teile mehr gibt. Sonst passen die Teile nach `id`: Fehlt einer oder steht einer doppelt, scheitert die Typprüfung, und eine andere Folge ändert nichts. Prüfweg: Typtest mit `@ts-expect-error` in `tests/unit/shared/plugins/parts-by-id.test.ts`, oder Grep, dass `MainPartsOf` und `RendererPartsOf` nicht mehr existieren.
-- [ ] `core` ist eine benannte Ausnahme von Q8 (Nachtrag in `spec.md`) und wächst nur mit Begründung: Der Lint-Test `tests/lint/core-glieder.test.ts` hält mit `ALLOWED` je Kern-Erweiterung fest, welche Glieder von `core` sie nutzen darf, und scheitert bei jedem weiteren Glied und bei einem Eintrag ohne Grund. Prüfweg: `npx vitest run --project lint tests/lint/core-glieder.test.ts` grün; ein Probe-Zugriff auf ein nicht erlaubtes Glied lässt ihn scheitern (Fall im Test).
-- [ ] Ein Nutzer-Name, der schon im Register steht, schaltet auch den Haupt-Teil im Host ab: Der Hauptprozess trägt Nutzer-Erweiterungen über die eine Funktion `registerUserExtensions` (`src/main/ipc/plugins/user-register.ts`) ein, `hostOrder` startet nur die eingetragenen, und `name-conflict` steht in `user-extensions.list` und `extension.disabled`. Prüfweg: Unit-Test in `tests/unit/main/ipc/plugins/user-register.test.ts` und `user-extensions-host.test.ts`.
+- [x] Drei Listen in gleicher Folge (`corePlugins`, `mainPlugins`, `rendererPlugins`; `MainPartsOf` und `RendererPartsOf` bilden heute nach Index ab, `src/main/ipc/plugins/define.ts:88-90`, `src/renderer/src/plugins/define.ts:163`): Das Kriterium entfällt, wenn es nach dem Ende von `parts` keine getrennten Listen der Teile mehr gibt. Sonst passen die Teile nach `id`: Fehlt einer oder steht einer doppelt, scheitert die Typprüfung, und eine andere Folge ändert nichts. Prüfweg: Typtest mit `@ts-expect-error` in `tests/unit/shared/plugins/parts-by-id.test.ts`, oder Grep, dass `MainPartsOf` und `RendererPartsOf` nicht mehr existieren.
+- [x] `core` ist eine benannte Ausnahme von Q8 (Nachtrag in `spec.md`) und wächst nur mit Begründung: Der Lint-Test `tests/lint/core-glieder.test.ts` hält mit `ALLOWED` je Kern-Erweiterung fest, welche Glieder von `core` sie nutzen darf, und scheitert bei jedem weiteren Glied und bei einem Eintrag ohne Grund. Prüfweg: `npx vitest run --project lint tests/lint/core-glieder.test.ts` grün; ein Probe-Zugriff auf ein nicht erlaubtes Glied lässt ihn scheitern (Fall im Test).
+- [x] Ein Nutzer-Name, der schon im Register steht, schaltet auch den Haupt-Teil im Host ab: Der Hauptprozess trägt Nutzer-Erweiterungen über die eine Funktion `registerUserExtensions` (`src/main/ipc/plugins/user-register.ts`) ein, `hostOrder` startet nur die eingetragenen, und `name-conflict` steht in `user-extensions.list` und `extension.disabled`. Prüfweg: Unit-Test in `tests/unit/main/ipc/plugins/user-register.test.ts` und `user-extensions-host.test.ts`.
 
 ## Plan
 
@@ -481,3 +481,13 @@ Auf `9736e0f00` endet `npm run quality:change -- --base c88b12208` mit Exit-Code
 - **Inbox:** Ein Lesefehler in `idle` geht an `core.log` (wie `knownSessionIds`). `inbox.test.ts` hat ein Journal mit einer Zeile mit Session; die Antwort vor dem Start gleicht der nach dem Start.
 - **`run.test.ts`** „was der Kern mit start schickt …“: Nach der Frage nach dem Cursor und einer weiteren Runde kam kein `enter spaeter`.
 - **Doku:** `docs/howto/neue-kern-erweiterung.md` nennt die Ausnahme `idle` bei `ownSessions`.
+
+2026-12-21 (Abhaken auf `fa5c27469`, CI-Lauf 50871030690 (Versuch 2, Teil 3/3 nach Zeitüberschreitung in `native-office.test.ts` wiederholt und grün; „CI grün“ grün)): Kriterien 1–4 und 6–8 abgehakt.
+- 1: `src/main/ipc/plugins/core-context.ts` (`createExtensionApi` beim ersten Zugriff), `core-activation.ts`; `tests/unit/main/ipc/plugins/core-activation.test.ts` („vor dem ersten Aufruf läuft kein provides …“, „abgeschaltet vor dem ersten Gebrauch baut sie nichts“).
+- 2: kein `@unstable` mehr unter `src/`, `packages/`; `docs/breaking-changes.md` Absatz „erweiterungen/19“.
+- 3: `tests/unit/extension-host/activation.test.ts` (Auslöser, erst `uses`, Frist).
+- 4: `tests/unit/main/ipc/plugins/core-context.test.ts` (`events.on`/`since` im Kern-Haupt-Teil).
+- 6: `MainPartsOf`/`RendererPartsOf` ohne Treffer; `tests/unit/shared/plugins/parts-by-id.test.ts` mit `@ts-expect-error` für fehlend, zu viel, doppelt.
+- 7: `tests/lint/core-glieder.test.ts` (Projekt `lint` in den Unit-Teilen), Probe-Fälle und Grund je Eintrag.
+- 8: `tests/unit/main/ipc/plugins/user-register.test.ts` und `user-extensions-host.test.ts` „schaltet auch den Haupt-Teil ab …“.
+- Offen: 5 (Startzeit, Median aus 5 Läufen mit `scripts/measure/measure-start.mjs`), wartet auf eine Messung auf ruhigem Rechner. Ticket bleibt in seiner Spalte.

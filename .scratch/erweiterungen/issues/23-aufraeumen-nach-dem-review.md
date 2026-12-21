@@ -1,5 +1,5 @@
 ---
-stage: backlog
+stage: verify
 ---
 # 23: Eine Prüfung je Erweiterung und kein `provides` im Manifest
 
@@ -21,10 +21,10 @@ Vom Nutzer am 2026-12-18 abgenommen. Befunde am Code tragen Pfad und Zeile.
 
 ## Abnahmekriterien
 
-- [ ] `checkPlugin` läuft einmal beim Eintrag in das Register: Kern beim Laden der Liste, Nutzer beim Hinzufügen. Keine Ableitung in `registry.ts` ruft es. Prüfweg: Grep nach `checkPlugin` in `src/shared/plugins/registry.ts` ohne Treffer; `tests/unit/shared/plugins/registry.test.ts` prüft eine ungültige ID beim Eintrag in das Register.
-- [ ] `provides` steht nicht mehr im Schema des Manifests; ein Manifest mit dem Feld liefert `invalid-manifest` mit Pfad `provides`, und `validate_manifest` meldet denselben Pfad. Prüfweg: Unit-Test in `tests/unit/shared/extension-api/manifest.test.ts`.
-- [ ] Architektur §2 zeigt in `definePlugin` kein `provides` in den Daten mehr, und `docs/erweiterungs-api.md` nennt `provides` nicht als Feld des Manifests. Prüfweg: Grep nach `provides: \[\]` in `.scratch/erweiterungen/specs/architektur.md` ohne Treffer; Grep nach `"provides"` in `docs/erweiterungs-api.md` und `packages/extension-api/template/extension.json` ohne Treffer.
-- [ ] `docs/breaking-changes.md` nennt das gestrichene Feld mit Datum und Weg für bestehende Erweiterungen (Q27). Prüfweg: Grep nach „erweiterungen/23“ in `docs/breaking-changes.md`.
+- [x] `checkPlugin` läuft einmal beim Eintrag in das Register: Kern beim Laden der Liste, Nutzer beim Hinzufügen. Keine Ableitung in `registry.ts` ruft es. Prüfweg: Grep nach `checkPlugin` in `src/shared/plugins/registry.ts` ohne Treffer; `tests/unit/shared/plugins/registry.test.ts` prüft eine ungültige ID beim Eintrag in das Register.
+- [x] `provides` steht nicht mehr im Schema des Manifests; ein Manifest mit dem Feld liefert `invalid-manifest` mit Pfad `provides`, und `validate_manifest` meldet denselben Pfad. Prüfweg: Unit-Test in `tests/unit/shared/extension-api/manifest.test.ts`.
+- [x] Architektur §2 zeigt in `definePlugin` kein `provides` in den Daten mehr, und `docs/erweiterungs-api.md` nennt `provides` nicht als Feld des Manifests. Prüfweg: Grep nach `provides: \[\]` in `.scratch/erweiterungen/specs/architektur.md` ohne Treffer; Grep nach `"provides"` in `docs/erweiterungs-api.md` und `packages/extension-api/template/extension.json` ohne Treffer.
+- [x] `docs/breaking-changes.md` nennt das gestrichene Feld mit Datum und Weg für bestehende Erweiterungen (Q27). Prüfweg: Grep nach „erweiterungen/23“ in `docs/breaking-changes.md`.
 
 ## Plan
 
@@ -161,3 +161,8 @@ Kein neuer Fake, kein Lint-Test.
 Abweichungen: `checkPlugin` ist nicht mehr exportiert (fallow meldete den Export als unbenutzt, wie unter Risiken vorgesehen); 25 exportiert ihn wieder. „Nutzer beim Hinzufügen“ ist nur vorbereitet, den Aufruf baut 25 (siehe Plan).
 
 Prüfungen (Windows, `MINIMAP_TEST_WORKERS=2`): `vue-tsc` (web) und `tsc` (e2e) sauber; `tsc` (node) sauber bis auf `tests/unit/shared/**/*.property.test.ts` (`fast-check` fehlt im verlinkten `node_modules`, Umgebung, nicht berührt). Vitest node `tests/unit/shared/plugins`, `shared/extension-api`, `shared/contract`, `shared/ribbon-areas`, `main/ipc/plugins`: grün bis auf `extension-trust` (EPERM bei `symlink` unter Windows) und `autoren-weg` (`dependencies-missing` beim Bau); node-io `server.test.ts`: neue Runde `provides` grün, „baut sie“ scheitert mit `dependencies-missing` (dieselbe Umgebungsursache). renderer-node `tests/unit/renderer/src/plugins` grün; Lint `zone-der-erweiterungen` grün; oxlint, oxfmt sauber. `quality:change` gegen `erweiterungen/architektur-nachschaerfen`: der tote Export ist behoben; es bleibt ein geschätzter CRAP-Befund für `checkPlugin` (unveränderte Funktion, ohne Coverage-Datei geschätzt). Nicht geprüft: `npm run check`, E2E.
+
+2026-12-21 (Abhaken auf `fa5c27469`, CI-Lauf 50871030690 (Versuch 2, Teil 3/3 nach Zeitüberschreitung in `native-office.test.ts` wiederholt und grün; „CI grün“ grün)): alle vier Kriterien abgehakt, Ticket in die Prüfspalte.
+- 1: Grep `checkPlugin` in `src/shared/plugins/registry.ts` ohne Treffer; `tests/unit/shared/plugins/registry.test.ts` „IDs taugen für die CLI: sonst scheitert der Eintrag in das Register“; Nutzer beim Hinzufügen: `tests/unit/main/ipc/plugins/user-register.test.ts` (`invalid-manifest`).
+- 2: `tests/unit/shared/extension-api/manifest.test.ts` (`bietet-dienst.json` → Stelle `provides`), `validate_manifest` in `tests/unit/main/adapters/extension-tools/server.test.ts`.
+- 3 und 4: Greps wie im Prüfweg (`provides: []` in `architektur.md`, `"provides"` in Doku und Vorlage ohne Treffer; „erweiterungen/23“ in `docs/breaking-changes.md`).

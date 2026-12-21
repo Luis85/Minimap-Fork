@@ -34,3 +34,5 @@ Nicht Teil des Laufs der Stufen 8 bis 11 (Stufe 12).
 ## Comments
 
 2026-12-18: Angelegt nach dem Review der Pläne 19 und 22–35 (Entscheidung 1 des Nutzers). Plan folgt, wenn 31 umgesetzt ist und `ALLOWED` seinen Stand hat.
+
+2026-12-21, Abgleich auf fa5c27469 (PR #289): nicht umgesetzt, nichts abgehakt, `stage` unverändert. Der PR hat keinen Commit für 38. Es gibt keine Tabelle Glied × Erweiterung × Grund in §3 und keine Tabelle Behälter × Herkunft in §5 von `specs/architektur.md`. Die Entscheidung des Nutzers zu Entscheidung 3 fehlt; `docs/erweiterungs-api.md` nennt 38 nur als offene Frage. Auch der Eintrag „erweiterungen/38“ in `docs/breaking-changes.md` fehlt. Alle sieben Kriterien bleiben offen.
