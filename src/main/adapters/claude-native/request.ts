@@ -1,7 +1,7 @@
 import type { NativeCapabilities, NativeStart } from '../../../shared/sessions/native-provider'
 import { efforts } from '../../../shared/new-session'
 import { imageNameOf, maxContextBytes } from '../../../shared/sessions/native-context'
-import { isolated } from './access'
+import { isolated, SAFE_MODE } from './access'
 import type { ClaudeModes } from './protocol'
 import {
   claudeSessionServerConfig,
@@ -71,13 +71,15 @@ function writeTools({ profile, shell }: NativeStart['config']): { ask: string[];
 /**
  * `server`: der Server `minimap` der Agenten-API für diesen Turn (agenten-zugriff/11), nur er in `--mcp-config` und
  * neben `--strict-mcp-config`; seine Werkzeuge ohne Rückfrage, denn ob sie etwas dürfen, entscheidet das Tor. Die
- * werkzeuglose Prüfung (`sealed`) bekommt ihn nie.
+ * werkzeuglose Prüfung (`sealed`) bekommt ihn nie. `safeMode`: die Einstellung `claudeSafeMode` setzt `--safe-mode`;
+ * er nimmt auch `minimap` aus `--mcp-config`, darum gibt der Aufrufer dann keinen Server (agenten-zugriff/11).
  */
 export function printArgs(
   { sessionId, config }: NativeStart,
   resume: boolean,
   sealed = false,
-  server?: SessionServerCommand
+  server?: SessionServerCommand,
+  safeMode = false
 ) {
   const { ask, allow: writes } = sealed ? { ask: [], allow: [] } : writeTools(config)
   const minimap = sealed ? undefined : server
@@ -85,9 +87,10 @@ export function printArgs(
   const deny = ['Bash', 'Edit', 'Write'].filter((name) => !ask.includes(name) && !writes.includes(name))
   const mode = sealed ? 'default' : permissionMode(config.profile)
   return [
+    ...(safeMode ? [SAFE_MODE] : []),
     ...isolated,
-    // 2.1.347 lehnt bypassPermissions mit --restricted ab. Die Einstellungen halten --safe-mode und
-    // --setting-sources fern, die Werkzeuge --tools und die Prüfung beim init.
+    // 2.1.347 lehnt bypassPermissions mit --restricted ab. Die Einstellungen des Nutzers hält --setting-sources fern,
+    // die Werkzeuge --tools und die Prüfung beim init.
     ...(mode === 'bypassPermissions' ? [] : ['--restricted']),
     '-p',
     '--verbose',

@@ -24,8 +24,8 @@ export interface SessionAgentApi {
   readonly server: SessionServerCommand
   enabled(cwd: string): boolean
   /**
-   * Die Session bekam `minimap`, aber die CLI nennt ihn beim Start nicht (etwa weil `--safe-mode` ihn aus
-   * `--mcp-config` nimmt): einmal je Session gemeldet, damit das Fehlen im Protokoll steht.
+   * Die Session bekam `minimap`, aber die CLI nennt ihn beim Start nicht: einmal je Session gemeldet, damit das Fehlen
+   * im Protokoll steht. Mit `claudeSafeMode` bekommt der Turn ihn gar nicht, dann fehlt er erwartet.
    */
   missing?(): void
 }

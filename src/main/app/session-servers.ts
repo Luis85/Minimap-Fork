@@ -16,6 +16,11 @@ interface SessionServerParts {
   tokenOfSession: SessionVariables
   /** Claude nennt `minimap` im init nicht, obwohl die Session ihn bekam; einmal je Session. */
   serverMissing?(): void
+  /**
+   * Die Einstellung `claudeSafeMode`: Claude nativ startet mit `--safe-mode`, der den Server aus `--mcp-config`
+   * nimmt; dann bekommt der Turn weder Server noch Token (agenten-zugriff/11). Codex betrifft sie nicht.
+   */
+  claudeSafeMode?(): boolean
 }
 
 export function sessionServers(parts: SessionServerParts): { claude: SessionAgentApi; codex: SessionServerFor } {
@@ -23,7 +28,7 @@ export function sessionServers(parts: SessionServerParts): { claude: SessionAgen
   return {
     claude: {
       server: parts.server,
-      enabled,
+      enabled: (cwd) => !parts.claudeSafeMode?.() && enabled(cwd),
       ...(parts.serverMissing && { missing: () => parts.serverMissing?.() })
     },
     codex(session) {
@@ -46,7 +51,8 @@ export function tokensWithServer(tokens: SessionVariables, api: Pick<SessionAgen
 export function sessionServersOf(
   server: SessionServerCommand | undefined,
   endpoint: Pick<SessionServerParts, 'inEnvironment' | 'tokenOfSession' | 'serverMissing'>,
-  on: () => boolean
+  on: () => boolean,
+  claudeSafeMode?: () => boolean
 ) {
-  return server && sessionServers({ server, on, ...endpoint })
+  return server && sessionServers({ server, on, ...endpoint, ...(claudeSafeMode && { claudeSafeMode }) })
 }

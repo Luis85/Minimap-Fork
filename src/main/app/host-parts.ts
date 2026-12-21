@@ -181,7 +181,7 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
       codex: (appFiles, owners, environment, agentApi) =>
         codexProvider(platform.id, appFiles.file('codex'), appFiles.info().version, owners, environment, agentApi),
       // Ein Turn mit dem Server `minimap` bekommt dazu sein Token je Session (agenten-zugriff/15), sonst keins.
-      claude: (owners, environment = noEndpointVariables, sessionTokens, agentApi) =>
+      claude: (owners, environment = noEndpointVariables, sessionTokens, agentApi, safeMode) =>
         nativeClaudeProvider(
           withSessionTokensOf(
             withAgentEnvironment(platform, environment),
@@ -190,7 +190,8 @@ export function hostParts(host: HostPlatform = systemPlatform): AppParts {
           undefined,
           environmentFiles,
           owners,
-          agentApi
+          agentApi,
+          safeMode
         )
     },
     workflowHttp,
