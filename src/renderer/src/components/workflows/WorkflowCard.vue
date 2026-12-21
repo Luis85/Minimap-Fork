@@ -109,10 +109,11 @@ function taskCount(entry: Entry) {
   color: var(--text);
   font-weight: 600;
 }
+/* Mittig neben der Zeile mit Zustand und Aufgaben, über der Zeile des Skills. */
 .more {
   position: absolute;
   right: 6px;
-  bottom: 22px;
+  bottom: 33px;
   padding: 6px;
 }
 .list .entry-open {
@@ -129,6 +130,10 @@ function taskCount(entry: Entry) {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
+  column-gap: 12px;
+}
+.list .caption strong {
+  margin-right: auto;
 }
 .list .skill-line:empty {
   display: none;
