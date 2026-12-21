@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest'
+import { LANGUAGES } from '@src/shared/i18n'
+import { checkOverride, placeholdersIn, PROMPT_CATALOGUE, type PromptCatalogue } from '@src/shared/prompts/catalogue'
+import { PROMPT_TEXT_IDS, PROMPT_TEXT_LIMIT } from '@src/shared/prompts/texts/ids'
+
+const { specs, texts } = PROMPT_CATALOGUE
+
+describe('Katalog der Prompttexte (cli-aufrufe/15)', () => {
+  it.each(PROMPT_TEXT_IDS)('%s steht in de und en, mit denselben Platzhaltern', (id) => {
+    const spec = specs[id]
+    const variables: readonly string[] = 'templateVariables' in spec ? spec.templateVariables : []
+    for (const language of LANGUAGES) {
+      const text = texts[language][id]
+      expect(text.trim(), language).not.toBe('')
+      const names = placeholdersIn(text)
+      expect(names.filter((name) => !variables.includes(name)).sort(), language).toEqual([...spec.placeholders].sort())
+    }
+  })
+
+  it.each(PROMPT_TEXT_IDS)('%s: jeder gesperrte Teil steht wörtlich in beiden Sprachen', (id) => {
+    const spec = specs[id]
+    const locked = 'locked' in spec ? spec.locked : []
+    for (const part of locked)
+      for (const language of LANGUAGES) expect(texts[language][id], `${language}: ${part.text}`).toContain(part.text)
+  })
+
+  it.each(PROMPT_TEXT_IDS)('%s: die Vorgabe besteht die eigene Prüfung und bleibt unter der Grenze', (id) => {
+    const spec = specs[id]
+    for (const language of LANGUAGES) {
+      const text = texts[language][id]
+      expect(text.length).toBeLessThanOrEqual('limit' in spec ? spec.limit : PROMPT_TEXT_LIMIT)
+      if (!('fixed' in spec)) expect(checkOverride(PROMPT_CATALOGUE, id, text)).toEqual({ text })
+    }
+  })
+
+  it('nennt die gesperrten Teile, die die Spec verlangt: Urteilswörter, Zusatzänderung, Vorschlag, Korrektur, Schema', () => {
+    const locked = PROMPT_TEXT_IDS.flatMap((id) => {
+      const spec = specs[id]
+      return ('locked' in spec ? spec.locked : []).map((part) => part.text)
+    })
+    for (const expected of ['abnehmen', 'zurückgeben', 'Zusatzänderung', 'Vorschlag', 'Korrektur', 'request_human'])
+      expect(
+        locked.some((text) => text.includes(expected)),
+        expected
+      ).toBe(true)
+    expect(specs['block.untrusted']).toMatchObject({ fixed: true })
+  })
+})
+
+describe('placeholdersIn', () => {
+  it('findet jeden Namen einmal, in der Folge des Texts', () => {
+    expect(placeholdersIn('{{b}} und {{a}}, wieder {{b}}; {{block.untrusted}} {{ x }}')).toEqual([
+      'b',
+      'a',
+      'block.untrusted',
+      ' x '
+    ])
+    expect(placeholdersIn('ohne { {x} }')).toEqual([])
+  })
+})
+
+describe('checkOverride: Gründe beim Überschreiben', () => {
+  const catalogue: PromptCatalogue = {
+    specs: {
+      ...specs,
+      'delivery.rework': {
+        placeholders: ['column'],
+        templateVariables: ['datei', 'file'],
+        locked: [{ kind: 'marker', text: '- Korrektur:' }],
+        limit: 80
+      }
+    },
+    texts
+  }
+  const check = (text: string) => checkOverride(catalogue, 'delivery.rework', text)
+
+  it('nimmt einen gültigen Text an, auch mit erlaubter Vorlagenvariable und Windows-Zeilenenden', () => {
+    expect(check('Spalte {{column}}\r\n- Korrektur: {{file}}')).toEqual({
+      text: 'Spalte {{column}}\n- Korrektur: {{file}}'
+    })
+  })
+
+  it('placeholder-missing: ohne Pflichtplatzhalter', () => {
+    expect(check('Spalte\n- Korrektur:')).toEqual({ reason: 'placeholder-missing' })
+  })
+
+  it('placeholder-unknown: ein Platzhalter, den der Text nicht kennt, auch wenn ein Pflichtplatzhalter fehlt', () => {
+    expect(check('{{column}} {{ticket}} - Korrektur:')).toEqual({ reason: 'placeholder-unknown' })
+    expect(check('{{spalte}} - Korrektur:')).toEqual({ reason: 'placeholder-unknown' })
+  })
+
+  it('locked-part: ein gesperrter Teil fehlt oder ist geändert', () => {
+    expect(check('{{column}} - Korrektur -')).toEqual({ reason: 'locked-part' })
+  })
+
+  it('locked-part: ein ganz gesperrter Text lässt sich nicht überschreiben', () => {
+    expect(checkOverride(catalogue, 'block.untrusted', texts.en['block.untrusted'] + ' Mehr.')).toEqual({
+      reason: 'locked-part'
+    })
+  })
+
+  it('too-large: über der Grenze des Texts', () => {
+    expect(check('{{column}} - Korrektur: ' + 'x'.repeat(80))).toEqual({ reason: 'too-large' })
+  })
+
+  it('empty und control-character aus dem Schutzsatz', () => {
+    expect(check('  \n ')).toEqual({ reason: 'empty' })
+    expect(check('{{column}} - Korrektur:\u0000')).toEqual({ reason: 'control-character' })
+  })
+})
